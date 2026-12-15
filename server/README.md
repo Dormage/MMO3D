@@ -4,7 +4,20 @@ The Java 21 server refreshes all six maps before starting the game loop. It supp
 
 ## First launch
 
-Install Godot 4.7.2. The launchers use the downloaded Linux binary in `~/Downloads`, then `godot` on PATH. Set `GODOT` to an absolute executable path to override this. Both launchers run the headless Godot import on first use and after asset or script updates. Allow a few minutes on a fresh checkout. The generated `.godot/` directory stays local. Run `godot --headless --path . --import` manually when using Godot directly after cloning.
+Install Git LFS and Godot 4.7.2. Git LFS stores the original models, textures and audio. A clone without LFS can contain tiny text files starting with `version https://git-lfs.github.com/spec/v1` in place of these assets. Godot then reports a glTF parsing error near `version` and missing textures.
+
+For an existing checkout on Ubuntu, run the following from the project root. Close Godot first.
+
+```sh
+sudo apt install git-lfs
+git lfs install
+git lfs pull --include='assets/**' --exclude=''
+./run_game.sh --online
+```
+
+The game, server and editor launchers check for LFS pointers before starting Godot. When needed they initialize missing filters for this repository and download only runtime assets (about 1.6 GB for a fresh checkout). A complete working tree can start offline. If the download fails, check the LFS error and repository access. Re-cloning without LFS will leave the same placeholders.
+
+The launchers use the downloaded Linux binary in `~/Downloads`, then `godot` on PATH. Set `GODOT` to an absolute executable path to override this. Both launchers run the headless Godot import on first use and after asset or script updates. Allow a few minutes on a fresh checkout. The generated `.godot/` directory stays local. Run `godot --headless --path . --import` manually when using Godot directly after cloning.
 
 ## Online play
 
@@ -19,11 +32,11 @@ Choose **Create account** on first use. Account and character names accept 3–2
 
 The selected character determines the region and saved position. The launch flag only selects the initial scene and preferred region for creation. Selecting a character in another region transfers the open connection across the scene reload. For multiplayer testing, enter with two different characters in the same region. Click to move, use WASD for short directional requests or Escape to stop. Launch without flags for local gameplay.
 
-The default listener binds to 127.0.0.1. To change port, use `./server/run.sh --online 9090` and `./run_game.sh --server=ws://127.0.0.1:9090`. Local WebSocket traffic is unencrypted. Players in the same region see equipment changes. The server resolves online combat. Online sessions never load or upload the offline inventory file.
+The standard `./server/run.sh --online` command selects the private IPv4 address of the default route on Linux. Enter the printed address in the Server field on both computers. For loopback only use `./server/run.sh --online --bind 127.0.0.1`. A port alone keeps test servers on loopback, for example `./server/run.sh --online 9090` and `./run_game.sh --server=ws://127.0.0.1:9090`. Local WebSocket traffic is unencrypted. Players in the same region see equipment changes. The server resolves online combat. Online sessions never load or upload the offline inventory file.
 
 ### LAN playtests
 
-On the host, use the private IPv4 address assigned to its Wi-Fi or Ethernet interface. Replace the example address with the actual address from `hostname -I`.
+To override automatic selection, use the private IPv4 address assigned to its Wi-Fi or Ethernet interface. Replace the example address with the actual address from `hostname -I`.
 
 ```sh
 ./server/run.sh --online --bind 192.168.1.42

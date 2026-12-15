@@ -10,6 +10,9 @@ var password := LineEdit.new()
 var character := LineEdit.new()
 var region := OptionButton.new()
 var roster := ItemList.new()
+var gallery := Panel.new()
+var portrait := preload("res://scripts/hero_portrait.gd").new()
+var hero_name := Label.new()
 var heroes: Array = []
 var login := VBoxContainer.new()
 var selection := VBoxContainer.new()
@@ -50,6 +53,26 @@ func _ready() -> void:
 	user.text_submitted.connect(func(_value): password.grab_focus())
 	_button(login, "Sign in", submit.bind(false), true)
 	_button(login, "Create account", submit.bind(true))
+	window.add_child(gallery)
+	gallery.position = Vector2(464, 28)
+	gallery.size = Vector2(340, 434)
+	gallery.add_theme_stylebox_override("panel", RpgStyle.box(Color("1d1420"), RpgStyle.GOLD, 10))
+	gallery.hide()
+	gallery.add_child(portrait)
+	portrait.position = Vector2(25, 45)
+	portrait.size = Vector2(290, 364)
+	var hint := Label.new()
+	for label_node in [hero_name, hint]:
+		gallery.add_child(label_node)
+		label_node.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		label_node.size.x = 340
+		label_node.add_theme_color_override("font_color", RpgStyle.GOLD)
+	hero_name.position.y = 14
+	hero_name.add_theme_font_size_override("font_size", 22)
+	hero_name.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	hint.text = "‹   Drag to rotate   ›"
+	hint.position.y = 391
+	roster.item_selected.connect(_preview)
 	selection.add_child(roster)
 	roster.custom_minimum_size.y = 115
 	roster.item_activated.connect(enter)
@@ -69,9 +92,15 @@ func _ready() -> void:
 	user.grab_focus.call_deferred()
 
 func _layout() -> void:
-	var factor := minf(1.0, minf(size.x, size.y) / 515.0)
+	window.size = Vector2(832, 490) if gallery.visible else Vector2(490, 409)
+	var factor := minf(1.0, minf(size.x / (window.size.x + 32), size.y / 522.0))
 	window.scale = Vector2.ONE * factor
 	window.position = (size - window.size * factor) / 2.0
+	if size.x > 1250:
+		window.position.y = maxf(10, size.y * .96 - window.size.y * factor)
+	if not gallery.visible and size.x > 1250:
+		window.position.x = size.x * .045
+		window.position.y = maxf(10, size.y * .94 - window.size.y * factor)
 	heading.size = Vector2(422, 40)
 
 func _field(parent: Control, field: LineEdit, hint: String, limit: int) -> void:
@@ -94,6 +123,8 @@ func _connect_server() -> void:
 
 func connection_error(message: String) -> void:
 	pending_login = -1
+	gallery.hide()
+	_layout()
 	heroes.clear()
 	roster.clear()
 	selection.hide()
@@ -138,7 +169,17 @@ func show_roster(message: String, entries: Array) -> void:
 		roster.add_item("%s   ·   %s" % [hero.name, place])
 	if not heroes.is_empty():
 		roster.select(heroes.size() - 1)
+	_preview(heroes.size() - 1)
 	roster.grab_focus()
+
+func _preview(index: int) -> void:
+	gallery.show()
+	_layout()
+	if not portrait.mannequin:
+		portrait.build()
+	hero_name.text = heroes[index].name if index >= 0 else "New character"
+	portrait.facing = -.37
+	portrait.mannequin.rotation.y = portrait.facing
 
 func _create() -> void:
 	if client.create_character(character.text.strip_edges(), region.get_selected_id()):

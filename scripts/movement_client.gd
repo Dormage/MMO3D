@@ -70,11 +70,12 @@ static func server_url(input: String) -> String:
 
 func start(actor: CharacterBody3D, url: String, region: String) -> void:
 	player = actor
-	player.network = self
+	if player:
+		player.network = self
 	process_physics_priority = 1
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	state = get_node("/root/RegionState")
-	primary = not player.preview_only
+	primary = player == null or not player.preview_only
 	hud.layer = 110
 	add_child(hud)
 	hud.add_child(status)
@@ -89,6 +90,7 @@ func start(actor: CharacterBody3D, url: String, region: String) -> void:
 		state.inventory.remote.bind(self)
 		sign_out = Button.new()
 		hud.add_child(sign_out)
+		sign_out.visible = player != null
 		sign_out.text = "Sign out"
 		sign_out.position = Vector2(18, 105)
 		preload("res://scripts/rpg_skin.gd").gild(sign_out)
@@ -136,7 +138,10 @@ func logout() -> void:
 	set_physics_process(false)
 	get_tree().paused = false
 	socket.close()
-	state.reload_game_scene()
+	if state.splash:
+		state.splash.queue_free()
+		state.splash = null
+	state.reload_game_scene("res://boot.tscn")
 
 func _put_text(body: StreamPeerBuffer, text: String) -> void:
 	var bytes := text.to_utf8_buffer()
@@ -239,15 +244,19 @@ func _zone(seq: int, stream: StreamPeerBuffer) -> bool:
 	state.portal_position = gate
 	state.portal_approach = approach
 	selected_region = code
-	if code == region_code:
+	if player and code == region_code:
 		return true
 	var destination: String = REGIONS.find_key(code)
 	get_tree().paused = false
-	if not state.select_by_id(destination):
+	if destination != state.current_id() and not state.select_by_id(destination):
 		return false
 	# WebSocket ordering puts all old-map frames before this message.
 	state.pending_online = {"socket":socket,"sequence":sequence,"travel":travelling,"arrival":arrival}
 	transferring = state.reload_game_scene()
+	if transferring and state.splash:
+		state.splash.layer = 120
+		state.splash.tray.show()
+		state.splash.update_stage("Entering " + str(state.regions[state.current].name), 100)
 	if not transferring:
 		state.pending_online = {}
 		state.select_by_id(REGIONS.find_key(region_code))
@@ -445,7 +454,7 @@ func _receive(bytes: PackedByteArray) -> bool:
 func _physics_process(delta: float) -> void:
 	if transferring:
 		return
-	if primary and self_id == 0 and get_parent().links_ready:
+	if player and primary and self_id == 0 and get_parent().links_ready:
 		get_tree().paused = true
 	if waiting_for_address:
 		return

@@ -29,8 +29,7 @@ var confirm := preload("res://scripts/rpg_dialog.gd").new()
 var pending := {}
 var preview: SubViewport
 var mannequin: CharacterBody3D
-var portrait := TextureRect.new()
-var facing := -.37
+var portrait := preload("res://scripts/hero_portrait.gd").new()
 var toast: Label
 var until := 0
 var loot_page := 0
@@ -84,9 +83,6 @@ func _ready() -> void:
 	_put(panel,coin,Rect2(973,27,30,30))
 	_button(panel,"×",Rect2(1032,24,36,36),_toggle)
 	_put(panel,portrait,Rect2(105,76,290,364))
-	portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	portrait.gui_input.connect(_spin)
-	portrait.mouse_default_cursor_shape = Control.CURSOR_DRAG
 	_label(panel,"Drag to rotate",Rect2(173,430,154,22),13,MUTED).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_add_cells()
 	stats = _label(panel,"",Rect2(40,578,420,71),16,RpgStyle.INK)
@@ -187,38 +183,9 @@ func _toggle() -> void:
 		_message(client.load_error)
 
 func _portrait() -> void:
-	preview = SubViewport.new()
-	preview.size = Vector2i(568,740)
-	preview.own_world_3d = true
-	preview.transparent_bg = true
-	preview.msaa_3d = Viewport.MSAA_4X
-	add_child(preview)
-	portrait.texture = preview.get_texture()
-	var cam := Camera3D.new()
-	preview.add_child(cam)
-	cam.fov = 34
-	cam.look_at_from_position(Vector3(0,1.43,4.62),Vector3(0,1.08,0))
-	var env := Environment.new()
-	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color("eee3ff")
-	env.ambient_light_energy = .95
-	cam.environment = env
-	for x in [-1,1]:
-		var lamp := OmniLight3D.new()
-		lamp.position = Vector3(1.6*x,2.4,x*1.6)
-		lamp.omni_range = 5
-		lamp.light_energy = 2.15
-		lamp.light_color = Color("ffe6bf") if x>0 else Color("96bbff")
-		preview.add_child(lamp)
-	mannequin = preload("res://scripts/player_controller.gd").new()
-	mannequin.preview_only = true
-	preview.add_child(mannequin)
-	mannequin.rotation.y = facing
-
-func _spin(e: InputEvent) -> void:
-	if e is InputEventMouseMotion and e.button_mask & MOUSE_BUTTON_MASK_LEFT:
-		facing += e.relative.x*.015
-		mannequin.rotation.y = facing
+	portrait.build()
+	preview = portrait.preview
+	mannequin = portrait.mannequin
 
 func _message(text: String) -> void:
 	until = Time.get_ticks_msec()+3400

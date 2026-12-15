@@ -130,17 +130,11 @@ func _ready() -> void:
 	if map == null or player == null:
 		push_error("game_controller: Map/Player missing")
 		return
-	var endpoint := ""
-	for arg in OS.get_cmdline_user_args():
-		if arg.begins_with("--server="):
-			endpoint = arg.trim_prefix("--server=")
-			break
-		if arg == "--online":
-			endpoint = "127.0.0.1:8088"
+	var endpoint := RegionState.server_address()
 	if not endpoint.is_empty():
 		var client := preload("res://scripts/movement_client.gd").new()
 		add_child(client)
-		client.start(player, RegionState.session_server if RegionState.session_server else endpoint, RegionState.current_id())
+		client.start(player, endpoint, RegionState.current_id())
 	_load_water()
 	# Let Map finish its deferred collision/prop setup before carving obstacles.
 	for i in 4:
@@ -313,7 +307,7 @@ func _ready() -> void:
 		# rendered frame (an OS cursor is not part of the viewport texture).
 		var layer := CanvasLayer.new()
 		layer.name = "CursorLayer"
-		layer.layer = 100
+		layer.layer = 125
 		add_child(layer)
 		cursor_overlay = load("res://scripts/cursor_overlay.gd").new()
 		layer.add_child(cursor_overlay)
@@ -425,6 +419,9 @@ func _build_links_and_obstacles() -> void:
 	else:
 		print("ISLAND_DETAIL skipped: authored world")
 	links_ready = true
+	if RegionState.splash:
+		RegionState.splash.queue_free()
+		RegionState.splash = null
 
 
 func _build_camera() -> void:

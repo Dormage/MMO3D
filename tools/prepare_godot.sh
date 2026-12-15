@@ -9,6 +9,7 @@ if ! command -v "$GODOT" >/dev/null 2>&1; then
     exit 1
 fi
 export GODOT
+. ./tools/prepare_assets.sh
 
 # A checkout contains import settings but no .godot directory. An interrupted
 # import can leave the class cache present before the scenes are ready.
@@ -21,12 +22,16 @@ godot_cache_ready() {
 
 prepare_godot() {
     stamp=.godot/mmo-import-complete
-    if [ -f "$stamp" ] && godot_cache_ready &&
+    if [ "$assets_restored" = 0 ] && [ -f "$stamp" ] && godot_cache_ready &&
         [ -z "$(find assets scripts shaders project.godot -type f -newer "$stamp" -print -quit)" ]; then
         return
     fi
     echo "Preparing Godot assets and script classes. The first import can take several minutes."
-    "$GODOT" --headless --path . --import
+    if [ "${MMO_IMPORT_WINDOW:-0}" = 1 ] && [ -n "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ]; then
+        bash tools/import_window.sh || exit 1
+    else
+        "$GODOT" --headless --path . --import
+    fi
     if ! godot_cache_ready; then
         echo "Godot import incomplete. Check the import output above and verify the checkout." >&2
         exit 1

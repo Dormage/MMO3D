@@ -23,6 +23,7 @@ var current := 0
 var transition_in_progress := false
 var pending_online: Dictionary = {}
 var session_server := ""
+var splash: CanvasLayer
 var portal_position := Vector3.INF
 var portal_approach := Vector3.INF
 
@@ -31,11 +32,7 @@ func _ready() -> void:
 	fitting_room = OS.get_cmdline_user_args().has("--fitting-room")
 	var temporary := fitting_room or OS.get_cmdline_user_args().has("--temporary-bag") or OS.get_cmdline_args().has("--script") or DisplayServer.get_name() == "headless"
 	add_child(inventory)
-	var online := false
-	for option in OS.get_cmdline_user_args():
-		if option == "--online" or option.begins_with("--server="):
-			online = true
-	if online:
+	if not server_address().is_empty():
 		inventory.reset_online()
 		inventory.start("",preload("res://scripts/server_port.gd").new())
 	else:
@@ -157,3 +154,14 @@ func _reload_two_step(next_scene: PackedScene) -> void:
 	transition_finished.emit()
 	# Game._ready() continues asynchronously after scene_changed; its own
 	# readiness guard blocks further switches until its camera and nav are ready.
+
+func server_address() -> String:
+	if session_server:
+		return session_server
+	var endpoint := ""
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--server="):
+			return arg.trim_prefix("--server=")
+		if arg == "--online":
+			endpoint = "127.0.0.1:8088"
+	return endpoint
