@@ -1,9 +1,8 @@
 #!/bin/sh
 set -eu
-cd "$(dirname "$0")"
-if [ -z "${GODOT:-}" ] && [ -x "$HOME/Downloads/Godot_v4.7.2-stable_linux.x86_64" ]; then
-    export GODOT="$HOME/Downloads/Godot_v4.7.2-stable_linux.x86_64"
-fi
+cd "$(dirname "$0")/.."
+. ./tools/prepare_godot.sh
+cd server
 mkdir -p build/classes
 . ./deps.sh
 find src/main -name '*.java' | sort > build/main-sources

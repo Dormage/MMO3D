@@ -3,6 +3,8 @@ extends "res://scripts/rpg_window.gd"
 var client: Node
 var column := VBoxContainer.new()
 var notice := Label.new()
+var server := LineEdit.new()
+var pending_login := -1
 var user := LineEdit.new()
 var password := LineEdit.new()
 var character := LineEdit.new()
@@ -30,6 +32,17 @@ func _ready() -> void:
 	selection.hide()
 	heading.text = "Welcome, traveller"
 	notice.text = "Sign in or create a local account. Choose a name with 3–24 letters, numbers or underscores."
+	var address_row := HBoxContainer.new()
+	login.add_child(address_row)
+	var label := Label.new()
+	label.text = "Server"
+	label.add_theme_color_override("font_color",RpgStyle.PALE)
+	address_row.add_child(label)
+	_field(address_row, server, "LAN IP or host:port", 256)
+	server.size_flags_horizontal = SIZE_EXPAND_FILL
+	server.text_changed.connect(func(_value): pending_login = -1)
+	server.text_submitted.connect(func(_value): _connect_server())
+	_button(address_row, "Connect", _connect_server)
 	_field(login, user, "Account name", 24)
 	_field(login, password, "Password", 128)
 	password.secret = true
@@ -75,12 +88,37 @@ func _button(parent: Control, title: String, action: Callable, primary := false)
 	RpgStyle.gild(button, primary)
 	button.pressed.connect(action)
 
+func _connect_server() -> void:
+	pending_login = -1
+	client.connect_server(server.text)
+
+func connection_error(message: String) -> void:
+	pending_login = -1
+	heroes.clear()
+	roster.clear()
+	selection.hide()
+	login.show()
+	heading.text = "Welcome, traveller"
+	notice.text = message
+
+func server_ready() -> void:
+	notice.text = "Connected. Sign in or create a test account."
+	if not client.endpoint.begins_with("wss://"):
+		notice.text += " Use a test password. Traffic is unencrypted."
+	if pending_login >= 0:
+		var register := pending_login == 1
+		pending_login = -1
+		submit(register)
+
 func submit(register: bool) -> void:
 	if user.text.is_empty() or password.text.is_empty():
 		notice.text = "Enter your account name and password."
 		return
-	if not client.connected:
-		notice.text = "Waiting for the server. Try again shortly."
+	if client.busy or not login.visible:
+		return
+	if not client.connected or client.server_url(server.text) != client.endpoint:
+		pending_login = int(register)
+		client.connect_server(server.text)
 		return
 	if client.authenticate(user.text.strip_edges(), password.text, register):
 		password.clear()

@@ -130,12 +130,17 @@ func _ready() -> void:
 	if map == null or player == null:
 		push_error("game_controller: Map/Player missing")
 		return
+	var endpoint := ""
 	for arg in OS.get_cmdline_user_args():
-		if arg == "--online" or arg.begins_with("--server="):
-			var client := preload("res://scripts/movement_client.gd").new()
-			add_child(client)
-			client.start(player, "ws://127.0.0.1:8088" if arg == "--online" else arg.trim_prefix("--server="), RegionState.current_id())
+		if arg.begins_with("--server="):
+			endpoint = arg.trim_prefix("--server=")
 			break
+		if arg == "--online":
+			endpoint = "127.0.0.1:8088"
+	if not endpoint.is_empty():
+		var client := preload("res://scripts/movement_client.gd").new()
+		add_child(client)
+		client.start(player, RegionState.session_server if RegionState.session_server else endpoint, RegionState.current_id())
 	_load_water()
 	# Let Map finish its deferred collision/prop setup before carving obstacles.
 	for i in 4:

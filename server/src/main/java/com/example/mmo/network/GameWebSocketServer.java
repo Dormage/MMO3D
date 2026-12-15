@@ -32,13 +32,13 @@ public final class GameWebSocketServer extends WebSocketServer {
     private volatile boolean started;
 
     public GameWebSocketServer(
-            int port,
+            InetSocketAddress address,
             ConnectionRegistry connectionRegistry,
             CommandDispatcher commandDispatcher,
             PacketDecoder packetDecoder,
             PacketEncoder packetEncoder
     ) {
-        super(new InetSocketAddress("127.0.0.1", port), 2);
+        super(address, 2);
         setReuseAddr(true);
         if (connectionRegistry == null) {
             throw new IllegalArgumentException("connectionRegistry is required");
@@ -63,7 +63,7 @@ public final class GameWebSocketServer extends WebSocketServer {
     public void startAndWait() throws InterruptedException {
         start();
         if (!startupLatch.await(2, TimeUnit.SECONDS)) {
-            throw new IllegalStateException("Timed out waiting for WebSocket server to start on port " + getPort());
+            throw new IllegalStateException("Timed out waiting for WebSocket server to start on port " + getPort() + " on " + getAddress().getHostString());
         }
         if (startupException != null) {
             throw new IllegalStateException("Failed to start WebSocket server on port " + getPort(), startupException);
@@ -133,6 +133,6 @@ public final class GameWebSocketServer extends WebSocketServer {
     public void onStart() {
         started = true;
         startupLatch.countDown();
-        LOGGER.info("WebSocket server started on port " + getPort());
+        LOGGER.info("WebSocket server started on port " + getPort() + " on " + getAddress().getHostString());
     }
 }

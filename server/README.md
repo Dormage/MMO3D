@@ -2,6 +2,10 @@
 
 The Java 21 server refreshes all six maps before starting the game loop. It supports a local multiplayer mode and a standalone console. The legacy project stays independent. The build reuses Java-WebSocket 1.5.7, SQLite JDBC 3.46.1.0, Gson 2.11.0 and SLF4J 2.0.16 from the local Gradle cache or retrieves them from Maven Central using curl.
 
+## First launch
+
+Install Godot 4.7.2. The launchers use the downloaded Linux binary in `~/Downloads`, then `godot` on PATH. Set `GODOT` to an absolute executable path to override this. Both launchers run the headless Godot import on first use and after asset or script updates. Allow a few minutes on a fresh checkout. The generated `.godot/` directory stays local. Run `godot --headless --path . --import` manually when using Godot directly after cloning.
+
 ## Online play
 
 Run `./server/run.sh --online` from the MMO3D2 root. Wait for the WebSocket startup message, then launch one or more game windows in separate terminals.
@@ -15,7 +19,19 @@ Choose **Create account** on first use. Account and character names accept 3–2
 
 The selected character determines the region and saved position. The launch flag only selects the initial scene and preferred region for creation. Selecting a character in another region transfers the open connection across the scene reload. For multiplayer testing, enter with two different characters in the same region. Click to move, use WASD for short directional requests or Escape to stop. Launch without flags for local gameplay.
 
-The listener binds to 127.0.0.1 only. To change port, use `./server/run.sh --online 9090` and `./run_game.sh --server=ws://127.0.0.1:9090`. Local WebSocket traffic is unencrypted. Players in the same region see equipment changes. The server resolves online combat. Online sessions never load or upload the offline inventory file.
+The default listener binds to 127.0.0.1. To change port, use `./server/run.sh --online 9090` and `./run_game.sh --server=ws://127.0.0.1:9090`. Local WebSocket traffic is unencrypted. Players in the same region see equipment changes. The server resolves online combat. Online sessions never load or upload the offline inventory file.
+
+### LAN playtests
+
+On the host, use the private IPv4 address assigned to its Wi-Fi or Ethernet interface. Replace the example address with the actual address from `hostname -I`.
+
+```sh
+./server/run.sh --online --bind 192.168.1.42
+```
+
+Wait for the WebSocket startup message. On both computers run `./run_game.sh --online`, type `192.168.1.42` into **Server**, then sign in or create a test account. The host also uses that LAN address because the listener binds only to the selected interface. **Connect** checks the address without submitting credentials. Sign out to change servers. The address stays selected while the game is open.
+
+For a custom port use `./server/run.sh --online 9090 --bind 192.168.1.42` and enter `192.168.1.42:9090`. The client also accepts `./run_game.sh --server=192.168.1.42:9090`. Allow inbound TCP on the chosen port from the trusted LAN if required. LAN traffic including login credentials is unencrypted. Use disposable test passwords. Public endpoints require `wss://` with TLS termination.
 
 ### Persistence
 

@@ -1,0 +1,36 @@
+#!/bin/sh
+# Sourced by the game and server launchers from the project root.
+if [ -z "${GODOT:-}" ]; then
+    GODOT="$HOME/Downloads/Godot_v4.7.2-stable_linux.x86_64"
+    if [ ! -x "$GODOT" ]; then GODOT=godot; fi
+fi
+if ! command -v "$GODOT" >/dev/null 2>&1; then
+    echo "Install Godot 4.7.2 or set GODOT to the executable path." >&2
+    exit 1
+fi
+export GODOT
+
+# A checkout contains import settings but no .godot directory. An interrupted
+# import can leave the class cache present before the scenes are ready.
+godot_cache_ready() {
+    cache=.godot/global_script_class_cache.cfg
+    [ -s "$cache" ] && grep -q '"PopulationActor"' "$cache" &&
+        grep -q '"MonsterActor"' "$cache" &&
+        [ -s "$(sed -n 's|^path="res://\(.*\)"$|\1|p' assets/models/player/regalia.glb.import)" ]
+}
+
+prepare_godot() {
+    stamp=.godot/mmo-import-complete
+    if [ -f "$stamp" ] && godot_cache_ready &&
+        [ -z "$(find assets scripts shaders project.godot -type f -newer "$stamp" -print -quit)" ]; then
+        return
+    fi
+    echo "Preparing Godot assets and script classes. The first import can take several minutes."
+    "$GODOT" --headless --path . --import
+    if ! godot_cache_ready; then
+        echo "Godot import incomplete. Check the import output above and verify the checkout." >&2
+        exit 1
+    fi
+    touch "$stamp"
+}
+prepare_godot

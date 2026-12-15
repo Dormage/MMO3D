@@ -5,6 +5,7 @@ mkdir -p build/classes
 . ./deps.sh
 find src -type f -name '*.java' | sort > build/sources
 javac -cp "$CP" --release 21 -d build/classes @build/sources
+java -cp "$CP" com.example.mmo.server.ListenerTest
 java -cp "$CP" com.example.mmo.game.navigation.CacheTest
 java -cp "$CP" com.example.mmo.game.navigation.NavigationTest maps
 java -cp "$CP" com.example.mmo.game.MovementTest

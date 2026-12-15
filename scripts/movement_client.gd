@@ -40,6 +40,33 @@ var steering := false
 var next_input := 0
 var status := Label.new()
 var connected := false
+var endpoint := ""
+var waiting_for_address := false
+
+# Cleartext connections are for loopback and private IPv4 playtests only.
+static func server_url(input: String) -> String:
+	var address := input.strip_edges()
+	if address.begins_with("wss://"):
+		return address if address.length()>6 else ""
+	var parts := address.trim_prefix("ws://").split(":")
+	if parts.size()>2:
+		return ""
+	var host := parts[0].to_lower()
+	var port := parts[1] if parts.size()==2 else "8088"
+	if not port.is_valid_int() or int(port)<1 or int(port)>65535:
+		return ""
+	if host != "localhost":
+		var octets := host.split(".")
+		if octets.size()!=4 or not host.is_valid_ip_address():
+			return ""
+		for octet in octets:
+			if str(int(octet)) != octet:
+				return ""
+		var a := int(octets[0])
+		var b := int(octets[1])
+		if not (a in [10,127] or (a==192 and b==168) or (a==172 and b>=16 and b<=31)):
+			return ""
+	return "ws://%s:%d" % [host,int(port)]
 
 func start(actor: CharacterBody3D, url: String, region: String) -> void:
 	player = actor
@@ -82,11 +109,28 @@ func start(actor: CharacterBody3D, url: String, region: String) -> void:
 	lobby = preload("res://scripts/account_window.gd").new()
 	lobby.client = self
 	hud.add_child(lobby)
-	if not (url.begins_with("wss://") or url.begins_with("ws://127.0.0.1:") or url.begins_with("ws://localhost:")):
-		_fail("Use a local server or a secure WebSocket connection.")
+	lobby.server.text = url.trim_prefix("ws://")
+	connect_server(url)
+
+func connect_server(address: String) -> void:
+	if busy or self_id or not lobby or not lobby.login.visible:
 		return
+	var url := server_url(address)
+	if url.is_empty():
+		lobby.connection_error("Enter a private LAN IP, localhost or a wss:// address.")
+		return
+	socket.close()
+	socket = WebSocketPeer.new()
+	connected = false
+	waiting_for_address = false
+	endpoint = url
+	last_packet = Time.get_ticks_msec()
+	sequence = 0
+	ack = 0
+	status.text = ""
+	lobby.notice.text = "Connecting to %s…" % url.trim_prefix("ws://")
 	if socket.connect_to_url(url) != OK:
-		_fail("Unable to connect to movement server")
+		_fail("Unable to connect. Check the server address.")
 
 func logout() -> void:
 	set_physics_process(false)
@@ -210,6 +254,14 @@ func _zone(seq: int, stream: StreamPeerBuffer) -> bool:
 	return transferring
 
 func _fail(reason: String) -> void:
+	connected = false
+	busy = false
+	if lobby != null and self_id == 0:
+		socket.close()
+		waiting_for_address = true
+		status.text = ""
+		lobby.connection_error("Cannot reach %s. Check the address and retry." % endpoint.trim_prefix("ws://"))
+		return
 	if lobby != null:
 		lobby.queue_free()
 		lobby = null
@@ -395,6 +447,8 @@ func _physics_process(delta: float) -> void:
 		return
 	if primary and self_id == 0 and get_parent().links_ready:
 		get_tree().paused = true
+	if waiting_for_address:
+		return
 	socket.poll()
 	var waiting := not connected or self_id != 0 or busy or lobby == null
 	if socket.get_ready_state() == WebSocketPeer.STATE_CLOSED or (waiting and Time.get_ticks_msec() - last_packet > 5000):
@@ -405,6 +459,10 @@ func _physics_process(delta: float) -> void:
 	if not connected:
 		connected = true
 		socket.set_no_delay(true)
+		if lobby:
+			if primary:
+				state.session_server = endpoint
+			lobby.server_ready()
 		status.text = ""
 	while socket.get_available_packet_count() > 0:
 		if transferring:

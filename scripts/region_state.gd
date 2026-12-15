@@ -22,6 +22,7 @@ var regions: Array = []
 var current := 0
 var transition_in_progress := false
 var pending_online: Dictionary = {}
+var session_server := ""
 var portal_position := Vector3.INF
 var portal_approach := Vector3.INF
 
