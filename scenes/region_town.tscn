@@ -18,3 +18,4 @@ nav_glb_path = "res://assets/worlds/town/nav_town.glb"
 [node name="Townsfolk" type="Node3D" parent="."]
 script = ExtResource("2_pop")
 roster_path = "res://data/town_npcs.json"
+reserved_roles = PackedStringArray("pirate_captain", "animated_wizard", "king", "anne", "hooded_adventurer", "farmer", "witch")

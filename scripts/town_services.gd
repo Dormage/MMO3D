@@ -1,0 +1,207 @@
+extends CanvasLayer
+const Quests := preload("res://scripts/quests.gd")
+const Goods := preload("res://scripts/town_goods.gd")
+const Style := preload("res://scripts/rpg_skin.gd")
+const Furniture := preload("res://scripts/town_furniture.gd")
+const NAMES := {Goods.MARKET:"Black Market",Goods.BENCH:"Crafting Bench",Goods.BANKER:"Banker",Goods.AUCTIONEER:"Auctioneer",
+	Goods.GUIDE:"Newbie Guide",Goods.HUNTER:"Hunter",Goods.SMITH:"Blacksmith",Goods.PORTAL:"Teleporter"}
+var game: Node
+var bodies := {}
+var labels := {}
+var target := 0
+var hunter_title := "Hunter"
+var auction: Control
+var smith: Control
+var bank: Control
+var menu := preload("res://scripts/town_menu.gd").new()
+
+func build(controller: Node) -> void:
+	game = controller
+	layer = 92
+	add_child(menu)
+	menu.travel_requested.connect(_travel)
+	if RegionState.current_id() != "town":
+		return
+	for id in NAMES:
+		_register(id,Furniture.new().build(game.map,id))
+	auction = preload("res://scripts/auction_panel.gd").new()
+	bank = preload("res://scripts/bank_panel.gd").new()
+	smith = preload("res://scripts/smith_panel.gd").new()
+	add_child(smith)
+	menu.smith_requested.connect(smith.open)
+	add_child(bank)
+	add_child(auction)
+	menu.auction_requested.connect(auction.open)
+	menu.bank_requested.connect(bank.open)
+
+func _register(id: int, body: StaticBody3D) -> void:
+	bodies[id] = body
+	var tag := Label.new()
+	tag.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	tag.add_theme_stylebox_override("normal",Style.box(Color("291509e8"),Color("c68a49"),5))
+	Style.heading(tag)
+	tag.hide()
+	add_child(tag)
+	labels[id] = tag
+
+func connect_inventory(client: Node) -> void:
+	menu.client = client
+	if RegionState.current_id() == "town":
+		smith.client = client
+		bank.client = client
+		auction.client = client
+	else:
+		var spawn: Vector3 = game.player.global_position
+		# Wait for the map to be mounted before adding the gate.
+		while not game.links_ready:
+			await get_tree().physics_frame
+		if client.remote:
+			while not RegionState.portal_position.is_finite():
+				await get_tree().physics_frame
+		var point: Vector3 = RegionState.portal_position if client.remote else RETURN_GATES[RegionState.current_id()]
+		_register(Goods.PORTAL,Furniture.new().return_gate(game.map,point,spawn))
+	if bodies.has(Goods.HUNTER):
+		client.snapshot_changed.connect(_refresh_hunter)
+		_refresh_hunter()
+	if client.local:
+		for id in bodies:
+			client.local.stations[id] = bodies[id].global_position
+
+# Fixed world-space anchors shared by offline play and the navigation exporter.
+# The Walled Town gate is part of the town furniture.
+const RETURN_GATES := {
+	"wetlands": Vector3(3.797,1.667,.006),
+	"island": Vector3(0,0,-3.8),
+	"graveyard": Vector3(3.8,.145,0),
+	"desert": Vector3(5.25,.025,2.75),
+	"ruins2": Vector3(3.8,2.45,0),
+}
+
+func _travel(destination: String) -> void:
+	if menu.station != Goods.PORTAL or not _near(Goods.PORTAL) or game.player.defeated:
+		menu.client.feedback.emit("Stand beside the teleporter to travel.")
+		return
+	var current := RegionState.current_id()
+	if (current == "town") == (destination == "town") or RegionState.index_of(destination) < 0:
+		menu.client.feedback.emit("That route is unavailable.")
+		return
+	if menu.client.remote:
+		if game._region_switch_ready():
+			menu.client.remote.travel(current,destination)
+		return
+	var info: Dictionary = RegionState.regions[RegionState.index_of(destination)]
+	if not game._region_switch_ready() or not ResourceLoader.exists(info.scene,"PackedScene"):
+		menu.client.feedback.emit("The route is not ready yet.")
+		return
+	if RegionState.select_by_id(destination) and not RegionState.reload_game_scene():
+		RegionState.select_by_id(current)
+		menu.client.feedback.emit("Travel failed. Try again.")
+
+func _refresh_hunter() -> void:
+	var snap: Dictionary = menu.client.snapshot
+	match snap.quests.get(Quests.HUNT,Quests.State.NOT_STARTED):
+		Quests.State.NOT_STARTED: hunter_title = "!   Hunter"
+		Quests.State.IN_PROGRESS:
+			hunter_title = "?   Hunter" if Quests.ready_to_finish(snap,Quests.HUNT) else "Hunter"
+		Quests.State.COMPLETED: hunter_title = "Hunter"
+
+func _nearest() -> int:
+	var best := 0
+	var distance := Goods.REACH
+	for id in bodies:
+		var gap: float = game.player.global_position.distance_to(bodies[id].global_position)
+		if gap <= distance:
+			distance = gap
+			best = id
+	return best
+
+func _near(id: int) -> bool:
+	return game.player.global_position.distance_to(bodies[id].global_position) <= Goods.REACH
+
+func _process(_delta: float) -> void:
+	if not menu.client:
+		return
+	var blocked: bool = game.free_cam or get_tree().has_group("rpg_modal") or (game.equipment_panel and game.equipment_panel.panel.visible)
+	var nearest := _nearest()
+	for id in bodies:
+		var tag: Label = labels[id]
+		var p: Vector3 = bodies[id].global_position + Vector3.UP*(1.7 if id == Goods.BENCH else 2.25)
+		tag.visible = not blocked and game.player.global_position.distance_to(p) < 14 and not game.camera.is_position_behind(p)
+		if tag.visible:
+			var caption: String = hunter_title if id == Goods.HUNTER else NAMES[id]
+			if id == Goods.PORTAL and RegionState.current_id() != "town":
+				caption = "Fairy Brenda"
+			tag.text = ("[E]  " if nearest == id else "") + caption
+			tag.reset_size()
+			tag.position = (game.camera.unproject_position(p)-Vector2(tag.size.x*.5,tag.size.y+17)).round()
+	if blocked or game.player.defeated:
+		target = 0
+	elif target:
+		if _near(target):
+			_open(target)
+		elif not game.player.is_path_active():
+			target = 0
+
+func pick(screen: Vector2) -> int:
+	for id in labels:
+		if labels[id].visible and labels[id].get_global_rect().has_point(screen):
+			return id
+	var origin: Vector3 = game.camera.project_ray_origin(screen)
+	var ray := PhysicsRayQueryParameters3D.create(origin,origin+game.camera.project_ray_normal(screen)*100,11)
+	var hit := get_viewport().world_3d.direct_space_state.intersect_ray(ray)
+	if hit.has("collider"):
+		for id in bodies:
+			if hit.collider == bodies[id]:
+				return id
+	return 0
+
+func handle(event: InputEvent) -> bool:
+	if not menu.client or game.player.defeated or (game.equipment_panel and game.equipment_panel.panel.visible):
+		return false
+	if event is InputEventKey and event.pressed and not event.echo:
+		if event.keycode == KEY_ESCAPE and target:
+			target = 0
+			game.player.cancel_path()
+			game._clear_route()
+			return true
+		if event.keycode in [KEY_E,KEY_N]:
+			var nearest := _nearest()
+			if nearest:
+				_open(nearest)
+				return true
+	if event is InputEventMouseButton and event.pressed and event.button_index in [MOUSE_BUTTON_LEFT,MOUSE_BUTTON_RIGHT]:
+		target = pick(event.position)
+		if target:
+			if game.combat:
+				game.combat.cancel()
+			if _near(target):
+				_open(target)
+			elif target == Goods.PORTAL and menu.client.remote:
+				if not game.player.move_to(RegionState.portal_approach):
+					target = 0
+					menu.client.feedback.emit("Walk closer to the teleporter.")
+			else:
+				var body: StaticBody3D = bodies[target]
+				var goal: Vector3 = body.global_position
+				# Walk directly toward spectral gates. Their decorative facing may point off a deck.
+				if target != Goods.PORTAL or RegionState.current_id() == "town":
+					goal += body.global_basis.z*1.72
+				goal = game.nav.closest(goal)
+				var path: PackedVector3Array = game.nav.path(game.player.global_position,goal)
+				if path.size() < 2 or path[-1].distance_to(goal) > .8:
+					target = 0
+					menu.client.feedback.emit("Walk closer to interact.")
+				else:
+					game.player.move_along(path)
+					game._show_route(path,goal)
+			return true
+	return false
+
+func _open(id: int) -> void:
+	target = 0
+	if game.combat:
+		game.combat.cancel()
+	game.player.cancel_path()
+	game._clear_route()
+	# Dialogs are presentation. Java validates service ID and range for every transaction.
+	menu.start(id)

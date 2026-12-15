@@ -1,0 +1,190 @@
+extends "res://scripts/rpg_dialog.gd"
+signal travel_requested(destination: String)
+signal smith_requested
+signal bank_requested
+signal auction_requested(mode: String)
+const Quests := preload("res://scripts/quests.gd")
+var quest_revision := -1
+const Goods := preload("res://scripts/town_goods.gd")
+var client: Node
+var station: int
+var page := ""
+var intents := {}
+var pending := {}
+var notice := ""
+var receipt := ""
+var details := {}
+
+func _ready() -> void:
+	super()
+	chosen.connect(_choice)
+
+func start(id: int) -> void:
+	station = id
+	notice = ""
+	_home()
+
+func _home() -> void:
+	page = "home"
+	if station == Goods.SMITH:
+		page = "blacksmith_shop"
+		present("Blacksmith","Welcome to my shop. Need a weapon?",[
+			{"id":"shop","text":"Show me your goods."},{"id":"browse","text":"Browse Auction House"},{"id":"leave","text":"Not today."}])
+	elif station == Goods.PORTAL:
+		var home := RegionState.current_id() == "town"
+		page = "teleporter_menu" if home else "return_to_town"
+		var choices := []
+		for region in RegionState.regions:
+			if (region.id == "town") != home:
+				choices.append({"id":"travel/"+region.id,"text":region.name})
+		choices.append({"id":"leave","text":"Stay here"})
+		var prompt := "Where would you like to go?" if home else "Return to Walled Town?"
+		if not client.ground.is_empty():
+			prompt += "\nDrops stay here until they expire." if client.remote else "\nUncollected drops disappear when you leave."
+		present("Teleporter" if home else "Fairy Brenda",prompt,choices)
+	elif station == Goods.GUIDE:
+		page = "newbie_guide_intro"
+		present("Newbie Guide","Welcome to the world, adventurer! I see you are new here.",[
+			{"id":"newbie_guide_page_2","text":"Tell me more about this place."},{"id":"leave","text":"Goodbye."}])
+	elif station == Goods.HUNTER:
+		_hunter()
+	elif station == Goods.AUCTIONEER:
+		present("Auction House","What would you like to do?",[
+			{"id":"submit","text":"Submit a listing"},{"id":"browse","text":"Browse listings"},
+			{"id":"orders","text":"My orders"},{"id":"leave","text":"Leave"}])
+	elif station == Goods.BANKER:
+		present("Banker","Welcome. What would you like to do?",[
+			{"id":"open_bank","text":"Open Bank"},{"id":"leave","text":"Walk away"}])
+	elif station == Goods.MARKET:
+		present("Black Market","Keep your voice down, traveler. Buying or selling?\nYour purse holds %d gold." % client.snapshot.gold,[
+			{"id":"buy","text":"Browse wares"},{"id":"sell","text":"Sell items"},{"id":"leave","text":"Leave"}])
+	else:
+		present("Crafting Bench","An open pattern book rests beside the vise. Choose a pattern or refine spare parts into new materials.",[
+			{"id":"craft","text":"Craft equipment"},{"id":"refine","text":"Refine materials"},{"id":"leave","text":"Leave"}])
+
+func _title(item: Dictionary) -> String:
+	var name_text: String = client.catalog.row(item).name
+	return name_text if client.catalog.rows[item.key].slot == "" else "T%d  %s" % [item.tier,name_text]
+
+func _list() -> void:
+	var entries := []
+	var state: Dictionary = client.snapshot
+	intents.clear()
+	details.clear()
+	var titles := {"buy":"Browse wares","sell":"Sell items","craft":"Craft equipment","refine":"Refine materials"}
+	var info := "Your purse holds %d gold." % state.gold
+	if page == "sell":
+		info += "  Choose one item to sell."
+		var sources := []
+		for index in preload("res://scripts/item_catalog.gd").CAPACITY:
+			var src := str(index)
+			if not state.slots.has(src):
+				continue
+			# Put stackable supplies first so a new character can fund a purchase.
+			if client.catalog.rows[state.slots[src].key].slot == "":
+				sources.push_front(src)
+			else:
+				sources.append(src)
+		for src in sources:
+			var item: Dictionary = state.slots[src]
+			var qty := "  ×%d" % item.count if item.count > 1 else ""
+			var price := Goods.value(item)
+			intents[src] = client.item_intent(src).merged({"action":page,"station":station})
+			details[src] = {"title":_title(item),"cost":"%d gold" % price,"item":item}
+			entries.append({"icon":client.catalog.icon(item),"id":src,"text":"%s%s   ·   %d gold each" % [_title(item),qty,price]})
+		if entries.is_empty():
+			info = "Your bag is empty. Equipped items stay with you."
+	else:
+		var list: Dictionary = {"buy":Goods.STOCK,"craft":Goods.RECIPES,"refine":Goods.REFINE}[page]
+		if page != "buy":
+			info = "Materials shown as owned / required."
+		for key in list:
+			var offer: Dictionary = list[key]
+			var cost := PackedStringArray()
+			var available := true
+			if page == "buy":
+				cost.append("%d gold" % offer.price)
+				available = state.gold >= offer.price
+			else:
+				for part in offer.cost:
+					var held := Goods.count(state.slots,part)
+					cost.append("%s %d/%d" % [client.catalog.rows[part].tiers["1"].name,held,offer.cost[part]])
+					available = available and held >= offer.cost[part]
+			intents[key] = {"action":page,"station":station,"offer":key,"rev":state.rev}
+			details[key] = {"title":_title(offer),"cost":", ".join(cost),"item":offer}
+			var separator := "   ·   " if page == "buy" else "\n        "
+			entries.append({"icon":client.catalog.icon(offer),"id":key,"text":_title(offer)+separator+", ".join(cost),"disabled":not available})
+	entries.append({"id":"back","text":"Back"})
+	present(titles[page],notice+info,entries,665)
+	notice = ""
+
+func _choice(id: String) -> void:
+	if id.begins_with("travel/"):
+		travel_requested.emit(id.trim_prefix("travel/"))
+		return
+	match id:
+		"shop": smith_requested.emit()
+		"leave": return
+		"newbie_guide_page_2":
+			page = id
+			present("Newbie Guide","Welcome to Walled Town. Look for the Hunter south of the square, between the bank and the crafting bench. Press Q to check your quests.\n\nFor wolves and goblins, ask the Teleporter southeast of the square for Floating Island. Fairy Brenda can bring you home.",[
+				{"id":"leave","text":"Thanks!"}])
+		"quest_accept","quest_complete":
+			var accepting := id == "quest_accept"
+			var error: String = client.quest(station,Quests.HUNT,accepting,quest_revision)
+			if client.remote and error == "Waiting for server.":
+				error = await client.remote.completed
+			if error:
+				present("Hunter",error,[{"id":"back","text":"Back"},{"id":"leave","text":"Leave"}])
+			elif accepting:
+				_hunter(true)
+			else:
+				var quest: Dictionary = Quests.DEFINITIONS[Quests.HUNT]
+				present("Quest completed",quest.complete_text+"\n\nReceived   "+Quests.rewards(client.catalog,quest),
+					[{"id":"leave","text":"Farewell."}])
+		"open_bank": bank_requested.emit()
+		"submit","browse","orders": auction_requested.emit(id)
+		"back": _home()
+		"buy","sell","craft","refine":
+			page = id
+			_list()
+		"cancel": _list()
+		"accept":
+			var error: String = client.trade(pending)
+			if client.remote and error == "Waiting for server.":
+				error = await client.remote.completed
+			notice = (error if error else receipt)+"\n"
+			_list()
+		_:
+			pending = intents[id]
+			var detail: Dictionary = details[id]
+			var verb: String = {"buy":"Buy","sell":"Sell one","craft":"Craft","refine":"Refine"}[page]
+			var result: String = {"buy":"Bought","sell":"Sold one","craft":"Crafted","refine":"Refined"}[page]
+			receipt = result+" "+detail.title+"."
+			present(verb+"?",detail.title+"   ·   "+detail.cost,[
+				{"id":"cancel","text":"Cancel"},
+				{"id":"accept","text":verb,"icon":client.catalog.icon(detail.item)}])
+
+func _hunter(accepted := false) -> void:
+	page = "hunter_intro"
+	var quest: Dictionary = Quests.DEFINITIONS[Quests.HUNT]
+	var snap: Dictionary = client.snapshot
+	quest_revision = snap.rev
+	var state: int = snap.quests.get(Quests.HUNT,Quests.State.NOT_STARTED)
+	var text: String = quest.start_text
+	var choices := []
+	if state == Quests.State.NOT_STARTED:
+		choices.append({"id":"quest_accept","text":"Accept quest  ·  "+quest.title})
+	elif state == Quests.State.IN_PROGRESS:
+		var ready := Quests.ready_to_finish(snap,Quests.HUNT)
+		text = "You have the parts I need." if ready else quest.incomplete_text+" "+quest.hint
+		if accepted:
+			text = "Quest accepted. Press Q to check your progress.\n\n"+text
+		text += "\n\nStraight Guards in your bag   %d / %d" % [Goods.count(snap.slots,"straight_guard"),quest.required.straight_guard]
+		choices.append({"id":"quest_complete","text":"Turn in 5 Straight Guards","disabled":not ready})
+	else:
+		present("Hunter",quest.complete_text+"\n\n"+quest.title+"   ·   Completed",[{"id":"leave","text":"Goodbye."}])
+		return
+	text += "\nReward   "+Quests.rewards(client.catalog,quest)
+	choices.append({"id":"leave","text":"Not right now."})
+	present("Hunter",text,choices,590)

@@ -1,0 +1,76 @@
+{
+  "forest_wolf": [
+    "katana_t1",
+    "round_shield_t1"
+  ],
+  "goblin": [
+    "scimitar_t1",
+    "round_shield_t1",
+    "leather_helmet_t1",
+    "leather_tunic_t1",
+    "leather_pants_t1",
+    "leather_boots_t1",
+    "mossbound_ring_t1",
+    "thornsignet_ring_t1",
+    "veilstitch_amulet_t1"
+  ],
+  "mushroom_king": [
+    "flail_t4",
+    "tower_shield_t4",
+    "plate_helmet_t4",
+    "plate_chestplate_t4",
+    "plate_leggings_t4",
+    "plate_boots_t4",
+    "ashen_oath_ring_t4",
+    "ironroot_ring_t4",
+    "sunward_amulet_t4"
+  ],
+  "orc": [
+    "mace_t2",
+    "kite_shield_t2",
+    "mail_coif_t2",
+    "mail_hauberk_t2",
+    "mail_leggings_t2",
+    "mail_boots_t2",
+    "embercoil_ring_t2",
+    "deepdelver_ring_t2",
+    "stormglass_amulet_t2"
+  ],
+  "skeleton": [
+    "arming_sword_t1",
+    "kite_shield_t1"
+  ],
+  "golem1": [
+    "mace_t5",
+    "tower_shield_t5",
+    "plate_helmet_t5",
+    "plate_chestplate_t5",
+    "plate_leggings_t5",
+    "plate_boots_t5",
+    "ashen_oath_ring_t5",
+    "ironroot_ring_t5",
+    "sunward_amulet_t5"
+  ],
+  "golem2": [
+    "mace_t5",
+    "tower_shield_t5",
+    "plate_helmet_t5",
+    "plate_chestplate_t5",
+    "plate_leggings_t5",
+    "plate_boots_t5",
+    "ashen_oath_ring_t5",
+    "ironroot_ring_t5",
+    "sunward_amulet_t5"
+  ],
+  "golem3": [
+    "mace_t5",
+    "tower_shield_t5",
+    "plate_helmet_t5",
+    "plate_chestplate_t5",
+    "plate_leggings_t5",
+    "plate_boots_t5",
+    "ashen_oath_ring_t5",
+    "ironroot_ring_t5",
+    "sunward_amulet_t5"
+  ]
+}

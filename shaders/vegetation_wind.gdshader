@@ -20,6 +20,7 @@ render_mode cull_disabled, diffuse_burley, specular_schlick_ggx;
 
 uniform sampler2D albedo_tex : source_color, filter_linear_mipmap, repeat_enable;
 uniform vec4 tint : source_color = vec4(1.0, 1.0, 1.0, 1.0);
+uniform bool island_leaves = false;
 uniform bool use_texture = true;
 uniform bool use_vertex_color = true;
 
@@ -145,6 +146,13 @@ void fragment() {
 		NORMAL = normalize(NORMAL + (n - vec3(0.5)) * 0.35);
 	}
 
+	// The island export multiplies a dark leaf tint by baked vertex paint.
+	// Restore midtones and soften the saturated channels in the canopy.
+	if (island_leaves) {
+		vec3 leaf = sqrt(max(albedo, vec3(0.0)));
+		float value = dot(leaf, vec3(0.27, 0.6, 0.13));
+		albedo = mix(vec3(value), leaf, 0.74) * 0.87 + vec3(0.024, 0.044, 0.018);
+	}
 	ALBEDO = albedo;
 	ROUGHNESS = 0.88;
 	SPECULAR = 0.18;

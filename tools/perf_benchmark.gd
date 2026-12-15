@@ -288,6 +288,13 @@ func _end_phase() -> Dictionary:
 		metrics["headless_loop_hz"] = metrics.get("fps", 0.0)
 		metrics.erase("fps")
 	else:
+		var late := 0
+		for ms in _frame_ms:
+			if ms > 1000.0/30.0:
+				late += 1
+		metrics["over_33ms_pct"] = 100.0*late/maxi(1,_frame_ms.size())
+		metrics["window_px"] = str(root.size)
+		metrics["scale_3d"] = root.scaling_3d_scale
 		metrics["draw_calls_last_frame"] = int(Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME))
 		metrics["render_objects_last_frame"] = int(Performance.get_monitor(Performance.RENDER_TOTAL_OBJECTS_IN_FRAME))
 		metrics["render_primitives_last_frame"] = int(Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME))

@@ -1,0 +1,66 @@
+extends RefCounted
+
+const CAPACITY := 28
+const SLOTS := {
+	"main_hand":"Main hand", "off_hand":"Off hand", "helmet":"Head", "chest":"Body",
+	"legs":"Legs", "boots":"Feet", "back":"Back", "gloves":"Hands", "neck":"Neck",
+	"ring":"Ring I", "ring2":"Ring II"
+}
+const MATERIALS := {
+	"straight_guard":[2001,"Straight Guard","straight_guard"],
+	"razor_fang":[2002,"Razor Fang","razor_fang"],
+	"longblade_spine":[2003,"Longblade Spine","longblade_spine"],
+	"prism_shard":[-101,"Prismarch Crystal","delver_crystal"],
+	"azure_scale":[-102,"Azure Scale","razor_fang"],
+	"solar_thread":[-103,"Seraph's Sunthread","whisper_thread"]
+}
+const COLORS := preload("res://scripts/weapon_aura.gd").COLORS
+var rows: Dictionary
+
+func _init() -> void:
+	rows = JSON.parse_string(FileAccess.get_file_as_string("res://data/equipment.json"))
+	for key in MATERIALS:
+		var data: Array = MATERIALS[key]
+		rows[key] = {"slot":"", "icon":data[2]+".png", "tiers":{}}
+		for t in range(1,7):
+			rows[key].tiers[str(t)] = {"id":data[0],"name":data[1],"stats":{}}
+	for key in ["cape","gloves"]:
+		rows[key] = {"icon":key+".svg", "slot":"back" if key == "cape" else "gloves","tiers":{}}
+		for t in range(1,7):
+			rows[key].tiers[str(t)] = {"id":(-200 if key == "cape" else -210)-t,"name":key.capitalize(),"stats":{}}
+
+func row(item: Dictionary) -> Dictionary:
+	return rows[item.key].tiers[str(item.tier)]
+
+func icon(item: Dictionary) -> Texture2D:
+	if item.is_empty() or not rows[item.key].has("icon"):
+		return null
+	return load("res://assets/ui/equipment/"+rows[item.key].icon)
+
+func title(item: Dictionary) -> String:
+	return row(item).name + ("  ×%d" % item.count if item.count > 1 else "")
+
+func target(item: Dictionary, slots: Dictionary) -> String:
+	var slot: String = rows[item.key].slot
+	if slot == "ring" and slots.has("ring") and not slots.has("ring2"):
+		return "ring2"
+	return slot
+
+func look(slots: Dictionary) -> Dictionary:
+	var worn := {}
+	for id in SLOTS:
+		if slots.has(id):
+			worn[id] = [slots[id].key, slots[id].tier]
+	return worn
+
+static func stats(worn: Dictionary, catalog: Dictionary) -> Dictionary:
+	var result := {"max_hp":500,"attack_power":10,"skill_power":10,"defense":10,"combat_speed_percent":0,"cooldown_reduction_percent":0,
+			"base_regen":0,"move_speed_percent":0,"attack_power_percent":0,"defense_percent":0}
+	for pair: Array in worn.values():
+		if catalog.has(pair[0]):
+			var mods: Dictionary = catalog[pair[0]].tiers[str(pair[1])].stats
+			for key in result:
+				result[key] += int(mods.get(key,0))
+	for key in ["attack_power","defense"]:
+		result[key] = roundi(result[key] * (1.0 + result[key+"_percent"]*0.01))
+	return result

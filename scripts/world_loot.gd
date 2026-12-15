@@ -1,0 +1,86 @@
+extends Node3D
+## Ground models are disposable views keyed by drop entity, never the source of rewards.
+const Catalog := preload("res://scripts/item_catalog.gd")
+var client: Node
+var markers := {}
+var drops: Array[Node3D] = []
+
+func _ready() -> void:
+	client.world_changed.connect(_refresh)
+	_refresh()
+
+func _refresh() -> void:
+	for id in markers.keys():
+		if not client.ground.has(id):
+			drops.erase(markers[id])
+			markers[id].queue_free()
+			markers.erase(id)
+	for id in client.ground:
+		if not markers.has(id):
+			var marker := _create(client.ground[id])
+			markers[id] = marker
+			drops.append(marker)
+		markers[id].get_node("Caption").visible = id in client.nearby
+
+func _create(bundle: Dictionary) -> Node3D:
+	var root := Node3D.new()
+	add_child(root)
+	root.global_position = bundle.pos
+	var tier := 0
+	var best := {}
+	for item in bundle.items:
+		if item.tier >= tier:
+			tier = item.tier
+			best = item
+	var color: Color = Color("ffc352") if tier == 0 else Catalog.COLORS[tier-1]
+	var gem := MeshInstance3D.new()
+	var prism := SphereMesh.new()
+	prism.radial_segments = 5
+	prism.rings = 1
+	prism.radius = .17
+	prism.height = .46
+	var material := StandardMaterial3D.new()
+	material.albedo_color = color
+	material.emission_enabled = true
+	material.emission = color*.6
+	prism.material = material
+	gem.mesh = prism
+	gem.position.y = .3
+	root.add_child(gem)
+	var tween := gem.create_tween().set_loops()
+	tween.tween_property(gem,"rotation:y",TAU,2.2).from(0.)
+	var beam := MeshInstance3D.new()
+	var cylinder := CylinderMesh.new()
+	cylinder.height = 1.15+tier*.28
+	cylinder.top_radius = .14
+	cylinder.bottom_radius = .044
+	cylinder.radial_segments = 8
+	var mist := StandardMaterial3D.new()
+	mist.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mist.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	mist.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mist.albedo_color = Color(color,.46)
+	cylinder.material = mist
+	beam.mesh = cylinder
+	beam.position.y = cylinder.height*.5
+	beam.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	root.add_child(beam)
+	if best and client.catalog.icon(best):
+		var icon := Sprite3D.new()
+		icon.texture = client.catalog.icon(best)
+		icon.pixel_size = .41/icon.texture.get_width()
+		icon.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		icon.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+		icon.position.y = .76
+		root.add_child(icon)
+	var label := Label3D.new()
+	label.name = "Caption"
+	label.text = client.catalog.title(best) if best else "%d gold" % bundle.gold
+	label.font_size = 30
+	label.pixel_size = .012
+	label.modulate = color.lerp(Color.WHITE,.54)
+	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	label.no_depth_test = true
+	label.position.y = 1.54
+	root.add_child(label)
+	return root

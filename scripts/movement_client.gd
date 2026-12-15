@@ -1,0 +1,448 @@
+extends Node
+## Binary Java MMO packets. Positions are signed millimetres, time is in 10 ms ticks.
+const ENTER := 0x0002
+const MOVE := 0x0101
+const STOP := 0x0102
+const SNAPSHOT := 0x8101
+const REGIONS := {"town":1, "wetlands":2, "island":3, "graveyard":4, "desert":5, "ruins2":6}
+const TELEPORT := 0x0305
+const ZONE_READY := 0x0308
+const ZONE_UPDATE := 0x8501
+var travel_sequence := -1
+const DELAY := 8.0
+
+var socket := WebSocketPeer.new()
+var player: CharacterBody3D
+var combat_buffer := PackedByteArray()
+var combat_frames: Array[Dictionary] = []
+var monsters := preload("res://scripts/monster_stream.gd").new()
+var peers := {}
+var appearances := {}
+const Port := preload("res://scripts/server_port.gd")
+var frames: Array[Dictionary] = []
+var self_id := 0
+var sequence := 0
+var ack := 0
+var rejected := false
+var moving := false
+var clock := -1.0
+var lobby: Control
+var busy := false
+var selected_region := 0
+var hud := CanvasLayer.new()
+var state: Node
+var primary := false
+var transferring := false
+var sign_out: Button
+var region_code := 0
+var last_packet := 0
+var steering := false
+var next_input := 0
+var status := Label.new()
+var connected := false
+
+func start(actor: CharacterBody3D, url: String, region: String) -> void:
+	player = actor
+	player.network = self
+	process_physics_priority = 1
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	state = get_node("/root/RegionState")
+	primary = not player.preview_only
+	hud.layer = 110
+	add_child(hud)
+	hud.add_child(status)
+	status.position = Vector2(18, 68)
+	status.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	status.add_theme_constant_override("outline_size", 5)
+	status.text = "Connecting to movement server…"
+	region_code = REGIONS.get(region, 0)
+	last_packet = Time.get_ticks_msec()
+	if primary:
+		state.inventory.reset_online()
+		state.inventory.remote.bind(self)
+		sign_out = Button.new()
+		hud.add_child(sign_out)
+		sign_out.text = "Sign out"
+		sign_out.position = Vector2(18, 105)
+		preload("res://scripts/rpg_skin.gd").gild(sign_out)
+		sign_out.pressed.connect(logout)
+		if not state.pending_online.is_empty():
+			socket = state.pending_online.socket
+			sequence = state.pending_online.sequence
+			selected_region = region_code
+			var travel: bool = state.pending_online.travel
+			player.global_position = state.pending_online.arrival
+			state.pending_online = {}
+			if travel:
+				_send(ZONE_READY,PackedByteArray([region_code]))
+			else:
+				_send(Port.REQUEST)
+			return
+		state.portal_position = Vector3.INF
+	lobby = preload("res://scripts/account_window.gd").new()
+	lobby.client = self
+	hud.add_child(lobby)
+	if not (url.begins_with("wss://") or url.begins_with("ws://127.0.0.1:") or url.begins_with("ws://localhost:")):
+		_fail("Use a local server or a secure WebSocket connection.")
+		return
+	if socket.connect_to_url(url) != OK:
+		_fail("Unable to connect to movement server")
+
+func logout() -> void:
+	set_physics_process(false)
+	get_tree().paused = false
+	socket.close()
+	state.reload_game_scene()
+
+func _put_text(body: StreamPeerBuffer, text: String) -> void:
+	var bytes := text.to_utf8_buffer()
+	body.put_u16(bytes.size())
+	body.put_data(bytes)
+
+func _request(kind: int, body: StreamPeerBuffer) -> bool:
+	if busy or self_id != 0:
+		return false
+	busy = _send(kind, body.data_array)
+	if busy:
+		last_packet = Time.get_ticks_msec()
+	return busy
+
+func authenticate(user: String, password: String, register: bool) -> bool:
+	var body := StreamPeerBuffer.new()
+	body.big_endian = true
+	_put_text(body, user)
+	_put_text(body, password)
+	return _request(5 if register else 1, body)
+
+func create_character(character: String, region: int) -> bool:
+	var body := StreamPeerBuffer.new()
+	body.big_endian = true
+	_put_text(body, character)
+	body.put_u8(region)
+	return _request(6, body)
+
+func enter_character(id: int, region: int) -> bool:
+	var body := StreamPeerBuffer.new()
+	body.big_endian = true
+	body.put_32(id)
+	if not _request(ENTER, body):
+		return false
+	selected_region = region
+	return true
+
+func _lobby_response(kind: int, stream: StreamPeerBuffer) -> bool:
+	if lobby == null or self_id != 0:
+		return false
+	if kind == 0x8001:
+		busy = stream.get_u8() == 1
+		lobby.notice.text = stream.get_utf8_string(stream.get_u16())
+		return stream.get_available_bytes() == 8
+	if kind != 0x8002:
+		return false
+	var message := stream.get_utf8_string(stream.get_u16())
+	var heroes := []
+	for i in stream.get_u8():
+		var id := stream.get_32()
+		var title := stream.get_utf8_string(stream.get_u16())
+		heroes.append({"id": id, "name": title, "region": stream.get_u8()})
+	busy = false
+	lobby.show_roster(message, heroes)
+	return stream.get_available_bytes() == 0
+
+func _entered() -> void:
+	busy = false
+	if lobby != null:
+		lobby.queue_free()
+		lobby = null
+	if not primary:
+		return
+	get_tree().paused = false
+
+func travel(origin: String, destination: String) -> bool:
+	if not primary or not self_id or transferring or travel_sequence >= 0:
+		return false
+	if state.inventory.remote.pending >= 0 or not REGIONS.has(destination) or origin != state.current_id():
+		return false
+	var scene: String = state.regions[state.index_of(destination)].scene
+	if not ResourceLoader.exists(scene,"PackedScene"):
+		return false
+	steering = false
+	if not _send(TELEPORT,PackedByteArray([region_code,REGIONS[destination]])):
+		return false
+	travel_sequence = sequence
+	return true
+
+func _zone(seq: int, stream: StreamPeerBuffer) -> bool:
+	if stream.get_available_bytes() < 1:
+		return false
+	var code := stream.get_u8()
+	if code == 0:
+		if seq != travel_sequence or stream.get_available_bytes() < 2:
+			return false
+		travel_sequence = -1
+		state.inventory.feedback.emit(stream.get_utf8_string(stream.get_u16()))
+		return true
+	if not REGIONS.values().has(code) or stream.get_available_bytes() != 36:
+		return false
+	var arrival := Vector3(stream.get_32(),stream.get_32(),stream.get_32()) / 1000.0
+	var gate := Vector3(stream.get_32(),stream.get_32(),stream.get_32()) / 1000.0
+	var approach := Vector3(stream.get_32(),stream.get_32(),stream.get_32()) / 1000.0
+	if not primary:
+		return true
+	var travelling := self_id != 0
+	if travelling and (seq != travel_sequence or code == region_code):
+		return false
+	state.portal_position = gate
+	state.portal_approach = approach
+	selected_region = code
+	if code == region_code:
+		return true
+	var destination: String = REGIONS.find_key(code)
+	get_tree().paused = false
+	if not state.select_by_id(destination):
+		return false
+	# WebSocket ordering puts all old-map frames before this message.
+	state.pending_online = {"socket":socket,"sequence":sequence,"travel":travelling,"arrival":arrival}
+	transferring = state.reload_game_scene()
+	if not transferring:
+		state.pending_online = {}
+		state.select_by_id(REGIONS.find_key(region_code))
+	return transferring
+
+func _fail(reason: String) -> void:
+	if lobby != null:
+		lobby.queue_free()
+		lobby = null
+	if primary:
+		sign_out.text = "Reconnect"
+	status.text = reason
+	push_warning(reason)
+	set_physics_process(false)
+	socket.close()
+	for actor in peers.values():
+		actor.queue_free()
+	peers.clear()
+	moving = false
+	self_id = 0
+	ack = sequence
+	player.velocity = Vector3.ZERO
+	if primary:
+		get_tree().paused = true
+
+func _exit_tree() -> void:
+	if primary:
+		get_tree().paused = false
+	if not transferring:
+		socket.close()
+	for actor in peers.values():
+		if is_instance_valid(actor) and actor.is_inside_tree():
+			actor.queue_free()
+
+func _checksum(body: PackedByteArray, kind: int, seq: int) -> int:
+	var value := (kind ^ seq) & 255
+	for b in body:
+		value ^= b
+	return value
+
+func _send(kind: int, body := PackedByteArray()) -> bool:
+	if transferring or travel_sequence >= 0 or socket.get_ready_state() != WebSocketPeer.STATE_OPEN:
+		return false
+	var packet := StreamPeerBuffer.new()
+	packet.big_endian = true
+	sequence = (sequence + 1) & 65535
+	packet.put_u16(body.size() + 8)
+	packet.put_u16(sequence)
+	packet.put_u16(kind)
+	packet.put_u16(_checksum(body, kind, sequence))
+	packet.put_data(body)
+	return socket.send(packet.data_array) == OK
+
+func duel_request(id: int, response := -1) -> void:
+	if not self_id or transferring or travel_sequence >= 0:
+		return
+	var body := StreamPeerBuffer.new()
+	body.big_endian = true
+	body.put_32(id)
+	if response >= 0:
+		body.put_u8(response)
+	_send(0x0407 if response < 0 else 0x0408,body.data_array)
+
+func combat_intent(slot: int, victim := 0) -> void:
+	if not self_id or transferring or travel_sequence >= 0:
+		return
+	var body := StreamPeerBuffer.new()
+	body.big_endian = true
+	if slot == 0:
+		body.put_32(victim)
+		_send(0x0401,body.data_array)
+	else:
+		var forward: Vector3 = player._pivot.global_basis.z
+		body.put_u8(slot)
+		body.put_16(roundi(forward.x*1000))
+		body.put_16(roundi(forward.z*1000))
+		_send(0x0405,body.data_array)
+
+func move_to(goal: Vector3) -> bool:
+	if self_id == 0 or not goal.is_finite():
+		return false
+	var body := StreamPeerBuffer.new()
+	body.big_endian = true
+	body.put_32(roundi(goal.x * 1000))
+	body.put_32(roundi(goal.z * 1000))
+	return _send(MOVE, body.data_array)
+
+func stop() -> void:
+	steering = false
+	if self_id != 0:
+		_send(STOP)
+
+func steer(direction: Vector3) -> void:
+	if direction.is_zero_approx():
+		if steering:
+			stop()
+		return
+	var now := Time.get_ticks_msec()
+	if not steering or now >= next_input:
+		steering = move_to(player.global_position + direction.normalized() * 1.25)
+		next_input = now + 100
+
+func _receive(bytes: PackedByteArray) -> bool:
+	if bytes.size() < 8:
+		return false
+	var stream := StreamPeerBuffer.new()
+	stream.big_endian = true
+	stream.data_array = bytes
+	if stream.get_u16() != bytes.size():
+		return false
+	var seq := stream.get_u16()
+	var kind := stream.get_u16()
+	if stream.get_u16() != _checksum(bytes.slice(8), kind, seq):
+		return false
+	if kind == 0x840f:
+		combat_buffer.append_array(bytes.slice(8))
+		return combat_buffer.size() < 4194304
+	if kind == 0x8401:
+		combat_buffer.append_array(bytes.slice(8))
+		var frame: Variant = JSON.parse_string(combat_buffer.get_string_from_utf8())
+		combat_buffer.clear()
+		if not frame is Dictionary or not frame.has("heroes"):
+			return false
+		combat_frames.append(Port.integers(frame))
+		if combat_frames.size() > 32:
+			combat_frames.pop_front()
+		return true
+	if kind == 0x8108:
+		return monsters.receive(stream)
+	if kind == ZONE_UPDATE:
+		return _zone(seq,stream)
+	if kind in [0x8201, 0x8203, 0x820f, 0x8214]:
+		if transferring:
+			return true
+		var value: Variant = Port.integers(JSON.parse_string(bytes.slice(8).get_string_from_utf8()))
+		if kind == 0x8203:
+			if not value is Dictionary or not value.has("slots"):
+				return false
+			appearances[value.id] = state.inventory.catalog.look(value.slots)
+			if peers.has(value.id):
+				peers[value.id].apply_inventory(appearances[value.id])
+		elif primary:
+			if kind == 0x8201 and value is Dictionary:
+				state.inventory.remote.receive_inventory(seq,value)
+			elif kind == 0x820f and value is Dictionary:
+				state.inventory.remote.receive_listings(value)
+			elif kind == 0x8214 and value is Array:
+				state.inventory.remote.receive_nearby(value)
+			else:
+				return false
+		return true
+	if kind != SNAPSHOT:
+		return _lobby_response(kind, stream)
+	if bytes.size() < 23:
+		return false
+	var tick := stream.get_64()
+	var identity := stream.get_32()
+	var denied := stream.get_u8() != 0
+	var count := stream.get_u16()
+	if stream.get_available_bytes() != count * 17 or identity <= 0 or (self_id != 0 and identity != self_id):
+		return false
+	var positions := {}
+	var active := false
+	for i in count:
+		var id := stream.get_32()
+		positions[id] = Vector3(stream.get_32(), stream.get_32(), stream.get_32()) / 1000.0
+		var walking := stream.get_u8() != 0
+		if id == identity:
+			active = walking
+	if not positions.has(identity) or (not frames.is_empty() and tick <= frames.back().tick):
+		return false
+	if self_id == 0:
+		_entered()
+	self_id = identity
+	ack = seq
+	rejected = denied
+	last_packet = Time.get_ticks_msec()
+	status.text = "Destination blocked" if rejected else ""
+	frames.append({"tick": tick, "points": positions, "active": active})
+	if frames.size() == 1 or tick - clock > 25:
+		clock = tick - DELAY
+
+	while frames.size() > 8:
+		frames.pop_front()
+	return true
+
+func _physics_process(delta: float) -> void:
+	if transferring:
+		return
+	if primary and self_id == 0 and get_parent().links_ready:
+		get_tree().paused = true
+	socket.poll()
+	var waiting := not connected or self_id != 0 or busy or lobby == null
+	if socket.get_ready_state() == WebSocketPeer.STATE_CLOSED or (waiting and Time.get_ticks_msec() - last_packet > 5000):
+		_fail("Movement server disconnected. Reload to reconnect.")
+		return
+	if socket.get_ready_state() != WebSocketPeer.STATE_OPEN:
+		return
+	if not connected:
+		connected = true
+		socket.set_no_delay(true)
+		status.text = ""
+	while socket.get_available_packet_count() > 0:
+		if transferring:
+			return
+		if not _receive(socket.get_packet()):
+			_fail("Invalid movement snapshot")
+			return
+	if transferring or frames.is_empty():
+		return
+	# Keep a short jitter buffer. Never extrapolate through a wall during a stall.
+	var buffered := float(frames.back().tick) - clock
+	var rate := clampf(1.0 + (buffered - DELAY + 2.0) * 0.02, 0.90, 1.10)
+	clock = minf(clock + delta * 100.0 * rate, frames.back().tick)
+	if primary and not monsters.frames.is_empty():
+		monsters.render(get_parent(),clock,delta)
+	while frames.size() > 1 and frames[1].tick <= clock:
+		frames.pop_front()
+	var a := frames[0]
+	var b := frames[mini(1, frames.size() - 1)]
+	var weight := clampf((clock - a.tick) / maxf(1, b.tick - a.tick), 0, 1)
+	moving = a.active or frames.back().active or ack != sequence
+	for id in peers.keys():
+		if not a.points.has(id):
+			peers[id].queue_free()
+			peers.erase(id)
+			appearances.erase(id)
+	for id in a.points:
+		var pos: Vector3 = a.points[id]
+		pos = pos.lerp(b.points.get(id, pos), weight)
+		if id != self_id and not peers.has(id):
+			var remote: CharacterBody3D = load("res://player.tscn").instantiate()
+			remote.preview_only = true
+			remote.collision_layer = 0
+			remote.collision_mask = 0
+			get_parent().add_child(remote)
+			remote.global_position = pos
+			peers[id] = remote
+			if appearances.has(id):
+				remote.apply_inventory(appearances[id])
+		var actor: CharacterBody3D = player if id == self_id else peers[id]
+		actor.apply_server_position(pos, delta)

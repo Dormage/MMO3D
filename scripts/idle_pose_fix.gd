@@ -72,6 +72,7 @@ extends SkeletonModifier3D
 ## Optional explicit AnimationPlayer; empty = first one above the skeleton.
 @export var animation_player_path: NodePath
 
+var cast_motion: RefCounted
 var _ap: AnimationPlayer
 var _base_pos := {}
 var _body: CharacterBody3D
@@ -80,11 +81,6 @@ var _target_y := 0.0
 
 func _ready() -> void:
 	_ap = _find_ap()
-	# The skeleton's SkeletonModifier3D pass runs before the AnimationPlayer in
-	# this player scene. Run the same correction from _process at a high priority
-	# so it lands after the clip, exactly like weapon_holder.gd does.
-	process_priority = 900
-	set_process(true)
 	set_physics_process(true)
 	_body = _find_body()
 	var skel := get_skeleton()
@@ -136,10 +132,6 @@ func _current_clip() -> String:
 	return name
 
 
-func _process(delta: float) -> void:
-	_process_modification_with_delta(delta)
-
-
 func _process_modification_with_delta(_delta: float) -> void:
 	var skel := get_skeleton()
 	if skel == null:
@@ -156,7 +148,23 @@ func _process_modification_with_delta(_delta: float) -> void:
 		# would leak into the next clip. Walk/attacks are otherwise untouched.
 		_clear_feet(skel)
 		return
+	var pivot := skel.find_parent("ModelPivot") as Node3D
+	if pivot != null:
+		facing_yaw = atan2(pivot.global_basis.z.x, pivot.global_basis.z.z)
 	_arms(skel)
+	if _current_clip() == "Cast" and cast_motion:
+		cast_motion.sample(_ap.current_animation_position / _ap.current_animation_length)
+		var arms: Vector4 = cast_motion.arms
+		var staff: Vector4 = cast_motion.staff
+		_rotate_world(skel, skel.find_bone("Spine2"), Vector3.UP, staff.z)
+		_rotate_world(skel, skel.find_bone("Spine2"), _body_right(), staff.w)
+		_rotate_world(skel, skel.find_bone("Head"), Vector3.UP, -staff.z * 0.8)
+		_rotate_world(skel, skel.find_bone("Head"), _body_right(), -staff.w * 0.75)
+		_rotate_world(skel, skel.find_bone("RightArm"), _body_forward(), -arms.z)
+		_rotate_world(skel, skel.find_bone("RightArm"), _body_right(), -arms.x)
+		_rotate_world(skel, skel.find_bone("RightForeArm"), _body_right(), -arms.y)
+		_rotate_world(skel, skel.find_bone("LeftArm"), _body_right(), -arms.w)
+		_rotate_world(skel, skel.find_bone("LeftForeArm"), _body_right(), -arms.y * 0.41)
 	_legs(skel)
 
 

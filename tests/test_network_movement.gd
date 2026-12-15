@@ -1,0 +1,139 @@
+extends SceneTree
+
+func _initialize() -> void:
+	run.call_deferred()
+
+func fail(reason: String) -> void:
+	push_error(reason)
+	quit(1)
+
+func register(client: Node) -> bool:
+	for i in 300:
+		if client.connected:
+			break
+		await physics_frame
+	var name := "Tester_" + str(Time.get_ticks_usec()) + "_" + str(randi() % 10000)
+	client.lobby.user.text = name
+	client.lobby.password.text = str(randi())
+	client.lobby.submit(true)
+	for i in 300:
+		if not client.busy:
+			break
+		await physics_frame
+	if client.lobby.heroes.is_empty():
+		return false
+	if client.region_code == 2:
+		client.create_character("Marsh", 2)
+		for i in 120:
+			if not client.busy:
+				break
+			await physics_frame
+	client.lobby.enter(client.lobby.heroes.size() - 1)
+	return true
+
+func run() -> void:
+	var game: Node3D = load("res://game.tscn").instantiate()
+	root.add_child(game)
+	current_scene = game
+	await create_timer(1.0).timeout
+	var client: Node = game.player.network
+	if client == null:
+		return fail("Launch with --online or --server=ws://127.0.0.1:8088")
+	if not await register(client):
+		return fail("Registration failed")
+	for i in 300:
+		if client.self_id and game.links_ready:
+			break
+		await physics_frame
+	if not client.self_id:
+		return fail("No initial snapshot")
+	var other: CharacterBody3D = load("res://player.tscn").instantiate()
+	other.preview_only = true
+	game.add_child(other)
+	var observer := preload("res://scripts/movement_client.gd").new()
+	game.add_child(observer)
+	observer.start(other, server_url(), root.get_node("RegionState").current_id())
+	if not await register(observer):
+		return fail("Secondary account failed")
+	await create_timer(0.6).timeout
+	if not observer.peers.has(client.self_id) or not client.peers.has(observer.self_id):
+		return fail("Players missing from region")
+	var bag: Node = root.get_node("RegionState").inventory
+	if bag.local != null or bag.snapshot.rev != 0:
+		return fail("Missing server inventory")
+	bag.equip(bag.item_intent("1"))
+	await create_timer(0.45).timeout
+	if bag.snapshot.rev != 1 or game.player.equipment.main_hand[0] != "great_bow":
+		return fail("Inventory not confirmed")
+	if observer.peers[client.self_id].equipment.main_hand[0] != "great_bow":
+		return fail("Observer equipment did not update")
+	bag.drop(bag.item_intent("2"))
+	await create_timer(0.35).timeout
+	if bag.nearby.is_empty():
+		return fail("Missing drop")
+	bag.collect()
+	await create_timer(0.35).timeout
+	if bag.snapshot.rev != 3 or not bag.ground.is_empty():
+		return fail("Drop recovery")
+	var origin: Vector3 = game.player.global_position
+	var goal := Vector3(-11.25, 1.846, -4.75) if client.region_code == 2 else Vector3(3.25, -0.002, 6.25)
+	game.player.move_to(Vector3(goal.x, 888, goal.z))
+	await create_timer(0.35).timeout
+	game.player.cancel_path()
+	await create_timer(0.35).timeout
+	var stopped: Vector3 = game.player.global_position
+	if origin.distance_to(stopped) < 0.1 or stopped.distance_to(goal) < 0.1:
+		return fail("Stop failed at " + str(stopped))
+	game.player.move_to(Vector3(10000, 0, 10000))
+	await create_timer(0.35).timeout
+	if not client.rejected or stopped != game.player.global_position:
+		return fail("Invalid goal changed location")
+	if client.region_code == 1:
+		var result: Dictionary = game.attempt_click(game.camera.unproject_position(goal))
+		if result.reason != "requested":
+			return fail("Click failed " + str(result))
+	else:
+		game.player.move_to(goal)
+	var samples := 0
+	for i in 600:
+		var before: Vector3 = game.player.global_position
+		await physics_frame
+		var distance := before.distance_to(game.player.global_position)
+		if distance > 0.001 and distance < 0.15:
+			samples += 1
+		if not game.player.is_path_active():
+			break
+	await create_timer(0.3).timeout
+	var remote: Vector3 = observer.peers[client.self_id].global_position
+	if samples < 3 or remote.distance_to(goal) > 0.002 or game.player.global_position.distance_to(goal) > 0.002:
+		return fail("Sync error %s %s %s" % [remote, game.player.global_position, samples])
+	game.player.set_cam_yaw(0.0)
+	game.player.set_scripted_input(Vector2.RIGHT)
+	await create_timer(0.45).timeout
+	game.player.set_scripted_input(Vector2.ZERO)
+	await create_timer(0.35).timeout
+	if game.player.is_path_active() or game.player.global_position.distance_to(goal) < 0.2:
+		return fail("Keyboard steering or release failed")
+	var old_id := observer.self_id
+	observer.queue_free()
+	await create_timer(0.45).timeout
+	if client.peers.has(old_id):
+		return fail("Disconnected peer still visible")
+	var isolated := preload("res://scripts/movement_client.gd").new()
+	game.add_child(isolated)
+	isolated.start(other, server_url(), "town" if client.region_code == 2 else "wetlands")
+	if not await register(isolated):
+		return fail("Secondary account failed")
+	await create_timer(0.45).timeout
+	if not isolated.self_id or isolated.peers.has(client.self_id) or client.peers.has(isolated.self_id):
+		return fail("Region isolation failed")
+	game.queue_free()
+	await create_timer(0.4).timeout
+	print("NETWORK_OK goal=", goal, " interpolated steps=", samples)
+	quit()
+
+func server_url() -> String:
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--server="):
+			return arg.trim_prefix("--server=")
+	return "ws://127.0.0.1:8088"

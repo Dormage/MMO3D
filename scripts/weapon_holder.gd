@@ -1,22 +1,7 @@
-extends Node3D
-## Attaches a weapon to an animated bone.
-##
-## Godot 4.6 contract: Skeleton3D.get_bone_global_pose(idx) is the bone's global
-## pose *in skeleton space* (the same space BoneAttachment3D consumes). The world
-## transform is therefore
-##
-##     skeleton.global_transform * skeleton.get_bone_global_pose(idx) * grip
-##
-## and both factors are required. Dropping the skeleton transform puts the hand
-## at y=0.063 instead of y=1.179 in the rest pose; dropping the bone pose puts it
-## at the skeleton origin. player_animated.glb carries the glTF Z-up -> Y-up
-## conversion on the Skeleton3D node (basis.y = +Z, basis.z = -Y), which is why
-## the raw bone pose is in a Z-up frame.
-##
-## Rig convention: the RightHand bone's +Y continues the forearm and exits the
-## fist. Weapon GLBs have the grip at (0,0,0) and the blade along +Y, so
-## grip_rotation_deg = (0,0,0) already seats the blade along the hand's outward
-## axis. grip_offset is in bone space and is not rotated by the grip rotation.
+extends SkeletonModifier3D
+## Runs in the skeleton modifier stack after the arm and finger poses.
+## The GLBs use +Y along the weapon. The hand uses X across the knuckles,
+## +Y toward the fingers and +Z into the palm.
 
 @export var bone := "RightHand"
 ## Euler rotation (Godot's default YXZ order) in bone space. Zero = blade along
@@ -25,14 +10,6 @@ extends Node3D
 @export var grip_rotation_deg := Vector3.ZERO
 ## Per-clip bone-space grip overrides, keyed by the AnimationPlayer's current
 ## clip name. "default" applies to any clip without its own entry.
-##
-## Identity is right for the attack clips: the RightHand +Y continues the
-## forearm (dot 0.974) and the blade is +Y. Idle is the exception: the arm hangs
-## down, so a point-down 0.92 m blade reaches 0.20 m below the ground. The Idle
-## entry pitches the blade forward and to the character's right at 37 deg below
-## horizontal (22 deg right of forward). The Idle arm modifier rotates the hand,
-## so this Euler is solved with that modifier active; measured tip y is 0.1516 m
-## at t=0.6 and >= 0.0580 m over the whole 8.35 s clip.
 @export var grip_rotation_by_clip: Dictionary = {
 	"Idle": Vector3(-11.247, 4.229, -41.112),
 	"default": Vector3.ZERO,
@@ -41,11 +18,16 @@ extends Node3D
 ## (0,0,0), so 0 is correct for them; a model whose grip origin is not the hand
 ## point can be slid along +Y (wrist -> knuckles) or across the palm here.
 @export var grip_offset := Vector3.ZERO
-## Run after the AnimationPlayer so the pose read here is the pose drawn this frame.
-@export var process_after_animation := true
 ## Optional explicit AnimationPlayer; empty = the first one above the skeleton.
 @export var animation_player_path: NodePath
 
+const PALM := Vector3(0, 0.066, 0.035)
+var pivot: Node3D
+var shield_motion: SkeletonModifier3D
+var melee_motion: SkeletonModifier3D
+var cast_motion: RefCounted
+var motion := ""
+var design := ""
 var _sk: Skeleton3D
 var _idx := -1
 var _ap: AnimationPlayer
@@ -69,9 +51,6 @@ func _ready() -> void:
 	_ap = _find_animation_player()
 	if _ap == null:
 		push_warning("weapon_holder: no AnimationPlayer found; clip overrides disabled")
-	if process_after_animation:
-		# AnimationPlayer defaults to 0; higher priorities process later.
-		process_priority = 1000
 	_update()
 
 
@@ -107,7 +86,7 @@ func active_grip_rotation_deg() -> Vector3:
 	return grip_rotation_deg
 
 
-func _process(_delta: float) -> void:
+func _process_modification_with_delta(_delta: float) -> void:
 	_update()
 
 
@@ -134,4 +113,123 @@ func _update() -> void:
 		_ap = _find_animation_player()
 	# get_bone_global_pose() recomputes a dirty chain, so this is never a frame
 	# behind the skinned mesh after process_after_animation has ordered us last.
-	global_transform = bone_world_transform() * Transform3D(grip_basis(), grip_offset)
+	var hand := bone_world_transform()
+	var pose := hand * Transform3D(grip_basis(), grip_offset)
+	if pivot != null:
+		var frame := pivot.global_basis.orthonormalized()
+		var clip := current_clip()
+		var progress := 0.0
+		if _ap != null and not _ap.current_animation.is_empty():
+			progress = _ap.current_animation_position / maxf(_ap.current_animation_length, 0.001)
+		var action_weight := 0.0
+		if clip == motion:
+			action_weight = smoothstep(0.0, 0.16, progress) * (1.0 - smoothstep(0.84, 1.0, progress))
+		match motion:
+			"1H_Slash", "SwordShield":
+				var carry := frame * Basis(Vector3.RIGHT, 1.95) * Basis(Vector3.BACK, 0.33)
+				pose.basis = carry.slerp(pose.basis.orthonormalized(), action_weight)
+			"BowShot":
+				# The bow's long axis is local Y. The extended wrist points forward.
+				var draw := smoothstep(0.0, 0.22, progress) * (1.0 - smoothstep(0.76, 1.0, progress)) if clip == motion else 0.0
+				var cant := 0.0
+				if melee_motion and melee_motion.action == "rbow_silencing_arrow":
+					cant = 0.79 * smoothstep(0.0,0.2,progress) * (1.0-smoothstep(0.32,0.76,progress))
+				pose.basis = frame * Basis(Vector3.BACK, lerpf(-0.45, cant, draw))
+			"Shield":
+				var weight: float = shield_motion.raised if shield_motion else 0.0
+				if weight > 0.0:
+					var upper := _sk.find_bone("LeftArm")
+					var shoulder := _sk.global_transform * _sk.get_bone_global_pose(upper)
+					var offset: Vector3 = shield_motion.palm_offset()
+					offset.z -= 0.115 * shield_motion.recoil
+					# A zero slide axis constrains the palm in all three dimensions.
+					_fit_support_arm(_idx,shoulder.origin + frame * offset,Vector3.ZERO,weight)
+					hand = bone_world_transform()
+				pose.basis = frame * Basis(Vector3.UP, PI + 0.48*(1.0-weight))
+				pose.origin = hand * PALM - pose.basis.z * 0.065
+			"Cast":
+				var angles: Vector4 = cast_motion.staff if clip == motion and cast_motion else Vector4.ZERO
+				pose.basis = frame * Basis(Vector3.BACK, angles.y) * Basis(Vector3.RIGHT, 0.14 + angles.x)
+			"Thrust", "2H_Slash":
+				var carry := frame * Basis(Vector3.BACK, 0.22) * Basis(Vector3.RIGHT, 0.63)
+				if action_weight > 0.0:
+					var other_idx := _sk.find_bone("LeftHand")
+					var other := _sk.global_transform * _sk.get_bone_global_pose(other_idx)
+					var axis := ((other * PALM) - (hand * PALM)).normalized()
+					if motion == "2H_Slash":
+						axis = -axis
+					if not axis.is_zero_approx():
+						# Refine the line through both palms after wrist rotation.
+						for i in 3:
+							var support := _aligned_hand(other, axis)
+							var primary := _aligned_hand(hand, axis)
+							var direction := (support * PALM - primary * PALM).normalized()
+							if not direction.is_zero_approx():
+								axis = direction if motion == "Thrust" else -direction
+						if motion == "Thrust" and melee_motion and melee_motion.action in ["impale","lunge"]:
+							# Keep the point in line through contact, before fitting the support hand.
+							var extension := smoothstep(0.26,0.44,progress) * (1.0-smoothstep(0.55,0.73,progress))
+							var aim := (frame.z - frame.y * 0.16).normalized()
+							axis = axis.slerp(aim,extension).normalized()
+						pose.basis = Basis(Quaternion(pose.basis.y.normalized(), axis)) * pose.basis
+						if visible:
+							_align_wrist(other_idx, other, axis, action_weight)
+							var origin := _aligned_hand(hand, axis) * PALM
+							_fit_support_arm(other_idx, origin, axis, action_weight)
+				pose.basis = carry.slerp(pose.basis.orthonormalized(), action_weight)
+		if design == "scythe":
+			pose.basis *= Basis(Vector3.UP, PI)
+		if visible and motion != "Shield":
+			_align_wrist(_idx, hand, pose.basis.y.normalized(), 1.0)
+			pose.origin = bone_world_transform() * PALM + hand.basis * grip_offset
+	global_transform = pose
+
+
+func _aligned_hand(hand: Transform3D, axis: Vector3) -> Transform3D:
+	var across := hand.basis.x.normalized()
+	if across.dot(axis) < 0.0:
+		axis = -axis
+	return Transform3D(Basis(Quaternion(across, axis)) * hand.basis, hand.origin)
+
+
+func _align_wrist(idx: int, hand: Transform3D, axis: Vector3, weight: float) -> void:
+	var target := _aligned_hand(hand, axis)
+	var turn := (hand.basis.inverse() * target.basis).orthonormalized().get_rotation_quaternion()
+	var delta := Quaternion.IDENTITY.slerp(turn, weight)
+	_sk.set_bone_pose_rotation(idx, _sk.get_bone_pose_rotation(idx) * delta)
+
+# Preserve the animated elbow plane and arm lengths. Only move the support
+# wrist perpendicular to the shaft, so it can still slide along the grip.
+func _fit_support_arm(wrist: int, origin: Vector3, axis: Vector3, weight: float) -> void:
+	var fore := _sk.get_bone_parent(wrist)
+	var upper := _sk.get_bone_parent(fore)
+	var shoulder := _sk.global_transform * _sk.get_bone_global_pose(upper)
+	var elbow := _sk.global_transform * _sk.get_bone_global_pose(fore)
+	var hand := _sk.global_transform * _sk.get_bone_global_pose(wrist)
+	var palm := hand * PALM
+	var offset := palm - origin
+	var target := hand.origin - weight * (offset - axis * offset.dot(axis))
+	var reach := target - shoulder.origin
+	var length_a := elbow.origin.distance_to(shoulder.origin)
+	var length_b := hand.origin.distance_to(elbow.origin)
+	var distance := clampf(reach.length(), absf(length_a - length_b) + 0.0001, length_a + length_b - 0.0001)
+	var direction := reach.normalized()
+	var bend := (elbow.origin - shoulder.origin).slide(direction).normalized()
+	if bend.is_zero_approx() or direction.is_zero_approx():
+		return
+	var along := (length_a * length_a - length_b * length_b + distance * distance) / (2.0 * distance)
+	var height := sqrt(maxf(0.0, length_a * length_a - along * along))
+	var joint := shoulder.origin + direction * along + bend * height
+	_aim_segment(upper, elbow.origin - shoulder.origin, joint - shoulder.origin)
+	var moved := _sk.global_transform * _sk.get_bone_global_pose(wrist)
+	_aim_segment(fore, moved.origin - joint, shoulder.origin + direction * distance - joint)
+	var current := _sk.global_transform * _sk.get_bone_global_pose(wrist)
+	var restore := (current.basis.inverse() * hand.basis).orthonormalized().get_rotation_quaternion()
+	_sk.set_bone_pose_rotation(wrist, _sk.get_bone_pose_rotation(wrist) * restore)
+
+
+func _aim_segment(idx: int, from: Vector3, to: Vector3) -> void:
+	var pose := _sk.global_transform * _sk.get_bone_global_pose(idx)
+	var inverse := pose.basis.inverse()
+	var turn := Quaternion((inverse * from).normalized(), (inverse * to).normalized())
+	_sk.set_bone_pose_rotation(idx, _sk.get_bone_pose_rotation(idx) * turn)

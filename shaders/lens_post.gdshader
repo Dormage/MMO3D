@@ -7,6 +7,7 @@ render_mode unshaded;
 // The existing map vignette is deliberately not duplicated here.
 
 uniform sampler2D screen_tex : hint_screen_texture, filter_linear;
+uniform bool simple_lens = false;
 uniform float grain_amount : hint_range(0.0, 0.06) = 0.025;
 uniform float ca_amount : hint_range(0.0, 0.01) = 0.0012;
 uniform float shadow_tint : hint_range(0.0, 0.9) = 0.10;
@@ -34,9 +35,13 @@ void fragment() {
 	float r2 = dot(d, d);
 	vec2 off = d * ca_amount * (0.35 + r2);
 	vec3 c;
-	c.r = texture(screen_tex, uv + off).r;
-	c.g = texture(screen_tex, uv - off * 0.35).g;
-	c.b = texture(screen_tex, uv - off).b;
+	if (simple_lens) {
+		c = texture(screen_tex, uv).rgb;
+	} else {
+		c.r = texture(screen_tex, uv + off).r;
+		c.g = texture(screen_tex, uv - off * 0.35).g;
+		c.b = texture(screen_tex, uv - off).b;
+	}
 
 	float l = dot(c, vec3(0.2126, 0.7152, 0.0722));
 

@@ -1,0 +1,33 @@
+#!/bin/sh
+set -eu
+cd "$(dirname "$0")"
+mkdir -p build/classes
+. ./deps.sh
+find src -type f -name '*.java' | sort > build/sources
+javac -cp "$CP" --release 21 -d build/classes @build/sources
+java -cp "$CP" com.example.mmo.game.navigation.CacheTest
+java -cp "$CP" com.example.mmo.game.navigation.NavigationTest maps
+java -cp "$CP" com.example.mmo.game.MovementTest
+java -cp "$CP" com.example.mmo.game.AccountTest
+java -cp "$CP" com.example.mmo.game.InventoryTest
+java -cp "$CP" com.example.mmo.game.AuctionTest
+java -cp "$CP" com.example.mmo.game.TravelTest
+java -cp "$CP" com.example.mmo.game.MonsterTest
+java -cp "$CP" com.example.mmo.application.BattleTest
+java -cp "$CP" com.example.mmo.application.BossTest
+if [ "${1:-}" = --replay ]; then
+    cd ..
+    if [ -z "${GODOT:-}" ] && [ ! -x "$HOME/Downloads/Godot_v4.7.2-stable_linux.x86_64" ]; then GODOT=godot; fi
+    for region in town wetlands; do
+        set -- --temporary-bag
+        # Town is the project's initial region.
+        if [ "$region" = wetlands ]; then set -- "$@" --region=wetlands; fi
+        log="server/build/replay-$region.log"
+        if ! "${GODOT:-$HOME/Downloads/Godot_v4.7.2-stable_linux.x86_64}" --headless --fixed-fps 60 \
+            --script tests/test_server_routes.gd -- "$@" >"$log" 2>&1 ||
+            grep -q 'ERROR:' "$log" || ! grep "^REPLAY $region .* failures=0" "$log"; then
+            tail -30 "$log"
+            exit 1
+        fi
+    done
+fi

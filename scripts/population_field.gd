@@ -9,6 +9,7 @@ extends Node3D
 ## The roster is data: glb path, display name, height, radius, speed, wander
 ## radius, visual scale and foot offset all come from JSON.
 
+@export var reserved_roles: PackedStringArray = []
 @export_file("*.json") var roster_path := "res://data/island_monsters.json"
 @export var enabled := true
 @export var ground_mask := 1
@@ -17,6 +18,8 @@ extends Node3D
 @export var min_separation_override := 0.0
 @export var keep_clear_override := 0.0
 @export var candidate_step_override := 0.0
+
+const COURTS := preload("res://scripts/island_sanctums.gd").HOMES
 
 var _actors: Array[PopulationActor] = []
 var _map: Node
@@ -33,6 +36,8 @@ func _ready() -> void:
 	if OS.get_cmdline_user_args().has("--nopop"):
 		print("NOPOP skipped_spawner=%s" % name)
 		return
+	if roster_path in ["res://data/island_monsters.json","res://data/desert_monsters.json","res://data/graveyard_monsters.json"] and RegionState.inventory.remote:
+		return
 	_rng.randomize()
 	_map = get_parent()
 	await _wait_for_ground()
@@ -40,8 +45,15 @@ func _ready() -> void:
 	if _data.is_empty():
 		return
 	var entries: Array = _data.get("actors", [])
+	if not reserved_roles.is_empty():
+		entries = entries.filter(func(entry): return entry.get("key","") not in reserved_roles)
 	if entries.is_empty():
 		push_error("population_field: roster has no actors")
+		return
+	if _data.get("placement") == "pools":
+		_spawn(entries)
+		_report()
+		_handle_debug_args()
 		return
 	_candidates = _collect_candidates()
 	if _candidates.is_empty():
@@ -259,7 +271,23 @@ func _spawn(entries: Array) -> void:
 	if max_actors > 0:
 		wanted = mini(wanted, max_actors)
 	var spots: Array[Vector3] = []
-	if placement == "districts":
+	if placement == "pools":
+		var authored: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/monster_sites.json"))
+		for entry in entries:
+			var pool: Array[Vector3] = []
+			if COURTS.has(entry.key) and _data.region == "island":
+				pool.append(COURTS[entry.key])
+			else:
+				for xz in authored[entry.key]:
+					var ground := _ground_at(xz[0],xz[1])
+					if ground.is_empty():
+						push_error("Missing ground under %s at %s" % [entry.key,xz])
+						return
+					pool.append(ground.position)
+			pool.shuffle()
+			entry.pool = pool
+			spots.append_array(pool.slice(0,int(entry.count)))
+	elif placement == "districts":
 		spots = _pick_districts(wanted, min_sep, keep_clear)
 	else:
 		spots = _pick_scatter(wanted, min_sep, keep_clear)
@@ -279,20 +307,10 @@ func _spawn(entries: Array) -> void:
 			var actor := PopulationActor.new()
 			var key := String(entry.get("key", "actor"))
 			actor.name = "%s_%d" % [key, i]
-			actor.model_path = String(entry.get("glb", ""))
-			actor.display_name = String(entry.get("name", key))
-			actor.model_height = float(entry.get("height", 1.8))
-			actor.body_radius = float(entry.get("radius", 0.4))
-			actor.model_scale = float(entry.get("scale", 1.0))
-			actor.foot_offset = float(entry.get("foot_offset", 0.0))
-			actor.move_speed = float(entry.get("speed", 1.0))
-			actor.wander_radius = float(entry.get("wander", 4.0))
-			actor.idle_min = float(entry.get("idle_min", 1.6))
-			actor.idle_max = float(entry.get("idle_max", 4.5))
-			actor.yaw_offset = float(entry.get("yaw_offset", 0.0))
+			if _data.get("region") in ["island","desert","graveyard"]:
+				actor.add_to_group("island_enemies")
+			actor.configure(entry)
 			actor.ground_mask = ground_mask
-			actor.emote_chance = float(entry.get("emote_chance", entry.get("attack_chance", 0.0)))
-			actor.emote_role = "wave" if entry.has("emote_chance") else "attack"
 			if _map.get("_has_water") == true:
 				actor.water_level = float(_map.get("_water_level"))
 				var cells: Variant = _map.get("_water_cells")
@@ -300,21 +318,48 @@ func _spawn(entries: Array) -> void:
 					actor.water_cells = cells
 			actor.position = spots[idx] + Vector3.UP * 0.05
 			actor.rotation.y = _rng.randf() * TAU
+			if placement == "pools":
+				actor.spawn_pool = entry.pool
+				if COURTS.has(key):
+					actor.rotation.y = 0.0
 			add_child(actor)
 			_actors.append(actor)
 			idx += 1
+
+
+func _inside_court(point: Vector3) -> bool:
+	for home in COURTS.values():
+		if point.distance_squared_to(home) < 81.0:
+			return true
+	return false
 
 
 func _pick_scatter(count: int, min_sep: float, keep_clear: float) -> Array[Vector3]:
 	var centre := _map_spawn_point()
 	var pool: Array[Vector3] = []
 	for p in _candidates:
+		if _data.get("region") == "island" and _inside_court(p):
+			continue
 		if Vector2(p.x - centre.x, p.z - centre.z).length() >= keep_clear:
 			pool.append(p)
 	if pool.size() < count:
 		pool = _candidates.duplicate()
 	_shuffle(pool)
 	var chosen: Array[Vector3] = []
+	if _data.get("region") == "island":
+		# Reserve visible, open ground for the first roster entry near the landing.
+		var starter_count := mini(count, int(_data.actors[0].count))
+		var nearby := _candidates.duplicate()
+		nearby.sort_custom(func(a: Vector3, b: Vector3) -> bool:
+			return a.distance_squared_to(centre) < b.distance_squared_to(centre))
+		for p in nearby:
+			if chosen.size() >= starter_count or p.distance_to(centre) > 15.0:
+				break
+			if p.distance_to(centre) < 6.0 or _too_close(p, chosen, min_sep):
+				continue
+			var ray := PhysicsRayQueryParameters3D.create(centre + Vector3.UP, p + Vector3.UP, 3)
+			if get_world_3d().direct_space_state.intersect_ray(ray).is_empty():
+				chosen.append(p)
 	var sep := min_sep
 	while chosen.size() < count and sep > 0.7:
 		for p in pool:

@@ -1,0 +1,419 @@
+package com.example.mmo.application;
+
+import com.example.mmo.game.World;
+import com.example.mmo.game.navigation.NavigationMap.Point;
+import com.example.mmo.persistence.PlayerStore;
+import com.google.gson.*;
+
+import java.nio.file.*;
+import java.io.IOException;
+import java.sql.SQLException;
+import java.util.*;
+
+/** One instance per authenticated character. Only the game loop calls this service. */
+public final class InventoryService {
+    static final Gson JSON = new Gson();
+    private static final Set<String> ONE_HAND = Set.of("arming_sword","katana","scimitar","waraxe","flail","mace");
+    private static final int BAG = 28, BANK = 45;
+    private static final JsonObject GOODS = read("inventory.json");
+    static final JsonObject GEAR = read("../data/equipment.json");
+
+    static JsonObject read(String path) {
+        try { return JsonParser.parseString(Files.readString(Path.of(path))).getAsJsonObject(); }
+        catch (IOException e) { throw new IllegalStateException("Missing server catalog " + path, e); }
+    }
+
+    record Item(long uid, String key, int tier, int count, int definition) {
+        Item quantity(int n) { return new Item(uid, key, tier, n, definition); }
+    }
+    record Drop(Item item, String region, Point point, Point anchor, long expires, int gold) {}
+    static final class Bag {
+        long rev, serial, gold, bank_gold;
+        Map<String,Item> slots = new LinkedHashMap<>(), vault = new LinkedHashMap<>();
+        Map<Long,Drop> drops = new LinkedHashMap<>();
+        Map<String,Integer> quests = new HashMap<>();
+
+
+        Item mint(String key, int tier, int count) {
+            require(count > 0 && count <= limit(key), "Invalid quantity.");
+            return new Item(++serial, key, tier, count, definition(key,tier));
+        }
+    }
+
+    static final class Command {
+        String action, src = "", dest = "", key = "", bank, shop, offer;
+        Long rev;
+        long uid, drop_id, amount;
+        int from = -1, to = -1, station, npc, count, price, tier, id;
+        Boolean deposit, sell;
+    }
+
+    private final int id;
+    private final World world;
+    private final PlayerStore store;
+    private Bag state;
+    private Auction.Settlement settlement;
+
+    Auction.Settlement takeSettlement() {
+        var result = settlement;
+        settlement = null;
+        return result;
+    }
+    void install(Bag committed) { state = committed; }
+
+    public InventoryService(int id, World world, PlayerStore store) throws SQLException {
+        this.id = id;
+        this.world = world;
+        this.store = store;
+        reload();
+    }
+
+    private void reload() throws SQLException {
+        var seed = new Bag();
+        seed.slots.put("main_hand", seed.mint("arming_sword", 1, 1));
+        for (var entry : GOODS.getAsJsonArray("starter")) {
+            var row = entry.getAsJsonArray();
+            seed.slots.put(free(seed.slots, BAG), seed.mint(row.get(0).getAsString(),
+                    row.get(1).getAsInt(), row.size() == 3 ? row.get(2).getAsInt() : 1));
+        }
+
+        state = JSON.fromJson(store.inventory(id, JSON.toJson(seed)), Bag.class);
+    }
+
+    public String snapshot(String message) {
+        return JSON.toJson(Map.of("state",state, "message",message));
+    }
+
+    String receipt(Auction.Receipt receipt) {
+        return JSON.toJson(Map.of("state",state, "message","", "receipt",receipt));
+    }
+
+    public Map<String,Item> equipment() {
+        var gear = new TreeMap<String,Item>();
+        state.slots.forEach((slot,item) -> { if (!numbered(slot, BAG)) gear.put(slot,item); });
+        return gear;
+    }
+
+    void defeat(String species,Point point,Point anchor) throws SQLException {
+        var next=copy();
+        var items=new ArrayList<Item>();
+        var random=java.util.concurrent.ThreadLocalRandom.current();
+        int gold=5;
+        switch(species) {
+            case "prismarch" -> { gold=45; items.add(next.mint("prism_shard",4,1)); items.add(next.mint("hollow_moon_ring",4,1)); }
+            case "azure_dragon" -> { gold=70; items.add(next.mint("azure_scale",5,1)); items.add(next.mint("stormglass_amulet",5,1)); }
+            case "eclipse_seraph" -> { gold=120; items.add(next.mint("solar_thread",6,1)); items.add(next.mint("sunward_amulet",6,1)); }
+            case "forest_wolf" -> {
+                if(random.nextDouble()<.7) items.add(next.mint("straight_guard",1,random.nextInt(1,3)));
+                if(random.nextDouble()<.02) items.add(next.mint("longblade_spine",1,1));
+            }
+            case "goblin" -> { if(random.nextDouble()<.6) items.add(next.mint("razor_fang",1,random.nextInt(1,4))); }
+        }
+        if(gold==5 && random.nextDouble()<.25) {
+            var gear=List.of("katana","waraxe","cloth_robe","mail_boots","plate_helmet","kite_shield","trident","loop_staff");
+            items.add(next.mint(gear.get(random.nextInt(gear.size())),random.nextInt(1,4),1));
+        }
+        if(items.isEmpty()) items.add(null);
+        for(var item:items) {
+            next.drops.put(++next.serial,new Drop(item,world.snapshot(id).region(),point,anchor,System.currentTimeMillis()+90000,gold));
+            gold=0;
+        }
+        commit(next);
+    }
+
+    public List<Long> nearby() {
+        var ids = new ArrayList<Long>();
+        long now = System.currentTimeMillis();
+        state.drops.forEach((key,drop) -> {
+            if (drop.expires > now && world.canCollect(id, drop.region, drop.point, drop.anchor)) ids.add(key);
+        });
+        return ids;
+    }
+
+    public boolean expired() {
+        long now = System.currentTimeMillis();
+        return state.drops.values().stream().anyMatch(drop -> drop.expires <= now);
+    }
+
+    public String request(String payload) {
+        settlement = null;
+        try {
+            require(payload.length() <= 2048, "Invalid request.");
+            var cmd = JSON.fromJson(payload, Command.class);
+            require(cmd != null && cmd.action != null && cmd.src != null && cmd.dest != null && cmd.key != null,
+                    "Invalid request.");
+            require(cmd.rev != null && cmd.rev == state.rev, "Bag changed. Try again.");
+            if (cmd.action.startsWith("auction_")) {
+                require(world.nearService(id,104), "Move closer to the auctioneer.");
+                settlement = store.auction.transaction(tx -> new Auction(tx,id).execute(cmd));
+                install(settlement.bags().get(id));
+                return "";
+            }
+            var next = copy();
+            apply(next, cmd);
+            commit(next);
+            return "";
+        } catch (IllegalArgumentException | JsonParseException e) {
+            return e instanceof JsonParseException ? "Invalid request." : e.getMessage();
+        } catch (SQLException e) {
+            e.printStackTrace();
+            return "Inventory save failed.";
+        }
+    }
+
+    public void expire() throws SQLException {
+        if (expired()) commit(copy());
+    }
+
+    private Bag copy() {
+        var next = JSON.fromJson(JSON.toJson(state), Bag.class);
+        long now = System.currentTimeMillis();
+        next.drops.values().removeIf(d -> d.expires <= now);
+        return next;
+    }
+
+    private void commit(Bag next) throws SQLException {
+        next.rev++;
+        String encoded = JSON.toJson(next);
+        require(encoded.length() <= 60000, "Wait for drops to expire or cancel an order.");
+        if (!store.saveInventory(id, state.rev, encoded)) {
+            reload();
+            throw new IllegalArgumentException("Bag changed. Try again.");
+        }
+        state = next;
+    }
+
+    static void require(boolean valid, String reason) {
+        if (!valid) throw new IllegalArgumentException(reason);
+    }
+
+    static int limit(String key) { return GOODS.getAsJsonObject("materials").has(key) ? 99 : 1; }
+
+    static int definition(String key, int tier) {
+        require(tier >= 1 && tier <= 6, "Invalid tier.");
+        if (limit(key) > 1) return GOODS.getAsJsonObject("materials").get(key).getAsInt();
+        if (key.equals("cape")) return -200-tier;
+        if (key.equals("gloves")) return -210-tier;
+        require(GEAR.has(key) && GEAR.getAsJsonObject(key).getAsJsonObject("tiers").has(""+tier), "Unknown item.");
+        return GEAR.getAsJsonObject(key).getAsJsonObject("tiers").getAsJsonObject(""+tier).get("id").getAsInt();
+    }
+
+    private static String slot(Item item) {
+        return switch (item.key) {
+            case "cape" -> "back";
+            case "gloves" -> "gloves";
+            default -> limit(item.key) > 1 ? "" : GEAR.getAsJsonObject(item.key).get("slot").getAsString();
+        };
+    }
+
+    static boolean numbered(String s, int capacity) {
+        return s.matches("0|[1-9][0-9]?") && Integer.parseInt(s) < capacity;
+    }
+
+    private static boolean fits(String s, Item item) {
+        return numbered(s, BAG) || (!s.isEmpty() && slot(item).equals(s.equals("ring2") ? "ring" : s));
+    }
+
+    static Item owned(Map<String,Item> slots, Command c) {
+        Item item = slots.get(c.src);
+        require(item != null && item.uid == c.uid, "That item moved.");
+        return item;
+    }
+
+    private static String free(Map<String,Item> slots, int capacity) {
+        for (int i=0; i<capacity; i++) if (!slots.containsKey(""+i)) return ""+i;
+        throw new IllegalArgumentException(capacity == BAG ? "Make room in your bag." : "The bank is full.");
+    }
+
+    private static boolean merge(Item a, Item b) {
+        return b != null && a.key.equals(b.key) && a.tier == b.tier && limit(a.key) > 1;
+    }
+
+    static void store(Map<String,Item> slots, Item item, int capacity) {
+        for (var entry : slots.entrySet()) {
+            var other = entry.getValue();
+            if (!merge(item,other)) continue;
+            int n = Math.min(item.count, limit(item.key)-other.count);
+            entry.setValue(other.quantity(other.count+n));
+            if (n == item.count) return;
+            item = item.quantity(item.count-n);
+        }
+        slots.put(free(slots,capacity), item);
+    }
+
+    static void take(Map<String,Item> slots, String src, int count) {
+        Item item = slots.get(src);
+        require(count > 0 && count <= item.count, "Invalid quantity.");
+        if (item.count == count) slots.remove(src);
+        else slots.put(src, item.quantity(item.count-count));
+    }
+
+    static void consume(Bag d, String key, int tier, int count) {
+        for (String src : List.copyOf(d.slots.keySet())) {
+            var item = d.slots.get(src);
+            if (!numbered(src,BAG) || !key.equals(item.key) || tier != item.tier) continue;
+            int n = Math.min(item.count, count);
+            take(d.slots,src,n);
+            count -= n;
+            if (count == 0) return;
+        }
+        throw new IllegalArgumentException("Missing required items.");
+    }
+
+    private static void transfer(Map<String,Item> source, String src, Map<String,Item> target, String dest) {
+        require(source != target || !src.equals(dest), "Choose another slot.");
+        Item a = source.get(src), b = target.get(dest);
+        if (merge(a,b)) {
+            int n = Math.min(a.count, limit(b.key)-b.count);
+            require(n > 0, "Stack already full.");
+            take(source,src,n);
+            target.put(dest,b.quantity(b.count+n));
+        } else {
+            if (b == null) source.remove(src);
+            else source.put(src,b);
+            target.put(dest,a);
+        }
+    }
+
+    private void apply(Bag d, Command c) {
+        var slots = d.slots;
+        switch (c.action) {
+            case "pickup", "pickup_nearby" -> {
+                var inReach = nearby();
+                require(!inReach.isEmpty() && (!c.action.equals("pickup") || inReach.contains(c.drop_id)),
+                        "Drop unavailable or out of reach.");
+                for (long key : inReach) {
+                    if (c.action.equals("pickup") && key != c.drop_id) continue;
+                    var drop=d.drops.remove(key);
+                    if(drop.item!=null) store(slots,drop.item,BAG);
+                    d.gold+=drop.gold;
+                }
+            }
+            case "bank_item", "bank_gold" -> bank(d,c);
+            case "buy", "sell", "craft", "refine" -> trade(d,c);
+            case "quest_accept", "quest_complete" -> {
+                require(c.npc == 106 && world.nearService(id,106) && c.key.equals("wolf_pelts_for_hunter"),
+                        "Visit the Hunter.");
+                boolean accept = c.action.equals("quest_accept");
+                require(d.quests.getOrDefault(c.key,0) == (accept ? 0 : 1), "Quest unavailable.");
+                if (!accept) {
+                    consume(d,"straight_guard",1,5);
+                    store(slots,d.mint("razor_fang",1,1),BAG);
+                    d.gold += 25;
+                }
+                d.quests.put(c.key, accept ? 1 : 2);
+            }
+            case "drop" -> {
+                var item = owned(slots,c);
+                require(numbered(c.src,BAG), "Unequip that item first.");
+                var player = world.snapshot(id);
+                slots.remove(c.src);
+                d.drops.put(++d.serial,new Drop(item,player.region(),player.position(),world.anchor(id),
+                        System.currentTimeMillis()+90000,0));
+            }
+            case "split" -> {
+                var item = owned(slots,c);
+                require(numbered(c.src,BAG) && c.amount > 0 && c.amount < item.count,"Invalid split.");
+                take(slots,c.src,(int)c.amount);
+                slots.put(free(slots,BAG),d.mint(item.key,item.tier,(int)c.amount));
+            }
+            case "move", "equip", "unequip" -> move(slots,c);
+            default -> throw new IllegalArgumentException("Unknown inventory operation.");
+        }
+    }
+
+    private static void move(Map<String,Item> slots, Command c) {
+        Item item = owned(slots,c);
+        String dest = c.dest;
+        boolean bag = numbered(c.src,BAG);
+        switch (c.action) {
+            case "move" -> require(bag && numbered(dest,BAG),"Choose a bag slot.");
+            case "equip" -> {
+                if (dest.isEmpty()) {
+                    dest = slot(item);
+                    if (dest.equals("ring") && slots.containsKey("ring") && !slots.containsKey("ring2"))
+                        dest = "ring2";
+                }
+                require(!numbered(dest,BAG), "Choose an equipment slot.");
+            }
+            case "unequip" -> {
+                if (dest.isEmpty()) dest = free(slots,BAG);
+                require(!bag && numbered(dest,BAG), "Choose a bag slot.");
+            }
+        }
+        require(fits(dest,item) && (!slots.containsKey(dest) || fits(c.src,slots.get(dest))),
+                "Choose a compatible slot.");
+        transfer(slots,c.src,slots,dest);
+        require(slots.containsKey("main_hand"), "Swap in another main hand first.");
+        if (slots.containsKey("off_hand") && !ONE_HAND.contains(slots.get("main_hand").key)) {
+            require(c.src.equals("main_hand") || dest.equals("main_hand"), "Equip a one-handed weapon first.");
+            slots.put(free(slots,BAG), slots.remove("off_hand"));
+        }
+    }
+
+    private void bank(Bag d, Command c) {
+        require("BANK_CITY_1".equals(c.bank) && world.nearService(id,103), "Move closer to the banker.");
+        if (c.action.equals("bank_gold")) {
+            require(c.deposit != null && c.amount > 0 && c.amount <= (c.deposit ? d.gold : d.bank_gold),
+                    "Invalid gold amount.");
+            long delta = c.deposit ? c.amount : -c.amount;
+            d.gold -= delta;
+            d.bank_gold += delta;
+            return;
+        }
+        require((c.from == 0 || c.from == 1) && (c.to == 0 || c.to == 1)
+                && numbered(c.src,c.from == 0 ? BAG : BANK),"Invalid bank transfer.");
+        var source = c.from == 0 ? d.slots : d.vault;
+        var target = c.to == 0 ? d.slots : d.vault;
+        int cap = c.to == 0 ? BAG : BANK;
+        var item = owned(source,c);
+        if (c.dest.isEmpty() && source != target) {
+            source.remove(c.src);
+            store(target,item,cap);
+        } else {
+            require(numbered(c.dest,cap),"Invalid destination.");
+            transfer(source,c.src,target,c.dest);
+        }
+    }
+
+    private void trade(Bag d, Command c) {
+        boolean smith = c.station == 107;
+        boolean bench = c.action.equals("craft") || c.action.equals("refine");
+        int station = bench ? 102 : smith ? 107 : 101;
+        require(c.station == station && (!smith || "starter_blacksmith".equals(c.shop))
+                && world.nearService(id,station), "Visit the correct station.");
+        if (c.action.equals("sell")) {
+            var item = owned(d.slots,c);
+            require(numbered(c.src,BAG),"Choose a bag slot.");
+            take(d.slots,c.src,1);
+            d.gold += switch (item.key) {
+                case "straight_guard" -> 2;
+                case "razor_fang" -> 4;
+                case "longblade_spine" -> 6;
+                default -> 5 * item.tier;
+            };
+            return;
+        }
+        var offers = GOODS.getAsJsonObject(switch (c.action) {
+            case "craft" -> "RECIPES";
+            case "refine" -> "REFINE";
+            default -> smith ? "SMITH_STOCK" : "STOCK";
+        });
+        require(c.offer != null && offers.has(c.offer), "Unknown offer.");
+        var offer = offers.getAsJsonObject(c.offer);
+        if (bench) {
+            offer.getAsJsonObject("cost").entrySet().forEach(e -> consume(d,e.getKey(),1,e.getValue().getAsInt()));
+        } else {
+            int price = offer.get("price").getAsInt();
+            require(d.gold >= price, "Not enough gold.");
+            d.gold -= price;
+        }
+        var product = d.mint(offer.get("key").getAsString(),offer.get("tier").getAsInt(),1);
+        if (smith && !c.dest.isEmpty()) {
+            var old = d.slots.get(c.dest);
+            require(numbered(c.dest,BAG) && (old == null || merge(product,old) && old.count < limit(old.key)),
+                    "Choose an empty slot or a matching stack.");
+            d.slots.put(c.dest,old == null ? product : old.quantity(old.count+1));
+        } else store(d.slots,product,BAG);
+    }
+}

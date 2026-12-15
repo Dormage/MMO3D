@@ -1,46 +1,41 @@
 extends SkeletonModifier3D
-## Closes the fingers around a weapon grip.
-##
-## The Mixamo locomotion/combat clips barely animate fingers, so the rest pose's
-## open hand leaves a sword sitting in a flat palm. This runs AFTER the
-## AnimationPlayer (which is the point of a SkeletonModifier3D) and adds a fixed
-## curl to each finger joint, so every clip holds the weapon rather than
-## balancing it. Disable it for unarmed or gesture clips.
+## Aim each phalanx in palm coordinates. Local +Z points into both palms.
+var right := false
+var left := false
+var chains := {}
 
-## Overall curl multiplier. 0 = open hand, 1 = the tuned fist below.
-@export_range(0.0, 1.5) var strength := 1.0
-## Flip if the fingers curl backwards on a differently-oriented rig.
-@export var invert := false
-## Degrees of curl per joint for the four main fingers (proximal -> distal).
-@export var finger_curl := [-22.0, -42.0, -52.0, -34.0]
-## Degrees of curl per joint for the thumb.
-@export var thumb_curl := [-12.0, -26.0, -30.0]
 
-const FINGERS := ["Index", "Middle", "Ring", "Pinky"]
-const SIDES := ["Left", "Right"]
+func _ready() -> void:
+	var sk := get_skeleton()
+	for side in ["Left", "Right"]:
+		var hand := sk.find_bone(side + "Hand")
+		var fingers := []
+		for finger in ["Index", "Middle", "Ring", "Pinky", "Thumb"]:
+			var joints := PackedInt32Array()
+			for i in range(1, 4):
+				joints.append(sk.find_bone(side + "Hand" + finger + str(i)))
+			fingers.append(joints)
+		chains[side] = [hand, fingers]
 
 
 func _process_modification_with_delta(_delta: float) -> void:
-	var skel := get_skeleton()
-	if skel == null or is_zero_approx(strength):
-		return
-	var sign := -1.0 if invert else 1.0
-	for side in SIDES:
-		for f in FINGERS:
-			for joint in range(1, finger_curl.size() + 1):
-				var name := "%sHand%s%d" % [side, f, joint]
-				_curl(skel, name, deg_to_rad(float(finger_curl[joint - 1]) * strength * sign))
-		for joint in range(1, thumb_curl.size() + 1):
-			_curl(skel, "%sHandThumb%d" % [side, joint],
-					deg_to_rad(float(thumb_curl[joint - 1]) * strength * sign))
+	if right:
+		_close("Right", 1.0)
+	if left:
+		_close("Left", -1.0)
 
 
-func _curl(skel: Skeleton3D, bone_name: String, angle: float) -> void:
-	var idx := skel.find_bone(bone_name)
-	if idx < 0:
-		return
-	# rotate about the bone's own X, which is perpendicular to the finger
-	var basis := skel.get_bone_global_rest(idx).basis
-	var axis := (basis.inverse() * Vector3.RIGHT).normalized()
-	skel.set_bone_pose_rotation(idx,
-			skel.get_bone_pose_rotation(idx) * Quaternion(axis, angle))
+func _close(side: String, sign_x: float) -> void:
+	var sk := get_skeleton()
+	var palm := sk.get_bone_global_pose(chains[side][0]).basis
+	var fingers: Array = chains[side][1]
+	for i in fingers.size():
+		var directions := [Vector3(0, 0.73, 1), Vector3(0, -0.5, 1), Vector3(0, -1, -0.12)]
+		if i == 4:
+			directions = [Vector3(0.5 * sign_x, 0.7, 1), Vector3(-0.2 * sign_x, 1, 0.45), Vector3(-sign_x, 0.6, 0)]
+		for j in 3:
+			var idx: int = fingers[i][j]
+			var basis := sk.get_bone_global_pose(idx).basis
+			var target: Vector3 = palm * directions[j]
+			var delta := Quaternion(Vector3.UP, (basis.inverse() * target).normalized())
+			sk.set_bone_pose_rotation(idx, sk.get_bone_pose_rotation(idx) * delta)

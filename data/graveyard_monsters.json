@@ -1,0 +1,62 @@
+{
+  "region": "graveyard",
+  "placement": "pools",
+  "actors": [
+    {
+      "key": "rimefang",
+      "name": "Rimefang",
+      "glb": "res://assets/models/monsters/rimefang.glb",
+      "height": 3.5,
+      "radius": 1.55,
+      "health": 840,
+      "speed": 1.1,
+      "wander": 2.5,
+      "count": 1,
+      "attack_chance": 0.0,
+      "scale": 1,
+      "respawnSeconds": 60
+    },
+    {
+      "key": "vampire_countess",
+      "name": "Vampire Countess",
+      "glb": "res://assets/models/monsters/vampire_countess.glb",
+      "scale": 0.59,
+      "height": 3,
+      "radius": 0.65,
+      "health": 140,
+      "speed": 1.35,
+      "wander": 3,
+      "count": 5,
+      "attack_chance": 0.0,
+      "respawnSeconds": 15
+    },
+    {
+      "key": "crystal_crocodile",
+      "name": "Crystal Crocodile",
+      "glb": "res://assets/models/monsters/crystal_crocodile.glb",
+      "scale": 0.65,
+      "height": 2.09,
+      "radius": 0.73,
+      "health": 60,
+      "speed": 1.35,
+      "wander": 4,
+      "count": 8,
+      "attack_chance": 0.0,
+      "respawnSeconds": 15
+    },
+    {
+      "key": "crystal_serpent",
+      "name": "Crystal Serpent",
+      "glb": "res://assets/models/monsters/crystal_serpent.glb",
+      "scale": 0.6,
+      "height": 2.3,
+      "radius": 0.91,
+      "health": 60,
+      "speed": 1.35,
+      "wander": 4,
+      "count": 8,
+      "attack_chance": 0.0,
+      "respawnSeconds": 15
+    }
+  ]
+}

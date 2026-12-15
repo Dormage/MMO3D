@@ -379,7 +379,17 @@ func _ready() -> void:
 	# After the rays work: the apron measures how far the bank is from each
 	# water edge, and that measurement is a ground raycast.
 	_build_water_apron()
+	if region_id == "island":
+		add_child(preload("res://scripts/island_atmosphere.gd").new())
 	phase = _load_phase("region.water_apron", phase)
+	if region_id == "graveyard":
+		add_child(preload("res://scripts/graveyard.gd").new())
+	if region_id == "wetlands":
+		add_child(preload("res://scripts/wetland_air.gd").new())
+	if region_id == "desert":
+		add_child(preload("res://scripts/bazaar_air.gd").new())
+	if region_id=="ruins2":
+		add_child(preload("res://scripts/city_air.gd").new())
 	_find_spawn()
 	phase = _load_phase("region.spawn", phase)
 	_build_hud()
@@ -466,9 +476,9 @@ const REGION_EXPOSURE := {
 	"town": 1.00,
 	"island": 0.38,
 	"graveyard": 0.58,
-	"wetlands": 7.20,
+	"wetlands": 0.83,
 	"desert": 0.26,
-	"ruins2": 1.40,
+	"ruins2": 0.92,
 }
 
 func _apply_region_exposure() -> void:
@@ -483,6 +493,10 @@ func _apply_region_exposure() -> void:
 	if w3 == null or w3.environment == null:
 		return
 	var env := w3.environment
+	if id == "island" and env.sky and env.sky.sky_material is ShaderMaterial:
+		var sky_mat := env.sky.sky_material as ShaderMaterial
+		sky_mat.set_shader_parameter("island_mist",true)
+		tree_exiting.connect(func(): sky_mat.set_shader_parameter("island_mist",false),CONNECT_ONE_SHOT)
 	# Capture the authored exposure once; the Environment survives scene reloads,
 	# so multiplying repeatedly would compound on every map switch.
 	if _base_exposure < 0.0:
@@ -500,11 +514,30 @@ func _apply_region_exposure() -> void:
 		str(env.ssao_enabled), str(env.ssil_enabled)])
 
 
+# The RPG camera is 18–26 m from the player. Cover the full play view and
+# return the autoload sun to its previous settings when leaving the island.
+func _set_island_shadows(sun: DirectionalLight3D) -> void:
+	var mode := sun.directional_shadow_mode
+	var distance := sun.directional_shadow_max_distance
+	var split := sun.directional_shadow_split_1
+	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
+	sun.directional_shadow_max_distance = 58.0
+	sun.directional_shadow_split_1 = 0.46
+	tree_exiting.connect(func():
+		if is_instance_valid(sun):
+			sun.directional_shadow_mode = mode
+			sun.directional_shadow_max_distance = distance
+			sun.directional_shadow_split_1 = split
+	, CONNECT_ONE_SHOT)
+
+
 func _build_environment() -> void:
 	# Atmosphere owns the single sun (SkySun) plus bounce fill and shadows.
 	var sky_sun := get_tree().root.find_child("SkySun", true, false)
 	if sky_sun != null:
 		print("REGION_LIGHT using shared SkySun")
+		if region_id in ["island","graveyard","wetlands","desert","ruins2"] and not OS.get_cmdline_user_args().has("--long-shadows"):
+			_set_island_shadows(sky_sun)
 	else:
 		var sun := DirectionalLight3D.new()
 		sun.name = "RegionSun"
@@ -577,9 +610,23 @@ func _cache_key() -> String:
 	# Every file that shapes the bake: the asset, the loader, and the GLB parser.
 	# Missing any of them means an edit silently keeps using an older bake.
 	var deps := ""
-	for path in [get_script().resource_path if get_script() != null else "",
+	var dependencies := [get_script().resource_path if get_script() != null else "",
 			"res://scripts/glb_util.gd", "res://scripts/region_render_lods.gd",
-			"res://shaders/depth_compat.gdshaderinc"]:
+			"res://shaders/depth_compat.gdshaderinc"]
+	if region_id == "island":
+		dependencies.append_array(["res://scripts/island_ground_cover.gd","res://scripts/island_landscape.gd",
+				"res://scripts/island_crossings.gd","res://scripts/island_rim.gd","res://assets/worlds/island/meadow.png"])
+	if region_id == "graveyard":
+		dependencies.append_array(["res://scripts/graveyard.gd","res://scripts/island_ground_cover.gd",
+			"res://assets/worlds/graveyard/moor.png"])
+	if region_id == "wetlands":
+		dependencies.append_array(["res://scripts/wetland_landscape.gd","res://scripts/island_ground_cover.gd",
+			"res://scripts/wetland_spans.gd","res://assets/worlds/wetlands/marsh.png"])
+	if region_id == "desert":
+		dependencies.append_array(["res://scripts/bazaar.gd","res://scripts/island_ground_cover.gd"])
+	if region_id=="ruins2":
+		dependencies.append_array(["res://scripts/second_city.gd","res://scripts/island_ground_cover.gd","res://assets/worlds/ruins2/roads.png"])
+	for path in dependencies:
 		var f2 := FileAccess.open(path, FileAccess.READ)
 		var sz := f2.get_length() if f2 != null else -1
 		if f2 != null:
@@ -850,6 +897,11 @@ func _load_region() -> void:
 	phase = _load_phase("region.nav_markers", phase)
 	_measure_water(node)
 	phase = _load_phase("region.water_measure", phase)
+	if region_id == "island":
+		for obsolete in ["SM_Bridge_N06","SM_Town_Water"]:
+			var old := node.find_child(obsolete,true,false)
+			if old:
+				old.free()
 	_classify(node)
 	phase = _load_phase("region.classify", phase)
 	_ensure_vertex_colour_albedo(node)
@@ -864,10 +916,21 @@ func _load_region() -> void:
 	_extend_water(node)
 	_build_water_wall(node)
 	_add_glow_lights(node)
-	_transform_bridges(node)
+	if region_id == "island":
+		preload("res://scripts/island_landscape.gd").condition(node)
+	else:
+		_transform_bridges(node)
 	_shorten_fences_at_stone(node)
 	_add_crystal_glow(node)
 	_apply_vegetation_wind(node)
+	if region_id == "graveyard":
+		preload("res://scripts/graveyard.gd").condition(node)
+	if region_id == "wetlands":
+		preload("res://scripts/wetland_landscape.gd").condition(node,self)
+	if region_id == "desert":
+		preload("res://scripts/bazaar.gd").condition(node)
+	if region_id=="ruins2":
+		preload("res://scripts/second_city.gd").condition(node)
 	phase = _load_phase("region.condition", phase)
 	if _render_lods_enabled():
 		var lods := preload("res://scripts/region_render_lods.gd").generate(node)
@@ -1681,6 +1744,9 @@ func _apply_vegetation_wind(node: Node) -> void:
 		var mi := n as MeshInstance3D
 		if mi.mesh == null:
 			continue
+		if region_id=="ruins2" and mi.name==&"Terrain_GT":
+			continue # GT_M_grass is solid ground, not wind-blown cover.
+		var cover: Array[int] = []
 		for s_idx in mi.mesh.get_surface_count():
 			var old := mi.mesh.surface_get_material(s_idx)
 			var nm := String(old.resource_name).to_lower() if old != null else ""
@@ -1707,6 +1773,9 @@ func _apply_vegetation_wind(node: Node) -> void:
 				has_uv = (arr[Mesh.ARRAY_TEX_UV] as PackedVector2Array).size() > 0
 			var m := ShaderMaterial.new()
 			m.shader = sh
+			# Collision classification runs after wind materials replace the GLB surfaces.
+			if region_id == "island":
+				m.resource_name = old.resource_name
 			var tex: Texture2D = null
 			var tint := Color(1, 1, 1, 1)
 			var use_vc := true
@@ -1730,12 +1799,19 @@ func _apply_vegetation_wind(node: Node) -> void:
 			else:
 				textured += 1
 			m.set_shader_parameter("albedo_tex", tex)
+			if region_id=="ruins2":
+				tint *= Color(0.69,0.87,0.61)
 			m.set_shader_parameter("tint", tint)
 			m.set_shader_parameter("use_texture", true)
 			m.set_shader_parameter("use_vertex_color", use_vc)
 			m.set_shader_parameter("base_y", lo)
 			m.set_shader_parameter("top_y", hi)
 
+			if region_id == "island" and mi.name == &"SM_Town_Vegetation":
+				if "grass_blade" in nm or "fern" in nm:
+					cover.append(s_idx)
+			if region_id == "island":
+				preload("res://scripts/island_landscape.gd").tint(m,nm)
 			var is_grass := _pattern_hit(nm, wind_grass_patterns)
 			m.set_shader_parameter("sway_strength",
 					wind_grass_sway_strength if is_grass else wind_sway_strength)
@@ -1744,7 +1820,7 @@ func _apply_vegetation_wind(node: Node) -> void:
 			m.set_shader_parameter("flutter", 0.026 if is_grass else 0.016)
 			for mi_i in 2:
 				var mk := ["move_a", "move_b"][mi_i] as String
-				if vegetation_moves.size() > mi_i:
+				if region_id != "island" and vegetation_moves.size() > mi_i:
 					var mv: Dictionary = vegetation_moves[mi_i]
 					m.set_shader_parameter(mk + "_center", mv.get("center", Vector3.ZERO))
 					m.set_shader_parameter(mk + "_offset", mv.get("offset", Vector3.ZERO))
@@ -1758,6 +1834,8 @@ func _apply_vegetation_wind(node: Node) -> void:
 				m.set_shader_parameter(key, cp)
 			mi.mesh.surface_set_material(s_idx, m)
 			applied += 1
+		if not cover.is_empty():
+			preload("res://scripts/island_ground_cover.gd").bake(mi,cover)
 	print("REGION_WIND surfaces=%d textured=%d clear_pts=%s" % [
 		applied, textured, str(clears)])
 
@@ -1867,6 +1945,10 @@ func _ensure_texture_mipmaps(node: Node) -> void:
 ## [0.08, 0.32, 0.34] at metallic 0.3 with nothing to catch light, so in shadow
 ## it reads as a black void.  Give it a colour it can actually show.
 func _water_material() -> ShaderMaterial:
+	if region_id in ["wetlands","ruins2"]:
+		return preload("res://scripts/wetland_landscape.gd").water()
+	if region_id == "island":
+		return preload("res://scripts/island_landscape.gd").stream()
 	var sh: Shader = load("res://shaders/river_water.gdshader")
 	var m := ShaderMaterial.new()
 	m.resource_name = "Water_Runtime"
@@ -2494,6 +2576,14 @@ func _build_collision() -> void:
 	print("REGION_PROPS skipped=%d" % _prop_bodies_skipped)
 	phase = _load_phase("collision.decor", phase)
 	_add_bridge_bodies()
+	if region_id=="ruins2":
+		_make_body(preload("res://scripts/city_gates.gd").ramps(),"CitySteps",layer_ground)
+	if region_id == "wetlands":
+		var spans := preload("res://scripts/wetland_spans.gd")
+		_make_body(spans.faces(false),"Walkable_MarshDeck",layer_ground)
+		_make_body(spans.faces(false,true),"MarshRails",layer_solid)
+	if region_id == "island":
+		preload("res://scripts/island_sanctums.gd").new().build(self)
 	_load_phase("collision.bridges", phase)
 
 
@@ -2509,6 +2599,8 @@ func _add_classified_bodies(mi: MeshInstance3D) -> void:
 		var mat := mi.mesh.surface_get_material(s)
 		var mname := String(mat.resource_name) if mat != null else ""
 		var role := ROLE_WALKABLE if force_walk else _role_for(mname)
+		if region_id == "desert" and mi.name == &"SM_landmark_pavilion" and mname in ["M_cloth_orange","M_cloth_purple"]:
+			role = ROLE_DECOR
 		if role == ROLE_DECOR:
 			if mname not in decor:
 				decor.append(mname)
@@ -2755,6 +2847,9 @@ func _surface_faces(mi: MeshInstance3D, surf: int) -> PackedVector3Array:
 ## rather than by guessing from geometry, and only up-facing faces are kept so
 ## the rails do not become a wall down the middle of the walkway.
 func _add_bridge_bodies() -> void:
+	if region_id == "island":
+		preload("res://scripts/island_crossings.gd").new().collision(self)
+		return
 	if bridge_patterns.is_empty():
 		return
 	var added := 0

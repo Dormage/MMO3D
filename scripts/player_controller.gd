@@ -39,9 +39,12 @@ const SelectionMarker := preload("res://scripts/selection_marker.gd")
 const WeaponHolder := preload("res://scripts/weapon_holder.gd")
 const WeaponTrail := preload("res://scripts/weapon_trail.gd")
 const SoleSampleCache := preload("res://scripts/sole_sample_cache.gd")
-## Equipped classes.  The animation clips are the ones already authored in the
-## player GLB; no new skeleton animation is fabricated here.  Bows are absent
-## because the rig has no bow-shot clip (see report).
+signal equipment_changed
+
+const Gear := preload("res://scripts/equipment.gd")
+var equipment := {"main_hand": ["arming_sword", 1]}
+
+## Preserve the original seven keyboard presets.
 const LOADOUTS := [
 	{"id": "sword", "label": "Arming sword", "weapon": "weapon_arming_sword",
 		"clip": "1H_Slash", "duration": 0.95, "tip": 0.84, "grip": Vector3.ZERO,
@@ -51,9 +54,9 @@ const LOADOUTS := [
 		"idle_grip": Vector3(0, 0, 20), "offhand": "", "shield_grip": Vector3.ZERO},
 	{"id": "spear", "label": "Long spear", "weapon": "weapon_long_spear",
 		"clip": "Thrust", "duration": 1.05, "tip": 1.68, "grip": Vector3.ZERO,
-		"attack_grip": Vector3(-45, 0, -45), "offhand": "", "shield_grip": Vector3.ZERO},
+		"offhand": "", "shield_grip": Vector3.ZERO},
 	{"id": "staff", "label": "Curse staff", "weapon": "weapon_curse_staff",
-		"clip": "2H_Slash", "duration": 1.10, "tip": 1.33, "grip": Vector3.ZERO,
+		"clip": "Cast", "duration": 1.10, "tip": 1.33, "grip": Vector3.ZERO,
 		"offhand": "", "shield_grip": Vector3.ZERO},
 	{"id": "sword_shield", "label": "Sword & shield", "weapon": "weapon_arming_sword",
 		"clip": "SwordShield", "duration": 1.10, "tip": 0.84, "grip": Vector3.ZERO,
@@ -66,6 +69,17 @@ const LOADOUTS := [
 		"clip": "BowShot", "duration": 1.00, "tip": 0.725, "grip": Vector3.ZERO,
 		"idle_grip": Vector3(0, 0, 0), "bow": true, "trail_style": "bow",
 		"offhand": "", "shield_grip": Vector3.ZERO},
+	{"id": "katana", "weapon": "weapon_katana", "clip": "1H_Slash", "duration": 0.83, "tip": 0.89},
+	{"id": "scimitar", "weapon": "weapon_scimitar", "clip": "1H_Slash", "duration": 0.86, "tip": 0.83},
+	{"id": "flail", "weapon": "weapon_flail", "clip": "1H_Slash", "duration": 1.14, "tip": 0.66},
+	{"id": "mace", "weapon": "weapon_mace", "clip": "1H_Slash", "duration": 1.02, "tip": 0.6},
+	{"id": "waraxe", "weapon": "weapon_waraxe", "clip": "1H_Slash", "duration": 1.09, "tip": 0.68},
+	{"id": "trident", "weapon": "weapon_trident", "clip": "Thrust", "duration": 1.08, "tip": 1.5},
+	{"id": "scythe", "weapon": "weapon_scythe", "clip": "2H_Slash", "duration": 1.24, "tip": 1.3},
+	{"id": "loop_staff", "weapon": "weapon_loop_staff", "clip": "Cast", "duration": 1.1, "tip": 1.25},
+	{"id": "s_staff", "weapon": "weapon_s_staff", "clip": "Cast", "duration": 1.1, "tip": 1.23},
+	{"id": "pickaxe", "weapon": "weapon_pickaxe", "clip": "2H_Slash", "duration": 1.25, "tip": 0.78},
+	{"id": "woodcutting_axe", "weapon": "weapon_woodcutting_axe", "clip": "2H_Slash", "duration": 1.2, "tip": 0.78},
 ]
 
 var _pivot: Node3D
@@ -73,6 +87,11 @@ var _model: Node3D
 var _holder: Node3D
 var _shield_holder: Node3D
 var _bow_holder: Node3D
+var armor_motion := preload("res://scripts/armor_motion.gd").new()
+var shield_motion := preload("res://scripts/shield_motion.gd").new()
+var melee_motion := preload("res://scripts/melee_motion.gd").new()
+var cast_motion := preload("res://scripts/cast_motion.gd").new()
+var _grip_pose: SkeletonModifier3D
 var _weapon: Node3D
 var _shield: Node3D
 var _is_bow := false
@@ -80,6 +99,8 @@ var _trail_style := "slash"
 var _trail: Node3D
 var _selection_marker: Node3D
 var inspection_freeze := false
+var defeated := false
+var gear_speed := 1.0
 var _frozen_anim_speed := 1.0
 var _loadout_index := 0
 var _attack_clip := "1H_Slash"
@@ -142,7 +163,38 @@ var _attacks := 0
 var _step_cooldown := 0.0
 
 
+var preview_only := false
+# Shared dimensions for skill visuals targeting a consenting duel opponent.
+var model_height := 1.8
+var body_radius := .4
+var network: Node
+
+func apply_inventory(worn: Dictionary) -> void:
+	if equipment == worn:
+		return
+	var before := equipment
+	equipment = worn.duplicate(true)
+	for slot in ["helmet","chest","legs","boots","back","gloves","neck","ring","ring2"]:
+		if before.get(slot) != equipment.get(slot):
+			var pair: Array = equipment.get(slot,["",1])
+			Gear.wear(_sk,slot,pair[0],pair[1])
+	if before.get("main_hand") != equipment.main_hand or before.get("off_hand") != equipment.get("off_hand"):
+		for i in LOADOUTS.size():
+			if LOADOUTS[i].weapon == "weapon_" + equipment.main_hand[0]:
+				_equip_loadout(i,true)
+				return
+	equipment_changed.emit()
+
+
 func _ready() -> void:
+	if preview_only:
+		set_physics_process(false)
+		set_process_unhandled_input(false)
+		_build_visual()
+		_play("Idle")
+		_ap.advance(0)
+		_fit_model_to_capsule()
+		return
 	_perf_enabled = OS.get_environment("PERF_LOG") == "1"
 	collision_layer = 4
 	collision_mask = 3
@@ -227,23 +279,34 @@ func _build_visual() -> void:
 		# the capsule.  Root motion was a candidate for the slow drift.
 		_ap.root_motion_track = NodePath()
 	var fix: Node = load("res://scripts/idle_pose_fix.gd").new()
-	fix.set("clips", PackedStringArray(["Idle"]))
+	fix.set("clips", PackedStringArray(["Idle", "Cast"]))
 	fix.set("enabled", true)
+	fix.cast_motion = cast_motion
 	_sk.add_child(fix)
-	var grip: Node = load("res://scripts/grip_pose.gd").new()
-	_sk.add_child(grip)
+	melee_motion.actor = self
+	_sk.add_child(melee_motion)
+	armor_motion.actor = self
+	_sk.add_child(armor_motion)
+	shield_motion.actor = self
+	_sk.add_child(shield_motion)
+	_grip_pose = preload("res://scripts/grip_pose.gd").new()
+	_sk.add_child(_grip_pose)
 	# Right-hand weapon holder and left-hand shield holder.  Both are custom
 	# pose followers, not BoneAttachment3D: the holder runs after the animation
 	# and after the skeleton modifiers, so the grip is never one frame late.
 	_holder = WeaponHolder.new()
+	_holder.melee_motion = melee_motion
+	_holder.cast_motion = cast_motion
 	_holder.name = "WeaponHolder"
 	_holder.set("bone", "RightHand")
 	_sk.add_child(_holder)
 	_shield_holder = WeaponHolder.new()
+	_shield_holder.shield_motion = shield_motion
 	_shield_holder.name = "ShieldHolder"
 	_shield_holder.set("bone", "LeftHand")
 	_sk.add_child(_shield_holder)
 	_bow_holder = WeaponHolder.new()
+	_bow_holder.melee_motion = melee_motion
 	_bow_holder.name = "BowHolder"
 	_bow_holder.set("bone", "LeftHand")
 	_sk.add_child(_bow_holder)
@@ -254,6 +317,8 @@ func _build_visual() -> void:
 	_trail.name = "WeaponTrail"
 	add_child(_trail)
 	_trail.setup(_holder, _weapon_tip)
+	_trail.measure_tip(_weapon)
+	_sk.skeleton_updated.connect(_sample_swing)
 	_trail.set_anchor(_pivot)
 	_selection_marker = _marker
 	if _ap != null:
@@ -261,79 +326,59 @@ func _build_visual() -> void:
 			var a := _ap.get_animation(nm)
 			if a != null:
 				a.loop_mode = Animation.LOOP_LINEAR
-		# The authored Idle clip translates the Hips vertically by ~7 cm.  The
-		# skeleton is rotated -90 deg about X, so that world-vertical bob lives
-		# on the Hips' LOCAL Z channel (local Y maps to world Z).  Flatten only
-		# that channel; head/chest breathing and all rotations remain untouched.
-		var idle := _ap.get_animation("Idle")
-		if idle != null:
-			var hips_track := idle.find_track(NodePath("Armature/Skeleton3D:Hips"), Animation.TYPE_POSITION_3D)
-			if hips_track >= 0:
-				var keys := idle.track_get_key_count(hips_track)
-				var mean_x := 0.0
-				var mean_y := 0.0
-				var max_z := -1.0e20
-				for k in keys:
-					var v: Vector3 = idle.track_get_key_value(hips_track, k)
-					mean_x += v.x
-					mean_y += v.y
-					max_z = maxf(max_z, v.z)
-				mean_x /= float(keys)
-				mean_y /= float(keys)
-				# The skeleton is rotated -90 deg about X: local X is world side
-				# sway, local Z is world vertical.  The authored Idle translates
-				# the whole root on ALL THREE channels; that is what reads as
-				# sliding/levitating.  Keep only rotations and a fixed root.
-				for k in keys:
-					var v: Vector3 = idle.track_get_key_value(hips_track, k)
-					v.x = mean_x
-					v.y = mean_y
-					v.z = max_z
-					idle.track_set_key_value(hips_track, k, v)
-				print("PLAYER_IDLE_FLAT root=(%.4f,%.4f,%.4f) keys=%d" % [mean_x, mean_y, max_z, keys])
-		# Walk was never flattened.  Its Hips position track drifts 0.318 m
-		# forward in armature space (about 1.7 m after the model scale of 5.3),
-		# so the visible skeleton snaps back every 0.75 s loop while the
-		# capsule keeps walking.  That is the "teleport every few metres" and
-		# the ring appears to lag because it tracks the capsule, not the Hips.
-		# Pin the Hips root translation on every locomotion clip; rotations and
-		# all breathing/stride motion below the Hips stay untouched.
-		for nm: String in ["Walk", "StartWalk"]:
-			if OS.get_environment("WALK_NO_FLAT") == "1":
-				break
-			var loc := _ap.get_animation(nm)
-			if loc == null:
-				continue
-			for t in loc.get_track_count():
-				if loc.track_get_type(t) != Animation.TYPE_POSITION_3D:
-					continue
-				if not String(loc.track_get_path(t)).ends_with(":Hips"):
-					continue
-				var keys := loc.track_get_key_count(t)
-				if keys <= 1:
-					continue
-				var first: Vector3 = loc.track_get_key_value(t, 0)
-				for k in keys:
-					loc.track_set_key_value(t, k, first)
-				print("PLAYER_LOCO_FLAT clip=%s track=%s keys=%d fixed=%s" % [
-					nm, str(loc.track_get_path(t)), keys, str(first)])
-		_flatten_attack_roots()
+		_center_clips()
+		var library := _ap.get_animation_library("")
+		if not library.has_animation("Cast"):
+			var cast := _ap.get_animation("Idle").duplicate() as Animation
+			cast.length = 1.1
+			cast.loop_mode = Animation.LOOP_NONE
+			library.add_animation("Cast", cast)
 		_ap.animation_finished.connect(_on_anim_finished)
 	_sole_cache.build(_model, _sk, _foot_bones, _is_weapon_part)
 
 
-func _equip_loadout(index: int) -> void:
+func equip_item(slot: String, key: String, tier: int) -> void:
+	if slot == "main_hand" and key.is_empty():
+		return
+	if key.is_empty():
+		equipment.erase(slot)
+	else:
+		equipment[slot] = [key, tier]
+	if slot == "main_hand" or slot == "off_hand":
+		var main: String = equipment.main_hand[0]
+		if not Gear.can_shield(main):
+			equipment.erase("off_hand")
+		for i in LOADOUTS.size():
+			if LOADOUTS[i].weapon == "weapon_" + main:
+				_equip_loadout(i, true)
+				return
+	else:
+		Gear.wear(_sk, slot, key, tier)
+	equipment_changed.emit()
+
+
+func _equip_loadout(index: int, from_panel := false) -> void:
 	if index < 0 or index >= LOADOUTS.size():
 		return
-	if _attacking:
+	if _attacking or _settle_timer > 0.0:
+		_settle_timer = 0.0
 		_attacking = false
+		if _selection_marker != null:
+			_selection_marker.visible = true
 		_show_weapon(false)
 		_current_clip = ""
 		if _ap != null:
 			_ap.play("Idle", 0.10)
+			_ap.speed_scale = 1.0
 	_loadout_index = index
 	var data: Dictionary = LOADOUTS[index]
-	_attack_clip = String(data["clip"])
+	var key: String = data.weapon.trim_prefix("weapon_")
+	if not from_panel:
+		equipment.main_hand = [key, 1]
+		equipment.erase("off_hand")
+		if index == 4:
+			equipment.off_hand = ["round_shield", 1]
+	_attack_clip = "SwordShield" if equipment.has("off_hand") else String(data["clip"])
 	_attack_duration = float(data["duration"])
 	_weapon_tip = float(data["tip"])
 	if _holder == null:
@@ -347,31 +392,56 @@ func _equip_loadout(index: int) -> void:
 	_is_bow = bool(data.get("bow", false))
 	_trail_style = String(data.get("trail_style", "slash"))
 	var target_holder := _bow_holder if _is_bow else _holder
-	_weapon = preload("res://scripts/glb_util.gd").instantiate("res://assets/models/weapons/%s.glb" % String(data["weapon"]))
+	if _attack_clip == "Thrust":
+		_trail_style = "thrust"
+	elif _attack_clip == "Cast":
+		_trail_style = "cast"
+	elif _attack_clip == "2H_Slash":
+		_trail_style = "heavy"
+	target_holder.pivot = _pivot
+	target_holder.motion = _attack_clip
+	target_holder.design = key
+	_grip_pose.right = not _is_bow
+	_grip_pose.left = _is_bow or equipment.has("off_hand")
+	if key in ["pickaxe", "woodcutting_axe"]:
+		_weapon = Gear.tool(key)
+	else:
+		_weapon = preload("res://scripts/glb_util.gd").instantiate("res://assets/models/weapons/%s.glb" % String(data["weapon"]))
 	_weapon.name = "Weapon_" + String(data["id"])
 	target_holder.add_child(_weapon)
-	var idle_grip: Vector3 = data.get("idle_grip", data["grip"] if _is_bow else Vector3(0, 0, 90))
+	Gear.Aura.apply(_weapon, equipment.main_hand[1])
+	var idle_grip: Vector3 = data.get("idle_grip", data.get("grip", Vector3.ZERO) if _is_bow else Vector3(0, 0, 90))
 	target_holder.grip_rotation_by_clip = {
-		"default": data["grip"], "Idle": idle_grip, "Walk": idle_grip,
+		"default": data.get("grip", Vector3.ZERO), "Idle": idle_grip, "Walk": idle_grip,
 		"StartWalk": idle_grip,
 	}
 	if data.has("attack_grip"):
 		target_holder.grip_rotation_by_clip[_attack_clip] = data["attack_grip"]
 	if _is_bow:
-		target_holder.grip_rotation_by_clip[_attack_clip] = data["grip"]
+		target_holder.grip_rotation_by_clip[_attack_clip] = data.get("grip", Vector3.ZERO)
 	_holder.visible = not _is_bow
 	_bow_holder.visible = _is_bow
+	shield_motion.reset()
 	_shield = null
-	if String(data.get("offhand", "")) != "" and not _is_bow:
-		_shield = preload("res://scripts/glb_util.gd").instantiate("res://assets/models/weapons/%s.glb" % String(data["offhand"]))
-		_shield.name = "Shield_" + String(data["id"])
+	if equipment.has("off_hand"):
+		var shield_key: String = equipment.off_hand[0]
+		var model := "shield_" + shield_key.trim_suffix("_shield")
+		_shield = preload("res://scripts/glb_util.gd").instantiate("res://assets/models/weapons/%s.glb" % model)
+		_shield.name = model
 		_shield_holder.add_child(_shield)
-		_shield_holder.grip_rotation_by_clip = {"default": data.get("shield_grip", Vector3.ZERO)}
+		_shield_holder.pivot = _pivot
+		_shield_holder.motion = "Shield"
+		Gear.Aura.apply(_shield, equipment.off_hand[1])
+	equipment_changed.emit()
 	_shield_holder.visible = _shield != null
 	for gi in _weapon.find_children("*", "MeshInstance3D", true, false):
 		(gi as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 	if _trail != null:
-		_trail.setup(target_holder, _weapon_tip)
+		var level: int = equipment.main_hand[1]
+		var tint: Color = Gear.Aura.COLORS[level - 1] if level > 1 else Color(1, 0.56, 0.1)
+		_trail.setup(target_holder, _weapon_tip, tint)
+		if _trail_style not in ["cast","bow"]:
+			_trail.measure_tip(_weapon)
 		_trail.set_anchor(_pivot)
 		_trail.set_active(false)
 	print("WEAPON_EQUIPPED slot=%d id=%s weapon=%s clip=%s duration=%.2f tip=%.2f" % [
@@ -390,26 +460,28 @@ func _show_weapon(on: bool, trail := false) -> void:
 		_trail.set_active(on and trail)
 
 
-func _flatten_attack_roots() -> void:
-	if _ap == null:
-		return
-	for clip in ["1H_Slash", "2H_Slash", "SwordShield", "Thrust", "BowShot"]:
-		var a := _ap.get_animation(clip)
-		if a == null:
+# The imported rig maps local X/Y to the ground plane and Z to height.
+# Pin every clip to the capsule so blending never translates the player.
+func _center_clips() -> void:
+	for clip in ["Idle", "Walk", "StartWalk", "1H_Slash", "2H_Slash", "SwordShield", "Thrust", "BowShot"]:
+		if clip in ["Walk", "StartWalk"] and OS.get_environment("WALK_NO_FLAT") == "1":
 			continue
-		for t in a.get_track_count():
-			if a.track_get_type(t) != Animation.TYPE_POSITION_3D:
-				continue
-			if not String(a.track_get_path(t)).ends_with(":Hips"):
-				continue
-			var keys := a.track_get_key_count(t)
-			if keys <= 1:
-				continue
-			var first: Vector3 = a.track_get_key_value(t, 0)
-			for k in keys:
-				a.track_set_key_value(t, k, first)
-			print("ATTACK_ROOT_FLAT clip=%s track=%s keys=%d fixed=%s" % [
-				clip, str(a.track_get_path(t)), keys, str(first)])
+		if not _ap.has_animation(clip):
+			continue
+		var animation := _ap.get_animation(clip)
+		var track := animation.find_track(^"Armature/Skeleton3D:Hips", Animation.TYPE_POSITION_3D)
+		if track < 0 or animation.track_get_key_count(track) == 0:
+			continue
+		var count := animation.track_get_key_count(track)
+		var root: Vector3 = animation.track_get_key_value(track, 0)
+		root.x = 0.0
+		root.y = 0.0
+		if clip == "Idle":
+			for i in count:
+				var pos: Vector3 = animation.track_get_key_value(track, i)
+				root.z = maxf(root.z, pos.z)
+		for i in count:
+			animation.track_set_key_value(track, i, root)
 
 
 ## Sample the real weapon-tip path out of the current attack clip, in
@@ -595,7 +667,12 @@ func _glue_to_surface() -> void:
 	q.exclude = [get_rid()]
 	var h := get_world_3d().direct_space_state.intersect_ray(q)
 	if not h.is_empty():
-		global_position.y = float(h["position"].y) + FEET_CLEARANCE
+		# On the city's long slopes the centre ray lies below the point
+		# supporting the capsule. Snapping to it pushes us downhill each tick.
+		var floor_y := float(h["position"].y) + FEET_CLEARANCE
+		if _water_nav != null and _water_nav.get("cache_id")=="ruins2" and is_on_floor() and get_floor_normal().y<0.99:
+			floor_y = maxf(floor_y,global_position.y)
+		global_position.y = floor_y
 		velocity.y = 0.0
 		_grounded = true
 	else:
@@ -615,7 +692,7 @@ func set_inspection_freeze(on: bool) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if inspection_freeze:
+	if inspection_freeze or defeated or get_tree().has_group("rpg_modal"):
 		return
 	# Camera-relative mouse look is disabled in the RPG camera mode.  WASD still
 	# works and cancels any active click path.
@@ -623,19 +700,38 @@ func _unhandled_input(event: InputEvent) -> void:
 		cancel_path()
 	elif event is InputEventKey and event.pressed and not event.echo:
 		var slot := int(event.keycode) - int(KEY_1)
-		if slot >= 0 and slot < LOADOUTS.size():
-			_equip_loadout(slot)
+		if slot >= 0 and slot < 7:
+			if RegionState.fitting_room:
+				_equip_loadout(slot)
+			else:
+				RegionState.inventory.shortcut(slot,LOADOUTS[slot].weapon.trim_prefix("weapon_"))
 	elif event is InputEventMouseButton and event.pressed \
 			and event.button_index == MOUSE_BUTTON_RIGHT:
 		_attacks += 1
 		play_attack()
 
 
+func apply_server_position(pos: Vector3, delta: float) -> void:
+	if defeated:
+		global_position = pos
+		return
+	var motion := pos - global_position
+	global_position = pos
+	velocity = motion / delta
+	var walking := Vector2(motion.x, motion.z).length() > 0.0001
+	if walking:
+		_pivot.rotation.y = lerp_angle(_pivot.rotation.y, atan2(motion.x, motion.z), 0.22)
+		_fit_model_sole_only()
+	_update_animation(Vector2.UP if walking else Vector2.ZERO, false)
+
+
 func _physics_process(delta: float) -> void:
 	var _t_player := Time.get_ticks_usec() if _perf_enabled else 0
 	if _perf_enabled:
 		_prof_ticks += 1
-	if inspection_freeze:
+	if inspection_freeze or defeated:
+		if network != null and network.steering:
+			network.stop()
 		# Inspection camera holds the player at the exact transform, velocity
 		# and animation state.  Do not gravity-step, cancel a path or re-ground.
 		velocity = Vector3.ZERO
@@ -649,22 +745,28 @@ func _physics_process(delta: float) -> void:
 	if _attacking or _settle_timer > 0.0:
 		_scripted = Vector2.ZERO
 	var input := _scripted
-	if input == Vector2.ZERO:
+	var modal := get_tree().has_group("rpg_modal")
+	if input == Vector2.ZERO and not modal:
 		input = Vector2(
 			float(Input.is_key_pressed(KEY_D)) - float(Input.is_key_pressed(KEY_A)),
 			float(Input.is_key_pressed(KEY_W)) - float(Input.is_key_pressed(KEY_S)))
 	# Any manual input immediately cancels a click path.
 	if input.length() > 0.01 and _nav_active:
 		cancel_path()
-	if _attacking or _settle_timer > 0.0:
+	# Online directional input must reach the server to break a cast.
+	if network == null and (_attacking or _settle_timer > 0.0):
 		input = Vector2.ZERO
 		_nav_active = false
 	var sprint := Input.is_key_pressed(KEY_SHIFT) or Input.is_key_pressed(KEY_CTRL)
-	var speed := SPRINT if sprint else SPEED
+	var speed := (SPRINT if sprint else SPEED) * gear_speed
 	if OS.get_environment("WALK_SPEED_TEST") != "":
 		speed = float(OS.get_environment("WALK_SPEED_TEST"))
 	var basis := Basis(Vector3.UP, _cam_yaw)
 	var dir := basis.x * input.x - basis.z * input.y
+	if network != null:
+		network.steer(dir)
+		_update_attack_trail()
+		return
 	var has_input := dir.length() > 0.01
 	var nav_dir := Vector3.ZERO
 	if _nav_active:
@@ -725,7 +827,7 @@ func _physics_process(delta: float) -> void:
 
 	# Consume the request before gravity/early-outs.  Keep it buffered briefly
 	# so a press that arrives just before landing fires as the capsule lands.
-	var jump_now := _jump_requested or Input.is_key_pressed(KEY_SPACE)
+	var jump_now := not modal and (_jump_requested or Input.is_key_pressed(KEY_SPACE))
 	_jump_requested = false
 	if jump_now:
 		_jump_buffer = JUMP_BUFFER
@@ -796,10 +898,7 @@ func _physics_process(delta: float) -> void:
 	if _camera != null and _camera.current:
 		_update_camera()
 	_update_animation(input, sprint)
-	if _attacking and _trail != null and _ap != null:
-		var attack_anim := _ap.get_animation(_attack_clip)
-		if attack_anim != null and attack_anim.length > 0.001:
-			_trail.set_progress(_ap.current_animation_position / attack_anim.length)
+	_update_attack_trail()
 	if has_input:
 		# Keep the planted sole on the surface while walking.  Idle is frozen:
 		# a per-frame Idle fit made the visible model bob 6 cm in place.
@@ -808,6 +907,13 @@ func _physics_process(delta: float) -> void:
 		_prof_distance_xz += Vector2(global_position.x - before.x,
 				global_position.z - before.z).length()
 		_prof_player_us += Time.get_ticks_usec() - _t_player
+
+
+func _update_attack_trail() -> void:
+	if _attacking and _trail != null and _ap != null:
+		var attack_anim := _ap.get_animation(_attack_clip)
+		if attack_anim != null and attack_anim.length > 0.001:
+			_trail.set_progress(_ap.current_animation_position / attack_anim.length)
 
 
 func _try_step_up(dir: Vector3) -> bool:
@@ -907,13 +1013,14 @@ func _play(clip: String) -> void:
 			rate = WALK_RATE_MULT
 		elif clip == _attack_clip:
 			rate = anim.length / _attack_duration
-	_ap.play(clip, 0.18)
+	_ap.play(clip, 0.09 if clip == _attack_clip else 0.18)
 	_ap.speed_scale = rate
 
 
 func _on_anim_finished(name: StringName) -> void:
 	if String(name) == _attack_clip:
 		_attacking = false
+		_grip_pose.left = _is_bow or _shield != null
 		# Hold the authored follow-through pose before blending back to Idle.
 		# Without this the character snaps to Idle on the last attack frame.
 		_settle_timer = ATTACK_SETTLE
@@ -953,6 +1060,9 @@ func _build_nav_agent() -> void:
 ## the game's NavigationRegion3D map; the controller walks the returned corner
 ## list with move_and_slide.
 func move_to(target: Vector3) -> bool:
+	if network != null:
+		_nav_target = target
+		return network.move_to(target)
 	if _nav_agent == null:
 		_build_nav_agent()
 	_nav_target = target
@@ -972,6 +1082,8 @@ func move_to(target: Vector3) -> bool:
 ## NavigationAgent3D is still given the same final target (avoidance/debug),
 ## but movement uses the authoritative corner list.
 func move_along(path: PackedVector3Array) -> bool:
+	if network != null:
+		return path.size() >= 2 and move_to(path[path.size() - 1])
 	if path.size() < 2:
 		return false
 	if _nav_agent == null:
@@ -991,6 +1103,8 @@ func move_along(path: PackedVector3Array) -> bool:
 	return true
 
 func cancel_path() -> void:
+	if network != null:
+		network.stop()
 	_nav_active = false
 	_nav_wait = 0.0
 	_nav_path = PackedVector3Array()
@@ -999,7 +1113,7 @@ func cancel_path() -> void:
 		_nav_agent.target_position = global_position
 
 func is_path_active() -> bool:
-	return _nav_active
+	return (network.moving or network.ack != network.sequence) if network != null else _nav_active
 
 func nav_debug() -> Dictionary:
 	return {"active": _nav_active, "index": _nav_index, "size": _nav_path.size(),
@@ -1060,12 +1174,66 @@ func get_loadout_info() -> Dictionary:
 	var data: Dictionary = LOADOUTS[_loadout_index]
 	return {"slot": _loadout_index, "id": data["id"], "weapon": data["weapon"],
 		"clip": _attack_clip, "duration": _attack_duration, "tip": _weapon_tip,
-		"offhand": data.get("offhand", ""), "bow": _is_bow,
+		"offhand": "shield_" + String(equipment.off_hand[0]).trim_suffix("_shield") if equipment.has("off_hand") else "", "bow": _is_bow,
 		"visible": (_bow_holder.visible if _is_bow else _holder.visible) if _holder != null else false}
 
 
-func play_attack() -> void:
-	if _ap == null or _attacking:
+func face_point(point: Vector3) -> void:
+	var direction := point - global_position
+	_pivot.rotation.y = atan2(direction.x, direction.z)
+
+
+func stop_skill() -> void:
+	if _attacking or _settle_timer > 0.0:
+		_attacking = false
+		_settle_timer = 0.0
+		_grip_pose.left = _is_bow or _shield != null
+		_show_weapon(true, false)
+		_play("Idle")
+
+
+func scale_attack_to_impact(seconds: float) -> void:
+	_ap.speed_scale = _ap.get_animation(_attack_clip).length * impact_phase() / seconds
+
+
+func _sample_swing() -> void:
+	if _attacking and _trail_style not in ["cast","bow"]:
+		_trail.sample_swing(attack_progress(),get_process_delta_time())
+
+
+func attack_progress() -> float:
+	if not _attacking or _ap.current_animation != _attack_clip:
+		return 0.0
+	return _ap.current_animation_position / maxf(_ap.current_animation_length, 0.001)
+
+
+func impact_phase() -> float:
+	match _attack_clip:
+		"2H_Slash": return 0.48
+		"BowShot", "Cast": return 0.56
+		"1H_Slash": return 0.65
+		_: return 0.5
+
+
+func fall_in_battle() -> void:
+	defeated = true
+	cancel_path()
+	_attacking = false
+	_settle_timer = 0.0
+	velocity = Vector3.ZERO
+	_show_weapon(false)
+	_play("Death")
+
+
+func revive_at(point: Vector3) -> void:
+	global_position = point + Vector3.UP * 0.1
+	defeated = false
+	_show_weapon(true)
+	_play("Idle")
+
+
+func play_attack(spell := "", seconds := 0.0) -> void:
+	if _ap == null or _attacking or defeated:
 		return
 	# Attacks are planted: stop a click path, drop scripted/key movement and
 	# show the weapon only for the swing.
@@ -1074,12 +1242,18 @@ func play_attack() -> void:
 	velocity.x = 0.0
 	velocity.z = 0.0
 	_attacking = true
+	melee_motion.action = spell if spell in melee_motion.ACTIONS or spell in melee_motion.Arrow.SKILLS else ""
+	if _attack_clip == "Cast":
+		cast_motion.start(spell,seconds)
+	if _attack_clip in ["Thrust", "2H_Slash"]:
+		_grip_pose.left = true
 	_settle_timer = 0.0
 	if _selection_marker != null:
 		_selection_marker.visible = false
 	if _trail != null:
 		_trail.set_style(_trail_style)
 	_show_weapon(true, true)
+	_current_clip = ""
 	_play(_attack_clip)
 
 
@@ -1154,7 +1328,15 @@ func _water_guard(delta: float) -> void:
 	if bool(_water_nav.call("is_water", feet)):
 		return
 	var step := Vector3(velocity.x, 0.0, velocity.z) * maxf(delta, 0.016) * 2.0
-	if bool(_water_nav.call("is_water", feet + step)):
+	var ahead := feet + step
+	if _water_nav.get("cache_id") == "island":
+		# Island water uses surface height. Probe the next floor, not the
+		# current foot height carried horizontally over the river.
+		var probe := PhysicsRayQueryParameters3D.create(ahead+Vector3.UP*.45,ahead-Vector3.UP,1)
+		var floor_hit := get_world_3d().direct_space_state.intersect_ray(probe)
+		if floor_hit:
+			ahead = floor_hit.position
+	if bool(_water_nav.call("is_water", ahead)):
 		velocity.x = 0.0
 		velocity.z = 0.0
 

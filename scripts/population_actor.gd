@@ -34,6 +34,13 @@ const PROBE_DEPTH := 24.0
 @export var water_level: float = -1.0e9
 @export var water_cells: PackedByteArray = PackedByteArray()
 
+var _island := false
+var _rest_position := Vector3.INF
+var _obstacle_check := PhysicsShapeQueryParameters3D.new()
+var _clear_center := Vector3.INF
+const CLEARANCE := 0.18
+var _model: Node3D
+var _model_sleeping := false
 var _player: AnimationPlayer
 var _clips: Dictionary = {}
 var _home := Vector3.ZERO
@@ -43,7 +50,60 @@ var _wait := 0.0
 var _emote_time := 0.0
 var _stuck := 0.0
 var _dead := false
+var engaged := false
+var species := ""
+var attack_damage := 48
+var attack_reach := 1.6
+var attack_duration := 0.72
+var impact_delay := 0.38
+var attack_interval := 1.55
+const Frost = preload("res://scripts/rimefang_frost.gd")
+var frost: Frost
+const Strike = preload("res://scripts/monster_strike.gd")
+var strike: Strike
+var spawn_pool: Array[Vector3] = []
+var respawn_seconds := 15.0
+var base_health := 60
+var max_health := base_health
+var health := 60
 var _rng := RandomNumberGenerator.new()
+
+
+func configure(entry: Dictionary) -> void:
+	model_path = String(entry.get("glb", ""))
+	base_health = int(entry.get("health", base_health))
+	max_health = base_health
+	health = base_health
+	species = String(entry.key)
+	respawn_seconds = float(entry.get("respawnSeconds",15))
+	display_name = String(entry.get("name", species))
+	model_height = float(entry.get("height", 1.8))
+	body_radius = float(entry.get("radius", 0.4))
+	model_scale = float(entry.get("scale", 1.0))
+	foot_offset = float(entry.get("foot_offset", 0.0))
+	move_speed = float(entry.get("speed", 1.0))
+	wander_radius = float(entry.get("wander", 4.0))
+	idle_min = float(entry.get("idle_min", 1.6))
+	idle_max = float(entry.get("idle_max", 4.5))
+	yaw_offset = float(entry.get("yaw_offset", 0.0))
+	emote_chance = float(entry.get("emote_chance", entry.get("attack_chance", 0.0)))
+	emote_role = "wave" if entry.has("emote_chance") else "attack"
+
+
+func display_motion(point: Vector3, target_id: int, delta: float) -> void:
+	if _dead:
+		return
+	set_meta("target_id",target_id)
+	var direction := (point-global_position).slide(Vector3.UP)
+	global_position = point
+	if _emote_time > 0:
+		_emote_time -= delta
+		return
+	if direction.length_squared() < 0.0000001:
+		_play_idle()
+		return
+	rotation.y = lerp_angle(rotation.y, atan2(direction.x,direction.z)+yaw_offset, minf(1.0,TURN_RATE*delta))
+	_play(String(_clips.get("walk","")))
 
 
 func _ready() -> void:
@@ -57,6 +117,7 @@ func _ready() -> void:
 		set_physics_process(false)
 		process_mode = Node.PROCESS_MODE_DISABLED
 		return
+	_island = is_in_group("island_enemies")
 	_rng.randomize()
 	add_to_group("population")
 	_home = global_position
@@ -78,6 +139,10 @@ func _build_body() -> void:
 	capsule.radius = maxf(body_radius, 0.18)
 	capsule.height = maxf(model_height, capsule.radius * 2.0 + 0.1)
 	shape.shape = capsule
+	if _island:
+		_obstacle_check.shape = capsule
+		_obstacle_check.collision_mask = 2
+		_obstacle_check.margin = CLEARANCE
 	shape.position.y = capsule.height * 0.5
 	add_child(shape)
 	collision_layer = 4
@@ -91,11 +156,49 @@ func _load_model() -> void:
 	if node == null:
 		push_warning("PopulationActor: could not load %s" % model_path)
 		return
+	_model = node
 	node.name = "Model"
 	if not is_equal_approx(model_scale, 1.0):
 		node.scale = Vector3.ONE * model_scale
 	node.position.y = foot_offset
 	add_child(node)
+	match species:
+		"aetherling":
+			attack_duration = 29.0/30
+			impact_delay = .55
+		"golem1", "golem2", "golem3":
+			attack_reach = 1.65
+			attack_duration = 43.0/30
+			impact_delay = .79
+			attack_interval = 1.55
+		"rimefang":
+			frost = Frost.new()
+			add_child(frost)
+			attack_reach = 1.8
+			attack_duration = 1.8
+			impact_delay = 1.0
+			attack_interval = 3.2
+		"prismarch":
+			node.add_child(preload("res://scripts/prismarch.gd").new())
+			attack_reach = 1.72
+			attack_duration = 1.8
+			impact_delay = 1.2
+			attack_interval = 3.1
+		"eclipse_seraph":
+			var aura := preload("res://scripts/eclipse_seraph.gd").new()
+			aura.actor = self
+			node.add_child(aura)
+			attack_reach = 2.17
+			attack_duration = 2.6
+			impact_delay = 1.59
+			attack_interval = 4.15
+			attack_damage = 84
+		"azure_dragon":
+			node.add_child(preload("res://scripts/azure_dragon.gd").new())
+			attack_reach = 3.0
+			attack_duration = 1.8
+			impact_delay = 1.0
+			attack_interval = 3.2
 
 	for n in node.find_children("*", "AnimationPlayer", true, false):
 		_player = n as AnimationPlayer
@@ -109,7 +212,7 @@ func _load_model() -> void:
 		"walk": _pick(names, ["walk"]),
 		"run": _pick(names, ["run"]),
 		"idle": _pick(names, ["idle", "idle_neutral"]),
-		"attack": _pick(names, ["attack", "sword_slash", "punch", "shoot_small", "gun_shoot"]),
+		"attack": _pick(names, ["attack", "attack1", "sword_slash", "punch", "shoot_small", "gun_shoot"]),
 		"hit": _pick(names, ["hit", "hitreact", "hitrecieve", "hit_reaction"]),
 		"die": _pick(names, ["die", "death", "dead"]),
 		"wave": _pick(names, ["wave", "yes", "hello", "no"]),
@@ -120,6 +223,9 @@ func _load_model() -> void:
 	_loop(_clips["walk"])
 	_loop(_clips["run"])
 	_loop(_clips["idle"])
+	if Strike.MOVES.has(species) and not _clips.attack.is_empty():
+		strike = Strike.new()
+		add_child(strike)
 
 
 func _pick(names: PackedStringArray, wanted: Array) -> String:
@@ -162,9 +268,70 @@ func _start_idle() -> void:
 		_play_idle()
 
 
+# Only suspend the model subtree. Gameplay, collision, death and respawn
+# remain on the actor. Leave room for shadows, wings and fast camera pans.
+func update_model_visibility(planes: Array[Plane]) -> void:
+	if not _model:
+		return
+	var outside := false
+	if not engaged and not _dead:
+		var center := global_position + Vector3.UP*model_height*0.5
+		var margin := maxf(5.0,model_height*2.5) + (0.0 if _model_sleeping else 2.0)
+		for plane in planes:
+			if plane.distance_to(center) > margin:
+				outside = true
+				break
+	if outside == _model_sleeping:
+		return
+	_model_sleeping = outside
+	_model.visible = not outside
+	_model.process_mode = Node.PROCESS_MODE_DISABLED if outside else Node.PROCESS_MODE_INHERIT
+
+
+# The island has static terrain on layer 1 and walls on layer 2. A resting
+# capsule needs no repeated triangle sweep. Recheck after any displacement.
+# Wanderers sample the ground every step and amortize the wall test within
+# a previously checked margin. Combat and falling retain engine collision.
+func _step_body(delta: float) -> void:
+	if not _island:
+		move_and_slide()
+		return
+	var here := global_position
+	var motion := Vector3(velocity.x,0,velocity.z) * delta
+	if motion.is_zero_approx() and here == _rest_position and velocity.y <= 0.0:
+		velocity.y = 0.0
+		return
+	if engaged or here != _rest_position:
+		move_and_slide()
+		_rest_position = global_position if is_on_floor() else Vector3.INF
+		_clear_center = Vector3.INF
+		return
+	var next := here + motion
+	var space := get_world_3d().direct_space_state
+	var ray := PhysicsRayQueryParameters3D.create(next+Vector3.UP*0.18,next-Vector3.UP*0.22,ground_mask)
+	var floor_hit := space.intersect_ray(ray)
+	velocity.y = 0.0
+	if floor_hit.is_empty() or floor_hit.normal.y < 0.70 or _is_water(floor_hit.position):
+		_start_idle()
+		velocity = Vector3.ZERO
+		return
+	next.y = floor_hit.position.y + safe_margin
+	if _clear_center.distance_squared_to(next) >= CLEARANCE*CLEARANCE:
+		_obstacle_check.transform = Transform3D(Basis.IDENTITY,next+Vector3.UP*_obstacle_check.shape.height*0.5)
+		if not space.intersect_shape(_obstacle_check,1).is_empty():
+			_start_idle()
+			velocity = Vector3.ZERO
+			return
+		_clear_center = next
+	global_position = next
+	_rest_position = global_position
+
+
 func _physics_process(delta: float) -> void:
 	if _dead:
-		move_and_slide()
+		return
+
+	if _model_sleeping and not engaged and global_position == _rest_position:
 		return
 
 	if not is_on_floor():
@@ -175,9 +342,13 @@ func _physics_process(delta: float) -> void:
 	if _emote_time > 0.0:
 		_emote_time -= delta
 		_slow_to_stop(delta)
-		move_and_slide()
+		_step_body(delta)
 		if _emote_time <= 0.0:
 			_play_idle()
+		return
+
+	if engaged:
+		_step_body(delta)
 		return
 
 	if _wait > 0.0:
@@ -185,13 +356,13 @@ func _physics_process(delta: float) -> void:
 		_slow_to_stop(delta)
 		if String(_clips.get("idle", "")) != "":
 			_play_idle()
-		move_and_slide()
+		_step_body(delta)
 		return
 
 	if not _has_target:
 		if not _choose_target():
 			_start_idle()
-			move_and_slide()
+			_step_body(delta)
 			return
 
 	var to_target := _target - global_position
@@ -200,7 +371,7 @@ func _physics_process(delta: float) -> void:
 	if distance <= ARRIVE_DISTANCE:
 		_slow_to_stop(delta)
 		_start_idle()
-		move_and_slide()
+		_step_body(delta)
 		return
 
 	var dir := to_target / distance
@@ -210,7 +381,7 @@ func _physics_process(delta: float) -> void:
 			minf(1.0, TURN_RATE * delta))
 	_play(String(_clips.get("walk", "")))
 	var before := global_position
-	move_and_slide()
+	_step_body(delta)
 	# If we are pressed into a wall, or slid almost nowhere, pick another spot.
 	if global_position.distance_to(before) < move_speed * delta * 0.25:
 		_stuck += delta
@@ -325,10 +496,72 @@ func debug_state() -> String:
 		is_on_floor()]
 
 
+func combat_pose(role: String, duration: float) -> void:
+	velocity.x = 0.0
+	velocity.z = 0.0
+	_emote_time = duration
+	var clip: String = _clips.get(role, "")
+	if not clip.is_empty():
+		_player.play(clip, 0.07)
+	else:
+		_play_idle()
+
+
+func pursue(point: Vector3, in_reach: bool, pace := 1.0) -> void:
+	if _dead:
+		return
+	engaged = true
+	var direction := (point - global_position).slide(Vector3.UP).normalized()
+	rotation.y = atan2(direction.x, direction.z) + yaw_offset
+	if _emote_time > 0.0:
+		return
+	if in_reach or _is_water(global_position + direction * 0.65):
+		combat_pose("idle", 0.0)
+		return
+	velocity.x = direction.x * 2.8 * pace
+	velocity.z = direction.z * 2.8 * pace
+	_play(_clips.get("run" if species in ["prismarch", "azure_dragon", "eclipse_seraph"] else "walk", ""))
+
+
+func eclipsed() -> bool:
+	return species == "eclipse_seraph" and health > 0 and health * 2 <= base_health
+
+
+func disengage() -> void:
+	engaged = false
+	velocity = Vector3.ZERO
+	_has_target = false
+	if not _dead:
+		_wait = 0.6
+		_play_idle()
+
+
 func kill() -> void:
-	var die := String(_clips.get("die", ""))
-	if die.is_empty() or _player == null:
+	if _dead:
 		return
 	_dead = true
+	health = 0
+	engaged = false
 	velocity = Vector3.ZERO
-	_player.play(die, 0.1)
+	collision_layer = 0
+	combat_pose("die", 0.0)
+	var linger := 2.45 if species == "eclipse_seraph" else 1.35
+	await get_tree().create_timer(linger).timeout
+	hide()
+	await get_tree().create_timer(respawn_seconds - linger).timeout
+	if spawn_pool.size()>1:
+		var available := spawn_pool.duplicate()
+		for other: PopulationActor in get_tree().get_nodes_in_group("island_enemies"):
+			if other.species!=species:
+				continue
+			for i in range(available.size()-1,-1,-1):
+				if available[i].distance_to(other._home)<.2 or (not other._dead and available[i].distance_to(other.global_position)<1):
+					available.remove_at(i)
+		if not available.is_empty():
+			_home = available.pick_random()+Vector3.UP*.05
+	global_position = _home
+	health = max_health
+	_dead = false
+	collision_layer = 4
+	disengage()
+	show()

@@ -16,12 +16,29 @@ signal transition_started()
 signal transition_finished()
 signal transition_failed(error: int)
 
+var inventory := preload("res://scripts/inventory_client.gd").new()
+var fitting_room := false
 var regions: Array = []
 var current := 0
 var transition_in_progress := false
+var pending_online: Dictionary = {}
+var portal_position := Vector3.INF
+var portal_approach := Vector3.INF
 
 
 func _ready() -> void:
+	fitting_room = OS.get_cmdline_user_args().has("--fitting-room")
+	var temporary := fitting_room or OS.get_cmdline_user_args().has("--temporary-bag") or OS.get_cmdline_args().has("--script") or DisplayServer.get_name() == "headless"
+	add_child(inventory)
+	var online := false
+	for option in OS.get_cmdline_user_args():
+		if option == "--online" or option.begins_with("--server="):
+			online = true
+	if online:
+		inventory.reset_online()
+		inventory.start("",preload("res://scripts/server_port.gd").new())
+	else:
+		inventory.start("" if temporary else inventory.SAVE)
 	_load_registry()
 	# Allow launching straight into a region: godot -- --region=island
 	for arg in OS.get_cmdline_user_args():

@@ -18,6 +18,10 @@ const WATER_HALF := 81.5
 
 var map: Node3D
 var player: CharacterBody3D
+var equipment_panel: CanvasLayer
+var loot_view: Node3D
+var town_services: CanvasLayer
+var combat: Node3D
 var nav: Node3D
 var camera: Camera3D
 var focus := Vector3.ZERO
@@ -69,13 +73,69 @@ const PAN_KEY_SPEED := 11.0
 const PAN_EDGE_PX := 14.0
 
 
+# Render just the 3D scene at a lower resolution on dense laptop displays.
+# Keep the canvas, text, cursor and input coordinates at native resolution.
+static var _quality := 0
+const QUALITY_NAMES := ["Balanced", "Performance", "Native"]
+
+var _island_render := false
+var _cover_patches: Array[Node] = []
+var _actor_view_clock := 0.0
+
+func _island_quality() -> void:
+	if not _island_render:
+		return
+	var native := _quality == 2
+	var sun := get_tree().root.find_child("SkySun",true,false) as DirectionalLight3D
+	if sun and not OS.get_cmdline_user_args().has("--long-shadows"):
+		sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS if native else DirectionalLight3D.SHADOW_ORTHOGONAL
+		sun.directional_shadow_max_distance = [46.0,40.0,58.0][_quality]
+	for patch: GeometryInstance3D in _cover_patches:
+		patch.lod_bias = [0.55,0.35,1.0][_quality]
+		patch.visibility_range_end = 0.0 if free_cam or native else (50.0 if _quality == 0 else 42.0)
+	var lens := get_node_or_null("/root/Atmosphere/AtmospherePost/LensPost") as ColorRect
+	if lens:
+		lens.material.set_shader_parameter("simple_lens",not native)
+
+
+func _update_actor_view(delta: float) -> void:
+	_actor_view_clock -= delta
+	if _actor_view_clock > 0.0 and not free_cam:
+		return
+	_actor_view_clock = 0.12
+	var planes := camera.get_frustum()
+	for actor in get_tree().get_nodes_in_group("population"):
+		if actor is PopulationActor:
+			actor.update_model_visibility(planes)
+
+
+func _update_resolution() -> void:
+	var vp := get_viewport()
+	var pixels := get_window().size
+	var ceiling: float = [2560.0,1920.0,0.0][_quality]
+	vp.scaling_3d_scale = clampf(ceiling/maxf(pixels.x,pixels.y),0.5,1.0) if ceiling > 0.0 and pixels.x > 0 else 1.0
+	_island_quality()
+	_update_view_label()
+
+
 func _ready() -> void:
+	if DisplayServer.get_name() != "headless":
+		if OS.get_cmdline_user_args().has("--native-3d"):
+			_quality = 2
+		get_viewport().size_changed.connect(_update_resolution)
+		_update_resolution()
 	process_physics_priority = 100
 	map = get_node_or_null("Map") as Node3D
 	player = get_node_or_null("Player") as CharacterBody3D
 	if map == null or player == null:
 		push_error("game_controller: Map/Player missing")
 		return
+	for arg in OS.get_cmdline_user_args():
+		if arg == "--online" or arg.begins_with("--server="):
+			var client := preload("res://scripts/movement_client.gd").new()
+			add_child(client)
+			client.start(player, "ws://127.0.0.1:8088" if arg == "--online" else arg.trim_prefix("--server="), RegionState.current_id())
+			break
 	_load_water()
 	# Let Map finish its deferred collision/prop setup before carving obstacles.
 	for i in 4:
@@ -105,6 +165,15 @@ func _ready() -> void:
 				break
 	if carrier != null:
 		nav.set("carve_solids", carrier.get("nav_carve_solids"))
+		if carrier.get("region_id") == "island" and DisplayServer.get_name() != "headless":
+			_island_render = true
+			_cover_patches = carrier.find_children("VegetationPatch_*","MeshInstance3D",true,false)
+			_island_quality()
+			tree_exiting.connect(func():
+				var lens := get_node_or_null("/root/Atmosphere/AtmospherePost/LensPost") as ColorRect
+				if lens:
+					lens.material.set_shader_parameter("simple_lens",false)
+			, CONNECT_ONE_SHOT)
 	print("CARVEFLAG carrier=%s value=%s" % [
 		String(carrier.name) if carrier != null else "<none>",
 		str(carrier.get("nav_carve_solids")) if carrier != null else "<default true>"])
@@ -131,6 +200,12 @@ func _ready() -> void:
 		var cells = carrier.get("_water_cells")
 		if cells is PackedByteArray and (cells as PackedByteArray).size() > 0:
 			nav.set("supplied_water", cells)
+	if not RegionState.fitting_room and not OS.get_cmdline_user_args().has("--nopop"):
+		town_services = preload("res://scripts/town_services.gd").new()
+		add_child(town_services)
+		town_services.build(self)
+		for body in town_services.bodies.values():
+			nav.marker_obstacles.append(body.get_meta("nav_footprint"))
 	nav.call("build", map)
 	print("SHIPPED_INPUT node=%s in_tree=%s unhandled_enabled=%s" % [
 		String(get_path()), str(is_inside_tree()), str(is_processing_unhandled_input())])
@@ -204,6 +279,20 @@ func _ready() -> void:
 		plen += pp[i - 1].distance_to(pp[i])
 	print("SHIPPED_PATH a=%s b=%s points=%d length=%.2f" % [str(pa), str(pb), pp.size(), plen])
 	_build_camera()
+	RegionState.inventory.enter_region(player,RegionState.current_id())
+	if town_services:
+		town_services.connect_inventory(RegionState.inventory)
+	loot_view = preload("res://scripts/world_loot.gd").new()
+	loot_view.client = RegionState.inventory
+	add_child(loot_view)
+	if not RegionState.fitting_room:
+		RegionState.inventory.snapshot_changed.connect(_inventory_changed)
+		_inventory_changed()
+	var online_battle: bool = RegionState.inventory.remote != null
+	if (online_battle or RegionState.current_id() in ["island","desert","graveyard"]) and not OS.get_cmdline_user_args().has("--nopop") and not OS.get_cmdline_user_args().has("--minphys"):
+		combat = preload("res://scripts/online_combat.gd").new() if online_battle else preload("res://scripts/island_combat.gd").new()
+		combat.name = "IslandCombat"
+		add_child(combat)
 	# The deep distant-island layer is authored for a low horizon camera.  From
 	# the 60-degree RPG camera its 92 m sheet crosses the upper frame as a hard
 	# dark shard.  Keep the near horizon islands; hide only the deep layer.
@@ -223,6 +312,12 @@ func _ready() -> void:
 		add_child(layer)
 		cursor_overlay = load("res://scripts/cursor_overlay.gd").new()
 		layer.add_child(cursor_overlay)
+		if RegionState.fitting_room:
+			equipment_panel = preload("res://scripts/equipment_panel.gd").new()
+		else:
+			equipment_panel = preload("res://scripts/inventory_panel.gd").new()
+		equipment_panel.player = player
+		add_child(equipment_panel)
 		var hud := CanvasLayer.new()
 		hud.name = "ViewModeLayer"
 		hud.layer = 99
@@ -418,6 +513,8 @@ func _process(delta: float) -> void:
 		call_deferred("_apply_cli_graphics")
 	if player == null or camera == null:
 		return
+	if _island_render:
+		_update_actor_view(delta)
 	if free_cam:
 		_process_free_camera(delta)
 		return
@@ -456,6 +553,8 @@ func _process(delta: float) -> void:
 
 
 func _update_pan(delta: float) -> void:
+	if get_tree().has_group("rpg_modal"):
+		return
 	var k := Vector3.ZERO
 	# Arrow keys pan the camera.  WASD stays with the character controller
 	# (it moves and cancels a click path), so the two systems do not fight.
@@ -508,8 +607,16 @@ func _update_hover() -> void:
 		return
 	var vr := get_viewport().get_visible_rect().size
 	var screen := _debug_hover if _debug_hover.x >= 0.0 else get_viewport().get_mouse_position()
+	if get_tree().has_group("rpg_modal") or (equipment_panel and equipment_panel.covers(screen)):
+		cursor_overlay.set_state(0)
+		hover_ring.hide_ring()
+		return
 	if screen.x < 0.0 or screen.y < 0.0 or screen.x > vr.x or screen.y > vr.y:
 		cursor_overlay.set_state(1)
+		hover_ring.hide_ring()
+		return
+	if (town_services and town_services.pick(screen)) or (combat != null and combat.enemy_at(screen) != null):
+		cursor_overlay.set_state(2)
 		hover_ring.hide_ring()
 		return
 	var from := camera.project_ray_origin(screen)
@@ -557,7 +664,21 @@ func toggle_fullscreen() -> void:
 	print("FULLSCREEN %s mode=%d" % ["off" if is_full else "on", int(win.mode)])
 
 
+func _inventory_changed() -> void:
+	var bag := RegionState.inventory
+	if bag.snapshot.slots.has("main_hand"):
+		player.apply_inventory(bag.catalog.look(bag.snapshot.slots))
+
+
 func _input(event: InputEvent) -> void:
+	if get_tree().has_group("rpg_modal"):
+		return
+	if event is InputEventMouseButton and equipment_panel != null and equipment_panel.covers(event.position):
+		return
+	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_L:
+		RegionState.inventory.collect()
+		get_viewport().set_input_as_handled()
+		return
 	if event is InputEventKey and (event as InputEventKey).pressed \
 			and not (event as InputEventKey).echo:
 		var ke := event as InputEventKey
@@ -571,6 +692,11 @@ func _input(event: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 			return
 		# F11 rather than Escape: Escape already leaves the free camera.
+		if ke.keycode == KEY_F9:
+			_quality = (_quality+1)%QUALITY_NAMES.size()
+			_update_resolution()
+			get_viewport().set_input_as_handled()
+			return
 		if ke.keycode == KEY_F11:
 			toggle_fullscreen()
 			get_viewport().set_input_as_handled()
@@ -602,6 +728,30 @@ func _input(event: InputEvent) -> void:
 			_free_pitch = clampf(_free_pitch - rel.y * 0.0030, -1.50, 1.50)
 			get_viewport().set_input_as_handled()
 		return
+	if town_services and town_services.handle(event):
+		get_viewport().set_input_as_handled()
+		return
+	if combat != null:
+		if event is InputEventKey and event.pressed and not event.echo:
+			if event.keycode >= KEY_1 and event.keycode <= KEY_7 and not event.shift_pressed:
+				combat.skills.use(event.keycode - KEY_1)
+				get_viewport().set_input_as_handled()
+				return
+			if event.keycode == KEY_ESCAPE:
+				combat.cancel()
+
+		if event is InputEventMouseButton and event.pressed and event.button_index in [MOUSE_BUTTON_LEFT, MOUSE_BUTTON_RIGHT]:
+			if equipment_panel == null or not equipment_panel.covers(event.position):
+				var slot: int = combat.hud.slot_at(event.position)
+				if slot >= 0:
+					combat.skills.use(slot)
+					get_viewport().set_input_as_handled()
+					return
+		if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_RIGHT:
+			if equipment_panel == null or not equipment_panel.covers(event.position):
+				if combat.click(event.position) or combat.target != null:
+					get_viewport().set_input_as_handled()
+					return
 	# Catch the left click before GUI consumption, and dedupe against the
 	# _unhandled_input path below.  The shipped game must not depend on no
 	# Control having eaten the event.
@@ -617,7 +767,7 @@ func _input(event: InputEvent) -> void:
 ## bound to whichever region was present in _ready(), and rebuilding them from
 ## scratch is the only way to be certain none of it goes stale.
 func _switch_region(step: int) -> void:
-	if not _region_switch_ready():
+	if RegionState.inventory.remote or not _region_switch_ready():
 		return
 	if not RegionState.cycle(step):
 		return
@@ -625,7 +775,7 @@ func _switch_region(step: int) -> void:
 
 
 func _jump_region(index: int) -> void:
-	if not _region_switch_ready():
+	if RegionState.inventory.remote or not _region_switch_ready():
 		return
 	if index >= RegionState.count() or index == RegionState.current:
 		return
@@ -649,10 +799,17 @@ func _reload_for_region() -> void:
 
 
 func _handle_left_click(mb: InputEventMouseButton) -> void:
+	if equipment_panel != null and equipment_panel.covers(mb.position):
+		return
 	var frame := Engine.get_process_frames()
 	if frame == _click_last_frame:
 		return
 	_click_last_frame = frame
+	if combat != null:
+		if combat.click(mb.position):
+			get_viewport().set_input_as_handled()
+			return
+		combat.cancel()
 	real_clicks += 1
 	var raw := mb.position
 	var screen := get_viewport().get_mouse_position()
@@ -689,6 +846,8 @@ func _update_click_hud(moved: String) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if get_tree().has_group("rpg_modal"):
+		return
 	if free_cam:
 		return
 	if event is InputEventMouseButton:
@@ -887,6 +1046,11 @@ func attempt_click(screen: Vector2) -> Dictionary:
 		_rejected += 1
 		_last_click = res
 		return res
+	if player.get("network") != null:
+		res["found"] = player.call("move_to", p)
+		res["reason"] = "requested" if res["found"] else "disconnected"
+		_last_click = res
+		return res
 	var closest: Vector3 = nav.call("closest", p)
 	var nd := p.distance_to(closest)
 	if OS.get_environment("CLICK_DEBUG") == "1":
@@ -1023,6 +1187,7 @@ func _enter_free_camera() -> void:
 	if player == null or camera == null:
 		return
 	free_cam = true
+	_island_quality()
 	_free_return = 0.0
 	_free_drag = false
 	_free_yaw = camera.rotation.y
@@ -1041,6 +1206,7 @@ func _exit_free_camera() -> void:
 		return
 	_free_drag = false
 	free_cam = false
+	_island_quality()
 	# Capture the free pose, snap the follow rig to its exact target, then
 	# restore the free pose and ease between them.
 	var from_pos := camera.global_position
@@ -1060,6 +1226,8 @@ func _exit_free_camera() -> void:
 
 
 func _process_free_camera(delta: float) -> void:
+	if get_tree().has_group("rpg_modal"):
+		return
 	# Six degrees of freedom, no collision, no clamp, no navmesh.  The player
 	# is frozen at his exact transform; only this camera moves.
 	camera.rotation = Vector3(_free_pitch, _free_yaw, 0.0)
@@ -1107,7 +1275,7 @@ func _update_view_label() -> void:
 		_view_label.text = "FREE CAMERA   [F] PLAYER VIEW\nWASD/Arrows fly  ·  Q/E or Space/Ctrl up/down  ·  LMB drag look  ·  Wheel speed  ·  Shift boost"
 		_view_label.add_theme_color_override("font_color", Color(0.92, 0.98, 1.0, 0.92))
 	else:
-		_view_label.text = "PLAYER VIEW   [F] FREE CAMERA"
+		_view_label.text = "PLAYER VIEW   [F] FREE CAMERA    [F9] %s  %d%%" % [QUALITY_NAMES[_quality],roundi(get_viewport().scaling_3d_scale*100)]
 		_view_label.add_theme_color_override("font_color", Color(0.95, 0.96, 0.92, 0.88))
 
 
@@ -1417,8 +1585,10 @@ func _throttle_actors(delta: float) -> void:
 		return
 	var pp := player.global_position
 	var slept := 0
-	for n in root.find_children("*", "CharacterBody3D", true, false):
-		if n == player:
+	var actors := get_tree().get_nodes_in_group("population") if _island_render else root.find_children("*", "CharacterBody3D", true, false)
+	for n in actors:
+		# Network replicas are animated by the snapshot stream at any distance.
+		if n == player or n.is_in_group("server_monsters"):
 			continue
 		var body := n as CharacterBody3D
 		if body == null:

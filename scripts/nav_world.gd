@@ -4,9 +4,11 @@ extends Node3D
 ## buildings, solid props and tree trunks, then bakes a NavigationMesh with
 ## Recast.  The visible terrain and collision are never modified.
 
+const Marsh := preload("res://scripts/wetland_spans.gd")
 const LAYOUT := "res://map_layout.json"
 ## Overridden by an authored world (see town_map.gd) before build() runs.
 var layout_path := LAYOUT
+const CityGates := preload("res://scripts/city_gates.gd")
 const GRID := 163
 const HALF := 81.5
 const MAX_SLOPE_Y := 0.72          # cos(44 deg)
@@ -43,6 +45,7 @@ var nav_marker_prefix := "NAV_"
 ## Path of the authored navmesh file, if this map uses one.  It is part of the
 ## cache key so editing the file invalidates the baked result automatically.
 var marker_file := ""
+var marker_obstacles: Array[PackedVector3Array] = []
 ## The map being baked, so walkable collision can be read directly.
 var _map: Node3D = null
 ## How far apart two navmesh islands may be and still be stitched at runtime.
@@ -101,6 +104,14 @@ func build(map: Node3D) -> void:
 		edge_connection_margin = float(env_m)
 	var mrid: RID = get_world_3d().navigation_map if is_inside_tree() else map_rid()
 	if mrid.is_valid():
+		if cache_id == "island":
+			# Preserve distinct short edges around the island's detailed collision.
+			var prior := NavigationServer3D.map_get_merge_rasterizer_cell_scale(mrid)
+			NavigationServer3D.map_set_merge_rasterizer_cell_scale(mrid,0.01)
+			tree_exiting.connect(func():
+				if mrid in NavigationServer3D.get_maps():
+					NavigationServer3D.map_set_merge_rasterizer_cell_scale(mrid,prior)
+			,CONNECT_ONE_SHOT)
 		NavigationServer3D.map_set_edge_connection_margin(mrid, edge_connection_margin)
 		print("NAV_EDGE margin=%.2f" % edge_connection_margin)
 	var markers := map.find_children("%s*" % nav_marker_prefix, "MeshInstance3D", true, false)
@@ -111,7 +122,7 @@ func build(map: Node3D) -> void:
 	_load_layout()
 	_collect_obstacles(map)
 	phase = _load_phase("nav.layout_obstacles", phase)
-	if carve_solids:
+	if carve_solids and cache_id != "island":
 		_collect_solid_footprints(map)
 	phase = _load_phase("nav.solid_footprints", phase)
 	var terrain := _find_terrain(map)
@@ -119,7 +130,10 @@ func build(map: Node3D) -> void:
 		push_error("nav: Terrain not found")
 		return
 	var faces := PackedVector3Array()
-	for s in mini(6, terrain.mesh.get_surface_count()):
+	var surfaces := terrain.mesh.get_surface_count()
+	for s in (surfaces if cache_id=="ruins2" else mini(6,surfaces)):
+		if cache_id=="ruins2" and terrain.mesh.surface_get_material(s).resource_name=="GT_M_water":
+			continue
 		var arr := terrain.mesh.surface_get_arrays(s)
 		if arr.is_empty():
 			continue
@@ -139,6 +153,14 @@ func build(map: Node3D) -> void:
 				_dbg_slope += 1
 				continue
 			var cen := (a + b + c) / 3.0
+			if cache_id=="ruins2" and (CityGates.inside(cen) or absf(n.y)<0.84):
+				continue
+			if cache_id == "wetlands" and _under_marsh_deck(cen):
+				continue
+			# Keep routes on graded trails instead of cutting across the steep
+			# plateau shoulders where a player capsule slides back downhill.
+			if cache_id == "island" and (absf(n.y) < 0.85 or _under_rail(cen)):
+				continue
 			if cen.y < -4.0:
 				_dbg_low += 1
 				continue
@@ -170,7 +192,16 @@ func build(map: Node3D) -> void:
 	# never cross the water.  They were given layer-1 collision by name, but
 	# recast reads geometry, not collision, so add their faces explicitly.
 	var walk_extra := 0
-	for node in map.find_children("Walkable_*", "StaticBody3D", true, false):
+	# On the island these extra bodies include rubble and roofs with overlapping
+	# top faces. Only the raised spans supplement the continuous terrain.
+	if cache_id == "island":
+		preload("res://scripts/island_crossings.gd").new().add_navigation(faces)
+	if cache_id == "wetlands":
+		faces.append_array(Marsh.faces(true))
+	if cache_id=="ruins2":
+		faces.append_array(CityGates.ramps())
+	var extra_bodies := [] if cache_id in ["island","wetlands","ruins2"] else map.find_children("Walkable_*", "StaticBody3D", true, false)
+	for node in extra_bodies:
 		var sb := node as StaticBody3D
 		if sb == null or (sb.collision_layer & 1) == 0:
 			continue
@@ -221,9 +252,24 @@ func build(map: Node3D) -> void:
 	navmesh.agent_max_slope = 42.0
 	navmesh.region_min_size = 1.0
 	navmesh.edge_max_error = 1.2
-	navmesh.detail_sample_distance = 1.0
+	if cache_id in ["island","wetlands"]:
+		navmesh.agent_max_climb = 0.5
+		navmesh.agent_radius = 0.5
+	if cache_id=="ruins2":
+		navmesh.cell_size = 0.5
+		navmesh.agent_radius = 0.5
+		navmesh.agent_max_climb = 0.5
+		navmesh.region_min_size = 6
+		navmesh.detail_sample_distance = 4
+		navmesh.edge_max_error = 1.5
+	elif cache_id == "wetlands":
+		navmesh.region_min_size = 5.0
+		navmesh.edge_max_error = 1.5
+		navmesh.detail_sample_distance = 3.0
+	else:
+		navmesh.detail_sample_distance = 1.0
 	navmesh.detail_sample_max_error = 1.0
-	navmesh.filter_low_hanging_obstacles = true
+	navmesh.filter_low_hanging_obstacles = cache_id != "island"
 	navmesh.filter_ledge_spans = false
 	navmesh.filter_walkable_low_height_spans = true
 	# Reuse a previous bake when nothing that fed it has changed.  Baking costs
@@ -236,6 +282,30 @@ func build(map: Node3D) -> void:
 	phase = _load_phase("nav.cache_check", phase)
 	var src := NavigationMeshSourceGeometryData3D.new()
 	src.add_faces(faces, Transform3D.IDENTITY)
+	if cache_id in ["wetlands","ruins2","island"]:
+		# Rasterize actual vertical prop faces at Recast resolution.
+		for body in map.find_children("Solid_*","StaticBody3D",true,false):
+			for cs in body.get_children():
+				if cs is CollisionShape3D and cs.shape is ConcavePolygonShape3D:
+					var obstacles := PackedVector3Array()
+					var triangles: PackedVector3Array = cs.shape.get_faces()
+					for k in range(0,triangles.size(),3):
+						var a := triangles[k]
+						var b := triangles[k+1]
+						var c := triangles[k+2]
+						if cache_id=="ruins2" and CityGates.clearance((a+b+c)/3):
+							continue
+						if absf((b-a).cross(c-a).normalized().y)<0.68 and (cache_id!="wetlands" or not Marsh.on_span((a+b+c)/3,2.25)):
+							obstacles.append_array([a,b,c])
+					if not obstacles.is_empty():
+						src.add_faces(obstacles,cs.global_transform)
+	if cache_id=="ruins2":
+		# The cistern rim is classified as a low step by the general collision pass.
+		var rim := PackedVector3Array()
+		for i in 16:
+			var t := TAU*i/16.0
+			rim.append(Vector3(-11+4.3*cos(t),0,-13.6+4.3*sin(t)))
+		src.add_projected_obstruction(rim,1,4,false)
 	if bridge_mesh != null and bridge_mesh.get_surface_count() > 0:
 		src.add_mesh(bridge_mesh, Transform3D.IDENTITY)
 	phase = _load_phase("nav.source_geometry", phase)
@@ -251,7 +321,7 @@ func build(map: Node3D) -> void:
 	add_child(region)
 	print("NAV_FILTER slope=%d blocked=%d low=%d" % [_dbg_slope, _dbg_blocked, _dbg_low])
 	print("NAV_BAKE source_tris=%d bake_ms=%d polygons=%d vertices=%d approx_cells=%d cell=%.2f" % [
-		source_faces, bake_ms, polygons, vertices, nav_cells, CELL])
+		source_faces, bake_ms, polygons, vertices, nav_cells, navmesh.cell_size])
 	_load_phase("nav.attach", phase)
 	_stitch_islands()
 	phase = _load_stamp()
@@ -378,10 +448,42 @@ func _collect_solid_footprints(map: Node3D) -> void:
 		marked, marked, skipped])
 
 
+# Remove the terrain beside each rail right up to the posts. A rounded
+# end here lets diagonal routes exit the deck through the last rail.
+func _under_marsh_deck(p: Vector3) -> bool:
+	var point := Vector2(p.x,p.z)
+	for span in Marsh.SPANS:
+		var delta: Vector2 = point-span[0]
+		var line: Vector2 = span[1]-span[0]
+		var t := delta.dot(line)/line.length_squared()
+		if t > -0.045 and t < 1.045 and absf(delta.cross(line.normalized()))<2.1:
+			return true
+	return false
+
+
+func _under_rail(p: Vector3) -> bool:
+	for span in preload("res://scripts/island_crossings.gd").SPANS:
+		var axis: Vector3 = span[1]
+		var offset: Vector3 = p-span[0]
+		var along := offset.dot(axis)
+		if along > -0.5 and along < span[2]+0.5 and absf(offset.dot(axis.cross(Vector3.UP))) < 2.1:
+			return true
+	return false
+
+
 func _blocked(x: float, z: float) -> bool:
+	if cache_id == "ruins2":
+		return absf(x)>203 or absf(z)>203
+	# The marsh extends 125 m each way. Its continuous terrain and shoreline
+	# supply the walkable boundary beyond the legacy 163 m mask.
+	if cache_id == "wetlands":
+		return absf(x)>124 or absf(z)>124
 	var i := int(round(x + HALF))
 	var j := int(round(z + HALF))
-	if not _solid_cells.is_empty() and _solid_cells.has(i * 4096 + j):
+	# Island terrain is filtered by elevation and the bake uses true 3D obstacles.
+	if cache_id == "island":
+		return false
+	if _solid_cells.has(i * 4096 + j):
 		return true
 	# Water keeps a wide berth: one cell was enough to graze the bank, which is
 	# how a path ended up beside a bridge instead of on its ramp.
@@ -543,7 +645,7 @@ func _area_cells() -> int:
 			var b := verts[poly[k]]
 			var c := verts[poly[k + 1]]
 			area += absf((b - a).cross(c - a).y) * 0.5
-	return int(area / (CELL * CELL))
+	return int(area / (navmesh.cell_size * navmesh.cell_size))
 
 
 func map_rid() -> RID:
@@ -587,7 +689,25 @@ func _nav_signature() -> String:
 ## Size and mtime of the authored navmesh, so a re-export rebakes and an
 ## untouched file loads as binary in milliseconds.
 func _marker_stamp() -> String:
-	return _file_stamp(marker_file)
+	var stamp := _file_stamp(marker_file)
+	if cache_id=="ruins2":
+		stamp += _file_stamp("res://scripts/city_gates.gd")
+		stamp += _file_stamp("res://scripts/second_city.gd")
+		stamp += _file_stamp("res://scripts/island_ground_cover.gd")
+		for part in ["terrain","keep","landmarks"]:
+			stamp += _file_stamp("res://assets/worlds/ruins2/ruins2_"+part+".glb")
+	if cache_id in ["desert","ruins2"]:
+		stamp += _file_stamp("res://scripts/nav_world.gd")
+	if cache_id == "wetlands":
+		stamp += _file_stamp("res://scripts/wetland_spans.gd")+_file_stamp("res://scripts/nav_world.gd")
+	if cache_id == "island":
+		stamp += "|bake=" + _file_stamp("res://scripts/nav_world.gd")
+		stamp += "|land=" + _file_stamp("res://scripts/island_landscape.gd")
+		stamp += "|courts=" + _file_stamp("res://scripts/island_sanctums.gd")
+		stamp += "|spans=" + _file_stamp("res://scripts/island_crossings.gd")
+	if not marker_obstacles.is_empty():
+		stamp += "|obstacles=%d" % marker_obstacles.hash()
+	return stamp
 
 
 func _file_stamp(path: String) -> String:
@@ -729,6 +849,10 @@ func _mask_water(map: Node) -> void:
 
 ## True when this spot is water, using the same mask the navmesh used.
 func is_water(p: Vector3) -> bool:
+	if cache_id == "island":
+		return has_water and p.y <= water_level + 0.12
+	if cache_id == "wetlands":
+		return p.y <= water_level+0.07 and not Marsh.on_span(p,1.45)
 	if _water.size() != GRID * GRID:
 		return false
 	# The mask is a footprint: a bridge deck sits over a water cell while being
@@ -760,6 +884,21 @@ func is_water(p: Vector3) -> bool:
 ## the one staircase that happened to sit on the terrain mesh worked fine.
 ## With marker objects the artist states it directly, and the guesswork is
 ## skipped entirely.
+# Detached roof and awning fragments in nav_graveyard.glb. Keep the
+# walkable courtyards directly underneath, including the elevated north hill.
+func _grave_roof(p: Vector3) -> bool:
+	if p.y < 4.5:
+		return false
+	return (absf(p.x+27)<7 and absf(p.z+29)<7) or (absf(p.x-67)<6 and absf(p.z+9)<9) \
+		or (absf(p.x-87)<6 and absf(p.z+90)<6) or (absf(p.x-37)<5 and absf(p.z-5)<4) \
+		or (absf(p.x+36)<4 and absf(p.z-68)<4)
+
+
+func _marker_lane(faces: PackedVector3Array,a: Vector3,b: Vector3,width: float) -> void:
+	var side := (b-a).cross(Vector3.UP).normalized()*width
+	_quad_up(faces,a-side,a+side,b+side,b-side)
+
+
 func _build_from_markers(markers: Array, map: Node3D, t0: int) -> void:
 	var phase := _load_stamp()
 	# The authored file is the source of truth, but re-parsing a 15 MB GLB and
@@ -790,6 +929,13 @@ func _build_from_markers(markers: Array, map: Node3D, t0: int) -> void:
 				var nrm := (b - a).cross(c - a)
 				if nrm.length_squared() < 1.0e-10:
 					continue
+				if cache_id == "desert":
+					# The top-down survey captured rooftops instead of streets.
+					var p := (a+b+c)/3.0
+					if p.y>1.0 or (absf(p.x)<2.4 and p.z>-6 and p.z<-2 and p.y>0.13) or (absf(p.x)<4.0 and p.z>45 and p.z<61):
+						continue
+				if cache_id == "graveyard" and _grave_roof((a+b+c)/3.0):
+					continue
 				# Same convention as the terrain loop below: recast reads winding
 				# with the opposite sign to cross(b-a, c-a), so an upward face is
 				# emitted reversed.  Getting this backwards bakes 0 polygons.
@@ -798,6 +944,22 @@ func _build_from_markers(markers: Array, map: Node3D, t0: int) -> void:
 				else:
 					faces.append(a); faces.append(c); faces.append(b)
 				tris += 1
+	if cache_id == "graveyard":
+		# The height export ends mid-stair and at the west abutment.
+		# Add only the clear walking strips, inset from railings and doors.
+		_marker_lane(faces,Vector3(94,1.35,-8),Vector3(114,1.35,-8),2.3)
+		_marker_lane(faces,Vector3(114,1.35,-8),Vector3(120,0.74,-8),2.3)
+		_marker_lane(faces,Vector3(-27,0.68,-16),Vector3(-27,1.06,-19),2.6)
+		_marker_lane(faces,Vector3(-27,1.06,-19),Vector3(-27,1.08,-22.6),2.6)
+		_marker_lane(faces,Vector3(0,1.3,-97),Vector3(0,2.88,-104),1.9)
+		_marker_lane(faces,Vector3(0,2.88,-104),Vector3(0,2.91,-107.9),1.9)
+	if cache_id == "desert":
+		# Restore the pavilion doorway, the shaded gateway and the caravan road.
+		_marker_lane(faces,Vector3(0,0.06,5),Vector3(0,0.06,-6),1.25)
+		_marker_lane(faces,Vector3(0,0.09,41),Vector3(0,0.24,54.6),3.1)
+		_marker_lane(faces,Vector3(0,0.24,54.6),Vector3(0,-3.77,60.6),3.1)
+		_marker_lane(faces,Vector3(0,-3.77,60.6),Vector3(0,-3.77,63),3.1)
+		_marker_lane(faces,Vector3(0,-3.7,94),Vector3(0,-3.74,143),5.0)
 	phase = _load_phase("nav.marker_faces", phase)
 	navmesh = NavigationMesh.new()
 	navmesh.cell_size = CELL
@@ -805,6 +967,8 @@ func _build_from_markers(markers: Array, map: Node3D, t0: int) -> void:
 	navmesh.agent_radius = AGENT_RADIUS
 	navmesh.agent_height = 1.70
 	navmesh.agent_max_climb = 0.70
+	if cache_id == "graveyard":
+		navmesh.agent_radius = 0.5
 	navmesh.agent_max_slope = 60.0
 	navmesh.region_min_size = 0.0
 	navmesh.edge_max_error = 1.2
@@ -812,9 +976,17 @@ func _build_from_markers(markers: Array, map: Node3D, t0: int) -> void:
 	navmesh.detail_sample_max_error = 1.0
 	navmesh.filter_ledge_spans = false
 	navmesh.filter_walkable_low_height_spans = false
+	if cache_id == "desert":
+		navmesh.agent_radius = 0.5
+		navmesh.region_min_size = 5
+		navmesh.detail_sample_distance = 3.0
+		navmesh.edge_max_error = 1.5
 	source_faces = tris
 	var src := NavigationMeshSourceGeometryData3D.new()
 	src.add_faces(faces, Transform3D.IDENTITY)
+	# Runtime furniture is absent from the artist's walkable surfaces.
+	for footprint in marker_obstacles:
+		src.add_projected_obstruction(footprint,-.25,2.5,false)
 	phase = _load_phase("nav.source_geometry", phase)
 	NavigationServer3D.bake_from_source_geometry_data(navmesh, src)
 	phase = _load_phase("nav.bake", phase)

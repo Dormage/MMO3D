@@ -1,0 +1,490 @@
+package com.example.mmo.application;
+
+import com.example.mmo.game.*;
+import com.example.mmo.network.*;
+import com.example.mmo.protocol.*;
+import com.example.mmo.persistence.PlayerStore;
+import com.example.mmo.persistence.AuctionRepository.Order;
+import com.example.mmo.game.MovementState.Location;
+import java.sql.SQLException;
+import java.util.concurrent.*;
+import java.nio.ByteBuffer;
+import java.nio.charset.StandardCharsets;
+import java.util.*;
+import org.java_websocket.exceptions.WebsocketNotConnectedException;
+
+/** All session and world mutations, including disconnects, run on the simulation thread. */
+public final class MovementDispatcher implements CommandDispatcher, TickListener {
+    private static final class Session {
+        final ClientConnection connection;
+        final int id;
+        String region;
+        boolean transferring;
+        InventoryService inventory;
+        Battle.Hero hero;
+        String savedCombat;
+        List<Long> nearby = List.of();
+        boolean initial = true;
+        Location saved;
+        int ack;
+        boolean rejected;
+
+        Session(ClientConnection connection, int id, String region) {
+            this.connection = connection;
+            this.id = id;
+            this.region = region;
+        }
+    }
+
+    private final Map<UUID, Session> sessions = new LinkedHashMap<>();
+    private final Map<String,Battle> battles=new HashMap<>();
+    private final Map<String,MonsterPopulation> populations;
+    private final GameLoop loop;
+    private final World world;
+    private final PlayerStore store;
+    private final ExecutorService passwords = Executors.newSingleThreadExecutor();
+    private final Set<UUID> pending = new HashSet<>();
+
+    public MovementDispatcher(GameLoop loop, World world, PlayerStore store) {
+        this.loop = loop;
+        this.world = world;
+        populations = MonsterPopulation.load(world);
+        for(String region:Regions.ALL) battles.put(region,new Battle(world,region,populations.get(region)));
+        this.store = store;
+    }
+
+    private void login(ClientConnection c, int seq, ByteBuffer data, boolean register) {
+        String user = PacketDecoder.readString(data);
+        String password = PacketDecoder.readString(data);
+        if (data.hasRemaining() || !pending.add(c.getConnectionId())) {
+            c.disconnect();
+            return;
+        }
+        // PBKDF2 must never hold up a simulation tick.
+        passwords.execute(() -> {
+            long account;
+            try { account = store.authenticate(user, password, register); }
+            catch (SQLException e) { e.printStackTrace(); account = -1; }
+            long id = account;
+            loop.enqueueCommand(() -> {
+                if (!pending.remove(c.getConnectionId())) return;
+                String message = id > 0 ? "Welcome, " + user : id < 0 ? "Login service unavailable."
+                        : register ? "Name taken or invalid. Use 3–24 letters, numbers or underscores and a password."
+                        : "Invalid username or password.";
+                if (id > 0) {
+                    c.setAccountId(id);
+                    c.setUsername(user);
+                    c.setSessionState(SessionState.AUTHENTICATED);
+                }
+                var response = ByteBuffer.allocate(512);
+                response.put((byte)(id > 0 ? 1 : 0));
+                PacketEncoder.writeString(response, message);
+                response.putLong(loop.getTickCount());
+                send(c, seq, MessageType.LOGIN_RESPONSE, response);
+                if (id > 0) {
+                    try { roster(c, seq, "Choose your character"); }
+                    catch (SQLException e) { e.printStackTrace(); c.disconnect(); }
+                }
+            });
+        });
+    }
+
+    private void send(ClientConnection c, int seq, MessageType type, ByteBuffer data) {
+        c.send(Packet.create(seq, type, Arrays.copyOf(data.array(), data.position())));
+    }
+
+    private void roster(ClientConnection c, int seq, String message) throws SQLException {
+        var heroes = store.list(c.getAccountId());
+        var data = ByteBuffer.allocate(1024);
+        PacketEncoder.writeString(data, message);
+        data.put((byte)heroes.size());
+        for (var hero : heroes) {
+            data.putInt(hero.id());
+            PacketEncoder.writeString(data, hero.name());
+            data.put((byte)Regions.code(hero.region()));
+        }
+        send(c, seq, MessageType.CHARACTER_LIST, data);
+    }
+
+    private void lobby(ClientConnection c, MessageType type, int seq, ByteBuffer data) throws SQLException {
+        if (c.getSessionState() == SessionState.CONNECTED &&
+                (type == MessageType.LOGIN_REQUEST || type == MessageType.REGISTER_REQUEST)) {
+            login(c, seq, data, type == MessageType.REGISTER_REQUEST);
+            return;
+        }
+        if (c.getSessionState() != SessionState.AUTHENTICATED) {
+            c.disconnect();
+            return;
+        }
+        if (type == MessageType.CREATE_CHARACTER) {
+            String name = PacketDecoder.readString(data);
+            int code = PacketDecoder.readUint8(data);
+            String region = code == 1 ? "town" : code == 2 ? "wetlands" : "";
+            boolean ok = !data.hasRemaining() && store.create(c.getAccountId(), name, region);
+            roster(c, seq, ok ? "Character created" : "Choose another name. Maximum 8 characters.");
+            return;
+        }
+        if (type != MessageType.ENTER_WORLD_REQUEST || data.remaining() != 4) {
+            c.disconnect();
+            return;
+        }
+        int id = data.getInt();
+        var hero = store.list(c.getAccountId()).stream().filter(h -> h.id() == id).findFirst();
+        if (hero.isEmpty() || dirty.containsKey(id) || dirtyCombat.containsKey(id) || sessions.size() >= 128 ||
+                world.restore(id, hero.get().region(), hero.get().location()) != World.Result.SPAWNED) {
+            roster(c, seq, "Character unavailable or already online.");
+            return;
+        }
+        var session = new Session(c, id, hero.get().region());
+        try {
+            session.inventory = new InventoryService(id, world, store);
+            session.inventory.expire();
+            session.hero=new Battle.Hero(session.id,session.inventory);
+            session.savedCombat=store.combat(id);
+            session.hero.restore(session.savedCombat,loop.getTickCount());
+        } catch (SQLException | RuntimeException error) {
+            world.despawn(id);
+            error.printStackTrace();
+            roster(c,seq,"Could not load inventory.");
+            return;
+        }
+        session.hero.name=hero.get().name();
+        if(battles.containsKey(session.region)) battles.get(session.region).heroes.put(session.id,session.hero);
+        session.ack = seq;
+        sessions.put(c.getConnectionId(), session);
+        c.setCharacterName(hero.get().name());
+        c.setSessionState(SessionState.IN_WORLD);
+        zone(session);
+    }
+
+    private void zone(Session s) {
+        var gate = world.portal(s.region);
+        if (gate == null) throw new IllegalStateException("Missing portal for " + s.region);
+        var data = ByteBuffer.allocate(37);
+        data.put((byte)Regions.code(s.region));
+        for (var point : List.of(world.snapshot(s.id).position(),gate,world.approach(s.region)))
+            data.putInt(point.x()).putInt(point.height()).putInt(point.y());
+        send(s.connection,s.ack,MessageType.ZONE_UPDATE,data);
+    }
+
+    private void travel(Session s, ByteBuffer request, int sequence) {
+        s.ack = sequence;
+        String error = "Stand beside the teleporter and choose a valid route.";
+        try {
+            if (request.remaining() == 2 && world.teleport(s.id,Regions.name(request.get() & 255),
+                    Regions.name(request.get() & 255),(from,to,spawn) -> store.travel(s.id,from,to,spawn))) {
+                dirty.remove(s.id);
+                s.saved = world.location(s.id);
+                leaveBattle(s);
+                s.region = world.snapshot(s.id).region();
+                s.rejected = false;
+                s.initial = true;
+                s.transferring = true;
+                s.nearby = List.of();
+                zone(s);
+                return;
+            }
+        } catch (SQLException failure) {
+            failure.printStackTrace();
+            error = "Could not save your destination. Try again.";
+        }
+        var response = ByteBuffer.allocate(256);
+        response.put((byte)0);
+        PacketEncoder.writeString(response,error);
+        send(s.connection,sequence,MessageType.ZONE_UPDATE,response);
+    }
+
+    // Keep failed writes for the next checkpoint, even after a socket closes.
+    private final Map<Integer, Location> dirty = new HashMap<>();
+
+    private final Map<Integer,String> dirtyCombat=new HashMap<>();
+    private void save(Collection<Session> players) {
+        for (var session : players) {
+            String state=session.hero.save(loop.getTickCount());
+            if(!state.equals(session.savedCombat)) dirtyCombat.put(session.id,state);
+            var location = world.location(session.id);
+            if (!location.equals(session.saved)) dirty.put(session.id, location);
+        }
+        try {
+            store.save(dirty,dirtyCombat);
+            for(var session:players) if(dirtyCombat.containsKey(session.id)) session.savedCombat=dirtyCombat.get(session.id);
+            dirtyCombat.clear();
+            for (var session : players)
+                if (dirty.containsKey(session.id)) session.saved = dirty.get(session.id);
+            dirty.clear();
+        } catch (SQLException e) { e.printStackTrace(); }
+    }
+
+    public void shutdown() {
+        passwords.shutdownNow();
+        save(sessions.values());
+    }
+
+    @Override public void dispatch(ClientConnection connection, Packet packet) {
+        loop.enqueueCommand(() -> handle(connection, packet));
+    }
+
+    private void json(Session s, MessageType type, String body) {
+        try {
+            s.connection.send(Packet.create(s.ack, type, body.getBytes(StandardCharsets.UTF_8)));
+        } catch (WebsocketNotConnectedException ignored) {
+            // Socket teardown is queued on the simulation thread.
+        }
+    }
+
+    private void inventory(Session s, String message) {
+        json(s, MessageType.INVENTORY_UPDATE, s.inventory.snapshot(message));
+        ground(s, true);
+    }
+
+    private void ground(Session s, boolean force) {
+        var ids = s.inventory.nearby();
+        if (force || !ids.equals(s.nearby)) {
+            s.nearby = ids;
+            json(s, MessageType.GROUND_UPDATE, InventoryService.JSON.toJson(ids));
+        }
+    }
+
+    private record Listing(int id, String key, int tier, int count, int price, boolean sell, boolean mine) {}
+
+    private void listings(Session viewer, List<Order> orders, boolean reset) {
+        // Bound each packet independently of the size of the shared book.
+        int offset = 0;
+        do {
+            int end = Math.min(offset + 128,orders.size());
+            var rows = new ArrayList<Listing>();
+            for (var o : orders.subList(offset,end)) {
+                rows.add(new Listing(o.id(),o.key(),o.tier(),o.count(),o.price(),o.sell(),o.owner()==viewer.id));
+            }
+            json(viewer,MessageType.AUCTION_LISTINGS,InventoryService.JSON.toJson(
+                    Map.of("reset",reset && offset == 0,"last",end==orders.size(),"rows",rows)));
+            offset = end;
+        } while (offset < orders.size());
+    }
+
+    private void syncMarket(Session viewer) {
+        try { listings(viewer,store.auction.openOrders(),true); }
+        catch (SQLException e) { e.printStackTrace(); viewer.connection.disconnect(); }
+    }
+
+    private void publish(Session actor, Auction.Settlement result) {
+        // Update live mirrors before handling the next game-loop request.
+        for (var peer : sessions.values()) {
+            var bag = result.bags().get(peer.id);
+            if (bag != null) peer.inventory.install(bag);
+        }
+        for (var peer : sessions.values()) {
+            listings(peer,result.changes(),false);
+            if (peer == actor) {
+                json(peer,MessageType.INVENTORY_UPDATE,peer.inventory.receipt(result.receipt()));
+                ground(peer,true);
+            } else if (result.bags().containsKey(peer.id)) {
+                inventory(peer,"Your auction order traded.");
+            }
+        }
+    }
+
+    private void appearance(Session viewer, Session subject) {
+        json(viewer, MessageType.EQUIPMENT_UPDATE, InventoryService.JSON.toJson(
+                Map.of("id",subject.id, "slots",subject.inventory.equipment())));
+    }
+
+    private void leaveBattle(Session s) {
+        var battle=battles.get(s.region);
+        if(battle==null) return;
+        battle.endDuel(s.hero,false);
+        battle.cancel(s.hero);
+        battle.heroes.remove(s.id);
+        s.hero.effects.clear();
+        s.hero.disruption.clear();
+        s.hero.max=s.hero.original;
+    }
+
+    private void handle(ClientConnection connection, Packet packet) {
+        var key = connection.getConnectionId();
+        var session = sessions.get(key);
+        var data = ByteBuffer.wrap(packet.payload());
+        var type = packet.header().messageType();
+        if (session == null) {
+            try { lobby(connection, type, packet.header().sequence(), data); }
+            catch (ProtocolException badPacket) { connection.disconnect(); }
+            catch (SQLException e) { e.printStackTrace(); connection.disconnect(); }
+            return;
+        } else if (session.transferring) {
+            // Ignore queued actions from the old scene until the new one takes over.
+            if (type == MessageType.ZONE_READY && data.remaining() == 1 &&
+                    (data.get() & 255) == Regions.code(session.region)) {
+                session.transferring = false;
+                if(battles.containsKey(session.region)) battles.get(session.region).heroes.put(session.id,session.hero);
+                session.ack = packet.header().sequence();
+            }
+            return;
+        } else if(session.hero.hp<=0) {
+            session.ack=packet.header().sequence();
+            if(type==MessageType.INVENTORY_REQUEST) inventory(session,"Defeated");
+            if(type==MessageType.TELEPORT_REQUEST) {
+                var response=ByteBuffer.allocate(64).put((byte)0);
+                PacketEncoder.writeString(response,"Defeated");
+                send(connection,session.ack,MessageType.ZONE_UPDATE,response);
+            }
+            return;
+        } else if(type==MessageType.DUEL_REQUEST || type==MessageType.DUEL_RESPONSE) {
+            session.ack=packet.header().sequence();
+            var battle=battles.get(session.region);
+            battle.now=loop.getTickCount();
+            if(type==MessageType.DUEL_REQUEST && data.remaining()==4)
+                battle.challenge(session.hero,data.getInt());
+            else if(type==MessageType.DUEL_RESPONSE && data.remaining()==5)
+                battle.answer(session.hero,data.getInt(),data.get()==1);
+            return;
+        } else if(type==MessageType.ATTACK_TARGET_REQUEST || type==MessageType.USE_GEAR_SKILL_REQUEST) {
+            session.ack=packet.header().sequence();
+            var battle=battles.get(session.region);
+            if(battle==null) return;
+            battle.now=loop.getTickCount();
+            if(type==MessageType.ATTACK_TARGET_REQUEST && data.remaining()==4)
+                battle.select(session.hero,data.getInt());
+            else if(type==MessageType.USE_GEAR_SKILL_REQUEST && data.remaining()==5) {
+                int slot=Byte.toUnsignedInt(data.get());
+                session.hero.dx=data.getShort();
+                session.hero.dz=data.getShort();
+                if(slot>0) battle.use(session.hero,slot);
+            }
+            return;
+        } else if (type == MessageType.TELEPORT_REQUEST) {
+            travel(session,data,packet.header().sequence());
+            return;
+        } else if (type == MessageType.INVENTORY_REQUEST) {
+            session.ack = packet.header().sequence();
+            if (!data.hasRemaining()) {
+                inventory(session, "");
+                syncMarket(session);
+                for (var peer : sessions.values())
+                    if (peer != session && peer.region.equals(session.region)) appearance(session,peer);
+                return;
+            }
+            var before = session.inventory.equipment();
+            String message = session.inventory.request(new String(packet.payload(), StandardCharsets.UTF_8));
+            var settlement = session.inventory.takeSettlement();
+            if (settlement != null) publish(session,settlement);
+            else inventory(session,message);
+            if (!before.equals(session.inventory.equipment())) {
+                if(battles.containsKey(session.region)) battles.get(session.region).cancel(session.hero);
+                session.hero.equip(loop.getTickCount());
+                for (var peer : sessions.values())
+                    if (peer != session && peer.region.equals(session.region)) appearance(peer,session);
+            }
+            return;
+        } else if (type == MessageType.MOVE_TO_REQUEST && data.remaining() == 8) {
+            if(battles.containsKey(session.region)) battles.get(session.region).cancel(session.hero);
+            if(session.hero.rooted()) {
+                session.ack=packet.header().sequence();
+                session.rejected=true;
+                return;
+            }
+            var goal = new WorldPosition(data.getInt(), data.getInt());
+            session.rejected = world.move(session.id, goal, loop.getTickCount()) != World.Result.ACCEPTED;
+        } else if (type == MessageType.STOP_REQUEST && !data.hasRemaining()) {
+            session.rejected = world.stop(session.id, loop.getTickCount()) != World.Result.STOPPED;
+        } else {
+            connection.disconnect();
+            return;
+        }
+        session.ack = packet.header().sequence();
+    }
+
+    @Override public void onDisconnect(ClientConnection connection) {
+        loop.enqueueCommand(() -> {
+            var session = sessions.remove(connection.getConnectionId());
+            pending.remove(connection.getConnectionId());
+            if (session != null) {
+                save(List.of(session));
+                leaveBattle(session);
+                world.despawn(session.id);
+            }
+        });
+    }
+
+    private byte[] monsters(long tick,MonsterPopulation population) {
+        var views=population.snapshot();
+        var body=ByteBuffer.allocate(65527);
+        body.putLong(tick).putShort((short)views.size());
+        for(var mob:views) {
+            var p=mob.position();
+            body.putInt(mob.id()).putInt(mob.target()).putInt(p.x()).putInt(p.height()).putInt(p.y());
+            PacketEncoder.writeString(body,mob.species());
+        }
+        return Arrays.copyOf(body.array(),body.position());
+    }
+
+    /** Called only by server-side game events on the loop thread. */
+    public boolean monsterDied(String region,int id,long tick) {
+        var population=populations.get(region);
+        return population!=null && population.died(id,tick);
+    }
+
+    @Override public void onTick(long tick) {
+        if (tick % 200 == 0) save(sessions.values());
+        for(var entry:populations.entrySet()) {
+            var players=new ArrayList<World.Snapshot>();
+            for(var s:sessions.values()) if(!s.transferring && s.hero.hp>0 && s.hero.count("stealth")==0 && entry.getKey().equals(s.region))
+                players.add(world.snapshot(s.id));
+            entry.getValue().advance(tick,players);
+        }
+        if(tick%5==0) for(var battle:battles.values())
+            if(!battle.heroes.isEmpty()) battle.step(tick);
+        if (tick % 5 != 0 || sessions.isEmpty()) return;
+        var updates=new HashMap<String,byte[]>();
+        var regions = new HashMap<String, List<World.Snapshot>>();
+        for (var s : sessions.values())
+            regions.computeIfAbsent(s.region, k -> new ArrayList<>()).add(world.snapshot(s.id));
+        for (var s : sessions.values()) {
+            if (s.transferring) continue;
+            var peers = regions.get(s.region);
+            var data = ByteBuffer.allocate(15 + peers.size() * 17);
+            data.putLong(tick).putInt(s.id).put((byte)(s.rejected ? 1 : 0)).putShort((short) peers.size());
+            for (var peer : peers) {
+                var p = peer.position();
+                data.putInt((int) peer.id()).putInt(p.x()).putInt(p.height()).putInt(p.y())
+                        .put((byte)(peer.moving() ? 1 : 0));
+            }
+            try {
+                s.connection.send(Packet.create(s.ack, MessageType.ENTER_WORLD_SNAPSHOT, data.array()));
+                if (populations.containsKey(s.region) && (tick%10==0 || s.initial)) {
+                    var shared=updates.computeIfAbsent(s.region,r->monsters(tick,populations.get(r)));
+                    s.connection.send(Packet.create(s.ack,MessageType.MONSTER_SNAPSHOT,shared));
+                }
+                var battle=battles.get(s.region);
+                if(battle!=null && (tick%10==0 || s.initial || !battle.events.isEmpty())) {
+                    var body=InventoryService.JSON.toJson(battle.frame(s.hero)).getBytes(StandardCharsets.UTF_8);
+                    for(int offset=0;offset<body.length;offset+=48000) {
+                        int end=Math.min(body.length,offset+48000);
+                        var type=end==body.length?MessageType.COMBAT_UPDATE:MessageType.COMBAT_FRAGMENT;
+                        s.connection.send(Packet.create(s.ack,type,Arrays.copyOfRange(body,offset,end)));
+                    }
+                    if(s.hero.loot) { s.hero.loot=false; inventory(s,""); }
+                }
+                if (s.initial) {
+                    s.initial = false;
+                    inventory(s,"");
+                    syncMarket(s);
+                    for (var peer : sessions.values()) {
+                        if (peer == s || !peer.region.equals(s.region)) continue;
+                        appearance(s,peer);
+                        appearance(peer,s);
+                    }
+                } else if (tick % 15 == 0) {
+                    if (s.inventory.expired()) {
+                        try {
+                            s.inventory.expire();
+                            inventory(s,"");
+                        } catch (SQLException e) { e.printStackTrace(); }
+                    } else ground(s,false);
+                }
+            } catch (WebsocketNotConnectedException closed) {
+                // onDisconnect cleans up.
+            }
+        }
+        for(var battle:battles.values()) battle.events.clear();
+    }
+}

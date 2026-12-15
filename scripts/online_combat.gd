@@ -1,0 +1,321 @@
+extends "res://scripts/island_combat.gd"
+## Reuse the offline HUD and targeting, but only display server-confirmed outcomes.
+
+var last_frame := {}
+var duel_label := Label.new()
+
+func _ready() -> void:
+	super()
+	hud.hide()
+	hud.add_child(duel_label)
+	duel_label.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	duel_label.position = Vector2(-210,104)
+	duel_label.size = Vector2(420,38)
+	duel_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	duel_label.add_theme_color_override("font_color",Color("#f0ce8b"))
+	duel_label.add_theme_constant_override("outline_size",6)
+
+func _unhandled_key_input(event: InputEvent) -> void:
+	if not event.pressed or event.echo or last_frame.is_empty() or get_tree().has_group("rpg_modal"):
+		return
+	var net: Node = player.network
+	if last_frame.invited and event.keycode in [KEY_F6,KEY_F7]:
+		net.duel_request(last_frame.opponent,1 if event.keycode == KEY_F6 else 0)
+	elif event.keycode == KEY_J:
+		if last_frame.duel:
+			net.combat_intent(0,-last_frame.opponent)
+			return
+		var nearest := 0
+		var best := 15.0
+		for id in net.peers:
+			var gap := player.global_position.distance_to(net.peers[id].global_position)
+			if gap < best:
+				best = gap
+				nearest = id
+		if nearest:
+			net.duel_request(nearest)
+		else:
+			hud.notify("No nearby challenger")
+	else:
+		return
+	get_viewport().set_input_as_handled()
+
+func _victim(net: Node, id: int) -> Node:
+	return net.peers.get(-id) if id < 0 else net.monsters.actors.get(id)
+
+func select_enemy(enemy: PopulationActor) -> void:
+	if enemy.has_meta("server_id") and player.network:
+		player.network.combat_intent(0,enemy.get_meta("server_id"))
+
+func cancel() -> void:
+	if player.network:
+		player.network.combat_intent(0)
+
+func _physics_process(delta: float) -> void:
+	var net: Node = player.network
+	if net == null or not net.self_id:
+		return
+	while not net.combat_frames.is_empty() and net.combat_frames.front().tick <= net.clock:
+		last_frame = net.combat_frames.pop_front()
+		_apply_frame(net,last_frame)
+	if last_frame.is_empty():
+		return
+	var me: Dictionary = last_frame.heroes.get(str(net.self_id),{})
+	if me.is_empty():
+		return
+	var now: float = net.clock
+	for enemy in net.monsters.actors.values():
+		if enemy.strike:
+			var strike = enemy.strike
+			var wind: Dictionary = hud.windups.get(enemy,{})
+			if wind and wind.start != strike.start:
+				strike.begin(wind.start,wind.end,_hero(net,wind.victim))
+			if not wind and strike.visible and not strike.landed:
+				strike.stop_cast()
+			elif strike.visible:
+				strike.sample(now)
+		elif enemy.frost:
+			var cast_state: Dictionary = hud.windups.get(enemy, {})
+			if cast_state and enemy.frost.start != cast_state.start:
+				var victim := _hero(net,cast_state.victim)
+				if victim:
+					var direction: Vector3 = victim.global_position-enemy.global_position
+					enemy.rotation.y = atan2(direction.x,direction.z)+enemy.yaw_offset
+			enemy.frost.sample(now,cast_state)
+	for body in hud.stuns:
+		if not is_instance_valid(body):
+			continue
+		var visual: Node3D = body._model if body is PopulationActor else body._pivot
+		if visual and visual.has_meta("stun_rest"):
+			var fade := clampf((hud.stuns[body]-now)/18.0,0,1)
+			visual.rotation.z = float(visual.get_meta("stun_rest")) + sin(now*.085)*.065*fade
+	skills.global_cd = maxf(0,(last_frame.gcd-now)*.01)
+	skills.cooldowns.clear()
+	for key in last_frame.cooldowns:
+		if last_frame.cooldowns[key] > now:
+			skills.cooldowns[key] = (last_frame.cooldowns[key]-now)*.01
+	skills.buffs = _statuses(me,now)
+	var opponent: Dictionary = last_frame.heroes.get(str(-me.target),{}) if me.target < 0 else last_frame.monsters.get(str(me.target),{})
+	skills.debuffs = _statuses(opponent,now)
+	skills.accessories.tick(delta)
+	skills.casting = ""
+	for key in last_frame.heroes:
+		var actor: Node = _hero(net,int(key))
+		if not actor:
+			continue
+		var state: Dictionary = last_frame.heroes[key]
+		var buffs := _statuses(state,now)
+		var fx: Node = _fx(actor)
+		fx.sync(buffs)
+		actor.shield_motion.tick(delta,buffs,state.get("cast",{}).get("key",""))
+		actor.armor_motion.tick(delta)
+		if not state.has("cast"):
+			continue
+		var cast: Dictionary = state.cast
+		var seconds := maxf(.01,(cast.end-cast.start)*.01)
+		var left := maxf(0,(cast.end-now)*.01)
+		var id: String = cast.key.left(-3)
+		var enemy: Node = _victim(net,cast.victim)
+		if actor == player and cast.slot != 0:
+			skills.casting = cast.key
+			skills.duration = seconds
+			skills.left = left
+		if cast.slot != 0 and fx.COLORS.has(id):
+			fx.windup(id,int(cast.key.right(1)),1-left/seconds,left,enemy)
+		elif actor._is_bow and enemy:
+			fx.shoot("basic",int(cast.key.right(1)),enemy,(1-left/seconds-.31)/.69)
+
+func _statuses(state: Dictionary, now: float) -> Dictionary:
+	var result := {}
+	for key in state.get("effects",{}):
+		var e: Dictionary = state.effects[key]
+		result[key] = {"count":e.count,"tier":e.tier,"time":maxf(0,(e.end-now)*.01),"absorbed":e.absorbed}
+	return result
+
+func _hero(net: Node, id: int) -> CharacterBody3D:
+	return player if net.self_id == id else net.peers.get(id)
+
+func _fx(actor: CharacterBody3D) -> Node:
+	if actor == player:
+		return skills.fx
+	if not actor.has_meta("combat_fx"):
+		var fx := preload("res://scripts/skill_fx.gd").new()
+		fx.player = actor
+		add_child(fx)
+		actor.set_meta("combat_fx",fx)
+		actor.tree_exiting.connect(fx.queue_free)
+	return actor.get_meta("combat_fx")
+
+func _apply_frame(net: Node, frame: Dictionary) -> void:
+	var me: Dictionary = frame.heroes.get(str(net.self_id),{})
+	if me.is_empty():
+		return
+	hud.show()
+	duel_label.text = ""
+	if frame.invited:
+		duel_label.text = "%s challenges you   ·   F6 accept   F7 decline" % frame.opponentName
+	elif frame.duel:
+		var rival: Dictionary = frame.heroes.get(str(frame.opponent),{})
+		if rival:
+			duel_label.text = "%s   %d / %d HP   ·   J to target" % [frame.opponentName,rival.hp,rival.max]
+	health = me.hp
+	maximum = me.max
+	target = net.monsters.actors.get(me.target)
+	if frame.message != "":
+		hud.notify(frame.message)
+	hud.windups.clear()
+	hud.stuns.clear()
+	for key in frame.heroes:
+		var hero := _hero(net,int(key))
+		if not hero:
+			continue
+		var state: Dictionary = frame.heroes[key]
+		_control_feedback(hero,state)
+		if state.hp <= 0 and not hero.defeated:
+			hero.fall_in_battle()
+		elif state.hp > 0 and hero.defeated:
+			hero.revive_at(hero.global_position)
+	for id in net.monsters.actors:
+		var enemy: PopulationActor = net.monsters.actors[id]
+		var status: Dictionary = frame.monsters.get(str(id),{})
+		_control_feedback(enemy,status)
+		if status.has("windup"):
+			hud.windups[enemy] = status.windup
+		var eclipsed := enemy.eclipsed()
+		enemy.health = status.get("hp",enemy.base_health)
+		enemy.max_health = status.get("max",enemy.base_health)
+		if enemy == target and not eclipsed and enemy.eclipsed():
+			hud.notify("Total eclipse  ·  The Seraph casts more frequently",2.4)
+	for ev in frame.events:
+		_event(net,ev)
+
+func _control_feedback(actor: Node3D, state: Dictionary) -> void:
+	var effects: Dictionary = state.get("effects",{})
+	var until := maxf(effects.get("aspis_stun",{}).get("end",0),effects.get("bonk_stun",{}).get("end",0))
+	var visual: Node3D = actor._model if actor is PopulationActor else actor._pivot
+	if until > last_frame.tick and state.hp > 0:
+		hud.stuns[actor] = until
+		if visual and not visual.has_meta("stun_rest"):
+			visual.set_meta("stun_rest",visual.rotation.z)
+			if actor is PopulationActor:
+				actor.combat_pose("hit",(until-last_frame.tick)*.01)
+	elif visual and visual.has_meta("stun_rest"):
+		visual.rotation.z = visual.get_meta("stun_rest")
+		visual.remove_meta("stun_rest")
+
+# Only tilt the visual mesh. A hit must never turn a collider or cancel an attack.
+func _recoil(actor: Node3D) -> void:
+	var model: Node3D = actor._model if actor is PopulationActor else actor._pivot
+	if not model or model.has_meta("recoiling"):
+		return
+	model.set_meta("recoiling",true)
+	var rest := model.rotation.x
+	var tween := model.create_tween()
+	tween.tween_property(model,"rotation:x",rest-.085,.055).set_trans(Tween.TRANS_QUAD)
+	tween.tween_property(model,"rotation:x",rest,.16).set_trans(Tween.TRANS_SINE)
+	tween.tween_callback(model.remove_meta.bind("recoiling"))
+
+func _event(net: Node, ev: Array) -> void:
+	var kind: String = ev[0]
+	var key: String = ev[3]
+	var amount: int = ev[4]
+	if kind == "monster_impact":
+		var attacker = net.monsters.actors.get(ev[1])
+		if attacker and attacker.strike:
+			attacker.strike.release(amount,_hero(net,ev[2]))
+		return
+	if kind == "frost_wave":
+		var boss = net.monsters.actors.get(ev[1])
+		if boss and boss.frost:
+			boss.frost.release(amount)
+		return
+	var incoming := kind in ["swing","hurt","down"]
+	var actor := _hero(net,ev[2] if incoming else ev[1])
+	var enemy: Node = _victim(net,ev[1] if incoming else ev[2])
+	if kind == "duel_hit":
+		var victim := _hero(net,ev[2])
+		if victim:
+			_recoil(victim)
+			hud.number(victim.global_position+Vector3.UP*2,amount,victim==player)
+		return
+	if kind == "death" and enemy:
+		enemy._dead = true
+		enemy.health = 0
+		enemy.collision_layer = 0
+		enemy.combat_pose("die",0)
+		enemy.get_tree().create_timer(2.5).timeout.connect(enemy.queue_free)
+		if actor == player:
+			hud.notify(enemy.display_name+" defeated  ·  L to collect loot")
+		return
+	if kind == "broken" and enemy:
+		enemy.combat_pose("hit",.24)
+		hud.interruption(enemy)
+		return
+	if kind == "hit" and enemy:
+		_recoil(enemy)
+		hud.number(enemy.global_position+Vector3.UP*enemy.model_height,amount,false)
+		if enemy._emote_time <= 0:
+			enemy.combat_pose("hit",.22)
+		return
+	if not actor:
+		return
+	var fx := _fx(actor)
+	var id := key.left(-3)
+	var tier := maxi(1,int(key.right(1)))
+	match kind:
+		"swing":
+			if enemy and not enemy.frost and not enemy.strike:
+				var dir: Vector3 = actor.global_position-enemy.global_position
+				enemy.rotation.y = atan2(dir.x,dir.z)+enemy.yaw_offset
+				enemy.combat_pose("attack",enemy.attack_duration)
+		"down":
+			if actor == player:
+				hud.notify("Defeated  ·  Returning to the landing",3.0)
+		"interrupted":
+			hud.interruption(actor)
+		"hurt":
+			_recoil(actor)
+			hud.number(actor.global_position+Vector3.UP*2,amount,true)
+			if player == actor:
+				skills.accessories.rings("defend")
+		"block":
+			if key == "round_bash":
+				fx.shield_block(key,amount)
+			else:
+				fx.blocked(amount)
+		"cancel":
+			fx.interrupt()
+			actor.stop_skill()
+			actor.armor_motion.action = ""
+			actor.shield_motion.reset()
+		"cast":
+			if enemy:
+				actor.face_point(enemy.global_position)
+			var seconds := maxf(.12,amount*.01)
+			actor.stop_skill()
+			if id in actor.armor_motion.POSES:
+				actor.armor_motion.begin(id,seconds)
+			elif id in actor.shield_motion.GUARDS or id == "aspis_shield_slam":
+				actor.shield_motion.begin(id,seconds,enemy)
+			else:
+				actor.play_attack(id,seconds)
+				actor.scale_attack_to_impact(seconds)
+		"resolve":
+			fx.interrupt()
+			var basic: bool = not skills.definitions[key].has("cooldown_ms")
+			if actor == player:
+				if basic and enemy:
+					skills.accessories.attack(enemy)
+				else:
+					skills.accessories.rings("cast")
+					if not skills.accessories.neck.is_empty() and skills.accessories.neck[0] != "stormglass_amulet":
+						skills.accessories._show("neck")
+			if enemy and id in ["kindle","firebolt","auto_attack_s_staff","dstaff_entangling_roots"]:
+				var element := "fire" if id in ["kindle","firebolt"] else "frost"
+				if id == "dstaff_entangling_roots" and last_frame.monsters.get(str(ev[2]),{}).get("effects",{}).has("nature_root"):
+					element = "nature"
+				fx.elemental(element,tier,enemy,basic)
+			elif enemy and basic and actor._is_bow:
+				fx.arrow_hit(enemy)
+			elif fx.COLORS.has(id) and (enemy or not skills._needs_target(key)):
+				fx.resolve(id,tier,actor.global_position,enemy)

@@ -1,0 +1,402 @@
+extends RefCounted
+## Offline fixture only. Every operation works on a private candidate snapshot.
+const Quests := preload("res://scripts/quests.gd")
+const Auction := preload("res://scripts/local_auction.gd")
+const Goods := preload("res://scripts/town_goods.gd")
+var stations := {}
+const Catalog := preload("res://scripts/item_catalog.gd")
+const Gear := preload("res://scripts/equipment.gd")
+const BOSSES := {
+	"prismarch":["prism_shard","hollow_moon_ring",4,45],
+	"azure_dragon":["azure_scale","stormglass_amulet",5,70],
+	"eclipse_seraph":["solar_thread","sunward_amulet",6,120]
+}
+const START := [
+	["round_shield",2],["great_bow",3],["scythe",5],["longsword",2],
+	["curse_staff",4],["recurve_bow",1],["long_spear",2],["leather_helmet",2],
+	["leather_tunic",2],["mail_leggings",3],["leather_boots",2],["gloves",3],
+	["cape",4],["ashen_oath_ring",3],["mossbound_ring",2],["sunward_amulet",3],
+	["pickaxe",1],["woodcutting_axe",1],["straight_guard",1,9],["razor_fang",1,4]
+]
+const RANGE_M := 3.0
+const LIFETIME := 90
+var catalog: RefCounted
+var path: String
+var state: Dictionary
+var world := {}
+var player: CharacterBody3D
+var read_error := ""
+
+func _init(definitions: RefCounted, save_path: String) -> void:
+	catalog = definitions
+	path = save_path
+	state = {"version":4,"quests":{},"auction":Auction.seed(),"vault":{},"bank_gold":0,"rev":0,"serial":0,"slots":{},"gold":0}
+	state.slots["main_hand"] = _mint(state,"arming_sword",1)
+	for i in START.size():
+		var entry: Array = START[i]
+		state.slots[str(i)] = _mint(state,entry[0],entry[1],entry[2] if entry.size()>2 else 1)
+	if path != "" and FileAccess.file_exists(path):
+		var file := FileAccess.open(path,FileAccess.READ)
+		var loaded: Variant = file.get_var(false) if file else null
+		# Migrate legacy snapshots in memory. Persist on the next accepted action.
+		if loaded is Dictionary and loaded.get("version") == 1 and not loaded.has("vault") and not loaded.has("bank_gold"):
+			loaded.merge({"vault":{},"bank_gold":0})
+			loaded.version = 2
+		if loaded is Dictionary and loaded.get("version") == 2 and not loaded.has("auction"):
+			loaded.auction = Auction.seed()
+			loaded.version = 3
+		if loaded is Dictionary and loaded.get("version") == 3 and not loaded.has("quests"):
+			loaded.quests = {}
+			loaded.version = 4
+		if loaded is Dictionary and _valid(loaded):
+			state = loaded
+		else:
+			read_error = "Could not read the local bag. Save preserved, changes disabled."
+
+func _mint(d: Dictionary, key: String, tier: int, count := 1) -> Dictionary:
+	d.serial += 1
+	var item := {"uid":d.serial,"key":key,"tier":tier,"count":count}
+	item["definition"] = int(catalog.row(item).id)
+	return item
+
+func _bag(id: String, capacity := Catalog.CAPACITY) -> bool:
+	return id.is_valid_int() and str(int(id)) == id and int(id) >= 0 and int(id) < capacity
+
+func _fits(id: String, item: Dictionary) -> bool:
+	return _bag(id) or (Catalog.SLOTS.has(id) and catalog.rows[item.key].slot == ("ring" if id == "ring2" else id))
+
+func _valid(d: Dictionary) -> bool:
+	if d.get("version") != 4 or not Quests.valid(d.get("quests")) or not d.get("vault") is Dictionary or not d.get("slots") is Dictionary or not d.slots.has("main_hand"):
+		return false
+	for field in ["rev","serial","gold","bank_gold"]:
+		if not d.get(field) is int or d[field] < 0:
+			return false
+	var seen := {}
+	if not _valid_items(d.slots,seen,d.serial,false) or not _valid_items(d.vault,seen,d.serial,true):
+		return false
+	if not Auction.valid(self,d,seen):
+		return false
+	return not d.slots.has("off_hand") or Gear.can_shield(d.slots.main_hand.key)
+
+func _valid_items(items: Dictionary, seen: Dictionary, serial: int, vault: bool) -> bool:
+	for id in items:
+		var item: Variant = items[id]
+		if not id is String or not item is Dictionary or not catalog.rows.has(item.get("key")):
+			return false
+		for field in ["tier","uid","count","definition"]:
+			if not item.get(field) is int:
+				return false
+		if item.tier < 1 or item.tier > 6 or not (_bag(id,Goods.BANK_CAPACITY) if vault else _fits(id,item)) or item.get("definition") != int(catalog.row(item).id):
+			return false
+		if seen.has(item.uid) or item.uid <= 0 or item.uid > serial or item.count < 1 or item.count > _limit(item):
+			return false
+		seen[item.uid] = true
+	return true
+
+func _limit(item: Dictionary) -> int:
+	return 99 if Catalog.MATERIALS.has(item.key) else 1
+
+func _free(slots: Dictionary, capacity := Catalog.CAPACITY) -> String:
+	for i in capacity:
+		if not slots.has(str(i)):
+			return str(i)
+	return ""
+
+func _merge(a: Dictionary, b: Dictionary) -> bool:
+	return a.key == b.key and a.tier == b.tier and _limit(b) > 1
+
+func _store(slots: Dictionary, item: Dictionary, capacity := Catalog.CAPACITY) -> bool:
+	for id in slots:
+		var other: Dictionary = slots[id]
+		if _merge(item,other):
+			var amount := mini(item.count,_limit(other)-other.count)
+			other.count += amount
+			item.count -= amount
+			if item.count == 0:
+				return true
+	var dest := _free(slots,capacity)
+	if dest == "":
+		return false
+	slots[dest] = item
+	return true
+
+func _move(d: Dictionary, src: String, dest: String, amount: int) -> String:
+	var slots: Dictionary = d.slots
+	var a: Dictionary = slots[src]
+	if src == dest or not _fits(dest,a):
+		return "Choose a compatible slot."
+	var b: Dictionary = slots.get(dest,{})
+	if amount < 1 or amount > a.count:
+		return "Invalid stack size."
+	if not b.is_empty() and _merge(a,b):
+		var n := mini(amount,_limit(b)-b.count)
+		if n == 0:
+			return "Stack already full."
+		b.count += n
+		a.count -= n
+		if not a.count:
+			slots.erase(src)
+		return ""
+	if amount < a.count:
+		if not b.is_empty():
+			return "Split into an empty slot."
+		a.count -= amount
+		slots[dest] = _mint(d,a.key,a.tier,amount)
+		return ""
+	if not b.is_empty() and not _fits(src,b):
+		return "Those items cannot swap places."
+	if b.is_empty():
+		slots.erase(src)
+	else:
+		slots[src] = b
+	slots[dest] = a
+	if not slots.has("main_hand"):
+		return "Swap in another main hand first."
+	if slots.has("off_hand") and not Gear.can_shield(slots.main_hand.key):
+		if src != "main_hand" and dest != "main_hand":
+			return "Equip a one-handed weapon first."
+		var free := _free(slots)
+		if free == "":
+			return "Free a slot for your shield."
+		slots[free] = slots.off_hand
+		slots.erase("off_hand")
+	return ""
+
+func _save(d: Dictionary) -> bool:
+	if path == "":
+		return true
+	var file := FileAccess.open(path+".tmp",FileAccess.WRITE)
+	if not file:
+		return false
+	file.store_var(d,false)
+	file.flush()
+	var ok := file.get_error() == OK
+	file.close()
+	return ok and DirAccess.rename_absolute(path+".tmp",path) == OK
+
+func _commit(d: Dictionary) -> String:
+	if not _valid(d):
+		return "Invalid equipment layout."
+	d.rev += 1
+	if not _save(d):
+		return "Save failed. Nothing changed."
+	state = d
+	return ""
+
+func _ground(items: Array, gold: int, pos: Vector3) -> int:
+	state.serial += 1
+	world[state.serial] = {"pos":pos,"items":items,"gold":gold,"expires":Time.get_ticks_msec()+LIFETIME*1000}
+	return state.serial
+
+func defeat(species: String, pos: Vector3) -> int:
+	var items := []
+	var gold := 5
+	if species in BOSSES:
+		var reward: Array = BOSSES[species]
+		gold = reward[3]
+		items.append(_mint(state,reward[0],reward[2]))
+		items.append(_mint(state,reward[1],reward[2]))
+	elif species == "forest_wolf":
+		if randf() < .70:
+			items.append(_mint(state,"straight_guard",1,randi_range(1,2)))
+		if randf() < .02:
+			items.append(_mint(state,"longblade_spine",1))
+	elif species == "goblin" and randf() < .60:
+		items.append(_mint(state,"razor_fang",1,randi_range(1,3)))
+	if species not in BOSSES and randf() < .25:
+		items.append(_mint(state,["katana","waraxe","cloth_robe","mail_boots","plate_helmet","kite_shield","trident","loop_staff"].pick_random(),randi_range(1,3)))
+	return _ground(items,gold,pos)
+
+func nearby() -> Array:
+	var result := []
+	if not is_instance_valid(player) or player.defeated:
+		return result
+	for id in world:
+		var drop: Dictionary = world[id]
+		var start := player.global_position
+		if drop.expires <= Time.get_ticks_msec() or start.distance_to(drop.pos) > RANGE_M:
+			continue
+		var ray := PhysicsRayQueryParameters3D.create(start+Vector3.UP,drop.pos+Vector3.UP,3)
+		if player.get_world_3d().direct_space_state.intersect_ray(ray).is_empty():
+			result.append(id)
+	return result
+
+func _pickup(id: int) -> String:
+	if id not in nearby():
+		return "Drop unavailable or out of reach."
+	var d := state.duplicate(true)
+	var drop: Dictionary = world[id]
+	for item in drop.items:
+		if not _store(d.slots,item.duplicate()):
+			return "Make room in your bag."
+	d.gold += drop.gold
+	var error := _commit(d)
+	if error == "":
+		world.erase(id)
+	return error
+
+func request(cmd: Dictionary) -> String:
+	if read_error != "":
+		return read_error
+	if cmd.get("rev") != state.rev:
+		return "Bag changed. Try again."
+	if cmd.action in ["quest_accept","quest_complete"]:
+		var updated := state.duplicate(true)
+		var reason := Quests.apply(self,updated,cmd)
+		return reason if reason else _commit(updated)
+	if cmd.action in ["auction_fill","auction_create","auction_cancel"]:
+		if not stations.has(Goods.AUCTIONEER) or not is_instance_valid(player) or player.defeated:
+			return "Auction House unavailable."
+		if player.global_position.distance_to(stations[Goods.AUCTIONEER]) > Goods.REACH:
+			return "Move closer to the auctioneer."
+		var candidate := state.duplicate(true)
+		var failure := Auction.apply(self,candidate,cmd)
+		return failure if failure else _commit(candidate)
+	if cmd.action in ["bank_item","bank_gold"]:
+		return _bank(cmd)
+	if cmd.action in ["buy","sell","craft","refine"]:
+		return _trade(cmd)
+	if cmd.action == "pickup":
+		return _pickup(cmd.drop_id)
+	if cmd.action == "pickup_nearby":
+		var ids := nearby()
+		if ids.is_empty():
+			return "Move closer to loot."
+		var message := ""
+		for id in ids:
+			var error := _pickup(id)
+			if error != "":
+				message = error
+		return message
+	var d := state.duplicate(true)
+	var src: String = cmd.get("src","")
+	if not d.slots.has(src) or d.slots[src].uid != cmd.get("uid"):
+		return "That item moved."
+	var item: Dictionary = d.slots[src]
+	if cmd.action == "drop":
+		if not _bag(src) or not is_instance_valid(player) or player.defeated:
+			return "Cannot drop that item here."
+		d.slots.erase(src)
+		var error := _commit(d)
+		if error == "":
+			_ground([item],0,player.global_position)
+		return error
+	var dest: String = cmd.get("dest","")
+	match cmd.action:
+		"equip":
+			if dest == "":
+				dest = catalog.target(item,d.slots)
+			if not Catalog.SLOTS.has(dest):
+				return "This is a crafting material."
+		"unequip","split":
+			if cmd.action == "unequip" and not Catalog.SLOTS.has(src):
+				return "Choose an equipped item."
+			if cmd.action == "split" and (not _bag(src) or cmd.get("amount",0) <= 0 or cmd.amount >= item.count):
+				return "Invalid split."
+			if dest == "":
+				dest = _free(d.slots)
+			if not _bag(dest):
+				return "Make room in your bag."
+		"move":
+			if not _bag(src) or not _bag(dest):
+				return "Invalid bag slot."
+		_:
+			return "Unknown action."
+	var err := _move(d,src,dest,cmd.get("amount",item.count))
+	return err if err != "" else _commit(d)
+
+func _trade(cmd: Dictionary) -> String:
+	var smith: bool = cmd.get("station") == Goods.SMITH
+	var station := Goods.MARKET if cmd.action in ["buy","sell"] else Goods.BENCH
+	if smith:
+		if station != Goods.MARKET or cmd.get("shop") != Goods.SHOP_ID:
+			return "Invalid shop request."
+		station = Goods.SMITH
+	if cmd.get("station") != station or not stations.has(station) or not is_instance_valid(player) or player.defeated:
+		return "Station unavailable."
+	if player.global_position.distance_to(stations[station]) > Goods.REACH:
+		return "Move closer to the station."
+	var d := state.duplicate(true)
+	if cmd.action == "sell":
+		var src: String = cmd.get("src","")
+		if not _bag(src) or not d.slots.has(src) or d.slots[src].uid != cmd.get("uid"):
+			return "Choose an item from your bag."
+		var item: Dictionary = d.slots[src]
+		d.gold += Goods.value(item)
+		item.count -= 1
+		if not item.count:
+			d.slots.erase(src)
+	else:
+		var list: Dictionary = {"buy":Goods.SMITH_STOCK if smith else Goods.STOCK,"craft":Goods.RECIPES,"refine":Goods.REFINE}[cmd.action]
+		var offer: Dictionary = list.get(cmd.get("offer"),{})
+		if offer.is_empty():
+			return "That offer has expired."
+		if cmd.action == "buy":
+			if d.gold < offer.price:
+				return "Not enough gold."
+			d.gold -= offer.price
+		elif not Goods.consume(d.slots,offer.cost):
+			return "Missing materials."
+		var product := _mint(d,offer.key,offer.tier)
+		var dest: String = cmd.get("dest","") if smith else ""
+		if dest == "":
+			if not _store(d.slots,product):
+				return "Make room in your bag."
+		elif not _bag(dest):
+			return "Choose a bag slot."
+		elif not d.slots.has(dest):
+			d.slots[dest] = product
+		elif _merge(product,d.slots[dest]) and d.slots[dest].count < _limit(product):
+			d.slots[dest].count += 1
+		else:
+			return "Choose an empty slot or a matching stack."
+	return _commit(d)
+
+func _bank(cmd: Dictionary) -> String:
+	if cmd.get("bank") != Goods.BANK_ID or not stations.has(Goods.BANKER) or not is_instance_valid(player) or player.defeated:
+		return "Bank unavailable."
+	if player.global_position.distance_to(stations[Goods.BANKER]) > Goods.REACH:
+		return "Move closer to the banker."
+	var d := state.duplicate(true)
+	if cmd.action == "bank_gold":
+		if not cmd.get("deposit") is bool or not cmd.get("amount") is int or cmd.amount <= 0:
+			return "Enter a positive whole amount."
+		var debit := "gold" if cmd.deposit else "bank_gold"
+		var credit := "bank_gold" if cmd.deposit else "gold"
+		if d[debit] < cmd.amount:
+			return "Not enough gold."
+		d[debit] -= cmd.amount
+		d[credit] += cmd.amount
+		return _commit(d)
+	# Container 0 is the bag, 1 is the vault. Empty destination means quick transfer.
+	if cmd.get("from") not in [0,1] or cmd.get("to") not in [0,1] or not cmd.get("src") is String or not cmd.get("dest") is String:
+		return "Invalid container."
+	var source: Dictionary = d.vault if cmd.from else d.slots
+	var target: Dictionary = d.vault if cmd.to else d.slots
+	var src: String = cmd.get("src","")
+	var dest: String = cmd.get("dest","")
+	var capacity := Goods.BANK_CAPACITY if cmd.to else Catalog.CAPACITY
+	if not _bag(src,Goods.BANK_CAPACITY if cmd.from else Catalog.CAPACITY) or not source.has(src) or source[src].uid != cmd.get("uid"):
+		return "That item moved."
+	var item: Dictionary = source[src]
+	if dest == "" and cmd.from != cmd.to:
+		source.erase(src)
+		if not _store(target,item,capacity):
+			return "The bank is full." if cmd.to else "Your bag is full."
+	elif not _bag(dest,capacity) or (cmd.from == cmd.to and src == dest):
+		return "Choose another slot."
+	elif target.has(dest) and _merge(item,target[dest]):
+		var moved := mini(item.count,_limit(item)-target[dest].count)
+		if moved == 0:
+			return "That stack is full."
+		target[dest].count += moved
+		item.count -= moved
+		if item.count == 0:
+			source.erase(src)
+	else:
+		if target.has(dest):
+			source[src] = target[dest]
+		else:
+			source.erase(src)
+		target[dest] = item
+	return _commit(d)

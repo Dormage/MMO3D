@@ -1,21 +1,19 @@
 extends Node3D
-## Attack arc from the actual animation, not from frame history.
-##
-## At 22 m the game often renders at 20-40 fps; a history ribbon then becomes a
-## chain of rectangular cards or disappears.  The player controller samples the
-## real weapon-tip path out of each attack clip once (in ModelPivot space), and
-## this node draws the recent slice of that path.  The fallback history remains
-## for diagnostics but is not normally used.
+## Sample after the skeleton modifiers have aligned both hands. The latest
+## point is the actual weapon tip, including off-axis heads such as the scythe.
+var _local_tip := Vector3.ZERO
+var _last_frame := -1
+var _white: StandardMaterial3D
 
 const MAX_AGE := 0.13
 const MAX_POINTS := 18
-const ARC_WINDOW := 0.15
 
 var _holder: Node3D
 var _tip_len := 0.9
 var _tint := Color(1.0, 0.68, 0.22)
 var _active := false
 var _progress := 0.0
+var _strength := 1.0
 var _arc_base := PackedVector3Array()
 var _arc_tip := PackedVector3Array()
 var _anchor: Node3D
@@ -40,14 +38,17 @@ func _ready() -> void:
 	_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	_mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
 	_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
-	_mat.no_depth_test = true
+	_mat.no_depth_test = false
 	_mat.disable_receive_shadows = true
+	_white = _mat.duplicate()
+	_white.blend_mode = BaseMaterial3D.BLEND_MODE_MIX
 	add_child(_mi)
 
 
 func setup(holder: Node3D, tip_len: float, tint: Color = Color(1.0, 0.56, 0.10)) -> void:
 	_holder = holder
 	_tip_len = tip_len
+	_local_tip = Vector3.UP * tip_len
 	_tint = tint
 	_active = false
 	_points.clear()
@@ -59,6 +60,7 @@ func setup(holder: Node3D, tip_len: float, tint: Color = Color(1.0, 0.56, 0.10))
 
 func set_tip(tip_len: float, tint: Color = Color(1.0, 0.56, 0.10)) -> void:
 	_tip_len = tip_len
+	_local_tip = Vector3.UP * tip_len
 	_tint = tint
 
 
@@ -95,187 +97,132 @@ func _process(delta: float) -> void:
 			_mi.visible = false
 			_mesh.clear_surfaces()
 		return
-	if _anchor != null:
-		_draw_weapon_arc()
-		return
-	# Fallback: frame-history ribbon.
-	_clock += delta
-	var base := _holder.global_transform * Vector3(0.0, _tip_len * 0.72, 0.0)
-	var tip := _holder.global_transform * Vector3(0.0, _tip_len, 0.0)
-	_points.append({"b": base, "t": tip, "time": _clock})
-	while _points.size() > 2 and _clock - float(_points[0]["time"]) > MAX_AGE:
-		_points.pop_front()
-	while _points.size() > MAX_POINTS:
-		_points.pop_front()
-	if _points.size() < 2:
-		_mi.visible = false
-		return
-	_mi.visible = true
-	_mesh.clear_surfaces()
-	_mesh.surface_begin(Mesh.PRIMITIVE_TRIANGLES, _mat)
-	for i in range(1, _points.size()):
-		var a: Dictionary = _points[i - 1]
-		var b: Dictionary = _points[i]
-		var age := _clock - float(a["time"])
-		var fade := clampf(1.0 - age / MAX_AGE, 0.0, 1.0)
-		_seg(a["b"], a["t"], b["t"], b["b"], fade)
-	_mesh.surface_end()
+	if _style == "cast":
+		_draw_cast()
 
 
-## Clean, camera-readable trail tied to the current weapon tip.
-##
-## The authored attack clips contain a few very fast wrist flips; sampling their
-## raw tip path produces 90-degree wire loops.  A constant-width crescent whose
-## leading edge is the real current tip keeps the end attached to the weapon and
-## gives a readable swing at 22 m.
-func _draw_weapon_arc() -> void:
-	if _holder == null or not _holder.is_visible_in_tree():
-		_mi.visible = false
-		return
-	if _style == "bow":
-		_draw_bow_streak()
-		return
-	var tip := _holder.global_transform * Vector3(0.0, _tip_len, 0.0)
-	# Put the crescent in the weapon tip's own horizontal plane: the arc then
-	# ends exactly at the blade tip instead of lying on the ground under it.
-	var origin := Vector3(_anchor.global_transform.origin.x, tip.y, _anchor.global_transform.origin.z)
-	var d := Vector2(tip.x - origin.x, tip.z - origin.z)
-	if d.length() < 0.20:
-		_mi.visible = false
-		return
-	var r := clampf(d.length(), 0.55, 1.65)
-	var a_end := atan2(d.y, d.x)
-	_mi.visible = true
-	_mesh.clear_surfaces()
-	_mesh.surface_begin(Mesh.PRIMITIVE_TRIANGLES, _mat)
-	if _style == "thrust":
-		# A spear thrust is a straight lance streak, not a crescent.
-		var f := d.normalized()
-		var side := Vector2(-f.y, f.x) * 0.100
-		var a := Vector3(tip.x - f.x * 1.15, origin.y, tip.z - f.y * 1.15)
-		var b := Vector3(tip.x, origin.y, tip.z)
-		var a0 := Vector3(a.x - side.x, a.y, a.z - side.y)
-		var a1 := Vector3(a.x + side.x, a.y, a.z + side.y)
-		var b0 := Vector3(b.x - side.x * 0.35, b.y, b.z - side.y * 0.35)
-		var b1 := Vector3(b.x + side.x * 0.35, b.y, b.z + side.y * 0.35)
-		_v(a0, 0.0); _v(a1, 0.10); _v(b1, 0.55)
-		_v(a0, 0.0); _v(b1, 0.55); _v(b0, 0.35)
-	else:
-		var span := 1.45
-		var a_start := a_end - span
-		var steps := 12
-		var inner := r - 0.080
-		var outer := r + 0.100
-		for i in range(0, steps):
-			var f0 := float(i) / float(steps)
-			var f1 := float(i + 1) / float(steps)
-			var q0 := a_start + span * f0
-			var q1 := a_start + span * f1
-			var i0 := Vector3(origin.x + cos(q0) * inner, origin.y, origin.z + sin(q0) * inner)
-			var o0 := Vector3(origin.x + cos(q0) * outer, origin.y, origin.z + sin(q0) * outer)
-			var i1 := Vector3(origin.x + cos(q1) * inner, origin.y, origin.z + sin(q1) * inner)
-			var o1 := Vector3(origin.x + cos(q1) * outer, origin.y, origin.z + sin(q1) * outer)
-			var fade0 := 0.08 + 0.50 * f0
-			var fade1 := 0.08 + 0.50 * f1
-			_v(i0, fade0 * 0.25); _v(o0, fade0); _v(o1, fade1)
-			_v(i0, fade0 * 0.25); _v(o1, fade1); _v(i1, fade1 * 0.25)
-	_mesh.surface_end()
-
-
-## A bow has no swung tip.  Draw the release as a straight, tapered gold
-## shaft from the bow hand along the character's facing, with a bright head.
-func _draw_bow_streak() -> void:
-	var f := Vector3.FORWARD
-	if _anchor != null:
-		f = _anchor.global_transform.basis.z
-	f.y = 0.0
-	if f.length_squared() < 0.0001:
-		f = Vector3.FORWARD
-	f = f.normalized()
-	var side := f.cross(Vector3.UP)
-	if side.length_squared() < 0.0001:
-		side = Vector3.RIGHT
-	side = side.normalized()
-	# Offset the streak to the spear side so the bow itself stays legible
-	# underneath it at 22 m.
-	var base := _holder.global_transform.origin + side * 0.50 + Vector3(0.0, 0.20, 0.0)
-	var tip := base + f * 2.10
-	var w0 := 0.070
-	var w1 := 0.012
-	var h := Vector3(0.0, 0.10, 0.0)
-	_mi.visible = true
-	_mesh.clear_surfaces()
-	_mesh.surface_begin(Mesh.PRIMITIVE_TRIANGLES, _mat)
-	# Shaft: wide and faint at the bow, needle at the head.
-	var a0 := base - side * w0
-	var a1 := base + side * w0
-	var b0 := tip - side * w1
-	var b1 := tip + side * w1
-	_v(a0, 0.05); _v(a1, 0.05); _v(b1, 0.65)
-	_v(a0, 0.05); _v(b1, 0.65); _v(b0, 0.65)
-	# Upper face offset a little so the streak reads against the ground.
-	var c0 := a0 + h
-	var c1 := a1 + h
-	var d0 := b0 + h
-	var d1 := b1 + h
-	_v(c0, 0.10); _v(c1, 0.10); _v(d1, 0.95)
-	_v(c0, 0.10); _v(d1, 0.95); _v(d0, 0.95)
-	# Bright 4-point head at the leading end.
-	var q := side * 0.15
-	var u := Vector3(0.0, 0.20, 0.0)
-	_v(tip - q, 0.90); _v(tip + q, 0.90); _v(tip + u, 1.0)
-	_v(tip - q, 0.90); _v(tip + u, 1.0); _v(tip - u, 0.6)
-	_mesh.surface_end()
-
-
-func _draw_arc() -> void:
-	var n := _arc_tip.size()
-	# The clip's normalized progress selects the head of the sampled path; the
-	# window behind it is the visible smear.
-	var head := int(round(_progress * float(n - 1)))
-	head = clampi(head, 1, n - 1)
-	var tail := maxi(0, head - int(ceil(ARC_WINDOW * float(n - 1))))
-	if head - tail < 1:
-		_mi.visible = false
-		return
-	_mi.visible = true
-	_mesh.clear_surfaces()
-	_mesh.surface_begin(Mesh.PRIMITIVE_TRIANGLES, _mat)
-	# Build a narrow ribbon along the tip path.  Connecting the grip and the tip
-	# produced large triangular wings when the clip reversed direction; the tip
-	# ribbon is a cleaner read at 22 m.
-	var prev_l := Vector3.ZERO
-	var prev_r := Vector3.ZERO
-	var have := false
-	for i in range(tail, head + 1):
-		var p0: Vector3 = _anchor.global_transform * _arc_tip[maxi(0, i - 1)]
-		var p1: Vector3 = _anchor.global_transform * _arc_tip[i]
-		var p2: Vector3 = _anchor.global_transform * _arc_tip[mini(n - 1, i + 1)]
-		var tangent := (p2 - p0)
-		if tangent.length_squared() < 0.000001:
-			tangent = (p1 - p0)
-		if tangent.length_squared() < 0.000001:
+func measure_tip(model: Node3D) -> void:
+	var longest := 0.0
+	for part: MeshInstance3D in model.find_children("*","MeshInstance3D",true,false):
+		if not part.mesh is ArrayMesh:
 			continue
-		tangent = tangent.normalized()
-		var side := tangent.cross(Vector3.UP)
-		if side.length_squared() < 0.000001:
-			side = tangent.cross(Vector3.RIGHT)
-		side = side.normalized() * 0.060
-		var l := p1 - side
-		var r := p1 + side
-		if have:
-			var fade := clampf(float(i - tail) / float(maxi(1, head - tail)), 0.0, 1.0)
-			_v(prev_l, fade * 0.10)
-			_v(prev_r, fade * 0.12)
-			_v(r, fade * 0.55)
-			_v(prev_l, fade * 0.10)
-			_v(r, fade * 0.55)
-			_v(l, fade * 0.55)
-		prev_l = l
-		prev_r = r
-		have = true
+		var relative := _holder.global_transform.affine_inverse() * part.global_transform
+		for surface in part.mesh.get_surface_count():
+			for vertex: Vector3 in part.mesh.surface_get_arrays(surface)[Mesh.ARRAY_VERTEX]:
+				var point := relative * vertex
+				if point.y > 0.0 and point.length_squared() > longest:
+					longest = point.length_squared()
+					_local_tip = point
+
+
+func sample_swing(progress: float, delta: float) -> void:
+	if not _active or not _holder.is_visible_in_tree() or _last_frame == Engine.get_process_frames():
+		return
+	_last_frame = Engine.get_process_frames()
+	_clock += delta
+	var tip := _holder.global_transform * _local_tip
+	if progress < 0.15 or progress > 0.88:
+		_points.clear()
+		_mi.visible = false
+		return
+	_points.append({"pose":_holder.global_transform.orthonormalized(),"time":_clock})
+	while _points.size() > MAX_POINTS or (_points.size() > 2 and _clock - _points[1].time > MAX_AGE):
+		_points.pop_front()
+	var camera := get_viewport().get_camera_3d()
+	if camera == null or _points.size() < 2:
+		return
+	# Interpolate rotation around the palm first. A straight chord between
+	# widely spaced frames would cut through the character on a fast turn.
+	var path := PackedVector3Array()
+	for i in range(1,_points.size()):
+		var a: Transform3D = _points[i-1].pose
+		var b: Transform3D = _points[i].pose
+		var steps := clampi(ceili(a.basis.get_rotation_quaternion().angle_to(b.basis.get_rotation_quaternion()) / 0.25),1,8)
+		for j in steps:
+			path.append(a.interpolate_with(b,float(j)/steps) * _local_tip)
+	path.append(tip)
+	# Cut corners at wrist reversals, keeping both endpoints fixed.
+	for pass_index in 2:
+		var smooth := PackedVector3Array([path[0]])
+		for i in range(1,path.size()):
+			smooth.append(path[i-1].lerp(path[i],0.25))
+			smooth.append(path[i-1].lerp(path[i],0.75))
+		smooth.append(tip)
+		path = smooth
+	var length := 0.0
+	for i in range(1,path.size()):
+		length += path[i-1].distance_to(path[i])
+	var strength := smoothstep(0.19,0.68,length) * smoothstep(0.15,0.31,progress) * (1.0-smoothstep(0.70,0.88,progress))
+	_mi.visible = strength > 0.01
+	if not _mi.visible:
+		return
+	var width := clampf(camera.global_position.distance_to(tip)*0.0019,0.021,0.05)
+	_mesh.clear_surfaces()
+	_mesh.surface_begin(Mesh.PRIMITIVE_TRIANGLES,_white)
+	var view := camera.global_basis.z
+	var side := camera.global_basis.x
+	var previous := Vector3.ZERO
+	var distance := 0.0
+	for i in path.size():
+		var tangent := path[mini(i+1,path.size()-1)] - path[maxi(i-1,0)]
+		var normal := view.cross(tangent).normalized()
+		if not normal.is_zero_approx():
+			side = normal if side.dot(normal) >= 0 else -normal
+		if i > 0:
+			var segment := path[i].distance_to(path[i-1])
+			var u := clampf(1.0-distance/maxf(length,0.01),0.0,1.0)
+			distance += segment
+			var v := clampf(1.0-distance/maxf(length,0.01),0.0,1.0)
+			_strip(path[i-1],path[i],previous,side,u,v,width*2.7,0.0,_tint,0.22*strength)
+			_strip(path[i-1],path[i],previous,side,u,v,width,0.0,Color.WHITE,strength)
+			_strip(path[i-1],path[i],previous,side,u,v,width*0.42,width*3.4,Color.WHITE,0.64*strength)
+		previous = side
 	_mesh.surface_end()
 
+
+func _strip(a: Vector3,b: Vector3,na: Vector3,nb: Vector3,u: float,v: float,width: float,offset: float,color: Color,opacity: float) -> void:
+	var wa := width * (1.0-u)
+	var wb := width * (1.0-v)
+	a += na * offset * sin(PI*u)
+	b += nb * offset * sin(PI*v)
+	_mesh.surface_set_color(Color(color,opacity*sqrt(1.0-u)))
+	_mesh.surface_add_vertex(a-na*wa)
+	_mesh.surface_add_vertex(a+na*wa)
+	_mesh.surface_set_color(Color(color,opacity*sqrt(1.0-v)))
+	_mesh.surface_add_vertex(b+nb*wb)
+	_mesh.surface_add_vertex(b+nb*wb)
+	_mesh.surface_add_vertex(b-nb*wb)
+	_mesh.surface_set_color(Color(color,opacity*sqrt(1.0-u)))
+	_mesh.surface_add_vertex(a-na*wa)
+
+
+func _draw_cast() -> void:
+	var release := smoothstep(0.51, 0.77, _progress)
+	_strength = smoothstep(0.07, 0.42, _progress) * (1.0 - release)
+	if _strength < 0.01:
+		_mi.visible = false
+		return
+	var tip := _holder.global_position + _holder.global_basis.y * _tip_len
+	var frame := _anchor.global_basis.orthonormalized()
+	var center := tip + frame.z * release * 0.35
+	var radius := 0.07 + _strength * 0.14 + release * 0.43
+	_mi.visible = true
+	_mesh.clear_surfaces()
+	_mesh.surface_begin(Mesh.PRIMITIVE_TRIANGLES, _mat)
+	for i in 48:
+		var a := TAU * i / 48.0 + _progress * 5.0
+		var b := a + TAU / 48.0
+		var start := frame.x * cos(a) + frame.y * sin(a)
+		var end := frame.x * cos(b) + frame.y * sin(b)
+		var width := 0.042 if i % 6 == 0 else 0.013
+		_seg(center + start * (radius - width), center + start * radius,
+				center + end * radius, center + end * (radius - width), 1.5)
+	_mesh.surface_end()
+
+
+func _v(p: Vector3, alpha: float) -> void:
+	_mesh.surface_set_color(Color(_tint.r, _tint.g, _tint.b, alpha * _strength))
+	_mesh.surface_add_vertex(p)
 
 func _seg(b0: Vector3, t0: Vector3, t1: Vector3, b1: Vector3, fade: float) -> void:
 	_v(b0, fade * 0.10)
@@ -284,8 +231,3 @@ func _seg(b0: Vector3, t0: Vector3, t1: Vector3, b1: Vector3, fade: float) -> vo
 	_v(b0, fade * 0.10)
 	_v(t1, fade * 0.62)
 	_v(b1, fade * 0.10)
-
-
-func _v(p: Vector3, alpha: float) -> void:
-	_mesh.surface_set_color(Color(_tint.r, _tint.g, _tint.b, alpha))
-	_mesh.surface_add_vertex(p)

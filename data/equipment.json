@@ -1,0 +1,3092 @@
+{
+  "arming_sword": {
+    "icon": "arming_sword.png",
+    "slot": "main_hand",
+    "tiers": {
+      "1": {
+        "id": 11000,
+        "name": "Common Arming Sword",
+        "stats": {
+          "attack_power": 4,
+          "defense": 2
+        },
+        "attack": "guard_cut_t1",
+        "skill": "rend_t1"
+      },
+      "2": {
+        "id": 11001,
+        "name": "Uncommon Arming Sword",
+        "stats": {
+          "attack_power": 5,
+          "defense": 3
+        },
+        "attack": "guard_cut_t2",
+        "skill": "rend_t2"
+      },
+      "3": {
+        "id": 11002,
+        "name": "Rare Arming Sword",
+        "stats": {
+          "attack_power": 6,
+          "defense": 3
+        },
+        "attack": "guard_cut_t3",
+        "skill": "rend_t3"
+      },
+      "4": {
+        "id": 11003,
+        "name": "Epic Arming Sword",
+        "stats": {
+          "attack_power": 8,
+          "defense": 4
+        },
+        "attack": "guard_cut_t4",
+        "skill": "rend_t4"
+      },
+      "5": {
+        "id": 11004,
+        "name": "Legendary Arming Sword",
+        "stats": {
+          "attack_power": 9,
+          "defense": 4
+        },
+        "attack": "guard_cut_t5",
+        "skill": "rend_t5"
+      },
+      "6": {
+        "id": 11005,
+        "name": "Primordial Arming Sword",
+        "stats": {
+          "attack_power": 10,
+          "defense": 5
+        },
+        "attack": "guard_cut_t6",
+        "skill": "rend_t6"
+      }
+    }
+  },
+  "katana": {
+    "icon": "katana.png",
+    "slot": "main_hand",
+    "tiers": {
+      "1": {
+        "id": 11020,
+        "name": "Common Katana",
+        "stats": {
+          "combat_speed_percent": 4,
+          "attack_power": 2
+        },
+        "attack": "poisoned_cut_t1",
+        "skill": "flurry_t1"
+      },
+      "2": {
+        "id": 11021,
+        "name": "Uncommon Katana",
+        "stats": {
+          "combat_speed_percent": 5,
+          "attack_power": 3
+        },
+        "attack": "poisoned_cut_t2",
+        "skill": "flurry_t2"
+      },
+      "3": {
+        "id": 11022,
+        "name": "Rare Katana",
+        "stats": {
+          "combat_speed_percent": 6,
+          "attack_power": 3
+        },
+        "attack": "poisoned_cut_t3",
+        "skill": "flurry_t3"
+      },
+      "4": {
+        "id": 11023,
+        "name": "Epic Katana",
+        "stats": {
+          "combat_speed_percent": 8,
+          "attack_power": 4
+        },
+        "attack": "poisoned_cut_t4",
+        "skill": "flurry_t4"
+      },
+      "5": {
+        "id": 11024,
+        "name": "Legendary Katana",
+        "stats": {
+          "combat_speed_percent": 9,
+          "attack_power": 4
+        },
+        "attack": "poisoned_cut_t5",
+        "skill": "flurry_t5"
+      },
+      "6": {
+        "id": 11025,
+        "name": "Primordial Katana",
+        "stats": {
+          "combat_speed_percent": 10,
+          "attack_power": 5
+        },
+        "attack": "poisoned_cut_t6",
+        "skill": "flurry_t6"
+      }
+    }
+  },
+  "longsword": {
+    "icon": "longsword.png",
+    "slot": "main_hand",
+    "tiers": {
+      "1": {
+        "id": 11030,
+        "name": "Common Longsword",
+        "stats": {
+          "attack_power": 4,
+          "cooldown_reduction_percent": 2
+        },
+        "attack": "auto_attack_longsword_t1",
+        "skill": "execute_t1"
+      },
+      "2": {
+        "id": 11031,
+        "name": "Uncommon Longsword",
+        "stats": {
+          "attack_power": 5,
+          "cooldown_reduction_percent": 3
+        },
+        "attack": "auto_attack_longsword_t2",
+        "skill": "execute_t2"
+      },
+      "3": {
+        "id": 11032,
+        "name": "Rare Longsword",
+        "stats": {
+          "attack_power": 6,
+          "cooldown_reduction_percent": 3
+        },
+        "attack": "auto_attack_longsword_t3",
+        "skill": "execute_t3"
+      },
+      "4": {
+        "id": 11033,
+        "name": "Epic Longsword",
+        "stats": {
+          "attack_power": 8,
+          "cooldown_reduction_percent": 4
+        },
+        "attack": "auto_attack_longsword_t4",
+        "skill": "execute_t4"
+      },
+      "5": {
+        "id": 11034,
+        "name": "Legendary Longsword",
+        "stats": {
+          "attack_power": 9,
+          "cooldown_reduction_percent": 4
+        },
+        "attack": "auto_attack_longsword_t5",
+        "skill": "execute_t5"
+      },
+      "6": {
+        "id": 11035,
+        "name": "Primordial Longsword",
+        "stats": {
+          "attack_power": 10,
+          "cooldown_reduction_percent": 5
+        },
+        "attack": "auto_attack_longsword_t6",
+        "skill": "execute_t6"
+      }
+    }
+  },
+  "scimitar": {
+    "icon": "scimitar.png",
+    "slot": "main_hand",
+    "tiers": {
+      "1": {
+        "id": 11090,
+        "name": "Common Scimitar",
+        "stats": {
+          "combat_speed_percent": 4,
+          "move_speed_percent": 2
+        },
+        "attack": "auto_attack_scimitar_t1",
+        "skill": "gouge_t1"
+      },
+      "2": {
+        "id": 11091,
+        "name": "Uncommon Scimitar",
+        "stats": {
+          "combat_speed_percent": 5,
+          "move_speed_percent": 3
+        },
+        "attack": "auto_attack_scimitar_t2",
+        "skill": "gouge_t2"
+      },
+      "3": {
+        "id": 11092,
+        "name": "Rare Scimitar",
+        "stats": {
+          "combat_speed_percent": 6,
+          "move_speed_percent": 3
+        },
+        "attack": "auto_attack_scimitar_t3",
+        "skill": "gouge_t3"
+      },
+      "4": {
+        "id": 11093,
+        "name": "Epic Scimitar",
+        "stats": {
+          "combat_speed_percent": 8,
+          "move_speed_percent": 4
+        },
+        "attack": "auto_attack_scimitar_t4",
+        "skill": "gouge_t4"
+      },
+      "5": {
+        "id": 11094,
+        "name": "Legendary Scimitar",
+        "stats": {
+          "combat_speed_percent": 9,
+          "move_speed_percent": 4
+        },
+        "attack": "auto_attack_scimitar_t5",
+        "skill": "gouge_t5"
+      },
+      "6": {
+        "id": 11095,
+        "name": "Primordial Scimitar",
+        "stats": {
+          "combat_speed_percent": 10,
+          "move_speed_percent": 5
+        },
+        "attack": "auto_attack_scimitar_t6",
+        "skill": "gouge_t6"
+      }
+    }
+  },
+  "flail": {
+    "icon": "flail.png",
+    "slot": "main_hand",
+    "tiers": {
+      "1": {
+        "id": 11130,
+        "name": "Common Flail",
+        "stats": {
+          "defense": 4,
+          "attack_power": 2
+        },
+        "attack": "auto_attack_flail_t1",
+        "skill": "shatter_t1"
+      },
+      "2": {
+        "id": 11131,
+        "name": "Uncommon Flail",
+        "stats": {
+          "defense": 5,
+          "attack_power": 3
+        },
+        "attack": "auto_attack_flail_t2",
+        "skill": "shatter_t2"
+      },
+      "3": {
+        "id": 11132,
+        "name": "Rare Flail",
+        "stats": {
+          "defense": 6,
+          "attack_power": 3
+        },
+        "attack": "auto_attack_flail_t3",
+        "skill": "shatter_t3"
+      },
+      "4": {
+        "id": 11133,
+        "name": "Epic Flail",
+        "stats": {
+          "defense": 8,
+          "attack_power": 4
+        },
+        "attack": "auto_attack_flail_t4",
+        "skill": "shatter_t4"
+      },
+      "5": {
+        "id": 11134,
+        "name": "Legendary Flail",
+        "stats": {
+          "defense": 9,
+          "attack_power": 4
+        },
+        "attack": "auto_attack_flail_t5",
+        "skill": "shatter_t5"
+      },
+      "6": {
+        "id": 11135,
+        "name": "Primordial Flail",
+        "stats": {
+          "defense": 10,
+          "attack_power": 5
+        },
+        "attack": "auto_attack_flail_t6",
+        "skill": "shatter_t6"
+      }
+    }
+  },
+  "mace": {
+    "icon": "mace.png",
+    "slot": "main_hand",
+    "tiers": {
+      "1": {
+        "id": 11140,
+        "name": "Common Mace",
+        "stats": {
+          "attack_power": 4,
+          "combat_speed_percent": 2
+        },
+        "attack": "rattle_t1",
+        "skill": "bonk_t1"
+      },
+      "2": {
+        "id": 11141,
+        "name": "Uncommon Mace",
+        "stats": {
+          "attack_power": 5,
+          "combat_speed_percent": 3
+        },
+        "attack": "rattle_t2",
+        "skill": "bonk_t2"
+      },
+      "3": {
+        "id": 11142,
+        "name": "Rare Mace",
+        "stats": {
+          "attack_power": 6,
+          "combat_speed_percent": 3
+        },
+        "attack": "rattle_t3",
+        "skill": "bonk_t3"
+      },
+      "4": {
+        "id": 11143,
+        "name": "Epic Mace",
+        "stats": {
+          "attack_power": 8,
+          "combat_speed_percent": 4
+        },
+        "attack": "rattle_t4",
+        "skill": "bonk_t4"
+      },
+      "5": {
+        "id": 11144,
+        "name": "Legendary Mace",
+        "stats": {
+          "attack_power": 9,
+          "combat_speed_percent": 4
+        },
+        "attack": "rattle_t5",
+        "skill": "bonk_t5"
+      },
+      "6": {
+        "id": 11145,
+        "name": "Primordial Mace",
+        "stats": {
+          "attack_power": 10,
+          "combat_speed_percent": 5
+        },
+        "attack": "rattle_t6",
+        "skill": "bonk_t6"
+      }
+    }
+  },
+  "waraxe": {
+    "icon": "waraxe.png",
+    "slot": "main_hand",
+    "tiers": {
+      "1": {
+        "id": 11150,
+        "name": "Common Waraxe",
+        "stats": {
+          "attack_power": 4,
+          "defense": 2
+        },
+        "attack": "auto_attack_waraxe_t1",
+        "skill": "waraxe_blood_rush_t1"
+      },
+      "2": {
+        "id": 11151,
+        "name": "Uncommon Waraxe",
+        "stats": {
+          "attack_power": 5,
+          "defense": 3
+        },
+        "attack": "auto_attack_waraxe_t2",
+        "skill": "waraxe_blood_rush_t2"
+      },
+      "3": {
+        "id": 11152,
+        "name": "Rare Waraxe",
+        "stats": {
+          "attack_power": 6,
+          "defense": 3
+        },
+        "attack": "auto_attack_waraxe_t3",
+        "skill": "waraxe_blood_rush_t3"
+      },
+      "4": {
+        "id": 11153,
+        "name": "Epic Waraxe",
+        "stats": {
+          "attack_power": 8,
+          "defense": 4
+        },
+        "attack": "auto_attack_waraxe_t4",
+        "skill": "waraxe_blood_rush_t4"
+      },
+      "5": {
+        "id": 11154,
+        "name": "Legendary Waraxe",
+        "stats": {
+          "attack_power": 9,
+          "defense": 4
+        },
+        "attack": "auto_attack_waraxe_t5",
+        "skill": "waraxe_blood_rush_t5"
+      },
+      "6": {
+        "id": 11155,
+        "name": "Primordial Waraxe",
+        "stats": {
+          "attack_power": 10,
+          "defense": 5
+        },
+        "attack": "auto_attack_waraxe_t6",
+        "skill": "waraxe_blood_rush_t6"
+      }
+    }
+  },
+  "trident": {
+    "icon": "trident.png",
+    "slot": "main_hand",
+    "tiers": {
+      "1": {
+        "id": 11160,
+        "name": "Common Trident",
+        "stats": {
+          "attack_power": 4,
+          "defense": 2
+        },
+        "attack": "auto_attack_trident_t1",
+        "skill": "impale_t1"
+      },
+      "2": {
+        "id": 11161,
+        "name": "Uncommon Trident",
+        "stats": {
+          "attack_power": 5,
+          "defense": 3
+        },
+        "attack": "auto_attack_trident_t2",
+        "skill": "impale_t2"
+      },
+      "3": {
+        "id": 11162,
+        "name": "Rare Trident",
+        "stats": {
+          "attack_power": 6,
+          "defense": 3
+        },
+        "attack": "auto_attack_trident_t3",
+        "skill": "impale_t3"
+      },
+      "4": {
+        "id": 11163,
+        "name": "Epic Trident",
+        "stats": {
+          "attack_power": 8,
+          "defense": 4
+        },
+        "attack": "auto_attack_trident_t4",
+        "skill": "impale_t4"
+      },
+      "5": {
+        "id": 11164,
+        "name": "Legendary Trident",
+        "stats": {
+          "attack_power": 9,
+          "defense": 4
+        },
+        "attack": "auto_attack_trident_t5",
+        "skill": "impale_t5"
+      },
+      "6": {
+        "id": 11165,
+        "name": "Primordial Trident",
+        "stats": {
+          "attack_power": 10,
+          "defense": 5
+        },
+        "attack": "auto_attack_trident_t6",
+        "skill": "impale_t6"
+      }
+    }
+  },
+  "scythe": {
+    "icon": "scythe.png",
+    "slot": "main_hand",
+    "tiers": {
+      "1": {
+        "id": 11170,
+        "name": "Common Scythe",
+        "stats": {
+          "attack_power": 4,
+          "base_regen": 1
+        },
+        "attack": "reaping_edge_t1",
+        "skill": "harvest_t1"
+      },
+      "2": {
+        "id": 11171,
+        "name": "Uncommon Scythe",
+        "stats": {
+          "attack_power": 5,
+          "base_regen": 1
+        },
+        "attack": "reaping_edge_t2",
+        "skill": "harvest_t2"
+      },
+      "3": {
+        "id": 11172,
+        "name": "Rare Scythe",
+        "stats": {
+          "attack_power": 6,
+          "base_regen": 2
+        },
+        "attack": "reaping_edge_t3",
+        "skill": "harvest_t3"
+      },
+      "4": {
+        "id": 11173,
+        "name": "Epic Scythe",
+        "stats": {
+          "attack_power": 8,
+          "base_regen": 2
+        },
+        "attack": "reaping_edge_t4",
+        "skill": "harvest_t4"
+      },
+      "5": {
+        "id": 11174,
+        "name": "Legendary Scythe",
+        "stats": {
+          "attack_power": 9,
+          "base_regen": 2
+        },
+        "attack": "reaping_edge_t5",
+        "skill": "harvest_t5"
+      },
+      "6": {
+        "id": 11175,
+        "name": "Primordial Scythe",
+        "stats": {
+          "attack_power": 10,
+          "base_regen": 3
+        },
+        "attack": "reaping_edge_t6",
+        "skill": "harvest_t6"
+      }
+    }
+  },
+  "long_spear": {
+    "icon": "long_spear.png",
+    "slot": "main_hand",
+    "tiers": {
+      "1": {
+        "id": 11180,
+        "name": "Common Long Spear",
+        "stats": {
+          "attack_power": 4,
+          "move_speed_percent": 2
+        },
+        "attack": "auto_attack_long_spear_t1",
+        "skill": "lunge_t1"
+      },
+      "2": {
+        "id": 11181,
+        "name": "Uncommon Long Spear",
+        "stats": {
+          "attack_power": 5,
+          "move_speed_percent": 3
+        },
+        "attack": "auto_attack_long_spear_t2",
+        "skill": "lunge_t2"
+      },
+      "3": {
+        "id": 11182,
+        "name": "Rare Long Spear",
+        "stats": {
+          "attack_power": 6,
+          "move_speed_percent": 3
+        },
+        "attack": "auto_attack_long_spear_t3",
+        "skill": "lunge_t3"
+      },
+      "4": {
+        "id": 11183,
+        "name": "Epic Long Spear",
+        "stats": {
+          "attack_power": 8,
+          "move_speed_percent": 4
+        },
+        "attack": "auto_attack_long_spear_t4",
+        "skill": "lunge_t4"
+      },
+      "5": {
+        "id": 11184,
+        "name": "Legendary Long Spear",
+        "stats": {
+          "attack_power": 9,
+          "move_speed_percent": 4
+        },
+        "attack": "auto_attack_long_spear_t5",
+        "skill": "lunge_t5"
+      },
+      "6": {
+        "id": 11185,
+        "name": "Primordial Long Spear",
+        "stats": {
+          "attack_power": 10,
+          "move_speed_percent": 5
+        },
+        "attack": "auto_attack_long_spear_t6",
+        "skill": "lunge_t6"
+      }
+    }
+  },
+  "curse_staff": {
+    "icon": "diamon_staff.png",
+    "slot": "main_hand",
+    "tiers": {
+      "1": {
+        "id": 11190,
+        "name": "Common Curse Staff",
+        "stats": {
+          "skill_power": 4,
+          "cooldown_reduction_percent": 2
+        },
+        "attack": "curse_t1",
+        "skill": "life_fracture_t1"
+      },
+      "2": {
+        "id": 11191,
+        "name": "Uncommon Curse Staff",
+        "stats": {
+          "skill_power": 5,
+          "cooldown_reduction_percent": 3
+        },
+        "attack": "curse_t2",
+        "skill": "life_fracture_t2"
+      },
+      "3": {
+        "id": 11192,
+        "name": "Rare Curse Staff",
+        "stats": {
+          "skill_power": 6,
+          "cooldown_reduction_percent": 3
+        },
+        "attack": "curse_t3",
+        "skill": "life_fracture_t3"
+      },
+      "4": {
+        "id": 11193,
+        "name": "Epic Curse Staff",
+        "stats": {
+          "skill_power": 8,
+          "cooldown_reduction_percent": 4
+        },
+        "attack": "curse_t4",
+        "skill": "life_fracture_t4"
+      },
+      "5": {
+        "id": 11194,
+        "name": "Legendary Curse Staff",
+        "stats": {
+          "skill_power": 9,
+          "cooldown_reduction_percent": 4
+        },
+        "attack": "curse_t5",
+        "skill": "life_fracture_t5"
+      },
+      "6": {
+        "id": 11195,
+        "name": "Primordial Curse Staff",
+        "stats": {
+          "skill_power": 10,
+          "cooldown_reduction_percent": 5
+        },
+        "attack": "curse_t6",
+        "skill": "life_fracture_t6"
+      }
+    }
+  },
+  "loop_staff": {
+    "icon": "loop_staff.png",
+    "slot": "main_hand",
+    "tiers": {
+      "1": {
+        "id": 11210,
+        "name": "Common Fire Staff",
+        "stats": {
+          "skill_power": 4,
+          "combat_speed_percent": 2
+        },
+        "attack": "kindle_t1",
+        "skill": "firebolt_t1"
+      },
+      "2": {
+        "id": 11211,
+        "name": "Uncommon Fire Staff",
+        "stats": {
+          "skill_power": 5,
+          "combat_speed_percent": 3
+        },
+        "attack": "kindle_t2",
+        "skill": "firebolt_t2"
+      },
+      "3": {
+        "id": 11212,
+        "name": "Rare Fire Staff",
+        "stats": {
+          "skill_power": 6,
+          "combat_speed_percent": 3
+        },
+        "attack": "kindle_t3",
+        "skill": "firebolt_t3"
+      },
+      "4": {
+        "id": 11213,
+        "name": "Epic Fire Staff",
+        "stats": {
+          "skill_power": 8,
+          "combat_speed_percent": 4
+        },
+        "attack": "kindle_t4",
+        "skill": "firebolt_t4"
+      },
+      "5": {
+        "id": 11214,
+        "name": "Legendary Fire Staff",
+        "stats": {
+          "skill_power": 9,
+          "combat_speed_percent": 4
+        },
+        "attack": "kindle_t5",
+        "skill": "firebolt_t5"
+      },
+      "6": {
+        "id": 11215,
+        "name": "Primordial Fire Staff",
+        "stats": {
+          "skill_power": 10,
+          "combat_speed_percent": 5
+        },
+        "attack": "kindle_t6",
+        "skill": "firebolt_t6"
+      }
+    }
+  },
+  "s_staff": {
+    "icon": "s_staff.png",
+    "slot": "main_hand",
+    "tiers": {
+      "1": {
+        "id": 11220,
+        "name": "Common Druid Staff",
+        "stats": {
+          "skill_power": 4,
+          "base_regen": 1
+        },
+        "attack": "auto_attack_s_staff_t1",
+        "skill": "dstaff_entangling_roots_t1"
+      },
+      "2": {
+        "id": 11221,
+        "name": "Uncommon Druid Staff",
+        "stats": {
+          "skill_power": 5,
+          "base_regen": 1
+        },
+        "attack": "auto_attack_s_staff_t2",
+        "skill": "dstaff_entangling_roots_t2"
+      },
+      "3": {
+        "id": 11222,
+        "name": "Rare Druid Staff",
+        "stats": {
+          "skill_power": 6,
+          "base_regen": 2
+        },
+        "attack": "auto_attack_s_staff_t3",
+        "skill": "dstaff_entangling_roots_t3"
+      },
+      "4": {
+        "id": 11223,
+        "name": "Epic Druid Staff",
+        "stats": {
+          "skill_power": 8,
+          "base_regen": 2
+        },
+        "attack": "auto_attack_s_staff_t4",
+        "skill": "dstaff_entangling_roots_t4"
+      },
+      "5": {
+        "id": 11224,
+        "name": "Legendary Druid Staff",
+        "stats": {
+          "skill_power": 9,
+          "base_regen": 2
+        },
+        "attack": "auto_attack_s_staff_t5",
+        "skill": "dstaff_entangling_roots_t5"
+      },
+      "6": {
+        "id": 11225,
+        "name": "Primordial Druid Staff",
+        "stats": {
+          "skill_power": 10,
+          "base_regen": 3
+        },
+        "attack": "auto_attack_s_staff_t6",
+        "skill": "dstaff_entangling_roots_t6"
+      }
+    }
+  },
+  "great_bow": {
+    "icon": "great_bow.png",
+    "slot": "main_hand",
+    "tiers": {
+      "1": {
+        "id": 11230,
+        "name": "Common Great Bow",
+        "stats": {
+          "attack_power": 4,
+          "combat_speed_percent": 2
+        },
+        "attack": "auto_attack_great_bow_t1",
+        "skill": "gbow_confident_shot_t1"
+      },
+      "2": {
+        "id": 11231,
+        "name": "Uncommon Great Bow",
+        "stats": {
+          "attack_power": 5,
+          "combat_speed_percent": 3
+        },
+        "attack": "auto_attack_great_bow_t2",
+        "skill": "gbow_confident_shot_t2"
+      },
+      "3": {
+        "id": 11232,
+        "name": "Rare Great Bow",
+        "stats": {
+          "attack_power": 6,
+          "combat_speed_percent": 3
+        },
+        "attack": "auto_attack_great_bow_t3",
+        "skill": "gbow_confident_shot_t3"
+      },
+      "4": {
+        "id": 11233,
+        "name": "Epic Great Bow",
+        "stats": {
+          "attack_power": 8,
+          "combat_speed_percent": 4
+        },
+        "attack": "auto_attack_great_bow_t4",
+        "skill": "gbow_confident_shot_t4"
+      },
+      "5": {
+        "id": 11234,
+        "name": "Legendary Great Bow",
+        "stats": {
+          "attack_power": 9,
+          "combat_speed_percent": 4
+        },
+        "attack": "auto_attack_great_bow_t5",
+        "skill": "gbow_confident_shot_t5"
+      },
+      "6": {
+        "id": 11235,
+        "name": "Primordial Great Bow",
+        "stats": {
+          "attack_power": 10,
+          "combat_speed_percent": 5
+        },
+        "attack": "auto_attack_great_bow_t6",
+        "skill": "gbow_confident_shot_t6"
+      }
+    }
+  },
+  "recurve_bow": {
+    "icon": "recurve_bow.png",
+    "slot": "main_hand",
+    "tiers": {
+      "1": {
+        "id": 11240,
+        "name": "Common Recurve Bow",
+        "stats": {
+          "combat_speed_percent": 4,
+          "cooldown_reduction_percent": 2
+        },
+        "attack": "auto_attack_recurve_bow_t1",
+        "skill": "rbow_silencing_arrow_t1"
+      },
+      "2": {
+        "id": 11241,
+        "name": "Uncommon Recurve Bow",
+        "stats": {
+          "combat_speed_percent": 5,
+          "cooldown_reduction_percent": 3
+        },
+        "attack": "auto_attack_recurve_bow_t2",
+        "skill": "rbow_silencing_arrow_t2"
+      },
+      "3": {
+        "id": 11242,
+        "name": "Rare Recurve Bow",
+        "stats": {
+          "combat_speed_percent": 6,
+          "cooldown_reduction_percent": 3
+        },
+        "attack": "auto_attack_recurve_bow_t3",
+        "skill": "rbow_silencing_arrow_t3"
+      },
+      "4": {
+        "id": 11243,
+        "name": "Epic Recurve Bow",
+        "stats": {
+          "combat_speed_percent": 8,
+          "cooldown_reduction_percent": 4
+        },
+        "attack": "auto_attack_recurve_bow_t4",
+        "skill": "rbow_silencing_arrow_t4"
+      },
+      "5": {
+        "id": 11244,
+        "name": "Legendary Recurve Bow",
+        "stats": {
+          "combat_speed_percent": 9,
+          "cooldown_reduction_percent": 4
+        },
+        "attack": "auto_attack_recurve_bow_t5",
+        "skill": "rbow_silencing_arrow_t5"
+      },
+      "6": {
+        "id": 11245,
+        "name": "Primordial Recurve Bow",
+        "stats": {
+          "combat_speed_percent": 10,
+          "cooldown_reduction_percent": 5
+        },
+        "attack": "auto_attack_recurve_bow_t6",
+        "skill": "rbow_silencing_arrow_t6"
+      }
+    }
+  },
+  "aspis": {
+    "icon": "aspis.png",
+    "slot": "off_hand",
+    "tiers": {
+      "1": {
+        "id": 16000,
+        "name": "Common Aspis",
+        "stats": {
+          "attack_power": 3,
+          "defense": 2
+        },
+        "skill": "aspis_shield_slam_t1"
+      },
+      "2": {
+        "id": 16001,
+        "name": "Uncommon Aspis",
+        "stats": {
+          "attack_power": 4,
+          "defense": 3
+        },
+        "skill": "aspis_shield_slam_t2"
+      },
+      "3": {
+        "id": 16002,
+        "name": "Rare Aspis",
+        "stats": {
+          "attack_power": 5,
+          "defense": 3
+        },
+        "skill": "aspis_shield_slam_t3"
+      },
+      "4": {
+        "id": 16003,
+        "name": "Epic Aspis",
+        "stats": {
+          "attack_power": 6,
+          "defense": 4
+        },
+        "skill": "aspis_shield_slam_t4"
+      },
+      "5": {
+        "id": 16004,
+        "name": "Legendary Aspis",
+        "stats": {
+          "attack_power": 7,
+          "defense": 4
+        },
+        "skill": "aspis_shield_slam_t5"
+      },
+      "6": {
+        "id": 16005,
+        "name": "Primordial Aspis",
+        "stats": {
+          "attack_power": 8,
+          "defense": 5
+        },
+        "skill": "aspis_shield_slam_t6"
+      }
+    }
+  },
+  "round_shield": {
+    "icon": "round_shield.png",
+    "slot": "off_hand",
+    "tiers": {
+      "1": {
+        "id": 16006,
+        "name": "Common Round Shield",
+        "stats": {
+          "combat_speed_percent": 3,
+          "defense": 2
+        },
+        "skill": "round_bash_t1"
+      },
+      "2": {
+        "id": 16007,
+        "name": "Uncommon Round Shield",
+        "stats": {
+          "combat_speed_percent": 4,
+          "defense": 3
+        },
+        "skill": "round_bash_t2"
+      },
+      "3": {
+        "id": 16008,
+        "name": "Rare Round Shield",
+        "stats": {
+          "combat_speed_percent": 5,
+          "defense": 3
+        },
+        "skill": "round_bash_t3"
+      },
+      "4": {
+        "id": 16009,
+        "name": "Epic Round Shield",
+        "stats": {
+          "combat_speed_percent": 6,
+          "defense": 4
+        },
+        "skill": "round_bash_t4"
+      },
+      "5": {
+        "id": 16010,
+        "name": "Legendary Round Shield",
+        "stats": {
+          "combat_speed_percent": 7,
+          "defense": 4
+        },
+        "skill": "round_bash_t5"
+      },
+      "6": {
+        "id": 16011,
+        "name": "Primordial Round Shield",
+        "stats": {
+          "combat_speed_percent": 8,
+          "defense": 5
+        },
+        "skill": "round_bash_t6"
+      }
+    }
+  },
+  "kite_shield": {
+    "icon": "kite_shield.png",
+    "slot": "off_hand",
+    "tiers": {
+      "1": {
+        "id": 16012,
+        "name": "Common Kite Shield",
+        "stats": {
+          "defense": 4,
+          "move_speed_percent": 2
+        },
+        "skill": "kite_guarded_advance_t1"
+      },
+      "2": {
+        "id": 16013,
+        "name": "Uncommon Kite Shield",
+        "stats": {
+          "defense": 5,
+          "move_speed_percent": 3
+        },
+        "skill": "kite_guarded_advance_t2"
+      },
+      "3": {
+        "id": 16014,
+        "name": "Rare Kite Shield",
+        "stats": {
+          "defense": 6,
+          "move_speed_percent": 3
+        },
+        "skill": "kite_guarded_advance_t3"
+      },
+      "4": {
+        "id": 16015,
+        "name": "Epic Kite Shield",
+        "stats": {
+          "defense": 8,
+          "move_speed_percent": 4
+        },
+        "skill": "kite_guarded_advance_t4"
+      },
+      "5": {
+        "id": 16016,
+        "name": "Legendary Kite Shield",
+        "stats": {
+          "defense": 9,
+          "move_speed_percent": 4
+        },
+        "skill": "kite_guarded_advance_t5"
+      },
+      "6": {
+        "id": 16017,
+        "name": "Primordial Kite Shield",
+        "stats": {
+          "defense": 10,
+          "move_speed_percent": 5
+        },
+        "skill": "kite_guarded_advance_t6"
+      }
+    }
+  },
+  "tower_shield": {
+    "icon": "tower_shield.png",
+    "slot": "off_hand",
+    "tiers": {
+      "1": {
+        "id": 16018,
+        "name": "Common Tower Shield",
+        "stats": {
+          "defense": 5,
+          "base_regen": 1
+        },
+        "skill": "tower_wall_t1"
+      },
+      "2": {
+        "id": 16019,
+        "name": "Uncommon Tower Shield",
+        "stats": {
+          "defense": 7,
+          "base_regen": 1
+        },
+        "skill": "tower_wall_t2"
+      },
+      "3": {
+        "id": 16020,
+        "name": "Rare Tower Shield",
+        "stats": {
+          "defense": 8,
+          "base_regen": 2
+        },
+        "skill": "tower_wall_t3"
+      },
+      "4": {
+        "id": 16021,
+        "name": "Epic Tower Shield",
+        "stats": {
+          "defense": 10,
+          "base_regen": 2
+        },
+        "skill": "tower_wall_t4"
+      },
+      "5": {
+        "id": 16022,
+        "name": "Legendary Tower Shield",
+        "stats": {
+          "defense": 11,
+          "base_regen": 2
+        },
+        "skill": "tower_wall_t5"
+      },
+      "6": {
+        "id": 16023,
+        "name": "Primordial Tower Shield",
+        "stats": {
+          "defense": 13,
+          "base_regen": 3
+        },
+        "skill": "tower_wall_t6"
+      }
+    }
+  },
+  "cloth_hood": {
+    "icon": "cloth_hood.png",
+    "slot": "helmet",
+    "tiers": {
+      "1": {
+        "id": 13000,
+        "name": "Common Cloth Hood",
+        "stats": {
+          "skill_power": 3,
+          "cooldown_reduction_percent": 2
+        },
+        "skill": "chood_focus_t1"
+      },
+      "2": {
+        "id": 13001,
+        "name": "Uncommon Cloth Hood",
+        "stats": {
+          "skill_power": 4,
+          "cooldown_reduction_percent": 3
+        },
+        "skill": "chood_focus_t2"
+      },
+      "3": {
+        "id": 13002,
+        "name": "Rare Cloth Hood",
+        "stats": {
+          "skill_power": 5,
+          "cooldown_reduction_percent": 3
+        },
+        "skill": "chood_focus_t3"
+      },
+      "4": {
+        "id": 13003,
+        "name": "Epic Cloth Hood",
+        "stats": {
+          "skill_power": 6,
+          "cooldown_reduction_percent": 4
+        },
+        "skill": "chood_focus_t4"
+      },
+      "5": {
+        "id": 13004,
+        "name": "Legendary Cloth Hood",
+        "stats": {
+          "skill_power": 7,
+          "cooldown_reduction_percent": 4
+        },
+        "skill": "chood_focus_t5"
+      },
+      "6": {
+        "id": 13005,
+        "name": "Primordial Cloth Hood",
+        "stats": {
+          "skill_power": 8,
+          "cooldown_reduction_percent": 5
+        },
+        "skill": "chood_focus_t6"
+      }
+    }
+  },
+  "leather_helmet": {
+    "icon": "leather_helmet.png",
+    "slot": "helmet",
+    "tiers": {
+      "1": {
+        "id": 13010,
+        "name": "Common Leather Helmet",
+        "stats": {
+          "attack_power": 3,
+          "combat_speed_percent": 2
+        },
+        "skill": "lhelmet_hunters_speed_t1"
+      },
+      "2": {
+        "id": 13011,
+        "name": "Uncommon Leather Helmet",
+        "stats": {
+          "attack_power": 4,
+          "combat_speed_percent": 3
+        },
+        "skill": "lhelmet_hunters_speed_t2"
+      },
+      "3": {
+        "id": 13012,
+        "name": "Rare Leather Helmet",
+        "stats": {
+          "attack_power": 5,
+          "combat_speed_percent": 3
+        },
+        "skill": "lhelmet_hunters_speed_t3"
+      },
+      "4": {
+        "id": 13013,
+        "name": "Epic Leather Helmet",
+        "stats": {
+          "attack_power": 6,
+          "combat_speed_percent": 4
+        },
+        "skill": "lhelmet_hunters_speed_t4"
+      },
+      "5": {
+        "id": 13014,
+        "name": "Legendary Leather Helmet",
+        "stats": {
+          "attack_power": 7,
+          "combat_speed_percent": 4
+        },
+        "skill": "lhelmet_hunters_speed_t5"
+      },
+      "6": {
+        "id": 13015,
+        "name": "Primordial Leather Helmet",
+        "stats": {
+          "attack_power": 8,
+          "combat_speed_percent": 5
+        },
+        "skill": "lhelmet_hunters_speed_t6"
+      }
+    }
+  },
+  "mail_coif": {
+    "icon": "mail_coif.png",
+    "slot": "helmet",
+    "tiers": {
+      "1": {
+        "id": 13020,
+        "name": "Common Mail Coif",
+        "stats": {
+          "defense": 3,
+          "attack_power": 2
+        },
+        "skill": "coif_cleanse_t1"
+      },
+      "2": {
+        "id": 13021,
+        "name": "Uncommon Mail Coif",
+        "stats": {
+          "defense": 4,
+          "attack_power": 3
+        },
+        "skill": "coif_cleanse_t2"
+      },
+      "3": {
+        "id": 13022,
+        "name": "Rare Mail Coif",
+        "stats": {
+          "defense": 5,
+          "attack_power": 3
+        },
+        "skill": "coif_cleanse_t3"
+      },
+      "4": {
+        "id": 13023,
+        "name": "Epic Mail Coif",
+        "stats": {
+          "defense": 6,
+          "attack_power": 4
+        },
+        "skill": "coif_cleanse_t4"
+      },
+      "5": {
+        "id": 13024,
+        "name": "Legendary Mail Coif",
+        "stats": {
+          "defense": 7,
+          "attack_power": 4
+        },
+        "skill": "coif_cleanse_t5"
+      },
+      "6": {
+        "id": 13025,
+        "name": "Primordial Mail Coif",
+        "stats": {
+          "defense": 8,
+          "attack_power": 5
+        },
+        "skill": "coif_cleanse_t6"
+      }
+    }
+  },
+  "plate_helmet": {
+    "icon": "plate_helmet.png",
+    "slot": "helmet",
+    "tiers": {
+      "1": {
+        "id": 13030,
+        "name": "Common Plate Helmet",
+        "stats": {
+          "defense": 4,
+          "base_regen": 1
+        },
+        "skill": "phelmet_iron_will_t1"
+      },
+      "2": {
+        "id": 13031,
+        "name": "Uncommon Plate Helmet",
+        "stats": {
+          "defense": 5,
+          "base_regen": 1
+        },
+        "skill": "phelmet_iron_will_t2"
+      },
+      "3": {
+        "id": 13032,
+        "name": "Rare Plate Helmet",
+        "stats": {
+          "defense": 6,
+          "base_regen": 2
+        },
+        "skill": "phelmet_iron_will_t3"
+      },
+      "4": {
+        "id": 13033,
+        "name": "Epic Plate Helmet",
+        "stats": {
+          "defense": 8,
+          "base_regen": 2
+        },
+        "skill": "phelmet_iron_will_t4"
+      },
+      "5": {
+        "id": 13034,
+        "name": "Legendary Plate Helmet",
+        "stats": {
+          "defense": 9,
+          "base_regen": 2
+        },
+        "skill": "phelmet_iron_will_t5"
+      },
+      "6": {
+        "id": 13035,
+        "name": "Primordial Plate Helmet",
+        "stats": {
+          "defense": 10,
+          "base_regen": 3
+        },
+        "skill": "phelmet_iron_will_t6"
+      }
+    }
+  },
+  "cloth_robe": {
+    "icon": "cloth_robe.png",
+    "slot": "chest",
+    "tiers": {
+      "1": {
+        "id": 13040,
+        "name": "Common Cloth Robe",
+        "stats": {
+          "max_hp": 100,
+          "skill_power": 3
+        },
+        "skill": "robe_time_skip_t1"
+      },
+      "2": {
+        "id": 13041,
+        "name": "Uncommon Cloth Robe",
+        "stats": {
+          "max_hp": 180,
+          "skill_power": 4
+        },
+        "skill": "robe_time_skip_t2"
+      },
+      "3": {
+        "id": 13042,
+        "name": "Rare Cloth Robe",
+        "stats": {
+          "max_hp": 260,
+          "skill_power": 5
+        },
+        "skill": "robe_time_skip_t3"
+      },
+      "4": {
+        "id": 13043,
+        "name": "Epic Cloth Robe",
+        "stats": {
+          "max_hp": 340,
+          "skill_power": 6
+        },
+        "skill": "robe_time_skip_t4"
+      },
+      "5": {
+        "id": 13044,
+        "name": "Legendary Cloth Robe",
+        "stats": {
+          "max_hp": 420,
+          "skill_power": 7
+        },
+        "skill": "robe_time_skip_t5"
+      },
+      "6": {
+        "id": 13045,
+        "name": "Primordial Cloth Robe",
+        "stats": {
+          "max_hp": 500,
+          "skill_power": 8
+        },
+        "skill": "robe_time_skip_t6"
+      }
+    }
+  },
+  "leather_tunic": {
+    "icon": "leather_tunic.png",
+    "slot": "chest",
+    "tiers": {
+      "1": {
+        "id": 13050,
+        "name": "Common Leather Tunic",
+        "stats": {
+          "max_hp": 100,
+          "attack_power": 3
+        },
+        "skill": "tunic_vanish_t1"
+      },
+      "2": {
+        "id": 13051,
+        "name": "Uncommon Leather Tunic",
+        "stats": {
+          "max_hp": 180,
+          "attack_power": 4
+        },
+        "skill": "tunic_vanish_t2"
+      },
+      "3": {
+        "id": 13052,
+        "name": "Rare Leather Tunic",
+        "stats": {
+          "max_hp": 260,
+          "attack_power": 5
+        },
+        "skill": "tunic_vanish_t3"
+      },
+      "4": {
+        "id": 13053,
+        "name": "Epic Leather Tunic",
+        "stats": {
+          "max_hp": 340,
+          "attack_power": 6
+        },
+        "skill": "tunic_vanish_t4"
+      },
+      "5": {
+        "id": 13054,
+        "name": "Legendary Leather Tunic",
+        "stats": {
+          "max_hp": 420,
+          "attack_power": 7
+        },
+        "skill": "tunic_vanish_t5"
+      },
+      "6": {
+        "id": 13055,
+        "name": "Primordial Leather Tunic",
+        "stats": {
+          "max_hp": 500,
+          "attack_power": 8
+        },
+        "skill": "tunic_vanish_t6"
+      }
+    }
+  },
+  "mail_hauberk": {
+    "icon": "mail_hauberk.png",
+    "slot": "chest",
+    "tiers": {
+      "1": {
+        "id": 13060,
+        "name": "Common Mail Hauberk",
+        "stats": {
+          "max_hp": 100,
+          "defense": 4
+        },
+        "skill": "mail_hauberk_revenge_t1"
+      },
+      "2": {
+        "id": 13061,
+        "name": "Uncommon Mail Hauberk",
+        "stats": {
+          "max_hp": 180,
+          "defense": 5
+        },
+        "skill": "mail_hauberk_revenge_t2"
+      },
+      "3": {
+        "id": 13062,
+        "name": "Rare Mail Hauberk",
+        "stats": {
+          "max_hp": 260,
+          "defense": 6
+        },
+        "skill": "mail_hauberk_revenge_t3"
+      },
+      "4": {
+        "id": 13063,
+        "name": "Epic Mail Hauberk",
+        "stats": {
+          "max_hp": 340,
+          "defense": 8
+        },
+        "skill": "mail_hauberk_revenge_t4"
+      },
+      "5": {
+        "id": 13064,
+        "name": "Legendary Mail Hauberk",
+        "stats": {
+          "max_hp": 420,
+          "defense": 9
+        },
+        "skill": "mail_hauberk_revenge_t5"
+      },
+      "6": {
+        "id": 13065,
+        "name": "Primordial Mail Hauberk",
+        "stats": {
+          "max_hp": 500,
+          "defense": 10
+        },
+        "skill": "mail_hauberk_revenge_t6"
+      }
+    }
+  },
+  "plate_chestplate": {
+    "icon": "plate_chestplate.png",
+    "slot": "chest",
+    "tiers": {
+      "1": {
+        "id": 13070,
+        "name": "Common Plate Chestplate",
+        "stats": {
+          "max_hp": 100,
+          "defense": 5
+        },
+        "skill": "plate_chestplate_guardian_t1"
+      },
+      "2": {
+        "id": 13071,
+        "name": "Uncommon Plate Chestplate",
+        "stats": {
+          "max_hp": 180,
+          "defense": 7
+        },
+        "skill": "plate_chestplate_guardian_t2"
+      },
+      "3": {
+        "id": 13072,
+        "name": "Rare Plate Chestplate",
+        "stats": {
+          "max_hp": 260,
+          "defense": 8
+        },
+        "skill": "plate_chestplate_guardian_t3"
+      },
+      "4": {
+        "id": 13073,
+        "name": "Epic Plate Chestplate",
+        "stats": {
+          "max_hp": 340,
+          "defense": 10
+        },
+        "skill": "plate_chestplate_guardian_t4"
+      },
+      "5": {
+        "id": 13074,
+        "name": "Legendary Plate Chestplate",
+        "stats": {
+          "max_hp": 420,
+          "defense": 11
+        },
+        "skill": "plate_chestplate_guardian_t5"
+      },
+      "6": {
+        "id": 13075,
+        "name": "Primordial Plate Chestplate",
+        "stats": {
+          "max_hp": 500,
+          "defense": 13
+        },
+        "skill": "plate_chestplate_guardian_t6"
+      }
+    }
+  },
+  "cloth_pants": {
+    "icon": "cloth_pants.png",
+    "slot": "legs",
+    "tiers": {
+      "1": {
+        "id": 13080,
+        "name": "Common Cloth Pants",
+        "stats": {
+          "cooldown_reduction_percent": 3,
+          "combat_speed_percent": 2
+        },
+        "skill": "pants_haste_t1"
+      },
+      "2": {
+        "id": 13081,
+        "name": "Uncommon Cloth Pants",
+        "stats": {
+          "cooldown_reduction_percent": 4,
+          "combat_speed_percent": 3
+        },
+        "skill": "pants_haste_t2"
+      },
+      "3": {
+        "id": 13082,
+        "name": "Rare Cloth Pants",
+        "stats": {
+          "cooldown_reduction_percent": 5,
+          "combat_speed_percent": 3
+        },
+        "skill": "pants_haste_t3"
+      },
+      "4": {
+        "id": 13083,
+        "name": "Epic Cloth Pants",
+        "stats": {
+          "cooldown_reduction_percent": 6,
+          "combat_speed_percent": 4
+        },
+        "skill": "pants_haste_t4"
+      },
+      "5": {
+        "id": 13084,
+        "name": "Legendary Cloth Pants",
+        "stats": {
+          "cooldown_reduction_percent": 7,
+          "combat_speed_percent": 4
+        },
+        "skill": "pants_haste_t5"
+      },
+      "6": {
+        "id": 13085,
+        "name": "Primordial Cloth Pants",
+        "stats": {
+          "cooldown_reduction_percent": 8,
+          "combat_speed_percent": 5
+        },
+        "skill": "pants_haste_t6"
+      }
+    }
+  },
+  "leather_pants": {
+    "icon": "leather_pants.png",
+    "slot": "legs",
+    "tiers": {
+      "1": {
+        "id": 13090,
+        "name": "Common Leather Pants",
+        "stats": {
+          "move_speed_percent": 4,
+          "attack_power": 2
+        },
+        "skill": "life_charge_t1"
+      },
+      "2": {
+        "id": 13091,
+        "name": "Uncommon Leather Pants",
+        "stats": {
+          "move_speed_percent": 5,
+          "attack_power": 3
+        },
+        "skill": "life_charge_t2"
+      },
+      "3": {
+        "id": 13092,
+        "name": "Rare Leather Pants",
+        "stats": {
+          "move_speed_percent": 6,
+          "attack_power": 3
+        },
+        "skill": "life_charge_t3"
+      },
+      "4": {
+        "id": 13093,
+        "name": "Epic Leather Pants",
+        "stats": {
+          "move_speed_percent": 8,
+          "attack_power": 4
+        },
+        "skill": "life_charge_t4"
+      },
+      "5": {
+        "id": 13094,
+        "name": "Legendary Leather Pants",
+        "stats": {
+          "move_speed_percent": 9,
+          "attack_power": 4
+        },
+        "skill": "life_charge_t5"
+      },
+      "6": {
+        "id": 13095,
+        "name": "Primordial Leather Pants",
+        "stats": {
+          "move_speed_percent": 10,
+          "attack_power": 5
+        },
+        "skill": "life_charge_t6"
+      }
+    }
+  },
+  "mail_leggings": {
+    "icon": "mail_leggings.png",
+    "slot": "legs",
+    "tiers": {
+      "1": {
+        "id": 13100,
+        "name": "Common Mail Leggings",
+        "stats": {
+          "defense": 4,
+          "cooldown_reduction_percent": 2
+        },
+        "skill": "leggings_kick_t1"
+      },
+      "2": {
+        "id": 13101,
+        "name": "Uncommon Mail Leggings",
+        "stats": {
+          "defense": 5,
+          "cooldown_reduction_percent": 3
+        },
+        "skill": "leggings_kick_t2"
+      },
+      "3": {
+        "id": 13102,
+        "name": "Rare Mail Leggings",
+        "stats": {
+          "defense": 6,
+          "cooldown_reduction_percent": 3
+        },
+        "skill": "leggings_kick_t3"
+      },
+      "4": {
+        "id": 13103,
+        "name": "Epic Mail Leggings",
+        "stats": {
+          "defense": 8,
+          "cooldown_reduction_percent": 4
+        },
+        "skill": "leggings_kick_t4"
+      },
+      "5": {
+        "id": 13104,
+        "name": "Legendary Mail Leggings",
+        "stats": {
+          "defense": 9,
+          "cooldown_reduction_percent": 4
+        },
+        "skill": "leggings_kick_t5"
+      },
+      "6": {
+        "id": 13105,
+        "name": "Primordial Mail Leggings",
+        "stats": {
+          "defense": 10,
+          "cooldown_reduction_percent": 5
+        },
+        "skill": "leggings_kick_t6"
+      }
+    }
+  },
+  "plate_leggings": {
+    "icon": "plate_leggings.png",
+    "slot": "legs",
+    "tiers": {
+      "1": {
+        "id": 13110,
+        "name": "Common Plate Leggings",
+        "stats": {
+          "defense": 5,
+          "base_regen": 1
+        },
+        "skill": "pleggings_brace_t1"
+      },
+      "2": {
+        "id": 13111,
+        "name": "Uncommon Plate Leggings",
+        "stats": {
+          "defense": 7,
+          "base_regen": 1
+        },
+        "skill": "pleggings_brace_t2"
+      },
+      "3": {
+        "id": 13112,
+        "name": "Rare Plate Leggings",
+        "stats": {
+          "defense": 8,
+          "base_regen": 2
+        },
+        "skill": "pleggings_brace_t3"
+      },
+      "4": {
+        "id": 13113,
+        "name": "Epic Plate Leggings",
+        "stats": {
+          "defense": 10,
+          "base_regen": 2
+        },
+        "skill": "pleggings_brace_t4"
+      },
+      "5": {
+        "id": 13114,
+        "name": "Legendary Plate Leggings",
+        "stats": {
+          "defense": 11,
+          "base_regen": 2
+        },
+        "skill": "pleggings_brace_t5"
+      },
+      "6": {
+        "id": 13115,
+        "name": "Primordial Plate Leggings",
+        "stats": {
+          "defense": 13,
+          "base_regen": 3
+        },
+        "skill": "pleggings_brace_t6"
+      }
+    }
+  },
+  "cloth_shoes": {
+    "icon": "cloth_shoes.png",
+    "slot": "boots",
+    "tiers": {
+      "1": {
+        "id": 13120,
+        "name": "Common Cloth Shoes",
+        "stats": {
+          "combat_speed_percent": 4,
+          "move_speed_percent": 2
+        },
+        "skill": "shoes_blink_t1"
+      },
+      "2": {
+        "id": 13121,
+        "name": "Uncommon Cloth Shoes",
+        "stats": {
+          "combat_speed_percent": 5,
+          "move_speed_percent": 3
+        },
+        "skill": "shoes_blink_t2"
+      },
+      "3": {
+        "id": 13122,
+        "name": "Rare Cloth Shoes",
+        "stats": {
+          "combat_speed_percent": 6,
+          "move_speed_percent": 3
+        },
+        "skill": "shoes_blink_t3"
+      },
+      "4": {
+        "id": 13123,
+        "name": "Epic Cloth Shoes",
+        "stats": {
+          "combat_speed_percent": 8,
+          "move_speed_percent": 4
+        },
+        "skill": "shoes_blink_t4"
+      },
+      "5": {
+        "id": 13124,
+        "name": "Legendary Cloth Shoes",
+        "stats": {
+          "combat_speed_percent": 9,
+          "move_speed_percent": 4
+        },
+        "skill": "shoes_blink_t5"
+      },
+      "6": {
+        "id": 13125,
+        "name": "Primordial Cloth Shoes",
+        "stats": {
+          "combat_speed_percent": 10,
+          "move_speed_percent": 5
+        },
+        "skill": "shoes_blink_t6"
+      }
+    }
+  },
+  "leather_boots": {
+    "icon": "leather_boots.png",
+    "slot": "boots",
+    "tiers": {
+      "1": {
+        "id": 13130,
+        "name": "Common Leather Boots",
+        "stats": {
+          "move_speed_percent": 4,
+          "combat_speed_percent": 2
+        },
+        "skill": "lboots_dash_t1"
+      },
+      "2": {
+        "id": 13131,
+        "name": "Uncommon Leather Boots",
+        "stats": {
+          "move_speed_percent": 5,
+          "combat_speed_percent": 3
+        },
+        "skill": "lboots_dash_t2"
+      },
+      "3": {
+        "id": 13132,
+        "name": "Rare Leather Boots",
+        "stats": {
+          "move_speed_percent": 6,
+          "combat_speed_percent": 3
+        },
+        "skill": "lboots_dash_t3"
+      },
+      "4": {
+        "id": 13133,
+        "name": "Epic Leather Boots",
+        "stats": {
+          "move_speed_percent": 8,
+          "combat_speed_percent": 4
+        },
+        "skill": "lboots_dash_t4"
+      },
+      "5": {
+        "id": 13134,
+        "name": "Legendary Leather Boots",
+        "stats": {
+          "move_speed_percent": 9,
+          "combat_speed_percent": 4
+        },
+        "skill": "lboots_dash_t5"
+      },
+      "6": {
+        "id": 13135,
+        "name": "Primordial Leather Boots",
+        "stats": {
+          "move_speed_percent": 10,
+          "combat_speed_percent": 5
+        },
+        "skill": "lboots_dash_t6"
+      }
+    }
+  },
+  "mail_boots": {
+    "icon": "mail_boots.png",
+    "slot": "boots",
+    "tiers": {
+      "1": {
+        "id": 13140,
+        "name": "Common Mail Boots",
+        "stats": {
+          "defense": 4,
+          "move_speed_percent": 2
+        },
+        "skill": "mboots_run_away_t1"
+      },
+      "2": {
+        "id": 13141,
+        "name": "Uncommon Mail Boots",
+        "stats": {
+          "defense": 5,
+          "move_speed_percent": 3
+        },
+        "skill": "mboots_run_away_t2"
+      },
+      "3": {
+        "id": 13142,
+        "name": "Rare Mail Boots",
+        "stats": {
+          "defense": 6,
+          "move_speed_percent": 3
+        },
+        "skill": "mboots_run_away_t3"
+      },
+      "4": {
+        "id": 13143,
+        "name": "Epic Mail Boots",
+        "stats": {
+          "defense": 8,
+          "move_speed_percent": 4
+        },
+        "skill": "mboots_run_away_t4"
+      },
+      "5": {
+        "id": 13144,
+        "name": "Legendary Mail Boots",
+        "stats": {
+          "defense": 9,
+          "move_speed_percent": 4
+        },
+        "skill": "mboots_run_away_t5"
+      },
+      "6": {
+        "id": 13145,
+        "name": "Primordial Mail Boots",
+        "stats": {
+          "defense": 10,
+          "move_speed_percent": 5
+        },
+        "skill": "mboots_run_away_t6"
+      }
+    }
+  },
+  "plate_boots": {
+    "icon": "plate_boots.png",
+    "slot": "boots",
+    "tiers": {
+      "1": {
+        "id": 13150,
+        "name": "Common Plate Boots",
+        "stats": {
+          "defense": 5,
+          "move_speed_percent": 2
+        },
+        "skill": "pboots_charge_t1"
+      },
+      "2": {
+        "id": 13151,
+        "name": "Uncommon Plate Boots",
+        "stats": {
+          "defense": 7,
+          "move_speed_percent": 3
+        },
+        "skill": "pboots_charge_t2"
+      },
+      "3": {
+        "id": 13152,
+        "name": "Rare Plate Boots",
+        "stats": {
+          "defense": 8,
+          "move_speed_percent": 3
+        },
+        "skill": "pboots_charge_t3"
+      },
+      "4": {
+        "id": 13153,
+        "name": "Epic Plate Boots",
+        "stats": {
+          "defense": 10,
+          "move_speed_percent": 4
+        },
+        "skill": "pboots_charge_t4"
+      },
+      "5": {
+        "id": 13154,
+        "name": "Legendary Plate Boots",
+        "stats": {
+          "defense": 11,
+          "move_speed_percent": 4
+        },
+        "skill": "pboots_charge_t5"
+      },
+      "6": {
+        "id": 13155,
+        "name": "Primordial Plate Boots",
+        "stats": {
+          "defense": 13,
+          "move_speed_percent": 5
+        },
+        "skill": "pboots_charge_t6"
+      }
+    }
+  },
+  "ashen_oath_ring": {
+    "icon": "ashen_oath_ring.png",
+    "slot": "ring",
+    "tiers": {
+      "1": {
+        "id": 15000,
+        "name": "Common Ashen Oath Ring",
+        "stats": {
+          "attack_power": 4
+        }
+      },
+      "2": {
+        "id": 15001,
+        "name": "Uncommon Ashen Oath Ring",
+        "stats": {
+          "attack_power": 5
+        }
+      },
+      "3": {
+        "id": 15002,
+        "name": "Rare Ashen Oath Ring",
+        "stats": {
+          "attack_power": 6
+        }
+      },
+      "4": {
+        "id": 15003,
+        "name": "Epic Ashen Oath Ring",
+        "stats": {
+          "attack_power": 8
+        }
+      },
+      "5": {
+        "id": 15004,
+        "name": "Legendary Ashen Oath Ring",
+        "stats": {
+          "attack_power": 9
+        }
+      },
+      "6": {
+        "id": 15005,
+        "name": "Primordial Ashen Oath Ring",
+        "stats": {
+          "attack_power": 10
+        }
+      }
+    }
+  },
+  "brookglass_ring": {
+    "icon": "brookglass_ring.png",
+    "slot": "ring",
+    "tiers": {
+      "1": {
+        "id": 15006,
+        "name": "Common Brookglass Ring",
+        "stats": {
+          "skill_power": 4
+        }
+      },
+      "2": {
+        "id": 15007,
+        "name": "Uncommon Brookglass Ring",
+        "stats": {
+          "skill_power": 5
+        }
+      },
+      "3": {
+        "id": 15008,
+        "name": "Rare Brookglass Ring",
+        "stats": {
+          "skill_power": 6
+        }
+      },
+      "4": {
+        "id": 15009,
+        "name": "Epic Brookglass Ring",
+        "stats": {
+          "skill_power": 8
+        }
+      },
+      "5": {
+        "id": 15010,
+        "name": "Legendary Brookglass Ring",
+        "stats": {
+          "skill_power": 9
+        }
+      },
+      "6": {
+        "id": 15011,
+        "name": "Primordial Brookglass Ring",
+        "stats": {
+          "skill_power": 10
+        }
+      }
+    }
+  },
+  "embercoil_ring": {
+    "icon": "embercoin_ring.png",
+    "slot": "ring",
+    "tiers": {
+      "1": {
+        "id": 15012,
+        "name": "Common Embercoil Ring",
+        "stats": {
+          "combat_speed_percent": 5
+        }
+      },
+      "2": {
+        "id": 15013,
+        "name": "Uncommon Embercoil Ring",
+        "stats": {
+          "combat_speed_percent": 7
+        }
+      },
+      "3": {
+        "id": 15014,
+        "name": "Rare Embercoil Ring",
+        "stats": {
+          "combat_speed_percent": 8
+        }
+      },
+      "4": {
+        "id": 15015,
+        "name": "Epic Embercoil Ring",
+        "stats": {
+          "combat_speed_percent": 10
+        }
+      },
+      "5": {
+        "id": 15016,
+        "name": "Legendary Embercoil Ring",
+        "stats": {
+          "combat_speed_percent": 11
+        }
+      },
+      "6": {
+        "id": 15017,
+        "name": "Primordial Embercoil Ring",
+        "stats": {
+          "combat_speed_percent": 13
+        }
+      }
+    }
+  },
+  "mossbound_ring": {
+    "icon": "mossbound_ring.png",
+    "slot": "ring",
+    "tiers": {
+      "1": {
+        "id": 15018,
+        "name": "Common Mossbound Ring",
+        "stats": {
+          "base_regen": 1
+        }
+      },
+      "2": {
+        "id": 15019,
+        "name": "Uncommon Mossbound Ring",
+        "stats": {
+          "base_regen": 1
+        }
+      },
+      "3": {
+        "id": 15020,
+        "name": "Rare Mossbound Ring",
+        "stats": {
+          "base_regen": 2
+        }
+      },
+      "4": {
+        "id": 15021,
+        "name": "Epic Mossbound Ring",
+        "stats": {
+          "base_regen": 2
+        }
+      },
+      "5": {
+        "id": 15022,
+        "name": "Legendary Mossbound Ring",
+        "stats": {
+          "base_regen": 2
+        }
+      },
+      "6": {
+        "id": 15023,
+        "name": "Primordial Mossbound Ring",
+        "stats": {
+          "base_regen": 3
+        }
+      }
+    }
+  },
+  "starling_ring": {
+    "icon": "starling_ring.png",
+    "slot": "ring",
+    "tiers": {
+      "1": {
+        "id": 15024,
+        "name": "Common Starling Ring",
+        "stats": {
+          "move_speed_percent": 5
+        }
+      },
+      "2": {
+        "id": 15025,
+        "name": "Uncommon Starling Ring",
+        "stats": {
+          "move_speed_percent": 7
+        }
+      },
+      "3": {
+        "id": 15026,
+        "name": "Rare Starling Ring",
+        "stats": {
+          "move_speed_percent": 8
+        }
+      },
+      "4": {
+        "id": 15027,
+        "name": "Epic Starling Ring",
+        "stats": {
+          "move_speed_percent": 10
+        }
+      },
+      "5": {
+        "id": 15028,
+        "name": "Legendary Starling Ring",
+        "stats": {
+          "move_speed_percent": 11
+        }
+      },
+      "6": {
+        "id": 15029,
+        "name": "Primordial Starling Ring",
+        "stats": {
+          "move_speed_percent": 13
+        }
+      }
+    }
+  },
+  "ironroot_ring": {
+    "icon": "ironroot_ring.png",
+    "slot": "ring",
+    "tiers": {
+      "1": {
+        "id": 15030,
+        "name": "Common Ironroot Ring",
+        "stats": {
+          "defense": 4
+        }
+      },
+      "2": {
+        "id": 15031,
+        "name": "Uncommon Ironroot Ring",
+        "stats": {
+          "defense": 5
+        }
+      },
+      "3": {
+        "id": 15032,
+        "name": "Rare Ironroot Ring",
+        "stats": {
+          "defense": 6
+        }
+      },
+      "4": {
+        "id": 15033,
+        "name": "Epic Ironroot Ring",
+        "stats": {
+          "defense": 8
+        }
+      },
+      "5": {
+        "id": 15034,
+        "name": "Legendary Ironroot Ring",
+        "stats": {
+          "defense": 9
+        }
+      },
+      "6": {
+        "id": 15035,
+        "name": "Primordial Ironroot Ring",
+        "stats": {
+          "defense": 10
+        }
+      }
+    }
+  },
+  "gilded_moth_ring": {
+    "icon": "gilded_moth_ring.png",
+    "slot": "ring",
+    "tiers": {
+      "1": {
+        "id": 15036,
+        "name": "Common Gilded Moth Ring",
+        "stats": {
+          "cooldown_reduction_percent": 4
+        }
+      },
+      "2": {
+        "id": 15037,
+        "name": "Uncommon Gilded Moth Ring",
+        "stats": {
+          "cooldown_reduction_percent": 5
+        }
+      },
+      "3": {
+        "id": 15038,
+        "name": "Rare Gilded Moth Ring",
+        "stats": {
+          "cooldown_reduction_percent": 6
+        }
+      },
+      "4": {
+        "id": 15039,
+        "name": "Epic Gilded Moth Ring",
+        "stats": {
+          "cooldown_reduction_percent": 8
+        }
+      },
+      "5": {
+        "id": 15040,
+        "name": "Legendary Gilded Moth Ring",
+        "stats": {
+          "cooldown_reduction_percent": 9
+        }
+      },
+      "6": {
+        "id": 15041,
+        "name": "Primordial Gilded Moth Ring",
+        "stats": {
+          "cooldown_reduction_percent": 10
+        }
+      }
+    }
+  },
+  "hollow_moon_ring": {
+    "icon": "hollow_moon_ring.png",
+    "slot": "ring",
+    "tiers": {
+      "1": {
+        "id": 15042,
+        "name": "Common Hollow Moon Ring",
+        "stats": {
+          "attack_power_percent": 5
+        }
+      },
+      "2": {
+        "id": 15043,
+        "name": "Uncommon Hollow Moon Ring",
+        "stats": {
+          "attack_power_percent": 7
+        }
+      },
+      "3": {
+        "id": 15044,
+        "name": "Rare Hollow Moon Ring",
+        "stats": {
+          "attack_power_percent": 8
+        }
+      },
+      "4": {
+        "id": 15045,
+        "name": "Epic Hollow Moon Ring",
+        "stats": {
+          "attack_power_percent": 10
+        }
+      },
+      "5": {
+        "id": 15046,
+        "name": "Legendary Hollow Moon Ring",
+        "stats": {
+          "attack_power_percent": 11
+        }
+      },
+      "6": {
+        "id": 15047,
+        "name": "Primordial Hollow Moon Ring",
+        "stats": {
+          "attack_power_percent": 13
+        }
+      }
+    }
+  },
+  "thornsignet_ring": {
+    "icon": "thornsignet_ring.png",
+    "slot": "ring",
+    "tiers": {
+      "1": {
+        "id": 15048,
+        "name": "Common Thornsignet Ring",
+        "stats": {
+          "defense_percent": 5
+        }
+      },
+      "2": {
+        "id": 15049,
+        "name": "Uncommon Thornsignet Ring",
+        "stats": {
+          "defense_percent": 7
+        }
+      },
+      "3": {
+        "id": 15050,
+        "name": "Rare Thornsignet Ring",
+        "stats": {
+          "defense_percent": 8
+        }
+      },
+      "4": {
+        "id": 15051,
+        "name": "Epic Thornsignet Ring",
+        "stats": {
+          "defense_percent": 10
+        }
+      },
+      "5": {
+        "id": 15052,
+        "name": "Legendary Thornsignet Ring",
+        "stats": {
+          "defense_percent": 11
+        }
+      },
+      "6": {
+        "id": 15053,
+        "name": "Primordial Thornsignet Ring",
+        "stats": {
+          "defense_percent": 13
+        }
+      }
+    }
+  },
+  "deepdelver_ring": {
+    "icon": "deepdveler_ring.png",
+    "slot": "ring",
+    "tiers": {
+      "1": {
+        "id": 15054,
+        "name": "Common Deepdelver Ring",
+        "stats": {
+          "combat_speed_percent": 5
+        }
+      },
+      "2": {
+        "id": 15055,
+        "name": "Uncommon Deepdelver Ring",
+        "stats": {
+          "combat_speed_percent": 7
+        }
+      },
+      "3": {
+        "id": 15056,
+        "name": "Rare Deepdelver Ring",
+        "stats": {
+          "combat_speed_percent": 8
+        }
+      },
+      "4": {
+        "id": 15057,
+        "name": "Epic Deepdelver Ring",
+        "stats": {
+          "combat_speed_percent": 10
+        }
+      },
+      "5": {
+        "id": 15058,
+        "name": "Legendary Deepdelver Ring",
+        "stats": {
+          "combat_speed_percent": 11
+        }
+      },
+      "6": {
+        "id": 15059,
+        "name": "Primordial Deepdelver Ring",
+        "stats": {
+          "combat_speed_percent": 13
+        }
+      }
+    }
+  },
+  "sunward_amulet": {
+    "icon": "sunward_amulet.png",
+    "slot": "neck",
+    "tiers": {
+      "1": {
+        "id": 15060,
+        "name": "Common Sunward Amulet",
+        "stats": {
+          "skill_power": 3,
+          "base_regen": 1
+        },
+        "skill": "sunward_amulet_t1"
+      },
+      "2": {
+        "id": 15061,
+        "name": "Uncommon Sunward Amulet",
+        "stats": {
+          "skill_power": 4,
+          "base_regen": 1
+        },
+        "skill": "sunward_amulet_t2"
+      },
+      "3": {
+        "id": 15062,
+        "name": "Rare Sunward Amulet",
+        "stats": {
+          "skill_power": 5,
+          "base_regen": 2
+        },
+        "skill": "sunward_amulet_t3"
+      },
+      "4": {
+        "id": 15063,
+        "name": "Epic Sunward Amulet",
+        "stats": {
+          "skill_power": 6,
+          "base_regen": 2
+        },
+        "skill": "sunward_amulet_t4"
+      },
+      "5": {
+        "id": 15064,
+        "name": "Legendary Sunward Amulet",
+        "stats": {
+          "skill_power": 7,
+          "base_regen": 2
+        },
+        "skill": "sunward_amulet_t5"
+      },
+      "6": {
+        "id": 15065,
+        "name": "Primordial Sunward Amulet",
+        "stats": {
+          "skill_power": 8,
+          "base_regen": 3
+        },
+        "skill": "sunward_amulet_t6"
+      }
+    }
+  },
+  "veilstitch_amulet": {
+    "icon": "veilstitch_amulet.png",
+    "slot": "neck",
+    "tiers": {
+      "1": {
+        "id": 15066,
+        "name": "Common Veilstitch Amulet",
+        "stats": {
+          "combat_speed_percent": 4,
+          "attack_power": 2
+        },
+        "skill": "veilstitch_amulet_t1"
+      },
+      "2": {
+        "id": 15067,
+        "name": "Uncommon Veilstitch Amulet",
+        "stats": {
+          "combat_speed_percent": 5,
+          "attack_power": 3
+        },
+        "skill": "veilstitch_amulet_t2"
+      },
+      "3": {
+        "id": 15068,
+        "name": "Rare Veilstitch Amulet",
+        "stats": {
+          "combat_speed_percent": 6,
+          "attack_power": 3
+        },
+        "skill": "veilstitch_amulet_t3"
+      },
+      "4": {
+        "id": 15069,
+        "name": "Epic Veilstitch Amulet",
+        "stats": {
+          "combat_speed_percent": 8,
+          "attack_power": 4
+        },
+        "skill": "veilstitch_amulet_t4"
+      },
+      "5": {
+        "id": 15070,
+        "name": "Legendary Veilstitch Amulet",
+        "stats": {
+          "combat_speed_percent": 9,
+          "attack_power": 4
+        },
+        "skill": "veilstitch_amulet_t5"
+      },
+      "6": {
+        "id": 15071,
+        "name": "Primordial Veilstitch Amulet",
+        "stats": {
+          "combat_speed_percent": 10,
+          "attack_power": 5
+        },
+        "skill": "veilstitch_amulet_t6"
+      }
+    }
+  },
+  "stormglass_amulet": {
+    "icon": "stormglass_amulet.png",
+    "slot": "neck",
+    "tiers": {
+      "1": {
+        "id": 15072,
+        "name": "Common Stormglass Amulet",
+        "stats": {
+          "attack_power": 3,
+          "skill_power": 2
+        },
+        "skill": "stormglass_amulet_t1"
+      },
+      "2": {
+        "id": 15073,
+        "name": "Uncommon Stormglass Amulet",
+        "stats": {
+          "attack_power": 4,
+          "skill_power": 3
+        },
+        "skill": "stormglass_amulet_t2"
+      },
+      "3": {
+        "id": 15074,
+        "name": "Rare Stormglass Amulet",
+        "stats": {
+          "attack_power": 5,
+          "skill_power": 3
+        },
+        "skill": "stormglass_amulet_t3"
+      },
+      "4": {
+        "id": 15075,
+        "name": "Epic Stormglass Amulet",
+        "stats": {
+          "attack_power": 6,
+          "skill_power": 4
+        },
+        "skill": "stormglass_amulet_t4"
+      },
+      "5": {
+        "id": 15076,
+        "name": "Legendary Stormglass Amulet",
+        "stats": {
+          "attack_power": 7,
+          "skill_power": 4
+        },
+        "skill": "stormglass_amulet_t5"
+      },
+      "6": {
+        "id": 15077,
+        "name": "Primordial Stormglass Amulet",
+        "stats": {
+          "attack_power": 8,
+          "skill_power": 5
+        },
+        "skill": "stormglass_amulet_t6"
+      }
+    }
+  },
+  "verdant_amulet": {
+    "icon": "verdant_amulet.png",
+    "slot": "neck",
+    "tiers": {
+      "1": {
+        "id": 15078,
+        "name": "Common Verdant Amulet",
+        "stats": {
+          "move_speed_percent": 4,
+          "cooldown_reduction_percent": 2
+        },
+        "skill": "verdant_amulet_t1"
+      },
+      "2": {
+        "id": 15079,
+        "name": "Uncommon Verdant Amulet",
+        "stats": {
+          "move_speed_percent": 5,
+          "cooldown_reduction_percent": 3
+        },
+        "skill": "verdant_amulet_t2"
+      },
+      "3": {
+        "id": 15080,
+        "name": "Rare Verdant Amulet",
+        "stats": {
+          "move_speed_percent": 6,
+          "cooldown_reduction_percent": 3
+        },
+        "skill": "verdant_amulet_t3"
+      },
+      "4": {
+        "id": 15081,
+        "name": "Epic Verdant Amulet",
+        "stats": {
+          "move_speed_percent": 8,
+          "cooldown_reduction_percent": 4
+        },
+        "skill": "verdant_amulet_t4"
+      },
+      "5": {
+        "id": 15082,
+        "name": "Legendary Verdant Amulet",
+        "stats": {
+          "move_speed_percent": 9,
+          "cooldown_reduction_percent": 4
+        },
+        "skill": "verdant_amulet_t5"
+      },
+      "6": {
+        "id": 15083,
+        "name": "Primordial Verdant Amulet",
+        "stats": {
+          "move_speed_percent": 10,
+          "cooldown_reduction_percent": 5
+        },
+        "skill": "verdant_amulet_t6"
+      }
+    }
+  },
+  "nullstone_amulet": {
+    "icon": "nullstone_amulet.png",
+    "slot": "neck",
+    "tiers": {
+      "1": {
+        "id": 15084,
+        "name": "Common Nullstone Amulet",
+        "stats": {
+          "defense": 3,
+          "combat_speed_percent": 2
+        },
+        "skill": "nullstone_amulet_t1"
+      },
+      "2": {
+        "id": 15085,
+        "name": "Uncommon Nullstone Amulet",
+        "stats": {
+          "defense": 4,
+          "combat_speed_percent": 3
+        },
+        "skill": "nullstone_amulet_t2"
+      },
+      "3": {
+        "id": 15086,
+        "name": "Rare Nullstone Amulet",
+        "stats": {
+          "defense": 5,
+          "combat_speed_percent": 3
+        },
+        "skill": "nullstone_amulet_t3"
+      },
+      "4": {
+        "id": 15087,
+        "name": "Epic Nullstone Amulet",
+        "stats": {
+          "defense": 6,
+          "combat_speed_percent": 4
+        },
+        "skill": "nullstone_amulet_t4"
+      },
+      "5": {
+        "id": 15088,
+        "name": "Legendary Nullstone Amulet",
+        "stats": {
+          "defense": 7,
+          "combat_speed_percent": 4
+        },
+        "skill": "nullstone_amulet_t5"
+      },
+      "6": {
+        "id": 15089,
+        "name": "Primordial Nullstone Amulet",
+        "stats": {
+          "defense": 8,
+          "combat_speed_percent": 5
+        },
+        "skill": "nullstone_amulet_t6"
+      }
+    }
+  },
+  "pickaxe": {
+    "icon": "pickaxe.png",
+    "slot": "main_hand",
+    "tiers": {
+      "1": {
+        "id": 14000,
+        "name": "Common Pickaxe",
+        "stats": {
+          "resource_type": "ore",
+          "gather_power": 1,
+          "gather_speed_ms": 1200
+        }
+      },
+      "2": {
+        "id": 14001,
+        "name": "Uncommon Pickaxe",
+        "stats": {
+          "resource_type": "ore",
+          "gather_power": 1,
+          "gather_speed_ms": 1200
+        }
+      },
+      "3": {
+        "id": 14002,
+        "name": "Rare Pickaxe",
+        "stats": {
+          "resource_type": "ore",
+          "gather_power": 1,
+          "gather_speed_ms": 1200
+        }
+      },
+      "4": {
+        "id": 14003,
+        "name": "Epic Pickaxe",
+        "stats": {
+          "resource_type": "ore",
+          "gather_power": 2,
+          "gather_speed_ms": 1200
+        }
+      },
+      "5": {
+        "id": 14004,
+        "name": "Legendary Pickaxe",
+        "stats": {
+          "resource_type": "ore",
+          "gather_power": 2,
+          "gather_speed_ms": 1200
+        }
+      },
+      "6": {
+        "id": 14005,
+        "name": "Unique Pickaxe",
+        "stats": {
+          "resource_type": "ore",
+          "gather_power": 3,
+          "gather_speed_ms": 1200
+        }
+      }
+    }
+  },
+  "woodcutting_axe": {
+    "icon": "woodcutting_axe.png",
+    "slot": "main_hand",
+    "tiers": {
+      "1": {
+        "id": 14010,
+        "name": "Common Woodcutting Axe",
+        "stats": {
+          "resource_type": "wood",
+          "gather_power": 1,
+          "gather_speed_ms": 1200
+        }
+      },
+      "2": {
+        "id": 14011,
+        "name": "Uncommon Woodcutting Axe",
+        "stats": {
+          "resource_type": "wood",
+          "gather_power": 1,
+          "gather_speed_ms": 1200
+        }
+      },
+      "3": {
+        "id": 14012,
+        "name": "Rare Woodcutting Axe",
+        "stats": {
+          "resource_type": "wood",
+          "gather_power": 1,
+          "gather_speed_ms": 1200
+        }
+      },
+      "4": {
+        "id": 14013,
+        "name": "Epic Woodcutting Axe",
+        "stats": {
+          "resource_type": "wood",
+          "gather_power": 2,
+          "gather_speed_ms": 1200
+        }
+      },
+      "5": {
+        "id": 14014,
+        "name": "Legendary Woodcutting Axe",
+        "stats": {
+          "resource_type": "wood",
+          "gather_power": 2,
+          "gather_speed_ms": 1200
+        }
+      },
+      "6": {
+        "id": 14015,
+        "name": "Unique Woodcutting Axe",
+        "stats": {
+          "resource_type": "wood",
+          "gather_power": 3,
+          "gather_speed_ms": 1200
+        }
+      }
+    }
+  }
+}

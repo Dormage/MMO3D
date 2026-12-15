@@ -21,7 +21,7 @@ var _rng := RandomNumberGenerator.new()
 
 
 func _ready() -> void:
-	if Engine.is_editor_hint() or not enabled:
+	if Engine.is_editor_hint() or not enabled or RegionState.inventory.remote:
 		return
 	if OS.get_cmdline_user_args().has("--nopop"):
 		print("NOPOP skipped_spawner=%s" % name)

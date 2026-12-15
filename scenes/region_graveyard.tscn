@@ -1,7 +1,9 @@
-[gd_scene load_steps=3 format=3]
+[gd_scene load_steps=4 format=3]
 
 [ext_resource type="Script" path="res://scripts/region_map.gd" id="1_region"]
 [ext_resource type="Script" path="res://scripts/monster_field.gd" id="2_monsters"]
+
+[ext_resource type="Script" path="res://scripts/population_field.gd" id="3_bosses"]
 
 [node name="Map" type="Node3D"]
 script = ExtResource("1_region")
@@ -15,7 +17,7 @@ spawn_search_radius = 60.0
 nav_carve_solids = false
 hide_material_patterns = PackedStringArray("platformgrass", "drygrass")
 snap_fragments = true
-snap_meshes = PackedStringArray("SM_Vegetation", "SM_Props")
+snap_meshes = PackedStringArray("SM_Props")
 water_extend_enabled = false
 water_extend_scale = 2.0
 water_extend_cells = 160
@@ -31,3 +33,7 @@ nav_glb_path = "res://assets/worlds/graveyard/nav_graveyard.glb"
 
 [node name="Monsters" type="Node3D" parent="."]
 script = ExtResource("2_monsters")
+
+[node name="GraveyardMonsters" type="Node3D" parent="."]
+script = ExtResource("3_bosses")
+roster_path = "res://data/graveyard_monsters.json"

@@ -1,0 +1,62 @@
+{
+  "region": "desert",
+  "placement": "pools",
+  "actors": [
+    {
+      "key": "dune_reaver",
+      "name": "Dune Reaver",
+      "glb": "res://assets/models/monsters/dune_reaver.glb",
+      "scale": 0.54,
+      "height": 2.29,
+      "radius": 0.82,
+      "health": 80,
+      "speed": 1.35,
+      "wander": 3,
+      "count": 20,
+      "attack_chance": 0.0,
+      "respawnSeconds": 15
+    },
+    {
+      "key": "golem1",
+      "name": "Golem 1",
+      "glb": "res://assets/models/monsters/golem1.glb",
+      "height": 2.13,
+      "radius": 0.86,
+      "health": 180,
+      "speed": 1.35,
+      "wander": 4,
+      "count": 3,
+      "attack_chance": 0.0,
+      "scale": 0.7,
+      "respawnSeconds": 15
+    },
+    {
+      "key": "golem2",
+      "name": "Purple Golem",
+      "glb": "res://assets/models/monsters/golem2.glb",
+      "height": 2.62,
+      "radius": 0.86,
+      "health": 180,
+      "speed": 1.35,
+      "wander": 4,
+      "count": 3,
+      "attack_chance": 0.0,
+      "scale": 0.7,
+      "respawnSeconds": 15
+    },
+    {
+      "key": "golem3",
+      "name": "Golem 3",
+      "glb": "res://assets/models/monsters/golem3.glb",
+      "height": 2.58,
+      "radius": 0.86,
+      "health": 180,
+      "speed": 1.35,
+      "wander": 4,
+      "count": 3,
+      "attack_chance": 0.0,
+      "scale": 0.7,
+      "respawnSeconds": 15
+    }
+  ]
+}

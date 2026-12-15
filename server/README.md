@@ -1,0 +1,180 @@
+# MMO3D2 accounts and movement server
+
+The Java 21 server refreshes all six maps before starting the game loop. It supports a local multiplayer mode and a standalone console. The legacy project stays independent. The build reuses Java-WebSocket 1.5.7, SQLite JDBC 3.46.1.0, Gson 2.11.0 and SLF4J 2.0.16 from the local Gradle cache or retrieves them from Maven Central using curl.
+
+## Online play
+
+Run `./server/run.sh --online` from the MMO3D2 root. Wait for the WebSocket startup message, then launch one or more game windows in separate terminals.
+
+```sh
+./run_game.sh --online
+./run_game.sh --online --region=wetlands
+```
+
+Choose **Create account** on first use. Account and character names accept 3–24 ASCII letters, numbers or underscores. Use a separate test password for local play. New accounts start with a character named after the account in Walled Town. Select a character and press **Enter world**, or create another in Walled Town or Living Wetlands. There are eight slots per account. A character can have only one active session. Use **Sign out** to return to login.
+
+The selected character determines the region and saved position. The launch flag only selects the initial scene and preferred region for creation. Selecting a character in another region transfers the open connection across the scene reload. For multiplayer testing, enter with two different characters in the same region. Click to move, use WASD for short directional requests or Escape to stop. Launch without flags for local gameplay.
+
+The listener binds to 127.0.0.1 only. To change port, use `./server/run.sh --online 9090` and `./run_game.sh --server=ws://127.0.0.1:9090`. Local WebSocket traffic is unencrypted. Players in the same region see equipment changes. The server resolves online combat. Online sessions never load or upload the offline inventory file.
+
+### Persistence
+
+The server creates `server/data/mmo3d.sqlite` separately from the legacy database. Existing 2D accounts and characters are not imported. Passwords use the legacy salted PBKDF2 format. The server checkpoints changed positions every 200 ticks in one transaction, on disconnect and on orderly shutdown. It saves the character's region and both endpoints of the current navigation edge with millimetre progress. Login validates the saved edge against the refreshed map and restores a stationary character. A missing edge falls back to its valid start, or the region spawn if the start is gone. An abrupt shutdown can lose movement since the last checkpoint.
+
+### Inventory and equipment
+
+The first online entry seeds a separate 28-slot bag for each character, including a main hand, starter equipment and crafting materials. Open the inventory with **I**. Drag items to move, swap, merge or equip them. Right-click for quick actions. Split stacks through the inventory and recover nearby drops with **L**. A main hand must remain equipped. Two-handed replacements return the shield to the bag or fail if there is no space.
+
+The server checks the authenticated character, revision, item instance, compatible slot and capacity before committing. A single conditional SQLite update to `character_inventory` covers the bag, worn gear, vault, balances, quest state and private drops. Changes are acknowledged after commit. Drops remain recoverable for 90 seconds across reconnects and require proximity on the same navigable surface. Server-side station checks use exported service positions.
+
+The bank, blacksmith, Black Market, crafting, refining and Hunter turn-in use the same transaction boundary. Monster rewards use private, persistent ground drops with a 90-second expiry. The server reads `../data/equipment.json` and `inventory.json` at startup. Run `python3 tools/export_inventory.py` from the project root after changing starter items, materials or offers.
+
+The existing binary WebSocket envelope carries UTF-8 JSON inventory commands (0x020F), with an empty body for resync. Only the owner receives full inventory (0x8201) and nearby drop IDs (0x8214). Equipment updates (0x8203) share worn slots with regional peers. To verify the Java/Godot boundary, run `./server/test.sh` then `godot --headless --path . --script tests/test_inventory_protocol.gd -- --nopop` from the project root.
+
+### Shared auction house
+
+Visit the Walled Town auctioneer to place bids or sales, fill listings and cancel your own orders. Online characters share one SQLite order book. The standalone offline game keeps its sample listings. Online startup automatically moves backed player orders out of previous MMO3D2 inventory snapshots and discards synthetic offers. The migration runs inside one transaction and can be repeated without duplicating orders.
+
+A sale reserves the selected item quantity. A bid reserves the full limit price times the quantity from carried gold. Orders match the same item and tier at the best resting price, then oldest order ID. The buyer receives any price improvement immediately. Characters cannot fill their own orders. Up to 96 open orders are allowed per character. Orders remain open until filled or cancelled. A cancellation returns only remaining escrow. A full buyer cannot receive a fill and a full seller may need to free a slot to cancel.
+
+Each trade updates all participating character inventories, `auction_orders` and `auction_fills` in one SQLite transaction. Offline characters see settlement on their next login. Online owners receive updated inventories immediately. The server sends the initial book and subsequent changes using AUCTION_LISTINGS (0x820F), in batches of at most 128 rows. A zero remaining count removes a listing. Each viewer gets a personal ownership flag without other players' character or item-instance IDs.
+
+To test two real clients, start a dedicated server with an empty database using `JAVA_TOOL_OPTIONS=-Dmmo.data=build/auction-test ./server/run.sh --online`. Run these commands in separate terminals at about the same time from the project root.
+
+```sh
+godot --headless --path . --script tests/test_shared_auction.gd -- --online --seller
+godot --headless --path . --script tests/test_shared_auction.gd -- --online
+```
+
+### Account protocol
+
+LOGIN_REQUEST retains the 2D username and password encoding (two UTF-8 strings with unsigned 16-bit byte lengths). REGISTER_REQUEST (0x0005) uses the same payload. LOGIN_RESPONSE retains the success byte, message and server tick. Success also sends CHARACTER_LIST (0x8002) with a message, u8 count and entries containing i32 character ID, name and u8 region. CREATE_CHARACTER (0x0006) carries a name and region (1 town, 2 wetlands). ENTER_WORLD_REQUEST takes only an i32 character ID. The server resolves ownership and location from SQLite.
+
+### Region travel
+
+Use the Walled Town teleporter to reach Living Wetlands, Floating Island, Graveyard, Ashkari Bazaar or Second City. Fairy Brenda at each return gate takes you back to town. Each gate has a fixed position in the exported map. Edit regional anchors in `scripts/town_services.gd` and town placement in `scripts/town_furniture.gd`. Only the approach point is calculated from walkable surfaces.
+
+TELEPORT_REQUEST (0x0305) carries two u8 region codes for origin and destination. Codes 1 through 6 correspond to town, wetlands, island, graveyard, desert and ruins2. The game loop checks the current region, route and distance to service 108, then saves the destination region and stationary spawn together in SQLite before changing the live player. Sign back in to resume in the saved region.
+
+ZONE_UPDATE (0x8501) sends the region code and three positions in signed i32 millimetres (X, height, Z) for arrival, gate and approach. A zero code carries a rejection message. The client keeps its socket through the scene change. After a successful transfer the server waits for ZONE_READY (0x0308, u8 region) before accepting movement. Online play disables local region shortcuts.
+
+### Online monsters
+
+The server reads [monsters.json](monsters.json) at startup. Floating Island has 16 slots, Graveyard 37, Living Wetlands 15 and the Ashkari Bazaar outskirts 29. Townsfolk still spawn locally.
+
+Each group sets its live count, wander distance, aggro radius, leash and respawn delay. Zero aggro means passive. [Authored sites](../data/monster_sites.json) are [X, Z] pairs in metres shared with offline Godot. The server resolves height on the exported reachable floor and reserves distinct homes before placing procedural groups. Unlisted groups use a [X, height, Z] center or a deterministic reachable area. Restart the server after changing the rosters or sites. Each pool needs more sites than live slots.
+
+Reavers and all three golem variants share the dunes southeast of the south gate. Ice Queens occupy the southern island, Aetherlings the north. The Graveyard has Rimefang to the northwest, vampires west, serpents northeast and crocodiles south.
+
+The simulation picks a random free home per life. Monsters wander on navigation edges, follow nearby players in their region and return home when the target leaves or breaks leash. A lethal server hit retires the life ID before rolling rewards. The slot stays empty through cooldown and the next life gets a new ID. Restarting the process repopulates the maps. Clients cannot submit damage, death or reward rolls.
+
+MONSTER_SNAPSHOT (0x8108) sends a shared regional roster at 10 Hz and on entry. Each frame has an i64 tick, u16 count and records of i32 monster ID, target character ID (0 for none), X, height and Z in millimetres, then a length-prefixed UTF-8 species key. Godot interpolates these actors separately from offline combat actors.
+
+### Online combat
+
+The server uses the 3D equipment and ability catalogs. [Monster builds](monster_builds.json) carry over the 2D wolf, goblin, orc and three golem loadouts with reduced health and defense for the Bazaar outskirts. Skeleton uses the base skeleton build and Mushroom King uses the heavy fungus build. Other creatures keep their 3D health and attack profiles. The server prioritizes a ready weapon skill for equipped monsters, then uses their basic attack.
+
+Click a monster or use **1** to choose a nearby target. Auto attacks continue while the server has a valid target. Use **2–7** for the equipped weapon, off-hand, helmet, chest, leg and boot abilities. **Esc** disengages. Manual movement cancels combat pursuit and casting. Use **L** near defeated enemies to collect loot. The killing character receives the private drops, including Hunter quest materials. Three seconds after a PvE defeat, the character returns to the current region landing.
+
+Press **J** near another character to challenge the nearest player. **F6** accepts an incoming challenge and **F7** declines. Requests expire after 15 seconds. Accepted duels target the opponent automatically. Press **J** to retarget after moving. Leaving the region, disconnecting or moving more than 30 metres from the starting point ends the duel. A decisive duel restores both players and clears their cooldowns. PvP requires a mutually accepted duel on these maps.
+
+The simulation uses 10 ms ticks and evaluates combat every five ticks. ATTACK_TARGET_REQUEST (0x0401) carries a signed i32 monster ID, zero to disengage or a negative character ID for an active duel opponent. USE_GEAR_SKILL_REQUEST (0x0405) carries a u8 slot and two signed i16 facing components for directional movement. DUEL_REQUEST (0x0407) carries an i32 opponent ID. DUEL_RESPONSE (0x0408) adds a u8 acceptance flag. Only the server selects the ability from the authenticated inventory, checks range and navigation, resolves hits, advances effects, awards drops and starts respawns.
+
+COMBAT_UPDATE (0x8401) carries UTF-8 JSON with regional HP, targets, casts, timed effects and presentation events plus personal cooldown and invitation state. Large updates use ordered COMBAT_FRAGMENT (0x840F) prefixes. The client uses its movement clock for playback. HP and remaining restart-safe cooldown and revival deadlines are saved with movement in SQLite. Current targets, casts and temporary effects do not persist across logout.
+
+### Movement protocol
+
+The legacy WebSocket transport, registry, binary packet codec and checksum are reused. The 3D session and snapshot payloads are specific to MMO3D2. All numbers are big endian. MOVE_TO_REQUEST retains two signed int32 millimetre coordinates. STOP_REQUEST (0x0102) has no payload. The connection determines character identity. Commands enter the game queue before touching the world.
+
+Every five ticks the server sends ENTER_WORLD_SNAPSHOT with the last processed request sequence in the header. Payload fields are tick (i64), recipient ID (i32), last request rejected (u8), count (u16), then one record per same-region character containing ID, X, height and Z (four i32 values) and moving (u8). Full snapshots also convey departures. Godot interpolates both local and remote actors with an approximately 80 ms buffer and holds the last sample during stalls.
+
+Run `./server/test.sh` for Java tests using disposable SQLite storage. Run `godot --headless --path . --script tests/test_account_window.gd` for an offline UI and packet check. The live integration tests below register new test accounts. Start a dedicated server from the project root using `JAVA_TOOL_OPTIONS=-Dmmo.data=build/login-test ./server/run.sh --online` to isolate those accounts.
+
+```sh
+godot --headless --path . --script tests/test_online_inventory.gd -- --online
+godot --headless --path . --script tests/test_online_travel.gd -- --online
+godot --headless --path . --script tests/test_online_monsters.gd -- --online --region=wetlands
+godot --headless --path . --script tests/test_online_combat.gd -- --online --region=wetlands
+godot --headless --path . --script tests/test_online_duel.gd -- --online
+godot --headless --path . --script tests/test_network_movement.gd -- --online
+godot --headless --path . --script tests/test_network_movement.gd -- --online --region=wetlands --nopop
+```
+
+## Offline commands from the MMO3D2 root
+
+```sh
+./server/run.sh --demo
+./server/run.sh
+./server/test.sh
+./server/test.sh --replay
+```
+
+All server modes require an imported Godot project. Use the same Godot 4.7.2 executable as the game or set GODOT to its absolute path. On a fresh checkout run Godot with `--headless --import` in the project root once. The Java-only tests use the published maps. The optional replay also runs Godot.
+
+## Movement
+
+The demo walks a player to Eye Flower in Living Wetlands and exits on arrival. For interactive use, run `./server/run.sh` and enter these commands one at a time. Wait between status checks to watch the position change.
+
+```text
+spawn 1 wetlands
+move 1 -11.25 -4.75
+status 1
+stop 1
+status 1
+quit
+```
+
+Use `spawn 2 town` for Walled Town. Players live in memory for one session. The console queues commands on the Java game loop. The console has no listener.
+
+A MoveRequestedEvent carries a player ID and destination X/Z in metres. The server uses the player's region and current surface, resolves the destination to a unique half-metre cell centre and plans a legal route. Invalid, ambiguous and unreachable destinations leave the current plan intact. Snapshot height is in millimetres.
+
+The legacy event queue and processor handle timed events and child events. Each MovementTickEvent schedules an advance for each moving player. The simulation runs at 100 ticks per second with a horizontal budget of 40 mm per tick (4 m/s). Elevation follows the current edge. Stops preserve partial progress and redirects can reverse along the edge. Movement ownership controls replacement priority and the sequence tracks plan changes.
+
+## Startup and cache
+
+OfflineServer calls NavigationBootstrap.start before starting the game loop. It returns an immutable region registry. Each start launches six headless Godot exports, even when all input fingerprints match. A lock prevents concurrent exporters from sharing a working directory. Godot loads the game with a temporary inventory so service footprints are present. No player save or legacy files are needed.
+
+* The adjacent .sha256 files fingerprint the listed source assets and scripts, not the output bytes. A new or changed fingerprint forces the corresponding Godot scene and navigation rebake. Keep sourceDigest in sync with any new geometry inputs. The exporter itself runs every time.
+* New files are staged under build. All maps must export and pass structural and gate validation before publication. Files.mismatch compares every byte with maps/<region>.nav. A matching file keeps its timestamp. A changed file is atomically replaced on the same filesystem. Publication is atomic per file, not a transaction across the directory.
+* Startup stops on export or validation failure. See build/<region>.log. A missing or corrupt cached map is replaced from the validated candidate. Rendering-only changes can leave the navigation output identical.
+* Keep all six map files and input fingerprints together.
+
+## Coordinates and geometry
+
+One gameplay unit currently equals one metre. WorldPosition X/Y map to Godot X/Z. Heights are Godot Y. All three are signed millimetres. Origin is Godot (0,0,0). A navigation cell is 500 mm, independent of WorldCoord.TILE_SCALE. Never substitute a legacy tile index for a grid coordinate.
+
+The exporter slices convex navigation polygons along both axes. It follows shared indexed edges, projects the resulting cell centres onto nearby floor collision and tests capsule clearance against solid obstacles. The Wetlands also exclude submerged points and keep clearance on both sides of the surveyed rails. The same horizontal cell can have multiple heights. The map loader verifies reciprocal cardinal edges, unit steps and a maximum 500 mm rise. Diagonal movement needs both orthogonal routes to reach the same floor. The pathfinder penalizes edges next to obstacles. It searches only the sampled graph. Godot gap links are recorded for diagnostics and never grant movement by themselves.
+
+NAV1 is big endian. It contains magic, a length-prefixed ASCII region id, cell size, spawn, service count and id/point pairs, surface count and surface records, then link count and link records. Integers are signed 32-bit. Points are X, horizontal Y, height. Each surface has grid X, grid Y, elevation and four zero-based neighbour ids (+X, -X, +Y, -Y). Missing edges are -1. Each link has two points and a one-byte bidirectional flag.
+
+Use surface for a specific cell and height tolerance. Ambiguous results return -1. Use nearest for bounded projection of known anchors. Never accept a client-supplied surface or height as authoritative. Keep the current surface on the server and verify reachability from it. IDs are local to one export. Use one MovementPathfinder per single-threaded game loop. findPath returns both endpoints or an empty list for invalid, disconnected or over-budget queries. Returned samples are discrete waypoints. No smoothing, user input, timing, combat range or network decisions are made here.
+
+## Verification
+
+Movement tests cover event ordering, duplicate ticks, rejected requests, stops, redirects and travel to the route endpoints on both maps. The fixture tests exercise stacked surfaces, blocked corners, unreachable floors, malformed staging files and unchanged or changed cache entries. Real-map tests check repeatable legal paths, rejected invalid queries and mid-bridge heights. Replay loads the Java waypoints into the actual Godot player controller and rejects local replanning, stalls or missed endpoints. The player is repositioned only to initialize each independent route. Ambient crowd processing is paused during replay. Town service colliders stay active.
+
+The 24 town walks cover eight services and four outer destinations in both directions. The 22 Wetlands walks cover four bridge crossings, four spawn-to-bank routes and three landmarks in both directions. These are sample routes, not exhaustive collision proof. Very narrow passages and automatic gap links can be unavailable on this conservative grid. The other four regions have gate-route coverage. Dynamic obstacles are outside these tests.
+
+### Multiplayer combat checks
+
+Run these commands from the 3D project root. The Java suite runs two-player T3 and T6 encounters on the island navigation map. The fixture command creates a separate disposable database with predictable test logins. Use an isolated development server only.
+
+```sh
+./server/test.sh
+cd server
+. ./deps.sh
+fixtures=$(java -cp "$CP" com.example.mmo.application.BossTest --fixtures) || exit 1
+JAVA_TOOL_OPTIONS="-Dmmo.data=$fixtures" ./run.sh --online 18246
+```
+
+In a second terminal at the project root, run one headless Godot scene with two independent WebSocket sessions per encounter.
+
+```sh
+godot --headless --path . --script tests/test_online_boss.gd -- --server=ws://127.0.0.1:18246 --fight=controls
+godot --headless --path . --script tests/test_online_boss.gd -- --server=ws://127.0.0.1:18246 --region=graveyard --fight=rimefang
+for boss in prismarch azure_dragon eclipse_seraph; do
+    godot --headless --path . --script tests/test_online_boss.gd -- --server=ws://127.0.0.1:18246 --region=island --fight="$boss"
+done
+```
+
+Check for FIGHT_OK and any script errors. The duel checks movement cancellation, enemy interruption, stun and a three-metre push. Rimefang’s Frost Eruption checks the same windup and release tick on both connections. During the one-second windup, leave the 3.35 m circle or interrupt the cast. At release, each living player in range with clear line of sight takes one mitigated hit. The island boss runs exercise longsword and great bow combinations. Start with fresh fixtures for repeatable starting positions and cooldowns.
