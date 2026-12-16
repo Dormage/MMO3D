@@ -1,0 +1,19 @@
+[remap]
+
+importer="mp3"
+type="AudioStreamMP3"
+uid="uid://coi54ir8v2ykg"
+path="res://.godot/imported/Caravan of Salt Wind.mp3-5e6d155c9554492d840e797e94b6a644.mp3str"
+
+[deps]
+
+source_file="res://assets/audio/legacy/sobioor/Caravan of Salt Wind.mp3"
+dest_files=["res://.godot/imported/Caravan of Salt Wind.mp3-5e6d155c9554492d840e797e94b6a644.mp3str"]
+
+[params]
+
+loop=false
+loop_offset=0
+bpm=0
+beat_count=0
+bar_beats=4

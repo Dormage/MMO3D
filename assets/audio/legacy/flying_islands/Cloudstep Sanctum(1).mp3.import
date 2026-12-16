@@ -1,0 +1,19 @@
+[remap]
+
+importer="mp3"
+type="AudioStreamMP3"
+uid="uid://boots21tqrlwb"
+path="res://.godot/imported/Cloudstep Sanctum(1).mp3-917aae9e575975b10e0a2939bb653783.mp3str"
+
+[deps]
+
+source_file="res://assets/audio/legacy/flying_islands/Cloudstep Sanctum(1).mp3"
+dest_files=["res://.godot/imported/Cloudstep Sanctum(1).mp3-917aae9e575975b10e0a2939bb653783.mp3str"]
+
+[params]
+
+loop=false
+loop_offset=0
+bpm=0
+beat_count=0
+bar_beats=4

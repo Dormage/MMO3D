@@ -1,0 +1,7 @@
+# Legacy client sound
+
+The music, footsteps, combat and UI sounds come from MMO revision `4bd077e`, under `client/assets/audio`. The two six-track sets called `starter_forest` and `memento_mori` are byte-for-byte copies of `starter_town`, so the 3D client shares one copy. Both versions of each song are distinct recordings. Map assignments and the mix are in `scripts/game_audio.gd`.
+
+The fifteen attack sounds in `weapons` come from the separate procedural weapon prototype set (44.1 kHz mono PCM). Replace a clip with the same weapon ID and suffix `_attack.wav` to update it. Skill status sounds use the original shared buff and debuff cues. The single-f spelling of `player_debuf.wav` matches the source.
+
+Run `godot --headless --script tests/legacy_audio.gd -- --temporary-bag` after import to check the mixer and playlist mappings.

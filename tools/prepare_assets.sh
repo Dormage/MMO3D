@@ -3,7 +3,7 @@
 # Check the working tree directly so a complete offline copy needs no Git.
 asset_pointer() {
     find assets -type f -size -1024c \( -name '*.glb' -o -name '*.png' -o -name '*.jpg' \
-        -o -name '*.wav' -o -name '*.ogg' -o -name '*.blend' -o -name '*.zip' \) \
+        -o -name '*.wav' -o -name '*.ogg' -o -name '*.mp3' -o -name '*.blend' -o -name '*.zip' \) \
         -exec grep -l '^version https://git-lfs\.github\.com/spec/v1' {} + | head -n 1
 }
 

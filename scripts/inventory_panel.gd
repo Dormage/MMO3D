@@ -166,9 +166,11 @@ func _input(e: InputEvent) -> void:
 func _open_journal() -> void:
 	if panel.visible:
 		_toggle()
+	GameAudio.cue("ui/menu_open")
 	journal.open()
 
 func _toggle() -> void:
+	GameAudio.cue("ui/menu_open")
 	panel.visible = not panel.visible
 	toggle.visible = not panel.visible
 	journal_button.visible = toggle.visible

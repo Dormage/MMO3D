@@ -42,6 +42,8 @@ func reset_online() -> void:
 func receive_snapshot(data: Dictionary) -> void:
 	if not snapshot.is_empty() and data.rev <= snapshot.rev:
 		return
+	if snapshot.get("rev",-1) >= 0 and snapshot.slots != data.slots:
+		GameAudio.cue("ui/item_move")
 	snapshot = data.duplicate(true)
 	snapshot_changed.emit()
 

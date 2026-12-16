@@ -309,6 +309,8 @@ func _approach(delta: float, here: Vector3, there: Vector3) -> void:
 
 func _receive_hit(damage: int, source: PopulationActor = null) -> void:
 	var loss: int = skills.incoming(damage)
+	if loss > 0:
+		GameAudio.impact(true)
 	if source and source.species=="veyl" and not source.strike.local_nova and sun_left<=0:
 		source.health = mini(source.max_health,source.health+floori(mini(health,loss)*.5))
 	health = maxi(0, health - loss)

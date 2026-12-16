@@ -277,6 +277,7 @@ func _apply(key: String, count := 1, cap := 1000, seconds := 0.0) -> void:
 		seconds = row.duration_ms / 1000.0
 	var interval := 3.0 if key == "curse_dot" else (0.5 if key == "ramp_run" else 1.0)
 	var old: Dictionary = group.get(key, {})
+	GameAudio.effect(row.target != "enemy",row.target == "enemy")
 	if key == "poison_stack":
 		seconds = float(old.get("tick",interval)) + mini(cap, stacks(key)+count) - 1
 	if key == "measured_swing":
@@ -512,6 +513,7 @@ func strike(key: String) -> void:
 		outgoing += 180 + 20 * _block_tier
 	if not basic and buffs.erase("blink_focus"):
 		outgoing += 20
+	GameAudio.impact(false)
 	var hits := 3 if id in ["impale", "auto_attack_trident"] else 1
 	for i in hits:
 		if battle.target == null:

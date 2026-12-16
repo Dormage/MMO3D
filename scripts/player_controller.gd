@@ -1341,6 +1341,7 @@ func play_gather(kind: String, seconds: float, elapsed: float) -> void:
 func play_attack(spell := "", seconds := 0.0) -> void:
 	if _ap == null or _attacking or defeated:
 		return
+	GameAudio.attack(self)
 	# Replaying an older server cast must never send STOP over a newer move.
 	if network == null:
 		cancel_path()

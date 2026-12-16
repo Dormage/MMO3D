@@ -59,7 +59,10 @@ func _physics_process(delta: float) -> void:
 	if net.retry_until:
 		return
 	while not net.combat_frames.is_empty() and net.combat_frames.front().tick <= net.clock:
-		last_frame = net.combat_frames.pop_front()
+		var next: Dictionary = net.combat_frames.pop_front()
+		if not last_frame.is_empty() and resume_generation == net.resumed:
+			_compare_effects(last_frame,next,net.self_id)
+		last_frame = next
 		_apply_frame(net,last_frame)
 	if last_frame.is_empty():
 		return
@@ -134,6 +137,30 @@ func _physics_process(delta: float) -> void:
 			fx.windup(id,int(cast.key.right(1)),1-left/seconds,left,enemy)
 		elif actor._is_bow and enemy:
 			fx.shoot("basic",int(cast.key.right(1)),enemy,(1-left/seconds-.31)/.69)
+
+# Compare buffered frames, never rendered frames. Initial snapshots, retargets
+# and reconnects must not retrigger every previously active effect.
+func _compare_effects(before: Dictionary, after: Dictionary, self_id: int) -> void:
+	var me := str(self_id)
+	if not before.heroes.has(me) or not after.heroes.has(me):
+		return
+	_effect_audio(before.heroes[me],after.heroes[me],true)
+	var victim: int = after.heroes[me].target
+	if victim == 0 or before.heroes[me].target != victim:
+		return
+	var group := "heroes" if victim < 0 else "monsters"
+	var id := str(absi(victim))
+	if before[group].has(id) and after[group].has(id):
+		_effect_audio(before[group][id],after[group][id],false)
+
+func _effect_audio(before: Dictionary, after: Dictionary, own: bool) -> void:
+	var previous: Dictionary = before.get("effects",{})
+	var active: Dictionary = after.get("effects",{})
+	for key in active:
+		if previous.has(key) and previous[key].count >= active[key].count:
+			continue
+		var harmful: bool = skills.definitions.get(key,{}).get("target","self") == "enemy"
+		GameAudio.effect(own,harmful)
 
 func _statuses(state: Dictionary, now: float) -> Dictionary:
 	var result := {}
@@ -268,6 +295,8 @@ func _event(net: Node, ev: Array) -> void:
 	if kind == "duel_hit":
 		var victim := _hero(net,ev[2])
 		if victim:
+			if amount > 0 and (victim == player or actor == player):
+				GameAudio.impact(victim == player)
 			PassiveFX.playback(_fx(victim),"defend")
 			_recoil(victim)
 			hud.number(victim.global_position+Vector3.UP*2,amount,victim==player)
@@ -286,6 +315,8 @@ func _event(net: Node, ev: Array) -> void:
 		hud.interruption(enemy)
 		return
 	if kind == "hit" and enemy:
+		if actor == player and amount > 0:
+			GameAudio.impact(false)
 		_recoil(enemy)
 		hud.number(enemy.global_position+Vector3.UP*enemy.model_height,amount,false)
 		if enemy._emote_time <= 0:
@@ -313,6 +344,8 @@ func _event(net: Node, ev: Array) -> void:
 		"interrupted":
 			hud.interruption(actor)
 		"hurt":
+			if actor == player and amount > 0:
+				GameAudio.impact(true)
 			_recoil(actor)
 			hud.number(actor.global_position+Vector3.UP*2,amount,true)
 			PassiveFX.playback(fx,"defend")

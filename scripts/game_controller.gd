@@ -145,6 +145,7 @@ func _ready() -> void:
 	if map == null or player == null:
 		push_error("game_controller: Map/Player missing")
 		return
+	GameAudio.enter(RegionState.current_id(),player)
 	RegionState.loading_stage("Preparing", 75)
 	var endpoint := RegionState.server_address()
 	if not endpoint.is_empty():

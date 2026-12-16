@@ -1,0 +1,19 @@
+[remap]
+
+importer="mp3"
+type="AudioStreamMP3"
+uid="uid://ca0qs2njesxto"
+path="res://.godot/imported/Graveyard of the Fallen(1).mp3-f1b910311936f2a7858a7cd6ad208b70.mp3str"
+
+[deps]
+
+source_file="res://assets/audio/legacy/starter_town/Graveyard of the Fallen(1).mp3"
+dest_files=["res://.godot/imported/Graveyard of the Fallen(1).mp3-f1b910311936f2a7858a7cd6ad208b70.mp3str"]
+
+[params]
+
+loop=false
+loop_offset=0
+bpm=0
+beat_count=0
+bar_beats=4

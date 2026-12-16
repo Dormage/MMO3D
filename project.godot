@@ -17,6 +17,7 @@ config/features=PackedStringArray("4.7", "GL Compatibility")
 [autoload]
 
 Atmosphere="*res://scripts/env.gd"
+GameAudio="*res://scripts/game_audio.gd"
 RegionState="*res://scripts/region_state.gd"
 
 [display]

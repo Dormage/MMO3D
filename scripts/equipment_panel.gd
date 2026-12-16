@@ -112,6 +112,7 @@ func _input(event: InputEvent) -> void:
 
 
 func _toggle() -> void:
+	GameAudio.cue("ui/menu_open")
 	panel.visible = not panel.visible
 	if panel.visible:
 		refresh_loot()

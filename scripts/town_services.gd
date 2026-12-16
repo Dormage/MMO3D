@@ -224,6 +224,7 @@ func handle(event: InputEvent) -> bool:
 	return false
 
 func _open(id: int) -> void:
+	GameAudio.cue("ui/bell00")
 	target = 0
 	if game.combat:
 		game.combat.cancel()

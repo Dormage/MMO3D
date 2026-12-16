@@ -1,0 +1,19 @@
+[remap]
+
+importer="mp3"
+type="AudioStreamMP3"
+uid="uid://c0sr4u6sff2v4"
+path="res://.godot/imported/Cloudborne Ruins(1).mp3-5eca22fd6b56f94e853a2857f39fb523.mp3str"
+
+[deps]
+
+source_file="res://assets/audio/legacy/flying_islands/Cloudborne Ruins(1).mp3"
+dest_files=["res://.godot/imported/Cloudborne Ruins(1).mp3-5eca22fd6b56f94e853a2857f39fb523.mp3str"]
+
+[params]
+
+loop=false
+loop_offset=0
+bpm=0
+beat_count=0
+bar_beats=4

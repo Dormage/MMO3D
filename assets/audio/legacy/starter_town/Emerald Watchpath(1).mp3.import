@@ -1,0 +1,19 @@
+[remap]
+
+importer="mp3"
+type="AudioStreamMP3"
+uid="uid://bdc13m8xih8tk"
+path="res://.godot/imported/Emerald Watchpath(1).mp3-d8e117cc234d3f8ff939b8839c1d6f4a.mp3str"
+
+[deps]
+
+source_file="res://assets/audio/legacy/starter_town/Emerald Watchpath(1).mp3"
+dest_files=["res://.godot/imported/Emerald Watchpath(1).mp3-d8e117cc234d3f8ff939b8839c1d6f4a.mp3str"]
+
+[params]
+
+loop=false
+loop_offset=0
+bpm=0
+beat_count=0
+bar_beats=4

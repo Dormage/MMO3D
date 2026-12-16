@@ -1,0 +1,95 @@
+extends SceneTree
+# Run with godot --headless --script tests/legacy_audio.gd -- --temporary-bag
+class Walker extends CharacterBody3D:
+	var _current_clip := "Idle"
+	var defeated := false
+	var equipment := {}
+
+func _initialize() -> void:
+	call_deferred("_test")
+
+func _test() -> void:
+	var sound = root.get_node("GameAudio")
+	var player := Walker.new()
+	root.add_child(player)
+	sound._focus(true)
+	var capture := AudioEffectCapture.new()
+	capture.buffer_length = 2.0
+	AudioServer.add_bus_effect(0,capture)
+	sound.enter("lobby")
+	assert(sound.music.playing)
+	await create_timer(1.0).timeout
+	var samples := capture.get_buffer(capture.get_frames_available())
+	AudioServer.remove_bus_effect(0,AudioServer.get_bus_effect_count(0)-1)
+	var peak := 0.0
+	for sample in samples:
+		peak = maxf(peak,sample.length())
+	print("Lobby mixed peak ",peak)
+	assert(peak > 0.0001)
+	var unique := {}
+	for entry in root.get_node("RegionState").regions:
+		sound.enter(entry.id,player)
+		assert(sound.music.playing and sound.tracks.size()>0)
+		for track in sound.tracks:
+			assert(sound.music.stream.resource_path.ends_with(track+".mp3"))
+			assert(sound.music.stream.get_length()>1)
+			unique[track] = true
+			sound._advance()
+		assert(sound.index==0)
+	assert(unique.size()==14)
+	player._current_clip = "Walk"
+	sound._process(.01)
+	assert(sound.steps.playing and sound.steps.stream.loop)
+	player._current_clip = "Idle"
+	sound._process(.01)
+	assert(not sound.steps.playing)
+	sound.enter("sobioor",player)
+	var exploration = sound.music.stream
+	sound.impact(true)
+	assert(sound.music.stream.resource_path.ends_with("Dune Skirmish Loop.mp3"))
+	sound._process(6)
+	assert(sound.music.stream==exploration)
+	sound._focus(false)
+	assert(sound.music.stream_paused)
+	sound._focus(true)
+	assert(not sound.music.stream_paused)
+	sound.enter("town",player)
+	var town = sound.music.stream
+	var gear: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/equipment.json"))
+	for id in gear:
+		if gear[id].get("slot")!="main_hand" or id in ["pickaxe","woodcutting_axe"]:
+			continue
+		player.equipment.main_hand = [id,1]
+		sound.attack(player)
+		assert(sound.sounds.has("weapons/"+id+"_attack"))
+	assert(sound.music.stream == town)
+	for own in [false,true]:
+		sound.impact(own)
+		for harmful in [false,true]:
+			sound.effect(own,harmful)
+	for key in ["menu_open","bell00","item_move","click"]:
+		sound.cue("ui/"+key)
+	assert(sound.sounds.size()==26)
+	for stream in sound.sounds.values():
+		assert(stream.get_length()>0)
+	var combat = load("res://scripts/online_combat.gd").new()
+	combat.player = player
+	combat.skills = load("res://scripts/gear_skills.gd").new(combat)
+	var state := {"heroes":{"1":{"target":2}},"monsters":{"2":{"effects":{"bleed":{"count":1}}}}}
+	var added := state.duplicate(true)
+	added.monsters["2"].effects.bleed.count = 2
+	sound.last_played.clear()
+	combat._compare_effects(state,state,1)
+	assert(sound.last_played.is_empty())
+	combat._compare_effects(state,added,1)
+	assert(sound.last_played.keys()==["combat/enemy_debuff"])
+	combat.duel_label.free()
+	combat.gathering.free()
+	combat.free()
+	sound.music.stop()
+	for voice in sound.voices:
+		voice.stop()
+	await create_timer(.35).timeout
+	player.free()
+	print("PASS: playlists, combat resume, focus, walking, 26 cues")
+	quit()
