@@ -37,6 +37,8 @@ var sign_out: Button
 var region_code := 0
 var last_packet := 0
 var steering := false
+var last_steer := Vector3.ZERO
+var skill_sequence := -1
 var next_input := 0
 var status := Label.new()
 var connected := false
@@ -276,10 +278,6 @@ func _zone(seq: int, stream: StreamPeerBuffer) -> bool:
 	# WebSocket ordering puts all old-map frames before this message.
 	state.pending_online = {"socket":socket,"sequence":sequence,"travel":travelling,"arrival":arrival}
 	transferring = state.reload_game_scene()
-	if transferring and state.splash:
-		state.splash.layer = 120
-		state.splash.tray.show()
-		state.splash.update_stage("Entering " + str(state.regions[state.current].name), 100)
 	if not transferring:
 		state.pending_online = {}
 		state.select_by_id(REGIONS.find_key(region_code))
@@ -339,7 +337,10 @@ func _send(kind: int, body := PackedByteArray()) -> bool:
 	packet.put_u16(kind)
 	packet.put_u16(_checksum(body, kind, sequence))
 	packet.put_data(body)
-	return socket.send(packet.data_array) == OK
+	return _transmit(packet.data_array)
+
+func _transmit(packet: PackedByteArray) -> bool:
+	return socket.send(packet) == OK
 
 func duel_request(id: int, response := -1) -> void:
 	if not self_id or transferring or travel_sequence >= 0:
@@ -369,11 +370,17 @@ func combat_intent(slot: int, victim := 0) -> void:
 		body.put_32(victim)
 		_send(0x0401,body.data_array)
 	else:
-		var forward: Vector3 = player._pivot.global_basis.z
+		# A key turn and a skill can arrive before the next physics sample.
+		var keys: Vector3 = player.keyboard_heading()
+		if not keys.is_zero_approx() and not keys.is_equal_approx(player._consumed_keys) and (not steering or not keys.is_equal_approx(last_steer)):
+			steer(keys)
+		var forward: Vector3 = player.movement_heading()
 		body.put_u8(slot)
 		body.put_16(roundi(forward.x*1000))
 		body.put_16(roundi(forward.z*1000))
-		_send(0x0405,body.data_array)
+		if _send(0x0405,body.data_array):
+			skill_sequence = sequence
+			player.consume_walk_input()
 
 func move_to(goal: Vector3) -> bool:
 	if self_id == 0 or not goal.is_finite():
@@ -382,7 +389,11 @@ func move_to(goal: Vector3) -> bool:
 	body.big_endian = true
 	body.put_32(roundi(goal.x * 1000))
 	body.put_32(roundi(goal.z * 1000))
-	return _send(MOVE, body.data_array)
+	if not _send(MOVE, body.data_array):
+		return false
+	player._move_heading = (goal-player.global_position).slide(Vector3.UP).normalized()
+	steering = false
+	return true
 
 func stop() -> void:
 	steering = false
@@ -395,7 +406,8 @@ func steer(direction: Vector3) -> void:
 			stop()
 		return
 	var now := Time.get_ticks_msec()
-	if not steering or now >= next_input:
+	if not steering or now >= next_input or not direction.normalized().is_equal_approx(last_steer):
+		last_steer = direction.normalized()
 		steering = move_to(player.global_position + direction.normalized() * 1.25)
 		next_input = now + 100
 
@@ -472,14 +484,23 @@ func _receive(bytes: PackedByteArray) -> bool:
 		_entered()
 	self_id = identity
 	ack = seq
-	rejected = denied
+	# A rejected skill must not swallow a held walk. Ignore old replies
+	# once a newer click, key change or skill has superseded the request.
+	var skill_reply := seq == skill_sequence
+	if skill_reply:
+		if denied and seq == sequence:
+			player._consumed_keys = Vector3.ZERO
+	elif seq == sequence:
+		skill_sequence = -1
+	rejected = denied and not skill_reply
 	last_packet = Time.get_ticks_msec()
 	status.text = "Destination blocked" if rejected else ""
 	frames.append({"tick": tick, "points": positions, "active": walkers.has(identity), "walkers": walkers})
-	if frames.size() == 1 or tick - clock > 25:
+	# Retain a second of ordered snapshots for short stalls. Only resync on longer gaps.
+	if frames.size() == 1 or tick - clock > 100:
 		clock = tick - DELAY
 
-	while frames.size() > 8:
+	while frames.size() > 24:
 		frames.pop_front()
 	return true
 
@@ -515,7 +536,7 @@ func _physics_process(delta: float) -> void:
 		return
 	# Keep a short jitter buffer. Never extrapolate through a wall during a stall.
 	var buffered := float(frames.back().tick) - clock
-	var rate := clampf(1.0 + (buffered - DELAY + 2.0) * 0.02, 0.90, 1.10)
+	var rate := clampf(1.0 + (buffered - DELAY + 2.0) * 0.02, 0.90, 1.30 if buffered > 15 else 1.10)
 	clock = minf(clock + delta * 100.0 * rate, frames.back().tick)
 	if primary and not monsters.frames.is_empty():
 		monsters.render(get_parent(),clock,delta)
@@ -544,4 +565,4 @@ func _physics_process(delta: float) -> void:
 			if appearances.has(id):
 				remote.apply_inventory(appearances[id])
 		var actor: CharacterBody3D = player if id == self_id else peers[id]
-		actor.apply_server_position(pos, delta, a.walkers.has(id) and Time.get_ticks_msec() - last_packet < 250)
+		actor.apply_server_position(pos, delta, a.walkers.has(id) and Time.get_ticks_msec() - last_packet < 750)

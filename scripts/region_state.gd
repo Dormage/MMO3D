@@ -130,26 +130,92 @@ func reload_game_scene(scene_path: String = "res://game.tscn") -> bool:
 	# Set the guard before deferring, so repeated input cannot change the selected
 	# region or queue a second teardown during the remainder of this frame.
 	transition_in_progress = true
+	if scene_path == "res://game.tscn" and DisplayServer.get_name() != "headless":
+		if splash == null:
+			splash = preload("res://scripts/splash.gd").new()
+			add_child(splash)
+		splash.layer = 120
+		splash.tray.show()
+		loading_stage("Travelling to", 2)
 	transition_started.emit()
 	_reload_two_step.call_deferred(next_scene)
 	return true
 
 
+func loading_stage(action: String, percent: float) -> void:
+	if splash and DisplayServer.get_name() != "headless":
+		splash.update_stage(action + " " + current_name() + "…", percent)
+
+
+func close_splash() -> void:
+	if splash:
+		splash.queue_free()
+		splash = null
+
+
+func _warm_destination() -> Resource:
+	var scene := load(current_scene()) as PackedScene
+	if scene == null:
+		return null
+	var region := scene.instantiate()
+	var path: String = region.travel_asset()
+	var start := 10.0
+	# Cold conditioning edits live meshes and cannot safely run on a Thread.
+	# In a desktop checkout, isolate it in its own scene tree and renderer.
+	if path == region.glb_path and current_id() != "island" and OS.has_feature("editor") and not OS.get_cmdline_user_args().has("--rebake"):
+		var args := PackedStringArray(["--headless", "--path", ProjectSettings.globalize_path("res://"),
+			"--log-file", ProjectSettings.globalize_path("user://scenery-bake.log"),
+			"--script", "res://scripts/warm_region.gd", "--", "--temporary-bag",
+			"--region=" + current_id(), "--cache-scenery-only"])
+		if OS.get_cmdline_user_args().has("--no-render-lods"):
+			args.append("--no-render-lods")
+		var pid := OS.create_process(OS.get_executable_path(), args)
+		if pid > 0:
+			loading_stage("Preparing scenery for", 15)
+			while OS.is_process_running(pid):
+				await get_tree().create_timer(.08).timeout
+			# Validate the worker output. If unavailable, keep the GLB fallback.
+			path = region.travel_asset()
+			start = 40.0
+	region.free()
+	if not ResourceLoader.exists(path) or ResourceLoader.load_threaded_request(path) != OK:
+		return null # The map loader also supports raw GLBs and cache recovery.
+	var progress := []
+	while ResourceLoader.load_threaded_get_status(path, progress) == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+		loading_stage("Loading", start + (60.0 - start) * float(progress[0]))
+		await get_tree().process_frame
+	return ResourceLoader.load_threaded_get(path)
+
+
 func _reload_two_step(next_scene: PackedScene) -> void:
 	var tree := get_tree()
+	if splash and DisplayServer.get_name() != "headless":
+		# Present before teardown, even when travel starts during physics.
+		await RenderingServer.frame_post_draw
+		await tree.process_frame
+		loading_stage("Loading", 10)
 	if tree.current_scene != null:
 		tree.unload_current_scene()
 	# Keep the existing separation between outgoing renderer cleanup and
 	# incoming scene creation. The waiting coroutine must outlive the old scene.
 	await tree.process_frame
 	await tree.process_frame
+	# Hold the reference until RegionHost has instantiated the cached scene.
+	var warmed: Resource
+	if splash and DisplayServer.get_name() != "headless":
+		warmed = await _warm_destination()
+		loading_stage("Building", 62)
+		await RenderingServer.frame_post_draw
+		await tree.process_frame
 	var error := tree.change_scene_to_packed(next_scene)
 	if error != OK:
 		transition_in_progress = false
+		close_splash()
 		transition_failed.emit(error)
 		push_error("RegionState: scene transition failed (%d)" % error)
 		return
 	await tree.scene_changed
+	warmed = null
 	transition_in_progress = false
 	transition_finished.emit()
 	# Game._ready() continues asynchronously after scene_changed; its own

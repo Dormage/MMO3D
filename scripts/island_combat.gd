@@ -20,6 +20,8 @@ var drops: Array[Node3D] = []
 var catalog: Dictionary
 var gathering := preload("res://scripts/gathering.gd").new()
 var _pending := false
+var pending_skill := 0
+var manual := false
 var _retaliation := 0.0
 var _windup := 0.0
 var _route_delay := 0.0
@@ -107,8 +109,10 @@ func select_nearest() -> void:
 
 
 func select_enemy(enemy: PopulationActor) -> void:
+	if _pending or not skills.casting.is_empty():
+		return
 	_ambushed = false
-	if enemy == target:
+	if enemy == target and not manual and not pending_skill:
 		return
 	cancel()
 	player.cancel_path()
@@ -123,16 +127,15 @@ func select_enemy(enemy: PopulationActor) -> void:
 var _pack: Dictionary = {}
 
 func move_requested() -> void:
-	# Moving ends our attack, not the enemy's pursuit, pack or windup.
-	if is_instance_valid(target) and (_ambushed or target.engaged):
-		gathering.stop_local()
-		skills.interrupt()
-		_pending = false
-		_ambushed = true
-	else:
-		cancel()
+	manual = true
+	pending_skill = 0
+	gathering.stop_local()
+	skills.interrupt()
+
 
 func cancel() -> void:
+	manual = false
+	pending_skill = 0
 	gathering.stop_local()
 	for mate in _pack:
 		if is_instance_valid(mate):
@@ -185,8 +188,9 @@ func _physics_process(delta: float) -> void:
 		return
 	if player.inspection_freeze:
 		return
-	var moving := not get_tree().has_group("rpg_modal") and (Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_D))
-	if moving and not _ambushed and (target != null or not skills.casting.is_empty()):
+	var keys: Vector3 = player.keyboard_heading()
+	var moving := not keys.is_zero_approx() and not keys.is_equal_approx(player._consumed_keys)
+	if moving and not _pending and not skills.executing() and (pending_skill or not skills.casting.is_empty() or (target and not manual)):
 		move_requested()
 	skills.update(delta)
 	if health <= 0:
@@ -242,6 +246,15 @@ func _physics_process(delta: float) -> void:
 			return
 	if not skills.casting.is_empty():
 		return
+	if manual and (moving or player.is_path_active() or not clear):
+		return
+	if pending_skill:
+		var row: Dictionary = skills.definitions[skills.actions[pending_skill]]
+		if skills._in_range(row.trigger_range):
+			skills.use(pending_skill)
+		else:
+			_approach(delta, here, there)
+		return
 	if _pending:
 		if player._is_bow and player._attacking and player.attack_progress() < player.impact_phase():
 			var flight: float = (player.attack_progress()-0.31)/(player.impact_phase()-0.31)
@@ -258,9 +271,12 @@ func _physics_process(delta: float) -> void:
 				return
 	if player._attacking or player._settle_timer > 0.0:
 		return
+	if skills.global_cd > 0.0:
+		return
 	if clear:
 		_approach_time = 0.0
 		player.face_point(there)
+		skills.global_cd = .5
 		player.play_attack(skills.actions[0].left(-3))
 		player._ap.speed_scale *= skills.attack_speed()
 		_pending = true
@@ -346,7 +362,7 @@ func _enemy_turn(delta: float, gap: float, clear: bool) -> void:
 			target.frost.stop_cast()
 		target.pursue(player.global_position, true)
 		return
-	var pace: float = 1.0 - 0.2 * skills.stacks("impale_slow") - 0.1 * skills.stacks("chilled")
+	var pace: float = 1.0 - 0.2 * skills.stacks("impale_slow") - 0.1 * skills.stacks("chilled") - 0.18 * skills.stacks("trident_slow") - 0.06 * skills.stacks("spear_slow")
 	target.pursue(player.global_position, close or _windup > 0.0 or skills.stacks("nature_root") > 0, pace)
 	_retaliation -= delta
 	if _windup > 0.0:

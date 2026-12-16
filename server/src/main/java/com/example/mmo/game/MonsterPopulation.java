@@ -161,11 +161,13 @@ public final class MonsterPopulation {
         }
     }
 
-    public void push(int id,Point source,long tick) {
+    public boolean push(int id,Point source,long tick) {
         for(var s:slots) if(s.id==id && s.motion!=null) {
-            s.motion.push(map,source,tick,this::insideBazaar);
+            boolean moved=s.motion.push(map,source,tick,this::insideBazaar);
             s.think=tick+30;
+            return moved;
         }
+        return false;
     }
 
     public List<View> snapshot() {

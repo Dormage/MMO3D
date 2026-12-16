@@ -307,8 +307,7 @@ public final class MovementDispatcher implements CommandDispatcher, TickListener
         battle.endDuel(s.hero,false);
         battle.cancel(s.hero);
         battle.heroes.remove(s.id);
-        s.hero.effects.clear();
-        s.hero.disruption.clear();
+        s.hero.clearEffects();
         s.hero.max=s.hero.original;
     }
 
@@ -364,9 +363,13 @@ public final class MovementDispatcher implements CommandDispatcher, TickListener
                 battle.select(session.hero,data.getInt());
             else if(type==MessageType.USE_GEAR_SKILL_REQUEST && data.remaining()==5) {
                 int slot=Byte.toUnsignedInt(data.get());
-                session.hero.dx=data.getShort();
-                session.hero.dz=data.getShort();
-                if(slot>0) battle.use(session.hero,slot);
+                int dx=data.getShort(), dz=data.getShort();
+                // Facing is only a fallback before the first accepted move.
+                if(!session.hero.hasHeading) {
+                    session.hero.dx=dx;
+                    session.hero.dz=dz;
+                }
+                session.rejected = slot==0 || !battle.use(session.hero,slot);
             }
             return;
         } else if (type == MessageType.TELEPORT_REQUEST) {
@@ -394,14 +397,8 @@ public final class MovementDispatcher implements CommandDispatcher, TickListener
             }
             return;
         } else if (type == MessageType.MOVE_TO_REQUEST && data.remaining() == 8) {
-            if(battles.containsKey(session.region)) battles.get(session.region).cancel(session.hero);
-            if(session.hero.rooted()) {
-                session.ack=packet.header().sequence();
-                session.rejected=true;
-                return;
-            }
             var goal = new WorldPosition(data.getInt(), data.getInt());
-            session.rejected = world.move(session.id, goal, loop.getTickCount()) != World.Result.ACCEPTED;
+            session.rejected = !battles.get(session.region).move(session.hero,goal,loop.getTickCount());
         } else if (type == MessageType.STOP_REQUEST && !data.hasRemaining()) {
             if(session.hero.work!=null) battles.get(session.region).cancel(session.hero);
             session.rejected = world.stop(session.id, loop.getTickCount()) != World.Result.STOPPED;

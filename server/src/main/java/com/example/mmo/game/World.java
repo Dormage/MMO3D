@@ -136,9 +136,9 @@ public final class World {
         return planners.get(p.region).requestMovement(p.movement,MovementOwner.COMBAT_CHASE,target.horizontal(),tick);
     }
 
-    public void push(long id,Point source,long tick) {
+    public boolean push(long id,Point source,long tick) {
         Player player=players.get(id);
-        player.movement.push(maps.get(player.region),source,tick);
+        return player.movement.push(maps.get(player.region),source,tick);
     }
 
     public void relocate(long id,Point dest) {

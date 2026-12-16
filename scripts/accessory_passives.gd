@@ -1,6 +1,6 @@
 extends RefCounted
 ## Local preview of content/accessories.yml and passive entries in skills.yml.
-## TODO(server): consume confirmed procs, duration, damage and cleanse results.
+## Online playback uses confirmed combat events for every actor.
 const Effect := preload("res://scripts/accessory_effect.gd")
 const TRIGGER := {
 	"ashen_oath_ring":"hit", "hollow_moon_ring":"hit", "embercoil_ring":"hit",
@@ -19,11 +19,11 @@ var joints := {}
 static func description(id: String, tier: int) -> String:
 	var pct := str(10+5*tier)+"%"
 	match id:
-		"sunward_amulet": return "Cast heals "+pct+" of skill power"
-		"veilstitch_amulet": return "Cast grants +"+pct+" combat speed for 2s"
+		"sunward_amulet": return "Weapon skill heals "+pct+" of skill power"
+		"veilstitch_amulet": return "Weapon skill grants +"+pct+" combat speed for 2s"
 		"stormglass_amulet": return "Basic attacks deal +"+pct+" raw damage"
-		"verdant_amulet": return "Cast grants +"+pct+" move speed for 2s"
-		"nullstone_amulet": return "Cast clears one non-CC debuff"
+		"verdant_amulet": return "Weapon skill grants +"+pct+" move speed for 2s"
+		"nullstone_amulet": return "Weapon skill clears one non-CC debuff"
 	return ""
 
 func refresh(skills: RefCounted) -> void:
@@ -59,6 +59,26 @@ func tick(delta: float) -> void:
 		rings("run")
 		stride = 0.72
 
+static func playback(fx: Node3D, event: String, victim: Node3D = null, rank := 0) -> void:
+	var actor: Node = fx.player
+	for slot in ["ring","ring2","gloves","neck"]:
+		var pair: Array = actor.equipment.get(slot,[])
+		if pair.is_empty():
+			continue
+		if slot == "neck":
+			if pair[0]!=event or pair[1]!=rank:
+				continue
+		elif slot == "gloves":
+			if event!="hit":
+				continue
+		elif TRIGGER.get(pair[0])!=event:
+			continue
+		for joint in actor._sk.get_children():
+			if joint.get_meta("gear_slot","")==slot:
+				var effect := Effect.new()
+				fx.add_child(effect)
+				effect.pulse(fx,pair[0],pair[1],joint,victim)
+
 func _show(slot: String, enemy: Node3D = null) -> void:
 	var pair: Array = battle.player.equipment.get(slot,[])
 	if pair.is_empty():
@@ -84,15 +104,16 @@ func attack(enemy: Node3D) -> float:
 	_show("neck",enemy)
 	return (10+5*neck[1])*0.01
 
-func cast() -> void:
+func cast(weapon := true) -> void:
 	rings("cast")
-	if neck.is_empty():
+	if not weapon or neck.is_empty():
 		return
 	var amount: float = (10+5*neck[1])*0.01
 	var skills: RefCounted = battle.skills
 	match neck[0]:
 		"sunward_amulet":
-			skills._heal(roundi(skills.stats.skill_power*amount))
+			var power := floori(skills.stats.skill_power*(100+5*skills.stacks("focus_skill_power"))/100.0)
+			skills._heal(floori(power*(10+5*neck[1])/100.0))
 		"veilstitch_amulet":
 			speed_bonus = amount
 			remaining = 2.0
@@ -103,9 +124,11 @@ func cast() -> void:
 			# debuffs belongs to the enemy. Player effects live in buffs.
 			for key in skills.buffs:
 				var state: Dictionary = skills.buffs[key]
-				if (key == "lunge_recovery" or state.get("debuff",false)) and not state.get("cc",false):
+				if (key in ["lunge_recovery","wall_slow"] or state.get("debuff",false)) and not state.get("cc",false):
 					skills.buffs.erase(key)
-					break
+					_show("neck")
+					return
+			return
 		_:
 			return
 	_show("neck")

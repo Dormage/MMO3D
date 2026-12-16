@@ -42,6 +42,14 @@ var _rejected := 0
 var real_clicks := 0
 var real_moves := 0
 var _route_root: Node3D
+var _route_path := PackedVector3Array()
+var _route_lengths := PackedFloat64Array()
+var _route_previous := Vector3.ZERO
+var _route_distance := 0.0
+var _route_segment := 0
+var _route_batches: Array[MultiMesh] = []
+var _route_line: ImmediateMesh
+var _route_ink: Material
 var _route_active := false
 var _route_grace := 0.0
 var cursor_overlay: Control
@@ -137,6 +145,7 @@ func _ready() -> void:
 	if map == null or player == null:
 		push_error("game_controller: Map/Player missing")
 		return
+	RegionState.loading_stage("Preparing", 75)
 	var endpoint := RegionState.server_address()
 	if not endpoint.is_empty():
 		var client := preload("res://scripts/movement_client.gd").new()
@@ -214,7 +223,11 @@ func _ready() -> void:
 		town_services.build(self)
 		for body in town_services.bodies.values():
 			nav.marker_obstacles.append(body.get_meta("nav_footprint"))
+	if RegionState.splash:
+		RegionState.loading_stage("Charting paths through", 82)
+		await get_tree().process_frame
 	nav.call("build", map)
+	RegionState.loading_stage("Entering", 93)
 	print("SHIPPED_INPUT node=%s in_tree=%s unhandled_enabled=%s" % [
 		String(get_path()), str(is_inside_tree()), str(is_processing_unhandled_input())])
 	print("SHIPPED_NAV polygons=%d vertices=%d region_polys=%d map_rid_ok=%s" % [
@@ -427,10 +440,11 @@ func _build_links_and_obstacles() -> void:
 		detail.build(map, nav)
 	else:
 		print("ISLAND_DETAIL skipped: authored world")
-	links_ready = true
 	if RegionState.splash:
-		RegionState.splash.queue_free()
-		RegionState.splash = null
+		RegionState.loading_stage("Entering", 100)
+		await get_tree().process_frame
+		RegionState.close_splash()
+	links_ready = true
 
 
 func _build_camera() -> void:
@@ -563,6 +577,7 @@ func _process(delta: float) -> void:
 				str(moved), player.global_position.distance_to(_click_start),
 				str(player.call("is_path_active"))])
 	if _route_active:
+		_trim_route(player.global_position)
 		_route_grace -= delta
 		if _route_grace <= 0.0 and not bool(player.call("is_path_active")):
 			_clear_route()
@@ -825,7 +840,6 @@ func _handle_left_click(mb: InputEventMouseButton) -> void:
 		if combat.click(mb.position):
 			get_viewport().set_input_as_handled()
 			return
-		combat.move_requested()
 	real_clicks += 1
 	var raw := mb.position
 	var screen := get_viewport().get_mouse_position()
@@ -909,6 +923,11 @@ func _clear_route() -> void:
 		_route_root.queue_free()
 		_route_root = null
 	_route_active = false
+	_route_batches.clear()
+	_route_line = null
+	_route_ink = null
+	_route_path = PackedVector3Array()
+	_route_lengths.clear()
 
 
 func _route_material(col: Color, depth_test: bool = false) -> StandardMaterial3D:
@@ -924,6 +943,52 @@ func _route_material(col: Color, depth_test: bool = false) -> StandardMaterial3D
 	return m
 
 
+const DOT_STEP := 0.48
+const PIN_START := 1.35
+const PIN_STEP := 2.8
+
+func _trim_route(pos: Vector3) -> void:
+	var moved := pos.distance_to(_route_previous)
+	if moved < .10:
+		return
+	_route_previous = pos
+	# Project onto the upcoming corridor. The server may steer around a prop
+	# beside the preview. Limit lookahead so a nearby return leg can't win.
+	var best := INF
+	var progress := _route_distance
+	for i in range(_route_segment, _route_path.size()-1):
+		if _route_lengths[i] > _route_distance + moved + PIN_STEP:
+			break
+		var a := _route_path[i]
+		var leg := _route_path[i+1] - a
+		var flat := Vector2(leg.x, leg.z)
+		var offset := Vector2(pos.x-a.x, pos.z-a.z)
+		var t := clampf(offset.dot(flat)/maxf(flat.length_squared(), .000001), 0., 1.)
+		var gap := (offset-flat*t).length_squared()
+		if gap < best:
+			best = gap
+			progress = _route_lengths[i] + t*leg.length()
+	_route_distance = maxf(progress, _route_distance)
+	while _route_segment+1 < _route_path.size() and _route_lengths[_route_segment+1] <= _route_distance:
+		_route_segment += 1
+	var passed := _route_distance + .2
+	for batch in _route_batches:
+		var count := floori(passed / DOT_STEP) if batch == _route_batches[0] else floori((passed-PIN_START)/PIN_STEP)+1
+		batch.visible_instance_count = maxi(0, batch.instance_count-count)
+	_draw_remaining_line(pos)
+
+
+func _draw_remaining_line(pos: Vector3) -> void:
+	_route_line.clear_surfaces()
+	if _route_segment+1 >= _route_path.size():
+		return
+	_route_line.surface_begin(Mesh.PRIMITIVE_LINE_STRIP, _route_ink)
+	_route_line.surface_add_vertex(pos + Vector3.UP*.075)
+	for i in range(_route_segment+1, _route_path.size()):
+		_route_line.surface_add_vertex(_route_path[i] + Vector3.UP*.075)
+	_route_line.surface_end()
+
+
 func _show_route(path: PackedVector3Array, target: Vector3) -> void:
 	_clear_route()
 	if path.size() < 2:
@@ -931,15 +996,16 @@ func _show_route(path: PackedVector3Array, target: Vector3) -> void:
 	_route_root = Node3D.new()
 	_route_root.name = "ClickRoute"
 	add_child(_route_root)
-	var line := ImmediateMesh.new()
-	var lm := _route_material(Color(0.10, 0.55, 1.0), false)
-	line.surface_begin(Mesh.PRIMITIVE_LINE_STRIP, lm)
-	for p in path:
-		line.surface_add_vertex(p + Vector3(0, 0.075, 0))
-	line.surface_end()
+	_route_previous = path[0]
+	_route_segment = 0
+	_route_distance = 0.
+	_route_path = path
+	_route_line = ImmediateMesh.new()
+	_route_ink = _route_material(Color(0.10, 0.55, 1.0), false)
+	_draw_remaining_line(path[0])
 	var lmi := MeshInstance3D.new()
 	lmi.name = "RouteLine"
-	lmi.mesh = line
+	lmi.mesh = _route_line
 	lmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_route_root.add_child(lmi)
 	# Dots make the corridor readable at the 60-degree camera even where a
@@ -950,42 +1016,29 @@ func _show_route(path: PackedVector3Array, target: Vector3) -> void:
 	dot_mesh.radial_segments = 8
 	dot_mesh.rings = 4
 	var dm := _route_material(Color(0.25, 0.72, 1.0), false)
-	var acc := 0.0
-	var step := 0.48
-	for i in range(1, path.size()):
-		var a := path[i - 1]
-		var b := path[i]
-		var seg := a.distance_to(b)
-		if seg < 0.001:
-			continue
-		var t := step - acc
-		while t <= seg:
-			var p := a.lerp(b, t / seg)
-			var dot := MeshInstance3D.new()
-			dot.mesh = dot_mesh
-			dot.material_override = dm
-			dot.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			_route_root.add_child(dot)
-			dot.global_position = p + Vector3(0, 0.085, 0)
-			t += step
-		acc = fmod(acc + seg, step)
-	# The dotted line shows the corridor. Faceted pins make the actual route
-	# points easy to read at a glance, including long straight stretches.
+	var dots := []
 	var pin_points := PackedVector3Array()
-	var spacing := 2.8
-	var travelled := 0.0
-	var next_pin := 1.35
+	var next_pin := PIN_START
+	var total := 0.0
+	_route_lengths.append(total)
 	for i in range(1, path.size()):
 		var a := path[i - 1]
 		var b := path[i]
 		var seg := a.distance_to(b)
-		if seg < 0.001:
+		var start := total
+		total += seg
+		_route_lengths.append(total)
+		if seg == 0.0:
 			continue
-		while next_pin < travelled + seg - 1.1 and pin_points.size() < 36:
-			var p := a.lerp(b, (next_pin - travelled) / seg)
-			pin_points.append(p)
-			next_pin += spacing
-		travelled += seg
+		while (dots.size()+1)*DOT_STEP <= total:
+			var p := a.lerp(b, ((dots.size()+1)*DOT_STEP-start)/seg)
+			dots.append(Transform3D(Basis.IDENTITY, p + Vector3.UP*.085))
+		while next_pin <= total and pin_points.size() < 36:
+			pin_points.append(a.lerp(b, (next_pin-start)/seg))
+			next_pin += PIN_STEP
+	_add_pin_instances("RouteDots", dot_mesh, dm, dots)
+	if not pin_points.is_empty() and next_pin-PIN_STEP > total-1.1:
+		pin_points.resize(pin_points.size()-1)
 	if not pin_points.is_empty():
 		_add_waypoint_pins(pin_points)
 	# Destination: blue vertical beam + octahedral head + base ring.
@@ -1077,7 +1130,9 @@ func _add_pin_instances(label: String, mesh: Mesh, material: Material, transform
 	multi.mesh = mesh
 	multi.instance_count = transforms.size()
 	for i in transforms.size():
-		multi.set_instance_transform(i, transforms[i])
+		multi.set_instance_transform(i, transforms[-1-i])
+	# Destination first so shrinking the visible prefix removes passed markers.
+	_route_batches.append(multi)
 	instance.multimesh = multi
 	instance.material_override = material
 	instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -1186,6 +1241,13 @@ func attempt_click(screen: Vector2) -> Dictionary:
 			return res
 		res["reason"] = "requested"
 	else:
+		if combat != null:
+			if combat._pending or combat.skills.executing():
+				res["found"] = false
+				res["reason"] = "executing"
+				_last_click = res
+				return res
+			combat.move_requested()
 		player.call("move_along", path)
 	_show_route(path, final_point)
 	_paths += 1

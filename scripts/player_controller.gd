@@ -748,6 +748,11 @@ func _turn_walking(direction: Vector3, delta: float) -> void:
 
 
 func apply_server_position(pos: Vector3, delta: float, route_active := false) -> void:
+	# Network replicas skip the local input/physics loop. Advance their visual
+	# follow-through here so an attack cannot leave them frozen on its last pose.
+	if preview_only:
+		_advance_settle(delta)
+		_update_attack_trail()
 	if defeated:
 		global_position = pos
 		return
@@ -762,6 +767,28 @@ func apply_server_position(pos: Vector3, delta: float, route_active := false) ->
 	_update_animation(Vector2.UP if walking or (route_active and _current_clip == "Walk") else Vector2.ZERO, false)
 
 
+var _move_heading := Vector3.ZERO
+var _consumed_keys := Vector3.ZERO
+
+func keyboard_heading() -> Vector3:
+	if get_tree().has_group("rpg_modal"):
+		return Vector3.ZERO
+	var axis := Vector3(float(Input.is_key_pressed(KEY_D))-float(Input.is_key_pressed(KEY_A)),0,
+			float(Input.is_key_pressed(KEY_S))-float(Input.is_key_pressed(KEY_W)))
+	return (Basis(Vector3.UP,_cam_yaw)*axis).normalized()
+
+func movement_heading() -> Vector3:
+	var keys := keyboard_heading()
+	if not keys.is_zero_approx():
+		return keys
+	return _move_heading if not _move_heading.is_zero_approx() else _pivot.global_basis.z.normalized()
+
+func consume_walk_input() -> void:
+	# A held key is the old movement, not a new order every physics tick.
+	_consumed_keys = keyboard_heading()
+	if network:
+		network.steering = false
+
 func _physics_process(delta: float) -> void:
 	var _t_player := Time.get_ticks_usec() if _perf_enabled else 0
 	if _perf_enabled:
@@ -775,18 +802,17 @@ func _physics_process(delta: float) -> void:
 		if _perf_enabled:
 			_prof_player_us += Time.get_ticks_usec() - _t_player
 		return
-	if _settle_timer > 0.0:
-		_settle_timer = maxf(0.0, _settle_timer - delta)
-		if _settle_timer <= 0.0 and not _attacking:
-			_play("Idle")
+	_advance_settle(delta)
 	if _attacking or _settle_timer > 0.0:
 		_scripted = Vector2.ZERO
 	var input := _scripted
 	var modal := get_tree().has_group("rpg_modal")
-	if input == Vector2.ZERO and not modal:
-		input = Vector2(
-			float(Input.is_key_pressed(KEY_D)) - float(Input.is_key_pressed(KEY_A)),
-			float(Input.is_key_pressed(KEY_W)) - float(Input.is_key_pressed(KEY_S)))
+	var keys := keyboard_heading()
+	if not keys.is_equal_approx(_consumed_keys):
+		_consumed_keys = Vector3.ZERO
+	if input == Vector2.ZERO and not modal and _consumed_keys.is_zero_approx():
+		var local := Basis(Vector3.UP,-_cam_yaw)*keys
+		input = Vector2(local.x,-local.z)
 	# Any manual input immediately cancels a click path.
 	if input.length() > 0.01 and _nav_active:
 		cancel_path()
@@ -928,6 +954,8 @@ func _physics_process(delta: float) -> void:
 			_nav_stuck = 0.0
 			_blocked_time = 0.0
 			_stuck_total = 0.0
+	if has_input:
+		_move_heading = dir.normalized()
 	_turn_walking(dir if has_input else Vector3.ZERO, delta)
 	# The RPG camera in game_controller.gd follows the player; do not move the
 	# old orbit camera every frame.
@@ -943,6 +971,13 @@ func _physics_process(delta: float) -> void:
 		_prof_distance_xz += Vector2(global_position.x - before.x,
 				global_position.z - before.z).length()
 		_prof_player_us += Time.get_ticks_usec() - _t_player
+
+
+func _advance_settle(delta: float) -> void:
+	if _settle_timer > 0.0:
+		_settle_timer = maxf(0.0, _settle_timer - delta)
+		if _settle_timer <= 0.0 and not _attacking:
+			_play("Idle")
 
 
 func _update_attack_trail() -> void:
@@ -1104,6 +1139,7 @@ func move_to(target: Vector3) -> bool:
 	if _nav_agent == null:
 		_build_nav_agent()
 	_nav_target = target
+	_move_heading = (target-global_position).slide(Vector3.UP).normalized()
 	_nav_path = PackedVector3Array()
 	_nav_index = 0
 	_nav_agent.target_position = target
@@ -1124,6 +1160,7 @@ func move_along(path: PackedVector3Array) -> bool:
 	if _nav_agent == null:
 		_build_nav_agent()
 	_nav_path = path
+	_move_heading = (path[1]-global_position).slide(Vector3.UP).normalized()
 	_nav_index = 1
 	_nav_target = path[path.size() - 1]
 	if OS.get_environment("NAV_DEBUG") == "1":
@@ -1304,7 +1341,9 @@ func play_gather(kind: String, seconds: float, elapsed: float) -> void:
 func play_attack(spell := "", seconds := 0.0) -> void:
 	if _ap == null or _attacking or defeated:
 		return
-	cancel_path()
+	# Replaying an older server cast must never send STOP over a newer move.
+	if network == null:
+		cancel_path()
 	_scripted = Vector2.ZERO
 	velocity.x = 0.0
 	velocity.z = 0.0

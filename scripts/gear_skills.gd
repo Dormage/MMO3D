@@ -7,6 +7,7 @@ const STACKS := [0, 2, 3, 4, 5, 6, 8]
 var battle: Node3D
 var player: CharacterBody3D
 var definitions: Dictionary
+var monster_defense: Dictionary
 var actions: Array[String] = []
 var cooldowns := {}
 var global_cd := 0.0
@@ -15,6 +16,7 @@ var debuffs := {}
 var casting := ""
 var left := 0.0
 var duration := 0.0
+var execution_seconds := 0.0
 var stats: Dictionary
 var accessories := preload("res://scripts/accessory_passives.gd").new()
 var _block_tier := 1
@@ -27,6 +29,7 @@ func _init(owner: Node3D) -> void:
 	player = owner.player
 	fx.player = player
 	battle.add_child(fx)
+	monster_defense = JSON.parse_string(FileAccess.get_file_as_string("res://data/monster_defense.json"))
 	definitions = JSON.parse_string(FileAccess.get_file_as_string("res://data/abilities.json"))
 
 
@@ -40,6 +43,7 @@ func refresh(values: Dictionary) -> void:
 		if not pair.is_empty():
 			entry = battle.catalog[pair[0]].tiers[str(pair[1])]
 		actions.append(entry.get("attack", "melee_auto_attack") if i == 0 else entry.get("skill", ""))
+	battle.pending_skill = 0
 	interrupt()
 
 
@@ -53,6 +57,9 @@ func interrupt() -> void:
 		left = 0.0
 		player.stop_skill()
 
+
+func executing() -> bool:
+	return not casting.is_empty() and left <= execution_seconds
 
 func use(index: int) -> void:
 	if battle.health <= 0 or player.inspection_freeze or player.bone_bound:
@@ -68,25 +75,51 @@ func use(index: int) -> void:
 	if player.network != null:
 		player.network.combat_intent(index)
 		return
-	if not casting.is_empty() or global_cd > 0.0 or cooldowns.has(key):
+	if battle._pending or executing() or global_cd > 0.0 or cooldowns.has(key):
 		battle.hud.notify("Ability is not ready", 0.8)
 		return
 	var row: Dictionary = definitions[key]
+	var overlay := not casting.is_empty()
+	if overlay and row.cast_time_ms + row.execution_time_ms > 0:
+		return
 	if _needs_target(key):
 		if battle.target == null:
 			battle.hud.notify("Select an enemy first")
 			return
 		if not _in_range(row.trigger_range if row.trigger_range > 0 else 10):
-			battle.hud.notify("Move closer or clear your line of sight")
+			if not overlay:
+				battle.pending_skill = index
+				battle.manual = false
+				battle._ambushed = false
+				battle._route_delay = 0.
+				player.consume_walk_input()
 			return
 		player.face_point(battle.target.global_position)
+	battle.pending_skill = 0
+	battle.gathering.stop_local()
+	player.consume_walk_input()
 	buffs.erase("stealth")
-	fx.clear_arrow()
+	if not overlay:
+		fx.clear_arrow()
 	battle._pending = false
 	player.cancel_path()
+	if overlay:
+		var active := casting
+		casting = key
+		if index >= 3:
+			player.armor_motion.begin(key.left(-3),0.)
+		elif index == 2:
+			player.shield_motion.begin(key.left(-3),0.,battle.target)
+		_commit(key)
+		_finish(true)
+		if not key.begins_with("tunic_vanish"):
+			casting = active
+		return
 	player.stop_skill()
 	casting = key
-	duration = (row.cast_time_ms + row.execution_time_ms) / 1000.0
+	var speed := attack_speed()
+	execution_seconds = row.execution_time_ms / (1000.0 * speed)
+	duration = row.cast_time_ms / (1000.0 * speed) + execution_seconds
 	left = duration
 	player.armor_motion.action = ""
 	if index >= 3:
@@ -97,6 +130,8 @@ func use(index: int) -> void:
 		player.play_attack(key.left(-3),duration)
 		if duration > 0.0:
 			player.scale_attack_to_impact(duration)
+	if row.cast_time_ms == 0:
+		_commit(key)
 	if duration <= 0.0:
 		_finish()
 	else:
@@ -104,7 +139,7 @@ func use(index: int) -> void:
 
 
 func _needs_target(key: String) -> bool:
-	return definitions[key].trigger_range > 0 or key.begins_with("kite_guarded_advance")
+	return definitions[key].trigger_range > 0
 
 
 func _in_range(limit: float) -> bool:
@@ -113,8 +148,15 @@ func _in_range(limit: float) -> bool:
 	return a.distance_to(b) <= limit + battle.target.body_radius and battle._clear_sight(a, b)
 
 
-func _finish() -> void:
-	fx.interrupt()
+func _commit(key: String) -> void:
+	var reduction := clampf(stats.cooldown_reduction_percent * 0.01 + stacks("cooldown_focus") * 0.05, 0.0, 0.90)
+	cooldowns[key] = definitions[key].cooldown_ms * 0.001 * (1.0 - reduction)
+	global_cd = 0.5 * (1.0 - reduction)
+
+
+func _finish(overlay := false) -> void:
+	if not overlay or casting.begins_with("tunic_vanish"):
+		fx.interrupt()
 	var key := casting
 	casting = ""
 	var row: Dictionary = definitions[key]
@@ -123,17 +165,18 @@ func _finish() -> void:
 			player.shield_motion.reset()
 		battle.hud.notify("Target out of reach")
 		return
-	var reduction := clampf(stats.cooldown_reduction_percent * 0.01 + stacks("cooldown_focus") * 0.05, 0.0, 0.75)
-	cooldowns[key] = row.cooldown_ms * 0.001 * (1.0 - reduction)
-	global_cd = 0.5
 	var tier := int(key.right(1))
 	var id := key.left(-3)
 	_source_tier = tier
 	var start := player.global_position
 	var victim = battle.target if _needs_target(key) else null
 	if id == "kite_guarded_advance":
-		_move(player, minf(3.0, maxf(0.0, player.global_position.distance_to(battle.target.global_position) - 1.4)))
-		_apply("kite_guard", STACKS[tier])
+		if battle.target:
+			player.face_point(battle.target.global_position)
+			_move(player, minf(3.0, maxf(0.0, player.global_position.distance_to(battle.target.global_position) - 1.4)))
+		else:
+			_move(player, 3.0, true)
+		_apply("kite_guard", tier, 6)
 	elif _needs_target(key):
 		if id == "waraxe_blood_rush":
 			_move(player, maxf(0.0, player.global_position.distance_to(battle.target.global_position) - 1.4))
@@ -142,19 +185,19 @@ func _finish() -> void:
 				return
 		if id not in ["firebolt","dstaff_entangling_roots"]:
 			fx.resolve(id,tier,start,victim)
-		accessories.cast()
+		accessories.cast(key == actions[1])
 		strike(key)
 		fx.sync(buffs)
 		return
 	else:
 		_self_skill(id, tier)
-	accessories.cast()
+	accessories.cast(key == actions[1])
 	fx.resolve(id,tier,start,victim)
 	fx.sync(buffs)
 
 
-func _move(body: CharacterBody3D, distance: float) -> void:
-	var direction: Vector3 = player._pivot.global_basis.z.normalized()
+func _move(body: CharacterBody3D, distance: float, use_heading := false) -> void:
+	var direction: Vector3 = player.movement_heading() if use_heading else player._pivot.global_basis.z.normalized()
 	var start := body.global_position
 	var destination: Vector3 = battle.nav.closest(start + direction * distance)
 	if destination.distance_to(start + direction * distance) > 0.65:
@@ -177,7 +220,8 @@ func _self_skill(id: String, tier: int) -> void:
 			_apply("timed_block")
 		"tower_wall":
 			_apply("tower_wall")
-			_apply("tower_bubble", 40 + 12 * tier)
+			_apply("tower_bubble", 40 + 2 * _armor())
+			_apply("wall_slow")
 			_apply("displacement_immune")
 		"chood_focus":
 			_apply("focus_attack_power", count, 8)
@@ -185,7 +229,7 @@ func _self_skill(id: String, tier: int) -> void:
 		"lhelmet_hunters_speed":
 			_apply("hunters_speed", count, 8)
 		"coif_cleanse":
-			buffs.erase("lunge_recovery")
+			buffs.erase("wall_slow")
 		"phelmet_iron_will":
 			_apply("iron_will", count, 8)
 			_apply("iron_will_cc_guard")
@@ -199,7 +243,7 @@ func _self_skill(id: String, tier: int) -> void:
 		"mail_hauberk_revenge":
 			_apply("revenge_stack", count, 50)
 		"plate_chestplate_guardian":
-			_apply("guardian_shield", 50 + tier * 20)
+			_apply("guardian_shield", 20 + tier * 5 + floori(_armor() * (12 + 3 * tier) / 10.0))
 			_apply("interrupt_guard")
 		"pants_haste":
 			_apply("touch_of_nature", count, 50)
@@ -212,10 +256,10 @@ func _self_skill(id: String, tier: int) -> void:
 		"pleggings_brace":
 			_apply("bulwark_shield", 56 + 24 * tier)
 		"shoes_blink":
-			_move(player, 4.0)
-			_apply("blink_focus", 1, 1, 4.0)
+			_move(player, 4.0, true)
+			_apply("blink_focus")
 		"lboots_dash":
-			_move(player, 3.0)
+			_move(player, 3.0, true)
 		"mboots_run_away":
 			_apply("run_away")
 		"pboots_charge":
@@ -233,6 +277,10 @@ func _apply(key: String, count := 1, cap := 1000, seconds := 0.0) -> void:
 		seconds = row.duration_ms / 1000.0
 	var interval := 3.0 if key == "curse_dot" else (0.5 if key == "ramp_run" else 1.0)
 	var old: Dictionary = group.get(key, {})
+	if key == "poison_stack":
+		seconds = float(old.get("tick",interval)) + mini(cap, stacks(key)+count) - 1
+	if key == "measured_swing":
+		seconds = 0.0
 	group[key] = {"tier": _source_tier, "count": mini(cap, stacks(key) + count), "time": seconds,
 			"tick": old.get("tick", interval), "interval": interval, "absorbed": old.get("absorbed", 0)}
 
@@ -266,9 +314,12 @@ func update(delta: float) -> void:
 	player.shield_motion.tick(delta,buffs,casting)
 	player.armor_motion.tick(delta)
 	fx.sync(buffs)
-	player.gear_speed = 1.0 + stats.move_speed_percent*0.01 + accessories.run_bonus + 0.5 * stacks("run_away") + 0.05 * stacks("ramp_run")
+	player.gear_speed = 1.0 + stats.move_speed_percent*0.01 + accessories.run_bonus + 0.5 * stacks("run_away") + 0.05 * stacks("ramp_run") - 0.5 * stacks("wall_slow")
 	if not casting.is_empty():
+		var was_executing := executing()
 		left -= delta
+		if not was_executing and executing():
+			_commit(casting)
 		if left <= 0.0:
 			_finish()
 		else:
@@ -280,6 +331,8 @@ func _tick(group: Dictionary, delta: float) -> void:
 		if not group.has(key):
 			continue
 		var state: Dictionary = group[key]
+		if key == "measured_swing":
+			continue
 		state.tick -= minf(delta, state.time)
 		state.time -= delta
 		if state.tick <= 0.00001:
@@ -287,9 +340,11 @@ func _tick(group: Dictionary, delta: float) -> void:
 			var amount: int = state.count
 			var hit := 0
 			match key:
-				"bleed": hit = (1 + amount) * (2 if debuffs.has("deep_wound") else 1)
+				"bleed":
+					if battle.target != null:
+						hit = (maxi(1,floori(battle.target.max_health * .01)) + amount) * (2 if debuffs.has("deep_wound") else 1)
 				"burn": hit = 2 * amount
-				"curse_dot": hit = amount + roundi(stats.attack_power * float(state.scaling))
+				"curse_dot": hit = amount + floori(_attack_power() * float(state.scaling))
 				"poison_stack":
 					hit = amount
 					state.count -= 1
@@ -302,7 +357,7 @@ func _tick(group: Dictionary, delta: float) -> void:
 			if key == "life_decay" and battle.target != null:
 				battle.target.max_health = battle.target.base_health
 			if key == "bulwark_shield":
-				_heal(roundi(state.absorbed * 0.3))
+				_heal(floori(state.absorbed * 0.3))
 			group.erase(key)
 
 
@@ -310,24 +365,29 @@ func attack_speed() -> float:
 	return 1.0 + accessories.speed_bonus + stats.combat_speed_percent * 0.01 + 0.05 * (stacks("hunters_speed") + stacks("trained_shot")) + (0.30 if buffs.has("flow") else 0.0)
 
 
+func _attack_power() -> int:
+	var raw := int(stats.attack_power) + 2 * stacks("revenge_stack") + 3 * stacks("confident_shot")
+	return floori(raw * (100 + 5 * stacks("focus_attack_power")) / 100.0)
+
+
+func _armor() -> int:
+	var raw := int(battle.defense) + 6 * stacks("kite_guard") + 30 * stacks("tower_wall")
+	return floori(raw * (100 + 5 * stacks("iron_will")) / 100.0)
+
+
 func incoming(power := 48) -> int:
 	accessories.rings("defend")
-	var armor := roundi(battle.defense * (1.0 + 0.05 * stacks("iron_will")))
-	armor += 6 * stacks("kite_guard") + 10 * stacks("tower_wall")
-	var loss := maxi(5, power - armor)
+	var loss: int = power
 	var guard: String = player.shield_motion.action
 	if guard in ["tower_wall","kite_guarded_advance"] and buffs.has(player.shield_motion.GUARDS[guard]):
 		fx.shield_block(guard,buffs[player.shield_motion.GUARDS[guard]].tier)
 	if buffs.erase("timed_block"):
-		loss = roundi(loss * (0.38 - _block_tier * 0.03))
+		loss = floori(loss * (38 - _block_tier * 3) / 100.0)
 		_source_tier = _block_tier
 		fx.shield_block("round_bash",_block_tier)
 		_apply("counter_strike", 1, 1)
-	if buffs.has("revenge_stack"):
-		_source_tier = buffs.revenge_stack.tier
-		_apply("revenge_stack", 2, 50)
-	for key in SHIELDS:
-		if not buffs.has(key):
+	for key in buffs:
+		if key not in SHIELDS:
 			continue
 		var state: Dictionary = buffs[key]
 		var absorbed := mini(loss, state.count)
@@ -336,6 +396,10 @@ func incoming(power := 48) -> int:
 		state.absorbed += absorbed
 		if absorbed > 0 and not (key == "tower_bubble" and guard == "tower_wall"):
 			fx.blocked(state.tier)
+	loss = 0 if loss == 0 else maxi(1,floori(loss * 100.0 / (100 + _armor())))
+	if loss>0 and loss<battle.health and buffs.has("revenge_stack"):
+		_source_tier = buffs.revenge_stack.tier
+		_apply("revenge_stack", STACKS[_source_tier], 50)
 	return loss
 
 
@@ -344,24 +408,18 @@ func strike(key: String) -> void:
 	if enemy == null:
 		return
 	var row: Dictionary = definitions[key]
-	var basic := key == actions[0]
+	var basic := not row.has("cooldown_ms")
 	var tier := maxi(1, int(key.right(1)))
 	var id := key.left(-3) if key != "melee_auto_attack" else key
 	_source_tier = tier
-	var attack := (float(stats.attack_power) + 2 * stacks("revenge_stack")) * (1.0 + 0.05 * stacks("focus_attack_power"))
-	var magic := float(stats.skill_power) * (1.0 + 0.05 * stacks("focus_skill_power"))
+	var attack := _attack_power()
+	var magic := floori(stats.skill_power * (100 + 5 * stacks("focus_skill_power")) / 100.0)
 	var power := float(row.base_power) + attack * float(row.attack_power_multiplier) + magic * float(row.skill_power_multiplier)
 	var fraction := float(enemy.health) / enemy.max_health
 	var gap := player.global_position.distance_to(enemy.global_position) - enemy.body_radius
-	power += stacks("guard_cut") * 3 + stacks("torn_guard") * 10 + stacks("shattered_defense") * 5
-	if buffs.erase("counter_strike"):
-		power *= 2.8 + 0.2 * _block_tier
-	if not basic and buffs.erase("blink_focus"):
-		power *= 1.2
-	if basic and buffs.has("execution_window"):
-		buffs.erase("execution_window")
-		power += 5 * tier
-	if basic and buffs.has("blood_rush"):
+	var reduction := stacks("guard_cut") * 3 + stacks("torn_guard") * 10 + stacks("shattered_defense") * 15
+	var armor := maxi(0, int(monster_defense.get(enemy.species, 10)) - reduction)
+	if id == "auto_attack_waraxe" and buffs.has("blood_rush"):
 		_apply("guard_cut", 1, 10)
 	match id:
 		"guard_cut": _apply("guard_cut", 1, 10)
@@ -369,10 +427,10 @@ func strike(key: String) -> void:
 			var count := stacks("guard_cut")
 			if debuffs.erase("guard_cut"):
 				_apply("torn_guard", count, 10)
-		"poisoned_cut": _apply("poison_stack", tier + 1, 7)
+		"poisoned_cut": _apply("poison_stack", tier + 1, 50)
 		"flurry": _apply("flow", 1, 1)
 		"auto_attack_longsword":
-			_apply("measured_swing", tier, 3, 60.0)
+			_apply("measured_swing", 1, 3)
 			if stacks("measured_swing") == 3:
 				buffs.erase("measured_swing")
 				power += 3 * tier
@@ -382,9 +440,9 @@ func strike(key: String) -> void:
 				power += tier * 5
 			if fraction < 0.4:
 				power += tier * 5
-		"auto_attack_scimitar": _apply("bleed", tier, 10)
+		"auto_attack_scimitar": _apply("bleed", tier, 50)
 		"gouge": _apply("deep_wound", 1, 1)
-		"shatter": _apply("shattered_defense", 1, 10)
+		"shatter": _apply("shattered_defense", 1, 1)
 		"rattle": _apply("rattled", 1, 1)
 		"bonk":
 			var interrupted: bool = battle._windup > 0.0
@@ -394,28 +452,24 @@ func strike(key: String) -> void:
 				_apply("silenced", 1, 1)
 				battle._windup = 0.0
 		"waraxe_blood_rush": _apply("blood_rush", 1, 1)
-		"auto_attack_trident", "auto_attack_long_spear":
-			power *= clampf(0.5 + gap * 0.65, 0.5, 2.0)
-		"impale":
-			if gap >= 2.0:
-				_apply("impale_slow", 1, 1)
+		"auto_attack_trident", "auto_attack_long_spear", "impale", "lunge":
+			power = maxf(1, floorf(roundf(power) * clampf(0.5 + gap * 0.75, 0.5, 2.0)))
+			if id == "auto_attack_trident":
+				_apply("trident_slow",1,1)
+			elif id == "auto_attack_long_spear":
+				_apply("spear_slow",1,1)
+			elif id == "impale" and gap >= 2.0:
+				_apply("impale_slow",1,1)
 		"reaping_edge":
 			if fraction < 0.5:
 				power += 2
-				_heal(roundi(minf(power, enemy.health) * 0.10))
-		"harvest": _heal(50 if fraction < 0.4 else 30)
 		"curse":
-			_apply("curse_dot", 2 + tier * 2, 14)
+			_apply("curse_dot", 2 + tier * 2, 50)
 			debuffs.curse_dot.scaling = 0.05 * (tier + 1)
 			return
-		"life_fracture":
-			if enemy.species in ["kharoz","veyl"]: return
-			_apply("life_decay", 1, 10)
-			enemy.max_health = roundi(enemy.base_health * (1.0 - 0.08 * stacks("life_decay")))
-			enemy.health = mini(enemy.health, enemy.max_health)
 		"kindle","firebolt":
 			fx.elemental("fire",tier,enemy,basic)
-			_apply("burn", (1 if id == "kindle" else 2) + int((tier - 1) / 2.0), 5, 4.0)
+			_apply("burn", (1 if id == "kindle" else 2) + int((tier - 1) / 2.0), 5)
 		"auto_attack_s_staff":
 			fx.elemental("frost",tier,enemy,basic)
 			_apply("chilled", 1, 1)
@@ -430,26 +484,64 @@ func strike(key: String) -> void:
 		"auto_attack_great_bow":
 			fx.arrow_hit(enemy)
 			_apply("trained_shot", 1, 5)
-			power += 3 * stacks("confident_shot")
 		"gbow_confident_shot":
-			power += (tier + 1) * stacks("trained_shot")
-			buffs.erase("trained_shot")
-			_apply("confident_shot")
+			var trained := stacks("trained_shot")
+			power += (tier + 1) * trained
+			if buffs.erase("trained_shot"):
+				_apply("confident_shot", trained)
 		"auto_attack_recurve_bow":
 			fx.arrow_hit(enemy)
 			_apply("disrupt", 1, 3)
 		"rbow_silencing_arrow":
-			debuffs.erase("disrupt")
-			_apply("silenced", 1, 1)
+			var marks := stacks("disrupt")
+			if debuffs.erase("disrupt"):
+				_apply("silenced", 1, 1, .2 + .5 * marks)
+				battle._windup = 0.0
 		"aspis_shield_slam":
+			var before: Vector3 = enemy.global_position
 			_move(enemy, 3.0)
+			if not enemy.global_position.is_equal_approx(before):
+				debuffs.erase("nature_root")
 			_apply("aspis_stun", 1, 1)
+	var bonus := 0
 	if basic:
-		power *= 1.0 + accessories.attack(enemy)
+		var ratio := accessories.attack(enemy)
+		bonus = ceili(roundf(power) * ratio - 0.000001)
+	var outgoing := 100
+	if buffs.erase("counter_strike"):
+		outgoing += 180 + 20 * _block_tier
+	if not basic and buffs.erase("blink_focus"):
+		outgoing += 20
 	var hits := 3 if id in ["impale", "auto_attack_trident"] else 1
 	for i in hits:
 		if battle.target == null:
 			break
-		var dealt := mini(enemy.health, maxi(1, roundi(power)))
-		_heal(roundi(dealt * 0.05 * stacks("lifesteal")))
+		var hit := floori(roundf(power) * (outgoing if i==0 else 100) / 100.0)
+		if id != "lunge":
+			hit = floori(hit * 100.0 / (100 + armor))
+		var dealt := mini(enemy.health, maxi(1, hit))
+		_heal(floori(dealt * stacks("lifesteal") / 20.0))
 		battle._hit(dealt, i)
+	if bonus>0 and battle.target==enemy:
+		battle._hit(bonus,hits)
+	if battle.target != enemy:
+		return
+	match id:
+		"flurry":
+			var poison := stacks("poison_stack")
+			debuffs.erase("poison_stack")
+			for tick in range(poison, 0, -1):
+				if battle.target != enemy:
+					break
+				battle._hit(tick)
+		"reaping_edge":
+			if fraction < 0.5:
+				_heal(10)
+		"harvest":
+			_heal(50 if fraction < 0.4 else 30)
+		"life_fracture":
+			if enemy.species in ["kharoz","veyl","ossivar"]:
+				return
+			_apply("life_decay", 1, 10)
+			enemy.max_health = maxi(1,floori(enemy.base_health * (100 - 8 * stacks("life_decay")) / 100.0))
+			enemy.health = mini(enemy.health, enemy.max_health)

@@ -41,15 +41,11 @@ func _unhandled_key_input(event: InputEvent) -> void:
 	get_viewport().set_input_as_handled()
 
 func _victim(net: Node, id: int) -> Node:
-	return net.peers.get(-id) if id < 0 else net.monsters.actors.get(id)
+	return _hero(net,-id) if id < 0 else net.monsters.actors.get(id)
 
 func select_enemy(enemy: PopulationActor) -> void:
 	if enemy.has_meta("server_id") and player.network:
 		player.network.combat_intent(0,enemy.get_meta("server_id"))
-
-func move_requested() -> void:
-	# The server owns pursuit. Only cancel our own combat intent.
-	cancel()
 
 func cancel() -> void:
 	if player.network:
@@ -101,7 +97,6 @@ func _physics_process(delta: float) -> void:
 	skills.buffs = _statuses(me,now)
 	var opponent: Dictionary = last_frame.heroes.get(str(-me.target),{}) if me.target < 0 else last_frame.monsters.get(str(me.target),{})
 	skills.debuffs = _statuses(opponent,now)
-	skills.accessories.tick(delta)
 	skills.casting = ""
 	for key in last_frame.heroes:
 		var actor: Node = _hero(net,int(key))
@@ -110,6 +105,9 @@ func _physics_process(delta: float) -> void:
 		var state: Dictionary = last_frame.heroes[key]
 		var buffs := _statuses(state,now)
 		var fx: Node = _fx(actor)
+		if actor != player:
+			actor.visible = not buffs.has("stealth")
+			fx.visible = actor.visible
 		fx.sync(buffs)
 		actor.shield_motion.tick(delta,buffs,state.get("cast",{}).get("key",""))
 		actor.armor_motion.tick(delta)
@@ -118,6 +116,11 @@ func _physics_process(delta: float) -> void:
 		var cast: Dictionary = state.cast
 		var seconds := maxf(.01,(cast.end-cast.start)*.01)
 		var left := maxf(0,(cast.end-now)*.01)
+		# Follow the same buffered timeline as projectiles when delivery stalls.
+		if cast.slot in [0,1] and actor._attacking and actor._ap.current_animation == actor._attack_clip:
+			var phase: float = actor.impact_phase() * clampf(1.0-left/seconds,0,1)
+			if absf(actor.attack_progress()-phase) > .02:
+				actor._ap.seek(actor._ap.current_animation_length * phase,true)
 		var id: String = cast.key.left(-3)
 		var enemy: Node = _victim(net,cast.victim)
 		if actor == player and cast.slot != 0:
@@ -225,6 +228,8 @@ func _recoil(actor: Node3D) -> void:
 	tween.tween_property(model,"rotation:x",rest,.16).set_trans(Tween.TRANS_SINE)
 	tween.tween_callback(model.remove_meta.bind("recoiling"))
 
+const PassiveFX := preload("res://scripts/accessory_passives.gd")
+
 func _event(net: Node, ev: Array) -> void:
 	var kind: String = ev[0]
 	var key: String = ev[3]
@@ -245,6 +250,7 @@ func _event(net: Node, ev: Array) -> void:
 	if kind == "duel_hit":
 		var victim := _hero(net,ev[2])
 		if victim:
+			PassiveFX.playback(_fx(victim),"defend")
 			_recoil(victim)
 			hud.number(victim.global_position+Vector3.UP*2,amount,victim==player)
 		return
@@ -272,7 +278,12 @@ func _event(net: Node, ev: Array) -> void:
 	var fx := _fx(actor)
 	var id := key.left(-3)
 	var tier := maxi(1,int(key.right(1)))
+	# Instant armor may resolve while a different weapon cast is still live.
+	var active: String = last_frame.heroes.get(str(ev[1]),{}).get("cast",{}).get("key","")
+	var overlay: bool = id in actor.armor_motion.POSES and active!="" and active!=key
 	match kind:
+		"accessory","ring":
+			PassiveFX.playback(fx,key,enemy,amount)
 		"swing":
 			if enemy and not enemy.frost and not enemy.strike:
 				var dir: Vector3 = actor.global_position-enemy.global_position
@@ -286,8 +297,7 @@ func _event(net: Node, ev: Array) -> void:
 		"hurt":
 			_recoil(actor)
 			hud.number(actor.global_position+Vector3.UP*2,amount,true)
-			if player == actor:
-				skills.accessories.rings("defend")
+			PassiveFX.playback(fx,"defend")
 		"block":
 			if key == "round_bash":
 				fx.shield_block(key,amount)
@@ -302,7 +312,8 @@ func _event(net: Node, ev: Array) -> void:
 			if enemy:
 				actor.face_point(enemy.global_position)
 			var seconds := maxf(.12,amount*.01)
-			actor.stop_skill()
+			if not overlay:
+				actor.stop_skill()
 			if id in actor.armor_motion.POSES:
 				actor.armor_motion.begin(id,seconds)
 			elif id in actor.shield_motion.GUARDS or id == "aspis_shield_slam":
@@ -311,18 +322,14 @@ func _event(net: Node, ev: Array) -> void:
 				actor.play_attack(id,seconds)
 				actor.scale_attack_to_impact(seconds)
 		"resolve":
-			fx.interrupt()
+			if not overlay:
+				fx.interrupt()
 			var basic: bool = not skills.definitions[key].has("cooldown_ms")
-			if actor == player:
-				if basic and enemy:
-					skills.accessories.attack(enemy)
-				else:
-					skills.accessories.rings("cast")
-					if not skills.accessories.neck.is_empty() and skills.accessories.neck[0] != "stormglass_amulet":
-						skills.accessories._show("neck")
+			PassiveFX.playback(fx,"hit" if basic else "cast")
 			if enemy and id in ["kindle","firebolt","auto_attack_s_staff","dstaff_entangling_roots"]:
 				var element := "fire" if id in ["kindle","firebolt"] else "frost"
-				if id == "dstaff_entangling_roots" and last_frame.monsters.get(str(ev[2]),{}).get("effects",{}).has("nature_root"):
+				var victims: Dictionary = last_frame.heroes if ev[2] < 0 else last_frame.monsters
+				if id == "dstaff_entangling_roots" and victims.get(str(absi(ev[2])),{}).get("effects",{}).has("nature_root"):
 					element = "nature"
 				fx.elemental(element,tier,enemy,basic)
 			elif enemy and basic and actor._is_bow:

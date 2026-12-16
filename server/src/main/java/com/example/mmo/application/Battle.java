@@ -34,16 +34,52 @@ final class Battle {
     static final class Effect {
         int count,tier,source,absorbed;
         long end,next;
+        transient long order;
     }
+    record SourceEffect(String key,int source) {}
+    // Legacy effects.yml entries tagged debuff without hard_control.
+    static final Set<String> SOFT_DEBUFFS=Set.of("guard_cut","torn_guard","bleed","deep_wound",
+            "shattered_defense","rattled","impale_slow","lunge_slow","crystal_shatter",
+            "crystal_shatter_empowered","chilled","aimed_slow","piercing_slow","wall_slow",
+            "exposed","heel_crush","boot_charge","brookglass_step","ironroot_bind","poison_stack",
+            "trident_slow","spear_slow","damage_weakened","curse_dot","life_decay","burn",
+            "bow_slow_stack","disrupt");
+    static final List<String> SHIELDS=List.of("tower_bubble","patch_up_shield","guardian_shield","bulwark_shield");
     static class Unit {
         int id,hp,max,original;
-        long impact;
+        long impact,effectSequence;
         double radius=.4;
         long nextAttack;
         final Map<String,Effect> effects=new TreeMap<>();
+        final Map<SourceEffect,Effect> sourced=new LinkedHashMap<>();
         final Map<Integer,Effect> disruption=new HashMap<>();
-        int count(String k) { var e=effects.get(k); return e==null?0:e.count; }
-        int take(String k) { int n=count(k); effects.remove(k); return n; }
+        void clearEffects() { effects.clear(); sourced.clear(); disruption.clear(); }
+        int sourceId() { return this instanceof Mob ? -id : id; }
+        int disruptStacks() {
+            int stacks=0;
+            for(var mark:disruption.values()) stacks+=mark.count;
+            return stacks;
+        }
+        void consumeDisrupt() { disruption.values().removeIf(mark->--mark.count<=0); }
+        int count(String k) {
+            if(perSource(k)) {
+                int total=0;
+                for(var entry:sourced.entrySet()) if(entry.getKey().key.equals(k)) total+=entry.getValue().count;
+                return total;
+            }
+            var e=effects.get(k);
+            return e==null?0:e.count;
+        }
+        int take(String k) {
+            int n=count(k);
+            if(perSource(k)) sourced.keySet().removeIf(mark->mark.key.equals(k));
+            else effects.remove(k);
+            return n;
+        }
+        void updateMaximum() {
+            max=Math.max(1,original*Math.max(0,100-8*count("life_decay"))/100);
+            hp=Math.min(hp,max);
+        }
         void heal(int n) { if(hp>0) hp=Math.min(max,hp+n); }
     }
     record Cast(int slot,String key,int victim,long start,long end) {}
@@ -54,7 +90,11 @@ final class Battle {
         final Map<Long,Long> cooldown=new HashMap<>();
         Map<String,Item> worn=Map.of();
         final Map<String,Integer> stats=new HashMap<>();
-        int target,dx,dz=1,opponent,queued;
+        int target,dx,dz=1,opponent,pendingSkill;
+        boolean manual,hasHeading;
+        long executionAt, headingTick;
+        boolean committed;
+        boolean executing(long tick) { return cast!=null && tick>=executionAt; }
         String name="";
         boolean invited;
         long expires;
@@ -62,7 +102,7 @@ final class Battle {
         boolean active() { return duelStart!=null; }
         boolean controlled() { return count("bone_prison")+count("bonk_stun")+count("aspis_stun")>0; }
         boolean rooted() { return controlled() || count("nature_root")>0; }
-        long gcd,revive,route,rest;
+        long gcd,revive,route,rest,nextStride;
         Cast cast;
         String message="";
         boolean loot;
@@ -91,6 +131,22 @@ final class Battle {
             saved.cooldown.forEach((uid,end)->{ if(end-offset>now) cooldown.put(uid,end-offset); });
         }
         int stat(String k) { return stats.getOrDefault(k,0); }
+        int attackPower() {
+            int base=(int)Math.round(stat("attack_power")*(1+.01*stat("attack_power_percent")));
+            return (base+2*count("revenge_stack")+3*count("confident_shot"))*(100+5*count("focus_attack_power"))/100;
+        }
+        int magic() {
+            return stat("skill_power")*Math.max(0,100+5*count("focus_skill_power")-5*disruptStacks())/100;
+        }
+        boolean ring(String key) {
+            var left=worn.get("ring");
+            var right=worn.get("ring2");
+            return left!=null && left.key().equals(key) || right!=null && right.key().equals(key);
+        }
+        int necklaceSpeed(String family) {
+            var n=worn.get("neck");
+            return n!=null && n.key().equals(family+"_amulet") ? 5*count(family+"_skill_speed_t"+n.tier()) : 0;
+        }
         int neck(String k) {
             var n=worn.get("neck");
             return n!=null && n.key().equals(k)?10+n.tier()*5:0;
@@ -113,15 +169,17 @@ final class Battle {
                 var mods=gear(item).getAsJsonObject("stats");
                 if(mods!=null) addStats(stats,mods);
             });
+            if(!Objects.equals(latest.get("neck"),worn.get("neck")))
+                effects.keySet().removeIf(k->k.startsWith("veilstitch_skill_speed_t") || k.startsWith("verdant_skill_speed_t"));
             worn=latest;
-            original=max=stat("max_hp");
-            hp=Math.min(hp,max);
+            original=stat("max_hp");
+            updateMaximum();
         }
         int speed() {
-            return Math.max(10,100+stat("combat_speed_percent")+30*count("flow")+5*count("trained_shot")+5*count("hunters_speed")+count("veilstitch_skill_speed_t1"));
+            return Math.max(10,100+stat("combat_speed_percent")+30*count("flow")+5*count("trained_shot")+5*count("hunters_speed")+necklaceSpeed("veilstitch"));
         }
         long adjusted(int ms) { return Math.max(0,ms*10L/speed()); }
-        long cooldown(int ms) { return ms*Math.max(10,100-stat("cooldown_reduction_percent")-5*count("cooldown_focus"))/1000L; }
+        long cooldown(int ms) { return ms*Math.max(10,100+15*count("rattled")-stat("cooldown_reduction_percent")-5*count("cooldown_focus"))/1000L; }
     }
     static void addStats(Map<String,Integer> stats,JsonObject mods) {
         for(var e:mods.entrySet()) {
@@ -273,8 +331,7 @@ final class Battle {
             if(player==null) continue;
             if(player.active()) {
                 cancel(player);
-                player.effects.clear();
-                player.disruption.clear();
+                player.clearEffects();
                 player.max=player.original;
                 if(defeat) {
                     world.stop(player.id,now);
@@ -301,23 +358,44 @@ final class Battle {
         return map.point(map.nearest(location(m),750,500));
     }
     boolean inRange(Hero h,Unit m,double range) {
-        return m!=null && m.hp>0 && distance(pos(h),location(m))<=range+m.radius &&
+        return m!=null && m.hp>0 && m.count("stealth")==0 && distance(pos(h),location(m))<=range+m.radius &&
                 world.clear(region,world.anchor(h.id),anchor(m));
     }
     void apply(Unit u,String key,int tier,int count,int cap,int source,long duration) {
-        if(u instanceof Hero && (key.endsWith("_stun") || key.equals("nature_root")) && u.take("iron_will_cc_guard")>0) return;
-        var e=u.effects.computeIfAbsent(key,k->new Effect());
+        if(u instanceof Hero h && (key.endsWith("_stun") || key.equals("nature_root"))) {
+            if(h.count("interrupt_guard")>0) return;
+            if(h.take("iron_will_cc_guard")>0)
+                duration=Math.max(1,(duration>0?duration:value(BOOK.getAsJsonObject(key),"duration_ms")/10)/2);
+            world.stop(h.id,now);
+            if(key.endsWith("_stun")) interrupt(h);
+        }
+        // Each caster owns a separate stack count and tick clock.
+        Effect e;
+        if(perSource(key)) {
+            var dot=new SourceEffect(key,source);
+            e=u.sourced.get(dot);
+            if(e==null || e.end<=now) u.sourced.put(dot,e=new Effect());
+        } else e=u.effects.computeIfAbsent(key,k->new Effect());
+        if(e.order==0) e.order=++u.effectSequence;
         e.count=Math.min(cap,count+e.count);
         e.source=source;
         e.tier=tier;
         e.end=now+(duration>0?duration:value(BOOK.getAsJsonObject(key),"duration_ms")/10);
+        if(key.equals("poison_stack")) e.end=(e.next==0?now+100:e.next)+(e.count-1)*100L;
         // The 2D catalog uses duration zero for an untimed combo marker.
         if(e.end==now) e.end=0;
         if(e.next==0) e.next=now+period(key);
     }
+    static boolean perSource(String key) {
+        return switch(key) {
+            case "curse_dot","bleed","burn","poison_stack","rattled","guard_cut","torn_guard",
+                 "shattered_defense","life_decay" -> true;
+            default -> false;
+        };
+    }
     static int period(String k) { return k.equals("curse_dot")?300:k.equals("ramp_run")?50:100; }
-    void buff(Hero h,String key,int t,int count,int cap) { apply(h,key,t,count,cap,h.id,0); }
-    void debuff(Hero h,Unit m,String key,int t,int count,int cap) { apply(m,key,t,count,cap,h.id,0); }
+    void buff(Unit h,String key,int t,int count,int cap) { apply(h,key,t,count,cap,h.sourceId(),0); }
+    void debuff(Unit h,Unit m,String key,int t,int count,int cap) { apply(m,key,t,count,cap,h.sourceId(),0); }
     void event(String kind,int from,int to,String key,int amount) {
         events.add(List.of(kind,from,to,key,amount));
     }
@@ -326,72 +404,126 @@ final class Battle {
         h.work=null;
         if(h.cast!=null) event("cancel",h.id,0,h.cast.key,0);
         h.cast=null;
-        h.queued=0;
+        h.pendingSkill=0;
         h.target=0;
         if(world.snapshot(h.id).owner()==MovementOwner.COMBAT_CHASE) world.stop(h.id,now);
     }
+    // A movement request only cancels a windup once navigation accepts it.
+    // Keep the selected enemy, but manual input revokes automatic pursuit.
+    boolean move(Hero h,WorldPosition goal,long tick) {
+        now=tick;
+        if(h.hp<=0 || h.rooted() || h.executing(tick)) return false;
+        var start=pos(h);
+        if(world.move(h.id,goal,tick)!=World.Result.ACCEPTED) return false;
+        if(world.snapshot(h.id).moving()) {
+            h.dx=goal.x()-start.x();
+            h.dz=goal.y()-start.y();
+            h.hasHeading=h.dx!=0 || h.dz!=0;
+            h.headingTick=tick;
+        }
+        int target=h.target;
+        cancel(h);
+        h.target=target;
+        h.manual=true;
+        return true;
+    }
+
     void interrupt(Hero h) {
         if(h.cast==null || h.count("interrupt_guard")>0) return;
-        if(h.cast.slot>0) {
-            var item=h.worn.get(SLOTS[h.cast.slot]);
-            h.cooldown.merge(item.uid(),now+h.cooldown(5000),Math::max);
-        }
+        var item=h.worn.get(SLOTS[h.cast.slot]);
+        if(h.executing(now)) {
+            // A faster actor can interrupt on the exact tick the defender would commit.
+            if(!h.committed) commit(h,h.cast,h.executionAt);
+        } else h.cooldown.merge(item.uid(),now+h.cooldown(5000),Math::max);
         event("interrupted",h.id,0,h.cast.key,0);
         h.message="Interrupted";
-        cancel(h);
+        event("cancel",h.id,0,h.cast.key,0);
+        h.cast=null;
     }
 
     void select(Hero h,int id) {
         if(h.hp<=0) return;
+        if(h.executing(now) || world.snapshot(h.id).owner()==MovementOwner.FORCED) return;
         if(id==0) { cancel(h); return; }
         Unit m=victim(h,id);
         if(m==null || m.hp<=0 || m.count("stealth")>0 || distance(pos(h),location(m))>30) { h.message="Target unavailable"; return; }
-        if(h.target==id || h.controlled() || h.cast!=null) return;
+        if((h.target==id && !h.manual && h.pendingSkill==0) || h.controlled() || h.cast!=null) return;
         cancel(h);
         world.stop(h.id,now);
         h.take("stealth");
         h.target=id;
+        h.manual=false;
         h.route=0;
     }
     static boolean targeted(String key) {
-        return value(BOOK.getAsJsonObject(key),"trigger_range")>0 || key.startsWith("kite_guarded_advance");
+        return value(BOOK.getAsJsonObject(key),"trigger_range")>0;
     }
-    void use(Hero h,int slot) {
+    boolean use(Hero h,int slot) {
         if(slot<0 || slot>=SLOTS.length || h.hp<=0 || h.controlled() ||
-                world.snapshot(h.id).owner()==MovementOwner.FORCED) return;
-        if(slot>0 && h.count("silenced")>0) { h.message="Silenced"; return; }
-        if(h.cast!=null) {
-            // A click during a basic swing should survive the short execution lock.
-            if(slot>0 && h.cast.slot==0) h.queued=slot;
-            return;
-        }
-        if(h.work!=null) cancel(h);
+                world.snapshot(h.id).owner()==MovementOwner.FORCED) return false;
+        if(slot>0 && h.count("silenced")>0) { h.message="Silenced"; return false; }
+        if(h.executing(now)) { h.message="Action in progress"; return false; }
         String key=h.action(slot);
-        if(!BOOK.has(key)) { h.message="Equip gear first"; return; }
+        if(!BOOK.has(key)) { h.message="Equip gear first"; return false; }
         var row=BOOK.getAsJsonObject(key);
         boolean basic=slot==0;
-        if(!basic && (now<h.gcd || h.cooldown.getOrDefault(h.worn.get(SLOTS[slot]).uid(),0L)>now)) {
-            h.message="Ability is not ready"; return;
+        if(now<h.gcd || (!basic && h.cooldown.getOrDefault(h.worn.get(SLOTS[slot]).uid(),0L)>now)) {
+            if(!basic) h.message="Ability is not ready";
+            return false;
         }
-        if(basic && now<h.nextAttack) return;
+        if(basic && now<h.nextAttack) return false;
+        long windup=h.adjusted(value(row,"cast_time_ms"));
+        long execution=h.adjusted(value(row,"execution_time_ms"));
+        if(h.cast!=null && (basic || windup+execution>0)) return false;
+        if(h.rooted() && Set.of("shoes_blink","lboots_dash","kite_guarded_advance","waraxe_blood_rush").contains(base(key))) { h.message="Rooted"; return false; }
         Unit m=victim(h,h.target);
         int range=value(row,"trigger_range");
-        if(targeted(key) && !inRange(h,m,range>0?range:10)) {
-            if(!basic) h.message="Select a target in clear range";
-            return;
+        if(targeted(key) && !inRange(h,m,range)) {
+            if(!basic && m!=null && m.hp>0 && m.count("stealth")==0 && !h.rooted()
+                    && distance(pos(h),location(m))<=30 && world.chase(h.id,anchor(m),now)) {
+                h.pendingSkill=slot;
+                h.manual=false;
+                h.route=now+40;
+                return true;
+            } else if(!basic) h.message="Select a target in clear range";
+            return false;
         }
+        if(h.work!=null) cancel(h);
+        h.pendingSkill=0;
         world.stop(h.id,now);
         h.take("stealth");
-        long duration=h.adjusted(value(row,"cast_time_ms")+value(row,"execution_time_ms"));
-        h.cast=new Cast(slot,key,targeted(key)?h.target:0,now,now+duration);
+        long duration=windup+execution;
+        var action=new Cast(slot,key,targeted(key)?h.target:0,now,now+duration);
         if(basic) h.nextAttack=now+h.adjusted(1500);
-        else h.gcd=now+Math.max(1,h.cooldown(500));
-        event("cast",h.id,h.cast.victim,key,(int)duration);
-        if(duration==0) finish(h);
+        if(windup==0) commit(h,action,now);
+        event("cast",h.id,action.victim,key,(int)duration);
+        if(duration==0) {
+            // Instant gear can fire during a windup without replacing it.
+            resolve(h,action);
+        } else {
+            h.cast=action;
+            h.executionAt=now+windup;
+            h.committed=windup==0;
+        }
+        return true;
     }
+
+    void commit(Hero h,Cast action,long tick) {
+        if(action.slot!=0) {
+            long cd=h.cooldown(value(BOOK.getAsJsonObject(action.key),"cooldown_ms"));
+            h.cooldown.put(h.worn.get(SLOTS[action.slot]).uid(),tick+cd);
+        }
+        h.gcd=tick+Math.max(1,h.cooldown(500));
+    }
+
     void finish(Hero h) {
         Cast c=h.cast;
         h.cast=null;
+        if(!h.committed) commit(h,c,h.executionAt);
+        resolve(h,c);
+    }
+
+    void resolve(Hero h,Cast c) {
         Unit m=victim(h,c.victim);
         var row=BOOK.getAsJsonObject(c.key);
         int range=value(row,"resolve_range");
@@ -401,18 +533,8 @@ final class Battle {
         }
         int t=tier(c.key);
         String id=base(c.key);
-        if(c.slot!=0) {
-            long cd=h.cooldown(value(row,"cooldown_ms"));
-            h.cooldown.put(h.worn.get(SLOTS[c.slot]).uid(),now+cd);
-            h.gcd=now+h.cooldown(500);
-            h.heal(Math.round(h.stat("skill_power")*h.neck("sunward_amulet")/100f));
-            for(var neck:List.of("veilstitch","verdant")) {
-                int n=h.neck(neck+"_amulet");
-                if(n>0) apply(h,neck+"_skill_speed_t1",t,n,n,h.id,200);
-            }
-            if(h.neck("nullstone_amulet")>0) h.take("lunge_recovery");
-        }
         if(id.equals("kite_guarded_advance") || id.equals("waraxe_blood_rush")) {
+            if(id.equals("kite_guarded_advance")) m=victim(h,h.target);
             dash(h,m,id.equals("kite_guarded_advance")?3:10);
             if(id.equals("waraxe_blood_rush") && !inRange(h,m,2)) {
                 event("cancel",h.id,0,c.key,0);
@@ -420,9 +542,48 @@ final class Battle {
                 return;
             }
         }
+        if(c.slot==1) weaponPassive(h);
         event("resolve",h.id,c.victim,c.key,0);
         if(c.victim!=0 && !id.equals("kite_guarded_advance")) strike(h,m,c,row);
         else self(h,id,t);
+        if(c.slot!=0) h.consumeDisrupt();
+    }
+
+    // Only successful main-hand skills trigger cast passives in SkillExecutionEvent.
+    void weaponPassive(Hero h) {
+        var item=h.worn.get("neck");
+        if(item==null) return;
+        int tier=item.tier();
+        switch(item.key()) {
+            case "sunward_amulet" -> h.heal(h.magic()*(10+5*tier)/100);
+            case "veilstitch_amulet","verdant_amulet" -> {
+                String family=item.key().split("_")[0];
+                buff(h,family+"_skill_speed_t"+tier,tier,tier+2,tier+2);
+            }
+            case "nullstone_amulet" -> {
+                if(!purgeOne(h)) return;
+            }
+            default -> { return; }
+        }
+        event("accessory",h.id,0,item.key(),tier);
+    }
+
+    boolean purgeOne(Hero h) {
+        // Recreate the 2D effect list's insertion order across the three stores.
+        Effect first=null;
+        for(var entry:h.effects.entrySet()) {
+            String key=entry.getKey();
+            if(!SOFT_DEBUFFS.contains(key) && !key.equals("lunge_recovery")) continue;
+            if(first==null || entry.getValue().order<first.order) first=entry.getValue();
+        }
+        for(var effect:h.sourced.values())
+            if(first==null || effect.order<first.order) first=effect;
+        for(var effect:h.disruption.values())
+            if(first==null || effect.order<first.order) first=effect;
+        if(first==null) return false;
+        if(h.sourced.values().remove(first)) h.updateMaximum();
+        else if(!h.effects.values().remove(first)) h.disruption.values().remove(first);
+        return true;
     }
 
     void dash(Hero h,Unit m,double metres) {
@@ -446,72 +607,156 @@ final class Battle {
             case "round_bash" -> buff(h,"timed_block",t,1,1);
             case "tower_wall" -> {
                 buff(h,"tower_wall",t,1,1);
-                buff(h,"tower_bubble",t,40+12*t,40+12*t);
+                buff(h,"tower_bubble",t,40+2*defense(h),1000);
+                buff(h,"wall_slow",t,1,1);
                 buff(h,"displacement_immune",t,1,1);
             }
-            case "kite_guarded_advance" -> buff(h,"kite_guard",t,n,8);
+            case "kite_guarded_advance" -> buff(h,"kite_guard",t,t,6);
             case "chood_focus" -> { buff(h,"focus_attack_power",t,n,8); buff(h,"focus_skill_power",t,n,8); }
             case "lhelmet_hunters_speed" -> buff(h,"hunters_speed",t,n,8);
-            case "coif_cleanse" -> h.effects.keySet().removeIf(k->BOOK.getAsJsonObject(k).get("target").getAsString().equals("enemy") || k.equals("lunge_recovery"));
+            case "coif_cleanse" -> {
+                // All per-source effects are soft debuffs. Hard control and
+                // self penalties like Lunge Recovery survive a cleanse.
+                h.sourced.clear();
+                h.disruption.clear();
+                h.effects.keySet().removeIf(SOFT_DEBUFFS::contains);
+                h.updateMaximum();
+            }
             case "phelmet_iron_will" -> { buff(h,"iron_will",t,n,8); buff(h,"iron_will_cc_guard",t,1,1); }
-            case "robe_time_skip" -> h.cooldown.keySet().removeIf(k->k!=h.worn.get("chest").uid());
+            case "robe_time_skip" -> {
+                for(String slot:SLOTS) if(!slot.equals("chest") && h.worn.containsKey(slot))
+                    h.cooldown.remove(h.worn.get(slot).uid());
+            }
             case "tunic_vanish" -> { cancel(h); buff(h,"stealth",t,1,1); }
             case "mail_hauberk_revenge" -> buff(h,"revenge_stack",t,n,50);
             case "plate_chestplate_guardian" -> {
-                buff(h,"guardian_shield",t,50+20*t,50+20*t);
+                buff(h,"guardian_shield",t,20+5*t+defense(h)*(12+3*t)/10,1000);
                 buff(h,"interrupt_guard",t,1,1);
             }
             case "pants_haste" -> { buff(h,"touch_of_nature",t,n,50); buff(h,"cooldown_focus",t,n,8); }
             case "life_charge" -> buff(h,"lifesteal",t,n,8);
-            case "leggings_kick" -> { h.heal(20+10*t); buff(h,"patch_up_shield",t,20+10*t,20+10*t); }
-            case "pleggings_brace" -> buff(h,"bulwark_shield",t,56+24*t,56+24*t);
-            case "shoes_blink" -> { dash(h,null,4); apply(h,"blink_focus",t,1,1,h.id,400); }
+            case "leggings_kick" -> { h.heal(20+10*t); buff(h,"patch_up_shield",t,20+10*t,1000); }
+            case "pleggings_brace" -> buff(h,"bulwark_shield",t,56+24*t,1000);
+            case "shoes_blink" -> { dash(h,null,4); buff(h,"blink_focus",t,1,1); }
             case "lboots_dash" -> dash(h,null,3);
             case "mboots_run_away" -> buff(h,"run_away",t,1,1);
             case "pboots_charge" -> buff(h,"ramp_run",t,1,12);
         }
     }
 
+    void knockback(Unit target,Point from) {
+        if(target.count("displacement_immune")>0) return;
+        boolean moved=target instanceof Mob ? population.push(target.id,from,now) : world.push(target.id,from,now);
+        if(moved) target.take("nature_root");
+    }
+
     void strike(Hero h,Unit m,Cast c,JsonObject row) {
         int t=tier(c.key);
         boolean basic=c.slot==0;
         String id=base(c.key);
-        double attack=(h.stat("attack_power")+2*h.count("revenge_stack")+3*h.count("confident_shot"))*
-                (1+.01*h.stat("attack_power_percent")+.05*h.count("focus_attack_power"));
-        double magic=h.stat("skill_power")*(1+.05*h.count("focus_skill_power"));
+        int attack=h.attackPower();
+        int magic=h.magic();
         double power=value(row,"base_power")+attack*row.get("attack_power_multiplier").getAsDouble()
                 +magic*row.get("skill_power_multiplier").getAsDouble();
-        double fraction=(double)m.hp/m.max;
-        double gap=distance(pos(h),location(m))-m.radius;
-
-        Effect counter=h.effects.remove("counter_strike");
-        if(counter!=null) power*=2.8+.2*counter.tier;
-        if(!basic && h.take("blink_focus")>0) power*=1.2;
-
-        if(basic && h.count("blood_rush")>0) debuff(h,m,"guard_cut",t,1,10);
         if(m instanceof Mob) population.retaliate(m.id,h.id);
-        else m.impact=((Hero)m).cast==null?0:((Hero)m).cast.end;
-        boolean winding=m.impact>0;
+        double fraction=(double)m.hp/m.max;
+        boolean shielded=id.equals("shatter") && shielded(m);
+        int amount=weaponPower(h,m,id,t,basic,power);
+        if(amount==0) return;
+        // The legacy pipeline adds outgoing percentages to the first damage
+        // request only. Stormglass uses that request's unmodified base.
+        int raw=amount;
+        Effect counter=h.effects.remove("counter_strike");
+        int bonusPercent=counter==null?0:180+20*counter.tier;
+        if(!basic && h.take("blink_focus")>0) bonusPercent+=20;
+        for(int i=0;i<hits(id) && m.hp>0;i++) {
+            amount=i==0?raw*(100+bonusPercent)/100:raw;
+            if(m instanceof Mob monster) {
+                int defense=Math.max(0,monster.defense-3*m.count("guard_cut")-10*m.count("torn_guard")-15*m.count("shattered_defense"));
+                hit(h,monster,id.equals("lunge")?amount:Math.max(1,amount*100/(100+defense)));
+            } else if(h.active()) duelHit(h,(Hero)m,amount,id.equals("lunge"));
+        }
+        // Stormglass is one direct bonus per attack, including multi-hit Trident.
+        int percent=basic?h.neck("stormglass_amulet"):0;
+        if(percent>0 && m.hp>0 && (m instanceof Mob || h.active())) {
+            int bonus=(raw*percent+99)/100;
+            event("accessory",h.id,c.victim,"stormglass_amulet",h.worn.get("neck").tier());
+            if(m instanceof Mob monster) hit(h,monster,bonus,false,false);
+            else duelHit(h,(Hero)m,bonus,true,false);
+        }
+        if(!shielded && m.hp>0 && (!(m instanceof Hero) || h.active())) afterHit(h,m,id,t,fraction);
+    }
+
+    static boolean shielded(Unit m) { return SHIELDS.stream().anyMatch(k->m.count(k)>0); }
+
+    static int hits(String id) { return id.equals("impale") || id.equals("auto_attack_trident")?3:1; }
+
+    // Changes to the target's defense and maximum health affect subsequent hits.
+    void afterHit(Unit h,Unit m,String id,int t,double fraction) {
         switch(id) {
-            case "guard_cut" -> debuff(h,m,"guard_cut",t,1,10);
-            case "rend" -> { int stacks=m.take("guard_cut"); if(stacks>0) debuff(h,m,"torn_guard",t,stacks,10); }
-            case "poisoned_cut" -> debuff(h,m,"poison_stack",t,t+1,7);
-            case "flurry" -> buff(h,"flow",t,1,1);
             case "auto_attack_longsword" -> {
-                apply(h,"measured_swing",t,1,3,h.id,0);
+                apply(h,"measured_swing",t,1,3,h.sourceId(),0);
                 if(h.count("measured_swing")==3) {
                     h.take("measured_swing");
-                    power+=3*t;
                     buff(h,"execution_window",t,1,1);
                 }
             }
-            case "execute" -> { if(h.take("execution_window")>0) power+=5*t; if(fraction<.4) power+=5*t; }
-            case "auto_attack_scimitar" -> debuff(h,m,"bleed",t,t,10);
-            case "gouge" -> debuff(h,m,"deep_wound",t,1,1);
+            case "auto_attack_great_bow" -> buff(h,"trained_shot",t,1,5);
+            case "gbow_confident_shot" -> {
+                int trained=h.take("trained_shot");
+                if(trained>0) buff(h,"confident_shot",t,trained,Integer.MAX_VALUE);
+            }
+            case "reaping_edge" -> { if(fraction<.5) h.heal(10); }
+            case "harvest" -> h.heal(fraction<.4?50:30);
+            case "flurry" -> {
+                // UnrollPoisonStacksEvent resolves each remaining tick independently.
+                var poison=m.sourced.remove(new SourceEffect("poison_stack",h.sourceId()));
+                if(poison==null) return;
+                for(int n=poison.count;n>0 && m.hp>0;n--) {
+                    if(m instanceof Mob mob) hit((Hero)h,mob,n,false);
+                    else if(h instanceof Mob mob) monsterDamage(mob.id,(Hero)m,Math.min(m.hp,n));
+                    else if(((Hero)h).active()) duelHit((Hero)h,(Hero)m,n,true,false);
+                    else break;
+                }
+            }
+            case "guard_cut" -> debuff(h,m,"guard_cut",t,1,10);
             case "shatter" -> debuff(h,m,"shattered_defense",t,1,1);
+            case "auto_attack_waraxe" -> { if(h.count("blood_rush")>0) debuff(h,m,"guard_cut",t,1,10); }
+            case "rend" -> { int stacks=m.take("guard_cut"); if(stacks>0) debuff(h,m,"torn_guard",t,stacks,10); }
+            case "life_fracture" -> {
+                if(m instanceof Mob boss && (boss.prisonTicks>0 || boss.wardTicks>0)) return;
+                debuff(h,m,"life_decay",t,1,10);
+                m.updateMaximum();
+            }
+        }
+    }
+
+    // The same equipped action must use the same combo and stack rules for either actor.
+    int weaponPower(Unit h,Unit m,String id,int t,boolean basic,double power) {
+        double fraction=(double)m.hp/m.max;
+        double gap=distance(location(h),location(m))-(h instanceof Mob ? h.radius:m.radius);
+        if(m instanceof Hero target) m.impact=target.cast==null?0:target.cast.end;
+        boolean winding=m.impact>0;
+        switch(id) {
+            case "poisoned_cut" -> debuff(h,m,"poison_stack",t,t+1,50);
+            case "flurry" -> buff(h,"flow",t,1,1);
+            case "auto_attack_longsword" -> { if(h.count("measured_swing")>=2) power+=3*t; }
+            case "execute" -> { if(h.take("execution_window")>0) power+=5*t; if(fraction<.4) power+=5*t; }
+            case "auto_attack_scimitar" -> debuff(h,m,"bleed",t,t,50);
+            case "gouge" -> debuff(h,m,"deep_wound",t,1,1);
+            case "auto_attack_flail" -> {
+                if(shielded(m)) power*=2;
+            }
+            case "shatter" -> {
+                for(String key:SHIELDS) {
+                    var shield=m.effects.get(key);
+                    if(shield==null || shield.count<=0) continue;
+                    shield.count-=shield.count*35/100;
+                }
+            }
             case "rattle" -> debuff(h,m,"rattled",t,1,1);
             case "bonk" -> {
-                if(m.take("rattled")>0 || m.impact>0) apply(m,"bonk_stun",t,1,1,h.id,Math.min(t,5)*100L);
+                if(m.sourced.remove(new SourceEffect("rattled",h.sourceId()))!=null || m.impact>0) apply(m,"bonk_stun",t,1,1,h.sourceId(),Math.min(t,5)*100L);
                 if(m.impact>0) { m.impact=0; debuff(h,m,"silenced",t,1,1); }
             }
             case "waraxe_blood_rush" -> buff(h,"blood_rush",t,1,1);
@@ -522,65 +767,40 @@ final class Battle {
                 if(id.equals("auto_attack_long_spear")) debuff(h,m,"spear_slow",t,1,1);
                 if(id.equals("impale") && gap>=2) debuff(h,m,"impale_slow",t,1,1);
             }
-            case "reaping_edge" -> { if(fraction<.5) { power+=2; h.heal((int)Math.round(Math.min(m.hp,power)*.1)); } }
-            case "harvest" -> h.heal(fraction<.4?50:30);
-            case "curse" -> { debuff(h,m,"curse_dot",t,2+t*2,14); return; }
-            case "life_fracture" -> {
-                // Maximum HP manipulation must not bypass a prison threshold.
-                if(m instanceof Mob boss && (boss.prisonTicks>0 || boss.wardTicks>0)) break;
-                debuff(h,m,"life_decay",t,1,10);
-                m.max=(int)Math.round(m.original*(1-.08*m.count("life_decay")));
-                m.hp=Math.min(m.hp,m.max);
-            }
-            case "kindle","firebolt" -> apply(m,"burn",t,(basic?1:2)+(t-1)/2,5,h.id,400);
+            case "reaping_edge" -> { if(fraction<.5) power+=2; }
+            case "curse" -> { debuff(h,m,"curse_dot",t,2+t*2,50); return 0; }
+            case "kindle","firebolt" -> apply(m,"burn",t,(basic?1:2)+(t-1)/2,5,h.sourceId(),0);
             case "auto_attack_s_staff" -> debuff(h,m,"chilled",t,1,1);
             case "dstaff_entangling_roots" -> {
                 debuff(h,m,m.take("chilled")>0?"nature_root":"chilled",t,1,1);
                 buff(h,"druid_regen",t,1,1);
             }
-            case "auto_attack_great_bow" -> buff(h,"trained_shot",t,1,5);
-            case "gbow_confident_shot" -> {
-                int trained=h.take("trained_shot");
-                power+=(t+1)*trained;
-                if(trained>0) buff(h,"confident_shot",t,trained,Integer.MAX_VALUE);
-            }
+            case "gbow_confident_shot" -> power+=(t+1)*h.count("trained_shot");
             case "auto_attack_recurve_bow" -> {
-                var marks=m.disruption.computeIfAbsent(h.id,ignored->new Effect());
-                marks.source=h.id;
+                var marks=m.disruption.computeIfAbsent(h.sourceId(),ignored->new Effect());
+                if(marks.order==0) marks.order=++m.effectSequence;
+                marks.source=h.sourceId();
                 marks.tier=t;
                 marks.count=Math.min(3,marks.count+1);
                 marks.end=now+value(BOOK.getAsJsonObject("disrupt"),"duration_ms")/10;
             }
             case "rbow_silencing_arrow" -> {
-                var marks=m.disruption.remove(h.id);
+                var marks=m.disruption.remove(h.sourceId());
                 if(marks!=null && marks.end>now) {
-                    apply(m,"silenced",t,1,1,h.id,20+50L*marks.count);
+                    apply(m,"silenced",t,1,1,h.sourceId(),20+50L*marks.count);
                     m.impact=0;
                 }
             }
             case "aspis_shield_slam" -> {
-                if(m instanceof Mob monster) {
-                    population.push(monster.id,pos(h),now);
-                    monster.impact=0;
-                } else if(m.count("displacement_immune")==0) {
-                    world.push(m.id,pos(h),now);
-                }
+                knockback(m,location(h));
+                if(m instanceof Mob) m.impact=0;
                 debuff(h,m,"aspis_stun",t,1,1);
             }
         }
-        if(winding && m instanceof Mob && m.impact==0) event("broken",h.id,m.id,id,0);
-        if(basic) power*=1+.01*h.neck("stormglass_amulet");
-        int hits=id.equals("impale") || id.equals("auto_attack_trident")?3:1;
-        if(m instanceof Hero defender && defender.cast!=null && (m.impact==0 || defender.controlled())
-                && defender.count("interrupt_guard")==0) interrupt(defender);
-        for(int i=0;i<hits && m.hp>0;i++) {
-            int amount=Math.max(1,(int)Math.round(power));
-            if(m instanceof Mob monster) {
-                int defense=Math.max(0,monster.defense-3*m.count("guard_cut")-10*m.count("torn_guard")-15*m.count("shattered_defense"));
-                hit(h,monster,id.equals("lunge")?amount:Math.max(1,amount*100/(100+defense)));
-            }
-            else if(h.active()) duelHit(h,(Hero)m,amount,id.equals("lunge"));
-        }
+        if(winding && m instanceof Mob && m.impact==0) event("broken",h.sourceId(),m.id,id,0);
+        if(m instanceof Hero defender && defender.cast!=null && (m.impact==0 || defender.controlled()))
+            interrupt(defender);
+        return Math.max(1,(int)Math.round(power));
     }
 
     void hit(Hero h,Mob m,int damage) {
@@ -590,6 +810,9 @@ final class Battle {
     // Only a new direct strike from a different living character breaks a seal.
     // Periodic damage and remaining hits of the prisoner's combo cannot rescue them.
     void hit(Hero h,Mob m,int damage,boolean direct) {
+        hit(h,m,damage,direct,direct);
+    }
+    void hit(Hero h,Mob m,int damage,boolean direct,boolean leech) {
         if(m.hp<=0) return;
         // Each ward needs two distinct living attackers. DOTs cannot open or break it.
         if(m.wardTicks>0 && m.seals<3) {
@@ -640,7 +863,7 @@ final class Battle {
         }
         int dealt=Math.min(m.hp,damage);
         m.hp-=dealt;
-        h.heal(Math.round(dealt*.05f*h.count("lifesteal")));
+        if(leech) h.heal(dealt*5*h.count("lifesteal")/100);
         event("hit",h.id,m.id,"",dealt);
         if(m.hp!=0 || !population.died(m.id,now)) return;
         event("death",h.id,m.id,m.species,0);
@@ -655,30 +878,56 @@ final class Battle {
     }
 
     void duelHit(Hero source,Hero h,int damage,boolean piercing) {
+        duelHit(source,h,damage,piercing,true);
+    }
+    void duelHit(Hero source,Hero h,int damage,boolean piercing,boolean leech) {
         if(!source.active() || source.opponent!=h.id) return;
-        int loss=piercing?Math.min(h.hp,damage):mitigate(h,damage,-source.id);
+        int loss=leech?mitigate(h,damage,-source.id,piercing):Math.min(h.hp,damage);
+        if(!leech) revengeOnDamage(h,loss);
         h.hp-=loss;
         h.rest=now+500;
-        source.heal(Math.round(loss*.05f*source.count("lifesteal")));
+        if(leech) source.heal(loss*5*source.count("lifesteal")/100);
         event("duel_hit",source.id,h.id,"",loss);
         if(h.hp==0) endDuel(h,true);
     }
 
-    int mitigate(Hero h,int damage,int from) {
-        int armor=(int)Math.round(h.stat("defense")*(1+.01*h.stat("defense_percent")+.05*h.count("iron_will")));
-        armor+=6*h.count("kite_guard")+10*h.count("tower_wall");
+    static int defense(Hero h) {
+        int armor=(int)Math.round(h.stat("defense")*(1+.01*h.stat("defense_percent")));
+        armor+=6*h.count("kite_guard")+30*h.count("tower_wall");
         armor=Math.max(0,armor-3*h.count("guard_cut")-10*h.count("torn_guard")-15*h.count("shattered_defense"));
+        return armor*(100+5*h.count("iron_will"))/100;
+    }
+
+    void revengeOnDamage(Hero h,int loss) {
+        var revenge=h.effects.get("revenge_stack");
+        if(revenge!=null && loss>0 && loss<h.hp)
+            buff(h,"revenge_stack",revenge.tier,STACKS[revenge.tier],50);
+    }
+
+    int mitigate(Hero h,int damage,int from) {
+        return mitigate(h,damage,from,false);
+    }
+
+    int mitigate(Hero h,int damage,int from,boolean piercing) {
+        int armor=defense(h);
         var block=h.effects.remove("timed_block");
         if(block!=null) {
-            damage=(int)Math.round(damage*(.38-block.tier*.03));
+            damage=damage*(38-block.tier*3)/100;
             buff(h,"counter_strike",block.tier,1,1);
             event("block",h.id,from,"round_bash",block.tier);
         }
-        var revenge=h.effects.get("revenge_stack");
-        if(revenge!=null) buff(h,"revenge_stack",revenge.tier,2,50);
-        for(String key:List.of("tower_bubble","patch_up_shield","guardian_shield","bulwark_shield")) {
-            var shield=h.effects.get(key);
-            if(shield==null || shield.count<=0 || damage==0) continue;
+        // Drain shields in application order, even after refreshing an older one.
+        while(!piercing && damage>0) {
+            String key=null;
+            Effect shield=null;
+            for(String name:SHIELDS) {
+                var current=h.effects.get(name);
+                if(current!=null && current.count>0 && (shield==null || current.order<shield.order)) {
+                    shield=current;
+                    key=name;
+                }
+            }
+            if(shield==null) break;
             int absorbed=Math.min(shield.count,damage);
             damage-=absorbed;
             shield.count-=absorbed;
@@ -686,7 +935,9 @@ final class Battle {
             event("block",h.id,from,key,shield.tier);
         }
         // Legacy DamagePipeline consumes shields before percentage mitigation.
-        return damage==0?0:Math.min(h.hp,Math.max(1,damage*100/(100+armor)));
+        int loss=Math.min(h.hp,damage==0 || piercing?damage:Math.max(1,damage*100/(100+armor)));
+        revengeOnDamage(h,loss);
+        return loss;
     }
 
     void incoming(Mob m,Hero h) {
@@ -695,63 +946,31 @@ final class Battle {
 
     void incoming(Mob m,Hero h,int shares) {
         int power=m.nova?Math.max(1,m.novaPower/shares):m.power;
-        if(!m.pending.isEmpty()) {
+        String id="";
+        int t=0;
+        double fraction=(double)h.hp/h.max;
+        boolean shielded=false;
+        if(!m.pending.isEmpty() && !m.nova) {
             var row=BOOK.getAsJsonObject(m.pending);
-            int t=tier(m.pending);
-            power=value(row,"base_power")+(int)(m.attack*row.get("attack_power_multiplier").getAsDouble()
-                    +m.magic*row.get("skill_power_multiplier").getAsDouble());
-            switch(base(m.pending)) {
-                case "kindle","firebolt" -> apply(h,"burn",t,(m.pending.equals(m.basic)?1:2)+(t-1)/2,5,-m.id,400);
-                case "curse" -> { apply(h,"curse_dot",t,2+t*2,14,-m.id,0); power=0; }
-                case "life_fracture" -> {
-                    apply(h,"life_decay",t,1,10,-m.id,0);
-                    h.max=(int)Math.round(h.original*(1-.08*h.count("life_decay")));
-                    h.hp=Math.min(h.hp,h.max);
-                }
-                case "auto_attack_s_staff" -> apply(h,"chilled",t,1,1,-m.id,0);
-                case "dstaff_entangling_roots" -> apply(h,h.take("chilled")>0?"nature_root":"chilled",t,1,1,-m.id,0);
-                case "auto_attack_great_bow" -> apply(m,"trained_shot",t,1,5,-m.id,0);
-                case "gbow_confident_shot" -> power+=(t+1)*m.take("trained_shot");
-                case "auto_attack_recurve_bow" -> apply(h,"disrupt",t,1,3,-m.id,0);
-                case "rbow_silencing_arrow" -> {
-                    if(h.take("disrupt")>0 || h.cast!=null) {
-                        if(h.count("interrupt_guard")==0) interrupt(h);
-                        apply(h,"silenced",t,1,1,-m.id,0);
-                    }
-                }
-                case "aspis_shield_slam" -> apply(h,"aspis_stun",t,1,1,-m.id,100);
-                case "auto_attack_trident" -> apply(h,"trident_slow",t,1,1,-m.id,0);
-                case "auto_attack_long_spear" -> apply(h,"spear_slow",t,1,1,-m.id,0);
-                case "impale" -> apply(h,"impale_slow",t,1,1,-m.id,0);
-                case "harvest" -> m.heal(h.hp*5<h.max*2?50:30);
-                case "reaping_edge" -> { if(h.hp*2<h.max) m.heal(power/10); }
-                case "auto_attack_longsword" -> apply(m,"measured_swing",t,1,3,-m.id,0);
-                case "execute" -> { if(m.take("measured_swing")==3) power+=5*t; if(h.hp*5<h.max*2) power+=5*t; }
-                case "waraxe_blood_rush" -> apply(m,"blood_rush",t,1,1,-m.id,0);
-                case "flurry" -> apply(m,"flow",t,1,1,-m.id,0);
-                case "poisoned_cut" -> apply(h,"poison_stack",t,t+1,7,-m.id,0);
-                case "auto_attack_scimitar" -> apply(h,"bleed",t,t,10,-m.id,0);
-                case "gouge" -> apply(h,"deep_wound",t,1,1,-m.id,0);
-                case "guard_cut" -> apply(h,"guard_cut",t,1,10,-m.id,0);
-                case "rend" -> { int n=h.take("guard_cut"); if(n>0) apply(h,"torn_guard",t,n,10,-m.id,0); }
-                case "shatter" -> apply(h,"shattered_defense",t,1,1,-m.id,0);
-                case "rattle" -> apply(h,"rattled",t,1,1,-m.id,0);
-                case "bonk" -> {
-                    if(h.take("rattled")>0 || h.cast!=null) apply(h,"bonk_stun",t,1,1,-m.id,t*100L);
-                    if(h.cast!=null && h.count("interrupt_guard")==0) {
-                        interrupt(h);
-                        apply(h,"silenced",t,1,1,-m.id,0);
-                    }
-                }
-            }
+            t=tier(m.pending);
+            id=base(m.pending);
+            boolean basic=m.pending.equals(m.basic);
+            double raw=value(row,"base_power")+(m.attack+3*m.count("confident_shot"))*row.get("attack_power_multiplier").getAsDouble()
+                    +(m.magic*Math.max(0,100-5*m.disruptStacks())/100)*row.get("skill_power_multiplier").getAsDouble();
+            shielded=id.equals("shatter") && shielded(h);
+            power=weaponPower(m,h,id,t,basic,raw);
+            if(!basic) m.consumeDisrupt();
+            if(power==0) return;
         }
-        int loss=mitigate(h,power,m.id);
-        // The chain collects actual damage. Active contracts freeze health at their threshold.
-        if(m.collector() && !m.nova && m.wardOwner==0 && loss>0)
-            m.hp=Math.min(m.max,m.hp+loss/2);
-        if(!m.onHit.isEmpty() && loss>0 && loss<h.hp)
-            apply(h,m.onHit,m.innateTier,m.stacks,7,-m.id,0);
-        monsterDamage(m.id,h,loss);
+        for(int i=0;i<hits(id) && h.hp>0;i++) {
+            int loss=mitigate(h,power,m.id,id.equals("lunge"));
+            if(m.collector() && !m.nova && m.wardOwner==0 && loss>0)
+                m.hp=Math.min(m.max,m.hp+loss/2);
+            if(!m.onHit.isEmpty() && loss>0 && loss<h.hp)
+                apply(h,m.onHit,m.innateTier,m.stacks,7,-m.id,0);
+            monsterDamage(m.id,h,loss);
+        }
+        if(!shielded && !id.isEmpty() && h.hp>0) afterHit(m,h,id,t,fraction);
     }
 
     void monsterDamage(int monsterId,Hero h,int loss) {
@@ -761,8 +980,7 @@ final class Battle {
         if(h.hp==0) {
             h.max=h.original;
             cancel(h);
-            h.effects.clear();
-            h.disruption.clear();
+            h.clearEffects();
             endDuel(h,false);
             h.revive=now+300;
             world.stop(h.id,now);
@@ -771,6 +989,39 @@ final class Battle {
     }
 
     void effects(Unit u) {
+        for(var it=u.sourced.entrySet().iterator();it.hasNext();) {
+            var entry=it.next();
+            String key=entry.getKey().key;
+            var dot=entry.getValue();
+            if(dot.next<=now && dot.next<=dot.end) {
+                dot.next+=period(key);
+                Hero caster=heroes.get(dot.source);
+                Mob monster=mobs.get(-dot.source);
+                int power=caster!=null?caster.attackPower():monster!=null?monster.attack:0;
+                int damage=switch(key) {
+                    case "burn" -> 2*dot.count;
+                    case "bleed" -> (Math.max(1,u.max/100)+dot.count)*(u.count("deep_wound")>0?2:1);
+                    case "poison_stack" -> dot.count--;
+                    case "curse_dot" -> dot.count+power*(dot.tier+1)/20;
+                    default -> 0;
+                };
+                if(damage>0 && caster!=null && u instanceof Mob m) hit(caster,m,damage,false);
+                if(damage>0 && u instanceof Hero h) {
+                    if(caster!=null && h.active() && h.opponent==caster.id) {
+                        duelHit(caster,h,damage,true,false);
+                        if(!h.active()) return;
+                    } else if(monster!=null) {
+                        revengeOnDamage(h,damage);
+                        monsterDamage(-dot.source,h,Math.min(h.hp,damage));
+                    }
+                }
+                if(u.hp<=0) return;
+            }
+            if(dot.end<=now || dot.count==0) {
+                it.remove();
+                if(key.equals("life_decay")) u.updateMaximum();
+            }
+        }
         u.disruption.values().removeIf(mark->mark.end<=now);
         for(var it=u.effects.entrySet().iterator();it.hasNext();) {
             var entry=it.next();
@@ -778,38 +1029,20 @@ final class Battle {
             var e=entry.getValue();
             if(e.next<=now && e.next<=e.end) {
                 e.next+=period(key);
-                Hero source=heroes.get(e.source);
                 int n=e.count;
-                int damage=switch(key) {
-                    case "burn" -> 2*n;
-                    case "bleed" -> (1+n)*(u.count("deep_wound")>0?2:1);
-                    case "poison_stack" -> e.count--;
-                    case "curse_dot" -> n+(source==null?0:Math.round(source.stat("attack_power")*.05f*(e.tier+1)));
-                    default -> 0;
-                };
-                if(damage>0 && source!=null && u instanceof Mob m) hit(source,m,damage,false);
-                if(damage>0 && e.source<0 && u instanceof Hero h) {
-                    monsterDamage(-e.source,h,Math.min(h.hp,damage));
-                    if(h.hp==0) return;
-                }
-                if(damage>0 && source!=null && u instanceof Hero h) {
-                    duelHit(source,h,damage,true);
-                    if(!h.active()) return;
-                }
                 if(key.equals("touch_of_nature")) u.heal(5*n);
                 if(key.equals("druid_regen")) u.heal(6);
                 if(key.equals("ramp_run")) e.count=Math.min(12,n+1);
             }
             if((e.end>0 && e.end<=now) || e.count<=0) {
-                if(key.equals("life_decay")) u.max=u.original;
-                if(key.equals("bulwark_shield")) u.heal(Math.round(.3f*e.absorbed));
+                if(key.equals("bulwark_shield")) u.heal(e.absorbed*30/100);
                 it.remove();
             }
         }
     }
 
     static int slow(Unit u) {
-        return 20*u.count("impale_slow")+10*u.count("chilled")+18*u.count("trident_slow")+6*u.count("spear_slow");
+        return 50*u.count("wall_slow")+20*u.count("impale_slow")+10*u.count("chilled")+18*u.count("trident_slow")+6*u.count("spear_slow");
     }
 
     void turn(Mob m) {
@@ -818,7 +1051,7 @@ final class Battle {
             if(now>=m.wardEnd || owner==null || owner.hp<=0 || distance(pos(owner),m.point)>16) {
                 m.wardOwner=m.seals=0;
                 m.hp=m.original;
-                m.effects.clear();
+                m.clearEffects();
                 if(owner!=null) owner.message=m.collector()?"Veyl collected the debt.":"The eclipse restored Kharoz.";
             }
         }
@@ -832,7 +1065,7 @@ final class Battle {
                 }
                 m.hp=m.max=m.original;
                 m.seals=m.prisoner=0;
-                m.effects.clear();
+                m.clearEffects();
             }
         }
         if(m.prisonTicks>0 && m.hp==m.original) m.seals=0;
@@ -859,12 +1092,12 @@ final class Battle {
             }
             m.impact=0;
         } else if(close && !stunned && m.impact==0 && now>=m.nextAttack &&
-                !(m.count("silenced")>0 && m.reach>2)) {
+                !(m.count("silenced")>0 && m.basic.isEmpty() && m.reach>2)) {
             m.victim=victim.id;
             boolean enraged=m.hp*2<=m.original;
             int delay=enraged && m.enragedDelay>0?m.enragedDelay:m.delay;
             int interval=enraged && m.enragedInterval>0?m.enragedInterval:m.interval;
-            int speed=m.speed+30*m.count("flow")+20*m.count("blood_rush");
+            int speed=m.speed+30*m.count("flow")+5*m.count("trained_shot");
             m.nova=m.novaRadius>0 && ++m.casts%2==0;
             if(m.nova) delay+=45;
             m.pending=m.basic;
@@ -873,7 +1106,7 @@ final class Battle {
                 if(now<m.cooldowns.getOrDefault(action,0L)) continue;
                 if(!inRange(victim,m,Math.min(m.reach,value(row,"trigger_range")))) continue;
                 m.pending=action;
-                m.cooldowns.put(action,now+(long)value(row,"cooldown_ms")*Math.max(10,100-m.reduction)/1000);
+                m.cooldowns.put(action,now+(long)value(row,"cooldown_ms")*Math.max(10,100+15*m.count("rattled")-m.reduction)/1000);
                 break;
             }
             // Authored 3D poses have a contact time independent of the item animation.
@@ -909,34 +1142,67 @@ final class Battle {
         if(h.opponent!=0 && (h.active()?distance(h.duelStart,pos(h))>30:now>=h.expires)) endDuel(h,false);
         effects(h);
         if(h.hp<=0) return;
+        // After the initial turn, follow the current edge around corners.
+        if(world.snapshot(h.id).owner()==MovementOwner.MANUAL && now-h.headingTick>10) {
+            var edge=world.location(h.id);
+            if(!edge.end().equals(edge.start())) {
+                h.dx=edge.end().x()-edge.start().x();
+                h.dz=edge.end().y()-edge.start().y();
+            }
+        }
         if(h.work!=null) gathering.advance(this,h);
         if(h.rooted()) world.stop(h.id,now);
         if(h.controlled()) {
             interrupt(h);
-            if(h.cast==null) return;
+            return;
         }
         if(world.snapshot(h.id).owner()==MovementOwner.FORCED) return;
+        if(now>=h.nextStride && h.ring("starling_ring") && world.snapshot(h.id).moving()) {
+            event("ring",h.id,0,"run",0);
+            h.nextStride=now+72;
+        }
         world.speed(h.id,100+h.stat("move_speed_percent")+50*h.count("run_away")+5*h.count("ramp_run")
-                +h.count("verdant_skill_speed_t1")-20*h.count("lunge_recovery")-slow(h));
+                +h.necklaceSpeed("verdant")-20*h.count("lunge_recovery")-slow(h));
         if(h.cast!=null) {
+            if(!h.committed && now>=h.executionAt) {
+                commit(h,h.cast,h.executionAt);
+                h.committed=true;
+            }
             if(now>=h.cast.end) {
                 finish(h);
-                int slot=h.queued;
-                h.queued=0;
-                if(slot>0) use(h,slot);
             }
             return;
         }
         if(h.target==0) {
-            if(now>=h.rest) { h.heal(9+h.stat("base_regen")); h.rest=now+100; }
+            if(now>=h.rest) {
+                if(h.hp<h.max && h.ring("mossbound_ring")) event("ring",h.id,0,"rest",0);
+                h.heal(9+h.stat("base_regen"));
+                h.rest=now+100;
+            }
             return;
         }
         var m=victim(h,h.target);
         if(m==null || m.hp==0 || m.count("stealth")>0 || distance(pos(h),location(m))>30) { cancel(h); return; }
+        if(world.snapshot(h.id).owner()==MovementOwner.MANUAL) return;
+        if(h.pendingSkill!=0) {
+            int slot=h.pendingSkill;
+            var row=BOOK.getAsJsonObject(h.action(slot));
+            if(row==null || h.rooted() || h.count("silenced")>0) {
+                h.pendingSkill=0;
+                world.stop(h.id,now);
+            } else if(inRange(h,m,value(row,"trigger_range"))) {
+                h.pendingSkill=0;
+                use(h,slot);
+            } else if(now>=h.route) {
+                h.route=now+40;
+                if(!world.chase(h.id,anchor(m),now)) cancel(h);
+            }
+            return;
+        }
         if(inRange(h,m,value(BOOK.getAsJsonObject(h.action(0)),"trigger_range"))) {
             if(world.snapshot(h.id).moving()) world.stop(h.id,now);
             use(h,0);
-        } else if(!h.rooted() && now>=h.route) {
+        } else if(!h.manual && !h.rooted() && now>=h.route) {
             h.route=now+40;
             if(!world.chase(h.id,anchor(m),now)) { cancel(h); h.message="No clear approach"; }
         }
@@ -963,9 +1229,27 @@ final class Battle {
     record Frame(long tick,List<Gathering.State> resources,Map<Integer,Status> heroes,Map<Integer,Status> monsters,List<Object> events,
                  Map<String,Long> cooldowns,long gcd,String message,int opponent,boolean invited,boolean duel,String opponentName) {}
     Map<String,Effect> visible(Unit u,Hero viewer) {
-        if(!u.disruption.containsKey(viewer.id) && !(u instanceof Mob m && m.wardOwner!=0)) return u.effects;
+        if(u.sourced.isEmpty() && u.disruption.isEmpty() && !(u instanceof Mob m && m.wardOwner!=0)) return u.effects;
         var result=new TreeMap<>(u.effects);
-        if(u.disruption.containsKey(viewer.id)) result.put("disrupt",u.disruption.get(viewer.id));
+        u.sourced.forEach((key,dot)->{
+            var total=result.computeIfAbsent(key.key,k->new Effect());
+            total.count+=dot.count;
+            total.end=Math.max(total.end,dot.end);
+            total.tier=Math.max(total.tier,dot.tier);
+        });
+        // Preserve the archer and tier on both sides of a duel. Only combine
+        // marks when the victim actually has more than one source.
+        if(u==viewer && u.disruption.size()==1) {
+            result.put("disrupt",u.disruption.values().iterator().next());
+        } else if(u==viewer && !u.disruption.isEmpty()) {
+            var marks=new Effect();
+            marks.count=u.disruptStacks();
+            for(var mark:u.disruption.values()) {
+                marks.end=Math.max(marks.end,mark.end);
+                marks.tier=Math.max(marks.tier,mark.tier);
+            }
+            result.put("disrupt",marks);
+        } else if(u.disruption.containsKey(viewer.id)) result.put("disrupt",u.disruption.get(viewer.id));
         if(u instanceof Mob m && m.wardOwner!=0) {
             var ward=new Effect();
             ward.source=m.wardOwner;
@@ -980,7 +1264,7 @@ final class Battle {
         var people=new TreeMap<Integer,Status>();
         var enemies=new TreeMap<Integer,Status>();
         for(var h:heroes.values()) people.put(h.id,new Status(h.hp,h.max,h.target,visible(h,viewer),h.cast,null));
-        for(var m:mobs.values()) if(m.impact>now || !m.basic.isEmpty() || m.hp!=m.original || !m.effects.isEmpty() || m.disruption.containsKey(viewer.id))
+        for(var m:mobs.values()) if(m.impact>now || !m.basic.isEmpty() || m.hp!=m.original || !m.effects.isEmpty() || !m.sourced.isEmpty() || m.disruption.containsKey(viewer.id))
             enemies.put(m.id,new Status(m.hp,m.max,m.target,visible(m,viewer),null,
                     m.hp>0 && m.impact>now ? new Windup(m.castKey(),
                             m.victim,m.windupStart,m.impact,(m.nova?m.novaRadius:m.reach)+m.radius) : null));

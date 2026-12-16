@@ -43,7 +43,19 @@ func _visit(destination: String) -> bool:
 	for i in town.menu.options.size():
 		if town.menu.options[i].id == "travel/"+destination:
 			town.menu.choose(i)
+			if DisplayServer.get_name() != "headless":
+				var loading = registry.splash
+				if not loading or not loading.tray.visible or not loading.caption.text.contains(registry.current_name()):
+					push_error("Missing travel splash for " + destination)
+					return false
+				await RenderingServer.frame_post_draw
+				if not is_instance_valid(loading) or loading.progress >= 100:
+					push_error("Travel did not present an in-progress frame")
+					return false
 			if not await _ready_at(destination):
+				return false
+			if registry.splash != null:
+				push_error("Travel splash still active after arrival")
 				return false
 			if original != registry.inventory.snapshot:
 				push_error("Travel changed the character snapshot")

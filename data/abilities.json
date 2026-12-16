@@ -1,8 +1,10 @@
 {
   "blood_contract": {
-    "name":"Blood Contract","duration_ms":6500,"target":"self",
-    "description":"An ally must hit Veyl directly before the contract restores his health.",
-    "icon":"items_stun.png"
+    "name": "Blood Contract",
+    "duration_ms": 6500,
+    "target": "self",
+    "description": "An ally must hit Veyl directly before the contract restores his health.",
+    "icon": "items_stun.png"
   },
   "sun_seal": {
     "name": "Sun Seal",
@@ -194,7 +196,7 @@
     "base_power": 20,
     "skill_power_multiplier": 0.0,
     "attack_power_multiplier": 1.0,
-    "description": "Deal 20 base damage and gain 2 Measured Swing. At 3 stacks, consume them, deal +6 bonus damage, and gain Execution Window.",
+    "description": "Deal 20 base damage and gain 1 Measured Swing. At 3 stacks, consume them, deal +6 bonus damage, and gain Execution Window.",
     "icon": "skills_measured_swing.png"
   },
   "auto_attack_longsword_t3": {
@@ -206,7 +208,7 @@
     "base_power": 25,
     "skill_power_multiplier": 0.0,
     "attack_power_multiplier": 1.0,
-    "description": "Deal 25 base damage and gain 3 Measured Swing. At 3 stacks, consume them, deal +9 bonus damage, and gain Execution Window.",
+    "description": "Deal 25 base damage and gain 1 Measured Swing. At 3 stacks, consume them, deal +9 bonus damage, and gain Execution Window.",
     "icon": "skills_measured_swing.png"
   },
   "auto_attack_longsword_t4": {
@@ -218,7 +220,7 @@
     "base_power": 30,
     "skill_power_multiplier": 0.0,
     "attack_power_multiplier": 1.0,
-    "description": "Deal 30 base damage and gain 4 Measured Swing. At 3 stacks, consume them, deal +12 bonus damage, and gain Execution Window.",
+    "description": "Deal 30 base damage and gain 1 Measured Swing. At 3 stacks, consume them, deal +12 bonus damage, and gain Execution Window.",
     "icon": "skills_measured_swing.png"
   },
   "auto_attack_longsword_t5": {
@@ -230,7 +232,7 @@
     "base_power": 35,
     "skill_power_multiplier": 0.0,
     "attack_power_multiplier": 1.0,
-    "description": "Deal 35 base damage and gain 5 Measured Swing. At 3 stacks, consume them, deal +15 bonus damage, and gain Execution Window.",
+    "description": "Deal 35 base damage and gain 1 Measured Swing. At 3 stacks, consume them, deal +15 bonus damage, and gain Execution Window.",
     "icon": "skills_measured_swing.png"
   },
   "auto_attack_longsword_t6": {
@@ -242,7 +244,7 @@
     "base_power": 40,
     "skill_power_multiplier": 0.0,
     "attack_power_multiplier": 1.0,
-    "description": "Deal 40 base damage and gain 6 Measured Swing. At 3 stacks, consume them, deal +18 bonus damage, and gain Execution Window.",
+    "description": "Deal 40 base damage and gain 1 Measured Swing. At 3 stacks, consume them, deal +18 bonus damage, and gain Execution Window.",
     "icon": "skills_measured_swing.png"
   },
   "auto_attack_scimitar_t1": {
@@ -542,7 +544,7 @@
     "base_power": 10,
     "skill_power_multiplier": 0.0,
     "attack_power_multiplier": 1.0,
-    "description": "Deal 10 damage. Against targets below 50% HP, deal +2 bonus damage and heal for 10% of damage dealt.",
+    "description": "Deal 10 damage. Against targets below 50% HP, deal +2 bonus damage and heal for 10 HP.",
     "icon": "skills_reaping_edge.png"
   },
   "reaping_edge_t2": {
@@ -554,7 +556,7 @@
     "base_power": 15,
     "skill_power_multiplier": 0.0,
     "attack_power_multiplier": 1.0,
-    "description": "Deal 15 damage. Against targets below 50% HP, deal +2 bonus damage and heal for 10% of damage dealt.",
+    "description": "Deal 15 damage. Against targets below 50% HP, deal +2 bonus damage and heal for 10 HP.",
     "icon": "skills_reaping_edge.png"
   },
   "reaping_edge_t3": {
@@ -566,7 +568,7 @@
     "base_power": 20,
     "skill_power_multiplier": 0.0,
     "attack_power_multiplier": 1.0,
-    "description": "Deal 20 damage. Against targets below 50% HP, deal +2 bonus damage and heal for 10% of damage dealt.",
+    "description": "Deal 20 damage. Against targets below 50% HP, deal +2 bonus damage and heal for 10 HP.",
     "icon": "skills_reaping_edge.png"
   },
   "reaping_edge_t4": {
@@ -578,7 +580,7 @@
     "base_power": 25,
     "skill_power_multiplier": 0.0,
     "attack_power_multiplier": 1.0,
-    "description": "Deal 25 damage. Against targets below 50% HP, deal +2 bonus damage and heal for 10% of damage dealt.",
+    "description": "Deal 25 damage. Against targets below 50% HP, deal +2 bonus damage and heal for 10 HP.",
     "icon": "skills_reaping_edge.png"
   },
   "reaping_edge_t5": {
@@ -590,7 +592,7 @@
     "base_power": 30,
     "skill_power_multiplier": 0.0,
     "attack_power_multiplier": 1.0,
-    "description": "Deal 30 damage. Against targets below 50% HP, deal +2 bonus damage and heal for 10% of damage dealt.",
+    "description": "Deal 30 damage. Against targets below 50% HP, deal +2 bonus damage and heal for 10 HP.",
     "icon": "skills_reaping_edge.png"
   },
   "reaping_edge_t6": {
@@ -602,7 +604,7 @@
     "base_power": 35,
     "skill_power_multiplier": 0.0,
     "attack_power_multiplier": 1.0,
-    "description": "Deal 35 damage. Against targets below 50% HP, deal +2 bonus damage and heal for 10% of damage dealt.",
+    "description": "Deal 35 damage. Against targets below 50% HP, deal +2 bonus damage and heal for 10 HP.",
     "icon": "skills_reaping_edge.png"
   },
   "auto_attack_trident_t1": {
@@ -830,7 +832,7 @@
     "base_power": 10,
     "skill_power_multiplier": 0.0,
     "attack_power_multiplier": 1.0,
-    "description": "Deal 10 base fire damage and apply Burn with 1 stack for 4s. Burn ticks every 1s for 2 damage per stack.",
+    "description": "Deal 10 base fire damage and apply Burn with 1 stack for 5s. Burn ticks every 1s for 2 damage per stack.",
     "icon": "skills_kindle.png"
   },
   "kindle_t2": {
@@ -842,7 +844,7 @@
     "base_power": 15,
     "skill_power_multiplier": 0.0,
     "attack_power_multiplier": 1.0,
-    "description": "Deal 15 base fire damage and apply Burn with 1 stack for 4s. Burn ticks every 1s for 2 damage per stack.",
+    "description": "Deal 15 base fire damage and apply Burn with 1 stack for 5s. Burn ticks every 1s for 2 damage per stack.",
     "icon": "skills_kindle.png"
   },
   "kindle_t3": {
@@ -854,7 +856,7 @@
     "base_power": 20,
     "skill_power_multiplier": 0.0,
     "attack_power_multiplier": 1.0,
-    "description": "Deal 20 base fire damage and apply Burn with 2 stacks for 4s. Burn ticks every 1s for 2 damage per stack.",
+    "description": "Deal 20 base fire damage and apply Burn with 2 stacks for 5s. Burn ticks every 1s for 2 damage per stack.",
     "icon": "skills_kindle.png"
   },
   "kindle_t4": {
@@ -866,7 +868,7 @@
     "base_power": 25,
     "skill_power_multiplier": 0.0,
     "attack_power_multiplier": 1.0,
-    "description": "Deal 25 base fire damage and apply Burn with 2 stacks for 4s. Burn ticks every 1s for 2 damage per stack.",
+    "description": "Deal 25 base fire damage and apply Burn with 2 stacks for 5s. Burn ticks every 1s for 2 damage per stack.",
     "icon": "skills_kindle.png"
   },
   "kindle_t5": {
@@ -878,7 +880,7 @@
     "base_power": 30,
     "skill_power_multiplier": 0.0,
     "attack_power_multiplier": 1.0,
-    "description": "Deal 30 base fire damage and apply Burn with 3 stacks for 4s. Burn ticks every 1s for 2 damage per stack.",
+    "description": "Deal 30 base fire damage and apply Burn with 3 stacks for 5s. Burn ticks every 1s for 2 damage per stack.",
     "icon": "skills_kindle.png"
   },
   "kindle_t6": {
@@ -890,7 +892,7 @@
     "base_power": 35,
     "skill_power_multiplier": 0.0,
     "attack_power_multiplier": 1.0,
-    "description": "Deal 35 base fire damage and apply Burn with 3 stacks for 4s. Burn ticks every 1s for 2 damage per stack.",
+    "description": "Deal 35 base fire damage and apply Burn with 3 stacks for 5s. Burn ticks every 1s for 2 damage per stack.",
     "icon": "skills_kindle.png"
   },
   "auto_attack_s_staff_t1": {
@@ -1509,7 +1511,7 @@
     "base_power": 30,
     "skill_power_multiplier": 1.0,
     "attack_power_multiplier": 0.0,
-    "description": "Deal 30 base damage and gain Flow.",
+    "description": "Deal 30 base damage and trigger all your remaining poison ticks. Gain Flow.",
     "icon": "skills_flurry.png"
   },
   "flurry_t2": {
@@ -1522,7 +1524,7 @@
     "base_power": 40,
     "skill_power_multiplier": 1.0,
     "attack_power_multiplier": 0.0,
-    "description": "Deal 40 base damage and gain Flow.",
+    "description": "Deal 40 base damage and trigger all your remaining poison ticks. Gain Flow.",
     "icon": "skills_flurry.png"
   },
   "flurry_t3": {
@@ -1535,7 +1537,7 @@
     "base_power": 52,
     "skill_power_multiplier": 1.0,
     "attack_power_multiplier": 0.0,
-    "description": "Deal 52 base damage and gain Flow.",
+    "description": "Deal 52 base damage and trigger all your remaining poison ticks. Gain Flow.",
     "icon": "skills_flurry.png"
   },
   "flurry_t4": {
@@ -1548,7 +1550,7 @@
     "base_power": 67,
     "skill_power_multiplier": 1.0,
     "attack_power_multiplier": 0.0,
-    "description": "Deal 67 base damage and gain Flow.",
+    "description": "Deal 67 base damage and trigger all your remaining poison ticks. Gain Flow.",
     "icon": "skills_flurry.png"
   },
   "flurry_t5": {
@@ -1561,7 +1563,7 @@
     "base_power": 84,
     "skill_power_multiplier": 1.0,
     "attack_power_multiplier": 0.0,
-    "description": "Deal 84 base damage and gain Flow.",
+    "description": "Deal 84 base damage and trigger all your remaining poison ticks. Gain Flow.",
     "icon": "skills_flurry.png"
   },
   "flurry_t6": {
@@ -1574,7 +1576,7 @@
     "base_power": 106,
     "skill_power_multiplier": 1.0,
     "attack_power_multiplier": 0.0,
-    "description": "Deal 106 base damage and gain Flow.",
+    "description": "Deal 106 base damage and trigger all your remaining poison ticks. Gain Flow.",
     "icon": "skills_flurry.png"
   },
   "execute_t1": {
@@ -3864,7 +3866,7 @@
     "name": "Execution Window",
     "duration_ms": 2500,
     "target": "self",
-    "description": "Gains tiered bonus damage while active. Consumed by next attack. Lasts 2.5s.",
+    "description": "Empowers Execute for 2.5s.",
     "icon": "items_execution_window.png"
   },
   "bleed": {
@@ -3886,7 +3888,7 @@
     "name": "Shattered Defense",
     "duration_ms": 8000,
     "target": "enemy",
-    "description": "Lowers -5 defense per stack for 8s.",
+    "description": "Reduces defense by 15 for 8s.",
     "icon": "items_shattered_defense.png"
   },
   "rattled": {
@@ -4018,14 +4020,14 @@
     "name": "Tower Wall",
     "duration_ms": 5000,
     "target": "self",
-    "description": "Gain +10 defense for 5s.",
+    "description": "Gain 30 defense for 5s.",
     "icon": "items_shield.png"
   },
   "wall_slow": {
     "name": "Wall Slow",
     "duration_ms": 5000,
     "target": "self",
-    "description": "Lowers your 20% move speed for 5s while active.",
+    "description": "Reduces movement speed by 50% for 5s.",
     "icon": "items_spd_down.png"
   },
   "displacement_immune": {
@@ -4198,14 +4200,14 @@
     "duration_ms": 5000,
     "target": "enemy",
     "tick_interval_ms": 1000,
-    "description": "Ticks every 1s, deals damage equal to current stacks, then removes 1 stack. Max 7 stacks.",
+    "description": "Deals damage equal to stacks every second, then loses one stack. Up to 50 per attacker.",
     "icon": "items_poison.png"
   },
   "measured_swing": {
     "name": "Measured Swing",
     "duration_ms": 0,
     "target": "self",
-    "description": "Attacks add 1 stack. At 3 stacks, the next hit consumes them and grants Execution Window.",
+    "description": "Every third hit grants Execution Window and deals bonus damage.",
     "icon": "items_measured_swing.png"
   },
   "trident_slow": {
@@ -4219,14 +4221,14 @@
     "name": "Reaper Lifesteal",
     "duration_ms": 1,
     "target": "self",
-    "description": "Heal for 10% of damage dealt after hitting a target below 50% HP.",
+    "description": "Heal 10 HP after hitting a surviving target below 50% HP.",
     "icon": "items_reaper_lifesteal.png"
   },
   "spear_slow": {
     "name": "Spear Slow",
     "duration_ms": 1500,
-    "target": "self",
-    "description": "Lowers 10% move speed for 1.5s."
+    "target": "enemy",
+    "description": "Reduces movement speed by 6% for 1.5s."
   },
   "damage_weakened": {
     "name": "Damage Weakened",
@@ -4239,7 +4241,7 @@
     "duration_ms": 25000,
     "target": "enemy",
     "tick_interval_ms": 3000,
-    "description": "Ticks every 3s for 25s, dealing damage equal to current stacks plus tier-scaled base power.",
+    "description": "Ticks every 3s for 25s. Up to 50 stacks per caster, plus tier-scaled attack power.",
     "icon": "items_curse.png"
   },
   "life_decay": {
@@ -4254,7 +4256,7 @@
     "duration_ms": 5000,
     "target": "enemy",
     "tick_interval_ms": 1000,
-    "description": "Every 1s for 4s, Burn deals 2 fire damage per stack. Reapplying refreshes duration and stacks up to 5.",
+    "description": "Deals 2 fire damage per stack every second for 5s. Up to 5 stacks per attacker.",
     "icon": "items_burn.png"
   },
   "druid_regen": {
@@ -4322,7 +4324,7 @@
     "name": "Tower Bubble",
     "duration_ms": 7000,
     "target": "self",
-    "description": "Gain a 1-per-stack damage shield for 7s. Reapplying adds shield stacks up to 1000 and refreshes the duration.",
+    "description": "Absorbs 40 plus twice your defense for 7s. Stacks up to 1000.",
     "icon": "items_shield.png"
   },
   "hunters_speed": {

@@ -21,7 +21,7 @@ func receive(stream: StreamPeerBuffer) -> bool:
 			return false
 		entries[id] = {"point":point,"target":target,"species":stream.get_utf8_string(length)}
 	frames.append({"tick":tick,"entries":entries})
-	while frames.size() > 5:
+	while frames.size() > 24:
 		frames.pop_front()
 	return stream.get_available_bytes() == 0
 

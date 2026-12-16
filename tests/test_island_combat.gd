@@ -108,6 +108,7 @@ func _run() -> void:
 	_check(not player.defeated and combat.health == combat.maximum, "Player should recover")
 	_check(player.global_position.distance_to(game.map.spawn_point()) < 1.0, "Return to landing")
 	_check_accessories(player, combat, spirit_target)
+	_check_layered_shields(combat.skills)
 	_check_hotbar(player, combat, spirit_target)
 	await _check_all_tiers(player, combat, spirit_target)
 	_check_boss(combat, "prismarch", 720, 1.0, 1.2)
@@ -139,12 +140,14 @@ func _check_hotbar(player: CharacterBody3D, combat: Node3D, spirit_target: Popul
 	_check(not skills.fx.layers.has("ward"), "Rejected cast produces no ward")
 	_check(skills.stacks("bulwark_shield") == 0, "Global cooldown blocks another active")
 	skills.update(0.6)
+	player.move_to(player.global_position + Vector3.RIGHT*3.)
 	var click := InputEventMouseButton.new()
 	click.position = combat.hud._hotbar_origin() + Vector2(380, 30)
 	click.button_index = MOUSE_BUTTON_LEFT
 	click.pressed = true
 	game._input(click)
 	_check(skills.stacks("bulwark_shield") == 80 and skills.incoming() == 0, "Hotbar shield absorbs damage")
+	_check(not player.is_path_active(), "Shield stops active walk")
 	skills.update(0.6)
 	_check(skills.fx.layers.has("ward") and skills.fx.layers.has("power"), "Ward and weapon buff coexist")
 	skills.use(4)
@@ -170,6 +173,37 @@ func _check_hotbar(player: CharacterBody3D, combat: Node3D, spirit_target: Popul
 	var before := spirit_target.health
 	skills.update(1.0)
 	_check(spirit_target.health == before - 4, "Burn tick")
+	before = spirit_target.health
+	for count in [14,28,42,50]:
+		skills.strike("curse_t6")
+		_check(skills.stacks("curse_dot") == count and spirit_target.health == before, "Curse stacks without impact damage")
+	skills.debuffs.clear()
+	spirit_target.health = 500
+	skills.strike("poisoned_cut_t6")
+	skills.strike("poisoned_cut_t6")
+	_check(skills.stacks("poison_stack") == 14, "Poison reapplies above seven")
+	before = spirit_target.health
+	skills.strike("flurry_t1")
+	_check(skills.stacks("poison_stack") == 0 and before - spirit_target.health >= 105, "Flurry unrolls remaining ticks")
+	spirit_target.health = 500
+	skills.strike("auto_attack_scimitar_t6")
+	skills.strike("gouge_t1")
+	before = spirit_target.health
+	skills.update(1.0)
+	_check(before - spirit_target.health == 22, "Deep Wound doubles max HP bleed")
+	skills.debuffs.clear()
+	skills.strike("auto_attack_longsword_t6")
+	_check(skills.stacks("measured_swing") == 1, "One swing per attack at T6")
+	skills.strike("auto_attack_longsword_t6")
+	skills.strike("auto_attack_longsword_t6")
+	_check(skills.stacks("execution_window") == 1, "Third swing opens Execute")
+	var start := player.global_position
+	player.face_point(start + Vector3.LEFT)
+	player.move_to(start + Vector3.LEFT*3.)
+	player.move_to(start + Vector3.RIGHT*3.)
+	skills.use(6)
+	_check(player.global_position.x > start.x + 2.0, "Immediate dash follows new path before turn")
+	player.global_position = start
 
 
 func _check_impact(skills: RefCounted, kind: String, tier: int) -> void:
@@ -290,6 +324,8 @@ func _check_boss(combat: Node3D, species: String, hp: int, gap: float, impact: f
 	_check(boss.health == hp and boss.max_health == hp, "Boss health")
 	var clips := boss.anim_check()
 	_check(not clips.contains("MISSING") and not clips.contains("BROKEN"), clips)
+	# End the preceding fixture before starting a new encounter.
+	combat.cancel()
 	combat.select_enemy(boss)
 	combat._enemy_turn(1.0, gap, true)
 	_check(boss._player.current_animation == "Attack", "Boss starts the spell")
@@ -308,6 +344,22 @@ func _check_boss(combat: Node3D, species: String, hp: int, gap: float, impact: f
 		_check(is_equal_approx(combat._windup, impact), "Eclipse retains the warning")
 	combat._hit(boss.health)
 	_check(boss._player.current_animation == "Death" and boss.health == 0, species + " collapse")
+
+
+func _check_layered_shields(skills: RefCounted) -> void:
+	for tier in range(1,7):
+		skills.buffs.clear()
+		skills._source_tier = tier
+		skills._self_skill("mail_hauberk_revenge",tier)
+		skills._self_skill("pleggings_brace",tier)
+		skills._self_skill("tower_wall",tier)
+		var bubble: int = skills.stacks("tower_bubble")
+		var revenge: int = skills.stacks("revenge_stack")
+		_check(skills.incoming(skills.stacks("bulwark_shield")+5)==0,"Layered protection")
+		_check(skills.stacks("bulwark_shield")==0 and skills.stacks("tower_bubble")==bubble-5,"Spend oldest shield first")
+		_check(skills.stacks("revenge_stack")==revenge,"No Revenge on full absorption")
+		_check(skills.incoming(bubble+1)>0 and skills.stacks("revenge_stack")==2*revenge,"Revenge on overflow")
+	skills.buffs.clear()
 
 
 func _check_accessories(player: CharacterBody3D, combat: Node3D, spirit_target: PopulationActor) -> void:
@@ -337,9 +389,12 @@ func _check_accessories(player: CharacterBody3D, combat: Node3D, spirit_target: 
 				_check(is_equal_approx(proc.attack(spirit_target),ratio),"Stormglass bonus")
 			else:
 				skills.use(3)
+				_check(combat.health==100 and proc.remaining==0 and (id!="nullstone_amulet" or skills.buffs.has("weak")),"No amulet on helmet")
+				skills.buffs.erase("focus_skill_power")
+				proc.cast()
 			_check(skills.fx.get_child_count() > before,"Passive visual "+id)
 			match id:
-				"sunward_amulet": _check(combat.health == 100+roundi(skills.stats.skill_power*ratio),"Sunward heal")
+				"sunward_amulet": _check(combat.health == 100+floori(skills.stats.skill_power*ratio),"Sunward heal")
 				"veilstitch_amulet": _check(is_equal_approx(skills.attack_speed(),speed+ratio),"Veilstitch haste")
 				"verdant_amulet": _check(is_equal_approx(proc.run_bonus,ratio),"Verdant movement")
 				"nullstone_amulet": _check(skills.buffs.has("stun") and not skills.buffs.has("weak") and skills.buffs.has("poison"),"One non-CC cleanse")

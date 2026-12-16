@@ -14,7 +14,7 @@ import java.util.*;
 /** One instance per authenticated character. Only the game loop calls this service. */
 public final class InventoryService {
     static final Gson JSON = new Gson();
-    private static final Set<String> ONE_HAND = Set.of("arming_sword","katana","scimitar","waraxe","flail","mace");
+    static final Set<String> ONE_HAND = Set.of("arming_sword","katana","scimitar","waraxe","flail","mace");
     private static final int BAG = 28, BANK = 45;
     private static final JsonObject GOODS = read("inventory.json");
     public static final JsonObject GEAR = read("../data/equipment.json");

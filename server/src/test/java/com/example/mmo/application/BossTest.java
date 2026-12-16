@@ -161,8 +161,11 @@ public final class BossTest {
             check(melee.count("measured_swing")==i%3,"Longsword must proc on third attack");
             check(archer.count("trained_shot")==i && archer.speed()==105+5*i,"Trained Shot speed");
         }
+        check(melee.cast==null && archer.cast==null,"Execution buffered a rejected skill");
+        battle.use(melee,1);
+        battle.use(archer,1);
         check(melee.cast!=null && archer.cast!=null && melee.cast.slot()==1 && archer.cast.slot()==1,
-                "Skill during auto attack lost");
+                "Skill after execution rejected");
         int before=boss.hp;
         battle.now+=100;
         battle.turn(melee);
@@ -202,10 +205,147 @@ public final class BossTest {
         var end=pop.snapshot().stream().filter(m->m.id()==boss.id).findFirst().orElseThrow().position();
         check(Battle.distance(end,centre)>1.5 && Battle.distance(end,centre)<3.1 &&
                 Battle.distance(end,source)>Battle.distance(centre,source),"Stun swallowed knockback");
-        System.out.println("Queued combos, cancellation and knockback during stun passed");
+        System.out.println("Execution locks and combos, cancellation and knockback during stun passed");
+    }
+
+    // Neck tiers deliberately differ from the main hand to catch wrong-tier procs.
+    static void builds(PlayerStore store,List<String> cases,boolean twoHanded) throws Exception {
+        var slots=List.of("main_hand","off_hand","helmet","chest","legs","boots","ring","ring2","neck","gloves","back");
+        var builds=List.of(
+            "arming_sword tower_shield plate_helmet plate_chestplate plate_leggings plate_boots ironroot_ring thornsignet_ring sunward_amulet",
+            "katana round_shield leather_helmet mail_hauberk leather_pants mail_boots embercoil_ring hollow_moon_ring stormglass_amulet",
+            "scimitar kite_shield cloth_hood mail_hauberk cloth_pants plate_boots ashen_oath_ring gilded_moth_ring veilstitch_amulet",
+            "flail tower_shield plate_helmet mail_hauberk mail_leggings mail_boots thornsignet_ring deepdelver_ring nullstone_amulet",
+            "mace aspis cloth_hood plate_chestplate leather_pants plate_boots brookglass_ring ashen_oath_ring verdant_amulet",
+            "waraxe round_shield leather_helmet plate_chestplate cloth_pants mail_boots ironroot_ring gilded_moth_ring sunward_amulet");
+        String opponent=builds.getFirst();
+        if(twoHanded) builds=List.of(
+            "longsword none leather_helmet mail_hauberk leather_pants plate_boots embercoil_ring hollow_moon_ring stormglass_amulet",
+            "trident none cloth_hood mail_hauberk leather_pants mail_boots ashen_oath_ring brookglass_ring stormglass_amulet",
+            "long_spear none plate_helmet plate_chestplate cloth_pants plate_boots ironroot_ring gilded_moth_ring veilstitch_amulet",
+            "scythe none cloth_hood mail_hauberk leather_pants mail_boots brookglass_ring hollow_moon_ring sunward_amulet",
+            "great_bow none leather_helmet mail_hauberk cloth_pants plate_boots embercoil_ring ashen_oath_ring veilstitch_amulet",
+            "recurve_bow none cloth_hood plate_chestplate leather_pants mail_boots brookglass_ring deepdelver_ring nullstone_amulet",
+            "curse_staff none cloth_hood mail_hauberk cloth_pants plate_boots ashen_oath_ring gilded_moth_ring verdant_amulet",
+            "loop_staff none leather_helmet mail_hauberk leather_pants mail_boots brookglass_ring deepdelver_ring stormglass_amulet",
+            "s_staff none cloth_hood plate_chestplate cloth_pants plate_boots brookglass_ring gilded_moth_ring sunward_amulet");
+        for(String build:builds) for(int tier=1;tier<=6;tier++) {
+            for(String side:List.of("actor","target")) {
+                int id=store.list(store.authenticate(side+cases.size(),"arena_test",true)).getFirst().id();
+                var bag=new InventoryService.Bag();
+                String[] gear=((side.equals("actor")?build:opponent)+" gloves cape").split(" ");
+                for(int i=0;i<slots.size();i++) {
+                    if(gear[i].equals("none")) continue;
+                    int rank=slots.get(i).equals("neck")?7-tier:tier;
+                    bag.slots.put(slots.get(i),bag.mint(gear[i],rank,1));
+                }
+                store.inventory(id,InventoryService.JSON.toJson(bag));
+            }
+            cases.add("build "+tier+" "+build);
+        }
     }
 
     public static void main(String[] args) throws Exception {
+        if(args.length==1 && List.of("--weapons","--armor","--accessories","--builds","--two-handed","--latency").contains(args[0])) {
+            Path dir=Files.createTempDirectory(Path.of("build"),"weapon-live-");
+            var store=new PlayerStore(dir.resolve("mmo3d.sqlite"));
+            var cases=new ArrayList<String>();
+            if(args[0].equals("--latency")) {
+                for(int delay:List.of(40,100,175)) for(String weapon:List.of("arming_sword","great_bow","loop_staff","recurve_bow")) {
+                    for(String side:List.of("actor","target")) {
+                        int id=store.list(store.authenticate(side+cases.size(),"arena_test",true)).getFirst().id();
+                        var bag=new InventoryService.Bag();
+                        bag.slots.put("main_hand",bag.mint(side.equals("actor")?weapon:"mace",1,1));
+                        bag.slots.put("chest",bag.mint("cloth_robe",1,1));
+                        bag.slots.put("helmet",bag.mint("cloth_hood",3,1));
+                        bag.slots.put("ring",bag.mint("brookglass_ring",2,1));
+                        store.inventory(id,InventoryService.JSON.toJson(bag));
+                    }
+                    cases.add("latency "+delay+" "+weapon);
+                }
+                Files.write(dir.resolve("cases.txt"),cases);
+                System.out.println(dir);
+                return;
+            }
+            if(args[0].equals("--builds") || args[0].equals("--two-handed")) {
+                builds(store,cases,args[0].equals("--two-handed"));
+                Files.write(dir.resolve("cases.txt"),cases);
+                System.out.println(dir);
+                return;
+            }
+            var shields=new ArrayList<String>();
+            shields.add("");
+            InventoryService.GEAR.entrySet().forEach(entry->{
+                if(entry.getValue().getAsJsonObject().get("slot").getAsString().equals("off_hand"))
+                    shields.add(entry.getKey());
+            });
+            for(var entry:InventoryService.GEAR.entrySet()) {
+                String weapon=entry.getKey();
+                var gear=entry.getValue().getAsJsonObject();
+                if(args[0].equals("--accessories")) {
+                    if(!gear.get("slot").getAsString().equals("neck")) continue;
+                    var rings=InventoryService.GEAR.entrySet().stream()
+                            .filter(e->e.getValue().getAsJsonObject().get("slot").getAsString().equals("ring"))
+                            .map(e->e.getKey()).sorted().toList();
+                    for(int tier=1;tier<=6;tier++) {
+                        int offset=(cases.size()/6*2+tier)%rings.size();
+                        String left=rings.get(offset),right=rings.get((offset+1)%rings.size());
+                        for(String side:List.of("actor","target")) {
+                            int id=store.list(store.authenticate(side+cases.size(),"arena_test",true)).getFirst().id();
+                            var bag=new InventoryService.Bag();
+                            bag.slots.put("main_hand",bag.mint("arming_sword",1,1));
+                            if(side.equals("actor")) {
+                                bag.slots.put("helmet",bag.mint("cloth_hood",1,1));
+                                bag.slots.put("off_hand",bag.mint("round_shield",1,1));
+                                bag.slots.put("neck",bag.mint(weapon,tier,1));
+                                bag.slots.put("ring",bag.mint(left,tier,1));
+                                bag.slots.put("ring2",bag.mint(right,tier,1));
+                                bag.slots.put("gloves",bag.mint("gloves",tier,1));
+                                bag.slots.put("back",bag.mint("cape",tier,1));
+                            }
+                            store.inventory(id,InventoryService.JSON.toJson(bag));
+                        }
+                        cases.add(weapon+" "+tier+" "+left+" "+right);
+                    }
+                    continue;
+                }
+                if(args[0].equals("--armor")) {
+                    String slot=gear.get("slot").getAsString();
+                    int action=java.util.Arrays.asList(Battle.SLOTS).indexOf(slot);
+                    if(action<3) continue;
+                    for(int tier=1;tier<=6;tier++) {
+                        for(String side:List.of("actor","target")) {
+                            int id=store.list(store.authenticate(side+cases.size(),"arena_test",true)).getFirst().id();
+                            var bag=new InventoryService.Bag();
+                            bag.slots.put("main_hand",bag.mint("arming_sword",1,1));
+                            if(side.equals("actor")) bag.slots.put(slot,bag.mint(weapon,tier,1));
+                            store.inventory(id,InventoryService.JSON.toJson(bag));
+                        }
+                        cases.add(weapon+" "+tier+" "+action);
+                    }
+                    continue;
+                }
+                if(!gear.get("slot").getAsString().equals("main_hand") ||
+                        !gear.getAsJsonObject("tiers").getAsJsonObject("1").has("attack")) continue;
+                for(String shield:shields) {
+                    if(!shield.isEmpty() && !InventoryService.ONE_HAND.contains(weapon)) continue;
+                    int index=cases.size();
+                    int tier=1+index%6;
+                    for(String side:List.of("actor","target")) {
+                        int id=store.list(store.authenticate(side+index,"arena_test",true)).getFirst().id();
+                        var bag=new InventoryService.Bag();
+                        boolean actor=side.equals("actor");
+                        bag.slots.put("main_hand",bag.mint(actor?weapon:"arming_sword",actor?tier:1,1));
+                        if(actor && !shield.isEmpty()) bag.slots.put("off_hand",bag.mint(shield,tier,1));
+                        store.inventory(id,InventoryService.JSON.toJson(bag));
+                    }
+                    cases.add(weapon+" "+tier+" "+(shield.isEmpty()?"none":shield));
+                }
+            }
+            Files.write(dir.resolve("cases.txt"),cases);
+            System.out.println(dir);
+            return;
+        }
         if(args.length==1 && args[0].equals("--fixtures")) {
             Path dir=Files.createTempDirectory(Path.of("build"),"boss-live-");
             var fixture=new BossTest(dir.resolve("mmo3d.sqlite"));
@@ -217,10 +357,11 @@ public final class BossTest {
                 int id=fixture.store.list(fixture.store.authenticate("rimefang_6_"+i,"arena_test",true)).getFirst().id();
                 fixture.store.travel(id,"town","graveyard",approach);
             }
-            for(String key:List.of("loop_staff","mace")) {
+            for(String key:List.of("loop_staff","mace","curse_staff","s_staff","katana")) {
                 int id=fixture.store.list(fixture.store.authenticate("test_"+key,"arena_test",true)).getFirst().id();
                 var bag=new InventoryService.Bag();
-                bag.slots.put("main_hand",bag.mint(key,3,1));
+                bag.slots.put("main_hand",bag.mint(key,key.equals("curse_staff")?6:3,1));
+                bag.slots.put("boots",bag.mint("leather_boots",3,1));
                 if(key.equals("mace")) bag.slots.put("off_hand",bag.mint("aspis",3,1));
                 fixture.store.inventory(id,InventoryService.JSON.toJson(bag));
             }

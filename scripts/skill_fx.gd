@@ -140,6 +140,7 @@ func windup(id: String, tier: int, progress: float, remaining: float, enemy: Nod
 	if id not in BOLTS or not enemy:
 		return
 	if not bolt:
+		launch = _tip()
 		bolt = _flare(self,COLORS[id],1.3 + tier * 0.22)
 		_sparks(bolt,COLORS[id],tier,false,0.1)
 	if remaining > FLIGHT:

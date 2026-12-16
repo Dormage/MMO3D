@@ -367,6 +367,8 @@ func _ready() -> void:
 	phase = _load_phase("region.environment", phase)
 	_load_region()
 	phase = _load_phase("region.load_total", phase)
+	if DisplayServer.get_name() == "headless" and OS.get_cmdline_user_args().has("--cache-scenery-only"):
+		return
 	_build_collision()
 	phase = _load_phase("region.collision_total", phase)
 	_apply_ground_detail()
@@ -837,6 +839,16 @@ func _hide_nav_markers(node: Node) -> void:
 			hidden += 1
 	if hidden > 0:
 		print("REGION_NAVMARKERS hidden=%d" % hidden)
+
+
+# The transition can warm this resource without instantiating world nodes
+# on a worker thread. Use the same cache validation as the actual mount.
+func travel_asset() -> String:
+	if region_id != "island" and not OS.get_cmdline_user_args().has("--rebake"):
+		var paths := _cache_paths()
+		if _cache_valid(paths):
+			return paths[0]
+	return glb_path
 
 
 func _load_region() -> void:
