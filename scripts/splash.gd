@@ -21,9 +21,19 @@ func _ready() -> void:
 	art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	var args := OS.get_cmdline_user_args()
-	if args.size() == 3 and args[0] == "--import-display":
+	if args.size() >= 3 and args[0] == "--import-display":
 		art.texture = ImageTexture.create_from_image(Image.load_from_file(args[1]))
 		progress_file = args[2]
+		# The standalone cache viewer has neither GameAudio nor imported resources.
+		if args.size() >= 4 and FileAccess.file_exists(args[3]):
+			var track := AudioStreamMP3.load_from_file(args[3])
+			if track:
+				track.loop = true
+				var music := AudioStreamPlayer.new()
+				add_child(music)
+				music.stream = track
+				music.volume_db = -15.0
+				music.play()
 	else:
 		art.texture = load("res://assets/ui/splash.jpg")
 		set_process(false)

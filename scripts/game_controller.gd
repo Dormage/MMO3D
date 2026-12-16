@@ -145,7 +145,6 @@ func _ready() -> void:
 	if map == null or player == null:
 		push_error("game_controller: Map/Player missing")
 		return
-	GameAudio.enter(RegionState.current_id(),player)
 	RegionState.loading_stage("Preparing", 75)
 	var endpoint := RegionState.server_address()
 	if not endpoint.is_empty():
@@ -445,6 +444,7 @@ func _build_links_and_obstacles() -> void:
 		RegionState.loading_stage("Entering", 100)
 		await get_tree().process_frame
 		RegionState.close_splash()
+	GameAudio.enter(RegionState.current_id(),player)
 	links_ready = true
 
 

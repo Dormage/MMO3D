@@ -28,7 +28,7 @@ script = ExtResource("1")
 SCENE
 echo 0 > "$tmp/progress"
 "$GODOT" --path "$tmp" --rendering-method gl_compatibility --max-fps 30 -- \
-    --import-display "$PWD/assets/ui/splash.jpg" "$tmp/progress" &
+    --import-display "$PWD/assets/ui/splash.jpg" "$tmp/progress" "$PWD/assets/audio/legacy/lobby/The Realm Awakens.mp3" &
 viewer=$!
 # Godot reports independent percentages per phase. Ignore nested scene
 # imports and repeated passes so progress never moves backwards.

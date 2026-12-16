@@ -4,8 +4,7 @@ extends Node
 var warmed: Array[Resource] = []
 
 func _ready() -> void:
-	if RegionState.inventory.remote != null:
-		GameAudio.enter("lobby")
+	GameAudio.enter("lobby")
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	var splash := preload("res://scripts/splash.gd").new()
 	RegionState.add_child(splash)
