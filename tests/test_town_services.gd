@@ -84,6 +84,11 @@ func _run() -> void:
 		if game.equipment_panel:
 			break
 	town = game.town_services
+	check(game.map.find_child("Townsfolk",true,false)==null,"No retired crowd")
+	check(town.bodies.size()==8,"Seven NPCs and crafting bench")
+	for role in town.bodies:
+		if role!=Goods.BENCH:
+			check(not town.bodies[role].find_children("*","AnimationPlayer",true,false).is_empty(),"NPC rig "+str(role))
 	menu = town.menu
 	var client = menu.client
 	for id in town.bodies:

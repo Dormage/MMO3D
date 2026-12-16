@@ -3,6 +3,8 @@ package com.example.mmo.persistence;
 import com.example.mmo.game.MovementState.Location;
 import com.example.mmo.game.navigation.NavigationMap.Point;
 import com.example.mmo.security.PasswordHasher;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
 import java.nio.file.*;
 import java.sql.*;
 import java.util.*;
@@ -11,6 +13,8 @@ public final class PlayerStore {
     private final String url;
     public final AuctionRepository auction;
     public record Hero(int id, String name, String region, Location location) {}
+    public record DashboardCharacter(int id, long accountId, String username, String name, String region,
+                                    Location location, String inventory, String combat) {}
 
     public PlayerStore(Path file) throws Exception {
         Files.createDirectories(file.toAbsolutePath().getParent());
@@ -37,6 +41,17 @@ public final class PlayerStore {
                   character_id INTEGER PRIMARY KEY REFERENCES characters(id),
                   revision INTEGER NOT NULL, snapshot TEXT NOT NULL)
                 """);
+            sql.execute("""
+                CREATE TABLE IF NOT EXISTS character_action_log(
+                  id INTEGER PRIMARY KEY, character_id INTEGER NOT NULL, action TEXT NOT NULL,
+                  details TEXT NOT NULL, created_at INTEGER NOT NULL)
+                """);
+            sql.execute("""
+                CREATE TABLE IF NOT EXISTS gold_ledger(
+                  id INTEGER PRIMARY KEY, character_id INTEGER NOT NULL, currency TEXT NOT NULL,
+                  delta INTEGER NOT NULL, balance_after INTEGER NOT NULL, reason TEXT NOT NULL,
+                  created_at INTEGER NOT NULL)
+                """);
         }
         auction = new AuctionRepository(this);
     }
@@ -58,20 +73,159 @@ public final class PlayerStore {
 
     // One conditional write covers the bag, worn gear, vault, escrow and drops.
     public boolean saveInventory(int id, long revision, String snapshot) throws SQLException {
-        try (var db = open()) { return saveInventory(db,id,revision,snapshot); }
+        return saveInventory(id, revision, snapshot, "inventory_updated");
     }
 
-    static boolean saveInventory(Connection db, int id, long revision, String snapshot) throws SQLException {
+    public boolean saveInventory(int id, long revision, String snapshot, String reason) throws SQLException {
+        try (var db = open()) {
+            db.setAutoCommit(false);
+            if (!saveInventory(db,id,revision,snapshot,reason)) {
+                db.rollback();
+                return false;
+            }
+            db.commit();
+            return true;
+        }
+    }
+
+    static boolean saveInventory(Connection db,int id,long revision,String snapshot) throws SQLException {
+        return saveInventory(db,id,revision,snapshot,"auction_settlement");
+    }
+
+    static boolean saveInventory(Connection db,int id,long revision,String snapshot,String reason) throws SQLException {
+        String old;
+        try(var query=db.prepareStatement("SELECT snapshot FROM character_inventory WHERE character_id=? AND revision=?")) {
+            query.setInt(1,id); query.setLong(2,revision);
+            try(var rows=query.executeQuery()) { if(!rows.next()) return false; old=rows.getString(1); }
+        }
         try (var save = db.prepareStatement("""
                 UPDATE character_inventory SET revision=revision+1,snapshot=?
                 WHERE character_id=? AND revision=?
                 """)) {
-            save.setString(1, snapshot);
-            save.setInt(2, id);
-            save.setLong(3, revision);
-            return save.executeUpdate() == 1;
+            save.setString(1,snapshot); save.setInt(2,id); save.setLong(3,revision);
+            if(save.executeUpdate()!=1) return false;
+        }
+        long now=System.currentTimeMillis();
+        try(var action=db.prepareStatement("INSERT INTO character_action_log(character_id,action,details,created_at) VALUES(?,?,?,?)")) {
+            action.setInt(1,id); action.setString(2,reason); action.setString(3,reason.replace('_',' ')); action.setLong(4,now); action.executeUpdate();
+        }
+        var before=JsonParser.parseString(old).getAsJsonObject();
+        var after=JsonParser.parseString(snapshot).getAsJsonObject();
+        long gold=balance(after,"gold"), bank=balance(after,"bank_gold");
+        insertLedger(db,id,"gold",gold-balance(before,"gold"),gold,reason,now);
+        insertLedger(db,id,"bank_gold",bank-balance(before,"bank_gold"),bank,reason,now);
+        return true;
+    }
+
+    private static long balance(JsonObject snapshot,String field) {
+        return snapshot.has(field) && !snapshot.get(field).isJsonNull()?snapshot.get(field).getAsLong():0;
+    }
+
+    private static void insertLedger(Connection db,int id,String currency,long delta,long balance,String reason,long now)
+            throws SQLException {
+        if (delta == 0) return;
+        try (var row=db.prepareStatement("""
+                INSERT INTO gold_ledger(character_id,currency,delta,balance_after,reason,created_at)
+                VALUES(?,?,?,?,?,?)
+                """)) {
+            row.setInt(1,id); row.setString(2,currency); row.setLong(3,delta); row.setLong(4,balance);
+            row.setString(5,reason); row.setLong(6,now); row.executeUpdate();
         }
     }
+
+    public List<Map<String,Object>> dashboardCharacters() throws SQLException {
+        var result=new ArrayList<Map<String,Object>>();
+        try (var db=open(); var q=db.prepareStatement("""
+                SELECT c.id,c.account_id,a.username,c.name,c.region,c.x,c.z,c.height,c.end_x,c.end_z,c.end_height,c.progress,
+                       i.snapshot inventory
+                FROM characters c JOIN accounts a ON a.id=c.account_id
+                LEFT JOIN character_inventory i ON i.character_id=c.id ORDER BY c.id
+                """)) {
+            try (var rows=q.executeQuery()) {
+                while(rows.next()) {
+                    var row=new LinkedHashMap<String,Object>();
+                    row.put("character_id",rows.getInt("id")); row.put("account_id",rows.getLong("account_id"));
+                    row.put("username",rows.getString("username")); row.put("name",rows.getString("name"));
+                    row.put("region",rows.getString("region")); row.put("x",rows.getObject("x")==null?null:rows.getInt("x")/1000.0);
+                    row.put("z",rows.getObject("z")==null?null:rows.getInt("z")/1000.0);
+                    row.put("height",rows.getObject("height")==null?null:rows.getInt("height")/1000.0);
+                    String snapshot=rows.getString("inventory");
+                    JsonObject bag=snapshot==null?new JsonObject():JsonParser.parseString(snapshot).getAsJsonObject();
+                    row.put("gold",balance(bag,"gold")); row.put("bank_gold",balance(bag,"bank_gold"));
+                    result.add(row);
+                }
+            }
+        }
+        return result;
+    }
+
+    public Map<String,Object> dashboardCharacter(int id) throws SQLException {
+        try (var db=open(); var q=db.prepareStatement("""
+                SELECT c.id,c.account_id,a.username,c.name,c.region,c.x,c.z,c.height,c.end_x,c.end_z,c.end_height,c.progress,
+                       i.snapshot,co.state combat
+                FROM characters c JOIN accounts a ON a.id=c.account_id
+                LEFT JOIN character_inventory i ON i.character_id=c.id
+                LEFT JOIN character_combat co ON co.character_id=c.id WHERE c.id=?
+                """)) {
+            q.setInt(1,id);
+            try (var row=q.executeQuery()) {
+                if (!row.next()) return null;
+                var result=new LinkedHashMap<String,Object>();
+                result.put("character_id",row.getInt("id")); result.put("account_id",row.getLong("account_id"));
+                result.put("username",row.getString("username")); result.put("name",row.getString("name"));
+                result.put("region",row.getString("region"));
+                result.put("position",row.getObject("x")==null?null:Map.of("x",row.getInt("x")/1000.0,
+                        "z",row.getInt("z")/1000.0,"height",row.getInt("height")/1000.0));
+                result.put("inventory",row.getString("snapshot")==null?Map.of():JsonParser.parseString(row.getString("snapshot")));
+                result.put("combat",row.getString("combat"));
+                return result;
+            }
+        }
+    }
+
+    public List<Map<String,Object>> dashboardLog(String table,int characterId,int limit) throws SQLException {
+        if (!Set.of("character_action_log","gold_ledger").contains(table)) throw new IllegalArgumentException();
+        var result=new ArrayList<Map<String,Object>>();
+        String sql=characterId>0 ? "SELECT * FROM "+table+" WHERE character_id=? ORDER BY id DESC LIMIT ?"
+                : "SELECT * FROM "+table+" ORDER BY id DESC LIMIT ?";
+        try (var db=open(); var q=db.prepareStatement(sql)) {
+            int i=1; if(characterId>0) q.setInt(i++,characterId); q.setInt(i,Math.clamp(limit,1,200));
+            try (var rows=q.executeQuery()) {
+                while(rows.next()) {
+                    var item=new LinkedHashMap<String,Object>(); item.put("id",rows.getLong("id"));
+                    item.put("character_id",rows.getInt("character_id"));
+                    if(table.equals("gold_ledger")) {
+                        item.put("currency",rows.getString("currency")); item.put("delta",rows.getLong("delta"));
+                        item.put("balance_after",rows.getLong("balance_after")); item.put("reason",rows.getString("reason"));
+                    } else { item.put("action",rows.getString("action")); item.put("details",rows.getString("details")); }
+                    item.put("created_at",rows.getLong("created_at")); result.add(item);
+                }
+            }
+        }
+        return result;
+    }
+
+    public long createAdminAccount(String username,String password,String characterName) throws SQLException {
+        if (!validName(username) || password==null || password.isBlank() || password.length()>128) return 0;
+        String name=characterName==null || characterName.isBlank()?username:characterName.strip();
+        if (!validName(name)) return 0;
+        String hash=PasswordHasher.hash(password);
+        try (var db=open()) {
+            db.setAutoCommit(false);
+            try (var add=db.prepareStatement("INSERT OR IGNORE INTO accounts(username,password) VALUES(?,?)")) {
+                add.setString(1,username); add.setString(2,hash);
+                if(add.executeUpdate()!=1) { db.rollback(); return 0; }
+            }
+            long id;
+            try (var q=db.prepareStatement("SELECT id FROM accounts WHERE username=?")) {
+                q.setString(1,username); try(var row=q.executeQuery()) { if(!row.next()) throw new SQLException("Created account missing"); id=row.getLong(1); }
+            }
+            insert(db,id,name,"town");
+            db.commit();
+            return id;
+        }
+    }
+
 
     Connection open() throws SQLException {
         var db = DriverManager.getConnection(url);
@@ -121,6 +275,24 @@ public final class PlayerStore {
         if (!validName(name) || !Set.of("town","wetlands").contains(region) || list(account).size() >= 8)
             return false;
         try (var db = open()) { return insert(db, account, name, region); }
+    }
+
+    public record RosterEntry(int id, String name, String region, String inventory) {}
+
+    public List<RosterEntry> roster(long account) throws SQLException {
+        var entries = new ArrayList<RosterEntry>();
+        try (var db = open(); var find = db.prepareStatement("""
+                SELECT c.id,c.name,c.region,i.snapshot FROM characters c
+                LEFT JOIN character_inventory i ON i.character_id=c.id
+                WHERE c.account_id=? ORDER BY c.id
+                """)) {
+            find.setLong(1, account);
+            try (var rows = find.executeQuery()) {
+                while (rows.next()) entries.add(new RosterEntry(rows.getInt(1), rows.getString(2),
+                        rows.getString(3), rows.getString(4)));
+            }
+        }
+        return entries;
     }
 
     public List<Hero> list(long account) throws SQLException {

@@ -1,6 +1,8 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene load_steps=3 format=3]
 
 [ext_resource type="Script" path="res://scripts/region_map.gd" id="1_region"]
+
+[ext_resource type="Script" path="res://scripts/population_field.gd" id="2_pop"]
 
 [node name="Map" type="Node3D"]
 script = ExtResource("1_region")
@@ -22,3 +24,8 @@ spawn_center = Vector2(0, 0)
 spawn_search_radius = 80.0
 snap_fragments = true
 snap_meshes = PackedStringArray("Flora_Marsh_Dead_Trees_GT", "Flora_East_Forest_GT")
+hide_meshes = PackedStringArray("Keep_Ruin_Trees_GT")
+
+[node name="Highwaymen" type="Node3D" parent="."]
+script = ExtResource("2_pop")
+roster_path = "res://data/ruins2_monsters.json"

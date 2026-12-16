@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MMOBPG Server Dashboard</title>
+<link rel="stylesheet" href="/admin/admin.css">
+</head>
+<body>
+<header>
+  <div><h1>MMOBPG Server Dashboard</h1><p>Local server overview, player records and equipment database</p></div>
+  <div class="toolbar"><span id="updated">Connecting…</span><button id="refresh">Refresh</button><label><input id="auto" type="checkbox" checked> Auto refresh</label></div>
+</header>
+<main>
+  <section class="panel"><h2>Server state</h2><div id="status" class="cards"></div><div id="regions" class="chips"></div></section>
+  <section class="panel"><h2>Event performance · last five minutes</h2><div id="metricSummary" class="cards"></div><canvas id="events" height="170"></canvas><div class="table-wrap"><table><thead><tr><th>Event type</th><th>Count</th><th>Average ms</th><th>Max ms</th><th>Errors</th></tr></thead><tbody id="eventRows"></tbody></table></div></section>
+  <section class="panel"><h2>Online players</h2><div class="table-wrap"><table><thead><tr><th>Character</th><th>Account</th><th>Region</th><th>Position X / Z / H</th><th>Gold</th><th>Health</th><th>Movement</th></tr></thead><tbody id="players"></tbody></table></div></section>
+  <section class="panel"><h2>Accounts and characters</h2><div class="table-wrap"><table><thead><tr><th>ID</th><th>Account</th><th>Character</th><th>Region</th><th>Position X / Z / H</th><th>Gold</th><th>Bank gold</th><th>Online</th></tr></thead><tbody id="characters"></tbody></table></div></section>
+  <section class="panel split"><div><h2>Selected character</h2><p id="selectionHint">Select a character above to inspect saved state.</p><div id="characterSummary" class="cards"></div><h3>Equipment</h3><div id="equipment" class="chips"></div><h3>Combat stats</h3><div id="stats" class="cards"></div><h3>Inventory and bank</h3><div class="table-wrap"><table><thead><tr><th>Container</th><th>Slot</th><th>Item</th><th>Tier</th><th>Count</th></tr></thead><tbody id="inventory"></tbody></table></div><h3>Quests</h3><div id="quests" class="chips"></div></div>
+    <aside><h2>Player database tools</h2>
+      <form id="giveItem"><h3>Grant item</h3><label>Character ID<input name="characterId" type="number" required></label><label>Item<select name="key" id="grantKey"></select></label><label>Tier<select name="tier" id="grantTier"></select></label><label>Count<input name="count" type="number" min="1" max="99" value="1"></label><button>Grant item</button></form>
+      <form id="giveGold"><h3>Adjust gold</h3><label>Character ID<input name="characterId" type="number" required></label><label>Amount (+ or −)<input name="amount" type="number" min="-1000000000" max="1000000000" required></label><button>Apply</button></form>
+      <form id="createAccount"><h3>Create test account</h3><label>Username<input name="username" autocomplete="off" required></label><label>Password<input name="password" type="password" autocomplete="new-password" required></label><label>Character name<input name="characterName" autocomplete="off" placeholder="Defaults to username"></label><button>Create account</button></form>
+    </aside>
+  </section>
+  <section class="panel split"><div><h2>Equipment database editor</h2><p>Edit an item tier's display name and combat stats. Changes save to <code>data/equipment.json</code> and take effect on the server immediately.</p><label>Item and tier<select id="editTier"></select></label><label>Display name<input id="editName" maxlength="100"></label><div id="statEditor" class="stats"></div><button id="saveItem">Save item tier</button></div><div><h2>Live monsters</h2><div class="table-wrap"><table><thead><tr><th>Region</th><th>Species</th><th>Position</th><th>Target</th></tr></thead><tbody id="monsters"></tbody></table></div></div></section>
+  <section class="panel split"><div><h2>Gold ledger</h2><div id="ledger" class="log"></div></div><div><h2>Recent actions</h2><div id="actions" class="log"></div></div></section>
+  <div id="message" role="status"></div>
+</main>
+<script src="/admin/admin.js"></script>
+</body>
+</html>

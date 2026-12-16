@@ -9,7 +9,6 @@ extends Node3D
 ## The roster is data: glb path, display name, height, radius, speed, wander
 ## radius, visual scale and foot offset all come from JSON.
 
-@export var reserved_roles: PackedStringArray = []
 @export_file("*.json") var roster_path := "res://data/island_monsters.json"
 @export var enabled := true
 @export var ground_mask := 1
@@ -19,7 +18,7 @@ extends Node3D
 @export var keep_clear_override := 0.0
 @export var candidate_step_override := 0.0
 
-const COURTS := preload("res://scripts/island_sanctums.gd").HOMES
+var courts :=  preload("res://scripts/sky_gardens.gd").HOMES
 
 var _actors: Array[PopulationActor] = []
 var _map: Node
@@ -36,17 +35,17 @@ func _ready() -> void:
 	if OS.get_cmdline_user_args().has("--nopop"):
 		print("NOPOP skipped_spawner=%s" % name)
 		return
-	if roster_path in ["res://data/island_monsters.json","res://data/desert_monsters.json","res://data/graveyard_monsters.json"] and RegionState.inventory.remote:
+	if roster_path in ["res://data/pines_monsters.json","res://data/island_monsters.json","res://data/desert_monsters.json","res://data/graveyard_monsters.json","res://data/wetlands_monsters.json","res://data/ruins2_monsters.json"] and get_node("/root/RegionState").inventory.remote:
 		return
 	_rng.randomize()
 	_map = get_parent()
 	await _wait_for_ground()
 	_data = _load_roster()
+	if _data.get("region") == "pines":
+		courts = preload("res://scripts/island_sanctums.gd").HOMES
 	if _data.is_empty():
 		return
 	var entries: Array = _data.get("actors", [])
-	if not reserved_roles.is_empty():
-		entries = entries.filter(func(entry): return entry.get("key","") not in reserved_roles)
 	if entries.is_empty():
 		push_error("population_field: roster has no actors")
 		return
@@ -61,7 +60,6 @@ func _ready() -> void:
 		return
 	_spawn(entries)
 	_report()
-	_add_credit_label()
 	_handle_debug_args()
 
 
@@ -275,8 +273,8 @@ func _spawn(entries: Array) -> void:
 		var authored: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/monster_sites.json"))
 		for entry in entries:
 			var pool: Array[Vector3] = []
-			if COURTS.has(entry.key) and _data.region == "island":
-				pool.append(COURTS[entry.key])
+			if courts.has(entry.key) and _data.region in ["island","pines"]:
+				pool.append(courts[entry.key])
 			else:
 				for xz in authored[entry.key]:
 					var ground := _ground_at(xz[0],xz[1])
@@ -284,6 +282,14 @@ func _spawn(entries: Array) -> void:
 						push_error("Missing ground under %s at %s" % [entry.key,xz])
 						return
 					pool.append(ground.position)
+			if entry.key == "gloomfang":
+				entry.dens = []
+				for j in range(0,pool.size(),6):
+					var den := pool.slice(j,j+6)
+					den.shuffle()
+					entry.dens.append(den)
+					spots.append_array(den.slice(0,4))
+				continue
 			pool.shuffle()
 			entry.pool = pool
 			spots.append_array(pool.slice(0,int(entry.count)))
@@ -307,7 +313,7 @@ func _spawn(entries: Array) -> void:
 			var actor := PopulationActor.new()
 			var key := String(entry.get("key", "actor"))
 			actor.name = "%s_%d" % [key, i]
-			if _data.get("region") in ["island","desert","graveyard"]:
+			if _data.get("region") in ["island","pines","desert","graveyard","wetlands","ruins2"]:
 				actor.add_to_group("island_enemies")
 			actor.configure(entry)
 			actor.ground_mask = ground_mask
@@ -319,8 +325,8 @@ func _spawn(entries: Array) -> void:
 			actor.position = spots[idx] + Vector3.UP * 0.05
 			actor.rotation.y = _rng.randf() * TAU
 			if placement == "pools":
-				actor.spawn_pool = entry.pool
-				if COURTS.has(key):
+				actor.spawn_pool = entry.dens[floori(i/4.0)] if entry.has("dens") else entry.pool
+				if courts.has(key):
 					actor.rotation.y = 0.0
 			add_child(actor)
 			_actors.append(actor)
@@ -328,7 +334,7 @@ func _spawn(entries: Array) -> void:
 
 
 func _inside_court(point: Vector3) -> bool:
-	for home in COURTS.values():
+	for home in courts.values():
 		if point.distance_squared_to(home) < 81.0:
 			return true
 	return false
@@ -338,7 +344,7 @@ func _pick_scatter(count: int, min_sep: float, keep_clear: float) -> Array[Vecto
 	var centre := _map_spawn_point()
 	var pool: Array[Vector3] = []
 	for p in _candidates:
-		if _data.get("region") == "island" and _inside_court(p):
+		if _data.get("region") in ["island","pines"] and _inside_court(p):
 			continue
 		if Vector2(p.x - centre.x, p.z - centre.z).length() >= keep_clear:
 			pool.append(p)
@@ -346,7 +352,7 @@ func _pick_scatter(count: int, min_sep: float, keep_clear: float) -> Array[Vecto
 		pool = _candidates.duplicate()
 	_shuffle(pool)
 	var chosen: Array[Vector3] = []
-	if _data.get("region") == "island":
+	if _data.get("region") in ["island","pines"]:
 		# Reserve visible, open ground for the first roster entry near the landing.
 		var starter_count := mini(count, int(_data.actors[0].count))
 		var nearby := _candidates.duplicate()
@@ -481,35 +487,6 @@ func _report() -> void:
 		String(_data.get("placement", "scatter")), anim_ok])
 	for a in _actors:
 		print("POP_ACTOR %s | %s" % [a.display_name, a.anim_check()])
-
-
-func _add_credit_label() -> void:
-	# CC BY 3.0 requires visible attribution for the Quaternius and
-	# bachosoftdesign rigs.  Small, bottom-right, non-interactive.
-	var layer := CanvasLayer.new()
-	layer.name = "MobCredits"
-	layer.layer = 95
-	add_child(layer)
-	var label := Label.new()
-	label.text = "Mob models: Quaternius, bachosoftdesign \u00b7 CC BY 3.0 \u00b7 poly.pizza"
-	label.anchor_left = 1.0
-	label.anchor_right = 1.0
-	label.anchor_top = 1.0
-	label.anchor_bottom = 1.0
-	label.offset_left = -560.0
-	label.offset_right = -14.0
-	label.offset_top = -28.0
-	label.offset_bottom = -8.0
-	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	label.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
-	label.add_theme_font_size_override("font_size", 12)
-	label.add_theme_color_override("font_color", Color(0.88, 0.90, 0.92, 0.62))
-	label.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.6))
-	label.add_theme_constant_override("shadow_offset_x", 1)
-	label.add_theme_constant_override("shadow_offset_y", 1)
-	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	label.focus_mode = Control.FOCUS_NONE
-	layer.add_child(label)
 
 
 func _handle_debug_args() -> void:

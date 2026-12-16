@@ -4,7 +4,7 @@ const ENTER := 0x0002
 const MOVE := 0x0101
 const STOP := 0x0102
 const SNAPSHOT := 0x8101
-const REGIONS := {"town":1, "wetlands":2, "island":3, "graveyard":4, "desert":5, "ruins2":6}
+const REGIONS := {"town":1, "wetlands":2, "island":3, "graveyard":4, "desert":5, "ruins2":6, "pines":7}
 const TELEPORT := 0x0305
 const ZONE_READY := 0x0308
 const ZONE_UPDATE := 0x8501
@@ -190,13 +190,36 @@ func _lobby_response(kind: int, stream: StreamPeerBuffer) -> bool:
 		return false
 	var message := stream.get_utf8_string(stream.get_u16())
 	var heroes := []
-	for i in stream.get_u8():
+	var count := stream.get_u8()
+	if count > 8:
+		return false
+	var catalog = get_node("/root/RegionState").inventory.catalog
+	for i in count:
 		var id := stream.get_32()
 		var title := stream.get_utf8_string(stream.get_u16())
-		heroes.append({"id": id, "name": title, "region": stream.get_u8()})
+		var region := stream.get_u8()
+		var worn := {}
+		var items := stream.get_u8()
+		if items > catalog.SLOTS.size():
+			return false
+		for j in items:
+			var slot := stream.get_utf8_string(stream.get_u16())
+			var key := stream.get_utf8_string(stream.get_u16())
+			var tier := stream.get_u8()
+			if worn.has(slot) or not catalog.SLOTS.has(slot) or not catalog.rows.has(key):
+				return false
+			var row: Dictionary = catalog.rows[key]
+			if row.slot != ("ring" if slot == "ring2" else slot) or not row.tiers.has(str(tier)):
+				return false
+			worn[slot] = [key, tier]
+		if not worn.has("main_hand"):
+			return false
+		heroes.append({"id": id, "name": title, "region": region, "worn": worn})
+	if stream.get_available_bytes() != 0:
+		return false
 	busy = false
 	lobby.show_roster(message, heroes)
-	return stream.get_available_bytes() == 0
+	return true
 
 func _entered() -> void:
 	busy = false
@@ -328,6 +351,15 @@ func duel_request(id: int, response := -1) -> void:
 		body.put_u8(response)
 	_send(0x0407 if response < 0 else 0x0408,body.data_array)
 
+func gather(id: int) -> void:
+	if not self_id:
+		return
+	var body := StreamPeerBuffer.new()
+	body.big_endian = true
+	body.put_32(id)
+	_send(0x0403,body.data_array)
+
+
 func combat_intent(slot: int, victim := 0) -> void:
 	if not self_id or transferring or travel_sequence >= 0:
 		return
@@ -427,13 +459,13 @@ func _receive(bytes: PackedByteArray) -> bool:
 	if stream.get_available_bytes() != count * 17 or identity <= 0 or (self_id != 0 and identity != self_id):
 		return false
 	var positions := {}
-	var active := false
+	var walkers := {}
 	for i in count:
 		var id := stream.get_32()
 		positions[id] = Vector3(stream.get_32(), stream.get_32(), stream.get_32()) / 1000.0
 		var walking := stream.get_u8() != 0
-		if id == identity:
-			active = walking
+		if walking:
+			walkers[id] = true
 	if not positions.has(identity) or (not frames.is_empty() and tick <= frames.back().tick):
 		return false
 	if self_id == 0:
@@ -443,7 +475,7 @@ func _receive(bytes: PackedByteArray) -> bool:
 	rejected = denied
 	last_packet = Time.get_ticks_msec()
 	status.text = "Destination blocked" if rejected else ""
-	frames.append({"tick": tick, "points": positions, "active": active})
+	frames.append({"tick": tick, "points": positions, "active": walkers.has(identity), "walkers": walkers})
 	if frames.size() == 1 or tick - clock > 25:
 		clock = tick - DELAY
 
@@ -512,4 +544,4 @@ func _physics_process(delta: float) -> void:
 			if appearances.has(id):
 				remote.apply_inventory(appearances[id])
 		var actor: CharacterBody3D = player if id == self_id else peers[id]
-		actor.apply_server_position(pos, delta)
+		actor.apply_server_position(pos, delta, a.walkers.has(id) and Time.get_ticks_msec() - last_packet < 250)

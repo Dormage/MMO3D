@@ -1,6 +1,6 @@
 extends Node3D
 ## Region-owned scenery and audio. No global environment or bus overrides.
-const HOMES := preload("res://scripts/island_sanctums.gd").HOMES
+var homes := preload("res://scripts/sky_gardens.gd").HOMES
 const THEMES := {
 	"prismarch": [Color("c4a0ff"),Color("e587fb"),preload("res://assets/worlds/island/prism_chimes.ogg")],
 	"azure_dragon": [Color("93eaff"),Color("51dcb0"),preload("res://assets/worlds/island/dragon_spring.ogg")],
@@ -13,12 +13,17 @@ var rng := RandomNumberGenerator.new()
 
 func _ready() -> void:
 	name = "IslandAtmosphere"
+	var pines: bool = get_parent().region_id == "pines"
+	if pines:
+		homes = preload("res://scripts/island_sanctums.gd").HOMES
+	else:
+		add_child(preload("res://scripts/sky_crystals.gd").new())
 	rng.seed = 638
-	_vapor(Vector3(0,-14,0),340,Color.WHITE,true)
+	_vapor(Vector3(0,-14 if pines else -33,0),340 if pines else 730,Color.WHITE,true)
 	wind = _track(preload("res://assets/worlds/island/highwind.ogg"))
 	for key in THEMES:
 		var theme: Array = THEMES[key]
-		var home: Vector3 = HOMES[key]
+		var home: Vector3 = homes[key]
 		_vapor(home+Vector3.UP*0.52,21,theme[0])
 		_leaves(home,theme[1])
 		tracks[key] = _track(theme[2])
@@ -101,7 +106,7 @@ func _process(delta: float) -> void:
 			return
 	var strongest := 0.0
 	for key in THEMES:
-		var d := player.global_position.distance_to(HOMES[key])
+		var d := player.global_position.distance_to(homes[key])
 		var weight := 1.0-smoothstep(7.0,23.0,d)
 		strongest = maxf(strongest,weight)
 		_fade(tracks[key],weight*0.27,delta)

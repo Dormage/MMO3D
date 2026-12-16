@@ -8,7 +8,7 @@ func run() -> void:
 	root.add_child(camera)
 	var actor := PopulationActor.new()
 	actor.add_to_group("island_enemies")
-	actor.model_path = "res://assets/models/monsters/wolf_boss.glb"
+	actor.model_path = "res://assets/models/monsters/gloomfang.glb"
 	root.add_child(actor)
 	actor.position = Vector3(80,0,-12)
 	actor.update_model_visibility(camera.get_frustum())

@@ -89,10 +89,31 @@ public final class AccountTest {
             first.login("ranger", "other", true, false);
             first.login("Ranger", "wrong", false, false);
             check(first.store.list(user.account).getFirst().name().equals("Ranger"), "Starter");
+            int ranger = first.store.list(user.account).getFirst().id();
+            check(first.store.roster(user.account).getFirst().inventory() == null, "Preview wrote inventory");
+            first.store.inventory(ranger, """
+                    {"slots":{"main_hand":{"key":"scythe","tier":6},"helmet":{"key":"mail_coif","tier":3},
+                    "0":{"key":"katana","tier":2}},"vault":{"0":{"key":"mace","tier":4}}}
+                    """);
             var body = ByteBuffer.allocate(64);
             PacketEncoder.writeString(body, "Willow");
             first.send(user, MessageType.CREATE_CHARACTER, body.put((byte)2));
             id = first.store.list(user.account).get(1).id();
+            var roster = ByteBuffer.wrap(user.last.payload());
+            PacketDecoder.readString(roster);
+            check(roster.get()==2 && roster.getInt()==ranger, "Roster order");
+            check(PacketDecoder.readString(roster).equals("Ranger"), "Saved character");
+            roster.get();
+            check(roster.get()==2, "Only worn items");
+            check(PacketDecoder.readString(roster).equals("helmet") && PacketDecoder.readString(roster).equals("mail_coif")
+                    && roster.get()==3, "Saved armor");
+            check(PacketDecoder.readString(roster).equals("main_hand") && PacketDecoder.readString(roster).equals("scythe")
+                    && roster.get()==6, "Saved weapon");
+            check(roster.getInt()==id && PacketDecoder.readString(roster).equals("Willow") && roster.get()==2,
+                    "New character");
+            check(roster.get()==1 && PacketDecoder.readString(roster).equals("main_hand")
+                    && PacketDecoder.readString(roster).equals("arming_sword") && roster.get()==1 && !roster.hasRemaining(),
+                    "Starter equipment");
             var stranger = first.login("Stranger", "other", true, true);
             first.enter(stranger, id);
             check(stranger.state == SessionState.AUTHENTICATED && first.world.snapshot(id) == null, "Foreign character");

@@ -60,7 +60,8 @@ public final class NavigationBootstrap {
         if (!id.equals("town")) files.add("scripts/island_ground_cover.gd");
         switch (id) {
             case "wetlands" -> files.addAll(List.of("scripts/wetland_landscape.gd","scripts/wetland_spans.gd","assets/worlds/wetlands/marsh.png"));
-            case "island" -> files.addAll(List.of("scripts/island_landscape.gd","scripts/island_crossings.gd","scripts/island_rim.gd","scripts/island_sanctums.gd","assets/worlds/island/meadow.png"));
+            case "pines" -> files.addAll(List.of("scripts/island_landscape.gd","scripts/island_crossings.gd","scripts/island_sanctums.gd","scripts/island_rim.gd","assets/worlds/island/meadow.png"));
+            case "island" -> files.add("scripts/sky_gardens.gd");
             case "graveyard" -> files.addAll(List.of("scripts/graveyard.gd","assets/worlds/graveyard/moor.png"));
             case "desert" -> files.add("scripts/bazaar.gd");
             case "ruins2" -> files.addAll(List.of("scripts/second_city.gd","scripts/city_gates.gd","assets/worlds/ruins2/roads.png"));

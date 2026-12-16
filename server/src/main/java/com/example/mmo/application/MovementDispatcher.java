@@ -12,6 +12,7 @@ import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
 import java.util.*;
 import org.java_websocket.exceptions.WebsocketNotConnectedException;
+import com.google.gson.JsonObject;
 
 /** All session and world mutations, including disconnects, run on the simulation thread. */
 public final class MovementDispatcher implements CommandDispatcher, TickListener {
@@ -44,6 +45,10 @@ public final class MovementDispatcher implements CommandDispatcher, TickListener
     private final PlayerStore store;
     private final ExecutorService passwords = Executors.newSingleThreadExecutor();
     private final Set<UUID> pending = new HashSet<>();
+    private volatile List<Map<String,Object>> dashboardPlayers=List.of();
+    private volatile List<Map<String,Object>> dashboardMonsters=List.of();
+    private volatile Map<Integer,Map<String,Object>> dashboardLiveCharacters=Map.of();
+    private volatile long dashboardTick;
 
     public MovementDispatcher(GameLoop loop, World world, PlayerStore store) {
         this.loop = loop;
@@ -94,14 +99,21 @@ public final class MovementDispatcher implements CommandDispatcher, TickListener
     }
 
     private void roster(ClientConnection c, int seq, String message) throws SQLException {
-        var heroes = store.list(c.getAccountId());
-        var data = ByteBuffer.allocate(1024);
+        var heroes = store.roster(c.getAccountId());
+        var data = ByteBuffer.allocate(PacketHeader.MAX_LENGTH - PacketHeader.HEADER_SIZE);
         PacketEncoder.writeString(data, message);
         data.put((byte)heroes.size());
         for (var hero : heroes) {
             data.putInt(hero.id());
             PacketEncoder.writeString(data, hero.name());
             data.put((byte)Regions.code(hero.region()));
+            var gear = InventoryService.preview(hero.inventory());
+            data.put((byte)gear.size());
+            gear.forEach((slot, item) -> {
+                PacketEncoder.writeString(data, slot);
+                PacketEncoder.writeString(data, item.key());
+                data.put((byte)item.tier());
+            });
         }
         send(c, seq, MessageType.CHARACTER_LIST, data);
     }
@@ -337,6 +349,12 @@ public final class MovementDispatcher implements CommandDispatcher, TickListener
             else if(type==MessageType.DUEL_RESPONSE && data.remaining()==5)
                 battle.answer(session.hero,data.getInt(),data.get()==1);
             return;
+        } else if(type==MessageType.GATHER_RESOURCE_REQUEST && data.remaining()==4) {
+            session.ack=packet.header().sequence();
+            var battle=battles.get(session.region);
+            battle.now=loop.getTickCount();
+            battle.gathering.request(battle,session.hero,data.getInt());
+            return;
         } else if(type==MessageType.ATTACK_TARGET_REQUEST || type==MessageType.USE_GEAR_SKILL_REQUEST) {
             session.ack=packet.header().sequence();
             var battle=battles.get(session.region);
@@ -385,6 +403,7 @@ public final class MovementDispatcher implements CommandDispatcher, TickListener
             var goal = new WorldPosition(data.getInt(), data.getInt());
             session.rejected = world.move(session.id, goal, loop.getTickCount()) != World.Result.ACCEPTED;
         } else if (type == MessageType.STOP_REQUEST && !data.hasRemaining()) {
+            if(session.hero.work!=null) battles.get(session.region).cancel(session.hero);
             session.rejected = world.stop(session.id, loop.getTickCount()) != World.Result.STOPPED;
         } else {
             connection.disconnect();
@@ -423,7 +442,88 @@ public final class MovementDispatcher implements CommandDispatcher, TickListener
         return population!=null && population.died(id,tick);
     }
 
+    public List<Map<String,Object>> dashboardPlayers() { return dashboardPlayers; }
+    public List<Map<String,Object>> dashboardMonsters() { return dashboardMonsters; }
+    public long dashboardTick() { return dashboardTick; }
+    public Map<String,Object> dashboardLiveCharacter(int id) { return dashboardLiveCharacters.get(id); }
+
+    @SuppressWarnings("unchecked")
+    private void publishDashboardState(long tick) {
+        var players=new ArrayList<Map<String,Object>>();
+        var characters=new LinkedHashMap<Integer,Map<String,Object>>();
+        for(var s:sessions.values()) {
+            var point=world.snapshot(s.id);
+            if(point==null) continue;
+            var p=point.position();
+            Map<String,Object> inventory=InventoryService.JSON.fromJson(s.inventory.snapshot(""),Map.class);
+            Map<String,Object> state=(Map<String,Object>)inventory.getOrDefault("state",Map.of());
+            var row=new LinkedHashMap<String,Object>();
+            row.put("character_id",s.id); row.put("account_id",s.connection.getAccountId());
+            row.put("username",s.connection.getUsername()); row.put("name",s.connection.getCharacterName());
+            row.put("region",s.region); row.put("x",p.x()/1000.0); row.put("z",p.y()/1000.0);
+            row.put("height",p.height()/1000.0); row.put("moving",point.moving());
+            row.put("movement_owner",point.owner().name()); row.put("connection_state",s.transferring?"travelling":"in world");
+            row.put("gold",state.getOrDefault("gold",0)); row.put("bank_gold",state.getOrDefault("bank_gold",0));
+            row.put("hp",s.hero.hp); row.put("max_hp",s.hero.max); row.put("inventory",state);
+            row.put("equipment",s.inventory.equipment()); row.put("stats",new TreeMap<>(s.hero.stats)); row.put("online",true);
+            players.add(row); characters.put(s.id,Map.copyOf(row));
+        }
+        var monsters=new ArrayList<Map<String,Object>>();
+        for(var entry:populations.entrySet()) for(var mob:entry.getValue().snapshot()) {
+            var p=mob.position(); var row=new LinkedHashMap<String,Object>();
+            row.put("region",entry.getKey()); row.put("entity_id",mob.id()); row.put("species",mob.species());
+            row.put("x",p.x()/1000.0); row.put("z",p.y()/1000.0); row.put("height",p.height()/1000.0);
+            row.put("target",mob.target()); monsters.add(row);
+        }
+        dashboardPlayers=List.copyOf(players);
+        dashboardMonsters=List.copyOf(monsters);
+        dashboardLiveCharacters=Map.copyOf(characters);
+        dashboardTick=tick;
+    }
+
+    private <T> T adminCall(Callable<T> action) throws Exception {
+        var result=new CompletableFuture<T>();
+        loop.enqueueCommand(() -> {
+            try { result.complete(action.call()); }
+            catch(Throwable error) { result.completeExceptionally(error); }
+        });
+        return result.get(6,TimeUnit.SECONDS);
+    }
+
+    public String adminGiveItem(int character,String key,int tier,int count) throws Exception {
+        return adminCall(() -> {
+            if(store.dashboardCharacter(character)==null) return "Character not found.";
+            Session online=sessions.values().stream().filter(s->s.id==character).findFirst().orElse(null);
+            InventoryService bag=online==null?new InventoryService(character,world,store):online.inventory;
+            String error=bag.adminGiveItem(key,tier,count);
+            if(error.isEmpty() && online!=null) inventory(online,"Dashboard granted "+key+" T"+tier+".");
+            return error.isEmpty()?"Item granted.":error;
+        });
+    }
+
+    public String adminAdjustGold(int character,long amount) throws Exception {
+        return adminCall(() -> {
+            if(store.dashboardCharacter(character)==null) return "Character not found.";
+            Session online=sessions.values().stream().filter(s->s.id==character).findFirst().orElse(null);
+            InventoryService bag=online==null?new InventoryService(character,world,store):online.inventory;
+            String error=bag.adminAdjustGold(amount);
+            if(error.isEmpty() && online!=null) inventory(online,"Dashboard adjusted gold.");
+            return error.isEmpty()?"Gold updated.":error;
+        });
+    }
+
+    public String adminEditGear(String key,int tier,String name,JsonObject stats) throws Exception {
+        return adminCall(() -> {
+            try {
+                InventoryService.editGearTier(key,tier,name,stats);
+                for(var s:sessions.values()) s.hero.equip(loop.getTickCount());
+                return "Saved item definition to data/equipment.json. Restart clients to refresh their local item names and stats.";
+            } catch(IllegalArgumentException | java.io.IOException error) { return error.getMessage(); }
+        });
+    }
+
     @Override public void onTick(long tick) {
+        if(tick%20==0 || dashboardTick==0) publishDashboardState(tick);
         if (tick % 200 == 0) save(sessions.values());
         for(var entry:populations.entrySet()) {
             var players=new ArrayList<World.Snapshot>();
@@ -431,7 +531,7 @@ public final class MovementDispatcher implements CommandDispatcher, TickListener
                 players.add(world.snapshot(s.id));
             entry.getValue().advance(tick,players);
         }
-        if(tick%5==0) for(var battle:battles.values())
+        if(tick%Battle.STEP_TICKS==0) for(var battle:battles.values())
             if(!battle.heroes.isEmpty()) battle.step(tick);
         if (tick % 5 != 0 || sessions.isEmpty()) return;
         var updates=new HashMap<String,byte[]>();

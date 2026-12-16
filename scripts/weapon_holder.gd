@@ -21,6 +21,7 @@ extends SkeletonModifier3D
 ## Optional explicit AnimationPlayer; empty = the first one above the skeleton.
 @export var animation_player_path: NodePath
 
+const Gathering := preload("res://scripts/gather_motion.gd")
 const PALM := Vector3(0, 0.066, 0.035)
 var pivot: Node3D
 var shield_motion: SkeletonModifier3D
@@ -121,6 +122,9 @@ func _update() -> void:
 		var progress := 0.0
 		if _ap != null and not _ap.current_animation.is_empty():
 			progress = _ap.current_animation_position / maxf(_ap.current_animation_length, 0.001)
+		if clip in Gathering.CLIPS and bone=="RightHand" and visible:
+			_gather_pose(frame,progress,clip=="MineOre")
+			return
 		var action_weight := 0.0
 		if clip == motion:
 			action_weight = smoothstep(0.0, 0.16, progress) * (1.0 - smoothstep(0.84, 1.0, progress))
@@ -185,6 +189,24 @@ func _update() -> void:
 	global_transform = pose
 
 
+func _gather_pose(frame: Basis, progress: float, mining: bool) -> void:
+	var weight := Gathering.weight(progress)
+	var handle := Transform3D(frame,pivot.global_position)*Gathering.handle(progress,mining)
+	var carry := frame*Basis(Vector3.BACK,.22)*Basis(Vector3.RIGHT,.63)
+	var basis := carry.slerp(handle.basis,weight)
+	for side: int in [-1,1]:
+		var wrist := _idx if side<0 else _sk.find_bone("LeftHand")
+		var hand := _sk.global_transform*_sk.get_bone_global_pose(wrist)
+		var axis := basis.y
+		var shift := .092 if mining else .085
+		var goal := handle.origin-axis*side*shift
+		_align_wrist(wrist,hand,axis,1. if side<0 else weight)
+		_fit_support_arm(wrist,goal,Vector3.ZERO,weight,frame*Vector3(side,-.75,-.38))
+	# Slide both hands toward the butt as the tool descends.
+	var slide := smoothstep(.34,.59,progress)*(1.-smoothstep(.68,.86,progress))
+	global_transform = Transform3D(basis,bone_world_transform()*PALM+basis.y*.065*slide)
+
+
 func _aligned_hand(hand: Transform3D, axis: Vector3) -> Transform3D:
 	var across := hand.basis.x.normalized()
 	if across.dot(axis) < 0.0:
@@ -200,7 +222,7 @@ func _align_wrist(idx: int, hand: Transform3D, axis: Vector3, weight: float) -> 
 
 # Preserve the animated elbow plane and arm lengths. Only move the support
 # wrist perpendicular to the shaft, so it can still slide along the grip.
-func _fit_support_arm(wrist: int, origin: Vector3, axis: Vector3, weight: float) -> void:
+func _fit_support_arm(wrist: int, origin: Vector3, axis: Vector3, weight: float, pole := Vector3.ZERO) -> void:
 	var fore := _sk.get_bone_parent(wrist)
 	var upper := _sk.get_bone_parent(fore)
 	var shoulder := _sk.global_transform * _sk.get_bone_global_pose(upper)
@@ -215,6 +237,8 @@ func _fit_support_arm(wrist: int, origin: Vector3, axis: Vector3, weight: float)
 	var distance := clampf(reach.length(), absf(length_a - length_b) + 0.0001, length_a + length_b - 0.0001)
 	var direction := reach.normalized()
 	var bend := (elbow.origin - shoulder.origin).slide(direction).normalized()
+	if not pole.is_zero_approx():
+		bend = bend.lerp(pole.slide(direction).normalized(),weight).normalized()
 	if bend.is_zero_approx() or direction.is_zero_approx():
 		return
 	var along := (length_a * length_a - length_b * length_b + distance * distance) / (2.0 * distance)

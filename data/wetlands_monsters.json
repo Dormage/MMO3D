@@ -1,0 +1,53 @@
+{
+  "region": "wetlands",
+  "placement": "pools",
+  "actors": [
+    {
+      "key":"ossivar", "name":"Ossivar, the Hollow King",
+      "glb":"res://assets/models/monsters/ossivar.glb",
+      "height":6.83, "radius":1.55, "health":3200,
+      "speed":1.4, "wander":1.5, "count":1, "attack_chance":0, "respawnSeconds":90
+    },
+    {
+      "key": "cinder_eye",
+      "name": "Cinder Eye",
+      "glb": "res://assets/models/monsters/cinder_eye.glb",
+      "height": 2.54,
+      "radius": 0.69,
+      "health": 80,
+      "speed": 1.35,
+      "wander": 3,
+      "count": 20,
+      "attack_chance": 0,
+      "respawnSeconds": 15
+    },
+    {
+      "key": "mire_harrower",
+      "name": "Mire Harrower",
+      "glb": "res://assets/models/monsters/mire_harrower.glb",
+      "scale": 0.83,
+      "height": 3.12,
+      "radius": 0.54,
+      "health": 110,
+      "speed": 1.35,
+      "wander": 3,
+      "count": 20,
+      "attack_chance": 0,
+      "respawnSeconds": 15
+    },
+    {
+      "key": "bilewraith",
+      "name": "Bilewraith",
+      "glb": "res://assets/models/monsters/bilewraith.glb",
+      "scale": 0.81,
+      "height": 2.87,
+      "radius": 0.56,
+      "health": 90,
+      "speed": 1.35,
+      "wander": 3,
+      "count": 20,
+      "attack_chance": 0,
+      "respawnSeconds": 15
+    }
+  ]
+}

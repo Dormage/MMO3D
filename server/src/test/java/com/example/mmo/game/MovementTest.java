@@ -171,7 +171,7 @@ public final class MovementTest {
             check(cell>=0 && island.point(cell).horizontal().distanceSquared(goal)<=700L*700,"Island click "+goal);
             check(field.move(1,goal,1)==World.Result.ACCEPTED,"Unreachable island grass "+goal);
         }
-        check(island.clickSurface(new WorldPosition(90000,90000))<0,"Outside island");
+        check(island.clickSurface(new WorldPosition(65000,12000))<0,"Outside island");
         var tests=new MovementTest(maps);
         tests.ordering();
         tests.commands();

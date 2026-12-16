@@ -8,19 +8,20 @@ func fail(reason: String) -> void:
 	quit(1)
 
 func register(client: Node) -> bool:
-	for i in 300:
-		if client.connected:
+	for i in 600:
+		if client.connected and current_scene.links_ready:
 			break
 		await physics_frame
-	var name := "Tester_" + str(Time.get_ticks_usec()) + "_" + str(randi() % 10000)
+	var name := "Test" + str(randi())
 	client.lobby.user.text = name
 	client.lobby.password.text = str(randi())
 	client.lobby.submit(true)
-	for i in 300:
+	for i in 600:
 		if not client.busy:
 			break
 		await physics_frame
 	if client.lobby.heroes.is_empty():
+		print(client.lobby.notice.text)
 		return false
 	if client.region_code == 2:
 		client.create_character("Marsh", 2)
@@ -41,7 +42,7 @@ func run() -> void:
 		return fail("Launch with --online or --server=ws://127.0.0.1:8088")
 	if not await register(client):
 		return fail("Registration failed")
-	for i in 300:
+	for i in 600:
 		if client.self_id and game.links_ready:
 			break
 		await physics_frame
@@ -79,6 +80,15 @@ func run() -> void:
 	var goal := Vector3(-11.25, 1.846, -4.75) if client.region_code == 2 else Vector3(3.25, -0.002, 6.25)
 	game.player.move_to(Vector3(goal.x, 888, goal.z))
 	await create_timer(0.35).timeout
+	var restarts := []
+	for actor in [game.player, observer.peers[client.self_id]]:
+		if actor._ap.current_animation != "Walk":
+			return fail("Expected walking before redirect")
+		actor._ap.animation_started.connect(func(clip): restarts.append(clip), CONNECT_ONE_SHOT)
+	game.player.move_to(origin)
+	await create_timer(0.20).timeout
+	if not restarts.is_empty():
+		return fail("Redirect restarted locomotion " + str(restarts))
 	game.player.cancel_path()
 	await create_timer(0.35).timeout
 	var stopped: Vector3 = game.player.global_position

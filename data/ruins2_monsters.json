@@ -1,0 +1,110 @@
+{
+  "region": "ruins2",
+  "placement": "pools",
+  "actors": [
+    {
+      "key":"veyl", "name":"Veyl, the Debt Collector",
+      "glb":"res://assets/models/monsters/veyl.glb",
+      "height":8.48,"radius":1.68,"health":3900,"speed":1.4,
+      "wander":1.5,"count":1,"attack_chance":0,"respawnSeconds":90
+    },
+    {
+      "key": "road_breaker",
+      "name": "Tollbreaker",
+      "glb": "res://assets/models/monsters/road_breaker.glb",
+      "scale": 1.23,
+      "height": 2.28,
+      "radius": 0.6,
+      "health": 175,
+      "speed": 1.6,
+      "wander": 3,
+      "count": 4,
+      "attack_chance": 0,
+      "respawnSeconds": 18
+    },
+    {
+      "key": "road_bowyer",
+      "name": "Hedge Archer",
+      "glb": "res://assets/models/monsters/road_bowyer.glb",
+      "scale": 1,
+      "height": 1.91,
+      "radius": 0.4,
+      "health": 82,
+      "speed": 1.6,
+      "wander": 3,
+      "count": 4,
+      "attack_chance": 0,
+      "respawnSeconds": 18
+    },
+    {
+      "key": "road_hexer",
+      "name": "Veil Witch",
+      "glb": "res://assets/models/monsters/road_hexer.glb",
+      "scale": 0.99,
+      "height": 1.9,
+      "radius": 0.43,
+      "health": 94,
+      "speed": 1.6,
+      "wander": 3,
+      "count": 4,
+      "attack_chance": 0,
+      "respawnSeconds": 18
+    },
+    {
+      "key": "road_knife",
+      "name": "Coincutter",
+      "glb": "res://assets/models/monsters/road_knife.glb",
+      "scale": 0.88,
+      "height": 1.68,
+      "radius": 0.37,
+      "health": 76,
+      "speed": 1.6,
+      "wander": 3,
+      "count": 4,
+      "attack_chance": 0,
+      "respawnSeconds": 18
+    },
+    {
+      "key": "road_warden",
+      "name": "Chain Warden",
+      "glb": "res://assets/models/monsters/road_warden.glb",
+      "scale": 1.1,
+      "height": 2.26,
+      "radius": 0.52,
+      "health": 145,
+      "speed": 1.6,
+      "wander": 3,
+      "count": 4,
+      "attack_chance": 0,
+      "respawnSeconds": 18
+    },
+    {
+      "key": "gloomfang",
+      "name": "Gloomfang",
+      "glb": "res://assets/models/monsters/gloomfang.glb",
+      "scale": 1.0,
+      "height": 1.57,
+      "radius": 0.55,
+      "health": 90,
+      "speed": 2.7,
+      "wander": 2,
+      "count": 20,
+      "attack_chance": 0,
+      "respawnSeconds": 18
+    },
+    {
+      "key": "giltwatch",
+      "name": "Giltwatch",
+      "glb": "res://assets/models/monsters/giltwatch.glb",
+      "scale": 0.82,
+      "height": 2.38,
+      "radius": 0.61,
+      "health": 155,
+      "speed": 2,
+      "wander": 3,
+      "count": 6,
+      "attack_chance": 0,
+      "respawnSeconds": 18
+    }
+  ]
+}

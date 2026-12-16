@@ -1,3 +1,5 @@
+> **Historical import report.** These rosters, screenshots and rebuild commands describe the retired prototype. The game no longer ships the Unity monster pack, borrowed island monsters or roaming crowds. Only the seven service rigs remain from these imports. See [town furniture](scripts/town_furniture.gd) and the [current server roster](server/monsters.json). The Animated Wizard and Witch by Quaternius retain their CC BY 3.0 credits.
+
 # Monsters in the game
 
 > This document covers the older 10-pack Unity Graveyard set. The 70 rigs

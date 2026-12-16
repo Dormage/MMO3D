@@ -202,4 +202,8 @@ void sky() {
 	// 8-bit after ACES; this is invisible contrast but breaks the stair steps.
 	float dth = fract(sin(dot(EYEDIR.xz * 1733.0, vec2(12.9898, 78.233))) * 43758.5453);
 	COLOR = mix(lower, upper, hb) + vec3((dth - 0.5) / 255.0);
+	if(island_mist){
+		vec3 blue = mix(vec3(.69,.86,.98),vec3(.18,.50,.84),smoothstep(.0,.68,y));
+		COLOR = mix(blue,COLOR,.26);
+	}
 }

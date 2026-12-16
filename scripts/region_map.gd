@@ -379,7 +379,7 @@ func _ready() -> void:
 	# After the rays work: the apron measures how far the bank is from each
 	# water edge, and that measurement is a ground raycast.
 	_build_water_apron()
-	if region_id == "island":
+	if region_id in ["island","pines"]:
 		add_child(preload("res://scripts/island_atmosphere.gd").new())
 	phase = _load_phase("region.water_apron", phase)
 	if region_id == "graveyard":
@@ -475,6 +475,7 @@ const REGION_SKY_CONTRIB := {
 const REGION_EXPOSURE := {
 	"town": 1.00,
 	"island": 0.38,
+	"pines": 0.38,
 	"graveyard": 0.58,
 	"wetlands": 0.83,
 	"desert": 0.26,
@@ -493,7 +494,7 @@ func _apply_region_exposure() -> void:
 	if w3 == null or w3.environment == null:
 		return
 	var env := w3.environment
-	if id == "island" and env.sky and env.sky.sky_material is ShaderMaterial:
+	if id in ["island","pines"] and env.sky and env.sky.sky_material is ShaderMaterial:
 		var sky_mat := env.sky.sky_material as ShaderMaterial
 		sky_mat.set_shader_parameter("island_mist",true)
 		tree_exiting.connect(func(): sky_mat.set_shader_parameter("island_mist",false),CONNECT_ONE_SHOT)
@@ -536,7 +537,7 @@ func _build_environment() -> void:
 	var sky_sun := get_tree().root.find_child("SkySun", true, false)
 	if sky_sun != null:
 		print("REGION_LIGHT using shared SkySun")
-		if region_id in ["island","graveyard","wetlands","desert","ruins2"] and not OS.get_cmdline_user_args().has("--long-shadows"):
+		if region_id in ["island","pines","graveyard","wetlands","desert","ruins2"] and not OS.get_cmdline_user_args().has("--long-shadows"):
 			_set_island_shadows(sky_sun)
 	else:
 		var sun := DirectionalLight3D.new()
@@ -613,7 +614,7 @@ func _cache_key() -> String:
 	var dependencies := [get_script().resource_path if get_script() != null else "",
 			"res://scripts/glb_util.gd", "res://scripts/region_render_lods.gd",
 			"res://shaders/depth_compat.gdshaderinc"]
-	if region_id == "island":
+	if region_id in ["island","pines"]:
 		dependencies.append_array(["res://scripts/island_ground_cover.gd","res://scripts/island_landscape.gd",
 				"res://scripts/island_crossings.gd","res://scripts/island_rim.gd","res://assets/worlds/island/meadow.png"])
 	if region_id == "graveyard":
@@ -842,6 +843,14 @@ func _load_region() -> void:
 	if Engine.is_editor_hint():
 		return
 	var phase := _load_stamp()
+	if region_id == "island":
+		# The authored floor includes decks, pond cutouts and tree bases.
+		var gardens := preload("res://scripts/glb_util.gd").instantiate(glb_path) as Node3D
+		gardens.name = "RegionWorld"
+		add_child(gardens)
+		_classify(gardens)
+		preload("res://scripts/sky_gardens.gd").dress(gardens)
+		return
 	var paths := _cache_paths()
 	var node: Node3D = null
 	var baked := false
@@ -897,7 +906,7 @@ func _load_region() -> void:
 	phase = _load_phase("region.nav_markers", phase)
 	_measure_water(node)
 	phase = _load_phase("region.water_measure", phase)
-	if region_id == "island":
+	if region_id in ["island","pines"]:
 		for obsolete in ["SM_Bridge_N06","SM_Town_Water"]:
 			var old := node.find_child(obsolete,true,false)
 			if old:
@@ -916,7 +925,7 @@ func _load_region() -> void:
 	_extend_water(node)
 	_build_water_wall(node)
 	_add_glow_lights(node)
-	if region_id == "island":
+	if region_id in ["island","pines"]:
 		preload("res://scripts/island_landscape.gd").condition(node)
 	else:
 		_transform_bridges(node)
@@ -1774,7 +1783,7 @@ func _apply_vegetation_wind(node: Node) -> void:
 			var m := ShaderMaterial.new()
 			m.shader = sh
 			# Collision classification runs after wind materials replace the GLB surfaces.
-			if region_id == "island":
+			if region_id in ["island","pines"]:
 				m.resource_name = old.resource_name
 			var tex: Texture2D = null
 			var tint := Color(1, 1, 1, 1)
@@ -1807,10 +1816,10 @@ func _apply_vegetation_wind(node: Node) -> void:
 			m.set_shader_parameter("base_y", lo)
 			m.set_shader_parameter("top_y", hi)
 
-			if region_id == "island" and mi.name == &"SM_Town_Vegetation":
+			if region_id in ["island","pines"] and mi.name == &"SM_Town_Vegetation":
 				if "grass_blade" in nm or "fern" in nm:
 					cover.append(s_idx)
-			if region_id == "island":
+			if region_id in ["island","pines"]:
 				preload("res://scripts/island_landscape.gd").tint(m,nm)
 			var is_grass := _pattern_hit(nm, wind_grass_patterns)
 			m.set_shader_parameter("sway_strength",
@@ -1820,7 +1829,7 @@ func _apply_vegetation_wind(node: Node) -> void:
 			m.set_shader_parameter("flutter", 0.026 if is_grass else 0.016)
 			for mi_i in 2:
 				var mk := ["move_a", "move_b"][mi_i] as String
-				if region_id != "island" and vegetation_moves.size() > mi_i:
+				if region_id not in ["island","pines"] and vegetation_moves.size() > mi_i:
 					var mv: Dictionary = vegetation_moves[mi_i]
 					m.set_shader_parameter(mk + "_center", mv.get("center", Vector3.ZERO))
 					m.set_shader_parameter(mk + "_offset", mv.get("offset", Vector3.ZERO))
@@ -1947,7 +1956,7 @@ func _ensure_texture_mipmaps(node: Node) -> void:
 func _water_material() -> ShaderMaterial:
 	if region_id in ["wetlands","ruins2"]:
 		return preload("res://scripts/wetland_landscape.gd").water()
-	if region_id == "island":
+	if region_id in ["island","pines"]:
 		return preload("res://scripts/island_landscape.gd").stream()
 	var sh: Shader = load("res://shaders/river_water.gdshader")
 	var m := ShaderMaterial.new()
@@ -2582,7 +2591,7 @@ func _build_collision() -> void:
 		var spans := preload("res://scripts/wetland_spans.gd")
 		_make_body(spans.faces(false),"Walkable_MarshDeck",layer_ground)
 		_make_body(spans.faces(false,true),"MarshRails",layer_solid)
-	if region_id == "island":
+	if region_id == "pines":
 		preload("res://scripts/island_sanctums.gd").new().build(self)
 	_load_phase("collision.bridges", phase)
 
@@ -2656,7 +2665,7 @@ func _add_classified_bodies(mi: MeshInstance3D) -> void:
 		if faces.is_empty():
 			continue
 		var body_name := "Walkable_%s" % mi.name if role == ROLE_WALKABLE else "Solid_%s" % mi.name
-		_add_body_from_faces(faces, body_name, int(role))
+		_add_body_from_faces(faces, body_name, int(role), mi)
 	if not decor.is_empty():
 		print("REGION_DECOR %s no collision on %s" % [mi.name, str(decor)])
 	if not walk_mats.is_empty():
@@ -2847,8 +2856,9 @@ func _surface_faces(mi: MeshInstance3D, surf: int) -> PackedVector3Array:
 ## rather than by guessing from geometry, and only up-facing faces are kept so
 ## the rails do not become a wall down the middle of the walkway.
 func _add_bridge_bodies() -> void:
-	if region_id == "island":
+	if region_id == "pines":
 		preload("res://scripts/island_crossings.gd").new().collision(self)
+	if region_id in ["island","pines"]:
 		return
 	if bridge_patterns.is_empty():
 		return
@@ -2912,7 +2922,7 @@ func _chunk_faces(faces: PackedVector3Array) -> Dictionary:
 	return buckets
 
 
-func _make_body(faces: PackedVector3Array, body_name: String, layer: int) -> void:
+func _make_body(faces: PackedVector3Array, body_name: String, layer: int, source: MeshInstance3D = null) -> void:
 	var sh := ConcavePolygonShape3D.new()
 	sh.set_faces(faces)
 	# Authored meshes carry mixed winding, so a surface can face downward and
@@ -2920,6 +2930,8 @@ func _make_body(faces: PackedVector3Array, body_name: String, layer: int) -> voi
 	sh.backface_collision = false
 	var body := StaticBody3D.new()
 	body.name = body_name
+	if source != null:
+		body.set_meta(&"obstruction_mesh", source)
 	body.collision_layer = layer
 	body.collision_mask = 0
 	add_child(body)
@@ -2928,12 +2940,12 @@ func _make_body(faces: PackedVector3Array, body_name: String, layer: int) -> voi
 	body.add_child(cs)
 
 
-func _add_body_from_faces(faces: PackedVector3Array, body_name: String, layer: int) -> void:
+func _add_body_from_faces(faces: PackedVector3Array, body_name: String, layer: int, source: MeshInstance3D = null) -> void:
 	var buckets := _chunk_faces(faces)
 	var n := 0
 	for key in buckets:
 		var b: PackedVector3Array = buckets[key]
-		_make_body(b, "%s_t%d_%d" % [body_name, key.x, key.y], layer)
+		_make_body(b, "%s_t%d_%d" % [body_name, key.x, key.y], layer, source)
 		n += 1
 	print("REGION_COLLISION %s layer=%d tris=%d tiles=%d" % [
 		body_name, layer, faces.size() / 3, n])

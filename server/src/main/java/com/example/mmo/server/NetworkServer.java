@@ -32,17 +32,22 @@ public final class NetworkServer {
 
     public static void main(String[] args) throws Exception {
         var address = listener(args);
+        System.setProperty("mmo.port",Integer.toString(address.getPort()));
         var world = new World(NavigationBootstrap.start(Path.of("maps")));
         var metrics = new EventMetricsService();
         var loop = new GameLoop(new ServerEventContext(world, metrics));
         var store = new PlayerStore(Path.of(System.getProperty("mmo.data", "data"), "mmo3d.sqlite"));
         var dispatcher = new MovementDispatcher(loop, world, store);
         loop.addTickListener(dispatcher);
+        int dashboardPort=Integer.getInteger("mmo.dashboard.port",9090);
+        var dashboard = new LocalAdminServer(dispatcher,store,metrics,
+                Path.of(System.getProperty("mmo.data", "data"), "mmo3d.sqlite"),dashboardPort);
         var socket = new GameWebSocketServer(address, new ConnectionRegistry(), dispatcher,
                 new PacketDecoder(), new PacketEncoder());
         Runtime.getRuntime().addShutdownHook(new Thread(() -> {
             try { socket.stop(1000); }
             catch (InterruptedException e) { Thread.currentThread().interrupt(); }
+            dashboard.close();
             loop.stop();
             dispatcher.shutdown();
             metrics.close();
@@ -50,6 +55,7 @@ public final class NetworkServer {
         socket.startAndWait();
         metrics.start();
         loop.start();
+        dashboard.start();
         new CountDownLatch(1).await();
     }
 }

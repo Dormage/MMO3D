@@ -35,15 +35,18 @@ static func _band(parent: Node3D, y: float, width: float, height: float, color: 
 
 static func tool(key: String) -> Node3D:
 	var root := Node3D.new()
-	_band(root, 0.26, 0.054, 0.98, Color("#784530"))
-	_band(root, 0.65, 0.09, 0.14, Color("#42485b"))
+	# Keep the butt at -0.23 while extending the working end to the
+	# contact surface. The ore mound projects further than the trunk.
+	var extension := .12 if key=="pickaxe" else .32
+	_band(root, 0.26+extension*.5, 0.054, 0.98+extension, Color("#784530"))
+	_band(root, 0.65+extension, 0.09, 0.14, Color("#42485b"))
 	if key == "pickaxe":
 		for sign_x in [-1, 1]:
-			var pick := _band(root, 0.68, 0.107, 0.32, Color("#94afbe"), 0.05)
+			var pick := _band(root, 0.68+extension, 0.107, 0.32, Color("#94afbe"), 0.05)
 			pick.position.x = sign_x * 0.15
 			pick.rotation.z = -sign_x * 1.83
 	else:
-		var head := _band(root, 0.65, 0.10, 0.27, Color("#a3b6c4"), 2.8)
+		var head := _band(root, 0.65+extension, 0.10, 0.27, Color("#a3b6c4"), 2.8)
 		head.position.x = 0.10
 		head.rotation.z = -PI / 2
 		head.scale.z *= 0.27

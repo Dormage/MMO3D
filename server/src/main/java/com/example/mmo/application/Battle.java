@@ -4,23 +4,21 @@ import com.example.mmo.game.*;
 import com.example.mmo.game.navigation.NavigationMap.Point;
 import com.google.gson.*;
 import java.util.*;
-import java.nio.file.*;
-import java.io.IOException;
 import static com.example.mmo.application.InventoryService.*;
 
 /** Region-local monster and duel simulation. Times are absolute server ticks, never client timestamps. */
 final class Battle {
+    static final int STEP_TICKS=5;
+    // Private definitions never enter GEAR, the inventory, shop, recipe or drop catalogs.
+    static final JsonObject PRIVATE_ITEMS=read("monster_items.json");
     static final JsonObject BUILDS=read("monster_builds.json");
     static final JsonObject BOOK=read("../data/abilities.json");
     static final String[] SLOTS={"main_hand","main_hand","off_hand","helmet","chest","legs","boots"};
     static final int[] STACKS={0,2,3,4,5,6,8};
     static final Map<String,JsonObject> MODELS=new HashMap<>();
     static {
-        try {
-            for(String area:List.of("island","graveyard","desert"))
-                for(var row:read("../data/"+area+"_monsters.json").getAsJsonArray("actors")) model(row);
-            for(var row:JsonParser.parseString(Files.readString(Path.of("../data/monsters.json"))).getAsJsonArray()) model(row);
-        } catch(IOException e) { throw new IllegalStateException(e); }
+        for(String area:List.of("island","graveyard","desert","wetlands","ruins2"))
+            for(var row:read("../data/"+area+"_monsters.json").getAsJsonArray("actors")) model(row);
     }
     static void model(JsonElement row) {
         var obj=row.getAsJsonObject();
@@ -51,6 +49,8 @@ final class Battle {
     record Cast(int slot,String key,int victim,long start,long end) {}
     static final class Hero extends Unit {
         final InventoryService bag;
+        Gathering.Node work;
+        int workId;
         final Map<Long,Long> cooldown=new HashMap<>();
         Map<String,Item> worn=Map.of();
         final Map<String,Integer> stats=new HashMap<>();
@@ -60,7 +60,7 @@ final class Battle {
         long expires;
         Point duelStart;
         boolean active() { return duelStart!=null; }
-        boolean controlled() { return count("bonk_stun")+count("aspis_stun")>0; }
+        boolean controlled() { return count("bone_prison")+count("bonk_stun")+count("aspis_stun")>0; }
         boolean rooted() { return controlled() || count("nature_root")>0; }
         long gcd,revive,route,rest;
         Cast cast;
@@ -111,7 +111,7 @@ final class Battle {
             latest.forEach((slot,item)->{
                 if(tick>0 && !item.equals(worn.get(slot))) cooldown.merge(item.uid(),tick+500,Math::max);
                 var mods=gear(item).getAsJsonObject("stats");
-                if(mods!=null) mods.entrySet().forEach(e->stats.merge(e.getKey(),e.getValue().getAsInt(),Integer::sum));
+                if(mods!=null) addStats(stats,mods);
             });
             worn=latest;
             original=max=stat("max_hp");
@@ -123,6 +123,13 @@ final class Battle {
         long adjusted(int ms) { return Math.max(0,ms*10L/speed()); }
         long cooldown(int ms) { return ms*Math.max(10,100-stat("cooldown_reduction_percent")-5*count("cooldown_focus"))/1000L; }
     }
+    static void addStats(Map<String,Integer> stats,JsonObject mods) {
+        for(var e:mods.entrySet()) {
+            if(e.getKey().equals("resource_type")) continue;
+            stats.merge(e.getKey(),e.getValue().getAsInt(),Integer::sum);
+        }
+    }
+
     static final class Mob extends Unit {
         final String species;
 
@@ -133,58 +140,94 @@ final class Battle {
         int defense,attack=10,magic=10,speed=100,reduction;
         long windupStart;
         String basic="",skill="",pending="";
-        long ready;
-        void loadBuild(JsonArray items) {
-            var stats=new HashMap<String,Integer>();
-            for(var item:items) {
-                String name=item.getAsString();
-                var gear=GEAR.getAsJsonObject(base(name)).getAsJsonObject("tiers").getAsJsonObject(""+tier(name));
-                if(gear.has("attack")) {
-                    basic=gear.get("attack").getAsString();
-                    skill=gear.get("skill").getAsString();
-                }
-                gear.getAsJsonObject("stats").entrySet().forEach(e->stats.merge(e.getKey(),e.getValue().getAsInt(),Integer::sum));
-            }
-            hp=max=original=500+stats.getOrDefault("max_hp",0);
-            defense=(10+stats.getOrDefault("defense",0))*(100+stats.getOrDefault("defense_percent",0))/100;
-            attack=(10+stats.getOrDefault("attack_power",0))*(100+stats.getOrDefault("attack_power_percent",0))/100;
-            magic+=stats.getOrDefault("skill_power",0);
-            speed+=stats.getOrDefault("combat_speed_percent",0);
-            reduction=stats.getOrDefault("cooldown_reduction_percent",0);
-            interval=15000/speed;
-            reach=value(BOOK.getAsJsonObject(basic),"trigger_range");
-        }
+        final List<String> skills=new ArrayList<>();
+        final Map<String,Long> cooldowns=new HashMap<>();
+        int moveBonus,regen,enragedDelay,enragedInterval,stacks,innateTier;
+        long nextHeal, prisonTicks, prisonEnd;
+        int prisoner, seals;
+        int wardTicks, wardOwner, novaRadius, novaPower, casts;
+        long wardEnd;
+        boolean nova;
+        boolean collector() { return species.equals("veyl"); }
+        String castKey() { return nova ? (collector()?"shared_tithe":"eclipse_nova") : pending.isEmpty()?innate:pending; }
+        String areaEvent="",onHit="",innate="";
         Mob(MonsterPopulation.View v) {
             species=v.species();
             id=v.id();
             var model=MODELS.get(species);
             radius=model.get("radius").getAsDouble();
-            hp=max=original=model.has("health")?value(model,"health"):60;
-            if(BUILDS.has(species)) {
-                loadBuild(BUILDS.getAsJsonArray(species));
-                if(species.startsWith("golem")) {
-                    hp=max=original=value(model,"health");
-                    defense=25;
+            var spec=BUILDS.getAsJsonObject(species);
+            if(spec==null) throw new IllegalArgumentException("No monster build: "+species);
+            var equipped=new HashMap<String,JsonObject>();
+            var slots=new HashMap<String,Integer>();
+            var stats=new HashMap<String,Integer>();
+            for(var item:spec.getAsJsonObject("build").getAsJsonArray("items")) {
+                String name=item.getAsString();
+                var gear=PRIVATE_ITEMS.getAsJsonObject(name);
+                String slot="main_hand";
+                if(gear==null) {
+                    var type=GEAR.getAsJsonObject(base(name));
+                    if(type==null || !name.matches(".+_t[1-6]")) throw invalid(name);
+                    gear=type.getAsJsonObject("tiers").getAsJsonObject(""+tier(name));
+                    slot=type.get("slot").getAsString();
+                    if(gear!=null && gear.has("attack")) basic=gear.get("attack").getAsString();
+                }
+                if(gear==null || gear.getAsJsonObject("stats").has("resource_type")
+                        || slots.merge(slot,1,Integer::sum)>(slot.equals("ring")?2:1)) throw invalid(name);
+                addStats(stats,gear.getAsJsonObject("stats"));
+                equipped.put(name,gear);
+            }
+            JsonObject timing=spec;
+            for(var item:spec.getAsJsonArray("items_usable_in_combat")) {
+                String name=item.getAsString();
+                var gear=equipped.remove(name);
+                if(gear==null) throw invalid(name);
+                if(PRIVATE_ITEMS.has(name)) {
+                    timing=gear;
+                    innate=gear.get("attack").getAsString();
+                    innateTier=tier(name);
+                    areaEvent=gear.has("area_event")?gear.get("area_event").getAsString():"";
+                    onHit=gear.has("effect")?gear.get("effect").getAsString():"";
+                    stacks=value(gear,"stacks");
+                    if(!onHit.isEmpty() && (!BOOK.has(onHit)||stacks<1)) throw invalid(name);
+                } else {
+                    if(!gear.has("skill")) throw invalid(name);
+                    String action=gear.get("skill").getAsString();
+                    if(!BOOK.has(action) || !gear.has("attack") && !base(action).equals("aspis_shield_slam"))
+                        throw invalid(name);
+                    skills.add(action);
                 }
             }
-            switch(species) {
-                case "aetherling" -> delay=55;
-                case "ice_queen" -> delay=95;
-                case "vampire_countess" -> delay=85;
-                case "crystal_crocodile" -> delay=62;
-                case "crystal_serpent" -> delay=72;
-                case "dune_reaver" -> delay=76;
-                case "prismarch" -> { reach=1.72; delay=120; interval=310; }
-                case "rimefang" -> { reach=1.8; delay=100; interval=320; }
-                case "azure_dragon" -> { reach=3; delay=100; interval=320; }
-                case "eclipse_seraph" -> { reach=2.17; delay=159; interval=415; power=84; }
-            }
+            if(innate.isEmpty() && !BOOK.has(basic)) throw invalid("missing combat weapon");
+            skill=skills.isEmpty()?"":skills.getFirst();
+            hp=max=original=(model.has("health")?value(model,"health"):500)+stats.getOrDefault("max_hp",0);
+            defense=(10+stats.getOrDefault("defense",0))*(100+stats.getOrDefault("defense_percent",0))/100;
+            attack=(10+stats.getOrDefault("attack_power",0))*(100+stats.getOrDefault("attack_power_percent",0))/100;
+            magic+=stats.getOrDefault("skill_power",0);
+            speed=Math.max(10,speed+stats.getOrDefault("combat_speed_percent",0));
+            reduction=stats.getOrDefault("cooldown_reduction_percent",0);
+            moveBonus=stats.getOrDefault("move_speed_percent",0);
+            regen=stats.getOrDefault("base_regen",0);
+            reach=timing.has("reach")?timing.get("reach").getAsDouble():value(BOOK.getAsJsonObject(basic),"trigger_range");
+            delay=value(timing,"windup_ms")/10;
+            interval=value(timing,"interval_ms")/10;
+            enragedDelay=value(timing,"enraged_windup_ms")/10;
+            enragedInterval=value(timing,"enraged_interval_ms")/10;
+            wardTicks=value(timing,"ward_ms")/10;
+            novaRadius=value(timing,"nova_radius");
+            novaPower=value(timing,"nova_power");
+            prisonTicks=value(timing,"bone_prison_ms")/10;
+            power=value(timing,"base_power")+magic;
+        }
+        IllegalArgumentException invalid(String item) {
+            return new IllegalArgumentException("Invalid monster loadout for "+species+": "+item);
         }
     }
 
     final Map<Integer,Hero> heroes=new LinkedHashMap<>();
     final Map<Integer,Mob> mobs=new LinkedHashMap<>();
     final List<Object> events=new ArrayList<>();
+    final Gathering gathering;
     final World world;
     final String region;
     final MonsterPopulation population;
@@ -193,6 +236,7 @@ final class Battle {
         this.world=world;
         this.region=region;
         this.population=population;
+        gathering=new Gathering(world,region,new Random());
     }
     Point pos(Hero h) { return world.snapshot(h.id).position(); }
     void challenge(Hero h,int id) {
@@ -278,6 +322,8 @@ final class Battle {
         events.add(List.of(kind,from,to,key,amount));
     }
     void cancel(Hero h) {
+        if(h.work!=null && h.work.worker==h.id) h.work.release();
+        h.work=null;
         if(h.cast!=null) event("cancel",h.id,0,h.cast.key,0);
         h.cast=null;
         h.queued=0;
@@ -319,6 +365,7 @@ final class Battle {
             if(slot>0 && h.cast.slot==0) h.queued=slot;
             return;
         }
+        if(h.work!=null) cancel(h);
         String key=h.action(slot);
         if(!BOOK.has(key)) { h.message="Equip gear first"; return; }
         var row=BOOK.getAsJsonObject(key);
@@ -479,6 +526,8 @@ final class Battle {
             case "harvest" -> h.heal(fraction<.4?50:30);
             case "curse" -> { debuff(h,m,"curse_dot",t,2+t*2,14); return; }
             case "life_fracture" -> {
+                // Maximum HP manipulation must not bypass a prison threshold.
+                if(m instanceof Mob boss && (boss.prisonTicks>0 || boss.wardTicks>0)) break;
                 debuff(h,m,"life_decay",t,1,10);
                 m.max=(int)Math.round(m.original*(1-.08*m.count("life_decay")));
                 m.hp=Math.min(m.hp,m.max);
@@ -535,7 +584,60 @@ final class Battle {
     }
 
     void hit(Hero h,Mob m,int damage) {
+        hit(h,m,damage,true);
+    }
+
+    // Only a new direct strike from a different living character breaks a seal.
+    // Periodic damage and remaining hits of the prisoner's combo cannot rescue them.
+    void hit(Hero h,Mob m,int damage,boolean direct) {
         if(m.hp<=0) return;
+        // Each ward needs two distinct living attackers. DOTs cannot open or break it.
+        if(m.wardTicks>0 && m.seals<3) {
+            if(m.wardOwner!=0) {
+                var owner=heroes.get(m.wardOwner);
+                if(!direct || now>=m.wardEnd || owner==null || owner.hp<=0 || h.id==owner.id ||
+                   h.hp<=0 || h.controlled() || distance(pos(owner),m.point)>16 || !inRange(h,m,14)) return;
+                m.wardOwner=0;
+                m.seals++;
+                h.message=owner.message=(m.collector()?"Contract voided! ":"Sun seal broken! ")+m.seals+"/3";
+            } else {
+                int limit=switch(m.seals) {case 0 -> m.original*2/3; case 1 -> m.original/3; default -> 1;};
+                if(m.hp-damage<=limit) {
+                    if(!direct || h.hp<=0) return;
+                    damage=m.hp-limit;
+                    m.wardOwner=h.id;
+                    m.wardEnd=now+m.wardTicks;
+                    for(var ally:heroes.values()) if(distance(pos(ally),m.point)<22)
+                        ally.message=m.collector() ? (ally==h?"Blood contract! An ally must strike Veyl.":"Strike Veyl to void the contract!") :
+                                ally==h?"Sun seal! Another player must strike Kharoz.":"Strike Kharoz to break the sun seal!";
+                }
+            }
+        }
+        if(m.prisonTicks>0) {
+            if(m.prisoner!=0) {
+                var trapped=heroes.get(m.prisoner);
+                if(!direct || now<m.prisonEnd-m.prisonTicks+50 || now>=m.prisonEnd || trapped==null || trapped.hp<=0 ||
+                        h.id==m.prisoner || h.hp<=0 || h.controlled()) return;
+                trapped.take("bone_prison");
+                trapped.message="Bone prison shattered!";
+                m.prisoner=0;
+                m.seals++;
+                if(m.seals<3) return;
+            } else if(m.seals<3) {
+                int threshold=switch(m.seals) {case 0 -> m.original*2/3; case 1 -> m.original/3; default -> 1;};
+                if(m.hp-damage<=threshold) {
+                    damage=m.hp-threshold;
+                    m.prisoner=h.id;
+                    m.prisonEnd=now+m.prisonTicks;
+                    cancel(h);
+                    world.stop(h.id,now);
+                    apply(h,"bone_prison",m.innateTier,1,1,-m.id,m.prisonTicks);
+                    h.message="Bone prison! An ally must strike Ossivar.";
+                    for(var ally:heroes.values()) if(ally!=h && distance(pos(ally),m.point)<22)
+                        ally.message="Strike Ossivar to free your ally!";
+                }
+            }
+        }
         int dealt=Math.min(m.hp,damage);
         m.hp-=dealt;
         h.heal(Math.round(dealt*.05f*h.count("lifesteal")));
@@ -588,13 +690,44 @@ final class Battle {
     }
 
     void incoming(Mob m,Hero h) {
-        int power=m.power;
+        incoming(m,h,1);
+    }
+
+    void incoming(Mob m,Hero h,int shares) {
+        int power=m.nova?Math.max(1,m.novaPower/shares):m.power;
         if(!m.pending.isEmpty()) {
             var row=BOOK.getAsJsonObject(m.pending);
             int t=tier(m.pending);
             power=value(row,"base_power")+(int)(m.attack*row.get("attack_power_multiplier").getAsDouble()
                     +m.magic*row.get("skill_power_multiplier").getAsDouble());
             switch(base(m.pending)) {
+                case "kindle","firebolt" -> apply(h,"burn",t,(m.pending.equals(m.basic)?1:2)+(t-1)/2,5,-m.id,400);
+                case "curse" -> { apply(h,"curse_dot",t,2+t*2,14,-m.id,0); power=0; }
+                case "life_fracture" -> {
+                    apply(h,"life_decay",t,1,10,-m.id,0);
+                    h.max=(int)Math.round(h.original*(1-.08*h.count("life_decay")));
+                    h.hp=Math.min(h.hp,h.max);
+                }
+                case "auto_attack_s_staff" -> apply(h,"chilled",t,1,1,-m.id,0);
+                case "dstaff_entangling_roots" -> apply(h,h.take("chilled")>0?"nature_root":"chilled",t,1,1,-m.id,0);
+                case "auto_attack_great_bow" -> apply(m,"trained_shot",t,1,5,-m.id,0);
+                case "gbow_confident_shot" -> power+=(t+1)*m.take("trained_shot");
+                case "auto_attack_recurve_bow" -> apply(h,"disrupt",t,1,3,-m.id,0);
+                case "rbow_silencing_arrow" -> {
+                    if(h.take("disrupt")>0 || h.cast!=null) {
+                        if(h.count("interrupt_guard")==0) interrupt(h);
+                        apply(h,"silenced",t,1,1,-m.id,0);
+                    }
+                }
+                case "aspis_shield_slam" -> apply(h,"aspis_stun",t,1,1,-m.id,100);
+                case "auto_attack_trident" -> apply(h,"trident_slow",t,1,1,-m.id,0);
+                case "auto_attack_long_spear" -> apply(h,"spear_slow",t,1,1,-m.id,0);
+                case "impale" -> apply(h,"impale_slow",t,1,1,-m.id,0);
+                case "harvest" -> m.heal(h.hp*5<h.max*2?50:30);
+                case "reaping_edge" -> { if(h.hp*2<h.max) m.heal(power/10); }
+                case "auto_attack_longsword" -> apply(m,"measured_swing",t,1,3,-m.id,0);
+                case "execute" -> { if(m.take("measured_swing")==3) power+=5*t; if(h.hp*5<h.max*2) power+=5*t; }
+                case "waraxe_blood_rush" -> apply(m,"blood_rush",t,1,1,-m.id,0);
                 case "flurry" -> apply(m,"flow",t,1,1,-m.id,0);
                 case "poisoned_cut" -> apply(h,"poison_stack",t,t+1,7,-m.id,0);
                 case "auto_attack_scimitar" -> apply(h,"bleed",t,t,10,-m.id,0);
@@ -612,7 +745,13 @@ final class Battle {
                 }
             }
         }
-        monsterDamage(m.id,h,mitigate(h,power,m.id));
+        int loss=mitigate(h,power,m.id);
+        // The chain collects actual damage. Active contracts freeze health at their threshold.
+        if(m.collector() && !m.nova && m.wardOwner==0 && loss>0)
+            m.hp=Math.min(m.max,m.hp+loss/2);
+        if(!m.onHit.isEmpty() && loss>0 && loss<h.hp)
+            apply(h,m.onHit,m.innateTier,m.stacks,7,-m.id,0);
+        monsterDamage(m.id,h,loss);
     }
 
     void monsterDamage(int monsterId,Hero h,int loss) {
@@ -648,7 +787,7 @@ final class Battle {
                     case "curse_dot" -> n+(source==null?0:Math.round(source.stat("attack_power")*.05f*(e.tier+1)));
                     default -> 0;
                 };
-                if(damage>0 && source!=null && u instanceof Mob m) hit(source,m,damage);
+                if(damage>0 && source!=null && u instanceof Mob m) hit(source,m,damage,false);
                 if(damage>0 && e.source<0 && u instanceof Hero h) {
                     monsterDamage(-e.source,h,Math.min(h.hp,damage));
                     if(h.hp==0) return;
@@ -674,6 +813,29 @@ final class Battle {
     }
 
     void turn(Mob m) {
+        if(m.wardOwner!=0) {
+            var owner=heroes.get(m.wardOwner);
+            if(now>=m.wardEnd || owner==null || owner.hp<=0 || distance(pos(owner),m.point)>16) {
+                m.wardOwner=m.seals=0;
+                m.hp=m.original;
+                m.effects.clear();
+                if(owner!=null) owner.message=m.collector()?"Veyl collected the debt.":"The eclipse restored Kharoz.";
+            }
+        }
+        if(m.wardTicks>0 && m.hp==m.original) m.seals=0;
+        if(m.prisoner!=0) {
+            var trapped=heroes.get(m.prisoner);
+            if(now>=m.prisonEnd || trapped==null || trapped.hp<=0 || trapped.count("bone_prison")==0) {
+                if(trapped!=null) {
+                    trapped.take("bone_prison");
+                    trapped.message="The prison held. Ossivar regenerated!";
+                }
+                m.hp=m.max=m.original;
+                m.seals=m.prisoner=0;
+                m.effects.clear();
+            }
+        }
+        if(m.prisonTicks>0 && m.hp==m.original) m.seals=0;
         effects(m);
         if(m.hp<=0) return;
         boolean stunned=m.count("bonk_stun")+m.count("aspis_stun")>0;
@@ -681,9 +843,13 @@ final class Battle {
         var victim=heroes.get(m.impact>0?m.victim:m.target);
         boolean close=victim!=null && victim.hp>0 && victim.count("stealth")==0 && inRange(victim,m,m.reach);
         if(m.impact>0 && now>=m.impact) {
-            if(m.species.equals("rimefang")) {
+            if(m.nova) {
+                events.add(List.of("monster_impact",m.id,m.victim,m.castKey(),m.impact));
+                var affected=heroes.values().stream().filter(h->h.hp>0 && inRange(h,m,m.novaRadius)).toList();
+                for(var h:affected) incoming(m,h,m.collector()?affected.size():1);
+            } else if(!m.areaEvent.isEmpty()) {
                 // Committed ground attack. Dodging the circle saves only the player who left.
-                events.add(List.of("frost_wave",m.id,m.victim,m.species,m.impact));
+                events.add(List.of(m.areaEvent,m.id,m.victim,m.species,m.impact));
                 for(var h:heroes.values())
                     if(h.hp>0 && inRange(h,m,m.reach)) incoming(m,h);
             } else if(close && m.target==m.victim) {
@@ -695,27 +861,40 @@ final class Battle {
         } else if(close && !stunned && m.impact==0 && now>=m.nextAttack &&
                 !(m.count("silenced")>0 && m.reach>2)) {
             m.victim=victim.id;
-            int delay=m.delay;
-            int interval=m.species.equals("eclipse_seraph") && m.hp*2<=m.original?305:m.interval;
-            if(!m.basic.isEmpty()) {
-                boolean skill=now>=m.ready && m.count("silenced")==0 &&
-                        inRange(victim,m,value(BOOK.getAsJsonObject(m.skill),"trigger_range"));
-                m.pending=skill?m.skill:m.basic;
-                var row=BOOK.getAsJsonObject(m.pending);
-                int speed=m.speed+30*m.count("flow");
-                delay=Math.max(5,(value(row,"cast_time_ms")+value(row,"execution_time_ms"))*10/speed);
-                if(skill) {
-                    m.ready=now+(long)value(row,"cooldown_ms")*Math.max(10,100-m.reduction)/1000;
-                    interval=250;
-                } else interval=15000/speed;
+            boolean enraged=m.hp*2<=m.original;
+            int delay=enraged && m.enragedDelay>0?m.enragedDelay:m.delay;
+            int interval=enraged && m.enragedInterval>0?m.enragedInterval:m.interval;
+            int speed=m.speed+30*m.count("flow")+20*m.count("blood_rush");
+            m.nova=m.novaRadius>0 && ++m.casts%2==0;
+            if(m.nova) delay+=45;
+            m.pending=m.basic;
+            if(m.count("silenced")==0) for(String action:m.skills) {
+                var row=BOOK.getAsJsonObject(action);
+                if(now<m.cooldowns.getOrDefault(action,0L)) continue;
+                if(!inRange(victim,m,Math.min(m.reach,value(row,"trigger_range")))) continue;
+                m.pending=action;
+                m.cooldowns.put(action,now+(long)value(row,"cooldown_ms")*Math.max(10,100-m.reduction)/1000);
+                break;
             }
+            // Authored 3D poses have a contact time independent of the item animation.
+            if(delay==0) {
+                var row=BOOK.getAsJsonObject(m.pending);
+                delay=(value(row,"cast_time_ms")+value(row,"execution_time_ms"))/10;
+            }
+            delay=Math.max(5,delay*100/speed);
+            // Advertise the first combat step that can actually resolve this hit.
+            delay=Math.ceilDiv(delay,STEP_TICKS)*STEP_TICKS;
+            if(interval==0) interval=m.pending.equals(m.basic)?150:250;
+            interval=Math.max(delay+5,interval*100/speed);
             m.windupStart=now;
             m.impact=now+delay;
             m.nextAttack=now+interval;
-            event("swing",m.id,victim.id,m.pending.isEmpty()?m.species:m.pending,delay);
+            event("swing",m.id,victim.id,m.castKey(),delay);
         }
         boolean hold=stunned || m.impact>0 || m.count("nature_root")>0;
-        population.control(m.id,hold?now+6:0,100-slow(m));
+        if(m.target!=0 || m.hp==m.max) m.nextHeal=now+500;
+        else if(now>=m.nextHeal) { m.heal(m.regen); m.nextHeal=now+100; }
+        population.control(m.id,hold?now+6:0,100+m.moveBonus-slow(m));
     }
 
     void turn(Hero h) {
@@ -730,6 +909,7 @@ final class Battle {
         if(h.opponent!=0 && (h.active()?distance(h.duelStart,pos(h))>30:now>=h.expires)) endDuel(h,false);
         effects(h);
         if(h.hp<=0) return;
+        if(h.work!=null) gathering.advance(this,h);
         if(h.rooted()) world.stop(h.id,now);
         if(h.controlled()) {
             interrupt(h);
@@ -764,9 +944,11 @@ final class Battle {
 
     void step(long tick) {
         now=tick;
+        gathering.respawn(now);
         var live=new HashSet<Integer>();
         if(population!=null) for(var v:population.snapshot()) {
             var m=mobs.computeIfAbsent(v.id(),k->new Mob(v));
+            if(m.point==null) population.attackRange(m.id,m.reach);
             m.point=v.position();
             m.target=v.target();
             live.add(v.id());
@@ -778,12 +960,19 @@ final class Battle {
 
     record Windup(String key,int victim,long start,long end,double reach) {}
     record Status(int hp,int max,int target,Map<String,Effect> effects,Cast cast,Windup windup) {}
-    record Frame(long tick,Map<Integer,Status> heroes,Map<Integer,Status> monsters,List<Object> events,
+    record Frame(long tick,List<Gathering.State> resources,Map<Integer,Status> heroes,Map<Integer,Status> monsters,List<Object> events,
                  Map<String,Long> cooldowns,long gcd,String message,int opponent,boolean invited,boolean duel,String opponentName) {}
     Map<String,Effect> visible(Unit u,Hero viewer) {
-        if(!u.disruption.containsKey(viewer.id)) return u.effects;
+        if(!u.disruption.containsKey(viewer.id) && !(u instanceof Mob m && m.wardOwner!=0)) return u.effects;
         var result=new TreeMap<>(u.effects);
-        result.put("disrupt",u.disruption.get(viewer.id));
+        if(u.disruption.containsKey(viewer.id)) result.put("disrupt",u.disruption.get(viewer.id));
+        if(u instanceof Mob m && m.wardOwner!=0) {
+            var ward=new Effect();
+            ward.source=m.wardOwner;
+            ward.end=m.wardEnd;
+            ward.count=3-m.seals;
+            result.put(m.collector()?"blood_contract":"sun_seal",ward);
+        }
         return result;
     }
 
@@ -793,8 +982,8 @@ final class Battle {
         for(var h:heroes.values()) people.put(h.id,new Status(h.hp,h.max,h.target,visible(h,viewer),h.cast,null));
         for(var m:mobs.values()) if(m.impact>now || !m.basic.isEmpty() || m.hp!=m.original || !m.effects.isEmpty() || m.disruption.containsKey(viewer.id))
             enemies.put(m.id,new Status(m.hp,m.max,m.target,visible(m,viewer),null,
-                    m.hp>0 && m.impact>now ? new Windup(m.pending.isEmpty()?m.species:m.pending,
-                            m.victim,m.windupStart,m.impact,m.reach+m.radius) : null));
+                    m.hp>0 && m.impact>now ? new Windup(m.castKey(),
+                            m.victim,m.windupStart,m.impact,(m.nova?m.novaRadius:m.reach)+m.radius) : null));
         var timers=new TreeMap<String,Long>();
         for(int i=1;i<SLOTS.length;i++) {
             var item=viewer.worn.get(SLOTS[i]);
@@ -802,7 +991,7 @@ final class Battle {
             long end=viewer.cooldown.getOrDefault(item.uid(),0L);
             if(end>now && !viewer.action(i).isEmpty()) timers.put(viewer.action(i),end);
         }
-        var result=new Frame(now,people,enemies,events,timers,viewer.gcd,viewer.message,viewer.opponent,viewer.invited,viewer.active(),heroes.containsKey(viewer.opponent)?heroes.get(viewer.opponent).name:"");
+        var result=new Frame(now,gathering.snapshot(),people,enemies,events,timers,viewer.gcd,viewer.message,viewer.opponent,viewer.invited,viewer.active(),heroes.containsKey(viewer.opponent)?heroes.get(viewer.opponent).name:"");
         viewer.message="";
         return result;
     }

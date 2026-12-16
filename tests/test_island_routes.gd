@@ -1,6 +1,6 @@
 extends SceneTree
 ## --headless --fixed-fps 60 --script tests/test_island_routes.gd -- --region=island --temporary-bag --nopop
-const HOMES := preload("res://scripts/island_sanctums.gd").HOMES
+const HOMES := preload("res://scripts/sky_gardens.gd").HOMES
 func _initialize() -> void:
 	run.call_deferred()
 
@@ -13,8 +13,8 @@ func run() -> void:
 	var spawn: Vector3 = game.player.global_position
 	var failures := 0
 	var goals := HOMES.duplicate()
-	goals["northeast"] = Vector3(21,2,-28)
-	goals["southeast"] = Vector3(21,2,21)
+	goals["northeast"] = Vector3(92,7,-8)
+	goals["southeast"] = Vector3(96,7,106)
 	for key in goals:
 		for reverse in [false,true]:
 			var goal: Vector3 = spawn if reverse else goals[key]
@@ -37,13 +37,13 @@ func run() -> void:
 			game.player.move_along(path)
 			var ticks := 0
 			var low := INF
-			while game.player.is_path_active() and ticks < 3000:
+			while game.player.is_path_active() and ticks < 6200:
 				await physics_frame
 				ticks += 1
 				low = minf(low,game.player.global_position.y)
 			var pos: Vector3 = game.player.global_position
 			print("ROUTE ",key," reverse=",reverse," ticks=",ticks," end=",pos," low=",low," points=",path.size())
-			if pos.distance_to(goal)>0.7 or low < -0.15 or ticks>=3000:
+			if pos.distance_to(goal)>0.7 or low < -0.15 or ticks>=6200:
 				failures += 1
 				print("BAD ",path)
 	print("ROUTES failures=",failures)

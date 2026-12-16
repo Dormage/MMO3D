@@ -48,6 +48,10 @@ var _target := Vector3.ZERO
 var _has_target := false
 var _wait := 0.0
 var _emote_time := 0.0
+# Snapshots arrive every 100 ms. Keep the stride through a short buffer
+# underrun without extrapolating the authoritative position.
+const STRIDE_GRACE := 0.14
+var _stride_left := 0.0
 var _stuck := 0.0
 var _dead := false
 var engaged := false
@@ -97,11 +101,15 @@ func display_motion(point: Vector3, target_id: int, delta: float) -> void:
 	var direction := (point-global_position).slide(Vector3.UP)
 	global_position = point
 	if _emote_time > 0:
+		_stride_left = 0.0
 		_emote_time -= delta
 		return
 	if direction.length_squared() < 0.0000001:
-		_play_idle()
+		_stride_left = maxf(0.0,_stride_left-delta)
+		if _stride_left <= 0.0:
+			_play_idle()
 		return
+	_stride_left = STRIDE_GRACE
 	rotation.y = lerp_angle(rotation.y, atan2(direction.x,direction.z)+yaw_offset, minf(1.0,TURN_RATE*delta))
 	_play(String(_clips.get("walk","")))
 
@@ -163,6 +171,101 @@ func _load_model() -> void:
 	node.position.y = foot_offset
 	add_child(node)
 	match species:
+		"kharoz","veyl":
+			attack_reach = 8.
+			attack_interval = 3.6
+			attack_damage = 92 if species=="veyl" else 98
+		"ossivar":
+			var soul := ShaderMaterial.new()
+			soul.shader = preload("res://shaders/ossivar_soul.gdshader")
+			for part: MeshInstance3D in node.find_children("*","MeshInstance3D",true,false):
+				for index in part.mesh.get_surface_count():
+					var material := part.get_active_material(index)
+					if material and material.resource_name.begins_with("Spirit"):
+						part.set_surface_override_material(index,soul)
+			attack_reach = 8
+			attack_interval = 3.8
+			attack_damage = 99
+		"giltwatch":
+			attack_reach = 7
+			attack_interval = 3.45
+			attack_damage = 41
+		"gloomfang":
+			attack_reach = 3.45
+			attack_interval = 2.45
+			attack_damage = 25
+		"road_breaker":
+			attack_reach = 1.65
+			attack_interval = 2.48
+			attack_damage = 53
+		"road_bowyer":
+			attack_reach = 7
+			attack_interval = 2.35
+			attack_damage = 26
+		"road_hexer":
+			attack_reach = 7
+			attack_interval = 2.9
+			attack_damage = 38
+		"road_knife":
+			attack_reach = 1.33
+			attack_interval = 1.57
+			attack_damage = 24
+		"road_warden":
+			attack_reach = 1.58
+			attack_interval = 2.07
+			attack_damage = 36
+		"mire_harrower":
+			attack_reach = 1.25
+			attack_interval = 2.1
+		"bilewraith":
+			attack_reach = 7.0
+			attack_interval = 2.8
+		"knellwing":
+			attack_reach = 7.0
+			attack_interval = 3.1
+		"cinder_eye":
+			attack_reach = 7.0
+			attack_interval = 2.4
+		"cloudhart":
+			attack_reach = 1.8
+			attack_interval = 1.8
+			attack_damage = 26
+		"vesper_owl":
+			attack_reach = 2.15
+			attack_interval = 1.9
+			attack_damage = 23
+		"spire_drake":
+			attack_reach = 1.9
+			attack_interval = 2.0
+			attack_damage = 38
+		"tideclaw":
+			attack_reach = 1.8
+			attack_interval = 2.05
+			attack_damage = 33
+		"aurora_ray":
+			attack_reach = 2.1
+			attack_interval = 1.85
+			attack_damage = 27
+		"sun_scarab":
+			attack_reach = 1.84
+			attack_interval = 1.95
+			attack_damage = 26
+		"opal_cobra":
+			attack_reach = 1.78
+			attack_interval = 1.77
+			attack_damage = 22
+		"sirocco":
+			attack_reach = 5.8
+			attack_interval = 2.53
+			attack_damage = 31
+		"glass_stinger":
+			attack_reach = 1.97
+			attack_interval = 2.14
+			attack_damage = 33
+		"maw_of_dust":
+			attack_reach = 1.86
+			attack_interval = 2.26
+			attack_damage = 35
 		"aetherling":
 			attack_duration = 29.0/30
 			impact_delay = .55
@@ -171,6 +274,11 @@ func _load_model() -> void:
 			attack_duration = 43.0/30
 			impact_delay = .79
 			attack_interval = 1.55
+		"vesperion":
+			attack_reach = 4.25
+			attack_interval = 5.2
+			attack_damage = 94
+			add_child(preload("res://scripts/vesperion.gd").new())
 		"rimefang":
 			frost = Frost.new()
 			add_child(frost)
@@ -220,6 +328,8 @@ func _load_model() -> void:
 	# Character Soldier only ships a run take; use it as locomotion.
 	if _clips["walk"] == "":
 		_clips["walk"] = _clips["run"]
+	if species in ["kharoz","veyl"]:
+		_clips.nova = _pick(names,["nova"])
 	_loop(_clips["walk"])
 	_loop(_clips["run"])
 	_loop(_clips["idle"])

@@ -18,6 +18,7 @@ var menu := preload("res://scripts/town_menu.gd").new()
 func build(controller: Node) -> void:
 	game = controller
 	layer = 92
+	_npc_credits()
 	add_child(menu)
 	menu.travel_requested.connect(_travel)
 	if RegionState.current_id() != "town":
@@ -33,6 +34,29 @@ func build(controller: Node) -> void:
 	add_child(auction)
 	menu.auction_requested.connect(auction.open)
 	menu.bank_requested.connect(bank.open)
+
+func _npc_credits() -> void:
+	var label := Label.new()
+	label.text = "Wizard and Witch: Quaternius \u00b7 CC BY 3.0 \u00b7 poly.pizza"
+	label.anchor_left = 1.0
+	label.anchor_right = 1.0
+	label.anchor_top = 1.0
+	label.anchor_bottom = 1.0
+	label.offset_left = -560.0
+	label.offset_right = -14.0
+	label.offset_top = -28.0
+	label.offset_bottom = -8.0
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	label.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
+	label.add_theme_font_size_override("font_size", 12)
+	label.add_theme_color_override("font_color", Color(0.88, 0.90, 0.92, 0.62))
+	label.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.6))
+	label.add_theme_constant_override("shadow_offset_x", 1)
+	label.add_theme_constant_override("shadow_offset_y", 1)
+	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	label.focus_mode = Control.FOCUS_NONE
+	add_child(label)
+
 
 func _register(id: int, body: StaticBody3D) -> void:
 	bodies[id] = body
@@ -71,6 +95,7 @@ func connect_inventory(client: Node) -> void:
 # The Walled Town gate is part of the town furniture.
 const RETURN_GATES := {
 	"wetlands": Vector3(3.797,1.667,.006),
+	"pines": Vector3(0,0,-3.8),
 	"island": Vector3(0,0,-3.8),
 	"graveyard": Vector3(3.8,.145,0),
 	"desert": Vector3(5.25,.025,2.75),
@@ -148,7 +173,7 @@ func pick(screen: Vector2) -> int:
 			return id
 	var origin: Vector3 = game.camera.project_ray_origin(screen)
 	var ray := PhysicsRayQueryParameters3D.create(origin,origin+game.camera.project_ray_normal(screen)*100,11)
-	var hit := get_viewport().world_3d.direct_space_state.intersect_ray(ray)
+	var hit: Dictionary = game.pick_world(ray)
 	if hit.has("collider"):
 		for id in bodies:
 			if hit.collider == bodies[id]:

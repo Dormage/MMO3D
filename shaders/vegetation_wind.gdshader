@@ -126,7 +126,7 @@ void vertex() {
 		}
 	}
 
-	world_pos = wp;
+	world_pos = wp - offset; // Anchor the dapple pattern to the swaying crown.
 	VERTEX = (inverse(MODEL_MATRIX) * vec4(wp, 1.0)).xyz;
 }
 
@@ -149,9 +149,19 @@ void fragment() {
 	// The island export multiplies a dark leaf tint by baked vertex paint.
 	// Restore midtones and soften the saturated channels in the canopy.
 	if (island_leaves) {
+		// Dapple the crowns in world space so the imported UV seams stay hidden.
+		vec3 projected = world_pos * 4.7;
+		vec2 cell = projected.xz + projected.y * vec2(0.41,0.58);
+		cell.x += 0.5*mod(floor(cell.y),2.0);
+		float seed = fract(52.982 * fract(dot(floor(cell),vec2(.06711,.005837))));
+		vec2 tuft = fract(cell)-0.5;
+		float light = smoothstep(.19,.75,(mat3(INV_VIEW_MATRIX)*NORMAL).y);
+		float tips = (1.0-smoothstep(.035,.22,dot(tuft,tuft)))*smoothstep(.46,.93,seed);
 		vec3 leaf = sqrt(max(albedo, vec3(0.0)));
 		float value = dot(leaf, vec3(0.27, 0.6, 0.13));
 		albedo = mix(vec3(value), leaf, 0.74) * 0.87 + vec3(0.024, 0.044, 0.018);
+		albedo *= mix(vec3(.72,.79,.93),vec3(1.08,1.05,.94),light);
+		albedo += (albedo+vec3(.13,.10,.03))*tips*(.066+.22*light);
 	}
 	ALBEDO = albedo;
 	ROUGHNESS = 0.88;

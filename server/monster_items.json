@@ -1,0 +1,85 @@
+{
+  "veyl_scales_t6": {
+    "name":"Veyl’s Scales of Forfeit","stats":{"defense":26,"base_regen":85},
+    "attack":"veyl","reach":8,"base_power":92,
+    "windup_ms":1550,"interval_ms":3600,"enraged_windup_ms":1100,"enraged_interval_ms":2850,
+    "ward_ms":6500,"nova_radius":6,"nova_power":224
+  },
+  "kharoz_disk_t6": {
+    "name": "Kharoz’s Eclipsed Sun",
+    "stats": {"defense": 26, "base_regen": 85},
+    "attack": "kharoz", "reach": 8, "base_power": 98,
+    "windup_ms": 1550, "interval_ms": 3600,
+    "enraged_windup_ms": 1100, "enraged_interval_ms": 2850,
+    "ward_ms": 6500, "nova_radius": 6, "nova_power": 118
+  },
+  "ossivar_heart_t6": {
+    "name": "Ossivar’s Hollow Heart",
+    "stats": {"defense": 26, "base_regen": 95},
+    "attack": "ossivar", "reach": 8, "base_power": 89,
+    "windup_ms": 1650, "interval_ms": 3800,
+    "enraged_windup_ms": 1250, "enraged_interval_ms": 2900,
+    "bone_prison_ms": 7000
+  },
+  "bilewraith_heart_t2": {
+    "name": "Bilewraith Heart",
+    "stats": {},
+    "attack": "bilewraith",
+    "reach": 7.0,
+    "windup_ms": 1100,
+    "interval_ms": 2800,
+    "base_power": 8,
+    "effect": "poison_stack",
+    "stacks": 3
+  },
+  "prismarch_heart_t4": {
+    "name": "Prismarch Heart",
+    "stats": {},
+    "attack": "prismarch",
+    "reach": 1.72,
+    "windup_ms": 1200,
+    "interval_ms": 3100,
+    "base_power": 38
+  },
+  "vesperion_heart_t6": {
+    "name": "Vesperion Heart",
+    "stats": {},
+    "attack": "vesperion",
+    "reach": 4.25,
+    "windup_ms": 2150,
+    "interval_ms": 5200,
+    "base_power": 84,
+    "area_event": "monster_impact",
+    "enraged_interval_ms": 3650,
+    "enraged_windup_ms": 1650
+  },
+  "rimefang_heart_t4": {
+    "name": "Rimefang Heart",
+    "stats": {},
+    "attack": "rimefang",
+    "reach": 1.8,
+    "windup_ms": 1000,
+    "interval_ms": 3200,
+    "base_power": 38,
+    "area_event": "frost_wave"
+  },
+  "azure_dragon_heart_t5": {
+    "name": "Azure Dragon Heart",
+    "stats": {},
+    "attack": "azure_dragon",
+    "reach": 3.0,
+    "windup_ms": 1000,
+    "interval_ms": 3200,
+    "base_power": 38
+  },
+  "eclipse_seraph_heart_t6": {
+    "name": "Eclipse Seraph Heart",
+    "stats": {},
+    "attack": "eclipse_seraph",
+    "reach": 2.17,
+    "windup_ms": 1590,
+    "interval_ms": 4150,
+    "base_power": 74,
+    "enraged_interval_ms": 3050
+  }
+}

@@ -14,6 +14,12 @@ static func condition(root: Node3D) -> void:
 	water.resource_name = "Water_Runtime"
 	water.shader = preload("res://shaders/graveyard_water.gdshader")
 	water.set_shader_parameter("vapor",VAPOR)
+	# RegionWorld is attached to the map before conditioning. Bake its water
+	# settings into the shared material for both lake surfaces.
+	var region := root.get_parent()
+	for key in ["water_color", "water_glow_color", "water_glow_strength",
+			"water_bubble_strength", "water_bubble_scale", "water_bubble_density", "water_bubble_speed"]:
+		water.set_shader_parameter(key, region.get(key))
 	for mi: MeshInstance3D in root.find_children("*","MeshInstance3D",true,false):
 		if not String(mi.name).begins_with("SM_"):
 			continue
@@ -133,6 +139,7 @@ func _ready() -> void:
 	add_child(sound)
 	sound.play()
 	_lanterns()
+	_poison_haze()
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 1524
 	for spot in [Vector2(0,0),Vector2(-27,-17),Vector2(43,-26),Vector2(60,-3),
@@ -191,6 +198,7 @@ func _lanterns() -> void:
 	var iron := Color("363248")
 	var brass := Color("a67444")
 	var fire := Color("ffae43")
+	var lights := PackedVector3Array()
 	var up := Vector3.UP
 	for point in [Vector2(-4,-2),Vector2(4,2),Vector2(-18,-8),Vector2(-24,-11),
 			Vector2(-30,-11),Vector2(40,-24),Vector2(46,-24),Vector2(57,1),Vector2(63,1),
@@ -200,6 +208,7 @@ func _lanterns() -> void:
 		if not is_finite(y):
 			continue
 		var p := Vector3(point.x,y,point.y)
+		lights.append(p+up*1.74)
 		art.shaft(p-up*0.18,p+up*0.25,0.31,0.21,iron)
 		art.shaft(p+up*0.25,p+up*1.35,0.12,0.065,brass)
 		art.shaft(p+up*1.35,p+up*1.48,0.17,0.32,iron)
@@ -217,4 +226,54 @@ func _lanterns() -> void:
 	lamps.mesh = art.st.commit()
 	lamps.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(lamps)
+	var glow := ShaderMaterial.new()
+	glow.shader = preload("res://shaders/graveyard_lantern.gdshader")
+	glow.render_priority = 3
+	_billboards("LanternGlow", lights, glow, 7.0)
 
+
+
+# Sample the actual water mesh, including the river beyond the navigation grid.
+# One batch for both the mist and the reflected colour on nearby opaque surfaces.
+func _poison_haze() -> void:
+	var lake := get_parent().find_child("SM_Water",true,false) as MeshInstance3D
+	if not lake or not lake.mesh:
+		return
+	var sites := {}
+	var local := global_transform.affine_inverse() * lake.global_transform
+	for i in lake.mesh.get_surface_count():
+		var vertices: PackedVector3Array = lake.mesh.surface_get_arrays(i)[Mesh.ARRAY_VERTEX]
+		for v in vertices:
+			var p := local * v
+			var cell := Vector2i((Vector2(p.x,p.z)/4.0).floor())
+			if not sites.has(cell):
+				sites[cell] = p
+	if sites.is_empty():
+		return
+	var mat := ShaderMaterial.new()
+	mat.shader = preload("res://shaders/poison_haze.gdshader")
+	mat.set_shader_parameter("vapor",VAPOR)
+	mat.set_shader_parameter("tint",get_parent().water_glow_color)
+	mat.set_shader_parameter("strength",get_parent().water_glow_strength)
+	mat.render_priority = 2
+	_billboards("PoisonHaze", PackedVector3Array(sites.values()), mat, 11.0)
+
+
+func _billboards(label: String, points: PackedVector3Array, mat: ShaderMaterial, diameter: float) -> void:
+	if points.is_empty():
+		return
+	var quad := QuadMesh.new()
+	quad.size = Vector2.ONE * diameter
+	quad.material = mat
+	var batch := MultiMesh.new()
+	batch.transform_format = MultiMesh.TRANSFORM_3D
+	batch.mesh = quad
+	batch.instance_count = points.size()
+	for i in points.size():
+		batch.set_instance_transform(i,Transform3D(Basis.IDENTITY,points[i]))
+	var layer := MultiMeshInstance3D.new()
+	layer.name = label
+	layer.multimesh = batch
+	layer.extra_cull_margin = diameter * 0.5
+	layer.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(layer)

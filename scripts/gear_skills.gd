@@ -55,7 +55,7 @@ func interrupt() -> void:
 
 
 func use(index: int) -> void:
-	if battle.health <= 0 or player.inspection_freeze:
+	if battle.health <= 0 or player.inspection_freeze or player.bone_bound:
 		return
 	var key := actions[index]
 	if key.is_empty():
@@ -409,6 +409,7 @@ func strike(key: String) -> void:
 			debuffs.curse_dot.scaling = 0.05 * (tier + 1)
 			return
 		"life_fracture":
+			if enemy.species in ["kharoz","veyl"]: return
 			_apply("life_decay", 1, 10)
 			enemy.max_health = roundi(enemy.base_health * (1.0 - 0.08 * stacks("life_decay")))
 			enemy.health = mini(enemy.health, enemy.max_health)

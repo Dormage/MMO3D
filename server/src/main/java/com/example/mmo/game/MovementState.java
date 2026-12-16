@@ -84,6 +84,10 @@ public final class MovementState {
     // Trace the knockback ray cell by cell. A* could round a corner or cross
     // a disconnected floor, and regular movement can be suspended by stun.
     void push(NavigationMap map,Point source,long tick) {
+        push(map,source,tick,p->false);
+    }
+
+    void push(NavigationMap map,Point source,long tick,java.util.function.Predicate<Point> blocked) {
         double dx=position.x()-source.x(), dz=position.y()-source.y();
         double length=Math.hypot(dx,dz);
         if(length==0) return;
@@ -99,7 +103,7 @@ public final class MovementState {
             if(next==last) continue;
             if(!map.canStep(last,next)) break;
             Point dest=map.point(next);
-            if(dest.horizontal().distanceSquared(position.horizontal())>3000L*3000) break;
+            if(blocked.test(dest) || dest.horizontal().distanceSquared(position.horizontal())>3000L*3000) break;
             path.add(dest);
             last=next;
         }

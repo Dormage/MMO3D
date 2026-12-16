@@ -4,8 +4,13 @@ const Art := preload("res://scripts/island_sanctums.gd")
 const UP := Vector3.UP
 var rng := RandomNumberGenerator.new()
 
+var sound := AudioStreamPlayer.new()
+
+func _exit_tree() -> void:
+	sound.stop()
+	sound.stream = null
+
 func _ready() -> void:
-	var sound := AudioStreamPlayer.new()
 	sound.stream = preload("res://assets/worlds/desert_town/caravan.ogg")
 	sound.volume_db = -17
 	add_child(sound)

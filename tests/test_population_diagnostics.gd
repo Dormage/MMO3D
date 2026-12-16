@@ -70,9 +70,6 @@ class PopulationSpawner extends "res://scripts/population_field.gd":
 	func _report() -> void:
 		pass
 
-	func _add_credit_label() -> void:
-		pass
-
 	func _handle_debug_args() -> void:
 		pass
 

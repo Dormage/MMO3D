@@ -127,7 +127,7 @@ func _choice(id: String) -> void:
 		"leave": return
 		"newbie_guide_page_2":
 			page = id
-			present("Newbie Guide","Welcome to Walled Town. Look for the Hunter south of the square, between the bank and the crafting bench. Press Q to check your quests.\n\nFor wolves and goblins, ask the Teleporter southeast of the square for Floating Island. Fairy Brenda can bring you home.",[
+			present("Newbie Guide","Welcome to Walled Town. Look for the Hunter south of the square, between the bank and the crafting bench. Press Q to check your quests.\n\nAsk the Teleporter southeast of the square for Pines to find Eclipse Seraph, or Flying Islands for the crystal golems. Fairy Brenda can bring you home.",[
 				{"id":"leave","text":"Thanks!"}])
 		"quest_accept","quest_complete":
 			var accepting := id == "quest_accept"

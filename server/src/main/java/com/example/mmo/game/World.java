@@ -109,7 +109,10 @@ public final class World {
     }
 
     public boolean clear(String region,Point start,Point anchor) {
-        var map = maps.get(region);
+        return clearSegment(maps.get(region),start,anchor);
+    }
+
+    static boolean clearSegment(NavigationMap map,Point start,Point anchor) {
         int a = map.surface(start, 0), b = map.surface(anchor, 0);
         if (a < 0 || b < 0) return false;
         // Walk the straight segment through the exported collision grid.

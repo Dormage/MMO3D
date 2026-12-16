@@ -63,12 +63,27 @@ func run() -> void:
 		reply.put_32(id)
 		client._put_text(reply, "Player%d" % id)
 		reply.put_u8(id)
+		var worn := {"main_hand":["arming_sword",1]} if id == 1 else {
+			"main_hand":["scythe",6], "helmet":["mail_coif",3], "back":["cape",4]}
+		reply.put_u8(worn.size())
+		for slot in worn:
+			client._put_text(reply, slot)
+			client._put_text(reply, worn[slot][0])
+			reply.put_u8(worn[slot][1])
 	if not client.feed(0x8002, reply) or window.roster.item_count != 2:
 		return fail("Character list")
 	await process_frame
 	await process_frame
 	if window.column.position.y + window.column.size.y > window.window.size.y or not window.can_process():
 		return fail("Roster outside panel or paused")
+	var model = window.portrait.mannequin
+	if model.equipment.main_hand != ["scythe",6] or model.equipment.back != ["cape",4] or model.equipment.helmet != ["mail_coif",3]:
+		return fail("Saved equipment")
+	var old_weapon = model._weapon
+	window.roster.item_selected.emit(0)
+	if is_instance_valid(old_weapon) or model.equipment != {"main_hand":["arming_sword",1]}:
+		return fail("Stale gear after switching characters")
+	window.roster.item_selected.emit(1)
 	window._choose()
 	if client.sent != 2 or client.payload != PackedByteArray([0, 0, 0, 2]):
 		return fail("Character selection payload")

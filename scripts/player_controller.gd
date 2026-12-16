@@ -36,6 +36,7 @@ const FEET_CLEARANCE := 0.006
 ## the ground instead of intersecting it.
 const FEET_LIFT := 0.10
 const SelectionMarker := preload("res://scripts/selection_marker.gd")
+const GatherMotion := preload("res://scripts/gather_motion.gd")
 const WeaponHolder := preload("res://scripts/weapon_holder.gd")
 const WeaponTrail := preload("res://scripts/weapon_trail.gd")
 const SoleSampleCache := preload("res://scripts/sole_sample_cache.gd")
@@ -78,8 +79,8 @@ const LOADOUTS := [
 	{"id": "scythe", "weapon": "weapon_scythe", "clip": "2H_Slash", "duration": 1.24, "tip": 1.3},
 	{"id": "loop_staff", "weapon": "weapon_loop_staff", "clip": "Cast", "duration": 1.1, "tip": 1.25},
 	{"id": "s_staff", "weapon": "weapon_s_staff", "clip": "Cast", "duration": 1.1, "tip": 1.23},
-	{"id": "pickaxe", "weapon": "weapon_pickaxe", "clip": "2H_Slash", "duration": 1.25, "tip": 0.78},
-	{"id": "woodcutting_axe", "weapon": "weapon_woodcutting_axe", "clip": "2H_Slash", "duration": 1.2, "tip": 0.78},
+	{"id": "pickaxe", "weapon": "weapon_pickaxe", "clip": "2H_Slash", "duration": 1.25, "tip": 0.90},
+	{"id": "woodcutting_axe", "weapon": "weapon_woodcutting_axe", "clip": "2H_Slash", "duration": 1.2, "tip": 1.10},
 ]
 
 var _pivot: Node3D
@@ -148,6 +149,11 @@ var _prof_distance_xz := 0.0
 var _path_calls := 0
 var _guard_tick := 0
 var _nav_active := false
+const TURN_SPEED := deg_to_rad(810.0)
+const TURN_ACCEL := deg_to_rad(9000.0)
+var _turn_speed := 0.0
+var _turn_goal := NAN
+var bone_bound := false
 var _walk_latch := 0.0
 var _nav_wait := 0.0
 var _nav_target := Vector3.ZERO
@@ -328,6 +334,7 @@ func _build_visual() -> void:
 				a.loop_mode = Animation.LOOP_LINEAR
 		_center_clips()
 		var library := _ap.get_animation_library("")
+		GatherMotion.install(library)
 		if not library.has_animation("Cast"):
 			var cast := _ap.get_animation("Idle").duplicate() as Animation
 			cast.length = 1.1
@@ -711,7 +718,36 @@ func _unhandled_input(event: InputEvent) -> void:
 		play_attack()
 
 
-func apply_server_position(pos: Vector3, delta: float) -> void:
+# Turn only the visual pivot. Finish short turns even when the path ends
+# or two consecutive network samples have the same position.
+func _turn_walking(direction: Vector3, delta: float) -> void:
+	if _attacking or defeated:
+		_turn_goal = NAN
+		_turn_speed = 0.0
+		return
+	if direction.x != 0.0 or direction.z != 0.0:
+		_turn_goal = atan2(direction.x, direction.z)
+	if is_nan(_turn_goal):
+		return
+	var yaw := _pivot.rotation.y
+	var remaining := angle_difference(yaw, _turn_goal)
+	# Keep turning the same way if a near-reversal straddles the +/-PI seam.
+	if absf(remaining) > deg_to_rad(174.0) and remaining * _turn_speed < 0.0:
+		remaining -= signf(remaining) * TAU
+	var braking_speed := sqrt(2.0 * TURN_ACCEL * absf(remaining))
+	var target_speed := signf(remaining) * minf(TURN_SPEED, braking_speed)
+	var previous := _turn_speed
+	_turn_speed = move_toward(previous, target_speed, TURN_ACCEL * delta)
+	var step := (previous + _turn_speed) * 0.5 * delta
+	if is_zero_approx(remaining) or (step * remaining > 0.0 and absf(step) >= absf(remaining)):
+		_pivot.rotation.y = _turn_goal
+		_turn_goal = NAN
+		_turn_speed = 0.0
+	else:
+		_pivot.rotation.y = yaw + step
+
+
+func apply_server_position(pos: Vector3, delta: float, route_active := false) -> void:
 	if defeated:
 		global_position = pos
 		return
@@ -719,17 +755,18 @@ func apply_server_position(pos: Vector3, delta: float) -> void:
 	global_position = pos
 	velocity = motion / delta
 	var walking := Vector2(motion.x, motion.z).length() > 0.0001
+	_turn_walking(motion if walking else Vector3.ZERO, delta)
 	if walking:
-		_pivot.rotation.y = lerp_angle(_pivot.rotation.y, atan2(motion.x, motion.z), 0.22)
 		_fit_model_sole_only()
-	_update_animation(Vector2.UP if walking else Vector2.ZERO, false)
+	# Preserve stride through repeated samples without predicting position or facing.
+	_update_animation(Vector2.UP if walking or (route_active and _current_clip == "Walk") else Vector2.ZERO, false)
 
 
 func _physics_process(delta: float) -> void:
 	var _t_player := Time.get_ticks_usec() if _perf_enabled else 0
 	if _perf_enabled:
 		_prof_ticks += 1
-	if inspection_freeze or defeated:
+	if inspection_freeze or defeated or bone_bound:
 		if network != null and network.steering:
 			network.stop()
 		# Inspection camera holds the player at the exact transform, velocity
@@ -891,8 +928,7 @@ func _physics_process(delta: float) -> void:
 			_nav_stuck = 0.0
 			_blocked_time = 0.0
 			_stuck_total = 0.0
-	if has_input:
-		_pivot.rotation.y = lerp_angle(_pivot.rotation.y, atan2(dir.x, dir.z), 0.22)
+	_turn_walking(dir if has_input else Vector3.ZERO, delta)
 	# The RPG camera in game_controller.gd follows the player; do not move the
 	# old orbit camera every frame.
 	if _camera != null and _camera.current:
@@ -910,7 +946,7 @@ func _physics_process(delta: float) -> void:
 
 
 func _update_attack_trail() -> void:
-	if _attacking and _trail != null and _ap != null:
+	if _attacking and _trail != null and _ap != null and not _ap.current_animation in GatherMotion.CLIPS:
 		var attack_anim := _ap.get_animation(_attack_clip)
 		if attack_anim != null and attack_anim.length > 0.001:
 			_trail.set_progress(_ap.current_animation_position / attack_anim.length)
@@ -1018,7 +1054,7 @@ func _play(clip: String) -> void:
 
 
 func _on_anim_finished(name: StringName) -> void:
-	if String(name) == _attack_clip:
+	if String(name) == _attack_clip or String(name) in GatherMotion.CLIPS:
 		_attacking = false
 		_grip_pose.left = _is_bow or _shield != null
 		# Hold the authored follow-through pose before blending back to Idle.
@@ -1060,6 +1096,8 @@ func _build_nav_agent() -> void:
 ## the game's NavigationRegion3D map; the controller walks the returned corner
 ## list with move_and_slide.
 func move_to(target: Vector3) -> bool:
+	if bone_bound:
+		return false
 	if network != null:
 		_nav_target = target
 		return network.move_to(target)
@@ -1069,12 +1107,7 @@ func move_to(target: Vector3) -> bool:
 	_nav_path = PackedVector3Array()
 	_nav_index = 0
 	_nav_agent.target_position = target
-	_nav_active = true
-	_nav_wait = 0.25
-	_nav_started_ms = Time.get_ticks_msec()
-	_nav_stuck = 0.0
-	velocity.x = 0.0
-	velocity.z = 0.0
+	_begin_route(0.25)
 	return true
 
 
@@ -1082,6 +1115,8 @@ func move_to(target: Vector3) -> bool:
 ## NavigationAgent3D is still given the same final target (avoidance/debug),
 ## but movement uses the authoritative corner list.
 func move_along(path: PackedVector3Array) -> bool:
+	if bone_bound:
+		return false
 	if network != null:
 		return path.size() >= 2 and move_to(path[path.size() - 1])
 	if path.size() < 2:
@@ -1094,13 +1129,24 @@ func move_along(path: PackedVector3Array) -> bool:
 	if OS.get_environment("NAV_DEBUG") == "1":
 		print("NAV_MOVE path=%d start=%s end=%s" % [path.size(), path[0], path[path.size()-1]])
 	_nav_agent.target_position = _nav_target
+	_begin_route(0.15)
+	return true
+
+func _begin_route(start_delay: float) -> void:
+	# A replacement route can steer on the next physics tick, even if clicks
+	# arrive more frequently than the initial navigation warmup.
+	if _nav_active:
+		_nav_wait = 0.0
+	else:
+		_nav_wait = start_delay
+		velocity.x = 0.0
+		velocity.z = 0.0
 	_nav_active = true
-	_nav_wait = 0.15
 	_nav_started_ms = Time.get_ticks_msec()
 	_nav_stuck = 0.0
-	velocity.x = 0.0
-	velocity.z = 0.0
-	return true
+	_blocked_time = 0.0
+	_stuck_total = 0.0
+
 
 func cancel_path() -> void:
 	if network != null:
@@ -1179,6 +1225,8 @@ func get_loadout_info() -> Dictionary:
 
 
 func face_point(point: Vector3) -> void:
+	_turn_goal = NAN
+	_turn_speed = 0.0
 	var direction := point - global_position
 	_pivot.rotation.y = atan2(direction.x, direction.z)
 
@@ -1197,17 +1245,21 @@ func scale_attack_to_impact(seconds: float) -> void:
 
 
 func _sample_swing() -> void:
+	if melee_motion.action in ["mine","chop"]:
+		return
 	if _attacking and _trail_style not in ["cast","bow"]:
 		_trail.sample_swing(attack_progress(),get_process_delta_time())
 
 
 func attack_progress() -> float:
-	if not _attacking or _ap.current_animation != _attack_clip:
+	if not _attacking or (_ap.current_animation != _attack_clip and not _ap.current_animation in GatherMotion.CLIPS):
 		return 0.0
 	return _ap.current_animation_position / maxf(_ap.current_animation_length, 0.001)
 
 
 func impact_phase() -> float:
+	if _ap and _ap.current_animation in GatherMotion.CLIPS:
+		return GatherMotion.CONTACT
 	match _attack_clip:
 		"2H_Slash": return 0.48
 		"BowShot", "Cast": return 0.56
@@ -1232,11 +1284,26 @@ func revive_at(point: Vector3) -> void:
 	_play("Idle")
 
 
+func play_gather(kind: String, seconds: float, elapsed: float) -> void:
+	if defeated or not _ap or seconds <= 0. or elapsed >= seconds:
+		return
+	_scripted = Vector2.ZERO
+	velocity.x = 0.
+	velocity.z = 0.
+	_attacking = true
+	_settle_timer = 0.
+	_grip_pose.left = true
+	melee_motion.action = "mine" if kind=="ore" else "chop"
+	_show_weapon(true,false)
+	_current_clip = "MineOre" if kind=="ore" else "ChopWood"
+	_ap.play(_current_clip,0.)
+	_ap.speed_scale = 1./seconds
+	_ap.seek(elapsed/seconds,true)
+
+
 func play_attack(spell := "", seconds := 0.0) -> void:
 	if _ap == null or _attacking or defeated:
 		return
-	# Attacks are planted: stop a click path, drop scripted/key movement and
-	# show the weapon only for the swing.
 	cancel_path()
 	_scripted = Vector2.ZERO
 	velocity.x = 0.0
@@ -1329,13 +1396,16 @@ func _water_guard(delta: float) -> void:
 		return
 	var step := Vector3(velocity.x, 0.0, velocity.z) * maxf(delta, 0.016) * 2.0
 	var ahead := feet + step
-	if _water_nav.get("cache_id") == "island":
+	if _water_nav.get("cache_id") in ["island","pines"]:
 		# Island water uses surface height. Probe the next floor, not the
 		# current foot height carried horizontally over the river.
 		var probe := PhysicsRayQueryParameters3D.create(ahead+Vector3.UP*.45,ahead-Vector3.UP,1)
 		var floor_hit := get_world_3d().direct_space_state.intersect_ray(probe)
-		if floor_hit:
-			ahead = floor_hit.position
+		if not floor_hit:
+			velocity.x = 0.0
+			velocity.z = 0.0
+			return
+		ahead = floor_hit.position
 	if bool(_water_nav.call("is_water", ahead)):
 		velocity.x = 0.0
 		velocity.z = 0.0

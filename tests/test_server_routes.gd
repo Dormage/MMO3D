@@ -13,10 +13,6 @@ func run() -> void:
 			break
 		OS.delay_msec(3)
 	var region: String = game.nav.cache_id
-	# Keep the service colliders. Ambient crowd animation is unrelated to these static routes.
-	var crowd: Node = game.map.find_child("Townsfolk",true,false)
-	if crowd:
-		crowd.process_mode = Node.PROCESS_MODE_DISABLED
 	var lines := FileAccess.get_file_as_string("res://server/build/"+region+".routes").split("\n",false)
 	var failures := 0
 	if lines.size()!=(24 if region=="town" else 22):

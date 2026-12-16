@@ -188,6 +188,9 @@ func _ground(items: Array, gold: int, pos: Vector3) -> int:
 	world[state.serial] = {"pos":pos,"items":items,"gold":gold,"expires":Time.get_ticks_msec()+LIFETIME*1000}
 	return state.serial
 
+func gather(kind: String, amount: int, pos: Vector3) -> void:
+	_ground([_mint(state,"ore" if kind=="ore" else "wood_log",1,amount)],0,pos)
+
 func defeat(species: String, pos: Vector3) -> int:
 	var items := []
 	var gold := 5

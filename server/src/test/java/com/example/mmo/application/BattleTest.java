@@ -35,6 +35,7 @@ public final class BattleTest {
             world.despawn(id);
             var point=battle.anchor(m);
             world.restore(id,"island",new MovementState.Location(point,point,0));
+            battle.select(h,m.id); // The new outer court is beyond targeting range from spawn.
             battle.use(h,0);
             check(h.cast!=null,"Missing auto attack");
             battle.cancel(h);

@@ -7,8 +7,12 @@ func run() -> void:
 	var hero := Node3D.new()
 	root.add_child(hero)
 	hero.position = Vector3(1,0,2)
+	preload("res://scripts/bone_prison.gd").show_on(hero,true)
+	if not hero.has_node("BonePrison"):
+		return fail("Missing prison")
+	preload("res://scripts/bone_prison.gd").show_on(hero,false)
 	var tested := 0
-	for region in ["island","desert","graveyard"]:
+	for region in ["island","desert","graveyard","wetlands","ruins2"]:
 		var roster = JSON.parse_string(FileAccess.get_file_as_string("res://data/"+region+"_monsters.json"))
 		for entry in roster.actors:
 			if entry.key == "rimefang":
@@ -39,7 +43,7 @@ func run() -> void:
 				fail(entry.key+" contact")
 				return
 			fx.sample(315)
-			if before==0 or fx.used<20 or fx.used>128:
+			if before==0 or fx.used<20 or fx.used>fx.pieces.instance_count:
 				fail(entry.key+" particles")
 				return
 			print("ATTACK ",entry.key," ",fx.move[0]," charge=",before," impact=",fx.used)
@@ -63,7 +67,7 @@ func run() -> void:
 			tested += 1
 	hero.queue_free()
 	await process_frame
-	quit(0 if tested==12 else 1)
+	quit(0 if tested==25 else 1)
 
 func fail(reason: String) -> void:
 	push_error(reason)

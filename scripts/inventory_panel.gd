@@ -220,9 +220,7 @@ func _refresh() -> void:
 	if not panel.visible:
 		return
 	if mannequin:
-		mannequin.apply_inventory(worn)
-		# Keep long weapons inside the portrait when the player rotates the model.
-		preview.get_camera_3d().fov = 39 if worn.main_hand[0] in ["scythe","long_spear","trident","great_bow"] else 34
+		portrait.dress(worn)
 	if not slots.has(selected):
 		selected = "main_hand"
 	var values := Catalog.stats(worn,client.catalog.rows)
@@ -274,6 +272,16 @@ func inspect(id: String) -> void:
 		lines.append(Catalog.SLOTS[dest]+"   ·   Empty")
 	var mods := PackedStringArray()
 	for stat in other.merged(row.stats):
+		if stat=="resource_type":
+			continue
+		if stat=="gather_speed_ms" and row.stats.has(stat):
+			mods.append("Swing %.2fs"%[float(row.stats[stat])/1000.0])
+			continue
+		if stat=="gather_power" and row.stats.has(stat):
+			mods.append("Yield 1–%d"%[2+int(row.stats[stat])])
+			continue
+		if not row.stats.has(stat) and stat in ["gather_power","gather_speed_ms"]:
+			continue
 		var value: float = row.stats.get(stat,0)
 		var diff: float = value-other.get(stat,0)
 		var delta := " (" + ("+" if diff > 0 else "") + _number(diff) + ")" if not other.is_empty() and diff != 0 else ""

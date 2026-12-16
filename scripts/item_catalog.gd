@@ -7,6 +7,8 @@ const SLOTS := {
 	"ring":"Ring I", "ring2":"Ring II"
 }
 const MATERIALS := {
+	"ore":[2201,"Iron Ore","ore"],
+	"wood_log":[2101,"Wood Log","logs"],
 	"straight_guard":[2001,"Straight Guard","straight_guard"],
 	"razor_fang":[2002,"Razor Fang","razor_fang"],
 	"longblade_spine":[2003,"Longblade Spine","longblade_spine"],

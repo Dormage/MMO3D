@@ -54,6 +54,12 @@ func enter_region(player: CharacterBody3D, region_id := "") -> void:
 	local.world.clear()
 	_sync_ground()
 
+func gather_drop(kind: String, amount: int, pos: Vector3) -> void:
+	if remote:
+		return
+	local.gather(kind,amount,pos)
+	_sync_ground()
+
 func enemy_defeated(actor: PopulationActor) -> void:
 	if remote:
 		return

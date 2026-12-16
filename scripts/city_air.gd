@@ -3,6 +3,7 @@ const VAPOR := preload("res://assets/worlds/island/vapor.png")
 
 
 func _ready() -> void:
+	preload("res://scripts/black_market.gd").new().build(self)
 	var sound := AudioStreamPlayer.new()
 	sound.stream = preload("res://assets/worlds/ruins2/echoes.ogg")
 	sound.volume_db = -16

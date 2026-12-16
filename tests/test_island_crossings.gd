@@ -10,10 +10,12 @@ func run() -> void:
 	for i in 100:
 		await physics_frame
 	var failures := 0
-	for span in preload("res://scripts/island_crossings.gd").SPANS:
-		var axis: Vector3 = span[1]
-		var start: Vector3 = span[0]-axis*1.1
-		var end: Vector3 = span[0]+axis*(span[2]+1.1)
+	for span in JSON.parse_string(FileAccess.get_file_as_string("res://data/sky_spans.json")):
+		var start := Vector3(span[0],span[2],span[1])
+		var end := Vector3(span[3],span[5],span[4])
+		var axis := (end-start).slide(Vector3.UP).normalized()
+		start -= axis*1.1
+		end += axis*1.1
 		for direction in [1,-1]:
 			var a := start if direction == 1 else end
 			var b := end if direction == 1 else start
@@ -26,7 +28,7 @@ func run() -> void:
 			var high := -INF
 			if path.size() >= 2:
 				game.player.move_along(path)
-				for i in 550:
+				for i in 1200:
 					await physics_frame
 					var pos: Vector3 = game.player.global_position
 					low = minf(low,pos.y)
@@ -35,7 +37,7 @@ func run() -> void:
 						break
 			var gap: float = game.player.global_position.distance_to(b)
 			print("CROSS ",a," -> ",b," points=",path.size()," heights=",low,"..",high," gap=",gap)
-			if gap > 0.65 or low < -0.10 or high < span[3]-0.12:
+			if gap > 0.65 or low < minf(start.y,end.y)-.45 or high < maxf(start.y,end.y)-.45:
 				print("FAILED PATH ",path," at ",game.player.global_position)
 				failures += 1
 	print("CROSSINGS failures=",failures)

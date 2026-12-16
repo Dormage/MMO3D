@@ -1,76 +1,443 @@
 {
-  "forest_wolf": [
-    "katana_t1",
-    "round_shield_t1"
-  ],
-  "goblin": [
-    "scimitar_t1",
-    "round_shield_t1",
-    "leather_helmet_t1",
-    "leather_tunic_t1",
-    "leather_pants_t1",
-    "leather_boots_t1",
-    "mossbound_ring_t1",
-    "thornsignet_ring_t1",
-    "veilstitch_amulet_t1"
-  ],
-  "mushroom_king": [
-    "flail_t4",
-    "tower_shield_t4",
-    "plate_helmet_t4",
-    "plate_chestplate_t4",
-    "plate_leggings_t4",
-    "plate_boots_t4",
-    "ashen_oath_ring_t4",
-    "ironroot_ring_t4",
-    "sunward_amulet_t4"
-  ],
-  "orc": [
-    "mace_t2",
-    "kite_shield_t2",
-    "mail_coif_t2",
-    "mail_hauberk_t2",
-    "mail_leggings_t2",
-    "mail_boots_t2",
-    "embercoil_ring_t2",
-    "deepdelver_ring_t2",
-    "stormglass_amulet_t2"
-  ],
-  "skeleton": [
-    "arming_sword_t1",
-    "kite_shield_t1"
-  ],
-  "golem1": [
-    "mace_t5",
-    "tower_shield_t5",
-    "plate_helmet_t5",
-    "plate_chestplate_t5",
-    "plate_leggings_t5",
-    "plate_boots_t5",
-    "ashen_oath_ring_t5",
-    "ironroot_ring_t5",
-    "sunward_amulet_t5"
-  ],
-  "golem2": [
-    "mace_t5",
-    "tower_shield_t5",
-    "plate_helmet_t5",
-    "plate_chestplate_t5",
-    "plate_leggings_t5",
-    "plate_boots_t5",
-    "ashen_oath_ring_t5",
-    "ironroot_ring_t5",
-    "sunward_amulet_t5"
-  ],
-  "golem3": [
-    "mace_t5",
-    "tower_shield_t5",
-    "plate_helmet_t5",
-    "plate_chestplate_t5",
-    "plate_leggings_t5",
-    "plate_boots_t5",
-    "ashen_oath_ring_t5",
-    "ironroot_ring_t5",
-    "sunward_amulet_t5"
-  ]
+  "veyl": {
+    "build":{"name":"Scales of Forfeit","items":["veyl_scales_t6"]},
+    "items_usable_in_combat":["veyl_scales_t6"]
+  },
+  "kharoz": {
+    "build": {"name": "Eclipsed Sun", "items": ["kharoz_disk_t6"]},
+    "items_usable_in_combat": ["kharoz_disk_t6"]
+  },
+  "ossivar": {
+    "build": {"name": "Hollow Crown", "items": ["ossivar_heart_t6"]},
+    "items_usable_in_combat": ["ossivar_heart_t6"]
+  },
+  "forest_wolf": {
+    "build": {
+      "name": "forest_wolf_kit",
+      "items": [
+        "katana_t1",
+        "round_shield_t1"
+      ]
+    },
+    "items_usable_in_combat": [
+      "katana_t1"
+    ]
+  },
+  "goblin": {
+    "build": {
+      "name": "goblin_kit",
+      "items": [
+        "scimitar_t1",
+        "round_shield_t1",
+        "leather_helmet_t1",
+        "leather_tunic_t1",
+        "leather_pants_t1",
+        "leather_boots_t1",
+        "mossbound_ring_t1",
+        "thornsignet_ring_t1",
+        "veilstitch_amulet_t1"
+      ]
+    },
+    "items_usable_in_combat": [
+      "scimitar_t1"
+    ]
+  },
+  "mushroom_king": {
+    "build": {
+      "name": "mushroom_king_kit",
+      "items": [
+        "flail_t4",
+        "tower_shield_t4",
+        "plate_helmet_t4",
+        "plate_chestplate_t4",
+        "plate_leggings_t4",
+        "plate_boots_t4",
+        "ashen_oath_ring_t4",
+        "ironroot_ring_t4",
+        "sunward_amulet_t4"
+      ]
+    },
+    "items_usable_in_combat": [
+      "flail_t4"
+    ]
+  },
+  "orc": {
+    "build": {
+      "name": "orc_kit",
+      "items": [
+        "mace_t2",
+        "kite_shield_t2",
+        "mail_coif_t2",
+        "mail_hauberk_t2",
+        "mail_leggings_t2",
+        "mail_boots_t2",
+        "embercoil_ring_t2",
+        "deepdelver_ring_t2",
+        "stormglass_amulet_t2"
+      ]
+    },
+    "items_usable_in_combat": [
+      "mace_t2"
+    ]
+  },
+  "skeleton": {
+    "build": {
+      "name": "skeleton_kit",
+      "items": [
+        "arming_sword_t1",
+        "kite_shield_t1"
+      ]
+    },
+    "items_usable_in_combat": [
+      "arming_sword_t1"
+    ]
+  },
+  "golem1": {
+    "build": {
+      "name": "golem1_kit",
+      "items": [
+        "mace_t5",
+        "tower_shield_t5",
+        "plate_helmet_t5",
+        "plate_leggings_t5",
+        "plate_boots_t5",
+        "ashen_oath_ring_t5",
+        "ironroot_ring_t5",
+        "sunward_amulet_t5"
+      ]
+    },
+    "items_usable_in_combat": [
+      "mace_t5"
+    ]
+  },
+  "golem2": {
+    "build": {
+      "name": "golem2_kit",
+      "items": [
+        "mace_t5",
+        "tower_shield_t5",
+        "plate_helmet_t5",
+        "plate_leggings_t5",
+        "plate_boots_t5",
+        "ashen_oath_ring_t5",
+        "ironroot_ring_t5",
+        "sunward_amulet_t5"
+      ]
+    },
+    "items_usable_in_combat": [
+      "mace_t5"
+    ]
+  },
+  "golem3": {
+    "build": {
+      "name": "golem3_kit",
+      "items": [
+        "mace_t5",
+        "tower_shield_t5",
+        "plate_helmet_t5",
+        "plate_leggings_t5",
+        "plate_boots_t5",
+        "ashen_oath_ring_t5",
+        "ironroot_ring_t5",
+        "sunward_amulet_t5"
+      ]
+    },
+    "items_usable_in_combat": [
+      "mace_t5"
+    ]
+  },
+  "giltwatch": {
+    "build": {
+      "name": "giltwatch_kit",
+      "items": [
+        "great_bow_t3",
+        "brookglass_ring_t3"
+      ]
+    },
+    "items_usable_in_combat": [
+      "great_bow_t3"
+    ],
+    "windup_ms": 1450,
+    "interval_ms": 3450
+  },
+  "gloomfang": {
+    "build": {
+      "name": "gloomfang_kit",
+      "items": [
+        "katana_t1"
+      ]
+    },
+    "items_usable_in_combat": [
+      "katana_t1"
+    ],
+    "windup_ms": 850,
+    "interval_ms": 2450,
+    "reach": 3.45
+  },
+  "road_breaker": {
+    "build": {
+      "name": "road_breaker_kit",
+      "items": [
+        "flail_t2",
+        "plate_helmet_t2"
+      ]
+    },
+    "items_usable_in_combat": [
+      "flail_t2"
+    ],
+    "windup_ms": 1050,
+    "interval_ms": 2480
+  },
+  "road_bowyer": {
+    "build": {
+      "name": "road_bowyer_kit",
+      "items": [
+        "recurve_bow_t2",
+        "leather_boots_t2"
+      ]
+    },
+    "items_usable_in_combat": [
+      "recurve_bow_t2"
+    ],
+    "windup_ms": 1150,
+    "interval_ms": 2350
+  },
+  "road_hexer": {
+    "build": {
+      "name": "road_hexer_kit",
+      "items": [
+        "curse_staff_t2",
+        "cloth_hood_t2"
+      ]
+    },
+    "items_usable_in_combat": [
+      "curse_staff_t2"
+    ],
+    "windup_ms": 1400,
+    "interval_ms": 2900
+  },
+  "road_knife": {
+    "build": {
+      "name": "road_knife_kit",
+      "items": [
+        "scimitar_t1",
+        "leather_helmet_t1"
+      ]
+    },
+    "items_usable_in_combat": [
+      "scimitar_t1"
+    ],
+    "windup_ms": 550,
+    "interval_ms": 1570
+  },
+  "road_warden": {
+    "build": {
+      "name": "road_warden_kit",
+      "items": [
+        "arming_sword_t2",
+        "aspis_t2",
+        "plate_helmet_t2"
+      ]
+    },
+    "items_usable_in_combat": [
+      "arming_sword_t2",
+      "aspis_t2"
+    ],
+    "windup_ms": 850,
+    "interval_ms": 2070
+  },
+  "mire_harrower": {
+    "build": {
+      "name": "mire_harrower_kit",
+      "items": [
+        "scimitar_t2"
+      ]
+    },
+    "items_usable_in_combat": [
+      "scimitar_t2"
+    ],
+    "windup_ms": 950,
+    "interval_ms": 2100
+  },
+  "bilewraith": {
+    "build": {
+      "name": "bilewraith_kit",
+      "items": [
+        "bilewraith_heart_t2"
+      ]
+    },
+    "items_usable_in_combat": [
+      "bilewraith_heart_t2"
+    ]
+  },
+  "knellwing": {
+    "build": {
+      "name": "knellwing_kit",
+      "items": [
+        "great_bow_t3"
+      ]
+    },
+    "items_usable_in_combat": [
+      "great_bow_t3"
+    ],
+    "windup_ms": 1300,
+    "interval_ms": 3100
+  },
+  "cinder_eye": {
+    "build": {
+      "name": "cinder_eye_kit",
+      "items": [
+        "loop_staff_t1"
+      ]
+    },
+    "items_usable_in_combat": [
+      "loop_staff_t1"
+    ],
+    "windup_ms": 1150,
+    "interval_ms": 2400
+  },
+  "cloudhart": {"build": {"name": "cloudhart_kit", "items": ["katana_t2"]}, "items_usable_in_combat": ["katana_t2"], "windup_ms": 750, "interval_ms": 1800, "reach": 1.8},
+  "vesper_owl": {"build": {"name": "vesper_owl_kit", "items": ["scimitar_t2"]}, "items_usable_in_combat": ["scimitar_t2"], "windup_ms": 750, "interval_ms": 1900, "reach": 2.15},
+  "spire_drake": {"build": {"name": "spire_drake_kit", "items": ["mace_t3"]}, "items_usable_in_combat": ["mace_t3"], "windup_ms": 750, "interval_ms": 2000, "reach": 1.9},
+  "tideclaw": {"build": {"name": "tideclaw_kit", "items": ["mace_t2"]}, "items_usable_in_combat": ["mace_t2"], "windup_ms": 750, "interval_ms": 2050, "reach": 1.8},
+  "aurora_ray": {"build": {"name": "aurora_ray_kit", "items": ["katana_t3"]}, "items_usable_in_combat": ["katana_t3"], "windup_ms": 750, "interval_ms": 1850, "reach": 2.1},
+  "aetherling": {
+    "build": {
+      "name": "aetherling_kit",
+      "items": [
+        "katana_t2"
+      ]
+    },
+    "items_usable_in_combat": [
+      "katana_t2"
+    ],
+    "windup_ms": 550,
+    "interval_ms": 1550
+  },
+  "ice_queen": {
+    "build": {
+      "name": "ice_queen_kit",
+      "items": [
+        "s_staff_t4",
+        "brookglass_ring_t3"
+      ]
+    },
+    "items_usable_in_combat": [
+      "s_staff_t4"
+    ],
+    "windup_ms": 950,
+    "interval_ms": 1550
+  },
+  "vampire_countess": {
+    "build": {
+      "name": "vampire_countess_kit",
+      "items": [
+        "scythe_t4"
+      ]
+    },
+    "items_usable_in_combat": [
+      "scythe_t4"
+    ],
+    "windup_ms": 850,
+    "interval_ms": 1550
+  },
+  "crystal_crocodile": {
+    "build": {
+      "name": "crystal_crocodile_kit",
+      "items": [
+        "mace_t2"
+      ]
+    },
+    "items_usable_in_combat": [
+      "mace_t2"
+    ],
+    "windup_ms": 620,
+    "interval_ms": 1550
+  },
+  "crystal_serpent": {
+    "build": {
+      "name": "crystal_serpent_kit",
+      "items": [
+        "katana_t2"
+      ]
+    },
+    "items_usable_in_combat": [
+      "katana_t2"
+    ],
+    "windup_ms": 720,
+    "interval_ms": 1550
+  },
+  "sun_scarab": {"build": {"name": "sun_scarab_kit", "items": ["mace_t2"]}, "items_usable_in_combat": ["mace_t2"], "windup_ms": 750, "interval_ms": 1950, "reach": 1.84},
+  "opal_cobra": {"build": {"name": "opal_cobra_kit", "items": ["katana_t2"]}, "items_usable_in_combat": ["katana_t2"], "windup_ms": 750, "interval_ms": 1770, "reach": 1.78},
+  "sirocco": {"build": {"name": "sirocco_kit", "items": ["curse_staff_t2"]}, "items_usable_in_combat": ["curse_staff_t2"], "windup_ms": 750, "interval_ms": 2530, "reach": 5.8},
+  "glass_stinger": {"build": {"name": "glass_stinger_kit", "items": ["scimitar_t2"]}, "items_usable_in_combat": ["scimitar_t2"], "windup_ms": 750, "interval_ms": 2140, "reach": 1.97},
+  "maw_of_dust": {"build": {"name": "maw_of_dust_kit", "items": ["mace_t3"]}, "items_usable_in_combat": ["mace_t3"], "windup_ms": 750, "interval_ms": 2260, "reach": 1.86},
+  "dune_reaver": {
+    "build": {
+      "name": "dune_reaver_kit",
+      "items": [
+        "trident_t3"
+      ]
+    },
+    "items_usable_in_combat": [
+      "trident_t3"
+    ],
+    "windup_ms": 760,
+    "interval_ms": 1550
+  },
+  "prismarch": {
+    "build": {
+      "name": "prismarch_kit",
+      "items": [
+        "prismarch_heart_t4"
+      ]
+    },
+    "items_usable_in_combat": [
+      "prismarch_heart_t4"
+    ]
+  },
+  "vesperion": {
+    "build": {
+      "name": "vesperion_kit",
+      "items": [
+        "vesperion_heart_t6"
+      ]
+    },
+    "items_usable_in_combat": [
+      "vesperion_heart_t6"
+    ]
+  },
+  "rimefang": {
+    "build": {
+      "name": "rimefang_kit",
+      "items": [
+        "rimefang_heart_t4"
+      ]
+    },
+    "items_usable_in_combat": [
+      "rimefang_heart_t4"
+    ]
+  },
+  "azure_dragon": {
+    "build": {
+      "name": "azure_dragon_kit",
+      "items": [
+        "azure_dragon_heart_t5"
+      ]
+    },
+    "items_usable_in_combat": [
+      "azure_dragon_heart_t5"
+    ]
+  },
+  "eclipse_seraph": {
+    "build": {
+      "name": "eclipse_seraph_kit",
+      "items": [
+        "eclipse_seraph_heart_t6"
+      ]
+    },
+    "items_usable_in_combat": [
+      "eclipse_seraph_heart_t6"
+    ]
+  }
 }

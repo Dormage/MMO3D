@@ -57,6 +57,34 @@
       "count": 8,
       "attack_chance": 0.0,
       "respawnSeconds": 15
+    },
+    {
+      "key": "knellwing",
+      "name": "Knellwing",
+      "glb": "res://assets/models/monsters/knellwing.glb",
+      "scale": 0.74,
+      "height": 2.31,
+      "radius": 0.49,
+      "health": 96,
+      "speed": 1.35,
+      "wander": 3,
+      "count": 15,
+      "attack_chance": 0,
+      "respawnSeconds": 15
+    },
+    {
+      "key": "vesperion",
+      "name": "Vesperion, Keeper of the Last Choir",
+      "glb": "res://assets/models/monsters/vesperion.glb",
+      "scale": 1.77,
+      "height": 8.7,
+      "radius": 1.75,
+      "health": 2400,
+      "speed": 1.1,
+      "wander": 2,
+      "count": 1,
+      "attack_chance": 0,
+      "respawnSeconds": 90
     }
   ]
 }

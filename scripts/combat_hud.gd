@@ -79,6 +79,9 @@ func _draw() -> void:
 	var hint := "Click an enemy   ·   Esc to disengage"
 	if combat.player.network:
 		hint = "1 Target   ·   J Duel   ·   Esc Disengage"
+	var work: String = combat.gathering.caption()
+	if not work.is_empty():
+		hint = work
 	_text(Vector2(38,86),hint,Color("#b9cbdb"),13)
 	if combat.target != null:
 		var enemy: PopulationActor = combat.target
@@ -236,7 +239,7 @@ func _draw_warnings(camera: Camera3D, net: Node) -> void:
 			continue
 		var cast: Dictionary = windups[actor]
 		var left: float = (cast.end-now)*.01
-		var mine: bool = cast.victim == net.self_id
+		var mine: bool = cast.victim == net.self_id or cast.key in ["eclipse_nova","shared_tithe"]
 		if left <= 0 or (not mine and actor.global_position.distance_squared_to(combat.player.global_position)>324):
 			continue
 		var progress := clampf((now-cast.start)/maxf(1,cast.end-cast.start),0,1)
@@ -251,6 +254,12 @@ func _draw_warnings(camera: Camera3D, net: Node) -> void:
 		var ability: String = "Frost Eruption" if cast.key == "rimefang" else combat.skills.definitions.get(cast.key,{}).get("name","Strike")
 		if actor.strike and cast.key == actor.species:
 			ability = actor.strike.move[0]
+		if cast.key=="shared_tithe":
+			ability = "Shared Tithe · Split the toll or escape"
+			mine = false
+		if cast.key=="eclipse_nova":
+			ability = "Eclipse Nova · Leave the circle"
+			mine = false
 		var caption := "%s%s  %.1fs" % ["On you  ·  " if mine else "",ability,left]
 		var width := maxf(154,get_theme_default_font().get_string_size(caption,HORIZONTAL_ALIGNMENT_LEFT,-1,14).x+24)
 		draw_rect(Rect2(at-Vector2(width/2,19),Vector2(width,35)),DARK)

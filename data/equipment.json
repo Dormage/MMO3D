@@ -2987,8 +2987,8 @@
         "name": "Uncommon Pickaxe",
         "stats": {
           "resource_type": "ore",
-          "gather_power": 1,
-          "gather_speed_ms": 1200
+          "gather_power": 2,
+          "gather_speed_ms": 1100
         }
       },
       "3": {
@@ -2996,8 +2996,8 @@
         "name": "Rare Pickaxe",
         "stats": {
           "resource_type": "ore",
-          "gather_power": 1,
-          "gather_speed_ms": 1200
+          "gather_power": 3,
+          "gather_speed_ms": 1000
         }
       },
       "4": {
@@ -3005,8 +3005,8 @@
         "name": "Epic Pickaxe",
         "stats": {
           "resource_type": "ore",
-          "gather_power": 2,
-          "gather_speed_ms": 1200
+          "gather_power": 4,
+          "gather_speed_ms": 900
         }
       },
       "5": {
@@ -3014,8 +3014,8 @@
         "name": "Legendary Pickaxe",
         "stats": {
           "resource_type": "ore",
-          "gather_power": 2,
-          "gather_speed_ms": 1200
+          "gather_power": 5,
+          "gather_speed_ms": 800
         }
       },
       "6": {
@@ -3023,8 +3023,8 @@
         "name": "Unique Pickaxe",
         "stats": {
           "resource_type": "ore",
-          "gather_power": 3,
-          "gather_speed_ms": 1200
+          "gather_power": 6,
+          "gather_speed_ms": 700
         }
       }
     }
@@ -3047,8 +3047,8 @@
         "name": "Uncommon Woodcutting Axe",
         "stats": {
           "resource_type": "wood",
-          "gather_power": 1,
-          "gather_speed_ms": 1200
+          "gather_power": 2,
+          "gather_speed_ms": 1100
         }
       },
       "3": {
@@ -3056,8 +3056,8 @@
         "name": "Rare Woodcutting Axe",
         "stats": {
           "resource_type": "wood",
-          "gather_power": 1,
-          "gather_speed_ms": 1200
+          "gather_power": 3,
+          "gather_speed_ms": 1000
         }
       },
       "4": {
@@ -3065,8 +3065,8 @@
         "name": "Epic Woodcutting Axe",
         "stats": {
           "resource_type": "wood",
-          "gather_power": 2,
-          "gather_speed_ms": 1200
+          "gather_power": 4,
+          "gather_speed_ms": 900
         }
       },
       "5": {
@@ -3074,8 +3074,8 @@
         "name": "Legendary Woodcutting Axe",
         "stats": {
           "resource_type": "wood",
-          "gather_power": 2,
-          "gather_speed_ms": 1200
+          "gather_power": 5,
+          "gather_speed_ms": 800
         }
       },
       "6": {
@@ -3083,8 +3083,8 @@
         "name": "Unique Woodcutting Axe",
         "stats": {
           "resource_type": "wood",
-          "gather_power": 3,
-          "gather_speed_ms": 1200
+          "gather_power": 6,
+          "gather_speed_ms": 700
         }
       }
     }

@@ -1,38 +1,55 @@
 {
+  "ruins2": [
+    {"species":"veyl","count":1,"wander":1.5,"aggro":8,"leash":22,"respawnSeconds":90},
+    {"species": "road_breaker", "count": 4, "wander": 3, "aggro": 9, "leash": 14, "respawnSeconds": 18},
+    {"species": "road_bowyer", "count": 4, "wander": 3, "aggro": 9, "leash": 14, "respawnSeconds": 18},
+    {"species": "road_hexer", "count": 4, "wander": 3, "aggro": 9, "leash": 14, "respawnSeconds": 18},
+    {"species": "road_knife", "count": 4, "wander": 3, "aggro": 9, "leash": 14, "respawnSeconds": 18},
+    {"species": "road_warden", "count": 4, "wander": 3, "aggro": 9, "leash": 14, "respawnSeconds": 18},
+    {"species":"gloomfang","count":20,"wander":2,"aggro":9,"leash":14,"respawnSeconds":18},
+    {"species":"giltwatch","count":6,"wander":3,"aggro":10,"leash":14,"respawnSeconds":18}
+  ],
+  "pines": [
+    {"species": "prismarch", "count": 1, "wander": 3.0, "aggro": 6, "leash": 22, "respawnSeconds": 60, "center": [24, 0, -4]},
+    {"species": "azure_dragon", "count": 1, "wander": 3.0, "aggro": 6, "leash": 22, "respawnSeconds": 60, "center": [-28, 0, 34]},
+    {"species": "eclipse_seraph", "count": 1, "wander": 2.0, "aggro": 6, "leash": 22, "respawnSeconds": 60, "center": [-31, 4, -36]}
+  ],
   "island": [
-    {"species": "prismarch", "count": 1, "wander": 3.0, "aggro": 6, "leash": 14, "respawnSeconds": 60, "center": [24, 0, -4]},
-    {"species": "azure_dragon", "count": 1, "wander": 3.0, "aggro": 6, "leash": 14, "respawnSeconds": 60, "center": [-28, 0, 34]},
-    {"species": "eclipse_seraph", "count": 1, "wander": 2.0, "aggro": 6, "leash": 14, "respawnSeconds": 60, "center": [-35, 4, -26]},
+    {"species": "prismarch", "count": 1, "wander": 3.0, "aggro": 6, "leash": 22, "respawnSeconds": 60, "center": [92, 12, -95]},
+    {"species": "azure_dragon", "count": 1, "wander": 3.0, "aggro": 6, "leash": 22, "respawnSeconds": 60, "center": [-93, 6, 95]},
+    {"species": "eclipse_seraph", "count": 1, "wander": 2.0, "aggro": 6, "leash": 22, "respawnSeconds": 60, "center": [-97, 10, -102]},
     {"species": "ice_queen", "count": 5, "wander": 3, "aggro": 0, "leash": 14, "respawnSeconds": 15},
-    {"species": "aetherling", "count": 8, "wander": 4, "aggro": 0, "leash": 14, "respawnSeconds": 10}
-  ],
-  "graveyard": [
-    {"species": "rimefang", "count": 1, "wander": 2.5, "aggro": 6, "leash": 14, "respawnSeconds": 60},
-    {"species": "vampire_countess", "count": 5, "wander": 3, "aggro": 0, "leash": 14, "respawnSeconds": 15},
-    {"species": "crystal_crocodile", "count": 8, "wander": 4, "aggro": 0, "leash": 14, "respawnSeconds": 15},
-    {"species": "crystal_serpent", "count": 8, "wander": 4, "aggro": 0, "leash": 14, "respawnSeconds": 15},
-    {"species": "monster02", "count": 1, "wander": 5.0, "aggro": 6, "leash": 14, "respawnSeconds": 10},
-    {"species": "rhino", "count": 1, "wander": 6.0, "aggro": 0, "leash": 14, "respawnSeconds": 10},
-    {"species": "turtle_dragon", "count": 1, "wander": 6.0, "aggro": 0, "leash": 14, "respawnSeconds": 10},
-    {"species": "wolf_boss", "count": 1, "wander": 7.0, "aggro": 6, "leash": 14, "respawnSeconds": 10},
-    {"species": "catfish", "count": 1, "wander": 5.0, "aggro": 0, "leash": 14, "respawnSeconds": 10},
-    {"species": "watcher", "count": 2, "wander": 5.0, "aggro": 6, "leash": 14, "respawnSeconds": 10},
-    {"species": "ghoul", "count": 2, "wander": 5.0, "aggro": 6, "leash": 14, "respawnSeconds": 10},
-    {"species": "swarm08", "count": 3, "wander": 7.0, "aggro": 6, "leash": 14, "respawnSeconds": 10},
-    {"species": "swarm09", "count": 2, "wander": 8.0, "aggro": 6, "leash": 14, "respawnSeconds": 10},
-    {"species": "arachnid", "count": 1, "wander": 4.0, "aggro": 6, "leash": 14, "respawnSeconds": 10}
-  ],
-  "desert": [
-    {"species": "dune_reaver", "count": 20, "wander": 3, "aggro": 0, "leash": 14, "respawnSeconds": 15},
+    {"species": "cloudhart", "count": 4, "wander": 3, "aggro": 0, "leash": 12, "respawnSeconds": 14},
+    {"species": "vesper_owl", "count": 4, "wander": 3, "aggro": 5, "leash": 12, "respawnSeconds": 14},
+    {"species": "spire_drake", "count": 4, "wander": 3, "aggro": 5, "leash": 12, "respawnSeconds": 14},
+    {"species": "tideclaw", "count": 4, "wander": 3, "aggro": 4, "leash": 12, "respawnSeconds": 14},
+    {"species": "aurora_ray", "count": 4, "wander": 3, "aggro": 4, "leash": 12, "respawnSeconds": 14},
+    {"species": "aetherling", "count": 8, "wander": 4, "aggro": 0, "leash": 14, "respawnSeconds": 10},
     {"species": "golem1", "count": 3, "wander": 4, "aggro": 0, "leash": 14, "respawnSeconds": 15},
     {"species": "golem2", "count": 3, "wander": 4, "aggro": 0, "leash": 14, "respawnSeconds": 15},
     {"species": "golem3", "count": 3, "wander": 4, "aggro": 0, "leash": 14, "respawnSeconds": 15}
   ],
+  "graveyard": [
+    {"species": "vesperion", "count": 1, "wander": 2, "aggro": 8, "leash": 22, "respawnSeconds": 90},
+    {"species": "knellwing", "count": 15, "wander": 3, "aggro": 6, "leash": 14, "respawnSeconds": 15},
+    {"species": "rimefang", "count": 1, "wander": 2.5, "aggro": 6, "leash": 22, "respawnSeconds": 60},
+    {"species": "vampire_countess", "count": 5, "wander": 3, "aggro": 0, "leash": 14, "respawnSeconds": 15},
+    {"species": "crystal_crocodile", "count": 8, "wander": 4, "aggro": 0, "leash": 14, "respawnSeconds": 15},
+    {"species": "crystal_serpent", "count": 8, "wander": 4, "aggro": 0, "leash": 14, "respawnSeconds": 15}
+  ],
+  "desert": [
+    {"species": "kharoz", "count": 1, "wander": 1.5, "aggro": 8, "leash": 22, "respawnSeconds": 90},
+    {"species": "sun_scarab", "count": 4, "wander": 3, "aggro": 0, "leash": 10, "respawnSeconds": 14},
+    {"species": "opal_cobra", "count": 4, "wander": 3, "aggro": 4, "leash": 10, "respawnSeconds": 14},
+    {"species": "sirocco", "count": 4, "wander": 3, "aggro": 6, "leash": 10, "respawnSeconds": 14},
+    {"species": "glass_stinger", "count": 4, "wander": 3, "aggro": 5, "leash": 10, "respawnSeconds": 14},
+    {"species": "maw_of_dust", "count": 4, "wander": 3, "aggro": 4, "leash": 10, "respawnSeconds": 14},
+    {"species": "dune_reaver", "count": 20, "wander": 3, "aggro": 0, "leash": 14, "respawnSeconds": 15}
+  ],
   "wetlands": [
-    {"species": "rhino", "count": 3, "wander": 6.0, "aggro": 0, "leash": 14, "respawnSeconds": 10},
-    {"species": "turtle_dragon", "count": 3, "wander": 6.0, "aggro": 0, "leash": 14, "respawnSeconds": 10},
-    {"species": "catfish", "count": 3, "wander": 5.0, "aggro": 0, "leash": 14, "respawnSeconds": 10},
-    {"species": "swarm08", "count": 3, "wander": 7.0, "aggro": 6, "leash": 14, "respawnSeconds": 10},
-    {"species": "arachnid", "count": 3, "wander": 4.0, "aggro": 6, "leash": 14, "respawnSeconds": 10}
+    {"species":"ossivar","count":1,"wander":1.5,"aggro":11,"leash":22,"respawnSeconds":90},
+    {"species": "bilewraith", "count": 20, "wander": 3, "aggro": 6, "leash": 14, "respawnSeconds": 15},
+    {"species": "mire_harrower", "count": 20, "wander": 3, "aggro": 6, "leash": 14, "respawnSeconds": 15},
+    {"species": "cinder_eye", "count": 20, "wander": 3, "aggro": 6, "leash": 14, "respawnSeconds": 15}
   ]
 }

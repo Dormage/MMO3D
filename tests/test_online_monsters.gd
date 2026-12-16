@@ -39,7 +39,7 @@ func run() -> void:
 		for frame in observer.monsters.frames:
 			if not seen.has(frame.tick):
 				continue
-			if seen[frame.tick] != frame.entries or frame.entries.size() != 15:
+			if seen[frame.tick] != frame.entries or frame.entries.size() != 61:
 				return fail("Mismatched regional population")
 			if first.is_empty():
 				first = frame.entries
@@ -47,7 +47,7 @@ func run() -> void:
 				if first[id].point != frame.entries[id].point:
 					moved = true
 			matched = maxi(matched,frame.tick)
-	if not moved or matched == 0 or client.monsters.actors.size() != 15:
+	if not moved or matched == 0 or client.monsters.actors.size() != 61:
 		return fail("Missing synchronized movement")
 	for actor in client.monsters.actors.values():
 		if actor.is_physics_processing():

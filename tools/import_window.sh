@@ -9,6 +9,8 @@ cleanup() {
 }
 trap cleanup EXIT
 cp scripts/splash.gd "$tmp/"
+mkdir -p "$tmp/shaders"
+cp shaders/loading_magic.gdshader "$tmp/shaders/"
 cat > "$tmp/project.godot" <<'PROJECT'
 config_version=5
 [application]

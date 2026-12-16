@@ -23,6 +23,8 @@ The launchers use the downloaded Linux binary in `~/Downloads`, then `godot` on 
 
 Run `./server/run.sh --online` from the MMO3D2 root. Wait for the WebSocket startup message, then launch one or more game windows in separate terminals.
 
+The server also starts a loopback-only dashboard and prints its URL in the server log. Open the reported `http://localhost:9090/admin` link to review event performance, online players, character records, saved inventory, equipment, quest flags and live monster locations. The dashboard can create test accounts, grant items, adjust gold and edit item-tier names and stats in `data/equipment.json`. Inventory changes are persisted and appear in the action log and gold ledger. Item catalog edits take effect on the server immediately. Restart game clients to reload item names and stat text from their local data file. If port 9090 is already in use, the dashboard chooses the next available port through 9100. Set `-Dmmo.dashboard.port=9090` to choose another starting port.
+
 ```sh
 ./run_game.sh --online
 ./run_game.sh --online --region=wetlands
@@ -89,11 +91,11 @@ ZONE_UPDATE (0x8501) sends the region code and three positions in signed i32 mil
 
 ### Online monsters
 
-The server reads [monsters.json](monsters.json) at startup. Floating Island has 16 slots, Graveyard 37, Living Wetlands 15 and the Ashkari Bazaar outskirts 29. Townsfolk still spawn locally.
+The server reads [monsters.json](monsters.json) at startup. Floating Island has 45 slots, Graveyard 38, Living Wetlands 61, Second City 47 and the Ashkari Bazaar outskirts 41. Service NPCs are placed locally. The borrowed ambient crowds have been retired.
 
 Each group sets its live count, wander distance, aggro radius, leash and respawn delay. Zero aggro means passive. [Authored sites](../data/monster_sites.json) are [X, Z] pairs in metres shared with offline Godot. The server resolves height on the exported reachable floor and reserves distinct homes before placing procedural groups. Unlisted groups use a [X, height, Z] center or a deterministic reachable area. Restart the server after changing the rosters or sites. Each pool needs more sites than live slots.
 
-Reavers and all three golem variants share the dunes southeast of the south gate. Ice Queens occupy the southern island, Aetherlings the north. The Graveyard has Rimefang to the northwest, vampires west, serpents northeast and crocodiles south.
+Reavers live southeast of the Bazaar south gate. Kharoz guards the east dunes. The Bazaar ramparts and gate approaches exclude monster routes, targets and knockback. All three golem variants live on Floating Island. Ice Queens occupy the southern island, Aetherlings the north. The Graveyard has Rimefang to the northwest, vampires west, serpents northeast and crocodiles south.
 
 The simulation picks a random free home per life. Monsters wander on navigation edges, follow nearby players in their region and return home when the target leaves or breaks leash. A lethal server hit retires the life ID before rolling rewards. The slot stays empty through cooldown and the next life gets a new ID. Restarting the process repopulates the maps. Clients cannot submit damage, death or reward rolls.
 
@@ -101,7 +103,9 @@ MONSTER_SNAPSHOT (0x8108) sends a shared regional roster at 10 Hz and on entry. 
 
 ### Online combat
 
-The server uses the 3D equipment and ability catalogs. [Monster builds](monster_builds.json) carry over the 2D wolf, goblin, orc and three golem loadouts with reduced health and defense for the Bazaar outskirts. Skeleton uses the base skeleton build and Mushroom King uses the heavy fungus build. Other creatures keep their 3D health and attack profiles. The server prioritizes a ready weapon skill for equipped monsters, then uses their basic attack.
+[Monster builds](monster_builds.json) follow the 2D convention. Each species has a named `build`. Its `items` array supplies passive stats and the weapon basic attack. Use tiered keys from [equipment](../data/equipment.json), such as `katana_t3`. List equipped items in `items_usable_in_combat` in priority order to enable their active skills. The server checks range, silence and cooldowns before falling back to the basic attack. The active list supports combat weapons, Aspis shield slam and [monster-only hearts](monster_items.json). Other equipment contributes stats. Changing a tier requires updating both lists for an active item. Restart the server after editing.
+
+Hearts occupy the weapon slot. They define the creature's own attack, base power, reach, windup and interval, with optional area events, enrage timings and on-hit status stacks. They live outside the player item catalog and cannot enter player inventories, recipes or loot. Normal builds may override windup and interval in milliseconds to match their authored animation. Species keep their own visual effects and base HP.
 
 Click a monster or use **1** to choose a nearby target. Auto attacks continue while the server has a valid target. Use **2–7** for the equipped weapon, off-hand, helmet, chest, leg and boot abilities. **Esc** disengages. Manual movement cancels combat pursuit and casting. Use **L** near defeated enemies to collect loot. The killing character receives the private drops, including Hunter quest materials. Three seconds after a PvE defeat, the character returns to the current region landing.
 
@@ -110,6 +114,20 @@ Press **J** near another character to challenge the nearest player. **F6** accep
 The simulation uses 10 ms ticks and evaluates combat every five ticks. ATTACK_TARGET_REQUEST (0x0401) carries a signed i32 monster ID, zero to disengage or a negative character ID for an active duel opponent. USE_GEAR_SKILL_REQUEST (0x0405) carries a u8 slot and two signed i16 facing components for directional movement. DUEL_REQUEST (0x0407) carries an i32 opponent ID. DUEL_RESPONSE (0x0408) adds a u8 acceptance flag. Only the server selects the ability from the authenticated inventory, checks range and navigation, resolves hits, advances effects, awards drops and starts respawns.
 
 COMBAT_UPDATE (0x8401) carries UTF-8 JSON with regional HP, targets, casts, timed effects and presentation events plus personal cooldown and invitation state. Large updates use ordered COMBAT_FRAGMENT (0x840F) prefixes. The client uses its movement clock for playback. HP and remaining restart-safe cooldown and revival deadlines are saved with movement in SQLite. Current targets, casts and temporary effects do not persist across logout.
+
+### Ossivar, the Hollow King
+
+One Ossivar guards the Rib Court in Living Wetlands. His T6 Hollow Heart in [monster items](monster_items.json) controls Marrow Requiem, its faster second phase and Bone Prison. At two-thirds HP, one-third HP and the final point of HP, he traps the attacker. The ribs take half a second to form. Before seven seconds elapse a different living player must land a direct damaging hit on Ossivar. Periodic damage cannot release the prisoner. Failure restores the boss to full health. He respawns after 90 seconds at one of three positions beneath the arches. Standard private loot goes to the finisher.
+
+Run `sh server/test.sh` for spawn coverage and a simulated solo attempt followed by a T6 pair fight. To check the visuals over loopback, run the compiled RoadEncounter test fixture from server/ with `--court`. Launch two Godot instances with `--script tests/test_ossivar_live.gd -- --region=wetlands --server=127.0.0.1:18764` and add `--observer` to the second. Compare the three CAGE lines and COURT_OK attack ticks.
+
+### Mining and woodcutting
+
+Equip a pickaxe or woodcutting axe and click a marked resource. Esc cancels. Use **L** near the drop to collect. Each of Floating Island, Living Wetlands and Graveyard has 10 live nodes per kind drawn from 18 sites per kind. Edit [gathering](../data/gathering.json) to adjust counts, cooldown and sites. Coordinates are [x, height, z] in millimetres. Keep at least one spare reachable site per kind.
+
+GATHER_RESOURCE_REQUEST (0x0403) carries one signed i32 resource handle. The server paths to the node, checks line of sight and reserves it on arrival. COMBAT_UPDATE includes the active resource handles, site indices, health, worker and swing ticks. Each valid contact removes one of ten HP. The final hit saves a private ground drop for the finisher. After 25 seconds a fresh handle appears at another free site. Node progress resets on server restart.
+
+In the equipment catalog, `gather_speed_ms` is the swing interval and `gather_power` increases the maximum stack to 2 + power. The crafting bench makes T2–T6 tools from wood logs and iron ore. Run `sh server/test.sh` from the project root for simulation coverage. For multiplayer use the RoadEncounter fixture with `--gather` and two Godot instances running `tests/test_gather_live.gd` with `-- --region=island --server=127.0.0.1:18764 --gather`, adding `--observer` to the second.
 
 ### Movement protocol
 
@@ -207,3 +225,35 @@ done
 ```
 
 Check for FIGHT_OK and any script errors. The duel checks movement cancellation, enemy interruption, stun and a three-metre push. Rimefang’s Frost Eruption checks the same windup and release tick on both connections. During the one-second windup, leave the 3.35 m circle or interrupt the cast. At release, each living player in range with clear line of sight takes one mitigated hit. The island boss runs exercise longsword and great bow combinations. Start with fresh fixtures for repeatable starting positions and cooldowns.
+
+### Flying Islands multiplayer regression
+
+After running `sh server/test.sh`, start the isolated loopback fixture from the server directory with
+`. ./deps.sh && java -cp "$CP" com.example.mmo.server.RoadEncounter --sky`.
+Run two Godot instances from the project root using
+`--headless --script tests/test_sky_live.gd -- --region=island --server=127.0.0.1:18764`.
+Append `--observer` to the second instance. Capture stdout separately in player.log and observer.log.
+Both clients should print SKY_OK after the final 60-second wave. Run
+`python3 tests/compare_sky_live.py player.log observer.log` to compare the logs.
+The fixture moves two test characters between encounters and triggers all 45 deaths together
+through the server event hook. Only the first client initiates combat with the passive Cloudhart.
+
+For the Bazaar encounter use the same commands with RoadEncounter `--desert`
+and Godot `-- --region=desert --desert --server=127.0.0.1:18764` on both clients.
+Sun Scarabs retaliate when attacked. The other four new species engage on approach.
+Both witnesses retreat into town after the last pack. The clients check the walls and dropped targets before the fixture clears all 41 monsters. Expect DESERT_OK after the 40 regular monsters and Kharoz return. The boss respawns last at 90 seconds.
+
+### Kharoz duo encounter
+
+Start the same fixture with `--king` instead of `--desert`. From the project root launch
+`godot --headless --script tests/test_kharoz_live.gd -- --region=desert --server=127.0.0.1:18764`
+in two terminals, appending `--observer` to the second command. Both characters fight.
+Capture both stdout and stderr separately for each client, including shutdown, then run
+`python3 tests/compare_sky_live.py --king player.log observer.log` to check seals, contacts and resource cleanup.
+The solo lock and timeout recovery are covered separately by KharozTest in server/test.sh.
+
+### Veyl, the Debt Collector
+
+Veyl respawns 90 seconds after death at one of three sites southwest of Second City's south gate, by the shrine. Usurer’s Chain restores half the damage dealt outside a contract. Shared Tithe splits 224 base power evenly among living players in the circle before individual mitigation. Leave the circle or share the hit. At two-thirds health, one-third and 1 HP a second living player must hit Veyl directly within 6.5 seconds. Losing the contract holder or letting the timer expire restores Veyl to full health.
+
+Use the Kharoz duo procedure with RoadEncounter `--debt` and client arguments `-- --region=ruins2 --debt --server=127.0.0.1:18764`. Keep `--observer` on the second client. The same `--king` log check handles both encounters.

@@ -7,6 +7,7 @@ import com.google.gson.*;
 
 import java.nio.file.*;
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.sql.SQLException;
 import java.util.*;
 
@@ -16,11 +17,48 @@ public final class InventoryService {
     private static final Set<String> ONE_HAND = Set.of("arming_sword","katana","scimitar","waraxe","flail","mace");
     private static final int BAG = 28, BANK = 45;
     private static final JsonObject GOODS = read("inventory.json");
-    static final JsonObject GEAR = read("../data/equipment.json");
+    public static final JsonObject GEAR = read("../data/equipment.json");
 
     static JsonObject read(String path) {
         try { return JsonParser.parseString(Files.readString(Path.of(path))).getAsJsonObject(); }
         catch (IOException e) { throw new IllegalStateException("Missing server catalog " + path, e); }
+    }
+
+    public static synchronized void editGearTier(String key,int tier,String name,JsonObject stats) throws IOException {
+        if (key==null || !GEAR.has(key) || tier<1 || tier>6 || name==null || name.isBlank() || name.length()>100)
+            throw new IllegalArgumentException("Choose a valid item, tier and name.");
+        var current=GEAR.getAsJsonObject(key).getAsJsonObject("tiers").getAsJsonObject(Integer.toString(tier));
+        if (current==null) throw new IllegalArgumentException("That item tier does not exist.");
+        var allowed=current.getAsJsonObject("stats");
+        var nextStats=new JsonObject();
+        if(allowed.has("resource_type")) nextStats.add("resource_type",allowed.get("resource_type"));
+        for(var entry:stats.entrySet()) {
+            if(entry.getKey().equals("resource_type") && allowed.has("resource_type")) continue;
+            if (!allowed.has(entry.getKey()) || !entry.getValue().isJsonPrimitive()
+                    || !entry.getValue().getAsJsonPrimitive().isNumber())
+                throw new IllegalArgumentException("Unknown item stat: "+entry.getKey());
+            double numeric=entry.getValue().getAsDouble();
+            if (!Double.isFinite(numeric) || numeric!=Math.rint(numeric))
+                throw new IllegalArgumentException("Item stats must be whole numbers.");
+            int value=(int)numeric;
+            if (value < -1000 || value > 10000) throw new IllegalArgumentException("Item stat is outside the supported range.");
+            nextStats.addProperty(entry.getKey(),value);
+        }
+        if(allowed.has("resource_type") && (!nextStats.has("gather_speed_ms") || !nextStats.has("gather_power")
+                || nextStats.get("gather_speed_ms").getAsInt()<400 || nextStats.get("gather_speed_ms").getAsInt()>5000
+                || nextStats.get("gather_power").getAsInt()<1 || nextStats.get("gather_power").getAsInt()>96))
+            throw new IllegalArgumentException("Tool swing must be 400–5000 ms and power 1–96.");
+        var disk=JsonParser.parseString(Files.readString(Path.of("../data/equipment.json"))).getAsJsonObject();
+        var diskTier=disk.getAsJsonObject(key).getAsJsonObject("tiers").getAsJsonObject(Integer.toString(tier));
+        diskTier.addProperty("name",name.strip());
+        diskTier.add("stats",nextStats);
+        Path target=Path.of("../data/equipment.json").toAbsolutePath();
+        Path temp=target.resolveSibling("equipment.json.tmp");
+        Files.writeString(temp,new GsonBuilder().setPrettyPrinting().create().toJson(disk)+System.lineSeparator(),StandardCharsets.UTF_8);
+        try { Files.move(temp,target,StandardCopyOption.REPLACE_EXISTING,StandardCopyOption.ATOMIC_MOVE); }
+        catch (AtomicMoveNotSupportedException unsupported) { Files.move(temp,target,StandardCopyOption.REPLACE_EXISTING); }
+        current.addProperty("name",name.strip());
+        current.add("stats",nextStats.deepCopy());
     }
 
     record Item(long uid, String key, int tier, int count, int definition) {
@@ -53,6 +91,7 @@ public final class InventoryService {
     private final PlayerStore store;
     private Bag state;
     private Auction.Settlement settlement;
+    private String auditReason = "inventory_updated";
 
     Auction.Settlement takeSettlement() {
         var result = settlement;
@@ -68,7 +107,7 @@ public final class InventoryService {
         reload();
     }
 
-    private void reload() throws SQLException {
+    private static Bag starter() {
         var seed = new Bag();
         seed.slots.put("main_hand", seed.mint("arming_sword", 1, 1));
         for (var entry : GOODS.getAsJsonArray("starter")) {
@@ -77,7 +116,16 @@ public final class InventoryService {
                     row.get(1).getAsInt(), row.size() == 3 ? row.get(2).getAsInt() : 1));
         }
 
-        state = JSON.fromJson(store.inventory(id, JSON.toJson(seed)), Bag.class);
+        return seed;
+    }
+
+    private void reload() throws SQLException {
+        state = JSON.fromJson(store.inventory(id, JSON.toJson(starter())), Bag.class);
+    }
+
+    // Previewing a new character must not create an inventory or enter the world.
+    static Map<String,Item> preview(String snapshot) {
+        return equipment(snapshot == null ? starter() : JSON.fromJson(snapshot, Bag.class));
     }
 
     public String snapshot(String message) {
@@ -89,6 +137,10 @@ public final class InventoryService {
     }
 
     public Map<String,Item> equipment() {
+        return equipment(state);
+    }
+
+    private static Map<String,Item> equipment(Bag state) {
         var gear = new TreeMap<String,Item>();
         state.slots.forEach((slot,item) -> { if (!numbered(slot, BAG)) gear.put(slot,item); });
         return gear;
@@ -96,10 +148,14 @@ public final class InventoryService {
 
     void defeat(String species,Point point,Point anchor) throws SQLException {
         var next=copy();
+        auditReason = "monster_loot";
         var items=new ArrayList<Item>();
         var random=java.util.concurrent.ThreadLocalRandom.current();
         int gold=5;
         switch(species) {
+            case "veyl" -> gold=235;
+            case "kharoz" -> { gold=155; items.add(next.mint("solar_thread",6,1)); }
+            case "ossivar" -> { gold=160; items.add(next.mint("hollow_moon_ring",6,1)); }
             case "prismarch" -> { gold=45; items.add(next.mint("prism_shard",4,1)); items.add(next.mint("hollow_moon_ring",4,1)); }
             case "azure_dragon" -> { gold=70; items.add(next.mint("azure_scale",5,1)); items.add(next.mint("stormglass_amulet",5,1)); }
             case "eclipse_seraph" -> { gold=120; items.add(next.mint("solar_thread",6,1)); items.add(next.mint("sunward_amulet",6,1)); }
@@ -143,6 +199,7 @@ public final class InventoryService {
             require(cmd != null && cmd.action != null && cmd.src != null && cmd.dest != null && cmd.key != null,
                     "Invalid request.");
             require(cmd.rev != null && cmd.rev == state.rev, "Bag changed. Try again.");
+            auditReason = cmd.action;
             if (cmd.action.startsWith("auction_")) {
                 require(world.nearService(id,104), "Move closer to the auctioneer.");
                 settlement = store.auction.transaction(tx -> new Auction(tx,id).execute(cmd));
@@ -162,7 +219,40 @@ public final class InventoryService {
     }
 
     public void expire() throws SQLException {
-        if (expired()) commit(copy());
+        if (expired()) { auditReason = "expire_drops"; commit(copy()); }
+    }
+
+    public String adminGiveItem(String key,int tier,int count) {
+        try {
+            var next=copy();
+            require(count>0 && count<=99,"Quantity must be between 1 and 99.");
+            store(next.slots,next.mint(key,tier,count),BAG);
+            auditReason="admin_give_item";
+            commit(next);
+            return "";
+        } catch (IllegalArgumentException | SQLException error) { return error.getMessage(); }
+    }
+
+    public String adminAdjustGold(long amount) {
+        try {
+            require(amount!=0 && amount>=-1_000_000_000L && amount<=1_000_000_000L,
+                    "Gold adjustment must be between 1 and 1,000,000,000.");
+            var next=copy();
+            require(next.gold+amount>=0 && (amount<=0 || next.gold<=Long.MAX_VALUE-amount),
+                    "Gold balance is outside the supported range.");
+            next.gold+=amount;
+            auditReason="admin_adjust_gold";
+            commit(next);
+            return "";
+        } catch (IllegalArgumentException | SQLException error) { return error.getMessage(); }
+    }
+
+    void gather(String key,int amount,Point point) throws SQLException {
+        var next=copy();
+        var item=next.mint(key,1,amount);
+        next.drops.put(++next.serial,new Drop(item,world.snapshot(id).region(),point,point,System.currentTimeMillis()+90000,0));
+        auditReason="gather_"+key;
+        commit(next);
     }
 
     private Bag copy() {
@@ -176,7 +266,7 @@ public final class InventoryService {
         next.rev++;
         String encoded = JSON.toJson(next);
         require(encoded.length() <= 60000, "Wait for drops to expire or cancel an order.");
-        if (!store.saveInventory(id, state.rev, encoded)) {
+        if (!store.saveInventory(id, state.rev, encoded,auditReason)) {
             reload();
             throw new IllegalArgumentException("Bag changed. Try again.");
         }

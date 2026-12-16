@@ -2,11 +2,15 @@ extends Node3D
 ## Single-player island encounter. World nodes and timers belong to this region.
 const Hud := preload("res://scripts/combat_hud.gd")
 const LEASH := 30.0
+const BOSSES := ["prismarch","azure_dragon","eclipse_seraph","rimefang","vesperion","ossivar","kharoz","veyl"]
+const BOSS_LEASH := 36.0
 var player: CharacterBody3D
 var camera: Camera3D
 var nav: Node3D
 var hud: Control
 var target: PopulationActor
+var _ambushed := false
+var _scan_delay := 0.0
 var health := 500
 var maximum := 500
 var skills: RefCounted
@@ -14,6 +18,7 @@ var defense := 10
 var reach := 1.65
 var drops: Array[Node3D] = []
 var catalog: Dictionary
+var gathering := preload("res://scripts/gathering.gd").new()
 var _pending := false
 var _retaliation := 0.0
 var _windup := 0.0
@@ -44,6 +49,7 @@ func _ready() -> void:
 	drops = get_parent().loot_view.drops
 	RegionState.inventory.feedback.connect(hud.notify)
 	layer.add_child(hud)
+	add_child(gathering)
 	_refresh_stats()
 
 
@@ -66,7 +72,7 @@ func enemy_at(point: Vector2) -> PopulationActor:
 	var origin := camera.project_ray_origin(point)
 	var ray := PhysicsRayQueryParameters3D.create(origin, origin + camera.project_ray_normal(point) * 800.0, 7)
 	ray.exclude = [player.get_rid()]
-	var hit := get_world_3d().direct_space_state.intersect_ray(ray)
+	var hit: Dictionary = get_parent().pick_world(ray)
 	var actor := hit.get("collider") as PopulationActor
 	if actor != null and actor.is_in_group("island_enemies") and actor.health > 0:
 		return actor
@@ -76,6 +82,9 @@ func enemy_at(point: Vector2) -> PopulationActor:
 func click(point: Vector2) -> bool:
 	if health <= 0:
 		return true
+	if gathering.click(point):
+		return true
+	gathering.stop_local()
 	var enemy := enemy_at(point)
 	if enemy == null:
 		return false
@@ -98,6 +107,7 @@ func select_nearest() -> void:
 
 
 func select_enemy(enemy: PopulationActor) -> void:
+	_ambushed = false
 	if enemy == target:
 		return
 	cancel()
@@ -110,7 +120,25 @@ func select_enemy(enemy: PopulationActor) -> void:
 	skills.buffs.erase("stealth")
 
 
+var _pack: Dictionary = {}
+
+func move_requested() -> void:
+	# Moving ends our attack, not the enemy's pursuit, pack or windup.
+	if is_instance_valid(target) and (_ambushed or target.engaged):
+		gathering.stop_local()
+		skills.interrupt()
+		_pending = false
+		_ambushed = true
+	else:
+		cancel()
+
 func cancel() -> void:
+	gathering.stop_local()
+	for mate in _pack:
+		if is_instance_valid(mate):
+			mate.strike.stop_cast()
+			mate.disengage()
+	_pack.clear()
 	skills.interrupt()
 	skills.debuffs.clear()
 	if is_instance_valid(target):
@@ -120,8 +148,10 @@ func cancel() -> void:
 		if target.frost:
 			target.frost.stop_cast()
 		target.disengage()
-		player.cancel_path()
+		if not _ambushed:
+			player.cancel_path()
 	target = null
+	_ambushed = false
 	_pending = false
 	_windup = 0.0
 
@@ -131,12 +161,33 @@ func _clear_sight(a: Vector3, b: Vector3) -> bool:
 	return get_world_3d().direct_space_state.intersect_ray(ray).is_empty()
 
 
+var sun_left := 0.
+var sun_boss: PopulationActor
+var prison_left := 0.0
+var prison_boss: PopulationActor
+
 func _physics_process(delta: float) -> void:
+	if sun_left>0:
+		sun_left-=delta
+		if sun_left<=0 and is_instance_valid(sun_boss):
+			sun_boss.strike.sun_seal(false)
+			sun_boss.health=sun_boss.base_health
+			hud.notify("Veyl collected the debt." if sun_boss.species=="veyl" else "The eclipse restored Kharoz.",2.)
+	if prison_left > 0:
+		prison_left -= delta
+		if prison_left <= 0:
+			preload("res://scripts/bone_prison.gd").show_on(player,false)
+			player.bone_bound = false
+			if is_instance_valid(prison_boss):
+				prison_boss.health = prison_boss.base_health
+				prison_boss.max_health = prison_boss.base_health
+			cancel()
+		return
 	if player.inspection_freeze:
 		return
 	var moving := not get_tree().has_group("rpg_modal") and (Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_D))
-	if moving and (target != null or not skills.casting.is_empty()):
-		cancel()
+	if moving and not _ambushed and (target != null or not skills.casting.is_empty()):
+		move_requested()
 	skills.update(delta)
 	if health <= 0:
 		_revive -= delta
@@ -145,6 +196,19 @@ func _physics_process(delta: float) -> void:
 			player.revive_at(_spawn)
 			hud.notify("Returned to the landing")
 		return
+	if target == null and RegionState.current_id()=="ruins2" and not skills.stacks("stealth"):
+		_scan_delay -= delta
+		if _scan_delay <= 0:
+			_scan_delay = .25
+			var nearest := 9.0
+			for enemy: PopulationActor in get_tree().get_nodes_in_group("island_enemies"):
+				var distance := player.global_position.distance_to(enemy.global_position)
+				if enemy.health > 0 and distance < nearest and _clear_sight(player.global_position,enemy.global_position):
+					target = enemy
+					nearest = distance
+			if target:
+				_ambushed = true
+				_retaliation = .45
 	if target == null:
 		_rest += delta
 		if _rest >= 1.0:
@@ -156,16 +220,25 @@ func _physics_process(delta: float) -> void:
 		return
 	var here := player.global_position
 	var there := target.global_position
-	if here.distance_to(target._home) > LEASH or there.distance_to(target._home) > LEASH:
+	var limit := 14.0 if target.species.begins_with("road_") or target.species in ["gloomfang","giltwatch"] else LEASH
+	if target.species in BOSSES:
+		limit = BOSS_LEASH
+	# Match the server's Bazaar safe area during local pursuit.
+	var safe := RegionState.current_id()=="desert" and absf(here.x)<=52.25 and here.z>=-52.25 and here.z<=55.25
+	if safe or here.distance_to(target._home) > limit or there.distance_to(target._home) > limit:
 		cancel()
 		hud.notify("Out of range")
 		return
 	var gap := here.distance_to(there) - target.body_radius
 	var visible_enemy := gap <= maxf(reach, target.attack_reach) and _clear_sight(here, there)
 	var clear := gap <= reach and visible_enemy
-	if target.engaged or clear:
+	if _ambushed or target.engaged or clear:
+		if target.species == "gloomfang":
+			_pack_turn(delta,here)
+			if health <= 0:
+				return
 		_enemy_turn(delta, gap, visible_enemy)
-		if health <= 0:
+		if health <= 0 or _ambushed:
 			return
 	if not skills.casting.is_empty():
 		return
@@ -218,6 +291,51 @@ func _approach(delta: float, here: Vector3, there: Vector3) -> void:
 		hud.notify("No path to target")
 
 
+func _receive_hit(damage: int, source: PopulationActor = null) -> void:
+	var loss: int = skills.incoming(damage)
+	if source and source.species=="veyl" and not source.strike.local_nova and sun_left<=0:
+		source.health = mini(source.max_health,source.health+floori(mini(health,loss)*.5))
+	health = maxi(0, health - loss)
+	hud.number(player.global_position + Vector3.UP * 2.0, loss, true)
+	if health == 0:
+		cancel()
+		player.fall_in_battle()
+		_revive = 3.0
+		hud.notify("Defeated  ·  Returning to the landing", 3.0)
+
+
+func _pack_turn(delta: float, here: Vector3) -> void:
+	if _pack.is_empty() and not target.spawn_pool.is_empty():
+		for mate: PopulationActor in get_tree().get_nodes_in_group("island_enemies"):
+			if mate != target and mate.species == "gloomfang" and mate.spawn_pool == target.spawn_pool:
+				_pack[mate] = Vector2(.7+.24*_pack.size(),0)
+	for mate: PopulationActor in _pack:
+		if mate.health <= 0 or here.distance_to(mate._home)>14 or mate.global_position.distance_to(mate._home)>14:
+			if mate.engaged:
+				mate.strike.stop_cast()
+				mate.disengage()
+			_pack[mate] = Vector2(.7,0)
+			continue
+		var timer: Vector2 = _pack[mate]
+		var close := here.distance_to(mate.global_position)<=mate.attack_reach+mate.body_radius and _clear_sight(here,mate.global_position)
+		mate.pursue(here,close or timer.y>0)
+		timer.x -= delta
+		if timer.y>0:
+			timer.y -= delta
+			if timer.y<=0:
+				if close:
+					mate.strike.release(mate.strike.impact,player)
+					_receive_hit(mate.attack_damage)
+					if health<=0:
+						return
+				else:
+					mate.strike.stop_cast()
+		elif close and timer.x<=0:
+			mate.strike.begin_local(player)
+			timer = Vector2(mate.attack_interval,mate.impact_delay)
+		_pack[mate] = timer
+
+
 func _enemy_turn(delta: float, gap: float, clear: bool) -> void:
 	var close := gap <= target.attack_reach and clear
 	if skills.stacks("bonk_stun") + skills.stacks("aspis_stun") > 0:
@@ -236,23 +354,28 @@ func _enemy_turn(delta: float, gap: float, clear: bool) -> void:
 		if _windup <= 0.0 and target.frost:
 			target.frost.release(100)
 		if _windup <= 0.0 and target.strike:
-			if close:
+			if target.species in ["kharoz","veyl"] and target.strike.local_nova:
+				close = clear and gap<=6.
+			if close or target.species == "vesperion" or target.strike.local_nova:
 				target.strike.release(target.strike.impact,player)
 			else:
 				target.strike.stop_cast()
 		if _windup <= 0.0 and close:
-			var loss: int = skills.incoming(target.attack_damage)
-			health = maxi(0, health - loss)
-			hud.number(player.global_position + Vector3.UP * 2.0, loss, true)
-			if health == 0:
-				cancel()
-				player.fall_in_battle()
-				_revive = 3.0
-				hud.notify("Defeated  ·  Returning to the landing", 3.0)
+			_receive_hit(target.attack_damage,target)
 	elif close and _retaliation <= 0.0:
+		if target.species == "vesperion":
+			var furious := target.health*2 <= target.base_health
+			target.impact_delay = 1.65 if furious else 2.15
+			target.attack_interval = 3.65 if furious else 5.2
 		if target.frost:
 			target.frost.begin_local()
 		elif target.strike:
+			if target.species in ["kharoz","veyl"]:
+				target.strike.local_nova = target.strike.role=="attack" and target.strike.start>=0
+				target.impact_delay = 2. if target.strike.local_nova else 1.55
+				target.attack_damage = 118 if target.strike.local_nova else 98
+				if target.species=="veyl":
+					target.attack_damage = 224 if target.strike.local_nova else 92
 			target.strike.begin_local(player)
 		else:
 			target.combat_pose("attack", target.attack_duration)
@@ -261,6 +384,26 @@ func _enemy_turn(delta: float, gap: float, clear: bool) -> void:
 
 
 func _hit(damage: int, hit_index := 0) -> void:
+	if prison_left > 0:
+		return
+	if target.species in ["kharoz","veyl"] and target.health-damage<=target.base_health*2./3:
+		if sun_left<=0:
+			target.health=floori(target.base_health*2./3)
+			sun_boss=target
+			sun_left=6.5
+			target.strike.sun_seal(true)
+			hud.notify("Bring an ally online to break the contract" if target.species=="veyl" else "Sun Seal · Bring an ally online to break the seal",6.5)
+		return
+	if target.species == "ossivar" and target.health-damage <= target.base_health*2.0/3:
+		prison_boss = target
+		target.health = floori(target.base_health*2.0/3)
+		prison_left = 7.0
+		player.cancel_path()
+		player.stop_skill()
+		player.bone_bound = true
+		preload("res://scripts/bone_prison.gd").show_on(player,true)
+		hud.notify("Bone Prison  ·  Bring an ally online to break the seal",7.0)
+		return
 	var was_eclipsed := target.eclipsed()
 	target.health = maxi(0, target.health - damage)
 	if target.eclipsed() and not was_eclipsed:

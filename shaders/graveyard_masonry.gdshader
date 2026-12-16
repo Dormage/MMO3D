@@ -14,6 +14,8 @@ void fragment(){
 	float mortar=smoothstep(0.39,0.51,max(edge.x,edge.y));
 	float shade=fract(sin(dot(floor(tile),vec2(23.23,71.19)))*8452.32);
 	vec3 col=hue.rgb*(vec3(0.27)+grit*0.52)*(0.72+0.38*shade);
-	ALBEDO=col*(1.0-0.44*mortar);
+	float stain=1.0-smoothstep(.15,2.1,w.y+grit.g*.74);
+	vec3 weathered=mix(col,col*vec3(.52,.79,.64),stain);
+	ALBEDO=weathered*(1.0-0.44*mortar);
 	ROUGHNESS=0.9;
 }

@@ -18,10 +18,6 @@ wind_patterns = PackedStringArray("foliage", "bush", "leaf", "grass", "pine", "n
 wind_exclude_patterns = PackedStringArray("trunk")
 nav_glb_path = "res://assets/worlds/desert_town/nav_desert.glb"
 
-[node name="Townsfolk" type="Node3D" parent="."]
-script = ExtResource("2_pop")
-roster_path = "res://data/town_npcs.json"
-
 [node name="DesertMonsters" type="Node3D" parent="."]
 script = ExtResource("2_pop")
 roster_path = "res://data/desert_monsters.json"

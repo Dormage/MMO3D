@@ -47,6 +47,10 @@ func select_enemy(enemy: PopulationActor) -> void:
 	if enemy.has_meta("server_id") and player.network:
 		player.network.combat_intent(0,enemy.get_meta("server_id"))
 
+func move_requested() -> void:
+	# The server owns pursuit. Only cancel our own combat intent.
+	cancel()
+
 func cancel() -> void:
 	if player.network:
 		player.network.combat_intent(0)
@@ -69,7 +73,7 @@ func _physics_process(delta: float) -> void:
 			var strike = enemy.strike
 			var wind: Dictionary = hud.windups.get(enemy,{})
 			if wind and wind.start != strike.start:
-				strike.begin(wind.start,wind.end,_hero(net,wind.victim))
+				strike.begin(wind.start,wind.end,_hero(net,wind.victim),wind.key,wind.reach)
 			if not wind and strike.visible and not strike.landed:
 				strike.stop_cast()
 			elif strike.visible:
@@ -178,6 +182,8 @@ func _apply_frame(net: Node, frame: Dictionary) -> void:
 	for id in net.monsters.actors:
 		var enemy: PopulationActor = net.monsters.actors[id]
 		var status: Dictionary = frame.monsters.get(str(id),{})
+		if enemy.species in ["kharoz","veyl"] and enemy.strike:
+			enemy.strike.sun_seal(status.get("effects",{}).has("blood_contract" if enemy.species=="veyl" else "sun_seal"))
 		_control_feedback(enemy,status)
 		if status.has("windup"):
 			hud.windups[enemy] = status.windup
@@ -192,6 +198,10 @@ func _apply_frame(net: Node, frame: Dictionary) -> void:
 func _control_feedback(actor: Node3D, state: Dictionary) -> void:
 	var effects: Dictionary = state.get("effects",{})
 	var until := maxf(effects.get("aspis_stun",{}).get("end",0),effects.get("bonk_stun",{}).get("end",0))
+	if actor is CharacterBody3D:
+		var prison_end: float = effects.get("bone_prison",{}).get("end",0)
+		until = maxf(until,prison_end)
+		preload("res://scripts/bone_prison.gd").show_on(actor,prison_end > last_frame.tick and state.hp > 0)
 	var visual: Node3D = actor._model if actor is PopulationActor else actor._pivot
 	if until > last_frame.tick and state.hp > 0:
 		hud.stuns[actor] = until
@@ -222,7 +232,7 @@ func _event(net: Node, ev: Array) -> void:
 	if kind == "monster_impact":
 		var attacker = net.monsters.actors.get(ev[1])
 		if attacker and attacker.strike:
-			attacker.strike.release(amount,_hero(net,ev[2]))
+			attacker.strike.release(amount,_hero(net,ev[2]),key)
 		return
 	if kind == "frost_wave":
 		var boss = net.monsters.actors.get(ev[1])

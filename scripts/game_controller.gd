@@ -22,6 +22,13 @@ var equipment_panel: CanvasLayer
 var loot_view: Node3D
 var town_services: CanvasLayer
 var combat: Node3D
+var cutaway: Node
+
+func pick_world(ray: PhysicsRayQueryParameters3D) -> Dictionary:
+	if cutaway != null and not free_cam:
+		return cutaway.pick(ray)
+	return player.get_world_3d().direct_space_state.intersect_ray(ray)
+
 var nav: Node3D
 var camera: Camera3D
 var focus := Vector3.ZERO
@@ -164,7 +171,9 @@ func _ready() -> void:
 				break
 	if carrier != null:
 		nav.set("carve_solids", carrier.get("nav_carve_solids"))
-		if carrier.get("region_id") == "island" and DisplayServer.get_name() != "headless":
+		if carrier.get("region_id") in ["town","desert"] and DisplayServer.get_name() != "headless":
+			preload("res://scripts/market_finishes.gd").apply(carrier)
+		if carrier.get("region_id") in ["island","pines"] and DisplayServer.get_name() != "headless":
 			_island_render = true
 			_cover_patches = carrier.find_children("VegetationPatch_*","MeshInstance3D",true,false)
 			_island_quality()
@@ -288,7 +297,7 @@ func _ready() -> void:
 		RegionState.inventory.snapshot_changed.connect(_inventory_changed)
 		_inventory_changed()
 	var online_battle: bool = RegionState.inventory.remote != null
-	if (online_battle or RegionState.current_id() in ["island","desert","graveyard"]) and not OS.get_cmdline_user_args().has("--nopop") and not OS.get_cmdline_user_args().has("--minphys"):
+	if (online_battle or RegionState.current_id() in ["island","pines","desert","graveyard","wetlands","ruins2"]) and not OS.get_cmdline_user_args().has("--nopop") and not OS.get_cmdline_user_args().has("--minphys"):
 		combat = preload("res://scripts/online_combat.gd").new() if online_battle else preload("res://scripts/island_combat.gd").new()
 		combat.name = "IslandCombat"
 		add_child(combat)
@@ -432,6 +441,11 @@ func _build_camera() -> void:
 	camera.fov = 52.0
 	add_child(camera)
 	camera.current = true
+	if DisplayServer.get_name() != "headless":
+		cutaway = preload("res://scripts/view_cutaway.gd").new()
+		cutaway.name = "ViewCutaway"
+		add_child(cutaway)
+		cutaway.setup(self,camera,player)
 	focus = player.global_position
 	_place_camera(true)
 
@@ -617,7 +631,7 @@ func _update_hover() -> void:
 		cursor_overlay.set_state(1)
 		hover_ring.hide_ring()
 		return
-	if (town_services and town_services.pick(screen)) or (combat != null and combat.enemy_at(screen) != null):
+	if (town_services and town_services.pick(screen)) or (combat != null and (combat.enemy_at(screen) != null or combat.gathering.pick(screen) != 0)):
 		cursor_overlay.set_state(2)
 		hover_ring.hide_ring()
 		return
@@ -625,7 +639,7 @@ func _update_hover() -> void:
 	var to := from + camera.project_ray_normal(screen) * 800.0
 	var q := PhysicsRayQueryParameters3D.create(from, to, 3)
 	q.exclude = [player.get_rid()]
-	var hit := player.get_world_3d().direct_space_state.intersect_ray(q)
+	var hit := pick_world(q)
 	if hit.is_empty():
 		cursor_overlay.set_state(1)
 		hover_ring.hide_ring()
@@ -811,7 +825,7 @@ func _handle_left_click(mb: InputEventMouseButton) -> void:
 		if combat.click(mb.position):
 			get_viewport().set_input_as_handled()
 			return
-		combat.cancel()
+		combat.move_requested()
 	real_clicks += 1
 	var raw := mb.position
 	var screen := get_viewport().get_mouse_position()
@@ -955,6 +969,25 @@ func _show_route(path: PackedVector3Array, target: Vector3) -> void:
 			dot.global_position = p + Vector3(0, 0.085, 0)
 			t += step
 		acc = fmod(acc + seg, step)
+	# The dotted line shows the corridor. Faceted pins make the actual route
+	# points easy to read at a glance, including long straight stretches.
+	var pin_points := PackedVector3Array()
+	var spacing := 2.8
+	var travelled := 0.0
+	var next_pin := 1.35
+	for i in range(1, path.size()):
+		var a := path[i - 1]
+		var b := path[i]
+		var seg := a.distance_to(b)
+		if seg < 0.001:
+			continue
+		while next_pin < travelled + seg - 1.1 and pin_points.size() < 36:
+			var p := a.lerp(b, (next_pin - travelled) / seg)
+			pin_points.append(p)
+			next_pin += spacing
+		travelled += seg
+	if not pin_points.is_empty():
+		_add_waypoint_pins(pin_points)
 	# Destination: blue vertical beam + octahedral head + base ring.
 	var pin := Node3D.new()
 	pin.name = "DestinationPin"
@@ -1001,6 +1034,56 @@ func _show_route(path: PackedVector3Array, target: Vector3) -> void:
 	_route_grace = 0.30
 
 
+func _add_waypoint_pins(points: PackedVector3Array) -> void:
+	var gem := SphereMesh.new()
+	gem.radius = 0.14
+	gem.height = 0.28
+	gem.radial_segments = 5
+	gem.rings = 2
+	var shaft := CylinderMesh.new()
+	shaft.top_radius = 0.018
+	shaft.bottom_radius = 0.035
+	shaft.height = 0.48
+	var ring := TorusMesh.new()
+	ring.inner_radius = 0.095
+	ring.outer_radius = 0.14
+	var gem_mat := StandardMaterial3D.new()
+	gem_mat.albedo_color = Color("8feaff")
+	gem_mat.metallic = 0.8
+	gem_mat.roughness = 0.12
+	gem_mat.emission_enabled = true
+	gem_mat.emission = Color("36bfff")
+	gem_mat.emission_energy_multiplier = 1.4
+	var shaft_mat := _route_material(Color("147bcb"), false)
+	var ring_mat := _route_material(Color("56cfff"), false)
+	var gems := []
+	var shafts := []
+	var rings := []
+	for p in points:
+		var ground := p + Vector3(0, 0.035, 0)
+		rings.append(Transform3D(Basis.IDENTITY, ground))
+		shafts.append(Transform3D(Basis.IDENTITY, ground + Vector3(0, 0.26, 0)))
+		gems.append(Transform3D(Basis.IDENTITY, ground + Vector3(0, 0.61, 0)))
+	_add_pin_instances("WaypointRings", ring, ring_mat, rings)
+	_add_pin_instances("WaypointShafts", shaft, shaft_mat, shafts)
+	_add_pin_instances("WaypointGems", gem, gem_mat, gems)
+
+
+func _add_pin_instances(label: String, mesh: Mesh, material: Material, transforms: Array) -> void:
+	var instance := MultiMeshInstance3D.new()
+	instance.name = label
+	var multi := MultiMesh.new()
+	multi.transform_format = MultiMesh.TRANSFORM_3D
+	multi.mesh = mesh
+	multi.instance_count = transforms.size()
+	for i in transforms.size():
+		multi.set_instance_transform(i, transforms[i])
+	instance.multimesh = multi
+	instance.material_override = material
+	instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_route_root.add_child(instance)
+
+
 ## Ray from the camera through the cursor.  Layer 2 is a wall/building/prop:
 ## reject rather than pathing through it.  Water and off-nav clicks snap to the
 ## nearest navmesh point only when it is within 1.5 m; otherwise reject.
@@ -1015,7 +1098,7 @@ func attempt_click(screen: Vector2) -> Dictionary:
 	var to := from + camera.project_ray_normal(screen) * 800.0
 	var q := PhysicsRayQueryParameters3D.create(from, to, 3)
 	q.exclude = [player.get_rid()]
-	var hit := player.get_world_3d().direct_space_state.intersect_ray(q)
+	var hit := pick_world(q)
 	if OS.get_environment("CLICK_DEBUG") == "1":
 		print("CLICK_DBG screen=%s from=%s dir=%s hit=%s col=%s layer=%d" % [
 			str(screen),str(from),str(camera.project_ray_normal(screen)),str(not hit.is_empty()),
@@ -1048,11 +1131,7 @@ func attempt_click(screen: Vector2) -> Dictionary:
 		_rejected += 1
 		_last_click = res
 		return res
-	if player.get("network") != null:
-		res["found"] = player.call("move_to", p)
-		res["reason"] = "requested" if res["found"] else "disconnected"
-		_last_click = res
-		return res
+	var server_authoritative: bool = player.get("network") != null
 	var closest: Vector3 = nav.call("closest", p)
 	var nd := p.distance_to(closest)
 	if OS.get_environment("CLICK_DEBUG") == "1":
@@ -1099,7 +1178,15 @@ func attempt_click(screen: Vector2) -> Dictionary:
 	res["length"] = length
 	res["straight"] = player.global_position.distance_to(final_point)
 	res["point"] = final_point
-	player.call("move_along", path)
+	if server_authoritative:
+		res["found"] = player.call("move_to", final_point)
+		if not res["found"]:
+			res["reason"] = "disconnected"
+			_last_click = res
+			return res
+		res["reason"] = "requested"
+	else:
+		player.call("move_along", path)
 	_show_route(path, final_point)
 	_paths += 1
 	_last_click = res
@@ -1159,7 +1246,7 @@ func debug_click_world(p: Vector3, allow_offscreen := false) -> Dictionary:
 	var to := from + camera.project_ray_normal(s) * 800.0
 	var q := PhysicsRayQueryParameters3D.create(from, to, 3)
 	q.exclude = [player.get_rid()]
-	var hit := player.get_world_3d().direct_space_state.intersect_ray(q)
+	var hit := pick_world(q)
 	if hit.is_empty():
 		return {"clicked": true, "found": false, "reason": "no_ground", "point": p,
 			"path": PackedVector3Array(), "length": 0.0, "straight": 0.0, "nearest": 0.0}

@@ -178,6 +178,7 @@ func _preview(index: int) -> void:
 	if not portrait.mannequin:
 		portrait.build()
 	hero_name.text = heroes[index].name if index >= 0 else "New character"
+	portrait.dress(heroes[index].worn if index >= 0 else {"main_hand": ["arming_sword", 1]})
 	portrait.facing = -.37
 	portrait.mannequin.rotation.y = portrait.facing
 

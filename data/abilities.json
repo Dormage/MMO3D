@@ -1,4 +1,23 @@
 {
+  "blood_contract": {
+    "name":"Blood Contract","duration_ms":6500,"target":"self",
+    "description":"An ally must hit Veyl directly before the contract restores his health.",
+    "icon":"items_stun.png"
+  },
+  "sun_seal": {
+    "name": "Sun Seal",
+    "duration_ms": 6500,
+    "target": "self",
+    "description": "A different player must strike Kharoz directly before the seal restores him to full health.",
+    "icon": "items_stun.png"
+  },
+  "bone_prison": {
+    "name": "Bone Prison",
+    "duration_ms": 7000,
+    "target": "enemy",
+    "description": "Trapped by Ossivar. An ally must strike him directly before the bones close or he recovers all health.",
+    "icon": "items_stun.png"
+  },
   "melee_auto_attack": {
     "name": "Auto Attack",
     "trigger_range": 2,

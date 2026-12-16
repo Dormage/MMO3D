@@ -1,0 +1,42 @@
+{
+  "region": "pines",
+  "placement": "pools",
+  "actors": [
+    {
+      "key": "prismarch",
+      "name": "Prismarch",
+      "glb": "res://assets/models/monsters/prismarch.glb",
+      "height": 4.27,
+      "radius": 1.28,
+      "health": 720,
+      "speed": 1.1,
+      "wander": 3.0,
+      "count": 1,
+      "attack_chance": 0.0
+    },
+    {
+      "key": "azure_dragon",
+      "name": "Azure Dragon",
+      "glb": "res://assets/models/monsters/azure_dragon.glb",
+      "height": 3.67,
+      "radius": 1.52,
+      "health": 840,
+      "speed": 1.1,
+      "wander": 3.0,
+      "count": 1,
+      "attack_chance": 0.0
+    },
+    {
+      "key": "eclipse_seraph",
+      "name": "Eclipse Seraph",
+      "glb": "res://assets/models/monsters/eclipse_seraph.glb",
+      "height": 6.1,
+      "radius": 1.53,
+      "health": 1800,
+      "speed": 1.2,
+      "wander": 2.0,
+      "count": 1,
+      "attack_chance": 0.0
+    }
+  ]
+}

@@ -39,7 +39,7 @@ func _visit(destination: String) -> bool:
 			if registry.inventory.snapshot.rev != 1:
 				push_error("Travel changed the character snapshot")
 				return false
-			var expected: int = {"wetlands":15, "island":16, "graveyard":37, "desert":29}.get(destination, 0)
+			var expected: int = {"wetlands":61, "island":45, "graveyard":38, "desert":41, "ruins2":47, "pines":3}.get(destination, 0)
 			var stream = current_scene.player.network.monsters
 			for wait_frame in 180:
 				if stream.actors.size() == expected:
@@ -73,7 +73,7 @@ func run() -> void:
 			break
 	if current_scene != game or game.player.network.travel_sequence != -1:
 		return fail("Expected distance rejection")
-	for destination in ["wetlands","island","graveyard","desert","ruins2"]:
+	for destination in ["wetlands","island","graveyard","desert","ruins2","pines"]:
 		if not await _visit(destination):
 			return fail(destination)
 		if destination == "wetlands":

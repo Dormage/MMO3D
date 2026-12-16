@@ -8,7 +8,7 @@
     },
     {
       "id": "island",
-      "name": "Floating Island",
+      "name": "Flying Islands",
       "scene": "res://scenes/region_island.tscn",
       "index": 2
     },
@@ -35,6 +35,12 @@
       "name": "Second City",
       "scene": "res://scenes/region_ruins2.tscn",
       "index": 6
+    },
+    {
+      "id": "pines",
+      "name": "Pines",
+      "scene": "res://scenes/region_pines.tscn",
+      "index": 7
     }
   ]
 }

@@ -104,7 +104,7 @@ func build(map: Node3D) -> void:
 		edge_connection_margin = float(env_m)
 	var mrid: RID = get_world_3d().navigation_map if is_inside_tree() else map_rid()
 	if mrid.is_valid():
-		if cache_id == "island":
+		if cache_id in ["island","pines"]:
 			# Preserve distinct short edges around the island's detailed collision.
 			var prior := NavigationServer3D.map_get_merge_rasterizer_cell_scale(mrid)
 			NavigationServer3D.map_set_merge_rasterizer_cell_scale(mrid,0.01)
@@ -122,7 +122,7 @@ func build(map: Node3D) -> void:
 	_load_layout()
 	_collect_obstacles(map)
 	phase = _load_phase("nav.layout_obstacles", phase)
-	if carve_solids and cache_id != "island":
+	if carve_solids and cache_id not in ["island","pines"]:
 		_collect_solid_footprints(map)
 	phase = _load_phase("nav.solid_footprints", phase)
 	var terrain := _find_terrain(map)
@@ -159,7 +159,7 @@ func build(map: Node3D) -> void:
 				continue
 			# Keep routes on graded trails instead of cutting across the steep
 			# plateau shoulders where a player capsule slides back downhill.
-			if cache_id == "island" and (absf(n.y) < 0.85 or _under_rail(cen)):
+			if cache_id in ["island","pines"] and (absf(n.y) < 0.85 or (cache_id=="pines" and _under_rail(cen))):
 				continue
 			if cen.y < -4.0:
 				_dbg_low += 1
@@ -194,13 +194,13 @@ func build(map: Node3D) -> void:
 	var walk_extra := 0
 	# On the island these extra bodies include rubble and roofs with overlapping
 	# top faces. Only the raised spans supplement the continuous terrain.
-	if cache_id == "island":
+	if cache_id == "pines":
 		preload("res://scripts/island_crossings.gd").new().add_navigation(faces)
 	if cache_id == "wetlands":
 		faces.append_array(Marsh.faces(true))
 	if cache_id=="ruins2":
 		faces.append_array(CityGates.ramps())
-	var extra_bodies := [] if cache_id in ["island","wetlands","ruins2"] else map.find_children("Walkable_*", "StaticBody3D", true, false)
+	var extra_bodies := [] if cache_id in ["island","pines","wetlands","ruins2"] else map.find_children("Walkable_*", "StaticBody3D", true, false)
 	for node in extra_bodies:
 		var sb := node as StaticBody3D
 		if sb == null or (sb.collision_layer & 1) == 0:
@@ -252,7 +252,7 @@ func build(map: Node3D) -> void:
 	navmesh.agent_max_slope = 42.0
 	navmesh.region_min_size = 1.0
 	navmesh.edge_max_error = 1.2
-	if cache_id in ["island","wetlands"]:
+	if cache_id in ["island","pines","wetlands"]:
 		navmesh.agent_max_climb = 0.5
 		navmesh.agent_radius = 0.5
 	if cache_id=="ruins2":
@@ -269,7 +269,7 @@ func build(map: Node3D) -> void:
 	else:
 		navmesh.detail_sample_distance = 1.0
 	navmesh.detail_sample_max_error = 1.0
-	navmesh.filter_low_hanging_obstacles = cache_id != "island"
+	navmesh.filter_low_hanging_obstacles = cache_id not in ["island","pines"]
 	navmesh.filter_ledge_spans = false
 	navmesh.filter_walkable_low_height_spans = true
 	# Reuse a previous bake when nothing that fed it has changed.  Baking costs
@@ -282,7 +282,7 @@ func build(map: Node3D) -> void:
 	phase = _load_phase("nav.cache_check", phase)
 	var src := NavigationMeshSourceGeometryData3D.new()
 	src.add_faces(faces, Transform3D.IDENTITY)
-	if cache_id in ["wetlands","ruins2","island"]:
+	if cache_id in ["wetlands","ruins2","island","pines"]:
 		# Rasterize actual vertical prop faces at Recast resolution.
 		for body in map.find_children("Solid_*","StaticBody3D",true,false):
 			for cs in body.get_children():
@@ -481,7 +481,7 @@ func _blocked(x: float, z: float) -> bool:
 	var i := int(round(x + HALF))
 	var j := int(round(z + HALF))
 	# Island terrain is filtered by elevation and the bake uses true 3D obstacles.
-	if cache_id == "island":
+	if cache_id in ["island","pines"]:
 		return false
 	if _solid_cells.has(i * 4096 + j):
 		return true
@@ -700,9 +700,9 @@ func _marker_stamp() -> String:
 		stamp += _file_stamp("res://scripts/nav_world.gd")
 	if cache_id == "wetlands":
 		stamp += _file_stamp("res://scripts/wetland_spans.gd")+_file_stamp("res://scripts/nav_world.gd")
-	if cache_id == "island":
+	if cache_id in ["island","pines"]:
 		stamp += "|bake=" + _file_stamp("res://scripts/nav_world.gd")
-		stamp += "|land=" + _file_stamp("res://scripts/island_landscape.gd")
+		stamp += "|land=" + _file_stamp("res://assets/worlds/island/sky_gardens.glb" if cache_id=="island" else "res://scripts/island_landscape.gd")
 		stamp += "|courts=" + _file_stamp("res://scripts/island_sanctums.gd")
 		stamp += "|spans=" + _file_stamp("res://scripts/island_crossings.gd")
 	if not marker_obstacles.is_empty():
@@ -849,7 +849,7 @@ func _mask_water(map: Node) -> void:
 
 ## True when this spot is water, using the same mask the navmesh used.
 func is_water(p: Vector3) -> bool:
-	if cache_id == "island":
+	if cache_id in ["island","pines"]:
 		return has_water and p.y <= water_level + 0.12
 	if cache_id == "wetlands":
 		return p.y <= water_level+0.07 and not Marsh.on_span(p,1.45)
