@@ -481,6 +481,7 @@ const REGION_EXPOSURE := {
 	"graveyard": 0.58,
 	"wetlands": 0.83,
 	"desert": 0.26,
+	"sobioor": 0.34, # Pale sand under the shared sun, with darker basalt than the Bazaar.
 	"ruins2": 0.92,
 }
 
@@ -496,6 +497,10 @@ func _apply_region_exposure() -> void:
 	if w3 == null or w3.environment == null:
 		return
 	var env := w3.environment
+	if id == "sobioor":
+		var original_saturation := env.adjustment_saturation
+		env.adjustment_saturation = original_saturation * 0.85
+		tree_exiting.connect(func(): env.adjustment_saturation = original_saturation, CONNECT_ONE_SHOT)
 	if id in ["island","pines"] and env.sky and env.sky.sky_material is ShaderMaterial:
 		var sky_mat := env.sky.sky_material as ShaderMaterial
 		sky_mat.set_shader_parameter("island_mist",true)

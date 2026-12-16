@@ -31,6 +31,6 @@ void fragment() {
 	float gap = second-first;
 	float heat = .5+.5*sin(p.x*1.6+p.y+2.0*t);
 	vec3 crust = mix(vec3(.065,.008,.014),vec3(.75,.045,.009),heat);
-	vec3 melt = mix(crust,vec3(2.0,.19,.005),1.0-smoothstep(.03,.38,gap));
-	ALBEDO = mix(melt,vec3(3.2,1.15,.09),1.0-smoothstep(.0,.075,gap));
+	vec3 melt = mix(crust,vec3(.94,.22,.035),1.0-smoothstep(.03,.38,gap));
+	ALBEDO = mix(melt,vec3(1.0,.58,.12),1.0-smoothstep(.0,.055,gap));
 }
