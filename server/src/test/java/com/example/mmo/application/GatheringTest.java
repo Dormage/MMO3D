@@ -2,6 +2,7 @@ package com.example.mmo.application;
 
 import com.example.mmo.game.*;
 import com.example.mmo.game.navigation.NavigationMap;
+import com.example.mmo.game.navigation.MovementPathfinder;
 import com.example.mmo.persistence.PlayerStore;
 import com.google.gson.JsonParser;
 import java.nio.file.*;
@@ -25,6 +26,17 @@ public final class GatheringTest {
             for(String region:maps.keySet()) {
                 var field=new Gathering(world,region,new Random(42));
                 check(field.nodes.stream().map(Gathering.Node::point).distinct().count()==20,"sites "+region);
+                if(region.equals("sobioor")) {
+                    var map=maps.get(region);
+                    var paths=new MovementPathfinder(map);
+                    int start=map.nearest(map.spawn(),750,500);
+                    for(var kind:List.of("wood","ore")) {
+                        var pool=field.nodes.stream().filter(n->n.kind.equals(kind)).toList();
+                        check(pool.size()==10 && pool.getFirst().sites.size()==20,kind);
+                        for(var site:pool.getFirst().sites)
+                            check(!paths.findPath(start,map.surface(site,0),map.size()*4).isEmpty(),"Unreachable "+kind+" "+site);
+                    }
+                }
             }
             var b=new Battle(world,"island",null);
             for(String key:Battle.MODELS.keySet()) {

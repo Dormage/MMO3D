@@ -29,7 +29,7 @@ func render(game: Node, clock: float, delta: float) -> void:
 	if hidden:
 		return
 	if roster.is_empty():
-		for path in ["res://data/island_monsters.json","res://data/desert_monsters.json","res://data/graveyard_monsters.json","res://data/wetlands_monsters.json","res://data/ruins2_monsters.json"]:
+		for path in ["res://data/island_monsters.json","res://data/desert_monsters.json","res://data/graveyard_monsters.json","res://data/wetlands_monsters.json","res://data/ruins2_monsters.json","res://data/sobioor_monsters.json"]:
 			var data: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
 			for entry in (data.actors if data is Dictionary else data):
 				roster[entry.key] = entry

@@ -1,0 +1,22 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/region_map.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/sobioor_air.gd" id="2"]
+[ext_resource type="Script" path="res://scripts/population_field.gd" id="3"]
+
+[node name="Map" type="Node3D"]
+script = ExtResource("1")
+region_id = "sobioor"
+display_name = "Sobioor"
+glb_path = "res://assets/worlds/sobioor/sobioor.glb"
+ground_meshes = PackedStringArray("Sand")
+solid_meshes = PackedStringArray("Stone")
+low_walkable_materials = PackedStringArray()
+spawn_center = Vector2(26, 28)
+
+[node name="Mirage" type="Node3D" parent="."]
+script = ExtResource("2")
+
+[node name="SobioorMonsters" type="Node3D" parent="."]
+script = ExtResource("3")
+roster_path = "res://data/sobioor_monsters.json"

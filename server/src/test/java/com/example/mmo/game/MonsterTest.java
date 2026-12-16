@@ -28,6 +28,12 @@ public final class MonsterTest {
         packs.put("veyl",new Pack("ruins2",1,3));
         packs.put("kharoz",new Pack("desert",1,3));
         packs.put("ossivar",new Pack("wetlands",1,3));
+        packs.put("vorrakh",new Pack("sobioor",1,3));
+        packs.put("khepra",new Pack("sobioor",8,13));
+        packs.put("siltmaw",new Pack("sobioor",8,13));
+        packs.put("cindermaw",new Pack("sobioor",4,7));
+        packs.put("slagback",new Pack("sobioor",6,10));
+        packs.put("pyre_herald",new Pack("sobioor",4,7));
         packs.put("mire_harrower",new Pack("wetlands",20,30));
         packs.put("bilewraith",new Pack("wetlands",20,30));
         packs.put("vesperion",new Pack("graveyard",1,3));
@@ -264,7 +270,7 @@ public final class MonsterTest {
         for(var entry:all.entrySet()) {
             var population=entry.getValue();
             var initial=population.snapshot();
-            int expected=switch(entry.getKey()) { case "pines" -> 3; case "island" -> 45; case "wetlands" -> 61; case "ruins2" -> 47; case "graveyard" -> 38; case "desert" -> 41; default -> 0; };
+            int expected=switch(entry.getKey()) { case "pines" -> 3; case "sobioor" -> 31; case "island" -> 45; case "wetlands" -> 61; case "ruins2" -> 47; case "graveyard" -> 38; case "desert" -> 41; default -> 0; };
             check(initial.size()==expected,"Count "+entry.getKey());
             var positions=new HashSet<Point>();
             for(var mob:initial) check(positions.add(mob.position()),"Spawn collision");

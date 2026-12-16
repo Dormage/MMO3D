@@ -1,0 +1,87 @@
+{
+  "region": "sobioor",
+  "placement": "pools",
+  "actors": [
+    {
+      "key": "pyre_herald",
+      "name": "Pyre Herald",
+      "glb": "res://assets/models/monsters/pyre_herald.glb",
+      "height": 3.55,
+      "radius": 0.74,
+      "scale": 0.72,
+      "health": 155,
+      "speed": 1.65,
+      "wander": 3,
+      "count": 4,
+      "attack_chance": 0.0,
+      "respawnSeconds": 20
+    },
+    {
+      "key": "slagback",
+      "name": "Slagback",
+      "glb": "res://assets/models/monsters/slagback.glb",
+      "height": 1.76,
+      "radius": 0.91,
+      "scale": 0.65,
+      "health": 175,
+      "speed": 2.15,
+      "wander": 4,
+      "count": 6,
+      "attack_chance": 0.0,
+      "respawnSeconds": 18
+    },
+    {
+      "key": "cindermaw",
+      "name": "Cindermaw",
+      "glb": "res://assets/models/monsters/cindermaw.glb",
+      "height": 3.64,
+      "radius": 1.01,
+      "scale": 0.76,
+      "health": 260,
+      "speed": 1.32,
+      "wander": 3,
+      "count": 4,
+      "attack_chance": 0.0,
+      "respawnSeconds": 20
+    },
+    {
+      "key": "vorrakh",
+      "name": "Vorrakh, the Sun Eater",
+      "glb": "res://assets/models/monsters/vorrakh.glb",
+      "height": 8.49,
+      "radius": 1.68,
+      "health": 4200,
+      "speed": 1.15,
+      "wander": 1,
+      "count": 1,
+      "attack_chance": 0,
+      "respawnSeconds": 90
+    },
+    {
+      "key": "khepra",
+      "name": "Khepra",
+      "glb": "res://assets/models/monsters/khepra.glb",
+      "height": 2.32,
+      "radius": 0.56,
+      "health": 180,
+      "speed": 1.85,
+      "wander": 3,
+      "count": 8,
+      "attack_chance": 0,
+      "respawnSeconds": 20
+    },
+    {
+      "key": "siltmaw",
+      "name": "Siltmaw",
+      "glb": "res://assets/models/monsters/siltmaw.glb",
+      "height": 1.85,
+      "radius": 0.94,
+      "health": 220,
+      "speed": 2.4,
+      "wander": 4,
+      "count": 8,
+      "attack_chance": 0,
+      "respawnSeconds": 18
+    }
+  ]
+}

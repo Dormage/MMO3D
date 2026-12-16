@@ -2,7 +2,7 @@ extends Node3D
 ## Single-player island encounter. World nodes and timers belong to this region.
 const Hud := preload("res://scripts/combat_hud.gd")
 const LEASH := 30.0
-const BOSSES := ["prismarch","azure_dragon","eclipse_seraph","rimefang","vesperion","ossivar","kharoz","veyl"]
+const BOSSES := ["prismarch","azure_dragon","eclipse_seraph","rimefang","vesperion","ossivar","kharoz","veyl","vorrakh"]
 const BOSS_LEASH := 36.0
 var player: CharacterBody3D
 var camera: Camera3D
@@ -175,7 +175,7 @@ func _physics_process(delta: float) -> void:
 		if sun_left<=0 and is_instance_valid(sun_boss):
 			sun_boss.strike.sun_seal(false)
 			sun_boss.health=sun_boss.base_health
-			hud.notify("Veyl collected the debt." if sun_boss.species=="veyl" else "The eclipse restored Kharoz.",2.)
+			hud.notify("Veyl collected the debt." if sun_boss.species=="veyl" else "The seal restored %s." % sun_boss.display_name,2.)
 	if prison_left > 0:
 		prison_left -= delta
 		if prison_left <= 0:
@@ -200,7 +200,7 @@ func _physics_process(delta: float) -> void:
 			player.revive_at(_spawn)
 			hud.notify("Returned to the landing")
 		return
-	if target == null and RegionState.current_id()=="ruins2" and not skills.stacks("stealth"):
+	if target == null and RegionState.current_id() in ["ruins2","sobioor"] and not skills.stacks("stealth"):
 		_scan_delay -= delta
 		if _scan_delay <= 0:
 			_scan_delay = .25
@@ -370,7 +370,7 @@ func _enemy_turn(delta: float, gap: float, clear: bool) -> void:
 		if _windup <= 0.0 and target.frost:
 			target.frost.release(100)
 		if _windup <= 0.0 and target.strike:
-			if target.species in ["kharoz","veyl"] and target.strike.local_nova:
+			if target.species in ["kharoz","veyl","vorrakh"] and target.strike.local_nova:
 				close = clear and gap<=6.
 			if close or target.species == "vesperion" or target.strike.local_nova:
 				target.strike.release(target.strike.impact,player)
@@ -386,10 +386,12 @@ func _enemy_turn(delta: float, gap: float, clear: bool) -> void:
 		if target.frost:
 			target.frost.begin_local()
 		elif target.strike:
-			if target.species in ["kharoz","veyl"]:
+			if target.species in ["kharoz","veyl","vorrakh"]:
 				target.strike.local_nova = target.strike.role=="attack" and target.strike.start>=0
 				target.impact_delay = 2. if target.strike.local_nova else 1.55
 				target.attack_damage = 118 if target.strike.local_nova else 98
+				if target.species=="vorrakh":
+					target.attack_damage = 138 if target.strike.local_nova else 106
 				if target.species=="veyl":
 					target.attack_damage = 224 if target.strike.local_nova else 92
 			target.strike.begin_local(player)
@@ -402,7 +404,7 @@ func _enemy_turn(delta: float, gap: float, clear: bool) -> void:
 func _hit(damage: int, hit_index := 0) -> void:
 	if prison_left > 0:
 		return
-	if target.species in ["kharoz","veyl"] and target.health-damage<=target.base_health*2./3:
+	if target.species in ["kharoz","veyl","vorrakh"] and target.health-damage<=target.base_health*2./3:
 		if sun_left<=0:
 			target.health=floori(target.base_health*2./3)
 			sun_boss=target

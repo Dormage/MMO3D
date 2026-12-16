@@ -17,7 +17,9 @@ import com.google.gson.JsonObject;
 /** All session and world mutations, including disconnects, run on the simulation thread. */
 public final class MovementDispatcher implements CommandDispatcher, TickListener {
     private static final class Session {
-        final ClientConnection connection;
+        ClientConnection connection;
+        byte[] ticket;
+        long expires;
         final int id;
         String region;
         boolean transferring;
@@ -237,6 +239,7 @@ public final class MovementDispatcher implements CommandDispatcher, TickListener
     }
 
     private void json(Session s, MessageType type, String body) {
+        if (s.expires != 0) return;
         try {
             s.connection.send(Packet.create(s.ack, type, body.getBytes(StandardCharsets.UTF_8)));
         } catch (WebsocketNotConnectedException ignored) {
@@ -316,10 +319,33 @@ public final class MovementDispatcher implements CommandDispatcher, TickListener
         var session = sessions.get(key);
         var data = ByteBuffer.wrap(packet.payload());
         var type = packet.header().messageType();
+        if (session == null && type == MessageType.RESUME) {
+            if (connection.getSessionState() == SessionState.CONNECTED && data.remaining() == 32) {
+                for (var candidate : sessions.values()) {
+                    if (candidate.ticket != null && !candidate.transferring &&
+                            java.security.MessageDigest.isEqual(candidate.ticket, packet.payload())) {
+                        attach(candidate, connection, packet.header().sequence());
+                        return;
+                    }
+                }
+            }
+            connection.disconnect();
+            return;
+        }
         if (session == null) {
             try { lobby(connection, type, packet.header().sequence(), data); }
             catch (ProtocolException badPacket) { connection.disconnect(); }
             catch (SQLException e) { e.printStackTrace(); connection.disconnect(); }
+            return;
+        } else if (type == MessageType.SIGN_OUT) {
+            sessions.remove(key);
+            retire(session);
+            connection.disconnect();
+            return;
+        } else if (type == MessageType.SESSION_TICKET && !data.hasRemaining()) {
+            session.ack = packet.header().sequence();
+            if (session.ticket == null) session.ticket = random.generateSeed(32);
+            connection.send(Packet.create(packet.header().sequence(), type, session.ticket));
             return;
         } else if (session.transferring) {
             // Ignore queued actions from the old scene until the new one takes over.
@@ -409,14 +435,42 @@ public final class MovementDispatcher implements CommandDispatcher, TickListener
         session.ack = packet.header().sequence();
     }
 
+    private final java.security.SecureRandom random = new java.security.SecureRandom();
+
+    private void attach(Session s, ClientConnection next, int sequence) {
+        var old = s.connection;
+        next.setAccountId(old.getAccountId());
+        next.setUsername(old.getUsername());
+        next.setCharacterName(old.getCharacterName());
+        next.setSessionState(SessionState.IN_WORLD);
+        sessions.remove(old.getConnectionId());
+        s.connection = next;
+        s.expires = 0;
+        s.ack = sequence;
+        s.rejected = false;
+        s.initial = true;
+        sessions.put(next.getConnectionId(), s);
+        old.disconnect(); // A half-open socket may still be waiting for TCP timeout.
+    }
+
+    private void retire(Session s) {
+        save(List.of(s));
+        leaveBattle(s);
+        world.despawn(s.id);
+    }
+
     @Override public void onDisconnect(ClientConnection connection) {
         loop.enqueueCommand(() -> {
-            var session = sessions.remove(connection.getConnectionId());
-            pending.remove(connection.getConnectionId());
-            if (session != null) {
-                save(List.of(session));
-                leaveBattle(session);
-                world.despawn(session.id);
+            var key = connection.getConnectionId();
+            pending.remove(key);
+            var session = sessions.get(key);
+            if (session == null) return;
+            if (session.ticket != null && !session.transferring) {
+                // Keep simulating the hero, including damage, while the link recovers.
+                session.expires = loop.getTickCount() + 1500;
+            } else {
+                sessions.remove(key);
+                retire(session);
             }
         });
     }
@@ -520,6 +574,11 @@ public final class MovementDispatcher implements CommandDispatcher, TickListener
     }
 
     @Override public void onTick(long tick) {
+        sessions.values().removeIf(s -> {
+            if (s.expires == 0 || tick < s.expires) return false;
+            retire(s);
+            return true;
+        });
         if(tick%20==0 || dashboardTick==0) publishDashboardState(tick);
         if (tick % 200 == 0) save(sessions.values());
         for(var entry:populations.entrySet()) {
@@ -536,7 +595,7 @@ public final class MovementDispatcher implements CommandDispatcher, TickListener
         for (var s : sessions.values())
             regions.computeIfAbsent(s.region, k -> new ArrayList<>()).add(world.snapshot(s.id));
         for (var s : sessions.values()) {
-            if (s.transferring) continue;
+            if (s.transferring || s.expires != 0) continue;
             var peers = regions.get(s.region);
             var data = ByteBuffer.allocate(15 + peers.size() * 17);
             data.putLong(tick).putInt(s.id).put((byte)(s.rejected ? 1 : 0)).putShort((short) peers.size());

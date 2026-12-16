@@ -35,7 +35,7 @@ func _ready() -> void:
 	if OS.get_cmdline_user_args().has("--nopop"):
 		print("NOPOP skipped_spawner=%s" % name)
 		return
-	if roster_path in ["res://data/pines_monsters.json","res://data/island_monsters.json","res://data/desert_monsters.json","res://data/graveyard_monsters.json","res://data/wetlands_monsters.json","res://data/ruins2_monsters.json"] and get_node("/root/RegionState").inventory.remote:
+	if roster_path in ["res://data/pines_monsters.json","res://data/island_monsters.json","res://data/desert_monsters.json","res://data/graveyard_monsters.json","res://data/wetlands_monsters.json","res://data/ruins2_monsters.json","res://data/sobioor_monsters.json"] and get_node("/root/RegionState").inventory.remote:
 		return
 	_rng.randomize()
 	_map = get_parent()
@@ -313,7 +313,7 @@ func _spawn(entries: Array) -> void:
 			var actor := PopulationActor.new()
 			var key := String(entry.get("key", "actor"))
 			actor.name = "%s_%d" % [key, i]
-			if _data.get("region") in ["island","pines","desert","graveyard","wetlands","ruins2"]:
+			if _data.get("region") in ["island","pines","desert","graveyard","wetlands","ruins2","sobioor"]:
 				actor.add_to_group("island_enemies")
 			actor.configure(entry)
 			actor.ground_mask = ground_mask

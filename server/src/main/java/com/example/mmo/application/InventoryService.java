@@ -154,7 +154,7 @@ public final class InventoryService {
         int gold=5;
         switch(species) {
             case "veyl" -> gold=235;
-            case "kharoz" -> { gold=155; items.add(next.mint("solar_thread",6,1)); }
+            case "kharoz", "vorrakh" -> { gold=155; items.add(next.mint("solar_thread",6,1)); }
             case "ossivar" -> { gold=160; items.add(next.mint("hollow_moon_ring",6,1)); }
             case "prismarch" -> { gold=45; items.add(next.mint("prism_shard",4,1)); items.add(next.mint("hollow_moon_ring",4,1)); }
             case "azure_dragon" -> { gold=70; items.add(next.mint("azure_scale",5,1)); items.add(next.mint("stormglass_amulet",5,1)); }

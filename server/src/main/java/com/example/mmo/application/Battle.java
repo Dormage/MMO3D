@@ -17,7 +17,7 @@ final class Battle {
     static final int[] STACKS={0,2,3,4,5,6,8};
     static final Map<String,JsonObject> MODELS=new HashMap<>();
     static {
-        for(String area:List.of("island","graveyard","desert","wetlands","ruins2"))
+        for(String area:List.of("island","graveyard","desert","wetlands","ruins2","sobioor"))
             for(var row:read("../data/"+area+"_monsters.json").getAsJsonArray("actors")) model(row);
     }
     static void model(JsonElement row) {

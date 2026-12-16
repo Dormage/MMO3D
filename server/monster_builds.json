@@ -1,4 +1,21 @@
 {
+  "vorrakh": {"build": {"name": "Solar Maw", "items": ["vorrakh_heart_t6"]}, "items_usable_in_combat": ["vorrakh_heart_t6"]},
+  "khepra": {"build": {"name": "Funeral Shroud", "items": ["curse_staff_t5"]}, "items_usable_in_combat": ["curse_staff_t5"], "windup_ms": 1200, "interval_ms": 2850, "reach": 6},
+  "siltmaw": {"build": {"name": "Dune Breach", "items": ["trident_t5"]}, "items_usable_in_combat": ["trident_t5"], "windup_ms": 900, "interval_ms": 2350, "reach": 2.4},
+  "pyre_herald": {
+    "build":{"name":"Furnace Spiral","items":["loop_staff_t4"]},
+    "items_usable_in_combat":["loop_staff_t4"],
+    "windup_ms":1350,"interval_ms":2900,"reach":7
+  },
+  "slagback": {
+    "build":{"name":"Scalding Bite","items":["katana_t4"]},
+    "items_usable_in_combat":["katana_t4"],
+    "windup_ms":650,"interval_ms":1850,"reach":2.1
+  },
+  "cindermaw": {
+    "build":{"name":"Caldera Fist","items":["mace_t5","tower_shield_t5","plate_helmet_t5","plate_leggings_t5","plate_boots_t5","ashen_oath_ring_t5","ironroot_ring_t5","sunward_amulet_t5"]},
+    "items_usable_in_combat":["mace_t5"]
+  },
   "veyl": {
     "build":{"name":"Scales of Forfeit","items":["veyl_scales_t6"]},
     "items_usable_in_combat":["veyl_scales_t6"]

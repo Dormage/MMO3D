@@ -10,6 +10,7 @@ import static com.example.mmo.application.BattleTest.check;
 public final class KharozTest {
     public static void main(String[] args) throws Exception {
         fight("desert","kharoz","sun_seal","eclipse_nova");
+        fight("sobioor","vorrakh","sun_seal","eclipse_nova");
         fight("ruins2","veyl","blood_contract","shared_tithe");
     }
 

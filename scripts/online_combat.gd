@@ -1,6 +1,7 @@
 extends "res://scripts/island_combat.gd"
 ## Reuse the offline HUD and targeting, but only display server-confirmed outcomes.
 
+var resume_generation := 0
 var last_frame := {}
 var duel_label := Label.new()
 
@@ -54,6 +55,8 @@ func cancel() -> void:
 func _physics_process(delta: float) -> void:
 	var net: Node = player.network
 	if net == null or not net.self_id:
+		return
+	if net.retry_until:
 		return
 	while not net.combat_frames.is_empty() and net.combat_frames.front().tick <= net.clock:
 		last_frame = net.combat_frames.pop_front()
@@ -185,7 +188,7 @@ func _apply_frame(net: Node, frame: Dictionary) -> void:
 	for id in net.monsters.actors:
 		var enemy: PopulationActor = net.monsters.actors[id]
 		var status: Dictionary = frame.monsters.get(str(id),{})
-		if enemy.species in ["kharoz","veyl"] and enemy.strike:
+		if enemy.species in ["kharoz","veyl","vorrakh"] and enemy.strike:
 			enemy.strike.sun_seal(status.get("effects",{}).has("blood_contract" if enemy.species=="veyl" else "sun_seal"))
 		_control_feedback(enemy,status)
 		if status.has("windup"):
@@ -195,6 +198,21 @@ func _apply_frame(net: Node, frame: Dictionary) -> void:
 		enemy.max_health = status.get("max",enemy.base_health)
 		if enemy == target and not eclipsed and enemy.eclipsed():
 			hud.notify("Total eclipse  ·  The Seraph casts more frequently",2.4)
+	# A fresh snapshot can arrive halfway through a cast, or after a missed cancel.
+	if resume_generation != net.resumed:
+		resume_generation = net.resumed
+		for key in frame.heroes:
+			var id := int(key)
+			var actor := _hero(net,id)
+			if not actor:
+				continue
+			_fx(actor).interrupt()
+			actor.stop_skill()
+			actor.shield_motion.reset()
+			actor.armor_motion.action = ""
+			var wind: Dictionary = frame.heroes[key].get("cast",{})
+			if wind and not frame.events.any(func(e): return e[0]=="cast" and e[1]==id):
+				_event(net,["cast",id,wind.victim,wind.key,wind.end-wind.start])
 	for ev in frame.events:
 		_event(net,ev)
 

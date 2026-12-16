@@ -103,6 +103,12 @@ public final class BattleTest {
             var map=NavigationMap.load(Path.of("maps/island.nav"));
             var world=new World(Map.of("island",map));
             world.spawn(id,"island");
+            var herald=new Battle.Mob(new MonsterPopulation.View(3,"pyre_herald",map.spawn(),0));
+            check(herald.hp==155 && herald.delay==135 && herald.skill.equals("firebolt_t4"),"Missing Pyre Herald build");
+            var slagback=new Battle.Mob(new MonsterPopulation.View(2,"slagback",map.spawn(),0));
+            check(slagback.hp==175 && slagback.delay==65 && !slagback.skill.isEmpty(),"Missing Slagback build");
+            var cindermaw=new Battle.Mob(new MonsterPopulation.View(1,"cindermaw",map.spawn(),0));
+            check(cindermaw.hp==260 && cindermaw.basic.equals("rattle_t5") && cindermaw.skill.equals("bonk_t5"),"Missing Cindermaw build");
             for(String species:List.of("golem1","golem2","golem3")) {
                 var boss=new Battle.Mob(new MonsterPopulation.View(1,species,map.spawn(),0));
                 check(boss.hp==180 && boss.basic.equals("rattle_t5") && boss.skill.equals("bonk_t5"),"Missing build "+species);

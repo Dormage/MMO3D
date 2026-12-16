@@ -310,7 +310,7 @@ func _ready() -> void:
 		RegionState.inventory.snapshot_changed.connect(_inventory_changed)
 		_inventory_changed()
 	var online_battle: bool = RegionState.inventory.remote != null
-	if (online_battle or RegionState.current_id() in ["island","pines","desert","graveyard","wetlands","ruins2"]) and not OS.get_cmdline_user_args().has("--nopop") and not OS.get_cmdline_user_args().has("--minphys"):
+	if (online_battle or RegionState.current_id() in ["island","pines","desert","graveyard","wetlands","ruins2","sobioor"]) and not OS.get_cmdline_user_args().has("--nopop") and not OS.get_cmdline_user_args().has("--minphys"):
 		combat = preload("res://scripts/online_combat.gd").new() if online_battle else preload("res://scripts/island_combat.gd").new()
 		combat.name = "IslandCombat"
 		add_child(combat)

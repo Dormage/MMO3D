@@ -25,6 +25,9 @@ func sun_seal(active: bool) -> void:
 var bell: AudioStreamPlayer3D
 var tolled := false
 const MOVES := {
+	"khepra": ["Funeral Shroud","c868ff","ffe1a4",.6,1.2,6],
+	"siltmaw": ["Dune Breach","41dec9","ffe1a4",.6,.9,6],
+	"vorrakh": ["Solar Maw","ff4406","ffda54",.6,1.55,12],
 	"veyl": ["Usurer’s Chain","19ffc4","ffad38",.625,1.55,8],
 	"kharoz": ["Sunfire Verdict","ff4a0a","ffdf54",.625,1.55,12],
 	"ossivar": ["Marrow Requiem","16dabf","fff2c4",.625,1.65,12],
@@ -39,6 +42,7 @@ const MOVES := {
 	"knellwing": ["Last Toll","39f6e1","ffdd88",.85,1.30,8],
 	"bilewraith": ["Venom Surge","82df09","eeff65",.8,1.1,5],
 	"mire_harrower": ["Rending Grasp","d31546","ffe2bb",.625,.95,4],
+	"pyre_herald": ["Furnace Spiral","ff3809","ffdc6b",.75,1.35,8],
 	"cinder_eye": ["Cinder Gaze","ff3609","ffe785",.75,1.15,7],
 	"ice_queen": ["Winter's Crown","58caff","edffff",.625,.95,6],
 	"vampire_countess": ["Scarlet Swarm","e71359","ffacd4",.625,.85,3],
@@ -58,6 +62,8 @@ const MOVES := {
 	"aetherling": ["Aether Spiral","21dcff","e492ff",.57,.55,5],
 	"golem1": ["Fault Line","ff6822","ffdf83",.55,.79,5],
 	"golem2": ["Amethyst Bloom","ae42ff","ffcbfa",.55,.79,8],
+	"slagback": ["Scalding Bite","ff4906","ffcb67",.58,.65,6],
+	"cindermaw": ["Caldera Fist","ff3e06","ffcb43",.55,.79,7],
 	"golem3": ["Storm Hammer","2174ff","97ffff",.55,.79,4],
 	"prismarch": ["Prism Break","40ffea","ff8aff",.667,1.2,7],
 	"azure_dragon": ["Thunder Breath","2985ff","c5ffff",.556,1.,6],
@@ -144,7 +150,7 @@ func _aim_at(point: Vector3) -> void:
 func begin(first: float, last: float, target: Node3D, skill := "", radius := 0.) -> void:
 	if actor._dead or not is_instance_valid(target):
 		return
-	if actor.species in ["kharoz","veyl"]:
+	if actor.species in ["kharoz","veyl","vorrakh"]:
 		role = "nova" if skill in ["eclipse_nova","shared_tithe"] else "attack"
 		if role=="nova" and radius>0: nova_range = radius
 		actor.attack_duration = actor._player.get_animation(actor._clips[role]).length
@@ -260,6 +266,58 @@ func _pattern(p: float,r: float,ground: Vector3) -> void:
 	var x := Vector3.RIGHT
 	var z := Vector3.BACK
 	match actor.species:
+		"khepra":
+			# Two winding linen streamers close into a curse around the victim.
+			for side: int in [-1,1]:
+				var palm := x*.51*side+up*1.35+z*.55
+				var last := palm
+				for i in range(1,27):
+					var f := i/26.0
+					var a := f*TAU*1.6+p*4
+					var spiral := _rad(a)*side*.55+up*(f-.5)*1.6
+					var tip := palm.lerp(dest+spiral*travel,f*travel)
+					tip += up*sin(f*PI)*.36+z*sin(a)*.12
+					_line(last,tip,(.055+.064*f)*fade,primary if i%5 else accent)
+					last = tip
+				for i in 12:
+					var v := _rad(i*TAU/12+side*p*2)
+					var spark := ground+v*(.83-.38*travel+r)+up*(1.+side*.66)
+					_line(spark,spark+up*.21,.074*p*fade,accent)
+		"siltmaw":
+			var wake := ground*smoothstep(.18,.61,p)
+			for i in 30:
+				var spoke := _rad(i*2.4)
+				var age := fposmod(p*2+i*.371,1.)
+				var sand := wake+spoke*(.28+age*.88+r)+up*sin(age*PI)*(.28+.1*(i%4))
+				_line(sand,sand+spoke*.37,.21*fade*p,Color("d59352"))
+			for i in 12:
+				var spoke := _rad(i*TAU/12)
+				var tooth := ground+spoke*(.94+.34*r)
+				var rise := smoothstep(.72,1,p)*fade
+				_line(tooth,tooth+(up*1.32-spoke*.69)*rise,.22*rise,accent if i%3 else primary)
+		"vorrakh":
+			if role=="nova":
+				for i in 32:
+					var a := i*TAU/32
+					var v := _rad(a)
+					var rim := v*nova_range+up*.12
+					var crack := v*(nova_range*(1-travel)+1.2*travel)+up*.14
+					_line(rim,rim+_rad(a+PI*.5)*1.6,.096*fade,accent)
+					_line(rim,crack,.14*p*fade,primary)
+					var flare := rim*r+up*.14
+					_line(flare,flare+up*sin(PI*r)*(2.2+sin(i*4.)),.43*fade,accent if i%2 else primary)
+			else:
+				var mouth := up*(5.95-.85*travel)+z*2.1
+				var shot := mouth.lerp(dest,smoothstep(.5,1,p))
+				for i in 3:
+					var last := shot
+					for j in range(1,25):
+						var f := j/24.
+						var a := f*TAU+i*TAU/3+p*9
+						var spoke := x*cos(a)+up*sin(a)
+						var tip := shot.lerp(mouth,f)+spoke*(.12+f*(1.15-.79*travel)+r)
+						_line(last,tip,(.24-.13*f)*fade,primary if i else accent)
+						last = tip
 		"sun_scarab":
 			var sun := origin.lerp(dest,travel)
 			for i in 16:
@@ -500,6 +558,25 @@ func _pattern(p: float,r: float,ground: Vector3) -> void:
 				bead += spread*(.08+.16*sin(PI*lag))*(1-flight)
 				bead = bead.lerp(ground+spread*(.7+.05*i),r)+up*sin(r*PI)*.5
 				_line(bead-up*size*.35,bead+up*size*.46,size*.31,accent if i%3 else primary)
+		"pyre_herald":
+			var muzzle := up*1.52+z*.5
+			var flight := clampf((p-.49)/.51,0,1)
+			var charge := smoothstep(0,.49,p)
+			fireball_center = muzzle.lerp(dest,flight)+up*.32*sin(PI*flight)
+			var size := (.065+.24*charge)*fade
+			_line(fireball_center-up*size,fireball_center+up*size,size,accent)
+			# Three helices contract from the horn tips, then trail the shot.
+			for i in 3:
+				var previous := fireball_center
+				for j in range(1,16):
+					var f := j/15.0
+					var a := i*TAU/3+p*11-f*4.5
+					var spoke := x*cos(a)+up*sin(a)
+					var lag := maxf(0,flight-f*.22)
+					var radius := (.18+f*(.93-.76*charge))*(1-.64*flight)+r*.83
+					var point := muzzle.lerp(dest,lag)+up*.32*sin(PI*lag)+spoke*radius
+					_line(previous,point,(.118-.085*f)*fade,primary if j>4 else accent)
+					previous = point
 		"cinder_eye":
 			var muzzle := up*1.56+z*.84
 			var flight := clampf((p-.46)/.54,0,1)
@@ -556,6 +633,28 @@ func _pattern(p: float,r: float,ground: Vector3) -> void:
 						_line(last,point,.095*(1-j/13.)*fade,accent if j<3 else primary)
 					last = point
 				_line(last,last+up*.28,.115*fade*(1-travel),accent)
+		"slagback":
+			var bite := ground + up*.52
+			for side: float in [-1.0,1.0]:
+				var fang := bite + x*side*(.78-.57*travel+.18*r) - z*.27
+				_line(fang+up*.48,fang,.106*p*fade,accent)
+				_line(fang,fang+z*.44-x*side*.17,.081*p*fade,primary)
+			for i in 16:
+				var spoke := _rad(i*TAU/16)
+				var puff := ground+spoke*(.42+.98*r)+up*sin(r*PI)*(.23+.09*(i%4))
+				_line(puff,puff+spoke*.38,.21*sin(r*PI),Color("bf7847"))
+		"cindermaw":
+			for i in 9:
+				var spoke := _rad(i*TAU/9.0)
+				var knee := ground + spoke*(.28+.58*r) + _rad(i*2.7)*.14
+				var tip := ground + spoke*(.52+1.23*r)
+				_line(ground,knee,.075*p*fade,accent)
+				_line(knee,tip,.06*p*fade,primary)
+				if landed:
+					var lift := sin(PI*r)
+					_line(tip,tip+(up+spoke*.4)*lift*(.5+.23*(i%3)),.19*fade,primary)
+					var dust := tip + up*.22*lift
+					_line(dust,dust+spoke*.54,.34*lift,Color("ae6843"))
 		"golem1","golem2","golem3":
 			for i in 10:
 				var spoke := _rad(i*TAU/10)

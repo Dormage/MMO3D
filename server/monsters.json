@@ -1,4 +1,11 @@
 {
+  "sobioor": [
+    {"species": "vorrakh", "count": 1, "wander": 1, "aggro": 10, "leash": 22, "respawnSeconds": 90},
+    {"species": "khepra", "count": 8, "wander": 3, "aggro": 9, "leash": 15, "respawnSeconds": 20},
+    {"species": "siltmaw", "count": 8, "wander": 4, "aggro": 8, "leash": 15, "respawnSeconds": 18},
+    {"species":"pyre_herald","count":4,"wander":3,"aggro":9,"leash":15,"respawnSeconds":20},
+    {"species":"slagback","count":6,"wander":4,"aggro":8,"leash":14,"respawnSeconds":18},
+    {"species":"cindermaw","count":4,"wander":3,"aggro":8,"leash":14,"respawnSeconds":20}],
   "ruins2": [
     {"species":"veyl","count":1,"wander":1.5,"aggro":8,"leash":22,"respawnSeconds":90},
     {"species": "road_breaker", "count": 4, "wander": 3, "aggro": 9, "leash": 14, "respawnSeconds": 18},

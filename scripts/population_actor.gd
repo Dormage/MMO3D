@@ -171,10 +171,11 @@ func _load_model() -> void:
 	node.position.y = foot_offset
 	add_child(node)
 	match species:
-		"kharoz","veyl":
+		"kharoz","veyl","vorrakh":
 			attack_reach = 8.
 			attack_interval = 3.6
 			attack_damage = 92 if species=="veyl" else 98
+			if species=="vorrakh": attack_damage = 106
 		"ossivar":
 			var soul := ShaderMaterial.new()
 			soul.shader = preload("res://shaders/ossivar_soul.gdshader")
@@ -223,6 +224,18 @@ func _load_model() -> void:
 		"knellwing":
 			attack_reach = 7.0
 			attack_interval = 3.1
+		"khepra":
+			attack_reach = 6.0
+			attack_interval = 2.85
+			attack_damage = 34
+		"siltmaw":
+			attack_reach = 2.4
+			attack_interval = 2.35
+			attack_damage = 42
+		"pyre_herald":
+			attack_reach = 7.0
+			attack_interval = 2.9
+			attack_damage = 34
 		"cinder_eye":
 			attack_reach = 7.0
 			attack_interval = 2.4
@@ -269,6 +282,15 @@ func _load_model() -> void:
 		"aetherling":
 			attack_duration = 29.0/30
 			impact_delay = .55
+		"slagback":
+			attack_reach = 2.1
+			attack_interval = 1.85
+			attack_damage = 31
+		"cindermaw":
+			add_child(preload("res://scripts/cindermaw.gd").new())
+			attack_reach = 2.0
+			attack_interval = 2.25
+			attack_damage = 39
 		"golem1", "golem2", "golem3":
 			attack_reach = 1.65
 			attack_duration = 43.0/30
@@ -328,7 +350,7 @@ func _load_model() -> void:
 	# Character Soldier only ships a run take; use it as locomotion.
 	if _clips["walk"] == "":
 		_clips["walk"] = _clips["run"]
-	if species in ["kharoz","veyl"]:
+	if species in ["kharoz","veyl","vorrakh"]:
 		_clips.nova = _pick(names,["nova"])
 	_loop(_clips["walk"])
 	_loop(_clips["run"])

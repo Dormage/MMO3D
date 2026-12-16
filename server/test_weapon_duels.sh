@@ -1,6 +1,8 @@
 #!/bin/bash
 # Run from a checkout with imported Godot assets and cached server maps.
 set -e
+extra=()
+if [[ "${1:-}" == --loss ]]; then extra=(--loss); set -- --latency; fi
 cd "$(dirname "$0")"
 . ./deps.sh
 mkdir -p build/classes
@@ -31,7 +33,7 @@ run_worker() (
     cases="$PWD/$db/cases.txt"
     cd ..
     timeout 800 "$godot" --headless --script tests/test_weapon_duels.gd -- \
-        --server="127.0.0.1:$address" --cases="$cases" --temporary-bag --start="$i" --step="$jobs" >"$log" 2>&1
+        --server="127.0.0.1:$address" --cases="$cases" --temporary-bag "${extra[@]}" --start="$i" --step="$jobs" >"$log" 2>&1
     grep -q '^MATRIX failures=0' "$log"
     if grep -q 'ERROR:' "$log"; then exit 1; fi
 )

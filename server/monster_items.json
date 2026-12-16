@@ -1,4 +1,5 @@
 {
+  "vorrakh_heart_t6": {"name": "Vorrakh\u2019s Solar Maw", "stats": {"defense": 26, "base_regen": 85}, "attack": "vorrakh", "reach": 8, "base_power": 106, "windup_ms": 1550, "interval_ms": 3600, "enraged_windup_ms": 1100, "enraged_interval_ms": 2850, "ward_ms": 6500, "nova_radius": 6, "nova_power": 138},
   "veyl_scales_t6": {
     "name":"Veyl’s Scales of Forfeit","stats":{"defense":26,"base_regen":85},
     "attack":"veyl","reach":8,"base_power":92,

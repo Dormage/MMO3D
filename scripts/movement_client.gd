@@ -4,7 +4,7 @@ const ENTER := 0x0002
 const MOVE := 0x0101
 const STOP := 0x0102
 const SNAPSHOT := 0x8101
-const REGIONS := {"town":1, "wetlands":2, "island":3, "graveyard":4, "desert":5, "ruins2":6, "pines":7}
+const REGIONS := {"town":1, "wetlands":2, "island":3, "graveyard":4, "desert":5, "ruins2":6, "pines":7, "sobioor":8}
 const TELEPORT := 0x0305
 const ZONE_READY := 0x0308
 const ZONE_UPDATE := 0x8501
@@ -43,6 +43,14 @@ var next_input := 0
 var status := Label.new()
 var connected := false
 var endpoint := ""
+const TICKET := 7
+const RESUME := 8
+const SIGN_OUT := 9
+var ticket := PackedByteArray()
+var retry_until := 0
+var retry_at := 0
+var resumed := 0
+var allow_resume := false
 var waiting_for_address := false
 
 # Cleartext connections are for loopback and private IPv4 playtests only.
@@ -88,6 +96,8 @@ func start(actor: CharacterBody3D, url: String, region: String) -> void:
 	region_code = REGIONS.get(region, 0)
 	last_packet = Time.get_ticks_msec()
 	if primary:
+		allow_resume = true
+		endpoint = state.session_server
 		state.inventory.reset_online()
 		state.inventory.remote.bind(self)
 		sign_out = Button.new()
@@ -137,6 +147,9 @@ func connect_server(address: String) -> void:
 		_fail("Unable to connect. Check the server address.")
 
 func logout() -> void:
+	if self_id and connected:
+		_send(SIGN_OUT)
+		socket.poll()
 	set_physics_process(false)
 	get_tree().paused = false
 	socket.close()
@@ -327,7 +340,7 @@ func _checksum(body: PackedByteArray, kind: int, seq: int) -> int:
 	return value
 
 func _send(kind: int, body := PackedByteArray()) -> bool:
-	if transferring or travel_sequence >= 0 or socket.get_ready_state() != WebSocketPeer.STATE_OPEN:
+	if (retry_until and kind != RESUME) or transferring or travel_sequence >= 0 or socket.get_ready_state() != WebSocketPeer.STATE_OPEN:
 		return false
 	var packet := StreamPeerBuffer.new()
 	packet.big_endian = true
@@ -423,6 +436,11 @@ func _receive(bytes: PackedByteArray) -> bool:
 	var kind := stream.get_u16()
 	if stream.get_u16() != _checksum(bytes.slice(8), kind, seq):
 		return false
+	if kind == TICKET:
+		if not self_id or bytes.size() != 40:
+			return false
+		ticket = bytes.slice(8)
+		return true
 	if kind == 0x840f:
 		combat_buffer.append_array(bytes.slice(8))
 		return combat_buffer.size() < 4194304
@@ -482,6 +500,14 @@ func _receive(bytes: PackedByteArray) -> bool:
 		return false
 	if self_id == 0:
 		_entered()
+		if allow_resume:
+			_send(TICKET)
+	if retry_until:
+		resumed += 1
+		retry_until = 0
+		if primary:
+			state.inventory.remote.bind(self)
+			get_tree().paused = false
 	self_id = identity
 	ack = seq
 	# A rejected skill must not swallow a held walk. Ignore old replies
@@ -504,6 +530,31 @@ func _receive(bytes: PackedByteArray) -> bool:
 		frames.pop_front()
 	return true
 
+func _retry(now: int) -> void:
+	if ticket.is_empty() or travel_sequence >= 0 or (retry_until and now >= retry_until):
+		_fail("Connection lost. Sign in again to continue.")
+		return
+	if not retry_until:
+		retry_until = now + 13000
+		status.text = "Connection lost · Reconnecting…"
+		if primary:
+			get_tree().paused = true
+		frames.clear()
+		monsters.frames.clear()
+		combat_frames.clear()
+		combat_buffer.clear()
+		steering = false
+		moving = false
+		skill_sequence = -1
+		retry_at = now + 350
+	connected = false
+	socket.close()
+	if now >= retry_at:
+		socket = WebSocketPeer.new()
+		last_packet = now
+		retry_at = now + 1000
+		socket.connect_to_url(endpoint)
+
 func _physics_process(delta: float) -> void:
 	if transferring:
 		return
@@ -514,13 +565,17 @@ func _physics_process(delta: float) -> void:
 	socket.poll()
 	var waiting := not connected or self_id != 0 or busy or lobby == null
 	if socket.get_ready_state() == WebSocketPeer.STATE_CLOSED or (waiting and Time.get_ticks_msec() - last_packet > 5000):
-		_fail("Movement server disconnected. Reload to reconnect.")
+		_retry(Time.get_ticks_msec())
 		return
 	if socket.get_ready_state() != WebSocketPeer.STATE_OPEN:
 		return
 	if not connected:
 		connected = true
 		socket.set_no_delay(true)
+		if retry_until:
+			if not _send(RESUME,ticket):
+				_retry(Time.get_ticks_msec())
+			return
 		if lobby:
 			if primary:
 				state.session_server = endpoint

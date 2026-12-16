@@ -491,6 +491,9 @@ func latency_duel(row: PackedStringArray, a: View, b: View) -> String:
 	var source := str(a.net.self_id)
 	var last := -1
 	var sent := -1
+	var cut := false
+	var bonk_tick := -1
+	var restored_stun := false
 	var interrupted := -1
 	var moved := false
 	var origin: Vector3 = a.player.global_position
@@ -507,6 +510,9 @@ func latency_duel(row: PackedStringArray, a: View, b: View) -> String:
 			var view = [a,b][j]
 			var fx = view.combat._fx(view.combat._hero(view.net,a.net.self_id))
 			saw_bolt[j] = saw_bolt[j] or is_instance_valid(fx.bolt)
+		if bonk_tick != b.combat.last_frame.tick and b.combat.last_frame.heroes[source].get("cast",{}).get("key","")==keys[4] and (not a.net.loss or cut):
+			b.net.combat_intent(1)
+			bonk_tick=b.combat.last_frame.tick
 		if last==frame.tick:
 			continue
 		last=frame.tick
@@ -515,8 +521,12 @@ func latency_duel(row: PackedStringArray, a: View, b: View) -> String:
 		if cast==keys[1] and not a.net.stalled:
 			a.net.stalled=true
 			a.net.stall_until=Time.get_ticks_msec()+a.net.one_way+400
-		if b.combat.last_frame.heroes[source].get("cast",{}).get("key","")==keys[4] and not b.combat.actions.has(keys[4]):
-			b.net.combat_intent(1)
+		if a.net.loss and cast==keys[4] and not cut:
+			cut=true
+			a.net.socket.close()
+		if a.net.loss and a.net.resumed==1 and last==a.net.restored_ticks[0] and state.effects.has("bonk_stun"):
+			var local_fx = a.combat._fx(a.player)
+			restored_stun = cast=="" and a.player.armor_motion.action=="" and not local_fx.charge and not local_fx.arrow and not local_fx.bolt
 		if interrupted<0 and state.effects.has("bonk_stun"):
 			interrupted=last
 			a.net.combat_intent(0,0)
@@ -524,7 +534,10 @@ func latency_duel(row: PackedStringArray, a: View, b: View) -> String:
 			if not moved and not state.effects.has("bonk_stun"):
 				a.net.move_to(goal)
 				moved=true
-			if moved and a.player.global_position.distance_to(goal)<.25 and b.net.peers[a.net.self_id].global_position.distance_to(goal)<.25:
+			if moved and a.net.loss and a.net.resumed==1 and a.net.frames.back().points[a.net.self_id].distance_to(origin)>.01:
+				a.net.socket.close()
+				continue
+			if moved and (not a.net.loss or a.net.resumed==2) and a.player.global_position.distance_to(goal)<.25 and b.net.peers[a.net.self_id].global_position.distance_to(goal)<.25:
 				done=last
 				break
 			continue
@@ -546,7 +559,9 @@ func latency_duel(row: PackedStringArray, a: View, b: View) -> String:
 	for tick in a.combat.log:
 		if tick>done:
 			break
-		if a.combat.log[tick]!=b.combat.log.get(tick):
+		# Only the reconnecting peer gets an extra full frame between periodic ticks.
+		var bootstrap: bool = tick in a.net.restored_ticks and tick%10!=0 and a.combat.log[tick][1].is_empty() and not b.combat.log.has(tick)
+		if not bootstrap and a.combat.log[tick]!=b.combat.log.get(tick):
 			return "combat frame "+str(tick)
 		if a.net.movement.get(tick)!=b.net.movement.get(tick) or not a.net.movement.has(tick):
 			return "movement frame "+str(tick)
@@ -559,8 +574,14 @@ func latency_duel(row: PackedStringArray, a: View, b: View) -> String:
 			if ev[0]=="duel_hit":
 				damage+=ev[4]
 				hits+=1
+	if a.net.loss and (a.net.bags.size()<3 or a.net.bags.any(func(bag): return bag!=a.net.bags[0])):
+		return "inventory mismatch"
+	if a.net.loss and (not cut or a.net.resumed!=2 or not a.net.retransmits or not b.net.retransmits or a.net.self_id!=int(source)):
+		return "reconnect or retransmission"
+	if restored_stun and b.combat.cleared.has(keys[4]) and b.combat.cleared[keys[4]]<a.net.restored_ticks[0]:
+		cancelled=true
 	if not cancelled or a.combat.actions.has(keys[4]) or damage<=0 or hits<2 or samples<20:
-		return "interrupt or damage"
+		return "interrupt or damage "+str([cancelled,hits,damage,a.combat.actions.keys(),b.combat.cleared])
 	for key in [keys[1],keys[3]]:
 		if a.combat.actions[key]!=b.combat.actions.get(key) or not a.combat.actions[key].fx:
 			return "animation "+key
@@ -569,7 +590,7 @@ func latency_duel(row: PackedStringArray, a: View, b: View) -> String:
 		return "arrow release"
 	if row[2]=="loop_staff" and false in saw_bolt:
 		return "missing firebolt"
-	if not a.combat.cleared.has(keys[4]) or a.combat.cleared[keys[4]]!=b.combat.cleared.get(keys[4]):
+	if not restored_stun and (not a.combat.cleared.has(keys[4]) or a.combat.cleared[keys[4]]!=b.combat.cleared.get(keys[4])):
 		return "interrupted pose or effects"
 	if maxf(a.combat.drift,b.combat.drift)>.05:
 		return "animation drift "+str([a.combat.drift,b.combat.drift])

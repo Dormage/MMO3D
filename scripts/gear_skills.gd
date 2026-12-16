@@ -540,7 +540,7 @@ func strike(key: String) -> void:
 		"harvest":
 			_heal(50 if fraction < 0.4 else 30)
 		"life_fracture":
-			if enemy.species in ["kharoz","veyl","ossivar"]:
+			if enemy.species in ["kharoz","veyl","vorrakh","ossivar"]:
 				return
 			_apply("life_decay", 1, 10)
 			enemy.max_health = maxi(1,floori(enemy.base_health * (100 - 8 * stacks("life_decay")) / 100.0))

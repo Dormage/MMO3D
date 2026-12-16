@@ -39,6 +39,9 @@ func _vein() -> void:
 		shaft(tip,tip+UP*.17+dir*.06,.082,.002,Color("ffe17a"),1.3,5)
 
 func _tree(biome: String) -> void:
+	if biome == "sobioor":
+		_ash_acacia()
+		return
 	var bark := Color("75412e")
 	var crown := Color("e58b32")
 	if biome=="wetlands":
@@ -96,3 +99,27 @@ static func burst(parent: Node3D, at: Vector3, ore: bool, final: bool) -> void:
 	fx.global_position = at
 	fx.finished.connect(fx.queue_free)
 	fx.restart()
+
+# Wind-bent ash acacia, with a flat crown and luminous resin pods.
+func _ash_acacia() -> void:
+	var bark := Color("502e31")
+	var fork := UP*1.56-X*.16
+	shaft(-UP*.24,fork,.32,.19,bark,0,9)
+	shaft(fork,UP*2.35+X*.45,.2,.11,bark)
+	for i in 7:
+		var dir := ray(i*TAU/7)
+		shaft(UP*.46,dir*.73-UP*.06,.135,.027,bark)
+		var elbow := fork+dir*.59+UP*(.22+.12*i)
+		var tip := elbow+dir*.62+UP*.51+X*.4
+		shaft(fork,elbow,.125,.082,bark)
+		shaft(elbow,tip,.095,.037,bark)
+		shaft(elbow,elbow+dir*.4-UP*.09,.065,.002,Color("be7844"))
+		var leaf := Color("b84923").lerp(Color("f3a332"),i/7.)
+		shaft(tip-UP*.12,tip+UP*.09,.24,.89,leaf.darkened(.32),0,8)
+		shaft(tip+UP*.09,tip+UP*.31,.89,.56,leaf,0,8)
+		shaft(tip+UP*.31,tip+UP*.37,.56,.16,leaf.lightened(.12),0,8)
+		var resin := tip+dir*.42
+		shaft(resin+UP*.07,resin-UP*.26,.088,.012,Color("ff922f"),.85,5)
+	for h: float in [1.01,1.14]:
+		var band := fork*h/1.56
+		shaft(band,band+UP*.052,.253,.251,Color("ffba60"),.45,9)

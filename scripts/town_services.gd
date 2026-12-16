@@ -96,6 +96,7 @@ func connect_inventory(client: Node) -> void:
 const RETURN_GATES := {
 	"wetlands": Vector3(3.797,1.667,.006),
 	"pines": Vector3(0,0,-3.8),
+	"sobioor": Vector3(30,0,27),
 	"island": Vector3(0,0,-3.8),
 	"graveyard": Vector3(3.8,.145,0),
 	"desert": Vector3(5.25,.025,2.75),

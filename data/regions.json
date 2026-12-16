@@ -41,6 +41,12 @@
       "name": "Pines",
       "scene": "res://scenes/region_pines.tscn",
       "index": 7
+    },
+    {
+      "id": "sobioor",
+      "name": "Sobioor",
+      "scene": "res://scenes/region_sobioor.tscn",
+      "index": 8
     }
   ]
 }
