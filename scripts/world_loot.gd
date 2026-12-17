@@ -18,12 +18,22 @@ func _refresh() -> void:
 	for id in client.ground:
 		if not markers.has(id):
 			var marker := _create(client.ground[id])
+			marker.set_meta("drop_id",id)
 			markers[id] = marker
 			drops.append(marker)
 		markers[id].get_node("Caption").visible = id in client.nearby
 
 func _create(bundle: Dictionary) -> Node3D:
-	var root := Node3D.new()
+	var root := StaticBody3D.new()
+	root.collision_layer = 1 << 19
+	root.collision_mask = 0
+	var hit := CollisionShape3D.new()
+	var shape := CapsuleShape3D.new()
+	shape.radius = .29
+	shape.height = .96
+	hit.shape = shape
+	hit.position.y = .48
+	root.add_child(hit)
 	add_child(root)
 	root.global_position = bundle.pos
 	var tier := 0

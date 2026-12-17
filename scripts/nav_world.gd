@@ -984,6 +984,9 @@ func _build_from_markers(markers: Array, map: Node3D, t0: int) -> void:
 	source_faces = tris
 	var src := NavigationMeshSourceGeometryData3D.new()
 	src.add_faces(faces, Transform3D.IDENTITY)
+	if cache_id == "town":
+		# Keep the west market route off the projecting stall corner near the smelters.
+		src.add_projected_obstruction(PackedVector3Array([Vector3(-15.9,0,10.6),Vector3(-14.6,0,10.6),Vector3(-14.6,0,11.65),Vector3(-15.9,0,11.65)]),-.25,2.5,false)
 	# Runtime furniture is absent from the artist's walkable surfaces.
 	for footprint in marker_obstacles:
 		src.add_projected_obstruction(footprint,-.25,2.5,false)

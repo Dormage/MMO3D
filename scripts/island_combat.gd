@@ -37,9 +37,6 @@ func _ready() -> void:
 	camera = get_parent().camera
 	nav = get_parent().nav
 	_spawn = get_parent().map.spawn_point()
-	var instructions := get_parent().map.find_child("HudLayer", true, false) as CanvasLayer
-	if instructions != null:
-		instructions.hide()
 	catalog = JSON.parse_string(FileAccess.get_file_as_string("res://data/equipment.json"))
 	skills = preload("res://scripts/gear_skills.gd").new(self)
 	player.equipment_changed.connect(_refresh_stats)
@@ -70,13 +67,52 @@ func _refresh_stats() -> void:
 		reach = 2.45
 
 
-func enemy_at(point: Vector2) -> PopulationActor:
+var selected: Node3D
+var pvp := false
+
+func selection() -> Node3D:
+	if not is_instance_valid(selected) or not selected.is_visible_in_tree() or health <= 0:
+		selected = null
+	elif (selected is PopulationActor and selected.health <= 0) or selected.get_meta("inspect_hp",1) <= 0 or player.global_position.distance_to(selected.global_position) > 30:
+		selected = null
+	return selected
+
+func inspect_node(actor: Node3D, title: String, id := 0) -> bool:
+	if actor.global_position.distance_to(player.global_position) > 30:
+		hud.notify("Too far away")
+		return true
+	if selection() == actor:
+		return false
+	if player.network:
+		player.network.inspect_target(id)
+		target = null
+	elif target != null:
+		cancel()
+	actor.set_meta("inspect_name",title)
+	selected = actor
+	return true
+
+func activate_selection() -> bool:
+	var actor := selection()
+	if actor is PopulationActor:
+		select_enemy(actor)
+	elif actor and actor.has_meta("peer_id"):
+		player.network.combat_intent(0,-int(actor.get_meta("peer_id")))
+	else:
+		return false
+	return true
+
+func enemy_at(point: Vector2) -> Node3D:
 	var origin := camera.project_ray_origin(point)
-	var ray := PhysicsRayQueryParameters3D.create(origin, origin + camera.project_ray_normal(point) * 800.0, 7)
+	var ray := PhysicsRayQueryParameters3D.create(origin, origin + camera.project_ray_normal(point) * 800.0, 7 | (1 << 19))
 	ray.exclude = [player.get_rid()]
 	var hit: Dictionary = get_parent().pick_world(ray)
-	var actor := hit.get("collider") as PopulationActor
-	if actor != null and actor.is_in_group("island_enemies") and actor.health > 0:
+	var actor := hit.get("collider") as Node3D
+	if actor and actor.has_meta("drop_id"):
+		return actor
+	if actor and actor.has_meta("peer_id") and actor.is_visible_in_tree() and not actor.defeated:
+		return actor
+	if actor is PopulationActor and actor.is_in_group("island_enemies") and actor.health > 0:
 		return actor
 	return null
 
@@ -90,7 +126,18 @@ func click(point: Vector2) -> bool:
 	var enemy := enemy_at(point)
 	if enemy == null:
 		return false
-	select_enemy(enemy)
+	if enemy.has_meta("drop_id"):
+		if not inspect_node(enemy,enemy.get_node("Caption").text):
+			var drop_id: int = enemy.get_meta("drop_id")
+			if drop_id in RegionState.inventory.nearby:
+				RegionState.inventory.pickup(drop_id)
+			elif player.move_to(enemy.global_position):
+				hud.notify("Click again in reach or press L to collect")
+		return true
+	var id := -int(enemy.get_meta("peer_id")) if enemy.has_meta("peer_id") else int(enemy.get_meta("server_id",0))
+	var title: String = enemy.display_name if enemy is PopulationActor else enemy.get_meta("inspect_name","Player")
+	if not inspect_node(enemy,title,id):
+		activate_selection()
 	return true
 
 
@@ -103,7 +150,7 @@ func select_nearest() -> void:
 			nearest = enemy
 			best = distance
 	if nearest != null:
-		select_enemy(nearest)
+		inspect_node(nearest,nearest.display_name,nearest.get_meta("server_id",0))
 	else:
 		hud.notify("No nearby enemy")
 
@@ -115,6 +162,7 @@ func select_enemy(enemy: PopulationActor) -> void:
 	if enemy == target and not manual and not pending_skill:
 		return
 	cancel()
+	selected = enemy
 	player.cancel_path()
 	get_parent()._clear_route()
 	target = enemy
@@ -134,6 +182,7 @@ func move_requested() -> void:
 
 
 func cancel() -> void:
+	selected = null
 	manual = false
 	pending_skill = 0
 	gathering.stop_local()

@@ -27,15 +27,19 @@ public final class NavigationBootstrap {
             if (lock==null) throw new IOException("Navigation export already running");
             Path stage=Files.createTempDirectory(Path.of("build"),"export-");
             try {
+                var hits=new HashMap<String,NavigationMap>();
                 for (String id: REGIONS) {
                     String digest=sourceDigest(id);
-                    Path stamp=cache.resolve(id+".sha256");
-                    boolean changed=!Files.exists(stamp) || !Files.readString(stamp).strip().equals(digest);
-                    export(id,stage,changed);
+                    var hit=cached(cache,id,digest);
+                    if (hit!=null) {
+                        hits.put(id,hit);
+                        continue;
+                    }
+                    export(id,stage);
                     if (!sourceDigest(id).equals(digest)) throw new IOException(id+" changed during export");
-                    Files.writeString(stage.resolve(id+".sha256"),digest+"\n");
+                    Files.writeString(stage.resolve(id+".sha256"),stamp(digest,stage.resolve(id+".nav")));
                 }
-                return publish(stage,cache);
+                return publish(stage,cache,hits);
             } finally {
                 for (String id: REGIONS) {
                     Files.deleteIfExists(stage.resolve(id+".nav"));
@@ -43,6 +47,29 @@ public final class NavigationBootstrap {
                 }
                 Files.deleteIfExists(stage);
             }
+        }
+    }
+
+    static String stamp(String source,Path nav) throws IOException {
+        MessageDigest sha;
+        try { sha=MessageDigest.getInstance("SHA-256"); }
+        catch (NoSuchAlgorithmException impossible) { throw new AssertionError(impossible); }
+        try (var in=new DigestInputStream(Files.newInputStream(nav),sha)) {
+            in.transferTo(OutputStream.nullOutputStream());
+        }
+        return source+"\n"+HexFormat.of().formatHex(sha.digest())+"\n";
+    }
+
+    static NavigationMap cached(Path cache,String id,String source) {
+        Path nav=cache.resolve(id+".nav"), hash=cache.resolve(id+".sha256");
+        if (!Files.isRegularFile(nav) || !Files.isRegularFile(hash)) return null;
+        try {
+            if (!Files.readString(hash).equals(stamp(source,nav))) return null;
+            var map=NavigationMap.load(nav);
+            return map.region().equals(id) && map.portal()!=null ? map : null;
+        } catch (IOException invalid) {
+            System.out.println(id+": cache unreadable, rebuilding: "+invalid.getMessage());
+            return null;
         }
     }
 
@@ -75,13 +102,13 @@ public final class NavigationBootstrap {
         return HexFormat.of().formatHex(sha.digest());
     }
 
-    private static void export(String id,Path stage,boolean changed) throws Exception {
+    private static void export(String id,Path stage) throws Exception {
         var command=new ArrayList<>(List.of(System.getenv().getOrDefault("GODOT","godot"),
                 "--headless","--fixed-fps","60","--script","tools/export_navigation.gd",
                 "--","--temporary-bag"));
         if (!id.equals("town")) command.add("--region="+id);
-        if (changed) command.addAll(List.of("--rebake","--no-nav-cache","--no-stitch-cache"));
-        System.out.println(id+": exporting"+(changed ? " (new or changed inputs, rebuilding geometry)" : ""));
+        command.addAll(List.of("--rebake","--no-nav-cache","--no-stitch-cache"));
+        System.out.println(id+": cache miss, rebuilding geometry");
         Path log=Path.of("build",id+".log").toAbsolutePath();
         var pb=new ProcessBuilder(command).directory(PROJECT.toFile())
                 .redirectErrorStream(true).redirectOutput(log.toFile());
@@ -99,8 +126,16 @@ public final class NavigationBootstrap {
     }
 
     static Map<String,NavigationMap> publish(Path stage,Path cache) throws IOException {
+        return publish(stage,cache,Map.of());
+    }
+
+    static Map<String,NavigationMap> publish(Path stage,Path cache,Map<String,NavigationMap> hits) throws IOException {
         var loaded=new LinkedHashMap<String,NavigationMap>();
         for (String id:REGIONS) {
+            if (hits.containsKey(id)) {
+                loaded.put(id,hits.get(id));
+                continue;
+            }
             Path candidate=stage.resolve(id+".nav");
             var map=NavigationMap.load(candidate);
             if (!map.region().equals(id) || !Files.isRegularFile(stage.resolve(id+".sha256")))
@@ -110,6 +145,10 @@ public final class NavigationBootstrap {
             loaded.put(id,map);
         }
         for (String id:REGIONS) {
+            if (hits.containsKey(id)) {
+                System.out.printf("%s: verified cache (%d surfaces)%n",id,loaded.get(id).size());
+                continue;
+            }
             String result=replaceIfChanged(stage,cache,id+".nav");
             replaceIfChanged(stage,cache,id+".sha256");
             System.out.printf("%s: %s (%d surfaces)%n",id,result,loaded.get(id).size());

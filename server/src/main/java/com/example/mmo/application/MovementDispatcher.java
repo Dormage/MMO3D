@@ -16,15 +16,19 @@ import com.google.gson.JsonObject;
 
 /** All session and world mutations, including disconnects, run on the simulation thread. */
 public final class MovementDispatcher implements CommandDispatcher, TickListener {
-    private static final class Session {
+    static final class Session {
         ClientConnection connection;
         byte[] ticket;
         long expires;
         final int id;
         String region;
         boolean transferring;
+        final Set<String> channels=new HashSet<>(CHANNELS);
         InventoryService inventory;
-        Battle.Hero hero;
+        Battle.Hero hero,original;
+        Location home;
+        Arena.Match match;
+        boolean viewing;
         String savedCombat;
         List<Long> nearby = List.of();
         boolean initial = true;
@@ -42,6 +46,7 @@ public final class MovementDispatcher implements CommandDispatcher, TickListener
     private final Map<UUID, Session> sessions = new LinkedHashMap<>();
     private final Map<String,Battle> battles=new HashMap<>();
     private final Map<String,MonsterPopulation> populations;
+    private final Arena arena;
     private final GameLoop loop;
     private final World world;
     private final PlayerStore store;
@@ -58,6 +63,7 @@ public final class MovementDispatcher implements CommandDispatcher, TickListener
         populations = MonsterPopulation.load(world);
         for(String region:Regions.ALL) battles.put(region,new Battle(world,region,populations.get(region)));
         this.store = store;
+        arena=new Arena(this,world,store,sessions.values(),battles);
     }
 
     private void login(ClientConnection c, int seq, ByteBuffer data, boolean register) {
@@ -214,9 +220,9 @@ public final class MovementDispatcher implements CommandDispatcher, TickListener
     private final Map<Integer,String> dirtyCombat=new HashMap<>();
     private void save(Collection<Session> players) {
         for (var session : players) {
-            String state=session.hero.save(loop.getTickCount());
+            String state=(session.original==null?session.hero:session.original).save(loop.getTickCount());
             if(!state.equals(session.savedCombat)) dirtyCombat.put(session.id,state);
-            var location = world.location(session.id);
+            var location = session.home==null?world.location(session.id):session.home;
             if (!location.equals(session.saved)) dirty.put(session.id, location);
         }
         try {
@@ -238,7 +244,7 @@ public final class MovementDispatcher implements CommandDispatcher, TickListener
         loop.enqueueCommand(() -> handle(connection, packet));
     }
 
-    private void json(Session s, MessageType type, String body) {
+    void json(Session s, MessageType type, String body) {
         if (s.expires != 0) return;
         try {
             s.connection.send(Packet.create(s.ack, type, body.getBytes(StandardCharsets.UTF_8)));
@@ -301,10 +307,10 @@ public final class MovementDispatcher implements CommandDispatcher, TickListener
 
     private void appearance(Session viewer, Session subject) {
         json(viewer, MessageType.EQUIPMENT_UPDATE, InventoryService.JSON.toJson(
-                Map.of("id",subject.id, "slots",subject.inventory.equipment())));
+                Map.of("id",subject.id, "username",subject.connection.getUsername(), "slots",subject.inventory.equipment())));
     }
 
-    private void leaveBattle(Session s) {
+    void leaveBattle(Session s) {
         var battle=battles.get(s.region);
         if(battle==null) return;
         battle.endDuel(s.hero,false);
@@ -312,6 +318,77 @@ public final class MovementDispatcher implements CommandDispatcher, TickListener
         battle.heroes.remove(s.id);
         s.hero.clearEffects();
         s.hero.max=s.hero.original;
+    }
+
+    private static final Set<String> CHANNELS=Set.of("local","world","trade","whisper");
+
+    private void notice(Session s,String text) {
+        json(s,MessageType.CHAT_MESSAGE,InventoryService.JSON.toJson(Map.of("channel","system","text",text)));
+    }
+
+    private void chat(Session from,byte[] payload) {
+        if (from.expires!=0) return;
+        if (payload.length>1200) { notice(from,"Message too long."); return; }
+        String line=new String(payload,StandardCharsets.UTF_8).strip();
+        String[] parts=line.split(" +",2);
+        String channel=parts[0].toLowerCase(Locale.ROOT);
+        String text=parts.length==2 ? parts[1] : "";
+        if ((channel.equals("join") || channel.equals("leave")) && CHANNELS.contains(text)) {
+            if (channel.equals("join")) from.channels.add(text);
+            else from.channels.remove(text);
+            notice(from,text+(channel.equals("join")?" enabled.":" muted."));
+            return;
+        }
+        if (channel.equals("wisper")) channel="whisper";
+        if (!CHANNELS.contains(channel) || !from.channels.contains(channel)) {
+            notice(from,"Unknown or muted channel.");
+            return;
+        }
+        String username=from.connection.getUsername();
+        String recipient=null;
+        if (channel.equals("whisper")) {
+            String[] whisper=text.split(" +",2);
+            if (whisper.length!=2 || !whisper[0].startsWith("@") || !PlayerStore.validName(whisper[0].substring(1))) {
+                notice(from,"Use /whisper @username message");
+                return;
+            }
+            String name=whisper[0].substring(1);
+            for (var peer:sessions.values()) {
+                if (peer.expires==0 && !peer.transferring && peer.channels.contains(channel)
+                        && name.equalsIgnoreCase(peer.connection.getUsername())) {
+                    recipient=peer.connection.getUsername();
+                    break;
+                }
+            }
+            if (recipient==null) { notice(from,"Whisper recipient unavailable."); return; }
+            text=whisper[1];
+        }
+        if (text.isBlank() || text.codePointCount(0,text.length())>240 ||
+                text.codePoints().anyMatch(c -> Character.isISOControl(c) || Character.getType(c)==Character.FORMAT
+                        || c==0x2028 || c==0x2029 || c==0xfffd)) {
+            notice(from,"Enter 1–240 characters on one line.");
+            return;
+        }
+        try {
+            long remaining=store.recordChat(from.connection.getAccountId(),from.id,username,from.region,
+                    channel,recipient,text,System.currentTimeMillis());
+            if (remaining>0) {
+                notice(from,"Wait "+((remaining+999)/1000)+"s before posting in "+channel+".");
+                return;
+            }
+        } catch (SQLException e) {
+            e.printStackTrace();
+            notice(from,"Chat unavailable. Message not sent.");
+            return;
+        }
+        String body=InventoryService.JSON.toJson(Map.of("channel",channel,"sender",username,
+                "id",from.id,"recipient",recipient==null?"":recipient,"text",text));
+        for (var peer:sessions.values()) {
+            if (peer.transferring || peer.expires!=0 || !peer.channels.contains(channel)) continue;
+            if (channel.equals("local") && !peer.region.equals(from.region)) continue;
+            if (recipient!=null && peer!=from && !recipient.equalsIgnoreCase(peer.connection.getUsername())) continue;
+            json(peer,MessageType.CHAT_MESSAGE,body);
+        }
     }
 
     private void handle(ClientConnection connection, Packet packet) {
@@ -356,6 +433,23 @@ public final class MovementDispatcher implements CommandDispatcher, TickListener
                 session.ack = packet.header().sequence();
             }
             return;
+        } else if (type==MessageType.ARENA_REQUEST) {
+            session.ack=packet.header().sequence();
+            arena.request(session,data,loop.getTickCount());
+            return;
+        } else if (session.match!=null && (session.viewing || session.match.exit!=0 ||
+                loop.getTickCount()<session.match.start || !switch(type) {
+                    case MOVE_TO_REQUEST, STOP_REQUEST, TARGET_ENTITY_REQUEST, ATTACK_TARGET_REQUEST,
+                            USE_GEAR_SKILL_REQUEST, CHAT_REQUEST -> true;
+                    default -> false;
+                })) {
+            session.ack=packet.header().sequence();
+            if(type==MessageType.INVENTORY_REQUEST && !session.viewing) inventory(session,"Equipment locked during match.");
+            return;
+        } else if (type==MessageType.CHAT_REQUEST) {
+            session.ack=packet.header().sequence();
+            chat(session,packet.payload());
+            return;
         } else if(session.hero.hp<=0) {
             session.ack=packet.header().sequence();
             if(type==MessageType.INVENTORY_REQUEST) inventory(session,"Defeated");
@@ -380,12 +474,14 @@ public final class MovementDispatcher implements CommandDispatcher, TickListener
             battle.now=loop.getTickCount();
             battle.gathering.request(battle,session.hero,data.getInt());
             return;
-        } else if(type==MessageType.ATTACK_TARGET_REQUEST || type==MessageType.USE_GEAR_SKILL_REQUEST) {
+        } else if(type==MessageType.TARGET_ENTITY_REQUEST || type==MessageType.ATTACK_TARGET_REQUEST || type==MessageType.USE_GEAR_SKILL_REQUEST) {
             session.ack=packet.header().sequence();
             var battle=battles.get(session.region);
             if(battle==null) return;
             battle.now=loop.getTickCount();
-            if(type==MessageType.ATTACK_TARGET_REQUEST && data.remaining()==4)
+            if(type==MessageType.TARGET_ENTITY_REQUEST && data.remaining()==4)
+                battle.inspect(session.hero,data.getInt());
+            else if(type==MessageType.ATTACK_TARGET_REQUEST && data.remaining()==4)
                 battle.select(session.hero,data.getInt());
             else if(type==MessageType.USE_GEAR_SKILL_REQUEST && data.remaining()==5) {
                 int slot=Byte.toUnsignedInt(data.get());
@@ -450,10 +546,12 @@ public final class MovementDispatcher implements CommandDispatcher, TickListener
         s.rejected = false;
         s.initial = true;
         sessions.put(next.getConnectionId(), s);
+        arena.sync(s);
         old.disconnect(); // A half-open socket may still be waiting for TCP timeout.
     }
 
     private void retire(Session s) {
+        arena.retire(s);
         save(List.of(s));
         leaveBattle(s);
         world.despawn(s.id);
@@ -579,6 +677,7 @@ public final class MovementDispatcher implements CommandDispatcher, TickListener
             retire(s);
             return true;
         });
+        arena.before(tick);
         if(tick%20==0 || dashboardTick==0) publishDashboardState(tick);
         if (tick % 200 == 0) save(sessions.values());
         for(var entry:populations.entrySet()) {
@@ -589,14 +688,19 @@ public final class MovementDispatcher implements CommandDispatcher, TickListener
         }
         if(tick%Battle.STEP_TICKS==0) for(var battle:battles.values())
             if(!battle.heroes.isEmpty()) battle.step(tick);
+        arena.after(tick);
         if (tick % 5 != 0 || sessions.isEmpty()) return;
         var updates=new HashMap<String,byte[]>();
         var regions = new HashMap<String, List<World.Snapshot>>();
         for (var s : sessions.values())
-            regions.computeIfAbsent(s.region, k -> new ArrayList<>()).add(world.snapshot(s.id));
+            if(!s.viewing) regions.computeIfAbsent(s.region, k -> new ArrayList<>()).add(world.snapshot(s.id));
         for (var s : sessions.values()) {
             if (s.transferring || s.expires != 0) continue;
             var peers = regions.get(s.region);
+            if(s.viewing) {
+                peers=new ArrayList<>(peers);
+                peers.add(world.snapshot(s.id));
+            }
             var data = ByteBuffer.allocate(15 + peers.size() * 17);
             data.putLong(tick).putInt(s.id).put((byte)(s.rejected ? 1 : 0)).putShort((short) peers.size());
             for (var peer : peers) {
@@ -622,12 +726,14 @@ public final class MovementDispatcher implements CommandDispatcher, TickListener
                 }
                 if (s.initial) {
                     s.initial = false;
-                    inventory(s,"");
-                    syncMarket(s);
+                    if(s.match==null) {
+                        inventory(s,"");
+                        syncMarket(s);
+                    }
                     for (var peer : sessions.values()) {
-                        if (peer == s || !peer.region.equals(s.region)) continue;
+                        if (peer == s || peer.viewing || !peer.region.equals(s.region)) continue;
                         appearance(s,peer);
-                        appearance(peer,s);
+                        if(!s.viewing) appearance(peer,s);
                     }
                 } else if (tick % 15 == 0) {
                     if (s.inventory.expired()) {

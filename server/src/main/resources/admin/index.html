@@ -15,6 +15,17 @@
   <section class="panel"><h2>Server state</h2><div id="status" class="cards"></div><div id="regions" class="chips"></div></section>
   <section class="panel"><h2>Event performance · last five minutes</h2><div id="metricSummary" class="cards"></div><canvas id="events" height="170"></canvas><div class="table-wrap"><table><thead><tr><th>Event type</th><th>Count</th><th>Average ms</th><th>Max ms</th><th>Errors</th></tr></thead><tbody id="eventRows"></tbody></table></div></section>
   <section class="panel"><h2>Online players</h2><div class="table-wrap"><table><thead><tr><th>Character</th><th>Account</th><th>Region</th><th>Position X / Z / H</th><th>Gold</th><th>Health</th><th>Movement</th></tr></thead><tbody id="players"></tbody></table></div></section>
+  <details class="panel" id="chatPanel">
+    <summary>Chat history · includes whispers</summary>
+    <div class="toolbar">
+      <select id="chatChannel" aria-label="Channel"><option value="">All channels</option>
+        <option>local</option><option>world</option><option>trade</option><option>whisper</option></select>
+      <input id="chatUser" placeholder="Sender or recipient" maxlength="24">
+      <button id="chatLatest">Latest</button><button id="chatOlder" disabled>Older</button>
+    </div>
+    <div class="table-wrap"><table><thead><tr><th>Time</th><th>Region</th><th>Channel</th>
+      <th>Sender</th><th>Recipient</th><th>Message</th></tr></thead><tbody id="chatRows"></tbody></table></div>
+  </details>
   <section class="panel"><h2>Accounts and characters</h2><div class="table-wrap"><table><thead><tr><th>ID</th><th>Account</th><th>Character</th><th>Region</th><th>Position X / Z / H</th><th>Gold</th><th>Bank gold</th><th>Online</th></tr></thead><tbody id="characters"></tbody></table></div></section>
   <section class="panel split"><div><h2>Selected character</h2><p id="selectionHint">Select a character above to inspect saved state.</p><div id="characterSummary" class="cards"></div><h3>Equipment</h3><div id="equipment" class="chips"></div><h3>Combat stats</h3><div id="stats" class="cards"></div><h3>Inventory and bank</h3><div class="table-wrap"><table><thead><tr><th>Container</th><th>Slot</th><th>Item</th><th>Tier</th><th>Count</th></tr></thead><tbody id="inventory"></tbody></table></div><h3>Quests</h3><div id="quests" class="chips"></div></div>
     <aside><h2>Player database tools</h2>

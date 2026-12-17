@@ -394,9 +394,8 @@ func _ready() -> void:
 		add_child(preload("res://scripts/city_air.gd").new())
 	_find_spawn()
 	phase = _load_phase("region.spawn", phase)
-	_build_hud()
 	_report()
-	_load_phase("region.hud_report", phase)
+	_load_phase("region.report", phase)
 	_load_phase("region.ready_total", started)
 
 
@@ -421,32 +420,6 @@ func spawn_point() -> Vector3:
 
 func region_label() -> String:
 	return display_name if not display_name.is_empty() else region_id
-
-
-func _build_hud() -> void:
-	var layer := CanvasLayer.new()
-	layer.name = "HudLayer"
-	add_child(layer)
-	var panel := PanelContainer.new()
-	panel.position = Vector2(16, 16)
-	panel.focus_mode = Control.FOCUS_NONE
-	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var st := StyleBoxFlat.new()
-	st.bg_color = Color(0, 0, 0, 0.55)
-	st.set_corner_radius_all(6)
-	st.content_margin_left = 12
-	st.content_margin_right = 12
-	st.content_margin_top = 8
-	st.content_margin_bottom = 8
-	panel.add_theme_stylebox_override("panel", st)
-	layer.add_child(panel)
-	var label := Label.new()
-	label.add_theme_color_override("font_color", Color(0.92, 0.94, 1.0))
-	label.add_theme_font_size_override("font_size", 14)
-	label.focus_mode = Control.FOCUS_NONE
-	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	label.text = "%s \u2014 Left click: move \u00b7 Right click: attack \u00b7 1-7: weapon \u00b7 Wheel: zoom \u00b7 MMB/Arrows: pan \u00b7 R: recentre \u00b7 F: free camera \u00b7 F11: fullscreen \u00b7 Tab / Shift+Tab: switch map" % region_label()
-	panel.add_child(label)
 
 
 ## Per-region exposure correction.

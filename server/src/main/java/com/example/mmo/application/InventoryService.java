@@ -66,7 +66,8 @@ public final class InventoryService {
     }
     record Drop(Item item, String region, Point point, Point anchor, long expires, int gold) {}
     static final class Bag {
-        long rev, serial, gold, bank_gold;
+        long rev, serial, gold, bank_gold, milledAt;
+        int[] millYield, metalYield, essenceYield;
         Map<String,Item> slots = new LinkedHashMap<>(), vault = new LinkedHashMap<>();
         Map<Long,Drop> drops = new LinkedHashMap<>();
         Map<String,Integer> quests = new HashMap<>();
@@ -165,11 +166,7 @@ public final class InventoryService {
             }
             case "goblin" -> { if(random.nextDouble()<.6) items.add(next.mint("razor_fang",1,random.nextInt(1,4))); }
         }
-        if(gold==5 && random.nextDouble()<.25) {
-            var gear=List.of("katana","waraxe","cloth_robe","mail_boots","plate_helmet","kite_shield","trident","loop_staff");
-            items.add(next.mint(gear.get(random.nextInt(gear.size())),random.nextInt(1,4),1));
-        }
-        if(items.isEmpty()) items.add(null);
+        items.add(next.mint("knowledge_essence",1,1));
         for(var item:items) {
             next.drops.put(++next.serial,new Drop(item,world.snapshot(id).region(),point,anchor,System.currentTimeMillis()+90000,gold));
             gold=0;
@@ -380,6 +377,7 @@ public final class InventoryService {
                 }
             }
             case "bank_item", "bank_gold" -> bank(d,c);
+            case "mill_wood", "smelt_ore", "refine_essence" -> refine(d,c.action,c.station,System.currentTimeMillis(),java.util.concurrent.ThreadLocalRandom.current());
             case "buy", "sell", "craft", "refine" -> trade(d,c);
             case "quest_accept", "quest_complete" -> {
                 require(c.npc == 106 && world.nearService(id,106) && c.key.equals("wolf_pelts_for_hunter"),
@@ -463,6 +461,47 @@ public final class InventoryService {
         } else {
             require(numbered(c.dest,cap),"Invalid destination.");
             transfer(source,c.src,target,c.dest);
+        }
+    }
+
+    void refine(Bag d, String action, int station, long now, Random random) {
+        var recipe=GOODS.getAsJsonObject(switch(action) {
+            case "mill_wood" -> "SAWMILL";
+            case "smelt_ore" -> "FURNACE";
+            case "refine_essence" -> "ESSENCE";
+            default -> throw new IllegalArgumentException(action);
+        });
+        var rules=GOODS.getAsJsonObject("REFINING");
+        var levels=rules.getAsJsonArray("chances");
+        int index=station-recipe.get("first").getAsInt();
+        require(index>=0 && index<levels.size() && world.nearService(id,station),"Move closer to the station.");
+        require(now-d.milledAt>=rules.get("duration_ms").getAsLong(),"Refining is still in progress.");
+        int price=recipe.get("gold").getAsInt();
+        require(d.gold>=price,"Not enough gold.");
+        consume(d,recipe.get("input").getAsString(),1,1);
+        d.gold-=price;
+        var chances=levels.get(index).getAsJsonArray();
+        int[] results=new int[chances.size()];
+        switch(action) {
+            case "mill_wood" -> d.millYield=results;
+            case "smelt_ore" -> d.metalYield=results;
+            case "refine_essence" -> d.essenceYield=results;
+        }
+        d.milledAt=now;
+        // Reserve space for every possible result before rolling. A full bag
+        // must never let a player discard just the rolls they dislike.
+        var space=new LinkedHashMap<>(d.slots);
+        for(int i=0;i<chances.size();i++) {
+            String key=recipe.getAsJsonArray("outputs").get(i).getAsString();
+            int amount=rules.getAsJsonArray("amounts").get(i).getAsInt();
+            store(space,new Item(0,key,i+1,amount,definition(key,i+1)),BAG);
+        }
+        for(int i=0;i<chances.size();i++) {
+            if(random.nextDouble()*100>=chances.get(i).getAsDouble()) continue;
+            String key=recipe.getAsJsonArray("outputs").get(i).getAsString();
+            int amount=rules.getAsJsonArray("amounts").get(i).getAsInt();
+            results[i]=amount;
+            store(d.slots,d.mint(key,i+1,amount),BAG);
         }
     }
 

@@ -53,6 +53,9 @@ func visit(id: int, via_label: bool) -> bool:
 	var point: Vector2 = game.camera.unproject_position(town.bodies[id].global_position+Vector3.UP*.8)
 	if via_label:
 		point = town.labels[id].get_global_rect().get_center()
+	await _pointer(point,MOUSE_BUTTON_LEFT,true)
+	await _pointer(point,MOUSE_BUTTON_LEFT,false)
+	check(game.combat.selection()==town.bodies[id] and not menu.visible,"First click selects service")
 	for down in [true,false]:
 		var click := InputEventMouseButton.new()
 		click.position = point
@@ -85,9 +88,9 @@ func _run() -> void:
 			break
 	town = game.town_services
 	check(game.map.find_child("Townsfolk",true,false)==null,"No retired crowd")
-	check(town.bodies.size()==8,"Seven NPCs and crafting bench")
+	check(town.bodies.size()==18,"Eight NPCs, crafting bench, nine refining stations")
 	for role in town.bodies:
-		if role!=Goods.BENCH:
+		if role!=Goods.BENCH and role<Goods.MILL:
 			check(not town.bodies[role].find_children("*","AnimationPlayer",true,false).is_empty(),"NPC rig "+str(role))
 	menu = town.menu
 	var client = menu.client

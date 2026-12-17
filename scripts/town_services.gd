@@ -4,7 +4,13 @@ const Goods := preload("res://scripts/town_goods.gd")
 const Style := preload("res://scripts/rpg_skin.gd")
 const Furniture := preload("res://scripts/town_furniture.gd")
 const NAMES := {Goods.MARKET:"Black Market",Goods.BENCH:"Crafting Bench",Goods.BANKER:"Banker",Goods.AUCTIONEER:"Auctioneer",
-	Goods.GUIDE:"Newbie Guide",Goods.HUNTER:"Hunter",Goods.SMITH:"Blacksmith",Goods.PORTAL:"Teleporter"}
+	Goods.GUIDE:"Newbie Guide",Goods.HUNTER:"Hunter",Goods.SMITH:"Blacksmith",Goods.PORTAL:"Teleporter",
+	109:"Sawmill I",110:"Sawmill II",111:"Sawmill III",
+	112:"Smelter I",113:"Smelter II",114:"Smelter III",
+	115:"Essence Refiner I",116:"Essence Refiner II",117:"Essence Refiner III",Goods.ARENA:"Varric  ·  Arena Manager"}
+var smelter: Control
+var extractor: Control
+var mill: Control
 var game: Node
 var bodies := {}
 var labels := {}
@@ -71,6 +77,17 @@ func _register(id: int, body: StaticBody3D) -> void:
 func connect_inventory(client: Node) -> void:
 	menu.client = client
 	if RegionState.current_id() == "town":
+		mill = preload("res://scripts/refining_panel.gd").new()
+		mill.client = client
+		add_child(mill)
+		smelter = preload("res://scripts/refining_panel.gd").new()
+		smelter.recipe = Goods.FURNACE
+		smelter.client = client
+		add_child(smelter)
+		extractor = preload("res://scripts/refining_panel.gd").new()
+		extractor.recipe = Goods.ESSENCE
+		extractor.client = client
+		add_child(extractor)
 		smith.client = client
 		bank.client = client
 		auction.client = client
@@ -151,7 +168,7 @@ func _process(_delta: float) -> void:
 	var nearest := _nearest()
 	for id in bodies:
 		var tag: Label = labels[id]
-		var p: Vector3 = bodies[id].global_position + Vector3.UP*(1.7 if id == Goods.BENCH else 2.25)
+		var p: Vector3 = bodies[id].global_position + Vector3.UP*(2.48 if id == Goods.ARENA else 3.75 if id >= Goods.SMELTER else 3.2 if id > Goods.MILL else 1.7 if id == Goods.BENCH else 2.25)
 		tag.visible = not blocked and game.player.global_position.distance_to(p) < 14 and not game.camera.is_position_behind(p)
 		if tag.visible:
 			var caption: String = hunter_title if id == Goods.HUNTER else NAMES[id]
@@ -199,6 +216,9 @@ func handle(event: InputEvent) -> bool:
 		target = pick(event.position)
 		if target:
 			if game.combat:
+				if game.combat.inspect_node(bodies[target],NAMES[target]):
+					target = 0
+					return true
 				game.combat.cancel()
 			if _near(target):
 				_open(target)
@@ -211,7 +231,7 @@ func handle(event: InputEvent) -> bool:
 				var goal: Vector3 = body.global_position
 				# Walk directly toward spectral gates. Their decorative facing may point off a deck.
 				if target != Goods.PORTAL or RegionState.current_id() == "town":
-					goal += body.global_basis.z*1.72
+					goal += body.global_basis.z*(1.30 if target >= Goods.EXTRACTOR else 1.72)
 				goal = game.nav.closest(goal)
 				var path: PackedVector3Array = game.nav.path(game.player.global_position,goal)
 				if path.size() < 2 or path[-1].distance_to(goal) > .8:
@@ -231,4 +251,16 @@ func _open(id: int) -> void:
 	game.player.cancel_path()
 	game._clear_route()
 	# Dialogs are presentation. Java validates service ID and range for every transaction.
-	menu.start(id)
+	if id == Goods.ARENA:
+		if game.player.network:
+			game.player.network.arena.request("list")
+		else:
+			menu.client.feedback.emit("Arena matches require an online character.")
+	elif id >= Goods.EXTRACTOR:
+		extractor.open(id)
+	elif id >= Goods.SMELTER:
+		smelter.open(id)
+	elif id >= Goods.MILL:
+		mill.open(id)
+	else:
+		menu.start(id)

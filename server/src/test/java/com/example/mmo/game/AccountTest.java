@@ -17,8 +17,30 @@ public final class AccountTest {
         long account;
         String username, name;
         Packet last;
+        com.google.gson.JsonObject arena;
+        Set<Integer> people=new HashSet<>();
+        int target;
         boolean closed;
-        public void send(Packet packet) { last = packet; }
+        final List<String> messages=new ArrayList<>();
+        public void send(Packet packet) {
+            last = packet;
+            var kind=packet.header().messageType();
+            if(kind==MessageType.ARENA_UPDATE)
+                arena=com.google.gson.JsonParser.parseString(new String(packet.payload())).getAsJsonObject();
+            if(kind==MessageType.ENTER_WORLD_SNAPSHOT && arena!=null) {
+                var in=ByteBuffer.wrap(packet.payload());
+                in.position(15);
+                people.clear();
+                while(in.hasRemaining()) { people.add(in.getInt()); in.position(in.position()+13); }
+            }
+            if(kind==MessageType.COMBAT_UPDATE && arena!=null && arena.has("a")) {
+                var frame=com.google.gson.JsonParser.parseString(new String(packet.payload())).getAsJsonObject();
+                var hero=frame.getAsJsonObject("heroes").getAsJsonObject(arena.get("a").getAsString());
+                if(hero!=null)target=hero.get("target").getAsInt();
+            }
+            if (packet.header().messageType()==MessageType.CHAT_MESSAGE)
+                messages.add(new String(packet.payload(),java.nio.charset.StandardCharsets.UTF_8));
+        }
         public void disconnect() { closed = true; }
         public UUID getConnectionId() { return key; }
         public long getAccountId() { return account; }
@@ -72,6 +94,117 @@ public final class AccountTest {
 
     private void enter(Client c, int id) {
         send(c, MessageType.ENTER_WORLD_REQUEST, ByteBuffer.allocate(4).putInt(id));
+    }
+
+    private void post(Client sender,String text) {
+        send(sender,MessageType.CHAT_REQUEST,ByteBuffer.allocate(2048).put(text.getBytes(java.nio.charset.StandardCharsets.UTF_8)));
+    }
+
+    private void chat(Path file) throws Exception {
+        var a=login("Sage","sample",true,true);
+        var b=login("Merchant","sample",true,true);
+        var c=login("Druid","sample",true,true);
+        check(store.create(c.account,"River","wetlands"),"Create alternate");
+        enter(a,store.list(a.account).getFirst().id());
+        enter(b,store.list(b.account).getFirst().id());
+        enter(c,store.list(c.account).getLast().id());
+        post(a,"local Hello");
+        check(a.messages.size()==1 && b.messages.size()==1 && c.messages.isEmpty(),"Map boundary");
+        post(a,"wisper @druid Secret");
+        check(a.messages.size()==2 && b.messages.size()==1 && c.messages.getFirst().contains("Secret"),"Whisper privacy");
+        post(b,"leave trade");
+        post(a,"trade Buy");
+        post(a,"trade Again");
+        check(a.messages.getLast().contains("Wait") && c.messages.size()==2 && b.messages.size()==2,"Trade limit and mute");
+        post(b,"join trade");
+        post(a,"world Greetings");
+        post(a,"world Again");
+        check(a.messages.getLast().contains("Wait") && c.messages.size()==3 && b.messages.size()==4,"World limit");
+        post(a,"whisper @Nobody Hello");
+        post(a,"local "+"x".repeat(241));
+        check(b.messages.size()==4 && c.messages.size()==3,"Invalid messages");
+        try (var db=java.sql.DriverManager.getConnection("jdbc:sqlite:"+file);
+             var q=db.createStatement(); var rows=q.executeQuery("SELECT count(*),max(recipient) FROM chat_log")) {
+            check(rows.next() && rows.getInt(1)==4 && "Druid".equals(rows.getString(2)),"Chat audit");
+        }
+        check(store.chatHistory("whisper","druid",0).size()==1 && store.chatHistory("","sage",3).size()==2,"Review filters");
+        check(new PlayerStore(file).recordChat(a.account,1,"Sage","town","trade",null,"retry",System.currentTimeMillis())>0,"Persistent cooldown");
+    }
+
+    private void court(Client c,int op,int id) {
+        send(c,MessageType.ARENA_REQUEST,ByteBuffer.allocate(5).put((byte)op).putInt(id));
+    }
+    private void arena(Path file) throws Exception {
+        Client[] users=new Client[5];
+        int[] ids=new int[5];
+        var town=world.map("town");
+        var point=town.point(town.nearest(town.services().get(118),2300,500));
+        for(int i=0;i<5;i++) {
+            var c=users[i]=login("Arena"+i,"sample",true,true);
+            int id=ids[i]=store.list(c.account).getFirst().id();
+            enter(c,id);
+            if(i==1) {
+                court(users[0],1,id);
+                check(c.arena==null,"Remote challenge");
+            }
+        }
+        for(int id:ids) {
+            world.despawn(id);
+            world.restore(id,"town",new MovementState.Location(point,point,0));
+        }
+        court(users[0],1,ids[1]);
+        var old=users[1].arena;
+        dispatcher.onTick(old.get("until").getAsLong());
+        court(users[1],2,old.get("id").getAsInt());
+        check(world.snapshot(ids[1]).region().equals("town"),"Stale acceptance");
+        for(int i:new int[]{0,2}) {
+            court(users[i],1,ids[i+1]);
+            var prompt=users[i+1].arena;
+            check(prompt.get("type").getAsString().equals("invite"),"Invite");
+            court(users[i+1],2,prompt.get("id").getAsInt());
+        }
+        var a=users[0]; var b=users[1]; var spectator=users[4];
+        long start=a.arena.get("start").getAsLong();
+        check(start-loop.getTickCount()>290 && a.arena.get("end").getAsLong()==start+30000,"Timers");
+        court(spectator,0,0);
+        var matches=spectator.arena.getAsJsonArray("matches");
+        check(matches.size()==2,"Concurrent list");
+        court(spectator,4,matches.get(0).getAsJsonObject().get("id").getAsInt());
+        var move=ByteBuffer.allocate(8).putInt(250).putInt(250);
+        send(a,MessageType.MOVE_TO_REQUEST,move);
+        check(!world.snapshot(ids[0]).moving(),"Countdown movement");
+        while(loop.getTickCount()<=start+10) loop.tick();
+        check(a.people.equals(Set.of(ids[0],ids[1])) && users[2].people.equals(Set.of(ids[2],ids[3])) &&
+                spectator.people.equals(Set.of(ids[0],ids[1],ids[4])),"Instance isolation");
+        send(spectator,MessageType.MOVE_TO_REQUEST,ByteBuffer.allocate(8).putInt(5250).putInt(5250));
+        check(!world.snapshot(ids[4]).moving(),"Spectator motion");
+        // Stage opponents in melee range, then use an ordinary, server-resolved basic attack.
+        for(int i=0;i<3;i++) {
+            world.despawn(ids[i]);
+            var p=new NavigationMap.Point(250+i*500,250,0);
+            world.restore(ids[i],"arena",new MovementState.Location(p,p,0));
+        }
+        send(a,MessageType.ATTACK_TARGET_REQUEST,ByteBuffer.allocate(4).putInt(-ids[2]));
+        for(int i=0;i<120;i++) loop.tick();
+        check(a.target==0,"Cross-match attack");
+        send(a,MessageType.ATTACK_TARGET_REQUEST,ByteBuffer.allocate(4).putInt(-ids[1]));
+        for(int i=0;i<15000 && !world.snapshot(ids[0]).region().equals("town");i++) loop.tick();
+        check(a.arena.toString().contains("Arena0 wins"),"Death "+a.arena);
+        for(int i:new int[]{0,1,4}) check(world.snapshot(ids[i]).position().equals(point),"Home location");
+        check(world.snapshot(ids[2]).region().equals("arena"),"Other match interrupted");
+        long deadline=users[2].arena.get("end").getAsLong();
+        dispatcher.onTick(deadline);
+        dispatcher.onTick(deadline+125);
+        check(users[2].arena.toString().contains("Draw") && world.snapshot(ids[3]).position().equals(point),"Timeout");
+        var ranks=store.arenaRanking();
+        check(ranks.size()==4 && ranks.getFirst().rating()==1016 && ranks.getLast().rating()==984 &&
+                ranks.get(1).draws()==1,"Elo");
+        store.rateArena(ids[0],ids[1],0);
+        var persisted=new PlayerStore(file).arenaRanking();
+        check(persisted.getFirst().rating()==1015 && persisted.getLast().rating()==985 &&
+                persisted.getFirst().wins()==1 && persisted.getLast().losses()==1 &&
+                persisted.stream().allMatch(row->row.draws()==1),"Unequal Elo draw and persisted records");
+        System.out.println("Arena isolation, spectator restrictions, expiry, death, draw, position and Elo passed");
     }
 
     public static void main(String[] args) throws Exception {
@@ -146,6 +279,8 @@ public final class AccountTest {
             restart.send(user, MessageType.MOVE_TO_REQUEST, ByteBuffer.allocate(8).putInt(-250).putInt(250));
             restart.loop.tick();
             check(!restart.world.location(id).equals(saved), "Cannot redirect after restore");
+            restart.chat(file);
+            restart.arena(file);
         } finally { restart.dispatcher.shutdown(); }
         check(new PlayerStore(file).list(1).get(1).location().equals(restart.world.location(id)), "Shutdown save");
         Files.delete(file);

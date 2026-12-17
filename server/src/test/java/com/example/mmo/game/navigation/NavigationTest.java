@@ -51,7 +51,7 @@ public final class NavigationTest {
     }
 
     private void town() {
-        check(map.services().size()==8,"Missing furniture");
+        check(map.services().size()==18,"Missing furniture");
         both("north",spawn,map.nearest(new Point(250,-25750,0),750,350));
         both("south",spawn,map.nearest(new Point(250,31750,0),750,350));
         both("east",spawn,map.nearest(new Point(31250,750,0),750,350));

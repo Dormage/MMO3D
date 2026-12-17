@@ -43,6 +43,26 @@ func build(parent: Node3D, id: int) -> StaticBody3D:
 		body.name = "Teleporter"
 		body.global_position = Vector3(5.85,0,12.85)
 		body.rotation.y = -2.35
+	if id == Goods.ARENA:
+		body.name = "Varric"
+		body.global_position = Vector3(3.55,0,7.25)
+		body.rotation.y = -PI/2
+	var extractor := id >= Goods.EXTRACTOR and id < Goods.ARENA
+	var smelter := id >= Goods.SMELTER and id < Goods.EXTRACTOR
+	var level := id-(Goods.EXTRACTOR if extractor else Goods.SMELTER if smelter else Goods.MILL)+1
+	if level in [1,2,3]:
+		if extractor:
+			body.name = "EssenceRefiner%d" % level
+			body.global_position = Vector3(18.6,0,4.0+3.8*(level-1))
+			body.rotation.y = -PI/2
+		elif smelter:
+			body.name = "Smelter%d" % level
+			body.global_position = Vector3(-18.6,0,4.0+3.8*(level-1))
+			body.rotation.y = PI/2
+		else:
+			body.name = "Sawmill%d" % level
+			body.global_position = Vector3(-3.55-3.85*(level-1),0,14.06)
+			body.rotation.y = PI
 	var hit := CollisionShape3D.new()
 	var shape := BoxShape3D.new()
 	shape.size = Vector3(1.48,1.85,1.22) if counter else Vector3(2.2,1.14,1.05)
@@ -51,14 +71,31 @@ func build(parent: Node3D, id: int) -> StaticBody3D:
 		if id == Goods.HUNTER:
 			shape.size.x = 1.18
 			hit.position.x = .15
+	if id == Goods.ARENA:
+		shape.size = Vector3(1.25,2.2,.72)
+	elif smelter or extractor:
+		shape.size = Vector3(1.48+.45*level,1.56+.57*level,1.78)
+	elif level in [1,2,3]:
+		shape.size = Vector3(1.7+.38*level,1.44 if level==1 else 2.64,1.36)
 	hit.shape = shape
 	hit.position.y = shape.size.y*.5
 	body.add_child(hit)
 	var corners := PackedVector3Array()
+	# Leave turning room around the angled smith counter on the cross-market route.
+	var margin := .18 if id in [Goods.SMITH,Goods.BANKER] else 0.0
 	for sign_pair in [Vector2(-1,-1),Vector2(1,-1),Vector2(1,1),Vector2(-1,1)]:
-		corners.append(body.to_global(Vector3(hit.position.x+sign_pair.x*shape.size.x*.5,0,sign_pair.y*shape.size.z*.5)))
+		corners.append(body.to_global(Vector3(hit.position.x+sign_pair.x*(shape.size.x*.5+margin),0,sign_pair.y*(shape.size.z*.5+margin))))
 	body.set_meta("nav_footprint",corners)
-	if id == Goods.PORTAL:
+	if id == Goods.ARENA:
+		var veteran = preload("res://assets/models/varric.glb").instantiate()
+		body.add_child(veteran)
+	elif extractor:
+		preload("res://scripts/essence_refiner.gd").new().build(body,level)
+	elif smelter:
+		preload("res://scripts/smelter.gd").new().build(body,level)
+	elif level in [1,2,3]:
+		preload("res://scripts/sawmill.gd").new().build(body,level)
+	elif id == Goods.PORTAL:
 		_enchant()
 	elif id == Goods.SMITH:
 		_smith()

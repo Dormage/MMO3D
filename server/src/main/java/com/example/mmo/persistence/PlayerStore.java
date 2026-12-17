@@ -22,6 +22,18 @@ public final class PlayerStore {
         try (var db = open(); var sql = db.createStatement()) {
             sql.execute("PRAGMA journal_mode=WAL");
             sql.execute("""
+                CREATE TABLE IF NOT EXISTS arena_rank(
+                  character_id INTEGER PRIMARY KEY REFERENCES characters(id), rating INTEGER NOT NULL DEFAULT 1000,
+                  wins INTEGER NOT NULL DEFAULT 0, losses INTEGER NOT NULL DEFAULT 0, draws INTEGER NOT NULL DEFAULT 0)
+                """);
+            sql.execute("""
+                CREATE TABLE IF NOT EXISTS chat_log(
+                  id INTEGER PRIMARY KEY, sent_ms INTEGER NOT NULL, account_id INTEGER NOT NULL,
+                  character_id INTEGER NOT NULL, sender TEXT NOT NULL, region TEXT NOT NULL,
+                  channel TEXT NOT NULL, recipient TEXT, message TEXT NOT NULL)
+                """);
+            sql.execute("CREATE INDEX IF NOT EXISTS chat_sender ON chat_log(account_id,channel,sent_ms)");
+            sql.execute("""
                 CREATE TABLE IF NOT EXISTS accounts(
                   id INTEGER PRIMARY KEY, username TEXT UNIQUE COLLATE NOCASE, password TEXT NOT NULL)
                 """);
@@ -183,6 +195,64 @@ public final class PlayerStore {
         }
     }
 
+    public record Ranking(String name,int rating,int wins,int losses,int draws) {}
+    public List<Ranking> arenaRanking() throws SQLException {
+        var rows=new ArrayList<Ranking>();
+        try(var db=open();var q=db.createStatement();var r=q.executeQuery("""
+                SELECT c.name,r.rating,r.wins,r.losses,r.draws FROM arena_rank r
+                JOIN characters c ON c.id=r.character_id ORDER BY rating DESC,wins DESC,c.id LIMIT 50
+                """)) {
+            while(r.next()) rows.add(new Ranking(r.getString(1),r.getInt(2),r.getInt(3),r.getInt(4),r.getInt(5)));
+        }
+        return rows;
+    }
+    public void rateArena(int a,int b,int result) throws SQLException {
+        try(var db=open()) {
+            db.setAutoCommit(false);
+            try(var add=db.prepareStatement("INSERT OR IGNORE INTO arena_rank(character_id) VALUES(?)");
+                var read=db.prepareStatement("SELECT rating FROM arena_rank WHERE character_id=?");
+                var update=db.prepareStatement("UPDATE arena_rank SET rating=rating+?, wins=wins+?, losses=losses+?, draws=draws+? WHERE character_id=?")) {
+                int gap=0;
+                for(int id:new int[]{a,b}) {
+                    add.setInt(1,id); add.executeUpdate();
+                    read.setInt(1,id);
+                    try(var r=read.executeQuery()){ r.next(); gap+=(id==a?-1:1)*r.getInt(1); }
+                }
+                int delta=(int)Math.round(32*((1+result)*.5-1/(1+Math.pow(10,gap/400.0))));
+                for(int id:new int[]{a,b}) {
+                    int score=id==a?result:-result;
+                    update.setInt(1,id==a?delta:-delta); update.setInt(2,score>0?1:0);
+                    update.setInt(3,score<0?1:0); update.setInt(4,score==0?1:0);
+                    update.setInt(5,id); update.executeUpdate();
+                }
+                db.commit();
+            } catch(SQLException e) { db.rollback(); throw e; }
+        }
+    }
+
+    public record ChatRow(long id,long sentMs,int character,String sender,String region,
+                          String channel,String recipient,String message) {}
+
+    public List<ChatRow> chatHistory(String channel,String user,int before) throws SQLException {
+        var result=new ArrayList<ChatRow>();
+        try (var db=open(); var q=db.prepareStatement("""
+                SELECT id,sent_ms,character_id,sender,region,channel,recipient,message FROM chat_log
+                WHERE id < ? AND (?='' OR channel=?)
+                  AND (?='' OR sender=? COLLATE NOCASE OR recipient=? COLLATE NOCASE)
+                ORDER BY id DESC LIMIT 101
+                """)) {
+            q.setLong(1,before>0?before:Long.MAX_VALUE);
+            q.setString(2,channel);
+            q.setString(3,channel);
+            for (int i=4;i<=6;i++) q.setString(i,user);
+            try (var rows=q.executeQuery()) {
+                while (rows.next()) result.add(new ChatRow(rows.getLong(1),rows.getLong(2),rows.getInt(3),
+                        rows.getString(4),rows.getString(5),rows.getString(6),rows.getString(7),rows.getString(8)));
+            }
+        }
+        return result;
+    }
+
     public List<Map<String,Object>> dashboardLog(String table,int characterId,int limit) throws SQLException {
         if (!Set.of("character_action_log","gold_ledger").contains(table)) throw new IllegalArgumentException();
         var result=new ArrayList<Map<String,Object>>();
@@ -226,6 +296,44 @@ public final class PlayerStore {
         }
     }
 
+
+    // Run on the simulation thread. Persist before publication, including private messages.
+    public long recordChat(long account, int character, String sender, String region, String channel,
+                           String recipient, String message, long now) throws SQLException {
+        long delay = switch(channel) {
+            case "world" -> 10000;
+            case "trade" -> 30000;
+            default -> 0;
+        };
+        try (var db=open()) {
+            if (delay>0) {
+                try (var q=db.prepareStatement("SELECT max(sent_ms) FROM chat_log WHERE account_id=? AND channel=?")) {
+                    q.setLong(1,account);
+                    q.setString(2,channel);
+                    try (var rows=q.executeQuery()) {
+                        rows.next();
+                        long remaining=rows.getLong(1)+delay-now;
+                        if (!rows.wasNull() && remaining>0) return remaining;
+                    }
+                }
+            }
+            try (var add=db.prepareStatement("""
+                    INSERT INTO chat_log(sent_ms,account_id,character_id,sender,region,channel,recipient,message)
+                    VALUES(?,?,?,?,?,?,?,?)
+                    """)) {
+                add.setLong(1,now);
+                add.setLong(2,account);
+                add.setInt(3,character);
+                add.setString(4,sender);
+                add.setString(5,region);
+                add.setString(6,channel);
+                add.setString(7,recipient);
+                add.setString(8,message);
+                add.executeUpdate();
+            }
+        }
+        return 0;
+    }
 
     Connection open() throws SQLException {
         var db = DriverManager.getConnection(url);

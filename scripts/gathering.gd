@@ -77,6 +77,7 @@ func _hit(node: Dictionary, hp: int) -> void:
 	var point: Vector3 = model.global_position + Vector3.UP*.83-node.dir*(.51 if ore else .22)
 	Art.burst(self,point,ore,hp==0)
 	node.hp = hp
+	node.model.set_meta("inspect_hp",hp)
 	var anim := model.create_tween()
 	if hp==0:
 		active.erase(node.id)
@@ -142,6 +143,10 @@ func click(screen: Vector2) -> bool:
 	if not id:
 		return false
 	var n: Dictionary = active[id]
+	n.model.set_meta("inspect_hp",n.hp)
+	n.model.set_meta("inspect_max",config.health)
+	if battle.inspect_node(n.model,"Iron Ore" if n.kind == "ore" else "Heartwood"):
+		return true
 	if not _tool(n):
 		battle.hud.notify("Equip a pickaxe" if n.kind=="ore" else "Equip a woodcutting axe")
 		return true

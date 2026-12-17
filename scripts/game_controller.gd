@@ -11,8 +11,7 @@ const CAM_MIN_DIST := 18.0
 const CAM_MAX_DIST := 26.0
 const CAM_START_DIST := 22.0
 const CAM_YAW_DEG := 0.0
-const CAM_SMOOTH := 6.7
-const CAM_POS_SMOOTH := 5.0
+var _zoom_distance := CAM_START_DIST
 const WATER_GRID := 163
 const WATER_HALF := 81.5
 
@@ -62,13 +61,8 @@ var _click_check := 0.0
 var _click_waiting := false
 var _click_stage := {}
 var hover_ring: Node3D
-var _look_offset := Vector3.ZERO
-var _pan_drag := false
-var _cam_obstructed := false
 var _debug_hover := Vector2(-1, -1)
 var _hover_clock := 0.0
-var _edge_pan_armed := false
-var _debug_free_cam := false
 var free_cam := false
 var free_speed := 14.0
 var _free_yaw := 0.0
@@ -79,13 +73,7 @@ var _free_from_pos := Vector3.ZERO
 var _free_to_pos := Vector3.ZERO
 var _free_from_quat := Quaternion()
 var _free_to_quat := Quaternion()
-var _view_label: Label
-var _phys_prev := Vector3.ZERO
-var _phys_curr := Vector3.ZERO
-var _phys_ready := false
-const PAN_MAX_OFFSET := 18.0
-const PAN_KEY_SPEED := 11.0
-const PAN_EDGE_PX := 14.0
+
 
 
 # Render just the 3D scene at a lower resolution on dense laptop displays.
@@ -130,7 +118,6 @@ func _update_resolution() -> void:
 	var ceiling: float = [2560.0,1920.0,0.0][_quality]
 	vp.scaling_3d_scale = clampf(ceiling/maxf(pixels.x,pixels.y),0.5,1.0) if ceiling > 0.0 and pixels.x > 0 else 1.0
 	_island_quality()
-	_update_view_label()
 
 
 func _ready() -> void:
@@ -310,7 +297,7 @@ func _ready() -> void:
 		RegionState.inventory.snapshot_changed.connect(_inventory_changed)
 		_inventory_changed()
 	var online_battle: bool = RegionState.inventory.remote != null
-	if (online_battle or RegionState.current_id() in ["island","pines","desert","graveyard","wetlands","ruins2","sobioor"]) and not OS.get_cmdline_user_args().has("--nopop") and not OS.get_cmdline_user_args().has("--minphys"):
+	if (online_battle or RegionState.current_id() in ["town","island","pines","desert","graveyard","wetlands","ruins2","sobioor"]) and not OS.get_cmdline_user_args().has("--nopop") and not OS.get_cmdline_user_args().has("--minphys"):
 		combat = preload("res://scripts/online_combat.gd").new() if online_battle else preload("res://scripts/island_combat.gd").new()
 		combat.name = "IslandCombat"
 		add_child(combat)
@@ -339,28 +326,6 @@ func _ready() -> void:
 			equipment_panel = preload("res://scripts/inventory_panel.gd").new()
 		equipment_panel.player = player
 		add_child(equipment_panel)
-		var hud := CanvasLayer.new()
-		hud.name = "ViewModeLayer"
-		hud.layer = 99
-		add_child(hud)
-		_view_label = Label.new()
-		_view_label.name = "ViewModeLabel"
-		_view_label.focus_mode = Control.FOCUS_NONE
-		_view_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		_view_label.anchor_top = 1.0
-		_view_label.anchor_bottom = 1.0
-		_view_label.offset_left = 18
-		_view_label.offset_top = -64
-		_view_label.offset_bottom = -18
-		_view_label.grow_vertical = Control.GROW_DIRECTION_BEGIN
-		_view_label.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
-		_view_label.add_theme_font_size_override("font_size", 16)
-		_view_label.add_theme_color_override("font_color", Color(0.95, 0.96, 0.92, 0.88))
-		_view_label.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.55))
-		_view_label.add_theme_constant_override("shadow_offset_x", 1)
-		_view_label.add_theme_constant_override("shadow_offset_y", 1)
-		hud.add_child(_view_label)
-		_update_view_label()
 		# Click diagnostics are opt-in only.  CLICK_DEBUG=1 shows the stage-by-
 		# stage line; the shipped game owns no permanent debug HUD.
 		if OS.get_environment("CLICK_DEBUG") == "1":
@@ -444,7 +409,8 @@ func _build_links_and_obstacles() -> void:
 		RegionState.loading_stage("Entering", 100)
 		await get_tree().process_frame
 		RegionState.close_splash()
-	GameAudio.enter(RegionState.current_id(),player)
+	if not OS.has_environment("NAV_EXPORT_DIR"):
+		GameAudio.enter(RegionState.current_id(),player)
 	links_ready = true
 
 
@@ -471,61 +437,12 @@ func _place_camera(immediate: bool = false) -> void:
 	var yaw := deg_to_rad(CAM_YAW_DEG)
 	var pitch := deg_to_rad(CAM_PITCH_DEG)
 	var back := Vector3(sin(yaw) * cos(pitch), sin(pitch), cos(yaw) * cos(pitch))
-	var desired := focus + back * cam_dist
-	var obstructed := false
-	# Never let the eye go through terrain or a building roof.
-	if not _debug_free_cam:
-		var q := PhysicsRayQueryParameters3D.create(focus + Vector3(0, 1.2, 0), desired, 3)
-		q.exclude = [player.get_rid()]
-		var hit := player.get_world_3d().direct_space_state.intersect_ray(q)
-		if not hit.is_empty():
-			var hp: Vector3 = hit["position"]
-			# An elevated 60-degree camera may sit above a roof that crosses
-			# the low focus ray.  Pull in only when the desired eye is near or
-			# below that obstruction; otherwise keep the intended framing.
-			if desired.y <= hp.y + 1.5:
-				obstructed = true
-				desired = hp + (focus - hp).normalized() * 0.65
-	# Hard floor clamp against the terrain, independent of the focus ray.  The
-	# eye can never end up inside a cliff when the camera is panned to an edge
-	# or held at min zoom.
-	if not _debug_free_cam:
-		var fq := PhysicsRayQueryParameters3D.create(
-			Vector3(desired.x, 160.0, desired.z), Vector3(desired.x, -80.0, desired.z), 1)
-		fq.exclude = [player.get_rid()]
-		var fh := player.get_world_3d().direct_space_state.intersect_ray(fq)
-		if not fh.is_empty() and desired.y < float(fh["position"].y) + 0.90:
-			desired.y = float(fh["position"].y) + 0.90
-	if immediate:
-		camera.global_position = desired
-	elif _cam_obstructed and not obstructed:
-		# Recovery must not read as a one-second dolly: once the line clears,
-		# snap straight back to the intended framing distance.
-		camera.global_position = desired
-	else:
-		camera.global_position = camera.global_position.lerp(desired, 1.0 - exp(-CAM_POS_SMOOTH * get_process_delta_time()))
-	_cam_obstructed = obstructed
-	camera.look_at(focus + Vector3(0, 0.55, 0), Vector3.UP)
-
-
-func _physics_process(_delta: float) -> void:
-	if player == null:
-		return
-	var pos := player.global_position
-	if not _phys_ready or pos.distance_to(_phys_curr) > 2.0:
-		_phys_prev = pos
-		_phys_curr = pos
-		_phys_ready = true
-	else:
-		_phys_prev = _phys_curr
-		_phys_curr = pos
-
-
-func _interpolated_player_position() -> Vector3:
-	if not _phys_ready:
-		return player.global_position
-	var a := Engine.get_physics_interpolation_fraction()
-	return _phys_prev.lerp(_phys_curr, clampf(a, 0.0, 1.0))
+	# Only zoom eases. Moving the focus and eye together keeps the rendered
+	# avatar centered even on slopes, abrupt turns and server corrections.
+	var center := focus + Vector3.UP * (float(player.model_height) * 0.5)
+	_zoom_distance = cam_dist if immediate else lerpf(_zoom_distance, cam_dist, 1.0 - exp(-12.0 * get_process_delta_time()))
+	camera.global_position = center + back * _zoom_distance
+	camera.look_at(center, Vector3.UP)
 
 
 func _process(delta: float) -> void:
@@ -552,13 +469,7 @@ func _process(delta: float) -> void:
 	if _free_return > 0.0:
 		_process_camera_return(delta)
 		return
-	_update_pan(delta)
-	var target := _interpolated_player_position() + _look_offset
-	# Sub-centimetre idle residuals must not move the camera.
-	var planar_speed := Vector2(player.velocity.x, player.velocity.z).length()
-	if planar_speed < 0.08 and target.distance_to(focus) < 0.05:
-		target = focus
-	focus = focus.lerp(target, 1.0 - exp(-CAM_SMOOTH * delta))
+	focus = player.global_position
 	_place_camera()
 	# Hover is decoration: while the camera is travelling the cursor target moves
 	# every frame anyway, so a raycast 22 times a second buys nothing and costs
@@ -566,6 +477,7 @@ func _process(delta: float) -> void:
 	_hover_clock += delta
 	if _hover_clock >= 0.045:
 		_hover_clock = 0.0
+		var planar_speed := Vector2(player.velocity.x,player.velocity.z).length()
 		if planar_speed < 0.6:
 			_update_hover()
 	if _click_waiting:
@@ -582,41 +494,6 @@ func _process(delta: float) -> void:
 		_route_grace -= delta
 		if _route_grace <= 0.0 and not bool(player.call("is_path_active")):
 			_clear_route()
-
-
-func _update_pan(delta: float) -> void:
-	if get_tree().has_group("rpg_modal"):
-		return
-	var k := Vector3.ZERO
-	# Arrow keys pan the camera.  WASD stays with the character controller
-	# (it moves and cancels a click path), so the two systems do not fight.
-	if Input.is_key_pressed(KEY_LEFT):
-		k.x -= 1.0
-	if Input.is_key_pressed(KEY_RIGHT):
-		k.x += 1.0
-	if Input.is_key_pressed(KEY_UP):
-		k.z -= 1.0
-	if Input.is_key_pressed(KEY_DOWN):
-		k.z += 1.0
-	if DisplayServer.get_name() != "headless" and _debug_hover.x < 0.0 and _edge_pan_armed:
-		var vp := get_viewport()
-		var sz := vp.get_visible_rect().size
-		var mp := vp.get_mouse_position()
-		if mp.x >= 0.0 and mp.y >= 0.0 and mp.x <= sz.x and mp.y <= sz.y:
-			if mp.x < PAN_EDGE_PX: k.x -= 1.0
-			if mp.x > sz.x - PAN_EDGE_PX: k.x += 1.0
-			if mp.y < PAN_EDGE_PX: k.z -= 1.0
-			if mp.y > sz.y - PAN_EDGE_PX: k.z += 1.0
-	if k.length_squared() > 0.0:
-		_look_offset += k.normalized() * PAN_KEY_SPEED * delta
-	_clamp_look_offset()
-
-
-func _clamp_look_offset() -> void:
-	_look_offset.x = clampf(_look_offset.x, -PAN_MAX_OFFSET, PAN_MAX_OFFSET)
-	_look_offset.z = clampf(_look_offset.z, -PAN_MAX_OFFSET, PAN_MAX_OFFSET)
-	if _look_offset.length() > PAN_MAX_OFFSET:
-		_look_offset = _look_offset.normalized() * PAN_MAX_OFFSET
 
 
 func _is_interactive_node(col: CollisionObject3D) -> bool:
@@ -703,6 +580,10 @@ func _inventory_changed() -> void:
 
 
 func _input(event: InputEvent) -> void:
+	if event is InputEventMouseButton and player and player.network and player.network.get("chat"):
+		var chat = player.network.chat
+		if chat.visible and chat.panel.get_global_rect().has_point(event.position):
+			return
 	if get_tree().has_group("rpg_modal"):
 		return
 	if event is InputEventMouseButton and equipment_panel != null and equipment_panel.covers(event.position):
@@ -841,6 +722,13 @@ func _handle_left_click(mb: InputEventMouseButton) -> void:
 		if combat.click(mb.position):
 			get_viewport().set_input_as_handled()
 			return
+	if player.network and player.network.get("arena") and player.network.arena.active:
+		var ray := camera.project_ray_origin(mb.position)
+		var floor_hit = Plane(Vector3.UP,0).intersects_ray(ray,camera.project_ray_normal(mb.position))
+		if floor_hit != null:
+			player.move_to(floor_hit)
+		get_viewport().set_input_as_handled()
+		return
 	real_clicks += 1
 	var raw := mb.position
 	var screen := get_viewport().get_mouse_position()
@@ -877,15 +765,16 @@ func _update_click_hud(moved: String) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventMouseButton and player and player.network and player.network.get("chat"):
+		var chat = player.network.chat
+		if chat.visible and chat.panel.get_global_rect().has_point(event.position):
+			return
 	if get_tree().has_group("rpg_modal"):
 		return
 	if free_cam:
 		return
 	if event is InputEventMouseButton:
 		var mb := event as InputEventMouseButton
-		if mb.button_index == MOUSE_BUTTON_MIDDLE:
-			_pan_drag = mb.pressed
-			return
 		if mb.pressed and mb.button_index == MOUSE_BUTTON_WHEEL_UP:
 			cam_dist = clampf(cam_dist - 0.8, CAM_MIN_DIST, CAM_MAX_DIST)
 			return
@@ -897,21 +786,6 @@ func _unhandled_input(event: InputEvent) -> void:
 			_handle_left_click(mb)
 			return
 		return
-	if event is InputEventMouseMotion and not _pan_drag:
-		if (event as InputEventMouseMotion).relative.length() > 0.5:
-			_edge_pan_armed = true
-	if event is InputEventMouseMotion and _pan_drag:
-		var rel := (event as InputEventMouseMotion).relative
-		var s := 0.0018 * cam_dist
-		_look_offset += Vector3(-rel.x * s, 0.0, -rel.y * s)
-		_clamp_look_offset()
-		return
-	if event is InputEventKey and (event as InputEventKey).pressed 			and not (event as InputEventKey).echo:
-		var kc := (event as InputEventKey).keycode
-		if kc == KEY_R or kc == KEY_HOME:
-			_look_offset = Vector3.ZERO
-
-
 
 
 func _clear_route() -> void:
@@ -1320,14 +1194,6 @@ func debug_click_world(p: Vector3, allow_offscreen := false) -> Dictionary:
 	return attempt_click(s)
 
 
-func _reset_follow_history() -> void:
-	if player == null:
-		return
-	_phys_prev = player.global_position
-	_phys_curr = player.global_position
-	_phys_ready = true
-
-
 func toggle_free_camera() -> void:
 	if free_cam:
 		_exit_free_camera()
@@ -1350,7 +1216,6 @@ func _enter_free_camera() -> void:
 		hover_ring.hide_ring()
 	if cursor_overlay != null:
 		cursor_overlay.set_state(0)
-	_update_view_label()
 
 
 func _exit_free_camera() -> void:
@@ -1364,7 +1229,6 @@ func _exit_free_camera() -> void:
 	var from_pos := camera.global_position
 	var from_quat := camera.global_transform.basis.get_rotation_quaternion()
 	focus = player.global_position
-	_look_offset = Vector3.ZERO
 	cam_dist = CAM_START_DIST
 	_place_camera(true)
 	_free_from_pos = from_pos
@@ -1374,7 +1238,6 @@ func _exit_free_camera() -> void:
 	camera.global_position = from_pos
 	camera.quaternion = from_quat
 	_free_return = 0.32
-	_update_view_label()
 
 
 func _process_free_camera(delta: float) -> void:
@@ -1414,21 +1277,8 @@ func _process_camera_return(delta: float) -> void:
 		camera.quaternion = _free_to_quat
 		player.call("set_inspection_freeze", false)
 		focus = player.global_position
-		_look_offset = Vector3.ZERO
 		cam_dist = CAM_START_DIST
 		_place_camera(true)
-		_update_view_label()
-
-
-func _update_view_label() -> void:
-	if _view_label == null:
-		return
-	if free_cam:
-		_view_label.text = "FREE CAMERA   [F] PLAYER VIEW\nWASD/Arrows fly  ·  Q/E or Space/Ctrl up/down  ·  LMB drag look  ·  Wheel speed  ·  Shift boost"
-		_view_label.add_theme_color_override("font_color", Color(0.92, 0.98, 1.0, 0.92))
-	else:
-		_view_label.text = "PLAYER VIEW   [F] FREE CAMERA    [F9] %s  %d%%" % [QUALITY_NAMES[_quality],roundi(get_viewport().scaling_3d_scale*100)]
-		_view_label.add_theme_color_override("font_color", Color(0.95, 0.96, 0.92, 0.88))
 
 
 func debug_free_pose(pos: Vector3, look_at_pos: Vector3) -> void:
@@ -1441,18 +1291,13 @@ func debug_free_pose(pos: Vector3, look_at_pos: Vector3) -> void:
 
 
 func debug_teleport(p: Vector3) -> void:
-	_debug_free_cam = false
 	player.global_position = p
 	player.velocity = Vector3.ZERO
-	_look_offset = Vector3.ZERO
 	focus = p
-	_reset_follow_history()
 	_place_camera(true)
 
 
 func debug_camera_to(p: Vector3, dist: float = 24.0) -> void:
-	_debug_free_cam = true
-	_look_offset = Vector3.ZERO
 	focus = p
 	cam_dist = clampf(dist, CAM_MIN_DIST, CAM_MAX_DIST)
 	_place_camera(true)
@@ -1565,13 +1410,6 @@ func debug_set_zoom(d: float) -> void:
 	_place_camera(true)
 
 
-func debug_pan_offset(o: Vector3) -> void:
-	_look_offset = Vector3(o.x, 0.0, o.z)
-	_clamp_look_offset()
-	focus = player.global_position + _look_offset
-	_place_camera(true)
-
-
 func debug_camera_state() -> Dictionary:
 	var ground := 0.0
 	if camera != null and player != null:
@@ -1582,7 +1420,7 @@ func debug_camera_state() -> Dictionary:
 		var h := player.get_world_3d().direct_space_state.intersect_ray(q)
 		if not h.is_empty():
 			ground = float(h["position"].y)
-	return {"focus": focus, "offset": _look_offset, "dist": cam_dist,
+	return {"focus": focus, "offset": Vector3.ZERO, "dist": cam_dist,
 		"cam": camera.global_position if camera != null else Vector3.ZERO,
 		"clearance": (camera.global_position.y - ground) if camera != null else 0.0}
 
@@ -1955,7 +1793,6 @@ func _maybe_lum_probe() -> void:
 		await RenderingServer.frame_post_draw
 
 	if OS.get_cmdline_user_args().has("--overview") and camera != null:
-		_debug_free_cam = true
 		var tgt := Vector3(0.0, 4.0, 0.0)
 		var off := Vector3(110.0, 85.0, 110.0)
 		var tv := OS.get_environment("OVERVIEW_TGT")

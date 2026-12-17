@@ -192,7 +192,7 @@ func gather(kind: String, amount: int, pos: Vector3) -> void:
 	_ground([_mint(state,"ore" if kind=="ore" else "wood_log",1,amount)],0,pos)
 
 func defeat(species: String, pos: Vector3) -> int:
-	var items := []
+	var items := [_mint(state,Goods.ESSENCE.input,1)]
 	var gold := 5
 	if species in BOSSES:
 		var reward: Array = BOSSES[species]
@@ -206,8 +206,6 @@ func defeat(species: String, pos: Vector3) -> int:
 			items.append(_mint(state,"longblade_spine",1))
 	elif species == "goblin" and randf() < .60:
 		items.append(_mint(state,"razor_fang",1,randi_range(1,3)))
-	if species not in BOSSES and randf() < .25:
-		items.append(_mint(state,["katana","waraxe","cloth_robe","mail_boots","plate_helmet","kite_shield","trident","loop_staff"].pick_random(),randi_range(1,3)))
 	return _ground(items,gold,pos)
 
 func nearby() -> Array:
@@ -243,6 +241,9 @@ func request(cmd: Dictionary) -> String:
 		return read_error
 	if cmd.get("rev") != state.rev:
 		return "Bag changed. Try again."
+	var recipes := {"mill_wood":Goods.SAWMILL,"smelt_ore":Goods.FURNACE,"refine_essence":Goods.ESSENCE}
+	if recipes.has(cmd.action):
+		return _refine(cmd.get("station",0),recipes[cmd.action])
 	if cmd.action in ["quest_accept","quest_complete"]:
 		var updated := state.duplicate(true)
 		var reason := Quests.apply(self,updated,cmd)
@@ -307,6 +308,34 @@ func request(cmd: Dictionary) -> String:
 			return "Unknown action."
 	var err := _move(d,src,dest,cmd.get("amount",item.count))
 	return err if err != "" else _commit(d)
+
+func _refine(station: int, recipe: Dictionary) -> String:
+	var index: int = station - recipe.first
+	if index < 0 or index >= Goods.REFINING.chances.size() or not stations.has(station) or not is_instance_valid(player) or player.defeated:
+		return "Station unavailable."
+	if player.global_position.distance_to(stations[station]) > Goods.REACH:
+		return "Move closer to the station."
+	var now := int(Time.get_unix_time_from_system()*1000)
+	if now-state.get("milledAt",0) < Goods.REFINING.duration_ms:
+		return "Refining is still in progress."
+	var d := state.duplicate(true)
+	if d.gold < recipe.gold:
+		return "Not enough gold."
+	if not Goods.consume(d.slots,{recipe.input:1}):
+		return "Missing raw material."
+	d.gold -= recipe.gold
+	d.milledAt = now
+	d[recipe.result] = []
+	var space: Dictionary = d.slots.duplicate(true)
+	for i in recipe.outputs.size():
+		if not _store(space,{"key":recipe.outputs[i],"tier":i+1,"count":Goods.REFINING.amounts[i]}):
+			return "Make room in your bag."
+	for i in recipe.outputs.size():
+		var count: int = Goods.REFINING.amounts[i] if randf()*100.0 < Goods.REFINING.chances[index][i] else 0
+		d[recipe.result].append(count)
+		if count and not _store(d.slots,_mint(d,recipe.outputs[i],i+1,count)):
+			return "Make room in your bag."
+	return _commit(d)
 
 func _trade(cmd: Dictionary) -> String:
 	var smith: bool = cmd.get("station") == Goods.SMITH

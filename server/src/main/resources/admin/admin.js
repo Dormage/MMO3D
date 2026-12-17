@@ -21,3 +21,27 @@ function editSelection(){const [key,tier]= $("editTier").value.split(":");const 
 async function saveItem(){try{const [key,tier]=$("editTier").value.split(":");const stats={};for(const e of $("statEditor").querySelectorAll("input"))stats[e.dataset.stat]=Number(e.value);const r=await api("/api/edit-item",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({key,tier:Number(tier),name:$("editName").value,stats})});message(r.message);await loadItems()}catch(e){message(e.message,true)}}
 async function bind(form,path,fields){$(form).addEventListener("submit",async e=>{e.preventDefault();try{const body={};for(const f of fields)body[f]=e.currentTarget.elements[f].value;const r=await api(path,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});message(r.message);await refresh()}catch(x){message(x.message,true)}})}
 $("refresh").addEventListener("click",refresh);$("auto").addEventListener("change",()=>{clearInterval(timer);if($("auto").checked)timer=setInterval(refresh,3000)});bind("giveItem","/api/give-item",["characterId","key","tier","count"]);bind("giveGold","/api/give-gold",["characterId","amount"]);bind("createAccount","/api/create-account",["username","password","characterName"]);loadItems().then(refresh).catch(e=>message(e.message,true));timer=setInterval(refresh,3000);
+
+let chatCursor=0, chatRequest=0;
+async function reviewChat(before=0) {
+  const request=++chatRequest;
+  const query=new URLSearchParams({before,channel:$("chatChannel").value,user:$("chatUser").value.trim().replace(/^@/,"")});
+  try {
+    const rows=await api("/api/chat?"+query);
+    if(request!==chatRequest)return;
+    const body=$("chatRows");
+    body.replaceChildren();
+    for(const row of rows.slice(0,100)) {
+      addRow(body,[new Date(row.sentMs).toLocaleString(),row.region,row.channel,
+        row.sender+" (#"+row.character+")",row.recipient||"—",row.message]);
+    }
+    if(!rows.length)addRow(body,["No messages","","","","",""]);
+    chatCursor=rows.length>100?rows[99].id:0;
+    $("chatOlder").disabled=!chatCursor;
+  } catch(error) { message(error.message,true); }
+}
+$("chatPanel").ontoggle=()=>{if($("chatPanel").open)reviewChat()};
+$("chatLatest").onclick=()=>reviewChat();
+$("chatOlder").onclick=()=>reviewChat(chatCursor);
+$("chatChannel").onchange=()=>reviewChat();
+$("chatUser").onkeydown=e=>{if(e.key==="Enter")reviewChat()};

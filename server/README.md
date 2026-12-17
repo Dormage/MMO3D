@@ -1,6 +1,6 @@
 # MMO3D2 accounts and movement server
 
-The Java 21 server refreshes all six maps before starting the game loop. It supports a local multiplayer mode and a standalone console. The legacy project stays independent. The build reuses Java-WebSocket 1.5.7, SQLite JDBC 3.46.1.0, Gson 2.11.0 and SLF4J 2.0.16 from the local Gradle cache or retrieves them from Maven Central using curl.
+The Java 21 server verifies the regional navigation cache before starting the game loop. It supports a local multiplayer mode and a standalone console. The legacy project stays independent. The build reuses Java-WebSocket 1.5.7, SQLite JDBC 3.46.1.0, Gson 2.11.0 and SLF4J 2.0.16 from the local Gradle cache or retrieves them from Maven Central using curl.
 
 ## First launch
 
@@ -179,12 +179,14 @@ The legacy event queue and processor handle timed events and child events. Each 
 
 ## Startup and cache
 
-OfflineServer calls NavigationBootstrap.start before starting the game loop. It returns an immutable region registry. Each start launches six headless Godot exports, even when all input fingerprints match. A lock prevents concurrent exporters from sharing a working directory. Godot loads the game with a temporary inventory so service footprints are present. No player save or legacy files are needed.
+Both server modes call `NavigationBootstrap.start` under an export lock. Each region has a `maps/<region>.nav` and a two-line `.sha256` file. The first line fingerprints the scene, GLBs and listed dependencies. The second hashes the exported navigation bytes. Keep `sourceDigest` up to date when adding geometry dependencies.
 
-* The adjacent .sha256 files fingerprint the listed source assets and scripts, not the output bytes. A new or changed fingerprint forces the corresponding Godot scene and navigation rebake. Keep sourceDigest in sync with any new geometry inputs. The exporter itself runs every time.
-* New files are staged under build. All maps must export and pass structural and gate validation before publication. Files.mismatch compares every byte with maps/<region>.nav. A matching file keeps its timestamp. A changed file is atomically replaced on the same filesystem. Publication is atomic per file, not a transaction across the directory.
-* Startup stops on export or validation failure. See build/<region>.log. A missing or corrupt cached map is replaced from the validated candidate. Rendering-only changes can leave the navigation output identical.
-* Keep all six map files and input fingerprints together.
+* Matching hashes and a valid map with a reachable gate let the server load the grid directly. No Godot navigation export runs for that region. The launcher still checks asset imports separately.
+* Missing files, old single-line fingerprints, changed inputs or damaged output trigger a full rebake for the affected region. Shared script changes can invalidate several regions. Delete one fingerprint to force a refresh.
+* New files are staged under `build`. Every region must validate before publication. Identical files retain their timestamps. Each replacement is atomic. An interrupted pair update will fail the next integrity check.
+* Startup stops on export or validation failure. See `build/<region>.log`. The standalone arena grid is built separately.
+
+The client ships a compact 2D chart for each region and the arena. After changing walkable geometry, regenerate the navigation grids first, then run `python3 tools/build_minimaps.py` from the project root with Pillow installed. Include `data/minimaps.json` in the client update. Live markers and coordinates come from gameplay state.
 
 ## Coordinates and geometry
 

@@ -90,6 +90,12 @@ public final class LocalAdminServer implements AutoCloseable {
                 case "/api/character" -> { method(e,"GET"); send(e,200,character(integer(query(e).get("id"),-1))); }
                 case "/api/items" -> { method(e,"GET"); send(e,200,itemCatalog()); }
                 case "/api/gold-ledger" -> { method(e,"GET"); send(e,200,store.dashboardLog("gold_ledger",integer(query(e).get("characterId"),0),100)); }
+                case "/api/chat" -> {
+                    method(e,"GET");
+                    var params=query(e);
+                    send(e,200,store.chatHistory(params.getOrDefault("channel",""),params.getOrDefault("user",""),
+                            integer(params.get("before"),0)));
+                }
                 case "/api/action-log" -> { method(e,"GET"); send(e,200,store.dashboardLog("character_action_log",integer(query(e).get("characterId"),0),100)); }
                 case "/api/create-account" -> createAccount(e);
                 case "/api/give-item" -> giveItem(e);

@@ -23,7 +23,9 @@ func _click(enemy: PopulationActor) -> void:
 	event.pressed = true
 	event.position = game.camera.unproject_position(enemy.global_position + Vector3.UP * 0.65)
 	game._input(event)
-	_check(game.combat.target == enemy, "Click should select the spirit_target")
+	_check(game.combat.selection() == enemy and game.combat.target == null, "First click should only inspect")
+	game.combat.click(event.position)
+	_check(game.combat.target == enemy, "Second click should attack")
 
 
 func _run() -> void:

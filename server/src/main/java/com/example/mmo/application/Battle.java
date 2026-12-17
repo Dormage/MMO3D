@@ -90,7 +90,7 @@ final class Battle {
         final Map<Long,Long> cooldown=new HashMap<>();
         Map<String,Item> worn=Map.of();
         final Map<String,Integer> stats=new HashMap<>();
-        int target,dx,dz=1,opponent,pendingSkill;
+        int inspected,target,dx,dz=1,opponent,pendingSkill;
         boolean manual,hasHeading;
         long executionAt, headingTick;
         boolean committed;
@@ -320,6 +320,8 @@ final class Battle {
             cancel(player);
             player.duelStart=pos(player);
             player.message="Duel started";
+        }
+        for(var player:List.of(h,other)) {
             select(player,-player.opponent);
         }
     }
@@ -347,8 +349,30 @@ final class Battle {
         }
     }
 
+    // Memento Mori was the only authored PvP rectangle, spanning its whole map.
+    boolean openPvp() { return region.equals("graveyard") || region.equals("arena"); }
+
+    boolean hostile(Hero a,Hero b) {
+        if(a==null || b==null || a==b || heroes.get(a.id)!=a || heroes.get(b.id)!=b) return false;
+        if(a.active() || b.active())
+            return a.active() && b.active() && a.opponent==b.id && b.opponent==a.id;
+        return openPvp();
+    }
+
+    Unit inspectable(Hero h,int id) {
+        Unit u=id<0?heroes.get(-id):mobs.get(id);
+        return u!=null && u!=h && u.hp>0 && u.count("stealth")==0 && distance(pos(h),location(u))<=30 ? u:null;
+    }
+
+    void inspect(Hero h,int id) {
+        if(h.hp<=0 || h.executing(now)) return;
+        if(id!=0 && inspectable(h,id)==null) { h.message="Target unavailable"; return; }
+        cancel(h);
+        h.inspected=id;
+    }
+
     Unit victim(Hero h,int id) {
-        if(id<0) return h.active() && -id==h.opponent?heroes.get(-id):null;
+        if(id<0) return hostile(h,heroes.get(-id))?heroes.get(-id):null;
         return mobs.get(id);
     }
     Point location(Unit m) { return m instanceof Hero h?pos(h):((Mob)m).point; }
@@ -405,6 +429,7 @@ final class Battle {
         if(h.cast!=null) event("cancel",h.id,0,h.cast.key,0);
         h.cast=null;
         h.pendingSkill=0;
+        h.inspected=0;
         h.target=0;
         if(world.snapshot(h.id).owner()==MovementOwner.COMBAT_CHASE) world.stop(h.id,now);
     }
@@ -421,8 +446,9 @@ final class Battle {
             h.hasHeading=h.dx!=0 || h.dz!=0;
             h.headingTick=tick;
         }
-        int target=h.target;
+        int target=h.target, inspected=h.inspected;
         cancel(h);
+        h.inspected=inspected;
         h.target=target;
         h.manual=true;
         return true;
@@ -445,6 +471,10 @@ final class Battle {
         if(h.hp<=0) return;
         if(h.executing(now) || world.snapshot(h.id).owner()==MovementOwner.FORCED) return;
         if(id==0) { cancel(h); return; }
+        if(id<0 && inspectable(h,id)!=null && !hostile(h,heroes.get(-id))) {
+            h.message=openPvp() || h.active() ? "Player unavailable during a duel" : "Safe zone: press J to challenge this player";
+            return;
+        }
         Unit m=victim(h,id);
         if(m==null || m.hp<=0 || m.count("stealth")>0 || distance(pos(h),location(m))>30) { h.message="Target unavailable"; return; }
         if((h.target==id && !h.manual && h.pendingSkill==0) || h.controlled() || h.cast!=null) return;
@@ -476,11 +506,19 @@ final class Battle {
         long execution=h.adjusted(value(row,"execution_time_ms"));
         if(h.cast!=null && (basic || windup+execution>0)) return false;
         if(h.rooted() && Set.of("shoes_blink","lboots_dash","kite_guarded_advance","waraxe_blood_rush").contains(base(key))) { h.message="Rooted"; return false; }
-        Unit m=victim(h,h.target);
+        boolean inspecting=targeted(key) && h.inspected!=0;
+        int target=inspecting?h.inspected:h.target;
+        Unit m=victim(h,target);
+        if(inspecting && (m==null || inspectable(h,target)==null)) {
+            h.message="Target cannot be attacked";
+            return false;
+        }
         int range=value(row,"trigger_range");
         if(targeted(key) && !inRange(h,m,range)) {
             if(!basic && m!=null && m.hp>0 && m.count("stealth")==0 && !h.rooted()
                     && distance(pos(h),location(m))<=30 && world.chase(h.id,anchor(m),now)) {
+                h.target=target;
+                h.inspected=0;
                 h.pendingSkill=slot;
                 h.manual=false;
                 h.route=now+40;
@@ -489,6 +527,11 @@ final class Battle {
             return false;
         }
         if(h.work!=null) cancel(h);
+        if(inspecting) {
+            h.target=target;
+            h.inspected=0;
+            h.manual=false;
+        }
         h.pendingSkill=0;
         world.stop(h.id,now);
         h.take("stealth");
@@ -669,22 +712,25 @@ final class Battle {
         Effect counter=h.effects.remove("counter_strike");
         int bonusPercent=counter==null?0:180+20*counter.tier;
         if(!basic && h.take("blink_focus")>0) bonusPercent+=20;
+        boolean duel=h.active();
         for(int i=0;i<hits(id) && m.hp>0;i++) {
             amount=i==0?raw*(100+bonusPercent)/100:raw;
             if(m instanceof Mob monster) {
                 int defense=Math.max(0,monster.defense-3*m.count("guard_cut")-10*m.count("torn_guard")-15*m.count("shattered_defense"));
                 hit(h,monster,id.equals("lunge")?amount:Math.max(1,amount*100/(100+defense)));
-            } else if(h.active()) duelHit(h,(Hero)m,amount,id.equals("lunge"));
+            } else if(hostile(h,(Hero)m)) duelHit(h,(Hero)m,amount,id.equals("lunge"));
+            if(duel && !h.active()) return;
         }
         // Stormglass is one direct bonus per attack, including multi-hit Trident.
         int percent=basic?h.neck("stormglass_amulet"):0;
-        if(percent>0 && m.hp>0 && (m instanceof Mob || h.active())) {
+        if(percent>0 && m.hp>0 && (m instanceof Mob || hostile(h,(Hero)m))) {
             int bonus=(raw*percent+99)/100;
             event("accessory",h.id,c.victim,"stormglass_amulet",h.worn.get("neck").tier());
             if(m instanceof Mob monster) hit(h,monster,bonus,false,false);
             else duelHit(h,(Hero)m,bonus,true,false);
+            if(duel && !h.active()) return;
         }
-        if(!shielded && m.hp>0 && (!(m instanceof Hero) || h.active())) afterHit(h,m,id,t,fraction);
+        if(!shielded && m.hp>0 && (!(m instanceof Hero) || hostile(h,(Hero)m))) afterHit(h,m,id,t,fraction);
     }
 
     static boolean shielded(Unit m) { return SHIELDS.stream().anyMatch(k->m.count(k)>0); }
@@ -715,7 +761,11 @@ final class Battle {
                 for(int n=poison.count;n>0 && m.hp>0;n--) {
                     if(m instanceof Mob mob) hit((Hero)h,mob,n,false);
                     else if(h instanceof Mob mob) monsterDamage(mob.id,(Hero)m,Math.min(m.hp,n));
-                    else if(((Hero)h).active()) duelHit((Hero)h,(Hero)m,n,true,false);
+                    else if(hostile((Hero)h,(Hero)m)) {
+                        boolean duel=((Hero)h).active();
+                        duelHit((Hero)h,(Hero)m,n,true,false);
+                        if(duel && !((Hero)h).active()) break;
+                    }
                     else break;
                 }
             }
@@ -881,14 +931,17 @@ final class Battle {
         duelHit(source,h,damage,piercing,true);
     }
     void duelHit(Hero source,Hero h,int damage,boolean piercing,boolean leech) {
-        if(!source.active() || source.opponent!=h.id) return;
+        if(!hostile(source,h) || h.hp<=0) return;
         int loss=leech?mitigate(h,damage,-source.id,piercing):Math.min(h.hp,damage);
         if(!leech) revengeOnDamage(h,loss);
         h.hp-=loss;
         h.rest=now+500;
         if(leech) source.heal(loss*5*source.count("lifesteal")/100);
         event("duel_hit",source.id,h.id,"",loss);
-        if(h.hp==0) endDuel(h,true);
+        if(h.hp==0) {
+            if(h.active()) endDuel(h,true);
+            else down(h,0);
+        }
     }
 
     static int defense(Hero h) {
@@ -977,15 +1030,21 @@ final class Battle {
         h.hp-=loss;
         h.rest=now+500;
         event("hurt",monsterId,h.id,"",loss);
-        if(h.hp==0) {
-            h.max=h.original;
-            cancel(h);
-            h.clearEffects();
-            endDuel(h,false);
-            h.revive=now+300;
-            world.stop(h.id,now);
-            event("down",monsterId,h.id,"",0);
+        if(h.hp==0) down(h,monsterId);
+    }
+
+    void down(Hero h,int monsterId) {
+        h.max=h.original;
+        cancel(h);
+        h.clearEffects();
+        endDuel(h,false);
+        h.revive=now+300;
+        world.stop(h.id,now);
+        for(var other:heroes.values()) {
+            if(other.target==-h.id) cancel(other);
+            if(other.inspected==-h.id) other.inspected=0;
         }
+        event("down",monsterId,h.id,"",0);
     }
 
     void effects(Unit u) {
@@ -1007,9 +1066,10 @@ final class Battle {
                 };
                 if(damage>0 && caster!=null && u instanceof Mob m) hit(caster,m,damage,false);
                 if(damage>0 && u instanceof Hero h) {
-                    if(caster!=null && h.active() && h.opponent==caster.id) {
+                    if(hostile(caster,h)) {
+                        boolean duel=h.active();
                         duelHit(caster,h,damage,true,false);
-                        if(!h.active()) return;
+                        if(h.hp<=0 || (duel && !h.active())) return;
                     } else if(monster!=null) {
                         revengeOnDamage(h,damage);
                         monsterDamage(-dot.source,h,Math.min(h.hp,damage));
@@ -1173,6 +1233,7 @@ final class Battle {
             }
             return;
         }
+        if(h.inspected!=0 && inspectable(h,h.inspected)==null) h.inspected=0;
         if(h.target==0) {
             if(now>=h.rest) {
                 if(h.hp<h.max && h.ring("mossbound_ring")) event("ring",h.id,0,"rest",0);
@@ -1208,8 +1269,19 @@ final class Battle {
         }
     }
 
+    private boolean settled;
+    void settleArena(long tick) {
+        settled=true;
+        now=tick;
+        for(var h:heroes.values()) {
+            cancel(h);
+            world.stop(h.id,tick);
+        }
+    }
+
     void step(long tick) {
         now=tick;
+        if(settled) return;
         gathering.respawn(now);
         var live=new HashSet<Integer>();
         if(population!=null) for(var v:population.snapshot()) {
@@ -1225,9 +1297,9 @@ final class Battle {
     }
 
     record Windup(String key,int victim,long start,long end,double reach) {}
-    record Status(int hp,int max,int target,Map<String,Effect> effects,Cast cast,Windup windup) {}
+    record Status(int hp,int max,int target,String name,Map<String,Effect> effects,Cast cast,Windup windup) {}
     record Frame(long tick,List<Gathering.State> resources,Map<Integer,Status> heroes,Map<Integer,Status> monsters,List<Object> events,
-                 Map<String,Long> cooldowns,long gcd,String message,int opponent,boolean invited,boolean duel,String opponentName) {}
+                 Map<String,Long> cooldowns,long gcd,String message,int opponent,boolean invited,boolean duel,String opponentName,boolean pvp,int inspected) {}
     Map<String,Effect> visible(Unit u,Hero viewer) {
         if(u.sourced.isEmpty() && u.disruption.isEmpty() && !(u instanceof Mob m && m.wardOwner!=0)) return u.effects;
         var result=new TreeMap<>(u.effects);
@@ -1239,7 +1311,7 @@ final class Battle {
         });
         // Preserve the archer and tier on both sides of a duel. Only combine
         // marks when the victim actually has more than one source.
-        if(u==viewer && u.disruption.size()==1) {
+        if((u==viewer || region.equals("arena")) && u.disruption.size()==1) {
             result.put("disrupt",u.disruption.values().iterator().next());
         } else if(u==viewer && !u.disruption.isEmpty()) {
             var marks=new Effect();
@@ -1263,9 +1335,9 @@ final class Battle {
     Frame frame(Hero viewer) {
         var people=new TreeMap<Integer,Status>();
         var enemies=new TreeMap<Integer,Status>();
-        for(var h:heroes.values()) people.put(h.id,new Status(h.hp,h.max,h.target,visible(h,viewer),h.cast,null));
+        for(var h:heroes.values()) people.put(h.id,new Status(h.hp,h.max,h.target,h.name,visible(h,viewer),h.cast,null));
         for(var m:mobs.values()) if(m.impact>now || !m.basic.isEmpty() || m.hp!=m.original || !m.effects.isEmpty() || !m.sourced.isEmpty() || m.disruption.containsKey(viewer.id))
-            enemies.put(m.id,new Status(m.hp,m.max,m.target,visible(m,viewer),null,
+            enemies.put(m.id,new Status(m.hp,m.max,m.target,null,visible(m,viewer),null,
                     m.hp>0 && m.impact>now ? new Windup(m.castKey(),
                             m.victim,m.windupStart,m.impact,(m.nova?m.novaRadius:m.reach)+m.radius) : null));
         var timers=new TreeMap<String,Long>();
@@ -1275,7 +1347,10 @@ final class Battle {
             long end=viewer.cooldown.getOrDefault(item.uid(),0L);
             if(end>now && !viewer.action(i).isEmpty()) timers.put(viewer.action(i),end);
         }
-        var result=new Frame(now,gathering.snapshot(),people,enemies,events,timers,viewer.gcd,viewer.message,viewer.opponent,viewer.invited,viewer.active(),heroes.containsKey(viewer.opponent)?heroes.get(viewer.opponent).name:"");
+        // The camera owner needs an inert self entry for HUD interpolation, never a combat target.
+        if(region.equals("arena") && !people.containsKey(viewer.id))
+            people.put(viewer.id,new Status(viewer.hp,viewer.max,0,viewer.name,Map.of(),null,null));
+        var result=new Frame(now,gathering.snapshot(),people,enemies,events,timers,viewer.gcd,viewer.message,viewer.opponent,viewer.invited,viewer.active(),heroes.containsKey(viewer.opponent)?heroes.get(viewer.opponent).name:"",openPvp(),viewer.inspected);
         viewer.message="";
         return result;
     }

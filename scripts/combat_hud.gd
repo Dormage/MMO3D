@@ -15,6 +15,7 @@ var numbers: Array[Dictionary] = []
 func _ready() -> void:
 	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	mouse_filter = MOUSE_FILTER_IGNORE
+	add_child(preload("res://scripts/minimap.gd").new())
 	texture_filter = TEXTURE_FILTER_NEAREST
 	tooltip.mouse_filter = MOUSE_FILTER_IGNORE
 	tooltip.custom_minimum_size.x = 328
@@ -69,37 +70,53 @@ func _draw() -> void:
 	if combat.player.inspection_freeze:
 		tooltip.hide()
 		return
+	var net = combat.player.network
+	if net and net.arena and net.arena.watching:
+		tooltip.hide()
+		_draw_numbers(net.arena.camera)
+		return
 	var camera: Camera3D = combat.camera
 	var origin: Vector3 = combat.player.global_position
+	draw_set_transform(Vector2(216,0))
 	draw_rect(Rect2(22, 22, 289, 76), DARK)
 	draw_rect(Rect2(22, 22, 3, 76), GOLD)
 	_text(Vector2(38, 47), "HP   %d / %d" % [combat.health, combat.maximum], Color.WHITE)
 	_text(Vector2(210, 47), "%d gold" % RegionState.inventory.snapshot.gold, GOLD)
 	_bar(Vector2(38, 55), 256, float(combat.health) / combat.maximum, Color("#52ce9b"))
-	var hint := "Click an enemy   ·   Esc to disengage"
+	var hint := "Click to select · Click again to act"
 	if combat.player.network:
-		hint = "1 Target   ·   J Duel   ·   Esc Disengage"
+		hint = ("PvP" if combat.pvp else "Safe") + "   ·   1 Attack   ·   J Duel   ·   Esc Clear"
 	var work: String = combat.gathering.caption()
 	if not work.is_empty():
 		hint = work
-	_text(Vector2(38,86),hint,Color("#b9cbdb"),13)
-	if combat.target != null:
-		var enemy: PopulationActor = combat.target
+	_text(Vector2(38,86),hint,RED if combat.pvp and work.is_empty() else Color("#b9cbdb"),13)
+	draw_set_transform(Vector2.ZERO)
+	var enemy: Node3D = combat.selection()
+	if not enemy:
+		enemy = combat.target
+	if enemy:
+		var mob := enemy as PopulationActor
+		var title: String = mob.display_name if mob else enemy.get_meta("inspect_name","Player")
+		var hp: int = mob.health if mob else enemy.get_meta("inspect_hp",0)
+		var maximum: int = mob.max_health if mob else enemy.get_meta("inspect_max",0)
 		var left := size.x * 0.5 - 155
 		draw_rect(Rect2(left, 22, 310, 54), DARK)
-		_text(Vector2(left + 15, 46), enemy.display_name, GOLD)
-		_text(Vector2(left + 220, 46), "%d / %d" % [enemy.health, enemy.max_health], Color.WHITE)
-		_bar(Vector2(left + 15, 55), 280, float(enemy.health) / enemy.max_health, RED)
+		_text(Vector2(left + 15, 46), title, GOLD)
+		if maximum > 0:
+			_text(Vector2(left + 220, 46), "%d / %d" % [hp, maximum], Color.WHITE)
+			_bar(Vector2(left + 15, 55), 280, float(hp) / maximum, RED)
+		else:
+			_text(Vector2(left + 15, 66), "Click again to interact", Color.WHITE, 13)
 		var center := enemy.global_position + Vector3.UP * 0.08
 		if not camera.is_position_behind(center):
 			var ring := PackedVector2Array()
 			for i in 41:
 				var angle := TAU * i / 40.0
-				var offset := Vector3(cos(angle), 0.0, sin(angle)) * (enemy.body_radius + 0.36)
+				var offset := Vector3(cos(angle), 0.0, sin(angle)) * (mob.body_radius + 0.36 if mob else 0.72)
 				ring.append(camera.unproject_position(center + offset))
 			draw_polyline(ring, GOLD, 2.0, true)
 	for actor: PopulationActor in get_tree().get_nodes_in_group("island_enemies"):
-		if actor == combat.target or actor.health <= 0 or actor.global_position.distance_squared_to(origin) > 324.0:
+		if actor == enemy or actor.health <= 0 or actor.global_position.distance_squared_to(origin) > 324.0:
 			continue
 		var point := actor.global_position + Vector3.UP * (actor.model_height + 0.2)
 		if camera.is_position_behind(point):
@@ -117,11 +134,7 @@ func _draw() -> void:
 			var at := camera.unproject_position(drop.global_position) - Vector2(0, 26)
 			if not drop.get_node("Caption").visible:
 				_text(at, "Loot", GOLD, 15, true)
-	for entry in numbers:
-		var point: Vector3 = entry.position + Vector3.UP * entry.age
-		if not camera.is_position_behind(point):
-			_text(camera.unproject_position(point) - Vector2(0, 38), "−%d" % entry.amount,
-					RED if entry.incoming else GOLD, 24, true)
+	_draw_numbers(camera)
 	_draw_hotbar()
 	if remaining > 0.0 and combat.skills.casting.is_empty():
 		_text(Vector2(size.x * 0.5, size.y - 112), message, GOLD, 18, true)
@@ -166,7 +179,7 @@ func _draw_hotbar() -> void:
 		var at := start + Vector2(STEP * i + 2, 0)
 		var box := Rect2(at, Vector2(66, 66))
 		var hovered := box.has_point(mouse)
-		var edge := GOLD if hovered or (i == 0 and combat.target != null) else Color("#55647b")
+		var edge := GOLD if hovered or (i == 0 and (combat.selection() != null or combat.target != null)) else Color("#55647b")
 		draw_rect(box, Color("#192736"))
 		_icon(key, box.grow(-6), SLOT_NAMES[i])
 		if not key.is_empty():
@@ -191,10 +204,10 @@ func _draw_hotbar() -> void:
 		var progress := 1.0 - float(skills.left) / maxf(skills.duration, 0.001)
 		_bar(start + Vector2(95, -24), 300, progress, GOLD)
 		_text(start + Vector2(245, -30), skills.definitions[skills.casting].name, GOLD, 15, true)
-	_effects(skills.buffs, Vector2(24, 106))
+	_effects(skills.buffs, Vector2(240, 106))
 	var passives = skills.accessories
 	if passives.remaining > 0.0:
-		var box := Rect2(24+44*skills.buffs.size(),106,38,38)
+		var box := Rect2(240+44*skills.buffs.size(),106,38,38)
 		var id: String = passives.neck[0]
 		draw_rect(box,DARK)
 		draw_texture_rect(RegionState.inventory.catalog.icon({"key":id}),box.grow(-2),false)
@@ -298,3 +311,11 @@ func _reach_ring(camera: Camera3D, center: Vector3, radius: float, progress: flo
 			elif i%2 == 0:
 				draw_line(a,b,Color("#ff754799"),2,true)
 		previous = point
+
+
+func _draw_numbers(camera: Camera3D) -> void:
+	for entry in numbers:
+		var point: Vector3 = entry.position + Vector3.UP * entry.age
+		if not camera.is_position_behind(point):
+			_text(camera.unproject_position(point) - Vector2(0, 38), "−%d" % entry.amount,
+					RED if entry.incoming else GOLD, 24, true)

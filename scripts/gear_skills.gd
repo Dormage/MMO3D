@@ -69,7 +69,9 @@ func use(index: int) -> void:
 		battle.hud.notify("Equip gear in this slot first")
 		return
 	if index == 0:
-		if battle.target == null:
+		if battle.selection():
+			battle.activate_selection()
+		elif battle.target == null:
 			battle.select_nearest()
 		return
 	if player.network != null:
@@ -83,6 +85,8 @@ func use(index: int) -> void:
 	if overlay and row.cast_time_ms + row.execution_time_ms > 0:
 		return
 	if _needs_target(key):
+		if battle.target == null:
+			battle.activate_selection()
 		if battle.target == null:
 			battle.hud.notify("Select an enemy first")
 			return

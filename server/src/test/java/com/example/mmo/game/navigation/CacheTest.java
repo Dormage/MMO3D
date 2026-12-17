@@ -65,6 +65,37 @@ public final class CacheTest {
             check(Files.getLastModifiedTime(town).equals(old));
             check(NavigationMap.load(wetlands).point(3).height()==4000);
 
+            // Only the invalid region should need a staged export.
+            var hits=new java.util.HashMap<String,NavigationMap>();
+            for (String id:NavigationBootstrap.REGIONS) {
+                Path nav=cache.resolve(id+".nav");
+                Files.writeString(cache.resolve(id+".sha256"),NavigationBootstrap.stamp("source",nav));
+                var hit=NavigationBootstrap.cached(cache,id,"source");
+                check(hit!=null);
+                hits.put(id,hit);
+                Files.deleteIfExists(stage.resolve(id+".nav"));
+                Files.deleteIfExists(stage.resolve(id+".sha256"));
+            }
+            check(NavigationBootstrap.cached(cache,"town","different")==null);
+            var stamp=cache.resolve("wetlands.sha256");
+            var good=Files.readString(stamp);
+            Files.writeString(stamp,"source");
+            check(NavigationBootstrap.cached(cache,"wetlands","source")==null);
+            Files.writeString(stamp,good);
+            Files.delete(wetlands);
+            check(NavigationBootstrap.cached(cache,"wetlands","source")==null);
+            // Structurally valid but different bytes, with the original timestamp.
+            write(wetlands,"wetlands",3500);
+            Files.writeString(stamp,good);
+            Files.setLastModifiedTime(wetlands,old);
+            check(NavigationBootstrap.cached(cache,"wetlands","source")==null);
+            hits.remove("wetlands");
+            write(stage.resolve("wetlands.nav"),"wetlands",4000);
+            Files.writeString(stage.resolve("wetlands.sha256"),good);
+            var mixed=NavigationBootstrap.publish(stage,cache,hits);
+            check(mixed.get("town")==hits.get("town") && Files.getLastModifiedTime(town).equals(old));
+            check(NavigationBootstrap.cached(cache,"wetlands","source").point(3).height()==4000);
+
             for (String id:NavigationBootstrap.REGIONS) write(stage.resolve(id+".nav"),id,5000);
             write(stage.resolve("wetlands.nav"),"wetlands",5000,10000);
             try {

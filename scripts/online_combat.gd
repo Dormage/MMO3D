@@ -4,10 +4,15 @@ extends "res://scripts/island_combat.gd"
 var resume_generation := 0
 var last_frame := {}
 var duel_label := Label.new()
+var challenge := preload("res://scripts/rpg_dialog.gd").new()
 
 func _ready() -> void:
 	super()
 	hud.hide()
+	hud.add_child(challenge)
+	challenge.chosen.connect(func(id):
+		if id and player.network and player.network.peers.has(id):
+			player.network.duel_request(id))
 	hud.add_child(duel_label)
 	duel_label.set_anchors_preset(Control.PRESET_CENTER_TOP)
 	duel_label.position = Vector2(-210,104)
@@ -23,20 +28,14 @@ func _unhandled_key_input(event: InputEvent) -> void:
 	if last_frame.invited and event.keycode in [KEY_F6,KEY_F7]:
 		net.duel_request(last_frame.opponent,1 if event.keycode == KEY_F6 else 0)
 	elif event.keycode == KEY_J:
+		var current := selection()
 		if last_frame.duel:
 			net.combat_intent(0,-last_frame.opponent)
-			return
-		var nearest := 0
-		var best := 15.0
-		for id in net.peers:
-			var gap := player.global_position.distance_to(net.peers[id].global_position)
-			if gap < best:
-				best = gap
-				nearest = id
-		if nearest:
-			net.duel_request(nearest)
+		elif current and current.has_meta("peer_id"):
+			challenge.present("Duel","Challenge %s to a duel?" % current.get_meta("inspect_name","this player"),
+				[{"id":current.get_meta("peer_id"),"text":"Challenge"},{"id":0,"text":"Cancel"}],420)
 		else:
-			hud.notify("No nearby challenger")
+			hud.notify("Select a player to challenge")
 	else:
 		return
 	get_viewport().set_input_as_handled()
@@ -49,6 +48,7 @@ func select_enemy(enemy: PopulationActor) -> void:
 		player.network.combat_intent(0,enemy.get_meta("server_id"))
 
 func cancel() -> void:
+	selected = null
 	if player.network:
 		player.network.combat_intent(0)
 
@@ -101,7 +101,8 @@ func _physics_process(delta: float) -> void:
 		if last_frame.cooldowns[key] > now:
 			skills.cooldowns[key] = (last_frame.cooldowns[key]-now)*.01
 	skills.buffs = _statuses(me,now)
-	var opponent: Dictionary = last_frame.heroes.get(str(-me.target),{}) if me.target < 0 else last_frame.monsters.get(str(me.target),{})
+	var focus: int = me.target if me.target else last_frame.get("inspected",0)
+	var opponent: Dictionary = last_frame.heroes.get(str(-focus),{}) if focus < 0 else last_frame.monsters.get(str(focus),{})
 	skills.debuffs = _statuses(opponent,now)
 	skills.casting = ""
 	for key in last_frame.heroes:
@@ -113,6 +114,7 @@ func _physics_process(delta: float) -> void:
 		var fx: Node = _fx(actor)
 		if actor != player:
 			actor.visible = not buffs.has("stealth")
+			actor.collision_layer = (1 << 19) if actor.visible and state.hp > 0 else 0
 			fx.visible = actor.visible
 		fx.sync(buffs)
 		actor.shield_motion.tick(delta,buffs,state.get("cast",{}).get("key",""))
@@ -195,9 +197,19 @@ func _apply_frame(net: Node, frame: Dictionary) -> void:
 		var rival: Dictionary = frame.heroes.get(str(frame.opponent),{})
 		if rival:
 			duel_label.text = "%s   %d / %d HP   ·   J to target" % [frame.opponentName,rival.hp,rival.max]
+	pvp = frame.get("pvp",false)
 	health = me.hp
 	maximum = me.max
-	target = net.monsters.actors.get(me.target)
+	# Ignore buffered frames predating the click, including across sequence wrap.
+	var pending: int = net.selection_sequence
+	if pending < 0 or resume_generation != net.resumed or ((int(frame.get("selection_ack",0))-pending) & 65535) < 32768:
+		net.selection_sequence = -1
+		target = net.monsters.actors.get(me.target)
+		var focus: int = me.target if me.target else frame.get("inspected",0)
+		if focus:
+			selected = _victim(net,focus)
+		elif is_instance_valid(selected) and (selected is PopulationActor or selected.has_meta("peer_id")):
+			selected = null
 	if frame.message != "":
 		hud.notify(frame.message)
 	hud.windups.clear()
@@ -207,6 +219,9 @@ func _apply_frame(net: Node, frame: Dictionary) -> void:
 		if not hero:
 			continue
 		var state: Dictionary = frame.heroes[key]
+		hero.set_meta("inspect_name",state.get("name","Player"))
+		hero.set_meta("inspect_hp",state.hp)
+		hero.set_meta("inspect_max",state.max)
 		_control_feedback(hero,state)
 		if state.hp <= 0 and not hero.defeated:
 			hero.fall_in_battle()

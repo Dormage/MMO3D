@@ -24,11 +24,24 @@ public final class World {
     private final Map<Long, Player> players = new LinkedHashMap<>();
 
     public World(Map<String, NavigationMap> maps) {
-        this.maps = Map.copyOf(maps);
+        this.maps = new HashMap<>(maps);
         maps.forEach((id, map) -> {
             planners.put(id, new MovementPlanner(map));
             if (map.services().containsKey(108)) gates.put(id,Objects.requireNonNull(map.portal(),"No reachable gate in "+id));
         });
+    }
+
+    public void enterCourt(long id,int side) {
+        if(!maps.containsKey("arena")) {
+            try {
+                var map=NavigationMap.load(java.nio.file.Path.of("maps/arena.nav"));
+                maps.put("arena",map);
+                planners.put("arena",new MovementPlanner(map));
+            } catch(java.io.IOException e) { throw new java.io.UncheckedIOException(e); }
+        }
+        var grid=maps.get("arena");
+        var p=grid.point(grid.nearest(new Point(side*250,side*20250,0),750,500));
+        players.put(id,new Player("arena",new MovementState(p,PLAYER_SPEED)));
     }
 
     public NavigationMap map(String region) { return maps.get(region); }

@@ -17,6 +17,8 @@ var combat_buffer := PackedByteArray()
 var combat_frames: Array[Dictionary] = []
 var monsters := preload("res://scripts/monster_stream.gd").new()
 var peers := {}
+var chat = null
+var arena = null
 var appearances := {}
 const Port := preload("res://scripts/server_port.gd")
 var frames: Array[Dictionary] = []
@@ -38,6 +40,7 @@ var region_code := 0
 var last_packet := 0
 var steering := false
 var last_steer := Vector3.ZERO
+var selection_sequence := -1
 var skill_sequence := -1
 var next_input := 0
 var status := Label.new()
@@ -89,13 +92,23 @@ func start(actor: CharacterBody3D, url: String, region: String) -> void:
 	hud.layer = 110
 	add_child(hud)
 	hud.add_child(status)
-	status.position = Vector2(18, 68)
+	status.position = Vector2(344, 158)
 	status.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	status.add_theme_constant_override("outline_size", 5)
 	status.text = "Connecting to movement server…"
 	region_code = REGIONS.get(region, 0)
 	last_packet = Time.get_ticks_msec()
 	if primary:
+		if player:
+			chat = preload("res://scripts/chat.gd").new()
+			chat.net = self
+			chat.history = state.pending_online.get("chat_history",[])
+			chat.muted = state.pending_online.get("chat_muted",{})
+			chat.hide()
+			add_child(chat)
+			arena = preload("res://scripts/arena.gd").new()
+			arena.net = self
+			add_child(arena)
 		allow_resume = true
 		endpoint = state.session_server
 		state.inventory.reset_online()
@@ -104,7 +117,7 @@ func start(actor: CharacterBody3D, url: String, region: String) -> void:
 		hud.add_child(sign_out)
 		sign_out.visible = player != null
 		sign_out.text = "Sign out"
-		sign_out.position = Vector2(18, 105)
+		sign_out.position = Vector2(238, 152)
 		preload("res://scripts/rpg_skin.gd").gild(sign_out)
 		sign_out.pressed.connect(logout)
 		if not state.pending_online.is_empty():
@@ -290,6 +303,9 @@ func _zone(seq: int, stream: StreamPeerBuffer) -> bool:
 		return false
 	# WebSocket ordering puts all old-map frames before this message.
 	state.pending_online = {"socket":socket,"sequence":sequence,"travel":travelling,"arrival":arrival}
+	if chat:
+		state.pending_online.chat_history = chat.history
+		state.pending_online.chat_muted = chat.muted
 	transferring = state.reload_game_scene()
 	if not transferring:
 		state.pending_online = {}
@@ -374,6 +390,17 @@ func gather(id: int) -> void:
 	_send(0x0403,body.data_array)
 
 
+func inspect_target(victim: int) -> void:
+	if not self_id or transferring or travel_sequence >= 0:
+		return
+	var body := StreamPeerBuffer.new()
+	body.big_endian = true
+	body.put_32(victim)
+	if _send(0x0406,body.data_array):
+		selection_sequence = sequence
+		if victim < 0 and chat:
+			chat.target(-victim)
+
 func combat_intent(slot: int, victim := 0) -> void:
 	if not self_id or transferring or travel_sequence >= 0:
 		return
@@ -381,7 +408,10 @@ func combat_intent(slot: int, victim := 0) -> void:
 	body.big_endian = true
 	if slot == 0:
 		body.put_32(victim)
-		_send(0x0401,body.data_array)
+		if _send(0x0401,body.data_array):
+			selection_sequence = sequence
+			if victim < 0 and chat:
+				chat.target(-victim)
 	else:
 		# A key turn and a skill can arrive before the next physics sample.
 		var keys: Vector3 = player.keyboard_heading()
@@ -436,6 +466,14 @@ func _receive(bytes: PackedByteArray) -> bool:
 	var kind := stream.get_u16()
 	if stream.get_u16() != _checksum(bytes.slice(8), kind, seq):
 		return false
+	if kind == 0x8602:
+		if arena:
+			arena.receive(Port.integers(JSON.parse_string(bytes.slice(8).get_string_from_utf8())))
+		return true
+	if kind == 0x8601:
+		if chat:
+			chat.receive(JSON.parse_string(bytes.slice(8).get_string_from_utf8()))
+		return true
 	if kind == TICKET:
 		if not self_id or bytes.size() != 40:
 			return false
@@ -450,6 +488,7 @@ func _receive(bytes: PackedByteArray) -> bool:
 		combat_buffer.clear()
 		if not frame is Dictionary or not frame.has("heroes"):
 			return false
+		frame.selection_ack = seq
 		combat_frames.append(Port.integers(frame))
 		if combat_frames.size() > 32:
 			combat_frames.pop_front()
@@ -465,6 +504,8 @@ func _receive(bytes: PackedByteArray) -> bool:
 		if kind == 0x8203:
 			if not value is Dictionary or not value.has("slots"):
 				return false
+			if chat and value.has("username"):
+				chat.handles[value.id] = value.username
 			appearances[value.id] = state.inventory.catalog.look(value.slots)
 			if peers.has(value.id):
 				peers[value.id].apply_inventory(appearances[value.id])
@@ -509,6 +550,9 @@ func _receive(bytes: PackedByteArray) -> bool:
 			state.inventory.remote.bind(self)
 			get_tree().paused = false
 	self_id = identity
+	if primary and chat and not chat.visible and not arena.watching:
+		chat.show_history()
+		chat.show()
 	ack = seq
 	# A rejected skill must not swallow a held walk. Ignore old replies
 	# once a newer click, key change or skill has superseded the request.
@@ -612,7 +656,8 @@ func _physics_process(delta: float) -> void:
 		if id != self_id and not peers.has(id):
 			var remote: CharacterBody3D = load("res://player.tscn").instantiate()
 			remote.preview_only = true
-			remote.collision_layer = 0
+			remote.collision_layer = 1 << 19 # selection rays only
+			remote.set_meta("peer_id",id)
 			remote.collision_mask = 0
 			get_parent().add_child(remote)
 			remote.global_position = pos

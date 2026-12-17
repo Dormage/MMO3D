@@ -152,7 +152,7 @@ public final class MovementTest {
             travel(id,parse(fields[fields.length-1]));
             count++;
         }
-        check(count==(region.equals("town")?24:22),"route coverage");
+        check(count==(region.equals("town")?8+2*world.map(region).services().size():22),"route coverage");
         System.out.println(region+" authoritative routes="+count+" ticks="+loop.getTickCount());
     }
 

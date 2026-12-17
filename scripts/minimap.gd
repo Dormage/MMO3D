@@ -1,0 +1,105 @@
+extends Control
+## North is -Z. The two horizontal axes are server X/Y, in metres.
+const EDGE := 196.0
+const CENTER := Vector2.ONE * EDGE * .5
+const PIXELS := EDGE / 100.0
+const GOLD := Color("daa765")
+const PLAYER := Color("51ff77")
+const PEER := Color("419cff")
+const NPC := Color("ffdb42")
+const ENEMY := Color("ff5149")
+const Goods := preload("res://scripts/town_goods.gd")
+
+var game: Node
+var region := ""
+var terrain: Texture2D
+var chart_origin := Vector2.ZERO
+var chart_step := 0.5
+var origin := Vector2.ZERO
+var coordinates := ""
+var elapsed := 1.0
+
+func _ready() -> void:
+	name = "Minimap"
+	game = get_parent().combat.get_parent()
+	position = Vector2(22,22)
+	size = Vector2(EDGE,EDGE+24)
+	mouse_filter = MOUSE_FILTER_IGNORE
+	texture_filter = TEXTURE_FILTER_LINEAR
+
+func _load_chart(id: String) -> void:
+	region = id
+	terrain = null
+	var charts: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/minimaps.json"))
+	if not charts.has(id):
+		return
+	var chart: Dictionary = charts[id]
+	var image := Image.new()
+	if image.load_png_from_buffer(Marshalls.base64_to_raw(chart.png)) != OK:
+		return
+	terrain = ImageTexture.create_from_image(image)
+	chart_step = chart.step * .001
+	chart_origin = Vector2(chart.x,chart.y) * chart_step
+
+func _process(delta: float) -> void:
+	var net: Node = game.player.network
+	visible = not game.player.inspection_freeze and not (net and (net.frames.is_empty() or (net.arena and net.arena.watching)))
+	if not visible:
+		return
+	var id := "arena" if net and net.arena and net.arena.active else RegionState.current_id()
+	elapsed += delta
+	if id != region:
+		_load_chart(id)
+	elif elapsed < .075:
+		return
+	elapsed = 0
+	var point: Vector3 = game.player.global_position
+	if net:
+		point = net.frames.back().points[net.self_id]
+	origin = Vector2(point.x,point.z)
+	coordinates = "X  %.2f     Y  %.2f" % [origin.x,origin.y]
+	queue_redraw()
+
+func _dot(point: Vector3, color: Color, radius := 3.5) -> void:
+	var at := CENTER + (Vector2(point.x,point.z)-origin)*PIXELS
+	if not Rect2(Vector2.ZERO,Vector2.ONE*EDGE).grow(-radius-1).has_point(at):
+		return
+	draw_circle(at,radius+1.25,Color("100c09"),true,-1,true)
+	draw_circle(at,radius,color,true,-1,true)
+
+func _draw() -> void:
+	var area := Rect2(Vector2.ZERO,Vector2.ONE*EDGE)
+	draw_rect(Rect2(Vector2.ZERO,size).grow(4),Color("20140fee"))
+	draw_rect(area,Color("141c22"))
+	if terrain:
+		var scale_px := PIXELS * chart_step
+		var chart := Rect2(CENTER+(chart_origin-origin)*PIXELS,terrain.get_size()*scale_px)
+		var crop := chart.intersection(area)
+		if crop.has_area():
+			draw_texture_rect_region(terrain,crop,Rect2((crop.position-chart.position)/scale_px,crop.size/scale_px))
+	for offset in [-1,0,1]:
+		var d: float = EDGE*.5 + offset*25*PIXELS
+		draw_line(Vector2(d,0),Vector2(d,EDGE),Color("ffe5b519"))
+		draw_line(Vector2(0,d),Vector2(EDGE,d),Color("ffe5b519"))
+	if region != "arena":
+		for actor in get_tree().get_nodes_in_group("population"):
+			if not actor._dead and actor.health>0 and not actor.is_queued_for_deletion():
+				_dot(actor.global_position,ENEMY if actor.is_in_group("island_enemies") else NPC)
+		if game.town_services:
+			for id in game.town_services.bodies:
+				if id != Goods.BENCH and (id < Goods.MILL or id == Goods.ARENA):
+					_dot(game.town_services.bodies[id].global_position,NPC)
+	var net: Node = game.player.network
+	if net and not net.frames.is_empty():
+		var points: Dictionary = net.frames.back().points
+		for id in net.peers:
+			var peer: Node3D = net.peers[id]
+			if points.has(id) and peer.visible and not peer.defeated:
+				_dot(points[id],PEER,4.0)
+	_dot(Vector3(origin.x,0,origin.y),PLAYER,4.75)
+	draw_arc(CENTER,7.5,0,TAU,32,Color("dcffcf"),1.2,true)
+	draw_rect(area.grow(1),GOLD,false,1.5)
+	draw_rect(Rect2(Vector2.ZERO,size).grow(4),Color("885d32"),false,1.5)
+	for corner in [area.position,area.end,Vector2(EDGE,0),Vector2(0,EDGE)]:
+		draw_circle(corner,3,GOLD)
+	draw_string(get_theme_default_font(),Vector2(0,EDGE+19),coordinates,HORIZONTAL_ALIGNMENT_CENTER,EDGE,14,Color("ffe4af"))

@@ -278,30 +278,6 @@
     }
   },
   "RECIPES": {
-    "gloves": {
-      "key": "gloves",
-      "tier": 2,
-      "cost": {
-        "straight_guard": 2,
-        "razor_fang": 1
-      }
-    },
-    "ring": {
-      "key": "mossbound_ring",
-      "tier": 3,
-      "cost": {
-        "straight_guard": 3,
-        "razor_fang": 2
-      }
-    },
-    "cape": {
-      "key": "cape",
-      "tier": 5,
-      "cost": {
-        "longblade_spine": 2,
-        "razor_fang": 3
-      }
-    },
     "pickaxe_t2": {
       "key": "pickaxe",
       "tier": 2,
@@ -381,7 +357,116 @@
         "ore": 6,
         "wood_log": 12
       }
+    },
+    "gloves": {
+      "key": "gloves",
+      "tier": 2,
+      "cost": {
+        "straight_guard": 2,
+        "razor_fang": 1
+      }
+    },
+    "ring": {
+      "key": "mossbound_ring",
+      "tier": 3,
+      "cost": {
+        "straight_guard": 3,
+        "razor_fang": 2
+      }
+    },
+    "cape": {
+      "key": "cape",
+      "tier": 5,
+      "cost": {
+        "longblade_spine": 2,
+        "razor_fang": 3
+      }
     }
+  },
+  "SAWMILL": {
+    "gold": 5,
+    "input": "wood_log",
+    "first": 109,
+    "name": "Sawmill",
+    "action": "mill_wood",
+    "result": "millYield",
+    "outputs": [
+      "scavenged_wood",
+      "seasoned_wood",
+      "treated_wood",
+      "densified_wood",
+      "tempered_wood",
+      "primordial_wood"
+    ]
+  },
+  "FURNACE": {
+    "gold": 7,
+    "input": "ore",
+    "first": 112,
+    "name": "Smelter",
+    "action": "smelt_ore",
+    "result": "metalYield",
+    "outputs": [
+      "slag_metal",
+      "smelted_metal",
+      "purified_metal",
+      "annealed_metal",
+      "tempered_metal",
+      "primordial_metal"
+    ]
+  },
+  "ESSENCE": {
+    "gold": 10,
+    "input": "knowledge_essence",
+    "first": 115,
+    "name": "Essence Refiner",
+    "action": "refine_essence",
+    "result": "essenceYield",
+    "outputs": [
+      "knowledge_dust",
+      "knowledge_fragment",
+      "knowledge_shard",
+      "knowledge_core",
+      "ancient_knowledge",
+      "primordial_knowledge"
+    ]
+  },
+  "REFINING": {
+    "duration_ms": 2000,
+    "amounts": [
+      2,
+      1,
+      1,
+      1,
+      1,
+      1
+    ],
+    "chances": [
+      [
+        70,
+        45,
+        25,
+        12,
+        5,
+        1.5
+      ],
+      [
+        53,
+        48,
+        31,
+        16,
+        7,
+        2.5
+      ],
+      [
+        34,
+        51,
+        38,
+        22,
+        10,
+        4
+      ]
+    ]
   },
   "starter": [
     [
@@ -468,13 +553,32 @@
     ]
   ],
   "materials": {
+    "ore": 2201,
+    "slag_metal": 2202,
+    "smelted_metal": 2203,
+    "purified_metal": 2204,
+    "annealed_metal": 2205,
+    "tempered_metal": 2206,
+    "primordial_metal": 2207,
+    "knowledge_dust": 2302,
+    "knowledge_fragment": 2303,
+    "knowledge_shard": 2304,
+    "knowledge_core": 2305,
+    "ancient_knowledge": 2306,
+    "primordial_knowledge": 2307,
+    "knowledge_essence": 2301,
+    "wood_log": 2101,
+    "scavenged_wood": 2102,
+    "seasoned_wood": 2103,
+    "treated_wood": 2104,
+    "densified_wood": 2105,
+    "tempered_wood": 2106,
+    "primordial_wood": 2107,
     "straight_guard": 2001,
     "razor_fang": 2002,
     "longblade_spine": 2003,
     "prism_shard": -101,
     "azure_scale": -102,
-    "solar_thread": -103,
-    "ore": 2201,
-    "wood_log": 2101
+    "solar_thread": -103
   }
 }

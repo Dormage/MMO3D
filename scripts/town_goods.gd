@@ -8,6 +8,28 @@ const GUIDE := 105
 const HUNTER := 106
 const SMITH := 107
 const PORTAL := 108
+const MILL := 109
+const SMELTER := 112
+const EXTRACTOR := 115
+const ARENA := 118
+const SAWMILL := {
+	"gold":5,"input":"wood_log","first":109,"name":"Sawmill","action":"mill_wood","result":"millYield",
+	"outputs":["scavenged_wood","seasoned_wood","treated_wood","densified_wood","tempered_wood","primordial_wood"],
+}
+const FURNACE := {
+	"gold":7,"input":"ore","first":112,"name":"Smelter","action":"smelt_ore","result":"metalYield",
+	"outputs":["slag_metal","smelted_metal","purified_metal","annealed_metal","tempered_metal","primordial_metal"]
+}
+const ESSENCE := {
+	"gold":10,"input":"knowledge_essence","first":115,"name":"Essence Refiner","action":"refine_essence","result":"essenceYield",
+	"outputs":["knowledge_dust","knowledge_fragment","knowledge_shard","knowledge_core","ancient_knowledge","primordial_knowledge"]
+}
+# Shared independent rolls, in ascending material tier. Exported to Java.
+const REFINING := {
+	"duration_ms":2000,
+	"amounts":[2,1,1,1,1,1],
+	"chances":[[70,45,25,12,5,1.5],[53,48,31,16,7,2.5],[34,51,38,22,10,4]]
+}
 const SHOP_ID := "starter_blacksmith"
 # First entry from content/shops.yml (definition 2001). Remaining stock is offline sample gear.
 const SMITH_STOCK := {

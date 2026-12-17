@@ -15,7 +15,9 @@ java -cp "$CP" com.example.mmo.game.AuctionTest
 java -cp "$CP" com.example.mmo.game.TravelTest
 java -cp "$CP" com.example.mmo.game.MonsterTest
 java -cp "$CP" com.example.mmo.application.BattleTest
+java -cp "$CP" com.example.mmo.application.PvpTest
 java -cp "$CP" com.example.mmo.application.GatheringTest
+java -cp "$CP" com.example.mmo.application.SawmillTest
 java -cp "$CP" com.example.mmo.application.BossTest
 java -cp "$CP" com.example.mmo.application.OssivarTest
 java -cp "$CP" com.example.mmo.application.KharozTest

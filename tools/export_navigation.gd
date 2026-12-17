@@ -32,7 +32,7 @@ func run() -> void:
 		push_error("Missing playable map or service geometry")
 		quit(1)
 		return
-	if region=="town" and game.nav.marker_obstacles.size()!=8:
+	if region=="town" and game.nav.marker_obstacles.size()!=18:
 		push_error("Town furniture was not baked")
 		quit(1)
 		return

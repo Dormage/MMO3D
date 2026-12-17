@@ -49,7 +49,6 @@ func _ready() -> void:
 	_build_ambient_effects()
 	_build_clouds()
 	_build_camera()
-	_build_hud()
 
 
 
@@ -1943,26 +1942,3 @@ func _build_camera() -> void:
 	cam.far = 900.0
 	pivot.add_child(cam)
 	add_child(pivot)
-
-
-func _build_hud() -> void:
-	var layer := CanvasLayer.new()
-	add_child(layer)
-	var panel := PanelContainer.new()
-	panel.position = Vector2(16, 16)
-	panel.focus_mode = Control.FOCUS_NONE
-	var st := StyleBoxFlat.new()
-	st.bg_color = Color(0, 0, 0, 0.55)
-	st.set_corner_radius_all(6)
-	st.content_margin_left = 12
-	st.content_margin_right = 12
-	st.content_margin_top = 8
-	st.content_margin_bottom = 8
-	panel.add_theme_stylebox_override("panel", st)
-	layer.add_child(panel)
-	var label := Label.new()
-	label.add_theme_color_override("font_color", Color(0.92, 0.94, 1.0))
-	label.add_theme_font_size_override("font_size", 14)
-	label.focus_mode = Control.FOCUS_NONE
-	label.text = "Flying Islands — Left click: move · Right click: attack · 1-7: weapon · Wheel: zoom · MMB/Arrows: pan · R: recentre"
-	panel.add_child(label)
