@@ -15,6 +15,7 @@ var region := ""
 var terrain: Texture2D
 var chart_origin := Vector2.ZERO
 var chart_step := 0.5
+var pixels := PIXELS
 var origin := Vector2.ZERO
 var coordinates := ""
 var elapsed := 1.0
@@ -30,6 +31,7 @@ func _ready() -> void:
 func _load_chart(id: String) -> void:
 	region = id
 	terrain = null
+	pixels = PIXELS
 	var charts: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/minimaps.json"))
 	if not charts.has(id):
 		return
@@ -40,6 +42,7 @@ func _load_chart(id: String) -> void:
 	terrain = ImageTexture.create_from_image(image)
 	chart_step = chart.step * .001
 	chart_origin = Vector2(chart.x,chart.y) * chart_step
+	pixels = PIXELS * clampf(float(chart.get("zoom", 1.0)), 0.5, 4.0)
 
 func _process(delta: float) -> void:
 	var net: Node = game.player.network
@@ -61,7 +64,7 @@ func _process(delta: float) -> void:
 	queue_redraw()
 
 func _dot(point: Vector3, color: Color, radius := 3.5) -> void:
-	var at := CENTER + (Vector2(point.x,point.z)-origin)*PIXELS
+	var at := CENTER + (Vector2(point.x,point.z)-origin)*pixels
 	if not Rect2(Vector2.ZERO,Vector2.ONE*EDGE).grow(-radius-1).has_point(at):
 		return
 	draw_circle(at,radius+1.25,Color("100c09"),true,-1,true)
@@ -72,16 +75,20 @@ func _draw() -> void:
 	draw_rect(Rect2(Vector2.ZERO,size).grow(4),Color("20140fee"))
 	draw_rect(area,Color("141c22"))
 	if terrain:
-		var scale_px := PIXELS * chart_step
-		var chart := Rect2(CENTER+(chart_origin-origin)*PIXELS,terrain.get_size()*scale_px)
+		var scale_px := pixels * chart_step
+		var chart := Rect2(CENTER+(chart_origin-origin)*pixels,terrain.get_size()*scale_px)
 		var crop := chart.intersection(area)
 		if crop.has_area():
 			draw_texture_rect_region(terrain,crop,Rect2((crop.position-chart.position)/scale_px,crop.size/scale_px))
 	for offset in [-1,0,1]:
-		var d: float = EDGE*.5 + offset*25*PIXELS
+		var d: float = EDGE*.5 + offset*25*pixels
 		draw_line(Vector2(d,0),Vector2(d,EDGE),Color("ffe5b519"))
 		draw_line(Vector2(0,d),Vector2(EDGE,d),Color("ffe5b519"))
 	if region != "arena":
+		for smuggler in get_tree().get_nodes_in_group("smugglers"):
+			_dot(smuggler.global_position,NPC)
+		for guard in get_tree().get_nodes_in_group("city_guards"):
+			_dot(guard.global_position,NPC)
 		for actor in get_tree().get_nodes_in_group("population"):
 			if not actor._dead and actor.health>0 and not actor.is_queued_for_deletion():
 				_dot(actor.global_position,ENEMY if actor.is_in_group("island_enemies") else NPC)

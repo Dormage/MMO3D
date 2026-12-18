@@ -51,6 +51,7 @@ func _item(key: String, quantity: String) -> void:
 	stack.add_child(row)
 	var icon := TextureRect.new()
 	icon.texture = client.catalog.icon({"key":key})
+	icon.set_meta("inspect_item",{"key":key,"tier":1})
 	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	icon.custom_minimum_size = Vector2(44,40)

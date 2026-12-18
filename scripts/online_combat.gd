@@ -231,7 +231,10 @@ func _apply_frame(net: Node, frame: Dictionary) -> void:
 		var enemy: PopulationActor = net.monsters.actors[id]
 		var status: Dictionary = frame.monsters.get(str(id),{})
 		if enemy.species in ["kharoz","veyl","vorrakh"] and enemy.strike:
-			enemy.strike.sun_seal(status.get("effects",{}).has("blood_contract" if enemy.species=="veyl" else "sun_seal"))
+			enemy.strike.sun_seal(status.get("effects",{}).has("blood_contract" if enemy.species=="veyl" else "sun_seal"),status.get("hp",enemy.base_health)>=enemy.base_health)
+		if enemy.species=="veyl" and enemy.strike:
+			var debtor := int(status.get("effects",{}).get("blood_contract",{}).get("source",0))
+			enemy.strike.contract_holder(_hero(net,debtor) if debtor else null)
 		_control_feedback(enemy,status)
 		if status.has("windup"):
 			hud.windups[enemy] = status.windup
@@ -296,7 +299,9 @@ func _event(net: Node, ev: Array) -> void:
 	var amount: int = ev[4]
 	if kind == "monster_impact":
 		var attacker = net.monsters.actors.get(ev[1])
-		if attacker and attacker.strike:
+		if attacker and attacker.frost and key=="winters_maw":
+			attacker.frost.release(amount,true)
+		elif attacker and attacker.strike:
 			attacker.strike.release(amount,_hero(net,ev[2]),key)
 		return
 	if kind == "frost_wave":

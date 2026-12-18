@@ -1,0 +1,11 @@
+00:00.805  blend            | Read blend: "/home/dormage/code/MMO3D2/art/black_dragon/brood/BlackDragonBrood.blend"
+Blender 5.3.0 (hash 02f0899d78e3 built 2026-11-10 01:31:18)
+00:03.512  render           | Saved: 'art/black_dragon/brood/renders/qa_thunder_solid_front.png'
+00:03.732  render           | Saved: 'art/black_dragon/brood/renders/qa_thunder_solid_right.png'
+00:03.991  render           | Saved: 'art/black_dragon/brood/renders/qa_thunder_solid_back.png'
+00:04.302  render           | Saved: 'art/black_dragon/brood/renders/qa_thunder_solid_left.png'
+00:04.501  render           | Saved: 'art/black_dragon/brood/renders/qa_thunder_solid_top.png'
+00:04.765  render           | Saved: 'art/black_dragon/brood/renders/qa_thunder_solid_three_quarter.png'
+@@JSON@@{"ok":true,"sheet":"art/black_dragon/brood/renders/qa_thunder_solid.png","views":["art/black_dragon/brood/renders/qa_thunder_solid_front.png","art/black_dragon/brood/renders/qa_thunder_solid_right.png","art/black_dragon/brood/renders/qa_thunder_solid_back.png","art/black_dragon/brood/renders/qa_thunder_solid_left.png","art/black_dragon/brood/renders/qa_thunder_solid_top.png","art/black_dragon/brood/renders/qa_thunder_solid_three_quarter.png"],"layout":"3x2","order":["front","right","back","left","top","three_quarter"]}
+
+Blender quit

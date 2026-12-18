@@ -1,5 +1,5 @@
 extends Node3D
-## Frost is driven by the imported muzzle joint and clip time, including seeks and interrupts.
+## Skin, membranes and Thunder Breath follow the imported clip, including seeks.
 const FROST := preload("res://shaders/azure_breath.gdshader")
 var anim: AnimationPlayer
 var skeleton: Skeleton3D
@@ -9,6 +9,9 @@ var light := OmniLight3D.new()
 var frost := ShaderMaterial.new()
 var flakes := MultiMesh.new()
 var eyes: StandardMaterial3D
+var membrane := ShaderMaterial.new()
+var brass := ShaderMaterial.new()
+var clock := 0.
 
 func _ready() -> void:
 	var model := get_parent()
@@ -16,32 +19,44 @@ func _ready() -> void:
 	skeleton = model.find_children("*","Skeleton3D",true,false)[0]
 	muzzle = skeleton.find_bone("Breath")
 	assert(muzzle >= 0)
+	membrane.shader = preload("res://shaders/azure_mantle.gdshader")
+	brass.shader = membrane.shader
+	brass.set_shader_parameter("brass",true)
 	for body in model.find_children("*","MeshInstance3D",true,false):
 		for i in body.mesh.get_surface_count():
 			var base := body.get_active_material(i) as StandardMaterial3D
-			if base and base.emission_enabled:
-				eyes = base.duplicate()
-				body.set_surface_override_material(i,eyes)
+			if not base:
+				continue
+			match base.resource_name.get_slice(".",0):
+				"Aurora":
+					eyes = base.duplicate()
+					body.set_surface_override_material(i,eyes)
+				"Lagoon":
+					body.set_surface_override_material(i,membrane)
+				"Sun brass":
+					body.set_surface_override_material(i,brass)
 	add_child(light)
 	light.light_color = Color("57e3ff")
 	light.omni_range = 2.45
 	light.light_energy = 0
 	add_child(jet)
 	frost.shader = FROST
+	# All three crossed sheets share one draw, including when viewed end-on.
+	var sheet := ImmediateMesh.new()
+	sheet.surface_begin(Mesh.PRIMITIVE_TRIANGLES, frost)
 	for layer in 3:
-		var sheet := ImmediateMesh.new()
-		sheet.surface_begin(Mesh.PRIMITIVE_TRIANGLE_STRIP, frost)
-		for j in 17:
-			var u := j/16.0
-			for side in 2:
+		var axis := Vector3.RIGHT.rotated(Vector3.BACK,layer*PI/3.)
+		for j in 12:
+			for corner in [0,1,2,2,1,3]:
+				var u := (j+floorf(corner*.5))/12.
+				var side:int = corner%2
 				sheet.surface_set_uv(Vector2(u,side))
-				sheet.surface_add_vertex(Vector3((side*2-1)*(.13+.96*u),0,u))
-		sheet.surface_end()
-		var plane := MeshInstance3D.new()
-		plane.mesh = sheet
-		plane.rotation.z = PI*layer/3.0
-		plane.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		jet.add_child(plane)
+				sheet.surface_add_vertex(axis*(side*2.-1.)*(.22+.56*u)+Vector3.BACK*u)
+	sheet.surface_end()
+	var plane := MeshInstance3D.new()
+	plane.mesh = sheet
+	plane.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	jet.add_child(plane)
 	var particles := MultiMeshInstance3D.new()
 	var shard := SphereMesh.new()
 	shard.radial_segments = 5
@@ -59,27 +74,44 @@ func _ready() -> void:
 	jet.add_child(particles)
 	jet.hide()
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
+	if not is_visible_in_tree():
+		return
+	clock += delta
 	var clip := anim.assigned_animation
 	var t := 0.0 if clip.is_empty() else anim.current_animation_position/anim.get_animation(clip).length
+	var strike = get_parent().get_parent().get("strike")
 	var attack := clip == "Attack"
-	var power := smoothstep(.12,.39,t)*(1.-smoothstep(.72,.93,t)) if attack else 0.0
+	var nova := clip == "Nova"
+	var power := 0.
+	if attack or nova:
+		var contact := 66./86. if nova else 30./54.
+		power = smoothstep(.02,contact*.87,t)*(1.-smoothstep(contact,.96,t))
+	var fade := 1.0-smoothstep(.35,.8,t) if clip == "Death" else 1.0
+	membrane.set_shader_parameter("wind",t*2.7 if attack or nova else clock*.16)
+	for mat in [membrane,brass]:
+		mat.set_shader_parameter("charge",power)
+		mat.set_shader_parameter("life",fade)
 	if eyes:
-		var fade := 1.0-smoothstep(.35,.8,t) if clip == "Death" else 1.0
-		eyes.emission_energy_multiplier = (2.4+power*2.)*fade
-		eyes.albedo_color = Color("142441").lerp(Color("16eeff"),fade)
-	light.light_energy = power*2.2
-	jet.visible = attack and t > .32 and t < .92
+		eyes.emission_energy_multiplier = (.82+power*1.41)*fade
+		eyes.albedo_color = Color("142441").lerp(Color("069fc9"),fade)
+	light.light_energy = power*.88 if attack else 0.
+	jet.visible = attack and t > .365 and t < .817
 	if not attack:
 		return
-	var origin := to_local(skeleton.to_global(skeleton.get_bone_global_pose(muzzle).origin)) + Vector3(0,-.17,-.22)*power
+	var origin := to_local(skeleton.to_global(skeleton.get_bone_global_pose(muzzle)*Vector3(0,-.18,-.16)))
 	light.position = origin+Vector3(0,-.07,.23)
 	if not jet.visible:
 		return
-	var extent := smoothstep(.32,.54,t)*(1.-smoothstep(.76,.92,t))
-	var direction := (Vector3(0,.35,4.85)-origin).normalized()
+	var extent := smoothstep(.365,30./54.,t)
+	var width := smoothstep(.365,.49,t)*(1.-smoothstep(.615,.817,t))
+	var aim := Vector3(0,.35,4.85)
+	if strike:
+		aim = to_local(strike.to_global(strike.dest))
+	var direction := (aim-origin).normalized()
 	jet.position = origin
-	jet.basis = Basis.looking_at(direction,Vector3.UP,true).scaled_local(Vector3(1,1,2.65)*maxf(.001,extent))
+	var up := Vector3.UP if absf(direction.y)<.995 else Vector3.RIGHT
+	jet.basis = Basis.looking_at(direction,up,true).scaled_local(Vector3(width,width,maxf(.001,origin.distance_to(aim)*extent)))
 	frost.set_shader_parameter("phase",t)
 	for i in flakes.instance_count:
 		var a := i*2.399+t*7.

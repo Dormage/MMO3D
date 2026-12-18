@@ -1,0 +1,2454 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+WARNING: Your video card drivers seem not to support the required OpenGL version, switching to OpenGLES.
+     at: DisplayServerX11 (platform/linuxbsd/x11/display_server_x11.cpp:7201)
+OpenGL API OpenGL ES 3.2 Mesa 26.2.4-1ubuntu1~26.04.1 - Compatibility - Using Device: Mesa - llvmpipe (LLVM 22.1.2, 256 bits)
+
+Xlib:  extension "GLX" missing on display ":97".
+Xlib:  extension "GLX" missing on display ":97".
+Xlib:  extension "GLX" missing on display ":97".
+Xlib:  extension "GLX" missing on display ":97".
+Xlib:  extension "GLX" missing on display ":97".
+Xlib:  extension "GLX" missing on display ":97".
+Xlib:  extension "GLX" missing on display ":97".
+Xlib:  extension "GLX" missing on display ":97".
+Xlib:  extension "GLX" missing on display ":97".
+Xlib:  extension "GLX" missing on display ":97".
+Xlib:  extension "GLX" missing on display ":97".
+Xlib:  extension "GLX" missing on display ":97".
+Xlib:  extension "GLX" missing on display ":97".
+Xlib:  extension "GLX" missing on display ":97".
+Xlib:  extension "GLX" missing on display ":97".
+Xlib:  extension "GLX" missing on display ":97".
+ERROR: Condition "!texture_allocs_cache.has(p_id)" is true.
+   at: texture_free_data (./drivers/gles3/storage/utilities.h:144)
+WARNING: Could not create render target, status: 0
+     at: _update_render_target_color (drivers/gles3/storage/texture_storage.cpp:2678)
+ERROR: Condition "!texture_allocs_cache.has(p_id)" is true.
+   at: texture_free_data (./drivers/gles3/storage/utilities.h:144)
+WARNING: Could not create render target, status: 0
+     at: _update_render_target_color (drivers/gles3/storage/texture_storage.cpp:2678)
+ERROR: Condition "!texture_allocs_cache.has(p_id)" is true.
+   at: texture_free_data (./drivers/gles3/storage/utilities.h:144)
+WARNING: Could not create render target, status: 0
+     at: _update_render_target_color (drivers/gles3/storage/texture_storage.cpp:2678)
+ERROR: Condition "!texture_allocs_cache.has(p_id)" is true.
+   at: texture_free_data (./drivers/gles3/storage/utilities.h:144)
+WARNING: Could not create render target, status: 0
+     at: _update_render_target_color (drivers/gles3/storage/texture_storage.cpp:2678)
+ERROR: Condition "!texture_allocs_cache.has(p_id)" is true.
+   at: texture_free_data (./drivers/gles3/storage/utilities.h:144)
+WARNING: Could not create render target, status: 0
+     at: _update_render_target_color (drivers/gles3/storage/texture_storage.cpp:2678)
+ERROR: Condition "!texture_allocs_cache.has(p_id)" is true.
+   at: texture_free_data (./drivers/gles3/storage/utilities.h:144)
+WARNING: Could not create render target, status: 0
+     at: _update_render_target_color (drivers/gles3/storage/texture_storage.cpp:2678)
+ERROR: Condition "!texture_allocs_cache.has(p_id)" is true.
+   at: texture_free_data (./drivers/gles3/storage/utilities.h:144)
+WARNING: Could not create render target, status: 0
+     at: _update_render_target_color (drivers/gles3/storage/texture_storage.cpp:2678)
+ERROR: Condition "!texture_allocs_cache.has(p_id)" is true.
+   at: texture_free_data (./drivers/gles3/storage/utilities.h:144)
+WARNING: Could not create render target, status: 0
+     at: _update_render_target_color (drivers/gles3/storage/texture_storage.cpp:2678)
+ERROR: Condition "!texture_allocs_cache.has(p_id)" is true.
+   at: texture_free_data (./drivers/gles3/storage/utilities.h:144)
+WARNING: Could not create render target, status: 0
+     at: _update_render_target_color (drivers/gles3/storage/texture_storage.cpp:2678)
+ERROR: Condition "!texture_allocs_cache.has(p_id)" is true.
+   at: texture_free_data (./drivers/gles3/storage/utilities.h:144)
+WARNING: Could not create render target, status: 0
+     at: _update_render_target_color (drivers/gles3/storage/texture_storage.cpp:2678)
+ERROR: Condition "!texture_allocs_cache.has(p_id)" is true.
+   at: texture_free_data (./drivers/gles3/storage/utilities.h:144)
+WARNING: Could not create render target, status: 0
+     at: _update_render_target_color (drivers/gles3/storage/texture_storage.cpp:2678)
+ERROR: Condition "!texture_allocs_cache.has(p_id)" is true.
+   at: texture_resize_data (./drivers/gles3/storage/utilities.h:151)
+ERROR: Condition "!texture_allocs_cache.has(p_id)" is true.
+   at: texture_resize_data (./drivers/gles3/storage/utilities.h:151)
+ERROR: Condition "!buffer_allocs_cache.has(p_id)" is true.
+   at: buffer_free_data (./drivers/gles3/storage/utilities.h:102)
+ERROR: Condition "!buffer_allocs_cache.has(p_id)" is true.
+   at: buffer_free_data (./drivers/gles3/storage/utilities.h:102)
+ERROR: Condition "!buffer_allocs_cache.has(p_id)" is true.
+   at: buffer_free_data (./drivers/gles3/storage/utilities.h:102)
+ERROR: Condition "!buffer_allocs_cache.has(p_id)" is true.
+   at: buffer_free_data (./drivers/gles3/storage/utilities.h:102)
+ERROR: Condition "!texture_allocs_cache.has(p_id)" is true.
+   at: texture_free_data (./drivers/gles3/storage/utilities.h:144)
+WARNING: Could not create render target, status: 0
+     at: _update_render_target_color (drivers/gles3/storage/texture_storage.cpp:2678)
+ERROR: Condition "!buffer_allocs_cache.has(p_id)" is true.
+   at: buffer_free_data (./drivers/gles3/storage/utilities.h:102)
+ERROR: Condition "!buffer_allocs_cache.has(p_id)" is true.
+   at: buffer_free_data (./drivers/gles3/storage/utilities.h:102)
+ERROR: Condition "!texture_allocs_cache.has(p_id)" is true.
+   at: texture_resize_data (./drivers/gles3/storage/utilities.h:151)
+ERROR: Condition "!texture_allocs_cache.has(p_id)" is true.
+   at: texture_resize_data (./drivers/gles3/storage/utilities.h:151)
+ERROR: Condition "!texture_allocs_cache.has(p_id)" is true.
+   at: texture_resize_data (./drivers/gles3/storage/utilities.h:151)
+ERROR: Condition "!texture_allocs_cache.has(p_id)" is true.
+   at: texture_resize_data (./drivers/gles3/storage/utilities.h:151)
+ERROR: Condition "!texture_allocs_cache.has(p_id)" is true.
+   at: texture_resize_data (./drivers/gles3/storage/utilities.h:151)
+ERROR: Condition "!texture_allocs_cache.has(p_id)" is true.
+   at: texture_resize_data (./drivers/gles3/storage/utilities.h:151)
+ERROR: Condition "!texture_allocs_cache.has(p_id)" is true.
+   at: texture_resize_data (./drivers/gles3/storage/utilities.h:151)
+ERROR: Condition "!texture_allocs_cache.has(p_id)" is true.
+   at: texture_resize_data (./drivers/gles3/storage/utilities.h:151)
+ERROR: Condition "!buffer_allocs_cache.has(p_id)" is true.
+   at: buffer_free_data (./drivers/gles3/storage/utilities.h:102)
+WARNING: Could not create texture atlas, status: 0
+     at: update_texture_atlas (drivers/gles3/storage/texture_storage.cpp:2473)
+WARNING: Could not bind sky radiance face: 0, status: 0
+     at: filter_radiance (drivers/gles3/effects/cubemap_filter.cpp:202)
+WARNING: Could not bind sky radiance face: 1, status: 0
+     at: filter_radiance (drivers/gles3/effects/cubemap_filter.cpp:202)
+WARNING: Could not bind sky radiance face: 2, status: 0
+     at: filter_radiance (drivers/gles3/effects/cubemap_filter.cpp:202)
+WARNING: Could not bind sky radiance face: 3, status: 0
+     at: filter_radiance (drivers/gles3/effects/cubemap_filter.cpp:202)
+WARNING: Could not bind sky radiance face: 4, status: 0
+     at: filter_radiance (drivers/gles3/effects/cubemap_filter.cpp:202)
+WARNING: Could not bind sky radiance face: 5, status: 0
+     at: filter_radiance (drivers/gles3/effects/cubemap_filter.cpp:202)
+WARNING: Could not bind sky radiance face: 0, status: 0
+     at: filter_radiance (drivers/gles3/effects/cubemap_filter.cpp:202)
+WARNING: Could not bind sky radiance face: 1, status: 0
+     at: filter_radiance (drivers/gles3/effects/cubemap_filter.cpp:202)
+WARNING: Could not bind sky radiance face: 2, status: 0
+     at: filter_radiance (drivers/gles3/effects/cubemap_filter.cpp:202)
+WARNING: Could not bind sky radiance face: 3, status: 0
+     at: filter_radiance (drivers/gles3/effects/cubemap_filter.cpp:202)
+WARNING: Could not bind sky radiance face: 4, status: 0
+     at: filter_radiance (drivers/gles3/effects/cubemap_filter.cpp:202)
+WARNING: Could not bind sky radiance face: 5, status: 0
+     at: filter_radiance (drivers/gles3/effects/cubemap_filter.cpp:202)
+WARNING: Could not bind sky radiance face: 0, status: 0
+     at: filter_radiance (drivers/gles3/effects/cubemap_filter.cpp:202)
+WARNING: Could not bind sky radiance face: 1, status: 0
+     at: filter_radiance (drivers/gles3/effects/cubemap_filter.cpp:202)
+WARNING: Could not bind sky radiance face: 2, status: 0
+     at: filter_radiance (drivers/gles3/effects/cubemap_filter.cpp:202)
+WARNING: Could not bind sky radiance face: 3, status: 0
+     at: filter_radiance (drivers/gles3/effects/cubemap_filter.cpp:202)
+WARNING: Could not bind sky radiance face: 4, status: 0
+     at: filter_radiance (drivers/gles3/effects/cubemap_filter.cpp:202)
+WARNING: Could not bind sky radiance face: 5, status: 0
+     at: filter_radiance (drivers/gles3/effects/cubemap_filter.cpp:202)
+WARNING: Could not bind sky radiance face: 0, status: 0
+     at: filter_radiance (drivers/gles3/effects/cubemap_filter.cpp:202)
+WARNING: Could not bind sky radiance face: 1, status: 0
+     at: filter_radiance (drivers/gles3/effects/cubemap_filter.cpp:202)
+WARNING: Could not bind sky radiance face: 2, status: 0
+     at: filter_radiance (drivers/gles3/effects/cubemap_filter.cpp:202)
+WARNING: Could not bind sky radiance face: 3, status: 0
+     at: filter_radiance (drivers/gles3/effects/cubemap_filter.cpp:202)
+WARNING: Could not bind sky radiance face: 4, status: 0
+     at: filter_radiance (drivers/gles3/effects/cubemap_filter.cpp:202)
+WARNING: Could not bind sky radiance face: 5, status: 0
+     at: filter_radiance (drivers/gles3/effects/cubemap_filter.cpp:202)
+WARNING: Could not bind sky radiance face: 0, status: 0
+     at: filter_radiance (drivers/gles3/effects/cubemap_filter.cpp:202)
+WARNING: Could not bind sky radiance face: 1, status: 0
+     at: filter_radiance (drivers/gles3/effects/cubemap_filter.cpp:202)
+WARNING: Could not bind sky radiance face: 2, status: 0
+     at: filter_radiance (drivers/gles3/effects/cubemap_filter.cpp:202)
+WARNING: Could not bind sky radiance face: 3, status: 0
+     at: filter_radiance (drivers/gles3/effects/cubemap_filter.cpp:202)
+WARNING: Could not bind sky radiance face: 4, status: 0
+     at: filter_radiance (drivers/gles3/effects/cubemap_filter.cpp:202)
+WARNING: Could not bind sky radiance face: 5, status: 0
+     at: filter_radiance (drivers/gles3/effects/cubemap_filter.cpp:202)
+WARNING: Could not bind sky radiance face: 0, status: 0
+     at: filter_radiance (drivers/gles3/effects/cubemap_filter.cpp:202)
+WARNING: Could not bind sky radiance face: 1, status: 0
+     at: filter_radiance (drivers/gles3/effects/cubemap_filter.cpp:202)
+WARNING: Could not bind sky radiance face: 2, status: 0
+     at: filter_radiance (drivers/gles3/effects/cubemap_filter.cpp:202)
+WARNING: Could not bind sky radiance face: 3, status: 0
+     at: filter_radiance (drivers/gles3/effects/cubemap_filter.cpp:202)
+WARNING: Could not bind sky radiance face: 4, status: 0
+     at: filter_radiance (drivers/gles3/effects/cubemap_filter.cpp:202)
+WARNING: Could not bind sky radiance face: 5, status: 0
+     at: filter_radiance (drivers/gles3/effects/cubemap_filter.cpp:202)
+WARNING: Could not bind sky radiance face: 0, status: 0
+     at: filter_radiance (drivers/gles3/effects/cubemap_filter.cpp:202)
+WARNING: Could not bind sky radiance face: 1, status: 0
+     at: filter_radiance (drivers/gles3/effects/cubemap_filter.cpp:202)
+WARNING: Could not bind sky radiance face: 2, status: 0
+     at: filter_radiance (drivers/gles3/effects/cubemap_filter.cpp:202)
+WARNING: Could not bind sky radiance face: 3, status: 0
+     at: filter_radiance (drivers/gles3/effects/cubemap_filter.cpp:202)
+WARNING: Could not bind sky radiance face: 4, status: 0
+     at: filter_radiance (drivers/gles3/effects/cubemap_filter.cpp:202)
+WARNING: Could not bind sky radiance face: 5, status: 0
+     at: filter_radiance (drivers/gles3/effects/cubemap_filter.cpp:202)
+1: #version 300 es
+2: #define USE_HALF2FLOAT
+3: #define DISABLE_LIGHTMAP
+4: #define DISABLE_LIGHT_DIRECTIONAL
+5: #define DISABLE_LIGHT_OMNI
+6: #define DISABLE_LIGHT_SPOT
+7: #define DISABLE_LIGHT_AREA
+8: #define DISABLE_REFLECTION_PROBE
+9: #define DISABLE_FOG
+10: #define BASE_PASS
+11: #define APPLY_TONEMAPPING
+12: #define VERTEX_CODE_USED
+13: #define FRAGMENT_CODE_USED
+14: 
+15: #define MAX_GLOBAL_SHADER_UNIFORMS 256
+16: 
+17: #define MAX_LIGHT_DATA_STRUCTS 32
+18: 
+19: #define MAX_DIRECTIONAL_LIGHT_DATA_STRUCTS 8
+20: 
+21: #define MAX_FORWARD_LIGHTS 8u
+22: 
+23: #define MAX_ROUGHNESS_LOD 7.0
+24: 
+25: #define USE_INSTANCING
+26: #define DO_SIDE_CHECK
+27: #define MODE_UNSHADED
+28: #define FOG_DISABLED
+29: #define OVERRIDE_POSITION
+30: #define UV_USED
+31: #define COLOR_USED
+32: 
+33: #define samplerExternalOES sampler2D
+34: #ifdef USE_MULTIVIEW
+35: #if defined(GL_OVR_multiview2)
+36: #extension GL_OVR_multiview2 : require
+37: #elif defined(GL_OVR_multiview)
+38: #extension GL_OVR_multiview : require
+39: #endif
+40: layout(num_views=2) in;
+41: #define ViewIndex gl_ViewID_OVR
+42: #define MAX_VIEWS 2
+43: #else
+44: #define ViewIndex uint(0)
+45: #define MAX_VIEWS 1
+46: #endif
+47: precision highp float;
+48: precision highp int;
+49: precision highp sampler2D;
+50: precision highp samplerCube;
+51: precision highp sampler2DArray;
+52: precision highp sampler3D;
+53: 
+54: #define M_PI 3.14159265359
+55: 
+56: #define SHADER_IS_SRGB true
+57: #define SHADER_SPACE_FAR -1.0
+58: 
+59: #ifdef USE_MULTIVIEW
+60: #define OUTPUT_IS_MULTIVIEW true
+61: #else
+62: #define OUTPUT_IS_MULTIVIEW false
+63: #endif
+64: 
+65: #if defined(RENDER_SHADOWS) || defined(RENDER_SHADOWS_LINEAR)
+66: #define IN_SHADOW_PASS true
+67: #else
+68: #define IN_SHADOW_PASS false
+69: #endif
+70: 
+71: // Compatibility renames. These are exposed with the "godot_" prefix
+72: // to work around two distinct Adreno bugs:
+73: // 1. Some Adreno devices expose ES310 functions in ES300 shaders.
+74: //    Internally, we must use the "godot_" prefix, but user shaders
+75: //    will be mapped automatically.
+76: // 2. Adreno 3XX devices have poor implementations of the other packing
+77: //    functions, so we just use our own there to keep it simple.
+78: 
+79: #ifdef USE_HALF2FLOAT
+80: // Floating point pack/unpack functions are part of the GLSL ES 300 specification used by web and mobile.
+81: // It appears to be safe to expose these on mobile, but when running through ANGLE this appears to break.
+82: uint float2half(uint f) {
+83: 	uint e = f & uint(0x7f800000);
+84: 	if (e <= uint(0x38000000)) {
+85: 		return uint(0);
+86: 	} else {
+87: 		return ((f >> uint(16)) & uint(0x8000)) |
+88: 				(((e - uint(0x38000000)) >> uint(13)) & uint(0x7c00)) |
+89: 				((f >> uint(13)) & uint(0x03ff));
+90: 	}
+91: }
+92: 
+93: uint half2float(uint h) {
+94: 	uint h_e = h & uint(0x7c00);
+95: 	return ((h & uint(0x8000)) << uint(16)) | uint((h_e >> uint(10)) != uint(0)) * (((h_e + uint(0x1c000)) << uint(13)) | ((h & uint(0x03ff)) << uint(13)));
+96: }
+97: 
+98: uint godot_packHalf2x16(vec2 v) {
+99: 	return float2half(floatBitsToUint(v.x)) | float2half(floatBitsToUint(v.y)) << uint(16);
+100: }
+101: 
+102: vec2 godot_unpackHalf2x16(uint v) {
+103: 	return vec2(uintBitsToFloat(half2float(v & uint(0xffff))),
+104: 			uintBitsToFloat(half2float(v >> uint(16))));
+105: }
+106: 
+107: uint godot_packUnorm2x16(vec2 v) {
+108: 	uvec2 uv = uvec2(round(clamp(v, vec2(0.0), vec2(1.0)) * 65535.0));
+109: 	return uv.x | uv.y << uint(16);
+110: }
+111: 
+112: vec2 godot_unpackUnorm2x16(uint p) {
+113: 	return vec2(float(p & uint(0xffff)), float(p >> uint(16))) * 0.000015259021; // 1.0 / 65535.0 optimization
+114: }
+115: 
+116: uint godot_packSnorm2x16(vec2 v) {
+117: 	uvec2 uv = uvec2(round(clamp(v, vec2(-1.0), vec2(1.0)) * 32767.0) + 32767.0);
+118: 	return uv.x | uv.y << uint(16);
+119: }
+120: 
+121: vec2 godot_unpackSnorm2x16(uint p) {
+122: 	vec2 v = vec2(float(p & uint(0xffff)), float(p >> uint(16)));
+123: 	return clamp((v - 32767.0) * vec2(0.00003051851), vec2(-1.0), vec2(1.0));
+124: }
+125: 
+126: #define packHalf2x16 godot_packHalf2x16
+127: #define unpackHalf2x16 godot_unpackHalf2x16
+128: #define packUnorm2x16 godot_packUnorm2x16
+129: #define unpackUnorm2x16 godot_unpackUnorm2x16
+130: #define packSnorm2x16 godot_packSnorm2x16
+131: #define unpackSnorm2x16 godot_unpackSnorm2x16
+132: 
+133: #endif // USE_HALF2FLOAT
+134: 
+135: // Always expose these as they are ES310 functions and not available in ES300 or GLSL 330.
+136: 
+137: uint godot_packUnorm4x8(vec4 v) {
+138: 	uvec4 uv = uvec4(round(clamp(v, vec4(0.0), vec4(1.0)) * 255.0));
+139: 	return uv.x | (uv.y << uint(8)) | (uv.z << uint(16)) | (uv.w << uint(24));
+140: }
+141: 
+142: vec4 godot_unpackUnorm4x8(uint p) {
+143: 	return vec4(float(p & uint(0xff)), float((p >> uint(8)) & uint(0xff)), float((p >> uint(16)) & uint(0xff)), float(p >> uint(24))) * 0.00392156862; // 1.0 / 255.0
+144: }
+145: 
+146: uint godot_packSnorm4x8(vec4 v) {
+147: 	uvec4 uv = uvec4(round(clamp(v, vec4(-1.0), vec4(1.0)) * 127.0) + 127.0);
+148: 	return uv.x | uv.y << uint(8) | uv.z << uint(16) | uv.w << uint(24);
+149: }
+150: 
+151: vec4 godot_unpackSnorm4x8(uint p) {
+152: 	vec4 v = vec4(float(p & uint(0xff)), float((p >> uint(8)) & uint(0xff)), float((p >> uint(16)) & uint(0xff)), float(p >> uint(24)));
+153: 	return clamp((v - vec4(127.0)) * vec4(0.00787401574), vec4(-1.0), vec4(1.0));
+154: }
+155: 
+156: #define packUnorm4x8 godot_packUnorm4x8
+157: #define unpackUnorm4x8 godot_unpackUnorm4x8
+158: #define packSnorm4x8 godot_packSnorm4x8
+159: #define unpackSnorm4x8 godot_unpackSnorm4x8
+160: 
+161: #if !defined(MODE_RENDER_DEPTH) || defined(TANGENT_USED) || defined(NORMAL_MAP_USED) || defined(BENT_NORMAL_MAP_USED) || defined(LIGHT_ANISOTROPY_USED) || defined(LIGHT_CLEARCOAT_USED)
+162: #ifndef NORMAL_USED
+163: #define NORMAL_USED
+164: #endif
+165: #endif
+166: 
+167: #ifdef MODE_UNSHADED
+168: #ifdef USE_ADDITIVE_LIGHTING
+169: #undef USE_ADDITIVE_LIGHTING
+170: #endif
+171: #endif // MODE_UNSHADED
+172: 
+173: /*
+174: from RenderingServer:
+175: ARRAY_VERTEX = 0, // RGB32F or RGBA16
+176: ARRAY_NORMAL = 1, // RG16 octahedral compression or RGBA16 normal + angle
+177: ARRAY_TANGENT = 2, // RG16 octahedral compression, sign stored in sign of G
+178: ARRAY_COLOR = 3, // RGBA8
+179: ARRAY_TEX_UV = 4, // RG32F
+180: ARRAY_TEX_UV2 = 5, // RG32F
+181: ARRAY_CUSTOM0 = 6, // Depends on ArrayCustomFormat.
+182: ARRAY_CUSTOM1 = 7,
+183: ARRAY_CUSTOM2 = 8,
+184: ARRAY_CUSTOM3 = 9,
+185: ARRAY_BONES = 10, // RGBA16UI (x2 if 8 weights)
+186: ARRAY_WEIGHTS = 11, // RGBA16UNORM (x2 if 8 weights)
+187: */
+188: 
+189: /* INPUT ATTRIBS */
+190: 
+191: // Always contains vertex position in XYZ, can contain tangent angle in W.
+192: layout(location = 0) in highp vec4 vertex_angle_attrib;
+193: /* clang-format on */
+194: 
+195: #ifdef NORMAL_USED
+196: // Contains Normal/Axis in RG, can contain tangent in BA.
+197: layout(location = 1) in vec4 axis_tangent_attrib;
+198: #endif
+199: 
+200: // location 2 is unused.
+201: 
+202: #if defined(COLOR_USED)
+203: layout(location = 3) in vec4 color_attrib;
+204: #endif
+205: 
+206: #ifdef UV_USED
+207: layout(location = 4) in vec2 uv_attrib;
+208: #endif
+209: 
+210: #if defined(UV2_USED) || defined(USE_LIGHTMAP) || defined(RENDER_MATERIAL)
+211: layout(location = 5) in vec2 uv2_attrib;
+212: #endif
+213: 
+214: #if defined(CUSTOM0_USED)
+215: layout(location = 6) in vec4 custom0_attrib;
+216: #endif
+217: 
+218: #if defined(CUSTOM1_USED)
+219: layout(location = 7) in vec4 custom1_attrib;
+220: #endif
+221: 
+222: #if defined(CUSTOM2_USED)
+223: layout(location = 8) in vec4 custom2_attrib;
+224: #endif
+225: 
+226: #if defined(CUSTOM3_USED)
+227: layout(location = 9) in vec4 custom3_attrib;
+228: #endif
+229: 
+230: #if defined(BONES_USED)
+231: layout(location = 10) in uvec4 bone_attrib;
+232: #endif
+233: 
+234: #if defined(WEIGHTS_USED)
+235: layout(location = 11) in vec4 weight_attrib;
+236: #endif
+237: 
+238: vec3 oct_to_vec3(vec2 e) {
+239: 	vec3 v = vec3(e.xy, 1.0 - abs(e.x) - abs(e.y));
+240: 	float t = max(-v.z, 0.0);
+241: 	v.xy += t * -sign(v.xy);
+242: 	return normalize(v);
+243: }
+244: 
+245: void axis_angle_to_tbn(vec3 axis, float angle, out vec3 tangent, out vec3 binormal, out vec3 normal) {
+246: 	float c = cos(angle);
+247: 	float s = sin(angle);
+248: 	vec3 omc_axis = (1.0 - c) * axis;
+249: 	vec3 s_axis = s * axis;
+250: 	tangent = omc_axis.xxx * axis + vec3(c, -s_axis.z, s_axis.y);
+251: 	binormal = omc_axis.yyy * axis + vec3(s_axis.z, c, -s_axis.x);
+252: 	normal = omc_axis.zzz * axis + vec3(-s_axis.y, s_axis.x, c);
+253: }
+254: 
+255: #ifdef USE_INSTANCING
+256: layout(location = 12) in highp vec4 instance_xform0;
+257: layout(location = 13) in highp vec4 instance_xform1;
+258: layout(location = 14) in highp vec4 instance_xform2;
+259: layout(location = 15) in highp uvec4 instance_color_custom_data; // Color packed into xy, Custom data into zw.
+260: #endif
+261: 
+262: #if defined(RENDER_MOTION_VECTORS)
+263: layout(location = 16) in highp vec4 prev_vertex_attrib;
+264: layout(location = 17) in highp vec4 prev_normal_attrib;
+265: #ifdef USE_INSTANCING
+266: layout(location = 18) in highp vec4 prev_instance_xform0;
+267: layout(location = 19) in highp vec4 prev_instance_xform1;
+268: layout(location = 20) in highp vec4 prev_instance_xform2;
+269: layout(location = 21) in highp uvec4 prev_instance_color_custom_data;
+270: #endif // USE_INSTANCING
+271: #endif // RENDER_MOTION_VECTORS
+272: 
+273: #define FLAGS_NON_UNIFORM_SCALE (1 << 4)
+274: 
+275: layout(std140) uniform GlobalShaderUniformData { //ubo:1
+276: 	vec4 global_shader_uniforms[MAX_GLOBAL_SHADER_UNIFORMS];
+277: };
+278: 
+279: struct SceneData {
+280: 	highp mat4 projection_matrix;
+281: 	highp mat4 inv_projection_matrix;
+282: 	highp mat4 inv_view_matrix;
+283: 	highp mat4 view_matrix;
+284: 
+285: 	// Used for billboards to cast correct shadows.
+286: 	highp mat4 main_cam_inv_view_matrix;
+287: 
+288: 	vec2 viewport_size;
+289: 	vec2 screen_pixel_size;
+290: 
+291: 	mediump vec4 ambient_light_color_energy;
+292: 
+293: 	mediump float ambient_color_sky_mix;
+294: 	uint directional_shadow_count;
+295: 	float emissive_exposure_normalization;
+296: 	bool use_ambient_light;
+297: 
+298: 	bool use_ambient_cubemap;
+299: 	bool use_reflection_cubemap;
+300: 	float fog_aerial_perspective;
+301: 	float time;
+302: 
+303: 	mat3x4 radiance_inverse_xform;
+304: 
+305: 	uint directional_light_count;
+306: 	float z_far;
+307: 	float z_near;
+308: 	float IBL_exposure_normalization;
+309: 
+310: 	bool fog_enabled;
+311: 	uint fog_mode;
+312: 	float fog_density;
+313: 	float fog_height;
+314: 
+315: 	float fog_height_density;
+316: 	float fog_depth_curve;
+317: 	float fog_sun_scatter;
+318: 	float fog_depth_begin;
+319: 
+320: 	vec3 fog_light_color;
+321: 	float fog_depth_end;
+322: 
+323: 	float shadow_bias;
+324: 	float luminance_multiplier;
+325: 	uint camera_visible_layers;
+326: 	bool pancake_shadows;
+327: };
+328: 
+329: // The containing data block is for historic reasons.
+330: layout(std140) uniform SceneDataBlock { // ubo:2
+331: 	SceneData data;
+332: }
+333: scene_data_block;
+334: 
+335: #ifdef RENDER_MOTION_VECTORS
+336: layout(std140) uniform PrevSceneDataBlock { // ubo:13
+337: 	SceneData data;
+338: }
+339: prev_scene_data_block;
+340: #endif
+341: 
+342: #ifndef RENDER_MOTION_VECTORS
+343: #ifdef USE_ADDITIVE_LIGHTING
+344: 
+345: #if defined(ADDITIVE_OMNI) || defined(ADDITIVE_SPOT)
+346: struct PositionalShadowData {
+347: 	highp mat4 shadow_matrix;
+348: 	highp vec3 light_position;
+349: 	highp float shadow_normal_bias;
+350: 	vec3 pad;
+351: 	highp float shadow_atlas_pixel_size;
+352: };
+353: 
+354: layout(std140) uniform PositionalShadows { // ubo:10
+355: 	PositionalShadowData positional_shadows[MAX_LIGHT_DATA_STRUCTS];
+356: };
+357: 
+358: uniform lowp uint positional_shadow_index;
+359: 
+360: #else // ADDITIVE_DIRECTIONAL
+361: 
+362: struct DirectionalShadowData {
+363: 	highp vec3 direction;
+364: 	highp float shadow_atlas_pixel_size;
+365: 	highp vec4 shadow_normal_bias;
+366: 	highp vec4 shadow_split_offsets;
+367: 	highp mat4 shadow_matrix1;
+368: 	highp mat4 shadow_matrix2;
+369: 	highp mat4 shadow_matrix3;
+370: 	highp mat4 shadow_matrix4;
+371: 	mediump float fade_from;
+372: 	mediump float fade_to;
+373: 	mediump vec2 pad;
+374: };
+375: 
+376: layout(std140) uniform DirectionalShadows { // ubo:11
+377: 	DirectionalShadowData directional_shadows[MAX_DIRECTIONAL_LIGHT_DATA_STRUCTS];
+378: };
+379: 
+380: uniform lowp uint directional_shadow_index;
+381: 
+382: #endif // !(defined(ADDITIVE_OMNI) || defined(ADDITIVE_SPOT)
+383: #endif // USE_ADDITIVE_LIGHTING
+384: 
+385: #ifdef USE_VERTEX_LIGHTING
+386: 
+387: out vec3 diffuse_light_interp;
+388: out vec3 specular_light_interp;
+389: 
+390: #ifdef USE_ADDITIVE_LIGHTING
+391: out vec3 additive_diffuse_light_interp;
+392: out vec3 additive_specular_light_interp;
+393: #endif // USE_ADDITIVE_LIGHTING
+394: 
+395: // Directional light data.
+396: #if !defined(DISABLE_LIGHT_DIRECTIONAL) || (!defined(ADDITIVE_OMNI) && !defined(ADDITIVE_SPOT) && defined(USE_ADDITIVE_LIGHTING))
+397: 
+398: struct DirectionalLightData {
+399: 	mediump vec3 direction;
+400: 	mediump float energy;
+401: 	mediump vec3 color;
+402: 	mediump float size;
+403: 	lowp uint enabled_bake_mode;
+404: 	mediump float shadow_opacity;
+405: 	mediump float specular;
+406: 	highp uint mask;
+407: };
+408: 
+409: layout(std140) uniform DirectionalLights { // ubo:8
+410: 	DirectionalLightData directional_lights[MAX_DIRECTIONAL_LIGHT_DATA_STRUCTS];
+411: };
+412: 
+413: #define DIRECTIONAL_LIGHT_ENABLED uint(1 << 0)
+414: #define DIRECTIONAL_LIGHT_BAKE_STATIC uint(1 << 1)
+415: #define DIRECTIONAL_LIGHT_BAKE_DYNAMIC uint(1 << 2)
+416: #endif // !DISABLE_LIGHT_DIRECTIONAL
+417: 
+418: // Omni, spot, and area light data.
+419: #if !defined(DISABLE_LIGHT_OMNI) || !defined(DISABLE_LIGHT_SPOT) || !defined(DISABLE_LIGHT_AREA) || (defined(ADDITIVE_OMNI) || defined(ADDITIVE_SPOT) && defined(USE_ADDITIVE_LIGHTING))
+420: 
+421: struct LightData { // This structure needs to be as packed as possible.
+422: 	highp vec3 position;
+423: 	highp float inv_radius;
+424: 
+425: 	mediump vec3 direction;
+426: 	highp float size;
+427: 
+428: 	mediump vec3 color;
+429: 	mediump float attenuation;
+430: 
+431: 	mediump float cone_attenuation;
+432: 	mediump float cone_angle;
+433: 	mediump float specular_amount;
+434: 	mediump float shadow_opacity;
+435: 
+436: 	lowp vec3 pad;
+437: 	lowp uint bake_mode;
+438: 
+439: 	mediump vec4 area_width;
+440: 	mediump vec4 area_height;
+441: };
+442: 
+443: #if !defined(DISABLE_LIGHT_OMNI) || defined(ADDITIVE_OMNI)
+444: layout(std140) uniform OmniLightData { // ubo:5
+445: 	LightData omni_lights[MAX_LIGHT_DATA_STRUCTS];
+446: };
+447: #ifdef BASE_PASS
+448: uniform uint omni_light_indices[MAX_FORWARD_LIGHTS];
+449: uniform uint omni_light_count;
+450: #endif // BASE_PASS
+451: #endif // DISABLE_LIGHT_OMNI
+452: 
+453: #if !defined(DISABLE_LIGHT_SPOT) || defined(ADDITIVE_SPOT)
+454: layout(std140) uniform SpotLightData { // ubo:6
+455: 	LightData spot_lights[MAX_LIGHT_DATA_STRUCTS];
+456: };
+457: #ifdef BASE_PASS
+458: uniform uint spot_light_indices[MAX_FORWARD_LIGHTS];
+459: uniform uint spot_light_count;
+460: #endif // BASE_PASS
+461: #endif // DISABLE_LIGHT_SPOT
+462: 
+463: #if !defined(DISABLE_LIGHT_AREA)
+464: layout(std140) uniform AreaLightData { // ubo:7
+465: 	LightData area_lights[MAX_LIGHT_DATA_STRUCTS];
+466: };
+467: #if defined(BASE_PASS) && !defined(USE_VERTEX_LIGHTING)
+468: uniform uint area_light_indices[MAX_FORWARD_LIGHTS];
+469: uniform uint area_light_count;
+470: #endif // defined(BASE_PASS) && !defined(USE_VERTEX_LIGHTING)
+471: #endif // !defined(DISABLE_LIGHT_AREA)
+472: 
+473: #endif // !defined(DISABLE_LIGHT_OMNI) || !defined(DISABLE_LIGHT_SPOT) || (!defined(DISABLE_LIGHT_AREA) || defined(ADDITIVE_OMNI) || defined(ADDITIVE_SPOT) && defined(USE_ADDITIVE_LIGHTING))
+474: 
+475: #ifdef USE_ADDITIVE_LIGHTING
+476: #ifdef ADDITIVE_OMNI
+477: uniform lowp uint omni_light_index;
+478: #endif
+479: #ifdef ADDITIVE_SPOT
+480: uniform lowp uint spot_light_index;
+481: #endif
+482: #endif // USE_ADDITIVE_LIGHTING
+483: 
+484: #if !defined(MODE_RENDER_DEPTH) && !defined(MODE_UNSHADED) && defined(USE_VERTEX_LIGHTING)
+485: 
+486: // Eyeballed approximation of `exp2(15.0 * (1.0 - roughness) + 1.0) * 0.25`.
+487: // Uses slightly more FMA instructions (2x rate) to avoid special instructions (0.25x rate).
+488: // Range is reduced to [0.64,4977] from [068,2,221,528] which makes mediump feasible for the rest of the shader.
+489: mediump float roughness_to_shininess(mediump float roughness) {
+490: 	mediump float r = 1.2 - roughness;
+491: 	mediump float r2 = r * r;
+492: 	return r * r2 * r2 * 2000.0;
+493: }
+494: 
+495: void light_compute(vec3 N, vec3 L, vec3 V, vec3 light_color, bool is_directional, float roughness,
+496: 		inout vec3 diffuse_light, inout vec3 specular_light) {
+497: 	float NdotL = min(dot(N, L), 1.0);
+498: 	float cNdotL = max(NdotL, 0.0); // clamped NdotL
+499: 
+500: #if defined(DIFFUSE_LAMBERT_WRAP)
+501: 	// Energy conserving lambert wrap shader.
+502: 	// https://web.archive.org/web/20210228210901/http://blog.stevemcauley.com/2011/12/03/energy-conserving-wrapped-diffuse/
+503: 	float diffuse_brdf_NL = max(0.0, (cNdotL + roughness) / ((1.0 + roughness) * (1.0 + roughness))) * (1.0 / M_PI);
+504: #else
+505: 	// lambert
+506: 	float diffuse_brdf_NL = cNdotL * (1.0 / M_PI);
+507: #endif
+508: 
+509: 	diffuse_light += light_color * diffuse_brdf_NL;
+510: 
+511: #if !defined(SPECULAR_DISABLED)
+512: 	float specular_brdf_NL = 0.0;
+513: 	// Normalized blinn always unless disabled.
+514: 	vec3 H = normalize(V + L);
+515: 	float cNdotH = clamp(dot(N, H), 0.0, 1.0);
+516: 	float shininess = roughness_to_shininess(roughness);
+517: 	float blinn = pow(cNdotH, shininess);
+518: 	blinn *= (shininess + 2.0) * (1.0 / (8.0 * M_PI)) * cNdotL;
+519: 	specular_brdf_NL = blinn;
+520: 	specular_light += specular_brdf_NL * light_color;
+521: #endif
+522: }
+523: 
+524: float get_omni_spot_attenuation(float distance, float inv_range, float decay) {
+525: 	float nd = distance * inv_range;
+526: 	nd *= nd;
+527: 	nd *= nd; // nd^4
+528: 	nd = max(1.0 - nd, 0.0);
+529: 	nd *= nd; // nd^2
+530: 	return nd * pow(max(distance, 0.0001), -decay);
+531: }
+532: 
+533: #if !defined(DISABLE_LIGHT_OMNI) || (defined(ADDITIVE_OMNI) && defined(USE_ADDITIVE_LIGHTING))
+534: void light_process_omni(uint idx, vec3 vertex, vec3 eye_vec, vec3 normal, float roughness,
+535: 		inout vec3 diffuse_light, inout vec3 specular_light) {
+536: 	vec3 light_rel_vec = omni_lights[idx].position - vertex;
+537: 	float light_length = length(light_rel_vec);
+538: 	float omni_attenuation = get_omni_spot_attenuation(light_length, omni_lights[idx].inv_radius, omni_lights[idx].attenuation);
+539: 	vec3 color = omni_lights[idx].color * omni_attenuation; // No light shaders here, so combine.
+540: 
+541: 	light_compute(normal, normalize(light_rel_vec), eye_vec, color, false, roughness,
+542: 			diffuse_light,
+543: 			specular_light);
+544: }
+545: #endif // !defined(DISABLE_LIGHT_OMNI) || (defined(ADDITIVE_OMNI) && defined(USE_ADDITIVE_LIGHTING))
+546: 
+547: #if !defined(DISABLE_LIGHT_SPOT) || (defined(ADDITIVE_SPOT) && defined(USE_ADDITIVE_LIGHTING))
+548: void light_process_spot(uint idx, vec3 vertex, vec3 eye_vec, vec3 normal, float roughness,
+549: 		inout vec3 diffuse_light,
+550: 		inout vec3 specular_light) {
+551: 	vec3 light_rel_vec = spot_lights[idx].position - vertex;
+552: 	float light_length = length(light_rel_vec);
+553: 	float spot_attenuation = get_omni_spot_attenuation(light_length, spot_lights[idx].inv_radius, spot_lights[idx].attenuation);
+554: 	vec3 spot_dir = spot_lights[idx].direction;
+555: 	float scos = max(dot(-normalize(light_rel_vec), spot_dir), spot_lights[idx].cone_angle);
+556: 	float spot_rim = max(0.0001, (1.0 - scos) / (1.0 - spot_lights[idx].cone_angle));
+557: 
+558: 	mediump float cone_attenuation = spot_lights[idx].cone_attenuation;
+559: 	spot_attenuation *= 1.0 - pow(spot_rim, cone_attenuation);
+560: 
+561: 	vec3 color = spot_lights[idx].color * spot_attenuation;
+562: 
+563: 	light_compute(normal, normalize(light_rel_vec), eye_vec, color, false, roughness,
+564: 			diffuse_light, specular_light);
+565: }
+566: #endif // !defined(DISABLE_LIGHT_SPOT) || (defined(ADDITIVE_SPOT) && defined(USE_ADDITIVE_LIGHTING))
+567: 
+568: #endif // !defined(MODE_RENDER_DEPTH) && !defined(MODE_UNSHADED) && defined(USE_VERTEX_LIGHTING)
+569: 
+570: #endif // USE_VERTEX_LIGHTING
+571: #endif // RENDER_MOTION_VECTORS
+572: 
+573: #ifdef USE_MULTIVIEW
+574: struct MultiviewData {
+575: 	highp mat4 projection_matrix_view[MAX_VIEWS];
+576: 	highp mat4 inv_projection_matrix_view[MAX_VIEWS];
+577: 	highp vec4 eye_offset[MAX_VIEWS];
+578: };
+579: 
+580: layout(std140) uniform MultiviewDataBlock { // ubo:9
+581: 	MultiviewData data;
+582: }
+583: multiview_data_block;
+584: 
+585: #ifdef RENDER_MOTION_VECTORS
+586: layout(std140) uniform PrevMultiviewDataBlock { // ubo:14
+587: 	MultiviewData data;
+588: }
+589: prev_multiview_data_block;
+590: #endif // RENDER_MOTION_VECTORS
+591: 
+592: #endif // USE_MULTIVIEW
+593: 
+594: uniform highp mat4 world_transform;
+595: uniform highp vec3 compressed_aabb_position;
+596: uniform highp vec3 compressed_aabb_size;
+597: uniform highp vec4 uv_scale;
+598: uniform highp uint instance_offset;
+599: uniform highp uint layer_mask;
+600: 
+601: #if defined(RENDER_MOTION_VECTORS)
+602: uniform highp mat4 prev_world_transform;
+603: #endif
+604: 
+605: uniform highp uint model_flags;
+606: 
+607: #ifdef RENDER_MATERIAL
+608: uniform mediump vec2 uv_offset;
+609: #endif
+610: 
+611: /* Varyings */
+612: 
+613: out highp vec3 vertex_interp;
+614: #ifdef NORMAL_USED
+615: out vec3 normal_interp;
+616: #endif
+617: 
+618: #if defined(COLOR_USED)
+619: out vec4 color_interp;
+620: #endif
+621: 
+622: #if defined(UV_USED)
+623: out vec2 uv_interp;
+624: #endif
+625: 
+626: #if defined(UV2_USED) || defined(USE_LIGHTMAP)
+627: out vec2 uv2_interp;
+628: #endif
+629: 
+630: #if defined(TANGENT_USED) || defined(NORMAL_MAP_USED) || defined(BENT_NORMAL_MAP_USED) || defined(LIGHT_ANISOTROPY_USED)
+631: out vec3 tangent_interp;
+632: out vec3 binormal_interp;
+633: #endif
+634: 
+635: #ifndef RENDER_MOTION_VECTORS
+636: #ifdef USE_ADDITIVE_LIGHTING
+637: out highp vec4 shadow_coord;
+638: 
+639: #if defined(LIGHT_USE_PSSM2) || defined(LIGHT_USE_PSSM4)
+640: out highp vec4 shadow_coord2;
+641: #endif
+642: 
+643: #ifdef LIGHT_USE_PSSM4
+644: out highp vec4 shadow_coord3;
+645: out highp vec4 shadow_coord4;
+646: #endif // LIGHT_USE_PSSM4
+647: #endif // USE_ADDITIVE_LIGHTING
+648: #endif // RENDER_MOTION_VECTORS
+649: 
+650: #ifdef MATERIAL_UNIFORMS_USED
+651: 
+652: /* clang-format off */
+653: layout(std140) uniform MaterialUniforms { // ubo:3
+654: 
+655: 
+656: };
+657: /* clang-format on */
+658: 
+659: #endif
+660: 
+661: /* clang-format off */
+662: 
+663: #if defined(RENDER_MOTION_VECTORS)
+664: out highp vec4 clip_position;
+665: out highp vec4 prev_clip_position;
+666: #endif
+667: 
+668: 
+669: /* clang-format on */
+670: invariant gl_Position;
+671: 
+672: void vertex_shader(vec4 vertex_angle_attrib_input,
+673: 		vec3 compressed_aabb_size_input,
+674: 		vec3 compressed_aabb_position_input,
+675: 		mat4 world_transform_input,
+676: 		uint model_flags_input,
+677: 		SceneData scene_data_input,
+678: #ifdef USE_INSTANCING
+679: 		vec4 instance_xform0_input, vec4 instance_xform1_input, vec4 instance_xform2_input,
+680: 		uvec4 instance_color_custom_data_input,
+681: #endif
+682: #ifdef NORMAL_USED
+683: 		vec4 axis_tangent_attrib_input,
+684: #endif
+685: #if defined(COLOR_USED)
+686: 		vec4 color_attrib_input,
+687: #endif
+688: #if defined(UV_USED)
+689: 		vec2 uv_attrib_input,
+690: #endif
+691: #if defined(UV2_USED) || defined(USE_LIGHTMAP) || defined(RENDER_MATERIAL)
+692: 		vec2 uv2_attrib_input,
+693: #endif
+694: #ifdef USE_MULTIVIEW
+695: 		mat4 projection_matrix,
+696: 		mat4 inv_projection_matrix,
+697: 		vec3 eye_offset,
+698: #endif
+699: 		vec4 uv_scale_input,
+700: 		out vec4 clip_position_output) {
+701: 	highp vec3 vertex = vertex_angle_attrib_input.xyz * compressed_aabb_size_input + compressed_aabb_position_input;
+702: 
+703: 	highp mat4 model_matrix = world_transform_input;
+704: #ifdef USE_INSTANCING
+705: 	highp mat4 m = mat4(instance_xform0_input, instance_xform1_input, instance_xform2_input, vec4(0.0, 0.0, 0.0, 1.0));
+706: 	model_matrix = model_matrix * transpose(m);
+707: #endif
+708: 
+709: #ifdef NORMAL_USED
+710: 	vec3 normal = oct_to_vec3(axis_tangent_attrib_input.xy * 2.0 - 1.0);
+711: #endif
+712: 
+713: 	highp mat3 model_normal_matrix;
+714: 
+715: 	if (bool(model_flags_input & uint(FLAGS_NON_UNIFORM_SCALE))) {
+716: 		model_normal_matrix = transpose(inverse(mat3(model_matrix)));
+717: 	} else {
+718: 		model_normal_matrix = mat3(model_matrix);
+719: 	}
+720: 
+721: #if defined(NORMAL_USED) || defined(TANGENT_USED) || defined(NORMAL_MAP_USED) || defined(BENT_NORMAL_MAP_USED) || defined(LIGHT_ANISOTROPY_USED)
+722: 
+723: 	vec3 binormal;
+724: 	float binormal_sign;
+725: 	vec3 tangent;
+726: 	if (axis_tangent_attrib.z > 0.0 || axis_tangent_attrib.w < 1.0) {
+727: 		// Uncompressed format.
+728: 		vec2 signed_tangent_attrib = axis_tangent_attrib.zw * 2.0 - 1.0;
+729: 		tangent = oct_to_vec3(vec2(signed_tangent_attrib.x, abs(signed_tangent_attrib.y) * 2.0 - 1.0));
+730: 		binormal_sign = sign(signed_tangent_attrib.y);
+731: 		binormal = normalize(cross(normal, tangent) * binormal_sign);
+732: 	} else {
+733: 		// Compressed format.
+734: 		float angle = vertex_angle_attrib_input.w;
+735: 		binormal_sign = angle > 0.5 ? 1.0 : -1.0; // 0.5 does not exist in UNORM16, so values are either greater or smaller.
+736: 		angle = abs(angle * 2.0 - 1.0) * M_PI; // 0.5 is basically zero, allowing to encode both signs reliably.
+737: 		vec3 axis = normal;
+738: 		axis_angle_to_tbn(axis, angle, tangent, binormal, normal);
+739: 		binormal *= binormal_sign;
+740: 	}
+741: #endif
+742: 
+743: #if defined(COLOR_USED)
+744: 	color_interp = color_attrib_input;
+745: #ifdef USE_INSTANCING
+746: 	vec4 instance_color;
+747: 	instance_color.xy = unpackHalf2x16(instance_color_custom_data_input.x);
+748: 	instance_color.zw = unpackHalf2x16(instance_color_custom_data_input.y);
+749: 	color_interp *= instance_color;
+750: #endif
+751: #endif
+752: 
+753: #if defined(UV_USED)
+754: 	uv_interp = uv_attrib_input;
+755: #endif
+756: 
+757: #if defined(UV2_USED) || defined(USE_LIGHTMAP)
+758: 	uv2_interp = uv2_attrib_input;
+759: #endif
+760: 
+761: 	if (uv_scale_input != vec4(0.0)) { // Compression enabled
+762: #ifdef UV_USED
+763: 		uv_interp = (uv_interp - 0.5) * uv_scale_input.xy;
+764: #endif
+765: #if defined(UV2_USED) || defined(USE_LIGHTMAP)
+766: 		uv2_interp = (uv2_interp - 0.5) * uv_scale_input.zw;
+767: #endif
+768: 	}
+769: 
+770: #if defined(OVERRIDE_POSITION)
+771: 	highp vec4 position;
+772: #endif
+773: 
+774: #ifndef USE_MULTIVIEW
+775: 	mat4 projection_matrix = scene_data_input.projection_matrix;
+776: 	mat4 inv_projection_matrix = scene_data_input.inv_projection_matrix;
+777: 	vec3 eye_offset = vec3(0.0, 0.0, 0.0);
+778: #endif //!USE_MULTIVIEW
+779: 
+780: #ifdef USE_INSTANCING
+781: 	vec4 instance_custom;
+782: 	instance_custom.xy = unpackHalf2x16(instance_color_custom_data_input.z);
+783: 	instance_custom.zw = unpackHalf2x16(instance_color_custom_data_input.w);
+784: #else
+785: 	vec4 instance_custom = vec4(0.0);
+786: #endif
+787: 
+788: 	// Using world coordinates
+789: #if !defined(SKIP_TRANSFORM_USED) && defined(VERTEX_WORLD_COORDS_USED)
+790: 
+791: 	vertex = (model_matrix * vec4(vertex, 1.0)).xyz;
+792: 
+793: #ifdef NORMAL_USED
+794: 	normal = model_normal_matrix * normal;
+795: #endif
+796: 
+797: #if defined(TANGENT_USED) || defined(NORMAL_MAP_USED) || defined(BENT_NORMAL_MAP_USED) || defined(LIGHT_ANISOTROPY_USED)
+798: 
+799: 	tangent = model_normal_matrix * tangent;
+800: 	binormal = model_normal_matrix * binormal;
+801: 
+802: #endif
+803: #endif
+804: 
+805: #ifdef Z_CLIP_SCALE_USED
+806: 	float z_clip_scale = 1.0;
+807: #endif
+808: 
+809: 	float roughness = 1.0;
+810: 
+811: 	highp mat4 modelview = scene_data_input.view_matrix * model_matrix;
+812: 	highp mat3 modelview_normal = mat3(scene_data_input.view_matrix) * model_normal_matrix;
+813: 
+814: 	float point_size = 1.0;
+815: 
+816: 	{
+817: 	{
+818: 		vec3 m_point_a=model_matrix[3].xyz;
+819: 		vec3 m_point_b=vec3(model_matrix[0].x, model_matrix[1].y, model_matrix[2].z);
+820: 		vec4 m_clip_a=(projection_matrix * (scene_data_block.data.view_matrix * vec4(m_point_a, 1.0)));
+821: 		vec4 m_clip_b=(projection_matrix * (scene_data_block.data.view_matrix * vec4(m_point_b, 1.0)));
+822: 		vec2 m_screen_a=(scene_data_block.data.viewport_size * (((0.5 * m_clip_a.xy) / m_clip_a.w) + 0.5));
+823: 		vec2 m_screen_b=(scene_data_block.data.viewport_size * (((0.5 * m_clip_b.xy) / m_clip_b.w) + 0.5));
+824: 		vec2 m_x_basis=normalize((m_screen_b - m_screen_a));
+825: 		vec2 m_y_basis=vec2(-m_x_basis.y, m_x_basis.x);
+826: 		float m_width=3.0;
+827: 		vec2 m_screen_point_a=(m_screen_a + (m_width * ((vertex.x * m_x_basis) + (vertex.y * m_y_basis))));
+828: 		vec2 m_screen_point_b=(m_screen_b + (m_width * ((vertex.x * m_x_basis) + (vertex.y * m_y_basis))));
+829: 		vec2 m_screen_point_final=mix(m_screen_point_a, m_screen_point_b, vertex.z);
+830: 		vec4 m_clip_final=mix(m_clip_a, m_clip_b, vertex.z);
+831: 		position=vec4((m_clip_final.w * (((2.0 * m_screen_point_final) / scene_data_block.data.viewport_size) - 1.0)), m_clip_final.z, m_clip_final.w);
+832: 		uv_interp=(vertex.yz * m_clip_final.w);
+833: 		if (!SHADER_IS_SRGB)
+834: 		{
+835: 					{
+836: 			color_interp.rgb=mix(pow(((color_interp.rgb + vec3(0.05499999970198,0.05499999970198,0.05499999970198)) * (1.0 / (1.0 + 0.05499999970198))), vec3(2.40000009536743,2.40000009536743,2.40000009536743)), (color_interp.rgb * (1.0 / 12.9200000762939)), lessThan(color_interp.rgb, vec3(0.04044999927282,0.04044999927282,0.04044999927282)));
+837: 		}
+838: ;
+839: 		}
+840: 	}
+841: 	}
+842: 
+843: 	gl_PointSize = point_size;
+844: 
+845: 	// Using local coordinates (default)
+846: #if !defined(SKIP_TRANSFORM_USED) && !defined(VERTEX_WORLD_COORDS_USED)
+847: 
+848: 	vertex = (modelview * vec4(vertex, 1.0)).xyz;
+849: #ifdef NORMAL_USED
+850: 	normal = modelview_normal * normal;
+851: #endif
+852: 
+853: #if defined(TANGENT_USED) || defined(NORMAL_MAP_USED) || defined(BENT_NORMAL_MAP_USED) || defined(LIGHT_ANISOTROPY_USED)
+854: 
+855: 	binormal = modelview_normal * binormal;
+856: 	tangent = modelview_normal * tangent;
+857: #endif
+858: #endif // !defined(SKIP_TRANSFORM_USED) && !defined(VERTEX_WORLD_COORDS_USED)
+859: 
+860: 	// Using world coordinates
+861: #if !defined(SKIP_TRANSFORM_USED) && defined(VERTEX_WORLD_COORDS_USED)
+862: 
+863: 	vertex = (scene_data_input.view_matrix * vec4(vertex, 1.0)).xyz;
+864: #ifdef NORMAL_USED
+865: 	normal = (scene_data_input.view_matrix * vec4(normal, 0.0)).xyz;
+866: #endif
+867: 
+868: #if defined(TANGENT_USED) || defined(NORMAL_MAP_USED) || defined(BENT_NORMAL_MAP_USED) || defined(LIGHT_ANISOTROPY_USED)
+869: 	binormal = (scene_data_input.view_matrix * vec4(binormal, 0.0)).xyz;
+870: 	tangent = (scene_data_input.view_matrix * vec4(tangent, 0.0)).xyz;
+871: #endif
+872: #endif
+873: 
+874: 	vertex_interp = vertex;
+875: 
+876: 	// Normalize TBN vectors before interpolation, per MikkTSpace.
+877: 	// See: http://www.mikktspace.com/
+878: #ifdef NORMAL_USED
+879: 	normal_interp = normalize(normal);
+880: #endif
+881: 
+882: #if defined(TANGENT_USED) || defined(NORMAL_MAP_USED) || defined(BENT_NORMAL_MAP_USED) || defined(LIGHT_ANISOTROPY_USED)
+883: 	tangent_interp = normalize(tangent);
+884: 	binormal_interp = normalize(binormal);
+885: #endif
+886: 
+887: #ifndef RENDER_MOTION_VECTORS
+888: 	// Calculate shadows.
+889: #ifdef USE_ADDITIVE_LIGHTING
+890: #if defined(ADDITIVE_OMNI) || defined(ADDITIVE_SPOT)
+891: 	// Apply normal bias at draw time to avoid issues with scaling non-fused geometry.
+892: 	vec3 light_rel_vec = positional_shadows[positional_shadow_index].light_position - vertex_interp;
+893: 	float light_length = length(light_rel_vec);
+894: 	float aNdotL = abs(dot(normalize(normal_interp), normalize(light_rel_vec)));
+895: 	vec3 normal_offset = (1.0 - aNdotL) * positional_shadows[positional_shadow_index].shadow_normal_bias * light_length * normal_interp;
+896: 
+897: #ifdef ADDITIVE_SPOT
+898: 	// Calculate coord here so we can take advantage of prefetch.
+899: 	shadow_coord = positional_shadows[positional_shadow_index].shadow_matrix * vec4(vertex_interp + normal_offset, 1.0);
+900: #endif
+901: 
+902: #ifdef ADDITIVE_OMNI
+903: 	// Can't interpolate unit direction nicely, so forget about prefetch.
+904: 	shadow_coord = vec4(vertex_interp + normal_offset, 1.0);
+905: #endif
+906: #else // ADDITIVE_DIRECTIONAL
+907: 	vec3 base_normal_bias = normalize(normal_interp) * (1.0 - max(0.0, dot(directional_shadows[directional_shadow_index].direction, -normalize(normal_interp))));
+908: 	vec3 normal_offset = base_normal_bias * directional_shadows[directional_shadow_index].shadow_normal_bias.x;
+909: 	shadow_coord = directional_shadows[directional_shadow_index].shadow_matrix1 * vec4(vertex_interp + normal_offset, 1.0);
+910: 
+911: #if defined(LIGHT_USE_PSSM2) || defined(LIGHT_USE_PSSM4)
+912: 	normal_offset = base_normal_bias * directional_shadows[directional_shadow_index].shadow_normal_bias.y;
+913: 	shadow_coord2 = directional_shadows[directional_shadow_index].shadow_matrix2 * vec4(vertex_interp + normal_offset, 1.0);
+914: #endif
+915: 
+916: #ifdef LIGHT_USE_PSSM4
+917: 	normal_offset = base_normal_bias * directional_shadows[directional_shadow_index].shadow_normal_bias.z;
+918: 	shadow_coord3 = directional_shadows[directional_shadow_index].shadow_matrix3 * vec4(vertex_interp + normal_offset, 1.0);
+919: 	normal_offset = base_normal_bias * directional_shadows[directional_shadow_index].shadow_normal_bias.w;
+920: 	shadow_coord4 = directional_shadows[directional_shadow_index].shadow_matrix4 * vec4(vertex_interp + normal_offset, 1.0);
+921: #endif //LIGHT_USE_PSSM4
+922: 
+923: #endif // !(defined(ADDITIVE_OMNI) || defined(ADDITIVE_SPOT))
+924: #endif // USE_ADDITIVE_LIGHTING
+925: 
+926: #if defined(RENDER_SHADOWS) && !defined(RENDER_SHADOWS_LINEAR)
+927: 	// This is an optimized version of normalize(vertex_interp) * scene_data_input.shadow_bias / length(vertex_interp).
+928: 	float light_length_sq = dot(vertex_interp, vertex_interp);
+929: 	vertex_interp += vertex_interp * scene_data_input.shadow_bias / light_length_sq;
+930: #endif
+931: #endif // RENDER_MOTION_VECTORS
+932: 
+933: #if defined(OVERRIDE_POSITION)
+934: 	clip_position_output = position;
+935: #else
+936: 	clip_position_output = projection_matrix * vec4(vertex_interp, 1.0);
+937: #endif
+938: 
+939: #if !defined(RENDER_SHADOWS) && !defined(RENDER_SHADOWS_LINEAR)
+940: #ifdef Z_CLIP_SCALE_USED
+941: 	clip_position_output.z = mix(clip_position_output.w, clip_position_output.z, z_clip_scale);
+942: #endif
+943: #endif
+944: 
+945: #ifdef RENDER_MATERIAL
+946: 	vec2 uv_dest_attrib;
+947: 	if (uv_scale_input != vec4(0.0)) {
+948: 		uv_dest_attrib = (uv2_attrib_input.xy - 0.5) * uv_scale_input.zw;
+949: 	} else {
+950: 		uv_dest_attrib = uv2_attrib_input.xy;
+951: 	}
+952: 
+953: 	clip_position_output.xy = (uv_dest_attrib + uv_offset) * 2.0 - 1.0;
+954: 	clip_position_output.z = 0.00001;
+955: 	clip_position_output.w = 1.0;
+956: #endif
+957: 
+958: #ifndef RENDER_MOTION_VECTORS
+959: #ifdef USE_VERTEX_LIGHTING
+960: #if !defined(MODE_RENDER_DEPTH) && !defined(MODE_UNSHADED)
+961: #ifdef USE_MULTIVIEW
+962: 	vec3 view = -normalize(vertex_interp - eye_offset);
+963: #else
+964: 	vec3 view = -normalize(vertex_interp);
+965: #endif
+966: 	diffuse_light_interp = vec3(0.0);
+967: 	specular_light_interp = vec3(0.0);
+968: #ifdef BASE_PASS
+969: #ifndef DISABLE_LIGHT_DIRECTIONAL
+970: 	for (uint i = uint(0); i < scene_data_input.directional_light_count; i++) {
+971: 		if (!bool(directional_lights[i].mask & layer_mask)) {
+972: 			continue;
+973: 		}
+974: #if defined(USE_LIGHTMAP) && !defined(DISABLE_LIGHTMAP)
+975: 		if (bool(directional_lights[i].enabled_bake_mode & DIRECTIONAL_LIGHT_BAKE_STATIC)) {
+976: 			continue;
+977: 		}
+978: #endif
+979: 		light_compute(normal_interp, normalize(directional_lights[i].direction), normalize(view), directional_lights[i].color * directional_lights[i].energy, true, roughness,
+980: 				diffuse_light_interp.rgb,
+981: 				specular_light_interp.rgb);
+982: 	}
+983: #endif // !DISABLE_LIGHT_DIRECTIONAL
+984: 
+985: #ifndef DISABLE_LIGHT_OMNI
+986: 	for (uint i = 0u; i < omni_light_count; i++) {
+987: 		light_process_omni(omni_light_indices[i], vertex_interp, view, normal_interp, roughness,
+988: 				diffuse_light_interp.rgb, specular_light_interp.rgb);
+989: 	}
+990: #endif // !DISABLE_LIGHT_OMNI
+991: 
+992: #ifndef DISABLE_LIGHT_SPOT
+993: 	for (uint i = 0u; i < spot_light_count; i++) {
+994: 		light_process_spot(spot_light_indices[i], vertex_interp, view, normal_interp, roughness,
+995: 				diffuse_light_interp.rgb, specular_light_interp.rgb);
+996: 	}
+997: #endif // !DISABLE_LIGHT_SPOT
+998: #endif // BASE_PASS
+999: 
+1000: /* ADDITIVE LIGHTING PASS */
+1001: #ifdef USE_ADDITIVE_LIGHTING
+1002: 	additive_diffuse_light_interp = vec3(0.0);
+1003: 	additive_specular_light_interp = vec3(0.0);
+1004: #if !defined(ADDITIVE_OMNI) && !defined(ADDITIVE_SPOT)
+1005: 
+1006: 	if (bool(directional_lights[directional_shadow_index].mask & layer_mask)) {
+1007: 		light_compute(normal_interp, normalize(directional_lights[directional_shadow_index].direction), normalize(view), directional_lights[directional_shadow_index].color * directional_lights[directional_shadow_index].energy, true, roughness,
+1008: 				additive_diffuse_light_interp.rgb,
+1009: 				additive_specular_light_interp.rgb);
+1010: 	}
+1011: #endif // !defined(ADDITIVE_OMNI) && !defined(ADDITIVE_SPOT)
+1012: 
+1013: #ifdef ADDITIVE_OMNI
+1014: 	light_process_omni(omni_light_index, vertex_interp, view, normal_interp, roughness,
+1015: 			additive_diffuse_light_interp.rgb, additive_specular_light_interp.rgb);
+1016: #endif // ADDITIVE_OMNI
+1017: 
+1018: #ifdef ADDITIVE_SPOT
+1019: 	light_process_spot(spot_light_index, vertex_interp, view, normal_interp, roughness,
+1020: 			additive_diffuse_light_interp.rgb, additive_specular_light_interp.rgb);
+1021: #endif // ADDITIVE_SPOT
+1022: 
+1023: #endif // USE_ADDITIVE_LIGHTING
+1024: #endif // !defined(MODE_RENDER_DEPTH) && !defined(MODE_UNSHADED)
+1025: #endif // USE_VERTEX_LIGHTING
+1026: #endif // RENDER_MOTION_VECTORS
+1027: }
+1028: 
+1029: void main() {
+1030: #if defined(RENDER_MOTION_VECTORS)
+1031: 
+1032: #ifdef USE_INSTANCING
+1033: 	// Check for inactive particle instances.
+1034: 	highp vec4 input_instance_xform0;
+1035: 	highp vec4 input_instance_xform1;
+1036: 	highp vec4 input_instance_xform2;
+1037: 	highp uvec4 input_instance_color_custom_data;
+1038: 	if (prev_instance_xform0.xyz == vec3(0.0, 0.0, 0.0)) {
+1039: 		input_instance_xform0 = instance_xform0;
+1040: 		input_instance_xform1 = instance_xform1;
+1041: 		input_instance_xform2 = instance_xform2;
+1042: 		input_instance_color_custom_data = instance_color_custom_data;
+1043: 	} else {
+1044: 		input_instance_xform0 = prev_instance_xform0;
+1045: 		input_instance_xform1 = prev_instance_xform1;
+1046: 		input_instance_xform2 = prev_instance_xform2;
+1047: 		input_instance_color_custom_data = prev_instance_color_custom_data;
+1048: 	}
+1049: #endif
+1050: 
+1051: 	vertex_shader(prev_vertex_attrib,
+1052: 			compressed_aabb_size,
+1053: 			compressed_aabb_position,
+1054: 			prev_world_transform,
+1055: 			model_flags,
+1056: 			prev_scene_data_block.data,
+1057: #ifdef USE_INSTANCING
+1058: 			input_instance_xform0, input_instance_xform1, input_instance_xform2,
+1059: 			input_instance_color_custom_data,
+1060: #endif
+1061: #ifdef NORMAL_USED
+1062: 			prev_normal_attrib,
+1063: #endif
+1064: #if defined(COLOR_USED)
+1065: 			color_attrib,
+1066: #endif
+1067: #if defined(UV_USED)
+1068: 			uv_attrib,
+1069: #endif
+1070: #if defined(UV2_USED) || defined(USE_LIGHTMAP) || defined(RENDER_MATERIAL)
+1071: 			uv2_attrib,
+1072: #endif
+1073: #ifdef USE_MULTIVIEW
+1074: 			prev_multiview_data_block.data.projection_matrix_view[ViewIndex],
+1075: 			prev_multiview_data_block.data.inv_projection_matrix_view[ViewIndex],
+1076: 			prev_multiview_data_block.data.eye_offset[ViewIndex].xyz,
+1077: #endif
+1078: 			uv_scale,
+1079: 			prev_clip_position);
+1080: #else
+1081: 	vec4 clip_position;
+1082: #endif // defined(RENDER_MOTION_VECTORS)
+1083: 
+1084: 	vertex_shader(vertex_angle_attrib,
+1085: 			compressed_aabb_size,
+1086: 			compressed_aabb_position,
+1087: 			world_transform,
+1088: 			model_flags,
+1089: 			scene_data_block.data,
+1090: #ifdef USE_INSTANCING
+1091: 			instance_xform0, instance_xform1, instance_xform2,
+1092: 			instance_color_custom_data,
+1093: #endif
+1094: #ifdef NORMAL_USED
+1095: 			axis_tangent_attrib,
+1096: #endif
+1097: #if defined(COLOR_USED)
+1098: 			color_attrib,
+1099: #endif
+1100: #if defined(UV_USED)
+1101: 			uv_attrib,
+1102: #endif
+1103: #if defined(UV2_USED) || defined(USE_LIGHTMAP) || defined(RENDER_MATERIAL)
+1104: 			uv2_attrib,
+1105: #endif
+1106: #ifdef USE_MULTIVIEW
+1107: 			multiview_data_block.data.projection_matrix_view[ViewIndex],
+1108: 			multiview_data_block.data.inv_projection_matrix_view[ViewIndex],
+1109: 			multiview_data_block.data.eye_offset[ViewIndex].xyz,
+1110: #endif
+1111: 			uv_scale,
+1112: 			clip_position);
+1113: 
+1114: 	gl_Position = clip_position;
+1115: }
+1116: 
+1117: /* clang-format off */
+1118: 
+1119: 
+ERROR: SceneShaderGLES3: Vertex shader compilation failed:
+
+   at: _display_error_with_code (drivers/gles3/shader_gles3.cpp:262)
+ERROR: Method/function failed.
+   at: _compile_specialization (drivers/gles3/shader_gles3.cpp:356)
+WARNING: shader failed to compile, unable to bind shader.
+     at: _version_bind_shader (./drivers/gles3/shader_gles3.h:215)
+1: #version 300 es
+2: #define USE_HALF2FLOAT
+3: #define DISABLE_LIGHTMAP
+4: #define DISABLE_LIGHT_DIRECTIONAL
+5: #define DISABLE_LIGHT_OMNI
+6: #define DISABLE_LIGHT_SPOT
+7: #define DISABLE_LIGHT_AREA
+8: #define DISABLE_REFLECTION_PROBE
+9: #define DISABLE_FOG
+10: #define BASE_PASS
+11: #define APPLY_TONEMAPPING
+12: #define MATERIAL_UNIFORMS_USED
+13: #define VERTEX_CODE_USED
+14: #define FRAGMENT_CODE_USED
+15: 
+16: #define MAX_GLOBAL_SHADER_UNIFORMS 256
+17: 
+18: #define MAX_LIGHT_DATA_STRUCTS 32
+19: 
+20: #define MAX_DIRECTIONAL_LIGHT_DATA_STRUCTS 8
+21: 
+22: #define MAX_FORWARD_LIGHTS 8u
+23: 
+24: #define MAX_ROUGHNESS_LOD 7.0
+25: 
+26: #define MODE_UNSHADED
+27: #define FOG_DISABLED
+28: #define COLOR_USED
+29: #define NORMAL_USED
+30: 
+31: #define samplerExternalOES sampler2D
+32: #ifdef USE_MULTIVIEW
+33: #if defined(GL_OVR_multiview2)
+34: #extension GL_OVR_multiview2 : require
+35: #elif defined(GL_OVR_multiview)
+36: #extension GL_OVR_multiview : require
+37: #endif
+38: layout(num_views=2) in;
+39: #define ViewIndex gl_ViewID_OVR
+40: #define MAX_VIEWS 2
+41: #else
+42: #define ViewIndex uint(0)
+43: #define MAX_VIEWS 1
+44: #endif
+45: precision highp float;
+46: precision highp int;
+47: precision highp sampler2D;
+48: precision highp samplerCube;
+49: precision highp sampler2DArray;
+50: precision highp sampler3D;
+51: 
+52: #define M_PI 3.14159265359
+53: 
+54: #define SHADER_IS_SRGB true
+55: #define SHADER_SPACE_FAR -1.0
+56: 
+57: #ifdef USE_MULTIVIEW
+58: #define OUTPUT_IS_MULTIVIEW true
+59: #else
+60: #define OUTPUT_IS_MULTIVIEW false
+61: #endif
+62: 
+63: #if defined(RENDER_SHADOWS) || defined(RENDER_SHADOWS_LINEAR)
+64: #define IN_SHADOW_PASS true
+65: #else
+66: #define IN_SHADOW_PASS false
+67: #endif
+68: 
+69: // Compatibility renames. These are exposed with the "godot_" prefix
+70: // to work around two distinct Adreno bugs:
+71: // 1. Some Adreno devices expose ES310 functions in ES300 shaders.
+72: //    Internally, we must use the "godot_" prefix, but user shaders
+73: //    will be mapped automatically.
+74: // 2. Adreno 3XX devices have poor implementations of the other packing
+75: //    functions, so we just use our own there to keep it simple.
+76: 
+77: #ifdef USE_HALF2FLOAT
+78: // Floating point pack/unpack functions are part of the GLSL ES 300 specification used by web and mobile.
+79: // It appears to be safe to expose these on mobile, but when running through ANGLE this appears to break.
+80: uint float2half(uint f) {
+81: 	uint e = f & uint(0x7f800000);
+82: 	if (e <= uint(0x38000000)) {
+83: 		return uint(0);
+84: 	} else {
+85: 		return ((f >> uint(16)) & uint(0x8000)) |
+86: 				(((e - uint(0x38000000)) >> uint(13)) & uint(0x7c00)) |
+87: 				((f >> uint(13)) & uint(0x03ff));
+88: 	}
+89: }
+90: 
+91: uint half2float(uint h) {
+92: 	uint h_e = h & uint(0x7c00);
+93: 	return ((h & uint(0x8000)) << uint(16)) | uint((h_e >> uint(10)) != uint(0)) * (((h_e + uint(0x1c000)) << uint(13)) | ((h & uint(0x03ff)) << uint(13)));
+94: }
+95: 
+96: uint godot_packHalf2x16(vec2 v) {
+97: 	return float2half(floatBitsToUint(v.x)) | float2half(floatBitsToUint(v.y)) << uint(16);
+98: }
+99: 
+100: vec2 godot_unpackHalf2x16(uint v) {
+101: 	return vec2(uintBitsToFloat(half2float(v & uint(0xffff))),
+102: 			uintBitsToFloat(half2float(v >> uint(16))));
+103: }
+104: 
+105: uint godot_packUnorm2x16(vec2 v) {
+106: 	uvec2 uv = uvec2(round(clamp(v, vec2(0.0), vec2(1.0)) * 65535.0));
+107: 	return uv.x | uv.y << uint(16);
+108: }
+109: 
+110: vec2 godot_unpackUnorm2x16(uint p) {
+111: 	return vec2(float(p & uint(0xffff)), float(p >> uint(16))) * 0.000015259021; // 1.0 / 65535.0 optimization
+112: }
+113: 
+114: uint godot_packSnorm2x16(vec2 v) {
+115: 	uvec2 uv = uvec2(round(clamp(v, vec2(-1.0), vec2(1.0)) * 32767.0) + 32767.0);
+116: 	return uv.x | uv.y << uint(16);
+117: }
+118: 
+119: vec2 godot_unpackSnorm2x16(uint p) {
+120: 	vec2 v = vec2(float(p & uint(0xffff)), float(p >> uint(16)));
+121: 	return clamp((v - 32767.0) * vec2(0.00003051851), vec2(-1.0), vec2(1.0));
+122: }
+123: 
+124: #define packHalf2x16 godot_packHalf2x16
+125: #define unpackHalf2x16 godot_unpackHalf2x16
+126: #define packUnorm2x16 godot_packUnorm2x16
+127: #define unpackUnorm2x16 godot_unpackUnorm2x16
+128: #define packSnorm2x16 godot_packSnorm2x16
+129: #define unpackSnorm2x16 godot_unpackSnorm2x16
+130: 
+131: #endif // USE_HALF2FLOAT
+132: 
+133: // Always expose these as they are ES310 functions and not available in ES300 or GLSL 330.
+134: 
+135: uint godot_packUnorm4x8(vec4 v) {
+136: 	uvec4 uv = uvec4(round(clamp(v, vec4(0.0), vec4(1.0)) * 255.0));
+137: 	return uv.x | (uv.y << uint(8)) | (uv.z << uint(16)) | (uv.w << uint(24));
+138: }
+139: 
+140: vec4 godot_unpackUnorm4x8(uint p) {
+141: 	return vec4(float(p & uint(0xff)), float((p >> uint(8)) & uint(0xff)), float((p >> uint(16)) & uint(0xff)), float(p >> uint(24))) * 0.00392156862; // 1.0 / 255.0
+142: }
+143: 
+144: uint godot_packSnorm4x8(vec4 v) {
+145: 	uvec4 uv = uvec4(round(clamp(v, vec4(-1.0), vec4(1.0)) * 127.0) + 127.0);
+146: 	return uv.x | uv.y << uint(8) | uv.z << uint(16) | uv.w << uint(24);
+147: }
+148: 
+149: vec4 godot_unpackSnorm4x8(uint p) {
+150: 	vec4 v = vec4(float(p & uint(0xff)), float((p >> uint(8)) & uint(0xff)), float((p >> uint(16)) & uint(0xff)), float(p >> uint(24)));
+151: 	return clamp((v - vec4(127.0)) * vec4(0.00787401574), vec4(-1.0), vec4(1.0));
+152: }
+153: 
+154: #define packUnorm4x8 godot_packUnorm4x8
+155: #define unpackUnorm4x8 godot_unpackUnorm4x8
+156: #define packSnorm4x8 godot_packSnorm4x8
+157: #define unpackSnorm4x8 godot_unpackSnorm4x8
+158: 
+159: #if !defined(MODE_RENDER_DEPTH) || defined(TANGENT_USED) || defined(NORMAL_MAP_USED) || defined(BENT_NORMAL_MAP_USED) || defined(LIGHT_ANISOTROPY_USED) || defined(LIGHT_CLEARCOAT_USED)
+160: #ifndef NORMAL_USED
+161: #define NORMAL_USED
+162: #endif
+163: #endif
+164: 
+165: #ifdef MODE_UNSHADED
+166: #ifdef USE_ADDITIVE_LIGHTING
+167: #undef USE_ADDITIVE_LIGHTING
+168: #endif
+169: #endif // MODE_UNSHADED
+170: 
+171: /*
+172: from RenderingServer:
+173: ARRAY_VERTEX = 0, // RGB32F or RGBA16
+174: ARRAY_NORMAL = 1, // RG16 octahedral compression or RGBA16 normal + angle
+175: ARRAY_TANGENT = 2, // RG16 octahedral compression, sign stored in sign of G
+176: ARRAY_COLOR = 3, // RGBA8
+177: ARRAY_TEX_UV = 4, // RG32F
+178: ARRAY_TEX_UV2 = 5, // RG32F
+179: ARRAY_CUSTOM0 = 6, // Depends on ArrayCustomFormat.
+180: ARRAY_CUSTOM1 = 7,
+181: ARRAY_CUSTOM2 = 8,
+182: ARRAY_CUSTOM3 = 9,
+183: ARRAY_BONES = 10, // RGBA16UI (x2 if 8 weights)
+184: ARRAY_WEIGHTS = 11, // RGBA16UNORM (x2 if 8 weights)
+185: */
+186: 
+187: /* INPUT ATTRIBS */
+188: 
+189: // Always contains vertex position in XYZ, can contain tangent angle in W.
+190: layout(location = 0) in highp vec4 vertex_angle_attrib;
+191: /* clang-format on */
+192: 
+193: #ifdef NORMAL_USED
+194: // Contains Normal/Axis in RG, can contain tangent in BA.
+195: layout(location = 1) in vec4 axis_tangent_attrib;
+196: #endif
+197: 
+198: // location 2 is unused.
+199: 
+200: #if defined(COLOR_USED)
+201: layout(location = 3) in vec4 color_attrib;
+202: #endif
+203: 
+204: #ifdef UV_USED
+205: layout(location = 4) in vec2 uv_attrib;
+206: #endif
+207: 
+208: #if defined(UV2_USED) || defined(USE_LIGHTMAP) || defined(RENDER_MATERIAL)
+209: layout(location = 5) in vec2 uv2_attrib;
+210: #endif
+211: 
+212: #if defined(CUSTOM0_USED)
+213: layout(location = 6) in vec4 custom0_attrib;
+214: #endif
+215: 
+216: #if defined(CUSTOM1_USED)
+217: layout(location = 7) in vec4 custom1_attrib;
+218: #endif
+219: 
+220: #if defined(CUSTOM2_USED)
+221: layout(location = 8) in vec4 custom2_attrib;
+222: #endif
+223: 
+224: #if defined(CUSTOM3_USED)
+225: layout(location = 9) in vec4 custom3_attrib;
+226: #endif
+227: 
+228: #if defined(BONES_USED)
+229: layout(location = 10) in uvec4 bone_attrib;
+230: #endif
+231: 
+232: #if defined(WEIGHTS_USED)
+233: layout(location = 11) in vec4 weight_attrib;
+234: #endif
+235: 
+236: vec3 oct_to_vec3(vec2 e) {
+237: 	vec3 v = vec3(e.xy, 1.0 - abs(e.x) - abs(e.y));
+238: 	float t = max(-v.z, 0.0);
+239: 	v.xy += t * -sign(v.xy);
+240: 	return normalize(v);
+241: }
+242: 
+243: void axis_angle_to_tbn(vec3 axis, float angle, out vec3 tangent, out vec3 binormal, out vec3 normal) {
+244: 	float c = cos(angle);
+245: 	float s = sin(angle);
+246: 	vec3 omc_axis = (1.0 - c) * axis;
+247: 	vec3 s_axis = s * axis;
+248: 	tangent = omc_axis.xxx * axis + vec3(c, -s_axis.z, s_axis.y);
+249: 	binormal = omc_axis.yyy * axis + vec3(s_axis.z, c, -s_axis.x);
+250: 	normal = omc_axis.zzz * axis + vec3(-s_axis.y, s_axis.x, c);
+251: }
+252: 
+253: #ifdef USE_INSTANCING
+254: layout(location = 12) in highp vec4 instance_xform0;
+255: layout(location = 13) in highp vec4 instance_xform1;
+256: layout(location = 14) in highp vec4 instance_xform2;
+257: layout(location = 15) in highp uvec4 instance_color_custom_data; // Color packed into xy, Custom data into zw.
+258: #endif
+259: 
+260: #if defined(RENDER_MOTION_VECTORS)
+261: layout(location = 16) in highp vec4 prev_vertex_attrib;
+262: layout(location = 17) in highp vec4 prev_normal_attrib;
+263: #ifdef USE_INSTANCING
+264: layout(location = 18) in highp vec4 prev_instance_xform0;
+265: layout(location = 19) in highp vec4 prev_instance_xform1;
+266: layout(location = 20) in highp vec4 prev_instance_xform2;
+267: layout(location = 21) in highp uvec4 prev_instance_color_custom_data;
+268: #endif // USE_INSTANCING
+269: #endif // RENDER_MOTION_VECTORS
+270: 
+271: #define FLAGS_NON_UNIFORM_SCALE (1 << 4)
+272: 
+273: layout(std140) uniform GlobalShaderUniformData { //ubo:1
+274: 	vec4 global_shader_uniforms[MAX_GLOBAL_SHADER_UNIFORMS];
+275: };
+276: 
+277: struct SceneData {
+278: 	highp mat4 projection_matrix;
+279: 	highp mat4 inv_projection_matrix;
+280: 	highp mat4 inv_view_matrix;
+281: 	highp mat4 view_matrix;
+282: 
+283: 	// Used for billboards to cast correct shadows.
+284: 	highp mat4 main_cam_inv_view_matrix;
+285: 
+286: 	vec2 viewport_size;
+287: 	vec2 screen_pixel_size;
+288: 
+289: 	mediump vec4 ambient_light_color_energy;
+290: 
+291: 	mediump float ambient_color_sky_mix;
+292: 	uint directional_shadow_count;
+293: 	float emissive_exposure_normalization;
+294: 	bool use_ambient_light;
+295: 
+296: 	bool use_ambient_cubemap;
+297: 	bool use_reflection_cubemap;
+298: 	float fog_aerial_perspective;
+299: 	float time;
+300: 
+301: 	mat3x4 radiance_inverse_xform;
+302: 
+303: 	uint directional_light_count;
+304: 	float z_far;
+305: 	float z_near;
+306: 	float IBL_exposure_normalization;
+307: 
+308: 	bool fog_enabled;
+309: 	uint fog_mode;
+310: 	float fog_density;
+311: 	float fog_height;
+312: 
+313: 	float fog_height_density;
+314: 	float fog_depth_curve;
+315: 	float fog_sun_scatter;
+316: 	float fog_depth_begin;
+317: 
+318: 	vec3 fog_light_color;
+319: 	float fog_depth_end;
+320: 
+321: 	float shadow_bias;
+322: 	float luminance_multiplier;
+323: 	uint camera_visible_layers;
+324: 	bool pancake_shadows;
+325: };
+326: 
+327: // The containing data block is for historic reasons.
+328: layout(std140) uniform SceneDataBlock { // ubo:2
+329: 	SceneData data;
+330: }
+331: scene_data_block;
+332: 
+333: #ifdef RENDER_MOTION_VECTORS
+334: layout(std140) uniform PrevSceneDataBlock { // ubo:13
+335: 	SceneData data;
+336: }
+337: prev_scene_data_block;
+338: #endif
+339: 
+340: #ifndef RENDER_MOTION_VECTORS
+341: #ifdef USE_ADDITIVE_LIGHTING
+342: 
+343: #if defined(ADDITIVE_OMNI) || defined(ADDITIVE_SPOT)
+344: struct PositionalShadowData {
+345: 	highp mat4 shadow_matrix;
+346: 	highp vec3 light_position;
+347: 	highp float shadow_normal_bias;
+348: 	vec3 pad;
+349: 	highp float shadow_atlas_pixel_size;
+350: };
+351: 
+352: layout(std140) uniform PositionalShadows { // ubo:10
+353: 	PositionalShadowData positional_shadows[MAX_LIGHT_DATA_STRUCTS];
+354: };
+355: 
+356: uniform lowp uint positional_shadow_index;
+357: 
+358: #else // ADDITIVE_DIRECTIONAL
+359: 
+360: struct DirectionalShadowData {
+361: 	highp vec3 direction;
+362: 	highp float shadow_atlas_pixel_size;
+363: 	highp vec4 shadow_normal_bias;
+364: 	highp vec4 shadow_split_offsets;
+365: 	highp mat4 shadow_matrix1;
+366: 	highp mat4 shadow_matrix2;
+367: 	highp mat4 shadow_matrix3;
+368: 	highp mat4 shadow_matrix4;
+369: 	mediump float fade_from;
+370: 	mediump float fade_to;
+371: 	mediump vec2 pad;
+372: };
+373: 
+374: layout(std140) uniform DirectionalShadows { // ubo:11
+375: 	DirectionalShadowData directional_shadows[MAX_DIRECTIONAL_LIGHT_DATA_STRUCTS];
+376: };
+377: 
+378: uniform lowp uint directional_shadow_index;
+379: 
+380: #endif // !(defined(ADDITIVE_OMNI) || defined(ADDITIVE_SPOT)
+381: #endif // USE_ADDITIVE_LIGHTING
+382: 
+383: #ifdef USE_VERTEX_LIGHTING
+384: 
+385: out vec3 diffuse_light_interp;
+386: out vec3 specular_light_interp;
+387: 
+388: #ifdef USE_ADDITIVE_LIGHTING
+389: out vec3 additive_diffuse_light_interp;
+390: out vec3 additive_specular_light_interp;
+391: #endif // USE_ADDITIVE_LIGHTING
+392: 
+393: // Directional light data.
+394: #if !defined(DISABLE_LIGHT_DIRECTIONAL) || (!defined(ADDITIVE_OMNI) && !defined(ADDITIVE_SPOT) && defined(USE_ADDITIVE_LIGHTING))
+395: 
+396: struct DirectionalLightData {
+397: 	mediump vec3 direction;
+398: 	mediump float energy;
+399: 	mediump vec3 color;
+400: 	mediump float size;
+401: 	lowp uint enabled_bake_mode;
+402: 	mediump float shadow_opacity;
+403: 	mediump float specular;
+404: 	highp uint mask;
+405: };
+406: 
+407: layout(std140) uniform DirectionalLights { // ubo:8
+408: 	DirectionalLightData directional_lights[MAX_DIRECTIONAL_LIGHT_DATA_STRUCTS];
+409: };
+410: 
+411: #define DIRECTIONAL_LIGHT_ENABLED uint(1 << 0)
+412: #define DIRECTIONAL_LIGHT_BAKE_STATIC uint(1 << 1)
+413: #define DIRECTIONAL_LIGHT_BAKE_DYNAMIC uint(1 << 2)
+414: #endif // !DISABLE_LIGHT_DIRECTIONAL
+415: 
+416: // Omni, spot, and area light data.
+417: #if !defined(DISABLE_LIGHT_OMNI) || !defined(DISABLE_LIGHT_SPOT) || !defined(DISABLE_LIGHT_AREA) || (defined(ADDITIVE_OMNI) || defined(ADDITIVE_SPOT) && defined(USE_ADDITIVE_LIGHTING))
+418: 
+419: struct LightData { // This structure needs to be as packed as possible.
+420: 	highp vec3 position;
+421: 	highp float inv_radius;
+422: 
+423: 	mediump vec3 direction;
+424: 	highp float size;
+425: 
+426: 	mediump vec3 color;
+427: 	mediump float attenuation;
+428: 
+429: 	mediump float cone_attenuation;
+430: 	mediump float cone_angle;
+431: 	mediump float specular_amount;
+432: 	mediump float shadow_opacity;
+433: 
+434: 	lowp vec3 pad;
+435: 	lowp uint bake_mode;
+436: 
+437: 	mediump vec4 area_width;
+438: 	mediump vec4 area_height;
+439: };
+440: 
+441: #if !defined(DISABLE_LIGHT_OMNI) || defined(ADDITIVE_OMNI)
+442: layout(std140) uniform OmniLightData { // ubo:5
+443: 	LightData omni_lights[MAX_LIGHT_DATA_STRUCTS];
+444: };
+445: #ifdef BASE_PASS
+446: uniform uint omni_light_indices[MAX_FORWARD_LIGHTS];
+447: uniform uint omni_light_count;
+448: #endif // BASE_PASS
+449: #endif // DISABLE_LIGHT_OMNI
+450: 
+451: #if !defined(DISABLE_LIGHT_SPOT) || defined(ADDITIVE_SPOT)
+452: layout(std140) uniform SpotLightData { // ubo:6
+453: 	LightData spot_lights[MAX_LIGHT_DATA_STRUCTS];
+454: };
+455: #ifdef BASE_PASS
+456: uniform uint spot_light_indices[MAX_FORWARD_LIGHTS];
+457: uniform uint spot_light_count;
+458: #endif // BASE_PASS
+459: #endif // DISABLE_LIGHT_SPOT
+460: 
+461: #if !defined(DISABLE_LIGHT_AREA)
+462: layout(std140) uniform AreaLightData { // ubo:7
+463: 	LightData area_lights[MAX_LIGHT_DATA_STRUCTS];
+464: };
+465: #if defined(BASE_PASS) && !defined(USE_VERTEX_LIGHTING)
+466: uniform uint area_light_indices[MAX_FORWARD_LIGHTS];
+467: uniform uint area_light_count;
+468: #endif // defined(BASE_PASS) && !defined(USE_VERTEX_LIGHTING)
+469: #endif // !defined(DISABLE_LIGHT_AREA)
+470: 
+471: #endif // !defined(DISABLE_LIGHT_OMNI) || !defined(DISABLE_LIGHT_SPOT) || (!defined(DISABLE_LIGHT_AREA) || defined(ADDITIVE_OMNI) || defined(ADDITIVE_SPOT) && defined(USE_ADDITIVE_LIGHTING))
+472: 
+473: #ifdef USE_ADDITIVE_LIGHTING
+474: #ifdef ADDITIVE_OMNI
+475: uniform lowp uint omni_light_index;
+476: #endif
+477: #ifdef ADDITIVE_SPOT
+478: uniform lowp uint spot_light_index;
+479: #endif
+480: #endif // USE_ADDITIVE_LIGHTING
+481: 
+482: #if !defined(MODE_RENDER_DEPTH) && !defined(MODE_UNSHADED) && defined(USE_VERTEX_LIGHTING)
+483: 
+484: // Eyeballed approximation of `exp2(15.0 * (1.0 - roughness) + 1.0) * 0.25`.
+485: // Uses slightly more FMA instructions (2x rate) to avoid special instructions (0.25x rate).
+486: // Range is reduced to [0.64,4977] from [068,2,221,528] which makes mediump feasible for the rest of the shader.
+487: mediump float roughness_to_shininess(mediump float roughness) {
+488: 	mediump float r = 1.2 - roughness;
+489: 	mediump float r2 = r * r;
+490: 	return r * r2 * r2 * 2000.0;
+491: }
+492: 
+493: void light_compute(vec3 N, vec3 L, vec3 V, vec3 light_color, bool is_directional, float roughness,
+494: 		inout vec3 diffuse_light, inout vec3 specular_light) {
+495: 	float NdotL = min(dot(N, L), 1.0);
+496: 	float cNdotL = max(NdotL, 0.0); // clamped NdotL
+497: 
+498: #if defined(DIFFUSE_LAMBERT_WRAP)
+499: 	// Energy conserving lambert wrap shader.
+500: 	// https://web.archive.org/web/20210228210901/http://blog.stevemcauley.com/2011/12/03/energy-conserving-wrapped-diffuse/
+501: 	float diffuse_brdf_NL = max(0.0, (cNdotL + roughness) / ((1.0 + roughness) * (1.0 + roughness))) * (1.0 / M_PI);
+502: #else
+503: 	// lambert
+504: 	float diffuse_brdf_NL = cNdotL * (1.0 / M_PI);
+505: #endif
+506: 
+507: 	diffuse_light += light_color * diffuse_brdf_NL;
+508: 
+509: #if !defined(SPECULAR_DISABLED)
+510: 	float specular_brdf_NL = 0.0;
+511: 	// Normalized blinn always unless disabled.
+512: 	vec3 H = normalize(V + L);
+513: 	float cNdotH = clamp(dot(N, H), 0.0, 1.0);
+514: 	float shininess = roughness_to_shininess(roughness);
+515: 	float blinn = pow(cNdotH, shininess);
+516: 	blinn *= (shininess + 2.0) * (1.0 / (8.0 * M_PI)) * cNdotL;
+517: 	specular_brdf_NL = blinn;
+518: 	specular_light += specular_brdf_NL * light_color;
+519: #endif
+520: }
+521: 
+522: float get_omni_spot_attenuation(float distance, float inv_range, float decay) {
+523: 	float nd = distance * inv_range;
+524: 	nd *= nd;
+525: 	nd *= nd; // nd^4
+526: 	nd = max(1.0 - nd, 0.0);
+527: 	nd *= nd; // nd^2
+528: 	return nd * pow(max(distance, 0.0001), -decay);
+529: }
+530: 
+531: #if !defined(DISABLE_LIGHT_OMNI) || (defined(ADDITIVE_OMNI) && defined(USE_ADDITIVE_LIGHTING))
+532: void light_process_omni(uint idx, vec3 vertex, vec3 eye_vec, vec3 normal, float roughness,
+533: 		inout vec3 diffuse_light, inout vec3 specular_light) {
+534: 	vec3 light_rel_vec = omni_lights[idx].position - vertex;
+535: 	float light_length = length(light_rel_vec);
+536: 	float omni_attenuation = get_omni_spot_attenuation(light_length, omni_lights[idx].inv_radius, omni_lights[idx].attenuation);
+537: 	vec3 color = omni_lights[idx].color * omni_attenuation; // No light shaders here, so combine.
+538: 
+539: 	light_compute(normal, normalize(light_rel_vec), eye_vec, color, false, roughness,
+540: 			diffuse_light,
+541: 			specular_light);
+542: }
+543: #endif // !defined(DISABLE_LIGHT_OMNI) || (defined(ADDITIVE_OMNI) && defined(USE_ADDITIVE_LIGHTING))
+544: 
+545: #if !defined(DISABLE_LIGHT_SPOT) || (defined(ADDITIVE_SPOT) && defined(USE_ADDITIVE_LIGHTING))
+546: void light_process_spot(uint idx, vec3 vertex, vec3 eye_vec, vec3 normal, float roughness,
+547: 		inout vec3 diffuse_light,
+548: 		inout vec3 specular_light) {
+549: 	vec3 light_rel_vec = spot_lights[idx].position - vertex;
+550: 	float light_length = length(light_rel_vec);
+551: 	float spot_attenuation = get_omni_spot_attenuation(light_length, spot_lights[idx].inv_radius, spot_lights[idx].attenuation);
+552: 	vec3 spot_dir = spot_lights[idx].direction;
+553: 	float scos = max(dot(-normalize(light_rel_vec), spot_dir), spot_lights[idx].cone_angle);
+554: 	float spot_rim = max(0.0001, (1.0 - scos) / (1.0 - spot_lights[idx].cone_angle));
+555: 
+556: 	mediump float cone_attenuation = spot_lights[idx].cone_attenuation;
+557: 	spot_attenuation *= 1.0 - pow(spot_rim, cone_attenuation);
+558: 
+559: 	vec3 color = spot_lights[idx].color * spot_attenuation;
+560: 
+561: 	light_compute(normal, normalize(light_rel_vec), eye_vec, color, false, roughness,
+562: 			diffuse_light, specular_light);
+563: }
+564: #endif // !defined(DISABLE_LIGHT_SPOT) || (defined(ADDITIVE_SPOT) && defined(USE_ADDITIVE_LIGHTING))
+565: 
+566: #endif // !defined(MODE_RENDER_DEPTH) && !defined(MODE_UNSHADED) && defined(USE_VERTEX_LIGHTING)
+567: 
+568: #endif // USE_VERTEX_LIGHTING
+569: #endif // RENDER_MOTION_VECTORS
+570: 
+571: #ifdef USE_MULTIVIEW
+572: struct MultiviewData {
+573: 	highp mat4 projection_matrix_view[MAX_VIEWS];
+574: 	highp mat4 inv_projection_matrix_view[MAX_VIEWS];
+575: 	highp vec4 eye_offset[MAX_VIEWS];
+576: };
+577: 
+578: layout(std140) uniform MultiviewDataBlock { // ubo:9
+579: 	MultiviewData data;
+580: }
+581: multiview_data_block;
+582: 
+583: #ifdef RENDER_MOTION_VECTORS
+584: layout(std140) uniform PrevMultiviewDataBlock { // ubo:14
+585: 	MultiviewData data;
+586: }
+587: prev_multiview_data_block;
+588: #endif // RENDER_MOTION_VECTORS
+589: 
+590: #endif // USE_MULTIVIEW
+591: 
+592: uniform highp mat4 world_transform;
+593: uniform highp vec3 compressed_aabb_position;
+594: uniform highp vec3 compressed_aabb_size;
+595: uniform highp vec4 uv_scale;
+596: uniform highp uint instance_offset;
+597: uniform highp uint layer_mask;
+598: 
+599: #if defined(RENDER_MOTION_VECTORS)
+600: uniform highp mat4 prev_world_transform;
+601: #endif
+602: 
+603: uniform highp uint model_flags;
+604: 
+605: #ifdef RENDER_MATERIAL
+606: uniform mediump vec2 uv_offset;
+607: #endif
+608: 
+609: /* Varyings */
+610: 
+611: out highp vec3 vertex_interp;
+612: #ifdef NORMAL_USED
+613: out vec3 normal_interp;
+614: #endif
+615: 
+616: #if defined(COLOR_USED)
+617: out vec4 color_interp;
+618: #endif
+619: 
+620: #if defined(UV_USED)
+621: out vec2 uv_interp;
+622: #endif
+623: 
+624: #if defined(UV2_USED) || defined(USE_LIGHTMAP)
+625: out vec2 uv2_interp;
+626: #endif
+627: 
+628: #if defined(TANGENT_USED) || defined(NORMAL_MAP_USED) || defined(BENT_NORMAL_MAP_USED) || defined(LIGHT_ANISOTROPY_USED)
+629: out vec3 tangent_interp;
+630: out vec3 binormal_interp;
+631: #endif
+632: 
+633: #ifndef RENDER_MOTION_VECTORS
+634: #ifdef USE_ADDITIVE_LIGHTING
+635: out highp vec4 shadow_coord;
+636: 
+637: #if defined(LIGHT_USE_PSSM2) || defined(LIGHT_USE_PSSM4)
+638: out highp vec4 shadow_coord2;
+639: #endif
+640: 
+641: #ifdef LIGHT_USE_PSSM4
+642: out highp vec4 shadow_coord3;
+643: out highp vec4 shadow_coord4;
+644: #endif // LIGHT_USE_PSSM4
+645: #endif // USE_ADDITIVE_LIGHTING
+646: #endif // RENDER_MOTION_VECTORS
+647: 
+648: #ifdef MATERIAL_UNIFORMS_USED
+649: 
+650: /* clang-format off */
+651: layout(std140) uniform MaterialUniforms { // ubo:3
+652: 
+653: bool m_orthogonal;
+654: highp float m_grid_size;
+655: 
+656: };
+657: /* clang-format on */
+658: 
+659: #endif
+660: 
+661: /* clang-format off */
+662: 
+663: #if defined(RENDER_MOTION_VECTORS)
+664: out highp vec4 clip_position;
+665: out highp vec4 prev_clip_position;
+666: #endif
+667: 
+668: 
+669: /* clang-format on */
+670: invariant gl_Position;
+671: 
+672: void vertex_shader(vec4 vertex_angle_attrib_input,
+673: 		vec3 compressed_aabb_size_input,
+674: 		vec3 compressed_aabb_position_input,
+675: 		mat4 world_transform_input,
+676: 		uint model_flags_input,
+677: 		SceneData scene_data_input,
+678: #ifdef USE_INSTANCING
+679: 		vec4 instance_xform0_input, vec4 instance_xform1_input, vec4 instance_xform2_input,
+680: 		uvec4 instance_color_custom_data_input,
+681: #endif
+682: #ifdef NORMAL_USED
+683: 		vec4 axis_tangent_attrib_input,
+684: #endif
+685: #if defined(COLOR_USED)
+686: 		vec4 color_attrib_input,
+687: #endif
+688: #if defined(UV_USED)
+689: 		vec2 uv_attrib_input,
+690: #endif
+691: #if defined(UV2_USED) || defined(USE_LIGHTMAP) || defined(RENDER_MATERIAL)
+692: 		vec2 uv2_attrib_input,
+693: #endif
+694: #ifdef USE_MULTIVIEW
+695: 		mat4 projection_matrix,
+696: 		mat4 inv_projection_matrix,
+697: 		vec3 eye_offset,
+698: #endif
+699: 		vec4 uv_scale_input,
+700: 		out vec4 clip_position_output) {
+701: 	highp vec3 vertex = vertex_angle_attrib_input.xyz * compressed_aabb_size_input + compressed_aabb_position_input;
+702: 
+703: 	highp mat4 model_matrix = world_transform_input;
+704: #ifdef USE_INSTANCING
+705: 	highp mat4 m = mat4(instance_xform0_input, instance_xform1_input, instance_xform2_input, vec4(0.0, 0.0, 0.0, 1.0));
+706: 	model_matrix = model_matrix * transpose(m);
+707: #endif
+708: 
+709: #ifdef NORMAL_USED
+710: 	vec3 normal = oct_to_vec3(axis_tangent_attrib_input.xy * 2.0 - 1.0);
+711: #endif
+712: 
+713: 	highp mat3 model_normal_matrix;
+714: 
+715: 	if (bool(model_flags_input & uint(FLAGS_NON_UNIFORM_SCALE))) {
+716: 		model_normal_matrix = transpose(inverse(mat3(model_matrix)));
+717: 	} else {
+718: 		model_normal_matrix = mat3(model_matrix);
+719: 	}
+720: 
+721: #if defined(NORMAL_USED) || defined(TANGENT_USED) || defined(NORMAL_MAP_USED) || defined(BENT_NORMAL_MAP_USED) || defined(LIGHT_ANISOTROPY_USED)
+722: 
+723: 	vec3 binormal;
+724: 	float binormal_sign;
+725: 	vec3 tangent;
+726: 	if (axis_tangent_attrib.z > 0.0 || axis_tangent_attrib.w < 1.0) {
+727: 		// Uncompressed format.
+728: 		vec2 signed_tangent_attrib = axis_tangent_attrib.zw * 2.0 - 1.0;
+729: 		tangent = oct_to_vec3(vec2(signed_tangent_attrib.x, abs(signed_tangent_attrib.y) * 2.0 - 1.0));
+730: 		binormal_sign = sign(signed_tangent_attrib.y);
+731: 		binormal = normalize(cross(normal, tangent) * binormal_sign);
+732: 	} else {
+733: 		// Compressed format.
+734: 		float angle = vertex_angle_attrib_input.w;
+735: 		binormal_sign = angle > 0.5 ? 1.0 : -1.0; // 0.5 does not exist in UNORM16, so values are either greater or smaller.
+736: 		angle = abs(angle * 2.0 - 1.0) * M_PI; // 0.5 is basically zero, allowing to encode both signs reliably.
+737: 		vec3 axis = normal;
+738: 		axis_angle_to_tbn(axis, angle, tangent, binormal, normal);
+739: 		binormal *= binormal_sign;
+740: 	}
+741: #endif
+742: 
+743: #if defined(COLOR_USED)
+744: 	color_interp = color_attrib_input;
+745: #ifdef USE_INSTANCING
+746: 	vec4 instance_color;
+747: 	instance_color.xy = unpackHalf2x16(instance_color_custom_data_input.x);
+748: 	instance_color.zw = unpackHalf2x16(instance_color_custom_data_input.y);
+749: 	color_interp *= instance_color;
+750: #endif
+751: #endif
+752: 
+753: #if defined(UV_USED)
+754: 	uv_interp = uv_attrib_input;
+755: #endif
+756: 
+757: #if defined(UV2_USED) || defined(USE_LIGHTMAP)
+758: 	uv2_interp = uv2_attrib_input;
+759: #endif
+760: 
+761: 	if (uv_scale_input != vec4(0.0)) { // Compression enabled
+762: #ifdef UV_USED
+763: 		uv_interp = (uv_interp - 0.5) * uv_scale_input.xy;
+764: #endif
+765: #if defined(UV2_USED) || defined(USE_LIGHTMAP)
+766: 		uv2_interp = (uv2_interp - 0.5) * uv_scale_input.zw;
+767: #endif
+768: 	}
+769: 
+770: #if defined(OVERRIDE_POSITION)
+771: 	highp vec4 position;
+772: #endif
+773: 
+774: #ifndef USE_MULTIVIEW
+775: 	mat4 projection_matrix = scene_data_input.projection_matrix;
+776: 	mat4 inv_projection_matrix = scene_data_input.inv_projection_matrix;
+777: 	vec3 eye_offset = vec3(0.0, 0.0, 0.0);
+778: #endif //!USE_MULTIVIEW
+779: 
+780: #ifdef USE_INSTANCING
+781: 	vec4 instance_custom;
+782: 	instance_custom.xy = unpackHalf2x16(instance_color_custom_data_input.z);
+783: 	instance_custom.zw = unpackHalf2x16(instance_color_custom_data_input.w);
+784: #else
+785: 	vec4 instance_custom = vec4(0.0);
+786: #endif
+787: 
+788: 	// Using world coordinates
+789: #if !defined(SKIP_TRANSFORM_USED) && defined(VERTEX_WORLD_COORDS_USED)
+790: 
+791: 	vertex = (model_matrix * vec4(vertex, 1.0)).xyz;
+792: 
+793: #ifdef NORMAL_USED
+794: 	normal = model_normal_matrix * normal;
+795: #endif
+796: 
+797: #if defined(TANGENT_USED) || defined(NORMAL_MAP_USED) || defined(BENT_NORMAL_MAP_USED) || defined(LIGHT_ANISOTROPY_USED)
+798: 
+799: 	tangent = model_normal_matrix * tangent;
+800: 	binormal = model_normal_matrix * binormal;
+801: 
+802: #endif
+803: #endif
+804: 
+805: #ifdef Z_CLIP_SCALE_USED
+806: 	float z_clip_scale = 1.0;
+807: #endif
+808: 
+809: 	float roughness = 1.0;
+810: 
+811: 	highp mat4 modelview = scene_data_input.view_matrix * model_matrix;
+812: 	highp mat3 modelview_normal = mat3(scene_data_input.view_matrix) * model_normal_matrix;
+813: 
+814: 	float point_size = 1.0;
+815: 
+816: 	{
+817: 	{
+818: 		if (!SHADER_IS_SRGB)
+819: 		{
+820: 					{
+821: 			color_interp.rgb=mix(pow(((color_interp.rgb + vec3(0.05499999970198,0.05499999970198,0.05499999970198)) * (1.0 / (1.0 + 0.05499999970198))), vec3(2.40000009536743,2.40000009536743,2.40000009536743)), (color_interp.rgb * (1.0 / 12.9200000762939)), lessThan(color_interp.rgb, vec3(0.04044999927282,0.04044999927282,0.04044999927282)));
+822: 		}
+823: ;
+824: 		}
+825: 	}
+826: 	}
+827: 
+828: 	gl_PointSize = point_size;
+829: 
+830: 	// Using local coordinates (default)
+831: #if !defined(SKIP_TRANSFORM_USED) && !defined(VERTEX_WORLD_COORDS_USED)
+832: 
+833: 	vertex = (modelview * vec4(vertex, 1.0)).xyz;
+834: #ifdef NORMAL_USED
+835: 	normal = modelview_normal * normal;
+836: #endif
+837: 
+838: #if defined(TANGENT_USED) || defined(NORMAL_MAP_USED) || defined(BENT_NORMAL_MAP_USED) || defined(LIGHT_ANISOTROPY_USED)
+839: 
+840: 	binormal = modelview_normal * binormal;
+841: 	tangent = modelview_normal * tangent;
+842: #endif
+843: #endif // !defined(SKIP_TRANSFORM_USED) && !defined(VERTEX_WORLD_COORDS_USED)
+844: 
+845: 	// Using world coordinates
+846: #if !defined(SKIP_TRANSFORM_USED) && defined(VERTEX_WORLD_COORDS_USED)
+847: 
+848: 	vertex = (scene_data_input.view_matrix * vec4(vertex, 1.0)).xyz;
+849: #ifdef NORMAL_USED
+850: 	normal = (scene_data_input.view_matrix * vec4(normal, 0.0)).xyz;
+851: #endif
+852: 
+853: #if defined(TANGENT_USED) || defined(NORMAL_MAP_USED) || defined(BENT_NORMAL_MAP_USED) || defined(LIGHT_ANISOTROPY_USED)
+854: 	binormal = (scene_data_input.view_matrix * vec4(binormal, 0.0)).xyz;
+855: 	tangent = (scene_data_input.view_matrix * vec4(tangent, 0.0)).xyz;
+856: #endif
+857: #endif
+858: 
+859: 	vertex_interp = vertex;
+860: 
+861: 	// Normalize TBN vectors before interpolation, per MikkTSpace.
+862: 	// See: http://www.mikktspace.com/
+863: #ifdef NORMAL_USED
+864: 	normal_interp = normalize(normal);
+865: #endif
+866: 
+867: #if defined(TANGENT_USED) || defined(NORMAL_MAP_USED) || defined(BENT_NORMAL_MAP_USED) || defined(LIGHT_ANISOTROPY_USED)
+868: 	tangent_interp = normalize(tangent);
+869: 	binormal_interp = normalize(binormal);
+870: #endif
+871: 
+872: #ifndef RENDER_MOTION_VECTORS
+873: 	// Calculate shadows.
+874: #ifdef USE_ADDITIVE_LIGHTING
+875: #if defined(ADDITIVE_OMNI) || defined(ADDITIVE_SPOT)
+876: 	// Apply normal bias at draw time to avoid issues with scaling non-fused geometry.
+877: 	vec3 light_rel_vec = positional_shadows[positional_shadow_index].light_position - vertex_interp;
+878: 	float light_length = length(light_rel_vec);
+879: 	float aNdotL = abs(dot(normalize(normal_interp), normalize(light_rel_vec)));
+880: 	vec3 normal_offset = (1.0 - aNdotL) * positional_shadows[positional_shadow_index].shadow_normal_bias * light_length * normal_interp;
+881: 
+882: #ifdef ADDITIVE_SPOT
+883: 	// Calculate coord here so we can take advantage of prefetch.
+884: 	shadow_coord = positional_shadows[positional_shadow_index].shadow_matrix * vec4(vertex_interp + normal_offset, 1.0);
+885: #endif
+886: 
+887: #ifdef ADDITIVE_OMNI
+888: 	// Can't interpolate unit direction nicely, so forget about prefetch.
+889: 	shadow_coord = vec4(vertex_interp + normal_offset, 1.0);
+890: #endif
+891: #else // ADDITIVE_DIRECTIONAL
+892: 	vec3 base_normal_bias = normalize(normal_interp) * (1.0 - max(0.0, dot(directional_shadows[directional_shadow_index].direction, -normalize(normal_interp))));
+893: 	vec3 normal_offset = base_normal_bias * directional_shadows[directional_shadow_index].shadow_normal_bias.x;
+894: 	shadow_coord = directional_shadows[directional_shadow_index].shadow_matrix1 * vec4(vertex_interp + normal_offset, 1.0);
+895: 
+896: #if defined(LIGHT_USE_PSSM2) || defined(LIGHT_USE_PSSM4)
+897: 	normal_offset = base_normal_bias * directional_shadows[directional_shadow_index].shadow_normal_bias.y;
+898: 	shadow_coord2 = directional_shadows[directional_shadow_index].shadow_matrix2 * vec4(vertex_interp + normal_offset, 1.0);
+899: #endif
+900: 
+901: #ifdef LIGHT_USE_PSSM4
+902: 	normal_offset = base_normal_bias * directional_shadows[directional_shadow_index].shadow_normal_bias.z;
+903: 	shadow_coord3 = directional_shadows[directional_shadow_index].shadow_matrix3 * vec4(vertex_interp + normal_offset, 1.0);
+904: 	normal_offset = base_normal_bias * directional_shadows[directional_shadow_index].shadow_normal_bias.w;
+905: 	shadow_coord4 = directional_shadows[directional_shadow_index].shadow_matrix4 * vec4(vertex_interp + normal_offset, 1.0);
+906: #endif //LIGHT_USE_PSSM4
+907: 
+908: #endif // !(defined(ADDITIVE_OMNI) || defined(ADDITIVE_SPOT))
+909: #endif // USE_ADDITIVE_LIGHTING
+910: 
+911: #if defined(RENDER_SHADOWS) && !defined(RENDER_SHADOWS_LINEAR)
+912: 	// This is an optimized version of normalize(vertex_interp) * scene_data_input.shadow_bias / length(vertex_interp).
+913: 	float light_length_sq = dot(vertex_interp, vertex_interp);
+914: 	vertex_interp += vertex_interp * scene_data_input.shadow_bias / light_length_sq;
+915: #endif
+916: #endif // RENDER_MOTION_VECTORS
+917: 
+918: #if defined(OVERRIDE_POSITION)
+919: 	clip_position_output = position;
+920: #else
+921: 	clip_position_output = projection_matrix * vec4(vertex_interp, 1.0);
+922: #endif
+923: 
+924: #if !defined(RENDER_SHADOWS) && !defined(RENDER_SHADOWS_LINEAR)
+925: #ifdef Z_CLIP_SCALE_USED
+926: 	clip_position_output.z = mix(clip_position_output.w, clip_position_output.z, z_clip_scale);
+927: #endif
+928: #endif
+929: 
+930: #ifdef RENDER_MATERIAL
+931: 	vec2 uv_dest_attrib;
+932: 	if (uv_scale_input != vec4(0.0)) {
+933: 		uv_dest_attrib = (uv2_attrib_input.xy - 0.5) * uv_scale_input.zw;
+934: 	} else {
+935: 		uv_dest_attrib = uv2_attrib_input.xy;
+936: 	}
+937: 
+938: 	clip_position_output.xy = (uv_dest_attrib + uv_offset) * 2.0 - 1.0;
+939: 	clip_position_output.z = 0.00001;
+940: 	clip_position_output.w = 1.0;
+941: #endif
+942: 
+943: #ifndef RENDER_MOTION_VECTORS
+944: #ifdef USE_VERTEX_LIGHTING
+945: #if !defined(MODE_RENDER_DEPTH) && !defined(MODE_UNSHADED)
+946: #ifdef USE_MULTIVIEW
+947: 	vec3 view = -normalize(vertex_interp - eye_offset);
+948: #else
+949: 	vec3 view = -normalize(vertex_interp);
+950: #endif
+951: 	diffuse_light_interp = vec3(0.0);
+952: 	specular_light_interp = vec3(0.0);
+953: #ifdef BASE_PASS
+954: #ifndef DISABLE_LIGHT_DIRECTIONAL
+955: 	for (uint i = uint(0); i < scene_data_input.directional_light_count; i++) {
+956: 		if (!bool(directional_lights[i].mask & layer_mask)) {
+957: 			continue;
+958: 		}
+959: #if defined(USE_LIGHTMAP) && !defined(DISABLE_LIGHTMAP)
+960: 		if (bool(directional_lights[i].enabled_bake_mode & DIRECTIONAL_LIGHT_BAKE_STATIC)) {
+961: 			continue;
+962: 		}
+963: #endif
+964: 		light_compute(normal_interp, normalize(directional_lights[i].direction), normalize(view), directional_lights[i].color * directional_lights[i].energy, true, roughness,
+965: 				diffuse_light_interp.rgb,
+966: 				specular_light_interp.rgb);
+967: 	}
+968: #endif // !DISABLE_LIGHT_DIRECTIONAL
+969: 
+970: #ifndef DISABLE_LIGHT_OMNI
+971: 	for (uint i = 0u; i < omni_light_count; i++) {
+972: 		light_process_omni(omni_light_indices[i], vertex_interp, view, normal_interp, roughness,
+973: 				diffuse_light_interp.rgb, specular_light_interp.rgb);
+974: 	}
+975: #endif // !DISABLE_LIGHT_OMNI
+976: 
+977: #ifndef DISABLE_LIGHT_SPOT
+978: 	for (uint i = 0u; i < spot_light_count; i++) {
+979: 		light_process_spot(spot_light_indices[i], vertex_interp, view, normal_interp, roughness,
+980: 				diffuse_light_interp.rgb, specular_light_interp.rgb);
+981: 	}
+982: #endif // !DISABLE_LIGHT_SPOT
+983: #endif // BASE_PASS
+984: 
+985: /* ADDITIVE LIGHTING PASS */
+986: #ifdef USE_ADDITIVE_LIGHTING
+987: 	additive_diffuse_light_interp = vec3(0.0);
+988: 	additive_specular_light_interp = vec3(0.0);
+989: #if !defined(ADDITIVE_OMNI) && !defined(ADDITIVE_SPOT)
+990: 
+991: 	if (bool(directional_lights[directional_shadow_index].mask & layer_mask)) {
+992: 		light_compute(normal_interp, normalize(directional_lights[directional_shadow_index].direction), normalize(view), directional_lights[directional_shadow_index].color * directional_lights[directional_shadow_index].energy, true, roughness,
+993: 				additive_diffuse_light_interp.rgb,
+994: 				additive_specular_light_interp.rgb);
+995: 	}
+996: #endif // !defined(ADDITIVE_OMNI) && !defined(ADDITIVE_SPOT)
+997: 
+998: #ifdef ADDITIVE_OMNI
+999: 	light_process_omni(omni_light_index, vertex_interp, view, normal_interp, roughness,
+1000: 			additive_diffuse_light_interp.rgb, additive_specular_light_interp.rgb);
+1001: #endif // ADDITIVE_OMNI
+1002: 
+1003: #ifdef ADDITIVE_SPOT
+1004: 	light_process_spot(spot_light_index, vertex_interp, view, normal_interp, roughness,
+1005: 			additive_diffuse_light_interp.rgb, additive_specular_light_interp.rgb);
+1006: #endif // ADDITIVE_SPOT
+1007: 
+1008: #endif // USE_ADDITIVE_LIGHTING
+1009: #endif // !defined(MODE_RENDER_DEPTH) && !defined(MODE_UNSHADED)
+1010: #endif // USE_VERTEX_LIGHTING
+1011: #endif // RENDER_MOTION_VECTORS
+1012: }
+1013: 
+1014: void main() {
+1015: #if defined(RENDER_MOTION_VECTORS)
+1016: 
+1017: #ifdef USE_INSTANCING
+1018: 	// Check for inactive particle instances.
+1019: 	highp vec4 input_instance_xform0;
+1020: 	highp vec4 input_instance_xform1;
+1021: 	highp vec4 input_instance_xform2;
+1022: 	highp uvec4 input_instance_color_custom_data;
+1023: 	if (prev_instance_xform0.xyz == vec3(0.0, 0.0, 0.0)) {
+1024: 		input_instance_xform0 = instance_xform0;
+1025: 		input_instance_xform1 = instance_xform1;
+1026: 		input_instance_xform2 = instance_xform2;
+1027: 		input_instance_color_custom_data = instance_color_custom_data;
+1028: 	} else {
+1029: 		input_instance_xform0 = prev_instance_xform0;
+1030: 		input_instance_xform1 = prev_instance_xform1;
+1031: 		input_instance_xform2 = prev_instance_xform2;
+1032: 		input_instance_color_custom_data = prev_instance_color_custom_data;
+1033: 	}
+1034: #endif
+1035: 
+1036: 	vertex_shader(prev_vertex_attrib,
+1037: 			compressed_aabb_size,
+1038: 			compressed_aabb_position,
+1039: 			prev_world_transform,
+1040: 			model_flags,
+1041: 			prev_scene_data_block.data,
+1042: #ifdef USE_INSTANCING
+1043: 			input_instance_xform0, input_instance_xform1, input_instance_xform2,
+1044: 			input_instance_color_custom_data,
+1045: #endif
+1046: #ifdef NORMAL_USED
+1047: 			prev_normal_attrib,
+1048: #endif
+1049: #if defined(COLOR_USED)
+1050: 			color_attrib,
+1051: #endif
+1052: #if defined(UV_USED)
+1053: 			uv_attrib,
+1054: #endif
+1055: #if defined(UV2_USED) || defined(USE_LIGHTMAP) || defined(RENDER_MATERIAL)
+1056: 			uv2_attrib,
+1057: #endif
+1058: #ifdef USE_MULTIVIEW
+1059: 			prev_multiview_data_block.data.projection_matrix_view[ViewIndex],
+1060: 			prev_multiview_data_block.data.inv_projection_matrix_view[ViewIndex],
+1061: 			prev_multiview_data_block.data.eye_offset[ViewIndex].xyz,
+1062: #endif
+1063: 			uv_scale,
+1064: 			prev_clip_position);
+1065: #else
+1066: 	vec4 clip_position;
+1067: #endif // defined(RENDER_MOTION_VECTORS)
+1068: 
+1069: 	vertex_shader(vertex_angle_attrib,
+1070: 			compressed_aabb_size,
+1071: 			compressed_aabb_position,
+1072: 			world_transform,
+1073: 			model_flags,
+1074: 			scene_data_block.data,
+1075: #ifdef USE_INSTANCING
+1076: 			instance_xform0, instance_xform1, instance_xform2,
+1077: 			instance_color_custom_data,
+1078: #endif
+1079: #ifdef NORMAL_USED
+1080: 			axis_tangent_attrib,
+1081: #endif
+1082: #if defined(COLOR_USED)
+1083: 			color_attrib,
+1084: #endif
+1085: #if defined(UV_USED)
+1086: 			uv_attrib,
+1087: #endif
+1088: #if defined(UV2_USED) || defined(USE_LIGHTMAP) || defined(RENDER_MATERIAL)
+1089: 			uv2_attrib,
+1090: #endif
+1091: #ifdef USE_MULTIVIEW
+1092: 			multiview_data_block.data.projection_matrix_view[ViewIndex],
+1093: 			multiview_data_block.data.inv_projection_matrix_view[ViewIndex],
+1094: 			multiview_data_block.data.eye_offset[ViewIndex].xyz,
+1095: #endif
+1096: 			uv_scale,
+1097: 			clip_position);
+1098: 
+1099: 	gl_Position = clip_position;
+1100: }
+1101: 
+1102: /* clang-format off */
+1103: 
+1104: 
+ERROR: SceneShaderGLES3: Vertex shader compilation failed:
+
+   at: _display_error_with_code (drivers/gles3/shader_gles3.cpp:262)
+ERROR: Method/function failed.
+   at: _compile_specialization (drivers/gles3/shader_gles3.cpp:356)
+
+================================================================
+handle_crash: Program crashed with signal 11
+Engine version: Godot Engine v4.7.2.stable.official (ed1daf0bf001b61586d9930840f2f1394092c079)
+Dumping the backtrace. Please include this when reporting the bug on: https://github.com/godotengine/godot/issues
+Load address: 400000
+
+[1] 77a9fda45cb0 (libc.so.6+45cb0) - /usr/lib/x86_64-linux-gnu/libc.so.6(+0x45cb0) [0x77a9fda45cb0]
+[2] 77a9fdb97ec7 (libc.so.6+197ec7) - /usr/lib/x86_64-linux-gnu/libc.so.6(+0x197ec7) [0x77a9fdb97ec7]
+[3] 19bfdfa (main+15bfdfa) - /home/dormage/Downloads/Godot_v4.7.2-stable_linux.x86_64() [0x19bfdfa]
+[4] 19c3244 (main+15c3244) - /home/dormage/Downloads/Godot_v4.7.2-stable_linux.x86_64() [0x19c3244]
+[5] 3c75e9b (main+3875e9b) - /home/dormage/Downloads/Godot_v4.7.2-stable_linux.x86_64() [0x3c75e9b]
+[6] 3e071cb (main+3a071cb) - /home/dormage/Downloads/Godot_v4.7.2-stable_linux.x86_64() [0x3e071cb]
+[7] 566334 (main+166334) - /home/dormage/Downloads/Godot_v4.7.2-stable_linux.x86_64() [0x566334]
+[8] 1ead825 (main+1aad825) - /home/dormage/Downloads/Godot_v4.7.2-stable_linux.x86_64() [0x1ead825]
+[9] 1a1a8ce (main+161a8ce) - /home/dormage/Downloads/Godot_v4.7.2-stable_linux.x86_64() [0x1a1a8ce]
+[10] 4fe502c (main+4be502c) - /home/dormage/Downloads/Godot_v4.7.2-stable_linux.x86_64() [0x4fe502c]
+[11] 1e16655 (main+1a16655) - /home/dormage/Downloads/Godot_v4.7.2-stable_linux.x86_64() [0x1e16655]
+[12] 1a5c55f (main+165c55f) - /home/dormage/Downloads/Godot_v4.7.2-stable_linux.x86_64() [0x1a5c55f]
+[13] 48bff41 (main+44bff41) - /home/dormage/Downloads/Godot_v4.7.2-stable_linux.x86_64() [0x48bff41]
+[14] 2b4c0c9 (main+274c0c9) - /home/dormage/Downloads/Godot_v4.7.2-stable_linux.x86_64() [0x2b4c0c9]
+[15] 2b4d278 (main+274d278) - /home/dormage/Downloads/Godot_v4.7.2-stable_linux.x86_64() [0x2b4d278]
+[16] 2b51281 (main+2751281) - /home/dormage/Downloads/Godot_v4.7.2-stable_linux.x86_64() [0x2b51281]
+[17] 5661f9 (main+1661f9) - /home/dormage/Downloads/Godot_v4.7.2-stable_linux.x86_64() [0x5661f9]
+[18] 42c157 (main+2c157) - /home/dormage/Downloads/Godot_v4.7.2-stable_linux.x86_64() [0x42c157]
+[19] 77a9fda2a601 (libc.so.6+2a601) - /usr/lib/x86_64-linux-gnu/libc.so.6(+0x2a601) [0x77a9fda2a601]
+[20] 77a9fda2a718 (libc.so.6+2a718) - /usr/lib/x86_64-linux-gnu/libc.so.6(__libc_start_main+0x88) [0x77a9fda2a718]
+[21] 48a6da (main+8a6da) - /home/dormage/Downloads/Godot_v4.7.2-stable_linux.x86_64() [0x48a6da]
+-- END OF C++ BACKTRACE --
+================================================================

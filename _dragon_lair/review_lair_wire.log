@@ -1,0 +1,8 @@
+00:01.075  blend            | Read blend: "/home/dormage/code/MMO3D2/art/dragon_lair/DragonLair.blend"
+Blender 5.3.0 (hash 02f0899d78e3 built 2026-11-10 01:31:18)
+00:04.009  render           | Saved: '/home/dormage/code/MMO3D2/art/dragon_lair/review_wire_front.png'
+00:04.604  render           | Saved: '/home/dormage/code/MMO3D2/art/dragon_lair/review_wire_top.png'
+00:05.175  render           | Saved: '/home/dormage/code/MMO3D2/art/dragon_lair/review_wire_three_quarter.png'
+@@JSON@@{"ok":true,"sheet":"/home/dormage/code/MMO3D2/art/dragon_lair/review_wire.png","views":["/home/dormage/code/MMO3D2/art/dragon_lair/review_wire_front.png","/home/dormage/code/MMO3D2/art/dragon_lair/review_wire_top.png","/home/dormage/code/MMO3D2/art/dragon_lair/review_wire_three_quarter.png"],"layout":"3x1","order":["front","top","three_quarter"]}
+
+Blender quit

@@ -1,0 +1,229 @@
+REMOTE https://archive.org/download/sintel-dvd/Sintel_DATA.iso size 8000569344
+FETCH block 0 bytes 8388608 time 21.9 status 206
+RR True JOLIET True
+DIR / ndirs 4 nfiles 2
+DIR /ani ndirs 0 nfiles 1
+DIR /frm ndirs 1 nfiles 30
+DIR /frm/slideshow ndirs 0 nfiles 4
+DIR /pro ndirs 15 nfiles 0
+DIR /pro/chars ndirs 3 nfiles 43
+FILE sintel_scale_dummy.blend
+FILE simple_adult.blend
+FILE dragon_baby.blend
+FILE dragon_adult_cycles.blend
+FILE dragon_adult.blend
+FILE dragon_baby_cycles.blend
+DIR /pro/chars/hairstyle_data ndirs 0 nfiles 1
+DIR /pro/chars/sculpt_data ndirs 0 nfiles 23
+FILE hyena_tongue.btx
+FILE dragon_baby_body.btx
+FILE dragon_adult.btx
+FILE dragon_adult_scales.btx
+DIR /pro/chars/textures ndirs 0 nfiles 253
+FILE sintel_teeth_diff.png
+FILE sintel_eyeball_diff.png
+FILE sintel_eyeball_bmp.png
+FILE shaman_mouth_diff.png
+FILE shaman_eyeball_diffL.png
+FILE shaman_eyeball_diffR.png
+FILE proogeye.png
+FILE proogeyeball.png
+FILE lt_mouth_diff.png
+FILE hyena_eye.jpg
+FILE heye004.jpg
+FILE grey_dragon_blood_tree_metal_diff.png
+FILE eye_normal_01.png
+FILE dragon_ziggurat_eye_diff.png
+FILE dragon_wound-guide.png
+FILE dragon_baby_wings_bloody_normal.png
+FILE dragon_adult_wings_bloody_diff.png
+FILE dragon_adult_chest_scar.png
+FILE dragon_baby_wings_bloody_cabin_diff.png
+FILE dragon_adult_chest_scar-3.png
+FILE dragon_baby_head_normal.png
+FILE dragon_adult_body_diff.png
+FILE dragon_baby_body_spec.png
+FILE dragon_blood_tree_metal_diff.png
+FILE dragon_adult_head_diff.png
+FILE dragon_baby_head_spec.png
+FILE dragon_baby_body_bloody_normal.png
+FILE dragon_baby_eye_diff.png
+FILE dragon_baby_wings_scene8_diff.png
+FILE dragon_adult_chest_scar-4.png
+FILE dragon_baby_wings_spec.png
+FILE dragon_baby_body_scene8_diff.png
+FILE dragon_baby_body_bloody_diff.png
+FILE dragon_adult_scar.png
+FILE dragon_baby_wings_bloody_diff.png
+FILE dragon_baby_wings_bloody_spec.png
+FILE dragon_adult_chest_scar-1.png
+FILE dragon_baby_body_bloody_spec.png
+FILE dragon_baby_body_bloody_cabin_diff.png
+FILE dragon_baby_body_diff.png
+FILE dragon_adult_wings_diff.png
+FILE dragon_ziggurat_wings_diff.png
+FILE dragon_adult_eye_diff.png
+FILE dragon_ziggurat_body_diff.png
+FILE dragon_adult_chest_scar-2.png
+FILE dragon_adult_wings_sss.png
+FILE dragon_baby_scar.png
+FILE dragon_baby_head_diff.png
+FILE dragon_baby_wings_normal.png
+FILE dragon_baby_eye_colour.png
+FILE dragon_ziggurat_head_diff.png
+FILE dragon_baby_head_colour.png
+FILE dragon_baby_body_normal.png
+FILE dragon_baby_head_scene8_diff.png
+FILE dragon_baby_wings_diff.png
+FILE ChickenEye.jpg
+FILE butterflywings-oranje.png
+FILE butterflywings.png
+FILE birdwing.png
+DIR /pro/env_cave ndirs 1 nfiles 10
+DIR /pro/env_cave/textures ndirs 1 nfiles 15
+DIR /pro/env_cave/textures/cave_crumble ndirs 0 nfiles 114
+DIR /pro/env_city ndirs 1 nfiles 11
+DIR /pro/env_city/textures ndirs 0 nfiles 85
+DIR /pro/env_quest ndirs 3 nfiles 5
+DIR /pro/env_quest/rocks_textures ndirs 0 nfiles 4
+DIR /pro/env_quest/sculpt_data ndirs 0 nfiles 7
+DIR /pro/env_quest/textures ndirs 0 nfiles 26
+DIR /pro/env_rain ndirs 1 nfiles 4
+DIR /pro/env_rain/textures ndirs 2 nfiles 60
+FILE sintel_teeth_diff.png
+FILE sintel_eyeball_diff.png
+FILE sintel_eyeball_bmp.png
+DIR /pro/env_rain/textures/chorreaduras ndirs 0 nfiles 300
+DIR /pro/env_rain/textures/gotas-lluvia ndirs 0 nfiles 300
+DIR /pro/env_snow ndirs 3 nfiles 5
+DIR /pro/env_snow/blendcache_shamanhut ndirs 0 nfiles 1351
+DIR /pro/env_snow/sculpt_data ndirs 0 nfiles 1
+DIR /pro/env_snow/textures ndirs 0 nfiles 20
+DIR /pro/mattes ndirs 1 nfiles 0
+DIR /pro/mattes/textures ndirs 1 nfiles 0
+DIR /pro/mattes/textures/resources ndirs 0 nfiles 0
+DIR /pro/props ndirs 1 nfiles 8
+DIR /pro/props/textures ndirs 1 nfiles 16
+FILE symbol_dragon-tree.png
+FILE sky_scaled_01.png
+FILE sky_scaled_02.png
+DIR /pro/props/textures/resources ndirs 0 nfiles 0
+DIR /pro/props_cave ndirs 1 nfiles 2
+DIR /pro/props_cave/textures ndirs 0 nfiles 2
+DIR /pro/props_city ndirs 2 nfiles 21
+DIR /pro/props_city/external ndirs 0 nfiles 10
+DIR /pro/props_city/textures ndirs 0 nfiles 110
+FILE scales_01_diff.png
+FILE scales_01_bump.png
+DIR /pro/props_quest ndirs 2 nfiles 2
+DIR /pro/props_quest/external ndirs 1 nfiles 6
+DIR /pro/props_quest/external/textures ndirs 0 nfiles 3
+DIR /pro/props_quest/textures ndirs 0 nfiles 6
+FILE butterflywings.png
+DIR /pro/props_snow ndirs 2 nfiles 4
+DIR /pro/props_snow/external ndirs 0 nfiles 8
+DIR /pro/props_snow/textures ndirs 0 nfiles 9
+DIR /pro/scenes ndirs 9 nfiles 0
+DIR /pro/scenes/01_snowbandits ndirs 0 nfiles 3
+DIR /pro/scenes/02_shaman ndirs 16 nfiles 27
+DIR /pro/scenes/02_shaman/blendcache_02.k ndirs 0 nfiles 303
+DIR /pro/scenes/02_shaman/shaman_cloth_02.a ndirs 0 nfiles 157
+DIR /pro/scenes/02_shaman/shaman_cloth_02.b ndirs 0 nfiles 313
+DIR /pro/scenes/02_shaman/shaman_cloth_02.c ndirs 0 nfiles 368
+DIR /pro/scenes/02_shaman/shaman_cloth_02.e ndirs 0 nfiles 485
+DIR /pro/scenes/02_shaman/shaman_cloth_02.f ndirs 0 nfiles 561
+DIR /pro/scenes/02_shaman/shaman_cloth_02.g ndirs 0 nfiles 153
+DIR /pro/scenes/02_shaman/sintel_hair_02.b ndirs 0 nfiles 198
+DIR /pro/scenes/02_shaman/sintel_hair_02.c ndirs 0 nfiles 97
+DIR /pro/scenes/02_shaman/sintel_hair_02.d ndirs 0 nfiles 88
+DIR /pro/scenes/02_shaman/sintel_hair_02.e ndirs 0 nfiles 116
+DIR /pro/scenes/02_shaman/sintel_hair_02.f ndirs 0 nfiles 119
+DIR /pro/scenes/02_shaman/sintel_hair_02.g ndirs 0 nfiles 153
+DIR /pro/scenes/02_shaman/sintel_hair_02.h ndirs 0 nfiles 115
+DIR /pro/scenes/02_shaman/sintel_hair_02.i ndirs 0 nfiles 140
+DIR /pro/scenes/02_shaman/sintel_hair_02.k ndirs 0 nfiles 239
+DIR /pro/scenes/03.3_sleeping ndirs 14 nfiles 12
+DIR /pro/scenes/03.3_sleeping/blendcache_03.3a_comp ndirs 0 nfiles 898
+DIR /pro/scenes/03.3_sleeping/blendcache_03.3b_comp ndirs 0 nfiles 0
+DIR /pro/scenes/03.3_sleeping/blendcache_03.3c_comp ndirs 0 nfiles 112
+DIR /pro/scenes/03.3_sleeping/blendcache_03.3d_comp ndirs 0 nfiles 1233
+DIR /pro/scenes/03.3_sleeping/dragon_baby_03.3a ndirs 0 nfiles 248
+DIR /pro/scenes/03.3_sleeping/dragon_baby_03.3b ndirs 0 nfiles 184
+DIR /pro/scenes/03.3_sleeping/dragon_baby_03.3c ndirs 0 nfiles 203
+DIR /pro/scenes/03.3_sleeping/dragon_baby_03.3d ndirs 0 nfiles 221
+DIR /pro/scenes/03.3_sleeping/sculpt_data ndirs 0 nfiles 1
+DIR /pro/scenes/03.3_sleeping/sintel_hair_03.3a ndirs 0 nfiles 288
+DIR /pro/scenes/03.3_sleeping/sintel_hair_03.3aa ndirs 0 nfiles 1
+DIR /pro/scenes/03.3_sleeping/sintel_hair_03.3b ndirs 0 nfiles 185
+DIR /pro/scenes/03.3_sleeping/sintel_hair_03.3c ndirs 0 nfiles 204
+DIR /pro/scenes/03.3_sleeping/sintel_hair_03.3d ndirs 0 nfiles 222
+DIR /pro/scenes/03.4_chickenrun ndirs 15 nfiles 39
+DIR /pro/scenes/03.4_chickenrun/dragon_baby_03.4a ndirs 0 nfiles 67
+DIR /pro/scenes/03.4_chickenrun/dragon_baby_03.4b ndirs 0 nfiles 52
+DIR /pro/scenes/03.4_chickenrun/dragon_baby_03.4c ndirs 0 nfiles 82
+DIR /pro/scenes/03.4_chickenrun/dragon_baby_03.4l ndirs 0 nfiles 99
+DIR /pro/scenes/03.4_chickenrun/dragon_baby_03.4n ndirs 0 nfiles 153
+DIR /pro/scenes/03.4_chickenrun/effects ndirs 1 nfiles 3
+DIR /pro/scenes/03.4_chickenrun/effects/03.4l_fire ndirs 0 nfiles 69
+DIR /pro/scenes/03.4_chickenrun/sintel_hair_03.4b ndirs 0 nfiles 93
+DIR /pro/scenes/03.4_chickenrun/sintel_hair_03.4c ndirs 0 nfiles 83
+DIR /pro/scenes/03.4_chickenrun/sintel_hair_03.4e ndirs 0 nfiles 125
+DIR /pro/scenes/03.4_chickenrun/sintel_hair_03.4f ndirs 0 nfiles 140
+DIR /pro/scenes/03.4_chickenrun/sintel_hair_03.4g ndirs 0 nfiles 98
+DIR /pro/scenes/03.4_chickenrun/sintel_hair_03.4g_alt02 ndirs 0 nfiles 98
+DIR /pro/scenes/03.4_chickenrun/sintel_hair_03.4h ndirs 0 nfiles 190
+DIR /pro/scenes/03.4_chickenrun/sintel_hair_03.4i ndirs 0 nfiles 81
+DIR /pro/scenes/03.4_chickenrun/sintel_hair_03.4m ndirs 0 nfiles 133
+DIR /pro/scenes/08.4_realization ndirs 12 nfiles 30
+DIR /pro/scenes/08.4_realization/blendcache_08.4k ndirs 0 nfiles 102
+DIR /pro/scenes/08.4_realization/blendcache_08.4l ndirs 0 nfiles 339
+DIR /pro/scenes/08.4_realization/dragon_adult_08.4e ndirs 0 nfiles 112
+DIR /pro/scenes/08.4_realization/sintel_hair_08.4a ndirs 0 nfiles 159
+DIR /pro/scenes/08.4_realization/sintel_hair_08.4d ndirs 0 nfiles 88
+DIR /pro/scenes/08.4_realization/sintel_hair_08.4e ndirs 0 nfiles 113
+DIR /pro/scenes/08.4_realization/sintel_hair_08.4f ndirs 0 nfiles 116
+DIR /pro/scenes/08.4_realization/sintel_hair_08.4g ndirs 0 nfiles 88
+DIR /pro/scenes/08.4_realization/sintel_hair_08.4i ndirs 0 nfiles 156
+DIR /pro/scenes/08.4_realization/sintel_hair_08.4j ndirs 0 nfiles 254
+DIR /pro/scenes/08.4_realization/sintel_hair_08.4k ndirs 0 nfiles 223
+DIR /pro/scenes/08.4_realization/sintel_hair_08.4l ndirs 0 nfiles 148
+DIR /pro/scenes/08.5_cavecrumbles ndirs 8 nfiles 17
+DIR /pro/scenes/08.5_cavecrumbles/blendcache_08.5b ndirs 0 nfiles 66
+DIR /pro/scenes/08.5_cavecrumbles/blendcache_08.5c ndirs 0 nfiles 276
+DIR /pro/scenes/08.5_cavecrumbles/blendcache_08.5e ndirs 0 nfiles 962
+DIR /pro/scenes/08.5_cavecrumbles/blendcache_08.5f ndirs 0 nfiles 830
+DIR /pro/scenes/08.5_cavecrumbles/blendcache_08.5hi ndirs 0 nfiles 368
+DIR /pro/scenes/08.5_cavecrumbles/sintel_hair_08.5b ndirs 0 nfiles 76
+DIR /pro/scenes/08.5_cavecrumbles/sintel_hair_08.5e ndirs 0 nfiles 78
+DIR /pro/scenes/08.5_cavecrumbles/sintel_hair_08.5f ndirs 0 nfiles 128
+DIR /pro/scenes/09.1_sinkingin ndirs 7 nfiles 13
+DIR /pro/scenes/09.1_sinkingin/blendcache_09.1aa_comp ndirs 0 nfiles 304
+DIR /pro/scenes/09.1_sinkingin/sintel_hair_09.1a ndirs 0 nfiles 142
+DIR /pro/scenes/09.1_sinkingin/sintel_hair_09.1b ndirs 0 nfiles 339
+DIR /pro/scenes/09.1_sinkingin/sintel_hair_09.1c ndirs 0 nfiles 188
+DIR /pro/scenes/09.1_sinkingin/sintel_hair_09.1d ndirs 0 nfiles 287
+DIR /pro/scenes/09.1_sinkingin/sintel_hair_09.1e ndirs 0 nfiles 662
+DIR /pro/scenes/09.1_sinkingin/textures ndirs 0 nfiles 3
+DIR /pro/scenes/10.1_closingtitles ndirs 2 nfiles 13
+DIR /pro/scenes/10.1_closingtitles/fonts ndirs 0 nfiles 11
+DIR /pro/scenes/10.1_closingtitles/textures ndirs 3 nfiles 3
+DIR /pro/scenes/10.1_closingtitles/textures/logos ndirs 0 nfiles 6
+DIR /pro/scenes/10.1_closingtitles/textures/oldpaper ndirs 0 nfiles 28
+FILE study-dragon.jpg
+FILE study-dragon2.jpg
+FILE dragon-modelsheet.jpg
+FILE dragon-baby.jpg
+FILE dragon-adult.jpg
+DIR /pro/scenes/10.1_closingtitles/textures/tiles ndirs 0 nfiles 10
+FILE 10-dragon-cave-mid_007.png
+FILE 03-dragon-baby-screen_005.png
+DIR /pro/scenes/Posters ndirs 0 nfiles 5
+DIR /pro/scripts ndirs 5 nfiles 0
+DIR /pro/scripts/io ndirs 0 nfiles 2
+DIR /pro/scripts/modules ndirs 0 nfiles 2
+DIR /pro/scripts/op ndirs 1 nfiles 7
+DIR /pro/scripts/op/sequencer_utils ndirs 0 nfiles 5
+DIR /pro/scripts/ui ndirs 0 nfiles 11
+DIR /pro/scripts/utilities ndirs 0 nfiles 18
+DIR /pro/sets ndirs 0 nfiles 1
+DIR /res ndirs 0 nfiles 11

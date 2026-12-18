@@ -1,0 +1,30 @@
+/home/dormage/code/MMO3D2/tools/build_dragon_lair.py:307: DeprecationWarning: 'Material.use_nodes' is expected to be removed in Blender 6.0
+  mat.use_nodes = True
+INFO Draco is available, use library at /snap/blender/7998/lib/libbf_intern_draco_bridge.so
+INFO MeshOptimizer is available, use library at /snap/blender/7998/lib/libbf_intern_meshopt_bridge.so
+19:09:19 | INFO: Starting glTF 2.0 export
+19:09:19 | INFO: Extracting primitive: SM_CaveMesh
+19:09:19 | INFO: Primitives created: 1
+19:09:19 | INFO: Extracting primitive: SM_GlyphsMesh
+19:09:19 | INFO: Primitives created: 3
+19:09:19 | INFO: Extracting primitive: SM_GroundMesh
+19:09:19 | INFO: Primitives created: 1
+19:09:19 | INFO: Extracting primitive: SM_PortalMesh
+19:09:19 | INFO: Primitives created: 4
+19:09:19 | INFO: Extracting primitive: SM_PortalPropsMesh
+19:09:19 | INFO: Primitives created: 3
+19:09:19 | INFO: Extracting primitive: SM_PortalSurfaceMesh
+19:09:19 | INFO: Primitives created: 2
+19:09:19 | INFO: Extracting primitive: SM_PropsMesh
+19:09:19 | INFO: Primitives created: 5
+19:09:19 | INFO: Extracting primitive: SM_RocksMesh
+19:09:19 | INFO: Primitives created: 5
+19:09:19 | INFO: Finished glTF 2.0 export in 0.0939021110534668 s
+00:03.766  image.write      | ERROR OpenImageIO write failed: Could not open file "/home/dormage/.cache/thumbnails/large/blender_6_6ea16535125dfecde55606f6993fcea7.png.png"
+
+@@RESULT {"asset": "black dragon lair", "blend": "art/dragon_lair/DragonLair.blend", "glb": "assets/worlds/dragon_lair/dragon_lair.glb", "dimensions_m": {"x": 50.0, "y": 50.0, "z": 30.5}, "bbox_min": [-25.0, -25.0, -0.8], "bbox_max": [25.0, 25.0, 29.7], "triangles": 32666, "objects": {"SM_Ground": {"verts": 4225, "tris": 8192, "materials": ["Lair_Floor"]}, "SM_Cave": {"verts": 3001, "tris": 5880, "materials": ["Lair_Rock"]}, "SM_Portal": {"verts": 1008, "tris": 1896, "materials": ["Lair_Obsidian", "Lair_GlyphViolet", "Lair_GlyphCyan", "Lair_Rock"]}, "SM_Rocks": {"verts": 2622, "tris": 4712, "materials": ["Lair_Rock", "Lair_ShardBlue", "Lair_ShardPale", "Lair_ShardViolet", "Lair_Gold"]}, "SM_Props": {"verts": 5420, "tris": 9652, "materials": ["Lair_Rock", "Lair_Gold", "Lair_Bone", "Lair_ShardViolet", "Lair_ShardPale"]}, "SM_PortalProps": {"verts": 110, "tris": 200, "materials": ["Lair_ShardBlue", "Lair_ShardPale", "Lair_ShardViolet"]}, "SM_PortalSurface": {"verts": 321, "tris": 192, "materials": ["Lair_PortalSurface", "Lair_GlyphCyan"]}, "SM_Glyphs": {"verts": 3892, "tris": 1942, "materials": ["Lair_Obsidian", "Lair_GlyphViolet", "Lair_GlyphCyan"]}}, "materials": ["Lair_Bone", "Lair_Floor", "Lair_GlyphCyan", "Lair_GlyphViolet", "Lair_Gold", "Lair_Obsidian", "Lair_PortalSurface", "Lair_Rock", "Lair_ShardBlue", "Lair_ShardPale", "Lair_ShardViolet"], "portal": {"center_y": -18.7, "center_z": 4.0, "radius_outer": 4.35, "radius_inner": 3.1, "spawn_godot_z": 12.5, "spawn_blender_y": -12.5}, "glb_bytes": 3144940}
+Info: Saved as "DragonLair.blend"
+@@SAVED /home/dormage/code/MMO3D2/art/dragon_lair/DragonLair.blend
+Blender 5.3.0 (hash 02f0899d78e3 built 2026-11-10 01:31:18)
+
+Blender quit

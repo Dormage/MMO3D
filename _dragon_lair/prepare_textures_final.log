@@ -1,0 +1,10 @@
+WROTE scales (2048, 2048, 3)
+WROTE scales_normal (2048, 2048, 3)
+WROTE plate (1024, 1024, 3)
+WROTE plate_normal (1024, 1024, 3)
+WROTE membrane (2048, 2048, 3)
+WROTE membrane_normal (2048, 2048, 3)
+WROTE horn (1024, 1024, 3)
+WROTE horn_normal (1024, 1024, 3)
+WROTE eyeViolet (1024, 1024, 3)
+DONE /home/dormage/code/MMO3D2/art/black_dragon/v2/textures

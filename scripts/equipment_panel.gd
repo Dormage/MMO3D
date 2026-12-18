@@ -169,6 +169,7 @@ func _refresh() -> void:
 	var main: Array = worn.main_hand
 	toggle.text = "I    " + String(catalog[main[0]].tiers[str(main[1])].name)
 	toggle.icon = _icon(main[0])
+	toggle.set_meta("inspect_item",{"key":main[0],"tier":main[1]})
 	toggle.expand_icon = true
 	toggle.add_theme_constant_override("icon_max_width", 32)
 	toggle.add_theme_font_size_override("font_size", 14)
@@ -177,7 +178,7 @@ func _refresh() -> void:
 		var id: String = SLOTS.keys()[button.get_index()]
 		var equipped: Array = worn.get(id, [])
 		button.icon = null if equipped.is_empty() else _icon(equipped[0])
-		button.tooltip_text = "" if equipped.is_empty() else _description(equipped[0], equipped[1])
+		button.set_meta("inspect_item",{} if equipped.is_empty() else {"key":equipped[0],"tier":equipped[1]})
 		button.text = SLOTS[id] + (" +" if not equipped.is_empty() and button.icon == null else "")
 		button.add_theme_stylebox_override("normal", _box(Color("#314254") if slot == id else Color("#1a2939"), GOLD if slot == id else Color("#425065"), 5))
 	for button: Button in tiers.get_children():
@@ -199,7 +200,7 @@ func _refresh() -> void:
 		button.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		button.add_theme_constant_override("icon_max_width", 46)
 		button.texture_filter = Control.TEXTURE_FILTER_NEAREST
-		button.tooltip_text = _description(key, tier)
+		button.set_meta("inspect_item",{"key":key,"tier":tier})
 		var selected: bool = worn.get(slot, []) == [key, tier]
 		button.add_theme_stylebox_override("normal", _box(Color("#34485b") if selected else Color("#1a2939"), Gear.Aura.COLORS[tier - 1] if selected else Color("#425065"), 4))
 		button.disabled = blocked

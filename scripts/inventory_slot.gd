@@ -91,11 +91,11 @@ func display(value: Dictionary, selected: bool, locked: bool) -> void:
 		elif item.count > 1:
 			count.text = "×%d" % item.count
 			count.position.y = size.x-24
+	set_meta("inspect_item",item if state == State.OCCUPIED else {})
 	tooltip_text = ""
 	if locked:
 		tooltip_text = "Off hand locked · Equip a one-handed weapon"
-	elif not item.is_empty():
-		tooltip_text = "T%d  %s" % [tier,panel.client.catalog.title(item)]
+
 	if old_state != state or previous != item.get("uid",0):
 		_animate()
 	queue_redraw()

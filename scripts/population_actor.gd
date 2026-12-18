@@ -65,6 +65,8 @@ const Frost = preload("res://scripts/rimefang_frost.gd")
 var frost: Frost
 const Strike = preload("res://scripts/monster_strike.gd")
 var strike: Strike
+const BossMotion := preload("res://scripts/boss_motion.gd")
+var boss_motion: BossMotion
 var spawn_pool: Array[Vector3] = []
 var respawn_seconds := 15.0
 var base_health := 60
@@ -126,6 +128,8 @@ func _ready() -> void:
 		process_mode = Node.PROCESS_MODE_DISABLED
 		return
 	_island = is_in_group("island_enemies")
+	if not is_in_group("server_monsters"):
+		add_to_group("distance_simulated")
 	_rng.randomize()
 	add_to_group("population")
 	_home = global_position
@@ -175,7 +179,16 @@ func _load_model() -> void:
 			attack_reach = 8.
 			attack_interval = 3.6
 			attack_damage = 92 if species=="veyl" else 98
-			if species=="vorrakh": attack_damage = 106
+			if species=="vorrakh":
+				attack_damage = 106
+				# The imported first surface omits the GLB's painted basalt colors.
+				for part: MeshInstance3D in node.find_children("*","MeshInstance3D",true,false):
+					for i in part.mesh.get_surface_count():
+						var stone := part.get_active_material(i) as StandardMaterial3D
+						if stone and stone.resource_name=="Volcanic breccia" and not stone.vertex_color_use_as_albedo:
+							var painted := stone.duplicate() as StandardMaterial3D
+							painted.vertex_color_use_as_albedo = true
+							part.set_surface_override_material(i,painted)
 		"ossivar":
 			var soul := ShaderMaterial.new()
 			soul.shader = preload("res://shaders/ossivar_soul.gdshader")
@@ -350,8 +363,19 @@ func _load_model() -> void:
 	# Character Soldier only ships a run take; use it as locomotion.
 	if _clips["walk"] == "":
 		_clips["walk"] = _clips["run"]
-	if species in ["kharoz","veyl","vorrakh"]:
+	if species=="prismarch":
+		preload("res://scripts/prismarch_motion.gd").install(_player,node.find_children("*","Skeleton3D",true,false)[0])
+		_clips.attack = "Prism/Cross"
+		_clips.nova = "Prism/Slam"
+	elif species in ["kharoz","veyl","vorrakh","azure_dragon","rimefang"]:
 		_clips.nova = _pick(names,["nova"])
+	elif species in ["eclipse_seraph","ossivar"]:
+		_clips.nova = _clips.attack
+	if BossMotion.FINISH.has(species):
+		var contact: float = 1./attack_duration if frost else Strike.MOVES[species][3]
+		boss_motion = BossMotion.new(species,node,_player,_clips,contact)
+	if Strike.MOVES.has(species):
+		preload("res://scripts/creature_motion.gd").install(species,node,_player,_clips,Strike.MOVES[species][3])
 	_loop(_clips["walk"])
 	_loop(_clips["run"])
 	_loop(_clips["idle"])
@@ -628,13 +652,14 @@ func debug_state() -> String:
 		is_on_floor()]
 
 
-func combat_pose(role: String, duration: float) -> void:
+func combat_pose(role: String, duration: float, sampled := false) -> void:
 	velocity.x = 0.0
 	velocity.z = 0.0
 	_emote_time = duration
 	var clip: String = _clips.get(role, "")
 	if not clip.is_empty():
-		_player.play(clip, 0.07)
+		# Strike and frost seek to the combat clock, including through recovery.
+		_player.play(clip, 0.07, 0.0 if sampled else 1.0)
 	else:
 		_play_idle()
 

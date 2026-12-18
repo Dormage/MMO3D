@@ -1,0 +1,72 @@
+00:00.831  blend            | Read blend: "/home/dormage/code/MMO3D2/art/black_dragon/v2/BlackDragon_v2.blend"
+ZERO_UV_BY_MAT {'BD2_Scales': 339, 'BD2_Horn': 1014, 'BD2_Claw': 7600, 'BD2_Tooth': 4032, 'BD2_Tongue': 448, 'BD2_Glow': 540}
+TOTAL_BY_MAT {'BD2_Scales': 39160, 'BD2_Plates': 4960, 'BD2_Membrane': 2684, 'BD2_Horn': 27590, 'BD2_Claw': 7600, 'BD2_Tooth': 4032, 'BD2_Tongue': 448, 'BD2_Eye': 2128, 'BD2_Glow': 540}
+ZERO_EXAMPLES [('BD2_Scales', (-0.66, 0.9, 0.52)), ('BD2_Scales', (-0.58, 0.92, 0.5)), ('BD2_Scales', (-0.58, 0.92, 0.49)), ('BD2_Scales', (-0.55, 0.91, 0.5)), ('BD2_Scales', (-0.56, 0.91, 0.49)), ('BD2_Scales', (-0.64, 0.91, 0.54)), ('BD2_Scales', (-0.63, 0.91, 0.53)), ('BD2_Scales', (-0.61, 0.91, 0.54)), ('BD2_Scales', (-0.6, 0.92, 0.52)), ('BD2_Scales', (-0.57, 0.91, 0.53))]
+ISLAND56 verts 56 center (0.09, -6.3, 7.04) faces 96 mats {'BD2_Tooth': 288}
+ISLAND56 verts 56 center (-0.09, -6.3, 7.04) faces 96 mats {'BD2_Tooth': 288}
+ISLAND56 verts 56 center (0.12, -6.16, 7.01) faces 96 mats {'BD2_Tooth': 288}
+ISLAND56 verts 56 center (-0.12, -6.16, 7.01) faces 96 mats {'BD2_Tooth': 288}
+ISLAND56 verts 56 center (0.13, -6.09, 7.08) faces 96 mats {'BD2_Tooth': 288}
+ISLAND56 verts 56 center (-0.13, -6.09, 7.08) faces 96 mats {'BD2_Tooth': 288}
+ISLAND56 verts 56 center (0.14, -6.0, 7.13) faces 96 mats {'BD2_Tooth': 288}
+ISLAND56 verts 56 center (-0.14, -6.0, 7.13) faces 96 mats {'BD2_Tooth': 288}
+ISLAND56 verts 56 center (0.16, -5.88, 7.13) faces 96 mats {'BD2_Tooth': 288}
+ISLAND56 verts 56 center (-0.16, -5.88, 7.13) faces 96 mats {'BD2_Tooth': 288}
+ISLAND56 verts 56 center (0.17, -5.79, 7.17) faces 96 mats {'BD2_Tooth': 288}
+ISLAND56 verts 56 center (-0.17, -5.79, 7.17) faces 96 mats {'BD2_Tooth': 288}
+ISLAND56 verts 56 center (0.18, -5.71, 7.22) faces 96 mats {'BD2_Tooth': 288}
+ISLAND56 verts 56 center (-0.18, -5.71, 7.22) faces 96 mats {'BD2_Tooth': 288}
+ISLAND56 verts 56 center (0.2, -5.6, 7.24) faces 96 mats {'BD2_Tooth': 288}
+ISLAND56 verts 56 center (-0.2, -5.6, 7.24) faces 96 mats {'BD2_Tooth': 288}
+ISLAND56 verts 56 center (0.21, -5.5, 7.27) faces 96 mats {'BD2_Tooth': 288}
+ISLAND56 verts 56 center (-0.21, -5.5, 7.27) faces 96 mats {'BD2_Tooth': 288}
+ISLAND56 verts 56 center (0.22, -5.41, 7.31) faces 96 mats {'BD2_Tooth': 288}
+ISLAND56 verts 56 center (-0.22, -5.41, 7.31) faces 96 mats {'BD2_Tooth': 288}
+ISLAND56 verts 56 center (0.23, -5.31, 7.33) faces 96 mats {'BD2_Tooth': 288}
+ISLAND56 verts 56 center (-0.23, -5.31, 7.33) faces 96 mats {'BD2_Tooth': 288}
+ISLAND56 verts 56 center (0.08, -6.13, 6.7) faces 96 mats {'BD2_Tooth': 288}
+ISLAND56 verts 56 center (-0.08, -6.13, 6.7) faces 96 mats {'BD2_Tooth': 288}
+ISLAND56 verts 56 center (0.11, -6.05, 6.8) faces 96 mats {'BD2_Tooth': 288}
+ISLAND56 verts 56 center (-0.11, -6.05, 6.8) faces 96 mats {'BD2_Tooth': 288}
+ISLAND56 verts 56 center (0.13, -5.93, 6.82) faces 96 mats {'BD2_Tooth': 288}
+ISLAND56 verts 56 center (-0.13, -5.93, 6.82) faces 96 mats {'BD2_Tooth': 288}
+ISLAND56 verts 56 center (0.16, -5.84, 6.88) faces 96 mats {'BD2_Tooth': 288}
+ISLAND56 verts 56 center (-0.16, -5.84, 6.88) faces 96 mats {'BD2_Tooth': 288}
+ISLAND56 verts 56 center (0.19, -5.75, 6.95) faces 96 mats {'BD2_Tooth': 288}
+ISLAND56 verts 56 center (-0.19, -5.75, 6.95) faces 96 mats {'BD2_Tooth': 288}
+ISLAND56 verts 56 center (0.19, -5.64, 7.0) faces 96 mats {'BD2_Tooth': 288}
+ISLAND56 verts 56 center (-0.19, -5.64, 7.0) faces 96 mats {'BD2_Tooth': 288}
+ISLAND56 verts 56 center (0.19, -5.55, 7.05) faces 96 mats {'BD2_Tooth': 288}
+ISLAND56 verts 56 center (-0.19, -5.55, 7.05) faces 96 mats {'BD2_Tooth': 288}
+ISLAND56 verts 56 center (0.19, -5.45, 7.11) faces 96 mats {'BD2_Tooth': 288}
+ISLAND56 verts 56 center (-0.19, -5.45, 7.11) faces 96 mats {'BD2_Tooth': 288}
+ISLAND56 verts 56 center (0.19, -5.35, 7.17) faces 96 mats {'BD2_Tooth': 288}
+ISLAND56 verts 56 center (-0.19, -5.35, 7.17) faces 96 mats {'BD2_Tooth': 288}
+ISLAND56 verts 56 center (0.19, -5.26, 7.23) faces 96 mats {'BD2_Tooth': 288}
+ISLAND56 verts 56 center (-0.19, -5.26, 7.23) faces 96 mats {'BD2_Tooth': 288}
+NONMANIFOLD 7 [(3, (0.12, -2.2, 3.02), (0.12, -2.19, 3.03)), (4, (-0.39, 0.07, 1.21), (-0.38, 0.07, 1.22)), (4, (-0.75, -0.83, 0.04), (-0.75, -0.83, 0.04)), (4, (0.06, -2.28, 3.08), (0.06, -2.28, 3.08)), (3, (0.58, -0.88, 0.04), (0.58, -0.88, 0.04)), (3, (0.39, 0.07, 1.21), (0.4, 0.07, 1.21)), (3, (-0.04, -2.52, 2.84), (-0.04, -2.52, 2.84))]
+INCONSISTENT_DIRECTED 35
+  edge (9080, 9034) faces [(15112, 'BD2_Scales', (-0.4, 0.07, 1.22)), (16171, 'BD2_Scales', (-0.4, 0.07, 1.22))]
+  edge (9084, 9082) faces [(15113, 'BD2_Scales', (-0.41, 0.07, 1.24)), (16252, 'BD2_Scales', (-0.41, 0.07, 1.24))]
+  edge (9099, 9053) faces [(15121, 'BD2_Scales', (0.4, 0.07, 1.24)), (16274, 'BD2_Scales', (0.4, 0.07, 1.24))]
+  edge (9680, 9034) faces [(16168, 'BD2_Scales', (-0.38, 0.07, 1.22)), (16174, 'BD2_Scales', (-0.38, 0.07, 1.22))]
+  edge (9034, 9680) faces [(16171, 'BD2_Scales', (-0.39, 0.07, 1.21)), (16257, 'BD2_Scales', (-0.39, 0.07, 1.21))]
+  edge (9056, 9690) faces [(16195, 'BD2_Scales', (0.38, 0.07, 1.21)), (16196, 'BD2_Scales', (0.38, 0.07, 1.21))]
+  edge (9053, 9689) faces [(16205, 'BD2_Scales', (0.39, 0.07, 1.21)), (16274, 'BD2_Scales', (0.39, 0.07, 1.21))]
+  edge (9082, 9711) faces [(16252, 'BD2_Scales', (-0.4, 0.07, 1.22)), (16253, 'BD2_Scales', (-0.4, 0.07, 1.22))]
+  edge (9711, 9084) faces [(16252, 'BD2_Scales', (-0.41, 0.07, 1.24)), (16254, 'BD2_Scales', (-0.41, 0.07, 1.24))]
+  edge (9713, 9081) faces [(16258, 'BD2_Scales', (-0.41, 0.07, 1.24)), (16259, 'BD2_Scales', (-0.41, 0.07, 1.24))]
+  edge (9714, 9713) faces [(16259, 'BD2_Scales', (-0.41, 0.07, 1.24)), (16261, 'BD2_Scales', (-0.41, 0.07, 1.24))]
+  edge (10230, 10232) faces [(17251, 'BD2_Scales', (-0.59, -0.06, 1.02)), (17264, 'BD2_Scales', (-0.59, -0.06, 1.02))]
+  edge (14755, 14757) faces [(24045, 'BD2_Scales', (-0.75, -0.83, 0.04)), (24062, 'BD2_Scales', (-0.75, -0.83, 0.04)), (24094, 'BD2_Scales', (-0.75, -0.83, 0.04))]
+  edge (14757, 14780) faces [(24062, 'BD2_Scales', (-0.75, -0.83, 0.04)), (24063, 'BD2_Scales', (-0.75, -0.83, 0.04))]
+  edge (15540, 15541) faces [(25032, 'BD2_Scales', (0.58, -0.88, 0.04)), (25040, 'BD2_Scales', (0.58, -0.88, 0.04))]
+  edge (15541, 15539) faces [(25032, 'BD2_Scales', (0.58, -0.88, 0.04)), (25039, 'BD2_Scales', (0.58, -0.88, 0.04))]
+  edge (19848, 19849) faces [(31408, 'BD2_Scales', (-0.11, -2.19, 3.01)), (31409, 'BD2_Scales', (-0.11, -2.19, 3.01))]
+  edge (19850, 19848) faces [(31408, 'BD2_Scales', (-0.12, -2.18, 3.02)), (31411, 'BD2_Scales', (-0.12, -2.18, 3.02))]
+  edge (20821, 20819) faces [(32764, 'BD2_Scales', (-0.11, -2.2, 3.01)), (32765, 'BD2_Scales', (-0.11, -2.2, 3.01))]
+  edge (20853, 20854) faces [(32790, 'BD2_Scales', (-0.1, -2.21, 3.0)), (32791, 'BD2_Scales', (-0.1, -2.21, 3.0))]
+ISLANDS 810 VERTMAX 4639
+Blender 5.3.0 (hash 02f0899d78e3 built 2026-11-10 01:31:18)
+
+Blender quit

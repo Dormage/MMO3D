@@ -1,0 +1,7 @@
+REMOTE https://archive.org/download/sintel-dvd/Sintel_DATA.iso size 8000569344
+FETCH block 0 bytes 8388608 time 21.6 status 206
+RR True JOLIET True
+--- joliet
+ERR joliet PyCdlibInvalidInput Could not find path
+--- rr
+ERR rr PyCdlibInvalidInput Could not find path

@@ -1,0 +1,13 @@
+00:00.859  blend            | Read blend: "/home/dormage/code/MMO3D2/art/black_dragon/brood/BlackDragonBrood.blend"
+Blender 5.3.0 (hash 02f0899d78e3 built 2026-11-10 01:31:18)
+00:16.693  render           | Saved: '/home/dormage/code/MMO3D2/art/black_dragon/brood/renders/Brood_preview_group.png'
+RENDERED group /home/dormage/code/MMO3D2/art/black_dragon/brood/renders/Brood_preview_group.png seconds 15.6
+00:21.343  render           | Saved: '/home/dormage/code/MMO3D2/art/black_dragon/brood/renders/Brood_preview_frost.png'
+RENDERED frost /home/dormage/code/MMO3D2/art/black_dragon/brood/renders/Brood_preview_frost.png seconds 4.6
+00:26.038  render           | Saved: '/home/dormage/code/MMO3D2/art/black_dragon/brood/renders/Brood_preview_fire.png'
+RENDERED fire /home/dormage/code/MMO3D2/art/black_dragon/brood/renders/Brood_preview_fire.png seconds 4.7
+00:30.968  render           | Saved: '/home/dormage/code/MMO3D2/art/black_dragon/brood/renders/Brood_preview_thunder.png'
+RENDERED thunder /home/dormage/code/MMO3D2/art/black_dragon/brood/renders/Brood_preview_thunder.png seconds 4.9
+RENDER_OK /home/dormage/code/MMO3D2/art/black_dragon/brood/renders
+
+Blender quit

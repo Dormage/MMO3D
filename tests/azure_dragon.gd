@@ -1,6 +1,6 @@
 extends Node3D
-## F6 in azure_dragon.tscn. Drag to orbit, wheel to zoom, 1–6 to change clips.
-const CLIPS := ["Idle", "Walk", "Run", "Attack", "Hit", "Death"]
+## F6 in azure_dragon.tscn. Drag to orbit, wheel to zoom, 1–7 to change clips.
+const CLIPS := ["Idle", "Walk", "Run", "Attack", "Hit", "Death", "Nova"]
 var cam := Camera3D.new()
 var angle := 0.92
 var pitch := 0.21
@@ -46,7 +46,7 @@ func _orbit() -> void:
 	cam.look_at_from_position(center+Vector3(sin(angle)*cos(pitch),sin(pitch),cos(angle)*cos(pitch))*dist,center)
 
 func _input(e: InputEvent) -> void:
-	if e is InputEventKey and e.pressed and not e.echo and e.keycode in range(KEY_1,KEY_6+1):
+	if e is InputEventKey and e.pressed and not e.echo and e.keycode in range(KEY_1,KEY_7+1):
 		anim.stop()
 		anim.play(CLIPS[e.keycode-KEY_1])
 	if e is InputEventMouseMotion and e.button_mask & MOUSE_BUTTON_MASK_LEFT:

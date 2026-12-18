@@ -1,0 +1,42 @@
+{
+  "palette": "obsidian with blue-violet highlight drift",
+  "source": "Shadow Dragon by vinish.dev (CC BY 4.0), 4x Real-ESRGAN upscale",
+  "sets": {
+    "scales": {
+      "size": 2048,
+      "source_seams": {
+        "h_seam": 0.0029782874044030905,
+        "v_seam": 0.008780952543020248,
+        "h_typ": 0.009364021010696888,
+        "v_typ": 0.007900041528046131
+      }
+    },
+    "plate": {
+      "size": 1024,
+      "source_seams": {
+        "h_seam": 0.005153898615390062,
+        "v_seam": 0.006389322690665722,
+        "h_typ": 0.0051448531448841095,
+        "v_typ": 0.018488839268684387
+      }
+    },
+    "membrane": {
+      "size": 2048,
+      "source_seams": {
+        "h_seam": 0.0027750246226787567,
+        "v_seam": 0.0035392441786825657,
+        "h_typ": 0.00670279236510396,
+        "v_typ": 0.006522230803966522
+      }
+    },
+    "horn": {
+      "size": 1024,
+      "source_seams": {
+        "h_seam": 0.005922670476138592,
+        "v_seam": 0.153746098279953,
+        "h_typ": 0.004958280362188816,
+        "v_typ": 0.017025236040353775
+      }
+    }
+  }
+}

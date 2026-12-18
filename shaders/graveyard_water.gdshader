@@ -2,6 +2,8 @@ shader_type spatial;
 render_mode unshaded, cull_disabled, depth_draw_never;
 #include "res://shaders/depth_compat.gdshaderinc"
 uniform sampler2D depth_tex : hint_depth_texture, filter_nearest;
+uniform sampler2D grain : filter_linear_mipmap, repeat_enable;
+uniform sampler2D field : filter_linear_mipmap, repeat_disable;
 uniform sampler2D vapor : filter_linear_mipmap, repeat_enable;
 uniform vec4 water_color : source_color;
 uniform vec4 water_glow_color : source_color;
@@ -35,16 +37,22 @@ float bubbles(vec2 pos) {
 void fragment() {
 	vec4 view = INV_PROJECTION_MATRIX * vec4(depth_to_ndc(SCREEN_UV, texture(depth_tex, SCREEN_UV).r), 1.0);
 	float depth = max(0.0, VERTEX.z - view.z / view.w);
-	float v = texture(vapor, w.xz * 0.06 + TIME * vec2(0.007, -0.009)).r;
-	float r = texture(vapor, w.zx * 0.16 - TIME * 0.012).r;
-	float band = depth + 0.23 * (v - 0.45);
-	float shallows = 1.0 - smoothstep(0.0, 1.35, band);
-	float rim = 1.0 - smoothstep(0.015, 0.12, abs(band - 0.08));
-	float swirls = smoothstep(0.30, 0.83, v * 0.62 + r * 0.38);
-	float foam = water_bubble_strength * bubbles(w.xz);
-	// Unshaded colour stays luminous under the Graveyard's low exposure.
-	vec3 glow = water_glow_color.rgb * water_glow_strength;
-	ALBEDO = water_color.rgb * (0.52 + v) + glow * (0.15 + 0.68 * swirls + 0.52 * shallows)
-			+ (glow + vec3(0.2, 0.24, 0.05)) * (0.74 * rim + 0.94 * foam);
-	ALPHA = 0.92;
+	vec2 p = w.xz;
+	vec2 drift = texture(vapor,p*.057+TIME*vec2(.007,-.009)).rg-.5;
+	float v = texture(vapor,p*.095+drift*.29-TIME*vec2(.004,.012)).r;
+	float r = texture(vapor,p.yx*.25+drift*.14+TIME*.008).r;
+	float veins = texture(grain,p*.084+drift*.12+TIME*.004).b;
+	float distance_in = (texture(field,(p+128.)/256.).g-.51)*11.;
+	float band = min(depth*1.6,distance_in)+.46*(r-.5);
+	float fringe = 1.-smoothstep(.06,1.56,abs(band));
+	float rim = 1.-smoothstep(.03,.16,abs(band-.22));
+	float wave = sin(11.*band-TIME*1.9+r*2.);
+	float eddy = smoothstep(.34,.84,v*.65+r*.35);
+	float foam = water_bubble_strength*bubbles(p);
+	vec3 glow=water_glow_color.rgb*water_glow_strength;
+	vec3 deep=vec3(.006,.049,.048)+water_color.rgb*(.43+.75*v);
+	vec3 current=mix(deep,glow*vec3(.56,.64,.41),eddy*.87);
+	current+=glow*(veins*(.08+eddy*.5)+fringe*(.21+.068*wave));
+	ALBEDO=current+(glow+vec3(.27,.16,.047))*(rim*.47+foam*.84);
+	ALPHA=.94;
 }

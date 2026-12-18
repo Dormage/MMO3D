@@ -1,0 +1,50 @@
+00:00.814  blend            | Read blend: "/home/dormage/code/MMO3D2/art/dragon_lair/DragonLair.blend"
+DEGEN SM_Cave 0 []
+UVZERO SM_Cave 0 []
+DEGEN SM_Glyphs 0 []
+UVZERO SM_Glyphs 0 []
+DEGEN SM_Ground 0 []
+UVZERO SM_Ground 0 []
+DEGEN SM_Portal 0 []
+UVZERO SM_Portal 0 []
+DEGEN SM_PortalProps 0 []
+UVZERO SM_PortalProps 0 []
+DEGEN SM_PortalSurface 0 []
+UVZERO SM_PortalSurface 0 []
+DEGEN SM_Props 0 []
+UVZERO SM_Props 0 []
+DEGEN SM_Rocks 40 [('Lair_Gold', (9.009, 14.417, 1.447)), ('Lair_Gold', (9.009, 14.417, 1.451)), ('Lair_Gold', (9.009, 14.417, 1.451)), ('Lair_Gold', (9.009, 14.417, 1.444)), ('Lair_Gold', (9.009, 14.417, 1.45)), ('Lair_Gold', (9.009, 14.417, 1.446))]
+UVZERO SM_Rocks 40 [('Lair_Gold', (9.009, 14.417, 1.447), 0.0), ('Lair_Gold', (9.009, 14.417, 1.451), 0.0), ('Lair_Gold', (9.009, 14.417, 1.451), 0.0), ('Lair_Gold', (9.009, 14.417, 1.444), 0.0), ('Lair_Gold', (9.009, 14.417, 1.45), 0.0), ('Lair_Gold', (9.009, 14.417, 1.446), 0.0)]
+ZFPAIRCOUNT SM_Cave 0 {}
+ZPAIR SM_Glyphs mats Lair_GlyphViolet | Lair_GlyphViolet center (-11.405, -4.7, 0.032) n (0.0, -0.0, 1.0) isl 691 694
+ZPAIR SM_Glyphs mats Lair_GlyphCyan | Lair_GlyphCyan center (9.78, -7.519, 0.032) n (0.0, 0.0, 1.0) isl 717 720
+ZPAIR SM_Glyphs mats Lair_GlyphViolet | Lair_GlyphViolet center (-11.405, 4.7, 0.032) n (0.0, -0.0, 1.0) isl 681 684
+ZPAIR SM_Glyphs mats Lair_GlyphViolet | Lair_GlyphViolet center (9.78, 7.519, 0.032) n (0.0, 0.0, 1.0) isl 654 657
+ZPAIR SM_Glyphs mats Lair_GlyphCyan | Lair_GlyphCyan center (-9.793, 7.486, 0.032) n (0.0, -0.0, 1.0) isl 680 677
+ZPAIR SM_Glyphs mats Lair_GlyphCyan | Lair_GlyphCyan center (-9.78, 7.519, 0.032) n (0.0, -0.0, 1.0) isl 677 680
+ZFPAIRCOUNT SM_Glyphs 10 {('Lair_GlyphViolet', 'Lair_GlyphViolet'): 5, ('Lair_GlyphCyan', 'Lair_GlyphCyan'): 5}
+ZFPAIRCOUNT SM_Ground 0 {}
+ZPAIR SM_Portal mats Lair_GlyphViolet | Lair_GlyphViolet center (3.792, -18.045, 4.0) n (-0.0, 1.0, -0.0) isl 3 2
+ZPAIR SM_Portal mats Lair_GlyphCyan | Lair_GlyphCyan center (-3.268, -18.105, 5.74) n (0.0, -1.0, 0.0) isl 15 18
+ZPAIR SM_Portal mats Lair_Rock | Lair_Obsidian center (-2.625, -17.15, 0.245) n (0.0, 1.0, -0.0) isl 28 29
+ZPAIR SM_Portal mats Lair_GlyphViolet | Lair_GlyphViolet center (3.683, -18.105, 4.041) n (0.0, -1.0, 0.0) isl 1 2
+ZPAIR SM_Portal mats Lair_GlyphViolet | Lair_GlyphViolet center (3.683, -18.105, 3.941) n (0.0, -1.0, 0.0) isl 1 3
+ZPAIR SM_Portal mats Lair_GlyphCyan | Lair_GlyphCyan center (3.219, -18.105, 5.917) n (-0.0, -1.0, 0.0) isl 4 5
+ZPAIR SM_Portal mats Lair_GlyphCyan | Lair_GlyphCyan center (-3.268, -18.045, 5.74) n (0.0, 1.0, 0.0) isl 15 18
+ZPAIR SM_Portal mats Lair_Obsidian | Lair_Rock center (-0.992, -19.15, 0.358) n (0.0, -1.0, 0.0) isl 29 28
+ZPAIR SM_Portal mats Lair_Rock | Lair_Obsidian center (-0.775, -19.15, 0.475) n (0.0, -1.0, 0.0) isl 28 29
+ZPAIR SM_Portal mats Lair_Rock | Lair_Obsidian center (2.625, -19.15, 0.475) n (0.0, -1.0, 0.0) isl 28 30
+ZPAIR SM_Portal mats Lair_Obsidian | Lair_Rock center (-0.992, -17.15, 0.358) n (0.0, 1.0, -0.0) isl 29 28
+ZPAIR SM_Portal mats Lair_Obsidian | Lair_Rock center (2.408, -19.15, 0.358) n (0.0, -1.0, 0.0) isl 30 28
+ZFPAIRCOUNT SM_Portal 69 {('Lair_GlyphViolet', 'Lair_GlyphViolet'): 28, ('Lair_GlyphCyan', 'Lair_GlyphCyan'): 31, ('Lair_Rock', 'Lair_Obsidian'): 6, ('Lair_Obsidian', 'Lair_Rock'): 4}
+ZFPAIRCOUNT SM_PortalProps 0 {}
+ZFPAIRCOUNT SM_PortalSurface 0 {}
+ZPAIR SM_Props mats Lair_Gold | Lair_Gold center (8.601, 14.083, 0.756) n (-0.03, -0.08, 1.0) isl 34 54
+ZPAIR SM_Props mats Lair_Gold | Lair_Gold center (7.742, 12.478, 0.096) n (0.06, -0.02, 1.0) isl 35 144
+ZPAIR SM_Props mats Lair_Gold | Lair_Gold center (8.566, 14.888, 0.1) n (-0.04, -0.06, 1.0) isl 71 147
+ZFPAIRCOUNT SM_Props 12 {('Lair_Gold', 'Lair_Gold'): 12}
+ZPAIR SM_Rocks mats Lair_ShardBlue | Lair_ShardBlue center (-12.44, -13.152, 0.541) n (0.2, -0.13, -0.97) isl 62 63
+ZFPAIRCOUNT SM_Rocks 1 {('Lair_ShardBlue', 'Lair_ShardBlue'): 1}
+Blender 5.3.0 (hash 02f0899d78e3 built 2026-11-10 01:31:18)
+
+Blender quit

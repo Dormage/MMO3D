@@ -1,5 +1,65 @@
 extends SceneTree
 
+const AREA_ATTACKS := {
+	"prismarch":["faultline_crown",5.], "azure_dragon":["tempest_break",6.],
+	"eclipse_seraph":["crown_of_totality",6.], "ossivar":["bone_cathedral",7.],
+	"kharoz":["eclipse_nova",6.], "vorrakh":["eclipse_nova",6.],
+	"veyl":["shared_tithe",6.], "vesperion":["vesperion",4.25],
+	"rimefang":["winters_maw",5.],
+}
+
+func _check_area(mob: PopulationActor, hero: Node3D) -> bool:
+	var attack: Array = AREA_ATTACKS[mob.species]
+	var reach: float = mob.body_radius + attack[1]
+	# A live server may tune an item differently from the offline default.
+	var cast: Dictionary = preload("res://scripts/server_port.gd").integers(
+		JSON.parse_string('{"start":10,"end":210,"reach":6.287}'))
+	cast.key = attack[0]
+	if cast.start is not int or not is_equal_approx(cast.reach,6.287):
+		return false
+	var fx = mob.strike
+	var chime := mob.species == "vesperion"
+	if mob.frost:
+		mob.frost.sample(160,cast)
+	else:
+		fx.begin(cast.start,cast.end,hero,cast.key,cast.reach)
+		fx.sample(160)
+		if fx.role != ("attack" if chime else "nova"):
+			return false
+	var seal = mob.frost.get_child(0) if mob.frost else fx.seal
+	var scale_factor := .89 if chime else 1.
+	if mob.species != "prismarch":
+		var expected := "Boss/attack" if chime else "Boss/nova"
+		if mob.species in ["azure_dragon","rimefang"]:
+			expected = "Nova"
+		if mob._player.current_animation != expected:
+			return false
+		if mob.boss_motion.accents.size() != 2:
+			return false
+		for mat in mob.boss_motion.accents:
+			if mat.get_shader_parameter("pulse").y <= 0.:
+				return false
+	if not is_equal_approx(seal.scale.x*scale_factor,6.287):
+		return false
+	# Drop an entire windup. A late impact must not reuse the previous reach.
+	if mob.frost:
+		mob.frost.stop_cast()
+		mob.frost.release(490,true)
+		mob.frost.sample(495,{})
+		mob.frost.stop_cast()
+	else:
+		fx.stop_cast()
+		fx.release(490,hero,cast.key)
+		fx.sample(495)
+		fx.stop_cast()
+	var correct := is_equal_approx(seal.scale.x*scale_factor,reach)
+	if mob.boss_motion:
+		for mat in mob.boss_motion.accents:
+			if mat.get_shader_parameter("pulse") != Vector2.ZERO:
+				return false
+	print("AREA ",mob.species," expected=",reach," radius=",seal.scale.x*scale_factor)
+	return correct
+
 func _initialize() -> void:
 	run.call_deferred()
 
@@ -12,29 +72,44 @@ func run() -> void:
 		return fail("Missing prison")
 	preload("res://scripts/bone_prison.gd").show_on(hero,false)
 	var tested := 0
-	for region in ["island","desert","graveyard","wetlands","ruins2"]:
+	for region in ["island","desert","graveyard","wetlands","ruins2","sobioor"]:
 		var roster = JSON.parse_string(FileAccess.get_file_as_string("res://data/"+region+"_monsters.json"))
 		for entry in roster.actors:
-			if entry.key == "rimefang":
-				continue
 			var mob := PopulationActor.new()
 			mob.configure(entry)
 			root.add_child(mob)
 			mob.set_physics_process(false)
+			if entry.key in AREA_ATTACKS and not _check_area(mob,hero):
+				return fail(entry.key+" incorrect warning or missed windup")
+			if entry.key == "rimefang":
+				mob.queue_free()
+				await process_frame
+				continue
 			var fx = mob.strike
+			if entry.count > 1:
+				for role in ["idle","walk","run","attack"]:
+					if mob._clips[role] != "Motion/"+role:
+						return fail(entry.key+" missing motion "+role)
 			if not fx:
 				fail(entry.key+" missing animation")
 				return
 			fx.begin(10,110,hero)
 			fx.sample(60)
-			if not fx.visible or absf(mob._player.current_animation_position-fx.contact*.5)>.01:
+			if not fx.visible or not (mob._player.current_animation_position>0 and mob._player.current_animation_position<fx.contact):
 				fail(entry.key+" late windup")
 				return
 			fx.stop_cast()
-			if fx.visible or mob._player.current_animation=="Attack":
+			if fx.visible or mob._player.current_animation==mob._clips.attack:
 				fail(entry.key+" interrupted")
 				return
 			fx.begin(200,300,hero)
+			if entry.count > 1:
+				fx.sample(280)
+				var early := mob._player.current_animation_position
+				fx.sample(290)
+				var late := mob._player.current_animation_position
+				if fx.contact-late <= late-early:
+					return fail(entry.key+" missing acceleration")
 			fx.sample(295)
 			var before: int = fx.used
 			fx.release(300,hero)
@@ -67,7 +142,7 @@ func run() -> void:
 			tested += 1
 	hero.queue_free()
 	await process_frame
-	quit(0 if tested==25 else 1)
+	quit(0 if tested==43 else 1)
 
 func fail(reason: String) -> void:
 	push_error(reason)

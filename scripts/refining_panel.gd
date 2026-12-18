@@ -42,7 +42,7 @@ func _icon(key: String, tier: int, at: Vector2, width: float) -> void:
 	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	icon.texture = client.catalog.icon(item)
-	icon.tooltip_text = client.catalog.title(item)
+	icon.set_meta("inspect_item",item)
 
 func _ready() -> void:
 	super()

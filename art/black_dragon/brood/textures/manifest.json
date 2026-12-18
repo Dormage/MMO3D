@@ -1,0 +1,65 @@
+{
+  "source": {
+    "asset": "Shadow Dragon by vinish.dev",
+    "url": "https://vinish.dev/free-3d-models/",
+    "license": "CC BY 4.0",
+    "modifications": "rescaled for baby dragons; otherworldly frost/fire/thunder palettes; added elemental scale and membrane emission maps; variant roughness"
+  },
+  "elements": [
+    "Frost",
+    "Fire",
+    "Thunder"
+  ],
+  "resolution": {
+    "Scales": 2048,
+    "Membrane": 2048,
+    "Plates": 1024,
+    "Horn": 1024,
+    "Eye": 1024
+  },
+  "shared_maps": [
+    "BM_Shared_Scales_Normal.png",
+    "BM_Shared_Membrane_Normal.png",
+    "BM_Shared_Plates_Normal.png",
+    "BM_Shared_Horn_Normal.png",
+    "BM_Shared_Plates_Roughness.png",
+    "BM_Shared_Horn_Roughness.png"
+  ],
+  "variant_maps": {
+    "Frost": [
+      "BM_Frost_Scales_BaseColor.png",
+      "BM_Frost_Scales_Emission.png",
+      "BM_Frost_Scales_Roughness.png",
+      "BM_Frost_Membrane_BaseColor.png",
+      "BM_Frost_Membrane_Emission.png",
+      "BM_Frost_Membrane_Roughness.png",
+      "BM_Frost_Plates_BaseColor.png",
+      "BM_Frost_Horn_BaseColor.png",
+      "BM_Frost_Eye_BaseColor.png"
+    ],
+    "Fire": [
+      "BM_Fire_Scales_BaseColor.png",
+      "BM_Fire_Scales_Emission.png",
+      "BM_Fire_Scales_Roughness.png",
+      "BM_Fire_Membrane_BaseColor.png",
+      "BM_Fire_Membrane_Emission.png",
+      "BM_Fire_Membrane_Roughness.png",
+      "BM_Fire_Plates_BaseColor.png",
+      "BM_Fire_Horn_BaseColor.png",
+      "BM_Fire_Eye_BaseColor.png"
+    ],
+    "Thunder": [
+      "BM_Thunder_Scales_BaseColor.png",
+      "BM_Thunder_Scales_Emission.png",
+      "BM_Thunder_Scales_Roughness.png",
+      "BM_Thunder_Membrane_BaseColor.png",
+      "BM_Thunder_Membrane_Emission.png",
+      "BM_Thunder_Membrane_Roughness.png",
+      "BM_Thunder_Plates_BaseColor.png",
+      "BM_Thunder_Horn_BaseColor.png",
+      "BM_Thunder_Eye_BaseColor.png"
+    ]
+  },
+  "emission_mask": "normal-map ridge mask ((1 - nz)^2 * 2.0), aligned to sculpted scales/veins",
+  "material_usage": "The review materials use the base and roughness maps plus the solid emissive strips; the *_Emission maps are optional extras for future VFX tuning and are deliberately not wired into the review materials to preserve the black-dragon read."
+}

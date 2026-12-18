@@ -40,6 +40,8 @@ func run() -> void:
 				failures+=1
 				break
 	print("GY_DONE failures=",failures)
+	# Let the audio server release the autoload's MP3 before test shutdown.
+	root.get_node("GameAudio").music.stop()
 	game.queue_free()
 	var until := Time.get_ticks_msec()+250
 	while Time.get_ticks_msec()<until:

@@ -13,6 +13,7 @@ var numbers: Array[Dictionary] = []
 
 
 func _ready() -> void:
+	add_to_group("item_huds")
 	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	mouse_filter = MOUSE_FILTER_IGNORE
 	add_child(preload("res://scripts/minimap.gd").new())
@@ -172,6 +173,8 @@ func _draw_hotbar() -> void:
 	var skills: RefCounted = combat.skills
 	var start := _hotbar_origin()
 	var mouse := get_local_mouse_position()
+	if has_meta("inspect_passive"):
+		remove_meta("inspect_passive")
 	hover_text = ""
 	draw_rect(Rect2(start - Vector2(6, 6), Vector2(STEP * 7 + 12, 80)), DARK)
 	for i in skills.actions.size():
@@ -214,7 +217,7 @@ func _draw_hotbar() -> void:
 		draw_rect(box,GOLD,false,1.0)
 		_bar(box.position+Vector2(0,40),38,passives.remaining/2.0,GOLD)
 		if box.has_point(mouse):
-			hover_text = id.capitalize()+"\n"+passives.description(id,passives.neck[1])
+			set_meta("inspect_passive",{"key":id,"tier":passives.neck[1]})
 	_effects(skills.debuffs, Vector2(size.x * 0.5 - 152, 84))
 	tooltip.visible = not hover_text.is_empty()
 	if tooltip.visible:
@@ -252,7 +255,7 @@ func _draw_warnings(camera: Camera3D, net: Node) -> void:
 			continue
 		var cast: Dictionary = windups[actor]
 		var left: float = (cast.end-now)*.01
-		var mine: bool = cast.victim == net.self_id or cast.key in ["eclipse_nova","shared_tithe"]
+		var mine: bool = cast.victim == net.self_id or cast.key in ["eclipse_nova","shared_tithe","tempest_break","crown_of_totality","bone_cathedral","faultline_crown","rimefang","winters_maw"]
 		if left <= 0 or (not mine and actor.global_position.distance_squared_to(combat.player.global_position)>324):
 			continue
 		var progress := clampf((now-cast.start)/maxf(1,cast.end-cast.start),0,1)
@@ -267,6 +270,21 @@ func _draw_warnings(camera: Camera3D, net: Node) -> void:
 		var ability: String = "Frost Eruption" if cast.key == "rimefang" else combat.skills.definitions.get(cast.key,{}).get("name","Strike")
 		if actor.strike and cast.key == actor.species:
 			ability = actor.strike.move[0]
+		if cast.key in ["rimefang","winters_maw"]:
+			ability = ("Winter’s Maw" if cast.key=="winters_maw" else "Frost Eruption") + " · Escape the ice"
+			mine = false
+		if cast.key=="crown_of_totality":
+			ability = "Crown of Totality · Leave the shadow"
+			mine = false
+		if cast.key=="bone_cathedral":
+			ability = "Cathedral of Bones · Escape the ribs"
+			mine = false
+		if cast.key=="faultline_crown":
+			ability = "Faultline Crown · Escape the crystals"
+			mine = false
+		if cast.key=="tempest_break":
+			ability = "Tempest Break · Escape the storm"
+			mine = false
 		if cast.key=="shared_tithe":
 			ability = "Shared Tithe · Split the toll or escape"
 			mine = false

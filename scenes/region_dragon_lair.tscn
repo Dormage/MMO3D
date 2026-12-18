@@ -1,0 +1,18 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/region_map.gd" id="1_region"]
+
+[node name="Map" type="Node3D"]
+script = ExtResource("1_region")
+region_id = "dragon_lair"
+raw_glb = true
+display_name = "Black Dragon Lair"
+glb_path = "res://assets/worlds/dragon_lair/dragon_lair.glb"
+ground_meshes = PackedStringArray("SM_Ground")
+solid_meshes = PackedStringArray("SM_Cave", "SM_Rocks", "SM_Portal")
+decor_meshes = PackedStringArray("SM_Props", "SM_PortalProps", "SM_PortalSurface", "SM_Glyphs")
+spawn_center = Vector2(0, 12.5)
+spawn_search_radius = 2.0
+spawn_ignore_roof = true
+wind_enabled = false
+water_extend_enabled = false

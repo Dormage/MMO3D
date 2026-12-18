@@ -11,6 +11,12 @@ const CAM_MIN_DIST := 18.0
 const CAM_MAX_DIST := 26.0
 const CAM_START_DIST := 22.0
 const CAM_YAW_DEG := 0.0
+const CAM_FOV := 52.0
+const LAIR_FOV := 68.0
+## The lair's boss is ten metres tall. At the fixed 60-degree RPG pitch the
+## south wall pulls the camera in so tightly that only the dragon's feet fit;
+## aim the view above the player so the chest and head stay in frame.
+const LAIR_LOOK_UP := 5.7
 var _zoom_distance := CAM_START_DIST
 const WATER_GRID := 163
 const WATER_HALF := 81.5
@@ -79,22 +85,40 @@ var _free_to_quat := Quaternion()
 # Render just the 3D scene at a lower resolution on dense laptop displays.
 # Keep the canvas, text, cursor and input coordinates at native resolution.
 static var _quality := 0
+static var _quality_initialized := false
 const QUALITY_NAMES := ["Balanced", "Performance", "Native"]
 
-var _island_render := false
+var _adaptive_scenery := false
+var _scenery_region := ""
 var _cover_patches: Array[Node] = []
 var _actor_view_clock := 0.0
 
-func _island_quality() -> void:
-	if not _island_render:
+func _apply_scenery_quality() -> void:
+	if not _adaptive_scenery:
 		return
 	var native := _quality == 2
+	if _scenery_region == "town":
+		get_tree().call_group(&"town_scenery", &"set_quality", _quality, free_cam)
+	elif _scenery_region == "ruins2":
+		get_tree().call_group(&"city_scenery", &"set_quality", _quality, free_cam)
+	elif _scenery_region == "desert":
+		get_tree().call_group(&"bazaar_scenery", &"set_quality", _quality, free_cam)
+	elif _scenery_region == "wetlands":
+		get_tree().call_group(&"wetland_scenery", &"set_quality", _quality, free_cam)
+	elif _scenery_region == "sobioor":
+		get_tree().set_group(&"sobioor_extra", &"visible", _quality != 1)
+	elif _scenery_region == "graveyard":
+		get_tree().set_group(&"grave_extra", &"visible", _quality != 1)
+	else:
+		get_tree().set_group(&"aerie_extra", &"visible", _quality != 1)
+		get_tree().call_group(&"aerie_lights", &"set_local_lights", _quality != 1)
 	var sun := get_tree().root.find_child("SkySun",true,false) as DirectionalLight3D
 	if sun and not OS.get_cmdline_user_args().has("--long-shadows"):
 		sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS if native else DirectionalLight3D.SHADOW_ORTHOGONAL
 		sun.directional_shadow_max_distance = [46.0,40.0,58.0][_quality]
+	var cover_bias: float = [0.42,0.25,0.7][_quality] if _scenery_region == "graveyard" else [0.55,0.35,1.0][_quality]
 	for patch: GeometryInstance3D in _cover_patches:
-		patch.lod_bias = [0.55,0.35,1.0][_quality]
+		patch.lod_bias = cover_bias
 		patch.visibility_range_end = 0.0 if free_cam or native else (50.0 if _quality == 0 else 42.0)
 	var lens := get_node_or_null("/root/Atmosphere/AtmospherePost/LensPost") as ColorRect
 	if lens:
@@ -117,13 +141,17 @@ func _update_resolution() -> void:
 	var pixels := get_window().size
 	var ceiling: float = [2560.0,1920.0,0.0][_quality]
 	vp.scaling_3d_scale = clampf(ceiling/maxf(pixels.x,pixels.y),0.5,1.0) if ceiling > 0.0 and pixels.x > 0 else 1.0
-	_island_quality()
+	_apply_scenery_quality()
 
 
 func _ready() -> void:
 	if DisplayServer.get_name() != "headless":
-		if OS.get_cmdline_user_args().has("--native-3d"):
-			_quality = 2
+		if not _quality_initialized:
+			_quality_initialized = true
+			if OS.get_cmdline_user_args().has("--native-3d"):
+				_quality = 2
+			elif OS.get_cmdline_user_args().has("--performance-3d"):
+				_quality = 1
 		get_viewport().size_changed.connect(_update_resolution)
 		_update_resolution()
 	process_physics_priority = 100
@@ -167,12 +195,16 @@ func _ready() -> void:
 				break
 	if carrier != null:
 		nav.set("carve_solids", carrier.get("nav_carve_solids"))
-		if carrier.get("region_id") in ["town","desert"] and DisplayServer.get_name() != "headless":
-			preload("res://scripts/market_finishes.gd").apply(carrier)
-		if carrier.get("region_id") in ["island","pines"] and DisplayServer.get_name() != "headless":
-			_island_render = true
-			_cover_patches = carrier.find_children("VegetationPatch_*","MeshInstance3D",true,false)
-			_island_quality()
+		_scenery_region = str(carrier.get("region_id"))
+		if _scenery_region in ["town","island","pines","graveyard","sobioor","wetlands","desert","ruins2"] and DisplayServer.get_name() != "headless":
+			if _scenery_region == "town":
+				carrier.add_child(preload("res://scripts/town_square.gd").new())
+			elif _scenery_region == "desert":
+				preload("res://scripts/market_finishes.gd").apply(carrier)
+			_adaptive_scenery = true
+			if _scenery_region in ["island","pines","graveyard"]:
+				_cover_patches = carrier.find_children("GravePatch_*" if _scenery_region == "graveyard" else "VegetationPatch_*","MeshInstance3D",true,false)
+			_apply_scenery_quality()
 			tree_exiting.connect(func():
 				var lens := get_node_or_null("/root/Atmosphere/AtmospherePost/LensPost") as ColorRect
 				if lens:
@@ -214,6 +246,8 @@ func _ready() -> void:
 		RegionState.loading_stage("Charting paths through", 82)
 		await get_tree().process_frame
 	nav.call("build", map)
+	if town_services and carrier:
+		preload("res://scripts/city_watch.gd").deploy(carrier)
 	RegionState.loading_stage("Entering", 93)
 	print("SHIPPED_INPUT node=%s in_tree=%s unhandled_enabled=%s" % [
 		String(get_path()), str(is_inside_tree()), str(is_processing_unhandled_input())])
@@ -297,7 +331,7 @@ func _ready() -> void:
 		RegionState.inventory.snapshot_changed.connect(_inventory_changed)
 		_inventory_changed()
 	var online_battle: bool = RegionState.inventory.remote != null
-	if (online_battle or RegionState.current_id() in ["town","island","pines","desert","graveyard","wetlands","ruins2","sobioor"]) and not OS.get_cmdline_user_args().has("--nopop") and not OS.get_cmdline_user_args().has("--minphys"):
+	if (online_battle or RegionState.current_id() in ["town","island","pines","desert","graveyard","wetlands","ruins2","sobioor","dragon_lair"]) and not OS.get_cmdline_user_args().has("--nopop") and not OS.get_cmdline_user_args().has("--minphys"):
 		combat = preload("res://scripts/online_combat.gd").new() if online_battle else preload("res://scripts/island_combat.gd").new()
 		combat.name = "IslandCombat"
 		add_child(combat)
@@ -419,7 +453,7 @@ func _build_camera() -> void:
 	camera.name = "RPGCamera"
 	camera.near = 0.10
 	camera.far = 700.0
-	camera.fov = 52.0
+	camera.fov = CAM_FOV
 	add_child(camera)
 	camera.current = true
 	if DisplayServer.get_name() != "headless":
@@ -431,9 +465,22 @@ func _build_camera() -> void:
 	_place_camera(true)
 
 
+var _impact_strength := 0.0
+var _impact_elapsed := 0.0
+
+func impact_tremor(point: Vector3, strength: float) -> void:
+	if free_cam or _free_return>0 or not camera.current or OS.get_cmdline_user_args().has("--no-shake"):
+		return
+	var amount := strength*(1.0-smoothstep(6.0,22.0,player.global_position.distance_to(point)))
+	if amount > _impact_strength:
+		_impact_strength = amount
+		_impact_elapsed = 0.0
+
 func _place_camera(immediate: bool = false) -> void:
 	if camera == null:
 		return
+	# The lair needs a wider lens to fit the ten-metre boss above the player.
+	camera.fov = LAIR_FOV if RegionState.current_id() == "dragon_lair" else CAM_FOV
 	var yaw := deg_to_rad(CAM_YAW_DEG)
 	var pitch := deg_to_rad(CAM_PITCH_DEG)
 	var back := Vector3(sin(yaw) * cos(pitch), sin(pitch), cos(yaw) * cos(pitch))
@@ -441,8 +488,40 @@ func _place_camera(immediate: bool = false) -> void:
 	# avatar centered even on slopes, abrupt turns and server corrections.
 	var center := focus + Vector3.UP * (float(player.model_height) * 0.5)
 	_zoom_distance = cam_dist if immediate else lerpf(_zoom_distance, cam_dist, 1.0 - exp(-12.0 * get_process_delta_time()))
-	camera.global_position = center + back * _zoom_distance
-	camera.look_at(center, Vector3.UP)
+	var eye := center + back * _zoom_distance
+	# The dragon lair is a completely roofed cave. Keep the RPG camera inside
+	# it instead of letting the fixed 60-degree rig back out through the wall.
+	if RegionState.current_id() == "dragon_lair":
+		eye = _pull_camera_in(center, eye)
+	camera.global_position = eye
+	var look_target := center
+	if RegionState.current_id() == "dragon_lair":
+		look_target.y += LAIR_LOOK_UP
+	camera.look_at(look_target, Vector3.UP)
+	# Roll around the sight line so the follow target stays centered.
+	if immediate:
+		_impact_strength = 0
+	if _impact_strength>0:
+		_impact_elapsed += get_process_delta_time()
+		var t := _impact_elapsed
+		camera.rotate_object_local(Vector3.BACK,_impact_strength*(.012*sin(71*t)+.006*sin(109*t)))
+		_impact_strength = maxf(0,_impact_strength-get_process_delta_time()*2.2)
+
+
+## Move the eye toward the focus when solid geometry (cave wall, ceiling, the
+## dragon) would come between them. Only used by fully enclosed regions.
+func _pull_camera_in(center: Vector3, desired: Vector3) -> Vector3:
+	var excluded: Array[RID] = [player.get_rid()]
+	var query := PhysicsRayQueryParameters3D.create(center, desired, 3, excluded)
+	var hit := player.get_world_3d().direct_space_state.intersect_ray(query)
+	if hit.is_empty():
+		return desired
+	var direction := desired - center
+	var hit_distance := center.distance_to(hit.position)
+	if hit_distance >= direction.length():
+		return desired
+	var safe := maxf(hit_distance - 0.35, 1.5)
+	return center + direction.normalized() * safe
 
 
 func _process(delta: float) -> void:
@@ -461,7 +540,7 @@ func _process(delta: float) -> void:
 		call_deferred("_apply_cli_graphics")
 	if player == null or camera == null:
 		return
-	if _island_render:
+	if _adaptive_scenery:
 		_update_actor_view(delta)
 	if free_cam:
 		_process_free_camera(delta)
@@ -608,6 +687,8 @@ func _input(event: InputEvent) -> void:
 		if ke.keycode == KEY_F9:
 			_quality = (_quality+1)%QUALITY_NAMES.size()
 			_update_resolution()
+			if combat and combat.hud:
+				combat.hud.notify("Graphics  ·  " + QUALITY_NAMES[_quality], 1.6)
 			get_viewport().set_input_as_handled()
 			return
 		if ke.keycode == KEY_F11:
@@ -1205,7 +1286,7 @@ func _enter_free_camera() -> void:
 	if player == null or camera == null:
 		return
 	free_cam = true
-	_island_quality()
+	_apply_scenery_quality()
 	_free_return = 0.0
 	_free_drag = false
 	_free_yaw = camera.rotation.y
@@ -1223,7 +1304,7 @@ func _exit_free_camera() -> void:
 		return
 	_free_drag = false
 	free_cam = false
-	_island_quality()
+	_apply_scenery_quality()
 	# Capture the free pose, snap the follow rig to its exact target, then
 	# restore the free pose and ease between them.
 	var from_pos := camera.global_position
@@ -1316,6 +1397,15 @@ func _screenshot_mode() -> void:
 		region = "region"
 	var shots: Array = []
 	match region:
+		"dragon_lair":
+			shots = [
+				# From the arrival portal, facing the dragon down the rune circle.
+				[Vector3(0.0, 11.8, 16.8), Vector3(0.0, 5.8, -3.0)],
+				# Three-quarter of the dragon with the crystal wall and hoard.
+				[Vector3(11.0, 9.5, 12.5), Vector3(0.0, 5.0, -3.0)],
+				# The obsidian portal itself, framed by the arch and hoard.
+				[Vector3(-11.0, 6.5, 11.5), Vector3(0.0, 4.3, 18.7)],
+			]
 		"island":
 			shots = [
 				[Vector3(0.0, 34.0, 38.0), Vector3(0.0, 1.0, 0.0)],
@@ -1336,6 +1426,14 @@ func _screenshot_mode() -> void:
 			]
 		_:
 			shots = [[Vector3(0.0, 26.0, 28.0), Vector3(0.0, 1.0, 0.0)]]
+	# QA: capture the normal RPG camera before switching to the free camera.
+	if OS.get_cmdline_user_args().has("--player-shot"):
+		DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("user://screenshots"))
+		if camera != null:
+			print("PLAYER_CAMERA pos=%s focus=%s dist=%.2f" % [
+				str(camera.global_position), str(focus),
+				camera.global_position.distance_to(focus)])
+		await _save_viewport_shot(region, "player")
 	_enter_free_camera()
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("user://screenshots"))
 	for i in shots.size():
@@ -1570,18 +1668,12 @@ func _throttle_actors(delta: float) -> void:
 	var diagnostic_args := OS.get_cmdline_user_args()
 	if diagnostic_args.has("--nopop") or diagnostic_args.has("--minphys"):
 		return
-	var root := get_tree().current_scene
-	if root == null:
-		return
 	var pp := player.global_position
 	var slept := 0
-	var actors := get_tree().get_nodes_in_group("population") if _island_render else root.find_children("*", "CharacterBody3D", true, false)
-	for n in actors:
-		# Network replicas are animated by the snapshot stream at any distance.
-		if n == player or n.is_in_group("server_monsters"):
-			continue
-		var body := n as CharacterBody3D
-		if body == null:
+	# Only locally simulated creatures opt in. Portraits live in a separate
+	# world and network replicas get their positions from snapshots.
+	for body: CharacterBody3D in get_tree().get_nodes_in_group("distance_simulated"):
+		if body.get_world_3d() != player.get_world_3d():
 			continue
 		var near := pp.distance_to(body.global_position) < ACTOR_FULL_RADIUS
 		if body.is_physics_processing() != near:

@@ -47,7 +47,8 @@ func _tree(biome: String) -> void:
 	if biome=="wetlands":
 		crown = Color("98bd37")
 	elif biome=="graveyard":
-		crown = Color("b74765")
+		_blood_willow()
+		return
 	shaft(-UP*.22,UP*1.65,.28,.16,bark,0,9)
 	shaft(UP*1.65,UP*2.79+X*.12,.17,.08,bark)
 	for i in 7:
@@ -61,6 +62,42 @@ func _tree(biome: String) -> void:
 	# Brass forester's bands, above the axe notch.
 	for y in [1.01,1.13]:
 		shaft(UP*y,UP*(y+.047),.222,.222,Color("ffba60"),.45,9)
+
+
+# Keep the forester's bands and the open trunk at axe height. Pendulous
+# sprays and luminous seed pods distinguish harvest trees from dead thorns.
+func _blood_willow() -> void:
+	var wood := Color("655265")
+	var fork := UP*1.52-X*.094
+	shaft(-UP*.21,fork,.312,.17,wood,0,9)
+	shaft(fork,UP*2.52+X*.21,.19,.099,wood)
+	for y in [1.01,1.13]:
+		var band: Vector3 = UP*y-X*.068
+		shaft(band,band+UP*.052,.245,.242,Color("ffba60"),.45,9)
+	for i in 8:
+		var dir := ray(i*2.4)
+		shaft(UP*.48,dir*.68-UP*.066,.147,.027,wood.darkened(.22))
+		var mid := fork+dir*.54+UP*(.24+i*.126)
+		var tip := mid+dir*rng.randf_range(.37,.84)+UP*rng.randf_range(.41,.72)
+		shaft(fork+UP*i*.086,mid,.142,.082,wood)
+		shaft(mid,tip,.091,.029,wood.lightened(.09))
+		var tint := Color("762441").lerp(Color("b83c45"),i*.121)
+		_tuft(tip,tint,.528)
+		for j in 6:
+			var out := ray(j*TAU/6.)
+			var a := tip+out*.27
+			var b := a+out*.295-UP*.31
+			var side := out.cross(UP)
+			var end := b+out*.09-UP*rng.randf_range(.22,.83)
+			tri(a,b+side*.143,b-side*.143,tint)
+			tri(b+side*.143,end,b-side*.143,tint.lightened(.14))
+		if i%2==0:
+			var pod := tip-dir*.195-UP*.64
+			shaft(tip,pod,.021,.014,wood)
+			shaft(pod,pod-UP*.146,.018,.112,Color("f99941"),.8,5)
+			shaft(pod-UP*.146,pod-UP*.33,.112,.009,Color("ffa857"),1.18,5)
+	_tuft(UP*3.085+X*.21,Color("b8424c"),.674)
+
 
 func _tuft(center: Vector3, color: Color, size: float) -> void:
 	var rim := center+UP*.07

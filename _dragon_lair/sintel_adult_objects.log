@@ -1,0 +1,59 @@
+00:00.979  blend            | Read blend: "/home/dormage/code/MMO3D2/_dragon_lair/sintel_dragon/DRAGO001.blend"
+00:01.042  blend.doversion  | WARNING Region type 9 missing in space type "Userpref" (id: 19) - removing region
+00:01.042  blend.doversion  | WARNING Region type 9 missing in space type "Userpref" (id: 19) - removing region
+00:01.042  blend.doversion  | WARNING Region type 9 missing in space type "Userpref" (id: 19) - removing region
+00:01.042  blend.doversion  | WARNING Region type 9 missing in space type "Userpref" (id: 19) - removing region
+00:01.042  blend.doversion  | WARNING Region type 9 missing in space type "Userpref" (id: 19) - removing region
+00:01.042  blend.doversion  | WARNING Region type 9 missing in space type "Userpref" (id: 19) - removing region
+00:01.042  blend.doversion  | WARNING Region type 9 missing in space type "Userpref" (id: 19) - removing region
+00:01.042  blend.doversion  | WARNING Region type 9 missing in space type "Userpref" (id: 19) - removing region
+00:01.045  geom.customdata  | ERROR Failed to read CDMDisps layer from /home/dormage/code/MMO3D2/_dragon_lair/sintel_dragon/sculpt_data/dragon_adult.btx.
+00:01.061  depsgraph        | WARNING Dependency cycle detected:
+                            |   MAmain_whole/MATERIAL_UPDATE() depends on
+                            |   NTShader Nodetree/NTREE_OUTPUT() via 'Material's NTree'
+                            |   MAmain_whole/MATERIAL_UPDATE() via 'Material -> Node'
+                            | 
+00:01.061  depsgraph        | WARNING Detected 1 dependency cycles
+00:01.065  anim.driver      | WARNING Invalid driver on Key 'Key.003' - keys["MOUTH-corner_in.R"].value[0]
+00:01.065  anim.driver      | WARNING Invalid driver on Key 'Key.003' - keys["MOUTH-corner_bk.R"].value[0]
+00:01.065  anim.driver      | WARNING Invalid driver on Key 'Key.003' - keys["MOUTH-corner_in.L"].value[0]
+00:01.065  anim.driver      | WARNING Invalid driver on Key 'Key.003' - keys["MOUTH-corner_bk.L"].value[0]
+00:01.065  anim.driver      | WARNING Invalid driver on Key 'Key.003' - keys["MOUTH-corner_dn.R"].value[0]
+00:01.065  anim.driver      | WARNING Invalid driver on Key 'Key.003' - keys["MOUTH-corner_up.R"].value[0]
+00:01.065  anim.driver      | WARNING Invalid driver on Key 'Key.003' - keys["MOUTH-corner_dn.L"].value[0]
+00:01.065  anim.driver      | WARNING Invalid driver on Key 'Key.003' - keys["MOUTH-corner_up.L"].value[0]
+00:01.065  anim.driver      | WARNING Invalid driver on Key 'Key.003' - keys["NASAL-sneer.R"].value[0]
+00:01.065  anim.driver      | WARNING Invalid driver on Key 'Key.003' - keys["NASAL-sneer.L"].value[0]
+00:01.065  anim.driver      | WARNING Invalid driver on Key 'Key.003' - keys["BROW-sad.R"].value[0]
+00:01.065  anim.driver      | WARNING Invalid driver on Key 'Key.003' - keys["BROW-sad.L"].value[0]
+00:01.065  anim.driver      | WARNING Invalid driver on Key 'Key.003' - keys["BROW-mad.R"].value[0]
+00:01.065  anim.driver      | WARNING Invalid driver on Key 'Key.003' - keys["BROW-mad.L"].value[0]
+00:01.065  anim.driver      | WARNING Invalid driver on Key 'Key.003' - keys["BROW-surp.R"].value[0]
+00:01.065  anim.driver      | WARNING Invalid driver on Key 'Key.003' - keys["BROW-surp.L"].value[0]
+00:01.065  anim.driver      | WARNING Invalid driver on Key 'Key.003' - keys["NASAL-flare.R"].value[0]
+00:01.065  anim.driver      | WARNING Invalid driver on Key 'Key.003' - keys["NASAL-flare.L"].value[0]
+00:01.065  anim.driver      | WARNING Invalid driver on Key 'Key.003' - keys["COR-shoulder.R"].value[0]
+00:01.065  anim.driver      | WARNING Invalid driver on Key 'Key.003' - keys["COR-chest.R"].value[0]
+00:01.065  anim.driver      | WARNING Invalid driver on Key 'Key.003' - keys["COR-chest.L"].value[0]
+00:01.065  anim.driver      | WARNING Invalid driver on Key 'Key.003' - keys["COR-shoulder.L"].value[0]
+MESH GEO-d_a_cornea verts 258 polys 264 hide False False dims (0.04, 0.04, 0.04) mods [('Mirror', 'MIRROR'), ('Armature', 'ARMATURE'), ('Subsurf', 'SUBSURF')] mats ['cornea_eye_', 'cornea_eye_lgroup']
+MESH GEO-d_a_eyes verts 322 polys 328 hide False False dims (0.04, 0.04, 0.04) mods [('Mirror', 'MIRROR'), ('Armature', 'ARMATURE'), ('Subsurf', 'SUBSURF')] mats ['eye_diff_eye_', 'eye_diff_eye_SC', 'eye_diff_eye_lgroup']
+MESH GEO-dragon_proxy verts 3620 polys 2810 hide False False dims (1.82, 10.51, 10.68) mods [('Mirror', 'MIRROR'), ('Armature', 'ARMATURE'), ('Armature.001', 'ARMATURE')] mats []
+MESH GEO-dragonA_body verts 8858 polys 8840 hide False False dims (3.43, 9.52, 10.69) mods [('MeshDeform', 'MESH_DEFORM'), ('quat', 'ARMATURE'), ('linear', 'ARMATURE'), ('tail', 'ARMATURE'), ('Displace', 'DISPLACE'), ('Multires', 'MULTIRES')] mats ['main_whole', 'body_tmp', 'head_tmp', 'wings_tmp', 'main_horns', 'main_nails', 'main_whole_SC', 'main_whole_indi', 'main_whole_82ze']
+MESH GEO-dragonA_body.001 verts 16 polys 9 hide False False dims (0.37, 0.77, 0.35) mods [('MeshDeform', 'MESH_DEFORM'), ('Armature', 'ARMATURE'), ('Armature.001', 'ARMATURE'), ('Armature.002', 'ARMATURE')] mats ['main_whole', 'body_tmp', 'head_tmp', 'wings_tmp', 'main_horns', 'main_nails']
+MESH GEO-dragonA_teeth_bm verts 968 polys 848 hide False False dims (0.52, 0.37, 0.38) mods [('Armature', 'ARMATURE'), ('Subsurf', 'SUBSURF')] mats ['teeth']
+MESH GEO-dragonA_teeth_tp verts 1160 polys 1040 hide False False dims (0.51, 0.41, 0.35) mods [('Armature', 'ARMATURE'), ('Subsurf', 'SUBSURF')] mats ['teeth']
+MESH GEO-eyes_proxy verts 322 polys 328 hide False False dims (0.04, 0.04, 0.04) mods [('Mirror', 'MIRROR'), ('Armature', 'ARMATURE')] mats ['eyewhite_proxy', 'iris_proxy', 'pupil_proxy']
+ARM meta_rig bones 145 pose POSE
+ARM rig bones 668 pose POSE
+ARM tail_rig bones 23 pose POSE
+SCENE FRAME 1416 range 0 90
+ARMMOD quat rig
+ARMMOD linear rig
+ARMMOD tail tail_rig
+MULTIRES levels 4 render 4 total 5 sculpt 4
+ACTIONS [('Action', '?'), ('Action.001', '?'), ('Action.003', '?'), ('Action.004', '?'), ('arm_shoulder_test', '?'), ('eye_close', '?'), ('eye_close.001', '?'), ('eye_spread', '?'), ('eye_spread.001', '?'), ('GEO-dragonA_bodyActio', '?')]
+Blender 5.3.0 (hash 02f0899d78e3 built 2026-11-10 01:31:18)
+scripts disabled for "/home/dormage/code/MMO3D2/_dragon_lair/sintel_dragon/DRAGO001.blend", skipping 'dragon_rig_props.py'
+
+Blender quit

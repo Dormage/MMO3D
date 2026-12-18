@@ -41,7 +41,9 @@ func send_inventory(intent: Dictionary) -> String:
 	return "Waiting for server."
 
 static func integers(value: Variant) -> Variant:
-	if value is float:
+	# JSON decodes even whole ticks and IDs as floats. Keep fractional world
+	# distances intact, in particular the reach of a monster's windup.
+	if value is float and value == floorf(value):
 		return int(value)
 	if value is Dictionary:
 		for key in value:

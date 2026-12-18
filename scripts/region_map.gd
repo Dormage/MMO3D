@@ -20,6 +20,9 @@ extends Node3D
 @export var display_name := ""
 
 @export_file("*.glb") var glb_path := ""
+## Parse the GLB directly every mount instead of using an imported scene. Used
+## by freshly generated assets that have no .import sidecar yet.
+@export var raw_glb := false
 ## Extra GLB layers merged into the same region (a town split into terrain,
 ## architecture and flora by the artist).  They are attached as children of
 ## RegionWorld before classification, so collision, navmesh and the HUD treat
@@ -328,6 +331,9 @@ var _prop_bodies_skipped := 0
 @export var spawn_center := Vector2.ZERO
 ## How far the spiral may reach, in metres.
 @export var spawn_search_radius := 50.0
+## A fully roofed dungeon is intentional, not an obstruction: place the player
+## at spawn_center and skip the open-sky roof probe. The floor ray still runs.
+@export var spawn_ignore_roof := false
 
 var spawn_xz := Vector2.ZERO
 const WATER_CACHE_META := "_mmo3d_water_state"
@@ -392,6 +398,8 @@ func _ready() -> void:
 		add_child(preload("res://scripts/bazaar_air.gd").new())
 	if region_id=="ruins2":
 		add_child(preload("res://scripts/city_air.gd").new())
+	if region_id == "dragon_lair":
+		add_child(preload("res://scripts/dragon_lair.gd").new())
 	_find_spawn()
 	phase = _load_phase("region.spawn", phase)
 	_report()
@@ -456,6 +464,7 @@ const REGION_EXPOSURE := {
 	"desert": 0.26,
 	"sobioor": 0.34, # Pale sand under the shared sun, with darker basalt than the Bazaar.
 	"ruins2": 0.92,
+	"dragon_lair": 1.55,
 }
 
 func _apply_region_exposure() -> void:
@@ -472,8 +481,36 @@ func _apply_region_exposure() -> void:
 	var env := w3.environment
 	if id == "sobioor":
 		var original_saturation := env.adjustment_saturation
+		var original_contrast := env.adjustment_contrast
 		env.adjustment_saturation = original_saturation * 0.85
-		tree_exiting.connect(func(): env.adjustment_saturation = original_saturation, CONNECT_ONE_SHOT)
+		env.adjustment_contrast = original_contrast * .89
+		tree_exiting.connect(func():
+			env.adjustment_saturation = original_saturation
+			env.adjustment_contrast = original_contrast
+		, CONNECT_ONE_SHOT)
+	if id in ["island","graveyard","sobioor"]:
+		# Keep the play area clear and soften silhouettes in the distance.
+		var previous := {}
+		var haze := {"fog_mode":Environment.FOG_MODE_DEPTH, "fog_depth_begin":32.0, "fog_depth_end":181.0, "fog_depth_curve":1.12,
+			"fog_light_color":Color("a9d2fa"), "fog_density":.86}
+		if id == "graveyard":
+			haze = {"fog_enabled":true, "fog_mode":Environment.FOG_MODE_DEPTH,
+				"fog_depth_begin":29.0, "fog_depth_end":111.0, "fog_depth_curve":.96,
+				"fog_light_color":Color("697d9f"), "fog_density":.83}
+		elif id == "sobioor":
+			haze = {"fog_enabled":true, "fog_mode":Environment.FOG_MODE_DEPTH,
+				"fog_depth_begin":28.0, "fog_depth_end":138.0, "fog_depth_curve":1.04,
+				"fog_light_color":Color("d49786"), "fog_density":.92}
+		# Godot resets density when setting fog_mode, even to the same mode.
+		# Snapshot everything first and restore density after the mode.
+		for key in haze:
+			previous[key] = env.get(key)
+		for key in haze:
+			env.set(key,haze[key])
+		tree_exiting.connect(func():
+			for key in previous:
+				env.set(key,previous[key])
+		, CONNECT_ONE_SHOT)
 	if id in ["island","pines"] and env.sky and env.sky.sky_material is ShaderMaterial:
 		var sky_mat := env.sky.sky_material as ShaderMaterial
 		sky_mat.set_shader_parameter("island_mist",true)
@@ -517,7 +554,7 @@ func _build_environment() -> void:
 	var sky_sun := get_tree().root.find_child("SkySun", true, false)
 	if sky_sun != null:
 		print("REGION_LIGHT using shared SkySun")
-		if region_id in ["island","pines","graveyard","wetlands","desert","ruins2"] and not OS.get_cmdline_user_args().has("--long-shadows"):
+		if region_id in ["island","pines","graveyard","sobioor","wetlands","desert","ruins2"] and not OS.get_cmdline_user_args().has("--long-shadows"):
 			_set_island_shadows(sky_sun)
 	else:
 		var sun := DirectionalLight3D.new()
@@ -529,6 +566,11 @@ func _build_environment() -> void:
 		add_child(sun)
 
 
+func _instantiate_map() -> Node:
+	var util := preload("res://scripts/glb_util.gd")
+	return util.instantiate_raw(glb_path) if raw_glb else util.instantiate(glb_path)
+
+
 ## Editor-only: instance the region so it is visible and inspectable without
 ## running the game.  Collision, nav and the HUD are runtime concerns.
 func _build_editor_preview() -> void:
@@ -537,7 +579,7 @@ func _build_editor_preview() -> void:
 			old.queue_free()
 	if glb_path.is_empty():
 		return
-	var node := preload("res://scripts/glb_util.gd").instantiate(glb_path)
+	var node := _instantiate_map()
 	if node == null:
 		push_warning("region_map: editor preview could not load %s" % glb_path)
 		return
@@ -607,6 +649,11 @@ func _cache_key() -> String:
 		dependencies.append_array(["res://scripts/bazaar.gd","res://scripts/island_ground_cover.gd"])
 	if region_id=="ruins2":
 		dependencies.append_array(["res://scripts/second_city.gd","res://scripts/island_ground_cover.gd","res://assets/worlds/ruins2/roads.png"])
+	if region_id == "dragon_lair":
+		# The boss and its runtime collision body change the nav bake without
+		# changing dragon_lair.glb, so both feed the cache key.
+		dependencies.append_array(["res://scripts/dragon_lair.gd",
+			"res://assets/models/monsters/black_dragon.glb"])
 	for path in dependencies:
 		var f2 := FileAccess.open(path, FileAccess.READ)
 		var sz := f2.get_length() if f2 != null else -1
@@ -881,7 +928,7 @@ func _load_region() -> void:
 		print("REGION_CACHE hit %s" % paths[0])
 		return
 	# No usable bake: parse the GLB and run the full conditioning chain.
-	var fresh := preload("res://scripts/glb_util.gd").instantiate(glb_path)
+	var fresh := _instantiate_map()
 	phase = _load_phase("region.glb_load", phase)
 	if fresh == null:
 		push_error("region_map: could not load %s" % glb_path)
@@ -2977,6 +3024,14 @@ func _add_trimesh_body(mi: MeshInstance3D, body_name: String, layer: int) -> voi
 ## Spiral outward from spawn_center for ground with no solid geometry in a
 ## head-height cylinder above it.
 func _find_spawn() -> void:
+	if spawn_ignore_roof:
+		# The cave shell is a ceiling, not an obstruction. Probe the floor only
+		# (layer 1) so the mask-3 open-sky test cannot reject every interior tile.
+		var gy0 := _ground_height(spawn_center.x, spawn_center.y)
+		spawn_xz = spawn_center
+		print("REGION_SPAWN %s at %s ground=%.3f roofed" % [
+			region_id, str(spawn_center), gy0])
+		return
 	var step := 1.5
 	var rings := int(spawn_search_radius / step)
 	for r in range(0, rings):

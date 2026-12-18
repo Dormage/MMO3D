@@ -47,6 +47,14 @@
       "name": "Sobioor",
       "scene": "res://scenes/region_sobioor.tscn",
       "index": 8
+    },
+    {
+      "id": "dragon_lair",
+      "name": "Black Dragon Lair",
+      "scene": "res://scenes/region_dragon_lair.tscn",
+      "index": 9,
+      "boss": true,
+      "online": false
     }
   ]
 }

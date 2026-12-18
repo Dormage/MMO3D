@@ -1,12 +1,51 @@
 # Second City
 
-[Flyover with sound](images/second-city.mp4) · [Hidden shrine before](images/second-city-before.png) · [After](images/second-city-after.png)
+## The burned quarter
+
+The black market is the brightest spot in the keep. Follow the braziers past the broken toll barriers and the chained eye banners. Six burned halls have exposed rafters, broken slate roofs and smoking flues. Contact shadows, moss and wet paving anchor the ruins under a moving moonlit sky.
+
+The fires, light spill, smoke and embers use four MultiMesh batches for the entire region. The firelight shader uses the camera depth buffer to light nearby surfaces without adding a light node for every flame. F9 cycles the graphics presets. Performance keeps the flames and light, drops smoke, embers, mist and motes, shortens foliage range and simplifies the wet stone.
+
+The region cache retains the original named meshes for physics and map export. It also stores single-surface versions of 254 structures and 121 terrain sections for camera culling. All 408,254 dry ground triangles are preserved. The water apron is separate. Roof frames and gate details follow the parent wall when it fades for the player.
+
+The new scenery and textures ship with the game. To rebuild them after editing the keep, run the following from the project root with NumPy, Pillow, SciPy and Blender installed.
+
+```sh
+python3 tools/cinder_fields.py
+blender -b --factory-startup --python-exit-code 1 -P tools/build_cinder.py
+godot --headless --import
+```
+
+### Rendering checks
+
+Godot 4.7.2 Compatibility on Intel Arc B390, 3456 × 1944, Balanced, VSync off. These are medians across the same 16 offline player views with the population enabled. Each view settled for 24 frames, then sampled 52 frame times and recorded the final draw and primitive counters.
+
+| Metric | Before | Burned quarter |
+| --- | ---: | ---: |
+| Draw calls | 901.5 | 445 |
+| Submitted primitives | 1,962,613 | 987,108 |
+| Median frame time | 12.36 ms | 8.89 ms |
+
+These runs were in different sessions on the same laptop. Another run before the last roof adjustments measured 11.60 ms and 446 draws. Frame times depend on system load. The tests cover the map and its population, without multiplayer combat.
+
+The quality test checks terrain coverage headlessly. In a window it also tests gate fading, free camera, graphics presets and environment cleanup. The route and camp tests cover 24 walks, access to the smugglers and a sale to their chief.
+
+The last preset test sampled 120 frames per view at the market, west ruins, south road and gate. The highest 95th percentile frame times were 18.19 ms on Performance, 22.41 ms on Balanced and 26.44 ms on Native. A separate round trip to Graveyard on Performance cleared all 34 optional scenery nodes and restored them on return.
+
+```sh
+godot --disable-vsync --script tests/test_ruins_quality.gd -- --region=ruins2 --temporary-bag
+godot --headless --fixed-fps 60 --script tests/test_smuggler_camp.gd -- --region=ruins2 --temporary-bag
+```
+
+## Earlier city pass
+
+[Original flyover with sound](images/second-city.mp4) · [Hidden shrine before](images/second-city-before.png) · [After](images/second-city-after.png)
 
 The four source GLBs are unchanged. Godot builds render LODs, spatial batches for the dense forests and ground cover, and a shorter shadow range. The first visit after a cache change has an extra bake cost. Subsequent visits load the conditioned scene. Keep generated foliage names under the Flora_ prefix so cached batches remain decorative.
 
 The terrain shader blends road, meadow and plaza masks across the original mesh boundaries. Rebuild the masks after terrain edits with `python3 tools/city_fields.py` using NumPy, Pillow and SciPy. The optional sound bake uses `python3 tools/city_sound.py` with NumPy and GStreamer.
 
-## Performance
+### Earlier performance measurements
 
 Godot 4.7.2 Compatibility on Intel Arc B390. The game used 3456 × 2160 at 74.1% scale. VSync was disabled. Counts are from the last frame of each phase.
 

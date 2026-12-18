@@ -39,18 +39,26 @@ func _vapor(center: Vector3, width: float, color: Color, cloud := false) -> void
 		plane.subdivide_width = 10
 		plane.subdivide_depth = 10
 	var mat := ShaderMaterial.new()
-	mat.shader = preload("res://shaders/island_vapor.gdshader")
+	if cloud and get_parent().region_id == "island":
+		mat.shader = preload("res://shaders/aerie_clouds.gdshader")
+		mat.set_shader_parameter("billows",preload("res://assets/worlds/island/aerie_cloud.png"))
+	else:
+		mat.shader = preload("res://shaders/island_vapor.gdshader")
+		mat.set_shader_parameter("cloud",cloud)
+		mat.set_shader_parameter("tint",color)
 	mat.set_shader_parameter("vapor",preload("res://assets/worlds/island/vapor.png"))
-	mat.set_shader_parameter("cloud",cloud)
-	mat.set_shader_parameter("tint",color)
 	mat.render_priority = -4 if cloud else 1
 	plane.material = mat
 	var patch := MeshInstance3D.new()
+	if cloud:
+		patch.name = "CloudSea"
 	patch.mesh = plane
 	patch.position = center
 	patch.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	if not cloud:
 		patch.visibility_range_end = 46
+		if get_parent().region_id == "island":
+			patch.add_to_group(&"aerie_extra")
 	patch.extra_cull_margin = 0.4
 	add_child(patch)
 

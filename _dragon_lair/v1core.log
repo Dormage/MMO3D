@@ -1,0 +1,14 @@
+00:00.820  blend            | Read blend: "/home/dormage/code/MMO3D2/art/black_dragon/BlackDragon.blend"
+/home/dormage/code/MMO3D2/_dragon_lair/test_v1_remesh_core.py:28: DeprecationWarning: 'Material.use_nodes' is expected to be removed in Blender 6.0
+  m=bpy.data.materials.get('CompareGrey') or bpy.data.materials.new('CompareGrey'); m.use_nodes=True
+/home/dormage/code/MMO3D2/_dragon_lair/test_v1_remesh_core.py:34: DeprecationWarning: 'World.use_nodes' is expected to be removed in Blender 6.0
+  world=bpy.data.worlds.new('W'); world.use_nodes=True; world.node_tree.nodes['Background'].inputs[0].default_value=(.04,.045,.06,1); world.node_tree.nodes['Background'].inputs[1].default_value=.6; scene.world=world
+Blender 5.3.0 (hash 02f0899d78e3 built 2026-11-10 01:31:18)
+00:25.327  render           | Saved: '/home/dormage/code/MMO3D2/_dragon_lair/v1core_3q.png'
+00:42.582  render           | Saved: '/home/dormage/code/MMO3D2/_dragon_lair/v1core_side.png'
+01:00.952  render           | Saved: '/home/dormage/code/MMO3D2/_dragon_lair/v1core_head.png'
+01:00.981  image.write      | ERROR OpenImageIO write failed: Could not open file "/home/dormage/.cache/thumbnails/large/blender_4_fad32ec91a14acb3b736cfbf0c2b0af0.png.png"
+CORE tris 591548 verts 295776
+Info: Saved as "v1core.blend"
+
+Blender quit

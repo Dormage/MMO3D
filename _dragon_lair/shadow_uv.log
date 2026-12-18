@@ -1,0 +1,15 @@
+03:05:45 | INFO: Data are loaded, start creating Blender stuff
+03:05:45 | INFO: Blender create Mesh node Shadow_Dragon
+03:05:46 | INFO: glTF import finished in 0.23s
+MAT Scales faces 39160 uv (-8.239, 11.929, -69.187, 4.993) area3 29.42 area2 1328.012 density 0.15
+MAT Plates faces 4960 uv (-10.021, 3.324, -4.646, 11.013) area3 4.85 area2 476.158 density 0.1
+MAT Membrane_Torn faces 2684 uv (0.0, 10.0, 0.0, 1.0) area3 19.04 area2 9.723 density 1.4
+MAT Horn_Black faces 27590 uv (0.0, 2.0, -4.0, 1.0) area3 2.8 area2 510.0 density 0.07
+MAT Claw faces 7600 uv (0.0, 0.0, 1.0, 1.0) area3 0.48 area2 0.0 density None
+MAT Tooth faces 4032 uv (0.0, 0.0, 1.0, 1.0) area3 0.06 area2 0.0 density None
+MAT Tongue faces 448 uv (0.0, 0.0, 1.0, 1.0) area3 0.06 area2 0.0 density None
+MAT Eye_Violet faces 2128 uv (0.0, 1.0, 0.001, 0.999) area3 0.03 area2 3.126 density 0.09
+MAT Glow_Violet faces 540 uv (0.0, 0.0, 1.0, 1.0) area3 0.2 area2 0.0 density None
+Blender 5.3.0 (hash 02f0899d78e3 built 2026-11-10 01:31:18)
+
+Blender quit

@@ -1,0 +1,60 @@
+00:00.820  blend            | Read blend: "/home/dormage/code/MMO3D2/art/black_dragon/BlackDragon.blend"
+ZFPAIRCOUNT 51
+PAIR 5064 17173 mats Teeth | Teeth center (0.306, -9.378, 7.114) n (-0.0, 0.07, -1.0) area_i 0.01 area_j 0.00398 bones [('Jaw', 3.0)] | [('Jaw', 3.0)] islands 125 121
+PAIR 18002 18041 mats Violet edge | Violet edge center (1.023, 14.142, 1.657) n (-0.73, -0.14, -0.67) area_i 0.03613 area_j 0.03719 bones [('Tail11', 3.0)] | [('Tail11', 3.0)] islands 141 142
+PAIR 17173 17280 mats Teeth | Teeth center (0.278, -9.366, 7.115) n (-0.0, 0.07, -1.0) area_i 0.00398 area_j 0.00207 bones [('Jaw', 3.0)] | [('Jaw', 3.0)] islands 121 125
+PAIR 5064 17176 mats Teeth | Teeth center (0.288, -9.36, 7.116) n (-0.0, 0.07, -1.0) area_i 0.01 area_j 0.00398 bones [('Jaw', 3.0)] | [('Jaw', 3.0)] islands 125 121
+PAIR 5622 5651 mats Violet edge | Violet edge center (1.198, 14.18, 1.77) n (0.88, 0.27, 0.39) area_i 0.03638 area_j 0.0355 bones [('Tail11', 3.0)] | [('Tail11', 3.0)] islands 141 142
+PAIR 17993 18032 mats Violet edge | Violet edge center (1.147, 13.855, 1.773) n (0.31, -0.95, -0.11) area_i 0.00217 area_j 0.00217 bones [('Tail11', 3.0)] | [('Tail11', 3.0)] islands 141 142
+PAIR 17045 17149 mats Teeth | Teeth center (-0.406, -9.395, 7.113) n (-0.0, 0.07, -1.0) area_i 0.00116 area_j 0.00707 bones [('Jaw', 3.0)] | [('Jaw', 3.0)] islands 116 120
+PAIR 5627 5656 mats Violet edge | Violet edge center (0.922, 14.413, 1.733) n (-0.96, -0.28, -0.04) area_i 0.02939 area_j 0.03022 bones [('Tail11', 3.0)] | [('Tail11', 3.0)] islands 141 142
+PAIR 17175 17280 mats Teeth | Teeth center (0.247, -9.378, 7.114) n (-0.0, 0.07, -1.0) area_i 0.00116 area_j 0.00207 bones [('Jaw', 3.0)] | [('Jaw', 3.0)] islands 121 125
+PAIR 4902 17150 mats Teeth | Teeth center (-0.368, -9.345, 7.117) n (-0.0, 0.07, -1.0) area_i 0.00563 area_j 0.005 bones [('Jaw', 3.0)] | [('Jaw', 3.0)] islands 116 120
+PAIR 17998 18037 mats Violet edge | Violet edge center (1.11, 14.462, 1.776) n (0.88, 0.26, 0.39) area_i 0.02984 area_j 0.02921 bones [('Tail11', 3.0)] | [('Tail11', 3.0)] islands 141 142
+PAIR 5623 5652 mats Violet edge | Violet edge center (1.205, 14.193, 1.699) n (0.89, 0.35, -0.29) area_i 0.03683 area_j 0.03572 bones [('Tail11', 3.0)] | [('Tail11', 3.0)] islands 141 142
+PAIR 17044 17150 mats Teeth | Teeth center (-0.372, -9.378, 7.114) n (-0.0, 0.07, -1.0) area_i 0.00281 area_j 0.005 bones [('Jaw', 3.0)] | [('Jaw', 3.0)] islands 116 120
+PAIR 17994 18033 mats Violet edge | Violet edge center (1.131, 13.855, 1.724) n (0.31, -0.95, -0.11) area_i 0.00548 area_j 0.00548 bones [('Tail11', 3.0)] | [('Tail11', 3.0)] islands 141 142
+PAIR 5064 17175 mats Teeth | Teeth center (0.276, -9.39, 7.114) n (-0.0, 0.07, -1.0) area_i 0.01 area_j 0.00116 bones [('Jaw', 3.0)] | [('Jaw', 3.0)] islands 125 121
+PAIR 4992 17281 mats Teeth | Teeth center (0.347, -9.336, 7.117) n (-0.0, 0.07, -1.0) area_i 0.00117 area_j 0.00207 bones [('Jaw', 3.0)] | [('Jaw', 3.0)] islands 121 125
+PAIR 18003 18042 mats Violet edge | Violet edge center (1.006, 14.126, 1.726) n (-0.96, -0.28, -0.05) area_i 0.03577 area_j 0.03679 bones [('Tail11', 3.0)] | [('Tail11', 3.0)] islands 141 142
+PAIR 5653 18000 mats Violet edge | Violet edge center (1.158, 14.188, 1.631) n (0.48, 0.27, -0.83) area_i 0.03625 area_j 0.03699 bones [('Tail11', 3.0)] | [('Tail11', 3.0)] islands 142 141
+PAIR 18004 18043 mats Violet edge | Violet edge center (1.036, 14.125, 1.792) n (-0.75, -0.28, 0.6) area_i 0.03568 area_j 0.03619 bones [('Tail11', 3.0)] | [('Tail11', 3.0)] islands 141 142
+PAIR 5628 5657 mats Violet edge | Violet edge center (0.937, 14.404, 1.799) n (-0.75, -0.28, 0.6) area_i 0.02932 area_j 0.02953 bones [('Tail11', 3.0)] | [('Tail11', 3.0)] islands 141 142
+PAIR 5562 17961 mats Obsidian scales | Violet edge center (1.112, 14.267, 1.552) n (0.47, 0.23, -0.85) area_i 0.03035 area_j 0.03613 bones [('Tail10', 1.5), ('Tail9', 1.0), ('Tail11', 0.5)] | [('Tail11', 3.0)] islands 139 140
+PAIR 17999 18038 mats Violet edge | Violet edge center (1.1, 14.473, 1.709) n (0.89, 0.35, -0.29) area_i 0.03031 area_j 0.02922 bones [('Tail11', 3.0)] | [('Tail11', 3.0)] islands 141 142
+PAIR 5658 18005 mats Violet edge | Violet edge center (1.001, 14.415, 1.846) n (-0.16, -0.14, 0.98) area_i 0.02922 area_j 0.02937 bones [('Tail11', 3.0)] | [('Tail11', 3.0)] islands 142 141
+PAIR 17044 17151 mats Teeth | Teeth center (-0.348, -9.378, 7.114) n (-0.0, 0.07, -1.0) area_i 0.00281 area_j 0.00207 bones [('Jaw', 3.0)] | [('Jaw', 3.0)] islands 116 120
+PAIR 5624 5653 mats Violet edge | Violet edge center (1.12, 14.332, 1.657) n (0.49, 0.28, -0.83) area_i 0.03039 area_j 0.03625 bones [('Tail11', 3.0)] | [('Tail11', 3.0)] islands 141 142
+PAIR 5654 18001 mats Violet edge | Violet edge center (1.09, 14.169, 1.616) n (-0.16, 0.08, -0.98) area_i 0.03684 area_j 0.03662 bones [('Tail11', 3.0)] | [('Tail11', 3.0)] islands 142 141
+PAIR 17043 17151 mats Teeth | Teeth center (-0.336, -9.366, 7.115) n (-0.0, 0.07, -1.0) area_i 0.00398 area_j 0.00207 bones [('Jaw', 3.0)] | [('Jaw', 3.0)] islands 116 120
+PAIR 18000 18039 mats Violet edge | Violet edge center (1.1, 14.327, 1.643) n (0.48, 0.27, -0.83) area_i 0.03699 area_j 0.02957 bones [('Tail11', 3.0)] | [('Tail11', 3.0)] islands 141 142
+PAIR 5624 18039 mats Violet edge | Violet edge center (1.063, 14.471, 1.669) n (0.49, 0.28, -0.83) area_i 0.03039 area_j 0.02957 bones [('Tail11', 3.0)] | [('Tail11', 3.0)] islands 141 142
+PAIR 5064 17174 mats Teeth | Teeth center (0.293, -9.39, 7.114) n (-0.0, 0.07, -1.0) area_i 0.01 area_j 0.00281 bones [('Jaw', 3.0)] | [('Jaw', 3.0)] islands 125 121
+PAIR 17044 17149 mats Teeth | Teeth center (-0.388, -9.395, 7.113) n (-0.0, 0.07, -1.0) area_i 0.00281 area_j 0.00707 bones [('Jaw', 3.0)] | [('Jaw', 3.0)] islands 116 120
+PAIR 17995 18034 mats Violet edge | Violet edge center (1.149, 13.866, 1.677) n (0.31, -0.95, -0.11) area_i 0.0084 area_j 0.0084 bones [('Tail11', 3.0)] | [('Tail11', 3.0)] islands 141 142
+PAIR 5064 17177 mats Teeth | Teeth center (0.301, -9.348, 7.117) n (-0.0, 0.07, -1.0) area_i 0.01 area_j 0.00281 bones [('Jaw', 3.0)] | [('Jaw', 3.0)] islands 125 121
+PAIR 17996 18035 mats Violet edge | Violet edge center (1.192, 13.883, 1.654) n (0.31, -0.95, -0.11) area_i 0.00955 area_j 0.00955 bones [('Tail11', 3.0)] | [('Tail11', 3.0)] islands 141 142
+PAIR 18005 18044 mats Violet edge | Violet edge center (1.057, 14.279, 1.836) n (-0.2, -0.15, 0.97) area_i 0.02937 area_j 0.03569 bones [('Tail11', 3.0)] | [('Tail11', 3.0)] islands 141 142
+PAIR 5629 5658 mats Violet edge | Violet edge center (1.034, 14.273, 1.831) n (-0.19, -0.14, 0.97) area_i 0.03568 area_j 0.02922 bones [('Tail11', 3.0)] | [('Tail11', 3.0)] islands 141 142
+PAIR 5630 5659 mats Violet edge | Violet edge center (1.101, 14.293, 1.83) n (0.46, 0.07, 0.89) area_i 0.03592 area_j 0.02922 bones [('Tail11', 3.0)] | [('Tail11', 3.0)] islands 141 142
+PAIR 17992 18031 mats Violet edge | Violet edge center (1.27, 13.896, 1.757) n (0.31, -0.95, -0.11) area_i 0.00217 area_j 0.00217 bones [('Tail11', 3.0)] | [('Tail11', 3.0)] islands 141 142
+PAIR 18001 18040 mats Violet edge | Violet edge center (1.033, 14.308, 1.637) n (-0.16, 0.08, -0.98) area_i 0.03662 area_j 0.03027 bones [('Tail11', 3.0)] | [('Tail11', 3.0)] islands 141 142
+PAIR 5625 5654 mats Violet edge | Violet edge center (1.056, 14.315, 1.633) n (-0.15, 0.09, -0.99) area_i 0.03009 area_j 0.03684 bones [('Tail11', 3.0)] | [('Tail11', 3.0)] islands 141 142
+PAIR 17045 17150 mats Teeth | Teeth center (-0.389, -9.378, 7.114) n (-0.0, 0.07, -1.0) area_i 0.00116 area_j 0.005 bones [('Jaw', 3.0)] | [('Jaw', 3.0)] islands 116 120
+PAIR 17176 17280 mats Teeth | Teeth center (0.26, -9.348, 7.116) n (-0.0, 0.07, -1.0) area_i 0.00398 area_j 0.00207 bones [('Jaw', 3.0)] | [('Jaw', 3.0)] islands 121 125
+PAIR 5629 18044 mats Violet edge | Violet edge center (1.089, 14.137, 1.821) n (-0.19, -0.14, 0.97) area_i 0.03568 area_j 0.03569 bones [('Tail11', 3.0)] | [('Tail11', 3.0)] islands 141 142
+PAIR 5626 5655 mats Violet edge | Violet edge center (0.952, 14.434, 1.675) n (-0.72, -0.13, -0.68) area_i 0.02961 area_j 0.03051 bones [('Tail11', 3.0)] | [('Tail11', 3.0)] islands 141 142
+PAIR 17997 18036 mats Violet edge | Violet edge center (1.24, 13.897, 1.665) n (0.31, -0.95, -0.11) area_i 0.0084 area_j 0.0084 bones [('Tail11', 3.0)] | [('Tail11', 3.0)] islands 141 142
+PAIR 4902 17151 mats Teeth | Teeth center (-0.344, -9.345, 7.117) n (-0.0, 0.07, -1.0) area_i 0.00563 area_j 0.00207 bones [('Jaw', 3.0)] | [('Jaw', 3.0)] islands 116 120
+PAIR 18006 18045 mats Violet edge | Violet edge center (1.121, 14.304, 1.819) n (0.44, 0.07, 0.89) area_i 0.02947 area_j 0.0355 bones [('Tail11', 3.0)] | [('Tail11', 3.0)] islands 141 142
+PAIR 5621 5650 mats Violet edge | Violet edge center (1.271, 13.902, 1.706) n (0.31, -0.95, -0.11) area_i 0.00548 area_j 0.00548 bones [('Tail11', 3.0)] | [('Tail11', 3.0)] islands 141 142
+PAIR 5630 18045 mats Violet edge | Violet edge center (1.157, 14.16, 1.812) n (0.46, 0.07, 0.89) area_i 0.03592 area_j 0.0355 bones [('Tail11', 3.0)] | [('Tail11', 3.0)] islands 141 142
+PAIR 17043 17150 mats Teeth | Teeth center (-0.359, -9.366, 7.115) n (-0.0, 0.07, -1.0) area_i 0.00398 area_j 0.005 bones [('Jaw', 3.0)] | [('Jaw', 3.0)] islands 116 120
+PAIR 5625 18040 mats Violet edge | Violet edge center (0.999, 14.454, 1.655) n (-0.15, 0.09, -0.99) area_i 0.03009 area_j 0.03027 bones [('Tail11', 3.0)] | [('Tail11', 3.0)] islands 141 142
+AGG
+32 ('Violet edge', 'Violet edge', 'Tail11', 'Tail11')
+18 ('Teeth', 'Teeth', 'Jaw', 'Jaw')
+1 ('Obsidian scales', 'Violet edge', 'Tail10', 'Tail11')
+Blender 5.3.0 (hash 02f0899d78e3 built 2026-11-10 01:31:18)
+
+Blender quit

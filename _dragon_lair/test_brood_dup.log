@@ -1,0 +1,18 @@
+00:00.809  blend            | Read blend: "/home/dormage/code/MMO3D2/art/black_dragon/v2/BlackDragon_v2.blend"
+COPY_AD True BD2_Idle
+NEWACT TestFrost_Attack slots ['OBArmature']
+NEWACT TestFrost_Fly slots ['OBArmature']
+NEWACT TestFrost_Idle slots ['OBArmature']
+NEWACT TestFrost_Roar slots ['OBArmature']
+NEWACT TestFrost_Walk slots ['OBArmature']
+AFTER active TestFrost_Idle OBArmature nla [('Attack', True, [('TestFrost_Attack', 'OBArmature')]), ('Roar', True, [('TestFrost_Roar', 'OBArmature')]), ('Fly', True, [('TestFrost_Fly', 'OBArmature')]), ('Walk', True, [('TestFrost_Walk', 'OBArmature')]), ('Idle', True, [('TestFrost_Idle', 'OBArmature')])]
+DIM (3.793, 4.232, 2.137) loc (0.0, 0.0, 0.0)
+BONE Root orig_head (0.0, -0.0, -0.035) copy_head (0.0, -0.0, -0.007)
+BONE Head orig_head (0.113, -4.929, 7.517) copy_head (0.023, -0.986, 1.503)
+BONE Wing_Arm_L orig_head (0.8, -1.122, 4.84) copy_head (0.16, -0.224, 0.968)
+BONE Tail7 orig_head (0.872, 12.538, 0.506) copy_head (0.174, 2.508, 0.101)
+MESH_MAT_SLOTS ['BD2_Scales', 'BD2_Plates', 'BD2_Membrane', 'BD2_Horn', 'BD2_Claw', 'BD2_Tooth', 'BD2_Tongue', 'BD2_Eye', 'BD2_Glow']
+MOD [('Armature', 'ARMATURE', 'TEST Frost Rig')]
+Blender 5.3.0 (hash 02f0899d78e3 built 2026-11-10 01:31:18)
+
+Blender quit

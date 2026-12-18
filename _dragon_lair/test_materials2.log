@@ -1,0 +1,26 @@
+00:00.973  blend            | Read blend: "/home/dormage/code/MMO3D2/_dragon_lair/proto_v2c.blend"
+/home/dormage/code/MMO3D2/_dragon_lair/test_materials2.py:39: DeprecationWarning: 'Material.use_nodes' is expected to be removed in Blender 6.0
+  m=bpy.data.materials.new(name); m.use_nodes=True
+/home/dormage/code/MMO3D2/_dragon_lair/test_materials2.py:73: DeprecationWarning: 'Material.use_nodes' is expected to be removed in Blender 6.0
+  em=bpy.data.materials.new('BlackDragon Eye'); em.use_nodes=True
+/home/dormage/code/MMO3D2/_dragon_lair/test_materials2.py:88: DeprecationWarning: 'World.use_nodes' is expected to be removed in Blender 6.0
+  world=bpy.data.worlds.get('Studio') or bpy.data.worlds.new('Studio'); world.use_nodes=True
+/home/dormage/code/MMO3D2/_dragon_lair/test_materials2.py:101: DeprecationWarning: 'Material.use_nodes' is expected to be removed in Blender 6.0
+  m=bpy.data.materials.new('Floor'); m.use_nodes=True; bs=next(n for n in m.node_tree.nodes if n.type=='BSDF_PRINCIPLED')
+Blender 5.3.0 (hash 02f0899d78e3 built 2026-11-10 01:31:18)
+00:38.868  render           | Saved: '/home/dormage/code/MMO3D2/_dragon_lair/mat2_body_3q.png'
+01:05.098  render           | Saved: '/home/dormage/code/MMO3D2/_dragon_lair/mat2_body_side.png'
+01:34.133  render           | Saved: '/home/dormage/code/MMO3D2/_dragon_lair/mat2_head.png'
+01:34.162  image.write      | ERROR OpenImageIO write failed: Could not open file "/home/dormage/.cache/thumbnails/large/blender_4_2f5021240795a175c045aa1fac5591eb.png.png"
+UV DragonBody_v2c area 349.67 uvarea 0.457 scale 19.77 tiles 178.4
+UV DragonJaw_v2c area 16.98 uvarea 0.634 scale 3.7 tiles 8.7
+UV WingArm.L area 26.46 uvarea 0.212 scale 7.98 tiles 13.5
+UV WingArm.R area 26.46 uvarea 0.212 scale 7.98 tiles 13.5
+UV WingMembrane.L area 30.62 uvarea 0.428 scale 3.84 tiles 6.3
+UV WingMembrane.R area 30.62 uvarea 0.428 scale 3.84 tiles 6.3
+UV DragonHorns_v2c area 46.87 uvarea 0.512 scale 13.67 tiles 95.7
+UV DragonClaws_v2c area 3.84 uvarea 0.452 scale 4.17 tiles 7.8
+UV DragonTeeth_v2c area 3.79 uvarea 0.436 scale 11.78 tiles 60.6
+Info: Saved as "proto_v2c_mats2.blend"
+
+Blender quit

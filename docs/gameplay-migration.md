@@ -159,9 +159,9 @@ The editable source is `art/prismarch/Prismarch.blend`. The rig uses one NLA tra
 
 ## Inspect Azure Dragon
 
-Run `tests/azure_dragon.tscn` with **F6**. Drag to orbit and scroll to zoom. Keys **1–6** play Idle, Walk, Run, Attack, Hit and Death. The original art in `../MMO/client/assets/monsters/azure_dragon/animations` supplies side views for Idle, Run and Death. Walk, Hit and frost breath are new. Floating Island spawns one Azure Dragon with 840 HP. Its breath hits one target after a one-second windup, with three metres of reach beyond its collision radius. Balance and loot are provisional.
+Run `tests/azure_dragon.tscn` with **F6**. Drag to orbit and scroll to zoom. Keys **1–7** play Idle, Walk, Run, Attack, Hit, Death and Nova. Visit the shrine in Pines to see the full encounter with ground warnings and lightning. Thunder Breath hits a single target one second into Attack. Tempest Break lands 2.2 seconds into Nova and uses the radius sent by the server.
 
-The rig, packed scales and six NLA tracks are in `art/azure_dragon/AzureDragon.blend`. Unhide the rig and solo a track to inspect it. The generator `tools/build_azure_dragon.py` exports a fresh `assets/models/monsters/azure_dragon.glb` in Blender 5. Preserve manual model edits before regenerating. The Breath bone anchors the effect in `scripts/azure_dragon.gd` and `shaders/azure_breath.gdshader`. The turntable recording is `art/azure_dragon/AzureDragon.mp4`.
+The rig, packed scales and seven NLA tracks are in `art/azure_dragon/AzureDragon.blend`. Unhide the rig and solo a track to inspect it. The generator `tools/build_azure_dragon.py` exports a fresh `assets/models/monsters/azure_dragon.glb` in Blender 5. Preserve manual model edits before regenerating. Keep the Breath and Fan.L/R bones for the mouth and wing emitters. The wing material uses one UV panel per rib with U running from wrist to tip. The attack and storm scripts in `scripts/azure_dragon.gd` and `scripts/azure_storm.gd` sample the animation and combat clocks respectively. The original sprite references are in `../MMO/client/assets/monsters/azure_dragon/animations`.
 
 ## Inspect Eclipse Seraph
 

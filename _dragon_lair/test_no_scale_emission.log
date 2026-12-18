@@ -1,0 +1,13 @@
+00:00.820  blend            | Read blend: "/home/dormage/code/MMO3D2/art/black_dragon/brood/BlackDragonBrood.blend"
+Blender 5.3.0 (hash 02f0899d78e3 built 2026-11-10 01:31:18)
+00:20.264  render           | Saved: '/home/dormage/code/MMO3D2/art/black_dragon/brood/renders/BoNo_scaleE_group.png'
+RENDERED BoNo_scaleE_group.png
+00:26.680  render           | Saved: '/home/dormage/code/MMO3D2/art/black_dragon/brood/renders/BoNo_scaleE_frost.png'
+RENDERED BoNo_scaleE_frost.png
+00:32.993  render           | Saved: '/home/dormage/code/MMO3D2/art/black_dragon/brood/renders/BoNo_scaleE_fire.png'
+RENDERED BoNo_scaleE_fire.png
+00:39.276  render           | Saved: '/home/dormage/code/MMO3D2/art/black_dragon/brood/renders/BoNo_scaleE_thunder.png'
+RENDERED BoNo_scaleE_thunder.png
+OK
+
+Blender quit

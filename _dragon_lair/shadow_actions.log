@@ -1,0 +1,52 @@
+03:03:24 | INFO: Data are loaded, start creating Blender stuff
+03:03:24 | INFO: Blender create Mesh node Shadow_Dragon
+03:03:24 | INFO: glTF import finished in 0.23s
+/home/dormage/code/MMO3D2/_dragon_lair/render_shadow_actions.py:18: DeprecationWarning: 'World.use_nodes' is expected to be removed in Blender 6.0
+  w=bpy.data.worlds.new('W'); scene.world=w; w.use_nodes=True; w.node_tree.nodes['Background'].inputs[0].default_value=(.035,.04,.055,1); w.node_tree.nodes['Background'].inputs[1].default_value=.6
+/home/dormage/code/MMO3D2/_dragon_lair/render_shadow_actions.py:25: DeprecationWarning: 'Material.use_nodes' is expected to be removed in Blender 6.0
+  gm=bpy.data.materials.new('Floor'); gm.use_nodes=True; bs=next(n for n in gm.node_tree.nodes if n.type=='BSDF_PRINCIPLED'); bs.inputs['Base Color'].default_value=(.12,.13,.16,1); bs.inputs['Roughness'].default_value=.8
+Blender 5.3.0 (hash 02f0899d78e3 built 2026-11-10 01:31:18)
+00:14.110  render           | Saved: '/home/dormage/code/MMO3D2/_dragon_lair/shadow_anim_Idle_000.png'
+00:17.716  render           | Saved: '/home/dormage/code/MMO3D2/_dragon_lair/shadow_anim_Idle_024.png'
+00:21.414  render           | Saved: '/home/dormage/code/MMO3D2/_dragon_lair/shadow_anim_Idle_048.png'
+00:25.158  render           | Saved: '/home/dormage/code/MMO3D2/_dragon_lair/shadow_anim_Idle_072.png'
+00:28.653  render           | Saved: '/home/dormage/code/MMO3D2/_dragon_lair/shadow_anim_Idle_095.png'
+00:32.297  render           | Saved: '/home/dormage/code/MMO3D2/_dragon_lair/shadow_anim_Walk_000.png'
+00:35.764  render           | Saved: '/home/dormage/code/MMO3D2/_dragon_lair/shadow_anim_Walk_012.png'
+00:39.386  render           | Saved: '/home/dormage/code/MMO3D2/_dragon_lair/shadow_anim_Walk_024.png'
+00:43.053  render           | Saved: '/home/dormage/code/MMO3D2/_dragon_lair/shadow_anim_Walk_036.png'
+00:46.733  render           | Saved: '/home/dormage/code/MMO3D2/_dragon_lair/shadow_anim_Roar_000.png'
+00:51.212  render           | Saved: '/home/dormage/code/MMO3D2/_dragon_lair/shadow_anim_Roar_020.png'
+00:55.750  render           | Saved: '/home/dormage/code/MMO3D2/_dragon_lair/shadow_anim_Roar_040.png'
+01:00.586  render           | Saved: '/home/dormage/code/MMO3D2/_dragon_lair/shadow_anim_Roar_062.png'
+01:05.625  render           | Saved: '/home/dormage/code/MMO3D2/_dragon_lair/shadow_anim_Attack_000.png'
+01:10.312  render           | Saved: '/home/dormage/code/MMO3D2/_dragon_lair/shadow_anim_Attack_016.png'
+01:14.960  render           | Saved: '/home/dormage/code/MMO3D2/_dragon_lair/shadow_anim_Attack_032.png'
+01:19.785  render           | Saved: '/home/dormage/code/MMO3D2/_dragon_lair/shadow_anim_Fly_000.png'
+01:24.818  render           | Saved: '/home/dormage/code/MMO3D2/_dragon_lair/shadow_anim_Fly_010.png'
+01:29.599  render           | Saved: '/home/dormage/code/MMO3D2/_dragon_lair/shadow_anim_Fly_020.png'
+01:34.328  render           | Saved: '/home/dormage/code/MMO3D2/_dragon_lair/shadow_anim_Fly_028.png'
+BODY BBOX (-3.79, -2.62, 0.0) (3.78, 5.85, 4.29) center (-0.0, 1.61, 2.14)
+ANIMDATA Idle
+RENDERED Idle 0
+RENDERED Idle 24
+RENDERED Idle 48
+RENDERED Idle 72
+RENDERED Idle 95
+RENDERED Walk 0
+RENDERED Walk 12
+RENDERED Walk 24
+RENDERED Walk 36
+RENDERED Roar 0
+RENDERED Roar 20
+RENDERED Roar 40
+RENDERED Roar 62
+RENDERED Attack 0
+RENDERED Attack 16
+RENDERED Attack 32
+RENDERED Fly 0
+RENDERED Fly 10
+RENDERED Fly 20
+RENDERED Fly 28
+
+Blender quit

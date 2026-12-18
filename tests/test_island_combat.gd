@@ -116,6 +116,8 @@ func _run() -> void:
 	_check_boss(combat, "prismarch", 720, 1.0, 1.2)
 	_check_boss(combat, "azure_dragon", 840, 2.8, 1.0)
 	_check_boss(combat, "eclipse_seraph", 1800, 2.1, 1.59)
+	for audio in root.find_children("*","AudioStreamPlayer",true,false):
+		audio.stop()
 	unload_current_scene()
 	# Fixed-FPS simulation advances faster than the mixer releases the two ambient tracks.
 	var release_until := Time.get_ticks_msec()+250
@@ -330,7 +332,8 @@ func _check_boss(combat: Node3D, species: String, hp: int, gap: float, impact: f
 	combat.cancel()
 	combat.select_enemy(boss)
 	combat._enemy_turn(1.0, gap, true)
-	_check(boss._player.current_animation == "Attack", "Boss starts the spell")
+	var attack := "Prism/Cross" if species=="prismarch" else "Attack"
+	_check(boss._player.current_animation == attack, species + " starts the spell")
 	var before: int = combat.health
 	combat._enemy_turn(impact-.2, gap, true)
 	_check(combat.health == before, "Spell telegraph precedes damage")
@@ -343,7 +346,29 @@ func _check_boss(combat: Node3D, species: String, hp: int, gap: float, impact: f
 		combat._retaliation = 0.0
 		combat._enemy_turn(.01, gap, true)
 		_check(combat._retaliation < boss.attack_interval and cadence > 0.0, "Faster eclipse casts")
-		_check(is_equal_approx(combat._windup, impact), "Eclipse retains the warning")
+		_check(boss.strike.role=="nova" and is_equal_approx(combat._windup, 2.4), "Crown of Totality retains its warning")
+	if species=="azure_dragon":
+		combat._retaliation = 0.0
+		combat._enemy_turn(.01,gap,true)
+		_check(boss._player.current_animation=="Nova" and is_equal_approx(combat._windup,2.2),
+				"Tempest Break gets the full wing-spread windup")
+		_check(is_equal_approx(boss.strike.nova_range,7.52),"Tempest includes the boss radius")
+		before = combat.health
+		combat._enemy_turn(2.1,gap,true)
+		_check(combat.health==before,"Tempest telegraph precedes damage")
+		combat._enemy_turn(.11,gap,true)
+		_check(boss.strike.landed and combat.health<before,"Tempest hits on release")
+	if species=="prismarch":
+		combat._retaliation = 0.0
+		combat._enemy_turn(.01,gap,true)
+		_check(boss._player.current_animation=="Prism/Slam" and is_equal_approx(combat._windup,2.1),
+				"Faultline Crown has a longer overhead windup")
+		_check(is_equal_approx(boss.strike.nova_range,6.28),"Crown includes the boss radius")
+		before = combat.health
+		combat._enemy_turn(2.,gap,true)
+		_check(combat.health==before,"Crown telegraph precedes damage")
+		combat._enemy_turn(.11,gap,true)
+		_check(boss.strike.landed and combat.health<before,"Crown deals damage on release")
 	combat._hit(boss.health)
 	_check(boss._player.current_animation == "Death" and boss.health == 0, species + " collapse")
 

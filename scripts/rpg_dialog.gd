@@ -50,6 +50,8 @@ func present(title: String, text: String, choices: Array, width := 550.) -> void
 		button.text = ("  %d    " % (i+1) if i<9 else "       ")+entry.text
 		if entry.get("icon"):
 			button.icon = entry.icon
+			if entry.has("item"):
+				button.set_meta("inspect_item",entry.item)
 			button.icon_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 			button.add_theme_constant_override("icon_max_width",36)
 			button.texture_filter = TEXTURE_FILTER_NEAREST

@@ -1,0 +1,10 @@
+00:00.814  blend            | Read blend: "/home/dormage/code/MMO3D2/art/black_dragon/BlackDragon.blend"
+/home/dormage/code/MMO3D2/_dragon_lair/render_v1_compare.py:6: DeprecationWarning: 'Material.use_nodes' is expected to be removed in Blender 6.0
+  m=bpy.data.materials.get('CompareGrey') or bpy.data.materials.new('CompareGrey'); m.use_nodes=True
+/home/dormage/code/MMO3D2/_dragon_lair/render_v1_compare.py:14: DeprecationWarning: 'World.use_nodes' is expected to be removed in Blender 6.0
+  world=bpy.data.worlds.new('W'); world.use_nodes=True; world.node_tree.nodes['Background'].inputs[0].default_value=(.04,.045,.06,1); world.node_tree.nodes['Background'].inputs[1].default_value=.6; scene.world=world
+Blender 5.3.0 (hash 02f0899d78e3 built 2026-11-10 01:31:18)
+00:18.828  render           | Saved: '/home/dormage/code/MMO3D2/_dragon_lair/v1_grey_3q.png'
+00:29.863  render           | Saved: '/home/dormage/code/MMO3D2/_dragon_lair/v1_grey_side.png'
+
+Blender quit

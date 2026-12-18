@@ -1,0 +1,14 @@
+00:00.811  blend            | Read blend: "/home/dormage/code/MMO3D2/_dragon_lair/proto_v2c.blend"
+/home/dormage/code/MMO3D2/_dragon_lair/test_v1_wings_on_v2.py:45: DeprecationWarning: 'Material.use_nodes' is expected to be removed in Blender 6.0
+  m=bpy.data.materials.new('Grey'); m.use_nodes=True
+/home/dormage/code/MMO3D2/_dragon_lair/test_v1_wings_on_v2.py:52: DeprecationWarning: 'World.use_nodes' is expected to be removed in Blender 6.0
+  world=bpy.data.worlds.new('W'); world.use_nodes=True; world.node_tree.nodes['Background'].inputs[0].default_value=(.04,.045,.06,1); world.node_tree.nodes['Background'].inputs[1].default_value=.6; scene.world=world
+Blender 5.3.0 (hash 02f0899d78e3 built 2026-11-10 01:31:18)
+00:17.654  render           | Saved: '/home/dormage/code/MMO3D2/_dragon_lair/v2_v1wings_3q.png'
+00:31.792  render           | Saved: '/home/dormage/code/MMO3D2/_dragon_lair/v2_v1wings_side.png'
+00:45.847  render           | Saved: '/home/dormage/code/MMO3D2/_dragon_lair/v2_v1wings_front.png'
+00:45.869  image.write      | ERROR OpenImageIO write failed: Could not open file "/home/dormage/.cache/thumbnails/large/blender_4_fc13be22803fbfa1687bb67a78af5586.png.png"
+wing faces 1346
+Info: Saved as "v2_v1wings.blend"
+
+Blender quit

@@ -2,15 +2,30 @@ extends Node3D
 ## Decorative clusters are local to the region and have no collision.
 const Art := preload("res://scripts/island_sanctums.gd")
 const UP := Vector3.UP
+const TILES_PATH := "res://assets/worlds/desert_town/ashkari_tiles.png"
+const SHADE_PATH := "res://assets/worlds/desert_town/ashkari_shade.png"
+const SAND_PATH := "res://assets/worlds/desert_town/ashkari_sand.png"
+const DETAIL_PATH := "res://assets/worlds/desert_town/ashkari_detail.glb"
+var _street: ShaderMaterial
+var _patches: Array[MeshInstance3D] = []
+var _sand: Texture2D
 var rng := RandomNumberGenerator.new()
 
-var sound := AudioStreamPlayer.new()
+var sound: AudioStreamPlayer
 
 func _exit_tree() -> void:
-	sound.stop()
-	sound.stream = null
+	if sound:
+		sound.stop()
+		sound.stream = null
 
 func _ready() -> void:
+	if DisplayServer.get_name() == "headless":
+		return
+	_dress()
+	_landmarks()
+	_horizon()
+	add_to_group(&"bazaar_scenery")
+	sound = AudioStreamPlayer.new()
 	sound.stream = preload("res://assets/worlds/desert_town/caravan.ogg")
 	sound.volume_db = -17
 	add_child(sound)
@@ -40,6 +55,7 @@ func _ready() -> void:
 		haze.position = Vector3(0,-3.22,z)
 		haze.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		haze.visibility_range_end = 58
+		haze.add_to_group(&"bazaar_extra")
 		add_child(haze)
 	var garden := _batch()
 	for side in [-1,1]:
@@ -96,3 +112,135 @@ func _agave(art: Art,p: Vector3,s: float,bloom: bool) -> void:
 		for i in 6:
 			var a := p+UP*s*(1.04+0.078*i)
 			art.shaft(a,a+(art.ray(i*2.4)*0.15+UP*0.18)*s,0.04*s,0.085*s,Color("ff842a"),0.33,5)
+
+
+func _dress() -> void:
+	var world := get_parent()
+	_sand = load(SAND_PATH)
+	_street = ShaderMaterial.new()
+	_street.shader = preload("res://shaders/ashkari_street.gdshader")
+	_street.set_shader_parameter("sand",_sand)
+	_street.set_shader_parameter("shade",load(SHADE_PATH))
+	var shell := ShaderMaterial.new()
+	shell.shader = preload("res://shaders/ashkari_shell.gdshader")
+	shell.set_shader_parameter("sand",_sand)
+	shell.set_shader_parameter("tiles",load(TILES_PATH))
+	# Keep the node, including its obstruction layer, collision metadata and
+	# shadow proxy. The original, classified surfaces are still used headlessly.
+	for mesh: MeshInstance3D in world.find_children("SM_*","MeshInstance3D",true,false):
+		if mesh.has_meta(&"ashkari_shell"):
+			mesh.mesh = mesh.get_meta(&"ashkari_shell")
+			mesh.material_override = shell
+		elif mesh.name in [&"SM_ground_floor",&"SM_terrain"]:
+			mesh.material_override = _street
+			mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		elif mesh.name == &"SM_flora_desert":
+			for patch: MeshInstance3D in mesh.find_children("DunePatch_*","MeshInstance3D",true,false):
+				_patches.append(patch)
+	var env := get_viewport().world_3d.environment
+	if env:
+		var old := {}
+		var air := {"fog_enabled":true, "fog_mode":Environment.FOG_MODE_DEPTH,
+			"fog_depth_begin":32.0,"fog_depth_end":181.0,"fog_depth_curve":.81,
+			"fog_light_color":Color("f6bf8c"),"fog_density":.91,
+			"adjustment_contrast":env.adjustment_contrast*.89,
+			"tonemap_exposure":env.tonemap_exposure*.965}
+		for key in air:
+			old[key] = env.get(key)
+		var exposure: float = world.get_script()._base_exposure
+		if exposure > 0.0:
+			old["tonemap_exposure"] = exposure
+		for key in air:
+			env.set(key,air[key])
+		tree_exiting.connect(func():
+			for key in old:
+				env.set(key,old[key])
+		, CONNECT_ONE_SHOT)
+
+
+func set_quality(mode: int, free_camera: bool) -> void:
+	_street.set_shader_parameter("simple",mode==1)
+	get_tree().set_group(&"bazaar_extra",&"visible",mode!=1)
+	for patch in _patches:
+		patch.lod_bias = [.53,.32,.88][mode]
+		patch.visibility_range_end = 0.0 if free_camera or mode==2 else (69.0 if mode==0 else 52.0)
+
+
+func _horizon() -> void:
+	var sky := MeshInstance3D.new()
+	sky.name = "AmberHorizon"
+	var dome := SphereMesh.new()
+	dome.radius = 350
+	dome.height = 700
+	dome.radial_segments = 24
+	dome.rings = 12
+	var mat := ShaderMaterial.new()
+	mat.shader = preload("res://shaders/ashkari_sky.gdshader")
+	mat.set_shader_parameter("vapor",preload("res://assets/worlds/island/vapor.png"))
+	dome.material = mat
+	sky.mesh = dome
+	sky.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(sky)
+
+
+
+func _landmarks() -> void:
+	var model := preload("res://scripts/glb_util.gd").instantiate(DETAIL_PATH)
+	if not model:
+		return
+	model.name = "Ashkari"
+	add_child(model)
+	const TYPES := {"Silk":1,"Leaf":2,"Jet":3,"Spray":4,"Fire":5,"Enamel":6,
+		"Runner":7,"Mesa":8,"Oasis":9}
+	var attachments := {
+		"Gate":get_parent().find_child("SM_rampart",true,false),
+		"Court":get_parent().find_child("SM_landmark_pavilion",true,false),
+		"Temple":get_parent().find_child("SM_landmark_south",true,false)}
+	var materials := {}
+	for mesh: MeshInstance3D in model.find_children("*","MeshInstance3D",true,false):
+		var part := String(mesh.name).get_slice("_",0)
+		var source := attachments.get(part) as MeshInstance3D
+		if source:
+			if not source.has_meta(&"obstruction_trim"):
+				source.set_meta(&"obstruction_trim",[])
+			source.get_meta(&"obstruction_trim").append(mesh)
+			part = String(mesh.name).get_slice("_",1)
+		var kind: int = TYPES.get(part,0)
+		if not materials.has(kind):
+			var mat := ShaderMaterial.new()
+			mat.shader = preload("res://shaders/ashkari_detail.gdshader")
+			mat.set_shader_parameter("sand",_sand)
+			mat.set_shader_parameter("kind",kind)
+			materials[kind] = mat
+		mesh.material_override = materials[kind]
+		mesh.extra_cull_margin = .33
+		if kind not in [0,1,9]:
+			mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		if kind in [2,3,4,5]:
+			mesh.visibility_range_end = 72.
+		if kind==4:
+			mesh.add_to_group(&"bazaar_extra")
+	# All socket halos and reflected light on nearby stone in one draw.
+	var sockets := model.find_children("Lantern_*","Node3D",true,false)
+	if sockets.is_empty():
+		return
+	var light := ShaderMaterial.new()
+	light.shader = preload("res://shaders/graveyard_lantern.gdshader")
+	light.set_shader_parameter("tint",Vector3(.992,.483,.121))
+	light.render_priority = 3
+	var panel := QuadMesh.new()
+	panel.size = Vector2.ONE*6.37
+	panel.material = light
+	var batch := MultiMesh.new()
+	batch.mesh = panel
+	batch.transform_format = MultiMesh.TRANSFORM_3D
+	batch.instance_count = sockets.size()
+	for i in sockets.size():
+		batch.set_instance_transform(i,Transform3D(Basis.IDENTITY,to_local(sockets[i].global_position)))
+	var lights := MultiMeshInstance3D.new()
+	lights.name = "LanternGlow"
+	lights.multimesh = batch
+	lights.extra_cull_margin = 3.3
+	lights.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	lights.add_to_group(&"bazaar_extra")
+	add_child(lights)

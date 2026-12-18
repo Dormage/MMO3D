@@ -1,0 +1,6 @@
+WARNING: The directory '/home/dormage/.cache/pip' or its parent directory is not owned or is not writable by the current user. The cache has been disabled. Check the permissions and owner of that directory. If executing pip with sudo, you should use sudo's -H flag.
+Collecting pycdlib
+  Downloading pycdlib-1.23.0-py3-none-any.whl.metadata (1.4 kB)
+Downloading pycdlib-1.23.0-py3-none-any.whl (244 kB)
+Installing collected packages: pycdlib
+Successfully installed pycdlib-1.23.0

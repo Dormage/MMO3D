@@ -1,0 +1,11 @@
+00:00.806  blend            | Read blend: "/home/dormage/code/MMO3D2/art/black_dragon/BlackDragon.blend"
+POSE_POSITION POSE action None frame 0
+ISLAND 139 verts 208 lo (-1.548, 2.631, 1.495) hi (1.752, 15.281, 6.81) center (0.102, 8.956, 4.152)
+ISLAND 140 verts 36 lo (0.592, 13.829, 1.531) hi (1.348, 15.81, 1.879) center (0.97, 14.82, 1.705)
+ISLAND 141 verts 36 lo (0.183, 13.84, 1.571) hi (1.251, 15.928, 2.317) center (0.717, 14.884, 1.944)
+ISLAND 142 verts 36 lo (0.894, 13.843, 1.573) hi (1.371, 15.951, 2.333) center (1.133, 14.897, 1.953)
+TRI 5562 [(1.208, 13.867, 1.505), (0.993, 14.654, 1.599), (1.269, 13.884, 1.543)] island 139
+TRI 17961 [(1.226, 13.887, 1.531), (0.951, 14.644, 1.544), (1.024, 14.667, 1.589)] island 140
+Blender 5.3.0 (hash 02f0899d78e3 built 2026-11-10 01:31:18)
+
+Blender quit

@@ -95,9 +95,18 @@ var scan_in := 0.0
 var cutoff := 0.0
 var merged := false
 
+func _set_layers(mesh: MeshInstance3D, layers: int) -> void:
+	mesh.layers = layers
+	# Non-solid trim can be authored separately from the wall it sits on.
+	# The main camera and the reveal camera must see them as one object.
+	if mesh.has_meta(&"obstruction_trim"):
+		for trim in mesh.get_meta(&"obstruction_trim"):
+			if is_instance_valid(trim):
+				trim.layers = layers
+
 func _restore(mesh: MeshInstance3D) -> void:
 	if is_instance_valid(mesh):
-		mesh.layers = faded[mesh].layers
+		_set_layers(mesh,faded[mesh].layers)
 	faded.erase(mesh)
 
 func _clear() -> void:
@@ -111,7 +120,10 @@ func _exit_tree() -> void:
 func _source(hit: Dictionary) -> MeshInstance3D:
 	var body: Object = hit.collider
 	if body is StaticBody3D and body.has_meta(&"obstruction_mesh"):
-		return body.get_meta(&"obstruction_mesh") as MeshInstance3D
+		var source := body.get_meta(&"obstruction_mesh") as MeshInstance3D
+		if is_instance_valid(source) and source.has_meta(&"obstruction_resolver"):
+			return source.get_meta(&"obstruction_resolver").call(hit.position)
+		return source
 	return null
 
 func _scan(anchor: Vector3, eye: Transform3D, distance: float) -> void:
@@ -136,7 +148,7 @@ func _scan(anchor: Vector3, eye: Transform3D, distance: float) -> void:
 			if not faded.has(mesh):
 				var bounds: AABB = mesh.global_transform * mesh.get_aabb()
 				faded[mesh] = {"layers":mesh.layers, "batch":maxf(bounds.size.x,bounds.size.z)>30.0}
-				mesh.layers = LAYER
+				_set_layers(mesh,LAYER)
 			faded[mesh].misses = 0
 	merged = false
 	for mesh in faded.keys():

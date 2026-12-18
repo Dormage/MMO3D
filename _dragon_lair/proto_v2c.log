@@ -1,0 +1,22 @@
+/home/dormage/code/MMO3D2/_dragon_lair/proto_v2c.py:16: DeprecationWarning: 'Material.use_nodes' is expected to be removed in Blender 6.0
+  m=bpy.data.materials.new(name); m.diffuse_color=(*color,1); m.use_nodes=True
+Blender 5.3.0 (hash 02f0899d78e3 built 2026-11-10 01:31:18)
+00:09.857  render           | Saved: '/home/dormage/code/MMO3D2/_dragon_lair/v2c_3q.png'
+00:11.442  render           | Saved: '/home/dormage/code/MMO3D2/_dragon_lair/v2c_side.png'
+00:13.026  render           | Saved: '/home/dormage/code/MMO3D2/_dragon_lair/v2c_front.png'
+00:14.439  render           | Saved: '/home/dormage/code/MMO3D2/_dragon_lair/v2c_head.png'
+00:15.902  render           | Saved: '/home/dormage/code/MMO3D2/_dragon_lair/v2c_hero.png'
+00:15.932  image.write      | ERROR OpenImageIO write failed: Could not open file "/home/dormage/.cache/thumbnails/large/blender_4_6cfd8d77874b33e3f71e47a08f0bf85e.png.png"
+DragonBody_v2c verts 135541 tris 271078
+DragonJaw_v2c verts 11378 tris 22752
+WingArm.L verts 1512 tris 2984
+WingMembrane.L verts 246 tris 408
+WingArm.R verts 1512 tris 2984
+WingMembrane.R verts 246 tris 408
+DragonHorns_v2c verts 4964 tris 9776
+DragonTeeth_v2c verts 1232 tris 2352
+DragonClaws_v2c verts 800 tris 1536
+DragonEyes_v2c verts 324 tris 640
+Info: Saved as "proto_v2c.blend"
+
+Blender quit

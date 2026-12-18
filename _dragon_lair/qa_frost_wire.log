@@ -1,0 +1,11 @@
+00:00.809  blend            | Read blend: "/home/dormage/code/MMO3D2/art/black_dragon/brood/BlackDragonBrood.blend"
+Blender 5.3.0 (hash 02f0899d78e3 built 2026-11-10 01:31:18)
+00:05.464  render           | Saved: 'art/black_dragon/brood/renders/qa_frost_wire_front.png'
+00:07.527  render           | Saved: 'art/black_dragon/brood/renders/qa_frost_wire_right.png'
+00:08.990  render           | Saved: 'art/black_dragon/brood/renders/qa_frost_wire_back.png'
+00:10.409  render           | Saved: 'art/black_dragon/brood/renders/qa_frost_wire_left.png'
+00:11.828  render           | Saved: 'art/black_dragon/brood/renders/qa_frost_wire_top.png'
+00:13.793  render           | Saved: 'art/black_dragon/brood/renders/qa_frost_wire_three_quarter.png'
+@@JSON@@{"ok":true,"sheet":"art/black_dragon/brood/renders/qa_frost_wire.png","views":["art/black_dragon/brood/renders/qa_frost_wire_front.png","art/black_dragon/brood/renders/qa_frost_wire_right.png","art/black_dragon/brood/renders/qa_frost_wire_back.png","art/black_dragon/brood/renders/qa_frost_wire_left.png","art/black_dragon/brood/renders/qa_frost_wire_top.png","art/black_dragon/brood/renders/qa_frost_wire_three_quarter.png"],"layout":"3x2","order":["front","right","back","left","top","three_quarter"]}
+
+Blender quit

@@ -222,7 +222,8 @@ func _physics_process(delta: float) -> void:
 	if sun_left>0:
 		sun_left-=delta
 		if sun_left<=0 and is_instance_valid(sun_boss):
-			sun_boss.strike.sun_seal(false)
+			sun_boss.strike.sun_seal(false,true)
+			sun_boss.strike.contract_holder(null)
 			sun_boss.health=sun_boss.base_health
 			hud.notify("Veyl collected the debt." if sun_boss.species=="veyl" else "The seal restored %s." % sun_boss.display_name,2.)
 	if prison_left > 0:
@@ -419,10 +420,11 @@ func _enemy_turn(delta: float, gap: float, clear: bool) -> void:
 	if _windup > 0.0:
 		_windup -= delta
 		if _windup <= 0.0 and target.frost:
-			target.frost.release(100)
+			close = clear and gap <= target.frost.radius-target.body_radius
+			target.frost.release(target.frost.impact,target.frost.maw)
 		if _windup <= 0.0 and target.strike:
-			if target.species in ["kharoz","veyl","vorrakh"] and target.strike.local_nova:
-				close = clear and gap<=6.
+			if target.strike.local_nova:
+				close = clear and gap <= target.strike.nova_range-target.body_radius
 			if close or target.species == "vesperion" or target.strike.local_nova:
 				target.strike.release(target.strike.impact,player)
 			else:
@@ -445,6 +447,22 @@ func _enemy_turn(delta: float, gap: float, clear: bool) -> void:
 					target.attack_damage = 138 if target.strike.local_nova else 106
 				if target.species=="veyl":
 					target.attack_damage = 224 if target.strike.local_nova else 92
+			if target.species in ["azure_dragon","eclipse_seraph"]:
+				target.strike.local_nova = not target.strike.local_nova and target.strike.start >= 0
+				target.impact_delay = 2.2 if target.strike.local_nova else 1.0
+				target.attack_damage = 86 if target.strike.local_nova else 38
+				if target.species=="eclipse_seraph":
+					target.impact_delay = 2.4 if target.strike.local_nova else 1.59
+					target.attack_damage = 126 if target.strike.local_nova else 74
+			if target.species=="ossivar":
+				target.strike.local_nova = not target.strike.local_nova and target.strike.start >= 0
+				target.impact_delay = 2.3 if target.strike.local_nova else (1.25 if target.health*2<=target.base_health else 1.65)
+				target.attack_interval = 2.9 if target.health*2<=target.base_health else 3.8
+				target.attack_damage = 118 if target.strike.local_nova else 89
+			if target.species=="prismarch":
+				target.strike.local_nova = not target.strike.local_nova and target.strike.start >= 0
+				target.impact_delay = 2.1 if target.strike.local_nova else 1.2
+				target.attack_damage = 82 if target.strike.local_nova else 38
 			target.strike.begin_local(player)
 		else:
 			target.combat_pose("attack", target.attack_duration)
@@ -461,6 +479,7 @@ func _hit(damage: int, hit_index := 0) -> void:
 			sun_boss=target
 			sun_left=6.5
 			target.strike.sun_seal(true)
+			if target.species=="veyl": target.strike.contract_holder(player)
 			hud.notify("Bring an ally online to break the contract" if target.species=="veyl" else "Sun Seal · Bring an ally online to break the seal",6.5)
 		return
 	if target.species == "ossivar" and target.health-damage <= target.base_health*2.0/3:

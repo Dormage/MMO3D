@@ -48,6 +48,7 @@ func run() -> void:
 			if not crossed or not walked or pos.distance_to(b)>0.75 or low<0.015 or high>2.3 or ticks>=800:
 				failures+=1
 	print("WET_DONE failures=",failures)
+	root.get_node("GameAudio").music.stop()
 	game.queue_free()
 	var until := Time.get_ticks_msec()+250
 	while Time.get_ticks_msec()<until:

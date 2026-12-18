@@ -1,0 +1,21 @@
+00:00.813  blend            | Read blend: "/home/dormage/code/MMO3D2/art/black_dragon/v2/BlackDragon_v2.blend"
+BABY Frost dims (3.793, 4.232, 2.137) min (-5.197, 0.689, -0.0) tris 89142 verts 56630 mats 9 active BabyFrost_Idle slot OBArmature
+BABY Fire dims (3.793, 4.232, 2.137) min (-1.897, -2.111, -0.0) tris 89142 verts 56630 mats 9 active BabyFire_Idle slot OBArmature
+BABY Thunder dims (3.793, 4.232, 2.137) min (1.403, 0.689, -0.0) tris 89142 verts 56630 mats 9 active BabyThunder_Idle slot OBArmature
+GROUP_BBOX (-5.2, -2.11, -0.0) (5.2, 4.92, 2.14) size (10.39, 7.03, 2.14)
+/home/dormage/code/MMO3D2/tools/build_black_dragon_brood.py:334: DeprecationWarning: 'Material.use_nodes' is expected to be removed in Blender 6.0
+  mat.use_nodes = True
+/home/dormage/code/MMO3D2/tools/build_black_dragon_brood.py:303: DeprecationWarning: 'Material.use_nodes' is expected to be removed in Blender 6.0
+  mat.use_nodes = True
+/home/dormage/code/MMO3D2/tools/build_black_dragon_brood.py:483: DeprecationWarning: 'World.use_nodes' is expected to be removed in Blender 6.0
+  world.use_nodes = True
+STUDIO D 16.63 center (0.0, 1.41, 1.07) size (10.39, 7.03, 2.14)
+ACTION_SET Frost ['Attack', 'Fly', 'Idle', 'Roar', 'Walk']
+ACTION_SET Fire ['Attack', 'Fly', 'Idle', 'Roar', 'Walk']
+ACTION_SET Thunder ['Attack', 'Fly', 'Idle', 'Roar', 'Walk']
+00:01.117  image.write      | ERROR OpenImageIO write failed: Could not open file "/home/dormage/.cache/thumbnails/large/blender_4_42cc294c318f1966f0fa2aaf2fb0da9a.png.png"
+Info: Saved as "BlackDragonBrood.blend"
+BUILD_OK /home/dormage/code/MMO3D2/art/black_dragon/brood/BlackDragonBrood.blend scene Elemental Brood Review
+Blender 5.3.0 (hash 02f0899d78e3 built 2026-11-10 01:31:18)
+
+Blender quit

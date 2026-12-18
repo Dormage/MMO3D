@@ -1,0 +1,53 @@
+REMOTE https://archive.org/download/sintel-dvd/Sintel_DATA.iso size 8000569344
+FETCH block 0 bytes 4194304 time 15.2 status 206
+FETCH block 1 bytes 4194304 time 15.0 status 206
+EXTRACT dragon_adult_body_diff.png size 13677226
+FETCH block 198 bytes 4194304 time 14.3 status 206
+FETCH block 199 bytes 4194304 time 11.6 status 206
+FETCH block 200 bytes 4194304 time 7.9 status 206
+FETCH block 201 bytes 4194304 time 6.8 status 206
+DONE dragon_adult_body_diff.png time 40.6
+EXTRACT dragon_adult_head_diff.png size 13719810
+FETCH block 186 bytes 4194304 time 7.0 status 206
+FETCH block 187 bytes 4194304 time 14.0 status 206
+FETCH block 188 bytes 4194304 time 8.7 status 206
+FETCH block 189 bytes 4194304 time 6.3 status 206
+DONE dragon_adult_head_diff.png time 36.0
+EXTRACT dragon_adult_wings_diff.png size 9048174
+FETCH block 162 bytes 4194304 time 8.6 status 206
+FETCH block 163 bytes 4194304 time 7.0 status 206
+FETCH block 164 bytes 4194304 time 13.5 status 206
+FETCH block 165 bytes 4194304 time 11.9 status 206
+DONE dragon_adult_wings_diff.png time 41.0
+EXTRACT dragon_adult_wings_sss.png size 292111
+FETCH block 156 bytes 4194304 time 16.0 status 206
+FETCH block 157 bytes 4194304 time 16.3 status 206
+DONE dragon_adult_wings_sss.png time 32.4
+EXTRACT dragon_adult_eye_diff.png size 758849
+FETCH block 160 bytes 4194304 time 10.2 status 206
+DONE dragon_adult_eye_diff.png time 10.2
+EXTRACT dragon_adult_scar.png size 215635
+FETCH block 175 bytes 4194304 time 6.5 status 206
+DONE dragon_adult_scar.png time 6.5
+EXTRACT dragon_adult_chest_scar.png size 1284335
+FETCH block 205 bytes 4194304 time 5.6 status 206
+DONE dragon_adult_chest_scar.png time 5.6
+EXTRACT dragon_adult_chest_scar-1.png size 1167244
+FETCH block 172 bytes 4194304 time 9.0 status 206
+DONE dragon_adult_chest_scar-1.png time 9.0
+EXTRACT dragon_adult_chest_scar-2.png size 1233902
+DONE dragon_adult_chest_scar-2.png time 0.0
+EXTRACT dragon_adult_chest_scar-3.png size 1247873
+FETCH block 202 bytes 4194304 time 8.9 status 206
+FETCH block 203 bytes 4194304 time 18.3 status 206
+DONE dragon_adult_chest_scar-3.png time 27.2
+EXTRACT dragon_adult_chest_scar-4.png size 1284335
+FETCH block 182 bytes 4194304 time 9.2 status 206
+DONE dragon_adult_chest_scar-4.png time 9.2
+EXTRACT dragon_adult_wings_bloody_diff.png size 8876586
+FETCH block 206 bytes 4194304 time 19.5 status 206
+FETCH block 207 bytes 4194304 time 11.3 status 206
+DONE dragon_adult_wings_bloody_diff.png time 30.8
+EXTRACT sintel_teeth_diff.png size 754707
+FETCH block 543 bytes 4194304 time 12.2 status 206
+DONE sintel_teeth_diff.png time 12.2

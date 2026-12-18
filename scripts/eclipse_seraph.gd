@@ -65,7 +65,7 @@ func _process(delta: float) -> void:
 	clock += delta
 	var clip := anim.assigned_animation
 	var t := 0.0 if clip.is_empty() else anim.current_animation_position/anim.get_animation(clip).length
-	var phase := t if clip == "Attack" else 0.0
+	var phase := t if clip in ["Attack","Boss/nova"] else 0.0
 	var charge := smoothstep(.12,.48,phase)*(1.-smoothstep(.66,.95,phase))
 	var eclipse := actor.eclipsed() if actor != null else preview_eclipse
 	var fade := 1.-smoothstep(.02,.56,t) if clip == "Death" else 1.

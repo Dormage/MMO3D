@@ -1,0 +1,4 @@
+[0;93m2026-12-18 03:10:24.854169676 [W:onnxruntime:Default, telemetry_1ds.cc:613 operator()] Failed to persist telemetry device ID; using an in-memory identifier[m
+UPSCALE scales (512, 512, 3)
+  tiles 289 out (2048, 2048, 3) minmax -0.07 1.04
+DONE scales time 136.0 bytes 5184946

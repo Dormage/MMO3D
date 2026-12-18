@@ -1,0 +1,203 @@
+extends CanvasLayer
+## One pointer-transparent card shared by item controls and projected loot.
+const RpgStyle := preload("res://scripts/rpg_skin.gd")
+const Catalog := preload("res://scripts/item_catalog.gd")
+const WIDTH := 366.0
+const BODY := WIDTH - 32.0
+const INK := Color("e6e1d9")
+const GOLD := Color("f5cd89")
+var panel := Control.new()
+var item := {}
+var source := 0
+var since := 0
+var abilities := {}
+var text := {}
+var catalog: RefCounted
+var gear: GDScript
+var anchor := Rect2()
+# Keep texture RIDs alive until the canvas has drawn the whole card.
+var textures: Array[Texture2D] = []
+
+func _icon(texture: Texture2D, rect: Rect2) -> void:
+	textures.append(texture)
+	panel.draw_texture_rect(texture,rect,false)
+
+func _ready() -> void:
+	layer = 124
+	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	panel.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	panel.draw.connect(_paint)
+	add_child(panel)
+	panel.hide()
+
+func _process(_delta: float) -> void:
+	var vp := get_viewport()
+	var control := vp.gui_get_hovered_control()
+	if vp.gui_is_dragging() or Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) or not get_window().has_focus():
+		_track(null,{})
+		return
+	if control:
+		while control:
+			if control.has_meta("inspect_item"):
+				anchor = control.get_global_transform_with_canvas() * Rect2(Vector2.ZERO,control.size)
+				_track(control,control.get_meta("inspect_item"))
+				return
+			control = control.get_parent_control()
+	elif not get_tree().has_group("rpg_modal"):
+		var mouse := vp.get_mouse_position()
+		anchor = Rect2(mouse,Vector2.ZERO)
+		for hud in get_tree().get_nodes_in_group("item_huds"):
+			if hud.is_visible_in_tree() and hud.has_meta("inspect_passive"):
+				_track(hud,hud.get_meta("inspect_passive"))
+				return
+		var cam := vp.get_camera_3d()
+		if cam:
+			for icon: Sprite3D in get_tree().get_nodes_in_group("loot_icons"):
+				var pos := icon.global_position
+				if not icon.is_visible_in_tree() or cam.is_position_behind(pos):
+					continue
+				var center := cam.unproject_position(pos)
+				var radius := center.distance_to(cam.unproject_position(pos+cam.global_basis.x*.205))
+				if mouse.distance_to(center)<=maxf(10,radius):
+					_track(icon,icon.get_meta("inspect_item"))
+					return
+	_track(null,{})
+
+func _track(node: Node, data: Dictionary) -> void:
+	if not data.has("key"):
+		if source:
+			source = 0
+			item = {}
+			panel.hide()
+		return
+	if (source != node.get_instance_id() or data.key != item.key
+			or data.get("tier",1) != item.tier or data.get("count",1) != item.get("count",1)):
+		source = node.get_instance_id()
+		item = data.merged({"tier":1})
+		since = Time.get_ticks_msec()
+		panel.hide()
+	if Time.get_ticks_msec()-since < 500:
+		return
+	if not panel.visible:
+		catalog = RegionState.inventory.catalog
+		if not catalog.rows.has(item.key):
+			return
+		if not catalog.rows[item.key].tiers.has(str(item.tier)):
+			return
+		if abilities.is_empty():
+			gear = load("res://scripts/equipment.gd")
+			abilities = JSON.parse_string(FileAccess.get_file_as_string("res://data/abilities.json"))
+			text = JSON.parse_string(FileAccess.get_file_as_string("res://data/item_lore.json"))
+		panel.size = Vector2(WIDTH,_layout(false))
+		panel.show()
+		panel.queue_redraw()
+	var bounds := get_viewport().get_visible_rect().size - Vector2.ONE*16
+	panel.scale = Vector2.ONE * minf(1,minf(bounds.x/WIDTH,bounds.y/panel.size.y))
+	var span := panel.size*panel.scale
+	var x := anchor.end.x+10
+	if x+span.x>bounds.x+8:
+		x = anchor.position.x-span.x-10
+	panel.position = Vector2(x,anchor.position.y-12).clamp(Vector2.ONE*8,bounds+Vector2.ONE*8-span).round()
+
+func _paint() -> void:
+	textures.clear()
+	if item.has("key"):
+		_layout(true)
+
+func _line(paint: bool, value: String, y: float, color := INK, pt := 15, x := 16.0, width := BODY, heading := false) -> float:
+	var font: Font = RpgStyle.font() if heading else panel.get_theme_default_font()
+	var height := font.get_multiline_string_size(value,HORIZONTAL_ALIGNMENT_LEFT,width,pt).y
+	if paint:
+		panel.draw_multiline_string(font,Vector2(x,y+font.get_ascent(pt)),value,HORIZONTAL_ALIGNMENT_LEFT,width,pt,-1,color)
+	return y+height+3
+
+func _rule(paint: bool,y: float,tint: Color) -> float:
+	if paint:
+		panel.draw_line(Vector2(16,y+5),Vector2(WIDTH-16,y+5),Color(tint,.52))
+	return y+13
+
+func _layout(paint: bool) -> float:
+	var row: Dictionary = catalog.row(item)
+	var tier := int(item.tier)
+	var tint: Color = Catalog.COLORS[tier-1]
+	var slot: String = catalog.rows[item.key].slot
+	var kind: String = Catalog.SLOTS.get(slot,"Material")
+	if slot=="main_hand":
+		kind = "Tool" if row.stats.has("resource_type") else ("One-handed" if gear.can_shield(item.key) else "Two-handed")
+	elif slot=="ring":
+		kind = "Ring"
+	if paint:
+		var frame := RpgStyle.box(Color.BLACK,tint)
+		frame.shadow_color = Color(0,0,0,.7)
+		frame.shadow_size = 6
+		frame.set_border_width_all(2)
+		panel.draw_style_box(frame,Rect2(Vector2.ZERO,panel.size))
+		_icon(load("res://assets/ui/rpg/T%d.png"%tier),Rect2(14,14,54,54))
+		var icon: Texture2D = catalog.icon(item)
+		if icon:
+			_icon(icon,Rect2(20,20,42,42))
+	var y := _line(paint,row.name,12,tint.lightened(.28),18,80,270,true)
+	if paint:
+		for i in 6:
+			var c := Vector2(260+i*16,y+10)
+			panel.draw_colored_polygon(PackedVector2Array([c+Vector2.UP*5,c+Vector2.RIGHT*4,c+Vector2.DOWN*5,c+Vector2.LEFT*4]),tint if i<tier else Color("423832"))
+	var sub := "T%d  ·  %s"%[tier,kind]
+	if item.get("count",1)>1:
+		sub += "  ×%d"%item.count
+	y = maxf(72,_line(paint,sub,y,GOLD,14,80,172))
+	if row.stats:
+		y = _rule(paint,y,tint)
+		for stat: String in row.stats:
+			var v = row.stats[stat]
+			var label := stat.trim_suffix("_percent").capitalize().replace("Max Hp","Max HP")
+			var amount := str(v).capitalize() if v is String else "%+d"%int(v)
+			if stat.ends_with("_percent"):
+				amount += "%"
+			elif stat=="gather_speed_ms":
+				label = "Time per strike"
+				amount = "%.2f s"%(v*.001)
+			_line(paint,amount,y,Color("98e7b1"),15,266,84)
+			y = _line(paint,label,y)
+	var effects := {}
+	for action in ["attack","skill"]:
+		var key: String = row.get(action,"")
+		if key.is_empty():
+			continue
+		y = _rule(paint,y,tint)
+		var passive := preload("res://scripts/accessory_passives.gd").description(key.left(-3),tier)
+		if passive:
+			y = _line(paint,"Passive",y,GOLD)
+			y = _line(paint,passive,y)
+			continue
+		var ability: Dictionary = abilities.get(key,{})
+		var start := y
+		if paint and ability.get("icon",""):
+			_icon(load("res://assets/ui/abilities/"+ability.icon),Rect2(16,y,34,34))
+		y = _line(paint,action.capitalize()+"  ·  "+ability.get("name",key.capitalize()),y,GOLD,15,60,290)
+		var details := PackedStringArray()
+		if ability.get("base_power",0)>0:
+			details.append("%d power"%ability.base_power)
+		if ability.get("trigger_range",0)>0:
+			details.append("%d m"%ability.trigger_range)
+		var duration := int(ability.get("cast_time_ms",0))+int(ability.get("execution_time_ms",0))
+		if duration>0 and action=="attack":
+			details.append("%.2f s attack"%(duration*.001))
+		elif ability.get("cast_time_ms",0)>0:
+			details.append(String.num(ability.cast_time_ms*.001,2)+"s cast")
+		if ability.get("cooldown_ms",0)>0:
+			details.append(String.num(ability.cooldown_ms*.001,2)+"s cooldown")
+		if details.size():
+			y = _line(paint,"  ·  ".join(details),y,Color("a7c7df"),13,60,290)
+		y = maxf(start+39,y)
+		if ability.get("description",""):
+			y = _line(paint,ability.description,y)
+		for effect in text.effects.get(key,[]):
+			effects[effect] = abilities[effect]
+	for effect in effects.values():
+		if effect.get("description",""):
+			y = _line(paint,effect.name+"  ·  "+effect.description,y,Color("b8c5db"),14)
+	var lore: String = text.lore.get(item.key+"_t"+str(tier),text.lore.get(item.key,""))
+	if lore:
+		y = _rule(paint,y,tint)
+		y = _line(paint,lore,y,Color("c7b9a2"),14)
+	return y+12

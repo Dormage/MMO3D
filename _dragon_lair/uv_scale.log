@@ -1,0 +1,17 @@
+03:06:08 | INFO: Data are loaded, start creating Blender stuff
+03:06:08 | INFO: Blender create Mesh node Shadow_Dragon
+03:06:08 | INFO: glTF import finished in 0.23s
+/home/dormage/code/MMO3D2/_dragon_lair/test_uv_scale.py:16: DeprecationWarning: 'World.use_nodes' is expected to be removed in Blender 6.0
+  w=bpy.data.worlds.new('W'); scene.world=w; w.use_nodes=True; w.node_tree.nodes['Background'].inputs[0].default_value=(.03,.035,.05,1); w.node_tree.nodes['Background'].inputs[1].default_value=.5
+/home/dormage/code/MMO3D2/_dragon_lair/test_uv_scale.py:21: DeprecationWarning: 'Material.use_nodes' is expected to be removed in Blender 6.0
+  gm=bpy.data.materials.new('Floor'); gm.use_nodes=True; bs=next(n for n in gm.node_tree.nodes if n.type=='BSDF_PRINCIPLED'); bs.inputs['Base Color'].default_value=(.10,.11,.14,1); bs.inputs['Roughness'].default_value=.8
+Blender 5.3.0 (hash 02f0899d78e3 built 2026-11-10 01:31:18)
+00:20.178  render           | Saved: '/home/dormage/code/MMO3D2/_dragon_lair/uv_orig_3q.png'
+00:38.457  render           | Saved: '/home/dormage/code/MMO3D2/_dragon_lair/uv_orig_head.png'
+00:57.244  render           | Saved: '/home/dormage/code/MMO3D2/_dragon_lair/uv_orig_body.png'
+01:13.303  render           | Saved: '/home/dormage/code/MMO3D2/_dragon_lair/uv_scaled_3q.png'
+01:31.773  render           | Saved: '/home/dormage/code/MMO3D2/_dragon_lair/uv_scaled_head.png'
+01:50.527  render           | Saved: '/home/dormage/code/MMO3D2/_dragon_lair/uv_scaled_body.png'
+HEAD (0.05, -1.97, 3.01)
+
+Blender quit

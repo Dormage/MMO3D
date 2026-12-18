@@ -31,17 +31,33 @@ func _home() -> void:
 		present("Blacksmith","Welcome to my shop. Need a weapon?",[
 			{"id":"shop","text":"Show me your goods."},{"id":"browse","text":"Browse Auction House"},{"id":"leave","text":"Not today."}])
 	elif station == Goods.PORTAL:
-		var home := RegionState.current_id() == "town"
+		var here := RegionState.current_id()
+		var home := here == "town"
 		page = "teleporter_menu" if home else "return_to_town"
 		var choices := []
+		var has_boss_route := false
 		for region in RegionState.regions:
 			if (region.id == "town") != home:
-				choices.append({"id":"travel/"+region.id,"text":region.name})
+				# The black dragon lair is offline-scoped until the server knows it.
+				if client.remote and region.get("online", true) == false:
+					continue
+				var label := String(region.name)
+				if region.get("boss", false):
+					label += " (Final Boss)"
+					has_boss_route = true
+				choices.append({"id":"travel/"+region.id,"text":label})
 		choices.append({"id":"leave","text":"Stay here"})
 		var prompt := "Where would you like to go?" if home else "Return to Walled Town?"
 		if not client.ground.is_empty():
 			prompt += "\nDrops stay here until they expire." if client.remote else "\nUncollected drops disappear when you leave."
-		present("Teleporter" if home else "Fairy Brenda",prompt,choices)
+		if home and has_boss_route:
+			prompt += "\n\nBeware: the Black Dragon Lair is the final boss trial."
+		if here == "dragon_lair":
+			prompt = "The portal hums with cold light. Return to Walled Town?"
+		var speaker := "Teleporter" if home else "Fairy Brenda"
+		if here == "dragon_lair":
+			speaker = "Obsidian Portal"
+		present(speaker,prompt,choices)
 	elif station == Goods.GUIDE:
 		page = "newbie_guide_intro"
 		present("Newbie Guide","Welcome to the world, adventurer! I see you are new here.",[
@@ -56,7 +72,9 @@ func _home() -> void:
 		present("Banker","Welcome. What would you like to do?",[
 			{"id":"open_bank","text":"Open Bank"},{"id":"leave","text":"Walk away"}])
 	elif station == Goods.MARKET:
-		present("Black Market","Keep your voice down, traveler. Buying or selling?\nYour purse holds %d gold." % client.snapshot.gold,[
+		var camp := RegionState.current_id() == "ruins2"
+		var greeting := "You brought steel through my gates. Let’s see what it’s worth." if camp else "Buying or selling, traveler?"
+		present("Black Market" if camp else "Town Trader",greeting+"\nYour purse holds %d gold." % client.snapshot.gold,[
 			{"id":"buy","text":"Browse wares"},{"id":"sell","text":"Sell items"},{"id":"leave","text":"Leave"}])
 	else:
 		present("Crafting Bench","An open pattern book rests beside the vise. Choose a pattern or refine spare parts into new materials.",[
@@ -91,7 +109,7 @@ func _list() -> void:
 			var price := Goods.value(item)
 			intents[src] = client.item_intent(src).merged({"action":page,"station":station})
 			details[src] = {"title":_title(item),"cost":"%d gold" % price,"item":item}
-			entries.append({"icon":client.catalog.icon(item),"id":src,"text":"%s%s   ·   %d gold each" % [_title(item),qty,price]})
+			entries.append({"item":item,"icon":client.catalog.icon(item),"id":src,"text":"%s%s   ·   %d gold each" % [_title(item),qty,price]})
 		if entries.is_empty():
 			info = "Your bag is empty. Equipped items stay with you."
 	else:
@@ -113,7 +131,7 @@ func _list() -> void:
 			intents[key] = {"action":page,"station":station,"offer":key,"rev":state.rev}
 			details[key] = {"title":_title(offer),"cost":", ".join(cost),"item":offer}
 			var separator := "   ·   " if page == "buy" else "\n        "
-			entries.append({"icon":client.catalog.icon(offer),"id":key,"text":_title(offer)+separator+", ".join(cost),"disabled":not available})
+			entries.append({"item":offer,"icon":client.catalog.icon(offer),"id":key,"text":_title(offer)+separator+", ".join(cost),"disabled":not available})
 	entries.append({"id":"back","text":"Back"})
 	present(titles[page],notice+info,entries,665)
 	notice = ""
@@ -163,7 +181,7 @@ func _choice(id: String) -> void:
 			receipt = result+" "+detail.title+"."
 			present(verb+"?",detail.title+"   ·   "+detail.cost,[
 				{"id":"cancel","text":"Cancel"},
-				{"id":"accept","text":verb,"icon":client.catalog.icon(detail.item)}])
+				{"id":"accept","text":verb,"item":detail.item,"icon":client.catalog.icon(detail.item)}])
 
 func _hunter(accepted := false) -> void:
 	page = "hunter_intro"

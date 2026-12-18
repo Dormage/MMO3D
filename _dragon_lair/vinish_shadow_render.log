@@ -1,0 +1,33 @@
+03:00:54 | INFO: Data are loaded, start creating Blender stuff
+03:00:54 | INFO: Blender create Mesh node Shadow_Dragon
+03:00:54 | INFO: glTF import finished in 0.23s
+/home/dormage/code/MMO3D2/_dragon_lair/render_vinish.py:17: DeprecationWarning: 'Material.use_nodes' is expected to be removed in Blender 6.0
+  if mat.use_nodes:
+/home/dormage/code/MMO3D2/_dragon_lair/render_vinish.py:37: DeprecationWarning: 'World.use_nodes' is expected to be removed in Blender 6.0
+  world=bpy.data.worlds.new('W'); scene.world=world; world.use_nodes=True
+/home/dormage/code/MMO3D2/_dragon_lair/render_vinish.py:40: DeprecationWarning: 'Material.use_nodes' is expected to be removed in Blender 6.0
+  gm=bpy.data.materials.new('G_Compare'); gm.use_nodes=True
+Blender 5.3.0 (hash 02f0899d78e3 built 2026-11-10 01:31:18)
+00:19.222  render           | Saved: '/home/dormage/code/MMO3D2/_dragon_lair/shadow-dragon_tex_3q.png'
+00:29.062  render           | Saved: '/home/dormage/code/MMO3D2/_dragon_lair/shadow-dragon_tex_side.png'
+00:41.145  render           | Saved: '/home/dormage/code/MMO3D2/_dragon_lair/shadow-dragon_tex_front.png'
+00:54.055  render           | Saved: '/home/dormage/code/MMO3D2/_dragon_lair/shadow-dragon_grey_3q.png'
+01:06.780  render           | Saved: '/home/dormage/code/MMO3D2/_dragon_lair/shadow-dragon_grey_side.png'
+FILE /home/dormage/code/MMO3D2/_dragon_lair/vinish/shadow-dragon.glb
+MESH Icosphere verts 42 polys 80 dims (1.9, 2.0, 2.0) mats []
+MESH Shadow_Dragon_Body verts 56630 polys 89142 dims (7.57, 8.47, 4.29) mats ['Scales', 'Plates', 'Membrane_Torn', 'Horn_Black', 'Claw', 'Tooth', 'Tongue', 'Eye_Violet', 'Glow_Violet']
+ARM Armature bones 55 pose POSE
+ACTIONS [('Attack', 1), ('Fly', 1), ('Idle', 1), ('Roar', 1), ('Walk', 1)]
+IMAGES [('eyeViolet', (256, 256), ''), ('horn', (256, 256), ''), ('horn_normal', (256, 256), ''), ('membrane', (512, 512), ''), ('membrane_normal', (512, 512), ''), ('plate', (256, 256), ''), ('plate_normal', (256, 256), ''), ('scales', (512, 512), ''), ('scales_normal', (512, 512), '')]
+MAT Claw tex []
+MAT Eye_Violet tex ['eyeViolet']
+MAT Glow_Violet tex []
+MAT Horn_Black tex ['horn', 'horn_normal']
+MAT Membrane_Torn tex ['membrane', 'membrane_normal']
+MAT Plates tex ['plate', 'plate_normal']
+MAT Scales tex ['scales', 'scales_normal']
+MAT Tongue tex []
+MAT Tooth tex []
+BBOX (-3.82, -2.6, -1.0) (3.82, 5.82, 4.29) size (7.65, 8.42, 5.29)
+
+Blender quit

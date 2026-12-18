@@ -1,0 +1,34 @@
+{
+  "mesh": "Black Dragon Mesh",
+  "armature": "Black Dragon Rig",
+  "vertices": 12810,
+  "triangles": 24454,
+  "materials": 13,
+  "bones": 31,
+  "clips": {
+    "Idle": 120,
+    "Walk": 60,
+    "Fly": 48,
+    "Attack": 60,
+    "Breath": 90,
+    "Roar": 75,
+    "Hit": 18,
+    "Death": 120
+  },
+  "bbox_min": [
+    -10.05,
+    -9.87,
+    0.1
+  ],
+  "bbox_max": [
+    10.05,
+    15.87,
+    10.06
+  ],
+  "height_m": 9.96,
+  "length_y_m": 25.75,
+  "reach_overrun_m": {
+    "Attack": 0.007
+  },
+  "glb_bytes": 2032964
+}

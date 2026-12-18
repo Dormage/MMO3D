@@ -3,7 +3,7 @@ const Quests := preload("res://scripts/quests.gd")
 const Goods := preload("res://scripts/town_goods.gd")
 const Style := preload("res://scripts/rpg_skin.gd")
 const Furniture := preload("res://scripts/town_furniture.gd")
-const NAMES := {Goods.MARKET:"Black Market",Goods.BENCH:"Crafting Bench",Goods.BANKER:"Banker",Goods.AUCTIONEER:"Auctioneer",
+const NAMES := {Goods.MARKET:"Town Trader",Goods.BENCH:"Crafting Bench",Goods.BANKER:"Banker",Goods.AUCTIONEER:"Auctioneer",
 	Goods.GUIDE:"Newbie Guide",Goods.HUNTER:"Hunter",Goods.SMITH:"Blacksmith",Goods.PORTAL:"Teleporter",
 	109:"Sawmill I",110:"Sawmill II",111:"Sawmill III",
 	112:"Smelter I",113:"Smelter II",114:"Smelter III",
@@ -27,6 +27,27 @@ func build(controller: Node) -> void:
 	_npc_credits()
 	add_child(menu)
 	menu.travel_requested.connect(_travel)
+	if RegionState.current_id() == "ruins2":
+		var chief := StaticBody3D.new()
+		chief.name = "MarraNinekeys"
+		chief.collision_layer = 2
+		game.map.add_child(chief)
+		chief.global_position = Vector3(4,2.45,-21)
+		var hit := CollisionShape3D.new()
+		var shape := BoxShape3D.new()
+		shape.size = Vector3(1,2.05,.8)
+		hit.shape = shape
+		hit.position.y = 1.025
+		chief.add_child(hit)
+		var footprint := PackedVector3Array()
+		for corner in [Vector2(-1,-1),Vector2(1,-1),Vector2(1,1),Vector2(-1,1)]:
+			footprint.append(chief.to_global(Vector3(corner.x*.5,0,corner.y*.4)))
+		chief.set_meta("nav_footprint",footprint)
+		_register(Goods.MARKET,chief)
+		var camp := preload("res://scripts/smuggler_camp.gd").new()
+		game.map.add_child(camp)
+		camp.populate(chief)
+		return
 	if RegionState.current_id() != "town":
 		return
 	for id in NAMES:
@@ -100,7 +121,10 @@ func connect_inventory(client: Node) -> void:
 			while not RegionState.portal_position.is_finite():
 				await get_tree().physics_frame
 		var point: Vector3 = RegionState.portal_position if client.remote else RETURN_GATES[RegionState.current_id()]
-		_register(Goods.PORTAL,Furniture.new().return_gate(game.map,point,spawn))
+		# The dragon lair uses its own obsidian portal mesh; keep the trigger
+		# body but suppress the tiny Fairy Brenda dressing there.
+		_register(Goods.PORTAL,Furniture.new().return_gate(game.map,point,spawn,
+				RegionState.current_id() != "dragon_lair"))
 	if bodies.has(Goods.HUNTER):
 		client.snapshot_changed.connect(_refresh_hunter)
 		_refresh_hunter()
@@ -118,16 +142,22 @@ const RETURN_GATES := {
 	"graveyard": Vector3(3.8,.145,0),
 	"desert": Vector3(5.25,.025,2.75),
 	"ruins2": Vector3(3.8,2.45,0),
+	"dragon_lair": Vector3(0,0,17),
 }
 
 func _travel(destination: String) -> void:
 	if menu.station != Goods.PORTAL or not _near(Goods.PORTAL) or game.player.defeated:
-		menu.client.feedback.emit("Stand beside the teleporter to travel.")
+		menu.client.feedback.emit("Stand beside the portal to travel." if RegionState.current_id() == "dragon_lair" else "Stand beside the teleporter to travel.")
 		return
 	var current := RegionState.current_id()
 	if (current == "town") == (destination == "town") or RegionState.index_of(destination) < 0:
 		menu.client.feedback.emit("That route is unavailable.")
 		return
+	if menu.client.remote:
+		var target: Dictionary = RegionState.regions[RegionState.index_of(destination)]
+		if target.get("online", true) == false:
+			menu.client.feedback.emit("That route is not open on this server.")
+			return
 	if menu.client.remote:
 		if game._region_switch_ready():
 			menu.client.remote.travel(current,destination)
@@ -161,6 +191,13 @@ func _nearest() -> int:
 func _near(id: int) -> bool:
 	return game.player.global_position.distance_to(bodies[id].global_position) <= Goods.REACH
 
+func _caption(id: int) -> String:
+	if id == Goods.MARKET and RegionState.current_id()=="ruins2":
+		return "Marra Ninekeys · Black Market"
+	if id == Goods.PORTAL and RegionState.current_id() == "dragon_lair":
+		return "Obsidian Portal"
+	return NAMES[id]
+
 func _process(_delta: float) -> void:
 	if not menu.client:
 		return
@@ -171,9 +208,9 @@ func _process(_delta: float) -> void:
 		var p: Vector3 = bodies[id].global_position + Vector3.UP*(2.48 if id == Goods.ARENA else 3.75 if id >= Goods.SMELTER else 3.2 if id > Goods.MILL else 1.7 if id == Goods.BENCH else 2.25)
 		tag.visible = not blocked and game.player.global_position.distance_to(p) < 14 and not game.camera.is_position_behind(p)
 		if tag.visible:
-			var caption: String = hunter_title if id == Goods.HUNTER else NAMES[id]
+			var caption: String = hunter_title if id == Goods.HUNTER else _caption(id)
 			if id == Goods.PORTAL and RegionState.current_id() != "town":
-				caption = "Fairy Brenda"
+				caption = "Obsidian Portal" if RegionState.current_id() == "dragon_lair" else "Fairy Brenda"
 			tag.text = ("[E]  " if nearest == id else "") + caption
 			tag.reset_size()
 			tag.position = (game.camera.unproject_position(p)-Vector2(tag.size.x*.5,tag.size.y+17)).round()
@@ -216,7 +253,7 @@ func handle(event: InputEvent) -> bool:
 		target = pick(event.position)
 		if target:
 			if game.combat:
-				if game.combat.inspect_node(bodies[target],NAMES[target]):
+				if game.combat.inspect_node(bodies[target],_caption(target)):
 					target = 0
 					return true
 				game.combat.cancel()
@@ -263,4 +300,6 @@ func _open(id: int) -> void:
 	elif id >= Goods.MILL:
 		mill.open(id)
 	else:
+		if id == Goods.MARKET and RegionState.current_id()=="ruins2":
+			preload("res://scripts/townsfolk.gd").gesture(bodies[id].get_node("marra"),"Talk")
 		menu.start(id)

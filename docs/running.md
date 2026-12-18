@@ -5,6 +5,7 @@
 ```bash
 ./run_game.sh                     # town, Compatibility renderer
 ./run_game.sh --region=ruins2     # jump straight to a map
+./run_game.sh --region=dragon_lair # Black Dragon Lair (offline final boss)
 PERF_LOG=1 ./run_game.sh          # per-2s perf line (fps/proc/phys/draws/prims/objs)
 ```
 
@@ -37,7 +38,7 @@ fast path.
 
 | flag | effect |
 |---|---|
-| `--region=<id>` | start in a region (town, island, graveyard, wetlands, desert, ruins2) |
+| `--region=<id>` | start in a region (town, island, graveyard, wetlands, desert, ruins2, dragon_lair) |
 | `--naptest` | walk a navmesh route automatically |
 | `--switchtest` | switch region 90 frames after start (reproduces reload bugs) |
 | `--lum` | print mean screen luminance, then quit |

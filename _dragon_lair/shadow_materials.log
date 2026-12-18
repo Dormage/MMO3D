@@ -1,0 +1,44 @@
+03:13:32 | INFO: Data are loaded, start creating Blender stuff
+03:13:32 | INFO: Blender create Mesh node Shadow_Dragon
+03:13:33 | INFO: glTF import finished in 0.62s
+/home/dormage/code/MMO3D2/_dragon_lair/inspect_shadow_materials.py:5: DeprecationWarning: 'Material.use_nodes' is expected to be removed in Blender 6.0
+  if not m.use_nodes: continue
+MAT Claw blend HASHED surface DITHERED
+ PRINC {'Base Color': (0.012, 0.01, 0.008, 1.0), 'Metallic': 0.0, 'Roughness': 0.30000001192092896, 'IOR': 1.5, 'Alpha': 1.0, 'Normal': (0.0, 0.0, 0.0), 'Emission Color': (1.0, 1.0, 1.0, 1.0), 'Emission Strength': 0.0, 'Coat Weight': 0.6000000238418579, 'Coat Roughness': 0.029999999329447746, 'Specular IOR Level': 0.5, 'Subsurface Weight': 0.0, 'Subsurface Radius': (1.0, 0.2, 0.1), 'Subsurface Scale': 0.004999999888241291, 'Transmission Weight': 0.0}
+ LINKS []
+MAT Eye_Violet blend HASHED surface DITHERED
+ PRINC {'Base Color': (0.8, 0.8, 0.8, 1.0), 'Metallic': 0.0, 'Roughness': 0.05999999865889549, 'IOR': 1.5, 'Alpha': 1.0, 'Normal': (0.0, 0.0, 0.0), 'Emission Color': (1.0, 1.0, 1.0, 1.0), 'Emission Strength': 0.0, 'Coat Weight': 1.0, 'Coat Roughness': 0.019999999552965164, 'Specular IOR Level': 0.5, 'Subsurface Weight': 0.0, 'Subsurface Radius': (1.0, 0.2, 0.1), 'Subsurface Scale': 0.004999999888241291, 'Transmission Weight': 0.0}
+ LINKS [('Color', 'Base Color')]
+ TEX eyeViolet cs sRGB interp Linear ext REPEAT
+MAT Glow_Violet blend HASHED surface DITHERED
+ PRINC {'Base Color': (0.254, 0.072, 1.0, 1.0), 'Metallic': 0.0, 'Roughness': 0.5, 'IOR': 1.5, 'Alpha': 1.0, 'Normal': (0.0, 0.0, 0.0), 'Emission Color': (0.144, 0.021, 0.807, 1.0), 'Emission Strength': 1.0, 'Coat Weight': 0.0, 'Coat Roughness': 0.029999999329447746, 'Specular IOR Level': 0.5, 'Subsurface Weight': 0.0, 'Subsurface Radius': (1.0, 0.2, 0.1), 'Subsurface Scale': 0.004999999888241291, 'Transmission Weight': 0.0}
+ LINKS []
+MAT Horn_Black blend HASHED surface DITHERED
+ PRINC {'Base Color': (0.8, 0.8, 0.8, 1.0), 'Metallic': 0.0, 'Roughness': 0.3499999940395355, 'IOR': 1.5, 'Alpha': 1.0, 'Normal': (0.0, 0.0, 0.0), 'Emission Color': (1.0, 1.0, 1.0, 1.0), 'Emission Strength': 0.0, 'Coat Weight': 0.0, 'Coat Roughness': 0.029999999329447746, 'Specular IOR Level': 0.5, 'Subsurface Weight': 0.0, 'Subsurface Radius': (1.0, 0.2, 0.1), 'Subsurface Scale': 0.004999999888241291, 'Transmission Weight': 0.0}
+ LINKS [('Result', 'Base Color'), ('Normal', 'Normal')]
+ TEX horn cs sRGB interp Linear ext REPEAT
+ TEX horn_normal cs Non-Color interp Linear ext REPEAT
+MAT Membrane_Torn blend HASHED surface DITHERED
+ PRINC {'Base Color': (0.8, 0.8, 0.8, 1.0), 'Metallic': 0.0, 'Roughness': 0.699999988079071, 'IOR': 1.5, 'Alpha': 1.0, 'Normal': (0.0, 0.0, 0.0), 'Emission Color': (1.0, 1.0, 1.0, 1.0), 'Emission Strength': 0.0, 'Coat Weight': 0.0, 'Coat Roughness': 0.029999999329447746, 'Specular IOR Level': 0.5, 'Subsurface Weight': 0.0, 'Subsurface Radius': (1.0, 0.2, 0.1), 'Subsurface Scale': 0.004999999888241291, 'Transmission Weight': 0.0}
+ LINKS [('Result', 'Base Color'), ('Normal', 'Normal')]
+ TEX membrane cs sRGB interp Linear ext REPEAT
+ TEX membrane_normal cs Non-Color interp Linear ext REPEAT
+MAT Plates blend HASHED surface DITHERED
+ PRINC {'Base Color': (0.8, 0.8, 0.8, 1.0), 'Metallic': 0.0, 'Roughness': 0.44999998807907104, 'IOR': 1.5, 'Alpha': 1.0, 'Normal': (0.0, 0.0, 0.0), 'Emission Color': (1.0, 1.0, 1.0, 1.0), 'Emission Strength': 0.0, 'Coat Weight': 0.0, 'Coat Roughness': 0.029999999329447746, 'Specular IOR Level': 0.5, 'Subsurface Weight': 0.0, 'Subsurface Radius': (1.0, 0.2, 0.1), 'Subsurface Scale': 0.004999999888241291, 'Transmission Weight': 0.0}
+ LINKS [('Result', 'Base Color'), ('Normal', 'Normal')]
+ TEX plate cs sRGB interp Linear ext REPEAT
+ TEX plate_normal cs Non-Color interp Linear ext REPEAT
+MAT Scales blend HASHED surface DITHERED
+ PRINC {'Base Color': (0.8, 0.8, 0.8, 1.0), 'Metallic': 0.0, 'Roughness': 0.5, 'IOR': 1.5, 'Alpha': 1.0, 'Normal': (0.0, 0.0, 0.0), 'Emission Color': (1.0, 1.0, 1.0, 1.0), 'Emission Strength': 0.0, 'Coat Weight': 0.0, 'Coat Roughness': 0.029999999329447746, 'Specular IOR Level': 0.5, 'Subsurface Weight': 0.0, 'Subsurface Radius': (1.0, 0.2, 0.1), 'Subsurface Scale': 0.004999999888241291, 'Transmission Weight': 0.0}
+ LINKS [('Result', 'Base Color'), ('Normal', 'Normal')]
+ TEX scales cs sRGB interp Linear ext REPEAT
+ TEX scales_normal cs Non-Color interp Linear ext REPEAT
+MAT Tongue blend HASHED surface DITHERED
+ PRINC {'Base Color': (0.332, 0.042, 0.051, 1.0), 'Metallic': 0.0, 'Roughness': 0.4000000059604645, 'IOR': 1.5, 'Alpha': 1.0, 'Normal': (0.0, 0.0, 0.0), 'Emission Color': (1.0, 1.0, 1.0, 1.0), 'Emission Strength': 0.0, 'Coat Weight': 0.0, 'Coat Roughness': 0.029999999329447746, 'Specular IOR Level': 0.5, 'Subsurface Weight': 0.0, 'Subsurface Radius': (1.0, 0.2, 0.1), 'Subsurface Scale': 0.004999999888241291, 'Transmission Weight': 0.0}
+ LINKS []
+MAT Tooth blend HASHED surface DITHERED
+ PRINC {'Base Color': (0.815, 0.716, 0.479, 1.0), 'Metallic': 0.0, 'Roughness': 0.30000001192092896, 'IOR': 1.5, 'Alpha': 1.0, 'Normal': (0.0, 0.0, 0.0), 'Emission Color': (1.0, 1.0, 1.0, 1.0), 'Emission Strength': 0.0, 'Coat Weight': 0.0, 'Coat Roughness': 0.029999999329447746, 'Specular IOR Level': 0.5, 'Subsurface Weight': 0.0, 'Subsurface Radius': (1.0, 0.2, 0.1), 'Subsurface Scale': 0.004999999888241291, 'Transmission Weight': 0.0}
+ LINKS []
+Blender 5.3.0 (hash 02f0899d78e3 built 2026-11-10 01:31:18)
+
+Blender quit

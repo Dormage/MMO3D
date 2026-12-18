@@ -1,0 +1,40 @@
+Black Dragon Brood (Frost, Fire and Thunder whelps)
+==================================================
+
+Source asset
+------------
+"Shadow Dragon" by vinish.dev
+https://vinish.dev/free-3d-models/
+License: Creative Commons Attribution 4.0 International (CC BY 4.0)
+https://creativecommons.org/licenses/by/4.0/
+
+Derived through the project's Black Dragon v2 review asset
+(art/black_dragon/v2/BlackDragon_v2.blend), which uses the same source.
+
+Required credit line
+--------------------
+"Shadow Dragon" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
+
+Modifications made for this brood
+---------------------------------
+- Uniformly scaled the source mesh/rig to 0.5x source size through a
+  unit-scale armature under a parent empty. Approximate world size per whelp:
+  3.79 m across the wings, 4.23 m nose-to-tail, 2.14 m tall.
+- Kept the source mesh, UVs, 55-bone FK skeleton, weights, bone collections and
+  the five imported demo clips (Attack, Fly, Idle, Roar, Walk). Every whelp has
+  its own copies of the actions.
+- Authored three elemental material sets: Frost (ice), Fire and Thunder.
+  Changed base-colour palettes, roughness trims, eye colour, solid-colour
+  materials, and the emissive strips. Added optional element-coloured scale and
+  membrane emission maps generated from the sculpted normal maps; these are
+  parked in the texture folder for future VFX tuning and are not wired into the
+  review materials, so the body keeps the black-dragon read.
+- Built a new review studio, lighting and per-element cameras.
+- No base geometry, topology, UV layout or skin weights were changed.
+
+Notes
+-----
+- The source asset is not game-clean; the same accepted source topology/UV
+  exceptions described in docs/black_dragon_v2.md apply here.
+- The demo clips are inherited for rig verification only. Final whelp animation
+  sets and game integration are not included.

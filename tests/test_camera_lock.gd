@@ -37,6 +37,19 @@ func run() -> void:
 			var center: Vector3 = game.player.global_position + Vector3.UP*game.player.model_height*.5
 			if camera.unproject_position(center).distance_to(root.get_visible_rect().get_center())>.1 or not camera.global_basis.is_equal_approx(basis):
 				return fail("Camera drift")
+	game.impact_tremor(game.player.global_position + Vector3.RIGHT * 30, 1.0)
+	if game._impact_strength != 0:
+		return fail("Distant tremor")
+	game.impact_tremor(game.player.global_position, 1.0)
+	if game._impact_strength <= 0:
+		return fail("Missing local tremor")
+	await create_timer(.08).timeout
+	var aim: Vector3 = game.player.global_position + Vector3.UP * game.player.model_height * .5
+	if camera.unproject_position(aim).distance_to(root.get_visible_rect().get_center()) > .1:
+		return fail("Tremor moved player off center")
+	await create_timer(.55).timeout
+	if not camera.global_basis.is_equal_approx(basis):
+		return fail("Tremor did not settle")
 	var key := InputEventKey.new()
 	key.pressed = true
 	key.keycode = KEY_F

@@ -1,7 +1,7 @@
 """Run in Blender 5's scripting workspace. Builds a separate scene and exports it.
 Set ROOT to the Godot directory if running from an unsaved text block.
 """
-import bpy, bmesh, math, random, numpy as np
+import bpy, bmesh, math, numpy as np
 from mathutils import Vector as V, Euler
 from pathlib import Path
 from math import sin, cos, pi, tau, radians
@@ -11,7 +11,6 @@ scene = bpy.data.scenes.new("Rimefang")
 bpy.context.window.scene = scene
 scene.render.fps = 30
 link = scene.collection.objects.link
-rng = random.Random(37)
 # Staggered scales with a light lip and blue-black interstices.
 n = 512
 rand = np.random.default_rng(42)
@@ -50,14 +49,14 @@ def mat(name,h,metal=.12,rough=.44,glow=0,scales=False):
     return len(mats)-1
 hide=mat("Slate","383946",.12,.57,scales=True)
 deep=mat("Indigo","15141e")
-ridge=mat("Sapphire","3e3d4c",.25)
-edge=mat("Glacier","646475",.3)
-silver=mat("Moonstone","bfc4da",.24,.31)
+ridge=mat("Sapphire","343653",.25)
+edge=mat("Glacier","667ba0",.3)
+silver=mat("Moonstone","9ae4fa",.24,.31)
 tip=mat("Snow","f4fcff",.17,.29)
 throat=mat("Throat","454653",.16)
-web=mat("Lagoon","292839",.18)
-fin=mat("Patina","454558",.25)
-eye=mat("Aurora","fff6c1",.13,.19,2.4)
+web=mat("Lagoon","263557",.18)
+fin=mat("Patina","60658a",.25)
+eye=mat("Aurora","89fffe",.13,.19,1.35)
 black=mat("Pupil","050d20")
 mouth=mat("Maw","341433")
 tongue=mat("Tongue","72354d")
@@ -105,11 +104,35 @@ def spike(a,b,c,r,m=silver,end=tip):
 def keel(a,b,c,w,m):
     # Raised blade-shaped plate with a sharp central ridge.
     tube([a,b,c],[(w*.56,w*.28),(w,w*.46),(.009,.009)],m,4,soft=False)
+
+def scute(a,b,width,n,body=ridge,lip=edge):
+    """Convex shield overlapping the next segment, with a bright bevel."""
+    a,b=V(a),V(b)
+    n=V(n).normalized()
+    side=(b-a).cross(n).normalized()*width
+    points=[a,a.lerp(b,.25)+side,a.lerp(b,.62)+side*.84,b,
+            a.lerp(b,.62)-side*.84,a.lerp(b,.25)-side]
+    crown=a.lerp(b,.46)+n*width*.61
+    rim=[vert(p) for p in points]
+    inner=[vert(p.lerp(crown,.18)) for p in points]
+    high=vert(crown)
+    for i in range(6):
+        face([rim[i-1],rim[i],inner[i],inner[i-1]],lip if i in (3,4) else body)
+        face([inner[i-1],inner[i],high],body)
+    face(rim[::-1],body)
+
+def shard(a,b,c,r):
+    # A slate socket, a luminous shaft and a snow-white fracture plane.
+    tube([a,V(a).lerp(V(b),.31),b,c],[r*.83,r,r*.75,.003],[edge,silver,tip],5,soft=False)
+
 joint('Body',(0,0,1.6))
 oval((0,.25,1.58),(1.13,1.53,1.03),hide,N=16)
 oval((0,-.48,1.79),(1.06,1.03,1.03),hide,N=16)
 for j in range(5):
     oval((0,-.575-j*.174,.917+j*.239),(.537,.512,.225),throat,(-21,0,0),14)
+    y=-.99-j*.17
+    z=.94+j*.239
+    scute((0,y-.22,z+.19),(0,y+.014,z-.22),.55,(0,-1,-.38),ridge,fin)
 joint('Neck',(0,-.55,2.07),'Body')
 tube([(0,-.23,1.87),(0,-.59,2.26),(0,-.93,2.57),(0,-1.34,2.61)],
      [.72,.78,.64,.47],hide,14,bones=['Body',{'Body':.48,'Neck':.52},'Neck','Neck'])
@@ -121,37 +144,46 @@ oval((0,-2.08,2.066),(.36,.491,.096),mouth,(12,0,0))
 for s in (-1,1):
     oval((.225*s,-2.443,2.264),(.071,.117,.046),black,(22,0,-s*18))
     oval((.444*s,-1.916,2.513),(.18,.279,.173),deep,(9,0,-s*33))
-    oval((.486*s,-1.964,2.516),(.127,.185,.054),eye,(21,0,-s*33))
-    oval((.556*s,-2.048,2.52),(.025,.03,.056),black,(13,0,0))
+    oval((.49*s,-1.972,2.51),(.145,.195,.089),eye,(30,0,-s*33))
+    oval((.587*s,-2.077,2.511),(.023,.037,.083),black,(24,0,-s*33),7)
     oval((.534*s,-2.093,2.559),(.014,.014,.014),tip)
     tube([(.194*s,-2.207,2.534),(.463*s,-1.97,2.65),(.61*s,-1.58,2.875),(.685*s,-1.27,3.015)],
          [.032,(.178,.128),(.154,.15),.012],ridge,7,soft=False)
     # Moon-white crescents sweep around the cheek, then hook up behind the crown.
-    horn=[(.44,-1.89,2.565),(.655,-1.62,2.64),(.79,-1.34,2.74),(.89,-1.12,2.92),
-          (.94,-.96,3.16),(.93,-.9,3.43),(.86,-.84,3.65)]
-    tube([(s*x,y,z) for x,y,z in horn],[.125,.207,.19,.158,.104,.067,.004],
-         [edge,silver,silver,tip,tip,tip],9)
+    horn=[(.45,-1.89,2.60),(.681,-1.68,2.694),(.91,-1.49,2.80),(1.08,-1.28,3.05),
+          (1.13,-1.11,3.24),(1.04,-.96,3.51),(.77,-.88,3.78)]
+    tube([(s*x,y,z) for x,y,z in horn],[.123,.239,.233,.184,.146,.103,.003],
+         [edge,silver,silver,tip,tip,tip],9,soft=False)
     for k in range(3):
         q=V(horn[k+1]); q.x*=s
         d=V(horn[k+2])-V(horn[k+1]); d.x*=s
-        tube([q,q+d*.22,q+d*.33],[.21-k*.024,.215-k*.024,.186-k*.024],silver,9,soft=False)
+        radius=[.245,.24,.188][k]
+        tube([q,q+d*.22,q+d*.33],[radius,radius*1.07,radius*.98],[fin,silver],9,soft=False)
+    scute((.484*s,-1.99,2.379),(.888*s,-1.04,2.278),.24,(s,-.48,0),ridge,silver)
+    shard((.603*s,-1.613,2.31),(.77*s,-1.32,2.329),(1.01*s,-.791,2.46),.139)
     for j in range(3):
         keel((.464*s,-1.69,2.54-.121*j),(.654*s,-1.42,2.461-.136*j),
              ((.86-.059*j)*s,-.873,2.543-.229*j),.212,edge if j==1 else ridge)
     for j in range(4):
         a=(s*(.28+.016*j),-2.37+.156*j,1.998+.047*j)
-        spike(a,V(a)+V((.015*s,0,-.078)),V(a)+V((0,.044,-(.206 if j==1 else .126))),.051,tip,tip)
+        spike(a,V(a)+V((.026*s,0,-.076)),V(a)+V((0,.044,-(.22 if j==1 else .14))),.05,tip,tip)
+    # Hooked sabres protrude either side of the lower jaw even with the mouth shut.
+    tube([(.332*s,-2.12,2.14),(.405*s,-2.139,2.024),(.446*s,-2.136,1.848),
+          (.42*s,-2.057,1.59)],[.124,.106,.071,.003],[edge,silver,tip],7,soft=False)
 # Split diadem and frosted bridge of the nose.
 for s in [-1,1]:
     keel((.035*s,-2.34,2.404),(.225*s,-1.918,2.84),(.47*s,-1.31,3.293),.20,[silver,tip])
     keel((.19*s,-2.15,2.54),(.39*s,-1.933,2.717),(.55*s,-1.65,2.87),.12,silver)
-keel((0,-2.19,2.52),(0,-1.56,3.062),(0,-1.06,3.6),.24,[edge,silver])
+scute((0,-1.32,3.157),(0,-2.34,2.421),.329,(0,-.53,1),ridge,edge)
+scute((0,-1.45,3.212),(0,-2.134,2.726),.153,(0,-.57,1),silver,tip)
+shard((0,-1.58,2.995),(0,-1.242,3.418),(0,-.921,3.961),.188)
 joint('Jaw',(0,-1.58,2.2),'Head')
 tube([(0,-1.49,2.236),(0,-1.982,1.973),(0,-2.36,1.865),(0,-2.478,1.869)],
      [.278,(.382,.171),(.33,.111),(.21,.072)],[ridge,throat,ridge],12)
 oval((0,-2.14,2.004),(.236,.347,.071),tongue,(14,0,0))
 for s in [-1,1]:
     spike((s*.297,-2.264,1.908),(s*.325,-2.25,1.981),(s*.335,-2.235,2.046),.045)
+    keel((s*.11,-2.16,1.846),(s*.187,-2.007,1.789),(s*.27,-1.73,1.546),.098,[edge,silver])
 joint('Breath',(0,-2.52,1.974),'Head')
 # A lateral curl keeps the tip visible alongside the hind feet.
 path=[(0,1,1.61),(.01,1.63,1.39),(.09,2.17,1.09),(.32,2.64,.81),
@@ -165,22 +197,24 @@ for j,p in enumerate(path[:-1]):
         d=V(path[j+1])-V(p)
         # Overlapping articulated tail armor.
         tube([V(p)-d*.2,V(p)+d*.42,V(p)+d*.93],[r[j]*.93,r[j]*1.06,r[j]*1.01],ridge,12,axis=(0,0,1))
-        if j<4:
-            spike(V(p)+V((0,0,r[j]*.73)),V(p)+d*.24+V((0,0,r[j]*1.22)),V(p)+d*.94+V((0,0,r[j]*1.37)),r[j]*.266,edge,silver)
+        crown=V(p)+V((0,0,r[j]))
+        scute(crown-d*.33,crown+d*.98,r[j]*.68,(0,0,1),fin,edge)
+        shard(crown+d*.21,crown+d*.49+V((0,0,.24)),crown+d*1.27+V((0,0,.42-.023*j)),r[j]*.25)
 tube(path,r,hide,12,bones=['Body']+[{tail[j-1]:.5,tail[j]:.5} for j in range(1,len(tail))]+[tail[-1]])
-spike(path[-1],(3.21,2.28,.51),(3.46,1.87,.393),.18,silver,tip)
+scute((2.83,2.72,.56),(3.49,1.814,.612),.405,(0,0,1),edge,silver)
 for k in range(-2,3):
-    root_tip=V(path[-2])+V((.087*k,.071*k,.14-.032*abs(k)))
-    spike(root_tip,root_tip+V((.26+.09*k,-.36+.056*k,.15)),
-          root_tip+V((.74+.118*k,-1.01+.138*k+.073*k*k,.13-.033*k*k)),.17,silver,tip)
+    root_tip=V(path[-2])+V((.065*k,.044*k,.09-.028*abs(k)))
+    shard(root_tip,root_tip+V((.44+.144*k,-.57+.098*k,.214)),
+          root_tip+V((.87+.226*k,-1.32+.16*k+.099*k*k,.454-.116*k*k)),.201)
 for j in range(8):
     part='Body' if j>=2 else 'Neck'
     y=-.97+.309*j
     z=[2.92,2.86,2.715,2.60,2.55,2.515,2.391,2.18][j]
-    spike((0,y,z-.16),(0,y+.142,z+.218),(0,y+.466,z+.43-.022*j),.206,silver if j<6 else edge,tip if j<6 else silver)
+    shard((0,y,z-.16),(0,y+.171,z+.31),(0,y+.577,z+.631-.032*j),.209)
     for side in (-1,1):
         keel((.22*side,y-.16,z-.16),(.31*side,y+.09,z+.02),(.48*side,y+.435,z+.26),.146,silver if j%2==0 else edge)
 legs={}
+wing_uv={}
 for s,suffix in [(-1,'.R'),(1,'.L')]:
     for front in (True,False):
         label=('Front' if front else 'Hind')+suffix
@@ -191,13 +225,20 @@ for s,suffix in [(-1,'.R'),(1,'.L')]:
         joint('Upper'+label,a,'Body')
         oval(a,(.532,.595,.63),hide,(-12,0,0),12)
         tube([a,a.lerp(b,.47),b],[.48,.49,.332],hide)
+        scute(a+V((s*.201,-.549,.183)),a+V((s*.41,-.398,-.353)),.356,(s,-1,.1),ridge,fin)
+        scute(a+V((s*.35,-.228,.374)),a+V((s*.55,.333,-.14)),.36,(s,0,.3),edge,silver)
         for j in range(3):
             p=a+V((s*.286,-.09+j*.202,.31-j*.203))
-            spike(p+V((.06*s,-.22,-.13)),p+V((.24*s,.014,.107)),
-                  p+V(((.40+.07*j)*s,.20+j*.148,.59-j*.114)),.168,silver,tip)
+            shard(p+V((.06*s,-.22,-.13)),p+V((.312*s,.014,.152)),
+                  p+V(((.52+.079*j)*s,.20+j*.148,.686-j*.114)),.19)
         joint('Lower'+label,b,'Upper'+label)
         tube([b,b.lerp(c,.25),b.lerp(c,.65),c],[.345,.427,.32,.239],hide)
         oval(b,(.31,.327,.326),ridge)
+        for j in range(3 if front else 2):
+            p=b.lerp(c,.34+j*.195)
+            scute(p+V((s*.336,-.078,.17)),p+V((s*.38,.042,-.222)),.246,(s,-.11,0),ridge,edge)
+        if front:
+            shard(b+V((.276*s,-.244,-.34)),b+V((.465*s,-.147,-.131)),b+V((.562*s,.037,.223)),.128)
         spike(b+V((s*.15,0,.068)),b+V((s*.263,.179,.137)),b+V((s*.326,.374,.337)),.121,edge,silver)
         joint('Foot'+label,c,'Lower'+label)
         oval(c+V((0,-.12,-.025)),(.428,.476,.224),hide)
@@ -206,36 +247,46 @@ for s,suffix in [(-1,'.R'),(1,'.L')]:
             oval(p,(.179,.277,.15),ridge)
             spike(p+V((0,-.109,.025)),p+V((.018*j,-.267,.034)),p+V((.06*j,-.50,-.128)),.115,edge,silver)
     joint('Wing'+suffix,(.55*s,-.37,2.42),'Body')
-    elbow=(1.03*s,-.44,2.905)
-    wrist=(1.66*s,-.38,2.65)
+    elbow=(1.03*s,-.411,3.012)
+    wrist=(1.732*s,-.29,2.761)
     tube([(.52*s,-.392,2.35),elbow,wrist],[.216,.184,.146],ridge)
-    spike(elbow,(1.24*s,-.54,3.078),(1.61*s,-.6,3.216),.145)
-    spike(wrist,(1.88*s,-.55,2.50),(1.995*s,-.67,2.268),.129)
+    shard(elbow,(1.24*s,-.54,3.184),(1.66*s,-.6,3.385),.168)
+    shard(wrist,(1.967*s,-.511,2.621),(2.089*s,-.623,2.268),.144)
     keel(elbow,(1.42*s,-.42,2.895),(1.87*s,-.42,2.57),.168,silver)
-    fingers=[[(2.40,.73,2.77),(2.73,1.86,1.21)],
-             [(2.35,.61,2.17),(2.27,1.30,.84)],
-             [(1.98,.49,2.10),(1.84,.77,.94)],
-             [(1.34,.4,2.23),(.86,.95,1.38)]]
+    joint('Wrist'+suffix,wrist,'Wing'+suffix)
+    fingers=[[(2.781,.60,3.022),(3.32,2.421,1.51)],
+             [(2.773,.331,2.363),(2.931,1.569,.941)],
+             [(2.317,.483,1.992),(2.419,1.003,.789)],
+             [(1.967,.272,1.826),(1.86,.603,.871)],
+             [(1.21,.446,2.233),(.81,.928,1.31)]]
     paths=[]
     for j,(mid,end) in enumerate(fingers):
         q=V((mid[0]*s,*mid[1:]))
         e=V((end[0]*s,*end[1:]))
         points=[V(wrist)*(1-u)**2+q*(2*u*(1-u))+e*(u*u) for u in np.linspace(0,1,9)]
         paths.append(points)
-        tube(points,np.linspace(.128 if not j else .078,.013,9),silver if j==0 else edge,7)
-    for j in range(3):
+        tube(points,np.linspace(.14 if not j else .074,.023,9),silver if j==0 else edge,7)
+        if j<4:
+            spike(points[-2],e,e+(e-points[-2])*.63,.067)
+        if j==0:
+            for h in (1,2,3,4):
+                p=points[h]
+                shard(p,p+V((.134*s,.054,.121)),p+V((.41*s,.275,.244)),.124)
+    for j in range(4):
         prev=None
         for k in range(1,9):
             row=[]
             for h in range(7):
                 t=h/6
                 p=paths[j][k].lerp(paths[j+1][k],t)
-                p+=V((s*.045,-.146*(k/8)**5,.32*(k/8)**5))*sin(pi*t)
+                p+=V((s*.061,-.19*(k/8)**5,.39*(k/8)**5))*sin(pi*t)
                 row.append(vert(p))
+                wing_uv[row[-1]]=(k/8,t)
                 if prev and h:
-                    face([prev[h-1],prev[h],row[h],row[h-1]],fin if h in [1,6] else web)
+                    face([prev[h-1],prev[h],row[h],row[h-1]],web)
             if not prev:
                 apex=vert(wrist)
+                wing_uv[apex]=(0,.5)
                 for h in range(1,7): face([apex,row[h-1],row[h]],web)
             prev=row
 # Deep chest, lowered skull and a broader stance than the flying island dragon.
@@ -264,8 +315,9 @@ uv=mesh.uv_layers.new()
 for p in mesh.polygons:
     idx=max(range(3),key=lambda j: abs(p.normal[j]))
     for i in p.loop_indices:
-        point=mesh.vertices[mesh.loops[i].vertex_index].co
-        uv.data[i].uv=(point[(idx+1)%3]*.35,point[(idx+2)%3]*.35)
+        vertex=mesh.loops[i].vertex_index
+        point=mesh.vertices[vertex].co
+        uv.data[i].uv=wing_uv.get(vertex,(point[(idx+1)%3]*.35,point[(idx+2)%3]*.35))
 arm=bpy.data.armatures.new("Rimefang")
 rig=bpy.data.objects.new("Rimefang",arm)
 link(rig)
@@ -287,14 +339,19 @@ def pose(name,x=0,y=0,z=0,up=0,forward=0):
     b.rotation_euler=tuple(map(radians,(x,z,-y)))
     b.location=(0,up,forward)
     for field in ['rotation_euler','location']: b.keyframe_insert(field,frame=frame)
-def curve(*samples):
-    return float(np.interp(t,np.linspace(0,1,len(samples)),samples))
 def solve(dy,dz,side,l1,l2):
     dist=max(.001,math.hypot(dy,dz))
     cs=lambda v: math.acos(max(-1,min(1,v)))
     return (math.atan2(dy,-dz)+side*cs((dist**2+l1*l1-l2*l2)/(2*dist*l1)),
             -side*cs((dist**2-l1*l1-l2*l2)/(2*l1*l2)))
-for name,length in [('Idle',90),('Walk',40),('Run',24),('Attack',54),('Hit',9),('Death',39)]:
+def ease(a,b):
+    f=max(0,min(1,(t-a)/(b-a)))
+    return f*f*(3-2*f)
+
+def window(a,b,c,d):
+    return ease(a,b)*(1-ease(c,d))
+
+for name,length in [('Idle',120),('Walk',40),('Run',24),('Attack',54),('Nova',84),('Hit',12),('Death',55)]:
     act=bpy.data.actions.new(name)
     rig.animation_data.action=act
     for frame in range(length+1):
@@ -302,29 +359,69 @@ for name,length in [('Idle',90),('Walk',40),('Run',24),('Attack',54),('Hit',9),(
         w=t*tau
         run=name=='Run'
         gait=name in ('Run','Walk')
-        hit=curve(0,1,.61,.09,0) if name=='Hit' else 0
-        fall=curve(0,0,.21,.6,1,.935,1) if name=='Death' else 0
-        rear=curve(0,.48,1,.88,.32,0,0,0,0) if name in ['Attack','Death'] else 0
-        cast=curve(0,0,0,.05,.93,1,.41,.13,0) if name=='Attack' else 0
-        idle=sin(w) if name=='Idle' else 0
-        bob=(.084 if run else .038)*cos(2*w) if gait else 0
-        dy=.36*cast-.118*hit-.126*rear
-        dz=.047*idle+bob+.204*rear-.773*fall-.098*cast
+        eruption=name=='Attack'
+        maw=name=='Nova'
+        hit=window(0,.215,.24,.98)-.12*window(.43,.64,.65,.95) if name=='Hit' else 0
+        fall=(ease(.13,.72)-.104*window(.73,.81,.82,.99)) if name=='Death' else 0
+        gasp=window(0,.19,.19,.49) if name=='Death' else 0
+        compress=rise=slam=shock=flare=gape=coil=stomp=0.
+        if eruption:
+            # One heavy forepaw draws back, then strikes the ice on frame 30.
+            compress=window(0,.132,.132,.295)
+            rise=window(.074,.312,.35,.544)
+            stomp=window(.074,.335,.37,30/54)
+            coil=window(.061,.34,.34,.59)
+            slam=ease(.339,30/54)**2*(1-ease(.63,.995))
+            shock=window(.561,.647,.648,.834)
+            flare=window(.22,.449,.548,.867)
+            gape=window(.167,.37,.584,.79)
+        if maw:
+            # Draw both wings around the skull, fan them open for the howl
+            # and snap the jaws shut exactly on frame 60.
+            compress=window(0,.189,.197,.366)
+            rise=window(.181,.47,.576,60/84)
+            coil=sin(2*pi*(t-.248))*window(.1,.294,.533,.719)
+            slam=ease(.54,60/84)**2*(1-ease(.79,1.))
+            shock=window(.723,.794,.801,.963)
+            flare=window(.18,.427,.542,.844)
+            gape=window(.172,.477,.593,60/84)
+        idle=sin(w) if name=='Idle' else 0.
+        glance=.7*sin(w)+.3*sin(2*w) if name=='Idle' else 0.
+        bob=(.082 if run else .039)*cos((2 if run else 4)*w) if gait else 0.
+        dy=(.317 if maw else .209)*slam-.138*hit-.164*rise-.11*compress-.131*shock
+        dz=.067*idle+bob+(.242 if maw else .148)*rise-.76*fall-.16*compress-.062*hit
+        dz-=(.254 if maw else .164)*slam-.107*shock
         pose('Body',up=dz,forward=dy)
-        pose('Neck',-25*rear+5*cast-10*hit+27*fall-2*idle,0,4*idle+9*hit)
-        pose('Head',-16*rear+6*cast-13*hit+4*fall+4*bob,21*fall,2*idle-15*hit)
-        pose('Jaw',6+3*idle+25*rear+-5*cast+8*hit-5*fall)
+        pose('Neck',(-33 if maw else -19)*rise+6*slam-12*hit+21*fall-3*idle+6*compress-16*gasp,
+             0,7*glance+13*hit+9*coil)
+        pose('Head',(-22 if maw else -9)*rise+5*slam-8*hit+8*fall+4*bob+2*idle-13*shock-16*gasp,
+             28*fall+3*glance-17*coil,3*glance-19*hit-5*coil)
+        pose('Jaw',5+3*idle+(44 if maw else 23)*gape-4*slam+9*shock+10*hit+30*gasp-3*fall)
         pose('Breath')
         for j,key in enumerate(tail):
-            pose(key,0,
-                 0,(3 if not gait else 4.7)*sin(w-.53*j)*(1-fall),up=-dz*[0,.18,.35,.32,.15,0,0,0,0][j])
+            wave=sin(w-.53*j)
+            lag=j*.013
+            whip=window(.31+lag,.5+lag,.618+lag,.872+lag) if maw or eruption else 0.
+            pose(key,(.68*wave+1.6*whip)*(1-fall),0,
+                 (3.4 if not gait else 4.6)*wave*(1-fall)+5.82*whip-2.27*coil,
+                 up=-dz*[0,.18,.35,.32,.15,0,0,0,0][j])
         for s,suffix in [(-1,'.R'),(1,'.L')]:
-            pose('Wing'+suffix,-8*rear+9*fall,s*(5*idle+74*bob-20*rear-12*cast+20*fall),
-                 -s*(4*idle+36*rear+24*cast+16*hit))
+            trail=sin(w-.91)*.83 if name=='Idle' or gait else 0.
+            fan=window(.244,.48,.656,.922) if maw else window(.265,.533,.566,.952) if eruption else 0.
+            pose('Wing'+suffix,-9*rise+7*fall,s*(5*idle+53*bob-(32 if maw else 15)*flare+16*slam+14*fall),
+                 -s*(9+3*idle+(39 if maw else 17)*flare+10*slam+12*hit-14*compress))
+            pose('Wrist'+suffix,8*trail-9*fan+13*shock,s*(4*trail-16*fan+12*shock),
+                 -s*(7+4*trail+(28 if maw else 11)*fan-9*shock))
         for label,(a,b,c,front,s) in legs.items():
-            phase=w+(0 if (s>0)==front else pi)
-            sweep=(.47 if run else .22)*sin(phase) if gait else 0
-            lift=(.33 if run else .18)*max(0,cos(phase))**2 if gait else 0
+            phase=(t+(.5 if s>0 else 0.)+(0 if front else (.5 if run else .749)))%1
+            stance=.47 if run else .624
+            u=max(0,(phase-stance)/(1-stance))
+            stride=1.01 if run else .72
+            sweep=stride*(phase/stance-.5 if phase<stance else .5-u+sin(tau*u)/tau) if gait else 0
+            lift=(.348 if run else .205)*sin(pi*u)**2 if gait else 0
+            if front and s<0:
+                lift+=.79*stomp
+                sweep+=.232*stomp-.146*flare*stomp
             reach=sweep+(-.54 if front else .16)*fall+dy
             side=1 if front else -1
             rest=solve(c.y-a.y,c.z-a.z,side,(a-b).length,(c-b).length)
@@ -340,9 +437,10 @@ for name,length in [('Idle',90),('Walk',40),('Run',24),('Attack',54),('Hit',9),(
     act.use_fake_user=True
     rig.animation_data.action=None
 scene.frame_start=0
-scene.frame_end=90
+scene.frame_end=120
 scene.frame_set(0)
 bpy.ops.export_scene.gltf(filepath=str(out),export_format='GLB',use_active_scene=True,
     export_animation_mode='NLA_TRACKS',export_anim_single_armature=False,export_force_sampling=True,
     export_frame_range=False,export_optimize_animation_size=True)
 result=dict(triangles=len(mesh.loop_triangles),bones=len(joints),size=out.stat().st_size)
+print(result, flush=True)

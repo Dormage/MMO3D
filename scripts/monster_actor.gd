@@ -45,6 +45,8 @@ func _ready() -> void:
 		set_physics_process(false)
 		process_mode = Node.PROCESS_MODE_DISABLED
 		return
+	if not is_in_group("server_monsters"):
+		add_to_group("distance_simulated")
 	_rng.randomize()
 	_home = global_position
 	if diagnostic_args.has("--minphys"):

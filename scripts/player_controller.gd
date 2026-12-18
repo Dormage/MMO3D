@@ -790,6 +790,10 @@ func consume_walk_input() -> void:
 		network.steering = false
 
 func _physics_process(delta: float) -> void:
+	# Portraits and remote replicas never integrate local movement or gravity.
+	if preview_only:
+		set_physics_process(false)
+		return
 	var _t_player := Time.get_ticks_usec() if _perf_enabled else 0
 	if _perf_enabled:
 		_prof_ticks += 1

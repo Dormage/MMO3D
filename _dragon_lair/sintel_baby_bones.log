@@ -1,0 +1,599 @@
+00:00.816  blend            | Read blend: "/home/dormage/code/MMO3D2/_dragon_lair/sintel_dragon/DRAGON_B.blend"
+00:00.869  lib.main_namemap | WARNING ID name 'LIlib' (from library '<None>') is found more than once
+00:00.869  lib.main_namemap | WARNING 	ID has been renamed to 'LIlib.001'
+00:00.870  blend.doversion  | WARNING Region type 5 missing in space type "Buttons" (id: 4) - removing region
+00:00.870  blend.doversion  | WARNING Region type 5 missing in space type "Buttons" (id: 4) - removing region
+00:00.870  blend.doversion  | WARNING Region type 4 missing in space type "Info" (id: 7) - removing region
+00:00.870  blend.doversion  | WARNING Region type 5 missing in space type "Text" (id: 9) - removing region
+00:00.870  blend.doversion  | WARNING Region type 5 missing in space type "Outliner" (id: 3) - removing region
+00:00.870  blend.doversion  | WARNING Region type 5 missing in space type "Buttons" (id: 4) - removing region
+00:00.870  blend.doversion  | WARNING Region type 5 missing in space type "Console" (id: 18) - removing region
+00:00.870  blend.doversion  | WARNING Region type 5 missing in space type "Console" (id: 18) - removing region
+00:00.870  blend.doversion  | WARNING Region type 5 missing in space type "Outliner" (id: 3) - removing region
+00:00.870  blend.doversion  | WARNING Region type 5 missing in space type "Text" (id: 9) - removing region
+00:00.870  blend.doversion  | WARNING Region type 9 missing in space type "Userpref" (id: 19) - removing region
+00:00.873  geom.customdata  | ERROR Failed to read CDMDisps layer from /home/dormage/code/MMO3D2/_dragon_lair/sintel_dragon/sculpt_data/dragon_baby_body.btx.
+00:00.889  anim.driver      | WARNING Invalid driver on Key 'Key.006' - keys["PUPILS-dilate_narrow"].value[0]
+00:00.889  anim.driver      | WARNING Invalid driver on Object 'GEO-babydragon' - modifiers["wing_under.L"].realtime[0]
+00:00.889  anim.driver      | WARNING Invalid driver on Object 'GEO-wing_sim_col' - modifiers["wing_under.L"].render[0]
+00:00.889  anim.driver      | WARNING Invalid driver on Object 'GEO-wing_sim_col' - modifiers["wing_over.L"].realtime[0]
+00:00.889  anim.driver      | WARNING Invalid driver on Object 'GEO-babydragon' - modifiers["wing_over.L"].render[0]
+00:00.889  anim.driver      | WARNING Invalid driver on Key 'Key.003' - keys["BROW-surp.R"].value[0]
+00:00.890  anim.driver      | WARNING Invalid driver on Object 'GEO-babydragon' - modifiers["wing_under.R"].render[0]
+00:00.889  anim.driver      | WARNING Invalid driver on Key 'Key.001' - keys["BROW-surp.L"].value[0]
+00:00.889  anim.driver      | WARNING Invalid driver on Object 'GEO-wing_sim_col' - modifiers["wing_under.L"].realtime[0]
+00:00.889  anim.driver      | WARNING Invalid driver on Object 'GEO-babydragon' - modifiers["wing_under.L"].render[0]
+00:00.889  anim.driver      | WARNING Invalid driver on Key 'Key.003' - keys["BROW-surp.L"].value[0]
+00:00.890  anim.driver      | WARNING Invalid driver on Object 'GEO-wing_sim_col' - modifiers["Displace"].strength[0]
+00:00.889  anim.driver      | WARNING Invalid driver on Object 'GEO-wing_sim_col' - modifiers["wing_over.L"].render[0]
+00:00.890  anim.driver      | WARNING Invalid driver on Key 'Key.001' - keys["MOUTH-corner_up.L"].value[0]
+00:00.890  anim.driver      | WARNING Invalid driver on Key 'Key.001' - keys["MOUTH-corner_dn.L"].value[0]
+00:00.889  anim.driver      | WARNING Invalid driver on Key 'Key.001' - keys["BROW-surp.R"].value[0]
+00:00.889  anim.driver      | WARNING Invalid driver on Object 'GEO-babydragon' - modifiers["wing_over.L"].realtime[0]
+00:00.890  anim.driver      | WARNING Invalid driver on Key 'Key.003' - keys["MOUTH-corner_up.L"].value[0]
+00:00.890  anim.driver      | WARNING Invalid driver on Key 'Key.003' - keys["MOUTH-corner_dn.L"].value[0]
+00:00.890  anim.driver      | WARNING Invalid driver on Key 'Key.001' - keys["MOUTH-corner_in.L"].value[0]
+00:00.890  anim.driver      | WARNING Invalid driver on Key 'Key.001' - keys["MOUTH-corner_bk.L"].value[0]
+00:00.890  anim.driver      | WARNING Invalid driver on Key 'Key.003' - keys["MOUTH-corner_in.L"].value[0]
+00:00.890  anim.driver      | WARNING Invalid driver on Key 'Key.003' - keys["MOUTH-corner_bk.L"].value[0]
+00:00.890  anim.driver      | WARNING Invalid driver on Object 'GEO-babydragon' - modifiers["wing_under.R"].realtime[0]
+00:00.889  anim.driver      | WARNING Invalid driver on Key 'Key.006' - keys["PUPILS-dilate_wide"].value[0]
+00:00.890  anim.driver      | WARNING Invalid driver on Key 'Key.001' - keys["3.3d2"].value[0]
+00:00.890  anim.driver      | WARNING Invalid driver on Object 'GEO-wing_sim_col' - modifiers["wing_under.R"].render[0]
+00:00.890  anim.driver      | WARNING Invalid driver on Object 'GEO-babydragon' - modifiers["wing_over.R"].realtime[0]
+00:00.890  anim.driver      | WARNING Invalid driver on Key 'Key.001' - keys["MOUTH-corner_dn.R"].value[0]
+00:00.890  anim.driver      | WARNING Invalid driver on Object 'GEO-wing_sim_col' - modifiers["wing_over.R"].render[0]
+00:00.890  anim.driver      | WARNING Invalid driver on Object 'GEO-babydragon' - modifiers["wing_over.R"].render[0]
+00:00.890  anim.driver      | WARNING Invalid driver on Key 'Key.003' - keys["MOUTH-corner_dn.R"].value[0]
+00:00.890  anim.driver      | WARNING Invalid driver on Key 'Key.001' - keys["COR-chest_stretch.R"].value[0]
+00:00.890  anim.driver      | WARNING Invalid driver on Object 'GEO-wing_sim_col' - modifiers["wing_under.R"].realtime[0]
+00:00.890  anim.driver      | WARNING Invalid driver on Key 'Key.001' - keys["MOUTH-corner_up.R"].value[0]
+00:00.890  anim.driver      | WARNING Invalid driver on Key 'Key.003' - keys["MOUTH-corner_bk.R"].value[0]
+00:00.890  anim.driver      | WARNING Invalid driver on Key 'Key.001' - keys["COR-chest_stretch.L"].value[0]
+00:00.890  anim.driver      | WARNING Invalid driver on Object 'GEO-wing_sim_col' - modifiers["wing_over.R"].realtime[0]
+00:00.890  anim.driver      | WARNING Invalid driver on Key 'Key.001' - keys["MOUTH-corner_bk.R"].value[0]
+00:00.890  anim.driver      | WARNING Invalid driver on Key 'Key.001' - keys["MOUTH-corner_in.R"].value[0]
+00:00.890  anim.driver      | WARNING Invalid driver on Key 'Key.001' - keys["BROW-mad.L"].value[0]
+00:00.890  anim.driver      | WARNING Invalid driver on Key 'Key.003' - keys["MOUTH-corner_in.R"].value[0]
+00:00.890  anim.driver      | WARNING Invalid driver on Key 'Key.003' - keys["BROW-mad.L"].value[0]
+00:00.890  anim.driver      | WARNING Invalid driver on Key 'Key.001' - keys["3.3d"].value[0]
+00:00.890  anim.driver      | WARNING Invalid driver on Key 'Key.001' - keys["BROW-sad.L"].value[0]
+00:00.890  anim.driver      | WARNING Invalid driver on Key 'Key.003' - keys["MOUTH-btm_lip_dn.R"].value[0]
+00:00.890  anim.driver      | WARNING Invalid driver on Key 'Key.001' - keys["BROW-mad.R"].value[0]
+00:00.890  anim.driver      | WARNING Invalid driver on Key 'Key.001' - keys["BROW-sad.R"].value[0]
+00:00.890  anim.driver      | WARNING Invalid driver on Key 'Key.001' - keys["MOUTH-btm_lip_dn.R"].value[0]
+00:00.890  anim.driver      | WARNING Invalid driver on Key 'Key.003' - keys["BROW-mad.R"].value[0]
+00:00.890  anim.driver      | WARNING Invalid driver on Key 'Key.003' - keys["MOUTH-corner_up.R"].value[0]
+00:00.890  anim.driver      | WARNING Invalid driver on Key 'Key.003' - keys["BROW-sad.L"].value[0]
+00:00.890  anim.driver      | WARNING Invalid driver on Key 'Key.003' - keys["MOUTH-btm_lip_dn.L"].value[0]
+00:00.890  anim.driver      | WARNING Invalid driver on Key 'Key.003' - keys["BROW-sad.R"].value[0]
+00:00.890  anim.driver      | WARNING Invalid driver on Key 'Key.001' - keys["MOUTH-btm_lip_dn.L"].value[0]
+00:00.890  anim.driver      | WARNING Invalid driver on Key 'Key.001' - keys["MOUTH-top_lip_up.L"].value[0]
+00:00.890  anim.driver      | WARNING Invalid driver on Key 'Key.003' - keys["NASAL-flare.R"].value[0]
+00:00.890  anim.driver      | WARNING Invalid driver on Key 'Key.003' - keys["MOUTH-top_lip_up.R"].value[0]
+00:00.890  anim.driver      | WARNING Invalid driver on Key 'Key.003' - keys["COR-lip.R.spread"].value[0]
+00:00.890  anim.driver      | WARNING Invalid driver on Key 'Key.001' - keys["COR-lip.R.spread"].value[0]
+00:00.890  anim.driver      | WARNING Invalid driver on Key 'Key.003' - keys["MOUTH-top_lip_up.L"].value[0]
+00:00.890  anim.driver      | WARNING Invalid driver on Key 'Key.001' - keys["COR-lip.U.jaw_open"].value[0]
+00:00.890  anim.driver      | WARNING Invalid driver on Key 'Key.001' - keys["NASAL-flare.R"].value[0]
+00:00.890  anim.driver      | WARNING Invalid driver on Key 'Key.001' - keys["MOUTH-top_lip_up.R"].value[0]
+00:00.890  anim.driver      | WARNING Invalid driver on Key 'Key.001' - keys["NASAL-flare.L"].value[0]
+00:00.890  anim.driver      | WARNING Invalid driver on Key 'Key.003' - keys["NASAL-flare.L"].value[0]
+00:00.890  anim.driver      | WARNING Invalid driver on Key 'Key.003' - keys["COR-lip.U.jaw_open"].value[0]
+00:00.890  anim.driver      | WARNING Invalid driver on Key 'Key.003' - keys["COR-lip.L.spread"].value[0]
+00:00.890  anim.driver      | WARNING Invalid driver on Key 'Key.001' - keys["COR-lip.L.spread"].value[0]
+Warning: Library '//../../../../../d/pro/scenes/03.3_sleeping/../../chars/sintel.blend', '/home/d/pro/chars/sintel.blend' had multiple instances, save and reload!
+Info: Read library: '/home/d/pro/scenes/03.3_sleeping/03.3d.blend', '//../../../../../d/pro/scenes/03.3_sleeping/03.3d.blend', parent '<direct>'
+Warning: Unable to open '/home/d/pro/scenes/03.3_sleeping/03.3d.blend': No such file or directory
+Info: Cannot find lib '/home/d/pro/scenes/03.3_sleeping/03.3d.blend'
+Info: Read library: '/home/d/pro/chars/sintel.blend', '//../../../../../d/pro/chars/sintel.blend', parent '<direct>'
+Warning: Unable to open '/home/d/pro/chars/sintel.blend': No such file or directory
+Info: Cannot find lib '/home/d/pro/chars/sintel.blend'
+Info: LIB: Scene: 'ani_3.3d' missing from '/home/d/pro/scenes/03.3_sleeping/03.3d.blend', parent '<direct>'
+Info: LIB: Object: '3.3D' missing from '/home/d/pro/scenes/03.3_sleeping/03.3d.blend', parent '<direct>'
+Info: LIB: Object: 'CameraEmpty' missing from '/home/d/pro/scenes/03.3_sleeping/03.3d.blend', parent '<direct>'
+Info: LIB: Object: 'focus' missing from '/home/d/pro/scenes/03.3_sleeping/03.3d.blend', parent '<direct>'
+Info: LIB: Object: 'WGT-brow.L' missing from '/home/d/pro/chars/sintel.blend', parent '<direct>'
+Info: LIB: Object: 'WGT-brow.R' missing from '/home/d/pro/chars/sintel.blend', parent '<direct>'
+Info: LIB: Object: 'WGT-cheek.L' missing from '/home/d/pro/chars/sintel.blend', parent '<direct>'
+Info: LIB: Object: 'WGT-cheek.R' missing from '/home/d/pro/chars/sintel.blend', parent '<direct>'
+Info: LIB: Object: 'WGT-elbow_target.L' missing from '/home/d/pro/chars/sintel.blend', parent '<direct>'
+Info: LIB: Object: 'WGT-elbow_target.R' missing from '/home/d/pro/chars/sintel.blend', parent '<direct>'
+Info: LIB: Object: 'WGT-eye.L' missing from '/home/d/pro/chars/sintel.blend', parent '<direct>'
+Info: LIB: Object: 'WGT-eye.R' missing from '/home/d/pro/chars/sintel.blend', parent '<direct>'
+Info: LIB: Object: 'WGT-eye_target' missing from '/home/d/pro/chars/sintel.blend', parent '<direct>'
+Info: LIB: Object: 'WGT-eyelid_lower.L' missing from '/home/d/pro/chars/sintel.blend', parent '<direct>'
+Info: LIB: Object: 'WGT-eyelid_lower.R' missing from '/home/d/pro/chars/sintel.blend', parent '<direct>'
+Info: LIB: Object: 'WGT-eyelid_upper.L' missing from '/home/d/pro/chars/sintel.blend', parent '<direct>'
+Info: LIB: Object: 'WGT-eyelid_upper.R' missing from '/home/d/pro/chars/sintel.blend', parent '<direct>'
+Info: LIB: Object: 'WGT-finger_index.L' missing from '/home/d/pro/chars/sintel.blend', parent '<direct>'
+Info: LIB: Object: 'WGT-finger_index.R' missing from '/home/d/pro/chars/sintel.blend', parent '<direct>'
+Info: LIB: Object: 'WGT-finger_middle.L' missing from '/home/d/pro/chars/sintel.blend', parent '<direct>'
+Info: LIB: Object: 'WGT-finger_middle.R' missing from '/home/d/pro/chars/sintel.blend', parent '<direct>'
+Info: LIB: Object: 'WGT-finger_pinky.L' missing from '/home/d/pro/chars/sintel.blend', parent '<direct>'
+Info: LIB: Object: 'WGT-finger_pinky.R' missing from '/home/d/pro/chars/sintel.blend', parent '<direct>'
+Info: LIB: Object: 'WGT-finger_ring.L' missing from '/home/d/pro/chars/sintel.blend', parent '<direct>'
+Info: LIB: Object: 'WGT-finger_ring.R' missing from '/home/d/pro/chars/sintel.blend', parent '<direct>'
+Info: LIB: Object: 'WGT-foot.L' missing from '/home/d/pro/chars/sintel.blend', parent '<direct>'
+Info: LIB: Object: 'WGT-foot.R' missing from '/home/d/pro/chars/sintel.blend', parent '<direct>'
+Info: LIB: Object: 'WGT-foot_ik.L' missing from '/home/d/pro/chars/sintel.blend', parent '<direct>'
+Info: LIB: Object: 'WGT-foot_ik.R' missing from '/home/d/pro/chars/sintel.blend', parent '<direct>'
+Info: LIB: Object: 'WGT-foot_roll.L' missing from '/home/d/pro/chars/sintel.blend', parent '<direct>'
+Info: LIB: Object: 'WGT-foot_roll.R' missing from '/home/d/pro/chars/sintel.blend', parent '<direct>'
+Info: LIB: Object: 'WGT-forearm.L' missing from '/home/d/pro/chars/sintel.blend', parent '<direct>'
+Info: LIB: Object: 'WGT-forearm.R' missing from '/home/d/pro/chars/sintel.blend', parent '<direct>'
+Info: LIB: Object: 'WGT-hand.L' missing from '/home/d/pro/chars/sintel.blend', parent '<direct>'
+Info: LIB: Object: 'WGT-hand.R' missing from '/home/d/pro/chars/sintel.blend', parent '<direct>'
+Info: LIB: Object: 'WGT-hand_ik.L' missing from '/home/d/pro/chars/sintel.blend', parent '<direct>'
+Info: LIB: Object: 'WGT-hand_ik.R' missing from '/home/d/pro/chars/sintel.blend', parent '<direct>'
+Info: LIB: Object: 'WGT-head' missing from '/home/d/pro/chars/sintel.blend', parent '<direct>'
+Info: LIB: Object: 'WGT-jaw' missing from '/home/d/pro/chars/sintel.blend', parent '<direct>'
+Info: LIB: Object: 'WGT-knee_target.L' missing from '/home/d/pro/chars/sintel.blend', parent '<direct>'
+Info: LIB: Object: 'WGT-knee_target.R' missing from '/home/d/pro/chars/sintel.blend', parent '<direct>'
+Info: LIB: Object: 'WGT-line' missing from '/home/d/pro/chars/sintel.blend', parent '<direct>'
+Info: LIB: Object: 'WGT-lip_lower' missing from '/home/d/pro/chars/sintel.blend', parent '<direct>'
+Info: LIB: Object: 'WGT-lip_upper' missing from '/home/d/pro/chars/sintel.blend', parent '<direct>'
+Info: LIB: Object: 'WGT-mouth.L' missing from '/home/d/pro/chars/sintel.blend', parent '<direct>'
+Info: LIB: Object: 'WGT-mouth.M' missing from '/home/d/pro/chars/sintel.blend', parent '<direct>'
+Info: LIB: Object: 'WGT-mouth.R' missing from '/home/d/pro/chars/sintel.blend', parent '<direct>'
+Info: LIB: Object: 'WGT-neck' missing from '/home/d/pro/chars/sintel.blend', parent '<direct>'
+Info: LIB: Object: 'WGT-nose.L' missing from '/home/d/pro/chars/sintel.blend', parent '<direct>'
+Info: LIB: Object: 'WGT-nose.R' missing from '/home/d/pro/chars/sintel.blend', parent '<direct>'
+Info: LIB: Object: 'WGT-palm.L' missing from '/home/d/pro/chars/sintel.blend', parent '<direct>'
+Info: LIB: Object: 'WGT-palm.R' missing from '/home/d/pro/chars/sintel.blend', parent '<direct>'
+Info: LIB: Object: 'WGT-pelvis' missing from '/home/d/pro/chars/sintel.blend', parent '<direct>'
+Info: LIB: Object: 'WGT-root' missing from '/home/d/pro/chars/sintel.blend', parent '<direct>'
+Info: LIB: Object: 'WGT-shin.L' missing from '/home/d/pro/chars/sintel.blend', parent '<direct>'
+Info: LIB: Object: 'WGT-shin.R' missing from '/home/d/pro/chars/sintel.blend', parent '<direct>'
+Info: LIB: Object: 'WGT-shoulder.L' missing from '/home/d/pro/chars/sintel.blend', parent '<direct>'
+Info: LIB: Object: 'WGT-shoulder.R' missing from '/home/d/pro/chars/sintel.blend', parent '<direct>'
+Info: LIB: Object: 'WGT-thigh.L' missing from '/home/d/pro/chars/sintel.blend', parent '<direct>'
+Info: LIB: Object: 'WGT-thigh.R' missing from '/home/d/pro/chars/sintel.blend', parent '<direct>'
+Info: LIB: Object: 'WGT-thumb.L' missing from '/home/d/pro/chars/sintel.blend', parent '<direct>'
+Info: LIB: Object: 'WGT-thumb.R' missing from '/home/d/pro/chars/sintel.blend', parent '<direct>'
+Info: LIB: Object: 'WGT-toe.L' missing from '/home/d/pro/chars/sintel.blend', parent '<direct>'
+Info: LIB: Object: 'WGT-toe.R' missing from '/home/d/pro/chars/sintel.blend', parent '<direct>'
+Info: LIB: Object: 'WGT-toe_ik.L' missing from '/home/d/pro/chars/sintel.blend', parent '<direct>'
+Info: LIB: Object: 'WGT-toe_ik.R' missing from '/home/d/pro/chars/sintel.blend', parent '<direct>'
+Info: LIB: Object: 'WGT-tongue' missing from '/home/d/pro/chars/sintel.blend', parent '<direct>'
+Info: LIB: Object: 'WGT-torso' missing from '/home/d/pro/chars/sintel.blend', parent '<direct>'
+Info: LIB: Object: 'WGT-upper_arm.L' missing from '/home/d/pro/chars/sintel.blend', parent '<direct>'
+Info: LIB: Object: 'WGT-upper_arm.R' missing from '/home/d/pro/chars/sintel.blend', parent '<direct>'
+Info: LIB: Object: 'WGT-VIS-forearm.L_ik' missing from '/home/d/pro/chars/sintel.blend', parent '<direct>'
+Info: LIB: Object: 'WGT-VIS-forearm.R_ik' missing from '/home/d/pro/chars/sintel.blend', parent '<direct>'
+Info: LIB: Object: 'WGT-VIS-hand.L_ik' missing from '/home/d/pro/chars/sintel.blend', parent '<direct>'
+Info: LIB: Object: 'WGT-VIS-hand.R_ik' missing from '/home/d/pro/chars/sintel.blend', parent '<direct>'
+Warning: 2 libraries and 74 linked data-blocks are missing (including 0 ObjectData), please check the Info and Outliner editors for details
+ARMOBJ rig bones 618
+BONE rig ORG-hips head (-0.0, 0.09, 0.22) tail (-0.0, 0.14, 0.15)
+BONE rig ORG-spine.01 head (0.0, 0.14, 0.15) tail (-0.0, 0.09, 0.22)
+BONE rig ORG-spine.02 head (-0.0, 0.09, 0.22) tail (-0.0, 0.05, 0.25)
+BONE rig ORG-spine.03 head (-0.0, 0.05, 0.25) tail (-0.0, 0.0, 0.25)
+BONE rig ORG-spine.04 head (-0.0, 0.0, 0.25) tail (-0.0, -0.04, 0.22)
+BONE rig ORG-spine.05 head (-0.0, -0.04, 0.22) tail (-0.0, -0.07, 0.19)
+BONE rig ORG-upper_arm.L head (0.07, -0.06, 0.16) tail (0.12, -0.01, 0.05)
+BONE rig ORG-forearm.L head (0.12, -0.01, 0.05) tail (0.12, -0.04, -0.08)
+BONE rig ORG-hand.L head (0.12, -0.04, -0.08) tail (0.12, -0.04, -0.1)
+BONE rig ORG-DLT-wing_large.01.L head (0.13, -0.03, -0.11) tail (0.24, -0.03, -0.16)
+BONE rig ORG-wing_large.01.L head (0.13, -0.03, -0.11) tail (0.14, 0.13, -0.3)
+BONE rig ORG-wing_large.02.L head (0.14, 0.13, -0.3) tail (0.13, 0.24, -0.37)
+BONE rig ORG-wing_large.03.L head (0.13, 0.24, -0.37) tail (0.11, 0.34, -0.42)
+BONE rig DEF-wing_large.03.L head (0.13, 0.24, -0.37) tail (0.11, 0.34, -0.42)
+BONE rig DEF-wing_large.02.L head (0.14, 0.13, -0.3) tail (0.13, 0.24, -0.37)
+BONE rig MCH-wing_large.01.L head (0.13, -0.03, -0.11) tail (0.14, 0.05, -0.2)
+BONE rig wing_large.01.L head (0.13, -0.03, -0.11) tail (0.14, 0.13, -0.3)
+BONE rig MCH-wing_large.02.L head (0.14, 0.13, -0.3) tail (0.14, 0.18, -0.33)
+BONE rig wing_large.02.L head (0.14, 0.13, -0.3) tail (0.13, 0.24, -0.37)
+BONE rig MCH-wing_large.03.L head (0.13, 0.24, -0.37) tail (0.12, 0.29, -0.4)
+BONE rig wing_large.03.L head (0.13, 0.24, -0.37) tail (0.11, 0.34, -0.42)
+BONE rig MCH-socket_wing_large.L head (0.13, -0.03, -0.11) tail (0.14, 0.13, -0.3)
+BONE rig DEF-wing_large.01.L.01 head (0.13, -0.03, -0.11) tail (0.14, 0.05, -0.2)
+BONE rig DEF-wing_large.01.L.02 head (0.14, 0.05, -0.2) tail (0.14, 0.13, -0.3)
+BONE rig ORG-DLT-wing_medium.01.L head (0.14, -0.03, -0.09) tail (0.25, -0.02, -0.08)
+BONE rig ORG-wing_medium.01.L head (0.14, -0.03, -0.09) tail (0.16, 0.17, -0.16)
+BONE rig ORG-wing_medium.02.L head (0.16, 0.17, -0.16) tail (0.14, 0.29, -0.17)
+BONE rig ORG-wing_medium.03.L head (0.14, 0.29, -0.17) tail (0.13, 0.4, -0.16)
+BONE rig DEF-wing_medium.03.L head (0.14, 0.29, -0.17) tail (0.13, 0.4, -0.16)
+BONE rig DEF-wing_medium.02.L head (0.16, 0.17, -0.16) tail (0.14, 0.29, -0.17)
+BONE rig MCH-wing_medium.01.L head (0.14, -0.03, -0.09) tail (0.15, 0.07, -0.12)
+BONE rig wing_medium.01.L head (0.14, -0.03, -0.09) tail (0.16, 0.17, -0.16)
+BONE rig MCH-wing_medium.02.L head (0.16, 0.17, -0.16) tail (0.15, 0.23, -0.16)
+BONE rig wing_medium.02.L head (0.16, 0.17, -0.16) tail (0.14, 0.29, -0.17)
+BONE rig MCH-wing_medium.03.L head (0.14, 0.29, -0.17) tail (0.13, 0.34, -0.17)
+BONE rig wing_medium.03.L head (0.14, 0.29, -0.17) tail (0.13, 0.4, -0.16)
+BONE rig MCH-socket_wing_medium.L head (0.14, -0.03, -0.09) tail (0.16, 0.17, -0.16)
+BONE rig DEF-wing_medium.01.L.01 head (0.14, -0.03, -0.09) tail (0.15, 0.07, -0.12)
+BONE rig DEF-wing_medium.01.L.02 head (0.15, 0.07, -0.12) tail (0.16, 0.17, -0.16)
+BONE rig MCH-arm_twist head (0.12, -0.01, 0.05) tail (0.12, -0.02, -0.02)
+BONE rig DEF-hand.L head (0.12, -0.04, -0.08) tail (0.12, -0.04, -0.1)
+BONE rig ORG-wing_small.01.L head (0.12, 0.01, 0.05) tail (0.14, 0.12, 0.04)
+BONE rig ORG-wing_small.02.L head (0.14, 0.12, 0.04) tail (0.14, 0.18, 0.05)
+BONE rig ORG-wing_small.03.L head (0.14, 0.18, 0.05) tail (0.14, 0.23, 0.05)
+BONE rig DEF-wing_small.03.L head (0.14, 0.18, 0.05) tail (0.14, 0.23, 0.05)
+BONE rig DEF-wing_small.02.L head (0.14, 0.12, 0.04) tail (0.14, 0.18, 0.05)
+BONE rig DEF-forearm.L.01 head (0.12, -0.01, 0.05) tail (0.12, -0.02, -0.02)
+BONE rig DEF-forearm.L.02 head (0.12, -0.02, -0.02) tail (0.12, -0.04, -0.08)
+BONE rig MCH-wing_small.01.L head (0.12, 0.01, 0.05) tail (0.13, 0.06, 0.04)
+BONE rig wing_small.01.L head (0.12, 0.01, 0.05) tail (0.14, 0.12, 0.04)
+BONE rig MCH-wing_small.02.L head (0.14, 0.12, 0.04) tail (0.14, 0.15, 0.05)
+BONE rig wing_small.02.L head (0.14, 0.12, 0.04) tail (0.14, 0.18, 0.05)
+BONE rig MCH-wing_small.03.L head (0.14, 0.18, 0.05) tail (0.14, 0.2, 0.05)
+BONE rig wing_small.03.L head (0.14, 0.18, 0.05) tail (0.14, 0.23, 0.05)
+BONE rig MCH-socket_wing_small.L head (0.12, 0.01, 0.05) tail (0.14, 0.12, 0.04)
+BONE rig DEF-wing_small.01.L.01 head (0.12, 0.01, 0.05) tail (0.13, 0.06, 0.04)
+BONE rig DEF-wing_small.01.L.02 head (0.13, 0.06, 0.04) tail (0.14, 0.12, 0.04)
+BONE rig MCH-upper_arm.L_socket head (0.07, -0.06, 0.16) tail (0.1, -0.03, 0.1)
+BONE rig MCH-upper_arm.L_ik head (0.07, -0.06, 0.16) tail (0.12, -0.01, 0.05)
+BONE rig MCH-forearm.L_ik head (0.12, -0.01, 0.05) tail (0.12, -0.04, -0.08)
+BONE rig DEF-upper_arm.L.01 head (0.07, -0.06, 0.16) tail (0.1, -0.03, 0.1)
+BONE rig DEF-upper_arm.L.02 head (0.1, -0.03, 0.1) tail (0.12, -0.01, 0.05)
+BONE rig ORG-upper_arm.R head (-0.07, -0.06, 0.16) tail (-0.12, -0.01, 0.05)
+BONE rig ORG-forearm.R head (-0.12, -0.01, 0.05) tail (-0.12, -0.04, -0.08)
+BONE rig ORG-hand.R head (-0.12, -0.04, -0.08) tail (-0.12, -0.04, -0.1)
+BONE rig ORG-DLT-wing_large.01.R head (-0.13, -0.03, -0.11) tail (-0.24, -0.03, -0.16)
+BONE rig ORG-wing_large.01.R head (-0.13, -0.03, -0.11) tail (-0.14, 0.13, -0.3)
+BONE rig ORG-wing_large.02.R head (-0.14, 0.13, -0.3) tail (-0.13, 0.24, -0.37)
+BONE rig ORG-wing_large.03.R head (-0.13, 0.24, -0.37) tail (-0.11, 0.34, -0.42)
+BONE rig DEF-wing_large.03.R head (-0.13, 0.24, -0.37) tail (-0.11, 0.34, -0.42)
+BONE rig DEF-wing_large.02.R head (-0.14, 0.13, -0.3) tail (-0.13, 0.24, -0.37)
+BONE rig MCH-wing_large.01.R head (-0.13, -0.03, -0.11) tail (-0.14, 0.05, -0.2)
+BONE rig wing_large.01.R head (-0.13, -0.03, -0.11) tail (-0.14, 0.13, -0.3)
+BONE rig MCH-wing_large.02.R head (-0.14, 0.13, -0.3) tail (-0.14, 0.18, -0.33)
+BONE rig wing_large.02.R head (-0.14, 0.13, -0.3) tail (-0.13, 0.24, -0.37)
+BONE rig MCH-wing_large.03.R head (-0.13, 0.24, -0.37) tail (-0.12, 0.29, -0.4)
+BONE rig wing_large.03.R head (-0.13, 0.24, -0.37) tail (-0.11, 0.34, -0.42)
+BONE rig MCH-socket_wing_large.R head (-0.13, -0.03, -0.11) tail (-0.14, 0.13, -0.3)
+BONE rig DEF-wing_large.01.R.01 head (-0.13, -0.03, -0.11) tail (-0.14, 0.05, -0.2)
+BONE rig DEF-wing_large.01.R.02 head (-0.14, 0.05, -0.2) tail (-0.14, 0.13, -0.3)
+BONE rig ORG-DLT-wing_medium.01.R head (-0.14, -0.03, -0.09) tail (-0.25, -0.02, -0.08)
+BONE rig ORG-wing_medium.01.R head (-0.14, -0.03, -0.09) tail (-0.16, 0.17, -0.16)
+BONE rig ORG-wing_medium.02.R head (-0.16, 0.17, -0.16) tail (-0.14, 0.29, -0.17)
+BONE rig ORG-wing_medium.03.R head (-0.14, 0.29, -0.17) tail (-0.13, 0.4, -0.16)
+BONE rig DEF-wing_medium.03.R head (-0.14, 0.29, -0.17) tail (-0.13, 0.4, -0.16)
+BONE rig DEF-wing_medium.02.R head (-0.16, 0.17, -0.16) tail (-0.14, 0.29, -0.17)
+BONE rig MCH-wing_medium.01.R head (-0.14, -0.03, -0.09) tail (-0.15, 0.07, -0.12)
+BONE rig wing_medium.01.R head (-0.14, -0.03, -0.09) tail (-0.16, 0.17, -0.16)
+BONE rig MCH-wing_medium.02.R head (-0.16, 0.17, -0.16) tail (-0.15, 0.23, -0.16)
+BONE rig wing_medium.02.R head (-0.16, 0.17, -0.16) tail (-0.14, 0.29, -0.17)
+BONE rig MCH-wing_medium.03.R head (-0.14, 0.29, -0.17) tail (-0.13, 0.34, -0.17)
+BONE rig wing_medium.03.R head (-0.14, 0.29, -0.17) tail (-0.13, 0.4, -0.16)
+BONE rig MCH-socket_wing_medium.R head (-0.14, -0.03, -0.09) tail (-0.16, 0.17, -0.16)
+BONE rig DEF-wing_medium.01.R.01 head (-0.14, -0.03, -0.09) tail (-0.15, 0.07, -0.12)
+BONE rig DEF-wing_medium.01.R.02 head (-0.15, 0.07, -0.12) tail (-0.16, 0.17, -0.16)
+BONE rig MCH-arm_twist.001 head (-0.12, -0.01, 0.05) tail (-0.12, -0.02, -0.02)
+BONE rig DEF-hand.R head (-0.12, -0.04, -0.08) tail (-0.12, -0.04, -0.1)
+BONE rig ORG-wing_small.01.R head (-0.12, 0.01, 0.05) tail (-0.14, 0.12, 0.04)
+BONE rig ORG-wing_small.02.R head (-0.14, 0.12, 0.04) tail (-0.14, 0.18, 0.05)
+BONE rig ORG-wing_small.03.R head (-0.14, 0.18, 0.05) tail (-0.14, 0.23, 0.05)
+BONE rig DEF-wing_small.03.R head (-0.14, 0.18, 0.05) tail (-0.14, 0.23, 0.05)
+BONE rig DEF-wing_small.02.R head (-0.14, 0.12, 0.04) tail (-0.14, 0.18, 0.05)
+BONE rig DEF-forearm.R.01 head (-0.12, -0.01, 0.05) tail (-0.12, -0.02, -0.02)
+BONE rig DEF-forearm.R.02 head (-0.12, -0.02, -0.02) tail (-0.12, -0.04, -0.08)
+BONE rig MCH-wing_small.01.R head (-0.12, 0.01, 0.05) tail (-0.13, 0.06, 0.04)
+BONE rig wing_small.01.R head (-0.12, 0.01, 0.05) tail (-0.14, 0.12, 0.04)
+BONE rig MCH-wing_small.02.R head (-0.14, 0.12, 0.04) tail (-0.14, 0.15, 0.05)
+BONE rig wing_small.02.R head (-0.14, 0.12, 0.04) tail (-0.14, 0.18, 0.05)
+BONE rig MCH-wing_small.03.R head (-0.14, 0.18, 0.05) tail (-0.14, 0.2, 0.05)
+BONE rig wing_small.03.R head (-0.14, 0.18, 0.05) tail (-0.14, 0.23, 0.05)
+BONE rig MCH-socket_wing_small.R head (-0.12, 0.01, 0.05) tail (-0.14, 0.12, 0.04)
+BONE rig DEF-wing_small.01.R.01 head (-0.12, 0.01, 0.05) tail (-0.13, 0.06, 0.04)
+BONE rig DEF-wing_small.01.R.02 head (-0.13, 0.06, 0.04) tail (-0.14, 0.12, 0.04)
+BONE rig MCH-upper_arm.R_socket head (-0.07, -0.06, 0.16) tail (-0.1, -0.03, 0.1)
+BONE rig MCH-upper_arm.R_ik head (-0.07, -0.06, 0.16) tail (-0.12, -0.01, 0.05)
+BONE rig MCH-forearm.R_ik head (-0.12, -0.01, 0.05) tail (-0.12, -0.04, -0.08)
+BONE rig DEF-upper_arm.R.01 head (-0.07, -0.06, 0.16) tail (-0.1, -0.03, 0.1)
+BONE rig DEF-upper_arm.R.02 head (-0.1, -0.03, 0.1) tail (-0.12, -0.01, 0.05)
+BONE rig ORG-neck.01 head (-0.0, -0.07, 0.19) tail (-0.0, -0.11, 0.16)
+BONE rig ORG-neck.02 head (-0.0, -0.11, 0.16) tail (-0.0, -0.15, 0.14)
+BONE rig ORG-neck.03 head (-0.0, -0.15, 0.14) tail (-0.0, -0.24, 0.12)
+BONE rig DEF-neck.03 head (-0.0, -0.15, 0.14) tail (-0.0, -0.24, 0.12)
+BONE rig DEF-neck.02 head (-0.0, -0.11, 0.16) tail (-0.0, -0.15, 0.14)
+BONE rig MCH-neck_socket head (-0.0, -0.07, 0.19) tail (-0.0, -0.11, 0.16)
+BONE rig MCH-head_socket head (-0.0, -0.07, 0.19) tail (-0.0, -0.11, 0.16)
+BONE rig MCH-neck.01.neck head (-0.0, -0.07, 0.19) tail (-0.0, -0.11, 0.16)
+BONE rig MCH-neck.01.head head (-0.0, -0.07, 0.19) tail (-0.0, -0.16, 0.17)
+BONE rig neck.01 head (-0.0, -0.07, 0.19) tail (-0.0, -0.11, 0.16)
+BONE rig MCH-neck.02.neck head (-0.0, -0.11, 0.16) tail (-0.0, -0.14, 0.14)
+BONE rig MCH-neck.02.head head (-0.0, -0.11, 0.16) tail (-0.0, -0.2, 0.14)
+BONE rig neck.02 head (-0.0, -0.11, 0.16) tail (-0.0, -0.15, 0.14)
+BONE rig MCH-neck.03.neck head (-0.0, -0.15, 0.14) tail (-0.0, -0.18, 0.12)
+BONE rig MCH-neck.03.head head (-0.0, -0.15, 0.14) tail (-0.0, -0.24, 0.12)
+BONE rig neck.03 head (-0.0, -0.15, 0.14) tail (-0.0, -0.24, 0.12)
+BONE rig DEF-neck.01 head (-0.0, -0.07, 0.19) tail (-0.0, -0.11, 0.16)
+BONE rig DEF-spine.05 head (-0.0, -0.04, 0.22) tail (-0.0, -0.07, 0.19)
+BONE rig DEF-spine.04 head (-0.0, 0.0, 0.25) tail (-0.0, -0.04, 0.22)
+BONE rig DEF-spine.03 head (-0.0, 0.05, 0.25) tail (-0.0, 0.0, 0.25)
+BONE rig ORG-thigh.L head (0.04, 0.12, 0.18) tail (0.08, 0.11, 0.09)
+BONE rig ORG-shin.L head (0.08, 0.11, 0.09) tail (0.07, 0.17, 0.08)
+BONE rig ORG-foot.L head (0.07, 0.17, 0.08) tail (0.08, 0.16, 0.02)
+BONE rig ORG-foot.02.L head (0.08, 0.16, 0.02) tail (0.08, 0.15, 0.02)
+BONE rig ORG-toe_middle.01.L head (0.09, 0.15, 0.02) tail (0.1, 0.14, 0.02)
+BONE rig ORG-toe_middle.02.L head (0.1, 0.14, 0.02) tail (0.11, 0.13, 0.01)
+BONE rig toe_middle.02.L head (0.1, 0.14, 0.02) tail (0.11, 0.13, 0.01)
+BONE rig DEF-toe_middle.02.L head (0.1, 0.14, 0.02) tail (0.11, 0.13, 0.01)
+BONE rig ORG-toe_little.01.L head (0.1, 0.16, 0.02) tail (0.1, 0.15, 0.01)
+BONE rig ORG-toe_little.02.L head (0.1, 0.15, 0.01) tail (0.11, 0.15, 0.01)
+BONE rig toe_little.02.L head (0.1, 0.15, 0.01) tail (0.11, 0.15, 0.01)
+BONE rig DEF-toe_little.02.L head (0.1, 0.15, 0.01) tail (0.11, 0.15, 0.01)
+BONE rig ORG-toe_big.01.L head (0.08, 0.14, 0.02) tail (0.08, 0.13, 0.01)
+BONE rig ORG-toe_big.02.L head (0.08, 0.13, 0.01) tail (0.09, 0.12, 0.01)
+BONE rig toe_big.02.L head (0.08, 0.13, 0.01) tail (0.09, 0.12, 0.01)
+BONE rig DEF-toe_big.02.L head (0.08, 0.13, 0.01) tail (0.09, 0.12, 0.01)
+BONE rig ORG-toe_thumb.L head (0.06, 0.15, 0.02) tail (0.05, 0.14, 0.01)
+BONE rig toe_big.01.L head (0.08, 0.14, 0.02) tail (0.08, 0.13, 0.01)
+BONE rig DEF-toe_big.01.L head (0.08, 0.14, 0.02) tail (0.08, 0.13, 0.01)
+BONE rig toe_little.01.L head (0.1, 0.16, 0.02) tail (0.1, 0.15, 0.01)
+BONE rig DEF-toe_little.01.L head (0.1, 0.16, 0.02) tail (0.1, 0.15, 0.01)
+BONE rig toe_middle.01.L head (0.09, 0.15, 0.02) tail (0.1, 0.14, 0.02)
+BONE rig DEF-toe_middle.01.L head (0.09, 0.15, 0.02) tail (0.1, 0.14, 0.02)
+BONE rig toe_thumb.L head (0.06, 0.15, 0.02) tail (0.05, 0.14, 0.01)
+BONE rig DEF-toe_thumb.L head (0.06, 0.15, 0.02) tail (0.05, 0.14, 0.01)
+BONE rig MCH-leg_twist head (0.08, 0.14, 0.09) tail (0.07, 0.14, 0.08)
+BONE rig DEF-foot.02.L head (0.08, 0.16, 0.02) tail (0.08, 0.15, 0.02)
+BONE rig DEF-foot.L head (0.07, 0.17, 0.08) tail (0.08, 0.16, 0.02)
+BONE rig DEF-shin.L.01 head (0.08, 0.11, 0.09) tail (0.08, 0.14, 0.09)
+BONE rig DEF-shin.L.02 head (0.08, 0.14, 0.09) tail (0.07, 0.17, 0.08)
+BONE rig ORG-thigh.R head (-0.04, 0.12, 0.18) tail (-0.08, 0.11, 0.09)
+BONE rig ORG-shin.R head (-0.08, 0.11, 0.09) tail (-0.07, 0.17, 0.08)
+BONE rig ORG-foot.R head (-0.07, 0.17, 0.08) tail (-0.08, 0.16, 0.02)
+BONE rig ORG-foot.02.R head (-0.08, 0.16, 0.02) tail (-0.08, 0.15, 0.02)
+BONE rig ORG-toe_middle.01.R head (-0.09, 0.15, 0.02) tail (-0.1, 0.14, 0.02)
+BONE rig ORG-toe_middle.02.R head (-0.1, 0.14, 0.02) tail (-0.11, 0.13, 0.01)
+BONE rig toe_middle.02.R head (-0.1, 0.14, 0.02) tail (-0.11, 0.13, 0.01)
+BONE rig DEF-toe_middle.02.R head (-0.1, 0.14, 0.02) tail (-0.11, 0.13, 0.01)
+BONE rig ORG-toe_little.01.R head (-0.1, 0.16, 0.02) tail (-0.1, 0.15, 0.01)
+BONE rig ORG-toe_little.02.R head (-0.1, 0.15, 0.01) tail (-0.11, 0.15, 0.01)
+BONE rig toe_little.02.R head (-0.1, 0.15, 0.01) tail (-0.11, 0.15, 0.01)
+BONE rig DEF-toe_little.02.R head (-0.1, 0.15, 0.01) tail (-0.11, 0.15, 0.01)
+BONE rig ORG-toe_big.01.R head (-0.08, 0.14, 0.02) tail (-0.08, 0.13, 0.01)
+BONE rig ORG-toe_big.02.R head (-0.08, 0.13, 0.01) tail (-0.09, 0.12, 0.01)
+BONE rig toe_big.02.R head (-0.08, 0.13, 0.01) tail (-0.09, 0.12, 0.01)
+BONE rig DEF-toe_big.02.R head (-0.08, 0.13, 0.01) tail (-0.09, 0.12, 0.01)
+BONE rig ORG-toe_thumb.R head (-0.06, 0.15, 0.02) tail (-0.05, 0.14, 0.01)
+BONE rig toe_big.01.R head (-0.08, 0.14, 0.02) tail (-0.08, 0.13, 0.01)
+BONE rig DEF-toe_big.01.R head (-0.08, 0.14, 0.02) tail (-0.08, 0.13, 0.01)
+BONE rig toe_little.01.R head (-0.1, 0.16, 0.02) tail (-0.1, 0.15, 0.01)
+BONE rig DEF-toe_little.01.R head (-0.1, 0.16, 0.02) tail (-0.1, 0.15, 0.01)
+BONE rig toe_middle.01.R head (-0.09, 0.15, 0.02) tail (-0.1, 0.14, 0.02)
+BONE rig DEF-toe_middle.01.R head (-0.09, 0.15, 0.02) tail (-0.1, 0.14, 0.02)
+BONE rig toe_thumb.R head (-0.06, 0.15, 0.02) tail (-0.05, 0.14, 0.01)
+BONE rig DEF-toe_thumb.R head (-0.06, 0.15, 0.02) tail (-0.05, 0.14, 0.01)
+BONE rig MCH-leg_twist.001 head (-0.08, 0.14, 0.09) tail (-0.07, 0.14, 0.08)
+BONE rig DEF-foot.02.R head (-0.08, 0.16, 0.02) tail (-0.08, 0.15, 0.02)
+BONE rig DEF-foot.R head (-0.07, 0.17, 0.08) tail (-0.08, 0.16, 0.02)
+BONE rig DEF-shin.R.01 head (-0.08, 0.11, 0.09) tail (-0.08, 0.14, 0.09)
+BONE rig DEF-shin.R.02 head (-0.08, 0.14, 0.09) tail (-0.07, 0.17, 0.08)
+BONE rig ORG-tail.01 head (0.0, 0.15, 0.16) tail (0.0, 0.17, 0.13)
+BONE rig ORG-tail.02 head (0.0, 0.17, 0.13) tail (-0.0, 0.18, 0.11)
+BONE rig ORG-tail.03 head (-0.0, 0.18, 0.11) tail (-0.0, 0.19, 0.09)
+BONE rig ORG-tail.04 head (-0.0, 0.19, 0.09) tail (-0.0, 0.2, 0.08)
+BONE rig ORG-tail.05 head (-0.0, 0.2, 0.08) tail (-0.0, 0.22, 0.06)
+BONE rig ORG-tail.06 head (-0.0, 0.22, 0.06) tail (-0.0, 0.24, 0.04)
+BONE rig ORG-tail.07 head (-0.0, 0.24, 0.04) tail (-0.0, 0.25, 0.02)
+BONE rig ORG-tail.08 head (-0.0, 0.25, 0.02) tail (-0.0, 0.27, 0.01)
+BONE rig ORG-tail.09 head (-0.0, 0.27, 0.01) tail (-0.0, 0.28, -0.0)
+BONE rig ORG-tail.10 head (-0.0, 0.28, -0.0) tail (-0.0, 0.3, -0.01)
+BONE rig ORG-tail.11 head (-0.0, 0.3, -0.01) tail (-0.0, 0.31, -0.02)
+BONE rig ORG-tail.12 head (-0.0, 0.31, -0.02) tail (-0.0, 0.33, -0.03)
+BONE rig ORG-tail.13 head (-0.0, 0.33, -0.03) tail (-0.0, 0.34, -0.03)
+BONE rig ORG-tail.14 head (-0.0, 0.34, -0.03) tail (-0.0, 0.34, -0.04)
+BONE rig ORG-tail.15 head (-0.0, 0.34, -0.04) tail (-0.0, 0.35, -0.04)
+BONE rig ORG-tail.16 head (-0.0, 0.35, -0.04) tail (-0.0, 0.35, -0.04)
+BONE rig ORG-tail.17 head (-0.0, 0.35, -0.04) tail (-0.0, 0.36, -0.04)
+BONE rig tail.17 head (-0.0, 0.35, -0.04) tail (-0.0, 0.36, -0.04)
+BONE rig tail.16 head (-0.0, 0.35, -0.04) tail (-0.0, 0.35, -0.04)
+BONE rig tail.15 head (-0.0, 0.34, -0.04) tail (-0.0, 0.35, -0.04)
+BONE rig tail.14 head (-0.0, 0.34, -0.03) tail (-0.0, 0.34, -0.04)
+BONE rig tail.13 head (-0.0, 0.33, -0.03) tail (-0.0, 0.34, -0.03)
+BONE rig tail.12 head (-0.0, 0.31, -0.02) tail (-0.0, 0.33, -0.03)
+BONE rig tail.11 head (-0.0, 0.3, -0.01) tail (-0.0, 0.31, -0.02)
+BONE rig tail.10 head (-0.0, 0.28, -0.0) tail (-0.0, 0.3, -0.01)
+BONE rig tail.09 head (-0.0, 0.27, 0.01) tail (-0.0, 0.28, -0.0)
+BONE rig tail.08 head (-0.0, 0.25, 0.02) tail (-0.0, 0.27, 0.01)
+BONE rig tail.07 head (-0.0, 0.24, 0.04) tail (-0.0, 0.25, 0.02)
+BONE rig tail.06 head (-0.0, 0.22, 0.06) tail (-0.0, 0.24, 0.04)
+BONE rig tail.05 head (-0.0, 0.2, 0.08) tail (-0.0, 0.22, 0.06)
+BONE rig tail.04 head (-0.0, 0.19, 0.09) tail (-0.0, 0.2, 0.08)
+BONE rig tail.03 head (-0.0, 0.18, 0.11) tail (-0.0, 0.19, 0.09)
+BONE rig tail.02 head (0.0, 0.17, 0.13) tail (-0.0, 0.18, 0.11)
+BONE rig ORG-tail_ik.01 head (0.0, 0.15, 0.16) tail (0.0, 0.19, 0.1)
+BONE rig ORG-tail_ik.02 head (-0.0, 0.24, 0.01) tail (-0.0, 0.27, -0.05)
+BONE rig ORG-tail_ik.03 head (-0.0, 0.33, -0.13) tail (0.0, 0.36, -0.18)
+BONE rig ORG-tail_ik.04 head (0.0, 0.41, -0.27) tail (0.0, 0.44, -0.32)
+BONE rig DEF-spine.02 head (-0.0, 0.09, 0.22) tail (-0.0, 0.05, 0.25)
+BONE rig tail.01 head (0.0, 0.15, 0.16) tail (0.0, 0.17, 0.13)
+BONE rig MCH-tail_ik.01.hinge1 head (0.0, 0.15, 0.16) tail (0.0, 0.19, 0.1)
+BONE rig tail_ik.01 head (0.0, 0.15, 0.16) tail (0.0, 0.19, 0.1)
+BONE rig MCH-leg_socket head (0.04, 0.12, 0.18) tail (0.05, 0.12, 0.16)
+BONE rig knee_rotator.L head (0.04, 0.12, 0.18) tail (0.07, 0.08, 0.18)
+BONE rig MCH-thigh.L.ik head (0.04, 0.12, 0.18) tail (0.08, 0.11, 0.09)
+BONE rig MCH-shin.L.ik head (0.08, 0.11, 0.09) tail (0.07, 0.17, 0.08)
+BONE rig DEF-thigh.L.01 head (0.04, 0.12, 0.18) tail (0.06, 0.11, 0.14)
+BONE rig DEF-thigh.L.02 head (0.06, 0.11, 0.14) tail (0.08, 0.11, 0.09)
+BONE rig MCH-leg_socket.001 head (-0.04, 0.12, 0.18) tail (-0.05, 0.12, 0.16)
+BONE rig knee_rotator.R head (-0.04, 0.12, 0.18) tail (-0.07, 0.08, 0.18)
+BONE rig MCH-thigh.R.ik head (-0.04, 0.12, 0.18) tail (-0.08, 0.11, 0.09)
+BONE rig MCH-shin.R.ik head (-0.08, 0.11, 0.09) tail (-0.07, 0.17, 0.08)
+BONE rig DEF-thigh.R.01 head (-0.04, 0.12, 0.18) tail (-0.06, 0.11, 0.14)
+BONE rig DEF-thigh.R.02 head (-0.06, 0.11, 0.14) tail (-0.08, 0.11, 0.09)
+BONE rig DEF-spine.01 head (0.0, 0.14, 0.15) tail (-0.0, 0.09, 0.22)
+BONE rig hips head (-0.0, 0.09, 0.22) tail (-0.0, 0.14, 0.15)
+BONE rig MCH-spine_rotate head (-0.0, 0.13, 0.22) tail (-0.0, 0.1, 0.19)
+BONE rig spine.01 head (-0.0, 0.14, 0.15) tail (-0.0, 0.09, 0.22)
+BONE rig MCH-rev_spine.01 head (-0.0, 0.09, 0.22) tail (0.0, 0.14, 0.15)
+BONE rig MCH-rot_spine.02 head (-0.0, 0.09, 0.22) tail (-0.0, 0.06, 0.19)
+BONE rig spine.02 head (-0.0, 0.09, 0.22) tail (-0.0, 0.05, 0.25)
+BONE rig MCH-rev_spine.02 head (-0.0, 0.14, 0.15) tail (-0.0, 0.18, 0.12)
+BONE rig MCH-rot_spine.03 head (-0.0, 0.05, 0.25) tail (-0.0, 0.01, 0.22)
+BONE rig spine.03 head (-0.0, 0.05, 0.25) tail (-0.0, 0.0, 0.25)
+BONE rig MCH-rev_spine.03 head (-0.0, 0.18, 0.12) tail (0.0, 0.23, 0.12)
+BONE rig MCH-rot_spine.04 head (-0.0, 0.0, 0.25) tail (-0.0, -0.03, 0.22)
+BONE rig spine.04 head (-0.0, 0.0, 0.25) tail (-0.0, -0.04, 0.22)
+BONE rig MCH-rev_spine.04 head (-0.0, 0.23, 0.12) tail (-0.0, 0.27, 0.15)
+BONE rig MCH-rot_spine.05 head (-0.0, -0.04, 0.22) tail (-0.0, -0.07, 0.19)
+BONE rig spine.05 head (-0.0, -0.04, 0.22) tail (-0.0, -0.07, 0.19)
+BONE rig MCH-rev_spine.05 head (-0.0, 0.27, 0.15) tail (-0.0, 0.3, 0.18)
+BONE rig MCH-tail_ik.01.hinge2 head (-0.0, 0.15, 0.16) tail (0.0, 0.19, 0.1)
+BONE rig tail_ik.02 head (-0.0, 0.24, 0.01) tail (-0.0, 0.27, -0.05)
+BONE rig tail_ik.03 head (-0.0, 0.33, -0.13) tail (0.0, 0.36, -0.18)
+BONE rig tail_ik.04 head (0.0, 0.41, -0.27) tail (0.0, 0.44, -0.32)
+BONE rig MCH-leg_hinge head (-0.0, 0.14, 0.15) tail (-0.0, 0.12, 0.19)
+BONE rig thigh.L head (0.04, 0.12, 0.18) tail (0.08, 0.11, 0.09)
+BONE rig shin.L head (0.08, 0.11, 0.09) tail (0.07, 0.17, 0.08)
+BONE rig foot.L head (0.07, 0.17, 0.08) tail (0.08, 0.16, 0.02)
+BONE rig foot.02.L head (0.08, 0.16, 0.02) tail (0.08, 0.15, 0.02)
+BONE rig foot_ik.L head (0.07, 0.17, 0.08) tail (0.11, 0.12, 0.08)
+BONE rig foot.02_ik.L head (0.08, 0.16, 0.02) tail (0.08, 0.15, 0.02)
+BONE rig foot_roll.L head (0.04, 0.2, 0.02) tail (0.03, 0.2, 0.03)
+BONE rig MCH-foot.L head (0.08, 0.16, 0.02) tail (0.07, 0.17, 0.08)
+BONE rig MCH-foot.L_ik_target head (0.07, 0.17, 0.08) tail (0.09, 0.14, 0.08)
+BONE rig MCH-foot.L_02 head (0.07, 0.17, 0.08) tail (0.08, 0.16, 0.02)
+BONE rig MCH-leg_hinge.001 head (-0.0, 0.14, 0.15) tail (-0.0, 0.12, 0.19)
+BONE rig thigh.R head (-0.04, 0.12, 0.18) tail (-0.08, 0.11, 0.09)
+BONE rig shin.R head (-0.08, 0.11, 0.09) tail (-0.07, 0.17, 0.08)
+BONE rig foot.R head (-0.07, 0.17, 0.08) tail (-0.08, 0.16, 0.02)
+BONE rig foot.02.R head (-0.08, 0.16, 0.02) tail (-0.08, 0.15, 0.02)
+BONE rig foot_ik.R head (-0.07, 0.17, 0.08) tail (-0.11, 0.12, 0.08)
+BONE rig foot.02_ik.R head (-0.08, 0.16, 0.02) tail (-0.08, 0.15, 0.02)
+BONE rig foot_roll.R head (-0.04, 0.2, 0.02) tail (-0.03, 0.2, 0.03)
+BONE rig MCH-foot.R head (-0.08, 0.16, 0.02) tail (-0.07, 0.17, 0.08)
+BONE rig MCH-foot.R_ik_target head (-0.07, 0.17, 0.08) tail (-0.09, 0.14, 0.08)
+BONE rig MCH-foot.R_02 head (-0.07, 0.17, 0.08) tail (-0.08, 0.16, 0.02)
+BONE rig MCH-neck_hinge head (-0.0, -0.07, 0.19) tail (-0.0, -0.11, 0.16)
+BONE rig neck head (-0.0, -0.07, 0.19) tail (-0.0, -0.11, 0.16)
+BONE rig MCH-head_hinge head (-0.0, -0.07, 0.19) tail (-0.0, -0.11, 0.16)
+BONE rig head head (-0.0, -0.07, 0.19) tail (-0.0, -0.16, 0.17)
+BONE rig MCH-upper_arm.L_hinge head (0.05, -0.03, 0.21) tail (0.06, -0.02, 0.16)
+BONE rig upper_arm.L head (0.07, -0.06, 0.16) tail (0.12, -0.01, 0.05)
+BONE rig forearm.L head (0.12, -0.01, 0.05) tail (0.12, -0.04, -0.08)
+BONE rig MCH-delta_hand.L head (0.12, -0.04, -0.08) tail (0.12, -0.04, -0.09)
+BONE rig hand.L head (0.12, -0.04, -0.08) tail (0.12, -0.04, -0.1)
+BONE rig hand_ik.L head (0.12, -0.04, -0.08) tail (0.12, -0.04, -0.1)
+BONE rig VIS-hand.L_ik head (0.12, -0.04, -0.08) tail (0.12, -0.04, -0.1)
+BONE rig VIS-forearm.L_ik head (0.12, -0.01, 0.05) tail (0.12, -0.04, -0.08)
+BONE rig MCH-upper_arm.R_hinge head (-0.05, -0.03, 0.21) tail (-0.06, -0.02, 0.16)
+BONE rig upper_arm.R head (-0.07, -0.06, 0.16) tail (-0.12, -0.01, 0.05)
+BONE rig forearm.R head (-0.12, -0.01, 0.05) tail (-0.12, -0.04, -0.08)
+BONE rig MCH-delta_hand.R head (-0.12, -0.04, -0.08) tail (-0.12, -0.04, -0.09)
+BONE rig hand.R head (-0.12, -0.04, -0.08) tail (-0.12, -0.04, -0.1)
+BONE rig hand_ik.R head (-0.12, -0.04, -0.08) tail (-0.12, -0.04, -0.1)
+BONE rig VIS-hand.R_ik head (-0.12, -0.04, -0.08) tail (-0.12, -0.04, -0.1)
+BONE rig VIS-forearm.R_ik head (-0.12, -0.01, 0.05) tail (-0.12, -0.04, -0.08)
+BONE rig MCH-hinge_wing_small.L head (0.07, -0.06, 0.16) tail (0.12, -0.01, 0.05)
+BONE rig wing_small.L head (0.12, 0.01, 0.05) tail (0.17, 0.22, 0.04)
+BONE rig MCH-hinge_wing_small.R head (-0.07, -0.06, 0.16) tail (-0.12, -0.01, 0.05)
+BONE rig wing_small.R head (-0.12, 0.01, 0.05) tail (-0.17, 0.22, 0.04)
+BONE rig MCH-hinge_wing_medium.L head (0.14, -0.03, -0.09) tail (0.25, -0.02, -0.08)
+BONE rig wing_medium.L head (0.14, -0.03, -0.09) tail (0.18, 0.39, -0.23)
+BONE rig MCH-hinge_wing_medium.R head (-0.14, -0.03, -0.09) tail (-0.25, -0.02, -0.08)
+BONE rig wing_medium.R head (-0.14, -0.03, -0.09) tail (-0.18, 0.39, -0.23)
+BONE rig MCH-hinge_wing_large.L head (0.13, -0.03, -0.11) tail (0.24, -0.03, -0.16)
+BONE rig wing_large.L head (0.13, -0.03, -0.11) tail (0.15, 0.3, -0.48)
+BONE rig MCH-hinge_wing_large.R head (-0.13, -0.03, -0.11) tail (-0.24, -0.03, -0.16)
+BONE rig wing_large.R head (-0.13, -0.03, -0.11) tail (-0.15, 0.3, -0.48)
+ARMOBJ meta_rig bones 144
+BONE meta_rig hips head (-0.0, 0.09, 0.22) tail (-0.0, 0.14, 0.15)
+BONE meta_rig spine.01 head (-0.0, 0.14, 0.15) tail (-0.0, 0.09, 0.22)
+BONE meta_rig spine.02 head (-0.0, 0.09, 0.22) tail (-0.0, 0.05, 0.25)
+BONE meta_rig spine.03 head (-0.0, 0.05, 0.25) tail (-0.0, 0.0, 0.25)
+BONE meta_rig spine.04 head (-0.0, 0.0, 0.25) tail (-0.0, -0.04, 0.22)
+BONE meta_rig spine.05 head (-0.0, -0.04, 0.22) tail (-0.0, -0.07, 0.19)
+BONE meta_rig upper_arm.L head (0.07, -0.06, 0.16) tail (0.12, -0.01, 0.05)
+BONE meta_rig forearm.L head (0.12, -0.01, 0.05) tail (0.12, -0.04, -0.08)
+BONE meta_rig hand.L head (0.12, -0.04, -0.08) tail (0.12, -0.04, -0.1)
+BONE meta_rig DLT-wing_large.01.L head (0.13, -0.03, -0.11) tail (0.24, -0.03, -0.16)
+BONE meta_rig wing_large.01.L head (0.13, -0.03, -0.11) tail (0.14, 0.13, -0.3)
+BONE meta_rig wing_large.02.L head (0.14, 0.13, -0.3) tail (0.13, 0.24, -0.37)
+BONE meta_rig wing_large.03.L head (0.13, 0.24, -0.37) tail (0.11, 0.34, -0.42)
+BONE meta_rig DLT-wing_medium.01.L head (0.14, -0.03, -0.09) tail (0.25, -0.02, -0.08)
+BONE meta_rig wing_medium.01.L head (0.14, -0.03, -0.09) tail (0.16, 0.17, -0.16)
+BONE meta_rig wing_medium.02.L head (0.16, 0.17, -0.16) tail (0.14, 0.29, -0.17)
+BONE meta_rig wing_medium.03.L head (0.14, 0.29, -0.17) tail (0.13, 0.4, -0.16)
+BONE meta_rig wing_small.01.L head (0.12, 0.01, 0.05) tail (0.14, 0.12, 0.04)
+BONE meta_rig wing_small.02.L head (0.14, 0.12, 0.04) tail (0.14, 0.18, 0.05)
+BONE meta_rig wing_small.03.L head (0.14, 0.18, 0.05) tail (0.14, 0.23, 0.05)
+BONE meta_rig upper_arm.R head (-0.07, -0.06, 0.16) tail (-0.12, -0.01, 0.05)
+BONE meta_rig forearm.R head (-0.12, -0.01, 0.05) tail (-0.12, -0.04, -0.08)
+BONE meta_rig hand.R head (-0.12, -0.04, -0.08) tail (-0.12, -0.04, -0.1)
+BONE meta_rig DLT-wing_large.01.R head (-0.13, -0.03, -0.11) tail (-0.24, -0.03, -0.16)
+BONE meta_rig wing_large.01.R head (-0.13, -0.03, -0.11) tail (-0.14, 0.13, -0.3)
+BONE meta_rig wing_large.02.R head (-0.14, 0.13, -0.3) tail (-0.13, 0.24, -0.37)
+BONE meta_rig wing_large.03.R head (-0.13, 0.24, -0.37) tail (-0.11, 0.34, -0.42)
+BONE meta_rig DLT-wing_medium.01.R head (-0.14, -0.03, -0.09) tail (-0.25, -0.02, -0.08)
+BONE meta_rig wing_medium.01.R head (-0.14, -0.03, -0.09) tail (-0.16, 0.17, -0.16)
+BONE meta_rig wing_medium.02.R head (-0.16, 0.17, -0.16) tail (-0.14, 0.29, -0.17)
+BONE meta_rig wing_medium.03.R head (-0.14, 0.29, -0.17) tail (-0.13, 0.4, -0.16)
+BONE meta_rig wing_small.01.R head (-0.12, 0.01, 0.05) tail (-0.14, 0.12, 0.04)
+BONE meta_rig wing_small.02.R head (-0.14, 0.12, 0.04) tail (-0.14, 0.18, 0.05)
+BONE meta_rig wing_small.03.R head (-0.14, 0.18, 0.05) tail (-0.14, 0.23, 0.05)
+BONE meta_rig neck.01 head (-0.0, -0.07, 0.19) tail (-0.0, -0.11, 0.16)
+BONE meta_rig neck.02 head (-0.0, -0.11, 0.16) tail (-0.0, -0.15, 0.14)
+BONE meta_rig neck.03 head (-0.0, -0.15, 0.14) tail (-0.0, -0.24, 0.12)
+BONE meta_rig thigh.L head (0.04, 0.12, 0.18) tail (0.08, 0.11, 0.09)
+BONE meta_rig shin.L head (0.08, 0.11, 0.09) tail (0.07, 0.17, 0.08)
+BONE meta_rig foot.L head (0.07, 0.17, 0.08) tail (0.08, 0.16, 0.02)
+BONE meta_rig foot.02.L head (0.08, 0.16, 0.02) tail (0.08, 0.15, 0.02)
+BONE meta_rig toe_middle.01.L head (0.09, 0.15, 0.02) tail (0.1, 0.14, 0.02)
+BONE meta_rig toe_middle.02.L head (0.1, 0.14, 0.02) tail (0.11, 0.13, 0.01)
+BONE meta_rig toe_little.01.L head (0.1, 0.16, 0.02) tail (0.1, 0.15, 0.01)
+BONE meta_rig toe_little.02.L head (0.1, 0.15, 0.01) tail (0.11, 0.15, 0.01)
+BONE meta_rig toe_big.01.L head (0.08, 0.14, 0.02) tail (0.08, 0.13, 0.01)
+BONE meta_rig toe_big.02.L head (0.08, 0.13, 0.01) tail (0.09, 0.12, 0.01)
+BONE meta_rig toe_thumb.L head (0.06, 0.15, 0.02) tail (0.05, 0.14, 0.01)
+BONE meta_rig thigh.R head (-0.04, 0.12, 0.18) tail (-0.08, 0.11, 0.09)
+BONE meta_rig shin.R head (-0.08, 0.11, 0.09) tail (-0.07, 0.17, 0.08)
+BONE meta_rig foot.R head (-0.07, 0.17, 0.08) tail (-0.08, 0.16, 0.02)
+BONE meta_rig foot.02.R head (-0.08, 0.16, 0.02) tail (-0.08, 0.15, 0.02)
+BONE meta_rig toe_middle.01.R head (-0.09, 0.15, 0.02) tail (-0.1, 0.14, 0.02)
+BONE meta_rig toe_middle.02.R head (-0.1, 0.14, 0.02) tail (-0.11, 0.13, 0.01)
+BONE meta_rig toe_little.01.R head (-0.1, 0.16, 0.02) tail (-0.1, 0.15, 0.01)
+BONE meta_rig toe_little.02.R head (-0.1, 0.15, 0.01) tail (-0.11, 0.15, 0.01)
+BONE meta_rig toe_big.01.R head (-0.08, 0.14, 0.02) tail (-0.08, 0.13, 0.01)
+BONE meta_rig toe_big.02.R head (-0.08, 0.13, 0.01) tail (-0.09, 0.12, 0.01)
+BONE meta_rig toe_thumb.R head (-0.06, 0.15, 0.02) tail (-0.05, 0.14, 0.01)
+BONE meta_rig tail.01 head (-0.0, 0.15, 0.16) tail (0.0, 0.17, 0.13)
+BONE meta_rig tail.02 head (0.0, 0.17, 0.13) tail (-0.0, 0.18, 0.11)
+BONE meta_rig tail.03 head (-0.0, 0.18, 0.11) tail (-0.0, 0.19, 0.09)
+BONE meta_rig tail.04 head (-0.0, 0.19, 0.09) tail (-0.0, 0.2, 0.08)
+BONE meta_rig tail.05 head (-0.0, 0.2, 0.08) tail (-0.0, 0.22, 0.06)
+BONE meta_rig tail.06 head (-0.0, 0.22, 0.06) tail (-0.0, 0.24, 0.04)
+BONE meta_rig tail.07 head (-0.0, 0.24, 0.04) tail (-0.0, 0.25, 0.02)
+BONE meta_rig tail.08 head (-0.0, 0.25, 0.02) tail (-0.0, 0.27, 0.01)
+BONE meta_rig tail.09 head (-0.0, 0.27, 0.01) tail (-0.0, 0.28, -0.0)
+BONE meta_rig tail.10 head (-0.0, 0.28, -0.0) tail (-0.0, 0.3, -0.01)
+BONE meta_rig tail.11 head (-0.0, 0.3, -0.01) tail (-0.0, 0.31, -0.02)
+BONE meta_rig tail.12 head (-0.0, 0.31, -0.02) tail (-0.0, 0.33, -0.03)
+BONE meta_rig tail.13 head (-0.0, 0.33, -0.03) tail (-0.0, 0.34, -0.03)
+BONE meta_rig tail.14 head (-0.0, 0.34, -0.03) tail (-0.0, 0.34, -0.04)
+BONE meta_rig tail.15 head (-0.0, 0.34, -0.04) tail (-0.0, 0.35, -0.04)
+BONE meta_rig tail.16 head (-0.0, 0.35, -0.04) tail (-0.0, 0.35, -0.04)
+BONE meta_rig tail.17 head (-0.0, 0.35, -0.04) tail (-0.0, 0.36, -0.04)
+BONE meta_rig tail_ik.01 head (-0.0, 0.15, 0.16) tail (0.0, 0.19, 0.1)
+BONE meta_rig tail_ik.02 head (-0.0, 0.24, 0.01) tail (-0.0, 0.27, -0.05)
+BONE meta_rig tail_ik.03 head (-0.0, 0.33, -0.13) tail (0.0, 0.36, -0.18)
+BONE meta_rig tail_ik.04 head (0.0, 0.41, -0.27) tail (0.0, 0.44, -0.32)
+ARMOBJ tail_rig bones 18
+BONE tail_rig spine.01 head (-0.0, 0.14, 0.15) tail (-0.0, 0.09, 0.22)
+BONE tail_rig DEF-tail.01 head (-0.0, 0.15, 0.16) tail (0.0, 0.17, 0.13)
+BONE tail_rig DEF-tail.02 head (0.0, 0.17, 0.13) tail (-0.0, 0.18, 0.11)
+BONE tail_rig DEF-tail.03 head (-0.0, 0.18, 0.11) tail (-0.0, 0.19, 0.09)
+BONE tail_rig DEF-tail.04 head (-0.0, 0.19, 0.09) tail (-0.0, 0.2, 0.08)
+BONE tail_rig DEF-tail.05 head (-0.0, 0.2, 0.08) tail (-0.0, 0.22, 0.06)
+BONE tail_rig DEF-tail.06 head (-0.0, 0.22, 0.06) tail (-0.0, 0.24, 0.04)
+BONE tail_rig DEF-tail.07 head (-0.0, 0.24, 0.04) tail (-0.0, 0.25, 0.02)
+BONE tail_rig DEF-tail.08 head (-0.0, 0.25, 0.02) tail (-0.0, 0.27, 0.01)
+BONE tail_rig DEF-tail.09 head (-0.0, 0.27, 0.01) tail (-0.0, 0.28, -0.0)
+BONE tail_rig DEF-tail.10 head (-0.0, 0.28, -0.0) tail (-0.0, 0.3, -0.01)
+BONE tail_rig DEF-tail.11 head (-0.0, 0.3, -0.01) tail (-0.0, 0.31, -0.02)
+BONE tail_rig DEF-tail.12 head (-0.0, 0.31, -0.02) tail (-0.0, 0.33, -0.03)
+BONE tail_rig DEF-tail.13 head (-0.0, 0.33, -0.03) tail (-0.0, 0.34, -0.03)
+BONE tail_rig DEF-tail.14 head (-0.0, 0.34, -0.03) tail (-0.0, 0.34, -0.04)
+BONE tail_rig DEF-tail.15 head (-0.0, 0.34, -0.04) tail (-0.0, 0.35, -0.04)
+BONE tail_rig DEF-tail.16 head (-0.0, 0.35, -0.04) tail (-0.0, 0.35, -0.04)
+BONE tail_rig DEF-tail.17 head (-0.0, 0.35, -0.04) tail (-0.0, 0.36, -0.04)
+Blender 5.3.0 (hash 02f0899d78e3 built 2026-11-10 01:31:18)
+scripts disabled for "/home/dormage/code/MMO3D2/_dragon_lair/sintel_dragon/DRAGON_B.blend", skipping 'dragon_b_rig_props.py'
+scripts disabled for "/home/dormage/code/MMO3D2/_dragon_lair/sintel_dragon/DRAGON_B.blend", skipping 'durian_init.py'
+
+Blender quit
+Error: Not freed memory blocks: 3, total unfreed memory 0.001324 MB

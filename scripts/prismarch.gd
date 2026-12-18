@@ -7,8 +7,7 @@ var spell := Node3D.new()
 var layers: Array[ShaderMaterial] = []
 var shards := MultiMesh.new()
 var glow := OmniLight3D.new()
-var gems: Array[StandardMaterial3D] = []
-var power: Array[float] = []
+var gems: Array[ShaderMaterial] = []
 var clock := 0.0
 
 func _ready() -> void:
@@ -17,11 +16,18 @@ func _ready() -> void:
 	for body in model.find_children("*", "MeshInstance3D", true, false):
 		for i in body.mesh.get_surface_count():
 			var base := body.get_active_material(i) as StandardMaterial3D
-			if base and base.emission_enabled and base.emission_energy_multiplier >= 0.3:
-				var copy := base.duplicate() as StandardMaterial3D
-				body.set_surface_override_material(i, copy)
-				gems.append(copy)
-				power.append(copy.emission_energy_multiplier)
+			if not base:
+				continue
+			var kind := base.resource_name.get_slice(".",0)
+			if kind not in ["Sun filigree","Amethyst","Orchid","Sapphire","Aether","Star"]:
+				continue
+			var gem := ShaderMaterial.new()
+			gem.shader = preload("res://shaders/prismarch_quartz.gdshader")
+			gem.set_shader_parameter("tint",base.albedo_color)
+			gem.set_shader_parameter("metal",kind=="Sun filigree")
+			gem.set_shader_parameter("star",kind=="Star")
+			body.set_surface_override_material(i,gem)
+			gems.append(gem)
 	add_child(glow)
 	glow.position = Vector3(0,2.2,1.63)
 	glow.light_color = COLORS[0]
@@ -66,19 +72,22 @@ func _process(delta: float) -> void:
 	if not clip.is_empty():
 		t = animation.current_animation_position / animation.get_animation(clip).length
 	var dying := clip == "Death"
-	var casting := clip == "Attack" and t > 0 and t < 1
-	var energy := sin(t*PI) if casting else 0.0
-	var pulse := (1.0+.17*sin(clock*3.4)+energy*.24)
+	var casting := clip in ["Attack","Prism/Cross","Prism/Slam"] and t > 0 and t < 1
+	var energy := smoothstep(.08,.55,t)*(1.-smoothstep(.67,.97,t)) if casting else 0.
+	var pulse := 1. if casting else 1.+.118*sin(clock*3.4)
 	if dying:
 		pulse *= 1.0-smoothstep(.15,.83,t)
 	if clip == "Hit":
 		pulse += 1.6*sin(t*PI)
-	glow.light_energy = pulse*(.36+energy*.82)
-	for i in gems.size():
-		gems[i].emission_energy_multiplier = power[i]*pulse*.76
-	spell.visible = casting
-	shards.visible_instance_count = 64 if casting else (24 if dying else 0)
-	if not casting and not dying:
+	glow.light_energy = pulse*(.22+energy*.71)
+	for gem in gems:
+		gem.set_shader_parameter("phase",t*2.45 if casting else clock*.27)
+		gem.set_shader_parameter("charge",energy)
+		gem.set_shader_parameter("life",pulse)
+	spell.visible = casting and clip=="Attack"
+	# Live attacks have their own socket-bound particles in prismarch_break.
+	shards.visible_instance_count = 64 if spell.visible else (24 if dying else 0)
+	if not spell.visible and not dying:
 		return
 	for mat in layers:
 		mat.set_shader_parameter("phase",t)

@@ -1,0 +1,1164 @@
+{
+  "lore": {
+    "straight_guard": "Defines a simple one-handed sword silhouette.",
+    "razor_fang": "A curved sharp monster fang that maps cleanly to a katana.",
+    "longblade_spine": "Longer heavier blade identity for weapons that need reach.",
+    "wood_log": "Raw timber waiting to be cut into something useful.",
+    "scavenged_wood": "Barely usable wood made from rough offcuts and splinters.",
+    "seasoned_wood": "Dried wood that resists warping better than fresh timber.",
+    "treated_wood": "Wood coated and boiled to resist rot, pests, and damp.",
+    "densified_wood": "Wood compressed under heavy pressure into a stronger grain.",
+    "tempered_wood": "Heat-treated wood whose cells have changed into something tougher.",
+    "primordial_wood": "Ancient living timber touched by the first forests of the world.",
+    "ore": "A heavy chunk of rock threaded with workable metal.",
+    "slag_metal": "Barely workable metal full of stony impurities and waste.",
+    "smelted_metal": "Metal separated from its ore for the first time.",
+    "purified_metal": "Metal cleaned of flaws and lingering slag by careful flux work.",
+    "annealed_metal": "Metal slowly heated and cooled to release hidden stress.",
+    "tempered_metal": "Reheated and quenched metal balanced for hardness and toughness.",
+    "primordial_metal": "Metal forged with the furious heat of the earths mantle.",
+    "knowledge_essence": "Unrefined thought-stuff that hums with possible meaning.",
+    "knowledge_dust": "Knowledge essence precipitated into scattered tangible particles.",
+    "knowledge_fragment": "Pressed dust forming jagged incomplete pieces of understanding.",
+    "knowledge_shard": "A sharp stable crystal of refined knowledge.",
+    "knowledge_core": "Several shards fused into a dense radiating center of power.",
+    "ancient_knowledge": "A matured core unlocking wisdom that should have stayed forgotten.",
+    "primordial_knowledge": "Raw unwritten truth from before the universe learned its own rules.",
+    "arming_sword_t1": "A cold focus that teaches small fractures to spread through living warmth.",
+    "arming_sword_t2": "A well-made weapon carried by fighters who trust their hands.",
+    "arming_sword_t3": "A carefully balanced weapon carried by fighters who trust their hands.",
+    "arming_sword_t4": "A battle-proven weapon carried by fighters who trust their hands.",
+    "arming_sword_t5": "A renowned weapon carried by fighters who trust their hands.",
+    "arming_sword_t6": "A singular weapon carried by fighters who trust their hands.",
+    "katana_t1": "A simple narrow blade treated with a weak toxin, made for quick cuts and lingering pressure.",
+    "katana_t2": "A sharpened blade balanced for fast poisoned cuts and short bursts of momentum.",
+    "katana_t3": "A precise duelist's blade that lets poison do patient work between strikes.",
+    "katana_t4": "A battle-tested katana that turns small wounds into escalating poison pressure.",
+    "katana_t5": "A famed poisoned blade carried by fighters who end duels before the toxin finishes speaking.",
+    "katana_t6": "An impossible edge steeped in primordial venom, cutting once and letting time finish the wound.",
+    "longsword_t1": "A steady duelist's blade built for patient rhythm and committed finishing cuts.",
+    "longsword_t2": "A balanced blade that rewards measured pressure before a decisive strike.",
+    "longsword_t3": "A disciplined sword tuned for three-beat openings and clean execution.",
+    "longsword_t4": "A battle-proven longsword that turns timing into sudden pressure.",
+    "longsword_t5": "A renowned duelist's blade, patient until the final opening appears.",
+    "longsword_t6": "A primordial blade that seems to count heartbeats before it chooses one to stop.",
+    "scimitar_t1": "A curved blade that favors long cuts, leaving wounds that keep speaking after the strike.",
+    "scimitar_t2": "A keen scimitar made for drawing blood and forcing enemies to respect every step.",
+    "scimitar_t3": "A balanced curved sword that turns shallow cuts into a dangerous rhythm.",
+    "scimitar_t4": "A battle-proven blade that opens wounds with intent and keeps them open.",
+    "scimitar_t5": "A renowned scimitar carried by duelists who know blood loss is a clock.",
+    "scimitar_t6": "A primordial crescent edge that cuts the body and then persuades the wound to continue.",
+    "flail_t1": "A heavy chain weapon that punishes anyone hiding behind a shield.",
+    "flail_t2": "A reinforced chain head designed to crack shields on impact.",
+    "flail_t3": "A weighted flail that finds the weak points in any guard.",
+    "flail_t4": "A devastating chain weapon that makes shields feel like paper.",
+    "flail_t5": "A legendary flail whose blows are feared by every shield-bearer.",
+    "flail_t6": "A primordial chain forged to shatter any defense mortal or otherwise.",
+    "mace_t1": "A solid bludgeon that punishes anyone who commits to a cast.",
+    "mace_t2": "A weighted mace that rattles the concentration of anyone who hesitates.",
+    "mace_t3": "A carefully balanced disruptor's tool for breaking enemy rhythm.",
+    "mace_t4": "A battle-proven mace that has silenced countless enemy casters.",
+    "mace_t5": "A renowned disruptor's weapon feared by every spellcaster on the field.",
+    "mace_t6": "A primordial bludgeon that silences any will, mortal or otherwise.",
+    "waraxe_t1": "A plain but reliable weapon carried by fighters who trust their hands.",
+    "waraxe_t2": "A well-made weapon carried by fighters who trust their hands.",
+    "waraxe_t3": "A carefully balanced weapon carried by fighters who trust their hands.",
+    "waraxe_t4": "A battle-proven weapon carried by fighters who trust their hands.",
+    "waraxe_t5": "A renowned weapon carried by fighters who trust their hands.",
+    "waraxe_t6": "A singular weapon carried by fighters who trust their hands.",
+    "trident_t1": "A plain but reliable weapon carried by fighters who trust their hands.",
+    "trident_t2": "A well-made weapon carried by fighters who trust their hands.",
+    "trident_t3": "A carefully balanced weapon carried by fighters who trust their hands.",
+    "trident_t4": "A battle-proven weapon carried by fighters who trust their hands.",
+    "trident_t5": "A renowned weapon carried by fighters who trust their hands.",
+    "trident_t6": "A singular weapon carried by fighters who trust their hands.",
+    "scythe_t1": "A humble curved blade that first learned to drink from wounds.",
+    "scythe_t2": "A better-balanced blade that hungers for wounded prey.",
+    "scythe_t3": "A carefully weighted blade that reaps without mercy.",
+    "scythe_t4": "A battle-scarred scythe that turns the tide against the wounded.",
+    "scythe_t5": "A renowned scythe feared by those who already bleed.",
+    "scythe_t6": "A singular scythe that marks the end of every wounded journey. Few see it twice.",
+    "long_spear_t1": "A plain but reliable weapon carried by fighters who trust their hands.",
+    "long_spear_t2": "A well-made weapon carried by fighters who trust their hands.",
+    "long_spear_t3": "A carefully balanced weapon carried by fighters who trust their hands.",
+    "long_spear_t4": "A battle-proven weapon carried by fighters who trust their hands.",
+    "long_spear_t5": "A renowned weapon carried by fighters who trust their hands.",
+    "long_spear_t6": "A singular weapon carried by fighters who trust their hands.",
+    "curse_staff_t1": "A plain but reliable weapon carried by fighters who trust their hands.",
+    "curse_staff_t2": "A polished focus that leaves a little less life in everything it touches.",
+    "curse_staff_t3": "A sharp-hearted focus that makes old wounds remember how to open.",
+    "curse_staff_t4": "A cruel focus that cracks the boundary between breath and silence.",
+    "curse_staff_t5": "A renowned focus used by mages who prefer curses to arguments.",
+    "curse_staff_t6": "A primordial focus that convinces life it was always temporary.",
+    "loop_staff_t1": "A looped focus that keeps a small flame circling until it finds something to bite.",
+    "loop_staff_t2": "A steadier focus that turns sparks into patient, climbing heat.",
+    "loop_staff_t3": "A heated focus that leaves the air tasting of iron and ash.",
+    "loop_staff_t4": "A fierce focus that teaches flame to linger after the strike is done.",
+    "loop_staff_t5": "A renowned focus whose embers seem to understand grudges.",
+    "loop_staff_t6": "A primordial focus lit by the first mistake fire ever made.",
+    "s_staff_t1": "A simple staff carved from living wood, still humming with the forest's chill.",
+    "s_staff_t2": "A staff of seasoned oak that remembers the frost of a hundred winters.",
+    "s_staff_t3": "Wrapped in vines that writhe with slow purpose, eager to ensnare the unwary.",
+    "s_staff_t4": "Its gnarled surface pulses with the heartbeat of the deep wood, cold and patient.",
+    "s_staff_t5": "Fabled to have been watered by a frozen spring under the eternal moon, it hungers for roots.",
+    "s_staff_t6": "The first staff, from which all forests grew and all winters came. It remembers.",
+    "great_bow_t1": "A stout bow carved from dense yew, each shot a lesson in patience.",
+    "great_bow_t2": "The string hums with the memory of a hundred arrows loosed in earnest practice.",
+    "great_bow_t3": "Reinforced with horn and sinew, it rewards the archer who trusts the rhythm of their own breath.",
+    "great_bow_t4": "Every groove tells a story of battles won by relentless volleys and steady hands.",
+    "great_bow_t5": "Fletched with the feathers of a storm-bird, each arrow flies truer than the last.",
+    "great_bow_t6": "The first bow, drawn by the first hunter under a sky that had never known an arrow.",
+    "recurve_bow_t1": "A bow that disrupts the enemy's rhythm, stacking silence for the killing blow.",
+    "recurve_bow_t2": "A well-made bow that disrupts the enemy's rhythm, stacking silence for the killing blow.",
+    "recurve_bow_t3": "A carefully balanced bow that disrupts the enemy's rhythm, stacking silence for the killing blow.",
+    "recurve_bow_t4": "A battle-proven bow that disrupts the enemy's rhythm, stacking silence for the killing blow.",
+    "recurve_bow_t5": "A renowned bow that disrupts the enemy's rhythm, stacking silence for the killing blow.",
+    "recurve_bow_t6": "A singular bow that disrupts the enemy's rhythm, stacking silence for the killing blow.",
+    "pickaxe_t1": "Common Pickaxe built for long work and stubborn materials.",
+    "pickaxe_t2": "Uncommon Pickaxe built for long work and stubborn materials.",
+    "pickaxe_t3": "Rare Pickaxe built for long work and stubborn materials.",
+    "pickaxe_t4": "Epic Pickaxe built for long work and stubborn materials.",
+    "pickaxe_t5": "Legendary Pickaxe built for long work and stubborn materials.",
+    "pickaxe_t6": "Unique Pickaxe built for long work and stubborn materials.",
+    "woodcutting_axe_t1": "Common Woodcutting Axe built for long work and stubborn materials.",
+    "woodcutting_axe_t2": "Uncommon Woodcutting Axe built for long work and stubborn materials.",
+    "woodcutting_axe_t3": "Rare Woodcutting Axe built for long work and stubborn materials.",
+    "woodcutting_axe_t4": "Epic Woodcutting Axe built for long work and stubborn materials.",
+    "woodcutting_axe_t5": "Legendary Woodcutting Axe built for long work and stubborn materials.",
+    "woodcutting_axe_t6": "Unique Woodcutting Axe built for long work and stubborn materials.",
+    "ashen_oath_ring_t1": "A blackened band that grows warm when its bearer commits to violence.",
+    "ashen_oath_ring_t2": "A blackened band that grows warm when its bearer commits to violence.",
+    "ashen_oath_ring_t3": "A blackened band that grows warm when its bearer commits to violence.",
+    "ashen_oath_ring_t4": "A blackened band that grows warm when its bearer commits to violence.",
+    "ashen_oath_ring_t5": "A blackened band that grows warm when its bearer commits to violence.",
+    "ashen_oath_ring_t6": "A blackened band that grows warm when its bearer commits to violence.",
+    "brookglass_ring_t1": "A clear ring that carries the patience of deep clean water.",
+    "brookglass_ring_t2": "A clear ring that carries the patience of deep clean water.",
+    "brookglass_ring_t3": "A clear ring that carries the patience of deep clean water.",
+    "brookglass_ring_t4": "A clear ring that carries the patience of deep clean water.",
+    "brookglass_ring_t5": "A clear ring that carries the patience of deep clean water.",
+    "brookglass_ring_t6": "A clear ring that carries the patience of deep clean water.",
+    "embercoil_ring_t1": "A coiled ember trapped in metal, always leaning toward the next strike.",
+    "embercoil_ring_t2": "A coiled ember trapped in metal, always leaning toward the next strike.",
+    "embercoil_ring_t3": "A coiled ember trapped in metal, always leaning toward the next strike.",
+    "embercoil_ring_t4": "A coiled ember trapped in metal, always leaning toward the next strike.",
+    "embercoil_ring_t5": "A coiled ember trapped in metal, always leaning toward the next strike.",
+    "embercoil_ring_t6": "A coiled ember trapped in metal, always leaning toward the next strike.",
+    "mossbound_ring_t1": "A living band of moss and old bark that cushions sudden harm.",
+    "mossbound_ring_t2": "A living band of moss and old bark that cushions sudden harm.",
+    "mossbound_ring_t3": "A living band of moss and old bark that cushions sudden harm.",
+    "mossbound_ring_t4": "A living band of moss and old bark that cushions sudden harm.",
+    "mossbound_ring_t5": "A living band of moss and old bark that cushions sudden harm.",
+    "mossbound_ring_t6": "A living band of moss and old bark that cushions sudden harm.",
+    "starling_ring_t1": "A light ring etched with flight marks that makes every step feel chosen.",
+    "starling_ring_t2": "A light ring etched with flight marks that makes every step feel chosen.",
+    "starling_ring_t3": "A light ring etched with flight marks that makes every step feel chosen.",
+    "starling_ring_t4": "A light ring etched with flight marks that makes every step feel chosen.",
+    "starling_ring_t5": "A light ring etched with flight marks that makes every step feel chosen.",
+    "starling_ring_t6": "A light ring etched with flight marks that makes every step feel chosen.",
+    "ironroot_ring_t1": "A dense root-bound ring that refuses to bend at the wrong moment.",
+    "ironroot_ring_t2": "A dense root-bound ring that refuses to bend at the wrong moment.",
+    "ironroot_ring_t3": "A dense root-bound ring that refuses to bend at the wrong moment.",
+    "ironroot_ring_t4": "A dense root-bound ring that refuses to bend at the wrong moment.",
+    "ironroot_ring_t5": "A dense root-bound ring that refuses to bend at the wrong moment.",
+    "ironroot_ring_t6": "A dense root-bound ring that refuses to bend at the wrong moment.",
+    "gilded_moth_ring_t1": "A delicate gold-dusted ring that seems to find value in overlooked places.",
+    "gilded_moth_ring_t2": "A delicate gold-dusted ring that seems to find value in overlooked places.",
+    "gilded_moth_ring_t3": "A delicate gold-dusted ring that seems to find value in overlooked places.",
+    "gilded_moth_ring_t4": "A delicate gold-dusted ring that seems to find value in overlooked places.",
+    "gilded_moth_ring_t5": "A delicate gold-dusted ring that seems to find value in overlooked places.",
+    "gilded_moth_ring_t6": "A delicate gold-dusted ring that seems to find value in overlooked places.",
+    "hollow_moon_ring_t1": "A pale ring with a hollow center that drinks in quiet moonlight.",
+    "hollow_moon_ring_t2": "A pale ring with a hollow center that drinks in quiet moonlight.",
+    "hollow_moon_ring_t3": "A pale ring with a hollow center that drinks in quiet moonlight.",
+    "hollow_moon_ring_t4": "A pale ring with a hollow center that drinks in quiet moonlight.",
+    "hollow_moon_ring_t5": "A pale ring with a hollow center that drinks in quiet moonlight.",
+    "hollow_moon_ring_t6": "A pale ring with a hollow center that drinks in quiet moonlight.",
+    "thornsignet_ring_t1": "A signet of hooked thorns, equal parts warning and promise.",
+    "thornsignet_ring_t2": "A signet of hooked thorns, equal parts warning and promise.",
+    "thornsignet_ring_t3": "A signet of hooked thorns, equal parts warning and promise.",
+    "thornsignet_ring_t4": "A signet of hooked thorns, equal parts warning and promise.",
+    "thornsignet_ring_t5": "A signet of hooked thorns, equal parts warning and promise.",
+    "thornsignet_ring_t6": "A signet of hooked thorns, equal parts warning and promise.",
+    "deepdelver_ring_t1": "A heavy work ring worn by those who expect the earth to argue back.",
+    "deepdelver_ring_t2": "A heavy work ring worn by those who expect the earth to argue back.",
+    "deepdelver_ring_t3": "A heavy work ring worn by those who expect the earth to argue back.",
+    "deepdelver_ring_t4": "A heavy work ring worn by those who expect the earth to argue back.",
+    "deepdelver_ring_t5": "A heavy work ring worn by those who expect the earth to argue back.",
+    "deepdelver_ring_t6": "A heavy work ring worn by those who expect the earth to argue back.",
+    "sunward_amulet_t1": "A warm amulet that remembers sunrise even underground.",
+    "sunward_amulet_t2": "A warm amulet that remembers sunrise even underground.",
+    "sunward_amulet_t3": "A warm amulet that remembers sunrise even underground.",
+    "sunward_amulet_t4": "A warm amulet that remembers sunrise even underground.",
+    "sunward_amulet_t5": "A warm amulet that remembers sunrise even underground.",
+    "sunward_amulet_t6": "A warm amulet that remembers sunrise even underground.",
+    "veilstitch_amulet_t1": "A stitched charm that blurs the line between a hit and a near miss.",
+    "veilstitch_amulet_t2": "A stitched charm that blurs the line between a hit and a near miss.",
+    "veilstitch_amulet_t3": "A stitched charm that blurs the line between a hit and a near miss.",
+    "veilstitch_amulet_t4": "A stitched charm that blurs the line between a hit and a near miss.",
+    "veilstitch_amulet_t5": "A stitched charm that blurs the line between a hit and a near miss.",
+    "veilstitch_amulet_t6": "A stitched charm that blurs the line between a hit and a near miss.",
+    "stormglass_amulet_t1": "A cracked glass pendant with thunder caught in the fracture lines.",
+    "stormglass_amulet_t2": "A cracked glass pendant with thunder caught in the fracture lines.",
+    "stormglass_amulet_t3": "A cracked glass pendant with thunder caught in the fracture lines.",
+    "stormglass_amulet_t4": "A cracked glass pendant with thunder caught in the fracture lines.",
+    "stormglass_amulet_t5": "A cracked glass pendant with thunder caught in the fracture lines.",
+    "stormglass_amulet_t6": "A cracked glass pendant with thunder caught in the fracture lines.",
+    "verdant_amulet_t1": "A green pendant that hums when roots, ore, or hidden things are near.",
+    "verdant_amulet_t2": "A green pendant that hums when roots, ore, or hidden things are near.",
+    "verdant_amulet_t3": "A green pendant that hums when roots, ore, or hidden things are near.",
+    "verdant_amulet_t4": "A green pendant that hums when roots, ore, or hidden things are near.",
+    "verdant_amulet_t5": "A green pendant that hums when roots, ore, or hidden things are near.",
+    "verdant_amulet_t6": "A green pendant that hums when roots, ore, or hidden things are near.",
+    "nullstone_amulet_t1": "A dull stone charm that makes danger feel slightly less certain.",
+    "nullstone_amulet_t2": "A dull stone charm that makes danger feel slightly less certain.",
+    "nullstone_amulet_t3": "A dull stone charm that makes danger feel slightly less certain.",
+    "nullstone_amulet_t4": "A dull stone charm that makes danger feel slightly less certain.",
+    "nullstone_amulet_t5": "A dull stone charm that makes danger feel slightly less certain.",
+    "nullstone_amulet_t6": "A dull stone charm that makes danger feel slightly less certain.",
+    "cloth_hood_t1": "Common Cloth Hood made to turn a clean hit into a survivable mistake.",
+    "cloth_hood_t2": "Uncommon Cloth Hood made to turn a clean hit into a survivable mistake.",
+    "cloth_hood_t3": "Rare Cloth Hood made to turn a clean hit into a survivable mistake.",
+    "cloth_hood_t4": "Epic Cloth Hood made to turn a clean hit into a survivable mistake.",
+    "cloth_hood_t5": "Legendary Cloth Hood made to turn a clean hit into a survivable mistake.",
+    "cloth_hood_t6": "Primordial Cloth Hood made to turn a clean hit into a survivable mistake.",
+    "leather_helmet_t1": "Common Leather Helmet made to turn a clean hit into a survivable mistake.",
+    "leather_helmet_t2": "Uncommon Leather Helmet made to turn a clean hit into a survivable mistake.",
+    "leather_helmet_t3": "Rare Leather Helmet made to turn a clean hit into a survivable mistake.",
+    "leather_helmet_t4": "Epic Leather Helmet made to turn a clean hit into a survivable mistake.",
+    "leather_helmet_t5": "Legendary Leather Helmet made to turn a clean hit into a survivable mistake.",
+    "leather_helmet_t6": "Primordial Leather Helmet made to turn a clean hit into a survivable mistake.",
+    "mail_coif_t1": "Common Mail Coif made to turn a clean hit into a survivable mistake.",
+    "mail_coif_t2": "Uncommon Mail Coif made to turn a clean hit into a survivable mistake.",
+    "mail_coif_t3": "Rare Mail Coif made to turn a clean hit into a survivable mistake.",
+    "mail_coif_t4": "Epic Mail Coif made to turn a clean hit into a survivable mistake.",
+    "mail_coif_t5": "Legendary Mail Coif made to turn a clean hit into a survivable mistake.",
+    "mail_coif_t6": "Primordial Mail Coif made to turn a clean hit into a survivable mistake.",
+    "plate_helmet_t1": "Common Plate Helmet made to turn a clean hit into a survivable mistake.",
+    "plate_helmet_t2": "Uncommon Plate Helmet made to turn a clean hit into a survivable mistake.",
+    "plate_helmet_t3": "Rare Plate Helmet made to turn a clean hit into a survivable mistake.",
+    "plate_helmet_t4": "Epic Plate Helmet made to turn a clean hit into a survivable mistake.",
+    "plate_helmet_t5": "Legendary Plate Helmet made to turn a clean hit into a survivable mistake.",
+    "plate_helmet_t6": "Primordial Plate Helmet made to turn a clean hit into a survivable mistake.",
+    "cloth_robe_t1": "Common Cloth Robe made to turn a clean hit into a survivable mistake.",
+    "cloth_robe_t2": "Uncommon Cloth Robe made to turn a clean hit into a survivable mistake.",
+    "cloth_robe_t3": "Rare Cloth Robe made to turn a clean hit into a survivable mistake.",
+    "cloth_robe_t4": "Epic Cloth Robe made to turn a clean hit into a survivable mistake.",
+    "cloth_robe_t5": "Legendary Cloth Robe made to turn a clean hit into a survivable mistake.",
+    "cloth_robe_t6": "Primordial Cloth Robe made to turn a clean hit into a survivable mistake.",
+    "leather_tunic_t1": "Common Leather Tunic made to turn a clean hit into a survivable mistake.",
+    "leather_tunic_t2": "Uncommon Leather Tunic made to turn a clean hit into a survivable mistake.",
+    "leather_tunic_t3": "Rare Leather Tunic made to turn a clean hit into a survivable mistake.",
+    "leather_tunic_t4": "Epic Leather Tunic made to turn a clean hit into a survivable mistake.",
+    "leather_tunic_t5": "Legendary Leather Tunic made to turn a clean hit into a survivable mistake.",
+    "leather_tunic_t6": "Primordial Leather Tunic made to turn a clean hit into a survivable mistake.",
+    "mail_hauberk_t1": "Common Mail Hauberk made to turn a clean hit into a survivable mistake.",
+    "mail_hauberk_t2": "Uncommon Mail Hauberk made to turn a clean hit into a survivable mistake.",
+    "mail_hauberk_t3": "Rare Mail Hauberk made to turn a clean hit into a survivable mistake.",
+    "mail_hauberk_t4": "Epic Mail Hauberk made to turn a clean hit into a survivable mistake.",
+    "mail_hauberk_t5": "Legendary Mail Hauberk made to turn a clean hit into a survivable mistake.",
+    "mail_hauberk_t6": "Primordial Mail Hauberk made to turn a clean hit into a survivable mistake.",
+    "plate_chestplate_t1": "Common Plate Chestplate made to turn a clean hit into a survivable mistake.",
+    "plate_chestplate_t2": "Uncommon Plate Chestplate made to turn a clean hit into a survivable mistake.",
+    "plate_chestplate_t3": "Rare Plate Chestplate made to turn a clean hit into a survivable mistake.",
+    "plate_chestplate_t4": "Epic Plate Chestplate made to turn a clean hit into a survivable mistake.",
+    "plate_chestplate_t5": "Legendary Plate Chestplate made to turn a clean hit into a survivable mistake.",
+    "plate_chestplate_t6": "Primordial Plate Chestplate made to turn a clean hit into a survivable mistake.",
+    "cloth_pants_t1": "Common Cloth Pants made to turn a clean hit into a survivable mistake.",
+    "cloth_pants_t2": "Uncommon Cloth Pants made to turn a clean hit into a survivable mistake.",
+    "cloth_pants_t3": "Rare Cloth Pants made to turn a clean hit into a survivable mistake.",
+    "cloth_pants_t4": "Epic Cloth Pants made to turn a clean hit into a survivable mistake.",
+    "cloth_pants_t5": "Legendary Cloth Pants made to turn a clean hit into a survivable mistake.",
+    "cloth_pants_t6": "Primordial Cloth Pants made to turn a clean hit into a survivable mistake.",
+    "leather_pants_t1": "Common Leather Pants made to turn a clean hit into a survivable mistake.",
+    "leather_pants_t2": "Uncommon Leather Pants made to turn a clean hit into a survivable mistake.",
+    "leather_pants_t3": "Rare Leather Pants made to turn a clean hit into a survivable mistake.",
+    "leather_pants_t4": "Epic Leather Pants made to turn a clean hit into a survivable mistake.",
+    "leather_pants_t5": "Legendary Leather Pants made to turn a clean hit into a survivable mistake.",
+    "leather_pants_t6": "Primordial Leather Pants made to turn a clean hit into a survivable mistake.",
+    "mail_leggings_t1": "Common Mail Leggings made to turn a clean hit into a survivable mistake.",
+    "mail_leggings_t2": "Uncommon Mail Leggings made to turn a clean hit into a survivable mistake.",
+    "mail_leggings_t3": "Rare Mail Leggings made to turn a clean hit into a survivable mistake.",
+    "mail_leggings_t4": "Epic Mail Leggings made to turn a clean hit into a survivable mistake.",
+    "mail_leggings_t5": "Legendary Mail Leggings made to turn a clean hit into a survivable mistake.",
+    "mail_leggings_t6": "Primordial Mail Leggings made to turn a clean hit into a survivable mistake.",
+    "plate_leggings_t1": "Common Plate Leggings made to turn a clean hit into a survivable mistake.",
+    "plate_leggings_t2": "Uncommon Plate Leggings made to turn a clean hit into a survivable mistake.",
+    "plate_leggings_t3": "Rare Plate Leggings made to turn a clean hit into a survivable mistake.",
+    "plate_leggings_t4": "Epic Plate Leggings made to turn a clean hit into a survivable mistake.",
+    "plate_leggings_t5": "Legendary Plate Leggings made to turn a clean hit into a survivable mistake.",
+    "plate_leggings_t6": "Primordial Plate Leggings made to turn a clean hit into a survivable mistake.",
+    "cloth_shoes_t1": "Common Cloth Shoes made to turn a clean hit into a survivable mistake.",
+    "cloth_shoes_t2": "Uncommon Cloth Shoes made to turn a clean hit into a survivable mistake.",
+    "cloth_shoes_t3": "Rare Cloth Shoes made to turn a clean hit into a survivable mistake.",
+    "cloth_shoes_t4": "Epic Cloth Shoes made to turn a clean hit into a survivable mistake.",
+    "cloth_shoes_t5": "Legendary Cloth Shoes made to turn a clean hit into a survivable mistake.",
+    "cloth_shoes_t6": "Primordial Cloth Shoes made to turn a clean hit into a survivable mistake.",
+    "leather_boots_t1": "Common Leather Boots made to turn a clean hit into a survivable mistake.",
+    "leather_boots_t2": "Uncommon Leather Boots made to turn a clean hit into a survivable mistake.",
+    "leather_boots_t3": "Rare Leather Boots made to turn a clean hit into a survivable mistake.",
+    "leather_boots_t4": "Epic Leather Boots made to turn a clean hit into a survivable mistake.",
+    "leather_boots_t5": "Legendary Leather Boots made to turn a clean hit into a survivable mistake.",
+    "leather_boots_t6": "Primordial Leather Boots made to turn a clean hit into a survivable mistake.",
+    "mail_boots_t1": "Common Mail Boots made to turn a clean hit into a survivable mistake.",
+    "mail_boots_t2": "Uncommon Mail Boots made to turn a clean hit into a survivable mistake.",
+    "mail_boots_t3": "Rare Mail Boots made to turn a clean hit into a survivable mistake.",
+    "mail_boots_t4": "Epic Mail Boots made to turn a clean hit into a survivable mistake.",
+    "mail_boots_t5": "Legendary Mail Boots made to turn a clean hit into a survivable mistake.",
+    "mail_boots_t6": "Primordial Mail Boots made to turn a clean hit into a survivable mistake.",
+    "plate_boots_t1": "Common Plate Boots made to turn a clean hit into a survivable mistake.",
+    "plate_boots_t2": "Uncommon Plate Boots made to turn a clean hit into a survivable mistake.",
+    "plate_boots_t3": "Rare Plate Boots made to turn a clean hit into a survivable mistake.",
+    "plate_boots_t4": "Epic Plate Boots made to turn a clean hit into a survivable mistake.",
+    "plate_boots_t5": "Legendary Plate Boots made to turn a clean hit into a survivable mistake.",
+    "plate_boots_t6": "Primordial Plate Boots made to turn a clean hit into a survivable mistake.",
+    "aspis_t1": "A small shield that turns panic into a slightly better angle.",
+    "aspis_t2": "A practiced aspis, quick enough to meet trouble halfway.",
+    "aspis_t3": "A balanced aspis that makes close calls look intentional.",
+    "aspis_t4": "A light shield with a stubborn habit of being exactly where steel lands.",
+    "aspis_t5": "A compact shield that moves like it already heard the attack coming.",
+    "aspis_t6": "A first-age aspis, small only because old power never needed to boast.",
+    "round_shield_t1": "A broad round shield with enough wood and nerve to matter.",
+    "round_shield_t2": "A reinforced round shield that prefers clean blocks to brave speeches.",
+    "round_shield_t3": "A round shield with a center boss polished by repeated bad news.",
+    "round_shield_t4": "A shield that rolls force away as if impact is only a suggestion.",
+    "round_shield_t5": "A round shield famous for ending arguments before they reach flesh.",
+    "round_shield_t6": "A circular relic of the first defenders, worn smooth by ancient wars.",
+    "kite_shield_t1": "A long shield shaped to guard the parts people remember missing.",
+    "kite_shield_t2": "A kite shield that keeps its bearer upright through awkward decisions.",
+    "kite_shield_t3": "A careful shield with enough length to make lunges reconsider.",
+    "kite_shield_t4": "A kite shield that draws attacks down into the dirt where they belong.",
+    "kite_shield_t5": "A heraldic shield that has outlived enough banners to stop caring.",
+    "kite_shield_t6": "A shield from the first shield-wall, still remembering every impact.",
+    "tower_shield_t1": "A tall shield for people who prefer carrying their own wall.",
+    "tower_shield_t2": "A braced tower shield that makes narrow paths feel negotiable.",
+    "tower_shield_t3": "A tower shield that turns a single fighter into a difficult doorway.",
+    "tower_shield_t4": "A towering slab that accepts violence and files it under weather.",
+    "tower_shield_t5": "A shield so trusted that old soldiers salute the dents.",
+    "tower_shield_t6": "A first-wall remnant, massive enough to make danger choose another route."
+  },
+  "effects": {
+    "guard_cut_t1": [
+      "guard_cut"
+    ],
+    "guard_cut_t2": [
+      "guard_cut"
+    ],
+    "guard_cut_t3": [
+      "guard_cut"
+    ],
+    "guard_cut_t4": [
+      "guard_cut"
+    ],
+    "guard_cut_t5": [
+      "guard_cut"
+    ],
+    "guard_cut_t6": [
+      "guard_cut"
+    ],
+    "poisoned_cut_t1": [
+      "poison_stack"
+    ],
+    "poisoned_cut_t2": [
+      "poison_stack"
+    ],
+    "poisoned_cut_t3": [
+      "poison_stack"
+    ],
+    "poisoned_cut_t4": [
+      "poison_stack"
+    ],
+    "poisoned_cut_t5": [
+      "poison_stack"
+    ],
+    "poisoned_cut_t6": [
+      "poison_stack"
+    ],
+    "auto_attack_longsword_t1": [
+      "measured_swing",
+      "execution_window"
+    ],
+    "auto_attack_longsword_t2": [
+      "measured_swing",
+      "execution_window"
+    ],
+    "auto_attack_longsword_t3": [
+      "measured_swing",
+      "execution_window"
+    ],
+    "auto_attack_longsword_t4": [
+      "measured_swing",
+      "execution_window"
+    ],
+    "auto_attack_longsword_t5": [
+      "measured_swing",
+      "execution_window"
+    ],
+    "auto_attack_longsword_t6": [
+      "measured_swing",
+      "execution_window"
+    ],
+    "auto_attack_scimitar_t1": [
+      "bleed"
+    ],
+    "auto_attack_scimitar_t2": [
+      "bleed"
+    ],
+    "auto_attack_scimitar_t3": [
+      "bleed"
+    ],
+    "auto_attack_scimitar_t4": [
+      "bleed"
+    ],
+    "auto_attack_scimitar_t5": [
+      "bleed"
+    ],
+    "auto_attack_scimitar_t6": [
+      "bleed"
+    ],
+    "rattle_t1": [
+      "rattled"
+    ],
+    "rattle_t2": [
+      "rattled"
+    ],
+    "rattle_t3": [
+      "rattled"
+    ],
+    "rattle_t4": [
+      "rattled"
+    ],
+    "rattle_t5": [
+      "rattled"
+    ],
+    "rattle_t6": [
+      "rattled"
+    ],
+    "curse_t1": [
+      "curse_dot"
+    ],
+    "curse_t2": [
+      "curse_dot"
+    ],
+    "curse_t3": [
+      "curse_dot"
+    ],
+    "curse_t4": [
+      "curse_dot"
+    ],
+    "curse_t5": [
+      "curse_dot"
+    ],
+    "curse_t6": [
+      "curse_dot"
+    ],
+    "kindle_t1": [
+      "burn"
+    ],
+    "kindle_t2": [
+      "burn"
+    ],
+    "kindle_t3": [
+      "burn"
+    ],
+    "kindle_t4": [
+      "burn"
+    ],
+    "kindle_t5": [
+      "burn"
+    ],
+    "kindle_t6": [
+      "burn"
+    ],
+    "auto_attack_s_staff_t1": [
+      "chilled"
+    ],
+    "auto_attack_s_staff_t2": [
+      "chilled"
+    ],
+    "auto_attack_s_staff_t3": [
+      "chilled"
+    ],
+    "auto_attack_s_staff_t4": [
+      "chilled"
+    ],
+    "auto_attack_s_staff_t5": [
+      "chilled"
+    ],
+    "auto_attack_s_staff_t6": [
+      "chilled"
+    ],
+    "auto_attack_great_bow_t1": [
+      "trained_shot"
+    ],
+    "auto_attack_great_bow_t2": [
+      "trained_shot"
+    ],
+    "auto_attack_great_bow_t3": [
+      "trained_shot"
+    ],
+    "auto_attack_great_bow_t4": [
+      "trained_shot"
+    ],
+    "auto_attack_great_bow_t5": [
+      "trained_shot"
+    ],
+    "auto_attack_great_bow_t6": [
+      "trained_shot"
+    ],
+    "auto_attack_recurve_bow_t1": [
+      "disrupt"
+    ],
+    "auto_attack_recurve_bow_t2": [
+      "disrupt"
+    ],
+    "auto_attack_recurve_bow_t3": [
+      "disrupt"
+    ],
+    "auto_attack_recurve_bow_t4": [
+      "disrupt"
+    ],
+    "auto_attack_recurve_bow_t5": [
+      "disrupt"
+    ],
+    "auto_attack_recurve_bow_t6": [
+      "disrupt"
+    ],
+    "life_fracture_t1": [
+      "life_decay"
+    ],
+    "life_fracture_t2": [
+      "life_decay"
+    ],
+    "life_fracture_t3": [
+      "life_decay"
+    ],
+    "life_fracture_t4": [
+      "life_decay"
+    ],
+    "life_fracture_t5": [
+      "life_decay"
+    ],
+    "life_fracture_t6": [
+      "life_decay"
+    ],
+    "firebolt_t1": [
+      "burn"
+    ],
+    "firebolt_t2": [
+      "burn"
+    ],
+    "firebolt_t3": [
+      "burn"
+    ],
+    "firebolt_t4": [
+      "burn"
+    ],
+    "firebolt_t5": [
+      "burn"
+    ],
+    "firebolt_t6": [
+      "burn"
+    ],
+    "impale_t1": [
+      "impale_slow"
+    ],
+    "impale_t2": [
+      "impale_slow"
+    ],
+    "impale_t3": [
+      "impale_slow"
+    ],
+    "impale_t4": [
+      "impale_slow"
+    ],
+    "impale_t5": [
+      "impale_slow"
+    ],
+    "impale_t6": [
+      "impale_slow"
+    ],
+    "waraxe_blood_rush_t1": [
+      "blood_rush"
+    ],
+    "waraxe_blood_rush_t2": [
+      "blood_rush"
+    ],
+    "waraxe_blood_rush_t3": [
+      "blood_rush"
+    ],
+    "waraxe_blood_rush_t4": [
+      "blood_rush"
+    ],
+    "waraxe_blood_rush_t5": [
+      "blood_rush"
+    ],
+    "waraxe_blood_rush_t6": [
+      "blood_rush"
+    ],
+    "rend_t1": [
+      "guard_cut",
+      "torn_guard"
+    ],
+    "rend_t2": [
+      "guard_cut",
+      "torn_guard"
+    ],
+    "rend_t3": [
+      "guard_cut",
+      "torn_guard"
+    ],
+    "rend_t4": [
+      "guard_cut",
+      "torn_guard"
+    ],
+    "rend_t5": [
+      "guard_cut",
+      "torn_guard"
+    ],
+    "rend_t6": [
+      "guard_cut",
+      "torn_guard"
+    ],
+    "flurry_t1": [
+      "flow"
+    ],
+    "flurry_t2": [
+      "flow"
+    ],
+    "flurry_t3": [
+      "flow"
+    ],
+    "flurry_t4": [
+      "flow"
+    ],
+    "flurry_t5": [
+      "flow"
+    ],
+    "flurry_t6": [
+      "flow"
+    ],
+    "execute_t1": [
+      "execution_window"
+    ],
+    "execute_t2": [
+      "execution_window"
+    ],
+    "execute_t3": [
+      "execution_window"
+    ],
+    "execute_t4": [
+      "execution_window"
+    ],
+    "execute_t5": [
+      "execution_window"
+    ],
+    "execute_t6": [
+      "execution_window"
+    ],
+    "gouge_t1": [
+      "deep_wound"
+    ],
+    "gouge_t2": [
+      "deep_wound"
+    ],
+    "gouge_t3": [
+      "deep_wound"
+    ],
+    "gouge_t4": [
+      "deep_wound"
+    ],
+    "gouge_t5": [
+      "deep_wound"
+    ],
+    "gouge_t6": [
+      "deep_wound"
+    ],
+    "shatter_t1": [
+      "shattered_defense"
+    ],
+    "shatter_t2": [
+      "shattered_defense"
+    ],
+    "shatter_t3": [
+      "shattered_defense"
+    ],
+    "shatter_t4": [
+      "shattered_defense"
+    ],
+    "shatter_t5": [
+      "shattered_defense"
+    ],
+    "shatter_t6": [
+      "shattered_defense"
+    ],
+    "bonk_t1": [
+      "rattled",
+      "silenced"
+    ],
+    "bonk_t2": [
+      "rattled",
+      "silenced"
+    ],
+    "bonk_t3": [
+      "rattled",
+      "silenced"
+    ],
+    "bonk_t4": [
+      "rattled",
+      "silenced"
+    ],
+    "bonk_t5": [
+      "rattled",
+      "silenced"
+    ],
+    "bonk_t6": [
+      "rattled",
+      "silenced"
+    ],
+    "harvest_t1": [
+      "harvest_heal"
+    ],
+    "harvest_t2": [
+      "harvest_heal"
+    ],
+    "harvest_t3": [
+      "harvest_heal"
+    ],
+    "harvest_t4": [
+      "harvest_heal"
+    ],
+    "harvest_t5": [
+      "harvest_heal"
+    ],
+    "harvest_t6": [
+      "harvest_heal"
+    ],
+    "dstaff_entangling_roots_t1": [
+      "chilled",
+      "nature_root",
+      "druid_regen"
+    ],
+    "dstaff_entangling_roots_t2": [
+      "chilled",
+      "nature_root",
+      "druid_regen"
+    ],
+    "dstaff_entangling_roots_t3": [
+      "chilled",
+      "nature_root",
+      "druid_regen"
+    ],
+    "dstaff_entangling_roots_t4": [
+      "chilled",
+      "nature_root",
+      "druid_regen"
+    ],
+    "dstaff_entangling_roots_t5": [
+      "chilled",
+      "nature_root",
+      "druid_regen"
+    ],
+    "dstaff_entangling_roots_t6": [
+      "chilled",
+      "nature_root",
+      "druid_regen"
+    ],
+    "gbow_confident_shot_t1": [
+      "trained_shot",
+      "confident_shot"
+    ],
+    "gbow_confident_shot_t2": [
+      "trained_shot",
+      "confident_shot"
+    ],
+    "gbow_confident_shot_t3": [
+      "trained_shot",
+      "confident_shot"
+    ],
+    "gbow_confident_shot_t4": [
+      "trained_shot",
+      "confident_shot"
+    ],
+    "gbow_confident_shot_t5": [
+      "trained_shot",
+      "confident_shot"
+    ],
+    "gbow_confident_shot_t6": [
+      "trained_shot",
+      "confident_shot"
+    ],
+    "rbow_silencing_arrow_t1": [
+      "disrupt",
+      "silenced"
+    ],
+    "rbow_silencing_arrow_t2": [
+      "disrupt",
+      "silenced"
+    ],
+    "rbow_silencing_arrow_t3": [
+      "disrupt",
+      "silenced"
+    ],
+    "rbow_silencing_arrow_t4": [
+      "disrupt",
+      "silenced"
+    ],
+    "rbow_silencing_arrow_t5": [
+      "disrupt",
+      "silenced"
+    ],
+    "rbow_silencing_arrow_t6": [
+      "disrupt",
+      "silenced"
+    ],
+    "aspis_shield_slam_t1": [
+      "aspis_stun"
+    ],
+    "aspis_shield_slam_t2": [
+      "aspis_stun"
+    ],
+    "aspis_shield_slam_t3": [
+      "aspis_stun"
+    ],
+    "aspis_shield_slam_t4": [
+      "aspis_stun"
+    ],
+    "aspis_shield_slam_t5": [
+      "aspis_stun"
+    ],
+    "aspis_shield_slam_t6": [
+      "aspis_stun"
+    ],
+    "kite_guarded_advance_t1": [
+      "kite_guard"
+    ],
+    "kite_guarded_advance_t2": [
+      "kite_guard"
+    ],
+    "kite_guarded_advance_t3": [
+      "kite_guard"
+    ],
+    "kite_guarded_advance_t4": [
+      "kite_guard"
+    ],
+    "kite_guarded_advance_t5": [
+      "kite_guard"
+    ],
+    "kite_guarded_advance_t6": [
+      "kite_guard"
+    ],
+    "tower_wall_t1": [
+      "tower_wall",
+      "tower_bubble",
+      "displacement_immune"
+    ],
+    "tower_wall_t2": [
+      "tower_wall",
+      "tower_bubble",
+      "displacement_immune"
+    ],
+    "tower_wall_t3": [
+      "tower_wall",
+      "tower_bubble",
+      "displacement_immune"
+    ],
+    "tower_wall_t4": [
+      "tower_wall",
+      "tower_bubble",
+      "displacement_immune"
+    ],
+    "tower_wall_t5": [
+      "tower_wall",
+      "tower_bubble",
+      "displacement_immune"
+    ],
+    "tower_wall_t6": [
+      "tower_wall",
+      "tower_bubble",
+      "displacement_immune"
+    ],
+    "round_bash_t1": [
+      "timed_block",
+      "counter_strike"
+    ],
+    "round_bash_t2": [
+      "timed_block",
+      "counter_strike"
+    ],
+    "round_bash_t3": [
+      "timed_block",
+      "counter_strike"
+    ],
+    "round_bash_t4": [
+      "timed_block",
+      "counter_strike"
+    ],
+    "round_bash_t5": [
+      "timed_block",
+      "counter_strike"
+    ],
+    "round_bash_t6": [
+      "timed_block",
+      "counter_strike"
+    ],
+    "chood_focus_t1": [
+      "focus_attack_power",
+      "focus_skill_power"
+    ],
+    "chood_focus_t2": [
+      "focus_attack_power",
+      "focus_skill_power"
+    ],
+    "chood_focus_t3": [
+      "focus_attack_power",
+      "focus_skill_power"
+    ],
+    "chood_focus_t4": [
+      "focus_attack_power",
+      "focus_skill_power"
+    ],
+    "chood_focus_t5": [
+      "focus_attack_power",
+      "focus_skill_power"
+    ],
+    "chood_focus_t6": [
+      "focus_attack_power",
+      "focus_skill_power"
+    ],
+    "lhelmet_hunters_speed_t1": [
+      "hunters_speed"
+    ],
+    "lhelmet_hunters_speed_t2": [
+      "hunters_speed"
+    ],
+    "lhelmet_hunters_speed_t3": [
+      "hunters_speed"
+    ],
+    "lhelmet_hunters_speed_t4": [
+      "hunters_speed"
+    ],
+    "lhelmet_hunters_speed_t5": [
+      "hunters_speed"
+    ],
+    "lhelmet_hunters_speed_t6": [
+      "hunters_speed"
+    ],
+    "phelmet_iron_will_t1": [
+      "iron_will",
+      "iron_will_cc_guard"
+    ],
+    "phelmet_iron_will_t2": [
+      "iron_will",
+      "iron_will_cc_guard"
+    ],
+    "phelmet_iron_will_t3": [
+      "iron_will",
+      "iron_will_cc_guard"
+    ],
+    "phelmet_iron_will_t4": [
+      "iron_will",
+      "iron_will_cc_guard"
+    ],
+    "phelmet_iron_will_t5": [
+      "iron_will",
+      "iron_will_cc_guard"
+    ],
+    "phelmet_iron_will_t6": [
+      "iron_will",
+      "iron_will_cc_guard"
+    ],
+    "pants_haste_t1": [
+      "touch_of_nature",
+      "cooldown_focus"
+    ],
+    "pants_haste_t2": [
+      "touch_of_nature",
+      "cooldown_focus"
+    ],
+    "pants_haste_t3": [
+      "touch_of_nature",
+      "cooldown_focus"
+    ],
+    "pants_haste_t4": [
+      "touch_of_nature",
+      "cooldown_focus"
+    ],
+    "pants_haste_t5": [
+      "touch_of_nature",
+      "cooldown_focus"
+    ],
+    "pants_haste_t6": [
+      "touch_of_nature",
+      "cooldown_focus"
+    ],
+    "life_charge_t1": [
+      "lifesteal"
+    ],
+    "life_charge_t2": [
+      "lifesteal"
+    ],
+    "life_charge_t3": [
+      "lifesteal"
+    ],
+    "life_charge_t4": [
+      "lifesteal"
+    ],
+    "life_charge_t5": [
+      "lifesteal"
+    ],
+    "life_charge_t6": [
+      "lifesteal"
+    ],
+    "shoes_blink_t1": [
+      "blink_focus"
+    ],
+    "shoes_blink_t2": [
+      "blink_focus"
+    ],
+    "shoes_blink_t3": [
+      "blink_focus"
+    ],
+    "shoes_blink_t4": [
+      "blink_focus"
+    ],
+    "shoes_blink_t5": [
+      "blink_focus"
+    ],
+    "shoes_blink_t6": [
+      "blink_focus"
+    ],
+    "pboots_charge_t1": [
+      "ramp_run"
+    ],
+    "pboots_charge_t2": [
+      "ramp_run"
+    ],
+    "pboots_charge_t3": [
+      "ramp_run"
+    ],
+    "pboots_charge_t4": [
+      "ramp_run"
+    ],
+    "pboots_charge_t5": [
+      "ramp_run"
+    ],
+    "pboots_charge_t6": [
+      "ramp_run"
+    ],
+    "leggings_kick_t1": [
+      "patch_up_shield"
+    ],
+    "leggings_kick_t2": [
+      "patch_up_shield"
+    ],
+    "leggings_kick_t3": [
+      "patch_up_shield"
+    ],
+    "leggings_kick_t4": [
+      "patch_up_shield"
+    ],
+    "leggings_kick_t5": [
+      "patch_up_shield"
+    ],
+    "leggings_kick_t6": [
+      "patch_up_shield"
+    ],
+    "pleggings_brace_t1": [
+      "bulwark_shield"
+    ],
+    "pleggings_brace_t2": [
+      "bulwark_shield"
+    ],
+    "pleggings_brace_t3": [
+      "bulwark_shield"
+    ],
+    "pleggings_brace_t4": [
+      "bulwark_shield"
+    ],
+    "pleggings_brace_t5": [
+      "bulwark_shield"
+    ],
+    "pleggings_brace_t6": [
+      "bulwark_shield"
+    ],
+    "tunic_vanish_t1": [
+      "stealth"
+    ],
+    "tunic_vanish_t2": [
+      "stealth"
+    ],
+    "tunic_vanish_t3": [
+      "stealth"
+    ],
+    "tunic_vanish_t4": [
+      "stealth"
+    ],
+    "tunic_vanish_t5": [
+      "stealth"
+    ],
+    "tunic_vanish_t6": [
+      "stealth"
+    ],
+    "mail_hauberk_revenge_t1": [
+      "revenge_stack"
+    ],
+    "mail_hauberk_revenge_t2": [
+      "revenge_stack"
+    ],
+    "mail_hauberk_revenge_t3": [
+      "revenge_stack"
+    ],
+    "mail_hauberk_revenge_t4": [
+      "revenge_stack"
+    ],
+    "mail_hauberk_revenge_t5": [
+      "revenge_stack"
+    ],
+    "mail_hauberk_revenge_t6": [
+      "revenge_stack"
+    ],
+    "plate_chestplate_guardian_t1": [
+      "guardian_shield",
+      "interrupt_guard"
+    ],
+    "plate_chestplate_guardian_t2": [
+      "guardian_shield",
+      "interrupt_guard"
+    ],
+    "plate_chestplate_guardian_t3": [
+      "guardian_shield",
+      "interrupt_guard"
+    ],
+    "plate_chestplate_guardian_t4": [
+      "guardian_shield",
+      "interrupt_guard"
+    ],
+    "plate_chestplate_guardian_t5": [
+      "guardian_shield",
+      "interrupt_guard"
+    ],
+    "plate_chestplate_guardian_t6": [
+      "guardian_shield",
+      "interrupt_guard"
+    ],
+    "mboots_run_away_t1": [
+      "run_away"
+    ],
+    "mboots_run_away_t2": [
+      "run_away"
+    ],
+    "mboots_run_away_t3": [
+      "run_away"
+    ],
+    "mboots_run_away_t4": [
+      "run_away"
+    ],
+    "mboots_run_away_t5": [
+      "run_away"
+    ],
+    "mboots_run_away_t6": [
+      "run_away"
+    ]
+  }
+}

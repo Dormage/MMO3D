@@ -1,0 +1,12 @@
+Blender 5.3.0 (hash 02f0899d78e3 built 2026-11-10 01:31:18)
+00:14.489  render           | Saved: '/home/dormage/code/MMO3D2/_dragon_lair/loft_3q.png'
+00:17.161  render           | Saved: '/home/dormage/code/MMO3D2/_dragon_lair/loft_side.png'
+00:19.751  render           | Saved: '/home/dormage/code/MMO3D2/_dragon_lair/loft_front.png'
+00:22.234  render           | Saved: '/home/dormage/code/MMO3D2/_dragon_lair/loft_head.png'
+00:24.439  render           | Saved: '/home/dormage/code/MMO3D2/_dragon_lair/loft_top.png'
+PRE verts 11794 faces 13312
+REMESH verts 318394 faces 318388 tris 636776
+FINAL verts 120993 tris 241974
+JAW verts 9582 tris 19160
+
+Blender quit

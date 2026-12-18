@@ -1,0 +1,139 @@
+00:00.801  blend            | Read blend: "/home/dormage/code/MMO3D2/_dragon_lair/sintel_dragon/DRAGO001.blend"
+00:00.863  blend.doversion  | WARNING Region type 9 missing in space type "Userpref" (id: 19) - removing region
+00:00.863  blend.doversion  | WARNING Region type 9 missing in space type "Userpref" (id: 19) - removing region
+00:00.863  blend.doversion  | WARNING Region type 9 missing in space type "Userpref" (id: 19) - removing region
+00:00.863  blend.doversion  | WARNING Region type 9 missing in space type "Userpref" (id: 19) - removing region
+00:00.863  blend.doversion  | WARNING Region type 9 missing in space type "Userpref" (id: 19) - removing region
+00:00.863  blend.doversion  | WARNING Region type 9 missing in space type "Userpref" (id: 19) - removing region
+00:00.863  blend.doversion  | WARNING Region type 9 missing in space type "Userpref" (id: 19) - removing region
+00:00.863  blend.doversion  | WARNING Region type 9 missing in space type "Userpref" (id: 19) - removing region
+00:00.867  geom.customdata  | ERROR Failed to read CDMDisps layer from /home/dormage/code/MMO3D2/_dragon_lair/sintel_dragon/sculpt_data/dragon_adult.btx.
+00:00.882  depsgraph        | WARNING Dependency cycle detected:
+                            |   MAmain_whole/MATERIAL_UPDATE() depends on
+                            |   NTShader Nodetree/NTREE_OUTPUT() via 'Material's NTree'
+                            |   MAmain_whole/MATERIAL_UPDATE() via 'Material -> Node'
+                            | 
+00:00.882  depsgraph        | WARNING Detected 1 dependency cycles
+00:00.886  anim.driver      | WARNING Invalid driver on Key 'Key.003' - keys["MOUTH-corner_in.R"].value[0]
+00:00.887  anim.driver      | WARNING Invalid driver on Key 'Key.003' - keys["MOUTH-corner_bk.R"].value[0]
+00:00.887  anim.driver      | WARNING Invalid driver on Key 'Key.003' - keys["MOUTH-corner_in.L"].value[0]
+00:00.887  anim.driver      | WARNING Invalid driver on Key 'Key.003' - keys["MOUTH-corner_bk.L"].value[0]
+00:00.887  anim.driver      | WARNING Invalid driver on Key 'Key.003' - keys["MOUTH-corner_dn.R"].value[0]
+00:00.887  anim.driver      | WARNING Invalid driver on Key 'Key.003' - keys["MOUTH-corner_up.R"].value[0]
+00:00.887  anim.driver      | WARNING Invalid driver on Key 'Key.003' - keys["MOUTH-corner_dn.L"].value[0]
+00:00.887  anim.driver      | WARNING Invalid driver on Key 'Key.003' - keys["MOUTH-corner_up.L"].value[0]
+00:00.887  anim.driver      | WARNING Invalid driver on Key 'Key.003' - keys["NASAL-sneer.R"].value[0]
+00:00.887  anim.driver      | WARNING Invalid driver on Key 'Key.003' - keys["NASAL-sneer.L"].value[0]
+00:00.887  anim.driver      | WARNING Invalid driver on Key 'Key.003' - keys["BROW-sad.R"].value[0]
+00:00.887  anim.driver      | WARNING Invalid driver on Key 'Key.003' - keys["BROW-sad.L"].value[0]
+00:00.887  anim.driver      | WARNING Invalid driver on Key 'Key.003' - keys["BROW-mad.R"].value[0]
+00:00.887  anim.driver      | WARNING Invalid driver on Key 'Key.003' - keys["BROW-mad.L"].value[0]
+00:00.887  anim.driver      | WARNING Invalid driver on Key 'Key.003' - keys["BROW-surp.R"].value[0]
+00:00.887  anim.driver      | WARNING Invalid driver on Key 'Key.003' - keys["BROW-surp.L"].value[0]
+00:00.887  anim.driver      | WARNING Invalid driver on Key 'Key.003' - keys["NASAL-flare.R"].value[0]
+00:00.887  anim.driver      | WARNING Invalid driver on Key 'Key.003' - keys["NASAL-flare.L"].value[0]
+00:00.887  anim.driver      | WARNING Invalid driver on Key 'Key.003' - keys["COR-shoulder.R"].value[0]
+00:00.887  anim.driver      | WARNING Invalid driver on Key 'Key.003' - keys["COR-shoulder.L"].value[0]
+00:00.887  anim.driver      | WARNING Invalid driver on Key 'Key.003' - keys["COR-chest.R"].value[0]
+00:00.887  anim.driver      | WARNING Invalid driver on Key 'Key.003' - keys["COR-chest.L"].value[0]
+00:00.902  depsgraph        | WARNING Dependency cycle detected:
+                            |   MAmain_whole/MATERIAL_UPDATE() depends on
+                            |   NTShader Nodetree/NTREE_OUTPUT() via 'Material's NTree'
+                            |   MAmain_whole/MATERIAL_UPDATE() via 'Material -> Node'
+                            | 
+00:00.902  depsgraph        | WARNING Detected 1 dependency cycles
+00:00.906  anim.driver      | WARNING Invalid driver on Key 'Key.002' - keys["PUPILS-dilate_narrow"].value[0]
+00:00.906  anim.driver      | WARNING Invalid driver on Key 'Key.002' - keys["PUPILS-dilate_wide"].value[0]
+00:00.906  anim.driver      | WARNING Invalid driver on Key 'Key.007' - keys["MOUTH-corner_in.R"].value[0]
+00:00.906  anim.driver      | WARNING Invalid driver on Key 'Key.007' - keys["MOUTH-corner_bk.R"].value[0]
+00:00.906  anim.driver      | WARNING Invalid driver on Key 'Key.007' - keys["MOUTH-corner_in.L"].value[0]
+00:00.906  anim.driver      | WARNING Invalid driver on Key 'Key.007' - keys["MOUTH-corner_bk.L"].value[0]
+00:00.906  anim.driver      | WARNING Invalid driver on Key 'Key.007' - keys["MOUTH-corner_dn.R"].value[0]
+00:00.906  anim.driver      | WARNING Invalid driver on Key 'Key.007' - keys["MOUTH-corner_up.R"].value[0]
+00:00.906  anim.driver      | WARNING Invalid driver on Key 'Key.007' - keys["MOUTH-corner_dn.L"].value[0]
+00:00.906  anim.driver      | WARNING Invalid driver on Key 'Key.007' - keys["MOUTH-corner_up.L"].value[0]
+00:00.906  anim.driver      | WARNING Invalid driver on Key 'Key.007' - keys["NASAL-sneer.R"].value[0]
+00:00.906  anim.driver      | WARNING Invalid driver on Key 'Key.007' - keys["NASAL-sneer.L"].value[0]
+00:00.906  anim.driver      | WARNING Invalid driver on Key 'Key.007' - keys["BROW-sad.R"].value[0]
+00:00.906  anim.driver      | WARNING Invalid driver on Key 'Key.007' - keys["BROW-sad.L"].value[0]
+00:00.906  anim.driver      | WARNING Invalid driver on Key 'Key.007' - keys["BROW-mad.R"].value[0]
+00:00.906  anim.driver      | WARNING Invalid driver on Key 'Key.007' - keys["BROW-mad.L"].value[0]
+00:00.906  anim.driver      | WARNING Invalid driver on Key 'Key.007' - keys["BROW-surp.R"].value[0]
+00:00.906  anim.driver      | WARNING Invalid driver on Key 'Key.007' - keys["BROW-surp.L"].value[0]
+00:00.906  anim.driver      | WARNING Invalid driver on Key 'Key.008' - keys["NASAL-flare.R"].value[0]
+00:00.906  anim.driver      | WARNING Invalid driver on Key 'Key.007' - keys["NASAL-flare.R"].value[0]
+00:00.906  anim.driver      | WARNING Invalid driver on Key 'Key.008' - keys["NASAL-flare.L"].value[0]
+00:00.906  anim.driver      | WARNING Invalid driver on Key 'Key.007' - keys["NASAL-flare.L"].value[0]
+00:00.906  anim.driver      | WARNING Invalid driver on Object 'GEO-dragonA_body.001' - modifiers["Displace"].strength[0]
+00:00.906  anim.driver      | WARNING Invalid driver on Object 'GEO-head_proxy' - modifiers["Displace"].strength[0]
+00:00.906  anim.driver      | WARNING Invalid driver on Key 'Key' - keys["COR-lip.U.jaw_open"].value[0]
+00:00.906  anim.driver      | WARNING Invalid driver on Key 'Key' - keys["COR-lip.L.spread"].value[0]
+00:00.906  anim.driver      | WARNING Invalid driver on Key 'Key' - keys["COR-lip.R.spread"].value[0]
+/home/dormage/code/MMO3D2/_dragon_lair/render_sintel_adult3.py:22: DeprecationWarning: 'Material.use_nodes' is expected to be removed in Blender 6.0
+  m=bpy.data.materials.get('CompareGrey') or bpy.data.materials.new('CompareGrey'); m.use_nodes=True
+00:02.647  depsgraph        | WARNING Dependency cycle detected:
+                            |   MAmain_whole/MATERIAL_UPDATE() depends on
+                            |   NTShader Nodetree/NTREE_OUTPUT() via 'Material's NTree'
+                            |   MAmain_whole/MATERIAL_UPDATE() via 'Material -> Node'
+                            | 
+00:02.647  depsgraph        | WARNING Detected 1 dependency cycles
+/home/dormage/code/MMO3D2/_dragon_lair/render_sintel_adult3.py:41: DeprecationWarning: 'World.use_nodes' is expected to be removed in Blender 6.0
+  scene.world=bpy.data.worlds.new('ReviewWorld'); scene.world.use_nodes=True
+00:02.903  depsgraph        | WARNING Dependency cycle detected:
+                            |   MAmain_whole/MATERIAL_UPDATE() depends on
+                            |   NTShader Nodetree/NTREE_OUTPUT() via 'Material's NTree'
+                            |   MAmain_whole/MATERIAL_UPDATE() via 'Material -> Node'
+                            | 
+00:02.903  depsgraph        | WARNING Detected 1 dependency cycles
+00:02.909  depsgraph        | WARNING Dependency cycle detected:
+                            |   MAmain_whole/MATERIAL_UPDATE() depends on
+                            |   NTShader Nodetree/NTREE_OUTPUT() via 'Material's NTree'
+                            |   MAmain_whole/MATERIAL_UPDATE() via 'Material -> Node'
+                            | 
+00:02.909  depsgraph        | WARNING Detected 1 dependency cycles
+00:02.914  depsgraph        | WARNING Dependency cycle detected:
+                            |   MAmain_whole/MATERIAL_UPDATE() depends on
+                            |   NTShader Nodetree/NTREE_OUTPUT() via 'Material's NTree'
+                            |   MAmain_whole/MATERIAL_UPDATE() via 'Material -> Node'
+                            | 
+00:02.915  depsgraph        | WARNING Detected 1 dependency cycles
+Blender 5.3.0 (hash 02f0899d78e3 built 2026-11-10 01:31:18)
+scripts disabled for "/home/dormage/code/MMO3D2/_dragon_lair/sintel_dragon/DRAGO001.blend", skipping 'dragon_rig_props.py'
+00:03.053  depsgraph        | WARNING Dependency cycle detected:
+                            |   MAmain_whole/MATERIAL_UPDATE() depends on
+                            |   NTShader Nodetree/NTREE_OUTPUT() via 'Material's NTree'
+                            |   MAmain_whole/MATERIAL_UPDATE() via 'Material -> Node'
+                            | 
+00:03.054  depsgraph        | WARNING Detected 1 dependency cycles
+00:03.058  anim.driver      | WARNING Invalid driver on Key 'Key.006' - keys["PUPILS-dilate_narrow"].value[0]
+00:03.058  anim.driver      | WARNING Invalid driver on Key 'Key.006' - keys["PUPILS-dilate_wide"].value[0]
+00:23.045  render           | Saved: '/home/dormage/code/MMO3D2/_dragon_lair/sintel_adult2_3q.png'
+00:23.181  depsgraph        | WARNING Dependency cycle detected:
+                            |   MAmain_whole/MATERIAL_UPDATE() depends on
+                            |   NTShader Nodetree/NTREE_OUTPUT() via 'Material's NTree'
+                            |   MAmain_whole/MATERIAL_UPDATE() via 'Material -> Node'
+                            | 
+00:23.181  depsgraph        | WARNING Detected 1 dependency cycles
+00:37.319  render           | Saved: '/home/dormage/code/MMO3D2/_dragon_lair/sintel_adult2_side.png'
+00:37.430  depsgraph        | WARNING Dependency cycle detected:
+                            |   MAmain_whole/MATERIAL_UPDATE() depends on
+                            |   NTShader Nodetree/NTREE_OUTPUT() via 'Material's NTree'
+                            |   MAmain_whole/MATERIAL_UPDATE() via 'Material -> Node'
+                            | 
+00:37.430  depsgraph        | WARNING Detected 1 dependency cycles
+00:52.543  render           | Saved: '/home/dormage/code/MMO3D2/_dragon_lair/sintel_adult2_front.png'
+00:52.698  depsgraph        | WARNING Dependency cycle detected:
+                            |   MAmain_whole/MATERIAL_UPDATE() depends on
+                            |   NTShader Nodetree/NTREE_OUTPUT() via 'Material's NTree'
+                            |   MAmain_whole/MATERIAL_UPDATE() via 'Material -> Node'
+                            | 
+00:52.698  depsgraph        | WARNING Detected 1 dependency cycles
+01:07.470  render           | Saved: '/home/dormage/code/MMO3D2/_dragon_lair/sintel_adult2_back.png'
+01:07.593  geom.customdata  | ERROR Failed to open /home/dormage/code/MMO3D2/_dragon_lair/sintel_dragon/sculpt_data/dragon_adult.btx for writing.
+NEWSCENE fmt PNG
+ADULT NAMES ['GEO-d_a_cornea', 'GEO-d_a_eyes', 'GEO-dragonA_body', 'GEO-dragonA_teeth_bm', 'GEO-dragonA_teeth_tp']
+EVAL VERTS 141508 BBOX (-1.79, -2.81, -8.01) (1.79, 8.43, 2.59)
+Info: Saved as "sintel_adult_review.blend"
+SAVED
+
+Blender quit

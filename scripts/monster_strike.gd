@@ -1,12 +1,40 @@
 extends Node3D
 ## Shared clock for authored attacks. X is caster-right, Z points toward the victim.
 ## Label, primary, highlight, authored contact fraction, offline windup, seal lobes.
+var motion: Array
+var spell_fx: Node3D
+var solar: Node3D
 var local_nova := false
 var role := "attack"
 var ward: MeshInstance3D
-var nova_range := 7.68
+# Only for offline play and impacts received without the corresponding windup.
+# Normal online casts supply the full reach, including the caster's radius.
+const NOVA_SKILL := {
+	"prismarch":"faultline_crown", "azure_dragon":"tempest_break",
+	"eclipse_seraph":"crown_of_totality", "ossivar":"bone_cathedral",
+	"kharoz":"eclipse_nova", "vorrakh":"eclipse_nova", "veyl":"shared_tithe",
+}
+const NOVA_REACH := {
+	"faultline_crown":5., "tempest_break":6., "crown_of_totality":6.,
+	"bone_cathedral":7., "eclipse_nova":6., "shared_tithe":6.,
+}
+var nova_range := 0.
 
-func sun_seal(active: bool) -> void:
+var seal_tween: Tween
+var sealed := false
+var tether: Node3D
+
+func contract_holder(hero: Node3D) -> void:
+	if not tether and hero:
+		tether = preload("res://scripts/veyl_chain.gd").new()
+		actor.add_child(tether)
+	if tether:
+		tether.holder = hero
+		tether.visible = hero != null
+		tether.set_process(hero != null)
+
+
+func sun_seal(active: bool, restored := false) -> void:
 	if active and not ward:
 		ward = MeshInstance3D.new()
 		var shell := SphereMesh.new()
@@ -20,7 +48,27 @@ func sun_seal(active: bool) -> void:
 		ward.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		actor.add_child(ward)
 		ward.position.y = 3.57
-	if ward: ward.visible = active
+	if not ward or sealed == active:
+		return
+	sealed = active
+	if actor.species not in ["kharoz","veyl"]:
+		ward.visible = active
+		return
+	if seal_tween:
+		seal_tween.kill()
+	ward.show()
+	var mat := ward.material_override as ShaderMaterial
+	mat.set_shader_parameter("king",actor.species=="kharoz")
+	mat.set_shader_parameter("fracture",0.)
+	seal_tween = ward.create_tween()
+	if active:
+		ward.scale = Vector3.ONE*.2
+		seal_tween.tween_property(ward,"scale",Vector3.ONE,.32).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	else:
+		seal_tween.tween_property(ward,"scale",Vector3.ONE*(.04 if restored else 1.48),.37)
+		if not restored:
+			seal_tween.parallel().tween_method(func(t:float): mat.set_shader_parameter("fracture",t),0.,1.,.37)
+		seal_tween.tween_callback(ward.hide)
 
 var bell: AudioStreamPlayer3D
 var tolled := false
@@ -65,8 +113,8 @@ const MOVES := {
 	"slagback": ["Scalding Bite","ff4906","ffcb67",.58,.65,6],
 	"cindermaw": ["Caldera Fist","ff3e06","ffcb43",.55,.79,7],
 	"golem3": ["Storm Hammer","2174ff","97ffff",.55,.79,4],
-	"prismarch": ["Prism Break","40ffea","ff8aff",.667,1.2,7],
-	"azure_dragon": ["Thunder Breath","2985ff","c5ffff",.556,1.,6],
+	"prismarch": ["Prism Break","40ffea","ff8aff",2./3.,1.2,7],
+	"azure_dragon": ["Thunder Breath","2985ff","c5ffff",30./54.,1.,6],
 	"eclipse_seraph": ["Eclipse Verdict","ffc768","fff4d6",.612,1.59,12]
 }
 var actor
@@ -93,6 +141,7 @@ var fireball_center := Vector3.ZERO
 func _ready() -> void:
 	actor = get_parent()
 	move = MOVES[actor.species]
+	motion = preload("res://scripts/creature_motion.gd").PROFILES.get(actor.species,[])
 	actor.impact_delay = move[4]
 	actor.attack_duration = actor._player.get_animation(actor._clips.attack).length
 	contact = actor.attack_duration * move[3]
@@ -108,6 +157,9 @@ func _build() -> void:
 	for i in 4:
 		var a := Vector3(cos(i*PI/2),0,sin(i*PI/2))
 		var b := Vector3(cos((i+1)*PI/2),0,sin((i+1)*PI/2))
+		if actor.species=="vorrakh":
+			a.y = -.42
+			b.y = -.42
 		verts.append_array([a,Vector3.UP*.5,b,b,Vector3.DOWN*.5,a])
 	var arrays := []
 	arrays.resize(Mesh.ARRAY_MAX)
@@ -125,6 +177,8 @@ func _build() -> void:
 	pieces.use_colors = true
 	pieces.instance_count = 320 if actor.species == "vesperion" else (148 if actor.species=="veyl" else 128)
 	var batch := MultiMeshInstance3D.new()
+	if actor.species=="vorrakh":
+		pieces.instance_count = 180
 	batch.multimesh = pieces
 	batch.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(batch)
@@ -136,6 +190,32 @@ func _build() -> void:
 	seal.material_override = ink
 	seal.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(seal)
+	if actor.species=="vorrakh":
+		solar = preload("res://scripts/vorrakh_fx.gd").new()
+		add_child(solar)
+	elif actor.species=="veyl":
+		spell_fx = preload("res://scripts/veyl_tithe.gd").new()
+		add_child(spell_fx)
+	elif actor.species=="kharoz":
+		pieces.instance_count = 208
+		spell_fx = preload("res://scripts/kharoz_sun.gd").new()
+		add_child(spell_fx)
+	elif actor.species=="ossivar":
+		pieces.instance_count = 208
+		spell_fx = preload("res://scripts/ossivar_requiem.gd").new()
+		add_child(spell_fx)
+	elif actor.species=="prismarch":
+		pieces.instance_count = 208
+		spell_fx = preload("res://scripts/prismarch_break.gd").new()
+		add_child(spell_fx)
+	elif actor.species=="azure_dragon":
+		pieces.instance_count = 64
+		spell_fx = preload("res://scripts/azure_storm.gd").new()
+		add_child(spell_fx)
+	elif actor.species=="eclipse_seraph":
+		pieces.instance_count = 208
+		spell_fx = preload("res://scripts/seraph_verdict.gd").new()
+		add_child(spell_fx)
 
 func _aim_at(point: Vector3) -> void:
 	var direction: Vector3 = point-actor.global_position
@@ -150,14 +230,21 @@ func _aim_at(point: Vector3) -> void:
 func begin(first: float, last: float, target: Node3D, skill := "", radius := 0.) -> void:
 	if actor._dead or not is_instance_valid(target):
 		return
-	if actor.species in ["kharoz","veyl","vorrakh"]:
-		role = "nova" if skill in ["eclipse_nova","shared_tithe"] else "attack"
-		if role=="nova" and radius>0: nova_range = radius
+	if NOVA_SKILL.has(actor.species):
+		role = "nova" if skill == NOVA_SKILL[actor.species] else "attack"
+		if role == "nova":
+			nova_range = radius if radius > 0 else NOVA_REACH[skill] + actor.body_radius
 		actor.attack_duration = actor._player.get_animation(actor._clips[role]).length
 		contact = actor.attack_duration * move[3]
+		if actor.species=="azure_dragon" and role=="nova":
+			contact = 66./30. # Tempest Break has its own 86-frame take.
 		recovery = minf(.68,actor.attack_duration-contact)
+	elif actor.species == "vesperion":
+		nova_range = radius if radius > 0 else actor.attack_reach + actor.body_radius
 	if not pieces:
 		_build()
+	if solar:
+		solar.prepare(role=="nova")
 	if actor.species in ["knellwing","vesperion"] and not bell:
 		bell = AudioStreamPlayer3D.new()
 		bell.stream = load("res://assets/audio/requiem.wav" if actor.species == "vesperion" else "res://assets/audio/last_toll.wav")
@@ -181,11 +268,11 @@ func begin(first: float, last: float, target: Node3D, skill := "", radius := 0.)
 	ink.set_shader_parameter("tone",primary)
 	_aim_at(aim.global_position)
 	show()
-	actor.combat_pose(role,(impact-start)*.01+recovery)
+	actor.combat_pose(role,(impact-start)*.01+recovery,true)
 
 func begin_local(target: Node3D) -> void:
 	local_clock = 0
-	begin(0,actor.impact_delay*100,target,"eclipse_nova" if local_nova else "")
+	begin(0,actor.impact_delay*100,target,NOVA_SKILL[actor.species] if local_nova else "")
 	set_physics_process(true)
 
 func _physics_process(delta: float) -> void:
@@ -197,9 +284,15 @@ func release(tick: float, target: Node3D, skill := "") -> void:
 		begin(tick-actor.impact_delay*100,tick,target,skill)
 	if visible and is_instance_valid(target):
 		_aim_at(target.global_position)
+		if spell_fx and not landed:
+			spell_fx.impact(role=="nova")
+		if solar and not landed:
+			solar.impact(role=="nova")
 		landed = true
 
 func stop_cast() -> void:
+	if actor.boss_motion:
+		actor.boss_motion.sample(0.,0.,false)
 	if actor.species == "gloomfang":
 		actor._model.position = Vector3.UP*actor.foot_offset
 	if bell and not landed:
@@ -222,11 +315,35 @@ func sample(now: float) -> void:
 	var r := clampf(t/recovery,0,1) if landed else 0.0
 	if not landed and is_instance_valid(aim):
 		_aim_at(aim.global_position)
+	# Keep mesh and strike geometry on one timeline. Slow near anticipation,
+	# accelerate into contact, then let the follow-through lose momentum.
+	var phase := p
+	if not motion.is_empty():
+		var hold:float = motion[0]
+		var release := clampf((p-hold)/(1.-hold),0.,1.)
+		phase = .52*smoothstep(0.,hold,p)+.48*pow(release,motion[1])
+		r = 1.-pow(1.-r,1.55)
 	if actor._player.current_animation == actor._clips[role]:
 		actor._emote_time = maxf(.05,recovery-t)
-		actor._player.seek(lerpf(contact,actor.attack_duration-.001,r) if landed else contact*p,true)
+		var wind := phase
+		var settle := r
+		if solar:
+			# Reach the drawn-back pose at 36% of the clip, hold, then snap.
+			wind = .60*smoothstep(0,.52,p)+.40*pow(clampf((p-.64)/.36,0,1),2.3)
+			settle = 1.0-pow(1.0-r,2)
+		if spell_fx and actor.species not in ["prismarch","azure_dragon"]:
+			var hold := .84 if role=="nova" else .59
+			wind = .45*smoothstep(0,hold*.8,p)+.55*pow(smoothstep(hold,1,p),2)
+			if actor.species=="eclipse_seraph":
+				# Hold the raised arms before the authored wing sweep at 61%.
+				var lift := .8 if role=="nova" else .62
+				wind = .77*smoothstep(0,lift,p)+.23*pow(smoothstep(lift,1,p),2)
+			settle = 1.-pow(1.-r,2)
+		actor._player.seek(lerpf(contact,actor.attack_duration-.001,settle) if landed else contact*wind,true)
 	if actor._model_sleeping:
 		return
+	if actor.boss_motion:
+		actor.boss_motion.sample(p,r,role=="nova" or actor.species=="vesperion")
 	used = 0
 	var ground := Vector3(0,height+.08,length_m)
 	seal.position = ground
@@ -235,8 +352,13 @@ func sample(now: float) -> void:
 		seal.position = Vector3.UP*.13
 		seal.scale = Vector3.ONE*nova_range/.89
 	ink.set_shader_parameter("phase",p+r)
-	_pattern(p,r,ground)
-	if landed:
+	if solar:
+		solar.sample(p,r,role=="nova")
+	elif spell_fx:
+		spell_fx.sample(p,r,role=="nova",ground)
+	else:
+		_pattern(phase,r,ground)
+	if landed and not solar and not spell_fx:
 		_burst(r)
 	pieces.visible_instance_count = used
 
@@ -295,29 +417,6 @@ func _pattern(p: float,r: float,ground: Vector3) -> void:
 				var tooth := ground+spoke*(.94+.34*r)
 				var rise := smoothstep(.72,1,p)*fade
 				_line(tooth,tooth+(up*1.32-spoke*.69)*rise,.22*rise,accent if i%3 else primary)
-		"vorrakh":
-			if role=="nova":
-				for i in 32:
-					var a := i*TAU/32
-					var v := _rad(a)
-					var rim := v*nova_range+up*.12
-					var crack := v*(nova_range*(1-travel)+1.2*travel)+up*.14
-					_line(rim,rim+_rad(a+PI*.5)*1.6,.096*fade,accent)
-					_line(rim,crack,.14*p*fade,primary)
-					var flare := rim*r+up*.14
-					_line(flare,flare+up*sin(PI*r)*(2.2+sin(i*4.)),.43*fade,accent if i%2 else primary)
-			else:
-				var mouth := up*(5.95-.85*travel)+z*2.1
-				var shot := mouth.lerp(dest,smoothstep(.5,1,p))
-				for i in 3:
-					var last := shot
-					for j in range(1,25):
-						var f := j/24.
-						var a := f*TAU+i*TAU/3+p*9
-						var spoke := x*cos(a)+up*sin(a)
-						var tip := shot.lerp(mouth,f)+spoke*(.12+f*(1.15-.79*travel)+r)
-						_line(last,tip,(.24-.13*f)*fade,primary if i else accent)
-						last = tip
 		"sun_scarab":
 			var sun := origin.lerp(dest,travel)
 			for i in 16:
@@ -377,56 +476,6 @@ func _pattern(p: float,r: float,ground: Vector3) -> void:
 				var a := i*.24+travel*PI
 				var crest := origin.lerp(dest,travel)+x*cos(a)*.84+up*sin(2*a)*.28+z*sin(a)*.46
 				_line(crest,crest+up*.41*p,.055*p*fade,accent if i%2 else primary)
-		"veyl":
-			if role=="nova":
-				for i in 32:
-					var a := i*TAU/32+p*.58
-					var rim := _rad(a)*nova_range+up*.22
-					var coin := rim*(1.-r)+up*(.4+p*(1.+sin(a*4.))+.4*r)
-					_line(rim,rim+_rad(a+PI*.5)*.81,.092*fade,primary)
-					_line(coin,coin+up*.29,.22*fade,accent)
-					_line(coin,coin-up*(.2+1.4*travel),.047*fade,primary)
-			else:
-				for side: int in [-1,1]:
-					var palm := x*side*1.52+up*2.69+z*1.61
-					for i in 16:
-						var f := i/16.
-						var link := palm.lerp(dest,f*travel)+up*sin(f*PI)*(.6-p)
-						var across := x*(.17 if i%2 else .056)
-						var along := (dest-palm).normalized()*.22
-						for end: int in [-1,1]:
-							_line(link+along*end,link+across,.054*p*fade,accent)
-							_line(link+along*end,link-across,.054*p*fade,primary)
-		"kharoz":
-			if role=="nova":
-				for i in 48:
-					var v := _rad(i*TAU/48)
-					var base := v*nova_range+up*.22
-					_line(base,base+up*(.54+p*.85),.084*fade,accent if i%3==0 else primary)
-					var flare := v*(nova_range*r)+up*.25
-					_line(flare,flare+(v+up*2.)*sin(r*PI),.21*fade,primary)
-			else:
-				var muzzle := up*5.1+z*1.76
-				for i in 32:
-					var angle := i*TAU/32+p*4.
-					var spoke := x*cos(angle)+up*sin(angle)
-					var point := muzzle+spoke*(1.15-p*.83)
-					_line(point,point+spoke*.44,.114*p*fade,accent)
-					var tip := muzzle.lerp(dest,travel)
-					var arc := tip+spoke*(.19+.23*sin(angle*5.))
-					_line(point,arc,.032*travel*fade,accent if i%4==0 else primary)
-					_line(arc,arc+spoke*.34,.046*travel*fade,Color.WHITE if i%3==0 else accent)
-				_line(muzzle,muzzle.lerp(dest,travel),.17*travel*fade,Color("fffadb"))
-		"ossivar":
-			var wave := smoothstep(.49,1,p)
-			var soul := (up*3.48+z*.55).lerp(dest,wave)
-			for i in 12:
-				var a := i*TAU/12+p*PI
-				var spoke := x*cos(a)+up*sin(a)
-				var tip := soul+spoke*(.44+1.15*(1-p)+r*2)
-				_line(tip,tip+spoke*.38-z*.45,.09*fade,accent)
-				_line(tip,tip.lerp(soul,.72),.04*fade,primary)
-				_line(tip,tip-z*(1.9*wave),.026*fade,primary)
 		"giltwatch":
 			# Twelve gold hour marks converge on the chest before the pulse.
 			var flight := smoothstep(.62,1,p)
@@ -510,26 +559,33 @@ func _pattern(p: float,r: float,ground: Vector3) -> void:
 					_line(tip,tip+trail,.024*grip*fade,accent)
 					_line(tip+trail,tip+trail*1.6-z*.12,.016*grip*fade,primary)
 		"vesperion":
-			# The outer rune marks the six metre server damage radius.
+			# The chime reaches the outer rune on the damage tick.
 			seal.position = up*.14
-			seal.scale = Vector3.ONE*6.0/.89
+			seal.scale = Vector3.ONE*nova_range/.89
 			ground = up*.14
 			dest = up*.32
 			for i in 64:
 				var a := TAU*i/64
-				_line(ground+_rad(a)*6,ground+_rad(a+TAU/64)*6,.074*fade,primary)
+				_line(ground+_rad(a)*nova_range,ground+_rad(a+TAU/64)*nova_range,.074*fade,primary)
 			for i in 24:
 				var a := TAU*i/24
 				var spoke := _rad(a)
 				var high := up*(7.6+sin(a*5)*1.1)
-				var crown := _rad(a+1.6*(1-p))*(1.9+3.8*p)+high
-				var foot := ground+spoke*5.7
-				var jewel := crown.lerp(foot,pow(p,9))
+				var crown := _rad(a+1.6*(1-p))*lerpf(1.9,nova_range*.95,p)+high
+				var foot := ground+spoke*nova_range*.95
+				# Descend in six chords, one for each of the Keeper's hands.
+				var beat := smoothstep(.67+.024*(i%6),1.,p)
+				var jewel := crown.lerp(foot,beat*beat)
 				_line(jewel-up*.46,jewel+up*.46,.14*fade,accent)
 				_line(jewel,foot,(.012+.042*p)*fade,primary)
+				if not landed and i%4==0:
+					for j in 12:
+						var bell_radius := (.28+.44*beat)*p
+						var rim := jewel-up*.21
+						_line(rim+_rad(j*TAU/12)*bell_radius,rim+_rad((j+1)*TAU/12)*bell_radius,.035*p,accent)
 				var plume := foot+spoke*r+up*(.12+sin(r*PI)*(2.6+sin(a*7)))
 				_line(foot,plume,.17*fade,primary)
-				var wave := ground+spoke*(.4+6*r)
+				var wave := ground+spoke*lerpf(.4,nova_range,r)
 				_line(wave,wave+up*(.25+1.2*r),.105*fade,accent)
 		"knellwing":
 			if p >= .69 and not tolled:
@@ -668,23 +724,6 @@ func _pattern(p: float,r: float,ground: Vector3) -> void:
 					_line(seed,seed+up*rise*.85,.066*fade,accent)
 				else:
 					_bolt(origin+spoke*.4,seed.lerp(dest,travel),i,p,r)
-		"azure_dragon":
-			for i in 5:
-				_bolt(origin+_rad(i*1.257)*.35,origin.lerp(dest,travel)+_rad(i*1.257)*r,i,p,r)
-		"prismarch":
-			for i in 7:
-				var spoke := _rad(i*TAU/7+2*p+r)
-				var gem := dest+spoke*(1.55*(1-travel)+1.2*r)+up*(1.4*(1-travel)+sin(i*3.)*.28)
-				var tint := Color.from_hsv(i/7.,.74,1.)
-				_line(gem-up*.49,gem+up*.49,.17*fade,tint)
-				_line(gem,gem.lerp(dest,travel),.039*fade,tint)
-		"eclipse_seraph":
-			for i in 12:
-				var spoke := _rad(i*TAU/12+1-p)
-				var ray := ground+spoke*(1.1*(1-travel)+r*1.5)
-				var tip := ray+up*(3.3*(1-travel)+.24)
-				_line(tip,tip+up*(1.25+p*2.2),.12*fade,primary)
-				_line(tip+up*.81-spoke*.35,tip+up*.81+spoke*.35,.055*fade,accent)
 
 func _bolt(a: Vector3,b: Vector3,index: int,p: float,r: float) -> void:
 	var last := a

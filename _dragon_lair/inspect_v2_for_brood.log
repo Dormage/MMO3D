@@ -1,0 +1,157 @@
+00:02.713  blend            | Read blend: "/home/dormage/code/MMO3D2/art/black_dragon/v2/BlackDragon_v2.blend"
+/home/dormage/code/MMO3D2/_dragon_lair/inspect_v2_for_brood.py:11: DeprecationWarning: 'Material.use_nodes' is expected to be removed in Blender 6.0
+  print('MAT',m.name,'use_nodes',m.use_nodes,'double_sided',not m.use_backface_culling,'surface_render_method',getattr(m,'surface_render_method',None))
+SCENE Black Dragon v2 Review
+COLLECTIONS [('BD2 Review Studio', ['BD2_Review_Floor', 'BD2_Review_Backdrop', 'BD2_Review_Camera', 'BD2_Review_Head_Camera', 'BD2_Review_Key', 'BD2_Review_Fill', 'BD2_Review_Rim', 'BD2_Review_Top']), ('Black Dragon v2', ['Black Dragon v2', 'Black Dragon v2 Rig', 'BD2_DisplayScale_2.5x']), ('glTF_not_exported', [])]
+MESH_MATERIALS ['BD2_Scales', 'BD2_Plates', 'BD2_Membrane', 'BD2_Horn', 'BD2_Claw', 'BD2_Tooth', 'BD2_Tongue', 'BD2_Eye', 'BD2_Glow']
+MESH_MODIFIERS [('Armature', 'ARMATURE', 'Black Dragon v2 Rig')]
+MESH_PARENT Black Dragon v2 Rig ARM_PARENT BD2_DisplayScale_2.5x
+MAT BD2_Claw use_nodes True double_sided False surface_render_method DITHERED
+  BSDF {}
+  VAL Base Color (0.012, 0.01, 0.008, 1.0)
+  VAL Metallic 0.0
+  VAL Roughness 0.25999999046325684
+  VAL IOR 1.5
+  VAL Normal (0.0, 0.0, 0.0)
+  VAL Specular IOR Level 0.5
+  VAL Coat Weight 0.550000011920929
+  VAL Coat Roughness 0.029999999329447746
+  VAL Emission Color (1.0, 1.0, 1.0, 1.0)
+  VAL Emission Strength 0.0
+MAT BD2_Eye use_nodes True double_sided False surface_render_method DITHERED
+  BSDF {}
+  IMG_NODE Image Texture image BD2_Eye_BaseColor.png cs sRGB
+  LINK Base Color <- TEX_IMAGE Image Texture Color
+  VAL Metallic 0.0
+  VAL Roughness 0.05000000074505806
+  VAL IOR 1.5
+  VAL Normal (0.0, 0.0, 0.0)
+  VAL Specular IOR Level 0.5
+  VAL Coat Weight 1.0
+  VAL Coat Roughness 0.019999999552965164
+  LINK Emission Color <- TEX_IMAGE Image Texture Color
+  VAL Emission Strength 0.5
+MAT BD2_Glow use_nodes True double_sided False surface_render_method DITHERED
+  BSDF {}
+  VAL Base Color (0.045, 0.014, 0.14, 1.0)
+  VAL Metallic 0.0
+  VAL Roughness 0.3799999952316284
+  VAL IOR 1.5
+  VAL Normal (0.0, 0.0, 0.0)
+  VAL Specular IOR Level 0.5
+  VAL Coat Weight 0.03999999910593033
+  VAL Coat Roughness 0.20000000298023224
+  VAL Emission Color (0.28, 0.04, 1.0, 1.0)
+  VAL Emission Strength 0.800000011920929
+MAT BD2_Horn use_nodes True double_sided False surface_render_method DITHERED
+  BSDF {}
+  IMG_NODE Image Texture image BD2_Horn_BaseColor.png cs sRGB
+  IMG_NODE Image Texture.001 image BD2_Horn_Normal.png cs Non-Color
+  IMG_NODE Image Texture.002 image BD2_Horn_Roughness.png cs Non-Color
+  LINK Base Color <- TEX_IMAGE Image Texture Color
+  VAL Metallic 0.0
+  LINK Roughness <- TEX_IMAGE Image Texture.002 Color
+  VAL IOR 1.5
+  LINK Normal <- NORMAL_MAP Normal Map Normal
+  VAL Specular IOR Level 0.5
+  VAL Coat Weight 0.03999999910593033
+  VAL Coat Roughness 0.30000001192092896
+  VAL Emission Color (1.0, 1.0, 1.0, 1.0)
+  VAL Emission Strength 0.0
+MAT BD2_Membrane use_nodes True double_sided True surface_render_method DITHERED
+  BSDF {}
+  IMG_NODE Image Texture image BD2_Membrane_BaseColor.png cs sRGB
+  IMG_NODE Image Texture.001 image BD2_Membrane_Normal.png cs Non-Color
+  IMG_NODE Image Texture.002 image BD2_Membrane_Roughness.png cs Non-Color
+  LINK Base Color <- TEX_IMAGE Image Texture Color
+  VAL Metallic 0.0
+  LINK Roughness <- TEX_IMAGE Image Texture.002 Color
+  VAL IOR 1.5
+  LINK Normal <- NORMAL_MAP Normal Map Normal
+  VAL Specular IOR Level 0.5
+  VAL Coat Weight 0.029999999329447746
+  VAL Coat Roughness 0.3499999940395355
+  VAL Emission Color (1.0, 1.0, 1.0, 1.0)
+  VAL Emission Strength 0.0
+MAT BD2_Plates use_nodes True double_sided False surface_render_method DITHERED
+  BSDF {}
+  IMG_NODE Image Texture image BD2_Plates_BaseColor.png cs sRGB
+  IMG_NODE Image Texture.001 image BD2_Plates_Normal.png cs Non-Color
+  IMG_NODE Image Texture.002 image BD2_Plates_Roughness.png cs Non-Color
+  LINK Base Color <- TEX_IMAGE Image Texture Color
+  VAL Metallic 0.0
+  LINK Roughness <- TEX_IMAGE Image Texture.002 Color
+  VAL IOR 1.5
+  LINK Normal <- NORMAL_MAP Normal Map Normal
+  VAL Specular IOR Level 0.5
+  VAL Coat Weight 0.11999999731779099
+  VAL Coat Roughness 0.2199999988079071
+  VAL Emission Color (1.0, 1.0, 1.0, 1.0)
+  VAL Emission Strength 0.0
+MAT BD2_Review_Backdrop_Mat use_nodes True double_sided True surface_render_method DITHERED
+MAT BD2_Review_Floor_Mat use_nodes True double_sided True surface_render_method DITHERED
+  BSDF {}
+  VAL Base Color (0.045, 0.048, 0.055, 1.0)
+  VAL Metallic 0.0
+  VAL Roughness 0.6800000071525574
+  VAL IOR 1.5
+  VAL Normal (0.0, 0.0, 0.0)
+  VAL Specular IOR Level 0.5
+  VAL Coat Weight 0.0
+  VAL Coat Roughness 0.029999999329447746
+  VAL Emission Color (1.0, 1.0, 1.0, 1.0)
+  VAL Emission Strength 0.0
+MAT BD2_Scales use_nodes True double_sided False surface_render_method DITHERED
+  BSDF {}
+  IMG_NODE Image Texture image BD2_Scales_BaseColor.png cs sRGB
+  IMG_NODE Image Texture.001 image BD2_Scales_Normal.png cs Non-Color
+  IMG_NODE Image Texture.002 image BD2_Scales_Roughness.png cs Non-Color
+  LINK Base Color <- TEX_IMAGE Image Texture Color
+  VAL Metallic 0.0
+  LINK Roughness <- TEX_IMAGE Image Texture.002 Color
+  VAL IOR 1.5
+  LINK Normal <- NORMAL_MAP Normal Map Normal
+  VAL Specular IOR Level 0.5
+  VAL Coat Weight 0.10000000149011612
+  VAL Coat Roughness 0.25
+  VAL Emission Color (1.0, 1.0, 1.0, 1.0)
+  VAL Emission Strength 0.0
+MAT BD2_Tongue use_nodes True double_sided False surface_render_method DITHERED
+  BSDF {}
+  VAL Base Color (0.282, 0.032, 0.04, 1.0)
+  VAL Metallic 0.0
+  VAL Roughness 0.30000001192092896
+  VAL IOR 1.5
+  VAL Normal (0.0, 0.0, 0.0)
+  VAL Specular IOR Level 0.5
+  VAL Coat Weight 0.10000000149011612
+  VAL Coat Roughness 0.11999999731779099
+  VAL Emission Color (1.0, 1.0, 1.0, 1.0)
+  VAL Emission Strength 0.0
+MAT BD2_Tooth use_nodes True double_sided False surface_render_method DITHERED
+  BSDF {}
+  VAL Base Color (0.72, 0.64, 0.42, 1.0)
+  VAL Metallic 0.0
+  VAL Roughness 0.3400000035762787
+  VAL IOR 1.5
+  VAL Normal (0.0, 0.0, 0.0)
+  VAL Specular IOR Level 0.5
+  VAL Coat Weight 0.0
+  VAL Coat Roughness 0.029999999329447746
+  VAL Emission Color (1.0, 1.0, 1.0, 1.0)
+  VAL Emission Strength 0.0
+ACTIONS
+ ACT BD2_Attack slots [('OBArmature', 'OBJECT', 'Armature')] layered True
+ ACT BD2_Fly slots [('OBArmature', 'OBJECT', 'Armature')] layered True
+ ACT BD2_Idle slots [('OBArmature', 'OBJECT', 'Armature')] layered True
+ ACT BD2_Roar slots [('OBArmature', 'OBJECT', 'Armature')] layered True
+ ACT BD2_Walk slots [('OBArmature', 'OBJECT', 'Armature')] layered True
+ANIM active BD2_Idle slot <bpy_struct, ActionSlot("OBArmature") at 0x72d8af5e41a0>
+ NLA Attack True Attack BD2_Attack slot <bpy_struct, ActionSlot("OBArmature") at 0x72d8af5e4420>
+ NLA Roar True Roar BD2_Roar slot <bpy_struct, ActionSlot("OBArmature") at 0x72d8af7e3ee0>
+ NLA Fly True Fly BD2_Fly slot <bpy_struct, ActionSlot("OBArmature") at 0x72d8af5e42e0>
+ NLA Walk True Walk BD2_Walk slot <bpy_struct, ActionSlot("OBArmature") at 0x72d8af7e3da0>
+ NLA Idle True Idle BD2_Idle slot <bpy_struct, ActionSlot("OBArmature") at 0x72d8af5e41a0>
+Blender 5.3.0 (hash 02f0899d78e3 built 2026-11-10 01:31:18)
+
+Blender quit

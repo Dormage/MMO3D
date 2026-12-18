@@ -1,0 +1,5 @@
+00:00.818  blend            | Read blend: "/home/dormage/code/MMO3D2/art/black_dragon/brood/BlackDragonBrood.blend"
+@@JSON@@{"ok":true,"pass":true,"errors":[],"warnings":["root bone 'Root' not at world origin","Baby Dragon Frost: ~1 sampled verts with asymmetric L/R weights (mirror weights?)"],"bones":55,"deform_bones":55,"profile":{},"skin":{"Baby Dragon Frost":{"verts":56630,"unweighted":0,"over_4":0,"not_normalized":0,"weights_on_root":0,"weights_on_nondeform":0,"groups_without_bone":[],"asymmetric_verts_sampled":1,"deform_bones_without_group":0}},"fixed":false}
+Blender 5.3.0 (hash 02f0899d78e3 built 2026-11-10 01:31:18)
+
+Blender quit

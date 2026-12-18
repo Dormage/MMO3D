@@ -1,0 +1,9 @@
+00:00.936  blend            | Read blend: "/home/dormage/code/MMO3D2/art/black_dragon/v2/BlackDragon_v2.blend"
+ZF_PAIRS 3
+ZF (26991, 27223) dot 0.999 cen (-0.19, -4.79, 7.11) mats ['BD2_Scales', 'BD2_Scales'] tri_centers (-0.19, -4.79, 7.11) (-0.2, -4.74, 7.12)
+ZF (40418, 40458) dot 0.999 cen (-0.86, -1.4, 2.71) mats ['BD2_Plates', 'BD2_Plates'] tri_centers (-0.86, -1.4, 2.71) (-0.92, -1.32, 2.79)
+ZF (5637, 43016) dot 0.999 cen (0.67, 8.01, 0.93) mats ['BD2_Plates', 'BD2_Scales'] tri_centers (0.67, 8.01, 0.93) (0.63, 7.96, 0.99)
+EXACT_DUP_TRIS 0
+Blender 5.3.0 (hash 02f0899d78e3 built 2026-11-10 01:31:18)
+
+Blender quit

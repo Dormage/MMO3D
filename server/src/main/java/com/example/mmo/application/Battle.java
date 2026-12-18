@@ -203,11 +203,17 @@ final class Battle {
         int moveBonus,regen,enragedDelay,enragedInterval,stacks,innateTier;
         long nextHeal, prisonTicks, prisonEnd;
         int prisoner, seals;
-        int wardTicks, wardOwner, novaRadius, novaPower, casts;
+        int wardTicks, wardOwner, novaRadius, novaPower, novaDelay, casts;
         long wardEnd;
         boolean nova;
         boolean collector() { return species.equals("veyl"); }
-        String castKey() { return nova ? (collector()?"shared_tithe":"eclipse_nova") : pending.isEmpty()?innate:pending; }
+        String castKey() {
+            if(nova && species.equals("eclipse_seraph")) return "crown_of_totality";
+            if(nova && species.equals("ossivar")) return "bone_cathedral";
+            if(nova && species.equals("prismarch")) return "faultline_crown";
+            if(nova && species.equals("rimefang")) return "winters_maw";
+            if(nova && species.equals("azure_dragon")) return "tempest_break";
+            return nova ? (collector()?"shared_tithe":"eclipse_nova") : pending.isEmpty()?innate:pending; }
         String areaEvent="",onHit="",innate="";
         Mob(MonsterPopulation.View v) {
             species=v.species();
@@ -274,6 +280,7 @@ final class Battle {
             wardTicks=value(timing,"ward_ms")/10;
             novaRadius=value(timing,"nova_radius");
             novaPower=value(timing,"nova_power");
+            novaDelay=value(timing,"nova_windup_ms")/10;
             prisonTicks=value(timing,"bone_prison_ms")/10;
             power=value(timing,"base_power")+magic;
         }
@@ -1159,7 +1166,7 @@ final class Battle {
             int interval=enraged && m.enragedInterval>0?m.enragedInterval:m.interval;
             int speed=m.speed+30*m.count("flow")+5*m.count("trained_shot");
             m.nova=m.novaRadius>0 && ++m.casts%2==0;
-            if(m.nova) delay+=45;
+            if(m.nova) delay=m.novaDelay>0 ? m.novaDelay : delay+45;
             m.pending=m.basic;
             if(m.count("silenced")==0) for(String action:m.skills) {
                 var row=BOOK.getAsJsonObject(action);

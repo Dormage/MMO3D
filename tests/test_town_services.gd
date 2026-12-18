@@ -105,9 +105,13 @@ func _run() -> void:
 		await _auction(client)
 	else:
 		await _services(client)
+	for audio in root.find_children("*","AudioStreamPlayer",true,false):
+		audio.stop()
 	game.queue_free()
-	for i in 4:
+	var until := Time.get_ticks_msec()+250
+	while Time.get_ticks_msec()<until:
 		await process_frame
+		OS.delay_msec(5)
 	print("TOWN_SERVICES failures=",failures)
 	quit(1 if failures else 0)
 
@@ -138,6 +142,10 @@ func _auction(client: Node) -> void:
 		ah._new(true)
 		await process_frame
 		var icon = ah.public_rows.get_child(0).get_child(1)
+		await _move(icon.get_global_rect().get_center(),0)
+		await create_timer(.65).timeout
+		var inspector = root.get_node("ItemInspector")
+		check(inspector.panel.visible and inspector.item.get("key")=="round_shield","Inspect auction bag")
 		await _drag(icon.get_global_rect().get_center(),ah.item_button.get_global_rect().get_center())
 		check(ah.draft.get("key") == "round_shield","Drag from auction bag")
 		ah.price.text = "26"

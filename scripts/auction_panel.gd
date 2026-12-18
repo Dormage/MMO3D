@@ -207,6 +207,7 @@ func _row(rows: VBoxContainer, item: Dictionary, note: String, action: String, c
 	var icon := TextureRect.new()
 	row.add_child(icon)
 	icon.texture = client.catalog.icon(item)
+	icon.set_meta("inspect_item",item)
 	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	icon.texture_filter = TEXTURE_FILTER_NEAREST
@@ -216,7 +217,7 @@ func _row(rows: VBoxContainer, item: Dictionary, note: String, action: String, c
 	var name_label := _label(row,Rect2(h,4,x-h-4,25),_name(item),17,true)
 	name_label.add_theme_font_override("font",RpgStyle.font())
 	name_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	name_label.tooltip_text = name_label.text
+	name_label.set_meta("inspect_item",item)
 	name_label.mouse_filter = MOUSE_FILTER_PASS
 	_label(row,Rect2(h,28,x-h,22),note,15,true)
 	_button(row,Rect2(x,(h-36)*.5,97,36),action,fn,color)
@@ -322,6 +323,7 @@ func _form() -> void:
 	side.add_theme_stylebox_override("normal",RpgStyle.box(Color(AMBER if draft.sell else GREEN),RpgStyle.GOLD,4))
 	item_button.disabled = fill
 	item_button.text = _name(draft) if draft.has("key") else "Choose an item"
+	item_button.set_meta("inspect_item",draft)
 	item_button.icon = client.catalog.icon(draft) if draft.has("key") else null
 	qty.text = "1"
 	price.editable = not fill

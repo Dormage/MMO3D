@@ -1,0 +1,8 @@
+00:01.086  blend            | Read blend: "/home/dormage/code/MMO3D2/art/dragon_lair/DragonLair.blend"
+/home/dormage/code/MMO3D2/art/dragon_lair/preview.py:49: DeprecationWarning: 'World.use_nodes' is expected to be removed in Blender 6.0
+  world.use_nodes = True
+Blender 5.3.0 (hash 02f0899d78e3 built 2026-11-10 01:31:18)
+00:19.263  render           | Saved: '/home/dormage/code/MMO3D2/art/dragon_lair/preview_layout_final.png'
+@@RENDERED /home/dormage/code/MMO3D2/art/dragon_lair/preview_layout_final.png view layout engine eevee
+
+Blender quit

@@ -1,0 +1,5 @@
+WROTE Frost
+WROTE Fire
+WROTE Thunder
+[ WARN:0@7.909] global loadsave.cpp:1108 imwrite_ Unsupported depth image for selected encoder is fallbacked to CV_8U.
+DONE /home/dormage/code/MMO3D2/art/black_dragon/brood/textures sheet /home/dormage/code/MMO3D2/art/black_dragon/brood/textures/brood_texture_contact_sheet.jpg

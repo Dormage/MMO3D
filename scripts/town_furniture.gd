@@ -110,7 +110,37 @@ func build(parent: Node3D, id: int) -> StaticBody3D:
 		_vendor(id)
 	else:
 		_bench()
+	if id in [Goods.MARKET,Goods.BANKER,Goods.AUCTIONEER,Goods.BENCH,Goods.HUNTER,Goods.SMITH]:
+		_join_fittings()
 	return body
+
+# A counter contains dozens of little wooden parts. Bake the rigid pieces
+# once in counter space, keeping the NPC, lights and hot coals independent.
+func _join_fittings() -> void:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for part in body.get_children():
+		if not part is MeshInstance3D or not part.mesh is PrimitiveMesh:
+			continue
+		var mat := part.material_override as StandardMaterial3D
+		if not mat or mat.emission_enabled:
+			continue
+		var a: Array = part.mesh.get_mesh_arrays()
+		var normal_matrix: Basis = part.transform.basis.inverse().transposed()
+		for i in a[Mesh.ARRAY_INDEX]:
+			st.set_color(mat.albedo_color)
+			st.set_normal((normal_matrix*a[Mesh.ARRAY_NORMAL][i]).normalized())
+			st.add_vertex(part.transform*a[Mesh.ARRAY_VERTEX][i])
+		part.free()
+	st.index()
+	var frame := MeshInstance3D.new()
+	frame.name = "Counter"
+	frame.mesh = st.commit()
+	var finish := StandardMaterial3D.new()
+	finish.vertex_color_use_as_albedo = true
+	finish.roughness = .68
+	frame.material_override = finish
+	body.add_child(frame)
 
 func _piece(pos: Vector3, size: Vector3, color: String, round_piece := false) -> MeshInstance3D:
 	var part := MeshInstance3D.new()
@@ -246,7 +276,7 @@ func _character(role: String, height_scale: float, y: float, z: float) -> void:
 				animator.play(clip)
 				break
 
-func return_gate(parent: Node3D, point: Vector3, spawn: Vector3) -> StaticBody3D:
+func return_gate(parent: Node3D, point: Vector3, spawn: Vector3, visual := true) -> StaticBody3D:
 	body = StaticBody3D.new()
 	body.name = "FairyBrenda"
 	parent.add_child(body)
@@ -261,7 +291,8 @@ func return_gate(parent: Node3D, point: Vector3, spawn: Vector3) -> StaticBody3D
 	hit.shape = shape
 	hit.position.y = 1.
 	body.add_child(hit)
-	_enchant()
+	if visual:
+		_enchant()
 	return body
 
 func _enchant() -> void:

@@ -1,6 +1,7 @@
 shader_type spatial;
 render_mode cull_disabled, diffuse_lambert, specular_disabled;
-uniform sampler2D paths : repeat_disable, filter_linear_mipmap;
+uniform sampler2D grain : repeat_enable, filter_linear_mipmap;
+#include "res://shaders/aerie_garden.gdshaderinc"
 uniform int layer = 0;
 uniform vec3 statue_base;
 uniform vec3 statue_right;
@@ -16,57 +17,84 @@ void vertex(){
 		VERTEX+=head_shift*smoothstep(3.1,6.45,rel.y)*(1.-wings);
 		VERTEX.y+=wing_lift*wings;
 	}
-	if(layer==9) VERTEX.y += .48*sin(TIME*4.+world.x+world.z);
+	if(layer==9){
+		float phase=TIME*4.3+(world.x+world.z)*1.6;
+		VERTEX.y += .68*sin(phase)+.16*sin(phase*2.);
+		VERTEX.x += .165*sin(world.z+TIME*2.7);
+	}
 	if(layer==1){
-		VERTEX.x += .048*sin(world.x*.67+TIME*1.35+world.z*.53)*sin(world.y*1.2);
+		if(on_paving(world)) VERTEX.y-=1.;
+		float wind=sin(world.x*.67+TIME*1.35+world.z*.53);
+		float bend=smoothstep(.04,.45,fract(world.y+.03));
+		VERTEX.x += .088*wind*bend;
+		VERTEX.z += .036*sin(TIME*2.2+world.z)*bend;
 	}
-	if(layer==5){
-		VERTEX.x += sin(TIME*.058+world.z*.035)*8.;
-		VERTEX.z += cos(TIME*.042+world.x*.025)*4.;
-		VERTEX.y += cos(TIME*.07+world.x*.13)*.75;
-	}
+	if(layer==5) VERTEX.y += .18+.052*sin(world.z*4.2+world.x*4.5+TIME*4.3);
 }
 void fragment(){
-	vec3 c = pow(max(COLOR.rgb,vec3(0.001)),vec3(0.68));
-	if(!FRONT_FACING) NORMAL=-NORMAL;
-	if(layer==1) c=pow(c,vec3(.70))*vec3(1.,1.17,1.08);
-	if(layer==7) c=pow(c,vec3(.72));
-	if(layer==8 || layer==10) c=pow(c,vec3(.60));
-	if(layer==2){
-		float light=.73+.26*sin(world.y*3.1-TIME*1.7+world.x);
-		EMISSION=c*light + vec3(.1,.45,.65)*pow(1.-abs(dot(NORMAL,VIEW)),3.);
-		EMISSION += vec3(.12,.62,.85)*pow(max(0.,cos(world.y*1.6-TIME*1.4+world.x*.6)),12.);
+	vec3 c=pow(max(COLOR.rgb,vec3(.001)),vec3(.55));
+	vec2 p=world.xz;
+	float facing=clamp(dot(NORMAL,VIEW),0.,1.);
+	float fresnel=pow(1.-facing,3.);
+	if(layer==1){
+		vec2 leaves=texture(grain,(p+world.y*vec2(.23,.36))*.165).ra;
+		float sunward=smoothstep(.2,.8,leaves.y);
+		c=mix(c*vec3(.76,.94,.87),vec3(.65,.84,.32),.25*sunward);
+		c*=.59+.25*leaves.x+.39*leaves.y;
+		EMISSION=c*(.13+.08*facing);
 	}
-	if(layer==3 || layer==4){
-		vec2 uv=layer==3 ? world.xz*.19 : vec2((world.x+world.z)*.48,world.y*.062);
-		float w=texture(vapor,uv+TIME*(layer==3 ? vec2(.021,.012) : vec2(.0,.39))).r;
-		float foam=smoothstep(.57,.78,w);
-		if(layer==3){
-			float wave=texture(vapor,uv*vec2(.74,2.4)-TIME*vec2(.028,.066)).g;
-			foam=.22*w+.63*smoothstep(.70,.81,.56*wave+.44*w);
-			c*=.68+.46*wave;
+	if(layer==7){
+		float bark=texture(grain,vec2(p.x+p.y,world.y*.31)*.28).g;
+		c=mix(c,vec3(.45,.24,.135),.34)*(.59+bark*.76);
+	}
+	if(layer==8 || layer==10 || layer==12 || layer==13){
+		vec2 uv=(p+world.y*vec2(.31,.53))*.147;
+		float grainy=texture(grain,uv).g;
+		float patina=texture(vapor,uv*.68).r;
+		if(layer==12){
+			c=mix(vec3(.47,.52,.62),vec3(.69,.73,.77),c.g);
+			c=mix(c,vec3(.34,.581,.361),smoothstep(.548,.737,patina)*facing);
+		}else if(layer==13){
+			c=mix(c,vec3(.37,.505,.72),.68*(1.-smoothstep(-16.,-.3,world.y)));
+		}else{
+			c=mix(c,vec3(.77,.675,.518),.22);
+			c=mix(c,vec3(.145,.466,.422),.42*smoothstep(.56,.74,patina));
+			EMISSION=vec3(.045,.127,.165)*fresnel;
 		}
-		c=mix(c*vec3(.39,.8,.99),vec3(.76,.99,1.),foam);
-		EMISSION=c*.48;
+		c*=.61+.72*grainy;
+		if(layer==10){
+			// A copper wing filigree. Follow the resting surface so the engraving
+			// stays registered during the lift, gathering light on each inhale.
+			vec3 rel=world-statue_base;
+			float span=abs(dot(rel,statue_right));
+			float wing=smoothstep(1.75,2.52,span)*smoothstep(1.7,2.8,rel.y);
+			float arch=length(vec2(span-2.4,rel.y-5.86));
+			float arc=abs(fract(.69*arch)-.5);
+			float line=1.-smoothstep(.028,.07,arc);
+			float rim=1.-smoothstep(.082,.124,arc);
+			c=mix(c,vec3(.427,.267,.13),wing*rim);
+			c=mix(c,vec3(.974,.789,.432),wing*line);
+			float charge=smoothstep(.08,.38,wing_lift);
+			EMISSION+=wing*line*(vec3(.15,.083,.012)+vec3(.23,.81,1.)*charge);
+		}
 	}
-	if(layer==5){
-		float n=(world.y+32.)/12.;
-		c=vec3(.04);
-		EMISSION=mix(vec3(.34,.55,.72),vec3(.96,.99,1.),smoothstep(.15,.83,n));
+	if(layer==2){
+		float beam=.5+.5*cos(world.y*3.1-TIME*1.12+world.x+world.z*.41);
+		float cut=smoothstep(.91,.995,beam);
+		c=mix(pow(c,vec3(1.33)),vec3(.025,.205,.605),.71*(1.-facing));
+		EMISSION=c*(.12+.18*beam)+vec3(.124,.364,.497)*fresnel;
+		EMISSION+=vec3(.62,.85,.96)*cut*(.03+.33*pow(facing,4.));
 	}
-	if(layer==6){
-		float fleck=texture(vapor,world.xz*.44).r;
-		float bank=texture(vapor,world.xz*.074).g;
-		float path=texture(paths,(world.xz+128.)/256.).r;
-		float blend=smoothstep(.22,.74,path+.51*(fleck-.5)+.37*(bank-.5));
-		c=mix(mix(vec3(.24,.57,.45),vec3(.47,.81,.65),bank),vec3(.96,.91,.74),blend);
-		c*=.77+.28*fleck+.21*bank;
-		if(COLOR.g<.28 && COLOR.r>COLOR.g) c=vec3(.19,.10,.08);
-		EMISSION=c*.1;
+	if(layer==11){
+		vec3 n=mat3(INV_VIEW_MATRIX)*NORMAL;
+		vec2 axis=normalize(n.xz+vec2(.0001,.0002));
+		vec2 timber=vec2(dot(p,axis),dot(p,vec2(-axis.y,axis.x)));
+		float wood=texture(grain,timber*vec2(.44,.043)).r;
+		c=pow(c,vec3(.71))*(.67+.61*wood)*vec3(.944,1.04,1.18);
 	}
-	if(layer!=5){
-		EMISSION += c * .38 + vec3(.035,.06,.085);
-	}
-	ALBEDO=c*.68;
+	if(layer==14) c=vec3(.172,.307,.214);
+	if(layer==9 || layer==5) EMISSION=vec3(.4,.68,.77);
+	ALBEDO=c*.73;
+	EMISSION+=c*.315+vec3(.035,.047,.079);
 	ROUGHNESS=.88;
 }

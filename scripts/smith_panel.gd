@@ -122,4 +122,4 @@ func transfer(intent: Dictionary, dest: String) -> void:
 	var verb := "Buy" if buying else "Sell"
 	var value: int = item.price if buying else Goods.value(item)
 	confirm.present("Confirm trade","%s one %s for %d gold?" % [verb,client.catalog.row(item).name,value],
-		[{"id":"no","text":"Go back"},{"id":"yes","text":verb,"icon":client.catalog.icon(item)}])
+		[{"id":"no","text":"Go back"},{"id":"yes","text":verb,"item":item,"icon":client.catalog.icon(item)}])

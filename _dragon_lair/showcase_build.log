@@ -1,0 +1,11 @@
+00:00.818  blend            | Read blend: "/home/dormage/code/MMO3D2/art/dragon_lair/DragonLair.blend"
+/home/dormage/code/MMO3D2/art/dragon_lair/preview.py:51: DeprecationWarning: 'World.use_nodes' is expected to be removed in Blender 6.0
+  world.use_nodes = True
+Blender 5.3.0 (hash 02f0899d78e3 built 2026-11-10 01:31:18)
+00:15.687  render           | Saved: '/home/dormage/code/MMO3D2/art/dragon_lair/showcase_preview.png'
+00:15.746  image.write      | ERROR OpenImageIO write failed: Could not open file "/home/dormage/.cache/thumbnails/large/blender_4_d5cab015f0a7dc8374da53faddfbf97d.png.png"
+@@RENDERED /home/dormage/code/MMO3D2/art/dragon_lair/showcase_preview.png view hero engine eevee
+Info: Saved copy as "DragonLair_Showcase.blend"
+@@SAVED /home/dormage/code/MMO3D2/art/dragon_lair/DragonLair_Showcase.blend
+
+Blender quit

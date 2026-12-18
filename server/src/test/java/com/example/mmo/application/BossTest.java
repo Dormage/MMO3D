@@ -90,7 +90,8 @@ public final class BossTest {
         var a=team.getFirst();
         var b=team.getLast();
         var centre=battle.pos(a);
-        var outside=battle.pos(b);
+        var outside=map.reachableGround().stream().filter(p->Battle.distance(p,centre)>8 &&
+                Battle.distance(p,centre)<10).findFirst().orElseThrow();
         var ice=new Battle.Mob(new MonsterPopulation.View(9999,"rimefang",centre,a.id));
         ice.point=centre;
         ice.target=a.id;
@@ -117,9 +118,15 @@ public final class BossTest {
         world.restore(b.id,"island",new MovementState.Location(outside,outside,0));
         first=a.hp;
         second=b.hp;
-        battle.now=425;
+        var maw=battle.frame(a).monsters().get(ice.id).windup();
+        check(maw.end()==525 && maw.equals(battle.frame(b).monsters().get(ice.id).windup()),"Shared maw");
+        battle.now=524;
         battle.turn(ice);
-        check(a.hp<first && b.hp==second,"Dodge frost");
+        check(first==a.hp && second==b.hp,"Early maw");
+        battle.now=525;
+        battle.turn(ice);
+        var slam=List.of("monster_impact",ice.id,a.id,"winters_maw",525L);
+        check(a.hp<first && b.hp==second && battle.frame(b).events().contains(slam),"Dodge maw");
         battle.now=645;
         battle.turn(ice);
         check(ice.impact==745,"Missing third cast");

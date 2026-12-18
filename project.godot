@@ -19,6 +19,7 @@ config/features=PackedStringArray("4.7", "GL Compatibility")
 Atmosphere="*res://scripts/env.gd"
 GameAudio="*res://scripts/game_audio.gd"
 RegionState="*res://scripts/region_state.gd"
+ItemInspector="*res://scripts/item_inspector.gd"
 
 [display]
 

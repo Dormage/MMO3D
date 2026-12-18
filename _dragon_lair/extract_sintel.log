@@ -1,0 +1,27 @@
+REMOTE https://archive.org/download/sintel-dvd/Sintel_DATA.iso size 8000569344
+FETCH block 0 bytes 4194304 time 7.2 status 206
+FETCH block 1 bytes 4194304 time 11.6 status 206
+EXTRACT /PRO/CHARS/DRAGON_A.BLE;1 size 219974 DRAGON_A.blend
+FETCH block 5 bytes 4194304 time 12.2 status 206
+DONE DRAGON_A.blend time 12.2 bytes 219974
+EXTRACT /PRO/CHARS/DRAGON_B.BLE;1 size 3771251 DRAGON_B.blend
+FETCH block 6 bytes 4194304 time 9.2 status 206
+DONE DRAGON_B.blend time 9.2 bytes 3771251
+EXTRACT /PRO/CHARS/DRAGO000.BLE;1 size 385932 DRAGO000.blend
+FETCH block 3 bytes 4194304 time 9.8 status 206
+FETCH block 4 bytes 4194304 time 8.3 status 206
+DONE DRAGO000.blend time 18.1 bytes 385932
+EXTRACT /PRO/CHARS/DRAGO001.BLE;1 size 4836008 DRAGO001.blend
+DONE DRAGO001.blend time 0.0 bytes 4836008
+EXTRACT /PRO/CHARS/TEXTURES/DRAGON_A.PNG;1 size 8876586 DRAGON_A.png
+FETCH block 205 bytes 4194304 time 7.0 status 206
+FETCH block 206 bytes 4194304 time 7.6 status 206
+FETCH block 207 bytes 4194304 time 11.0 status 206
+DONE DRAGON_A.png time 25.6 bytes 8876586
+EXTRACT /PRO/CHARS/TEXTURES/DRAGON_B.PNG;1 size 2528405 DRAGON_B.png
+FETCH block 208 bytes 4194304 time 13.8 status 206
+DONE DRAGON_B.png time 13.8 bytes 2528405
+EXTRACT /PRO/CHARS/TEXTURES/DRAGON_W.PNG;1 size 54383 DRAGON_W.png
+DONE DRAGON_W.png time 0.0 bytes 54383
+EXTRACT /PRO/CHARS/TEXTURES/DRAGON_Z.PNG;1 size 758849 DRAGON_Z.png
+DONE DRAGON_Z.png time 0.0 bytes 758849

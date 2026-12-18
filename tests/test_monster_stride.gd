@@ -12,7 +12,7 @@ func check(ok: bool, message: String) -> void:
 
 func run() -> void:
 	var total := 0
-	for region in ["ruins2","wetlands","desert","island","graveyard"]:
+	for region in ["ruins2","wetlands","desert","island","graveyard","sobioor"]:
 		var data = JSON.parse_string(FileAccess.get_file_as_string("res://data/%s_monsters.json"%region))
 		for row in (data.actors if data is Dictionary else data):
 			var actor := PopulationActor.new()
@@ -58,6 +58,8 @@ func run() -> void:
 	check(fight._windup==.38,"Click broke enemy cast")
 	fight.cancel()
 	check(not hound.engaged and fight._pack.is_empty(),"Full disengage failed")
+	for audio in root.find_children("*","AudioStreamPlayer",true,false):
+		audio.stop()
 	unload_current_scene()
 	# Fixed-fps tests can outrun the audio mixer on teardown.
 	var until := Time.get_ticks_msec()+350

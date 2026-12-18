@@ -1,0 +1,12 @@
+Blender 5.3.0 (hash 02f0899d78e3 built 2026-11-10 01:31:18)
+00:07.591  render           | Saved: '/home/dormage/code/MMO3D2/_dragon_lair/ores_0.png'
+00:07.903  render           | Saved: '/home/dormage/code/MMO3D2/_dragon_lair/ores_1.png'
+00:08.196  render           | Saved: '/home/dormage/code/MMO3D2/_dragon_lair/ores_2.png'
+00:08.478  render           | Saved: '/home/dormage/code/MMO3D2/_dragon_lair/ores_3.png'
+FBX version: 7400
+OBJECTS [('Merged_Extract100.001', 'MESH', (0.07301102578639984, 0.20051608979701996, 0.07410973310470581)), ('Merged_Extract22.001', 'MESH', (0.17206871509552002, 0.3164045512676239, 0.23762500286102295)), ('Merged_Extract228.001', 'MESH', (0.16477753221988678, 0.03709208965301514, 0.037180423736572266)), ('Merged_Extract240', 'MESH', (1.1082444190979004, 1.6269909143447876, 0.9319818019866943)), ('metarig', 'ARMATURE', (1.624313235282898, 1.9735774993896484, 1.1991958618164062))]
+MESHES [('Merged_Extract100.001', 200, 395), ('Merged_Extract22.001', 591, 1169), ('Merged_Extract228.001', 739, 735), ('Merged_Extract240', 18800, 37187)]
+ARMATURES [('metarig', 211)]
+ACTIONS ['metarig|metarig|basic_animation', 'metarig|metarig|metarig|metarig', 'metarig|metarig|metarig|metarig|metarig', 'metarig|metarig|metarig|metarig|metarigAction']
+
+Blender quit

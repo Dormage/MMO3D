@@ -78,6 +78,8 @@ func _create(bundle: Dictionary) -> Node3D:
 	if best and client.catalog.icon(best):
 		var icon := Sprite3D.new()
 		icon.texture = client.catalog.icon(best)
+		icon.set_meta("inspect_item",best)
+		icon.add_to_group("loot_icons")
 		icon.pixel_size = .41/icon.texture.get_width()
 		icon.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 		icon.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST

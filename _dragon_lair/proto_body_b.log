@@ -1,0 +1,10 @@
+Blender 5.3.0 (hash 02f0899d78e3 built 2026-11-10 01:31:18)
+00:13.004  render           | Saved: '/home/dormage/code/MMO3D2/_dragon_lair/proto2_3q.png'
+00:14.762  render           | Saved: '/home/dormage/code/MMO3D2/_dragon_lair/proto2_side.png'
+00:16.686  render           | Saved: '/home/dormage/code/MMO3D2/_dragon_lair/proto2_front.png'
+00:18.272  render           | Saved: '/home/dormage/code/MMO3D2/_dragon_lair/proto2_head.png'
+00:20.379  render           | Saved: '/home/dormage/code/MMO3D2/_dragon_lair/proto2_top.png'
+DragonBody_v2b verts 152365 tris 304722
+DragonJaw_v2b verts 12281 tris 24558
+
+Blender quit

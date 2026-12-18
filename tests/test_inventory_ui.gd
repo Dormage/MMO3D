@@ -55,6 +55,36 @@ func _run() -> void:
 	var a: Vector2 = panel.cells["0"].get_global_rect().get_center()
 	var b: Vector2 = panel.cells["27"].get_global_rect().get_center()
 	var uid: int = c.snapshot.slots["0"].uid
+	var mannequin = panel.mannequin
+	var pose: Vector3 = mannequin.position
+	# Near the world origin, the distance check used to wake the preview in its floorless viewport.
+	game._throttle_actors(.51)
+	await create_timer(.65).timeout
+	print("Portrait height ",pose.y," -> ",mannequin.position.y)
+	_check(not mannequin.is_physics_processing() and mannequin.position.is_equal_approx(pose),"Stationary inventory portrait")
+	panel._toggle()
+	game._throttle_actors(.51)
+	panel._toggle()
+	await physics_frame
+	_check(mannequin.position.is_equal_approx(pose) and mannequin._ap.is_playing(),"Reopened portrait idle")
+	var inspector = root.get_node("ItemInspector")
+	await _move(panel.cells["main_hand"].get_global_rect().get_center(),0)
+	await create_timer(.65).timeout
+	_check(inspector.panel.visible and inspector.item.get("key")==c.snapshot.slots.main_hand.key,"Inspect equipped weapon")
+	_check(root.get_visible_rect().encloses(inspector.panel.get_global_rect()),"Card fits viewport")
+	var inspected := 0
+	for id in c.catalog.rows:
+		for tier in c.catalog.rows[id].tiers:
+			var sample := {"key":id,"tier":int(tier),"count":99}
+			inspector._track(panel,sample)
+			inspector.since -= 501
+			inspector._track(panel,sample)
+			_check(inspector.panel.visible and inspector.panel.size.y>=72,"Inspect "+id+" T"+tier)
+			inspected += 1
+	print("Inspected ",inspected," catalog entries")
+	await _move(b,0)
+	await process_frame
+	_check(not inspector.panel.visible,"Hide on empty slot")
 	await _move(a,0)
 	await _pointer(a,MOUSE_BUTTON_LEFT,true)
 	await _move(a+Vector2(23,0),MOUSE_BUTTON_MASK_LEFT)
@@ -94,6 +124,11 @@ func _run() -> void:
 	await _pointer(pos,MOUSE_BUTTON_LEFT,true)
 	await _pointer(pos,MOUSE_BUTTON_LEFT,false)
 	_check(c.snapshot.gold == 120 and c.ground.is_empty(),"Click nearby boss reward")
+	var audio = root.get_node("GameAudio")
+	audio.music.stop()
+	for voice in audio.voices:
+		voice.stop()
+	await create_timer(.3).timeout
 	game.queue_free()
 	for j in 4:
 		await process_frame

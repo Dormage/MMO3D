@@ -104,7 +104,9 @@ public final class World {
 
     public boolean nearService(long id, int service) {
         var player = players.get(id);
-        if (service != 108 && !player.region.equals("town")) return false;
+        if (player == null) return false;
+        boolean campMarket = service == 101 && player.region.equals("ruins2");
+        if (service != 108 && !campMarket && !player.region.equals("town")) return false;
         var station = service == 108 ? portal(player.region) : maps.get(player.region).services().get(service);
         return station != null && distanceSquared(player.movement.position(), station) <= 2450L * 2450;
     }

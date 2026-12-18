@@ -1,0 +1,13 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+sky: cloud-sea shader active
+REGION_STATE regions=9 current=8(dragon_lair)
+REGION_LIGHT using shared SkySun
+REGION_EXPOSURE id=dragon_lair scale=1.55 exposure=1.89 ambient=1.00 ssao=true ssil=false
+REGION_CLASSIFY grounds=1 solids=3 others=4
+REGION_MIPMAPS generated=3
+REGION_MATTEX fixed=0 []
+REGION_GLOW pieces=0 lights=0
+REGION_BRIDGE surfaces=0
+REGION_RENDER_LODS meshes=7 surfaces=21 levels=53 base_tris=32666 lowest_tris=1976 ms=43
+REGION_CACHE baked user://region_cache/dragon_lair.scn

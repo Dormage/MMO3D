@@ -52,6 +52,7 @@ func run() -> void:
 				game.debug_teleport(spawn)
 				break
 	print("RUINS_DONE failures=",failures)
+	root.get_node("GameAudio").music.stop()
 	game.queue_free()
 	var until := Time.get_ticks_msec()+250
 	while Time.get_ticks_msec()<until:

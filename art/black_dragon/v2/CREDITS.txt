@@ -1,0 +1,23 @@
+BLACK DRAGON v2 (review asset)
+=============================
+
+Base asset:
+  "Shadow Dragon" by vinish.dev (https://vinish.dev/free-3d-models/)
+  License: CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)
+  Source page: https://vinish.dev/free-3d-models/dragons
+  Embedded credit: "Shadow Dragon" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
+
+Modifications by MMO3D2:
+  - 4x texture resolution upgrade using Real-ESRGAN, followed by tiling-safe padding.
+  - Obsidian / blue-violet palette remap for scales, plates, horns and wing membrane.
+  - Rebuilt PBR materials with dedicated roughness maps, tuned normal strength and emission.
+  - Per-material UV tiling-density adjustments for legible scale and horn detail.
+  - Removed the source exporter helper mesh `Icosphere`.
+  - Rig cleanup: named object/data, bone collections, prefixed demo actions, provenance
+    metadata, and a parent empty carrying the 2.5x review display scale (armature stays
+    at unit scale).
+  - Review studio, lighting, camera and documentation added. No visible geometry was
+    remodeled; source topology is retained and the source UV islands are density-rescaled.
+
+Attribution when redistributing the model or renders:
+  '"Shadow Dragon" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0, retextured and modified for MMO3D2.'

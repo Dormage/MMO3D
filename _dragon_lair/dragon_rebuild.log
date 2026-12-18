@@ -1,0 +1,23 @@
+/home/dormage/code/MMO3D2/tools/build_black_dragon.py:75: DeprecationWarning: 'Material.use_nodes' is expected to be removed in Blender 6.0
+  m.use_nodes = True
+@@CLIP Idle frames=0..120
+@@CLIP Walk frames=0..60
+@@CLIP Fly frames=0..48
+@@CLIP Attack frames=0..60
+@@CLIP Breath frames=0..90
+@@CLIP Roar frames=0..75
+@@CLIP Hit frames=0..18
+@@CLIP Death frames=0..120
+INFO Draco is available, use library at /snap/blender/7998/lib/libbf_intern_draco_bridge.so
+INFO MeshOptimizer is available, use library at /snap/blender/7998/lib/libbf_intern_meshopt_bridge.so
+19:02:48 | INFO: Starting glTF 2.0 export
+19:02:48 | INFO: Extracting primitive: Black Dragon Mesh
+19:02:48 | INFO: Primitives created: 13
+19:02:49 | INFO: Finished glTF 2.0 export in 0.6578433513641357 s
+00:02.461  image.write      | ERROR OpenImageIO write failed: Could not open file "/home/dormage/.cache/thumbnails/large/blender_4_a2b5b4974c1496c8c207763683de5a5e.png.png"
+
+Info: Saved as "BlackDragon.blend"
+@@RESULT {"mesh": "Black Dragon Mesh", "armature": "Black Dragon Rig", "vertices": 12810, "triangles": 24454, "materials": 13, "bones": 31, "clips": {"Idle": 120, "Walk": 60, "Fly": 48, "Attack": 60, "Breath": 90, "Roar": 75, "Hit": 18, "Death": 120}, "bbox_min": [-10.05, -9.87, 0.1], "bbox_max": [10.05, 15.87, 10.06], "height_m": 9.96, "length_y_m": 25.75, "reach_overrun_m": {"Attack": 0.007}, "glb_bytes": 2032964}
+Blender 5.3.0 (hash 02f0899d78e3 built 2026-11-10 01:31:18)
+
+Blender quit

@@ -2,17 +2,46 @@ extends Node3D
 const MOOR := preload("res://assets/worlds/graveyard/moor.png")
 const VAPOR := preload("res://assets/worlds/island/vapor.png")
 const ROCK := preload("res://assets/worlds/graveyard/textures/rock_granite.png")
-const PAVERS := preload("res://assets/worlds/graveyard/textures/tile_cobble_bridge.png")
+const FIELD := preload("res://assets/worlds/graveyard/ossuary_field.png")
+const GRAIN := preload("res://assets/worlds/graveyard/ossuary_grain.png")
+const MASONRY := {"m_ashlar":0,"m_stonelight":0,"m_slate":1,"m_slatedark":1,
+	"m_roofslate":2,"m_roofpale":2,"m_ground":3,"m_cobblebridge":4}
+const RELICS := {"m_stonelight":0,"m_slate":0,"m_ashlar":0,"m_slatedark":0,"m_rocktex":0,
+	"m_stonemoss":1,"m_bone":2,"m_barkthorn":3,"m_barkbone":3,"m_thorntwig":4,
+	"m_doorwood":5,"m_timber":5,"m_timberpale":5}
+
+
+static func _surface(shader: Shader) -> ShaderMaterial:
+	var mat := ShaderMaterial.new()
+	mat.shader = shader
+	mat.set_shader_parameter("grain",GRAIN)
+	mat.set_shader_parameter("field",FIELD)
+	return mat
+
+
+# The old monument shares two surfaces with all the scattered bones and
+# niches on the map. Only retire its faces on the non-solid prop layer.
+static func _retire_skull(arrays: Array) -> void:
+	var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var faces: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
+	var kept := PackedInt32Array()
+	for i in range(0,faces.size(),3):
+		var p := (vertices[faces[i]]+vertices[faces[i+1]]+vertices[faces[i+2]])/3.0
+		if absf(p.x-43)<9.5 and absf(p.z+31)<4.2:
+			continue
+		kept.append(faces[i])
+		kept.append(faces[i+1])
+		kept.append(faces[i+2])
+	arrays[Mesh.ARRAY_INDEX] = kept
+
 
 static func condition(root: Node3D) -> void:
-	var terrain := ShaderMaterial.new()
-	terrain.shader = preload("res://shaders/graveyard_soil.gdshader")
+	var terrain := _surface(preload("res://shaders/graveyard_soil.gdshader"))
 	terrain.set_shader_parameter("moor",MOOR)
 	terrain.set_shader_parameter("soil",preload("res://assets/worlds/graveyard/textures/tile_dirt_ground.png"))
-	terrain.set_shader_parameter("pavers",PAVERS)
-	var water := ShaderMaterial.new()
+	var water := _surface(preload("res://shaders/graveyard_water.gdshader"))
 	water.resource_name = "Water_Runtime"
-	water.shader = preload("res://shaders/graveyard_water.gdshader")
+	var shared := {}
 	water.set_shader_parameter("vapor",VAPOR)
 	# RegionWorld is attached to the map before conditioning. Bake its water
 	# settings into the shared material for both lake surfaces.
@@ -23,6 +52,8 @@ static func condition(root: Node3D) -> void:
 	for mi: MeshInstance3D in root.find_children("*","MeshInstance3D",true,false):
 		if not String(mi.name).begins_with("SM_"):
 			continue
+		if mi.name == &"SM_Ground":
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		var mesh := ArrayMesh.new()
 		var split: Array[int] = []
 		for i in mi.mesh.get_surface_count():
@@ -31,6 +62,11 @@ static func condition(root: Node3D) -> void:
 			if key == "water_hidden":
 				continue
 			var arrays := mi.mesh.surface_get_arrays(i)
+			if mi.name == &"SM_Props":
+				if key == "m_gold":
+					continue
+				if key in ["m_bone","m_void"]:
+					_retire_skull(arrays)
 			if mi.name == &"SM_Ground" and key=="m_ground":
 				mat = terrain
 				# Lower only the soil poking through the east bridge deck.
@@ -43,37 +79,35 @@ static func condition(root: Node3D) -> void:
 				_grass(root,vs)
 			elif key in ["m_water","m_waterext"]:
 				mat = water
-			elif key == "m_path":
+			elif key in ["m_path","m_pathedge"]:
 				mat = terrain
-			elif mat is StandardMaterial3D:
-				mat = mat.duplicate()
-				if mi.name == &"SM_Buildings" and key in ["m_ashlar","m_stonelight","m_slate","m_slatedark"]:
-					var brick := ShaderMaterial.new()
+			elif key in ["m_backdropearth","m_backdrophills250","m_packedearth","m_canvas"]:
+				var finish := _surface(preload("res://shaders/graveyard_relic.gdshader"))
+				finish.resource_name = mat.resource_name
+				finish.set_shader_parameter("kind",7 if key=="m_canvas" else 0 if key=="m_packedearth" else 6)
+				mat = finish
+			elif mi.name == &"SM_Buildings" and key in MASONRY:
+				if not shared.has("wall"+key):
+					var brick := _surface(preload("res://shaders/graveyard_masonry.gdshader"))
 					brick.resource_name = mat.resource_name
-					brick.shader = preload("res://shaders/graveyard_masonry.gdshader")
 					brick.set_shader_parameter("stone",ROCK)
-					brick.set_shader_parameter("hue",Color("8290af") if "slate" in key else Color("c4bec7"))
-					mat = brick
-				elif key in ["m_stonelight","m_ashlar","m_slate","m_slatedark","m_stonemoss","m_rocktex","m_roofpale"]:
-					mat.albedo_texture = ROCK
-					mat.uv1_triplanar = true
-					mat.uv1_world_triplanar = true
-					mat.uv1_scale = Vector3.ONE*0.39
-					mat.albedo_color = Color("8991a5") if "dark" in key or "roof" in key else Color("b0afb3")
-					if "moss" in key:
-						mat.albedo_color = Color("738559")
-				elif key in ["m_lampglass","m_lampwarm","m_windowtex"]:
-					mat.emission_enabled = true
-					mat.emission = Color("ffa34b")
-					mat.emission_energy_multiplier = 1.6
-				elif key=="m_bone":
-					mat.albedo_color = Color("a99d87") if mi.name!=&"SM_Vegetation" else Color("797180")
-				elif "bark" in key or "twig" in key:
-					mat.albedo_color = Color("836a6e")
-				elif key=="m_cobblebridge":
-					mat.uv1_triplanar = true
-					mat.uv1_world_triplanar = true
-					mat.uv1_scale = Vector3.ONE*0.19
+					brick.set_shader_parameter("kind",MASONRY[key])
+					shared["wall"+key] = brick
+				mat = shared["wall"+key]
+			elif key in RELICS:
+				if key=="m_bone" and mi.name==&"SM_Vegetation":
+					key = "m_barkbone"
+				if not shared.has(key):
+					var relic := _surface(preload("res://shaders/graveyard_relic.gdshader"))
+					relic.resource_name = mat.resource_name
+					relic.set_shader_parameter("kind",RELICS[key])
+					shared[key] = relic
+				mat = shared[key]
+			elif mat is StandardMaterial3D and key in ["m_lampglass","m_lampwarm","m_windowtex"]:
+				mat = mat.duplicate()
+				mat.emission_enabled = true
+				mat.emission = Color("ffa34b")
+				mat.emission_energy_multiplier = 1.2
 			if mi.name in [&"SM_Vegetation",&"SM_Props"] and arrays[Mesh.ARRAY_INDEX].size()>30000:
 				split.append(mesh.get_surface_count())
 			mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays)
@@ -133,11 +167,14 @@ static func _grass(root: Node3D,vs: PackedVector3Array) -> void:
 
 
 func _ready() -> void:
+	if DisplayServer.get_name() == "headless":
+		return
 	var sound := AudioStreamPlayer.new()
 	sound.stream = preload("res://assets/worlds/graveyard/vespers.ogg")
 	sound.volume_db = -14
 	add_child(sound)
 	sound.play()
+	add_child(preload("res://scripts/ossuary.gd").new())
 	_lanterns()
 	_poison_haze()
 	var rng := RandomNumberGenerator.new()
@@ -158,13 +195,14 @@ func _ready() -> void:
 		plane.subdivide_depth = 10
 		var mist := ShaderMaterial.new()
 		mist.shader = preload("res://shaders/island_vapor.gdshader")
-		mist.set_shader_parameter("tint",Color("86b9c9"))
+		mist.set_shader_parameter("tint",Color("557f99"))
 		mist.set_shader_parameter("vapor",VAPOR)
 		plane.material = mist
 		fog.mesh = plane
 		fog.position = center
 		fog.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		fog.visibility_range_end = 48
+		fog.add_to_group(&"grave_extra")
 		add_child(fog)
 		var motes := MultiMeshInstance3D.new()
 		var batch := MultiMesh.new()
@@ -177,7 +215,7 @@ func _ready() -> void:
 		glow.set_shader_parameter("style",1.0)
 		quad.material = glow
 		batch.mesh = quad
-		batch.instance_count = 33
+		batch.instance_count = 17
 		for i in batch.instance_count:
 			batch.set_instance_transform(i,Transform3D(Basis.IDENTITY,Vector3(rng.randf_range(-10,10),0,rng.randf_range(-10,10))))
 			batch.set_instance_custom_data(i,Color(rng.randf(),rng.randf(),rng.randf(),1))
@@ -186,6 +224,7 @@ func _ready() -> void:
 		motes.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		motes.visibility_range_end = 36
 		motes.position = center
+		motes.add_to_group(&"grave_extra")
 		add_child(motes)
 
 
@@ -241,12 +280,23 @@ func _poison_haze() -> void:
 		return
 	var sites := {}
 	var local := global_transform.affine_inverse() * lake.global_transform
+	var field := FIELD.get_image()
+	if field.is_compressed():
+		field.decompress()
 	for i in lake.mesh.get_surface_count():
+		var material := lake.mesh.surface_get_material(i)
+		if not material or material.resource_name != "Water_Runtime":
+			continue
 		var vertices: PackedVector3Array = lake.mesh.surface_get_arrays(i)[Mesh.ARRAY_VERTEX]
 		for v in vertices:
 			var p := local * v
 			var cell := Vector2i((Vector2(p.x,p.z)/4.0).floor())
-			if not sites.has(cell):
+			if sites.has(cell):
+				continue
+			# Some of the sheet runs under dry land. Its vertices should
+			# never contribute haze or cast light through the road.
+			var uv := (Vector2(p.x,p.z)+Vector2(128,128))/256.0
+			if Rect2(0,0,1,1).has_point(uv) and field.get_pixelv(Vector2i(uv*Vector2(field.get_size()))).g >= .51:
 				sites[cell] = p
 	if sites.is_empty():
 		return

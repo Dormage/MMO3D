@@ -1,0 +1,490 @@
+00:00.924  blend            | Read blend: "/home/dormage/code/MMO3D2/_dragon_lair/sintel_dragon/DRAGO001.blend"
+00:00.985  blend.doversion  | WARNING Region type 9 missing in space type "Userpref" (id: 19) - removing region
+00:00.985  blend.doversion  | WARNING Region type 9 missing in space type "Userpref" (id: 19) - removing region
+00:00.985  blend.doversion  | WARNING Region type 9 missing in space type "Userpref" (id: 19) - removing region
+00:00.985  blend.doversion  | WARNING Region type 9 missing in space type "Userpref" (id: 19) - removing region
+00:00.985  blend.doversion  | WARNING Region type 9 missing in space type "Userpref" (id: 19) - removing region
+00:00.985  blend.doversion  | WARNING Region type 9 missing in space type "Userpref" (id: 19) - removing region
+00:00.985  blend.doversion  | WARNING Region type 9 missing in space type "Userpref" (id: 19) - removing region
+00:00.985  blend.doversion  | WARNING Region type 9 missing in space type "Userpref" (id: 19) - removing region
+00:00.989  geom.customdata  | ERROR Failed to read CDMDisps layer from /home/dormage/code/MMO3D2/_dragon_lair/sintel_dragon/sculpt_data/dragon_adult.btx.
+00:01.004  depsgraph        | WARNING Dependency cycle detected:
+                            |   MAmain_whole/MATERIAL_UPDATE() depends on
+                            |   NTShader Nodetree/NTREE_OUTPUT() via 'Material's NTree'
+                            |   MAmain_whole/MATERIAL_UPDATE() via 'Material -> Node'
+                            | 
+00:01.004  depsgraph        | WARNING Detected 1 dependency cycles
+00:01.008  anim.driver      | WARNING Invalid driver on Key 'Key.003' - keys["MOUTH-corner_in.R"].value[0]
+00:01.008  anim.driver      | WARNING Invalid driver on Key 'Key.003' - keys["MOUTH-corner_bk.R"].value[0]
+00:01.008  anim.driver      | WARNING Invalid driver on Key 'Key.003' - keys["MOUTH-corner_in.L"].value[0]
+00:01.008  anim.driver      | WARNING Invalid driver on Key 'Key.003' - keys["MOUTH-corner_bk.L"].value[0]
+00:01.008  anim.driver      | WARNING Invalid driver on Key 'Key.003' - keys["MOUTH-corner_dn.R"].value[0]
+00:01.008  anim.driver      | WARNING Invalid driver on Key 'Key.003' - keys["MOUTH-corner_up.R"].value[0]
+00:01.008  anim.driver      | WARNING Invalid driver on Key 'Key.003' - keys["MOUTH-corner_dn.L"].value[0]
+00:01.008  anim.driver      | WARNING Invalid driver on Key 'Key.003' - keys["MOUTH-corner_up.L"].value[0]
+00:01.008  anim.driver      | WARNING Invalid driver on Key 'Key.003' - keys["NASAL-sneer.R"].value[0]
+00:01.008  anim.driver      | WARNING Invalid driver on Key 'Key.003' - keys["NASAL-sneer.L"].value[0]
+00:01.008  anim.driver      | WARNING Invalid driver on Key 'Key.003' - keys["BROW-sad.R"].value[0]
+00:01.008  anim.driver      | WARNING Invalid driver on Key 'Key.003' - keys["BROW-sad.L"].value[0]
+00:01.008  anim.driver      | WARNING Invalid driver on Key 'Key.003' - keys["BROW-mad.R"].value[0]
+00:01.008  anim.driver      | WARNING Invalid driver on Key 'Key.003' - keys["BROW-mad.L"].value[0]
+00:01.008  anim.driver      | WARNING Invalid driver on Key 'Key.003' - keys["BROW-surp.R"].value[0]
+00:01.008  anim.driver      | WARNING Invalid driver on Key 'Key.003' - keys["BROW-surp.L"].value[0]
+00:01.008  anim.driver      | WARNING Invalid driver on Key 'Key.003' - keys["NASAL-flare.R"].value[0]
+00:01.008  anim.driver      | WARNING Invalid driver on Key 'Key.003' - keys["NASAL-flare.L"].value[0]
+00:01.008  anim.driver      | WARNING Invalid driver on Key 'Key.003' - keys["COR-shoulder.L"].value[0]
+00:01.008  anim.driver      | WARNING Invalid driver on Key 'Key.003' - keys["COR-shoulder.R"].value[0]
+00:01.008  anim.driver      | WARNING Invalid driver on Key 'Key.003' - keys["COR-chest.R"].value[0]
+00:01.008  anim.driver      | WARNING Invalid driver on Key 'Key.003' - keys["COR-chest.L"].value[0]
+ARMOBJ rig matrix [[1.0, 0.0, 0.0, 0.0], [0.0, 1.0, 0.0, 0.0], [0.0, 0.0, 1.0, 0.0], [0.0, 0.0, 0.0, 1.0]]
+BONES 668
+BONE rig root head (0.0, 0.0, 0.0) tail (0.0, 1.0, 0.0) parent None
+BONE rig ORG-hips head (0.0, 0.45, 2.23) tail (0.0, 1.06, 2.06) parent root
+BONE rig ORG-upper_arm.L head (0.66, -0.97, 1.2) tail (1.08, -0.63, 0.1) parent ORG-shoulder.L
+BONE rig ORG-forearm.L head (1.08, -0.63, 0.1) tail (1.07, -0.89, -1.05) parent ORG-upper_arm.L
+BONE rig ORG-hand.L head (1.07, -0.89, -1.05) tail (1.04, -0.92, -1.26) parent ORG-forearm.L
+BONE rig ORG-wing_large_delta.L head (1.23, -0.82, -1.49) tail (1.75, -0.66, -2.44) parent ORG-palm.01.L
+BONE rig ORG-wing_large.01.L head (1.23, -0.82, -1.49) tail (1.73, 1.07, -4.96) parent ORG-wing_large_delta.L
+BONE rig ORG-wing_large.02.L head (1.73, 1.07, -4.96) tail (1.64, 2.63, -6.84) parent ORG-wing_large.01.L
+BONE rig ORG-wing_large.03.L head (1.64, 2.63, -6.84) tail (1.47, 4.21, -7.97) parent ORG-wing_large.02.L
+BONE rig DEF-wing_large.03.L head (1.64, 2.63, -6.84) tail (1.47, 4.21, -7.97) parent ORG-wing_large.02.L
+BONE rig DEF-wing_large.02.L head (1.73, 1.07, -4.96) tail (1.64, 2.63, -6.84) parent ORG-wing_large.01.L
+BONE rig MCH-wing_large.01.L head (1.23, -0.82, -1.49) tail (1.48, 0.12, -3.22) parent ORG-wing_large_delta.L
+BONE rig wing_large.01.L head (1.23, -0.82, -1.49) tail (1.73, 1.07, -4.96) parent MCH-wing_large.01.L
+BONE rig MCH-wing_large.02.L head (1.73, 1.07, -4.96) tail (1.68, 1.85, -5.9) parent wing_large.01.L
+BONE rig wing_large.02.L head (1.73, 1.07, -4.96) tail (1.64, 2.63, -6.84) parent MCH-wing_large.02.L
+BONE rig MCH-wing_large.03.L head (1.64, 2.63, -6.84) tail (1.55, 3.42, -7.41) parent wing_large.02.L
+BONE rig wing_large.03.L head (1.64, 2.63, -6.84) tail (1.47, 4.21, -7.97) parent MCH-wing_large.03.L
+BONE rig MCH-socket_wing_large.L head (1.23, -0.82, -1.49) tail (1.73, 1.07, -4.96) parent ORG-wing_large_delta.L
+BONE rig DEF-wing_large.01.L.01 head (1.23, -0.82, -1.49) tail (1.48, 0.12, -3.22) parent ORG-wing_large_delta.L
+BONE rig DEF-wing_large.01.L.02 head (1.48, 0.12, -3.22) tail (1.73, 1.07, -4.96) parent DEF-wing_large.01.L.01
+BONE rig ORG-wing_medium_delta.L head (1.2, -0.86, -1.19) tail (2.04, -0.55, -1.79) parent ORG-hand.L
+BONE rig ORG-wing_medium.01.L head (1.2, -0.86, -1.19) tail (1.67, 1.37, -2.7) parent ORG-wing_medium_delta.L
+BONE rig ORG-wing_medium.02.L head (1.67, 1.37, -2.7) tail (1.61, 3.14, -2.88) parent ORG-wing_medium.01.L
+BONE rig ORG-wing_medium.03.L head (1.61, 3.14, -2.88) tail (1.32, 4.46, -2.54) parent ORG-wing_medium.02.L
+BONE rig DEF-wing_medium.03.L head (1.61, 3.14, -2.88) tail (1.32, 4.46, -2.54) parent ORG-wing_medium.02.L
+BONE rig DEF-wing_medium.02.L head (1.67, 1.37, -2.7) tail (1.61, 3.14, -2.88) parent ORG-wing_medium.01.L
+BONE rig MCH-wing_medium.01.L head (1.2, -0.86, -1.19) tail (1.44, 0.26, -1.95) parent ORG-wing_medium_delta.L
+BONE rig wing_medium.01.L head (1.2, -0.86, -1.19) tail (1.67, 1.37, -2.7) parent MCH-wing_medium.01.L
+BONE rig MCH-wing_medium.02.L head (1.67, 1.37, -2.7) tail (1.64, 2.26, -2.79) parent wing_medium.01.L
+BONE rig wing_medium.02.L head (1.67, 1.37, -2.7) tail (1.61, 3.14, -2.88) parent MCH-wing_medium.02.L
+BONE rig MCH-wing_medium.03.L head (1.61, 3.14, -2.88) tail (1.46, 3.8, -2.71) parent wing_medium.02.L
+BONE rig wing_medium.03.L head (1.61, 3.14, -2.88) tail (1.32, 4.46, -2.54) parent MCH-wing_medium.03.L
+BONE rig MCH-socket_wing_medium.L head (1.2, -0.86, -1.19) tail (1.67, 1.37, -2.7) parent ORG-wing_medium_delta.L
+BONE rig DEF-wing_medium.01.L.01 head (1.2, -0.86, -1.19) tail (1.44, 0.26, -1.95) parent ORG-wing_medium_delta.L
+BONE rig DEF-wing_medium.01.L.02 head (1.44, 0.26, -1.95) tail (1.67, 1.37, -2.7) parent DEF-wing_medium.01.L.01
+BONE rig MCH-arm_twist head (1.08, -0.63, 0.1) tail (1.08, -0.76, -0.47) parent ORG-hand.L
+BONE rig DEF-hand.L head (1.07, -0.89, -1.05) tail (1.04, -0.92, -1.26) parent ORG-forearm.L
+BONE rig ORG-wing_small.01.L head (1.19, -0.43, 0.07) tail (1.34, 0.85, 0.09) parent ORG-upper_arm.L
+BONE rig ORG-wing_small.02.L head (1.34, 0.85, 0.09) tail (1.28, 1.52, 0.24) parent ORG-wing_small.01.L
+BONE rig ORG-wing_small.03.L head (1.28, 1.52, 0.24) tail (1.17, 2.05, 0.49) parent ORG-wing_small.02.L
+BONE rig DEF-wing_small.03.L head (1.28, 1.52, 0.24) tail (1.17, 2.05, 0.49) parent ORG-wing_small.02.L
+BONE rig DEF-wing_small.02.L head (1.34, 0.85, 0.09) tail (1.28, 1.52, 0.24) parent ORG-wing_small.01.L
+BONE rig DEF-forearm.L.01 head (1.08, -0.63, 0.1) tail (1.08, -0.76, -0.47) parent ORG-upper_arm.L
+BONE rig DEF-forearm.L.02 head (1.08, -0.76, -0.47) tail (1.07, -0.89, -1.05) parent DEF-forearm.L.01
+BONE rig MCH-wing_small.01.L head (1.19, -0.43, 0.07) tail (1.26, 0.21, 0.08) parent ORG-upper_arm.L
+BONE rig wing_small.01.L head (1.19, -0.43, 0.07) tail (1.34, 0.85, 0.09) parent MCH-wing_small.01.L
+BONE rig MCH-wing_small.02.L head (1.34, 0.85, 0.09) tail (1.31, 1.18, 0.16) parent wing_small.01.L
+BONE rig wing_small.02.L head (1.34, 0.85, 0.09) tail (1.28, 1.52, 0.24) parent MCH-wing_small.02.L
+BONE rig MCH-wing_small.03.L head (1.28, 1.52, 0.24) tail (1.23, 1.79, 0.36) parent wing_small.02.L
+BONE rig wing_small.03.L head (1.28, 1.52, 0.24) tail (1.17, 2.05, 0.49) parent MCH-wing_small.03.L
+BONE rig MCH-socket_wing_small.L head (1.19, -0.43, 0.07) tail (1.34, 0.85, 0.09) parent ORG-upper_arm.L
+BONE rig DEF-wing_small.01.L.01 head (1.19, -0.43, 0.07) tail (1.26, 0.21, 0.08) parent ORG-upper_arm.L
+BONE rig DEF-wing_small.01.L.02 head (1.26, 0.21, 0.08) tail (1.34, 0.85, 0.09) parent DEF-wing_small.01.L.01
+BONE rig COR-chest_stretch.L head (1.08, -0.63, 0.1) tail (1.08, -0.63, 0.39) parent ORG-upper_arm.L
+BONE rig MCH-upper_arm.L_socket head (0.66, -0.97, 1.2) tail (0.87, -0.8, 0.65) parent ORG-shoulder.L
+BONE rig MCH-upper_arm.L_ik head (0.66, -0.97, 1.2) tail (1.08, -0.63, 0.1) parent ORG-shoulder.L
+BONE rig MCH-forearm.L_ik head (1.08, -0.63, 0.1) tail (1.07, -0.89, -1.05) parent MCH-upper_arm.L_ik
+BONE rig DEF-upper_arm.L.01 head (0.66, -0.97, 1.2) tail (0.87, -0.8, 0.65) parent ORG-shoulder.L
+BONE rig DEF-upper_arm.L.02 head (0.87, -0.8, 0.65) tail (1.08, -0.63, 0.1) parent DEF-upper_arm.L.01
+BONE rig ORG-upper_arm.R head (-0.66, -0.97, 1.2) tail (-1.08, -0.63, 0.1) parent ORG-shoulder.R
+BONE rig ORG-forearm.R head (-1.08, -0.63, 0.1) tail (-1.07, -0.89, -1.05) parent ORG-upper_arm.R
+BONE rig ORG-hand.R head (-1.07, -0.89, -1.05) tail (-1.04, -0.92, -1.26) parent ORG-forearm.R
+BONE rig ORG-wing_large_delta.R head (-1.23, -0.82, -1.49) tail (-1.75, -0.66, -2.44) parent ORG-palm.01.R
+BONE rig ORG-wing_large.01.R head (-1.23, -0.82, -1.49) tail (-1.73, 1.07, -4.96) parent ORG-wing_large_delta.R
+BONE rig ORG-wing_large.02.R head (-1.73, 1.07, -4.96) tail (-1.64, 2.63, -6.84) parent ORG-wing_large.01.R
+BONE rig ORG-wing_large.03.R head (-1.64, 2.63, -6.84) tail (-1.47, 4.21, -7.97) parent ORG-wing_large.02.R
+BONE rig DEF-wing_large.03.R head (-1.64, 2.63, -6.84) tail (-1.47, 4.21, -7.97) parent ORG-wing_large.02.R
+BONE rig DEF-wing_large.02.R head (-1.73, 1.07, -4.96) tail (-1.64, 2.63, -6.84) parent ORG-wing_large.01.R
+BONE rig MCH-wing_large.01.R head (-1.23, -0.82, -1.49) tail (-1.48, 0.12, -3.22) parent ORG-wing_large_delta.R
+BONE rig wing_large.01.R head (-1.23, -0.82, -1.49) tail (-1.73, 1.07, -4.96) parent MCH-wing_large.01.R
+BONE rig MCH-wing_large.02.R head (-1.73, 1.07, -4.96) tail (-1.68, 1.85, -5.9) parent wing_large.01.R
+BONE rig wing_large.02.R head (-1.73, 1.07, -4.96) tail (-1.64, 2.63, -6.84) parent MCH-wing_large.02.R
+BONE rig MCH-wing_large.03.R head (-1.64, 2.63, -6.84) tail (-1.55, 3.42, -7.41) parent wing_large.02.R
+BONE rig wing_large.03.R head (-1.64, 2.63, -6.84) tail (-1.47, 4.21, -7.97) parent MCH-wing_large.03.R
+BONE rig MCH-socket_wing_large.R head (-1.23, -0.82, -1.49) tail (-1.73, 1.07, -4.96) parent ORG-wing_large_delta.R
+BONE rig DEF-wing_large.01.R.01 head (-1.23, -0.82, -1.49) tail (-1.48, 0.12, -3.22) parent ORG-wing_large_delta.R
+BONE rig DEF-wing_large.01.R.02 head (-1.48, 0.12, -3.22) tail (-1.73, 1.07, -4.96) parent DEF-wing_large.01.R.01
+BONE rig ORG-wing_medium_delta.R head (-1.2, -0.86, -1.19) tail (-2.04, -0.55, -1.79) parent ORG-hand.R
+BONE rig ORG-wing_medium.01.R head (-1.2, -0.86, -1.19) tail (-1.67, 1.37, -2.7) parent ORG-wing_medium_delta.R
+BONE rig ORG-wing_medium.02.R head (-1.67, 1.37, -2.7) tail (-1.61, 3.14, -2.88) parent ORG-wing_medium.01.R
+BONE rig ORG-wing_medium.03.R head (-1.61, 3.14, -2.88) tail (-1.32, 4.46, -2.54) parent ORG-wing_medium.02.R
+BONE rig DEF-wing_medium.03.R head (-1.61, 3.14, -2.88) tail (-1.32, 4.46, -2.54) parent ORG-wing_medium.02.R
+BONE rig DEF-wing_medium.02.R head (-1.67, 1.37, -2.7) tail (-1.61, 3.14, -2.88) parent ORG-wing_medium.01.R
+BONE rig MCH-wing_medium.01.R head (-1.2, -0.86, -1.19) tail (-1.44, 0.26, -1.95) parent ORG-wing_medium_delta.R
+BONE rig wing_medium.01.R head (-1.2, -0.86, -1.19) tail (-1.67, 1.37, -2.7) parent MCH-wing_medium.01.R
+BONE rig MCH-wing_medium.02.R head (-1.67, 1.37, -2.7) tail (-1.64, 2.26, -2.79) parent wing_medium.01.R
+BONE rig wing_medium.02.R head (-1.67, 1.37, -2.7) tail (-1.61, 3.14, -2.88) parent MCH-wing_medium.02.R
+BONE rig MCH-wing_medium.03.R head (-1.61, 3.14, -2.88) tail (-1.46, 3.8, -2.71) parent wing_medium.02.R
+BONE rig wing_medium.03.R head (-1.61, 3.14, -2.88) tail (-1.32, 4.46, -2.54) parent MCH-wing_medium.03.R
+BONE rig MCH-socket_wing_medium.R head (-1.2, -0.86, -1.19) tail (-1.67, 1.37, -2.7) parent ORG-wing_medium_delta.R
+BONE rig DEF-wing_medium.01.R.01 head (-1.2, -0.86, -1.19) tail (-1.44, 0.26, -1.95) parent ORG-wing_medium_delta.R
+BONE rig DEF-wing_medium.01.R.02 head (-1.44, 0.26, -1.95) tail (-1.67, 1.37, -2.7) parent DEF-wing_medium.01.R.01
+BONE rig MCH-arm_twist.001 head (-1.08, -0.63, 0.1) tail (-1.08, -0.76, -0.47) parent ORG-hand.R
+BONE rig DEF-hand.R head (-1.07, -0.89, -1.05) tail (-1.04, -0.92, -1.26) parent ORG-forearm.R
+BONE rig ORG-wing_small.01.R head (-1.19, -0.43, 0.07) tail (-1.34, 0.85, 0.09) parent ORG-upper_arm.R
+BONE rig ORG-wing_small.02.R head (-1.34, 0.85, 0.09) tail (-1.28, 1.52, 0.24) parent ORG-wing_small.01.R
+BONE rig ORG-wing_small.03.R head (-1.28, 1.52, 0.24) tail (-1.17, 2.05, 0.49) parent ORG-wing_small.02.R
+BONE rig DEF-wing_small.03.R head (-1.28, 1.52, 0.24) tail (-1.17, 2.05, 0.49) parent ORG-wing_small.02.R
+BONE rig DEF-wing_small.02.R head (-1.34, 0.85, 0.09) tail (-1.28, 1.52, 0.24) parent ORG-wing_small.01.R
+BONE rig DEF-forearm.R.01 head (-1.08, -0.63, 0.1) tail (-1.08, -0.76, -0.47) parent ORG-upper_arm.R
+BONE rig DEF-forearm.R.02 head (-1.08, -0.76, -0.47) tail (-1.07, -0.89, -1.05) parent DEF-forearm.R.01
+BONE rig MCH-wing_small.01.R head (-1.19, -0.43, 0.07) tail (-1.26, 0.21, 0.08) parent ORG-upper_arm.R
+BONE rig wing_small.01.R head (-1.19, -0.43, 0.07) tail (-1.34, 0.85, 0.09) parent MCH-wing_small.01.R
+BONE rig MCH-wing_small.02.R head (-1.34, 0.85, 0.09) tail (-1.31, 1.18, 0.16) parent wing_small.01.R
+BONE rig wing_small.02.R head (-1.34, 0.85, 0.09) tail (-1.28, 1.52, 0.24) parent MCH-wing_small.02.R
+BONE rig MCH-wing_small.03.R head (-1.28, 1.52, 0.24) tail (-1.23, 1.79, 0.36) parent wing_small.02.R
+BONE rig wing_small.03.R head (-1.28, 1.52, 0.24) tail (-1.17, 2.05, 0.49) parent MCH-wing_small.03.R
+BONE rig MCH-socket_wing_small.R head (-1.19, -0.43, 0.07) tail (-1.34, 0.85, 0.09) parent ORG-upper_arm.R
+BONE rig DEF-wing_small.01.R.01 head (-1.19, -0.43, 0.07) tail (-1.26, 0.21, 0.08) parent ORG-upper_arm.R
+BONE rig DEF-wing_small.01.R.02 head (-1.26, 0.21, 0.08) tail (-1.34, 0.85, 0.09) parent DEF-wing_small.01.R.01
+BONE rig COR-chest_stretch.R head (-1.08, -0.63, 0.1) tail (-1.08, -0.63, 0.39) parent ORG-upper_arm.R
+BONE rig MCH-upper_arm.R_socket head (-0.66, -0.97, 1.2) tail (-0.87, -0.8, 0.65) parent ORG-shoulder.R
+BONE rig MCH-upper_arm.R_ik head (-0.66, -0.97, 1.2) tail (-1.08, -0.63, 0.1) parent ORG-shoulder.R
+BONE rig MCH-forearm.R_ik head (-1.08, -0.63, 0.1) tail (-1.07, -0.89, -1.05) parent MCH-upper_arm.R_ik
+BONE rig DEF-upper_arm.R.01 head (-0.66, -0.97, 1.2) tail (-0.87, -0.8, 0.65) parent ORG-shoulder.R
+BONE rig DEF-upper_arm.R.02 head (-0.87, -0.8, 0.65) tail (-1.08, -0.63, 0.1) parent DEF-upper_arm.R.01
+BONE rig ORG-neck.01 head (-0.0, -1.43, 1.51) tail (-0.0, -1.73, 1.26) parent ORG-spine.05
+BONE rig ORG-neck.02 head (-0.0, -1.73, 1.26) tail (-0.0, -2.02, 1.03) parent ORG-neck.01
+BONE rig ORG-neck.03 head (-0.0, -2.02, 1.03) tail (-0.0, -2.43, 0.8) parent ORG-neck.02
+BONE rig MCH-lip.R.head head (-0.27, -2.24, 0.67) tail (-0.27, -2.19, 0.71) parent ORG-neck.03
+BONE rig MCH-lip.U.R.head head (-0.15, -2.58, 0.54) tail (-0.15, -2.53, 0.57) parent ORG-neck.03
+BONE rig MCH-lip.U.head head (-0.0, -2.79, 0.36) tail (-0.0, -2.74, 0.39) parent ORG-neck.03
+BONE rig MCH-lip.U.L.head head (0.15, -2.58, 0.54) tail (0.15, -2.53, 0.57) parent ORG-neck.03
+BONE rig MCH-lip.L.head head (0.27, -2.24, 0.67) tail (0.27, -2.19, 0.71) parent ORG-neck.03
+BONE rig MCH-lip.D.L.head head (0.13, -2.41, 0.4) tail (0.13, -2.36, 0.43) parent ORG-neck.03
+BONE rig MCH-lip.D.head head (-0.0, -2.6, 0.19) tail (-0.0, -2.55, 0.23) parent ORG-neck.03
+BONE rig MCH-lip.D.R.head head (-0.13, -2.41, 0.4) tail (-0.13, -2.36, 0.43) parent ORG-neck.03
+BONE rig DEF-neck.03 head (-0.0, -2.02, 1.03) tail (-0.0, -2.43, 0.8) parent ORG-neck.02
+BONE rig DEF-neck.02 head (-0.0, -1.73, 1.26) tail (-0.0, -2.02, 1.03) parent ORG-neck.01
+BONE rig MCH-neck_socket head (-0.0, -1.43, 1.51) tail (-0.0, -1.73, 1.26) parent ORG-spine.05
+BONE rig MCH-head_socket head (-0.0, -1.43, 1.51) tail (-0.0, -1.73, 1.26) parent ORG-spine.05
+BONE rig MCH-neck.01.neck head (-0.0, -1.43, 1.51) tail (-0.0, -1.73, 1.26) parent ORG-spine.05
+BONE rig MCH-neck.01.head head (-0.0, -1.43, 1.51) tail (-0.0, -1.85, 1.28) parent MCH-neck.01.neck
+BONE rig neck.01 head (-0.0, -1.43, 1.51) tail (-0.0, -1.73, 1.26) parent MCH-neck.01.head
+BONE rig MCH-neck.02.neck head (-0.0, -1.73, 1.26) tail (-0.0, -2.03, 1.02) parent neck.01
+BONE rig MCH-neck.02.head head (-0.0, -1.73, 1.26) tail (-0.0, -2.14, 1.04) parent MCH-neck.02.neck
+BONE rig neck.02 head (-0.0, -1.73, 1.26) tail (-0.0, -2.02, 1.03) parent MCH-neck.02.head
+BONE rig MCH-neck.03.neck head (-0.0, -2.02, 1.03) tail (-0.0, -2.32, 0.78) parent neck.02
+BONE rig MCH-neck.03.head head (-0.0, -2.02, 1.03) tail (-0.0, -2.43, 0.8) parent MCH-neck.03.neck
+BONE rig neck.03 head (-0.0, -2.02, 1.03) tail (-0.0, -2.43, 0.8) parent MCH-neck.03.head
+BONE rig DEF-neck.01 head (-0.0, -1.43, 1.51) tail (-0.0, -1.73, 1.26) parent ORG-spine.05
+BONE rig COR-chest_stretch.C head (-0.0, -0.73, 0.96) tail (-0.0, -0.73, 1.25) parent ORG-spine.05
+BONE rig ORG-foot.L head (0.64, 1.42, 0.8) tail (0.61, 1.39, 0.33) parent ORG-shin.L
+BONE rig ORG-foot.02.L head (0.61, 1.39, 0.33) tail (0.73, 1.25, 0.33) parent ORG-foot.L
+BONE rig ORG-toe_middle.01.L head (0.77, 1.24, 0.22) tail (0.85, 1.15, 0.16) parent ORG-foot.02.L
+BONE rig ORG-toe_middle.02.L head (0.85, 1.15, 0.16) tail (0.96, 1.04, 0.09) parent ORG-toe_middle.01.L
+BONE rig DEF-toe_middle.02.L head (0.85, 1.15, 0.16) tail (0.96, 1.04, 0.09) parent ORG-toe_middle.01.L
+BONE rig ORG-toe_little.01.L head (0.79, 1.39, 0.17) tail (0.89, 1.33, 0.12) parent ORG-foot.02.L
+BONE rig ORG-toe_little.02.L head (0.89, 1.33, 0.12) tail (0.99, 1.27, 0.07) parent ORG-toe_little.01.L
+BONE rig DEF-toe_little.02.L head (0.89, 1.33, 0.12) tail (0.99, 1.27, 0.07) parent ORG-toe_little.01.L
+BONE rig ORG-toe_big.01.L head (0.65, 1.13, 0.21) tail (0.7, 1.04, 0.15) parent ORG-foot.02.L
+BONE rig ORG-toe_big.02.L head (0.7, 1.04, 0.15) tail (0.75, 0.95, 0.09) parent ORG-toe_big.01.L
+BONE rig DEF-toe_big.02.L head (0.7, 1.04, 0.15) tail (0.75, 0.95, 0.09) parent ORG-toe_big.01.L
+BONE rig ORG-toe_thumb.L head (0.53, 1.28, 0.3) tail (0.45, 1.23, 0.18) parent ORG-foot.02.L
+BONE rig ORG-toe_thumb.L.001 head (0.45, 1.23, 0.18) tail (0.36, 1.19, 0.08) parent ORG-toe_thumb.L
+BONE rig DEF-toe_thumb.L.001 head (0.45, 1.23, 0.18) tail (0.36, 1.19, 0.08) parent ORG-toe_thumb.L
+BONE rig toe_big.L head (0.65, 1.13, 0.21) tail (0.75, 0.95, 0.09) parent ORG-foot.02.L
+BONE rig MCH-toe_big.01.L head (0.65, 1.13, 0.21) tail (0.67, 1.09, 0.18) parent ORG-foot.02.L
+BONE rig toe_big.01.L head (0.65, 1.13, 0.21) tail (0.7, 1.04, 0.15) parent MCH-toe_big.01.L
+BONE rig MCH-toe_big.02.L head (0.7, 1.04, 0.15) tail (0.72, 0.99, 0.12) parent toe_big.01.L
+BONE rig toe_big.02.L head (0.7, 1.04, 0.15) tail (0.75, 0.95, 0.09) parent MCH-toe_big.02.L
+BONE rig DEF-toe_big.01.L.01 head (0.65, 1.13, 0.21) tail (0.67, 1.09, 0.18) parent ORG-foot.02.L
+BONE rig DEF-toe_big.01.L.02 head (0.67, 1.09, 0.18) tail (0.7, 1.04, 0.15) parent DEF-toe_big.01.L.01
+BONE rig toe_little.L head (0.79, 1.39, 0.17) tail (0.99, 1.28, 0.07) parent ORG-foot.02.L
+BONE rig MCH-toe_little.01.L head (0.79, 1.39, 0.17) tail (0.84, 1.36, 0.15) parent ORG-foot.02.L
+BONE rig toe_little.01.L head (0.79, 1.39, 0.17) tail (0.89, 1.33, 0.12) parent MCH-toe_little.01.L
+BONE rig MCH-toe_little.02.L head (0.89, 1.33, 0.12) tail (0.94, 1.3, 0.1) parent toe_little.01.L
+BONE rig toe_little.02.L head (0.89, 1.33, 0.12) tail (0.99, 1.27, 0.07) parent MCH-toe_little.02.L
+BONE rig DEF-toe_little.01.L.01 head (0.79, 1.39, 0.17) tail (0.84, 1.36, 0.15) parent ORG-foot.02.L
+BONE rig DEF-toe_little.01.L.02 head (0.84, 1.36, 0.15) tail (0.89, 1.33, 0.12) parent DEF-toe_little.01.L.01
+BONE rig toe_middle.L head (0.77, 1.24, 0.22) tail (0.96, 1.03, 0.09) parent ORG-foot.02.L
+BONE rig MCH-toe_middle.01.L head (0.77, 1.24, 0.22) tail (0.81, 1.19, 0.19) parent ORG-foot.02.L
+BONE rig toe_middle.01.L head (0.77, 1.24, 0.22) tail (0.85, 1.15, 0.16) parent MCH-toe_middle.01.L
+BONE rig MCH-toe_middle.02.L head (0.85, 1.15, 0.16) tail (0.91, 1.09, 0.12) parent toe_middle.01.L
+BONE rig toe_middle.02.L head (0.85, 1.15, 0.16) tail (0.96, 1.04, 0.09) parent MCH-toe_middle.02.L
+BONE rig DEF-toe_middle.01.L.01 head (0.77, 1.24, 0.22) tail (0.81, 1.19, 0.19) parent ORG-foot.02.L
+BONE rig DEF-toe_middle.01.L.02 head (0.81, 1.19, 0.19) tail (0.85, 1.15, 0.16) parent DEF-toe_middle.01.L.01
+BONE rig toe_thumb.L head (0.53, 1.28, 0.3) tail (0.37, 1.19, 0.08) parent ORG-foot.02.L
+BONE rig MCH-toe_thumb.L head (0.53, 1.28, 0.3) tail (0.49, 1.26, 0.24) parent ORG-foot.02.L
+BONE rig toe_thumb.L.001 head (0.53, 1.28, 0.3) tail (0.45, 1.23, 0.18) parent MCH-toe_thumb.L
+BONE rig MCH-toe_thumb.L.001 head (0.45, 1.23, 0.18) tail (0.4, 1.21, 0.13) parent toe_thumb.L.001
+BONE rig toe_thumb.L.002 head (0.45, 1.23, 0.18) tail (0.36, 1.19, 0.08) parent MCH-toe_thumb.L.001
+BONE rig DEF-toe_thumb.L.01 head (0.53, 1.28, 0.3) tail (0.49, 1.26, 0.24) parent ORG-foot.02.L
+BONE rig DEF-toe_thumb.L.02 head (0.49, 1.26, 0.24) tail (0.45, 1.23, 0.18) parent DEF-toe_thumb.L.01
+BONE rig MCH-leg_twist head (0.68, 1.14, 0.85) tail (0.67, 1.21, 0.84) parent ORG-foot.L
+BONE rig DEF-foot.02.L head (0.61, 1.39, 0.33) tail (0.73, 1.25, 0.33) parent ORG-foot.L
+BONE rig DEF-foot.L head (0.64, 1.42, 0.8) tail (0.61, 1.39, 0.33) parent ORG-shin.L
+BONE rig ORG-foot.R head (-0.64, 1.42, 0.8) tail (-0.61, 1.39, 0.33) parent ORG-shin.R
+BONE rig ORG-foot.02.R head (-0.61, 1.39, 0.33) tail (-0.73, 1.25, 0.33) parent ORG-foot.R
+BONE rig ORG-toe_middle.01.R head (-0.77, 1.24, 0.22) tail (-0.85, 1.15, 0.16) parent ORG-foot.02.R
+BONE rig ORG-toe_middle.02.R head (-0.85, 1.15, 0.16) tail (-0.96, 1.04, 0.09) parent ORG-toe_middle.01.R
+BONE rig DEF-toe_middle.02.R head (-0.85, 1.15, 0.16) tail (-0.96, 1.04, 0.09) parent ORG-toe_middle.01.R
+BONE rig ORG-toe_little.01.R head (-0.79, 1.39, 0.17) tail (-0.89, 1.33, 0.12) parent ORG-foot.02.R
+BONE rig ORG-toe_little.02.R head (-0.89, 1.33, 0.12) tail (-0.99, 1.27, 0.07) parent ORG-toe_little.01.R
+BONE rig DEF-toe_little.02.R head (-0.89, 1.33, 0.12) tail (-0.99, 1.27, 0.07) parent ORG-toe_little.01.R
+BONE rig ORG-toe_big.01.R head (-0.65, 1.13, 0.21) tail (-0.7, 1.04, 0.15) parent ORG-foot.02.R
+BONE rig ORG-toe_big.02.R head (-0.7, 1.04, 0.15) tail (-0.75, 0.95, 0.09) parent ORG-toe_big.01.R
+BONE rig DEF-toe_big.02.R head (-0.7, 1.04, 0.15) tail (-0.75, 0.95, 0.09) parent ORG-toe_big.01.R
+BONE rig ORG-toe_thumb.R head (-0.53, 1.28, 0.3) tail (-0.45, 1.23, 0.18) parent ORG-foot.02.R
+BONE rig ORG-toe_thumb.R.001 head (-0.45, 1.23, 0.18) tail (-0.36, 1.19, 0.08) parent ORG-toe_thumb.R
+BONE rig DEF-toe_thumb.R.001 head (-0.45, 1.23, 0.18) tail (-0.36, 1.19, 0.08) parent ORG-toe_thumb.R
+BONE rig toe_big.R head (-0.65, 1.13, 0.21) tail (-0.75, 0.95, 0.09) parent ORG-foot.02.R
+BONE rig MCH-toe_big.01.R head (-0.65, 1.13, 0.21) tail (-0.67, 1.09, 0.18) parent ORG-foot.02.R
+BONE rig toe_big.01.R head (-0.65, 1.13, 0.21) tail (-0.7, 1.04, 0.15) parent MCH-toe_big.01.R
+BONE rig MCH-toe_big.02.R head (-0.7, 1.04, 0.15) tail (-0.72, 0.99, 0.12) parent toe_big.01.R
+BONE rig toe_big.02.R head (-0.7, 1.04, 0.15) tail (-0.75, 0.95, 0.09) parent MCH-toe_big.02.R
+BONE rig DEF-toe_big.01.R.01 head (-0.65, 1.13, 0.21) tail (-0.67, 1.09, 0.18) parent ORG-foot.02.R
+BONE rig DEF-toe_big.01.R.02 head (-0.67, 1.09, 0.18) tail (-0.7, 1.04, 0.15) parent DEF-toe_big.01.R.01
+BONE rig toe_little.R head (-0.79, 1.39, 0.17) tail (-0.99, 1.28, 0.07) parent ORG-foot.02.R
+BONE rig MCH-toe_little.01.R head (-0.79, 1.39, 0.17) tail (-0.84, 1.36, 0.15) parent ORG-foot.02.R
+BONE rig toe_little.01.R head (-0.79, 1.39, 0.17) tail (-0.89, 1.33, 0.12) parent MCH-toe_little.01.R
+BONE rig MCH-toe_little.02.R head (-0.89, 1.33, 0.12) tail (-0.94, 1.3, 0.1) parent toe_little.01.R
+BONE rig toe_little.02.R head (-0.89, 1.33, 0.12) tail (-0.99, 1.27, 0.07) parent MCH-toe_little.02.R
+BONE rig DEF-toe_little.01.R.01 head (-0.79, 1.39, 0.17) tail (-0.84, 1.36, 0.15) parent ORG-foot.02.R
+BONE rig DEF-toe_little.01.R.02 head (-0.84, 1.36, 0.15) tail (-0.89, 1.33, 0.12) parent DEF-toe_little.01.R.01
+BONE rig toe_middle.R head (-0.77, 1.24, 0.22) tail (-0.96, 1.03, 0.09) parent ORG-foot.02.R
+BONE rig MCH-toe_middle.01.R head (-0.77, 1.24, 0.22) tail (-0.81, 1.19, 0.19) parent ORG-foot.02.R
+BONE rig toe_middle.01.R head (-0.77, 1.24, 0.22) tail (-0.85, 1.15, 0.16) parent MCH-toe_middle.01.R
+BONE rig MCH-toe_middle.02.R head (-0.85, 1.15, 0.16) tail (-0.91, 1.09, 0.12) parent toe_middle.01.R
+BONE rig toe_middle.02.R head (-0.85, 1.15, 0.16) tail (-0.96, 1.04, 0.09) parent MCH-toe_middle.02.R
+BONE rig DEF-toe_middle.01.R.01 head (-0.77, 1.24, 0.22) tail (-0.81, 1.19, 0.19) parent ORG-foot.02.R
+BONE rig DEF-toe_middle.01.R.02 head (-0.81, 1.19, 0.19) tail (-0.85, 1.15, 0.16) parent DEF-toe_middle.01.R.01
+BONE rig toe_thumb.R head (-0.53, 1.28, 0.3) tail (-0.37, 1.19, 0.08) parent ORG-foot.02.R
+BONE rig MCH-toe_thumb.R head (-0.53, 1.28, 0.3) tail (-0.49, 1.26, 0.24) parent ORG-foot.02.R
+BONE rig toe_thumb.R.001 head (-0.53, 1.28, 0.3) tail (-0.45, 1.23, 0.18) parent MCH-toe_thumb.R
+BONE rig MCH-toe_thumb.R.001 head (-0.45, 1.23, 0.18) tail (-0.4, 1.21, 0.13) parent toe_thumb.R.001
+BONE rig toe_thumb.R.002 head (-0.45, 1.23, 0.18) tail (-0.36, 1.19, 0.08) parent MCH-toe_thumb.R.001
+BONE rig DEF-toe_thumb.R.01 head (-0.53, 1.28, 0.3) tail (-0.49, 1.26, 0.24) parent ORG-foot.02.R
+BONE rig DEF-toe_thumb.R.02 head (-0.49, 1.26, 0.24) tail (-0.45, 1.23, 0.18) parent DEF-toe_thumb.R.01
+BONE rig MCH-leg_twist.001 head (-0.68, 1.14, 0.85) tail (-0.67, 1.21, 0.84) parent ORG-foot.R
+BONE rig DEF-foot.02.R head (-0.61, 1.39, 0.33) tail (-0.73, 1.25, 0.33) parent ORG-foot.R
+BONE rig DEF-foot.R head (-0.64, 1.42, 0.8) tail (-0.61, 1.39, 0.33) parent ORG-shin.R
+BONE rig ORG-tail.01 head (0.0, 1.31, 1.69) tail (0.0, 1.44, 1.51) parent ORG-spine.01
+BONE rig ORG-tail.02 head (0.0, 1.44, 1.51) tail (0.0, 1.63, 1.31) parent ORG-tail.01
+BONE rig ORG-tail.03 head (0.0, 1.63, 1.31) tail (0.0, 1.87, 1.06) parent ORG-tail.02
+BONE rig ORG-tail.04 head (0.0, 1.87, 1.06) tail (0.0, 2.16, 0.78) parent ORG-tail.03
+BONE rig ORG-tail.05 head (0.0, 2.16, 0.78) tail (0.0, 2.43, 0.52) parent ORG-tail.04
+BONE rig ORG-tail.06 head (0.0, 2.43, 0.52) tail (0.0, 2.75, 0.22) parent ORG-tail.05
+BONE rig ORG-tail.07 head (0.0, 2.75, 0.22) tail (0.0, 3.07, -0.06) parent ORG-tail.06
+BONE rig ORG-tail.08 head (0.0, 3.07, -0.06) tail (0.0, 3.4, -0.33) parent ORG-tail.07
+BONE rig ORG-tail.09 head (0.0, 3.4, -0.33) tail (0.0, 3.78, -0.62) parent ORG-tail.08
+BONE rig ORG-tail.10 head (0.0, 3.78, -0.62) tail (0.0, 4.19, -0.93) parent ORG-tail.09
+BONE rig ORG-tail.11 head (0.0, 4.19, -0.93) tail (0.0, 4.62, -1.22) parent ORG-tail.10
+BONE rig ORG-tail.12 head (0.0, 4.62, -1.22) tail (0.0, 5.05, -1.51) parent ORG-tail.11
+BONE rig ORG-tail.13 head (0.0, 5.05, -1.51) tail (0.0, 5.49, -1.78) parent ORG-tail.12
+BONE rig ORG-tail.14 head (0.0, 5.49, -1.78) tail (0.0, 5.94, -2.05) parent ORG-tail.13
+BONE rig ORG-tail.15 head (0.0, 5.94, -2.05) tail (0.0, 6.39, -2.29) parent ORG-tail.14
+BONE rig ORG-tail.16 head (0.0, 6.39, -2.29) tail (0.0, 6.84, -2.52) parent ORG-tail.15
+BONE rig ORG-tail.17 head (0.0, 6.84, -2.52) tail (0.0, 7.29, -2.72) parent ORG-tail.16
+BONE rig ORG-tail.18 head (0.0, 7.29, -2.72) tail (0.0, 7.57, -2.83) parent ORG-tail.17
+BONE rig ORG-tail.19 head (0.0, 7.57, -2.83) tail (0.0, 7.85, -2.93) parent ORG-tail.18
+BONE rig ORG-tail.20 head (0.0, 7.85, -2.93) tail (0.0, 8.09, -3.0) parent ORG-tail.19
+BONE rig ORG-tail.21 head (0.0, 8.09, -3.0) tail (0.0, 8.29, -3.05) parent ORG-tail.20
+BONE rig ORG-tail.22 head (0.0, 8.29, -3.05) tail (0.0, 8.42, -3.08) parent ORG-tail.21
+BONE rig tail.22 head (0.0, 8.29, -3.05) tail (0.0, 8.42, -3.08) parent ORG-tail.21
+BONE rig tail.21 head (0.0, 8.09, -3.0) tail (0.0, 8.29, -3.05) parent ORG-tail.20
+BONE rig tail.20 head (0.0, 7.85, -2.93) tail (0.0, 8.09, -3.0) parent ORG-tail.19
+BONE rig tail.19 head (0.0, 7.57, -2.83) tail (0.0, 7.85, -2.93) parent ORG-tail.18
+BONE rig tail.18 head (0.0, 7.29, -2.72) tail (0.0, 7.57, -2.83) parent ORG-tail.17
+BONE rig tail.17 head (0.0, 6.84, -2.52) tail (0.0, 7.29, -2.72) parent ORG-tail.16
+BONE rig tail.16 head (0.0, 6.39, -2.29) tail (0.0, 6.84, -2.52) parent ORG-tail.15
+BONE rig tail.15 head (0.0, 5.94, -2.05) tail (0.0, 6.39, -2.29) parent ORG-tail.14
+BONE rig tail.14 head (0.0, 5.49, -1.78) tail (0.0, 5.94, -2.05) parent ORG-tail.13
+BONE rig tail.13 head (0.0, 5.05, -1.51) tail (0.0, 5.49, -1.78) parent ORG-tail.12
+BONE rig tail.12 head (0.0, 4.62, -1.22) tail (0.0, 5.05, -1.51) parent ORG-tail.11
+BONE rig tail.11 head (0.0, 4.19, -0.93) tail (0.0, 4.62, -1.22) parent ORG-tail.10
+BONE rig tail.10 head (0.0, 3.78, -0.62) tail (0.0, 4.19, -0.93) parent ORG-tail.09
+BONE rig tail.09 head (0.0, 3.4, -0.33) tail (0.0, 3.78, -0.62) parent ORG-tail.08
+BONE rig tail.08 head (0.0, 3.07, -0.06) tail (0.0, 3.4, -0.33) parent ORG-tail.07
+BONE rig tail.07 head (0.0, 2.75, 0.22) tail (0.0, 3.07, -0.06) parent ORG-tail.06
+BONE rig tail.06 head (0.0, 2.43, 0.52) tail (0.0, 2.75, 0.22) parent ORG-tail.05
+BONE rig tail.05 head (0.0, 2.16, 0.78) tail (0.0, 2.43, 0.52) parent ORG-tail.04
+BONE rig tail.04 head (0.0, 1.87, 1.06) tail (0.0, 2.16, 0.78) parent ORG-tail.03
+BONE rig tail.03 head (0.0, 1.63, 1.31) tail (0.0, 1.87, 1.06) parent ORG-tail.02
+BONE rig tail.02 head (0.0, 1.44, 1.51) tail (0.0, 1.63, 1.31) parent ORG-tail.01
+BONE rig ORG-tail_ik.01 head (0.0, 1.31, 1.69) tail (0.0, 2.11, 0.68) parent ORG-spine.01
+BONE rig ORG-tail_ik.02 head (0.0, 3.36, -0.9) tail (0.0, 4.16, -1.91) parent ORG-tail_ik.01
+BONE rig ORG-tail_ik.03 head (0.0, 5.41, -3.48) tail (0.0, 6.21, -4.5) parent ORG-tail_ik.02
+BONE rig ORG-tail_ik.04 head (0.0, 7.46, -6.07) tail (0.0, 8.26, -7.08) parent ORG-tail_ik.03
+BONE rig tail.01 head (0.0, 1.31, 1.69) tail (0.0, 1.44, 1.51) parent ORG-spine.01
+BONE rig MCH-tail_ik.01.hinge1 head (0.0, 1.31, 1.69) tail (0.0, 2.11, 0.68) parent ORG-spine.01
+BONE rig tail_ik.01 head (0.0, 1.31, 1.69) tail (0.0, 2.11, 0.68) parent ORG-spine.01
+BONE rig MCH-leg_socket head (0.44, 0.84, 1.87) tail (0.51, 0.85, 1.63) parent ORG-spine.01
+BONE rig MCH-leg_socket.001 head (-0.44, 0.84, 1.87) tail (-0.51, 0.85, 1.63) parent ORG-spine.01
+BONE rig hips head (0.0, 0.45, 2.23) tail (0.0, 1.06, 2.06) parent root
+BONE rig MCH-tail_ik.01.hinge2 head (0.0, 1.31, 1.69) tail (0.0, 2.11, 0.68) parent root
+BONE rig tail_ik.02 head (0.0, 3.36, -0.9) tail (0.0, 4.16, -1.91) parent MCH-tail_ik.01.hinge2
+BONE rig tail_ik.03 head (0.0, 5.41, -3.48) tail (0.0, 6.21, -4.5) parent MCH-tail_ik.01.hinge2
+BONE rig tail_ik.04 head (0.0, 7.46, -6.07) tail (0.0, 8.26, -7.08) parent MCH-tail_ik.01.hinge2
+BONE rig MCH-leg_hinge head (0.0, 1.06, 2.06) tail (0.0, 0.75, 2.15) parent root
+BONE rig foot.L head (0.64, 1.42, 0.8) tail (0.61, 1.39, 0.33) parent shin.L
+BONE rig foot.02.L head (0.61, 1.39, 0.33) tail (0.73, 1.25, 0.33) parent foot.L
+BONE rig foot_ik.L head (0.64, 1.42, 0.8) tail (0.93, 1.05, 0.8) parent root
+BONE rig foot.02_ik.L head (0.61, 1.39, 0.33) tail (0.73, 1.25, 0.33) parent foot_ik.L
+BONE rig foot_roll.L head (0.32, 1.75, 0.33) tail (0.33, 1.76, 0.51) parent foot_ik.L
+BONE rig MCH-foot.L head (0.61, 1.39, 0.33) tail (0.64, 1.42, 0.8) parent foot_ik.L
+BONE rig MCH-foot.L_ik_target head (0.64, 1.42, 0.8) tail (0.78, 1.23, 0.8) parent MCH-foot.L
+BONE rig MCH-foot.L_02 head (0.64, 1.42, 0.8) tail (0.61, 1.39, 0.33) parent MCH-foot.L
+BONE rig MCH-leg_hinge.001 head (0.0, 1.06, 2.06) tail (0.0, 0.75, 2.15) parent root
+BONE rig foot.R head (-0.64, 1.42, 0.8) tail (-0.61, 1.39, 0.33) parent shin.R
+BONE rig foot.02.R head (-0.61, 1.39, 0.33) tail (-0.73, 1.25, 0.33) parent foot.R
+BONE rig foot_ik.R head (-0.64, 1.42, 0.8) tail (-0.93, 1.05, 0.8) parent root
+BONE rig foot.02_ik.R head (-0.61, 1.39, 0.33) tail (-0.73, 1.25, 0.33) parent foot_ik.R
+BONE rig foot_roll.R head (-0.32, 1.75, 0.33) tail (-0.33, 1.76, 0.51) parent foot_ik.R
+BONE rig MCH-foot.R head (-0.61, 1.39, 0.33) tail (-0.64, 1.42, 0.8) parent foot_ik.R
+BONE rig MCH-foot.R_ik_target head (-0.64, 1.42, 0.8) tail (-0.78, 1.23, 0.8) parent MCH-foot.R
+BONE rig MCH-foot.R_02 head (-0.64, 1.42, 0.8) tail (-0.61, 1.39, 0.33) parent MCH-foot.R
+BONE rig MCH-neck_hinge head (-0.0, -1.43, 1.51) tail (-0.0, -1.82, 1.21) parent root
+BONE rig neck head (-0.0, -1.43, 1.51) tail (-0.0, -1.73, 1.26) parent MCH-neck_hinge
+BONE rig MCH-head_hinge head (-0.0, -1.43, 1.51) tail (-0.0, -1.73, 1.26) parent root
+BONE rig head head (-0.0, -1.43, 1.51) tail (-0.0, -1.85, 1.28) parent MCH-head_hinge
+BONE rig MCH-upper_arm.L_hinge head (0.54, -0.96, 1.72) tail (0.64, -0.78, 1.31) parent root
+BONE rig upper_arm.L head (0.66, -0.97, 1.2) tail (1.08, -0.63, 0.1) parent MCH-upper_arm.L_hinge
+BONE rig forearm.L head (1.08, -0.63, 0.1) tail (1.07, -0.89, -1.05) parent upper_arm.L
+BONE rig MCH-delta_hand.L head (1.07, -0.89, -1.05) tail (1.06, -0.9, -1.15) parent forearm.L
+BONE rig hand.L head (1.07, -0.89, -1.05) tail (1.04, -0.92, -1.26) parent MCH-delta_hand.L
+BONE rig hand_ik.L head (1.07, -0.89, -1.05) tail (1.04, -0.92, -1.26) parent root
+BONE rig VIS-hand.L_ik head (1.07, -0.89, -1.05) tail (1.04, -0.92, -1.26) parent root
+BONE rig VIS-forearm.L_ik head (1.08, -0.63, 0.1) tail (1.07, -0.89, -1.05) parent root
+BONE rig MCH-upper_arm.R_hinge head (-0.54, -0.96, 1.72) tail (-0.64, -0.78, 1.31) parent root
+BONE rig upper_arm.R head (-0.66, -0.97, 1.2) tail (-1.08, -0.63, 0.1) parent MCH-upper_arm.R_hinge
+BONE rig forearm.R head (-1.08, -0.63, 0.1) tail (-1.07, -0.89, -1.05) parent upper_arm.R
+BONE rig MCH-delta_hand.R head (-1.07, -0.89, -1.05) tail (-1.06, -0.9, -1.15) parent forearm.R
+BONE rig hand.R head (-1.07, -0.89, -1.05) tail (-1.04, -0.92, -1.26) parent MCH-delta_hand.R
+BONE rig hand_ik.R head (-1.07, -0.89, -1.05) tail (-1.04, -0.92, -1.26) parent root
+BONE rig VIS-hand.R_ik head (-1.07, -0.89, -1.05) tail (-1.04, -0.92, -1.26) parent root
+BONE rig VIS-forearm.R_ik head (-1.08, -0.63, 0.1) tail (-1.07, -0.89, -1.05) parent root
+BONE rig MCH-hinge_wing_small.L head (0.66, -0.97, 1.2) tail (1.08, -0.63, 0.1) parent root
+BONE rig wing_small.L head (1.19, -0.43, 0.07) tail (1.49, 2.13, 0.1) parent MCH-hinge_wing_small.L
+BONE rig MCH-hinge_wing_small.R head (-0.66, -0.97, 1.2) tail (-1.08, -0.63, 0.1) parent root
+BONE rig wing_small.R head (-1.19, -0.43, 0.07) tail (-1.49, 2.13, 0.1) parent MCH-hinge_wing_small.R
+BONE rig MCH-hinge_wing_medium.L head (1.2, -0.86, -1.19) tail (2.04, -0.55, -1.79) parent root
+BONE rig wing_medium.L head (1.2, -0.86, -1.19) tail (2.22, 3.96, -4.46) parent MCH-hinge_wing_medium.L
+BONE rig MCH-hinge_wing_medium.R head (-1.2, -0.86, -1.19) tail (-2.04, -0.55, -1.79) parent root
+BONE rig wing_medium.R head (-1.2, -0.86, -1.19) tail (-2.22, 3.96, -4.46) parent MCH-hinge_wing_medium.R
+BONE rig MCH-hinge_wing_large.L head (1.23, -0.82, -1.49) tail (1.75, -0.66, -2.44) parent root
+BONE rig wing_large.L head (1.23, -0.82, -1.49) tail (2.28, 3.15, -8.79) parent MCH-hinge_wing_large.L
+BONE rig MCH-hinge_wing_large.R head (-1.23, -0.82, -1.49) tail (-1.75, -0.66, -2.44) parent root
+BONE rig wing_large.R head (-1.23, -0.82, -1.49) tail (-2.28, 3.15, -8.79) parent MCH-hinge_wing_large.R
+ARMOBJ meta_rig matrix [[1.0, 0.0, 0.0, 0.0], [0.0, 1.0, 0.0, 0.0], [0.0, 0.0, 1.0, 0.0], [0.0, 0.0, 0.0, 1.0]]
+BONES 145
+BONE meta_rig hips head (0.0, 0.45, 2.23) tail (0.0, 1.06, 2.06) parent None
+BONE meta_rig upper_arm.L head (0.66, -0.97, 1.2) tail (1.08, -0.63, 0.1) parent shoulder.L
+BONE meta_rig forearm.L head (1.08, -0.63, 0.1) tail (1.07, -0.89, -1.05) parent upper_arm.L
+BONE meta_rig hand.L head (1.07, -0.89, -1.05) tail (1.04, -0.92, -1.26) parent forearm.L
+BONE meta_rig wing_large_delta.L head (1.23, -0.82, -1.49) tail (1.75, -0.66, -2.44) parent palm.01.L
+BONE meta_rig wing_large.01.L head (1.23, -0.82, -1.49) tail (1.73, 1.07, -4.96) parent wing_large_delta.L
+BONE meta_rig wing_large.02.L head (1.73, 1.07, -4.96) tail (1.64, 2.63, -6.84) parent wing_large.01.L
+BONE meta_rig wing_large.03.L head (1.64, 2.63, -6.84) tail (1.47, 4.2, -7.97) parent wing_large.02.L
+BONE meta_rig wing_medium_delta.L head (1.2, -0.86, -1.19) tail (2.04, -0.55, -1.79) parent hand.L
+BONE meta_rig wing_medium.01.L head (1.2, -0.86, -1.19) tail (1.67, 1.37, -2.7) parent wing_medium_delta.L
+BONE meta_rig wing_medium.02.L head (1.67, 1.37, -2.7) tail (1.61, 3.14, -2.88) parent wing_medium.01.L
+BONE meta_rig wing_medium.03.L head (1.61, 3.14, -2.88) tail (1.32, 4.46, -2.54) parent wing_medium.02.L
+BONE meta_rig wing_small.01.L head (1.19, -0.43, 0.07) tail (1.34, 0.84, 0.09) parent upper_arm.L
+BONE meta_rig wing_small.02.L head (1.34, 0.84, 0.09) tail (1.28, 1.52, 0.24) parent wing_small.01.L
+BONE meta_rig wing_small.03.L head (1.28, 1.52, 0.24) tail (1.17, 2.05, 0.49) parent wing_small.02.L
+BONE meta_rig upper_arm.R head (-0.66, -0.97, 1.2) tail (-1.08, -0.63, 0.1) parent shoulder.R
+BONE meta_rig forearm.R head (-1.08, -0.63, 0.1) tail (-1.07, -0.89, -1.05) parent upper_arm.R
+BONE meta_rig hand.R head (-1.07, -0.89, -1.05) tail (-1.04, -0.92, -1.26) parent forearm.R
+BONE meta_rig wing_large_delta.R head (-1.23, -0.82, -1.49) tail (-1.75, -0.66, -2.44) parent palm.01.R
+BONE meta_rig wing_large.01.R head (-1.23, -0.82, -1.49) tail (-1.73, 1.07, -4.96) parent wing_large_delta.R
+BONE meta_rig wing_large.02.R head (-1.73, 1.07, -4.96) tail (-1.64, 2.63, -6.84) parent wing_large.01.R
+BONE meta_rig wing_large.03.R head (-1.64, 2.63, -6.84) tail (-1.47, 4.2, -7.97) parent wing_large.02.R
+BONE meta_rig wing_medium_delta.R head (-1.2, -0.86, -1.19) tail (-2.04, -0.55, -1.79) parent hand.R
+BONE meta_rig wing_medium.01.R head (-1.2, -0.86, -1.19) tail (-1.67, 1.37, -2.7) parent wing_medium_delta.R
+BONE meta_rig wing_medium.02.R head (-1.67, 1.37, -2.7) tail (-1.61, 3.14, -2.88) parent wing_medium.01.R
+BONE meta_rig wing_medium.03.R head (-1.61, 3.14, -2.88) tail (-1.32, 4.46, -2.54) parent wing_medium.02.R
+BONE meta_rig wing_small.01.R head (-1.19, -0.43, 0.07) tail (-1.34, 0.84, 0.09) parent upper_arm.R
+BONE meta_rig wing_small.02.R head (-1.34, 0.84, 0.09) tail (-1.28, 1.52, 0.24) parent wing_small.01.R
+BONE meta_rig wing_small.03.R head (-1.28, 1.52, 0.24) tail (-1.17, 2.05, 0.49) parent wing_small.02.R
+BONE meta_rig neck.01 head (-0.0, -1.43, 1.51) tail (-0.0, -1.73, 1.26) parent spine.05
+BONE meta_rig neck.02 head (-0.0, -1.73, 1.26) tail (-0.0, -2.02, 1.03) parent neck.01
+BONE meta_rig neck.03 head (-0.0, -2.02, 1.03) tail (-0.0, -2.43, 0.8) parent neck.02
+BONE meta_rig foot.L head (0.64, 1.42, 0.8) tail (0.61, 1.39, 0.33) parent shin.L
+BONE meta_rig foot.02.L head (0.61, 1.39, 0.33) tail (0.73, 1.25, 0.33) parent foot.L
+BONE meta_rig toe_middle.01.L head (0.77, 1.24, 0.22) tail (0.85, 1.15, 0.16) parent foot.02.L
+BONE meta_rig toe_middle.02.L head (0.85, 1.15, 0.16) tail (0.96, 1.04, 0.09) parent toe_middle.01.L
+BONE meta_rig toe_little.01.L head (0.79, 1.39, 0.17) tail (0.89, 1.33, 0.12) parent foot.02.L
+BONE meta_rig toe_little.02.L head (0.89, 1.33, 0.12) tail (0.99, 1.27, 0.07) parent toe_little.01.L
+BONE meta_rig toe_big.01.L head (0.65, 1.13, 0.21) tail (0.7, 1.04, 0.15) parent foot.02.L
+BONE meta_rig toe_big.02.L head (0.7, 1.04, 0.15) tail (0.75, 0.95, 0.09) parent toe_big.01.L
+BONE meta_rig toe_thumb.L head (0.53, 1.28, 0.3) tail (0.45, 1.23, 0.18) parent foot.02.L
+BONE meta_rig toe_thumb.L.001 head (0.45, 1.23, 0.18) tail (0.36, 1.19, 0.08) parent toe_thumb.L
+BONE meta_rig foot.R head (-0.64, 1.42, 0.8) tail (-0.61, 1.39, 0.33) parent shin.R
+BONE meta_rig foot.02.R head (-0.61, 1.39, 0.33) tail (-0.73, 1.25, 0.33) parent foot.R
+BONE meta_rig toe_middle.01.R head (-0.77, 1.24, 0.22) tail (-0.85, 1.15, 0.16) parent foot.02.R
+BONE meta_rig toe_middle.02.R head (-0.85, 1.15, 0.16) tail (-0.96, 1.04, 0.09) parent toe_middle.01.R
+BONE meta_rig toe_little.01.R head (-0.79, 1.39, 0.17) tail (-0.89, 1.33, 0.12) parent foot.02.R
+BONE meta_rig toe_little.02.R head (-0.89, 1.33, 0.12) tail (-0.99, 1.27, 0.07) parent toe_little.01.R
+BONE meta_rig toe_big.01.R head (-0.65, 1.13, 0.21) tail (-0.7, 1.04, 0.15) parent foot.02.R
+BONE meta_rig toe_big.02.R head (-0.7, 1.04, 0.15) tail (-0.75, 0.95, 0.09) parent toe_big.01.R
+BONE meta_rig toe_thumb.R head (-0.53, 1.28, 0.3) tail (-0.45, 1.23, 0.18) parent foot.02.R
+BONE meta_rig toe_thumb.R.001 head (-0.45, 1.23, 0.18) tail (-0.36, 1.19, 0.08) parent toe_thumb.R
+BONE meta_rig tail.01 head (0.0, 1.31, 1.69) tail (0.0, 1.44, 1.51) parent spine.01
+BONE meta_rig tail.02 head (0.0, 1.44, 1.51) tail (0.0, 1.63, 1.31) parent tail.01
+BONE meta_rig tail.03 head (0.0, 1.63, 1.31) tail (0.0, 1.87, 1.06) parent tail.02
+BONE meta_rig tail.04 head (0.0, 1.87, 1.06) tail (0.0, 2.16, 0.78) parent tail.03
+BONE meta_rig tail.05 head (0.0, 2.16, 0.78) tail (0.0, 2.43, 0.52) parent tail.04
+BONE meta_rig tail.06 head (0.0, 2.43, 0.52) tail (0.0, 2.75, 0.22) parent tail.05
+BONE meta_rig tail.07 head (0.0, 2.75, 0.22) tail (0.0, 3.07, -0.06) parent tail.06
+BONE meta_rig tail.08 head (0.0, 3.07, -0.06) tail (0.0, 3.4, -0.33) parent tail.07
+BONE meta_rig tail.09 head (0.0, 3.4, -0.33) tail (0.0, 3.78, -0.62) parent tail.08
+BONE meta_rig tail.10 head (0.0, 3.78, -0.62) tail (0.0, 4.19, -0.93) parent tail.09
+BONE meta_rig tail.11 head (0.0, 4.19, -0.93) tail (0.0, 4.62, -1.22) parent tail.10
+BONE meta_rig tail.12 head (0.0, 4.62, -1.22) tail (0.0, 5.05, -1.51) parent tail.11
+BONE meta_rig tail.13 head (0.0, 5.05, -1.51) tail (0.0, 5.49, -1.78) parent tail.12
+BONE meta_rig tail.14 head (0.0, 5.49, -1.78) tail (0.0, 5.94, -2.05) parent tail.13
+BONE meta_rig tail.15 head (0.0, 5.94, -2.05) tail (0.0, 6.39, -2.29) parent tail.14
+BONE meta_rig tail.16 head (0.0, 6.39, -2.29) tail (0.0, 6.84, -2.52) parent tail.15
+BONE meta_rig tail.17 head (0.0, 6.84, -2.52) tail (0.0, 7.29, -2.72) parent tail.16
+BONE meta_rig tail.18 head (0.0, 7.29, -2.72) tail (0.0, 7.57, -2.83) parent tail.17
+BONE meta_rig tail.19 head (0.0, 7.57, -2.83) tail (0.0, 7.85, -2.93) parent tail.18
+BONE meta_rig tail.20 head (0.0, 7.85, -2.93) tail (0.0, 8.09, -3.0) parent tail.19
+BONE meta_rig tail.21 head (0.0, 8.09, -3.0) tail (0.0, 8.29, -3.05) parent tail.20
+BONE meta_rig tail.22 head (0.0, 8.29, -3.05) tail (0.0, 8.42, -3.08) parent tail.21
+BONE meta_rig tail_ik.01 head (0.0, 1.31, 1.69) tail (0.0, 2.11, 0.68) parent spine.01
+BONE meta_rig tail_ik.02 head (0.0, 3.36, -0.9) tail (0.0, 4.16, -1.91) parent tail_ik.01
+BONE meta_rig tail_ik.03 head (0.0, 5.41, -3.48) tail (0.0, 6.21, -4.5) parent tail_ik.02
+BONE meta_rig tail_ik.04 head (0.0, 7.46, -6.07) tail (0.0, 8.26, -7.08) parent tail_ik.03
+ARMOBJ tail_rig matrix [[1.0, 0.0, 0.0, 0.0], [0.0, 1.0, 0.0, 0.0], [0.0, 0.0, 1.0, 0.0], [0.0, 0.0, 0.0, 1.0]]
+BONES 23
+BONE tail_rig DEF-tail.01 head (0.0, 1.31, 1.69) tail (0.0, 1.44, 1.51) parent spine.01
+BONE tail_rig DEF-tail.02 head (0.0, 1.44, 1.51) tail (0.0, 1.63, 1.31) parent DEF-tail.01
+BONE tail_rig DEF-tail.03 head (0.0, 1.63, 1.31) tail (0.0, 1.87, 1.06) parent DEF-tail.02
+BONE tail_rig DEF-tail.04 head (0.0, 1.87, 1.06) tail (0.0, 2.16, 0.78) parent DEF-tail.03
+BONE tail_rig DEF-tail.05 head (0.0, 2.16, 0.78) tail (0.0, 2.43, 0.52) parent DEF-tail.04
+BONE tail_rig DEF-tail.06 head (0.0, 2.43, 0.52) tail (0.0, 2.75, 0.22) parent DEF-tail.05
+BONE tail_rig DEF-tail.07 head (0.0, 2.75, 0.22) tail (0.0, 3.07, -0.06) parent DEF-tail.06
+BONE tail_rig DEF-tail.08 head (0.0, 3.07, -0.06) tail (0.0, 3.4, -0.33) parent DEF-tail.07
+BONE tail_rig DEF-tail.09 head (0.0, 3.4, -0.33) tail (0.0, 3.78, -0.62) parent DEF-tail.08
+BONE tail_rig DEF-tail.10 head (0.0, 3.78, -0.62) tail (0.0, 4.19, -0.93) parent DEF-tail.09
+BONE tail_rig DEF-tail.11 head (0.0, 4.19, -0.93) tail (0.0, 4.62, -1.22) parent DEF-tail.10
+BONE tail_rig DEF-tail.12 head (0.0, 4.62, -1.22) tail (0.0, 5.05, -1.51) parent DEF-tail.11
+BONE tail_rig DEF-tail.13 head (0.0, 5.05, -1.51) tail (0.0, 5.49, -1.78) parent DEF-tail.12
+BONE tail_rig DEF-tail.14 head (0.0, 5.49, -1.78) tail (0.0, 5.94, -2.05) parent DEF-tail.13
+BONE tail_rig DEF-tail.15 head (0.0, 5.94, -2.05) tail (0.0, 6.39, -2.29) parent DEF-tail.14
+BONE tail_rig DEF-tail.16 head (0.0, 6.39, -2.29) tail (0.0, 6.84, -2.52) parent DEF-tail.15
+BONE tail_rig DEF-tail.17 head (0.0, 6.84, -2.52) tail (0.0, 7.29, -2.72) parent DEF-tail.16
+BONE tail_rig DEF-tail.18 head (0.0, 7.29, -2.72) tail (0.0, 7.57, -2.83) parent DEF-tail.17
+BONE tail_rig DEF-tail.19 head (0.0, 7.57, -2.83) tail (0.0, 7.85, -2.93) parent DEF-tail.18
+BONE tail_rig DEF-tail.20 head (0.0, 7.85, -2.93) tail (0.0, 8.09, -3.0) parent DEF-tail.19
+BONE tail_rig DEF-tail.21 head (0.0, 8.09, -3.0) tail (0.0, 8.29, -3.05) parent DEF-tail.20
+BONE tail_rig DEF-tail.22 head (0.0, 8.29, -3.05) tail (0.0, 8.42, -3.08) parent DEF-tail.21
+OBJ GEO-dragonA_body loc (0.0, 0.0, 0.0) rot (0.0, 0.0, 0.0) scale (0.99, 1.0, 1.0) parent rig
+OBJ GEO-d_a_eyes loc (-0.18, -1.6, 0.47) rot (0.14, -0.04, 0.24) scale (3.57, 3.57, 3.57) parent rig
+OBJ GEO-dragonA_teeth_bm loc (0.0, 0.0, 0.0) rot (0.0, 0.0, 0.0) scale (1.0, 1.0, 1.0) parent rig
+Blender 5.3.0 (hash 02f0899d78e3 built 2026-11-10 01:31:18)
+scripts disabled for "/home/dormage/code/MMO3D2/_dragon_lair/sintel_dragon/DRAGO001.blend", skipping 'dragon_rig_props.py'
+
+Blender quit

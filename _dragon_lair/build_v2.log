@@ -1,0 +1,21 @@
+03:39:59 | INFO: Data are loaded, start creating Blender stuff
+03:39:59 | INFO: Blender create Mesh node Shadow_Dragon
+03:39:59 | INFO: glTF import finished in 0.23s
+UV_SCALE_APPLIED {'Scales': 0.3, 'Plates': 0.25, 'Horn_Black': 0.3, 'Membrane_Torn': 0.7}
+/home/dormage/code/MMO3D2/tools/build_black_dragon_v2.py:119: DeprecationWarning: 'Material.use_nodes' is expected to be removed in Blender 6.0
+  mat.use_nodes = True
+BONE_COLLECTIONS {'BD2_Root': 1, 'BD2_Body': 3, 'BD2_Head': 6, 'BD2_Forelegs': 8, 'BD2_Hindlegs': 8, 'BD2_Wings': 22, 'BD2_Tail': 7} missing 0
+REVIEW_BBOX (-9.48, -6.55, -0.0) (9.48, 14.6, 10.68) size (18.97, 21.16, 10.68) height_m 10.68
+/home/dormage/code/MMO3D2/tools/build_black_dragon_v2.py:477: DeprecationWarning: 'Material.use_nodes' is expected to be removed in Blender 6.0
+  mat.use_nodes = True
+/home/dormage/code/MMO3D2/tools/build_black_dragon_v2.py:394: DeprecationWarning: 'Material.use_nodes' is expected to be removed in Blender 6.0
+  mat.use_nodes = True
+/home/dormage/code/MMO3D2/tools/build_black_dragon_v2.py:535: DeprecationWarning: 'World.use_nodes' is expected to be removed in Blender 6.0
+  world.use_nodes = True
+STUDIO D 33.85 center (0.0, 4.03, 5.34) size (18.97, 21.16, 10.68)
+00:01.914  image.write      | ERROR OpenImageIO write failed: Could not open file "/home/dormage/.cache/thumbnails/large/blender_5_29cb2f4755d4360d0cf4d78a322b938e.png.png"
+Info: Saved as "BlackDragon_v2.blend"
+BUILD_OK /home/dormage/code/MMO3D2/art/black_dragon/v2/BlackDragon_v2.blend
+Blender 5.3.0 (hash 02f0899d78e3 built 2026-11-10 01:31:18)
+
+Blender quit

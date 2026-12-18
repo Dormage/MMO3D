@@ -41,7 +41,8 @@ func _ready() -> void:
 	# Allow launching straight into a region: godot -- --region=island
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--region="):
-			if not select_by_id(arg.substr("--region=".length())):
+			var requested := arg.substr("--region=".length())
+			if requested != current_id() and not select_by_id(requested):
 				push_warning("RegionState: no region id '%s'" % arg.substr(9))
 	print("REGION_STATE regions=%d current=%d(%s)" % [
 		regions.size(), current, current_id()])
@@ -153,10 +154,10 @@ func close_splash() -> void:
 		splash = null
 
 
-func _warm_destination() -> Resource:
+func _warm_destination() -> Array[Resource]:
 	var scene := load(current_scene()) as PackedScene
 	if scene == null:
-		return null
+		return []
 	var region := scene.instantiate()
 	var path: String = region.travel_asset()
 	var start := 10.0
@@ -178,13 +179,38 @@ func _warm_destination() -> Resource:
 			path = region.travel_asset()
 			start = 40.0
 	region.free()
-	if not ResourceLoader.exists(path) or ResourceLoader.load_threaded_request(path) != OK:
-		return null # The map loader also supports raw GLBs and cache recovery.
-	var progress := []
-	while ResourceLoader.load_threaded_get_status(path, progress) == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
-		loading_stage("Loading", start + (60.0 - start) * float(progress[0]))
-		await get_tree().process_frame
-	return ResourceLoader.load_threaded_get(path)
+	var paths: Array[String] = [path]
+	if current_id() == "town":
+		const Square = preload("res://scripts/town_square.gd")
+		paths.append_array([Square.PATHS,Square.BLOCKS,Square.DETAIL])
+	elif current_id() == "island":
+		paths.append(preload("res://scripts/sky_gardens.gd").DETAIL_PATH)
+	elif current_id() == "graveyard":
+		paths.append(preload("res://scripts/ossuary.gd").DETAIL_PATH)
+	elif current_id() == "ruins2":
+		const City = preload("res://scripts/city_air.gd")
+		paths.append_array([City.DETAIL_PATH,City.STONE_PATH,City.SHADE_PATH])
+	elif current_id() == "desert":
+		const Ashkari = preload("res://scripts/bazaar_air.gd")
+		paths.append_array([Ashkari.DETAIL_PATH,Ashkari.TILES_PATH,Ashkari.SHADE_PATH,Ashkari.SAND_PATH])
+	elif current_id() == "wetlands":
+		const Reedwater = preload("res://scripts/wetland_air.gd")
+		paths.append_array([Reedwater.DETAIL_PATH, Reedwater.BANKS_PATH, Reedwater.GRAIN_PATH])
+	elif current_id() == "sobioor":
+		const Sunfall = preload("res://scripts/sobioor_air.gd")
+		paths.append_array([Sunfall.DETAIL_PATH, Sunfall.FIELD_PATH, Sunfall.GRAIN_PATH])
+	var warmed: Array[Resource] = []
+	for i in paths.size():
+		var asset := paths[i]
+		if not ResourceLoader.exists(asset) or ResourceLoader.load_threaded_request(asset) != OK:
+			continue # The map loader also supports raw GLBs and cache recovery.
+		var progress := []
+		while ResourceLoader.load_threaded_get_status(asset, progress) == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+			var fraction := (i + float(progress[0])) / paths.size()
+			loading_stage("Loading", lerpf(start, 60.0, fraction))
+			await get_tree().process_frame
+		warmed.append(ResourceLoader.load_threaded_get(asset))
+	return warmed
 
 
 func _reload_two_step(next_scene: PackedScene) -> void:
@@ -200,8 +226,8 @@ func _reload_two_step(next_scene: PackedScene) -> void:
 	# incoming scene creation. The waiting coroutine must outlive the old scene.
 	await tree.process_frame
 	await tree.process_frame
-	# Hold the reference until RegionHost has instantiated the cached scene.
-	var warmed: Resource
+	# Keep all destination meshes cached until RegionHost has instantiated them.
+	var warmed: Array[Resource] = []
 	if splash and DisplayServer.get_name() != "headless":
 		warmed = await _warm_destination()
 		loading_stage("Building", 62)
@@ -215,7 +241,7 @@ func _reload_two_step(next_scene: PackedScene) -> void:
 		push_error("RegionState: scene transition failed (%d)" % error)
 		return
 	await tree.scene_changed
-	warmed = null
+	warmed.clear()
 	transition_in_progress = false
 	transition_finished.emit()
 	# Game._ready() continues asynchronously after scene_changed; its own

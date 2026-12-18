@@ -1,0 +1,10 @@
+00:00.817  blend            | Read blend: "/home/dormage/code/MMO3D2/_dragon_lair/proto_v2c.blend"
+/home/dormage/code/MMO3D2/_dragon_lair/render_proto_eevee.py:15: DeprecationWarning: 'World.use_nodes' is expected to be removed in Blender 6.0
+  world=bpy.data.worlds.new('Studio'); world.use_nodes=True
+/home/dormage/code/MMO3D2/_dragon_lair/render_proto_eevee.py:27: DeprecationWarning: 'Material.use_nodes' is expected to be removed in Blender 6.0
+  m=bpy.data.materials.new('Floor'); m.use_nodes=True; p=next(n for n in m.node_tree.nodes if n.type=='BSDF_PRINCIPLED')
+Blender 5.3.0 (hash 02f0899d78e3 built 2026-11-10 01:31:18)
+00:27.135  render           | Saved: '/home/dormage/code/MMO3D2/_dragon_lair/v2c_eevee.png'
+00:52.062  render           | Saved: '/home/dormage/code/MMO3D2/_dragon_lair/v2c_eevee_side.png'
+
+Blender quit

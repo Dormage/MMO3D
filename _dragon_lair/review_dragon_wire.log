@@ -1,0 +1,9 @@
+00:00.811  blend            | Read blend: "/home/dormage/code/MMO3D2/art/black_dragon/BlackDragon.blend"
+Blender 5.3.0 (hash 02f0899d78e3 built 2026-11-10 01:31:18)
+00:03.601  render           | Saved: '/home/dormage/code/MMO3D2/art/black_dragon/review_wire_front.png'
+00:03.961  render           | Saved: '/home/dormage/code/MMO3D2/art/black_dragon/review_wire_right.png'
+00:04.315  render           | Saved: '/home/dormage/code/MMO3D2/art/black_dragon/review_wire_top.png'
+00:04.663  render           | Saved: '/home/dormage/code/MMO3D2/art/black_dragon/review_wire_three_quarter.png'
+@@JSON@@{"ok":true,"sheet":"/home/dormage/code/MMO3D2/art/black_dragon/review_wire.png","views":["/home/dormage/code/MMO3D2/art/black_dragon/review_wire_front.png","/home/dormage/code/MMO3D2/art/black_dragon/review_wire_right.png","/home/dormage/code/MMO3D2/art/black_dragon/review_wire_top.png","/home/dormage/code/MMO3D2/art/black_dragon/review_wire_three_quarter.png"],"layout":"2x2","order":["front","right","top","three_quarter"]}
+
+Blender quit

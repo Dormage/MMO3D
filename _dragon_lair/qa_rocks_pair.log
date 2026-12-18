@@ -1,0 +1,7 @@
+00:00.819  blend            | Read blend: "/home/dormage/code/MMO3D2/art/dragon_lair/DragonLair.blend"
+PAIRS 1
+PAIR 2281 2311 A mat Lair_ShardBlue island 62 nverts 26 bbox (-13.794, -13.867, 0.42) (-11.893, -11.967, 5.902) normal (0.2, -0.13, -0.97) tri [(-12.825, -12.838, 0.42), (-11.982, -13.026, 0.619), (-12.564, -13.668, 0.584)]
+PAIR 2281 2311 B mat Lair_ShardBlue island 63 nverts 26 bbox (-13.872, -13.764, 0.42) (-11.808, -11.755, 5.867) normal (0.21, -0.09, -0.97) tri [(-12.798, -12.701, 0.42), (-11.917, -12.962, 0.637), (-12.551, -13.719, 0.567)]
+Blender 5.3.0 (hash 02f0899d78e3 built 2026-11-10 01:31:18)
+
+Blender quit

@@ -109,8 +109,26 @@ def plate(path,peak,m):
 def diamond(y,z,w,h,m=gold,r=.032):
     line([(0,y,z+h),(w,y,z),(0,y,z-h),(-w,y,z),(0,y,z+h)],r,m)
 
+def prism(a,b,r,body=violet,tip=pink):
+    """Clustered quartz habit with a gilt socket, long facets and a cut tip."""
+    D=V(b)-V(a)
+    orient=D.to_track_quat('Z','Y')
+    shape=[(0,.71),(.09,1),(.14,.96),(.69,.78),(.76,.72),(1,.015)]
+    rows=[(h*D.length,r*w,r*w*.77,0,0) for h,w in shape]
+    rings(a,rows,[dark,gold,body,body,tip],6,tuple(math.degrees(x) for x in orient.to_euler()))
+
+def boss(x,y,z,w,h,body=blue):
+    """Diamond cabochon and its bevelled setting."""
+    for inset,f,m in [(0,1.18,dark),(.028,1,gold),(.068,.72,body)]:
+        depth=y-inset
+        plate([(x,depth,z+h*f),(x+w*f,depth,z),(x,depth,z-h*f),(x-w*f,depth,z)],
+              (x,depth-.104*f,z),m)
+
 joint('Pelvis',(0,0,1.27))
 rock((0,0,1.31),(.88,.52,.52))
+for s in (-1,1):
+    line([(0,-.55,1.07),(s*.46,-.5,1.31),(s*.78,-.32,1.45)],.043)
+boss(0,-.56,1.16,.16,.22,violet)
 joint('Mantle',(0,0,1.45),'Pelvis')
 rings((0,0,0),[(1.28,.65,.42,0,0),(1.72,.87,.60,0,0),(2.6,1.37,.78,0,0),
  (3.02,1.18,.68,0,.03),(3.22,.72,.56,0,.02)],stone,12,jitter=.028)
@@ -121,6 +139,15 @@ for s in [-1,1]:
     line([(s*.73,-.71,2.77),(s*.57,-.88,2.57),(s*.75,-.85,2.36),(s*.54,-.84,2.16)])
     rock((s*.48,.46,2.45),(.62,.31,.87),(0,-s*23,0))
     line([(s*.36,.675,3.04),(s*.66,.77,2.66),(s*.45,.745,2.43),(s*.57,.74,2.22),(0,.59,1.64)])
+    line([(s*.2,.805,2.52),(0,.83,2.76),(0,.85,2.28),(s*.2,.805,2.52)],.024,ice)
+    for j in range(3):
+        x=s*(.88-.12*j)
+        z=2.23-.31*j
+        line([(x+s*.31,-.615,z+.16),(x,-.762,z),(x-s*.16,-.776,z+.02)],.018,violet)
+    # Forked breastplate surrounds a suspended cut stone.
+    line([(0,-1.,1.54),(s*.52,-1.,2.13),(s*.34,-.99,2.4)],.057,rim)
+    line([(s*.25,-1.,1.76),(s*.56,-1.,2.13),(s*.86,-.82,2.29)],.019,gold)
+    boss(s*.52,-1.03,2.13,.073,.12,ice)
 diamond(.81,2.52,.32,.45)
 line([(0,.80,3.14),(0,.82,2.97)])
 line([(0,.82,2.07),(0,.64,1.45)])
@@ -135,15 +162,23 @@ rock((0,-.48,3.03),(.61,.55,.57),m=dark)
 for s in [-1,1]:
     for j in range(3):
         gem((s*.22,-.47+j*.21,3.07),(s*(.58+.14*j),-.32+j*.39,3.91-.17*j),.23)
-    gem((s*.15,-.44,3.18),(s*.33,.18,4.14),.25,(blue,violet))
+    prism((s*.15,-.44,3.18),(s*.48,.18,4.15),.246,blue,violet)
     # Swept ivory brows, recessed eyes and lower mandible.
     plate([(0,-1.14,3.03),(s*.28,-1.06,3.25),(s*.62,-.69,3.56),(s*.48,-.88,3.09),(0,-1.17,2.88)],(s*.27,-1.23,3.13),bone)
     plate([(0,-1.16,2.9),(s*.49,-.91,3.1),(s*.35,-.96,2.79),(0,-1.14,2.66)],(s*.2,-1.15,2.89),black)
-    line([(s*.076,-1.18,2.865),(s*.27,-1.135,2.955)],.038,ice)
+    plate([(s*.045,-1.213,2.877),(s*.352,-1.131,3.026),(s*.239,-1.166,2.872)],
+          (s*.19,-1.235,2.92),ice)
+    line([(s*.097,-1.233,2.89),(s*.258,-1.207,2.962)],.014,white)
+    line([(0,-1.193,2.91),(s*.32,-1.172,3.102),(s*.62,-.705,3.553)],.023,gold)
     plate([(0,-1.19,2.72),(s*.37,-1.04,2.85),(s*.28,-1.04,2.62),(0,-1.15,2.48)],(s*.13,-1.19,2.65),bone)
-    gem((s*.15,-.96,3.11),(s*.44,-.64,3.87),.155)
-gem((0,-1.07,3.02),(0,-.59,4.27),.282,(blue,ice),6)
-gem((0,-1.16,3.18),(0,-.92,4.01),.132,(ice,white),4)
+    line([(s*.105,-1.204,2.699),(s*.158,-1.2,2.608),(s*.245,-1.09,2.576)],.015,dark)
+    plate([(s*.36,-1.,2.82),(s*.535,-.89,3.07),(s*.76,-.38,3.02),(s*.422,-.84,2.47)],
+          (s*.54,-.997,2.78),rim)
+    line([(s*.37,-1.025,2.82),(s*.522,-1.,2.785),(s*.426,-.864,2.49)],.026)
+    prism((s*.16,-.96,3.108),(s*.63,-.52,3.96),.17)
+prism((0,-1.016,3.105),(0,-.548,4.265),.27,blue,ice)
+prism((0,-1.138,3.12),(0,-.861,3.985),.142,ice,white)
+boss(0,-1.212,3.123,.111,.17,blue)
 for s,label in [(-1,'.R'),(1,'.L')]:
     joint('Thigh'+label,(s*.57,0,1.34),'Pelvis')
     rock((s*.68,.03,1),(.48,.49,.5),(0,-s*20,0))
@@ -152,16 +187,34 @@ for s,label in [(-1,'.R'),(1,'.L')]:
     rock((s*.75,-.37,.65),(.39,.22,.35))
     line([(s*.52,-.56,.74),(s*.75,-.61,.57),(s*.98,-.56,.74)])
     gem((s*.75,-.63,.5),(s*.75,-.63,.81),.085,(gold,gold),4)
+    line([(s*.4,-.448,.625),(s*.741,-.622,.424),(s*1.103,-.456,.628)],.024,rim)
+    for j in range(2):
+        prism((s*1.07,.2*j-.17,.45),(s*(1.31-.04*j),.34*j-.14,.99),.11)
     joint('Sole'+label,(s*.74,0,.32),'Shin'+label)
     rock((s*.77,-.16,.27),(.63,.71,.265))
     for j in range(3):
         rock((s*(.44+.32*j),-.672+.035*j,.18),(.197,.28,.178),N=7)
+        line([(s*(.331+.32*j),-.843+.035*j,.287),(s*(.44+.32*j),-.922+.035*j,.245),
+              (s*(.545+.32*j),-.846+.035*j,.284)],.019,gold)
     joint('Shoulder'+label,(s*1.14,0,2.77),'Mantle')
     rock((s*1.46,0,2.26),(.5,.52,.71),(0,-s*14,0))
     rock((s*1.49,-.02,2.65),(.68,.66,.49),(0,s*13,0))
     rock((s*1.48,-.01,2.88),(.66,.65,.45),(0,s*18,0))
-    for j in range(3):
-        gem((s*1.39,-.32+.29*j,2.82),(s*(1.68+.12*j),-.4+.38*j,3.65-.105*j),.18)
+    # Swept fans read from the high follow camera as well as head-on.
+    for x,y,z,dx,dy,dz,r,c in [
+            (1.29,.17,3.04,.26,.44,1.12,.255,blue),
+            (1.51,.06,2.99,.64,.27,1.02,.29,violet),
+            (1.68,.04,2.92,.71,.37,.62,.207,blue),
+            (1.81,-.19,2.87,.76,-.08,.38,.158,violet),
+            (1.36,-.32,3.,.18,-.21,.68,.193,violet),
+            (1.64,-.34,2.95,.36,-.17,.57,.134,blue)]:
+        prism((s*x,y,z),(s*(x+dx),y+dy,z+dz),r,c,pink if c==violet else ice)
+    plate([(s*1.04,-.48,2.84),(s*1.31,-.62,3.25),(s*1.87,-.57,3.06),
+           (s*2.28,-.35,2.7),(s*1.79,-.67,2.82),(s*1.39,-.69,2.56)],
+          (s*1.47,-.785,2.962),rim)
+    line([(s*1.09,-.55,2.86),(s*1.33,-.683,3.239),(s*1.84,-.63,3.05),(s*2.267,-.361,2.709)],.036)
+    line([(s*1.11,-.54,2.812),(s*1.39,-.74,2.57),(s*1.788,-.685,2.785),(s*2.272,-.364,2.69)],.054)
+    boss(s*1.437,-.795,2.915,.146,.214,violet)
     line([(s*1.04,-.48,2.79),(s*1.39,-.68,2.54),(s*1.82,-.62,2.76),(s*2.08,-.28,2.64),(s*2.12,.16,2.59),(s*1.78,.57,2.76),(s*1.5,.65,2.56)])
     joint('Bracer'+label,(s*1.63,0,1.92),'Shoulder'+label)
     rock((s*1.68,-.08,1.89),(.48,.48,.4),m=dark)
@@ -169,11 +222,19 @@ for s,label in [(-1,'.R'),(1,'.L')]:
     rock((s*1.72,-.31,1.28),(.625,.62,.32),(16,0,0))
     line([(s*1.21,-.57,1.55),(s*1.45,-.79,1.37),(s*1.77,-.884,1.63),(s*2.09,-.76,1.38),(s*2.32,-.44,1.18),(s*2.33,-.1,1.28),(s*2.13,.26,1.52),(s*1.86,.43,1.72)])
     line([(s*1.6,-.87,1.31),(s*1.77,-.934,1.48),(s*1.94,-.87,1.31)],.024)
+    boss(s*1.77,-.927,1.65,.21,.286,blue)
+    boss(s*1.77,-1.045,1.65,.091,.145,ice)
+    for j in range(3):
+        y=-.54+.34*j
+        prism((s*2.079,y,1.27),(s*(2.59-.04*j),y+.14,1.85+.17*j),.16,violet if j!=1 else blue)
+    line([(s*1.21,-.6,1.165),(s*1.47,-.843,1.085),(s*1.822,-.91,1.134),
+          (s*2.17,-.68,1.11),(s*2.3,-.48,1.18)],.047)
     joint('Fist'+label,(s*1.7,-.43,1.15),'Bracer'+label)
     rock((s*1.64,-.51,.94),(.5,.47,.44),m=dark)
     for j in range(4):
         rock((s*(1.32+j*.209),-.86+.03*abs(j-1),.85+.028*j),(.134,.19,.24),(10,0,s*3),N=7)
         rock((s*(1.32+j*.209),-.75,.68+.026*j),(.13,.185,.126),N=7)
+        boss(s*(1.32+j*.209),-1.026+.03*abs(j-1),.922+.028*j,.065,.09,violet)
     rock((s*1.25,-.67,1.02),(.18,.22,.26),(26,s*25,0))
 mesh=bpy.data.meshes.new("Prismatic armor")
 mesh.from_pydata(verts,[],faces)
@@ -218,37 +279,65 @@ def pose(name,x=0,y=0,z=0,up=0,forward=0):
     b.rotation_euler=tuple(map(radians,(x,z,-y)))
     b.location=(0,up,forward)
     for field in ['rotation_euler','location']: b.keyframe_insert(field,frame=frame)
+def stride_pose(run):
+    # Solve both links for a level planted sole. The swing toe peels up,
+    # passes the loaded leg and settles a few frames ahead of the weight.
+    phase=t*tau
+    swing=sin(phase)
+    bob=.035*(-cos(2*phase))- (.181 if run else .109)
+    pose('Pelvis',up=bob)
+    pose('Mantle',9*run+2.6*sin(2*phase),3.7*cos(phase),10*swing)
+    pose('Crown',-7*run-1.6*sin(2*phase-.42),-2.6*cos(phase),-8.6*swing)
+    for s,label in [(-1,'.R'),(1,'.L')]:
+        lift=max(0,s*cos(phase))
+        lift=lift*lift*(.265 if run else .162)
+        dz=(.422 if run else .331)*s*swing
+        h=1.02+bob-lift
+        a,b=math.hypot(.56,.06),math.hypot(.46,.06)
+        reach=min(math.hypot(h,dz),a+b)
+        knee=math.degrees(math.acos((reach*reach-a*a-b*b)/(2*a*b)))
+        hip=math.degrees(math.atan2(dz,h)+math.atan2(b*sin(radians(knee)),a+b*cos(radians(knee))))
+        thigh=math.degrees(math.atan2(.06,.56))-hip
+        calf=knee-math.degrees(math.atan2(.06,.56)+math.atan2(.06,.46))
+        pose('Thigh'+label,thigh)
+        pose('Shin'+label,calf)
+        pose('Sole'+label,-thigh-calf-65*lift*s*swing)
+        pose('Shoulder'+label,s*(22 if run else 14)*sin(phase-.22),-s*3)
+        pose('Bracer'+label,-10+6*s*sin(phase-.58)-7*run)
+        pose('Fist'+label,5+7*s*sin(phase-.8))
+
 def curve(*samples):
-    return float(np.interp(t,np.linspace(0,1,len(samples)),samples))
+    k=t*(len(samples)-1)
+    i=min(int(k),len(samples)-2)
+    u=k-i
+    return samples[i]+(samples[i+1]-samples[i])*u*u*(3-2*u)
 for name,length in [('Idle',90),('Walk',40),('Run',24),('Attack',54),('Hit',9),('Death',39)]:
     act=bpy.data.actions.new(name)
     rig.animation_data.action=act
     for frame in range(0,length+1):
         t=frame/length
         wave=sin(t*tau)
-        run=name=='Run'
-        gait=name in ('Walk','Run')
-        step=wave if gait else 0
+        if name in ('Walk','Run'):
+            stride_pose(name=='Run')
+            continue
         cast=curve(0,.14,.56,.81,1,1,.96,.62,.28,0) if name=='Attack' else 0
         slam=curve(0,0,.5,1,.2,0) if name=='Attack' else 0
         hit=curve(0,1,.52,.12,0) if name=='Hit' else 0
         fall=curve(0,.06,.36,.83,1,.94,1) if name=='Death' else 0
         breath=wave if name=='Idle' else 0
-        pose('Pelvis',up=-.75*fall-1.02*(1-cos(radians(step*(34 if run else 21)))),forward=.15*fall)
-        pose('Mantle',6*run+4*slam-8*cast-10*hit+51*fall+1.5*breath,4*hit,7*step,
-             up=.047*breath+.09*cast)
-        pose('Crown',-3*run+3*breath-14*cast-11*hit+4*fall,0,-6*step)
+        lag=sin(t*tau-.81) if name=='Idle' else 0
+        pose('Pelvis',up=-.75*fall,forward=.15*fall)
+        pose('Mantle',4*slam-8*cast-12*hit+51*fall+1.8*breath,5*hit+lag,8*hit+2.5*lag,
+             up=.061*breath+.09*cast)
+        pose('Crown',-3*lag-14*cast-11*hit+12*fall,-lag,-4*breath-10*hit)
         for s,label in [(-1,'.R'),(1,'.L')]:
-            swing=s*step
-            lift=max(0,s*cos(t*tau)) if gait else 0
-            stride=34 if run else 21
-            pose('Thigh'+label,-stride*swing-18*lift-69*fall)
-            pose('Shin'+label,(38 if run else 24)*lift+134*fall,up=.18*fall)
-            pose('Sole'+label,stride*swing-(20 if run else 6)*lift-65*fall,up=-.05*fall)
-            pose('Shoulder'+label,swing*stride*.74-25*cast-22*slam-6*hit-94*fall,
-                 -s*(breath*1.4+cast*51+4*hit+6*fall),-s*cast*17)
-            pose('Bracer'+label,-6*abs(step)-26*cast-25*slam-3*fall)
-            pose('Fist'+label,61*cast-7*fall,s*cast*17)
+            pose('Thigh'+label,-69*fall)
+            pose('Shin'+label,134*fall,up=.18*fall)
+            pose('Sole'+label,-65*fall,up=-.05*fall)
+            pose('Shoulder'+label,3*s*lag-25*cast-22*slam-6*hit-76*fall,
+                 s*(1.9*breath+cast*51+4*hit+9*fall),-s*cast*17)
+            pose('Bracer'+label,-4*lag-26*cast-25*slam-3*fall)
+            pose('Fist'+label,4*breath+61*cast-7*fall,s*cast*17)
     track=rig.animation_data.nla_tracks.new()
     track.name=name
     track.strips.new(name,0,act)
