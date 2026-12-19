@@ -102,12 +102,18 @@ public final class World {
         return true;
     }
 
+    private final Map<String,NpcLayout> npcs=new HashMap<>();
+    public void enableNpcs(String region,java.nio.file.Path directory) throws java.io.IOException {
+        npcs.put(region,new NpcLayout(map(region),directory));
+    }
+    public NpcLayout npcs(String region) { return npcs.get(region); }
+
     public boolean nearService(long id, int service) {
         var player = players.get(id);
         if (player == null) return false;
-        boolean campMarket = service == 101 && player.region.equals("ruins2");
-        if (service != 108 && !campMarket && !player.region.equals("town")) return false;
-        var station = service == 108 ? portal(player.region) : maps.get(player.region).services().get(service);
+        var layout=npcs.get(player.region);
+        var station=service==108 ? portal(player.region) : layout==null ?
+                maps.get(player.region).services().get(service) : layout.service(service);
         return station != null && distanceSquared(player.movement.position(), station) <= 2450L * 2450;
     }
 

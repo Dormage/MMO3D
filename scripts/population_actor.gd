@@ -65,6 +65,9 @@ const Frost = preload("res://scripts/rimefang_frost.gd")
 var frost: Frost
 const Strike = preload("res://scripts/monster_strike.gd")
 var strike: Strike
+const DragonFX = preload("res://scripts/dragon_skill_fx.gd")
+var dragon_fx: DragonFX
+var dragon_element := ""
 const BossMotion := preload("res://scripts/boss_motion.gd")
 var boss_motion: BossMotion
 var spawn_pool: Array[Vector3] = []
@@ -81,6 +84,7 @@ func configure(entry: Dictionary) -> void:
 	max_health = base_health
 	health = base_health
 	species = String(entry.key)
+	dragon_element = String(entry.get("element","")) if species.begins_with("black_dragon") else ""
 	respawn_seconds = float(entry.get("respawnSeconds",15))
 	display_name = String(entry.get("name", species))
 	model_height = float(entry.get("height", 1.8))
@@ -102,6 +106,8 @@ func display_motion(point: Vector3, target_id: int, delta: float) -> void:
 	set_meta("target_id",target_id)
 	var direction := (point-global_position).slide(Vector3.UP)
 	global_position = point
+	if dragon_fx and dragon_fx.is_busy():
+		return
 	if _emote_time > 0:
 		_stride_left = 0.0
 		_emote_time -= delta
@@ -118,7 +124,7 @@ func display_motion(point: Vector3, target_id: int, delta: float) -> void:
 
 func _ready() -> void:
 	var diagnostic_args := OS.get_cmdline_user_args()
-	if diagnostic_args.has("--nopop"):
+	if diagnostic_args.has("--nopop") and not (get_parent().has_meta("world_preview") and is_in_group("server_monsters")):
 		# Also cover directly authored actors and actors added after the
 		# controller's diagnostic pass; do not even load their visual assets.
 		visible = false
@@ -164,7 +170,12 @@ func _build_body() -> void:
 
 
 func _load_model() -> void:
-	var node: Node = preload("res://scripts/glb_util.gd").instantiate(model_path)
+	var node: Node
+	if dragon_element.is_empty():
+		node = preload("res://scripts/glb_util.gd").instantiate(model_path)
+	else:
+		var lair := get_tree().get_first_node_in_group("dragon_lair_scenery")
+		node = lair.model(model_path) if lair else preload("res://scripts/glb_util.gd").instantiate_raw(model_path)
 	if node == null:
 		push_warning("PopulationActor: could not load %s" % model_path)
 		return
@@ -181,22 +192,7 @@ func _load_model() -> void:
 			attack_damage = 92 if species=="veyl" else 98
 			if species=="vorrakh":
 				attack_damage = 106
-				# The imported first surface omits the GLB's painted basalt colors.
-				for part: MeshInstance3D in node.find_children("*","MeshInstance3D",true,false):
-					for i in part.mesh.get_surface_count():
-						var stone := part.get_active_material(i) as StandardMaterial3D
-						if stone and stone.resource_name=="Volcanic breccia" and not stone.vertex_color_use_as_albedo:
-							var painted := stone.duplicate() as StandardMaterial3D
-							painted.vertex_color_use_as_albedo = true
-							part.set_surface_override_material(i,painted)
 		"ossivar":
-			var soul := ShaderMaterial.new()
-			soul.shader = preload("res://shaders/ossivar_soul.gdshader")
-			for part: MeshInstance3D in node.find_children("*","MeshInstance3D",true,false):
-				for index in part.mesh.get_surface_count():
-					var material := part.get_active_material(index)
-					if material and material.resource_name.begins_with("Spirit"):
-						part.set_surface_override_material(index,soul)
 			attack_reach = 8
 			attack_interval = 3.8
 			attack_damage = 99
@@ -332,7 +328,7 @@ func _load_model() -> void:
 			aura.actor = self
 			node.add_child(aura)
 			attack_reach = 2.17
-			attack_duration = 2.6
+			attack_duration = 68./30.
 			impact_delay = 1.59
 			attack_interval = 4.15
 			attack_damage = 84
@@ -360,6 +356,18 @@ func _load_model() -> void:
 		"die": _pick(names, ["die", "death", "dead"]),
 		"wave": _pick(names, ["wave", "yes", "hello", "no"]),
 	}
+	if not dragon_element.is_empty():
+		var adult := dragon_element=="Void"
+		var prefix := "BD2_" if adult else "Baby%s_" % dragon_element
+		_clips.idle = prefix+"Idle"
+		_clips.walk = prefix+"Walk"
+		preload("res://scripts/lair_hide.gd").dress(_model,dragon_element)
+		dragon_fx = DragonFX.new()
+		add_child(dragon_fx)
+		dragon_fx.add_to_group("raid_dragon_fx")
+		dragon_fx.setup(_model,_player,prefix,dragon_element,adult)
+		var lair := get_tree().get_first_node_in_group("dragon_lair_scenery")
+		dragon_fx.economy = lair != null and lair._quality_mode == 1
 	# Character Soldier only ships a run take; use it as locomotion.
 	if _clips["walk"] == "":
 		_clips["walk"] = _clips["run"]
@@ -367,13 +375,10 @@ func _load_model() -> void:
 		preload("res://scripts/prismarch_motion.gd").install(_player,node.find_children("*","Skeleton3D",true,false)[0])
 		_clips.attack = "Prism/Cross"
 		_clips.nova = "Prism/Slam"
-	elif species in ["kharoz","veyl","vorrakh","azure_dragon","rimefang"]:
+	elif species in ["kharoz","veyl","vorrakh","azure_dragon","rimefang","eclipse_seraph","ossivar"]:
 		_clips.nova = _pick(names,["nova"])
-	elif species in ["eclipse_seraph","ossivar"]:
-		_clips.nova = _clips.attack
 	if BossMotion.FINISH.has(species):
-		var contact: float = 1./attack_duration if frost else Strike.MOVES[species][3]
-		boss_motion = BossMotion.new(species,node,_player,_clips,contact)
+		boss_motion = BossMotion.new(species,node)
 	if Strike.MOVES.has(species):
 		preload("res://scripts/creature_motion.gd").install(species,node,_player,_clips,Strike.MOVES[species][3])
 	_loop(_clips["walk"])
@@ -655,6 +660,14 @@ func debug_state() -> String:
 func combat_pose(role: String, duration: float, sampled := false) -> void:
 	velocity.x = 0.0
 	velocity.z = 0.0
+	if dragon_fx:
+		if role == "die":
+			dragon_fx.stop_raid()
+			var fade := _model.create_tween()
+			fade.set_parallel().set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+			fade.tween_property(_model,"rotation:z",1.3,1.2)
+			fade.tween_property(_model,"position:y",-model_height,2.4)
+		return
 	_emote_time = duration
 	var clip: String = _clips.get(role, "")
 	if not clip.is_empty():
@@ -702,7 +715,7 @@ func kill() -> void:
 	velocity = Vector3.ZERO
 	collision_layer = 0
 	combat_pose("die", 0.0)
-	var linger := 2.45 if species == "eclipse_seraph" else 1.35
+	var linger := 2.45 if species in ["eclipse_seraph","kharoz","veyl","vorrakh","vesperion"] else 1.35
 	await get_tree().create_timer(linger).timeout
 	hide()
 	await get_tree().create_timer(respawn_seconds - linger).timeout

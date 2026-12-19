@@ -2,8 +2,10 @@
 """Build the minimap chart for the Black Dragon Lair.
 
 The shipped minimaps are 0.5 m/pixel top-down charts.  This draws a stylised
-chart at 4x supersampling so the cave outline, rune circle, portal, crystal
-stations and the boss remain legible at the 100 px size the HUD uses.
+100 x 100 m chart at 4x supersampling, covering the irregular ~70 x 69 m
+chamber and the attached 14 x 9 m portal vestibule.  The cave outline, scaled
+rune circle, portal, crystal stations and the boss remain legible at the
+100 px size the HUD uses.
 
 Run from the project root:
     python3 tools/build_dragon_lair_minimap.py
@@ -25,9 +27,20 @@ DATA = ROOT / "data" / "minimaps.json"
 FINAL = 200
 SS = 4
 SIZE = FINAL * SS
-HALF = 25.0                    # chart covers world x/z [-25, 25]
-PX = SIZE / (HALF * 2.0)       # 16 px per metre at 8x supersampling
+HALF = 50.0                    # chart covers world x/z [-50, 50]
+PX = SIZE / (HALF * 2.0)       # 8 px per metre at 4x supersampling
 TAU = math.tau
+
+# Keep these in step with tools/build_dragon_lair.py.
+R_IN = 33.5
+SUPER_N = 2.8
+RUNESCALE = 1.65
+ROOM_HALF_W = 7.0
+ROOM_NORTH_Z = 34.936403006178566
+ROOM_SOUTH_Z = 43.936403006178566
+PORTAL_Z = 43.03640300617857
+SPAWN_Z = 38.03640300617857
+DOOR_HALF_W = 2.45
 
 
 def p(x: float, z: float) -> tuple[float, float]:
@@ -35,8 +48,19 @@ def p(x: float, z: float) -> tuple[float, float]:
 
 
 def cave_radius(theta: float, scale: float = 1.0) -> float:
+    """Builder's irregular radius, evaluated at a Godot (x, z) angle.
+
+    The builder works in Blender +Y; Godot stores the same point at -Y, so the
+    angle is negated before evaluating the asymmetric noise terms.
+    """
+    theta = -theta
     c, s = abs(math.cos(theta)), abs(math.sin(theta))
-    return scale * 20.0 / ((c ** 3.2 + s ** 3.2) ** (1.0 / 3.2))
+    r = R_IN / ((c ** SUPER_N + s ** SUPER_N) ** (1.0 / SUPER_N))
+    irr = (1.0 + 0.050 * math.sin(3.0 * theta + 0.7)
+           + 0.030 * math.sin(5.0 * theta + 2.1)
+           + 0.020 * math.sin(9.0 * theta + 0.3)
+           + 0.020 * math.sin(13.0 * theta + 1.0))
+    return scale * r * irr
 
 
 def cave_polygon(scale: float = 1.0, steps: int = 720) -> list[tuple[float, float]]:
@@ -66,35 +90,36 @@ def arc_ring(draw, r0, r1, color, width=None):
 img = Image.new("RGBA", (SIZE, SIZE), (0, 0, 0, 0))
 d = ImageDraw.Draw(img)
 
-# Wall mass.  The cave itself is a rounded square with a 20 m inradius.
+# Wall mass.  The cave itself is an irregular superellipse with a 33.5 m base
+# inradius (the actual footprint is about 70.4 x 69.0 m).
 d.polygon(cave_polygon(1.07), fill=(11, 9, 22, 255))
 d.polygon(cave_polygon(1.0), fill=(40, 32, 74, 255))
 
 # A soft violet pool of light from the rune floor.
 glow = Image.new("RGBA", (SIZE, SIZE), (0, 0, 0, 0))
 gd = ImageDraw.Draw(glow)
-for r in (23.0, 19.0, 15.0, 10.0, 5.0):
-    a = int(5 + (15 - r) * 0.9)
+for r in (37.0, 31.0, 24.5, 16.5, 8.0):
+    a = int(5 + (37.0 - r) * 0.45)
     gd.ellipse([p(-r, -r), p(r, r)], fill=(80, 45, 150, a))
-glow = glow.filter(ImageFilter.GaussianBlur(55))
+glow = glow.filter(ImageFilter.GaussianBlur(90))
 mask = Image.new("L", (SIZE, SIZE), 0)
 ImageDraw.Draw(mask).polygon(cave_polygon(1.0), fill=255)
 img.alpha_composite(Image.composite(glow, Image.new("RGBA", glow.size, (0, 0, 0, 0)), mask))
 
 # Broken stone and cracks, kept quiet so the rune circle and dragon read.
 rng = random.Random(4701)
-for _ in range(220):
+for _ in range(560):
     a = rng.uniform(0, TAU)
-    rr = rng.uniform(4.0, 19.2)
+    rr = rng.uniform(6.0, 31.8)
     x, z = rr * math.cos(a), rr * math.sin(a)
     if rr > cave_radius(a) - 0.8:
         continue
     s = rng.uniform(0.08, 0.4)
     col = rng.choice([(30, 26, 54, 80), (7, 6, 16, 90), (86, 62, 130, 35)])
     d.line([p(x - s, z - s * 0.3), p(x + s * 0.8, z + s * 0.5)], fill=col, width=max(1, int(s * PX * 0.35)))
-for i in range(26):
+for i in range(60):
     a0 = rng.uniform(0, TAU)
-    rr = rng.uniform(9.0, 19.0)
+    rr = rng.uniform(10.0, 31.0)
     segs = rng.randint(3, 6)
     pts = []
     x, z = rr * math.cos(a0), rr * math.sin(a0)
@@ -102,7 +127,7 @@ for i in range(26):
         pts.append(p(x, z))
         x += rng.uniform(-1.1, 1.1)
         z += rng.uniform(-1.1, 1.1)
-        if math.hypot(x, z) > 19.5:
+        if math.hypot(x, z) > 32.5:
             break
     if len(pts) > 1:
         d.line(pts, fill=(5, 5, 13, 150), width=max(1, int(PX * 0.22)))
@@ -111,21 +136,57 @@ for i in range(26):
 d.line(cave_polygon(1.015) + [cave_polygon(1.015)[0]], fill=(128, 92, 198, 255), width=max(2, int(PX * 0.36)))
 d.line(cave_polygon(1.09) + [cave_polygon(1.09)[0]], fill=(27, 21, 48, 255), width=max(1, int(PX * 0.22)))
 
-# ---------------------------------------------------------------------------
-# Rune circle (the real geometry: rings at 2.2-3.2 m and 8.7-14.45 m)
-# ---------------------------------------------------------------------------
 VIOLET = (162, 88, 255, 255)
 CYAN = (74, 214, 255, 255)
 PINK = (255, 92, 224, 255)
 DARK_RUNE = (24, 14, 48, 255)
 
-d.ellipse([p(-14.45, -14.45), p(14.45, 14.45)], fill=(24, 16, 46, 255))
-d.ellipse([p(-13.55, -13.55), p(13.55, 13.55)], fill=(40, 32, 74, 255))
-d.ellipse([p(-8.78, -8.78), p(8.78, 8.78)], fill=DARK_RUNE)
-d.ellipse([p(-8.65, -8.65), p(8.65, 8.65)], fill=(40, 32, 74, 255))
+# ---------------------------------------------------------------------------
+# Portal vestibule: 14 x 9 m, attached to the south wall through a 4.9 m door.
+# The room is shown as a shallow pocket beyond the cave wall; its north wall is
+# split around the doorway.
+# ---------------------------------------------------------------------------
+room_fill = (45, 37, 82, 255)
+room_edge = (132, 96, 202, 255)
+# Floor first, slightly overlapping the cave wall so the two shells read as one.
+d.rectangle([p(-ROOM_HALF_W, ROOM_NORTH_Z - 0.55), p(ROOM_HALF_W, ROOM_SOUTH_Z)],
+            fill=room_fill)
+# Wall shadow lines.  The north wall is split around the doorway so the safe
+# room visibly opens into the arena.
+for x0, x1 in ((-ROOM_HALF_W, -DOOR_HALF_W), (DOOR_HALF_W, ROOM_HALF_W)):
+    d.line([p(x0, ROOM_NORTH_Z), p(x1, ROOM_NORTH_Z)], fill=(13, 10, 25, 255),
+           width=max(4, int(PX * 0.9)))
+for x in (-ROOM_HALF_W, ROOM_HALF_W):
+    d.line([p(x, ROOM_NORTH_Z), p(x, ROOM_SOUTH_Z)], fill=(13, 10, 25, 255),
+           width=max(4, int(PX * 0.9)))
+d.line([p(-ROOM_HALF_W, ROOM_SOUTH_Z), p(ROOM_HALF_W, ROOM_SOUTH_Z)],
+       fill=(13, 10, 25, 255), width=max(4, int(PX * 0.9)))
+# Bright wall edges.  The north edge stops at the door jambs.
+for x0, x1 in ((-ROOM_HALF_W, -DOOR_HALF_W), (DOOR_HALF_W, ROOM_HALF_W)):
+    d.line([p(x0, ROOM_NORTH_Z), p(x1, ROOM_NORTH_Z)], fill=room_edge,
+           width=max(2, int(PX * 0.38)))
+for x in (-ROOM_HALF_W, ROOM_HALF_W):
+    d.line([p(x, ROOM_NORTH_Z), p(x, ROOM_SOUTH_Z)], fill=room_edge,
+           width=max(2, int(PX * 0.38)))
+d.line([p(-ROOM_HALF_W, ROOM_SOUTH_Z), p(ROOM_HALF_W, ROOM_SOUTH_Z)],
+       fill=room_edge, width=max(2, int(PX * 0.38)))
+# Door jambs as short radial marks, making the 4.9 m gap obvious.
+for x in (-DOOR_HALF_W, DOOR_HALF_W):
+    d.line([p(x, ROOM_NORTH_Z), p(x, ROOM_NORTH_Z + 0.65)], fill=CYAN,
+           width=max(2, int(PX * 0.30)))
 
-# Rings: exaggerate the real 0.1 m bands to about half a metre so they survive
-# the 2 px/metre final resolution.
+# ---------------------------------------------------------------------------
+# Rune circle.  The real geometry is the original glyph field scaled 1.65x:
+# rings at 3.6-5.4 m and 14.3-23.8 m.
+# ---------------------------------------------------------------------------
+S = RUNESCALE
+
+d.ellipse([p(-14.45 * S, -14.45 * S), p(14.45 * S, 14.45 * S)], fill=(24, 16, 46, 255))
+d.ellipse([p(-13.55 * S, -13.55 * S), p(13.55 * S, 13.55 * S)], fill=(40, 32, 74, 255))
+d.ellipse([p(-8.78 * S, -8.78 * S), p(8.78 * S, 8.78 * S)], fill=DARK_RUNE)
+d.ellipse([p(-8.65 * S, -8.65 * S), p(8.65 * S, 8.65 * S)], fill=(40, 32, 74, 255))
+
+# Rings.
 for r0, r1, col in (
     (13.72, 13.98, VIOLET),
     (14.10, 14.32, CYAN),
@@ -133,15 +194,15 @@ for r0, r1, col in (
     (3.10, 3.29, CYAN),
     (2.20, 2.33, VIOLET),
 ):
-    ellipse_ring(d, r0, r1, col)
+    ellipse_ring(d, r0 * S, r1 * S, col)
 
 # 48 radial ticks.
 for i in range(48):
     th = TAU * i / 48
     c, s = math.cos(th), math.sin(th)
-    a = p(12.95 * c, 12.95 * s)
-    b = p(13.65 * c, 13.65 * s)
-    d.line([a, b], fill=VIOLET, width=max(1, int(PX * 0.28)))
+    a = p(12.95 * S * c, 12.95 * S * s)
+    b = p(13.65 * S * c, 13.65 * S * s)
+    d.line([a, b], fill=VIOLET, width=max(1, int(PX * 0.42)))
 # 24 glyph marks.
 for i in range(24):
     th = TAU * (i + 0.5) / 24
@@ -149,15 +210,13 @@ for i in range(24):
     radial = (c, s)
     tangent = (-s, c)
     col = CYAN if i % 3 == 0 else VIOLET
-    for off, half_t in ((0.0, 0.26), (-0.32, 0.18)):
-        cx, cz = 12.25 * c + off * radial[0] - off * 0.0, 12.25 * s
-        cx = 12.25 * c + off * radial[0]
-        cz = 12.25 * s + off * radial[1]
-        px, pz = cx + tangent[0] * 0.0, cz + tangent[1] * 0.0
+    for off, half_t in ((0.0, 0.26 * S), (-0.32 * S, 0.18 * S)):
+        cx, cz = 12.25 * S * c + off * radial[0], 12.25 * S * s + off * radial[1]
         pts = []
-        for sr, st in ((-0.14, -half_t), (0.14, -half_t), (0.14, half_t), (-0.14, half_t)):
-            pts.append(p(px + radial[0] * sr + tangent[0] * st,
-                         pz + radial[1] * sr + tangent[1] * st))
+        for sr, st in ((-0.14 * S, -half_t), (0.14 * S, -half_t),
+                       (0.14 * S, half_t), (-0.14 * S, half_t)):
+            pts.append(p(cx + radial[0] * sr + tangent[0] * st,
+                         cz + radial[1] * sr + tangent[1] * st))
         d.polygon(pts, fill=col)
 # Eight-point star in the middle.
 for i in range(8):
@@ -165,27 +224,34 @@ for i in range(8):
     radial = (math.cos(th), math.sin(th))
     tangent = (-math.sin(th), math.cos(th))
     pts = []
-    for rr, tt in ((2.35, 0.0), (3.05, 0.16), (3.05, -0.16)):
+    for rr, tt in ((2.35 * S, 0.0), (3.05 * S, 0.16 * S), (3.05 * S, -0.16 * S)):
         pts.append(p(radial[0] * rr + tangent[0] * tt, radial[1] * rr + tangent[1] * tt))
     d.polygon(pts, fill=VIOLET)
 
 # ---------------------------------------------------------------------------
-# Portal threshold in the south wall and the six crystal stations.
+# Portal threshold in the vestibule and the six crystal stations.
 # ---------------------------------------------------------------------------
-# The portal is a vertical arch; its floor footprint is a line at z=18.7.
-d.rounded_rectangle([p(-4.1, 17.5), p(4.1, 19.7)], radius=0.8 * PX,
-                    fill=(20, 14, 38, 255), outline=(77, 55, 118, 255), width=max(2, int(PX * 0.25)))
-# soft portal pool
+# The portal is a vertical arch; its floor footprint is a line at z=43.04.
+d.rounded_rectangle([p(-4.4, PORTAL_Z - 1.2), p(4.4, PORTAL_Z + 0.9)],
+                    radius=0.8 * PX, fill=(20, 14, 38, 255),
+                    outline=(77, 55, 118, 255), width=max(2, int(PX * 0.25)))
+# soft portal pool, spilling through the doorway into the arena
 portal_glow = Image.new("RGBA", (SIZE, SIZE), (0, 0, 0, 0))
 pgd = ImageDraw.Draw(portal_glow)
-pgd.ellipse([p(-4.4, 16.4), p(4.4, 21.0)], fill=(95, 45, 210, 150))
+pgd.ellipse([p(-4.8, PORTAL_Z - 2.2), p(4.8, PORTAL_Z + 1.6)], fill=(95, 45, 210, 150))
 portal_glow = portal_glow.filter(ImageFilter.GaussianBlur(24))
 img.alpha_composite(portal_glow)
 d = ImageDraw.Draw(img)
-d.line([p(-3.5, 18.7), p(3.5, 18.7)], fill=(124, 72, 255, 255), width=max(2, int(PX * 0.55)))
-d.line([p(-2.7, 18.7), p(2.7, 18.7)], fill=(140, 240, 255, 255), width=max(1, int(PX * 0.20)))
-for sx in (-3.55, 3.55):
-    d.ellipse([p(sx - 0.55, 18.2 - 0.55), p(sx + 0.55, 18.2 + 0.55)], fill=(210, 170, 255, 255))
+d.line([p(-4.0, PORTAL_Z), p(4.0, PORTAL_Z)], fill=(124, 72, 255, 255),
+       width=max(2, int(PX * 0.55)))
+d.line([p(-2.9, PORTAL_Z), p(2.9, PORTAL_Z)], fill=(140, 240, 255, 255),
+       width=max(1, int(PX * 0.20)))
+for sx in (-3.95, 3.95):
+    d.ellipse([p(sx - 0.55, PORTAL_Z - 1.1 - 0.55), p(sx + 0.55, PORTAL_Z - 1.1 + 0.55)],
+              fill=(210, 170, 255, 255))
+# A small pale ring marks the team staging point 5 m in front of the portal.
+d.ellipse([p(-0.85, SPAWN_Z - 0.85), p(0.85, SPAWN_Z + 0.85)],
+          outline=(110, 210, 235, 190), width=max(1, int(PX * 0.20)))
 
 # Crystal stations: angles in the builder are degrees in (x,z).
 # Godot angles (x,z) match the exported light anchors:
@@ -194,7 +260,8 @@ CLUSTERS = [(0, "blue"), (315, "violet"), (225, "violet"), (180, "blue"),
             (135, "blue"), (45, "violet")]
 for deg, tint in CLUSTERS:
     th = math.radians(deg)
-    cx, cz = 17.2 * math.cos(th), 17.2 * math.sin(th)
+    rr = cave_radius(th) * 0.88
+    cx, cz = rr * math.cos(th), rr * math.sin(th)
     for k in range(5):
         a = rng.uniform(0, TAU)
         off = rng.uniform(0.0, 1.5)
@@ -212,12 +279,13 @@ for deg, tint in CLUSTERS:
         d.polygon([(px1, pz1), (px2, pz2), (px3, pz3)], fill=col)
         d.line([p(tipx, tipz), p(bx, bz)], fill=hi, width=max(1, int(PX * 0.18)))
 
-# Gold hoards at 58 and 122 degrees, radius 17 m.
+# Gold hoards at 58 and 122 degrees, at 0.82 of the wall radius.
 # Blender +y and Godot +z have opposite signs, so the hoards sit north of
 # the dragon at Godot angles -58 and -122.
 for deg in (-58, -122):
     th = math.radians(deg)
-    cx, cz = 17.0 * math.cos(th), 17.0 * math.sin(th)
+    rr = cave_radius(th) * 0.82
+    cx, cz = rr * math.cos(th), rr * math.sin(th)
     for k in range(11):
         a = rng.uniform(0, TAU)
         rr = rng.uniform(0.0, 2.6)
@@ -322,25 +390,12 @@ chart.save(OUT, optimize=True)
 # A larger inspection copy for docs/review.
 chart.resize((FINAL * 4, FINAL * 4), Image.NEAREST).save(ROOT / "art" / "dragon_lair" / "minimap_preview.png")
 
-# Insert the base64 chart into the registry without reformatting the other
-# (large) chart entries.
+# Update both lair chart entries.  The 200 px chart is 100 x 100 m at
+# 0.5 m/px, so its top-left is (-50,-50) m.  minimap.gd multiplies the
+# registry x/y by step, so those fields must be -100 for a -50 m origin.
 payload = base64.b64encode(OUT.read_bytes()).decode("ascii")
-data_text = DATA.read_text()
-parsed = json.loads(data_text)
-if "dragon_lair" in parsed:
-    raise SystemExit("data/minimaps.json already has dragon_lair; remove the entry before rerunning")
-entry = (
-    '  "dragon_lair": {\n'
-    '    "x": -50,\n'
-    '    "y": -50,\n'
-    '    "step": 500,\n'
-    f'    "png": "{payload}"\n'
-    '  }'
-)
-marker = data_text.rfind("\n}")
-if marker < 0:
-    raise SystemExit("could not find the end of data/minimaps.json")
-updated = data_text[:marker].rstrip() + ",\n" + entry + data_text[marker:]
-json.loads(updated)
-DATA.write_text(updated)
-print(f"wrote {OUT} ({chart.size}) and added dragon_lair to {DATA}")
+parsed = json.loads(DATA.read_text())
+for key in ("dragon_lair", "dragon_lair_review"):
+    parsed[key] = {"x": -100, "y": -100, "step": 500, "png": payload}
+DATA.write_text(json.dumps(parsed, indent=2, ensure_ascii=False) + "\n")
+print(f"wrote {OUT} ({chart.size}) and updated both lair entries in {DATA}")

@@ -51,8 +51,10 @@ public final class LocalAdminServer implements AutoCloseable {
         LOG.info("Local server dashboard available at http://localhost:"+port+"/admin");
     }
 
+    private final WorldPreview preview = new WorldPreview();
     @Override public void close() {
         server.stop(0);
+        preview.close();
         executor.shutdownNow();
     }
 
@@ -62,14 +64,16 @@ public final class LocalAdminServer implements AutoCloseable {
         String file=switch(path) {
             case "/admin","/admin/" -> "index.html";
             case "/admin/admin.css" -> "admin.css";
+            case "/admin/world.js" -> "world.js";
             case "/admin/admin.js" -> "admin.js";
             default -> null;
         };
+        if(path.matches("/admin/monsters/[a-z0-9_]+[.]webp")) file=path.substring("/admin/".length());
         if(file==null) { send(e,404,Map.of("error","not found")); return; }
         Path resource=Path.of("src/main/resources/admin",file);
         if(!Files.isRegularFile(resource)) { send(e,404,Map.of("error","dashboard resource missing")); return; }
         byte[] bytes=Files.readAllBytes(resource);
-        e.getResponseHeaders().set("Content-Type",file.endsWith(".html")?"text/html; charset=utf-8":file.endsWith(".css")?"text/css; charset=utf-8":"application/javascript; charset=utf-8");
+        e.getResponseHeaders().set("Content-Type",file.endsWith(".webp")?"image/webp":file.endsWith(".html")?"text/html; charset=utf-8":file.endsWith(".css")?"text/css; charset=utf-8":"application/javascript; charset=utf-8");
         e.getResponseHeaders().set("Cache-Control","no-store");
         e.getResponseHeaders().set("X-Content-Type-Options","nosniff");
         e.getResponseHeaders().set("X-Frame-Options","DENY");
@@ -81,6 +85,34 @@ public final class LocalAdminServer implements AutoCloseable {
     private void api(HttpExchange e) throws IOException {
         try {
             String path=e.getRequestURI().getPath();
+            if(path.startsWith("/api/world/")) {
+                var parts=path.substring("/api/world/".length()).split("/",-1);
+                var region=parts[0];
+                if(region.equals("regions") && parts.length==1) {
+                    method(e,"GET"); send(e,200,dispatcher.editorRegions());
+                } else if(!dispatcher.editorRegions().contains(region) || parts.length>2) {
+                    send(e,404,Map.of("error","Unknown map"));
+                } else if(parts.length==1) {
+                    method(e,"GET"); send(e,200,dispatcher.editorMap(region));
+                } else if(parts[1].equals("preview")) {
+                    method(e,"POST");
+                    if(!"application/json".equalsIgnoreCase(e.getRequestHeaders().getFirst("Content-Type")))
+                        throw new IllegalArgumentException("Expected JSON.");
+                    send(e,200,preview.request(region,body(e,524288)));
+                } else if(parts[1].equals("live")) {
+                    method(e,"GET"); send(e,200,dispatcher.editorLive(region));
+                } else if(parts[1].equals("save") || parts[1].equals("resources") || parts[1].equals("npcs")) {
+                    method(e,"POST");
+                    if(!"application/json".equalsIgnoreCase(e.getRequestHeaders().getFirst("Content-Type")))
+                        throw new IllegalArgumentException("Expected JSON.");
+                    try {
+                        if(parts[1].equals("npcs")) send(e,200,dispatcher.saveNpcs(region,JSON.fromJson(body(e,65536),com.example.mmo.game.NpcLayout.Draft.class)));
+                        else if(parts[1].equals("resources")) send(e,200,dispatcher.saveResources(region,body(e,262144)));
+                        else send(e,200,dispatcher.saveEditor(region,JSON.fromJson(body(e,262144),com.example.mmo.game.MonsterPopulation.Layout.class)));
+                    } catch(JsonParseException bad) { throw new IllegalArgumentException("Invalid layout."); }
+                } else send(e,404,Map.of("error","Unknown operation"));
+                return;
+            }
             switch(path) {
                 case "/api/status" -> { method(e,"GET"); send(e,200,status()); }
                 case "/api/metrics" -> { method(e,"GET"); send(e,200,metrics.snapshot()); }
@@ -252,8 +284,11 @@ public final class LocalAdminServer implements AutoCloseable {
         return values;
     }
     private static JsonObject body(HttpExchange e) throws IOException {
-        byte[] bytes=e.getRequestBody().readNBytes(BODY_LIMIT+1);
-        if(bytes.length>BODY_LIMIT) throw new IllegalArgumentException("Request is too large.");
+        return body(e,BODY_LIMIT);
+    }
+    private static JsonObject body(HttpExchange e,int limit) throws IOException {
+        byte[] bytes=e.getRequestBody().readNBytes(limit+1);
+        if(bytes.length>limit) throw new IllegalArgumentException("Request is too large.");
         try { return JsonParser.parseString(new String(bytes,StandardCharsets.UTF_8)).getAsJsonObject(); }
         catch(RuntimeException error) { throw new IllegalArgumentException("Invalid JSON request."); }
     }

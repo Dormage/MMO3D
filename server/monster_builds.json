@@ -1,4 +1,8 @@
 {
+  "black_dragon": {"build": {"name": "The Black Dragon", "items": ["black_dragon_heart_t6"]}, "items_usable_in_combat": ["black_dragon_heart_t6"]},
+  "black_dragon_brood_fire": {"build": {"name": "Fire Whelp", "items": ["black_dragon_brood_fire_heart_t6"]}, "items_usable_in_combat": ["black_dragon_brood_fire_heart_t6"]},
+  "black_dragon_brood_frost": {"build": {"name": "Frost Whelp", "items": ["black_dragon_brood_frost_heart_t6"]}, "items_usable_in_combat": ["black_dragon_brood_frost_heart_t6"]},
+  "black_dragon_brood_thunder": {"build": {"name": "Thunder Whelp", "items": ["black_dragon_brood_thunder_heart_t6"]}, "items_usable_in_combat": ["black_dragon_brood_thunder_heart_t6"]},
   "vorrakh": {"build": {"name": "Solar Maw", "items": ["vorrakh_heart_t6"]}, "items_usable_in_combat": ["vorrakh_heart_t6"]},
   "khepra": {"build": {"name": "Funeral Shroud", "items": ["curse_staff_t5"]}, "items_usable_in_combat": ["curse_staff_t5"], "windup_ms": 1200, "interval_ms": 2850, "reach": 6},
   "siltmaw": {"build": {"name": "Dune Breach", "items": ["trident_t5"]}, "items_usable_in_combat": ["trident_t5"], "windup_ms": 900, "interval_ms": 2350, "reach": 2.4},

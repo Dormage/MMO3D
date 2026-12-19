@@ -22,7 +22,13 @@ def compare(left, right):
     assert hits and any(e[0]=="hurt" for e in events)
     dragon = "azure_dragon" in hits.values()
     frost = "rimefang" in hits.values()
-    if "prismarch" in hits.values() or dragon or frost:
+    seraph = "eclipse_seraph" in hits.values()
+    ossivar = "ossivar" in hits.values()
+    kharoz = "kharoz" in hits.values()
+    veyl = "veyl" in hits.values()
+    vesperion = "vesperion" in hits.values()
+    vorrakh = "vorrakh" in hits.values()
+    if "prismarch" in hits.values() or dragon or frost or seraph or ossivar or kharoz or veyl or vorrakh or vesperion:
         for data, poses in ((vfx, samples), (peer_vfx, observers)):
             assert {row[0] for row in data if row[2]} == set(hits), "missing field on impact"
             for row, pose in zip(data, poses, strict=True):
@@ -35,6 +41,35 @@ def compare(left, right):
                     assert abs(size - (6.55 if big else 3.35)) < .001, ("wrong frost radius", row)
                     contact = 2. if big else 1.
                     duration = contact + .8
+                elif vesperion:
+                    assert pose[5] == "Attack" and not big, pose
+                    assert count == 6 and abs(size - 6.) < .001, ("wrong choir or radius", row)
+                    contact, duration = 64/30, 84/30
+                elif vorrakh:
+                    assert pose[5] == ("Nova" if big else "Attack"), pose
+                    assert count == (16 if big else 6), ("wrong volcanic teeth count", row)
+                    assert abs(size - (7.68 if big else 1.24)) < .001, ("wrong maw radius", row)
+                    contact, duration = (2., 80/30) if big else (46/30, 66/30)
+                elif veyl:
+                    assert pose[5] == ("Nova" if big else "Attack"), pose
+                    assert count == (8 if big else 2), ("wrong tithe coin count", row)
+                    assert abs(size - (7.68 if big else 1.24)) < .001, ("wrong tithe radius", row)
+                    contact, duration = (2., 80/30) if big else (46/30, 66/30)
+                elif kharoz:
+                    assert pose[5] == ("Nova" if big else "Attack"), pose
+                    assert count == (12 if big else 0), ("wrong obelisk count", row)
+                    assert abs(size - (7.68 if big else 1.15)) < .001, ("wrong sundial radius", row)
+                    contact, duration = (2., 80/30) if big else (46/30, 66/30)
+                elif ossivar:
+                    assert pose[5] == ("Nova" if big else "Attack"), pose
+                    assert count == (12 if big else 6), ("missing rib vaults", row)
+                    assert abs(size - (8.55 if big else 1.17)) < .001, ("wrong ward radius", row)
+                    contact, duration = (2.3, 89/30) if big else (50/30, 70/30)
+                elif seraph:
+                    assert pose[5] == ("Nova" if big else "Attack"), pose
+                    assert count == (12 if big else 3), ("missing summoned swords", row)
+                    assert abs(size - (7.53 if big else 1.28)) < .001, ("wrong seal radius", row)
+                    contact, duration = (2.4, 92/30) if big else (1.6, 68/30)
                 elif dragon:
                     assert pose[5] == ("Nova" if big else "Attack"), pose
                     contact, duration = (2.2, 86/30) if big else (1., 1.8)

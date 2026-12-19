@@ -5,9 +5,9 @@ shader_type spatial;
 render_mode unshaded, cull_disabled;
 
 uniform sampler2D portal_texture : source_color, filter_linear_mipmap, repeat_disable;
-uniform vec3 tint : source_color = vec3(0.72, 0.56, 1.0);
+uniform vec3 tint : source_color = vec3(0.70, 0.58, 1.0);
 uniform float spin_speed = 0.20;
-uniform float energy = 1.55;
+uniform float energy = 1.80;
 
 void fragment() {
 	vec2 p = UV - vec2(0.5);

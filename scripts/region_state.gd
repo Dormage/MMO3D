@@ -6,8 +6,9 @@ extends Node
 ## camera -- then rebuilds from scratch, which is why switching cannot leave
 ## a stale navigation map behind.
 ##
-## The registry is data: add region 3..9 to data/regions.json and this, the
-## HUD and the switch key all pick it up with no code change.
+## The registry is data: add a region to data/regions.json and this, the HUD
+## and the switch key all pick it up with no code change. Review-only regions
+## opt out of the cycle through their `review` flag.
 
 const REGISTRY := "res://data/regions.json"
 
@@ -105,12 +106,18 @@ func select_by_id(id: String) -> bool:
 	return select(i) if i >= 0 else false
 
 
-## Advance through the registry, wrapping at both ends.
+## Advance through the registry, wrapping at both ends. Review-only regions
+## are launch-targeted from the command line and are not part of the cycle.
 func cycle(step: int = 1) -> bool:
 	if regions.size() < 2:
 		return false
 	var n := regions.size()
-	return select(((current + step) % n + n) % n)
+	var candidate := current
+	for _i in range(n - 1):
+		candidate = ((candidate + step) % n + n) % n
+		if not bool(regions[candidate].get("review", false)):
+			return select(candidate)
+	return false
 
 
 ## Own the transition here: this autoload survives removal of the Game scene.

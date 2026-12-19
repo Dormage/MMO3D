@@ -152,9 +152,57 @@ public final class InventoryTest {
         System.out.println("Inventory, equipment, drops, stations, escrow and persistence passed");
     }
 
+    private void npcEditor() throws Exception {
+        var dir=file.getParent();
+        check(bag.adminAdjustGold(5).isEmpty(),"Seed test gold");
+        world.enableNpcs("town",dir);
+        var layer=world.npcs("town");
+        var old=new NpcLayout.Draft((String)layer.editor().get("revision"),List.of());
+        at(103);
+        var point=map.reachableGround().stream().filter(p->p.horizontal().distanceSquared(map.services().get(103).horizontal())>100000000).findFirst().orElseThrow();
+        var banker=new NpcLayout.Row(103,"service_103",point.x()/1000.,point.y()/1000.,point.height()/1000.,90);
+        try {
+            layer.save(new NpcLayout.Draft(old.revision(),List.of(banker,banker)));
+            throw new AssertionError("Duplicate banker accepted");
+        } catch(IllegalArgumentException expected) { check(world.nearService(id,103),"Invalid draft changed services"); }
+        layer.save(new NpcLayout.Draft(old.revision(),List.of(banker)));
+        send(false,"bank_gold",null,"bank","BANK_CITY_1","deposit",true,"amount",1);
+        world.despawn(id);
+        world.restore(id,"town",new MovementState.Location(point,point,0));
+        send(true,"bank_gold",null,"bank","BANK_CITY_1","deposit",true,"amount",1);
+        world.enableNpcs("town",dir);
+        var loaded=world.npcs("town");
+        check(loaded.packet().equals(layer.packet()) && world.nearService(id,103),"Edited banker did not persist");
+        try {
+            loaded.save(old);
+            throw new AssertionError("Stale layout accepted");
+        } catch(IllegalArgumentException expected) { check(world.nearService(id,103),"Stale edit changed layout"); }
+        loaded.save(new NpcLayout.Draft((String)loaded.editor().get("revision"),List.of()));
+        send(false,"bank_gold",null,"bank","BANK_CITY_1","deposit",false,"amount",1);
+        var marsh=NavigationMap.load(Path.of("maps/wetlands.nav"));
+        var remote=new World(Map.of("wetlands",marsh));
+        remote.enableNpcs("wetlands",dir);
+        var p=marsh.reachableGround().getFirst();
+        var hunter=new NpcLayout.Row(106,"service_106",p.x()/1000.,p.y()/1000.,p.height()/1000.,-45);
+        var npcs=remote.npcs("wetlands");
+        npcs.save(new NpcLayout.Draft((String)npcs.editor().get("revision"),List.of(hunter)));
+        remote.restore(id,"wetlands",new MovementState.Location(p,p,0));
+        bag=new InventoryService(id,remote,store);
+        send(true,"quest_accept",null,"npc",106,"key","wolf_pelts_for_hunter");
+        System.out.println("NPC movement, deletion, persistence, banker range and Wetlands Hunter passed");
+    }
+
     public static void main(String[] args) throws Exception {
         var test = new InventoryTest();
         try { test.run(); }
         finally { Files.delete(test.file); Files.delete(test.file.getParent()); }
+        var editor=new InventoryTest();
+        try { editor.npcEditor(); }
+        finally {
+            Files.deleteIfExists(editor.file.resolveSibling("town-npcs.json"));
+            Files.deleteIfExists(editor.file.resolveSibling("wetlands-npcs.json"));
+            Files.delete(editor.file);
+            Files.delete(editor.file.getParent());
+        }
     }
 }

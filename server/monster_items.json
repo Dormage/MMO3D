@@ -1,4 +1,8 @@
 {
+  "black_dragon_heart_t6": {"name": "The Black Dragon Heart", "stats": {"defense": 45, "move_speed_percent": 115}, "attack": "black_dragon", "reach": 7, "base_power": 155, "nova_power": 215, "nova_radius": 10},
+  "black_dragon_brood_fire_heart_t6": {"name": "Fire Whelp Heart", "stats": {"defense": 17, "move_speed_percent": 90}, "attack": "black_dragon_brood_fire", "reach": 3.2, "base_power": 57, "nova_power": 86, "nova_radius": 4},
+  "black_dragon_brood_frost_heart_t6": {"name": "Frost Whelp Heart", "stats": {"defense": 17, "move_speed_percent": 90}, "attack": "black_dragon_brood_frost", "reach": 3.2, "base_power": 57, "nova_power": 86, "nova_radius": 4},
+  "black_dragon_brood_thunder_heart_t6": {"name": "Thunder Whelp Heart", "stats": {"defense": 17, "move_speed_percent": 90}, "attack": "black_dragon_brood_thunder", "reach": 3.2, "base_power": 57, "nova_power": 86, "nova_radius": 4},
   "vorrakh_heart_t6": {"name": "Vorrakh\u2019s Solar Maw", "stats": {"defense": 26, "base_regen": 85}, "attack": "vorrakh", "reach": 8, "base_power": 106, "windup_ms": 1550, "interval_ms": 3600, "enraged_windup_ms": 1100, "enraged_interval_ms": 2850, "ward_ms": 6500, "nova_radius": 6, "nova_power": 138},
   "veyl_scales_t6": {
     "name":"Veyl’s Scales of Forfeit","stats":{"defense":26,"base_regen":85},

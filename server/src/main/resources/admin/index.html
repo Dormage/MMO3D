@@ -12,10 +12,107 @@
   <div class="toolbar"><span id="updated">Connecting…</span><button id="refresh">Refresh</button><label><input id="auto" type="checkbox" checked> Auto refresh</label></div>
 </header>
 <main>
-  <section class="panel"><h2>Server state</h2><div id="status" class="cards"></div><div id="regions" class="chips"></div></section>
-  <section class="panel"><h2>Event performance · last five minutes</h2><div id="metricSummary" class="cards"></div><canvas id="events" height="170"></canvas><div class="table-wrap"><table><thead><tr><th>Event type</th><th>Count</th><th>Average ms</th><th>Max ms</th><th>Errors</th></tr></thead><tbody id="eventRows"></tbody></table></div></section>
-  <section class="panel"><h2>Online players</h2><div class="table-wrap"><table><thead><tr><th>Character</th><th>Account</th><th>Region</th><th>Position X / Z / H</th><th>Gold</th><th>Health</th><th>Movement</th></tr></thead><tbody id="players"></tbody></table></div></section>
-  <details class="panel" id="chatPanel">
+  <nav id="tabs" aria-label="Dashboard">
+    <button data-view="overview">Overview</button>
+    <button data-view="maps">Map editor</button>
+    <button data-view="players">Players</button>
+    <button data-view="items">Items</button>
+    <button data-view="activity">Chat &amp; logs</button>
+    <button data-view="server">Server configuration</button>
+  </nav>
+  <section data-page="overview" class="panel"><h2>Server state</h2><div id="status" class="cards"></div><div id="regions" class="chips"></div></section>
+  <details class="panel" id="world" data-page="maps">
+    <summary>World editor </summary>
+    <div class="editBar">
+      <select id="regionChoice" aria-label="Map" disabled></select>
+      <select id="category" aria-label="Edit layer" disabled><option value="layout">Monsters</option><option value="resources">Resources</option><option value="npcs">NPCs</option></select>
+      <label id="typeLabel" for="species">Monster type</label>
+      <select id="species"><option value="">All species</option></select>
+      <img id="choiceIcon" alt="" hidden>
+      <button id="browseMobs" aria-expanded="false" aria-controls="mobGallery">Browse portraits</button>
+    </div>
+    <div id="mobGallery" hidden>
+    </div>
+    <div class="editBar" id="placementTools" role="group" aria-label="Placement tools">
+      <button data-tool="pan">Select &amp; pan</button>
+      <button data-tool="polygon">Draw polygon</button>
+      <button data-tool="add">Add spawn point</button>
+      <button data-tool="move">Move</button>
+      <button data-tool="remove">Delete</button>
+      <button data-tool="paint">Paint territory</button>
+      <select id="radius" aria-label="Brush radius" hidden><option>4</option><option selected>8</option><option>12</option><option>18</option></select>
+      <button id="scatter">Distribute</button><button id="clearArea">Clear territory</button>
+      <button id="undo">Undo</button><button id="revert">Discard</button><button id="preview3d" disabled>Preview in 3D</button><button id="saveMap">Save map</button>
+    </div>
+    <p id="feedback" role="status">Loading navigation…</p>
+    <div class="atlas">
+      <div class="mapFrame">
+        <canvas id="terrain" tabindex="0" aria-label="Living Wetlands navigation map. Arrow keys pan, plus and minus zoom, Home resets."></canvas>
+        <div class="mapTools"><button id="closer" aria-label="Zoom in">+</button><button id="farther" aria-label="Zoom out">−</button><button id="fit">Fit map</button></div>
+        <output id="coords">Move over the map to inspect terrain</output>
+      </div>
+      <div class="mapKey">
+        <h2 id="regionName">Living Wetlands</h2>
+        <p id="mapTime" role="status">Loading…</p>
+        <section id="zonePanel" hidden>
+          <h3 id="zoneTitle">Spawn polygon</h3>
+          <label for="zoneType">Spawn type</label><select id="zoneType"></select>
+          <div class="tuning">
+            <label>Spawn points<input id="zoneSize" type="number" min="1" max="1024"></label>
+            <label>Max active<input id="zoneMax" type="number" min="0" max="128"></label>
+          </div>
+          <p id="zoneHint" role="status"></p>
+          <div class="editBar"><button id="applyZone">Apply</button><button id="rerollZone">Re-roll</button><button id="deleteZone">Delete area</button></div>
+        </section>
+        <label id="zonePicker" hidden>Polygon<select id="zoneList" aria-label="Select polygon"></select></label>
+        <h3>Inspector</h3>
+        <div id="inspect">Select a marker or a patch of ground.</div>
+        <button id="deletePicked" disabled>Delete selected point</button>
+        <p id="typeHelp">Select a spawn point or choose a monster type to edit its maximum and cooldown.</p>
+        <div id="populationControls" hidden>
+          <img id="monsterIcon" hidden alt="">
+          <h3 id="groupName"></h3>
+          <div class="tuning">
+            <label>Max active<input id="count" type="number" min="0" max="128"></label>
+            <label>Cooldown (s)<input id="respawnSeconds" type="number" min="1" max="86400"></label>
+            <label>Aggro (m)<input id="aggro" type="number" min="0" step="any"></label>
+            <label>Wander (m)<input id="wander" type="number" min="0" step="any"></label>
+
+          </div>
+          <p id="limits"></p>
+        </div>
+        <div id="npcTools" hidden>
+          <h3>NPC facing</h3>
+          <label>Degrees<input id="yaw" type="number" step="1" min="-360" max="360" value="0"></label>
+          <button id="turnLeft">↶ 45°</button> <button id="turnRight">↷ 45°</button>
+          <p>Click a marker to rotate it. Facing arrows point forward. Each service can appear once per map. Travel gates stay fixed.</p>
+        </div>
+        <section id="draftView" hidden>
+          <h3>3D draft</h3>
+          <img id="draftFrame" hidden alt="Godot view of draft placements">
+          <p id="draftStatus" role="status"></p>
+          <div class="editBar"><button id="orbitLeft" aria-label="Orbit left">↶</button><button id="orbitRight" aria-label="Orbit right">↷</button><button id="near3d">Closer</button><button id="far3d">Farther</button><button id="reset3d">Game angle</button></div>
+          <label><input id="all3d" type="checkbox" checked>All candidate sites</label>
+          <p>Select a point on the map to focus. In Godot, drag to orbit, scroll to zoom and use WASD to move. Uncheck for a sample at active counts.</p>
+        </section>
+        <h3>Layers</h3>
+        <label><input id="showGround" type="checkbox" checked><i class="ground"></i> Walkable terrain</label>
+        <label id="otherAreaToggle" hidden><input id="showOtherAreas" type="checkbox" checked> <span id="otherAreaLabel"></span></label>
+        <label><input id="showSites" type="checkbox" checked><i class="site"></i> <span id="siteLabel">Spawn sites</span> <b id="numSites"></b></label>
+        <label><input id="showMobs" type="checkbox" checked><i class="monster"></i> Monsters <b id="numMobs"></b></label>
+        <label><input id="showWood" type="checkbox" checked><i class="wood"></i> Heartwood <b id="numWood"></b></label>
+        <label><input id="showOre" type="checkbox" checked><i class="ore"></i> Iron ore <b id="numOre"></b></label>
+        <label><input id="showPlayers" type="checkbox" checked><i class="player"></i> Players <b id="numPlayers"></b></label>
+        <h3>Placement</h3>
+        <p id="resourceHelp" hidden>Gold rings are possible spawn points. Green and orange dots show live resources. Keep resources over 2 m apart. Removing an occupied site cancels gathering there.</p>
+        <p id="monsterHelp">Gold rings are possible spawn points. Red dots are live monsters. Keep points over 2 m apart. Painting is optional. Surviving monsters keep their homes until respawn.</p>
+        <p>Drag to pan · Scroll to zoom<br>Higher ground is lighter. Dark gaps are outside the connected walking surface.</p>
+      </div>
+    </div>
+  </details>
+  <section data-page="overview" class="panel"><h2>Event performance · last five minutes</h2><div id="metricSummary" class="cards"></div><canvas id="events" height="170"></canvas><div class="table-wrap"><table><thead><tr><th>Event type</th><th>Count</th><th>Average ms</th><th>Max ms</th><th>Errors</th></tr></thead><tbody id="eventRows"></tbody></table></div></section>
+  <section data-page="players" class="panel"><h2>Online players</h2><div class="table-wrap"><table><thead><tr><th>Character</th><th>Account</th><th>Region</th><th>Position X / Z / H</th><th>Gold</th><th>Health</th><th>Movement</th></tr></thead><tbody id="players"></tbody></table></div></section>
+  <details class="panel" id="chatPanel" data-page="activity">
     <summary>Chat history · includes whispers</summary>
     <div class="toolbar">
       <select id="chatChannel" aria-label="Channel"><option value="">All channels</option>
@@ -26,18 +123,21 @@
     <div class="table-wrap"><table><thead><tr><th>Time</th><th>Region</th><th>Channel</th>
       <th>Sender</th><th>Recipient</th><th>Message</th></tr></thead><tbody id="chatRows"></tbody></table></div>
   </details>
-  <section class="panel"><h2>Accounts and characters</h2><div class="table-wrap"><table><thead><tr><th>ID</th><th>Account</th><th>Character</th><th>Region</th><th>Position X / Z / H</th><th>Gold</th><th>Bank gold</th><th>Online</th></tr></thead><tbody id="characters"></tbody></table></div></section>
-  <section class="panel split"><div><h2>Selected character</h2><p id="selectionHint">Select a character above to inspect saved state.</p><div id="characterSummary" class="cards"></div><h3>Equipment</h3><div id="equipment" class="chips"></div><h3>Combat stats</h3><div id="stats" class="cards"></div><h3>Inventory and bank</h3><div class="table-wrap"><table><thead><tr><th>Container</th><th>Slot</th><th>Item</th><th>Tier</th><th>Count</th></tr></thead><tbody id="inventory"></tbody></table></div><h3>Quests</h3><div id="quests" class="chips"></div></div>
+  <section data-page="players" class="panel"><h2>Accounts and characters</h2><div class="table-wrap"><table><thead><tr><th>ID</th><th>Account</th><th>Character</th><th>Region</th><th>Position X / Z / H</th><th>Gold</th><th>Bank gold</th><th>Online</th></tr></thead><tbody id="characters"></tbody></table></div></section>
+  <section data-page="players" class="panel split"><div><h2>Selected character</h2><p id="selectionHint">Select a character above to inspect saved state.</p><div id="characterSummary" class="cards"></div><h3>Equipment</h3><div id="equipment" class="chips"></div><h3>Combat stats</h3><div id="stats" class="cards"></div><h3>Inventory and bank</h3><div class="table-wrap"><table><thead><tr><th>Container</th><th>Slot</th><th>Item</th><th>Tier</th><th>Count</th></tr></thead><tbody id="inventory"></tbody></table></div><h3>Quests</h3><div id="quests" class="chips"></div></div>
     <aside><h2>Player database tools</h2>
       <form id="giveItem"><h3>Grant item</h3><label>Character ID<input name="characterId" type="number" required></label><label>Item<select name="key" id="grantKey"></select></label><label>Tier<select name="tier" id="grantTier"></select></label><label>Count<input name="count" type="number" min="1" max="99" value="1"></label><button>Grant item</button></form>
       <form id="giveGold"><h3>Adjust gold</h3><label>Character ID<input name="characterId" type="number" required></label><label>Amount (+ or −)<input name="amount" type="number" min="-1000000000" max="1000000000" required></label><button>Apply</button></form>
       <form id="createAccount"><h3>Create test account</h3><label>Username<input name="username" autocomplete="off" required></label><label>Password<input name="password" type="password" autocomplete="new-password" required></label><label>Character name<input name="characterName" autocomplete="off" placeholder="Defaults to username"></label><button>Create account</button></form>
     </aside>
   </section>
-  <section class="panel split"><div><h2>Equipment database editor</h2><p>Edit an item tier's display name and combat stats. Changes save to <code>data/equipment.json</code> and take effect on the server immediately.</p><label>Item and tier<select id="editTier"></select></label><label>Display name<input id="editName" maxlength="100"></label><div id="statEditor" class="stats"></div><button id="saveItem">Save item tier</button></div><div><h2>Live monsters</h2><div class="table-wrap"><table><thead><tr><th>Region</th><th>Species</th><th>Position</th><th>Target</th></tr></thead><tbody id="monsters"></tbody></table></div></div></section>
-  <section class="panel split"><div><h2>Gold ledger</h2><div id="ledger" class="log"></div></div><div><h2>Recent actions</h2><div id="actions" class="log"></div></div></section>
+  <section data-page="items" class="panel"><div><h2>Equipment database editor</h2><p>Edit an item tier's display name and combat stats. Changes save to <code>data/equipment.json</code> and take effect on the server immediately.</p><label>Item and tier<select id="editTier"></select></label><label>Display name<input id="editName" maxlength="100"></label><div id="statEditor" class="stats"></div><button id="saveItem">Save item tier</button></div></section>
+  <section data-page="overview" class="panel"><h2>Live monsters</h2><div class="table-wrap"><table><thead><tr><th>Region</th><th>Species</th><th>Position</th><th>Target</th></tr></thead><tbody id="monsters"></tbody></table></div></section>
+  <section data-page="activity" class="panel split"><div><h2>Gold ledger</h2><div id="ledger" class="log"></div></div><div><h2>Recent actions</h2><div id="actions" class="log"></div></div></section>
+  <section class="panel" data-page="server"><h2>Server configuration</h2><p>Active settings · read only</p><div id="config" class="cards"></div></section>
   <div id="message" role="status"></div>
 </main>
 <script src="/admin/admin.js"></script>
+<script src="/admin/world.js"></script>
 </body>
 </html>

@@ -4,7 +4,7 @@ const ENTER := 0x0002
 const MOVE := 0x0101
 const STOP := 0x0102
 const SNAPSHOT := 0x8101
-const REGIONS := {"town":1, "wetlands":2, "island":3, "graveyard":4, "desert":5, "ruins2":6, "pines":7, "sobioor":8}
+const REGIONS := {"town":1, "wetlands":2, "island":3, "graveyard":4, "desert":5, "ruins2":6, "pines":7, "sobioor":8, "dragon_lair":9}
 const TELEPORT := 0x0305
 const ZONE_READY := 0x0308
 const ZONE_UPDATE := 0x8501
@@ -13,6 +13,7 @@ const DELAY := 8.0
 
 var socket := WebSocketPeer.new()
 var player: CharacterBody3D
+var npc_layout: Dictionary = {}
 var combat_buffer := PackedByteArray()
 var combat_frames: Array[Dictionary] = []
 var monsters := preload("res://scripts/monster_stream.gd").new()
@@ -478,6 +479,12 @@ func _receive(bytes: PackedByteArray) -> bool:
 		if not self_id or bytes.size() != 40:
 			return false
 		ticket = bytes.slice(8)
+		return true
+	if kind == 0x8303:
+		var layout: Variant = JSON.parse_string(bytes.slice(8).get_string_from_utf8())
+		if not layout is Dictionary or not layout.get("actors") is Array:
+			return false
+		npc_layout = Port.integers(layout)
 		return true
 	if kind == 0x840f:
 		combat_buffer.append_array(bytes.slice(8))

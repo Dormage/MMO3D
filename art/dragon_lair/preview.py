@@ -5,7 +5,7 @@
 
 Options:
   --out PATH       output image
-  --view NAME      hero | front | wide | portal | side | layout
+  --view NAME      hero | front | wide | portal | gate | side | fossil | layout
   --engine NAME    eevee | workbench
   --res WxH        default 1280x800
   --samples N      default 24
@@ -117,30 +117,44 @@ for ob in list(bpy.data.objects):
     nm = ob.name
     p = ob.matrix_world.translation
     if 'Portal' in nm:
-        point('L_' + nm, p, 1800, (0.28, 0.18, 1.0), 1.2)
+        point('L_' + nm, p, 2200, (0.28, 0.18, 1.0), 1.2)
     elif 'Altar' in nm:
-        point('L_' + nm, p, 300, (0.34, 0.18, 1.0), 1.0)
+        point('L_' + nm, p, 500, (0.34, 0.18, 1.0), 1.0)
+    elif 'CaveFill' in nm:
+        point('L_' + nm, p, 1800, (0.22, 0.17, 0.40), 4.0)
     elif 'Wall' in nm:
         point('L_' + nm, p, 500, (0.36, 0.14, 1.0) if 'Violet' in nm else (0.10, 0.22, 1.0), 0.9)
     elif 'Violet' in nm:
-        point('L_' + nm, p, 900, (0.36, 0.12, 1.0), 1.0)
+        point('L_' + nm, p, 1800, (0.36, 0.12, 1.0), 1.0)
     elif 'Blue' in nm:
-        point('L_' + nm, p, 800, (0.10, 0.20, 1.0), 1.0)
+        point('L_' + nm, p, 1600, (0.10, 0.20, 1.0), 1.0)
 
 # Key / rim spots.  Aimed at the dragon's chest via the exported target.
 target = bpy.data.objects.get('FX_Target_Dragon')
 tpos = target.matrix_world.translation if target else Vector((0, 0, 6))
 keyp = bpy.data.objects.get('FX_Spot_Key')
 rimp = bpy.data.objects.get('FX_Spot_Rim')
-spot('Preview Key', keyp.matrix_world.translation if keyp else Vector((0, -10, 25)),
-     tpos, 12000, (0.55, 0.45, 1.0), 58, 0.65, 1.2)
-spot('Preview Rim', rimp.matrix_world.translation if rimp else Vector((0, 12, 22)),
-     tpos, 9000, (0.20, 0.32, 1.0), 58, 0.65, 1.2)
-spot('Preview Front Fill', (0, -18.5, 8.0), (0, -2.0, 5.0), 2200, (0.34, 0.28, 0.80), 65, 0.8, 1.0)
-# Soft overhead fill so the walls do not resolve to pure black.
-point('Preview Fill', (0, 0, 24), 900, (0.22, 0.17, 0.40), 4.0)
-# Portal kick from the south so the arch and the arriving player read.
-point('Preview Portal Fill', (0, -19.5, 8.0), 800, (0.30, 0.20, 0.85), 2.0)
+frontp = bpy.data.objects.get('FX_Spot_Front')
+spot('Preview Key', keyp.matrix_world.translation if keyp else Vector((0, -10, 29)),
+     tpos, 24000, (0.55, 0.45, 1.0), 58, 0.65, 1.2)
+spot('Preview Rim', rimp.matrix_world.translation if rimp else Vector((0, 12, 24)),
+     tpos, 18000, (0.20, 0.32, 1.0), 58, 0.65, 1.2)
+spot('Preview Front Fill', frontp.matrix_world.translation if frontp else Vector((0, -16, 12)),
+     tpos, 6000, (0.34, 0.28, 0.80), 65, 0.8, 1.0)
+# Portal kick from the south side of the vestibule so the arch and the
+# arriving player read; runtime relies on FX_Light_Portal + ambient here.
+portal_light = bpy.data.objects.get('FX_Light_Portal')
+if portal_light:
+    point('Preview Portal Fill', portal_light.matrix_world.translation, 1200, (0.30, 0.20, 0.85), 2.0)
+
+if view == 'fossil':
+    # The preview's normal key/rim spots are aimed at the dragon in the middle
+    # of the arena, leaving the north wall in shadow.  Give the bone relief its
+    # own review key + fill so the texture and cavities are readable here too.
+    spot('Preview Fossil Key', Vector((0.5, 8.0, 17.5)),
+         Vector((1.5, 29.7, 11.5)), 20000, (0.72, 0.76, 1.0), 52, 0.65, 1.5)
+    spot('Preview Fossil Fill', Vector((10.0, 3.0, 7.0)),
+         Vector((2.0, 29.7, 10.5)), 7000, (0.35, 0.40, 0.80), 80, 0.8, 2.5)
 
 if layout:
     # The roof and the stalactites inside it are hidden for the overhead layout.
@@ -155,19 +169,24 @@ cam = bpy.data.objects.new('Lair review camera', camd)
 scene.collection.objects.link(cam)
 scene.camera = cam
 views = {
-    'hero': ((0.0, -16.5, 12.5), (0.0, -1.0, 6.0), 18),
-    'close': ((10.0, -17.0, 10.5), (0.0, -3.0, 5.8), 28),
-    'front': ((0.0, -16.5, 9.0), (0.0, -4.5, 6.0), 20),
-    'wide': ((10.0, 0.0, 17.0), (0.0, 0.0, 5.0), 20),
-    'portal': ((10.0, -8.0, 7.0), (0.0, -18.2, 4.3), 24),
-    'side': ((15.0, -6.0, 8.0), (0.0, 0.0, 5.5), 30),
-    'layout': ((0.0, 0.0, 70.0), (0.0, 0.0, 0.0), 35),
+    'hero': ((0.0, -26.0, 17.0), (0.0, -2.0, 7.0), 18),
+    'close': ((10.0, -22.0, 13.0), (0.0, -5.0, 7.0), 28),
+    'front': ((0.0, -30.0, 10.0), (0.0, -5.0, 6.0), 22),
+    'wide': ((18.0, -12.0, 22.0), (0.0, -1.0, 6.0), 20),
+    'portal': ((0.0, -38.0, 7.5), (0.0, -43.0, 4.2), 24),
+    'gate': ((0.0, -39.5, 5.5), (0.0, -5.0, 6.0), 20),
+    'side': ((27.0, 0.0, 16.0), (0.0, -2.0, 6.0), 28),
+    # North-wall fossil review view.  Use --no-dragon so the v1 dragon does not
+    # sit between this camera and the relief; the in-game QA captures use the
+    # same real lair lights.
+    'fossil': ((2.0, 3.0, 12.5), (1.5, 29.7, 11.0), 29),
+    'layout': ((0.0, 0.0, 90.0), (0.0, 0.0, 0.0), 35),
 }
 loc, target, lens = views.get(view, views['hero'])
 if layout:
     camd.type = 'ORTHO'
-    camd.ortho_scale = 55
-    cam.location = (0, 0, 70)
+    camd.ortho_scale = 145
+    cam.location = (0, 0, 90)
     cam.rotation_euler = (0, 0, 0)
 else:
     cam.location = loc
@@ -204,6 +223,8 @@ else:
             continue
     scene.view_settings.exposure = 1.0
     scene.render.image_settings.file_format = 'PNG'
+if view == 'fossil':
+    scene.view_settings.exposure = 1.27
 
 bpy.ops.render.render(write_still=True)
 print('@@RENDERED', out, 'view', view, 'engine', engine)

@@ -8,6 +8,109 @@ import java.nio.file.Path;
 import java.util.*;
 
 public final class MonsterTest {
+    static void editorTest(NavigationMap map) throws Exception {
+        var file=Files.createTempDirectory("editor-").resolve("sites.json");
+        var source=Path.of("../data/monster_sites.json");
+        Files.copy(source,file);
+        try {
+            var json=com.google.gson.JsonParser.parseString(Files.readString(Path.of("monsters.json")));
+            var groups=new com.google.gson.Gson().fromJson(json.getAsJsonObject().get("wetlands"),MonsterPopulation.Group[].class);
+            var pop=new MonsterPopulation(map,groups,new Random(42),file);
+            var override=file.resolveSibling("wetlands.json");
+            pop.enableEditor(override);
+            @SuppressWarnings("unchecked")
+            var settings=(Map<String,MonsterPopulation.Settings>)pop.editorLayout().get("settings");
+            settings.put("cinder_eye",new MonsterPopulation.Settings(15,4,2,9));
+            var points=new HashMap<String,double[][]>();
+            for(var g:groups) points.put(g.species(),pop.spawnSites().stream().filter(p->p.species().equals(g.species()))
+                    .map(p->new double[]{p.x(),p.z()}).toArray(double[][]::new));
+            var revision=(String)pop.editorLayout().get("revision");
+            var pins=points.get("ossivar");
+            var first=pins[0];
+            pins[0]=pins[1];
+            try {
+                pop.saveLayout(new MonsterPopulation.Layout(revision,points,Map.of(),settings));
+                throw new AssertionError("Accepted duplicate site");
+            } catch(IllegalArgumentException expected) { check(!Files.exists(override) && Files.mismatch(source,file)==-1,"Invalid edit wrote to disk"); }
+            pins[1]=first;
+            points.put("cinder_eye",Arrays.copyOf(points.get("cinder_eye"),29));
+            var circles=Arrays.stream(pins).map(p->new double[]{p[0],p[1],3}).toArray(double[][]::new);
+            var edit=new MonsterPopulation.Layout(revision,points,Map.of("ossivar",circles),settings);
+            var live=pop.snapshot();
+            pop.saveLayout(edit);
+            check(pop.snapshot().equals(live),"Save relocated live monsters");
+            try { pop.saveLayout(edit); throw new AssertionError("Accepted stale layout"); }
+            catch(IllegalArgumentException expected) { check(expected.getMessage().contains("Reload"),"Wrong save error"); }
+            var restored=new MonsterPopulation(map,groups,new Random(42),file);
+            pop.advance(1,List.of());
+            check(pop.snapshot().size()==56,"Live count not applied");
+            restored.enableEditor(override);
+            check(restored.snapshot().size()==56 && restored.editorLayout().get("settings").equals(settings),"Settings lost");
+            var eye=restored.snapshot().stream().filter(m->m.species().equals("cinder_eye")).findFirst().orElseThrow();
+            restored.died(eye.id(),1);
+            restored.advance(9L*GameLoop.TICKS_PER_SECOND,List.of());
+            check(restored.snapshot().size()==55,"Early custom respawn");
+            restored.advance(9L*GameLoop.TICKS_PER_SECOND+1,List.of());
+            check(restored.snapshot().size()==56,"Missed custom respawn");
+            check(restored.spawnSites().size()==92 && restored.spawnSites().equals(pop.spawnSites()),"Saved sites did not reload");
+            check(((Map<?,?>)restored.editorLayout().get("paint")).containsKey("ossivar"),"Paint lost");
+            var unused=Arrays.copyOfRange(points.get("cinder_eye"),15,18);
+            points.put("cinder_eye",Arrays.copyOf(points.get("cinder_eye"),15));
+            restored.saveLayout(new MonsterPopulation.Layout((String)restored.editorLayout().get("revision"),points,Map.of(),settings));
+            var full=new MonsterPopulation(map,groups,new Random(42),file);
+            full.enableEditor(override);
+            var victim=full.snapshot().stream().filter(m->m.species().equals("cinder_eye")).findFirst().orElseThrow();
+            full.died(victim.id(),0);
+            full.advance(9L*GameLoop.TICKS_PER_SECOND,List.of());
+            check(full.snapshot().size()==56,"Full pool failed to respawn");
+
+            // Load a native-only override, then reuse three vacant points for foreign species.
+            var world=new World(Map.of("wetlands",map));
+            var expanded=MonsterPopulation.load(world,file.getParent()).get("wetlands");
+            var editor=expanded.editorLayout();
+            @SuppressWarnings("unchecked")
+            var all=(Map<String,MonsterPopulation.Settings>)editor.get("settings");
+            check(all.size()>settings.size() && all.get("rimefang").count()==0 && expanded.snapshot().size()==56,
+                    "Old layout changed when expanding catalog");
+            check(!((List<?>)editor.get("nativeSpecies")).contains("rimefang"),"Foreign species marked native");
+            int remaining=unused.length;
+            for(var key:List.of("rimefang","golem2","black_dragon_brood_fire")) {
+                points.put(key,new double[][]{unused[--remaining]});
+                all.put(key,new MonsterPopulation.Settings(1,2,1,7));
+            }
+            expanded.saveLayout(new MonsterPopulation.Layout((String)editor.get("revision"),points,Map.of(),all));
+            expanded.advance(1,List.of());
+            var reload=MonsterPopulation.load(world,file.getParent()).get("wetlands");
+            for(var pool:List.of(expanded,reload))
+                for(var key:List.of("rimefang","golem2","black_dragon_brood_fire"))
+                    check(pool.snapshot().stream().filter(m->m.species().equals(key)).count()==1,"Missing foreign "+key);
+            // Same footprint, separate populations. No manual eyes remain.
+            var bounds=new double[][]{{-400,-400},{400,-400},{400,400},{-400,400}};
+            var zones=List.of(new SpawnArea(1,"cinder_eye",bounds,new int[]{0,1,2},1),
+                              new SpawnArea(2,"cinder_eye",bounds,new int[]{3,4,5},2));
+            all.put("cinder_eye",new MonsterPopulation.Settings(0,4,2,9));
+            reload.saveLayout(new MonsterPopulation.Layout((String)reload.editorLayout().get("revision"),points,Map.of(),all,zones));
+            reload.advance(1,List.of());
+            var restarted=MonsterPopulation.load(world,file.getParent()).get("wetlands");
+            for(var population:List.of(reload,restarted)) {
+                check(((List<?>)population.editorLayout().get("areas")).size()==2,"Polygon reload");
+                for(int wave=1;wave<=3;wave++) {
+                    var eyes=population.snapshot().stream().filter(m->m.species().equals("cinder_eye")).toList();
+                    check(eyes.size()==3,"Combined area count");
+                    for(var zone:zones) {
+                        long members=eyes.stream().filter(m->Arrays.stream(zone.indices()).anyMatch(i->{
+                            var q=points.get("cinder_eye")[i];
+                            return m.position().x()==Math.round(q[0]*1000) && m.position().y()==Math.round(q[1]*1000);
+                        })).count();
+                        check(members==zone.count(),"Polygon respawn escaped its pool");
+                    }
+                    long now=wave*1000L;
+                    for(var eyeLife:eyes) population.died(eyeLife.id(),now);
+                    population.advance(now+9L*GameLoop.TICKS_PER_SECOND,List.of());
+                }
+            }
+        } finally { Files.deleteIfExists(file.resolveSibling("wetlands.json")); Files.deleteIfExists(file); Files.deleteIfExists(file.getParent()); }
+    }
     static void check(boolean value,String reason) {
         if(!value) throw new AssertionError(reason);
     }
@@ -110,6 +213,14 @@ public final class MonsterTest {
                 check(replacements.size()==expected,"Stale " + region.getKey() + " IDs");
             } else if(region.getKey().equals("wetlands")) {
                 check(population.snapshot().isEmpty(),"Wetlands monsters still active after death");
+                var walkable=new HashSet<>(maps.get("wetlands").walkableSurfaces());
+                var pins=population.spawnSites();
+                check(pins.size()==93 && new HashSet<>(pins).size()==93,"Editor lost or duplicated spawn sites");
+                for(var pin:pins) {
+                    var point=new Point((int)Math.round(pin.x()*1000),(int)Math.round(pin.z()*1000),
+                            (int)Math.round(pin.height()*1000));
+                    check(walkable.contains(point),"Editor site outside walkable ground "+pin);
+                }
                 population.advance(1500,List.of());
                 check(population.snapshot().isEmpty(),"Early Wetlands respawn");
                 population.advance(1501,List.of());
@@ -252,6 +363,7 @@ public final class MonsterTest {
     public static void main(String[] args) throws Exception {
         var maps=new HashMap<String,NavigationMap>();
         for(var region:Regions.ALL) maps.put(region,NavigationMap.load(Path.of("maps",region+".nav")));
+        editorTest(maps.get("wetlands"));
         var all=MonsterPopulation.load(new World(maps));
         var city=all.get("ruins2");
         var dens=city.snapshot().stream().filter(m->m.species().equals("gloomfang")).toList();
@@ -270,7 +382,7 @@ public final class MonsterTest {
         for(var entry:all.entrySet()) {
             var population=entry.getValue();
             var initial=population.snapshot();
-            int expected=switch(entry.getKey()) { case "pines" -> 3; case "sobioor" -> 31; case "island" -> 45; case "wetlands" -> 61; case "ruins2" -> 47; case "graveyard" -> 38; case "desert" -> 41; default -> 0; };
+            int expected=switch(entry.getKey()) { case "pines" -> 3; case "sobioor" -> 31; case "dragon_lair" -> 1; case "island" -> 45; case "wetlands" -> 61; case "ruins2" -> 47; case "graveyard" -> 38; case "desert" -> 41; default -> 0; };
             check(initial.size()==expected,"Count "+entry.getKey());
             var positions=new HashSet<Point>();
             for(var mob:initial) check(positions.add(mob.position()),"Spawn collision");

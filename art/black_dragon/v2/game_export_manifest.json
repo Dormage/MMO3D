@@ -1,0 +1,35 @@
+{
+  "source_blend": "art/black_dragon/v2/BlackDragon_v2.blend",
+  "display_scale": 2.5,
+  "export": {
+    "file": "assets/models/monsters/black_dragon_v2.glb",
+    "bytes": 31703040,
+    "nodes": 57,
+    "meshes": 1,
+    "materials": 9,
+    "images": 13,
+    "skins": 1,
+    "tris": 89142,
+    "animations": [
+      "BD2_Attack",
+      "BD2_Breath",
+      "BD2_Fly",
+      "BD2_Idle",
+      "BD2_Land",
+      "BD2_Roar",
+      "BD2_Takeoff",
+      "BD2_Walk"
+    ],
+    "roots": [
+      {
+        "name": "Black Dragon v2 Rig",
+        "scale": [
+          2.5,
+          2.5,
+          2.5
+        ],
+        "mesh": null
+      }
+    ]
+  }
+}

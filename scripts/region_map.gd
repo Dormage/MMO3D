@@ -398,7 +398,7 @@ func _ready() -> void:
 		add_child(preload("res://scripts/bazaar_air.gd").new())
 	if region_id=="ruins2":
 		add_child(preload("res://scripts/city_air.gd").new())
-	if region_id == "dragon_lair":
+	if region_id in ["dragon_lair", "dragon_lair_review"]:
 		add_child(preload("res://scripts/dragon_lair.gd").new())
 	_find_spawn()
 	phase = _load_phase("region.spawn", phase)
@@ -465,6 +465,7 @@ const REGION_EXPOSURE := {
 	"sobioor": 0.34, # Pale sand under the shared sun, with darker basalt than the Bazaar.
 	"ruins2": 0.92,
 	"dragon_lair": 1.55,
+	"dragon_lair_review": 1.55,
 }
 
 func _apply_region_exposure() -> void:
@@ -649,11 +650,9 @@ func _cache_key() -> String:
 		dependencies.append_array(["res://scripts/bazaar.gd","res://scripts/island_ground_cover.gd"])
 	if region_id=="ruins2":
 		dependencies.append_array(["res://scripts/second_city.gd","res://scripts/island_ground_cover.gd","res://assets/worlds/ruins2/roads.png"])
-	if region_id == "dragon_lair":
-		# The boss and its runtime collision body change the nav bake without
-		# changing dragon_lair.glb, so both feed the cache key.
-		dependencies.append_array(["res://scripts/dragon_lair.gd",
-			"res://assets/models/monsters/black_dragon.glb"])
+	if region_id in ["dragon_lair", "dragon_lair_review"]:
+		# Lair actors move. Only scenery contributes to navigation.
+		dependencies.append("res://scripts/dragon_lair.gd")
 	for path in dependencies:
 		var f2 := FileAccess.open(path, FileAccess.READ)
 		var sz := f2.get_length() if f2 != null else -1

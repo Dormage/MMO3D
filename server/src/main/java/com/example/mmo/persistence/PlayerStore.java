@@ -21,6 +21,7 @@ public final class PlayerStore {
         url = "jdbc:sqlite:" + file.toAbsolutePath();
         try (var db = open(); var sql = db.createStatement()) {
             sql.execute("PRAGMA journal_mode=WAL");
+            sql.execute("CREATE TABLE IF NOT EXISTS raid_clock(skill TEXT PRIMARY KEY,ready_ms INTEGER NOT NULL)");
             sql.execute("""
                 CREATE TABLE IF NOT EXISTS arena_rank(
                   character_id INTEGER PRIMARY KEY REFERENCES characters(id), rating INTEGER NOT NULL DEFAULT 1000,
@@ -66,6 +67,24 @@ public final class PlayerStore {
                 """);
         }
         auction = new AuctionRepository(this);
+    }
+
+    public long broodReady() throws SQLException {
+        try(var db=open(); var query=db.createStatement();
+            var row=query.executeQuery("SELECT ready_ms FROM raid_clock WHERE skill='brood'")) {
+            return row.next()?row.getLong(1):0;
+        }
+    }
+
+    public boolean claimBrood(long now,long ready) throws SQLException {
+        try(var db=open(); var update=db.prepareStatement("""
+                INSERT INTO raid_clock VALUES('brood',?)
+                ON CONFLICT(skill) DO UPDATE SET ready_ms=excluded.ready_ms WHERE raid_clock.ready_ms<=?
+                """)) {
+            update.setLong(1,ready);
+            update.setLong(2,now);
+            return update.executeUpdate()==1;
+        }
     }
 
     public String inventory(int id, String initial) throws SQLException {

@@ -260,7 +260,7 @@ func _draw_warnings(camera: Camera3D, net: Node) -> void:
 			continue
 		var progress := clampf((now-cast.start)/maxf(1,cast.end-cast.start),0,1)
 		var tint := Color("#ff653d").lerp(Color("#ffe7a4"),progress*progress) if mine else GOLD
-		if mine:
+		if mine and not actor.dragon_fx:
 			_reach_ring(camera,actor.global_position+Vector3.UP*.06,cast.reach,progress,tint)
 		var head: Vector3 = actor.global_position + Vector3.UP*(actor.model_height+.25)
 		var selected: bool = actor == combat.target
@@ -268,6 +268,9 @@ func _draw_warnings(camera: Camera3D, net: Node) -> void:
 			continue
 		var at := Vector2(size.x*.5,100) if selected else camera.unproject_position(head)+Vector2(0,39)
 		var ability: String = "Frost Eruption" if cast.key == "rimefang" else combat.skills.definitions.get(cast.key,{}).get("name","Strike")
+		if actor.dragon_fx:
+			ability = {"call_brood":"Call the Brood", "rend":"Obsidian Rend", "nullfire":"Nullfire",
+				"wingstorm":"Wingstorm · Stun", "cataclysm":"Cataclysm · Stun"}.get(cast.key,actor.dragon_element+" "+str(cast.key).capitalize())
 		if actor.strike and cast.key == actor.species:
 			ability = actor.strike.move[0]
 		if cast.key in ["rimefang","winters_maw"]:

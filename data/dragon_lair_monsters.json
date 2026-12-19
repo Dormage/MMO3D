@@ -1,0 +1,41 @@
+{
+  "region": "dragon_lair",
+  "actors": [
+    {
+      "key": "black_dragon",
+      "name": "The Black Dragon",
+      "glb": "res://assets/models/monsters/black_dragon_v2.glb",
+      "height": 10.7,
+      "radius": 3.0,
+      "health": 48000,
+      "element": "Void"
+    },
+    {
+      "key": "black_dragon_brood_fire",
+      "name": "Fire Whelp",
+      "glb": "res://assets/models/monsters/black_dragon_brood_fire.glb",
+      "height": 2.14,
+      "radius": 0.66,
+      "health": 1350,
+      "element": "Fire"
+    },
+    {
+      "key": "black_dragon_brood_frost",
+      "name": "Frost Whelp",
+      "glb": "res://assets/models/monsters/black_dragon_brood_frost.glb",
+      "height": 2.14,
+      "radius": 0.66,
+      "health": 1350,
+      "element": "Frost"
+    },
+    {
+      "key": "black_dragon_brood_thunder",
+      "name": "Thunder Whelp",
+      "glb": "res://assets/models/monsters/black_dragon_brood_thunder.glb",
+      "height": 2.14,
+      "radius": 0.66,
+      "health": 1350,
+      "element": "Thunder"
+    }
+  ]
+}

@@ -27,19 +27,17 @@ func _check_area(mob: PopulationActor, hero: Node3D) -> bool:
 		if fx.role != ("attack" if chime else "nova"):
 			return false
 	var seal = mob.frost.get_child(0) if mob.frost else fx.seal
-	var scale_factor := .89 if chime else 1.
 	if mob.species != "prismarch":
-		var expected := "Boss/attack" if chime else "Boss/nova"
-		if mob.species in ["azure_dragon","rimefang"]:
-			expected = "Nova"
+		var expected := "Attack" if chime else "Nova"
 		if mob._player.current_animation != expected:
 			return false
-		if mob.boss_motion.accents.size() != 2:
+		var surfaces := int({"kharoz":3,"veyl":3,"vorrakh":5,"vesperion":5}.get(mob.species,2))
+		if mob.boss_motion.accents.size() != surfaces:
 			return false
 		for mat in mob.boss_motion.accents:
 			if mat.get_shader_parameter("pulse").y <= 0.:
 				return false
-	if not is_equal_approx(seal.scale.x*scale_factor,6.287):
+	if not is_equal_approx(seal.scale.x,6.287):
 		return false
 	# Drop an entire windup. A late impact must not reuse the previous reach.
 	if mob.frost:
@@ -52,12 +50,12 @@ func _check_area(mob: PopulationActor, hero: Node3D) -> bool:
 		fx.release(490,hero,cast.key)
 		fx.sample(495)
 		fx.stop_cast()
-	var correct := is_equal_approx(seal.scale.x*scale_factor,reach)
+	var correct := is_equal_approx(seal.scale.x,reach)
 	if mob.boss_motion:
 		for mat in mob.boss_motion.accents:
 			if mat.get_shader_parameter("pulse") != Vector2.ZERO:
 				return false
-	print("AREA ",mob.species," expected=",reach," radius=",seal.scale.x*scale_factor)
+	print("AREA ",mob.species," expected=",reach," radius=",seal.scale.x)
 	return correct
 
 func _initialize() -> void:

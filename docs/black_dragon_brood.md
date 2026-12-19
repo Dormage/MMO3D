@@ -1,9 +1,12 @@
 # Black Dragon brood — Frost, Fire and Thunder
 
-**Status:** review-only. The game and lair still load the v1 adult dragon; no game
-script, cooldown logic, lair or v1/v2 asset was overwritten. The active Blender
-review scene is **Elemental Brood Review**, imported into the running Blender
-session without saving the live file.
+**Status:** review-only. The production lair still loads the v1 adult and no
+whelps; the separate `dragon_lair_review` map now mounts all three whelps beside
+the v2 adult so their walk loops can be inspected in the enlarged lair. The
+`--dragon-skills` review showcase adds elemental breath and nova presentation
+plus the shared Wingstorm takeoff/flight/landing sequence, but no
+summon/cooldown logic, collision, aggro, hitboxes or combat state exists yet. The active Blender review scene is **Elemental Brood Review**, imported
+into the running Blender session without saving the live file.
 
 ![Black Dragon brood group](../art/black_dragon/brood/renders/Brood_review_group.png)
 
@@ -31,10 +34,10 @@ powers: frost/ice, fire and thunder.
 
 ## What the brood shares with the adult
 
-Each whelp is a separate copy of the adult-v2 mesh, armature and five source demo
-actions — not an instanced/linked duplicate. The silhouette, UVs, weights, rig
-and topology are the adult's; no anatomy was changed to make them look young.
-Only the texture sets, material values and emissive-strip colours differ.
+Each whelp is a separate copy of the adult-v2 mesh and armature with eight clips —
+not an instanced/linked duplicate. The silhouette, UVs, weights, rig and
+topology are the adult's; no anatomy was changed to make them look young. Only
+the texture sets, material values and emissive-strip colours differ.
 
 - **Display scale:** `BroodFrost_DisplayScale_0.5x`,
   `BroodFire_DisplayScale_0.5x` and `BroodThunder_DisplayScale_0.5x` parent each
@@ -45,13 +48,19 @@ Only the texture sets, material values and emissive-strip colours differ.
   weights are retained. `rig_check.py` (game profile) reports **pass** for all
   three; the only warnings are the inherited root-height offset and one sampled
   left/right weight asymmetry.
-- **Actions:** five copies per variant, named `Baby<Element>_Attack`,
-  `_Roar`, `_Fly`, `_Walk` and `_Idle`. The named NLA tracks are muted and the
-  active action is `Baby<Element>_Idle` at frame 0; 24 fps, range 0–96. These are
-  still the source demo clips, **not** a final baby animation set.
+- **Actions:** eight copies per variant, named `Baby<Element>_Attack`,
+  `_Roar`, `_Fly`, `_Walk`, `_Idle`, `_Breath`, `_Takeoff` and `_Land`. The first
+  five are the source demo clips; `_Breath` is the 2.2 s / 52.8-frame adult-v2
+  Breath derivation, and `_Takeoff` / `_Land` are the 43- / 53-frame flight
+  transitions authored by `tools/author_dragon_skill_clips.py`. The named NLA
+  tracks are muted and the active action is `Baby<Element>_Idle` at frame 0;
+  24 fps, range 0–96. These are still demo clips, **not** a final baby animation
+  set.
 - **Final animation, IK/control bones, facial controls and a folded-wing idle:**
   not authored here. The source rig has no IK, toe/claw, tongue or separate eye
-  bones.
+  bones. The review showcase uses `Attack` for `rend`, `Roar` for `nova`, and
+  the `Takeoff` → `Fly` → `Land` sequence for `wingstorm`. The landing settles
+  into the existing raised-wing Idle; a folded-wing idle is still absent.
 
 ## Elemental treatment
 
@@ -120,6 +129,10 @@ Automated checks were run against the final blend:
   - no degenerate faces, zero-length edges or inside-out islands
   - 0 unweighted vertices and 0 vertices over four influences
   - Log: `_dragon_lair/qa_check_brood.log`.
+- **Post-animation re-run:** `_runtime/qa_flight_brood.log` reproduces exactly
+  these exceptions after the Breath, Takeoff and Land clips were authored; mesh
+  data was not modified. Repeated rig checks are **pass** for all three
+  (`_runtime/rig_flight_brood_{Frost,Fire,Thunder}.log`).
 - **Multi-angle solid QA sheets:** [Frost](../art/black_dragon/brood/renders/qa_frost_solid.png),
   [Fire](../art/black_dragon/brood/renders/qa_fire_solid.png),
   [Thunder](../art/black_dragon/brood/renders/qa_thunder_solid.png).
@@ -140,6 +153,69 @@ for three simultaneous summons. If all three use the same animation clips and
 the spawn cannot be instanced, a later optimization pass should consider a shared
 whelp source mesh, LODs, decimation and/or texture atlas/material consolidation.
 This is deferred until the look and animation direction are approved.
+
+## Elemental skill showcase
+
+The review map can play the same three-skill set for each whelp without
+production combat: `--dragon-skills` cycles the adult and all three whelps, or
+`--dragon-skill=<actor>:<skill>` isolates one presentation. The whelp entry is
+`Frost`, `Fire` or `Thunder`; the default cycle uses `nova`, `breath` and `rend`
+(aliases such as `frost_nova`, `flame_breath`, etc. are accepted by the FX
+controller). The explicit override also accepts `wingstorm`, which now plays the
+shared `Takeoff` → `Fly` → `Land` sequence.
+
+- **Frost nova** raises a ring of shards and a cyan rune seal, with frost breath
+  using the faceted ice style; **Fire nova** grows flame plumes and an orange
+  seal; **Thunder nova** adds sky-to-ground ribbon lightning and an electric
+  seal, and Thunder breath carries its own lightning arcs.
+- Each whelp's spell palette is driven by its elemental origin in
+  `scripts/dragon_skill_fx.gd`; the shaders are
+  `dragon_skill_breath.gdshader`, `dragon_skill_orb.gdshader`,
+  `dragon_skill_mote.gdshader`, `dragon_skill_seal.gdshader` and
+  `dragon_skill_slash.gdshader`.
+- This is presentation-only: no damage, target selection, cooldown, summon or
+  hitbox logic is attached. Performance mode hides the effect root through
+  `set_quality`; no new engine lights are created.
+
+Contact sheet: [skill FX showcase](../art/dragon_lair/skill_fx_showcase.png).
+Per-skill close-ups: [Frost nova](../art/dragon_lair/ingame_skill_frost_nova.png),
+[Fire nova](../art/dragon_lair/ingame_skill_fire_nova.png),
+[Thunder nova](../art/dragon_lair/ingame_skill_thunder_nova.png),
+[Frost breath](../art/dragon_lair/ingame_skill_frost_breath.png),
+[Fire breath](../art/dragon_lair/ingame_skill_fire_breath.png) and
+[Thunder breath](../art/dragon_lair/ingame_skill_thunder_breath.png).
+
+## In-game review
+
+The three exported game GLBs are
+`assets/models/monsters/black_dragon_brood_frost.glb`,
+`..._fire.glb` and `..._thunder.glb` (31.58–31.67 MB each; 89,142 triangles,
+eight clips each). They are loaded only by `dragon_lair_review`; the production
+`dragon_lair` map still mounts the v1 adult and no whelps. Add
+`--dragon-skills` to the review launch to swap the walk loops for the
+elemental skill showcase; `--free-camera` remains the normal inspection mode.
+
+- Frost: centre `(-18.5, 0, 5)`, radius 5.5 m, 0.95 m/s, direction +1, start
+  angle 0.
+- Fire: centre `(18.5, 0, 5)`, radius 5.5 m, 0.90 m/s, direction -1, start angle
+  π.
+- Thunder: centre `(0, 0, 10)`, radius 5.0 m, 1.05 m/s, direction +1, start
+  angle 0.
+
+Each whelp plays `Baby<Element>_Walk` as an in-place loop while the lair script
+moves its root around the listed centre. They have no collision body, aggro,
+targeting, attack, hitbox, despawn or loot logic. The map opens on a high arena
+overview with the v2 adult and all three whelps in frame; it is hidden from the
+teleporter and region cycle:
+
+```sh
+./run_game.sh --region=dragon_lair_review --free-camera
+```
+
+Capture: [ingame_review_v2.png](../art/dragon_lair/ingame_review_v2.png). The
+review run logs one `DRAGON_LAIR_WHELP name=... clip=Baby<Element>_Walk` line per
+element and `DRAGON_LAIR_BROOD count=3`. No host-GPU frame-rate check has been
+made with all four dragons present; the sandbox only has software OpenGL.
 
 ## How to review in Blender
 
@@ -187,13 +263,16 @@ version of the same source.
 - Review stills and QA sheets: `art/black_dragon/brood/renders/`
 - Texture preparation: `tools/prepare_black_dragon_brood_textures.py`
 - Blend builder: `tools/build_black_dragon_brood.py`
+- Skill clip authoring: `tools/author_dragon_skill_clips.py`; log
+  `_runtime/author_dragon_skill_clips.log`
 - Review render script: `tools/render_black_dragon_brood_review.py`
 - Final logs: `_dragon_lair/qa_check_brood.log`,
   `_dragon_lair/rig_check_brood_{Frost,Fire,Thunder}.log`,
   `_dragon_lair/build_brood_final3.log`,
   `_dragon_lair/render_brood_final.log`,
   `_dragon_lair/render_brood_group_final.log`,
-  `_dragon_lair/live_brood_check.png`
+  `_dragon_lair/live_brood_check.png`, and the skill-pass QA log
+  `_runtime/qa_skill_brood.log`
 
 ## Reproduction
 
@@ -212,12 +291,16 @@ With the textures already generated:
 
 ## Out of scope / next actions after approval
 
-- Final baby animation set (idle, flight, attacks, death/despawn) and any
-  per-element VFX (breath, ice shards, flame, lightning).
+- Final baby animation set (idle, flight, attacks, death/despawn) beyond the
+  derived Breath, Takeoff and Land takes and the presentation FX; the
+  per-element breath/nova effects are review-only and not wired to combat or
+  damage.
 - Wiring the optional scale/membrane emission maps more strongly, if requested.
-- Game/lair integration and the actual **30-minute cooldown / once-per-fight**
-  summon skill logic. None of that was implemented.
+- Production lair integration and the actual **30-minute cooldown /
+  once-per-fight** summon skill logic. The review-map placement is implemented;
+  the summon/cooldown, hitboxes, collision, aggro, spawn/despawn and combat
+  state are not.
 - Optimization for three simultaneous whelps; see the performance note.
 - Optional production cleanup of the inherited UV/topology exceptions.
 - Add baby hitboxes, collision, AI/aggro, spawn/despawn, loot and any boss-phase
-  behavior after the models are approved.
+  behavior after the models are approved; none of those are in `dragon_lair_review`.

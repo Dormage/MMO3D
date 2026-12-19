@@ -47,13 +47,13 @@ final class Arena {
     }
     private void tell(Session s,String text) { send(s,Map.of("type","notice","text",text)); }
     private boolean available(Session s) {
-        return s!=null && s.expires==0 && !s.transferring && s.region.equals("town") && s.hero.hp>0 && s.hero.opponent==0;
+        return s!=null && s.expires==0 && !s.transferring && s.match==null && s.hero.hp>0 && s.hero.opponent==0;
     }
     private boolean atDesk(Session s) { return available(s) && world.nearService(s.id,SERVICE); }
     private boolean busy(Session s) { return offers.stream().anyMatch(o->o.from==s || o.to==s); }
     private void list(Session s) throws SQLException {
         var rivals=new ArrayList<Object>();
-        for(var peer:sessions) if(available(peer) && !busy(peer) && peer.connection.getAccountId()!=s.connection.getAccountId())
+        for(var peer:sessions) if(available(peer) && s.region.equals(peer.region) && !busy(peer) && peer.connection.getAccountId()!=s.connection.getAccountId())
             rivals.add(Map.of("id",peer.id,"name",peer.hero.name+"  @"+peer.connection.getUsername()));
         var games=new ArrayList<Object>();
         for(var m:matches.values()) if(m.exit==0) games.add(Map.of("id",m.id,"title",m.title));
@@ -72,7 +72,7 @@ final class Arena {
             if(o==null) return;
             offers.remove(o);
             if(op==3) { tell(o.from,s.hero.name+" declined."); return; }
-            if(now>=o.until || !atDesk(o.from) || !available(s)) {
+            if(now>=o.until || !atDesk(o.from) || !available(s) || !o.from.region.equals(s.region)) {
                 tell(s,"Invitation expired."); tell(o.from,"Invitation expired."); return;
             }
             var m=new Match(id,o.from,s,now,world);
@@ -81,12 +81,12 @@ final class Arena {
             enter(m,m.a,-1); enter(m,m.b,1);
             return;
         }
-        if(!atDesk(s)) { tell(s,"Talk to Varric in Walled Town."); return; }
+        if(!atDesk(s)) { tell(s,"Talk to Varric nearby."); return; }
         if(op==0) {
             try { list(s); } catch(SQLException e) { e.printStackTrace(); tell(s,"Rankings unavailable."); }
         } else if(op==1) {
             var peer=sessions.stream().filter(v->v.id==id).findFirst().orElse(null);
-            if(!available(peer) || busy(s) || busy(peer) || peer.connection.getAccountId()==s.connection.getAccountId()) {
+            if(!available(peer) || !s.region.equals(peer.region) || busy(s) || busy(peer) || peer.connection.getAccountId()==s.connection.getAccountId()) {
                 tell(s,"Challenger unavailable."); return;
             }
             var offer=new Offer(++serial,s,peer,now+INVITE);
@@ -101,6 +101,7 @@ final class Arena {
     }
     private void enter(Match m,Session s,int side) {
         s.home=world.location(s.id);
+        s.homeRegion=s.region;
         dispatcher.leaveBattle(s);
         s.original=s.hero;
         s.match=m; s.viewing=side==0; s.region=m.key;
@@ -120,7 +121,8 @@ final class Arena {
     }
     private void restore(Session s,String text) {
         s.match.viewers.remove(s);
-        s.region="town";
+        s.region=s.homeRegion;
+        s.homeRegion=null;
         world.despawn(s.id);
         world.restore(s.id,s.region,s.home);
         s.hero=s.original;

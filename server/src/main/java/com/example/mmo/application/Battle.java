@@ -17,7 +17,7 @@ final class Battle {
     static final int[] STACKS={0,2,3,4,5,6,8};
     static final Map<String,JsonObject> MODELS=new HashMap<>();
     static {
-        for(String area:List.of("island","graveyard","desert","wetlands","ruins2","sobioor"))
+        for(String area:List.of("island","graveyard","desert","wetlands","ruins2","sobioor","dragon_lair"))
             for(var row:read("../data/"+area+"_monsters.json").getAsJsonArray("actors")) model(row);
     }
     static void model(JsonElement row) {
@@ -207,6 +207,7 @@ final class Battle {
         long wardEnd;
         boolean nova;
         boolean collector() { return species.equals("veyl"); }
+        String sealName() { return MODELS.get(species).get("name").getAsString().split(",",2)[0]; }
         String castKey() {
             if(nova && species.equals("eclipse_seraph")) return "crown_of_totality";
             if(nova && species.equals("ossivar")) return "bone_cathedral";
@@ -296,11 +297,13 @@ final class Battle {
     final World world;
     final String region;
     final MonsterPopulation population;
+    final DragonRaid raid;
     long now;
     Battle(World world,String region,MonsterPopulation population) {
         this.world=world;
         this.region=region;
         this.population=population;
+        raid=population!=null || region.equals("dragon_lair")?new DragonRaid(this):null;
         gathering=new Gathering(world,region,new Random());
     }
     Point pos(Hero h) { return world.snapshot(h.id).position(); }
@@ -393,6 +396,8 @@ final class Battle {
                 world.clear(region,world.anchor(h.id),anchor(m));
     }
     void apply(Unit u,String key,int tier,int count,int cap,int source,long duration) {
+        if(u instanceof Mob dragon && dragon.species.equals("black_dragon") &&
+                (key.endsWith("_stun") || key.equals("silenced") || key.equals("nature_root"))) return;
         if(u instanceof Hero h && (key.endsWith("_stun") || key.equals("nature_root"))) {
             if(h.count("interrupt_guard")>0) return;
             if(h.take("iron_will_cc_guard")>0)
@@ -695,7 +700,7 @@ final class Battle {
     }
 
     void knockback(Unit target,Point from) {
-        if(target.count("displacement_immune")>0) return;
+        if(target.count("displacement_immune")>0 || target instanceof Mob boss && boss.species.equals("black_dragon")) return;
         boolean moved=target instanceof Mob ? population.push(target.id,from,now) : world.push(target.id,from,now);
         if(moved) target.take("nature_root");
     }
@@ -781,7 +786,7 @@ final class Battle {
             case "auto_attack_waraxe" -> { if(h.count("blood_rush")>0) debuff(h,m,"guard_cut",t,1,10); }
             case "rend" -> { int stacks=m.take("guard_cut"); if(stacks>0) debuff(h,m,"torn_guard",t,stacks,10); }
             case "life_fracture" -> {
-                if(m instanceof Mob boss && (boss.prisonTicks>0 || boss.wardTicks>0)) return;
+                if(m instanceof Mob boss && (boss.prisonTicks>0 || boss.wardTicks>0 || boss.species.equals("black_dragon"))) return;
                 debuff(h,m,"life_decay",t,1,10);
                 m.updateMaximum();
             }
@@ -794,6 +799,7 @@ final class Battle {
         double gap=distance(location(h),location(m))-(h instanceof Mob ? h.radius:m.radius);
         if(m instanceof Hero target) m.impact=target.cast==null?0:target.cast.end;
         boolean winding=m.impact>0;
+        long scheduled=m.impact;
         switch(id) {
             case "poisoned_cut" -> debuff(h,m,"poison_stack",t,t+1,50);
             case "flurry" -> buff(h,"flow",t,1,1);
@@ -825,7 +831,12 @@ final class Battle {
                 if(id.equals("impale") && gap>=2) debuff(h,m,"impale_slow",t,1,1);
             }
             case "reaping_edge" -> { if(fraction<.5) power+=2; }
-            case "curse" -> { debuff(h,m,"curse_dot",t,2+t*2,50); return 0; }
+            case "curse" -> {
+                debuff(h,m,"curse_dot",t,2+t*2,50);
+                // Curse is a landed attack even though it has no direct damage.
+                if(raid!=null && h instanceof Hero hero && m instanceof Mob mob) raid.recordAttacker(hero,mob);
+                return 0;
+            }
             case "kindle","firebolt" -> apply(m,"burn",t,(basic?1:2)+(t-1)/2,5,h.sourceId(),0);
             case "auto_attack_s_staff" -> debuff(h,m,"chilled",t,1,1);
             case "dstaff_entangling_roots" -> {
@@ -854,6 +865,7 @@ final class Battle {
                 debuff(h,m,"aspis_stun",t,1,1);
             }
         }
+        if(winding && m instanceof Mob boss && boss.species.equals("black_dragon")) m.impact=scheduled;
         if(winding && m instanceof Mob && m.impact==0) event("broken",h.sourceId(),m.id,id,0);
         if(m instanceof Hero defender && defender.cast!=null && (m.impact==0 || defender.controlled()))
             interrupt(defender);
@@ -887,9 +899,10 @@ final class Battle {
                     damage=m.hp-limit;
                     m.wardOwner=h.id;
                     m.wardEnd=now+m.wardTicks;
+                    String boss=m.sealName();
                     for(var ally:heroes.values()) if(distance(pos(ally),m.point)<22)
                         ally.message=m.collector() ? (ally==h?"Blood contract! An ally must strike Veyl.":"Strike Veyl to void the contract!") :
-                                ally==h?"Sun seal! Another player must strike Kharoz.":"Strike Kharoz to break the sun seal!";
+                                ally==h?"Sun seal! Another player must strike "+boss+".":"Strike "+boss+" to break the sun seal!";
                 }
             }
         }
@@ -918,6 +931,7 @@ final class Battle {
                 }
             }
         }
+        if(raid!=null) damage=raid.damage(h,m,damage,direct);
         int dealt=Math.min(m.hp,damage);
         m.hp-=dealt;
         if(leech) h.heal(dealt*5*h.count("lifesteal")/100);
@@ -1113,13 +1127,14 @@ final class Battle {
     }
 
     void turn(Mob m) {
+        if(raid!=null && raid.handles(m)) { raid.turn(m); return; }
         if(m.wardOwner!=0) {
             var owner=heroes.get(m.wardOwner);
             if(now>=m.wardEnd || owner==null || owner.hp<=0 || distance(pos(owner),m.point)>16) {
                 m.wardOwner=m.seals=0;
                 m.hp=m.original;
                 m.clearEffects();
-                if(owner!=null) owner.message=m.collector()?"Veyl collected the debt.":"The eclipse restored Kharoz.";
+                if(owner!=null) owner.message=m.collector()?"Veyl collected the debt.":"The eclipse restored "+m.sealName()+".";
             }
         }
         if(m.wardTicks>0 && m.hp==m.original) m.seals=0;
@@ -1299,11 +1314,12 @@ final class Battle {
             live.add(v.id());
         }
         mobs.keySet().retainAll(live);
+        if(raid!=null) raid.refresh(live);
         for(var h:heroes.values()) turn(h);
         for(var m:mobs.values()) if(m.hp>0) turn(m);
     }
 
-    record Windup(String key,int victim,long start,long end,double reach) {}
+    record Windup(String key,int victim,long start,long end,double reach,Double yaw) {}
     record Status(int hp,int max,int target,String name,Map<String,Effect> effects,Cast cast,Windup windup) {}
     record Frame(long tick,List<Gathering.State> resources,Map<Integer,Status> heroes,Map<Integer,Status> monsters,List<Object> events,
                  Map<String,Long> cooldowns,long gcd,String message,int opponent,boolean invited,boolean duel,String opponentName,boolean pvp,int inspected) {}
@@ -1343,10 +1359,10 @@ final class Battle {
         var people=new TreeMap<Integer,Status>();
         var enemies=new TreeMap<Integer,Status>();
         for(var h:heroes.values()) people.put(h.id,new Status(h.hp,h.max,h.target,h.name,visible(h,viewer),h.cast,null));
-        for(var m:mobs.values()) if(m.impact>now || !m.basic.isEmpty() || m.hp!=m.original || !m.effects.isEmpty() || !m.sourced.isEmpty() || m.disruption.containsKey(viewer.id))
+        for(var m:mobs.values()) if(raid!=null && raid.handles(m) || m.impact>now || !m.basic.isEmpty() || m.hp!=m.original || !m.effects.isEmpty() || !m.sourced.isEmpty() || m.disruption.containsKey(viewer.id))
             enemies.put(m.id,new Status(m.hp,m.max,m.target,null,visible(m,viewer),null,
-                    m.hp>0 && m.impact>now ? new Windup(m.castKey(),
-                            m.victim,m.windupStart,m.impact,(m.nova?m.novaRadius:m.reach)+m.radius) : null));
+                    raid!=null && raid.handles(m) ? raid.casts.get(m.id) : m.hp>0 && m.impact>now ? new Windup(m.castKey(),
+                            m.victim,m.windupStart,m.impact,(m.nova?m.novaRadius:m.reach)+m.radius,null) : null));
         var timers=new TreeMap<String,Long>();
         for(int i=1;i<SLOTS.length;i++) {
             var item=viewer.worn.get(SLOTS[i]);

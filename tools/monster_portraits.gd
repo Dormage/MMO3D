@@ -1,0 +1,51 @@
+extends SceneTree
+## Run with Godot --script res://tools/monster_portraits.gd to refresh editor thumbnails.
+func _initialize() -> void:
+	render.call_deferred()
+
+func render() -> void:
+	var view := SubViewport.new()
+	view.size = Vector2i(640,640)
+	view.own_world_3d = true
+	view.transparent_bg = true
+	view.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	view.msaa_3d = Viewport.MSAA_2X
+	root.add_child(view)
+	var camera := Camera3D.new()
+	camera.projection = Camera3D.PROJECTION_ORTHOGONAL
+	camera.environment = Environment.new()
+	camera.environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	camera.environment.ambient_light_color = Color(.72,.79,1)
+	camera.environment.ambient_light_energy = .66
+	view.add_child(camera)
+	for rim in [false,true]:
+		var light := DirectionalLight3D.new()
+		light.rotation_degrees = Vector3(-35,-30,0) if not rim else Vector3(-20,130,0)
+		light.light_energy = 1.65 if not rim else 2.3
+		light.light_color = Color("ffe9ce") if not rim else Color("92cfff")
+		view.add_child(light)
+	var stream = load("res://scripts/monster_stream.gd").new()
+	stream.frames.append({"tick":0,"entries":{}})
+	stream.render(view,5.,.01)
+	for key in stream.roster:
+		var actor = load("res://scripts/population_actor.gd").new()
+		actor.configure(stream.roster[key])
+		actor.rotation.y = actor.yaw_offset
+		view.add_child(actor)
+		actor.set_physics_process(false)
+		var center: Vector3 = Vector3.UP*actor.model_height*.5
+		camera.size = actor.model_height*3.5
+		camera.position = center+Vector3(.34,.23,1)*50
+		camera.look_at(center)
+		for frame in 4:
+			await RenderingServer.frame_post_draw
+		var image := view.get_texture().get_image()
+		var rect := image.get_used_rect()
+		if rect.has_area():
+			var icon := image.get_region(rect)
+			var scale := 192./maxi(rect.size.x,rect.size.y)
+			icon.resize(maxi(1,roundi(rect.size.x*scale)),maxi(1,roundi(rect.size.y*scale)),Image.INTERPOLATE_LANCZOS)
+			icon.save_webp("res://server/src/main/resources/admin/monsters/"+key+".webp",false,.94)
+			print(key," ",rect)
+		actor.free()
+	quit()

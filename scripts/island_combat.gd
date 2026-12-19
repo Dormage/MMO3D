@@ -221,6 +221,8 @@ var prison_boss: PopulationActor
 func _physics_process(delta: float) -> void:
 	if sun_left>0:
 		sun_left-=delta
+		if sun_left>0 and is_instance_valid(sun_boss) and sun_boss.species in ["kharoz","veyl","vorrakh"]:
+			sun_boss.strike.sun_seal(true,false,sun_left/6.5)
 		if sun_left<=0 and is_instance_valid(sun_boss):
 			sun_boss.strike.sun_seal(false,true)
 			sun_boss.strike.contract_holder(null)

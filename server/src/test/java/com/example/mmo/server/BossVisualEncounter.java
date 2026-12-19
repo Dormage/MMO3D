@@ -31,7 +31,11 @@ public final class BossVisualEncounter {
                 int id=store.list(store.authenticate(boss+i,"arena_test",true)).getFirst().id();
                 pairs.computeIfAbsent(boss,k->new ArrayList<>()).add(id);
                 store.travel(id,"town",region,map.point(map.nearest(map.spawn(),750,500)));
-                OssivarTest.equip(store,id,i==0?"longsword":"great_bow");
+                // Both players need to survive stray Sobioor mobs for three seal cycles.
+                String weapon=i==0?"longsword":"great_bow";
+                if(boss.equals("vorrakh"))
+                    OssivarTest.equip(store,id,weapon,"ashen_oath_ring","stormglass_amulet");
+                else OssivarTest.equip(store,id,weapon);
             }
         }
         var dispatcher=new MovementDispatcher(loop,world,store);

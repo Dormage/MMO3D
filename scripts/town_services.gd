@@ -21,6 +21,78 @@ var smith: Control
 var bank: Control
 var menu := preload("res://scripts/town_menu.gd").new()
 
+const Cast = preload("res://scripts/townsfolk.gd")
+var roster: Dictionary = {}
+var approaches := {}
+var last_layout: Dictionary = {}
+var chatter := 2.0
+var speaker := 0
+
+func _villager(key: String) -> StaticBody3D:
+	var actor := Cast.create(key)
+	var body := StaticBody3D.new()
+	game.map.add_child(body)
+	body.collision_layer = 2
+	body.add_child(actor)
+	actor.name = key
+	body.set_meta("person",key)
+	var hit := CollisionShape3D.new()
+	var shape := CapsuleShape3D.new()
+	shape.radius = .4
+	shape.height = float(roster[key].height)
+	hit.shape = shape
+	hit.position.y = shape.height*.5
+	body.add_child(hit)
+	for part in actor.find_children("*","MeshInstance3D",true,false):
+		part.visibility_range_end = 48
+	return body
+
+func _remove_actor(id: int) -> void:
+	if target == id:
+		target = 0
+	if menu.station == id and menu.visible:
+		menu.cancel()
+	labels[id].queue_free()
+	labels.erase(id)
+	bodies[id].queue_free()
+	bodies.erase(id)
+	approaches.erase(id)
+
+func _apply_layout(layout: Dictionary) -> void:
+	if layout.is_empty() or layout.region != RegionState.current_id() or is_same(layout,last_layout):
+		return
+	last_layout = layout
+	if roster.is_empty():
+		roster = JSON.parse_string(FileAccess.get_file_as_string(Cast.ROSTER))
+		# Offline decorations have no interaction body. Replace them only on first sync.
+		for guard in get_tree().get_nodes_in_group("city_guards"):
+			guard.queue_free()
+		for member in get_tree().get_nodes_in_group("smugglers"):
+			member.get_parent().set_process(false)
+			member.queue_free()
+	var keep := {Goods.PORTAL:true}
+	for row in layout.actors:
+		var id := int(row.id)
+		keep[id] = true
+		if id >= 1000 and bodies.has(id) and bodies[id].get_meta("person","") != row.key:
+			_remove_actor(id)
+		if not bodies.has(id):
+			if id >= 1000:
+				_register(id,_villager(row.key))
+			elif id == Goods.MARKET and RegionState.current_id()=="ruins2":
+				_register(id,_villager("marra"))
+			else:
+				_register(id,Furniture.new().build(game.map,id))
+		var body: StaticBody3D = bodies[id]
+		body.global_position = Vector3(row.pos[0],row.pos[1],row.pos[2])*.001
+		body.global_rotation = Vector3(0,deg_to_rad(float(row.yaw)*.001),0)
+		approaches[id] = Vector3(row.approach[0],row.approach[1],row.approach[2])*.001
+	for id in bodies.keys():
+		if not keep.has(id):
+			_remove_actor(id)
+	if bodies.has(Goods.HUNTER):
+		_refresh_hunter()
+
 func build(controller: Node) -> void:
 	game = controller
 	layer = 92
@@ -52,6 +124,9 @@ func build(controller: Node) -> void:
 		return
 	for id in NAMES:
 		_register(id,Furniture.new().build(game.map,id))
+	_setup_panels()
+
+func _setup_panels() -> void:
 	auction = preload("res://scripts/auction_panel.gd").new()
 	bank = preload("res://scripts/bank_panel.gd").new()
 	smith = preload("res://scripts/smith_panel.gd").new()
@@ -97,7 +172,9 @@ func _register(id: int, body: StaticBody3D) -> void:
 
 func connect_inventory(client: Node) -> void:
 	menu.client = client
-	if RegionState.current_id() == "town":
+	if client.remote or RegionState.current_id() == "town":
+		if not auction:
+			_setup_panels()
 		mill = preload("res://scripts/refining_panel.gd").new()
 		mill.client = client
 		add_child(mill)
@@ -112,7 +189,10 @@ func connect_inventory(client: Node) -> void:
 		smith.client = client
 		bank.client = client
 		auction.client = client
-	else:
+	if client.remote or bodies.has(Goods.HUNTER):
+		client.snapshot_changed.connect(_refresh_hunter)
+		_refresh_hunter()
+	if RegionState.current_id() != "town":
 		var spawn: Vector3 = game.player.global_position
 		# Wait for the map to be mounted before adding the gate.
 		while not game.links_ready:
@@ -124,10 +204,7 @@ func connect_inventory(client: Node) -> void:
 		# The dragon lair uses its own obsidian portal mesh; keep the trigger
 		# body but suppress the tiny Fairy Brenda dressing there.
 		_register(Goods.PORTAL,Furniture.new().return_gate(game.map,point,spawn,
-				RegionState.current_id() != "dragon_lair"))
-	if bodies.has(Goods.HUNTER):
-		client.snapshot_changed.connect(_refresh_hunter)
-		_refresh_hunter()
+				RegionState.current_id() not in ["dragon_lair", "dragon_lair_review"]))
 	if client.local:
 		for id in bodies:
 			client.local.stations[id] = bodies[id].global_position
@@ -142,12 +219,13 @@ const RETURN_GATES := {
 	"graveyard": Vector3(3.8,.145,0),
 	"desert": Vector3(5.25,.025,2.75),
 	"ruins2": Vector3(3.8,2.45,0),
-	"dragon_lair": Vector3(0,0,17),
+	"dragon_lair": Vector3(0,0,40.35),
+	"dragon_lair_review": Vector3(0,0,40.35),
 }
 
 func _travel(destination: String) -> void:
 	if menu.station != Goods.PORTAL or not _near(Goods.PORTAL) or game.player.defeated:
-		menu.client.feedback.emit("Stand beside the portal to travel." if RegionState.current_id() == "dragon_lair" else "Stand beside the teleporter to travel.")
+		menu.client.feedback.emit("Stand beside the portal to travel." if RegionState.current_id() in ["dragon_lair", "dragon_lair_review"] else "Stand beside the teleporter to travel.")
 		return
 	var current := RegionState.current_id()
 	if (current == "town") == (destination == "town") or RegionState.index_of(destination) < 0:
@@ -194,23 +272,34 @@ func _near(id: int) -> bool:
 func _caption(id: int) -> String:
 	if id == Goods.MARKET and RegionState.current_id()=="ruins2":
 		return "Marra Ninekeys · Black Market"
-	if id == Goods.PORTAL and RegionState.current_id() == "dragon_lair":
+	if id == Goods.PORTAL and RegionState.current_id() in ["dragon_lair", "dragon_lair_review"]:
 		return "Obsidian Portal"
+	if id >= 1000:
+		return roster[bodies[id].get_meta("person")].name
 	return NAMES[id]
 
 func _process(_delta: float) -> void:
 	if not menu.client:
 		return
+	if menu.client.remote and game.player.network:
+		_apply_layout(game.player.network.npc_layout)
+		chatter -= _delta
+		if chatter <= 0 and not bodies.is_empty():
+			chatter = 2.3
+			var who: int = bodies.keys()[speaker % bodies.size()]
+			speaker += 1
+			if who >= 1000 and game.camera.global_position.distance_to(bodies[who].global_position)<42:
+				Cast.gesture(bodies[who].get_child(0),"Talk")
 	var blocked: bool = game.free_cam or get_tree().has_group("rpg_modal") or (game.equipment_panel and game.equipment_panel.panel.visible)
 	var nearest := _nearest()
 	for id in bodies:
 		var tag: Label = labels[id]
-		var p: Vector3 = bodies[id].global_position + Vector3.UP*(2.48 if id == Goods.ARENA else 3.75 if id >= Goods.SMELTER else 3.2 if id > Goods.MILL else 1.7 if id == Goods.BENCH else 2.25)
+		var p: Vector3 = bodies[id].global_position + Vector3.UP*(float(roster[bodies[id].get_meta("person")].height)+.24 if id >= 1000 else 2.48 if id == Goods.ARENA else 3.75 if id >= Goods.SMELTER else 3.2 if id > Goods.MILL else 1.7 if id == Goods.BENCH else 2.25)
 		tag.visible = not blocked and game.player.global_position.distance_to(p) < 14 and not game.camera.is_position_behind(p)
 		if tag.visible:
 			var caption: String = hunter_title if id == Goods.HUNTER else _caption(id)
 			if id == Goods.PORTAL and RegionState.current_id() != "town":
-				caption = "Obsidian Portal" if RegionState.current_id() == "dragon_lair" else "Fairy Brenda"
+				caption = "Obsidian Portal" if RegionState.current_id() in ["dragon_lair", "dragon_lair_review"] else "Fairy Brenda"
 			tag.text = ("[E]  " if nearest == id else "") + caption
 			tag.reset_size()
 			tag.position = (game.camera.unproject_position(p)-Vector2(tag.size.x*.5,tag.size.y+17)).round()
@@ -259,6 +348,10 @@ func handle(event: InputEvent) -> bool:
 				game.combat.cancel()
 			if _near(target):
 				_open(target)
+			elif approaches.has(target) and menu.client.remote:
+				if not game.player.move_to(approaches[target]):
+					target = 0
+					menu.client.feedback.emit("Walk closer to interact.")
 			elif target == Goods.PORTAL and menu.client.remote:
 				if not game.player.move_to(RegionState.portal_approach):
 					target = 0
@@ -288,7 +381,12 @@ func _open(id: int) -> void:
 	game.player.cancel_path()
 	game._clear_route()
 	# Dialogs are presentation. Java validates service ID and range for every transaction.
-	if id == Goods.ARENA:
+	if id >= 1000:
+		var key: String = bodies[id].get_meta("person")
+		Cast.gesture(bodies[id].get_node(key),"Talk")
+		menu.station = id
+		menu.present(roster[key].name,roster[key].line,[{"id":"leave","text":"Farewell."}])
+	elif id == Goods.ARENA:
 		if game.player.network:
 			game.player.network.arena.request("list")
 		else:

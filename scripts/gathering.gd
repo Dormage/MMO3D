@@ -1,5 +1,5 @@
 extends Node3D
-## Server and local simulation share the same presentation and site table.
+## Online resource positions come from the server. Offline uses the bundled sites.
 const Art := preload("res://scripts/gather_art.gd")
 const TOOLS := {"ore":"pickaxe","wood":"woodcutting_axe"}
 var config: Dictionary
@@ -22,14 +22,15 @@ func _ready() -> void:
 	config = JSON.parse_string(FileAccess.get_file_as_string("res://data/gathering.json"))
 	var biome := RegionState.current_id()
 	sites = config.regions.get(biome,{})
+	if online or has_meta("world_preview"):
+		return
 	if sites.is_empty():
 		set_physics_process(false)
 		return
 	for kind in sites:
 		models[kind] = Art.new().model(kind=="ore",biome)
-		if not online:
-			for i in int(config.active_per_kind):
-				_spawn_local(kind,-1)
+		for i in int(config.active_per_kind):
+			_spawn_local(kind,-1)
 
 func _spawn_local(kind: String, previous: int) -> void:
 	var free := range(sites[kind].size())
@@ -40,8 +41,11 @@ func _spawn_local(kind: String, previous: int) -> void:
 	serial += 1
 	_spawn(serial,kind,free.pick_random(),config.health)
 
-func _spawn(id: int, kind: String, site: int, hp: int) -> void:
-	var coords: Array = sites[kind][site]
+func _spawn(id: int, kind: String, site: int, hp: int, coords: Array = []) -> void:
+	if coords.is_empty():
+		coords = sites[kind][site]
+	if not models.has(kind):
+		models[kind] = Art.new().model(kind=="ore",RegionState.current_id())
 	var model := MeshInstance3D.new()
 	model.name = "IronVein" if kind=="ore" else "Heartwood"
 	model.mesh = models[kind]
@@ -216,7 +220,7 @@ func _sync(rows: Array) -> void:
 	for row in rows:
 		live[row.id]=true
 		if not active.has(row.id):
-			_spawn(row.id,row.kind,row.site,row.hp)
+			_spawn(row.id,row.kind,row.site,row.hp,row.get("coords",[]))
 		var n: Dictionary = active[row.id]
 		if row.hp<n.hp:
 			_hit(n,row.hp)

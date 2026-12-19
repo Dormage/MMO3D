@@ -1,6 +1,7 @@
 extends Node3D
-## F6 in eclipse_seraph.tscn. Drag to orbit, wheel to zoom, 1–6 to change clips.
-const CLIPS := ["Idle", "Walk", "Run", "Attack", "Hit", "Death"]
+## F6 in eclipse_seraph.tscn. Drag to orbit, wheel to zoom, 1–7 for clips, E for eclipse.
+const CLIPS := ["Idle", "Walk", "Run", "Attack", "Hit", "Death", "Nova"]
+var motion
 var cam := Camera3D.new()
 var angle := 0.04
 var pitch := 0.19
@@ -13,6 +14,7 @@ func _ready() -> void:
 	add_child(model)
 	model.add_child(aura)
 	anim = model.find_child("AnimationPlayer", true, false)
+	motion = preload("res://scripts/boss_motion.gd").new("eclipse_seraph",model)
 	print("ECLIPSE SERAPH ", anim.get_animation_list())
 	for clip in CLIPS:
 		assert(anim.has_animation(clip))
@@ -53,10 +55,18 @@ func _orbit() -> void:
 	var center := Vector3.UP*3.05
 	cam.look_at_from_position(center+Vector3(sin(angle)*cos(pitch),sin(pitch),cos(angle)*cos(pitch))*dist,center)
 
+func _process(_delta:float) -> void:
+	var big := anim.assigned_animation=="Nova"
+	var peak := 2.4 if big else 1.6
+	var time := anim.current_animation_position if anim.assigned_animation in ["Attack","Nova"] else 0.
+	motion.sample(minf(1.,time/peak),maxf(0.,(time-peak)*1.5),big)
+	for mat in motion.accents:
+		mat.set_shader_parameter("eclipse",aura.preview_eclipse)
+
 func _input(e: InputEvent) -> void:
 	if e is InputEventKey and e.pressed and not e.echo and e.keycode == KEY_E:
 		aura.preview_eclipse = not aura.preview_eclipse
-	if e is InputEventKey and e.pressed and not e.echo and e.keycode in range(KEY_1,KEY_6+1):
+	if e is InputEventKey and e.pressed and not e.echo and e.keycode in range(KEY_1,KEY_7+1):
 		anim.stop()
 		anim.play(CLIPS[e.keycode-KEY_1])
 	if e is InputEventMouseMotion and e.button_mask & MOUSE_BUTTON_MASK_LEFT:

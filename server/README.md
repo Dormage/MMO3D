@@ -91,7 +91,7 @@ ZONE_UPDATE (0x8501) sends the region code and three positions in signed i32 mil
 
 ### Online monsters
 
-The server reads [monsters.json](monsters.json) at startup. Floating Island has 45 slots, Graveyard 38, Living Wetlands 61, Second City 47 and the Ashkari Bazaar outskirts 41. Service NPCs are placed locally. The borrowed ambient crowds have been retired.
+The server reads [monsters.json](monsters.json) at startup. Floating Island has 45 slots, Graveyard 38, Living Wetlands 61, Second City 47 and the Ashkari Bazaar outskirts 41. Online NPCs use the regional NPC layout. The borrowed ambient crowds have been retired.
 
 Each group sets its live count, wander distance, aggro radius, leash and respawn delay. Zero aggro means passive. [Authored sites](../data/monster_sites.json) are [X, Z] pairs in metres shared with offline Godot. The server resolves height on the exported reachable floor and reserves distinct homes before placing procedural groups. Unlisted groups use a [X, height, Z] center or a deterministic reachable area. Restart the server after changing the rosters or sites. Each pool needs more sites than live slots.
 
@@ -259,3 +259,93 @@ The solo lock and timeout recovery are covered separately by KharozTest in serve
 Veyl respawns 90 seconds after death at one of three sites southwest of Second City's south gate, by the shrine. Usurer’s Chain restores half the damage dealt outside a contract. Shared Tithe splits 224 base power evenly among living players in the circle before individual mitigation. Leave the circle or share the hit. At two-thirds health, one-third and 1 HP a second living player must hit Veyl directly within 6.5 seconds. Losing the contract holder or letting the timer expire restores Veyl to full health.
 
 Use the Kharoz duo procedure with RoadEncounter `--debt` and client arguments `-- --region=ruins2 --debt --server=127.0.0.1:18764`. Keep `--observer` on the second client. The same `--king` log check handles both encounters.
+
+### World editor
+
+Open **Map editor** at `/admin#maps` and select a world region. The instanced PvP arena is separate. The connected terrain includes bridges
+and narrow paths. Hover for heights, scroll to zoom, drag to pan and click
+overlapping markers repeatedly to inspect them. Live actors update every
+half second while the tab is visible and Auto refresh is enabled.
+
+* Choose a monster by name or use **Browse portraits**. Native species appear
+  first. Other species start with zero active monsters and no points. The
+  portraits are generated from the game models with Godot using
+  `--script res://tools/monster_portraits.gd` from the project root.
+* Choose **Delete** and click a gold marker, or select it and use the inspector
+  delete button or Delete key. Undo restores the point and its previous maximum.
+  Deleting below the maximum lowers it to the remaining number of points.
+* Choose **Move** and drag a gold ring. Sites snap to clear server cells.
+  Avoid entrances, narrow paths, ambiguous surfaces and other sites (over 2 m).
+* Select one species and **Paint territory**. Drag to add overlapping circles.
+  **Distribute** previews a new randomized placement in that area, preserving
+  the species' site count. Pink rings need attention. Clear territory removes
+  the boundary and keeps the points. Territory constrains spawns only.
+* Undo a stroke or move, discard the draft, or **Save map**. The server validates
+  all sites and atomically writes `server/world-edits/<region>.json`. A saved
+  region overrides its defaults from `server/monsters.json` and
+  `data/monster_sites.json`, including any earlier Wetlands edits. Back up
+  the override files with your server. To restore defaults, stop the server
+  and move the relevant override out of the directory.
+* Select a species to add or remove gold rings and edit active count, aggro
+  and wander distances in metres, and respawn in whole seconds. A count of
+  zero disables a group. Each active slot needs a point. Spare points allow the
+  server to randomize respawns within each group or den. Radii cannot exceed the species leash. The limits are
+  128 per species, 512 active per map and 1024 points. Unique encounters
+  allow at most one active monster. Dragon brood are summon-only in the lair. Elsewhere, whelps spawn independently and the adult does not summon them.
+* Walled Town starts empty. To introduce a species select it, add
+  sites and raise its count. The simulation applies the saved roster next
+  tick. Survivors keep their homes and existing respawn timers finish on
+  their original schedule. A reduction can despawn monsters immediately.
+
+### Polygon spawn areas
+
+In Monsters or Resources, choose **Draw polygon**, click the corners and
+click the gold starting vertex to close. Backspace removes a corner and
+Escape cancels. Concave outlines are fine. Edges cannot cross.
+
+Choose a type, point count and maximum active in the right panel. **Generate**
+samples clear cells inside the polygon, with over 2 m separation from other
+points on the same layer. **Apply** keeps existing points where possible.
+**Re-roll** generates a new distribution. Failed attempts leave the draft
+unchanged. Save the layer with **Save map**.
+
+Click inside a polygon to edit it. Repeated clicks cycle through overlapping
+areas, or use the numbered selector. Dashed polygons show the other layer.
+Each polygon and the manual points have separate active limits. Respawns
+stay in their own pool. Cooldown and monster behavior settings apply across
+the type on this map. The combined limits still apply, including unique bosses.
+Removing an area removes its points. Undo restores both.
+
+### Resource placement
+
+In **Map editor**, select **Resources**, then **Heartwood** or **Iron ore**.
+Use Add spawn point, Delete or Move on the gold rings. Live trees
+are green and ore is orange. Select a marker to inspect its remaining health.
+Set the active count (0–128) and respawn delay (1–86400 whole seconds) for
+each type. Keep at least one point per active resource and over 2 m between
+resource points. Empty regions start with both counts at zero.
+
+**Save map** saves the selected layer only. Online resource overrides live in
+`server/world-edits/<region>-resources.json`. Changes apply during simulation.
+Removing an occupied site cancels its harvesting. Surviving nodes keep their
+health, and already scheduled respawns keep their deadlines. The new delay
+applies on the next depletion. Offline play uses the bundled gathering file.
+
+### NPC placement
+
+Open **Map editor → NPCs**. Choose a character or service, switch to **Place NPC**
+and click walkable ground. Drag gold markers in **Move**, or select one
+and change the facing angle in degrees. The arrow shows the facing direction.
+Use **Delete** to delete a placement. Click **Save map** to publish the
+current region to connected players and persist it in
+`server/world-edits/<region>-npcs.json`. NPC edits are independent of monster
+and gathering edits. Restart both server and client after installing this update.
+
+Each service has one protocol ID per region. Its position determines the server
+interaction range. Named townsfolk can appear more than once and speak their
+authored lines. Service 101 is the Black Market in Second City and the trader
+elsewhere. Travel gates remain fixed. Other service furniture can be moved.
+The editor checks connected ground and NPC spacing, not full building footprints.
+The navigation export retains its baked obstacles. Offline play uses the original
+placements. Back up the override file to keep edits, or move it aside with the
+server stopped to restore the map's original layout.

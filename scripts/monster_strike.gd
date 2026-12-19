@@ -3,7 +3,6 @@ extends Node3D
 ## Label, primary, highlight, authored contact fraction, offline windup, seal lobes.
 var motion: Array
 var spell_fx: Node3D
-var solar: Node3D
 var local_nova := false
 var role := "attack"
 var ward: MeshInstance3D
@@ -28,13 +27,15 @@ func contract_holder(hero: Node3D) -> void:
 	if not tether and hero:
 		tether = preload("res://scripts/veyl_chain.gd").new()
 		actor.add_child(tether)
+		if ward:
+			tether.remaining = ward.material_override.get_shader_parameter("remaining")
 	if tether:
 		tether.holder = hero
 		tether.visible = hero != null
 		tether.set_process(hero != null)
 
 
-func sun_seal(active: bool, restored := false) -> void:
+func sun_seal(active: bool, restored := false, remaining := 1.) -> void:
 	if active and not ward:
 		ward = MeshInstance3D.new()
 		var shell := SphereMesh.new()
@@ -44,16 +45,18 @@ func sun_seal(active: bool, restored := false) -> void:
 		var material := ShaderMaterial.new()
 		material.shader = preload("res://shaders/sun_seal.gdshader")
 		material.set_shader_parameter("contract",actor.species=="veyl")
+		material.set_shader_parameter("maw",actor.species=="vorrakh")
 		ward.material_override = material
 		ward.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		actor.add_child(ward)
 		ward.position.y = 3.57
+	if active:
+		ward.material_override.set_shader_parameter("remaining",clampf(remaining,0.,1.))
+		if tether:
+			tether.remaining = clampf(remaining,0.,1.)
 	if not ward or sealed == active:
 		return
 	sealed = active
-	if actor.species not in ["kharoz","veyl"]:
-		ward.visible = active
-		return
 	if seal_tween:
 		seal_tween.kill()
 	ward.show()
@@ -75,10 +78,10 @@ var tolled := false
 const MOVES := {
 	"khepra": ["Funeral Shroud","c868ff","ffe1a4",.6,1.2,6],
 	"siltmaw": ["Dune Breach","41dec9","ffe1a4",.6,.9,6],
-	"vorrakh": ["Solar Maw","ff4406","ffda54",.6,1.55,12],
-	"veyl": ["Usurer’s Chain","19ffc4","ffad38",.625,1.55,8],
-	"kharoz": ["Sunfire Verdict","ff4a0a","ffdf54",.625,1.55,12],
-	"ossivar": ["Marrow Requiem","16dabf","fff2c4",.625,1.65,12],
+	"vorrakh": ["Solar Maw","ff4406","ffda54",46./66.,1.55,12],
+	"veyl": ["Usurer’s Chain","19ffc4","ffad38",46./66.,1.55,8],
+	"kharoz": ["Sunfire Verdict","ff4a0a","ffdf54",46./66.,1.55,12],
+	"ossivar": ["Marrow Requiem","16dabf","fff2c4",50./70.,1.65,12],
 	"giltwatch": ["Midnight Chime","ffaf31","39ffde",.625,1.45,12],
 	"gloomfang": ["Feral Pounce","a52afa","ff69bc",.625,.85,6],
 	"road_breaker": ["Roadquake","ff692a","ffd581",0.625,1.05,5],
@@ -86,7 +89,7 @@ const MOVES := {
 	"road_hexer": ["Violet Spiral","b33afe","ffbaf8",0.82,1.4,5],
 	"road_knife": ["Crosscut","16debe","e5fff9",0.625,0.55,5],
 	"road_warden": ["Shield Rush","ffb334","fff2ab",0.625,0.85,5],
-	"vesperion": ["Requiem of Glass","42ffe3","ffce65",.625,2.15,12],
+	"vesperion": ["Requiem of Glass","42ffe3","ffce65",64./84.,2.15,12],
 	"knellwing": ["Last Toll","39f6e1","ffdd88",.85,1.30,8],
 	"bilewraith": ["Venom Surge","82df09","eeff65",.8,1.1,5],
 	"mire_harrower": ["Rending Grasp","d31546","ffe2bb",.625,.95,4],
@@ -115,7 +118,7 @@ const MOVES := {
 	"golem3": ["Storm Hammer","2174ff","97ffff",.55,.79,4],
 	"prismarch": ["Prism Break","40ffea","ff8aff",2./3.,1.2,7],
 	"azure_dragon": ["Thunder Breath","2985ff","c5ffff",30./54.,1.,6],
-	"eclipse_seraph": ["Eclipse Verdict","ffc768","fff4d6",.612,1.59,12]
+	"eclipse_seraph": ["Eclipse Verdict","ffc768","fff4d6",48./68.,1.59,12]
 }
 var actor
 var move: Array
@@ -151,7 +154,7 @@ func _ready() -> void:
 	hide()
 
 func _build() -> void:
-	# Two draws per active caster. No per-particle nodes or light/shadow passes.
+	# Common motes and ground mark. Individual bosses may add other batches.
 	var shard := ArrayMesh.new()
 	var verts := PackedVector3Array()
 	for i in 4:
@@ -169,16 +172,14 @@ func _build() -> void:
 	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
 	mat.vertex_color_use_as_albedo = true
-	mat.albedo_color = Color(1.65,1.65,1.65)
+	mat.albedo_color = Color.WHITE if actor.species=="veyl" else Color(1.65,1.65,1.65)
 	shard.surface_set_material(0,mat)
 	pieces = MultiMesh.new()
 	pieces.mesh = shard
 	pieces.transform_format = MultiMesh.TRANSFORM_3D
 	pieces.use_colors = true
-	pieces.instance_count = 320 if actor.species == "vesperion" else (148 if actor.species=="veyl" else 128)
+	pieces.instance_count = 104 if actor.species in ["veyl","vesperion"] else 128
 	var batch := MultiMeshInstance3D.new()
-	if actor.species=="vorrakh":
-		pieces.instance_count = 180
 	batch.multimesh = pieces
 	batch.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(batch)
@@ -190,18 +191,22 @@ func _build() -> void:
 	seal.material_override = ink
 	seal.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(seal)
-	if actor.species=="vorrakh":
-		solar = preload("res://scripts/vorrakh_fx.gd").new()
-		add_child(solar)
+	if actor.species=="vesperion":
+		spell_fx = preload("res://scripts/vesperion_requiem.gd").new()
+		add_child(spell_fx)
+	elif actor.species=="vorrakh":
+		pieces.instance_count = 80
+		spell_fx = preload("res://scripts/vorrakh_fx.gd").new()
+		add_child(spell_fx)
 	elif actor.species=="veyl":
 		spell_fx = preload("res://scripts/veyl_tithe.gd").new()
 		add_child(spell_fx)
 	elif actor.species=="kharoz":
-		pieces.instance_count = 208
+		pieces.instance_count = 108
 		spell_fx = preload("res://scripts/kharoz_sun.gd").new()
 		add_child(spell_fx)
 	elif actor.species=="ossivar":
-		pieces.instance_count = 208
+		pieces.instance_count = 152
 		spell_fx = preload("res://scripts/ossivar_requiem.gd").new()
 		add_child(spell_fx)
 	elif actor.species=="prismarch":
@@ -213,7 +218,7 @@ func _build() -> void:
 		spell_fx = preload("res://scripts/azure_storm.gd").new()
 		add_child(spell_fx)
 	elif actor.species=="eclipse_seraph":
-		pieces.instance_count = 208
+		pieces.instance_count = 84
 		spell_fx = preload("res://scripts/seraph_verdict.gd").new()
 		add_child(spell_fx)
 
@@ -238,13 +243,17 @@ func begin(first: float, last: float, target: Node3D, skill := "", radius := 0.)
 		contact = actor.attack_duration * move[3]
 		if actor.species=="azure_dragon" and role=="nova":
 			contact = 66./30. # Tempest Break has its own 86-frame take.
+		if actor.species=="eclipse_seraph" and role=="nova":
+			contact = 72./30.
+		if actor.species=="ossivar" and role=="nova":
+			contact = 69./30.
+		if actor.species in ["kharoz","veyl","vorrakh"] and role=="nova":
+			contact = 60./30.
 		recovery = minf(.68,actor.attack_duration-contact)
 	elif actor.species == "vesperion":
 		nova_range = radius if radius > 0 else actor.attack_reach + actor.body_radius
 	if not pieces:
 		_build()
-	if solar:
-		solar.prepare(role=="nova")
 	if actor.species in ["knellwing","vesperion"] and not bell:
 		bell = AudioStreamPlayer3D.new()
 		bell.stream = load("res://assets/audio/requiem.wav" if actor.species == "vesperion" else "res://assets/audio/last_toll.wav")
@@ -264,7 +273,6 @@ func begin(first: float, last: float, target: Node3D, skill := "", radius := 0.)
 			primary = Color("ff2457")
 		bell.pitch_scale = 215.0 / maxf(1,last-first)
 		bell.max_distance = 36
-		bell.play()
 	ink.set_shader_parameter("tone",primary)
 	_aim_at(aim.global_position)
 	show()
@@ -281,13 +289,18 @@ func _physics_process(delta: float) -> void:
 
 func release(tick: float, target: Node3D, skill := "") -> void:
 	if not visible or impact != tick:
-		begin(tick-actor.impact_delay*100,tick,target,skill)
+		var delay:float = 2.4 if skill=="crown_of_totality" else actor.impact_delay
+		if actor.species=="vesperion":
+			delay = 1.65 if actor.health*2<=actor.base_health else 2.15
+		if skill=="bone_cathedral":
+			delay = 2.3
+		if actor.species in ["kharoz","veyl","vorrakh"]:
+			delay = (1.1 if actor.health*2<=actor.base_health else 1.55) + (.45 if skill==NOVA_SKILL[actor.species] else 0.)
+		begin(tick-delay*100,tick,target,skill)
 	if visible and is_instance_valid(target):
 		_aim_at(target.global_position)
 		if spell_fx and not landed:
 			spell_fx.impact(role=="nova")
-		if solar and not landed:
-			solar.impact(role=="nova")
 		landed = true
 
 func stop_cast() -> void:
@@ -312,6 +325,10 @@ func sample(now: float) -> void:
 		stop_cast()
 		return
 	var p := clampf((now-start)/maxf(1,impact-start),0,1)
+	if actor.species=="vesperion" and not tolled:
+		# Join the score on the current beat, even after a late windup.
+		bell.play(2.15*p+maxf(0.,t)*bell.pitch_scale)
+		tolled = true
 	var r := clampf(t/recovery,0,1) if landed else 0.0
 	if not landed and is_instance_valid(aim):
 		_aim_at(aim.global_position)
@@ -325,21 +342,8 @@ func sample(now: float) -> void:
 		r = 1.-pow(1.-r,1.55)
 	if actor._player.current_animation == actor._clips[role]:
 		actor._emote_time = maxf(.05,recovery-t)
-		var wind := phase
-		var settle := r
-		if solar:
-			# Reach the drawn-back pose at 36% of the clip, hold, then snap.
-			wind = .60*smoothstep(0,.52,p)+.40*pow(clampf((p-.64)/.36,0,1),2.3)
-			settle = 1.0-pow(1.0-r,2)
-		if spell_fx and actor.species not in ["prismarch","azure_dragon"]:
-			var hold := .84 if role=="nova" else .59
-			wind = .45*smoothstep(0,hold*.8,p)+.55*pow(smoothstep(hold,1,p),2)
-			if actor.species=="eclipse_seraph":
-				# Hold the raised arms before the authored wing sweep at 61%.
-				var lift := .8 if role=="nova" else .62
-				wind = .77*smoothstep(0,lift,p)+.23*pow(smoothstep(lift,1,p),2)
-			settle = 1.-pow(1.-r,2)
-		actor._player.seek(lerpf(contact,actor.attack_duration-.001,settle) if landed else contact*wind,true)
+		# Boss takes already contain the anticipation and acceleration.
+		actor._player.seek(lerpf(contact,actor.attack_duration-.001,r) if landed else contact*phase,true)
 	if actor._model_sleeping:
 		return
 	if actor.boss_motion:
@@ -352,13 +356,11 @@ func sample(now: float) -> void:
 		seal.position = Vector3.UP*.13
 		seal.scale = Vector3.ONE*nova_range/.89
 	ink.set_shader_parameter("phase",p+r)
-	if solar:
-		solar.sample(p,r,role=="nova")
-	elif spell_fx:
+	if spell_fx:
 		spell_fx.sample(p,r,role=="nova",ground)
 	else:
 		_pattern(phase,r,ground)
-	if landed and not solar and not spell_fx:
+	if landed and not spell_fx:
 		_burst(r)
 	pieces.visible_instance_count = used
 
@@ -558,35 +560,6 @@ func _pattern(p: float,r: float,ground: Vector3) -> void:
 					var trail: Vector3 = x*side*(.14+.24*grip)+up*.14-z*.28
 					_line(tip,tip+trail,.024*grip*fade,accent)
 					_line(tip+trail,tip+trail*1.6-z*.12,.016*grip*fade,primary)
-		"vesperion":
-			# The chime reaches the outer rune on the damage tick.
-			seal.position = up*.14
-			seal.scale = Vector3.ONE*nova_range/.89
-			ground = up*.14
-			dest = up*.32
-			for i in 64:
-				var a := TAU*i/64
-				_line(ground+_rad(a)*nova_range,ground+_rad(a+TAU/64)*nova_range,.074*fade,primary)
-			for i in 24:
-				var a := TAU*i/24
-				var spoke := _rad(a)
-				var high := up*(7.6+sin(a*5)*1.1)
-				var crown := _rad(a+1.6*(1-p))*lerpf(1.9,nova_range*.95,p)+high
-				var foot := ground+spoke*nova_range*.95
-				# Descend in six chords, one for each of the Keeper's hands.
-				var beat := smoothstep(.67+.024*(i%6),1.,p)
-				var jewel := crown.lerp(foot,beat*beat)
-				_line(jewel-up*.46,jewel+up*.46,.14*fade,accent)
-				_line(jewel,foot,(.012+.042*p)*fade,primary)
-				if not landed and i%4==0:
-					for j in 12:
-						var bell_radius := (.28+.44*beat)*p
-						var rim := jewel-up*.21
-						_line(rim+_rad(j*TAU/12)*bell_radius,rim+_rad((j+1)*TAU/12)*bell_radius,.035*p,accent)
-				var plume := foot+spoke*r+up*(.12+sin(r*PI)*(2.6+sin(a*7)))
-				_line(foot,plume,.17*fade,primary)
-				var wave := ground+spoke*lerpf(.4,nova_range,r)
-				_line(wave,wave+up*(.25+1.2*r),.105*fade,accent)
 		"knellwing":
 			if p >= .69 and not tolled:
 				tolled = true

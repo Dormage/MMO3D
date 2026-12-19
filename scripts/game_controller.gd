@@ -17,6 +17,21 @@ const LAIR_FOV := 68.0
 ## south wall pulls the camera in so tightly that only the dragon's feet fit;
 ## aim the view above the player so the chest and head stay in frame.
 const LAIR_LOOK_UP := 5.7
+## The boss framing looks 5.7 m above the player so a ten-metre dragon fits in
+## frame.  In the new nine-metre-deep vestibule that puts the player below the
+## bottom edge; ease the aim down while the portal is behind the player, but
+## keep the doorway in frame, and blend back to the boss framing as the player
+## enters the south arena (complete by z 31).  Godot z 31-38 spans the safe side
+## of the doorway and the arrival point.
+const LAIR_ROOM_LOOK_UP := 3.5
+const LAIR_ROOM_LOOK_BLEND_FROM_Z := 31.0
+const LAIR_ROOM_LOOK_BLEND_TO_Z := 38.0
+## The portal vestibule is shallow, and the obsidian portal sits 0.9 m inside
+## its south wall.  Keep the fixed follow camera north of the portal ring even
+## when the player stands at the arrival point, otherwise the camera backs out
+## through the portal, the view-cutaway shaves the cave shell, and the arrival
+## frame goes black.  The normal cave still uses the collision pull-in below.
+const LAIR_CAMERA_MAX_Z := 42.2
 var _zoom_distance := CAM_START_DIST
 const WATER_GRID := 163
 const WATER_HALF := 81.5
@@ -105,6 +120,8 @@ func _apply_scenery_quality() -> void:
 		get_tree().call_group(&"bazaar_scenery", &"set_quality", _quality, free_cam)
 	elif _scenery_region == "wetlands":
 		get_tree().call_group(&"wetland_scenery", &"set_quality", _quality, free_cam)
+	elif _scenery_region == "dragon_lair":
+		get_tree().call_group(&"dragon_lair_scenery", &"set_quality", _quality, free_cam)
 	elif _scenery_region == "sobioor":
 		get_tree().set_group(&"sobioor_extra", &"visible", _quality != 1)
 	elif _scenery_region == "graveyard":
@@ -196,7 +213,7 @@ func _ready() -> void:
 	if carrier != null:
 		nav.set("carve_solids", carrier.get("nav_carve_solids"))
 		_scenery_region = str(carrier.get("region_id"))
-		if _scenery_region in ["town","island","pines","graveyard","sobioor","wetlands","desert","ruins2"] and DisplayServer.get_name() != "headless":
+		if _scenery_region in ["town","island","pines","graveyard","sobioor","wetlands","desert","ruins2","dragon_lair"] and DisplayServer.get_name() != "headless":
 			if _scenery_region == "town":
 				carrier.add_child(preload("res://scripts/town_square.gd").new())
 			elif _scenery_region == "desert":
@@ -210,6 +227,18 @@ func _ready() -> void:
 				if lens:
 					lens.material.set_shader_parameter("simple_lens",false)
 			, CONNECT_ONE_SHOT)
+	if has_meta("world_preview"):
+		set_process(false)
+		set_process_input(false)
+		set_process_unhandled_input(false)
+		free_cam = true
+		_apply_scenery_quality()
+		camera = Camera3D.new()
+		camera.fov = CAM_FOV
+		add_child(camera)
+		camera.current = true
+		links_ready = true
+		return
 	print("CARVEFLAG carrier=%s value=%s" % [
 		String(carrier.name) if carrier != null else "<none>",
 		str(carrier.get("nav_carve_solids")) if carrier != null else "<default true>"])
@@ -331,7 +360,7 @@ func _ready() -> void:
 		RegionState.inventory.snapshot_changed.connect(_inventory_changed)
 		_inventory_changed()
 	var online_battle: bool = RegionState.inventory.remote != null
-	if (online_battle or RegionState.current_id() in ["town","island","pines","desert","graveyard","wetlands","ruins2","sobioor","dragon_lair"]) and not OS.get_cmdline_user_args().has("--nopop") and not OS.get_cmdline_user_args().has("--minphys"):
+	if (online_battle or RegionState.current_id() in ["town","island","pines","desert","graveyard","wetlands","ruins2","sobioor","dragon_lair","dragon_lair_review"]) and not OS.get_cmdline_user_args().has("--nopop") and not OS.get_cmdline_user_args().has("--minphys"):
 		combat = preload("res://scripts/online_combat.gd").new() if online_battle else preload("res://scripts/island_combat.gd").new()
 		combat.name = "IslandCombat"
 		add_child(combat)
@@ -381,6 +410,8 @@ func _ready() -> void:
 		Input.mouse_mode = Input.MOUSE_MODE_HIDDEN
 	print("GAME_CAM pitch=%.0f dist=%.1f..%.1f focus_owner=%s" % [
 		CAM_PITCH_DEG, CAM_MIN_DIST, CAM_MAX_DIST, str(get_viewport().gui_get_focus_owner())])
+	if OS.get_cmdline_user_args().has("--free-camera") and not OS.get_cmdline_user_args().has("--screenshot"):
+		call_deferred("_enter_free_camera_view")
 	if OS.get_cmdline_user_args().has("--screenshot"):
 		await _screenshot_mode()
 
@@ -467,6 +498,8 @@ func _build_camera() -> void:
 
 var _impact_strength := 0.0
 var _impact_elapsed := 0.0
+var _free_impact_strength := 0.0
+var _free_impact_elapsed := 0.0
 
 func impact_tremor(point: Vector3, strength: float) -> void:
 	if free_cam or _free_return>0 or not camera.current or OS.get_cmdline_user_args().has("--no-shake"):
@@ -476,11 +509,32 @@ func impact_tremor(point: Vector3, strength: float) -> void:
 		_impact_strength = amount
 		_impact_elapsed = 0.0
 
+
+## Heavy landing tremor. Unlike the generic combat impact it carries to the
+## inspection camera too, so the free-camera skill showcase can sell the weight
+## of a ten-metre dragon hitting the floor. QA stills deliberately stay stable.
+func landing_tremor(point: Vector3, strength: float) -> void:
+	if _free_return > 0.0 or not camera.current or OS.get_cmdline_user_args().has("--no-shake"):
+		return
+	if OS.get_cmdline_user_args().has("--screenshot"):
+		return
+	var observer := camera.global_position if free_cam else player.global_position
+	var amount := strength * (1.0 - smoothstep(22.0, 70.0, observer.distance_to(point)))
+	if amount <= 0.01:
+		return
+	if free_cam:
+		if amount > _free_impact_strength:
+			_free_impact_strength = amount
+			_free_impact_elapsed = 0.0
+	elif amount > _impact_strength:
+		_impact_strength = amount
+		_impact_elapsed = 0.0
+
 func _place_camera(immediate: bool = false) -> void:
 	if camera == null:
 		return
 	# The lair needs a wider lens to fit the ten-metre boss above the player.
-	camera.fov = LAIR_FOV if RegionState.current_id() == "dragon_lair" else CAM_FOV
+	camera.fov = LAIR_FOV if RegionState.current_id() in ["dragon_lair", "dragon_lair_review"] else CAM_FOV
 	var yaw := deg_to_rad(CAM_YAW_DEG)
 	var pitch := deg_to_rad(CAM_PITCH_DEG)
 	var back := Vector3(sin(yaw) * cos(pitch), sin(pitch), cos(yaw) * cos(pitch))
@@ -491,12 +545,17 @@ func _place_camera(immediate: bool = false) -> void:
 	var eye := center + back * _zoom_distance
 	# The dragon lair is a completely roofed cave. Keep the RPG camera inside
 	# it instead of letting the fixed 60-degree rig back out through the wall.
-	if RegionState.current_id() == "dragon_lair":
+	if RegionState.current_id() in ["dragon_lair", "dragon_lair_review"]:
+		if eye.z > LAIR_CAMERA_MAX_Z and center.z < LAIR_CAMERA_MAX_Z:
+			eye = center + back * ((LAIR_CAMERA_MAX_Z - center.z) / back.z)
 		eye = _pull_camera_in(center, eye)
 	camera.global_position = eye
 	var look_target := center
-	if RegionState.current_id() == "dragon_lair":
-		look_target.y += LAIR_LOOK_UP
+	if RegionState.current_id() in ["dragon_lair", "dragon_lair_review"]:
+		var room_blend := clampf(
+			(focus.z - LAIR_ROOM_LOOK_BLEND_FROM_Z) / (LAIR_ROOM_LOOK_BLEND_TO_Z - LAIR_ROOM_LOOK_BLEND_FROM_Z),
+			0.0, 1.0)
+		look_target.y += lerpf(LAIR_LOOK_UP, LAIR_ROOM_LOOK_UP, room_blend)
 	camera.look_at(look_target, Vector3.UP)
 	# Roll around the sight line so the follow target stays centered.
 	if immediate:
@@ -1289,6 +1348,8 @@ func _enter_free_camera() -> void:
 	_apply_scenery_quality()
 	_free_return = 0.0
 	_free_drag = false
+	_free_impact_strength = 0.0
+	_free_impact_elapsed = 0.0
 	_free_yaw = camera.rotation.y
 	_free_pitch = camera.rotation.x
 	free_speed = 14.0
@@ -1299,11 +1360,28 @@ func _enter_free_camera() -> void:
 		cursor_overlay.set_state(0)
 
 
+## --free-camera launch view. The review cave opens on an elevated overview of
+## the 70 m arena so all four dragons are in frame; every WASD/QE/drag input
+## moves the camera freely from there.
+func _enter_free_camera_view() -> void:
+	if free_cam or player == null or camera == null:
+		return
+	_enter_free_camera()
+	print("FREE_CAMERA_LAUNCH region=%s pos=%s" % [
+		RegionState.current_id(), str(camera.global_position)])
+	if RegionState.current_id() == "dragon_lair_review":
+		debug_free_pose(Vector3(0.0, 22.0, 24.0), Vector3(0.0, 3.0, 0.0))
+		if combat != null and combat.hud != null:
+			combat.hud.notify("Lair inspection  ·  WASD/arrows move  ·  drag LMB look  ·  Q/E rise/fall  ·  Shift fast  ·  wheel speed  ·  F leaves free camera", 14.0)
+
+
 func _exit_free_camera() -> void:
 	if player == null or camera == null:
 		return
 	_free_drag = false
 	free_cam = false
+	_free_impact_strength = 0.0
+	_free_impact_elapsed = 0.0
 	_apply_scenery_quality()
 	# Capture the free pose, snap the follow rig to its exact target, then
 	# restore the free pose and ease between them.
@@ -1345,6 +1423,13 @@ func _process_free_camera(delta: float) -> void:
 	if move.length_squared() > 0.0:
 		var boost := 4.0 if Input.is_key_pressed(KEY_SHIFT) else 1.0
 		camera.global_position += move.normalized() * free_speed * boost * delta
+	if _free_impact_strength > 0.0:
+		_free_impact_elapsed += delta
+		var t := _free_impact_elapsed
+		camera.rotate_object_local(Vector3.BACK,
+			_free_impact_strength * (0.014 * sin(67.0 * t) + 0.005 * sin(101.0 * t)))
+		camera.rotate_object_local(Vector3.RIGHT, _free_impact_strength * 0.0045 * sin(79.0 * t))
+		_free_impact_strength = maxf(0.0, _free_impact_strength - delta * 2.0)
 
 
 func _process_camera_return(delta: float) -> void:
@@ -1386,7 +1471,18 @@ func debug_camera_to(p: Vector3, dist: float = 24.0) -> void:
 
 ## Headless/offscreen visual check: free camera, a few angles, PNG to user://.
 func _screenshot_mode() -> void:
+	# QA stills should show the world, not the in-viewport pointer overlay.
+	if cursor_overlay != null:
+		cursor_overlay.visible = false
+	if hover_ring != null:
+		hover_ring.visible = false
 	await get_tree().create_timer(3.5).timeout
+	var lair_scenery := get_tree().get_first_node_in_group("dragon_lair_scenery")
+	if lair_scenery != null and lair_scenery.has_method("skill_preview_ready"):
+		var shot_wait := 0.0
+		while shot_wait < 8.0 and not bool(lair_scenery.call("skill_preview_ready")):
+			await get_tree().process_frame
+			shot_wait += get_process_delta_time()
 	var region := ""
 	var reg := get_node_or_null("/root/RegionState")
 	if reg != null:
@@ -1399,12 +1495,23 @@ func _screenshot_mode() -> void:
 	match region:
 		"dragon_lair":
 			shots = [
-				# From the arrival portal, facing the dragon down the rune circle.
-				[Vector3(0.0, 11.8, 16.8), Vector3(0.0, 5.8, -3.0)],
+				# Elevated overview of the enlarged arena and its v1 boss.
+				[Vector3(0.0, 18.0, 24.0), Vector3(0.0, 5.0, -3.0)],
 				# Three-quarter of the dragon with the crystal wall and hoard.
-				[Vector3(11.0, 9.5, 12.5), Vector3(0.0, 5.0, -3.0)],
-				# The obsidian portal itself, framed by the arch and hoard.
-				[Vector3(-11.0, 6.5, 11.5), Vector3(0.0, 4.3, 18.7)],
+				[Vector3(16.0, 9.5, 17.0), Vector3(0.0, 5.0, -3.0)],
+				# The obsidian portal, seen from inside the safe vestibule.
+				[Vector3(4.5, 6.2, 38.0), Vector3(0.0, 4.4, 43.0)],
+			]
+		"dragon_lair_review":
+			shots = [
+				# High overview of the irregular arena, all four walking dragons.
+				[Vector3(0.0, 22.0, 24.0), Vector3(0.0, 3.0, 0.0)],
+				# The safe vestibule, seen from just inside the portal looking out.
+				[Vector3(0.0, 7.2, 41.5), Vector3(0.0, 4.0, 28.0)],
+				# The obsidian portal from inside the vestibule.
+				[Vector3(4.5, 6.2, 38.0), Vector3(0.0, 4.4, 43.0)],
+				# Three-quarter of the walking v2 with the crystal wall and hoard.
+				[Vector3(16.0, 9.5, 17.0), Vector3(0.0, 4.0, -2.0)],
 			]
 		"island":
 			shots = [
@@ -1436,6 +1543,49 @@ func _screenshot_mode() -> void:
 		await _save_viewport_shot(region, "player")
 	_enter_free_camera()
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("user://screenshots"))
+	# A tight QA shot of the active dragon skill.  The acting actor supplies the
+	# camera target; the default review stills remain zoomed out for the arena.
+	if region == "dragon_lair_review" and OS.get_cmdline_user_args().has("--dragon-skill-focus"):
+		var skill_actor := "adult"
+		var skill_name := ""
+		for arg in OS.get_cmdline_user_args():
+			if arg.begins_with("--dragon-skill="):
+				var skill_value := arg.trim_prefix("--dragon-skill=")
+				if skill_value.contains(":"):
+					skill_actor = skill_value.get_slice(":", 0).to_lower()
+					skill_name = skill_value.get_slice(":", 1).to_lower()
+				else:
+					skill_name = skill_value.to_lower()
+				break
+		var focus_target := Vector3(0.0, 4.2, 0.7)
+		var focus_camera := Vector3(14.5, 8.2, 18.0)
+		if skill_actor == "frost":
+			focus_target = Vector3(-18.5, 1.5, 5.0)
+			focus_camera = Vector3(-8.5, 4.1, 13.0)
+		elif skill_actor == "fire":
+			focus_target = Vector3(18.5, 1.5, 5.0)
+			focus_camera = Vector3(8.5, 4.1, 13.0)
+		elif skill_actor == "thunder":
+			focus_target = Vector3(0.0, 1.6, 10.0)
+			focus_camera = Vector3(2.5, 4.6, 18.5)
+		# Wingstorm now leaves the floor and climbs into the Fly loop.  The
+		# regular character close-up frames the ground pose, so give the flight
+		# sequence a little more height and distance.
+		if skill_name in ["wingstorm", "wing_storm", "wing", "tempest"]:
+			if skill_actor == "frost":
+				focus_target = Vector3(-18.5, 2.1, 5.0)
+				focus_camera = Vector3(-8.5, 4.8, 13.5)
+			elif skill_actor == "fire":
+				focus_target = Vector3(18.5, 2.1, 5.0)
+				focus_camera = Vector3(8.5, 4.8, 13.5)
+			elif skill_actor == "thunder":
+				focus_target = Vector3(0.0, 2.2, 10.0)
+				focus_camera = Vector3(2.5, 5.2, 19.0)
+			else:
+				focus_target = Vector3(0.0, 5.4, 0.8)
+				focus_camera = Vector3(15.2, 9.7, 19.5)
+		debug_free_pose(focus_camera, focus_target)
+		await _save_viewport_shot(region, "skill")
 	for i in shots.size():
 		var shot: Array = shots[i]
 		debug_free_pose(shot[0] as Vector3, shot[1] as Vector3)

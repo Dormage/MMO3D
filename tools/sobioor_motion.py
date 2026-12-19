@@ -10,7 +10,8 @@ def animate(rig):
     lengths = {'Idle':96, 'Walk':48, 'Run':30, 'Hit':12, 'Death':54,
                'Attack':{'Vorrakh':72, 'Siltmaw':45, 'Khepra':60}[rig.name]}
     if rig.name == 'Vorrakh':
-        lengths['Nova'] = 84
+        lengths = {'Idle':120, 'Walk':60, 'Run':38, 'Hit':16, 'Death':72,
+                   'Attack':66, 'Nova':80}
 
     def pose(key, pitch=0, yaw=0, roll=0, up=0, forward=0):
         b = rig.pose.bones[key]
@@ -34,7 +35,7 @@ def animate(rig):
             hit = sin(pi*t) if name=='Hit' else 0
             death = smooth(.08,1) if name=='Death' else 0
             cast = name in ('Attack','Nova')
-            # All three contact poses land at 60% of the clip.
+            # Siltmaw and Khepra contact at 60%. The wyrm has its own clocks.
             draw = smooth(0,.35)*(1-smooth(.36,.6)) if cast else 0
             snap = smooth(.36,.6)*(1-smooth(.62,1)) if cast else 0
             if rig.name=='Siltmaw':
@@ -61,23 +62,59 @@ def animate(rig):
                     pose('Linen'+side,12*sin(w)-19*gait,0,s*13*draw)
             else:
                 nova = name=='Nova'
-                pose('Burrow',up=-8.8*death+.07*sin(w)+.28*draw)
+                # Drive the two takes from their authored contact frames. The
+                # game can shorten anticipation without speeding up recovery.
+                u = frame/(60 if nova else 46)
+                r = (frame-(60 if nova else 46))/20
+                def ease(x):
+                    x = max(0,min(1,x))
+                    return x*x*(3-2*x)
+                def cue(begin,end):
+                    return ease((u-begin)/(end-begin)) if cast else 0
+                def pulse(delay):
+                    hold = cue(.03+delay,.51+delay)*(1-cue(.63+delay,.91+delay))
+                    drive = cue((.74 if nova else .59)+delay,(.94 if nova else .81)+delay)
+                    return hold,drive*(1-ease((r-.01-delay)/.81))
+                draw,snap = pulse(.05)
+                recoil = sin(tau*max(0,r))*(1-ease(r)) if cast else 0
+                beat = (2 if gait else 1)*w
+                alive = 1-death
+                pain = (smooth(0,.27)*(1-smooth(.29,1))) if name=='Hit' else 0
+                rear = smooth(0,.24)*(1-smooth(.28,.59)) if name=='Death' else 0
+                sink = smooth(.32,.99) if name=='Death' else 0
+                pose('Burrow',up=-9.5*sink)
                 for j in range(6):
-                    pose('Coil'+str(j),.52*sin(w-j*.5)-1.9*draw+(-1 if nova else 3)*snap,
-                         (1+gait)*sin(w-.45*j),hit*1.6)
-                pose('Cranium',-9*draw+8*snap-7*hit,4*sin(w))
-                pose('Solar vortex',0,360*t*(2 if cast else 1))
-                gape = 2*sin(w)+13*draw+6*snap
-                pose('Maxilla',-gape)
-                pose('Mandible',gape)
-                for s,side in [(-1,'L'),(1,'R')]:
-                    pose('Sickle.'+side,0,s*9*snap,s*(14*draw-8*snap+3*sin(w)))
-                    pose('Pennant.'+side,11*sin(w+s)-23*snap,0,9*sin(w))
+                    hold,drive = pulse(j*.017)
+                    wave = w-.89*j
+                    lean = (-2.65 if nova else -1.65)*hold+(3.8 if nova else 2.45)*drive
+                    pose('Coil'+str(j),lean+.64*recoil+.78*sin(beat-.71*j)*alive-2*rear+3.1*death,
+                         (1+gait)*sin(w-.47*j)*alive+hold*(2 if nova else -1.7)+pain*1.7,
+                         (1+1.7*gait)*sin(wave)*alive+hold*3.1*sin(j*.81)+2.1*death,
+                         up=.018*sin(beat-.48*j)*alive+.048*hold-.036*drive)
+                pose('Cranium',-11*draw+(18 if nova else 4)*snap-11*recoil-9*pain-23*rear+27*death,
+                     4*sin(w)*alive-6*pain-6*draw+8*death,3*sin(w-.9)+5*draw-8*recoil,
+                     forward=.23*snap-.18*pain)
+                # Integer turns close each loop exactly. Accelerate before ejection.
+                pose('Solar vortex',0,360*(t+cue(.31,.91)+cue(.65,1.08)))
+                gape = 1.8*sin(beat)+14*draw+6*cue(.58,.75)*(1-ease(r))-.7*snap+8*rear-3*pain
+                pose('Maxilla',-.56*gape)
+                pose('Mandible',gape+2.6*recoil)
+                pose('Diadem',-7*draw+9*recoil,up=.034*sin(beat)+.12*draw)
+                pose('Nuchal shield',-6*draw+6*snap)
+                for s,side in [(1,'L'),(-1,'R')]:
+                    flare = (22 if nova else 12)*draw-10*snap+3*sin(w+.36*s)
+                    pose('Sickle.'+side,3*recoil,s*(14*snap-8*draw),s*(flare-31*death-4*pain))
+                    pose('Clasp.'+side,-8*sin(beat+.4*s)-13*recoil,0,-s*.54*flare)
+                    for j,part in enumerate(('Pennant.','PennantMid.','PennantTip.')):
+                        hold,drive = pulse(.04+.092*j)
+                        lag = w+.7*s-.97*j
+                        pose(part+side,(9+3*j)*sin(2*lag)-8*gait+10*hold-19*drive,
+                             8*sin(lag),s*(7*sin(lag)-11*hold+9*drive))
         track = rig.animation_data.nla_tracks.new()
         track.name = name
         track.strips.new(name,0,act)
         track.mute = name!='Idle'
         act.use_fake_user = True
         rig.animation_data.action = None
-    scene.frame_start,scene.frame_end = 0,96
+    scene.frame_start,scene.frame_end = 0,lengths['Idle']
     scene.frame_set(0)

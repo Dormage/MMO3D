@@ -27,6 +27,7 @@ public final class MovementDispatcher implements CommandDispatcher, TickListener
         InventoryService inventory;
         Battle.Hero hero,original;
         Location home;
+        String homeRegion,npcPacket;
         Arena.Match match;
         boolean viewing;
         String savedCombat;
@@ -60,9 +61,17 @@ public final class MovementDispatcher implements CommandDispatcher, TickListener
     public MovementDispatcher(GameLoop loop, World world, PlayerStore store) {
         this.loop = loop;
         this.world = world;
-        populations = MonsterPopulation.load(world);
+        populations = MonsterPopulation.load(world,java.nio.file.Path.of("world-edits"));
         for(String region:Regions.ALL) battles.put(region,new Battle(world,region,populations.get(region)));
+        try {
+            for(var entry:populations.entrySet()) {
+                var directory=java.nio.file.Path.of("world-edits");
+                battles.get(entry.getKey()).gathering.enableEditor(directory,entry.getValue());
+                world.enableNpcs(entry.getKey(),directory);
+            }
+        } catch(java.io.IOException e) { throw new java.io.UncheckedIOException(e); }
         this.store = store;
+        battles.get("dragon_lair").raid.attach(store);
         arena=new Arena(this,world,store,sessions.values(),battles);
     }
 
@@ -593,6 +602,38 @@ public final class MovementDispatcher implements CommandDispatcher, TickListener
 
     public List<Map<String,Object>> dashboardPlayers() { return dashboardPlayers; }
     public List<Map<String,Object>> dashboardMonsters() { return dashboardMonsters; }
+    public List<String> editorRegions() {
+        return Regions.ALL.stream().filter(populations::containsKey).toList();
+    }
+    public Map<String,Object> editorMap(String region) {
+        var map=world.map(region);
+        var population=populations.get(region);
+        var resources=battles.get(region).gathering;
+        var cells=map.walkableSurfaces().stream()
+                .map(p->new int[]{p.x(),p.y(),p.height(),population.permitsSpawn(p)?1:resources.originalSite(p)?2:0}).toList();
+        var names=new TreeMap<String,String>();
+        Battle.MODELS.forEach((key,model)->names.put(key,model.get("name").getAsString()));
+        return Map.of("monsterNames",names,"region",region, "step",map.cellMillimetres(), "cells",cells,
+                "layout",population.editorLayout(),"resources",resources.editorLayout(),"npcs",world.npcs(region).editor());
+    }
+
+    public Map<String,Object> saveNpcs(String region,NpcLayout.Draft draft) throws java.io.IOException {
+        return world.npcs(region).save(draft);
+    }
+
+    public Map<String,Object> saveResources(String region,com.google.gson.JsonObject body) throws java.io.IOException {
+        return battles.get(region).gathering.saveLayout(InventoryService.JSON.fromJson(body,Gathering.Layout.class));
+    }
+
+    public Map<String,Object> saveEditor(String region,MonsterPopulation.Layout layout) throws java.io.IOException {
+        return populations.get(region).saveLayout(layout);
+    }
+
+    private volatile Map<String,Map<String,Object>> editorLive=Map.of();
+    public Map<String,Object> editorLive(String region) {
+        return editorLive.getOrDefault(region,Map.of("tick",0,"actors",List.of()));
+    }
+
     public long dashboardTick() { return dashboardTick; }
     public Map<String,Object> dashboardLiveCharacter(int id) { return dashboardLiveCharacters.get(id); }
 
@@ -624,6 +665,23 @@ public final class MovementDispatcher implements CommandDispatcher, TickListener
             row.put("x",p.x()/1000.0); row.put("z",p.y()/1000.0); row.put("height",p.height()/1000.0);
             row.put("target",mob.target()); monsters.add(row);
         }
+        var frames=new HashMap<String,Map<String,Object>>();
+        for(String region:populations.keySet()) {
+            var actors=new ArrayList<Map<String,Object>>();
+            for(var p:players) if(region.equals(p.get("region")))
+                actors.add(Map.of("kind","player","id",p.get("character_id"),"name",p.get("name"),
+                        "x",p.get("x"),"z",p.get("z"),"height",p.get("height")));
+            for(var m:monsters) if(region.equals(m.get("region")))
+                actors.add(Map.of("kind","monster","id",m.get("entity_id"),"species",m.get("species"),
+                        "x",m.get("x"),"z",m.get("z"),"height",m.get("height"),"target",m.get("target")));
+            for(var n:battles.get(region).gathering.nodes) if(n.hp>0) {
+                var p=n.point();
+                actors.add(Map.of("kind","resource","id",n.id,"species",n.kind,"hp",n.hp,
+                        "x",p.x()/1000.,"z",p.y()/1000.,"height",p.height()/1000.));
+            }
+            frames.put(region,Map.of("tick",tick,"actors",List.copyOf(actors)));
+        }
+        editorLive=frames;
         dashboardPlayers=List.copyOf(players);
         dashboardMonsters=List.copyOf(monsters);
         dashboardLiveCharacters=Map.copyOf(characters);
@@ -685,9 +743,11 @@ public final class MovementDispatcher implements CommandDispatcher, TickListener
             for(var s:sessions.values()) if(!s.transferring && s.hero.hp>0 && s.hero.count("stealth")==0 && entry.getKey().equals(s.region))
                 players.add(world.snapshot(s.id));
             entry.getValue().advance(tick,players);
+            if(tick%Battle.STEP_TICKS==0 && battles.get(entry.getKey()).heroes.isEmpty())
+                battles.get(entry.getKey()).gathering.respawn(tick);
         }
         if(tick%Battle.STEP_TICKS==0) for(var battle:battles.values())
-            if(!battle.heroes.isEmpty()) battle.step(tick);
+            if(!battle.heroes.isEmpty() || battle.region.equals("dragon_lair") && battle.population!=null) battle.step(tick);
         arena.after(tick);
         if (tick % 5 != 0 || sessions.isEmpty()) return;
         var updates=new HashMap<String,byte[]>();
@@ -710,6 +770,14 @@ public final class MovementDispatcher implements CommandDispatcher, TickListener
             }
             try {
                 s.connection.send(Packet.create(s.ack, MessageType.ENTER_WORLD_SNAPSHOT, data.array()));
+                var layout=world.npcs(s.region);
+                if(layout!=null) {
+                    var packet=layout.packet();
+                    if(s.initial || !packet.equals(s.npcPacket)) {
+                        json(s,MessageType.NPC_LAYOUT,packet);
+                        s.npcPacket=packet;
+                    }
+                }
                 if (populations.containsKey(s.region) && (tick%10==0 || s.initial)) {
                     var shared=updates.computeIfAbsent(s.region,r->monsters(tick,populations.get(r)));
                     s.connection.send(Packet.create(s.ack,MessageType.MONSTER_SNAPSHOT,shared));

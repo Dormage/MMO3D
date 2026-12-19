@@ -38,7 +38,10 @@ func _home() -> void:
 		var has_boss_route := false
 		for region in RegionState.regions:
 			if (region.id == "town") != home:
-				# The black dragon lair is offline-scoped until the server knows it.
+				# Review-only inspection maps launch from the command line; they
+				# must not leak into the player-facing teleporter list.
+				if region.get("review", false):
+					continue
 				if client.remote and region.get("online", true) == false:
 					continue
 				var label := String(region.name)
@@ -51,11 +54,11 @@ func _home() -> void:
 		if not client.ground.is_empty():
 			prompt += "\nDrops stay here until they expire." if client.remote else "\nUncollected drops disappear when you leave."
 		if home and has_boss_route:
-			prompt += "\n\nBeware: the Black Dragon Lair is the final boss trial."
-		if here == "dragon_lair":
+			prompt += "\n\nThe Black Dragon’s ward requires 10 living attackers. Once the fight begins, even the portal room is dangerous." if client.remote else "\n\nVisit the Black Dragon Lair online to fight the final boss."
+		if here in ["dragon_lair", "dragon_lair_review"]:
 			prompt = "The portal hums with cold light. Return to Walled Town?"
 		var speaker := "Teleporter" if home else "Fairy Brenda"
-		if here == "dragon_lair":
+		if here in ["dragon_lair", "dragon_lair_review"]:
 			speaker = "Obsidian Portal"
 		present(speaker,prompt,choices)
 	elif station == Goods.GUIDE:
@@ -145,7 +148,7 @@ func _choice(id: String) -> void:
 		"leave": return
 		"newbie_guide_page_2":
 			page = id
-			present("Newbie Guide","Welcome to Walled Town. Look for the Hunter south of the square, between the bank and the crafting bench. Press Q to check your quests.\n\nAsk the Teleporter southeast of the square for Pines to find Eclipse Seraph, or Flying Islands for the crystal golems. Fairy Brenda can bring you home.",[
+			present("Newbie Guide","Look for the Hunter to begin your first hunt. Press Q to check your quests.\n\nAsk the Walled Town Teleporter for Pines to find Eclipse Seraph, or Flying Islands for the crystal golems. Fairy Brenda can bring you home.",[
 				{"id":"leave","text":"Thanks!"}])
 		"quest_accept","quest_complete":
 			var accepting := id == "quest_accept"

@@ -100,8 +100,8 @@ def feather(p,q,w,c):
     tube([a,a.lerp(b,.38),a.lerp(b,.77),b],[(w*.4,.04),(w,.085),(w*.65,.05),(.005,.005)],c,5,(0,1,0))
 
 
-def export(animate, extra_clips=()):
-    global rig,frame,t,act
+def export(animate, extra_clips=(), *, clip_lengths=None, export_tangents=False):
+    global rig,frame,t,act,clip
     mesh=bpy.data.meshes.new(key.title())
     mesh.from_pydata(verts,[],faces)
     obj=bpy.data.objects.new(key+" shell",mesh)
@@ -142,7 +142,10 @@ def export(animate, extra_clips=()):
     bpy.ops.object.mode_set(mode='OBJECT')
     rig.animation_data_create()
     for name,length in [('Idle',96),('Walk',40),('Run',26),('Attack',36),('Hit',14),('Death',54),*extra_clips]:
+        if clip_lengths:
+            length=clip_lengths.get(name,length)
         act=bpy.data.actions.new(name)
+        clip=name
         rig.animation_data.action=act
         for frame in range(length+1):
             t=frame/length
@@ -162,13 +165,17 @@ def export(animate, extra_clips=()):
         act.use_fake_user=True
         rig.animation_data.action=None
     scene.frame_start=0
-    scene.frame_end=96
+    scene.frame_end=clip_lengths.get('Idle',96) if clip_lengths else 96
     scene.frame_set(0)
+    tangent_options = {'export_tangents': True} if export_tangents else {}
     bpy.ops.export_scene.gltf(filepath=str(out),export_format='GLB',use_active_scene=True,
         export_animation_mode='NLA_TRACKS',export_anim_single_armature=False,export_force_sampling=True,
-        export_frame_range=False,export_optimize_animation_size=True)
+        export_frame_range=False,export_optimize_animation_size=True,**tangent_options)
+    mesh.calc_loop_triangles()
     result=dict(triangles=len(mesh.loop_triangles),bones=len(joints),size=out.stat().st_size)
     bpy.data.libraries.write(str(art/(key+'.blend')),{scene},fake_user=True,compress=True)
+    return result
+
 
 def pose(name,x=0,y=0,z=0,up=0,forward=0):
     b=rig.pose.bones[name]

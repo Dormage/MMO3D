@@ -1,9 +1,10 @@
 # Black Dragon v2 — review asset
 
-**Status:** review-only. The game and lair still load the v1 dragon; nothing in
-`assets/models/monsters/black_dragon.glb`, the lair, or the game scripts was
-overwritten. This revision is in the user's running Blender instance as the
-scene **Black Dragon v2 Review**.
+**Status:** review-only. The production boss map still loads the v1 dragon
+(`assets/models/monsters/black_dragon.glb`); `black_dragon_v2.glb` and the three
+whelps are loaded only by the separate `dragon_lair_review` map. That map uses
+the enlarged ~70 m lair with its safe vestibule. This revision is also in the
+user's running Blender instance as the scene **Black Dragon v2 Review**.
 
 ![Black Dragon v2, full body](../art/black_dragon/v2/renders/BD2_review_full.png)
 
@@ -60,12 +61,13 @@ the helper deletion; the source UV islands are density-rescaled per material.
 - **Not present:** IK controls, toes/claw controls, tongue, separate eye bones,
   facial controls. The source rig has no such bones.
 
-### Source demo actions
+### Demo and skill actions
 
-The five clips come from the source asset and are preview/demo material, not
-the final boss animation set. They live in the Action Editor and on (muted)
-NLA tracks; the active action is `BD2_Idle` at frame 0. Scene fps is 24, and the
-review scene range is 0–96.
+Eight clips are present. The first five come from the source asset; `BD2_Breath`,
+`BD2_Takeoff` and `BD2_Land` are local derivations authored for the skill pass.
+They are preview/demo material, not the final boss animation set. They live in
+the Action Editor and on (muted) NLA tracks; the active action is `BD2_Idle` at
+frame 0. Scene fps is 24, and the review scene range is 0–96.
 
 | Action | Frame range |
 |---|---|
@@ -74,6 +76,28 @@ review scene range is 0–96.
 | `BD2_Roar` | 0–62.4 |
 | `BD2_Attack` | 0–33.6 |
 | `BD2_Fly` | 0–28.8 |
+| `BD2_Breath` | 0–52.8 |
+| `BD2_Takeoff` | 0–43.0 |
+| `BD2_Land` | 0–53.0 |
+
+`BD2_Breath` is a 2.2 s (52.8 frame at 24 fps) derivation of `BD2_Attack` made by
+`tools/author_dragon_skill_clips.py`: the attack is time-stretched, the jaw is
+held open from 0.08 to 0.24 of the take and released over 0.73–0.91. It is the
+animation behind the review-map adult `breath` skill.
+
+`BD2_Takeoff` (43 frames / 1.792 s) and `BD2_Land` (53 frames / 2.208 s) are also
+local, built by `tools/author_dragon_skill_clips.py` from the Idle and Fly poses.
+Takeoff starts on Idle frame 0, spreads and beats the wings, and lifts the Root
+bone from ground level to the Fly-loop altitude. Land starts on Fly frame 0,
+flaps while lowering the Root bone, touches down and settles into the existing
+raised-wing Idle. `BD2_Fly` itself was not edited. Both transitions key every
+bone rotation, so they are deterministic across the source clips' slightly
+different channel coverage.
+
+The showcase uses `Attack` for `rend`, `Roar` for `cataclysm`/`nova`, and the
+`Takeoff` → `Fly` → `Land` sequence for `wingstorm`; the elemental VFX layer
+lives in `scripts/dragon_skill_fx.gd` and the `--dragon-skills` review mode. See
+[the lair skill notes](dragon_lair.md#dragon-skill-showcase-review-map).
 
 To inspect one clip, pick it in the Action Editor. All NLA tracks are muted;
 unmute one only if you want to audition it through the NLA.
@@ -139,6 +163,11 @@ Automated checks were run against the final blend:
     not a bake-ready layout.
   - **8,790 duplicate vertices:** hard-edge/UV-seam splits from the glTF source;
     not merged, to preserve split normals and UVs.
+- **Post-animation re-run:** the same gate on the saved blend
+  (`_runtime/qa_skill_adult.log`) reproduced exactly these mesh exceptions; no
+  geometry or rig data changed when the Breath, Takeoff and Land clips were
+  authored. A repeated rig check (`_runtime/rig_skill_adult.log`) is **pass**
+  with the same two inherited warnings.
 - **Multi-angle QA review sheet:** [qa_solid.png](../art/black_dragon/v2/renders/qa_solid.png).
 - **Beauty stills:** [full body](../art/black_dragon/v2/renders/BD2_review_full.png),
   [head and neck](../art/black_dragon/v2/renders/BD2_review_head.png).
@@ -169,12 +198,24 @@ scene (v1) and the original `Scene` were preserved.
 ## Out of scope / next actions after approval
 
 - Final boss animation set (the user asked to defer this until the model and rig
-  are reviewed). The five `BD2_*` clips are source demos only.
+  are reviewed). The five source clips remain demos; the local `BD2_Breath`,
+  `BD2_Takeoff`, `BD2_Land` and the skill FX showcase are presentation material,
+  not a combat animation set.
 - Adding IK/control bones, toes, tongue/eye bones or facial rigging, if wanted.
 - Folded-wing reference idle / heavier proportion pass, if wanted.
-- Game integration: replace `assets/models/monsters/black_dragon.glb`, rebuild
-  the lair, update screenshots/docs and rerun Godot graphical tests only after
-  approval. The game currently remains on v1.
+- Production game integration: replace `assets/models/monsters/black_dragon.glb`,
+  rebuild the lair, update screenshots/docs and rerun Godot graphical tests only
+  after approval. The shipped `dragon_lair` map currently remains on v1.
+- Review integration is in place: `assets/models/monsters/black_dragon_v2.glb`
+  is exported and the separate `dragon_lair_review` map loads it at 2.5x. By
+  default it starts on `BD2_Idle`, then patrols a 9 m circle at 0.9 m/s on
+  `BD2_Walk`, with no aggro, collision body or attack state. The same map mounts
+  the three walking whelps; see [the brood review](../art/dragon_lair/ingame_review_v2.png)
+  and `docs/black_dragon_brood.md`. Run
+  `./run_game.sh --region=dragon_lair_review --free-camera`. Adding
+  `--dragon-skills` (or one `--dragon-skill=adult:<skill>`) swaps the walking
+  inspection for the presentation-only skill showcase; it is still not combat.
+  This does not promote the model to the production boss map.
 
 ## Files
 
@@ -183,11 +224,20 @@ scene (v1) and the original `Scene` were preserved.
 - Source GLB and original maps: `art/black_dragon/v2/source/`
 - Attribution: `art/black_dragon/v2/CREDITS.txt`
 - Renders: `art/black_dragon/v2/renders/` (final stills + QA solid sheet)
+- Game export: `assets/models/monsters/black_dragon_v2.glb` (89,142 tris; 8
+  `BD2_*` clips; 31,703,040 bytes / 30,960 KB; armature root carries the 2.5x
+  review scale).
+- Review map: `scenes/region_dragon_lair_review.tscn`, registered as
+  `dragon_lair_review` in `data/regions.json`.
 - Build script: `tools/build_black_dragon_v2.py`
+- Skill clip authoring: `tools/author_dragon_skill_clips.py` (shares
+  `tools/dragon_skill_clips.py`); log `_runtime/author_dragon_skill_clips.log`
 - Texture preparation: `tools/prepare_black_dragon_v2_textures.py`
 - Review render script: `tools/render_black_dragon_v2_review.py`
 - QA/rig logs: `_dragon_lair/` (`qa_v2_game.log`, `qa_v2_render.log`,
-  `rig_check_v2.log`)
+  `rig_check_v2.log`); flight-pass mesh QA `_runtime/qa_flight_adult.log`; the
+  exported seam check is described in the
+  [lair skill notes](dragon_lair.md#dragon-skill-showcase-review-map)
 - The source upscaler used for provenance: `_dragon_lair/upscale_textures.py`
 
 ## Reproduction

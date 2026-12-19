@@ -20,7 +20,21 @@ public final class KharozTest {
             var store=new PlayerStore(dir.resolve("boss.sqlite"));
             var map=NavigationMap.load(Path.of("maps",region+".nav"));
             var world=new World(Map.of(region,map));
-            var pop=MonsterPopulation.load(world).get(region);
+            // Keep random nearby packs out of the two-player seal test. Exercise
+            // the editor's zero-count setting against an isolated override.
+            var pop=MonsterPopulation.load(world,dir).get(region);
+            var layout=pop.editorLayout();
+            @SuppressWarnings("unchecked")
+            var settings=(Map<String,MonsterPopulation.Settings>)layout.get("settings");
+            settings.replaceAll((key,g)->key.equals(species)?g:
+                    new MonsterPopulation.Settings(0,g.aggro(),g.wander(),g.respawnSeconds()));
+            var sites=new HashMap<String,List<double[]>>();
+            for(var p:pop.spawnSites()) sites.computeIfAbsent(p.species(),k->new ArrayList<>()).add(new double[]{p.x(),p.z()});
+            var points=new HashMap<String,double[][]>();
+            sites.forEach((name,list)->points.put(name,list.toArray(double[][]::new)));
+            pop.saveLayout(new MonsterPopulation.Layout((String)layout.get("revision"),points,Map.of(),settings));
+            pop.advance(0,List.of());
+            check(pop.snapshot().size()==1,"Expected only the boss");
             var battle=new Battle(world,region,pop);
             battle.step(0);
             var boss=battle.mobs.values().stream().filter(m->m.species.equals(species)).findFirst().orElseThrow();
@@ -42,9 +56,12 @@ public final class KharozTest {
             battle.hit(players.getLast(),boss,99999,false);
             check(boss.wardOwner==solo.id && boss.hp==boss.original*2/3,"Solo or periodic damage bypass");
             for(var h:players)
+                check(h.message.toLowerCase(Locale.ROOT).contains(species),"Wrong seal target: "+h.message);
+            for(var h:players)
                 check(battle.frame(h).monsters().get(boss.id).effects().get(effect).end==650,"Shared ward");
             battle.step(700);
             check(boss.wardOwner==0 && boss.hp==boss.original,"Failed ward reset");
+            check(solo.message.toLowerCase(Locale.ROOT).contains(species),"Wrong seal reset: "+solo.message);
             int seals=0;
             var attacks=new HashSet<String>();
             for(int tick=701;tick<=18700 && boss.hp>0;tick++) {

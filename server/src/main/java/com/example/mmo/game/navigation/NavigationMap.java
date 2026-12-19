@@ -230,7 +230,14 @@ public final class NavigationMap {
     }
 
     /** Only cells in the player's connected component qualify for spawn pools. */
-    public List<Point> reachableGround() {
+    public List<Point> reachableGround() { return connectedGround(true); }
+
+    public int cellMillimetres() { return STEP; }
+
+    /** Include narrow paths and every reachable bridge level for the map inspector. */
+    public List<Point> walkableSurfaces() { return connectedGround(false); }
+
+    private List<Point> connectedGround(boolean requireSpawnClearance) {
         int start = nearest(spawn,750,500);
         var cells = new ArrayList<Point>();
         var seen = new BitSet(size());
@@ -249,7 +256,7 @@ public final class NavigationMap {
                     seen.set(next);
                 }
             }
-            if (clear && uniqueSurface(p.horizontal()) == id) cells.add(p);
+            if (!requireSpawnClearance || (clear && uniqueSurface(p.horizontal()) == id)) cells.add(p);
         }
         return cells;
     }

@@ -48,6 +48,46 @@ public final class GatheringTest {
                 throw new AssertionError("Private item can enter a player bag");
             } catch(IllegalArgumentException expected) {}
             var field=b.gathering;
+            var terrain=MonsterPopulation.load(world).get("island");
+            field.enableEditor(dir,terrain);
+            var locations=new HashMap<String,double[][]>();
+            for(var kind:Gathering.KINDS) {
+                var pool=field.nodes.stream().filter(n->n.kind.equals(kind)).findFirst().orElseThrow().sites;
+                locations.put(kind,pool.stream().map(p->new double[]{p.x()/1000.,p.y()/1000.}).toArray(double[][]::new));
+            }
+            var rev=(String)field.editorLayout().get("revision");
+            var tuned=Map.of("ore",new Gathering.Settings(7,8),"wood",new Gathering.Settings(5,13));
+            var wood=locations.get("wood");
+            locations.put("wood",Arrays.copyOf(wood,4));
+            try {
+                field.saveLayout(new Gathering.Layout(rev,locations,tuned));
+                throw new AssertionError("Too few points accepted");
+            } catch(IllegalArgumentException expected) { check(expected.getMessage().contains("spawn point"),"Capacity validation"); }
+            locations.put("wood",Arrays.copyOf(wood,5));
+            field.saveLayout(new Gathering.Layout(rev,locations,tuned));
+            field.respawn(0);
+            var tree=field.nodes.stream().filter(n->n.kind.equals("wood")).findFirst().orElseThrow();
+            int previousSite=tree.site;
+            tree.hp=0; tree.due=100;
+            field.respawn(99);
+            check(tree.hp==0,"Early tree respawn");
+            field.respawn(100);
+            check(tree.hp==10 && tree.site==previousSite,"Only free tree point");
+            rev=(String)field.editorLayout().get("revision");
+            locations.put("wood",Arrays.copyOf(wood,12));
+            var draft=new Gathering.Layout(rev,locations,tuned);
+            field.saveLayout(draft);
+            field.respawn(0);
+            check(field.nodes.size()==12,"Live resource counts");
+            var reload=new Gathering(world,"island",new Random(8));
+            reload.enableEditor(dir,terrain);
+            check(reload.nodes.size()==12 && reload.editorLayout().get("settings").equals(tuned),"Resource reload");
+            check(reload.nodes.stream().filter(n->n.kind.equals("wood")).allMatch(n->n.sites.size()==12 &&
+                    n.cooldown==13*GameLoop.TICKS_PER_SECOND),"Wood settings");
+            try {
+                field.saveLayout(draft);
+                throw new AssertionError("Stale resource edit accepted");
+            } catch(IllegalArgumentException expected) { check(expected.getMessage().contains("Reload"),"Revision validation"); }
             var node=field.nodes.stream().filter(n->n.kind.equals("ore")).findFirst().orElseThrow();
             int handle=node.id, site=node.site;
             world.restore(id,"island",new MovementState.Location(node.point(),node.point(),0));
@@ -76,12 +116,37 @@ public final class GatheringTest {
             }
             var drops=state(new InventoryService(id,world,store)).drops;
             check(drops.size()==1 && drops.values().iterator().next().item().key().equals("ore"),"persistent ore");
+            check(node.due==193+9*120+8*GameLoop.TICKS_PER_SECOND,"Custom ore cooldown");
             b.step(node.due-1);
             check(node.hp==0,"early respawn");
             b.step(node.due);
             check(node.hp==10 && node.id!=handle && node.site!=site,"fresh site");
             field.request(b,h,handle);
             check(h.work==null,"stale node");
+            var box=new double[][]{{-400,-400},{400,-400},{400,400},{-400,400}};
+            var zones=List.of(new SpawnArea(1,"wood",box,new int[]{0,1,2},1),
+                              new SpawnArea(2,"wood",box,new int[]{3,4,5},2));
+            var revision=(String)field.editorLayout().get("revision");
+            try {
+                field.saveLayout(new Gathering.Layout(revision,locations,tuned,List.of(zones.getFirst(),
+                        new SpawnArea(2,"wood",box,new int[]{2,3},1))));
+                throw new AssertionError("Double assignment accepted");
+            } catch(IllegalArgumentException expected) {check(expected.getMessage().contains("one polygon"),"Duplicate validation");}
+            field.saveLayout(new Gathering.Layout(revision,locations,tuned,zones));
+            field.respawn(0);
+            var restored=new Gathering(world,"island",new Random(7));
+            restored.enableEditor(dir,terrain);
+            for(var f:List.of(field,restored)) {
+                for(var zone:zones) {
+                    var trees=f.nodes.stream().filter(n->n.areaId==zone.id()).toList();
+                    check(trees.size()==zone.count(),"Resource polygon limit");
+                    for(var t:trees) { t.hp=0; t.due=100; }
+                    f.respawn(100);
+                    for(var t:trees) check(t.hp==10 && Arrays.stream(zone.indices()).anyMatch(i->
+                            t.point().x()==Math.round(wood[i][0]*1000) && t.point().y()==Math.round(wood[i][1]*1000)),
+                            "Tree respawn escaped its polygon");
+                }
+            }
             System.out.println("Monster kits, tool checks, cancel, ten contacts, saved loot and respawn passed");
         } finally {
             try(var paths=Files.list(dir)) {

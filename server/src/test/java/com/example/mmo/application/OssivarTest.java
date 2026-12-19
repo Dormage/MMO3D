@@ -8,9 +8,11 @@ import java.util.*;
 import static com.example.mmo.application.BattleTest.check;
 
 public final class OssivarTest {
-    public static void equip(PlayerStore store,int id,String weapon) throws Exception {
+    public static void equip(PlayerStore store,int id,String weapon,String... accessories) throws Exception {
         var bag=new InventoryService.Bag();
-        for(String key:List.of(weapon,"plate_helmet","plate_chestplate","leather_pants","plate_boots")) {
+        var gear=new ArrayList<>(List.of(weapon,"plate_helmet","plate_chestplate","leather_pants","plate_boots"));
+        gear.addAll(List.of(accessories));
+        for(String key:gear) {
             var slot=InventoryService.GEAR.getAsJsonObject(key).get("slot").getAsString();
             bag.slots.put(slot,bag.mint(key,6,1));
         }

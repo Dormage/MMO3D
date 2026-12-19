@@ -4,9 +4,18 @@ uniform int kind;
 uniform bool cutaway;
 uniform sampler2D grain : filter_linear_mipmap,repeat_enable;
 varying vec3 w;
+varying float court_screen;
 
 void vertex() {
 	w=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
+	court_screen=0.;
+	if(kind==2 && cutaway) {
+		// In the Hollow Court keep the overhead ribs out of Ossivar's
+		// damage warning. Preserve the far arch and the free-camera view.
+		vec3 court=(VIEW_MATRIX*vec4(83.,4.,-57.,1.)).xyz;
+		float depth=(VIEW_MATRIX*vec4(w,1.)).z;
+		court_screen=(1.-smoothstep(8.5,13.,length(court.xy)))*smoothstep(-2.,.5,depth-court.z);
+	}
 	if(kind==0) {
 		// The original reed bed intersects the narrow western approach.
 		if (w.x> -27. && w.x< -13. && w.z> -1. && w.z<11.) {
@@ -43,7 +52,7 @@ void fragment() {
 			// Leave the floor, altar and sockets intact under the follow camera.
 			if(cutaway && w.y>4.) {
 				vec2 d=(SCREEN_UV-.5)*vec2(1.37,1.);
-				float fade=(1.-smoothstep(.19,.42,length(d)))*smoothstep(4.,6.,w.y);
+				float fade=(1.-smoothstep(.19,.42,length(d)-.24*court_screen))*smoothstep(4.,6.,w.y);
 				if(fract(dot(floor(FRAGCOORD.xy),vec2(.75488,.56984))) < fade) discard;
 			}
 			// Old bone, wet slate and turquoise skull lamps at the Hollow Court.

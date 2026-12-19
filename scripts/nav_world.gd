@@ -431,6 +431,14 @@ func _collect_solid_footprints(map: Node3D) -> void:
 					continue
 				if absf(nrm.y / nl) > 0.55:
 					continue
+				# The lair's 35 m vault is overhead, not an obstacle at ankle
+				# height.  The coarse 2D pass projects ceilings and door lintels
+				# straight down; that cut the safe-room doorway and the south
+				# fringe of the arena out of the navmesh.  Only faces that reach
+				# a walking agent's height can block a walking agent.
+				if cache_id.begins_with("dragon_lair") and ymin > 2.25:
+					skipped += 1
+					continue
 				var minx := minf(a.x, minf(b.x, c2.x))
 				var maxx := maxf(a.x, maxf(b.x, c2.x))
 				var minz := minf(a.z, minf(b.z, c2.z))

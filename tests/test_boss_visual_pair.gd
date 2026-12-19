@@ -49,8 +49,21 @@ func run() -> void:
 			var state := ""
 			if mob.strike and mob.strike.sealed:
 				state="ward"
-				if subject=="veyl" and mob.strike.tether and mob.strike.tether.visible:
-					state="tether"
+				if subject in ["kharoz","veyl","vorrakh"]:
+					var name := "blood_contract" if subject=="veyl" else "sun_seal"
+					var seal:Dictionary = frame.monsters[str(id)].effects[name]
+					var left:float = mob.strike.ward.material_override.get_shader_parameter("remaining")
+					if not is_equal_approx(left,(seal.end-frame.tick)/650.):
+						return fail(name+" countdown")
+					if subject=="veyl":
+						var chain = mob.strike.tether
+						if not chain or not chain.visible or chain.holder!=battle._hero(first,int(seal.source)):
+							return fail("Blood Contract attached to the wrong player")
+						if not is_equal_approx(chain.remaining,left):
+							return fail("Blood Contract chain out of phase")
+						state="tether"
+			elif subject=="veyl" and mob.strike.tether and mob.strike.tether.visible:
+				return fail("Lingering Blood Contract")
 			for key in frame.heroes:
 				var body = battle._hero(first,int(key))
 				if body and body.has_node("BonePrison"): state="prison"+key
@@ -72,9 +85,10 @@ func run() -> void:
 			if hit: impact_seen[fx.impact]=true
 			if int(first.clock/5)!=gate:
 				gate=int(first.clock/5)
-				if subject in ["prismarch","azure_dragon"]:
+				if subject in ["prismarch","azure_dragon","eclipse_seraph","ossivar","kharoz","veyl","vorrakh","vesperion"]:
 					var effect = fx.spell_fx
-					var batch:MultiMesh = effect.gems if subject=="prismarch" else effect.bolts
+					var batch:MultiMesh = effect.get({"prismarch":"gems","azure_dragon":"bolts",
+						"eclipse_seraph":"blades","ossivar":"ribs","kharoz":"pillars","veyl":"coins","vorrakh":"fangs","vesperion":"bells"}[subject])
 					print("FIELD ",JSON.stringify([fx.impact,first.clock,hit,role,
 						batch.visible_instance_count,effect.field.get_shader_parameter("charge"),
 						effect.field.get_shader_parameter("age"),fx.seal.scale.x]))

@@ -560,9 +560,9 @@ def main() -> None:
     adult_scene = bpy.context.scene
     adult_mesh = bpy.data.objects["Black Dragon v2"]
     adult_arm = bpy.data.objects["Black Dragon v2 Rig"]
-    adult_actions = [a for a in bpy.data.actions if a.name.startswith("BD2_") and a.name[4:] in {"Attack", "Fly", "Idle", "Roar", "Walk"}]
-    if len(adult_actions) != 5:
-        raise RuntimeError(f"Expected 5 adult actions, found {[a.name for a in adult_actions]}")
+    adult_actions = [a for a in bpy.data.actions if a.name.startswith("BD2_") and a.name[4:] in {"Attack", "Breath", "Fly", "Idle", "Land", "Roar", "Takeoff", "Walk"}]
+    if len(adult_actions) != 8:
+        raise RuntimeError(f"Expected 8 adult actions, found {[a.name for a in adult_actions]}")
 
     brood_scene = bpy.data.scenes.new("Elemental Brood Review")
     bpy.context.window.scene = brood_scene

@@ -3,39 +3,46 @@
   "blend": "art/dragon_lair/DragonLair.blend",
   "glb": "assets/worlds/dragon_lair/dragon_lair.glb",
   "dimensions_m": {
-    "x": 50.0,
-    "y": 50.0,
-    "z": 30.5
+    "x": 80.0,
+    "y": 83.5,
+    "z": 36.41
   },
   "bbox_min": [
-    -25.0,
-    -25.0,
-    -0.8
+    -40.0,
+    -47.0,
+    -1.11
   ],
   "bbox_max": [
-    25.0,
-    25.0,
-    29.7
+    40.0,
+    36.5,
+    35.3
   ],
-  "triangles": 32666,
+  "triangles": 75085,
   "objects": {
     "SM_Ground": {
-      "verts": 4225,
-      "tris": 8192,
+      "verts": 10573,
+      "tris": 20736,
       "materials": [
         "Lair_Floor"
       ]
     },
+    "SM_SafeFloor": {
+      "verts": 551,
+      "tris": 1008,
+      "materials": [
+        "Lair_FloorRoom"
+      ]
+    },
     "SM_Cave": {
-      "verts": 3001,
-      "tris": 5880,
+      "verts": 4640,
+      "tris": 9094,
       "materials": [
         "Lair_Rock"
       ]
     },
     "SM_Portal": {
-      "verts": 1008,
-      "tris": 1896,
+      "verts": 1136,
+      "tris": 2088,
       "materials": [
         "Lair_Obsidian",
         "Lair_GlyphViolet",
@@ -44,8 +51,8 @@
       ]
     },
     "SM_Rocks": {
-      "verts": 2622,
-      "tris": 4712,
+      "verts": 5740,
+      "tris": 10072,
       "materials": [
         "Lair_Rock",
         "Lair_ShardBlue",
@@ -55,14 +62,16 @@
       ]
     },
     "SM_Props": {
-      "verts": 5420,
-      "tris": 9652,
+      "verts": 14750,
+      "tris": 27667,
       "materials": [
         "Lair_Rock",
         "Lair_Gold",
         "Lair_Bone",
         "Lair_ShardViolet",
-        "Lair_ShardPale"
+        "Lair_ShardPale",
+        "Lair_BoneCavity",
+        "Lair_ShardBlue"
       ]
     },
     "SM_PortalProps": {
@@ -83,18 +92,23 @@
       ]
     },
     "SM_Glyphs": {
-      "verts": 3892,
-      "tris": 1942,
+      "verts": 6488,
+      "tris": 4028,
       "materials": [
         "Lair_Obsidian",
         "Lair_GlyphViolet",
-        "Lair_GlyphCyan"
+        "Lair_GlyphCyan",
+        "Lair_Slate",
+        "Lair_Bronze"
       ]
     }
   },
   "materials": [
     "Lair_Bone",
+    "Lair_BoneCavity",
+    "Lair_Bronze",
     "Lair_Floor",
+    "Lair_FloorRoom",
     "Lair_GlyphCyan",
     "Lair_GlyphViolet",
     "Lair_Gold",
@@ -103,15 +117,27 @@
     "Lair_Rock",
     "Lair_ShardBlue",
     "Lair_ShardPale",
-    "Lair_ShardViolet"
+    "Lair_ShardViolet",
+    "Lair_Slate"
   ],
   "portal": {
-    "center_y": -18.7,
+    "center_y": -43.03640300617857,
     "center_z": 4.0,
+    "center_godot_z": 43.03640300617857,
     "radius_outer": 4.35,
     "radius_inner": 3.1,
-    "spawn_godot_z": 12.5,
-    "spawn_blender_y": -12.5
+    "spawn_godot_z": 38.03640300617857,
+    "spawn_blender_y": -38.03640300617857,
+    "return_gate_godot_z": 41.336403006178564
   },
-  "glb_bytes": 3144940
+  "vestibule": {
+    "width_m": 14.0,
+    "depth_m": 9.0,
+    "height_m": 11.5,
+    "north_wall_godot_z": 34.936403006178566,
+    "south_wall_godot_z": 43.936403006178566,
+    "door_width_m": 4.9,
+    "door_height_m": 6.8
+  },
+  "glb_bytes": 15683216
 }

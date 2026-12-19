@@ -7,7 +7,7 @@ function label(s){return String(s??"").replaceAll("_"," ").replace(/\b\w/g,c=>c.
 function pos(r){return r&&r.x!=null?`${Number(r.x).toFixed(2)} / ${Number(r.z).toFixed(2)} / ${Number(r.height).toFixed(2)}`:"—"}
 function addRow(body,values,click){const tr=document.createElement("tr");for(const v of values){const td=document.createElement("td");td.textContent=v??"";tr.appendChild(td)}if(click)tr.addEventListener("click",click);body.appendChild(tr)}
 async function refresh(){try{const [status,metrics,players,chars,mobs]=await Promise.all([api("/api/status"),api("/api/metrics"),api("/api/players"),api("/api/accounts"),api("/api/monsters")]);renderStatus(status);renderMetrics(metrics);renderPlayers(players);renderCharacters(chars);renderMonsters(mobs);await renderLogs();if(selectedCharacter)await selectCharacter(selectedCharacter,false);$("updated").textContent=`Updated ${new Date().toLocaleTimeString()}`}catch(e){message(e.message,true)}}
-function renderStatus(s){$("status").innerHTML=Object.entries(s.summary||{}).map(([k,v])=>card(k,v)).join("");$("regions").innerHTML=(s.regions||[]).map(r=>`<span class="chip">${esc(label(r.region))} · ${r.players} players · ${r.monsters} monsters</span>`).join("")}
+function renderStatus(s){$("config").innerHTML=["websocket_port","dashboard","database","event_metrics"].map(k=>card(k,s.summary[k])).join("");$("status").innerHTML=Object.entries(s.summary||{}).map(([k,v])=>card(k,v)).join("");$("regions").innerHTML=(s.regions||[]).map(r=>`<span class="chip">${esc(label(r.region))} · ${r.players} players · ${r.monsters} monsters</span>`).join("")}
 function renderMetrics(m){const buckets=m.buckets||[];const count=buckets.reduce((n,b)=>n+Number(b.count||0),0),errors=buckets.reduce((n,b)=>n+Number(b.error_count||0),0);$("metricSummary").innerHTML=[card("Events",count),card("Errors",errors),card("Queue depth",m.queue_depth),card("Dropped samples",m.dropped_samples),card("Metrics worker",m.consumer_running?"running":"stopped"),card("Processed",m.processed_samples)].join("");const totals=new Map();for(const b of buckets)for(const [name,v] of Object.entries(b.event_types||{})){const x=totals.get(name)||{count:0,total:0,max:0,errors:0};x.count+=Number(v.count||0);x.total+=Number(v.total_duration_ms||0);x.max=Math.max(x.max,Number(v.max_duration_ms||0));x.errors+=Number(v.error_count||0);totals.set(name,x)}$("eventRows").replaceChildren();for(const [n,v] of [...totals].sort((a,b)=>b[1].count-a[1].count))addRow($("eventRows"),[n,v.count,(v.total/v.count||0).toFixed(3),v.max.toFixed(3),v.errors]);drawChart(buckets)}
 function drawChart(b){const c=$("events"),w=c.clientWidth||800,h=170,d=devicePixelRatio||1;c.width=w*d;c.height=h*d;const x=c.getContext("2d");x.scale(d,d);x.clearRect(0,0,w,h);const vals=b.slice(-120).map(v=>Number(v.count||0)),max=Math.max(1,...vals);x.strokeStyle="#d5a65f";x.lineWidth=2;x.beginPath();vals.forEach((v,i)=>{const px=18+(w-36)*(vals.length<2?1:i/(vals.length-1)),py=h-25-(h-45)*v/max;i?x.lineTo(px,py):x.moveTo(px,py)});x.stroke();x.fillStyle="#bcad99";x.fillText(`events per second · peak ${max}`,18,16)}
 function renderPlayers(rows){const b=$("players");b.replaceChildren();if(!rows.length)addRow(b,["No online players","","","","","",""]);for(const p of rows)addRow(b,[`${p.name} (#${p.character_id})`,`${p.username} (#${p.account_id})`,label(p.region),`${Number(p.x).toFixed(2)} / ${Number(p.z).toFixed(2)} / ${Number(p.height).toFixed(2)}`,p.gold,`${p.hp} / ${p.max_hp}`,`${p.moving?"moving":"idle"} · ${p.movement_owner}`],()=>selectCharacter(p.character_id))}
@@ -45,3 +45,16 @@ $("chatLatest").onclick=()=>reviewChat();
 $("chatOlder").onclick=()=>reviewChat(chatCursor);
 $("chatChannel").onchange=()=>reviewChat();
 $("chatUser").onkeydown=e=>{if(e.key==="Enter")reviewChat()};
+
+function switchPage(){
+  const buttons=[...$("tabs").children];
+  const page=buttons.find(b=>b.dataset.view===location.hash.slice(1))?.dataset.view||"overview";
+  for(const button of buttons) button.setAttribute("aria-pressed",button.dataset.view===page);
+  for(const section of document.querySelectorAll("[data-page]")){
+    section.hidden=section.dataset.page!==page;
+    if(section.tagName==="DETAILS") section.open=!section.hidden;
+  }
+}
+for(const button of $("tabs").children) button.onclick=()=>location.hash=button.dataset.view;
+window.addEventListener("hashchange",switchPage);
+switchPage();

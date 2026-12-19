@@ -1,0 +1,102 @@
+{
+  "source_blend": "art/black_dragon/brood/BlackDragonBrood.blend",
+  "display_scale": 0.5,
+  "exports": [
+    {
+      "element": "Frost",
+      "file": "assets/models/monsters/black_dragon_brood_frost.glb",
+      "bytes": 31578540,
+      "nodes": 57,
+      "meshes": 1,
+      "materials": 9,
+      "images": 13,
+      "skins": 1,
+      "tris": 89142,
+      "animations": [
+        "BabyFrost_Attack",
+        "BabyFrost_Breath",
+        "BabyFrost_Fly",
+        "BabyFrost_Idle",
+        "BabyFrost_Land",
+        "BabyFrost_Roar",
+        "BabyFrost_Takeoff",
+        "BabyFrost_Walk"
+      ],
+      "roots": [
+        {
+          "name": "Baby Dragon Frost Rig",
+          "scale": [
+            0.5,
+            0.5,
+            0.5
+          ],
+          "mesh": null
+        }
+      ]
+    },
+    {
+      "element": "Fire",
+      "file": "assets/models/monsters/black_dragon_brood_fire.glb",
+      "bytes": 31640148,
+      "nodes": 57,
+      "meshes": 1,
+      "materials": 9,
+      "images": 13,
+      "skins": 1,
+      "tris": 89142,
+      "animations": [
+        "BabyFire_Attack",
+        "BabyFire_Breath",
+        "BabyFire_Fly",
+        "BabyFire_Idle",
+        "BabyFire_Land",
+        "BabyFire_Roar",
+        "BabyFire_Takeoff",
+        "BabyFire_Walk"
+      ],
+      "roots": [
+        {
+          "name": "Baby Dragon Fire Rig",
+          "scale": [
+            0.5,
+            0.5,
+            0.5
+          ],
+          "mesh": null
+        }
+      ]
+    },
+    {
+      "element": "Thunder",
+      "file": "assets/models/monsters/black_dragon_brood_thunder.glb",
+      "bytes": 31668288,
+      "nodes": 57,
+      "meshes": 1,
+      "materials": 9,
+      "images": 13,
+      "skins": 1,
+      "tris": 89142,
+      "animations": [
+        "BabyThunder_Attack",
+        "BabyThunder_Breath",
+        "BabyThunder_Fly",
+        "BabyThunder_Idle",
+        "BabyThunder_Land",
+        "BabyThunder_Roar",
+        "BabyThunder_Takeoff",
+        "BabyThunder_Walk"
+      ],
+      "roots": [
+        {
+          "name": "Baby Dragon Thunder Rig",
+          "scale": [
+            0.5,
+            0.5,
+            0.5
+          ],
+          "mesh": null
+        }
+      ]
+    }
+  ]
+}

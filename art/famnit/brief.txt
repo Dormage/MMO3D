@@ -1,0 +1,14 @@
+You are the Blender artist. Write ONLY a standalone build.py using bpy for Blender 5.3 in current folder. Use ../townsfolk/build.py as read-only style guide and reuse its geometry helper definitions by reading the first part (copy needed function definitions via shell or python into build.py, no runtime dependency). Do not run blender, I handle export tests. No network. Deliver 12 distinct high-detail stylized STATIC medieval scholar NPCs, chibi proportions matching base, facing -Y feet on z0, height around 1.8. No animations. Vertex Paint colors one opaque material. Export each via bpy.ops.export_scene.gltf with vertex colors and export_animations=False to Path(__file__).parent/'models'/<key>.glb (mkdir exist_ok), clear scene between exports. Vary build, pose, face, eyebrows, nose, ears, sculpted hair, facial hair, spectacles, layered tunics boots belts gold trim, individual highly readable signature prop and medieval profession. Warm expressive friendly eyes with highlight. Make each a hero, avoid clipping. Under 15k tris each ideally. All male, keys and visual direction:
+jernej long loose shoulder length dark hair black rectangular glasses dark moustache pointed goatee, indigo linguist scroll
+aleksandar fair white skin, short dark swept-up hair, short full beard and moustache, grey blazer over red shirt, slim dark trousers, brown shoes, teal lanyard with faculty badge, no hand prop, hands clasped in front
+niki youthful brown hair explorer green compass
+domen short chestnut hair ochre scribe book
+blaz slim wood artificer very short fair hair clean shaven grey high collar blue tunic brass circuit-board pattern and carpenter mallet
+branko very close cropped black hair subtle stubble broad jaw red surveyor with measuring staff
+andrej swept back medium dark blond hair clean shaven broad smiling older archmage with blue crystal staff
+iztok heavy stocky 60s database professor, short thinning salt-and-pepper hair, blue-grey eyes, moustache with light stubble, black short-sleeve T-shirt, hands always down, heavy face sweat, no prop
+matjaz receding short dark hair thin rectangular glasses big smile ivory astronomer telescope
+klen wavy side swept ash brown hair round glasses faint stubble slim bronze gadgeteer gear
+nino mathematician purple star cartographer with a golden geometric model
+peter receding light brown very short hair clean shaven long face black and silver healer flask
+Reply briefly when build.py ready. Work only in current directory. 

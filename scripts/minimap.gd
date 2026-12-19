@@ -94,7 +94,7 @@ func _draw() -> void:
 				_dot(actor.global_position,ENEMY if actor.is_in_group("island_enemies") else NPC)
 		if game.town_services:
 			for id in game.town_services.bodies:
-				if id != Goods.BENCH and (id < Goods.MILL or id == Goods.ARENA):
+				if id != Goods.BENCH and (id < Goods.MILL or id == Goods.ARENA or id >= 1000):
 					_dot(game.town_services.bodies[id].global_position,NPC)
 	var net: Node = game.player.network
 	if net and not net.frames.is_empty():

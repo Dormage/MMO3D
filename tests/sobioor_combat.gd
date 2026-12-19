@@ -30,7 +30,7 @@ func _check() -> void:
 				actor.strike.sample(tick)
 				assert(actor.strike.used <= actor.strike.pieces.instance_count)
 				if entry.key == "vorrakh":
-					assert(actor.strike.solar.socket >= 0)
+					assert(actor.strike.spell_fx.socket >= 0)
 					assert(actor.strike.seal.visible == (tick < 220))
 			assert(actor.strike.used > 0)
 			actor.strike.stop_cast()

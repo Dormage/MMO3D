@@ -14,12 +14,15 @@ from __future__ import annotations
 
 import json
 import math
+import sys
 from pathlib import Path
 
 import bpy
 from mathutils import Vector
 
 ROOT = Path("/home/dormage/code/MMO3D2")
+sys.path.insert(0, str(ROOT / "tools"))
+from dragon_skill_clips import assign_idle, ensure_breath_action, ensure_flight_actions  # noqa: E402
 V2 = ROOT / "art" / "black_dragon" / "v2"
 TEX = V2 / "textures"
 SOURCE_GLB = V2 / "source" / "shadow-dragon.glb"
@@ -679,6 +682,10 @@ def main() -> None:
     rebuild_materials(mesh)
     make_bone_collections(arm)
     rename_actions(arm)
+    assign_idle(arm, "BD2_Idle")
+    ensure_breath_action(arm, "BD2_Attack", "BD2_Breath")
+    ensure_flight_actions(arm, "BD2_Idle", "BD2_Fly", "BD2_Takeoff", "BD2_Land")
+    assign_idle(arm, "BD2_Idle")
     set_provenance(mesh, arm)
 
     bpy.context.view_layer.update()

@@ -163,13 +163,61 @@ Run `tests/azure_dragon.tscn` with **F6**. Drag to orbit and scroll to zoom. Key
 
 The rig, packed scales and seven NLA tracks are in `art/azure_dragon/AzureDragon.blend`. Unhide the rig and solo a track to inspect it. The generator `tools/build_azure_dragon.py` exports a fresh `assets/models/monsters/azure_dragon.glb` in Blender 5. Preserve manual model edits before regenerating. Keep the Breath and Fan.L/R bones for the mouth and wing emitters. The wing material uses one UV panel per rib with U running from wrist to tip. The attack and storm scripts in `scripts/azure_dragon.gd` and `scripts/azure_storm.gd` sample the animation and combat clocks respectively. The original sprite references are in `../MMO/client/assets/monsters/azure_dragon/animations`.
 
+## Inspect Rimefang
+
+Run `tests/rimefang.tscn` with **F6**. Drag to orbit and scroll to zoom. Keys **1–7** play Idle, Walk, Run, Attack, Hit, Death and Nova. In the Graveyard encounter, **Frost Eruption** plants the raised paw at frame 30 (1 second). **Winter’s Maw** closes the jaw at frame 60 (2 seconds). Both clips have 24 frames of recovery at 30 FPS. The game samples the clips and ice effects from the combat clock, so keep those contact frames fixed when editing the rig.
+
+Open `art/rimefang/Rimefang.blend`, unhide the armature and solo a track in the NLA editor. The generator `tools/build_rimefang.py` exports `assets/models/monsters/rimefang.glb` in Blender 5. Save any manual edits separately before regenerating. Keep the Breath bone as the mist emitter and the Wrist.L and Wrist.R bones for the membranes. Each wing panel uses a separate UV fan with U running from wrist to edge.
+
+Run `godot --headless --fixed-fps 60 --script tests/test_rimefang.gd -- --region=graveyard --temporary-bag` to check navigation, combat, interrupted casts and late joins. The warning circle uses the server’s reach. The two rows of ice fangs follow the marks inside it.
+
 ## Inspect Eclipse Seraph
 
-Open `tests/eclipse_seraph.tscn` and press **F6**. Drag to orbit and scroll to zoom. Keys **1–6** play Idle, Walk, Run, Attack, Hit and Death. Press **E** to toggle the second-phase palette and **4** to replay the spell. The gallery switch only changes the preview. The [showcase](../art/eclipse_seraph/EclipseSeraph.mp4) includes both phases.
+Open `tests/eclipse_seraph.tscn` and press **F6**. Drag to orbit and scroll to zoom. Keys **1–7** play Idle, Walk, Run, Attack, Hit, Death and Nova. Press **E** to preview the second-phase palette. The gallery shows the rig and aura. Visit the shrine in Pines or Flying Islands for the full fight.
 
-One Seraph spawns on Floating Island. The local encounter uses 1,800 HP and 84 base damage. At 900 HP or less the halo shifts to pink and violet and the attack interval falls from 4.15 to 3.05 seconds. The 1.59 second warning stays constant. The seal indicates reach for a single-target spell. The encounter uses a local boss bundle.
+**Eclipse Verdict** calls down three blades on a single target. **Crown of Totality** lifts twelve swords around the Seraph. The outside edge of the seal marks the server damage radius, normally 7.53 m. The inner diamonds mark the blade tips. The wings, eclipse and seal change to crimson and violet at half health. Animation frames 48 and 72 respectively land on the server impact tick. Run `godot --headless --fixed-fps 60 --script tests/test_seraph.gd` to check a late join, interruption, both impact poses and their recovery.
 
-The editable source is `art/eclipse_seraph/EclipseSeraph.blend`. Unhide the rig and solo a track in the NLA editor. Running `tools/build_eclipse_seraph.py` from Blender 5 regenerates the GLB and woven textile from scratch. Save hand edits separately before regenerating. Reimport the GLB in Godot. The orbiting light trails, halo and seal use `scripts/eclipse_seraph.gd` and `shaders/seraph_celestial.gdshader`. The starry sky is specific to the gallery.
+The editable source is `art/eclipse_seraph/EclipseSeraph.blend`. Unhide the rig and solo a track in the NLA editor. Running `tools/build_eclipse_seraph.py` from Blender 5 regenerates the GLB and woven textile from scratch. Save hand edits separately before regenerating. Reimport the GLB in Godot. Keep the feather and membrane UVs for `shaders/seraph_wings.gdshader`. The summoned blades, eclipse and ground seal share the combat clock in `scripts/seraph_verdict.gd`.
+
+## Inspect Ossivar, the Hollow King
+
+Open `tests/ossivar.tscn` and press **F6**. Drag to orbit and scroll to zoom. Keys **1–7** play Idle, Walk, Run, Marrow Requiem, Hit, Death and Bone Cathedral. **8** toggles the prison on the practice target. Zoom out to see the entire ward.
+
+The spectral skull leaves the raised hand and reaches the target at frame 50. The two-handed slam hits at frame 69. The client fits these poses to the server's cast window, including accelerated casts below half health. The twelve arches follow the server's area radius, normally 8.55 m. The smaller seal tracks a single victim. When the prison locks, another player can free the captive with a direct hit on Ossivar.
+
+The rig and seven animation tracks are in `art/ossivar/Ossivar.blend`. Unhide the rig to inspect the NLA tracks. Save manual edits separately before running `tools/build_ossivar.py` in Blender 5, which rebuilds the source and GLB. Reimport the GLB and run `godot --headless --fixed-fps 60 --script tests/test_ossivar.gd` to check cast timing, interruptions, missed windups and prison cleanup.
+
+## Inspect Kharoz, the Eclipse King
+
+Open `tests/kharoz.tscn` and press **F6**. Drag to orbit and scroll to zoom. Keys **1–7** play Idle, Walk, Run, Sunfire Verdict, Hit, Death and Eclipse Nova. Press **8** to raise Sun Seal. Press it again to simulate an ally breaking the seal, or wait 6.5 seconds to see it collapse.
+
+Sunfire Verdict leaves the jackal's muzzle and reaches its target at frame 46. Eclipse Nova drops twelve obelisks at frame 60. The server sets the windup for each attack, including the faster casts at half health. The nova warning follows the dunes and stays fixed when Kharoz turns. Its usual radius is 7.68 m. The turquoise eyes on Sun Seal go dark as the rescue window closes.
+
+The rig and seven animation tracks are in `art/desert_fauna/kharoz.blend`. Unhide the rig to inspect its NLA tracks. Save manual edits separately before running `tools/build_kharoz.py` in Blender 5, which rebuilds the source and GLB. After reimporting, run `godot --headless --fixed-fps 60 --script tests/test_kharoz.gd` to check cast timing, interruptions, missed windups, terrain alignment and both seal outcomes.
+
+## Inspect Veyl, the Debt Collector
+
+Open `tests/veyl.tscn` and press **F6**. Drag to orbit and scroll to zoom. Keys **1–7** play Idle, Walk, Run, Usurer’s Chain, Hit, Death and Shared Tithe. **8** signs a Blood Contract with the practice target. Press it again to simulate an ally voiding the contract, or let the 6.5-second timer run out.
+
+The two wrist chains hit at frame 46. Shared Tithe lands at frame 60 when eight coins stamp the ground. Its usual radius is 7.68 m. The client fits these poses to the server's cast window, including faster casts at half health. The contract chain runs from the pocket watch to the debtor. The hourglasses drain on the server clock. During a live fight another player must land a direct hit on Veyl before the contract expires.
+
+The 30-joint rig and seven animation tracks are in `art/black_market/veyl.blend`. Unhide the rig to inspect its NLA tracks. Save manual edits separately before running `tools/build_veyl.py` in Blender 5, which rebuilds the source and GLB. After reimporting, run `godot --headless --fixed-fps 60 --script tests/test_veyl.gd` for both cast speeds, interruptions, missed windups, coin placement and contract cleanup.
+
+## Inspect Vorrakh, the Sun Eater
+
+Open `tests/vorrakh.tscn` and press **F6**. Drag to orbit and scroll to zoom. Keys **1–7** play Idle, Walk, Run, Solar Maw, Hit, Death and Eclipse Nova. Press **8** to raise Sun Seal. Its jaws close over 6.5 seconds. Press **8** again to simulate an ally breaking the seal.
+
+Solar Maw tracks the vortex in the jaw and hits at frame 46. Eclipse Nova lands at frame 60. The sixteen teeth follow the ground inside the server's attack radius, normally 7.68 m. The single-target Solar Maw has a smaller visual marker. Both animations fit the server's windup and keep 20 frames of recovery. The scorched ground stays where the impact landed.
+
+Unhide the 23-joint rig in `art/vorrakh/Vorrakh.blend` to inspect the seven NLA tracks. Save manual edits separately before rebuilding the source and GLB with `blender -b --factory-startup -P tools/build_vorrakh.py`. After reimporting, run `godot --headless --fixed-fps 60 --script tests/test_vorrakh.gd` to check cast speeds, cancellation, missed windups, terrain alignment and seal cleanup.
+
+## Inspect Vesperion, Keeper of the Last Choir
+
+Open `tests/vesperion.tscn` and press **F6**. Drag to orbit and scroll to zoom. Keys **1–6** play Idle, Walk, Run, Requiem of Glass, Hit and Death. Press **7** for the faster Requiem or **8** to switch between the two idle palettes.
+
+The outer edge of the rose window marks the entire damage area, normally a 6 m radius. The six bells land together on frame 64. Their individual marks are decorative. The server times the downbeat at 2.15 seconds or 1.65 seconds at half health. The final 20 frames let the arms and wrist chimes settle.
+
+Unhide the rig in `art/vesperion/Vesperion.blend` to edit the six NLA tracks. Save manual edits separately before rebuilding with `blender -b --factory-startup -P tools/build_vesperion.py`. After reimporting, run `godot --headless --fixed-fps 60 --script tests/test_vesperion.gd` to check both cast speeds, cancellation, late impacts and terrain alignment. Omit `--headless` to also check the rendered bell transforms.
 
 ## Delivery order and acceptance checks
 

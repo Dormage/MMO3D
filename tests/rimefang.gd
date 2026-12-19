@@ -12,7 +12,7 @@ func _ready() -> void:
 	var model := preload("res://assets/models/monsters/rimefang.glb").instantiate()
 	add_child(model)
 	anim = model.find_child("AnimationPlayer", true, false)
-	finish = preload("res://scripts/boss_motion.gd").new("rimefang",model,anim,{},1.)
+	finish = preload("res://scripts/boss_motion.gd").new("rimefang",model)
 	print("RIMEFANG ", anim.get_animation_list())
 	for clip in CLIPS:
 		assert(anim.has_animation(clip))

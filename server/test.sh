@@ -21,6 +21,7 @@ java -cp "$CP" com.example.mmo.application.SawmillTest
 java -cp "$CP" com.example.mmo.application.BossTest
 java -cp "$CP" com.example.mmo.application.OssivarTest
 java -cp "$CP" com.example.mmo.application.KharozTest
+java -cp "$CP" com.example.mmo.application.DragonRaidTest
 if [ "${1:-}" = --replay ]; then
     cd ..
     if [ -z "${GODOT:-}" ] && [ ! -x "$HOME/Downloads/Godot_v4.7.2-stable_linux.x86_64" ]; then GODOT=godot; fi
