@@ -42,22 +42,75 @@ func _run() -> void:
 	actor.position.x = 0
 	reject(buy,"Missing funds")
 	reject(client.item_intent("main_hand").merged({"action":"sell","station":Goods.MARKET}),"No equipped sales")
-	reject({"action":"craft","station":Goods.BENCH,"offer":"cape","rev":0},"Missing ingredient")
-	reject({"action":"craft","station":Goods.MARKET,"offer":"gloves","rev":0},"Wrong station")
+	reject({"action":"craft","station":Goods.BENCH,"offer":"cape_t5","rev":0},"Missing ingredient")
+	reject({"action":"craft","station":Goods.MARKET,"offer":"gloves_t2","rev":0},"Wrong station")
 	reject({"action":"buy","station":Goods.MARKET,"offer":"bogus","rev":0},"Unknown offer")
 	check(client.trade(sell) == "" and client.snapshot.gold == 4,"Sell one")
 	reject(sell,"Stale sale")
 	buy.rev = 1
 	buy.price = -500
 	check(client.trade(buy) == "" and client.snapshot.gold == 0,"Ignore supplied price")
-	client.split(client.item_intent("18"),9)
-	var craft := {"action":"craft","station":Goods.BENCH,"offer":"gloves","rev":client.snapshot.rev}
-	check(client.trade(craft) == "" and Goods.count(client.snapshot.slots,"straight_guard") == 8,"Consume across stacks")
+	var inputs: Dictionary = client.local.state.duplicate(true)
+	for key in Goods.RECIPES.gloves_t2.cost:
+		client.local._store(inputs.slots,client.local._mint(inputs,key,2,6))
+	check(client.local._commit(inputs) == "","Supply grade two materials")
+	client.receive_snapshot(client.local.state)
+	for src in client.snapshot.slots:
+		if client.snapshot.slots[src].key == "seasoned_wood":
+			client.split(client.item_intent(src),3)
+			break
+	var craft := {"action":"craft","station":Goods.BENCH,"offer":"gloves_t2","rev":client.snapshot.rev}
+	check(client.trade(craft) == "" and Goods.count(client.snapshot.slots,"seasoned_wood") == 0,"Consume across stacks")
 	var saved := Client.Local.new(client.catalog,path)
 	check(saved.state == client.snapshot,"Trade persisted")
+	check(saved.state.slots.values().filter(func(item):
+		return item.get("craftedBy")=="You" and item.has("instanceId") and item.key=="gloves"
+	).size()==1,"Only newly crafted gear gets a maker")
+	saved.player = actor
+	saved.region = "ruins2"
+	saved.stations = {Goods.MARKET:Vector3.ZERO}
+	for slot in saved.state.slots:
+		var gear: Dictionary = saved.state.slots[slot]
+		if not gear.has("instanceId"):
+			continue
+		var amount: int = saved.state.gold
+		check(saved.request({"action":"sell","station":Goods.MARKET,"src":slot,"uid":gear.uid,"rev":saved.state.rev}) == "", "Local pool sale")
+		check(saved.state.gold == amount+60, "Local armor offer")
+		var restored := Client.Local.new(client.catalog,path)
+		var drop := restored.defeat("prismarch",Vector3.ZERO)
+		check(restored.world[drop].items.has(gear), "Local market returned the original gloves")
+		var again := Client.Local.new(client.catalog,path)
+		check(again.state.market_pool.is_empty(), "Consumed local gear stayed consumed")
+		break
+	# A fresh offer is a read at the same inventory revision.
+	var quotes := client.snapshot.duplicate(true)
+	quotes.marketQuotes = {}
+	var offer_slot := ""
+	for slot in quotes.slots:
+		if quotes.slots[slot].has("instanceId"):
+			offer_slot = slot
+			quotes.marketQuotes[slot] = 47
+	port.inventory_received.emit(client.snapshot)
+	port.inventory_received.emit(quotes)
+	var regions := root.get_node("RegionState")
+	var old_region: int = regions.current
+	for i in regions.regions.size():
+		if regions.regions[i].id == "ruins2":
+			regions.current = i
+	var menu = load("res://scripts/town_menu.gd").new()
+	root.add_child(menu)
+	menu.client = remote
+	menu.station = Goods.MARKET
+	menu.page = "sell"
+	menu._list()
+	check(menu.intents[offer_slot].price == 47 and menu.details[offer_slot].cost == "47 gold", "Use server quote in the confirmation")
+	menu.queue_free()
+	regions.current = old_region
 	DirAccess.remove_absolute(path)
 	client.local.path = ""
 	var d: Dictionary = client.local.state.duplicate(true)
+	for key in Goods.RECIPES.gloves_t2.cost:
+		client.local._store(d.slots,client.local._mint(d,key,2,7))
 	d.gold = 200
 	while client.local._free(d.slots) != "":
 		client.local._store(d.slots,client.local._mint(d,"gloves",2))
@@ -87,8 +140,8 @@ func _run() -> void:
 	check(order.dest != "" and client.trade(order) == "" and client.snapshot.gold == 150,"Shop charges 50 for guard into matching stack")
 	reject(order,"Reject replay")
 	var sale := client.item_intent(order.dest).merged({"action":"sell","station":Goods.SMITH,"shop":Goods.SHOP_ID})
-	check(client.trade(sale) == "" and client.snapshot.gold == 152 and Goods.count(client.snapshot.slots,"straight_guard") == 8,"Sell just one guard")
+	check(client.trade(sale) == "" and client.snapshot.gold == 152 and Goods.count(client.snapshot.slots,"straight_guard") == 10,"Sell just one guard")
 	client.enter_region(actor,"island")
 	reject(buy,"Cannot trade after region switch")
 	print("TOWN_TRADE failures=",failures)
-	quit(1 if failures else 0)
+	root.get_node("GameAudio").shutdown(1 if failures else 0)

@@ -92,21 +92,27 @@ const STOCK := {
 	"ashen_oath_ring":{"key":"ashen_oath_ring","tier":2,"price":18},
 	"mossbound_ring":{"key":"mossbound_ring","tier":2,"price":18}
 }
-const RECIPES := {
-	"pickaxe_t2":{"key": "pickaxe", "tier": 2, "cost": {"ore": 4, "wood_log": 2}},
-	"pickaxe_t3":{"key": "pickaxe", "tier": 3, "cost": {"ore": 6, "wood_log": 3}},
-	"pickaxe_t4":{"key": "pickaxe", "tier": 4, "cost": {"ore": 8, "wood_log": 4}},
-	"pickaxe_t5":{"key": "pickaxe", "tier": 5, "cost": {"ore": 10, "wood_log": 5}},
-	"pickaxe_t6":{"key": "pickaxe", "tier": 6, "cost": {"ore": 12, "wood_log": 6}},
-	"woodcutting_axe_t2":{"key": "woodcutting_axe", "tier": 2, "cost": {"ore": 2, "wood_log": 4}},
-	"woodcutting_axe_t3":{"key": "woodcutting_axe", "tier": 3, "cost": {"ore": 3, "wood_log": 6}},
-	"woodcutting_axe_t4":{"key": "woodcutting_axe", "tier": 4, "cost": {"ore": 4, "wood_log": 8}},
-	"woodcutting_axe_t5":{"key": "woodcutting_axe", "tier": 5, "cost": {"ore": 5, "wood_log": 10}},
-	"woodcutting_axe_t6":{"key": "woodcutting_axe", "tier": 6, "cost": {"ore": 6, "wood_log": 12}},
-	"gloves":{"key":"gloves","tier":2,"cost":{"straight_guard":2,"razor_fang":1}},
-	"ring":{"key":"mossbound_ring","tier":3,"cost":{"straight_guard":3,"razor_fang":2}},
-	"cape":{"key":"cape","tier":5,"cost":{"longblade_spine":2,"razor_fang":3}},
-}
+static var RECIPES: Dictionary = _load_recipes()
+
+static func _load_recipes() -> Dictionary:
+	var recipes: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/crafting.json"))
+	for offer in recipes.values():
+		offer.tier = int(offer.tier)
+		for key in offer.cost:
+			offer.cost[key] = int(offer.cost[key])
+	return recipes
+
+static func grade(key: String) -> int:
+	match key:
+		"prism_shard": return 4
+		"azure_scale": return 5
+		"solar_thread": return 6
+	for station in [SAWMILL,FURNACE,ESSENCE]:
+		var index: int = station.outputs.find(key)
+		if index >= 0:
+			return index+1
+	return 1
+
 const REFINE := {
 	"spine":{"key":"longblade_spine","tier":1,"cost":{"straight_guard":3}}
 }
@@ -121,7 +127,7 @@ static func value(item: Dictionary) -> int:
 static func count(slots: Dictionary, key: String) -> int:
 	var total := 0
 	for id in slots:
-		if id.is_valid_int() and slots[id].key == key and slots[id].tier == 1:
+		if id.is_valid_int() and slots[id].key == key and slots[id].tier == grade(key):
 			total += slots[id].count
 	return total
 
@@ -130,7 +136,7 @@ static func consume(slots: Dictionary, cost: Dictionary) -> bool:
 		var left: int = cost[key]
 		for src in slots.keys():
 			var item: Dictionary = slots[src]
-			if not src.is_valid_int() or item.key != key or item.tier != 1:
+			if not src.is_valid_int() or item.key != key or item.tier != grade(key):
 				continue
 			var used := mini(left,item.count)
 			item.count -= used

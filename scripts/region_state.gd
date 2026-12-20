@@ -262,5 +262,5 @@ func server_address() -> String:
 		if arg.begins_with("--server="):
 			return arg.trim_prefix("--server=")
 		if arg == "--online":
-			endpoint = "127.0.0.1:8088"
+			endpoint = load("res://scripts/movement_client.gd").last_server()
 	return endpoint

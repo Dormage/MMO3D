@@ -1,4 +1,4 @@
-# Walled town, Godot package
+# First City, Godot package
 
 Built in Blender 5.3 from the map drawing. One static town inside its wall ring.
 No interiors, no animation, no rig. One unit is one metre, Z up in Blender, Y up

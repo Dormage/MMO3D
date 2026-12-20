@@ -7,7 +7,7 @@
 
 - **25 monsters** on the Floating Island, each with `walk`, `attack` and `die`
   (plus `idle`, `run`, `hit`), wandering around a per-model home radius.
-- **45 humanoids in the Walled Town** and **45 in the Ashkari Bazaar**
+- **45 humanoids in the First City** and **45 in the Ashkari Bazaar**
   (the same full cast in both towns), with walk/idle/emote behaviour.
 - Animals are not used as monsters. The old 10 Unity monsters in the Graveyard
   are untouched.
@@ -43,7 +43,7 @@ selected model now resolves all six roles in Godot.
 | Region | Scene | Spawner child | Roster | Actors |
 |---|---|---|---:|---:|
 | Floating Island | [`region_island.tscn`](scenes/region_island.tscn) | `Monsters` | [`data/island_monsters.json`](data/island_monsters.json) | 25 |
-| Walled Town | [`region_town.tscn`](scenes/region_town.tscn) | `Townsfolk` | [`data/town_npcs.json`](data/town_npcs.json) | 45 |
+| First City | [`region_town.tscn`](scenes/region_town.tscn) | `Townsfolk` | [`data/town_npcs.json`](data/town_npcs.json) | 45 |
 | Ashkari Bazaar | [`region_desert.tscn`](scenes/region_desert.tscn) | `Townsfolk` | [`data/town_npcs.json`](data/town_npcs.json) | 45 |
 
 **115 ambient actors in total.** The island uses `scatter` placement; both towns
@@ -85,7 +85,7 @@ clip roles; `walk`, `attack` and `die` are the required three.
 | 24 | Zombie | [zombie_vlxj.glb](assets/models/mob_monsters/zombie_vlxj.glb) | 1.35 m | 6/6 | CC0 |
 | 25 | Zombie | [zombie_xqez.glb](assets/models/mob_monsters/zombie_xqez.glb) | 4.01 m | 6/6 | CC-BY 3.0 |
 
-## Humanoids — Walled Town and Ashkari Bazaar (45)
+## Humanoids — First City and Ashkari Bazaar (45)
 
 The same 45 rigs are spawned in both towns. Heights are normalised to a
 consistent 1.72–1.89 m human scale; the taller authored rigs (Ninja, Character
@@ -177,7 +177,7 @@ per-model wander radii. The island check was repeated eight times after the flat
 filter was added; all eight runs reported 25/25 moving. All 115 actors reported
 `floor=true`. Town/desert actors stayed on street-level floors: the bazaar's
 final y range was 0.0 to 0.2 m, with no actor above the 3.5 m street-rise limit;
-the Walled Town's actors were all at y = 0.0.
+the First City's actors were all at y = 0.0.
 
 Final logs:
 
@@ -190,7 +190,7 @@ The screenshots were rendered in-engine with Godot 4.6.3 Forward+ on Vulkan
 (llvmpipe) under Xvfb, not with Blender, so they show the real game camera,
 materials, HUD and placement:
 
-- [Walled Town overview](docs/mobs/screenshots/town_overview.jpg) · [close-up](docs/mobs/screenshots/town_cluster.jpg)
+- [First City overview](docs/mobs/screenshots/town_overview.jpg) · [close-up](docs/mobs/screenshots/town_cluster.jpg)
 - [Ashkari Bazaar overview](docs/mobs/screenshots/desert_overview.jpg) · [close-up](docs/mobs/screenshots/desert_cluster.jpg)
 - [Floating Island overview](docs/mobs/screenshots/island_overview.jpg) · [wide](docs/mobs/screenshots/island_0.jpg) · [close-up](docs/mobs/screenshots/island_cluster.jpg)
 

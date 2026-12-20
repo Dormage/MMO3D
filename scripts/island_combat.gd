@@ -69,6 +69,9 @@ func _refresh_stats() -> void:
 
 var selected: Node3D
 var pvp := false
+var _cycle_first := 0
+var _cycle_last := 0
+var _cycle_rank := -1
 
 func selection() -> Node3D:
 	if not is_instance_valid(selected) or not selected.is_visible_in_tree() or health <= 0:
@@ -90,6 +93,7 @@ func inspect_node(actor: Node3D, title: String, id := 0) -> bool:
 		cancel()
 	actor.set_meta("inspect_name",title)
 	selected = actor
+	_cycle_rank = -1
 	return true
 
 func activate_selection() -> bool:
@@ -139,6 +143,58 @@ func click(point: Vector2) -> bool:
 	if not inspect_node(enemy,title,id):
 		activate_selection()
 	return true
+
+
+func _on_screen(actor: Node3D) -> bool:
+	if not is_instance_valid(actor) or actor == player or actor.is_queued_for_deletion() or not actor.is_visible_in_tree():
+		return false
+	if actor.get_meta("inspect_hp",1)<=0 or (actor is PopulationActor and actor.health<=0):
+		return false
+	if player.global_position.distance_squared_to(actor.global_position)>LEASH*LEASH:
+		return false
+	var center: Vector3 = actor.global_position + Vector3.UP * (actor.model_height*.5 if actor is PopulationActor else .9)
+	return camera.is_position_in_frustum(center)
+
+func _closer(a: Node3D,b: Node3D) -> bool:
+	var origin := player.global_position
+	var da := origin.distance_squared_to(a.global_position)
+	var db := origin.distance_squared_to(b.global_position)
+	return da<db if da!=db else a.get_instance_id()<b.get_instance_id()
+
+func cycle_target() -> void:
+	if health<=0: return
+	var net: Node = player.network
+	if net and (not net.self_id or net.retry_until or (net.arena and net.arena.watching)): return
+	var enemies: Array[Node3D] = []
+	var allies: Array[Node3D] = []
+	for mob in get_tree().get_nodes_in_group("island_enemies"):
+		if mob is PopulationActor and _on_screen(mob): enemies.append(mob)
+	if net:
+		for peer in net.peers.values():
+			if not _on_screen(peer) or peer.defeated or not peer.has_meta("inspect_hp"): continue
+			if peer.get_meta("hostile",false): enemies.append(peer)
+			else: allies.append(peer)
+	var choices := allies if enemies.is_empty() else enemies
+	if choices.is_empty():
+		_cycle_rank = -1
+		hud.notify("No targets in view")
+		return
+	choices.sort_custom(_closer)
+	var current := selection()
+	var rank := choices.find(current)
+	var nearest := choices[0].get_instance_id()
+	# Continue a stable cycle. A new nearest actor or a change to the selected
+	# actor's rank starts a fresh pass, even when the previous target moved away.
+	var index := 0
+	if rank==0 or (rank>0 and rank==_cycle_rank and nearest==_cycle_first and current.get_instance_id()==_cycle_last):
+		index = (rank+1)%choices.size()
+	var actor := choices[index]
+	var id := -int(actor.get_meta("peer_id")) if actor.has_meta("peer_id") else int(actor.get_meta("server_id",0))
+	var title: String = actor.display_name if actor is PopulationActor else actor.get_meta("inspect_name","Player")
+	inspect_node(actor,title,id)
+	_cycle_first = nearest
+	_cycle_last = actor.get_instance_id()
+	_cycle_rank = index
 
 
 func select_nearest() -> void:

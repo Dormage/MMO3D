@@ -1,4 +1,4 @@
-"""Bake the 128 m Sobioor terrain masks and collect anchors for build_sunfall.py."""
+"""Bake the 256 m Sobioor terrain masks and collect anchors for build_sunfall.py."""
 from pathlib import Path
 import json
 import struct
@@ -44,11 +44,11 @@ def level(x,z):
 
 def field():
     size = 2048
-    scale = size/128
+    scale = size/256
     def layer(): return Image.new('L',(size,size))
     paths, paving, footprint, hot = [layer() for _ in range(4)]
     def line(width,pts):
-        ImageDraw.Draw(paths).line([((x+64)*scale,(z+64)*scale) for x,z in pts],255,int(scale*width),joint='curve')
+        ImageDraw.Draw(paths).line([((x+128)*scale,(z+128)*scale) for x,z in pts],255,int(scale*width),joint='curve')
     # Preserve the north caravan road, then join the previously isolated
     # court, waypoint and houses with smaller wagon tracks.
     for width,points in [
@@ -64,9 +64,25 @@ def field():
         (2.1,[(-32,32),(-47,39),(-53,46)]),
         (1.6,[(-6,0),(-7,25),(-3,48)])]:
         line(width,points)
+    # Caravan circuits, village squares and the three paved causeways.
+    for road in [
+        [(-54,-15),(-67,-10),(-74,0),(-110,0)],
+        [(-4,-55),(-18,-82),(-41,-94),(-60,-76),(-110,-76)],
+        [(-53,46),(-63,70),(-74,76),(-110,76)],
+        [(-110,-110),(-110,107)],
+        [(-41,-94),(6,-105),(55,-91),(92,-72),(109,-24),(94,20),(75,87)],
+        [(56,-38),(83,-52),(92,-72)],
+        [(20,56),(27,80),(75,87)],
+        [(-63,70),(-33,95),(2,89),(27,80)]]:
+        line(3.8,road)
     d = ImageDraw.Draw(paving)
+    for z in (-76,0,76):
+        mid=-87+7*np.sin(z*.069)+3*np.sin(z*.149)
+        d.rectangle([(mid+119)*scale,(z+124)*scale,(mid+137)*scale,(z+132)*scale],255)
+    for x,z in [(-41,-94),(92,-72),(75,87),(-33,95)]:
+        line(7,[(x-12,z),(x+12,z)])
     for x,z,w,h in [(-31,20,28,30),(20,44,11,45),(13,-54,14,9),(42,-30,39,9)]:
-        d.rectangle([(x+64-w/2)*scale,(z+64-h/2)*scale,(x+64+w/2)*scale,(z+64+h/2)*scale],255)
+        d.rectangle([(x+128-w/2)*scale,(z+128-h/2)*scale,(x+128+w/2)*scale,(z+128+h/2)*scale],255)
     shadow = ImageDraw.Draw(footprint)
     melt = ImageDraw.Draw(hot)
     sites = {}
@@ -82,13 +98,13 @@ def field():
                 ring = np.unique(coords[v[:,1]==h],axis=0)
                 if len(ring)==8:
                     x,z = ring.mean(0)
-                    if h>level(x,z)+.6:
+                    if max(abs(x),abs(z))<64 and h>level(x,z)+.6:
                         cacti.append((x,z,h))
             sites['cacti']=np.asarray(cacti)
         if kind=='Stone' and mat=='cap':
             cap = v[(v[:,1]>5.99)&(v[:,1]<6.04)&(v[:,2]<-22)]
             sites['tombs']=np.array([(x,cap[abs(cap[:,0]-x)<1.17,2].mean()) for x in (24,29,34,50,55,60)])
-        xy = (coords+64)*scale
+        xy = (coords+128)*scale
         if kind=='Molten' or mat in ('magma','sun'):
             for tri in xy[faces]:
                 melt.polygon(tri.ravel().tolist(),255)
@@ -98,14 +114,14 @@ def field():
         for tri in xy[faces[y[faces].min(1)<.47]]:
             shadow.polygon(tri.ravel().tolist(),255 if kind=='Stone' else 112)
     def blur(a,s): return nd.gaussian_filter(np.asarray(a,dtype='f')/255,s)
-    ao = .51*blur(footprint,2.1)+.46*blur(footprint,10)+.25*blur(footprint,26)
+    ao = .51*blur(footprint,1.05)+.46*blur(footprint,5)+.25*blur(footprint,13)
     dist = (nd.distance_transform_edt(hot)-nd.distance_transform_edt(np.asarray(hot)==0))/scale
     heat = .65+nd.gaussian_filter(dist,1.66)/10
-    roads = blur(paths,8)
-    tiles = blur(paving,6)
+    roads = blur(paths,4)
+    tiles = blur(paving,3)
     save('sunfall_field',roads,ao,heat,.035+.96*tiles)
-    np.savez_compressed(root/'art/sobioor/sites.npz',mask=np.maximum.reduce([roads,tiles,ao])[::4,::4],
-        heat=heat[::4,::4],**sites)
+    np.savez_compressed(root/'art/sobioor/sites.npz',mask=np.maximum.reduce([roads,tiles,ao])[512:1536:2,512:1536:2],
+        heat=heat[512:1536:2,512:1536:2],**sites)
     print('Tomb row',sites['tombs'],'Cacti',len(sites['cacti']))
 
 

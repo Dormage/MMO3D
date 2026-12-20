@@ -1,6 +1,6 @@
 # Eclipse Court
 
-Varric manages ranked 1v1 fights from Walled Town. Only the server assigns a match. Every match has its own battle and replication group. The shared court mesh and navigation grid are independent of normal teleport destinations.
+Varric manages ranked 1v1 fights from First City. Only the server assigns a match. Every match has its own battle and replication group. The shared court mesh and navigation grid are independent of normal teleport destinations.
 
 ## Regenerating the art
 

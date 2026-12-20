@@ -91,6 +91,9 @@ func _wind() -> void:
 			continue # Keep the moving sheets clear of the ramp.
 		var h := 3.0 if x>=16 and z<= -29 else 0.0
 		dust.append(Vector3(x,h+.56,z))
+	for i in 48:
+		var z := rng.randf_range(-120,120)
+		dust.append(Vector3(-110 if i%2 else -68,.58,z))
 	_sheets("Sirocco",dust,Vector2(12,2.38),false)
 	_sheets("Corona",PackedVector3Array([Vector3(-41.5,4,-44)]),Vector2(8,8),true)
 
@@ -138,6 +141,9 @@ func _horizon() -> void:
 func _eruptions() -> void:
 	var points := [Vector3(38,.13,40),Vector3(43,.13,44),Vector3(35,.13,46),
 		Vector3(40,.13,49),Vector3(46,.13,41),Vector3(49,.13,46)]
+	# Spatter follows the river centreline, away from the three crossings.
+	for z in [-110,-91,-54,-37,-16,19,39,58,93,113]:
+		points.append(Vector3(-87+7*sin(z*.069)+3*sin(z*.149),-.19,z))
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 9741
 	var drop := SphereMesh.new()

@@ -1,5 +1,5 @@
 extends "res://tests/test_network_movement.gd"
-## Run with -- --online in Walled Town against a test database.
+## Run with -- --online in First City against a test database.
 
 # --region=graveyard uses BossTest --fixtures on a disposable server.
 func join_region(client: Node, index: int) -> bool:

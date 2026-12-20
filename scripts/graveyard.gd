@@ -112,6 +112,8 @@ static func condition(root: Node3D) -> void:
 				split.append(mesh.get_surface_count())
 			mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays)
 			mesh.surface_set_material(mesh.get_surface_count()-1,mat)
+			if mi.name == &"SM_Ground" and key == "m_ground":
+				mesh.surface_set_name(mesh.get_surface_count()-1,"Moor")
 		mi.mesh = mesh
 		if not split.is_empty():
 			preload("res://scripts/island_ground_cover.gd").bake(mi,split,true)

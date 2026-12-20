@@ -637,6 +637,7 @@ func _cache_key() -> String:
 	var dependencies := [get_script().resource_path if get_script() != null else "",
 			"res://scripts/glb_util.gd", "res://scripts/region_render_lods.gd",
 			"res://shaders/depth_compat.gdshaderinc"]
+	dependencies.append_array(extra_glb_paths)
 	if region_id in ["island","pines"]:
 		dependencies.append_array(["res://scripts/island_ground_cover.gd","res://scripts/island_landscape.gd",
 				"res://scripts/island_crossings.gd","res://scripts/island_rim.gd","res://assets/worlds/island/meadow.png"])

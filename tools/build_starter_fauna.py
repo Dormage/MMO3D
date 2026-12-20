@@ -48,9 +48,9 @@ PALETTES = {
     "bear": ("34241a", "7d4e2c", "e6c292", "d89a8e"),
     "mama_bear": ("3b2417", "a5683b", "ebc99b", "e3a09b"),
     "bear_cub": ("4a3021", "b87f4a", "efd2aa", "e5aba3"),
-    "papa_elephant": ("211f1b", "57534d", "9b8567", "6b5a50"),
-    "mama_elephant": ("26221e", "5f5951", "a18b6c", "755f53"),
-    "elephant_calf": ("302c26", "70675b", "b19b7b", "846f62"),
+    "papa_elephant": ("211f1b", "596778", "aa9176", "86666c"),
+    "mama_elephant": ("26221e", "827685", "bd9679", "b57277"),
+    "elephant_calf": ("302c26", "8999ac", "d2b996", "dd9594"),
 }
 
 # Trim the generic eight-clip fauna skeleton down to the six roles the game's
@@ -164,8 +164,8 @@ def tune_material(index, rough, color=None, metal=0.0):
 def tune_mole_materials(ink, dark, stone, edge, ivory, light):
     # Soft, matte fur and skin. Eyes are the only glossy surfaces.
     tune_material(ink, 0.16, "120e13")
-    tune_material(dark, 0.90, "6b503b")
-    tune_material(stone, 0.86, "98775a")
+    tune_material(dark, 0.90, "463343")
+    tune_material(stone, 0.86, "755160")
     tune_material(edge, 0.78, "c7a67d")
     tune_material(ivory, 0.58, "ead6b7")
     tune_material(light, 0.62, "d1938b")
@@ -206,7 +206,7 @@ def tune_pig_materials(ink, dark, stone, edge, ivory, light):
     tune_material(ink, 0.16, "261b17")
     tune_material(dark, 0.62, "3c2b26")
     tune_material(stone, 0.82, "e59a9c")
-    tune_material(edge, 0.76, "df939a")
+    tune_material(edge, 0.76, "e07b76")
     tune_material(ivory, 0.88, "fff0d8")
     tune_material(light, 0.58, "d97b8a")
 
@@ -719,6 +719,7 @@ def elephant_foot(x, y, bone, nail, nails=4, size=1.0):
     rx, ry = 0.285 * size, 0.280 * size
     xs = (-0.18, -0.06, 0.06, 0.18) if nails == 4 else (-0.12, 0.0, 0.12)
     for dx in xs:
+        dx *= size
         surf = sqrt(max(0.0, 1.0 - (dx / rx) ** 2))
         ny = y - ry * surf * 0.98
         blob_y((x + dx, ny, 0.090 * size),
@@ -891,6 +892,20 @@ def build_mole():
         blob_y((s * 0.014, -0.688, 0.342), (0.007, 0.006, 0.007),
                ink, "Snout", n=6, rings=5)
 
+    # A burrow scout's brass goggles pushed up above the eyes.
+    brass = rig.mat("Old brass","e59a38",.52,.32)
+    glass = rig.mat("River glass","168c97",.38,.16)
+    tube([(-.22,-.32,.46),(-.17,-.431,.52),(0,-.479,.54),
+          (.17,-.431,.52),(.22,-.32,.46)], [.021]*5, edge,N=7,bones=["Head"]*5)
+    for side in (-1,1):
+        tube([(side*.086,-.415,.532),(side*.09,-.46,.558),
+              (side*.091,-.475,.566)], [.078,.081,.075], brass,N=16,bones=["Head"]*3)
+        blob_y((side*.091,-.478,.566),(.062,.021,.061),glass,"Head",n=16)
+        blob_y((side*.091+.015,-.498,.589),(.019,.004,.009),ivory,"Head",n=7,rings=5)
+        for i in range(3):
+            tube([(side*.15,-.34,.38-i*.038),(side*.21,-.35,.372-i*.04),
+                  (side*(.274-.012*i),-.307,.35-i*.055)],
+                 [.06,.044,.002],stone,N=7,bones=["Head"]*3)
     # ---- big digging paws and short limbs ---------------------------------
     for s, side in ((1.0, "L"), (-1.0, "R")):
         # Front
@@ -901,16 +916,16 @@ def build_mole():
             [{"Body": 0.25, "LegF" + side: 0.75}, "LegF" + side, "LegF" + side],
             dark,
         )
-        blob_y((s * 0.250, -0.345, 0.066), (0.108, 0.128, 0.066),
+        blob_y((s * 0.250, -0.345, 0.066), (0.128, 0.14, 0.076),
                light, "PawF" + side, n=10, rings=8)
-        # three blunt, pale digging claws
-        for k in (-1, 0, 1):
-            cx = s * (0.250 + 0.044 * k)
+        # Four curved shovel claws with broad knuckles
+        for k in (-1.5, -.5, .5, 1.5):
+            cx = s * (.250 + .057 * k)
             tube(
-                [(cx, -0.428, 0.060), (cx + s * 0.004 * k, -0.462, 0.043),
-                 (cx + s * 0.005 * k, -0.482, 0.024)],
-                [(0.023, 0.016), (0.018, 0.012), (0.009, 0.006)],
-                edge, N=6, bones=["PawF" + side] * 3, soft=True,
+                [(cx,-.397,.092),(cx,-.464,.093),
+                 (cx+s*.009*k,-.516,.066),(cx+s*.016*k,-.553+.012*abs(k),.012)],
+                [.033,.029,.019,.002],
+                ivory, N=7, bones=["PawF" + side] * 4, soft=True,
             )
         # Hind
         limb(
@@ -1084,6 +1099,24 @@ def build_duck():
                dark, "Wing" + side, n=10, rings=8)
         blob_y((s * 0.196, 0.200, 0.265), (0.028, 0.100, 0.052),
                ivory, "Wing" + side, n=8, rings=6)
+
+    # Teal speculum framed by pale coverts and darker primary feathers.
+    teal = rig.mat("Lagoon", "138b88", .18, .42)
+    for sign, side in ((1,"L"),(-1,"R")):
+        for i in range(5):
+            z = .344-i*.032
+            tube([(sign*.199,-.081,z),(sign*.234,.031,z+.008),
+                  (sign*.223,.137,z+.003),(sign*.173,.286-i*.023,z-.038)],
+                 [(.014,.019),(.017,.032),(.014,.03),.002],
+                 [dark, ivory if i in (0,4) else teal, dark], N=8,
+                 bones=["Wing"+side]*4,soft=True)
+        for i in range(3):
+            blob_y((sign*(.103+i*.018),-.351+i*.006,.405+.007*(i%2)),
+                   (.008,.007,.008), dark,"Head",n=6,rings=5)
+    for i in (-1,0,1):
+        tube([(i*.035,-.24,.57),(i*.046,-.205,.61),
+              (i*.062,-.14,.655-.024*abs(i))],
+             [.031,.022,.001],stone,N=8,bones=["Head"]*3,soft=True)
 
     tail_bones = [
         {"Body": 0.30, "Tail1": 0.70}, "Tail1",
@@ -1281,6 +1314,26 @@ def build_lamb():
     for center, radii, material in wool_puffs:
         blob_y(center, radii, material, "Body", n=10, rings=8)
 
+    # Stagger the fleece scallops so the back and flanks break into soft curls.
+    for row in range(4):
+        for i in range(9):
+            a = (i-4)*.50 + .13*(row%2)
+            width = .17 if row in (0,3) else .207
+            blob_y((width*sin(a),-.154+.128*row,.368+.18*cos(a)),
+                   (.084,.09,.078+.014*sin(i*3+row)), ivory if i%3 else stone,
+                   "Body",n=8,rings=6)
+    for i in range(-2,3):
+        blob_y((.059*i,-.37+.018*abs(i),.735-.01*i*i),
+               (.057,.066,.059),ivory,"Head",n=9,rings=6)
+    # A red shepherd's ribbon and flared bell with a small clapper.
+    red = rig.mat("Poppy", "b83226",0,.67)
+    brass = rig.mat("Bell", "f9ac32",.53,.32)
+    tube([(-.146,-.235,.47),(-.109,-.308,.45),(0,-.339,.425),
+          (.109,-.308,.45),(.146,-.235,.47)], [.026]*5,red,N=8,bones=["Neck"]*5)
+    tube([(0,-.349,.446),(0,-.357,.418),(0,-.364,.363),(0,-.365,.355)],
+         [.018,.037,.055,.057],[brass,brass,dark],N=12,bones=["Neck"]*4)
+    blob_y((0,-.365,.348),(.019,.019,.018),brass,"Neck",n=8,rings=5)
+
     # ---- short woolly neck, large face and a cap of fleece -----------------
     tube(
         [(0, -0.12, 0.43), (0, -0.18, 0.49),
@@ -1380,8 +1433,22 @@ def build_pig():
     )
 
     # ---- round, smooth hide -------------------------------------------------
-    blob_y((0, 0.04, 0.31), (0.235, 0.305, 0.245), stone, "Body",
-           n=24, rings=19)
+    chestnut = rig.mat("Chestnut", "a54f38", 0, .83)
+    cream = rig.mat("Buttermilk", "ffddb0", 0, .85)
+    hide = blob_y((0, .045, .313), (.206, .318, .21), stone, "Body", n=32, rings=24)
+    paint_zone(*hide, cream, lambda v: v.z < .22 or -.12 < v.y + .28*v.x < -.063)
+    paint_zone(*hide, chestnut, lambda v: v.z > .26 and (
+        (v.y-.14)**2 + (v.z-.46)**2 < .016 or
+        (v.y-.265)**2 + (v.z-.32)**2 < .004 or
+        (v.y+.02)**2 + (v.z-.35)**2 < .002))
+    for side in (-1, 1):
+        blob_y((side*.118,.184,.259),(.093,.119,.13),stone,"Body",n=12)
+        blob_y((side*.108,-.403,.457),(.058,.046,.048),edge,"Head")
+    # Three swept locks and a blaze above the nose.
+    for i in (-1,0,1):
+        tube([(i*.042,-.32,.62),(i*.045+.016,-.336,.668),
+              (i*.05+.041,-.30,.706-.024*abs(i))],
+             [.033,.021,.001],chestnut,N=7,bones=["Head"]*3,soft=True)
 
     # ---- short neck and chubby head -----------------------------------------
     limb(
@@ -1393,8 +1460,9 @@ def build_pig():
          {"Neck": 0.65, "Head": 0.35}, {"Neck": 0.35, "Head": 0.65}],
         stone, n=12,
     )
-    blob_y((0, -0.30, 0.49), (0.18, 0.17, 0.155), stone, "Head",
-           n=16, rings=11)
+    face = blob_y((0,-.30,.49),(.18,.17,.155),stone,"Head",n=28,rings=20)
+    paint_zone(*face,chestnut,lambda v: v.x < -.038 and v.z > .49 and v.y < -.26)
+    paint_zone(*face,cream,lambda v: abs(v.x)<.032 and v.z>.495 and v.y<-.31)
 
     # ---- flat snout disc, rose front and dark nostrils ----------------------
     blob_y((0, -0.46, 0.455), (0.106, 0.038, 0.090), stone, "Snout",
@@ -1407,7 +1475,7 @@ def build_pig():
 
     # ---- big glossy eyes and bright eye glints -------------------------------
     for s in (-1.0, 1.0):
-        blob_y((s * 0.095, -0.433, 0.535), (0.028, 0.027, 0.032), ink,
+        blob_y((s * 0.095, -0.433, 0.535), (0.031, 0.029, 0.036), ink,
                "Head", n=10, rings=7)
         blob_y((s * 0.101, -0.459, 0.545), (0.0055, 0.0038, 0.0065), ivory,
                "Head", n=6, rings=5)
@@ -1415,8 +1483,8 @@ def build_pig():
     # ---- large, floppy triangular ears with rose inner petals ---------------
     for s, side in ((1.0, "L"), (-1.0, "R")):
         ear_blade(
-            [(s * 0.115, -0.270, 0.580), (s * 0.170, -0.285, 0.570),
-             (s * 0.215, -0.300, 0.515), (s * 0.235, -0.310, 0.455)],
+            [(s * 0.115, -0.270, 0.580), (s * 0.175, -0.300, 0.625),
+             (s * 0.231, -0.330, 0.622), (s * 0.254, -0.358, 0.545)],
             [(0.018, 0.035), (0.024, 0.052), (0.022, 0.042), (0.008, 0.018)],
             "Ear" + side, stone, edge,
         )
@@ -1542,33 +1610,30 @@ def build_deer():
             "Ear" + side, stone, light, inner_scale=0.40, inner_offset=1.10,
         )
 
-    # ---- short, forked antlers ---------------------------------------------
-    for s in (-1.0, 1.0):
-        limb(
-            [(s * 0.055, -0.310, 0.810), (s * 0.073, -0.288, 0.865),
-             (s * 0.092, -0.266, 0.915), (s * 0.108, -0.246, 0.955)],
-            [(0.016, 0.016), (0.013, 0.013), (0.0105, 0.0105),
-             (0.004, 0.004)],
-            ["Head"] * 4, ivory, n=7,
-        )
-        limb(
-            [(s * 0.073, -0.288, 0.865), (s * 0.102, -0.338, 0.890),
-             (s * 0.122, -0.356, 0.925)],
-            [(0.0105, 0.0105), (0.008, 0.008), (0.0032, 0.0032)],
-            ["Head"] * 3, ivory, n=7,
-        )
-        limb(
-            [(s * 0.092, -0.266, 0.915), (s * 0.126, -0.296, 0.940),
-             (s * 0.142, -0.310, 0.968)],
-            [(0.0095, 0.0095), (0.0068, 0.0068), (0.003, 0.003)],
-            ["Head"] * 3, ivory, n=7,
-        )
-        limb(
-            [(s * 0.092, -0.266, 0.915), (s * 0.118, -0.238, 0.934),
-             (s * 0.134, -0.218, 0.954)],
-            [(0.0085, 0.0085), (0.006, 0.006), (0.003, 0.003)],
-            ["Head"] * 3, ivory, n=7,
-        )
+    # Broad swept crown with ivory tips and fresh leaves caught in the tines.
+    bark = rig.mat("Walnut","78412b",0,.77)
+    moss = rig.mat("Spring","92ba41",0,.68)
+    for sign in (-1,1):
+        def branch(points, radii, colors):
+            tube([(sign*x,y,z) for x,y,z in points],radii,colors,N=8,
+                 bones=["Head"]*len(points),soft=True)
+        branch([(.05,-.318,.782),(.074,-.298,.854),(.148,-.25,.913),
+                (.222,-.214,1.016),(.214,-.18,1.114)],
+               [.028,.024,.021,.014,.001],[bark,bark,ivory,ivory])
+        branch([(.094,-.284,.87),(.096,-.355,.935),(.068,-.38,.995)],
+               [.018,.012,.001],[bark,ivory])
+        branch([(.15,-.25,.916),(.233,-.283,.957),(.286,-.286,1.018)],
+               [.018,.013,.001],[bark,ivory])
+        branch([(.205,-.222,.99),(.166,-.25,1.042),(.145,-.232,1.091)],
+               [.014,.01,.001],ivory)
+        for i in range(2):
+            fan_blade((sign*.081,-.31,.861),(sign*(.173-.05*i),-.337,.853+.066*i),
+                      .024,"Head",moss)
+        branch([(.038,-.451,.769),(.068,-.434,.786),(.102,-.389,.773)],
+               [.005,.014,.003],edge)
+        for i in range(3):
+            tube([(sign*.045,-.26+i*.04,.59-i*.046),(sign*.055,-.29+i*.038,.54-i*.046),
+                    (sign*.044,-.277+i*.035,.46-i*.046)],[.043,.038,.002],edge,N=7,bones=["Neck"]*3,soft=True)
 
     # ---- four long, slender legs and dark cloven hooves ---------------------
     leg_specs = [
@@ -1696,25 +1761,27 @@ def build_peacock():
                   (x * 2.66, -0.106, 0.864),
                   0.022, "Crest", light, n=10)
 
-    # ---- seven-feather fan with gold, blue and black eyespots ---------------
-    for i in range(-3, 4):
-        bone = "TrainL" if i < 0 else ("TrainR" if i > 0 else "TrainC")
-        ang = radians(i * 20.0)
-        length = 0.540 - 0.027 * abs(i)
-        root = (i * 0.022, 0.210 + 0.004 * abs(i),
-                0.320 - 0.006 * abs(i))
-        tip = (length * sin(ang), 0.340 + 0.020 * abs(i),
-               0.320 + length * cos(ang))
-        fan_blade(root, tip, 0.082 if i == 0 else 0.070,
-                  bone, light, n=8)
-        t_eye = 0.78
-        ex = root[0] + (tip[0] - root[0]) * t_eye
-        ey = root[1] + (tip[1] - root[1]) * t_eye - 0.006
-        ez = root[2] + (tip[2] - root[2]) * t_eye
-        scale = length / 0.540
-        fan_eyespot((ex, ey, ez),
-                    (0.055 * scale, 0.066 * scale),
-                    bone, ivory, stone, ink, n=16)
+    # Two staggered trains with eye rings on both faces for the overhead camera.
+    jade = rig.mat("Jade","1eb185",.22,.37)
+    for row, count in enumerate([6,4]):
+        for i in range(-count,count+1):
+            bone = "TrainL" if i<0 else ("TrainR" if i>0 else "TrainC")
+            a = radians(i*73/count)
+            length = (.825 if not row else .56) - .12*abs(i)/count
+            root = V((i*.009,.207,.307))
+            tip = V((length*sin(a),.432-.14*row+.012*abs(i),.307+length*cos(a)))
+            fan_blade(root,tip,.086,bone,light if (i+row)%2 else jade,n=10)
+            for side in (-1,1):
+                shift = V((0,side*.012,0))
+                tube([root+shift,root.lerp(tip,.77)+shift],[.006,.002],
+                     ivory,N=5,bones=[bone]*2)
+            # Tilt the single double-sided eye disc to match the feather's rake.
+            center = root.lerp(tip,.79)
+            start = len(rig.verts)
+            fan_eyespot(center,(.061,.068),bone,ivory,stone,ink,thickness=.026,n=12)
+            slope = (tip.y-root.y)/length
+            for v in rig.verts[start:]:
+                v.y += slope*((v.x-center.x)*sin(a)+(v.z-center.z)*cos(a))
 
     # ---- two grey legs and splayed, three-toed feet -------------------------
     for s, side in ((1.0, "L"), (-1.0, "R")):
@@ -1812,6 +1879,28 @@ def build_wolf():
                "Head", n=6, rings=5)
     blob_y((0, -0.568, 0.580), (0.028, 0.023, 0.022), ink, "Head",
            n=12, rings=8)
+
+    # Layered winter ruff, copper eyes, swept brows and exposed canines.
+    amber = rig.mat("Amber","ec9d24",.15,.25)
+    for sign in (-1,1):
+        for i in range(4):
+            z=.637-.044*i
+            tube([(sign*.086,-.323,z),(sign*.146,-.31,z-.025),
+                  (sign*(.222-.012*i),-.241,z-.084)],
+                 [.053,.053,.001],stone if i==0 else edge,N=7,bones=["Head"]*3)
+            tube([(sign*.067,-.183,z-.051),(sign*.124,-.153,z-.115),
+                  (sign*(.20-.009*i),-.11,z-.205)],
+                 [.081,.076,.002],dark if i<2 else stone,N=7,bones=["Neck"]*3)
+        tube([(sign*.026,-.426,.657),(sign*.075,-.407,.687),(sign*.127,-.348,.689)],
+             [.008,.022,.003],dark,N=8,bones=["Head"]*3)
+        blob_y((sign*.072,-.428,.646),(.021,.009,.021),amber,"Head")
+        blob_y((sign*.072,-.436,.647),(.012,.006,.016),ink,"Head")
+        blob_y((sign*.078,-.442,.658),(.005,.003,.005),ivory,"Head",n=6,rings=5)
+        tube([(sign*.048,-.49,.572),(sign*.051,-.494,.546),(sign*.046,-.485,.512)],
+             [.014,.011,.001],ivory,N=7,bones=["Head"]*3)
+    for i in range(-2,3):
+        tube([(i*.032,-.28,.434),(i*.042,-.266,.36),(i*.043,-.232,.196+.055*abs(i))],
+             [.042,.051,.001],edge,N=7,bones=["Body"]*3)
 
     # ---- tall, dark ears with rose inner petals -----------------------------
     for s, side in ((1.0, "L"), (-1.0, "R")):
@@ -2041,8 +2130,8 @@ def build_elephant():
     variant = rig.key
     scale, tusk_scale, ear_scale, trunk_scale = {
         "papa_elephant": (1.00, 1.00, 1.00, 1.00),
-        "mama_elephant": (0.86, 0.78, 0.93, 0.96),
-        "elephant_calf": (0.35, 0.28, 1.06, 0.72),
+        "mama_elephant": (0.86, 0.62, 0.93, 0.96),
+        "elephant_calf": (0.35, 0.28, 1.25, 0.76),
     }[variant]
 
     # ---- skeleton -----------------------------------------------------------
@@ -2059,6 +2148,10 @@ def build_elephant():
         (-3.29, 0.49, 0.210, 0.185),
         (-3.49, 0.42, 0.165, 0.145),
     ]
+    # Turn the tip up into a scoop. The calf carries a tighter curl.
+    curl = .89 if variant=="elephant_calf" else (.37 if variant=="papa_elephant" else .62)
+    trunk_def = [(y-.28*(i/9)**3, z+curl*(i/9)**6, rx, rz)
+                 for i,(y,z,rx,rz) in enumerate(trunk_def)]
     def trunk_at(t):
         u = max(0.0, min(1.0, t)) * (len(trunk_def) - 1)
         i = min(int(u), len(trunk_def) - 2)
@@ -2148,20 +2241,22 @@ def build_elephant():
     # ---- domed head, cheek masses, eyes and the short elephant mouth --------
     blob_y((0, -1.95, 2.36), (0.74, 0.82, 0.78), stone, "Head",
            n=40, rings=31)
+    calf = variant=="elephant_calf"
+    bull = variant=="papa_elephant"
     for s in (-1.0, 1.0):
         # Tusk socket and cheek mass, kept low and broad so the head reads as
         # an elephant rather than a round bear.
         blob_y((s * 0.38, -2.38, 2.02), (0.17, 0.20, 0.19), stone, "Head",
                n=20, rings=13)
-        blob_y((s * 0.600, -2.400, 2.500), (0.038, 0.036, 0.042), ink,
+        blob_y((s * 0.600, -2.400, 2.500), (.105,.091,.115) if calf else (.079,.073,.085), ink,
                "Head", n=16, rings=10)
-        blob_y((s * 0.608, -2.431, 2.508), (0.005, 0.0035, 0.006), ivory,
+        blob_y((s*.618,-2.481 if calf else -2.463,2.528), (.022,.014,.025), ivory,
                "Head", n=10, rings=6)
         # Upper eyelid skin fold over the small dark eye.
         tube(
-            [(s * 0.55, -2.46, 2.57), (s * 0.60, -2.42, 2.57),
-             (s * 0.65, -2.34, 2.55)],
-            [(0.014, 0.010), (0.018, 0.012), (0.010, 0.007)],
+            [(s*.47,-2.546,2.54 if bull else 2.61), (s*.59,-2.419,2.63),
+             (s*.65,-2.30,2.59)],
+            [(.037,.03),(.065,.048),(.022,.016)],
             stone, N=12, bones=["Head"] * 3, soft=True,
         )
 
@@ -2202,14 +2297,16 @@ def build_elephant():
         (0.435, -3.65, 2.04, 0.048), (0.425, -3.86, 2.16, 0.012),
     ]
     for s in (-1.0, 1.0):
+        if calf:
+            continue
         tusk_pts, tusk_radii = [], []
         for bx, by, bz, br in tusk_def:
             tusk_pts.append((
-                s * bx,
+                s * (bx + (abs(by)-2.52)*(.23 if bull else .06)),
                 base_y + (by - base_y) * tusk_scale,
-                base_z + (bz - base_z) * tusk_scale,
+                base_z + (bz - base_z) * tusk_scale + (.22 if bull else 0)*max(0,-by-3.32)**2*4,
             ))
-            tusk_radii.append((br, br))
+            tusk_radii.append(br*(1.42 if bull else .84))
         # A short skin collar over the first few centimetres of tusk hides
         # the tube's cut root and makes the tusk read as emerging from a lip.
         socket_pts = [
@@ -2224,6 +2321,40 @@ def build_elephant():
         tube(tusk_pts, tusk_radii, ivory, N=16,
              bones=["Head"] * len(tusk_pts), soft=True)
 
+    # Family markings follow the head and articulated trunk.
+    gold = rig.mat("Ochre","ffb744",.12,.51)
+    if calf:
+        for i in (-1,0,1):
+            tube([(i*.13,-2.13,3.04),(i*.155,-2.12,3.20),
+                  (i*.19+.10,-1.96,3.39-.08*abs(i))],
+                 [.117,.086,.005],dark,N=8,bones=["Head"]*3,soft=True)
+        for side in (-1,1):
+            for i in range(3):
+                blob_y((side*(.45+i*.042),-2.612+i*.045,2.36-.04*(i%2)),
+                       (.032,.025,.029),ivory,"Head",n=7,rings=5)
+    elif bull:
+        # Split sun crest, with tapered ochre strokes tracing the brow.
+        for side in (-1,1):
+            for i in range(2):
+                tube([(0,-2.773+i*.036,2.36+.19*i),
+                      (side*.212,-2.731+i*.065,2.45+.19*i),
+                      (side*.442,-2.58+i*.10,2.59+.19*i)],
+                     [.05,.046,.009],gold if i==0 else ivory,N=6,bones=["Head"]*3)
+        blob_y((0,-2.683,2.731),(.094,.058,.134),gold,"Head",n=6,rings=5,soft=False)
+    else:
+        blossom = rig.mat("Wild hibiscus","ed587e",0,.61)
+        leaf = rig.mat("Meadow sage","478d70",0,.67)
+        for i in range(-3,4):
+            x=i*.174
+            y=-1.95-.82*sqrt(1-(x/.74)**2-(.414/.78)**2)
+            z=2.774
+            tube([(x,y,z),(x+.043,y+.09,z+.12),(x+.133,y+.21,z+.225)],
+                 [.026,.089,.004],leaf,N=6,bones=["Head"]*3)
+            for k in range(5):
+                a=k*tau/5+i
+                blob_y((x+.073*cos(a),y-.036,z+.073*sin(a)),(.06,.046,.06),
+                       blossom if i%2 else ivory,"Head",n=7,rings=5)
+            blob_y((x,y-.08,z),(.054,.045,.054),gold,"Head",n=7,rings=5)
     # ---- four columnar legs and broad nailed feet ----------------------------
     leg_specs = [
         ("F", -1.05, 0.58, 4), ("B", 1.20, 0.55, 3),
@@ -2232,13 +2363,13 @@ def build_elephant():
         for tag, hip_y, x, nails in leg_specs:
             zs = (1.80, 1.64, 1.44, 1.24, 1.02, 0.80, 0.58, 0.40,
                   0.30, 0.22, 0.15, 0.09, 0.03, 0.0)
-            radii = ((0.19, 0.19), (0.26, 0.26), (0.30, 0.295),
-                     (0.30, 0.29), (0.29, 0.285), (0.28, 0.275),
-                     (0.275, 0.27), (0.275, 0.27), (0.28, 0.275),
-                     (0.285, 0.28), (0.285, 0.28), (0.282, 0.277),
-                     (0.278, 0.273), (0.272, 0.267))
+            # Rounded shoulder, offset knee, ankle folds and a wide weight-bearing pad.
+            breadth = 1.30 if bull else (1.34 if calf else 1.17)
+            profile = (.26,.34,.36,.33,.278,.303,.263,.236,.249,.29,.298,.288,.287,.271)
+            radii = [(r*breadth,r*breadth*.98) for r in profile]
+            bend = -.085 if tag=="F" else .13
             tube(
-                [(s * x, hip_y, z) for z in zs], radii, stone, N=20,
+                [(s*x,hip_y+bend*sin(pi*z/1.8)**2,z) for z in zs], radii, stone, N=20,
                 bones=[{"Body": 0.50, "Leg" + tag + side: 0.50},
                        {"Body": 0.20, "Leg" + tag + side: 0.80}]
                       + ["Leg" + tag + side] * 8
@@ -2251,7 +2382,7 @@ def build_elephant():
             # sole instead of leaving a separate floating pad island.
             rig.ids[-1] = dark
             elephant_foot(s * x, hip_y, "Paw" + tag + side,
-                          edge, nails=nails)
+                          edge, nails=nails, size=breadth)
 
     # ---- long tail with a dark switch ---------------------------------------
     tail_pts = [

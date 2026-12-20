@@ -1,23 +1,16 @@
 extends Button
+const ItemIcon := preload("res://scripts/item_icon.gd")
 
 const RpgStyle := preload("res://scripts/rpg_skin.gd")
 const Catalog := preload("res://scripts/item_catalog.gd")
-const FRAME_SHADER := preload("res://shaders/item_frame.gdshader")
-const ICON_SHADER := preload("res://shaders/item_icon.gdshader")
-const FRAMES := [
-	preload("res://assets/ui/rpg/T1.png"),preload("res://assets/ui/rpg/T2.png"),
-	preload("res://assets/ui/rpg/T3.png"),preload("res://assets/ui/rpg/T4.png"),
-	preload("res://assets/ui/rpg/T5.png"),preload("res://assets/ui/rpg/T6.png")
-]
 enum State { FREE, OCCUPIED, LOCKED }
 var slot: String
 var panel: Node
 var item := {}
 var state := State.FREE
-var frame := TextureRect.new()
-var art := TextureRect.new()
-var rim := ShaderMaterial.new()
-var shine := ShaderMaterial.new()
+var view := ItemIcon.new()
+var frame := view.frame
+var art := view.art
 var caption := Label.new()
 var count := Label.new()
 var lock_icon := Control.new()
@@ -33,22 +26,10 @@ func setup(owner_panel: Node, id: String, size_px: Vector2) -> void:
 	for style in ["normal","hover","pressed","disabled","focus"]:
 		add_theme_stylebox_override(style,StyleBoxEmpty.new())
 	var width := size_px.x
-	for node in [frame,art,lock_icon,caption,count]:
+	for node in [view,lock_icon,caption,count]:
 		add_child(node)
 		node.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	for tex in [frame,art]:
-		tex.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		tex.size = Vector2.ONE*width
-		tex.pivot_offset = tex.size*.5
-	frame.texture_filter = TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-	art.texture_filter = TEXTURE_FILTER_NEAREST
-	art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	rim.shader = FRAME_SHADER
-	shine.shader = ICON_SHADER
-	frame.material = rim
-	art.material = shine
-	for mat in [rim,shine]:
-		mat.set_shader_parameter("offset",get_index()*.73)
+	view.size = Vector2.ONE*width
 	for label in [count,caption]:
 		label.add_theme_font_size_override("font_size",13)
 		label.add_theme_constant_override("outline_size",4)
@@ -72,16 +53,7 @@ func display(value: Dictionary, selected: bool, locked: bool) -> void:
 	item = value
 	current = selected
 	state = State.LOCKED if locked else (State.FREE if item.is_empty() else State.OCCUPIED)
-	var tier: int = item.get("tier",1)
-	var tint: Color = Catalog.COLORS[tier-1]
-	frame.texture = FRAMES[tier-1]
-	rim.set_shader_parameter("state",state)
-	rim.set_shader_parameter("selected",selected)
-	rim.set_shader_parameter("tint",tint)
-	shine.set_shader_parameter("tier",tier)
-	shine.set_shader_parameter("tint",tint)
-	art.texture = panel.client.catalog.icon(item)
-	art.visible = state == State.OCCUPIED and art.texture != null
+	view.display(panel.client.catalog.icon(item),item,state,selected)
 	lock_icon.visible = locked
 	count.text = ""
 	if state == State.OCCUPIED:
@@ -120,7 +92,7 @@ func _animate() -> void:
 			motion.tween_property(art,"scale",Vector2.ONE,.16)
 
 func _hover(on: bool) -> void:
-	rim.set_shader_parameter("hovered",on)
+	view.rim.set_shader_parameter("hovered",on)
 	if on:
 		_animate()
 		if state == State.LOCKED:
@@ -149,10 +121,9 @@ func _gui_input(event: InputEvent) -> void:
 func _get_drag_data(_pos: Vector2) -> Variant:
 	if item.is_empty():
 		return null
-	var ghost := Label.new()
-	ghost.text = panel.client.catalog.title(item)
-	ghost.add_theme_color_override("font_color",RpgStyle.GOLD)
-	ghost.add_theme_stylebox_override("normal",RpgStyle.box(RpgStyle.INK,RpgStyle.GOLD,10))
+	var ghost := ItemIcon.new()
+	ghost.size = Vector2.ONE*54
+	ghost.display(art.texture,item)
 	set_drag_preview(ghost)
 	return panel.drag_intent(slot)
 

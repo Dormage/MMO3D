@@ -98,4 +98,4 @@ func _run() -> void:
 	full.request({"action":"move","src":"19","dest":"18","uid":full.state.slots["19"].uid,"rev":d.rev})
 	check(full.state.slots["19"].count == 6 and full.state.slots["18"].count == 99,"Stack limit")
 	print("INVENTORY failures=",failures)
-	quit(1 if failures else 0)
+	root.get_node("GameAudio").shutdown(1 if failures else 0)

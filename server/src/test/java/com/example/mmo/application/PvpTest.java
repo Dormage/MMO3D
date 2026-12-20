@@ -59,10 +59,24 @@ public final class PvpTest {
                     check(!b.use(a,1) && a.target==0 && v.hp==v.max,"Safe attack or skill");
                     continue;
                 }
-                check(b.use(a,1),"Selected skill");
+                a.party=v.party=new Social.Party();
+                b.duelHit(a,v,100,true);
+                check(v.hp==v.max && !b.use(a,1) && !b.hostile(a,v),"Friendly fire");
+                check(!b.frame(a).heroes().get(v.id).hostile(),"Party targeting");
+                v.party=null;
+                check(b.frame(a).heroes().get(v.id).hostile(),"Enemy targeting");
+                b.inspect(a,-v.id);
+                b.inspect(a,Integer.MAX_VALUE);
+                check(!b.useOn(a,1,Integer.MAX_VALUE) && !b.useOn(a,1,0) && a.cast==null
+                        && a.inspected==-v.id,"Rejected retarget must not cast on previous player");
+                check(b.useOn(a,1,-v.id),"Selected skill");
                 b.now=a.cast.end();
                 b.turn(a);
                 check(v.hp<v.max && b.frame(third).heroes().get(v.id).hp()==v.hp,"PvP impact");
+                check(a.combat(b.now)==2 && v.combat(b.now)==1 && v.combat(b.now+1000)==0,"Passive combat timer");
+                check(a.combat(b.now+1499)==2 && a.combat(b.now+1500)==0,"Active combat timer");
+                b.duelHit(v,a,1,true);
+                check(a.combat(b.now)==2 && v.combat(b.now)==2 && b.frame(a).foes().contains(-v.id),"Retaliation");
                 b.apply(v,"burn",1,2,5,a.id,500);
                 int before=v.hp;
                 b.now+=100;

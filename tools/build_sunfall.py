@@ -367,15 +367,15 @@ def mesas():
         angle = j*pi/2
         def at(x,d,h):
             return x*cos(angle)-d*sin(angle),h,x*sin(angle)+d*cos(angle)
-        face('Backdrop',[at(-r*s,r,-1.7) for r,s in [(62,1),(182,1),(182,-1),(62,-1)]],'a9573b')
-        for d in (71,86,113):
-            for i in range(-d,d,5 if d==71 else 12):
-                h = rand(3,min(34,d-60))
+        face('Backdrop',[at(-r*s,r,-1.7) for r,s in [(124,1),(244,1),(244,-1),(124,-1)]],'a9573b')
+        for d in (134,149,176):
+            for i in range(-d,d,5 if d==134 else 12):
+                h = rand(3,min(34,d-123))
                 cap = pick([.05,.29,.49,.63])
                 lean = rand(-.13,.13)*h
-                if d==71 and j==2 and min(abs(i-v) for v in [-7,15,42]) < 8:
+                if d==134 and j==2 and min(abs(i-v) for v in [-7,15,42]) < 8:
                     continue
-                r = min(rand(3,14),(d-64)*.86)
+                r = min(rand(3,14),(d-127)*.86)
                 p = at(i+rand(-2,2),d+rand(0,7),-3)
                 prev = []
                 n = rng.randint(6,10)
@@ -388,10 +388,10 @@ def mesas():
                             face('Backdrop',[prev[k-1],prev[k],layer[k],layer[k-1]],c)
                     prev = layer
                 face('Backdrop',layer,c)
-        for i in range(-62,63):
-            p = at(i,rand(61.5,62.9),-.11)
+        for i in range(-125,126):
+            p = at(i,rand(124.5,125.9),-.11)
             r = rand(.48,1.83)
-            cut([ring(p,r,k*tau/5) for k in range(5)],at(i+rand(-2,2),64,r*rand(.8,2.5)),
+            cut([ring(p,r,k*tau/5) for k in range(5)],at(i+rand(-2,2),127,r*rand(.8,2.5)),
                 ['732b36','ca6137','bd573e','793138'],'Backdrop')
 
 
@@ -441,8 +441,54 @@ for building in [(44,21,-.37),(10,13,.53),(-49,-2,-.23),(-23,47,.21),(30,-44,-.6
 wilderness()
 mesas()
 for side in (-1,1):
-    sentinel(-4+side*11,-68,side*.11,5)
-    sentinel(68,-27+side*12,pi*.5+side*.12,6)
-sentinel(-42,-69,.0,6)
-sentinel(-69,-15,-pi*.5,4)
+    sentinel(-4+side*11,-131,side*.11,5)
+    sentinel(131,-27+side*12,pi*.5+side*.12,6)
+sentinel(-42,-132,.0,6)
+sentinel(-132,-15,-pi*.5,4)
+
+def ashwater():
+    # Clusters of fractured glass along the waterline break up the bank.
+    for i in range(91):
+        z=rand(-121,121)
+        if min(abs(z-j) for j in (-76,0,76))<7:
+            continue
+        side=pick([-1,1])
+        x=-87+7*sin(z*.069)+3*sin(z*.149)+side*(4.7+1.3*cos(z*.17)+.6*sin(z*.37))
+        for j in range(6):
+            r=rand(.3,1.22)
+            p=(x+rand(-1.3,1.3),-.22,z+rand(-1.3,1.3))
+            cut([ring(p,r,k*tau/5) for k in range(5)],
+                ring(p,r*.66,rand(0,tau),r*rand(.8,2.4)),
+                [coal,'412637',iron,'803537','aa4426'])
+    for i,(u,v) in enumerate([(-41,-94),(92,-72),(75,87),(-33,95)]):
+        for x,z,h in [(u-8,v-7,4.6+i*.43),(u+7,v-9,3.8)]:
+            lathe((x,h,z),[(0,2.1,brass),(.21,2.1,gold),(.29,1.97,gilt)],16)
+            for s in (-1,1):
+                lamp(x+1.91*s,2.34,z+4.57)
+                for k in range(4):
+                    p=(x+s*rand(2.4,3.7),0,z+rand(3.1,5.2))
+                    r=rand(.24,.43)
+                    lathe(p,[(0,r*.6,brass),(.42,r,'ad5437'),(.67,r*.6,'cf7442'),
+                             (.74,r*.53,gold),(.75,r*.4,coal)])
+            for j in range(12):
+                a=x-2.28+j*.38
+                face('Cloth',[(a,2.83,z+4.94),(a+.38,2.83,z+4.94),(a+.19,2.43,z+4.94)],
+                     silk if j%2 else gilt)
+        # Sagging strings of market flags between parapets.
+        def line(t):
+            return (u-5+t*9,4.1-3.1*t*(1-t),v-5-t*2)
+        tube([line(k/16) for k in range(17)],.036,brass,4)
+        for k in range(15):
+            x,h,z=line((k+.5)/15)
+            face('Cloth',[line(k/15),line((k+1)/15),(x,h-.86,z)],(silk,mint,gilt)[k%3])
+        for j in range(70):
+            a=rand(0,tau)
+            p=ring((u,-.03,v),rand(13.5,18.5),a)
+            for k in range(8):
+                d=rand(.27,.96)
+                tip=ring(p,d*.74,k*2.4,d)
+                cut([p,ring(p,.18,k*2.4+.9,.21),ring(p,.18,k*2.4-.9,.21)],
+                    tip,['22665b','5b984e','c9b859'],'Scrub')
+
+ashwater()
 export()

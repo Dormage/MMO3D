@@ -62,6 +62,16 @@ func _run() -> void:
 	reject(order("19",5,1),"More than owned")
 	reject(order("19",1,0),"Zero price")
 	reject(order("19",1,2147483648),"Price overflow")
+	var edit_sale := order("19",2,12)
+	check(client.auction(edit_sale)=="","Create editable sale")
+	var editable: int = client.snapshot.auction.last
+	var change := request("edit",editable,3)
+	change.price = 11
+	check(client.auction(change)=="" and client.snapshot.slots["19"].count==1,"Reserve extra unit")
+	reject(request("edit",editable,2).merged({"price":9}),"Stale replacement")
+	change = request("edit",client.snapshot.auction.last,1).merged({"price":10})
+	check(client.auction(change)=="" and client.snapshot.slots["19"].count==3,"Release surplus")
+	check(client.auction(request("cancel",client.snapshot.auction.last))=="","Cancel replacement")
 	var stale := request("fill",1)
 	var sale := order("19",4,6)
 	check(client.auction(sale) == "" and client.snapshot.gold == 21,"Sell three at resting price")
@@ -74,6 +84,9 @@ func _run() -> void:
 	check(client.auction(order("",3,5)) == "" and client.snapshot.gold == 9 and client.snapshot.slots["18"].count == 12,"Price improvement")
 	check(client.auction(order("",4,2)) == "" and client.snapshot.gold == 1,"Bid reserves gold")
 	var bid: int = client.snapshot.auction.last
+	reject(request("edit",bid,4).merged({"price":3}),"Insufficient gold for edit")
+	check(client.auction(request("edit",bid,2).merged({"price":3}))=="" and client.snapshot.gold==3,"Credit reserved bid")
+	bid = client.snapshot.auction.last
 	var shield: int = client.snapshot.slots["0"].uid
 	check(client.auction(order("0",1,29)) == "","Reserve gear")
 	var ask: int = client.snapshot.auction.last
@@ -99,4 +112,4 @@ func _run() -> void:
 	remote.auction(request("fill",2))
 	check(remote.local == null and remote.snapshot == client.snapshot,"No remote prediction")
 	print("AUCTION failures=",failures)
-	quit(1 if failures else 0)
+	root.get_node("GameAudio").shutdown(1 if failures else 0)

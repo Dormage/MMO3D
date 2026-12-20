@@ -12,7 +12,8 @@ import java.util.*;
 public final class PlayerStore {
     private final String url;
     public final AuctionRepository auction;
-    public record Hero(int id, String name, String region, Location location) {}
+    public final BlackMarket market;
+    public record Hero(int id, String name, String region, Location location, int look) {}
     public record DashboardCharacter(int id, long accountId, String username, String name, String region,
                                     Location location, String inventory, String combat) {}
 
@@ -43,8 +44,13 @@ public final class PlayerStore {
                   id INTEGER PRIMARY KEY, account_id INTEGER NOT NULL REFERENCES accounts(id),
                   name TEXT NOT NULL COLLATE NOCASE, region TEXT NOT NULL,
                   x INTEGER, z INTEGER, height INTEGER, end_x INTEGER, end_z INTEGER, end_height INTEGER,
-                  progress INTEGER, UNIQUE(account_id,name))
+                  progress INTEGER, look INTEGER NOT NULL DEFAULT 0, UNIQUE(account_id,name))
                 """);
+            ItemHistory.initialize(sql);
+            market=new BlackMarket(this,sql);
+            try (var columns=db.getMetaData().getColumns(null,null,"characters","look")) {
+                if (!columns.next()) sql.execute("ALTER TABLE characters ADD COLUMN look INTEGER NOT NULL DEFAULT 0");
+            }
             sql.execute("""
                 CREATE TABLE IF NOT EXISTS character_combat(
                   character_id INTEGER PRIMARY KEY REFERENCES characters(id), state TEXT NOT NULL)
@@ -54,6 +60,20 @@ public final class PlayerStore {
                   character_id INTEGER PRIMARY KEY REFERENCES characters(id),
                   revision INTEGER NOT NULL, snapshot TEXT NOT NULL)
                 """);
+            sql.execute("""
+                CREATE TABLE IF NOT EXISTS character_quests(
+                  character_id INTEGER NOT NULL REFERENCES characters(id),
+                  quest_id TEXT NOT NULL,
+                  state TEXT NOT NULL CHECK(state IN ('active','completed')),
+                  progress_json TEXT NOT NULL,
+                  definition_version INTEGER NOT NULL,
+                  started_at INTEGER NOT NULL,
+                  completed_at INTEGER,
+                  updated_at INTEGER NOT NULL,
+                  PRIMARY KEY(character_id, quest_id))
+                """);
+            sql.execute("CREATE INDEX IF NOT EXISTS quest_state ON character_quests(quest_id,state)");
+            sql.execute("CREATE TABLE IF NOT EXISTS schema_migration(name TEXT PRIMARY KEY)");
             sql.execute("""
                 CREATE TABLE IF NOT EXISTS character_action_log(
                   id INTEGER PRIMARY KEY, character_id INTEGER NOT NULL, action TEXT NOT NULL,
@@ -66,7 +86,55 @@ public final class PlayerStore {
                   created_at INTEGER NOT NULL)
                 """);
         }
+        migrateLegacyQuests();
         auction = new AuctionRepository(this);
+    }
+
+    /** One-time conversion of the old snapshot.quests map into character_quests. */
+    private void migrateLegacyQuests() throws SQLException {
+        try (var db = open()) {
+            try (var marker = db.prepareStatement("SELECT 1 FROM schema_migration WHERE name='legacy_quests'")) {
+                try (var rows = marker.executeQuery()) { if (rows.next()) return; }
+            }
+            db.setAutoCommit(false);
+            try (var query = db.prepareStatement("SELECT character_id,snapshot FROM character_inventory");
+                 var insert = db.prepareStatement("""
+                         INSERT OR IGNORE INTO character_quests
+                         (character_id,quest_id,state,progress_json,definition_version,started_at,completed_at,updated_at)
+                         VALUES(?,?,?,'{}',0,?,?,?)""");
+                 var migration = db.prepareStatement("INSERT INTO schema_migration(name) VALUES('legacy_quests')")) {
+                long now = System.currentTimeMillis();
+                try (var rows = query.executeQuery()) {
+                    while (rows.next()) {
+                        try {
+                            var root = JsonParser.parseString(rows.getString(2)).getAsJsonObject();
+                            if (!root.has("quests") || !root.get("quests").isJsonObject()) continue;
+                            for (var entry : root.getAsJsonObject("quests").entrySet()) {
+                                if (!entry.getValue().isJsonPrimitive() || !entry.getValue().getAsJsonPrimitive().isNumber()) continue;
+                                int old = entry.getValue().getAsInt();
+                                if (old != 1 && old != 2) continue;
+                                insert.setInt(1, rows.getInt(1));
+                                insert.setString(2, entry.getKey());
+                                insert.setString(3, old == 2 ? "completed" : "active");
+                                insert.setLong(4, now);
+                                if (old == 2) insert.setLong(5, now); else insert.setNull(5, Types.INTEGER);
+                                insert.setLong(6, now);
+                                insert.executeUpdate();
+                            }
+                        } catch (RuntimeException ignored) { /* leave unreadable historical snapshots untouched */ }
+                    }
+                }
+                migration.executeUpdate();
+                db.commit();
+            } catch (SQLException e) {
+                db.rollback();
+                throw e;
+            }
+        }
+    }
+
+    public String username(int id) throws SQLException {
+        try (var db=open()) { return ItemHistory.username(db,id); }
     }
 
     public long broodReady() throws SQLException {
@@ -108,14 +176,36 @@ public final class PlayerStore {
     }
 
     public boolean saveInventory(int id, long revision, String snapshot, String reason) throws SQLException {
+        return saveInventory(id,revision,snapshot,reason,null);
+    }
+
+    public boolean saveInventory(int id,long revision,String snapshot,String reason,BlackMarket.Sale sale) throws SQLException {
         try (var db = open()) {
             db.setAutoCommit(false);
             if (!saveInventory(db,id,revision,snapshot,reason)) {
                 db.rollback();
                 return false;
             }
+            if(sale!=null) market.accept(db,sale);
             db.commit();
             return true;
+        }
+    }
+
+    public record TradeSide(int id,long revision,String snapshot,String instance) {}
+    public void exchange(TradeSide a,TradeSide b) throws SQLException {
+        try(var db=open()) {
+            db.setAutoCommit(false);
+            long now=System.currentTimeMillis();
+            if(a.instance!=null) ItemHistory.transfer(db,a.instance,a.id,b.id,"direct_trade",now);
+            if(b.instance!=null) ItemHistory.transfer(db,b.instance,b.id,a.id,"direct_trade",now);
+            for(var side:List.of(a,b)) {
+                if(!saveInventory(db,side.id,side.revision,side.snapshot,"direct_trade")) {
+                    db.rollback();
+                    throw new IllegalArgumentException("Inventory changed. Trade cancelled.");
+                }
+            }
+            db.commit();
         }
     }
 
@@ -142,6 +232,7 @@ public final class PlayerStore {
         }
         var before=JsonParser.parseString(old).getAsJsonObject();
         var after=JsonParser.parseString(snapshot).getAsJsonObject();
+        ItemHistory.save(db,id,before,after,reason,now);
         long gold=balance(after,"gold"), bank=balance(after,"bank_gold");
         insertLedger(db,id,"gold",gold-balance(before,"gold"),gold,reason,now);
         insertLedger(db,id,"bank_gold",bank-balance(before,"bank_gold"),bank,reason,now);
@@ -161,6 +252,83 @@ public final class PlayerStore {
                 """)) {
             row.setInt(1,id); row.setString(2,currency); row.setLong(3,delta); row.setLong(4,balance);
             row.setString(5,reason); row.setLong(6,now); row.executeUpdate();
+        }
+    }
+
+    public record QuestRow(String questId, String state, String progress, int definitionVersion,
+                           long startedAt, Long completedAt, long updatedAt) {}
+
+    public List<QuestRow> quests(int characterId) throws SQLException {
+        var rows = new ArrayList<QuestRow>();
+        try (var db = open(); var q = db.prepareStatement("""
+                SELECT quest_id,state,progress_json,definition_version,started_at,completed_at,updated_at
+                FROM character_quests WHERE character_id=? ORDER BY started_at,quest_id""")) {
+            q.setInt(1, characterId);
+            try (var result = q.executeQuery()) {
+                while (result.next()) rows.add(new QuestRow(result.getString(1), result.getString(2),
+                        result.getString(3), result.getInt(4), result.getLong(5),
+                        result.getObject(6) == null ? null : result.getLong(6), result.getLong(7)));
+            }
+        }
+        return rows;
+    }
+
+    public boolean acceptQuest(int characterId, String questId, String progress, int version, long now) throws SQLException {
+        try (var db = open(); var q = db.prepareStatement("""
+                INSERT OR IGNORE INTO character_quests
+                (character_id,quest_id,state,progress_json,definition_version,started_at,updated_at)
+                VALUES(?,?,'active',?,?,?,?)""")) {
+            q.setInt(1, characterId); q.setString(2, questId); q.setString(3, progress);
+            q.setInt(4, version); q.setLong(5, now); q.setLong(6, now);
+            return q.executeUpdate() == 1;
+        }
+    }
+
+    public boolean saveQuestProgress(int characterId, String questId, String progress, int version, long now) throws SQLException {
+        try (var db = open(); var q = db.prepareStatement("""
+                UPDATE character_quests SET progress_json=?,definition_version=?,updated_at=?
+                WHERE character_id=? AND quest_id=? AND state='active'""")) {
+            q.setString(1, progress); q.setInt(2, version); q.setLong(3, now);
+            q.setInt(4, characterId); q.setString(5, questId);
+            return q.executeUpdate() == 1;
+        }
+    }
+
+    /** Complete inventory rewards and quest state in one transaction. */
+    public boolean completeQuest(int characterId, long bagRevision, String snapshot, String questId,
+                                 String progress, int version, long now) throws SQLException {
+        try (var db = open()) {
+            db.setAutoCommit(false);
+            if (!saveInventory(db, characterId, bagRevision, snapshot, "quest_complete")) {
+                db.rollback(); return false;
+            }
+            try (var q = db.prepareStatement("""
+                    UPDATE character_quests SET state='completed',progress_json=?,definition_version=?,
+                    completed_at=?,updated_at=? WHERE character_id=? AND quest_id=? AND state='active'""")) {
+                q.setString(1, progress); q.setInt(2, version); q.setLong(3, now); q.setLong(4, now);
+                q.setInt(5, characterId); q.setString(6, questId);
+                if (q.executeUpdate() != 1) { db.rollback(); return false; }
+            }
+            db.commit();
+            return true;
+        }
+    }
+
+    public Map<String,Integer> activeQuestCounts() throws SQLException {
+        var result = new TreeMap<String,Integer>();
+        try (var db = open(); var q = db.prepareStatement(
+                "SELECT quest_id,COUNT(*) FROM character_quests WHERE state='active' GROUP BY quest_id");
+             var rows = q.executeQuery()) {
+            while (rows.next()) result.put(rows.getString(1), rows.getInt(2));
+        }
+        return result;
+    }
+
+    public int activeQuestPlayers(String questId) throws SQLException {
+        try (var db = open(); var q = db.prepareStatement(
+                "SELECT COUNT(*) FROM character_quests WHERE quest_id=? AND state='active'")) {
+            q.setString(1, questId);
+            try (var rows = q.executeQuery()) { return rows.next() ? rows.getInt(1) : 0; }
         }
     }
 
@@ -309,7 +477,7 @@ public final class PlayerStore {
             try (var q=db.prepareStatement("SELECT id FROM accounts WHERE username=?")) {
                 q.setString(1,username); try(var row=q.executeQuery()) { if(!row.next()) throw new SQLException("Created account missing"); id=row.getLong(1); }
             }
-            insert(db,id,name,"town");
+            insert(db,id,name,"town",0);
             db.commit();
             return id;
         }
@@ -363,6 +531,10 @@ public final class PlayerStore {
     public static boolean validName(String name) { return name.matches("[A-Za-z0-9_]{3,24}"); }
 
     public long authenticate(String user, String password, boolean register) throws SQLException {
+        return authenticate(user,password,register,false);
+    }
+
+    public long authenticate(String user, String password, boolean register, boolean chooseFirstHero) throws SQLException {
         if (!validName(user) || password.isBlank() || password.length() > 128) return 0;
         try (var db = open()) {
             if (register) {
@@ -380,7 +552,7 @@ public final class PlayerStore {
                     if (!row.next()) return 0;
                     long id = row.getLong(1);
                     if (!register) return PasswordHasher.verify(password, row.getString(2)) ? id : 0;
-                    insert(db, id, user, "town");
+                    if (!chooseFirstHero) insert(db, id, user, "town",0);
                     db.commit();
                     return id;
                 }
@@ -388,35 +560,51 @@ public final class PlayerStore {
         }
     }
 
-    private boolean insert(Connection db, long account, String name, String region) throws SQLException {
+    private boolean insert(Connection db, long account, String name, String region, int look) throws SQLException {
         try (var add = db.prepareStatement(
-                "INSERT OR IGNORE INTO characters(account_id,name,region) VALUES(?,?,?)")) {
+                "INSERT OR IGNORE INTO characters(account_id,name,region,look) VALUES(?,?,?,?)")) {
             add.setLong(1, account);
             add.setString(2, name);
             add.setString(3, region);
+            add.setInt(4, look);
             return add.executeUpdate() == 1;
         }
     }
 
     public boolean create(long account, String name, String region) throws SQLException {
-        if (!validName(name) || !Set.of("town","wetlands").contains(region) || list(account).size() >= 8)
-            return false;
-        try (var db = open()) { return insert(db, account, name, region); }
+        return create(account,name,region,0);
     }
 
-    public record RosterEntry(int id, String name, String region, String inventory) {}
+    // Four bits each, least significant first. Keep in sync with hero_style.gd.
+    // Frame, build, face, haircut, accessory, hair dye, complexion, eyes.
+    private static final int[] LOOK_COUNTS = {3,4,5,6,5,8,5,5};
+    public static boolean validLook(int look) {
+        for (int count: LOOK_COUNTS) {
+            if ((look & 15) >= count) return false;
+            look >>>= 4;
+        }
+        return true;
+    }
+
+    public boolean create(long account, String name, String region, int look) throws SQLException {
+        if (!validLook(look) || !validName(name) || !Set.of("town","wetlands").contains(region) || list(account).size() >= 8)
+            return false;
+        try (var db = open()) { return insert(db, account, name, region,look); }
+    }
+
+    public record RosterEntry(int id, String name, String region, String inventory, int look) {}
 
     public List<RosterEntry> roster(long account) throws SQLException {
         var entries = new ArrayList<RosterEntry>();
         try (var db = open(); var find = db.prepareStatement("""
-                SELECT c.id,c.name,c.region,i.snapshot FROM characters c
+                SELECT c.id,c.name,c.region,i.snapshot,c.look FROM characters c
                 LEFT JOIN character_inventory i ON i.character_id=c.id
                 WHERE c.account_id=? ORDER BY c.id
                 """)) {
             find.setLong(1, account);
             try (var rows = find.executeQuery()) {
                 while (rows.next()) entries.add(new RosterEntry(rows.getInt(1), rows.getString(2),
-                        rows.getString(3), rows.getString(4)));
+                        rows.getString(3), rows.getString(4),rows.getInt(5)));
             }
         }
         return entries;
@@ -433,7 +621,7 @@ public final class PlayerStore {
                             new Point(rows.getInt("x"), rows.getInt("z"), rows.getInt("height")),
                             new Point(rows.getInt("end_x"), rows.getInt("end_z"), rows.getInt("end_height")),
                             rows.getInt("progress"));
-                    heroes.add(new Hero(rows.getInt("id"), rows.getString("name"), rows.getString("region"), location));
+                    heroes.add(new Hero(rows.getInt("id"), rows.getString("name"), rows.getString("region"), location,rows.getInt("look")));
                 }
             }
         }

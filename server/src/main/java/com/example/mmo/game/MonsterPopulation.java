@@ -43,10 +43,10 @@ public final class MonsterPopulation {
                 var groups=new Gson().fromJson(entry.getValue(),Group[].class);
                 for(var group:groups) catalog.putIfAbsent(group.species,group);
                 var map=world.map(entry.getKey());
-                if(map!=null) populations.put(entry.getKey(),new MonsterPopulation(map,groups,new Random()));
+                if(map!=null && (directory!=null || Arrays.stream(groups).anyMatch(g->g.count>0))) populations.put(entry.getKey(),new MonsterPopulation(map,groups,new Random()));
             }
             if(directory!=null) {
-                if(world.map("town")!=null)
+                if(world.map("town")!=null && !populations.containsKey("town"))
                     populations.putIfAbsent("town",new MonsterPopulation(world.map("town"),new Group[0],new Random()));
                 for(var entry:populations.entrySet()) {
                     var population=entry.getValue();
@@ -58,6 +58,7 @@ public final class MonsterPopulation {
         } catch(IOException e) { throw new UncheckedIOException(e); }
     }
 
+    private static final Set<String> PASSIVE = Set.of("bee","bear","bear_cub","piglet","mole","elephant_calf","mama_elephant","papa_elephant","duck","lamb","deer","peacock","wolf");
     private final Set<String> nativeSpecies=new LinkedHashSet<>();
 
     private void expandCatalog(Map<String,Group> catalog) {
@@ -109,6 +110,12 @@ public final class MonsterPopulation {
         Arrays.sort(groups,Comparator.comparing(g->g.center==null && !authoredSites.containsKey(g.species)));
         var used=new ArrayList<Point>();
         for (var g:groups) {
+            // Native editor choices with no authored sites. Never auto-place them.
+            if (g.count==0 && PASSIVE.contains(g.species)) {
+                nativeSpecies.add(g.species);
+                expandCatalog(Map.of(g.species,g));
+                continue;
+            }
             if (g.count<1 || g.wander<=0 || g.respawnSeconds<1 || g.aggro<0 || g.leash<g.wander)
                 throw new IllegalArgumentException("Invalid group "+g);
             var sites=new ArrayList<Point>();
@@ -186,7 +193,7 @@ public final class MonsterPopulation {
         // Older files only contain the original biome (or the old town subset).
         if(draft!=null && draft.settings!=null && draft.sites!=null) {
             for(var g:defaults.values()) {
-                if(nativeSpecies.contains(g.species) || draft.settings.containsKey(g.species) ||
+                if((nativeSpecies.contains(g.species) && g.count>0) || draft.settings.containsKey(g.species) ||
                         draft.sites.containsKey(g.species)) continue;
                 draft.settings.put(g.species,new Settings(0,g.aggro,g.wander,g.respawnSeconds));
                 draft.sites.put(g.species,new double[0][]);
@@ -221,7 +228,7 @@ public final class MonsterPopulation {
             maximum.put(g.species,defaults.get(g.species).count==1?1:128);
         }
         return Map.of("revision",revision,"sites",spawnSites(),"areas",areas,"paint",Map.copyOf(territories),
-                "settings",settings,"leash",leash,"maxCount",maximum,"nativeSpecies",List.copyOf(nativeSpecies));
+                "settings",settings,"leash",leash,"maxCount",maximum,"nativeSpecies",List.copyOf(nativeSpecies),"passiveSpecies",List.copyOf(PASSIVE));
     }
 
     private Map<String,Pool> validate(Layout draft) {
@@ -241,6 +248,8 @@ public final class MonsterPopulation {
                     cfg.aggro>base.leash || cfg.wander<0 || cfg.wander>base.leash ||
                     !Double.isFinite(cfg.aggro+cfg.wander) || cfg.respawnSeconds<1 || cfg.respawnSeconds>86400)
                 throw new IllegalArgumentException("Invalid settings for "+name);
+            if(PASSIVE.contains(name) && cfg.aggro!=0)
+                throw new IllegalArgumentException(name+" only retaliates. Aggro must be zero.");
             if(base.count==1 && cfg.count>1) throw new IllegalArgumentException("Only one "+name+" per encounter.");
             if(coords.length<cfg.count)
                 throw new IllegalArgumentException(name+" needs a spawn point for each active monster.");
@@ -494,7 +503,7 @@ public final class MonsterPopulation {
         if((!s.returning || awakened) && (g.aggro>0 || s.retaliation!=0)) for(var p:players) {
             if(!map.region().equals(p.region()) || insideBazaar(p.position()) || !within(p.position(),s.home,g.leash)) continue;
             if(p.id()==quarry) { chosen=p; break; }
-            if(within(here,p.position(),g.aggro) &&
+            if(g.aggro>0 && within(here,p.position(),g.aggro) &&
                     (chosen==null || distance(here,p.position())<distance(here,chosen.position()))) chosen=p;
         }
         if(chosen!=null) {

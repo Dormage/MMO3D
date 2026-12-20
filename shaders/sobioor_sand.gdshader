@@ -10,7 +10,7 @@ void vertex() {
 
 void fragment() {
 	vec2 p=w.xz;
-	vec4 mask=texture(field,p/128.+.5);
+	vec4 mask=texture(field,p/256.+.5);
 	vec4 g=texture(grain,p*.103);
 	vec4 fine=texture(grain,p*.237);
 	vec4 stain=texture(grain,p*.024);

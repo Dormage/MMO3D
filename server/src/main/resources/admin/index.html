@@ -8,7 +8,7 @@
 </head>
 <body>
 <header>
-  <div><h1>MMOBPG Server Dashboard</h1><p>Local server overview, player records and equipment database</p></div>
+  <div><h1>MMOBPG Server Dashboard</h1><p>Local server overview, player records, equipment and quest authoring</p></div>
   <div class="toolbar"><span id="updated">Connecting…</span><button id="refresh">Refresh</button><label><input id="auto" type="checkbox" checked> Auto refresh</label></div>
 </header>
 <main>
@@ -17,9 +17,73 @@
     <button data-view="maps">Map editor</button>
     <button data-view="players">Players</button>
     <button data-view="items">Items</button>
+    <button data-view="market">Black Market</button>
+    <button data-view="quests">Quests</button>
     <button data-view="activity">Chat &amp; logs</button>
     <button data-view="server">Server configuration</button>
   </nav>
+  <section class="panel" data-page="market" id="bm">
+    <h2>Black Market</h2>
+    <div id="bmCards" class="cards"></div>
+    <section id="bmTrends">
+      <div class="toolbar">
+        <h3>Market history</h3>
+        <select id="bmSeries" aria-label="Item and tier"></select>
+        <select id="bmRange" aria-label="Time range">
+          <option value="1">Last hour</option><option value="24" selected>Last 24 hours</option>
+          <option value="168">Last 7 days</option><option value="720">Last 30 days</option>
+        </select>
+      </div>
+      <div id="bmTotals" class="cards"></div>
+      <div class="bmPlots">
+        <figure><figcaption>Buy offer · gold</figcaption><canvas id="bmOffer"></canvas></figure>
+        <figure><figcaption>Supply · items in pool</figcaption><canvas id="bmSupply"></canvas></figure>
+        <figure><figcaption>Unmet demand · units</figcaption><canvas id="bmDemand"></canvas></figure>
+        <figure><figcaption>Gold paid out <span>All items</span><strong>Selected item</strong></figcaption><canvas id="bmPaid"></canvas></figure>
+      </div>
+      <p id="bmPeriod"></p>
+    </section>
+    <details id="bmPolicy">
+      <summary>Configure pricing</summary>
+      <form id="bmRule">
+        <div class="bmFields">
+          <label>Equipment type<select id="bmGroup"><option value="weapon">Weapons &amp; tools</option><option value="armor">Armor &amp; shields</option><option value="accessory">Accessories &amp; capes</option></select></label>
+          <label>Tier<select id="bmTier"><option value="1">T1</option><option value="2">T2</option><option value="3">T3</option><option value="4">T4</option><option value="5">T5</option><option value="6">T6</option></select></label>
+          <label>Base gold<input name="base" required type="number" min="1" max="2147483647"></label>
+          <label>Min gold<input name="min" required type="number" min="1" max="2147483647"></label>
+          <label>Max gold<input name="max" required type="number" min="1" max="2147483647"></label>
+          <label>Daily target<input name="dailyTarget" required type="number" min="0" max="2147483647"></label>
+          <label>Growth multiplier<input name="growth" required type="number" min="0" max="1000000" step="any"></label>
+        </div>
+        <p id="bmEstimate"></p>
+        <div class="toolbar">
+          <button id="bmApply" disabled>Save pricing</button>
+          <button id="bmRevert" type="button">Reload rule</button>
+          <span id="bmFeedback" role="status"></span>
+        </div>
+        <p>Changes apply to new offers for this group and tier. Each item tracks demand separately. Set growth to zero to pause demand accumulation.</p>
+      </form>
+    </details>
+    <div class="bmGrid">
+      <div>
+        <h3>Equipment pool</h3>
+        <div class="toolbar">
+          <select id="bmScope" aria-label="Market inventory"><option value="pool">In stock</option><option value="all">Include boss releases</option></select>
+          <input type="search" id="bmFilter" aria-label="Filter equipment" maxlength="100" placeholder="Item, tier, crafter or UUID">
+        </div>
+        <div class="table-wrap"><table><thead><tr><th>Equipment</th><th>Crafted by</th><th>Paid</th><th>Last market event</th></tr></thead><tbody id="bmItems"></tbody></table></div>
+        <div class="toolbar"><button id="bmPrev">Previous</button><span id="bmPage"></span><button id="bmNext">Next</button></div>
+      </div>
+      <aside>
+        <h3>Ownership history</h3>
+        <form id="bmLookup" class="toolbar"><input id="bmId" aria-label="Item UUID" placeholder="Paste an item UUID" required maxlength="36"><button>Inspect</button></form>
+        <div id="bmDetail">Select an item or enter its UUID to trace every recorded transfer.</div>
+      </aside>
+    </div>
+    <h3>Current buy offers</h3>
+    <p>Offers are in gold per item. Supply counts items in the pool. Demand grows over time and falls with each sale.</p>
+    <div class="table-wrap"><table><thead><tr><th>Equipment</th><th>Group</th><th>Offer</th><th>Supply</th><th>Unmet demand / cap</th><th>Daily target</th><th>Price limits</th></tr></thead><tbody id="bmPrices"></tbody></table></div>
+  </section>
   <section data-page="overview" class="panel"><h2>Server state</h2><div id="status" class="cards"></div><div id="regions" class="chips"></div></section>
   <details class="panel" id="world" data-page="maps">
     <summary>World editor </summary>
@@ -132,12 +196,74 @@
     </aside>
   </section>
   <section data-page="items" class="panel"><div><h2>Equipment database editor</h2><p>Edit an item tier's display name and combat stats. Changes save to <code>data/equipment.json</code> and take effect on the server immediately.</p><label>Item and tier<select id="editTier"></select></label><label>Display name<input id="editName" maxlength="100"></label><div id="statEditor" class="stats"></div><button id="saveItem">Save item tier</button></div></section>
+  <section data-page="quests" class="panel">
+    <h2>Quest authoring</h2>
+    <p>Fixed quest shapes: collect, kill, deliver, craft, gather, talk and prerequisite quests. Pick references from the lists; the server validates and saves the whole quest at once.</p>
+    <div class="questTools">
+      <label>Quest<select id="questSelect"></select></label>
+      <button id="questNew" type="button">New quest</button>
+      <button id="questReload" type="button">Reload</button>
+      <span id="questRevision"></span>
+    </div>
+    <div class="questLayout">
+      <form id="questForm" class="questForm" novalidate>
+        <div class="questGrid">
+          <label>Quest ID<input id="questId" maxlength="64" pattern="[a-z0-9_]+" required></label>
+          <label>Title<input id="questTitle" maxlength="120" required></label>
+        </div>
+        <label>Summary<textarea id="questSummary" maxlength="500" rows="2"></textarea></label>
+        <div class="questChecks">
+          <label><input id="questActive" type="checkbox" checked> Offered to players</label>
+          <label><input id="questOrdered" type="checkbox"> Objectives must be completed in order</label>
+        </div>
+        <div class="questGrid">
+          <label>Giver region<select id="questGiverRegion"></select></label>
+          <label>Giver NPC<select id="questGiverNpc"></select></label>
+          <label>Turn-in region<select id="questTurninRegion"></select></label>
+          <label>Turn-in NPC<select id="questTurninNpc"></select></label>
+        </div>
+        <label>Prerequisites<select id="questRequires" multiple size="4"></select></label>
+        <h3>Objectives</h3>
+        <div id="questObjectives"></div>
+        <button id="questAddObjective" type="button">Add objective</button>
+        <h3>Rewards</h3>
+        <label>Gold<input id="questRewardGold" type="number" min="0" max="1000000" value="0"></label>
+        <div id="questRewards"></div>
+        <button id="questAddReward" type="button">Add reward item</button>
+        <h3>Dialogue · one line per stage, written for a single recording</h3>
+        <div class="questGrid">
+          <label>Offer<textarea id="dialogueOffer" maxlength="600" rows="3"></textarea></label>
+          <label>In progress<textarea id="dialogueProgress" maxlength="600" rows="3"></textarea></label>
+          <label>Turn-in<textarea id="dialogueTurnin" maxlength="600" rows="3"></textarea></label>
+          <label>Done<textarea id="dialogueDone" maxlength="600" rows="3"></textarea></label>
+        </div>
+        <button id="questSave" type="submit">Save quest</button>
+      </form>
+      <aside class="questSide">
+        <h3>Voice recordings</h3>
+        <p>Runtime files: <code>assets/audio/quests/&lt;quest&gt;/&lt;slot&gt;.ogg</code>. Raw recordings: <code>voice_source/quests/&lt;quest&gt;/&lt;slot&gt;.wav</code>.</p>
+        <div id="questVoice" class="voiceList"></div>
+        <button id="questVoiceSheet" type="button">Download recording sheet</button>
+        <details class="questLlm">
+          <summary>Draft with an LLM</summary>
+          <p>Copy the prompt, give it to your preferred LLM, then paste the returned quest object below. No API key is used here.</p>
+          <button id="questCopyPrompt" type="button">Copy prompt</button>
+          <button id="questDraftPrompt" type="button">Show prompt</button>
+          <textarea id="questPrompt" rows="8" readonly></textarea>
+          <label>Quest JSON to load into the form<textarea id="questImport" rows="8"></textarea></label>
+          <button id="questImportButton" type="button">Load JSON into form</button>
+        </details>
+      </aside>
+    </div>
+  </section>
   <section data-page="overview" class="panel"><h2>Live monsters</h2><div class="table-wrap"><table><thead><tr><th>Region</th><th>Species</th><th>Position</th><th>Target</th></tr></thead><tbody id="monsters"></tbody></table></div></section>
   <section data-page="activity" class="panel split"><div><h2>Gold ledger</h2><div id="ledger" class="log"></div></div><div><h2>Recent actions</h2><div id="actions" class="log"></div></div></section>
   <section class="panel" data-page="server"><h2>Server configuration</h2><p>Active settings · read only</p><div id="config" class="cards"></div></section>
   <div id="message" role="status"></div>
 </main>
 <script src="/admin/admin.js"></script>
+<script src="/admin/market.js"></script>
+<script src="/admin/quests.js"></script>
 <script src="/admin/world.js"></script>
 </body>
 </html>

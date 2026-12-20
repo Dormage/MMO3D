@@ -120,4 +120,5 @@ def main():
         PATH, changed, len(new_bin)))
 
 
-main()
+if __name__ == "__main__":
+    main()

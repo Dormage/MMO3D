@@ -29,6 +29,9 @@ func _test() -> void:
 	var unique := {}
 	for entry in root.get_node("RegionState").regions:
 		sound.enter(entry.id,player)
+		if entry.id in ["dragon_lair","dragon_lair_review"]:
+			assert(not sound.music.playing and sound.music.stream == null and sound.tracks.is_empty())
+			continue
 		assert(sound.music.playing and sound.tracks.size()>0)
 		for track in sound.tracks:
 			assert(sound.music.stream.resource_path.ends_with(track+".mp3"))
@@ -73,6 +76,9 @@ func _test() -> void:
 	for stream in sound.sounds.values():
 		assert(stream.get_length()>0)
 	var combat = load("res://scripts/online_combat.gd").new()
+	# This fixture never mounts combat. Mount its standalone dialog so
+	# _ready parents the window controls and they share its lifetime.
+	root.add_child(combat.challenge)
 	combat.player = player
 	combat.skills = load("res://scripts/gear_skills.gd").new(combat)
 	var state := {"heroes":{"1":{"target":2}},"monsters":{"2":{"effects":{"bleed":{"count":1}}}}}
@@ -84,12 +90,32 @@ func _test() -> void:
 	combat._compare_effects(state,added,1)
 	assert(sound.last_played.keys()==["combat/enemy_debuff"])
 	combat.duel_label.free()
+	combat.challenge.free()
 	combat.gathering.free()
 	combat.free()
-	sound.music.stop()
-	for voice in sound.voices:
-		voice.stop()
-	await create_timer(.35).timeout
+	# The autoload survives scene changes, so freeing the hero should
+	# preserve a travelling soundtrack but release the final one.
+	var registry = root.get_node("RegionState")
+	registry.transition_in_progress = true
 	player.free()
-	print("PASS: playlists, combat resume, focus, walking, 26 cues")
-	quit()
+	assert(sound.music.playing)
+	registry.transition_in_progress = false
+	player = Walker.new()
+	root.add_child(player)
+	sound.enter("town",player)
+	assert(sound.music.stream == town)
+	var playback: WeakRef = weakref(sound.music.get_stream_playback())
+	player.free()
+	assert(not sound.music.playing and sound.music.stream == null)
+	assert(sound.speech.stream == null and sound.steps.stream == null)
+	for voice in sound.voices:
+		assert(not voice.playing and voice.stream == null)
+	await create_timer(.35).timeout
+	assert(playback.get_ref() == null)
+	print("PASS: playlists, combat resume, focus, walking, 26 cues, unload")
+	sound.enter("lobby")
+	await create_timer(.15).timeout
+	paused = true
+	root.close_requested.emit()
+	sound.combat()
+	assert(sound.closing and sound.music.stream == null and sound.combat_left == 0)

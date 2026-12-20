@@ -6,10 +6,10 @@ const WINE := Color("77213b")
 const COIN := Color("d49546")
 const FIRE := Color("ff993a")
 const ROADS := [
-	[Vector2(7,36),Vector2(10,48),Vector2(11,58),Vector2(5,75),Vector2(-3,95)],
-	[Vector2(14,-88),Vector2(11,-99),Vector2(4,-115),Vector2(-9,-133),Vector2(-15,-150)],
-	[Vector2(84,-22),Vector2(94,-23),Vector2(110,-22),Vector2(125,-15),Vector2(141,-10)],
-	[Vector2(-76,-30),Vector2(-83,-38),Vector2(-93,-53),Vector2(-106,-63),Vector2(-124,-59)]
+	[Vector2(7,35.4),Vector2(10,40.2),Vector2(11,44.2),Vector2(5,51),Vector2(-3,59)],
+	[Vector2(14,-87.04),Vector2(11,-92.77),Vector2(4,-101.11),Vector2(-9,-110.49),Vector2(-15,-119.34)],
+	[Vector2(82.69,-22),Vector2(86.14,-23),Vector2(91.67,-22),Vector2(96.85,-15),Vector2(102.37,-10)],
+	[Vector2(-74.78,-30),Vector2(-77.5,-38),Vector2(-81.4,-53),Vector2(-86.46,-63),Vector2(-93.47,-59)]
 ]
 
 func build(host: Node3D) -> void:
@@ -24,7 +24,7 @@ func build(host: Node3D) -> void:
 			var dir: Vector2 = (road[mini(i+1,road.size()-1)]-road[maxi(0,i-1)]).normalized()
 			var along := Vector3(dir.x,0,dir.y)
 			var side := along.cross(UP)*(1 if i%2 else -1)
-			var p := Vector3(center.x,0,center.y)+side*(6.4 if i<4 else 8.5)
+			var p := Vector3(center.x,0,center.y)+side*(4.5 if i<4 else 5.5)
 			p.y = map._ground_height(p.x,p.z)
 			if not p.is_finite() or p.y < -3.0:
 				continue

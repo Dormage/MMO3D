@@ -277,112 +277,6 @@
       }
     }
   },
-  "RECIPES": {
-    "pickaxe_t2": {
-      "key": "pickaxe",
-      "tier": 2,
-      "cost": {
-        "ore": 4,
-        "wood_log": 2
-      }
-    },
-    "pickaxe_t3": {
-      "key": "pickaxe",
-      "tier": 3,
-      "cost": {
-        "ore": 6,
-        "wood_log": 3
-      }
-    },
-    "pickaxe_t4": {
-      "key": "pickaxe",
-      "tier": 4,
-      "cost": {
-        "ore": 8,
-        "wood_log": 4
-      }
-    },
-    "pickaxe_t5": {
-      "key": "pickaxe",
-      "tier": 5,
-      "cost": {
-        "ore": 10,
-        "wood_log": 5
-      }
-    },
-    "pickaxe_t6": {
-      "key": "pickaxe",
-      "tier": 6,
-      "cost": {
-        "ore": 12,
-        "wood_log": 6
-      }
-    },
-    "woodcutting_axe_t2": {
-      "key": "woodcutting_axe",
-      "tier": 2,
-      "cost": {
-        "ore": 2,
-        "wood_log": 4
-      }
-    },
-    "woodcutting_axe_t3": {
-      "key": "woodcutting_axe",
-      "tier": 3,
-      "cost": {
-        "ore": 3,
-        "wood_log": 6
-      }
-    },
-    "woodcutting_axe_t4": {
-      "key": "woodcutting_axe",
-      "tier": 4,
-      "cost": {
-        "ore": 4,
-        "wood_log": 8
-      }
-    },
-    "woodcutting_axe_t5": {
-      "key": "woodcutting_axe",
-      "tier": 5,
-      "cost": {
-        "ore": 5,
-        "wood_log": 10
-      }
-    },
-    "woodcutting_axe_t6": {
-      "key": "woodcutting_axe",
-      "tier": 6,
-      "cost": {
-        "ore": 6,
-        "wood_log": 12
-      }
-    },
-    "gloves": {
-      "key": "gloves",
-      "tier": 2,
-      "cost": {
-        "straight_guard": 2,
-        "razor_fang": 1
-      }
-    },
-    "ring": {
-      "key": "mossbound_ring",
-      "tier": 3,
-      "cost": {
-        "straight_guard": 3,
-        "razor_fang": 2
-      }
-    },
-    "cape": {
-      "key": "cape",
-      "tier": 5,
-      "cost": {
-        "longblade_spine": 2,
-        "razor_fang": 3
-      }
-    }
-  },
   "SAWMILL": {
     "gold": 5,
     "input": "wood_log",
@@ -553,6 +447,7 @@
     ]
   ],
   "materials": {
+    "venom_extractor": 2401,
     "ore": 2201,
     "slag_metal": 2202,
     "smelted_metal": 2203,

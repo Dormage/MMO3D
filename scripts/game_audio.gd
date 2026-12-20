@@ -2,6 +2,7 @@ extends Node
 ## One soundtrack across boot, character selection, and region reloads.
 ## The legacy forest, town and cemetery folders had identical recordings.
 const ROOT := "res://assets/audio/legacy/"
+const VOICE_ROOT := "res://assets/audio/quests/"
 const RUINS := "starter_town/Echoes of the Ruins"
 const FOREST := "starter_town/Emerald Watchpath"
 const GRAVES := "starter_town/Graveyard of the Fallen"
@@ -21,6 +22,7 @@ const MUSIC_DB := -15.0
 const SFX_DB := -10.0
 var music := AudioStreamPlayer.new()
 var steps := AudioStreamPlayer.new()
+var speech := AudioStreamPlayer.new()
 var voices: Array[AudioStreamPlayer] = []
 var sounds := {}
 var last_played := {}
@@ -31,18 +33,61 @@ var hero: CharacterBody3D
 var combat_left := 0.0
 var resume_at := 0.0
 var focused := true
+var closing := false
 
 func _ready() -> void:
+	music.bus = &"Music"
 	add_child(music)
 	music.finished.connect(_advance)
 	add_child(steps)
 	steps.volume_db = -20
+	add_child(speech)
 	for i in 8:
 		var voice := AudioStreamPlayer.new()
 		add_child(voice)
 		voices.append(voice)
 	get_window().focus_exited.connect(_focus.bind(false))
 	get_window().focus_entered.connect(_focus.bind(true))
+	if get_tree().auto_accept_quit:
+		get_tree().auto_accept_quit = false
+		get_window().close_requested.connect(shutdown)
+
+func _release_streams() -> void:
+	hero = null
+	combat_left = 0.0
+	tracks.clear()
+	for channel in [music, steps, speech] + voices:
+		channel.stop()
+		channel.stream = null
+	sounds.clear()
+	last_played.clear()
+
+func shutdown(exit_code := 0) -> void:
+	if closing:
+		return
+	closing = true
+	set_process(false)
+	set_process_input(false)
+	# stop() hands active playbacks to the audio thread for a final mix.
+	# Let the mixer release them before SceneTree shuts down, even when paused.
+	var pending: Array[WeakRef] = []
+	for channel in [music, steps, speech] + voices:
+		if channel.has_stream_playback():
+			pending.append(weakref(channel.get_stream_playback()))
+	_release_streams()
+	var deadline := Time.get_ticks_msec()+250
+	while Time.get_ticks_msec()<deadline and pending.any(func(ref): return ref.get_ref()!=null):
+		await get_tree().process_frame
+	get_tree().quit(exit_code)
+
+func _hero_leaving(player: CharacterBody3D) -> void:
+	if hero != player:
+		return
+	hero = null
+	# Normal travel hands the soundtrack to the next scene. Unloading the
+	# game without a replacement must also release the autoload's players.
+	if not RegionState.transition_in_progress:
+		_release_streams()
 
 func _focus(value: bool) -> void:
 	focused = value
@@ -51,9 +96,14 @@ func _focus(value: bool) -> void:
 	if not value:
 		for voice in voices:
 			voice.stop()
+		speech.stop()
 
 func enter(id: String, player: CharacterBody3D = null) -> void:
+	if closing:
+		return
 	hero = player
+	if hero and not hero.tree_exiting.is_connected(_hero_leaving):
+		hero.tree_exiting.connect(_hero_leaving.bind(hero),CONNECT_ONE_SHOT)
 	steps.stop()
 	if id == region and music.playing and combat_left <= 0:
 		return
@@ -68,7 +118,9 @@ func enter(id: String, player: CharacterBody3D = null) -> void:
 			tracks.append(title+"(1)")
 			tracks.append(title)
 	music.stop()
-	if not tracks.is_empty():
+	if tracks.is_empty():
+		music.stream = null
+	else:
 		_music(tracks[index])
 
 func _music(title: String, offset := 0.0) -> void:
@@ -85,6 +137,8 @@ func _advance() -> void:
 		_music(tracks[index])
 
 func combat() -> void:
+	if closing:
+		return
 	if combat_left <= 0:
 		cue("combat/combat_enter")
 		if region == "sobioor":
@@ -112,7 +166,7 @@ func _input(event: InputEvent) -> void:
 		cue("ui/click",-9)
 
 func cue(key: String, trim := 0.0) -> void:
-	if not focused or voices.is_empty():
+	if closing or not focused or voices.is_empty():
 		return
 	var now := Time.get_ticks_msec()
 	if now-int(last_played.get(key,-1000)) < 100:
@@ -141,6 +195,21 @@ func attack(actor: CharacterBody3D) -> void:
 func impact(own: bool) -> void:
 	combat()
 	cue("combat/player_hit" if own else "combat/enemy_hit")
+
+func play_voice(quest: String, slot: String) -> bool:
+	stop_voice()
+	if closing or not focused:
+		return false
+	var path := VOICE_ROOT + quest + "/" + slot + ".ogg"
+	if not ResourceLoader.exists(path):
+		return false
+	speech.stream = load(path)
+	speech.volume_db = -3.0
+	speech.play()
+	return true
+
+func stop_voice() -> void:
+	speech.stop()
 
 func effect(own: bool, harmful: bool) -> void:
 	if own:

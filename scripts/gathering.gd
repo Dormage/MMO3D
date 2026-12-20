@@ -190,7 +190,7 @@ func _physics_process(delta: float) -> void:
 	if not focus:
 		return
 	var n: Dictionary = active[focus]
-	if not _tool(n) or battle.target or player.defeated or not battle.skills.casting.is_empty() or Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_D):
+	if not _tool(n) or battle.target or player.defeated or not battle.skills.casting.is_empty() or Controls.held(KEY_W) or Controls.held(KEY_A) or Controls.held(KEY_S) or Controls.held(KEY_D):
 		stop_local()
 		return
 	var point: Vector3 = n.model.global_position

@@ -44,6 +44,16 @@ signal equipment_changed
 
 const Gear := preload("res://scripts/equipment.gd")
 var equipment := {"main_hand": ["arming_sword", 1]}
+var look := 0
+signal look_changed
+
+func set_look(code: int) -> void:
+	if not Gear.Style.valid(code) or look == code:
+		return
+	look = code
+	if _sk:
+		Gear.Style.apply(_sk.get_node("Body"),code)
+		look_changed.emit()
 
 ## Preserve the original seven keyboard presets.
 const LOADOUTS := [
@@ -275,6 +285,8 @@ func _build_visual() -> void:
 	_pivot.add_child(_model)
 	_sk = _model.find_child("Skeleton3D", true, false) as Skeleton3D
 	if _sk != null:
+		if look:
+			Gear.Style.apply(_sk.get_node("Body"),look)
 		for i in _sk.get_bone_count():
 			var bn := String(_sk.get_bone_name(i)).to_lower()
 			if bn.contains("foot") or bn.contains("toe"):
@@ -703,10 +715,10 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	# Camera-relative mouse look is disabled in the RPG camera mode.  WASD still
 	# works and cancels any active click path.
-	if event is InputEventKey and event.pressed and event.keycode == KEY_ESCAPE:
+	if event is InputEventKey and event.pressed and event.keycode == Controls.key(KEY_X):
 		cancel_path()
 	elif event is InputEventKey and event.pressed and not event.echo:
-		var slot := int(event.keycode) - int(KEY_1)
+		var slot := Controls.slot(event.keycode)
 		if slot >= 0 and slot < 7:
 			if RegionState.fitting_room:
 				_equip_loadout(slot)
@@ -773,8 +785,8 @@ var _consumed_keys := Vector3.ZERO
 func keyboard_heading() -> Vector3:
 	if get_tree().has_group("rpg_modal"):
 		return Vector3.ZERO
-	var axis := Vector3(float(Input.is_key_pressed(KEY_D))-float(Input.is_key_pressed(KEY_A)),0,
-			float(Input.is_key_pressed(KEY_S))-float(Input.is_key_pressed(KEY_W)))
+	var axis := Vector3(float(Controls.held(KEY_D))-float(Controls.held(KEY_A)),0,
+			float(Controls.held(KEY_S))-float(Controls.held(KEY_W)))
 	return (Basis(Vector3.UP,_cam_yaw)*axis).normalized()
 
 func movement_heading() -> Vector3:
@@ -824,7 +836,7 @@ func _physics_process(delta: float) -> void:
 	if network == null and (_attacking or _settle_timer > 0.0):
 		input = Vector2.ZERO
 		_nav_active = false
-	var sprint := Input.is_key_pressed(KEY_SHIFT) or Input.is_key_pressed(KEY_CTRL)
+	var sprint := Controls.held(KEY_SHIFT) or Controls.held(KEY_CTRL)
 	var speed := (SPRINT if sprint else SPEED) * gear_speed
 	if OS.get_environment("WALK_SPEED_TEST") != "":
 		speed = float(OS.get_environment("WALK_SPEED_TEST"))
@@ -894,7 +906,7 @@ func _physics_process(delta: float) -> void:
 
 	# Consume the request before gravity/early-outs.  Keep it buffered briefly
 	# so a press that arrives just before landing fires as the capsule lands.
-	var jump_now := not modal and (_jump_requested or Input.is_key_pressed(KEY_SPACE))
+	var jump_now := not modal and (_jump_requested or Controls.held(KEY_SPACE))
 	_jump_requested = false
 	if jump_now:
 		_jump_buffer = JUMP_BUFFER

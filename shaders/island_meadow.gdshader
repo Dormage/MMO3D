@@ -12,6 +12,9 @@ void vertex() {
 void fragment() {
 	vec2 p = world.xz;
 	vec3 f = texture(fields, (p+50.0)*0.01).rgb;
+	if (max(abs(p.x),abs(p.y))>48.0) {
+		f=vec3(UV.x,1.-UV.y,texture(fields,p*.008+.5).b);
+	}
 	vec3 fleck = texture(turf, p*0.36).rgb;
 	vec3 grass = texture(turf, mat2(vec2(0.103,0.071),vec2(-0.071,0.103))*p).rgb;
 	vec3 soil = texture(dust, p*0.38).rgb;

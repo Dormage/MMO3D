@@ -22,7 +22,7 @@ void fragment() {
 	vec2 plane=n.y>.72 ? w.xz : vec2(n.x>n.z?w.z:w.x,w.y);
 	vec4 g=texture(grain,plane*.169);
 	vec4 fine=texture(grain,plane*.527);
-	float vent=texture(field,w.xz/128.+.5).b;
+	float vent=texture(field,w.xz/256.+.5).b;
 	float fracture=1.-smoothstep(.02,.104,g.b);
 	float wear=g.r*.72+.28*fine.r;
 	vec3 c=pigment*(.67+.55*wear+.16*fine.a);

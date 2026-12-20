@@ -365,6 +365,35 @@ public final class MonsterTest {
         for(var region:Regions.ALL) maps.put(region,NavigationMap.load(Path.of("maps",region+".nav")));
         editorTest(maps.get("wetlands"));
         var all=MonsterPopulation.load(new World(maps));
+        for (String id : List.of("ruins2","desert","graveyard","pines","sobioor")) {
+            var regionMap=maps.get(id);
+            var ground=regionMap.walkableSurfaces();
+            for (var axis:List.<java.util.function.ToIntFunction<Point>>of(Point::x,Point::y)) {
+                var bounds=ground.stream().mapToInt(axis).summaryStatistics();
+                int span=bounds.getMax()-bounds.getMin()+regionMap.cellMillimetres();
+                check(Math.abs(span-250000)<=(id.equals("sobioor") ? 4000 : 2000),"Unexpected "+id+" span in mm "+span);
+            }
+        }
+        var pines=maps.get("pines");
+        var trails=new MovementPathfinder(pines);
+        int origin=pines.nearest(pines.spawn(),750,500);
+        for (var point : List.of(new Point(-35000,-10750,875),new Point(-36250,15000,550),
+                new Point(-9000,27750,1080),new Point(-84000,-22000,800),new Point(-84000,9000,800),
+                new Point(-2500,88000,800),new Point(-83000,-70000,4000),new Point(86000,-64000,7000),
+                new Point(30000,95000,2000),new Point(82000,71000,5000))) {
+            int end=pines.nearest(point,750,500);
+            check(end>=0 && !trails.findPath(origin,end,pines.size()*4).isEmpty(),
+                    "Unreachable Pines landmark "+point);
+        }
+        var graveyard=maps.get("graveyard");
+        var moorPaths=new MovementPathfinder(graveyard);
+        int start=graveyard.nearest(graveyard.spawn(),750,500);
+        for (var point : List.of(new Point(-110000,0,3000),new Point(104000,-8000,1350),
+                new Point(121000,-8000,700),new Point(-85000,-113000,10400),new Point(29000,115000,50))) {
+            int end=graveyard.nearest(point,1000,600);
+            check(end>=0 && !moorPaths.findPath(start,end,graveyard.size()*4).isEmpty(),
+                    "Unreachable Graveyard landmark "+point);
+        }
         var city=all.get("ruins2");
         var dens=city.snapshot().stream().filter(m->m.species().equals("gloomfang")).toList();
         check(dens.size()==20,"Missing Gloomfangs");

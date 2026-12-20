@@ -13,12 +13,12 @@ public final class NpcLayout {
         Point point() { return new Point(mm(x),mm(z),mm(height)); }
     }
     public record Draft(String revision,List<Row> sites) {}
-    private record Version(Draft draft,Map<Integer,Point> services,String packet) {}
+    private record Version(Draft draft,Map<Integer,Point> services,Map<Integer,Point> actors,String packet) {}
     private static final Gson JSON=new Gson();
     private static final String[] NAMES={"Town Trader","Crafting Bench","Banker","Auctioneer","Newbie Guide","Hunter","Blacksmith",
             "Teleporter","Sawmill I","Sawmill II","Sawmill III","Smelter I","Smelter II","Smelter III",
             "Essence Refiner I","Essence Refiner II","Essence Refiner III","Varric · Arena Manager"};
-    private static final double[] ANGLES={1.15,-1.35,2.67,-1.02,.87,-2.91,2.26,0,Math.PI,Math.PI,Math.PI,
+    private static final double[] ANGLES={1.15,Math.PI/2,Math.PI,-1.02,.87,2.,Math.PI/2,0,Math.PI,Math.PI,Math.PI,
             Math.PI/2,Math.PI/2,Math.PI/2,-Math.PI/2,-Math.PI/2,-Math.PI/2,-Math.PI/2};
     private final Map<String,String> catalog=new TreeMap<>();
     private final Map<Integer,Row> defaults=new LinkedHashMap<>();
@@ -72,15 +72,17 @@ public final class NpcLayout {
 
     private Version build(List<Row> rows) {
         var services=new HashMap<Integer,Point>();
+        var placed=new HashMap<Integer,Point>();
         var actors=new ArrayList<Object>();
         for(var r:rows) {
             var p=r.point();
             if(r.id<1000) services.put(r.id,p);
+            placed.put(r.id,p);
             var target=approach(r);
             actors.add(Map.of("id",r.id,"key",r.key,"pos",new int[]{p.x(),p.height(),p.y()},
                     "yaw",mm(r.yaw),"approach",new int[]{target.x(),target.height(),target.y()}));
         }
-        return new Version(new Draft(UUID.randomUUID().toString(),rows),Map.copyOf(services),
+        return new Version(new Draft(UUID.randomUUID().toString(),rows),Map.copyOf(services),Map.copyOf(placed),
                 JSON.toJson(Map.of("region",map.region(),"actors",actors)));
     }
 
@@ -109,6 +111,12 @@ public final class NpcLayout {
     }
 
     public Point service(int id) { return version.services.get(id); }
+    public Point actor(int id) { return version.actors.get(id); }
+    public List<Row> rows() { return version.draft.sites; }
+    public String label(int id) {
+        for (var row : version.draft.sites) if (row.id == id) return catalog.getOrDefault(row.key, row.key);
+        return "NPC " + id;
+    }
     public String packet() { return version.packet; }
     public Map<String,Object> editor() {
         var draft=version.draft;

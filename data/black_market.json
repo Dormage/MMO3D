@@ -1,0 +1,308 @@
+{
+  "weapon1": {
+    "base_price": 50,
+    "min_price": 10,
+    "max_price": 150,
+    "daily_target_quantity": 40,
+    "max_unmet_demand": 200,
+    "hourly_growth_rate": 0.02,
+    "oversupply_decay": 0.5,
+    "velocity_decay": 0.95,
+    "ladder": [
+      5,
+      10,
+      15,
+      20
+    ],
+    "fallback_quantity": 50
+  },
+  "weapon2": {
+    "base_price": 200,
+    "min_price": 40,
+    "max_price": 600,
+    "daily_target_quantity": 20,
+    "max_unmet_demand": 100,
+    "hourly_growth_rate": 0.02,
+    "oversupply_decay": 0.5,
+    "velocity_decay": 0.95,
+    "ladder": [
+      3,
+      5,
+      10,
+      15
+    ],
+    "fallback_quantity": 30
+  },
+  "weapon3": {
+    "base_price": 800,
+    "min_price": 150,
+    "max_price": 2500,
+    "daily_target_quantity": 10,
+    "max_unmet_demand": 50,
+    "hourly_growth_rate": 0.02,
+    "oversupply_decay": 0.5,
+    "velocity_decay": 0.95,
+    "ladder": [
+      2,
+      4,
+      6,
+      10
+    ],
+    "fallback_quantity": 20
+  },
+  "weapon4": {
+    "base_price": 3200,
+    "min_price": 500,
+    "max_price": 10000,
+    "daily_target_quantity": 5,
+    "max_unmet_demand": 25,
+    "hourly_growth_rate": 0.02,
+    "oversupply_decay": 0.5,
+    "velocity_decay": 0.95,
+    "ladder": [
+      1,
+      2,
+      4,
+      6
+    ],
+    "fallback_quantity": 10
+  },
+  "weapon5": {
+    "base_price": 12800,
+    "min_price": 1500,
+    "max_price": 40000,
+    "daily_target_quantity": 2,
+    "max_unmet_demand": 10,
+    "hourly_growth_rate": 0.02,
+    "oversupply_decay": 0.5,
+    "velocity_decay": 0.95,
+    "ladder": [
+      1,
+      1,
+      2,
+      3
+    ],
+    "fallback_quantity": 5
+  },
+  "weapon6": {
+    "base_price": 50000,
+    "min_price": 5000,
+    "max_price": 100000,
+    "daily_target_quantity": 1,
+    "max_unmet_demand": 5,
+    "hourly_growth_rate": 0.02,
+    "oversupply_decay": 0.5,
+    "velocity_decay": 0.95,
+    "ladder": [
+      1,
+      1,
+      1,
+      2
+    ],
+    "fallback_quantity": 2
+  },
+  "armor1": {
+    "base_price": 30,
+    "min_price": 5,
+    "max_price": 100,
+    "daily_target_quantity": 50,
+    "max_unmet_demand": 250,
+    "hourly_growth_rate": 0.02,
+    "oversupply_decay": 0.5,
+    "velocity_decay": 0.95,
+    "ladder": [
+      5,
+      10,
+      20,
+      30
+    ],
+    "fallback_quantity": 60
+  },
+  "armor2": {
+    "base_price": 120,
+    "min_price": 20,
+    "max_price": 400,
+    "daily_target_quantity": 25,
+    "max_unmet_demand": 125,
+    "hourly_growth_rate": 0.02,
+    "oversupply_decay": 0.5,
+    "velocity_decay": 0.95,
+    "ladder": [
+      3,
+      6,
+      12,
+      20
+    ],
+    "fallback_quantity": 40
+  },
+  "armor3": {
+    "base_price": 480,
+    "min_price": 80,
+    "max_price": 1600,
+    "daily_target_quantity": 12,
+    "max_unmet_demand": 60,
+    "hourly_growth_rate": 0.02,
+    "oversupply_decay": 0.5,
+    "velocity_decay": 0.95,
+    "ladder": [
+      2,
+      4,
+      8,
+      12
+    ],
+    "fallback_quantity": 25
+  },
+  "armor4": {
+    "base_price": 1920,
+    "min_price": 250,
+    "max_price": 6400,
+    "daily_target_quantity": 6,
+    "max_unmet_demand": 30,
+    "hourly_growth_rate": 0.02,
+    "oversupply_decay": 0.5,
+    "velocity_decay": 0.95,
+    "ladder": [
+      1,
+      2,
+      4,
+      8
+    ],
+    "fallback_quantity": 12
+  },
+  "armor5": {
+    "base_price": 7680,
+    "min_price": 800,
+    "max_price": 25000,
+    "daily_target_quantity": 3,
+    "max_unmet_demand": 15,
+    "hourly_growth_rate": 0.02,
+    "oversupply_decay": 0.5,
+    "velocity_decay": 0.95,
+    "ladder": [
+      1,
+      1,
+      2,
+      4
+    ],
+    "fallback_quantity": 6
+  },
+  "armor6": {
+    "base_price": 30000,
+    "min_price": 3000,
+    "max_price": 80000,
+    "daily_target_quantity": 1,
+    "max_unmet_demand": 8,
+    "hourly_growth_rate": 0.02,
+    "oversupply_decay": 0.5,
+    "velocity_decay": 0.95,
+    "ladder": [
+      1,
+      1,
+      1,
+      2
+    ],
+    "fallback_quantity": 3
+  },
+  "accessory1": {
+    "base_price": 40,
+    "min_price": 8,
+    "max_price": 120,
+    "daily_target_quantity": 40,
+    "max_unmet_demand": 200,
+    "hourly_growth_rate": 0.02,
+    "oversupply_decay": 0.5,
+    "velocity_decay": 0.95,
+    "ladder": [
+      3,
+      8,
+      15,
+      25
+    ],
+    "fallback_quantity": 50
+  },
+  "accessory2": {
+    "base_price": 160,
+    "min_price": 30,
+    "max_price": 500,
+    "daily_target_quantity": 20,
+    "max_unmet_demand": 100,
+    "hourly_growth_rate": 0.02,
+    "oversupply_decay": 0.5,
+    "velocity_decay": 0.95,
+    "ladder": [
+      2,
+      4,
+      10,
+      15
+    ],
+    "fallback_quantity": 30
+  },
+  "accessory3": {
+    "base_price": 640,
+    "min_price": 100,
+    "max_price": 2000,
+    "daily_target_quantity": 10,
+    "max_unmet_demand": 50,
+    "hourly_growth_rate": 0.02,
+    "oversupply_decay": 0.5,
+    "velocity_decay": 0.95,
+    "ladder": [
+      1,
+      3,
+      5,
+      10
+    ],
+    "fallback_quantity": 20
+  },
+  "accessory4": {
+    "base_price": 2560,
+    "min_price": 350,
+    "max_price": 8000,
+    "daily_target_quantity": 5,
+    "max_unmet_demand": 25,
+    "hourly_growth_rate": 0.02,
+    "oversupply_decay": 0.5,
+    "velocity_decay": 0.95,
+    "ladder": [
+      1,
+      1,
+      3,
+      5
+    ],
+    "fallback_quantity": 10
+  },
+  "accessory5": {
+    "base_price": 10000,
+    "min_price": 1000,
+    "max_price": 32000,
+    "daily_target_quantity": 2,
+    "max_unmet_demand": 12,
+    "hourly_growth_rate": 0.02,
+    "oversupply_decay": 0.5,
+    "velocity_decay": 0.95,
+    "ladder": [
+      1,
+      1,
+      2,
+      3
+    ],
+    "fallback_quantity": 5
+  },
+  "accessory6": {
+    "base_price": 40000,
+    "min_price": 4000,
+    "max_price": 90000,
+    "daily_target_quantity": 1,
+    "max_unmet_demand": 6,
+    "hourly_growth_rate": 0.02,
+    "oversupply_decay": 0.5,
+    "velocity_decay": 0.95,
+    "ladder": [
+      1,
+      1,
+      1,
+      1
+    ],
+    "fallback_quantity": 2
+  }
+}

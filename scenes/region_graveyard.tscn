@@ -11,6 +11,7 @@ display_name = "Gy Graveyard"
 glb_path = "res://assets/worlds/graveyard/gy_graveyard_250_textured.glb"
 ground_meshes = PackedStringArray("SM_Ground")
 solid_meshes = PackedStringArray("SM_Buildings")
+walkable_patterns = PackedStringArray("bridge_plank", "stair", "step", "prop_stone.003", "prop_stone_dark.003", "cobblebridge")
 spawn_center = Vector2(0, 0)
 spawn_search_radius = 60.0
 nav_carve_solids = false

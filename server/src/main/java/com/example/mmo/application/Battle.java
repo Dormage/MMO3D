@@ -17,7 +17,7 @@ final class Battle {
     static final int[] STACKS={0,2,3,4,5,6,8};
     static final Map<String,JsonObject> MODELS=new HashMap<>();
     static {
-        for(String area:List.of("island","graveyard","desert","wetlands","ruins2","sobioor","dragon_lair"))
+        for(String area:List.of("town","island","graveyard","desert","wetlands","ruins2","sobioor","dragon_lair"))
             for(var row:read("../data/"+area+"_monsters.json").getAsJsonArray("actors")) model(row);
     }
     static void model(JsonElement row) {
@@ -98,6 +98,17 @@ final class Battle {
         String name="";
         boolean invited;
         long expires;
+        Social.Party party;
+        long engagedUntil;
+        boolean aggressive;
+        final Map<Integer,Long> foes=new HashMap<>();
+        int combat(long tick) { return tick>=engagedUntil ? 0 : aggressive ? 2 : 1; }
+        void engage(int foe,boolean attack,long tick) {
+            aggressive=attack || combat(tick)==2;
+            engagedUntil=tick+(aggressive?1500:1000);
+            foes.put(foe,engagedUntil);
+        }
+        void disengage() { engagedUntil=0; foes.clear(); }
         Point duelStart;
         boolean active() { return duelStart!=null; }
         boolean controlled() { return count("bone_prison")+count("bonk_stun")+count("aspis_stun")>0; }
@@ -112,18 +123,20 @@ final class Battle {
             equip(0);
             hp=max;
         }
-        record Saved(int hp,long revive,long gcd,long nextAttack,Map<Long,Long> cooldown) {}
+        record Saved(int hp,long revive,long gcd,long nextAttack,Map<Long,Long> cooldown,long engagedUntil,boolean aggressive) {}
         String save(long now) {
             long offset=System.currentTimeMillis()/10-now;
             var deadlines=new TreeMap<Long,Long>();
             cooldown.forEach((uid,end)->{ if(end>now) deadlines.put(uid,end+offset); });
             return JSON.toJson(new Saved(hp,hp==0?revive+offset:0,gcd>now?gcd+offset:0,
-                    nextAttack>now?nextAttack+offset:0,deadlines));
+                    nextAttack>now?nextAttack+offset:0,deadlines,engagedUntil>now?engagedUntil+offset:0,aggressive));
         }
         void restore(String data,long now) {
             if(data==null) return;
             var saved=JSON.fromJson(data,Saved.class);
             long offset=System.currentTimeMillis()/10-now;
+            engagedUntil=saved.engagedUntil-offset;
+            aggressive=saved.aggressive;
             hp=Math.clamp(saved.hp,0,max);
             revive=saved.revive-offset;
             gcd=saved.gcd-offset;
@@ -310,7 +323,7 @@ final class Battle {
     void challenge(Hero h,int id) {
         var opponent=heroes.get(id);
         if(h.hp<=0 || h.controlled() || h.opponent!=0 || opponent==null || opponent==h ||
-                opponent.hp<=0 || opponent.opponent!=0) return;
+                opponent.hp<=0 || opponent.opponent!=0) { h.message="Duel unavailable"; return; }
         h.opponent=id;
         opponent.opponent=h.id;
         opponent.invited=true;
@@ -323,6 +336,7 @@ final class Battle {
         var other=heroes.get(id);
         if(!yes || now>=h.expires || other==null || other.hp<=0 || h.hp<=0) {
             endDuel(h,false);
+            if(other!=null) other.message=yes?"Duel unavailable":"Duel invitation declined";
             return;
         }
         h.invited=false;
@@ -344,6 +358,7 @@ final class Battle {
             if(player.active()) {
                 cancel(player);
                 player.clearEffects();
+                player.disengage();
                 player.max=player.original;
                 if(defeat) {
                     world.stop(player.id,now);
@@ -366,7 +381,7 @@ final class Battle {
         if(a==null || b==null || a==b || heroes.get(a.id)!=a || heroes.get(b.id)!=b) return false;
         if(a.active() || b.active())
             return a.active() && b.active() && a.opponent==b.id && b.opponent==a.id;
-        return openPvp();
+        return openPvp() && (a.party==null || a.party!=b.party);
     }
 
     Unit inspectable(Hero h,int id) {
@@ -484,7 +499,7 @@ final class Battle {
         if(h.executing(now) || world.snapshot(h.id).owner()==MovementOwner.FORCED) return;
         if(id==0) { cancel(h); return; }
         if(id<0 && inspectable(h,id)!=null && !hostile(h,heroes.get(-id))) {
-            h.message=openPvp() || h.active() ? "Player unavailable during a duel" : "Safe zone: press J to challenge this player";
+            h.message=h.party!=null && h.party==heroes.get(-id).party ? "Party member" : openPvp() || h.active() ? "Player unavailable during a duel" : "Safe zone: press J to challenge this player";
             return;
         }
         Unit m=victim(h,id);
@@ -499,6 +514,15 @@ final class Battle {
     }
     static boolean targeted(String key) {
         return value(BOOK.getAsJsonObject(key),"trigger_range")>0;
+    }
+    // An inspect request can fail (e.g. the new target vanished in transit).
+    // Never redirect a subsequent cast to the previous selection.
+    boolean useOn(Hero h,int slot,int intended) {
+        if(intended==0 || intended!=(h.inspected!=0?h.inspected:h.target)) {
+            h.message="Target changed. Select again.";
+            return false;
+        }
+        return use(h,slot);
     }
     boolean use(Hero h,int slot) {
         if(slot<0 || slot>=SLOTS.length || h.hp<=0 || h.controlled() ||
@@ -932,13 +956,15 @@ final class Battle {
             }
         }
         if(raid!=null) damage=raid.damage(h,m,damage,direct);
+        h.engage(m.id,true,now);
         int dealt=Math.min(m.hp,damage);
         m.hp-=dealt;
+        if(direct && dealt>0 && m.hp>0 && m.target==0) population.retaliate(m.id,h.id);
         if(leech) h.heal(dealt*5*h.count("lifesteal")/100);
         event("hit",h.id,m.id,"",dealt);
         if(m.hp!=0 || !population.died(m.id,now)) return;
         event("death",h.id,m.id,m.species,0);
-        for(var player:heroes.values()) if(player.target==m.id) cancel(player);
+        for(var player:heroes.values()) if(player.target==m.id) { cancel(player); if(player==h) player.disengage(); }
         try {
             h.bag.defeat(m.species,m.point,anchor(m));
             h.loot=true;
@@ -953,6 +979,8 @@ final class Battle {
     }
     void duelHit(Hero source,Hero h,int damage,boolean piercing,boolean leech) {
         if(!hostile(source,h) || h.hp<=0) return;
+        source.engage(-h.id,true,now);
+        h.engage(-source.id,false,now);
         int loss=leech?mitigate(h,damage,-source.id,piercing):Math.min(h.hp,damage);
         if(!leech) revengeOnDamage(h,loss);
         h.hp-=loss;
@@ -961,7 +989,7 @@ final class Battle {
         event("duel_hit",source.id,h.id,"",loss);
         if(h.hp==0) {
             if(h.active()) endDuel(h,true);
-            else down(h,0);
+            else { if(source.target==-h.id) source.disengage(); down(h,0); }
         }
     }
 
@@ -1048,6 +1076,7 @@ final class Battle {
     }
 
     void monsterDamage(int monsterId,Hero h,int loss) {
+        h.engage(monsterId,false,now);
         h.hp-=loss;
         h.rest=now+500;
         event("hurt",monsterId,h.id,"",loss);
@@ -1055,6 +1084,7 @@ final class Battle {
     }
 
     void down(Hero h,int monsterId) {
+        h.disengage();
         h.max=h.original;
         cancel(h);
         h.clearEffects();
@@ -1221,7 +1251,12 @@ final class Battle {
             }
             return;
         }
-        if(h.opponent!=0 && (h.active()?distance(h.duelStart,pos(h))>30:now>=h.expires)) endDuel(h,false);
+        if(h.opponent!=0 && (h.active()?distance(h.duelStart,pos(h))>30:now>=h.expires)) {
+            var other=heroes.get(h.opponent);
+            boolean expired=!h.active();
+            endDuel(h,false);
+            if(expired && other!=null) h.message=other.message="Duel invitation expired";
+        }
         effects(h);
         if(h.hp<=0) return;
         // After the initial turn, follow the current edge around corners.
@@ -1320,9 +1355,9 @@ final class Battle {
     }
 
     record Windup(String key,int victim,long start,long end,double reach,Double yaw) {}
-    record Status(int hp,int max,int target,String name,Map<String,Effect> effects,Cast cast,Windup windup) {}
+    record Status(int hp,int max,int target,String name,Map<String,Effect> effects,Cast cast,Windup windup,Boolean hostile) {}
     record Frame(long tick,List<Gathering.State> resources,Map<Integer,Status> heroes,Map<Integer,Status> monsters,List<Object> events,
-                 Map<String,Long> cooldowns,long gcd,String message,int opponent,boolean invited,boolean duel,String opponentName,boolean pvp,int inspected) {}
+                 Map<String,Long> cooldowns,long gcd,String message,int opponent,boolean invited,boolean duel,String opponentName,boolean pvp,int inspected,int engagement,Set<Integer> foes) {}
     Map<String,Effect> visible(Unit u,Hero viewer) {
         if(u.sourced.isEmpty() && u.disruption.isEmpty() && !(u instanceof Mob m && m.wardOwner!=0)) return u.effects;
         var result=new TreeMap<>(u.effects);
@@ -1358,11 +1393,11 @@ final class Battle {
     Frame frame(Hero viewer) {
         var people=new TreeMap<Integer,Status>();
         var enemies=new TreeMap<Integer,Status>();
-        for(var h:heroes.values()) people.put(h.id,new Status(h.hp,h.max,h.target,h.name,visible(h,viewer),h.cast,null));
+        for(var h:heroes.values()) people.put(h.id,new Status(h.hp,h.max,h.target,h.name,visible(h,viewer),h.cast,null,hostile(viewer,h)));
         for(var m:mobs.values()) if(raid!=null && raid.handles(m) || m.impact>now || !m.basic.isEmpty() || m.hp!=m.original || !m.effects.isEmpty() || !m.sourced.isEmpty() || m.disruption.containsKey(viewer.id))
             enemies.put(m.id,new Status(m.hp,m.max,m.target,null,visible(m,viewer),null,
                     raid!=null && raid.handles(m) ? raid.casts.get(m.id) : m.hp>0 && m.impact>now ? new Windup(m.castKey(),
-                            m.victim,m.windupStart,m.impact,(m.nova?m.novaRadius:m.reach)+m.radius,null) : null));
+                            m.victim,m.windupStart,m.impact,(m.nova?m.novaRadius:m.reach)+m.radius,null) : null,null));
         var timers=new TreeMap<String,Long>();
         for(int i=1;i<SLOTS.length;i++) {
             var item=viewer.worn.get(SLOTS[i]);
@@ -1372,8 +1407,9 @@ final class Battle {
         }
         // The camera owner needs an inert self entry for HUD interpolation, never a combat target.
         if(region.equals("arena") && !people.containsKey(viewer.id))
-            people.put(viewer.id,new Status(viewer.hp,viewer.max,0,viewer.name,Map.of(),null,null));
-        var result=new Frame(now,gathering.snapshot(),people,enemies,events,timers,viewer.gcd,viewer.message,viewer.opponent,viewer.invited,viewer.active(),heroes.containsKey(viewer.opponent)?heroes.get(viewer.opponent).name:"",openPvp(),viewer.inspected);
+            people.put(viewer.id,new Status(viewer.hp,viewer.max,0,viewer.name,Map.of(),null,null,false));
+        viewer.foes.values().removeIf(until->until<=now);
+        var result=new Frame(now,gathering.snapshot(),people,enemies,events,timers,viewer.gcd,viewer.message,viewer.opponent,viewer.invited,viewer.active(),heroes.containsKey(viewer.opponent)?heroes.get(viewer.opponent).name:"",openPvp(),viewer.inspected,viewer.combat(now),Set.copyOf(viewer.foes.keySet()));
         viewer.message="";
         return result;
     }

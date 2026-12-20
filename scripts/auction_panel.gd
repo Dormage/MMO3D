@@ -1,9 +1,10 @@
 extends "res://scripts/rpg_window.gd"
-## The 2D AuctionPanel, AddOrderPanel and MyOrdersPanel share a movable frame.
+const ItemIcon := preload("res://scripts/item_icon.gd")
+## Shared exchange window. Dealer quotes and player orders use separate intents.
 const Catalog := preload("res://scripts/item_catalog.gd")
 const Market := preload("res://scripts/local_auction.gd")
-const DIM := Vector2(1110,690)
-const PAGES := ["Listings","My bag","Catalogue"]
+const DIM := Vector2(1190,742)
+const PAGES := ["Listings","Sell order","Buy order","My orders"]
 const GREEN := "315839"
 const AMBER := "934319"
 const RED := "752721"
@@ -79,51 +80,129 @@ func _list(rect: Rect2) -> VBoxContainer:
 	rows.add_theme_constant_override("separation",1)
 	return rows
 
+const Goods := preload("res://scripts/town_goods.gd")
+var dealer := false
+var category := OptionButton.new()
+var tier := OptionButton.new()
+var sort_by := OptionButton.new()
+var direction := OptionButton.new()
+var slider := HSlider.new()
+var bag := GridContainer.new()
+var order_book := preload("res://scripts/order_book.gd").new()
+var chart := preload("res://scripts/auction_history.gd").new()
+var history_toggle: Button
+var section_label: Label
+var depth: Label
+var results: Label
+var refreshing := false
+var refresh: Button
+var previous: Button
+var next_page: Button
+var categories := [""]
+
+func _filter(field: OptionButton,x:int,width:int,options:Array) -> void:
+	window.add_child(field)
+	for option in options:
+		field.add_item(option)
+	field.fit_to_longest_item = false
+	field.position = Vector2(x,119)
+	field.size = Vector2(width,36)
+	RpgStyle.gild(field)
+	field.add_theme_font_size_override("font_size",16)
+	field.item_selected.connect(func(_i): _browse())
+
 func _ready() -> void:
 	super()
 	window.size = DIM
-	heading.text = "Auction House"
-	heading.size = Vector2(720,42)
-	close.position = Vector2(1050,23)
-	purse = _label(window,Rect2(742,20,288,40),"",20)
+	heading.size = Vector2(700,42)
+	close.position = Vector2(1130,23)
+	purse = _label(window,Rect2(815,20,295,40),"",21)
 	purse.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	RpgStyle.surface(window,RpgStyle.Surface.PAPER,Rect2(23,118,541,488))
-	RpgStyle.surface(window,RpgStyle.Surface.LEATHER,Rect2(578,68,509,292))
-	RpgStyle.surface(window,RpgStyle.Surface.PAPER,Rect2(578,414,509,192))
+	RpgStyle.surface(window,RpgStyle.Surface.PAPER,Rect2(24,166,686,499))
+	RpgStyle.surface(window,RpgStyle.Surface.LEATHER,Rect2(723,68,442,307))
+	RpgStyle.surface(window,RpgStyle.Surface.NICHE,Rect2(723,385,442,280))
 	for i in PAGES.size():
-		tabs.append(_button(window,Rect2(25+i*107,70,102,39),PAGES[i],_page.bind(i)))
-	_field(search,Rect2(351,70,212,39),"Find an item",40)
-	search.text_changed.connect(func(_text): _browse(0))
-	public_rows = _list(Rect2(35,128,518,468))
-	title = _label(window,Rect2(600,82,302,35),"New order",22)
-	_button(window,Rect2(926,82,140,34),"New order",_new.bind(true))
-	item_button = _button(window,Rect2(599,127,466,54),"Choose an item",_pick)
+		tabs.append(_button(window,Rect2(25+i*122,70,117,39),PAGES[i],_page.bind(i)))
+	refresh = _button(window,Rect2(270,70,200,39),"Refresh quotes",_quotes)
+	_field(search,Rect2(516,70,194,39),"Search items…",40)
+	search.clear_button_enabled = true
+	search.text_changed.connect(func(_text): _browse())
+	var names := ["All categories"]
+	for slot in Catalog.SLOTS:
+		if slot == "ring2": continue
+		categories.append(slot)
+		names.append({"main_hand":"Weapons","ring":"Rings"}.get(slot,Catalog.SLOTS[slot]))
+	categories.append("materials")
+	names.append("Materials")
+	_filter(category,25,176,names)
+	_filter(tier,207,104,["All tiers","Tier 1","Tier 2","Tier 3","Tier 4","Tier 5","Tier 6"])
+	_filter(direction,317,119,["All sides","Sellers","Buyers"])
+	_filter(sort_by,442,179,["Default order","Price · lowest","Price · highest","Item · A to Z"])
+	_button(window,Rect2(627,119,83,36),"Reset",_reset)
+	for col in [[42,300,"Item"],[374,90,"Quantity"],[474,120,"Unit price"],[600,90,"Action"]]:
+		var label := _label(window,Rect2(col[0],172,col[1],32),col[2],16,true)
+		label.add_theme_font_override("font",RpgStyle.font())
+	public_rows = _list(Rect2(36,207,665,410))
+	own_rows = _list(Rect2(36,207,665,410))
+	results = _label(window,Rect2(44,621,408,35),"",16,true)
+	previous = _button(window,Rect2(464,620,114,34),"Previous",func(): _browse(maxi(0,listing_offset-PAGE_SIZE)))
+	next_page = _button(window,Rect2(585,620,103,34),"Next",func(): _browse(listing_offset+PAGE_SIZE))
+	title = _label(window,Rect2(743,77,400,34),"",21)
+	item_button = _button(window,Rect2(742,119,403,50),"Choose an item",_pick)
 	item_button.set_drag_forwarding(Callable(),_can_drop,_drop)
-	item_button.add_theme_constant_override("icon_max_width",40)
+	item_button.add_theme_constant_override("icon_max_width",38)
 	item_button.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	for i in 3:
-		_label(window,Rect2(602+i*159,186,145,27),["Action","Quantity","Gold per item"][i],16)
-	side = _button(window,Rect2(600,215,146,42),"Sell",_toggle)
-	_field(qty,Rect2(759,215,146,42),"Amount",2)
-	_field(price,Rect2(918,215,146,42),"Unit price",10)
-	price.add_theme_color_override("font_uneditable_color",RpgStyle.PALE)
-	price.add_theme_stylebox_override("read_only",RpgStyle.box(RpgStyle.INK,Color("946c38"),7))
+		_label(window,Rect2(743+i*132,172,140,26),["Action","Quantity","Gold per item"][i],15)
+	side = _button(window,Rect2(742,200,125,37),"Sell",_toggle)
+	_field(qty,Rect2(875,200,122,37),"Amount",2)
+	_field(price,Rect2(1006,200,139,37),"Unit price",10)
+	for field in [qty,price]:
+		field.add_theme_color_override("font_uneditable_color",RpgStyle.PALE)
+		field.add_theme_stylebox_override("read_only",RpgStyle.box(RpgStyle.INK,Color("946c38"),7))
+		field.text_changed.connect(func(_text): _summary())
 	for button in [item_button,side]:
 		button.add_theme_color_override("font_disabled_color",RpgStyle.PALE)
 		button.add_theme_color_override("icon_disabled_color",Color.WHITE)
-	for field in [qty,price]:
-		field.text_changed.connect(func(_text): _summary())
-	total = _label(window,Rect2(601,269,270,72),"",16)
+	window.add_child(slider)
+	slider.position = Vector2(744,245)
+	slider.size = Vector2(399,19)
+	slider.min_value = 1
+	slider.value_changed.connect(func(v):
+		qty.text = str(int(v))
+		_summary())
+	depth = _label(window,Rect2(744,265,402,30),"",16)
+	total = _label(window,Rect2(743,298,231,65),"",16)
 	total.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	submit = _button(window,Rect2(879,281,185,48),"Confirm",_ask,GREEN)
-	_label(window,Rect2(589,366,455,40),"My Orders",21)
-	own_rows = _list(Rect2(591,423,482,174))
-	status = _label(window,Rect2(37,612,1030,56),"",17)
+	submit = _button(window,Rect2(980,309,165,44),"Confirm",_ask,GREEN)
+	section_label = _label(window,Rect2(745,391,242,32),"Inventory",17)
+	history_toggle = _button(window,Rect2(988,390,157,33),"Price history",_toggle_chart)
+	window.add_child(chart)
+	chart.position = Vector2(742,433)
+	chart.size = Vector2(404,220)
+	chart.hide()
+	window.add_child(bag)
+	bag.columns = 7
+	bag.position = Vector2(742,428)
+	bag.add_theme_constant_override("h_separation",6)
+	bag.add_theme_constant_override("v_separation",5)
+	status = _label(window,Rect2(37,672,1112,49),"",17)
 	status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	window.add_child(order_book)
+	order_book.position = Vector2(24,166)
+	order_book.size = Vector2(686,499)
+	order_book.hide()
+	order_book.back.connect(func(): order_book.hide())
+	order_book.selected.connect(_quote)
 	add_child(confirm)
 	confirm.chosen.connect(func(id):
-		if id == "yes":
-			_execute())
+		if id == "yes": _execute())
+
+func _reset() -> void:
+	order_book.hide()
+	for field in [category,tier,direction,sort_by]: field.select(0)
+	search.clear()
+	_browse()
 
 func _layout() -> void:
 	if not visible or minf(size.x,size.y) < 32:
@@ -134,57 +213,98 @@ func _layout() -> void:
 func _input(event: InputEvent) -> void:
 	if visible and not confirm.visible and event is InputEventKey and event.pressed and event.keycode == KEY_ESCAPE:
 		get_viewport().set_input_as_handled()
-		cancel()
+		if order_book.visible: order_book.hide()
+		else: cancel()
 
 func _changed() -> void:
 	if not visible:
 		return
-	if page != 2:
-		var scroll := int(public_rows.get_parent().scroll_vertical)
-		_browse(listing_offset if page == 0 else 0)
-		public_rows.get_parent().scroll_vertical = scroll
+	var scroller := (own_rows if page == 3 else public_rows).get_parent() as ScrollContainer
+	var scroll := scroller.scroll_vertical
+	_browse(listing_offset,true)
+	scroller.scroll_vertical = scroll
 	_mine()
-	if draft.get("action") == "auction_fill" and not client.snapshot.auction.orders.has(draft.id):
+	if draft.get("action") in ["auction_fill","auction_edit"] and (not client.snapshot.auction.orders.has(draft.id) or
+			(draft.action=="auction_edit" and client.snapshot.auction.orders[draft.id].count!=draft.old_count)):
+		confirm.hide()
 		draft = {"sell":true}
 		_form()
-		status.text = "This listing has closed."
+		status.text = "This order changed. Select it again."
 	else:
+		# A passive fill of another order can change the bag while composing.
+		# Keep the draft, but never silently approve a different inventory revision.
+		if not dealer and draft.has("rev") and draft.rev!=client.snapshot.rev:
+			draft.rev = client.snapshot.rev
+			if confirm.visible:
+				confirm.hide()
+				status.text = "Your inventory changed. Review the order again."
+		if order_book.visible: _book(false)
 		_summary()
 
+func _restored() -> void:
+	if not visible or dealer: return
+	# A fill during the outage may have changed history without changing our bag.
+	if chart.visible and draft.has("key"): chart.select(client.remote,draft)
+
 func open(mode: String) -> void:
+	dealer = mode.begins_with("market_")
+	refresh.visible = dealer and client.remote != null
+	heading.text = "Black Market" if dealer else "Auction House"
+	for i in tabs.size():
+		tabs[i].visible = not dealer or i < 2
+		tabs[i].text = ["Buy wares","Sell items"][i] if dealer and i<2 else PAGES[i]
 	if client.remote and not client.market_changed.is_connected(_changed):
+		client.remote.market_restored.connect(_restored)
 		client.market_changed.connect(_changed)
 		client.snapshot_changed.connect(_changed)
 	if catalogue.is_empty():
 		for key in client.catalog.rows:
 			for t in client.catalog.rows[key].tiers:
-				if Catalog.MATERIALS.has(key) and int(t) != {"prism_shard":4,"azure_scale":5,"solar_thread":6}.get(key,1):
+				if key == "venom_extractor" or (Catalog.MATERIALS.has(key) and int(t) != Goods.grade(key)):
 					continue
 				catalogue.append({"key":key,"tier":int(t)})
 	move_to_front()
 	show()
 	_layout()
-	if mode == "submit":
-		_new(true)
-	else:
-		draft = {"sell":true}
-		_form()
-		_page(0)
-		status.text = "Buy from sellers or sell to buyers. Select a listing to review the total."
+	page = 0
+	_reset()
+	_page(3 if mode=="orders" else (1 if mode in ["submit","market_sell"] else 0))
 	_mine()
-	if mode == "orders":
-		status.text = "Your open orders are shown on the right. Cancel an order to recover its remaining items or gold."
-		if own_rows.get_child(0) is not Label:
-			own_rows.get_child(0).get_child(-1).grab_focus()
+	if dealer: await _quotes()
+
+func _quotes() -> void:
+	if not client.remote or refreshing: return
+	refresh.disabled = true
+	refreshing = true
+	var error: String = client.trade({"action":"market_quotes","rev":client.snapshot.rev})
+	if error == "Waiting for server.": error = await client.remote.completed
+	refresh.disabled = false
+	refreshing = false
+	if visible and dealer:
+		if draft.get("action")=="sell":
+			draft = {"sell":true}
+			_form()
+		_changed()
+		if error: status.text = error
 
 func _name(item: Dictionary) -> String:
 	return "T%d  %s" % [item.tier,client.catalog.row(item).name]
 
 func _page(index: int) -> void:
 	page = index
+	draft = {"sell":page==1}
+	_form()
 	for i in tabs.size():
 		RpgStyle.gild(tabs[i],i == index)
-	search.clear()
+	direction.disabled = dealer or page in [1,2]
+	if direction.disabled: direction.select(0)
+	public_rows.get_parent().visible = page != 3
+	own_rows.get_parent().visible = page == 3
+	status.text = (["Select a merchant offer to buy one item.","Select an item to review the dealer’s offer."][page] if dealer else [
+		"Buy from sellers or sell to buyers. Select a listing to review the total.",
+		"Choose an item from your bag and set your asking price.",
+		"Choose an item to place a bid. Gold is reserved until the order fills or you cancel.",
+		"Cancel an order to recover the remaining items or gold."][page])
 	_browse()
 
 func _clear(rows: VBoxContainer) -> void:
@@ -196,37 +316,37 @@ func _clear(rows: VBoxContainer) -> void:
 func _row(rows: VBoxContainer, item: Dictionary, note: String, action: String, color: String, fn: Callable) -> void:
 	var row := Control.new()
 	rows.add_child(row)
-	var mine := rows == own_rows
-	var h := 57 if mine else 66
-	row.custom_minimum_size.y = h
-	var line := ColorRect.new()
-	row.add_child(line)
-	line.color = Color("7a491c60")
-	line.position.y = h-1
-	line.size = Vector2(461 if mine else 498,1)
-	var icon := TextureRect.new()
+	row.custom_minimum_size.y = 67
+	var stripe := ColorRect.new()
+	row.add_child(stripe)
+	stripe.color = Color("7a491c14") if row.get_index()%2 else Color("fff7de38")
+	stripe.size = Vector2(642,66)
+	var icon := ItemIcon.new()
 	row.add_child(icon)
-	icon.texture = client.catalog.icon(item)
-	icon.set_meta("inspect_item",item)
-	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	icon.texture_filter = TEXTURE_FILTER_NEAREST
-	icon.position = Vector2(3,5)
-	icon.size = Vector2.ONE*(h-11)
-	var x := 363 if mine else 399
-	var name_label := _label(row,Rect2(h,4,x-h-4,25),_name(item),17,true)
+	icon.mouse_filter = MOUSE_FILTER_STOP
+	icon.follow_hover(icon)
+	icon.display(client.catalog.icon(item),item)
+	icon.position = Vector2(7,6)
+	icon.size = Vector2(51,51)
+	var name_label := _label(row,Rect2(68,6,260,25),_name(item),16,true)
 	name_label.add_theme_font_override("font",RpgStyle.font())
 	name_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	name_label.set_meta("inspect_item",item)
 	name_label.mouse_filter = MOUSE_FILTER_PASS
-	_label(row,Rect2(h,28,x-h,22),note,15,true)
-	_button(row,Rect2(x,(h-36)*.5,97,36),action,fn,color)
-	if page == 1 and not mine:
-		icon.set_drag_forwarding(_drag_item.bind(item),Callable(),Callable())
+	_label(row,Rect2(68,31,264,24),note,14,true)
+	_label(row,Rect2(341,0,85,62),str(item.get("count","—")),16,true)
+	_label(row,Rect2(436,0,114,62),str(item.get("price","—")),16,true)
+	if rows==own_rows:
+		_button(row,Rect2(542,12,62,38),"Edit",_edit.bind(item.order_id),GREEN)
+		_button(row,Rect2(606,12,36,38),"×",fn,color).tooltip_text = "Cancel order"
+	else:
+		_button(row,Rect2(550,12,91,38),action,fn,color)
+	if page == 1: icon.set_drag_forwarding(_drag_item.bind(item),Callable(),Callable())
 
 func _drag_item(_pos: Vector2, item: Dictionary) -> Variant:
-	var ghost := TextureRect.new()
-	ghost.texture = client.catalog.icon(item)
+	var ghost := ItemIcon.new()
+	ghost.size = Vector2.ONE*51
+	ghost.display(client.catalog.icon(item),item)
 	set_drag_preview(ghost)
 	return {"auction_item":item}
 
@@ -241,72 +361,141 @@ func _empty(rows: VBoxContainer, message: String) -> void:
 	label.custom_minimum_size.y = 90
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 
-func _browse(offset := 0) -> void:
-	_clear(public_rows)
-	var query := search.text.strip_edges().to_lower()
-	var orders: Dictionary = client.snapshot.auction.orders
-	if page == 0:
-		var listings := []
-		for id in orders:
-			var order: Dictionary = orders[id]
-			if not order.mine and (query.is_empty() or _name(order).to_lower().contains(query)):
-				listings.append(id)
-		while offset > 0 and offset >= listings.size():
-			offset -= PAGE_SIZE
-		listing_offset = offset
-		if offset > 0:
-			_button(public_rows,Rect2(),"Previous listings",_browse.bind(offset-PAGE_SIZE))
-		for id in listings.slice(offset,offset+PAGE_SIZE):
-			var o: Dictionary = orders[id]
-			_row(public_rows,o,"%d %s   ·   %d gold each" % [o.count,"available" if o.sell else "wanted",o.price],"Buy" if o.sell else "Sell",GREEN if o.sell else AMBER,_fill.bind(id))
-		if listings.size() > offset+PAGE_SIZE:
-			_button(public_rows,Rect2(),"More listings",_browse.bind(offset+PAGE_SIZE))
-	elif page == 1:
-		for src in client.snapshot.slots:
-			var item: Dictionary = client.snapshot.slots[src]
-			if src.is_valid_int() and (query.is_empty() or _name(item).to_lower().contains(query)):
-				var ref := item.merged({"src":src})
-				_row(public_rows,ref,"%d in bag" % item.count,"Select",AMBER,_select.bind(ref,true))
+func _bag_item(src: String) -> Dictionary:
+	var item: Dictionary = client.snapshot.slots.get(src,{})
+	if item.is_empty() or item.key == "venom_extractor": return {}
+	var ref := item.merged({"src":src})
+	if dealer:
+		ref.price = Goods.value(item) if client.remote else client.local.local_offer(item)
+		if client.remote and item.has("instanceId"):
+			ref.price = client.snapshot.get("marketQuotes",{}).get(src,0)
+			if ref.price <= 0: return {}
+	return ref
+
+func _browse(offset := 0, keep_book := false) -> void:
+	if not keep_book: order_book.hide()
+	var rows := own_rows if page == 3 else public_rows
+	_clear(rows)
+	var entries := []
+	if page == 1:
+		for i in Catalog.CAPACITY:
+			var item := _bag_item(str(i))
+			if item: entries.append(item)
+	elif dealer:
+		for key in Goods.STOCK:
+			entries.append(Goods.STOCK[key].merged({"offer":key,"count":1}))
+	elif page == 2:
+		entries = catalogue.duplicate()
 	else:
-		var filtered := catalogue.filter(func(item): return query.is_empty() or _name(item).to_lower().contains(query))
-		if offset > 0:
-			_button(public_rows,Rect2(),"Previous items",_browse.bind(offset-PAGE_SIZE))
-		for item in filtered.slice(offset,offset+PAGE_SIZE):
-			_row(public_rows,item,"Place a buy order","Select",GREEN,_select.bind(item,false))
-		if filtered.size() > offset+PAGE_SIZE:
-			_button(public_rows,Rect2(),"More items",_browse.bind(offset+PAGE_SIZE))
-	if public_rows.get_child_count() == 0:
-		_empty(public_rows,"No items found.")
+		var book: Dictionary = client.snapshot.auction.orders
+		for id in book:
+			var order: Dictionary = book[id]
+			if order.mine != (page == 3): continue
+			if direction.selected and order.sell != (direction.selected == 1): continue
+			entries.append(order.merged({"order_id":id}))
+	var query := search.text.strip_edges().to_lower()
+	# Show the best competing price when writing a new order.
+	if not dealer and page in [1,2]:
+		var best := {}
+		for order in client.snapshot.auction.orders.values():
+			if order.sell != (page==1) or order.mine: continue
+			var key := "%s/%d" % [order.key,order.tier]
+			var old: int = best.get(key,order.price)
+			best[key] = mini(old,order.price) if order.sell else maxi(old,order.price)
+		for index in entries.size():
+			var item: Dictionary = entries[index]
+			var key := "%s/%d" % [item.key,item.tier]
+			if best.has(key): entries[index] = item.merged({"price":best[key]})
+	var filtered := []
+	for item in entries:
+		if tier.selected and tier.selected != int(item.tier): continue
+		var slot: String = client.catalog.rows[item.key].slot
+		if category.selected and categories[category.selected] != ("materials" if slot.is_empty() else slot): continue
+		if query and not _name(item).to_lower().contains(query): continue
+		filtered.append(item)
+	match sort_by.selected:
+		1: filtered.sort_custom(func(a,b): return a.get("price",INF)<b.get("price",INF))
+		2: filtered.sort_custom(func(a,b): return a.get("price",0)>b.get("price",0))
+		3: filtered.sort_custom(func(a,b): return client.catalog.row(a).name<client.catalog.row(b).name)
+	while offset>0 and offset>=filtered.size(): offset -= PAGE_SIZE
+	previous.disabled = offset == 0
+	next_page.disabled = offset+PAGE_SIZE >= filtered.size()
+	listing_offset = offset
+	results.text = "%d results     ·     Page %d of %d" % [filtered.size(),1+floori(float(offset)/PAGE_SIZE),maxi(1,ceili(float(filtered.size())/PAGE_SIZE))]
+	for o in filtered.slice(offset,offset+PAGE_SIZE):
+		if dealer:
+			_row(rows,o,"Dealer offer" if page else "Merchant stock","Sell" if page else "Buy",RED,_select.bind(o,page==1))
+		elif page == 3:
+			_row(rows,o,"Sell order" if o.sell else "Buy order","Cancel",RED,_cancel_order.bind(o.order_id))
+		elif page == 0:
+			_row(rows,o,"For sale" if o.sell else "Wanted","Buy" if o.sell else "Sell",RED,_fill.bind(o.order_id))
+		else:
+			var note := "In your bag" if page==1 else "Place a bid"
+			if o.has("price"): note = "Lowest ask" if page==1 else "Highest bid"
+			_row(rows,o,note,"Select",AMBER,_select.bind(o,page==1))
+	if filtered.is_empty():
+		_empty(rows,"No matching open orders." if page==3 else "No matching items. Try resetting the filters.")
 
 func _mine() -> void:
 	purse.text = "%d gold" % client.snapshot.gold
-	_clear(own_rows)
-	var orders: Dictionary = client.snapshot.auction.orders
-	for id in orders:
-		var o: Dictionary = orders[id]
-		if o.mine:
-			var note := "%s   ·   %d left   ·   %d gold each" % ["Sell" if o.sell else "Buy",o.count,o.price]
-			_row(own_rows,o,note,"Cancel",RED,_cancel_order.bind(id))
-	if own_rows.get_child_count() == 0:
-		_empty(own_rows,"You have no open orders.")
+	for old in bag.get_children():
+		bag.remove_child(old)
+		old.queue_free()
+	for i in Catalog.CAPACITY:
+		var b := Button.new()
+		bag.add_child(b)
+		b.custom_minimum_size = Vector2(52,51)
+		b.expand_icon = true
+		b.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		b.texture_filter = TEXTURE_FILTER_NEAREST
+		var item: Dictionary = client.snapshot.slots.get(str(i),{})
+		var edge: Color = Color("755232") if item.is_empty() else Catalog.COLORS[int(item.tier)-1]
+		for state in ["normal","disabled","hover","pressed","focus"]:
+			b.add_theme_stylebox_override(state,RpgStyle.box(Color("291b18") if state in ["normal","disabled"] else Color("81532d"),edge,4))
+		b.disabled = true
+		if item.is_empty(): continue
+		ItemIcon.button(b,client.catalog.icon(item),item,48)
+		var ref := _bag_item(str(i))
+		if ref:
+			b.disabled = false
+			b.pressed.connect(_select.bind(ref,true))
+			b.set_drag_forwarding(_drag_item.bind(ref),Callable(),Callable())
+		if item.count>1:
+			var amount := _label(b,Rect2(1,28,47,21),str(item.count),15)
+			amount.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 
 func _pick() -> void:
-	_page(1 if draft.sell else 2)
+	if draft.has("key") and not dealer:
+		_book(true)
+		return
+	_page(1 if draft.sell else (0 if dealer else 2))
 
 func _toggle() -> void:
 	_new(not draft.sell)
 
 func _new(sell: bool) -> void:
-	draft = {"sell":sell}
-	_form()
-	_pick()
+	_page(1 if sell else 2)
 	status.text = "Select a bag item or drag its icon onto the order slot." if sell else "Choose an item and tier from the catalogue."
 
 func _select(item: Dictionary, sell: bool) -> void:
+	if dealer:
+		if sell and client.snapshot.slots.get(item.src,{}).get("uid")!=item.uid:
+			status.text = "Your bag changed. Select the item again."
+			return
+		draft = {"action":"sell" if sell else "buy","station":Goods.MARKET,"sell":sell,
+			"key":item.key,"tier":item.tier,"price":item.price,"rev":client.snapshot.rev}
+		if sell: draft.merge(client.item_intent(item.src))
+		else: draft.offer = item.offer
+		_form()
+		status.text = "Review the price. Each transaction transfers one item."
+		return
 	draft = {"action":"auction_create","key":item.key,"tier":item.tier,"sell":sell,"rev":client.snapshot.rev}
 	if sell:
 		draft.merge({"uid":item.uid,"src":item.src})
 	_form()
+	if item.has("price"):
+		price.text = str(item.price)
+		_summary()
 	status.text = "Matching listings trade first. The remainder stays open until cancelled."
 
 func _fill(id: int) -> void:
@@ -315,26 +504,70 @@ func _fill(id: int) -> void:
 	_form()
 	status.text = "Review the quantity and total before confirming."
 
+func _edit(id: int) -> void:
+	var o: Dictionary = client.snapshot.auction.orders.get(id,{})
+	if not o.get("mine",false): return
+	draft = {"action":"auction_edit","key":o.key,"tier":o.tier,"id":id,"sell":o.sell,
+		"old_price":o.price,"old_count":o.count,"rev":client.snapshot.rev}
+	_form()
+	status.text = "Edit the remaining quantity and unit price. Saving replaces the order with new time priority."
+
+func _book(reset: bool) -> void:
+	order_book.show()
+	order_book.refresh(client.snapshot.auction.orders,draft,_name(draft),reset)
+
+func _quote(id: int) -> void:
+	var order: Dictionary = client.snapshot.auction.orders.get(id,{})
+	if order.is_empty(): return
+	if price.editable:
+		price.text = str(order.price)
+		_summary()
+	elif order.mine: _edit(id)
+	else: _fill(id)
+
+func _toggle_chart() -> void:
+	_show_chart(not chart.visible)
+
+func _show_chart(enabled: bool) -> void:
+	chart.visible = enabled
+	bag.visible = not enabled
+	history_toggle.text = "Inventory" if enabled else "Price history"
+	section_label.text = "Sale price & volume" if enabled else "Inventory"
+	if enabled: chart.select(client.remote,draft)
+
 func _form() -> void:
+	var editing: bool = draft.get("action")=="auction_edit"
+	if not dealer and draft.has("key"): _book(true)
+	else: order_book.hide()
+	history_toggle.visible = not dealer and client.remote != null and draft.has("key")
+	_show_chart(history_toggle.visible)
 	var fill: bool = draft.get("action") == "auction_fill"
-	title.text = "Trade listing" if fill else "Place an order"
+	title.text = "Dealer quote" if dealer else ("Instant trade" if fill else "Place an order")
+	qty.editable = not dealer
 	side.text = "Sell" if draft.sell else "Buy"
-	side.disabled = fill
+	side.disabled = fill or dealer or editing
 	side.add_theme_stylebox_override("normal",RpgStyle.box(Color(AMBER if draft.sell else GREEN),RpgStyle.GOLD,4))
-	item_button.disabled = fill
+	item_button.disabled = dealer
 	item_button.text = _name(draft) if draft.has("key") else "Choose an item"
-	item_button.set_meta("inspect_item",draft)
-	item_button.icon = client.catalog.icon(draft) if draft.has("key") else null
+	ItemIcon.button(item_button,client.catalog.icon(draft) if draft.has("key") else null,draft,38)
 	qty.text = "1"
-	price.editable = not fill
+	price.editable = not fill and not dealer
 	price.text = str(client.snapshot.auction.orders[draft.id].price) if fill else ""
-	submit.text = side.text if fill else "Place order"
+	if dealer: price.text = str(draft.get("price",""))
+	submit.text = side.text if fill or dealer else "Place order"
+	if editing:
+		title.text = "Edit sell order" if draft.sell else "Edit buy order"
+		price.text = str(draft.old_price)
+		qty.text = str(draft.old_count)
+		submit.text = "Save changes"
 	submit.add_theme_stylebox_override("normal",RpgStyle.box(Color(AMBER if draft.sell else GREEN),RpgStyle.GOLD,5))
 	_summary()
 
 func _available() -> int:
 	if not draft.has("key"):
 		return 0
+	if dealer:
+		return int(not draft.sell or client.snapshot.slots.get(draft.src,{}).get("uid")==draft.uid)
 	if draft.action == "auction_create":
 		if not draft.sell:
 			return Market.limit(draft.key)
@@ -342,6 +575,7 @@ func _available() -> int:
 		return item.count if item.get("uid") == draft.uid else 0
 	if not client.snapshot.auction.orders.has(draft.id):
 		return 0
+	if draft.action=="auction_edit" and not draft.sell: return Market.limit(draft.key)
 	var count: int = client.snapshot.auction.orders[draft.id].count
 	if draft.sell:
 		var held := 0
@@ -349,15 +583,27 @@ func _available() -> int:
 			var item: Dictionary = client.snapshot.slots[src]
 			if src.is_valid_int() and item.key == draft.key and item.tier == draft.tier:
 				held += item.count
-		count = mini(count,held)
+		count = mini(Market.limit(draft.key),count+held) if draft.action=="auction_edit" else mini(count,held)
 	return count
 
 func _summary() -> void:
 	submit.disabled = true
+	var available := _available()
+	slider.max_value = maxi(1,available)
+	slider.editable = available>1
+	slider.set_value_no_signal(qty.text.to_int())
+	depth.text = "One item per transaction" if dealer else "Select a listing or an inventory item"
 	if not draft.has("key"):
 		total.text = "Choose an item first."
 		return
-	var available := _available()
+	if not dealer:
+		var bid := 0
+		var ask := 0
+		for order in client.snapshot.auction.orders.values():
+			if order.mine or order.key!=draft.key or order.tier!=draft.tier: continue
+			if order.sell: ask = mini(ask,order.price) if ask else int(order.price)
+			else: bid = maxi(bid,order.price)
+		depth.text = "Best bid   %s      ·      Best ask   %s" % [str(bid) if bid else "—",str(ask) if ask else "—"]
 	if not available:
 		total.text = "No matching items in your bag."
 		return
@@ -368,6 +614,13 @@ func _summary() -> void:
 		total.text = "Up to %d   ·   Set a unit price." % available
 		return
 	var cost := qty.text.to_int()*price.text.to_int()
+	if draft.action=="auction_edit":
+		var delta: int = qty.text.to_int()-draft.old_count if draft.sell else cost-draft.old_count*draft.old_price
+		var note := "Reservation unchanged" if delta==0 else "%s %d %s" % ["Reserve" if delta>0 else "Return",absi(delta),("unit" if absi(delta)==1 else "units") if draft.sell else "gold"]
+		if not draft.sell and delta>client.snapshot.gold: note = "Not enough gold."
+		total.text = "Total   %d gold\n%s" % [cost,note]
+		submit.disabled = (not draft.sell and delta>client.snapshot.gold) or (qty.text.to_int()==draft.old_count and price.text.to_int()==draft.old_price)
+		return
 	var shortfall: bool = not draft.sell and cost > client.snapshot.gold
 	total.text = "Total   %d gold\n%s" % [cost,"Not enough gold." if shortfall else "Available   %d" % available]
 	submit.disabled = shortfall
@@ -379,6 +632,9 @@ func _ask() -> void:
 	var message := "%s %d × %s for %d gold?" % [side.text,pending.count,_name(draft),pending.count*pending.price]
 	if draft.action == "auction_create":
 		message += "\nOpen orders reserve your items or gold."
+	if draft.action == "auction_edit":
+		message = "%s   ·   %s\n%d at %d gold → %d at %d gold\n%s\nNew queue position. Matching orders may fill immediately." % [
+			side.text,_name(draft),draft.old_count,draft.old_price,pending.count,pending.price,total.text]
 	confirm.present("Confirm trade",message,[{"id":"no","text":"Go back"},{"id":"yes","text":"Confirm"}])
 
 func _cancel_order(id: int) -> void:
@@ -390,9 +646,30 @@ func _cancel_order(id: int) -> void:
 func _execute() -> void:
 	var old: Dictionary = client.snapshot
 	var submitted := pending.duplicate()
+	if dealer:
+		var cmd := {"station":Goods.MARKET,"rev":submitted.rev,"action":submitted.action}
+		if submitted.sell:
+			cmd.merge({"src":submitted.src,"uid":submitted.uid,"price":submitted.price})
+		else: cmd.offer = submitted.offer
+		var result: String = client.trade(cmd)
+		if client.remote and result == "Waiting for server.": result = await client.remote.completed
+		if not visible or not dealer: return
+		draft = {"sell":page==1}
+		_form()
+		_changed()
+		status.text = result if result else "%s %s for %d gold." % ["Sold" if submitted.sell else "Bought",_name(submitted),submitted.price]
+		if result: await _quotes()
+		return
 	var error: String = client.auction(submitted)
 	if client.remote and error == "Waiting for server.":
 		error = await client.remote.completed
+		if not visible or dealer: return
+		if error == preload("res://scripts/server_port.gd").INTERRUPTED:
+			# Never turn an uncertain outcome into a new order with a fresh revision.
+			pending.clear()
+			confirm.hide()
+			_page(3)
+			_reset()
 	if error:
 		status.text = error
 		return
@@ -411,12 +688,11 @@ func _execute() -> void:
 			if client.remote:
 				paid = client.remote.receipt.paid
 			elif not submitted.sell:
-				paid -= left*submitted.price
+				paid = old.gold-client.snapshot.gold-left*submitted.price
+				if submitted.action=="auction_edit": paid += submitted.old_count*submitted.old_price
 			message = "%s %d × %s for %d gold.  " % ["Sold" if submitted.sell else "Bought",filled,_name(submitted),paid]
 		if left:
 			message += "%s for %d × %s at %d gold each." % ["Sale" if submitted.sell else "Bid",left,_name(submitted),submitted.price]
-	draft = {"sell":true}
-	_form()
-	_page(0)
+	_page(page)
 	_mine()
 	status.text = message

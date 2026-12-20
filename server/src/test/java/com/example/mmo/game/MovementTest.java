@@ -152,13 +152,19 @@ public final class MovementTest {
             travel(id,parse(fields[fields.length-1]));
             count++;
         }
-        check(count==(region.equals("town")?8+2*world.map(region).services().size():22),"route coverage");
+        int expected=switch(region) {
+            case "town" -> 30+2*world.map(region).services().size();
+            case "wetlands" -> 22;
+            case "ruins2" -> 10;
+            default -> throw new IllegalArgumentException(region);
+        };
+        check(count==expected,"route coverage "+region);
         System.out.println(region+" authoritative routes="+count+" ticks="+loop.getTickCount());
     }
 
     public static void main(String[] args) throws Exception {
         var maps=new LinkedHashMap<String,NavigationMap>();
-        for (String region:List.of("town","wetlands"))
+        for (String region:List.of("town","wetlands","ruins2"))
             maps.put(region,NavigationMap.load(Path.of("maps",region+".nav")));
         var island=NavigationMap.load(Path.of("maps/island.nav"));
         var field=new World(Map.of("island",island));

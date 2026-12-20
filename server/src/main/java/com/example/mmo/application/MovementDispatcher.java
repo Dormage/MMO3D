@@ -6,13 +6,16 @@ import com.example.mmo.protocol.*;
 import com.example.mmo.persistence.PlayerStore;
 import com.example.mmo.persistence.AuctionRepository.Order;
 import com.example.mmo.game.MovementState.Location;
+import com.example.mmo.server.event.game.*;
 import java.sql.SQLException;
 import java.util.concurrent.*;
 import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
 import java.util.*;
+import java.util.stream.Collectors;
 import org.java_websocket.exceptions.WebsocketNotConnectedException;
 import com.google.gson.JsonObject;
+import com.google.gson.JsonParseException;
 
 /** All session and world mutations, including disconnects, run on the simulation thread. */
 public final class MovementDispatcher implements CommandDispatcher, TickListener {
@@ -20,6 +23,7 @@ public final class MovementDispatcher implements CommandDispatcher, TickListener
         ClientConnection connection;
         byte[] ticket;
         long expires;
+        long nextHistory;
         final int id;
         String region;
         boolean transferring;
@@ -33,9 +37,12 @@ public final class MovementDispatcher implements CommandDispatcher, TickListener
         String savedCombat;
         List<Long> nearby = List.of();
         boolean initial = true;
+        int look;
         Location saved;
         int ack;
         boolean rejected;
+        String questStamp = "";
+        long bagRev = -1;
 
         Session(ClientConnection connection, int id, String region) {
             this.connection = connection;
@@ -47,10 +54,12 @@ public final class MovementDispatcher implements CommandDispatcher, TickListener
     private final Map<UUID, Session> sessions = new LinkedHashMap<>();
     private final Map<String,Battle> battles=new HashMap<>();
     private final Map<String,MonsterPopulation> populations;
+    private final Social social;
     private final Arena arena;
     private final GameLoop loop;
     private final World world;
     private final PlayerStore store;
+    private final QuestCatalog questCatalog;
     private final ExecutorService passwords = Executors.newSingleThreadExecutor();
     private final Set<UUID> pending = new HashSet<>();
     private volatile List<Map<String,Object>> dashboardPlayers=List.of();
@@ -70,14 +79,23 @@ public final class MovementDispatcher implements CommandDispatcher, TickListener
                 world.enableNpcs(entry.getKey(),directory);
             }
         } catch(java.io.IOException e) { throw new java.io.UncheckedIOException(e); }
+        try { store.market.startTracking(InventoryService.marketTypes(),InventoryService::marketType); }
+        catch(SQLException e) { throw new IllegalStateException("Cannot initialize market history",e); }
         this.store = store;
+        this.questCatalog = QuestCatalog.shared();
+        this.questCatalog.validateReferences(questReferences());
         battles.get("dragon_lair").raid.attach(store);
+        social=new Social(this,store);
         arena=new Arena(this,world,store,sessions.values(),battles);
     }
 
     private void login(ClientConnection c, int seq, ByteBuffer data, boolean register) {
         String user = PacketDecoder.readString(data);
         String password = PacketDecoder.readString(data);
+        // Interactive registration opens the creator. Older clients expect
+        // their first hero to be created automatically with the account.
+        boolean creator = register && data.remaining()==1 && data.get(data.position())==1;
+        if (creator) data.get();
         if (data.hasRemaining() || !pending.add(c.getConnectionId())) {
             c.disconnect();
             return;
@@ -85,7 +103,7 @@ public final class MovementDispatcher implements CommandDispatcher, TickListener
         // PBKDF2 must never hold up a simulation tick.
         passwords.execute(() -> {
             long account;
-            try { account = store.authenticate(user, password, register); }
+            try { account = store.authenticate(user, password, register, creator); }
             catch (SQLException e) { e.printStackTrace(); account = -1; }
             long id = account;
             loop.enqueueCommand(() -> {
@@ -132,6 +150,10 @@ public final class MovementDispatcher implements CommandDispatcher, TickListener
                 data.put((byte)item.tier());
             });
         }
+        // Keep the original gear records intact. A custom roster has a tail
+        // of one appearance per entry in the same order.
+        if (heroes.stream().anyMatch(hero -> hero.look()!=0))
+            for (var hero : heroes) data.putInt(hero.look());
         send(c, seq, MessageType.CHARACTER_LIST, data);
     }
 
@@ -149,7 +171,8 @@ public final class MovementDispatcher implements CommandDispatcher, TickListener
             String name = PacketDecoder.readString(data);
             int code = PacketDecoder.readUint8(data);
             String region = code == 1 ? "town" : code == 2 ? "wetlands" : "";
-            boolean ok = !data.hasRemaining() && store.create(c.getAccountId(), name, region);
+            int look = data.remaining()==4 ? data.getInt() : 0;
+            boolean ok = !data.hasRemaining() && store.create(c.getAccountId(), name, region, look);
             roster(c, seq, ok ? "Character created" : "Choose another name. Maximum 8 characters.");
             return;
         }
@@ -165,8 +188,9 @@ public final class MovementDispatcher implements CommandDispatcher, TickListener
             return;
         }
         var session = new Session(c, id, hero.get().region());
+        session.look=hero.get().look();
         try {
-            session.inventory = new InventoryService(id, world, store);
+            session.inventory = new InventoryService(id, world, store, questCatalog, loop::enqueueEvent);
             session.inventory.expire();
             session.hero=new Battle.Hero(session.id,session.inventory);
             session.savedCombat=store.combat(id);
@@ -200,7 +224,8 @@ public final class MovementDispatcher implements CommandDispatcher, TickListener
         s.ack = sequence;
         String error = "Stand beside the teleporter and choose a valid route.";
         try {
-            if (request.remaining() == 2 && world.teleport(s.id,Regions.name(request.get() & 255),
+            if (s.hero.combat(loop.getTickCount())==2) error="Cannot travel in active combat.";
+            else if (request.remaining() == 2 && world.teleport(s.id,Regions.name(request.get() & 255),
                     Regions.name(request.get() & 255),(from,to,spawn) -> store.travel(s.id,from,to,spawn))) {
                 dirty.remove(s.id);
                 s.saved = world.location(s.id);
@@ -264,6 +289,7 @@ public final class MovementDispatcher implements CommandDispatcher, TickListener
 
     private void inventory(Session s, String message) {
         json(s, MessageType.INVENTORY_UPDATE, s.inventory.snapshot(message));
+        s.bagRev = s.inventory.revision();
         ground(s, true);
     }
 
@@ -275,25 +301,25 @@ public final class MovementDispatcher implements CommandDispatcher, TickListener
         }
     }
 
-    private record Listing(int id, String key, int tier, int count, int price, boolean sell, boolean mine) {}
+    private record Listing(int id, String key, int tier, int count, int price, boolean sell, boolean mine, String craftedBy) {}
 
-    private void listings(Session viewer, List<Order> orders, boolean reset) {
+    private void listings(Session viewer, List<Order> orders, boolean reset, boolean traded) {
         // Bound each packet independently of the size of the shared book.
         int offset = 0;
         do {
             int end = Math.min(offset + 128,orders.size());
             var rows = new ArrayList<Listing>();
             for (var o : orders.subList(offset,end)) {
-                rows.add(new Listing(o.id(),o.key(),o.tier(),o.count(),o.price(),o.sell(),o.owner()==viewer.id));
+                rows.add(new Listing(o.id(),o.key(),o.tier(),o.count(),o.price(),o.sell(),o.owner()==viewer.id,o.craftedBy()));
             }
             json(viewer,MessageType.AUCTION_LISTINGS,InventoryService.JSON.toJson(
-                    Map.of("reset",reset && offset == 0,"last",end==orders.size(),"rows",rows)));
+                    Map.of("reset",reset && offset == 0,"last",end==orders.size(),"traded",traded,"rows",rows)));
             offset = end;
         } while (offset < orders.size());
     }
 
     private void syncMarket(Session viewer) {
-        try { listings(viewer,store.auction.openOrders(),true); }
+        try { listings(viewer,store.auction.openOrders(),true,false); }
         catch (SQLException e) { e.printStackTrace(); viewer.connection.disconnect(); }
     }
 
@@ -304,7 +330,7 @@ public final class MovementDispatcher implements CommandDispatcher, TickListener
             if (bag != null) peer.inventory.install(bag);
         }
         for (var peer : sessions.values()) {
-            listings(peer,result.changes(),false);
+            listings(peer,result.changes(),false,result.receipt().paid()>0);
             if (peer == actor) {
                 json(peer,MessageType.INVENTORY_UPDATE,peer.inventory.receipt(result.receipt()));
                 ground(peer,true);
@@ -316,8 +342,11 @@ public final class MovementDispatcher implements CommandDispatcher, TickListener
 
     private void appearance(Session viewer, Session subject) {
         json(viewer, MessageType.EQUIPMENT_UPDATE, InventoryService.JSON.toJson(
-                Map.of("id",subject.id, "username",subject.connection.getUsername(), "slots",subject.inventory.equipment())));
+                Map.of("id",subject.id, "username",subject.connection.getUsername(),
+                        "slots",subject.inventory.equipment(),"look",subject.look)));
     }
+
+    boolean activeCombat(Session s) { return s.hero.combat(loop.getTickCount())==2; }
 
     void leaveBattle(Session s) {
         var battle=battles.get(s.region);
@@ -329,9 +358,9 @@ public final class MovementDispatcher implements CommandDispatcher, TickListener
         s.hero.max=s.hero.original;
     }
 
-    private static final Set<String> CHANNELS=Set.of("local","world","trade","whisper");
+    private static final Set<String> CHANNELS=Set.of("local","world","trade","whisper","party");
 
-    private void notice(Session s,String text) {
+    void notice(Session s,String text) {
         json(s,MessageType.CHAT_MESSAGE,InventoryService.JSON.toJson(Map.of("channel","system","text",text)));
     }
 
@@ -342,6 +371,7 @@ public final class MovementDispatcher implements CommandDispatcher, TickListener
         String[] parts=line.split(" +",2);
         String channel=parts[0].toLowerCase(Locale.ROOT);
         String text=parts.length==2 ? parts[1] : "";
+        if(channel.equals("global")) channel="world";
         if ((channel.equals("join") || channel.equals("leave")) && CHANNELS.contains(text)) {
             if (channel.equals("join")) from.channels.add(text);
             else from.channels.remove(text);
@@ -353,20 +383,24 @@ public final class MovementDispatcher implements CommandDispatcher, TickListener
             notice(from,"Unknown or muted channel.");
             return;
         }
+        if(channel.equals("party") && Social.party(from)==null) { notice(from,"Join a party first."); return; }
         String username=from.connection.getUsername();
         String recipient=null;
+        Session recipientSession=null;
         if (channel.equals("whisper")) {
             String[] whisper=text.split(" +",2);
-            if (whisper.length!=2 || !whisper[0].startsWith("@") || !PlayerStore.validName(whisper[0].substring(1))) {
+            if (whisper.length!=2 || !PlayerStore.validName(whisper[0].replaceFirst("^@",""))) {
                 notice(from,"Use /whisper @username message");
                 return;
             }
-            String name=whisper[0].substring(1);
+            String name=whisper[0].replaceFirst("^@","");
+            // Bare names identify characters. Explicit @handles identify accounts.
             for (var peer:sessions.values()) {
-                if (peer.expires==0 && !peer.transferring && peer.channels.contains(channel)
-                        && name.equalsIgnoreCase(peer.connection.getUsername())) {
+                String address=whisper[0].startsWith("@") ? peer.connection.getUsername() : peer.hero.name;
+                if(peer.expires==0 && !peer.transferring && peer.channels.contains(channel) && name.equalsIgnoreCase(address)) {
+                    if(recipientSession!=null) { notice(from,"Ambiguous name. Use @username."); return; }
+                    recipientSession=peer;
                     recipient=peer.connection.getUsername();
-                    break;
                 }
             }
             if (recipient==null) { notice(from,"Whisper recipient unavailable."); return; }
@@ -394,8 +428,9 @@ public final class MovementDispatcher implements CommandDispatcher, TickListener
                 "id",from.id,"recipient",recipient==null?"":recipient,"text",text));
         for (var peer:sessions.values()) {
             if (peer.transferring || peer.expires!=0 || !peer.channels.contains(channel)) continue;
+            if (channel.equals("party") && Social.party(peer)!=Social.party(from)) continue;
             if (channel.equals("local") && !peer.region.equals(from.region)) continue;
-            if (recipient!=null && peer!=from && !recipient.equalsIgnoreCase(peer.connection.getUsername())) continue;
+            if (recipientSession!=null && peer!=from && peer!=recipientSession) continue;
             json(peer,MessageType.CHAT_MESSAGE,body);
         }
     }
@@ -468,6 +503,28 @@ public final class MovementDispatcher implements CommandDispatcher, TickListener
                 send(connection,session.ack,MessageType.ZONE_UPDATE,response);
             }
             return;
+        } else if(type==MessageType.AUCTION_HISTORY_REQUEST) {
+            session.ack=packet.header().sequence();
+            if(packet.payload().length>256 || loop.getTickCount()<session.nextHistory) return;
+            session.nextHistory=loop.getTickCount()+10;
+            try {
+                record Query(String key,int tier,int days) {}
+                var q=InventoryService.JSON.fromJson(new String(packet.payload(),StandardCharsets.UTF_8),Query.class);
+                if(q==null || q.key()==null || !world.nearService(session.id,104) || activeCombat(session)) return;
+                InventoryService.definition(q.key(),q.tier());
+                var history=store.auction.history(q.key(),q.tier(),q.days());
+                json(session,MessageType.AUCTION_HISTORY,InventoryService.JSON.toJson(history));
+            } catch(JsonParseException | IllegalArgumentException ignored) {
+                // Invalid parameters must not alter escrow or pending inventory requests.
+            } catch(SQLException e) {
+                System.err.println("Auction history unavailable: "+e.getMessage());
+            }
+            return;
+        } else if(type==MessageType.SOCIAL_REQUEST) {
+            session.ack=packet.header().sequence();
+            if(packet.payload().length<=1024) social.request(session,new String(packet.payload(),StandardCharsets.UTF_8),
+                    battles.get(session.region),loop.getTickCount(),sessions.values());
+            return;
         } else if(type==MessageType.DUEL_REQUEST || type==MessageType.DUEL_RESPONSE) {
             session.ack=packet.header().sequence();
             var battle=battles.get(session.region);
@@ -483,6 +540,12 @@ public final class MovementDispatcher implements CommandDispatcher, TickListener
             battle.now=loop.getTickCount();
             battle.gathering.request(battle,session.hero,data.getInt());
             return;
+        } else if(type==MessageType.OPEN_NPC_REQUEST || type==MessageType.QUEST_ACCEPT_REQUEST
+                || type==MessageType.QUEST_COMPLETE_REQUEST) {
+            session.ack=packet.header().sequence();
+            if(session.hero.combat(loop.getTickCount())==2) session.inventory.quests().reject("Finish combat before talking.");
+            else questRequest(session,type,packet.payload());
+            return;
         } else if(type==MessageType.TARGET_ENTITY_REQUEST || type==MessageType.ATTACK_TARGET_REQUEST || type==MessageType.USE_GEAR_SKILL_REQUEST) {
             session.ack=packet.header().sequence();
             var battle=battles.get(session.region);
@@ -492,7 +555,7 @@ public final class MovementDispatcher implements CommandDispatcher, TickListener
                 battle.inspect(session.hero,data.getInt());
             else if(type==MessageType.ATTACK_TARGET_REQUEST && data.remaining()==4)
                 battle.select(session.hero,data.getInt());
-            else if(type==MessageType.USE_GEAR_SKILL_REQUEST && data.remaining()==5) {
+            else if(type==MessageType.USE_GEAR_SKILL_REQUEST && (data.remaining()==5 || data.remaining()==9)) {
                 int slot=Byte.toUnsignedInt(data.get());
                 int dx=data.getShort(), dz=data.getShort();
                 // Facing is only a fallback before the first accepted move.
@@ -500,7 +563,10 @@ public final class MovementDispatcher implements CommandDispatcher, TickListener
                     session.hero.dx=dx;
                     session.hero.dz=dz;
                 }
-                session.rejected = slot==0 || !battle.use(session.hero,slot);
+                // Legacy and untargeted requests have no selection assertion.
+                session.rejected = slot==0 || !(data.hasRemaining()
+                        ? battle.useOn(session.hero,slot,data.getInt())
+                        : battle.use(session.hero,slot));
             }
             return;
         } else if (type == MessageType.TELEPORT_REQUEST) {
@@ -512,11 +578,11 @@ public final class MovementDispatcher implements CommandDispatcher, TickListener
                 inventory(session, "");
                 syncMarket(session);
                 for (var peer : sessions.values())
-                    if (peer != session && peer.region.equals(session.region)) appearance(session,peer);
+                    if (peer.region.equals(session.region)) appearance(session,peer);
                 return;
             }
             var before = session.inventory.equipment();
-            String message = session.inventory.request(new String(packet.payload(), StandardCharsets.UTF_8));
+            String message = session.inventory.request(new String(packet.payload(), StandardCharsets.UTF_8),session.hero.combat(loop.getTickCount()));
             var settlement = session.inventory.takeSettlement();
             if (settlement != null) publish(session,settlement);
             else inventory(session,message);
@@ -540,6 +606,45 @@ public final class MovementDispatcher implements CommandDispatcher, TickListener
         session.ack = packet.header().sequence();
     }
 
+    private void questRequest(Session session, MessageType type, byte[] payload) {
+        try {
+            if (payload.length > 4096) throw new IllegalArgumentException("Quest request was too large.");
+            var body = InventoryService.JSON.fromJson(new String(payload, StandardCharsets.UTF_8), JsonObject.class);
+            if (body == null) throw new IllegalArgumentException("Quest request was invalid.");
+            int npc = questInt(body, "npc");
+            if (type == MessageType.OPEN_NPC_REQUEST) {
+                if (!world.nearNpc(session.id, npc)) throw new IllegalArgumentException("Move closer to that NPC.");
+                loop.enqueueEvent(new NpcTalkRequestedEvent(session.inventory.quests(), npc));
+                return;
+            }
+            String quest = questString(body, "quest");
+            int revision = questInt(body, "rev");
+            if (revision != questCatalog.revision())
+                throw new IllegalArgumentException("Quest menu changed. Reopen it and try again.");
+            if (!world.nearNpc(session.id, npc)) throw new IllegalArgumentException("Move closer to that NPC.");
+            if (type == MessageType.QUEST_ACCEPT_REQUEST)
+                loop.enqueueEvent(new QuestAcceptRequestedEvent(session.inventory.quests(), quest, npc));
+            else
+                loop.enqueueEvent(new QuestTurnInRequestedEvent(session.inventory.quests(), quest, npc));
+        } catch (IllegalArgumentException | JsonParseException e) {
+            session.inventory.quests().reject(e instanceof JsonParseException ? "Quest request was invalid." : e.getMessage());
+        }
+    }
+
+    private static int questInt(JsonObject body, String name) {
+        var value = body.get(name);
+        if (value == null || !value.isJsonPrimitive() || !value.getAsJsonPrimitive().isNumber())
+            throw new IllegalArgumentException("Quest request is missing " + name + ".");
+        return value.getAsInt();
+    }
+
+    private static String questString(JsonObject body, String name) {
+        var value = body.get(name);
+        if (value == null || !value.isJsonPrimitive() || !value.getAsJsonPrimitive().isString())
+            throw new IllegalArgumentException("Quest request is missing " + name + ".");
+        return value.getAsString();
+    }
+
     private final java.security.SecureRandom random = new java.security.SecureRandom();
 
     private void attach(Session s, ClientConnection next, int sequence) {
@@ -554,12 +659,15 @@ public final class MovementDispatcher implements CommandDispatcher, TickListener
         s.ack = sequence;
         s.rejected = false;
         s.initial = true;
+        s.questStamp = "";
+        s.bagRev = -1;
         sessions.put(next.getConnectionId(), s);
         arena.sync(s);
         old.disconnect(); // A half-open socket may still be waiting for TCP timeout.
     }
 
     private void retire(Session s) {
+        social.retire(s);
         arena.retire(s);
         save(List.of(s));
         leaveBattle(s);
@@ -688,6 +796,94 @@ public final class MovementDispatcher implements CommandDispatcher, TickListener
         dashboardTick=tick;
     }
 
+    private QuestCatalog.Refs questReferences() {
+        var npcs = new TreeSet<String>();
+        for (var region : Regions.ALL) {
+            var layout = world.npcs(region);
+            if (layout == null) continue;
+            for (var row : layout.rows()) npcs.add(region + ":" + row.id());
+        }
+        return new QuestCatalog.Refs(Set.copyOf(npcs), InventoryService.questItemKeys(), questMonsters().keySet());
+    }
+
+    private Map<String,String> questMonsters() {
+        var names = new TreeMap<String,String>();
+        Battle.MODELS.forEach((key, model) -> names.put(key, model.get("name").getAsString()));
+        return names;
+    }
+
+    private String npcLabel(String region, int id) {
+        var layout = world.npcs(region);
+        return layout == null ? region + " · NPC " + id : layout.label(id);
+    }
+
+    public Map<String,Object> questAdminData() throws SQLException {
+        var out = new LinkedHashMap<String,Object>();
+        out.put("revision", questCatalog.revision());
+        out.put("quests", questCatalog.rawQuests());
+        out.put("active", store.activeQuestCounts());
+        var npcs = new ArrayList<Map<String,Object>>();
+        for (var region : Regions.ALL) {
+            var layout = world.npcs(region);
+            if (layout == null) continue;
+            for (var row : layout.rows()) {
+                var npc = new LinkedHashMap<String,Object>();
+                npc.put("region", region); npc.put("id", row.id()); npc.put("label", layout.label(row.id()));
+                npcs.add(npc);
+            }
+        }
+        out.put("npcs", npcs);
+        var items = InventoryService.questItemKeys().stream().map(key -> Map.<String,Object>of(
+                "key", key, "label", itemLabel(key))).sorted(Comparator.comparing(row -> String.valueOf(row.get("label")))).toList();
+        out.put("items", items);
+        out.put("monsters", questMonsters().entrySet().stream().map(entry -> Map.<String,Object>of(
+                        "key", entry.getKey(), "label", entry.getValue()))
+                .sorted(Comparator.comparing(row -> String.valueOf(row.get("label")))).toList());
+        out.put("resources", List.of(Map.of("key", "wood", "label", "Wood"), Map.of("key", "ore", "label", "Ore")));
+        var voices = new ArrayList<Map<String,Object>>();
+        for (var voice : questCatalog.voiceEntries()) {
+            if (voice.get("speaker") instanceof QuestCatalog.NpcRef speaker)
+                voice.put("speaker_label", npcLabel(speaker.region(), speaker.npc()));
+            voices.add(voice);
+        }
+        out.put("voice", voices);
+        return out;
+    }
+
+    private static String itemLabel(String key) {
+        if (InventoryService.GEAR.has(key)) try {
+            return InventoryService.GEAR.getAsJsonObject(key).getAsJsonObject("tiers")
+                    .getAsJsonObject("1").get("name").getAsString();
+        } catch (RuntimeException ignored) { }
+        return Arrays.stream(key.split("_")).map(word -> word.isEmpty() ? word
+                : Character.toUpperCase(word.charAt(0)) + word.substring(1)).collect(Collectors.joining(" "));
+    }
+
+    public Map<String,Object> adminSaveQuest(JsonObject request) throws Exception {
+        try {
+            return adminCall(() -> {
+                if (request == null || !request.has("id") || request.get("id").isJsonNull() || !request.has("quest")
+                        || !request.get("quest").isJsonObject() || !request.has("revision"))
+                    throw new IllegalArgumentException("Quest save needs id, revision and quest.");
+                var id = request.get("id").getAsString();
+                var quest = request.getAsJsonObject("quest");
+                int expected = request.get("revision").getAsInt();
+                return questCatalog.saveQuest(id, quest, expected, questReferences(), store.activeQuestPlayers(id));
+            });
+        } catch (ExecutionException error) {
+            if (error.getCause() instanceof Exception cause) throw cause;
+            throw error;
+        }
+    }
+
+    public java.nio.file.Path questVoiceFile(String quest, String slot) {
+        for (var voice : questCatalog.voiceEntries()) {
+            if (quest.equals(voice.get("quest")) && slot.equals(voice.get("slot")))
+                return QuestCatalog.RUNTIME_VOICE.resolve(String.valueOf(voice.get("runtime"))).normalize();
+        }
+        return null;
+    }
+
     private <T> T adminCall(Callable<T> action) throws Exception {
         var result=new CompletableFuture<T>();
         loop.enqueueCommand(() -> {
@@ -735,6 +931,7 @@ public final class MovementDispatcher implements CommandDispatcher, TickListener
             retire(s);
             return true;
         });
+        social.tick(tick,battles);
         arena.before(tick);
         if(tick%20==0 || dashboardTick==0) publishDashboardState(tick);
         if (tick % 200 == 0) save(sessions.values());
@@ -770,6 +967,7 @@ public final class MovementDispatcher implements CommandDispatcher, TickListener
             }
             try {
                 s.connection.send(Packet.create(s.ack, MessageType.ENTER_WORLD_SNAPSHOT, data.array()));
+                if(s.initial && Social.party(s)!=null) social.roster(s);
                 var layout=world.npcs(s.region);
                 if(layout!=null) {
                     var packet=layout.packet();
@@ -794,6 +992,7 @@ public final class MovementDispatcher implements CommandDispatcher, TickListener
                 }
                 if (s.initial) {
                     s.initial = false;
+                    appearance(s,s);
                     if(s.match==null) {
                         inventory(s,"");
                         syncMarket(s);
@@ -810,6 +1009,12 @@ public final class MovementDispatcher implements CommandDispatcher, TickListener
                             inventory(s,"");
                         } catch (SQLException e) { e.printStackTrace(); }
                     } else ground(s,false);
+                }
+                if (s.bagRev != s.inventory.revision()) inventory(s, "");
+                var questStamp = s.inventory.quests().stamp();
+                if (!questStamp.equals(s.questStamp)) {
+                    s.questStamp = questStamp;
+                    json(s, MessageType.QUEST_UPDATE, s.inventory.quests().view());
                 }
             } catch (WebsocketNotConnectedException closed) {
                 // onDisconnect cleans up.

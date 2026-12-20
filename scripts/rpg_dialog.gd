@@ -1,5 +1,6 @@
 class_name RpgDialog
 extends "res://scripts/rpg_window.gd"
+const ItemIcon := preload("res://scripts/item_icon.gd")
 ## Add to a CanvasLayer above the world. Options have id, text and optional disabled.
 ## Listeners decide whether to request an NPC action or open another page.
 signal chosen(id: Variant)
@@ -47,13 +48,14 @@ func present(title: String, text: String, choices: Array, width := 550.) -> void
 		button.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		button.custom_minimum_size.y = 46
-		button.text = ("  %d    " % (i+1) if i<9 else "       ")+entry.text
+		button.text = ("  %s    " % get_node("/root/Controls").label(KEY_1+i) if i<9 else "       ")+entry.text
 		if entry.get("icon"):
-			button.icon = entry.icon
-			if entry.has("item"):
-				button.set_meta("inspect_item",entry.item)
 			button.icon_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-			button.add_theme_constant_override("icon_max_width",36)
+			if entry.has("item"):
+				ItemIcon.button(button,entry.icon,entry.item,36)
+			else:
+				button.icon = entry.icon
+				button.add_theme_constant_override("icon_max_width",36)
 			button.texture_filter = TEXTURE_FILTER_NEAREST
 		button.disabled = entry.get("disabled",false)
 		button.pressed.connect(choose.bind(i))
@@ -108,15 +110,16 @@ func _input(event: InputEvent) -> void:
 	get_viewport().set_input_as_handled()
 	if not event.pressed or event.echo:
 		return
-	match event.keycode:
+	var code: int = KEY_ESCAPE if event.keycode == KEY_ESCAPE else get_node("/root/Controls").original(event.keycode)
+	match code:
 		KEY_ESCAPE:
 			cancel()
 		KEY_UP, KEY_DOWN, KEY_TAB:
-			_cycle_focus(-1 if event.keycode == KEY_UP or (event.keycode == KEY_TAB and event.shift_pressed) else 1)
+			_cycle_focus(-1 if code == KEY_UP or (code == KEY_TAB and event.shift_pressed) else 1)
 		KEY_ENTER, KEY_KP_ENTER, KEY_SPACE:
 			var focused := get_viewport().gui_get_focus_owner()
 			if focused is Button and is_ancestor_of(focused) and not focused.disabled:
 				focused.pressed.emit()
 		_:
-			if event.keycode >= KEY_1 and event.keycode <= KEY_9:
-				choose(event.keycode-KEY_1)
+			if code >= KEY_1 and code <= KEY_9:
+				choose(code-KEY_1)

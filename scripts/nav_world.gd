@@ -17,11 +17,10 @@ const CELL := 0.25
 ## removed a wetland bridge approach (19 -> 18 passes), so the shoreline stays
 ## tight and the player controller vetoes the final step into water instead.
 const WATER_PAD := 1
-## Erosion radius.  0.32 m (the player's capsule radius) eroded the walkable
-## area to nothing on this mesh at a 0.25 m cell: Recast rounded it up to two
-## cells and the town's narrow walkable spans vanished, baking 0 polygons.
-## 0.10 keeps the mesh; the capsule's own collision handles wall clearance.
+## Clearance used by continuous obstacle tests. Recast rounds erosion up
+## to whole cells, so request the same single cell explicitly when baking.
 const AGENT_RADIUS := 0.10
+const BAKE_RADIUS := CELL
 const NAV_CACHE_VERSION := 2
 const STITCH_CACHE_META := "_mmo3d_stitch_cache"
 const STITCH_CACHE_VERSION := 1
@@ -104,8 +103,8 @@ func build(map: Node3D) -> void:
 		edge_connection_margin = float(env_m)
 	var mrid: RID = get_world_3d().navigation_map if is_inside_tree() else map_rid()
 	if mrid.is_valid():
-		if cache_id in ["island","pines"]:
-			# Preserve distinct short edges around the island's detailed collision.
+		if cache_id in ["town","island","pines"]:
+			# Distinguish nearby contour edges in the dense meadow and island meshes.
 			var prior := NavigationServer3D.map_get_merge_rasterizer_cell_scale(mrid)
 			NavigationServer3D.map_set_merge_rasterizer_cell_scale(mrid,0.01)
 			tree_exiting.connect(func():
@@ -131,15 +130,19 @@ func build(map: Node3D) -> void:
 		return
 	var faces := PackedVector3Array()
 	var surfaces := terrain.mesh.get_surface_count()
-	for s in (surfaces if cache_id=="ruins2" else mini(6,surfaces)):
+	var vale := map.find_child("PinesLoam",true,false) as MeshInstance3D if cache_id=="pines" else null
+	var count_surfaces := surfaces if cache_id=="ruins2" else mini(6,surfaces)
+	for index in range(count_surfaces + int(vale != null)):
+		var ground := vale if index == count_surfaces else terrain
+		var s := 0 if index == count_surfaces else index
 		if cache_id=="ruins2" and terrain.mesh.surface_get_material(s).resource_name=="GT_M_water":
 			continue
-		var arr := terrain.mesh.surface_get_arrays(s)
+		var arr := ground.mesh.surface_get_arrays(s)
 		if arr.is_empty():
 			continue
 		var vs: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
 		var idx = arr[Mesh.ARRAY_INDEX]
-		var xf := terrain.global_transform
+		var xf := ground.global_transform
 		var count: int = vs.size() if idx == null else idx.size()
 		for k in range(0, count - 2, 3):
 			var a := xf * vs[k if idx == null else idx[k]]
@@ -246,23 +249,21 @@ func build(map: Node3D) -> void:
 	navmesh = NavigationMesh.new()
 	navmesh.cell_size = CELL
 	navmesh.cell_height = 0.10
-	navmesh.agent_radius = AGENT_RADIUS
+	navmesh.agent_radius = BAKE_RADIUS
 	navmesh.agent_height = 1.70
-	navmesh.agent_max_climb = 0.55
+	navmesh.agent_max_climb = 0.5 # Five 10 cm voxels, as previously floored by Recast.
 	navmesh.agent_max_slope = 42.0
 	navmesh.region_min_size = 1.0
 	navmesh.edge_max_error = 1.2
 	if cache_id in ["island","pines","wetlands"]:
-		navmesh.agent_max_climb = 0.5
 		navmesh.agent_radius = 0.5
 	if cache_id=="ruins2":
 		navmesh.cell_size = 0.5
 		navmesh.agent_radius = 0.5
-		navmesh.agent_max_climb = 0.5
 		navmesh.region_min_size = 6
 		navmesh.detail_sample_distance = 4
 		navmesh.edge_max_error = 1.5
-	elif cache_id == "wetlands":
+	elif cache_id in ["wetlands","pines"]:
 		navmesh.region_min_size = 5.0
 		navmesh.edge_max_error = 1.5
 		navmesh.detail_sample_distance = 3.0
@@ -446,7 +447,7 @@ func _collect_solid_footprints(map: Node3D) -> void:
 				# One metre cells, matching _blocked()'s indexing.
 				for gx in range(int(floor(minx + HALF)), int(ceil(maxx + HALF)) + 1):
 					for gz in range(int(floor(minz + HALF)), int(ceil(maxz + HALF)) + 1):
-						if gx < 0 or gz < 0 or gx >= GRID or gz >= GRID:
+						if cache_id != "sobioor" and (gx < 0 or gz < 0 or gx >= GRID or gz >= GRID):
 							continue
 						var key := gx * 4096 + gz
 						if not _solid_cells.has(key):
@@ -493,6 +494,9 @@ func _blocked(x: float, z: float) -> bool:
 		return false
 	if _solid_cells.has(i * 4096 + j):
 		return true
+	# Sobioor has no water mask. Its sand mesh ends at the banks of the lava cut.
+	if cache_id == "sobioor":
+		return false
 	# Water keeps a wide berth: one cell was enough to graze the bank, which is
 	# how a path ended up beside a bridge instead of on its ramp.
 	for dz in range(-WATER_PAD, WATER_PAD + 1):
@@ -698,18 +702,28 @@ func _nav_signature() -> String:
 ## untouched file loads as binary in milliseconds.
 func _marker_stamp() -> String:
 	var stamp := _file_stamp(marker_file)
+	if cache_id == "graveyard":
+		stamp += _file_stamp("res://scripts/nav_world.gd")+_file_stamp("res://scripts/graveyard.gd")
+		stamp += _file_stamp("res://assets/worlds/graveyard/gy_graveyard_250_textured.glb")
+	if cache_id == "town":
+		# marker_file is Greenmarch. The streets are a second, independent mesh.
+		stamp += "|streets=" + _file_stamp("res://assets/worlds/town/nav_town.glb")
 	if cache_id=="ruins2":
 		stamp += _file_stamp("res://scripts/city_gates.gd")
 		stamp += _file_stamp("res://scripts/second_city.gd")
 		stamp += _file_stamp("res://scripts/island_ground_cover.gd")
 		for part in ["terrain","keep","landmarks"]:
 			stamp += _file_stamp("res://assets/worlds/ruins2/ruins2_"+part+".glb")
+	if cache_id == "desert":
+		stamp += _file_stamp("res://assets/worlds/desert_town/mmo_desert_town.glb")
 	if cache_id in ["desert","ruins2"]:
 		stamp += _file_stamp("res://scripts/nav_world.gd")
 	if cache_id == "wetlands":
 		stamp += _file_stamp("res://scripts/wetland_spans.gd")+_file_stamp("res://scripts/nav_world.gd")
 	if cache_id in ["island","pines"]:
 		stamp += "|bake=" + _file_stamp("res://scripts/nav_world.gd")
+		if cache_id == "pines":
+			stamp += _file_stamp("res://assets/worlds/island/pine_vale.glb")
 		stamp += "|land=" + _file_stamp("res://assets/worlds/island/sky_gardens.glb" if cache_id=="island" else "res://scripts/island_landscape.gd")
 		stamp += "|courts=" + _file_stamp("res://scripts/island_sanctums.gd")
 		stamp += "|spans=" + _file_stamp("res://scripts/island_crossings.gd")
@@ -918,11 +932,30 @@ func _build_from_markers(markers: Array, map: Node3D, t0: int) -> void:
 	phase = _load_phase("nav.cache_check", phase)
 	var faces := PackedVector3Array()
 	var tris := 0
+	# Keep the surveyed city and approaches. Beyond the survey use the
+	# rendered dune triangles, including ridges above the rooftop cutoff.
+	var dunes: MeshInstance3D
+	if cache_id == "desert":
+		dunes = map.find_child("SM_terrain",true,false) as MeshInstance3D
+		if dunes:
+			markers = markers.duplicate()
+			markers.append(dunes)
+		else:
+			push_error("Missing Bazaar dune mesh")
+	# The original survey ends inside the 250 m moor. Exclude backdrop
+	# hills, paving overlays and the submerged riverbed from the extension.
+	var moor: MeshInstance3D
+	if cache_id == "graveyard":
+		moor = map.find_child("SM_Ground",true,false) as MeshInstance3D
+		markers = markers.duplicate()
+		markers.append(moor)
 	for n in markers:
 		var mi := n as MeshInstance3D
 		if mi == null or mi.mesh == null:
 			continue
 		for si in mi.mesh.get_surface_count():
+			if mi == moor and (mi.mesh as ArrayMesh).surface_get_name(si) != "Moor":
+				continue
 			var arr := mi.mesh.surface_get_arrays(si)
 			if arr.is_empty():
 				continue
@@ -940,10 +973,40 @@ func _build_from_markers(markers: Array, map: Node3D, t0: int) -> void:
 				if cache_id == "desert":
 					# The top-down survey captured rooftops instead of streets.
 					var p := (a+b+c)/3.0
-					if p.y>1.0 or (absf(p.x)<2.4 and p.z>-6 and p.z<-2 and p.y>0.13) or (absf(p.x)<4.0 and p.z>45 and p.z<61):
+					var camp := absf(p.x) < 20.0 and p.z >= 65.0 and p.z < 95.0
+					var exterior := not camp and maxf(absf(p.x),absf(p.z)) >= 65.0
+					if dunes and (mi == dunes) != exterior:
 						continue
-				if cache_id == "graveyard" and _grave_roof((a+b+c)/3.0):
-					continue
+					# Centre 20 m south to include the end of the caravan road.
+					if absf(p.x)>125 or absf(p.z-20)>125:
+						continue
+					# Leave capsule clearance at the four tower foundations
+					# and the two raised edges of the caravan camp.
+					if absf(absf(p.x)-47)<7 and absf(absf(p.z)-47)<7:
+						continue
+					if absf(absf(p.x)-6)<2 and absf(p.z-85)<5:
+						continue
+					if mi != dunes and (p.y>1.0 or (absf(p.x)<2.4 and p.z>-6 and p.z<-2 and p.y>0.13) or (absf(p.x)<4.0 and p.z>45 and p.z<61)):
+						continue
+				if cache_id == "graveyard":
+					var p := (a+b+c)/3.0
+					# Perimeter walls outside the survey. Keep the north gate
+					# and the west entrance to the southern burial yard open.
+					if absf(p.z+102)<1.2 and p.x>-30 and p.x<14 and absf(p.x+0.5)>3:
+						continue
+					if p.z < -97 and p.z > -102 and (absf(p.x+29)<1 or absf(p.x-13)<1):
+						continue
+					if p.x>9 and p.x<47 and absf(p.z-99)<1.2:
+						continue
+					if p.z>82 and p.z<99 and (absf(p.x-46)<1.1 or (absf(p.x-10)<1.1 and absf(p.z-93)>1)):
+						continue
+					if mi == moor:
+						if p.x > -84 and p.x < 96 and p.z > -98 and p.z < 83:
+							continue
+						if p.y < -0.44 or (p.x < 118 and p.x > 93 and absf(p.z+8)<3.8):
+							continue
+					elif p.y < -0.44 or _grave_roof(p):
+						continue
 				# Same convention as the terrain loop below: recast reads winding
 				# with the opposite sign to cross(b-a, c-a), so an upward face is
 				# emitted reversed.  Getting this backwards bakes 0 polygons.
@@ -967,12 +1030,11 @@ func _build_from_markers(markers: Array, map: Node3D, t0: int) -> void:
 		_marker_lane(faces,Vector3(0,0.09,41),Vector3(0,0.24,54.6),3.1)
 		_marker_lane(faces,Vector3(0,0.24,54.6),Vector3(0,-3.77,60.6),3.1)
 		_marker_lane(faces,Vector3(0,-3.77,60.6),Vector3(0,-3.77,63),3.1)
-		_marker_lane(faces,Vector3(0,-3.7,94),Vector3(0,-3.74,143),5.0)
 	phase = _load_phase("nav.marker_faces", phase)
 	navmesh = NavigationMesh.new()
 	navmesh.cell_size = CELL
 	navmesh.cell_height = 0.10
-	navmesh.agent_radius = AGENT_RADIUS
+	navmesh.agent_radius = BAKE_RADIUS
 	navmesh.agent_height = 1.70
 	navmesh.agent_max_climb = 0.70
 	if cache_id == "graveyard":
@@ -984,7 +1046,7 @@ func _build_from_markers(markers: Array, map: Node3D, t0: int) -> void:
 	navmesh.detail_sample_max_error = 1.0
 	navmesh.filter_ledge_spans = false
 	navmesh.filter_walkable_low_height_spans = false
-	if cache_id == "desert":
+	if cache_id in ["desert","graveyard"]:
 		navmesh.agent_radius = 0.5
 		navmesh.region_min_size = 5
 		navmesh.detail_sample_distance = 3.0
@@ -992,14 +1054,13 @@ func _build_from_markers(markers: Array, map: Node3D, t0: int) -> void:
 	source_faces = tris
 	var src := NavigationMeshSourceGeometryData3D.new()
 	src.add_faces(faces, Transform3D.IDENTITY)
-	if cache_id == "town":
-		# Keep the west market route off the projecting stall corner near the smelters.
-		src.add_projected_obstruction(PackedVector3Array([Vector3(-15.9,0,10.6),Vector3(-14.6,0,10.6),Vector3(-14.6,0,11.65),Vector3(-15.9,0,11.65)]),-.25,2.5,false)
 	# Runtime furniture is absent from the artist's walkable surfaces.
 	for footprint in marker_obstacles:
 		src.add_projected_obstruction(footprint,-.25,2.5,false)
 	phase = _load_phase("nav.source_geometry", phase)
 	NavigationServer3D.bake_from_source_geometry_data(navmesh, src)
+	if cache_id in ["town","desert","graveyard"]:
+		_remove_overlapping_detail()
 	phase = _load_phase("nav.bake", phase)
 	bake_ms = Time.get_ticks_msec() - t0
 	polygons = navmesh.get_polygon_count()
@@ -1016,6 +1077,57 @@ func _build_from_markers(markers: Array, map: Node3D, t0: int) -> void:
 	phase = _load_stamp()
 	_nav_cache_save()
 	_load_phase("nav.cache_write", phase)
+
+
+## Recast can leave a redundant triangle ABC over a pair ABD, ADC on
+## uneven ground. Two directed edges are then duplicated, making the
+## shared edges non-manifold. Only discard ABC if the pair shares the
+## same diagonal AD and D lies beyond BC, covering the whole triangle.
+func _remove_overlapping_detail() -> void:
+	var vertices_3d := navmesh.get_vertices()
+	var opposite := {}
+	var duplicates := {}
+	for index in navmesh.get_polygon_count():
+		var tri := navmesh.get_polygon(index)
+		if tri.size() != 3:
+			continue
+		for j in 3:
+			var edge := Vector2i(tri[j],tri[(j+1)%3])
+			if opposite.has(edge):
+				duplicates[edge] = tri[j-1]
+			else:
+				opposite[edge] = tri[j-1]
+	if duplicates.is_empty():
+		return
+	var remove := {}
+	for edge: Vector2i in duplicates:
+		var a := edge.x
+		var b := edge.y
+		for c: int in [opposite[edge],duplicates[edge]]:
+			var back := Vector2i(c,a)
+			if not duplicates.has(back) or opposite.has(Vector2i(c,b)):
+				continue
+			var d: int = duplicates[edge] if opposite[edge] == c else opposite[edge]
+			if opposite.get(Vector2i(a,d)) != c or opposite.get(Vector2i(d,a)) != b:
+				continue
+			var bc := vertices_3d[c]-vertices_3d[b]
+			if bc.cross(vertices_3d[a]-vertices_3d[b]).y * bc.cross(vertices_3d[d]-vertices_3d[b]).y < 0:
+				remove[Vector3i(a,b,c)] = true
+	if remove.is_empty():
+		return
+	var kept: Array[PackedInt32Array] = []
+	for index in navmesh.get_polygon_count():
+		var tri := navmesh.get_polygon(index)
+		var redundant := false
+		if tri.size() == 3:
+			for j in 3:
+				if remove.has(Vector3i(tri[j],tri[(j+1)%3],tri[j-1])):
+					redundant = true
+		if not redundant:
+			kept.append(tri)
+	navmesh.clear_polygons()
+	for tri in kept:
+		navmesh.add_polygon(tri)
 
 
 ## Write the baked navmesh out as Wavefront OBJ.

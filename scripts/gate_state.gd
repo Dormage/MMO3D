@@ -77,5 +77,5 @@ func is_open() -> bool:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo \
-			and event.keycode == KEY_G:
+			and not get_tree().has_group("rpg_modal") and event.keycode == Controls.key(KEY_G):
 		set_open(not _is_open)

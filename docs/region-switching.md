@@ -67,9 +67,9 @@ rendering need not emit it.
 are complete. `scene_changed` alone is insufficient: the game's asynchronous
 startup continues across physics frames after its scene is attached.
 
-Existing controls are preserved: **Tab selects the previous registry entry;
-Shift+Tab selects the next**. From town, ordinary Tab selects desert. Repeated
-Tab/number-key input during teardown does not change the pending destination or
+Tab cycles visible enemies, falling back to allied players. Development shortcuts: **F8 selects the previous registry entry;
+Shift+F8 selects the next**. Repeated
+F8/number-key input during teardown does not change the pending destination or
 start another reload.
 
 ## Repeated work and inconsistent scene caches
@@ -210,7 +210,7 @@ PERF_LOG=1 "$GODOT" --path . \
 ```
 
 The default route switches **town -> desert -> town**, injecting the actual
-Tab and Shift+Tab input. For all five regions in reverse registry order:
+F8 and Shift+F8 input. For all five regions in reverse registry order:
 
 ```bash
 PERF_LOG=1 "$GODOT" --path . \

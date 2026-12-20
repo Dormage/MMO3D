@@ -4,7 +4,7 @@ const Goods := preload("res://scripts/town_goods.gd")
 const Style := preload("res://scripts/rpg_skin.gd")
 const Furniture := preload("res://scripts/town_furniture.gd")
 const NAMES := {Goods.MARKET:"Town Trader",Goods.BENCH:"Crafting Bench",Goods.BANKER:"Banker",Goods.AUCTIONEER:"Auctioneer",
-	Goods.GUIDE:"Newbie Guide",Goods.HUNTER:"Hunter",Goods.SMITH:"Blacksmith",Goods.PORTAL:"Teleporter",
+	Goods.GUIDE:"Elara · Newbie Guide",Goods.HUNTER:"Hunter",Goods.SMITH:"Blacksmith",Goods.PORTAL:"Teleporter",
 	109:"Sawmill I",110:"Sawmill II",111:"Sawmill III",
 	112:"Smelter I",113:"Smelter II",114:"Smelter III",
 	115:"Essence Refiner I",116:"Essence Refiner II",117:"Essence Refiner III",Goods.ARENA:"Varric  ·  Arena Manager"}
@@ -20,6 +20,7 @@ var auction: Control
 var smith: Control
 var bank: Control
 var menu := preload("res://scripts/town_menu.gd").new()
+var quest_menu := preload("res://scripts/quest_dialog.gd").new()
 
 const Cast = preload("res://scripts/townsfolk.gd")
 var roster: Dictionary = {}
@@ -32,7 +33,9 @@ func _villager(key: String) -> StaticBody3D:
 	var actor := Cast.create(key)
 	var body := StaticBody3D.new()
 	game.map.add_child(body)
-	body.collision_layer = 2
+	# Villagers can move in the editor without a nav bake. Leave the pick
+	# ray (mask 11) active without blocking the player's path (mask 3).
+	body.collision_layer = 8 if RegionState.current_id() == "town" else 2
 	body.add_child(actor)
 	actor.name = key
 	body.set_meta("person",key)
@@ -133,7 +136,11 @@ func _setup_panels() -> void:
 	add_child(smith)
 	menu.smith_requested.connect(smith.open)
 	add_child(bank)
-	add_child(auction)
+	# Keep market controls above the online HUD and below item tooltips.
+	var exchange := CanvasLayer.new()
+	exchange.layer = 113
+	add_child(exchange)
+	exchange.add_child(auction)
 	menu.auction_requested.connect(auction.open)
 	menu.bank_requested.connect(bank.open)
 
@@ -169,6 +176,15 @@ func _register(id: int, body: StaticBody3D) -> void:
 	tag.hide()
 	add_child(tag)
 	labels[id] = tag
+	var badge := Label.new()
+	badge.name = "QuestMark"
+	badge.text = "!"
+	badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	badge.add_theme_font_size_override("font_size", 37)
+	badge.add_theme_constant_override("outline_size", 8)
+	badge.add_theme_color_override("font_outline_color", Color("25152a"))
+	badge.hide()
+	tag.add_child(badge)
 
 func connect_inventory(client: Node) -> void:
 	menu.client = client
@@ -189,6 +205,10 @@ func connect_inventory(client: Node) -> void:
 		smith.client = client
 		bank.client = client
 		auction.client = client
+	quest_menu.client = client
+	if quest_menu.get_parent() == null:
+		add_child(quest_menu)
+		quest_menu.service_requested.connect(_open_service)
 	if client.remote or bodies.has(Goods.HUNTER):
 		client.snapshot_changed.connect(_refresh_hunter)
 		_refresh_hunter()
@@ -208,9 +228,22 @@ func connect_inventory(client: Node) -> void:
 	if client.local:
 		for id in bodies:
 			client.local.stations[id] = bodies[id].global_position
+		# The offline development client can preview the shipped posts. Live
+		# sessions always get the authoritative layout (including editor edits).
+		var posts := "res://server/npc_posts.json"
+		if RegionState.current_id() == "town" and FileAccess.file_exists(posts):
+			roster = JSON.parse_string(FileAccess.get_file_as_string(Cast.ROSTER))
+			var defaults: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(posts))
+			for row in defaults.town:
+				if row.key == "crown_watch": # Already deployed by CityWatch.
+					continue
+				var resident := _villager(row.key)
+				resident.global_position = Vector3(row.x,row.height,row.z)
+				resident.rotation_degrees.y = row.yaw
+				_register(int(row.id),resident)
 
 # Fixed world-space anchors shared by offline play and the navigation exporter.
-# The Walled Town gate is part of the town furniture.
+# The First City gate is part of the town furniture.
 const RETURN_GATES := {
 	"wetlands": Vector3(3.797,1.667,.006),
 	"pines": Vector3(0,0,-3.8),
@@ -249,6 +282,8 @@ func _travel(destination: String) -> void:
 		menu.client.feedback.emit("Travel failed. Try again.")
 
 func _refresh_hunter() -> void:
+	if menu.client.remote:
+		return
 	var snap: Dictionary = menu.client.snapshot
 	match snap.quests.get(Quests.HUNT,Quests.State.NOT_STARTED):
 		Quests.State.NOT_STARTED: hunter_title = "!   Hunter"
@@ -297,11 +332,20 @@ func _process(_delta: float) -> void:
 		var p: Vector3 = bodies[id].global_position + Vector3.UP*(float(roster[bodies[id].get_meta("person")].height)+.24 if id >= 1000 else 2.48 if id == Goods.ARENA else 3.75 if id >= Goods.SMELTER else 3.2 if id > Goods.MILL else 1.7 if id == Goods.BENCH else 2.25)
 		tag.visible = not blocked and game.player.global_position.distance_to(p) < 14 and not game.camera.is_position_behind(p)
 		if tag.visible:
-			var caption: String = hunter_title if id == Goods.HUNTER else _caption(id)
+			var caption: String = hunter_title if id == Goods.HUNTER and not menu.client.remote else _caption(id)
 			if id == Goods.PORTAL and RegionState.current_id() != "town":
 				caption = "Obsidian Portal" if RegionState.current_id() in ["dragon_lair", "dragon_lair_review"] else "Fairy Brenda"
-			tag.text = ("[E]  " if nearest == id else "") + caption
+			if menu.client.remote:
+				var badge: Label = tag.get_node("QuestMark")
+				var tint := _quest_mark(id)
+				badge.visible = tint.a > 0
+				if badge.visible:
+					badge.modulate = tint
+			tag.text = (("[%s]  " % Controls.label(KEY_E)) if nearest == id else "") + caption
 			tag.reset_size()
+			var mark: Label = tag.get_node("QuestMark")
+			if mark.visible:
+				mark.position = Vector2((tag.size.x-mark.size.x)*.5,-mark.size.y+3*sin(Time.get_ticks_msec()*.003))
 			tag.position = (game.camera.unproject_position(p)-Vector2(tag.size.x*.5,tag.size.y+17)).round()
 	if blocked or game.player.defeated:
 		target = 0
@@ -328,12 +372,12 @@ func handle(event: InputEvent) -> bool:
 	if not menu.client or game.player.defeated or (game.equipment_panel and game.equipment_panel.panel.visible):
 		return false
 	if event is InputEventKey and event.pressed and not event.echo:
-		if event.keycode == KEY_ESCAPE and target:
+		if event.keycode == Controls.key(KEY_X) and target:
 			target = 0
 			game.player.cancel_path()
 			game._clear_route()
 			return true
-		if event.keycode in [KEY_E,KEY_N]:
+		if event.keycode in [Controls.key(KEY_E),Controls.key(KEY_N)]:
 			var nearest := _nearest()
 			if nearest:
 				_open(nearest)
@@ -373,7 +417,46 @@ func handle(event: InputEvent) -> bool:
 			return true
 	return false
 
+func _quest_mark(id: int) -> Color:
+	var tint := Color.TRANSPARENT
+	for entry in menu.client.quest_entries(id):
+		match entry.stage:
+			"turnin": return Color("ffcd37")
+			"offer": tint = Color("67ef79")
+			"progress", "objective":
+				if tint.a == 0:
+					tint = Color("54b8ff")
+	return tint
+
+func _has_service(id: int) -> bool:
+	return id < 1000 and id not in [Goods.HUNTER, Goods.GUIDE]
+
 func _open(id: int) -> void:
+	if game.player.network and game.combat and game.combat.hud.engagement==2:
+		target = 0
+		game.combat.hud.notify("Finish combat before using services.")
+		return
+	if menu.client.remote and not menu.client.quest_entries(id).is_empty():
+		_open_quest(id)
+	else:
+		_open_service(id)
+
+func _open_quest(id: int) -> void:
+	GameAudio.cue("ui/bell00")
+	target = 0
+	if game.combat:
+		game.combat.cancel()
+	game.player.cancel_path()
+	game._clear_route()
+	if id >= 1000:
+		var key: String = bodies[id].get_meta("person")
+		Cast.gesture(bodies[id].get_node(key),"Talk")
+	if id == Goods.MARKET and RegionState.current_id() == "ruins2":
+		preload("res://scripts/townsfolk.gd").gesture(bodies[id].get_node("marra"),"Talk")
+	menu.client.open_quest_npc(id)
+	quest_menu.start(id,_caption(id),_has_service(id))
+
+func _open_service(id: int) -> void:
 	GameAudio.cue("ui/bell00")
 	target = 0
 	if game.combat:

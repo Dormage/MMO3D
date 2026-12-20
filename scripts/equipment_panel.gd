@@ -1,4 +1,5 @@
 extends CanvasLayer
+const ItemIcon := preload("res://scripts/item_icon.gd")
 
 const Gear := preload("res://scripts/equipment.gd")
 const SLOTS := {
@@ -23,6 +24,7 @@ var loot := Label.new()
 
 
 func _ready() -> void:
+	Controls.bindings_changed.connect(_refresh)
 	layer = 90
 	catalog = JSON.parse_string(FileAccess.get_file_as_string("res://data/equipment.json"))
 	for key in ["cape", "gloves"]:
@@ -106,7 +108,7 @@ func _button(label: String, width: int) -> Button:
 
 func _input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo:
-		if event.keycode in [KEY_I, KEY_O] or (panel.visible and event.keycode == KEY_ESCAPE):
+		if event.keycode in [Controls.key(KEY_I), Controls.key(KEY_O)] or (panel.visible and event.keycode == KEY_ESCAPE):
 			_toggle()
 			get_viewport().set_input_as_handled()
 
@@ -141,10 +143,7 @@ func _select_tier(value: int) -> void:
 
 
 func _icon(key: String) -> Texture2D:
-	if catalog[key].has("icon"):
-		return load("res://assets/ui/equipment/" + catalog[key].icon)
-	return null
-
+	return RegionState.inventory.catalog.icon({"key":key})
 
 func _description(key: String, level: int) -> String:
 	var row: Dictionary = catalog[key].tiers[str(level)]
@@ -167,9 +166,8 @@ func _description(key: String, level: int) -> String:
 func _refresh() -> void:
 	var worn: Dictionary = player.equipment
 	var main: Array = worn.main_hand
-	toggle.text = "I    " + String(catalog[main[0]].tiers[str(main[1])].name)
-	toggle.icon = _icon(main[0])
-	toggle.set_meta("inspect_item",{"key":main[0],"tier":main[1]})
+	toggle.text = Controls.label(KEY_I)+"    " + String(catalog[main[0]].tiers[str(main[1])].name)
+	ItemIcon.button(toggle,_icon(main[0]),{"key":main[0],"tier":main[1]},32)
 	toggle.expand_icon = true
 	toggle.add_theme_constant_override("icon_max_width", 32)
 	toggle.add_theme_font_size_override("font_size", 14)
@@ -177,8 +175,8 @@ func _refresh() -> void:
 	for button: Button in slots.get_children():
 		var id: String = SLOTS.keys()[button.get_index()]
 		var equipped: Array = worn.get(id, [])
-		button.icon = null if equipped.is_empty() else _icon(equipped[0])
-		button.set_meta("inspect_item",{} if equipped.is_empty() else {"key":equipped[0],"tier":equipped[1]})
+		var item := {} if equipped.is_empty() else {"key":equipped[0],"tier":equipped[1]}
+		ItemIcon.button(button,null if item.is_empty() else _icon(item.key),item,32)
 		button.text = SLOTS[id] + (" +" if not equipped.is_empty() and button.icon == null else "")
 		button.add_theme_stylebox_override("normal", _box(Color("#314254") if slot == id else Color("#1a2939"), GOLD if slot == id else Color("#425065"), 5))
 	for button: Button in tiers.get_children():
@@ -196,11 +194,10 @@ func _refresh() -> void:
 		var icon := _icon(key)
 		var button := _button(key.capitalize() if icon == null else "", 65)
 		button.custom_minimum_size.y = 58
-		button.icon = icon
 		button.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		button.add_theme_constant_override("icon_max_width", 46)
 		button.texture_filter = Control.TEXTURE_FILTER_NEAREST
-		button.set_meta("inspect_item",{"key":key,"tier":tier})
+		ItemIcon.button(button,icon,{"key":key,"tier":tier},46)
 		var selected: bool = worn.get(slot, []) == [key, tier]
 		button.add_theme_stylebox_override("normal", _box(Color("#34485b") if selected else Color("#1a2939"), Gear.Aura.COLORS[tier - 1] if selected else Color("#425065"), 4))
 		button.disabled = blocked

@@ -2,7 +2,7 @@
 (() => {
   const panel=$("world"), canvas=$("terrain"), ctx=canvas.getContext("2d");
   const land=document.createElement("canvas"), heights=new Map();
-  const titles={town:"Walled Town",wetlands:"Living Wetlands",island:"Flying Islands",graveyard:"Graveyard",
+  const titles={town:"First City",wetlands:"Living Wetlands",island:"Flying Islands",graveyard:"Graveyard",
     desert:"Ashkari Bazaar",ruins2:"Second City",pines:"Pines",sobioor:"Sobioor",dragon_lair:"Black Dragon Lair"};
   let region="wetlands",endpoint="/api/world/"+region,settings={},serial=0;
   const fields=["count","aggro","wander","respawnSeconds"];
@@ -446,11 +446,13 @@
        "After cooldown, the server picks a random free point"+(name==="gloomfang"?" in the pack’s den":"")+". Set max to 0 to disable.")+
       (resources()?"":" Leash "+saved.leash[name]+" m.");
     if(activeArea)$("limits").textContent="Cooldown and behavior apply to every "+titleOf(name)+" on this map.";
+    const passive=saved.passiveSpecies?.includes(name);
+    if(passive) $("limits").textContent+=" Only retaliates when attacked.";
     if(!resources()) $("aggro").max=$("wander").max=saved.leash[name];
     $("count").max=saved.maxCount[name];
     for(const id of fields){
       $(id).parentElement.hidden=(id==="count"&&!!activeArea)||(resources()&&["aggro","wander"].includes(id));
-      $(id).disabled=saving;
+      $(id).disabled=saving||(id==="aggro"&&passive);
       if(document.activeElement!==$(id)) $(id).value=g[id]??"";
     }
   }

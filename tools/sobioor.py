@@ -25,10 +25,23 @@ for k,c in palette.items():
 groups={}
 def face(g,c,*verts):
     groups.setdefault(g,[]).append((c,verts))
+# The Ashwater cut. World coordinates here, unlike the old 128 m tile.
+crossings=(-76,0,76)
+def river(z):
+    return -87+7*sin(z*.069)+3*sin(z*.149), 4.7+1.3*cos(z*.17)+.6*sin(z*.37)
+
+villages=[(-41,-94),(92,-72),(75,87),(-33,95)]
 def height(x,y):
-    # Elevated eastern necropolis with a broad ramp at the road.
+    u,v=x-64,y-64
+    edge=max(abs(u),abs(v))-64
     ramp=max(0,min(1,(9-abs(x-106))/5))
-    return 3*max(0,min(1,(x-73)/7,(49-y)/(7+7*ramp)))
+    plateau=3*max(0,min(1,(x-73)/7,(49-y)/(7+7*ramp)))
+    if edge<=0: return plateau
+    fade=min(1,edge/18)
+    dunes=1.5+1.1*sin(.12*u+.07*v)+.8*cos(.15*v)+.52*sin(.26*u-.11*v)
+    pad=min(hypot(u-a,v-b) for a,b in villages)
+    return (1-fade)*plateau+fade*dunes*min(1,max(0,(pad-19)/8),max(0,(abs(u+87)-19)/9))
+
 def tube(a,b,r,s,c,g='Detail',n=8,rot=0):
     a,b=Vector(a),Vector(b)
     w=(b-a).normalized()
@@ -71,13 +84,18 @@ def cactus(x,y,h):
         tube((x,y,a),(x+i*.31*h,y,a+.08*h),.08*h,.092*h,'jade')
         pillar(x+i*.31*h,y,a,.09*h,.31*h,'jade','Detail',.064*h)
         pillar(x+i*.31*h,y,a+.31*h,.08*h,.13,'silk','Detail',.012)
-# Ground mesh includes gentle ramp transitions sampled at metre intervals.
-for x in range(128):
-    for y in range(128):
+# Cut the river out of the walkable surface; only the causeways stay solid.
+for x in range(-61,189):
+    for y in range(-61,189):
+        z=y-63.5
+        mid,r=river(z)
+        if abs(x-63.5-mid)<r and min(abs(z-j) for j in crossings)>4:
+            continue
         face('Sand','sand',*((a,b,height(a,b)) for a,b in [(x,y),(x+1,y),(x+1,y+1),(x,y+1)]))
+# Preserve the original random stream for the tombs and central camps.
 for i in range(0,129,3):
-    for x,y in [(i,0),(0,i),(128,i),(i,128)]:
-        rock(x,y,U(2.5,4),U(2,7))
+    for side in range(4):
+        U(2.5,4); U(2,7)
 for x,y in [(52,25),(118,90),(82,41),(94,66),(16,116),(10,9),(115,11),(42,113),(69,49)]:
     for i in range(6): rock(x+U(-2,2),y+U(-2,2),U(.75,2),U(1,5))
 # Rows of weathered sun tombs.
@@ -265,6 +283,78 @@ for j in range(32):
 for j,row in enumerate(['...#####...','.#########.','###########','###########','##..###..##','#....#....#','##..###..##','.####.####.','..##...##..','...#####...','...#.#.#...']):
     for i,v in enumerate(row):
         if v=='#':block(28+i,79+j,.06,.95,.95,.04,'bone','Detail')
+# Broken basalt levees and paired brass beacons at each crossing.
+random.seed(752)
+for z in range(-125,125):
+    mid,r=river(z+.5)
+    x,y=mid+64,z+64
+    if min(abs(z+.5-j) for j in crossings)<4:
+        continue
+    face('Molten','magma',(x-r-2,y,-.19),(x+r+2,y,-.19),(x+r+2,y+1,-.19),(x-r-2,y+1,-.19))
+    for side in (-1,1):
+        a=x+side*r
+        pillar(a,y+.5,-.51,1.08,U(.82,1.26),'basalt',s=.65,n=6)
+        pillar(a-side*.58,y+.5,-.22,.55,U(.31,.53),'obsidian','Detail',.35,5)
+        if random.random()<.19:
+            pillar(a+side*.49,y,-.3,.51,U(1.2,2.4),'obsidian','Detail',.12,5)
+for z in crossings:
+    mid,r=river(z)
+    for side in (-1,1):
+        for end in (-1,1):
+            a,b=mid+64+end*(r+3),64+z+side*3.7
+            spire(a,b,4.7)
+            pillar(a,b,4.6,.24,.62,'sun','Detail',.02)
+        block(mid+64,z+64+side*3.7,0,2*r+4,.45,.64,'basalt')
+        block(mid+64,z+64+side*3.7,.64,2*r+4,.51,.11,'gold','Detail')
+
+# Adobe caravan villages. Recessed doors, parapets, shaded stalls and
+# turquoise glazed cupolas on the wind towers.
+def lodge(x,y,h):
+    block(x,y,-.2,7,5,h+.2,'earth')
+    block(x,y,h-.28,7.5,5.5,.4,'clay','Detail')
+    for s in (-1,1):
+        block(x+s*3.36,y,h,.35,5,.65,'brick','Detail')
+        block(x,y+s*2.35,h,7,.35,.65,'brick','Detail')
+        for u in (-2.35,2.35):
+            block(x+u,y+s*2.52,1.8,.89,.1,1.15,'umber','Detail')
+            block(x+u,y+s*2.59,1.93,.62,.05,.86,'sun','Detail')
+            block(x+u,y+s*2.64,1.88,.09,.07,1,'bark','Detail')
+        for u in range(-3,4):
+            block(x+u,y+s*2.6,h-.48,.16,.71,.18,'bark','Detail')
+    block(x,y+2.55,0,1.64,.18,2.55,'bark','Detail')
+    for i in range(8):
+        block(x+(i-3.5)*.57,y+3.68,2.78,.57,2.48,.13,'silk' if i%2 else 'cap','Detail')
+    for s in (-1,1):
+        pillar(x+s*2.16,y+4.77,0,.09,2.86,'bark','Detail')
+    for i,(r,t) in enumerate([(1.97,1.94),(1.94,1.73),(1.73,1.32),(1.32,.72),(.72,.12)]):
+        pillar(x,y,h+.42*i,r,.42,'jade','Detail',t,14)
+    pillar(x,y,h+2,.16,1.24,'gold','Detail',.02)
+for i,(u,v) in enumerate(villages):
+    x,y=u+64,v+64
+    lodge(x-8,y-7,4.6+i*.43)
+    lodge(x+7,y-9,3.8)
+    ruin(x+9,y+8,.18+i*.26)
+    spire(x-11,y+7,7)
+    for k in range(5):
+        cactus(x-6+k*.78,y+7+sin(k),U(1.2,2.5))
+    if i%2: snag(x+14,y,4.9)
+
+for i in range(-125,126,4):
+    for u,v in [(i,-127),(i,127),(-127,i),(127,i)]:
+        rock(u+64,v+64,U(2.3,3.5),U(3,8))
+for i in range(390):
+    u,v=U(-120,120),U(-120,120)
+    if max(abs(u),abs(v))<69 or abs(u-river(v)[0])<10: continue
+    if min(hypot(u-a,v-b) for a,b in villages)<18: continue
+    if min(abs(v-j) for j in crossings)<5 or abs(u+110)<4: continue
+    x,y=u+64,v+64
+    if i%7==0: snag(x,y,U(2.4,5))
+    elif i%3==0: cactus(x,y,U(1.4,3.6))
+    else: rock(x,y,U(.62,2.9),U(1.2,6))
+    for k in range(4):
+        a,b=x+U(-2,2),y+U(-2,2)
+        pillar(a,b,height(a,b)-.14,U(.19,.62),U(.21,.62),'rose','Detail',.14,5)
+
 for g,faces in groups.items():
     mesh=bpy.data.meshes.new(g)
     verts=[];indices=[];colors=[]

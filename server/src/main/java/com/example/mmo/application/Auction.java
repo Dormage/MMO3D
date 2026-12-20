@@ -33,23 +33,25 @@ final class Auction {
         bags.put(actor, bag);
         int left = 0;
         switch (c.action) {
+            case "auction_edit" -> left = replace(bag,c);
             case "auction_create" -> left = create(bag,c);
             case "auction_cancel" -> {
                 var o = tx.find(c.id);
                 require(o.owner() == actor, "You can only cancel your own orders.");
-                if (o.sell()) store(bag.slots,new Item(o.uid(),o.key(),o.tier(),o.count(),o.definition()),28);
+                if (o.sell()) store(bag.slots,new Item(o.uid(),o.key(),o.tier(),o.count(),o.definition(),o.instanceId(),o.craftedBy()),28);
                 else bag.gold += (long)o.count()*o.price();
                 update(o.remaining(0),true);
             }
             case "auction_fill" -> {
                 var maker = tx.find(c.id);
                 require(maker.owner() != actor && c.count > 0 && c.count <= maker.count(), "Invalid fill.");
+                Item offered = null;
                 if (maker.sell()) {
                     long cost = (long)c.count*maker.price();
                     require(bag.gold >= cost, "Not enough gold.");
                     bag.gold -= cost;
-                } else consume(bag,maker.key(),maker.tier(),c.count);
-                require(match(maker,null,c.count), "The buyer needs more bag space.");
+                } else offered = consume(bag,maker.key(),maker.tier(),c.count,false);
+                require(match(maker,null,c.count,offered), "The buyer needs more bag space.");
             }
             default -> throw new IllegalArgumentException("Invalid auction command.");
         }
@@ -69,11 +71,13 @@ final class Auction {
     }
 
     private int create(Bag bag, Command c) throws SQLException {
+        require(!"venom_extractor".equals(c.key), "Quest equipment cannot be traded.");
         require(c.sell != null && c.price > 0 && c.count > 0 && c.count <= limit(c.key),"Invalid order.");
         int def = definition(c.key,c.tier);
         long uid = 0;
+        Item item = null;
         if (c.sell) {
-            var item = owned(bag.slots,c);
+            item = owned(bag.slots,c);
             require(numbered(c.src,28) && c.key.equals(item.key()) && c.tier == item.tier(),"Invalid sale.");
             take(bag.slots,c.src,c.count);
             uid = item.count() == c.count ? item.uid() : ++bag.serial;
@@ -82,11 +86,38 @@ final class Auction {
             require(bag.gold >= cost,"Not enough gold to reserve this bid.");
             bag.gold -= cost;
         }
-        var incoming = tx.create(new Order(0,actor,c.key,c.tier,c.sell,c.count,c.price,uid,def));
-        int left = c.count;
+        return place(new Order(0,actor,c.key,c.tier,c.sell,c.count,c.price,uid,def,
+                item==null ? null : item.instanceId(),item==null ? null : item.craftedBy()),item);
+    }
+
+    // Replace only the unfilled balance. A new ID gives the replacement fresh time priority.
+    private int replace(Bag bag, Command c) throws SQLException {
+        var old = tx.find(c.id);
+        require(old.owner()==actor, "You can only edit your own orders.");
+        require(c.price>0 && c.count>0 && c.count<=limit(old.key()), "Invalid order.");
+        require(old.count()!=c.count || old.price()!=c.price, "Change the price or quantity.");
+        Item item = null;
+        if (old.sell()) {
+            int delta = c.count-old.count();
+            if (delta>0) consume(bag,old.key(),old.tier(),delta);
+            if (delta<0) store(bag.slots,bag.mint(old.key(),old.tier(),-delta),BAG);
+            item = new Item(old.uid(),old.key(),old.tier(),c.count,old.definition(),old.instanceId(),old.craftedBy());
+        } else {
+            long delta = (long)c.count*c.price-(long)old.count()*old.price();
+            require(bag.gold>=delta,"Not enough gold to reserve this bid.");
+            bag.gold-=delta;
+        }
+        update(old.remaining(0),true);
+        return place(new Order(0,actor,old.key(),old.tier(),old.sell(),c.count,c.price,old.uid(),
+                old.definition(),old.instanceId(),old.craftedBy()),item);
+    }
+
+    private int place(Order order, Item item) throws SQLException {
+        var incoming = tx.create(order);
+        int left = order.count();
         for (var maker : tx.matches(incoming)) {
             int n = Math.min(left,maker.count());
-            if (!match(maker,incoming,n)) continue;
+            if (!match(maker,incoming,n,item)) continue;
             left -= n;
             if (left == 0) break;
         }
@@ -95,16 +126,21 @@ final class Auction {
         return left;
     }
 
-    private boolean match(Order maker, Order incoming, int n) throws SQLException {
+    private boolean match(Order maker, Order incoming, int n, Item offered) throws SQLException {
         var other = load(maker.owner());
         var buyer = maker.sell() ? bags.get(actor) : other;
         var seller = maker.sell() ? other : bags.get(actor);
-        // Item instance IDs are character-local. Delivery must allocate in the buyer's namespace.
+        // The bag UID is local to the buyer. Preserve the crafted instance across delivery.
         if (!hasRoom(buyer,maker,n)) {
             if (maker.sell()) throw new IllegalArgumentException("Make room in your bag.");
             return false;
         }
-        store(buyer.slots,buyer.mint(maker.key(),maker.tier(),n),28);
+        String uuid = maker.sell() ? maker.instanceId() : offered.instanceId();
+        String creator = maker.sell() ? maker.craftedBy() : offered.craftedBy();
+        if (uuid!=null) tx.transfer(uuid,maker.sell()?maker.owner():actor,maker.sell()?actor:maker.owner());
+        var delivered = buyer.mint(maker.key(),maker.tier(),n);
+        store(buyer.slots,new Item(delivered.uid(),delivered.key(),delivered.tier(),n,
+                delivered.definition(),uuid,creator),28);
         long total = (long)n*maker.price();
         seller.gold += total;
         paid += total;

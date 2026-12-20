@@ -1,6 +1,9 @@
 extends "res://scripts/island_combat.gd"
 ## Reuse the offline HUD and targeting, but only display server-confirmed outcomes.
 
+## Multiple snapshots can be applied in a single physics tick after a render hitch.
+signal frame_applied(snapshot: Dictionary)
+
 var resume_generation := 0
 var last_frame := {}
 var duel_label := Label.new()
@@ -25,9 +28,9 @@ func _unhandled_key_input(event: InputEvent) -> void:
 	if not event.pressed or event.echo or last_frame.is_empty() or get_tree().has_group("rpg_modal"):
 		return
 	var net: Node = player.network
-	if last_frame.invited and event.keycode in [KEY_F6,KEY_F7]:
-		net.duel_request(last_frame.opponent,1 if event.keycode == KEY_F6 else 0)
-	elif event.keycode == KEY_J:
+	if last_frame.invited and event.keycode in [Controls.key(KEY_F6),Controls.key(KEY_F7)]:
+		net.duel_request(last_frame.opponent,1 if event.keycode == Controls.key(KEY_F6) else 0)
+	elif event.keycode == Controls.key(KEY_J):
 		var current := selection()
 		if last_frame.duel:
 			net.combat_intent(0,-last_frame.opponent)
@@ -64,6 +67,7 @@ func _physics_process(delta: float) -> void:
 			_compare_effects(last_frame,next,net.self_id)
 		last_frame = next
 		_apply_frame(net,last_frame)
+		frame_applied.emit(last_frame)
 	if last_frame.is_empty():
 		return
 	var me: Dictionary = last_frame.heroes.get(str(net.self_id),{})
@@ -197,9 +201,13 @@ func _apply_frame(net: Node, frame: Dictionary) -> void:
 	if me.is_empty():
 		return
 	hud.show()
+	hud.engagement = frame.get("engagement",0)
+	hud.foes = frame.get("foes",[])
+	if net.chat:
+		net.chat.social.duel(frame.opponent if frame.invited else 0,frame.opponentName)
 	duel_label.text = ""
 	if frame.invited:
-		duel_label.text = "%s challenges you   ·   F6 accept   F7 decline" % frame.opponentName
+		duel_label.text = "%s challenges you   ·   %s accept   %s decline" % [frame.opponentName,Controls.label(KEY_F6),Controls.label(KEY_F7)]
 	elif frame.duel:
 		var rival: Dictionary = frame.heroes.get(str(frame.opponent),{})
 		if rival:
@@ -227,6 +235,7 @@ func _apply_frame(net: Node, frame: Dictionary) -> void:
 			continue
 		var state: Dictionary = frame.heroes[key]
 		hero.set_meta("inspect_name",state.get("name","Player"))
+		hero.set_meta("hostile",state.get("hostile",false))
 		hero.set_meta("inspect_hp",state.hp)
 		hero.set_meta("inspect_max",state.max)
 		_control_feedback(hero,state)

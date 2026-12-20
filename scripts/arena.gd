@@ -90,7 +90,7 @@ func receive(data: Dictionary) -> void:
 	match data.type:
 		"list":
 			roster = data
-			dialog.present("Varric  ·  Arena Manager","One life. Five minutes. If both stand at the bell, it’s a draw.\n\nChoose a challenger in Walled Town.",[
+			dialog.present("Varric  ·  Arena Manager","One life. Five minutes. If both stand at the bell, it’s a draw.\n\nChoose a challenger in First City.",[
 				{"id":"invite","text":"Send ranked challenge","disabled":data.players.is_empty()},
 				{"id":"matches","text":"Spectate matches  (%d)" % data.matches.size()},
 				{"id":"ranking","text":"Elo leaderboard"}],590)

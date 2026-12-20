@@ -4,15 +4,15 @@
 
 Open the 28-slot inventory with **I** or **O**. A new offline character starts with an arming sword and 20 bag entries. Drag to move, swap or merge. Select a stack to split it in half. Right-click or double-click to equip or remove an item. Drag a ring to a specific finger. Replace the main hand by swapping in another weapon. A two-handed weapon returns the shield to the bag and requires a spare slot. Drag the portrait to rotate it.
 
-Use **Shift+1–7** on Floating Island or **1–7** elsewhere for owned equipment shortcuts. Shortcut 5 requests the round shield, which requires an eligible main hand. Keys **8–9** and **Tab** change regions. For unrestricted gear previews, launch with `-- --fitting-room`. This uses a separate temporary session.
+Use **Shift+1–7** on Floating Island or **1–7** elsewhere for owned equipment shortcuts. Shortcut 5 requests the round shield, which requires an eligible main hand. Keys **8–9** and **F8** change regions. **Tab** cycles visible enemies or, when none are in view, friendly players. For unrestricted gear previews, launch with `-- --fitting-room`. This uses a separate temporary session.
 
 ### Newbie Guide and Hunter
 
-Click the [Newbie Guide](images/newbie-guide.png) by the market or use **E** or **N** near the closest named character. The Guide keeps the two pages from the 2D introduction, with directions updated for Walled Town. The [Hunter](images/hunter-quest.png) stands by a lantern between the bank and crafting bench. **!** marks an available quest. **?** means you can turn it in.
+Click the [Newbie Guide](images/newbie-guide.png) by the market or use **E** or **N** near the closest named character. The Guide keeps the two pages from the 2D introduction, with directions updated for First City. The [Hunter](images/hunter-quest.png) stands by a lantern between the bank and crafting bench. **!** marks an available quest, **?** means you can turn it in, and **…** marks an NPC to talk to for an active objective.
 
 Press **Q** in player view or click **Quests** to see the [quest log](images/quest-log.png). The original quest 4001, *Weapon Frames for the Hunter*, retains the key `wolf_pelts_for_hunter`. Five Straight Guards from your bag earn 25 gold and one Razor Fang. Starter items count. Stored items and items on sale do not. For more guards, visit the Black Market or press **8** to hunt Forest Wolves on Floating Island, collect their drops with **L**, then return with **Tab**.
 
-Version 4 adds quest states to the same offline snapshot. Progress follows bag contents until turn-in. Completion consumes the items and pays the reward once in a single save. The client port still needs authoritative NPC choices and quest updates. Run `godot --headless --script tests/test_quests.gd` for transactions and `godot --fixed-fps 60 --script tests/test_town_services.gd -- --temporary-bag --quests-only` for the graphical quest flow.
+Version 4 adds quest states to the same offline snapshot. Progress follows bag contents until turn-in. Completion consumes the items and pays the reward once in a single save. The online server keeps its own per-character states in `character_quests`, resolves the fixed quest shapes on the simulation thread, and sends stage views to the client; the client only presents those stages and sends accept, turn-in or talk requests. Author online quests in the loopback dashboard's **Quests** tab: pick NPCs, items, monsters and resources from the server's lists, save, copy the built-in LLM prompt, load returned JSON back into the form, and download the CSV recording sheet. Runtime dialogue is `assets/audio/quests/<quest>/<slot>.ogg`; raw recordings are `voice_source/quests/<quest>/<slot>.wav`. The server never plays or streams audio. Run `godot --headless --script tests/test_quests.gd` for offline transactions and `godot --fixed-fps 60 --script tests/test_town_services.gd -- --temporary-bag --quests-only` for the graphical offline quest flow.
 
 ### Inventory and dialogue windows
 
@@ -26,7 +26,7 @@ Add `RpgDialog` to a CanvasLayer above the HUD. After adding it to the tree, cal
 
 Run `godot --headless --script tests/test_rpg_dialog.gd` to check menu navigation, IDs, disabled choices, scrolling and resizing. Wire live NPC choices to the offline `choose_dialog` stub in the server port when the authoritative dialogue service is available.
 
-### Walled Town trade and crafting
+### First City trade and crafting
 
 From the [town spawn](images/town-plaza.png), click the Black Market by the blue stall on the left or the Crafting Bench by the workshop on the right. Their nameplates also accept clicks. The character approaches automatically. **E** or **N** opens the nearby service. **Esc** cancels an approach or closes the window.
 
@@ -43,7 +43,7 @@ Click the Blacksmith beside the glowing forge on the left of the [plaza](images/
 
 The 2D shop `starter_blacksmith` in `content/shops.yml` sells a Straight Guard for 50 gold. The other thirty-four offers are offline samples, including the tier 2 Fire Staff and Druid Staff at 20 gold each. Selling uses the same temporary values as the Black Market. A fresh character can sell spare gear to fund a purchase.
 
-Click the [Teleporter](images/teleporter.png) beyond the Crafting Bench. Travel is free. The local menu uses the five playable destinations in `data/regions.json` in place of the old 2D map names. Fairy Brenda waits near each arrival point and returns you to Walled Town. Pick up drops first. The trip preserves the character snapshot, including quests, bank and auction orders, and clears loose drops.
+Click the [Teleporter](images/teleporter.png) beyond the Crafting Bench. Travel is free. The local menu uses the five playable destinations in `data/regions.json` in place of the old 2D map names. Fairy Brenda waits near each arrival point and returns you to First City. Pick up drops first. The trip preserves the character snapshot, including quests, bank and auction orders, and clears loose drops.
 
 Run `godot --fixed-fps 60 --script tests/test_town_services.gd -- --temporary-bag --smith-only` for the graphical shop flow and `godot --headless --fixed-fps 60 --script tests/test_travel.gd -- --temporary-bag` for all five round trips.
 

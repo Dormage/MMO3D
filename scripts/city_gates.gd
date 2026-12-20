@@ -7,7 +7,16 @@ const RUNS := [
 	[Vector3(66,1.08,-20),Vector3(71,2.52,-20),Vector3(76.7,2.52,-20),Vector3(81,1.16,-20)]
 ]
 
+# Exclude the ramp footprints and two low obstacles that Recast otherwise
+# treats as steps. The capsule catches on Hall 12 rubble and marker 08.
 static func inside(p: Vector3) -> bool:
+	if p.x>45 and p.x<49.5 and p.z> -18 and p.z< -15.5:
+		return true
+	if absf(p.x+86.4)<.85 and absf(p.z+3)<1.55:
+		return true
+	return _on_ramp(p)
+
+static func _on_ramp(p: Vector3) -> bool:
 	if absf(p.x-4)<4.0:
 		return (p.z>17 and p.z<34) or (p.z< -69 and p.z> -84)
 	return (p.x>66 and p.x<81 and absf(p.z+20)<3.2) or (p.x< -56 and p.x> -73 and absf(p.z+27.5)<4.5)
@@ -15,7 +24,7 @@ static func inside(p: Vector3) -> bool:
 # The cemetery approach follows the natural slope. Keep the ground and
 # exclude the narrow doorway from the obstacle pass.
 static func clearance(p: Vector3) -> bool:
-	return inside(p) or (absf(p.x-169)<1.9 and absf(p.z+42)<4.0)
+	return _on_ramp(p) or (absf(p.x-114)<1.9 and absf(p.z+42)<4.0)
 
 static func ramps() -> PackedVector3Array:
 	var out := PackedVector3Array()

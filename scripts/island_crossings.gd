@@ -3,7 +3,10 @@ extends RefCounted
 const SPANS := [
 	[Vector3(-35,0,-18.5),Vector3.BACK,15.5,0.84],
 	[Vector3(-36.25,0,10.5),Vector3.BACK,9.0,0.52],
-	[Vector3(-19,0,27.75),Vector3.RIGHT,20.0,1.05]
+	[Vector3(-19,0,27.75),Vector3.RIGHT,20.0,1.05],
+	[Vector3(-84,0,-29),Vector3.BACK,14.0,.76],
+	[Vector3(-84,0,2),Vector3.BACK,14.0,.76],
+	[Vector3(-9.5,0,88),Vector3.RIGHT,14.0,.76]
 ]
 const HALF := 1.65
 const TIMBER := Color("593028")

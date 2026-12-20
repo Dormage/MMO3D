@@ -88,6 +88,20 @@ static func condition(root: Node3D) -> void:
 	# Move complete trunk and canopy pairs. Moving only the leaves with the
 	# wind shader sheared trees across the northwest bridge.
 	for mi: MeshInstance3D in root.find_children("*","MeshInstance3D",true,false):
+		if mi.name == &"PinesLoam":
+			mi.material_override = lawn
+			continue
+		if mi.name == &"PinesBrook":
+			mi.material_override = stream()
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			continue
+		if mi.name == &"PineWalls" or String(mi.name).begins_with("Grove_"):
+			var pigment := StandardMaterial3D.new()
+			pigment.vertex_color_use_as_albedo = true
+			pigment.cull_mode = BaseMaterial3D.CULL_DISABLED
+			pigment.roughness = .92
+			mi.material_override = pigment
+			continue
 		if mi.name not in [&"SM_Town_Ground",&"SM_Town_Rampart",&"SM_Town_Props",&"SM_Town_Buildings",&"SM_Town_Vegetation"]:
 			continue
 		var mesh := ArrayMesh.new()
@@ -96,6 +110,12 @@ static func condition(root: Node3D) -> void:
 			var key := mat.resource_name.to_lower() if mat else ""
 			# The old foam and ribbon paths include vertical sides and buried
 			# floor faces. Their replacements follow the surface continuously.
+			# Retire the old perimeter skirt and tilted fence rails, but
+			# keep the dark lamp posts beside the doors.
+			if key.begins_with("m_palisade_log.") or key.begins_with("m_base_grass.") or key.begins_with("m_bedrock."):
+				continue
+			if mi.name == &"SM_Town_Ground" and key.begins_with("m_soil."):
+				continue
 			if "bridge_" in key or "path_dirt" in key or "m_foam" in key:
 				continue
 			var a := mi.mesh.surface_get_arrays(s)

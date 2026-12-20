@@ -75,7 +75,33 @@ func sun_seal(active: bool, restored := false, remaining := 1.) -> void:
 
 var bell: AudioStreamPlayer3D
 var tolled := false
+# Offline reach, interval and power. Online combat uses the server item builds.
+const WILDLIFE := {
+	"bee":[1.55,1.8,9],
+	"bear":[1.95,2.6,25],
+	"bear_cub":[1.45,2.1,8],
+	"piglet":[1.45,1.9,7],
+	"mole":[1.55,2.2,10],
+	"elephant_calf":[1.8,2.1,12],
+	"mama_elephant":[2.55,2.7,21],
+	"papa_elephant":[2.85,3.0,28],
+	"duck":[1.45,1.8,6],
+	"lamb":[1.55,2.1,9],
+	"deer":[1.95,2.5,17],
+	"peacock":[1.65,2.1,13],
+	"wolf":[1.85,1.9,20]
+}
 const MOVES := {
+	"duck": ["Paddle Splash","49bbdf","dcffff",.5,0.45,5],
+	"lamb": ["Woolly Ram","e4b058","fff2c9",.5,0.65,5],
+	"deer": ["Briar Toss","9cc44c","ffe399",.5,0.8,5],
+	"peacock": ["Prism Peck","229ec2","a8f157",.5,0.6,5],
+	"wolf": ["Fang Snap","7f9ec1","e9faff",.5,0.55,5],
+	"piglet": ["Snout Rush","e99773","ffdfac",.5,0.5,5],
+	"mole": ["Burrow Uppercut","905832","ffcf82",.5,0.7,5],
+	"elephant_calf": ["Trunk Flick","62cbe3","d2fffa",.5,0.6,5],
+	"mama_elephant": ["Ivory Sweep","d9b786","fff7dc",.5,0.85,5],
+	"papa_elephant": ["Earth Stamp","b27740","ffe5ae",.5,1.0,5],
 	"khepra": ["Funeral Shroud","c868ff","ffe1a4",.6,1.2,6],
 	"siltmaw": ["Dune Breach","41dec9","ffe1a4",.6,.9,6],
 	"vorrakh": ["Solar Maw","ff4406","ffda54",46./66.,1.55,12],
@@ -83,6 +109,9 @@ const MOVES := {
 	"kharoz": ["Sunfire Verdict","ff4a0a","ffdf54",46./66.,1.55,12],
 	"ossivar": ["Marrow Requiem","16dabf","fff2c4",50./70.,1.65,12],
 	"giltwatch": ["Midnight Chime","ffaf31","39ffde",.625,1.45,12],
+	"bee": ["Needle Dive","ffac18","fff5a2",.5,.45,6],
+	"bear": ["Timber Swipe","d97936","fff4d8",.5,.85,3],
+	"bear_cub": ["Scramble Pounce","bb873d","f6d884",.5,.55,4],
 	"gloomfang": ["Feral Pounce","a52afa","ff69bc",.625,.85,6],
 	"road_breaker": ["Roadquake","ff692a","ffd581",0.625,1.05,5],
 	"road_bowyer": ["Split Feather","87ec85","ffedbf",0.82,1.15,5],
@@ -306,7 +335,9 @@ func release(tick: float, target: Node3D, skill := "") -> void:
 func stop_cast() -> void:
 	if actor.boss_motion:
 		actor.boss_motion.sample(0.,0.,false)
-	if actor.species == "gloomfang":
+	if actor.species in WILDLIFE:
+		actor._model.rotation = Vector3.ZERO
+	if actor.species in WILDLIFE or actor.species == "gloomfang":
 		actor._model.position = Vector3.UP*actor.foot_offset
 	if bell and not landed:
 		bell.stop()
@@ -350,6 +381,7 @@ func sample(now: float) -> void:
 		actor.boss_motion.sample(p,r,role=="nova" or actor.species=="vesperion")
 	used = 0
 	var ground := Vector3(0,height+.08,length_m)
+	seal.visible = actor.species not in WILDLIFE
 	seal.position = ground
 	seal.scale = Vector3.ONE*(.68+actor.body_radius*.38)*(1+.46*r)
 	if role=="nova":
@@ -360,7 +392,7 @@ func sample(now: float) -> void:
 		spell_fx.sample(p,r,role=="nova",ground)
 	else:
 		_pattern(phase,r,ground)
-	if landed and not spell_fx:
+	if landed and not spell_fx and actor.species not in WILDLIFE:
 		_burst(r)
 	pieces.visible_instance_count = used
 
@@ -496,6 +528,128 @@ func _pattern(p: float,r: float,ground: Vector3) -> void:
 			var hand := x*sin(p*TAU)+up*cos(p*TAU)
 			_line(dial,dial+hand*radius,.052*fade,primary)
 			_line(dial,dial+up*radius*.64,.034*fade,accent)
+		"duck":
+			# Wings scoop water into two crossing sprays.
+			actor._model.rotation.z = .29*sin(TAU*p)*fade
+			actor._model.position = up*(.16*sin(PI*p))+z*maxf(0.,length_m-.68)*travel*fade
+			for i in 18:
+				var f := travel*(.48+.52*(i%9)/8.)
+				var side := 1. if i%2 else -1.
+				var drop := ground*f+x*side*(.35-.64*f+r*.55)+up*(.23+(.32+.045*(i%6))*sin(PI*f)+.36*sin(PI*r))
+				_line(drop,drop+(up*(1.-2.*f)+z)*.086,.041*travel*fade,primary if i%3 else accent)
+		"lamb":
+			# Compress, spring forward and scatter tufts of wool.
+			var jump := smoothstep(.44,1.,p)
+			actor._model.position = up*(.31*sin(PI*jump)-.09*sin(PI*p))+z*maxf(.12,length_m-.56)*jump*fade
+			actor._model.rotation.x = (.29*jump-.13*sin(PI*p))*fade
+			for i in 13:
+				var a := i*2.4+r
+				var tuft := ground+up*.62+(x*cos(a)+up*sin(a))*(.13+.54*r)+z*.16*sin(3.*a)
+				_line(tuft,tuft+up*.075+x*.07*cos(a),.069*jump*fade,accent if i%3 else primary)
+		"deer":
+			# Twin antler tracks sweep upward and toss leaves.
+			actor._model.rotation.x = .18*sin(PI*p)-.19*travel*fade
+			actor._model.position.z = maxf(.18,length_m-.83)*travel*fade
+			for side in [-1.,1.]:
+				var last := Vector3.ZERO
+				for i in 11:
+					var f := maxf(0.,travel-(10-i)*.062)
+					var tip := ground+x*float(side)*(.24+.14*f)+up*(.37+1.12*f)-z*.43*pow(2.*f-1.,2.)
+					if i: _line(last,tip,.004*i*fade,accent)
+					last = tip
+			for i in 10:
+				var leaf := ground+up*(1.17+.55*sin(PI*r)) + _rad(i*2.4)*(.3+r*.78)
+				_line(leaf,leaf+_rad(i+7.*r)*.14,.056*travel*fade,primary)
+		"peacock":
+			# Fan flashes outward before a narrow forward peck.
+			actor._model.rotation.y = .32*sin(PI*p)
+			actor._model.position.z = maxf(.11,length_m-.49)*travel*fade
+			for i in 13:
+				var a := (i-6)*.19
+				var ray := x*sin(a)+up*cos(a)
+				var eye := (up*.51-z*.38+ray*1.04).lerp(ground+up*.78+ray*(.14+.7*r),travel)
+				_line(eye,eye-ray*.16-z*.22*travel,.039*fade,primary)
+				_line(eye,eye+ray*.064,.069*fade,accent)
+		"wolf":
+			# Low stalking lunge, then two rows of snapping fangs.
+			var snap := smoothstep(.56,1.,p)
+			actor._model.position = z*(maxf(.1,length_m-.72)*snap-.17*sin(PI*p))*fade+up*(.21*sin(PI*snap)-.11*sin(PI*p))
+			actor._model.rotation.z = (.15*sin(PI*p)-.14*snap)*fade
+			for i in 7:
+				var center := ground+up*.7+x*(i-3)*.116-z*absf(i-3)*.06
+				for side in [-1.,1.]:
+					var tooth := center+up*float(side)*(.39-.34*snap)+x*r*(i-3)*.11
+					_line(tooth,tooth+up*float(side)*(.13+.09*(i%2))-z*.12,.052*travel*fade,primary if i%2 else accent)
+		"piglet":
+			var rush := smoothstep(.44,1.,p)
+			actor._model.position = z*(maxf(.08,length_m-.56)*rush-.16*sin(PI*p))*fade
+			actor._model.rotation.x = (.22*sin(PI*p)-.15*rush)*fade
+			for i in 10:
+				var skid: Vector3 = actor._model.position+x*(.23+.045*(i%5))*(-1. if i%2 else 1.)+up*(.07+.04*(i%4))
+				_line(skid,skid-z*(.12+.48*rush),.032*fade,primary if i%3 else accent)
+		"mole":
+			var dig := sin(PI*p)
+			actor._model.position = -up*.46*dig+z*maxf(0.,length_m-.58)*travel*fade
+			actor._model.rotation.x = (.52*dig-.38*travel)*fade
+			for i in 19:
+				var lift := (i%6+3)*.12
+				var dirt := ground+_rad(i*2.4)*(.16+.65*r)+up*lift*(.32*travel+sin(PI*r))
+				_line(dirt,dirt+up*.13+_rad(i)*.08,.085*fade,primary if i%4 else accent)
+		"elephant_calf":
+			actor._model.rotation.x = (.16*sin(PI*p)-.13*travel)*fade
+			for i in 16:
+				var f := travel*(.45+.55*i/15.)
+				var drop := up*(.55+.58*sin(PI*f)+.18*sin(i*3.)-.38*r)+z*lerpf(.72,length_m,f)+x*(i%5-2)*(.05+.18*r)
+				_line(drop,drop+up*.06+z*.09,.046*fade,accent if i%2 else primary)
+		"mama_elephant":
+			actor._model.rotation.y = (.29*sin(PI*p)-.23*travel)*fade
+			for i in 18:
+				var a := lerpf(-.85,.85,travel)-i*.044
+				var tip := (z*cos(a)+x*sin(a))*maxf(1.6,length_m)+up*(.81+.28*a*a)
+				_line(tip,tip+(z*sin(a)-x*cos(a))*.13,.066*fade*(1.-i/19.),accent if i<5 else primary)
+		"papa_elephant":
+			var rear := sin(PI*p)
+			actor._model.rotation.x = -.24*rear
+			actor._model.position.y = .29*rear
+			for i in 24:
+				var spoke := _rad(i*TAU/24.)
+				var base := ground+spoke*(.24+1.48*r)
+				_line(base,base+spoke*.23+up*(.09+.39*sin(PI*r)),.086*fade*travel,primary if i%3 else accent)
+		"bee":
+			# Hover back, flip the abdomen toward the victim and sting.
+			var thrust := smoothstep(.5,1.,p)*fade
+			var lift := sin(PI*p)*.28
+			var body: Vector3 = up*(actor.foot_offset+lift)+z*((length_m-.38)*thrust-.18*sin(PI*p))
+			actor._model.position = body
+			actor._model.rotation.y = PI*smoothstep(.15,.83,p)*(1.-smoothstep(.05,.95,r))
+			var tip := body+up*.22+z*.37*thrust
+			_line(tip,tip+z*.33*thrust,.055*thrust,accent)
+			for i in 12:
+				var a := i*TAU/12.+p*2.
+				var mote := tip-z*(i*.07*thrust)+(.12+.26*r)*(up*sin(a)+x*cos(a))
+				_line(mote,mote-z*(.04+thrust*.22),.027*fade,primary if i%2 else accent)
+		"bear":
+			# Broad diagonal rake, with three distinct claw trails.
+			var sweep := smoothstep(.43,1.,p)
+			actor._model.rotation.y = (.45*sin(PI*p)-.37*sweep)*fade
+			actor._model.position.z = maxf(0.,length_m-1.15)*sweep*fade
+			for claw in 3:
+				var last := Vector3.ZERO
+				for j in 10:
+					var f := maxf(0.,sweep-(9-j)*.066)
+					var point := dest+x*(.8-1.6*f)+up*(.68-.98*f-claw*.115)-z*(.41*pow(2*f-1,2))
+					if j>0:
+						_line(last,point,.044*fade*j/9.,accent if j>6 else primary)
+					last = point
+		"bear_cub":
+			# A short two-paw hop and a fan of kicked-up dirt.
+			var hop := smoothstep(.31,1.,p)
+			actor._model.position = up*(.38*sin(PI*hop)-.07*sin(PI*p))+z*maxf(0.,length_m-.52)*hop*fade
+			actor._model.rotation.x = (-.26*sin(PI*hop)+.12*hop)*fade
+			for i in 14:
+				var side := -1. if i%2 else 1.
+				var dust := ground+x*side*(.14+.66*r)+up*sin(PI*r)*(.12+.06*(i%5))+z*(i%7-3)*.07
+				_line(dust,dust+x*side*.12+up*.06,.047*hop*fade,primary if i%3 else accent)
 		"gloomfang":
 			var extension := travel*(1-smoothstep(0,.94,r))
 			var leap := maxf(0,minf(length_m,4.0)-1.18)*extension

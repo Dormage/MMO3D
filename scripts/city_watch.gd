@@ -4,10 +4,10 @@ extends RefCounted
 # landings from city_gates.gd. Keep the centre of each approach open.
 const POSTS := {
 	"town": [
-		Vector3(-.65,20,0), Vector3(2,20,0),
-		Vector3(-2,-8,180), Vector3(2,-8,180),
-		Vector3(-10,7.5,-90), Vector3(-10,10,-90),
-		Vector3(13,6,90), Vector3(13,10,90)],
+		Vector3(-45.75,-2.25,60), Vector3(-46.25,2.75,120),
+		Vector3(46.75,-2.75,-60), Vector3(46.75,2.75,-120),
+		Vector3(-31.75,-2.75,20), Vector3(26.75,-2.25,-65),
+		Vector3(-16.75,-8.25,150), Vector3(-8.25,-8.25,-150)],
 	"ruins2": [
 		Vector3(3,19,0), Vector3(5,19,0),
 		Vector3(3,-71,180), Vector3(5,-71,180),
@@ -38,7 +38,7 @@ static func deploy(region: Node3D) -> void:
 			guard.queue_free()
 			continue
 		guard.global_position = hit.position
-		guard.rotation_degrees.y = post.z + (9 if index%2==0 else -9)
+		guard.rotation_degrees.y = post.z if city == "town" else post.z + (9 if index%2==0 else -9)
 		var player: AnimationPlayer = guard.find_child("AnimationPlayer",true,false)
 		player.play("Idle")
 		player.seek(fmod(index*1.53,player.current_animation_length),true)

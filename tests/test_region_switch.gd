@@ -42,11 +42,11 @@ func _run() -> void:
 	current_scene = initial
 	# The new Game receives input while its _ready coroutine is still waiting.
 	var selection := int(_state.current)
-	_key(KEY_TAB)
-	_key(KEY_TAB, true)
+	_key(KEY_F8)
+	_key(KEY_F8, true)
 	_key(KEY_8)
 	_check(int(_state.current) == selection and not _state.transition_in_progress,
-			"premature Tab, Shift+Tab and number keys do not mutate selection")
+			"premature F8, Shift+F8 and number keys do not mutate selection")
 	if not await _wait_ready(selection, 0):
 		_finish()
 		return
@@ -62,7 +62,7 @@ func _run() -> void:
 	current_scene._jump_region(selection)
 	current_scene._jump_region(-1)
 	current_scene._jump_region(_state.count())
-	_key(KEY_TAB, false, true)
+	_key(KEY_F8, false, true)
 	_check(_started == 0 and int(_state.current) == selection,
 			"same/invalid region and key repeat do not start transitions")
 	# Request a replacement directly, then hammer the same transition while the
@@ -73,8 +73,8 @@ func _run() -> void:
 	_check(_state.transition_in_progress, "busy guard is set synchronously")
 	_check(not _state.reload_game_scene(FIXTURE), "duplicate reload is rejected while busy")
 	_check(not _state.select((selection + 1) % _state.count()), "selection cannot change while busy")
-	_key(KEY_TAB)
-	_key(KEY_TAB, true)
+	_key(KEY_F8)
+	_key(KEY_F8, true)
 	_key(KEY_8)
 	_check(int(_state.current) == selection and _started == 1,
 			"rapid input cannot mutate the pending destination")
@@ -86,17 +86,19 @@ func _run() -> void:
 	_check(_blank_frames > 0, "old scene is released across a frame boundary before replacement")
 	_check(current_scene.created_frame > int(_state.get_meta("fixture_exit_frame", -1)),
 			"replacement is created in a later frame than old scene teardown")
-	# Preserve the established controls: ordinary Tab is -1, Shift+Tab is +1.
+	# Preserve the established controls: ordinary F8 is -1, Shift+F8 is +1.
 	for step in [-1, 1, 1]:
 		old = weakref(current_scene)
 		old_id = current_scene.get_instance_id()
 		var expected: int = (int(_state.current) + step + int(_state.count())) % int(_state.count())
+		while _state.regions[expected].get("review", false):
+			expected = posmod(expected + step, _state.count())
 		var started_before := _started
-		_key(KEY_TAB, step > 0)
+		_key(KEY_F8, step > 0)
 		_check(int(_state.current) == expected and _state.transition_in_progress,
-				"Tab selects the correct adjacent/wrapped region")
+				"F8 selects the correct adjacent/wrapped region")
 		for _i in 4:
-			_key(KEY_TAB, step <= 0)
+			_key(KEY_F8, step <= 0)
 			_key(KEY_9)
 		_check(int(_state.current) == expected and _started == started_before + 1,
 				"rapid key bursts produce exactly one transition")
@@ -139,8 +141,8 @@ func _wait_ready(expected: int, previous_id: int) -> bool:
 		if probed_id != current_scene.get_instance_id():
 			probed_id = current_scene.get_instance_id()
 			_early_input_probes += 1
-			_key(KEY_TAB)
-			_key(KEY_TAB, true)
+			_key(KEY_F8)
+			_key(KEY_F8, true)
 			_key(KEY_8)
 			if not _check(int(_state.current) == expected, "keys during asynchronous scene startup are ignored"):
 				return false

@@ -2,7 +2,7 @@
   "regions": [
     {
       "id": "town",
-      "name": "Walled Town",
+      "name": "First City",
       "scene": "res://scenes/region_town.tscn",
       "index": 1
     },

@@ -112,10 +112,12 @@ public final class InventoryTest {
         send(false,"pickup",null,"drop_id",drop);
         send(true,"drop","2");
         send(true,"pickup_nearby",null);
+        at(105);
+        check(bag.quests().complete("joining_the_world",105)==null,"Guide welcome");
         at(106);
-        send(true,"quest_accept",null,"npc",106,"key","wolf_pelts_for_hunter");
-        send(true,"quest_complete",null,"npc",106,"key","wolf_pelts_for_hunter");
-        send(false,"quest_complete",null,"npc",106,"key","wolf_pelts_for_hunter");
+        check(bag.quests().accept("wolf_pelts_for_hunter",106)==null,"Quest accept");
+        check(bag.quests().complete("wolf_pelts_for_hunter",106)==null,"Quest complete");
+        check(bag.quests().complete("wolf_pelts_for_hunter",106)!=null,"Repeated quest turn-in");
         at(103);
         send(true,"bank_item","18","bank","BANK_CITY_1","from",0,"to",1,"dest","44");
         send(true,"bank_gold",null,"bank","BANK_CITY_1","deposit",true,"amount",20);
@@ -127,7 +129,10 @@ public final class InventoryTest {
         send(true,"buy",null,"station",101,"offer","guard");
         send(true,"sell","19","station",101);
         at(102);
-        send(true,"craft",null,"station",102,"offer","gloves");
+        send(false,"craft",null,"station",102,"offer","gloves");
+        for(String key:List.of("seasoned_wood","smelted_metal","knowledge_fragment"))
+            check(bag.adminGiveItem(key,2,6).isEmpty(),"Crafting fixture");
+        send(true,"craft",null,"station",102,"offer","gloves_t2");
         send(true,"refine",null,"station",102,"offer","spine");
         send(false,"refine",null,"station",102,"offer","spine");
         at(104);
@@ -188,7 +193,7 @@ public final class InventoryTest {
         npcs.save(new NpcLayout.Draft((String)npcs.editor().get("revision"),List.of(hunter)));
         remote.restore(id,"wetlands",new MovementState.Location(p,p,0));
         bag=new InventoryService(id,remote,store);
-        send(true,"quest_accept",null,"npc",106,"key","wolf_pelts_for_hunter");
+        check(remote.nearNpc(id,106),"Wetlands Hunter interaction range");
         System.out.println("NPC movement, deletion, persistence, banker range and Wetlands Hunter passed");
     }
 

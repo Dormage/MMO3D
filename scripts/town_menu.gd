@@ -50,13 +50,13 @@ func _home() -> void:
 					has_boss_route = true
 				choices.append({"id":"travel/"+region.id,"text":label})
 		choices.append({"id":"leave","text":"Stay here"})
-		var prompt := "Where would you like to go?" if home else "Return to Walled Town?"
+		var prompt := "Where would you like to go?" if home else "Return to First City?"
 		if not client.ground.is_empty():
 			prompt += "\nDrops stay here until they expire." if client.remote else "\nUncollected drops disappear when you leave."
 		if home and has_boss_route:
 			prompt += "\n\nThe Black Dragon’s ward requires 10 living attackers. Once the fight begins, even the portal room is dangerous." if client.remote else "\n\nVisit the Black Dragon Lair online to fight the final boss."
 		if here in ["dragon_lair", "dragon_lair_review"]:
-			prompt = "The portal hums with cold light. Return to Walled Town?"
+			prompt = "The portal hums with cold light. Return to First City?"
 		var speaker := "Teleporter" if home else "Fairy Brenda"
 		if here in ["dragon_lair", "dragon_lair_review"]:
 			speaker = "Obsidian Portal"
@@ -66,7 +66,10 @@ func _home() -> void:
 		present("Newbie Guide","Welcome to the world, adventurer! I see you are new here.",[
 			{"id":"newbie_guide_page_2","text":"Tell me more about this place."},{"id":"leave","text":"Goodbye."}])
 	elif station == Goods.HUNTER:
-		_hunter()
+		if client.remote:
+			present("Hunter","I have no work for you right now.",[{"id":"leave","text":"Farewell."}])
+		else:
+			_hunter()
 	elif station == Goods.AUCTIONEER:
 		present("Auction House","What would you like to do?",[
 			{"id":"submit","text":"Submit a listing"},{"id":"browse","text":"Browse listings"},
@@ -86,6 +89,38 @@ func _home() -> void:
 func _title(item: Dictionary) -> String:
 	var name_text: String = client.catalog.row(item).name
 	return name_text if client.catalog.rows[item.key].slot == "" else "T%d  %s" % [item.tier,name_text]
+
+const GRADES := ["Common","Uncommon","Rare","Epic","Legendary","Primordial"]
+var craft_tier := 1
+var craft_group := ""
+
+func _grades() -> void:
+	var choices := []
+	for i in GRADES.size():
+		var grade := i+1
+		var names := PackedStringArray()
+		for station_data in [Goods.SAWMILL,Goods.FURNACE,Goods.ESSENCE]:
+			names.append(client.catalog.rows[station_data.outputs[i]].tiers[str(grade)].name)
+		choices.append({"id":"grade/"+str(grade),"text":"T%d  %s\n        %s" % [grade,GRADES[i]," · ".join(names)]})
+	choices.append({"id":"back","text":"Back to the bench"})
+	present("Choose a crafting tier","Bring refined wood, metal and knowledge of the same grade. Primordial weapons also need a boss catalyst.",choices,720)
+
+func _patterns() -> void:
+	var groups := {}
+	for offer in Goods.RECIPES.values():
+		if offer.tier != craft_tier:
+			continue
+		if not groups.has(offer.group):
+			groups[offer.group] = {"id":"patterns/"+offer.group,"icon":client.catalog.icon(offer),"item":offer,"ready":0,"total":0}
+		var row: Dictionary = groups[offer.group]
+		row.total += 1
+		if offer.cost.keys().all(func(k): return Goods.count(client.snapshot.slots,k) >= offer.cost[k]):
+			row.ready += 1
+		row.text = "%s    ·    %d / %d ready" % [offer.group,row.ready,row.total]
+	var choices := groups.values()
+	choices.append({"id":"craft","text":"Change tier"})
+	choices.append({"id":"back","text":"Back to the bench"})
+	present("T%d  %s patterns" % [craft_tier,GRADES[craft_tier-1]],"Choose a family to see its recipes.",choices,600)
 
 func _list() -> void:
 	var entries := []
@@ -109,8 +144,15 @@ func _list() -> void:
 		for src in sources:
 			var item: Dictionary = state.slots[src]
 			var qty := "  ×%d" % item.count if item.count > 1 else ""
-			var price := Goods.value(item)
+			var price: int = Goods.value(item) if client.remote else client.local.local_offer(item)
+			var market: bool = client.remote != null and RegionState.current_id() == "ruins2" and item.has("instanceId")
+			if market:
+				price = int(state.get("marketQuotes", {}).get(src, 0))
+				if price <= 0:
+					continue
 			intents[src] = client.item_intent(src).merged({"action":page,"station":station})
+			if market:
+				intents[src].price = price
 			details[src] = {"title":_title(item),"cost":"%d gold" % price,"item":item}
 			entries.append({"item":item,"icon":client.catalog.icon(item),"id":src,"text":"%s%s   ·   %d gold each" % [_title(item),qty,price]})
 		if entries.is_empty():
@@ -121,6 +163,8 @@ func _list() -> void:
 			info = "Materials shown as owned / required."
 		for key in list:
 			var offer: Dictionary = list[key]
+			if page == "craft" and (offer.tier != craft_tier or offer.group != craft_group):
+				continue
 			var cost := PackedStringArray()
 			var available := true
 			if page == "buy":
@@ -129,17 +173,34 @@ func _list() -> void:
 			else:
 				for part in offer.cost:
 					var held := Goods.count(state.slots,part)
-					cost.append("%s %d/%d" % [client.catalog.rows[part].tiers["1"].name,held,offer.cost[part]])
+					cost.append("%s %d/%d" % [client.catalog.rows[part].tiers[str(Goods.grade(part))].name,held,offer.cost[part]])
 					available = available and held >= offer.cost[part]
 			intents[key] = {"action":page,"station":station,"offer":key,"rev":state.rev}
 			details[key] = {"title":_title(offer),"cost":", ".join(cost),"item":offer}
 			var separator := "   ·   " if page == "buy" else "\n        "
 			entries.append({"item":offer,"icon":client.catalog.icon(offer),"id":key,"text":_title(offer)+separator+", ".join(cost),"disabled":not available})
+	if page == "craft":
+		titles.craft = "T%d  %s" % [craft_tier,craft_group]
+		if craft_tier == 6:
+			info += {"Blades":"  Crystal from Prismarch.","Heavy weapons":"  Crystal from Prismarch or scale from Azure Dragon.","Bows & staves":"  Scale from Azure Dragon or thread from Eclipse Seraph."}.get(craft_group,"")
+		entries.append({"id":"grade/"+str(craft_tier),"text":"Other patterns"})
 	entries.append({"id":"back","text":"Back"})
 	present(titles[page],notice+info,entries,665)
 	notice = ""
 
 func _choice(id: String) -> void:
+	if id == "craft":
+		_grades()
+		return
+	if id.begins_with("grade/"):
+		craft_tier = int(id.trim_prefix("grade/"))
+		_patterns()
+		return
+	if id.begins_with("patterns/"):
+		craft_group = id.trim_prefix("patterns/")
+		page = "craft"
+		_list()
+		return
 	if id.begins_with("travel/"):
 		travel_requested.emit(id.trim_prefix("travel/"))
 		return
@@ -148,13 +209,11 @@ func _choice(id: String) -> void:
 		"leave": return
 		"newbie_guide_page_2":
 			page = id
-			present("Newbie Guide","Look for the Hunter to begin your first hunt. Press Q to check your quests.\n\nAsk the Walled Town Teleporter for Pines to find Eclipse Seraph, or Flying Islands for the crystal golems. Fairy Brenda can bring you home.",[
+			present("Newbie Guide","Look for the Hunter by the round keep on the west road. Press Q to check your quests.\n\nAsk the First City Teleporter for Pines to find Eclipse Seraph, or Flying Islands for the crystal golems. Fairy Brenda can bring you home.",[
 				{"id":"leave","text":"Thanks!"}])
 		"quest_accept","quest_complete":
 			var accepting := id == "quest_accept"
 			var error: String = client.quest(station,Quests.HUNT,accepting,quest_revision)
-			if client.remote and error == "Waiting for server.":
-				error = await client.remote.completed
 			if error:
 				present("Hunter",error,[{"id":"back","text":"Back"},{"id":"leave","text":"Leave"}])
 			elif accepting:
@@ -166,8 +225,11 @@ func _choice(id: String) -> void:
 		"open_bank": bank_requested.emit()
 		"submit","browse","orders": auction_requested.emit(id)
 		"back": _home()
-		"buy","sell","craft","refine":
+		"buy","sell","refine":
 			page = id
+			if id in ["buy","sell"] and RegionState.current_id() == "ruins2":
+				auction_requested.emit("market_"+id)
+				return
 			_list()
 		"cancel": _list()
 		"accept":
@@ -187,6 +249,9 @@ func _choice(id: String) -> void:
 				{"id":"accept","text":verb,"item":detail.item,"icon":client.catalog.icon(detail.item)}])
 
 func _hunter(accepted := false) -> void:
+	if client.remote:
+		present("Hunter","I have no work for you right now.",[{"id":"leave","text":"Farewell."}])
+		return
 	page = "hunter_intro"
 	var quest: Dictionary = Quests.DEFINITIONS[Quests.HUNT]
 	var snap: Dictionary = client.snapshot

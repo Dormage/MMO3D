@@ -1,0 +1,29 @@
+{
+  "schema": 1,
+  "revision": 1,
+  "quests": {
+    "greenmarch_rounds": {
+      "title": "Greenmarch rounds",
+      "summary": "Take the roll around the outskirts and return it to Berto.",
+      "active": true,
+      "giver": {"region": "town", "npc": 105},
+      "turnin": {"region": "town", "npc": 1013},
+      "requires": [],
+      "ordered": true,
+      "objectives": [
+        {"id":"visit1010", "type":"talk", "label":"Talk to Tommy", "to":{"region":"town","npc":1010}},
+        {"id":"visit1011", "type":"talk", "label":"Talk to Stefan", "to":{"region":"town","npc":1011}},
+        {"id":"visit1008", "type":"talk", "label":"Talk to Bram", "to":{"region":"town","npc":1008}},
+        {"id":"visit1009", "type":"talk", "label":"Talk to Jernej", "to":{"region":"town","npc":1009}},
+        {"id":"visit1012", "type":"talk", "label":"Talk to Silvan", "to":{"region":"town","npc":1012}}
+      ],
+      "rewards": {"gold": 7, "items":[]},
+      "dialogue": {
+        "offer": {"text":"Can you take the roll?"},
+        "progress": {"text":"You can mark me down."},
+        "turnin": {"text":"Everyone accounted for?"},
+        "done": {"text":"Thanks for making the rounds."}
+      }
+    }
+  }
+}

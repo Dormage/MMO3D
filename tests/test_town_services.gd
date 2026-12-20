@@ -48,6 +48,14 @@ func _drag(a: Vector2, b: Vector2) -> void:
 	await _pointer(b,MOUSE_BUTTON_LEFT,false)
 
 func visit(id: int, via_label: bool) -> bool:
+	# Counters now occupy different districts. Approach the storefront until
+	# it is in view, then exercise the actual click and walk-to interaction.
+	var body: StaticBody3D = town.bodies[id]
+	if game.player.global_position.distance_to(body.global_position)>7:
+		var start: Vector3 = game.nav.closest(body.global_position + body.global_basis.z*4.25)
+		game.debug_teleport(start)
+		for i in 6:
+			await physics_frame
 	for i in 3:
 		await process_frame
 	var point: Vector2 = game.camera.unproject_position(town.bodies[id].global_position+Vector3.UP*.8)
@@ -88,13 +96,15 @@ func _run() -> void:
 			break
 	town = game.town_services
 	check(game.map.find_child("Townsfolk",true,false)==null,"No retired crowd")
-	check(town.bodies.size()==18,"Eight NPCs, crafting bench, nine refining stations")
+	check(town.bodies.keys().filter(func(id): return id < 1000).size()==18,"Eight NPCs, crafting bench, nine refining stations")
 	for role in town.bodies:
 		if role!=Goods.BENCH and role<Goods.MILL:
 			check(not town.bodies[role].find_children("*","AnimationPlayer",true,false).is_empty(),"NPC rig "+str(role))
 	menu = town.menu
 	var client = menu.client
 	for id in town.bodies:
+		if id >= 1000:
+			continue
 		var pos: Vector3 = town.bodies[id].global_position
 		check(pos.distance_to(game.nav.closest(pos)) > .45,"Walk mesh avoids furniture")
 	if OS.get_cmdline_user_args().has("--smith-only"):
@@ -143,8 +153,11 @@ func _auction(client: Node) -> void:
 		await process_frame
 		var icon = ah.public_rows.get_child(0).get_child(1)
 		await _move(icon.get_global_rect().get_center(),0)
-		await create_timer(.65).timeout
+		# The tooltip delay uses wall time, independent of fixed simulation FPS.
 		var inspector = root.get_node("ItemInspector")
+		var timeout := Time.get_ticks_msec()+1500
+		while not inspector.panel.visible and Time.get_ticks_msec()<timeout:
+			await process_frame
 		check(inspector.panel.visible and inspector.item.get("key")=="round_shield","Inspect auction bag")
 		await _drag(icon.get_global_rect().get_center(),ah.item_button.get_global_rect().get_center())
 		check(ah.draft.get("key") == "round_shield","Drag from auction bag")
@@ -162,6 +175,8 @@ func _auction(client: Node) -> void:
 		ah._summary()
 		ah._ask()
 		ah.confirm.choose(1)
+		await _click(ah.tabs[3])
+		ah._reset()
 		check(client.snapshot.gold == 4 and ah.own_rows.get_child_count() == 2,"Create bid")
 		for i in 2:
 			ah.own_rows.get_child(0).get_child(-1).pressed.emit()
@@ -200,12 +215,19 @@ func _services(client: Node) -> void:
 		menu.cancel()
 	if await visit(Goods.BENCH,true):
 		var serial: int = client.snapshot.serial
+		var inputs: Dictionary = client.local.state.duplicate(true)
+		for material in Goods.RECIPES.gloves_t2.cost:
+			client.local._store(inputs.slots,client.local._mint(inputs,material,2,6))
+		check(client.local._commit(inputs) == "","Supply gloves recipe")
+		client.receive_snapshot(client.local.state)
 		choose("craft")
-		choose("gloves")
+		choose("grade/2")
+		choose("patterns/Amulets & apparel")
+		choose("gloves_t2")
 		choose("accept")
 		var crafted: bool = client.snapshot.slots.values().any(func(item):
 			return item.key == "gloves" and item.tier == 2 and item.uid > serial)
-		check(client.snapshot.slots["18"].count == 8 and client.snapshot.slots["19"].count == 2 and crafted,"Craft gloves")
+		check(Goods.count(client.snapshot.slots,"knowledge_fragment") == 0 and crafted,"Craft gloves")
 		choose("back")
 		choose("refine")
 		choose("spine")
@@ -279,7 +301,7 @@ func _quests(client: Node) -> void:
 		await _press(KEY_N)
 		check(menu.visible and menu.station == Goods.HUNTER,"Nearby Hunter")
 		choose("quest_complete")
-		check(client.snapshot.gold == 25 and Goods.count(client.snapshot.slots,"straight_guard") == 4 and Goods.count(client.snapshot.slots,"razor_fang") == 5,"Turn in")
+		check(client.snapshot.gold == 25 and Goods.count(client.snapshot.slots,"straight_guard") == 6 and Goods.count(client.snapshot.slots,"razor_fang") == 6,"Turn in")
 		check(town.hunter_title == "Hunter","Remove quest marker")
 		choose("leave")
 		await _press(KEY_Q)

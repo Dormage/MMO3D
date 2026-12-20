@@ -117,6 +117,14 @@ public final class World {
         return station != null && distanceSquared(player.movement.position(), station) <= 2450L * 2450;
     }
 
+    public boolean nearNpc(long id, int npc) {
+        var player = players.get(id);
+        if (player == null) return false;
+        var layout = npcs.get(player.region);
+        var actor = layout == null ? null : layout.actor(npc);
+        return actor != null && distanceSquared(player.movement.position(), actor) <= 2450L * 2450;
+    }
+
     private static long distanceSquared(Point a, Point b) {
         long rise = (long)a.height() - b.height();
         return a.horizontal().distanceSquared(b.horizontal()) + rise * rise;

@@ -17,7 +17,7 @@ public final class AccountTest {
         long account;
         String username, name;
         Packet last;
-        com.google.gson.JsonObject arena;
+        com.google.gson.JsonObject arena, social;
         Set<Integer> people=new HashSet<>();
         int target;
         boolean closed;
@@ -25,6 +25,8 @@ public final class AccountTest {
         public void send(Packet packet) {
             last = packet;
             var kind=packet.header().messageType();
+            if(kind==MessageType.SOCIAL_UPDATE)
+                social=com.google.gson.JsonParser.parseString(new String(packet.payload())).getAsJsonObject();
             if(kind==MessageType.ARENA_UPDATE)
                 arena=com.google.gson.JsonParser.parseString(new String(packet.payload())).getAsJsonObject();
             if(kind==MessageType.ENTER_WORLD_SNAPSHOT && arena!=null) {
@@ -131,6 +133,68 @@ public final class AccountTest {
         check(new PlayerStore(file).recordChat(a.account,1,"Sage","town","trade",null,"retry",System.currentTimeMillis())>0,"Persistent cooldown");
     }
 
+    private void social(Client c,String action,int id) {
+        String body=new com.google.gson.Gson().toJson(Map.of("action",action,"id",id));
+        send(c,MessageType.SOCIAL_REQUEST,ByteBuffer.allocate(256).put(body.getBytes()));
+    }
+
+    private void trade() throws Exception {
+        var a=login("Artisan","sample",true,true);
+        var b=login("Collector","sample",true,true);
+        int x=store.list(a.account).getFirst().id(), y=store.list(b.account).getFirst().id();
+        var json=new com.google.gson.Gson();
+        var initial=json.toJson(Map.of("rev",0,"serial",0,"gold",50,"slots",Map.of(),"vault",Map.of(),"drops",Map.of()));
+        store.inventory(x,initial);
+        store.inventory(y,initial);
+        var item=Map.of("uid",1,"key","arming_sword","tier",1,"count",1,"definition",1,"instanceId","trade-test","craftedBy",a.username);
+        check(store.saveInventory(x,0,json.toJson(Map.of("rev",1,"serial",1,"gold",50,"slots",Map.of("0",item),"vault",Map.of(),"drops",Map.of())),"craft"),"Seed craft");
+        enter(a,x);
+        enter(b,y);
+        social(a,"trade",y);
+        java.util.function.BiConsumer<Client,Map<String,Object>> request=(c,data)->
+            send(c,MessageType.SOCIAL_REQUEST,ByteBuffer.allocate(512).put(json.toJson(data).getBytes()));
+        request.accept(a,Map.of("action","offer","id",y,"version",a.social.get("version"),"slot","0","uid",1));
+        var old=a.social.get("version");
+        request.accept(a,Map.of("action","confirm","id",y,"version",old));
+        request.accept(b,Map.of("action","offer","id",x,"version",old,"gold",13));
+        var version=b.social.get("version");
+        check(!version.equals(old),"Offer version");
+        request.accept(a,Map.of("action","confirm","id",y,"version",old));
+        request.accept(b,Map.of("action","confirm","id",x,"version",version));
+        check(store.inventory(y,initial).equals(initial),"Stale acceptance");
+        request.accept(a,Map.of("action","confirm","id",y,"version",version));
+        var buyer=com.google.gson.JsonParser.parseString(store.inventory(y,initial)).getAsJsonObject();
+        var seller=com.google.gson.JsonParser.parseString(store.inventory(x,initial)).getAsJsonObject();
+        check(buyer.get("gold").getAsInt()==37 && seller.get("gold").getAsInt()==63,"Trade gold");
+        var received=buyer.getAsJsonObject("slots").getAsJsonObject("0");
+        check(seller.getAsJsonObject("slots").size()==0 && received.get("instanceId").getAsString().equals("trade-test")
+                && received.get("craftedBy").getAsString().equals(a.username),"Trade identity");
+        for(var c:List.of(a,b)) send(c,MessageType.SIGN_OUT,ByteBuffer.allocate(0));
+    }
+
+    private void parties() throws Exception {
+        Client[] users=new Client[6];
+        int[] ids=new int[6];
+        for(int i=0;i<6;i++) {
+            var c=users[i]=login("Team"+i,"sample",true,true);
+            enter(c,ids[i]=store.list(c.account).getFirst().id());
+            if(i==0) continue;
+            social(users[0],"invite",ids[i]);
+            social(c,"accept",ids[0]);
+        }
+        post(users[0],"party private-party");
+        for(int i=0;i<6;i++)
+            check(users[i].messages.stream().anyMatch(m->m.contains("private-party"))==(i<5),"Party isolation "+i);
+        social(users[1],"leave",0);
+        social(users[2],"invite",ids[5]);
+        social(users[5],"accept",ids[2]);
+        post(users[5],"party new-member");
+        check(users[0].messages.getLast().contains("new-member") && users[1].messages.stream().noneMatch(m->m.contains("new-member")),"Replacement");
+        post(users[1],"whisper Team3 confidential");
+        check(users[3].messages.getLast().contains("confidential") && !users[0].messages.getLast().contains("confidential"),"Private character whisper");
+        for(var c:users) send(c,MessageType.SIGN_OUT,ByteBuffer.allocate(0));
+    }
+
     private void court(Client c,int op,int id) {
         send(c,MessageType.ARENA_REQUEST,ByteBuffer.allocate(5).put((byte)op).putInt(id));
     }
@@ -207,8 +271,31 @@ public final class AccountTest {
         System.out.println("Arena isolation, spectator restrictions, expiry, death, draw, position and Elo passed");
     }
 
+    private static void appearanceMigration(Path file) throws Exception {
+        var old = new PlayerStore(file);
+        long id = old.authenticate("Pine", "sample", true);
+        // Recreate the pre-creator schema with an existing hero.
+        try (var db = java.sql.DriverManager.getConnection("jdbc:sqlite:" + file.toAbsolutePath());
+             var sql = db.createStatement()) {
+            sql.execute("ALTER TABLE characters DROP COLUMN look");
+        }
+        var migrated = new PlayerStore(file);
+        check(migrated.list(id).size()==1 && migrated.list(id).getFirst().look()==0, "Legacy look");
+        long fresh = migrated.authenticate("Fern", "sample", true, true);
+        check(migrated.roster(fresh).isEmpty(), "Unexpected automatic hero");
+        for (int bad : new int[]{3,0x40,0x500,0x6000,0x50000,0x800000,0x5000000,0x50000000,-1})
+            check(!migrated.create(fresh,"Invalid","town",bad), "Invalid appearance accepted");
+        int look = 0x44745432;
+        check(migrated.create(fresh,"Elm","town",look), "Custom hero");
+        var again = new PlayerStore(file);
+        check(again.roster(fresh).getFirst().look()==look && again.list(fresh).getFirst().look()==look,
+                "Appearance lost on restart");
+        Files.delete(file);
+    }
+
     public static void main(String[] args) throws Exception {
         var file = Files.createTempDirectory(Path.of("build"), "accounts-").resolve("test.sqlite");
+        appearanceMigration(file.resolveSibling("migration.sqlite"));
         var maps = Map.of("town", NavigationMap.load(Path.of("maps/town.nav")),
                 "wetlands", NavigationMap.load(Path.of("maps/wetlands.nav")));
         int id;
@@ -280,6 +367,8 @@ public final class AccountTest {
             restart.loop.tick();
             check(!restart.world.location(id).equals(saved), "Cannot redirect after restore");
             restart.chat(file);
+            restart.parties();
+            restart.trade();
             restart.arena(file);
         } finally { restart.dispatcher.shutdown(); }
         check(new PlayerStore(file).list(1).get(1).location().equals(restart.world.location(id)), "Shutdown save");

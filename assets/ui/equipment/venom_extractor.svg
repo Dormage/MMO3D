@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+<defs>
+<linearGradient id="glass"><stop stop-color="#206f83"/><stop offset=".35" stop-color="#dbffff"/><stop offset="1" stop-color="#174256"/></linearGradient>
+<linearGradient id="metal"><stop stop-color="#904021"/><stop offset=".4" stop-color="#ffdc78"/><stop offset="1" stop-color="#ad5522"/></linearGradient>
+</defs>
+<g transform="rotate(32 64 64)" stroke="#251324" stroke-width="4" stroke-linejoin="round">
+<path fill="url(#glass)" d="M56 89h16l-8 36zM41 34h46v59H41z"/>
+<path fill="#9ad53d" d="M47 61q8-10 18-3t16-1v29H47z"/>
+<path fill="url(#metal)" d="M37 78h54v14H37zM35 32h58v14H35zM43 32V10h12v22zm30 0V10h12v22zM51 92h26v9H51z"/>
+<path stroke="#3eeaff" fill="#ecffff" stroke-width="2" d="m68 2-15 17h10l-6 13 19-17H65z"/>
+<path fill="none" stroke="#ffe59e" d="M44 50v25m40-25v25"/>
+<circle cx="60" cy="68" r="4" fill="white" stroke="none"/>
+</g></svg>

@@ -1,4 +1,5 @@
 extends CanvasLayer
+const ItemIcon := preload("res://scripts/item_icon.gd")
 
 const Catalog := preload("res://scripts/item_catalog.gd")
 const Cell := preload("res://scripts/inventory_slot.gd")
@@ -61,6 +62,7 @@ func _button(parent: Node, text: String, rect: Rect2, fn: Callable) -> Button:
 func _ready() -> void:
 	layer = 90
 	client = RegionState.inventory
+	Controls.bindings_changed.connect(_refresh)
 	toggle = _button(self,"",Rect2(0,22,222,44),_toggle)
 	toggle.add_theme_color_override("font_color",GOLD)
 	journal_button = _button(self,"Q     Quests",Rect2(0,72,222,39),_open_journal)
@@ -115,6 +117,8 @@ func _ready() -> void:
 	client.world_changed.connect(_loot)
 	client.feedback.connect(_message)
 	get_viewport().size_changed.connect(_layout)
+	if client.remote:
+		client.quests_changed.connect(func(_view): _refresh())
 	_refresh()
 	_loot()
 	_layout()
@@ -156,10 +160,10 @@ func covers(point: Vector2) -> bool:
 
 func _input(e: InputEvent) -> void:
 	if e is InputEventKey and e.pressed and not e.echo and not get_tree().has_group("rpg_modal"):
-		if e.keycode == KEY_Q and not get_parent().free_cam:
+		if e.keycode == Controls.key(KEY_Q) and not get_parent().free_cam:
 			_open_journal()
 			get_viewport().set_input_as_handled()
-		elif e.keycode in [KEY_I,KEY_O] or (panel.visible and e.keycode == KEY_ESCAPE):
+		elif e.keycode in [Controls.key(KEY_I),Controls.key(KEY_O)] or (panel.visible and e.keycode == KEY_ESCAPE):
 			_toggle()
 			get_viewport().set_input_as_handled()
 
@@ -188,6 +192,7 @@ func _portrait() -> void:
 	portrait.build()
 	preview = portrait.preview
 	mannequin = portrait.mannequin
+	player.look_changed.connect(_refresh)
 
 func _message(text: String) -> void:
 	until = Time.get_ticks_msec()+3400
@@ -211,17 +216,23 @@ func _refresh() -> void:
 	var slots: Dictionary = client.snapshot.slots
 	var worn: Dictionary = client.catalog.look(slots)
 	var used := slots.size()-worn.size()
-	toggle.text = "I     Inventory     %d / %d" % [used,Catalog.CAPACITY]
+	toggle.text = "%s     Inventory     %d / %d" % [Controls.label(KEY_I),used,Catalog.CAPACITY]
 	var active := 0
-	for state in client.snapshot.get("quests",{}).values():
-		if state == preload("res://scripts/quests.gd").State.IN_PROGRESS:
-			active += 1
-	journal_button.text = "Q     Quests" + ("     %d" % active if active else "")
+	if client.remote:
+		for state in client.quest_data.get("states", {}).values():
+			if state.get("state", "") == "active":
+				active += 1
+	else:
+		for state in client.snapshot.get("quests",{}).values():
+			if state == preload("res://scripts/quests.gd").State.IN_PROGRESS:
+				active += 1
+	journal_button.text = Controls.label(KEY_Q)+"     Quests" + ("     %d" % active if active else "")
 	coins.text = "%s gold" % client.snapshot.gold
 	capacity.text = "%d / %d" % [used,Catalog.CAPACITY]
 	if not panel.visible:
 		return
 	if mannequin:
+		mannequin.set_look(player.look)
 		portrait.dress(worn)
 	if not slots.has(selected):
 		selected = "main_hand"
@@ -343,7 +354,7 @@ func _loot() -> void:
 		_button(loot,"›",Rect2(148,7,38,33),func():
 			loot_page = (loot_page+1)%ceili(n/3.)
 			_loot())
-	_button(loot,"L   Take all",Rect2(214,7,139,34),client.collect)
+	_button(loot,Controls.label(KEY_L)+"   Take all",Rect2(214,7,139,34),client.collect)
 	for i in ids.size():
 		var id: int = ids[i]
 		var drop: Dictionary = client.ground[id]
@@ -356,11 +367,8 @@ func _loot() -> void:
 		button.clip_text = true
 		button.tooltip_text = client.summary(drop)
 		if drop.items.size():
-			button.icon = client.catalog.icon(drop.items.back())
+			ItemIcon.button(button,client.catalog.icon(drop.items.back()),drop.items.back(),32)
 			button.tooltip_text = ""
-			button.set_meta("inspect_item",drop.items.back())
-			button.expand_icon = true
-			button.add_theme_constant_override("icon_max_width",28)
 	_layout()
 
 func drag_intent(id: String) -> Dictionary:

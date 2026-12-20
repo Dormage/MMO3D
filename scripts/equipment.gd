@@ -115,34 +115,14 @@ static func _ornament(joint: Node3D, design: String, fabric: Color, metal: float
 			mesh.mesh.surface_set_material(i, mat)
 
 
-# Store bind-pose coordinates in UV2 so the dyed panels stay fixed to the
-# animated costume. Preserve the imported weights, texture UVs and skin.
+const Style := preload("res://scripts/hero_style.gd")
+
+
 static func _outfit(body: MeshInstance3D, helmet: bool) -> ShaderMaterial:
-	if not body.has_meta("outfit"):
-		var original := body.mesh
-		var shader := ShaderMaterial.new()
-		shader.shader = preload("res://shaders/outfit.gdshader")
-		for region in ["torso", "legs", "boots"]:
-			shader.set_shader_parameter(region, Color.TRANSPARENT)
-		for hide_hair in [false, true]:
-			var fitted := ArrayMesh.new()
-			for i in original.get_surface_count():
-				var material := original.surface_get_material(i) as StandardMaterial3D
-				if hide_hair and material.resource_name.begins_with("haircut"):
-					continue
-				var arrays := original.surface_get_arrays(i)
-				if material.resource_name.begins_with("costume"):
-					var bind := PackedVector2Array()
-					for point: Vector3 in arrays[Mesh.ARRAY_VERTEX]:
-						bind.append(Vector2(point.x, point.y))
-					arrays[Mesh.ARRAY_TEX_UV2] = bind
-					shader.set_shader_parameter("costume", material.albedo_texture)
-				fitted.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
-				fitted.surface_set_material(fitted.get_surface_count() - 1, shader if material.resource_name.begins_with("costume") else material)
-			body.set_meta("covered" if hide_hair else "uncovered", fitted)
-		body.set_meta("outfit", shader)
-	body.mesh = body.get_meta("covered" if helmet else "uncovered")
-	return body.get_meta("outfit")
+	if not body.has_meta("original"):
+		Style.apply(body,0)
+	Style.cover(body,helmet)
+	return body.material_override as ShaderMaterial
 
 
 static func wear(sk: Skeleton3D, slot: String, key: String, tier: int) -> void:

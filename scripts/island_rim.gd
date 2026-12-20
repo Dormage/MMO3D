@@ -32,20 +32,20 @@ func build(root: Node3D) -> void:
 	for side in 4:
 		var dir := Vector3.RIGHT.rotated(Vector3.UP,side*PI/2)
 		var tangent := dir.cross(Vector3.UP)
-		for j in 52:
-			var p := dir*49.1+tangent*(j*1.9-48.5)
-			if (p.x < -47 and (absf(p.z+22)<5 or absf(p.z-9)<5)) or (p.z>47 and absf(p.x+2.6)<6):
+		for j in 133:
+			var p := dir*126.1+tangent*(j*1.9-125.5)
+			if (p.x < -124 and (absf(p.z+22)<5 or absf(p.z-9)<5)) or (p.z>124 and absf(p.x+2.6)<6):
 				continue
 			p.y = rng.randf_range(-1.25,0.12)
 			_spire(p,rng.randf_range(1.6,3.8),rng.randf_range(6,14),j%3!=0)
 		for i in 11:
-			var p := dir*rng.randf_range(59,87)+tangent*rng.randf_range(-52,52)
+			var p := dir*rng.randf_range(137,160)+tangent*rng.randf_range(-125,125)
 			p.y = rng.randf_range(-17,-5)
 			var radius := rng.randf_range(1.8,5.7)
 			_spire(p,radius,2.4*radius,true)
 			_spire(p+dir*radius*1.5+Vector3.DOWN*2.5,radius*0.4,1.2*radius,false)
 	# Frame the lips with rock, hiding the straight cut through the soil.
-	for mouth in [Vector3(-48,-0.1,-22.1),Vector3(-48,-0.1,9),Vector3(-2.55,-0.1,48)]:
+	for mouth in [Vector3(-125,-0.1,-22.1),Vector3(-125,-0.1,9),Vector3(-2.55,-0.1,125)]:
 		var out := Vector3.LEFT if mouth.x < -40 else Vector3.BACK
 		for side in [-1,1]:
 			for i in 3:
@@ -70,7 +70,7 @@ func build(root: Node3D) -> void:
 func _add_falls(root: Node3D) -> void:
 	var sheet := SurfaceTool.new()
 	sheet.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for mouth in [Vector3(-48,-0.1,-22.1),Vector3(-48,-0.1,9),Vector3(-2.55,-0.1,48)]:
+	for mouth in [Vector3(-125,-0.1,-22.1),Vector3(-125,-0.1,9),Vector3(-2.55,-0.1,125)]:
 		var out := Vector3.LEFT if mouth.x < -40 else Vector3.BACK
 		var across := out.cross(Vector3.UP)
 		var width := 6.1 if out == Vector3.BACK else 5.3

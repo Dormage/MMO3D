@@ -171,7 +171,9 @@ func _build_body() -> void:
 
 func _load_model() -> void:
 	var node: Node
-	if dragon_element.is_empty():
+	if species in Strike.WILDLIFE and not ResourceLoader.exists(model_path):
+		node = preload("res://scripts/glb_util.gd").instantiate_raw(model_path)
+	elif dragon_element.is_empty():
 		node = preload("res://scripts/glb_util.gd").instantiate(model_path)
 	else:
 		var lair := get_tree().get_first_node_in_group("dragon_lair_scenery")
@@ -186,6 +188,11 @@ func _load_model() -> void:
 	node.position.y = foot_offset
 	add_child(node)
 	match species:
+		_ when species in Strike.WILDLIFE:
+			var timing: Array = Strike.WILDLIFE[species]
+			attack_reach = timing[0]
+			attack_interval = timing[1]
+			attack_damage = timing[2]
 		"kharoz","veyl","vorrakh":
 			attack_reach = 8.
 			attack_interval = 3.6

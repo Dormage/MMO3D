@@ -1,10 +1,29 @@
 extends Control
+const ItemIcon := preload("res://scripts/item_icon.gd")
 
 const GOLD := Color("#f0ce8b")
 const DARK := Color("#101a25ed")
 const RED := Color("#eb6055")
+var passive_icon := ItemIcon.new()
 var combat: Node3D
+var engagement := 0
+var foes: Array = []
 var message := ""
+
+func target_frame() -> Rect2:
+	return Rect2(maxf(size.x*.5-155,535 if size.x>=1170 else 0),22 if size.x>=1170 else 111,310,64)
+
+func _input(event: InputEvent) -> void:
+	if not is_visible_in_tree() or not event is InputEventMouseButton or not event.pressed or event.button_index!=MOUSE_BUTTON_RIGHT:
+		return
+	if get_tree().has_group("rpg_modal") or not target_frame().has_point(event.position): return
+	var net = combat.player.network
+	var actor = combat.selection()
+	if not actor: actor=combat.target
+	if actor and net and net.chat and not net.arena.active:
+		get_viewport().set_input_as_handled()
+		net.chat.social.context(actor)
+
 var remaining := 0.0
 var windups := {}
 var stuns := {}
@@ -14,6 +33,9 @@ var numbers: Array[Dictionary] = []
 
 func _ready() -> void:
 	add_to_group("item_huds")
+	add_child(passive_icon)
+	passive_icon.size = Vector2(34,34)
+	passive_icon.hide()
 	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	mouse_filter = MOUSE_FILTER_IGNORE
 	add_child(preload("res://scripts/minimap.gd").new())
@@ -69,24 +91,31 @@ func _bar(at: Vector2, width: float, ratio: float, color: Color) -> void:
 
 func _draw() -> void:
 	if combat.player.inspection_freeze:
+		passive_icon.hide()
 		tooltip.hide()
 		return
 	var net = combat.player.network
 	if net and net.arena and net.arena.watching:
 		tooltip.hide()
+		passive_icon.hide()
 		_draw_numbers(net.arena.camera)
 		return
 	var camera: Camera3D = combat.camera
 	var origin: Vector3 = combat.player.global_position
+	if engagement:
+		var tint := RED if engagement==2 else Color("ffce40")
+		for i in 14:
+			tint.a = .31*pow(1.-i/14.,2.)
+			draw_rect(Rect2(Vector2.ZERO,size).grow(-2.-3.*i),tint,false,3.)
 	draw_set_transform(Vector2(216,0))
 	draw_rect(Rect2(22, 22, 289, 76), DARK)
 	draw_rect(Rect2(22, 22, 3, 76), GOLD)
 	_text(Vector2(38, 47), "HP   %d / %d" % [combat.health, combat.maximum], Color.WHITE)
 	_text(Vector2(210, 47), "%d gold" % RegionState.inventory.snapshot.gold, GOLD)
-	_bar(Vector2(38, 55), 256, float(combat.health) / combat.maximum, Color("#52ce9b"))
+	_bar(Vector2(38, 55), 256, float(combat.health) / combat.maximum, RED if engagement else Color("#52ce9b"))
 	var hint := "Click to select · Click again to act"
 	if combat.player.network:
-		hint = ("PvP" if combat.pvp else "Safe") + "   ·   1 Attack   ·   J Duel   ·   Esc Clear"
+		hint = ("PvP" if combat.pvp else "Safe") + "  ·  %s Attack  ·  %s Duel  ·  %s Clear" % [Controls.label(KEY_1),Controls.label(KEY_J),Controls.label(KEY_X)]
 	var work: String = combat.gathering.caption()
 	if not work.is_empty():
 		hint = work
@@ -100,14 +129,24 @@ func _draw() -> void:
 		var title: String = mob.display_name if mob else enemy.get_meta("inspect_name","Player")
 		var hp: int = mob.health if mob else enemy.get_meta("inspect_hp",0)
 		var maximum: int = mob.max_health if mob else enemy.get_meta("inspect_max",0)
-		var left := size.x * 0.5 - 155
-		draw_rect(Rect2(left, 22, 310, 54), DARK)
-		_text(Vector2(left + 15, 46), title, GOLD)
+		var frame := target_frame()
+		var key := -int(enemy.get_meta("peer_id",0)) if enemy.has_meta("peer_id") else int(enemy.get_meta("server_id",0))
+		var fighting: bool = foes.has(key) if net else enemy==combat.target
+		if fighting:
+			for pad in [4,8,12]:
+				draw_rect(frame.grow(pad),Color(1,.08,.04,.16),false,4.)
+		draw_rect(frame,Color("251710f5"))
+		draw_rect(frame.grow(-1),RED if fighting else GOLD,false,2.)
+		draw_rect(frame.grow(-5),Color("8b613d"),false,1.)
+		var at := frame.position
+		draw_string(get_theme_default_font(),at+Vector2(14,26),title,HORIZONTAL_ALIGNMENT_LEFT,184,15,GOLD)
 		if maximum > 0:
-			_text(Vector2(left + 220, 46), "%d / %d" % [hp, maximum], Color.WHITE)
-			_bar(Vector2(left + 15, 55), 280, float(hp) / maximum, RED)
+			draw_string(get_theme_default_font(),at+Vector2(195,26),"%d / %d" % [hp, maximum],HORIZONTAL_ALIGNMENT_RIGHT,100,13,Color.WHITE)
+			_bar(at+Vector2(14,34),282,float(hp)/maximum,RED if fighting else Color("#52ce9b"))
+		if net:
+			_text(at+Vector2(14,56),"Right-click for options",GOLD,11)
 		else:
-			_text(Vector2(left + 15, 66), "Click again to interact", Color.WHITE, 13)
+			_text(at+Vector2(14,56),"Click again to interact",Color.WHITE,11)
 		var center := enemy.global_position + Vector3.UP * 0.08
 		if not camera.is_position_behind(center):
 			var ring := PackedVector2Array()
@@ -115,7 +154,11 @@ func _draw() -> void:
 				var angle := TAU * i / 40.0
 				var offset := Vector3(cos(angle), 0.0, sin(angle)) * (mob.body_radius + 0.36 if mob else 0.72)
 				ring.append(camera.unproject_position(center + offset))
-			draw_polyline(ring, GOLD, 2.0, true)
+			var tint := GOLD
+			if enemy.is_in_group("island_enemies") or enemy.get_meta("hostile",false): tint = Color("ff6252")
+			elif enemy.has_meta("peer_id"): tint = Color("65caff")
+			draw_polyline(ring,Color("160e16ce"),6.0,true)
+			draw_polyline(ring,tint,3.0,true)
 	for actor: PopulationActor in get_tree().get_nodes_in_group("island_enemies"):
 		if actor == enemy or actor.health <= 0 or actor.global_position.distance_squared_to(origin) > 324.0:
 			continue
@@ -202,18 +245,22 @@ func _draw_hotbar() -> void:
 		elif hovered:
 			hover_text = "Equip " + SLOT_NAMES[i].to_lower() + " gear to unlock"
 		draw_rect(box, edge, false, 2.0)
-		_text(at + Vector2(6, 17), str(i + 1), GOLD, 15)
+		_text(at + Vector2(6, 17), Controls.label(KEY_1+i).left(7), GOLD, 15)
 	if not skills.casting.is_empty():
 		var progress := 1.0 - float(skills.left) / maxf(skills.duration, 0.001)
 		_bar(start + Vector2(95, -24), 300, progress, GOLD)
 		_text(start + Vector2(245, -30), skills.definitions[skills.casting].name, GOLD, 15, true)
 	_effects(skills.buffs, Vector2(240, 106))
 	var passives = skills.accessories
-	if passives.remaining > 0.0:
+	passive_icon.visible = passives.remaining > 0.0
+	if passive_icon.visible:
 		var box := Rect2(240+44*skills.buffs.size(),106,38,38)
 		var id: String = passives.neck[0]
 		draw_rect(box,DARK)
-		draw_texture_rect(RegionState.inventory.catalog.icon({"key":id}),box.grow(-2),false)
+		var item := {"key":id,"tier":passives.neck[1]}
+		if passive_icon.get_meta("inspect_item",{}) != item:
+			passive_icon.display(RegionState.inventory.catalog.icon(item),item)
+		passive_icon.position = box.position+Vector2(2,2)
 		draw_rect(box,GOLD,false,1.0)
 		_bar(box.position+Vector2(0,40),38,passives.remaining/2.0,GOLD)
 		if box.has_point(mouse):

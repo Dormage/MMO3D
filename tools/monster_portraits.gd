@@ -18,16 +18,22 @@ func render() -> void:
 	camera.environment.ambient_light_color = Color(.72,.79,1)
 	camera.environment.ambient_light_energy = .66
 	view.add_child(camera)
+	# Studio lights in the portrait world. Global sky automation mutes directional lights.
 	for rim in [false,true]:
-		var light := DirectionalLight3D.new()
-		light.rotation_degrees = Vector3(-35,-30,0) if not rim else Vector3(-20,130,0)
+		var light := OmniLight3D.new()
+		light.position = Vector3(-30,40,40) if not rim else Vector3(30,25,-40)
+		light.omni_range = 120
+		light.omni_attenuation = 0.
 		light.light_energy = 1.65 if not rim else 2.3
 		light.light_color = Color("ffe9ce") if not rim else Color("92cfff")
 		view.add_child(light)
 	var stream = load("res://scripts/monster_stream.gd").new()
 	stream.frames.append({"tick":0,"entries":{}})
 	stream.render(view,5.,.01)
+	var selected := OS.get_cmdline_user_args()
 	for key in stream.roster:
+		if not selected.is_empty() and key not in selected:
+			continue
 		var actor = load("res://scripts/population_actor.gd").new()
 		actor.configure(stream.roster[key])
 		actor.rotation.y = actor.yaw_offset
@@ -35,7 +41,8 @@ func render() -> void:
 		actor.set_physics_process(false)
 		var center: Vector3 = Vector3.UP*actor.model_height*.5
 		camera.size = actor.model_height*3.5
-		camera.position = center+Vector3(.34,.23,1)*50
+		var angle := .62 if "elephant" in key else .34
+		camera.position = center+Vector3(angle,.23,1)*50
 		camera.look_at(center)
 		for frame in 4:
 			await RenderingServer.frame_post_draw

@@ -11,6 +11,10 @@ java -cp "$CP" com.example.mmo.game.navigation.NavigationTest maps
 java -cp "$CP" com.example.mmo.game.MovementTest
 java -cp "$CP" com.example.mmo.game.AccountTest
 java -cp "$CP" com.example.mmo.game.InventoryTest
+java -cp "$CP" com.example.mmo.application.CraftingTest
+java -cp "$CP" com.example.mmo.application.QuestTest
+java -cp "$CP" com.example.mmo.persistence.QuestMigrationTest
+java -cp "$CP" com.example.mmo.server.AdminQuestTest
 java -cp "$CP" com.example.mmo.game.AuctionTest
 java -cp "$CP" com.example.mmo.game.TravelTest
 java -cp "$CP" com.example.mmo.game.MonsterTest

@@ -47,7 +47,7 @@ final class Arena {
     }
     private void tell(Session s,String text) { send(s,Map.of("type","notice","text",text)); }
     private boolean available(Session s) {
-        return s!=null && s.expires==0 && !s.transferring && s.match==null && s.hero.hp>0 && s.hero.opponent==0;
+        return s!=null && s.expires==0 && !s.transferring && s.match==null && s.hero.hp>0 && s.hero.opponent==0 && !dispatcher.activeCombat(s);
     }
     private boolean atDesk(Session s) { return available(s) && world.nearService(s.id,SERVICE); }
     private boolean busy(Session s) { return offers.stream().anyMatch(o->o.from==s || o.to==s); }

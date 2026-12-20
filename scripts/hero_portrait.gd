@@ -43,8 +43,19 @@ func _spin(e: InputEvent) -> void:
 		facing += e.relative.x*.015
 		mannequin.rotation.y = facing
 
+func focus_face(close_up: bool) -> void:
+	var cam := preview.get_camera_3d()
+	if close_up:
+		cam.fov = 33
+		cam.look_at_from_position(Vector3(0,2.13,1.96),Vector3(0,1.91,0))
+	else:
+		cam.look_at_from_position(Vector3(0,1.43,4.62),Vector3(0,1.08,0))
+		_frame_weapon()
 
 func dress(worn: Dictionary) -> void:
 	mannequin.apply_inventory(worn)
+	_frame_weapon()
+
+func _frame_weapon() -> void:
 	# Keep long weapons inside the portrait when the character rotates.
-	preview.get_camera_3d().fov = 39 if worn.main_hand[0] in ["scythe","long_spear","trident","great_bow"] else 34
+	preview.get_camera_3d().fov = 39 if mannequin.equipment.main_hand[0] in ["scythe","long_spear","trident","great_bow"] else 34

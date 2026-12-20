@@ -3,6 +3,7 @@ import base64
 import io
 import json
 import struct
+import sys
 from pathlib import Path
 from PIL import Image, ImageFilter
 
@@ -39,5 +40,21 @@ def chart(path):
 
 
 if __name__ == "__main__":
-    charts = {p.stem: chart(p) for p in sorted((ROOT/"server/maps").glob("*.nav"))}
-    (ROOT/"data/minimaps.json").write_text(json.dumps(charts, indent=2)+"\n")
+    registry = ROOT / "data/minimaps.json"
+    charts = json.loads(registry.read_text()) if registry.exists() else {}
+    stale = []
+    for path in sorted((ROOT / "server/maps").glob("*.nav")):
+        # build_dragon_lair_minimap.py owns the illustrated lair and review entries.
+        if path.stem == "dragon_lair" and path.stem in charts:
+            continue
+        generated = chart(path)
+        entry = charts.setdefault(path.stem, {})
+        if any(entry.get(k) != v for k, v in generated.items()):
+            stale.append(path.stem)
+            entry.update(generated)
+    if "--check" in sys.argv:
+        if stale:
+            sys.exit("Stale minimaps: " + ", ".join(stale))
+    elif stale:
+        registry.write_text(json.dumps(charts, indent=2) + "\n")
+        print("Updated minimaps:", ", ".join(stale))

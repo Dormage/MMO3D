@@ -26,13 +26,13 @@ public final class GatheringTest {
             for(String region:maps.keySet()) {
                 var field=new Gathering(world,region,new Random(42));
                 check(field.nodes.stream().map(Gathering.Node::point).distinct().count()==20,"sites "+region);
-                if(region.equals("sobioor")) {
+                if(region.equals("sobioor") || region.equals("town")) {
                     var map=maps.get(region);
                     var paths=new MovementPathfinder(map);
                     int start=map.nearest(map.spawn(),750,500);
                     for(var kind:List.of("wood","ore")) {
                         var pool=field.nodes.stream().filter(n->n.kind.equals(kind)).toList();
-                        check(pool.size()==10 && pool.getFirst().sites.size()==20,kind);
+                        check(pool.size()==10 && pool.getFirst().sites.size()==(region.equals("town")?15:20),kind);
                         for(var site:pool.getFirst().sites)
                             check(!paths.findPath(start,map.surface(site,0),map.size()*4).isEmpty(),"Unreachable "+kind+" "+site);
                     }

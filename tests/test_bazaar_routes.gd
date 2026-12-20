@@ -2,7 +2,9 @@ extends SceneTree
 ## --headless --fixed-fps 60 --script tests/test_bazaar_routes.gd -- --region=desert --temporary-bag
 const SITES := {"court":Vector2(0,-11),"west":Vector2(-24,0),"east":Vector2(24,0),
 	"north":Vector2(0,-26),"fountain":Vector2(-6,18),"market":Vector2(7,22),
-	"gate":Vector2(0,51),"stairs":Vector2(0,65),"camp":Vector2(0,90),"road":Vector2(0,137)}
+	"gate":Vector2(0,51),"stairs":Vector2(0,65),"camp":Vector2(0,90),"road":Vector2(0,137),
+	"dune_west":Vector2(-110,0),"dune_east":Vector2(110,0),
+	"dune_north":Vector2(0,-96),"dune_south":Vector2(80,120)}
 func _initialize() -> void:
 	run.call_deferred()
 
@@ -40,12 +42,12 @@ func run() -> void:
 				failures+=1
 				break
 			var ticks := 0
-			while game.player.is_path_active() and ticks<3600:
+			while game.player.is_path_active() and ticks<7200:
 				await physics_frame
 				ticks+=1
 			var pos: Vector3 = game.player.global_position
 			print("BAZAAR_ROUTE ",key," back=",back," ticks=",ticks," end=",pos," goal=",goal," points=",path.size())
-			if pos.distance_to(goal)>0.75 or ticks>=3600:
+			if pos.distance_to(goal)>0.75 or ticks>=7200:
 				failures+=1
 				game.player.cancel_path()
 				game.debug_teleport(spawn)

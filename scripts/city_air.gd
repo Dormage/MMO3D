@@ -23,17 +23,17 @@ func _ready() -> void:
 	_sound.play()
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 1524
-	for bed in [Vector2(-111,-129),Vector2(-24,88),Vector2(-11,-13.6),Vector2(156,-88)]:
+	for bed in [Vector2(-88.4,-108.4),Vector2(-24,56.2),Vector2(-11,-13.6),Vector2(107.55,-87.04)]:
 		_plant(bed,rng)
 	var sites := [Vector2(0,0),Vector2(-11,-13),Vector2(4,26),Vector2(4,-82),
-		Vector2(-111,-129),Vector2(-24,88),Vector2(156,-88),Vector2(169,-43),
-		Vector2(-160,18),Vector2(42,-167),Vector2(156,93),Vector2(-94,107),
-		Vector2(111,-133),Vector2(146,-161),Vector2(132,-140),Vector2(180,-157)]
+		Vector2(-88.4,-108.4),Vector2(-24,56.2),Vector2(107.55,-87.04),Vector2(114,-43),
+		Vector2(-107.48,18),Vector2(42,-128.2),Vector2(107.55,58.2),Vector2(-81.79,63.8),
+		Vector2(92.01,-110.49),Vector2(104.1,-125.08),Vector2(99.26,-114.13),Vector2(119.18,-122.99)]
 	for site in sites:
 		var y: float = get_parent()._ground_height(site.x,site.y)
 		if not is_finite(y):
 			continue
-		var hot: bool = site.x>80 and site.y< -120
+		var hot: bool = site.x>80 and site.y< -105
 		var center := Vector3(site.x,y+0.38,site.y)
 		var fog := MeshInstance3D.new()
 		var plane := PlaneMesh.new()

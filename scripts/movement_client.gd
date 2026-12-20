@@ -22,6 +22,7 @@ var chat = null
 var arena = null
 var appearances := {}
 const Port := preload("res://scripts/server_port.gd")
+const HeroStyle := preload("res://scripts/hero_style.gd")
 var frames: Array[Dictionary] = []
 var self_id := 0
 var sequence := 0
@@ -58,6 +59,31 @@ var allow_resume := false
 var waiting_for_address := false
 
 # Cleartext connections are for loopback and private IPv4 playtests only.
+const LAST_SERVER := "user://last_server.cfg"
+
+static func _rememberable(url: String) -> bool:
+	# Never persist credentials, tokens or private paths embedded in a URL.
+	if url.begins_with("wss://"):
+		var host := url.trim_prefix("wss://").trim_suffix("/")
+		return not host.is_empty() and not ("@" in host or "/" in host or "?" in host or "#" in host)
+	return not url.is_empty() and server_url(url) == url
+
+static func last_server() -> String:
+	var config := ConfigFile.new()
+	if config.load(LAST_SERVER) == OK:
+		var url = config.get_value("connection","address","")
+		if url is String and _rememberable(url):
+			return url.trim_prefix("ws://")
+	return "127.0.0.1:8088"
+
+static func remember_server(url: String) -> void:
+	if not _rememberable(url):
+		return
+	var config := ConfigFile.new()
+	config.set_value("connection","address",url)
+	if config.save(LAST_SERVER) != OK:
+		push_warning("Could not save the last game server address.")
+
 static func server_url(input: String) -> String:
 	var address := input.strip_edges()
 	if address.begins_with("wss://"):
@@ -185,18 +211,23 @@ func _request(kind: int, body: StreamPeerBuffer) -> bool:
 		last_packet = Time.get_ticks_msec()
 	return busy
 
-func authenticate(user: String, password: String, register: bool) -> bool:
+func authenticate(user: String, password: String, register: bool, choose_first := false) -> bool:
 	var body := StreamPeerBuffer.new()
 	body.big_endian = true
 	_put_text(body, user)
 	_put_text(body, password)
+	if register and choose_first:
+		body.put_u8(1)
 	return _request(5 if register else 1, body)
 
-func create_character(character: String, region: int) -> bool:
+func create_character(character: String, region: int, look := 0) -> bool:
+	if not HeroStyle.valid(look):
+		return false
 	var body := StreamPeerBuffer.new()
 	body.big_endian = true
 	_put_text(body, character)
 	body.put_u8(region)
+	body.put_32(look)
 	return _request(6, body)
 
 func enter_character(id: int, region: int) -> bool:
@@ -243,7 +274,12 @@ func _lobby_response(kind: int, stream: StreamPeerBuffer) -> bool:
 			worn[slot] = [key, tier]
 		if not worn.has("main_hand"):
 			return false
-		heroes.append({"id": id, "name": title, "region": region, "worn": worn})
+		heroes.append({"id": id, "name": title, "region": region, "worn": worn, "look": 0})
+	if count > 0 and stream.get_available_bytes() == count * 4:
+		for hero in heroes:
+			hero.look = stream.get_32()
+			if not HeroStyle.valid(hero.look):
+				return false
 	if stream.get_available_bytes() != 0:
 		return false
 	busy = false
@@ -372,6 +408,9 @@ func _send(kind: int, body := PackedByteArray()) -> bool:
 func _transmit(packet: PackedByteArray) -> bool:
 	return socket.send(packet) == OK
 
+func send_json(kind: int, body: Dictionary) -> bool:
+	return _send(kind, JSON.stringify(body).to_utf8_buffer())
+
 func duel_request(id: int, response := -1) -> void:
 	if not self_id or transferring or travel_sequence >= 0:
 		return
@@ -402,17 +441,15 @@ func inspect_target(victim: int) -> void:
 		if victim < 0 and chat:
 			chat.target(-victim)
 
-func combat_intent(slot: int, victim := 0) -> void:
+func combat_intent(slot: int, victim: Variant = null) -> void:
 	if not self_id or transferring or travel_sequence >= 0:
 		return
 	var body := StreamPeerBuffer.new()
 	body.big_endian = true
 	if slot == 0:
-		body.put_32(victim)
+		body.put_32(0 if victim == null else victim)
 		if _send(0x0401,body.data_array):
 			selection_sequence = sequence
-			if victim < 0 and chat:
-				chat.target(-victim)
 	else:
 		# A key turn and a skill can arrive before the next physics sample.
 		var keys: Vector3 = player.keyboard_heading()
@@ -422,6 +459,9 @@ func combat_intent(slot: int, victim := 0) -> void:
 		body.put_u8(slot)
 		body.put_16(roundi(forward.x*1000))
 		body.put_16(roundi(forward.z*1000))
+		# Targeted skills carry the selection at key-down, including no target.
+		if victim != null:
+			body.put_32(victim)
 		if _send(0x0405,body.data_array):
 			skill_sequence = sequence
 			player.consume_walk_input()
@@ -467,6 +507,10 @@ func _receive(bytes: PackedByteArray) -> bool:
 	var kind := stream.get_u16()
 	if stream.get_u16() != _checksum(bytes.slice(8), kind, seq):
 		return false
+	if kind == 0x8603:
+		if chat:
+			chat.social.receive(Port.integers(JSON.parse_string(bytes.slice(8).get_string_from_utf8())))
+		return true
 	if kind == 0x8602:
 		if arena:
 			arena.receive(Port.integers(JSON.parse_string(bytes.slice(8).get_string_from_utf8())))
@@ -479,6 +523,13 @@ func _receive(bytes: PackedByteArray) -> bool:
 		if not self_id or bytes.size() != 40:
 			return false
 		ticket = bytes.slice(8)
+		return true
+	if kind == 0x8302:
+		if transferring:
+			return true
+		var quests: Variant = Port.integers(JSON.parse_string(bytes.slice(8).get_string_from_utf8()))
+		if primary and quests is Dictionary:
+			state.inventory.remote.receive_quests(quests)
 		return true
 	if kind == 0x8303:
 		var layout: Variant = JSON.parse_string(bytes.slice(8).get_string_from_utf8())
@@ -504,7 +555,7 @@ func _receive(bytes: PackedByteArray) -> bool:
 		return monsters.receive(stream)
 	if kind == ZONE_UPDATE:
 		return _zone(seq,stream)
-	if kind in [0x8201, 0x8203, 0x820f, 0x8214]:
+	if kind in [0x8201, 0x8203, 0x820f, 0x8214, 0x8215]:
 		if transferring:
 			return true
 		var value: Variant = Port.integers(JSON.parse_string(bytes.slice(8).get_string_from_utf8()))
@@ -513,14 +564,22 @@ func _receive(bytes: PackedByteArray) -> bool:
 				return false
 			if chat and value.has("username"):
 				chat.handles[value.id] = value.username
-			appearances[value.id] = state.inventory.catalog.look(value.slots)
+			var look := int(value.get("look",0))
+			if not HeroStyle.valid(look):
+				return false
+			appearances[value.id] = {"worn":state.inventory.catalog.look(value.slots),"look":look}
+			if player and value.id == self_id:
+				player.set_look(look)
 			if peers.has(value.id):
-				peers[value.id].apply_inventory(appearances[value.id])
+				peers[value.id].set_look(look)
+				peers[value.id].apply_inventory(appearances[value.id].worn)
 		elif primary:
 			if kind == 0x8201 and value is Dictionary:
 				state.inventory.remote.receive_inventory(seq,value)
 			elif kind == 0x820f and value is Dictionary:
 				state.inventory.remote.receive_listings(value)
+			elif kind == 0x8215 and value is Dictionary:
+				state.inventory.remote.history_received.emit(value)
 			elif kind == 0x8214 and value is Array:
 				state.inventory.remote.receive_nearby(value)
 			else:
@@ -547,6 +606,8 @@ func _receive(bytes: PackedByteArray) -> bool:
 	if not positions.has(identity) or (not frames.is_empty() and tick <= frames.back().tick):
 		return false
 	if self_id == 0:
+		if player and appearances.has(identity):
+			player.set_look(appearances[identity].look)
 		_entered()
 		if allow_resume:
 			_send(TICKET)
@@ -630,6 +691,8 @@ func _physics_process(delta: float) -> void:
 		if lobby:
 			if primary:
 				state.session_server = endpoint
+				if not OS.get_cmdline_user_args().has("--temporary-bag"):
+					remember_server(endpoint)
 			lobby.server_ready()
 		status.text = ""
 	while socket.get_available_packet_count() > 0:
@@ -651,7 +714,10 @@ func _physics_process(delta: float) -> void:
 	var a := frames[0]
 	var b := frames[mini(1, frames.size() - 1)]
 	var weight := clampf((clock - a.tick) / maxf(1, b.tick - a.tick), 0, 1)
-	moving = a.active or frames.back().active or ack != sequence
+	# After a join or a short stall, an entire approach can fit between two
+	# stationary snapshots. Keep the pending NPC interaction until playback
+	# has consumed the intervening walk, even if the server already arrived.
+	moving = ack != sequence or frames.any(func(frame): return frame.active)
 	for id in peers.keys():
 		if not a.points.has(id):
 			peers[id].queue_free()
@@ -670,6 +736,7 @@ func _physics_process(delta: float) -> void:
 			remote.global_position = pos
 			peers[id] = remote
 			if appearances.has(id):
-				remote.apply_inventory(appearances[id])
+				remote.set_look(appearances[id].look)
+				remote.apply_inventory(appearances[id].worn)
 		var actor: CharacterBody3D = player if id == self_id else peers[id]
 		actor.apply_server_position(pos, delta, a.walkers.has(id) and Time.get_ticks_msec() - last_packet < 750)

@@ -1,4 +1,5 @@
 extends Node3D
+const ItemIcon := preload("res://scripts/item_icon.gd")
 ## Ground models are disposable views keyed by drop entity, never the source of rewards.
 const Catalog := preload("res://scripts/item_catalog.gd")
 var client: Node
@@ -81,7 +82,13 @@ func _create(bundle: Dictionary) -> Node3D:
 		icon.set_meta("inspect_item",best)
 		icon.add_to_group("loot_icons")
 		icon.pixel_size = .41/icon.texture.get_width()
-		icon.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		var badge := ShaderMaterial.new()
+		badge.shader = preload("res://shaders/loot_icon.gdshader")
+		badge.set_shader_parameter("frame",ItemIcon.FRAMES[tier-1])
+		badge.set_shader_parameter("art",icon.texture)
+		badge.set_shader_parameter("tier",tier)
+		badge.set_shader_parameter("tint",color)
+		icon.material_override = badge
 		icon.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
 		icon.position.y = .76
 		root.add_child(icon)

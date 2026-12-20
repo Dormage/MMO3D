@@ -2,7 +2,10 @@ extends SceneTree
 ## --headless --fixed-fps 60 --script tests/test_sobioor_routes.gd -- --region=sobioor --temporary-bag --nopop
 const SITES := {"court":Vector2(-31,22),"scar":Vector2(37,34),
 	"orrery":Vector2(-41.5,-36),"ribs":Vector2(-4,-43),"tombs":Vector2(42,-24),
-	"west_camp":Vector2(-51,-9),"south_gate":Vector2(20,54),"crossroads":Vector2(-4,0)}
+	"west_camp":Vector2(-51,-9),"south_gate":Vector2(20,54),"crossroads":Vector2(-4,0),
+	"north_ford":Vector2(-110,-76),"middle_ford":Vector2(-110,0),"south_ford":Vector2(-110,76),
+	"north_village":Vector2(-41,-94),"east_village":Vector2(92,-72),
+	"sunset_village":Vector2(75,87),"south_village":Vector2(-33,95)}
 
 func _initialize() -> void:
 	run.call_deferred()
@@ -37,12 +40,12 @@ func run() -> void:
 				break
 			game.player.move_along(path)
 			var ticks := 0
-			while game.player.is_path_active() and ticks<3600:
+			while game.player.is_path_active() and ticks<6500:
 				await physics_frame
 				ticks+=1
 			var pos: Vector3 = game.player.global_position
 			print("SOBIOOR_ROUTE ",key," back=",back," ticks=",ticks," end=",pos," snapped=",snapped," points=",path.size())
-			if pos.distance_to(snapped)>0.5 or ticks>=3600:
+			if pos.distance_to(snapped)>0.5 or ticks>=6500:
 				failures+=1
 				break
 	print("SOBIOOR_DONE failures=",failures)

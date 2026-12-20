@@ -72,11 +72,32 @@ static func apply(inv: RefCounted, d: Dictionary, cmd: Dictionary) -> String:
 	if not orders.has(id):
 		return "That order is no longer available."
 	var o: Dictionary = orders[id]
+	if cmd.action == "auction_edit":
+		if not o.mine: return "You can only edit your own orders."
+		if not cmd.get("price") is int or cmd.price < 1 or cmd.price > MAX_PRICE: return "Invalid price."
+		if not cmd.get("count") is int or cmd.count < 1 or cmd.count > limit(o.key): return "Invalid quantity."
+		if cmd.count == o.count and cmd.price == o.price: return "Change the price or quantity."
+		var replacement := o.duplicate()
+		if o.sell:
+			var delta: int = cmd.count-o.count
+			if delta>0 and not _take(d,o,delta): return "Missing required items."
+			if delta<0 and not inv._store(d.slots,inv._mint(d,o.key,o.tier,-delta)): return "Make room in your bag."
+		else:
+			var delta: int = cmd.price*cmd.count-o.price*o.count
+			if delta>d.gold: return "Not enough gold to reserve this bid."
+			d.gold -= delta
+		orders.erase(id)
+		replacement.price = cmd.price
+		replacement.count = cmd.count
+		return _place(inv,d,replacement)
 	if cmd.action == "auction_cancel":
 		if not o.mine:
 			return "You can only cancel your own orders."
 		if o.sell:
 			var item := {"uid":o.uid,"key":o.key,"tier":o.tier,"count":o.count,"definition":o.definition}
+			for field in ["instanceId","craftedBy"]:
+				if o.has(field):
+					item[field] = o[field]
 			if not inv._store(d.slots,item):
 				return "Free bag space before cancelling this sale."
 		else:
@@ -127,27 +148,30 @@ static func _create(inv: RefCounted, d: Dictionary, cmd: Dictionary) -> String:
 		if d.gold < held:
 			return "Not enough carried gold to reserve this bid."
 		d.gold -= held
+	return _place(inv,d,order)
+
+static func _place(inv: RefCounted,d: Dictionary,order: Dictionary) -> String:
 	# Match at resting prices, best price first, then oldest ID. Reserve only the remainder.
 	var orders: Dictionary = d.auction.orders
 	var matches := []
 	for id in orders:
 		var o: Dictionary = orders[id]
-		if o.mine or o.key != cmd.key or o.tier != cmd.tier or o.sell == cmd.sell:
+		if o.mine or o.key != order.key or o.tier != order.tier or o.sell == order.sell:
 			continue
-		if (cmd.sell and o.price >= cmd.price) or (not cmd.sell and o.price <= cmd.price):
+		if (order.sell and o.price >= order.price) or (not order.sell and o.price <= order.price):
 			matches.append(id)
 	matches.sort_custom(func(a,b):
 		if orders[a].price == orders[b].price:
 			return a < b
-		return orders[a].price > orders[b].price if cmd.sell else orders[a].price < orders[b].price)
+		return orders[a].price > orders[b].price if order.sell else orders[a].price < orders[b].price)
 	for id in matches:
 		var other: Dictionary = orders[id]
 		var qty := mini(order.count,other.count)
-		if cmd.sell:
+		if order.sell:
 			d.gold += qty*other.price
 		else:
-			d.gold += qty*(cmd.price-other.price)
-			if not inv._store(d.slots,inv._mint(d,cmd.key,cmd.tier,qty)):
+			d.gold += qty*(order.price-other.price)
+			if not inv._store(d.slots,inv._mint(d,order.key,order.tier,qty)):
 				return "Make room in your bag."
 		order.count -= qty
 		_reduce(orders,id,qty)

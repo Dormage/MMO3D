@@ -141,7 +141,7 @@ static func _bake_structure(mi: MeshInstance3D) -> void:
 	mi.set_meta(&"cinder_masonry",importer.get_mesh())
 
 
-# The 410 m surface otherwise draws even its furthest hills in the close
+# The 250 m surface otherwise draws even its furthest hills in the close
 # player and cutaway cameras. Split by whole triangle and copy both sides
 # of a seam exactly, without simplifying or reordering the collision source.
 class GroundTile:

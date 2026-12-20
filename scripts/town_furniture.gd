@@ -17,15 +17,17 @@ func build(parent: Node3D, id: int) -> StaticBody3D:
 	body.name = "BlackMarketVendor" if counter else "CraftingBench"
 	parent.add_child(body)
 	body.collision_layer = 2
-	body.global_position = Vector3(-3.75,0,6.45) if counter else Vector3(5.25,0,9.25)
-	body.rotation.y = 1.15 if counter else -1.35
+	# The trader and guide greet arrivals. Crafts share the western forge
+	# lane, the bank backs onto the long hall and auctions face the east well.
+	body.global_position = Vector3(-3.75,0,6.45) if counter else Vector3(-22.75,0,4.25)
+	body.rotation.y = 1.15 if counter else PI/2
 	if id == Goods.BANKER:
 		body.name = "Banker"
-		body.global_position = Vector3(-1.85,0,10.95)
-		body.rotation.y = 2.67
+		body.global_position = Vector3(-13.25,0,-8.55)
+		body.rotation.y = PI
 	elif id == Goods.AUCTIONEER:
 		body.name = "Auctioneer"
-		body.global_position = Vector3(7.05,0,3.35)
+		body.global_position = Vector3(32.25,0,4.25)
 		body.rotation.y = -1.02
 	elif id == Goods.GUIDE:
 		body.name = "NewbieGuide"
@@ -33,19 +35,19 @@ func build(parent: Node3D, id: int) -> StaticBody3D:
 		body.rotation.y = .87
 	elif id == Goods.HUNTER:
 		body.name = "Hunter"
-		body.global_position = Vector3(2.15,0,11.75)
-		body.rotation.y = -2.91
+		body.global_position = Vector3(-29.25,0,1.25)
+		body.rotation.y = 2.0
 	elif id == Goods.SMITH:
 		body.name = "Blacksmith"
-		body.global_position = Vector3(-6.9,0,10.6)
-		body.rotation.y = 2.26
+		body.global_position = Vector3(-22.75,0,8.75)
+		body.rotation.y = PI/2
 	elif id == Goods.PORTAL:
 		body.name = "Teleporter"
 		body.global_position = Vector3(5.85,0,12.85)
 		body.rotation.y = -2.35
 	if id == Goods.ARENA:
 		body.name = "Varric"
-		body.global_position = Vector3(3.55,0,7.25)
+		body.global_position = Vector3(36.75,0,5.25)
 		body.rotation.y = -PI/2
 	var extractor := id >= Goods.EXTRACTOR and id < Goods.ARENA
 	var smelter := id >= Goods.SMELTER and id < Goods.EXTRACTOR
@@ -61,7 +63,8 @@ func build(parent: Node3D, id: int) -> StaticBody3D:
 			body.rotation.y = PI/2
 		else:
 			body.name = "Sawmill%d" % level
-			body.global_position = Vector3(-3.55-3.85*(level-1),0,14.06)
+			# Leave the approach to the western farm alley between mills II and III.
+			body.global_position = Vector3([-3.55,-7.4,-13.1][level-1],0,14.06)
 			body.rotation.y = PI
 	var hit := CollisionShape3D.new()
 	var shape := BoxShape3D.new()
@@ -100,7 +103,9 @@ func build(parent: Node3D, id: int) -> StaticBody3D:
 	elif id == Goods.SMITH:
 		_smith()
 	elif id == Goods.GUIDE:
-		_character("anne",1.13,.05,0.)
+		var guide := preload("res://scripts/townsfolk.gd").create("elara")
+		body.add_child(guide)
+		guide.name = "Elara"
 	elif id == Goods.HUNTER:
 		_character("hooded_adventurer",1.04,.004,0.)
 		_piece(Vector3(.54,.44,.12),Vector3(.32,.88,.32),DARK,true)

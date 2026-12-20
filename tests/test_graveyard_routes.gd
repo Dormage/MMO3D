@@ -2,7 +2,9 @@ extends SceneTree
 ## --headless --fixed-fps 60 --script tests/test_graveyard_routes.gd -- --region=graveyard --temporary-bag --nopop
 const SITES := {"chapel":Vector2(-27,-22),"crowned_skull":Vector2(43,-26),
 	"crypt":Vector2(60,-1),"pond":Vector2(-33,23),"bridge":Vector2(118,-8),
-	"north_gate":Vector2(0,-107),"south":Vector2(29,63)}
+	"north_gate":Vector2(0,-107),"south":Vector2(29,63),
+	"west_moor":Vector2(-110,0),"east_bank":Vector2(121,-8),
+	"north_hill":Vector2(-85,-113),"south_moor":Vector2(29,115)}
 
 func _initialize() -> void:
 	run.call_deferred()
@@ -31,12 +33,12 @@ func run() -> void:
 				break
 			game.player.move_along(path)
 			var ticks := 0
-			while game.player.is_path_active() and ticks<3600:
+			while game.player.is_path_active() and ticks<6000:
 				await physics_frame
 				ticks+=1
 			var pos: Vector3 = game.player.global_position
 			print("GY_ROUTE ",key," back=",back," ticks=",ticks," end=",pos," goal=",goal," points=",path.size())
-			if pos.distance_to(goal)>0.75 or ticks>=3600:
+			if pos.distance_to(goal)>0.75 or ticks>=6000:
 				failures+=1
 				break
 	print("GY_DONE failures=",failures)

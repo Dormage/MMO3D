@@ -1,9 +1,10 @@
 extends SceneTree
 ## --headless --fixed-fps 60 --script tests/test_ruins_routes.gd -- --region=ruins2 --temporary-bag
-const SITES := {"south":Vector2(4,34),"west":Vector2(-78,-27),"east":Vector2(86,-20),
-	"north":Vector2(4,-90),"shrine":Vector2(-24,81),"hidden":Vector2(-111,-121),
-	"west_tower":Vector2(-150,18),"east_tower":Vector2(146,93),"north_tower":Vector2(42,-157),
-	"cemetery":Vector2(169,-36),"burial_ground":Vector2(169,-51),"rift":Vector2(111,-133)}
+const SITES := {"south":Vector2(4,34),"west":Vector2(-75.56,-27),"east":Vector2(83.38,-20),
+	"north":Vector2(4,-88.08),"shrine":Vector2(-24,53.4),"hidden":Vector2(-88.4,-104.24),
+	"west_tower":Vector2(-103.59,18),"east_tower":Vector2(104.1,58.2),"north_tower":Vector2(42,-122.99),
+	"cemetery":Vector2(114,-36),"burial_ground":Vector2(114,-51),"rift":Vector2(92.01,-110.49),
+	"northwest_summit":Vector2(-61,-80)}
 
 func _initialize() -> void:
 	run.call_deferred()

@@ -6,10 +6,12 @@ const Goods := preload("res://scripts/town_goods.gd")
 var stations := {}
 const Catalog := preload("res://scripts/item_catalog.gd")
 const Gear := preload("res://scripts/equipment.gd")
+var region := ""
 const BOSSES := {
-	"prismarch":["prism_shard","hollow_moon_ring",4,45],
-	"azure_dragon":["azure_scale","stormglass_amulet",5,70],
-	"eclipse_seraph":["solar_thread","sunward_amulet",6,120]
+	"prismarch":["prism_shard",4,45], "azure_dragon":["azure_scale",5,70],
+	"eclipse_seraph":["solar_thread",6,120], "vorrakh":["solar_thread",6,155],
+	"kharoz":["solar_thread",6,155], "ossivar":["",0,160], "veyl":["",0,235],
+	"rimefang":["",0,5], "vesperion":["",0,5], "black_dragon":["",0,5]
 }
 const START := [
 	["round_shield",2],["great_bow",3],["scythe",5],["longsword",2],
@@ -196,9 +198,15 @@ func defeat(species: String, pos: Vector3) -> int:
 	var gold := 5
 	if species in BOSSES:
 		var reward: Array = BOSSES[species]
-		gold = reward[3]
-		items.append(_mint(state,reward[0],reward[2]))
-		items.append(_mint(state,reward[1],reward[2]))
+		gold = reward[2]
+		if reward[0] != "":
+			items.append(_mint(state,reward[0],reward[1]))
+		if not state.get("market_pool", []).is_empty():
+			var d := state.duplicate(true)
+			var gear: Dictionary = d.market_pool.pop_at(randi_range(0, d.market_pool.size()-1))
+			if _save(d):
+				state = d
+				items.append(gear)
 	elif species == "forest_wolf":
 		if randf() < .70:
 			items.append(_mint(state,"straight_guard",1,randi_range(1,2)))
@@ -248,7 +256,7 @@ func request(cmd: Dictionary) -> String:
 		var updated := state.duplicate(true)
 		var reason := Quests.apply(self,updated,cmd)
 		return reason if reason else _commit(updated)
-	if cmd.action in ["auction_fill","auction_create","auction_cancel"]:
+	if cmd.action in ["auction_fill","auction_create","auction_edit","auction_cancel"]:
 		if not stations.has(Goods.AUCTIONEER) or not is_instance_valid(player) or player.defeated:
 			return "Auction House unavailable."
 		if player.global_position.distance_to(stations[Goods.AUCTIONEER]) > Goods.REACH:
@@ -337,6 +345,22 @@ func _refine(station: int, recipe: Dictionary) -> String:
 			return "Make room in your bag."
 	return _commit(d)
 
+# Offline saves have their own stock. Online offers always come from the server.
+func local_offer(item: Dictionary) -> int:
+	if region != "ruins2" or not item.has("instanceId"):
+		return Goods.value(item)
+	var group := "armor"
+	match catalog.rows[item.key].slot:
+		"main_hand": group = "weapon"
+		"neck","ring","back": group = "accessory"
+	var rules: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/black_market.json"))
+	var rule: Dictionary = rules[group+str(item.tier)]
+	var stock := 0
+	for other in state.get("market_pool", []):
+		if other.key == item.key and other.tier == item.tier:
+			stock += 1
+	return maxi(int(rule.min_price),int(rule.base_price*0.5*pow(rule.oversupply_decay,stock)))
+
 func _trade(cmd: Dictionary) -> String:
 	var smith: bool = cmd.get("station") == Goods.SMITH
 	var station := Goods.MARKET if cmd.action in ["buy","sell"] else Goods.BENCH
@@ -354,7 +378,13 @@ func _trade(cmd: Dictionary) -> String:
 		if not _bag(src) or not d.slots.has(src) or d.slots[src].uid != cmd.get("uid"):
 			return "Choose an item from your bag."
 		var item: Dictionary = d.slots[src]
-		d.gold += Goods.value(item)
+		if not smith and region == "ruins2" and item.has("instanceId"):
+			if not d.has("market_pool"):
+				d.market_pool = []
+			d.market_pool.append(item.duplicate(true))
+			d.gold += local_offer(item)
+		else:
+			d.gold += Goods.value(item)
 		item.count -= 1
 		if not item.count:
 			d.slots.erase(src)
@@ -370,6 +400,9 @@ func _trade(cmd: Dictionary) -> String:
 		elif not Goods.consume(d.slots,offer.cost):
 			return "Missing materials."
 		var product := _mint(d,offer.key,offer.tier)
+		if cmd.action == "craft":
+			product.craftedBy = "You"
+			product.instanceId = "offline-"+str(product.uid)
 		var dest: String = cmd.get("dest","") if smith else ""
 		if dest == "":
 			if not _store(d.slots,product):

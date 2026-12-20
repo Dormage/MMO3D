@@ -1,5 +1,5 @@
 extends SceneTree
-## Use a dedicated test database. Run with -- --online in Walled Town.
+## Use a dedicated test database. Run with -- --online in First City.
 var username := "Bag" + str(randi())
 var password := str(randi()) + str(randi())
 

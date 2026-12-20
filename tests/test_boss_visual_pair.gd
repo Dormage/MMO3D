@@ -1,5 +1,28 @@
 extends "res://tests/test_online_boss.gd"
 ## Run alongside BossVisualEncounter with --region, --fight and optional --observer.
+var id := 0
+var stop := 0
+
+func record_frame(snapshot: Dictionary) -> void:
+	if not id:
+		for key in first.monsters.actors:
+			if first.monsters.actors[key].species==subject:
+				id=key
+				break
+	if not id: return
+	for ev in snapshot.events:
+		if ev[1]==id and ev[0] in ["monster_impact","frost_wave","hurt","swing"]:
+			print("EVENT ",JSON.stringify(ev))
+		if ev[0]=="death" and ev[2]==id: stop=snapshot.tick+75
+
+var times := []
+var begin := 0
+func collect() -> void:
+	var now := Time.get_ticks_usec()
+	if begin>0:
+		times.append(now-begin)
+	begin=now
+
 func run() -> void:
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--fight="):
@@ -13,20 +36,15 @@ func run() -> void:
 	if not await login(first,subject+str(slot)):
 		return fail("Login "+subject)
 	battle = game.combat
-	var id := 0
+	battle.frame_applied.connect(record_frame)
 	var last := -1
 	var retry := 0
 	var opened := 0
 	var impact_seen := {}
-	var stop := 0
 	var gate := 0
 	var last_state := ""
 	for i in 5500:
 		await physics_frame
-		if not id:
-			for key in first.monsters.actors:
-				if first.monsters.actors[key].species==subject:
-					id=key
 		var frame: Dictionary = battle.last_frame
 		if not id or frame.is_empty() or first.peers.is_empty():
 			continue
@@ -39,13 +57,10 @@ func run() -> void:
 		if not opened and mob.global_position.distance_to(game.player.global_position)<11:
 			opened=frame.tick
 			print("NEAR ",opened)
+			if DisplayServer.get_name() != "headless": process_frame.connect(collect)
 		if not opened: continue
 		if last!=frame.tick:
 			last=frame.tick
-			for ev in frame.events:
-				if ev[1]==id and ev[0] in ["monster_impact","frost_wave","hurt","swing"]:
-					print("EVENT ",JSON.stringify(ev))
-				if ev[0]=="death" and ev[2]==id: stop=last+75
 			var state := ""
 			if mob.strike and mob.strike.sealed:
 				state="ward"
@@ -101,6 +116,10 @@ func run() -> void:
 				print("POSE ",JSON.stringify([fx.start,fx.impact,first.clock,role,hit,mob._player.current_animation,mob._player.current_animation_position,count,mob.global_position.x,mob.global_position.z]))
 		if (stop and last>=stop) or last>opened+6900:
 			break
+	if not times.is_empty():
+		process_frame.disconnect(collect)
+		times.sort()
+		print("COMBAT_FPS ",subject," ",1e6*times.size()/times.reduce(func(a,b):return a+b)," p95 ms ",times[int(times.size()*.95)]/1000.)
 	print("DONE ",subject," ",impact_seen)
 	first.socket.close()
 	for audio in root.find_children("*","AudioStreamPlayer",true,false):

@@ -10,7 +10,7 @@ void vertex() {
 	VERTEX.y += 0.018*sin(w.x*2.7+TIME*1.6)+0.011*cos(w.z*3.1-TIME);
 }
 void fragment() {
-	if (max(abs(w.x),abs(w.z)) > 48.05) discard;
+	if (max(abs(w.x),abs(w.z)) > 125.05) discard;
 	vec4 view = INV_PROJECTION_MATRIX*vec4(depth_to_ndc(SCREEN_UV,texture(depth_tex,SCREEN_UV).r),1.0);
 	float depth = max(0.0,VERTEX.z-view.z/view.w);
 	vec2 uv = w.xz;

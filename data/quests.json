@@ -1,0 +1,459 @@
+{
+  "schema": 1,
+  "revision": 2,
+  "quests": {
+    "wolf_pelts_for_hunter": {
+      "title": "Weapon Frames for the Hunter",
+      "summary": "Bring the Hunter five straight guards.",
+      "active": true,
+      "giver": {
+        "region": "town",
+        "npc": 106
+      },
+      "turnin": {
+        "region": "town",
+        "npc": 106
+      },
+      "requires": [
+        "joining_the_world"
+      ],
+      "ordered": false,
+      "objectives": [
+        {
+          "id": "guards",
+          "type": "collect",
+          "label": "Bring 5 straight guards",
+          "item": "straight_guard",
+          "count": 5,
+          "consume": true
+        }
+      ],
+      "rewards": {
+        "gold": 25,
+        "items": [
+          {
+            "key": "razor_fang",
+            "tier": 1,
+            "count": 1
+          }
+        ]
+      },
+      "dialogue": {
+        "offer": {
+          "text": "The creatures near town are carrying useful weapon-frame parts. Bring me 5 straight guards."
+        },
+        "progress": {
+          "text": "You still need more straight guards. Forest Wolves on Floating Island carry them, and the Black Market sells them."
+        },
+        "turnin": {
+          "text": "Good work. These parts will help outfit the town."
+        },
+        "done": {
+          "text": "Now if you will excuse me, I have a town to outfit."
+        }
+      }
+    },
+    "joining_the_world": {
+      "title": "Joining the World",
+      "summary": "Meet Elara, the Newbie Guide in First City.",
+      "active": true,
+      "giver": {
+        "region": "town",
+        "npc": 105
+      },
+      "turnin": {
+        "region": "town",
+        "npc": 105
+      },
+      "requires": [],
+      "ordered": false,
+      "objectives": [
+        {
+          "id": "arrival",
+          "type": "talk",
+          "label": "Arrive in the world",
+          "to": {
+            "region": "town",
+            "npc": 105
+          }
+        }
+      ],
+      "rewards": {
+        "gold": 10,
+        "items": []
+      },
+      "dialogue": {
+        "offer": {
+          "text": "Welcome, traveller! Come sign the town roll."
+        },
+        "progress": {
+          "text": "One signature and you’re in."
+        },
+        "turnin": {
+          "text": "Welcome! I’m Elara. Here’s ten gold for your first day. Open I for your gear and Q for your quests."
+        },
+        "done": {
+          "text": "Take either gate, then head north to Jernej’s hives. Green means work, blue means underway, gold means payday!"
+        }
+      }
+    },
+    "first_savings": {
+      "title": "A Little Set Aside",
+      "summary": "Meet the banker on the north side of the long hall, between the two guards.",
+      "active": true,
+      "giver": {
+        "region": "town",
+        "npc": 105
+      },
+      "turnin": {
+        "region": "town",
+        "npc": 103
+      },
+      "requires": [
+        "joining_the_world"
+      ],
+      "ordered": false,
+      "objectives": [
+        {
+          "id": "ask103",
+          "type": "talk",
+          "label": "Visit the banker",
+          "to": {
+            "region": "town",
+            "npc": 103
+          },
+          "dialogue": {
+            "text": "Your first vault is free. Choose bank services to deposit gold or spare gear. Come back for it anytime."
+          }
+        }
+      ],
+      "rewards": {
+        "gold": 5,
+        "items": []
+      },
+      "dialogue": {
+        "offer": {
+          "text": "Heavy pockets? Take my introduction to the banker. Look northwest of the square, between two guards."
+        },
+        "progress": {
+          "text": "Go around the long hall by the west well. The banker’s on the north side."
+        },
+        "turnin": {
+          "text": "Elara sent you? Here’s five gold to start your savings."
+        },
+        "done": {
+          "text": "Pick other services to open your vault."
+        }
+      }
+    },
+    "bee_venom": {
+      "title": "A Sting in the Plan",
+      "summary": "Find Blaž Sparks just north of the smelters. Finish Bottled Thunder, carry the extractor for ten bee kills, then return it to Jernej.",
+      "active": true,
+      "giver": {
+        "region": "town",
+        "npc": 1009
+      },
+      "turnin": {
+        "region": "town",
+        "npc": 1009
+      },
+      "requires": [
+        "joining_the_world"
+      ],
+      "ordered": true,
+      "objectives": [
+        {
+          "id": "device",
+          "type": "quest",
+          "label": "Help Blaž build the extractor",
+          "quest": "bottled_thunder"
+        },
+        {
+          "id": "extractor",
+          "type": "collect",
+          "label": "Carry the Venom Extractor",
+          "item": "venom_extractor",
+          "count": 1,
+          "consume": true
+        },
+        {
+          "id": "bees",
+          "type": "kill",
+          "label": "Extract venom from bees",
+          "monster": "bee",
+          "count": 10
+        }
+      ],
+      "rewards": {
+        "gold": 45,
+        "items": []
+      },
+      "dialogue": {
+        "offer": {
+          "text": "A spark draws out the venom. Trouble is, I keep setting my gloves on fire. Ask Blaž Sparks by the town smelters for an extractor."
+        },
+        "progress": {
+          "text": "Blaž knows electricity. Keep his extractor in your bag and defeat ten bees. Bring it back full."
+        },
+        "turnin": {
+          "text": "Ten samples! And both your eyebrows! I’m impressed."
+        },
+        "done": {
+          "text": "One drop per vial. I learned that the itchy way."
+        }
+      }
+    },
+    "bottled_thunder": {
+      "title": "Bottled Thunder",
+      "summary": "Equip a pickaxe, mine three iron ore and pick them up. Bring them to Blaž in town.",
+      "active": true,
+      "giver": {
+        "region": "town",
+        "npc": 1014
+      },
+      "turnin": {
+        "region": "town",
+        "npc": 1014
+      },
+      "requires": [
+        "joining_the_world"
+      ],
+      "ordered": false,
+      "objectives": [
+        {
+          "id": "gather",
+          "type": "gather",
+          "label": "Harvest 3 ore",
+          "resource": "ore",
+          "count": 3
+        },
+        {
+          "id": "bring",
+          "type": "collect",
+          "label": "Bring 3 ore",
+          "item": "ore",
+          "count": 3,
+          "consume": true
+        }
+      ],
+      "rewards": {
+        "gold": 15,
+        "items": [
+          {
+            "key": "venom_extractor",
+            "tier": 1,
+            "count": 1
+          }
+        ]
+      },
+      "dialogue": {
+        "offer": {
+          "text": "Jernej wants lightning in a jar? Easy. Mine me three iron ore for the contacts."
+        },
+        "progress": {
+          "text": "Equip your pickaxe in I. Click a vein, then pick up the ore. I need three."
+        },
+        "turnin": {
+          "text": "Contacts fitted. One spark per sting. Keep the extractor in your bag while you fight ten bees."
+        },
+        "done": {
+          "text": "If it starts humming, that’s normal. If it sings, run."
+        }
+      }
+    },
+    "crag_pass": {
+      "title": "Room to Climb",
+      "summary": "Defeat three adult bears near Bram’s northwest crag. Leave the cubs alone.",
+      "active": true,
+      "giver": {
+        "region": "town",
+        "npc": 1008
+      },
+      "turnin": {
+        "region": "town",
+        "npc": 1008
+      },
+      "requires": [
+        "joining_the_world"
+      ],
+      "ordered": false,
+      "objectives": [
+        {
+          "id": "bears",
+          "type": "kill",
+          "label": "Defeat adult bears",
+          "monster": "bear",
+          "count": 3
+        }
+      ],
+      "rewards": {
+        "gold": 35,
+        "items": []
+      },
+      "dialogue": {
+        "offer": {
+          "text": "I can climb that face blindfolded. Getting past the bears is another story. Clear three adults. Spare the cubs."
+        },
+        "progress": {
+          "text": "Equip a weapon, select an adult bear and attack. Pick up its Knowledge Essence for refining."
+        },
+        "turnin": {
+          "text": "Clear all the way up! Hold my rope a second, would you?"
+        },
+        "done": {
+          "text": "The trick is looking up. Always up."
+        }
+      }
+    },
+    "sawmill_logs": {
+      "title": "A Mill Gone Quiet",
+      "summary": "Cut twenty logs and deliver them to Berto at the southeast sawmill.",
+      "active": true,
+      "giver": {
+        "region": "town",
+        "npc": 1012
+      },
+      "turnin": {
+        "region": "town",
+        "npc": 1013
+      },
+      "requires": [
+        "joining_the_world"
+      ],
+      "ordered": false,
+      "objectives": [
+        {
+          "id": "gather",
+          "type": "gather",
+          "label": "Harvest 20 wood",
+          "resource": "wood",
+          "count": 20
+        },
+        {
+          "id": "bring",
+          "type": "collect",
+          "label": "Bring 20 wood log",
+          "item": "wood_log",
+          "count": 20,
+          "consume": true
+        }
+      ],
+      "rewards": {
+        "gold": 30,
+        "items": []
+      },
+      "dialogue": {
+        "offer": {
+          "text": "Listen. Hear that? Silence. Awful sound for a sawmill. Cut twenty logs and bring them to Berto."
+        },
+        "progress": {
+          "text": "Equip a woodcutting axe, click a marked tree and collect the logs. Berto’s taking deliveries."
+        },
+        "turnin": {
+          "text": "Twenty logs! Silvan can stop sawing the same plank now."
+        },
+        "done": {
+          "text": "That first board’s going to be a lunch table."
+        }
+      }
+    },
+    "tommy_meaning": {
+      "title": "Help Tommy find meaning",
+      "summary": "Ask five locals about their work. Return to Tommy west of the gate.",
+      "active": true,
+      "giver": {
+        "region": "town",
+        "npc": 1010
+      },
+      "turnin": {
+        "region": "town",
+        "npc": 1010
+      },
+      "requires": [
+        "joining_the_world"
+      ],
+      "ordered": false,
+      "objectives": [
+        {
+          "id": "ask1014",
+          "type": "talk",
+          "label": "Ask Blaž in town",
+          "to": {
+            "region": "town",
+            "npc": 1014
+          },
+          "dialogue": {
+            "text": "Tell him to catch thunder. Start with one lamp. When it lights up, he’ll want to know why."
+          }
+        },
+        {
+          "id": "ask1009",
+          "type": "talk",
+          "label": "Ask Jernej at the northern hives",
+          "to": {
+            "region": "town",
+            "npc": 1009
+          },
+          "dialogue": {
+            "text": "Give him a veil and ten minutes with a hive. Even the lazy bees have jobs."
+          }
+        },
+        {
+          "id": "ask1011",
+          "type": "talk",
+          "label": "Ask Stefan at the western camp",
+          "to": {
+            "region": "town",
+            "npc": 1011
+          },
+          "dialogue": {
+            "text": "Crikey, a whole world walks past his tree! Tell him to sketch the first animal he sees."
+          }
+        },
+        {
+          "id": "ask1012",
+          "type": "talk",
+          "label": "Ask Silvan at the sawmill",
+          "to": {
+            "region": "town",
+            "npc": 1012
+          },
+          "dialogue": {
+            "text": "He likes puzzles? Ask him how to get six straight boards out of a crooked log."
+          }
+        },
+        {
+          "id": "ask1013",
+          "type": "talk",
+          "label": "Ask Berto at the sawmill",
+          "to": {
+            "region": "town",
+            "npc": 1013
+          },
+          "dialogue": {
+            "text": "Give him an axe. A log won’t split just because he’s thought about it very cleverly."
+          }
+        }
+      ],
+      "rewards": {
+        "gold": 40,
+        "items": []
+      },
+      "dialogue": {
+        "offer": {
+          "text": "I’m clever. I’d finish a book if I found one worth opening. What should I do with my life? Ask around for me?"
+        },
+        "progress": {
+          "text": "Thunder, bees, animals, timber… Ask all five. I’ll keep this tree company."
+        },
+        "turnin": {
+          "text": "Sketch the animals? I already know which squirrel steals my lunch. I’ll start with him. Got a pencil?"
+        },
+        "done": {
+          "text": "Page six. He’s got two accomplices."
+        }
+      }
+    }
+  }
+}

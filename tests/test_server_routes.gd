@@ -15,7 +15,7 @@ func run() -> void:
 	var region: String = game.nav.cache_id
 	var lines := FileAccess.get_file_as_string("res://server/build/"+region+".routes").split("\n",false)
 	var failures := 0
-	if lines.size()!=(24 if region=="town" else 22):
+	if lines.size()!=(66 if region=="town" else 22):
 		push_error("Missing Java routes")
 		quit(1)
 		return

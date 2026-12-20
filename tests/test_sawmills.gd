@@ -20,16 +20,15 @@ func run() -> void:
 	current_scene = game
 	for i in 300:
 		await physics_frame
-		if game.links_ready and game.equipment_panel:
+		if game.links_ready and game.equipment_panel and NavigationServer3D.map_get_iteration_id(game.nav.map_rid())>0:
 			break
+		OS.delay_msec(3)
 	var town = game.town_services
 	await workshop(game,town.mill,Goods.SAWMILL)
 	await workshop(game,town.smelter,Goods.FURNACE)
 	await workshop(game,town.extractor,Goods.ESSENCE)
 	print("REFINING failures=",failures)
-	unload_current_scene()
-	await process_frame
-	quit(1 if failures else 0)
+	root.get_node("GameAudio").shutdown(1 if failures else 0)
 
 func workshop(game, panel, recipe: Dictionary) -> void:
 	var town = game.town_services

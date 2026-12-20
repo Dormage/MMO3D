@@ -23,14 +23,14 @@ The launchers use the downloaded Linux binary in `~/Downloads`, then `godot` on 
 
 Run `./server/run.sh --online` from the MMO3D2 root. Wait for the WebSocket startup message, then launch one or more game windows in separate terminals.
 
-The server also starts a loopback-only dashboard and prints its URL in the server log. Open the reported `http://localhost:9090/admin` link to review event performance, online players, character records, saved inventory, equipment, quest flags and live monster locations. The dashboard can create test accounts, grant items, adjust gold and edit item-tier names and stats in `data/equipment.json`. Inventory changes are persisted and appear in the action log and gold ledger. Item catalog edits take effect on the server immediately. Restart game clients to reload item names and stat text from their local data file. If port 9090 is already in use, the dashboard chooses the next available port through 9100. Set `-Dmmo.dashboard.port=9090` to choose another starting port.
+The server also starts a loopback-only dashboard and prints its URL in the server log. Open the reported `http://localhost:9090/admin` link to review event performance, online players, character records, saved inventory, equipment, quest states and live monster locations. The dashboard can create test accounts, grant items, adjust gold and edit item-tier names and stats in `data/equipment.json`. Inventory changes are persisted and appear in the action log and gold ledger. Item catalog edits take effect on the server immediately. Restart game clients to reload item names and stat text from their local data file. If port 9090 is already in use, the dashboard chooses the next available port through 9100. Set `-Dmmo.dashboard.port=9090` to choose another starting port.
 
 ```sh
 ./run_game.sh --online
 ./run_game.sh --online --region=wetlands
 ```
 
-Choose **Create account** on first use. Account and character names accept 3–24 ASCII letters, numbers or underscores. Use a separate test password for local play. New accounts start with a character named after the account in Walled Town. Select a character and press **Enter world**, or create another in Walled Town or Living Wetlands. There are eight slots per account. A character can have only one active session. Use **Sign out** to return to login.
+Choose **Create account** on first use. Account and character names accept 3–24 ASCII letters, numbers or underscores. Use a separate test password for local play. New accounts start with a character named after the account in First City. Select a character and press **Enter world**, or create another in First City or Living Wetlands. There are eight slots per account. A character can have only one active session. Use **Sign out** to return to login.
 
 The selected character determines the region and saved position. The launch flag only selects the initial scene and preferred region for creation. Selecting a character in another region transfers the open connection across the scene reload. For multiplayer testing, enter with two different characters in the same region. Click to move, use WASD for short directional requests or Escape to stop. Launch without flags for local gameplay.
 
@@ -56,15 +56,23 @@ The server creates `server/data/mmo3d.sqlite` separately from the legacy databas
 
 The first online entry seeds a separate 28-slot bag for each character, including a main hand, starter equipment and crafting materials. Open the inventory with **I**. Drag items to move, swap, merge or equip them. Right-click for quick actions. Split stacks through the inventory and recover nearby drops with **L**. A main hand must remain equipped. Two-handed replacements return the shield to the bag or fail if there is no space.
 
-The server checks the authenticated character, revision, item instance, compatible slot and capacity before committing. A single conditional SQLite update to `character_inventory` covers the bag, worn gear, vault, balances, quest state and private drops. Changes are acknowledged after commit. Drops remain recoverable for 90 seconds across reconnects and require proximity on the same navigable surface. Server-side station checks use exported service positions.
+The server checks the authenticated character, revision, item instance, compatible slot and capacity before committing. A single conditional SQLite update to `character_inventory` covers the bag, worn gear, vault, balances and private drops. Quest states live in `character_quests`; turn-in updates the inventory and quest row in one transaction. Changes are acknowledged after commit. Drops remain recoverable for 90 seconds across reconnects and require proximity on the same navigable surface. Server-side station checks use exported service positions.
 
-The bank, blacksmith, Black Market, crafting, refining and Hunter turn-in use the same transaction boundary. Monster rewards use private, persistent ground drops with a 90-second expiry. The server reads `../data/equipment.json` and `inventory.json` at startup. Run `python3 tools/export_inventory.py` from the project root after changing starter items, materials or offers.
+The bank, blacksmith, Black Market, crafting, refining and Hunter turn-in use the same transaction boundary. Monster rewards use private, persistent ground drops with a 90-second expiry. The server reads `../data/equipment.json`, `../data/crafting.json` and `inventory.json` at startup. Run `python3 tools/export_inventory.py` from the project root after changing starter items, materials or offers.
 
 The existing binary WebSocket envelope carries UTF-8 JSON inventory commands (0x020F), with an empty body for resync. Only the owner receives full inventory (0x8201) and nearby drop IDs (0x8214). Equipment updates (0x8203) share worn slots with regional peers. To verify the Java/Godot boundary, run `./server/test.sh` then `godot --headless --path . --script tests/test_inventory_protocol.gd -- --nopop` from the project root.
 
+### Quests
+
+The dashboard **Quests** tab edits `data/quests.json` through a fixed form: pick givers, turn-ins, items, monsters and resources from the server lists, order objectives, set prerequisites and rewards, and write one static dialogue line per stage. The tab also builds an LLM prompt, imports returned quest JSON into the form and downloads a recording sheet. It never stores an LLM key or uploads audio.
+
+Quest types are collect, kill, craft, gather, talk, deliver and complete-another-quest. Objectives can be ordered or combined. Turn-in derives readiness from the bag and completion state, consumes collect and item-delivery objectives, pays rewards and marks the quest completed atomically. Active quests block structural edits; text and archive changes remain allowed. Online player choices are requested with OPEN_NPC_REQUEST, QUEST_ACCEPT_REQUEST and QUEST_COMPLETE_REQUEST, and the session pushes QUEST_UPDATE and the changed inventory. The legacy online Hunter action path is gone; only the offline fixture still uses `quest_accept` and `quest_complete`. The client only presents server stage views and plays optional `assets/audio/quests/<quest>/<slot>.ogg` recordings.
+
+Run `./server/test.sh` for quest event, atomicity, migration, admin save and stale-revision coverage. Run `godot --headless --path . --script tests/test_quest_client.gd` for the client stage and request mapping.
+
 ### Shared auction house
 
-Visit the Walled Town auctioneer to place bids or sales, fill listings and cancel your own orders. Online characters share one SQLite order book. The standalone offline game keeps its sample listings. Online startup automatically moves backed player orders out of previous MMO3D2 inventory snapshots and discards synthetic offers. The migration runs inside one transaction and can be repeated without duplicating orders.
+Visit the First City auctioneer to place bids or sales, fill listings and cancel your own orders. Online characters share one SQLite order book. The standalone offline game keeps its sample listings. Online startup automatically moves backed player orders out of previous MMO3D2 inventory snapshots and discards synthetic offers. The migration runs inside one transaction and can be repeated without duplicating orders.
 
 A sale reserves the selected item quantity. A bid reserves the full limit price times the quantity from carried gold. Orders match the same item and tier at the best resting price, then oldest order ID. The buyer receives any price improvement immediately. Characters cannot fill their own orders. Up to 96 open orders are allowed per character. Orders remain open until filled or cancelled. A cancellation returns only remaining escrow. A full buyer cannot receive a fill and a full seller may need to free a slot to cancel.
 
@@ -83,7 +91,7 @@ LOGIN_REQUEST retains the 2D username and password encoding (two UTF-8 strings w
 
 ### Region travel
 
-Use the Walled Town teleporter to reach Living Wetlands, Floating Island, Graveyard, Ashkari Bazaar or Second City. Fairy Brenda at each return gate takes you back to town. Each gate has a fixed position in the exported map. Edit regional anchors in `scripts/town_services.gd` and town placement in `scripts/town_furniture.gd`. Only the approach point is calculated from walkable surfaces.
+Use the First City teleporter to reach Living Wetlands, Floating Island, Graveyard, Ashkari Bazaar or Second City. Fairy Brenda at each return gate takes you back to town. Each gate has a fixed position in the exported map. Edit regional anchors in `scripts/town_services.gd` and town placement in `scripts/town_furniture.gd`. Only the approach point is calculated from walkable surfaces.
 
 TELEPORT_REQUEST (0x0305) carries two u8 region codes for origin and destination. Codes 1 through 6 correspond to town, wetlands, island, graveyard, desert and ruins2. The game loop checks the current region, route and distance to service 108, then saves the destination region and stationary spawn together in SQLite before changing the live player. Sign back in to resume in the saved region.
 
@@ -111,7 +119,7 @@ Click a monster or use **1** to choose a nearby target. Auto attacks continue wh
 
 Press **J** near another character to challenge the nearest player. **F6** accepts an incoming challenge and **F7** declines. Requests expire after 15 seconds. Accepted duels target the opponent automatically. Press **J** to retarget after moving. Leaving the region, disconnecting or moving more than 30 metres from the starting point ends the duel. A decisive duel restores both players and clears their cooldowns. PvP requires a mutually accepted duel on these maps.
 
-The simulation uses 10 ms ticks and evaluates combat every five ticks. ATTACK_TARGET_REQUEST (0x0401) carries a signed i32 monster ID, zero to disengage or a negative character ID for an active duel opponent. USE_GEAR_SKILL_REQUEST (0x0405) carries a u8 slot and two signed i16 facing components for directional movement. DUEL_REQUEST (0x0407) carries an i32 opponent ID. DUEL_RESPONSE (0x0408) adds a u8 acceptance flag. Only the server selects the ability from the authenticated inventory, checks range and navigation, resolves hits, advances effects, awards drops and starts respawns.
+The simulation uses 10 ms ticks and evaluates combat every five ticks. ATTACK_TARGET_REQUEST (0x0401) carries a signed i32 monster ID, zero to disengage or a negative character ID for a hostile player. USE_GEAR_SKILL_REQUEST (0x0405) carries a u8 slot and two signed i16 facing components for directional movement. Targeted skills append the signed i32 ID selected at key-down. The server rejects zero or a mismatch with its current selection. Untargeted skills and older clients use the original five-byte payload. DUEL_REQUEST (0x0407) carries an i32 opponent ID. DUEL_RESPONSE (0x0408) adds a u8 acceptance flag. Only the server selects the ability from the authenticated inventory, checks range and navigation, resolves hits, advances effects, awards drops and starts respawns.
 
 COMBAT_UPDATE (0x8401) carries UTF-8 JSON with regional HP, targets, casts, timed effects and presentation events plus personal cooldown and invitation state. Large updates use ordered COMBAT_FRAGMENT (0x840F) prefixes. The client uses its movement clock for playback. HP and remaining restart-safe cooldown and revival deadlines are saved with movement in SQLite. Current targets, casts and temporary effects do not persist across logout.
 
@@ -127,7 +135,7 @@ Equip a pickaxe or woodcutting axe and click a marked resource. Esc cancels. Use
 
 GATHER_RESOURCE_REQUEST (0x0403) carries one signed i32 resource handle. The server paths to the node, checks line of sight and reserves it on arrival. COMBAT_UPDATE includes the active resource handles, site indices, health, worker and swing ticks. Each valid contact removes one of ten HP. The final hit saves a private ground drop for the finisher. After 25 seconds a fresh handle appears at another free site. Node progress resets on server restart.
 
-In the equipment catalog, `gather_speed_ms` is the swing interval and `gather_power` increases the maximum stack to 2 + power. The crafting bench makes T2–T6 tools from wood logs and iron ore. Run `sh server/test.sh` from the project root for simulation coverage. For multiplayer use the RoadEncounter fixture with `--gather` and two Godot instances running `tests/test_gather_live.gd` with `-- --region=island --server=127.0.0.1:18764 --gather`, adding `--observer` to the second.
+In the equipment catalog, `gather_speed_ms` is the swing interval and `gather_power` increases the maximum stack to 2 + power. The crafting bench makes T1–T6 tools from refined wood, metal and knowledge. Run `sh server/test.sh` from the project root for simulation coverage. For multiplayer use the RoadEncounter fixture with `--gather` and two Godot instances running `tests/test_gather_live.gd` with `-- --region=island --server=127.0.0.1:18764 --gather`, adding `--observer` to the second.
 
 ### Movement protocol
 
@@ -146,6 +154,28 @@ godot --headless --path . --script tests/test_online_duel.gd -- --online
 godot --headless --path . --script tests/test_network_movement.gd -- --online
 godot --headless --path . --script tests/test_network_movement.gd -- --online --region=wetlands --nopop
 ```
+
+### First City outskirts multiplayer check
+
+First City keeps the region ID `town`. Its walkable bounds are approximately 250 × 250 m. Run `python3 tools/town_outskirts.py` from the project root to regenerate the meadow, trail mask and scenery. The walled streets are a separate mesh. After terrain edits, check the exact gathering heights in `data/gathering.json` against the new navigation export.
+
+Start a dedicated loopback server from the project root with a disposable database and the test quest catalog.
+
+```sh
+test_data=$(mktemp -d)
+JAVA_TOOL_OPTIONS="-Dmmo.data=$test_data -Dmmo.quests=../tests/fixtures/greenmarch_quests.json -Dmmo.dashboard.port=19312" ./server/run.sh --online 19311
+```
+
+Once the server is ready, run both clients together from another terminal at the project root. Keep the server exclusive to these two clients.
+
+```sh
+godot --headless --max-fps 60 --script tests/test_online_outskirts.gd -- --server=127.0.0.1:19311 --temporary-bag --rounds &
+rounds_pid=$!
+godot --headless --max-fps 60 --script tests/test_online_outskirts.gd -- --server=127.0.0.1:19311 --temporary-bag --guest
+wait "$rounds_pid"
+```
+
+Both clients should print `GREENMARCH_OK` after visiting six NPCs. The quest player checks distance enforcement, completes the ordered conversations and earns seven gold. The guest checks each ordinary greeting and earns nothing. Both clients check the other player's position at each stop.
 
 ## Offline commands from the MMO3D2 root
 
@@ -171,7 +201,7 @@ status 1
 quit
 ```
 
-Use `spawn 2 town` for Walled Town. Players live in memory for one session. The console queues commands on the Java game loop. The console has no listener.
+Use `spawn 2 town` for First City. Players live in memory for one session. The console queues commands on the Java game loop. The console has no listener.
 
 A MoveRequestedEvent carries a player ID and destination X/Z in metres. The server uses the player's region and current surface, resolves the destination to a unique half-metre cell centre and plans a legal route. Invalid, ambiguous and unreachable destinations leave the current plan intact. Snapshot height is in millimetres.
 
@@ -292,7 +322,7 @@ half second while the tab is visible and Auto refresh is enabled.
   server to randomize respawns within each group or den. Radii cannot exceed the species leash. The limits are
   128 per species, 512 active per map and 1024 points. Unique encounters
   allow at most one active monster. Dragon brood are summon-only in the lair. Elsewhere, whelps spawn independently and the adult does not summon them.
-* Walled Town starts empty. To introduce a species select it, add
+* First City starts empty. To introduce a species select it, add
   sites and raise its count. The simulation applies the saved roster next
   tick. Survivors keep their homes and existing respawn timers finish on
   their original schedule. A reduction can despawn monsters immediately.
@@ -349,3 +379,117 @@ The editor checks connected ground and NPC spacing, not full building footprints
 The navigation export retains its baked obstacles. Offline play uses the original
 placements. Back up the override file to keep edits, or move it aside with the
 server stopped to restore the map's original layout.
+
+### Crafted gear history
+
+Every successful bench craft records a server-generated UUID in `item_instances`.
+The inventory snapshot carries this as `instanceId` alongside `craftedBy`, the account
+username at craft time. The existing `uid` is local to one bag and can change on sale.
+Legacy gear, rewards and purchased stock have no inferred creator. Refined resources
+remain stackable.
+
+The first row of `item_ownership` records the maker. Each auction handoff records the
+new character and username in the same transaction as both inventories. A sale to
+an NPC or expiry of a private drop ends player ownership with a null character.
+Equipping, banking, private drop recovery and cancelled listings preserve the owner.
+For an individual item's history, bind its UUID to `:instance_id` in this query.
+
+```sql
+SELECT i.item_key, i.tier, i.crafted_by, h.character_id, h.username, h.reason,
+       datetime(h.changed_ms / 1000, 'unixepoch') AS utc
+FROM item_instances i JOIN item_ownership h ON h.instance_id = i.id
+WHERE i.id = :instance_id
+ORDER BY h.sequence;
+```
+
+### Second City Black Market
+
+Marra (service 101 in ruins2) pays dynamic prices for crafted gear with a UUID.
+Ordinary traders, smiths, supplies and untracked equipment still use fixed prices
+and never stock the pool. Previous sales cannot reliably distinguish the Town
+Trader from Marra and are not backfilled.
+
+The server reads all 18 tier and category rules in `data/black_market.json`
+on startup. These come from the 2D black_market.yml. Main-hand tools and
+weapons use weapon rules, rings, necklaces and capes use accessory rules, and
+remaining gear uses armor rules. Demand is global per item key and tier.
+
+The 3D shop quotes a single unit directly. Stock consumes the configured
+ladder quantities at 100%, 80%, 60% and 40%, then 10% for continuing fallback
+offers. Demand scales from half to full base price. Excess sales reduce the
+multiplier. Elapsed hours replenish unmet demand and ease the penalty using
+the configured decay even across restarts. Prices respect the floor and cap.
+The server recalculates at settlement and rolls back stale confirmations.
+Offline saves simulate stock pressure locally without time-based recovery.
+
+Each boss kill draws at most one random instance from the shared pool.
+The server transfers ownership to the killer when creating their private
+ground drop. Normal pickup preserves ownership. The usual 90-second expiration
+ends ownership of uncollected loot. Gold, essence and boss crafting materials
+are independent. A failed inventory save cannot consume a prize.
+
+```sql
+SELECT p.instance_id, p.item_key, p.tier, i.crafted_by, p.paid,
+       datetime(p.sold_ms / 1000, 'unixepoch') AS sold_utc
+FROM market_pool p JOIN item_instances i ON i.id=p.instance_id
+ORDER BY p.sold_ms;
+```
+
+### Live pricing overrides
+
+Open **Black Market → Configure pricing** and select an equipment group and tier.
+Save changes to one rule at a time. The 18 defaults come from
+`data/black_market.json`. Saved overrides live in the server's SQLite
+`market_pricing` table. They survive restarts and leave offline saves unchanged.
+The dashboard rejects conflicting edits from another session. Use **Reload rule**
+to discard a draft and load current settings.
+
+For each item with prior sales, hourly demand growth equals daily target times
+growth multiplier divided by 24. A target of 40 and multiplier of 0.125 adds
+five units per day up to the configured cap. Changing either setting first
+settles elapsed time at the previous rate. Stock and ownership stay intact.
+Players receive updated quotes on their next request. Confirming an outdated
+price refreshes the offer without selling the item.
+
+### Black Market charts
+
+Market history records the first observed state for each craftable item and
+tier, then saves changes at sales, boss releases and pricing edits in SQLite
+(`market_series`). The server reconstructs demand and buy offers between
+events using the rules saved with each state. There is no periodic sampling job.
+The first three charts start at the later of the selected window and the first
+record for that item. No earlier values are inferred.
+
+The payout chart counts successful purchases in 60 equal intervals over the
+selected hour, day, week or 30 days. It compares all equipment against the
+selected item and tier. A release reduces stock without subtracting the original
+payment. The current stock cost above the charts excludes released items.
+
+### Bench patterns
+
+The client and server share 324 patterns in `data/crafting.json`. To tune material
+ratios or the tier curve, edit `tools/export_inventory.py`, run
+`python3 tools/export_inventory.py` from the root and restart both. Pattern IDs
+combine the equipment key and tier, for example `arming_sword_t6`. The client
+sends the pattern ID, bench ID and inventory revision. The server verifies range
+and consumes numbered bag slots across stacks before minting one tracked item.
+No gold fee applies at the bench. Refining retains its existing fees.
+
+| Tier | Factor | Arming sword wood | Metal | Knowledge |
+|---|---:|---:|---:|---:|
+| Common | 1 | 4 | 6 | 2 |
+| Uncommon | 3 | 12 | 18 | 6 |
+| Rare | 8 | 32 | 48 | 16 |
+| Epic | 22 | 88 | 132 | 44 |
+| Legendary | 61 | 244 | 366 | 122 |
+| Primordial | 171 | 684 | 1026 | 342 |
+
+Each row uses the corresponding refined grade. T6 combat weapons additionally
+require one catalyst. Blades, maces, flails and waraxes use a Prismarch Crystal
+(T4). Bows, spears, tridents and scythes use an Azure Scale (T5). Staves use
+a Solar Thread (T6). Existing sources for Solar Thread include Eclipse Seraph,
+Kharoz and Vorrakh. Shields, armor, accessories and gathering tools only require
+the three refined materials. The largest pattern needs 26 compacted stacks.
+
+Run `com.example.mmo.application.CraftingTest` via `server/test.sh` and
+`godot --headless --path . --script tests/test_crafting.gd` for full coverage.

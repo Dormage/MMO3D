@@ -2,6 +2,19 @@ extends RefCounted
 ## Secondary motion baked once per species. Joint names follow the imported rigs.
 ## Windup hold, release exponent, emission style, selected material names.
 const PROFILES := {
+	"duck":[0.46,2.1,"",[]],
+	"lamb":[0.65,2.6,"",[]],
+	"deer":[0.68,2.8,"",[]],
+	"peacock":[0.57,2.4,"",[]],
+	"wolf":[0.62,2.8,"",[]],
+	"piglet":[0.52,2.4,"",[]],
+	"mole":[0.66,2.9,"",[]],
+	"elephant_calf":[0.46,2.1,"",[]],
+	"mama_elephant":[0.63,2.5,"",[]],
+	"papa_elephant":[0.72,3.0,"",[]],
+	"bee":[.61,2.7,"",[]],
+	"bear":[.72,2.3,"",[]],
+	"bear_cub":[.49,1.8,"",[]],
 	"slagback":[.68,2.4,"ember",["Mantle"]],
 	"pyre_herald":[.56,1.6,"ember",["Garnet","Sulphur"]],
 	"cindermaw":[.73,2.8,"ember",["Mantle","Sulphur"]],
@@ -55,6 +68,10 @@ static func install(species:String,model:Node,player:AnimationPlayer,clips:Dicti
 	player.add_animation_library("Motion",libraries[species])
 	for role in ["idle","walk","run","attack"]:
 		clips[role] = "Motion/"+role
+	if species == "bear_cub":
+		var rig := model.find_children("*","Skeleton3D",true,false)[0] as Skeleton3D
+		for bone in ["Head","EarL","EarR"]:
+			rig.set_bone_pose_scale(rig.find_bone(bone),Vector3.ONE*1.16)
 	var profile:Array = PROFILES[species]
 	for part:MeshInstance3D in model.find_children("*","MeshInstance3D",true,false):
 		for i in part.mesh.get_surface_count():
@@ -109,7 +126,11 @@ static func _offset(m:Array,role:String,f:float,contact:float) -> Vector3:
 		var u := minf(1.,f/contact)
 		var recoil := clampf((f-contact)/(1.-contact),0.,1.)
 		var brace := smoothstep(0,.55,u)*(1.-smoothstep(.65,1.,u))
-		return (m[3]*brace+swing*(.46*sin(TAU*f-lag)*sin(PI*u)-.65*sin(PI*recoil)))*PI/180.
+		var swipe := Vector3.ZERO
+		if m.size()>4:
+			var reach := smoothstep(.5,1.,u)*(1.-smoothstep(.0,.8,recoil))
+			swipe = m[4]*reach
+		return (swipe+m[3]*brace+swing*(.46*sin(TAU*f-lag)*sin(PI*u)-.65*sin(PI*recoil)))*PI/180.
 	var phase:float = TAU*f*(1 if role=="idle" else m[2])-lag
 	var gain := .38 if role=="idle" else (1.15 if role=="run" else 1.)
 	return swing*gain*(sin(phase)+.16*sin(phase*2.-.8))*PI/180.
@@ -120,6 +141,75 @@ static func _motions(key:String) -> Dictionary:
 	var y := Vector3.UP
 	var z := Vector3.BACK
 	match key:
+		"duck":
+			m.Head = [z*6.,.2,2,x*18.,-x*12.]
+			m.Jaw = [x*4.,.1,2,x*19.]
+			m.Tail1 = [y*16.,.2,3,x*14.]
+			m.WingL = [z*6.,.55,2,z*42.,-z*18.]
+			m.WingR = [-z*6.,.55,2,-z*42.,z*18.]
+		"lamb":
+			m.Neck = [x*5.,.3,2,-x*14.,x*18.]
+			m.Tail1 = [y*18.,0.,3,x*24.]
+			for suffix in ["L","R"]:
+				m["Ear"+suffix] = [x*13.,.6,2,x*28.,-x*16.]
+				m["LegF"+suffix] = [x*2.,.1,1,x*19.,-x*24.]
+		"deer":
+			m.Head = [y*6.,.8,1,x*26.,-x*22.]
+			m.Neck = [x*3.,.5,2,x*13.,-x*12.]
+			m.LegFL = [x*2.,.4,1,-x*36.,x*10.]
+			m.EarL = [y*11.,.7,2,z*26.]
+			m.EarR = [-y*10.,1.4,2,-z*26.]
+		"peacock":
+			m.Crest = [x*13.,.7,2,-x*18.,x*26.]
+			m.Neck = [y*4.,.4,1,-x*18.,x*24.]
+			m.TailBase = [x*4.,.3,1,x*17.,-x*11.]
+			m.TrainL = [z*4.,.6,2,z*17.,-z*8.]
+			m.TrainR = [-z*4.,.6,2,-z*17.,z*8.]
+		"wolf":
+			m.Tail1 = [y*13.,.25,1,y*22.,-y*13.]
+			m.Tail2 = [y*19.,.9,1,y*24.,-y*16.]
+			m.Head = [z*4.,.1,1,y*21.,-y*17.]
+			m.Jaw = [x*3.,.7,2,x*21.,-x*4.]
+			for ear in ["EarL","EarR"]: m[ear] = [x*7.,.5,2,x*27.]
+		"piglet":
+			m.Head = [z*5.,.3,1,x*23.,-x*15.]
+			m.Snout = [x*8.,.1,3,x*14.,-x*9.]
+			m.Tail1 = [y*22.,.2,3,x*23.]
+			for ear in ["EarL","EarR"]: m[ear] = [x*10.,.4,2,x*32.]
+		"mole":
+			m.Head = [y*9.,.1,2,x*19.,-x*21.]
+			for side in [-1.,1.]:
+				var paw := "L" if side<0 else "R"
+				m["LegF"+paw] = [x*5.,side,1,x*25.,-x*45.+z*side*20.]
+				m["PawF"+paw] = [z*side*8.,.4,1,x*30.,-x*33.]
+		"elephant_calf","mama_elephant","papa_elephant":
+			var calf := key=="elephant_calf"
+			var sweep := key=="mama_elephant"
+			m.Head = [y*3.,.1,1,y*27. if sweep else x*13.,-y*24. if sweep else -x*9.]
+			m.Tail1 = [y*18.,.4,2,x*10.]
+			for side in [-1.,1.]:
+				m["EarL" if side<0 else "EarR"] = [y*side*12.,.35,2,y*side*30.]
+			for i in 4:
+				var axis := y if sweep else x
+				m["Trunk"+str(i+1)] = [y*5.+x*3.,i*.62,1,axis*(17.-i*2.),-axis*(22. if calf else 11.)]
+			if key=="papa_elephant":
+				for leg in ["LegFL","LegFR"]: m[leg] = [x*2.,0.,1,-x*32.,x*6.]
+		"bee":
+			m.Abdomen = [x*9.,.7,2,x*32.]
+			m.Stinger = [x*5.,1.,2,x*15.]
+			m.AntennaL = [z*10.,.4,3,z*14.]
+			m.AntennaR = [-z*10.,.8,3,-z*14.]
+		"bear":
+			m.Body = [y*4.,0.,1,y*29.-x*9.]
+			m.Head = [-y*4.,.35,1,-y*18.]
+			m.LegFR = [z*3.,.1,1,-z*26.-x*20.,-x*66.+z*24.]
+			m.PawFR = [x*4.,.6,1,x*24.,x*34.]
+		"bear_cub":
+			m.Head = [z*8.,.45,1,x*13.+z*8.]
+			m.EarL = [x*12.,.9,2,x*24.]
+			m.EarR = [x*11.,1.4,2,x*24.]
+			m.LegFL = [x*3.,.25,1,x*22.]
+			m.LegFR = [x*3.,.35,1,x*22.]
 		"crystal_crocodile":
 			for i in 7: m["Tail"+str(i)] = [y*(4.+.55*i)+x, i*.64,1,-y*3.]
 			m.Spine = [y*5.,0.,1,-y*12.]

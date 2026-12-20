@@ -9,6 +9,7 @@ script = ExtResource("1")
 region_id = "sobioor"
 display_name = "Sobioor"
 glb_path = "res://assets/worlds/sobioor/sobioor.glb"
+raw_glb = true
 ground_meshes = PackedStringArray("Sand")
 solid_meshes = PackedStringArray("Stone")
 low_walkable_materials = PackedStringArray()

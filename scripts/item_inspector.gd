@@ -1,4 +1,5 @@
 extends CanvasLayer
+const ItemIcon := preload("res://scripts/item_icon.gd")
 ## One pointer-transparent card shared by item controls and projected loot.
 const RpgStyle := preload("res://scripts/rpg_skin.gd")
 const Catalog := preload("res://scripts/item_catalog.gd")
@@ -6,6 +7,7 @@ const WIDTH := 366.0
 const BODY := WIDTH - 32.0
 const INK := Color("e6e1d9")
 const GOLD := Color("f5cd89")
+var badge := ItemIcon.new()
 var panel := Control.new()
 var item := {}
 var source := 0
@@ -28,6 +30,9 @@ func _ready() -> void:
 	panel.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	panel.draw.connect(_paint)
 	add_child(panel)
+	panel.add_child(badge)
+	badge.position = Vector2(14,14)
+	badge.size = Vector2(54,54)
 	panel.hide()
 
 func _process(_delta: float) -> void:
@@ -71,6 +76,8 @@ func _track(node: Node, data: Dictionary) -> void:
 			panel.hide()
 		return
 	if (source != node.get_instance_id() or data.key != item.key
+			or data.get("craftedBy","") != item.get("craftedBy","")
+			or data.get("instanceId","") != item.get("instanceId","")
 			or data.get("tier",1) != item.tier or data.get("count",1) != item.get("count",1)):
 		source = node.get_instance_id()
 		item = data.merged({"tier":1})
@@ -89,6 +96,7 @@ func _track(node: Node, data: Dictionary) -> void:
 			abilities = JSON.parse_string(FileAccess.get_file_as_string("res://data/abilities.json"))
 			text = JSON.parse_string(FileAccess.get_file_as_string("res://data/item_lore.json"))
 		panel.size = Vector2(WIDTH,_layout(false))
+		badge.display(catalog.icon(item),item)
 		panel.show()
 		panel.queue_redraw()
 	var bounds := get_viewport().get_visible_rect().size - Vector2.ONE*16
@@ -132,10 +140,6 @@ func _layout(paint: bool) -> float:
 		frame.shadow_size = 6
 		frame.set_border_width_all(2)
 		panel.draw_style_box(frame,Rect2(Vector2.ZERO,panel.size))
-		_icon(load("res://assets/ui/rpg/T%d.png"%tier),Rect2(14,14,54,54))
-		var icon: Texture2D = catalog.icon(item)
-		if icon:
-			_icon(icon,Rect2(20,20,42,42))
 	var y := _line(paint,row.name,12,tint.lightened(.28),18,80,270,true)
 	if paint:
 		for i in 6:
@@ -158,6 +162,9 @@ func _layout(paint: bool) -> float:
 				amount = "%.2f s"%(v*.001)
 			_line(paint,amount,y,Color("98e7b1"),15,266,84)
 			y = _line(paint,label,y)
+	if item.get("craftedBy","") != "":
+		y = _rule(paint,y,tint)
+		y = _line(paint,"First crafted by: "+item.craftedBy,y,GOLD,14)
 	var effects := {}
 	for action in ["attack","skill"]:
 		var key: String = row.get(action,"")

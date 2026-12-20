@@ -4,23 +4,37 @@ signal inventory_received(snapshot: Dictionary)
 signal ground_received(entities: Dictionary, nearby: Array)
 signal rejected(reason: String)
 signal completed(message: String)
+signal auction_traded(key: String,tier: int)
+signal history_received(history: Dictionary)
+signal market_restored
 signal market_changed(book: Dictionary)
+signal quests_received(view: Dictionary)
 
 const REQUEST := 0x020f
+const OPEN_NPC := 0x0301
+const QUEST_ACCEPT := 0x0303
+const QUEST_COMPLETE := 0x0304
 var connection: Node
 var pending := -1
 var revision := -1
 var drops := {}
 var market := {"last":0,"orders":{}}
 var receipt := {}
+var restoring_market := false
+const INTERRUPTED := "Connection interrupted. Check your inventory and orders before trying again."
 
 func bind(client: Node) -> void:
+	# A resumed socket cannot complete a wait for a sequence on the old socket.
+	var interrupted := pending >= 0
+	restoring_market = connection == client
 	connection = client
 	revision = -1
 	pending = -1
 	drops.clear()
 	market = {"last":0,"orders":{}}
 	receipt.clear()
+	if interrupted:
+		completed.emit(INTERRUPTED)
 
 func request_inventory() -> void:
 	if is_instance_valid(connection) and connection.self_id:
@@ -29,6 +43,21 @@ func request_inventory() -> void:
 func subscribe_world(_region_id: String) -> void:
 	# Entering a session automatically subscribes to owner-only ground updates.
 	pass
+
+func open_npc(npc: int) -> bool:
+	return _quest(OPEN_NPC, {"npc": npc})
+
+func accept_quest(quest: String, npc: int, revision: int) -> bool:
+	return _quest(QUEST_ACCEPT, {"quest": quest, "npc": npc, "rev": revision})
+
+func complete_quest(quest: String, npc: int, revision: int) -> bool:
+	return _quest(QUEST_COMPLETE, {"quest": quest, "npc": npc, "rev": revision})
+
+func _quest(kind: int, body: Dictionary) -> bool:
+	return is_instance_valid(connection) and bool(connection.self_id) and connection.send_json(kind, body)
+
+func receive_quests(view: Dictionary) -> void:
+	quests_received.emit(view)
 
 func send_inventory(intent: Dictionary) -> String:
 	if pending >= 0:
@@ -89,6 +118,13 @@ func receive_listings(update: Dictionary) -> void:
 			market.orders[order.id] = order
 	if update.last:
 		market_changed.emit(market.duplicate(true))
+		if restoring_market:
+			restoring_market = false
+			market_restored.emit()
+		# All changes in one settlement belong to the same item and tier.
+		if update.get("traded",false) and not update.rows.is_empty():
+			var product: Dictionary = update.rows[0]
+			auction_traded.emit(product.key,product.tier)
 
 func receive_nearby(ids: Array) -> void:
 	ground_received.emit(drops, ids)

@@ -101,7 +101,7 @@ var _free_to_quat := Quaternion()
 # Keep the canvas, text, cursor and input coordinates at native resolution.
 static var _quality := 0
 static var _quality_initialized := false
-const QUALITY_NAMES := ["Balanced", "Performance", "Native"]
+const QUALITY_NAMES := ["Medium", "Low", "High"]
 
 var _adaptive_scenery := false
 var _scenery_region := ""
@@ -153,11 +153,26 @@ func _update_actor_view(delta: float) -> void:
 			actor.update_model_visibility(planes)
 
 
+func set_quality(level: int) -> void:
+	_quality = level
+	Controls.quality = level
+	Controls.save()
+	_update_resolution()
+
+
 func _update_resolution() -> void:
 	var vp := get_viewport()
 	var pixels := get_window().size
 	var ceiling: float = [2560.0,1920.0,0.0][_quality]
 	vp.scaling_3d_scale = clampf(ceiling/maxf(pixels.x,pixels.y),0.5,1.0) if ceiling > 0.0 and pixels.x > 0 else 1.0
+	if _quality==1:
+		vp.scaling_3d_scale = minf(.8,vp.scaling_3d_scale)
+	if Atmosphere._sun:
+		Atmosphere._sun.shadow_enabled = Atmosphere.sun_shadows and _quality!=1
+	if Atmosphere._env:
+		Atmosphere._env.glow_enabled = Atmosphere.glow_enabled and _quality!=1
+		Atmosphere._env.ssao_enabled = Atmosphere.ssao_enabled and _quality!=1
+		Atmosphere._env.ssil_enabled = Atmosphere.ssil_enabled and _quality==2 and RenderingServer.get_current_rendering_method()=="forward_plus"
 	_apply_scenery_quality()
 
 
@@ -165,10 +180,12 @@ func _ready() -> void:
 	if DisplayServer.get_name() != "headless":
 		if not _quality_initialized:
 			_quality_initialized = true
+			_quality = Controls.quality
 			if OS.get_cmdline_user_args().has("--native-3d"):
 				_quality = 2
 			elif OS.get_cmdline_user_args().has("--performance-3d"):
 				_quality = 1
+		Controls.quality = _quality
 		get_viewport().size_changed.connect(_update_resolution)
 		_update_resolution()
 	process_physics_priority = 100
@@ -389,6 +406,13 @@ func _ready() -> void:
 			equipment_panel = preload("res://scripts/inventory_panel.gd").new()
 		equipment_panel.player = player
 		add_child(equipment_panel)
+		var menu_layer := CanvasLayer.new()
+		menu_layer.layer = 119
+		add_child(menu_layer)
+		var menu := preload("res://scripts/game_menu.gd").new()
+		menu.name = "GameMenu"
+		menu.game = self
+		menu_layer.add_child(menu)
 		# Click diagnostics are opt-in only.  CLICK_DEBUG=1 shows the stage-by-
 		# stage line; the shipped game owns no permanent debug HUD.
 		if OS.get_environment("CLICK_DEBUG") == "1":
@@ -726,37 +750,42 @@ func _input(event: InputEvent) -> void:
 		return
 	if event is InputEventMouseButton and equipment_panel != null and equipment_panel.covers(event.position):
 		return
-	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_L:
+	if event is InputEventKey and event.pressed and not event.echo and event.keycode == Controls.key(KEY_L):
 		RegionState.inventory.collect()
 		get_viewport().set_input_as_handled()
 		return
 	if event is InputEventKey and (event as InputEventKey).pressed \
 			and not (event as InputEventKey).echo:
 		var ke := event as InputEventKey
-		if ke.keycode == KEY_TAB:
+		if ke.keycode == Controls.key(KEY_TAB):
+			var focus := get_viewport().gui_get_focus_owner()
+			if free_cam or not combat or focus is LineEdit or focus is TextEdit:
+				return
+			combat.cycle_target()
+			get_viewport().set_input_as_handled()
+			return
+		if ke.keycode == Controls.key(KEY_F8):
 			_switch_region(1 if ke.shift_pressed else -1)
 			get_viewport().set_input_as_handled()
 			return
 		# Number keys 8/9 jump straight to a region, leaving 1-7 for weapons.
-		if ke.keycode >= KEY_8 and ke.keycode <= KEY_9:
-			_jump_region(ke.keycode - KEY_8 + 1)
+		if ke.keycode in [Controls.key(KEY_8),Controls.key(KEY_9)]:
+			_jump_region(1 if ke.keycode == Controls.key(KEY_8) else 2)
 			get_viewport().set_input_as_handled()
 			return
-		# F11 rather than Escape: Escape already leaves the free camera.
-		if ke.keycode == KEY_F9:
-			_quality = (_quality+1)%QUALITY_NAMES.size()
-			_update_resolution()
+		if ke.keycode == Controls.key(KEY_F9):
+			set_quality((_quality+1)%QUALITY_NAMES.size())
 			if combat and combat.hud:
 				combat.hud.notify("Graphics  ·  " + QUALITY_NAMES[_quality], 1.6)
 			get_viewport().set_input_as_handled()
 			return
-		if ke.keycode == KEY_F11:
+		if ke.keycode == Controls.key(KEY_F11):
 			toggle_fullscreen()
 			get_viewport().set_input_as_handled()
 			return
 	if event is InputEventKey and (event as InputEventKey).pressed \
 			and not (event as InputEventKey).echo \
-			and (event as InputEventKey).keycode == KEY_F:
+			and (event as InputEventKey).keycode == Controls.key(KEY_F):
 		toggle_free_camera()
 		get_viewport().set_input_as_handled()
 		return
@@ -786,11 +815,11 @@ func _input(event: InputEvent) -> void:
 		return
 	if combat != null:
 		if event is InputEventKey and event.pressed and not event.echo:
-			if event.keycode >= KEY_1 and event.keycode <= KEY_7 and not event.shift_pressed:
-				combat.skills.use(event.keycode - KEY_1)
+			if Controls.slot(event.keycode) >= 0:
+				combat.skills.use(Controls.slot(event.keycode))
 				get_viewport().set_input_as_handled()
 				return
-			if event.keycode == KEY_ESCAPE:
+			if event.keycode == Controls.key(KEY_X):
 				combat.cancel()
 
 		if event is InputEventMouseButton and event.pressed and event.button_index in [MOUSE_BUTTON_LEFT, MOUSE_BUTTON_RIGHT]:
@@ -1408,20 +1437,20 @@ func _process_free_camera(delta: float) -> void:
 	var move := Vector3.ZERO
 	var fwd := -camera.global_transform.basis.z
 	var right := camera.global_transform.basis.x
-	if Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP):
+	if Controls.held(KEY_W) or Controls.held(KEY_UP):
 		move += fwd
-	if Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN):
+	if Controls.held(KEY_S) or Controls.held(KEY_DOWN):
 		move -= fwd
-	if Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT):
+	if Controls.held(KEY_A) or Controls.held(KEY_LEFT):
 		move -= right
-	if Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT):
+	if Controls.held(KEY_D) or Controls.held(KEY_RIGHT):
 		move += right
-	if Input.is_key_pressed(KEY_Q) or Input.is_key_pressed(KEY_SPACE):
+	if Controls.held(KEY_Q) or Controls.held(KEY_SPACE):
 		move += Vector3.UP
-	if Input.is_key_pressed(KEY_E) or Input.is_key_pressed(KEY_CTRL):
+	if Controls.held(KEY_E) or Controls.held(KEY_CTRL):
 		move -= Vector3.UP
 	if move.length_squared() > 0.0:
-		var boost := 4.0 if Input.is_key_pressed(KEY_SHIFT) else 1.0
+		var boost := 4.0 if Controls.held(KEY_SHIFT) else 1.0
 		camera.global_position += move.normalized() * free_speed * boost * delta
 	if _free_impact_strength > 0.0:
 		_free_impact_elapsed += delta

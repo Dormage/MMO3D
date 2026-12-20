@@ -53,7 +53,7 @@ scenes/region_graveyard.tscn now has a `Monsters` child node running monster_fie
 
 Run the game, then jump straight to the graveyard:
 
-- press **9** (region 2), or **Tab** twice, or launch with
+- press **9** (region 2), or launch with
   `godot --path . -- --region=graveyard`
 
 The player spawns at the middle of the field; monsters are placed 6–18 m out so they never spawn

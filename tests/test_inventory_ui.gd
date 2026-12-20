@@ -69,9 +69,19 @@ func _run() -> void:
 	_check(mannequin.position.is_equal_approx(pose) and mannequin._ap.is_playing(),"Reopened portrait idle")
 	var inspector = root.get_node("ItemInspector")
 	await _move(panel.cells["main_hand"].get_global_rect().get_center(),0)
-	await create_timer(.65).timeout
+	# The inspector uses wall time, independent of simulation and rendering rate.
+	var deadline := Time.get_ticks_msec()+2500
+	while not inspector.panel.visible and Time.get_ticks_msec()<deadline:
+		await _move(panel.cells["main_hand"].get_global_rect().get_center(),0)
 	_check(inspector.panel.visible and inspector.item.get("key")==c.snapshot.slots.main_hand.key,"Inspect equipped weapon")
 	_check(root.get_visible_rect().encloses(inspector.panel.get_global_rect()),"Card fits viewport")
+	var plain_height: float = inspector.panel.size.y
+	var crafted: Dictionary = inspector.item.merged({"instanceId":"sample","craftedBy":"A23456789012345678901234"})
+	inspector._track(panel.cells["main_hand"],crafted)
+	_check(not inspector.panel.visible,"New instance must refresh the card")
+	inspector.since -= 501
+	inspector._track(panel.cells["main_hand"],crafted)
+	_check(inspector.panel.size.y>plain_height,"Credit beneath stats")
 	var inspected := 0
 	for id in c.catalog.rows:
 		for tier in c.catalog.rows[id].tiers:
@@ -80,6 +90,9 @@ func _run() -> void:
 			inspector.since -= 501
 			inspector._track(panel,sample)
 			_check(inspector.panel.visible and inspector.panel.size.y>=72,"Inspect "+id+" T"+tier)
+			var badge = inspector.badge
+			_check(badge.art.texture != null and badge.shine.get_shader_parameter("tier") == int(tier)
+					and badge.frame.texture == badge.FRAMES[int(tier)-1],"Icon "+id+" T"+tier)
 			inspected += 1
 	print("Inspected ",inspected," catalog entries")
 	await _move(b,0)

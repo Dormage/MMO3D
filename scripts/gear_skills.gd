@@ -75,7 +75,14 @@ func use(index: int) -> void:
 			battle.select_nearest()
 		return
 	if player.network != null:
-		player.network.combat_intent(index)
+		if _needs_target(key):
+			var actor: Node3D = battle.selection()
+			var intended := 0
+			if actor:
+				intended = -int(actor.get_meta("peer_id")) if actor.has_meta("peer_id") else int(actor.get_meta("server_id",0))
+			player.network.combat_intent(index,intended)
+		else:
+			player.network.combat_intent(index)
 		return
 	if battle._pending or executing() or global_cd > 0.0 or cooldowns.has(key):
 		battle.hud.notify("Ability is not ready", 0.8)

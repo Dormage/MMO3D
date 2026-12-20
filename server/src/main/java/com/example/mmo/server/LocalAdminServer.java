@@ -20,7 +20,7 @@ public final class LocalAdminServer implements AutoCloseable {
     private static final Logger LOG=Logger.getLogger(LocalAdminServer.class.getName());
     private static final Gson JSON=new GsonBuilder().serializeNulls().create();
     private static final long STARTED=System.nanoTime();
-    private static final int BODY_LIMIT=32_768;
+    private static final int BODY_LIMIT=65_536;
     private final MovementDispatcher dispatcher;
     private final PlayerStore store;
     private final EventMetricsService metrics;
@@ -46,6 +46,8 @@ public final class LocalAdminServer implements AutoCloseable {
         server.createContext("/api/",this::api);
     }
 
+    public int port() { return port; }
+
     public void start() {
         server.start();
         LOG.info("Local server dashboard available at http://localhost:"+port+"/admin");
@@ -65,7 +67,9 @@ public final class LocalAdminServer implements AutoCloseable {
             case "/admin","/admin/" -> "index.html";
             case "/admin/admin.css" -> "admin.css";
             case "/admin/world.js" -> "world.js";
+            case "/admin/market.js" -> "market.js";
             case "/admin/admin.js" -> "admin.js";
+            case "/admin/quests.js" -> "quests.js";
             default -> null;
         };
         if(path.matches("/admin/monsters/[a-z0-9_]+[.]webp")) file=path.substring("/admin/".length());
@@ -120,7 +124,49 @@ public final class LocalAdminServer implements AutoCloseable {
                 case "/api/monsters" -> { method(e,"GET"); send(e,200,dispatcher.dashboardMonsters()); }
                 case "/api/accounts" -> { method(e,"GET"); send(e,200,accounts()); }
                 case "/api/character" -> { method(e,"GET"); send(e,200,character(integer(query(e).get("id"),-1))); }
+                case "/api/market" -> {
+                    method(e,"GET");
+                    var params=query(e);
+                    send(e,200,store.market.dashboard(InventoryService.marketTypes(),InventoryService::marketType,
+                            "all".equals(params.get("scope")),params.getOrDefault("search",""),
+                            integer(params.get("offset"),0)));
+                }
+                case "/api/market/trends" -> {
+                    method(e,"GET");
+                    var params=query(e);
+                    send(e,200,store.market.trends(params.getOrDefault("key",""),integer(params.get("tier"),0),
+                            integer(params.get("hours"),24)));
+                }
+                case "/api/market/pricing" -> {
+                    method(e,"POST");
+                    requireJson(e);
+                    var b=body(e);
+                    store.market.configure(new com.example.mmo.persistence.BlackMarket.Pricing(
+                            str(b,"group"),priceNumber(b,"tier"),priceNumber(b,"base"),priceNumber(b,"min"),
+                            priceNumber(b,"max"),priceNumber(b,"dailyTarget"),number(b,"growth").doubleValue(),
+                            priceNumber(b,"revision")),InventoryService::marketType);
+                    send(e,200,Map.of("message","Pricing saved. New offers are live."));
+                }
+                case "/api/market/history" -> {
+                    method(e,"GET");
+                    var id=UUID.fromString(query(e).getOrDefault("id","")).toString();
+                    var history=store.market.history(id);
+                    if(history==null) send(e,404,Map.of("error","No tracked item with that UUID."));
+                    else send(e,200,history);
+                }
                 case "/api/items" -> { method(e,"GET"); send(e,200,itemCatalog()); }
+                case "/api/quests" -> { method(e,"GET"); send(e,200,dispatcher.questAdminData()); }
+                case "/api/quests/save" -> {
+                    method(e,"POST"); requireJson(e);
+                    send(e,200,dispatcher.adminSaveQuest(JSON.fromJson(body(e,65536),JsonObject.class)));
+                }
+                case "/api/quest-voice" -> {
+                    method(e,"GET");
+                    var params=query(e);
+                    var file=dispatcher.questVoiceFile(params.getOrDefault("quest",""),params.getOrDefault("slot",""));
+                    if(file==null || !Files.isRegularFile(file)) { send(e,404,Map.of("error","voice recording not found")); return; }
+                    sendFile(e,file,"audio/ogg");
+                }
                 case "/api/gold-ledger" -> { method(e,"GET"); send(e,200,store.dashboardLog("gold_ledger",integer(query(e).get("characterId"),0),100)); }
                 case "/api/chat" -> {
                     method(e,"GET");
@@ -188,7 +234,7 @@ public final class LocalAdminServer implements AutoCloseable {
         }
         row.put("gold",root.getOrDefault("gold",0)); row.put("bank_gold",root.getOrDefault("bank_gold",0));
         row.put("slots",root.getOrDefault("slots",Map.of())); row.put("vault",root.getOrDefault("vault",Map.of()));
-        row.put("quests",root.getOrDefault("quests",Map.of()));
+        row.put("quests",store.quests(id));
         if(!row.containsKey("equipment")) row.put("equipment",equipment(root.get("slots")));
         if(!row.containsKey("stats")) row.put("stats",characterStats(root.get("slots")));
         return Map.of("character",row);
@@ -292,13 +338,36 @@ public final class LocalAdminServer implements AutoCloseable {
         try { return JsonParser.parseString(new String(bytes,StandardCharsets.UTF_8)).getAsJsonObject(); }
         catch(RuntimeException error) { throw new IllegalArgumentException("Invalid JSON request."); }
     }
+    private static java.math.BigDecimal number(JsonObject b,String key) {
+        var value=b.get(key);
+        if(value==null || !value.isJsonPrimitive() || !value.getAsJsonPrimitive().isNumber())
+            throw new IllegalArgumentException("Expected a number for "+key);
+        return value.getAsBigDecimal();
+    }
+    private static int priceNumber(JsonObject b,String key) {
+        try { return number(b,key).intValueExact(); }
+        catch(ArithmeticException ex) { throw new IllegalArgumentException("Expected a whole number within range for "+key); }
+    }
+
     private static String str(JsonObject b,String k) { return b.has(k)&&!b.get(k).isJsonNull()?b.get(k).getAsString():""; }
     private static int integer(JsonObject b,String k) { return b.has(k)?b.get(k).getAsInt():-1; }
     private static int integer(String value,int fallback) { try{return Integer.parseInt(value);}catch(Exception e){return fallback;} }
     private static long longValue(JsonObject b,String k) { return b.has(k)?b.get(k).getAsLong():0; }
     private static String label(String s) { return s.replace('_',' '); }
     private static String safe(String s) { return s==null?"request failed":s.substring(0,Math.min(s.length(),300)); }
+    private static void requireJson(HttpExchange e) {
+        if(!"application/json".equalsIgnoreCase(e.getRequestHeaders().getFirst("Content-Type")))
+            throw new IllegalArgumentException("Expected JSON.");
+    }
     private static void method(HttpExchange e,String expected) throws MethodError { if(!expected.equals(e.getRequestMethod()))throw new MethodError("method not allowed"); }
+    private static void sendFile(HttpExchange e, Path file, String type) throws IOException {
+        byte[] bytes=Files.readAllBytes(file);
+        e.getResponseHeaders().set("Content-Type",type);
+        e.getResponseHeaders().set("Cache-Control","no-store");
+        e.getResponseHeaders().set("X-Content-Type-Options","nosniff");
+        e.sendResponseHeaders(200,bytes.length);
+        try(var out=e.getResponseBody()){out.write(bytes);}
+    }
     private static void send(HttpExchange e,int status,Object payload) throws IOException {
         byte[] bytes=JSON.toJson(payload).getBytes(StandardCharsets.UTF_8);
         e.getResponseHeaders().set("Content-Type","application/json; charset=utf-8");

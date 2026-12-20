@@ -91,4 +91,4 @@ func _run() -> void:
 	remote.bank(gold(1))
 	check(remote.local == null and remote.snapshot == client.snapshot,"No remote prediction")
 	print("BANK failures=",failures)
-	quit(1 if failures else 0)
+	root.get_node("GameAudio").shutdown(1 if failures else 0)

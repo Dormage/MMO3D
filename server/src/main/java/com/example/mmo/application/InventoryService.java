@@ -3,6 +3,9 @@ package com.example.mmo.application;
 import com.example.mmo.game.World;
 import com.example.mmo.game.navigation.NavigationMap.Point;
 import com.example.mmo.persistence.PlayerStore;
+import com.example.mmo.persistence.BlackMarket;
+import com.example.mmo.server.event.ServerEvent;
+import com.example.mmo.server.event.game.QuestProgressEvent;
 import com.google.gson.*;
 
 import java.nio.file.*;
@@ -15,9 +18,22 @@ import java.util.*;
 public final class InventoryService {
     static final Gson JSON = new Gson();
     static final Set<String> ONE_HAND = Set.of("arming_sword","katana","scimitar","waraxe","flail","mace");
-    private static final int BAG = 28, BANK = 45;
+    static final int BAG = 28, BANK = 45;
     private static final JsonObject GOODS = read("inventory.json");
     public static final JsonObject GEAR = read("../data/equipment.json");
+
+    static {
+        GOODS.add("RECIPES",read("../data/crafting.json"));
+    }
+
+    private static int ingredientTier(String key,int tier) {
+        return switch(key) {
+            case "prism_shard" -> 4;
+            case "azure_scale" -> 5;
+            case "solar_thread" -> 6;
+            default -> tier;
+        };
+    }
 
     static JsonObject read(String path) {
         try { return JsonParser.parseString(Files.readString(Path.of(path))).getAsJsonObject(); }
@@ -61,8 +77,11 @@ public final class InventoryService {
         current.add("stats",nextStats.deepCopy());
     }
 
-    record Item(long uid, String key, int tier, int count, int definition) {
-        Item quantity(int n) { return new Item(uid, key, tier, n, definition); }
+    record Item(long uid, String key, int tier, int count, int definition, String instanceId, String craftedBy) {
+        Item(long uid,String key,int tier,int count,int definition) {
+            this(uid,key,tier,count,definition,null,null);
+        }
+        Item quantity(int n) { return new Item(uid,key,tier,n,definition,instanceId,craftedBy); }
     }
     record Drop(Item item, String region, Point point, Point anchor, long expires, int gold) {}
     static final class Bag {
@@ -70,7 +89,6 @@ public final class InventoryService {
         int[] millYield, metalYield, essenceYield;
         Map<String,Item> slots = new LinkedHashMap<>(), vault = new LinkedHashMap<>();
         Map<Long,Drop> drops = new LinkedHashMap<>();
-        Map<String,Integer> quests = new HashMap<>();
 
 
         Item mint(String key, int tier, int count) {
@@ -80,6 +98,7 @@ public final class InventoryService {
     }
 
     static final class Command {
+        transient BlackMarket.Sale sale;
         String action, src = "", dest = "", key = "", bank, shop, offer;
         Long rev;
         long uid, drop_id, amount;
@@ -90,7 +109,9 @@ public final class InventoryService {
     private final int id;
     private final World world;
     private final PlayerStore store;
+    private final java.util.function.Consumer<ServerEvent> eventSink;
     private Bag state;
+    private final QuestService quests;
     private Auction.Settlement settlement;
     private String auditReason = "inventory_updated";
 
@@ -102,10 +123,29 @@ public final class InventoryService {
     void install(Bag committed) { state = committed; }
 
     public InventoryService(int id, World world, PlayerStore store) throws SQLException {
+        this(id, world, store, QuestCatalog.shared(), null);
+    }
+
+    public InventoryService(int id, World world, PlayerStore store, QuestCatalog catalog,
+                            java.util.function.Consumer<ServerEvent> eventSink) throws SQLException {
         this.id = id;
         this.world = world;
         this.store = store;
+        this.eventSink = eventSink;
         reload();
+        this.quests = new QuestService(this, store, catalog);
+    }
+
+    public QuestService quests() { return quests; }
+    QuestCatalog catalog() { return quests.catalog(); }
+    int characterId() { return id; }
+    public String region() { return world.snapshot(id).region(); }
+    static Set<String> questItemKeys() {
+        var keys = new TreeSet<String>();
+        keys.addAll(GEAR.keySet());
+        keys.addAll(GOODS.getAsJsonObject("materials").keySet());
+        keys.add("gloves"); keys.add("cape");
+        return keys;
     }
 
     private static Bag starter() {
@@ -130,7 +170,47 @@ public final class InventoryService {
     }
 
     public String snapshot(String message) {
+        if (atMarket()) {
+            var slots=new HashMap<String,BlackMarket.Type>();
+            state.slots.forEach((src,item)-> {
+                if(numbered(src,BAG) && item.instanceId!=null) slots.put(src,marketType(item));
+            });
+            var bag=JSON.toJsonTree(state).getAsJsonObject();
+            try {
+                bag.add("marketQuotes",JSON.toJsonTree(slots.isEmpty()?Map.of():store.market.quotes(slots)));
+            } catch(SQLException e) {
+                message="Market prices unavailable.";
+                e.printStackTrace();
+            }
+            return JSON.toJson(Map.of("state",bag,"message",message));
+        }
         return JSON.toJson(Map.of("state",state, "message",message));
+    }
+
+    private boolean atMarket() {
+        return world.nearService(id,101) && world.snapshot(id).region().equals("ruins2");
+    }
+
+    public static List<BlackMarket.Type> marketTypes() {
+        var types=new LinkedHashSet<BlackMarket.Type>();
+        for(var value:GOODS.getAsJsonObject("RECIPES").entrySet()) {
+            var recipe=value.getValue().getAsJsonObject();
+            types.add(marketType(recipe.get("key").getAsString(),recipe.get("tier").getAsInt()));
+        }
+        return List.copyOf(types);
+    }
+
+    private static BlackMarket.Type marketType(Item item) {
+        return marketType(item.key,item.tier);
+    }
+
+    public static BlackMarket.Type marketType(String key,int tier) {
+        String group=switch(slotForKey(key)) {
+            case "main_hand" -> "weapon";
+            case "ring","neck","back" -> "accessory";
+            default -> "armor";
+        };
+        return new BlackMarket.Type(key,tier,group);
     }
 
     String receipt(Auction.Receipt receipt) {
@@ -147,6 +227,9 @@ public final class InventoryService {
         return gear;
     }
 
+    private static final Set<String> BOSSES=Set.of("veyl","kharoz","vorrakh","ossivar","prismarch",
+            "azure_dragon","eclipse_seraph","rimefang","vesperion","black_dragon");
+
     void defeat(String species,Point point,Point anchor) throws SQLException {
         var next=copy();
         auditReason = "monster_loot";
@@ -156,15 +239,23 @@ public final class InventoryService {
         switch(species) {
             case "veyl" -> gold=235;
             case "kharoz", "vorrakh" -> { gold=155; items.add(next.mint("solar_thread",6,1)); }
-            case "ossivar" -> { gold=160; items.add(next.mint("hollow_moon_ring",6,1)); }
-            case "prismarch" -> { gold=45; items.add(next.mint("prism_shard",4,1)); items.add(next.mint("hollow_moon_ring",4,1)); }
-            case "azure_dragon" -> { gold=70; items.add(next.mint("azure_scale",5,1)); items.add(next.mint("stormglass_amulet",5,1)); }
-            case "eclipse_seraph" -> { gold=120; items.add(next.mint("solar_thread",6,1)); items.add(next.mint("sunward_amulet",6,1)); }
+            case "ossivar" -> gold=160;
+            case "prismarch" -> { gold=45; items.add(next.mint("prism_shard",4,1)); }
+            case "azure_dragon" -> { gold=70; items.add(next.mint("azure_scale",5,1)); }
+            case "eclipse_seraph" -> { gold=120; items.add(next.mint("solar_thread",6,1)); }
             case "forest_wolf" -> {
                 if(random.nextDouble()<.7) items.add(next.mint("straight_guard",1,random.nextInt(1,3)));
                 if(random.nextDouble()<.02) items.add(next.mint("longblade_spine",1,1));
             }
             case "goblin" -> { if(random.nextDouble()<.6) items.add(next.mint("razor_fang",1,random.nextInt(1,4))); }
+        }
+        if(BOSSES.contains(species)) {
+            var prize=store.market.draw();
+            if(prize!=null) {
+                auditReason="boss_loot";
+                items.add(new Item(++next.serial,prize.key(),prize.tier(),1,definition(prize.key(),prize.tier()),
+                        prize.uuid(),prize.maker()));
+            }
         }
         items.add(next.mint("knowledge_essence",1,1));
         for(var item:items) {
@@ -172,6 +263,33 @@ public final class InventoryService {
             gold=0;
         }
         commit(next);
+        emit(new QuestProgressEvent(quests, QuestService.Cause.KILL, species, null));
+    }
+
+    private void emit(ServerEvent event) {
+        if (eventSink != null) eventSink.accept(event);
+    }
+
+    int countItem(String key, Integer tier) {
+        int count = 0;
+        for (var entry : state.slots.entrySet()) {
+            var item = entry.getValue();
+            if (numbered(entry.getKey(), BAG) && key.equals(item.key) && (tier == null || tier == item.tier)) count += item.count;
+        }
+        return count;
+    }
+
+    Bag copyState() { return copy(); }
+    long revision() { return state.rev; }
+    void finishQuest(Bag next, String questId, String progress, int version, long now) throws SQLException {
+        next.rev++;
+        String encoded = JSON.toJson(next);
+        require(encoded.length() <= 60000, "Wait for drops to expire.");
+        if (!store.completeQuest(id, state.rev, encoded, questId, progress, version, now)) {
+            reload();
+            throw new IllegalArgumentException("Bag or quest changed. Try again.");
+        }
+        state = next;
     }
 
     public List<Long> nearby() {
@@ -188,7 +306,9 @@ public final class InventoryService {
         return state.drops.values().stream().anyMatch(drop -> drop.expires <= now);
     }
 
-    public String request(String payload) {
+    public String request(String payload) { return request(payload,0); }
+
+    String request(String payload,int combat) {
         settlement = null;
         try {
             require(payload.length() <= 2048, "Invalid request.");
@@ -196,16 +316,32 @@ public final class InventoryService {
             require(cmd != null && cmd.action != null && cmd.src != null && cmd.dest != null && cmd.key != null,
                     "Invalid request.");
             require(cmd.rev != null && cmd.rev == state.rev, "Bag changed. Try again.");
+            if(combat==2) require(Set.of("move","split","pickup","pickup_nearby","drop").contains(cmd.action),
+                    "Finish active combat before using equipment or services.");
             auditReason = cmd.action;
+            if (cmd.action.equals("market_quotes")) {
+                require(atMarket(),"Visit the Black Market.");
+                return "";
+            }
             if (cmd.action.startsWith("auction_")) {
                 require(world.nearService(id,104), "Move closer to the auctioneer.");
                 settlement = store.auction.transaction(tx -> new Auction(tx,id).execute(cmd));
                 install(settlement.bags().get(id));
+                quests.touchInventory();
                 return "";
             }
             var next = copy();
             apply(next, cmd);
-            commit(next);
+            require(combat==0 || equipment(next).equals(equipment(state)),"Cannot change gear in combat.");
+            commit(next,cmd.sale);
+            if (cmd.action.equals("craft") || cmd.action.equals("refine")) {
+                var offers = GOODS.getAsJsonObject(cmd.action.equals("craft") ? "RECIPES" : "REFINE");
+                if (cmd.offer != null && offers.has(cmd.offer)) {
+                    var product = offers.getAsJsonObject(cmd.offer);
+                    emit(new QuestProgressEvent(quests, QuestService.Cause.CRAFT,
+                            product.get("key").getAsString(), product.get("tier").getAsInt()));
+                }
+            }
             return "";
         } catch (IllegalArgumentException | JsonParseException e) {
             return e instanceof JsonParseException ? "Invalid request." : e.getMessage();
@@ -250,24 +386,31 @@ public final class InventoryService {
         next.drops.put(++next.serial,new Drop(item,world.snapshot(id).region(),point,point,System.currentTimeMillis()+90000,0));
         auditReason="gather_"+key;
         commit(next);
+        emit(QuestProgressEvent.gathered(quests, key.equals("wood_log") ? "wood" : key, amount));
     }
 
+    // A trade transfers only offered items. Leave drop expiry to its own ledger transaction.
+    Bag tradeCopy() { return JSON.fromJson(JSON.toJson(state), Bag.class); }
+
     private Bag copy() {
-        var next = JSON.fromJson(JSON.toJson(state), Bag.class);
+        var next = tradeCopy();
         long now = System.currentTimeMillis();
         next.drops.values().removeIf(d -> d.expires <= now);
         return next;
     }
 
-    private void commit(Bag next) throws SQLException {
+    private void commit(Bag next) throws SQLException { commit(next,null); }
+
+    private void commit(Bag next,BlackMarket.Sale sale) throws SQLException {
         next.rev++;
         String encoded = JSON.toJson(next);
         require(encoded.length() <= 60000, "Wait for drops to expire or cancel an order.");
-        if (!store.saveInventory(id, state.rev, encoded,auditReason)) {
+        if (!store.saveInventory(id, state.rev, encoded,auditReason,sale)) {
             reload();
             throw new IllegalArgumentException("Bag changed. Try again.");
         }
         state = next;
+        quests.touchInventory();
     }
 
     static void require(boolean valid, String reason) {
@@ -286,10 +429,14 @@ public final class InventoryService {
     }
 
     private static String slot(Item item) {
-        return switch (item.key) {
+        return slotForKey(item.key);
+    }
+
+    private static String slotForKey(String key) {
+        return switch (key) {
             case "cape" -> "back";
             case "gloves" -> "gloves";
-            default -> limit(item.key) > 1 ? "" : GEAR.getAsJsonObject(item.key).get("slot").getAsString();
+            default -> limit(key) > 1 ? "" : GEAR.getAsJsonObject(key).get("slot").getAsString();
         };
     }
 
@@ -336,13 +483,18 @@ public final class InventoryService {
     }
 
     static void consume(Bag d, String key, int tier, int count) {
+        consume(d, key, tier, count, false);
+    }
+
+    /** Tier 0 means any tier. */
+    static Item consume(Bag d, String key, int tier, int count, boolean anyTier) {
         for (String src : List.copyOf(d.slots.keySet())) {
             var item = d.slots.get(src);
-            if (!numbered(src,BAG) || !key.equals(item.key) || tier != item.tier) continue;
+            if (!numbered(src,BAG) || !key.equals(item.key) || (!anyTier && tier != item.tier)) continue;
             int n = Math.min(item.count, count);
             take(d.slots,src,n);
             count -= n;
-            if (count == 0) return;
+            if (count == 0) return item;
         }
         throw new IllegalArgumentException("Missing required items.");
     }
@@ -362,7 +514,7 @@ public final class InventoryService {
         }
     }
 
-    private void apply(Bag d, Command c) {
+    private void apply(Bag d, Command c) throws SQLException {
         var slots = d.slots;
         switch (c.action) {
             case "pickup", "pickup_nearby" -> {
@@ -379,20 +531,9 @@ public final class InventoryService {
             case "bank_item", "bank_gold" -> bank(d,c);
             case "mill_wood", "smelt_ore", "refine_essence" -> refine(d,c.action,c.station,System.currentTimeMillis(),java.util.concurrent.ThreadLocalRandom.current());
             case "buy", "sell", "craft", "refine" -> trade(d,c);
-            case "quest_accept", "quest_complete" -> {
-                require(c.npc == 106 && world.nearService(id,106) && c.key.equals("wolf_pelts_for_hunter"),
-                        "Visit the Hunter.");
-                boolean accept = c.action.equals("quest_accept");
-                require(d.quests.getOrDefault(c.key,0) == (accept ? 0 : 1), "Quest unavailable.");
-                if (!accept) {
-                    consume(d,"straight_guard",1,5);
-                    store(slots,d.mint("razor_fang",1,1),BAG);
-                    d.gold += 25;
-                }
-                d.quests.put(c.key, accept ? 1 : 2);
-            }
             case "drop" -> {
                 var item = owned(slots,c);
+                require(!item.key.equals("venom_extractor"), "Jernej needs this extractor.");
                 require(numbered(c.src,BAG), "Unequip that item first.");
                 var player = world.snapshot(id);
                 slots.remove(c.src);
@@ -505,7 +646,7 @@ public final class InventoryService {
         }
     }
 
-    private void trade(Bag d, Command c) {
+    private void trade(Bag d, Command c) throws SQLException {
         boolean smith = c.station == 107;
         boolean bench = c.action.equals("craft") || c.action.equals("refine");
         int station = bench ? 102 : smith ? 107 : 101;
@@ -513,7 +654,17 @@ public final class InventoryService {
                 && world.nearService(id,station), "Visit the correct station.");
         if (c.action.equals("sell")) {
             var item = owned(d.slots,c);
+            require(!item.key.equals("venom_extractor"), "Jernej needs this extractor.");
             require(numbered(c.src,BAG),"Choose a bag slot.");
+            if(!smith && atMarket() && item.instanceId!=null) {
+                require(item.count==1 && c.price>0,"Refresh the Black Market offer.");
+                auditReason="black_market_sale";
+                c.sale=new BlackMarket.Sale(marketType(item),item.instanceId,c.price);
+                take(d.slots,c.src,1);
+                d.gold+=c.price;
+                return;
+            }
+            auditReason = smith ? "smith_sale" : "trader_sale";
             take(d.slots,c.src,1);
             d.gold += switch (item.key) {
                 case "straight_guard" -> 2;
@@ -531,13 +682,19 @@ public final class InventoryService {
         require(c.offer != null && offers.has(c.offer), "Unknown offer.");
         var offer = offers.getAsJsonObject(c.offer);
         if (bench) {
-            offer.getAsJsonObject("cost").entrySet().forEach(e -> consume(d,e.getKey(),1,e.getValue().getAsInt()));
+            offer.getAsJsonObject("cost").entrySet().forEach(e -> consume(d,e.getKey(),
+                    ingredientTier(e.getKey(),offer.get("tier").getAsInt()),e.getValue().getAsInt()));
         } else {
             int price = offer.get("price").getAsInt();
             require(d.gold >= price, "Not enough gold.");
             d.gold -= price;
         }
         var product = d.mint(offer.get("key").getAsString(),offer.get("tier").getAsInt(),1);
+        if (c.action.equals("craft")) {
+            require(limit(product.key)==1,"Crafted gear must be unique.");
+            product = new Item(product.uid,product.key,product.tier,1,product.definition,
+                    UUID.randomUUID().toString(),store.username(id));
+        }
         if (smith && !c.dest.isEmpty()) {
             var old = d.slots.get(c.dest);
             require(numbered(c.dest,BAG) && (old == null || merge(product,old) && old.count < limit(old.key)),

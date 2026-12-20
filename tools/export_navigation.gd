@@ -65,8 +65,8 @@ func run() -> void:
 		slice(poly,2,columns)
 	connect_lines(rows,0)
 	connect_lines(columns,2)
-	if region == "sobioor":
-		_keep_contiguous_desert()
+	if region in ["sobioor","desert","graveyard","pines"]:
+		_keep_spawn_component()
 	var output := OS.get_environment("NAV_EXPORT_DIR")
 	if output.is_empty():
 		output = "res://server/build"
@@ -79,8 +79,11 @@ func run() -> void:
 	file.store_pascal_string(region)
 	file.store_32(roundi(STEP*1000))
 	write_point(file,game.player.global_position)
-	file.store_32(game.town_services.bodies.size())
-	for id in game.town_services.bodies:
+	# Only fixed services belong to the geometry. Villagers have a separate,
+	# editable server layout and never carve holes in the street.
+	var services: Array = game.town_services.bodies.keys().filter(func(id): return id < 1000)
+	file.store_32(services.size())
+	for id in services:
 		file.store_32(id)
 		write_point(file,game.town_services.bodies[id].global_position)
 	file.store_32(floors.size())
@@ -95,7 +98,7 @@ func run() -> void:
 			file.store_32(neighbors[index*4+j])
 	# Keep exceptional gap links separate from ordinary walking edges.
 	var links = game.nav.find_children("*","NavigationLink3D",true,false)
-	if region == "sobioor":
+	if region in ["sobioor","pines"]:
 		links.clear()
 	file.store_32(links.size())
 	for link: NavigationLink3D in links:
@@ -208,9 +211,9 @@ func sample(pos: Vector3) -> int:
 	neighbors.append_array([-1,-1,-1,-1])
 	return id
 
-# Sobioor has continuous ground. Never bridge the enclosed solar pit or allow
-# clicks and future monster spawns inside the gaps between perimeter rocks.
-func _keep_contiguous_desert() -> void:
+# Only export terrain connected to spawn, excluding isolated pockets behind
+# perimeter rocks, courtyard walls and other unreachable geometry.
+func _keep_spawn_component() -> void:
 	var spawn: Vector3 = game.player.global_position
 	var best := INF
 	var start := -1

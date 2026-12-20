@@ -1,4 +1,5 @@
 extends "res://scripts/rpg_window.gd"
+const ItemIcon := preload("res://scripts/item_icon.gd")
 
 const Goods := preload("res://scripts/town_goods.gd")
 var recipe := Goods.SAWMILL
@@ -30,19 +31,13 @@ func _label(text: String, rect: Rect2, font_size: int, color := RpgStyle.PALE) -
 
 func _icon(key: String, tier: int, at: Vector2, width: float) -> void:
 	var item := {"key":key,"tier":tier,"count":1}
-	var frame := Panel.new()
-	window.add_child(frame)
-	frame.position = at
-	frame.size = Vector2.ONE*width
-	frame.add_theme_stylebox_override("panel",RpgStyle.box(Color("231509"),client.catalog.COLORS[tier-1]))
-	var icon := TextureRect.new()
-	frame.add_child(icon)
-	icon.position = Vector2.ONE*4
-	icon.size = frame.size-Vector2.ONE*8
-	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	icon.texture = client.catalog.icon(item)
-	icon.set_meta("inspect_item",item)
+	var icon := ItemIcon.new()
+	window.add_child(icon)
+	icon.position = at
+	icon.size = Vector2.ONE*width
+	icon.mouse_filter = MOUSE_FILTER_PASS
+	icon.follow_hover(icon)
+	icon.display(client.catalog.icon(item),item)
 
 func _ready() -> void:
 	super()

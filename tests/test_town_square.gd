@@ -30,22 +30,32 @@ func run() -> void:
 			light[key] = sun.get(key)
 	root.add_child(game)
 	current_scene = game
-	for i in 100:
+	for i in 600:
 		await physics_frame
+		if game.equipment_panel and game.links_ready and NavigationServer3D.map_get_iteration_id(game.nav.map_rid())>0:
+			break
+		OS.delay_msec(3)
 	var bodies: Dictionary = game.town_services.bodies
-	check(bodies.size()==18,"Missing town services")
+	check(bodies.keys().filter(func(id): return id < 1000).size()==18,"Missing town services")
 	for id in bodies:
+		if id >= 1000:
+			check(bodies[id].collision_layer==8,"Resident blocks walking %s" % id)
 		var body: StaticBody3D = bodies[id]
 		var point := body.global_position + body.global_basis.z*(1.30 if id>=Goods.EXTRACTOR else 1.72)
 		var goal: Vector3 = game.nav.closest(point)
 		var path: PackedVector3Array = game.nav.path(game.player.global_position,goal)
 		check(path.size()>=2 and path[-1].distance_to(goal)<=.8 and path[-1].distance_to(body.global_position)<=Goods.REACH,
 				"Unreachable service %s" % body.name)
-	print("TOWN routes=",bodies.size())
+	print("TOWN services and residents=",bodies.size())
 	var graphical := DisplayServer.get_name()!="headless"
 	if graphical:
 		check(get_nodes_in_group(&"city_guards").size()==8,"Missing city guards")
-		var town := get_first_node_in_group(&"town_scenery")
+		# The surrounding meadows share both quality groups with the square.
+		var town: Node
+		for layer in get_nodes_in_group(&"town_scenery"):
+			if layer.get_script() == preload("res://scripts/town_square.gd"):
+				town = layer
+				break
 		check(town!=null,"Missing town scenery")
 		if town:
 			await check_render(game,town)
@@ -69,13 +79,13 @@ func run() -> void:
 func check_render(game: Node, town: Node) -> void:
 	var source := game.map.find_child("SM_Town_Buildings",true,false) as MeshInstance3D
 	var houses: Dictionary = town._houses
-	check(houses.size()==35 and source.layers==0,"Buildings were not separated")
+	check(houses.size()==38 and source.layers==0,"Buildings were not separated")
 	var total := 0
 	for block: MeshInstance3D in houses.values():
 		total += block.mesh.surface_get_array_index_len(0)
 	check(total==source.mesh.surface_get_array_index_len(0),"Building coverage changed")
 	print("TOWN buildings=",houses.size()," triangles=",total/3)
-	var extras := get_nodes_in_group(&"town_extra")
+	var extras := get_nodes_in_group(&"town_extra").filter(func(node): return town.is_ancestor_of(node))
 	check(extras.size()==3,"Missing scenery effects")
 	for batch in extras:
 		check(batch.multimesh.instance_count>0,"Empty "+batch.name)
@@ -86,18 +96,21 @@ func check_render(game: Node, town: Node) -> void:
 		check(town._ground.get_shader_parameter("simple")==(mode==1),"Wrong ground quality")
 		for batch in extras:
 			check(batch.visible==(mode!=1),"Wrong quality for "+batch.name)
-		for point in [Vector3(.5,0,4.4),Vector3(-14.8,0,8.3),Vector3(0,0,29),Vector3(28,0,6)]:
+		# The crop beds are now walkable. Stand by the north gable under the
+		# axle, so the camera ray crosses the mill instead of open farmland.
+		var mill := Vector3(3.75,0,31.25)
+		for point in [Vector3(.5,0,4.4),Vector3(-14.8,0,8.3),mill,Vector3(28,0,6)]:
 			game.debug_teleport(game.nav.closest(point))
 			for i in 32:
 				await process_frame
 			if point.x==.5:
-				check(houses[21].layers==FADED and houses[26].layers==1,"Market roof cutaway failed")
-			if point.z==29:
-				check(houses[34].layers==FADED,"Mill failed to fade")
-				var trim: Array = houses[34].get_meta(&"obstruction_trim",[])
+				check(houses[22].layers==FADED and houses[27].layers==1,"Market roof cutaway failed")
+			if point==mill:
+				check(houses[37].layers==FADED,"Mill failed to fade")
+				var trim: Array = houses[37].get_meta(&"obstruction_trim",[])
 				check(not trim.is_empty(),"Missing mill trim")
 				for part in trim:
-					check(part.layers==houses[34].layers,"Detached mill trim")
+					check(part.layers==houses[37].layers,"Detached mill trim")
 			var times := PackedFloat64Array()
 			var previous := Time.get_ticks_usec()
 			for i in 90:

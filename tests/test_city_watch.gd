@@ -7,7 +7,11 @@ func run():
 	var game = load("res://game.tscn").instantiate()
 	root.add_child(game)
 	current_scene = game
-	for i in 120: await physics_frame
+	for i in 600:
+		await physics_frame
+		if game.links_ready and NavigationServer3D.map_get_iteration_id(game.nav.map_rid())>0:
+			break
+		OS.delay_msec(3)
 	var guards := get_nodes_in_group("city_guards")
 	var ok := guards.size()==8
 	for guard in guards:

@@ -86,6 +86,7 @@ public final class NavigationBootstrap {
         while (assets.find()) files.add(assets.group(1));
         if (!id.equals("town")) files.add("scripts/island_ground_cover.gd");
         switch (id) {
+            case "town" -> files.addAll(List.of("scripts/town_outskirts.gd","assets/worlds/town/greenmarch.json"));
             case "dragon_lair" -> files.add("scripts/dragon_lair.gd");
             case "wetlands" -> files.addAll(List.of("scripts/wetland_landscape.gd","scripts/wetland_spans.gd","assets/worlds/wetlands/marsh.png"));
             case "pines" -> files.addAll(List.of("scripts/island_landscape.gd","scripts/island_crossings.gd","scripts/island_sanctums.gd","scripts/island_rim.gd","assets/worlds/island/meadow.png"));

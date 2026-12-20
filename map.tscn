@@ -5,7 +5,7 @@
 [node name="Map" type="Node3D"]
 script = ExtResource("1_region")
 region_id = "town"
-display_name = "Walled Town"
+display_name = "First City"
 glb_path = "res://assets/worlds/town/town_godot.glb"
 ground_meshes = PackedStringArray("SM_Town_Ground")
 solid_meshes = PackedStringArray("SM_Town_Buildings", "SM_Town_Props", "SM_Town_Rampart")
