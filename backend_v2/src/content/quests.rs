@@ -228,6 +228,14 @@ impl QuestCatalog {
         validate(&data.root, Some(refs))
     }
 
+    /// Resolve one generated voice slot to its runtime audio file.
+    pub fn voice_file(&self, quest: &str, slot: &str) -> Option<std::path::PathBuf> {
+        self.voice_entries()
+            .into_iter()
+            .find(|entry| entry.quest == quest && entry.slot == slot)
+            .map(|entry| self.audio_dir.join(entry.runtime))
+    }
+
     pub fn voice_entries(&self) -> Vec<VoiceEntry> {
         let definitions = self.data.lock().unwrap().definitions.clone();
         let mut entries = Vec::new();

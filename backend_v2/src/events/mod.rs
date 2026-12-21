@@ -1,6 +1,7 @@
 //! Event types and the single-threaded engine that runs them.
 
 pub mod abilities;
+pub mod admin;
 pub mod combat;
 pub mod connection;
 pub mod engine;
@@ -16,6 +17,7 @@ pub mod session;
 pub mod tick;
 
 pub use abilities::{AbilityAction, AbilityEvent};
+pub use admin::{AdminEvent, AdminFailure, AdminReply};
 pub use combat::CombatEvent;
 pub use connection::ConnectionEvent;
 pub use engine::Engine;

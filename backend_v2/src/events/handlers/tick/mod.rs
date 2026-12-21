@@ -9,6 +9,8 @@ mod combat_frames;
 mod combat_hero;
 mod combat_mobs;
 mod combat_start;
+mod dashboard;
+pub(super) use dashboard::publish as publish_dashboard;
 #[allow(clippy::module_inception)] // The route folder and its event file share the event name.
 mod tick;
 

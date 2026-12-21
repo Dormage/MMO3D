@@ -6,6 +6,7 @@ use crate::events::Event;
 use crate::sim::state::Sim;
 
 pub mod abilities;
+pub mod admin;
 pub mod combat;
 pub mod connection;
 pub mod inventory;
@@ -16,6 +17,7 @@ pub mod tick;
 pub fn dispatch(sim: &mut Sim, event: Event) -> Result<Vec<Event>> {
     match event {
         Event::Ability(event) => abilities::handle(sim, event),
+        Event::Admin(event) => admin::handle(sim, event),
         Event::Combat(event) => combat::handle(sim, event),
         Event::Connection(event) => connection::handle(sim, event),
         Event::Inventory(event) => inventory::handle(sim, event),

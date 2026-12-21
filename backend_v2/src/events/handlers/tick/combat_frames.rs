@@ -15,6 +15,9 @@ use crate::protocol::{MessageType, Writer};
 use crate::sim::state::Sim;
 
 pub(super) fn handle(sim: &mut Sim, tick: u64, moving: Vec<i64>) -> Result<Vec<Event>> {
+    if tick.is_multiple_of(20) || sim.live.tick() == 0 {
+        super::publish_dashboard(sim, tick);
+    }
     if sim.sessions.is_empty() {
         return Ok(advances(moving, tick));
     }

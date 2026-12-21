@@ -1,0 +1,39 @@
+//! Routing for dashboard write events.
+
+use anyhow::Result;
+
+use crate::events::Event;
+use crate::events::admin::AdminEvent;
+use crate::sim::state::Sim;
+
+mod configure_market;
+mod create_account;
+mod edit_gear;
+mod save_quest;
+
+pub(super) fn handle(sim: &mut Sim, event: AdminEvent) -> Result<Vec<Event>> {
+    match event {
+        AdminEvent::CreateAccount {
+            username,
+            password,
+            character_name,
+            reply,
+        } => create_account::handle(sim, username, password, character_name, reply),
+        AdminEvent::EditGear {
+            key,
+            tier,
+            name,
+            stats,
+            reply,
+        } => edit_gear::handle(sim, key, tier, name, stats, reply),
+        AdminEvent::ConfigureMarket { pricing, reply } => {
+            configure_market::handle(sim, pricing, reply)
+        }
+        AdminEvent::SaveQuest {
+            id,
+            quest,
+            revision,
+            reply,
+        } => save_quest::handle(sim, id, quest, revision, reply),
+    }
+}

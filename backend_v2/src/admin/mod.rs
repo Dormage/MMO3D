@@ -24,12 +24,16 @@ use crate::events::Metrics;
 use crate::runtime::RuntimeInfo;
 use crate::sim::{LiveStatus, SimHandle};
 use crate::storage::Store;
+use crate::storage::market::BlackMarket;
+
+mod api;
 
 #[derive(Clone)]
 pub struct AdminState {
     pub config: Arc<Config>,
     pub store: Arc<Store>,
     pub metrics: Arc<Metrics>,
+    pub market: Arc<BlackMarket>,
     pub live: Arc<LiveStatus>,
     pub catalogs: Arc<Catalogs>,
     pub sim: SimHandle,
@@ -43,6 +47,25 @@ pub fn router(state: AdminState) -> Router {
         .route("/admin/{*path}", any(admin_asset))
         .route("/api/status", any(api_status))
         .route("/api/metrics", any(api_metrics))
+        .route("/api/players", any(api::players))
+        .route("/api/monsters", any(api::monsters))
+        .route("/api/accounts", any(api::accounts))
+        .route("/api/character", any(api::character))
+        .route("/api/items", any(api::items))
+        .route("/api/gold-ledger", any(api::gold_ledger))
+        .route("/api/action-log", any(api::action_log))
+        .route("/api/chat", any(api::chat))
+        .route("/api/market", any(api::market))
+        .route("/api/market/trends", any(api::market_trends))
+        .route("/api/market/history", any(api::market_history))
+        .route("/api/quests", any(api::quests))
+        .route("/api/quests/save", any(api::quests_save))
+        .route("/api/quest-voice", any(api::quest_voice))
+        .route("/api/create-account", any(api::create_account))
+        .route("/api/give-item", any(api::give_item))
+        .route("/api/give-gold", any(api::give_gold))
+        .route("/api/edit-item", any(api::edit_item))
+        .route("/api/market/pricing", any(api::market_pricing))
         .fallback(not_found)
         .with_state(state)
 }
@@ -53,7 +76,7 @@ pub async fn serve(listener: TcpListener, state: AdminState) {
     }
 }
 
-fn json_response(status: StatusCode, value: Value) -> Response {
+pub(super) fn json_response(status: StatusCode, value: Value) -> Response {
     let body = serde_json::to_vec(&value).unwrap_or_else(|_| b"{}".to_vec());
     let mut response = Response::new(Body::from(body));
     *response.status_mut() = status;
@@ -70,7 +93,7 @@ fn json_response(status: StatusCode, value: Value) -> Response {
     response
 }
 
-fn method_not_allowed() -> Response {
+pub(super) fn method_not_allowed() -> Response {
     json_response(
         StatusCode::METHOD_NOT_ALLOWED,
         json!({"error": "method not allowed"}),

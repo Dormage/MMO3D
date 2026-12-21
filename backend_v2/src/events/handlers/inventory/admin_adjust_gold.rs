@@ -12,6 +12,13 @@ pub(super) fn handle(
     reply: Option<AdminReply>,
 ) -> Result<Vec<Event>> {
     let result = (|| -> Result<(), String> {
+        let exists = sim
+            .store
+            .dashboard_character(id)
+            .map_err(|error| error.to_string())?;
+        if exists.is_null() {
+            return Err("Character not found.".to_string());
+        }
         let (mut inventory, mut next) = common::copy(sim, id)?;
         next.admin_adjust_gold(amount)?;
         common::commit(sim, &mut inventory, next, "admin_adjust_gold", None)?;

@@ -1,5 +1,6 @@
 //! State published to the dashboard. The loop writes, HTTP handlers read.
 
+use std::collections::HashMap;
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicU64, Ordering};
 
@@ -9,6 +10,8 @@ pub struct LiveStatus {
     tick: AtomicU64,
     players: Mutex<Vec<Value>>,
     monsters: Mutex<Vec<Value>>,
+    characters: Mutex<HashMap<i64, Value>>,
+    npcs: Mutex<Vec<Value>>,
 }
 
 impl Default for LiveStatus {
@@ -23,6 +26,8 @@ impl LiveStatus {
             tick: AtomicU64::new(0),
             players: Mutex::new(Vec::new()),
             monsters: Mutex::new(Vec::new()),
+            characters: Mutex::new(HashMap::new()),
+            npcs: Mutex::new(Vec::new()),
         }
     }
 
@@ -38,10 +43,27 @@ impl LiveStatus {
         self.monsters.lock().unwrap().clone()
     }
 
+    pub fn character(&self, id: i64) -> Option<Value> {
+        self.characters.lock().unwrap().get(&id).cloned()
+    }
+
+    pub fn npcs(&self) -> Vec<Value> {
+        self.npcs.lock().unwrap().clone()
+    }
+
     /// Dashboard rows produced by the 20-tick publish stage.
-    pub fn publish(&self, tick: u64, players: Vec<Value>, monsters: Vec<Value>) {
+    pub fn publish(
+        &self,
+        tick: u64,
+        players: Vec<Value>,
+        monsters: Vec<Value>,
+        characters: HashMap<i64, Value>,
+        npcs: Vec<Value>,
+    ) {
         self.tick.store(tick, Ordering::Relaxed);
         *self.players.lock().unwrap() = players;
         *self.monsters.lock().unwrap() = monsters;
+        *self.characters.lock().unwrap() = characters;
+        *self.npcs.lock().unwrap() = npcs;
     }
 }

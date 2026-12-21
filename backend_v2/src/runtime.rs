@@ -157,6 +157,7 @@ pub fn run() -> anyhow::Result<()> {
         config: config.clone(),
         store: store.clone(),
         metrics: metrics.clone(),
+        market: market.clone(),
         live: live.clone(),
         catalogs: catalogs.clone(),
         sim: sim_handle.clone(),

@@ -1,4 +1,5 @@
 use crate::events::abilities::AbilityEvent;
+use crate::events::admin::AdminEvent;
 use crate::events::combat::CombatEvent;
 use crate::events::connection::ConnectionEvent;
 use crate::events::inventory::InventoryEvent;
@@ -44,6 +45,7 @@ impl Phase {
 #[derive(Debug)]
 pub enum Event {
     Ability(AbilityEvent),
+    Admin(AdminEvent),
     Combat(CombatEvent),
     Connection(ConnectionEvent),
     Inventory(InventoryEvent),
@@ -64,6 +66,7 @@ impl Event {
     pub fn name(&self) -> &'static str {
         match self {
             Event::Ability(event) => event.name(),
+            Event::Admin(event) => event.name(),
             Event::Combat(event) => event.name(),
             Event::Connection(event) => event.name(),
             Event::Inventory(event) => event.name(),
