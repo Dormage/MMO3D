@@ -6,5 +6,6 @@ pub mod bootstrap;
 pub mod inventory;
 pub mod movement;
 pub mod pathfinder;
+pub mod population;
 pub mod session;
 pub mod world;

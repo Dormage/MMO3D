@@ -1,6 +1,7 @@
 use anyhow::Result;
 
-use crate::events::Event;
+use crate::events::event::Phase;
+use crate::events::{CombatEvent, Event};
 use crate::game::combat::core::actions;
 use crate::sim::state::Sim;
 
@@ -34,6 +35,18 @@ pub(super) fn handle(sim: &mut Sim, actor: i64, killer: Option<i64>) -> Result<V
         if let Some(action_id) = action_id {
             events.extend(actions::interrupt(sim, id, action_id, "target defeated"));
         }
+    }
+    if sim
+        .combat
+        .actor(actor)
+        .is_some_and(|monster| monster.is_monster())
+        && let Some((region, due)) = sim.monsters.died(actor, sim.tick)
+    {
+        events.push(Event::Scheduled {
+            at: due,
+            phase: Phase::Simulation,
+            event: Box::new(Event::Combat(CombatEvent::MonsterPopulationDue { region })),
+        });
     }
     let _ = killer;
     Ok(events)

@@ -8,7 +8,7 @@ use crate::content::items::ItemCatalog;
 use crate::content::monsters::MonsterCatalog;
 use crate::content::quests::QuestCatalog;
 use crate::events::handlers::dispatch;
-use crate::events::{CombatEvent, Engine, Event, Metrics};
+use crate::events::{CombatEvent, Engine, Event, Metrics, TickEvent};
 use crate::game::combat::core::{actions, effects};
 use crate::game::combat::state::action::{ActionSource, ActionState, DamageOrigin, DamageSpec};
 use crate::game::combat::state::actor::Combatant;
@@ -35,7 +35,7 @@ fn sim() -> Sim {
         ])
         .unwrap(),
     );
-    let world = World::load_regions(&root.join("server/maps"), &["town"]).unwrap();
+    let world = World::load_regions(&root.join("server/maps"), &["town", "wetlands"]).unwrap();
     let store = Arc::new(Store::open(config.db_path.clone()).unwrap());
     let market =
         Arc::new(BlackMarket::load(store.clone(), &root.join("data/black_market.json")).unwrap());
@@ -1068,6 +1068,23 @@ fn monster_aggro_picks_the_nearest_visible_hero() {
 }
 
 #[test]
+fn tick_zero_starts_the_monster_population() {
+    let mut sim = sim();
+    assert_eq!(sim.monsters.slots_for("wetlands"), 61);
+    let names = run(&mut sim, Event::Tick(TickEvent::Tick { tick: 0 }));
+    assert!(names.contains(&"combat.monster_population_due"));
+    assert!(names.contains(&"combat.monster_spawn"));
+    assert_eq!(sim.monsters.alive_for("wetlands"), 61);
+    let monsters = sim
+        .combat
+        .actors
+        .values()
+        .filter(|actor| actor.is_monster() && actor.region.as_deref() == Some("wetlands"))
+        .count();
+    assert_eq!(monsters, 61);
+}
+
+#[test]
 fn monster_chases_a_visible_target_through_the_event_loop() {
     let mut sim = sim();
     let map = sim.world.map("town").unwrap();
@@ -1096,6 +1113,7 @@ fn monster_chases_a_visible_target_through_the_event_loop() {
             point: home,
             aggro: 200.0,
             leash: 500.0,
+            wander: 0.0,
         }),
     );
     assert_eq!(sim.combat.actor(50).unwrap().target, Some(1));

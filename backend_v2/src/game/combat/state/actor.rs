@@ -38,6 +38,7 @@ pub struct Combatant {
     pub region: Option<String>,
     pub home: Option<Point>,
     pub leash: f64,
+    pub wander: f64,
     pub movement: Option<MovementState>,
     pub memory: Vec<MonsterMemory>,
     /// Ability keys per equipment slot. The simulation writes this from the
@@ -80,6 +81,7 @@ impl Combatant {
             region: None,
             home: None,
             leash: 0.0,
+            wander: 0.0,
             movement: None,
             memory: Vec::new(),
             abilities: BTreeMap::new(),
@@ -136,6 +138,7 @@ impl Combatant {
             region: None,
             home: None,
             leash: 0.0,
+            wander: 0.0,
             movement: None,
             memory: Vec::new(),
             abilities: BTreeMap::new(),

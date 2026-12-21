@@ -8,6 +8,7 @@ use crate::game::combat::state::actor::Combatant;
 use crate::game::models::movement::MovementState;
 use crate::sim::state::Sim;
 
+#[allow(clippy::too_many_arguments)]
 pub(super) fn handle(
     sim: &mut Sim,
     id: i64,
@@ -16,6 +17,7 @@ pub(super) fn handle(
     point: crate::game::models::nav::Point,
     aggro: f64,
     leash: f64,
+    wander: f64,
 ) -> Result<Vec<Event>> {
     let Some(definition) = sim.catalogs.combat.monster(&species).cloned() else {
         eprintln!("[combat] spawn references unknown species {species}");
@@ -25,6 +27,7 @@ pub(super) fn handle(
     actor.region = Some(region);
     actor.home = Some(point);
     actor.leash = leash;
+    actor.wander = wander;
     actor.aggro_radius = aggro;
     actor.movement = MovementState::new(point, 2).ok();
     sim.combat.insert_actor(actor);

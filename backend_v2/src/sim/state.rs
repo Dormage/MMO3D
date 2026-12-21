@@ -8,6 +8,7 @@ use crate::content::Catalogs;
 use crate::game::combat::state::world::CombatWorld;
 use crate::game::models::inventory::Inventory;
 use crate::game::models::session::Session;
+use crate::game::services::population::MonsterPopulation;
 use crate::game::services::world::World;
 use crate::ids::ConnId;
 use crate::net::registry::ConnectionRegistry;
@@ -39,6 +40,8 @@ pub struct Sim {
     pub battles: crate::game::services::battle::Battles,
     /// Event-driven combat actors and encounters.
     pub combat: CombatWorld,
+    /// Spawn slots, home points, and respawn timers for static monster groups.
+    pub monsters: MonsterPopulation,
     /// Static content shared with the dashboard.
     pub catalogs: Arc<Catalogs>,
     /// Channel back to this same loop for callbacks from worker threads.
@@ -95,6 +98,7 @@ impl Sim {
         events: SimHandle,
         services: SimServices,
     ) -> Self {
+        let monsters = MonsterPopulation::new(&world, &catalogs.monsters);
         Self {
             config,
             registry,
@@ -105,6 +109,7 @@ impl Sim {
             heroes: indexmap::IndexMap::new(),
             battles: crate::game::services::battle::Battles::new(),
             combat: CombatWorld::new(),
+            monsters,
             catalogs,
             events,
             tick: 0,

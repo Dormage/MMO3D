@@ -140,6 +140,10 @@ event_enum! {
             point: Point,
             aggro: f64,
             leash: f64,
+            wander: f64,
+        },
+        MonsterPopulationDue = "monster_population_due" {
+            region: String,
         },
         MonsterMoveDue = "monster_move_due" {
             actor: i64,
