@@ -1,0 +1,3735 @@
+{
+ "layer": "furniture",
+ "model": "nw_street_ground",
+ "round": 2,
+ "items": [
+  {
+   "id": "lamp_w_splitter",
+   "at": [
+    -59.91,
+    -40.96
+   ],
+   "height_m": 10.3,
+   "base": {
+    "type": "tapered concrete plinth",
+    "size_m": [
+     0.5,
+     0.5,
+     0.2
+    ],
+    "top_m": [
+     0.34,
+     0.34
+    ]
+   },
+   "heading_deg": 0,
+   "evidence": [
+    "out/nw_street_ground/lookfrom/furniture_s000.jpg"
+   ],
+   "confidence": 0.9,
+   "note": "on the west arm's splitter island (c8/c9); 47 lidar points",
+   "kind": "lamp_post",
+   "colour": [
+    188,
+    190,
+    190
+   ],
+   "arm": "single short arm (~1.5 m) toward the carriageway, slightly raised",
+   "head": "flat LED luminaire ~0.6 x 0.3 m, grey",
+   "condition": "weathered galvanised steel",
+   "base_evidence_r3": "low tapered block ~0.5 m, ~0.2 m high on the paved island (T00_3VmhtD_zoom, 3VmhtD/RDperV in lookfrom r3_lamp_w_splitter)"
+  },
+  {
+   "id": "lamp_sw",
+   "at": [
+    -60.13,
+    -20.67
+   ],
+   "height_m": 10.5,
+   "base": {
+    "type": "tapered concrete plinth",
+    "size_m": [
+     0.5,
+     0.5,
+     0.25
+    ],
+    "top_m": [
+     0.3,
+     0.3
+    ]
+   },
+   "heading_deg": 0,
+   "evidence": [
+    "out/nw_street_ground/lookfrom/furniture_s065.jpg"
+   ],
+   "confidence": 0.7,
+   "note": "south-west arm, by the cycle path",
+   "kind": "lamp_post",
+   "colour": [
+    188,
+    190,
+    190
+   ],
+   "arm": "single short arm (~1.5 m) toward the carriageway, slightly raised",
+   "head": "flat LED luminaire ~0.6 x 0.3 m, grey",
+   "condition": "weathered galvanised steel",
+   "base_evidence_r3": "truncated-pyramid footing ~0.5 m at the ground, ~0.25 m high (RDperV, 3VmhtD, l6Mh0p: r3_lamp_sw)"
+  },
+  {
+   "id": "lamp_sw_median",
+   "at": [
+    -46.91,
+    13.28
+   ],
+   "height_m": 10.05,
+   "base": {
+    "type": "tapered concrete plinth",
+    "size_m": [
+     0.5,
+     0.5,
+     0.25
+    ],
+    "top_m": [
+     0.3,
+     0.3
+    ]
+   },
+   "heading_deg": -60,
+   "evidence": [
+    "out/nw_street_ground/lookfrom/furniture_s092.jpg"
+   ],
+   "confidence": 0.9,
+   "note": "on the grass median of the south-west arm; concrete block foot seen in u4bnVB",
+   "kind": "lamp_post",
+   "colour": [
+    188,
+    190,
+    190
+   ],
+   "arm": "single short arm (~1.5 m) toward the carriageway, slightly raised",
+   "head": "flat LED luminaire ~0.6 x 0.3 m, grey",
+   "condition": "weathered galvanised steel",
+   "base_evidence_r3": "truncated-pyramid footing in the grass, ~0.25 m high (u4bnVB5, DKGFP9, CNtpGT: r3_lamp_sw_median)"
+  },
+  {
+   "id": "lamp_sw_cycle",
+   "at": [
+    -29.58,
+    -5.07
+   ],
+   "height_m": 10.1,
+   "base": {
+    "type": "none (pole straight into the grass)"
+   },
+   "heading_deg": -90,
+   "evidence": [
+    "out/nw_street_ground/lookfrom/furniture_s011.jpg"
+   ],
+   "confidence": 0.9,
+   "note": "grass strip between road and cycle path (c48)",
+   "kind": "lamp_post",
+   "colour": [
+    188,
+    190,
+    190
+   ],
+   "arm": "single short arm (~1.5 m) toward the carriageway, slightly raised",
+   "head": "flat LED luminaire ~0.6 x 0.3 m, grey",
+   "condition": "weathered galvanised steel",
+   "base_evidence_r3": "pole straight into the grass, no footing visible (ZLVYZE, hcAUAQ, jwr64i: r3_lamp_sw_cycle)"
+  },
+  {
+   "id": "lamp_north_w",
+   "at": [
+    -38.07,
+    -66.73
+   ],
+   "height_m": 10.4,
+   "base": {
+    "type": "plate (low concrete slab, assumed)",
+    "size_m": [
+     0.45,
+     0.45,
+     0.05
+    ]
+   },
+   "heading_deg": 90,
+   "evidence": [
+    "out/nw_street_ground/lookfrom/furniture_s038.jpg"
+   ],
+   "confidence": 0.7,
+   "note": "north edge of the area",
+   "kind": "lamp_post",
+   "colour": [
+    188,
+    190,
+    190
+   ],
+   "arm": "single short arm (~1.5 m) toward the carriageway, slightly raised",
+   "head": "flat LED luminaire ~0.6 x 0.3 m, grey",
+   "condition": "weathered galvanised steel",
+   "base_evidence_r3": "foot not seen in any photo (r3_lamp_north_w): default low plate"
+  },
+  {
+   "id": "lamp_north_splitter",
+   "at": [
+    -7.85,
+    -52.76
+   ],
+   "height_m": 10.3,
+   "base": {
+    "type": "none (pole straight into the grass)"
+   },
+   "heading_deg": 180,
+   "evidence": [
+    "out/nw_street_ground/lookfrom/furniture_s015.jpg"
+   ],
+   "confidence": 0.9,
+   "note": "grass strip east of the north arm, by the cycle path (c63/c69)",
+   "kind": "lamp_post",
+   "colour": [
+    188,
+    190,
+    190
+   ],
+   "arm": "single short arm (~1.5 m) toward the carriageway, slightly raised",
+   "head": "flat LED luminaire ~0.6 x 0.3 m, grey",
+   "condition": "weathered galvanised steel",
+   "base_evidence_r3": "pole straight into the grass, no footing (LXDXWc, uE3K_W, _Ilykm, lT9x1p: r3_lamp_north_splitter; c69)"
+  },
+  {
+   "id": "lamp_paved_island",
+   "at": [
+    -8.14,
+    -32.44
+   ],
+   "height_m": 10.1,
+   "base": {
+    "type": "tapered concrete plinth",
+    "size_m": [
+     0.5,
+     0.5,
+     0.3
+    ],
+    "top_m": [
+     0.38,
+     0.38
+    ]
+   },
+   "heading_deg": 180,
+   "evidence": [
+    "out/nw_street_ground/lookfrom/furniture_s022.jpg",
+    "out/nw_street_ground/lookfrom/furniture_s023.jpg"
+   ],
+   "confidence": 0.9,
+   "note": "paved island at the east arm entry (c93); rectangular iron cover next to it",
+   "kind": "lamp_post",
+   "colour": [
+    188,
+    190,
+    190
+   ],
+   "arm": "single short arm (~1.5 m) toward the carriageway, slightly raised",
+   "head": "flat LED luminaire ~0.6 x 0.3 m, grey",
+   "condition": "weathered galvanised steel",
+   "base_evidence_r3": "squat tapered block ~0.5 m, ~0.3 m high (e3kWIm, jC42yv, zQeAXI, lT9x1p: r3_lamp_paved_island)"
+  },
+  {
+   "id": "lamp_e_far",
+   "at": [
+    8.42,
+    -41.85
+   ],
+   "height_m": 10.8,
+   "base": {
+    "type": "tapered concrete plinth",
+    "size_m": [
+     0.5,
+     0.5,
+     0.2
+    ],
+    "top_m": [
+     0.36,
+     0.36
+    ]
+   },
+   "heading_deg": 90,
+   "evidence": [
+    "out/nw_street_ground/lookfrom/furniture_s019.jpg"
+   ],
+   "confidence": 0.9,
+   "note": "grass island of the east arm entry; square concrete foot block clearly seen in z5UPYc and lT9x1p (c79/c81/c148)",
+   "kind": "lamp_post",
+   "colour": [
+    188,
+    190,
+    190
+   ],
+   "arm": "single short arm (~1.5 m) toward the carriageway, slightly raised",
+   "head": "flat LED luminaire ~0.6 x 0.3 m, grey",
+   "condition": "weathered galvanised steel",
+   "base_evidence_r3": "low tapered block ~0.5 m, ~0.2 m high in the grass (lT9x1p, z5UPYc, zQeAXI: r3_lamp_e_far)"
+  },
+  {
+   "id": "lamp_e_near1",
+   "at": [
+    5.19,
+    -18.71
+   ],
+   "height_m": 10.0,
+   "base": {
+    "type": "tapered concrete plinth",
+    "size_m": [
+     0.45,
+     0.45,
+     0.18
+    ],
+    "top_m": [
+     0.28,
+     0.28
+    ]
+   },
+   "heading_deg": -90,
+   "evidence": [
+    "out/nw_street_ground/lookfrom/furniture_s069.jpg"
+   ],
+   "confidence": 0.9,
+   "note": "grass strip south of the eastbound carriageway",
+   "kind": "lamp_post",
+   "colour": [
+    188,
+    190,
+    190
+   ],
+   "arm": "single short arm (~1.5 m) toward the carriageway, slightly raised",
+   "head": "flat LED luminaire ~0.6 x 0.3 m, grey",
+   "condition": "weathered galvanised steel",
+   "base_evidence_r3": "tapered plinth ~0.45 m, ~0.18 m high (zQeAXI, KaLWgF: r3_lamp_e_near1)"
+  },
+  {
+   "id": "lamp_e_near2",
+   "at": [
+    34.59,
+    -17.05
+   ],
+   "height_m": 10.0,
+   "base": {
+    "type": "tapered concrete plinth",
+    "size_m": [
+     0.45,
+     0.45,
+     0.12
+    ],
+    "top_m": [
+     0.32,
+     0.32
+    ]
+   },
+   "heading_deg": -90,
+   "evidence": [
+    "out/nw_street_ground/lookfrom/furniture_s027.jpg"
+   ],
+   "confidence": 0.9,
+   "note": "south footway/grass edge (c117/c118 base missing)",
+   "kind": "lamp_post",
+   "colour": [
+    188,
+    190,
+    190
+   ],
+   "arm": "single short arm (~1.5 m) toward the carriageway, slightly raised",
+   "head": "flat LED luminaire ~0.6 x 0.3 m, grey",
+   "condition": "weathered galvanised steel",
+   "base_evidence_r3": "low plinth ~0.45 m, ~0.12 m high on the paving (tvTQ-x, Ik0wJS: r3_lamp_e_near2)"
+  },
+  {
+   "id": "lamp_e_near3",
+   "at": [
+    54.0,
+    -17.5
+   ],
+   "height_m": 10.0,
+   "base": {
+    "type": "tapered concrete plinth",
+    "size_m": [
+     0.45,
+     0.45,
+     0.12
+    ],
+    "top_m": [
+     0.32,
+     0.32
+    ]
+   },
+   "heading_deg": -90,
+   "evidence": [
+    "out/nw_street_ground/lookfrom/furniture_s028.jpg"
+   ],
+   "confidence": 0.85,
+   "note": "south side before the side road (c121 footer missing); round-1 had it 0.5 m off at (53.75,-17.0)",
+   "kind": "lamp_post",
+   "colour": [
+    188,
+    190,
+    190
+   ],
+   "arm": "single short arm (~1.5 m) toward the carriageway, slightly raised",
+   "head": "flat LED luminaire ~0.6 x 0.3 m, grey",
+   "condition": "weathered galvanised steel",
+   "base_evidence_r3": "low plinth ~0.45 m, ~0.12 m high (8MNz2W, afY70W: r3_lamp_e_near3)"
+  },
+  {
+   "id": "lamp_e_far2",
+   "at": [
+    43.63,
+    -40.78
+   ],
+   "height_m": 10.2,
+   "base": {
+    "type": "tapered concrete plinth",
+    "size_m": [
+     0.55,
+     0.55,
+     0.2
+    ],
+    "top_m": [
+     0.36,
+     0.36
+    ]
+   },
+   "heading_deg": 90,
+   "evidence": [
+    "out/nw_street_ground/lookfrom/furniture_s054.jpg"
+   ],
+   "confidence": 0.85,
+   "note": "north side of the main street",
+   "kind": "lamp_post",
+   "colour": [
+    188,
+    190,
+    190
+   ],
+   "arm": "single short arm (~1.5 m) toward the carriageway, slightly raised",
+   "head": "flat LED luminaire ~0.6 x 0.3 m, grey",
+   "condition": "weathered galvanised steel",
+   "base_evidence_r3": "tapered plinth ~0.55 m, ~0.2 m high in the grass (P0o9XT, l1PclU, MiX04N: r3_lamp_e_far2)"
+  },
+  {
+   "id": "lamp_e_far3",
+   "at": [
+    78.3,
+    -41.04
+   ],
+   "height_m": 10.1,
+   "base": {
+    "type": "tapered concrete plinth",
+    "size_m": [
+     0.5,
+     0.5,
+     0.15
+    ],
+    "top_m": [
+     0.32,
+     0.32
+    ]
+   },
+   "heading_deg": 90,
+   "evidence": [
+    "out/nw_street_ground/lookfrom/furniture_s055.jpg"
+   ],
+   "confidence": 0.8,
+   "note": "north side, east end",
+   "kind": "lamp_post",
+   "colour": [
+    188,
+    190,
+    190
+   ],
+   "arm": "single short arm (~1.5 m) toward the carriageway, slightly raised",
+   "head": "flat LED luminaire ~0.6 x 0.3 m, grey",
+   "condition": "weathered galvanised steel",
+   "base_evidence_r3": "low tapered plinth ~0.5 m, ~0.15 m (QlBgEt, RgPWkz, HmiSOK: r3_lamp_e_far3)"
+  },
+  {
+   "id": "lamp_ne_footway",
+   "at": [
+    48.61,
+    -53.15
+   ],
+   "height_m": 8.8,
+   "base": {
+    "type": "plate (low concrete slab, assumed)",
+    "size_m": [
+     0.45,
+     0.45,
+     0.05
+    ]
+   },
+   "heading_deg": 90,
+   "evidence": [
+    "out/nw_street_ground/lookfrom/furniture_s044.jpg"
+   ],
+   "confidence": 0.45,
+   "note": "north footway by the buildings; 11 lidar points, not seen clearly in photos",
+   "kind": "lamp_post",
+   "colour": [
+    188,
+    190,
+    190
+   ],
+   "arm": "single short arm (~1.5 m) toward the carriageway, slightly raised",
+   "head": "flat LED luminaire ~0.6 x 0.3 m, grey",
+   "condition": "weathered galvanised steel",
+   "base_evidence_r3": "foot hidden by the hedge in every photo (r3_lamp_ne_footway): default low plate"
+  },
+  {
+   "id": "lamp_ne_corner",
+   "at": [
+    66.88,
+    -65.63
+   ],
+   "height_m": 9.3,
+   "base": {
+    "type": "plate (low concrete slab, assumed)",
+    "size_m": [
+     0.45,
+     0.45,
+     0.05
+    ]
+   },
+   "heading_deg": 90,
+   "evidence": [
+    "out/nw_street_ground/lookfrom/furniture_s039.jpg"
+   ],
+   "confidence": 0.35,
+   "note": "only 3 lidar points, far from cameras",
+   "kind": "lamp_post",
+   "colour": [
+    188,
+    190,
+    190
+   ],
+   "arm": "single short arm (~1.5 m) toward the carriageway, slightly raised",
+   "head": "flat LED luminaire ~0.6 x 0.3 m, grey",
+   "condition": "weathered galvanised steel",
+   "base_evidence_r3": "not seen in any photo: default low plate"
+  },
+  {
+   "id": "lamp_nw_zebra",
+   "at": [
+    -59.47,
+    -64.02
+   ],
+   "height_m": 7.2,
+   "base": {
+    "type": "concrete foot",
+    "size_m": [
+     0.5,
+     0.5,
+     0.5
+    ]
+   },
+   "heading_deg": 0,
+   "evidence": [
+    "out/nw_street_ground/lookfrom/furniture_s040.jpg",
+    "out/nw_street_ground/lookfrom/furniture_fu2_lampnw.jpg",
+    "out/nw_street_ground/lookfrom/furniture_fu2_lampnw2.jpg"
+   ],
+   "confidence": 0.5,
+   "note": "crossing lamp at the end of the NW-road zebra: lidar has a 0.5 m wide head cluster at 7.16-7.26 m and a 0.5 m wide, 0.4-0.57 m high foot cluster at the SAME spot, so the base really is here, ~0.6-0.8 m on the zebra side of the v2 nw_road kerb line. Not moved: either the kerb wraps round the pole (a small nib at the zebra end) or nw_road is off here; seen only from 3VmhtD at 31 m",
+   "kind": "lamp_post",
+   "colour": [
+    188,
+    190,
+    190
+   ],
+   "arm": "single short arm (~1.5 m) toward the carriageway, slightly raised",
+   "head": "flat LED luminaire ~0.6 x 0.3 m, grey",
+   "condition": "weathered galvanised steel"
+  },
+  {
+   "id": "sign_rb_w",
+   "kind": "sign",
+   "at": [
+    -51.28,
+    -31.82
+   ],
+   "heading_deg": 160,
+   "post_height_m": 1.15,
+   "height_m": 1.15,
+   "plates": [
+    {
+     "shape": "round",
+     "colour": "blue",
+     "meaning": "pass_right (II-46 white arrow pointing right)",
+     "face": "right",
+     "size_m": 0.6,
+     "bottom_m": 0.55,
+     "code": "2301-1",
+     "code_stage1": {
+      "confidence": 0.75,
+      "note": "Obvezna smer, right arrow, low (0.55-0.8 m) on the CENTRAL island of the roundabout: the pravilnik places 2301-1 there at 0.80 m; the meaning's 'II-46' is wrong"
+     }
+    }
+   ],
+   "colour": [
+    200,
+    202,
+    204
+   ],
+   "base": "post set in grass",
+   "evidence": [
+    "out/nw_street_ground/lookfrom/furniture_s002.jpg"
+   ],
+   "confidence": 0.9,
+   "note": "faces the west arm; lidar top 1.14 m: the plate is LOW (bottom ~0.55 m), not 1.0+ as in B",
+   "audit": "face read: horizontal right arrow (C showed the roundabout symbol: face_key matched 'roundabout' in the note). Face seen from 119/-170, edge from 72 -> heading 160",
+   "role": "mandatory",
+   "applies_to": {
+    "traffic_heading_deg": -20,
+    "regions": [
+     "P_w_entry_s",
+     "circulating_0_1"
+    ],
+    "approach": "west entry"
+   },
+   "stage1": {
+    "evidence": "central-island sign seen by traffic entering from the west arm; traffic_heading = heading_deg + 180 (the face points along heading_deg; 0 = +a, 90 = +b)",
+    "confidence": 0.75
+   }
+  },
+  {
+   "id": "sign_rb_n",
+   "kind": "sign",
+   "at": [
+    -33.06,
+    -54.05
+   ],
+   "heading_deg": -70,
+   "post_height_m": 1.15,
+   "height_m": 1.15,
+   "plates": [
+    {
+     "shape": "round",
+     "colour": "blue",
+     "meaning": "pass_right (II-46 white arrow pointing right)",
+     "face": "right",
+     "size_m": 0.6,
+     "bottom_m": 0.55,
+     "code": "2301-1",
+     "code_stage1": {
+      "confidence": 0.75,
+      "note": "Obvezna smer, right arrow, low (0.55-0.8 m) on the CENTRAL island of the roundabout: the pravilnik places 2301-1 there at 0.80 m; the meaning's 'II-46' is wrong"
+     }
+    }
+   ],
+   "colour": [
+    200,
+    202,
+    204
+   ],
+   "base": "post set in grass",
+   "evidence": [
+    "out/nw_street_ground/lookfrom/furniture_s043.jpg"
+   ],
+   "confidence": 0.85,
+   "note": "faces the north arm; seen in Xqd0Vz/nEMOZI; B had it at (-43.5,-49.8)",
+   "audit": "same arrow; face from -19/-57, edge from 20, back from 54..127 -> heading -70",
+   "role": "mandatory",
+   "applies_to": {
+    "traffic_heading_deg": 110,
+    "regions": [
+     "north_0",
+     "P_rb_w_outer",
+     "circulating_0_1"
+    ],
+    "approach": "north entry"
+   },
+   "stage1": {
+    "evidence": "central-island sign seen by traffic entering from the north arm; traffic_heading = heading_deg + 180 (the face points along heading_deg; 0 = +a, 90 = +b)",
+    "confidence": 0.75
+   }
+  },
+  {
+   "id": "sign_rb_e",
+   "kind": "sign",
+   "at": [
+    -16.81,
+    -40.07
+   ],
+   "heading_deg": -20,
+   "post_height_m": 1.15,
+   "height_m": 1.15,
+   "plates": [
+    {
+     "shape": "round",
+     "colour": "blue",
+     "meaning": "pass_right (II-46 white arrow pointing right)",
+     "face": "right",
+     "size_m": 0.6,
+     "bottom_m": 0.55,
+     "code": "2301-1",
+     "code_stage1": {
+      "confidence": 0.75,
+      "note": "Obvezna smer, right arrow, low (0.55-0.8 m) on the CENTRAL island of the roundabout: the pravilnik places 2301-1 there at 0.80 m; the meaning's 'II-46' is wrong"
+     }
+    }
+   ],
+   "colour": [
+    200,
+    202,
+    204
+   ],
+   "base": "post set in grass",
+   "evidence": [
+    "out/nw_street_ground/lookfrom/furniture_s008.jpg"
+   ],
+   "confidence": 0.9,
+   "note": "faces the east arm; B had it at (-18.0,-32.2) where there is nothing (c47)",
+   "audit": "same arrow; face from 29/-66, edge from 75 and -117 -> heading -20",
+   "role": "mandatory",
+   "applies_to": {
+    "traffic_heading_deg": 160,
+    "regions": [
+     "far_carriageway_0_0",
+     "junction_0",
+     "circulating_0_1"
+    ],
+    "approach": "east entry"
+   },
+   "stage1": {
+    "evidence": "central-island sign seen by westbound traffic entering from the east arm; traffic_heading = heading_deg + 180 (the face points along heading_deg; 0 = +a, 90 = +b)",
+    "confidence": 0.8
+   }
+  },
+  {
+   "id": "sign_e_entry_right",
+   "kind": "sign",
+   "at": [
+    4.06,
+    -43.56
+   ],
+   "heading_deg": 40,
+   "post_height_m": 2.55,
+   "height_m": 2.55,
+   "plates": [
+    {
+     "shape": "triangle_down",
+     "colour": "white/red border",
+     "meaning": "give_way",
+     "face": "give_way",
+     "size_m": 0.9,
+     "bottom_m": 1.75,
+     "code": "2101",
+     "code_stage1": {
+      "confidence": 0.95,
+      "note": "Križišče/cestni priključek s prednostno cesto"
+     }
+    },
+    {
+     "shape": "round",
+     "colour": "blue",
+     "meaning": "roundabout (II-41)",
+     "face": "roundabout",
+     "size_m": 0.6,
+     "bottom_m": 1.1,
+     "code": "2304",
+     "code_stage1": {
+      "confidence": 0.9,
+      "note": "Krožni promet (the blue regulatory disc; NOT the old 'II-41' written in the meaning)"
+     }
+    },
+    {
+     "shape": "rect",
+     "colour": "white",
+     "meaning": "supplementary notice (OPOZORILO / ATTENZIONE, camera pictogram)",
+     "face": "notice",
+     "size_m": [
+      0.22,
+      0.48
+     ],
+     "bottom_m": 0.6,
+     "code": null,
+     "code_stage1": {
+      "confidence": 0.5,
+      "note": "supplementary notice OPOZORILO/ATTENZIONE with camera pictogram (video surveillance notice); not a pravilnik sign code we could confirm"
+     }
+    }
+   ],
+   "colour": [
+    188,
+    190,
+    190
+   ],
+   "base": "post in grass island",
+   "evidence": [
+    "out/nw_street_ground/lookfrom/furniture_s020.jpg",
+    "out/nw_street_ground/lookfrom/furniture_s019.jpg"
+   ],
+   "confidence": 0.9,
+   "note": "give-way over roundabout, right side of the east arm entry (z5UPYc, lT9x1p); c80/c149",
+   "audit": "face from 18/45/75, edge 129, backs 159..-143 -> heading 40; added the small white notice plate under the disc (video-surveillance OPOZORILO/ATTENZIONE)",
+   "role": "regulatory",
+   "applies_to": {
+    "traffic_heading_deg": -140,
+    "regions": [
+     "far_carriageway_0_1",
+     "P_far_lane_light_0",
+     "far_carriageway_0_0"
+    ],
+    "approach": "east entry (right side)"
+   },
+   "stage1": {
+    "evidence": "right of the westbound entry lanes, before the teeth/zebra (teeth_far, giveway_tri_666/722); traffic_heading = heading_deg + 180 (the face points along heading_deg; 0 = +a, 90 = +b)",
+    "confidence": 0.9
+   }
+  },
+  {
+   "id": "sign_e_entry_left",
+   "kind": "sign",
+   "at": [
+    1.02,
+    -32.9
+   ],
+   "heading_deg": 13,
+   "post_height_m": 2.6,
+   "height_m": 2.6,
+   "plates": [
+    {
+     "shape": "triangle_down",
+     "colour": "white/red border",
+     "meaning": "give_way",
+     "face": "give_way",
+     "size_m": 0.9,
+     "bottom_m": 1.8,
+     "code": "2101",
+     "code_stage1": {
+      "confidence": 0.95,
+      "note": "Križišče/cestni priključek s prednostno cesto"
+     }
+    },
+    {
+     "shape": "round",
+     "colour": "blue",
+     "meaning": "roundabout (II-41)",
+     "face": "roundabout",
+     "size_m": 0.6,
+     "bottom_m": 1.15,
+     "code": "2304",
+     "code_stage1": {
+      "confidence": 0.9,
+      "note": "Krožni promet (the blue regulatory disc; NOT the old 'II-41' written in the meaning)"
+     }
+    }
+   ],
+   "colour": [
+    188,
+    190,
+    190
+   ],
+   "base": "post in the triangular grass island",
+   "evidence": [
+    "out/nw_street_ground/lookfrom/furniture_s021.jpg"
+   ],
+   "confidence": 0.85,
+   "note": "give-way over roundabout on the triangle island between the entry lanes (KaLWgF, zQeAXI); c85/c147",
+   "audit": "face from 47/-5, edge 103, backs -106..158 -> heading 13",
+   "role": "regulatory",
+   "applies_to": {
+    "traffic_heading_deg": -167,
+    "regions": [
+     "far_carriageway_0_1",
+     "P_far_lane_light_0",
+     "far_carriageway_0_0"
+    ],
+    "approach": "east entry (left-side repeat)"
+   },
+   "stage1": {
+    "evidence": "left-side repeat on tri_island_0 for the same entry; traffic_heading = heading_deg + 180 (the face points along heading_deg; 0 = +a, 90 = +b)",
+    "confidence": 0.85
+   }
+  },
+  {
+   "id": "sign_sw_entry",
+   "kind": "sign",
+   "at": [
+    -41.4,
+    3.86
+   ],
+   "heading_deg": 135,
+   "post_height_m": 3.1,
+   "height_m": 3.1,
+   "plates": [
+    {
+     "shape": "triangle_down",
+     "colour": "white/red border",
+     "meaning": "give_way",
+     "face": "give_way",
+     "size_m": 0.9,
+     "bottom_m": 2.25,
+     "code": "2101",
+     "code_stage1": {
+      "confidence": 0.95,
+      "note": "Križišče/cestni priključek s prednostno cesto"
+     }
+    },
+    {
+     "shape": "round",
+     "colour": "blue",
+     "meaning": "roundabout (II-41)",
+     "face": "roundabout",
+     "size_m": 0.6,
+     "bottom_m": 1.6,
+     "code": "2304",
+     "code_stage1": {
+      "confidence": 0.9,
+      "note": "Krožni promet (the blue regulatory disc; NOT the old 'II-41' written in the meaning)"
+     }
+    },
+    {
+     "shape": "rect",
+     "colour": "white",
+     "meaning": "supplementary notice (OPOZORILO / ATTENZIONE, camera pictogram)",
+     "face": "notice",
+     "size_m": [
+      0.4,
+      0.44
+     ],
+     "bottom_m": 1.15,
+     "code": null,
+     "code_stage1": {
+      "confidence": 0.5,
+      "note": "supplementary notice OPOZORILO/ATTENZIONE with camera pictogram (video surveillance notice); not a pravilnik sign code we could confirm"
+     }
+    }
+   ],
+   "colour": [
+    188,
+    190,
+    190
+   ],
+   "base": "post at the nose of the grass strip, before the entry zebra",
+   "evidence": [
+    "out/nw_street_ground/lookfrom/furniture_s013.jpg"
+   ],
+   "confidence": 0.8,
+   "note": "south-west arm entry (DKGFP9, u4bnVB); c57",
+   "audit": "face from 142/-178, edge -138, backs -73/-104/-46 -> heading 135; the plate under the disc is a notice (OPOZORILO/ATTENZIONE) 0.40 x 0.44 at 1.15, not a wide text plate",
+   "role": "regulatory",
+   "applies_to": {
+    "traffic_heading_deg": -45,
+    "regions": [
+     "south_west_0"
+    ],
+    "approach": "sw entry"
+   },
+   "stage1": {
+    "evidence": "right of the SW entry lane before teeth_sw / giveway_tri_sw; traffic_heading = heading_deg + 180 (the face points along heading_deg; 0 = +a, 90 = +b)",
+    "confidence": 0.85
+   }
+  },
+  {
+   "id": "sign_sw_keep_right",
+   "kind": "sign",
+   "at": [
+    -56.27,
+    15.42
+   ],
+   "heading_deg": 115,
+   "post_height_m": 2.0,
+   "height_m": 2.0,
+   "plates": [
+    {
+     "shape": "round",
+     "colour": "blue",
+     "meaning": "keep_right (II-45 arrow down-right)",
+     "face": "keep_right",
+     "size_m": 0.6,
+     "bottom_m": 1.4,
+     "code": "2303",
+     "code_stage1": {
+      "confidence": 0.85,
+      "note": "Obvezna vožnja mimo (po desni), diagonal arrow, on the island nose (DRSI: 2303 + 3313 on splitter islands)"
+     }
+    },
+    {
+     "shape": "rect",
+     "colour": "yellow/black",
+     "meaning": "delineator_plate (yellow, black horizontal bands)",
+     "face": "delineator",
+     "size_m": [
+      0.3,
+      1.0
+     ],
+     "bottom_m": 0.35,
+     "code": "3313",
+     "code_stage1": {
+      "confidence": 0.65,
+      "note": "Prometni otok (vrh prometnega otoka): yellow/black plate on the island nose; exact variant (3313/-1/-2) not read"
+     }
+    }
+   ],
+   "colour": [
+    188,
+    190,
+    190
+   ],
+   "base": "on the paver median nose; round manhole beside it",
+   "evidence": [
+    "out/nw_street_ground/lookfrom/furniture_s005.jpg"
+   ],
+   "confidence": 0.85,
+   "note": "c28: the lower part is the yellow-black chevron plate under the blue keep-right (CNtpGT, uV9LTG)",
+   "audit": "face from 85/136, back -38/-84, edge -155 -> heading 115; lower plate has HORIZONTAL black bands on yellow (C drew chevrons)",
+   "role": "mandatory",
+   "applies_to": {
+    "traffic_heading_deg": -65,
+    "regions": [
+     "south_west_0"
+    ],
+    "approach": "sw entry"
+   },
+   "stage1": {
+    "evidence": "on the nose of the SW paver median, facing the entry lane (arrow_sw_entry direction (0.42,-0.91)); traffic_heading = heading_deg + 180 (the face points along heading_deg; 0 = +a, 90 = +b)",
+    "confidence": 0.85
+   }
+  },
+  {
+   "id": "delineator_e_island",
+   "kind": "sign",
+   "at": [
+    -8.33,
+    -29.14
+   ],
+   "heading_deg": 160,
+   "post_height_m": 1.1,
+   "height_m": 1.1,
+   "plates": [
+    {
+     "shape": "rect",
+     "colour": "yellow/black",
+     "meaning": "delineator (yellow, black horizontal bands)",
+     "face": "delineator",
+     "size_m": [
+      0.28,
+      0.95
+     ],
+     "bottom_m": 0.12,
+     "code": "3313",
+     "code_stage1": {
+      "confidence": 0.65,
+      "note": "Prometni otok (vrh prometnega otoka): yellow/black plate on the island nose; exact variant (3313/-1/-2) not read"
+     }
+    }
+   ],
+   "colour": [
+    188,
+    190,
+    190
+   ],
+   "base": "on the paved island corner",
+   "evidence": [
+    "out/nw_street_ground/lookfrom/furniture_s022.jpg"
+   ],
+   "confidence": 0.9,
+   "note": "c92/c87: B put it at (-6.3,-30.6); really at the island's west corner (jC42yv)",
+   "audit": "face only from 157 (jC42yv), backs 34/-48/-13, edge -113 -> heading 160; horizontal bands",
+   "audit_r3": "post galvanised grey, not yellow (T12_KdDIvC)",
+   "role": "information",
+   "applies_to": {
+    "traffic_heading_deg": -20,
+    "regions": [
+     "circulating_0_1",
+     "junction_0"
+    ],
+    "approach": "ring, before the east exit"
+   },
+   "stage1": {
+    "evidence": "island-nose marker of paved_island, seen by circulating traffic heading for the east exit; traffic_heading = heading_deg + 180 (the face points along heading_deg; 0 = +a, 90 = +b)",
+    "confidence": 0.6
+   }
+  },
+  {
+   "id": "delineator_w_splitter",
+   "kind": "sign",
+   "at": [
+    -58.98,
+    -45.66
+   ],
+   "heading_deg": -50,
+   "post_height_m": 1.45,
+   "height_m": 1.45,
+   "plates": [
+    {
+     "shape": "rect",
+     "colour": "yellow/black",
+     "meaning": "delineator (yellow, black horizontal bands)",
+     "face": "delineator",
+     "size_m": [
+      0.25,
+      1.0
+     ],
+     "bottom_m": 0.3,
+     "code": "3313",
+     "code_stage1": {
+      "confidence": 0.65,
+      "note": "Prometni otok (vrh prometnega otoka): yellow/black plate on the island nose; exact variant (3313/-1/-2) not read"
+     }
+    }
+   ],
+   "colour": [
+    188,
+    190,
+    190
+   ],
+   "base": "nose of the west splitter island",
+   "evidence": [
+    "out/nw_street_ground/lookfrom/furniture_s001.jpg"
+   ],
+   "confidence": 0.75,
+   "note": "c10 'missing sign thing'",
+   "audit": "face from -18 (Xqd0Vz), edge from 77/106 -> heading -15 (was 22); horizontal bands",
+   "heading_r2": -15,
+   "audit_r3": "heading -15 -> -50: face toward Xqd0Vz (camera at -18 deg from the post, 32 deg off the face) but the plain back toward jwr64i (57 deg, now 107 deg off; T10_jwr64i_zoom shows a white/grey back), 3VmhtD (107 deg) and RDperV (77 deg); post galvanised grey (T00_3VmhtD_zoom), not yellow",
+   "role": "information",
+   "applies_to": {
+    "traffic_heading_deg": 130,
+    "regions": [
+     "circulating_0_1",
+     "P_rb_connect_1"
+    ],
+    "approach": "ring north-west, before the west exit"
+   },
+   "stage1": {
+    "evidence": "nose marker of the west splitter, seen by circulating traffic; traffic_heading = heading_deg + 180 (the face points along heading_deg; 0 = +a, 90 = +b)",
+    "confidence": 0.55
+   }
+  },
+  {
+   "id": "sign_direction_sw",
+   "kind": "sign",
+   "at": [
+    -16.3,
+    -9.8
+   ],
+   "heading_deg": 166,
+   "post_height_m": 4.0,
+   "height_m": 4.0,
+   "plates": [
+    {
+     "shape": "rect",
+     "colour": "white/black text",
+     "meaning": "direction panel (Sodišče - Tribunale ->)",
+     "face": "dir:white:[court]Sodišče - Tribunale",
+     "size_m": [
+      1.4,
+      0.25
+     ],
+     "bottom_m": 3.08,
+     "offset_m": -0.39,
+     "code": "3403",
+     "code_stage1": {
+      "confidence": 0.7,
+      "note": "Kažipot (white destination panel)"
+     },
+     "icon_evidence": "pictogram read on the photographed panel (ZLVYZE / m2EFcF / hcAUAQ crops), Nov 29 2026"
+    },
+    {
+     "shape": "rect",
+     "colour": "white/black text",
+     "meaning": "direction panel (Dijaški dom C. dello studente ->)",
+     "face": "dir:white:[bed]Dijaški dom/C. dello studente",
+     "size_m": [
+      1.4,
+      0.25
+     ],
+     "bottom_m": 2.81,
+     "offset_m": -0.39,
+     "code": "3403",
+     "code_stage1": {
+      "confidence": 0.7,
+      "note": "Kažipot (white destination panel)"
+     },
+     "icon_evidence": "pictogram read on the photographed panel (ZLVYZE / m2EFcF / hcAUAQ crops), Nov 29 2026"
+    },
+    {
+     "shape": "rect",
+     "colour": "brown/white text",
+     "meaning": "direction panel (Stolnica Duomo ->)",
+     "face": "dir:brown:[church]Stolnica/Duomo",
+     "size_m": [
+      1.4,
+      0.25
+     ],
+     "bottom_m": 2.54,
+     "offset_m": -0.39,
+     "code": null,
+     "code_stage1": {
+      "confidence": 0.5,
+      "note": "brown tourist panel (turistična signalizacija); code not confirmed"
+     },
+     "icon_evidence": "pictogram read on the photographed panel (ZLVYZE / m2EFcF / hcAUAQ crops), Nov 29 2026"
+    },
+    {
+     "shape": "rect",
+     "colour": "grey/white text",
+     "meaning": "direction panel (BARKA ->)",
+     "face": "dir:grey:BARKA",
+     "size_m": [
+      1.4,
+      0.25
+     ],
+     "bottom_m": 2.27,
+     "offset_m": -0.39,
+     "code": null,
+     "code_stage1": {
+      "confidence": 0.5,
+      "note": "grey local-destination panel (other informational signage); code not confirmed"
+     }
+    },
+    {
+     "shape": "rect",
+     "colour": "grey/white text",
+     "meaning": "direction panel (ČEBELNJAK ->)",
+     "face": "dir:grey:[cart]ČEBELNJAK",
+     "size_m": [
+      1.4,
+      0.25
+     ],
+     "bottom_m": 2.0,
+     "offset_m": -0.39,
+     "code": null,
+     "code_stage1": {
+      "confidence": 0.5,
+      "note": "grey local-destination panel (other informational signage); code not confirmed"
+     },
+     "icon_evidence": "pictogram read on the photographed panel (ZLVYZE / m2EFcF / hcAUAQ crops), Nov 29 2026"
+    }
+   ],
+   "colour": [
+    188,
+    190,
+    190
+   ],
+   "base": "single post in grass strip",
+   "evidence": [
+    "out/nw_street_ground/lookfrom/furniture_s012.jpg"
+   ],
+   "confidence": 0.75,
+   "note": "finger direction sign in the grass between road and cycle path; lidar points 1.7-4.0 m at (-16.5,-9.8); c50/c52",
+   "frame": {
+    "u_far": -0.9,
+    "top_m": 4.0,
+    "bottom_rail": true
+   },
+   "audit": "a 1.4 x 1.35 m stack of five panels (2 white, brown, 2 grey; texts read) with arrows right, hung LEFT of the post, inverted-U frame to 4.0 m; C had three arrow fingers to the right. Face from -159/165, back -80/-43, edge -107 -> heading 166",
+   "role": "direction",
+   "applies_to": {
+    "traffic_heading_deg": -14,
+    "regions": [
+     "circulating_0_1",
+     "P_rb_se_coarse"
+    ],
+    "approach": "ring south, before the east exit"
+   },
+   "stage1": {
+    "evidence": "finger panels pointing on along the ring to the east exit; traffic_heading = heading_deg + 180 (the face points along heading_deg; 0 = +a, 90 = +b)",
+    "confidence": 0.65
+   }
+  },
+  {
+   "id": "sign_speed_e",
+   "kind": "sign",
+   "at": [
+    -8.0,
+    -15.7
+   ],
+   "heading_deg": 160,
+   "post_height_m": 2.6,
+   "height_m": 2.6,
+   "plates": [
+    {
+     "shape": "round",
+     "colour": "white/red border",
+     "meaning": "weight_limit (5,5 t)",
+     "face": "weight:5,5 t",
+     "size_m": 0.6,
+     "bottom_m": 1.9,
+     "code": "2222",
+     "code_stage1": {
+      "confidence": 0.75,
+      "note": "Prepovedan promet za vozila, katerih skupna masa presega določeno maso (number on the disc)"
+     }
+    }
+   ],
+   "colour": [
+    188,
+    190,
+    190
+   ],
+   "base": "post at the grass nose by the cycle path",
+   "evidence": [
+    "out/nw_street_ground/lookfrom/furniture_s074.jpg"
+   ],
+   "confidence": 0.6,
+   "note": "round speed-limit plate seen from m2EFcF and hcAUAQ; number read as 50",
+   "audit": "not a speed limit: weight limit 5,5 t (red ring, '5,5 t'). Face from -163/159, edge -115, backs -51/-17 -> heading 160",
+   "role": "regulatory",
+   "applies_to": {
+    "traffic_heading_deg": -20,
+    "regions": [
+     "eastbound_0_0",
+     "junction_0"
+    ],
+    "approach": "east exit (eastbound)"
+   },
+   "stage1": {
+    "evidence": "faces traffic leaving the ring into the eastbound carriageway; limit applies to the east arm; traffic_heading = heading_deg + 180 (the face points along heading_deg; 0 = +a, 90 = +b)",
+    "confidence": 0.5
+   }
+  },
+  {
+   "id": "sign_no_stopping_pavers",
+   "kind": "sign",
+   "at": [
+    3.36,
+    -9.37
+   ],
+   "heading_deg": -90,
+   "post_height_m": 2.76,
+   "height_m": 2.76,
+   "plates": [
+    {
+     "shape": "round",
+     "colour": "blue/red",
+     "meaning": "no_stopping",
+     "face": "no_stopping",
+     "size_m": 0.4,
+     "bottom_m": 1.55,
+     "code": "2236",
+     "code_stage1": {
+      "confidence": 0.7,
+      "note": "Prepovedana ustavitev in parkiranje (red X on blue); assumes the X form (a single bar would be 2237)"
+     }
+    },
+    {
+     "shape": "rect",
+     "colour": "white/red",
+     "meaning": "supplementary tow-away (red tow truck)",
+     "face": "tow_away",
+     "size_m": [
+      0.35,
+      0.42
+     ],
+     "bottom_m": 2.35,
+     "code": "4302",
+     "code_stage1": {
+      "confidence": 0.8,
+      "note": "dopolnilna tabla: odvoz vozil"
+     }
+    }
+   ],
+   "colour": [
+    188,
+    190,
+    190
+   ],
+   "base": "post in the grass pavers",
+   "evidence": [
+    "out/nw_street_ground/lookfrom/furniture_s024.jpg"
+   ],
+   "confidence": 0.85,
+   "note": "c102; round-1 had a no_stopping sign at (1.5,-1.2), 8 m off",
+   "audit": "disc is small (0.4) and LOW; the tow-away plate is ABOVE it (C had it below). Faces -43..-133 -> heading -90",
+   "role": "regulatory",
+   "applies_to": {
+    "traffic_heading_deg": 90,
+    "regions": [
+     "grass_pavers_w_0",
+     "pavers_1"
+    ],
+    "approach": "paver lane from the east arm"
+   },
+   "stage1": {
+    "evidence": "faces vehicles turning from the eastbound carriageway into the grass-paver access lane; traffic_heading = heading_deg + 180 (the face points along heading_deg; 0 = +a, 90 = +b)",
+    "confidence": 0.6
+   }
+  },
+  {
+   "id": "sign_no_stopping_building",
+   "kind": "sign",
+   "at": [
+    27.7,
+    -0.6
+   ],
+   "heading_deg": -95,
+   "post_height_m": 2.4,
+   "height_m": 2.4,
+   "plates": [
+    {
+     "shape": "round",
+     "colour": "blue/red",
+     "meaning": "no_stopping",
+     "face": "no_stopping",
+     "size_m": 0.4,
+     "bottom_m": 1.75,
+     "code": "2236",
+     "code_stage1": {
+      "confidence": 0.7,
+      "note": "Prepovedana ustavitev in parkiranje (red X on blue); assumes the X form (a single bar would be 2237)"
+     }
+    },
+    {
+     "shape": "rect",
+     "colour": "white",
+     "meaning": "supplementary text plate",
+     "face": "text:2",
+     "size_m": [
+      0.55,
+      0.22
+     ],
+     "bottom_m": 2.2,
+     "code": null,
+     "code_stage1": {
+      "confidence": 0.5,
+      "note": "supplementary text plate (dopolnilna tabla 4xxx); text not read, code unknown"
+     }
+    }
+   ],
+   "colour": [
+    188,
+    190,
+    190
+   ],
+   "base": "post in grass in front of the building",
+   "evidence": [
+    "out/nw_street_ground/lookfrom/furniture_s086.jpg"
+   ],
+   "confidence": 0.75,
+   "note": "KdDIvC",
+   "audit": "disc 0.4 at 1.75, white text plate 0.55 x 0.22 above; face from -86/-128, edge -4 -> heading -95",
+   "role": "regulatory",
+   "applies_to": {
+    "traffic_heading_deg": 85,
+    "regions": [
+     "grass_pavers_band"
+    ],
+    "approach": "paver lane in front of the building"
+   },
+   "stage1": {
+    "evidence": "faces vehicles on the paver band; traffic_heading = heading_deg + 180 (the face points along heading_deg; 0 = +a, 90 = +b)",
+    "confidence": 0.55
+   }
+  },
+  {
+   "id": "sign_no_stopping_east_pavers",
+   "kind": "sign",
+   "at": [
+    61.8,
+    -9.2
+   ],
+   "heading_deg": -5,
+   "post_height_m": 2.6,
+   "height_m": 2.6,
+   "plates": [
+    {
+     "shape": "round",
+     "colour": "blue/red",
+     "meaning": "no_stopping",
+     "face": "no_stopping",
+     "size_m": 0.4,
+     "bottom_m": 1.7,
+     "code": "2236",
+     "code_stage1": {
+      "confidence": 0.7,
+      "note": "Prepovedana ustavitev in parkiranje (red X on blue); assumes the X form (a single bar would be 2237)"
+     }
+    },
+    {
+     "shape": "rect",
+     "colour": "white/red",
+     "meaning": "supplementary tow-away (red tow truck)",
+     "face": "tow_away",
+     "size_m": [
+      0.35,
+      0.42
+     ],
+     "bottom_m": 2.18,
+     "code": "4302",
+     "code_stage1": {
+      "confidence": 0.8,
+      "note": "dopolnilna tabla: odvoz vozil"
+     }
+    }
+   ],
+   "colour": [
+    188,
+    190,
+    190
+   ],
+   "base": "post at the east grass-paver area",
+   "evidence": [
+    "out/nw_street_ground/lookfrom/furniture_s029.jpg"
+   ],
+   "confidence": 0.55,
+   "note": "8Cp6NT, qJ6dVz; lidar top 2.6 m",
+   "audit": "FACING WRONG in C (-90): photos show the face from 29/-32/-57 and grey backs from -128/-155, edge -85 -> heading -5. Disc 0.4 below, tow-away plate above",
+   "role": "regulatory",
+   "applies_to": {
+    "traffic_heading_deg": 175,
+    "regions": [
+     "grass_pavers_band",
+     "pavers_0"
+    ],
+    "approach": "paver lane, east end"
+   },
+   "stage1": {
+    "evidence": "faces vehicles moving +a along the paver band toward the side road; traffic_heading = heading_deg + 180 (the face points along heading_deg; 0 = +a, 90 = +b)",
+    "confidence": 0.5
+   }
+  },
+  {
+   "id": "sign_side_road_stop",
+   "kind": "sign",
+   "at": [
+    75.12,
+    -14.45
+   ],
+   "heading_deg": 105,
+   "post_height_m": 3.18,
+   "height_m": 3.18,
+   "plates": [
+    {
+     "shape": "octagon",
+     "colour": "red",
+     "meaning": "stop",
+     "face": "stop",
+     "size_m": 0.6,
+     "bottom_m": 2.45,
+     "code": "2102",
+     "code_stage1": {
+      "confidence": 0.95,
+      "note": "Ustavi"
+     }
+    },
+    {
+     "shape": "round",
+     "colour": "blue",
+     "meaning": "mandatory_right (arrow right)",
+     "face": "right",
+     "size_m": 0.6,
+     "bottom_m": 1.8,
+     "code": null,
+     "code_stage1": {
+      "confidence": 0.5,
+      "note": "obvezna smer desno (2301 family); horizontal (2301-1) vs turn-right (2301-4) arrow form not read clearly"
+     }
+    }
+   ],
+   "colour": [
+    188,
+    190,
+    190
+   ],
+   "base": "post on the kerb corner of the side road",
+   "evidence": [
+    "out/nw_street_ground/lookfrom/furniture_s031.jpg",
+    "out/nw_street_ground/lookfrom/furniture_s032.jpg"
+   ],
+   "confidence": 0.9,
+   "note": "stop over turn-right, faces traffic leaving the side road (8Cp6NT); c130/c135",
+   "audit": "plates right (stop over turn-right arrow); face only from 106, backs -145..-31 -> heading 105",
+   "role": "regulatory",
+   "applies_to": {
+    "traffic_heading_deg": -75,
+    "regions": [
+     "side_south_0"
+    ],
+    "approach": "side-road exit"
+   },
+   "stage1": {
+    "evidence": "stop + turn-right at the side-road exit, with stop_line_side and STOP text; traffic_heading = heading_deg + 180 (the face points along heading_deg; 0 = +a, 90 = +b)",
+    "confidence": 0.9
+   }
+  },
+  {
+   "id": "beacon_wedge",
+   "kind": "sign",
+   "at": [
+    69.4,
+    -11.5
+   ],
+   "heading_deg": 95,
+   "post_height_m": 1.1,
+   "height_m": 1.1,
+   "plates": [
+    {
+     "shape": "round_top",
+     "colour": "white/red/blue",
+     "meaning": "beacon panel (keep_right disc over red/white bands)",
+     "face": "beacon_panel",
+     "size_m": [
+      0.3,
+      0.95
+     ],
+     "bottom_m": 0.15,
+     "code": "2303",
+     "code_stage1": {
+      "confidence": 0.6,
+      "note": "keep-right disc (2303) on a red/white beacon panel at the wedge tip"
+     }
+    }
+   ],
+   "colour": [
+    188,
+    190,
+    190
+   ],
+   "base": "set in the asphalt at the hatched wedge tip",
+   "evidence": [
+    "out/nw_street_ground/lookfrom/furniture_s030.jpg"
+   ],
+   "confidence": 0.6,
+   "note": "c129; round-1 had a white bollard at (70.0,-9.6); position from three shadows",
+   "audit": "not a banded cylinder: a flat round-topped panel 0.3 x 0.95 (keep-right disc on top, red/white bands) on a short post; face only from 72, backs from -54/-81/-125/-157 -> heading 95",
+   "role": "mandatory",
+   "applies_to": {
+    "traffic_heading_deg": -85,
+    "regions": [
+     "side_south_0",
+     "side_road_0"
+    ],
+    "approach": "side-road exit (wedge tip)"
+   },
+   "stage1": {
+    "evidence": "keep-right beacon at the hatched wedge (hatch_side) between the side-road lanes; traffic_heading = heading_deg + 180 (the face points along heading_deg; 0 = +a, 90 = +b)",
+    "confidence": 0.6
+   }
+  },
+  {
+   "id": "sign_north_splitter",
+   "kind": "sign",
+   "at": [
+    -9.63,
+    -62.0
+   ],
+   "heading_deg": 105,
+   "post_height_m": 3.0,
+   "height_m": 3.0,
+   "plates": [
+    {
+     "shape": "round",
+     "colour": "white/red border",
+     "meaning": "weight_limit (3,5 t)",
+     "face": "weight:3,5 t",
+     "size_m": 0.5,
+     "bottom_m": 2.5,
+     "code": "2222",
+     "code_stage1": {
+      "confidence": 0.75,
+      "note": "Prepovedan promet za vozila, katerih skupna masa presega določeno maso (number on the disc)"
+     }
+    },
+    {
+     "shape": "rect",
+     "colour": "",
+     "meaning": "supplementary text plate",
+     "face": "text:3",
+     "size_m": [
+      0.5,
+      0.33
+     ],
+     "bottom_m": 2.13,
+     "code": null,
+     "code_stage1": {
+      "confidence": 0.5,
+      "note": "supplementary text plate (dopolnilna tabla 4xxx); text not read, code unknown"
+     }
+    },
+    {
+     "shape": "round",
+     "colour": "white/red border",
+     "meaning": "no_buses",
+     "face": "no_bus",
+     "size_m": 0.5,
+     "bottom_m": 1.6,
+     "code": "2211",
+     "code_stage1": {
+      "confidence": 0.75,
+      "note": "Prepovedan promet za avtobuse (bus symbol in uE3K_W)"
+     }
+    },
+    {
+     "shape": "rect",
+     "colour": "",
+     "meaning": "supplementary text plate",
+     "face": "text:2",
+     "size_m": [
+      0.5,
+      0.27
+     ],
+     "bottom_m": 1.32,
+     "code": null,
+     "code_stage1": {
+      "confidence": 0.5,
+      "note": "supplementary text plate (dopolnilna tabla 4xxx); text not read, code unknown"
+     }
+    }
+   ],
+   "colour": [
+    188,
+    190,
+    190
+   ],
+   "base": "post in the north-arm splitter grass",
+   "evidence": [
+    "out/nw_street_ground/lookfrom/furniture_s041.jpg"
+   ],
+   "confidence": 0.5,
+   "note": "plates not read clearly (uE3K_W)",
+   "audit": "FACING WRONG in C (-90) and wrong plates: weight limit 3,5 t, text plate, no buses, text plate. Faces from 69/105/137, backs from -123/-91 -> heading 105",
+   "role": "regulatory",
+   "applies_to": {
+    "traffic_heading_deg": -75,
+    "regions": [
+     "north_0"
+    ],
+    "approach": "north exit (northbound)"
+   },
+   "stage1": {
+    "evidence": "on the north splitter, right of traffic leaving the ring up the north arm; traffic_heading = heading_deg + 180 (the face points along heading_deg; 0 = +a, 90 = +b)",
+    "confidence": 0.65
+   }
+  },
+  {
+   "id": "no_dogs_sign",
+   "kind": "sign",
+   "at": [
+    28.26,
+    -48.3
+   ],
+   "heading_deg": 130,
+   "post_height_m": 1.05,
+   "height_m": 1.05,
+   "plates": [
+    {
+     "shape": "rect",
+     "colour": "white/red",
+     "meaning": "no_dogs (square plate)",
+     "face": "no_dogs:square",
+     "size_m": [
+      0.3,
+      0.3
+     ],
+     "bottom_m": 0.75,
+     "code": null,
+     "code_stage1": {
+      "confidence": 0.6,
+      "note": "non-traffic 'no dogs' plate"
+     }
+    }
+   ],
+   "colour": [
+    188,
+    190,
+    190
+   ],
+   "base": "post in lawn",
+   "evidence": [
+    "out/nw_street_ground/lookfrom/furniture_s026.jpg"
+   ],
+   "confidence": 0.3,
+   "note": "small plate near the bin, z5UPYc",
+   "audit": "moved to the post seen in DDHHf2/z5UPYc/P0o9XT (triangulated); square white plate, red ring and bar over a dog; face from 103..165, backs 37/70 -> heading 130",
+   "role": "private",
+   "applies_to": {
+    "traffic_heading_deg": null,
+    "regions": [
+     "grass_measured_0"
+    ],
+    "approach": "north lawn"
+   },
+   "stage1": {
+    "evidence": "not a traffic sign: a plate in the lawn; traffic_heading = heading_deg + 180 (the face points along heading_deg; 0 = +a, 90 = +b)",
+    "confidence": 0.4
+   }
+  },
+  {
+   "id": "hydrant_sw",
+   "kind": "hydrant",
+   "at": [
+    -10.5,
+    -4.2
+   ],
+   "height_m": 0.85,
+   "colour": [
+    190,
+    30,
+    30
+   ],
+   "base": "pillar on lawn",
+   "evidence": [
+    "out/nw_street_ground/lookfrom/furniture_s082.jpg",
+    "out/nw_street_ground/lookfrom/furniture_s024.jpg"
+   ],
+   "confidence": 0.75,
+   "note": "red pillar hydrant on the lawn by the cycle path (m2EFcF, zQeAXI, hcAUAQ); lidar 0.7-0.86 m at (-10.5,-4.2); c107"
+  },
+  {
+   "id": "bin_e_lawn",
+   "kind": "bin",
+   "at": [
+    21.7,
+    -45.5
+   ],
+   "height_m": 1.0,
+   "colour": [
+    110,
+    112,
+    110
+   ],
+   "base": "steel post",
+   "shape": "round steel basket ~0.35 m on a post, top ~1.0 m",
+   "evidence": [
+    "out/nw_street_ground/lookfrom/furniture_s026.jpg",
+    "out/nw_street_ground_c/lookfrom/r3_bin2.jpg",
+    "out/ground_compare/views2/nw_street_ground_c/T03_DDHHf2_photo.jpg"
+   ],
+   "confidence": 0.85,
+   "note": "c111 (DDHHf2, z5UPYc)",
+   "at_r2": [
+    24.0,
+    -50.5
+   ],
+   "audit_r3": "moved 5.0 m from (24.0,-50.5): the bin is ~0.6 m behind the cycle path edge, 4 m left of the tree in T03_DDHHf2 (grid read: post foot at a 21.7, b -45.5) and centred in the r 1.2 m square in DDHHf2, z5UPYc, MiX04N, KdDIvC, P0o9XT (lookfrom r3_bin2)"
+  },
+  {
+   "id": "dog_bin_side_road",
+   "kind": "dog_bin",
+   "at": [
+    81.46,
+    -16.96
+   ],
+   "height_m": 1.27,
+   "colour": [
+    40,
+    90,
+    50
+   ],
+   "base": "post",
+   "shape": "green box ~0.35 m on a post with a small bag-dispenser plate",
+   "evidence": [
+    "out/nw_street_ground/lookfrom/furniture_s033.jpg"
+   ],
+   "confidence": 0.75,
+   "note": "c137 (nLSIN5, qJ6dVz)"
+  },
+  {
+   "id": "dome_median_0",
+   "kind": "bollard",
+   "at": [
+    5.14,
+    -29.52
+   ],
+   "height_m": 0.45,
+   "colour": [
+    232,
+    232,
+    226
+   ],
+   "base": "sits on the asphalt",
+   "shape": "squat white concrete bollard: vertical cylinder ~0.6 m diameter, ~0.3 m straight side, hemispherical top; red reflective parallelogram stripes slanted ~60 deg ('/'), about 0.08 x 0.2 m, four round the side (two visible from any view), on the upper straight part. NOT a tall striped cylinder (B) and not one band",
+   "evidence": [
+    "out/nw_street_ground/lookfrom/furniture_s059.jpg",
+    "out/nw_street_ground/lookfrom/furniture_s060.jpg",
+    "out/nw_street_ground/lookfrom/furniture_s021.jpg",
+    "out/nw_street_ground/lookfrom/furniture_fu2_domes.jpg",
+    "out/nw_street_ground/lookfrom/furniture_fu2_dome3.jpg"
+   ],
+   "confidence": 0.9,
+   "note": "c83/c84; lidar 0.40 m + ortho; spacing ~5 m along the median nose, on the hatched asphalt"
+  },
+  {
+   "id": "dome_median_1",
+   "kind": "bollard",
+   "at": [
+    10.23,
+    -29.18
+   ],
+   "height_m": 0.45,
+   "colour": [
+    232,
+    232,
+    226
+   ],
+   "base": "sits on the asphalt",
+   "shape": "squat white concrete bollard: vertical cylinder ~0.6 m diameter, ~0.3 m straight side, hemispherical top; red reflective parallelogram stripes slanted ~60 deg ('/'), about 0.08 x 0.2 m, four round the side (two visible from any view), on the upper straight part. NOT a tall striped cylinder (B) and not one band",
+   "evidence": [
+    "out/nw_street_ground/lookfrom/furniture_s059.jpg",
+    "out/nw_street_ground/lookfrom/furniture_s060.jpg",
+    "out/nw_street_ground/lookfrom/furniture_s021.jpg",
+    "out/nw_street_ground/lookfrom/furniture_fu2_domes.jpg",
+    "out/nw_street_ground/lookfrom/furniture_fu2_dome3.jpg"
+   ],
+   "confidence": 0.9,
+   "note": "c83/c84; lidar 0.42 m + ortho; spacing ~5 m along the median nose, on the hatched asphalt"
+  },
+  {
+   "id": "dome_median_2",
+   "kind": "bollard",
+   "at": [
+    14.75,
+    -28.8
+   ],
+   "height_m": 0.45,
+   "colour": [
+    232,
+    232,
+    226
+   ],
+   "base": "sits on the asphalt",
+   "shape": "squat white concrete bollard: vertical cylinder ~0.6 m diameter, ~0.3 m straight side, hemispherical top; red reflective parallelogram stripes slanted ~60 deg ('/'), about 0.08 x 0.2 m, four round the side (two visible from any view), on the upper straight part. NOT a tall striped cylinder (B) and not one band",
+   "evidence": [
+    "out/nw_street_ground/lookfrom/furniture_s059.jpg",
+    "out/nw_street_ground/lookfrom/furniture_s060.jpg",
+    "out/nw_street_ground/lookfrom/furniture_s021.jpg",
+    "out/nw_street_ground/lookfrom/furniture_fu2_domes.jpg",
+    "out/nw_street_ground/lookfrom/furniture_fu2_dome3.jpg"
+   ],
+   "confidence": 0.9,
+   "note": "c83/c84; ortho white disc + 5 flats (no lidar hit); spacing ~5 m along the median nose, on the hatched asphalt"
+  },
+  {
+   "id": "dome_median_3",
+   "kind": "bollard",
+   "at": [
+    19.98,
+    -28.03
+   ],
+   "height_m": 0.45,
+   "colour": [
+    232,
+    232,
+    226
+   ],
+   "base": "sits on the asphalt",
+   "shape": "squat white concrete bollard: vertical cylinder ~0.6 m diameter, ~0.3 m straight side, hemispherical top; red reflective parallelogram stripes slanted ~60 deg ('/'), about 0.08 x 0.2 m, four round the side (two visible from any view), on the upper straight part. NOT a tall striped cylinder (B) and not one band",
+   "evidence": [
+    "out/nw_street_ground/lookfrom/furniture_s059.jpg",
+    "out/nw_street_ground/lookfrom/furniture_s060.jpg",
+    "out/nw_street_ground/lookfrom/furniture_s021.jpg",
+    "out/nw_street_ground/lookfrom/furniture_fu2_domes.jpg",
+    "out/nw_street_ground/lookfrom/furniture_fu2_dome3.jpg"
+   ],
+   "confidence": 0.9,
+   "note": "c83/c84; lidar 0.42 m + ortho; spacing ~5 m along the median nose, on the hatched asphalt"
+  },
+  {
+   "id": "flexposts_sw_cycle",
+   "kind": "bollard",
+   "at": [
+    -55.8,
+    -8.5
+   ],
+   "line": [
+    [
+     -55.8,
+     -11.0
+    ],
+    [
+     -55.8,
+     -6.0
+    ]
+   ],
+   "count": 5,
+   "height_m": 1.0,
+   "colour": [
+    220,
+    40,
+    40
+   ],
+   "shape": "red/white flexible delineator posts, ~1.2 m apart",
+   "base": "bolted to asphalt",
+   "evidence": [
+    "out/nw_street_ground/lookfrom/furniture_s080.jpg",
+    "out/nw_street_ground/lookfrom/furniture_s081.jpg"
+   ],
+   "confidence": 0.55,
+   "note": "along the cycle crossing of the south-west exit (xZC-74, mThUJU, l6Mh0p); c23"
+  },
+  {
+   "id": "hoops_sw_kerb",
+   "kind": "other",
+   "at": [
+    -58.08,
+    -17.45
+   ],
+   "line": [
+    [
+     -56.3,
+     -13.6
+    ],
+    [
+     -57.01,
+     -15.35
+    ],
+    [
+     -58.08,
+     -17.45
+    ],
+    [
+     -59.4,
+     -19.8
+    ],
+    [
+     -62.2,
+     -24.4
+    ]
+   ],
+   "points": [
+    [
+     -56.0,
+     -13.3
+    ],
+    [
+     -57.01,
+     -15.35
+    ],
+    [
+     -58.08,
+     -17.45
+    ],
+    [
+     -59.2,
+     -19.4
+    ],
+    [
+     -60.25,
+     -21.15
+    ],
+    [
+     -61.26,
+     -22.86
+    ]
+   ],
+   "height_m": 0.9,
+   "colour": [
+    120,
+    122,
+    122
+   ],
+   "shape": "row of galvanised steel U-hoop barriers (~1.0 m wide, 0.9 m tall, tube ~50 mm) on the footway ~0.5 m behind the sw_west kerb, each hoop parallel to the kerb, ~2-2.4 m apart (points = hoop centres; 2nd, 3rd and 6th are lidar hits, the rest interpolated along the kerb)",
+   "base": "set in the footway paving",
+   "evidence": [
+    "out/nw_street_ground/lookfrom/furniture_s003.jpg",
+    "out/nw_street_ground/lookfrom/furniture_fu2_hoops.jpg",
+    "out/nw_street_ground/lookfrom/furniture_fu2_hoops2.jpg"
+   ],
+   "confidence": 0.7,
+   "note": "c23; replaces round-2 hoops_sw_cycle (that zigzag was the parked white car in l6Mh0p, in the exit carriageway) and the single hoops hoop_sw_a/hoop_sw_b (lidar 0.94 m at (-58.08,-17.45) and 0.83 m at (-57.01,-15.35), which are two hoops of this row; the 0.75 m lidar bollard at (-61.26,-22.86) is a third). Row seen in RDperV, 3VmhtD and l6Mh0p photos; its flats smear one dark stroke per hoop starting on this line"
+  },
+  {
+   "id": "hoops_sw_grass",
+   "kind": "other",
+   "at": [
+    -58.5,
+    -5.5
+   ],
+   "line": [
+    [
+     -56.5,
+     -3.0
+    ],
+    [
+     -61.0,
+     -8.0
+    ]
+   ],
+   "height_m": 0.9,
+   "colour": [
+    50,
+    50,
+    50
+   ],
+   "shape": "black steel U-hoops along the narrow grass strip",
+   "base": "set in grass",
+   "evidence": [
+    "out/nw_street_ground/lookfrom/furniture_s080.jpg",
+    "out/nw_street_ground/lookfrom/furniture_s081.jpg",
+    "out/nw_street_ground/lookfrom/furniture_s084.jpg"
+   ],
+   "confidence": 0.55,
+   "note": "seen in xZC-74, mThUJU"
+  },
+  {
+   "id": "hoops_sw_median_s",
+   "kind": "other",
+   "at": [
+    -62.5,
+    16.0
+   ],
+   "line": [
+    [
+     -61.0,
+     15.0
+    ],
+    [
+     -64.0,
+     17.0
+    ]
+   ],
+   "height_m": 0.9,
+   "colour": [
+    50,
+    50,
+    50
+   ],
+   "shape": "black steel U-hoops on the grass edge",
+   "base": "set in grass",
+   "evidence": [
+    "out/nw_street_ground/lookfrom/furniture_s093.jpg"
+   ],
+   "confidence": 0.5,
+   "note": "z4lub-, CNtpGT"
+  },
+  {
+   "id": "chainpost_w_0",
+   "at": [
+    4.84,
+    -9.6
+   ],
+   "evidence": [
+    "out/nw_street_ground/lookfrom/furniture_fu2_chain.jpg",
+    "out/nw_street_ground/lookfrom/furniture_fu2_chain2.jpg"
+   ],
+   "confidence": 0.55,
+   "note": "c100/c101: bearing 106.4 deg from KaLWgF and 67.9 deg from zQeAXI, checked from tvTQ-x; stands ~1.5 m beside the no-stopping sign (3.36,-9.37) on the grass; too thin for lidar",
+   "kind": "post",
+   "height_m": 0.85,
+   "colour": [
+    35,
+    35,
+    35
+   ],
+   "shape": "thin black steel post ~40 mm with an orange reflective band at the top and a white band lower down",
+   "base": "driven into the grass"
+  },
+  {
+   "id": "chainpost_w_1",
+   "at": [
+    8.0,
+    -13.0
+   ],
+   "evidence": [
+    "out/nw_street_ground/lookfrom/furniture_fu2_chain2.jpg"
+   ],
+   "confidence": 0.55,
+   "note": "bearing 95.5 deg from KaLWgF and 48.5 deg from zQeAXI, checked from tvTQ-x (predicted x 885, seen x 897); its smear in the KaLWgF flat starts at (7.9,-12.3); at the grass edge of the paver area",
+   "kind": "post",
+   "height_m": 0.85,
+   "colour": [
+    35,
+    35,
+    35
+   ],
+   "shape": "thin black steel post ~40 mm with an orange reflective band at the top and a white band lower down",
+   "base": "driven into the grass"
+  },
+  {
+   "id": "chain_w_0",
+   "kind": "chain",
+   "from": "chainpost_w_0",
+   "to": "chainpost_w_1",
+   "sag_m": 0.3,
+   "colour": [
+    200,
+    200,
+    195
+   ],
+   "shape": "light grey plastic chain/rope ~15 mm",
+   "evidence": [
+    "out/nw_street_ground/lookfrom/furniture_fu2_chain2.jpg"
+   ],
+   "confidence": 0.5,
+   "note": "hangs from the top of chainpost_w_0 toward chainpost_w_1 (KaLWgF zoom); a third post far behind in tvTQ-x was not located"
+  },
+  {
+   "id": "ropepost_e_0",
+   "at": [
+    59.5,
+    -2.8
+   ],
+   "evidence": [
+    "out/nw_street_ground/lookfrom/furniture_fu2_rope.jpg",
+    "out/nw_street_ground/lookfrom/furniture_fu2_rope2.jpg"
+   ],
+   "confidence": 0.5,
+   "note": "c126: on the grass ~0.7 m outside the building-side edge of the grass-paver strip (8Cp6NT photo, labels 60,-2/60,-4)",
+   "kind": "post",
+   "height_m": 1.0,
+   "colour": [
+    30,
+    70,
+    40
+   ],
+   "shape": "thin dark green steel post ~40 mm with two orange reflective bands",
+   "base": "driven into the grass"
+  },
+  {
+   "id": "ropepost_e_1",
+   "at": [
+    60.0,
+    -10.3
+   ],
+   "evidence": [
+    "out/nw_street_ground/lookfrom/furniture_fu2_rope.jpg",
+    "out/nw_street_ground/lookfrom/furniture_fu2_rope2.jpg"
+   ],
+   "confidence": 0.45,
+   "note": "on the grass outside the road-side edge of the paver strip, opposite ropepost_e_0 at the same depth (8Cp6NT zoom: posts at the same image height); no lidar (too thin)",
+   "kind": "post",
+   "height_m": 1.0,
+   "colour": [
+    30,
+    70,
+    40
+   ],
+   "shape": "thin dark green steel post ~40 mm with two orange reflective bands",
+   "base": "driven into the grass"
+  },
+  {
+   "id": "rope_e",
+   "kind": "chain",
+   "from": "ropepost_e_0",
+   "to": "ropepost_e_1",
+   "sag_m": 0.35,
+   "colour": [
+    205,
+    205,
+    200
+   ],
+   "shape": "white/grey rope ~12 mm, tied at ~0.85 m on both posts, sagging to ~0.5 m over the pavers",
+   "evidence": [
+    "out/nw_street_ground/lookfrom/furniture_fu2_rope2.jpg"
+   ],
+   "confidence": 0.5,
+   "note": "crosses the grass-paver strip (b -3.4..-9.4) at a~60 (c126)"
+  },
+  {
+   "id": "infoboard_bank_0",
+   "kind": "other",
+   "at": [
+    -30.77,
+    16.48
+   ],
+   "height_m": 2.9,
+   "colour": [
+    150,
+    150,
+    150
+   ],
+   "shape": "free-standing information board / totem on two legs",
+   "base": "in grass",
+   "evidence": [
+    "out/nw_street_ground/lookfrom/furniture_s094.jpg"
+   ],
+   "confidence": 0.55,
+   "note": "three boards in front of the bank (hcAUAQ)"
+  },
+  {
+   "id": "infoboard_bank_1",
+   "kind": "other",
+   "at": [
+    -32.11,
+    17.3
+   ],
+   "height_m": 2.9,
+   "colour": [
+    150,
+    150,
+    150
+   ],
+   "shape": "free-standing information board / totem on two legs",
+   "base": "in grass",
+   "evidence": [
+    "out/nw_street_ground/lookfrom/furniture_s094.jpg"
+   ],
+   "confidence": 0.55,
+   "note": "three boards in front of the bank (hcAUAQ)"
+  },
+  {
+   "id": "infoboard_bank_2",
+   "kind": "other",
+   "at": [
+    -33.42,
+    18.0
+   ],
+   "height_m": 2.9,
+   "colour": [
+    150,
+    150,
+    150
+   ],
+   "shape": "free-standing information board / totem on two legs",
+   "base": "in grass",
+   "evidence": [
+    "out/nw_street_ground/lookfrom/furniture_s094.jpg"
+   ],
+   "confidence": 0.55,
+   "note": "three boards in front of the bank (hcAUAQ)"
+  },
+  {
+   "id": "service_box_n",
+   "kind": "cabinet",
+   "at": [
+    -6.0,
+    -51.85
+   ],
+   "height_m": 0.05,
+   "colour": [
+    160,
+    158,
+    150
+   ],
+   "base": "concrete",
+   "shape": "low open concrete service pit ~0.8 x 0.6 m, rim ~5 cm above the ground, in a patch of bare earth",
+   "evidence": [
+    "out/nw_street_ground/lookfrom/furniture_s015.jpg",
+    "out/nw_street_ground/lookfrom/furniture_s018.jpg",
+    "out/nw_street_ground/lookfrom/furniture_fu2_box.jpg",
+    "out/nw_street_ground/lookfrom/furniture_fu2_box2.jpg"
+   ],
+   "confidence": 0.6,
+   "note": "c66/c70: in the grass strip, against its east (cycle-path) edge; was at (-4.4,-52.2) on the cycle path. The LXDXWc flat puts it ~0.6 m east of here but that flat's grass edge is ~0.7 m east of the ortho's, so it is placed relative to the ortho grass edge (a -4.9); c70 (judge): a low open pit, not a raised box: rim 5 cm; moved onto the light square in the ortho (-6.0,-51.85), mid-strip just right of the lamp as in T02_LXDXWc_zoom",
+   "heading_deg": 63
+  },
+  {
+   "id": "sign_hotel_vodisek",
+   "kind": "sign",
+   "at": [
+    58.6,
+    -39.8
+   ],
+   "heading_deg": 25,
+   "post_height_m": 2.77,
+   "height_m": 2.77,
+   "plates": [
+    {
+     "shape": "rect",
+     "colour": "blue/white",
+     "meaning": "hotel + restaurant symbols, '50 m' arrows",
+     "face": "hotel_sym",
+     "size_m": [
+      1.2,
+      0.72
+     ],
+     "bottom_m": 2.05,
+     "code": null,
+     "code_stage1": {
+      "confidence": 0.6,
+      "note": "business sign of Hotel Vodišek (hotel/restaurant pictograms like 3104/3105 but a private advertising board)"
+     }
+    },
+    {
+     "shape": "rect",
+     "colour": "blue/white",
+     "meaning": "HOTEL VODIŠEK",
+     "face": "hotel_text:HOTEL/VODIŠEK",
+     "size_m": [
+      1.2,
+      0.6
+     ],
+     "bottom_m": 1.4,
+     "code": null,
+     "code_stage1": {
+      "confidence": 0.6,
+      "note": "business sign of Hotel Vodišek (hotel/restaurant pictograms like 3104/3105 but a private advertising board)"
+     }
+    }
+   ],
+   "colour": [
+    188,
+    190,
+    190
+   ],
+   "base": "two galvanised posts ~1.0 m apart in the grass",
+   "evidence": [
+    "out/nw_street_ground/lookfrom/furniture_fu2_hotel.jpg"
+   ],
+   "confidence": 0.8,
+   "note": "lidar plate 1.4-2.77 m spanning b -40.44..-39.21 at a 58.2-58.9; faces +a toward the road (HmiSOK), back seen from P0o9XT. Critic's '(53.7,-43.2) 1.57 m' is not this sign: that is lamp_hotel_path",
+   "posts_u": [
+    -0.3,
+    0.3
+   ],
+   "audit": "face from 16/44/83, backs 131/159 -> heading 25 (was 0); posts 0.6 m apart; text VODIŠEK",
+   "role": "private",
+   "applies_to": {
+    "traffic_heading_deg": -155,
+    "regions": [
+     "far_carriageway_0_1"
+    ],
+    "approach": "westbound (east arm)"
+   },
+   "stage1": {
+    "evidence": "business sign facing westbound traffic; traffic_heading = heading_deg + 180 (the face points along heading_deg; 0 = +a, 90 = +b)",
+    "confidence": 0.7
+   }
+  },
+  {
+   "id": "lamp_hotel_path",
+   "kind": "lamp_post",
+   "at": [
+    53.74,
+    -43.2
+   ],
+   "height_m": 1.6,
+   "colour": [
+    90,
+    92,
+    92
+   ],
+   "base": "small concrete foot",
+   "shape": "low garden lamp: slim post with a small round head",
+   "heading_deg": 0,
+   "evidence": [
+    "out/nw_street_ground/lookfrom/furniture_fu2_hotel.jpg"
+   ],
+   "confidence": 0.45,
+   "note": "lidar post 1.57 m on the paved hotel forecourt; a short light post seen in l1PclU"
+  },
+  {
+   "id": "cov_rb_w_road",
+   "kind": "service_cover",
+   "at": [
+    -51.9,
+    -15.9
+   ],
+   "shape": "square",
+   "size_m": 0.7,
+   "material": "cast iron",
+   "colour": [
+    90,
+    85,
+    80
+   ],
+   "evidence": [
+    "out/nw_street_ground/lookfrom/furniture_s004.jpg"
+   ],
+   "confidence": 0.8,
+   "note": "square iron cover in the circulating lane (all 5 flats, ortho); c24"
+  },
+  {
+   "id": "cov_sw_cycle",
+   "kind": "service_cover",
+   "at": [
+    -58.0,
+    -14.0
+   ],
+   "shape": "square",
+   "size_m": 0.6,
+   "material": "cast iron",
+   "colour": [
+    90,
+    85,
+    80
+   ],
+   "evidence": [
+    "out/nw_street_ground/lookfrom/furniture_s003.jpg"
+   ],
+   "confidence": 0.45,
+   "note": "cover in the cycle path by the hoops"
+  },
+  {
+   "id": "mh_sw_nose",
+   "kind": "manhole",
+   "at": [
+    -55.5,
+    14.4
+   ],
+   "shape": "round",
+   "size_m": 0.65,
+   "material": "cast iron in concrete ring",
+   "colour": [
+    90,
+    85,
+    80
+   ],
+   "evidence": [
+    "out/nw_street_ground/lookfrom/furniture_s005.jpg"
+   ],
+   "confidence": 0.8,
+   "note": "on the paver median nose, beside the keep-right sign"
+  },
+  {
+   "id": "cov_rbgrass_s",
+   "kind": "service_cover",
+   "at": [
+    -28.3,
+    -20.3
+   ],
+   "shape": "rect",
+   "size_m": [
+    0.6,
+    0.45
+   ],
+   "material": "cast iron",
+   "colour": [
+    90,
+    85,
+    80
+   ],
+   "evidence": [
+    "out/nw_street_ground/lookfrom/furniture_s009.jpg"
+   ],
+   "confidence": 0.75,
+   "note": "rect cover in the roundabout grass just inside the kerb (ZLVYZE, m2EFcF, jwr64i); c45"
+  },
+  {
+   "id": "cov_sw_grass",
+   "kind": "service_cover",
+   "at": [
+    -34.3,
+    -3.0
+   ],
+   "shape": "rect",
+   "size_m": [
+    0.7,
+    0.5
+   ],
+   "material": "cast iron",
+   "colour": [
+    90,
+    85,
+    80
+   ],
+   "evidence": [
+    "out/nw_street_ground/lookfrom/furniture_s014.jpg"
+   ],
+   "confidence": 0.8,
+   "note": "rect cover in the grass strip (hcAUAQ, DKGFP9); c59"
+  },
+  {
+   "id": "cov_apron_n",
+   "kind": "service_cover",
+   "at": [
+    -19.2,
+    -50.4
+   ],
+   "shape": "rect",
+   "size_m": [
+    1.0,
+    0.5
+   ],
+   "material": "cast iron",
+   "colour": [
+    90,
+    85,
+    80
+   ],
+   "evidence": [
+    "out/nw_street_ground/lookfrom/furniture_s006.jpg"
+   ],
+   "confidence": 0.7,
+   "note": "rect cover in the asphalt by the apron (LXDXWc, uE3K_W, Xqd0Vz); c37/c39"
+  },
+  {
+   "id": "cov_n_grass1",
+   "kind": "service_cover",
+   "at": [
+    -4.1,
+    -48.2
+   ],
+   "shape": "square",
+   "size_m": 0.7,
+   "material": "cast iron in concrete collar",
+   "colour": [
+    90,
+    85,
+    80
+   ],
+   "evidence": [
+    "out/nw_street_ground/lookfrom/furniture_s016.jpg",
+    "out/nw_street_ground/lookfrom/furniture_s018.jpg"
+   ],
+   "confidence": 0.85,
+   "note": "square cover with concrete collar in the grass island (also in the ortho); c64"
+  },
+  {
+   "id": "cov_n_grass2",
+   "kind": "service_cover",
+   "at": [
+    -2.3,
+    -51.1
+   ],
+   "shape": "rect",
+   "size_m": [
+    0.6,
+    0.45
+   ],
+   "material": "cast iron",
+   "colour": [
+    90,
+    85,
+    80
+   ],
+   "evidence": [
+    "out/nw_street_ground/lookfrom/furniture_s018.jpg"
+   ],
+   "confidence": 0.6,
+   "note": "c71"
+  },
+  {
+   "id": "cov_n_grass3",
+   "kind": "service_cover",
+   "at": [
+    -7.0,
+    -55.0
+   ],
+   "shape": "rect",
+   "size_m": [
+    0.6,
+    0.45
+   ],
+   "material": "cast iron",
+   "colour": [
+    90,
+    85,
+    80
+   ],
+   "evidence": [
+    "out/nw_street_ground/lookfrom/furniture_s015.jpg"
+   ],
+   "confidence": 0.45,
+   "note": "rect cover in the grass strip north of the lamp (LXDXWc, uE3K_W)"
+  },
+  {
+   "id": "cov_cycle_e1",
+   "kind": "service_cover",
+   "at": [
+    2.4,
+    -48.0
+   ],
+   "shape": "rect",
+   "size_m": [
+    0.6,
+    0.45
+   ],
+   "material": "cast iron",
+   "colour": [
+    90,
+    85,
+    80
+   ],
+   "evidence": [
+    "out/nw_street_ground/lookfrom/furniture_s017.jpg"
+   ],
+   "confidence": 0.55,
+   "note": "covers in the cycle path (lT9x1p, z5UPYc); c67"
+  },
+  {
+   "id": "cov_cycle_e2",
+   "kind": "service_cover",
+   "at": [
+    1.2,
+    -49.6
+   ],
+   "shape": "rect",
+   "size_m": [
+    0.6,
+    0.45
+   ],
+   "material": "cast iron",
+   "colour": [
+    90,
+    85,
+    80
+   ],
+   "evidence": [
+    "out/nw_street_ground/lookfrom/furniture_s017.jpg"
+   ],
+   "confidence": 0.4,
+   "note": "second cover, c67 'maholes'"
+  },
+  {
+   "id": "mh_e_grass",
+   "kind": "manhole",
+   "at": [
+    6.7,
+    -44.0
+   ],
+   "shape": "round",
+   "size_m": 0.65,
+   "material": "cast iron",
+   "colour": [
+    90,
+    85,
+    80
+   ],
+   "evidence": [
+    "out/nw_street_ground/lookfrom/furniture_s019.jpg",
+    "out/nw_street_ground/lookfrom/furniture_s020.jpg"
+   ],
+   "confidence": 0.7,
+   "note": "round cover at the grass island edge near the lamp"
+  },
+  {
+   "id": "cov_lamp_island",
+   "kind": "service_cover",
+   "at": [
+    -7.0,
+    -32.5
+   ],
+   "shape": "rect",
+   "size_m": [
+    0.6,
+    0.45
+   ],
+   "material": "cast iron",
+   "colour": [
+    90,
+    85,
+    80
+   ],
+   "evidence": [
+    "out/nw_street_ground/lookfrom/furniture_s022.jpg",
+    "out/nw_street_ground/lookfrom/furniture_chk1.jpg"
+   ],
+   "confidence": 0.75,
+   "note": "rect cover beside the lamp on the paved island (ortho + jC42yv flat); c94"
+  },
+  {
+   "id": "mh_paved_island",
+   "kind": "manhole",
+   "at": [
+    -2.9,
+    -31.9
+   ],
+   "shape": "round",
+   "size_m": 0.65,
+   "material": "cast iron",
+   "colour": [
+    90,
+    85,
+    80
+   ],
+   "evidence": [
+    "out/nw_street_ground/lookfrom/furniture_s023.jpg"
+   ],
+   "confidence": 0.8,
+   "note": "round cover in the paved/asphalt island east part, seen in 4 flats; c90"
+  },
+  {
+   "id": "mh_rb_e_road",
+   "kind": "manhole",
+   "at": [
+    -11.3,
+    -34.5
+   ],
+   "shape": "round",
+   "size_m": 0.65,
+   "material": "cast iron",
+   "colour": [
+    90,
+    85,
+    80
+   ],
+   "evidence": [
+    "out/nw_street_ground/lookfrom/furniture_s022.jpg"
+   ],
+   "confidence": 0.4,
+   "note": "round cover in the circulating lane"
+  },
+  {
+   "id": "mh_rb_grass_0",
+   "kind": "manhole",
+   "at": [
+    -43.0,
+    -45.5
+   ],
+   "shape": "round",
+   "size_m": 0.9,
+   "material": "cast iron in white concrete ring",
+   "colour": [
+    90,
+    85,
+    80
+   ],
+   "evidence": [
+    "out/nw_street_ground/lookfrom/furniture_s006.jpg"
+   ],
+   "confidence": 0.6,
+   "note": "round covers on the roundabout grass (kept from round 1)"
+  },
+  {
+   "id": "mh_rb_grass_1",
+   "kind": "manhole",
+   "at": [
+    -34.75,
+    -40.25
+   ],
+   "shape": "round",
+   "size_m": 0.9,
+   "material": "cast iron in white concrete ring",
+   "colour": [
+    90,
+    85,
+    80
+   ],
+   "evidence": [
+    "out/nw_street_ground/lookfrom/furniture_s006.jpg"
+   ],
+   "confidence": 0.6,
+   "note": "round covers on the roundabout grass (kept from round 1)"
+  },
+  {
+   "id": "mh_rb_grass_2",
+   "kind": "manhole",
+   "at": [
+    -27.5,
+    -50.0
+   ],
+   "shape": "round",
+   "size_m": 0.9,
+   "material": "cast iron in white concrete ring",
+   "colour": [
+    90,
+    85,
+    80
+   ],
+   "evidence": [
+    "out/nw_street_ground/lookfrom/furniture_s006.jpg"
+   ],
+   "confidence": 0.6,
+   "note": "round covers on the roundabout grass (kept from round 1)"
+  },
+  {
+   "id": "mh_e_path",
+   "kind": "manhole",
+   "at": [
+    31.6,
+    -18.9
+   ],
+   "shape": "round",
+   "size_m": 0.7,
+   "material": "cast iron (grated)",
+   "colour": [
+    90,
+    85,
+    80
+   ],
+   "evidence": [
+    "out/nw_street_ground/lookfrom/furniture_s027.jpg"
+   ],
+   "confidence": 0.7,
+   "note": "round cover by the lamp; round 1 had it at (32.8,-17.9)"
+  },
+  {
+   "id": "valve_e_path",
+   "kind": "valve",
+   "at": [
+    32.7,
+    -18.9
+   ],
+   "shape": "round",
+   "size_m": 0.35,
+   "material": "cast iron",
+   "colour": [
+    90,
+    85,
+    80
+   ],
+   "evidence": [
+    "out/nw_street_ground/lookfrom/furniture_s027.jpg"
+   ],
+   "confidence": 0.6,
+   "note": "small round cover next to it; round 1 (33.9,-18.0)"
+  },
+  {
+   "id": "mh_side_road",
+   "kind": "manhole",
+   "at": [
+    71.4,
+    24.7
+   ],
+   "shape": "round",
+   "size_m": 0.7,
+   "material": "cast iron",
+   "colour": [
+    90,
+    85,
+    80
+   ],
+   "evidence": [
+    "out/nw_street_ground/lookfrom/furniture_s034.jpg",
+    "out/nw_street_ground/lookfrom/furniture_s100.jpg"
+   ],
+   "confidence": 0.7,
+   "note": "round cover in the side road (h-7UGC 5 m away); c141"
+  },
+  {
+   "id": "grate_side_road",
+   "kind": "grate",
+   "at": [
+    70.2,
+    24.6
+   ],
+   "shape": "rect",
+   "size_m": [
+    0.5,
+    0.35
+   ],
+   "material": "cast iron",
+   "colour": [
+    90,
+    85,
+    80
+   ],
+   "evidence": [
+    "out/nw_street_ground/lookfrom/furniture_s034.jpg"
+   ],
+   "confidence": 0.65,
+   "note": "gully grate at the kerb"
+  },
+  {
+   "id": "mh_median_e",
+   "kind": "manhole",
+   "at": [
+    21.3,
+    -28.5
+   ],
+   "shape": "round",
+   "size_m": 0.7,
+   "material": "cast iron",
+   "colour": [
+    90,
+    85,
+    80
+   ],
+   "evidence": [
+    "out/nw_street_ground/lookfrom/furniture_fu2_dome3.jpg"
+   ],
+   "confidence": 0.45,
+   "note": "pale round disc ~0.7 m next to dome_median_3; stays put in the DDHHf2, z5UPYc and KdDIvC flats (flat), round patch in the DDHHf2 photo; possibly a round asphalt patch over a cover"
+  },
+  {
+   "id": "grate_wedge",
+   "kind": "grate",
+   "at": [
+    69.5,
+    -15.6
+   ],
+   "shape": "rect",
+   "size_m": [
+    0.5,
+    0.35
+   ],
+   "material": "cast iron",
+   "colour": [
+    90,
+    85,
+    80
+   ],
+   "evidence": [
+    "out/nw_street_ground/lookfrom/furniture_s030.jpg"
+   ],
+   "confidence": 0.6,
+   "note": "gully at the hatch tip (qJ6dVz photo), kept from round 1"
+  },
+  {
+   "id": "r1_mh_00",
+   "kind": "manhole",
+   "at": [
+    0.5,
+    -19.9
+   ],
+   "shape": "round",
+   "size_m": 0.65,
+   "material": "cast iron",
+   "colour": [
+    90,
+    85,
+    80
+   ],
+   "evidence": [],
+   "confidence": 0.5,
+   "note": "carried over from round-1 details, not re-checked in round 2"
+  },
+  {
+   "id": "r1_grate_01",
+   "kind": "grate",
+   "at": [
+    -4.2,
+    -18.4
+   ],
+   "shape": "rect",
+   "size_m": 0.55,
+   "material": "cast iron",
+   "colour": [
+    90,
+    85,
+    80
+   ],
+   "evidence": [],
+   "confidence": 0.5,
+   "note": "carried over from round-1 details, not re-checked in round 2"
+  },
+  {
+   "id": "r1_mh_02",
+   "kind": "manhole",
+   "at": [
+    30.6,
+    -33.3
+   ],
+   "shape": "round",
+   "size_m": 0.65,
+   "material": "cast iron",
+   "colour": [
+    90,
+    85,
+    80
+   ],
+   "evidence": [],
+   "confidence": 0.5,
+   "note": "carried over from round-1 details, not re-checked in round 2"
+  },
+  {
+   "id": "r1_grate_03",
+   "kind": "grate",
+   "at": [
+    31.7,
+    -19.55
+   ],
+   "shape": "rect",
+   "size_m": 0.45,
+   "material": "cast iron",
+   "colour": [
+    90,
+    85,
+    80
+   ],
+   "evidence": [],
+   "confidence": 0.5,
+   "note": "carried over from round-1 details, not re-checked in round 2"
+  },
+  {
+   "id": "r1_grate_04",
+   "kind": "grate",
+   "at": [
+    54.5,
+    -19.55
+   ],
+   "shape": "rect",
+   "size_m": 0.45,
+   "material": "cast iron",
+   "colour": [
+    90,
+    85,
+    80
+   ],
+   "evidence": [],
+   "confidence": 0.5,
+   "note": "carried over from round-1 details, not re-checked in round 2"
+  },
+  {
+   "id": "r1_mh_05",
+   "kind": "manhole",
+   "at": [
+    61.5,
+    -18.0
+   ],
+   "shape": "round",
+   "size_m": 0.65,
+   "material": "cast iron",
+   "colour": [
+    90,
+    85,
+    80
+   ],
+   "evidence": [],
+   "confidence": 0.5,
+   "note": "carried over from round-1 details, not re-checked in round 2"
+  },
+  {
+   "id": "r1_valve_06",
+   "kind": "valve",
+   "at": [
+    57.6,
+    -18.3
+   ],
+   "shape": "round",
+   "size_m": 0.3,
+   "material": "cast iron",
+   "colour": [
+    90,
+    85,
+    80
+   ],
+   "evidence": [],
+   "confidence": 0.5,
+   "note": "carried over from round-1 details, not re-checked in round 2"
+  },
+  {
+   "id": "r1_cover_07",
+   "kind": "service_cover",
+   "at": [
+    66.6,
+    -12.5
+   ],
+   "shape": "square",
+   "size_m": 0.8,
+   "material": "cast iron",
+   "colour": [
+    90,
+    85,
+    80
+   ],
+   "evidence": [],
+   "confidence": 0.5,
+   "note": "carried over from round-1 details, not re-checked in round 2"
+  },
+  {
+   "id": "r1_cover_08",
+   "kind": "service_cover",
+   "at": [
+    64.0,
+    -2.4
+   ],
+   "shape": "square",
+   "size_m": 0.6,
+   "material": "cast iron",
+   "colour": [
+    90,
+    85,
+    80
+   ],
+   "evidence": [],
+   "confidence": 0.5,
+   "note": "carried over from round-1 details, not re-checked in round 2"
+  },
+  {
+   "id": "r1_mh_09",
+   "kind": "manhole",
+   "at": [
+    -4.4,
+    -37.4
+   ],
+   "shape": "round",
+   "size_m": 0.65,
+   "material": "cast iron",
+   "colour": [
+    90,
+    85,
+    80
+   ],
+   "evidence": [],
+   "confidence": 0.5,
+   "note": "carried over from round-1 details, not re-checked in round 2"
+  },
+  {
+   "id": "r1_mh_10",
+   "kind": "manhole",
+   "at": [
+    -2.9,
+    -37.0
+   ],
+   "shape": "round",
+   "size_m": 0.65,
+   "material": "cast iron",
+   "colour": [
+    90,
+    85,
+    80
+   ],
+   "evidence": [],
+   "confidence": 0.5,
+   "note": "carried over from round-1 details, not re-checked in round 2"
+  },
+  {
+   "id": "sculpture_lawn",
+   "kind": "sculpture",
+   "at": [
+    14.23,
+    -54.67
+   ],
+   "height_m": 2.6,
+   "base": {
+    "type": "concrete plinth",
+    "size_m": [
+     1.3,
+     2.4,
+     0.3
+    ]
+   },
+   "shape": "abstract cast-concrete disc ~1.9 m across standing on edge, its flat faces toward +-a (about 1.1 m thick), face broken into stepped blocks and curved slabs; two upright fins rise ~0.7 m above the top on the left",
+   "heading_deg": 0,
+   "colour": [
+    196,
+    194,
+    188
+   ],
+   "material": "weathered light-grey concrete",
+   "evidence": [
+    "lidar non-ground points r 2 m: 1.2-1.4 m along a, 2.4-2.9 m along b, top ~2.6 m (higher points are the catalpa next to it)",
+    "panorama IT9x1p heading 356 (user link 2026-11-27)"
+   ],
+   "confidence": 0.8,
+   "note": "one-off: modelled as a simplified stand-in (disc + blocks + fins on plinth); a detailed model only on request"
+  },
+  {
+   "id": "sign_street_kolodvorska",
+   "kind": "sign",
+   "at": [
+    -56.3,
+    -2.41
+   ],
+   "heading_deg": -50,
+   "post_height_m": 2.14,
+   "height_m": 2.14,
+   "colour": [
+    188,
+    190,
+    190
+   ],
+   "plates": [
+    {
+     "shape": "rect",
+     "colour": "red/white text",
+     "meaning": "street name (Kolodvorska cesta / Strada della stazione)",
+     "face": "street:KOLODVORSKA CESTA/STRADA DELLA STAZIONE",
+     "size_m": [
+      0.8,
+      0.4
+     ],
+     "bottom_m": 1.74,
+     "code": "3211",
+     "code_stage1": {
+      "confidence": 0.85,
+      "note": "Ime ulice"
+     }
+    }
+   ],
+   "base": "post in the grass strip by the footway",
+   "confidence": 0.8,
+   "audit": "NEW: lidar post 2.14 m; red street-name plate; face from -31/-62 (and narrow from -5), backs from 77/103 -> heading -50",
+   "role": "street_name",
+   "applies_to": {
+    "traffic_heading_deg": 130,
+    "regions": [
+     "south_west_0"
+    ],
+    "approach": "sw exit"
+   },
+   "stage1": {
+    "evidence": "street-name plate by the SW exit footway, facing traffic leaving the ring; traffic_heading = heading_deg + 180 (the face points along heading_deg; 0 = +a, 90 = +b)",
+    "confidence": 0.7
+   }
+  },
+  {
+   "id": "flexposts_kolodvorska",
+   "kind": "bollard",
+   "at": [
+    -64.15,
+    0.65
+   ],
+   "line": [
+    [
+     -64.3,
+     1.2
+    ],
+    [
+     -64.0,
+     0.1
+    ]
+   ],
+   "count": 2,
+   "height_m": 0.85,
+   "colour": [
+    220,
+    40,
+    40
+   ],
+   "shape": "two red/white flexible delineator posts, ~1.1 m apart",
+   "base": "bolted to the paving at the entrance of the paved forecourt beside the bar terrace wall",
+   "evidence": [
+    "out/nw_street_ground_c/lookfrom/r3_kolo_b2.jpg",
+    "out/nw_street_ground_c/lookfrom/r3_kolo_bollards.jpg",
+    "out/ground_compare/views2/nw_street_ground_c/T20_jwr64i_zoom_photo.jpg"
+   ],
+   "confidence": 0.6,
+   "note": "the red-white posts seen beside/behind the Kolodvorska plate from jwr64i; positions read off mThUJU (10 m, grid a -64, b 0..1.3) and its flat projection (foot at -64.5,1.05); z4lub's projection puts one ~0.9 m east, so +-0.5 m"
+  },
+  {
+   "id": "sign_no_entry_e",
+   "kind": "sign",
+   "at": [
+    48.13,
+    -26.8
+   ],
+   "heading_deg": 10,
+   "post_height_m": 2.43,
+   "height_m": 2.43,
+   "colour": [
+    188,
+    190,
+    190
+   ],
+   "plates": [
+    {
+     "shape": "round",
+     "colour": "red/white bar",
+     "meaning": "no_entry (II-3)",
+     "face": "no_entry",
+     "size_m": 0.6,
+     "bottom_m": 1.8,
+     "code": "2201",
+     "code_stage1": {
+      "confidence": 0.9,
+      "note": "Prepovedan promet v eno smer (the meaning's 'II-3' is not the current code)"
+     }
+    }
+   ],
+   "base": "post in the grass",
+   "confidence": 0.85,
+   "audit": "NEW: lidar post 2.43 m; no-entry disc; face from 54/13/-25 (narrow -53), backs -123/161/-154 -> heading 10",
+   "role": "regulatory",
+   "applies_to": {
+    "traffic_heading_deg": -170,
+    "regions": [
+     "eastbound_0_0"
+    ],
+    "approach": "eastbound carriageway against its direction (wrong-way)"
+   },
+   "stage1": {
+    "evidence": "faces +a, i.e. drivers who would travel -a on the eastbound (one-way) carriageway; traffic_heading = heading_deg + 180 (the face points along heading_deg; 0 = +a, 90 = +b)",
+    "confidence": 0.7
+   }
+  },
+  {
+   "id": "fence_site_e",
+   "kind": "fence",
+   "line": [
+    [
+     75.85,
+     -10.5
+    ],
+    [
+     76.5,
+     0.0
+    ],
+    [
+     77.41,
+     10.0
+    ],
+    [
+     78.32,
+     20.0
+    ],
+    [
+     79.05,
+     28.0
+    ],
+    [
+     79.2,
+     30.0
+    ]
+   ],
+   "height_m": 2.0,
+   "post_spacing_m": 3.5,
+   "colour": [
+    190,
+    192,
+    190
+   ],
+   "evidence": "photos T25_pcqjyb, T35_yD_a2Z (corrugated galvanised construction hoarding along the east footway); lidar points 1.5-2.1 m high along a 75.6 (b -10) .. 78.8 (b 30), just east of side_footway_e_0",
+   "confidence": 0.7,
+   "note": "temporary site fence, 0.25 m east of the footway edge (narrow weedy strip between); comments c133 c134 c140"
+  }
+ ],
+ "comment_answers": [
+  {
+   "cid": "c8_1795780207",
+   "text": "missing lamp",
+   "answer": "Lamp post on the west splitter island, lidar pole 10.3 m with concrete foot: lamp_w_splitter."
+  },
+  {
+   "cid": "c9_1795780229",
+   "text": "missing lamp",
+   "answer": "Same lamp: lamp_w_splitter."
+  },
+  {
+   "cid": "c10_1795780242",
+   "text": "missing sign thing",
+   "answer": "Yellow-black delineator post (1.45 m) on the splitter nose: delineator_w_splitter."
+  },
+  {
+   "cid": "c18_1795780352",
+   "text": "sign a bit too tall",
+   "answer": "Pass-right sign on the island is low: lidar top 1.14 m, plate bottom ~0.55 m: sign_rb_w (B had the plate at 1.0 m+)."
+  },
+  {
+   "cid": "c23_1795780469",
+   "text": "missing bollard thingies",
+   "answer": "Galvanised U-hoop barriers on the footway just behind the sw_west kerb, by the building (about 6 hoops, two of them lidar hits): hoops_sw_kerb. Also the red/white flexible posts at the cycle crossing (flexposts_sw_cycle) and the hoops on the grass strip further south (hoops_sw_grass). The earlier hoops_sw_cycle row in the exit carriageway was the parked white car, so it is deleted."
+  },
+  {
+   "cid": "c24_1795780487",
+   "text": "missing manhole",
+   "answer": "Square cast-iron cover in the circulating lane, ~1.5 m from the pin: cov_rb_w_road."
+  },
+  {
+   "cid": "c28_1795780569",
+   "text": "missing lower part of the sign",
+   "answer": "Keep-right sign has a yellow-black chevron plate under it: sign_sw_keep_right (second plate); manhole beside it mh_sw_nose."
+  },
+  {
+   "cid": "c37_1795780783",
+   "text": "missing manhole",
+   "answer": "Rect iron cover in the asphalt by the apron: cov_apron_n."
+  },
+  {
+   "cid": "c39_1795780804",
+   "text": "manhole",
+   "answer": "Same cover: cov_apron_n."
+  },
+  {
+   "cid": "c40_1795780810",
+   "text": "light patch",
+   "answer": "No furniture: this is a lighter resurfaced asphalt patch (surfaces layer)."
+  },
+  {
+   "cid": "c42_1795780835",
+   "text": "wrong sign position",
+   "answer": "The east-facing pass-right sign is at (-16.81,-40.07), not (-18,-32.2): sign_rb_e."
+  },
+  {
+   "cid": "c44_1795780854",
+   "text": "missing sign",
+   "answer": "Same sign at its measured position: sign_rb_e."
+  },
+  {
+   "cid": "c45_1795780872",
+   "text": "missing mahole / service thingy",
+   "answer": "Rect iron cover in the roundabout grass inside the kerb: cov_rbgrass_s."
+  },
+  {
+   "cid": "c47_1795780916",
+   "text": "no sign here",
+   "answer": "Correct, no sign there; B's sign moves to (-16.81,-40.07): sign_rb_e."
+  },
+  {
+   "cid": "c48_1795780936",
+   "text": "missing lightpole",
+   "answer": "Lamp in the grass strip, lidar pole 10.1 m: lamp_sw_cycle."
+  },
+  {
+   "cid": "c50_1795780952",
+   "text": "road sign",
+   "answer": "Finger direction sign (Barka / Cebuljak) on a 4 m post: sign_direction_sw."
+  },
+  {
+   "cid": "c52_1795780983",
+   "text": "missing sign",
+   "answer": "Same direction sign: sign_direction_sw (the speed-limit sign nearby is sign_speed_e)."
+  },
+  {
+   "cid": "c57_1795781054",
+   "text": "missing sign",
+   "answer": "Give-way over roundabout with a white plate below, 3.1 m post: sign_sw_entry."
+  },
+  {
+   "cid": "c59_1795781140",
+   "text": "missing manhole",
+   "answer": "Rect iron cover in the grass strip: cov_sw_grass."
+  },
+  {
+   "cid": "c63_1795781183",
+   "text": "missing lightpole",
+   "answer": "Lamp in the grass strip east of the north arm: lamp_north_splitter."
+  },
+  {
+   "cid": "c64_1795781194",
+   "text": "missing manhole",
+   "answer": "Square cover with a concrete collar in the grass island (also in the ortho): cov_n_grass1."
+  },
+  {
+   "cid": "c66_1795781234",
+   "text": "manhole / service thing",
+   "answer": "Low open concrete service box in the grass strip, against the cycle-path edge, at (-5.4,-52.3) (moved 1 m west off the cycle path): service_box_n. The iron covers nearby are cov_n_grass1/2/3."
+  },
+  {
+   "cid": "c67_1795781247",
+   "text": "maholes",
+   "answer": "Two rect iron covers in the cycle path: cov_cycle_e1, cov_cycle_e2 (positions to ~1 m)."
+  },
+  {
+   "cid": "c69_1795781277",
+   "text": "missing light",
+   "answer": "Same lamp: lamp_north_splitter."
+  },
+  {
+   "cid": "c70_1795781287",
+   "text": "missing service thing / manhole",
+   "answer": "Same service box, now in the grass strip: service_box_n."
+  },
+  {
+   "cid": "c71_1795781297",
+   "text": "missing manhole",
+   "answer": "Rect iron cover in the grass: cov_n_grass2."
+  },
+  {
+   "cid": "c79_1795781456",
+   "text": "missing light",
+   "answer": "Lamp on the grass island with a square concrete foot block: lamp_e_far."
+  },
+  {
+   "cid": "c80_1795781462",
+   "text": "missing sign",
+   "answer": "Give-way over roundabout, 2.55 m post: sign_e_entry_right."
+  },
+  {
+   "cid": "c81_1795781475",
+   "text": "missing light",
+   "answer": "Same lamp: lamp_e_far."
+  },
+  {
+   "cid": "c85_1795781555",
+   "text": "missing roundabout sign",
+   "answer": "Give-way + roundabout on the triangle grass island: sign_e_entry_left."
+  },
+  {
+   "cid": "c87_1795781586",
+   "text": "sign not there",
+   "answer": "Correct, nothing at (-6.3,-30.6); the delineator is at the island's west corner: delineator_e_island."
+  },
+  {
+   "cid": "c90_1795781626",
+   "text": "manhole",
+   "answer": "Round manhole in the island: mh_paved_island."
+  },
+  {
+   "cid": "c92_1795781659",
+   "text": "sign in wrong place",
+   "answer": "Delineator moved to its lidar position (-8.33,-29.14): delineator_e_island."
+  },
+  {
+   "cid": "c93_1795781666",
+   "text": "missing light",
+   "answer": "Lamp on the paved island, 10.1 m: lamp_paved_island."
+  },
+  {
+   "cid": "c94_1795781674",
+   "text": "manhole",
+   "answer": "Rect iron cover next to the lamp: cov_lamp_island (round manhole mh_paved_island nearby)."
+  },
+  {
+   "cid": "c100_1795781766",
+   "text": "bollards and chain",
+   "answer": "Two thin black posts with orange bands, about 0.85 m tall, on the grass by the paver area, and a light chain between them. Triangulated from KaLWgF and zQeAXI and checked from tvTQ-x: chainpost_w_0 (4.84,-9.6), chainpost_w_1 (8.0,-13.0), chain_w_0. The earlier made-up row at a=4 is gone."
+  },
+  {
+   "cid": "c101_1795781783",
+   "text": "bollards and chain",
+   "answer": "Same posts and chain: chainpost_w_0, chainpost_w_1, chain_w_0."
+  },
+  {
+   "cid": "c102_1795781791",
+   "text": "missing sign",
+   "answer": "No-stopping sign with a plate, 2.76 m post in the grass pavers: sign_no_stopping_pavers (B had it 8 m off)."
+  },
+  {
+   "cid": "c107_1795781892",
+   "text": "missing fire hydrant",
+   "answer": "Red pillar hydrant on the lawn, lidar 0.85 m about 1.8 m from the pin: hydrant_sw."
+  },
+  {
+   "cid": "c111_1795781961",
+   "text": "missing trashcan",
+   "answer": "Steel bin on a post in the lawn: bin_e_lawn (small no-dogs plate nearby: no_dogs_sign)."
+  },
+  {
+   "cid": "c117_1795782112",
+   "text": "lightpole base missing",
+   "answer": "Lamp with a low concrete plinth: lamp_e_near2 (base = plinth)."
+  },
+  {
+   "cid": "c118_1795782128",
+   "text": "lightpole base missing",
+   "answer": "Same: lamp_e_near2."
+  },
+  {
+   "cid": "c121_1795782203",
+   "text": "missing lightpole footer",
+   "answer": "Lamp with a plinth at (54.0,-17.5): lamp_e_near3."
+  },
+  {
+   "cid": "c126_1795782303",
+   "text": "missing poles and chain",
+   "answer": "Two dark green posts with orange bands, one on each side of the grass-paver strip (just outside its edges), with a white rope across the strip at a~60. Read from the 8Cp6NT and qJ6dVz photos: ropepost_e_0 (59.5,-2.8), ropepost_e_1 (60.0,-10.3), rope_e."
+  },
+  {
+   "cid": "c129_1795782484",
+   "text": "missing sign",
+   "answer": "Red/white beacon post with a small keep-right disc at the wedge tip: beacon_wedge."
+  },
+  {
+   "cid": "c130_1795782495",
+   "text": "missing sign",
+   "answer": "Stop over turn-right on a 3.18 m post at the side road: sign_side_road_stop."
+  },
+  {
+   "cid": "c135_1795782550",
+   "text": "missing sign",
+   "answer": "Same stop sign (pin 24 m from the camera, ~4 m off): sign_side_road_stop."
+  },
+  {
+   "cid": "c137_1795782594",
+   "text": "missing doggy trashcan",
+   "answer": "Green dog-waste bin on a post, lidar 1.27 m: dog_bin_side_road."
+  },
+  {
+   "cid": "c141_1795782660",
+   "text": "manhole",
+   "answer": "Round manhole in the side road with a gully grate at the kerb: mh_side_road, grate_side_road."
+  },
+  {
+   "cid": "c146_1795782742",
+   "text": "wrong sign position",
+   "answer": "No sign at (-4.6,-40.4): B's give-way was misplaced. The real give-way + roundabout signs are sign_e_entry_right and sign_e_entry_left."
+  },
+  {
+   "cid": "c147_1795782749",
+   "text": "missing sign",
+   "answer": "Give-way + roundabout on the triangle island: sign_e_entry_left."
+  },
+  {
+   "cid": "c148_1795782766",
+   "text": "missing lightpole",
+   "answer": "Same lamp: lamp_e_far."
+  },
+  {
+   "cid": "c149_1795782773",
+   "text": "missing sign",
+   "answer": "Same sign: sign_e_entry_right."
+  },
+  {
+   "cid": "c83_1795781502",
+   "text": "these look much better on A",
+   "answer": "The objects at the median nose are four squat white concrete bollards, each a 0.6 m cylinder with a domed top, about 0.45 m tall. Slanted red reflective stripes ('/') run round the upper side, two visible from any view (c84 says the same). B drew them as tall striped cylinders. Re-measured at lidar/ortho positions: dome_median_0..3. dome_3 moved from (21.45,-28.38) to its lidar hit (19.98,-28.03), and dome_2 is placed from the ortho at (14.75,-28.8). The pale disc at (21.3,-28.5) is a flat round cover: mh_median_e."
+  }
+ ],
+ "notes": [
+  "Frame (a,b) metres, heading_deg 0 = +a. at = lidar upright centre for posts and poles; cover centres from single-panorama flats or the ortho (~0.5-1 m).",
+  "Lamps: lidar gives 10.0-10.8 m (round 1 used 9.6 m with no base). Arm and head are only roughly seen; colour is galvanised grey.",
+  "Wrong round-1 / B props: delineator at (-8.0,-32.6) (that is the lamp) and B's (-6.3,-30.6), really (-8.33,-29.14); give_way at (-4.6,-40.4) does not exist; no_stopping (1.5,-1.2) is really (3.36,-9.37); roundabout right signs (-43.5,-49.8)->(-33.06,-54.05), (-50.5,-44.5)->(-52.3,-47.0), (-18,-32.2)->(-16.81,-40.07), and plates ~0.5 m too high; lamp (53.75,-17.0)->(54.0,-17.5); white bollard (70,-9.6) is really a red/white beacon with keep-right at ~(69.4,-11.5); keep_right (-56,15) is missing its chevron plate. Lamps missing in round 1: 12.",
+  "Lidar uprights rejected: building facade/roof edges (4.89..35.52, 23.8-24.0); people (-2.1,-16.6), (-6.0,-9.9), (-26.0,-13.3), (-11.65,-6.76), (-10.2,-7.2), (70-72,27.5); cars (-45.25,-56.99), (-51.54,-17.17); hoarding fence posts (76.75,8.19), (77.03,10.44), (81.14,11.69), (80.02,-10.14), (82.89,28.8); steps/walls (63.35,0.21), (65.97,3.99); trees (61.71,-13.08), (38.59,-52.79), (44.61,-52.89).",
+  "Not resolved: (-15.3,-4.2) 1.6 m and (-55.5,-40.5) low lidar clusters (possibly people / a sign on the west splitter); (52.0,-50.43) 4.8 m and (67.73,-45.39) 4.1 m poles on the north side (maybe signs); (19.44,-52.39), (20.34,-44.94), (20.9-22.2,-37.6), (48.13,-26.8), (13.41,-25.86), (-57.43,-35.14), (-6.8,-66.74) posts not looked at in photos.",
+  "Fix-up pass: chain posts (c100/c101) triangulated from two panoramas and checked on a third, to about 0.5-1 m. Rope posts (c126) read from two photos, to about 1 m. The no-dogs sign is still rough.",
+  "Fix-up pass removed: sign_rb_nw. Its (-52.3,-47.0) was a vehicle in the circulating lane; 3VmhtD (17 m, sees all of that island grass) shows no sign there, and the only west-side pass-right sign is sign_rb_w. Also removed: hoops_sw_cycle, which was the parked car; replaced by hoops_sw_kerb, which also absorbs hoop_sw_a and hoop_sw_b. Also removed: the synthetic chainpost_w_2..4 and chain_w_1..3.",
+  "For kerbs: lamp_nw_zebra's foot (lidar 0.5 m cluster) is 0.6-0.8 m on the zebra side of nw_road. Either the kerb wraps round the pole or nw_road needs a nib there.",
+  "Uprights within 0.25 m of a kerb or edging line (sign_sw_keep_right, lamp_e_near2, lamp_e_far2) stand where the lidar puts them; their bases sit on the grass/paving edge, so they need no move.",
+  "Items prefixed r1_ are round-1 cover details carried over without a re-check.",
+  "Signs audit (round C2): every sign re-read in 4-8 panoramas (face/back/edge per camera bearing, plates top to bottom). Plates carry an explicit 'face' key (p3d.furniture.face_key); 'offset_m' moves a plate across the post, 'posts_u' and 'frame' describe posts and gantries. Removed sign_intervention_route (nothing there). Unresolved: lidar post (19.44,-52.39) 2.0 m with a small white plate seen only edge-on.",
+  "round 3: lamp footings per lamp from the photos (lookfrom r3_lamp_*): most are low tapered concrete plinths 0.45-0.55 m at the ground, 0.12-0.3 m high; lamp_sw_cycle and lamp_north_splitter have none (pole into the grass); unseen ones get a low plate. base.type 'tapered'/'plinth' -> truncated pyramid (top_m), 'plate', 'none' (p3d/furniture.lamp_base). lamp_nw_zebra keeps its lidar-measured foot."
+ ],
+ "outside_extent": [
+  {
+   "id": "sign_lanes_n",
+   "kind": "sign",
+   "at": [
+    -4.69,
+    -70.51
+   ],
+   "heading_deg": 115,
+   "post_height_m": 3.0,
+   "height_m": 3.0,
+   "colour": [
+    188,
+    190,
+    190
+   ],
+   "plates": [
+    {
+     "shape": "rect",
+     "colour": "blue/white",
+     "meaning": "lane layout (left lane straight on, lane added on the right)",
+     "face": "lanes",
+     "size_m": [
+      0.6,
+      0.9
+     ],
+     "bottom_m": 2.1,
+     "code": null,
+     "code_stage1": {
+      "confidence": 0.5,
+      "note": "lane-layout information panel (blue); code not confirmed"
+     }
+    }
+   ],
+   "base": "post in the grass by the cycle path, north arm",
+   "confidence": 0.7,
+   "audit": "NEW: triangulated from uE3K_W and LXDXWc; face from 102/127/160, backs from -95/-128 -> heading 115. Just outside the extent edge (b -70). | kept OUT of the build: it stands just beyond the extent edge (b < -70), so it belongs to the neighbouring area (integration: ground edges on the bbox).",
+   "role": "information",
+   "applies_to": {
+    "traffic_heading_deg": -65,
+    "regions": [
+     "north_0"
+    ],
+    "approach": "north exit (northbound)"
+   },
+   "stage1": {
+    "evidence": "lane layout panel for traffic leaving northwards; outside the extent; traffic_heading = heading_deg + 180 (the face points along heading_deg; 0 = +a, 90 = +b)",
+    "confidence": 0.5
+   }
+  },
+  {
+   "id": "sign_cycle_foot_n",
+   "kind": "sign",
+   "at": [
+    -1.5,
+    -70.77
+   ],
+   "heading_deg": 175,
+   "post_height_m": 2.1,
+   "height_m": 2.1,
+   "colour": [
+    188,
+    190,
+    190
+   ],
+   "plates": [
+    {
+     "shape": "round",
+     "colour": "blue",
+     "meaning": "shared cycle and foot path (II-?)",
+     "face": "cycle_foot",
+     "size_m": 0.6,
+     "bottom_m": 1.5,
+     "code": "2313",
+     "code_stage1": {
+      "confidence": 0.6,
+      "note": "Ločena pasova za pešce in kolesarje: blue disc split by a vertical white line seen in LXDXWc (s1_signN_zoom); matches the separate cycle track + footpath with sunken divider kerb on the north arm"
+     }
+    }
+   ],
+   "base": "post in the grass, north arm",
+   "confidence": 0.5,
+   "audit": "NEW: blue disc with bicycle and pedestrian seen from _Ilykm (164) and nEMOZl (-176), triangulated from those two -> heading 175; size/height estimated | kept OUT of the build: it stands just beyond the extent edge (b < -70), so it belongs to the neighbouring area (integration: ground edges on the bbox).",
+   "role": "mandatory",
+   "applies_to": {
+    "traffic_heading_deg": -5,
+    "regions": [
+     "cycle_path_n",
+     "footpath_n_0"
+    ],
+    "approach": "north-arm cycle track / footpath"
+   },
+   "stage1": {
+    "evidence": "path sign by the north-arm track; outside the extent; heading uncertain; traffic_heading = heading_deg + 180 (the face points along heading_deg; 0 = +a, 90 = +b)",
+    "confidence": 0.4
+   }
+  }
+ ],
+ "schema_stage1": "Stage 1: every sign item (kind 'sign', also in outside_extent) has 'role' in {regulatory, warning, mandatory, information, direction, street_name, private}, 'applies_to' {'traffic_heading_deg': heading of the traffic that sees the face = heading_deg + 180 in the model frame (0 = +a, 90 = +b), null for non-traffic plates; 'regions': surfaces region ids of the approach it governs; 'approach': short name}, and 'stage1' {'evidence', 'confidence'}. Every plate has 'code' = current Slovenian sign code (4-digit form of the 2015/2024 pravilnik, e.g. 2101 give way, 2102 stop, 2201 no entry, 2301-1 mandatory direction on the roundabout's central island, 2303 pass on the right, 2304 roundabout, 2211 no buses, 2222 mass limit, 2236 no stopping or parking, 2313 segregated foot/cycle, 3211 street name, 3313 traffic-island marker, 3403 direction sign, 4302 tow-away plate) or null, with 'code_stage1' {'confidence', 'note'}. The legacy 'II-xx' numbers inside some plate 'meaning' strings are from the pre-2015 rulebook and partly wrong (II-41/II-46/II-45/II-3); 'code' supersedes them. Pravilnik o prometni signalizaciji in prometni opremi na cestah (Uradni list RS 99/15, current consolidated 26/24 with 22/25, 16/26); codes checked in the AVP 2016 booklet text and DRSI TSPI PCPV PGV.03.244 Krožna križišča (pravilnik/ in the stage1 scratch folder).",
+ "fixes_stage1": []
+}

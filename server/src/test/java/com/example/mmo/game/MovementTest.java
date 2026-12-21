@@ -155,7 +155,7 @@ public final class MovementTest {
         int expected=switch(region) {
             case "town" -> 30+2*world.map(region).services().size();
             case "wetlands" -> 22;
-            case "ruins2" -> 10;
+            case "ruins2" -> 2 * (1 + 5); // Raised bridge and five destinations, both ways.
             default -> throw new IllegalArgumentException(region);
         };
         check(count==expected,"route coverage "+region);

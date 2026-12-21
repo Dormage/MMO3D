@@ -1,0 +1,5 @@
+{
+ "source": "base: empty (no lidar kerbs layer for this area)",
+ "kerbs": [],
+ "profiles": {}
+}

@@ -59,7 +59,7 @@ func run() -> void:
 			view.queue_free()
 		await create_timer(.14).timeout
 	print("MATRIX failures=",failures)
-	quit(1 if failures else 0)
+	root.get_node("GameAudio").shutdown(1 if failures else 0)
 
 func duel(index: int, row: PackedStringArray, a: View, b: View) -> String:
 	for i in 300:

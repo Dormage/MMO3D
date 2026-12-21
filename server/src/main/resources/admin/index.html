@@ -174,8 +174,8 @@
       </div>
     </div>
   </details>
-  <section data-page="overview" class="panel"><h2>Event performance · last five minutes</h2><div id="metricSummary" class="cards"></div><canvas id="events" height="170"></canvas><div class="table-wrap"><table><thead><tr><th>Event type</th><th>Count</th><th>Average ms</th><th>Max ms</th><th>Errors</th></tr></thead><tbody id="eventRows"></tbody></table></div></section>
-  <section data-page="players" class="panel"><h2>Online players</h2><div class="table-wrap"><table><thead><tr><th>Character</th><th>Account</th><th>Region</th><th>Position X / Z / H</th><th>Gold</th><th>Health</th><th>Movement</th></tr></thead><tbody id="players"></tbody></table></div></section>
+  <section data-page="overview" class="panel"><h2>Event performance · last five minutes</h2><div id="metricSummary" class="cards"></div><canvas id="events" height="170"></canvas><div class="table-wrap"><table><thead><tr><th>Event type</th><th>Count</th><th>Handler avg (ms)</th><th>Handler max (ms)</th><th>Errors</th></tr></thead><tbody id="eventRows"></tbody></table></div></section>
+  <section data-page="players" class="panel"><h2>Online players</h2><div class="table-wrap"><table><thead><tr><th>Character</th><th>Account</th><th>Region</th><th>Position X / Z / H</th><th>Gold</th><th>Health</th><th>Movement</th><th title="WebSocket ping round trip, including client polling">RTT (ms)</th><th title="Smoothed change between successive round trips">Jitter (ms)</th><th title="Data waiting in the WebSocket library when sampled">WS queue</th></tr></thead><tbody id="players"></tbody></table></div></section>
   <details class="panel" id="chatPanel" data-page="activity">
     <summary>Chat history · includes whispers</summary>
     <div class="toolbar">

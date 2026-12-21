@@ -151,7 +151,7 @@ func _run() -> void:
 	var plain_height: float = inspector.panel.size.y
 	var crafted: Dictionary = inspector.item.merged({"instanceId":"sample","craftedBy":"A23456789012345678901234"})
 	inspector._track(panel.cells["main_hand"],crafted)
-	_check(not inspector.panel.visible,"New instance must refresh the card")
+	_check(inspector.panel.visible and inspector.item.instanceId=="sample","New instance refreshes without a second hover delay")
 	inspector.since -= 501
 	inspector._track(panel.cells["main_hand"],crafted)
 	_check(inspector.panel.size.y>plain_height,"Credit beneath stats")

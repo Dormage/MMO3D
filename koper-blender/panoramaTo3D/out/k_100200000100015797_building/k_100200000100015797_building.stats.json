@@ -1,0 +1,15 @@
+{
+ "triangles": 1273,
+ "bytes": 354676,
+ "openings": 32,
+ "by_material": {
+  "plaster": 392,
+  "base": 40,
+  "stone": 370,
+  "tile": 8,
+  "tile_hip": 7,
+  "frame": 384,
+  "skylight": 8,
+  "glass": 64
+ }
+}

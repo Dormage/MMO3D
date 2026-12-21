@@ -14,7 +14,11 @@ func trace() -> void:
 			print("POS %d %d %d %d %d" % [previous_tick,id,roundi(p.x*1000),roundi(p.y*1000),roundi(p.z*1000)])
 	for id in [first.self_id,first.peers.keys()[0]]:
 		var actor=game.player if id==first.self_id else first.peers[id]
-		print("TRACE ",JSON.stringify([first.clock,id,actor.global_position.x,actor.global_position.y,actor.global_position.z,actor._current_clip]))
+		var pos: Vector3 = actor.global_position
+		# Compare the two clients at a shared tick, and check the visible
+		# local lead separately from the positions at that tick.
+		var base: Vector3 = first.motion.playback if id == first.self_id else pos
+		print("TRACE ",JSON.stringify([first.clock,id,pos.x,pos.y,pos.z,actor._current_clip,base.x,base.y,base.z]))
 
 func wait_pair(goal:Vector3) -> bool:
 	for i in 2700:

@@ -22,7 +22,10 @@ func trace_motion() -> void:
 	for id in [first.self_id,peer_id]:
 		var actor = game.player if id==first.self_id else first.peers[id]
 		var pos: Vector3 = actor.global_position
-		print("TRACE ",JSON.stringify([first.clock,id,pos.x,pos.y,pos.z,actor._current_clip]))
+		# Compare the two clients at a shared tick, and check the visible
+		# local lead separately from the positions at that tick.
+		var base: Vector3 = first.motion.playback if id == first.self_id else pos
+		print("TRACE ",JSON.stringify([first.clock,id,pos.x,pos.y,pos.z,actor._current_clip,base.x,base.y,base.z]))
 
 func sample() -> void:
 	var now := Time.get_ticks_usec()
