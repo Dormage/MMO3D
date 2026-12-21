@@ -110,6 +110,7 @@ final class Battle {
         }
         void disengage() { engagedUntil=0; foes.clear(); }
         Point duelStart;
+        long duelReady;
         boolean active() { return duelStart!=null; }
         boolean controlled() { return count("bone_prison")+count("bonk_stun")+count("aspis_stun")>0; }
         boolean rooted() { return controlled() || count("nature_root")>0; }
@@ -343,7 +344,8 @@ final class Battle {
         for(var player:List.of(h,other)) {
             cancel(player);
             player.duelStart=pos(player);
-            player.message="Duel started";
+            player.duelReady=now+300;
+            player.message="";
         }
         for(var player:List.of(h,other)) {
             select(player,-player.opponent);
@@ -370,6 +372,7 @@ final class Battle {
             player.invited=false;
             player.opponent=0;
             player.duelStart=null;
+            player.duelReady=0;
             player.message=defeat?(player==h?"Duel lost":"Duel won"):"Duel ended";
         }
     }
@@ -525,6 +528,7 @@ final class Battle {
         return use(h,slot);
     }
     boolean use(Hero h,int slot) {
+        if(now<h.duelReady) return false;
         if(slot<0 || slot>=SLOTS.length || h.hp<=0 || h.controlled() ||
                 world.snapshot(h.id).owner()==MovementOwner.FORCED) return false;
         if(slot>0 && h.count("silenced")>0) { h.message="Silenced"; return false; }
@@ -978,7 +982,7 @@ final class Battle {
         duelHit(source,h,damage,piercing,true);
     }
     void duelHit(Hero source,Hero h,int damage,boolean piercing,boolean leech) {
-        if(!hostile(source,h) || h.hp<=0) return;
+        if(now<source.duelReady || now<h.duelReady || !hostile(source,h) || h.hp<=0) return;
         source.engage(-h.id,true,now);
         h.engage(-source.id,false,now);
         int loss=leech?mitigate(h,damage,-source.id,piercing):Math.min(h.hp,damage);
@@ -1257,6 +1261,7 @@ final class Battle {
             endDuel(h,false);
             if(expired && other!=null) h.message=other.message="Duel invitation expired";
         }
+        if(now<h.duelReady) return;
         effects(h);
         if(h.hp<=0) return;
         // After the initial turn, follow the current edge around corners.
@@ -1357,7 +1362,7 @@ final class Battle {
     record Windup(String key,int victim,long start,long end,double reach,Double yaw) {}
     record Status(int hp,int max,int target,String name,Map<String,Effect> effects,Cast cast,Windup windup,Boolean hostile) {}
     record Frame(long tick,List<Gathering.State> resources,Map<Integer,Status> heroes,Map<Integer,Status> monsters,List<Object> events,
-                 Map<String,Long> cooldowns,long gcd,String message,int opponent,boolean invited,boolean duel,String opponentName,boolean pvp,int inspected,int engagement,Set<Integer> foes) {}
+                 Map<String,Long> cooldowns,long gcd,String message,int opponent,boolean invited,boolean duel,long duelReady,String opponentName,boolean pvp,int inspected,int engagement,Set<Integer> foes) {}
     Map<String,Effect> visible(Unit u,Hero viewer) {
         if(u.sourced.isEmpty() && u.disruption.isEmpty() && !(u instanceof Mob m && m.wardOwner!=0)) return u.effects;
         var result=new TreeMap<>(u.effects);
@@ -1409,7 +1414,7 @@ final class Battle {
         if(region.equals("arena") && !people.containsKey(viewer.id))
             people.put(viewer.id,new Status(viewer.hp,viewer.max,0,viewer.name,Map.of(),null,null,false));
         viewer.foes.values().removeIf(until->until<=now);
-        var result=new Frame(now,gathering.snapshot(),people,enemies,events,timers,viewer.gcd,viewer.message,viewer.opponent,viewer.invited,viewer.active(),heroes.containsKey(viewer.opponent)?heroes.get(viewer.opponent).name:"",openPvp(),viewer.inspected,viewer.combat(now),Set.copyOf(viewer.foes.keySet()));
+        var result=new Frame(now,gathering.snapshot(),people,enemies,events,timers,viewer.gcd,viewer.message,viewer.opponent,viewer.invited,viewer.active(),viewer.duelReady,heroes.containsKey(viewer.opponent)?heroes.get(viewer.opponent).name:"",openPvp(),viewer.inspected,viewer.combat(now),Set.copyOf(viewer.foes.keySet()));
         viewer.message="";
         return result;
     }

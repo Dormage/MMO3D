@@ -744,6 +744,7 @@ func toggle_fullscreen() -> void:
 	var is_full := win.mode == Window.MODE_FULLSCREEN \
 			or win.mode == Window.MODE_EXCLUSIVE_FULLSCREEN
 	win.mode = Window.MODE_WINDOWED if is_full else Window.MODE_FULLSCREEN
+	Controls.change("fullscreen",not is_full)
 	print("FULLSCREEN %s mode=%d" % ["off" if is_full else "on", int(win.mode)])
 
 
@@ -843,6 +844,12 @@ func _input(event: InputEvent) -> void:
 					return
 		if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_RIGHT:
 			if equipment_panel == null or not equipment_panel.covers(event.position):
+				var actor: Node3D = combat.enemy_at(event.position)
+				if actor and actor.has_meta("peer_id") and player.network and player.network.chat:
+					combat.inspect_node(actor,actor.get_meta("inspect_name","Player"),-int(actor.get_meta("peer_id")))
+					player.network.chat.social.context(actor,event.position)
+					get_viewport().set_input_as_handled()
+					return
 				if combat.click(event.position, false) or combat.target != null:
 					get_viewport().set_input_as_handled()
 					return

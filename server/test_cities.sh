@@ -9,11 +9,12 @@ cd "$(dirname "$0")"
 regions=(first second)
 test=test_city_pair
 case "${1:-}" in
+    party-ui) test=test_party_ui; set -- town --party ;;
     combat) regions=(graveyard); test=test_combat_sync; set -- graveyard --targeting ;;
     graveyard) regions=(graveyard); test=test_tab_pair; set -- graveyard --targeting ;;
     pines|sobioor) regions=("$1"); test=test_crossings_pair ;;
     "") ;;
-    *) echo "Usage: $0 [pines|sobioor|graveyard|combat]" >&2; exit 2 ;;
+    *) echo "Usage: $0 [pines|sobioor|graveyard|combat|party-ui]" >&2; exit 2 ;;
 esac
 . ./deps.sh
 mkdir -p build/classes
@@ -75,6 +76,21 @@ if [[ -n ${LINK_PORT:-} ]]; then
         sleep .1
     done
     grep -q '^READY' "$d/link.log"
+fi
+if [[ $test == test_party_ui ]]; then
+    for role in 1 2 3 4 0; do
+        display=(--headless)
+        if [[ $role == 0 ]]; then display=(--rendering-method gl_compatibility --windowed); fi
+        timeout 100 "${GODOT:-godot}" "${display[@]}" --max-fps 30 --script tests/test_party_ui.gd -- \
+            --region=town --temporary-bag --online --server="127.0.0.1:$port" "--role=$role" >"$d/$role" 2>&1 &
+        clients+=("$!")
+    done
+    for pid in "${clients[@]}"; do wait "$pid"; done
+    for role in {0..4}; do
+        grep "^PARTY_UI $role failures=0" "$d/$role"
+        if grep -E '^(SCRIPT ERROR|ERROR):' "$d/$role"; then exit 1; fi
+    done
+    exit 0
 fi
 for city in "${regions[@]}"; do
     region=()

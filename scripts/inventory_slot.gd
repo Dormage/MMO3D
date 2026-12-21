@@ -16,13 +16,16 @@ var count := Label.new()
 var lock_icon := Control.new()
 var motion: Tween
 var current := false
+var read_only := false
 
-func setup(owner_panel: Node, id: String, size_px: Vector2) -> void:
+func setup(owner_panel: Node, id: String, size_px: Vector2, inspecting := false) -> void:
+	read_only = inspecting
+	disabled = read_only
 	panel = owner_panel
 	slot = id
 	size = size_px
 	focus_mode = Control.FOCUS_NONE
-	mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	mouse_default_cursor_shape = Control.CURSOR_ARROW if read_only else Control.CURSOR_POINTING_HAND
 	for style in ["normal","hover","pressed","disabled","focus"]:
 		add_theme_stylebox_override(style,StyleBoxEmpty.new())
 	var width := size_px.x
@@ -43,7 +46,7 @@ func setup(owner_panel: Node, id: String, size_px: Vector2) -> void:
 	lock_icon.size = Vector2.ONE*width
 	lock_icon.pivot_offset = lock_icon.size*.5
 	lock_icon.draw.connect(_draw_lock)
-	pressed.connect(func(): panel.select_slot(slot))
+	if not read_only: pressed.connect(func(): panel.select_slot(slot))
 	mouse_entered.connect(_hover.bind(true))
 	mouse_exited.connect(_hover.bind(false))
 
@@ -96,9 +99,9 @@ func _hover(on: bool) -> void:
 	if on:
 		_animate()
 		if state == State.LOCKED:
-			panel.explain_lock()
+			if panel.has_method("explain_lock"): panel.explain_lock()
 			return
-	panel.inspect(slot if on else panel.selected)
+	if panel.has_method("inspect"): panel.inspect(slot if on else panel.selected)
 
 func _draw_lock() -> void:
 	var p := lock_icon.size*.5
@@ -113,13 +116,16 @@ func _draw() -> void:
 		draw_rect(Rect2(Vector2(-1,-1),Vector2.ONE*(size.x+2)),RpgStyle.GOLD,false,2)
 
 func _gui_input(event: InputEvent) -> void:
-	if event is InputEventMouseButton and event.pressed and not item.is_empty():
-		if event.button_index == MOUSE_BUTTON_RIGHT or (event.button_index == MOUSE_BUTTON_LEFT and event.double_click):
+	if not read_only and event is InputEventMouseButton and event.pressed and not item.is_empty():
+		if event.button_index == MOUSE_BUTTON_LEFT and event.shift_pressed and panel.has_method("split_slot"):
+			panel.split_slot(slot)
+			accept_event()
+		elif event.button_index == MOUSE_BUTTON_RIGHT or (event.button_index == MOUSE_BUTTON_LEFT and event.double_click):
 			panel.activate(slot)
 			accept_event()
 
 func _get_drag_data(_pos: Vector2) -> Variant:
-	if item.is_empty():
+	if read_only or item.is_empty():
 		return null
 	var ghost := ItemIcon.new()
 	ghost.size = Vector2.ONE*54
@@ -128,7 +134,7 @@ func _get_drag_data(_pos: Vector2) -> Variant:
 	return panel.drag_intent(slot)
 
 func _can_drop_data(_pos: Vector2, data: Variant) -> bool:
-	if not data is Dictionary or not data.has("uid") or data.get("origin",data.src) == slot or state == State.LOCKED:
+	if read_only or not data is Dictionary or not data.has("uid") or data.get("origin",data.src) == slot or state == State.LOCKED:
 		return false
 	if slot not in Catalog.SLOTS:
 		return true
@@ -136,4 +142,4 @@ func _can_drop_data(_pos: Vector2, data: Variant) -> bool:
 	return not source.is_empty() and panel.client.catalog.rows[source.key].slot == ("ring" if slot=="ring2" else slot)
 
 func _drop_data(_pos: Vector2, data: Variant) -> void:
-	panel.transfer(data,slot)
+	if not read_only: panel.transfer(data,slot)

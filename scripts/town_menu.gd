@@ -1,5 +1,6 @@
 extends "res://scripts/rpg_dialog.gd"
 signal travel_requested(destination: String)
+signal craft_requested
 signal smith_requested
 signal bank_requested
 signal auction_requested(mode: String)
@@ -93,38 +94,6 @@ func _title(item: Dictionary) -> String:
 	var name_text: String = client.catalog.row(item).name
 	return name_text if client.catalog.rows[item.key].slot == "" else "T%d  %s" % [item.tier,name_text]
 
-const GRADES := ["Common","Uncommon","Rare","Epic","Legendary","Primordial"]
-var craft_tier := 1
-var craft_group := ""
-
-func _grades() -> void:
-	var choices := []
-	for i in GRADES.size():
-		var grade := i+1
-		var names := PackedStringArray()
-		for station_data in [Goods.SAWMILL,Goods.FURNACE,Goods.ESSENCE]:
-			names.append(client.catalog.rows[station_data.outputs[i]].tiers[str(grade)].name)
-		choices.append({"id":"grade/"+str(grade),"text":"T%d  %s\n        %s" % [grade,GRADES[i]," · ".join(names)]})
-	choices.append({"id":"back","text":"Back to the bench"})
-	present("Choose a crafting tier","Bring refined wood, metal and knowledge of the same grade. Primordial weapons also need a boss catalyst.",choices,720)
-
-func _patterns() -> void:
-	var groups := {}
-	for offer in Goods.RECIPES.values():
-		if offer.tier != craft_tier:
-			continue
-		if not groups.has(offer.group):
-			groups[offer.group] = {"id":"patterns/"+offer.group,"icon":client.catalog.icon(offer),"item":offer,"ready":0,"total":0}
-		var row: Dictionary = groups[offer.group]
-		row.total += 1
-		if offer.cost.keys().all(func(k): return Goods.count(client.snapshot.slots,k) >= offer.cost[k]):
-			row.ready += 1
-		row.text = "%s    ·    %d / %d ready" % [offer.group,row.ready,row.total]
-	var choices := groups.values()
-	choices.append({"id":"craft","text":"Change tier"})
-	choices.append({"id":"back","text":"Back to the bench"})
-	present("T%d  %s patterns" % [craft_tier,GRADES[craft_tier-1]],"Choose a family to see its recipes.",choices,600)
-
 func _list() -> void:
 	var entries := []
 	var state: Dictionary = client.snapshot
@@ -166,8 +135,6 @@ func _list() -> void:
 			info = "Materials shown as owned / required."
 		for key in list:
 			var offer: Dictionary = list[key]
-			if page == "craft" and (offer.tier != craft_tier or offer.group != craft_group):
-				continue
 			var cost := PackedStringArray()
 			var available := true
 			if page == "buy":
@@ -182,27 +149,13 @@ func _list() -> void:
 			details[key] = {"title":_title(offer),"cost":", ".join(cost),"item":offer}
 			var separator := "   ·   " if page == "buy" else "\n        "
 			entries.append({"item":offer,"icon":client.catalog.icon(offer),"id":key,"text":_title(offer)+separator+", ".join(cost),"disabled":not available})
-	if page == "craft":
-		titles.craft = "T%d  %s" % [craft_tier,craft_group]
-		if craft_tier == 6:
-			info += {"Blades":"  Crystal from Prismarch.","Heavy weapons":"  Crystal from Prismarch or scale from Azure Dragon.","Bows & staves":"  Scale from Azure Dragon or thread from Eclipse Seraph."}.get(craft_group,"")
-		entries.append({"id":"grade/"+str(craft_tier),"text":"Other patterns"})
 	entries.append({"id":"back","text":"Back"})
 	present(titles[page],notice+info,entries,665)
 	notice = ""
 
 func _choice(id: String) -> void:
 	if id == "craft":
-		_grades()
-		return
-	if id.begins_with("grade/"):
-		craft_tier = int(id.trim_prefix("grade/"))
-		_patterns()
-		return
-	if id.begins_with("patterns/"):
-		craft_group = id.trim_prefix("patterns/")
-		page = "craft"
-		_list()
+		craft_requested.emit()
 		return
 	if id.begins_with("travel/"):
 		travel_requested.emit(id.trim_prefix("travel/"))

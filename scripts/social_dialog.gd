@@ -1,5 +1,7 @@
 extends "res://scripts/rpg_dialog.gd"
 
+const EquipmentView := preload("res://scripts/equipment_view.gd")
+var client: Node
 var chat: Node
 var peer := 0
 var local_details := ""
@@ -24,21 +26,22 @@ func _send(action: String, data := {}) -> void:
 	if not chat.net.send_json(0x0603,data):
 		chat.notice("Could not send request.")
 
-func context(actor: Node3D) -> void:
+func context(actor: Node3D, at := get_global_mouse_position()) -> void:
 	if visible: return
 	mode = "context"
 	peer = int(actor.get_meta("peer_id",0))
 	var title: String = actor.get_meta("inspect_name","Target")
 	var choices := [{"id":"inspect","text":"Inspect"}]
 	if peer:
-		choices.append_array([{"id":"duel","text":"Duel"},{"id":"whisper","text":"Whisper"},
+		choices[0].text = "View profile"
+		choices.append_array([{"id":"duel","text":"Challenge to duel"},{"id":"whisper","text":"Whisper"},
 			{"id":"trade","text":"Trade"},{"id":"invite","text":"Invite to party"}])
 		if not party.is_empty(): choices.append({"id":"leave","text":"Leave party"})
 	else:
 		peer = -int(actor.get_meta("server_id",0))
 		local_details = "Health   %s / %s" % [actor.get_meta("inspect_hp",0),actor.get_meta("inspect_max",0)] if actor.has_meta("inspect_hp") else "Click again in the world to interact."
 		if actor is PopulationActor: title = actor.display_name
-	present(title,"",choices,375)
+	present(title,"",choices,375,at)
 
 func duel(id: int, title: String) -> void:
 	if not id:
@@ -118,40 +121,34 @@ func receive(data: Dictionary) -> void:
 			if not data.has("player"):
 				present(data.name.capitalize(),"\n".join(lines),[],420)
 				return
-			present(data.name,"",[],620)
-			var row := HBoxContainer.new()
+			client = chat.net.state.inventory
+			present(data.name,"",[],866)
+			paper.hide()
+			var row := Control.new()
 			stack.add_child(row)
+			var equipment := Panel.new()
+			RpgStyle.frame(equipment)
+			equipment.size = Vector2(500,534)
+			row.add_child(equipment)
 			var portrait := preload("res://scripts/hero_portrait.gd").new()
-			portrait.custom_minimum_size = Vector2(206,268)
-			portrait.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-			row.add_child(portrait)
+			var cells := {}
+			EquipmentView.build(equipment,self,portrait,cells,true)
 			portrait.build()
 			portrait.mannequin.set_look(chat.net.appearances.get(data.player,{}).get("look",0))
-			portrait.dress(chat.net.state.inventory.catalog.look(data.gear))
-			var stats := Label.new()
-			stats.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			stats.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-			stats.add_theme_color_override("font_color",RpgStyle.INK)
-			stats.text = "\n".join(lines)
-			row.add_child(stats)
-			var grid := GridContainer.new()
-			grid.columns = 1
-			stack.add_child(grid)
-			for slot in data.gear:
-				var item: Dictionary = data.gear[slot]
-				var button := Button.new()
-				RpgStyle.gild(button,false)
-				button.focus_mode = Control.FOCUS_NONE
-				button.mouse_filter = Control.MOUSE_FILTER_PASS
-				button.custom_minimum_size = Vector2(0,54)
-				button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-				button.text = slot.capitalize()+"   "+_item(item)
-				button.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-				ItemIcon.button(button,chat.net.state.inventory.catalog.icon(item),item,38)
-				grid.add_child(button)
+			var worn: Dictionary = client.catalog.look(data.gear)
+			portrait.dress(worn)
+			var locked := not preload("res://scripts/equipment.gd").can_shield(worn.main_hand[0])
+			for slot in cells:
+				cells[slot].display(data.gear.get(slot,{}),false,locked and slot=="off_hand")
+			var drawer := Panel.new()
+			drawer.name = "StatsDrawer"
+			var figures := {}
+			var tab := EquipmentView.build_stats(equipment,drawer,figures,_toggle_profile.bind(equipment,drawer))
+			tab.name = "StatsTab"
+			EquipmentView.show_stats(figures,worn,client.catalog.rows,data.stats)
+			_toggle_profile(equipment,drawer)
 			visibility_changed.connect(func():
-				if is_instance_valid(row): row.queue_free()
-				if is_instance_valid(grid): grid.queue_free(),CONNECT_ONE_SHOT)
+				if is_instance_valid(row): row.queue_free(),CONNECT_ONE_SHOT)
 		"trade":
 			if trade.is_empty() and (visible or get_tree().has_group("rpg_modal")):
 				chat.net.send_json(0x0603,{"action":"cancel","id":data.id})
@@ -163,6 +160,14 @@ func receive(data: Dictionary) -> void:
 			if mode in ["edit","trade"]: hide()
 			trade = {}
 			chat.notice(data.message)
+
+func _toggle_profile(equipment: Panel, drawer: Panel) -> void:
+	EquipmentView.set_open(drawer,equipment.get_node("StatsTab"),not drawer.visible)
+	var extra := 292 if drawer.visible else 86
+	equipment.position.x = extra
+	equipment.get_parent().custom_minimum_size = Vector2(500+extra,534)
+	requested_width = 500+extra+74
+	_layout()
 
 func _show_trade() -> void:
 	mode = "trade"

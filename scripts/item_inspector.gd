@@ -7,10 +7,12 @@ const WIDTH := 366.0
 const BODY := WIDTH - 32.0
 const INK := Color("e6e1d9")
 const GOLD := Color("f5cd89")
+const AbilityText := preload("res://scripts/ability_text.gd")
 var badge := ItemIcon.new()
 var panel := Control.new()
 var item := {}
 var source := 0
+var gesture := ""
 var since := 0
 var abilities := {}
 var text := {}
@@ -18,6 +20,7 @@ var catalog: RefCounted
 var gear: GDScript
 var anchor := Rect2()
 # Keep texture RIDs alive until the canvas has drawn the whole card.
+var heights := {}
 var textures: Array[Texture2D] = []
 
 func _icon(texture: Texture2D, rect: Rect2) -> void:
@@ -79,6 +82,7 @@ func _track(node: Node, data: Dictionary) -> void:
 			or data.get("craftedBy","") != item.get("craftedBy","")
 			or data.get("instanceId","") != item.get("instanceId","")
 			or data.get("tier",1) != item.tier or data.get("count",1) != item.get("count",1)):
+		gesture = node.get_meta("inventory_hint","")
 		source = node.get_instance_id()
 		item = data.merged({"tier":1})
 		since = Time.get_ticks_msec()
@@ -95,6 +99,9 @@ func _track(node: Node, data: Dictionary) -> void:
 			gear = load("res://scripts/equipment.gd")
 			abilities = JSON.parse_string(FileAccess.get_file_as_string("res://data/abilities.json"))
 			text = JSON.parse_string(FileAccess.get_file_as_string("res://data/item_lore.json"))
+		for child in panel.get_children():
+			if child is RichTextLabel:
+				child.queue_free()
 		panel.size = Vector2(WIDTH,_layout(false))
 		badge.display(catalog.icon(item),item)
 		panel.show()
@@ -197,14 +204,31 @@ func _layout(paint: bool) -> float:
 			y = _line(paint,"  ·  ".join(details),y,Color("a7c7df"),13,60,290)
 		y = maxf(start+39,y)
 		if ability.get("description",""):
-			y = _line(paint,ability.description,y)
+			y = _ability(paint,key,y)
 		for effect in text.effects.get(key,[]):
 			effects[effect] = abilities[effect]
-	for effect in effects.values():
+	for id in effects:
+		var effect: Dictionary = effects[id]
 		if effect.get("description",""):
-			y = _line(paint,effect.name+"  ·  "+effect.description,y,Color("b8c5db"),14)
+			y = _ability(paint,id,y,"[color=#efcc88]"+effect.name+"[/color]  ·  ")
 	var lore: String = text.lore.get(item.key+"_t"+str(tier),text.lore.get(item.key,""))
 	if lore:
 		y = _rule(paint,y,tint)
 		y = _line(paint,lore,y,Color("c7b9a2"),14)
+	if gesture:
+		y = _rule(paint,y,tint)
+		y = _line(paint,gesture,y,GOLD,14)
 	return y+12
+
+func _ability(paint: bool, key: String, y: float, prefix := "") -> float:
+	var view: RichTextLabel
+
+	if paint:
+		return y+float(heights[y])+5
+	view = AbilityText.label(BODY)
+	panel.add_child(view)
+	view.position = Vector2(16,y)
+	view.text = prefix+AbilityText.format(key,abilities)
+	var height := view.get_content_height()
+	heights[y] = height
+	return y+height+5

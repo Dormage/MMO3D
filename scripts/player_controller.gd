@@ -397,7 +397,7 @@ func _equip_loadout(index: int, from_panel := false) -> void:
 		equipment.erase("off_hand")
 		if index == 4:
 			equipment.off_hand = ["round_shield", 1]
-	_attack_clip = "SwordShield" if equipment.has("off_hand") else String(data["clip"])
+	_attack_clip = "SwordShield" if equipment.has("off_hand") and data.clip not in ["Cast","Thrust","2H_Slash"] and not data.get("bow",false) else String(data["clip"])
 	_attack_duration = float(data["duration"])
 	_weapon_tip = float(data["tip"])
 	if _holder == null:

@@ -147,7 +147,7 @@ func start(actor: CharacterBody3D, url: String, region: String) -> void:
 		state.inventory.remote.bind(self)
 		sign_out = Button.new()
 		hud.add_child(sign_out)
-		sign_out.visible = player != null
+		sign_out.visible = false
 		sign_out.text = "Sign out"
 		sign_out.position = Vector2(238, 152)
 		preload("res://scripts/rpg_skin.gd").gild(sign_out)
@@ -372,6 +372,7 @@ func _fail(reason: String) -> void:
 		lobby = null
 	if primary:
 		sign_out.text = "Reconnect"
+		sign_out.show()
 	status.text = reason
 	push_warning(reason)
 	set_physics_process(false)
@@ -447,8 +448,6 @@ func inspect_target(victim: int) -> void:
 	body.put_32(victim)
 	if _send(0x0406,body.data_array):
 		selection_sequence = sequence
-		if victim < 0 and chat:
-			chat.target(-victim)
 
 func combat_intent(slot: int, victim: Variant = null) -> void:
 	if not self_id or transferring or travel_sequence >= 0:

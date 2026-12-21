@@ -17,6 +17,7 @@ func _ready() -> void:
 	_ruins()
 	preload("res://scripts/black_market.gd").new().build(self)
 	_sound = AudioStreamPlayer.new()
+	_sound.bus = &"Ambient"
 	_sound.stream = preload("res://assets/worlds/ruins2/echoes.ogg")
 	_sound.volume_db = -16
 	add_child(_sound)

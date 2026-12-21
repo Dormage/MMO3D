@@ -26,8 +26,8 @@ func _ring_texture() -> ImageTexture:
 		for x in n:
 			var p := Vector2((x + 0.5) / n * 2.0 - 1.0, (y + 0.5) / n * 2.0 - 1.0)
 			var r := p.length()
-			var core := smoothstep(0.78, 0.815, r) * (1.0 - smoothstep(0.855, 0.89, r))
-			var glow := exp(-pow((r - 0.83) / 0.085, 2.0)) * 0.26
+			var core := smoothstep(0.80, 0.825, r) * (1.0 - smoothstep(0.842, 0.865, r))
+			var glow := exp(-pow((r - 0.83) / 0.085, 2.0)) * 0.14
 			var a := clampf(core * 0.92 + glow, 0.0, 0.95)
 			im.set_pixel(x, y, Color(1.0, 0.80, 0.34, a))
 	return ImageTexture.create_from_image(im)

@@ -77,7 +77,7 @@ public final class InventoryTest {
     private void run() throws Exception {
         fixture(1);
         var stale = new InventoryService(id,world,store);
-        send(false,"move","0","dest","28");
+        send(false,"move","0","dest","35");
         send(false,"equip","0","uid",999);
         send(false,"equip","18");
         send(true,"equip","0");
@@ -85,8 +85,8 @@ public final class InventoryTest {
         send(false,"equip","1","rev",0);
         send(true,"equip","1");
         check(item("main_hand").get("key").getAsString().equals("great_bow") &&
-                !bag.equipment().containsKey("off_hand"),"Two handed swap");
-        send(false,"equip","0");
+                bag.equipment().containsKey("off_hand"),"Bow retains shield");
+        send(true,"unequip","off_hand","dest","0");
         send(false,"unequip","main_hand");
         send(true,"equip","13");
         send(true,"equip","14");
@@ -142,8 +142,7 @@ public final class InventoryTest {
         send(false,"auction_fill",null,"id",1,"count",1);
         send(true,"auction_create",null,"key","straight_guard","tier",1,"count",2,"price",4,"sell",false);
         reopen();
-        // A second character gets its own starter set. Fill every bag cell
-        // before attempting a two-handed swap that also needs room for a shield.
+        // A second character can use the fifth row without affecting the first.
         int other = store.list(store.authenticate("Visitor","sample",true)).getFirst().id();
         world.spawn(other,"town");
         bag = new InventoryService(other, world, store);
@@ -151,10 +150,11 @@ public final class InventoryTest {
         send(true,"equip","0");
         for (int i=0; i<8; i++) send(true,"split","18","amount",1);
         send(true,"split","19","amount",1);
-        send(false,"equip","1");
-        send(false,"split","19","amount",1);
-        check(bag.equipment().containsKey("off_hand"), "Full bag lost shield");
-        System.out.println("Inventory, equipment, drops, stations, escrow and persistence passed");
+        send(true,"equip","1");
+        send(true,"split","19","amount",1);
+        send(true,"move","28","dest","34");
+        bag = new InventoryService(other, world, new PlayerStore(file));
+        check(item("34")!=null && bag.equipment().containsKey("off_hand"), "Fifth row or shield lost");
     }
 
     private void npcEditor() throws Exception {

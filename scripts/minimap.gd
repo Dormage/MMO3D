@@ -23,7 +23,8 @@ var elapsed := 1.0
 func _ready() -> void:
 	name = "Minimap"
 	game = get_parent().combat.get_parent()
-	position = Vector2(22,22)
+	set_anchors_preset(PRESET_TOP_RIGHT)
+	position = Vector2(get_parent().size.x-EDGE-18,16)
 	size = Vector2(EDGE,EDGE+24)
 	mouse_filter = MOUSE_FILTER_IGNORE
 	texture_filter = TEXTURE_FILTER_LINEAR

@@ -44,7 +44,7 @@ func _ready() -> void:
 	RpgStyle.surface(window,RpgStyle.Surface.NICHE,Rect2(586,66,354,615))
 	RpgStyle.surface(window,RpgStyle.Surface.PAPER,Rect2(24,425,550,169))
 	bag_title = _label(Rect2(43,72,490,34),20)
-	_grid("",Catalog.CAPACITY,7,Vector2(42,112),74)
+	_grid("",Catalog.CAPACITY,7,Vector2(88,112),60)
 	detail = _label(Rect2(34,601,535,32),18)
 	status = _label(Rect2(34,635,535,39),16)
 	status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART

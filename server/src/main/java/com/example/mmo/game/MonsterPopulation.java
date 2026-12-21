@@ -472,9 +472,9 @@ public final class MonsterPopulation {
         var motion=s.motion;
         var goal=motion.goal();
         Group g=s.pool.group;
-        double limit=s.target!=0 || s.returning ? g.leash : g.wander;
+        double limit=s.target!=0 || s.returning ? 2*g.leash : g.wander;
         var path=paths.findPath(map.surface(motion.anchor(),0),map.surface(goal,0),1200,
-                p->insideBazaar(p) || !within(p,s.home,limit) || obstructed(s,p),
+                p->forbidden(s,p) || !within(p,s.home,limit) || obstructed(s,p),
                 p->s.target!=0 && within(p,goal,s.reach) && World.clearSegment(map,p,goal));
         if(path.isEmpty()) motion.stopMoving(tick);
         else motion.startMovingAlong(MovementOwner.MONSTER_AI,path,tick);
@@ -490,7 +490,7 @@ public final class MonsterPopulation {
 
     public boolean push(int id,Point source,long tick) {
         for(var s:slots) if(s.id==id && s.motion!=null) {
-            boolean moved=s.motion.push(map,source,tick,this::insideBazaar);
+            boolean moved=s.motion.push(map,source,tick,p->forbidden(s,p));
             s.think=tick+30;
             return moved;
         }
@@ -510,9 +510,14 @@ public final class MonsterPopulation {
                 && p.y()>=-52250 && p.y()<=55250;
     }
 
+    private boolean forbidden(Slot s,Point p) {
+        return insideBazaar(p) || (map.region().equals("ruins2") && s.pool.group.species.startsWith("road_")
+                && p.x()>=-73000 && p.x()<=81000 && p.y()>=-84000 && p.y()<=34000);
+    }
+
     private boolean route(Slot s,Point goal,double limit,long tick) {
         var path=paths.findPath(map.surface(s.motion.anchor(),0),map.nearest(goal,750,500),map.region().equals("dragon_lair")?map.size()*4:2500);
-        if(path.isEmpty() || path.stream().anyMatch(p->insideBazaar(p) || !within(p,s.home,limit))) return false;
+        if(path.isEmpty() || path.stream().anyMatch(p->forbidden(s,p) || !within(p,s.home,limit))) return false;
         s.motion.startMovingAlong(MovementOwner.MONSTER_AI,path,tick);
         return true;
     }
@@ -559,7 +564,7 @@ public final class MonsterPopulation {
             }
         }
         if((!s.returning || awakened) && (g.aggro>0 || s.retaliation!=0)) for(var p:players) {
-            if(!map.region().equals(p.region()) || insideBazaar(p.position()) || !within(p.position(),s.home,g.leash)) continue;
+            if(!map.region().equals(p.region()) || forbidden(s,p.position()) || !within(p.position(),s.home,p.id()==quarry ? 2*g.leash : g.leash)) continue;
             if(p.id()==quarry) { chosen=p; break; }
             if(g.aggro>0 && within(here,p.position(),g.aggro) &&
                     (chosen==null || distance(here,p.position())<distance(here,chosen.position()))) chosen=p;
@@ -573,7 +578,7 @@ public final class MonsterPopulation {
                 return;
             }
             boolean close=within(here,chosen.position(),1.4);
-            if(route(s,chosen.position(),g.leash,tick)) {
+            if(route(s,chosen.position(),2*g.leash,tick)) {
                 if(close) s.motion.stopMoving(tick);
                 s.target=(int)chosen.id();
                 return;
@@ -586,7 +591,7 @@ public final class MonsterPopulation {
         }
         if(s.motion.isMoving()) return;
         if(s.returning) {
-            route(s,s.home,g.leash,tick);
+            route(s,s.home,2*g.leash,tick);
         } else if(tick>=s.idle) {
             s.idle=tick+100;
             int r=(int)(g.wander*1000);

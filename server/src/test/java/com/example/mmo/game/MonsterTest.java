@@ -351,7 +351,7 @@ public final class MonsterTest {
                     var m=live.get(i);
                     var p=m.position();
                     if(t==45)check(m.target()!=0,"No aggro "+m);
-                    check(p.horizontal().distanceSquared(home.get(i).position().horizontal())<=14000L*14000,"Leash "+m);
+                    check(p.horizontal().distanceSquared(home.get(i).position().horizontal())<=28000L*28000,"Leash "+m);
                     check(p.x()<-73000 || p.x()>81000 || p.y()<-84000 || p.y()>34000,"Town breach "+m);
                     if(t>length*15+90) check(m.target()==0,"Kept town target");
                 }

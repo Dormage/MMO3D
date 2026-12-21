@@ -9,6 +9,7 @@ var stack := VBoxContainer.new()
 var body := Label.new()
 var paper: ColorRect
 var options: Array = []
+var popup_at := Vector2.INF
 var requested_width := 550.
 
 func _ready() -> void:
@@ -29,7 +30,15 @@ func _ready() -> void:
 	scroll.follow_focus = true
 	stack.minimum_size_changed.connect(_fit_height,CONNECT_DEFERRED)
 
-func present(title: String, text: String, choices: Array, width := 550.) -> void:
+func present(title: String, text: String, choices: Array, width := 550., at := Vector2.INF) -> void:
+	popup_at = at
+	var compact := at.is_finite()
+	get_child(0).visible = not compact
+	paper.visible = not compact
+	close.visible = not compact
+	heading.visible = not compact
+	scroll.position = Vector2(12,12) if compact else Vector2(37,80)
+	stack.add_theme_constant_override("separation",1 if compact else 10)
 	dragging = false
 	heading.text = title
 	body.text = text
@@ -57,6 +66,10 @@ func present(title: String, text: String, choices: Array, width := 550.) -> void
 				button.icon = entry.icon
 				button.add_theme_constant_override("icon_max_width",36)
 			button.texture_filter = TEXTURE_FILTER_NEAREST
+		if compact:
+			button.text = "  "+entry.text
+			button.custom_minimum_size.y = 31
+			button.add_theme_font_size_override("font_size",15)
 		button.disabled = entry.get("disabled",false)
 		button.pressed.connect(choose.bind(i))
 	move_to_front()
@@ -77,6 +90,11 @@ func _layout() -> void:
 
 func _fit_height() -> void:
 	if not visible or size.y < 1:
+		return
+	if popup_at.is_finite():
+		window.size = Vector2(226,24+options.size()*35)
+		scroll.size = window.size-Vector2(24,24)
+		window.position = popup_at.clamp(Vector2.ZERO,size-window.size*window.scale)
 		return
 	var max_h := size.y/window.scale.y-32.
 	var h := clampf(stack.get_combined_minimum_size().y+125.,188.,max_h)
@@ -105,6 +123,10 @@ func _cycle_focus(step: int) -> void:
 	buttons[posmod(current+step,buttons.size())].grab_focus()
 
 func _input(event: InputEvent) -> void:
+	if visible and popup_at.is_finite() and event is InputEventMouseButton and event.pressed and not window.get_global_rect().has_point(event.position):
+		get_viewport().set_input_as_handled()
+		cancel()
+		return
 	if not is_visible_in_tree() or not event is InputEventKey:
 		return
 	get_viewport().set_input_as_handled()

@@ -49,9 +49,11 @@ func _run() -> void:
 	check(bag.snapshot.rev == 1,"Stale snapshot ignored")
 	bag.equip(bag.item_intent("1"))
 	bag.equip(bag.item_intent("0"))
-	check(not bag.snapshot.slots.has("off_hand") and bag.snapshot.slots["1"].key == "round_shield","Shield stowed")
+	check(bag.snapshot.slots.off_hand.key == "round_shield","Bow retains shield")
+	bag.unequip(bag.item_intent("off_hand"),"1")
 	bag.equip(bag.item_intent("1"))
-	check(not bag.snapshot.slots.has("off_hand"),"Shield refused with two hands")
+	check(bag.snapshot.slots.has("off_hand"),"Shield accepted with bow")
+	bag.unequip(bag.item_intent("off_hand"),"1")
 	bag.equip(bag.item_intent("13"))
 	bag.equip(bag.item_intent("14"))
 	check(bag.snapshot.slots.ring.key == "ashen_oath_ring" and bag.snapshot.slots.ring2.key == "mossbound_ring","Separate rings")
@@ -84,12 +86,14 @@ func _run() -> void:
 	full.player = actor
 	full.request({"action":"equip","rev":0,"uid":2,"src":"0"})
 	var d: Dictionary = full.state
-	for i in 28:
+	for i in preload("res://scripts/item_catalog.gd").CAPACITY:
 		if not d.slots.has(str(i)):
 			d.slots[str(i)] = full._mint(d,"arming_sword",1)
 	var before := d.duplicate(true)
 	full.request({"action":"equip","rev":d.rev,"uid":d.slots["1"].uid,"src":"1"})
-	check(full.state == before,"Shield swap rollback when full")
+	check(full.state.slots.has("off_hand") and full.state.slots.main_hand.key=="great_bow","Full bag retains shield")
+	d = full.state
+	before = d.duplicate(true)
 	var drop := full.defeat("eclipse_seraph",Vector3.ZERO)
 	full.request({"action":"pickup","drop_id":drop,"rev":d.rev})
 	check(full.state.gold == 0 and full.world.has(drop) and full.state.slots == before.slots,"Full bag rollback")

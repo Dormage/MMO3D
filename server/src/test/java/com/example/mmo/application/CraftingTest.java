@@ -61,7 +61,7 @@ public final class CraftingTest {
                     inputs.slots.put(""+slot++,inputs.mint(part,grades.get(part),1));
                 }
                 max=Math.max(max,slot);
-                check(slot<=28,"Too many stacks "+pattern);
+                check(slot<=InventoryService.BAG,"Too many stacks "+pattern);
                 bag=seed(store,world,id,bag,inputs);
                 String error=craft(bag,pattern);
                 check(error.isEmpty(),pattern+" "+error);

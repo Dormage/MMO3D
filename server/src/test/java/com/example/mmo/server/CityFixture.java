@@ -27,7 +27,8 @@ public final class CityFixture {
         boolean targeting=args.length>2 && args[2].equals("--targeting");
         if(auction) System.out.println("DB "+file);
         var regions=args.length>1 ? List.of(args[1]) : List.of("town","ruins2");
-        for(String city:regions) for(int i=0;i<(auction?3:2);i++) {
+        boolean party=args.length>2 && args[2].equals("--party");
+        for(String city:regions) for(int i=0;i<(party?5:auction?3:2);i++) {
             int id=store.list(store.authenticate(city+i,"arena_test",true)).getFirst().id();
             walkers.add(id);
             var map=maps.get(city);

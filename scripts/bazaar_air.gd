@@ -26,6 +26,7 @@ func _ready() -> void:
 	_horizon()
 	add_to_group(&"bazaar_scenery")
 	sound = AudioStreamPlayer.new()
+	sound.bus = &"Ambient"
 	sound.stream = preload("res://assets/worlds/desert_town/caravan.ogg")
 	sound.volume_db = -17
 	add_child(sound)

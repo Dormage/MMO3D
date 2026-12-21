@@ -240,12 +240,12 @@ public final class AuctionTest {
         // A full buyer cannot receive a non-stackable item. No debit or partial commit.
         var buyer = state(3);
         var slots = buyer.getAsJsonObject("slots");
-        for (int i=20; i<28; i++) {
+        for (int i=20; i<35; i++) {
             var item = slots.getAsJsonObject("0").deepCopy();
             item.addProperty("uid",i+100);
             slots.add(""+i,item);
         }
-        buyer.addProperty("serial",128);
+        buyer.addProperty("serial",135);
         seed(3,buyer);
         var seller = state(1);
         var shield = seller.getAsJsonObject("slots").remove("0").getAsJsonObject();
