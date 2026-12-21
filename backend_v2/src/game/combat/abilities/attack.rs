@@ -6,6 +6,7 @@
 
 use crate::events::CombatEvent;
 use crate::events::event::Event;
+use crate::game::combat::core::actions;
 use crate::game::combat::core::context::AbilityCtx;
 use crate::game::combat::state::action::{DamageSpec, DamageType, HitReport, Mitigation};
 
@@ -64,8 +65,7 @@ pub fn resolve<B: AttackBehavior>(ctx: &AbilityCtx<'_>, tier: i32, behavior: &B)
 
     if target.is_hero()
         && target.controlled(ctx.catalog)
-        && let Some(action) = &target.action
-        && !action.resolved
+        && let Some(action) = actions::cast_action(target)
     {
         events.push(Event::Combat(CombatEvent::ActionInterrupted {
             actor: target.id,

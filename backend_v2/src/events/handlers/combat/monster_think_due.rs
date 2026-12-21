@@ -32,7 +32,7 @@ pub(super) fn handle(sim: &mut Sim, actor: i64, target_hint: Option<i64>) -> Res
     let Some(actor_ref) = sim.combat.actor(actor) else {
         return Ok(Vec::new());
     };
-    if actor_ref.dead || actor_ref.hp <= 0 || actor_ref.action.is_some() {
+    if actor_ref.dead || actor_ref.hp <= 0 || actions::cast_action(actor_ref).is_some() {
         return Ok(Vec::new());
     }
     let mut target = actor_ref.target.or(target_hint);

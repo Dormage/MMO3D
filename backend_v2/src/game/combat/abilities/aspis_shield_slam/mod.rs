@@ -10,6 +10,7 @@ pub mod t6;
 use crate::events::CombatEvent;
 use crate::events::event::Event;
 use crate::game::combat::abilities::attack::{self, AttackBehavior};
+use crate::game::combat::core::actions;
 use crate::game::combat::core::context::AbilityCtx;
 use crate::game::combat::state::action::HitReport;
 struct Hooks;
@@ -18,13 +19,8 @@ impl AttackBehavior for Hooks {
     fn modify_power(&self, ctx: &AbilityCtx<'_>, tier: i32, _power: &mut f64) -> Vec<Event> {
         let mut events = Vec::new();
         if let Some(target) = ctx.target() {
-            let winding = target
-                .action
-                .as_ref()
-                .is_some_and(|action| !action.resolved);
-            if winding
-                && target.species() != Some("black_dragon")
-                && let Some(action) = &target.action
+            if target.species() != Some("black_dragon")
+                && let Some(action) = actions::cast_action(target)
             {
                 events.push(Event::Combat(CombatEvent::ActionInterrupted {
                     actor: target.id,

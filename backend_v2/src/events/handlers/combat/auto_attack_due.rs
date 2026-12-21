@@ -22,7 +22,7 @@ pub(super) fn handle(
     if actor_ref.target_generation != generation {
         return Ok(Vec::new());
     }
-    if actor_ref.action.is_some() || actor_ref.pending_skill.is_some() {
+    if actions::cast_action(&actor_ref).is_some() || actor_ref.pending_skill.is_some() {
         return Ok(Vec::new());
     }
     if sim.tick < actor_ref.next_attack {

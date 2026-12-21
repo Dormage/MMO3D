@@ -8,6 +8,9 @@ pub(super) fn handle(sim: &mut Sim, conn: ConnId) -> Result<Vec<Event>> {
     let mut events = Vec::new();
     if let Some(session) = sim.sessions.remove(&conn) {
         crate::game::services::session::retire(sim, &session);
+        events.push(Event::Combat(CombatEvent::LeaveBattleRequested {
+            actor: session.character_id,
+        }));
         events.push(Event::Combat(CombatEvent::HeroRemoved {
             actor: session.character_id,
         }));

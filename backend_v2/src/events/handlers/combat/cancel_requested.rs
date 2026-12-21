@@ -1,6 +1,7 @@
 use anyhow::Result;
 
 use crate::events::{Event, MovementEvent, presentation};
+use crate::game::combat::core::actions;
 use crate::game::models::movement::MovementOwner;
 use crate::sim::state::Sim;
 
@@ -19,7 +20,7 @@ pub(super) fn cancel(sim: &mut Sim, actor: i64) -> Vec<Event> {
     let cancel_key = sim
         .combat
         .actor(actor)
-        .and_then(|actor_ref| actor_ref.action.as_ref())
+        .and_then(actions::cast_action)
         .map(|action| action.ability_key.clone());
     let mut events = Vec::new();
     if let Some(key) = cancel_key {

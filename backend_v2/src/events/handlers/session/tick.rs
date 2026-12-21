@@ -10,7 +10,12 @@ use crate::sim::state::Sim;
 pub(super) fn handle(sim: &mut Sim, tick: u64, moving: Vec<i64>) -> Result<Vec<Event>> {
     let mut events: Vec<Event> = retire_expired(sim, tick)
         .into_iter()
-        .map(|id| Event::Combat(CombatEvent::HeroRemoved { actor: id }))
+        .flat_map(|id| {
+            [
+                Event::Combat(CombatEvent::LeaveBattleRequested { actor: id }),
+                Event::Combat(CombatEvent::HeroRemoved { actor: id }),
+            ]
+        })
         .collect();
     if tick.is_multiple_of(200) {
         let ids: Vec<i64> = sim

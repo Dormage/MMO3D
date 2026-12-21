@@ -8,6 +8,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use serde_json::Value;
 
 use crate::content::combat::{MonsterDef, StackScope};
+use crate::game::combat::core::actions;
 use crate::game::combat::state::actor::Combatant;
 use crate::game::combat::state::effect::EffectInstance;
 use crate::game::combat::state::monster::MonsterMemory;
@@ -36,7 +37,7 @@ pub fn build(sim: &mut Sim, region: &str, viewer: i64, events: Vec<Value>) -> Fr
                     target: wire_target(sim, actor.target),
                     name: Some(actor.name.clone()),
                     effects: effect_views(sim, actor, viewer, region),
-                    cast: actor.action.as_ref().filter(|action| !action.resolved).map(|action| {
+                    cast: actions::cast_action(actor).map(|action| {
                         CastView {
                             slot: action.slot as usize,
                             key: action.ability_key.clone(),
@@ -50,10 +51,8 @@ pub fn build(sim: &mut Sim, region: &str, viewer: i64, events: Vec<Value>) -> Fr
                 },
             );
         } else if include_monster(sim, actor, viewer, now) {
-            let windup = actor
-                .action
-                .as_ref()
-                .filter(|action| !action.resolved && now < action.commit_tick as i64)
+            let windup = actions::cast_action(actor)
+                .filter(|action| now < action.commit_tick as i64)
                 .map(|action| {
                     let definition = actor
                         .species()
@@ -176,10 +175,8 @@ fn include_monster(sim: &Sim, actor: &Combatant, viewer: i64, now: i64) -> bool 
         .species()
         .and_then(|species| sim.catalogs.combat.monster(species));
     let has_basic = definition.is_some_and(|definition| !definition.basic.is_empty());
-    let impact = actor
-        .action
-        .as_ref()
-        .is_some_and(|action| !action.resolved && now < action.commit_tick as i64);
+    let impact = actions::cast_action(actor)
+        .is_some_and(|action| now < action.commit_tick as i64);
     let damaged = actor.hp != actor.original_max_hp;
     let effects = actor
         .effects

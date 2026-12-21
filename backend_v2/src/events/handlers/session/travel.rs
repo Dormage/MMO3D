@@ -72,7 +72,10 @@ pub(super) fn handle(
                     eprintln!("[session] zone for character {id}: {error:#}");
                     sim.disconnect(conn);
                 }
-                return Ok(vec![Event::Combat(CombatEvent::HeroSync { actor: id })]);
+                return Ok(vec![
+                    Event::Combat(CombatEvent::LeaveBattleRequested { actor: id }),
+                    Event::Combat(CombatEvent::HeroSync { actor: id }),
+                ]);
             }
             Ok(false) => {}
             Err(failure) => {

@@ -29,9 +29,7 @@ pub(super) fn handle(
     }) {
         return Ok(Vec::new());
     }
-    if actor_ref
-        .action
-        .as_ref()
+    if actions::cast_action(actor_ref)
         .is_some_and(|action| sim.tick >= action.commit_tick)
     {
         return Ok(Vec::new());
@@ -41,21 +39,9 @@ pub(super) fn handle(
         return Ok(Vec::new());
     }
     if target == 0 {
-        let mut events = Vec::new();
-        if let Some(action) = actor_ref.action.clone() {
-            events.push(Event::Combat(CombatEvent::ActionCancelled {
-                actor,
-                action_id: action.id,
-            }));
-        }
-        events.extend(stop_chase(owner, actor, sim.tick));
-        if let Some(actor_ref) = sim.combat.actor_mut(actor) {
-            actor_ref.target = None;
-            actor_ref.inspected = None;
-            actor_ref.pending_skill = None;
-            actor_ref.target_generation = actor_ref.target_generation.saturating_add(1);
-        }
-        return Ok(events);
+        return Ok(vec![Event::Combat(CombatEvent::CancelRequested {
+            actor,
+        })]);
     }
     if !common::inspectable(sim, actor, target) {
         common::message(sim, actor, "Target unavailable");
@@ -78,7 +64,7 @@ pub(super) fn handle(
         common::message(sim, actor, text);
         return Ok(Vec::new());
     }
-    if actor_ref.action.is_some() || actor_ref.controlled(&sim.catalogs.combat) {
+    if actions::cast_action(actor_ref).is_some() || actor_ref.controlled(&sim.catalogs.combat) {
         return Ok(Vec::new());
     }
     let same = actor_ref.target == Some(target);
@@ -91,6 +77,14 @@ pub(super) fn handle(
     })];
     events.extend(actions::stealth_removals(sim, actor));
     if let Some(actor_ref) = sim.combat.actor_mut(actor) {
+        if actor_ref
+            .action
+            .as_ref()
+            .is_some_and(|action| action.resolved || action.interrupted)
+        {
+            actor_ref.action = None;
+            actor_ref.suspended_action = None;
+        }
         actor_ref.target = Some(target);
         actor_ref.inspected = None;
         actor_ref.pending_skill = None;
@@ -104,15 +98,4 @@ pub(super) fn handle(
         events.push(event);
     }
     Ok(events)
-}
-
-fn stop_chase(owner: Option<MovementOwner>, actor: i64, tick: u64) -> Vec<Event> {
-    if owner == Some(MovementOwner::CombatChase) {
-        vec![Event::Movement(MovementEvent::StopRequested {
-            id: actor,
-            tick: tick as i64,
-        })]
-    } else {
-        Vec::new()
-    }
 }

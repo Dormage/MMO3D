@@ -102,12 +102,7 @@ pub(super) fn handle(sim: &mut Sim, id: i64) -> Result<Vec<Event>> {
         .actor(id)
         .is_some_and(|actor| actor.controlled(&catalog));
     if controlled {
-        if let Some(action) = sim
-            .combat
-            .actor(id)
-            .and_then(|actor| actor.action.as_ref())
-            .filter(|action| !action.resolved)
-        {
+        if let Some(action) = sim.combat.actor(id).and_then(actions::cast_action) {
             events.push(Event::Combat(CombatEvent::ActionInterrupted {
                 actor: id,
                 action_id: action.id,
@@ -148,7 +143,7 @@ pub(super) fn handle(sim: &mut Sim, id: i64) -> Result<Vec<Event>> {
     if sim
         .combat
         .actor(id)
-        .is_some_and(|actor| actor.action.is_some())
+        .is_some_and(|actor| actions::cast_action(actor).is_some())
     {
         events.push(update_due(id, now + UPDATE));
         return Ok(events);

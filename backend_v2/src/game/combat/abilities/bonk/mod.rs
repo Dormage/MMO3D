@@ -11,6 +11,7 @@ use crate::events::CombatEvent;
 use crate::events::event::Event;
 use crate::game::combat::abilities::attack::{self, AttackBehavior};
 use crate::game::combat::abilities::common;
+use crate::game::combat::core::actions;
 use crate::game::combat::core::context::AbilityCtx;
 use crate::game::combat::state::action::HitReport;
 struct Hooks;
@@ -21,10 +22,7 @@ impl AttackBehavior for Hooks {
             return Vec::new();
         };
         let removed = common::target_effect(ctx, "rattled").map(|effect| effect.id);
-        let winding = target
-            .action
-            .as_ref()
-            .is_some_and(|action| !action.resolved);
+        let winding = actions::cast_action(target).is_some();
         let mut events = Vec::new();
         if let Some(id) = removed {
             events.push(ctx.remove_effect(target.id, id));
@@ -41,7 +39,7 @@ impl AttackBehavior for Hooks {
         if winding {
             events.push(ctx.apply_effect("silenced", tier));
             if target.species() != Some("black_dragon")
-                && let Some(action) = &target.action
+                && let Some(action) = actions::cast_action(target)
             {
                 events.push(Event::Combat(CombatEvent::ActionInterrupted {
                     actor: target.id,

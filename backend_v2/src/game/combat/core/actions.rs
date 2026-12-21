@@ -14,8 +14,22 @@ use crate::game::combat::core::context::AbilityCtx;
 use crate::game::combat::core::effects;
 use crate::game::combat::core::{geometry, time};
 use crate::game::combat::state::action::{AbilityPhase, ActionSource, ActionState};
+use crate::game::combat::state::actor::Combatant;
 use crate::game::combat::state::effect::EffectRemoval;
 use crate::sim::state::Sim;
+
+/// The cast Java keeps in `Hero.cast`. A resolved instant action can sit in
+/// `action` while its windup is held in `suspended_action`; Java never stores
+/// the instant in `Hero.cast`, so callers that emulate `h.cast` must read the
+/// suspended windup while the instant's unlock is pending.
+pub fn cast_action(actor: &Combatant) -> Option<&ActionState> {
+    let action = actor.action.as_ref()?;
+    if action.resolved || action.interrupted {
+        actor.suspended_action.as_deref()
+    } else {
+        Some(action)
+    }
+}
 
 /// Validate a gear or monster command and put its action on the actor.
 ///
@@ -46,7 +60,7 @@ pub fn start(
     if actor.dead || actor.hp <= 0 {
         return Err("You are defeated".to_string());
     }
-    if let Some(action) = actor.action.as_ref() {
+    if let Some(action) = cast_action(actor) {
         if actor.is_monster() || now >= action.commit_tick {
             return Err("Action in progress".to_string());
         }
@@ -170,10 +184,18 @@ pub fn start(
         .combat
         .actor_mut(actor_id)
         .ok_or_else(|| "Actor is gone".to_string())?;
-    if actor.action.is_some() {
-        actor.suspended_action = actor.action.take().map(Box::new);
+    let replace_resolved = actor
+        .action
+        .as_ref()
+        .is_some_and(|action| action.resolved || action.interrupted);
+    if replace_resolved {
+        actor.action = Some(state);
+    } else {
+        if actor.action.is_some() {
+            actor.suspended_action = actor.action.take().map(Box::new);
+        }
+        actor.action = Some(state);
     }
-    actor.action = Some(state);
     if let Some((casts, active)) = next_casts {
         if let Some(memory) = actor.memory.iter_mut().find(|memory| {
             matches!(
@@ -396,7 +418,12 @@ pub fn interrupt(
     if effects::blocks_interrupt(&sim.combat, actor) {
         return Vec::new();
     }
-    let Some(action) = sim.combat.actor(actor).and_then(|value| value.action.clone()) else {
+    let Some(action) = sim
+        .combat
+        .actor(actor)
+        .and_then(cast_action)
+        .cloned()
+    else {
         return Vec::new();
     };
     if action.id != action_id || action.resolved {

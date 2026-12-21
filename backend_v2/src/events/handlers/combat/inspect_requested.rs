@@ -1,11 +1,11 @@
 use anyhow::Result;
 
-use crate::events::{CombatEvent, Event, MovementEvent};
-use crate::game::models::movement::MovementOwner;
+use crate::events::Event;
+use crate::game::combat::core::actions;
 use crate::ids::ConnId;
 use crate::sim::state::Sim;
 
-use super::common;
+use super::{cancel_requested, common};
 
 pub(super) fn handle(
     sim: &mut Sim,
@@ -19,9 +19,7 @@ pub(super) fn handle(
     };
     if actor_ref.dead
         || actor_ref.hp <= 0
-        || actor_ref
-            .action
-            .as_ref()
+        || actions::cast_action(actor_ref)
             .is_some_and(|action| sim.tick >= action.commit_tick)
     {
         return Ok(Vec::new());
@@ -30,33 +28,9 @@ pub(super) fn handle(
         common::message(sim, actor, "Target unavailable");
         return Ok(Vec::new());
     }
-    let owner = sim
-        .world
-        .snapshot(actor)
-        .map(|snapshot| snapshot.owner);
-    let mut events = Vec::new();
-    if let Some(action) = actor_ref.action.clone() {
-        events.push(Event::Combat(CombatEvent::ActionCancelled {
-            actor,
-            action_id: action.id,
-        }));
-    }
-    if owner == Some(MovementOwner::CombatChase) {
-        events.push(Event::Movement(MovementEvent::StopRequested {
-            id: actor,
-            tick: sim.tick as i64,
-        }));
-    }
+    let events = cancel_requested::cancel(sim, actor);
     if let Some(actor_ref) = sim.combat.actor_mut(actor) {
-        if target == 0 {
-            actor_ref.inspected = None;
-            actor_ref.target = None;
-            actor_ref.pending_skill = None;
-        } else {
-            actor_ref.inspected = Some(target);
-            actor_ref.target = None;
-            actor_ref.pending_skill = None;
-        }
+        actor_ref.inspected = (target != 0).then_some(target);
     }
     Ok(events)
 }

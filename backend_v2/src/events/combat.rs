@@ -187,6 +187,9 @@ event_enum! {
         HeroRemoved = "hero_removed" {
             actor: i64,
         },
+        LeaveBattleRequested = "leave_battle_requested" {
+            actor: i64,
+        },
         HeroUpdateDue = "hero_update_due" {
             actor: i64,
         },

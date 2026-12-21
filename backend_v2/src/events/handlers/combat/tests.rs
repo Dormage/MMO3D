@@ -1730,3 +1730,37 @@ fn duel_end_clears_combat_effects_but_keeps_passive_carriers() {
     assert!(actor.effects.find_by_key("sunward_amulet_t1").is_some());
     assert!(actor.effects.find_by_key("stealth").is_none());
 }
+
+#[test]
+fn leaving_battle_ends_duel_cancels_and_clears_effects() {
+    let mut sim = duel_pair();
+    {
+        let actor = sim.combat.actor_mut(1).unwrap();
+        actor.opponent = Some(2);
+        actor.duel_start = Some(Point::new(0, 0, 0));
+        actor.target = Some(2);
+        actor.engaged_until = 5000;
+    }
+    {
+        let actor = sim.combat.actor_mut(2).unwrap();
+        actor.opponent = Some(1);
+        actor.duel_start = Some(Point::new(1000, 0, 0));
+    }
+    let end_tick = sim.tick + 100;
+    start(&mut sim, "bonk_t1", 1, 1, end_tick);
+    apply_effect(&mut sim, 1, 1, "sunward_amulet_t1", 1, 1);
+    apply_effect(&mut sim, 1, 1, "stealth", 1, 1);
+    run(
+        &mut sim,
+        Event::Combat(CombatEvent::LeaveBattleRequested { actor: 1 }),
+    );
+    let actor = sim.combat.actor(1).unwrap();
+    assert!(sim.combat.actor(1).is_some());
+    assert!(actor.action.is_none());
+    assert!(actor.target.is_none());
+    assert_eq!(actor.opponent, None);
+    assert_eq!(actor.message, "Duel ended");
+    assert!(actor.effects.find_by_key("sunward_amulet_t1").is_some());
+    assert!(actor.effects.find_by_key("stealth").is_none());
+    assert!(sim.combat.actor(2).unwrap().duel_start.is_none());
+}

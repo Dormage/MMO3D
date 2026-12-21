@@ -419,4 +419,49 @@ mod tests {
         assert_eq!(sim.inventories[&1].bag.bank_gold, 0);
         assert_eq!(stored(&mut sim).rev, 3);
     }
+    #[test]
+    fn equipping_refreshes_item_abilities_and_cooldowns() {
+        let mut sim = sim();
+        let inventory = common::load(&mut sim, 1).unwrap();
+        let hero =
+            crate::game::models::combat::Hero::new(1, &inventory, &sim.catalogs.items);
+        sim.heroes.insert(1, hero);
+        sim.tick = 10_000;
+        let main_uid = sim.heroes[&1].worn["main_hand"].uid;
+        let old_end = sim.tick as i64 + 5000;
+        sim.heroes
+            .get_mut(&1)
+            .unwrap()
+            .cooldowns
+            .insert(main_uid, old_end);
+        let snapshot = sim.world.snapshot(1).unwrap();
+        let actor = crate::game::combat::state::hero::from_hero(
+            &sim.heroes[&1],
+            &sim.catalogs.items,
+            Some(snapshot.position),
+            Some(snapshot.region),
+            sim.tick,
+        );
+        sim.combat.insert_actor(actor);
+        let old_main_key = sim.combat.actor(1).unwrap().abilities[&1].clone();
+        let shield_uid = inventory.bag.slots["0"].uid;
+        send(
+            &mut sim,
+            InventoryEvent::Equip {
+                request: request(0),
+                src: "0".to_string(),
+                dest: "off_hand".to_string(),
+                uid: shield_uid,
+            },
+        );
+        let actor = sim.combat.actor(1).unwrap();
+        assert_eq!(actor.cooldowns.get(&old_main_key), Some(&(old_end as u64)));
+        let new_key = actor
+            .abilities
+            .values()
+            .find(|key| key.starts_with("round_bash"))
+            .cloned()
+            .unwrap();
+        assert_eq!(actor.cooldowns.get(&new_key), Some(&(sim.tick + 500)));
+    }
 }

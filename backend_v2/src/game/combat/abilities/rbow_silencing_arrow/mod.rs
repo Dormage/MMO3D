@@ -10,6 +10,7 @@ pub mod t6;
 use crate::events::CombatEvent;
 use crate::events::event::Event;
 use crate::game::combat::abilities::attack::{self, AttackBehavior};
+use crate::game::combat::core::actions;
 use crate::game::combat::abilities::common;
 use crate::game::combat::core::context::AbilityCtx;
 use crate::game::combat::state::action::HitReport;
@@ -33,8 +34,7 @@ impl AttackBehavior for Hooks {
         let duration = (20 + 50 * count) as u64;
         events.push(ctx.apply_effect_with_duration_to(target.id, "silenced", tier, 1, duration));
         if target.species() != Some("black_dragon")
-            && let Some(action) = &target.action
-            && !action.resolved
+            && let Some(action) = actions::cast_action(target)
         {
             events.push(Event::Combat(CombatEvent::ActionInterrupted {
                 actor: target.id,

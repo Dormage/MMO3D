@@ -34,6 +34,7 @@ mod heal_requested;
 mod hero_removed;
 mod hero_sync;
 mod inspect_requested;
+mod leave_battle_requested;
 mod hero_update_due;
 mod monster_aggro;
 mod monster_defense;
@@ -189,6 +190,7 @@ pub fn handle(sim: &mut Sim, event: CombatEvent) -> Result<Vec<Event>> {
         }
         CombatEvent::HeroSync { actor } => hero_sync::handle(sim, actor),
         CombatEvent::HeroRemoved { actor } => hero_removed::handle(sim, actor),
+        CombatEvent::LeaveBattleRequested { actor } => leave_battle_requested::handle(sim, actor),
         CombatEvent::HeroUpdateDue { actor } => hero_update_due::handle(sim, actor),
         CombatEvent::ActorMoved { actor } => actor_moved::handle(sim, actor),
     }

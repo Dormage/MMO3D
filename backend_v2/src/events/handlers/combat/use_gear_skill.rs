@@ -25,12 +25,32 @@ pub(super) fn handle(
     let Some(actor) = common::begin(sim, conn, sequence) else {
         return Ok(Vec::new());
     };
-    if common::defeated(sim, actor.id) {
-        return Ok(Vec::new());
-    }
     let Some(actor_ref) = sim.combat.actor(actor.id).cloned() else {
         return Ok(Vec::new());
     };
+    if !actor_ref.has_heading {
+        if let Some(actor_ref) = sim.combat.actor_mut(actor.id) {
+            actor_ref.heading = (dx, dz);
+            actor_ref.has_heading = true;
+        }
+    }
+    let selected = actor_ref.inspected.or(actor_ref.target);
+    if let Some(intended) = target {
+        let intended = common::wire_actor(intended);
+        if intended == 0 || Some(intended) != selected {
+            common::message(sim, actor.id, "Target changed. Select again.");
+            set_rejected(sim, conn, true);
+            return Ok(Vec::new());
+        }
+    }
+    if slot as usize >= crate::game::models::combat::SLOTS.len() {
+        set_rejected(sim, conn, true);
+        return Ok(Vec::new());
+    }
+    if common::defeated(sim, actor.id) {
+        set_rejected(sim, conn, true);
+        return Ok(Vec::new());
+    }
     let owner = sim
         .world
         .snapshot(actor.id)
@@ -39,11 +59,23 @@ pub(super) fn handle(
         set_rejected(sim, conn, true);
         return Ok(Vec::new());
     }
-    if !actor_ref.has_heading {
-        if let Some(actor_ref) = sim.combat.actor_mut(actor.id) {
-            actor_ref.heading = (dx, dz);
-            actor_ref.has_heading = true;
-        }
+    if actor_ref.controlled(&sim.catalogs.combat) {
+        set_rejected(sim, conn, true);
+        return Ok(Vec::new());
+    }
+    if slot > 0 && actor_ref.silenced(&sim.catalogs.combat) {
+        common::message(sim, actor.id, "Silenced");
+        set_rejected(sim, conn, true);
+        return Ok(Vec::new());
+    }
+    let cast = actions::cast_action(&actor_ref).cloned();
+    if cast
+        .as_ref()
+        .is_some_and(|action| sim.tick >= action.commit_tick)
+    {
+        common::message(sim, actor.id, "Action in progress");
+        set_rejected(sim, conn, true);
+        return Ok(Vec::new());
     }
     let key = actor_ref
         .abilities
@@ -60,50 +92,29 @@ pub(super) fn handle(
         set_rejected(sim, conn, true);
         return Ok(Vec::new());
     };
-    if actor_ref.controlled(&sim.catalogs.combat) {
-        set_rejected(sim, conn, true);
-        return Ok(Vec::new());
-    }
-    if slot > 0 && actor_ref.silenced(&sim.catalogs.combat) {
-        common::message(sim, actor.id, "Silenced");
-        set_rejected(sim, conn, true);
-        return Ok(Vec::new());
-    }
-    if actor_ref
-        .action
-        .as_ref()
-        .is_some_and(|action| sim.tick >= action.commit_tick)
+    let basic = slot == 0;
+    if sim.tick < actor_ref.gcd_until
+        || (slot > 0
+            && actor_ref.cooldowns.get(&key).copied().unwrap_or(0) > sim.tick)
     {
-        common::message(sim, actor.id, "Action in progress");
-        set_rejected(sim, conn, true);
-        return Ok(Vec::new());
-    }
-    if actor_ref.action.is_some() {
-        let instant = slot > 0
-            && time::adjusted_ticks_for(&actor_ref, ability.cast_time_ms) == 0
-            && time::adjusted_ticks_for(&actor_ref, ability.execution_time_ms) == 0;
-        if !instant {
-            set_rejected(sim, conn, true);
-            return Ok(Vec::new());
-        }
-    }
-    if sim.tick < actor_ref.gcd_until {
-        if slot > 0 {
+        if !basic {
             common::message(sim, actor.id, "Ability is not ready");
         }
         set_rejected(sim, conn, true);
         return Ok(Vec::new());
     }
-    if slot > 0
-        && actor_ref.cooldowns.get(&key).copied().unwrap_or(0) > sim.tick
-    {
-        common::message(sim, actor.id, "Ability is not ready");
+    if basic && sim.tick < actor_ref.next_attack {
         set_rejected(sim, conn, true);
         return Ok(Vec::new());
     }
-    if slot == 0 && sim.tick < actor_ref.next_attack {
-        set_rejected(sim, conn, true);
-        return Ok(Vec::new());
+    if cast.is_some() {
+        let instant = !basic
+            && time::adjusted_ticks_for(&actor_ref, ability.cast_time_ms) == 0
+            && time::adjusted_ticks_for(&actor_ref, ability.execution_time_ms) == 0;
+        if basic || !instant {
+            set_rejected(sim, conn, true);
+            return Ok(Vec::new());
+        }
     }
     let rooted_dash = matches!(
         crate::game::models::combat::base_key(&key).as_str(),
@@ -114,22 +125,19 @@ pub(super) fn handle(
         set_rejected(sim, conn, true);
         return Ok(Vec::new());
     }
-    let expected = actor_ref.inspected.or(actor_ref.target);
-    if let Some(intended) = target {
-        let intended = common::wire_actor(intended);
-        if intended == 0 || Some(intended) != expected {
-            common::message(sim, actor.id, "Target changed. Select again.");
+    let targeted = ability.trigger_range > 0;
+    let inspecting = targeted && actor_ref.inspected.is_some();
+    let chosen = selected;
+    if inspecting {
+        let valid = chosen.is_some_and(|target| {
+            sim.combat.hostile(actor.id, target)
+                && common::inspectable(sim, actor.id, target)
+        });
+        if !valid {
+            common::message(sim, actor.id, "Target cannot be attacked");
             set_rejected(sim, conn, true);
             return Ok(Vec::new());
         }
-    }
-    let inspecting = actor_ref.inspected.is_some();
-    let chosen = expected;
-    let targeted = ability.trigger_range > 0;
-    if targeted && inspecting && !common::inspectable(sim, actor.id, chosen.unwrap_or(0)) {
-        common::message(sim, actor.id, "Target cannot be attacked");
-        set_rejected(sim, conn, true);
-        return Ok(Vec::new());
     }
     let target_point = chosen
         .and_then(|target| sim.combat.actor(target))

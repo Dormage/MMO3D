@@ -2,7 +2,7 @@ use anyhow::Result;
 
 use crate::events::{CombatEvent, MovementEvent};
 use crate::events::event::{Event, Phase};
-use crate::game::combat::core::effects;
+use crate::game::combat::core::{actions, effects};
 use crate::game::combat::state::effect::{ApplyOutcome, EffectApply};
 use crate::sim::state::Sim;
 
@@ -43,8 +43,7 @@ pub(super) fn handle(sim: &mut Sim, apply: EffectApply) -> Result<Vec<Event>> {
             && let Some(action) = sim
                 .combat
                 .actor(target)
-                .and_then(|actor| actor.action.as_ref())
-                .filter(|action| !action.resolved)
+                .and_then(actions::cast_action)
         {
             events.push(Event::Combat(CombatEvent::ActionInterrupted {
                 actor: target,
