@@ -21,6 +21,24 @@ fn regen_timer(actor: &crate::game::combat::state::actor::Combatant) -> Option<u
     })
 }
 
+fn set_timer(actor: &mut crate::game::combat::state::actor::Combatant, key: &str, due_tick: u64) {
+    for memory in &mut actor.memory {
+        if let MonsterMemory::Timer {
+            key: existing,
+            due_tick: due,
+        } = memory
+            && existing == key
+        {
+            *due = due_tick;
+            return;
+        }
+    }
+    actor.memory.push(MonsterMemory::Timer {
+        key: key.to_string(),
+        due_tick,
+    });
+}
+
 fn set_regen_timer(actor: &mut crate::game::combat::state::actor::Combatant, due_tick: u64) {
     for memory in &mut actor.memory {
         if let MonsterMemory::Timer { key, due_tick: due } = memory
@@ -180,10 +198,8 @@ pub(super) fn heartbeat(sim: &mut Sim, actor: i64, now: u64) -> Vec<Event> {
                 ));
             }
             if let Some(trapped) = sim.combat.actor_mut(prisoner) {
-                trapped.message = format!(
-                    "The prison held. {} regenerated!",
-                    definition.seal_name()
-                );
+                trapped.message =
+                    format!("The prison held. {} regenerated!", definition.seal_name());
             }
             if let Some(monster) = sim.combat.actor_mut(actor) {
                 set_prison(monster, 0, 0, 0);
@@ -289,6 +305,20 @@ pub(super) fn regenerate(sim: &mut Sim, actor: i64, now: u64) -> Vec<Event> {
                 .memory
                 .retain(|memory| !matches!(memory, MonsterMemory::Enraged));
         }
+    }
+
+    let hold_until = sim.combat.actor(actor).map_or(0, |monster| {
+        let impact = monster.action.as_ref().is_some_and(|action| {
+            !action.resolved && !action.interrupted && action.resolve_tick > now
+        });
+        if monster.stunned() || impact || monster.count("nature_root") > 0 {
+            now + 6
+        } else {
+            0
+        }
+    });
+    if let Some(monster) = sim.combat.actor_mut(actor) {
+        set_timer(monster, "hold", hold_until);
     }
     events
 }

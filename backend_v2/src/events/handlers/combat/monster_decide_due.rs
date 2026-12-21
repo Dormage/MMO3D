@@ -72,22 +72,31 @@ pub(super) fn handle(sim: &mut Sim, actor: i64) -> Result<Vec<Event>> {
         return Ok(Vec::new());
     }
     let catalog = sim.catalogs.combat.clone();
-    let (dead, busy, controlled, target) = {
+    let (dead, busy, target, hold_until) = {
         let Some(actor_ref) = sim.combat.actor(actor) else {
             return Ok(Vec::new());
         };
+        let hold = actor_ref.memory.iter().find_map(|memory| match memory {
+            MonsterMemory::Timer { key, due_tick } if key == "hold" => Some(*due_tick),
+            _ => None,
+        });
         (
             actor_ref.dead || actor_ref.hp <= 0,
             actions::cast_action(actor_ref).is_some(),
-            actor_ref.controlled(&catalog),
             actor_ref.target,
+            hold,
         )
     };
     if dead {
         return Ok(Vec::new());
     }
+    if let Some(until) = hold_until
+        && sim.tick < until
+    {
+        return Ok(schedule_decision(sim, actor, until - sim.tick));
+    }
     set_decision_due(sim, actor, sim.tick + DECISION_PERIOD);
-    if busy || controlled {
+    if busy {
         return Ok(schedule_decision(sim, actor, DECISION_PERIOD));
     }
     let mut target = target;

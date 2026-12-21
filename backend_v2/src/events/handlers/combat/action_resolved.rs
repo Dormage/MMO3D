@@ -18,6 +18,20 @@ pub(super) fn handle(sim: &mut Sim, actor: i64, action_id: u64) -> Result<Vec<Ev
     let Some(actor_ref) = sim.combat.actor(actor) else {
         return Ok(Vec::new());
     };
+    if actor_ref.dead || actor_ref.hp <= 0 {
+        if let Some(actor_mut) = sim.combat.actor_mut(actor) {
+            actor_mut.action = None;
+            actor_mut.suspended_action = None;
+        }
+        return Ok(Vec::new());
+    }
+    if actor_ref.is_monster() && actor_ref.stunned() {
+        if let Some(actor_mut) = sim.combat.actor_mut(actor) {
+            actor_mut.action = None;
+            actor_mut.suspended_action = None;
+        }
+        return Ok(Vec::new());
+    }
     if !actor_ref.is_monster() {
         let equipped = actor_ref
             .abilities
@@ -79,7 +93,10 @@ fn cancel(actor: i64, action_id: u64, at: u64) -> Vec<Event> {
         Event::Scheduled {
             at,
             phase: Phase::Unlock,
-            event: Box::new(Event::Combat(CombatEvent::ActionUnlocked { actor, action_id })),
+            event: Box::new(Event::Combat(CombatEvent::ActionUnlocked {
+                actor,
+                action_id,
+            })),
         },
     ]
 }

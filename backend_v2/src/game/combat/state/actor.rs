@@ -298,6 +298,12 @@ impl Combatant {
         self.has_tag(catalog, "stun") || self.has_tag(catalog, "prison")
     }
 
+    /// Java's monster turn counts only these two stun effects when deciding
+    /// whether to clear a pending impact.
+    pub fn stunned(&self) -> bool {
+        self.count("bonk_stun") + self.count("aspis_stun") > 0
+    }
+
     pub fn rooted(&self, catalog: &crate::content::combat::CombatCatalog) -> bool {
         self.controlled(catalog) || self.has_tag(catalog, "root")
     }

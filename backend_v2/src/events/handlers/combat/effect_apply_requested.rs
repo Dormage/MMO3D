@@ -1,7 +1,7 @@
 use anyhow::Result;
 
-use crate::events::{CombatEvent, MovementEvent};
 use crate::events::event::{Event, Phase};
+use crate::events::{CombatEvent, MovementEvent};
 use crate::game::combat::core::{actions, effects};
 use crate::game::combat::state::effect::{ApplyOutcome, EffectApply};
 use crate::sim::state::Sim;
@@ -29,24 +29,9 @@ pub(super) fn handle(sim: &mut Sim, apply: EffectApply) -> Result<Vec<Event>> {
         .combat
         .actor(target)
         .is_some_and(|actor| actor.is_monster())
-        && catalog.effect(&effect_id).is_some_and(|definition| {
-            definition.tags.iter().any(|tag| tag == "stun")
-        })
-        && let Some(actor) = sim.combat.actor_mut(target)
-    {
-        // Java clears `m.impact` on the next monster turn. A stun lasts long
-        // enough that dropping the pending action here reaches the same hit
-        // outcome without emitting a cancel animation.
-        actor.action = None;
-        actor.suspended_action = None;
-    }
-    if sim
-        .combat
-        .actor(target)
-        .is_some_and(|actor| actor.is_monster())
-        && catalog.effect(&effect_id).is_some_and(|definition| {
-            definition.tags.iter().any(|tag| tag == "stun")
-        })
+        && catalog
+            .effect(&effect_id)
+            .is_some_and(|definition| definition.tags.iter().any(|tag| tag == "stun"))
     {
         let target_hint = sim.combat.actor(target).and_then(|actor| actor.target);
         events.push(Event::Scheduled {
@@ -73,10 +58,7 @@ pub(super) fn handle(sim: &mut Sim, apply: EffectApply) -> Result<Vec<Event>> {
             tick: sim.tick as i64,
         }));
         if definition.tags.iter().any(|tag| tag == "stun")
-            && let Some(action) = sim
-                .combat
-                .actor(target)
-                .and_then(actions::cast_action)
+            && let Some(action) = sim.combat.actor(target).and_then(actions::cast_action)
         {
             events.push(Event::Combat(CombatEvent::ActionInterrupted {
                 actor: target,

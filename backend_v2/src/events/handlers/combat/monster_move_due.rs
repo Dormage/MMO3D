@@ -14,8 +14,20 @@ pub(super) fn handle(sim: &mut Sim, actor: i64) -> Result<Vec<Event>> {
         return Ok(Vec::new());
     };
     let dead = actor_ref.dead || actor_ref.hp <= 0;
-    let acting = actor_ref.action.is_some();
-    let held = actor_ref.rooted(&sim.catalogs.combat) || actor_ref.count("nature_root") > 0;
+    let acting = actor_ref.action.as_ref().is_some_and(|action| {
+        !action.resolved && !action.interrupted && action.resolve_tick > sim.tick
+    });
+    let hold_until = actor_ref.memory.iter().find_map(|memory| match memory {
+        crate::game::combat::state::monster::MonsterMemory::Timer { key, due_tick }
+            if key == "hold" =>
+        {
+            Some(*due_tick)
+        }
+        _ => None,
+    });
+    let held = actor_ref.stunned()
+        || actor_ref.count("nature_root") > 0
+        || hold_until.is_some_and(|until| sim.tick < until);
     let target = actor_ref.target;
     let active = actor_ref
         .movement

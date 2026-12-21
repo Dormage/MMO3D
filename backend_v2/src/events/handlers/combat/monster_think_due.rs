@@ -32,7 +32,7 @@ pub(super) fn handle(sim: &mut Sim, actor: i64, target_hint: Option<i64>) -> Res
     let Some(actor_ref) = sim.combat.actor(actor) else {
         return Ok(Vec::new());
     };
-    if actor_ref.dead || actor_ref.hp <= 0 || actions::cast_action(actor_ref).is_some() {
+    if actor_ref.dead || actor_ref.hp <= 0 {
         return Ok(Vec::new());
     }
     if !sim.tick.is_multiple_of(5) {
@@ -40,6 +40,24 @@ pub(super) fn handle(sim: &mut Sim, actor: i64, target_hint: Option<i64>) -> Res
         return Ok(retry(sim, actor, target_hint, 5 - sim.tick % 5));
     }
     let catalog = sim.catalogs.combat.clone();
+    if actor_ref.stunned() {
+        // Java clears the pending impact when a monster starts its turn
+        // stunned. The stun may have been applied after the last turn, so the
+        // check must happen here rather than in the effect handler.
+        let pending = actor_ref
+            .action
+            .as_ref()
+            .is_some_and(|action| !action.resolved && !action.interrupted);
+        let target = actor_ref.target.or(target_hint);
+        if pending && let Some(actor) = sim.combat.actor_mut(actor) {
+            actor.action = None;
+            actor.suspended_action = None;
+        }
+        return Ok(retry(sim, actor, target, 5));
+    }
+    if actions::cast_action(actor_ref).is_some() {
+        return Ok(Vec::new());
+    }
     let target = actor_ref.target.or(target_hint);
     let Some(target_id) = target else {
         return Ok(retry(sim, actor, None, 5));

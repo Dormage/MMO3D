@@ -15,8 +15,8 @@ use crate::game::combat::state::actor::Combatant;
 use crate::game::combat::state::effect::{EffectApply, EffectInstance};
 use crate::game::combat::state::monster::MonsterMemory;
 use crate::game::models::movement::MovementState;
-use crate::game::models::session::Session;
 use crate::game::models::nav::Point;
+use crate::game::models::session::Session;
 use crate::game::services::world::World;
 use crate::ids::ConnId;
 use crate::net::ConnectionRegistry;
@@ -380,11 +380,7 @@ fn action_start_commits_and_resolves_on_its_ticks() {
 #[test]
 fn action_commit_sets_cooldown_and_gcd() {
     let mut sim = duel();
-    sim.combat
-        .actor_mut(1)
-        .unwrap()
-        .item_uids
-        .insert(1, 77);
+    sim.combat.actor_mut(1).unwrap().item_uids.insert(1, 77);
     let events = actions::start(
         &mut sim,
         1,
@@ -936,6 +932,68 @@ fn monster_innate_attack_uses_private_power_and_timing() {
 }
 
 #[test]
+fn monster_stun_cancels_the_pending_impact_on_the_next_turn() {
+    let mut sim = sim();
+    sim.combat
+        .insert_actor(Combatant::new_hero(1, "Hero", Some(Point::new(0, 0, 0))));
+    spawn_monster(&mut sim, 2, "bee", Point::new(1000, 0, 0));
+    let (action, _engine) = start_monster_action(&mut sim, 2, 0, "needle_dive_t1");
+    sim.tick = 10;
+    let stun = sim.catalogs.combat.effect("bonk_stun").unwrap().clone();
+    let apply = EffectApply::from_definition(&stun, 1, 2, 1, 1, 1000, 0);
+    let _ = run(
+        &mut sim,
+        Event::Combat(CombatEvent::EffectApplyRequested { apply }),
+    );
+    assert!(sim.combat.actor(2).unwrap().action.is_some());
+
+    sim.tick = 15;
+    let _ = run(
+        &mut sim,
+        Event::Combat(CombatEvent::MonsterThinkDue {
+            actor: 2,
+            target: Some(1),
+        }),
+    );
+    assert!(sim.combat.actor(2).unwrap().action.is_none());
+    assert_eq!(sim.combat.actor(1).unwrap().hp, 500);
+
+    sim.tick = action.resolve_tick;
+    let _ = run(
+        &mut sim,
+        Event::Combat(CombatEvent::MonsterActionResolved {
+            actor: 2,
+            action_id: action.id,
+        }),
+    );
+    assert_eq!(sim.combat.actor(1).unwrap().hp, 500);
+}
+
+#[test]
+fn dead_monster_does_not_resolve_its_pending_action() {
+    let mut sim = sim();
+    sim.combat
+        .insert_actor(Combatant::new_hero(1, "Hero", Some(Point::new(0, 0, 0))));
+    spawn_monster(&mut sim, 2, "bee", Point::new(1000, 0, 0));
+    let (action, _engine) = start_monster_action(&mut sim, 2, 0, "needle_dive_t1");
+    {
+        let monster = sim.combat.actor_mut(2).unwrap();
+        monster.hp = 0;
+        monster.dead = true;
+    }
+    sim.tick = action.resolve_tick;
+    let _ = run(
+        &mut sim,
+        Event::Combat(CombatEvent::MonsterActionResolved {
+            actor: 2,
+            action_id: action.id,
+        }),
+    );
+    assert_eq!(sim.combat.actor(1).unwrap().hp, 500);
+    assert!(sim.combat.actor(2).unwrap().action.is_none());
+}
+
+#[test]
 fn monster_second_attack_uses_nova_power() {
     let mut sim = sim();
     sim.combat
@@ -1289,6 +1347,32 @@ fn monster_actions_start_only_on_the_five_tick_turn() {
 }
 
 #[test]
+fn monster_hold_lasts_six_ticks_after_a_pending_impact() {
+    let mut sim = sim();
+    sim.combat
+        .insert_actor(Combatant::new_hero(1, "Hero", Some(Point::new(0, 0, 0))));
+    spawn_monster(&mut sim, 2, "bee", Point::new(0, 0, 0));
+    let _ = start_monster_action(&mut sim, 2, 0, "needle_dive_t1");
+
+    sim.tick = 10;
+    let _ = run(
+        &mut sim,
+        Event::Combat(CombatEvent::MonsterRegenDue { actor: 2 }),
+    );
+    let hold = sim
+        .combat
+        .actor(2)
+        .unwrap()
+        .memory
+        .iter()
+        .find_map(|memory| match memory {
+            MonsterMemory::Timer { key, due_tick } if key == "hold" => Some(*due_tick),
+            _ => None,
+        });
+    assert_eq!(hold, Some(16));
+}
+
+#[test]
 fn monster_chases_a_visible_target_through_the_event_loop() {
     let mut sim = sim();
     let map = sim.world.map("town").unwrap();
@@ -1472,8 +1556,7 @@ fn frame_sources_are_signed_and_per_source_effects_are_merged() {
     sim.combat.actor_mut(1).unwrap().region = Some("town".to_string());
     for id in [2, 3] {
         let definition = sim.catalogs.combat.monster("bee").unwrap().clone();
-        let mut monster =
-            Combatant::from_monster(id, &definition, Some(Point::new(1000, 0, 0)));
+        let mut monster = Combatant::from_monster(id, &definition, Some(Point::new(1000, 0, 0)));
         monster.region = Some("town".to_string());
         sim.combat.insert_actor(monster);
     }
@@ -1503,8 +1586,7 @@ fn frame_shows_disrupt_marks_by_viewer_rules() {
     sim.combat.actor_mut(1).unwrap().region = Some("town".to_string());
     for id in [2, 3] {
         let definition = sim.catalogs.combat.monster("bee").unwrap().clone();
-        let mut monster =
-            Combatant::from_monster(id, &definition, Some(Point::new(1000, 0, 0)));
+        let mut monster = Combatant::from_monster(id, &definition, Some(Point::new(1000, 0, 0)));
         monster.region = Some("town".to_string());
         sim.combat.insert_actor(monster);
     }
@@ -1512,14 +1594,26 @@ fn frame_shows_disrupt_marks_by_viewer_rules() {
     let apply = EffectApply::from_definition(&disrupt, 2, 1, 1, 1, 0, 0);
     effects::apply(&mut sim.combat, &sim.catalogs.combat, sim.tick, apply).unwrap();
     let frame = crate::game::combat::frame::build(&mut sim, "town", 1, Vec::new());
-    let mark = frame.heroes.get(&1).unwrap().effects.get("disrupt").unwrap();
+    let mark = frame
+        .heroes
+        .get(&1)
+        .unwrap()
+        .effects
+        .get("disrupt")
+        .unwrap();
     assert_eq!(mark.source, -2);
     assert_eq!(mark.count, 1);
     assert_eq!(mark.next, 0);
     let apply = EffectApply::from_definition(&disrupt, 3, 1, 1, 1, 0, 0);
     effects::apply(&mut sim.combat, &sim.catalogs.combat, sim.tick, apply).unwrap();
     let frame = crate::game::combat::frame::build(&mut sim, "town", 1, Vec::new());
-    let mark = frame.heroes.get(&1).unwrap().effects.get("disrupt").unwrap();
+    let mark = frame
+        .heroes
+        .get(&1)
+        .unwrap()
+        .effects
+        .get("disrupt")
+        .unwrap();
     assert_eq!(mark.source, 0);
     assert_eq!(mark.count, 2);
 }
@@ -1560,7 +1654,14 @@ fn instant_skill_keeps_the_running_windup() {
     )
     .unwrap();
     let windup_id = sim.combat.actor(1).unwrap().action.as_ref().unwrap().id;
-    let commit_tick = sim.combat.actor(1).unwrap().action.as_ref().unwrap().commit_tick;
+    let commit_tick = sim
+        .combat
+        .actor(1)
+        .unwrap()
+        .action
+        .as_ref()
+        .unwrap()
+        .commit_tick;
     sim.tick = 5;
     actions::start(
         &mut sim,
@@ -1872,7 +1973,11 @@ fn blocked_charge_cancels_before_passives_and_resolve() {
     assert_eq!(sim.combat.actor(2).unwrap().hp, 500);
     assert!(sim.combat.actor(1).unwrap().action.is_none());
     assert!(sim.combat.actor(1).unwrap().suspended_action.is_none());
-    assert!(names.iter().any(|name| *name == "combat.resolve_range_check"));
+    assert!(
+        names
+            .iter()
+            .any(|name| *name == "combat.resolve_range_check")
+    );
 }
 #[test]
 fn hero_update_follows_the_current_manual_edge() {
@@ -1882,8 +1987,7 @@ fn hero_update_follows_the_current_manual_edge() {
         crate::game::services::world::WorldResult::Spawned
     );
     let spawn = sim.world.snapshot(1).unwrap().position;
-    let destination =
-        crate::game::models::position::WorldPosition::new(spawn.x + 5000, spawn.y);
+    let destination = crate::game::models::position::WorldPosition::new(spawn.x + 5000, spawn.y);
     assert_eq!(
         sim.world.move_to(1, destination, 1),
         crate::game::services::world::WorldResult::Accepted
@@ -2053,8 +2157,7 @@ fn rooted_hero_clears_a_manual_movement_owner() {
         crate::game::services::world::WorldResult::Spawned
     );
     let spawn = sim.world.snapshot(1).unwrap().position;
-    let destination =
-        crate::game::models::position::WorldPosition::new(spawn.x + 5000, spawn.y);
+    let destination = crate::game::models::position::WorldPosition::new(spawn.x + 5000, spawn.y);
     assert_eq!(
         sim.world.move_to(1, destination, 1),
         crate::game::services::world::WorldResult::Accepted
@@ -2068,7 +2171,10 @@ fn rooted_hero_clears_a_manual_movement_owner() {
         Event::Combat(CombatEvent::HeroUpdateDue { actor: 1 }),
     );
     let snapshot = sim.world.snapshot(1).unwrap();
-    assert_eq!(snapshot.owner, crate::game::models::movement::MovementOwner::None);
+    assert_eq!(
+        snapshot.owner,
+        crate::game::models::movement::MovementOwner::None
+    );
     assert!(!snapshot.moving);
 }
 
