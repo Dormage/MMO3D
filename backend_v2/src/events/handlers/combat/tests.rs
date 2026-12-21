@@ -1030,3 +1030,99 @@ fn direct_damage_pulls_an_idle_monster_onto_its_attacker() {
     let _ = run(&mut sim, direct_damage(1, 2, 100));
     assert_eq!(sim.combat.actor(2).unwrap().target, Some(3));
 }
+
+#[test]
+fn monster_aggro_picks_the_nearest_visible_hero() {
+    let mut sim = sim();
+    sim.combat
+        .insert_actor(Combatant::new_hero(1, "Far", Some(Point::new(5000, 0, 0))));
+    sim.combat
+        .insert_actor(Combatant::new_hero(3, "Near", Some(Point::new(2000, 0, 0))));
+    spawn_monster(&mut sim, 2, "veyl", Point::new(0, 0, 0));
+    sim.combat.actor_mut(2).unwrap().target = None;
+    sim.combat.actor_mut(2).unwrap().aggro_radius = 10_000.0;
+    let _ = run(
+        &mut sim,
+        Event::Combat(CombatEvent::MonsterThinkDue {
+            actor: 2,
+            target: None,
+        }),
+    );
+    assert_eq!(sim.combat.actor(2).unwrap().target, Some(3));
+
+    let stealth = sim.catalogs.combat.effect("stealth").unwrap().clone();
+    let apply = EffectApply::from_definition(&stealth, 1, 3, 1, 1, 500, 0);
+    let _ = run(
+        &mut sim,
+        Event::Combat(CombatEvent::EffectApplyRequested { apply }),
+    );
+    sim.combat.actor_mut(2).unwrap().target = None;
+    let _ = run(
+        &mut sim,
+        Event::Combat(CombatEvent::MonsterThinkDue {
+            actor: 2,
+            target: None,
+        }),
+    );
+    assert_eq!(sim.combat.actor(2).unwrap().target, Some(1));
+}
+
+#[test]
+fn monster_chases_a_visible_target_through_the_event_loop() {
+    let mut sim = sim();
+    let map = sim.world.map("town").unwrap();
+    let home = map.point(map.nearest(map.spawn(), 750, 500));
+    let candidates: Vec<_> = map
+        .reachable_ground()
+        .into_iter()
+        .filter(|point| map.unique_surface(point.horizontal()) >= 0)
+        .filter(|point| {
+            let distance = crate::game::combat::core::geometry::distance(home, *point);
+            distance > 5.0 && distance < 20.0
+        })
+        .collect();
+    let target = candidates
+        .into_iter()
+        .find(|point| sim.world.monster_route("town", home, *point).is_some())
+        .unwrap();
+    sim.combat
+        .insert_actor(Combatant::new_hero(1, "Hero", Some(target)));
+    let _ = run(
+        &mut sim,
+        Event::Combat(CombatEvent::MonsterSpawn {
+            actor: 50,
+            species: "bee".to_string(),
+            region: "town".to_string(),
+            point: home,
+            aggro: 200.0,
+            leash: 500.0,
+        }),
+    );
+    assert_eq!(sim.combat.actor(50).unwrap().target, Some(1));
+
+    sim.tick += 1;
+    let _ = run(
+        &mut sim,
+        Event::Combat(CombatEvent::MonsterThinkDue {
+            actor: 50,
+            target: Some(1),
+        }),
+    );
+    {
+        let actor = sim.combat.actor(50).unwrap();
+        let movement = actor.movement.as_ref().unwrap();
+        assert!(movement.is_moving());
+        assert_eq!(movement.goal(), Some(target));
+    }
+
+    let before = sim.combat.actor(50).unwrap().point;
+    for _ in 0..10 {
+        sim.tick += 1;
+        let _ = run(
+            &mut sim,
+            Event::Combat(CombatEvent::MonsterMoveDue { actor: 50 }),
+        );
+    }
+    let after = sim.combat.actor(50).unwrap().point;
+    assert_ne!(before, after);
+}

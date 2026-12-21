@@ -54,20 +54,32 @@ impl MovementPlanner {
         destination: WorldPosition,
         tick: i64,
     ) -> bool {
+        let Some(path) = self.route(map, owner, state.anchor(), destination) else {
+            return false;
+        };
+        state.start_moving_along(owner, &path, tick);
+        true
+    }
+
+    /// Plan a route without mutating the movement state. Monster AI stores its
+    /// movement next to the combatant, so the planner only supplies waypoints.
+    pub fn route(
+        &mut self,
+        map: &NavigationMap,
+        owner: MovementOwner,
+        from: crate::game::models::nav::Point,
+        destination: WorldPosition,
+    ) -> Option<Vec<crate::game::models::nav::Point>> {
         let goal = if owner == MovementOwner::Manual {
             map.click_surface(destination)
         } else {
             map.unique_surface(destination)
         };
         if goal < 0 {
-            return false;
+            return None;
         }
-        let start = map.surface(state.anchor(), 0);
+        let start = map.surface(from, 0);
         let path = self.finder.find_path(map, start, goal, 100_000);
-        if path.is_empty() {
-            return false;
-        }
-        state.start_moving_along(owner, &path, tick);
-        true
+        (!path.is_empty()).then_some(path)
     }
 }

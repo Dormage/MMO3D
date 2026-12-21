@@ -259,7 +259,7 @@ pub fn schedule_monster_think(sim: &Sim, actor: i64, earliest: u64) -> Option<Ev
         return None;
     }
     Some(Event::Scheduled {
-        at: actor_ref.next_attack.max(earliest),
+        at: earliest,
         phase: Phase::Simulation,
         event: Box::new(Event::Combat(CombatEvent::MonsterThinkDue {
             actor,

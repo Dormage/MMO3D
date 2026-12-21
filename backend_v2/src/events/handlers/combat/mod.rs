@@ -30,6 +30,8 @@ mod heal_applied;
 mod heal_requested;
 mod monster_aggro;
 mod monster_defense;
+mod monster_move_due;
+mod monster_spawn;
 mod monster_think_due;
 mod monster_update_due;
 mod target_entity;
@@ -147,6 +149,15 @@ pub fn handle(sim: &mut Sim, event: CombatEvent) -> Result<Vec<Event>> {
         }
         CombatEvent::MonsterUpdateDue { actor } => monster_update_due::handle(sim, actor),
         CombatEvent::MonsterAggro { actor, source } => monster_aggro::handle(sim, actor, source),
+        CombatEvent::MonsterSpawn {
+            actor,
+            species,
+            region,
+            point,
+            aggro,
+            leash,
+        } => monster_spawn::handle(sim, actor, species, region, point, aggro, leash),
+        CombatEvent::MonsterMoveDue { actor } => monster_move_due::handle(sim, actor),
         CombatEvent::EquipmentChanged { actor, slot } => {
             equipment_changed::handle(sim, actor, slot)
         }

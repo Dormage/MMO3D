@@ -56,6 +56,37 @@ impl<'a> MonsterCtx<'a> {
         in_range(actor_point, target_point, radius, range)
     }
 
+    /// Nearest living hostile hero inside the monster's aggro radius. This
+    /// mirrors the population decision that runs before an action is chosen.
+    pub fn nearest_hostile(&self) -> Option<i64> {
+        let actor = self.actor()?;
+        let point = actor.point?;
+        if actor.aggro_radius <= 0.0 {
+            return None;
+        }
+        self.world
+            .actors
+            .values()
+            .filter(|other| other.id != actor.id && other.hp > 0 && !other.dead)
+            .filter(|other| other.is_hero() && self.world.hostile(actor.id, other.id))
+            .filter(|other| {
+                !other.effects.entries().iter().any(|effect| {
+                    self.catalog
+                        .effect(&effect.effect_id)
+                        .is_some_and(|definition| {
+                            definition.tags.iter().any(|tag| tag == "stealth")
+                        })
+                })
+            })
+            .filter_map(|other| {
+                let other_point = other.point?;
+                let distance = distance(point, other_point);
+                (distance <= actor.aggro_radius).then_some((other.id, distance))
+            })
+            .min_by(|left, right| left.1.total_cmp(&right.1))
+            .map(|(id, _)| id)
+    }
+
     pub fn nova_active(&self) -> bool {
         self.actor().is_some_and(|actor| actor.nova_active())
     }
@@ -77,6 +108,9 @@ pub enum MonsterStep {
     Skill {
         ability_key: String,
         target: Option<i64>,
+    },
+    Target {
+        target: i64,
     },
 }
 
@@ -233,6 +267,12 @@ pub fn default_step(ctx: &MonsterCtx<'_>) -> MonsterStep {
     let Some(definition) = ctx.definition() else {
         return MonsterStep::Wait;
     };
+    if ctx.target().is_none() {
+        return match ctx.nearest_hostile() {
+            Some(target) => MonsterStep::Target { target },
+            None => MonsterStep::Wait,
+        };
+    }
     let Some(target) = ctx.target() else {
         return MonsterStep::Wait;
     };

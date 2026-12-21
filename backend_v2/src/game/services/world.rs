@@ -352,6 +352,23 @@ impl World {
         planner.approach_resource(map, &mut player.movement, target.horizontal(), tick)
     }
 
+    /// A route for a monster that stores its own movement state.
+    pub fn monster_route(
+        &mut self,
+        region: &str,
+        from: Point,
+        destination: Point,
+    ) -> Option<Vec<Point>> {
+        let map = self.maps.get(region)?;
+        let planner = self.planners.get_mut(region)?;
+        planner.route(
+            map,
+            MovementOwner::MonsterAi,
+            from,
+            destination.horizontal(),
+        )
+    }
+
     pub(crate) fn chase(&mut self, id: i64, target: Point, tick: i64) -> bool {
         let Some(player) = self
             .players

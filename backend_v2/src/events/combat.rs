@@ -1,6 +1,7 @@
 use crate::events::macros::event_enum;
 use crate::game::combat::state::action::{DamageOrigin, DamageSpec};
 use crate::game::combat::state::effect::{EffectApply, EffectId, EffectRemoval};
+use crate::game::models::nav::Point;
 use crate::ids::ConnId;
 
 event_enum! {
@@ -131,6 +132,17 @@ event_enum! {
         MonsterAggro = "monster_aggro" {
             actor: i64,
             source: i64,
+        },
+        MonsterSpawn = "monster_spawn" {
+            actor: i64,
+            species: String,
+            region: String,
+            point: Point,
+            aggro: f64,
+            leash: f64,
+        },
+        MonsterMoveDue = "monster_move_due" {
+            actor: i64,
         },
         EquipmentChanged = "equipment_changed" {
             actor: i64,

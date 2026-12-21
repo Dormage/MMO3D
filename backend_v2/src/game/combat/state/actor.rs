@@ -6,6 +6,7 @@ use crate::game::combat::core::stats::{Stat, StatSheet};
 use crate::game::combat::state::action::ActionState;
 use crate::game::combat::state::effect::EffectSet;
 use crate::game::combat::state::monster::MonsterMemory;
+use crate::game::models::movement::MovementState;
 use crate::game::models::nav::Point;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -29,6 +30,15 @@ pub struct Combatant {
     pub action: Option<ActionState>,
     pub target: Option<i64>,
     pub target_generation: u64,
+    /// Radius at which an idle monster notices hostile heroes. The spawner
+    /// fills this from the population group.
+    pub aggro_radius: f64,
+    /// Region, home, and leash belong to spawned monsters. Heroes move through
+    /// the world service instead.
+    pub region: Option<String>,
+    pub home: Option<Point>,
+    pub leash: f64,
+    pub movement: Option<MovementState>,
     pub memory: Vec<MonsterMemory>,
     /// Ability keys per equipment slot. The simulation writes this from the
     /// item data when gear changes; the combat core never reads the inventory.
@@ -66,6 +76,11 @@ impl Combatant {
             action: None,
             target: None,
             target_generation: 0,
+            aggro_radius: 0.0,
+            region: None,
+            home: None,
+            leash: 0.0,
+            movement: None,
             memory: Vec::new(),
             abilities: BTreeMap::new(),
             cooldowns: BTreeMap::new(),
@@ -117,6 +132,11 @@ impl Combatant {
             action: None,
             target: None,
             target_generation: 0,
+            aggro_radius: 0.0,
+            region: None,
+            home: None,
+            leash: 0.0,
+            movement: None,
             memory: Vec::new(),
             abilities: BTreeMap::new(),
             cooldowns: BTreeMap::new(),
