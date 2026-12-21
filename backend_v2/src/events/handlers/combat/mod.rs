@@ -32,6 +32,7 @@ mod monster_aggro;
 mod monster_defense;
 mod monster_move_due;
 mod monster_population_due;
+mod monster_remove;
 mod monster_spawn;
 mod monster_think_due;
 mod monster_update_due;
@@ -160,6 +161,7 @@ pub fn handle(sim: &mut Sim, event: CombatEvent) -> Result<Vec<Event>> {
             wander,
         } => monster_spawn::handle(sim, actor, species, region, point, aggro, leash, wander),
         CombatEvent::MonsterPopulationDue { region } => monster_population_due::handle(sim, region),
+        CombatEvent::MonsterRemove { actor } => monster_remove::handle(sim, actor),
         CombatEvent::MonsterMoveDue { actor } => monster_move_due::handle(sim, actor),
         CombatEvent::EquipmentChanged { actor, slot } => {
             equipment_changed::handle(sim, actor, slot)

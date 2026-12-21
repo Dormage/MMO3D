@@ -145,6 +145,9 @@ event_enum! {
         MonsterPopulationDue = "monster_population_due" {
             region: String,
         },
+        MonsterRemove = "monster_remove" {
+            actor: i64,
+        },
         MonsterMoveDue = "monster_move_due" {
             actor: i64,
         },

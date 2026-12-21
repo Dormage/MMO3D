@@ -1278,3 +1278,21 @@ fn monster_wanders_inside_its_home_radius() {
     assert!(radius <= 8.0, "wander goal {radius} m from home");
     assert!(radius > 1.0);
 }
+
+#[test]
+fn dead_monster_is_removed_from_the_world() {
+    let mut sim = duel();
+    run(
+        &mut sim,
+        Event::Combat(CombatEvent::Defeated {
+            actor: 2,
+            killer: Some(1),
+        }),
+    );
+    assert!(sim.combat.actor(2).is_some_and(|monster| monster.dead));
+    run(
+        &mut sim,
+        Event::Combat(CombatEvent::MonsterRemove { actor: 2 }),
+    );
+    assert!(sim.combat.actor(2).is_none());
+}

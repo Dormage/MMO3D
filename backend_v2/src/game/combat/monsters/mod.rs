@@ -8,10 +8,12 @@ use crate::content::combat::{CombatCatalog, MonsterDef};
 use crate::game::combat::core::geometry::{distance, in_range};
 use crate::game::combat::state::actor::Combatant;
 use crate::game::combat::state::world::CombatWorld;
+use crate::game::services::world::World;
 
 #[derive(Clone, Copy)]
 pub struct MonsterCtx<'a> {
     pub world: &'a CombatWorld,
+    pub navigation: &'a World,
     pub catalog: &'a CombatCatalog,
     pub actor: i64,
     pub target: Option<i64>,
@@ -98,7 +100,11 @@ impl<'a> MonsterCtx<'a> {
                 let within_leash = actor
                     .home
                     .is_none_or(|home| distance(home, other_point) <= actor.leash);
-                (gap <= actor.aggro_radius && within_leash).then_some((other.id, gap))
+                let sanctuary = actor
+                    .region
+                    .as_deref()
+                    .is_some_and(|region| self.navigation.monster_sanctuary(region, other_point));
+                (gap <= actor.aggro_radius && within_leash && !sanctuary).then_some((other.id, gap))
             })
             .min_by(|left, right| left.1.total_cmp(&right.1))
             .map(|(id, _)| id)

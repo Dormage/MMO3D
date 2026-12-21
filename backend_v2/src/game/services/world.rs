@@ -359,14 +359,29 @@ impl World {
         from: Point,
         destination: Point,
     ) -> Option<Vec<Point>> {
-        let map = self.maps.get(region)?;
-        let planner = self.planners.get_mut(region)?;
-        planner.route(
-            map,
-            MovementOwner::MonsterAi,
-            from,
-            destination.horizontal(),
-        )
+        let path = {
+            let map = self.maps.get(region)?;
+            let planner = self.planners.get_mut(region)?;
+            planner.route(
+                map,
+                MovementOwner::MonsterAi,
+                from,
+                destination.horizontal(),
+            )
+        }?;
+        if path
+            .iter()
+            .any(|point| inside_monster_sanctuary(region, *point))
+        {
+            return None;
+        }
+        Some(path)
+    }
+
+    /// True where monsters may not walk or select a target. The rampart
+    /// footprint includes its gate approaches.
+    pub fn monster_sanctuary(&self, region: &str, point: Point) -> bool {
+        inside_monster_sanctuary(region, point)
     }
 
     pub(crate) fn chase(&mut self, id: i64, target: Point, tick: i64) -> bool {
@@ -550,6 +565,10 @@ impl World {
             self.players.remove(index);
         }
     }
+}
+
+fn inside_monster_sanctuary(region: &str, point: Point) -> bool {
+    region == "desert" && point.x.abs() <= 52_250 && (-52_250..=55_250).contains(&point.y)
 }
 
 fn distance_squared(a: Point, b: Point) -> i64 {

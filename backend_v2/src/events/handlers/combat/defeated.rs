@@ -51,6 +51,17 @@ pub(super) fn handle(sim: &mut Sim, actor: i64, killer: Option<i64>) -> Result<V
             event: Box::new(Event::Combat(CombatEvent::MonsterPopulationDue { region })),
         });
     }
+    if sim
+        .combat
+        .actor(actor)
+        .is_some_and(|monster| monster.is_monster())
+    {
+        events.push(Event::Scheduled {
+            at: sim.tick.saturating_add(1),
+            phase: Phase::Cleanup,
+            event: Box::new(Event::Combat(CombatEvent::MonsterRemove { actor })),
+        });
+    }
     let _ = killer;
     Ok(events)
 }

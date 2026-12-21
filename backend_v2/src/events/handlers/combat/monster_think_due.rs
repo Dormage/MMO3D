@@ -77,6 +77,7 @@ pub(super) fn handle(sim: &mut Sim, actor: i64, target_hint: Option<i64>) -> Res
     });
     let ctx = MonsterCtx {
         world: &sim.combat,
+        navigation: &sim.world,
         catalog: &catalog,
         actor,
         target,
@@ -162,10 +163,17 @@ fn outside_leash(sim: &Sim, actor: i64, target: i64) -> bool {
     let Some(monster) = sim.combat.actor(actor) else {
         return false;
     };
-    let Some(home) = monster.home else {
+    let Some(target_point) = sim.combat.actor(target).and_then(|target| target.point) else {
         return false;
     };
-    let Some(target_point) = sim.combat.actor(target).and_then(|target| target.point) else {
+    if monster
+        .region
+        .as_deref()
+        .is_some_and(|region| sim.world.monster_sanctuary(region, target_point))
+    {
+        return true;
+    }
+    let Some(home) = monster.home else {
         return false;
     };
     distance(home, target_point) > monster.leash
