@@ -7,5 +7,6 @@ pub mod inventory;
 pub mod movement;
 pub mod pathfinder;
 pub mod population;
+pub mod quest;
 pub mod session;
 pub mod world;

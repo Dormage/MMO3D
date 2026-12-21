@@ -2,7 +2,8 @@ use anyhow::Result;
 use rand::Rng;
 
 use crate::events::handlers::inventory::common;
-use crate::events::{Event, InventoryEvent};
+use crate::events::{Event, InventoryEvent, QuestEvent};
+use crate::game::services::quest::Cause;
 use crate::game::models::inventory::{BagItem, Drop};
 use crate::game::models::nav::Point;
 use crate::sim::state::Sim;
@@ -108,5 +109,14 @@ pub(super) fn handle(
     if let Some(hero) = sim.heroes.get_mut(&id) {
         hero.loot = true;
     }
-    Ok(vec![Event::Inventory(InventoryEvent::Changed { id })])
+    Ok(vec![
+        Event::Inventory(InventoryEvent::Changed { id }),
+        Event::Quest(QuestEvent::Progress {
+            id,
+            cause: Cause::Kill,
+            target: species,
+            tier: None,
+            quantity: 1,
+        }),
+    ])
 }

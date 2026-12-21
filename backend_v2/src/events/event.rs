@@ -4,6 +4,7 @@ use crate::events::combat::CombatEvent;
 use crate::events::connection::ConnectionEvent;
 use crate::events::inventory::InventoryEvent;
 use crate::events::movement::MovementEvent;
+use crate::events::quest::QuestEvent;
 use crate::events::session::SessionEvent;
 use crate::events::tick::TickEvent;
 
@@ -50,6 +51,7 @@ pub enum Event {
     Connection(ConnectionEvent),
     Inventory(InventoryEvent),
     Movement(MovementEvent),
+    Quest(QuestEvent),
     Tick(TickEvent),
     Session(SessionEvent),
     /// An internal wrapper. The engine inserts the inner event at `at` in
@@ -71,6 +73,7 @@ impl Event {
             Event::Connection(event) => event.name(),
             Event::Inventory(event) => event.name(),
             Event::Movement(event) => event.name(),
+            Event::Quest(event) => event.name(),
             Event::Tick(event) => event.name(),
             Event::Session(event) => event.name(),
             Event::Scheduled { event, .. } => event.name(),

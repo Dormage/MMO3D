@@ -8,6 +8,7 @@ use crate::events::session::ClientReply;
 use crate::events::{Event, InventoryEvent, MovementEvent};
 use crate::game::models::session::Session;
 use crate::game::services::inventory as inventory_service;
+use crate::game::services::quest as quest_service;
 use crate::game::services::world::Snapshot;
 use crate::ids::ConnId;
 use crate::protocol::{MessageType, Writer};
@@ -178,6 +179,19 @@ pub(super) fn handle(sim: &mut Sim, tick: u64, moving: Vec<i64>) -> Result<Vec<E
             .unwrap_or(-1);
         if session.bag_rev != revision {
             send_inventory(sim, &mut session, "");
+        }
+        if let Some(stamp) = quest_service::stamp(sim, session.character_id)
+            && session.quest_stamp != stamp
+            && let Some(body) = quest_service::view(sim, session.character_id)
+        {
+            session_common::send(
+                sim,
+                session.conn,
+                session.ack,
+                MessageType::QuestUpdate,
+                body.into_bytes(),
+            );
+            session.quest_stamp = stamp;
         }
         sim.sessions.insert(key, session);
     }

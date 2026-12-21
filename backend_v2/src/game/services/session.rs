@@ -64,5 +64,6 @@ pub(crate) fn retire(sim: &mut Sim, session: &Session) {
     crate::game::services::battle::leave_battle(sim, &session.region, session.character_id);
     sim.world.despawn(session.character_id);
     sim.inventories.remove(&session.character_id);
+    sim.quests.remove(&session.character_id);
     sim.heroes.shift_remove(&session.character_id);
 }

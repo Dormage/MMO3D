@@ -11,6 +11,7 @@ pub mod combat;
 pub mod connection;
 pub mod inventory;
 pub mod movement;
+pub mod quest;
 pub mod session;
 pub mod tick;
 
@@ -22,6 +23,7 @@ pub fn dispatch(sim: &mut Sim, event: Event) -> Result<Vec<Event>> {
         Event::Connection(event) => connection::handle(sim, event),
         Event::Inventory(event) => inventory::handle(sim, event),
         Event::Movement(event) => movement::handle(sim, event),
+        Event::Quest(event) => quest::handle(sim, event),
         Event::Tick(event) => tick::handle(sim, event),
         Event::Session(event) => session::handle(sim, event),
         Event::Scheduled { .. } => anyhow::bail!("scheduled wrapper reached dispatch"),

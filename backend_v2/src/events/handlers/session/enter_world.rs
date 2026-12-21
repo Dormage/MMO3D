@@ -6,6 +6,7 @@ use crate::game::models::movement::Location;
 use crate::game::models::nav::Point;
 use crate::game::models::session::Session;
 use crate::game::services::inventory as inventory_service;
+use crate::game::services::quest as quest_service;
 use crate::game::services::world::WorldResult;
 use crate::ids::ConnId;
 use crate::sim::state::{ConnectionState, Sim};
@@ -80,6 +81,16 @@ pub(super) fn handle(
         let _ = common::roster(sim, conn, sequence, account_id, "Could not load inventory.");
         return Ok(Vec::new());
     }
+    if let Err(message) = quest_service::load(sim, hero.id) {
+        eprintln!(
+            "[session] loading quests for character {}: {message}",
+            hero.id
+        );
+        sim.world.despawn(hero.id);
+        sim.inventories.remove(&hero.id);
+        let _ = common::roster(sim, conn, sequence, account_id, "Could not load quests.");
+        return Ok(Vec::new());
+    }
     let saved = match sim.store.combat(hero.id) {
         Ok(saved) => saved,
         Err(error) => {
@@ -89,12 +100,14 @@ pub(super) fn handle(
             );
             sim.world.despawn(hero.id);
             sim.inventories.remove(&hero.id);
+            sim.quests.remove(&hero.id);
             let _ = common::roster(sim, conn, sequence, account_id, "Could not load inventory.");
             return Ok(Vec::new());
         }
     };
     let Some(inventory) = sim.inventories.get(&hero.id) else {
         sim.world.despawn(hero.id);
+        sim.quests.remove(&hero.id);
         let _ = common::roster(sim, conn, sequence, account_id, "Could not load inventory.");
         return Ok(Vec::new());
     };
@@ -125,6 +138,8 @@ pub(super) fn handle(
         sim.sessions.remove(&conn);
         sim.heroes.shift_remove(&hero.id);
         sim.world.despawn(hero.id);
+        sim.inventories.remove(&hero.id);
+        sim.quests.remove(&hero.id);
         sim.disconnect(conn);
         return Ok(Vec::new());
     }

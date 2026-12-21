@@ -125,6 +125,24 @@ event_enum! {
             tick: u64,
             moving: Vec<i64>,
         },
+        /// Opening an NPC menu. The payload is the raw JSON request body.
+        OpenNpcRequested = "open_npc_requested" {
+            conn: ConnId,
+            sequence: u16,
+            payload: Vec<u8>,
+        },
+        /// Accepting an offered quest. The payload is the raw JSON body.
+        QuestAcceptRequested = "quest_accept_requested" {
+            conn: ConnId,
+            sequence: u16,
+            payload: Vec<u8>,
+        },
+        /// Turning in a quest. The payload is the raw JSON body.
+        QuestCompleteRequested = "quest_complete_requested" {
+            conn: ConnId,
+            sequence: u16,
+            payload: Vec<u8>,
+        },
         /// A frame that could not be decoded into an event for its type.
         InvalidPacket = "invalid_packet" {
             conn: ConnId,

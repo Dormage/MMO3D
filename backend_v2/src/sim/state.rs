@@ -58,6 +58,8 @@ pub struct Sim {
     pub sessions: HashMap<ConnId, Session>,
     /// Live bags for characters that have entered the world.
     pub inventories: HashMap<i64, Inventory>,
+    /// Quest progress and the client-visible stamp for entered characters.
+    pub quests: HashMap<i64, crate::game::services::quest::QuestLog>,
     /// Per-region combat presentation events waiting for the next frame.
     pub frame_events: HashMap<String, Vec<serde_json::Value>>,
 }
@@ -120,6 +122,7 @@ impl Sim {
             pending_logins: HashSet::new(),
             sessions: HashMap::new(),
             inventories: HashMap::new(),
+            quests: HashMap::new(),
             frame_events: HashMap::new(),
         }
     }

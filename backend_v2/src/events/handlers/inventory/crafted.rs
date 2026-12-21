@@ -1,9 +1,20 @@
 use anyhow::Result;
 
-use crate::events::Event;
+use crate::events::{Event, QuestEvent};
+use crate::game::services::quest::Cause;
 use crate::sim::state::Sim;
 
-/// Follow-up hook for quest CRAFT progress.
-pub(super) fn handle(_sim: &mut Sim, _id: i64, _key: String, _tier: i32) -> Result<Vec<Event>> {
-    Ok(Vec::new())
+pub(super) fn handle(
+    _sim: &mut Sim,
+    id: i64,
+    key: String,
+    tier: i32,
+) -> Result<Vec<Event>> {
+    Ok(vec![Event::Quest(QuestEvent::Progress {
+        id,
+        cause: Cause::Craft,
+        target: key,
+        tier: Some(tier),
+        quantity: 1,
+    })])
 }

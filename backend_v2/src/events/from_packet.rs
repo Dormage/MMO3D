@@ -291,6 +291,21 @@ pub fn from_client_packet(conn: ConnId, packet: Packet) -> Event {
             sequence,
             payload: packet.payload.clone(),
         },
+        MessageType::OpenNpcRequest => SessionEvent::OpenNpcRequested {
+            conn,
+            sequence,
+            payload: packet.payload.clone(),
+        },
+        MessageType::QuestAcceptRequest => SessionEvent::QuestAcceptRequested {
+            conn,
+            sequence,
+            payload: packet.payload.clone(),
+        },
+        MessageType::QuestCompleteRequest => SessionEvent::QuestCompleteRequested {
+            conn,
+            sequence,
+            payload: packet.payload.clone(),
+        },
         MessageType::SignOut => SessionEvent::SignOutRequested { conn },
         MessageType::ZoneReady => {
             if reader.remaining() != 1 {

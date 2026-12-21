@@ -15,6 +15,7 @@ mod inventory_request;
 mod login;
 mod login_checked;
 mod move_request;
+mod quest_request;
 mod register;
 mod register_hashed;
 mod resume;
@@ -88,6 +89,21 @@ pub fn handle(sim: &mut Sim, event: SessionEvent) -> Result<Vec<Event>> {
             sequence,
             payload,
         } => chat::handle(sim, conn, sequence, &payload),
+        SessionEvent::OpenNpcRequested {
+            conn,
+            sequence,
+            payload,
+        } => quest_request::handle(sim, conn, sequence, quest_request::Kind::Open, &payload),
+        SessionEvent::QuestAcceptRequested {
+            conn,
+            sequence,
+            payload,
+        } => quest_request::handle(sim, conn, sequence, quest_request::Kind::Accept, &payload),
+        SessionEvent::QuestCompleteRequested {
+            conn,
+            sequence,
+            payload,
+        } => quest_request::handle(sim, conn, sequence, quest_request::Kind::Complete, &payload),
         SessionEvent::InventoryRequested {
             conn,
             sequence,
