@@ -129,5 +129,9 @@ event_enum! {
             actor: i64,
             slot: String,
         },
+        CooldownResetRequested = "cooldown_reset_requested" {
+            actor: i64,
+            except_slot: Option<u8>,
+        },
     }
 }

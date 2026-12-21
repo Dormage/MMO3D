@@ -56,6 +56,13 @@ pub struct AbilityDef {
     pub animation: Option<Animation>,
 }
 
+/// Tier suffix on a content key. Keys without a tier return zero.
+pub fn tier_of(key: &str) -> i32 {
+    key.rsplit_once("_t")
+        .and_then(|(_, tier)| tier.parse().ok())
+        .unwrap_or(0)
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum StackScope {

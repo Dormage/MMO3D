@@ -14,11 +14,20 @@ pub(super) fn handle(
     target: i64,
     spec: DamageSpec,
 ) -> Result<Vec<Event>> {
+    if sim
+        .combat
+        .actor(target)
+        .is_none_or(|actor| actor.hp <= 0)
+    {
+        return Ok(Vec::new());
+    }
     let origin = spec.origin.clone();
     let hit = spec.hit;
     let total_hits = spec.total_hits;
     let final_request = spec.final_request;
     let slot = spec.slot;
+    let is_bonus = spec.tags.iter().any(|tag| tag == "bonus");
+    let is_followup = spec.tags.iter().any(|tag| tag == "followup");
     let action_state = match &origin {
         DamageOrigin::Ability { action_id, key, .. } => sim
             .combat
@@ -28,8 +37,8 @@ pub(super) fn handle(
         _ => None,
     };
     let catalog = sim.catalogs.combat.clone();
-    let result = damage::apply(&mut sim.combat, &catalog, source, target, spec);
-    let mut events = result.events;
+    let mut result = damage::apply(&mut sim.combat, &catalog, source, target, spec);
+    let mut events = std::mem::take(&mut result.events);
 
     events.push(Event::Combat(CombatEvent::DamageApplied {
         source,
@@ -57,18 +66,36 @@ pub(super) fn handle(
             killer: Some(source),
         }));
     }
+    if is_followup {
+        return Ok(events);
+    }
 
     let Some(state) = action_state else {
         return Ok(events);
     };
-    if !final_request {
+    let target_max = sim.combat.actor(target).map_or(0, |actor| actor.max_hp());
+    if target_max > 0
+        && result.hp_before > 0
+        && let Some(action) = sim
+            .combat
+            .actor_mut(source)
+            .and_then(|actor| actor.action.as_mut())
+        && action.id == state.id
+    {
+        action
+            .fractions
+            .entry(target)
+            .or_insert(result.hp_before as f64 / target_max as f64);
+    }
+    if !final_request && !result.lethal {
         return Ok(events);
     }
+    if is_bonus {
+        // The request that took over the final flag must not run hit passives
+        // again. It still emits the ability follow-up for the original action.
+        return finish_action(sim, events, state, result, hit, total_hits, source, target);
+    }
 
-    // Hit-triggered passives run in the damage handler, before the ability's
-    // follow-up event. A bonus request that takes over the final flag is
-    // handled by the request it returns.
-    let ability_key = state.ability_key.clone();
     let trigger = if result.lethal {
         Trigger::Kill
     } else {
@@ -76,7 +103,7 @@ pub(super) fn handle(
     };
     let trigger_hit =
         effects::TriggerHit::new(trigger, source, target, slot, state.id, &state.ability_key)
-            .with_damage(result.amount, result.raw, hit, total_hits, true);
+            .with_damage(result.amount, result.raw, hit, total_hits, final_request);
     let passives = effects::trigger_effects(&sim.combat, &catalog, &trigger_hit);
     let bonus = passives.iter().any(|event| {
         matches!(
@@ -89,24 +116,34 @@ pub(super) fn handle(
     if bonus {
         return Ok(events);
     }
+    finish_action(sim, events, state, result, hit, total_hits, source, target)
+}
 
+fn finish_action(
+    sim: &mut Sim,
+    mut events: Vec<Event>,
+    state: crate::game::combat::state::action::ActionState,
+    result: crate::game::combat::core::damage::DamageResult,
+    hit: i32,
+    total_hits: i32,
+    source: i64,
+    target: i64,
+) -> Result<Vec<Event>> {
+    let ability_key = state.ability_key.clone();
     let max_hp = sim.combat.actor(target).map_or(0, |actor| actor.max_hp());
-    let fraction_before_first = state.fraction_before_first.unwrap_or_else(|| {
-        if max_hp > 0 {
-            result.hp_before as f64 / max_hp as f64
-        } else {
-            0.0
-        }
-    });
-    if state.fraction_before_first.is_none()
-        && let Some(action) = sim
-            .combat
-            .actor_mut(source)
-            .and_then(|actor| actor.action.as_mut())
-        && action.id == state.id
-    {
-        action.fraction_before_first = Some(fraction_before_first);
-    }
+    let fraction_before_first = sim
+        .combat
+        .actor(source)
+        .and_then(|actor| actor.action.as_ref())
+        .filter(|action| action.id == state.id)
+        .and_then(|action| action.fractions.get(&target).copied())
+        .unwrap_or_else(|| {
+            if max_hp > 0 {
+                result.hp_before as f64 / max_hp as f64
+            } else {
+                0.0
+            }
+        });
     let report = HitReport {
         action_id: state.id,
         ability_key,

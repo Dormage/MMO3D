@@ -24,6 +24,7 @@ pub struct AbilityCtx<'a> {
     pub ability_key: &'a str,
     pub tier: i32,
     pub slot: u8,
+    pub now: u64,
 }
 
 /// Validation uses the same read-only view. The alias keeps the trait
@@ -124,6 +125,39 @@ impl<'a> AbilityCtx<'a> {
 
     pub fn apply_effect_to(&self, target: i64, effect_id: &str, tier: i32, stacks: i32) -> Event {
         effect_apply_event(self.catalog, self.actor, target, effect_id, tier, stacks)
+    }
+
+    pub fn apply_effect_with_duration_to(
+        &self,
+        target: i64,
+        effect_id: &str,
+        tier: i32,
+        stacks: i32,
+        duration_ticks: u64,
+    ) -> Event {
+        let apply = match self.catalog.effect(effect_id) {
+            Some(definition) => EffectApply::from_definition(
+                definition,
+                self.actor,
+                target,
+                tier,
+                stacks,
+                duration_ticks,
+                period_ticks(definition.period_ms),
+            ),
+            None => EffectApply::unresolved(effect_id, self.actor, target, tier, stacks),
+        };
+        Event::Combat(CombatEvent::EffectApplyRequested { apply })
+    }
+
+    pub fn apply_effect_with_duration_self(
+        &self,
+        effect_id: &str,
+        tier: i32,
+        stacks: i32,
+        duration_ticks: u64,
+    ) -> Event {
+        self.apply_effect_with_duration_to(self.actor, effect_id, tier, stacks, duration_ticks)
     }
 
     pub fn remove_effect(&self, target: i64, instance: EffectId) -> Event {
@@ -288,6 +322,29 @@ impl<'a> EffectCtx<'a> {
         effect_apply_event(self.catalog, self.source, target, effect_id, tier, stacks)
     }
 
+    pub fn apply_effect_with_duration_to(
+        &self,
+        target: i64,
+        effect_id: &str,
+        tier: i32,
+        stacks: i32,
+        duration_ticks: u64,
+    ) -> Event {
+        let apply = match self.catalog.effect(effect_id) {
+            Some(definition) => EffectApply::from_definition(
+                definition,
+                self.source,
+                target,
+                tier,
+                stacks,
+                duration_ticks,
+                period_ticks(definition.period_ms),
+            ),
+            None => EffectApply::unresolved(effect_id, self.source, target, tier, stacks),
+        };
+        Event::Combat(CombatEvent::EffectApplyRequested { apply })
+    }
+
     pub fn remove_effect(&self, target: i64, instance: EffectId) -> Event {
         Event::Combat(CombatEvent::EffectRemoved {
             target,
@@ -353,6 +410,29 @@ impl<'a> DamageCtx<'a> {
             amount,
             origin: DamageOrigin::Passive,
         })
+    }
+
+    pub fn apply_effect_with_duration_to(
+        &self,
+        target: i64,
+        effect_id: &str,
+        tier: i32,
+        stacks: i32,
+        duration_ticks: u64,
+    ) -> Event {
+        let apply = match self.catalog.effect(effect_id) {
+            Some(definition) => EffectApply::from_definition(
+                definition,
+                self.source,
+                target,
+                tier,
+                stacks,
+                duration_ticks,
+                period_ticks(definition.period_ms),
+            ),
+            None => EffectApply::unresolved(effect_id, self.source, target, tier, stacks),
+        };
+        Event::Combat(CombatEvent::EffectApplyRequested { apply })
     }
 
     pub fn remove_effect(&self, target: i64, instance: EffectId) -> Event {

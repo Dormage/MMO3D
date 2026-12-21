@@ -7,8 +7,63 @@ use crate::events::event::Event;
 use crate::game::combat::core::context::{AbilityCtx, AbilityView};
 use crate::game::combat::state::action::HitReport;
 
-pub mod auto_attack;
+pub mod attack;
+pub mod common;
+pub mod melee_auto_attack;
+pub mod registry;
+
+// BEGIN GENERATED MODULES
+pub mod aspis_shield_slam;
+pub mod auto_attack_flail;
+pub mod auto_attack_great_bow;
+pub mod auto_attack_long_spear;
+pub mod auto_attack_longsword;
+pub mod auto_attack_recurve_bow;
+pub mod auto_attack_s_staff;
+pub mod auto_attack_scimitar;
+pub mod auto_attack_trident;
+pub mod auto_attack_waraxe;
+pub mod bonk;
+pub mod chood_focus;
+pub mod coif_cleanse;
+pub mod curse;
+pub mod dstaff_entangling_roots;
+pub mod execute;
+pub mod firebolt;
+pub mod flurry;
+pub mod gbow_confident_shot;
+pub mod gouge;
 pub mod guard_cut;
+pub mod harvest;
+pub mod impale;
+pub mod kindle;
+pub mod kite_guarded_advance;
+pub mod lboots_dash;
+pub mod leggings_kick;
+pub mod lhelmet_hunters_speed;
+pub mod life_charge;
+pub mod life_fracture;
+pub mod lunge;
+pub mod mail_hauberk_revenge;
+pub mod mboots_run_away;
+pub mod pants_haste;
+pub mod pboots_charge;
+pub mod phelmet_iron_will;
+pub mod plate_chestplate_guardian;
+pub mod pleggings_brace;
+pub mod poisoned_cut;
+pub mod rattle;
+pub mod rbow_silencing_arrow;
+pub mod reaping_edge;
+pub mod rend;
+pub mod robe_time_skip;
+pub mod round_bash;
+pub mod shatter;
+pub mod shoes_blink;
+pub mod tower_wall;
+pub mod tunic_vanish;
+pub mod waraxe_blood_rush;
+// END GENERATED MODULES
 
 pub trait AbilityBehavior: Sync {
     /// Check the request before the action starts. The core still checks the
@@ -44,24 +99,12 @@ pub trait AbilityBehavior: Sync {
     }
 }
 
-static GUARD_CUT_T1: guard_cut::t1::GuardCutT1 = guard_cut::t1::GuardCutT1;
-static LONGSWORD_T1: auto_attack::longsword::t1::LongswordT1 =
-    auto_attack::longsword::t1::LongswordT1;
-
-static REGISTRY: &[(&str, &dyn AbilityBehavior)] = &[
-    ("guard_cut_t1", &GUARD_CUT_T1),
-    ("auto_attack_longsword_t1", &LONGSWORD_T1),
-];
-
 pub fn get(key: &str) -> Option<&'static dyn AbilityBehavior> {
-    REGISTRY
-        .iter()
-        .find(|(name, _)| *name == key)
-        .map(|(_, behavior)| *behavior)
+    registry::get(key)
 }
 
 pub fn keys() -> impl Iterator<Item = &'static str> {
-    REGISTRY.iter().map(|(name, _)| *name)
+    registry::keys()
 }
 
 #[cfg(test)]
@@ -72,6 +115,8 @@ mod tests {
     fn registry_maps_active_ability_keys() {
         assert!(get("guard_cut_t1").is_some());
         assert!(get("auto_attack_longsword_t1").is_some());
-        assert!(get("guard_cut_t6").is_none());
+        assert!(get("guard_cut_t6").is_some());
+        assert!(get("melee_auto_attack").is_some());
+        assert!(get("no_such_ability").is_none());
     }
 }

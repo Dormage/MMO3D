@@ -68,6 +68,44 @@ MAX_STACKS = {
     "guardian_shield": 1000,
     "patch_up_shield": 1000,
     "bulwark_shield": 1000,
+    "small_shield": 1000,
+    "guarded_shield": 1000,
+    "absorb_heal_shield": 1000,
+    "disrupt": 3,
+}
+
+# These effects mention a shield in their text but do not absorb damage.
+NOT_SHIELDS = {"shattered_defense", "shield_bash_stun", "interrupt_guard"}
+
+SOFT_DEBUFFS = {
+    "guard_cut",
+    "torn_guard",
+    "bleed",
+    "deep_wound",
+    "shattered_defense",
+    "rattled",
+    "impale_slow",
+    "lunge_slow",
+    "crystal_shatter",
+    "crystal_shatter_empowered",
+    "chilled",
+    "aimed_slow",
+    "piercing_slow",
+    "wall_slow",
+    "exposed",
+    "heel_crush",
+    "boot_charge",
+    "brookglass_step",
+    "ironroot_bind",
+    "poison_stack",
+    "trident_slow",
+    "spear_slow",
+    "damage_weakened",
+    "curse_dot",
+    "life_decay",
+    "burn",
+    "bow_slow_stack",
+    "disrupt",
 }
 
 TRIGGER = {
@@ -127,6 +165,10 @@ def active_ability(row, kind: str) -> dict:
 def effect_row(row: dict, *, carrier: bool, trigger: str | None, hidden: bool) -> dict:
     key = row["id"]
     tags = list(row.get("tags", []))
+    if key in NOT_SHIELDS:
+        tags = [tag for tag in tags if tag != "shield"]
+    if key in SOFT_DEBUFFS and "soft_debuff" not in tags:
+        tags.append("soft_debuff")
     if carrier and "passive" not in tags:
         tags.append("passive")
     policy = "ignore_if_present" if carrier else "add_stack"

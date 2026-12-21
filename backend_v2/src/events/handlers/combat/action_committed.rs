@@ -1,16 +1,60 @@
 use anyhow::Result;
 
 use crate::events::Event;
+use crate::game::combat::core::time;
 use crate::sim::state::Sim;
 
 pub(super) fn handle(sim: &mut Sim, actor: i64, action_id: u64) -> Result<Vec<Event>> {
-    if let Some(action) = sim
+    let Some(action) = sim
         .combat
-        .actor_mut(actor)
-        .and_then(|actor| actor.action.as_mut())
-        && action.id == action_id
+        .actor(actor)
+        .and_then(|actor| actor.action.clone())
+    else {
+        return Ok(Vec::new());
+    };
+    if action.id != action_id || action.interrupted {
+        return Ok(Vec::new());
+    }
+    let cooldown = sim
+        .catalogs
+        .combat
+        .ability(&action.ability_key)
+        .map_or(0, |definition| definition.cooldown_ms);
+    let Some(actor_ref) = sim.combat.actor(actor) else {
+        return Ok(Vec::new());
+    };
+    let reduction = actor_ref.cooldown_reduction();
+    let speed = actor_ref.combat_speed();
+    let monster_interval = actor_ref
+        .species()
+        .and_then(|species| sim.catalogs.combat.monster(species))
+        .map(|definition| {
+            if definition.interval_ms > 0 {
+                definition.interval_ms
+            } else if action.slot == 0 {
+                1500
+            } else {
+                2500
+            }
+        });
+    let cooldown_end = sim.tick + time::cooldown_ticks(cooldown, reduction);
+    let gcd_end = sim.tick + time::gcd_ticks(500, reduction);
+    let next_attack =
+        monster_interval.map(|interval| sim.tick + time::adjusted_ticks(interval, speed));
+    let Some(actor) = sim.combat.actor_mut(actor) else {
+        return Ok(Vec::new());
+    };
+    actor.gcd_until = gcd_end;
+    if let Some(next_attack) = next_attack {
+        actor.next_attack = next_attack;
+    }
+    if action.slot != 0 {
+        actor.cooldowns.insert(action.ability_key, cooldown_end);
+    }
+    if let Some(state) = actor.action.as_mut()
+        && state.id == action_id
     {
-        action.committed = true;
+        state.committed = true;
     }
     Ok(Vec::new())
 }

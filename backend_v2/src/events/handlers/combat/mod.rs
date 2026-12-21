@@ -15,6 +15,7 @@ mod action_unlocked;
 mod attack_target;
 mod auto_attack_due;
 mod common;
+mod cooldown_reset_requested;
 mod damage_applied;
 mod damage_requested;
 mod defeated;
@@ -143,6 +144,9 @@ pub fn handle(sim: &mut Sim, event: CombatEvent) -> Result<Vec<Event>> {
         }
         CombatEvent::EquipmentChanged { actor, slot } => {
             equipment_changed::handle(sim, actor, slot)
+        }
+        CombatEvent::CooldownResetRequested { actor, except_slot } => {
+            cooldown_reset_requested::handle(sim, actor, except_slot)
         }
     }
 }

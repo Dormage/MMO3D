@@ -1,6 +1,7 @@
 use anyhow::Result;
 
 use crate::events::Event;
+use crate::game::combat::core::actions;
 use crate::sim::state::Sim;
 
 pub(super) fn handle(sim: &mut Sim, actor: i64, action_id: u64) -> Result<Vec<Event>> {
@@ -12,5 +13,14 @@ pub(super) fn handle(sim: &mut Sim, actor: i64, action_id: u64) -> Result<Vec<Ev
     {
         actor.action = None;
     }
-    Ok(Vec::new())
+    let next = if sim
+        .combat
+        .actor(actor)
+        .is_some_and(|actor| actor.is_monster())
+    {
+        actions::schedule_monster_think(sim, actor, sim.tick + 1)
+    } else {
+        actions::schedule_auto_attack(sim, actor, sim.tick + 1)
+    };
+    Ok(next.into_iter().collect())
 }

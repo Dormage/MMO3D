@@ -29,6 +29,9 @@ pub struct Combatant {
     pub target: Option<i64>,
     pub target_generation: u64,
     pub memory: Vec<MonsterMemory>,
+    /// Ability keys per equipment slot. The simulation writes this from the
+    /// item data when gear changes; the combat core never reads the inventory.
+    pub abilities: BTreeMap<u8, String>,
     pub cooldowns: BTreeMap<String, u64>,
     pub gcd_until: u64,
     pub next_attack: u64,
@@ -61,6 +64,7 @@ impl Combatant {
             target: None,
             target_generation: 0,
             memory: Vec::new(),
+            abilities: BTreeMap::new(),
             cooldowns: BTreeMap::new(),
             gcd_until: 0,
             next_attack: 0,
@@ -109,12 +113,33 @@ impl Combatant {
             target: None,
             target_generation: 0,
             memory: Vec::new(),
+            abilities: BTreeMap::new(),
             cooldowns: BTreeMap::new(),
             gcd_until: 0,
             next_attack: 0,
             engaged_until: 0,
             dead: false,
         }
+    }
+
+    pub fn has_tag(&self, catalog: &crate::content::combat::CombatCatalog, tag: &str) -> bool {
+        self.effects.entries().iter().any(|effect| {
+            catalog
+                .effect(&effect.effect_id)
+                .is_some_and(|definition| definition.tags.iter().any(|value| value == tag))
+        })
+    }
+
+    pub fn controlled(&self, catalog: &crate::content::combat::CombatCatalog) -> bool {
+        self.has_tag(catalog, "stun") || self.has_tag(catalog, "prison")
+    }
+
+    pub fn rooted(&self, catalog: &crate::content::combat::CombatCatalog) -> bool {
+        self.controlled(catalog) || self.has_tag(catalog, "root")
+    }
+
+    pub fn silenced(&self, catalog: &crate::content::combat::CombatCatalog) -> bool {
+        self.has_tag(catalog, "silence")
     }
 
     pub fn is_hero(&self) -> bool {

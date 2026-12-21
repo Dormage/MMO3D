@@ -1,5 +1,7 @@
 //! Action and damage request data.
 
+use std::collections::BTreeMap;
+
 use super::effect::EffectId;
 
 pub type ActionId = u64;
@@ -37,8 +39,8 @@ pub struct ActionState {
     pub interrupted: bool,
     pub area: bool,
     pub hits: i32,
-    /// Target health fraction before the first hit of this action.
-    pub fraction_before_first: Option<f64>,
+    /// Health fraction per target before the first hit of this action.
+    pub fractions: BTreeMap<i64, f64>,
 }
 
 impl ActionState {
@@ -75,7 +77,7 @@ impl ActionState {
             interrupted: false,
             area: false,
             hits: 0,
-            fraction_before_first: None,
+            fractions: BTreeMap::new(),
         }
     }
 }

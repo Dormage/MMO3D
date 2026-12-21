@@ -39,6 +39,8 @@ pub struct EffectInstance {
     /// Absolute tick when the effect next ticks. Zero means it does not tick.
     pub next_tick: u64,
     pub period_ticks: u64,
+    /// Whether this instance is shared per target or separate per source.
+    pub scope: StackScope,
     /// Order number used by purge and shield walk rules.
     pub order: u64,
     pub tags: Vec<String>,
@@ -371,6 +373,7 @@ impl EffectSet {
             expires_tick,
             next_tick,
             period_ticks: incoming.period_ticks,
+            scope: incoming.scope,
             order: self.next_order,
             tags: incoming.tags,
             values: incoming.values,

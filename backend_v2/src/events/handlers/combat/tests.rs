@@ -9,7 +9,7 @@ use crate::content::monsters::MonsterCatalog;
 use crate::content::quests::QuestCatalog;
 use crate::events::handlers::dispatch;
 use crate::events::{CombatEvent, Engine, Event, Metrics};
-use crate::game::combat::core::effects;
+use crate::game::combat::core::{actions, effects};
 use crate::game::combat::state::action::{ActionSource, ActionState};
 use crate::game::combat::state::actor::Combatant;
 use crate::game::combat::state::effect::{EffectApply, EffectInstance};
@@ -112,6 +112,15 @@ fn start(sim: &mut Sim, key: &str, tier: i32, slot: u8, end_tick: u64) {
     );
     action.committed = true;
     sim.combat.actor_mut(1).unwrap().action = Some(action);
+}
+
+fn drain(sim: &mut Sim, engine: &mut Engine, at: u64) -> Vec<&'static str> {
+    let mut names = Vec::new();
+    engine.drain(at, &mut |event| {
+        names.push(event.name());
+        dispatch(sim, event)
+    });
+    names
 }
 
 fn run(sim: &mut Sim, event: Event) -> Vec<&'static str> {
@@ -235,4 +244,101 @@ fn effect_instance_is_registered_for_future_ticks() {
         .unwrap();
     assert_ne!(effect.next_tick, 0);
     assert_ne!(effect.expires_tick, 0);
+}
+
+#[test]
+fn action_start_commits_and_resolves_on_its_ticks() {
+    let mut sim = duel();
+    let events = actions::start(
+        &mut sim,
+        1,
+        ActionSource::Equipment { slot: 0 },
+        0,
+        "auto_attack_longsword_t1",
+        Some(2),
+    )
+    .unwrap();
+    let mut engine = Engine::new(Arc::new(Metrics::disabled()));
+    for event in events {
+        engine.enqueue(event);
+    }
+    drain(&mut sim, &mut engine, 0);
+    assert!(sim.combat.actor(1).unwrap().action.is_some());
+    assert_eq!(sim.combat.actor(2).unwrap().hp, 500);
+    sim.tick = 80;
+    drain(&mut sim, &mut engine, 80);
+    assert!(sim.combat.actor(1).unwrap().action.is_none());
+    assert!(sim.combat.actor(2).unwrap().hp < 500);
+}
+
+#[test]
+fn action_commit_sets_cooldown_and_gcd() {
+    let mut sim = duel();
+    let events = actions::start(
+        &mut sim,
+        1,
+        ActionSource::Equipment { slot: 1 },
+        1,
+        "guard_cut_t1",
+        Some(2),
+    )
+    .unwrap();
+    let mut engine = Engine::new(Arc::new(Metrics::disabled()));
+    for event in events {
+        engine.enqueue(event);
+    }
+    drain(&mut sim, &mut engine, 0);
+    let actor = sim.combat.actor(1).unwrap();
+    assert!(actor.gcd_until > 0);
+    assert!(actor.cooldowns.contains_key("guard_cut_t1"));
+}
+
+#[test]
+fn action_start_rejects_a_second_command() {
+    let mut sim = duel();
+    actions::start(
+        &mut sim,
+        1,
+        ActionSource::Equipment { slot: 0 },
+        0,
+        "auto_attack_longsword_t1",
+        Some(2),
+    )
+    .unwrap();
+    let result = actions::start(
+        &mut sim,
+        1,
+        ActionSource::Equipment { slot: 1 },
+        1,
+        "guard_cut_t1",
+        Some(2),
+    );
+    assert_eq!(result.err(), Some("Action in progress".to_string()));
+}
+
+#[test]
+fn target_request_schedules_the_basic_attack() {
+    let mut sim = duel();
+    {
+        let hero = sim.combat.actor_mut(1).unwrap();
+        hero.target = None;
+        hero.target_generation = 0;
+        hero.abilities
+            .insert(0, "auto_attack_longsword_t1".to_string());
+    }
+    let mut engine = Engine::new(Arc::new(Metrics::disabled()));
+    engine.enqueue(Event::Combat(CombatEvent::TargetRequested {
+        conn: None,
+        sequence: 0,
+        actor: 1,
+        target: 2,
+        action_id: None,
+    }));
+    drain(&mut sim, &mut engine, 0);
+    assert!(sim.combat.actor(1).unwrap().action.is_some());
+    assert_eq!(sim.combat.actor(2).unwrap().hp, 500);
+    sim.tick = 35;
+    drain(&mut sim, &mut engine, 35);
+    assert!(sim.combat.actor(1).unwrap().action.is_none());
+    assert!(sim.combat.actor(2).unwrap().hp < 500);
 }
