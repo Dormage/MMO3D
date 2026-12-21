@@ -79,8 +79,11 @@ func _home() -> void:
 			{"id":"open_bank","text":"Open Bank"},{"id":"leave","text":"Walk away"}])
 	elif station == Goods.MARKET:
 		var camp := RegionState.current_id() == "ruins2"
-		var greeting := "You brought steel through my gates. Let’s see what it’s worth." if camp else "Buying or selling, traveler?"
-		present("Black Market" if camp else "Town Trader",greeting+"\nYour purse holds %d gold." % client.snapshot.gold,[
+		if camp:
+			present("Black Market","I buy weapons, armor and accessories. Keep your materials for crafting.",[
+				{"id":"sell","text":"Sell gear"},{"id":"leave","text":"Leave"}])
+			return
+		present("Town Trader","Buying or selling, traveler?"+"\nYour purse holds %d gold." % client.snapshot.gold,[
 			{"id":"buy","text":"Browse wares"},{"id":"sell","text":"Sell items"},{"id":"leave","text":"Leave"}])
 	else:
 		present("Crafting Bench","An open pattern book rests beside the vise. Choose a pattern or refine spare parts into new materials.",[

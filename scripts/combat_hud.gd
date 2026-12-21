@@ -89,6 +89,11 @@ func _bar(at: Vector2, width: float, ratio: float, color: Color) -> void:
 	draw_rect(Rect2(at + Vector2.ONE * 2, Vector2((width - 4) * ratio, 6)), color)
 
 
+func monster_bar_ratio(actor: PopulationActor, enemy: Node, origin: Vector3) -> float:
+	if not actor.targetable() or (actor != enemy and actor.global_position.distance_squared_to(origin) > 324.0):
+		return -1.0
+	return float(actor.health) / actor.max_health
+
 func _draw() -> void:
 	if combat.player.inspection_freeze:
 		passive_icon.hide()
@@ -122,7 +127,7 @@ func _draw() -> void:
 	_text(Vector2(38,86),hint,RED if combat.pvp and work.is_empty() else Color("#b9cbdb"),13)
 	draw_set_transform(Vector2.ZERO)
 	var enemy: Node3D = combat.selection()
-	if not enemy:
+	if not enemy and is_instance_valid(combat.target) and combat.target.targetable():
 		enemy = combat.target
 	if enemy:
 		var mob := enemy as PopulationActor
@@ -160,7 +165,8 @@ func _draw() -> void:
 			draw_polyline(ring,Color("160e16ce"),6.0,true)
 			draw_polyline(ring,tint,3.0,true)
 	for actor: PopulationActor in get_tree().get_nodes_in_group("island_enemies"):
-		if actor == enemy or actor.health <= 0 or actor.global_position.distance_squared_to(origin) > 324.0:
+		var bar_ratio := monster_bar_ratio(actor, enemy, origin)
+		if bar_ratio < 0:
 			continue
 		var point := actor.global_position + Vector3.UP * (actor.model_height + 0.2)
 		if camera.is_position_behind(point):
@@ -169,7 +175,7 @@ func _draw() -> void:
 		var title := actor.display_name
 		_text(screen - Vector2(0, 6), title, Color.WHITE, 13, true)
 		var width := 80.0
-		_bar(screen - Vector2(width / 2.0, 0), width, float(actor.health) / actor.max_health, RED)
+		_bar(screen - Vector2(width / 2.0, 0), width, bar_ratio, RED)
 	if combat.player.network:
 		_draw_warnings(camera,combat.player.network)
 	for drop: Node3D in combat.drops:

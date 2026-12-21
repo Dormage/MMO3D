@@ -99,6 +99,19 @@ func run() -> void:
 	game.free_cam = true
 	await capture()
 	ok = ok and cut.faded.is_empty() and box.layers==1 and roofs[1].layers==1
+	# Reuse one roof as a joined mesh with a wide footprint.
+	roofs[1].hide()
+	roofs[1].get_child(0).collision_layer = 0
+	box.mesh.size = Vector3(34,1,9)
+	game.free_cam = false
+	await create_timer(.2).timeout
+	var joined := await capture()
+	var joined_error := error_at(clear_view,joined,Vector2i(point))
+	print("JOINED merged=",cut.merged," error=",joined_error)
+	ok = ok and cut.merged and not cut.patch.visible and joined_error<.09
+	game.free_cam = true
+	await capture()
+	ok = ok and box.material_overlay == null and box.layers == 1
 	unload_current_scene()
 	await create_timer(.4).timeout
 	if not ok:

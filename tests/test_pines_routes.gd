@@ -1,6 +1,6 @@
 extends SceneTree
 ## --headless --fixed-fps 60 --script tests/test_pines_routes.gd -- --region=pines --temporary-bag --nopop
-const SITES := {"north":Vector2(14,-87),"west":Vector2(-83,-70),"south":Vector2(30,95),"east":Vector2(82,71),"bank":Vector2(-83,1),"grove":Vector2(-83,61),"ridge":Vector2(86,-64),"west_annex":Vector2(-104,-56),"east_annex":Vector2(100,55)}
+const SITES := {"north":Vector2(14,-87),"west":Vector2(-83,-70),"south":Vector2(30,95),"east":Vector2(82,71),"bank":Vector2(-96,-2),"grove":Vector2(-83,61),"ridge":Vector2(86,-64),"west_annex":Vector2(-104,-56),"east_annex":Vector2(100,55)}
 
 func _initialize() -> void:
 	run.call_deferred()

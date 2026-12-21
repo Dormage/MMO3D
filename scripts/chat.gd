@@ -9,6 +9,11 @@ var log_view := RichTextLabel.new()
 var entry := LineEdit.new()
 var tabs := {}
 var channel := "local"
+var feed := "all"
+var collapse := Button.new()
+var unread := Panel.new()
+var collapsed := false
+var pending_whisper := false
 var recipient := ""
 var account_address := true
 var muted := {}
@@ -17,7 +22,7 @@ var bubbles := {}
 var handles := {}
 
 func _ready() -> void:
-	bindings.bindings_changed.connect(func(): entry.placeholder_text = bindings.label(KEY_ENTER)+" to chat  ·  /"+channel)
+	bindings.bindings_changed.connect(_style)
 	layer = 8
 	add_child(panel)
 	var overlay := CanvasLayer.new()
@@ -31,7 +36,20 @@ func _ready() -> void:
 	panel.add_child(column)
 	var bar := HBoxContainer.new()
 	column.add_child(bar)
-	for key in ["local","whisper","world","party","trade"]:
+	add_child(collapse)
+	collapse.focus_mode = Control.FOCUS_NONE
+	collapse.size = Vector2(32,30)
+	collapse.pressed.connect(func(): _collapse(not collapsed))
+	collapse.add_child(unread)
+	unread.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	unread.position = Vector2(22,-3)
+	unread.size = Vector2(11,11)
+	var dot := StyleBoxFlat.new()
+	dot.bg_color = Color("ff3349")
+	dot.set_corner_radius_all(6)
+	unread.add_theme_stylebox_override("panel",dot)
+	_collapse(collapsed)
+	for key in ["all","local","whisper","world","party","trade"]:
 		var button := Button.new()
 		tabs[key] = button
 		bar.add_child(button)
@@ -40,12 +58,17 @@ func _ready() -> void:
 		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		button.add_theme_font_size_override("font_size",14)
 		button.tooltip_text = "Click to speak • Right-click to mute or unmute"
-		button.pressed.connect(_choose.bind(key,true))
-		button.gui_input.connect(_toggle.bind(key))
+		if key == "all":
+			button.tooltip_text = "Show all channels and keep the current reply channel"
+			button.pressed.connect(_all)
+		else:
+			button.pressed.connect(_choose.bind(key,true))
+			button.gui_input.connect(_toggle.bind(key))
 	column.add_child(log_view)
 	log_view.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	log_view.scroll_following = true
 	log_view.selection_enabled = true
+	log_view.meta_clicked.connect(_link)
 	log_view.add_theme_font_size_override("normal_font_size",15)
 	column.add_child(entry)
 	entry.max_length = 276
@@ -54,19 +77,52 @@ func _ready() -> void:
 	entry.focus_exited.connect(func(): entry.remove_from_group("rpg_modal"))
 	get_viewport().size_changed.connect(_layout)
 	_layout()
-	_choose(channel,false)
-	_print({"channel":"system","text":"All channels, including whispers, are logged by the server."})
+	_choose(channel,false,true)
+
+func covers(point: Vector2) -> bool:
+	return visible and (collapse.get_global_rect().has_point(point) or (panel.visible and panel.get_global_rect().has_point(point)))
+
+func _collapse(value: bool) -> void:
+	collapsed = value
+	panel.visible = not value
+	collapse.text = "▲" if value else "▼"
+	collapse.tooltip_text = "Show chat" if value else "Hide chat"
+	if value:
+		entry.release_focus()
+	elif pending_whisper and is_node_ready():
+		_all()
+	unread.visible = pending_whisper
+	_layout()
+
+func _all() -> void:
+	feed = "all"
+	_style()
+	show_history()
+
+func _link(meta: Variant) -> void:
+	if meta.has("user"):
+		recipient = meta.user
+		account_address = true
+		_choose("whisper",true)
+	else:
+		_choose(meta.channel,true)
 
 func show_history() -> void:
+	log_view.clear()
+	if panel.visible and feed in ["all","whisper"]:
+		pending_whisper = false
+		unread.hide()
+	_print({"channel":"system","text":"All channels, including whispers, are logged by the server."})
 	for item in history:
 		_print(item)
 
 func _layout() -> void:
 	var size := get_viewport().get_visible_rect().size
-	var width := clampf(size.x*.31,320,460)
+	var width := clampf(size.x*.31,375,460)
 	var bottom := 102 if size.x*.5-width < 260 else 16
 	panel.size = Vector2(width,clampf(size.y*.24,156,244))
 	panel.position = Vector2(14,size.y-panel.size.y-bottom)
+	collapse.position = Vector2(14 if collapsed else panel.position.x+panel.size.x+4,size.y-bottom-collapse.size.y)
 
 func _toggle(event: InputEvent, key: String) -> void:
 	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_RIGHT:
@@ -81,13 +137,19 @@ func _toggle(event: InputEvent, key: String) -> void:
 func _style() -> void:
 	for key in tabs:
 		var tab: Button = tabs[key]
-		tab.text = ("× " if muted.has(key) else "› " if channel==key else "")+("Global" if key=="world" else key.capitalize())
-		tab.add_theme_color_override("font_color",Color.GRAY if muted.has(key) else COLORS[key])
+		tab.text = ("× " if muted.has(key) else "› " if feed==key else "")+("Global" if key=="world" else key.capitalize())
+		tab.add_theme_color_override("font_color",Color.GRAY if muted.has(key) else COLORS.get(key,Color("ffe2aa")))
 	entry.add_theme_color_override("font_color",COLORS[channel])
-	entry.placeholder_text = bindings.label(KEY_ENTER)+" to chat  ·  /"+channel
+	entry.placeholder_text = bindings.label(KEY_ENTER)+" to chat  ·  /"+("global" if channel=="world" else channel)
 
-func _choose(key: String, focus: bool) -> void:
+func _choose(key: String, focus: bool, keep_feed := false) -> void:
+	if focus and collapsed:
+		_collapse(false)
+	if not keep_feed:
+		feed = key
 	channel = key
+	if not keep_feed:
+		show_history()
 	entry.text = ("@" if account_address else "")+recipient+(" " if recipient else "") if key=="whisper" else ""
 	_style()
 	if focus:
@@ -98,7 +160,7 @@ func target(id: int) -> void:
 	if handles.has(id):
 		account_address = true
 		recipient = handles[id]
-		_choose("whisper",false)
+		_choose("whisper",false,feed=="all")
 
 func _input(event: InputEvent) -> void:
 	if not visible or not net.self_id:
@@ -115,8 +177,7 @@ func _input(event: InputEvent) -> void:
 	if get_tree().has_group("rpg_modal") or get_viewport().gui_get_focus_owner() is LineEdit:
 		return
 	if event.keycode in [bindings.key(KEY_ENTER),bindings.key(KEY_KP_ENTER),bindings.key(KEY_SLASH)]:
-		_choose("local",false)
-		entry.grab_focus()
+		_choose(channel,true,true)
 		if event.keycode == bindings.key(KEY_SLASH):
 			entry.text = "/"
 		entry.caret_column = entry.text.length()
@@ -136,6 +197,10 @@ func _submit(line: String) -> void:
 		if key=="global": key="world"
 		if key == "wisper":
 			key = "whisper"
+		if key=="all":
+			_all()
+			_choose(channel,true,true)
+			return
 		if not tabs.has(key):
 			notice("Use /local, /global, /party, /leaveparty, /trade or /whisper name")
 			return
@@ -163,7 +228,7 @@ func _submit(line: String) -> void:
 		if not net._send(0x0601,(key+" "+prefix+text).to_utf8_buffer()):
 			notice("Disconnected. Message not sent.")
 			return
-	_choose(key,false)
+	_choose(key,false,feed=="all" or feed==key)
 	entry.release_focus()
 
 func notice(text: String) -> void:
@@ -171,9 +236,13 @@ func notice(text: String) -> void:
 
 func receive(item: Dictionary) -> void:
 	history.append(item)
+	if item.channel=="whisper" and int(item.id)!=net.self_id and (collapsed or feed not in ["all","whisper"]):
+		pending_whisper = true
+		unread.show()
 	if history.size()>150:
-		history.pop_front()
-		log_view.remove_paragraph(0)
+		var old: Dictionary = history.pop_front()
+		if _included(old):
+			log_view.remove_paragraph(1)
 	_print(item)
 	if item.channel=="local":
 		var id := int(item.id)
@@ -181,14 +250,28 @@ func receive(item: Dictionary) -> void:
 		if is_instance_valid(actor):
 			_bubble(actor,item.text)
 
+func _included(item: Dictionary) -> bool:
+	return feed=="all" or item.channel in [feed,"system"]
+
 func _print(item: Dictionary) -> void:
+	if not _included(item):
+		return
 	var prefix: String = "Global" if item.channel=="world" else item.channel.capitalize()
-	if item.channel=="whisper":
-		prefix = "To @"+item.recipient if int(item.id)==net.self_id else "From @"+item.sender
-	elif item.channel!="system":
-		prefix += " @"+item.sender
+	var outgoing: bool = item.channel=="whisper" and int(item.id)==net.self_id
 	log_view.push_color(COLORS[item.channel])
-	log_view.add_text("["+prefix+"] "+item.text+"\n")
+	if item.channel=="system":
+		log_view.add_text("[System]")
+	else:
+		var who: String = item.recipient if outgoing else item.sender
+		log_view.push_meta({"user":who} if item.channel=="whisper" else {"channel":item.channel},RichTextLabel.META_UNDERLINE_ON_HOVER)
+		log_view.add_text("["+prefix+"]")
+		log_view.pop()
+		if outgoing or int(item.id)!=net.self_id:
+			log_view.push_meta({"user":who},RichTextLabel.META_UNDERLINE_ON_HOVER)
+		log_view.add_text("["+who+"]")
+		if outgoing or int(item.id)!=net.self_id:
+			log_view.pop()
+	log_view.add_text((": → " if outgoing else ": ")+item.text+"\n")
 	log_view.pop()
 
 func _bubble(actor: Node3D, text: String) -> void:

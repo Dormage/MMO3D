@@ -1,6 +1,7 @@
 package com.example.mmo.game.navigation;
 
 import java.util.*;
+import java.util.function.Predicate;
 import com.example.mmo.game.navigation.NavigationMap.Point;
 
 /** Adapted from the MMO server's octile A*. One reusable workspace per game loop.
@@ -40,6 +41,11 @@ public final class MovementPathfinder {
     }
 
     public List<Point> findPath(int start,int destination,int budget) {
+        return findPath(start,destination,budget,null,null);
+    }
+
+    public List<Point> findPath(int start,int destination,int budget,
+                                Predicate<Point> blocked,Predicate<Point> inRange) {
         if (start<0 || destination<0 || start>=map.size() || destination>=map.size() || budget<1)
             return List.of();
         if (++generation==0) {
@@ -55,7 +61,7 @@ public final class MovementPathfinder {
             Node node=open.remove();
             int id=node.id();
             if (cost[id]!=node.cost()) continue;
-            if (id==destination) {
+            if (id==destination || (id!=start && inRange!=null && inRange.test(map.point(id)))) {
                 List<Point> path=new ArrayList<>();
                 for (int i=id; i>=0; i=previous[i]) path.add(map.point(i));
                 Collections.reverse(path);
@@ -66,6 +72,7 @@ public final class MovementPathfinder {
                 if (next<0) continue;
                 int candidate=cost[id]+(d<4 ? 10 : 14);
                 if (seen[next]==generation && cost[next]<=candidate) continue;
+                if(blocked!=null && blocked.test(map.point(next))) continue;
                 seen[next]=generation;
                 cost[next]=candidate;
                 previous[next]=id;

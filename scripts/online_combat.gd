@@ -223,6 +223,9 @@ func _apply_frame(net: Node, frame: Dictionary) -> void:
 		var focus: int = me.target if me.target else frame.get("inspected",0)
 		if focus:
 			selected = _victim(net,focus)
+			if selected is PopulationActor and not selected.targetable():
+				selected = null
+				target = null
 		elif is_instance_valid(selected) and (selected is PopulationActor or selected.has_meta("peer_id")):
 			selected = null
 	if frame.message != "":
@@ -245,6 +248,8 @@ func _apply_frame(net: Node, frame: Dictionary) -> void:
 			hero.revive_at(hero.global_position)
 	for id in net.monsters.actors:
 		var enemy: PopulationActor = net.monsters.actors[id]
+		if enemy._dead:
+			continue
 		var status: Dictionary = frame.monsters.get(str(id),{})
 		if enemy.species in ["kharoz","veyl","vorrakh"] and enemy.strike:
 			var key := "blood_contract" if enemy.species=="veyl" else "sun_seal"
@@ -344,11 +349,11 @@ func _event(net: Node, ev: Array) -> void:
 			hud.number(victim.global_position+Vector3.UP*2,amount,victim==player)
 		return
 	if kind == "death" and enemy:
-		enemy._dead = true
-		enemy.health = 0
-		enemy.collision_layer = 0
-		enemy.combat_pose("die",0)
-		enemy.get_tree().create_timer(2.5).timeout.connect(enemy.queue_free)
+		if selected == enemy:
+			selected = null
+		if target == enemy:
+			target = null
+		enemy.kill(net,last_frame.tick)
 		if actor == player:
 			hud.notify(enemy.display_name+" defeated  ·  L to collect loot")
 		return

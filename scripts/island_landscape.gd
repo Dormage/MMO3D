@@ -60,11 +60,39 @@ static func _grade(a: Array, xf: Transform3D) -> void:
 	var inv := xf.affine_inverse()
 	for i in vs.size():
 		var p := xf*vs[i]
-		# Two grassy eastern mesas rose two metres in a single impassable lip.
-		# Grade both the rendered surface and its collision, including the shoulders.
-		if absf(p.x-21.0)<4.0 and ((p.z>=12 and p.z<=21) or (p.z<=-19 and p.z>=-28)):
-			var sign_z := signf(p.z)
-			var run := p.z-13 if sign_z>0 else -p.z-20
+		# Match the two six-tread runs and the diagonal garden roads.
+		# Each grade feeds rendering, collision and the navigation bake.
+		if p.x>14 and p.x<45 and p.z>10 and p.z<45:
+			var grade := 0.0
+			var weight_x := 0.0
+			var normal_x := Vector3.UP
+			if p.z < 21:
+				weight_x = 1.0-smoothstep(1.55,3.0,absf(p.x-26.26))
+				grade = (p.z-14.15)/3.65
+				normal_x = Vector3(0,1,-2./3.65)
+			elif p.z > 28:
+				if p.x > 30:
+					grade = (41.-p.z-.35*(p.x-37.))/5.
+					weight_x = 1.-smoothstep(2.4,4.,absf(p.x-p.z+1.5))
+					normal_x = Vector3(.14,1,.4)
+				elif p.x < 23.8:
+					grade = (p.x-17.5)/5.
+					weight_x = 1.-smoothstep(1.9,3.6,absf(p.z-p.x-13.))
+					normal_x = Vector3(-.4,1,0)
+				else:
+					grade = (39.75-p.z)/3.7
+					weight_x = 1.-smoothstep(1.45,2.7,absf(p.x-25.5))
+					normal_x = Vector3(0,1,2./3.7)
+			if weight_x>0:
+				p.y = lerpf(p.y,2.*clampf(grade,0,1),weight_x)
+				vs[i] = inv*p
+				if grade<=0 or grade>=1:
+					normal_x = Vector3.UP
+				normals[i] = normals[i].lerp((xf.basis.transposed()*normal_x).normalized(),weight_x).normalized()
+			continue
+		if absf(p.x-21.0)<4.0 and p.z<=-19 and p.z>=-28:
+			var sign_z := -1.0
+			var run := -p.z-20
 			var slope := clampf(run/7.0,0,1)
 			var blend := 1.0-smoothstep(1.9,4.0,absf(p.x-21.0))
 			p.y = lerpf(p.y,2.0*slope,blend)
@@ -119,6 +147,16 @@ static func condition(root: Node3D) -> void:
 			if "bridge_" in key or "path_dirt" in key or "m_foam" in key:
 				continue
 			var a := mi.mesh.surface_get_arrays(s)
+			# The south landing was a 34 cm high block across the top tread.
+			if mi.name == &"SM_Town_Props" and key.begins_with("m_prop_stone."):
+				var slab: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+				var local := mi.global_transform.affine_inverse()
+				for j in slab.size():
+					var world := mi.global_transform*slab[j]
+					if absf(world.x-25.5)<1.8 and absf(world.z-35.24)<.86:
+						world.y -= .32
+						slab[j] = local*world
+				a[Mesh.ARRAY_VERTEX] = slab
 			if "m_crystal." in key:
 				mat = ShaderMaterial.new()
 				mat.resource_name = "SkyCrystal"

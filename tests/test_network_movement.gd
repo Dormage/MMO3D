@@ -56,9 +56,15 @@ func run() -> void:
 	observer.start(other, server_url(), root.get_node("RegionState").current_id())
 	if not await register(observer):
 		return fail("Secondary account failed")
-	await create_timer(0.6).timeout
+	for i in 300:
+		if observer.peers.has(client.self_id) and client.peers.has(observer.self_id):
+			break
+		await physics_frame
 	if not observer.peers.has(client.self_id) or not client.peers.has(observer.self_id):
 		return fail("Players missing from region")
+	if "--redirects" in OS.get_cmdline_user_args():
+		await redirects(game,client,observer)
+		return
 	var bag: Node = root.get_node("RegionState").inventory
 	if bag.local != null or bag.snapshot.rev != 0:
 		return fail("Missing server inventory")
@@ -147,3 +153,62 @@ func server_url() -> String:
 		if arg.begins_with("--server="):
 			return arg.trim_prefix("--server=")
 	return "ws://127.0.0.1:8088"
+
+# Use the town fixture with the latency relay. Several clicks are in flight at once.
+func redirects(game: Node, client: Node, observer: Node) -> void:
+	var start: Vector3 = game.player.global_position
+	var east := Vector3(3.25,-.002,6.25)
+	var replies := []
+	client.route_received.connect(func(seq, path): replies.append([seq,path]))
+	for i in 6:
+		var goal := east if i%2==0 else start
+		var request: Dictionary = game.attempt_click(game.camera.unproject_position(goal))
+		if not request.found:
+			return fail("Could not click "+str(request))
+		var seq: int = client.pending_move
+		for j in 180:
+			await physics_frame
+			if game._route_active:
+				break
+		if not game._route_active or replies.back()[0]!=seq or game._route_path[-1].distance_to(goal)>.4:
+			return fail("Wrong route for "+str([goal,request.point,seq,replies.size(),client.rejected]))
+		await create_timer(.2).timeout
+	var before: int = client.sequence
+	for destination in [east,east+Vector3.BACK]:
+		var click := InputEventMouseButton.new()
+		click.button_index = MOUSE_BUTTON_LEFT
+		click.pressed = true
+		click.position = game.camera.unproject_position(destination)
+		game._handle_left_click(click)
+		game._handle_left_click(click)
+	if client.sequence != before+2:
+		return fail("Two distinct same-frame clicks must each send exactly one request")
+	for i in 15:
+		var goal := east if i%2==0 else start
+		if not game.attempt_click(game.camera.unproject_position(goal)).found:
+			return fail("Burst click failed")
+		await create_timer(.025).timeout
+	for i in 360:
+		await physics_frame
+		if game._route_active and game._route_path[-1].distance_to(east)>.4:
+			return fail("Stale response overwrote latest route")
+		if not game.player.is_path_active() and game.player.global_position.distance_to(east)<.4:
+			break
+	await create_timer(.6).timeout
+	var remote: Vector3 = observer.peers[client.self_id].global_position
+	if remote.distance_to(east)>.4 or game.player.global_position.distance_to(east)>.4:
+		return fail("Players disagree after burst "+str([remote,game.player.global_position]))
+	game.attempt_click(game.camera.unproject_position(start))
+	await create_timer(.27).timeout
+	if not game.player.walking_route():
+		return fail("Missing route before blocked click")
+	game.player.move_to(Vector3(10000,0,10000),true)
+	await create_timer(.9).timeout
+	if game.player.walking_route() or game._route_active or not client.rejected:
+		return fail("Old route survived rejected redirect")
+	print("PASS 23 redirects, latest goal, observer and rejection")
+	observer.socket.close()
+	client.socket.close()
+	unload_current_scene()
+	await create_timer(.4).timeout
+	root.get_node("GameAudio").shutdown(0)

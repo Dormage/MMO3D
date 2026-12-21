@@ -100,6 +100,19 @@ public final class GatheringTest {
             var slot=snapshot.slots.entrySet().stream().filter(e->e.getValue().key().equals("pickaxe")).findFirst().orElseThrow();
             bag.request(InventoryService.JSON.toJson(Map.of("action","equip","src",slot.getKey(),
                 "uid",slot.getValue().uid(),"rev",snapshot.rev)));
+            var start=maps.get("island").reachableGround().stream()
+                .filter(p->Battle.distance(p,node.point())>4 && Battle.distance(p,node.point())<8)
+                .findFirst().orElseThrow();
+            world.despawn(id);
+            world.restore(id,"island",new MovementState.Location(start,start,0));
+            check(world.move(id,maps.get("island").spawn().horizontal(),0)==World.Result.ACCEPTED,"manual walk");
+            check(!world.chase(id,node.point(),0),"automatic pursuit must respect manual walking");
+            field.request(b,h,handle);
+            check(h.work==node && world.snapshot(id).owner()==MovementOwner.COMBAT_CHASE,"manual gather redirects");
+            b.cancel(h);
+            check(!world.snapshot(id).moving(),"cancel resource approach");
+            world.despawn(id);
+            world.restore(id,"island",new MovementState.Location(node.point(),node.point(),0));
             field.request(b,h,handle);
             b.step(1);
             check(node.worker==id && node.contact==73,"T1 swing");

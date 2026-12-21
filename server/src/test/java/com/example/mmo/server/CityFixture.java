@@ -22,11 +22,14 @@ public final class CityFixture {
         var file=Files.createTempDirectory("cities-").resolve("test.sqlite");
         var store=new PlayerStore(file);
         boolean auction=args.length>2 && args[2].equals("--auction");
+        boolean routes=args.length>2 && args[2].equals("--routes");
+        var walkers=new ArrayList<Integer>();
         boolean targeting=args.length>2 && args[2].equals("--targeting");
         if(auction) System.out.println("DB "+file);
         var regions=args.length>1 ? List.of(args[1]) : List.of("town","ruins2");
         for(String city:regions) for(int i=0;i<(auction?3:2);i++) {
             int id=store.list(store.authenticate(city+i,"arena_test",true)).getFirst().id();
+            walkers.add(id);
             var map=maps.get(city);
             if(auction) {
                 var point=map.point(map.nearest(map.services().get(104),2300,400));
@@ -54,6 +57,29 @@ public final class CityFixture {
         loop.addTickListener(new TickListener(){
             long clear;
             public void onTick(long tick){
+                if(routes) {
+                    // Stage the pair between crossings in this isolated fixture only.
+                    var request=Path.of("stage");
+                    if(tick%5==0 && Files.exists(request)) {
+                        try {
+                            var xyz=Files.readString(request).trim().split(",");
+                            var point=new NavigationMap.Point(Integer.parseInt(xyz[0]),Integer.parseInt(xyz[2]),Integer.parseInt(xyz[1]));
+                            if(maps.get(args[1]).surface(point,0)<0) throw new IllegalArgumentException("Invalid stage");
+                            for(int id:walkers) {
+                                world.despawn(id);
+                                world.restore(id,args[1],new MovementState.Location(point,point,0));
+                            }
+                            Files.delete(request);
+                        } catch(java.io.IOException e) { throw new java.io.UncheckedIOException(e); }
+                    }
+                    if(tick%5==0) for(int id:walkers) {
+                        var actor=world.snapshot(id);
+                        if(actor==null) continue;
+                        var pos=actor.position();
+                        System.out.println("POS "+tick+" "+id+" "+pos.x()+" "+pos.height()+" "+pos.y());
+                    }
+                    return;
+                }
                 if(targeting && clear==0 && Files.exists(Path.of("clear-target"))) clear=tick;
                 if(!targeting && !auction && clear==0 && dispatcher.dashboardPlayers().size()==2*regions.size()) clear=tick+500;
                 if(clear!=tick)return;

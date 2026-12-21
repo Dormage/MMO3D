@@ -26,7 +26,7 @@ for axis in [0,2]:
 
 rng=random.Random(310)
 U=rng.uniform
-homes=[(-83,-77,4),(-104,-63,3),(-82,-6,0),(-83,54,3),(30,88,2),(82,64,5),(100,48,4),(86,-71,7),(14,-94,4)]
+homes=[(-83,-77,4),(-104,-63,3),(-96,-9,0),(-83,54,3),(30,88,2),(82,64,5),(100,48,4),(86,-71,7),(14,-94,4)]
 def smooth(x):
     t=min(1,max(0,x))
     return t*t*(3-2*t)
@@ -87,16 +87,16 @@ x,y,z=np.asarray(verts).T
 distance=np.full(len(x),1e6)
 for path in [
     [(-84,-29),(-84,-53),(-83,-66),(-104,-52),(-112,-86),(-82,-101),(-41,-85),(14,-83),(52,-98),(86,-60)],
-    [(-84,-15),(-82,5),(-84,2)], [(-84,16),(-86,36),(-83,65),(-58,78),(-25,88),(-9.5,88)],
+    [(-84,-15),(-84,2)], [(-96,-1),(-91,-1),(-84,1)], [(-84,16),(-86,36),(-83,65),(-58,78),(-25,88),(-9.5,88)],
     [(4.5,88),(30,99),(53,86),(82,75),(100,59),(85,27),(87,0),(98,-30),(86,-60)],
-    [(-48,-4),(-67,-1),(-82,5)],[(0,-48),(1,-67),(14,-83)],
+    [(-48,-4),(-67,-1),(-84,1)],[(0,-48),(1,-67),(14,-83)],
     [(48,0),(69,6),(87,0)],[(17,48),(19,71),(30,99)],
     [(-31,48),(-40,63),(-58,78)], [(-48,30),(-64,47),(-83,65)]]:
     for (a,b),(c,d) in zip(path,path[1:]):
         s=np.clip(((x-a)*(c-a)+(z-b)*(d-b))/((c-a)**2+(d-b)**2),0,1)
         distance=np.minimum(distance,np.hypot(x-a-s*(c-a),z-b-s*(d-b)))
 for a,b,h in homes:
-    distance=np.minimum(distance,np.hypot(x-a,np.clip(z-b,3,11)-(z-b)))
+    distance=np.minimum(distance,np.hypot(x-a,np.clip(z-b,3,8 if a==-96 else 11)-(z-b)))
 loam=bpy.data.meshes['PinesLoam']
 uv=loam.uv_layers.new()
 shore=np.array([water(a,b) for a,b in zip(x,z)])
@@ -158,11 +158,16 @@ def fence(x,z,u,v,base=hill):
 def existing(x,z):
     d=np.square(vs[:,0]-x)+np.square(vs[:,2]-z)
     return float(vs[d.argmin(),1])
-for z in (-36,28):
+for z in (-36,):
     for x in (18,42):
         fence(x,z-5,x,z+6,existing)
     fence(18,z+6,23,z+6,existing)
     fence(38,z+6,42,z+6,existing)
+
+# Stop at the level garden edge, leaving both stairs and paths open.
+fence(21,23,21,30,existing)
+fence(42,23,42,33,existing)
+fence(39,33,42,33,existing)
 
 for index,(x,z,y) in enumerate(homes):
     tile=['963f34','395477','436457'][index%3]

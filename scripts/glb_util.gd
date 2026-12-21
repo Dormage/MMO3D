@@ -32,6 +32,11 @@ static func instantiate(path: String) -> Node:
 ## keep serving the previous geometry.  For files that must always match what is
 ## on disk, use this instead of instantiate().
 static func instantiate_raw(path: String) -> Node:
+	# Exported builds contain the imported scene but not necessarily the raw
+	# .glb.  Keep the raw path for editor/development loads, and use the
+	# imported scene as the fallback in a packaged build.
+	if not FileAccess.file_exists(path):
+		return instantiate(path)
 	var doc := GLTFDocument.new()
 	var state := GLTFState.new()
 	var err := doc.append_from_file(path, state)

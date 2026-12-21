@@ -53,6 +53,9 @@ public final class MovementState {
     public int getSpeedMilliTilesPerSecond() { return owner==MovementOwner.FORCED ? speedMilliTilesPerSecond*10 : speedMilliTilesPerSecond*speedPercent/100; }
     public List<Point> snapshotWorldWaypoints() { return List.copyOf(waypoints); }
 
+    Point nextStep() { return waypoints.peekFirst(); }
+    Point goal() { return waypoints.peekLast(); }
+
     Point anchor() {
         return toward != null && progress * 2 >= edgeLength() ? toward : from;
     }

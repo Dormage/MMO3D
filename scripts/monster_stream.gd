@@ -25,7 +25,7 @@ func receive(stream: StreamPeerBuffer) -> bool:
 		frames.pop_front()
 	return stream.get_available_bytes() == 0
 
-func render(game: Node, clock: float, delta: float) -> void:
+func render(game: Node, clock: float, delta: float, pending: Array = []) -> void:
 	if hidden:
 		return
 	if roster.is_empty():
@@ -41,7 +41,16 @@ func render(game: Node, clock: float, delta: float) -> void:
 	var weight := clampf((time-a.tick)/maxf(1,b.tick-a.tick),0,1)
 	for id in actors.keys():
 		if not a.entries.has(id):
+			# A clock jump can consume the removal snapshot before combat runs.
+			# Keep the actor available for the queued death event in that case.
+			if not is_instance_valid(actors[id]):
+				actors.erase(id)
+				continue
 			if not actors[id]._dead:
+				if pending.any(func(frame): return frame.events.any(func(ev): return ev[0]=="death" and ev[2]==id)):
+					actors[id].health = 0
+					actors[id].collision_layer = 0
+					continue
 				actors[id].queue_free()
 			actors.erase(id)
 	for id in a.entries:

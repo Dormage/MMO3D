@@ -2,3 +2,7 @@
 .godot/
 # Local runtime/profile data
 _runtime/
+# Local Windows test builds
+build/windows/
+# Local Linux test builds
+build/linux/

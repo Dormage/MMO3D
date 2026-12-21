@@ -46,8 +46,6 @@ func _ready() -> void:
 		var voice := AudioStreamPlayer.new()
 		add_child(voice)
 		voices.append(voice)
-	get_window().focus_exited.connect(_focus.bind(false))
-	get_window().focus_entered.connect(_focus.bind(true))
 	if get_tree().auto_accept_quit:
 		get_tree().auto_accept_quit = false
 		get_window().close_requested.connect(shutdown)
@@ -88,6 +86,29 @@ func _hero_leaving(player: CharacterBody3D) -> void:
 	# game without a replacement must also release the autoload's players.
 	if not RegionState.transition_in_progress:
 		_release_streams()
+
+# A native popup temporarily owns window focus inside the application.
+func _notification(what: int) -> void:
+	if not is_node_ready() or closing:
+		return
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT:
+		_check_focus.call_deferred()
+	elif what == NOTIFICATION_APPLICATION_FOCUS_IN:
+		_focus(true)
+
+func _check_focus() -> void:
+	if closing:
+		return
+	for id in DisplayServer.get_window_list():
+		if DisplayServer.window_is_focused(id):
+			return
+	# Embedded menus can also cause a synthetic focus loss on Linux.
+	for popup in get_tree().root.get_embedded_subwindows():
+		if popup is PopupMenu and popup.visible:
+			if not popup.popup_hide.is_connected(_check_focus.call_deferred):
+				popup.popup_hide.connect(_check_focus.call_deferred,CONNECT_ONE_SHOT)
+			return
+	_focus(false)
 
 func _focus(value: bool) -> void:
 	focused = value

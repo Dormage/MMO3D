@@ -652,11 +652,14 @@ public final class InventoryService {
         int station = bench ? 102 : smith ? 107 : 101;
         require(c.station == station && (!smith || "starter_blacksmith".equals(c.shop))
                 && world.nearService(id,station), "Visit the correct station.");
+        boolean dealer = station == 101 && atMarket();
+        require(!dealer || c.action.equals("sell"),"The Black Market only buys gear.");
         if (c.action.equals("sell")) {
             var item = owned(d.slots,c);
             require(!item.key.equals("venom_extractor"), "Jernej needs this extractor.");
             require(numbered(c.src,BAG),"Choose a bag slot.");
-            if(!smith && atMarket() && item.instanceId!=null) {
+            require(!dealer || !slot(item).isEmpty(),"The Black Market only buys gear.");
+            if(dealer && item.instanceId!=null) {
                 require(item.count==1 && c.price>0,"Refresh the Black Market offer.");
                 auditReason="black_market_sale";
                 c.sale=new BlackMarket.Sale(marketType(item),item.instanceId,c.price);

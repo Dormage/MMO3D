@@ -1,5 +1,5 @@
 shader_type spatial;
-render_mode unshaded, fog_disabled, shadows_disabled, cull_disabled, depth_draw_never, depth_test_disabled;
+render_mode unshaded, fog_disabled, shadows_disabled, cull_disabled, depth_draw_never;
 
 #include "res://shaders/depth_compat.gdshaderinc"
 
@@ -10,11 +10,14 @@ uniform vec2 extent;
 uniform float cut_depth;
 uniform float strength;
 uniform bool wide;
-uniform bool batch;
 
 void vertex() {
-	vec2 uv = center + (UV - 0.5) * extent;
-	POSITION = vec4(uv.x*2.0-1.0, uv.y*2.0-1.0, 1.0, 1.0);
+	if (wide) {
+		POSITION = PROJECTION_MATRIX * MODELVIEW_MATRIX * vec4(VERTEX, 1.0);
+	} else {
+		vec2 uv = center + (UV - 0.5) * extent;
+		POSITION = vec4(uv*2.0-1.0, 1.0, 1.0);
+	}
 }
 
 void fragment() {
@@ -24,8 +27,8 @@ void fragment() {
 	float radius = length(UV*2.0-1.0);
 	float mask = (1.0-smoothstep(.43,.98,radius))*smoothstep(.0,.48,ahead);
 	if (wide) {
-		mask = batch ? smoothstep(-.05,.05,ahead) : 1.0;
+		mask = smoothstep(-.05,.05,ahead);
 	}
-	ALBEDO = texture(revealed,UV).rgb;
+	ALBEDO = texture(revealed,wide ? SCREEN_UV : UV).rgb;
 	ALPHA = strength * mask;
 }

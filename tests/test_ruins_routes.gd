@@ -52,6 +52,28 @@ func run() -> void:
 				game.player.cancel_path()
 				game.debug_teleport(spawn)
 				break
+	# A route around the ravine can also reach the far bank. Require the
+	# controller to cross the raised crown in each direction.
+	var banks := [Vector3(9.75,2.14,-96.25),Vector3(14.75,.87,-82.25)]
+	for side in 2:
+		game.player.cancel_path()
+		game.debug_teleport(banks[side]+Vector3.UP*.08)
+		for i in 8:
+			await physics_frame
+		var goal: Vector3 = banks[1-side]
+		var path: PackedVector3Array = game.nav.path(game.player.global_position,goal)
+		var crossed := false
+		if game.player.move_along(path):
+			for i in 600:
+				await physics_frame
+				var feet: Vector3 = game.player.global_position
+				if absf(feet.z+92.32)<.5 and absf(feet.x-11.74)<1.65 and feet.y>3.25:
+					crossed = true
+				if not game.player.is_path_active():
+					break
+		print("RUINS_BRIDGE side=",side," crown=",crossed," end=",game.player.global_position)
+		if not crossed or game.player.global_position.distance_to(goal)>.55:
+			failures+=1
 	print("RUINS_DONE failures=",failures)
 	root.get_node("GameAudio").music.stop()
 	game.queue_free()

@@ -54,6 +54,59 @@ const STRIDE_GRACE := 0.14
 var _stride_left := 0.0
 var _stuck := 0.0
 var _dead := false
+var _death_surfaces := []
+var _death_motion: Tween
+
+func targetable() -> bool:
+	return not _dead and health > 0 and not is_queued_for_deletion() and is_visible_in_tree()
+
+# Compatibility rendering needs real alpha materials. Never mutate a shared GLB.
+func _fade_death(seconds: float) -> Tween:
+	if not _model:
+		return null
+	var fade := create_tween().set_parallel()
+	for part in _model.find_children("*","MeshInstance3D",true,false):
+		if not part.mesh:
+			continue
+		var overrides := []
+		var materials := []
+		for i in part.mesh.get_surface_count():
+			overrides.append(part.get_surface_override_material(i))
+			materials.append(part.get_active_material(i))
+		_death_surfaces.append([part,part.material_override,part.material_overlay,part.cast_shadow,overrides])
+		part.material_override = null
+		part.material_overlay = null
+		part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		for i in materials.size():
+			var source = materials[i]
+			var mat: BaseMaterial3D
+			if source is BaseMaterial3D:
+				mat = source.duplicate()
+			else:
+				mat = StandardMaterial3D.new()
+				mat.albedo_color = Color("8492a8")
+			mat.next_pass = null
+			mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+			mat.albedo_color.a *= .53
+			part.set_surface_override_material(i,mat)
+			fade.tween_property(mat,"albedo_color:a",0.,seconds*.75).set_delay(seconds*.25)
+	if _death_surfaces.is_empty():
+		fade.kill()
+		return null
+	return fade
+
+func _restore_surfaces() -> void:
+	for saved in _death_surfaces:
+		var part = saved[0]
+		if not is_instance_valid(part):
+			continue
+		part.material_override = saved[1]
+		part.material_overlay = saved[2]
+		part.cast_shadow = saved[3]
+		for i in saved[4].size():
+			part.set_surface_override_material(i,saved[4][i])
+	_death_surfaces.clear()
+
 var engaged := false
 var species := ""
 var attack_damage := 48
@@ -159,12 +212,13 @@ func _build_body() -> void:
 	shape.shape = capsule
 	if _island:
 		_obstacle_check.shape = capsule
-		_obstacle_check.collision_mask = 2
+		_obstacle_check.collision_mask = 2 | 4
+		_obstacle_check.exclude = [get_rid()]
 		_obstacle_check.margin = CLEARANCE
 	shape.position.y = capsule.height * 0.5
 	add_child(shape)
 	collision_layer = 4
-	collision_mask = ground_mask | 2
+	collision_mask = ground_mask | 2 | (4 if _island else 0)
 	floor_max_angle = deg_to_rad(55.0)
 	floor_snap_length = 0.9
 
@@ -671,6 +725,7 @@ func combat_pose(role: String, duration: float, sampled := false) -> void:
 		if role == "die":
 			dragon_fx.stop_raid()
 			var fade := _model.create_tween()
+			_death_motion = fade
 			fade.set_parallel().set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 			fade.tween_property(_model,"rotation:z",1.3,1.2)
 			fade.tween_property(_model,"position:y",-model_height,2.4)
@@ -713,7 +768,7 @@ func disengage() -> void:
 		_play_idle()
 
 
-func kill() -> void:
+func kill(net: Node = null, tick := 0) -> void:
 	if _dead:
 		return
 	_dead = true
@@ -721,10 +776,42 @@ func kill() -> void:
 	engaged = false
 	velocity = Vector3.ZERO
 	collision_layer = 0
-	combat_pose("die", 0.0)
+	combat_pose("die", 0.0, net != null)
 	var linger := 2.45 if species in ["eclipse_seraph","kharoz","veyl","vorrakh","vesperion"] else 1.35
-	await get_tree().create_timer(linger).timeout
+	if is_in_group("server_monsters"):
+		linger = 2.5
+	var fade := _fade_death(linger)
+	if net:
+		set_meta("death_tick",tick)
+		# Advance both pose and opacity on snapshot time, including catch-up after stalls.
+		var tracks: Array[Tween] = []
+		for track in [fade, _death_motion]:
+			if track and track.is_valid():
+				track.pause()
+				tracks.append(track)
+		var elapsed := 0.0
+		while is_instance_valid(net) and is_inside_tree():
+			var age := clampf((net.clock - tick) * .01, elapsed, linger)
+			if age > elapsed:
+				for track in tracks:
+					if track.is_valid():
+						track.custom_step(age - elapsed)
+				if _player and not _clips.get("die", "").is_empty() and not dragon_fx:
+					_player.seek(minf(age, _player.current_animation_length), true)
+				elapsed = age
+			if elapsed >= linger:
+				break
+			await get_tree().physics_frame
+		for track in tracks:
+			if track.is_valid():
+				track.kill()
+	else:
+		await get_tree().create_timer(linger).timeout
+	if is_in_group("server_monsters"):
+		queue_free()
+		return
 	hide()
+	_restore_surfaces()
 	await get_tree().create_timer(respawn_seconds - linger).timeout
 	if spawn_pool.size()>1:
 		var available := spawn_pool.duplicate()

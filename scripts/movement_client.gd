@@ -1,6 +1,8 @@
 extends Node
 ## Binary Java MMO packets. Positions are signed millimetres, time is in 10 ms ticks.
 const ENTER := 0x0002
+signal route_received(sequence_id: int, path: PackedVector3Array)
+const MOVE_PLAN := 0x8105
 const MOVE := 0x0101
 const STOP := 0x0102
 const SNAPSHOT := 0x8101
@@ -29,6 +31,7 @@ var sequence := 0
 var ack := 0
 var rejected := false
 var moving := false
+var pending_move := -1
 var clock := -1.0
 var lobby: Control
 var busy := false
@@ -131,6 +134,8 @@ func start(actor: CharacterBody3D, url: String, region: String) -> void:
 			chat.net = self
 			chat.history = state.pending_online.get("chat_history",[])
 			chat.muted = state.pending_online.get("chat_muted",{})
+			for key in state.pending_online.get("chat_options",{}):
+				chat.set(key,state.pending_online.chat_options[key])
 			chat.hide()
 			add_child(chat)
 			arena = preload("res://scripts/arena.gd").new()
@@ -180,6 +185,7 @@ func connect_server(address: String) -> void:
 	endpoint = url
 	last_packet = Time.get_ticks_msec()
 	sequence = 0
+	pending_move = -1
 	ack = 0
 	status.text = ""
 	lobby.notice.text = "Connecting to %s…" % url.trim_prefix("ws://")
@@ -343,6 +349,9 @@ func _zone(seq: int, stream: StreamPeerBuffer) -> bool:
 	if chat:
 		state.pending_online.chat_history = chat.history
 		state.pending_online.chat_muted = chat.muted
+		state.pending_online.chat_options = {"channel":chat.channel,"feed":chat.feed,
+			"recipient":chat.recipient,"account_address":chat.account_address,
+			"collapsed":chat.collapsed,"pending_whisper":chat.pending_whisper}
 	transferring = state.reload_game_scene()
 	if not transferring:
 		state.pending_online = {}
@@ -466,20 +475,24 @@ func combat_intent(slot: int, victim: Variant = null) -> void:
 			skill_sequence = sequence
 			player.consume_walk_input()
 
-func move_to(goal: Vector3) -> bool:
+func move_to(goal: Vector3, terrain_click := false) -> bool:
 	if self_id == 0 or not goal.is_finite():
 		return false
 	var body := StreamPeerBuffer.new()
 	body.big_endian = true
 	body.put_32(roundi(goal.x * 1000))
 	body.put_32(roundi(goal.z * 1000))
+	if terrain_click:
+		body.put_32(roundi(goal.y * 1000))
 	if not _send(MOVE, body.data_array):
 		return false
+	pending_move = sequence
 	player._move_heading = (goal-player.global_position).slide(Vector3.UP).normalized()
 	steering = false
 	return true
 
 func stop() -> void:
+	pending_move = -1
 	steering = false
 	if self_id != 0:
 		_send(STOP)
@@ -507,6 +520,16 @@ func _receive(bytes: PackedByteArray) -> bool:
 	var kind := stream.get_u16()
 	if stream.get_u16() != _checksum(bytes.slice(8), kind, seq):
 		return false
+	if kind == MOVE_PLAN:
+		if stream.get_available_bytes()<1 or (stream.get_available_bytes()-1)%12!=0:
+			return false
+		var accepted := stream.get_u8()!=0
+		if seq == pending_move:
+			var route := PackedVector3Array([player.global_position])
+			while stream.get_available_bytes()>0:
+				route.append(Vector3(stream.get_32(),stream.get_32(),stream.get_32())/1000.0)
+			route_received.emit(seq,route if accepted else PackedVector3Array())
+		return true
 	if kind == 0x8603:
 		if chat:
 			chat.social.receive(Port.integers(JSON.parse_string(bytes.slice(8).get_string_from_utf8())))
@@ -622,6 +645,8 @@ func _receive(bytes: PackedByteArray) -> bool:
 		chat.show_history()
 		chat.show()
 	ack = seq
+	if pending_move >= 0 and ((seq-pending_move) & 65535) < 32768:
+		pending_move = -1
 	# A rejected skill must not swallow a held walk. Ignore old replies
 	# once a newer click, key change or skill has superseded the request.
 	var skill_reply := seq == skill_sequence
@@ -657,6 +682,7 @@ func _retry(now: int) -> void:
 		combat_buffer.clear()
 		steering = false
 		moving = false
+		pending_move = -1
 		skill_sequence = -1
 		retry_at = now + 350
 	connected = false
@@ -708,7 +734,7 @@ func _physics_process(delta: float) -> void:
 	var rate := clampf(1.0 + (buffered - DELAY + 2.0) * 0.02, 0.90, 1.30 if buffered > 15 else 1.10)
 	clock = minf(clock + delta * 100.0 * rate, frames.back().tick)
 	if primary and not monsters.frames.is_empty():
-		monsters.render(get_parent(),clock,delta)
+		monsters.render(get_parent(),clock,delta,combat_frames)
 	while frames.size() > 1 and frames[1].tick <= clock:
 		frames.pop_front()
 	var a := frames[0]

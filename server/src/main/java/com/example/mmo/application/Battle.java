@@ -1343,7 +1343,7 @@ final class Battle {
         var live=new HashSet<Integer>();
         if(population!=null) for(var v:population.snapshot()) {
             var m=mobs.computeIfAbsent(v.id(),k->new Mob(v));
-            if(m.point==null) population.attackRange(m.id,m.reach);
+            if(m.point==null) population.body(m.id,m.reach,m.radius);
             m.point=v.position();
             m.target=v.target();
             live.add(v.id());

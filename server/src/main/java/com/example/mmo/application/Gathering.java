@@ -247,7 +247,7 @@ final class Gathering {
                 return;
             }
             if(n.worker!=0) { h.message="Already being gathered"; return; }
-            if(distance(battle.pos(h),n.point())>45 || (!close(h,n) && !world.chase(h.id,n.point(),battle.now))) {
+            if(distance(battle.pos(h),n.point())>45 || (!close(h,n) && !world.approachResource(h.id,n.point(),battle.now))) {
                 h.message="Resource out of reach"; return;
             }
             h.work=n;

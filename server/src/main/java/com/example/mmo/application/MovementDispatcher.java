@@ -1,6 +1,7 @@
 package com.example.mmo.application;
 
 import com.example.mmo.game.*;
+import com.example.mmo.game.navigation.NavigationMap.Point;
 import com.example.mmo.network.*;
 import com.example.mmo.protocol.*;
 import com.example.mmo.persistence.PlayerStore;
@@ -131,6 +132,28 @@ public final class MovementDispatcher implements CommandDispatcher, TickListener
 
     private void send(ClientConnection c, int seq, MessageType type, ByteBuffer data) {
         c.send(Packet.create(seq, type, Arrays.copyOf(data.array(), data.position())));
+    }
+
+    private void terrainClick(Session session, ByteBuffer data, int sequence) {
+        var map=world.map(session.region);
+        int cell=map.terrainClick(new Point(
+                data.getInt(),data.getInt(),data.getInt()));
+        long now=loop.getTickCount();
+        session.ack=sequence;
+        session.rejected=cell<0 || !battles.get(session.region).move(session.hero,map.point(cell).horizontal(),now);
+        if(session.rejected && world.snapshot(session.id).owner()==MovementOwner.MANUAL)
+            world.stop(session.id,now);
+        // Echo only to the requesting player. A later click supersedes this sequence.
+        var route=session.rejected ? List.<Point>of()
+                : world.remainingRoute(session.id);
+        int stride=1+route.size()/5400;
+        var reply=ByteBuffer.allocate(1+12*((route.size()+stride-1)/stride));
+        reply.put((byte)(session.rejected ? 0 : 1));
+        for(int i=0;i<route.size();i+=stride) {
+            var p=route.get(Math.min(i+stride,route.size())-1);
+            reply.putInt(p.x()).putInt(p.height()).putInt(p.y());
+        }
+        send(session.connection,sequence,MessageType.ENTITY_MOVE_PLAN,reply);
     }
 
     private void roster(ClientConnection c, int seq, String message) throws SQLException {
@@ -592,6 +615,9 @@ public final class MovementDispatcher implements CommandDispatcher, TickListener
                 for (var peer : sessions.values())
                     if (peer != session && peer.region.equals(session.region)) appearance(peer,session);
             }
+            return;
+        } else if (type == MessageType.MOVE_TO_REQUEST && data.remaining() == 12) {
+            terrainClick(session,data,packet.header().sequence());
             return;
         } else if (type == MessageType.MOVE_TO_REQUEST && data.remaining() == 8) {
             var goal = new WorldPosition(data.getInt(), data.getInt());

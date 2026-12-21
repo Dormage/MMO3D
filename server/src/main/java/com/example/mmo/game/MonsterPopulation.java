@@ -19,6 +19,8 @@ public final class MonsterPopulation {
         long due,think,idle,hold;
         int retaliation;
         double reach=1.4;
+        int radius=400;
+        Slot nextNearby;
         Point home;
         MovementState motion;
         boolean returning;
@@ -424,8 +426,59 @@ public final class MonsterPopulation {
         }
     }
 
-    public void attackRange(int id,double reach) {
-        for(var slot:slots) if(slot.id==id) { slot.reach=reach; return; }
+    public void body(int id,double reach,double radius) {
+        for(var slot:slots) if(slot.id==id) {
+            slot.reach=reach+radius;
+            slot.radius=(int)Math.round(1000*radius);
+            return;
+        }
+    }
+
+    // Intrusive buckets avoid per-tick allocations and all-pairs scans. Each
+    // slot is indexed at tick start, but checked against its current position.
+    private final Slot[] nearby=new Slot[1024];
+    private static final int BUCKET=8000;
+    private static int bucket(int x,int y) { return (x*73+y*151)&1023; }
+
+    private void indexBodies() {
+        Arrays.fill(nearby,null);
+        for(var s:slots) if(s.motion!=null) {
+            var p=s.motion.position();
+            int key=bucket(Math.floorDiv(p.x(),BUCKET),Math.floorDiv(p.y(),BUCKET));
+            s.nextNearby=nearby[key];
+            nearby[key]=s;
+        }
+    }
+
+    private boolean obstructed(Slot s,Point step) {
+        Point here=s.motion.position();
+        int x=Math.floorDiv(step.x(),BUCKET),y=Math.floorDiv(step.y(),BUCKET);
+        for(int i=x-1;i<=x+1;i++) for(int j=y-1;j<=y+1;j++) {
+            for(Slot other=nearby[bucket(i,j)];other!=null;other=other.nextNearby) {
+                if(other==s) continue;
+                Point p=other.motion.position();
+                long gap=s.radius+other.radius+100L;
+                // Always allow bodies already touching to move apart.
+                long next=distance(step,p);
+                if(next<gap*gap && next<distance(here,p)) return true;
+            }
+        }
+        return false;
+    }
+
+    // Only spend a second path search when another body actually blocks the
+    // next step. A clear firing position is enough, even if the prey is surrounded.
+    private void detour(Slot s,long tick) {
+        var motion=s.motion;
+        var goal=motion.goal();
+        Group g=s.pool.group;
+        double limit=s.target!=0 || s.returning ? g.leash : g.wander;
+        var path=paths.findPath(map.surface(motion.anchor(),0),map.surface(goal,0),1200,
+                p->insideBazaar(p) || !within(p,s.home,limit) || obstructed(s,p),
+                p->s.target!=0 && within(p,goal,s.reach) && World.clearSegment(map,p,goal));
+        if(path.isEmpty()) motion.stopMoving(tick);
+        else motion.startMovingAlong(MovementOwner.MONSTER_AI,path,tick);
+        s.think=tick+30;
     }
 
     public void control(int id,long until,int speed) {
@@ -468,6 +521,7 @@ public final class MonsterPopulation {
         applyLayout();
         boolean lair=map.region().equals("dragon_lair");
         if(lair) updateLair(tick,players);
+        indexBodies();
         for(var s:slots) {
             if(s.motion==null) {
                 if(tick>=s.due) spawn(s,tick);
@@ -481,6 +535,10 @@ public final class MonsterPopulation {
             if(tick>=s.think) {
                 s.think=tick+30;
                 decide(s,tick,lair && !awakened ? List.of() : players);
+            }
+            if(s.motion.isMoving() && obstructed(s,s.motion.nextStep())) {
+                detour(s,tick);
+                if(!s.motion.isMoving() || obstructed(s,s.motion.nextStep())) continue;
             }
             if(s.motion.isMoving() && MovementAdvancer.advance(s.motion,tick).arrived())
                 s.idle=tick+random.nextInt(120,450);

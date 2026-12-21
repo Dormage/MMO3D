@@ -65,8 +65,8 @@ func run() -> void:
 		slice(poly,2,columns)
 	connect_lines(rows,0)
 	connect_lines(columns,2)
-	if region in ["sobioor","desert","graveyard","pines"]:
-		_keep_spawn_component()
+	# Half-metre sampling and capsule clearance can split even a connected mesh.
+	_keep_spawn_component()
 	var output := OS.get_environment("NAV_EXPORT_DIR")
 	if output.is_empty():
 		output = "res://server/build"

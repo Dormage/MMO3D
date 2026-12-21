@@ -386,20 +386,24 @@ func handle(event: InputEvent) -> bool:
 		target = pick(event.position)
 		if target:
 			if game.combat:
+				# A walking player can select and approach in one left click.
+				# Capture movement before inspection sends a target request.
+				var redirect: bool = event.button_index == MOUSE_BUTTON_LEFT and game.player.walking_route()
 				if game.combat.inspect_node(bodies[target],_caption(target)):
-					target = 0
-					return true
-				game.combat.cancel()
+					if not redirect or game.combat.selection() != bodies[target]:
+						target = 0
+						return true
+				else:
+					game.combat.cancel()
 			if _near(target):
 				_open(target)
-			elif approaches.has(target) and menu.client.remote:
-				if not game.player.move_to(approaches[target]):
+			elif menu.client.remote and (approaches.has(target) or target == Goods.PORTAL):
+				var approach: Vector3 = approaches.get(target,RegionState.portal_approach)
+				if game.player.move_to(approach):
+					game.preview_interaction(approach)
+				else:
 					target = 0
 					menu.client.feedback.emit("Walk closer to interact.")
-			elif target == Goods.PORTAL and menu.client.remote:
-				if not game.player.move_to(RegionState.portal_approach):
-					target = 0
-					menu.client.feedback.emit("Walk closer to the teleporter.")
 			else:
 				var body: StaticBody3D = bodies[target]
 				var goal: Vector3 = body.global_position

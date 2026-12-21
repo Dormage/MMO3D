@@ -166,6 +166,7 @@ public final class MarketMultiplayerTest {
             kit.slots.put(""+i,kit.mint(materials.get(i),2,6));
             smith.slots.put(""+i,smith.mint(materials.get(i),2,6));
         }
+        smith.slots.put("9",smith.mint("wood_log",1,2));
         smith.slots.put("main_hand",smith.mint("arming_sword",1,1));
         db.inventory(a,new Gson().toJson(smith));
         db.inventory(b,new Gson().toJson(kit));
@@ -187,6 +188,10 @@ public final class MarketMultiplayerTest {
             db.travel(b,"town","ruins2",market);
             try(var maker=new Client(port,a,"Smithy")) {
                 var src=maker.gloves("Smithy");
+                long beforeSale=maker.gold();
+                check(maker.sell("9",50).contains("only buys gear"),"Black market took materials");
+                check(maker.inventory("buy","station",101,"offer","straight_guard").contains("only buys gear"),"Black market allowed purchases");
+                check(maker.gold()==beforeSale && maker.item("9").get("count").getAsInt()==2,"Rejected trade mutated bag");
                 try(var hunter=new Client(port,b,"Slayer")) {
                     var other=hunter.gloves("Slayer");
                     int ask=maker.quote(src);

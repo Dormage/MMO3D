@@ -160,6 +160,11 @@ public final class World {
 
     public Point anchor(long id) { return players.get(id).movement.anchor(); }
 
+    public boolean approachResource(long id,Point target,long tick) {
+        var p=players.get(id);
+        return planners.get(p.region).approachResource(p.movement,target.horizontal(),tick);
+    }
+
     public boolean chase(long id,Point target,long tick) {
         var p=players.get(id);
         return planners.get(p.region).requestMovement(p.movement,MovementOwner.COMBAT_CHASE,target.horizontal(),tick);
@@ -192,6 +197,10 @@ public final class World {
         if (player == null) return Result.UNKNOWN_PLAYER;
         return planners.get(player.region).requestMovement(player.movement, MovementOwner.MANUAL, destination, tick)
                 ? Result.ACCEPTED : Result.REJECTED;
+    }
+
+    public List<Point> remainingRoute(long id) {
+        return players.get(id).movement.snapshotWorldWaypoints();
     }
 
     public Result stop(long id, long tick) {

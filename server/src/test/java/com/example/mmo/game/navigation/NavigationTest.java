@@ -156,6 +156,9 @@ public final class NavigationTest {
     }
 
     private void secondCity() throws IOException {
+        var crossing=lane("north-stone-bridge",9750,-96250,14750,-82250,16);
+        check(crossing.stream().anyMatch(p->p.height()>3250 && Math.abs(p.y()+92320)<500),
+                "Path missed the raised bridge deck");
         residents();
         for (var entry:Map.of("north",new Point(3750,-87750,0),
                 "west",new Point(-75750,-28250,0),"east",new Point(83750,-19750,0),
@@ -164,13 +167,100 @@ public final class NavigationTest {
         }
     }
 
+    private void graveyard() {
+        street("poison-lake",41250,-71250,55750,-71250);
+        street("chapel-steps",-26750,-12250,-26750,-21750);
+        street("north-gate",250,-75250,250,-81250);
+        street("east-bridge",91250,-7750,120250,-7750);
+        street("south-wall",24250,36250,24250,41250);
+        street("yard-west",7250,77750,13250,77750);
+        street("yard-east",43250,76250,47750,76250);
+        street("yard-south",36250,96250,36250,102250);
+        street("causeway",-42250,71250,-30250,71250);
+        both("lake-approach",map.clickSurface(new Point(40250,-65570,0).horizontal()),
+                map.clickSurface(new Point(55750,-72250,0).horizontal()));
+        both("western-moor",spawn,map.clickSurface(new Point(-110250,250,0).horizontal()));
+    }
+
+    private void pines() {
+        // Landings and crown heights from island_crossings.gd, in millimetres.
+        int[][] decks={
+            {-35000,-18500,-35000,-3000,875},
+            {-36250,10500,-36250,19500,555},
+            {-19000,27750,1000,27750,1085},
+            {-84000,-29000,-84000,-15000,795},
+            {-84000,2000,-84000,16000,795},
+            {-9500,88000,4500,88000,795}
+        };
+        for(int i=0;i<decks.length;i++) {
+            var s=decks[i];
+            int a=map.nearest(new Point(s[0],s[1],0),1000,500);
+            int b=map.nearest(new Point(s[2],s[3],0),1000,500);
+            for(int d=0;d<2;d++) {
+                var path=route("pine-deck-"+i+"-"+d,d==0?a:b,d==0?b:a);
+                check(path.stream().anyMatch(p->Math.hypot(p.x()-(s[0]+s[2])/2,p.y()-(s[1]+s[3])/2)<1500
+                        && Math.abs(p.height()-s[4])<250),"Missed pine deck "+i);
+            }
+        }
+        street("north-stairs",26250,12250,26250,20250);
+        street("south-stairs",25750,34250,25750,42250);
+        street("garden-descent",36750,35750,36750,41750);
+        street("brook-bridge",-83750,17250,-83750,-2250);
+        lane("south-approach",19250,37700,29250,33750,23);
+        lane("north-approach",23900,17750,26250,12250,10);
+        lane("east-road",33750,34250,40750,41250,16);
+        lane("west-road",17250,30250,23250,35750,14);
+        lane("cottage",-96250,-1750,-83750,1750,20);
+        lane("upper-bank",-83750,2250,-83750,-15250,20);
+        lane("lower-bank",-83750,6250,-76250,250,16);
+    }
+
+    private List<Point> lane(String name,int x,int z,int u,int v,int maxMetres) {
+        int a=map.clickSurface(new Point(x,z,0).horizontal());
+        int b=map.clickSurface(new Point(u,v,0).horizontal());
+        check(a>=0 && b>=0,"Blocked endpoint "+name);
+        int limit=1+maxMetres*1000/map.cellMillimetres();
+        var forward=route(name,a,b);
+        check(forward.size()<=limit,"Detour on "+name);
+        check(route(name+"-back",b,a).size()<=limit,"Return detour on "+name);
+        return forward;
+    }
+
+    private void skyBridges() throws IOException {
+        int number=0;
+        for(var entry:JsonParser.parseString(Files.readString(Path.of("../data/sky_spans.json"))).getAsJsonArray()) {
+            var span=entry.getAsJsonArray();
+            int[] coords=new int[6];
+            for(int i=0;i<6;i++) coords[i]=Math.round(span.get(i).getAsFloat()*1000);
+            int start=map.nearest(new Point(coords[0],coords[1],coords[2]),1200,650);
+            int end=map.nearest(new Point(coords[3],coords[4],coords[5]),1200,650);
+            String name="sky-bridge-"+(++number);
+            check(start>=0 && end>=0,"Missing landing "+name);
+            int limit=10+(Math.abs(coords[3]-coords[0])+Math.abs(coords[4]-coords[1]))/map.cellMillimetres();
+            check(route(name,start,end).size()<=limit,"Bridge detour "+name);
+            check(route(name+"-back",end,start).size()<=limit,"Return detour "+name);
+        }
+    }
+
     public static void main(String[] args) throws IOException {
-        for (String region:List.of("town","wetlands","ruins2")) {
+        for (String region : com.example.mmo.game.Regions.ALL) {
             var test=new NavigationTest(Path.of(args[0],region+".nav"),region);
+            int connected = test.map.walkableSurfaces().size();
+            check(connected == test.map.size(), region+" isolated cells: "+(test.map.size()-connected));
             switch (region) {
+                case "island" -> test.skyBridges();
+                case "dragon_lair" -> test.both("teleport-room",test.spawn,test.map.nearest(new Point(0,0,0),1000,500));
+                case "desert" -> test.lane("bazaar-stairs",250,42250,250,65250,27);
+                case "sobioor" -> {
+                    test.lane("south-gate",20250,44250,20250,63250,23);
+                    for(int z:new int[]{-76000,0,76000})
+                        test.lane("ford-"+z,-110000,z,-88000,z,36);
+                }
+                case "pines" -> test.pines();
+                case "graveyard" -> test.graveyard();
                 case "town" -> test.town();
                 case "ruins2" -> test.secondCity();
-                default -> test.wetlands();
+                case "wetlands" -> test.wetlands();
             }
             Files.write(Path.of("build",region+".routes"),test.routes);
             System.out.printf("%s OK: %d surfaces, %d routes%n",region,test.map.size(),test.routes.size());

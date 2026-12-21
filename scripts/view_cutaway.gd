@@ -1,7 +1,9 @@
 extends Node
-## Render through obstructing structures in a second view. Keep the small
+## Cull individual structures directly. Keep the small
 ## depth cutaway for foliage and other scenery without collision.
 const LAYER := 1 << 19
+const BATCH_LAYER := 1 << 17
+const PATCH_LAYER := 1 << 18
 const SPAN := 4.8
 const CUT := preload("res://shaders/view_cutaway.gdshader")
 var view: SubViewport
@@ -11,6 +13,7 @@ var blend: ShaderMaterial
 var camera: Camera3D
 var player: Node3D
 var controller: Node3D
+var original_mask: int
 
 func setup(game: Node3D, eye: Camera3D, hero: Node3D) -> void:
 	controller = game
@@ -24,13 +27,14 @@ func setup(game: Node3D, eye: Camera3D, hero: Node3D) -> void:
 	view.positional_shadow_atlas_size = 0
 	add_child(view)
 	slice = Camera3D.new()
-	slice.cull_mask = camera.cull_mask & ~LAYER
+	original_mask = camera.cull_mask
+	slice.cull_mask = original_mask & ~(LAYER | PATCH_LAYER | BATCH_LAYER)
 	view.add_child(slice)
 	slice.current = true
-	camera.cull_mask |= LAYER
+	camera.cull_mask = (original_mask | PATCH_LAYER | BATCH_LAYER) & ~LAYER
 	patch = MeshInstance3D.new()
 	patch.mesh = QuadMesh.new()
-	patch.layers = LAYER
+	patch.layers = PATCH_LAYER
 	patch.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	patch.extra_cull_margin = 100.0
 	patch.position.z = -1
@@ -68,15 +72,12 @@ func _process(_delta: float) -> void:
 		_scan(anchor, transform, distance)
 		scan_in = .06
 	slice.global_transform = transform
-	var wide := not faded.is_empty()
+	var wide := merged
 	blend.set_shader_parameter("wide",wide)
-	blend.set_shader_parameter("batch",merged)
 	if wide:
 		var scale_factor := minf(1.0, 900.0/viewport_size.y)
 		view.size = Vector2i((viewport_size*scale_factor).round())
 		slice.set_perspective(camera.fov,camera.near,camera.far)
-		blend.set_shader_parameter("center",Vector2(.5,.5))
-		blend.set_shader_parameter("extent",Vector2.ONE)
 	else:
 		view.size = Vector2i(192,192)
 		var ratio := near_plane/distance
@@ -87,35 +88,47 @@ func _process(_delta: float) -> void:
 	blend.set_shader_parameter("cut_depth",near_plane)
 	blend.set_shader_parameter("strength",.96)
 	view.render_target_update_mode = SubViewport.UPDATE_ALWAYS
-	patch.show()
+	patch.visible = not wide
 
-# Layer 20 remains visible to the main camera only. Never disable physics.
+# Whole objects leave the main camera. A joined mesh can contain a whole
+# street, so overlay its visible foreground surfaces only, in screen space.
 var faded := {}
 var scan_in := 0.0
 var cutoff := 0.0
 var merged := false
 
-func _set_layers(mesh: MeshInstance3D, layers: int) -> void:
-	mesh.layers = layers
-	# Non-solid trim can be authored separately from the wall it sits on.
-	# The main camera and the reveal camera must see them as one object.
-	if mesh.has_meta(&"obstruction_trim"):
-		for trim in mesh.get_meta(&"obstruction_trim"):
-			if is_instance_valid(trim):
-				trim.layers = layers
+func _fade(mesh: MeshInstance3D, batch: bool) -> void:
+	var parts := [mesh]
+	parts.append_array(mesh.get_meta(&"obstruction_trim", []))
+	var saved := {}
+	for part in parts:
+		if not is_instance_valid(part):
+			continue
+		saved[part] = [part.layers, part.material_overlay]
+		part.layers = BATCH_LAYER if batch else LAYER
+		if batch:
+			part.material_overlay = blend
+	faded[mesh] = {"parts":saved, "batch":batch, "misses":0}
 
 func _restore(mesh: MeshInstance3D) -> void:
-	if is_instance_valid(mesh):
-		_set_layers(mesh,faded[mesh].layers)
+	var parts: Dictionary = faded[mesh].parts
+	for part in parts:
+		if is_instance_valid(part):
+			part.layers = parts[part][0]
+			if part.material_overlay == blend:
+				part.material_overlay = parts[part][1]
 	faded.erase(mesh)
 
 func _clear() -> void:
 	for mesh in faded.keys():
 		_restore(mesh)
+	merged = false
 	scan_in = 0.0
 
 func _exit_tree() -> void:
 	_clear()
+	if is_instance_valid(camera):
+		camera.cull_mask = original_mask
 
 func _source(hit: Dictionary) -> MeshInstance3D:
 	var body: Object = hit.collider
@@ -147,8 +160,7 @@ func _scan(anchor: Vector3, eye: Transform3D, distance: float) -> void:
 			seen[mesh] = true
 			if not faded.has(mesh):
 				var bounds: AABB = mesh.global_transform * mesh.get_aabb()
-				faded[mesh] = {"layers":mesh.layers, "batch":maxf(bounds.size.x,bounds.size.z)>30.0}
-				_set_layers(mesh,LAYER)
+				_fade(mesh,maxf(bounds.size.x,bounds.size.z)>30.0)
 			faded[mesh].misses = 0
 	merged = false
 	for mesh in faded.keys():
@@ -169,7 +181,7 @@ func pick(ray: PhysicsRayQueryParameters3D) -> Dictionary:
 		if mesh == null or not faded.has(mesh):
 			break
 		# Match the depth gate for region-wide batches. Keep distant streets selectable.
-		if merged and -(camera.get_camera_transform().affine_inverse()*hit.position).z >= cutoff:
+		if faded[mesh].batch and -(camera.get_camera_transform().affine_inverse()*hit.position).z >= cutoff:
 			break
 		excluded.append(hit.rid)
 		ray.exclude = excluded

@@ -42,7 +42,38 @@ func run() -> void:
 					chosen=n.id
 			if chosen:
 				print("GATHER start ",kind," ",chosen," ",best)
-				first.gather(chosen)
+				var node = field.active[chosen]
+				var goal: Vector3 = node.model.global_position
+				var origin: Vector3 = game.player.global_position
+				game.player.move_to(goal)
+				for step in 900:
+					await physics_frame
+					if game.player.global_position.distance_to(goal)<5:
+						break
+				# Walk away, then redirect with one real left click.
+				var start: Vector3 = game.player.global_position
+				game.player.move_to(origin)
+				for step in 180:
+					await physics_frame
+					if game.player.global_position.distance_to(goal)>start.distance_to(goal)+.5:
+						break
+				var distance: float = game.player.global_position.distance_to(goal)
+				game.preview_interaction(origin)
+				var point = game.camera.unproject_position(goal+Vector3.UP*.8)
+				print("REDIRECT ",kind," distance ",distance," point ",point)
+				if distance<=2 or not game.player.is_path_active() or field.pick(point)!=chosen or not root.get_visible_rect().has_point(point):
+					return fail("Expected a visible resource outside reach while walking away")
+				for down in [true,false]:
+					var click := InputEventMouseButton.new()
+					click.position = point
+					click.global_position = point
+					click.button_index = MOUSE_BUTTON_LEFT
+					click.pressed = down
+					root.push_input(click,true)
+				if not game._route_active or game._route_path[-1].distance_to(goal)>1:
+					return fail("Resource click left stale route pins")
+				if game.combat.selection()!=node.model:
+					return fail("Click missed resource")
 				attempted=true
 		for n in field.active.values():
 			if n.worker:

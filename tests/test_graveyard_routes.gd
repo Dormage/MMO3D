@@ -4,7 +4,8 @@ const SITES := {"chapel":Vector2(-27,-22),"crowned_skull":Vector2(43,-26),
 	"crypt":Vector2(60,-1),"pond":Vector2(-33,23),"bridge":Vector2(118,-8),
 	"north_gate":Vector2(0,-107),"south":Vector2(29,63),
 	"west_moor":Vector2(-110,0),"east_bank":Vector2(121,-8),
-	"north_hill":Vector2(-85,-113),"south_moor":Vector2(29,115)}
+	"north_hill":Vector2(-85,-113),"south_moor":Vector2(29,115),
+	"lake_road":Vector2(41.25,-71.25),"lake_turn":Vector2(55.75,-72.25)}
 
 func _initialize() -> void:
 	run.call_deferred()
@@ -16,7 +17,25 @@ func run() -> void:
 	for i in 100:
 		await physics_frame
 	var spawn: Vector3 = game.player.global_position
+	# A disconnected destination can still return a non-empty partial path.
+	# Check the endpoint of every polygon on the synchronized runtime map.
+	var mesh: NavigationMesh = game.nav.navmesh
+	var vertices := mesh.get_vertices()
 	var failures := 0
+	for i in mesh.get_polygon_count():
+		var face := mesh.get_polygon(i)
+		var center := Vector3.ZERO
+		for index in face:
+			center += vertices[index]
+		center = game.nav.region.to_global(center / face.size())
+		# Recast faces can be non-planar. Project the average onto the triangles.
+		center = game.nav.closest(center)
+		var route: PackedVector3Array = game.nav.path(spawn, center)
+		if route.is_empty() or route[-1].distance_to(center) > .05:
+			if failures < 10:
+				push_error("Unreachable polygon %d at %s ended %s" % [i, center, route[-1] if route.size() else null])
+			failures += 1
+	print("GY_POLYGONS count=",mesh.get_polygon_count()," unreachable=",failures)
 	for key in SITES:
 		var s: Vector2 = SITES[key]
 		var dest := Vector3(s.x,game.map.region._ground_height(s.x,s.y),s.y)

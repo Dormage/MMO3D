@@ -142,25 +142,30 @@ func pick(screen: Vector2) -> int:
 		return 0
 	return id
 
-func click(screen: Vector2) -> bool:
+func click(screen: Vector2, left_click := true) -> bool:
 	var id := pick(screen)
 	if not id:
 		return false
 	var n: Dictionary = active[id]
 	n.model.set_meta("inspect_hp",n.hp)
 	n.model.set_meta("inspect_max",config.health)
+	# Inspection sends a network request, which can itself make is_path_active true.
+	var redirect: bool = left_click and player.walking_route()
 	if battle.inspect_node(n.model,"Iron Ore" if n.kind == "ore" else "Heartwood"):
-		return true
+		if not redirect or battle.selection() != n.model:
+			return true
 	if not _tool(n):
 		battle.hud.notify("Equip a pickaxe" if n.kind=="ore" else "Equip a woodcutting axe")
 		return true
 	if online:
 		player.network.gather(id)
+		battle.get_parent().preview_interaction(n.model.global_position)
 	elif focus!=id:
 		battle.cancel()
 		stop_local()
 		focus = id
-		player.move_to(n.model.global_position)
+		if player.move_to(n.model.global_position):
+			battle.get_parent().preview_interaction(n.model.global_position)
 	return true
 
 func _tool(n: Dictionary) -> bool:

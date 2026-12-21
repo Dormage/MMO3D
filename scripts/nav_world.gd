@@ -38,6 +38,7 @@ var water_level := 0.0
 var has_water := false
 # Set before build(): identifies the map so its baked navmesh can be reused.
 var cache_id := ""
+var spawn_anchor := Vector3.ZERO
 ## Objects whose names start with this are a hand-authored navmesh: when any
 ## exist, they ARE the walkable surface and nothing is guessed from meshes.
 var nav_marker_prefix := "NAV_"
@@ -103,8 +104,8 @@ func build(map: Node3D) -> void:
 		edge_connection_margin = float(env_m)
 	var mrid: RID = get_world_3d().navigation_map if is_inside_tree() else map_rid()
 	if mrid.is_valid():
-		if cache_id in ["town","island","pines"]:
-			# Distinguish nearby contour edges in the dense meadow and island meshes.
+		if cache_id in ["town","island","pines","graveyard"]:
+			# Distinguish nearby contour edges in dense terrain meshes.
 			var prior := NavigationServer3D.map_get_merge_rasterizer_cell_scale(mrid)
 			NavigationServer3D.map_set_merge_rasterizer_cell_scale(mrid,0.01)
 			tree_exiting.connect(func():
@@ -471,6 +472,11 @@ func _under_marsh_deck(p: Vector3) -> bool:
 
 
 func _under_rail(p: Vector3) -> bool:
+	# Leave the tread centres open but keep the path off both stone curbs.
+	if p.z>14.6 and p.z<17.1 and absf(absf(p.x-26.26)-1.4)<.28:
+		return true
+	if p.z>36.5 and p.z<39.3 and absf(absf(p.x-25.5)-1.5)<.48:
+		return true
 	for span in preload("res://scripts/island_crossings.gd").SPANS:
 		var axis: Vector3 = span[1]
 		var offset: Vector3 = p-span[0]
@@ -675,6 +681,16 @@ func closest(p: Vector3) -> Vector3:
 
 
 func path(from: Vector3, to: Vector3) -> PackedVector3Array:
+	if polygons > 4096:
+		# The default search budget can stop short on large maps.
+		var query := NavigationPathQueryParameters3D.new()
+		query.map = map_rid()
+		query.start_position = from
+		query.target_position = to
+		query.path_search_max_polygons = polygons + 1
+		var result := NavigationPathQueryResult3D.new()
+		NavigationServer3D.query_path(query, result)
+		return result.path
 	return NavigationServer3D.map_get_path(map_rid(), from, to, true)
 
 
@@ -704,6 +720,7 @@ func _marker_stamp() -> String:
 	var stamp := _file_stamp(marker_file)
 	if cache_id == "graveyard":
 		stamp += _file_stamp("res://scripts/nav_world.gd")+_file_stamp("res://scripts/graveyard.gd")
+		stamp += _file_stamp("res://assets/worlds/graveyard/moor.png")
 		stamp += _file_stamp("res://assets/worlds/graveyard/gy_graveyard_250_textured.glb")
 	if cache_id == "town":
 		# marker_file is Greenmarch. The streets are a second, independent mesh.
@@ -945,7 +962,12 @@ func _build_from_markers(markers: Array, map: Node3D, t0: int) -> void:
 	# The original survey ends inside the 250 m moor. Exclude backdrop
 	# hills, paving overlays and the submerged riverbed from the extension.
 	var moor: MeshInstance3D
+	var roads: Image
 	if cache_id == "graveyard":
+		# Use the same road field as the soil shader. The old survey contains
+		# lakes where the new causeways run and misses raised ground.
+		roads = preload("res://assets/worlds/graveyard/moor.png").get_image()
+		if roads.is_compressed(): roads.decompress()
 		moor = map.find_child("SM_Ground",true,false) as MeshInstance3D
 		markers = markers.duplicate()
 		markers.append(moor)
@@ -996,12 +1018,22 @@ func _build_from_markers(markers: Array, map: Node3D, t0: int) -> void:
 						continue
 					if p.z < -97 and p.z > -102 and (absf(p.x+29)<1 or absf(p.x-13)<1):
 						continue
-					if p.x>9 and p.x<47 and absf(p.z-99)<1.2:
+					if p.x>9 and p.x<47 and absf(p.z-74)<1.1 and absf(p.x-36)>1.9:
+						continue
+					if mi != moor and absf(p.x-42)<2 and absf(p.z+6)<2:
+						continue
+					if mi != moor and p.z>74 and p.z<80 and (absf(p.x-10)<1.5 or absf(p.x-46)<1.5):
+						continue
+					if p.x>9 and p.x<47 and absf(p.z-99)<1.2 and absf(p.x-36.4)>1.8:
 						continue
 					if p.z>82 and p.z<99 and (absf(p.x-46)<1.1 or (absf(p.x-10)<1.1 and absf(p.z-93)>1)):
 						continue
+					var pixel := Vector2i((Vector2(p.x,p.z)+Vector2(128,128))*roads.get_width()/256.)
+					var road := roads.get_pixelv(pixel.clamp(Vector2i.ZERO,roads.get_size()-Vector2i.ONE)).r > .12
+					if mi != moor and road and p.z>25 and p.z<73 and p.x>15 and p.x<35:
+						continue
 					if mi == moor:
-						if p.x > -84 and p.x < 96 and p.z > -98 and p.z < 83:
+						if not road and p.x > -84 and p.x < 96 and p.z > -98 and p.z < 83:
 							continue
 						if p.y < -0.44 or (p.x < 118 and p.x > 93 and absf(p.z+8)<3.8):
 							continue
@@ -1275,10 +1307,30 @@ func _stitch_islands() -> void:
 		var poly := navmesh.get_polygon(pi)
 		for j in poly.size():
 			groups[r][int(poly[j])] = true
+	var roots := groups.keys()
+	roots.sort_custom(func(x, y): return groups[x].size() > groups[y].size())
+	# Outside terrain can be bigger than the playable cave. Start stitching
+	# from the surface at the actual spawn, even on stacked floors.
+	if roots.size() > 1 and not cache_id.is_empty():
+		var best := INF
+		var seed := -1
+		for i in polygons:
+			var face := navmesh.get_polygon(i)
+			for j in range(2, face.size()):
+				var near: Variant = Geometry3D.ray_intersects_triangle(spawn_anchor + Vector3.UP * 100, Vector3.DOWN,
+					verts[face[0]], verts[face[j-1]], verts[face[j]])
+				if near == null:
+					continue
+				var distance := spawn_anchor.distance_squared_to(near)
+				if distance < best:
+					best = distance
+					seed = i
+		var home: int = _uf_root(par, seed) if seed >= 0 else roots[0]
+		roots.erase(home)
+		roots.push_front(home)
 	var parts := []
-	for r in groups.keys():
+	for r in roots:
 		parts.append((groups[r] as Dictionary).keys())
-	parts.sort_custom(func(x, y): return x.size() > y.size())
 	if parts.size() < 2:
 		print("NAV_STITCH parts=1 links=0")
 		_store_stitch_cache(signature, endpoints, parts.size(), 0)
@@ -1298,6 +1350,8 @@ func _stitch_islands() -> void:
 	var rest: Array = []
 	for i in range(1, parts.size()):
 		rest.append(parts[i])
+	var remaining_roots := roots.slice(1)
+	var connected := {roots[0]: true}
 	var links := 0
 	var rings := int(ceil(stitch_max_gap / gcell)) + 1
 	while not rest.is_empty():
@@ -1325,7 +1379,10 @@ func _stitch_islands() -> void:
 		if best_i < 0:
 			break
 		var gap := sqrt(best_d)
-		if gap > stitch_max_gap or absf(best_a.y - best_b.y) > stitch_max_rise:
+		# A shared corner has no walking width. A zero-length link snaps
+		# both endpoints onto the same polygon (Second City cliff pocket).
+		if gap < .001 or gap > stitch_max_gap or absf(best_a.y - best_b.y) > stitch_max_rise:
+			remaining_roots.remove_at(best_i)
 			rest.remove_at(best_i)
 			continue
 		# A link is a step, never a ford: joining two banks across a narrow
@@ -1336,6 +1393,7 @@ func _stitch_islands() -> void:
 		# side only, so clicking the bridge walked the player into the river.
 		if _over_water((best_a.x + best_b.x) * 0.5, (best_a.z + best_b.z) * 0.5) \
 				and not _near_bridge((best_a.x + best_b.x) * 0.5, (best_a.z + best_b.z) * 0.5):
+			remaining_roots.remove_at(best_i)
 			rest.remove_at(best_i)
 			continue
 		_add_stitch_link(links, best_a, best_b)
@@ -1348,10 +1406,26 @@ func _stitch_islands() -> void:
 			if not buckets.has(bk2):
 				buckets[bk2] = []
 			(buckets[bk2] as Array).append(int(vb))
+		connected[remaining_roots.pop_at(best_i)] = true
 		body.append_array(rest[best_i] as Array)
 		rest.remove_at(best_i)
-	print("NAV_STITCH parts=%d links=%d unreached=%d" % [parts.size(), links, rest.size()])
-	_store_stitch_cache(signature, endpoints, parts.size(), rest.size())
+	# Match the server export: isolated roofs and sealed pockets are not
+	# click destinations. Preserve pieces reached by a safe seam link.
+	if not cache_id.is_empty() and connected.size() < parts.size():
+		var kept: Array[PackedInt32Array] = []
+		for i in polygons:
+			if connected.has(_uf_root(par, i)):
+				kept.append(navmesh.get_polygon(i))
+		navmesh.clear_polygons()
+		for face in kept:
+			navmesh.add_polygon(face)
+		print("NAV_PRUNE isolated=", polygons - kept.size())
+		polygons = kept.size()
+		nav_cells = _area_cells()
+		signature = _stitch_signature(verts)
+		parts.resize(connected.size())
+	print("NAV_STITCH parts=%d links=%d unreached=%d" % [parts.size(), links, parts.size()-links-1])
+	_store_stitch_cache(signature, endpoints, parts.size(), parts.size()-links-1)
 	_load_phase("nav.stitch", started)
 
 

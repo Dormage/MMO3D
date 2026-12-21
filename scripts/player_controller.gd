@@ -1146,12 +1146,12 @@ func _build_nav_agent() -> void:
 ## Click-to-move entry point.  The NavigationAgent3D performs the path query on
 ## the game's NavigationRegion3D map; the controller walks the returned corner
 ## list with move_and_slide.
-func move_to(target: Vector3) -> bool:
+func move_to(target: Vector3, terrain_click := false) -> bool:
 	if bone_bound:
 		return false
 	if network != null:
 		_nav_target = target
-		return network.move_to(target)
+		return network.move_to(target,terrain_click)
 	if _nav_agent == null:
 		_build_nav_agent()
 	_nav_target = target
@@ -1210,6 +1210,13 @@ func cancel_path() -> void:
 	_nav_index = 0
 	if _nav_agent != null:
 		_nav_agent.target_position = global_position
+
+# Only actual movement and pending walk requests count for click-to-interact.
+# Other packets (e.g. inspection and chat) share the sequence counter.
+func walking_route() -> bool:
+	if network == null:
+		return _nav_active
+	return network.pending_move >= 0 or network.frames.any(func(frame): return frame.active)
 
 func is_path_active() -> bool:
 	return (network.moving or network.ack != network.sequence) if network != null else _nav_active

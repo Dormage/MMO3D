@@ -650,7 +650,7 @@ func _cache_key() -> String:
 	if region_id == "desert":
 		dependencies.append_array(["res://scripts/bazaar.gd","res://scripts/island_ground_cover.gd"])
 	if region_id=="ruins2":
-		dependencies.append_array(["res://scripts/second_city.gd","res://scripts/island_ground_cover.gd","res://assets/worlds/ruins2/roads.png"])
+		dependencies.append_array(["res://scripts/city_gates.gd","res://scripts/second_city.gd","res://scripts/island_ground_cover.gd","res://assets/worlds/ruins2/roads.png"])
 	if region_id in ["dragon_lair", "dragon_lair_review"]:
 		# Lair actors move. Only scenery contributes to navigation.
 		dependencies.append("res://scripts/dragon_lair.gd")
@@ -1761,7 +1761,9 @@ func _leaf_detail_texture() -> Texture2D:
 	var f := FileAccess.open("res://assets/worlds/island/textures/leaf_detail.png",
 			FileAccess.READ)
 	if f == null:
-		return null
+		# Packaged builds keep the imported texture instead of the raw PNG.
+		var imported := ResourceLoader.load("res://assets/worlds/island/textures/leaf_detail.png")
+		return imported as Texture2D
 	var bytes := f.get_buffer(f.get_length())
 	f.close()
 	var img := Image.new()
@@ -2656,6 +2658,46 @@ func _add_classified_bodies(mi: MeshInstance3D) -> void:
 			continue
 		if not _deck_boxes.is_empty():
 			faces = _strip_faces_on_decks(faces)
+		# CitySteps supplies the continuous walking surface. Keep the stone
+		# parapets, excluding the arch, the paving and rubble under the deck.
+		if region_id == "ruins2" and mi.name == &"Bridge_GT":
+			if mname != "GT_M_stone_warm":
+				continue
+			var sides := PackedVector3Array()
+			for j in range(0,faces.size(),3):
+				var center := (faces[j]+faces[j+1]+faces[j+2])/3.0
+				if not preload("res://scripts/city_gates.gd").bridge_lane(center,1.75):
+					sides.append_array([faces[j],faces[j+1],faces[j+2]])
+			if not sides.is_empty():
+				buckets[ROLE_SOLID] = sides
+			continue
+		# The terrace terrain provides continuous footing beneath the steps.
+		if region_id == "pines" and mi.name == &"SM_Town_Buildings" and mname.begins_with("M_prop_stone"):
+			var keep := PackedVector3Array()
+			for j in range(0,faces.size(),3):
+				var mid := (faces[j]+faces[j+1]+faces[j+2])/3.
+				if (absf(mid.x-26.26)<1.6 and absf(mid.z-16.04)<1.9) or (absf(mid.x-25.5)<1.6 and absf(mid.z-37.86)<1.9):
+					continue
+				for k in 3:
+					keep.append(faces[j+k])
+			faces = keep
+		# The chapel shares its stair material with the cemetery walls.
+		if region_id == "graveyard" and mi.name == &"SM_Buildings":
+			if mname == "M_Ground":
+				role = ROLE_WALKABLE
+			elif mname == "M_Slate":
+				var walls := PackedVector3Array()
+				var steps := PackedVector3Array()
+				for j in range(0, faces.size(), 3):
+					var center := (faces[j]+faces[j+1]+faces[j+2])/3.0
+					var stair := absf(center.x+27)<4.5 and center.z > -18.6 and center.z < -13.6 and center.y<1.2
+					var dest := steps if stair else walls
+					for k in 3:
+						dest.append(faces[j+k])
+				if not buckets.has(ROLE_WALKABLE):
+					buckets[ROLE_WALKABLE] = PackedVector3Array()
+				buckets[ROLE_WALKABLE].append_array(steps)
+				faces = walls
 		# Low geometry is a step, not a wall: the player's step-up reaches
 		# 0.45 m, so anything under low_walkable_height has to be climbable or
 		# stairs become knee-high fences.
@@ -2744,6 +2786,11 @@ func _role_for(mname: String) -> int:
 		var pat := String(p).to_lower()
 		if not pat.is_empty() and low.contains(pat):
 			return ROLE_SOLID
+	# Props can share a building mesh. Ignore only dedicated decorative
+	# surfaces, including Blender's numbered copies, never the timber frame.
+	if low.get_slice(".", 0) in ["m_lantern_glow", "m_prop_lantern", "m_barrel_wood",
+			"m_sack", "m_sack_clay", "m_sack_sand", "gt_m_grass_tuft"]:
+		return ROLE_DECOR
 	for p in walkable_patterns:
 		var pat := String(p).to_lower()
 		if not pat.is_empty() and low.contains(pat):

@@ -10,6 +10,38 @@ import static com.example.mmo.application.BattleTest.check;
 /** Real lair geometry, private SQLite and an isolated simulation clock. */
 public class DragonRaidTest {
     static final String REGION="dragon_lair";
+    static void crowd(World world, NavigationMap map) {
+        var pack=MonsterPopulation.load(world).get(REGION);
+        pack.summonBrood(0);
+        var bodies=new HashMap<Integer,Battle.Mob>();
+        for(var view:pack.snapshot()) {
+            var mob=new Battle.Mob(view);
+            bodies.put(view.id(),mob);
+            pack.body(view.id(),mob.reach,mob.radius);
+        }
+        check(bodies.size()==4,"Expected adult and three whelps");
+        double closest=Double.MAX_VALUE;
+        var reached=new HashSet<Integer>();
+        for(int tick=1;tick<=5200;tick++) {
+            int side=tick<=2600 ? 1 : -1;
+            var goal=map.point(map.nearest(new NavigationMap.Point(11000*side,22000,0),2000,2000));
+            var prey=new World.Snapshot(1,REGION,goal,MovementOwner.NONE,0,tick,false);
+            pack.advance(tick,List.of(prey));
+            var team=pack.snapshot();
+            for(var a:team) {
+                var body=bodies.get(a.id());
+                if(side<0 && Battle.distance(a.position(),goal)<=body.reach+body.radius) reached.add(a.id());
+                for(var b:team) if(b.id()>a.id()) {
+                    double gap=Battle.distance(a.position(),b.position())-body.radius-bodies.get(b.id()).radius;
+                    closest=Math.min(closest,gap);
+                }
+            }
+        }
+        System.out.println("Raid minimum body clearance "+closest+" m, reached "+reached.size());
+        check(closest>=0,"Overlapping dragons");
+        check(reached.size()==4,"Blocked pursuit "+pack.snapshot());
+    }
+
     public static void main(String[] args) throws Exception {
         Path dir=Files.createTempDirectory(Path.of("build"),"lair-");
         try {
@@ -17,6 +49,7 @@ public class DragonRaidTest {
             var store=new PlayerStore(file);
             var map=NavigationMap.load(Path.of("maps",REGION+".nav"));
             var world=new World(Map.of(REGION,map));
+            crowd(world,map);
             var pop=MonsterPopulation.load(world).get(REGION);
             var battle=new Battle(world,REGION,pop);
             battle.raid.attach(store);

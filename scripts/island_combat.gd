@@ -76,11 +76,13 @@ var _cycle_rank := -1
 func selection() -> Node3D:
 	if not is_instance_valid(selected) or not selected.is_visible_in_tree() or health <= 0:
 		selected = null
-	elif (selected is PopulationActor and selected.health <= 0) or selected.get_meta("inspect_hp",1) <= 0 or player.global_position.distance_to(selected.global_position) > 30:
+	elif (selected is PopulationActor and not selected.targetable()) or selected.get_meta("inspect_hp",1) <= 0 or player.global_position.distance_to(selected.global_position) > 30:
 		selected = null
 	return selected
 
 func inspect_node(actor: Node3D, title: String, id := 0) -> bool:
+	if actor is PopulationActor and not actor.targetable():
+		return true
 	if actor.global_position.distance_to(player.global_position) > 30:
 		hud.notify("Too far away")
 		return true
@@ -116,39 +118,79 @@ func enemy_at(point: Vector2) -> Node3D:
 		return actor
 	if actor and actor.has_meta("peer_id") and actor.is_visible_in_tree() and not actor.defeated:
 		return actor
-	if actor is PopulationActor and actor.is_in_group("island_enemies") and actor.health > 0:
+	if actor is PopulationActor and actor.is_in_group("island_enemies") and actor.targetable():
 		return actor
 	return null
 
 
-func click(point: Vector2) -> bool:
+var pending_drop: Node3D
+var pickup_grace := 0.0
+
+func _process(delta: float) -> void:
+	if not is_instance_valid(pending_drop):
+		return
+	if selection()!=pending_drop or player.defeated or not player.keyboard_heading().is_zero_approx():
+		pending_drop = null
+		return
+	var id: int = pending_drop.get_meta("drop_id")
+	if id in RegionState.inventory.nearby:
+		pending_drop = null
+		player.cancel_path()
+		get_parent()._clear_route()
+		RegionState.inventory.pickup(id)
+	elif player.is_path_active():
+		pickup_grace = .5
+	else:
+		pickup_grace -= delta
+		if pickup_grace<=0:
+			pending_drop = null
+
+func click(point: Vector2, left_click := true) -> bool:
 	if health <= 0:
 		return true
-	if gathering.click(point):
+	pending_drop = null
+	if gathering.click(point, left_click):
 		return true
 	gathering.stop_local()
 	var enemy := enemy_at(point)
 	if enemy == null:
 		return false
+	var redirect: bool = left_click and player.walking_route()
 	if enemy.has_meta("drop_id"):
-		if not inspect_node(enemy,enemy.get_node("Caption").text):
+		if not inspect_node(enemy,enemy.get_node("Caption").text) or (redirect and selection()==enemy):
 			var drop_id: int = enemy.get_meta("drop_id")
 			if drop_id in RegionState.inventory.nearby:
+				player.cancel_path()
+				get_parent()._clear_route()
 				RegionState.inventory.pickup(drop_id)
 			elif player.move_to(enemy.global_position):
-				hud.notify("Click again in reach or press L to collect")
+				pending_drop = enemy
+				pickup_grace = .5
+				get_parent().preview_interaction(enemy.global_position)
 		return true
-	var id := -int(enemy.get_meta("peer_id")) if enemy.has_meta("peer_id") else int(enemy.get_meta("server_id",0))
+	var peer := enemy.has_meta("peer_id")
+	var id := -int(enemy.get_meta("peer_id")) if peer else int(enemy.get_meta("server_id",0))
 	var title: String = enemy.display_name if enemy is PopulationActor else enemy.get_meta("inspect_name","Player")
-	if not inspect_node(enemy,title,id):
-		activate_selection()
+	var first := inspect_node(enemy,title,id)
+	if selection()!=enemy or (first and not redirect):
+		return true
+	if redirect and peer and not enemy.get_meta("hostile",false):
+		# Approach the clicked position without sending an attack against an ally.
+		var goal := enemy.global_position.move_toward(player.global_position,1.4)
+		if player.global_position.distance_to(enemy.global_position)<=1.6:
+			player.cancel_path()
+			get_parent()._clear_route()
+		elif player.move_to(goal):
+			get_parent().preview_interaction(goal)
+	elif activate_selection():
+		get_parent().preview_interaction(enemy.global_position,enemy)
 	return true
 
 
 func _on_screen(actor: Node3D) -> bool:
 	if not is_instance_valid(actor) or actor == player or actor.is_queued_for_deletion() or not actor.is_visible_in_tree():
 		return false
-	if actor.get_meta("inspect_hp",1)<=0 or (actor is PopulationActor and actor.health<=0):
+	if actor.get_meta("inspect_hp",1)<=0 or (actor is PopulationActor and not actor.targetable()):
 		return false
 	if player.global_position.distance_squared_to(actor.global_position)>LEASH*LEASH:
 		return false
@@ -202,7 +244,7 @@ func select_nearest() -> void:
 	var best := 18.0
 	for enemy: PopulationActor in get_tree().get_nodes_in_group("island_enemies"):
 		var distance := player.global_position.distance_to(enemy.global_position)
-		if enemy.health > 0 and distance < best and _clear_sight(player.global_position, enemy.global_position):
+		if enemy.targetable() and distance < best and _clear_sight(player.global_position, enemy.global_position):
 			nearest = enemy
 			best = distance
 	if nearest != null:
@@ -315,7 +357,7 @@ func _physics_process(delta: float) -> void:
 			var nearest := 9.0
 			for enemy: PopulationActor in get_tree().get_nodes_in_group("island_enemies"):
 				var distance := player.global_position.distance_to(enemy.global_position)
-				if enemy.health > 0 and distance < nearest and _clear_sight(player.global_position,enemy.global_position):
+				if enemy.targetable() and distance < nearest and _clear_sight(player.global_position,enemy.global_position):
 					target = enemy
 					nearest = distance
 			if target:

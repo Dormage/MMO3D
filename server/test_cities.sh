@@ -1,6 +1,7 @@
 #!/bin/bash
 set -eu
 cd "$(dirname "$0")"
+# Combat sync with loss simulation: LINK_PORT=19382 bash server/test_cities.sh combat
 # Graveyard rapid Tab + Rend test: TAB_SKILL=peer LINK_PORT=19382 RENDER=1 bash server/test_cities.sh graveyard
 # Repeat with TAB_SKILL=mob for the serpent.
 # Optional argument pines or sobioor runs a bridge pair. RENDER=1 displays the lead.
@@ -8,10 +9,11 @@ cd "$(dirname "$0")"
 regions=(first second)
 test=test_city_pair
 case "${1:-}" in
+    combat) regions=(graveyard); test=test_combat_sync; set -- graveyard --targeting ;;
     graveyard) regions=(graveyard); test=test_tab_pair; set -- graveyard --targeting ;;
     pines|sobioor) regions=("$1"); test=test_crossings_pair ;;
     "") ;;
-    *) echo "Usage: $0 [pines|sobioor|graveyard]" >&2; exit 2 ;;
+    *) echo "Usage: $0 [pines|sobioor|graveyard|combat]" >&2; exit 2 ;;
 esac
 . ./deps.sh
 mkdir -p build/classes
@@ -22,21 +24,23 @@ d=$(mktemp -d)
 echo "City logs in $d"
 mkdir "$d/server"
 cp -r maps ./*.json "$d/server/"
-if [[ $test == test_tab_pair ]]; then
+if [[ $test == test_tab_pair || $test == test_combat_sync ]]; then
     mkdir "$d/data"
     cp ../data/*.json "$d/data/"
-    python3 - "$d" <<'PYTHON'
+    python3 - "$d" "$test" <<'PYTHON'
 import json, pathlib, sys
 root = pathlib.Path(sys.argv[1])
 groups = root / "server/monsters.json"
 sites = root / "data/monster_sites.json"
 config = json.loads(groups.read_text())
 serpent = next(g for g in config["graveyard"] if g["species"] == "crystal_serpent")
-serpent.update(count=1, wander=.1, respawnSeconds=60)
+serpent.update(count=2 if sys.argv[2]=="test_combat_sync" else 1, wander=.1, respawnSeconds=60)
+if sys.argv[2]=="test_combat_sync": serpent["aggro"]=10
 config["graveyard"] = [serpent]
 groups.write_text(json.dumps(config))
 layout = json.loads(sites.read_text())
 layout["crystal_serpent"] = [[20.75, -14.25], [20.75, -11.75]]
+if sys.argv[2]=="test_combat_sync": layout["crystal_serpent"].append([18.75, -14.25])
 sites.write_text(json.dumps(layout))
 PYTHON
 else
@@ -74,7 +78,7 @@ if [[ -n ${LINK_PORT:-} ]]; then
 fi
 for city in "${regions[@]}"; do
     region=()
-    if [[ $test == test_tab_pair ]]; then region=(--region=graveyard "--clear=$d/server/clear-target"); fi
+    if [[ $test == test_tab_pair || $test == test_combat_sync ]]; then region=(--region=graveyard "--clear=$d/server/clear-target"); fi
     if [[ $test == test_crossings_pair ]]; then region=("--region=$city" --trace-motion); fi
     for role in lead observer; do
         display=(--headless --max-fps 60)
@@ -90,7 +94,7 @@ for pid in "${clients[@]}"; do wait "$pid"; done
 for city in "${regions[@]}"; do
     for role in lead observer; do
         grep '^PASS ' "$d/$city-$role"
-        grep -E '^(ROSTER|TALK|JOIN) ' "$d/$city-$role" | sort >"$d/$city-$role.trace"
+        grep -E '^(ROSTER|TALK|JOIN|SYNC) ' "$d/$city-$role" | sort >"$d/$city-$role.trace"
     done
     grep -E "^(VIEW|FPS) " "$d/$city-lead" || true
     if [[ $test == test_crossings_pair ]]; then

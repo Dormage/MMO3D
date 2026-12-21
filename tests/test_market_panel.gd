@@ -18,19 +18,32 @@ func run() -> void:
 	root.add_child(panel)
 	panel.client = client
 	panel.open("market_sell")
-	panel.bag.get_child(19).pressed.emit()
-	assert(panel.draft.key=="razor_fang" and not panel.slider.editable)
+	assert(panel.bag.get_child(19).disabled and not panel.bag.get_child(19).has_node("ItemIcon"))
+	panel._page(0)
+	assert(panel.page==1 and not panel.tabs[0].visible)
+	var material = client.snapshot.slots["19"]
+	assert(client.trade({"action":"sell","rev":client.snapshot.rev,"station":Goods.MARKET,"src":"19","uid":material.uid})!="")
+	assert(client.trade({"action":"buy","rev":client.snapshot.rev,"station":Goods.MARKET,"offer":"straight_guard"})!="")
+	var reward = Goods.value(client.snapshot.slots["1"])
+	panel.bag.get_child(1).pressed.emit()
 	panel._ask()
 	panel.confirm.choose(1)
-	assert(client.snapshot.gold==4 and client.snapshot.slots["19"].count==3)
-	panel.tabs[0].pressed.emit()
-	panel.search.text = "straight guard"
-	panel._browse()
-	assert(panel.public_rows.get_child_count()==1)
-	panel.public_rows.get_child(0).get_child(-1).pressed.emit()
-	panel._ask()
-	panel.confirm.choose(1)
-	assert(client.snapshot.gold==0 and client.snapshot.slots["18"].count==10)
+	assert(client.snapshot.gold==reward and not client.snapshot.slots.has("1") and client.snapshot.slots["19"]==material)
+	if DisplayServer.get_name()!="headless":
+		var audio = root.get_node("GameAudio")
+		audio.enter("town")
+		audio.music.volume_db=-80
+		await create_timer(.4).timeout
+		# A desktop test runner may already have taken focus from Godot.
+		audio.notification(Node.NOTIFICATION_APPLICATION_FOCUS_IN)
+		await create_timer(.2).timeout
+		assert(audio.focused and audio.music.playing)
+		var start = audio.music.get_playback_position()
+		panel.category.show_popup()
+		audio.notification(Node.NOTIFICATION_APPLICATION_FOCUS_OUT)
+		await create_timer(.5).timeout
+		assert(panel.category.get_popup().visible and audio.focused and audio.music.get_playback_position()>start)
+		panel.category.get_popup().hide()
 	panel.cancel()
 	panel.open("browse")
 	panel.direction.select(1)
@@ -63,5 +76,5 @@ func run() -> void:
 		assert(icon.shine.get_shader_parameter("tier")==int(item.tier))
 		assert(icon.rim.get_shader_parameter("tint")==client.catalog.COLORS[int(item.tier)-1])
 	assert(panel.bag.get_child(0).get_node("ItemIcon").art.texture!=null)
-	print("PASS dealer sale, purchase, auction filters, quantity, grade")
+	print("PASS gear-only dealer, auction filters, quantity, grade")
 	root.get_node("GameAudio").shutdown(0)

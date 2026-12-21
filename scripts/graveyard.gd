@@ -35,7 +35,32 @@ static func _retire_skull(arrays: Array) -> void:
 	arrays[Mesh.ARRAY_INDEX] = kept
 
 
+# The merged building mesh includes closed gates across three paved entrances
+# and a mortuary on the southern causeway. Move whole pieces before collision
+# and scenery caching so the visible gaps and physics agree.
+static func _open_roads(arrays: Array, key: String) -> void:
+	var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	for i in vertices.size():
+		var p := vertices[i]
+		if p.x > -40.5 and p.x < -31.5 and p.z > 64.5 and p.z < 74.4:
+			p.z -= 5.75
+			p.y += .5
+		elif key == "m_irondark" and ((absf(p.z+78)<.2 and absf(p.x)<2.3) or (absf(p.z-74)<.2 and absf(p.x-36)<2.3)):
+			p.y += 2.7
+		elif key in ["m_slate","m_slatedark","m_rocktex"]:
+			if (absf(p.x-10)<.65 and absf(p.z-77.75)<1.2) or (absf(p.x-46)<.65 and p.z>74.15 and p.z<78.95 and (p.z<74.4 or p.z>74.5)):
+				p.y -= 2.
+			elif absf(p.z-99)<.6 and p.x>34 and p.x<(38.0 if key=="m_rocktex" else 38.8):
+				p.y -= 2.
+			elif key=="m_slate" and p.x>40.45 and p.x<44.1 and p.z>-7.5 and p.z< -6.54 and p.y<1.1:
+				p.z -= 1.65
+		vertices[i] = p
+	arrays[Mesh.ARRAY_VERTEX] = vertices
+
+
 static func condition(root: Node3D) -> void:
+	var roads := MOOR.get_image()
+	if roads.is_compressed(): roads.decompress()
 	var terrain := _surface(preload("res://shaders/graveyard_soil.gdshader"))
 	terrain.set_shader_parameter("moor",MOOR)
 	terrain.set_shader_parameter("soil",preload("res://assets/worlds/graveyard/textures/tile_dirt_ground.png"))
@@ -62,6 +87,18 @@ static func condition(root: Node3D) -> void:
 			if key == "water_hidden":
 				continue
 			var arrays := mi.mesh.surface_get_arrays(i)
+			# Two low boundary walls are merged into the ground. Taper
+			# their masonry below the soil at each painted crossing.
+			if mi.name == &"SM_Ground" and key in ["m_ashlar","m_slatedark","m_slate"]:
+				var blocks: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+				for j in blocks.size():
+					var b := blocks[j]
+					var uv := (Vector2(b.x,b.z)+Vector2(128,128))/256.
+					if b.z>5 and roads.get_pixelv(Vector2i(uv*roads.get_width())).r > .01:
+						blocks[j].y -= 1.5
+				arrays[Mesh.ARRAY_VERTEX] = blocks
+			if mi.name == &"SM_Buildings":
+				_open_roads(arrays,key)
 			if mi.name == &"SM_Props":
 				if key == "m_gold":
 					continue

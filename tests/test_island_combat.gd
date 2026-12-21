@@ -86,12 +86,25 @@ func _run() -> void:
 			break
 	_check(combat.health < combat.maximum, "Aetherling should retaliate")
 	_check(spirit_target.health == 0 and spirit_target.collision_layer == 0 and combat.drops.size() == 1, "Death and drop")
+	_check(not spirit_target.targetable() and not spirit_target._death_surfaces.is_empty(),"Death fade and targeting lock")
+	var faded_part = spirit_target._death_surfaces[0][0]
+	var fade_material = faded_part.get_active_material(0)
+	var alpha: float = fade_material.albedo_color.a
+	_check(alpha>0 and alpha<.6,"Death starts translucent")
+	spirit_target.health = spirit_target.base_health
+	combat.selected = spirit_target
+	_check(combat.selection()==null and not combat._on_screen(spirit_target),"Late HP cannot retarget corpse")
+	spirit_target.health = 0
 	combat.collect()
 	combat.collect()
 	_check(combat.drops.is_empty() and root.get_node("RegionState").inventory.snapshot.gold == 5, "Single pickup")
 	for i in 920:
 		await physics_frame
+		if i==45:
+			_check(fade_material.albedo_color.a<alpha,"Death opacity decreases")
+	_check(faded_part.get_active_material(0)!=fade_material,"Original material restored")
 	_check(spirit_target.health == spirit_target.max_health and spirit_target.visible and spirit_target.collision_layer == 4, "Aetherling respawn")
+	_check(spirit_target.targetable() and spirit_target._death_surfaces.is_empty(),"Respawn restores visuals and selection")
 	_check(spirit_target.spawn_pool.any(func(p): return p.distance_to(spirit_target._home)<.2),"Respawn in Aetherling pool")
 	spirit_target._home = player.global_position + Vector3(3,0,0)
 	spirit_target.global_position = spirit_target._home

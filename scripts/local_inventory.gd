@@ -372,13 +372,18 @@ func _trade(cmd: Dictionary) -> String:
 		return "Station unavailable."
 	if player.global_position.distance_to(stations[station]) > Goods.REACH:
 		return "Move closer to the station."
+	var dealer := station == Goods.MARKET and region == "ruins2"
+	if dealer and cmd.action != "sell":
+		return "The Black Market only buys gear."
 	var d := state.duplicate(true)
 	if cmd.action == "sell":
 		var src: String = cmd.get("src","")
 		if not _bag(src) or not d.slots.has(src) or d.slots[src].uid != cmd.get("uid"):
 			return "Choose an item from your bag."
 		var item: Dictionary = d.slots[src]
-		if not smith and region == "ruins2" and item.has("instanceId"):
+		if dealer and catalog.rows[item.key].slot == "":
+			return "The Black Market only buys gear."
+		if dealer and item.has("instanceId"):
 			if not d.has("market_pool"):
 				d.market_pool = []
 			d.market_pool.append(item.duplicate(true))

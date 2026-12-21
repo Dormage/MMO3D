@@ -154,6 +154,16 @@ public final class NavigationMap {
         return goal;
     }
 
+    // A terrain pick near an eroded edge can fall just outside the walk grid.
+    // Only project empty cells. Never choose between overlapping floors.
+    public int terrainClick(Point p) {
+        int cx=Math.floorDiv(p.x(),STEP), cy=Math.floorDiv(p.y(),STEP);
+        if(first(cx,cy)>=0) return uniqueSurface(p.horizontal());
+        int candidate=nearest(p,700,600);
+        if(candidate<0) return -1;
+        return uniqueSurface(point(candidate).horizontal());
+    }
+
     private int first(int cx,int cy) {
         if (cx<left || cy<bottom || cx>=left+width || cy>=bottom+rows) return -1;
         return head[(cy-bottom)*width+cx-left];

@@ -8,6 +8,15 @@ func key(code: int) -> void:
 	event.pressed = false
 	root.push_input(event)
 
+func click_log(log_view: RichTextLabel, paragraph: int, x: float) -> void:
+	var mouse := InputEventMouseButton.new()
+	mouse.button_index = MOUSE_BUTTON_LEFT
+	mouse.position = log_view.global_position + Vector2(x,log_view.get_paragraph_offset(paragraph)-log_view.get_v_scroll_bar().value+9)
+	mouse.pressed = true
+	root.push_input(mouse,true)
+	mouse.pressed = false
+	root.push_input(mouse,true)
+
 func run() -> void:
 	var game = load("res://game.tscn").instantiate()
 	root.add_child(game)
@@ -50,7 +59,7 @@ func run() -> void:
 	await process_frame
 	key(KEY_ENTER)
 	await process_frame
-	if not chat.entry.has_focus() or not has_group("rpg_modal"):
+	if chat.channel!="trade" or not chat.entry.has_focus() or not has_group("rpg_modal"):
 		return fail("Chat input focus")
 	chat.entry.text = "/local hello [b]friends[/b]"
 	key(KEY_ENTER)
@@ -60,6 +69,8 @@ func run() -> void:
 	await create_timer(.35).timeout
 	if chat.bubbles.size()!=1 or observer.chat.bubbles.size()!=1 or not chat.log_view.get_parsed_text().contains("[b]friends[/b]"):
 		return fail("Local bubble or escaping")
+	assert(chat.log_view.get_parsed_text().contains("[Local]["+chat.history[0].sender+"]: hello"))
+	observer.chat._collapse(true)
 	game.combat.inspect_node(client.peers[observer.self_id],"Player",-observer.self_id)
 	if chat.channel!="whisper" or chat.entry.text!="@"+chat.handles[observer.self_id]+" ":
 		return fail("Whisper selection")
@@ -72,9 +83,24 @@ func run() -> void:
 		return fail("Delivery")
 	if chat.history.size()!=5 or not chat.history.back().text.contains("Wait") or client.moving:
 		return fail("Rate limit or movement ack")
+	assert(observer.chat.unread.visible and not observer.chat.panel.visible)
+	observer.chat.collapse.pressed.emit()
+	assert(observer.chat.feed=="all" and not observer.chat.unread.visible)
+	chat.tabs.all.pressed.emit()
+	assert(chat.channel=="trade" and chat.log_view.get_parsed_text().contains("hello everyone"))
+	await process_frame
+	click_log(chat.log_view,3,18)
+	await process_frame
+	assert(chat.channel=="world" and chat.entry.has_focus())
+	chat.tabs.all.pressed.emit()
+	await process_frame
+	click_log(chat.log_view,2,100)
+	await process_frame
+	assert(chat.channel=="whisper" and chat.entry.text=="@"+chat.handles[observer.self_id]+" ")
 	print("CHAT PASS ",chat.panel.get_global_rect())
 	observer.socket.close()
 	client.socket.close()
 	unload_current_scene()
 	await process_frame
-	quit()
+	await create_timer(.25).timeout
+	root.get_node("GameAudio").shutdown(0)

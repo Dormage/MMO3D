@@ -70,11 +70,15 @@ var _route_segment := 0
 var _route_batches: Array[MultiMesh] = []
 var _route_line: ImmediateMesh
 var _route_ink: Material
+var _route_request := -1
 var _route_active := false
+var _route_actor: Node3D
+var _route_goal := Vector3.ZERO
+var _route_refresh := 0.0
 var _route_grace := 0.0
 var cursor_overlay: Control
 var click_debug: Label
-var _click_last_frame := -1
+var _click_last_event := 0
 var _input_clicks := 0
 var _unhandled_clicks := 0
 var _click_start := Vector3.ZERO
@@ -291,6 +295,8 @@ func _ready() -> void:
 	if RegionState.splash:
 		RegionState.loading_stage("Charting paths through", 82)
 		await get_tree().process_frame
+	if carrier and carrier.has_method("spawn_point"):
+		nav.set("spawn_anchor", carrier.spawn_point())
 	nav.call("build", map)
 	if town_services and carrier:
 		preload("res://scripts/city_watch.gd").deploy(carrier)
@@ -652,6 +658,12 @@ func _process(delta: float) -> void:
 				str(moved), player.global_position.distance_to(_click_start),
 				str(player.call("is_path_active"))])
 	if _route_active:
+		if is_instance_valid(_route_actor):
+			_route_refresh -= delta
+			if _route_refresh <= 0 and _route_actor.global_position.distance_squared_to(_route_goal) > 1:
+				preview_interaction(_route_actor.global_position,_route_actor)
+		if not _route_active:
+			return
 		_trim_route(player.global_position)
 		_route_grace -= delta
 		if _route_grace <= 0.0 and not bool(player.call("is_path_active")):
@@ -744,7 +756,7 @@ func _inventory_changed() -> void:
 func _input(event: InputEvent) -> void:
 	if event is InputEventMouseButton and player and player.network and player.network.get("chat"):
 		var chat = player.network.chat
-		if chat.visible and chat.panel.get_global_rect().has_point(event.position):
+		if chat.covers(event.position):
 			return
 	if get_tree().has_group("rpg_modal"):
 		return
@@ -831,7 +843,7 @@ func _input(event: InputEvent) -> void:
 					return
 		if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_RIGHT:
 			if equipment_panel == null or not equipment_panel.covers(event.position):
-				if combat.click(event.position) or combat.target != null:
+				if combat.click(event.position, false) or combat.target != null:
 					get_viewport().set_input_as_handled()
 					return
 	# Catch the left click before GUI consumption, and dedupe against the
@@ -883,10 +895,11 @@ func _reload_for_region() -> void:
 func _handle_left_click(mb: InputEventMouseButton) -> void:
 	if equipment_panel != null and equipment_panel.covers(mb.position):
 		return
-	var frame := Engine.get_process_frames()
-	if frame == _click_last_frame:
+	# _input and _unhandled_input may deliver the same event. Distinct clicks
+	# can arrive together on a slow frame and must still run in order.
+	if mb.get_instance_id() == _click_last_event:
 		return
-	_click_last_frame = frame
+	_click_last_event = mb.get_instance_id()
 	if combat != null:
 		if combat.click(mb.position):
 			get_viewport().set_input_as_handled()
@@ -900,7 +913,7 @@ func _handle_left_click(mb: InputEventMouseButton) -> void:
 		return
 	real_clicks += 1
 	var raw := mb.position
-	var screen := get_viewport().get_mouse_position()
+	var screen := mb.position
 	var from := camera.project_ray_origin(screen) if camera != null else Vector3.ZERO
 	var dir := camera.project_ray_normal(screen) if camera != null else Vector3.ZERO
 	var r := attempt_click(screen)
@@ -936,7 +949,7 @@ func _update_click_hud(moved: String) -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton and player and player.network and player.network.get("chat"):
 		var chat = player.network.chat
-		if chat.visible and chat.panel.get_global_rect().has_point(event.position):
+		if chat.covers(event.position):
 			return
 	if get_tree().has_group("rpg_modal"):
 		return
@@ -957,7 +970,29 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 
 
+# Mirror ground-click previews without sending another move over an interaction.
+func preview_interaction(goal: Vector3, actor: Node3D = null) -> void:
+	var end: Vector3 = nav.closest(goal)
+	var path: PackedVector3Array = nav.path(player.global_position,end)
+	if path.size()<2 or path[-1].distance_to(end)>.8:
+		_clear_route()
+		return
+	_show_route(path,end)
+	_route_actor = actor
+	_route_goal = goal
+	_route_refresh = .4
+
+func _confirmed_route(seq: int, path: PackedVector3Array) -> void:
+	if seq != _route_request:
+		return
+	if path.size() < 2:
+		_clear_route()
+	else:
+		_show_route(path,path[-1])
+
 func _clear_route() -> void:
+	_route_request = -1
+	_route_actor = null
 	if _route_root != null:
 		# Remove immediately so a new click can reuse the ClickRoute name in
 		# the same frame; queue_free alone leaves the old name reserved and
@@ -1231,6 +1266,17 @@ func attempt_click(screen: Vector2) -> Dictionary:
 		_last_click = res
 		return res
 	var server_authoritative: bool = player.get("network") != null
+	if server_authoritative:
+		# The server owns the grid. Never advertise a local path it hasn't accepted.
+		var net: Node = player.network
+		if not net.route_received.is_connected(_confirmed_route):
+			net.route_received.connect(_confirmed_route)
+		res["found"] = player.move_to(p,true)
+		if res.found:
+			_route_request = net.pending_move
+		res["reason"] = "requested" if res.found else "disconnected"
+		_last_click = res
+		return res
 	var closest: Vector3 = nav.call("closest", p)
 	var nd := p.distance_to(closest)
 	if OS.get_environment("CLICK_DEBUG") == "1":
@@ -1277,22 +1323,14 @@ func attempt_click(screen: Vector2) -> Dictionary:
 	res["length"] = length
 	res["straight"] = player.global_position.distance_to(final_point)
 	res["point"] = final_point
-	if server_authoritative:
-		res["found"] = player.call("move_to", final_point)
-		if not res["found"]:
-			res["reason"] = "disconnected"
+	if combat != null:
+		if combat._pending or combat.skills.executing():
+			res["found"] = false
+			res["reason"] = "executing"
 			_last_click = res
 			return res
-		res["reason"] = "requested"
-	else:
-		if combat != null:
-			if combat._pending or combat.skills.executing():
-				res["found"] = false
-				res["reason"] = "executing"
-				_last_click = res
-				return res
-			combat.move_requested()
-		player.call("move_along", path)
+		combat.move_requested()
+	player.call("move_along", path)
 	_show_route(path, final_point)
 	_paths += 1
 	_last_click = res

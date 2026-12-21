@@ -251,8 +251,13 @@ func open(mode: String) -> void:
 	refresh.visible = dealer and client.remote != null
 	heading.text = "Black Market" if dealer else "Auction House"
 	for i in tabs.size():
-		tabs[i].visible = not dealer or i < 2
-		tabs[i].text = ["Buy wares","Sell items"][i] if dealer and i<2 else PAGES[i]
+		tabs[i].visible = not dealer or i == 1
+		tabs[i].text = PAGES[i]
+		tabs[i].position.x = 25 if dealer else 25+i*122
+	if dealer and category.item_count == categories.size():
+		category.remove_item(category.item_count-1)
+	elif not dealer and category.item_count < categories.size():
+		category.add_item("Materials")
 	if client.remote and not client.market_changed.is_connected(_changed):
 		client.remote.market_restored.connect(_restored)
 		client.market_changed.connect(_changed)
@@ -266,7 +271,7 @@ func open(mode: String) -> void:
 	move_to_front()
 	show()
 	_layout()
-	page = 0
+	page = 1 if dealer else 0
 	_reset()
 	_page(3 if mode=="orders" else (1 if mode in ["submit","market_sell"] else 0))
 	_mine()
@@ -291,16 +296,16 @@ func _name(item: Dictionary) -> String:
 	return "T%d  %s" % [item.tier,client.catalog.row(item).name]
 
 func _page(index: int) -> void:
-	page = index
+	page = 1 if dealer else index
 	draft = {"sell":page==1}
 	_form()
 	for i in tabs.size():
-		RpgStyle.gild(tabs[i],i == index)
+		RpgStyle.gild(tabs[i],i == page)
 	direction.disabled = dealer or page in [1,2]
 	if direction.disabled: direction.select(0)
 	public_rows.get_parent().visible = page != 3
 	own_rows.get_parent().visible = page == 3
-	status.text = (["Select a merchant offer to buy one item.","Select an item to review the dealer’s offer."][page] if dealer else [
+	status.text = ("Select gear to review the dealer’s offer." if dealer else [
 		"Buy from sellers or sell to buyers. Select a listing to review the total.",
 		"Choose an item from your bag and set your asking price.",
 		"Choose an item to place a bid. Gold is reserved until the order fills or you cancel.",
@@ -366,6 +371,7 @@ func _bag_item(src: String) -> Dictionary:
 	if item.is_empty() or item.key == "venom_extractor": return {}
 	var ref := item.merged({"src":src})
 	if dealer:
+		if client.catalog.rows[item.key].slot == "": return {}
 		ref.price = Goods.value(item) if client.remote else client.local.local_offer(item)
 		if client.remote and item.has("instanceId"):
 			ref.price = client.snapshot.get("marketQuotes",{}).get(src,0)
@@ -381,9 +387,6 @@ func _browse(offset := 0, keep_book := false) -> void:
 		for i in Catalog.CAPACITY:
 			var item := _bag_item(str(i))
 			if item: entries.append(item)
-	elif dealer:
-		for key in Goods.STOCK:
-			entries.append(Goods.STOCK[key].merged({"offer":key,"count":1}))
 	elif page == 2:
 		entries = catalogue.duplicate()
 	else:
@@ -424,7 +427,7 @@ func _browse(offset := 0, keep_book := false) -> void:
 	results.text = "%d results     ·     Page %d of %d" % [filtered.size(),1+floori(float(offset)/PAGE_SIZE),maxi(1,ceili(float(filtered.size())/PAGE_SIZE))]
 	for o in filtered.slice(offset,offset+PAGE_SIZE):
 		if dealer:
-			_row(rows,o,"Dealer offer" if page else "Merchant stock","Sell" if page else "Buy",RED,_select.bind(o,page==1))
+			_row(rows,o,"Dealer offer","Sell",RED,_select.bind(o,true))
 		elif page == 3:
 			_row(rows,o,"Sell order" if o.sell else "Buy order","Cancel",RED,_cancel_order.bind(o.order_id))
 		elif page == 0:
@@ -453,7 +456,7 @@ func _mine() -> void:
 		for state in ["normal","disabled","hover","pressed","focus"]:
 			b.add_theme_stylebox_override(state,RpgStyle.box(Color("291b18") if state in ["normal","disabled"] else Color("81532d"),edge,4))
 		b.disabled = true
-		if item.is_empty(): continue
+		if item.is_empty() or (dealer and client.catalog.rows[item.key].slot == ""): continue
 		ItemIcon.button(b,client.catalog.icon(item),item,48)
 		var ref := _bag_item(str(i))
 		if ref:
@@ -479,13 +482,12 @@ func _new(sell: bool) -> void:
 
 func _select(item: Dictionary, sell: bool) -> void:
 	if dealer:
-		if sell and client.snapshot.slots.get(item.src,{}).get("uid")!=item.uid:
+		if not sell or not item.has("src") or _bag_item(item.src).get("uid")!=item.uid:
 			status.text = "Your bag changed. Select the item again."
 			return
-		draft = {"action":"sell" if sell else "buy","station":Goods.MARKET,"sell":sell,
+		draft = {"action":"sell","station":Goods.MARKET,"sell":true,
 			"key":item.key,"tier":item.tier,"price":item.price,"rev":client.snapshot.rev}
-		if sell: draft.merge(client.item_intent(item.src))
-		else: draft.offer = item.offer
+		draft.merge(client.item_intent(item.src))
 		_form()
 		status.text = "Review the price. Each transaction transfers one item."
 		return
@@ -567,7 +569,7 @@ func _available() -> int:
 	if not draft.has("key"):
 		return 0
 	if dealer:
-		return int(not draft.sell or client.snapshot.slots.get(draft.src,{}).get("uid")==draft.uid)
+		return int(client.snapshot.slots.get(draft.src,{}).get("uid")==draft.uid)
 	if draft.action == "auction_create":
 		if not draft.sell:
 			return Market.limit(draft.key)
@@ -647,17 +649,15 @@ func _execute() -> void:
 	var old: Dictionary = client.snapshot
 	var submitted := pending.duplicate()
 	if dealer:
-		var cmd := {"station":Goods.MARKET,"rev":submitted.rev,"action":submitted.action}
-		if submitted.sell:
-			cmd.merge({"src":submitted.src,"uid":submitted.uid,"price":submitted.price})
-		else: cmd.offer = submitted.offer
+		var cmd := {"station":Goods.MARKET,"rev":submitted.rev,"action":"sell",
+			"src":submitted.src,"uid":submitted.uid,"price":submitted.price}
 		var result: String = client.trade(cmd)
 		if client.remote and result == "Waiting for server.": result = await client.remote.completed
 		if not visible or not dealer: return
 		draft = {"sell":page==1}
 		_form()
 		_changed()
-		status.text = result if result else "%s %s for %d gold." % ["Sold" if submitted.sell else "Bought",_name(submitted),submitted.price]
+		status.text = result if result else "Sold %s for %d gold." % [_name(submitted),submitted.price]
 		if result: await _quotes()
 		return
 	var error: String = client.auction(submitted)
