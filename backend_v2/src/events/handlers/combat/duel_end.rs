@@ -34,7 +34,6 @@ pub(super) fn end(sim: &mut Sim, actor: i64, outcome: DuelOutcome) -> Vec<Event>
             events.extend(cancel_requested::cancel(sim, *player));
             if let Some(actor_ref) = sim.combat.actor_mut(*player) {
                 actor_ref.engaged_until = 0;
-                actor_ref.aggressive = false;
                 actor_ref.foes.clear();
             }
             let catalog = sim.catalogs.combat.clone();

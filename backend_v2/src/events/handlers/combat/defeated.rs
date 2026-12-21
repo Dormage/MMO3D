@@ -110,6 +110,17 @@ fn monster_death(sim: &mut Sim, actor: i64, killer: Option<i64>) -> Vec<Event> {
         monster.hp = 0;
     }
 
+    // Java `strike` accepts the death only when the population still owns the
+    // monster. Without that slot there is no death event, no cancellation, and
+    // no loot.
+    let Some((region, due)) = sim.monsters.died(actor, now) else {
+        return Vec::new();
+    };
+    let mut dismissed = Vec::new();
+    if species == "black_dragon" {
+        dismissed = sim.monsters.dismiss_brood();
+    }
+
     let from = killer
         .filter(|id| sim.combat.actor(*id).is_some_and(|actor| actor.is_hero()))
         .unwrap_or(0);
@@ -141,22 +152,17 @@ fn monster_death(sim: &mut Sim, actor: i64, killer: Option<i64>) -> Vec<Event> {
         }
     }
 
-    let death = sim.monsters.died(actor, now);
-    if let Some((region, due)) = death {
+    events.push(Event::Scheduled {
+        at: due,
+        phase: Phase::Simulation,
+        event: Box::new(Event::Combat(CombatEvent::MonsterPopulationDue { region })),
+    });
+    for id in dismissed {
         events.push(Event::Scheduled {
-            at: due,
-            phase: Phase::Simulation,
-            event: Box::new(Event::Combat(CombatEvent::MonsterPopulationDue { region })),
+            at: now.saturating_add(1),
+            phase: Phase::Cleanup,
+            event: Box::new(Event::Combat(CombatEvent::MonsterRemove { actor: id })),
         });
-    }
-    if species == "black_dragon" {
-        for id in sim.monsters.dismiss_brood() {
-            events.push(Event::Scheduled {
-                at: now.saturating_add(1),
-                phase: Phase::Cleanup,
-                event: Box::new(Event::Combat(CombatEvent::MonsterRemove { actor: id })),
-            });
-        }
     }
     events.push(Event::Scheduled {
         at: now.saturating_add(1),

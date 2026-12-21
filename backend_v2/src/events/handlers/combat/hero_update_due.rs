@@ -165,12 +165,12 @@ pub(super) fn handle(sim: &mut Sim, id: i64) -> Result<Vec<Event>> {
                 });
             Some((amount, mossbound))
         }) {
+            if mossbound {
+                crate::events::presentation::push(sim, Some(id), "ring", id, 0, "rest", 0);
+            }
             if let Some(actor) = sim.combat.actor_mut(id) {
                 actor.heal(amount);
                 actor.next_regen = now + REGEN_PERIOD;
-            }
-            if mossbound {
-                crate::events::presentation::push(sim, Some(id), "ring", id, 0, "rest", 0);
             }
         }
         events.push(update_due(id, now + UPDATE));

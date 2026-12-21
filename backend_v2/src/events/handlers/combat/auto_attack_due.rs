@@ -44,6 +44,9 @@ pub(super) fn handle(
     if now < actor_ref.next_attack {
         return Ok(Vec::new());
     }
+    if actor_ref.controlled(&sim.catalogs.combat) {
+        return Ok(schedule(sim, actor, now + 5));
+    }
 
     let owner = sim.world.snapshot(actor).map(|snapshot| snapshot.owner);
     if owner == Some(MovementOwner::Manual) || owner == Some(MovementOwner::Forced) {
