@@ -6,12 +6,34 @@ use crate::events::{CombatEvent, Event};
 use crate::sim::state::Sim;
 
 mod ability_unavailable;
+mod action_committed;
+mod action_common;
+mod action_interrupted;
+mod action_resolved;
+mod action_started;
+mod action_unlocked;
 mod attack_target;
+mod auto_attack_due;
 mod common;
+mod damage_applied;
+mod damage_requested;
+mod defeated;
 mod duel_request;
 mod duel_response;
+mod effect_apply_requested;
+mod effect_expire_due;
+mod effect_removed;
+mod effect_tick_due;
+mod equipment_changed;
+mod heal_applied;
+mod heal_requested;
+mod monster_think_due;
 mod target_entity;
+mod target_requested;
 mod use_gear_skill;
+
+#[cfg(test)]
+mod tests;
 
 pub fn handle(sim: &mut Sim, event: CombatEvent) -> Result<Vec<Event>> {
     match event {
@@ -46,6 +68,81 @@ pub fn handle(sim: &mut Sim, event: CombatEvent) -> Result<Vec<Event>> {
         } => duel_response::handle(sim, conn, sequence, target, accept),
         CombatEvent::AbilityUnavailable { conn, slot, target } => {
             ability_unavailable::handle(sim, conn, slot, target)
+        }
+        CombatEvent::ActionStarted { actor, action_id } => {
+            action_started::handle(sim, actor, action_id)
+        }
+        CombatEvent::ActionCommitted { actor, action_id } => {
+            action_committed::handle(sim, actor, action_id)
+        }
+        CombatEvent::ActionResolved { actor, action_id } => {
+            action_resolved::handle(sim, actor, action_id)
+        }
+        CombatEvent::ActionInterrupted {
+            actor,
+            action_id,
+            reason,
+        } => action_interrupted::handle(sim, actor, action_id, reason),
+        CombatEvent::ActionUnlocked { actor, action_id } => {
+            action_unlocked::handle(sim, actor, action_id)
+        }
+        CombatEvent::TargetRequested {
+            actor,
+            target,
+            action_id,
+            ..
+        } => target_requested::handle(sim, actor, target, action_id),
+        CombatEvent::DamageRequested {
+            source,
+            target,
+            spec,
+        } => damage_requested::handle(sim, source, target, spec),
+        CombatEvent::DamageApplied {
+            source,
+            target,
+            amount,
+            absorbed,
+            hp_before,
+            hp_after,
+            ..
+        } => damage_applied::handle(sim, source, target, amount, absorbed, hp_before, hp_after),
+        CombatEvent::HealRequested {
+            source,
+            target,
+            amount,
+            origin,
+        } => heal_requested::handle(sim, source, target, amount, origin),
+        CombatEvent::HealApplied {
+            source,
+            target,
+            amount,
+            hp_before,
+            hp_after,
+            origin,
+        } => heal_applied::handle(sim, source, target, amount, hp_before, hp_after, origin),
+        CombatEvent::Defeated { actor, killer } => defeated::handle(sim, actor, killer),
+        CombatEvent::EffectApplyRequested { apply } => effect_apply_requested::handle(sim, apply),
+        CombatEvent::EffectRemoved {
+            target,
+            instance,
+            reason,
+        } => effect_removed::handle(sim, target, instance, reason),
+        CombatEvent::EffectTickDue { target, instance } => {
+            effect_tick_due::handle(sim, target, instance)
+        }
+        CombatEvent::EffectExpireDue { target, instance } => {
+            effect_expire_due::handle(sim, target, instance)
+        }
+        CombatEvent::AutoAttackDue {
+            actor,
+            target,
+            generation,
+        } => auto_attack_due::handle(sim, actor, target, generation),
+        CombatEvent::MonsterThinkDue { actor, target } => {
+            monster_think_due::handle(sim, actor, target)
+        }
+        CombatEvent::EquipmentChanged { actor, slot } => {
+            equipment_changed::handle(sim, actor, slot)
         }
     }
 }

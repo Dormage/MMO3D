@@ -5,6 +5,7 @@ use std::sync::Arc;
 
 use crate::config::Config;
 use crate::content::Catalogs;
+use crate::game::combat::state::world::CombatWorld;
 use crate::game::models::inventory::Inventory;
 use crate::game::models::session::Session;
 use crate::game::services::world::World;
@@ -36,6 +37,8 @@ pub struct Sim {
     pub heroes: indexmap::IndexMap<i64, crate::game::models::combat::Hero>,
     /// Regional combat state (monsters, animation events, step clock).
     pub battles: crate::game::services::battle::Battles,
+    /// Event-driven combat actors and encounters.
+    pub combat: CombatWorld,
     /// Static content shared with the dashboard.
     pub catalogs: Arc<Catalogs>,
     /// Channel back to this same loop for callbacks from worker threads.
@@ -101,6 +104,7 @@ impl Sim {
             world,
             heroes: indexmap::IndexMap::new(),
             battles: crate::game::services::battle::Battles::new(),
+            combat: CombatWorld::new(),
             catalogs,
             events,
             tick: 0,

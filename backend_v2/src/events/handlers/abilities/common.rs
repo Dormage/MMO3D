@@ -3,10 +3,14 @@
 use anyhow::Result;
 
 use crate::events::{AbilityAction, Event};
+use crate::game::combat::core::actions;
 use crate::game::services::battle;
 use crate::sim::state::Sim;
 
 pub(super) fn handle(sim: &mut Sim, action: AbilityAction, key: &str) -> Result<Vec<Event>> {
+    if action.phase.is_some() {
+        return actions::handle_phase(sim, action, key);
+    }
     let slot = usize::from(action.slot);
     let current = sim
         .heroes

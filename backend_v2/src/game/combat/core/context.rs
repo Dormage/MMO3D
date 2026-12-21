@@ -1,0 +1,396 @@
+//! Read-only contexts passed to ability and effect plugins.
+//!
+//! A plugin reads state and returns events. It never receives a mutable
+//! reference to the world, a database handle, or a network session.
+
+use crate::content::combat::{AbilityDef, CombatCatalog, EffectDef};
+use crate::events::combat::CombatEvent;
+use crate::events::event::{Event, Phase};
+use crate::game::combat::core::geometry::in_range_of;
+use crate::game::combat::core::time::{duration_ticks, period_ticks};
+use crate::game::combat::state::action::{ActionId, ActionState, DamageOrigin, DamageSpec};
+use crate::game::combat::state::actor::Combatant;
+use crate::game::combat::state::effect::{EffectApply, EffectId, EffectRemoval};
+use crate::game::combat::state::world::CombatWorld;
+
+/// A plugin can read these values and return events from the methods below.
+#[derive(Clone, Copy)]
+pub struct AbilityCtx<'a> {
+    pub world: &'a CombatWorld,
+    pub catalog: &'a CombatCatalog,
+    pub actor: i64,
+    pub target: Option<i64>,
+    pub action_id: ActionId,
+    pub ability_key: &'a str,
+    pub tier: i32,
+    pub slot: u8,
+}
+
+/// Validation uses the same read-only view. The alias keeps the trait
+/// signatures readable.
+pub type AbilityView<'a> = AbilityCtx<'a>;
+
+impl<'a> AbilityCtx<'a> {
+    pub fn actor(&self) -> Option<&'a Combatant> {
+        self.world.actor(self.actor)
+    }
+
+    pub fn target(&self) -> Option<&'a Combatant> {
+        self.target.and_then(|target| self.world.actor(target))
+    }
+
+    pub fn action(&self) -> Option<&'a ActionState> {
+        self.actor().and_then(|actor| actor.action.as_ref())
+    }
+
+    pub fn definition(&self) -> Option<&'a AbilityDef> {
+        self.catalog.ability(self.ability_key)
+    }
+
+    pub fn target_fraction(&self) -> f64 {
+        self.target().map_or(0.0, |target| {
+            if target.max_hp() > 0 {
+                target.hp as f64 / target.max_hp() as f64
+            } else {
+                0.0
+            }
+        })
+    }
+
+    pub fn hostile(&self) -> bool {
+        self.target
+            .is_some_and(|target| self.world.hostile(self.actor, target))
+    }
+
+    pub fn in_range(&self, range: f64) -> bool {
+        let Some(actor) = self.actor() else {
+            return false;
+        };
+        let Some(target) = self.target() else {
+            return false;
+        };
+        in_range_of(actor.point, target.point, target.radius, range)
+    }
+
+    pub fn damage(&self, spec: DamageSpec) -> Event {
+        let target = self.target.unwrap_or(0);
+        self.damage_to(target, spec)
+    }
+
+    pub fn damage_to(&self, target: i64, mut spec: DamageSpec) -> Event {
+        spec.slot = self.slot;
+        if !spec.is_passive() && matches!(spec.origin, DamageOrigin::Passive) {
+            spec.origin = DamageOrigin::Ability {
+                action_id: self.action_id,
+                key: self.ability_key.to_string(),
+                hit: spec.hit,
+            };
+        }
+        Event::Combat(CombatEvent::DamageRequested {
+            source: self.actor,
+            target,
+            spec,
+        })
+    }
+
+    pub fn heal(&self, amount: i32) -> Event {
+        let target = self.target.unwrap_or(self.actor);
+        self.heal_to(target, amount)
+    }
+
+    pub fn heal_to(&self, target: i64, amount: i32) -> Event {
+        Event::Combat(CombatEvent::HealRequested {
+            source: self.actor,
+            target,
+            amount,
+            origin: DamageOrigin::Ability {
+                action_id: self.action_id,
+                key: self.ability_key.to_string(),
+                hit: 0,
+            },
+        })
+    }
+
+    /// Apply an effect to the action target, or to the actor when the action
+    /// has no target.
+    pub fn apply_effect(&self, effect_id: &str, tier: i32) -> Event {
+        let target = self.target.unwrap_or(self.actor);
+        self.apply_effect_to(target, effect_id, tier, 1)
+    }
+
+    pub fn apply_effect_self(&self, effect_id: &str, tier: i32) -> Event {
+        self.apply_effect_to(self.actor, effect_id, tier, 1)
+    }
+
+    pub fn apply_effect_to(&self, target: i64, effect_id: &str, tier: i32, stacks: i32) -> Event {
+        effect_apply_event(self.catalog, self.actor, target, effect_id, tier, stacks)
+    }
+
+    pub fn remove_effect(&self, target: i64, instance: EffectId) -> Event {
+        Event::Combat(CombatEvent::EffectRemoved {
+            target,
+            instance,
+            reason: EffectRemoval::Purged,
+        })
+    }
+
+    pub fn schedule(&self, at: u64, phase: Phase, event: Event) -> Event {
+        Event::Scheduled {
+            at,
+            phase,
+            event: Box::new(event),
+        }
+    }
+
+    pub fn ability_hit(&self, spec: &DamageSpec) -> DamageOrigin {
+        DamageOrigin::Ability {
+            action_id: self.action_id,
+            key: self.ability_key.to_string(),
+            hit: spec.hit,
+        }
+    }
+}
+
+#[derive(Clone, Copy)]
+pub struct EffectCtx<'a> {
+    pub world: &'a CombatWorld,
+    pub catalog: &'a CombatCatalog,
+    pub source: i64,
+    pub target: i64,
+    pub instance: EffectId,
+    /// Damage that just passed mitigation when a hit-taken trigger runs.
+    pub loss: i32,
+    /// Damage before mitigation when a hit trigger runs.
+    pub raw: i32,
+    pub hit: i32,
+    pub total_hits: i32,
+    pub final_request: bool,
+    pub slot: u8,
+    pub action_id: ActionId,
+    pub ability_key: &'a str,
+}
+
+impl<'a> EffectCtx<'a> {
+    pub fn new(
+        world: &'a CombatWorld,
+        catalog: &'a CombatCatalog,
+        source: i64,
+        target: i64,
+        instance: EffectId,
+    ) -> Self {
+        Self {
+            world,
+            catalog,
+            source,
+            target,
+            instance,
+            loss: 0,
+            raw: 0,
+            hit: 0,
+            total_hits: 0,
+            final_request: false,
+            slot: 0,
+            action_id: 0,
+            ability_key: "",
+        }
+    }
+
+    pub fn with_action(mut self, action_id: ActionId, ability_key: &'a str) -> Self {
+        self.action_id = action_id;
+        self.ability_key = ability_key;
+        self
+    }
+
+    pub fn with_hit(
+        mut self,
+        raw: i32,
+        hit: i32,
+        total_hits: i32,
+        final_request: bool,
+        slot: u8,
+    ) -> Self {
+        self.raw = raw;
+        self.hit = hit;
+        self.total_hits = total_hits;
+        self.final_request = final_request;
+        self.slot = slot;
+        self
+    }
+
+    pub fn with_loss(mut self, loss: i32) -> Self {
+        self.loss = loss;
+        self
+    }
+
+    pub fn actor(&self, id: i64) -> Option<&'a Combatant> {
+        self.world.actor(id)
+    }
+
+    pub fn source(&self) -> Option<&'a Combatant> {
+        self.world.actor(self.source)
+    }
+
+    pub fn target(&self) -> Option<&'a Combatant> {
+        self.world.actor(self.target)
+    }
+
+    pub fn definition(&self, effect_id: &str) -> Option<&'a EffectDef> {
+        self.catalog.effect(effect_id)
+    }
+
+    pub fn target_fraction(&self) -> f64 {
+        self.target().map_or(0.0, |target| {
+            if target.max_hp() > 0 {
+                target.hp as f64 / target.max_hp() as f64
+            } else {
+                0.0
+            }
+        })
+    }
+
+    pub fn damage(&self, spec: DamageSpec) -> Event {
+        self.damage_to(self.target, spec)
+    }
+
+    pub fn damage_to(&self, target: i64, mut spec: DamageSpec) -> Event {
+        if !spec.is_passive() && matches!(spec.origin, DamageOrigin::Passive) {
+            spec.origin = DamageOrigin::Effect {
+                instance: self.instance,
+            };
+        }
+        Event::Combat(CombatEvent::DamageRequested {
+            source: self.source,
+            target,
+            spec,
+        })
+    }
+
+    pub fn heal(&self, amount: i32) -> Event {
+        self.heal_to(self.target, amount)
+    }
+
+    pub fn heal_to(&self, target: i64, amount: i32) -> Event {
+        Event::Combat(CombatEvent::HealRequested {
+            source: self.source,
+            target,
+            amount,
+            origin: DamageOrigin::Effect {
+                instance: self.instance,
+            },
+        })
+    }
+
+    pub fn apply_effect(&self, effect_id: &str, tier: i32) -> Event {
+        self.apply_effect_to(self.target, effect_id, tier, 1)
+    }
+
+    pub fn apply_effect_to(&self, target: i64, effect_id: &str, tier: i32, stacks: i32) -> Event {
+        effect_apply_event(self.catalog, self.source, target, effect_id, tier, stacks)
+    }
+
+    pub fn remove_effect(&self, target: i64, instance: EffectId) -> Event {
+        Event::Combat(CombatEvent::EffectRemoved {
+            target,
+            instance,
+            reason: EffectRemoval::Purged,
+        })
+    }
+
+    pub fn schedule(&self, at: u64, phase: Phase, event: Event) -> Event {
+        Event::Scheduled {
+            at,
+            phase,
+            event: Box::new(event),
+        }
+    }
+}
+
+#[derive(Clone, Copy)]
+pub struct DamageCtx<'a> {
+    pub world: &'a CombatWorld,
+    pub catalog: &'a CombatCatalog,
+    pub source: i64,
+    pub target: i64,
+    /// Mitigated loss when a hit-taken hook runs.
+    pub loss: i32,
+}
+
+impl<'a> DamageCtx<'a> {
+    pub fn source_actor(&self) -> Option<&'a Combatant> {
+        self.world.actor(self.source)
+    }
+
+    pub fn target_actor(&self) -> Option<&'a Combatant> {
+        self.world.actor(self.target)
+    }
+
+    pub fn definition(&self, ability_key: &str) -> Option<&'a AbilityDef> {
+        self.catalog.ability(ability_key)
+    }
+
+    pub fn effect(&self, effect_id: &str) -> Option<&'a EffectDef> {
+        self.catalog.effect(effect_id)
+    }
+
+    pub fn target_fraction(&self) -> f64 {
+        self.target_actor().map_or(0.0, |target| {
+            if target.max_hp() > 0 {
+                target.hp as f64 / target.max_hp() as f64
+            } else {
+                0.0
+            }
+        })
+    }
+
+    pub fn apply_effect(&self, target: i64, effect_id: &str, tier: i32, stacks: i32) -> Event {
+        effect_apply_event(self.catalog, self.source, target, effect_id, tier, stacks)
+    }
+
+    pub fn heal(&self, target: i64, amount: i32) -> Event {
+        Event::Combat(CombatEvent::HealRequested {
+            source: self.source,
+            target,
+            amount,
+            origin: DamageOrigin::Passive,
+        })
+    }
+
+    pub fn remove_effect(&self, target: i64, instance: EffectId) -> Event {
+        Event::Combat(CombatEvent::EffectRemoved {
+            target,
+            instance,
+            reason: EffectRemoval::Purged,
+        })
+    }
+
+    pub fn schedule(&self, at: u64, phase: Phase, event: Event) -> Event {
+        Event::Scheduled {
+            at,
+            phase,
+            event: Box::new(event),
+        }
+    }
+}
+
+fn effect_apply_event(
+    catalog: &CombatCatalog,
+    source: i64,
+    target: i64,
+    effect_id: &str,
+    tier: i32,
+    stacks: i32,
+) -> Event {
+    let apply = match catalog.effect(effect_id) {
+        Some(definition) => EffectApply::from_definition(
+            definition,
+            source,
+            target,
+            tier,
+            stacks,
+            duration_ticks(definition.duration_ms),
+            period_ticks(definition.period_ms),
+        ),
+        None => EffectApply::unresolved(effect_id, source, target, tier, stacks),
+    };
+    Event::Combat(CombatEvent::EffectApplyRequested { apply })
+}

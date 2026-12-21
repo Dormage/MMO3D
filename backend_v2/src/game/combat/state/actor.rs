@@ -1,0 +1,221 @@
+//! Actor state for the combat domain.
+
+use std::collections::BTreeMap;
+
+use crate::game::combat::core::stats::{Stat, StatSheet};
+use crate::game::combat::state::action::ActionState;
+use crate::game::combat::state::effect::EffectSet;
+use crate::game::combat::state::monster::MonsterMemory;
+use crate::game::models::nav::Point;
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum ActorKind {
+    Hero,
+    Monster { species: String },
+}
+
+/// One combatant. Heroes and monsters share this state.
+#[derive(Debug, Clone)]
+pub struct Combatant {
+    pub id: i64,
+    pub kind: ActorKind,
+    pub name: String,
+    pub hp: i32,
+    pub radius: f64,
+    pub point: Option<Point>,
+    pub stats: StatSheet,
+    pub effects: EffectSet,
+    pub action: Option<ActionState>,
+    pub target: Option<i64>,
+    pub target_generation: u64,
+    pub memory: Vec<MonsterMemory>,
+    pub cooldowns: BTreeMap<String, u64>,
+    pub gcd_until: u64,
+    pub next_attack: u64,
+    pub engaged_until: u64,
+    pub dead: bool,
+}
+
+impl Combatant {
+    pub fn new_hero(id: i64, name: impl Into<String>, point: Option<Point>) -> Self {
+        let mut stats = StatSheet::new();
+        stats.set_base(Stat::MaxHp, 500);
+        stats.set_base(Stat::AttackPower, 10);
+        stats.set_base(Stat::Defense, 10);
+        stats.set_base(Stat::Magic, 10);
+        stats.set_base(Stat::CombatSpeed, 100);
+        stats.set_base(Stat::CooldownReduction, 0);
+        stats.set_base(Stat::MoveSpeed, 100);
+        stats.set_base(Stat::BaseRegen, 1);
+        stats.set_base(Stat::Lifesteal, 0);
+        let mut actor = Self {
+            id,
+            kind: ActorKind::Hero,
+            name: name.into(),
+            hp: 500,
+            radius: 0.4,
+            point,
+            stats,
+            effects: EffectSet::new(),
+            action: None,
+            target: None,
+            target_generation: 0,
+            memory: Vec::new(),
+            cooldowns: BTreeMap::new(),
+            gcd_until: 0,
+            next_attack: 0,
+            engaged_until: 0,
+            dead: false,
+        };
+        actor.hp = actor.max_hp();
+        actor
+    }
+
+    #[allow(clippy::too_many_arguments)] // mirrors the monster row from the content catalog.
+    pub fn new_monster(
+        id: i64,
+        species: impl Into<String>,
+        name: impl Into<String>,
+        health: i32,
+        radius: f64,
+        point: Option<Point>,
+        attack_power: i32,
+        defense: i32,
+        magic: i32,
+        combat_speed: i32,
+    ) -> Self {
+        let mut stats = StatSheet::new();
+        stats.set_base(Stat::MaxHp, health);
+        stats.set_base(Stat::AttackPower, attack_power);
+        stats.set_base(Stat::Defense, defense);
+        stats.set_base(Stat::Magic, magic);
+        stats.set_base(Stat::CombatSpeed, 100 + combat_speed);
+        stats.set_base(Stat::CooldownReduction, 0);
+        stats.set_base(Stat::MoveSpeed, 100);
+        stats.set_base(Stat::BaseRegen, 0);
+        stats.set_base(Stat::Lifesteal, 0);
+        Self {
+            id,
+            kind: ActorKind::Monster {
+                species: species.into(),
+            },
+            name: name.into(),
+            hp: health,
+            radius,
+            point,
+            stats,
+            effects: EffectSet::new(),
+            action: None,
+            target: None,
+            target_generation: 0,
+            memory: Vec::new(),
+            cooldowns: BTreeMap::new(),
+            gcd_until: 0,
+            next_attack: 0,
+            engaged_until: 0,
+            dead: false,
+        }
+    }
+
+    pub fn is_hero(&self) -> bool {
+        matches!(self.kind, ActorKind::Hero)
+    }
+
+    pub fn is_monster(&self) -> bool {
+        matches!(self.kind, ActorKind::Monster { .. })
+    }
+
+    pub fn species(&self) -> Option<&str> {
+        match &self.kind {
+            ActorKind::Monster { species } => Some(species),
+            ActorKind::Hero => None,
+        }
+    }
+
+    pub fn max_hp(&self) -> i32 {
+        self.stats.resolve(Stat::MaxHp).max(1)
+    }
+
+    pub fn attack_power(&self) -> i32 {
+        self.stats.resolve(Stat::AttackPower)
+    }
+
+    pub fn defense(&self) -> i32 {
+        self.stats.resolve(Stat::Defense)
+    }
+
+    pub fn magic(&self) -> i32 {
+        self.stats.resolve(Stat::Magic)
+    }
+
+    pub fn combat_speed(&self) -> i32 {
+        self.stats.resolve(Stat::CombatSpeed).max(10)
+    }
+
+    pub fn cooldown_reduction(&self) -> i32 {
+        self.stats.resolve(Stat::CooldownReduction)
+    }
+
+    pub fn move_speed(&self) -> i32 {
+        self.stats.resolve(Stat::MoveSpeed).max(10)
+    }
+
+    pub fn base_regen(&self) -> i32 {
+        self.stats.resolve(Stat::BaseRegen)
+    }
+
+    pub fn lifesteal(&self) -> i32 {
+        self.stats.resolve(Stat::Lifesteal).max(0)
+    }
+
+    /// Clamp current health to the resolved maximum. Call after a max HP
+    /// effect changes.
+    pub fn refresh_maximum(&mut self) {
+        self.hp = self.hp.clamp(0, self.max_hp());
+    }
+
+    pub fn alive(&self) -> bool {
+        self.hp > 0
+    }
+
+    pub fn heal(&mut self, amount: i32) -> i32 {
+        if amount <= 0 || self.hp <= 0 {
+            return 0;
+        }
+        let before = self.hp;
+        self.hp = (self.hp.saturating_add(amount)).min(self.max_hp());
+        self.hp - before
+    }
+
+    pub fn hostile_to(&self, other: &Self) -> bool {
+        self.is_hero() != other.is_hero()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn hero_starts_with_base_stats_and_full_health() {
+        let hero = Combatant::new_hero(1, "Tester", None);
+        assert_eq!(hero.hp, 500);
+        assert_eq!(hero.max_hp(), 500);
+        assert_eq!(hero.attack_power(), 10);
+        assert_eq!(hero.defense(), 10);
+    }
+
+    #[test]
+    fn max_hp_effect_clamps_current_health() {
+        let mut hero = Combatant::new_hero(1, "Tester", None);
+        hero.stats.add(
+            Stat::MaxHp,
+            crate::game::combat::core::stats::StatPhase::Percent,
+            -50,
+            crate::game::combat::core::stats::ModifierSource::Effect(1),
+        );
+        hero.refresh_maximum();
+        assert_eq!(hero.max_hp(), 250);
+        assert_eq!(hero.hp, 250);
+    }
+}

@@ -1,8 +1,10 @@
 use crate::events::macros::event_enum;
+use crate::game::combat::state::action::{DamageOrigin, DamageSpec};
+use crate::game::combat::state::effect::{EffectApply, EffectId, EffectRemoval};
 use crate::ids::ConnId;
 
 event_enum! {
-    /// Client combat commands and their direct battle consequences.
+    /// Combat commands, lifecycle triggers, and state change requests.
     pub enum CombatEvent ["combat"] {
         AttackTargetRequested = "attack_target_requested" {
             conn: ConnId,
@@ -37,6 +39,95 @@ event_enum! {
             conn: ConnId,
             slot: u8,
             target: Option<i32>,
+        },
+        ActionStarted = "action_started" {
+            actor: i64,
+            action_id: u64,
+        },
+        ActionCommitted = "action_committed" {
+            actor: i64,
+            action_id: u64,
+        },
+        ActionResolved = "action_resolved" {
+            actor: i64,
+            action_id: u64,
+        },
+        ActionInterrupted = "action_interrupted" {
+            actor: i64,
+            action_id: u64,
+            reason: String,
+        },
+        ActionUnlocked = "action_unlocked" {
+            actor: i64,
+            action_id: u64,
+        },
+        TargetRequested = "target_requested" {
+            conn: Option<ConnId>,
+            sequence: u16,
+            actor: i64,
+            target: i64,
+            action_id: Option<u64>,
+        },
+        DamageRequested = "damage_requested" {
+            source: i64,
+            target: i64,
+            spec: DamageSpec,
+        },
+        DamageApplied = "damage_applied" {
+            source: i64,
+            target: i64,
+            amount: i32,
+            absorbed: i32,
+            hp_before: i32,
+            hp_after: i32,
+            origin: DamageOrigin,
+        },
+        HealRequested = "heal_requested" {
+            source: i64,
+            target: i64,
+            amount: i32,
+            origin: DamageOrigin,
+        },
+        HealApplied = "heal_applied" {
+            source: i64,
+            target: i64,
+            amount: i32,
+            hp_before: i32,
+            hp_after: i32,
+            origin: DamageOrigin,
+        },
+        Defeated = "defeated" {
+            actor: i64,
+            killer: Option<i64>,
+        },
+        EffectApplyRequested = "effect_apply_requested" {
+            apply: EffectApply,
+        },
+        EffectRemoved = "effect_removed" {
+            target: i64,
+            instance: EffectId,
+            reason: EffectRemoval,
+        },
+        EffectTickDue = "effect_tick_due" {
+            target: i64,
+            instance: EffectId,
+        },
+        EffectExpireDue = "effect_expire_due" {
+            target: i64,
+            instance: EffectId,
+        },
+        AutoAttackDue = "auto_attack_due" {
+            actor: i64,
+            target: i64,
+            generation: u64,
+        },
+        MonsterThinkDue = "monster_think_due" {
+            actor: i64,
+            target: Option<i64>,
+        },
+        EquipmentChanged = "equipment_changed" {
+            actor: i64,
+            slot: String,
         },
     }
 }

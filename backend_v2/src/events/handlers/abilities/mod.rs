@@ -206,12 +206,6 @@ mod mboots_run_away_t4;
 mod mboots_run_away_t5;
 mod mboots_run_away_t6;
 mod melee_auto_attack;
-mod nullstone_amulet_t1;
-mod nullstone_amulet_t2;
-mod nullstone_amulet_t3;
-mod nullstone_amulet_t4;
-mod nullstone_amulet_t5;
-mod nullstone_amulet_t6;
 mod pants_haste_t1;
 mod pants_haste_t2;
 mod pants_haste_t3;
@@ -296,18 +290,6 @@ mod shoes_blink_t3;
 mod shoes_blink_t4;
 mod shoes_blink_t5;
 mod shoes_blink_t6;
-mod stormglass_amulet_t1;
-mod stormglass_amulet_t2;
-mod stormglass_amulet_t3;
-mod stormglass_amulet_t4;
-mod stormglass_amulet_t5;
-mod stormglass_amulet_t6;
-mod sunward_amulet_t1;
-mod sunward_amulet_t2;
-mod sunward_amulet_t3;
-mod sunward_amulet_t4;
-mod sunward_amulet_t5;
-mod sunward_amulet_t6;
 mod tower_wall_t1;
 mod tower_wall_t2;
 mod tower_wall_t3;
@@ -320,18 +302,6 @@ mod tunic_vanish_t3;
 mod tunic_vanish_t4;
 mod tunic_vanish_t5;
 mod tunic_vanish_t6;
-mod veilstitch_amulet_t1;
-mod veilstitch_amulet_t2;
-mod veilstitch_amulet_t3;
-mod veilstitch_amulet_t4;
-mod veilstitch_amulet_t5;
-mod veilstitch_amulet_t6;
-mod verdant_amulet_t1;
-mod verdant_amulet_t2;
-mod verdant_amulet_t3;
-mod verdant_amulet_t4;
-mod verdant_amulet_t5;
-mod verdant_amulet_t6;
 mod waraxe_blood_rush_t1;
 mod waraxe_blood_rush_t2;
 mod waraxe_blood_rush_t3;
@@ -600,12 +570,6 @@ pub fn handle(sim: &mut Sim, event: AbilityEvent) -> Result<Vec<Event>> {
         AbilityEvent::MbootsRunAwayT5(action) => mboots_run_away_t5::handle(sim, action),
         AbilityEvent::MbootsRunAwayT6(action) => mboots_run_away_t6::handle(sim, action),
         AbilityEvent::MeleeAutoAttack(action) => melee_auto_attack::handle(sim, action),
-        AbilityEvent::NullstoneAmuletT1(action) => nullstone_amulet_t1::handle(sim, action),
-        AbilityEvent::NullstoneAmuletT2(action) => nullstone_amulet_t2::handle(sim, action),
-        AbilityEvent::NullstoneAmuletT3(action) => nullstone_amulet_t3::handle(sim, action),
-        AbilityEvent::NullstoneAmuletT4(action) => nullstone_amulet_t4::handle(sim, action),
-        AbilityEvent::NullstoneAmuletT5(action) => nullstone_amulet_t5::handle(sim, action),
-        AbilityEvent::NullstoneAmuletT6(action) => nullstone_amulet_t6::handle(sim, action),
         AbilityEvent::PantsHasteT1(action) => pants_haste_t1::handle(sim, action),
         AbilityEvent::PantsHasteT2(action) => pants_haste_t2::handle(sim, action),
         AbilityEvent::PantsHasteT3(action) => pants_haste_t3::handle(sim, action),
@@ -702,18 +666,6 @@ pub fn handle(sim: &mut Sim, event: AbilityEvent) -> Result<Vec<Event>> {
         AbilityEvent::ShoesBlinkT4(action) => shoes_blink_t4::handle(sim, action),
         AbilityEvent::ShoesBlinkT5(action) => shoes_blink_t5::handle(sim, action),
         AbilityEvent::ShoesBlinkT6(action) => shoes_blink_t6::handle(sim, action),
-        AbilityEvent::StormglassAmuletT1(action) => stormglass_amulet_t1::handle(sim, action),
-        AbilityEvent::StormglassAmuletT2(action) => stormglass_amulet_t2::handle(sim, action),
-        AbilityEvent::StormglassAmuletT3(action) => stormglass_amulet_t3::handle(sim, action),
-        AbilityEvent::StormglassAmuletT4(action) => stormglass_amulet_t4::handle(sim, action),
-        AbilityEvent::StormglassAmuletT5(action) => stormglass_amulet_t5::handle(sim, action),
-        AbilityEvent::StormglassAmuletT6(action) => stormglass_amulet_t6::handle(sim, action),
-        AbilityEvent::SunwardAmuletT1(action) => sunward_amulet_t1::handle(sim, action),
-        AbilityEvent::SunwardAmuletT2(action) => sunward_amulet_t2::handle(sim, action),
-        AbilityEvent::SunwardAmuletT3(action) => sunward_amulet_t3::handle(sim, action),
-        AbilityEvent::SunwardAmuletT4(action) => sunward_amulet_t4::handle(sim, action),
-        AbilityEvent::SunwardAmuletT5(action) => sunward_amulet_t5::handle(sim, action),
-        AbilityEvent::SunwardAmuletT6(action) => sunward_amulet_t6::handle(sim, action),
         AbilityEvent::TowerWallT1(action) => tower_wall_t1::handle(sim, action),
         AbilityEvent::TowerWallT2(action) => tower_wall_t2::handle(sim, action),
         AbilityEvent::TowerWallT3(action) => tower_wall_t3::handle(sim, action),
@@ -726,18 +678,6 @@ pub fn handle(sim: &mut Sim, event: AbilityEvent) -> Result<Vec<Event>> {
         AbilityEvent::TunicVanishT4(action) => tunic_vanish_t4::handle(sim, action),
         AbilityEvent::TunicVanishT5(action) => tunic_vanish_t5::handle(sim, action),
         AbilityEvent::TunicVanishT6(action) => tunic_vanish_t6::handle(sim, action),
-        AbilityEvent::VeilstitchAmuletT1(action) => veilstitch_amulet_t1::handle(sim, action),
-        AbilityEvent::VeilstitchAmuletT2(action) => veilstitch_amulet_t2::handle(sim, action),
-        AbilityEvent::VeilstitchAmuletT3(action) => veilstitch_amulet_t3::handle(sim, action),
-        AbilityEvent::VeilstitchAmuletT4(action) => veilstitch_amulet_t4::handle(sim, action),
-        AbilityEvent::VeilstitchAmuletT5(action) => veilstitch_amulet_t5::handle(sim, action),
-        AbilityEvent::VeilstitchAmuletT6(action) => veilstitch_amulet_t6::handle(sim, action),
-        AbilityEvent::VerdantAmuletT1(action) => verdant_amulet_t1::handle(sim, action),
-        AbilityEvent::VerdantAmuletT2(action) => verdant_amulet_t2::handle(sim, action),
-        AbilityEvent::VerdantAmuletT3(action) => verdant_amulet_t3::handle(sim, action),
-        AbilityEvent::VerdantAmuletT4(action) => verdant_amulet_t4::handle(sim, action),
-        AbilityEvent::VerdantAmuletT5(action) => verdant_amulet_t5::handle(sim, action),
-        AbilityEvent::VerdantAmuletT6(action) => verdant_amulet_t6::handle(sim, action),
         AbilityEvent::WaraxeBloodRushT1(action) => waraxe_blood_rush_t1::handle(sim, action),
         AbilityEvent::WaraxeBloodRushT2(action) => waraxe_blood_rush_t2::handle(sim, action),
         AbilityEvent::WaraxeBloodRushT3(action) => waraxe_blood_rush_t3::handle(sim, action),

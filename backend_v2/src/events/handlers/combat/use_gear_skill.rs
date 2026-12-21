@@ -1,6 +1,7 @@
 use anyhow::Result;
 
 use crate::events::{AbilityAction, AbilityEvent, CombatEvent, Event};
+use crate::game::combat::state::action::ActionSource;
 use crate::ids::ConnId;
 use crate::sim::state::Sim;
 
@@ -33,12 +34,15 @@ pub(super) fn handle(
         .map(|hero| hero.action(usize::from(slot), &sim.catalogs.items))
         .unwrap_or_default();
     let action = AbilityAction {
+        action_id: 0,
         conn: Some(conn),
         sequence,
         actor: actor.id,
         region: actor.region,
         slot,
         target,
+        source: ActionSource::Equipment { slot },
+        phase: None,
     };
     if let Some(event) = AbilityEvent::for_key(&key, action) {
         return Ok(vec![Event::Ability(event)]);

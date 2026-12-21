@@ -1,0 +1,29 @@
+//! Sunward Amulet heals a share of magic on every skill cast.
+
+use crate::content::combat::Trigger;
+use crate::events::event::Event;
+use crate::game::combat::core::context::EffectCtx;
+use crate::game::combat::state::effect::EffectInstance;
+
+pub struct SunwardAmulet;
+
+impl crate::game::combat::effects::EffectBehavior for SunwardAmulet {
+    fn on_trigger(
+        &self,
+        ctx: &EffectCtx<'_>,
+        effect: &EffectInstance,
+        trigger: Trigger,
+    ) -> Vec<Event> {
+        if trigger != Trigger::SkillCast || ctx.slot != 1 {
+            return Vec::new();
+        }
+        let Some(source) = ctx.source() else {
+            return Vec::new();
+        };
+        let amount = source.magic() * (10 + 5 * effect.tier) / 100;
+        if amount <= 0 {
+            return Vec::new();
+        }
+        vec![ctx.heal_to(effect.target, amount)]
+    }
+}
