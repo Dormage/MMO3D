@@ -664,6 +664,25 @@ mod tests {
     }
 
     #[test]
+    fn monsters_do_not_route_into_the_desert_rampart() {
+        let mut world = world();
+        assert!(world.monster_sanctuary("desert", Point::new(0, 0, 0)));
+        assert!(!world.monster_sanctuary("desert", Point::new(60_000, 0, 0)));
+        let surfaces = world.map("desert").unwrap().walkable_surfaces();
+        let inside = surfaces
+            .iter()
+            .copied()
+            .find(|point| world.monster_sanctuary("desert", *point))
+            .unwrap();
+        let outside = surfaces
+            .iter()
+            .copied()
+            .find(|point| !world.monster_sanctuary("desert", *point))
+            .unwrap();
+        assert!(world.monster_route("desert", outside, inside).is_none());
+    }
+
+    #[test]
     fn npc_proximity_uses_layout_points() {
         let maps_dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../server/maps");
         let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("..");

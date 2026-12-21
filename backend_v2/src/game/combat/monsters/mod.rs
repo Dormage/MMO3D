@@ -371,3 +371,84 @@ pub fn default_step(ctx: &MonsterCtx<'_>) -> MonsterStep {
         target: target.id,
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use std::path::Path;
+
+    use super::*;
+    use crate::content::combat::CombatCatalog;
+    use crate::game::combat::state::world::CombatWorld;
+    use crate::game::models::nav::Point;
+
+    fn setup() -> (World, CombatCatalog, CombatWorld) {
+        let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("..");
+        let world = World::load_regions(&root.join("server/maps"), &["desert"]).unwrap();
+        let catalog = CombatCatalog::load(root.join("data")).unwrap();
+        let mut combat = CombatWorld::new();
+        combat.insert_actor(Combatant::new_hero(1, "Hero", Some(Point::new(0, 0, 0))));
+        let mut monster = Combatant::new_monster(
+            2,
+            "bee",
+            "Bee",
+            100,
+            0.4,
+            Some(Point::new(1000, 0, 0)),
+            10,
+            10,
+            10,
+            0,
+        );
+        monster.region = Some("desert".to_string());
+        monster.home = Some(Point::new(1000, 0, 0));
+        monster.leash = 1000.0;
+        monster.aggro_radius = 1000.0;
+        combat.insert_actor(monster);
+        (world, catalog, combat)
+    }
+
+    #[test]
+    fn monsters_ignore_heroes_inside_the_bazaar() {
+        let (world, catalog, combat) = setup();
+        let ctx = MonsterCtx {
+            world: &combat,
+            navigation: &world,
+            catalog: &catalog,
+            actor: 2,
+            target: None,
+            now: 0,
+            line_of_sight: true,
+        };
+        assert_eq!(ctx.nearest_hostile(), None);
+
+        let mut moved = combat;
+        moved.actor_mut(1).unwrap().point = Some(Point::new(60_000, 0, 0));
+        let ctx = MonsterCtx {
+            world: &moved,
+            navigation: &world,
+            catalog: &catalog,
+            actor: 2,
+            target: None,
+            now: 0,
+            line_of_sight: true,
+        };
+        assert_eq!(ctx.nearest_hostile(), Some(1));
+    }
+
+    #[test]
+    fn monsters_chase_when_sight_is_blocked() {
+        let (world, catalog, mut combat) = setup();
+        combat.actor_mut(1).unwrap().point = Some(Point::new(1000, 0, 0));
+        combat.actor_mut(2).unwrap().target = Some(1);
+        let ctx = MonsterCtx {
+            world: &combat,
+            navigation: &world,
+            catalog: &catalog,
+            actor: 2,
+            target: Some(1),
+            now: 0,
+            line_of_sight: false,
+        };
+        assert_eq!(default_step(&ctx), MonsterStep::Chase);
+    }
+}
