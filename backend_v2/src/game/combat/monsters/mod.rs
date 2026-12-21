@@ -48,7 +48,21 @@ impl<'a> MonsterCtx<'a> {
         let (Some(actor_point), Some(target_point)) = (actor.point, target.point) else {
             return false;
         };
-        in_range(actor_point, target_point, target.radius, range)
+        let radius = if actor.is_monster() {
+            actor.radius
+        } else {
+            target.radius
+        };
+        in_range(actor_point, target_point, radius, range)
+    }
+
+    pub fn nova_active(&self) -> bool {
+        self.actor().is_some_and(|actor| actor.nova_active())
+    }
+
+    pub fn enraged(&self) -> bool {
+        self.actor()
+            .is_some_and(|actor| actor.hp * 2 <= actor.original_max_hp)
     }
 }
 
@@ -72,7 +86,140 @@ pub trait MonsterBehavior: Sync {
     }
 }
 
-static REGISTRY: &[(&str, &dyn MonsterBehavior)] = &[];
+mod aetherling;
+mod aurora_ray;
+mod azure_dragon;
+mod bear;
+mod bear_cub;
+mod bee;
+mod bilewraith;
+mod black_dragon;
+mod black_dragon_brood_fire;
+mod black_dragon_brood_frost;
+mod black_dragon_brood_thunder;
+mod cinder_eye;
+mod cindermaw;
+mod cloudhart;
+mod crystal_crocodile;
+mod crystal_serpent;
+mod deer;
+mod duck;
+mod dune_reaver;
+mod eclipse_seraph;
+mod elephant_calf;
+mod giltwatch;
+mod glass_stinger;
+mod gloomfang;
+mod golem1;
+mod golem2;
+mod golem3;
+mod ice_queen;
+mod kharoz;
+mod khepra;
+mod knellwing;
+mod lamb;
+mod mama_elephant;
+mod maw_of_dust;
+mod mire_harrower;
+mod mole;
+mod opal_cobra;
+mod ossivar;
+mod papa_elephant;
+mod peacock;
+mod piglet;
+mod prismarch;
+mod pyre_herald;
+mod rimefang;
+mod road_bowyer;
+mod road_breaker;
+mod road_hexer;
+mod road_knife;
+mod road_warden;
+mod siltmaw;
+mod sirocco;
+mod slagback;
+mod spire_drake;
+mod sun_scarab;
+mod tideclaw;
+mod vampire_countess;
+mod vesper_owl;
+mod vesperion;
+mod veyl;
+mod vorrakh;
+mod wolf;
+
+static REGISTRY: &[(&str, &dyn MonsterBehavior)] = &[
+    ("bee", &bee::BEHAVIOR),
+    ("bear", &bear::BEHAVIOR),
+    ("bear_cub", &bear_cub::BEHAVIOR),
+    ("wolf", &wolf::BEHAVIOR),
+    ("peacock", &peacock::BEHAVIOR),
+    ("deer", &deer::BEHAVIOR),
+    ("lamb", &lamb::BEHAVIOR),
+    ("duck", &duck::BEHAVIOR),
+    ("papa_elephant", &papa_elephant::BEHAVIOR),
+    ("mama_elephant", &mama_elephant::BEHAVIOR),
+    ("elephant_calf", &elephant_calf::BEHAVIOR),
+    ("mole", &mole::BEHAVIOR),
+    ("piglet", &piglet::BEHAVIOR),
+    ("black_dragon", &black_dragon::BEHAVIOR),
+    (
+        "black_dragon_brood_fire",
+        &black_dragon_brood_fire::BEHAVIOR,
+    ),
+    (
+        "black_dragon_brood_frost",
+        &black_dragon_brood_frost::BEHAVIOR,
+    ),
+    (
+        "black_dragon_brood_thunder",
+        &black_dragon_brood_thunder::BEHAVIOR,
+    ),
+    ("vorrakh", &vorrakh::BEHAVIOR),
+    ("khepra", &khepra::BEHAVIOR),
+    ("siltmaw", &siltmaw::BEHAVIOR),
+    ("pyre_herald", &pyre_herald::BEHAVIOR),
+    ("slagback", &slagback::BEHAVIOR),
+    ("cindermaw", &cindermaw::BEHAVIOR),
+    ("veyl", &veyl::BEHAVIOR),
+    ("kharoz", &kharoz::BEHAVIOR),
+    ("ossivar", &ossivar::BEHAVIOR),
+    ("golem1", &golem1::BEHAVIOR),
+    ("golem2", &golem2::BEHAVIOR),
+    ("golem3", &golem3::BEHAVIOR),
+    ("giltwatch", &giltwatch::BEHAVIOR),
+    ("gloomfang", &gloomfang::BEHAVIOR),
+    ("road_breaker", &road_breaker::BEHAVIOR),
+    ("road_bowyer", &road_bowyer::BEHAVIOR),
+    ("road_hexer", &road_hexer::BEHAVIOR),
+    ("road_knife", &road_knife::BEHAVIOR),
+    ("road_warden", &road_warden::BEHAVIOR),
+    ("mire_harrower", &mire_harrower::BEHAVIOR),
+    ("bilewraith", &bilewraith::BEHAVIOR),
+    ("knellwing", &knellwing::BEHAVIOR),
+    ("cinder_eye", &cinder_eye::BEHAVIOR),
+    ("cloudhart", &cloudhart::BEHAVIOR),
+    ("vesper_owl", &vesper_owl::BEHAVIOR),
+    ("spire_drake", &spire_drake::BEHAVIOR),
+    ("tideclaw", &tideclaw::BEHAVIOR),
+    ("aurora_ray", &aurora_ray::BEHAVIOR),
+    ("aetherling", &aetherling::BEHAVIOR),
+    ("ice_queen", &ice_queen::BEHAVIOR),
+    ("vampire_countess", &vampire_countess::BEHAVIOR),
+    ("crystal_crocodile", &crystal_crocodile::BEHAVIOR),
+    ("crystal_serpent", &crystal_serpent::BEHAVIOR),
+    ("sun_scarab", &sun_scarab::BEHAVIOR),
+    ("opal_cobra", &opal_cobra::BEHAVIOR),
+    ("sirocco", &sirocco::BEHAVIOR),
+    ("glass_stinger", &glass_stinger::BEHAVIOR),
+    ("maw_of_dust", &maw_of_dust::BEHAVIOR),
+    ("dune_reaver", &dune_reaver::BEHAVIOR),
+    ("prismarch", &prismarch::BEHAVIOR),
+    ("vesperion", &vesperion::BEHAVIOR),
+    ("rimefang", &rimefang::BEHAVIOR),
+    ("azure_dragon", &azure_dragon::BEHAVIOR),
+    ("eclipse_seraph", &eclipse_seraph::BEHAVIOR),
+];
 
 pub fn get(species: &str) -> Option<&'static dyn MonsterBehavior> {
     REGISTRY
@@ -89,29 +236,42 @@ pub fn default_step(ctx: &MonsterCtx<'_>) -> MonsterStep {
     let Some(target) = ctx.target() else {
         return MonsterStep::Wait;
     };
-    if !ctx.in_reach(definition.reach) {
-        return MonsterStep::Chase;
-    }
     let Some(actor) = ctx.actor() else {
         return MonsterStep::Wait;
     };
-    for key in &definition.skills {
-        let Some(ability) = ctx.catalog.ability(key) else {
-            continue;
-        };
-        if actor.cooldowns.get(key).copied().unwrap_or(0) > ctx.now {
-            continue;
-        }
-        let range = definition.reach.min(f64::from(ability.trigger_range));
-        if ctx.in_reach(range) {
-            return MonsterStep::Skill {
-                ability_key: key.clone(),
-                target: Some(target.id),
+    if target.dead || target.hp <= 0 || actor.controlled(ctx.catalog) {
+        return MonsterStep::Wait;
+    }
+    if actor.silenced(ctx.catalog) && definition.basic.is_empty() && definition.reach > 2.0 {
+        return MonsterStep::Wait;
+    }
+    if !ctx.in_reach(definition.reach) {
+        return MonsterStep::Chase;
+    }
+    let nova = ctx.nova_active();
+    if !nova && !actor.silenced(ctx.catalog) {
+        for key in &definition.skills {
+            let Some(ability) = ctx.catalog.ability(key) else {
+                continue;
             };
+            if actor.cooldowns.get(key).copied().unwrap_or(0) > ctx.now {
+                continue;
+            }
+            let range = definition.reach.min(f64::from(ability.trigger_range));
+            if ctx.in_reach(range) {
+                return MonsterStep::Skill {
+                    ability_key: key.clone(),
+                    target: Some(target.id),
+                };
+            }
         }
     }
+    let basic = definition.basic_key();
+    if basic.is_empty() {
+        return MonsterStep::Wait;
+    }
     MonsterStep::Attack {
-        ability_key: definition.basic.clone(),
+        ability_key: basic.to_string(),
         target: target.id,
     }
 }

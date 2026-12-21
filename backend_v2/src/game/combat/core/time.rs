@@ -3,6 +3,7 @@
 //! The simulation tick is 10 ms. MMO data uses milliseconds, so every combat
 //! file converts through these helpers instead of dividing on its own.
 
+use crate::content::combat::{AbilityDef, MonsterDef};
 use crate::game::combat::state::actor::Combatant;
 
 pub const TICK_MS: u64 = 10;
@@ -37,6 +38,47 @@ pub fn period_ticks(period_ms: i32) -> u64 {
 
 pub fn duration_ticks(duration_ms: i32) -> u64 {
     (duration_ms.max(0) as u64).div_ceil(TICK_MS)
+}
+
+/// Monster windup and interval in ticks. The old runtime first truncates the
+/// millisecond fields to ticks, then applies combat speed, clamps the windup
+/// to five ticks, and rounds the windup up to a multiple of five.
+pub fn monster_attack_timing(
+    monster: &MonsterDef,
+    ability: &AbilityDef,
+    actor: &Combatant,
+    basic: bool,
+    nova: bool,
+) -> (u64, u64) {
+    let enraged = actor.hp * 2 <= actor.original_max_hp;
+    let mut delay = if enraged && monster.enraged_windup_ms > 0 {
+        monster.enraged_windup_ms / 10
+    } else {
+        monster.windup_ms / 10
+    };
+    let mut interval = if enraged && monster.enraged_interval_ms > 0 {
+        monster.enraged_interval_ms / 10
+    } else {
+        monster.interval_ms / 10
+    };
+    if nova {
+        delay = if monster.nova_windup_ms > 0 {
+            monster.nova_windup_ms / 10
+        } else {
+            delay + 45
+        };
+    }
+    if delay == 0 {
+        delay = (ability.cast_time_ms + ability.execution_time_ms) / 10;
+    }
+    let speed = actor.combat_speed().max(1);
+    delay = (delay * 100 / speed).max(5);
+    delay = (delay + 4) / 5 * 5;
+    if interval == 0 {
+        interval = if basic { 150 } else { 250 };
+    }
+    interval = (interval * 100 / speed).max(delay + 5);
+    (delay.max(5) as u64, interval.max(5) as u64)
 }
 
 #[cfg(test)]

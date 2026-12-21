@@ -25,6 +25,7 @@ pub struct DamageResult {
     pub raw: i32,
     pub damage: i32,
     pub heal: i32,
+    pub floor_triggered: bool,
     pub events: Vec<Event>,
 }
 
@@ -39,6 +40,7 @@ impl DamageResult {
             raw: 0,
             damage: 0,
             heal: 0,
+            floor_triggered: false,
             events: Vec::new(),
         }
     }
@@ -161,6 +163,20 @@ pub fn apply(
         events.extend(effects::trigger_effects(world, catalog, &hit));
     }
 
+    let mut floor_triggered = false;
+    if let Some(floor) = spec.hp_floor {
+        let floor = floor.clamp(0, hp_before);
+        if amount > 0 && hp_before - amount <= floor {
+            floor_triggered = true;
+            if spec.discard_at_floor {
+                amount = 0;
+            } else {
+                amount = hp_before - floor;
+            }
+            spec.amount = amount;
+        }
+    }
+
     let dealt = amount.min(hp_before);
     let hp_after = hp_before - dealt;
     if let Some(actor) = world.actor_mut(target) {
@@ -187,6 +203,7 @@ pub fn apply(
         raw,
         damage: amount,
         heal,
+        floor_triggered,
         events,
     }
 }

@@ -21,6 +21,7 @@ pub enum MonsterMemory {
     Prison {
         target: i64,
         end_tick: u64,
+        seals: i32,
     },
     /// The collector keeps a share of damage until the contract ends.
     CollectorDebt {
@@ -28,6 +29,11 @@ pub enum MonsterMemory {
         end_tick: u64,
     },
     Enraged,
+    /// Nova cadence and whether the running action is a nova.
+    Nova {
+        casts: i32,
+        active: bool,
+    },
     Timer {
         key: String,
         due_tick: u64,
@@ -42,7 +48,7 @@ impl MonsterMemory {
             | Self::Prison { end_tick, .. }
             | Self::CollectorDebt { end_tick, .. } => *end_tick != 0 && *end_tick <= now,
             Self::Timer { due_tick, .. } => *due_tick <= now,
-            Self::Enraged => false,
+            Self::Enraged | Self::Nova { .. } => false,
         }
     }
 }

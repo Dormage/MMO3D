@@ -18,7 +18,9 @@ pub(super) fn handle(sim: &mut Sim, actor: i64, action_id: u64) -> Result<Vec<Ev
     let Some(actor_ref) = sim.combat.actor(actor) else {
         return Ok(Vec::new());
     };
-    if let Some(target) = state.target {
+    if !actor_ref.is_monster()
+        && let Some(target) = state.target
+    {
         if actor_ref.target != Some(target) {
             return Ok(actions::interrupt(sim, actor, action_id, "target changed"));
         }

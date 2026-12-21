@@ -2,11 +2,14 @@ use anyhow::Result;
 
 use crate::content::combat::Trigger;
 use crate::events::{CombatEvent, Event};
+use crate::game::combat::core::time;
 use crate::game::combat::core::{damage, effects};
 use crate::game::combat::state::action::{AbilityPhase, DamageOrigin, DamageSpec, HitReport};
+use crate::game::combat::state::effect::EffectApply;
 use crate::sim::state::Sim;
 
 use super::action_common;
+use super::monster_defense;
 
 pub(super) fn handle(
     sim: &mut Sim,
@@ -33,8 +36,17 @@ pub(super) fn handle(
         _ => None,
     };
     let catalog = sim.catalogs.combat.clone();
+    let direct = monster_defense::is_direct(&spec);
+    let gate = monster_defense::before_damage(sim, source, target, sim.tick, direct);
+    let mut spec = spec;
+    spec.hp_floor = gate.floor;
+    spec.discard_at_floor = gate.discard;
     let mut result = damage::apply(&mut sim.combat, &catalog, source, target, spec);
-    let mut events = std::mem::take(&mut result.events);
+    let mut events = gate.events;
+    events.extend(std::mem::take(&mut result.events));
+    events.extend(monster_defense::after_damage(
+        sim, source, target, sim.tick, direct, gate.after, &result,
+    ));
 
     events.push(Event::Combat(CombatEvent::DamageApplied {
         source,
@@ -55,6 +67,66 @@ pub(super) fn handle(
             hp_after: source_hp,
             origin: DamageOrigin::Passive,
         }));
+    }
+    let source_monster = sim
+        .combat
+        .actor(source)
+        .and_then(|actor| actor.species())
+        .and_then(|species| catalog.monster(species))
+        .cloned();
+    if let Some(monster) = &source_monster
+        && result.amount > 0
+    {
+        let source_actor = sim.combat.actor(source);
+        let source_nova = source_actor.is_some_and(|actor| actor.nova_active());
+        let source_ward = source_actor.map_or(0, |actor| actor.ward_owner());
+        if matches!(origin, DamageOrigin::Ability { .. })
+            && monster.collector
+            && !source_nova
+            && source_ward == 0
+        {
+            let healed = sim
+                .combat
+                .actor_mut(source)
+                .map_or(0, |actor| actor.heal(result.amount / 2));
+            if healed > 0 {
+                let source_hp = sim.combat.actor(source).map_or(0, |actor| actor.hp);
+                events.push(Event::Combat(CombatEvent::HealApplied {
+                    source,
+                    target: source,
+                    amount: healed,
+                    hp_before: source_hp - healed,
+                    hp_after: source_hp,
+                    origin: DamageOrigin::Passive,
+                }));
+            }
+        }
+        if !monster.on_hit.is_empty() && result.hp_after > 0 {
+            let apply = sim
+                .catalogs
+                .combat
+                .effect(&monster.on_hit)
+                .map(|definition| {
+                    EffectApply::from_definition(
+                        definition,
+                        source,
+                        target,
+                        monster.innate_tier,
+                        monster.on_hit_stacks.max(1),
+                        time::duration_ticks(definition.duration_ms),
+                        time::period_ticks(definition.period_ms),
+                    )
+                });
+            match apply {
+                Some(apply) => {
+                    events.push(Event::Combat(CombatEvent::EffectApplyRequested { apply }))
+                }
+                None => eprintln!(
+                    "[combat] monster {} references unknown on-hit effect {}",
+                    monster.id, monster.on_hit
+                ),
+            }
+        }
     }
     if result.lethal {
         events.push(Event::Combat(CombatEvent::Defeated {

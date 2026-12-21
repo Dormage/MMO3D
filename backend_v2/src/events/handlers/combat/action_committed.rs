@@ -15,6 +15,21 @@ pub(super) fn handle(sim: &mut Sim, actor: i64, action_id: u64) -> Result<Vec<Ev
     if action.id != action_id || action.interrupted {
         return Ok(Vec::new());
     }
+    if sim
+        .combat
+        .actor(actor)
+        .is_some_and(|actor| actor.is_monster())
+    {
+        if let Some(state) = sim
+            .combat
+            .actor_mut(actor)
+            .and_then(|actor| actor.action.as_mut())
+            && state.id == action_id
+        {
+            state.committed = true;
+        }
+        return Ok(Vec::new());
+    }
     let cooldown = sim
         .catalogs
         .combat

@@ -66,7 +66,17 @@ pub fn start(
     if basic && now < actor.next_attack {
         return Err(String::new());
     }
-    let target = if definition.trigger_range > 0 {
+    let monster = actor
+        .species()
+        .and_then(|species| catalog.monster(species))
+        .cloned();
+    let range = match &monster {
+        Some(monster) if slot == 0 => monster.reach,
+        Some(monster) => monster.reach.min(f64::from(definition.trigger_range)),
+        None => f64::from(definition.trigger_range),
+    };
+    let needs_target = monster.is_some() || definition.trigger_range > 0;
+    let target = if needs_target {
         let target = target.ok_or_else(|| "Select a target in clear range".to_string())?;
         if target == actor_id || !sim.combat.hostile(actor_id, target) {
             return Err("Target cannot be attacked".to_string());
@@ -75,20 +85,20 @@ pub fn start(
             .combat
             .actor(target)
             .ok_or_else(|| "Target cannot be attacked".to_string())?;
-        if !geometry::in_range_of(
-            actor.point,
-            target_ref.point,
-            target_ref.radius,
-            f64::from(definition.trigger_range),
-        ) {
-            return Err("Target out of range".to_string());
+        if range > 0.0 {
+            let radius = if actor.is_monster() {
+                actor.radius
+            } else {
+                target_ref.radius
+            };
+            if !geometry::in_range_of(actor.point, target_ref.point, radius, range) {
+                return Err("Target out of range".to_string());
+            }
         }
         Some(target)
     } else {
         None
     };
-    let windup = time::adjusted_ticks_for(actor, definition.cast_time_ms);
-    let execution = time::adjusted_ticks_for(actor, definition.execution_time_ms);
     let speed = actor.combat_speed();
     let target_generation = actor.target_generation;
     let stealth: Vec<_> = actor
@@ -102,8 +112,42 @@ pub fn start(
         })
         .map(|effect| effect.id)
         .collect();
+    let mut next_casts = None;
+    let mut monster_interval = None;
+    let (windup, execution) = if let Some(monster) = &monster {
+        let nova = if monster.nova_radius > 0 {
+            let casts = actor
+                .memory
+                .iter()
+                .find_map(|memory| match memory {
+                    crate::game::combat::state::monster::MonsterMemory::Nova { casts, .. } => {
+                        Some(*casts)
+                    }
+                    _ => None,
+                })
+                .unwrap_or(0)
+                + 1;
+            next_casts = Some((casts, casts % 2 == 0));
+            casts % 2 == 0
+        } else {
+            false
+        };
+        let (delay, interval) =
+            time::monster_attack_timing(monster, &definition, actor, basic, nova);
+        monster_interval = Some(interval);
+        (delay, 0)
+    } else {
+        (
+            time::adjusted_ticks_for(actor, definition.cast_time_ms),
+            time::adjusted_ticks_for(actor, definition.execution_time_ms),
+        )
+    };
     let commit_tick = now + windup;
     let resolve_tick = commit_tick + execution;
+    let monster_cooldown = monster
+        .as_ref()
+        .filter(|_| slot != 0)
+        .map(|_| now + time::cooldown_ticks(definition.cooldown_ms, actor.cooldown_reduction()));
     let id = sim.combat.alloc_action_id();
     let state = ActionState::new(
         id,
@@ -124,8 +168,35 @@ pub fn start(
         .actor_mut(actor_id)
         .ok_or_else(|| "Actor is gone".to_string())?;
     actor.action = Some(state);
+    if let Some((casts, active)) = next_casts {
+        if let Some(memory) = actor.memory.iter_mut().find(|memory| {
+            matches!(
+                memory,
+                crate::game::combat::state::monster::MonsterMemory::Nova { .. }
+            )
+        }) {
+            *memory = crate::game::combat::state::monster::MonsterMemory::Nova { casts, active };
+        } else {
+            actor
+                .memory
+                .push(crate::game::combat::state::monster::MonsterMemory::Nova { casts, active });
+        }
+    } else if monster.is_some() {
+        actor.memory.retain(|memory| {
+            !matches!(
+                memory,
+                crate::game::combat::state::monster::MonsterMemory::Nova { .. }
+            )
+        });
+    }
     if basic && actor.is_hero() {
         actor.next_attack = now + time::adjusted_ticks(1500, speed);
+    }
+    if let Some(interval) = monster_interval {
+        actor.next_attack = now + interval;
+    }
+    if let Some(cooldown_end) = monster_cooldown {
+        actor.cooldowns.insert(key.to_string(), cooldown_end);
     }
     let mut events = Vec::new();
     for instance in stealth {
@@ -195,6 +266,32 @@ pub fn schedule_monster_think(sim: &Sim, actor: i64, earliest: u64) -> Option<Ev
             target: actor_ref.target,
         })),
     })
+}
+
+/// Schedule the first maintenance pass and decision for a newly spawned
+/// monster. The spawn handler returns these events after the actor is stored.
+pub fn schedule_monster_spawn(sim: &Sim, actor: i64) -> Vec<Event> {
+    let Some(actor_ref) = sim.combat.actor(actor) else {
+        return Vec::new();
+    };
+    if actor_ref.dead || actor_ref.hp <= 0 || !actor_ref.is_monster() {
+        return Vec::new();
+    }
+    vec![
+        Event::Scheduled {
+            at: sim.tick,
+            phase: Phase::Simulation,
+            event: Box::new(Event::Combat(CombatEvent::MonsterUpdateDue { actor })),
+        },
+        Event::Scheduled {
+            at: sim.tick,
+            phase: Phase::Simulation,
+            event: Box::new(Event::Combat(CombatEvent::MonsterThinkDue {
+                actor,
+                target: actor_ref.target,
+            })),
+        },
+    ]
 }
 
 pub fn handle_phase(sim: &mut Sim, action: AbilityAction, key: &str) -> Result<Vec<Event>> {

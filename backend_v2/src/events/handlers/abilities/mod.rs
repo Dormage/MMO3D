@@ -67,12 +67,20 @@ mod auto_attack_waraxe_t3;
 mod auto_attack_waraxe_t4;
 mod auto_attack_waraxe_t5;
 mod auto_attack_waraxe_t6;
+mod azure_dragon_t5;
+mod bilewraith_t2;
+mod black_dragon_brood_fire_t6;
+mod black_dragon_brood_frost_t6;
+mod black_dragon_brood_thunder_t6;
+mod black_dragon_t6;
 mod bonk_t1;
 mod bonk_t2;
 mod bonk_t3;
 mod bonk_t4;
 mod bonk_t5;
 mod bonk_t6;
+mod briar_toss_t1;
+mod burrow_uppercut_t1;
 mod chood_focus_t1;
 mod chood_focus_t2;
 mod chood_focus_t3;
@@ -97,12 +105,15 @@ mod dstaff_entangling_roots_t3;
 mod dstaff_entangling_roots_t4;
 mod dstaff_entangling_roots_t5;
 mod dstaff_entangling_roots_t6;
+mod earth_stamp_t1;
+mod eclipse_seraph_t6;
 mod execute_t1;
 mod execute_t2;
 mod execute_t3;
 mod execute_t4;
 mod execute_t5;
 mod execute_t6;
+mod fang_snap_t1;
 mod firebolt_t1;
 mod firebolt_t2;
 mod firebolt_t3;
@@ -145,6 +156,8 @@ mod impale_t3;
 mod impale_t4;
 mod impale_t5;
 mod impale_t6;
+mod ivory_sweep_t1;
+mod kharoz_t6;
 mod kindle_t1;
 mod kindle_t2;
 mod kindle_t3;
@@ -206,6 +219,9 @@ mod mboots_run_away_t4;
 mod mboots_run_away_t5;
 mod mboots_run_away_t6;
 mod melee_auto_attack;
+mod needle_dive_t1;
+mod ossivar_t6;
+mod paddle_splash_t1;
 mod pants_haste_t1;
 mod pants_haste_t2;
 mod pants_haste_t3;
@@ -242,6 +258,8 @@ mod poisoned_cut_t3;
 mod poisoned_cut_t4;
 mod poisoned_cut_t5;
 mod poisoned_cut_t6;
+mod prism_peck_t1;
+mod prismarch_t4;
 mod rattle_t1;
 mod rattle_t2;
 mod rattle_t3;
@@ -266,6 +284,7 @@ mod rend_t3;
 mod rend_t4;
 mod rend_t5;
 mod rend_t6;
+mod rimefang_t4;
 mod robe_time_skip_t1;
 mod robe_time_skip_t2;
 mod robe_time_skip_t3;
@@ -278,6 +297,7 @@ mod round_bash_t3;
 mod round_bash_t4;
 mod round_bash_t5;
 mod round_bash_t6;
+mod scramble_pounce_t1;
 mod shatter_t1;
 mod shatter_t2;
 mod shatter_t3;
@@ -290,24 +310,31 @@ mod shoes_blink_t3;
 mod shoes_blink_t4;
 mod shoes_blink_t5;
 mod shoes_blink_t6;
+mod snout_rush_t1;
+mod timber_swipe_t1;
 mod tower_wall_t1;
 mod tower_wall_t2;
 mod tower_wall_t3;
 mod tower_wall_t4;
 mod tower_wall_t5;
 mod tower_wall_t6;
+mod trunk_flick_t1;
 mod tunic_vanish_t1;
 mod tunic_vanish_t2;
 mod tunic_vanish_t3;
 mod tunic_vanish_t4;
 mod tunic_vanish_t5;
 mod tunic_vanish_t6;
+mod vesperion_t6;
+mod veyl_t6;
+mod vorrakh_t6;
 mod waraxe_blood_rush_t1;
 mod waraxe_blood_rush_t2;
 mod waraxe_blood_rush_t3;
 mod waraxe_blood_rush_t4;
 mod waraxe_blood_rush_t5;
 mod waraxe_blood_rush_t6;
+mod woolly_ram_t1;
 
 pub fn handle(sim: &mut Sim, event: AbilityEvent) -> Result<Vec<Event>> {
     match event {
@@ -407,12 +434,26 @@ pub fn handle(sim: &mut Sim, event: AbilityEvent) -> Result<Vec<Event>> {
         AbilityEvent::AutoAttackWaraxeT4(action) => auto_attack_waraxe_t4::handle(sim, action),
         AbilityEvent::AutoAttackWaraxeT5(action) => auto_attack_waraxe_t5::handle(sim, action),
         AbilityEvent::AutoAttackWaraxeT6(action) => auto_attack_waraxe_t6::handle(sim, action),
+        AbilityEvent::AzureDragonT5(action) => azure_dragon_t5::handle(sim, action),
+        AbilityEvent::BilewraithT2(action) => bilewraith_t2::handle(sim, action),
+        AbilityEvent::BlackDragonBroodFireT6(action) => {
+            black_dragon_brood_fire_t6::handle(sim, action)
+        }
+        AbilityEvent::BlackDragonBroodFrostT6(action) => {
+            black_dragon_brood_frost_t6::handle(sim, action)
+        }
+        AbilityEvent::BlackDragonBroodThunderT6(action) => {
+            black_dragon_brood_thunder_t6::handle(sim, action)
+        }
+        AbilityEvent::BlackDragonT6(action) => black_dragon_t6::handle(sim, action),
         AbilityEvent::BonkT1(action) => bonk_t1::handle(sim, action),
         AbilityEvent::BonkT2(action) => bonk_t2::handle(sim, action),
         AbilityEvent::BonkT3(action) => bonk_t3::handle(sim, action),
         AbilityEvent::BonkT4(action) => bonk_t4::handle(sim, action),
         AbilityEvent::BonkT5(action) => bonk_t5::handle(sim, action),
         AbilityEvent::BonkT6(action) => bonk_t6::handle(sim, action),
+        AbilityEvent::BriarTossT1(action) => briar_toss_t1::handle(sim, action),
+        AbilityEvent::BurrowUppercutT1(action) => burrow_uppercut_t1::handle(sim, action),
         AbilityEvent::ChoodFocusT1(action) => chood_focus_t1::handle(sim, action),
         AbilityEvent::ChoodFocusT2(action) => chood_focus_t2::handle(sim, action),
         AbilityEvent::ChoodFocusT3(action) => chood_focus_t3::handle(sim, action),
@@ -449,12 +490,15 @@ pub fn handle(sim: &mut Sim, event: AbilityEvent) -> Result<Vec<Event>> {
         AbilityEvent::DstaffEntanglingRootsT6(action) => {
             dstaff_entangling_roots_t6::handle(sim, action)
         }
+        AbilityEvent::EarthStampT1(action) => earth_stamp_t1::handle(sim, action),
+        AbilityEvent::EclipseSeraphT6(action) => eclipse_seraph_t6::handle(sim, action),
         AbilityEvent::ExecuteT1(action) => execute_t1::handle(sim, action),
         AbilityEvent::ExecuteT2(action) => execute_t2::handle(sim, action),
         AbilityEvent::ExecuteT3(action) => execute_t3::handle(sim, action),
         AbilityEvent::ExecuteT4(action) => execute_t4::handle(sim, action),
         AbilityEvent::ExecuteT5(action) => execute_t5::handle(sim, action),
         AbilityEvent::ExecuteT6(action) => execute_t6::handle(sim, action),
+        AbilityEvent::FangSnapT1(action) => fang_snap_t1::handle(sim, action),
         AbilityEvent::FireboltT1(action) => firebolt_t1::handle(sim, action),
         AbilityEvent::FireboltT2(action) => firebolt_t2::handle(sim, action),
         AbilityEvent::FireboltT3(action) => firebolt_t3::handle(sim, action),
@@ -497,6 +541,8 @@ pub fn handle(sim: &mut Sim, event: AbilityEvent) -> Result<Vec<Event>> {
         AbilityEvent::ImpaleT4(action) => impale_t4::handle(sim, action),
         AbilityEvent::ImpaleT5(action) => impale_t5::handle(sim, action),
         AbilityEvent::ImpaleT6(action) => impale_t6::handle(sim, action),
+        AbilityEvent::IvorySweepT1(action) => ivory_sweep_t1::handle(sim, action),
+        AbilityEvent::KharozT6(action) => kharoz_t6::handle(sim, action),
         AbilityEvent::KindleT1(action) => kindle_t1::handle(sim, action),
         AbilityEvent::KindleT2(action) => kindle_t2::handle(sim, action),
         AbilityEvent::KindleT3(action) => kindle_t3::handle(sim, action),
@@ -570,6 +616,9 @@ pub fn handle(sim: &mut Sim, event: AbilityEvent) -> Result<Vec<Event>> {
         AbilityEvent::MbootsRunAwayT5(action) => mboots_run_away_t5::handle(sim, action),
         AbilityEvent::MbootsRunAwayT6(action) => mboots_run_away_t6::handle(sim, action),
         AbilityEvent::MeleeAutoAttack(action) => melee_auto_attack::handle(sim, action),
+        AbilityEvent::NeedleDiveT1(action) => needle_dive_t1::handle(sim, action),
+        AbilityEvent::OssivarT6(action) => ossivar_t6::handle(sim, action),
+        AbilityEvent::PaddleSplashT1(action) => paddle_splash_t1::handle(sim, action),
         AbilityEvent::PantsHasteT1(action) => pants_haste_t1::handle(sim, action),
         AbilityEvent::PantsHasteT2(action) => pants_haste_t2::handle(sim, action),
         AbilityEvent::PantsHasteT3(action) => pants_haste_t3::handle(sim, action),
@@ -618,6 +667,8 @@ pub fn handle(sim: &mut Sim, event: AbilityEvent) -> Result<Vec<Event>> {
         AbilityEvent::PoisonedCutT4(action) => poisoned_cut_t4::handle(sim, action),
         AbilityEvent::PoisonedCutT5(action) => poisoned_cut_t5::handle(sim, action),
         AbilityEvent::PoisonedCutT6(action) => poisoned_cut_t6::handle(sim, action),
+        AbilityEvent::PrismPeckT1(action) => prism_peck_t1::handle(sim, action),
+        AbilityEvent::PrismarchT4(action) => prismarch_t4::handle(sim, action),
         AbilityEvent::RattleT1(action) => rattle_t1::handle(sim, action),
         AbilityEvent::RattleT2(action) => rattle_t2::handle(sim, action),
         AbilityEvent::RattleT3(action) => rattle_t3::handle(sim, action),
@@ -642,6 +693,7 @@ pub fn handle(sim: &mut Sim, event: AbilityEvent) -> Result<Vec<Event>> {
         AbilityEvent::RendT4(action) => rend_t4::handle(sim, action),
         AbilityEvent::RendT5(action) => rend_t5::handle(sim, action),
         AbilityEvent::RendT6(action) => rend_t6::handle(sim, action),
+        AbilityEvent::RimefangT4(action) => rimefang_t4::handle(sim, action),
         AbilityEvent::RobeTimeSkipT1(action) => robe_time_skip_t1::handle(sim, action),
         AbilityEvent::RobeTimeSkipT2(action) => robe_time_skip_t2::handle(sim, action),
         AbilityEvent::RobeTimeSkipT3(action) => robe_time_skip_t3::handle(sim, action),
@@ -654,6 +706,7 @@ pub fn handle(sim: &mut Sim, event: AbilityEvent) -> Result<Vec<Event>> {
         AbilityEvent::RoundBashT4(action) => round_bash_t4::handle(sim, action),
         AbilityEvent::RoundBashT5(action) => round_bash_t5::handle(sim, action),
         AbilityEvent::RoundBashT6(action) => round_bash_t6::handle(sim, action),
+        AbilityEvent::ScramblePounceT1(action) => scramble_pounce_t1::handle(sim, action),
         AbilityEvent::ShatterT1(action) => shatter_t1::handle(sim, action),
         AbilityEvent::ShatterT2(action) => shatter_t2::handle(sim, action),
         AbilityEvent::ShatterT3(action) => shatter_t3::handle(sim, action),
@@ -666,23 +719,30 @@ pub fn handle(sim: &mut Sim, event: AbilityEvent) -> Result<Vec<Event>> {
         AbilityEvent::ShoesBlinkT4(action) => shoes_blink_t4::handle(sim, action),
         AbilityEvent::ShoesBlinkT5(action) => shoes_blink_t5::handle(sim, action),
         AbilityEvent::ShoesBlinkT6(action) => shoes_blink_t6::handle(sim, action),
+        AbilityEvent::SnoutRushT1(action) => snout_rush_t1::handle(sim, action),
+        AbilityEvent::TimberSwipeT1(action) => timber_swipe_t1::handle(sim, action),
         AbilityEvent::TowerWallT1(action) => tower_wall_t1::handle(sim, action),
         AbilityEvent::TowerWallT2(action) => tower_wall_t2::handle(sim, action),
         AbilityEvent::TowerWallT3(action) => tower_wall_t3::handle(sim, action),
         AbilityEvent::TowerWallT4(action) => tower_wall_t4::handle(sim, action),
         AbilityEvent::TowerWallT5(action) => tower_wall_t5::handle(sim, action),
         AbilityEvent::TowerWallT6(action) => tower_wall_t6::handle(sim, action),
+        AbilityEvent::TrunkFlickT1(action) => trunk_flick_t1::handle(sim, action),
         AbilityEvent::TunicVanishT1(action) => tunic_vanish_t1::handle(sim, action),
         AbilityEvent::TunicVanishT2(action) => tunic_vanish_t2::handle(sim, action),
         AbilityEvent::TunicVanishT3(action) => tunic_vanish_t3::handle(sim, action),
         AbilityEvent::TunicVanishT4(action) => tunic_vanish_t4::handle(sim, action),
         AbilityEvent::TunicVanishT5(action) => tunic_vanish_t5::handle(sim, action),
         AbilityEvent::TunicVanishT6(action) => tunic_vanish_t6::handle(sim, action),
+        AbilityEvent::VesperionT6(action) => vesperion_t6::handle(sim, action),
+        AbilityEvent::VeylT6(action) => veyl_t6::handle(sim, action),
+        AbilityEvent::VorrakhT6(action) => vorrakh_t6::handle(sim, action),
         AbilityEvent::WaraxeBloodRushT1(action) => waraxe_blood_rush_t1::handle(sim, action),
         AbilityEvent::WaraxeBloodRushT2(action) => waraxe_blood_rush_t2::handle(sim, action),
         AbilityEvent::WaraxeBloodRushT3(action) => waraxe_blood_rush_t3::handle(sim, action),
         AbilityEvent::WaraxeBloodRushT4(action) => waraxe_blood_rush_t4::handle(sim, action),
         AbilityEvent::WaraxeBloodRushT5(action) => waraxe_blood_rush_t5::handle(sim, action),
         AbilityEvent::WaraxeBloodRushT6(action) => waraxe_blood_rush_t6::handle(sim, action),
+        AbilityEvent::WoollyRamT1(action) => woolly_ram_t1::handle(sim, action),
     }
 }

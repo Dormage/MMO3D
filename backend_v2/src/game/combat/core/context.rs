@@ -3,7 +3,7 @@
 //! A plugin reads state and returns events. It never receives a mutable
 //! reference to the world, a database handle, or a network session.
 
-use crate::content::combat::{AbilityDef, CombatCatalog, EffectDef};
+use crate::content::combat::{AbilityDef, CombatCatalog, EffectDef, MonsterDef};
 use crate::events::combat::CombatEvent;
 use crate::events::event::{Event, Phase};
 use crate::game::combat::core::geometry::in_range_of;
@@ -63,6 +63,25 @@ impl<'a> AbilityCtx<'a> {
             .is_some_and(|target| self.world.hostile(self.actor, target))
     }
 
+    pub fn monster(&self) -> Option<&'a MonsterDef> {
+        self.actor().and_then(|actor| {
+            actor
+                .species()
+                .and_then(|species| self.catalog.monster(species))
+        })
+    }
+
+    pub fn monster_nova(&self) -> bool {
+        self.actor().is_some_and(|actor| {
+            actor.memory.iter().any(|memory| {
+                matches!(
+                    memory,
+                    crate::game::combat::state::monster::MonsterMemory::Nova { active: true, .. }
+                )
+            })
+        })
+    }
+
     pub fn in_range(&self, range: f64) -> bool {
         let Some(actor) = self.actor() else {
             return false;
@@ -70,7 +89,33 @@ impl<'a> AbilityCtx<'a> {
         let Some(target) = self.target() else {
             return false;
         };
-        in_range_of(actor.point, target.point, target.radius, range)
+        let radius = if actor.is_monster() {
+            actor.radius
+        } else {
+            target.radius
+        };
+        in_range_of(actor.point, target.point, radius, range)
+    }
+
+    /// Hostile actors inside a monster's attack radius. The old runtime adds
+    /// the monster body radius to its reach for every target.
+    pub fn monster_targets(&self, range: f64) -> Vec<i64> {
+        let Some(actor) = self.actor() else {
+            return Vec::new();
+        };
+        if !actor.is_monster() {
+            return Vec::new();
+        }
+        self.world
+            .actors
+            .values()
+            .filter(|target| {
+                target.id != actor.id
+                    && self.world.hostile(actor.id, target.id)
+                    && in_range_of(actor.point, target.point, actor.radius, range)
+            })
+            .map(|target| target.id)
+            .collect()
     }
 
     pub fn damage(&self, spec: DamageSpec) -> Event {

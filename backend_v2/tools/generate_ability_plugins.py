@@ -57,7 +57,7 @@ def families():
 
 
 def attack_skeleton(family: str) -> str:
-    tiers = "\n".join(f"pub mod t{tier};" for tier in range(1, 7))
+    tiers = "\n".join(f"pub mod t{tier};" for tier in sorted(families()[family]))
     return f'''//! {family.replace("_", " ").capitalize()} tiers.
 
 {tiers}
@@ -103,7 +103,7 @@ pub fn after_use(_ctx: &AbilityCtx<'_>, _tier: i32) -> Vec<Event> {{
 
 
 def self_skeleton(family: str) -> str:
-    tiers = "\n".join(f"pub mod t{tier};" for tier in range(1, 7))
+    tiers = "\n".join(f"pub mod t{tier};" for tier in sorted(families()[family]))
     return f'''//! {family.replace("_", " ").capitalize()} tiers.
 
 {tiers}

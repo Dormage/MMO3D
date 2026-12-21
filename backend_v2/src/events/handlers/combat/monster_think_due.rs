@@ -37,12 +37,27 @@ pub(super) fn handle(sim: &mut Sim, actor: i64, target_hint: Option<i64>) -> Res
         }]);
     }
     let target = actor_ref.target.or(target_hint);
-    if let Some(target) = target
-        && !sim.combat.hostile(actor, target)
-    {
-        return Ok(retry(sim, actor, Some(target), 40));
+    if let Some(target) = target {
+        if !sim.combat.hostile(actor, target) {
+            if let Some(actor_mut) = sim.combat.actor_mut(actor) {
+                actor_mut.target = None;
+            }
+            return Ok(retry(sim, actor, None, 40));
+        }
+        if actor_ref.target != Some(target)
+            && let Some(actor_mut) = sim.combat.actor_mut(actor)
+        {
+            actor_mut.target = Some(target);
+        }
     }
+    let actor_ref = match sim.combat.actor(actor) {
+        Some(actor_ref) => actor_ref,
+        None => return Ok(Vec::new()),
+    };
     let catalog = sim.catalogs.combat.clone();
+    if actor_ref.controlled(&catalog) {
+        return Ok(retry(sim, actor, target, 40));
+    }
     let ctx = MonsterCtx {
         world: &sim.combat,
         catalog: &catalog,
@@ -92,15 +107,19 @@ fn start(
         Some(target),
     ) {
         Ok(events) => Ok(events),
-        Err(message) if message == "Target is not hostile" || message == "Target out of range" => {
+        Err(message)
+            if message == "Target is not hostile"
+                || message == "Target out of range"
+                || message == "You cannot act"
+                || message == "Silenced"
+                || message == "Ability is not ready"
+                || message.is_empty() =>
+        {
             Ok(retry(sim, actor, hint, 40))
         }
-        Err(message) if message == "Ability is not ready" => Ok(retry(sim, actor, hint, 40)),
         Err(message) => {
-            if !message.is_empty() {
-                eprintln!("[combat] monster action rejected for {actor}: {message}");
-            }
-            Ok(Vec::new())
+            eprintln!("[combat] monster action rejected for {actor}: {message}");
+            Ok(retry(sim, actor, hint, 100))
         }
     }
 }

@@ -183,6 +183,21 @@ static AUTO_ATTACK_WARAXE_T5:
 static AUTO_ATTACK_WARAXE_T6:
     crate::game::combat::abilities::auto_attack_waraxe::t6::AutoAttackWaraxeT6 =
     crate::game::combat::abilities::auto_attack_waraxe::t6::AutoAttackWaraxeT6;
+static AZURE_DRAGON_T5: crate::game::combat::abilities::azure_dragon::t5::AzureDragonT5 =
+    crate::game::combat::abilities::azure_dragon::t5::AzureDragonT5;
+static BILEWRAITH_T2: crate::game::combat::abilities::bilewraith::t2::BilewraithT2 =
+    crate::game::combat::abilities::bilewraith::t2::BilewraithT2;
+static BLACK_DRAGON_BROOD_FIRE_T6:
+    crate::game::combat::abilities::black_dragon_brood_fire::t6::BlackDragonBroodFireT6 =
+    crate::game::combat::abilities::black_dragon_brood_fire::t6::BlackDragonBroodFireT6;
+static BLACK_DRAGON_BROOD_FROST_T6:
+    crate::game::combat::abilities::black_dragon_brood_frost::t6::BlackDragonBroodFrostT6 =
+    crate::game::combat::abilities::black_dragon_brood_frost::t6::BlackDragonBroodFrostT6;
+static BLACK_DRAGON_BROOD_THUNDER_T6:
+    crate::game::combat::abilities::black_dragon_brood_thunder::t6::BlackDragonBroodThunderT6 =
+    crate::game::combat::abilities::black_dragon_brood_thunder::t6::BlackDragonBroodThunderT6;
+static BLACK_DRAGON_T6: crate::game::combat::abilities::black_dragon::t6::BlackDragonT6 =
+    crate::game::combat::abilities::black_dragon::t6::BlackDragonT6;
 static BONK_T1: crate::game::combat::abilities::bonk::t1::BonkT1 =
     crate::game::combat::abilities::bonk::t1::BonkT1;
 static BONK_T2: crate::game::combat::abilities::bonk::t2::BonkT2 =
@@ -195,6 +210,10 @@ static BONK_T5: crate::game::combat::abilities::bonk::t5::BonkT5 =
     crate::game::combat::abilities::bonk::t5::BonkT5;
 static BONK_T6: crate::game::combat::abilities::bonk::t6::BonkT6 =
     crate::game::combat::abilities::bonk::t6::BonkT6;
+static BRIAR_TOSS_T1: crate::game::combat::abilities::briar_toss::t1::BriarTossT1 =
+    crate::game::combat::abilities::briar_toss::t1::BriarTossT1;
+static BURROW_UPPERCUT_T1: crate::game::combat::abilities::burrow_uppercut::t1::BurrowUppercutT1 =
+    crate::game::combat::abilities::burrow_uppercut::t1::BurrowUppercutT1;
 static CHOOD_FOCUS_T1: crate::game::combat::abilities::chood_focus::t1::ChoodFocusT1 =
     crate::game::combat::abilities::chood_focus::t1::ChoodFocusT1;
 static CHOOD_FOCUS_T2: crate::game::combat::abilities::chood_focus::t2::ChoodFocusT2 =
@@ -249,6 +268,10 @@ static DSTAFF_ENTANGLING_ROOTS_T5:
 static DSTAFF_ENTANGLING_ROOTS_T6:
     crate::game::combat::abilities::dstaff_entangling_roots::t6::DstaffEntanglingRootsT6 =
     crate::game::combat::abilities::dstaff_entangling_roots::t6::DstaffEntanglingRootsT6;
+static EARTH_STAMP_T1: crate::game::combat::abilities::earth_stamp::t1::EarthStampT1 =
+    crate::game::combat::abilities::earth_stamp::t1::EarthStampT1;
+static ECLIPSE_SERAPH_T6: crate::game::combat::abilities::eclipse_seraph::t6::EclipseSeraphT6 =
+    crate::game::combat::abilities::eclipse_seraph::t6::EclipseSeraphT6;
 static EXECUTE_T1: crate::game::combat::abilities::execute::t1::ExecuteT1 =
     crate::game::combat::abilities::execute::t1::ExecuteT1;
 static EXECUTE_T2: crate::game::combat::abilities::execute::t2::ExecuteT2 =
@@ -261,6 +284,8 @@ static EXECUTE_T5: crate::game::combat::abilities::execute::t5::ExecuteT5 =
     crate::game::combat::abilities::execute::t5::ExecuteT5;
 static EXECUTE_T6: crate::game::combat::abilities::execute::t6::ExecuteT6 =
     crate::game::combat::abilities::execute::t6::ExecuteT6;
+static FANG_SNAP_T1: crate::game::combat::abilities::fang_snap::t1::FangSnapT1 =
+    crate::game::combat::abilities::fang_snap::t1::FangSnapT1;
 static FIREBOLT_T1: crate::game::combat::abilities::firebolt::t1::FireboltT1 =
     crate::game::combat::abilities::firebolt::t1::FireboltT1;
 static FIREBOLT_T2: crate::game::combat::abilities::firebolt::t2::FireboltT2 =
@@ -351,6 +376,10 @@ static IMPALE_T5: crate::game::combat::abilities::impale::t5::ImpaleT5 =
     crate::game::combat::abilities::impale::t5::ImpaleT5;
 static IMPALE_T6: crate::game::combat::abilities::impale::t6::ImpaleT6 =
     crate::game::combat::abilities::impale::t6::ImpaleT6;
+static IVORY_SWEEP_T1: crate::game::combat::abilities::ivory_sweep::t1::IvorySweepT1 =
+    crate::game::combat::abilities::ivory_sweep::t1::IvorySweepT1;
+static KHAROZ_T6: crate::game::combat::abilities::kharoz::t6::KharozT6 =
+    crate::game::combat::abilities::kharoz::t6::KharozT6;
 static KINDLE_T1: crate::game::combat::abilities::kindle::t1::KindleT1 =
     crate::game::combat::abilities::kindle::t1::KindleT1;
 static KINDLE_T2: crate::game::combat::abilities::kindle::t2::KindleT2 =
@@ -489,6 +518,12 @@ static MBOOTS_RUN_AWAY_T5: crate::game::combat::abilities::mboots_run_away::t5::
     crate::game::combat::abilities::mboots_run_away::t5::MbootsRunAwayT5;
 static MBOOTS_RUN_AWAY_T6: crate::game::combat::abilities::mboots_run_away::t6::MbootsRunAwayT6 =
     crate::game::combat::abilities::mboots_run_away::t6::MbootsRunAwayT6;
+static NEEDLE_DIVE_T1: crate::game::combat::abilities::needle_dive::t1::NeedleDiveT1 =
+    crate::game::combat::abilities::needle_dive::t1::NeedleDiveT1;
+static OSSIVAR_T6: crate::game::combat::abilities::ossivar::t6::OssivarT6 =
+    crate::game::combat::abilities::ossivar::t6::OssivarT6;
+static PADDLE_SPLASH_T1: crate::game::combat::abilities::paddle_splash::t1::PaddleSplashT1 =
+    crate::game::combat::abilities::paddle_splash::t1::PaddleSplashT1;
 static PANTS_HASTE_T1: crate::game::combat::abilities::pants_haste::t1::PantsHasteT1 =
     crate::game::combat::abilities::pants_haste::t1::PantsHasteT1;
 static PANTS_HASTE_T2: crate::game::combat::abilities::pants_haste::t2::PantsHasteT2 =
@@ -573,6 +608,10 @@ static POISONED_CUT_T5: crate::game::combat::abilities::poisoned_cut::t5::Poison
     crate::game::combat::abilities::poisoned_cut::t5::PoisonedCutT5;
 static POISONED_CUT_T6: crate::game::combat::abilities::poisoned_cut::t6::PoisonedCutT6 =
     crate::game::combat::abilities::poisoned_cut::t6::PoisonedCutT6;
+static PRISM_PECK_T1: crate::game::combat::abilities::prism_peck::t1::PrismPeckT1 =
+    crate::game::combat::abilities::prism_peck::t1::PrismPeckT1;
+static PRISMARCH_T4: crate::game::combat::abilities::prismarch::t4::PrismarchT4 =
+    crate::game::combat::abilities::prismarch::t4::PrismarchT4;
 static RATTLE_T1: crate::game::combat::abilities::rattle::t1::RattleT1 =
     crate::game::combat::abilities::rattle::t1::RattleT1;
 static RATTLE_T2: crate::game::combat::abilities::rattle::t2::RattleT2 =
@@ -627,6 +666,8 @@ static REND_T5: crate::game::combat::abilities::rend::t5::RendT5 =
     crate::game::combat::abilities::rend::t5::RendT5;
 static REND_T6: crate::game::combat::abilities::rend::t6::RendT6 =
     crate::game::combat::abilities::rend::t6::RendT6;
+static RIMEFANG_T4: crate::game::combat::abilities::rimefang::t4::RimefangT4 =
+    crate::game::combat::abilities::rimefang::t4::RimefangT4;
 static ROBE_TIME_SKIP_T1: crate::game::combat::abilities::robe_time_skip::t1::RobeTimeSkipT1 =
     crate::game::combat::abilities::robe_time_skip::t1::RobeTimeSkipT1;
 static ROBE_TIME_SKIP_T2: crate::game::combat::abilities::robe_time_skip::t2::RobeTimeSkipT2 =
@@ -651,6 +692,8 @@ static ROUND_BASH_T5: crate::game::combat::abilities::round_bash::t5::RoundBashT
     crate::game::combat::abilities::round_bash::t5::RoundBashT5;
 static ROUND_BASH_T6: crate::game::combat::abilities::round_bash::t6::RoundBashT6 =
     crate::game::combat::abilities::round_bash::t6::RoundBashT6;
+static SCRAMBLE_POUNCE_T1: crate::game::combat::abilities::scramble_pounce::t1::ScramblePounceT1 =
+    crate::game::combat::abilities::scramble_pounce::t1::ScramblePounceT1;
 static SHATTER_T1: crate::game::combat::abilities::shatter::t1::ShatterT1 =
     crate::game::combat::abilities::shatter::t1::ShatterT1;
 static SHATTER_T2: crate::game::combat::abilities::shatter::t2::ShatterT2 =
@@ -675,6 +718,10 @@ static SHOES_BLINK_T5: crate::game::combat::abilities::shoes_blink::t5::ShoesBli
     crate::game::combat::abilities::shoes_blink::t5::ShoesBlinkT5;
 static SHOES_BLINK_T6: crate::game::combat::abilities::shoes_blink::t6::ShoesBlinkT6 =
     crate::game::combat::abilities::shoes_blink::t6::ShoesBlinkT6;
+static SNOUT_RUSH_T1: crate::game::combat::abilities::snout_rush::t1::SnoutRushT1 =
+    crate::game::combat::abilities::snout_rush::t1::SnoutRushT1;
+static TIMBER_SWIPE_T1: crate::game::combat::abilities::timber_swipe::t1::TimberSwipeT1 =
+    crate::game::combat::abilities::timber_swipe::t1::TimberSwipeT1;
 static TOWER_WALL_T1: crate::game::combat::abilities::tower_wall::t1::TowerWallT1 =
     crate::game::combat::abilities::tower_wall::t1::TowerWallT1;
 static TOWER_WALL_T2: crate::game::combat::abilities::tower_wall::t2::TowerWallT2 =
@@ -687,6 +734,8 @@ static TOWER_WALL_T5: crate::game::combat::abilities::tower_wall::t5::TowerWallT
     crate::game::combat::abilities::tower_wall::t5::TowerWallT5;
 static TOWER_WALL_T6: crate::game::combat::abilities::tower_wall::t6::TowerWallT6 =
     crate::game::combat::abilities::tower_wall::t6::TowerWallT6;
+static TRUNK_FLICK_T1: crate::game::combat::abilities::trunk_flick::t1::TrunkFlickT1 =
+    crate::game::combat::abilities::trunk_flick::t1::TrunkFlickT1;
 static TUNIC_VANISH_T1: crate::game::combat::abilities::tunic_vanish::t1::TunicVanishT1 =
     crate::game::combat::abilities::tunic_vanish::t1::TunicVanishT1;
 static TUNIC_VANISH_T2: crate::game::combat::abilities::tunic_vanish::t2::TunicVanishT2 =
@@ -699,6 +748,12 @@ static TUNIC_VANISH_T5: crate::game::combat::abilities::tunic_vanish::t5::TunicV
     crate::game::combat::abilities::tunic_vanish::t5::TunicVanishT5;
 static TUNIC_VANISH_T6: crate::game::combat::abilities::tunic_vanish::t6::TunicVanishT6 =
     crate::game::combat::abilities::tunic_vanish::t6::TunicVanishT6;
+static VESPERION_T6: crate::game::combat::abilities::vesperion::t6::VesperionT6 =
+    crate::game::combat::abilities::vesperion::t6::VesperionT6;
+static VEYL_T6: crate::game::combat::abilities::veyl::t6::VeylT6 =
+    crate::game::combat::abilities::veyl::t6::VeylT6;
+static VORRAKH_T6: crate::game::combat::abilities::vorrakh::t6::VorrakhT6 =
+    crate::game::combat::abilities::vorrakh::t6::VorrakhT6;
 static WARAXE_BLOOD_RUSH_T1:
     crate::game::combat::abilities::waraxe_blood_rush::t1::WaraxeBloodRushT1 =
     crate::game::combat::abilities::waraxe_blood_rush::t1::WaraxeBloodRushT1;
@@ -717,6 +772,8 @@ static WARAXE_BLOOD_RUSH_T5:
 static WARAXE_BLOOD_RUSH_T6:
     crate::game::combat::abilities::waraxe_blood_rush::t6::WaraxeBloodRushT6 =
     crate::game::combat::abilities::waraxe_blood_rush::t6::WaraxeBloodRushT6;
+static WOOLLY_RAM_T1: crate::game::combat::abilities::woolly_ram::t1::WoollyRamT1 =
+    crate::game::combat::abilities::woolly_ram::t1::WoollyRamT1;
 
 static REGISTRY: &[(&str, &dyn AbilityBehavior)] = &[
     ("aspis_shield_slam_t1", &ASPIS_SHIELD_SLAM_T1),
@@ -779,12 +836,23 @@ static REGISTRY: &[(&str, &dyn AbilityBehavior)] = &[
     ("auto_attack_waraxe_t4", &AUTO_ATTACK_WARAXE_T4),
     ("auto_attack_waraxe_t5", &AUTO_ATTACK_WARAXE_T5),
     ("auto_attack_waraxe_t6", &AUTO_ATTACK_WARAXE_T6),
+    ("azure_dragon_t5", &AZURE_DRAGON_T5),
+    ("bilewraith_t2", &BILEWRAITH_T2),
+    ("black_dragon_brood_fire_t6", &BLACK_DRAGON_BROOD_FIRE_T6),
+    ("black_dragon_brood_frost_t6", &BLACK_DRAGON_BROOD_FROST_T6),
+    (
+        "black_dragon_brood_thunder_t6",
+        &BLACK_DRAGON_BROOD_THUNDER_T6,
+    ),
+    ("black_dragon_t6", &BLACK_DRAGON_T6),
     ("bonk_t1", &BONK_T1),
     ("bonk_t2", &BONK_T2),
     ("bonk_t3", &BONK_T3),
     ("bonk_t4", &BONK_T4),
     ("bonk_t5", &BONK_T5),
     ("bonk_t6", &BONK_T6),
+    ("briar_toss_t1", &BRIAR_TOSS_T1),
+    ("burrow_uppercut_t1", &BURROW_UPPERCUT_T1),
     ("chood_focus_t1", &CHOOD_FOCUS_T1),
     ("chood_focus_t2", &CHOOD_FOCUS_T2),
     ("chood_focus_t3", &CHOOD_FOCUS_T3),
@@ -809,12 +877,15 @@ static REGISTRY: &[(&str, &dyn AbilityBehavior)] = &[
     ("dstaff_entangling_roots_t4", &DSTAFF_ENTANGLING_ROOTS_T4),
     ("dstaff_entangling_roots_t5", &DSTAFF_ENTANGLING_ROOTS_T5),
     ("dstaff_entangling_roots_t6", &DSTAFF_ENTANGLING_ROOTS_T6),
+    ("earth_stamp_t1", &EARTH_STAMP_T1),
+    ("eclipse_seraph_t6", &ECLIPSE_SERAPH_T6),
     ("execute_t1", &EXECUTE_T1),
     ("execute_t2", &EXECUTE_T2),
     ("execute_t3", &EXECUTE_T3),
     ("execute_t4", &EXECUTE_T4),
     ("execute_t5", &EXECUTE_T5),
     ("execute_t6", &EXECUTE_T6),
+    ("fang_snap_t1", &FANG_SNAP_T1),
     ("firebolt_t1", &FIREBOLT_T1),
     ("firebolt_t2", &FIREBOLT_T2),
     ("firebolt_t3", &FIREBOLT_T3),
@@ -857,6 +928,8 @@ static REGISTRY: &[(&str, &dyn AbilityBehavior)] = &[
     ("impale_t4", &IMPALE_T4),
     ("impale_t5", &IMPALE_T5),
     ("impale_t6", &IMPALE_T6),
+    ("ivory_sweep_t1", &IVORY_SWEEP_T1),
+    ("kharoz_t6", &KHAROZ_T6),
     ("kindle_t1", &KINDLE_T1),
     ("kindle_t2", &KINDLE_T2),
     ("kindle_t3", &KINDLE_T3),
@@ -921,6 +994,9 @@ static REGISTRY: &[(&str, &dyn AbilityBehavior)] = &[
         "melee_auto_attack",
         &crate::game::combat::abilities::melee_auto_attack::MeleeAutoAttack,
     ),
+    ("needle_dive_t1", &NEEDLE_DIVE_T1),
+    ("ossivar_t6", &OSSIVAR_T6),
+    ("paddle_splash_t1", &PADDLE_SPLASH_T1),
     ("pants_haste_t1", &PANTS_HASTE_T1),
     ("pants_haste_t2", &PANTS_HASTE_T2),
     ("pants_haste_t3", &PANTS_HASTE_T3),
@@ -975,6 +1051,8 @@ static REGISTRY: &[(&str, &dyn AbilityBehavior)] = &[
     ("poisoned_cut_t4", &POISONED_CUT_T4),
     ("poisoned_cut_t5", &POISONED_CUT_T5),
     ("poisoned_cut_t6", &POISONED_CUT_T6),
+    ("prism_peck_t1", &PRISM_PECK_T1),
+    ("prismarch_t4", &PRISMARCH_T4),
     ("rattle_t1", &RATTLE_T1),
     ("rattle_t2", &RATTLE_T2),
     ("rattle_t3", &RATTLE_T3),
@@ -999,6 +1077,7 @@ static REGISTRY: &[(&str, &dyn AbilityBehavior)] = &[
     ("rend_t4", &REND_T4),
     ("rend_t5", &REND_T5),
     ("rend_t6", &REND_T6),
+    ("rimefang_t4", &RIMEFANG_T4),
     ("robe_time_skip_t1", &ROBE_TIME_SKIP_T1),
     ("robe_time_skip_t2", &ROBE_TIME_SKIP_T2),
     ("robe_time_skip_t3", &ROBE_TIME_SKIP_T3),
@@ -1011,6 +1090,7 @@ static REGISTRY: &[(&str, &dyn AbilityBehavior)] = &[
     ("round_bash_t4", &ROUND_BASH_T4),
     ("round_bash_t5", &ROUND_BASH_T5),
     ("round_bash_t6", &ROUND_BASH_T6),
+    ("scramble_pounce_t1", &SCRAMBLE_POUNCE_T1),
     ("shatter_t1", &SHATTER_T1),
     ("shatter_t2", &SHATTER_T2),
     ("shatter_t3", &SHATTER_T3),
@@ -1023,24 +1103,31 @@ static REGISTRY: &[(&str, &dyn AbilityBehavior)] = &[
     ("shoes_blink_t4", &SHOES_BLINK_T4),
     ("shoes_blink_t5", &SHOES_BLINK_T5),
     ("shoes_blink_t6", &SHOES_BLINK_T6),
+    ("snout_rush_t1", &SNOUT_RUSH_T1),
+    ("timber_swipe_t1", &TIMBER_SWIPE_T1),
     ("tower_wall_t1", &TOWER_WALL_T1),
     ("tower_wall_t2", &TOWER_WALL_T2),
     ("tower_wall_t3", &TOWER_WALL_T3),
     ("tower_wall_t4", &TOWER_WALL_T4),
     ("tower_wall_t5", &TOWER_WALL_T5),
     ("tower_wall_t6", &TOWER_WALL_T6),
+    ("trunk_flick_t1", &TRUNK_FLICK_T1),
     ("tunic_vanish_t1", &TUNIC_VANISH_T1),
     ("tunic_vanish_t2", &TUNIC_VANISH_T2),
     ("tunic_vanish_t3", &TUNIC_VANISH_T3),
     ("tunic_vanish_t4", &TUNIC_VANISH_T4),
     ("tunic_vanish_t5", &TUNIC_VANISH_T5),
     ("tunic_vanish_t6", &TUNIC_VANISH_T6),
+    ("vesperion_t6", &VESPERION_T6),
+    ("veyl_t6", &VEYL_T6),
+    ("vorrakh_t6", &VORRAKH_T6),
     ("waraxe_blood_rush_t1", &WARAXE_BLOOD_RUSH_T1),
     ("waraxe_blood_rush_t2", &WARAXE_BLOOD_RUSH_T2),
     ("waraxe_blood_rush_t3", &WARAXE_BLOOD_RUSH_T3),
     ("waraxe_blood_rush_t4", &WARAXE_BLOOD_RUSH_T4),
     ("waraxe_blood_rush_t5", &WARAXE_BLOOD_RUSH_T5),
     ("waraxe_blood_rush_t6", &WARAXE_BLOOD_RUSH_T6),
+    ("woolly_ram_t1", &WOOLLY_RAM_T1),
 ];
 
 pub fn get(key: &str) -> Option<&'static dyn AbilityBehavior> {

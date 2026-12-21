@@ -244,6 +244,8 @@ pub struct MonsterDef {
     #[serde(default)]
     pub innate: String,
     #[serde(default)]
+    pub innate_ability: String,
+    #[serde(default)]
     pub innate_tier: i32,
     #[serde(default)]
     pub area_event: String,
@@ -262,6 +264,16 @@ pub struct MonsterDef {
 }
 
 impl MonsterDef {
+    /// The ability used for the monster's ordinary attack. A weapon basic
+    /// attack wins when present, otherwise the private innate attack is used.
+    pub fn basic_key(&self) -> &str {
+        if self.basic.is_empty() {
+            &self.innate_ability
+        } else {
+            &self.basic
+        }
+    }
+
     pub fn delay_ticks(&self) -> i64 {
         i64::from(self.windup_ms / 10)
     }
@@ -361,9 +373,11 @@ mod tests {
     #[test]
     fn checked_in_combat_catalog_loads() {
         let catalog = catalog();
-        assert_eq!(catalog.abilities().len(), 301);
+        assert_eq!(catalog.abilities().len(), 328);
         assert_eq!(catalog.effects().len(), 156);
         assert_eq!(catalog.monsters().len(), 61);
+        assert!(catalog.ability("needle_dive_t1").is_some());
+        assert!(catalog.ability("black_dragon_t6").is_some());
     }
 
     #[test]
@@ -413,8 +427,18 @@ mod tests {
         assert_eq!(herald.interval_ms, 2900);
         assert_eq!(herald.basic, "kindle_t4");
         assert!(herald.skills.iter().any(|skill| skill == "firebolt_t4"));
+        let bee = catalog.monster("bee").unwrap();
+        assert_eq!(bee.attack, 10);
+        assert_eq!(bee.defense, 10);
+        assert_eq!(bee.magic, 10);
+        assert_eq!(bee.innate_ability, "needle_dive_t1");
+        let golem = catalog.monster("golem1").unwrap();
+        assert_eq!(golem.attack, 28);
+        assert_eq!(golem.defense, 61);
+        assert_eq!(golem.magic, 17);
         let black_dragon = catalog.monster("black_dragon").unwrap();
         assert_eq!(black_dragon.immune_tags, ["stun", "silence", "root"]);
+        assert_eq!(black_dragon.innate_ability, "black_dragon_t6");
         assert!(catalog.monster("veyl").unwrap().collector);
     }
 }

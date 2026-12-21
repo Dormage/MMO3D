@@ -13,6 +13,7 @@ from the MMO3D model, build, and private item files.
 from __future__ import annotations
 
 import json
+import math
 import re
 from collections import defaultdict
 from pathlib import Path
@@ -296,6 +297,47 @@ def build_abilities(effects: dict) -> dict:
     return rows
 
 
+def monster_ability(item_name: str, item: dict) -> tuple[str, dict]:
+    tier = key_tier(item_name)
+    base = item.get("attack") or ""
+    if not base:
+        raise RuntimeError(f"private item {item_name} has no attack")
+    key = f"{base}_t{tier}"
+    reach = float(item.get("reach") or 0)
+    windup = int(item.get("windup_ms") or 0)
+    return key, {
+        "id": key,
+        "name": item.get("name", base),
+        "description": "Monster attack.",
+        "kind": "attack",
+        "damage_type": "physical",
+        "targeting": "target",
+        "trigger_range": math.ceil(reach),
+        "resolve_range": 0,
+        "cast_time_ms": windup,
+        "execution_time_ms": 0,
+        "cooldown_ms": 0,
+        "base_power": int(item.get("base_power") or 0),
+        "attack_power_multiplier": 0.0,
+        "skill_power_multiplier": 1.0,
+        "icon": None,
+        "animation": None,
+    }
+
+
+def build_monster_abilities() -> dict:
+    private = load_json(ROOT / "server" / "monster_items.json")
+    rows = {}
+    for name, item in private.items():
+        if not item.get("attack"):
+            continue
+        key, row = monster_ability(name, item)
+        if key in rows:
+            raise RuntimeError(f"duplicate monster ability {key}")
+        rows[key] = row
+    return rows
+
+
 def build_effects() -> dict:
     rows = {}
     for row in yaml.safe_load((MMO / "content" / "effects.yml").read_text())[
@@ -503,6 +545,7 @@ def monster_row(species: str, model: dict, build: dict, private: dict, equipment
         "stacks": None,
     }
     innate = ""
+    innate_ability = ""
     innate_tier = 0
     area_event = ""
     on_hit = ""
@@ -514,6 +557,9 @@ def monster_row(species: str, model: dict, build: dict, private: dict, equipment
             timing = gear
             innate = gear["attack"] or ""
             innate_tier = key_tier(name)
+            innate_ability = f"{innate}_t{innate_tier}"
+            if innate_ability not in abilities:
+                raise RuntimeError(f"missing monster ability {innate_ability} for {species}")
             area_event = gear["area_event"] or ""
             on_hit = gear["effect"] or ""
             stacks = gear["stacks"] or 0
@@ -544,8 +590,10 @@ def monster_row(species: str, model: dict, build: dict, private: dict, equipment
             else 0
         )
 
-    magic = 3 * stats["skill_power"]
+    magic = 10 + stats["skill_power"]
     health = model.get("health", 500) + stats["max_hp"]
+    attack = (10 + stats["attack_power"]) * (100 + stats["attack_power_percent"]) // 100
+    defense = (10 + stats["defense"]) * (100 + stats["defense_percent"]) // 100
     tags = []
     if species == "veyl":
         tags.append("collector")
@@ -577,14 +625,15 @@ def monster_row(species: str, model: dict, build: dict, private: dict, equipment
         "nova_power": timing["nova_power"] or 0,
         "nova_windup_ms": timing["nova_windup_ms"] or 0,
         "bone_prison_ms": timing["bone_prison_ms"] or 0,
-        "attack": stats["attack_power"],
-        "defense": stats["defense"],
+        "attack": attack,
+        "defense": defense,
         "magic": magic,
         "combat_speed": stats["combat_speed_percent"],
         "cooldown_reduction": stats["cooldown_reduction_percent"],
         "move_bonus": stats["move_speed_percent"],
         "regen": stats["base_regen"],
         "innate": innate,
+        "innate_ability": innate_ability,
         "innate_tier": innate_tier,
         "area_event": area_event,
         "on_hit": on_hit,
@@ -613,6 +662,7 @@ def build_monsters(abilities: dict, effects: dict) -> dict:
 def main() -> None:
     effects = build_effects()
     abilities = build_abilities(effects)
+    abilities.update(build_monster_abilities())
     normalize_equipment(effects)
     monsters = build_monsters(abilities, effects)
     write_json(ROOT / "data" / "combat" / "abilities.json", abilities)

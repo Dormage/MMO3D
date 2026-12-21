@@ -21,6 +21,7 @@ pub struct Combatant {
     pub kind: ActorKind,
     pub name: String,
     pub hp: i32,
+    pub original_max_hp: i32,
     pub radius: f64,
     pub point: Option<Point>,
     pub stats: StatSheet,
@@ -37,6 +38,7 @@ pub struct Combatant {
     pub next_attack: u64,
     pub engaged_until: u64,
     pub dead: bool,
+    pub message: String,
 }
 
 impl Combatant {
@@ -56,6 +58,7 @@ impl Combatant {
             kind: ActorKind::Hero,
             name: name.into(),
             hp: 500,
+            original_max_hp: 500,
             radius: 0.4,
             point,
             stats,
@@ -70,6 +73,7 @@ impl Combatant {
             next_attack: 0,
             engaged_until: 0,
             dead: false,
+            message: String::new(),
         };
         actor.hp = actor.max_hp();
         actor
@@ -105,6 +109,7 @@ impl Combatant {
             },
             name: name.into(),
             hp: health,
+            original_max_hp: health,
             radius,
             point,
             stats,
@@ -119,7 +124,63 @@ impl Combatant {
             next_attack: 0,
             engaged_until: 0,
             dead: false,
+            message: String::new(),
         }
+    }
+
+    /// Build a combatant from a monster row. The catalog already contains the
+    /// final base attack, defense, and magic values, so the spawner only
+    /// carries them into the shared stat sheet.
+    pub fn from_monster(
+        id: i64,
+        definition: &crate::content::combat::MonsterDef,
+        point: Option<Point>,
+    ) -> Self {
+        let mut actor = Self::new_monster(
+            id,
+            definition.id.clone(),
+            definition.name.clone(),
+            definition.health,
+            definition.radius,
+            point,
+            definition.attack,
+            definition.defense,
+            definition.magic,
+            definition.combat_speed,
+        );
+        actor
+            .stats
+            .set_base(Stat::CooldownReduction, definition.cooldown_reduction);
+        actor
+            .stats
+            .set_base(Stat::MoveSpeed, 100 + definition.move_bonus);
+        actor.stats.set_base(Stat::BaseRegen, definition.regen);
+        let basic = definition.basic_key();
+        if !basic.is_empty() {
+            actor.abilities.insert(0, basic.to_string());
+        }
+        for (slot, key) in definition.skills.iter().enumerate() {
+            let slot = u8::try_from(slot + 1).unwrap_or(u8::MAX);
+            actor.abilities.insert(slot, key.clone());
+        }
+        if definition.ward_ms > 0 {
+            actor.memory.push(MonsterMemory::Ward {
+                owner: 0,
+                end_tick: 0,
+                seals: 0,
+            });
+        }
+        if definition.bone_prison_ms > 0 {
+            actor.memory.push(MonsterMemory::Prison {
+                target: 0,
+                end_tick: 0,
+                seals: 0,
+            });
+        }
+        if definition.nova_radius > 0 {
+            actor.set_nova(0, false);
+        }
+        actor
     }
 
     pub fn has_tag(&self, catalog: &crate::content::combat::CombatCatalog, tag: &str) -> bool {
@@ -154,6 +215,34 @@ impl Combatant {
         match &self.kind {
             ActorKind::Monster { species } => Some(species),
             ActorKind::Hero => None,
+        }
+    }
+
+    pub fn nova_active(&self) -> bool {
+        self.memory
+            .iter()
+            .any(|memory| matches!(memory, MonsterMemory::Nova { active: true, .. }))
+    }
+
+    pub fn ward_owner(&self) -> i64 {
+        self.memory
+            .iter()
+            .find_map(|memory| match memory {
+                MonsterMemory::Ward { owner, .. } => Some(*owner),
+                _ => None,
+            })
+            .unwrap_or(0)
+    }
+
+    pub fn set_nova(&mut self, casts: i32, active: bool) {
+        if let Some(memory) = self
+            .memory
+            .iter_mut()
+            .find(|memory| matches!(memory, MonsterMemory::Nova { .. }))
+        {
+            *memory = MonsterMemory::Nova { casts, active };
+        } else {
+            self.memory.push(MonsterMemory::Nova { casts, active });
         }
     }
 

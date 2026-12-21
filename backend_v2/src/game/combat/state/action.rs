@@ -144,6 +144,10 @@ pub struct DamageSpec {
     pub slot: u8,
     pub lifesteal: bool,
     pub leech_percent: i32,
+    /// Damage cannot take the target below this health value.
+    pub hp_floor: Option<i32>,
+    /// Discard the whole request instead of clamping it to `hp_floor`.
+    pub discard_at_floor: bool,
     pub tags: Vec<String>,
 }
 
@@ -168,6 +172,8 @@ impl DamageSpec {
             slot: 0,
             lifesteal: false,
             leech_percent: 0,
+            hp_floor: None,
+            discard_at_floor: false,
             tags: Vec::new(),
         }
     }

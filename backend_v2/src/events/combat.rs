@@ -125,6 +125,9 @@ event_enum! {
             actor: i64,
             target: Option<i64>,
         },
+        MonsterUpdateDue = "monster_update_due" {
+            actor: i64,
+        },
         EquipmentChanged = "equipment_changed" {
             actor: i64,
             slot: String,

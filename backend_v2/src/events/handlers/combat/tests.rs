@@ -10,9 +10,10 @@ use crate::content::quests::QuestCatalog;
 use crate::events::handlers::dispatch;
 use crate::events::{CombatEvent, Engine, Event, Metrics};
 use crate::game::combat::core::{actions, effects};
-use crate::game::combat::state::action::{ActionSource, ActionState, DamageSpec};
+use crate::game::combat::state::action::{ActionSource, ActionState, DamageOrigin, DamageSpec};
 use crate::game::combat::state::actor::Combatant;
 use crate::game::combat::state::effect::{EffectApply, EffectInstance};
+use crate::game::combat::state::monster::MonsterMemory;
 use crate::game::models::nav::Point;
 use crate::game::services::world::World;
 use crate::net::ConnectionRegistry;
@@ -93,6 +94,75 @@ fn duel() -> Sim {
     ));
     sim.combat.actor_mut(1).unwrap().target = Some(2);
     sim
+}
+
+fn spawn_monster(sim: &mut Sim, id: i64, species: &str, point: Point) {
+    let definition = sim.catalogs.combat.monster(species).unwrap().clone();
+    let mut actor = Combatant::from_monster(id, &definition, Some(point));
+    actor.target = Some(1);
+    sim.combat.insert_actor(actor);
+}
+
+fn direct_damage(source: i64, target: i64, amount: i32) -> Event {
+    let mut spec = DamageSpec::fixed(amount);
+    spec.origin = DamageOrigin::Ability {
+        action_id: 1,
+        key: "test".to_string(),
+        hit: 1,
+    };
+    Event::Combat(CombatEvent::DamageRequested {
+        source,
+        target,
+        spec,
+    })
+}
+
+fn damage_without_direct(source: i64, target: i64, amount: i32) -> Event {
+    let mut spec = DamageSpec::fixed(amount);
+    spec.tags.push("dot".to_string());
+    Event::Combat(CombatEvent::DamageRequested {
+        source,
+        target,
+        spec,
+    })
+}
+
+fn ward(actor: &Combatant) -> Option<(i64, u64, i32)> {
+    actor.memory.iter().find_map(|memory| match memory {
+        MonsterMemory::Ward {
+            owner,
+            end_tick,
+            seals,
+        } => Some((*owner, *end_tick, *seals)),
+        _ => None,
+    })
+}
+
+fn prison(actor: &Combatant) -> Option<(i64, u64, i32)> {
+    actor.memory.iter().find_map(|memory| match memory {
+        MonsterMemory::Prison {
+            target,
+            end_tick,
+            seals,
+        } => Some((*target, *end_tick, *seals)),
+        _ => None,
+    })
+}
+
+fn start_monster_action(
+    sim: &mut Sim,
+    id: i64,
+    slot: u8,
+    key: &str,
+) -> (crate::game::combat::state::action::ActionState, Engine) {
+    let events = actions::start(sim, id, ActionSource::Monster, slot, key, Some(1)).unwrap();
+    let mut engine = Engine::new(Arc::new(Metrics::disabled()));
+    for event in events {
+        engine.enqueue(event);
+    }
+    drain(sim, &mut engine, sim.tick);
+    let action = sim.combat.actor(id).unwrap().action.clone().unwrap();
+    (action, engine)
 }
 
 fn start(sim: &mut Sim, key: &str, tier: i32, slot: u8, end_tick: u64) {
@@ -710,4 +780,236 @@ fn silenced_blocks_skill_start_but_not_a_basic_attack() {
         Some(2),
     )
     .unwrap();
+}
+
+#[test]
+fn monster_innate_attack_uses_private_power_and_timing() {
+    let mut sim = sim();
+    sim.combat
+        .insert_actor(Combatant::new_hero(1, "Hero", Some(Point::new(0, 0, 0))));
+    spawn_monster(&mut sim, 2, "bee", Point::new(1000, 0, 0));
+    let now = sim.tick;
+    let (action, mut engine) = start_monster_action(&mut sim, 2, 0, "needle_dive_t1");
+    assert_eq!(action.resolve_tick, now + 45);
+    assert_eq!(sim.combat.actor(2).unwrap().next_attack, now + 180);
+    let second = actions::start(
+        &mut sim,
+        2,
+        ActionSource::Monster,
+        0,
+        "needle_dive_t1",
+        Some(1),
+    );
+    assert_eq!(second.err(), Some("Action in progress".to_string()));
+    sim.tick = action.resolve_tick;
+    engine.drain(sim.tick, &mut |event| dispatch(&mut sim, event));
+    assert_eq!(sim.combat.actor(1).unwrap().hp, 500 - 17);
+    assert_eq!(sim.combat.actor(2).unwrap().hp, 32);
+}
+
+#[test]
+fn monster_second_attack_uses_nova_power() {
+    let mut sim = sim();
+    sim.combat
+        .insert_actor(Combatant::new_hero(1, "Hero", Some(Point::new(0, 0, 0))));
+    spawn_monster(&mut sim, 2, "veyl", Point::new(1000, 0, 0));
+    let (first, _) = start_monster_action(&mut sim, 2, 0, "veyl_t6");
+    assert!(!sim.combat.actor(2).unwrap().nova_active());
+    assert!(first.resolve_tick > sim.tick);
+    {
+        let actor = sim.combat.actor_mut(2).unwrap();
+        actor.action = None;
+        actor.next_attack = 0;
+    }
+    let now = sim.tick;
+    let (second, mut engine) = start_monster_action(&mut sim, 2, 0, "veyl_t6");
+    assert!(sim.combat.actor(2).unwrap().nova_active());
+    assert_eq!(second.resolve_tick, now + 200);
+    sim.tick = second.resolve_tick;
+    engine.drain(sim.tick, &mut |event| dispatch(&mut sim, event));
+    assert_eq!(sim.combat.actor(1).unwrap().hp, 500 - 224 * 100 / 110);
+}
+
+#[test]
+fn collector_heals_on_a_monster_attack_and_uses_enraged_windup() {
+    let mut sim = sim();
+    sim.combat
+        .insert_actor(Combatant::new_hero(1, "Hero", Some(Point::new(0, 0, 0))));
+    spawn_monster(&mut sim, 2, "veyl", Point::new(1000, 0, 0));
+    sim.combat.actor_mut(2).unwrap().hp = 1000;
+    let now = sim.tick;
+    let (action, mut engine) = start_monster_action(&mut sim, 2, 0, "veyl_t6");
+    assert_eq!(action.resolve_tick, now + 110);
+    sim.tick = action.resolve_tick;
+    engine.drain(sim.tick, &mut |event| dispatch(&mut sim, event));
+    assert_eq!(sim.combat.actor(1).unwrap().hp, 500 - 92);
+    assert_eq!(sim.combat.actor(2).unwrap().hp, 1000 + 46);
+}
+
+#[test]
+fn monster_on_hit_applies_its_effect_and_does_not_lifesteal() {
+    let mut sim = sim();
+    sim.combat
+        .insert_actor(Combatant::new_hero(1, "Hero", Some(Point::new(0, 0, 0))));
+    spawn_monster(&mut sim, 2, "bilewraith", Point::new(1000, 0, 0));
+    sim.combat.actor_mut(2).unwrap().hp = 50;
+    let (action, mut engine) = start_monster_action(&mut sim, 2, 0, "bilewraith_t2");
+    sim.tick = action.resolve_tick;
+    engine.drain(sim.tick, &mut |event| dispatch(&mut sim, event));
+    let monster = sim.combat.actor(2).unwrap();
+    assert_eq!(monster.hp, 50);
+    let poison = sim
+        .combat
+        .actor(1)
+        .unwrap()
+        .effects
+        .find_by_key("poison_stack")
+        .unwrap();
+    assert_eq!(poison.stacks, 3);
+    assert_eq!(poison.source, 2);
+}
+
+#[test]
+fn ward_clamps_damage_and_tracks_the_contract_owner() {
+    let mut sim = sim();
+    sim.combat
+        .insert_actor(Combatant::new_hero(1, "Hero", Some(Point::new(0, 0, 0))));
+    sim.combat
+        .insert_actor(Combatant::new_hero(3, "Ally", Some(Point::new(0, 0, 0))));
+    spawn_monster(&mut sim, 2, "veyl", Point::new(1000, 0, 0));
+    let _ = run(&mut sim, direct_damage(1, 2, 3000));
+    assert_eq!(sim.combat.actor(2).unwrap().hp, 2600);
+    let (owner, end_tick, seals) = ward(sim.combat.actor(2).unwrap()).unwrap();
+    assert_eq!(owner, 1);
+    assert_eq!(seals, 0);
+    assert!(end_tick > sim.tick);
+    assert!(
+        sim.combat
+            .actor(1)
+            .unwrap()
+            .message
+            .contains("Blood contract")
+    );
+
+    let _ = run(&mut sim, direct_damage(3, 2, 1000));
+    assert_eq!(sim.combat.actor(2).unwrap().hp, 2600 - 1000 * 100 / 136);
+    let (owner, _end_tick, seals) = ward(sim.combat.actor(2).unwrap()).unwrap();
+    assert_eq!(owner, 0);
+    assert_eq!(seals, 1);
+    assert!(
+        sim.combat
+            .actor(3)
+            .unwrap()
+            .message
+            .contains("Contract voided")
+    );
+}
+
+#[test]
+fn non_direct_damage_is_discarded_at_the_ward_threshold() {
+    let mut sim = sim();
+    sim.combat
+        .insert_actor(Combatant::new_hero(1, "Hero", Some(Point::new(0, 0, 0))));
+    spawn_monster(&mut sim, 2, "veyl", Point::new(1000, 0, 0));
+    let _ = run(&mut sim, damage_without_direct(1, 2, 3000));
+    assert_eq!(sim.combat.actor(2).unwrap().hp, 3900);
+    let (owner, _end_tick, seals) = ward(sim.combat.actor(2).unwrap()).unwrap();
+    assert_eq!(owner, 0);
+    assert_eq!(seals, 0);
+}
+
+#[test]
+fn ossivar_seals_the_attacker_in_bone_prison() {
+    let mut sim = sim();
+    sim.combat
+        .insert_actor(Combatant::new_hero(1, "Hero", Some(Point::new(0, 0, 0))));
+    spawn_monster(&mut sim, 2, "ossivar", Point::new(1000, 0, 0));
+    let _ = run(&mut sim, direct_damage(1, 2, 2500));
+    assert_eq!(sim.combat.actor(2).unwrap().hp, 2133);
+    let (target, end_tick, seals) = prison(sim.combat.actor(2).unwrap()).unwrap();
+    assert_eq!(target, 1);
+    assert_eq!(seals, 0);
+    assert!(end_tick > sim.tick);
+    let hero = sim.combat.actor(1).unwrap();
+    assert!(hero.effects.find_by_key("bone_prison").is_some());
+    assert!(hero.message.contains("Bone prison"));
+}
+
+#[test]
+fn bone_prison_expires_and_restores_ossivar() {
+    let mut sim = sim();
+    sim.combat
+        .insert_actor(Combatant::new_hero(1, "Hero", Some(Point::new(0, 0, 0))));
+    spawn_monster(&mut sim, 2, "ossivar", Point::new(1000, 0, 0));
+    let _ = run(&mut sim, direct_damage(1, 2, 2500));
+    let end_tick = prison(sim.combat.actor(2).unwrap()).unwrap().1;
+    sim.tick = end_tick;
+    let _ = run(
+        &mut sim,
+        Event::Combat(CombatEvent::MonsterUpdateDue { actor: 2 }),
+    );
+    assert_eq!(sim.combat.actor(2).unwrap().hp, 3200);
+    assert_eq!(prison(sim.combat.actor(2).unwrap()).unwrap().0, 0);
+    assert!(
+        sim.combat
+            .actor(1)
+            .unwrap()
+            .effects
+            .find_by_key("bone_prison")
+            .is_none()
+    );
+    assert!(sim.combat.actor(1).unwrap().message.contains("prison held"));
+}
+
+#[test]
+fn monster_ward_expires_and_restores_health() {
+    let mut sim = sim();
+    sim.combat
+        .insert_actor(Combatant::new_hero(1, "Hero", Some(Point::new(0, 0, 0))));
+    spawn_monster(&mut sim, 2, "veyl", Point::new(1000, 0, 0));
+    let _ = run(&mut sim, direct_damage(1, 2, 3000));
+    let end_tick = ward(sim.combat.actor(2).unwrap()).unwrap().1;
+    sim.tick = end_tick;
+    let _ = run(
+        &mut sim,
+        Event::Combat(CombatEvent::MonsterUpdateDue { actor: 2 }),
+    );
+    assert_eq!(sim.combat.actor(2).unwrap().hp, 3900);
+    let (owner, _end_tick, seals) = ward(sim.combat.actor(2).unwrap()).unwrap();
+    assert_eq!(owner, 0);
+    assert_eq!(seals, 0);
+    assert!(
+        sim.combat
+            .actor(1)
+            .unwrap()
+            .message
+            .contains("Veyl collected")
+    );
+}
+
+#[test]
+fn monster_update_heals_on_the_regen_cadence() {
+    let mut sim = sim();
+    sim.combat
+        .insert_actor(Combatant::new_hero(1, "Hero", Some(Point::new(0, 0, 0))));
+    spawn_monster(&mut sim, 2, "cindermaw", Point::new(1000, 0, 0));
+    sim.combat.actor_mut(2).unwrap().hp = 100;
+    let start = sim.tick;
+    let _ = run(
+        &mut sim,
+        Event::Combat(CombatEvent::MonsterUpdateDue { actor: 2 }),
+    );
+    assert_eq!(sim.combat.actor(2).unwrap().hp, 100);
+    sim.tick = start + 500;
+    let _ = run(
+        &mut sim,
+        Event::Combat(CombatEvent::MonsterUpdateDue { actor: 2 }),
+    );
+    assert_eq!(sim.combat.actor(2).unwrap().hp, 108);
+    sim.tick = start + 600;
+    let _ = run(
+        &mut sim,
+        Event::Combat(CombatEvent::MonsterUpdateDue { actor: 2 }),
+    );
+    assert_eq!(sim.combat.actor(2).unwrap().hp, 116);
 }
