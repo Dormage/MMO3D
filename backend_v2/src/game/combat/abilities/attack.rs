@@ -62,17 +62,6 @@ pub fn resolve<B: AttackBehavior>(ctx: &AbilityCtx<'_>, tier: i32, behavior: &B)
     let raw = power.round().max(1.0) as i32;
     let hits = behavior.hits(ctx, tier).max(1);
 
-    let mut bonus = 0;
-    if let Some(counter) = actor.effects.find_by_key("counter_strike") {
-        bonus = 180 + 20 * counter.tier;
-        events.push(ctx.remove_effect(ctx.actor, counter.id));
-    }
-    if ctx.slot != 0
-        && let Some(blink) = actor.effects.find_by_key("blink_focus")
-    {
-        bonus += 20;
-        events.push(ctx.remove_effect(ctx.actor, blink.id));
-    }
     if target.is_hero()
         && target.controlled(ctx.catalog)
         && let Some(action) = &target.action
@@ -92,9 +81,9 @@ pub fn resolve<B: AttackBehavior>(ctx: &AbilityCtx<'_>, tier: i32, behavior: &B)
         spec.hit = index + 1;
         spec.total_hits = hits;
         spec.final_request = index + 1 == hits;
-        spec.bonus_percent = if index == 0 { bonus } else { 0 };
         spec.lifesteal = true;
         spec.tags.push("ability".to_string());
+        spec.tags.push("attack".to_string());
         if ctx.slot == 0 {
             spec.tags.push("basic".to_string());
         }
@@ -178,6 +167,7 @@ fn resolve_monster<B: AttackBehavior>(
             spec.final_request = index + 1 == hits;
             spec.lifesteal = false;
             spec.tags.push("ability".to_string());
+            spec.tags.push("attack".to_string());
             if ctx.slot == 0 {
                 spec.tags.push("basic".to_string());
             }

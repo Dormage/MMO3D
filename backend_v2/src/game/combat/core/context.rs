@@ -415,6 +415,8 @@ pub struct DamageCtx<'a> {
     pub target: i64,
     /// Mitigated loss when a hit-taken hook runs.
     pub loss: i32,
+    /// True while the damaged actor is running its incoming modifiers.
+    pub incoming: bool,
 }
 
 impl<'a> DamageCtx<'a> {

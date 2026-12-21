@@ -112,7 +112,8 @@ pub(super) fn handle(sim: &mut Sim, id: i64) -> Result<Vec<Event>> {
     let starling = sim.combat.actor(id).is_some_and(|actor| {
         actor.effects.entries().iter().any(|effect| {
             catalog.effect(&effect.effect_id).is_some_and(|definition| {
-                definition.tags.iter().any(|tag| tag == "movement")
+                definition.tags.iter().any(|tag| tag == "ring")
+                    && definition.tags.iter().any(|tag| tag == "movement")
             })
         })
     });
@@ -182,7 +183,8 @@ pub(super) fn handle(sim: &mut Sim, id: i64) -> Result<Vec<Event>> {
                 && sim.combat.actor(id).is_some_and(|actor| {
                     actor.effects.entries().iter().any(|effect| {
                         catalog.effect(&effect.effect_id).is_some_and(|definition| {
-                            definition.tags.iter().any(|tag| tag == "regeneration")
+                            definition.tags.iter().any(|tag| tag == "ring")
+                                && definition.tags.iter().any(|tag| tag == "regeneration")
                         })
                     })
                 });

@@ -23,6 +23,8 @@ FAMILY_PREFIXES = {
     "verdant_amulet_": "verdant_amulet",
 }
 EXACT = {
+    "blink_focus": "blink_focus",
+    "counter_strike": "counter_strike",
     "bulwark_shield": "bulwark_shield",
     "displacement_immune": "displacement_immune",
     "guard_cut": "guard_cut",

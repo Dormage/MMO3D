@@ -575,6 +575,85 @@ fn timed_block_reduces_the_hit_and_applies_counter_strike() {
 }
 
 #[test]
+fn counter_strike_boosts_the_next_attack_and_is_consumed() {
+    let mut sim = duel();
+    apply_effect(&mut sim, 1, 1, "counter_strike", 2, 1);
+    start(&mut sim, "auto_attack_longsword_t1", 1, 0, 0);
+    resolve(&mut sim);
+    let with_counter = sim.combat.actor(2).unwrap().hp;
+    assert!(
+        sim.combat
+            .actor(1)
+            .unwrap()
+            .effects
+            .find_by_key("counter_strike")
+            .is_none()
+    );
+
+    let mut plain = duel();
+    start(&mut plain, "auto_attack_longsword_t1", 1, 0, 0);
+    resolve(&mut plain);
+    assert!(with_counter < plain.combat.actor(2).unwrap().hp);
+}
+
+#[test]
+fn blink_focus_boosts_the_next_skill_but_not_a_basic_attack() {
+    let mut sim = duel();
+    apply_effect(&mut sim, 1, 1, "blink_focus", 1, 1);
+    start(&mut sim, "auto_attack_longsword_t1", 1, 0, 0);
+    resolve(&mut sim);
+    assert!(
+        sim.combat
+            .actor(1)
+            .unwrap()
+            .effects
+            .find_by_key("blink_focus")
+            .is_some()
+    );
+
+    start(&mut sim, "guard_cut_t1", 1, 1, 0);
+    resolve(&mut sim);
+    assert!(
+        sim.combat
+            .actor(1)
+            .unwrap()
+            .effects
+            .find_by_key("blink_focus")
+            .is_none()
+    );
+}
+
+#[test]
+fn timed_block_does_not_reduce_its_owner_outgoing_attack() {
+    let mut sim = duel();
+    apply_effect(&mut sim, 1, 1, "timed_block", 2, 1);
+    start(&mut sim, "auto_attack_longsword_t1", 1, 0, 0);
+    resolve(&mut sim);
+    let with_block = sim.combat.actor(2).unwrap().hp;
+    assert!(
+        sim.combat
+            .actor(1)
+            .unwrap()
+            .effects
+            .find_by_key("timed_block")
+            .is_some()
+    );
+    assert!(
+        sim.combat
+            .actor(1)
+            .unwrap()
+            .effects
+            .find_by_key("counter_strike")
+            .is_none()
+    );
+
+    let mut plain = duel();
+    start(&mut plain, "auto_attack_longsword_t1", 1, 0, 0);
+    resolve(&mut plain);
+    assert_eq!(with_block, plain.combat.actor(2).unwrap().hp);
+}
+
+#[test]
 fn bulwark_shield_heals_when_damage_depletes_it() {
     let mut sim = duel();
     sim.combat.actor_mut(1).unwrap().hp = 100;

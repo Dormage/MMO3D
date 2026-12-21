@@ -67,23 +67,22 @@ pub fn apply(
     let piercing = spec.mitigation == Mitigation::Piercing;
     let mut events = Vec::new();
 
-    // Source-side outgoing modifiers. A direct request such as the stormglass
-    // amulet bonus has already been computed and skips this stage.
-    if !direct {
-        let source_effects = source_actor.effects.entries().to_vec();
-        for effect in &source_effects {
-            let Some(behavior) = behaviors::get(&effect.effect_id) else {
-                continue;
-            };
-            let ctx = DamageCtx {
-                world,
-                catalog,
-                source,
-                target,
-                loss: 0,
-            };
-            events.extend(behavior.modify_damage(&ctx, effect, &mut spec));
-        }
+    // Source-side outgoing modifiers. Plugins decide which requests they
+    // touch through the spec tags, so attack bonuses work on direct hits too.
+    let source_effects = source_actor.effects.entries().to_vec();
+    for effect in &source_effects {
+        let Some(behavior) = behaviors::get(&effect.effect_id) else {
+            continue;
+        };
+        let ctx = DamageCtx {
+            world,
+            catalog,
+            source,
+            target,
+            loss: 0,
+            incoming: false,
+        };
+        events.extend(behavior.modify_damage(&ctx, effect, &mut spec));
     }
 
     let attack = source_actor.attack_power() as f64;
@@ -122,6 +121,7 @@ pub fn apply(
                 source,
                 target,
                 loss: 0,
+                incoming: true,
             };
             events.extend(behavior.modify_damage(&ctx, effect, &mut spec));
         }

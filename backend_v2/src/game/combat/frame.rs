@@ -7,7 +7,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use serde_json::Value;
 
-use crate::content::combat::MonsterDef;
+use crate::content::combat::{MonsterDef, StackScope};
 use crate::game::combat::state::actor::Combatant;
 use crate::game::combat::state::effect::EffectInstance;
 use crate::game::combat::state::monster::MonsterMemory;
@@ -186,17 +186,12 @@ fn include_monster(sim: &Sim, actor: &Combatant, viewer: i64, now: i64) -> bool 
         .entries()
         .iter()
         .any(|effect| !effect.carrier && effect.effect_id != "disrupt");
-    let sourced = actor
-        .effects
-        .entries()
-        .iter()
-        .any(|effect| !effect.carrier && per_source(&effect.effect_id));
     let viewer_disrupt = actor
         .effects
         .entries()
         .iter()
         .any(|effect| effect.effect_id == "disrupt" && effect.source == viewer);
-    has_basic || impact || damaged || effects || sourced || viewer_disrupt
+    has_basic || impact || damaged || effects || viewer_disrupt
 }
 
 fn monster_cast_key(
@@ -239,20 +234,6 @@ fn effect_source(sim: &Sim, instance: &EffectInstance) -> i64 {
     }
 }
 
-fn per_source(key: &str) -> bool {
-    matches!(
-        key,
-        "curse_dot"
-            | "bleed"
-            | "burn"
-            | "poison_stack"
-            | "rattled"
-            | "guard_cut"
-            | "torn_guard"
-            | "shattered_defense"
-            | "life_decay"
-    )
-}
 
 fn effect_views(
     sim: &Sim,
@@ -274,7 +255,12 @@ fn effect_views(
             view.source = instance.wire_source;
             continue;
         }
-        if per_source(&instance.effect_id) {
+        if sim
+            .catalogs
+            .combat
+            .effect(&instance.effect_id)
+            .is_some_and(|definition| definition.scope() == StackScope::PerSource)
+        {
             let view = result.entry(instance.effect_id.clone()).or_default();
             view.count = view.count.saturating_add(instance.stacks);
             view.tier = view.tier.max(instance.tier);

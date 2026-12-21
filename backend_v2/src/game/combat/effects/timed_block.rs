@@ -15,6 +15,9 @@ impl EffectBehavior for TimedBlock {
         effect: &EffectInstance,
         spec: &mut DamageSpec,
     ) -> Vec<Event> {
+        if !ctx.incoming {
+            return Vec::new();
+        }
         let percent = (38 - effect.tier * 3).max(0);
         spec.amount = spec.amount * percent / 100;
         vec![
