@@ -10,8 +10,8 @@ pub mod t6;
 use crate::events::CombatEvent;
 use crate::events::event::Event;
 use crate::game::combat::abilities::attack::{self, AttackBehavior};
-use crate::game::combat::core::actions;
 use crate::game::combat::abilities::common;
+use crate::game::combat::core::actions;
 use crate::game::combat::core::context::AbilityCtx;
 use crate::game::combat::state::action::HitReport;
 struct Hooks;
@@ -32,6 +32,7 @@ impl AttackBehavior for Hooks {
             return events;
         }
         let duration = (20 + 50 * count) as u64;
+        let winding = crate::game::combat::raid::monster_winding(ctx.world, target.id, ctx.now);
         events.push(ctx.apply_effect_with_duration_to(target.id, "silenced", tier, 1, duration));
         if target.species() != Some("black_dragon")
             && let Some(action) = actions::cast_action(target)
@@ -40,6 +41,14 @@ impl AttackBehavior for Hooks {
                 actor: target.id,
                 action_id: action.id,
                 reason: "silenced".to_string(),
+            }));
+        }
+        if target.is_monster() {
+            events.push(Event::Combat(CombatEvent::MonsterWindupCleared {
+                source: ctx.actor,
+                target: target.id,
+                key: crate::game::models::combat::base_key(ctx.ability_key).to_string(),
+                winding,
             }));
         }
         events

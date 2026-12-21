@@ -342,6 +342,20 @@ impl Combatant {
         }
     }
 
+    pub fn retaliating(&self) -> bool {
+        self.memory
+            .iter()
+            .any(|memory| matches!(memory, MonsterMemory::Retaliating))
+    }
+
+    pub fn set_retaliating(&mut self, retaliating: bool) {
+        self.memory
+            .retain(|memory| !matches!(memory, MonsterMemory::Retaliating));
+        if retaliating {
+            self.memory.push(MonsterMemory::Retaliating);
+        }
+    }
+
     pub fn nova_active(&self) -> bool {
         self.memory
             .iter()

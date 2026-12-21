@@ -5,15 +5,15 @@ use anyhow::Result;
 use crate::events::{CombatEvent, Event};
 use crate::sim::state::Sim;
 
-mod action_committed;
+mod ability_setup_finished;
+mod accessory_used;
 mod action_cancelled;
+mod action_committed;
 mod action_common;
 mod action_interrupted;
 mod action_resolved;
 mod action_started;
-mod ability_setup_finished;
 mod action_unlocked;
-mod accessory_used;
 mod actor_moved;
 mod attack_target;
 mod auto_attack_due;
@@ -35,12 +35,12 @@ mod heal_applied;
 mod heal_requested;
 mod hero_removed;
 mod hero_sync;
+mod hero_update_due;
 mod inspect_requested;
 mod leave_battle_requested;
-mod hero_update_due;
 mod monster_aggro;
-mod monster_defense;
 mod monster_decide_due;
+mod monster_defense;
 mod monster_move_due;
 mod monster_population_due;
 mod monster_remove;
@@ -49,6 +49,7 @@ mod monster_summon_brood;
 mod monster_think_due;
 mod monster_turn;
 mod monster_update_due;
+mod raid;
 mod resolve_range_check;
 mod target_entity;
 mod target_requested;
@@ -94,9 +95,7 @@ pub fn handle(sim: &mut Sim, event: CombatEvent) -> Result<Vec<Event>> {
             target,
             accept,
         } => duel_response::handle(sim, conn, sequence, target, accept),
-        CombatEvent::DuelEndRequested { actor, outcome } => {
-            duel_end::handle(sim, actor, outcome)
-        }
+        CombatEvent::DuelEndRequested { actor, outcome } => duel_end::handle(sim, actor, outcome),
         CombatEvent::ActionStarted { actor, action_id } => {
             action_started::handle(sim, actor, action_id)
         }
@@ -178,9 +177,9 @@ pub fn handle(sim: &mut Sim, event: CombatEvent) -> Result<Vec<Event>> {
             instance,
             reason,
         } => effect_removed::handle(sim, target, instance, reason),
-        CombatEvent::EffectTickDue { target, instance, .. } => {
-            effect_tick_due::handle(sim, target, instance)
-        }
+        CombatEvent::EffectTickDue {
+            target, instance, ..
+        } => effect_tick_due::handle(sim, target, instance),
         CombatEvent::EffectExpireDue { target, instance } => {
             effect_expire_due::handle(sim, target, instance)
         }
@@ -194,11 +193,22 @@ pub fn handle(sim: &mut Sim, event: CombatEvent) -> Result<Vec<Event>> {
         }
         CombatEvent::MonsterDecideDue { actor } => monster_decide_due::handle(sim, actor),
         CombatEvent::MonsterUpdateDue { actor } => monster_update_due::handle(sim, actor),
-        CombatEvent::MonsterHeartbeatDue { actor } => {
-            monster_turn::heartbeat_due(sim, actor)
-        }
+        CombatEvent::MonsterHeartbeatDue { actor } => monster_turn::heartbeat_due(sim, actor),
         CombatEvent::MonsterRegenDue { actor } => monster_turn::regen_due(sim, actor),
         CombatEvent::MonsterAggro { actor, source } => monster_aggro::handle(sim, actor, source),
+        CombatEvent::MonsterRetaliate { actor, source } => {
+            monster_aggro::handle(sim, actor, source)
+        }
+        CombatEvent::MonsterWindupCleared {
+            source,
+            target,
+            key,
+            winding,
+        } => raid::windup_cleared(sim, source, target, key, winding),
+        CombatEvent::RaidTick {} => raid::tick(sim),
+        CombatEvent::RaidRecordAttacker { source, target } => {
+            raid::record_attacker(sim, source, target)
+        }
         CombatEvent::MonsterSpawn {
             actor,
             species,

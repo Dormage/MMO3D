@@ -53,7 +53,15 @@ pub(super) fn handle(
     let mut spec = spec;
     spec.hp_floor = gate.floor;
     spec.discard_at_floor = gate.discard;
-    let mut result = damage::apply(&mut sim.combat, &catalog, source, target, spec);
+    let mut result = damage::apply(
+        &mut sim.combat,
+        &catalog,
+        &sim.world,
+        sim.tick,
+        source,
+        target,
+        spec,
+    );
     let mut events = gate.events;
     events.extend(std::mem::take(&mut result.events));
     if result.floor_discarded {
@@ -144,6 +152,7 @@ pub(super) fn handle(
         }
     }
     if direct
+        && result.amount > 0
         && result.hp_after > 0
         && matches!(origin, DamageOrigin::Ability { .. })
         && sim

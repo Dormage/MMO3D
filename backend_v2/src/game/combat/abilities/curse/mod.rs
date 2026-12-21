@@ -7,6 +7,7 @@ pub mod t4;
 pub mod t5;
 pub mod t6;
 
+use crate::events::CombatEvent;
 use crate::events::event::Event;
 use crate::game::combat::abilities::attack::{self, AttackBehavior};
 use crate::game::combat::core::context::AbilityCtx;
@@ -18,7 +19,14 @@ impl AttackBehavior for Hooks {
     fn modify_power(&self, ctx: &AbilityCtx<'_>, tier: i32, power: &mut f64) -> Vec<Event> {
         *power = 0.0;
         let target = ctx.target.unwrap_or(ctx.actor);
-        vec![ctx.apply_effect_to(target, "curse_dot", tier, 2 + tier * 2)]
+        let mut events = vec![ctx.apply_effect_to(target, "curse_dot", tier, 2 + tier * 2)];
+        if ctx.target().is_some_and(|target| target.is_monster()) {
+            events.push(Event::Combat(CombatEvent::RaidRecordAttacker {
+                source: ctx.actor,
+                target,
+            }));
+        }
+        events
     }
 }
 

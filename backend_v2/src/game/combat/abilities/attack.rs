@@ -55,8 +55,15 @@ pub fn resolve<B: AttackBehavior>(ctx: &AbilityCtx<'_>, tier: i32, behavior: &B)
     let power = f64::from(definition.base_power)
         + f64::from(actor.attack_power()) * definition.attack_power_multiplier
         + f64::from(actor.magic()) * definition.skill_power_multiplier;
+    let mut events = Vec::new();
+    if target.is_monster() {
+        events.push(Event::Combat(CombatEvent::MonsterRetaliate {
+            actor: target.id,
+            source: actor.id,
+        }));
+    }
     let mut power = power;
-    let mut events = behavior.modify_power(ctx, tier, &mut power);
+    events.extend(behavior.modify_power(ctx, tier, &mut power));
     if power <= 0.0 {
         return events;
     }

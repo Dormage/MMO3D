@@ -205,6 +205,21 @@ event_enum! {
         MonsterMoveDue = "monster_move_due" {
             actor: i64,
         },
+        MonsterRetaliate = "monster_retaliate" {
+            actor: i64,
+            source: i64,
+        },
+        MonsterWindupCleared = "monster_windup_cleared" {
+            source: i64,
+            target: i64,
+            key: String,
+            winding: bool,
+        },
+        RaidTick = "raid_tick" {},
+        RaidRecordAttacker = "raid_record_attacker" {
+            source: i64,
+            target: i64,
+        },
         EquipmentChanged = "equipment_changed" {
             actor: i64,
         },

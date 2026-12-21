@@ -10,6 +10,7 @@ use crate::content::quests::QuestCatalog;
 use crate::events::handlers::dispatch;
 use crate::events::{CombatEvent, DuelOutcome, Engine, Event, Metrics, TickEvent};
 use crate::game::combat::core::{actions, effects};
+use crate::game::combat::raid;
 use crate::game::combat::state::action::{ActionSource, ActionState, DamageOrigin, DamageSpec};
 use crate::game::combat::state::actor::Combatant;
 use crate::game::combat::state::effect::{EffectApply, EffectInstance};
@@ -26,6 +27,10 @@ use crate::storage::Store;
 use crate::storage::market::BlackMarket;
 
 fn sim() -> Sim {
+    sim_with_regions(&["town", "wetlands"])
+}
+
+fn sim_with_regions(regions: &[&str]) -> Sim {
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("..");
     let directory = tempfile::tempdir().unwrap();
     let db = directory.path().join("combat.sqlite");
@@ -38,7 +43,7 @@ fn sim() -> Sim {
         ])
         .unwrap(),
     );
-    let world = World::load_regions(&root.join("server/maps"), &["town", "wetlands"]).unwrap();
+    let world = World::load_regions(&root.join("server/maps"), regions).unwrap();
     let store = Arc::new(Store::open(config.db_path.clone()).unwrap());
     let market =
         Arc::new(BlackMarket::load(store.clone(), &root.join("data/black_market.json")).unwrap());
@@ -77,6 +82,47 @@ fn sim() -> Sim {
     );
     sim.now_ms = 1_000_000;
     sim
+}
+
+fn raid_sim() -> Sim {
+    sim_with_regions(&["dragon_lair"])
+}
+
+fn raid_hero(sim: &mut Sim, id: i64, point: Point) {
+    let mut hero = Combatant::new_hero(id, format!("Hero {id}"), Some(point));
+    hero.region = Some("dragon_lair".to_string());
+    sim.combat.insert_actor(hero);
+}
+
+fn raid_monster(sim: &mut Sim, id: i64, species: &str, point: Point) {
+    let definition = sim.catalogs.combat.monster(species).unwrap().clone();
+    let mut actor = Combatant::from_monster(id, &definition, Some(point));
+    actor.region = Some("dragon_lair".to_string());
+    sim.combat.insert_actor(actor);
+}
+
+fn population_raid_monster(sim: &mut Sim, species: &str) -> i64 {
+    let spec = sim
+        .monsters
+        .due("dragon_lair", 0)
+        .into_iter()
+        .find(|spec| spec.species == species)
+        .unwrap();
+    raid_monster(sim, spec.id, species, spec.point);
+    spec.id
+}
+
+fn run_many(sim: &mut Sim, events: Vec<Event>) -> Vec<&'static str> {
+    let mut engine = Engine::new(Arc::new(Metrics::disabled()));
+    for event in events {
+        engine.enqueue(event);
+    }
+    let mut names = Vec::new();
+    engine.drain(sim.tick, &mut |event| {
+        names.push(event.name());
+        dispatch(sim, event)
+    });
+    names
 }
 
 fn duel() -> Sim {
@@ -2241,4 +2287,321 @@ fn expired_invitation_without_the_other_hero_uses_the_generic_duel_message() {
     let hero = sim.combat.actor(1).unwrap();
     assert_eq!(hero.message, "Duel ended");
     assert_eq!(hero.opponent, None);
+}
+
+#[test]
+fn dragon_ward_caps_non_direct_hits_and_warns_direct_attackers() {
+    let mut sim = raid_sim();
+    raid_monster(&mut sim, 50, "black_dragon", Point::new(0, 0, 0));
+    raid_hero(&mut sim, 1, Point::new(10, 0, 0));
+    let boss = sim.combat.actor_mut(50).unwrap();
+    boss.original_max_hp = 1000;
+    boss.hp = 1000;
+
+    let capped = raid::adjust_damage(&mut sim.combat, &sim.world, 10, 1, 50, 400, false);
+    assert_eq!(capped, 90);
+    assert_eq!(sim.combat.actor(50).unwrap().hp, 1000);
+    assert_eq!(sim.combat.actor(1).unwrap().message, "");
+
+    let reduced = raid::adjust_damage(&mut sim.combat, &sim.world, 10, 1, 50, 950, true);
+    assert_eq!(reduced, 900);
+    assert_eq!(
+        sim.combat.actor(1).unwrap().message,
+        "Obsidian ward \u{b7} 1/10 living attackers in the chamber within 60s"
+    );
+    assert!(!sim.combat.raid.ward_broken);
+}
+
+#[test]
+fn dragon_ward_breaks_after_ten_living_chamber_attackers() {
+    let mut sim = raid_sim();
+    raid_monster(&mut sim, 50, "black_dragon", Point::new(0, 0, 0));
+    for id in 1..=10 {
+        raid_hero(&mut sim, id, Point::new(id as i32 * 10, 0, 0));
+    }
+    let boss = sim.combat.actor_mut(50).unwrap();
+    boss.original_max_hp = 1000;
+    boss.hp = 1000;
+
+    for id in 1..=9 {
+        raid::adjust_damage(&mut sim.combat, &sim.world, 10, id, 50, 1, true);
+    }
+    assert_eq!(sim.combat.raid.contributors.len(), 9);
+    let result = raid::adjust_damage(&mut sim.combat, &sim.world, 10, 10, 50, 950, true);
+    assert_eq!(result, 950);
+    assert!(sim.combat.raid.ward_broken);
+    for id in 1..=10 {
+        assert_eq!(
+            sim.combat.actor(id).unwrap().message,
+            "The obsidian ward shatters!"
+        );
+    }
+    let capped = raid::adjust_damage(&mut sim.combat, &sim.world, 10, 1, 50, 400, false);
+    assert_eq!(capped, 90);
+}
+
+#[test]
+fn black_dragon_rotates_casts_and_resolves_at_impact() {
+    let mut sim = raid_sim();
+    sim.monsters.set_awakened("dragon_lair", true);
+    sim.combat.raid.ready_ms = i64::MAX;
+    let boss_id = population_raid_monster(&mut sim, "black_dragon");
+    let point = sim.combat.actor(boss_id).unwrap().point.unwrap();
+    raid_hero(&mut sim, 1, point);
+    sim.combat.actor_mut(boss_id).unwrap().target = Some(1);
+    sim.tick = 0;
+    sim.frame_events.clear();
+
+    let events = super::raid::turn(&mut sim, boss_id).unwrap();
+    let cast = sim.combat.raid.casts.get(&boss_id).cloned().unwrap();
+    assert_eq!(cast.key, "nullfire");
+    assert_eq!(cast.end, 130);
+    assert_eq!(sim.combat.actor(boss_id).unwrap().next_attack, 270);
+    let swing = sim
+        .frame_events
+        .get("dragon_lair")
+        .and_then(|events| events.last())
+        .unwrap();
+    assert_eq!(swing[0], "swing");
+    assert_eq!(swing[3], "nullfire");
+    run_many(&mut sim, events);
+
+    sim.tick = 130;
+    let before = sim.combat.actor(1).unwrap().hp;
+    let events = super::raid::turn(&mut sim, boss_id).unwrap();
+    assert!(sim.combat.actor(1).unwrap().hp < before);
+    let cast = sim.combat.raid.casts.get(&boss_id).unwrap();
+    assert_eq!(cast.impact, 0);
+    let impact = sim
+        .frame_events
+        .get("dragon_lair")
+        .and_then(|events| events.iter().find(|event| event[0] == "monster_impact"))
+        .unwrap();
+    assert_eq!(impact[3], "nullfire");
+    run_many(&mut sim, events);
+
+    sim.tick = 270;
+    let _ = super::raid::turn(&mut sim, boss_id).unwrap();
+    let cast = sim.combat.raid.casts.get(&boss_id).cloned().unwrap();
+    assert_eq!(cast.key, "wingstorm");
+    assert_eq!(cast.end, 730);
+    assert_eq!(sim.combat.actor(boss_id).unwrap().next_attack, 820);
+}
+
+#[test]
+fn stunned_brood_drops_its_windup_while_the_adult_keeps_its_cast() {
+    let mut sim = raid_sim();
+    sim.monsters.set_awakened("dragon_lair", true);
+    sim.combat.raid.ready_ms = i64::MAX;
+    let boss_id = population_raid_monster(&mut sim, "black_dragon");
+    let point = sim.combat.actor(boss_id).unwrap().point.unwrap();
+    raid_monster(&mut sim, 51, "black_dragon_brood_fire", point);
+    raid_hero(&mut sim, 1, point);
+    sim.combat.actor_mut(51).unwrap().target = Some(1);
+    sim.tick = 0;
+    let _ = super::raid::turn(&mut sim, 51).unwrap();
+    assert_eq!(sim.combat.raid.casts.get(&51).unwrap().key, "breath");
+
+    let stun = sim.catalogs.combat.effect("bonk_stun").unwrap().clone();
+    let apply = EffectApply::from_definition(&stun, 1, 51, 1, 1, 100, 0);
+    run(
+        &mut sim,
+        Event::Combat(CombatEvent::EffectApplyRequested { apply }),
+    );
+    assert!(sim.combat.actor(51).unwrap().stunned());
+    sim.tick = 5;
+    let _ = super::raid::turn(&mut sim, 51).unwrap();
+    assert!(!sim.combat.raid.casts.contains_key(&51));
+
+    sim.combat.actor_mut(51).unwrap().effects.clear();
+    sim.combat.actor_mut(boss_id).unwrap().target = Some(1);
+    sim.tick = 0;
+    sim.combat.raid.turns.clear();
+    let _ = super::raid::turn(&mut sim, boss_id).unwrap();
+    let end = sim.combat.raid.casts.get(&boss_id).unwrap().end;
+    let apply = EffectApply::from_definition(&stun, 1, boss_id, 1, 1, 100, 0);
+    run(
+        &mut sim,
+        Event::Combat(CombatEvent::EffectApplyRequested { apply }),
+    );
+    sim.tick = 5;
+    let _ = super::raid::turn(&mut sim, boss_id).unwrap();
+    let cast = sim.combat.raid.casts.get(&boss_id).unwrap();
+    assert_eq!(cast.end, end);
+    assert_eq!(cast.impact, end);
+    assert_eq!(sim.combat.raid.casts.len(), 1);
+}
+
+#[test]
+fn sleeping_lair_deawakens_and_resets_the_boss() {
+    let mut sim = raid_sim();
+    sim.monsters.set_awakened("dragon_lair", true);
+    sim.combat.raid.ready_ms = i64::MAX;
+    let boss_id = population_raid_monster(&mut sim, "black_dragon");
+    raid_hero(&mut sim, 1, Point::new(100, 0, 0));
+    sim.combat.actor_mut(boss_id).unwrap().target = Some(1);
+    sim.combat.actor_mut(boss_id).unwrap().hp = 300;
+    sim.combat.raid.casts.insert(
+        boss_id,
+        crate::game::combat::raid::RaidCast {
+            key: "rend".to_string(),
+            victim: 1,
+            start: 0,
+            end: 70,
+            reach: 10.0,
+            yaw: 0.0,
+            impact: 70,
+        },
+    );
+    sim.tick = 5;
+    let events = super::raid::tick(&mut sim).unwrap();
+    assert!(!sim.monsters.awakened("dragon_lair"));
+    let boss = sim.combat.actor(boss_id).unwrap();
+    assert!(boss.target.is_none());
+    assert!(boss.returning());
+    assert!(!boss.retaliating());
+    assert!(
+        events
+            .iter()
+            .any(|event| event.name() == "combat.monster_decide_due"),
+        "deawakening must wake a decision on the same tick"
+    );
+    let _ = super::raid::turn(&mut sim, boss_id).unwrap();
+    let boss = sim.combat.actor(boss_id).unwrap();
+    assert_eq!(boss.hp, boss.original_max_hp);
+    assert!(!sim.combat.raid.casts.contains_key(&boss_id));
+}
+
+#[test]
+fn lair_stays_awake_for_a_player_outside_the_chamber_and_wakes_inside() {
+    let mut sim = raid_sim();
+    sim.monsters.set_awakened("dragon_lair", true);
+    let boss_id = population_raid_monster(&mut sim, "black_dragon");
+    let point = sim.combat.actor(boss_id).unwrap().point.unwrap();
+    sim.combat.actor_mut(boss_id).unwrap().target = Some(1);
+    sim.combat.actor_mut(boss_id).unwrap().hp = 300;
+    raid_hero(&mut sim, 1, point);
+    assert_eq!(
+        sim.world.spawn(1, "dragon_lair"),
+        crate::game::services::world::WorldResult::Spawned
+    );
+    sim.sessions.insert(
+        ConnId(2),
+        Session::new(
+            ConnId(2),
+            1,
+            "user".to_string(),
+            1,
+            "Hero".to_string(),
+            "dragon_lair".to_string(),
+            0,
+        ),
+    );
+
+    sim.tick = 5;
+    let events = super::raid::tick(&mut sim).unwrap();
+    assert!(sim.monsters.awakened("dragon_lair"));
+    assert_eq!(sim.combat.actor(boss_id).unwrap().target, Some(1));
+    assert!(
+        !events
+            .iter()
+            .any(|event| event.name() == "combat.monster_decide_due")
+    );
+
+    sim.world.relocate(1, point);
+    sim.monsters.set_awakened("dragon_lair", false);
+    sim.tick = 6;
+    let events = super::raid::tick(&mut sim).unwrap();
+    assert!(sim.monsters.awakened("dragon_lair"));
+    assert!(
+        events
+            .iter()
+            .any(|event| event.name() == "combat.monster_decide_due")
+    );
+}
+
+#[test]
+fn ready_adult_calls_brood_and_spawns_them_on_the_next_battle_step() {
+    let mut sim = raid_sim();
+    sim.monsters.set_awakened("dragon_lair", true);
+    sim.combat.raid.ready_ms = 0;
+    let boss_id = population_raid_monster(&mut sim, "black_dragon");
+    let point = sim.combat.actor(boss_id).unwrap().point.unwrap();
+    raid_hero(&mut sim, 1, point);
+    sim.combat.actor_mut(boss_id).unwrap().target = Some(1);
+    sim.tick = 0;
+    let _ = super::raid::turn(&mut sim, boss_id).unwrap();
+    let cast = sim.combat.raid.casts.get(&boss_id).unwrap();
+    assert_eq!(cast.key, "call_brood");
+    assert_eq!(cast.end, 175);
+    assert_eq!(sim.combat.actor(boss_id).unwrap().next_attack, 315);
+
+    sim.tick = 175;
+    let events = super::raid::turn(&mut sim, boss_id).unwrap();
+    assert_eq!(
+        sim.combat.raid.ready_ms,
+        i64::try_from(sim.now_ms).unwrap() + raid::COOLDOWN_MS
+    );
+    assert_eq!(sim.monsters.alive_for("dragon_lair"), 4);
+    let spawns: Vec<&Event> = events
+        .iter()
+        .filter(|event| event.name() == "combat.monster_spawn")
+        .collect();
+    assert_eq!(spawns.len(), 3);
+    for spawn in spawns {
+        let Event::Scheduled { at, .. } = spawn else {
+            panic!("spawn must be scheduled");
+        };
+        assert_eq!(*at, 180);
+    }
+}
+
+#[test]
+fn fire_brood_breath_applies_burn_to_a_surviving_hero() {
+    let mut sim = raid_sim();
+    sim.monsters.set_awakened("dragon_lair", true);
+    sim.combat.raid.ready_ms = i64::MAX;
+    let boss_id = population_raid_monster(&mut sim, "black_dragon");
+    let point = sim.combat.actor(boss_id).unwrap().point.unwrap();
+    raid_monster(&mut sim, 51, "black_dragon_brood_fire", point);
+    raid_hero(&mut sim, 1, point);
+    sim.combat.actor_mut(51).unwrap().target = Some(1);
+    sim.tick = 0;
+    let _ = super::raid::turn(&mut sim, 51).unwrap();
+    assert_eq!(sim.combat.raid.casts.get(&51).unwrap().key, "breath");
+    sim.tick = 130;
+    let events = super::raid::turn(&mut sim, 51).unwrap();
+    assert!(sim.combat.actor(1).unwrap().hp < 500);
+    assert_eq!(sim.combat.actor(1).unwrap().count("burn"), 3);
+    assert!(
+        events
+            .iter()
+            .any(|event| event.name() == "combat.effect_expire_due")
+    );
+}
+
+#[test]
+fn adult_wingstorm_stuns_surviving_heroes_in_range() {
+    let mut sim = raid_sim();
+    sim.monsters.set_awakened("dragon_lair", true);
+    sim.combat.raid.ready_ms = i64::MAX;
+    let boss_id = population_raid_monster(&mut sim, "black_dragon");
+    let point = sim.combat.actor(boss_id).unwrap().point.unwrap();
+    raid_hero(&mut sim, 1, point);
+    sim.combat.actor_mut(boss_id).unwrap().target = Some(1);
+    sim.tick = 0;
+    let _ = super::raid::turn(&mut sim, boss_id).unwrap();
+    sim.tick = 130;
+    let _ = super::raid::turn(&mut sim, boss_id).unwrap();
+    sim.tick = 270;
+    let _ = super::raid::turn(&mut sim, boss_id).unwrap();
+    assert_eq!(
+        sim.combat.raid.casts.get(&boss_id).unwrap().key,
+        "wingstorm"
+    );
+    sim.tick = 730;
+    let _ = super::raid::turn(&mut sim, boss_id).unwrap();
+    let hero = sim.combat.actor(1).unwrap();
+    assert!(hero.hp > 0 && hero.hp < 500);
+    assert_eq!(hero.count("bonk_stun"), 1);
 }

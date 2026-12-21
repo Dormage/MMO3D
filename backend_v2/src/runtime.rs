@@ -132,8 +132,9 @@ pub fn run() -> anyhow::Result<()> {
         started: Instant::now(),
     });
 
+    let brood_ready = store.brood_ready().context("Cannot load brood cooldown")?;
     let (sim_handle, sim_input) = sim::run::channel();
-    let sim = Sim::new(
+    let mut sim = Sim::new(
         config.clone(),
         registry.clone(),
         live.clone(),
@@ -145,6 +146,7 @@ pub fn run() -> anyhow::Result<()> {
             market: market.clone(),
         },
     );
+    sim.combat.raid.ready_ms = brood_ready;
     let engine = Engine::new(metrics.clone());
     let sim_thread = std::thread::Builder::new()
         .name("simulation".to_string())

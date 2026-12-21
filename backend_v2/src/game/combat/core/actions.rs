@@ -313,26 +313,31 @@ pub fn schedule_monster_spawn(sim: &Sim, actor: i64) -> Vec<Event> {
     if actor_ref.dead || actor_ref.hp <= 0 || !actor_ref.is_monster() {
         return Vec::new();
     }
-    vec![
-        Event::Scheduled {
+    let raid = actor_ref
+        .species()
+        .is_some_and(crate::game::combat::raid::DragonRaid::handles);
+    let mut events = Vec::new();
+    if !raid {
+        events.push(Event::Scheduled {
             at: sim.tick,
             phase: Phase::Simulation,
             event: Box::new(Event::Combat(CombatEvent::MonsterHeartbeatDue { actor })),
-        },
-        Event::Scheduled {
+        });
+        events.push(Event::Scheduled {
             at: sim.tick,
             phase: Phase::Simulation,
             event: Box::new(Event::Combat(CombatEvent::MonsterRegenDue { actor })),
-        },
-        Event::Scheduled {
-            at: sim.tick,
-            phase: Phase::Simulation,
-            event: Box::new(Event::Combat(CombatEvent::MonsterThinkDue {
-                actor,
-                target: actor_ref.target,
-            })),
-        },
-    ]
+        });
+    }
+    events.push(Event::Scheduled {
+        at: sim.tick,
+        phase: Phase::Simulation,
+        event: Box::new(Event::Combat(CombatEvent::MonsterThinkDue {
+            actor,
+            target: actor_ref.target,
+        })),
+    });
+    events
 }
 
 pub fn handle_phase(sim: &mut Sim, action: AbilityAction, key: &str) -> Result<Vec<Event>> {
@@ -390,13 +395,7 @@ pub fn handle_phase(sim: &mut Sim, action: AbilityAction, key: &str) -> Result<V
                 let (kind, key) = if nova {
                     (
                         "monster_impact",
-                        monsters::cast_key(
-                            species,
-                            Some(definition),
-                            key,
-                            state.slot,
-                            true,
-                        ),
+                        monsters::cast_key(species, Some(definition), key, state.slot, true),
                     )
                 } else if area {
                     (definition.area_event.as_str(), species.to_string())
@@ -520,12 +519,7 @@ pub fn interrupt(
     if effects::blocks_interrupt(&sim.combat, actor) {
         return Vec::new();
     }
-    let Some(action) = sim
-        .combat
-        .actor(actor)
-        .and_then(cast_action)
-        .cloned()
-    else {
+    let Some(action) = sim.combat.actor(actor).and_then(cast_action).cloned() else {
         return Vec::new();
     };
     if action.id != action_id || action.resolved {
@@ -577,15 +571,7 @@ pub fn interrupt(
         &action.ability_key,
         0,
     );
-    crate::events::presentation::push(
-        sim,
-        Some(actor),
-        "cancel",
-        actor,
-        0,
-        &action.ability_key,
-        0,
-    );
+    crate::events::presentation::push(sim, Some(actor), "cancel", actor, 0, &action.ability_key, 0);
     Vec::new()
 }
 
@@ -614,10 +600,7 @@ pub fn stealth_removals(sim: &Sim, actor: i64) -> Vec<Event> {
 /// The point automatic movement heads for, matching Java `Battle.anchor`.
 /// A hero uses the current movement anchor. A monster uses the nearest
 /// navigation node within seven and a half metres at half a metre tolerance.
-pub fn target_anchor(
-    sim: &Sim,
-    target: i64,
-) -> Option<crate::game::models::nav::Point> {
+pub fn target_anchor(sim: &Sim, target: i64) -> Option<crate::game::models::nav::Point> {
     let target_ref = sim.combat.actor(target)?;
     if target_ref.is_hero() {
         return sim.world.anchor(target).or(target_ref.point);
@@ -635,13 +618,14 @@ pub fn target_anchor(
 
 /// Java `Battle.location(Unit)`: heroes read the authoritative world position,
 /// monsters keep the point copied during the population sync.
-pub fn combat_position(
-    sim: &Sim,
-    id: i64,
-) -> Option<crate::game::models::nav::Point> {
+pub fn combat_position(sim: &Sim, id: i64) -> Option<crate::game::models::nav::Point> {
     let actor = sim.combat.actor(id)?;
     if actor.is_hero() {
-        return sim.world.snapshot(id).map(|snapshot| snapshot.position).or(actor.point);
+        return sim
+            .world
+            .snapshot(id)
+            .map(|snapshot| snapshot.position)
+            .or(actor.point);
     }
     actor.point
 }
@@ -655,9 +639,7 @@ pub fn target_in_range(sim: &Sim, actor: i64, target: i64, range: f64) -> bool {
     let Some(target_ref) = sim.combat.actor(target) else {
         return false;
     };
-    if target_ref.dead
-        || target_ref.hp <= 0
-        || target_ref.has_tag(&sim.catalogs.combat, "stealth")
+    if target_ref.dead || target_ref.hp <= 0 || target_ref.has_tag(&sim.catalogs.combat, "stealth")
     {
         return false;
     }

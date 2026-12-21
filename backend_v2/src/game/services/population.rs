@@ -45,6 +45,7 @@ struct Slot {
 struct RegionPopulation {
     slots: Vec<Slot>,
     next_id: i64,
+    awakened: bool,
 }
 
 /// Spawn state keyed by region name.
@@ -102,7 +103,14 @@ impl MonsterPopulation {
                 continue;
             }
             let next_id = i64::from(regions::code(region)) * 1_000_000;
-            result.insert(region.to_string(), RegionPopulation { slots, next_id });
+            result.insert(
+                region.to_string(),
+                RegionPopulation {
+                    slots,
+                    next_id,
+                    awakened: false,
+                },
+            );
         }
         Self { regions: result }
     }
@@ -112,12 +120,29 @@ impl MonsterPopulation {
         self.regions.keys().cloned().collect()
     }
 
+    /// Whether the dragon lair has been pulled awake.
+    pub fn awakened(&self, region: &str) -> bool {
+        self.regions
+            .get(region)
+            .is_some_and(|population| population.awakened)
+    }
+
+    pub fn set_awakened(&mut self, region: &str, awake: bool) {
+        if let Some(population) = self.regions.get_mut(region) {
+            population.awakened = awake;
+        }
+    }
+
     /// Slots that are dead and due at the given tick.
     pub fn due(&mut self, region: &str, tick: u64) -> Vec<MonsterSpawnSpec> {
         let Some(population) = self.regions.get_mut(region) else {
             return Vec::new();
         };
-        let RegionPopulation { slots, next_id } = population;
+        let RegionPopulation {
+            slots,
+            next_id,
+            awakened: _,
+        } = population;
         let mut occupied: Vec<Point> = slots
             .iter()
             .filter(|slot| slot.alive)
@@ -257,16 +282,18 @@ impl MonsterPopulation {
 
     /// Spawned slots in slot order, matching Java's population snapshot.
     pub fn spawned(&self, region: &str) -> Vec<(i64, String)> {
-        self.regions.get(region).map_or_else(Vec::new, |population| {
-            population
-                .slots
-                .iter()
-                .filter_map(|slot| {
-                    (slot.alive && slot.id.is_some())
-                        .then(|| (slot.id.unwrap(), slot.species.clone()))
-                })
-                .collect()
-        })
+        self.regions
+            .get(region)
+            .map_or_else(Vec::new, |population| {
+                population
+                    .slots
+                    .iter()
+                    .filter_map(|slot| {
+                        (slot.alive && slot.id.is_some())
+                            .then(|| (slot.id.unwrap(), slot.species.clone()))
+                    })
+                    .collect()
+            })
     }
 }
 

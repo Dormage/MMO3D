@@ -54,12 +54,7 @@ pub fn line_of_sight(navigation: &World, from: &Combatant, to: &Combatant) -> bo
 
 /// Whether a monster can reach a target with its body radius and a clear
 /// segment. The caller still decides whether the target is visible or allowed.
-pub fn within_reach(
-    navigation: &World,
-    actor: &Combatant,
-    target: &Combatant,
-    range: f64,
-) -> bool {
+pub fn within_reach(navigation: &World, actor: &Combatant, target: &Combatant, range: f64) -> bool {
     if actor.hp <= 0 || target.hp <= 0 || target.dead {
         return false;
     }
@@ -74,8 +69,7 @@ pub fn within_reach(
     } else {
         target.radius
     };
-    in_range(actor_point, target_point, radius, range)
-        && line_of_sight(navigation, actor, target)
+    in_range(actor_point, target_point, radius, range) && line_of_sight(navigation, actor, target)
 }
 
 #[derive(Clone, Copy)]
@@ -89,6 +83,9 @@ pub struct MonsterCtx<'a> {
     /// True when the navigation grid has a clear segment to the target, or
     /// when the actor has no region and the caller cannot check it.
     pub line_of_sight: bool,
+    /// A dormant dragon lair does not acquire targets. Its population slots
+    /// are still active, so target selection must be gated separately.
+    pub lair_asleep: bool,
 }
 
 impl<'a> MonsterCtx<'a> {
@@ -152,6 +149,9 @@ impl<'a> MonsterCtx<'a> {
     /// Nearest living hostile hero inside the monster's aggro radius. This
     /// mirrors the population decision that runs before an action is chosen.
     pub fn nearest_hostile(&self) -> Option<i64> {
+        if self.lair_asleep {
+            return None;
+        }
         let actor = self.actor()?;
         let point = actor.point?;
         if actor.aggro_radius <= 0.0 {
@@ -490,10 +490,7 @@ pub fn default_action(ctx: &MonsterCtx<'_>) -> MonsterStep {
     if !ctx.line_of_sight || ctx.target_stealthed() || !ctx.in_reach(definition.reach) {
         return MonsterStep::Wait;
     }
-    if actor.silenced(ctx.catalog)
-        && definition.basic.is_empty()
-        && definition.reach > 2.0
-    {
+    if actor.silenced(ctx.catalog) && definition.basic.is_empty() && definition.reach > 2.0 {
         return MonsterStep::Wait;
     }
     if !actor.silenced(ctx.catalog) {
@@ -555,10 +552,7 @@ pub fn default_step(ctx: &MonsterCtx<'_>) -> MonsterStep {
     if !ctx.in_reach(definition.reach) {
         return MonsterStep::Chase;
     }
-    if actor.silenced(ctx.catalog)
-        && definition.basic.is_empty()
-        && definition.reach > 2.0
-    {
+    if actor.silenced(ctx.catalog) && definition.basic.is_empty() && definition.reach > 2.0 {
         return MonsterStep::Wait;
     }
     if !actor.silenced(ctx.catalog) {
@@ -634,6 +628,7 @@ mod tests {
             target: None,
             now: 0,
             line_of_sight: true,
+            lair_asleep: false,
         };
         assert_eq!(ctx.nearest_hostile(), None);
 
@@ -647,6 +642,7 @@ mod tests {
             target: None,
             now: 0,
             line_of_sight: true,
+            lair_asleep: false,
         };
         assert_eq!(ctx.nearest_hostile(), Some(1));
     }
@@ -664,6 +660,7 @@ mod tests {
             target: Some(1),
             now: 0,
             line_of_sight: false,
+            lair_asleep: false,
         };
         assert_eq!(default_step(&ctx), MonsterStep::Chase);
     }

@@ -11,6 +11,7 @@ use crate::game::combat::state::encounter::{CombatMode, Encounter};
 pub struct CombatWorld {
     pub actors: IndexMap<i64, Combatant>,
     pub encounters: IndexMap<String, Encounter>,
+    pub raid: crate::game::combat::raid::DragonRaid,
     next_action: ActionId,
     next_effect: EffectId,
 }
@@ -20,6 +21,7 @@ impl CombatWorld {
         Self {
             actors: IndexMap::new(),
             encounters: IndexMap::new(),
+            raid: crate::game::combat::raid::DragonRaid::default(),
             next_action: 1,
             next_effect: 1,
         }
@@ -77,10 +79,7 @@ impl CombatWorld {
         if source.id == target.id || source.hp <= 0 || target.hp <= 0 {
             return false;
         }
-        if source.region.is_some()
-            && target.region.is_some()
-            && source.region != target.region
-        {
+        if source.region.is_some() && target.region.is_some() && source.region != target.region {
             return false;
         }
         if source.is_hero() != target.is_hero() {

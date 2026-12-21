@@ -41,6 +41,7 @@ impl Default for EventQueue {
 /// priorities reproduce that order among scheduled events that share a tick.
 fn priority(event: &Event) -> u8 {
     match event {
+        Event::Combat(crate::events::CombatEvent::RaidTick {}) => 3,
         Event::Combat(crate::events::CombatEvent::MonsterPopulationDue { .. }) => 4,
         Event::Combat(crate::events::CombatEvent::MonsterDecideDue { .. }) => 5,
         Event::Combat(crate::events::CombatEvent::MonsterMoveDue { .. }) => 6,
@@ -114,7 +115,8 @@ impl EventQueue {
         let seq = self.next_seq;
         self.next_seq += 1;
         let priority = priority(&event);
-        self.heap.push(Reverse((due_tick, phase, priority, seq, id)));
+        self.heap
+            .push(Reverse((due_tick, phase, priority, seq, id)));
         self.entries.insert(
             id,
             Envelope {

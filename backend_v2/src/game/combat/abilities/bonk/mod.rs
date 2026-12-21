@@ -22,7 +22,7 @@ impl AttackBehavior for Hooks {
             return Vec::new();
         };
         let removed = common::target_effect(ctx, "rattled").map(|effect| effect.id);
-        let winding = actions::cast_action(target).is_some();
+        let winding = crate::game::combat::raid::monster_winding(ctx.world, target.id, ctx.now);
         let mut events = Vec::new();
         if let Some(id) = removed {
             events.push(ctx.remove_effect(target.id, id));
@@ -45,6 +45,14 @@ impl AttackBehavior for Hooks {
                     actor: target.id,
                     action_id: action.id,
                     reason: "bonk".to_string(),
+                }));
+            }
+            if target.is_monster() {
+                events.push(Event::Combat(CombatEvent::MonsterWindupCleared {
+                    source: ctx.actor,
+                    target: target.id,
+                    key: crate::game::models::combat::base_key(ctx.ability_key).to_string(),
+                    winding,
                 }));
             }
         }

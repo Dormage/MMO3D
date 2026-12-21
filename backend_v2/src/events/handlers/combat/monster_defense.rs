@@ -5,7 +5,7 @@ use crate::game::combat::core::damage::DamageResult;
 use crate::game::combat::core::geometry::distance;
 use crate::game::combat::core::{effects, time};
 use crate::game::combat::monsters;
-use crate::game::combat::state::action::{DamageOrigin, DamageSpec};
+use crate::game::combat::state::action::DamageSpec;
 use crate::game::combat::state::effect::{EffectApply, EffectRemoval};
 use crate::game::combat::state::monster::MonsterMemory;
 use crate::sim::state::Sim;
@@ -47,11 +47,7 @@ impl Default for Gate {
 }
 
 pub(super) fn is_direct(spec: &DamageSpec) -> bool {
-    matches!(spec.origin, DamageOrigin::Ability { .. })
-        && !spec
-            .tags
-            .iter()
-            .any(|tag| tag == "bonus" || tag == "dot" || tag == "passive")
+    spec.is_direct()
 }
 
 fn ward_memory(actor: &crate::game::combat::state::actor::Combatant) -> Option<(i64, u64, i32)> {
@@ -352,9 +348,9 @@ pub(super) fn before_damage(
                     owner: prisoner,
                     now,
                     end_tick,
-                    start_tick: Some(end_tick.saturating_sub(time::duration_ticks(
-                        definition.bone_prison_ms,
-                    ))),
+                    start_tick: Some(
+                        end_tick.saturating_sub(time::duration_ticks(definition.bone_prison_ms)),
+                    ),
                     minimum_elapsed: Some(50),
                     owner_range: None,
                     source_range: None,
@@ -469,13 +465,7 @@ pub(super) fn after_damage(
             } else {
                 format!("Strike {boss} to break the sun seal!")
             };
-            notify_nearby(
-                sim,
-                target,
-                Some(source),
-                &direct_message,
-                &ally_message,
-            );
+            notify_nearby(sim, target, Some(source), &direct_message, &ally_message);
             Vec::new()
         }
         AfterDamage::Prison => {
@@ -497,13 +487,7 @@ pub(super) fn after_damage(
             let boss = definition.seal_name();
             let direct_message = format!("Bone prison! An ally must strike {boss}.");
             let ally_message = format!("Strike {boss} to free your ally!");
-            notify_nearby(
-                sim,
-                target,
-                Some(source),
-                &direct_message,
-                &ally_message,
-            );
+            notify_nearby(sim, target, Some(source), &direct_message, &ally_message);
             if let Some(event) =
                 apply_bone_prison(&sim.catalogs.combat, target, source, definition.innate_tier)
             {

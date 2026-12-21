@@ -39,6 +39,11 @@ pub(super) fn handle(sim: &mut Sim, actor: i64, target_hint: Option<i64>) -> Res
         // Java runs monster turns only on Battle.step's five-tick cadence.
         return Ok(retry(sim, actor, target_hint, 5 - sim.tick % 5));
     }
+    if let Some(species) = actor_ref.species().map(str::to_string)
+        && crate::game::combat::raid::DragonRaid::handles(&species)
+    {
+        return super::raid::turn(sim, actor);
+    }
     let catalog = sim.catalogs.combat.clone();
     if actor_ref.stunned() {
         // Java clears the pending impact when a monster starts its turn
@@ -74,6 +79,7 @@ pub(super) fn handle(sim: &mut Sim, actor: i64, target_hint: Option<i64>) -> Res
         target: Some(target_id),
         now: sim.tick,
         line_of_sight,
+        lair_asleep: false,
     };
     let step = actor_ref
         .species()

@@ -19,6 +19,7 @@ impl AttackBehavior for Hooks {
     fn modify_power(&self, ctx: &AbilityCtx<'_>, tier: i32, _power: &mut f64) -> Vec<Event> {
         let mut events = Vec::new();
         if let Some(target) = ctx.target() {
+            let winding = crate::game::combat::raid::monster_winding(ctx.world, target.id, ctx.now);
             if target.species() != Some("black_dragon")
                 && let Some(action) = actions::cast_action(target)
             {
@@ -29,6 +30,14 @@ impl AttackBehavior for Hooks {
                 }));
             }
             events.push(ctx.apply_effect("aspis_stun", tier));
+            if target.is_monster() {
+                events.push(Event::Combat(CombatEvent::MonsterWindupCleared {
+                    source: ctx.actor,
+                    target: target.id,
+                    key: crate::game::models::combat::base_key(ctx.ability_key).to_string(),
+                    winding,
+                }));
+            }
         }
         events
     }

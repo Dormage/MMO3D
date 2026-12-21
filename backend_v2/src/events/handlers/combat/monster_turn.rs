@@ -21,7 +21,11 @@ fn regen_timer(actor: &crate::game::combat::state::actor::Combatant) -> Option<u
     })
 }
 
-fn set_timer(actor: &mut crate::game::combat::state::actor::Combatant, key: &str, due_tick: u64) {
+pub(super) fn set_timer(
+    actor: &mut crate::game::combat::state::actor::Combatant,
+    key: &str,
+    due_tick: u64,
+) {
     for memory in &mut actor.memory {
         if let MonsterMemory::Timer {
             key: existing,
@@ -338,6 +342,12 @@ pub(super) fn heartbeat_due(sim: &mut Sim, actor: i64) -> Result<Vec<Event>> {
     if actor_ref.dead || actor_ref.hp <= 0 {
         return Ok(Vec::new());
     }
+    if actor_ref
+        .species()
+        .is_some_and(crate::game::combat::raid::DragonRaid::handles)
+    {
+        return Ok(Vec::new());
+    }
     if !sim.tick.is_multiple_of(5) {
         return Ok(vec![Event::Scheduled {
             at: next_step(sim.tick),
@@ -359,6 +369,12 @@ pub(super) fn regen_due(sim: &mut Sim, actor: i64) -> Result<Vec<Event>> {
         return Ok(Vec::new());
     };
     if actor_ref.dead || actor_ref.hp <= 0 {
+        return Ok(Vec::new());
+    }
+    if actor_ref
+        .species()
+        .is_some_and(crate::game::combat::raid::DragonRaid::handles)
+    {
         return Ok(Vec::new());
     }
     if !sim.tick.is_multiple_of(5) {

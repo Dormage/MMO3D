@@ -37,51 +37,63 @@ pub fn build(sim: &mut Sim, region: &str, viewer: i64, events: Vec<Value>) -> Fr
                     target: wire_target(sim, actor.target),
                     name: Some(actor.name.clone()),
                     effects: effect_views(sim, actor, viewer, region),
-                    cast: actions::cast_action(actor).map(|action| {
-                        CastView {
-                            slot: action.slot as usize,
-                            key: action.ability_key.clone(),
-                            victim: wire_target(sim, action.target),
-                            start: action.started_tick as i64,
-                            end: action.end_tick as i64,
-                        }
+                    cast: actions::cast_action(actor).map(|action| CastView {
+                        slot: action.slot as usize,
+                        key: action.ability_key.clone(),
+                        victim: wire_target(sim, action.target),
+                        start: action.started_tick as i64,
+                        end: action.end_tick as i64,
                     }),
                     windup: None,
                     hostile: Some(hostile),
                 },
             );
         } else if include_monster(sim, actor, viewer, now) {
-            let windup = actions::cast_action(actor)
-                .filter(|action| now < action.commit_tick as i64)
-                .map(|action| {
-                    let definition = actor
-                        .species()
-                        .and_then(|species| sim.catalogs.combat.monster(species));
-                    let reach = definition
-                        .map(|definition| {
-                            if actor.nova_active() {
-                                f64::from(definition.nova_radius)
-                            } else {
-                                definition.reach
-                            }
-                        })
-                        .unwrap_or(0.0)
-                        + actor.radius;
-                    Windup {
-                        key: crate::game::combat::monsters::cast_key(
-                            actor.species().unwrap_or_default(),
-                            definition,
-                            &action.ability_key,
-                            action.slot,
-                            actor.nova_active(),
-                        ),
-                        victim: action.target.unwrap_or(0),
-                        start: action.started_tick as i64,
-                        end: action.commit_tick as i64,
-                        reach,
-                        yaw: None,
-                    }
-                });
+            let raid = actor
+                .species()
+                .is_some_and(crate::game::combat::raid::DragonRaid::handles);
+            let windup = if raid {
+                sim.combat.raid.casts.get(id).map(|cast| Windup {
+                    key: cast.key.clone(),
+                    victim: cast.victim,
+                    start: cast.start as i64,
+                    end: cast.end as i64,
+                    reach: cast.reach,
+                    yaw: Some(cast.yaw),
+                })
+            } else {
+                actions::cast_action(actor)
+                    .filter(|action| actor.hp > 0 && now < action.commit_tick as i64)
+                    .map(|action| {
+                        let definition = actor
+                            .species()
+                            .and_then(|species| sim.catalogs.combat.monster(species));
+                        let reach = definition
+                            .map(|definition| {
+                                if actor.nova_active() {
+                                    f64::from(definition.nova_radius)
+                                } else {
+                                    definition.reach
+                                }
+                            })
+                            .unwrap_or(0.0)
+                            + actor.radius;
+                        Windup {
+                            key: crate::game::combat::monsters::cast_key(
+                                actor.species().unwrap_or_default(),
+                                definition,
+                                &action.ability_key,
+                                action.slot,
+                                actor.nova_active(),
+                            ),
+                            victim: action.target.unwrap_or(0),
+                            start: action.started_tick as i64,
+                            end: action.commit_tick as i64,
+                            reach,
+                            yaw: None,
+                        }
+                    })
+            };
             monsters.insert(
                 *id,
                 Status {
@@ -170,15 +182,17 @@ pub fn build(sim: &mut Sim, region: &str, viewer: i64, events: Vec<Value>) -> Fr
 }
 
 fn include_monster(sim: &Sim, actor: &Combatant, viewer: i64, now: i64) -> bool {
-    if actor.dead || actor.hp <= 0 {
-        return false;
+    if actor
+        .species()
+        .is_some_and(crate::game::combat::raid::DragonRaid::handles)
+    {
+        return true;
     }
     let definition = actor
         .species()
         .and_then(|species| sim.catalogs.combat.monster(species));
     let has_basic = definition.is_some_and(|definition| !definition.basic.is_empty());
-    let impact = actions::cast_action(actor)
-        .is_some_and(|action| now < action.commit_tick as i64);
+    let impact = actions::cast_action(actor).is_some_and(|action| now < action.commit_tick as i64);
     let damaged = actor.hp != actor.original_max_hp;
     let effects = actor
         .effects
@@ -197,7 +211,11 @@ fn wire_target(sim: &Sim, target: Option<i64>) -> i64 {
     let Some(target) = target else {
         return 0;
     };
-    if sim.combat.actor(target).is_some_and(|actor| actor.is_hero()) {
+    if sim
+        .combat
+        .actor(target)
+        .is_some_and(|actor| actor.is_hero())
+    {
         -target
     } else {
         target
@@ -211,7 +229,6 @@ fn effect_source(sim: &Sim, instance: &EffectInstance) -> i64 {
         sim.combat.wire_source(instance.source)
     }
 }
-
 
 fn effect_views(
     sim: &Sim,

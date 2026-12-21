@@ -9,4 +9,5 @@ pub mod core;
 pub mod effects;
 pub mod frame;
 pub mod monsters;
+pub mod raid;
 pub mod state;

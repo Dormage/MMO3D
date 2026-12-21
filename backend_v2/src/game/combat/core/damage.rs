@@ -51,6 +51,8 @@ impl DamageResult {
 pub fn apply(
     world: &mut CombatWorld,
     catalog: &CombatCatalog,
+    navigation: &crate::game::services::world::World,
+    now: u64,
     source: i64,
     target: i64,
     mut spec: DamageSpec,
@@ -66,6 +68,7 @@ pub fn apply(
     }
 
     let direct = spec.mitigation == Mitigation::Direct;
+    let raid_direct = spec.is_direct();
     let piercing = spec.mitigation == Mitigation::Piercing;
     let mut events = Vec::new();
 
@@ -156,6 +159,17 @@ pub fn apply(
             reason: EffectRemoval::Depleted,
         }));
     }
+
+    amount = crate::game::combat::raid::adjust_damage(
+        world,
+        navigation,
+        now,
+        source,
+        target,
+        amount,
+        raid_direct,
+    );
+    spec.amount = amount;
 
     let mut floor_triggered = false;
     let mut floor_discarded = false;

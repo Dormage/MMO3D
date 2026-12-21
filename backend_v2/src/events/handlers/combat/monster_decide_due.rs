@@ -7,7 +7,7 @@ use anyhow::Result;
 
 use crate::events::event::Phase;
 use crate::events::{CombatEvent, Event};
-use crate::game::combat::core::{actions, geometry::distance};
+use crate::game::combat::core::geometry::distance;
 use crate::game::combat::monsters::{self, MonsterCtx, MonsterStep};
 use crate::game::combat::state::monster::MonsterMemory;
 use crate::game::models::movement::{MovementOwner, MovementState};
@@ -72,7 +72,7 @@ pub(super) fn handle(sim: &mut Sim, actor: i64) -> Result<Vec<Event>> {
         return Ok(Vec::new());
     }
     let catalog = sim.catalogs.combat.clone();
-    let (dead, busy, target, hold_until) = {
+    let (dead, target, hold_until) = {
         let Some(actor_ref) = sim.combat.actor(actor) else {
             return Ok(Vec::new());
         };
@@ -80,12 +80,7 @@ pub(super) fn handle(sim: &mut Sim, actor: i64) -> Result<Vec<Event>> {
             MonsterMemory::Timer { key, due_tick } if key == "hold" => Some(*due_tick),
             _ => None,
         });
-        (
-            actor_ref.dead || actor_ref.hp <= 0,
-            actions::cast_action(actor_ref).is_some(),
-            actor_ref.target,
-            hold,
-        )
+        (actor_ref.dead || actor_ref.hp <= 0, actor_ref.target, hold)
     };
     if dead {
         return Ok(Vec::new());
@@ -96,10 +91,24 @@ pub(super) fn handle(sim: &mut Sim, actor: i64) -> Result<Vec<Event>> {
         return Ok(schedule_decision(sim, actor, until - sim.tick));
     }
     set_decision_due(sim, actor, sim.tick + DECISION_PERIOD);
-    if busy {
-        return Ok(schedule_decision(sim, actor, DECISION_PERIOD));
-    }
+    let species = sim
+        .combat
+        .actor(actor)
+        .and_then(|actor| actor.species().map(str::to_string));
+    let lair_asleep = species
+        .as_deref()
+        .is_some_and(crate::game::combat::raid::DragonRaid::handles)
+        && sim
+            .combat
+            .actor(actor)
+            .and_then(|actor| actor.region.as_deref())
+            == Some("dragon_lair")
+        && !sim.monsters.awakened("dragon_lair");
     let mut target = target;
+    if lair_asleep && target.is_some() {
+        clear_target(sim, actor);
+        target = None;
+    }
     if let Some(target_id) = target {
         let dead = sim
             .combat
@@ -133,6 +142,7 @@ pub(super) fn handle(sim: &mut Sim, actor: i64) -> Result<Vec<Event>> {
                 target: None,
                 now: sim.tick,
                 line_of_sight: true,
+                lair_asleep,
             };
             ctx.nearest_hostile()
         });
@@ -174,6 +184,7 @@ pub(super) fn handle(sim: &mut Sim, actor: i64) -> Result<Vec<Event>> {
         target,
         now: sim.tick,
         line_of_sight,
+        lair_asleep,
     };
     let step = actor_ref
         .species()
@@ -225,6 +236,7 @@ fn clear_target(sim: &mut Sim, actor: i64) {
         if monster.target.take().is_some() {
             monster.target_generation += 1;
         }
+        monster.set_retaliating(false);
         if monster.is_monster() {
             monster.set_returning(true);
         }
