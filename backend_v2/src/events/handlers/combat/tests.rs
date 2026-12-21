@@ -1868,3 +1868,223 @@ fn gear_use_fallback_heading_does_not_mark_it_established() {
     assert!(!actor.has_heading);
     assert_eq!(actor.heading_tick, 0);
 }
+
+#[test]
+fn auto_attack_due_cancels_when_the_target_died() {
+    let mut sim = duel();
+    sim.combat.actor_mut(2).unwrap().hp = 0;
+    run(
+        &mut sim,
+        Event::Combat(CombatEvent::AutoAttackDue {
+            actor: 1,
+            target: 2,
+            generation: 0,
+        }),
+    );
+    let hero = sim.combat.actor(1).unwrap();
+    assert!(hero.target.is_none());
+    assert!(hero.action.is_none());
+}
+
+#[test]
+fn auto_attack_due_retries_after_the_gcd() {
+    let mut sim = duel();
+    {
+        let hero = sim.combat.actor_mut(1).unwrap();
+        hero.abilities
+            .insert(0, "auto_attack_longsword_t1".to_string());
+        hero.gcd_until = 5;
+    }
+    let mut engine = Engine::new(Arc::new(Metrics::disabled()));
+    engine.enqueue(Event::Combat(CombatEvent::AutoAttackDue {
+        actor: 1,
+        target: 2,
+        generation: 0,
+    }));
+    drain(&mut sim, &mut engine, 0);
+    assert!(sim.combat.actor(1).unwrap().action.is_none());
+    assert!(engine.pending() > 0, "the blocked auto attack must retry");
+
+    sim.tick = 5;
+    drain(&mut sim, &mut engine, 5);
+    assert!(sim.combat.actor(1).unwrap().action.is_some());
+}
+
+#[test]
+fn auto_attack_due_cancels_when_the_chase_fails() {
+    let mut sim = duel();
+    {
+        let hero = sim.combat.actor_mut(1).unwrap();
+        hero.abilities
+            .insert(0, "auto_attack_longsword_t1".to_string());
+    }
+    sim.combat.actor_mut(2).unwrap().point = Some(Point::new(10_000, 0, 0));
+    run(
+        &mut sim,
+        Event::Combat(CombatEvent::AutoAttackDue {
+            actor: 1,
+            target: 2,
+            generation: 0,
+        }),
+    );
+    let hero = sim.combat.actor(1).unwrap();
+    assert!(hero.target.is_none());
+    assert!(hero.action.is_none());
+    assert_eq!(hero.message, "No clear approach");
+}
+
+#[test]
+fn hero_update_target_failure_clears_inspection_and_target() {
+    let mut sim = duel();
+    {
+        let hero = sim.combat.actor_mut(1).unwrap();
+        hero.inspected = Some(2);
+        hero.pending_skill = Some(1);
+    }
+    sim.combat.actor_mut(2).unwrap().hp = 0;
+    run(
+        &mut sim,
+        Event::Combat(CombatEvent::HeroUpdateDue { actor: 1 }),
+    );
+    let hero = sim.combat.actor(1).unwrap();
+    assert!(hero.target.is_none());
+    assert!(hero.inspected.is_none());
+    assert!(hero.pending_skill.is_none());
+}
+
+#[test]
+fn hero_update_does_not_start_the_basic_attack_itself() {
+    let mut sim = duel();
+    sim.combat
+        .actor_mut(1)
+        .unwrap()
+        .abilities
+        .insert(0, "auto_attack_longsword_t1".to_string());
+    run(
+        &mut sim,
+        Event::Combat(CombatEvent::HeroUpdateDue { actor: 1 }),
+    );
+    let hero = sim.combat.actor(1).unwrap();
+    assert_eq!(hero.target, Some(2));
+    assert!(hero.action.is_none());
+}
+
+#[test]
+fn revival_keeps_the_heroes_combat_state() {
+    let mut sim = duel();
+    {
+        let hero = sim.combat.actor_mut(1).unwrap();
+        hero.dead = true;
+        hero.hp = 0;
+        hero.revive_at = sim.tick;
+        hero.target = Some(2);
+        hero.inspected = Some(2);
+        hero.pending_skill = Some(1);
+        hero.engaged_until = 500;
+        hero.foes.insert(2, 500);
+    }
+    run(
+        &mut sim,
+        Event::Combat(CombatEvent::HeroUpdateDue { actor: 1 }),
+    );
+    let hero = sim.combat.actor(1).unwrap();
+    assert!(!hero.dead);
+    assert_eq!(hero.hp, hero.max_hp());
+    assert_eq!(hero.target, Some(2));
+    assert_eq!(hero.inspected, Some(2));
+    assert_eq!(hero.pending_skill, Some(1));
+    assert_eq!(hero.engaged_until, 500);
+    assert_eq!(hero.foes.get(&2), Some(&500));
+}
+
+#[test]
+fn rooted_hero_clears_a_manual_movement_owner() {
+    let mut sim = sim();
+    assert_eq!(
+        sim.world.spawn(1, "town"),
+        crate::game::services::world::WorldResult::Spawned
+    );
+    let spawn = sim.world.snapshot(1).unwrap().position;
+    let destination =
+        crate::game::models::position::WorldPosition::new(spawn.x + 5000, spawn.y);
+    assert_eq!(
+        sim.world.move_to(1, destination, 1),
+        crate::game::services::world::WorldResult::Accepted
+    );
+    let mut actor = Combatant::new_hero(1, "Hero", Some(Point::new(spawn.x, spawn.y, 0)));
+    actor.region = Some("town".to_string());
+    sim.combat.insert_actor(actor);
+    apply_effect(&mut sim, 1, 1, "nature_root", 1, 1);
+    run(
+        &mut sim,
+        Event::Combat(CombatEvent::HeroUpdateDue { actor: 1 }),
+    );
+    let snapshot = sim.world.snapshot(1).unwrap();
+    assert_eq!(snapshot.owner, crate::game::models::movement::MovementOwner::None);
+    assert!(!snapshot.moving);
+}
+
+#[test]
+fn down_cancels_attackers_and_retains_passive_carriers() {
+    let mut sim = duel_pair();
+    {
+        let hero = sim.combat.actor_mut(1).unwrap();
+        hero.target = Some(2);
+        hero.inspected = Some(2);
+        hero.pending_skill = Some(1);
+    }
+    start(&mut sim, "guard_cut_t1", 1, 1, 100);
+    apply_effect(&mut sim, 2, 1, "guard_cut", 1, 1);
+    apply_effect(&mut sim, 2, 1, "sunward_amulet_t1", 1, 1);
+    {
+        let other = sim.combat.actor_mut(2).unwrap();
+        other.target = Some(1);
+        other.inspected = Some(1);
+        other.pending_skill = Some(1);
+    }
+    run(
+        &mut sim,
+        Event::Combat(CombatEvent::Defeated {
+            actor: 1,
+            killer: Some(2),
+        }),
+    );
+    let fallen = sim.combat.actor(1).unwrap();
+    assert!(fallen.dead);
+    assert_eq!(fallen.hp, 0);
+    assert_eq!(fallen.revive_at, 300);
+    assert!(fallen.target.is_none());
+    assert!(fallen.inspected.is_none());
+    assert!(fallen.pending_skill.is_none());
+    assert!(fallen.action.is_none());
+    assert!(fallen.suspended_action.is_none());
+    assert!(fallen.effects.find_by_key("guard_cut").is_none());
+    assert!(fallen.effects.find_by_key("sunward_amulet_t1").is_some());
+    let other = sim.combat.actor(2).unwrap();
+    assert!(other.target.is_none());
+    assert!(other.inspected.is_none());
+    assert!(other.pending_skill.is_none());
+}
+
+#[test]
+fn expired_invitation_without_the_other_hero_uses_the_generic_duel_message() {
+    let mut sim = sim();
+    sim.combat
+        .insert_actor(Combatant::new_hero(1, "Hero", Some(Point::new(0, 0, 0))));
+    {
+        let hero = sim.combat.actor_mut(1).unwrap();
+        hero.opponent = Some(99);
+        hero.invited = true;
+        hero.expires = 0;
+    }
+    run(
+        &mut sim,
+        Event::Combat(CombatEvent::DuelEndRequested {
+            actor: 1,
+            outcome: DuelOutcome::InvitationExpired,
+        }),
+    );
+    let hero = sim.combat.actor(1).unwrap();
+    assert_eq!(hero.message, "Duel ended");
+    assert_eq!(hero.opponent, None);
+}

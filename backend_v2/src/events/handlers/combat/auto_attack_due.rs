@@ -1,12 +1,15 @@
 use anyhow::Result;
 
-use crate::events::event::Phase;
-use crate::events::{CombatEvent, Event as RootEvent, MovementEvent};
-use crate::game::combat::core::{actions, geometry};
-use crate::game::combat::state::action::ActionSource;
+use crate::events::event::Event as RootEvent;
+use crate::game::combat::core::actions;
 use crate::game::models::movement::MovementOwner;
 use crate::sim::state::Sim;
 
+use super::{cancel_requested, common};
+
+/// Java's basic attack branch, moved out of the five tick hero turn. The
+/// handler validates the target before control checks, follows a chase request
+/// when out of range, and only starts the basic attack once in range.
 pub(super) fn handle(
     sim: &mut Sim,
     actor: i64,
@@ -16,111 +19,105 @@ pub(super) fn handle(
     let Some(actor_ref) = sim.combat.actor(actor).cloned() else {
         return Ok(Vec::new());
     };
-    if actor_ref.dead || actor_ref.hp <= 0 || actor_ref.target != Some(target) {
+    if actor_ref.dead || actor_ref.hp <= 0 {
+        return Ok(Vec::new());
+    }
+    if actor_ref.target != Some(target) {
         return Ok(Vec::new());
     }
     if actor_ref.target_generation != generation {
         return Ok(Vec::new());
     }
-    if actions::cast_action(&actor_ref).is_some() || actor_ref.pending_skill.is_some() {
+    if !common::target_available(sim, actor, target) {
+        return Ok(cancel_requested::cancel(sim, actor));
+    }
+    // An action schedules a new due from its unlock. Pending skill resolution
+    // schedules one when it succeeds or clears without starting an action.
+    if actor_ref.action.is_some()
+        || actor_ref.suspended_action.is_some()
+        || actions::cast_action(&actor_ref).is_some()
+        || actor_ref.pending_skill.is_some()
+    {
         return Ok(Vec::new());
     }
-    if sim.tick < actor_ref.next_attack {
-        return Ok(vec![due(actor, target, generation, actor_ref.next_attack)]);
+    let now = sim.tick;
+    if now < actor_ref.next_attack {
+        return Ok(Vec::new());
     }
+
     let owner = sim.world.snapshot(actor).map(|snapshot| snapshot.owner);
     if owner == Some(MovementOwner::Manual) || owner == Some(MovementOwner::Forced) {
-        return Ok(vec![due(actor, target, generation, sim.tick + 20)]);
+        return Ok(schedule(sim, actor, now + 5));
     }
+
+    let catalog = sim.catalogs.combat.clone();
     let key = actor_ref
         .abilities
         .get(&0)
         .cloned()
         .unwrap_or_else(|| "melee_auto_attack".to_string());
-    let in_range = sim
-        .catalogs
-        .combat
-        .ability(&key)
-        .is_some_and(|ability| {
-            actions::target_in_range(sim, actor, target, f64::from(ability.trigger_range))
-        });
-    let mut events = Vec::new();
+    let in_range = catalog.ability(&key).is_some_and(|ability| {
+        actions::target_in_range(sim, actor, target, f64::from(ability.trigger_range))
+    });
+
     if in_range {
-        if owner == Some(MovementOwner::CombatChase)
-            || sim
-                .world
-                .snapshot(actor)
-                .is_some_and(|snapshot| snapshot.moving)
+        let snapshot = sim.world.snapshot(actor);
+        if snapshot.as_ref().is_some_and(|value| value.moving)
+            || owner == Some(MovementOwner::CombatChase)
         {
-            events.push(RootEvent::Movement(MovementEvent::StopRequested {
-                id: actor,
-                tick: sim.tick as i64,
-            }));
+            // Java stops before `use`, even when the basic attack is then
+            // rejected by its cooldown or controller gates.
+            sim.world.stop(actor, now as i64);
         }
-    } else if !actor_ref.manual {
-        let close = actor_ref
-            .point
-            .zip(sim.combat.actor(target).and_then(|value| value.point))
-            .is_some_and(|(from, to)| geometry::distance(from, to) <= 30.0);
-        if close && owner != Some(MovementOwner::CombatChase) {
-            if let Some(point) = sim.combat.actor(target).and_then(|value| value.point) {
-                events.push(RootEvent::Movement(MovementEvent::ChaseRequested {
-                    id: actor,
-                    target: point,
-                    tick: sim.tick as i64,
-                }));
-            }
-        }
-        return Ok(with(events, actor, target, generation, 40));
-    }
-    match actions::start(sim, actor, ActionSource::AutoAttack, 0, &key, Some(target)) {
-        Ok(started) => {
-            events.extend(started);
-            Ok(events)
-        }
-        Err(message) if message == "Target out of range" => {
-            if !actor_ref.manual {
-                let close = actor_ref
-                    .point
-                    .zip(sim.combat.actor(target).and_then(|value| value.point))
-                    .is_some_and(|(from, to)| geometry::distance(from, to) <= 30.0);
-                if close && owner != Some(MovementOwner::CombatChase) {
-                    if let Some(point) = sim.combat.actor(target).and_then(|value| value.point) {
-                        events.push(RootEvent::Movement(MovementEvent::ChaseRequested {
-                            id: actor,
-                            target: point,
-                            tick: sim.tick as i64,
-                        }));
-                    }
-                }
-            }
-            Ok(with(events, actor, target, generation, 40))
-        }
-        Err(message) if message == "Action in progress" => {
-            Ok(vec![due(actor, target, generation, sim.tick + 1)])
-        }
-        Err(message) => {
-            if !message.is_empty() {
-                eprintln!("[combat] auto attack rejected for {actor}: {message}");
-            }
-            Ok(Vec::new())
-        }
-    }
-}
-
-fn due(actor: i64, target: i64, generation: u64, at: u64) -> RootEvent {
-    RootEvent::Scheduled {
-        at,
-        phase: Phase::Simulation,
-        event: Box::new(RootEvent::Combat(CombatEvent::AutoAttackDue {
+        match actions::start(
+            sim,
             actor,
-            target,
-            generation,
-        })),
+            crate::game::combat::state::action::ActionSource::AutoAttack,
+            0,
+            &key,
+            Some(target),
+        ) {
+            Ok(started) => {
+                // Java `use` stops once its preflight gates pass, clearing a
+                // stale MANUAL owner even when the hero was already idle.
+                sim.world.stop(actor, now as i64);
+                return Ok(started);
+            }
+            Err(message) => {
+                if !message.is_empty() {
+                    eprintln!("[combat] auto attack rejected for {actor}: {message}");
+                }
+                return Ok(schedule(sim, actor, now + 5));
+            }
+        }
     }
+
+    if actor_ref.manual {
+        return Ok(schedule(sim, actor, now + 5));
+    }
+    if actor_ref.rooted(&catalog) {
+        return Ok(schedule(sim, actor, now + 5));
+    }
+    if now < actor_ref.route {
+        return Ok(schedule(sim, actor, now + 5));
+    }
+    if let Some(anchor) = actions::target_anchor(sim, target) {
+        if let Some(actor_ref) = sim.combat.actor_mut(actor) {
+            actor_ref.route = now + 40;
+        }
+        if sim.world.chase(actor, anchor, now as i64) {
+            return Ok(schedule(sim, actor, now + 5));
+        }
+    }
+    let mut events = cancel_requested::cancel(sim, actor);
+    common::message(sim, actor, "No clear approach");
+    events.extend(schedule(sim, actor, now + 5));
+    Ok(events)
 }
 
-fn with(mut events: Vec<RootEvent>, actor: i64, target: i64, generation: u64, at: u64) -> Vec<RootEvent> {
-    events.push(due(actor, target, generation, at));
-    events
+fn schedule(sim: &Sim, actor: i64, earliest: u64) -> Vec<RootEvent> {
+    actions::schedule_auto_attack(sim, actor, earliest)
+        .into_iter()
+        .collect()
 }
+

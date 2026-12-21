@@ -141,11 +141,9 @@ pub(super) fn handle(
             return Ok(Vec::new());
         }
     }
-    let target_point = chosen
-        .and_then(|target| sim.combat.actor(target))
-        .and_then(|target| target.point);
-    let close = actor_ref
-        .point
+    let target_point = chosen.and_then(|target| actions::combat_position(sim, target));
+    let actor_point = actions::combat_position(sim, actor.id);
+    let close = actor_point
         .zip(target_point)
         .is_some_and(|(from, to)| geometry::distance(from, to) <= 30.0);
     let in_range = targeted
@@ -166,10 +164,11 @@ pub(super) fn handle(
         let chase = slot > 0
             && !actor_ref.rooted(&sim.catalogs.combat)
             && close
-            && chase_target
-            && target_point.is_some();
-        if chase && let Some(point) = target_point
-            && sim.world.chase(actor.id, point, sim.tick as i64)
+            && chase_target;
+        if chase
+            && let Some(target_id) = chosen
+            && let Some(anchor) = actions::target_anchor(sim, target_id)
+            && sim.world.chase(actor.id, anchor, sim.tick as i64)
         {
             let target_id = chosen.unwrap_or(0);
             let changed = actor_ref.target != Some(target_id);
@@ -196,17 +195,12 @@ pub(super) fn handle(
         set_rejected(sim, conn, true);
         return Ok(events);
     }
-    if owner == Some(MovementOwner::CombatChase)
-        || sim
-            .world
-            .snapshot(actor.id)
-            .is_some_and(|snapshot| snapshot.moving)
-    {
-        events.push(Event::Movement(MovementEvent::StopRequested {
-            id: actor.id,
-            tick: sim.tick as i64,
-        }));
-    }
+    // Java stops unconditionally here, after all preflight gates pass. That
+    // clears a stale MANUAL owner even when the hero is already standing still.
+    events.push(Event::Movement(MovementEvent::StopRequested {
+        id: actor.id,
+        tick: sim.tick as i64,
+    }));
     if let Some(actor_ref) = sim.combat.actor_mut(actor.id) {
         if inspecting {
             actor_ref.target = chosen;

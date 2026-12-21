@@ -72,7 +72,58 @@ pub(super) fn inspectable(sim: &Sim, actor: i64, target: i64) -> bool {
     if stealth {
         return false;
     }
-    match (actor_ref.point, target_ref.point) {
+    let from = crate::game::combat::core::actions::combat_position(sim, actor);
+    let to = crate::game::combat::core::actions::combat_position(sim, target);
+    match (from, to) {
+        (Some(from), Some(to)) => {
+            crate::game::combat::core::geometry::distance(from, to) <= 30.0
+        }
+        _ => false,
+    }
+}
+
+/// Java's `Battle.turn` target check: a hero target must still be hostile,
+/// while a monster target only needs to exist and be alive. Both must be
+/// visible and within thirty metres.
+pub(super) fn target_available(sim: &Sim, actor: i64, target: i64) -> bool {
+    if target == 0 || target == actor {
+        return false;
+    }
+    let Some(actor_ref) = sim.combat.actor(actor) else {
+        return false;
+    };
+    let Some(target_ref) = sim.combat.actor(target) else {
+        return false;
+    };
+    if target_ref.dead || target_ref.hp <= 0 {
+        return false;
+    }
+    if actor_ref.region.is_some()
+        && target_ref.region.is_some()
+        && actor_ref.region != target_ref.region
+    {
+        return false;
+    }
+    if target_ref.is_hero() && !sim.combat.hostile(actor, target) {
+        return false;
+    }
+    if target_ref.has_tag(&sim.catalogs.combat, "stealth") {
+        return false;
+    }
+    let from = sim
+        .world
+        .snapshot(actor)
+        .map(|snapshot| snapshot.position)
+        .or(actor_ref.point);
+    let to = if target_ref.is_hero() {
+        sim.world
+            .snapshot(target)
+            .map(|snapshot| snapshot.position)
+            .or(target_ref.point)
+    } else {
+        target_ref.point
+    };
+    match (from, to) {
         (Some(from), Some(to)) => {
             crate::game::combat::core::geometry::distance(from, to) <= 30.0
         }

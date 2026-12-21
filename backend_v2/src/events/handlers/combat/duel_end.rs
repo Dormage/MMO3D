@@ -1,8 +1,7 @@
 use anyhow::Result;
 
-use crate::events::{DuelOutcome, Event, MovementEvent};
+use crate::events::{DuelOutcome, Event};
 use crate::game::combat::core::effects;
-use crate::game::models::movement::MovementOwner;
 use crate::sim::state::Sim;
 
 use super::cancel_requested;
@@ -41,13 +40,8 @@ pub(super) fn end(sim: &mut Sim, actor: i64, outcome: DuelOutcome) -> Vec<Event>
             let catalog = sim.catalogs.combat.clone();
             effects::clear_effects(&mut sim.combat, &catalog, *player);
             if outcome == DuelOutcome::Defeat {
-                let owner = sim.world.snapshot(*player).map(|snapshot| snapshot.owner);
-                if owner != Some(MovementOwner::CombatChase) {
-                    events.push(Event::Movement(MovementEvent::StopRequested {
-                        id: *player,
-                        tick: sim.tick as i64,
-                    }));
-                }
+                // Java calls world.stop directly inside the active duel branch.
+                sim.world.stop(*player, sim.tick as i64);
                 if let Some(actor_ref) = sim.combat.actor_mut(*player) {
                     actor_ref.dead = false;
                     actor_ref.hp = actor_ref.max_hp();
@@ -64,10 +58,11 @@ pub(super) fn end(sim: &mut Sim, actor: i64, outcome: DuelOutcome) -> Vec<Event>
             actor_ref.duel_start = None;
         }
     }
+    let opponent_present = sim.combat.actor(opponent).is_some();
     if let Some(actor_ref) = sim.combat.actor_mut(actor) {
         actor_ref.message = match outcome {
             DuelOutcome::Defeat => "Duel lost",
-            DuelOutcome::InvitationExpired => "Duel invitation expired",
+            DuelOutcome::InvitationExpired if opponent_present => "Duel invitation expired",
             _ => "Duel ended",
         }
         .to_string();

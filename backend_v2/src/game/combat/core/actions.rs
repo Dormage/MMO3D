@@ -552,6 +552,41 @@ pub fn stealth_removals(sim: &Sim, actor: i64) -> Vec<Event> {
         .collect()
 }
 
+/// The point automatic movement heads for, matching Java `Battle.anchor`.
+/// A hero uses the current movement anchor. A monster uses the nearest
+/// navigation node within seven and a half metres at half a metre tolerance.
+pub fn target_anchor(
+    sim: &Sim,
+    target: i64,
+) -> Option<crate::game::models::nav::Point> {
+    let target_ref = sim.combat.actor(target)?;
+    if target_ref.is_hero() {
+        return sim.world.anchor(target).or(target_ref.point);
+    }
+    let point = target_ref.point?;
+    let Some(region) = target_ref.region.as_deref() else {
+        return Some(point);
+    };
+    let Some(map) = sim.world.map(region) else {
+        return Some(point);
+    };
+    let index = map.nearest(point, 750, 500);
+    (index >= 0).then(|| map.point(index)).or(Some(point))
+}
+
+/// Java `Battle.location(Unit)`: heroes read the authoritative world position,
+/// monsters keep the point copied during the population sync.
+pub fn combat_position(
+    sim: &Sim,
+    id: i64,
+) -> Option<crate::game::models::nav::Point> {
+    let actor = sim.combat.actor(id)?;
+    if actor.is_hero() {
+        return sim.world.snapshot(id).map(|snapshot| snapshot.position).or(actor.point);
+    }
+    actor.point
+}
+
 /// Range check shared by actions and the hero turn. It adds the target body
 /// radius as the old `inRange` and requires a clear line of sight.
 pub fn target_in_range(sim: &Sim, actor: i64, target: i64, range: f64) -> bool {
@@ -576,22 +611,16 @@ pub fn target_in_range(sim: &Sim, actor: i64, target: i64, range: f64) -> bool {
     if target_ref.is_hero() && !sim.combat.hostile(actor, target) {
         return false;
     }
-    if !geometry::in_range_of(actor_ref.point, target_ref.point, target_ref.radius, range) {
+    let actor_point = combat_position(sim, actor);
+    let target_point = combat_position(sim, target);
+    if !geometry::in_range_of(actor_point, target_point, target_ref.radius, range) {
         return false;
     }
     let Some(region) = actor_ref.region.as_deref() else {
         return true;
     };
     let from = sim.world.anchor(actor).or(actor_ref.point);
-    let to = if target_ref.is_hero() {
-        sim.world.anchor(target).or(target_ref.point)
-    } else {
-        target_ref.point.and_then(|point| {
-            sim.world
-                .map(region)
-                .map(|map| map.point(map.nearest(point, 750, 500)))
-        })
-    };
+    let to = target_anchor(sim, target).or(target_ref.point);
     match (from, to) {
         (Some(from), Some(to)) => sim.world.clear(region, from, to),
         _ => false,

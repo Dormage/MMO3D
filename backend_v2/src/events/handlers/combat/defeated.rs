@@ -1,9 +1,12 @@
 use anyhow::Result;
 
 use crate::events::event::Phase;
-use crate::events::{CombatEvent, DuelOutcome, Event, MovementEvent, presentation};
+use crate::events::{CombatEvent, DuelOutcome, Event, presentation};
 use crate::game::combat::core::effects;
+use crate::game::models::movement::MovementOwner;
 use crate::sim::state::Sim;
+
+use super::{cancel_requested, duel_end};
 
 pub(super) fn handle(sim: &mut Sim, actor: i64, killer: Option<i64>) -> Result<Vec<Event>> {
     let Some(dead) = sim.combat.actor(actor).cloned() else {
@@ -12,131 +15,153 @@ pub(super) fn handle(sim: &mut Sim, actor: i64, killer: Option<i64>) -> Result<V
     if dead.dead {
         return Ok(Vec::new());
     }
-    let hero = dead.is_hero();
-    let monster = dead.is_monster();
-    let species = dead.species().unwrap_or_default().to_string();
+    if dead.is_hero() {
+        return Ok(down(sim, actor, killer));
+    }
+    if dead.is_monster() {
+        return Ok(monster_death(sim, actor, killer));
+    }
+    Ok(Vec::new())
+}
+
+/// Java `Battle.down`: leave combat state, clear effects, end any duel, and
+/// cancel the heroes who were fighting the fallen hero. The reviving hero
+/// keeps its identity and returns on the normal five tick turn cadence.
+fn down(sim: &mut Sim, actor: i64, killer: Option<i64>) -> Vec<Event> {
+    let now = sim.tick;
     let mut events = Vec::new();
-    if let Some(dead) = sim.combat.actor_mut(actor) {
-        dead.dead = true;
-        dead.hp = 0;
-        dead.target = None;
-        dead.pending_skill = None;
-        if hero {
-            dead.revive_at = sim.tick.saturating_add(300);
-            dead.engaged_until = 0;
-            dead.aggressive = false;
-            dead.foes.clear();
-        }
-        dead.suspended_action = None;
-        if let Some(action) = dead.action.take() {
-            presentation::push(
-                sim,
-                Some(actor),
-                "cancel",
-                actor,
-                0,
-                &action.ability_key,
-                0,
-            );
-        }
+
+    // `duelHit` disengages the surviving hero before it calls down for a
+    // non-active duel. Active duels end through DuelEndRequested instead.
+    if let Some(killer) = killer
+        && sim.combat.actor(killer).is_some_and(|hero| {
+            hero.is_hero() && hero.target == Some(actor)
+        })
+        && let Some(hero) = sim.combat.actor_mut(killer)
+    {
+        hero.engaged_until = 0;
+        hero.foes.clear();
     }
-    if hero {
-        let catalog = sim.catalogs.combat.clone();
-        effects::clear_effects(&mut sim.combat, &catalog, actor);
-        events.push(Event::Movement(MovementEvent::StopRequested {
-            id: actor,
-            tick: sim.tick as i64,
-        }));
+
+    if let Some(fallen) = sim.combat.actor_mut(actor) {
+        fallen.dead = true;
+        fallen.hp = 0;
+        fallen.engaged_until = 0;
+        fallen.foes.clear();
     }
-    let ids: Vec<i64> = sim.combat.actors.keys().copied().collect();
-    for id in ids {
-        let action_id = sim
+    // Java down calls cancel before clearing effects, then endDuel, then sets
+    // the revive timer, stops movement, and cancels other heroes.
+    events.extend(cancel_requested::cancel(sim, actor));
+    let catalog = sim.catalogs.combat.clone();
+    effects::clear_effects(&mut sim.combat, &catalog, actor);
+    events.extend(duel_end::end(sim, actor, DuelOutcome::Ended));
+    if let Some(fallen) = sim.combat.actor_mut(actor) {
+        fallen.revive_at = now.saturating_add(300);
+    }
+    sim.world.stop(actor, now as i64);
+
+    let others: Vec<i64> = sim
+        .combat
+        .actors
+        .iter()
+        .filter_map(|(id, other)| (other.is_hero() && *id != actor).then_some(*id))
+        .collect();
+    for id in others {
+        if sim
             .combat
             .actor(id)
-            .and_then(|other| other.action.as_ref())
-            .filter(|action| action.target == Some(actor) || id == actor)
-            .map(|action| action.id);
-        if let Some(other) = sim.combat.actor_mut(id) {
-            if other.target == Some(actor) {
-                other.target = None;
-                other.target_generation += 1;
-                if other.is_monster() {
-                    other.set_returning(true);
-                }
-            }
-            if other.inspected == Some(actor) {
-                other.inspected = None;
+            .is_some_and(|other| other.target == Some(actor))
+        {
+            let owner = sim.world.snapshot(id).map(|snapshot| snapshot.owner);
+            events.extend(cancel_requested::cancel(sim, id));
+            if owner == Some(MovementOwner::CombatChase) {
+                sim.world.stop(id, now as i64);
             }
         }
-        if let Some(action_id) = action_id {
-            events.push(Event::Combat(CombatEvent::ActionCancelled {
-                actor: id,
-                action_id,
-            }));
+        if let Some(other) = sim.combat.actor_mut(id)
+            && other.inspected == Some(actor)
+        {
+            other.inspected = None;
         }
     }
-    if sim
+
+    let from = killer
+        .filter(|id| sim.combat.actor(*id).is_some_and(|attacker| attacker.is_monster()))
+        .unwrap_or(0);
+    presentation::push(sim, killer, "down", from, actor, "", 0);
+    events
+}
+
+/// Java monster death: report the event first, cancel heroes targeting the
+/// corpse, and let the population schedule respawn. The dying mob stays in the
+/// world until the cleanup event removes it.
+fn monster_death(sim: &mut Sim, actor: i64, killer: Option<i64>) -> Vec<Event> {
+    let now = sim.tick;
+    let species = sim
         .combat
         .actor(actor)
-        .is_some_and(|monster| monster.is_monster())
-        && let Some((region, due)) = sim.monsters.died(actor, sim.tick)
-    {
+        .and_then(|monster| monster.species())
+        .unwrap_or_default()
+        .to_string();
+    let mut events = Vec::new();
+
+    if let Some(monster) = sim.combat.actor_mut(actor) {
+        monster.dead = true;
+        monster.hp = 0;
+    }
+
+    let from = killer
+        .filter(|id| sim.combat.actor(*id).is_some_and(|actor| actor.is_hero()))
+        .unwrap_or(0);
+    presentation::push(sim, killer, "death", from, actor, &species, 0);
+
+    let heroes: Vec<i64> = sim
+        .combat
+        .actors
+        .iter()
+        .filter_map(|(id, other)| (other.is_hero() && *id != actor).then_some(*id))
+        .collect();
+    for id in heroes {
+        if sim
+            .combat
+            .actor(id)
+            .is_some_and(|hero| hero.target == Some(actor))
+        {
+            let owner = sim.world.snapshot(id).map(|snapshot| snapshot.owner);
+            events.extend(cancel_requested::cancel(sim, id));
+            if owner == Some(MovementOwner::CombatChase) {
+                sim.world.stop(id, now as i64);
+            }
+            if killer == Some(id)
+                && let Some(hero) = sim.combat.actor_mut(id)
+            {
+                hero.engaged_until = 0;
+                hero.foes.clear();
+            }
+        }
+    }
+
+    let death = sim.monsters.died(actor, now);
+    if let Some((region, due)) = death {
         events.push(Event::Scheduled {
             at: due,
             phase: Phase::Simulation,
             event: Box::new(Event::Combat(CombatEvent::MonsterPopulationDue { region })),
         });
     }
-    let black_dragon = sim
-        .combat
-        .actor(actor)
-        .and_then(|monster| monster.species())
-        .is_some_and(|species| species == "black_dragon");
-    if black_dragon {
+    if species == "black_dragon" {
         for id in sim.monsters.dismiss_brood() {
             events.push(Event::Scheduled {
-                at: sim.tick.saturating_add(1),
+                at: now.saturating_add(1),
                 phase: Phase::Cleanup,
                 event: Box::new(Event::Combat(CombatEvent::MonsterRemove { actor: id })),
             });
         }
     }
-    if sim
-        .combat
-        .actor(actor)
-        .is_some_and(|monster| monster.is_monster())
-    {
-        events.push(Event::Scheduled {
-            at: sim.tick.saturating_add(1),
-            phase: Phase::Cleanup,
-            event: Box::new(Event::Combat(CombatEvent::MonsterRemove { actor })),
-        });
-    }
-    let killer = killer.filter(|id| sim.combat.actor(*id).is_some());
-    if monster {
-        let from = killer
-            .filter(|id| sim.combat.actor(*id).is_some_and(|actor| actor.is_hero()))
-            .unwrap_or(0);
-        presentation::push(
-            sim,
-            killer,
-            "death",
-            from,
-            actor,
-            &species,
-            0,
-        );
-    } else if hero {
-        let from = killer
-            .filter(|id| sim.combat.actor(*id).is_some_and(|actor| actor.is_monster()))
-            .unwrap_or(0);
-        presentation::push(sim, killer, "down", from, actor, "", 0);
-    }
-    if hero && dead.duel_start.is_some() && dead.opponent.is_some() {
-        events.push(Event::Combat(CombatEvent::DuelEndRequested {
-            actor,
-            outcome: DuelOutcome::Ended,
-        }));
-    }
-    Ok(events)
+    events.push(Event::Scheduled {
+        at: now.saturating_add(1),
+        phase: Phase::Cleanup,
+        event: Box::new(Event::Combat(CombatEvent::MonsterRemove { actor })),
+    });
+    events
 }
