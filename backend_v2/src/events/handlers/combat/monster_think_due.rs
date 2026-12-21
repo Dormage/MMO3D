@@ -64,12 +64,24 @@ pub(super) fn handle(sim: &mut Sim, actor: i64, target_hint: Option<i64>) -> Res
     if actor_ref.controlled(&catalog) {
         return Ok(retry(sim, actor, target, 40));
     }
+    let line_of_sight = actor_ref.region.as_deref().is_none_or(|region| {
+        let (Some(actor_point), Some(target_point)) = (
+            actor_ref.point,
+            target
+                .and_then(|target| sim.combat.actor(target))
+                .and_then(|target| target.point),
+        ) else {
+            return true;
+        };
+        sim.world.clear(region, actor_point, target_point)
+    });
     let ctx = MonsterCtx {
         world: &sim.combat,
         catalog: &catalog,
         actor,
         target,
         now: sim.tick,
+        line_of_sight,
     };
     let step = actor_ref
         .species()
@@ -88,7 +100,15 @@ pub(super) fn handle(sim: &mut Sim, actor: i64, target_hint: Option<i64>) -> Res
             stop_movement(sim, actor);
             Ok(retry(sim, actor, target, 40))
         }
-        MonsterStep::Chase => chase(sim, actor, target),
+        MonsterStep::Chase => {
+            let events = chase(sim, actor, target)?;
+            if actor_moving(sim, actor) {
+                Ok(events)
+            } else {
+                clear_target(sim, actor);
+                return_home(sim, actor)
+            }
+        }
         MonsterStep::Target { target } => {
             if let Some(actor_mut) = sim.combat.actor_mut(actor)
                 && actor_mut.target.is_none()

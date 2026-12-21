@@ -16,6 +16,9 @@ pub struct MonsterCtx<'a> {
     pub actor: i64,
     pub target: Option<i64>,
     pub now: u64,
+    /// True when the navigation grid has a clear segment to the target, or
+    /// when the actor has no region and the caller cannot check it.
+    pub line_of_sight: bool,
 }
 
 impl<'a> MonsterCtx<'a> {
@@ -30,6 +33,17 @@ impl<'a> MonsterCtx<'a> {
     pub fn definition(&self) -> Option<&'a MonsterDef> {
         let actor = self.actor()?;
         self.catalog.monster(actor.species()?)
+    }
+
+    pub fn target_stealthed(&self) -> bool {
+        let Some(target) = self.target() else {
+            return false;
+        };
+        target.effects.entries().iter().any(|effect| {
+            self.catalog
+                .effect(&effect.effect_id)
+                .is_some_and(|definition| definition.tags.iter().any(|tag| tag == "stealth"))
+        })
     }
 
     pub fn distance(&self) -> Option<f64> {
@@ -90,6 +104,24 @@ impl<'a> MonsterCtx<'a> {
             .map(|(id, _)| id)
     }
 
+    /// The target a pack mate is already fighting. Gloomfangs use this to join
+    /// a fight without needing their own aggro check.
+    pub fn pack_target(&self) -> Option<i64> {
+        let actor = self.actor()?;
+        self.world
+            .actors
+            .values()
+            .filter(|other| {
+                other.id != actor.id
+                    && other.is_monster()
+                    && other.species() == actor.species()
+                    && other.hp > 0
+                    && !other.dead
+            })
+            .filter_map(|other| other.target)
+            .find(|target| self.world.hostile(actor.id, *target))
+    }
+
     pub fn nova_active(&self) -> bool {
         self.actor().is_some_and(|actor| actor.nova_active())
     }
@@ -118,6 +150,11 @@ pub enum MonsterStep {
 }
 
 pub trait MonsterBehavior: Sync {
+    /// Movement speed in metres per second. Pack hunters can move faster.
+    fn move_speed(&self) -> i32 {
+        2
+    }
+
     fn think(&self, _ctx: &MonsterCtx<'_>) -> MonsterStep {
         MonsterStep::Wait
     }
@@ -287,6 +324,16 @@ pub fn default_step(ctx: &MonsterCtx<'_>) -> MonsterStep {
     }
     if actor.silenced(ctx.catalog) && definition.basic.is_empty() && definition.reach > 2.0 {
         return MonsterStep::Wait;
+    }
+    if !ctx.line_of_sight {
+        return MonsterStep::Chase;
+    }
+    if ctx.target_stealthed() {
+        return if ctx.in_reach(definition.reach) {
+            MonsterStep::Wait
+        } else {
+            MonsterStep::Chase
+        };
     }
     if !ctx.in_reach(definition.reach) {
         return MonsterStep::Chase;

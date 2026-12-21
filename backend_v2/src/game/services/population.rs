@@ -32,6 +32,7 @@ struct Slot {
     species: String,
     region: String,
     home: Point,
+    sites: Vec<Point>,
     aggro: f64,
     leash: f64,
     wander: f64,
@@ -77,12 +78,14 @@ impl MonsterPopulation {
                 }
                 let dormant =
                     region == "dragon_lair" && group.species.starts_with("black_dragon_brood_");
+                let sites = homes.clone();
                 for home in homes.into_iter().take(count) {
                     slots.push(Slot {
                         id: None,
                         species: group.species.clone(),
                         region: region.to_string(),
                         home,
+                        sites: sites.clone(),
                         aggro: group.aggro,
                         leash: group.leash,
                         wander: group.wander,
@@ -115,12 +118,41 @@ impl MonsterPopulation {
             return Vec::new();
         };
         let RegionPopulation { slots, next_id } = population;
+        let mut occupied: Vec<Point> = slots
+            .iter()
+            .filter(|slot| slot.alive)
+            .map(|slot| slot.home)
+            .collect();
         let mut spawns = Vec::new();
         for slot in slots.iter_mut() {
             if slot.alive || slot.dormant || slot.due > tick {
                 continue;
             }
+            let mut free: Vec<Point> = slot
+                .sites
+                .iter()
+                .copied()
+                .filter(|site| {
+                    !occupied.iter().any(|home| {
+                        *home == *site
+                            || crate::game::combat::core::geometry::distance(*home, *site) <= 1.0
+                    })
+                })
+                .collect();
+            if free.is_empty() {
+                slot.due = tick.saturating_add(100);
+                continue;
+            }
+            if free.len() > 1 {
+                free.retain(|site| *site != slot.home);
+            }
             *next_id += 1;
+            let index = (tick
+                .wrapping_mul(6_364_136_223_846_793_005)
+                .wrapping_add(next_id.unsigned_abs()))
+                % free.len() as u64;
+            slot.home = free[index as usize];
+            occupied.push(slot.home);
             slot.id = Some(*next_id);
             slot.alive = true;
             slot.due = 0;
@@ -254,5 +286,6 @@ mod tests {
         let respawn = population.due("wetlands", due.1);
         assert_eq!(respawn.len(), 1);
         assert_eq!(respawn[0].species, "ossivar");
+        assert_ne!(respawn[0].id, ossivar.id);
     }
 }

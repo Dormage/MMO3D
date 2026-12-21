@@ -4,6 +4,7 @@ use anyhow::Result;
 
 use crate::events::Event;
 use crate::game::combat::core::actions;
+use crate::game::combat::monsters;
 use crate::game::combat::state::actor::Combatant;
 use crate::game::models::movement::MovementState;
 use crate::sim::state::Sim;
@@ -29,7 +30,8 @@ pub(super) fn handle(
     actor.leash = leash;
     actor.wander = wander;
     actor.aggro_radius = aggro;
-    actor.movement = MovementState::new(point, 2).ok();
+    let speed = monsters::get(&species).map_or(2, |behavior| behavior.move_speed());
+    actor.movement = MovementState::new(point, speed).ok();
     sim.combat.insert_actor(actor);
     Ok(actions::schedule_monster_spawn(sim, id))
 }
