@@ -22,14 +22,15 @@ impl AttackBehavior for Hooks {
                 .action
                 .as_ref()
                 .is_some_and(|action| !action.resolved);
-            if winding && target.species() != Some("black_dragon") {
-                if let Some(action) = &target.action {
-                    events.push(Event::Combat(CombatEvent::ActionInterrupted {
-                        actor: target.id,
-                        action_id: action.id,
-                        reason: "shield_slam".to_string(),
-                    }));
-                }
+            if winding
+                && target.species() != Some("black_dragon")
+                && let Some(action) = &target.action
+            {
+                events.push(Event::Combat(CombatEvent::ActionInterrupted {
+                    actor: target.id,
+                    action_id: action.id,
+                    reason: "shield_slam".to_string(),
+                }));
             }
             events.push(ctx.apply_effect("aspis_stun", tier));
         }

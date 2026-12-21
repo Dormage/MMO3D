@@ -5,11 +5,13 @@
 //! returns the events the handler should queue.
 
 use crate::content::combat::{CombatCatalog, Trigger};
+use crate::events::CombatEvent;
 use crate::events::event::Event;
 use crate::game::combat::core::context::DamageCtx;
 use crate::game::combat::core::effects;
 use crate::game::combat::effects as behaviors;
 use crate::game::combat::state::action::{DamageSpec, Mitigation};
+use crate::game::combat::state::effect::EffectRemoval;
 use crate::game::combat::state::world::CombatWorld;
 
 /// The result of one request. `amount` is hit points lost, while `damage` is
@@ -102,6 +104,7 @@ pub fn apply(
 
     let hp_before = target_actor.hp;
     let mut absorbed = 0;
+    let mut depleted = Vec::new();
 
     if !direct {
         // Target-side incoming cuts run before shields. `timed_block` lives
@@ -129,12 +132,25 @@ pub fn apply(
                 let remaining = actor.effects.absorb_shield_damage(amount);
                 absorbed = amount - remaining;
                 amount = remaining;
+                for effect in actor.effects.entries() {
+                    if effect.has_tag("shield") && effect.stacks <= 0 {
+                        depleted.push(effect.id);
+                    }
+                }
             }
             if amount > 0 {
                 let defense = target_actor.defense().max(0);
                 amount = (amount * 100 / (100 + defense)).max(1);
             }
         }
+    }
+
+    for instance in depleted {
+        events.push(Event::Combat(CombatEvent::EffectRemoved {
+            target,
+            instance,
+            reason: EffectRemoval::Depleted,
+        }));
     }
 
     // Hit-taken triggers see the loss before hit points are removed. The old

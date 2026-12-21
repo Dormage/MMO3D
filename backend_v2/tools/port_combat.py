@@ -13,6 +13,7 @@ from the MMO3D model, build, and private item files.
 from __future__ import annotations
 
 import json
+import re
 from collections import defaultdict
 from pathlib import Path
 
@@ -117,6 +118,67 @@ TRIGGER = {
     "mossbound_ring": "rest",
     "starling_ring": "run",
     "disrupt": "skill_cast",
+    "revenge_stack": "hit_taken",
+}
+
+# Description tokens use display values. These entries keep the legacy combat
+# formulas where the displayed number or percentage differs from the runtime
+# modifier, and they supply values for effects whose description has no token.
+EFFECT_VALUES = {
+    "guard_cut": {"defense:flat": -3},
+    "torn_guard": {"defense:flat": -10},
+    "kite_guard": {"defense:flat": 6},
+    "tower_wall": {"defense:flat": 30},
+    "shattered_defense": {"defense:flat": -15},
+    "iron_will": {"defense:final_percent": 5},
+    "focus_attack_power": {"attack_power:final_percent": 5},
+    "focus_skill_power": {"magic:percent": 5},
+    "disrupt": {"magic:percent": -5},
+    "hunters_speed": {"combat_speed:flat": 5},
+    "flow": {"combat_speed:flat": 30},
+    "trained_shot": {"combat_speed:flat": 5},
+    "revenge_stack": {"attack_power:flat": 2},
+    "confident_shot": {"attack_power:flat": 3},
+    "hollow_moon": {"attack_power:flat": 5},
+    "damage_weakened": {"attack_power:base_percent": -5},
+    "cooldown_focus": {"cooldown_reduction:flat": 5},
+    "rattled": {"cooldown_reduction:flat": -15},
+    "lifesteal": {"lifesteal:flat": 5},
+    "run_away": {"move_speed:flat": 50},
+    "ramp_run": {"move_speed:flat": 5},
+    "lunge_recovery": {"move_speed:flat": -20},
+    "wall_slow": {"move_speed:flat": -50},
+    "impale_slow": {"move_speed:flat": -20},
+    "chilled": {"move_speed:flat": -10},
+    "trident_slow": {"move_speed:flat": -18},
+    "spear_slow": {"move_speed:flat": -6},
+    "lunge_slow": {"move_speed:flat": -25},
+    "leg_brace": {"defense:flat": 8, "move_speed:flat": -15},
+    "haste": {"move_speed:flat": 20, "combat_speed:flat": 15},
+    "recurve_rhythm": {"combat_speed:flat": 5},
+    "life_decay": {"max_hp:final_percent": -8},
+    "defiance_guard": {"defense:flat": 8},
+    "exposed": {"defense:flat": -5},
+    "ironroot_bind": {"defense:flat": -4},
+}
+for _tier in range(1, 7):
+    MAX_STACKS[f"veilstitch_skill_speed_t{_tier}"] = _tier + 2
+    MAX_STACKS[f"verdant_skill_speed_t{_tier}"] = _tier + 2
+    EFFECT_VALUES[f"veilstitch_skill_speed_t{_tier}"] = {"combat_speed:flat": 5}
+    EFFECT_VALUES[f"verdant_skill_speed_t{_tier}"] = {"move_speed:flat": 5}
+
+STAT_TOKEN_TARGETS = {
+    "attack_power": "attack_power:flat",
+    "attack_power_percent": "attack_power:base_percent",
+    "defense": "defense:flat",
+    "defense_percent": "defense:base_percent",
+    "skill_power_percent": "magic:percent",
+    "combat_speed": "combat_speed:flat",
+    "move_speed": "move_speed:flat",
+    "cooldown_reduction": "cooldown_reduction:flat",
+    "lifesteal": "lifesteal:flat",
+    "max_hp": "max_hp:flat",
+    "base_regen": "base_regen:flat",
 }
 
 
@@ -201,7 +263,21 @@ def effect_row(row: dict, *, carrier: bool, trigger: str | None, hidden: bool) -
         "trigger": trigger,
         "damage": row.get("damage"),
         "healing": row.get("healing"),
+        "values": effect_values(row),
     }
+
+
+def effect_values(row: dict) -> dict[str, int]:
+    key = row["id"]
+    values: dict[str, int] = {}
+    for match in re.finditer(
+        r"\[\[stat:([a-z_]+):(-?\d+)", row.get("description", "")
+    ):
+        target = STAT_TOKEN_TARGETS.get(match.group(1))
+        if target is not None:
+            values[target] = values.get(target, 0) + int(match.group(2))
+    values.update(EFFECT_VALUES.get(key, {}))
+    return values
 
 
 def build_abilities(effects: dict) -> dict:

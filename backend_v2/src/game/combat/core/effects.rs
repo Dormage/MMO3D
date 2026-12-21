@@ -3,19 +3,41 @@
 //! The container stores instances. These functions run the matching behavior
 //! plugin, rebuild stat modifiers, and return events for the handler to queue.
 
-use crate::content::combat::{CombatCatalog, Trigger};
+use crate::content::combat::{CombatCatalog, ConsumeTrigger, Trigger};
 use crate::events::combat::CombatEvent;
 use crate::events::event::Event;
 use crate::game::combat::core::context::EffectCtx;
 use crate::game::combat::effects::{self, EffectDecision};
 use crate::game::combat::state::action::ActionId;
-use crate::game::combat::state::effect::{ApplyOutcome, EffectApply, EffectId, EffectRemoval};
+use crate::game::combat::state::effect::{
+    ApplyOutcome, EffectApply, EffectId, EffectInstance, EffectRemoval,
+};
 use crate::game::combat::state::world::CombatWorld;
 
 /// Rebuild the actor's modifiers from its base sheet and active effects.
 ///
 /// The actor's base values stay untouched. Effect-owned modifiers are cleared
 /// and each active effect behavior adds them again in container order.
+/// True when an active effect vetoes action interruption.
+pub fn blocks_interrupt(world: &CombatWorld, actor_id: i64) -> bool {
+    world.actor(actor_id).is_some_and(|actor| {
+        actor.effects.entries().iter().any(|effect| {
+            effects::get(&effect.effect_id)
+                .is_some_and(|behavior| behavior.blocks_interrupt(effect))
+        })
+    })
+}
+
+/// True when an active effect blocks forced movement.
+pub fn blocks_displacement(world: &CombatWorld, actor_id: i64) -> bool {
+    world.actor(actor_id).is_some_and(|actor| {
+        actor.effects.entries().iter().any(|effect| {
+            effects::get(&effect.effect_id)
+                .is_some_and(|behavior| behavior.blocks_displacement(effect))
+        })
+    })
+}
+
 pub fn rebuild_stats(world: &mut CombatWorld, catalog: &CombatCatalog, actor_id: i64) {
     let Some(actor) = world.actor(actor_id) else {
         return;
@@ -149,11 +171,11 @@ pub fn tick(
     catalog: &CombatCatalog,
     now: u64,
     target: i64,
-    instance: EffectId,
+    instance_id: EffectId,
 ) -> Vec<Event> {
-    let Some(instance) = world
+    let Some(mut instance) = world
         .actor(target)
-        .and_then(|actor| actor.effects.get(instance))
+        .and_then(|actor| actor.effects.get(instance_id))
         .cloned()
     else {
         return Vec::new();
@@ -162,13 +184,14 @@ pub fn tick(
         return Vec::new();
     }
     if let Some(actor) = world.actor_mut(target)
-        && let Some(effect) = actor.effects.get_mut(instance.id)
+        && let Some(effect) = actor.effects.get_mut(instance_id)
     {
         effect.next_tick = if effect.period_ticks > 0 {
-            now + effect.period_ticks
+            effect.next_tick.saturating_add(effect.period_ticks)
         } else {
             0
         };
+        instance.next_tick = effect.next_tick;
     }
     let Some(behavior) = effects::get(&instance.effect_id) else {
         return Vec::new();
@@ -180,7 +203,77 @@ pub fn tick(
         instance.target,
         instance.id,
     );
-    behavior.on_tick(&ctx, &instance)
+    let mut events = behavior.on_tick(&ctx, &mut instance);
+    let mut stacks_changed = false;
+    if let Some(actor) = world.actor_mut(target)
+        && let Some(current) = actor.effects.get_mut(instance_id)
+    {
+        stacks_changed = current.stacks != instance.stacks;
+        current.stacks = instance.stacks;
+        current.absorbed = instance.absorbed;
+    }
+    if stacks_changed {
+        rebuild_stats(world, catalog, target);
+    }
+    if instance.stacks <= 0 {
+        events.push(Event::Combat(CombatEvent::EffectRemoved {
+            target,
+            instance: instance_id,
+            reason: EffectRemoval::Depleted,
+        }));
+    }
+    events
+}
+
+/// Consume one stack from every active effect whose catalog trigger matches.
+///
+/// A consumed effect keeps its stat modifiers until its last stack is gone.
+/// The returned removal event runs through the normal effect handler.
+pub fn consume(
+    world: &mut CombatWorld,
+    catalog: &CombatCatalog,
+    actor_id: i64,
+    trigger: ConsumeTrigger,
+) -> Vec<Event> {
+    if trigger == ConsumeTrigger::None {
+        return Vec::new();
+    }
+    let entries: Vec<EffectInstance> = world
+        .actor(actor_id)
+        .map(|actor| actor.effects.entries().to_vec())
+        .unwrap_or_default();
+    let mut events = Vec::new();
+    let mut changed = false;
+    for effect in entries {
+        let Some(definition) = catalog.effect(&effect.effect_id) else {
+            continue;
+        };
+        if definition.consume_trigger() != trigger {
+            continue;
+        }
+        if let Some(behavior) = effects::get(&effect.effect_id) {
+            let ctx = EffectCtx::new(world, catalog, effect.source, effect.target, effect.id);
+            events.extend(behavior.on_consume(&ctx, &effect, trigger));
+        }
+        let remaining = effect.stacks.saturating_sub(1);
+        if let Some(actor) = world.actor_mut(actor_id)
+            && let Some(current) = actor.effects.get_mut(effect.id)
+        {
+            current.stacks = remaining;
+        }
+        changed = true;
+        if remaining <= 0 {
+            events.push(Event::Combat(CombatEvent::EffectRemoved {
+                target: actor_id,
+                instance: effect.id,
+                reason: EffectRemoval::Depleted,
+            }));
+        }
+    }
+    if changed {
+        rebuild_stats(world, catalog, actor_id);
+    }
+    events
 }
 
 /// One trigger lookup on an actor with the hit details a plugin may read.

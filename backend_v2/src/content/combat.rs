@@ -4,6 +4,7 @@
 //! data. Runtime combat reads only this catalog and the item catalog; it never
 //! reads the MMO repository or the old untyped ability book.
 
+use std::collections::BTreeMap;
 use std::fs;
 use std::path::Path;
 
@@ -156,6 +157,10 @@ pub struct EffectDef {
     pub damage: Option<Value>,
     #[serde(default)]
     pub healing: Option<Value>,
+    /// Structured stat modifiers per stack. Keys are `stat:phase`, for
+    /// example `defense:flat` or `attack_power:final_percent`.
+    #[serde(default)]
+    pub values: BTreeMap<String, i32>,
 }
 
 impl EffectDef {

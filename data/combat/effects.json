@@ -29,7 +29,10 @@
     "carrier": false,
     "trigger": null,
     "damage": null,
-    "healing": null
+    "healing": null,
+    "values": {
+      "defense:flat": -3
+    }
   },
   "torn_guard": {
     "id": "torn_guard",
@@ -61,7 +64,10 @@
     "carrier": false,
     "trigger": null,
     "damage": null,
-    "healing": null
+    "healing": null,
+    "values": {
+      "defense:flat": -10
+    }
   },
   "flow": {
     "id": "flow",
@@ -91,7 +97,10 @@
     "carrier": false,
     "trigger": null,
     "damage": null,
-    "healing": null
+    "healing": null,
+    "values": {
+      "combat_speed:flat": 30
+    }
   },
   "execution_window": {
     "id": "execution_window",
@@ -119,7 +128,8 @@
       "damage_type": "physical",
       "bonus_flat": 5
     },
-    "healing": null
+    "healing": null,
+    "values": {}
   },
   "bleed": {
     "id": "bleed",
@@ -153,7 +163,8 @@
       "damage_type": "physical",
       "amount_per_tick": 1
     },
-    "healing": null
+    "healing": null,
+    "values": {}
   },
   "deep_wound": {
     "id": "deep_wound",
@@ -179,7 +190,8 @@
     "carrier": false,
     "trigger": null,
     "damage": null,
-    "healing": null
+    "healing": null,
+    "values": {}
   },
   "shattered_defense": {
     "id": "shattered_defense",
@@ -211,7 +223,10 @@
     "carrier": false,
     "trigger": null,
     "damage": null,
-    "healing": null
+    "healing": null,
+    "values": {
+      "defense:flat": -15
+    }
   },
   "rattled": {
     "id": "rattled",
@@ -242,7 +257,10 @@
     "carrier": false,
     "trigger": null,
     "damage": null,
-    "healing": null
+    "healing": null,
+    "values": {
+      "cooldown_reduction:flat": -15
+    }
   },
   "bonk_stun": {
     "id": "bonk_stun",
@@ -273,7 +291,8 @@
     "carrier": false,
     "trigger": null,
     "damage": null,
-    "healing": null
+    "healing": null,
+    "values": {}
   },
   "blood_rush": {
     "id": "blood_rush",
@@ -301,7 +320,8 @@
       "damage_type": "physical",
       "bonus_flat": 3
     },
-    "healing": null
+    "healing": null,
+    "values": {}
   },
   "extended_reach": {
     "id": "extended_reach",
@@ -330,7 +350,8 @@
       "bonus_flat": -1,
       "condition": "adjacent target"
     },
-    "healing": null
+    "healing": null,
+    "values": {}
   },
   "impale_slow": {
     "id": "impale_slow",
@@ -362,7 +383,10 @@
     "carrier": false,
     "trigger": null,
     "damage": null,
-    "healing": null
+    "healing": null,
+    "values": {
+      "move_speed:flat": -20
+    }
   },
   "reaping_edge": {
     "id": "reaping_edge",
@@ -391,7 +415,8 @@
       "bonus_flat": 2,
       "condition": "target below 50% HP"
     },
-    "healing": null
+    "healing": null,
+    "values": {}
   },
   "harvest_heal": {
     "id": "harvest_heal",
@@ -424,7 +449,8 @@
     "damage": null,
     "healing": {
       "percent_of_final_damage": 30
-    }
+    },
+    "values": {}
   },
   "harvest_heal_empowered": {
     "id": "harvest_heal_empowered",
@@ -457,7 +483,8 @@
     "damage": null,
     "healing": {
       "percent_of_final_damage": 50
-    }
+    },
+    "values": {}
   },
   "spear_range": {
     "id": "spear_range",
@@ -486,7 +513,8 @@
       "bonus_flat": -2,
       "condition": "adjacent target"
     },
-    "healing": null
+    "healing": null,
+    "values": {}
   },
   "lunge_slow": {
     "id": "lunge_slow",
@@ -518,7 +546,10 @@
     "carrier": false,
     "trigger": null,
     "damage": null,
-    "healing": null
+    "healing": null,
+    "values": {
+      "move_speed:flat": -25
+    }
   },
   "lunge_recovery": {
     "id": "lunge_recovery",
@@ -548,7 +579,10 @@
     "carrier": false,
     "trigger": null,
     "damage": null,
-    "healing": null
+    "healing": null,
+    "values": {
+      "move_speed:flat": -20
+    }
   },
   "crystal_crack": {
     "id": "crystal_crack",
@@ -574,7 +608,8 @@
     "carrier": false,
     "trigger": null,
     "damage": null,
-    "healing": null
+    "healing": null,
+    "values": {}
   },
   "crystal_shatter": {
     "id": "crystal_shatter",
@@ -601,7 +636,8 @@
     "carrier": false,
     "trigger": null,
     "damage": null,
-    "healing": null
+    "healing": null,
+    "values": {}
   },
   "crystal_shatter_empowered": {
     "id": "crystal_shatter_empowered",
@@ -628,7 +664,8 @@
     "carrier": false,
     "trigger": null,
     "damage": null,
-    "healing": null
+    "healing": null,
+    "values": {}
   },
   "knotbound": {
     "id": "knotbound",
@@ -658,7 +695,8 @@
     "carrier": false,
     "trigger": null,
     "damage": null,
-    "healing": null
+    "healing": null,
+    "values": {}
   },
   "chilled": {
     "id": "chilled",
@@ -690,7 +728,10 @@
     "carrier": false,
     "trigger": null,
     "damage": null,
-    "healing": null
+    "healing": null,
+    "values": {
+      "move_speed:flat": -10
+    }
   },
   "ice_root": {
     "id": "ice_root",
@@ -721,7 +762,8 @@
     "carrier": false,
     "trigger": null,
     "damage": null,
-    "healing": null
+    "healing": null,
+    "values": {}
   },
   "steady_shot": {
     "id": "steady_shot",
@@ -750,7 +792,8 @@
       "bonus_flat": 3,
       "condition": "stationary for 800ms"
     },
-    "healing": null
+    "healing": null,
+    "values": {}
   },
   "aimed_slow": {
     "id": "aimed_slow",
@@ -782,7 +825,8 @@
     "carrier": false,
     "trigger": null,
     "damage": null,
-    "healing": null
+    "healing": null,
+    "values": {}
   },
   "moving_shot": {
     "id": "moving_shot",
@@ -811,7 +855,8 @@
       "bonus_flat": -2,
       "condition": "moving while firing"
     },
-    "healing": null
+    "healing": null,
+    "values": {}
   },
   "rapid": {
     "id": "rapid",
@@ -836,7 +881,8 @@
     "carrier": false,
     "trigger": null,
     "damage": null,
-    "healing": null
+    "healing": null,
+    "values": {}
   },
   "braced_shot": {
     "id": "braced_shot",
@@ -867,7 +913,8 @@
     "carrier": false,
     "trigger": null,
     "damage": null,
-    "healing": null
+    "healing": null,
+    "values": {}
   },
   "piercing_shot": {
     "id": "piercing_shot",
@@ -898,7 +945,8 @@
     "carrier": false,
     "trigger": null,
     "damage": null,
-    "healing": null
+    "healing": null,
+    "values": {}
   },
   "piercing_slow": {
     "id": "piercing_slow",
@@ -930,7 +978,8 @@
     "carrier": false,
     "trigger": null,
     "damage": null,
-    "healing": null
+    "healing": null,
+    "values": {}
   },
   "timed_block": {
     "id": "timed_block",
@@ -955,7 +1004,8 @@
     "carrier": false,
     "trigger": null,
     "damage": null,
-    "healing": null
+    "healing": null,
+    "values": {}
   },
   "counter_strike": {
     "id": "counter_strike",
@@ -980,7 +1030,8 @@
     "carrier": false,
     "trigger": null,
     "damage": null,
-    "healing": null
+    "healing": null,
+    "values": {}
   },
   "shield_bash_stun": {
     "id": "shield_bash_stun",
@@ -1010,7 +1061,8 @@
     "carrier": false,
     "trigger": null,
     "damage": null,
-    "healing": null
+    "healing": null,
+    "values": {}
   },
   "guarded_shield": {
     "id": "guarded_shield",
@@ -1040,7 +1092,8 @@
     "carrier": false,
     "trigger": null,
     "damage": null,
-    "healing": null
+    "healing": null,
+    "values": {}
   },
   "tower_wall": {
     "id": "tower_wall",
@@ -1071,7 +1124,10 @@
     "carrier": false,
     "trigger": null,
     "damage": null,
-    "healing": null
+    "healing": null,
+    "values": {
+      "defense:flat": 30
+    }
   },
   "wall_slow": {
     "id": "wall_slow",
@@ -1103,7 +1159,10 @@
     "carrier": false,
     "trigger": null,
     "damage": null,
-    "healing": null
+    "healing": null,
+    "values": {
+      "move_speed:flat": -50
+    }
   },
   "displacement_immune": {
     "id": "displacement_immune",
@@ -1128,7 +1187,8 @@
     "carrier": false,
     "trigger": null,
     "damage": null,
-    "healing": null
+    "healing": null,
+    "values": {}
   },
   "focus_attack_power": {
     "id": "focus_attack_power",
@@ -1158,7 +1218,10 @@
     "carrier": false,
     "trigger": null,
     "damage": null,
-    "healing": null
+    "healing": null,
+    "values": {
+      "attack_power:final_percent": 5
+    }
   },
   "focus_skill_power": {
     "id": "focus_skill_power",
@@ -1188,7 +1251,10 @@
     "carrier": false,
     "trigger": null,
     "damage": null,
-    "healing": null
+    "healing": null,
+    "values": {
+      "magic:percent": 5
+    }
   },
   "hunters_sight": {
     "id": "hunters_sight",
@@ -1220,7 +1286,8 @@
     "carrier": false,
     "trigger": null,
     "damage": null,
-    "healing": null
+    "healing": null,
+    "values": {}
   },
   "defiance_guard": {
     "id": "defiance_guard",
@@ -1252,7 +1319,10 @@
     "carrier": false,
     "trigger": null,
     "damage": null,
-    "healing": null
+    "healing": null,
+    "values": {
+      "defense:flat": 8
+    }
   },
   "iron_will": {
     "id": "iron_will",
@@ -1283,7 +1353,10 @@
     "carrier": false,
     "trigger": null,
     "damage": null,
-    "healing": null
+    "healing": null,
+    "values": {
+      "defense:final_percent": 5
+    }
   },
   "iron_will_cc_guard": {
     "id": "iron_will_cc_guard",
@@ -1307,7 +1380,8 @@
     "carrier": false,
     "trigger": null,
     "damage": null,
-    "healing": null
+    "healing": null,
+    "values": {}
   },
   "rejuvenation": {
     "id": "rejuvenation",
@@ -1338,7 +1412,8 @@
     "carrier": false,
     "trigger": null,
     "damage": null,
-    "healing": null
+    "healing": null,
+    "values": {}
   },
   "vanish": {
     "id": "vanish",
@@ -1362,7 +1437,8 @@
     "carrier": false,
     "trigger": null,
     "damage": null,
-    "healing": null
+    "healing": null,
+    "values": {}
   },
   "exposed": {
     "id": "exposed",
@@ -1394,7 +1470,10 @@
     "carrier": false,
     "trigger": null,
     "damage": null,
-    "healing": null
+    "healing": null,
+    "values": {
+      "defense:flat": -5
+    }
   },
   "second_wind": {
     "id": "second_wind",
@@ -1422,7 +1501,8 @@
     "damage": {
       "damage_type": "physical"
     },
-    "healing": null
+    "healing": null,
+    "values": {}
   },
   "guardian_shield": {
     "id": "guardian_shield",
@@ -1452,7 +1532,8 @@
     "carrier": false,
     "trigger": null,
     "damage": null,
-    "healing": null
+    "healing": null,
+    "values": {}
   },
   "interrupt_guard": {
     "id": "interrupt_guard",
@@ -1477,7 +1558,8 @@
     "carrier": false,
     "trigger": null,
     "damage": null,
-    "healing": null
+    "healing": null,
+    "values": {}
   },
   "haste": {
     "id": "haste",
@@ -1507,7 +1589,11 @@
     "carrier": false,
     "trigger": null,
     "damage": null,
-    "healing": null
+    "healing": null,
+    "values": {
+      "move_speed:flat": 20,
+      "combat_speed:flat": 15
+    }
   },
   "spring_strike": {
     "id": "spring_strike",
@@ -1535,7 +1621,8 @@
       "damage_type": "physical",
       "bonus_flat": 3
     },
-    "healing": null
+    "healing": null,
+    "values": {}
   },
   "leg_brace": {
     "id": "leg_brace",
@@ -1566,7 +1653,11 @@
     "carrier": false,
     "trigger": null,
     "damage": null,
-    "healing": null
+    "healing": null,
+    "values": {
+      "defense:flat": 8,
+      "move_speed:flat": -15
+    }
   },
   "roll_guard": {
     "id": "roll_guard",
@@ -1596,7 +1687,8 @@
       "bonus_percent": -30,
       "condition": "during dash"
     },
-    "healing": null
+    "healing": null,
+    "values": {}
   },
   "heel_crush": {
     "id": "heel_crush",
@@ -1628,7 +1720,8 @@
     "carrier": false,
     "trigger": null,
     "damage": null,
-    "healing": null
+    "healing": null,
+    "values": {}
   },
   "boot_charge": {
     "id": "boot_charge",
@@ -1660,7 +1753,8 @@
     "carrier": false,
     "trigger": null,
     "damage": null,
-    "healing": null
+    "healing": null,
+    "values": {}
   },
   "ashen_charge": {
     "id": "ashen_charge",
@@ -1688,7 +1782,8 @@
       "damage_type": "physical",
       "bonus_flat": 3
     },
-    "healing": null
+    "healing": null,
+    "values": {}
   },
   "brookglass_step": {
     "id": "brookglass_step",
@@ -1720,7 +1815,8 @@
     "carrier": false,
     "trigger": null,
     "damage": null,
-    "healing": null
+    "healing": null,
+    "values": {}
   },
   "embercoil_burn": {
     "id": "embercoil_burn",
@@ -1747,7 +1843,8 @@
       "damage_type": "physical",
       "amount_per_tick": 2
     },
-    "healing": null
+    "healing": null,
+    "values": {}
   },
   "mossbound_heal": {
     "id": "mossbound_heal",
@@ -1780,7 +1877,8 @@
     "damage": null,
     "healing": {
       "percent_of_max_hp": 10
-    }
+    },
+    "values": {}
   },
   "starling_wind": {
     "id": "starling_wind",
@@ -1811,7 +1909,8 @@
     "carrier": false,
     "trigger": null,
     "damage": null,
-    "healing": null
+    "healing": null,
+    "values": {}
   },
   "ironroot_bind": {
     "id": "ironroot_bind",
@@ -1843,7 +1942,10 @@
     "carrier": false,
     "trigger": null,
     "damage": null,
-    "healing": null
+    "healing": null,
+    "values": {
+      "defense:flat": -4
+    }
   },
   "gilded_moth": {
     "id": "gilded_moth",
@@ -1872,7 +1974,8 @@
     "carrier": false,
     "trigger": null,
     "damage": null,
-    "healing": null
+    "healing": null,
+    "values": {}
   },
   "hollow_moon": {
     "id": "hollow_moon",
@@ -1902,7 +2005,10 @@
     "carrier": false,
     "trigger": null,
     "damage": null,
-    "healing": null
+    "healing": null,
+    "values": {
+      "attack_power:flat": 5
+    }
   },
   "thorn_reflect": {
     "id": "thorn_reflect",
@@ -1927,7 +2033,8 @@
     "carrier": false,
     "trigger": null,
     "damage": null,
-    "healing": null
+    "healing": null,
+    "values": {}
   },
   "deepdelver": {
     "id": "deepdelver",
@@ -1951,7 +2058,8 @@
     "carrier": false,
     "trigger": null,
     "damage": null,
-    "healing": null
+    "healing": null,
+    "values": {}
   },
   "sunward_amulet_t1": {
     "id": "sunward_amulet_t1",
@@ -1976,7 +2084,8 @@
     "carrier": true,
     "trigger": "skill_cast",
     "damage": null,
-    "healing": null
+    "healing": null,
+    "values": {}
   },
   "sunward_amulet_t2": {
     "id": "sunward_amulet_t2",
@@ -2001,7 +2110,8 @@
     "carrier": true,
     "trigger": "skill_cast",
     "damage": null,
-    "healing": null
+    "healing": null,
+    "values": {}
   },
   "sunward_amulet_t3": {
     "id": "sunward_amulet_t3",
@@ -2026,7 +2136,8 @@
     "carrier": true,
     "trigger": "skill_cast",
     "damage": null,
-    "healing": null
+    "healing": null,
+    "values": {}
   },
   "sunward_amulet_t4": {
     "id": "sunward_amulet_t4",
@@ -2051,7 +2162,8 @@
     "carrier": true,
     "trigger": "skill_cast",
     "damage": null,
-    "healing": null
+    "healing": null,
+    "values": {}
   },
   "sunward_amulet_t5": {
     "id": "sunward_amulet_t5",
@@ -2076,7 +2188,8 @@
     "carrier": true,
     "trigger": "skill_cast",
     "damage": null,
-    "healing": null
+    "healing": null,
+    "values": {}
   },
   "sunward_amulet_t6": {
     "id": "sunward_amulet_t6",
@@ -2101,7 +2214,8 @@
     "carrier": true,
     "trigger": "skill_cast",
     "damage": null,
-    "healing": null
+    "healing": null,
+    "values": {}
   },
   "veilstitch_amulet_t1": {
     "id": "veilstitch_amulet_t1",
@@ -2126,7 +2240,8 @@
     "carrier": true,
     "trigger": "skill_cast",
     "damage": null,
-    "healing": null
+    "healing": null,
+    "values": {}
   },
   "veilstitch_amulet_t2": {
     "id": "veilstitch_amulet_t2",
@@ -2151,7 +2266,8 @@
     "carrier": true,
     "trigger": "skill_cast",
     "damage": null,
-    "healing": null
+    "healing": null,
+    "values": {}
   },
   "veilstitch_amulet_t3": {
     "id": "veilstitch_amulet_t3",
@@ -2176,7 +2292,8 @@
     "carrier": true,
     "trigger": "skill_cast",
     "damage": null,
-    "healing": null
+    "healing": null,
+    "values": {}
   },
   "veilstitch_amulet_t4": {
     "id": "veilstitch_amulet_t4",
@@ -2201,7 +2318,8 @@
     "carrier": true,
     "trigger": "skill_cast",
     "damage": null,
-    "healing": null
+    "healing": null,
+    "values": {}
   },
   "veilstitch_amulet_t5": {
     "id": "veilstitch_amulet_t5",
@@ -2226,7 +2344,8 @@
     "carrier": true,
     "trigger": "skill_cast",
     "damage": null,
-    "healing": null
+    "healing": null,
+    "values": {}
   },
   "veilstitch_amulet_t6": {
     "id": "veilstitch_amulet_t6",
@@ -2251,7 +2370,8 @@
     "carrier": true,
     "trigger": "skill_cast",
     "damage": null,
-    "healing": null
+    "healing": null,
+    "values": {}
   },
   "stormglass_amulet_t1": {
     "id": "stormglass_amulet_t1",
@@ -2276,7 +2396,8 @@
     "carrier": true,
     "trigger": "hit",
     "damage": null,
-    "healing": null
+    "healing": null,
+    "values": {}
   },
   "stormglass_amulet_t2": {
     "id": "stormglass_amulet_t2",
@@ -2301,7 +2422,8 @@
     "carrier": true,
     "trigger": "hit",
     "damage": null,
-    "healing": null
+    "healing": null,
+    "values": {}
   },
   "stormglass_amulet_t3": {
     "id": "stormglass_amulet_t3",
@@ -2326,7 +2448,8 @@
     "carrier": true,
     "trigger": "hit",
     "damage": null,
-    "healing": null
+    "healing": null,
+    "values": {}
   },
   "stormglass_amulet_t4": {
     "id": "stormglass_amulet_t4",
@@ -2351,7 +2474,8 @@
     "carrier": true,
     "trigger": "hit",
     "damage": null,
-    "healing": null
+    "healing": null,
+    "values": {}
   },
   "stormglass_amulet_t5": {
     "id": "stormglass_amulet_t5",
@@ -2376,7 +2500,8 @@
     "carrier": true,
     "trigger": "hit",
     "damage": null,
-    "healing": null
+    "healing": null,
+    "values": {}
   },
   "stormglass_amulet_t6": {
     "id": "stormglass_amulet_t6",
@@ -2401,7 +2526,8 @@
     "carrier": true,
     "trigger": "hit",
     "damage": null,
-    "healing": null
+    "healing": null,
+    "values": {}
   },
   "verdant_amulet_t1": {
     "id": "verdant_amulet_t1",
@@ -2426,7 +2552,8 @@
     "carrier": true,
     "trigger": "skill_cast",
     "damage": null,
-    "healing": null
+    "healing": null,
+    "values": {}
   },
   "verdant_amulet_t2": {
     "id": "verdant_amulet_t2",
@@ -2451,7 +2578,8 @@
     "carrier": true,
     "trigger": "skill_cast",
     "damage": null,
-    "healing": null
+    "healing": null,
+    "values": {}
   },
   "verdant_amulet_t3": {
     "id": "verdant_amulet_t3",
@@ -2476,7 +2604,8 @@
     "carrier": true,
     "trigger": "skill_cast",
     "damage": null,
-    "healing": null
+    "healing": null,
+    "values": {}
   },
   "verdant_amulet_t4": {
     "id": "verdant_amulet_t4",
@@ -2501,7 +2630,8 @@
     "carrier": true,
     "trigger": "skill_cast",
     "damage": null,
-    "healing": null
+    "healing": null,
+    "values": {}
   },
   "verdant_amulet_t5": {
     "id": "verdant_amulet_t5",
@@ -2526,7 +2656,8 @@
     "carrier": true,
     "trigger": "skill_cast",
     "damage": null,
-    "healing": null
+    "healing": null,
+    "values": {}
   },
   "verdant_amulet_t6": {
     "id": "verdant_amulet_t6",
@@ -2551,7 +2682,8 @@
     "carrier": true,
     "trigger": "skill_cast",
     "damage": null,
-    "healing": null
+    "healing": null,
+    "values": {}
   },
   "nullstone_amulet_t1": {
     "id": "nullstone_amulet_t1",
@@ -2576,7 +2708,8 @@
     "carrier": true,
     "trigger": "skill_cast",
     "damage": null,
-    "healing": null
+    "healing": null,
+    "values": {}
   },
   "nullstone_amulet_t2": {
     "id": "nullstone_amulet_t2",
@@ -2601,7 +2734,8 @@
     "carrier": true,
     "trigger": "skill_cast",
     "damage": null,
-    "healing": null
+    "healing": null,
+    "values": {}
   },
   "nullstone_amulet_t3": {
     "id": "nullstone_amulet_t3",
@@ -2626,7 +2760,8 @@
     "carrier": true,
     "trigger": "skill_cast",
     "damage": null,
-    "healing": null
+    "healing": null,
+    "values": {}
   },
   "nullstone_amulet_t4": {
     "id": "nullstone_amulet_t4",
@@ -2651,7 +2786,8 @@
     "carrier": true,
     "trigger": "skill_cast",
     "damage": null,
-    "healing": null
+    "healing": null,
+    "values": {}
   },
   "nullstone_amulet_t5": {
     "id": "nullstone_amulet_t5",
@@ -2676,7 +2812,8 @@
     "carrier": true,
     "trigger": "skill_cast",
     "damage": null,
-    "healing": null
+    "healing": null,
+    "values": {}
   },
   "nullstone_amulet_t6": {
     "id": "nullstone_amulet_t6",
@@ -2701,7 +2838,8 @@
     "carrier": true,
     "trigger": "skill_cast",
     "damage": null,
-    "healing": null
+    "healing": null,
+    "values": {}
   },
   "verdant_speed": {
     "id": "verdant_speed",
@@ -2732,7 +2870,8 @@
     "carrier": false,
     "trigger": null,
     "damage": null,
-    "healing": null
+    "healing": null,
+    "values": {}
   },
   "yield_boost": {
     "id": "yield_boost",
@@ -2756,7 +2895,8 @@
     "carrier": false,
     "trigger": null,
     "damage": null,
-    "healing": null
+    "healing": null,
+    "values": {}
   },
   "rend_bonus": {
     "id": "rend_bonus",
@@ -2784,7 +2924,8 @@
       "damage_type": "physical",
       "bonus_flat": 1
     },
-    "healing": null
+    "healing": null,
+    "values": {}
   },
   "poison_stack": {
     "id": "poison_stack",
@@ -2818,7 +2959,8 @@
       "damage_type": "physical",
       "amount_per_tick": 1
     },
-    "healing": null
+    "healing": null,
+    "values": {}
   },
   "measured_swing": {
     "id": "measured_swing",
@@ -2843,7 +2985,8 @@
     "carrier": false,
     "trigger": null,
     "damage": null,
-    "healing": null
+    "healing": null,
+    "values": {}
   },
   "trident_slow": {
     "id": "trident_slow",
@@ -2875,7 +3018,10 @@
     "carrier": false,
     "trigger": null,
     "damage": null,
-    "healing": null
+    "healing": null,
+    "values": {
+      "move_speed:flat": -18
+    }
   },
   "reaper_lifesteal": {
     "id": "reaper_lifesteal",
@@ -2908,7 +3054,8 @@
     "damage": null,
     "healing": {
       "percent_of_final_damage": 10
-    }
+    },
+    "values": {}
   },
   "spear_slow": {
     "id": "spear_slow",
@@ -2940,7 +3087,10 @@
     "carrier": false,
     "trigger": null,
     "damage": null,
-    "healing": null
+    "healing": null,
+    "values": {
+      "move_speed:flat": -6
+    }
   },
   "damage_weakened": {
     "id": "damage_weakened",
@@ -2971,7 +3121,10 @@
     "carrier": false,
     "trigger": null,
     "damage": null,
-    "healing": null
+    "healing": null,
+    "values": {
+      "attack_power:base_percent": -5
+    }
   },
   "curse_dot": {
     "id": "curse_dot",
@@ -3005,7 +3158,8 @@
       "damage_type": "shadow",
       "amount_per_tick": 1
     },
-    "healing": null
+    "healing": null,
+    "values": {}
   },
   "life_decay": {
     "id": "life_decay",
@@ -3031,7 +3185,10 @@
     "carrier": false,
     "trigger": null,
     "damage": null,
-    "healing": null
+    "healing": null,
+    "values": {
+      "max_hp:final_percent": -8
+    }
   },
   "burn": {
     "id": "burn",
@@ -3065,7 +3222,8 @@
       "damage_type": "fire",
       "amount_per_tick": 2
     },
-    "healing": null
+    "healing": null,
+    "values": {}
   },
   "firebrand": {
     "id": "firebrand",
@@ -3092,7 +3250,8 @@
     "damage": {
       "damage_type": "physical"
     },
-    "healing": null
+    "healing": null,
+    "values": {}
   },
   "druid_regen": {
     "id": "druid_regen",
@@ -3126,7 +3285,8 @@
     "healing": {
       "amount": 6,
       "amount_per_tick": 6
-    }
+    },
+    "values": {}
   },
   "nature_root": {
     "id": "nature_root",
@@ -3158,7 +3318,8 @@
     "carrier": false,
     "trigger": null,
     "damage": null,
-    "healing": null
+    "healing": null,
+    "values": {}
   },
   "bow_slow_stack": {
     "id": "bow_slow_stack",
@@ -3190,7 +3351,8 @@
     "carrier": false,
     "trigger": null,
     "damage": null,
-    "healing": null
+    "healing": null,
+    "values": {}
   },
   "silenced": {
     "id": "silenced",
@@ -3221,7 +3383,8 @@
     "carrier": false,
     "trigger": null,
     "damage": null,
-    "healing": null
+    "healing": null,
+    "values": {}
   },
   "disrupt": {
     "id": "disrupt",
@@ -3251,7 +3414,10 @@
     "carrier": false,
     "trigger": "skill_cast",
     "damage": null,
-    "healing": null
+    "healing": null,
+    "values": {
+      "magic:percent": -5
+    }
   },
   "recurve_rhythm": {
     "id": "recurve_rhythm",
@@ -3281,7 +3447,10 @@
     "carrier": false,
     "trigger": null,
     "damage": null,
-    "healing": null
+    "healing": null,
+    "values": {
+      "combat_speed:flat": 5
+    }
   },
   "double_damage": {
     "id": "double_damage",
@@ -3309,7 +3478,8 @@
       "damage_type": "physical",
       "multiplier": 2
     },
-    "healing": null
+    "healing": null,
+    "values": {}
   },
   "aspis_stun": {
     "id": "aspis_stun",
@@ -3340,7 +3510,8 @@
     "carrier": false,
     "trigger": null,
     "damage": null,
-    "healing": null
+    "healing": null,
+    "values": {}
   },
   "kite_guard": {
     "id": "kite_guard",
@@ -3371,7 +3542,10 @@
     "carrier": false,
     "trigger": null,
     "damage": null,
-    "healing": null
+    "healing": null,
+    "values": {
+      "defense:flat": 6
+    }
   },
   "tower_bubble": {
     "id": "tower_bubble",
@@ -3401,7 +3575,8 @@
     "carrier": false,
     "trigger": null,
     "damage": null,
-    "healing": null
+    "healing": null,
+    "values": {}
   },
   "hunters_speed": {
     "id": "hunters_speed",
@@ -3431,7 +3606,10 @@
     "carrier": false,
     "trigger": null,
     "damage": null,
-    "healing": null
+    "healing": null,
+    "values": {
+      "combat_speed:flat": 5
+    }
   },
   "stealth": {
     "id": "stealth",
@@ -3456,7 +3634,8 @@
     "carrier": false,
     "trigger": null,
     "damage": null,
-    "healing": null
+    "healing": null,
+    "values": {}
   },
   "revenge_stack": {
     "id": "revenge_stack",
@@ -3484,9 +3663,12 @@
     },
     "hidden": false,
     "carrier": false,
-    "trigger": null,
+    "trigger": "hit_taken",
     "damage": null,
-    "healing": null
+    "healing": null,
+    "values": {
+      "attack_power:flat": 2
+    }
   },
   "touch_of_nature": {
     "id": "touch_of_nature",
@@ -3518,7 +3700,8 @@
     "carrier": false,
     "trigger": null,
     "damage": null,
-    "healing": null
+    "healing": null,
+    "values": {}
   },
   "cooldown_focus": {
     "id": "cooldown_focus",
@@ -3548,7 +3731,10 @@
     "carrier": false,
     "trigger": null,
     "damage": null,
-    "healing": null
+    "healing": null,
+    "values": {
+      "cooldown_reduction:flat": 5
+    }
   },
   "lifesteal": {
     "id": "lifesteal",
@@ -3574,7 +3760,10 @@
     "carrier": false,
     "trigger": null,
     "damage": null,
-    "healing": null
+    "healing": null,
+    "values": {
+      "lifesteal:flat": 5
+    }
   },
   "small_heal": {
     "id": "small_heal",
@@ -3605,7 +3794,8 @@
     "carrier": false,
     "trigger": null,
     "damage": null,
-    "healing": null
+    "healing": null,
+    "values": {}
   },
   "small_shield": {
     "id": "small_shield",
@@ -3635,7 +3825,8 @@
     "carrier": false,
     "trigger": null,
     "damage": null,
-    "healing": null
+    "healing": null,
+    "values": {}
   },
   "absorb_heal_shield": {
     "id": "absorb_heal_shield",
@@ -3666,7 +3857,8 @@
     "carrier": false,
     "trigger": null,
     "damage": null,
-    "healing": null
+    "healing": null,
+    "values": {}
   },
   "patch_up_shield": {
     "id": "patch_up_shield",
@@ -3696,7 +3888,8 @@
     "carrier": false,
     "trigger": null,
     "damage": null,
-    "healing": null
+    "healing": null,
+    "values": {}
   },
   "bulwark_shield": {
     "id": "bulwark_shield",
@@ -3726,7 +3919,8 @@
     "carrier": false,
     "trigger": null,
     "damage": null,
-    "healing": null
+    "healing": null,
+    "values": {}
   },
   "blink_focus": {
     "id": "blink_focus",
@@ -3754,7 +3948,8 @@
       "damage_type": "physical",
       "bonus_percent": 20
     },
-    "healing": null
+    "healing": null,
+    "values": {}
   },
   "roll_immunity": {
     "id": "roll_immunity",
@@ -3780,7 +3975,8 @@
     "carrier": false,
     "trigger": null,
     "damage": null,
-    "healing": null
+    "healing": null,
+    "values": {}
   },
   "roll_strike": {
     "id": "roll_strike",
@@ -3808,7 +4004,8 @@
       "damage_type": "physical",
       "bonus_percent": 20
     },
-    "healing": null
+    "healing": null,
+    "values": {}
   },
   "regen_run": {
     "id": "regen_run",
@@ -3837,7 +4034,8 @@
     "damage": null,
     "healing": {
       "amount": 4
-    }
+    },
+    "values": {}
   },
   "ramp_run": {
     "id": "ramp_run",
@@ -3868,7 +4066,10 @@
     "carrier": false,
     "trigger": null,
     "damage": null,
-    "healing": null
+    "healing": null,
+    "values": {
+      "move_speed:flat": 5
+    }
   },
   "veilstitch_skill_speed_t1": {
     "id": "veilstitch_skill_speed_t1",
@@ -3879,7 +4080,7 @@
     "tick_interval_ms": 0,
     "period_ms": 100,
     "refresh_duration": true,
-    "max_stacks": 1,
+    "max_stacks": 3,
     "stack_scope": "per_target",
     "stack_policy": "add_stack",
     "consume_trigger": "none",
@@ -3898,7 +4099,10 @@
     "carrier": false,
     "trigger": null,
     "damage": null,
-    "healing": null
+    "healing": null,
+    "values": {
+      "combat_speed:flat": 5
+    }
   },
   "veilstitch_skill_speed_t2": {
     "id": "veilstitch_skill_speed_t2",
@@ -3909,7 +4113,7 @@
     "tick_interval_ms": 0,
     "period_ms": 100,
     "refresh_duration": true,
-    "max_stacks": 1,
+    "max_stacks": 4,
     "stack_scope": "per_target",
     "stack_policy": "add_stack",
     "consume_trigger": "none",
@@ -3928,7 +4132,10 @@
     "carrier": false,
     "trigger": null,
     "damage": null,
-    "healing": null
+    "healing": null,
+    "values": {
+      "combat_speed:flat": 5
+    }
   },
   "veilstitch_skill_speed_t3": {
     "id": "veilstitch_skill_speed_t3",
@@ -3939,7 +4146,7 @@
     "tick_interval_ms": 0,
     "period_ms": 100,
     "refresh_duration": true,
-    "max_stacks": 1,
+    "max_stacks": 5,
     "stack_scope": "per_target",
     "stack_policy": "add_stack",
     "consume_trigger": "none",
@@ -3958,7 +4165,10 @@
     "carrier": false,
     "trigger": null,
     "damage": null,
-    "healing": null
+    "healing": null,
+    "values": {
+      "combat_speed:flat": 5
+    }
   },
   "veilstitch_skill_speed_t4": {
     "id": "veilstitch_skill_speed_t4",
@@ -3969,7 +4179,7 @@
     "tick_interval_ms": 0,
     "period_ms": 100,
     "refresh_duration": true,
-    "max_stacks": 1,
+    "max_stacks": 6,
     "stack_scope": "per_target",
     "stack_policy": "add_stack",
     "consume_trigger": "none",
@@ -3988,7 +4198,10 @@
     "carrier": false,
     "trigger": null,
     "damage": null,
-    "healing": null
+    "healing": null,
+    "values": {
+      "combat_speed:flat": 5
+    }
   },
   "veilstitch_skill_speed_t5": {
     "id": "veilstitch_skill_speed_t5",
@@ -3999,7 +4212,7 @@
     "tick_interval_ms": 0,
     "period_ms": 100,
     "refresh_duration": true,
-    "max_stacks": 1,
+    "max_stacks": 7,
     "stack_scope": "per_target",
     "stack_policy": "add_stack",
     "consume_trigger": "none",
@@ -4018,7 +4231,10 @@
     "carrier": false,
     "trigger": null,
     "damage": null,
-    "healing": null
+    "healing": null,
+    "values": {
+      "combat_speed:flat": 5
+    }
   },
   "veilstitch_skill_speed_t6": {
     "id": "veilstitch_skill_speed_t6",
@@ -4029,7 +4245,7 @@
     "tick_interval_ms": 0,
     "period_ms": 100,
     "refresh_duration": true,
-    "max_stacks": 1,
+    "max_stacks": 8,
     "stack_scope": "per_target",
     "stack_policy": "add_stack",
     "consume_trigger": "none",
@@ -4048,7 +4264,10 @@
     "carrier": false,
     "trigger": null,
     "damage": null,
-    "healing": null
+    "healing": null,
+    "values": {
+      "combat_speed:flat": 5
+    }
   },
   "trained_shot": {
     "id": "trained_shot",
@@ -4078,7 +4297,10 @@
     "carrier": false,
     "trigger": null,
     "damage": null,
-    "healing": null
+    "healing": null,
+    "values": {
+      "combat_speed:flat": 5
+    }
   },
   "confident_shot": {
     "id": "confident_shot",
@@ -4108,7 +4330,10 @@
     "carrier": false,
     "trigger": null,
     "damage": null,
-    "healing": null
+    "healing": null,
+    "values": {
+      "attack_power:flat": 3
+    }
   },
   "run_away": {
     "id": "run_away",
@@ -4139,7 +4364,10 @@
     "carrier": false,
     "trigger": null,
     "damage": null,
-    "healing": null
+    "healing": null,
+    "values": {
+      "move_speed:flat": 50
+    }
   },
   "nullstone_skill_purge": {
     "id": "nullstone_skill_purge",
@@ -4163,7 +4391,8 @@
     "carrier": false,
     "trigger": null,
     "damage": null,
-    "healing": null
+    "healing": null,
+    "values": {}
   },
   "verdant_skill_speed_t1": {
     "id": "verdant_skill_speed_t1",
@@ -4174,7 +4403,7 @@
     "tick_interval_ms": 0,
     "period_ms": 100,
     "refresh_duration": true,
-    "max_stacks": 1,
+    "max_stacks": 3,
     "stack_scope": "per_target",
     "stack_policy": "add_stack",
     "consume_trigger": "none",
@@ -4194,7 +4423,10 @@
     "carrier": false,
     "trigger": null,
     "damage": null,
-    "healing": null
+    "healing": null,
+    "values": {
+      "move_speed:flat": 5
+    }
   },
   "verdant_skill_speed_t2": {
     "id": "verdant_skill_speed_t2",
@@ -4205,7 +4437,7 @@
     "tick_interval_ms": 0,
     "period_ms": 100,
     "refresh_duration": true,
-    "max_stacks": 1,
+    "max_stacks": 4,
     "stack_scope": "per_target",
     "stack_policy": "add_stack",
     "consume_trigger": "none",
@@ -4225,7 +4457,10 @@
     "carrier": false,
     "trigger": null,
     "damage": null,
-    "healing": null
+    "healing": null,
+    "values": {
+      "move_speed:flat": 5
+    }
   },
   "verdant_skill_speed_t3": {
     "id": "verdant_skill_speed_t3",
@@ -4236,7 +4471,7 @@
     "tick_interval_ms": 0,
     "period_ms": 100,
     "refresh_duration": true,
-    "max_stacks": 1,
+    "max_stacks": 5,
     "stack_scope": "per_target",
     "stack_policy": "add_stack",
     "consume_trigger": "none",
@@ -4256,7 +4491,10 @@
     "carrier": false,
     "trigger": null,
     "damage": null,
-    "healing": null
+    "healing": null,
+    "values": {
+      "move_speed:flat": 5
+    }
   },
   "verdant_skill_speed_t4": {
     "id": "verdant_skill_speed_t4",
@@ -4267,7 +4505,7 @@
     "tick_interval_ms": 0,
     "period_ms": 100,
     "refresh_duration": true,
-    "max_stacks": 1,
+    "max_stacks": 6,
     "stack_scope": "per_target",
     "stack_policy": "add_stack",
     "consume_trigger": "none",
@@ -4287,7 +4525,10 @@
     "carrier": false,
     "trigger": null,
     "damage": null,
-    "healing": null
+    "healing": null,
+    "values": {
+      "move_speed:flat": 5
+    }
   },
   "verdant_skill_speed_t5": {
     "id": "verdant_skill_speed_t5",
@@ -4298,7 +4539,7 @@
     "tick_interval_ms": 0,
     "period_ms": 100,
     "refresh_duration": true,
-    "max_stacks": 1,
+    "max_stacks": 7,
     "stack_scope": "per_target",
     "stack_policy": "add_stack",
     "consume_trigger": "none",
@@ -4318,7 +4559,10 @@
     "carrier": false,
     "trigger": null,
     "damage": null,
-    "healing": null
+    "healing": null,
+    "values": {
+      "move_speed:flat": 5
+    }
   },
   "verdant_skill_speed_t6": {
     "id": "verdant_skill_speed_t6",
@@ -4329,7 +4573,7 @@
     "tick_interval_ms": 0,
     "period_ms": 100,
     "refresh_duration": true,
-    "max_stacks": 1,
+    "max_stacks": 8,
     "stack_scope": "per_target",
     "stack_policy": "add_stack",
     "consume_trigger": "none",
@@ -4349,7 +4593,10 @@
     "carrier": false,
     "trigger": null,
     "damage": null,
-    "healing": null
+    "healing": null,
+    "values": {
+      "move_speed:flat": 5
+    }
   },
   "blood_contract": {
     "id": "blood_contract",
@@ -4374,7 +4621,8 @@
     "carrier": false,
     "trigger": null,
     "damage": null,
-    "healing": null
+    "healing": null,
+    "values": {}
   },
   "sun_seal": {
     "id": "sun_seal",
@@ -4399,7 +4647,8 @@
     "carrier": false,
     "trigger": null,
     "damage": null,
-    "healing": null
+    "healing": null,
+    "values": {}
   },
   "bone_prison": {
     "id": "bone_prison",
@@ -4427,7 +4676,8 @@
     "carrier": false,
     "trigger": null,
     "damage": null,
-    "healing": null
+    "healing": null,
+    "values": {}
   },
   "mossbound_ring": {
     "id": "mossbound_ring",
@@ -4453,7 +4703,8 @@
     "carrier": true,
     "trigger": "rest",
     "damage": null,
-    "healing": null
+    "healing": null,
+    "values": {}
   },
   "starling_ring": {
     "id": "starling_ring",
@@ -4479,6 +4730,7 @@
     "carrier": true,
     "trigger": "run",
     "damage": null,
-    "healing": null
+    "healing": null,
+    "values": {}
   }
 }

@@ -6,7 +6,7 @@
 
 use anyhow::Result;
 
-use crate::content::combat::Trigger;
+use crate::content::combat::{ConsumeTrigger, Trigger};
 use crate::events::event::{Event, Phase};
 use crate::events::{AbilityAction, AbilityEvent, CombatEvent};
 use crate::game::combat::abilities;
@@ -254,7 +254,11 @@ pub fn handle_phase(sim: &mut Sim, action: AbilityAction, key: &str) -> Result<V
                 state.id,
                 key,
             );
-            let passives = effects::trigger_effects(&sim.combat, &catalog, &hit);
+            let passives = if action.slot == 0 {
+                Vec::new()
+            } else {
+                effects::trigger_effects(&sim.combat, &catalog, &hit)
+            };
             let mut events = setup;
             events.extend(passives);
             let mut next = action.clone();
@@ -267,7 +271,18 @@ pub fn handle_phase(sim: &mut Sim, action: AbilityAction, key: &str) -> Result<V
         AbilityPhase::Resolve => Ok(plugin.resolve(&ctx)),
         AbilityPhase::AfterHit(report) => Ok(plugin.after_hit(&ctx, &report)),
         AbilityPhase::OnKill(report) => Ok(plugin.on_kill(&ctx, &report)),
-        AbilityPhase::AfterUse => Ok(plugin.after_use(&ctx)),
+        AbilityPhase::AfterUse => {
+            let mut events = plugin.after_use(&ctx);
+            if action.slot != 0 {
+                events.extend(effects::consume(
+                    &mut sim.combat,
+                    &catalog,
+                    action.actor,
+                    ConsumeTrigger::OnSkillCast,
+                ));
+            }
+            Ok(events)
+        }
     }
 }
 
@@ -278,6 +293,9 @@ pub fn interrupt(
     action_id: u64,
     _reason: impl Into<String>,
 ) -> Vec<Event> {
+    if effects::blocks_interrupt(&sim.combat, actor) {
+        return Vec::new();
+    }
     let Some(combatant) = sim.combat.actor_mut(actor) else {
         return Vec::new();
     };

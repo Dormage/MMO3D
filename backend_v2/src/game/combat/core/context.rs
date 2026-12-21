@@ -403,6 +403,19 @@ impl<'a> DamageCtx<'a> {
         effect_apply_event(self.catalog, self.source, target, effect_id, tier, stacks)
     }
 
+    /// Apply an effect to the damaged target with that target as its own
+    /// source. Reflection and reaction effects use this path.
+    pub fn apply_effect_self(&self, effect_id: &str, tier: i32, stacks: i32) -> Event {
+        effect_apply_event(
+            self.catalog,
+            self.target,
+            self.target,
+            effect_id,
+            tier,
+            stacks,
+        )
+    }
+
     pub fn heal(&self, target: i64, amount: i32) -> Event {
         Event::Combat(CombatEvent::HealRequested {
             source: self.source,

@@ -10,7 +10,7 @@ use crate::content::quests::QuestCatalog;
 use crate::events::handlers::dispatch;
 use crate::events::{CombatEvent, Engine, Event, Metrics};
 use crate::game::combat::core::{actions, effects};
-use crate::game::combat::state::action::{ActionSource, ActionState};
+use crate::game::combat::state::action::{ActionSource, ActionState, DamageSpec};
 use crate::game::combat::state::actor::Combatant;
 use crate::game::combat::state::effect::{EffectApply, EffectInstance};
 use crate::game::models::nav::Point;
@@ -341,4 +341,373 @@ fn target_request_schedules_the_basic_attack() {
     drain(&mut sim, &mut engine, 35);
     assert!(sim.combat.actor(1).unwrap().action.is_none());
     assert!(sim.combat.actor(2).unwrap().hp < 500);
+}
+
+fn apply_effect(sim: &mut Sim, source: i64, target: i64, key: &str, tier: i32, stacks: i32) -> u64 {
+    let definition = sim.catalogs.combat.effect(key).unwrap().clone();
+    let apply = EffectApply::from_definition(
+        &definition,
+        source,
+        target,
+        tier,
+        stacks,
+        crate::game::combat::core::time::duration_ticks(definition.duration_ms),
+        crate::game::combat::core::time::period_ticks(definition.period_ms),
+    );
+    run(
+        sim,
+        Event::Combat(CombatEvent::EffectApplyRequested { apply }),
+    );
+    sim.combat
+        .actor(target)
+        .unwrap()
+        .effects
+        .find_by_key(key)
+        .unwrap()
+        .id
+}
+
+fn tick(sim: &mut Sim, target: i64, instance: u64, at: u64) {
+    sim.tick = at;
+    run(
+        sim,
+        Event::Combat(CombatEvent::EffectTickDue { target, instance }),
+    );
+}
+
+fn expire(sim: &mut Sim, target: i64, instance: u64, at: u64) {
+    sim.tick = at;
+    run(
+        sim,
+        Event::Combat(CombatEvent::EffectExpireDue { target, instance }),
+    );
+}
+
+fn hit(sim: &mut Sim, source: i64, target: i64, amount: i32) {
+    run(
+        sim,
+        Event::Combat(CombatEvent::DamageRequested {
+            source,
+            target,
+            spec: DamageSpec::fixed(amount),
+        }),
+    );
+}
+
+#[test]
+fn effect_values_copy_into_instances_and_scale_by_stack() {
+    let mut sim = duel();
+    apply_effect(&mut sim, 1, 1, "life_decay", 1, 3);
+    apply_effect(&mut sim, 1, 1, "iron_will", 1, 3);
+    apply_effect(&mut sim, 1, 1, "focus_attack_power", 1, 2);
+    apply_effect(&mut sim, 1, 1, "focus_skill_power", 1, 2);
+    let hero = sim.combat.actor(1).unwrap();
+    assert_eq!(hero.max_hp(), 500 * (100 - 24) / 100);
+    assert_eq!(hero.hp, hero.max_hp());
+    assert_eq!(hero.defense(), 10 * 115 / 100);
+    assert_eq!(hero.attack_power(), 10 * 110 / 100);
+    assert_eq!(hero.magic(), 10 * 110 / 100);
+}
+
+#[test]
+fn burn_ticks_direct_damage_and_expires() {
+    let mut sim = duel();
+    let id = apply_effect(&mut sim, 1, 2, "burn", 1, 3);
+    tick(&mut sim, 2, id, 10);
+    assert_eq!(sim.combat.actor(2).unwrap().hp, 494);
+    let burn = sim
+        .combat
+        .actor(2)
+        .unwrap()
+        .effects
+        .find_by_key("burn")
+        .unwrap();
+    assert_eq!(burn.stacks, 3);
+    expire(&mut sim, 2, id, 500);
+    assert!(
+        sim.combat
+            .actor(2)
+            .unwrap()
+            .effects
+            .find_by_key("burn")
+            .is_none()
+    );
+}
+
+#[test]
+fn poison_stack_decrements_and_is_depleted() {
+    let mut sim = duel();
+    let id = apply_effect(&mut sim, 1, 2, "poison_stack", 1, 3);
+    tick(&mut sim, 2, id, 10);
+    assert_eq!(sim.combat.actor(2).unwrap().hp, 497);
+    assert_eq!(
+        sim.combat
+            .actor(2)
+            .unwrap()
+            .effects
+            .find_by_key("poison_stack")
+            .unwrap()
+            .stacks,
+        2
+    );
+    tick(&mut sim, 2, id, 20);
+    assert_eq!(sim.combat.actor(2).unwrap().hp, 495);
+    tick(&mut sim, 2, id, 30);
+    assert_eq!(sim.combat.actor(2).unwrap().hp, 494);
+    assert!(
+        sim.combat
+            .actor(2)
+            .unwrap()
+            .effects
+            .find_by_key("poison_stack")
+            .is_none()
+    );
+}
+
+#[test]
+fn touch_of_nature_heals_on_each_tick() {
+    let mut sim = duel();
+    sim.combat.actor_mut(1).unwrap().hp = 100;
+    let id = apply_effect(&mut sim, 1, 1, "touch_of_nature", 1, 3);
+    tick(&mut sim, 1, id, 10);
+    assert_eq!(sim.combat.actor(1).unwrap().hp, 115);
+    let effect = sim
+        .combat
+        .actor(1)
+        .unwrap()
+        .effects
+        .find_by_key("touch_of_nature")
+        .unwrap();
+    assert_eq!(effect.stacks, 3);
+}
+
+#[test]
+fn timed_block_reduces_the_hit_and_applies_counter_strike() {
+    let mut sim = duel();
+    sim.combat.actor_mut(1).unwrap().hp = 100;
+    let id = apply_effect(&mut sim, 1, 1, "timed_block", 2, 1);
+    hit(&mut sim, 2, 1, 100);
+    assert_eq!(sim.combat.actor(1).unwrap().hp, 71);
+    let hero = sim.combat.actor(1).unwrap();
+    assert!(hero.effects.get(id).is_none());
+    assert_eq!(hero.effects.find_by_key("counter_strike").unwrap().tier, 2);
+}
+
+#[test]
+fn bulwark_shield_heals_when_damage_depletes_it() {
+    let mut sim = duel();
+    sim.combat.actor_mut(1).unwrap().hp = 100;
+    let id = apply_effect(&mut sim, 1, 1, "bulwark_shield", 1, 20);
+    hit(&mut sim, 2, 1, 30);
+    assert_eq!(sim.combat.actor(1).unwrap().hp, 97);
+    assert!(sim.combat.actor(1).unwrap().effects.get(id).is_none());
+}
+
+#[test]
+fn revenge_stack_grows_after_a_survived_hit() {
+    let mut sim = duel();
+    sim.combat.actor_mut(1).unwrap().hp = 100;
+    apply_effect(&mut sim, 1, 1, "revenge_stack", 1, 1);
+    assert_eq!(sim.combat.actor(1).unwrap().attack_power(), 12);
+    hit(&mut sim, 2, 1, 50);
+    let hero = sim.combat.actor(1).unwrap();
+    assert_eq!(hero.hp, 55);
+    assert_eq!(hero.effects.find_by_key("revenge_stack").unwrap().stacks, 3);
+    assert_eq!(hero.attack_power(), 16);
+}
+
+#[test]
+fn lethal_hit_does_not_add_revenge_stack() {
+    let mut sim = duel();
+    sim.combat.actor_mut(1).unwrap().hp = 10;
+    apply_effect(&mut sim, 1, 1, "revenge_stack", 1, 1);
+    hit(&mut sim, 2, 1, 50);
+    let hero = sim.combat.actor(1).unwrap();
+    assert_eq!(hero.hp, 0);
+    assert_eq!(hero.effects.find_by_key("revenge_stack").unwrap().stacks, 1);
+}
+
+#[test]
+fn veilstitch_amulet_grants_speed_stacks_after_a_skill() {
+    let mut sim = duel();
+    apply_effect(&mut sim, 1, 1, "veilstitch_amulet_t2", 2, 1);
+    start(&mut sim, "guard_cut_t1", 1, 1, 0);
+    resolve(&mut sim);
+    let hero = sim.combat.actor(1).unwrap();
+    let speed = hero
+        .effects
+        .find_by_key("veilstitch_skill_speed_t2")
+        .unwrap();
+    assert_eq!(speed.stacks, 4);
+    assert_eq!(hero.combat_speed(), 120);
+}
+
+#[test]
+fn nullstone_amulet_purges_a_debuff_and_keeps_its_carrier() {
+    let mut sim = duel();
+    apply_effect(&mut sim, 1, 1, "nullstone_amulet_t1", 1, 1);
+    apply_effect(&mut sim, 2, 1, "guard_cut", 1, 1);
+    assert_eq!(sim.combat.actor(1).unwrap().defense(), 7);
+    start(&mut sim, "guard_cut_t1", 1, 1, 0);
+    resolve(&mut sim);
+    let hero = sim.combat.actor(1).unwrap();
+    assert!(hero.effects.find_by_key("guard_cut").is_none());
+    assert!(hero.effects.find_by_key("nullstone_amulet_t1").is_some());
+    assert_eq!(hero.defense(), 10);
+}
+
+#[test]
+fn disrupt_is_consumed_after_skill_use() {
+    let mut sim = duel();
+    apply_effect(&mut sim, 1, 1, "disrupt", 1, 3);
+    assert_eq!(sim.combat.actor(1).unwrap().magic(), 8);
+    start(&mut sim, "guard_cut_t1", 1, 1, 0);
+    resolve(&mut sim);
+    let hero = sim.combat.actor(1).unwrap();
+    assert_eq!(hero.effects.find_by_key("disrupt").unwrap().stacks, 2);
+    assert_eq!(hero.magic(), 9);
+}
+
+#[test]
+fn stormglass_amulet_adds_a_direct_bonus_after_a_basic_attack() {
+    let mut sim = duel();
+    apply_effect(&mut sim, 1, 1, "stormglass_amulet_t1", 1, 1);
+    start(&mut sim, "auto_attack_longsword_t1", 1, 0, 0);
+    resolve(&mut sim);
+    assert_eq!(sim.combat.actor(2).unwrap().hp, 474);
+    assert!(
+        sim.combat
+            .actor(1)
+            .unwrap()
+            .effects
+            .find_by_key("stormglass_amulet_t1")
+            .is_some()
+    );
+}
+
+#[test]
+fn ramp_run_adds_a_stack_on_each_tick() {
+    let mut sim = duel();
+    let id = apply_effect(&mut sim, 1, 1, "ramp_run", 1, 1);
+    assert_eq!(sim.combat.actor(1).unwrap().move_speed(), 105);
+    tick(&mut sim, 1, id, 5);
+    tick(&mut sim, 1, id, 10);
+    let hero = sim.combat.actor(1).unwrap();
+    assert_eq!(hero.effects.find_by_key("ramp_run").unwrap().stacks, 3);
+    assert_eq!(hero.move_speed(), 115);
+}
+
+#[test]
+fn interrupt_guard_vetoes_a_stun_and_blocks_interruption() {
+    let mut sim = duel();
+    apply_effect(&mut sim, 1, 1, "interrupt_guard", 1, 1);
+    let definition = sim.catalogs.combat.effect("bonk_stun").unwrap().clone();
+    let stun = EffectApply::from_definition(
+        &definition,
+        2,
+        1,
+        1,
+        1,
+        crate::game::combat::core::time::duration_ticks(definition.duration_ms),
+        crate::game::combat::core::time::period_ticks(definition.period_ms),
+    );
+    run(
+        &mut sim,
+        Event::Combat(CombatEvent::EffectApplyRequested { apply: stun }),
+    );
+    assert!(
+        sim.combat
+            .actor(1)
+            .unwrap()
+            .effects
+            .find_by_key("bonk_stun")
+            .is_none()
+    );
+    let action_id = actions::start(
+        &mut sim,
+        1,
+        ActionSource::Equipment { slot: 1 },
+        1,
+        "guard_cut_t1",
+        Some(2),
+    )
+    .unwrap();
+    let _ = action_id;
+    let id = sim.combat.actor(1).unwrap().action.as_ref().unwrap().id;
+    let events = actions::interrupt(&mut sim, 1, id, "stun");
+    assert!(events.is_empty());
+    assert!(
+        !sim.combat
+            .actor(1)
+            .unwrap()
+            .action
+            .as_ref()
+            .unwrap()
+            .interrupted
+    );
+}
+
+#[test]
+fn iron_will_guard_halves_a_stun_and_consumes_itself() {
+    let mut sim = duel();
+    apply_effect(&mut sim, 1, 1, "iron_will_cc_guard", 1, 1);
+    let definition = sim.catalogs.combat.effect("aspis_stun").unwrap().clone();
+    let duration = crate::game::combat::core::time::duration_ticks(definition.duration_ms);
+    let stun = EffectApply::from_definition(
+        &definition,
+        2,
+        1,
+        1,
+        1,
+        duration,
+        crate::game::combat::core::time::period_ticks(definition.period_ms),
+    );
+    run(
+        &mut sim,
+        Event::Combat(CombatEvent::EffectApplyRequested { apply: stun }),
+    );
+    let hero = sim.combat.actor(1).unwrap();
+    assert!(hero.effects.find_by_key("iron_will_cc_guard").is_none());
+    assert_eq!(
+        hero.effects.find_by_key("aspis_stun").unwrap().expires_tick,
+        duration / 2
+    );
+}
+
+#[test]
+fn displacement_immune_blocks_forced_movement() {
+    let mut sim = duel();
+    assert!(!crate::game::combat::core::effects::blocks_displacement(
+        &sim.combat,
+        1
+    ));
+    apply_effect(&mut sim, 1, 1, "displacement_immune", 1, 1);
+    assert!(crate::game::combat::core::effects::blocks_displacement(
+        &sim.combat,
+        1
+    ));
+}
+
+#[test]
+fn silenced_blocks_skill_start_but_not_a_basic_attack() {
+    let mut sim = duel();
+    apply_effect(&mut sim, 1, 1, "silenced", 1, 1);
+    let skill = actions::start(
+        &mut sim,
+        1,
+        ActionSource::Equipment { slot: 1 },
+        1,
+        "guard_cut_t1",
+        Some(2),
+    );
+    assert_eq!(skill.err(), Some("Silenced".to_string()));
+    actions::start(
+        &mut sim,
+        1,
+        ActionSource::Equipment { slot: 0 },
+        0,
+        "auto_attack_longsword_t1",
+        Some(2),
+    )
+    .unwrap();
 }

@@ -27,3 +27,5 @@ impl crate::game::combat::effects::EffectBehavior for SunwardAmulet {
         vec![ctx.heal_to(effect.target, amount)]
     }
 }
+
+pub static BEHAVIOR: SunwardAmulet = SunwardAmulet;

@@ -109,7 +109,7 @@ impl EffectApply {
             scope: definition.scope(),
             policy: definition.policy(),
             tags: definition.tags.clone(),
-            values: BTreeMap::new(),
+            values: definition.values.clone(),
             hidden: definition.hidden,
             carrier: definition.carrier,
         }

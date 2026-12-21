@@ -117,7 +117,11 @@ pub fn cleanse_self(ctx: &AbilityCtx<'_>) -> Vec<Event> {
         .effects
         .entries()
         .iter()
-        .filter(|effect| effect.scope == StackScope::PerSource || effect.has_tag("soft_debuff"))
+        .filter(|effect| {
+            !effect.carrier
+                && !effect.has_tag("passive")
+                && (effect.scope == StackScope::PerSource || effect.has_tag("soft_debuff"))
+        })
         .map(|effect| effect.id)
         .collect();
     instances

@@ -14,11 +14,7 @@ pub(super) fn handle(
     target: i64,
     spec: DamageSpec,
 ) -> Result<Vec<Event>> {
-    if sim
-        .combat
-        .actor(target)
-        .is_none_or(|actor| actor.hp <= 0)
-    {
+    if sim.combat.actor(target).is_none_or(|actor| actor.hp <= 0) {
         return Ok(Vec::new());
     }
     let origin = spec.origin.clone();
@@ -119,6 +115,7 @@ pub(super) fn handle(
     finish_action(sim, events, state, result, hit, total_hits, source, target)
 }
 
+#[allow(clippy::too_many_arguments)]
 fn finish_action(
     sim: &mut Sim,
     mut events: Vec<Event>,

@@ -16,3 +16,5 @@ impl crate::game::combat::effects::EffectBehavior for GuardCut {
         );
     }
 }
+
+pub static BEHAVIOR: GuardCut = GuardCut;
