@@ -7,7 +7,7 @@ pub mod t4;
 pub mod t5;
 pub mod t6;
 
-use crate::events::event::Event;
+use crate::events::{CombatEvent, Event};
 use crate::game::combat::abilities::attack::{self, AttackBehavior};
 use crate::game::combat::core::context::AbilityCtx;
 use crate::game::combat::state::action::HitReport;
@@ -38,8 +38,17 @@ pub fn validate(_ctx: &AbilityCtx<'_>, _tier: i32) -> Result<(), String> {
     Ok(())
 }
 
-pub fn before_resolve(_ctx: &AbilityCtx<'_>, _tier: i32) -> Result<Vec<Event>, String> {
-    Ok(Vec::new())
+pub fn before_resolve(ctx: &AbilityCtx<'_>, _tier: i32) -> Result<Vec<Event>, String> {
+    Ok(vec![
+        ctx.dash(ctx.target, 10.0),
+        Event::Combat(CombatEvent::ResolveRangeCheck {
+            actor: ctx.actor,
+            action_id: ctx.action_id,
+            target: ctx.target,
+            range: 2.0,
+            message: "Charge blocked".to_string(),
+        }),
+    ])
 }
 
 pub fn after_use(_ctx: &AbilityCtx<'_>, _tier: i32) -> Vec<Event> {

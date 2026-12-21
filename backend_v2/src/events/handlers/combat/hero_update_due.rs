@@ -7,7 +7,7 @@ use crate::game::combat::state::action::ActionSource;
 use crate::game::models::movement::MovementOwner;
 use crate::sim::state::Sim;
 
-use super::duel_end;
+use super::{cancel_requested, duel_end};
 
 const UPDATE: u64 = 5;
 const REGEN_PERIOD: u64 = 100;
@@ -271,11 +271,14 @@ pub(super) fn handle(sim: &mut Sim, id: i64) -> Result<Vec<Event>> {
             if let Some(actor) = sim.combat.actor_mut(id) {
                 actor.route = now + 40;
             }
-            events.push(Event::Movement(MovementEvent::ChaseRequested {
-                id,
-                target: target_point,
-                tick: now as i64,
-            }));
+            if sim.world.chase(id, target_point, now as i64) {
+                events.push(Event::Movement(MovementEvent::MoveStarted {
+                    id,
+                    owner: MovementOwner::CombatChase,
+                }));
+            } else {
+                events.extend(cancel_requested::cancel(sim, id));
+            }
         }
         events.push(update_due(id, now + UPDATE));
         return Ok(events);
@@ -310,11 +313,17 @@ pub(super) fn handle(sim: &mut Sim, id: i64) -> Result<Vec<Event>> {
             if let Some(actor) = sim.combat.actor_mut(id) {
                 actor.route = now + 40;
             }
-            events.push(Event::Movement(MovementEvent::ChaseRequested {
-                id,
-                target: target_point,
-                tick: now as i64,
-            }));
+            if sim.world.chase(id, target_point, now as i64) {
+                events.push(Event::Movement(MovementEvent::MoveStarted {
+                    id,
+                    owner: MovementOwner::CombatChase,
+                }));
+            } else {
+                events.extend(cancel_requested::cancel(sim, id));
+                if let Some(actor) = sim.combat.actor_mut(id) {
+                    actor.message = "No clear approach".to_string();
+                }
+            }
         }
     }
     events.push(update_due(id, now + UPDATE));

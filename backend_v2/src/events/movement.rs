@@ -18,6 +18,7 @@ event_enum! {
         ApproachRequested = "approach_requested" { id: i64, target: Point, tick: i64 },
         PushRequested = "push_requested" { id: i64, source: Point, tick: i64 },
         Relocate = "relocate" { id: i64, destination: Point },
+        DashRequested = "dash_requested" { id: i64, target: Option<Point>, metres: f64, heading: (i32, i32) },
         Despawn = "despawn" { id: i64 },
         Revive = "revive" { id: i64 },
         SpeedChanged = "speed_changed" { id: i64, percent: i32 },

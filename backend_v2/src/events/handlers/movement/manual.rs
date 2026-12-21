@@ -58,10 +58,7 @@ pub(crate) fn begin(
             if moving && let Some(start) = start {
                 let dx = destination.x - start.x;
                 let dz = destination.y - start.y;
-                combatant.heading = (
-                    dx.clamp(i32::from(i16::MIN), i32::from(i16::MAX)) as i16,
-                    dz.clamp(i32::from(i16::MIN), i32::from(i16::MAX)) as i16,
-                );
+                combatant.heading = (dx, dz);
                 combatant.has_heading = dx != 0 || dz != 0;
             }
         }

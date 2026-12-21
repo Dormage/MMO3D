@@ -442,6 +442,59 @@ impl World {
         }
     }
 
+    pub(crate) fn dash(
+        &mut self,
+        id: i64,
+        target: Option<Point>,
+        mut metres: f64,
+        heading: (i32, i32),
+    ) -> bool {
+        let Some((region, start)) = self.player(id).map(|player| {
+            (
+                player.region.clone(),
+                player.movement.position(),
+            )
+        }) else {
+            return false;
+        };
+        let mut dx = f64::from(heading.0);
+        let mut dz = f64::from(heading.1);
+        if let Some(point) = target {
+            dx = f64::from(point.x - start.x);
+            dz = f64::from(point.y - start.y);
+            metres = metres.min((dx.hypot(dz) / 1000.0 - 1.4).max(0.0));
+        }
+        let length = dx.hypot(dz);
+        if length == 0.0 || metres < 0.5 {
+            return false;
+        }
+        let goal = Point::new(
+            start.x + (dx * metres * 1000.0 / length) as i32,
+            start.y + (dz * metres * 1000.0 / length) as i32,
+            start.height,
+        );
+        let anchor = self.player(id).map(|player| player.movement.anchor());
+        let Some(anchor) = anchor else {
+            return false;
+        };
+        let destination = {
+            let Some(map) = self.maps.get(&region) else {
+                return false;
+            };
+            let cell = map.nearest(goal, 500, 700);
+            if cell < 0 {
+                return false;
+            }
+            let point = map.point(cell);
+            if !clear_segment(map, anchor, point) {
+                return false;
+            }
+            point
+        };
+        self.relocate(id, destination);
+        true
+    }
+
     pub(crate) fn revive(&mut self, id: i64) {
         let Some(region) = self.player(id).map(|player| player.region.clone()) else {
             return;

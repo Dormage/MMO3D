@@ -1,6 +1,6 @@
 use anyhow::Result;
 
-use crate::events::{CombatEvent, presentation};
+use crate::events::CombatEvent;
 use crate::events::event::{Event, Phase};
 use crate::game::combat::core::actions;
 use crate::game::combat::state::action::AbilityPhase;
@@ -43,30 +43,6 @@ pub(super) fn handle(sim: &mut Sim, actor: i64, action_id: u64) -> Result<Vec<Ev
                 return Ok(cancel(actor, action_id, state.end_tick.max(sim.tick)));
             }
         }
-    }
-    let monster = actor_ref.is_monster();
-    let species = actor_ref.species().unwrap_or_default().to_string();
-    let target = state.target.unwrap_or(0);
-    if monster {
-        presentation::push(
-            sim,
-            Some(actor),
-            "monster_impact",
-            actor,
-            target,
-            &species,
-            sim.tick as i64,
-        );
-    } else {
-        presentation::push(
-            sim,
-            Some(actor),
-            "resolve",
-            actor,
-            target,
-            &state.ability_key,
-            0,
-        );
     }
     if let Some(actor_mut) = sim.combat.actor_mut(actor)
         && let Some(action) = actor_mut.action.as_mut()

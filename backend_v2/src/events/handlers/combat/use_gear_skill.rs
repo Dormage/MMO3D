@@ -30,7 +30,7 @@ pub(super) fn handle(
     };
     if !actor_ref.has_heading {
         if let Some(actor_ref) = sim.combat.actor_mut(actor.id) {
-            actor_ref.heading = (dx, dz);
+            actor_ref.heading = (i32::from(dx), i32::from(dz));
             actor_ref.has_heading = true;
         }
     }
@@ -166,7 +166,9 @@ pub(super) fn handle(
             && close
             && chase_target
             && target_point.is_some();
-        if chase {
+        if chase && let Some(point) = target_point
+            && sim.world.chase(actor.id, point, sim.tick as i64)
+        {
             let target_id = chosen.unwrap_or(0);
             let changed = actor_ref.target != Some(target_id);
             if let Some(actor_ref) = sim.combat.actor_mut(actor.id) {
@@ -174,18 +176,16 @@ pub(super) fn handle(
                 actor_ref.inspected = None;
                 actor_ref.pending_skill = Some(slot);
                 actor_ref.manual = false;
+                actor_ref.route = sim.tick + 40;
                 if changed {
                     actor_ref.target_generation = actor_ref.target_generation.saturating_add(1);
                 }
             }
-            if let Some(point) = target_point {
-                events.push(Event::Movement(MovementEvent::ChaseRequested {
-                    id: actor.id,
-                    target: point,
-                    tick: sim.tick as i64,
-                }));
-            }
-            set_rejected(sim, conn, slot == 0);
+            events.push(Event::Movement(MovementEvent::MoveStarted {
+                id: actor.id,
+                owner: MovementOwner::CombatChase,
+            }));
+            set_rejected(sim, conn, false);
             return Ok(events);
         }
         if slot > 0 {

@@ -21,10 +21,12 @@ impl crate::game::combat::effects::EffectBehavior for SunwardAmulet {
             return Vec::new();
         };
         let amount = source.magic() * (10 + 5 * effect.tier) / 100;
-        if amount <= 0 {
-            return Vec::new();
+        let mut events = Vec::new();
+        if amount > 0 {
+            events.push(ctx.heal_to(effect.target, amount));
         }
-        vec![ctx.heal_to(effect.target, amount)]
+        events.push(ctx.accessory(effect));
+        events
     }
 }
 

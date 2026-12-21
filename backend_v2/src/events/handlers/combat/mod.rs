@@ -11,7 +11,9 @@ mod action_common;
 mod action_interrupted;
 mod action_resolved;
 mod action_started;
+mod ability_setup_finished;
 mod action_unlocked;
+mod accessory_used;
 mod actor_moved;
 mod attack_target;
 mod auto_attack_due;
@@ -45,6 +47,7 @@ mod monster_spawn;
 mod monster_summon_brood;
 mod monster_think_due;
 mod monster_update_due;
+mod resolve_range_check;
 mod target_entity;
 mod target_requested;
 mod use_gear_skill;
@@ -105,6 +108,21 @@ pub fn handle(sim: &mut Sim, event: CombatEvent) -> Result<Vec<Event>> {
             action_cancelled::handle(sim, actor, action_id)
         }
         CombatEvent::CancelRequested { actor } => cancel_requested::handle(sim, actor),
+        CombatEvent::AccessoryUsed { actor, item, tier } => {
+            accessory_used::handle(sim, actor, item, tier)
+        }
+        CombatEvent::ResolveRangeCheck {
+            actor,
+            action_id,
+            target,
+            range,
+            message,
+        } => resolve_range_check::handle(sim, actor, action_id, target, range, message),
+        CombatEvent::AbilitySetupFinished {
+            actor,
+            action_id,
+            key,
+        } => ability_setup_finished::handle(sim, actor, action_id, key),
         CombatEvent::ActionInterrupted {
             actor,
             action_id,

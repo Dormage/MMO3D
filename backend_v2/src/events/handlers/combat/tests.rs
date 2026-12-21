@@ -1764,3 +1764,60 @@ fn leaving_battle_ends_duel_cancels_and_clears_effects() {
     assert!(actor.effects.find_by_key("stealth").is_none());
     assert!(sim.combat.actor(2).unwrap().duel_start.is_none());
 }
+#[test]
+fn resolve_presentation_follows_the_accessory_trigger() {
+    let mut sim = duel();
+    sim.combat.actor_mut(1).unwrap().region = Some("town".to_string());
+    let definition = sim
+        .catalogs
+        .combat
+        .effect("sunward_amulet_t1")
+        .unwrap()
+        .clone();
+    let apply = EffectApply::from_definition(&definition, 1, 1, 1, 1, 0, 0);
+    run(
+        &mut sim,
+        Event::Combat(CombatEvent::EffectApplyRequested { apply }),
+    );
+    sim.combat.actor_mut(1).unwrap().hp = 100;
+    sim.frame_events.clear();
+    start(&mut sim, "kite_guarded_advance_t1", 1, 1, 0);
+    resolve(&mut sim);
+    let events = sim.frame_events.get("town").unwrap();
+    let kinds: Vec<&str> = events
+        .iter()
+        .filter_map(|event| event.get(0).and_then(|kind| kind.as_str()))
+        .collect();
+    let accessory = kinds.iter().position(|kind| *kind == "accessory");
+    let resolve = kinds.iter().position(|kind| *kind == "resolve");
+    assert!(accessory.is_some());
+    assert!(resolve.is_some());
+    assert!(accessory.unwrap() < resolve.unwrap());
+    assert_eq!(sim.combat.actor(1).unwrap().hp, 100 + 10 * 15 / 100);
+}
+
+#[test]
+fn blocked_charge_cancels_before_passives_and_resolve() {
+    let mut sim = duel();
+    let definition = sim
+        .catalogs
+        .combat
+        .effect("sunward_amulet_t1")
+        .unwrap()
+        .clone();
+    let apply = EffectApply::from_definition(&definition, 1, 1, 1, 1, 0, 0);
+    run(
+        &mut sim,
+        Event::Combat(CombatEvent::EffectApplyRequested { apply }),
+    );
+    sim.combat.actor_mut(1).unwrap().hp = 100;
+    sim.combat.actor_mut(2).unwrap().point = Some(Point::new(10_000, 0, 0));
+    start(&mut sim, "waraxe_blood_rush_t1", 1, 1, 0);
+    let names = resolve(&mut sim);
+    assert_eq!(sim.combat.actor(1).unwrap().message, "Charge blocked");
+    assert_eq!(sim.combat.actor(1).unwrap().hp, 100);
+    assert_eq!(sim.combat.actor(2).unwrap().hp, 500);
+    assert!(sim.combat.actor(1).unwrap().action.is_none());
+    assert!(sim.combat.actor(1).unwrap().suspended_action.is_none());
+    assert!(names.iter().any(|name| *name == "combat.resolve_range_check"));
+}

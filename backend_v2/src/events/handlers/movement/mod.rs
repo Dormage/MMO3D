@@ -11,6 +11,7 @@ mod advance;
 mod approach_requested;
 mod arrived;
 mod chase_requested;
+mod dash_requested;
 mod despawn;
 mod despawned;
 mod manual;
@@ -63,6 +64,12 @@ pub fn handle(sim: &mut Sim, event: MovementEvent) -> Result<Vec<Event>> {
             push_requested::handle(sim, id, source, tick)
         }
         MovementEvent::Relocate { id, destination } => relocate::handle(sim, id, destination),
+        MovementEvent::DashRequested {
+            id,
+            target,
+            metres,
+            heading,
+        } => dash_requested::handle(sim, id, target, metres, heading),
         MovementEvent::Despawn { id } => despawn::handle(sim, id),
         MovementEvent::Revive { id } => revive::handle(sim, id),
         MovementEvent::SpeedChanged { id, percent } => speed_changed::handle(sim, id, percent),

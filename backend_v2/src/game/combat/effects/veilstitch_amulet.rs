@@ -22,7 +22,10 @@ impl EffectBehavior for VeilstitchAmulet {
         if ctx.definition(&key).is_none() {
             return Vec::new();
         }
-        vec![ctx.apply_effect_to(ctx.source, &key, effect.tier, effect.tier + 2)]
+        vec![
+            ctx.apply_effect_to(ctx.source, &key, effect.tier, effect.tier + 2),
+            ctx.accessory(effect),
+        ]
     }
 }
 

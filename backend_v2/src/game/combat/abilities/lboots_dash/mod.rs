@@ -20,8 +20,8 @@ pub fn before_resolve(_ctx: &AbilityCtx<'_>, _tier: i32) -> Result<Vec<Event>, S
     Ok(Vec::new())
 }
 
-pub fn resolve(_ctx: &AbilityCtx<'_>, _tier: i32) -> Vec<Event> {
-    Vec::new()
+pub fn resolve(ctx: &AbilityCtx<'_>, _tier: i32) -> Vec<Event> {
+    vec![ctx.dash(None, 3.0)]
 }
 
 pub fn after_hit(_ctx: &AbilityCtx<'_>, _tier: i32, _hit: &HitReport) -> Vec<Event> {

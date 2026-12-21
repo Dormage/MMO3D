@@ -333,6 +333,34 @@ pub fn handle_phase(sim: &mut Sim, action: AbilityAction, key: &str) -> Result<V
         eprintln!("[combat] no ability plugin for {key}");
         return Ok(Vec::new());
     };
+    if matches!(phase, AbilityPhase::Resolve) {
+        let target = state.target.unwrap_or(0);
+        let species = sim
+            .combat
+            .actor(action.actor)
+            .and_then(|actor| actor.species().map(str::to_string));
+        if let Some(species) = species {
+            crate::events::presentation::push(
+                sim,
+                Some(action.actor),
+                "monster_impact",
+                action.actor,
+                target,
+                &species,
+                sim.tick as i64,
+            );
+        } else {
+            crate::events::presentation::push(
+                sim,
+                Some(action.actor),
+                "resolve",
+                action.actor,
+                target,
+                key,
+                0,
+            );
+        }
+    }
     let catalog = sim.catalogs.combat.clone();
     let ctx = AbilityCtx {
         world: &sim.combat,
@@ -365,6 +393,15 @@ pub fn handle_phase(sim: &mut Sim, action: AbilityAction, key: &str) -> Result<V
                     })]);
                 }
             };
+            if !setup.is_empty() {
+                let mut events = setup;
+                events.push(Event::Combat(CombatEvent::AbilitySetupFinished {
+                    actor: action.actor,
+                    action_id: state.id,
+                    key: key.to_string(),
+                }));
+                return Ok(events);
+            }
             let target = state.target.unwrap_or(action.actor);
             let hit = effects::TriggerHit::new(
                 Trigger::SkillCast,
@@ -458,9 +495,11 @@ pub fn interrupt(
                 }
             }
         } else if action.slot != 0 {
-            actor_ref
+            let cooldown = actor_ref
                 .cooldowns
-                .insert(action.ability_key.clone(), cooldown_end);
+                .entry(action.ability_key.clone())
+                .or_insert(0);
+            *cooldown = (*cooldown).max(cooldown_end);
         }
         actor_ref.action = None;
         actor_ref.suspended_action = None;

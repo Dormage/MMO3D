@@ -15,8 +15,8 @@ pub fn validate(_ctx: &AbilityCtx<'_>, _tier: i32) -> Result<(), String> {
     Ok(())
 }
 
-pub fn before_resolve(_ctx: &AbilityCtx<'_>, _tier: i32) -> Result<Vec<Event>, String> {
-    Ok(Vec::new())
+pub fn before_resolve(ctx: &AbilityCtx<'_>, _tier: i32) -> Result<Vec<Event>, String> {
+    Ok(vec![ctx.dash(ctx.target, 3.0)])
 }
 
 pub fn resolve(ctx: &AbilityCtx<'_>, tier: i32) -> Vec<Event> {

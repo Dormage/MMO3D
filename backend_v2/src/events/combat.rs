@@ -69,6 +69,23 @@ event_enum! {
         CancelRequested = "cancel_requested" {
             actor: i64,
         },
+        AccessoryUsed = "accessory_used" {
+            actor: i64,
+            item: String,
+            tier: i32,
+        },
+        ResolveRangeCheck = "resolve_range_check" {
+            actor: i64,
+            action_id: u64,
+            target: Option<i64>,
+            range: f64,
+            message: String,
+        },
+        AbilitySetupFinished = "ability_setup_finished" {
+            actor: i64,
+            action_id: u64,
+            key: String,
+        },
         ActionInterrupted = "action_interrupted" {
             actor: i64,
             action_id: u64,

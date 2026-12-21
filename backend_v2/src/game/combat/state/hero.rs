@@ -51,7 +51,7 @@ pub fn from_hero(
     actor.revive_at = non_negative(hero.revive);
     actor.next_regen = non_negative(hero.rest);
     actor.next_stride = non_negative(hero.next_stride);
-    actor.heading = (hero.dx as i16, hero.dz as i16);
+    actor.heading = (hero.dx, hero.dz);
     actor.has_heading = hero.has_heading;
     actor.pending_skill = (hero.pending_skill != 0).then_some(hero.pending_skill as u8);
     actor

@@ -37,7 +37,10 @@ impl EffectBehavior for NullstoneAmulet {
         let Some((_, instance)) = first else {
             return Vec::new();
         };
-        vec![ctx.remove_effect(effect.target, instance)]
+        vec![
+            ctx.remove_effect(effect.target, instance),
+            ctx.accessory(effect),
+        ]
     }
 }
 

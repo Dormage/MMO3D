@@ -73,7 +73,7 @@ pub struct Combatant {
     pub next_stride: u64,
     /// Next tick at which automatic pursuit may issue another chase.
     pub route: u64,
-    pub heading: (i16, i16),
+    pub heading: (i32, i32),
     pub has_heading: bool,
     pub pending_skill: Option<u8>,
 }

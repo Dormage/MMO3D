@@ -21,7 +21,10 @@ pub fn before_resolve(_ctx: &AbilityCtx<'_>, _tier: i32) -> Result<Vec<Event>, S
 }
 
 pub fn resolve(ctx: &AbilityCtx<'_>, tier: i32) -> Vec<Event> {
-    vec![ctx.apply_effect_self("blink_focus", tier)]
+    vec![
+        ctx.dash(None, 4.0),
+        ctx.apply_effect_self("blink_focus", tier),
+    ]
 }
 
 pub fn after_hit(_ctx: &AbilityCtx<'_>, _tier: i32, _hit: &HitReport) -> Vec<Event> {

@@ -6,11 +6,12 @@
 use crate::content::combat::{AbilityDef, CombatCatalog, EffectDef, MonsterDef};
 use crate::events::combat::CombatEvent;
 use crate::events::event::{Event, Phase};
+use crate::events::movement::MovementEvent;
 use crate::game::combat::core::geometry::in_range_of;
 use crate::game::combat::core::time::{duration_ticks, period_ticks};
 use crate::game::combat::state::action::{ActionId, ActionState, DamageOrigin, DamageSpec};
 use crate::game::combat::state::actor::Combatant;
-use crate::game::combat::state::effect::{EffectApply, EffectId, EffectRemoval};
+use crate::game::combat::state::effect::{EffectApply, EffectId, EffectInstance, EffectRemoval};
 use crate::game::combat::state::world::CombatWorld;
 
 /// A plugin can read these values and return events from the methods below.
@@ -213,6 +214,23 @@ impl<'a> AbilityCtx<'a> {
         })
     }
 
+    pub fn dash(&self, target: Option<i64>, metres: f64) -> Event {
+        let heading = self
+            .world
+            .actor(self.actor)
+            .map(|actor| actor.heading)
+            .unwrap_or((0, 1));
+        let target = target
+            .and_then(|id| self.world.actor(id))
+            .and_then(|actor| actor.point);
+        Event::Movement(MovementEvent::DashRequested {
+            id: self.actor,
+            target,
+            metres,
+            heading,
+        })
+    }
+
     pub fn schedule(&self, at: u64, phase: Phase, event: Event) -> Event {
         Event::Scheduled {
             at,
@@ -365,6 +383,14 @@ impl<'a> EffectCtx<'a> {
 
     pub fn apply_effect_to(&self, target: i64, effect_id: &str, tier: i32, stacks: i32) -> Event {
         effect_apply_event(self.catalog, self.source, target, effect_id, tier, stacks)
+    }
+
+    pub fn accessory(&self, effect: &EffectInstance) -> Event {
+        Event::Combat(crate::events::CombatEvent::AccessoryUsed {
+            actor: effect.target,
+            item: crate::game::models::combat::base_key(&effect.effect_id),
+            tier: effect.tier,
+        })
     }
 
     pub fn apply_effect_with_duration_to(
