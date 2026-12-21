@@ -28,6 +28,7 @@ mod effect_tick_due;
 mod equipment_changed;
 mod heal_applied;
 mod heal_requested;
+mod monster_aggro;
 mod monster_defense;
 mod monster_think_due;
 mod monster_update_due;
@@ -145,6 +146,7 @@ pub fn handle(sim: &mut Sim, event: CombatEvent) -> Result<Vec<Event>> {
             monster_think_due::handle(sim, actor, target)
         }
         CombatEvent::MonsterUpdateDue { actor } => monster_update_due::handle(sim, actor),
+        CombatEvent::MonsterAggro { actor, source } => monster_aggro::handle(sim, actor, source),
         CombatEvent::EquipmentChanged { actor, slot } => {
             equipment_changed::handle(sim, actor, slot)
         }

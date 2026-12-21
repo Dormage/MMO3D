@@ -128,6 +128,10 @@ event_enum! {
         MonsterUpdateDue = "monster_update_due" {
             actor: i64,
         },
+        MonsterAggro = "monster_aggro" {
+            actor: i64,
+            source: i64,
+        },
         EquipmentChanged = "equipment_changed" {
             actor: i64,
             slot: String,

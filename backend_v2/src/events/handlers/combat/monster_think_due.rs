@@ -25,17 +25,6 @@ pub(super) fn handle(sim: &mut Sim, actor: i64, target_hint: Option<i64>) -> Res
     if actor_ref.dead || actor_ref.hp <= 0 || actor_ref.action.is_some() {
         return Ok(Vec::new());
     }
-    if sim.tick < actor_ref.next_attack {
-        let at = actor_ref.next_attack;
-        return Ok(vec![Event::Scheduled {
-            at,
-            phase: Phase::Simulation,
-            event: Box::new(Event::Combat(CombatEvent::MonsterThinkDue {
-                actor,
-                target: target_hint,
-            })),
-        }]);
-    }
     let target = actor_ref.target.or(target_hint);
     if let Some(target) = target {
         if !sim.combat.hostile(actor, target) {
@@ -70,8 +59,12 @@ pub(super) fn handle(sim: &mut Sim, actor: i64, target_hint: Option<i64>) -> Res
         .and_then(monsters::get)
         .map(|behavior| behavior.think(&ctx))
         .unwrap_or_else(|| monsters::default_step(&ctx));
+    let ready = sim.tick >= actor_ref.next_attack;
     match step {
         MonsterStep::Wait | MonsterStep::Chase => Ok(retry(sim, actor, target, 40)),
+        MonsterStep::Attack { .. } | MonsterStep::Skill { .. } if !ready => {
+            Ok(retry(sim, actor, target, 40))
+        }
         MonsterStep::Attack {
             ability_key,
             target,

@@ -128,6 +128,23 @@ pub(super) fn handle(
             }
         }
     }
+    if direct
+        && result.hp_after > 0
+        && matches!(origin, DamageOrigin::Ability { .. })
+        && sim
+            .combat
+            .actor(source)
+            .is_some_and(|actor| actor.is_hero())
+        && sim
+            .combat
+            .actor(target)
+            .is_some_and(|actor| actor.is_monster())
+    {
+        events.push(Event::Combat(CombatEvent::MonsterAggro {
+            actor: target,
+            source,
+        }));
+    }
     if result.lethal {
         events.push(Event::Combat(CombatEvent::Defeated {
             actor: target,

@@ -1013,3 +1013,20 @@ fn monster_update_heals_on_the_regen_cadence() {
     );
     assert_eq!(sim.combat.actor(2).unwrap().hp, 116);
 }
+
+#[test]
+fn direct_damage_pulls_an_idle_monster_onto_its_attacker() {
+    let mut sim = sim();
+    sim.combat
+        .insert_actor(Combatant::new_hero(1, "Hero", Some(Point::new(0, 0, 0))));
+    sim.combat
+        .insert_actor(Combatant::new_hero(3, "Ally", Some(Point::new(0, 0, 0))));
+    spawn_monster(&mut sim, 2, "veyl", Point::new(1000, 0, 0));
+    sim.combat.actor_mut(2).unwrap().target = None;
+    let _ = run(&mut sim, direct_damage(1, 2, 100));
+    assert_eq!(sim.combat.actor(2).unwrap().target, Some(1));
+
+    sim.combat.actor_mut(2).unwrap().target = Some(3);
+    let _ = run(&mut sim, direct_damage(1, 2, 100));
+    assert_eq!(sim.combat.actor(2).unwrap().target, Some(3));
+}
