@@ -252,7 +252,7 @@ def effect_row(row: dict, *, carrier: bool, trigger: str | None, hidden: bool) -
         "target": row.get("target", "self"),
         "duration_ms": row.get("duration_ms", 0),
         "tick_interval_ms": row.get("tick_interval_ms", 0),
-        "period_ms": 300 if key == "curse_dot" else 50 if key == "ramp_run" else 100,
+        "period_ms": 0 if key == "disrupt" else 300 if key == "curse_dot" else 50 if key == "ramp_run" else 100,
         "refresh_duration": bool(row.get("refresh_duration", False)),
         "max_stacks": 1 if carrier else MAX_STACKS.get(key, 1),
         "stack_scope": "per_source"

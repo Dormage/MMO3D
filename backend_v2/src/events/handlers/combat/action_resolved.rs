@@ -2,7 +2,7 @@ use anyhow::Result;
 
 use crate::events::{CombatEvent, presentation};
 use crate::events::event::{Event, Phase};
-use crate::game::combat::core::{actions, geometry};
+use crate::game::combat::core::actions;
 use crate::game::combat::state::action::AbilityPhase;
 use crate::sim::state::Sim;
 
@@ -18,46 +18,29 @@ pub(super) fn handle(sim: &mut Sim, actor: i64, action_id: u64) -> Result<Vec<Ev
     let Some(actor_ref) = sim.combat.actor(actor) else {
         return Ok(Vec::new());
     };
-    if !actor_ref.is_monster()
-        && let Some(target) = state.target
-    {
-        if actor_ref.target != Some(target) {
-            return Ok(vec![Event::Combat(CombatEvent::ActionCancelled {
-                actor,
-                action_id,
-            })]);
+    if !actor_ref.is_monster() {
+        let equipped = actor_ref
+            .abilities
+            .get(&state.slot)
+            .is_some_and(|key| key == &state.ability_key);
+        if !equipped {
+            return Ok(cancel(actor, action_id, state.end_tick.max(sim.tick)));
         }
-        if !sim.combat.hostile(actor, target) {
-            return Ok(vec![Event::Combat(CombatEvent::ActionCancelled {
-                actor,
-                action_id,
-            })]);
-        }
-        if let Some(definition) = sim.catalogs.combat.ability(&state.ability_key)
-            && definition.resolve_range > 0
+        if let (Some(target), Some(definition)) = (
+            state.target,
+            sim.catalogs.combat.ability(&state.ability_key),
+        ) && definition.trigger_range > 0
         {
-            let Some(target_ref) = sim.combat.actor(target) else {
-                return Ok(vec![Event::Combat(CombatEvent::ActionCancelled {
-                    actor,
-                    action_id,
-                })]);
+            if actor_ref.target != Some(target) || !sim.combat.hostile(actor, target) {
+                return Ok(cancel(actor, action_id, state.end_tick.max(sim.tick)));
+            }
+            let range = if definition.resolve_range > 0 {
+                f64::from(definition.resolve_range)
+            } else {
+                10.0
             };
-            let Some(point) = actor_ref.point else {
-                return Ok(vec![Event::Combat(CombatEvent::ActionCancelled {
-                    actor,
-                    action_id,
-                })]);
-            };
-            if !geometry::in_range_of(
-                Some(point),
-                target_ref.point,
-                target_ref.radius,
-                f64::from(definition.resolve_range),
-            ) {
-                return Ok(vec![Event::Combat(CombatEvent::ActionCancelled {
-                    actor,
-                    action_id,
-                })]);
+            if !actions::target_in_range(sim, actor, target, range) {
+                return Ok(cancel(actor, action_id, state.end_tick.max(sim.tick)));
             }
         }
     }
@@ -91,10 +74,10 @@ pub(super) fn handle(sim: &mut Sim, actor: i64, action_id: u64) -> Result<Vec<Ev
         action.committed = true;
         action.resolved = true;
     }
-    let Some(before) = action_common::ability_event(&state, AbilityPhase::BeforeResolve) else {
-        return Ok(Vec::new());
-    };
-    let mut events = vec![before];
+    let mut events = Vec::new();
+    if let Some(before) = action_common::ability_event(&state, AbilityPhase::BeforeResolve) {
+        events.push(before);
+    }
     let end = state.end_tick.max(sim.tick);
     if let Some(cleanup) = action_common::ability_event(&state, AbilityPhase::AfterUse) {
         events.push(Event::Scheduled {
@@ -102,14 +85,25 @@ pub(super) fn handle(sim: &mut Sim, actor: i64, action_id: u64) -> Result<Vec<Ev
             phase: Phase::Cleanup,
             event: Box::new(cleanup),
         });
-        events.push(Event::Scheduled {
-            at: end,
-            phase: Phase::Unlock,
-            event: Box::new(Event::Combat(CombatEvent::ActionUnlocked {
-                actor,
-                action_id,
-            })),
-        });
     }
+    events.push(Event::Scheduled {
+        at: end,
+        phase: Phase::Unlock,
+        event: Box::new(Event::Combat(CombatEvent::ActionUnlocked {
+            actor,
+            action_id,
+        })),
+    });
     Ok(events)
+}
+
+fn cancel(actor: i64, action_id: u64, at: u64) -> Vec<Event> {
+    vec![
+        Event::Combat(CombatEvent::ActionCancelled { actor, action_id }),
+        Event::Scheduled {
+            at,
+            phase: Phase::Unlock,
+            event: Box::new(Event::Combat(CombatEvent::ActionUnlocked { actor, action_id })),
+        },
+    ]
 }

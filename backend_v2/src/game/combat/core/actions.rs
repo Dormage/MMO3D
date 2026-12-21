@@ -46,25 +46,43 @@ pub fn start(
     if actor.dead || actor.hp <= 0 {
         return Err("You are defeated".to_string());
     }
-    if actor.action.is_some() {
-        return Err("Action in progress".to_string());
+    if let Some(action) = actor.action.as_ref() {
+        if actor.is_monster() || now >= action.commit_tick {
+            return Err("Action in progress".to_string());
+        }
+        let instant = time::adjusted_ticks_for(actor, definition.cast_time_ms) == 0
+            && time::adjusted_ticks_for(actor, definition.execution_time_ms) == 0;
+        if slot == 0 || !instant {
+            return Err(String::new());
+        }
     }
     let catalog = &sim.catalogs.combat;
     if actor.controlled(catalog) {
-        return Err("You cannot act".to_string());
+        return Err(String::new());
     }
     if slot > 0 && actor.silenced(catalog) {
         return Err("Silenced".to_string());
     }
     if now < actor.gcd_until {
-        return Err("Ability is not ready".to_string());
+        return Err(if slot == 0 {
+            String::new()
+        } else {
+            "Ability is not ready".to_string()
+        });
     }
-    if actor.cooldowns.get(key).copied().unwrap_or(0) > now {
+    if slot > 0 && actor.cooldowns.get(key).copied().unwrap_or(0) > now {
         return Err("Ability is not ready".to_string());
     }
     let basic = slot == 0;
     if basic && now < actor.next_attack {
         return Err(String::new());
+    }
+    let rooted_dash = matches!(
+        crate::game::models::combat::base_key(key).as_str(),
+        "shoes_blink" | "lboots_dash" | "kite_guarded_advance" | "waraxe_blood_rush"
+    );
+    if rooted_dash && actor.rooted(catalog) {
+        return Err("Rooted".to_string());
     }
     let monster = actor
         .species()
@@ -97,17 +115,6 @@ pub fn start(
     };
     let speed = actor.combat_speed();
     let target_generation = actor.target_generation;
-    let stealth: Vec<_> = actor
-        .effects
-        .entries()
-        .iter()
-        .filter(|effect| {
-            catalog
-                .effect(&effect.effect_id)
-                .is_some_and(|definition| definition.tags.iter().any(|tag| tag == "stealth"))
-        })
-        .map(|effect| effect.id)
-        .collect();
     let mut next_casts = None;
     let mut monster_interval = None;
     let (windup, execution) = if let Some(monster) = &monster {
@@ -163,6 +170,9 @@ pub fn start(
         .combat
         .actor_mut(actor_id)
         .ok_or_else(|| "Actor is gone".to_string())?;
+    if actor.action.is_some() {
+        actor.suspended_action = actor.action.take().map(Box::new);
+    }
     actor.action = Some(state);
     if let Some((casts, active)) = next_casts {
         if let Some(memory) = actor.memory.iter_mut().find(|memory| {
@@ -194,14 +204,7 @@ pub fn start(
     if let Some(cooldown_end) = monster_cooldown {
         actor.cooldowns.insert(key.to_string(), cooldown_end);
     }
-    let mut events = Vec::new();
-    for instance in stealth {
-        events.push(Event::Combat(CombatEvent::EffectRemoved {
-            target: actor_id,
-            instance,
-            reason: EffectRemoval::Purged,
-        }));
-    }
+    let mut events = stealth_removals(sim, actor_id);
     events.push(Event::Combat(CombatEvent::ActionStarted {
         actor: actor_id,
         action_id: id,
@@ -331,10 +334,12 @@ pub fn handle_phase(sim: &mut Sim, action: AbilityAction, key: &str) -> Result<V
                         "[combat] before_resolve failed for {key} action {}: {reason}",
                         state.id
                     );
-                    return Ok(vec![Event::Combat(CombatEvent::ActionInterrupted {
+                    if let Some(actor_ref) = sim.combat.actor_mut(action.actor) {
+                        actor_ref.message = reason;
+                    }
+                    return Ok(vec![Event::Combat(CombatEvent::ActionCancelled {
                         actor: action.actor,
                         action_id: state.id,
-                        reason,
                     })]);
                 }
             };
@@ -430,7 +435,7 @@ pub fn interrupt(
                 .cooldowns
                 .insert(action.ability_key.clone(), cooldown_end);
         }
-        actor_ref.action = None;
+        actor_ref.action = actor_ref.suspended_action.take().map(|action| *action);
         actor_ref.message = "Interrupted".to_string();
     }
     crate::events::presentation::push(
@@ -454,7 +459,29 @@ pub fn interrupt(
     Vec::new()
 }
 
-/// Range check shared by actions and the hero turn. It adds the same body
+/// Events that remove the actor's stealth. Java calls `take("stealth")` as a
+/// target is selected and as a cast starts, before the action reaches the
+/// server.
+pub fn stealth_removals(sim: &Sim, actor: i64) -> Vec<Event> {
+    let Some(actor_ref) = sim.combat.actor(actor) else {
+        return Vec::new();
+    };
+    actor_ref
+        .effects
+        .entries()
+        .iter()
+        .filter(|effect| effect.effect_id == "stealth")
+        .map(|effect| {
+            Event::Combat(CombatEvent::EffectRemoved {
+                target: actor,
+                instance: effect.id,
+                reason: EffectRemoval::Purged,
+            })
+        })
+        .collect()
+}
+
+/// Range check shared by actions and the hero turn. It adds the target body
 /// radius as the old `inRange` and requires a clear line of sight.
 pub fn target_in_range(sim: &Sim, actor: i64, target: i64, range: f64) -> bool {
     let Some(actor_ref) = sim.combat.actor(actor) else {
@@ -469,17 +496,34 @@ pub fn target_in_range(sim: &Sim, actor: i64, target: i64, range: f64) -> bool {
     {
         return false;
     }
-    let radius = if actor_ref.is_monster() {
-        actor_ref.radius
-    } else {
-        target_ref.radius
-    };
-    if !geometry::in_range_of(actor_ref.point, target_ref.point, radius, range) {
+    if actor_ref.region.is_some()
+        && target_ref.region.is_some()
+        && actor_ref.region != target_ref.region
+    {
         return false;
     }
-    match (actor_ref.point, target_ref.point, actor_ref.region.as_deref()) {
-        (Some(from), Some(to), Some(region)) => sim.world.clear(region, from, to),
-        _ => true,
+    if target_ref.is_hero() && !sim.combat.hostile(actor, target) {
+        return false;
+    }
+    if !geometry::in_range_of(actor_ref.point, target_ref.point, target_ref.radius, range) {
+        return false;
+    }
+    let Some(region) = actor_ref.region.as_deref() else {
+        return true;
+    };
+    let from = sim.world.anchor(actor).or(actor_ref.point);
+    let to = if target_ref.is_hero() {
+        sim.world.anchor(target).or(target_ref.point)
+    } else {
+        target_ref.point.and_then(|point| {
+            sim.world
+                .map(region)
+                .map(|map| map.point(map.nearest(point, 750, 500)))
+        })
+    };
+    match (from, to) {
+        (Some(from), Some(to)) => sim.world.clear(region, from, to),
+        _ => false,
     }
 }
 

@@ -34,6 +34,7 @@ pub(super) fn handle(sim: &mut Sim, id: i64) -> Result<Vec<Event>> {
         actor.hp = old.hp;
         actor.dead = old.dead;
         actor.action = old.action.clone();
+        actor.suspended_action = old.suspended_action.clone();
         actor.target = old.target;
         actor.target_generation = old.target_generation;
         actor.effects = old.effects.clone();

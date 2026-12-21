@@ -41,13 +41,14 @@ pub(super) fn handle(
         return Ok(Vec::new());
     }
     if target == 0 {
-        let mut events = stop_chase(owner, actor, sim.tick);
+        let mut events = Vec::new();
         if let Some(action) = actor_ref.action.clone() {
             events.push(Event::Combat(CombatEvent::ActionCancelled {
                 actor,
                 action_id: action.id,
             }));
         }
+        events.extend(stop_chase(owner, actor, sim.tick));
         if let Some(actor_ref) = sim.combat.actor_mut(actor) {
             actor_ref.target = None;
             actor_ref.inspected = None;
@@ -56,23 +57,20 @@ pub(super) fn handle(
         }
         return Ok(events);
     }
-    if target == actor {
-        return Ok(Vec::new());
-    }
     if !common::inspectable(sim, actor, target) {
         common::message(sim, actor, "Target unavailable");
         return Ok(Vec::new());
     }
     let hostile = sim.combat.hostile(actor, target);
-    let target_is_hero = sim.combat.actor(target).is_some_and(|value| value.is_hero());
+    let target_ref = sim.combat.actor(target);
+    let target_is_hero = target_ref.is_some_and(|value| value.is_hero());
     if target_is_hero && !hostile {
-        let region = sim
-            .combat
-            .actor(actor)
-            .and_then(|value| value.region.clone())
-            .unwrap_or_default();
+        let party = actor_ref.party.is_some() && actor_ref.party == target_ref.and_then(|value| value.party);
+        let region = actor_ref.region.as_deref().unwrap_or_default();
         let open_pvp = region == "graveyard" || region == "arena";
-        let text = if open_pvp {
+        let text = if party {
+            "Party member"
+        } else if open_pvp || actor_ref.duel_start.is_some() {
             "Player unavailable during a duel"
         } else {
             "Safe zone: press J to challenge this player"
@@ -87,12 +85,17 @@ pub(super) fn handle(
     if same && !actor_ref.manual && actor_ref.pending_skill.is_none() {
         return Ok(Vec::new());
     }
-    let mut events = stop_chase(owner, actor, sim.tick);
+    let mut events = vec![Event::Movement(MovementEvent::StopRequested {
+        id: actor,
+        tick: sim.tick as i64,
+    })];
+    events.extend(actions::stealth_removals(sim, actor));
     if let Some(actor_ref) = sim.combat.actor_mut(actor) {
         actor_ref.target = Some(target);
         actor_ref.inspected = None;
         actor_ref.pending_skill = None;
         actor_ref.manual = false;
+        actor_ref.route = 0;
         if !same {
             actor_ref.target_generation = actor_ref.target_generation.saturating_add(1);
         }

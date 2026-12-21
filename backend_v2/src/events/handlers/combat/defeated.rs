@@ -28,6 +28,7 @@ pub(super) fn handle(sim: &mut Sim, actor: i64, killer: Option<i64>) -> Result<V
             dead.effects.clear();
             dead.refresh_maximum();
         }
+        dead.suspended_action = None;
         if let Some(action) = dead.action.take() {
             presentation::push(
                 sim,

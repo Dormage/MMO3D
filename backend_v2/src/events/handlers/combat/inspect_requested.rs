@@ -35,16 +35,16 @@ pub(super) fn handle(
         .snapshot(actor)
         .map(|snapshot| snapshot.owner);
     let mut events = Vec::new();
-    if owner == Some(MovementOwner::CombatChase) {
-        events.push(Event::Movement(MovementEvent::StopRequested {
-            id: actor,
-            tick: sim.tick as i64,
-        }));
-    }
     if let Some(action) = actor_ref.action.clone() {
         events.push(Event::Combat(CombatEvent::ActionCancelled {
             actor,
             action_id: action.id,
+        }));
+    }
+    if owner == Some(MovementOwner::CombatChase) {
+        events.push(Event::Movement(MovementEvent::StopRequested {
+            id: actor,
+            tick: sim.tick as i64,
         }));
     }
     if let Some(actor_ref) = sim.combat.actor_mut(actor) {

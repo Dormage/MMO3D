@@ -1,5 +1,6 @@
 use anyhow::Result;
 
+use crate::events::event::Phase;
 use crate::events::{CombatEvent, Event, TickEvent};
 use crate::game::services::session as session_service;
 use crate::ids::ConnId;
@@ -19,7 +20,11 @@ pub(super) fn handle(sim: &mut Sim, tick: u64, moving: Vec<i64>) -> Result<Vec<E
             .collect();
         session_service::save_positions(sim, ids);
     }
-    events.push(Event::Tick(TickEvent::CombatFrames { tick, moving }));
+    events.push(Event::Scheduled {
+        at: sim.tick,
+        phase: Phase::Presentation,
+        event: Box::new(Event::Tick(TickEvent::CombatFrames { tick, moving })),
+    });
     Ok(events)
 }
 

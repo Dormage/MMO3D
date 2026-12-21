@@ -41,23 +41,8 @@ pub(super) fn handle(
         .catalogs
         .combat
         .ability(&key)
-        .zip(actor_ref.point)
-        .zip(sim.combat.actor(target).and_then(|value| value.point))
-        .is_some_and(|((ability, from), to)| {
-            if !geometry::in_range_of(
-                Some(from),
-                Some(to),
-                sim.combat
-                    .actor(target)
-                    .map_or(0.0, |value| value.radius),
-                f64::from(ability.trigger_range),
-            ) {
-                return false;
-            }
-            actor_ref
-                .region
-                .as_deref()
-                .is_none_or(|region| sim.world.clear(region, from, to))
+        .is_some_and(|ability| {
+            actions::target_in_range(sim, actor, target, f64::from(ability.trigger_range))
         });
     let mut events = Vec::new();
     if in_range {

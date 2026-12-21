@@ -1,7 +1,7 @@
 use anyhow::Result;
 
 use crate::events::{Event, MovementEvent};
-use crate::game::combat::core::{actions, geometry};
+use crate::game::combat::core::{actions, geometry, time};
 use crate::game::combat::state::action::ActionSource;
 use crate::game::models::movement::MovementOwner;
 use crate::ids::ConnId;
@@ -60,10 +60,64 @@ pub(super) fn handle(
         set_rejected(sim, conn, true);
         return Ok(Vec::new());
     };
+    if actor_ref.controlled(&sim.catalogs.combat) {
+        set_rejected(sim, conn, true);
+        return Ok(Vec::new());
+    }
+    if slot > 0 && actor_ref.silenced(&sim.catalogs.combat) {
+        common::message(sim, actor.id, "Silenced");
+        set_rejected(sim, conn, true);
+        return Ok(Vec::new());
+    }
+    if actor_ref
+        .action
+        .as_ref()
+        .is_some_and(|action| sim.tick >= action.commit_tick)
+    {
+        common::message(sim, actor.id, "Action in progress");
+        set_rejected(sim, conn, true);
+        return Ok(Vec::new());
+    }
+    if actor_ref.action.is_some() {
+        let instant = slot > 0
+            && time::adjusted_ticks_for(&actor_ref, ability.cast_time_ms) == 0
+            && time::adjusted_ticks_for(&actor_ref, ability.execution_time_ms) == 0;
+        if !instant {
+            set_rejected(sim, conn, true);
+            return Ok(Vec::new());
+        }
+    }
+    if sim.tick < actor_ref.gcd_until {
+        if slot > 0 {
+            common::message(sim, actor.id, "Ability is not ready");
+        }
+        set_rejected(sim, conn, true);
+        return Ok(Vec::new());
+    }
+    if slot > 0
+        && actor_ref.cooldowns.get(&key).copied().unwrap_or(0) > sim.tick
+    {
+        common::message(sim, actor.id, "Ability is not ready");
+        set_rejected(sim, conn, true);
+        return Ok(Vec::new());
+    }
+    if slot == 0 && sim.tick < actor_ref.next_attack {
+        set_rejected(sim, conn, true);
+        return Ok(Vec::new());
+    }
+    let rooted_dash = matches!(
+        crate::game::models::combat::base_key(&key).as_str(),
+        "shoes_blink" | "lboots_dash" | "kite_guarded_advance" | "waraxe_blood_rush"
+    );
+    if rooted_dash && actor_ref.rooted(&sim.catalogs.combat) {
+        common::message(sim, actor.id, "Rooted");
+        set_rejected(sim, conn, true);
+        return Ok(Vec::new());
+    }
     let expected = actor_ref.inspected.or(actor_ref.target);
-    if let Some(intended) = target.filter(|value| *value != 0) {
+    if let Some(intended) = target {
         let intended = common::wire_actor(intended);
-        if Some(intended) != expected {
+        if intended == 0 || Some(intended) != expected {
             common::message(sim, actor.id, "Target changed. Select again.");
             set_rejected(sim, conn, true);
             return Ok(Vec::new());
@@ -80,34 +134,29 @@ pub(super) fn handle(
     let target_point = chosen
         .and_then(|target| sim.combat.actor(target))
         .and_then(|target| target.point);
-    let target_radius = chosen
-        .and_then(|target| sim.combat.actor(target))
-        .map_or(0.0, |target| target.radius);
     let close = actor_ref
         .point
         .zip(target_point)
         .is_some_and(|(from, to)| geometry::distance(from, to) <= 30.0);
     let in_range = targeted
-        && chosen.is_some()
-        && actor_ref.point.zip(target_point).is_some_and(|(from, to)| {
-            if !geometry::in_range_of(
-                Some(from),
-                Some(to),
-                target_radius,
+        && chosen.is_some_and(|target| {
+            actions::target_in_range(
+                sim,
+                actor.id,
+                target,
                 f64::from(ability.trigger_range),
-            ) {
-                return false;
-            }
-            actor_ref
-                .region
-                .as_deref()
-                .is_none_or(|region| sim.world.clear(region, from, to))
+            )
         });
     let mut events = Vec::new();
     if targeted && !in_range {
+        let chase_target = chosen.is_some_and(|target| {
+            common::inspectable(sim, actor.id, target)
+                && sim.combat.hostile(actor.id, target)
+        });
         let chase = slot > 0
             && !actor_ref.rooted(&sim.catalogs.combat)
             && close
+            && chase_target
             && target_point.is_some();
         if chase {
             let target_id = chosen.unwrap_or(0);

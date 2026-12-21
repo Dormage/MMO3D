@@ -100,6 +100,7 @@ pub fn apply(
     if definition.carrier {
         incoming.period_ticks = 0;
     }
+    incoming.wire_source = world.wire_source(incoming.source);
     let mut next_id = world.alloc_effect_id();
     let outcome = world
         .actor_mut(target)?

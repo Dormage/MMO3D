@@ -27,6 +27,9 @@ pub struct EffectInstance {
     pub id: EffectId,
     pub effect_id: String,
     pub source: i64,
+    /// Source id as the Java wire stores it: heroes positive, monsters
+    /// negative. Mechanics keep the absolute actor id in `source`.
+    pub wire_source: i64,
     pub target: i64,
     pub tier: i32,
     /// Remaining stacks. A shield uses this as its remaining absorb amount.
@@ -68,6 +71,7 @@ impl EffectInstance {
 pub struct EffectApply {
     pub effect_id: String,
     pub source: i64,
+    pub wire_source: i64,
     pub target: i64,
     pub tier: i32,
     pub stacks: i32,
@@ -99,6 +103,7 @@ impl EffectApply {
         Self {
             effect_id: definition.id.clone(),
             source,
+            wire_source: 0,
             target,
             tier,
             stacks: stacks.max(1),
@@ -133,6 +138,7 @@ impl EffectApply {
         Self {
             effect_id: effect_id.into(),
             source,
+            wire_source: 0,
             target,
             tier,
             stacks: stacks.max(1),
@@ -336,6 +342,7 @@ impl EffectSet {
                 effect.stacks = effect.stacks.saturating_add(incoming.stacks).min(cap);
             }
             effect.source = incoming.source;
+            effect.wire_source = incoming.wire_source;
             effect.tier = effect.tier.max(incoming.tier);
             if effect.next_tick == 0 && incoming.period_ticks > 0 {
                 effect.next_tick = now + incoming.period_ticks;
@@ -365,6 +372,7 @@ impl EffectSet {
             id,
             effect_id: incoming.effect_id,
             source: incoming.source,
+            wire_source: incoming.wire_source,
             target: incoming.target,
             tier: incoming.tier,
             stacks: incoming.stacks.max(1),
@@ -415,6 +423,7 @@ mod tests {
         EffectApply {
             effect_id: id.to_string(),
             source,
+            wire_source: source,
             target: 2,
             tier: 1,
             stacks,

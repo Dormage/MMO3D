@@ -7,10 +7,12 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use serde_json::Value;
 
+use crate::content::combat::MonsterDef;
+use crate::game::combat::state::actor::Combatant;
+use crate::game::combat::state::effect::EffectInstance;
+use crate::game::combat::state::monster::MonsterMemory;
 use crate::game::models::combat::{CastView, EffectView, Frame, Status, Windup};
 use crate::sim::state::Sim;
-
-use super::state::monster::MonsterMemory;
 
 pub fn build(sim: &mut Sim, region: &str, viewer: i64, events: Vec<Value>) -> Frame {
     let now = sim.tick as i64;
@@ -33,27 +35,30 @@ pub fn build(sim: &mut Sim, region: &str, viewer: i64, events: Vec<Value>) -> Fr
                     max: actor.max_hp(),
                     target: wire_target(sim, actor.target),
                     name: Some(actor.name.clone()),
-                    effects: effect_views(sim, actor),
-                    cast: actor.action.as_ref().map(|action| CastView {
-                        slot: action.slot as usize,
-                        key: action.ability_key.clone(),
-                        victim: wire_target(sim, action.target),
-                        start: action.started_tick as i64,
-                        end: action.end_tick as i64,
+                    effects: effect_views(sim, actor, viewer, region),
+                    cast: actor.action.as_ref().filter(|action| !action.resolved).map(|action| {
+                        CastView {
+                            slot: action.slot as usize,
+                            key: action.ability_key.clone(),
+                            victim: wire_target(sim, action.target),
+                            start: action.started_tick as i64,
+                            end: action.end_tick as i64,
+                        }
                     }),
                     windup: None,
                     hostile: Some(hostile),
                 },
             );
-        } else {
+        } else if include_monster(sim, actor, viewer, now) {
             let windup = actor
                 .action
                 .as_ref()
-                .filter(|_| now < actor.action.as_ref().map_or(0, |a| a.commit_tick) as i64)
+                .filter(|action| !action.resolved && now < action.commit_tick as i64)
                 .map(|action| {
-                    let reach = actor
+                    let definition = actor
                         .species()
-                        .and_then(|species| sim.catalogs.combat.monster(species))
+                        .and_then(|species| sim.catalogs.combat.monster(species));
+                    let reach = definition
                         .map(|definition| {
                             if actor.nova_active() {
                                 f64::from(definition.nova_radius)
@@ -64,8 +69,13 @@ pub fn build(sim: &mut Sim, region: &str, viewer: i64, events: Vec<Value>) -> Fr
                         .unwrap_or(0.0)
                         + actor.radius;
                     Windup {
-                        key: action.ability_key.clone(),
-                        victim: wire_target(sim, action.target),
+                        key: monster_cast_key(
+                            actor.species().unwrap_or_default(),
+                            &action.ability_key,
+                            actor.nova_active(),
+                            definition,
+                        ),
+                        victim: action.target.unwrap_or(0),
                         start: action.started_tick as i64,
                         end: action.commit_tick as i64,
                         reach,
@@ -77,15 +87,18 @@ pub fn build(sim: &mut Sim, region: &str, viewer: i64, events: Vec<Value>) -> Fr
                 Status {
                     hp: actor.hp,
                     max: actor.max_hp(),
-                    target: wire_target(sim, actor.target),
+                    target: actor.target.unwrap_or(0),
                     name: None,
-                    effects: effect_views(sim, actor),
+                    effects: effect_views(sim, actor, viewer, region),
                     cast: None,
                     windup,
                     hostile: None,
                 },
             );
         }
+    }
+    if let Some(actor) = sim.combat.actor_mut(viewer) {
+        actor.foes.retain(|_, until| *until > sim.tick);
     }
     let Some(mut view) = sim.combat.actor(viewer).cloned() else {
         return Frame::empty();
@@ -109,7 +122,8 @@ pub fn build(sim: &mut Sim, region: &str, viewer: i64, events: Vec<Value>) -> Fr
     view.foes.retain(|_, until| *until > now_u);
     let opponent_name = view
         .opponent
-        .and_then(|id| sim.combat.actor(id.unsigned_abs() as i64))
+        .and_then(|id| sim.combat.actor(id))
+        .filter(|actor| actor.is_hero() && actor.region.as_deref() == Some(region))
         .map(|actor| actor.name.clone())
         .unwrap_or_default();
     let cooldowns = view
@@ -128,11 +142,11 @@ pub fn build(sim: &mut Sim, region: &str, viewer: i64, events: Vec<Value>) -> Fr
     } else {
         1
     };
-    let message = std::mem::take(&mut view.message);
-    if let Some(actor) = sim.combat.actor_mut(viewer) {
-        actor.message = message.clone();
-        actor.message.clear();
-    }
+    let message = sim
+        .combat
+        .actor_mut(viewer)
+        .map(|actor| std::mem::take(&mut actor.message))
+        .unwrap_or_default();
     let pvp = region == "graveyard" || region == "arena";
     Frame {
         tick: now,
@@ -154,6 +168,58 @@ pub fn build(sim: &mut Sim, region: &str, viewer: i64, events: Vec<Value>) -> Fr
     }
 }
 
+fn include_monster(sim: &Sim, actor: &Combatant, viewer: i64, now: i64) -> bool {
+    if actor.dead || actor.hp <= 0 {
+        return false;
+    }
+    let definition = actor
+        .species()
+        .and_then(|species| sim.catalogs.combat.monster(species));
+    let has_basic = definition.is_some_and(|definition| !definition.basic.is_empty());
+    let impact = actor
+        .action
+        .as_ref()
+        .is_some_and(|action| !action.resolved && now < action.commit_tick as i64);
+    let damaged = actor.hp != actor.original_max_hp;
+    let effects = actor
+        .effects
+        .entries()
+        .iter()
+        .any(|effect| !effect.carrier && effect.effect_id != "disrupt");
+    let sourced = actor
+        .effects
+        .entries()
+        .iter()
+        .any(|effect| !effect.carrier && per_source(&effect.effect_id));
+    let viewer_disrupt = actor
+        .effects
+        .entries()
+        .iter()
+        .any(|effect| effect.effect_id == "disrupt" && effect.source == viewer);
+    has_basic || impact || damaged || effects || sourced || viewer_disrupt
+}
+
+fn monster_cast_key(
+    species: &str,
+    action: &str,
+    nova: bool,
+    definition: Option<&MonsterDef>,
+) -> String {
+    if !nova {
+        return action.to_string();
+    }
+    let key = match species {
+        "eclipse_seraph" => "crown_of_totality",
+        "ossivar" => "bone_cathedral",
+        "prismarch" => "faultline_crown",
+        "rimefang" => "winters_maw",
+        "azure_dragon" => "tempest_break",
+        _ if definition.is_some_and(|definition| definition.collector) => "shared_tithe",
+        _ => "eclipse_nova",
+    };
+    key.to_string()
+}
+
 fn wire_target(sim: &Sim, target: Option<i64>) -> i64 {
     let Some(target) = target else {
         return 0;
@@ -165,42 +231,107 @@ fn wire_target(sim: &Sim, target: Option<i64>) -> i64 {
     }
 }
 
-fn effect_views(sim: &Sim, actor: &super::state::actor::Combatant) -> BTreeMap<String, EffectView> {
+fn effect_source(sim: &Sim, instance: &EffectInstance) -> i64 {
+    if instance.wire_source != 0 {
+        instance.wire_source
+    } else {
+        sim.combat.wire_source(instance.source)
+    }
+}
+
+fn per_source(key: &str) -> bool {
+    matches!(
+        key,
+        "curse_dot"
+            | "bleed"
+            | "burn"
+            | "poison_stack"
+            | "rattled"
+            | "guard_cut"
+            | "torn_guard"
+            | "shattered_defense"
+            | "life_decay"
+    )
+}
+
+fn effect_views(
+    sim: &Sim,
+    actor: &Combatant,
+    viewer: i64,
+    region: &str,
+) -> BTreeMap<String, EffectView> {
     let mut result: BTreeMap<String, EffectView> = BTreeMap::new();
+    let mut disruption: BTreeMap<i64, EffectView> = BTreeMap::new();
     for instance in actor.effects.entries() {
-        if instance.carrier || (instance.hidden && !instance.has_tag("debuff")) {
+        if instance.carrier {
             continue;
         }
-        let view = result.entry(instance.effect_id.clone()).or_default();
-        view.count = view.count.saturating_add(instance.stacks);
-        view.tier = view.tier.max(instance.tier);
-        view.source = instance.source;
-        view.absorbed = view.absorbed.saturating_add(instance.absorbed);
-        view.end = view.end.max(instance.expires_tick as i64);
-        if instance.next_tick != 0
-            && (view.next == 0 || (instance.next_tick as i64) < view.next)
-        {
-            view.next = instance.next_tick as i64;
+        if instance.effect_id == "disrupt" {
+            let view = disruption.entry(instance.wire_source).or_default();
+            view.count = view.count.saturating_add(instance.stacks);
+            view.tier = view.tier.max(instance.tier);
+            view.end = view.end.max(instance.expires_tick as i64);
+            view.source = instance.wire_source;
+            continue;
+        }
+        if per_source(&instance.effect_id) {
+            let view = result.entry(instance.effect_id.clone()).or_default();
+            view.count = view.count.saturating_add(instance.stacks);
+            view.tier = view.tier.max(instance.tier);
+            view.end = view.end.max(instance.expires_tick as i64);
+        } else {
+            result.insert(
+                instance.effect_id.clone(),
+                EffectView {
+                    count: instance.stacks,
+                    tier: instance.tier,
+                    source: effect_source(sim, instance),
+                    absorbed: instance.absorbed,
+                    end: instance.expires_tick as i64,
+                    next: instance.next_tick as i64,
+                },
+            );
         }
     }
-    if let Some(MemoryWard { collector, owner, end_tick, seals }) =
-        actor.memory.iter().find_map(|memory| match memory {
-            MonsterMemory::Ward {
-                owner,
-                end_tick,
-                seals,
-            } => Some(MemoryWard {
-                collector: actor
-                    .species()
-                    .and_then(|species| sim.catalogs.combat.monster(species))
-                    .is_some_and(|definition| definition.collector),
-                owner: *owner,
-                end_tick: *end_tick,
-                seals: *seals,
-            }),
-            _ => None,
-        })
-    {
+    if !disruption.is_empty() {
+        let visible_to_all = actor.id == viewer || region == "arena";
+        if visible_to_all && disruption.len() == 1 {
+            if let Some(view) = disruption.into_values().next() {
+                result.insert("disrupt".to_string(), view);
+            }
+        } else if actor.id == viewer {
+            let mut marks = EffectView::default();
+            for view in disruption.values() {
+                marks.count = marks.count.saturating_add(view.count);
+                marks.tier = marks.tier.max(view.tier);
+                marks.end = marks.end.max(view.end);
+            }
+            result.insert("disrupt".to_string(), marks);
+        } else if let Some(view) = disruption.remove(&viewer) {
+            result.insert("disrupt".to_string(), view);
+        }
+    }
+    if let Some(MemoryWard {
+        collector,
+        owner,
+        end_tick,
+        seals,
+    }) = actor.memory.iter().find_map(|memory| match memory {
+        MonsterMemory::Ward {
+            owner,
+            end_tick,
+            seals,
+        } => Some(MemoryWard {
+            collector: actor
+                .species()
+                .and_then(|species| sim.catalogs.combat.monster(species))
+                .is_some_and(|definition| definition.collector),
+            owner: *owner,
+            end_tick: *end_tick,
+            seals: *seals,
+        }),
+        _ => None,
+    }) {
         if owner != 0 {
             let key = if collector {
                 "blood_contract"
@@ -210,7 +341,7 @@ fn effect_views(sim: &Sim, actor: &super::state::actor::Combatant) -> BTreeMap<S
             result.insert(
                 key.to_string(),
                 EffectView {
-                    count: (3 - seals).max(0),
+                    count: 3 - seals,
                     source: owner,
                     end: end_tick as i64,
                     ..Default::default()

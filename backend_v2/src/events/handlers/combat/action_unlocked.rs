@@ -11,7 +11,7 @@ pub(super) fn handle(sim: &mut Sim, actor: i64, action_id: u64) -> Result<Vec<Ev
             .as_ref()
             .is_some_and(|action| action.id == action_id)
     {
-        actor.action = None;
+        actor.action = actor.suspended_action.take().map(|action| *action);
     }
     let next = if sim
         .combat

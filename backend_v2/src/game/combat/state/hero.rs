@@ -44,6 +44,7 @@ pub fn from_hero(
     actor.target = wire_target(hero.target);
     actor.inspected = wire_target(hero.inspected);
     actor.opponent = (hero.opponent != 0).then_some(hero.opponent);
+    actor.party = hero.party;
     actor.invited = hero.invited;
     actor.expires = non_negative(hero.expires);
     actor.duel_start = hero.duel_start;

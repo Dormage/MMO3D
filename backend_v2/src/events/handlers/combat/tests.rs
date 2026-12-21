@@ -167,6 +167,11 @@ fn start_monster_action(
 }
 
 fn start(sim: &mut Sim, key: &str, tier: i32, slot: u8, end_tick: u64) {
+    sim.combat
+        .actor_mut(1)
+        .unwrap()
+        .abilities
+        .insert(slot, key.to_string());
     let mut action = ActionState::new(
         1,
         1,
@@ -320,6 +325,11 @@ fn effect_instance_is_registered_for_future_ticks() {
 #[test]
 fn action_start_commits_and_resolves_on_its_ticks() {
     let mut sim = duel();
+    sim.combat
+        .actor_mut(1)
+        .unwrap()
+        .abilities
+        .insert(0, "auto_attack_longsword_t1".to_string());
     let events = actions::start(
         &mut sim,
         1,
@@ -1295,4 +1305,132 @@ fn dead_monster_is_removed_from_the_world() {
         Event::Combat(CombatEvent::MonsterRemove { actor: 2 }),
     );
     assert!(sim.combat.actor(2).is_none());
+}
+
+#[test]
+fn frame_sources_are_signed_and_per_source_effects_are_merged() {
+    let mut sim = sim();
+    sim.combat
+        .insert_actor(Combatant::new_hero(1, "Hero", Some(Point::new(0, 0, 0))));
+    sim.combat.actor_mut(1).unwrap().region = Some("town".to_string());
+    for id in [2, 3] {
+        let definition = sim.catalogs.combat.monster("bee").unwrap().clone();
+        let mut monster =
+            Combatant::from_monster(id, &definition, Some(Point::new(1000, 0, 0)));
+        monster.region = Some("town".to_string());
+        sim.combat.insert_actor(monster);
+    }
+    let silenced = sim.catalogs.combat.effect("silenced").unwrap().clone();
+    let apply = EffectApply::from_definition(&silenced, 2, 1, 1, 1, 0, 0);
+    effects::apply(&mut sim.combat, &sim.catalogs.combat, sim.tick, apply).unwrap();
+    let bleed = sim.catalogs.combat.effect("bleed").unwrap().clone();
+    for source in [2, 3] {
+        let apply = EffectApply::from_definition(&bleed, source, 1, 1, 1, 0, 0);
+        effects::apply(&mut sim.combat, &sim.catalogs.combat, sim.tick, apply).unwrap();
+    }
+    let frame = crate::game::combat::frame::build(&mut sim, "town", 1, Vec::new());
+    let status = frame.heroes.get(&1).unwrap();
+    assert_eq!(status.effects.get("silenced").unwrap().source, -2);
+    let merged = status.effects.get("bleed").unwrap();
+    assert_eq!(merged.count, 2);
+    assert_eq!(merged.source, 0);
+    assert_eq!(merged.next, 0);
+    assert_eq!(merged.absorbed, 0);
+}
+
+#[test]
+fn frame_shows_disrupt_marks_by_viewer_rules() {
+    let mut sim = sim();
+    sim.combat
+        .insert_actor(Combatant::new_hero(1, "Hero", Some(Point::new(0, 0, 0))));
+    sim.combat.actor_mut(1).unwrap().region = Some("town".to_string());
+    for id in [2, 3] {
+        let definition = sim.catalogs.combat.monster("bee").unwrap().clone();
+        let mut monster =
+            Combatant::from_monster(id, &definition, Some(Point::new(1000, 0, 0)));
+        monster.region = Some("town".to_string());
+        sim.combat.insert_actor(monster);
+    }
+    let disrupt = sim.catalogs.combat.effect("disrupt").unwrap().clone();
+    let apply = EffectApply::from_definition(&disrupt, 2, 1, 1, 1, 0, 0);
+    effects::apply(&mut sim.combat, &sim.catalogs.combat, sim.tick, apply).unwrap();
+    let frame = crate::game::combat::frame::build(&mut sim, "town", 1, Vec::new());
+    let mark = frame.heroes.get(&1).unwrap().effects.get("disrupt").unwrap();
+    assert_eq!(mark.source, -2);
+    assert_eq!(mark.count, 1);
+    assert_eq!(mark.next, 0);
+    let apply = EffectApply::from_definition(&disrupt, 3, 1, 1, 1, 0, 0);
+    effects::apply(&mut sim.combat, &sim.catalogs.combat, sim.tick, apply).unwrap();
+    let frame = crate::game::combat::frame::build(&mut sim, "town", 1, Vec::new());
+    let mark = frame.heroes.get(&1).unwrap().effects.get("disrupt").unwrap();
+    assert_eq!(mark.source, 0);
+    assert_eq!(mark.count, 2);
+}
+
+#[test]
+fn frame_omits_untouched_monsters_without_a_basic_attack() {
+    let mut sim = sim();
+    sim.combat
+        .insert_actor(Combatant::new_hero(1, "Hero", Some(Point::new(0, 0, 0))));
+    sim.combat.actor_mut(1).unwrap().region = Some("town".to_string());
+    let definition = sim.catalogs.combat.monster("bee").unwrap().clone();
+    let mut monster = Combatant::from_monster(2, &definition, Some(Point::new(1000, 0, 0)));
+    monster.region = Some("town".to_string());
+    sim.combat.insert_actor(monster);
+    let frame = crate::game::combat::frame::build(&mut sim, "town", 1, Vec::new());
+    assert!(frame.monsters.is_empty());
+    let original = sim.combat.actor(2).unwrap().original_max_hp;
+    sim.combat.actor_mut(2).unwrap().hp = original - 1;
+    sim.combat.actor_mut(2).unwrap().target = Some(1);
+    let frame = crate::game::combat::frame::build(&mut sim, "town", 1, Vec::new());
+    assert_eq!(frame.monsters.get(&2).unwrap().target, 1);
+}
+
+#[test]
+fn instant_skill_keeps_the_running_windup() {
+    let mut sim = duel();
+    sim.combat.actor_mut(2).unwrap().point = Some(Point::new(100, 0, 0));
+    let hero = sim.combat.actor_mut(1).unwrap();
+    hero.abilities.insert(1, "impale_t1".to_string());
+    hero.abilities.insert(2, "tower_wall_t1".to_string());
+    actions::start(
+        &mut sim,
+        1,
+        ActionSource::Equipment { slot: 1 },
+        1,
+        "impale_t1",
+        Some(2),
+    )
+    .unwrap();
+    let windup_id = sim.combat.actor(1).unwrap().action.as_ref().unwrap().id;
+    let commit_tick = sim.combat.actor(1).unwrap().action.as_ref().unwrap().commit_tick;
+    sim.tick = 5;
+    actions::start(
+        &mut sim,
+        1,
+        ActionSource::Equipment { slot: 2 },
+        2,
+        "tower_wall_t1",
+        None,
+    )
+    .unwrap();
+    let actor = sim.combat.actor(1).unwrap();
+    let instant_id = actor.action.as_ref().unwrap().id;
+    assert_eq!(actor.action.as_ref().unwrap().ability_key, "tower_wall_t1");
+    assert_eq!(
+        actor.suspended_action.as_ref().unwrap().ability_key,
+        "impale_t1"
+    );
+    assert_ne!(instant_id, windup_id);
+    run(
+        &mut sim,
+        Event::Combat(CombatEvent::ActionUnlocked {
+            actor: 1,
+            action_id: instant_id,
+        }),
+    );
+    let actor = sim.combat.actor(1).unwrap();
+    assert_eq!(actor.action.as_ref().unwrap().ability_key, "impale_t1");
+    assert_eq!(actor.action.as_ref().unwrap().commit_tick, commit_tick);
+    assert!(actor.suspended_action.is_none());
 }

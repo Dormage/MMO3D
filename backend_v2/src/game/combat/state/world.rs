@@ -68,9 +68,8 @@ impl CombatWorld {
             .or_insert_with(|| Encounter::new(id, region, CombatMode::Open));
     }
 
-    /// True when the two actors may damage each other under the current
-    /// encounter rules. Monster and hero are always hostile. Two heroes are
-    /// hostile only inside a duel or arena.
+    /// Java keeps one combat map per region. The event world shares one map,
+    /// so actors in different regions never fight.
     pub fn hostile(&self, source: i64, target: i64) -> bool {
         let (Some(source), Some(target)) = (self.actor(source), self.actor(target)) else {
             return false;
@@ -78,13 +77,35 @@ impl CombatWorld {
         if source.id == target.id || source.hp <= 0 || target.hp <= 0 {
             return false;
         }
+        if source.region.is_some()
+            && target.region.is_some()
+            && source.region != target.region
+        {
+            return false;
+        }
         if source.is_hero() != target.is_hero() {
             return true;
         }
-        self.encounters.values().any(|encounter| {
-            encounter.contains(source.id)
-                && encounter.contains(target.id)
-                && matches!(encounter.mode, CombatMode::Duel | CombatMode::Arena)
-        })
+        let source_active = source.duel_start.is_some();
+        let target_active = target.duel_start.is_some();
+        if source_active || target_active {
+            return source_active
+                && target_active
+                && source.opponent == Some(target.id)
+                && target.opponent == Some(source.id);
+        }
+        let open_pvp = matches!(source.region.as_deref(), Some("graveyard" | "arena"));
+        open_pvp && (source.party.is_none() || source.party != target.party)
+    }
+
+    /// The signed source id Java stores on an effect. Internal effect sources
+    /// are absolute actor ids; the wire carries hero sources positive and
+    /// monster sources negative.
+    pub fn wire_source(&self, id: i64) -> i64 {
+        if self.actor(id).is_some_and(|actor| actor.is_monster()) {
+            -id
+        } else {
+            id
+        }
     }
 }

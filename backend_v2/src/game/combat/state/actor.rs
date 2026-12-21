@@ -28,6 +28,11 @@ pub struct Combatant {
     pub stats: StatSheet,
     pub effects: EffectSet,
     pub action: Option<ActionState>,
+    /// The windup displaced while an instant skill resolves. Java allows a
+    /// zero-time non-basic skill to fire during a windup without replacing
+    /// the cast, so the transient action runs in `action` and the old one is
+    /// restored when its unlock event arrives.
+    pub suspended_action: Option<Box<ActionState>>,
     pub target: Option<i64>,
     pub target_generation: u64,
     /// Radius at which an idle monster notices hostile heroes. The spawner
@@ -54,6 +59,9 @@ pub struct Combatant {
     /// the event backend is being rolled out.
     pub inspected: Option<i64>,
     pub opponent: Option<i64>,
+    /// Party id copied from the session hero. Open PvP treats members of the
+    /// same party as non-hostile.
+    pub party: Option<u64>,
     pub invited: bool,
     pub expires: u64,
     pub aggressive: bool,
@@ -93,6 +101,7 @@ impl Combatant {
             stats,
             effects: EffectSet::new(),
             action: None,
+            suspended_action: None,
             target: None,
             target_generation: 0,
             aggro_radius: 0.0,
@@ -111,6 +120,7 @@ impl Combatant {
             message: String::new(),
             inspected: None,
             opponent: None,
+            party: None,
             invited: false,
             expires: 0,
             aggressive: false,
@@ -165,6 +175,7 @@ impl Combatant {
             stats,
             effects: EffectSet::new(),
             action: None,
+            suspended_action: None,
             target: None,
             target_generation: 0,
             aggro_radius: 0.0,
@@ -183,6 +194,7 @@ impl Combatant {
             message: String::new(),
             inspected: None,
             opponent: None,
+            party: None,
             invited: false,
             expires: 0,
             aggressive: false,

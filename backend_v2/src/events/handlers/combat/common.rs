@@ -59,6 +59,12 @@ pub(super) fn inspectable(sim: &Sim, actor: i64, target: i64) -> bool {
     if target_ref.dead || target_ref.hp <= 0 {
         return false;
     }
+    if actor_ref.region.is_some()
+        && target_ref.region.is_some()
+        && actor_ref.region != target_ref.region
+    {
+        return false;
+    }
     let stealth = target_ref.effects.entries().iter().any(|effect| {
         sim.catalogs
             .combat
