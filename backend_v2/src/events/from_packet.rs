@@ -306,6 +306,11 @@ pub fn from_client_packet(conn: ConnId, packet: Packet) -> Event {
             sequence,
             payload: packet.payload.clone(),
         },
+        MessageType::SocialRequest => SessionEvent::SocialRequested {
+            conn,
+            sequence,
+            payload: packet.payload.clone(),
+        },
         MessageType::SignOut => SessionEvent::SignOutRequested { conn },
         MessageType::ZoneReady => {
             if reader.remaining() != 1 {

@@ -58,7 +58,8 @@ pub(super) fn handle(
         notice(sim, conn, sequence, "Unknown or muted channel.");
         return Ok(Vec::new());
     }
-    if channel == "party" {
+    let party = crate::game::services::social::party_of(sim, id);
+    if channel == "party" && party.is_none() {
         notice(sim, conn, sequence, "Join a party first.");
         return Ok(Vec::new());
     }
@@ -154,6 +155,8 @@ pub(super) fn handle(
                 && peer.expires == 0
                 && peer.channels.contains(&channel)
                 && (channel != "local" || peer.region == from.region)
+                && (channel != "party"
+                    || crate::game::services::social::party_of(sim, peer.character_id) == party)
                 && (recipient_conn.is_none()
                     || peer.conn == conn
                     || Some(peer.conn) == recipient_conn)

@@ -45,41 +45,7 @@ pub(super) fn wire_actor(target: i32) -> i64 {
 /// True when the target can be inspected by the actor: living, visible,
 /// distinct, and within 30 metres.
 pub(super) fn inspectable(sim: &Sim, actor: i64, target: i64) -> bool {
-    if target == 0 || target == actor {
-        return false;
-    }
-    let Some(actor_ref) = sim.combat.actor(actor) else {
-        return false;
-    };
-    let Some(target_ref) = sim.combat.actor(target) else {
-        return false;
-    };
-    if target_ref.dead || target_ref.hp <= 0 {
-        return false;
-    }
-    if actor_ref.region.is_some()
-        && target_ref.region.is_some()
-        && actor_ref.region != target_ref.region
-    {
-        return false;
-    }
-    let stealth = target_ref.effects.entries().iter().any(|effect| {
-        sim.catalogs
-            .combat
-            .effect(&effect.effect_id)
-            .is_some_and(|definition| definition.tags.iter().any(|tag| tag == "stealth"))
-    });
-    if stealth {
-        return false;
-    }
-    let from = crate::game::combat::core::actions::combat_position(sim, actor);
-    let to = crate::game::combat::core::actions::combat_position(sim, target);
-    match (from, to) {
-        (Some(from), Some(to)) => {
-            crate::game::combat::core::geometry::distance(from, to) <= 30.0
-        }
-        _ => false,
-    }
+    crate::game::combat::core::actions::inspectable(sim, actor, target)
 }
 
 /// Java's `Battle.turn` target check: a hero target must still be hostile,

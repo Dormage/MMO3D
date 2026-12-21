@@ -1,13 +1,27 @@
 use anyhow::Result;
 
-use crate::events::{CombatEvent, Event, MovementEvent};
+use crate::events::{CombatEvent, Event, MovementEvent, SocialEvent};
+use crate::game::services::session as session_service;
 use crate::sim::state::Sim;
 
 pub(super) fn handle(sim: &mut Sim, tick: u64) -> Result<Vec<Event>> {
-    let mut events = vec![
-        Event::Movement(MovementEvent::Tick { tick: tick as i64 }),
-        Event::Combat(CombatEvent::RaidTick {}),
-    ];
+    // Java's tick listener gets the one-based onTick count. Retiring expired
+    // sessions first preserves the social cleanup ordering from `onTick`.
+    let on_tick = tick + 1;
+    let mut events: Vec<Event> = session_service::retire_expired(sim, on_tick)
+        .into_iter()
+        .flat_map(|id| {
+            [
+                Event::Combat(CombatEvent::LeaveBattleRequested { actor: id }),
+                Event::Combat(CombatEvent::HeroRemoved { actor: id }),
+            ]
+        })
+        .collect();
+    events.push(Event::Social(SocialEvent::Tick { tick: on_tick }));
+    events.push(Event::Movement(MovementEvent::Tick {
+        tick: tick as i64,
+    }));
+    events.push(Event::Combat(CombatEvent::RaidTick {}));
     if tick == 0 {
         for region in sim.monsters.regions() {
             events.push(Event::Combat(CombatEvent::MonsterPopulationDue { region }));

@@ -4,6 +4,7 @@ use std::collections::HashMap;
 
 use crate::game::combat::state::hero as bridge;
 use crate::game::models::session::Session;
+use crate::ids::ConnId;
 use crate::sim::state::Sim;
 
 type StorePoint = crate::storage::store::Point;
@@ -56,14 +57,33 @@ pub(crate) fn save_positions(sim: &mut Sim, sessions: impl IntoIterator<Item = i
     }
 }
 
-/// Leave the world. Java `retire` saves the hero, cleans social and battle
-/// state, and despawns movement. Social and battle cleanup arrive with those
-/// ports.
+/// Leave the world. Java `retire` clears social state, saves the hero, leaves
+/// the legacy battle, and despawns movement.
 pub(crate) fn retire(sim: &mut Sim, session: &Session) {
+    crate::game::services::social::retire(sim, session.character_id);
     save_positions(sim, [session.character_id]);
     crate::game::services::battle::leave_battle(sim, &session.region, session.character_id);
     sim.world.despawn(session.character_id);
     sim.inventories.remove(&session.character_id);
     sim.quests.remove(&session.character_id);
     sim.heroes.shift_remove(&session.character_id);
+}
+
+/// Retire every session whose reconnect grace deadline has passed. The tick
+/// listener passes Java's one-based `onTick` value.
+pub(crate) fn retire_expired(sim: &mut Sim, tick: u64) -> Vec<i64> {
+    let expired: Vec<ConnId> = sim
+        .sessions
+        .iter()
+        .filter(|(_, session)| session.expires != 0 && tick >= session.expires)
+        .map(|(key, _)| *key)
+        .collect();
+    let mut retired = Vec::new();
+    for key in expired {
+        if let Some(session) = sim.sessions.remove(&key) {
+            retire(sim, &session);
+            retired.push(session.character_id);
+        }
+    }
+    retired
 }

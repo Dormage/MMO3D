@@ -630,6 +630,35 @@ pub fn combat_position(sim: &Sim, id: i64) -> Option<crate::game::models::nav::P
     actor.point
 }
 
+/// Java `Battle.inspectable`: a distinct living, visible target within thirty
+/// metres. Social inspect uses this outside combat, so it has no hostility or
+/// line-of-sight check.
+pub fn inspectable(sim: &Sim, actor: i64, target: i64) -> bool {
+    if target == 0 || target == actor {
+        return false;
+    }
+    let Some(actor_ref) = sim.combat.actor(actor) else {
+        return false;
+    };
+    let Some(target_ref) = sim.combat.actor(target) else {
+        return false;
+    };
+    if target_ref.dead || target_ref.hp <= 0 || target_ref.has_tag(&sim.catalogs.combat, "stealth")
+    {
+        return false;
+    }
+    if actor_ref.region.is_some()
+        && target_ref.region.is_some()
+        && actor_ref.region != target_ref.region
+    {
+        return false;
+    }
+    match (combat_position(sim, actor), combat_position(sim, target)) {
+        (Some(from), Some(to)) => geometry::distance(from, to) <= 30.0,
+        _ => false,
+    }
+}
+
 /// Range check shared by actions and the hero turn. It adds the target body
 /// radius as the old `inRange` and requires a clear line of sight.
 pub fn target_in_range(sim: &Sim, actor: i64, target: i64, range: f64) -> bool {

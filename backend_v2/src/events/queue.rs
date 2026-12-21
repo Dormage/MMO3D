@@ -41,6 +41,7 @@ impl Default for EventQueue {
 /// priorities reproduce that order among scheduled events that share a tick.
 fn priority(event: &Event) -> u8 {
     match event {
+        Event::Social(crate::events::SocialEvent::Tick { .. }) => 1,
         Event::Combat(crate::events::CombatEvent::RaidTick {}) => 3,
         Event::Combat(crate::events::CombatEvent::MonsterPopulationDue { .. }) => 4,
         Event::Combat(crate::events::CombatEvent::MonsterDecideDue { .. }) => 5,

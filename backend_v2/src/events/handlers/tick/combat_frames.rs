@@ -9,6 +9,7 @@ use crate::events::{Event, InventoryEvent, MovementEvent};
 use crate::game::models::session::Session;
 use crate::game::services::inventory as inventory_service;
 use crate::game::services::quest as quest_service;
+use crate::game::services::social as social_service;
 use crate::game::services::world::Snapshot;
 use crate::ids::ConnId;
 use crate::protocol::{MessageType, Writer};
@@ -62,6 +63,15 @@ pub(super) fn handle(sim: &mut Sim, tick: u64, moving: Vec<i64>) -> Result<Vec<E
             MessageType::EnterWorldSnapshot,
             data.into_bytes(),
         );
+        if session.initial && social_service::party_of(sim, session.character_id).is_some() {
+            session_common::send(
+                sim,
+                session.conn,
+                session.ack,
+                MessageType::SocialUpdate,
+                social_service::roster_json(sim, session.character_id).into_bytes(),
+            );
+        }
         let layout = sim
             .world
             .npcs(&session.region)

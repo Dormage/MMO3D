@@ -143,6 +143,12 @@ event_enum! {
             sequence: u16,
             payload: Vec<u8>,
         },
+        /// Party, inspect, or trade request. The payload is the raw JSON body.
+        SocialRequested = "social_requested" {
+            conn: ConnId,
+            sequence: u16,
+            payload: Vec<u8>,
+        },
         /// A frame that could not be decoded into an event for its type.
         InvalidPacket = "invalid_packet" {
             conn: ConnId,

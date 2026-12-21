@@ -20,6 +20,7 @@ mod register;
 mod register_hashed;
 mod resume;
 mod sign_out;
+mod social_request;
 mod stop;
 mod terrain_click;
 mod tick;
@@ -104,6 +105,11 @@ pub fn handle(sim: &mut Sim, event: SessionEvent) -> Result<Vec<Event>> {
             sequence,
             payload,
         } => quest_request::handle(sim, conn, sequence, quest_request::Kind::Complete, &payload),
+        SessionEvent::SocialRequested {
+            conn,
+            sequence,
+            payload,
+        } => social_request::handle(sim, conn, sequence, &payload),
         SessionEvent::InventoryRequested {
             conn,
             sequence,

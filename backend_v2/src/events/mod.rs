@@ -16,6 +16,7 @@ pub mod presentation;
 pub mod quest;
 pub mod queue;
 pub mod session;
+pub mod social;
 pub mod tick;
 
 pub use abilities::{AbilityAction, AbilityEvent};
@@ -31,4 +32,5 @@ pub use metrics::Metrics;
 pub use movement::MovementEvent;
 pub use quest::QuestEvent;
 pub use session::SessionEvent;
+pub use social::SocialEvent;
 pub use tick::TickEvent;
