@@ -14,6 +14,7 @@ use crate::game::combat::state::action::{ActionSource, ActionState, DamageOrigin
 use crate::game::combat::state::actor::Combatant;
 use crate::game::combat::state::effect::{EffectApply, EffectInstance};
 use crate::game::combat::state::monster::MonsterMemory;
+use crate::game::models::movement::MovementState;
 use crate::game::models::nav::Point;
 use crate::game::services::world::World;
 use crate::net::ConnectionRegistry;
@@ -1067,6 +1068,28 @@ fn monster_aggro_picks_the_nearest_visible_hero() {
     assert_eq!(sim.combat.actor(2).unwrap().target, Some(1));
 }
 
+fn point_between(sim: &mut Sim, home: Point, min: f64, max: f64) -> Point {
+    let map = sim.world.map("town").unwrap();
+    let candidates: Vec<_> = map
+        .reachable_ground()
+        .into_iter()
+        .filter(|point| map.unique_surface(point.horizontal()) >= 0)
+        .filter(|point| {
+            let distance = crate::game::combat::core::geometry::distance(home, *point);
+            distance > min && distance < max
+        })
+        .collect();
+    candidates
+        .into_iter()
+        .find(|point| sim.world.monster_route("town", home, *point).is_some())
+        .unwrap()
+}
+
+fn home_point(sim: &Sim) -> Point {
+    let map = sim.world.map("town").unwrap();
+    map.point(map.nearest(map.spawn(), 750, 500))
+}
+
 #[test]
 fn tick_zero_starts_the_monster_population() {
     let mut sim = sim();
@@ -1143,4 +1166,115 @@ fn monster_chases_a_visible_target_through_the_event_loop() {
     }
     let after = sim.combat.actor(50).unwrap().point;
     assert_ne!(before, after);
+}
+
+#[test]
+fn monster_gives_up_when_the_target_leaves_its_leash() {
+    let mut sim = sim();
+    let home = home_point(&sim);
+    let near = point_between(&mut sim, home, 4.0, 8.0);
+    let far = point_between(&mut sim, home, 12.0, 20.0);
+    sim.combat
+        .insert_actor(Combatant::new_hero(1, "Hero", Some(far)));
+    let definition = sim.catalogs.combat.monster("bee").unwrap().clone();
+    let mut monster = Combatant::from_monster(50, &definition, Some(near));
+    monster.home = Some(home);
+    monster.region = Some("town".to_string());
+    monster.leash = 10.0;
+    monster.aggro_radius = 100.0;
+    monster.target = Some(1);
+    monster.movement = MovementState::new(near, 2).ok();
+    sim.combat.insert_actor(monster);
+    sim.tick = 1;
+
+    let _ = run(
+        &mut sim,
+        Event::Combat(CombatEvent::MonsterThinkDue {
+            actor: 50,
+            target: Some(1),
+        }),
+    );
+    let monster = sim.combat.actor(50).unwrap();
+    assert_eq!(monster.target, None);
+    assert!(monster.returning());
+    let movement = monster.movement.as_ref().unwrap();
+    assert!(movement.is_moving());
+    assert_eq!(movement.goal().unwrap().horizontal(), home.horizontal());
+}
+
+#[test]
+fn monster_does_not_aggro_a_hero_past_its_leash() {
+    let mut sim = sim();
+    let home = home_point(&sim);
+    let far = point_between(&mut sim, home, 12.0, 20.0);
+    sim.combat
+        .insert_actor(Combatant::new_hero(1, "Hero", Some(far)));
+    let definition = sim.catalogs.combat.monster("bee").unwrap().clone();
+    let mut monster = Combatant::from_monster(50, &definition, Some(home));
+    monster.home = Some(home);
+    monster.region = Some("town".to_string());
+    monster.leash = 10.0;
+    monster.aggro_radius = 100.0;
+    monster.movement = MovementState::new(home, 2).ok();
+    sim.combat.insert_actor(monster);
+    sim.tick = 1;
+
+    let _ = run(
+        &mut sim,
+        Event::Combat(CombatEvent::MonsterThinkDue {
+            actor: 50,
+            target: None,
+        }),
+    );
+    let monster = sim.combat.actor(50).unwrap();
+    assert_eq!(monster.target, None);
+    assert!(!monster.movement.as_ref().unwrap().is_moving());
+}
+
+#[test]
+fn monster_wanders_inside_its_home_radius() {
+    let mut sim = sim();
+    let home = home_point(&sim);
+    let definition = sim.catalogs.combat.monster("bee").unwrap().clone();
+    let mut monster = Combatant::from_monster(50, &definition, Some(home));
+    monster.home = Some(home);
+    monster.region = Some("town".to_string());
+    monster.leash = 20.0;
+    monster.wander = 8.0;
+    monster.aggro_radius = 0.0;
+    monster.movement = MovementState::new(home, 2).ok();
+    sim.combat.insert_actor(monster);
+
+    let _ = run(
+        &mut sim,
+        Event::Combat(CombatEvent::MonsterThinkDue {
+            actor: 50,
+            target: None,
+        }),
+    );
+    assert!(
+        !sim.combat
+            .actor(50)
+            .unwrap()
+            .movement
+            .as_ref()
+            .unwrap()
+            .is_moving()
+    );
+
+    sim.tick = 100;
+    let _ = run(
+        &mut sim,
+        Event::Combat(CombatEvent::MonsterThinkDue {
+            actor: 50,
+            target: None,
+        }),
+    );
+    let monster = sim.combat.actor(50).unwrap();
+    let movement = monster.movement.as_ref().unwrap();
+    assert!(movement.is_moving());
+    let goal = movement.goal().unwrap();
+    let radius = crate::game::combat::core::geometry::distance(home, goal);
+    assert!(radius <= 8.0, "wander goal {radius} m from home");
+    assert!(radius > 1.0);
 }

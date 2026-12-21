@@ -27,6 +27,9 @@ pub(super) fn handle(sim: &mut Sim, actor: i64, killer: Option<i64>) -> Result<V
             if other.target == Some(actor) {
                 other.target = None;
                 other.target_generation += 1;
+                if other.is_monster() {
+                    other.set_returning(true);
+                }
             }
             if id == actor {
                 other.target = None;

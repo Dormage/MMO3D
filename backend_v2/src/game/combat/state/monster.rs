@@ -29,6 +29,8 @@ pub enum MonsterMemory {
         end_tick: u64,
     },
     Enraged,
+    /// The monster lost its target and is walking back to its home point.
+    Returning,
     /// Nova cadence and whether the running action is a nova.
     Nova {
         casts: i32,
@@ -48,7 +50,7 @@ impl MonsterMemory {
             | Self::Prison { end_tick, .. }
             | Self::CollectorDebt { end_tick, .. } => *end_tick != 0 && *end_tick <= now,
             Self::Timer { due_tick, .. } => *due_tick <= now,
-            Self::Enraged | Self::Nova { .. } => false,
+            Self::Enraged | Self::Returning | Self::Nova { .. } => false,
         }
     }
 }

@@ -241,6 +241,21 @@ impl Combatant {
         }
     }
 
+    /// True while the monster is walking back to its home point.
+    pub fn returning(&self) -> bool {
+        self.memory
+            .iter()
+            .any(|memory| matches!(memory, MonsterMemory::Returning))
+    }
+
+    pub fn set_returning(&mut self, returning: bool) {
+        self.memory
+            .retain(|memory| !matches!(memory, MonsterMemory::Returning));
+        if returning {
+            self.memory.push(MonsterMemory::Returning);
+        }
+    }
+
     pub fn nova_active(&self) -> bool {
         self.memory
             .iter()

@@ -80,8 +80,11 @@ impl<'a> MonsterCtx<'a> {
             })
             .filter_map(|other| {
                 let other_point = other.point?;
-                let distance = distance(point, other_point);
-                (distance <= actor.aggro_radius).then_some((other.id, distance))
+                let gap = distance(point, other_point);
+                let within_leash = actor
+                    .home
+                    .is_none_or(|home| distance(home, other_point) <= actor.leash);
+                (gap <= actor.aggro_radius && within_leash).then_some((other.id, gap))
             })
             .min_by(|left, right| left.1.total_cmp(&right.1))
             .map(|(id, _)| id)
