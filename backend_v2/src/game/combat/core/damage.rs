@@ -26,6 +26,7 @@ pub struct DamageResult {
     pub damage: i32,
     pub heal: i32,
     pub floor_triggered: bool,
+    pub floor_discarded: bool,
     pub events: Vec<Event>,
 }
 
@@ -41,6 +42,7 @@ impl DamageResult {
             damage: 0,
             heal: 0,
             floor_triggered: false,
+            floor_discarded: false,
             events: Vec::new(),
         }
     }
@@ -155,26 +157,29 @@ pub fn apply(
         }));
     }
 
-    // Hit-taken triggers see the loss before hit points are removed. The old
-    // code runs `revenge_on_damage` at this point in the order.
-    if amount > 0 {
-        let hit = effects::TriggerHit::new(Trigger::HitTaken, target, source, 0, 0, "")
-            .with_damage(amount, 0, 0, 0, false);
-        events.extend(effects::trigger_effects(world, catalog, &hit));
-    }
-
     let mut floor_triggered = false;
+    let mut floor_discarded = false;
     if let Some(floor) = spec.hp_floor {
         let floor = floor.clamp(0, hp_before);
         if amount > 0 && hp_before - amount <= floor {
             floor_triggered = true;
             if spec.discard_at_floor {
+                floor_discarded = true;
                 amount = 0;
             } else {
                 amount = hp_before - floor;
             }
             spec.amount = amount;
         }
+    }
+
+    // Hit-taken triggers see the loss before hit points are removed. The old
+    // code runs `revenge_on_damage` at this point in the order. A discarded
+    // floor hit returns before the old code reaches these triggers.
+    if amount > 0 {
+        let hit = effects::TriggerHit::new(Trigger::HitTaken, target, source, 0, 0, "")
+            .with_damage(amount, 0, 0, 0, false);
+        events.extend(effects::trigger_effects(world, catalog, &hit));
     }
 
     let dealt = amount.min(hp_before);
@@ -204,6 +209,7 @@ pub fn apply(
         damage: amount,
         heal,
         floor_triggered,
+        floor_discarded,
         events,
     }
 }

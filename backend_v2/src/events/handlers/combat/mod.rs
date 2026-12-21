@@ -40,12 +40,14 @@ mod leave_battle_requested;
 mod hero_update_due;
 mod monster_aggro;
 mod monster_defense;
+mod monster_decide_due;
 mod monster_move_due;
 mod monster_population_due;
 mod monster_remove;
 mod monster_spawn;
 mod monster_summon_brood;
 mod monster_think_due;
+mod monster_turn;
 mod monster_update_due;
 mod resolve_range_check;
 mod target_entity;
@@ -102,6 +104,9 @@ pub fn handle(sim: &mut Sim, event: CombatEvent) -> Result<Vec<Event>> {
             action_committed::handle(sim, actor, action_id)
         }
         CombatEvent::ActionResolved { actor, action_id } => {
+            action_resolved::handle(sim, actor, action_id)
+        }
+        CombatEvent::MonsterActionResolved { actor, action_id } => {
             action_resolved::handle(sim, actor, action_id)
         }
         CombatEvent::ActionCancelled { actor, action_id } => {
@@ -173,7 +178,7 @@ pub fn handle(sim: &mut Sim, event: CombatEvent) -> Result<Vec<Event>> {
             instance,
             reason,
         } => effect_removed::handle(sim, target, instance, reason),
-        CombatEvent::EffectTickDue { target, instance } => {
+        CombatEvent::EffectTickDue { target, instance, .. } => {
             effect_tick_due::handle(sim, target, instance)
         }
         CombatEvent::EffectExpireDue { target, instance } => {
@@ -187,7 +192,12 @@ pub fn handle(sim: &mut Sim, event: CombatEvent) -> Result<Vec<Event>> {
         CombatEvent::MonsterThinkDue { actor, target } => {
             monster_think_due::handle(sim, actor, target)
         }
+        CombatEvent::MonsterDecideDue { actor } => monster_decide_due::handle(sim, actor),
         CombatEvent::MonsterUpdateDue { actor } => monster_update_due::handle(sim, actor),
+        CombatEvent::MonsterHeartbeatDue { actor } => {
+            monster_turn::heartbeat_due(sim, actor)
+        }
+        CombatEvent::MonsterRegenDue { actor } => monster_turn::regen_due(sim, actor),
         CombatEvent::MonsterAggro { actor, source } => monster_aggro::handle(sim, actor, source),
         CombatEvent::MonsterSpawn {
             actor,

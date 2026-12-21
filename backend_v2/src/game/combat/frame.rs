@@ -7,7 +7,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use serde_json::Value;
 
-use crate::content::combat::{MonsterDef, StackScope};
+use crate::content::combat::StackScope;
 use crate::game::combat::core::actions;
 use crate::game::combat::state::actor::Combatant;
 use crate::game::combat::state::effect::EffectInstance;
@@ -68,11 +68,12 @@ pub fn build(sim: &mut Sim, region: &str, viewer: i64, events: Vec<Value>) -> Fr
                         .unwrap_or(0.0)
                         + actor.radius;
                     Windup {
-                        key: monster_cast_key(
+                        key: crate::game::combat::monsters::cast_key(
                             actor.species().unwrap_or_default(),
-                            &action.ability_key,
-                            actor.nova_active(),
                             definition,
+                            &action.ability_key,
+                            action.slot,
+                            actor.nova_active(),
                         ),
                         victim: action.target.unwrap_or(0),
                         start: action.started_tick as i64,
@@ -190,27 +191,6 @@ fn include_monster(sim: &Sim, actor: &Combatant, viewer: i64, now: i64) -> bool 
         .iter()
         .any(|effect| effect.effect_id == "disrupt" && effect.source == viewer);
     has_basic || impact || damaged || effects || viewer_disrupt
-}
-
-fn monster_cast_key(
-    species: &str,
-    action: &str,
-    nova: bool,
-    definition: Option<&MonsterDef>,
-) -> String {
-    if !nova {
-        return action.to_string();
-    }
-    let key = match species {
-        "eclipse_seraph" => "crown_of_totality",
-        "ossivar" => "bone_cathedral",
-        "prismarch" => "faultline_crown",
-        "rimefang" => "winters_maw",
-        "azure_dragon" => "tempest_break",
-        _ if definition.is_some_and(|definition| definition.collector) => "shared_tithe",
-        _ => "eclipse_nova",
-    };
-    key.to_string()
 }
 
 fn wire_target(sim: &Sim, target: Option<i64>) -> i64 {

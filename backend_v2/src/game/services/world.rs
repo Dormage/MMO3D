@@ -362,12 +362,7 @@ impl World {
         let path = {
             let map = self.maps.get(region)?;
             let planner = self.planners.get_mut(region)?;
-            planner.route(
-                map,
-                MovementOwner::MonsterAi,
-                from,
-                destination.horizontal(),
-            )
+            planner.route_near(map, from, destination, 750, 500)
         }?;
         if path
             .iter()

@@ -1,8 +1,10 @@
 use anyhow::Result;
 
 use crate::events::event::Phase;
-use crate::events::{CombatEvent, DuelOutcome, Event, presentation};
+use crate::events::{CombatEvent, DuelOutcome, Event, InventoryEvent, presentation};
 use crate::game::combat::core::effects;
+use crate::game::combat::monsters;
+use crate::game::models::nav::Point;
 use crate::game::models::movement::MovementOwner;
 use crate::sim::state::Sim;
 
@@ -104,17 +106,36 @@ fn monster_death(sim: &mut Sim, actor: i64, killer: Option<i64>) -> Vec<Event> {
         .unwrap_or_default()
         .to_string();
     let mut events = Vec::new();
+    let dead = sim.combat.actor(actor).cloned();
+    let mob_region = dead
+        .as_ref()
+        .and_then(|monster| monster.region.clone())
+        .unwrap_or_default();
+    let point = dead
+        .as_ref()
+        .and_then(|monster| monster.point)
+        .unwrap_or(Point::new(0, 0, 0));
+    let anchor = dead
+        .as_ref()
+        .and_then(|monster| monsters::anchor(&sim.world, monster, &mob_region))
+        .unwrap_or(point);
 
     if let Some(monster) = sim.combat.actor_mut(actor) {
         monster.dead = true;
         monster.hp = 0;
+        monster.action = None;
+        monster.suspended_action = None;
     }
 
     // Java `strike` accepts the death only when the population still owns the
     // monster. Without that slot there is no death event, no cancellation, and
     // no loot.
     let Some((region, due)) = sim.monsters.died(actor, now) else {
-        return Vec::new();
+        return vec![Event::Scheduled {
+            at: now.saturating_add(1),
+            phase: Phase::Cleanup,
+            event: Box::new(Event::Combat(CombatEvent::MonsterRemove { actor })),
+        }];
     };
     let mut dismissed = Vec::new();
     if species == "black_dragon" {
@@ -157,6 +178,16 @@ fn monster_death(sim: &mut Sim, actor: i64, killer: Option<i64>) -> Vec<Event> {
         phase: Phase::Simulation,
         event: Box::new(Event::Combat(CombatEvent::MonsterPopulationDue { region })),
     });
+    if let Some(hero) = killer
+        .filter(|id| sim.combat.actor(*id).is_some_and(|actor| actor.is_hero()))
+    {
+        events.push(Event::Inventory(InventoryEvent::MonsterLoot {
+            id: hero,
+            species,
+            point,
+            anchor,
+        }));
+    }
     for id in dismissed {
         events.push(Event::Scheduled {
             at: now.saturating_add(1),

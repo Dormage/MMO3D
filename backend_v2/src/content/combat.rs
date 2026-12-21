@@ -183,6 +183,13 @@ impl EffectDef {
     }
 }
 
+impl MonsterDef {
+    /// The short name used by boss messages and contract notices.
+    pub fn seal_name(&self) -> &str {
+        self.name.split(',').next().unwrap_or(&self.name).trim()
+    }
+}
+
 #[derive(Debug, Clone, Deserialize)]
 pub struct MonsterDef {
     pub id: String,

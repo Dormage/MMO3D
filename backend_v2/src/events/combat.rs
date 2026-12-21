@@ -62,6 +62,10 @@ event_enum! {
             actor: i64,
             action_id: u64,
         },
+        MonsterActionResolved = "monster_action_resolved" {
+            actor: i64,
+            action_id: u64,
+        },
         ActionCancelled = "action_cancelled" {
             actor: i64,
             action_id: u64,
@@ -151,6 +155,7 @@ event_enum! {
         EffectTickDue = "effect_tick_due" {
             target: i64,
             instance: EffectId,
+            monster: bool,
         },
         EffectExpireDue = "effect_expire_due" {
             target: i64,
@@ -165,7 +170,16 @@ event_enum! {
             actor: i64,
             target: Option<i64>,
         },
+        MonsterDecideDue = "monster_decide_due" {
+            actor: i64,
+        },
         MonsterUpdateDue = "monster_update_due" {
+            actor: i64,
+        },
+        MonsterHeartbeatDue = "monster_heartbeat_due" {
+            actor: i64,
+        },
+        MonsterRegenDue = "monster_regen_due" {
             actor: i64,
         },
         MonsterAggro = "monster_aggro" {

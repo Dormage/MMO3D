@@ -480,9 +480,17 @@ fn apply_effect(sim: &mut Sim, source: i64, target: i64, key: &str, tier: i32, s
 
 fn tick(sim: &mut Sim, target: i64, instance: u64, at: u64) {
     sim.tick = at;
+    let monster = sim
+        .combat
+        .actor(target)
+        .is_some_and(|actor| actor.is_monster());
     run(
         sim,
-        Event::Combat(CombatEvent::EffectTickDue { target, instance }),
+        Event::Combat(CombatEvent::EffectTickDue {
+            target,
+            instance,
+            monster,
+        }),
     );
 }
 
@@ -1120,6 +1128,7 @@ fn monster_update_heals_on_the_regen_cadence() {
         Event::Combat(CombatEvent::MonsterUpdateDue { actor: 2 }),
     );
     assert_eq!(sim.combat.actor(2).unwrap().hp, 100);
+    sim.combat.actor_mut(2).unwrap().target = None;
     sim.tick = start + 500;
     let _ = run(
         &mut sim,
@@ -1163,10 +1172,7 @@ fn monster_aggro_picks_the_nearest_visible_hero() {
     sim.combat.actor_mut(2).unwrap().aggro_radius = 10_000.0;
     let _ = run(
         &mut sim,
-        Event::Combat(CombatEvent::MonsterThinkDue {
-            actor: 2,
-            target: None,
-        }),
+        Event::Combat(CombatEvent::MonsterDecideDue { actor: 2 }),
     );
     assert_eq!(sim.combat.actor(2).unwrap().target, Some(3));
 
@@ -1177,12 +1183,10 @@ fn monster_aggro_picks_the_nearest_visible_hero() {
         Event::Combat(CombatEvent::EffectApplyRequested { apply }),
     );
     sim.combat.actor_mut(2).unwrap().target = None;
+    sim.tick = 30;
     let _ = run(
         &mut sim,
-        Event::Combat(CombatEvent::MonsterThinkDue {
-            actor: 2,
-            target: None,
-        }),
+        Event::Combat(CombatEvent::MonsterDecideDue { actor: 2 }),
     );
     assert_eq!(sim.combat.actor(2).unwrap().target, Some(1));
 }
@@ -1227,6 +1231,64 @@ fn tick_zero_starts_the_monster_population() {
 }
 
 #[test]
+fn monster_decisions_wait_for_their_thirty_tick_cadence() {
+    let mut sim = sim();
+    sim.combat
+        .insert_actor(Combatant::new_hero(1, "Hero", Some(Point::new(20, 0, 0))));
+    spawn_monster(&mut sim, 2, "veyl", Point::new(0, 0, 0));
+    sim.combat.actor_mut(2).unwrap().target = None;
+    sim.combat.actor_mut(2).unwrap().aggro_radius = 10_000.0;
+
+    let _ = run(
+        &mut sim,
+        Event::Combat(CombatEvent::MonsterDecideDue { actor: 2 }),
+    );
+    assert_eq!(sim.combat.actor(2).unwrap().target, Some(1));
+
+    sim.tick = 10;
+    sim.combat.actor_mut(2).unwrap().target = None;
+    let _ = run(
+        &mut sim,
+        Event::Combat(CombatEvent::MonsterDecideDue { actor: 2 }),
+    );
+    assert_eq!(sim.combat.actor(2).unwrap().target, None);
+
+    sim.tick = 30;
+    let _ = run(
+        &mut sim,
+        Event::Combat(CombatEvent::MonsterDecideDue { actor: 2 }),
+    );
+    assert_eq!(sim.combat.actor(2).unwrap().target, Some(1));
+}
+
+#[test]
+fn monster_actions_start_only_on_the_five_tick_turn() {
+    let mut sim = sim();
+    sim.combat
+        .insert_actor(Combatant::new_hero(1, "Hero", Some(Point::new(0, 0, 0))));
+    spawn_monster(&mut sim, 2, "bee", Point::new(0, 0, 0));
+    sim.tick = 1;
+    let _ = run(
+        &mut sim,
+        Event::Combat(CombatEvent::MonsterThinkDue {
+            actor: 2,
+            target: Some(1),
+        }),
+    );
+    assert!(sim.combat.actor(2).unwrap().action.is_none());
+
+    sim.tick = 5;
+    let _ = run(
+        &mut sim,
+        Event::Combat(CombatEvent::MonsterThinkDue {
+            actor: 2,
+            target: Some(1),
+        }),
+    );
+    assert!(sim.combat.actor(2).unwrap().action.is_some());
+}
+
+#[test]
 fn monster_chases_a_visible_target_through_the_event_loop() {
     let mut sim = sim();
     let map = sim.world.map("town").unwrap();
@@ -1258,16 +1320,14 @@ fn monster_chases_a_visible_target_through_the_event_loop() {
             wander: 0.0,
         }),
     );
-    assert_eq!(sim.combat.actor(50).unwrap().target, Some(1));
+    assert_eq!(sim.combat.actor(50).unwrap().target, None);
 
-    sim.tick += 1;
+    sim.tick = 11;
     let _ = run(
         &mut sim,
-        Event::Combat(CombatEvent::MonsterThinkDue {
-            actor: 50,
-            target: Some(1),
-        }),
+        Event::Combat(CombatEvent::MonsterDecideDue { actor: 50 }),
     );
+    assert_eq!(sim.combat.actor(50).unwrap().target, Some(1));
     {
         let actor = sim.combat.actor(50).unwrap();
         let movement = actor.movement.as_ref().unwrap();
@@ -1308,10 +1368,7 @@ fn monster_gives_up_when_the_target_leaves_its_leash() {
 
     let _ = run(
         &mut sim,
-        Event::Combat(CombatEvent::MonsterThinkDue {
-            actor: 50,
-            target: Some(1),
-        }),
+        Event::Combat(CombatEvent::MonsterDecideDue { actor: 50 }),
     );
     let monster = sim.combat.actor(50).unwrap();
     assert_eq!(monster.target, None);
@@ -1340,10 +1397,7 @@ fn monster_does_not_aggro_a_hero_past_its_leash() {
 
     let _ = run(
         &mut sim,
-        Event::Combat(CombatEvent::MonsterThinkDue {
-            actor: 50,
-            target: None,
-        }),
+        Event::Combat(CombatEvent::MonsterDecideDue { actor: 50 }),
     );
     let monster = sim.combat.actor(50).unwrap();
     assert_eq!(monster.target, None);
@@ -1366,10 +1420,7 @@ fn monster_wanders_inside_its_home_radius() {
 
     let _ = run(
         &mut sim,
-        Event::Combat(CombatEvent::MonsterThinkDue {
-            actor: 50,
-            target: None,
-        }),
+        Event::Combat(CombatEvent::MonsterDecideDue { actor: 50 }),
     );
     assert!(
         !sim.combat
@@ -1384,10 +1435,7 @@ fn monster_wanders_inside_its_home_radius() {
     sim.tick = 100;
     let _ = run(
         &mut sim,
-        Event::Combat(CombatEvent::MonsterThinkDue {
-            actor: 50,
-            target: None,
-        }),
+        Event::Combat(CombatEvent::MonsterDecideDue { actor: 50 }),
     );
     let monster = sim.combat.actor(50).unwrap();
     let movement = monster.movement.as_ref().unwrap();

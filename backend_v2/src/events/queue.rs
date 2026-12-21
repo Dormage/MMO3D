@@ -18,12 +18,13 @@ pub struct Envelope {
     pub parent: Option<EventId>,
     pub due_tick: u64,
     pub phase: Phase,
+    pub priority: u8,
     pub seq: u64,
     pub event: Event,
 }
 
 pub struct EventQueue {
-    heap: BinaryHeap<Reverse<(u64, Phase, u64, EventId)>>,
+    heap: BinaryHeap<Reverse<(u64, Phase, u8, u64, EventId)>>,
     entries: HashMap<EventId, Envelope>,
     next_id: EventId,
     next_seq: u64,
@@ -32,6 +33,25 @@ pub struct EventQueue {
 impl Default for EventQueue {
     fn default() -> Self {
         Self::new()
+    }
+}
+
+/// Java advances the population, runs hero turns, and then runs monster
+/// turns. Effect ticks and action resolutions sit on the same clock, so these
+/// priorities reproduce that order among scheduled events that share a tick.
+fn priority(event: &Event) -> u8 {
+    match event {
+        Event::Combat(crate::events::CombatEvent::MonsterPopulationDue { .. }) => 4,
+        Event::Combat(crate::events::CombatEvent::MonsterDecideDue { .. }) => 5,
+        Event::Combat(crate::events::CombatEvent::MonsterMoveDue { .. }) => 6,
+        Event::Combat(crate::events::CombatEvent::EffectTickDue { monster: false, .. }) => 10,
+        Event::Combat(crate::events::CombatEvent::HeroUpdateDue { .. }) => 20,
+        Event::Combat(crate::events::CombatEvent::MonsterHeartbeatDue { .. }) => 30,
+        Event::Combat(crate::events::CombatEvent::EffectTickDue { monster: true, .. }) => 40,
+        Event::Combat(crate::events::CombatEvent::MonsterThinkDue { .. }) => 50,
+        Event::Combat(crate::events::CombatEvent::MonsterActionResolved { .. }) => 50,
+        Event::Combat(crate::events::CombatEvent::MonsterRegenDue { .. }) => 60,
+        _ => 20,
     }
 }
 
@@ -93,7 +113,8 @@ impl EventQueue {
         self.next_id += 1;
         let seq = self.next_seq;
         self.next_seq += 1;
-        self.heap.push(Reverse((due_tick, phase, seq, id)));
+        let priority = priority(&event);
+        self.heap.push(Reverse((due_tick, phase, priority, seq, id)));
         self.entries.insert(
             id,
             Envelope {
@@ -101,6 +122,7 @@ impl EventQueue {
                 parent,
                 due_tick,
                 phase,
+                priority,
                 seq,
                 event,
             },
@@ -109,7 +131,7 @@ impl EventQueue {
     }
 
     pub fn pop_due(&mut self, now_tick: u64) -> Option<Envelope> {
-        let Reverse((due_tick, _, _, id)) = *self.heap.peek()?;
+        let Reverse((due_tick, _, _, _, id)) = *self.heap.peek()?;
         if due_tick > now_tick {
             return None;
         }
@@ -215,6 +237,56 @@ mod tests {
         queue.push_scheduled(None, 5, Phase::Simulation, tick(1));
         queue.push(tick(2));
         assert_eq!(ticks(&drain(&mut queue, 5)), [2, 1]);
+    }
+
+    #[test]
+    fn monster_turn_phases_keep_their_java_order() {
+        use crate::events::CombatEvent;
+        let mut queue = EventQueue::new();
+        queue.push_scheduled(
+            None,
+            5,
+            Phase::Simulation,
+            Event::Combat(CombatEvent::MonsterRegenDue { actor: 1 }),
+        );
+        queue.push_scheduled(
+            None,
+            5,
+            Phase::Simulation,
+            Event::Combat(CombatEvent::MonsterThinkDue {
+                actor: 1,
+                target: None,
+            }),
+        );
+        queue.push_scheduled(
+            None,
+            5,
+            Phase::Simulation,
+            Event::Combat(CombatEvent::EffectTickDue {
+                target: 1,
+                instance: 0,
+                monster: true,
+            }),
+        );
+        queue.push_scheduled(
+            None,
+            5,
+            Phase::Simulation,
+            Event::Combat(CombatEvent::MonsterHeartbeatDue { actor: 1 }),
+        );
+        let names: Vec<_> = drain(&mut queue, 5)
+            .into_iter()
+            .map(|envelope| envelope.event.name())
+            .collect();
+        assert_eq!(
+            names,
+            [
+                "combat.monster_heartbeat_due",
+                "combat.effect_tick_due",
+                "combat.monster_think_due",
+                "combat.monster_regen_due",
+            ]
+        );
     }
 
     #[test]

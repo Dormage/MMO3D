@@ -13,6 +13,7 @@ use crate::game::combat::abilities;
 use crate::game::combat::core::context::AbilityCtx;
 use crate::game::combat::core::effects;
 use crate::game::combat::core::{geometry, time};
+use crate::game::combat::monsters;
 use crate::game::combat::state::action::{AbilityPhase, ActionSource, ActionState};
 use crate::game::combat::state::actor::Combatant;
 use crate::game::combat::state::effect::EffectRemoval;
@@ -245,13 +246,21 @@ pub fn start(
             action_id: id,
         })),
     });
+    let resolved = if monster.is_some() {
+        CombatEvent::MonsterActionResolved {
+            actor: actor_id,
+            action_id: id,
+        }
+    } else {
+        CombatEvent::ActionResolved {
+            actor: actor_id,
+            action_id: id,
+        }
+    };
     events.push(Event::Scheduled {
         at: resolve_tick,
         phase: Phase::Simulation,
-        event: Box::new(Event::Combat(CombatEvent::ActionResolved {
-            actor: actor_id,
-            action_id: id,
-        })),
+        event: Box::new(Event::Combat(resolved)),
     });
     Ok(events)
 }
@@ -308,7 +317,12 @@ pub fn schedule_monster_spawn(sim: &Sim, actor: i64) -> Vec<Event> {
         Event::Scheduled {
             at: sim.tick,
             phase: Phase::Simulation,
-            event: Box::new(Event::Combat(CombatEvent::MonsterUpdateDue { actor })),
+            event: Box::new(Event::Combat(CombatEvent::MonsterHeartbeatDue { actor })),
+        },
+        Event::Scheduled {
+            at: sim.tick,
+            phase: Phase::Simulation,
+            event: Box::new(Event::Combat(CombatEvent::MonsterRegenDue { actor })),
         },
         Event::Scheduled {
             at: sim.tick,
@@ -345,16 +359,60 @@ pub fn handle_phase(sim: &mut Sim, action: AbilityAction, key: &str) -> Result<V
             .combat
             .actor(action.actor)
             .and_then(|actor| actor.species().map(str::to_string));
-        if let Some(species) = species {
-            crate::events::presentation::push(
-                sim,
-                Some(action.actor),
-                "monster_impact",
-                action.actor,
-                target,
-                &species,
-                sim.tick as i64,
-            );
+        let definition = species
+            .as_deref()
+            .and_then(|species| sim.catalogs.combat.monster(species))
+            .cloned();
+        if let (Some(species), Some(definition)) = (species.as_deref(), definition.as_ref()) {
+            let nova = sim
+                .combat
+                .actor(action.actor)
+                .is_some_and(|actor| actor.nova_active());
+            let area = !definition.area_event.is_empty();
+            let close = nova
+                || area
+                || (target != 0
+                    && sim.combat.actor(action.actor).is_some_and(|actor| {
+                        actor.target == Some(target)
+                            && sim.combat.actor(target).is_some_and(|target_ref| {
+                                target_ref.hp > 0
+                                    && !target_ref.dead
+                                    && !target_ref.has_tag(&sim.catalogs.combat, "stealth")
+                                    && monsters::within_reach(
+                                        &sim.world,
+                                        actor,
+                                        target_ref,
+                                        definition.reach,
+                                    )
+                            })
+                    }));
+            if close {
+                let (kind, key) = if nova {
+                    (
+                        "monster_impact",
+                        monsters::cast_key(
+                            species,
+                            Some(definition),
+                            key,
+                            state.slot,
+                            true,
+                        ),
+                    )
+                } else if area {
+                    (definition.area_event.as_str(), species.to_string())
+                } else {
+                    ("monster_impact", species.to_string())
+                };
+                crate::events::presentation::push(
+                    sim,
+                    Some(action.actor),
+                    kind,
+                    action.actor,
+                    target,
+                    &key,
+                    sim.tick as i64,
+                );
+            }
         } else {
             crate::events::presentation::push(
                 sim,
@@ -370,6 +428,7 @@ pub fn handle_phase(sim: &mut Sim, action: AbilityAction, key: &str) -> Result<V
     let catalog = sim.catalogs.combat.clone();
     let ctx = AbilityCtx {
         world: &sim.combat,
+        navigation: &sim.world,
         catalog: &catalog,
         actor: action.actor,
         target: state.target,

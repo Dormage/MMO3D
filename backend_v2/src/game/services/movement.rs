@@ -61,6 +61,25 @@ impl MovementPlanner {
         true
     }
 
+    /// Monster routes use the old population's 750 mm nearest-point search
+    /// and 500 mm height tolerance instead of the strict click surface.
+    pub fn route_near(
+        &mut self,
+        map: &NavigationMap,
+        from: crate::game::models::nav::Point,
+        destination: crate::game::models::nav::Point,
+        radius: i32,
+        tolerance: i32,
+    ) -> Option<Vec<crate::game::models::nav::Point>> {
+        let goal = map.nearest(destination, radius, tolerance);
+        if goal < 0 {
+            return None;
+        }
+        let start = map.surface(from, 0);
+        let path = self.finder.find_path(map, start, goal, 100_000);
+        (!path.is_empty()).then_some(path)
+    }
+
     /// Plan a route without mutating the movement state. Monster AI stores its
     /// movement next to the combatant, so the planner only supplies waypoints.
     pub fn route(

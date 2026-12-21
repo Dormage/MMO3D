@@ -15,23 +15,24 @@ pub(super) fn handle(sim: &mut Sim, actor: i64) -> Result<Vec<Event>> {
     };
     let dead = actor_ref.dead || actor_ref.hp <= 0;
     let acting = actor_ref.action.is_some();
-    let controlled = actor_ref.controlled(&sim.catalogs.combat);
+    let held = actor_ref.rooted(&sim.catalogs.combat) || actor_ref.count("nature_root") > 0;
     let target = actor_ref.target;
     let active = actor_ref
         .movement
         .as_ref()
         .is_some_and(|movement| movement.is_moving());
     let mut movement = actor_ref.movement.clone();
-    if dead || acting {
+    if dead {
         stop(sim, actor);
         return Ok(Vec::new());
     }
-    if controlled {
-        stop(sim, actor);
+    if acting || held {
+        // Java's population keeps the motion object while `hold` is set and
+        // resumes the same path afterward. Keep it here and check next tick.
         return Ok(vec![scheduled(
             sim,
-            CombatEvent::MonsterThinkDue { actor, target },
-            40,
+            CombatEvent::MonsterMoveDue { actor },
+            1,
         )]);
     }
     if !active {
@@ -56,10 +57,12 @@ pub(super) fn handle(sim: &mut Sim, actor: i64) -> Result<Vec<Event>> {
         actor_mut.movement = movement;
     }
     if result.arrived {
+        let idle = sim.tick + 120 + actor.unsigned_abs() % 330;
+        super::monster_decide_due::set_wander_due(sim, actor, idle);
         return Ok(vec![scheduled(
             sim,
             CombatEvent::MonsterThinkDue { actor, target },
-            1,
+            0,
         )]);
     }
     Ok(vec![scheduled(

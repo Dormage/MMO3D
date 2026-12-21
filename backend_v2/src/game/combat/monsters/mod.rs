@@ -8,7 +8,75 @@ use crate::content::combat::{CombatCatalog, MonsterDef};
 use crate::game::combat::core::geometry::{distance, in_range};
 use crate::game::combat::state::actor::Combatant;
 use crate::game::combat::state::world::CombatWorld;
+use crate::game::models::nav::Point;
 use crate::game::services::world::World;
+
+/// A hero position follows the navigation snapshot. A monster position is the
+/// population point kept in combat state.
+pub fn live_position(navigation: &World, actor: &Combatant) -> Option<Point> {
+    if actor.is_hero() {
+        navigation
+            .snapshot(actor.id)
+            .map(|snapshot| snapshot.position)
+            .or(actor.point)
+    } else {
+        actor.point
+    }
+}
+
+/// The pathfinding anchor for an actor, matching the old `Battle.anchor`.
+pub fn anchor(navigation: &World, actor: &Combatant, region: &str) -> Option<Point> {
+    if actor.is_hero() {
+        return navigation.anchor(actor.id).or(actor.point);
+    }
+    let point = actor.point?;
+    let Some(map) = navigation.map(region) else {
+        return Some(point);
+    };
+    let index = map.nearest(point, 750, 500);
+    (index >= 0).then(|| map.point(index)).or(Some(point))
+}
+
+/// Line of sight between two combat actors using their live positions and
+/// pathfinding anchors.
+pub fn line_of_sight(navigation: &World, from: &Combatant, to: &Combatant) -> bool {
+    let Some(region) = from.region.as_deref().or(to.region.as_deref()) else {
+        return true;
+    };
+    let (Some(start), Some(end)) = (
+        anchor(navigation, from, region),
+        anchor(navigation, to, region),
+    ) else {
+        return true;
+    };
+    navigation.clear(region, start, end)
+}
+
+/// Whether a monster can reach a target with its body radius and a clear
+/// segment. The caller still decides whether the target is visible or allowed.
+pub fn within_reach(
+    navigation: &World,
+    actor: &Combatant,
+    target: &Combatant,
+    range: f64,
+) -> bool {
+    if actor.hp <= 0 || target.hp <= 0 || target.dead {
+        return false;
+    }
+    let (Some(actor_point), Some(target_point)) = (
+        live_position(navigation, actor),
+        live_position(navigation, target),
+    ) else {
+        return false;
+    };
+    let radius = if actor.is_monster() {
+        actor.radius
+    } else {
+        target.radius
+    };
+    in_range(actor_point, target_point, radius, range)
+        && line_of_sight(navigation, actor, target)
+}
 
 #[derive(Clone, Copy)]
 pub struct MonsterCtx<'a> {
@@ -51,17 +119,26 @@ impl<'a> MonsterCtx<'a> {
     pub fn distance(&self) -> Option<f64> {
         let actor = self.actor()?;
         let target = self.target()?;
-        Some(distance(actor.point?, target.point?))
+        Some(distance(
+            live_position(self.navigation, actor)?,
+            live_position(self.navigation, target)?,
+        ))
     }
 
     pub fn in_reach(&self, range: f64) -> bool {
+        if !self.line_of_sight {
+            return false;
+        }
         let Some(actor) = self.actor() else {
             return false;
         };
         let Some(target) = self.target() else {
             return false;
         };
-        let (Some(actor_point), Some(target_point)) = (actor.point, target.point) else {
+        let (Some(actor_point), Some(target_point)) = (
+            live_position(self.navigation, actor),
+            live_position(self.navigation, target),
+        ) else {
             return false;
         };
         let radius = if actor.is_monster() {
@@ -95,7 +172,7 @@ impl<'a> MonsterCtx<'a> {
                 })
             })
             .filter_map(|other| {
-                let other_point = other.point?;
+                let other_point = live_position(self.navigation, other)?;
                 let gap = distance(point, other_point);
                 let within_leash = actor
                     .home
@@ -125,6 +202,19 @@ impl<'a> MonsterCtx<'a> {
                     && !other.dead
             })
             .filter_map(|other| other.target)
+            .filter(|target| {
+                self.world.actor(*target).is_some_and(|target| {
+                    target.hp > 0
+                        && !target.dead
+                        && !target.effects.entries().iter().any(|effect| {
+                            self.catalog
+                                .effect(&effect.effect_id)
+                                .is_some_and(|definition| {
+                                    definition.tags.iter().any(|tag| tag == "stealth")
+                                })
+                        })
+                })
+            })
             .find(|target| self.world.hostile(actor.id, *target))
     }
 
@@ -161,9 +251,55 @@ pub trait MonsterBehavior: Sync {
         2
     }
 
+    /// Key used for a nova windup. Species files name their signature attack.
+    fn nova_cast_key(&self) -> Option<&'static str> {
+        None
+    }
+
     fn think(&self, _ctx: &MonsterCtx<'_>) -> MonsterStep {
         MonsterStep::Wait
     }
+
+    /// Population decision: choose a target and whether to move. This maps to
+    /// `MonsterPopulation.decide`, which runs on a thirty-tick cadence.
+    fn decide(&self, ctx: &MonsterCtx<'_>) -> MonsterStep {
+        default_decide(ctx)
+    }
+
+    /// Combat turn: choose an action for the current target. This maps to the
+    /// attack-selection part of `Battle.turn(Mob)`, which runs every five ticks.
+    fn action(&self, ctx: &MonsterCtx<'_>) -> MonsterStep {
+        default_action(ctx)
+    }
+}
+
+/// The key shown in a monster swing and windup. A nova uses the species key;
+/// an innate basic attack uses its base name; everything else uses the action
+/// key. This matches `Mob.castKey`.
+pub fn cast_key(
+    species: &str,
+    definition: Option<&MonsterDef>,
+    action_key: &str,
+    slot: u8,
+    nova: bool,
+) -> String {
+    if nova {
+        if let Some(key) = get(species).and_then(|behavior| behavior.nova_cast_key()) {
+            return key.to_string();
+        }
+        if definition.is_some_and(|definition| definition.collector) {
+            return "shared_tithe".to_string();
+        }
+        return "eclipse_nova".to_string();
+    }
+    if slot == 0
+        && let Some(definition) = definition
+        && definition.basic.is_empty()
+        && !definition.innate.is_empty()
+    {
+        return definition.innate.clone();
+    }
+    action_key.to_string()
 }
 
 mod aetherling;
@@ -309,6 +445,84 @@ pub fn get(species: &str) -> Option<&'static dyn MonsterBehavior> {
 }
 
 /// The shared decision used by monsters without a species override.
+
+/// Movement decision used by `MonsterDecideDue`.
+pub fn default_decide(ctx: &MonsterCtx<'_>) -> MonsterStep {
+    let Some(definition) = ctx.definition() else {
+        return MonsterStep::Wait;
+    };
+    if ctx.target().is_none() {
+        return match ctx.nearest_hostile() {
+            Some(target) => MonsterStep::Target { target },
+            None => MonsterStep::Wait,
+        };
+    }
+    if ctx.target_stealthed() {
+        return MonsterStep::Wait;
+    }
+    if !ctx.line_of_sight {
+        return MonsterStep::Chase;
+    }
+    if ctx
+        .distance()
+        .is_some_and(|distance| distance > definition.reach)
+    {
+        return MonsterStep::Chase;
+    }
+    MonsterStep::Wait
+}
+
+/// Action selection used by `MonsterThinkDue`. It never changes the target or
+/// starts a chase; those belong to the population decision.
+pub fn default_action(ctx: &MonsterCtx<'_>) -> MonsterStep {
+    let Some(definition) = ctx.definition() else {
+        return MonsterStep::Wait;
+    };
+    let Some(target) = ctx.target() else {
+        return MonsterStep::Wait;
+    };
+    let Some(actor) = ctx.actor() else {
+        return MonsterStep::Wait;
+    };
+    if target.dead || target.hp <= 0 || actor.controlled(ctx.catalog) {
+        return MonsterStep::Wait;
+    }
+    if !ctx.line_of_sight || ctx.target_stealthed() || !ctx.in_reach(definition.reach) {
+        return MonsterStep::Wait;
+    }
+    if actor.silenced(ctx.catalog)
+        && definition.basic.is_empty()
+        && definition.reach > 2.0
+    {
+        return MonsterStep::Wait;
+    }
+    if !actor.silenced(ctx.catalog) {
+        for key in &definition.skills {
+            let Some(ability) = ctx.catalog.ability(key) else {
+                continue;
+            };
+            if actor.cooldowns.get(key).copied().unwrap_or(0) > ctx.now {
+                continue;
+            }
+            let range = definition.reach.min(f64::from(ability.trigger_range));
+            if ctx.in_reach(range) {
+                return MonsterStep::Skill {
+                    ability_key: key.clone(),
+                    target: Some(target.id),
+                };
+            }
+        }
+    }
+    let basic = definition.basic_key();
+    if basic.is_empty() {
+        return MonsterStep::Wait;
+    }
+    MonsterStep::Attack {
+        ability_key: basic.to_string(),
+        target: target.id,
+    }
+}
+
 pub fn default_step(ctx: &MonsterCtx<'_>) -> MonsterStep {
     let Some(definition) = ctx.definition() else {
         return MonsterStep::Wait;
@@ -328,9 +542,6 @@ pub fn default_step(ctx: &MonsterCtx<'_>) -> MonsterStep {
     if target.dead || target.hp <= 0 || actor.controlled(ctx.catalog) {
         return MonsterStep::Wait;
     }
-    if actor.silenced(ctx.catalog) && definition.basic.is_empty() && definition.reach > 2.0 {
-        return MonsterStep::Wait;
-    }
     if !ctx.line_of_sight {
         return MonsterStep::Chase;
     }
@@ -344,8 +555,13 @@ pub fn default_step(ctx: &MonsterCtx<'_>) -> MonsterStep {
     if !ctx.in_reach(definition.reach) {
         return MonsterStep::Chase;
     }
-    let nova = ctx.nova_active();
-    if !nova && !actor.silenced(ctx.catalog) {
+    if actor.silenced(ctx.catalog)
+        && definition.basic.is_empty()
+        && definition.reach > 2.0
+    {
+        return MonsterStep::Wait;
+    }
+    if !actor.silenced(ctx.catalog) {
         for key in &definition.skills {
             let Some(ability) = ctx.catalog.ability(key) else {
                 continue;

@@ -2,12 +2,12 @@
 
 use crate::events::{CombatEvent, Event};
 use crate::game::combat::core::damage::DamageResult;
-use crate::game::combat::core::geometry::{distance, in_range};
-use crate::game::combat::core::{actions, effects, time};
+use crate::game::combat::core::geometry::distance;
+use crate::game::combat::core::{effects, time};
+use crate::game::combat::monsters;
 use crate::game::combat::state::action::{DamageOrigin, DamageSpec};
 use crate::game::combat::state::effect::{EffectApply, EffectRemoval};
 use crate::game::combat::state::monster::MonsterMemory;
-use crate::game::combat::state::world::CombatWorld;
 use crate::sim::state::Sim;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -20,8 +20,18 @@ pub(super) enum AfterDamage {
 pub(super) struct Gate {
     pub floor: Option<i32>,
     pub discard: bool,
+    pub blocked: bool,
     pub events: Vec<Event>,
     pub after: AfterDamage,
+}
+
+impl Gate {
+    /// A blocked hit does not enter the damage pipeline. Java returns from
+    /// the ward or prison branch before `mitigate`, hit-taken effects, and the
+    /// `hit` presentation.
+    pub fn blocks(&self) -> bool {
+        self.blocked
+    }
 }
 
 impl Default for Gate {
@@ -29,6 +39,7 @@ impl Default for Gate {
         Self {
             floor: None,
             discard: false,
+            blocked: false,
             events: Vec::new(),
             after: AfterDamage::None,
         }
@@ -110,35 +121,41 @@ fn threshold(original: i32, seals: i32) -> i32 {
 }
 
 struct BreakCheck<'a> {
-    world: &'a CombatWorld,
-    catalog: &'a crate::content::combat::CombatCatalog,
+    sim: &'a Sim,
     source: i64,
     target: i64,
     owner: i64,
     now: u64,
     end_tick: u64,
+    start_tick: Option<u64>,
     minimum_elapsed: Option<u64>,
+    owner_range: Option<f64>,
+    source_range: Option<f64>,
 }
 
 fn source_can_break(check: BreakCheck<'_>) -> bool {
     let BreakCheck {
-        world,
-        catalog,
+        sim,
         source,
         target,
         owner,
         now,
         end_tick,
+        start_tick,
         minimum_elapsed,
+        owner_range,
+        source_range,
     } = check;
     if now >= end_tick {
         return false;
     }
-    if let Some(elapsed) = minimum_elapsed
-        && end_tick.saturating_sub(elapsed) > now
+    if let (Some(start), Some(elapsed)) = (start_tick, minimum_elapsed)
+        && start.saturating_add(elapsed) > now
     {
         return false;
     }
+    let world = &sim.combat;
+    let catalog = &sim.catalogs.combat;
     let Some(source_actor) = world.actor(source) else {
         return false;
     };
@@ -154,32 +171,49 @@ fn source_can_break(check: BreakCheck<'_>) -> bool {
     let Some(target_actor) = world.actor(target) else {
         return false;
     };
-    let (Some(source_point), Some(target_point), Some(owner_point)) =
-        (source_actor.point, target_actor.point, owner_actor.point)
-    else {
+    if target_actor.hp <= 0 || target_actor.has_tag(catalog, "stealth") {
         return false;
-    };
-    distance(owner_point, target_point) <= 16.0
-        && in_range(source_point, target_point, target_actor.radius, 14.0)
+    }
+    if let Some(owner_range) = owner_range {
+        let (Some(owner_point), Some(target_point)) = (
+            monsters::live_position(&sim.world, owner_actor),
+            monsters::live_position(&sim.world, target_actor),
+        ) else {
+            return false;
+        };
+        if distance(owner_point, target_point) > owner_range {
+            return false;
+        }
+    }
+    if source_range
+        .is_some_and(|range| !monsters::within_reach(&sim.world, source_actor, target_actor, range))
+    {
+        return false;
+    }
+    true
 }
 
 fn notify_nearby(
-    world: &mut CombatWorld,
+    sim: &mut Sim,
     monster: i64,
     source: Option<i64>,
     direct_message: &str,
     ally_message: &str,
 ) {
-    let Some(monster_point) = world.actor(monster).and_then(|actor| actor.point) else {
+    let Some(monster_point) = sim
+        .combat
+        .actor(monster)
+        .and_then(|actor| monsters::live_position(&sim.world, actor))
+    else {
         return;
     };
-    let ids: Vec<i64> = world
+    let ids: Vec<i64> = sim
+        .combat
         .actors
         .values()
-        .filter(|actor| actor.is_hero() && actor.hp > 0)
+        .filter(|actor| actor.is_hero())
         .filter(|actor| {
-            actor
-                .point
+            monsters::live_position(&sim.world, actor)
                 .is_some_and(|point| distance(point, monster_point) < 22.0)
         })
         .map(|actor| actor.id)
@@ -190,7 +224,7 @@ fn notify_nearby(
         } else {
             ally_message
         };
-        if let Some(actor) = world.actor_mut(id) {
+        if let Some(actor) = sim.combat.actor_mut(id) {
             actor.message = message.to_string();
         }
     }
@@ -240,6 +274,10 @@ pub(super) fn before_damage(
         return Gate::default();
     }
     let source_alive = sim.combat.actor(source).is_some_and(|actor| actor.hp > 0);
+    let original = sim
+        .combat
+        .actor(target)
+        .map_or(definition.health, |actor| actor.original_max_hp);
 
     if definition.ward_ms > 0
         && let Some((owner, end_tick, seals)) = sim.combat.actor(target).and_then(ward_memory)
@@ -253,14 +291,16 @@ pub(super) fn before_damage(
             let broken = direct
                 && source_is_hero
                 && source_can_break(BreakCheck {
-                    world: &sim.combat,
-                    catalog: &sim.catalogs.combat,
+                    sim,
                     source,
                     target,
                     owner,
                     now,
                     end_tick,
+                    start_tick: None,
                     minimum_elapsed: None,
+                    owner_range: Some(16.0),
+                    source_range: Some(14.0),
                 });
             if broken {
                 if let Some(actor) = sim.combat.actor_mut(target) {
@@ -283,16 +323,18 @@ pub(super) fn before_damage(
                 return Gate::default();
             }
             return Gate {
-                floor: sim.combat.actor(target).map(|actor| actor.hp.max(0)),
-                discard: true,
+                floor: None,
+                discard: false,
+                blocked: true,
                 events: Vec::new(),
                 after: AfterDamage::None,
             };
         }
-        let limit = threshold(definition.health, seals);
+        let limit = threshold(original, seals);
         return Gate {
             floor: Some(limit),
             discard: !direct || !source_alive,
+            blocked: false,
             events: Vec::new(),
             after: AfterDamage::Ward,
         };
@@ -304,14 +346,18 @@ pub(super) fn before_damage(
         if prisoner != 0 {
             let broken = direct
                 && source_can_break(BreakCheck {
-                    world: &sim.combat,
-                    catalog: &sim.catalogs.combat,
+                    sim,
                     source,
                     target,
                     owner: prisoner,
                     now,
                     end_tick,
+                    start_tick: Some(end_tick.saturating_sub(time::duration_ticks(
+                        definition.bone_prison_ms,
+                    ))),
                     minimum_elapsed: Some(50),
+                    owner_range: None,
+                    source_range: None,
                 });
             if broken {
                 let catalog = sim.catalogs.combat.clone();
@@ -339,8 +385,9 @@ pub(super) fn before_damage(
                 }
                 return if next_seals < 3 {
                     Gate {
-                        floor: sim.combat.actor(target).map(|actor| actor.hp.max(0)),
-                        discard: true,
+                        floor: None,
+                        discard: false,
+                        blocked: true,
                         events,
                         after: AfterDamage::None,
                     }
@@ -352,16 +399,18 @@ pub(super) fn before_damage(
                 };
             }
             return Gate {
-                floor: sim.combat.actor(target).map(|actor| actor.hp.max(0)),
-                discard: true,
+                floor: None,
+                discard: false,
+                blocked: true,
                 events: Vec::new(),
                 after: AfterDamage::None,
             };
         }
         if seals < 3 {
             return Gate {
-                floor: Some(threshold(definition.health, seals)),
-                discard: !source_alive,
+                floor: Some(threshold(original, seals)),
+                discard: false,
+                blocked: false,
                 events: Vec::new(),
                 after: AfterDamage::Prison,
             };
@@ -409,29 +458,27 @@ pub(super) fn after_damage(
             if let Some(actor) = sim.combat.actor_mut(target) {
                 set_ward(actor, source, end_tick, seals);
             }
+            let boss = definition.seal_name();
             let direct_message = if definition.collector {
-                "Blood contract! An ally must strike Veyl."
+                format!("Blood contract! An ally must strike {boss}.")
             } else {
-                "Sun seal! Another player must strike the boss."
+                format!("Sun seal! Another player must strike {boss}.")
             };
             let ally_message = if definition.collector {
-                "Strike Veyl to void the contract!"
+                format!("Strike {boss} to void the contract!")
             } else {
-                "Strike the boss to break the sun seal!"
+                format!("Strike {boss} to break the sun seal!")
             };
             notify_nearby(
-                &mut sim.combat,
+                sim,
                 target,
                 Some(source),
-                direct_message,
-                ally_message,
+                &direct_message,
+                &ally_message,
             );
             Vec::new()
         }
         AfterDamage::Prison => {
-            if !source_alive || result.lethal {
-                return Vec::new();
-            }
             let Some((prisoner, _end_tick, seals)) =
                 sim.combat.actor(target).and_then(prison_memory)
             else {
@@ -445,24 +492,17 @@ pub(super) fn after_damage(
             if let Some(actor) = sim.combat.actor_mut(target) {
                 set_prison(actor, source, end_tick, seals);
             }
-            let mut events = Vec::new();
-            if let Some(action_id) = sim
-                .combat
-                .actor(source)
-                .and_then(|actor| actor.action.as_ref())
-                .map(|action| action.id)
-            {
-                events.extend(actions::interrupt(sim, source, action_id, "bone_prison"));
-            }
-            if let Some(actor) = sim.combat.actor_mut(source) {
-                actor.message = "Bone prison! An ally must strike Ossivar.".to_string();
-            }
+            let mut events = super::cancel_requested::cancel(sim, source);
+            sim.world.stop(source, now as i64);
+            let boss = definition.seal_name();
+            let direct_message = format!("Bone prison! An ally must strike {boss}.");
+            let ally_message = format!("Strike {boss} to free your ally!");
             notify_nearby(
-                &mut sim.combat,
+                sim,
                 target,
                 Some(source),
-                "Bone prison! An ally must strike Ossivar.",
-                "Strike Ossivar to free your ally!",
+                &direct_message,
+                &ally_message,
             );
             if let Some(event) =
                 apply_bone_prison(&sim.catalogs.combat, target, source, definition.innate_tier)

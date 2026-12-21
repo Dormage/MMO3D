@@ -277,6 +277,15 @@ impl Combatant {
         actor
     }
 
+    pub fn count(&self, effect_id: &str) -> i32 {
+        self.effects
+            .entries()
+            .iter()
+            .filter(|effect| effect.effect_id == effect_id)
+            .map(|effect| effect.stacks)
+            .sum()
+    }
+
     pub fn has_tag(&self, catalog: &crate::content::combat::CombatCatalog, tag: &str) -> bool {
         self.effects.entries().iter().any(|effect| {
             catalog

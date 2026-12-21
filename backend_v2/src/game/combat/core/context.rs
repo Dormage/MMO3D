@@ -13,11 +13,14 @@ use crate::game::combat::state::action::{ActionId, ActionState, DamageOrigin, Da
 use crate::game::combat::state::actor::Combatant;
 use crate::game::combat::state::effect::{EffectApply, EffectId, EffectInstance, EffectRemoval};
 use crate::game::combat::state::world::CombatWorld;
+use crate::game::models::nav::Point;
+use crate::game::services::world::World;
 
 /// A plugin can read these values and return events from the methods below.
 #[derive(Clone, Copy)]
 pub struct AbilityCtx<'a> {
     pub world: &'a CombatWorld,
+    pub navigation: &'a World,
     pub catalog: &'a CombatCatalog,
     pub actor: i64,
     pub target: Option<i64>,
@@ -83,6 +86,18 @@ impl<'a> AbilityCtx<'a> {
         })
     }
 
+    pub fn position_of(&self, id: i64) -> Option<Point> {
+        let actor = self.world.actor(id)?;
+        crate::game::combat::monsters::live_position(self.navigation, actor)
+    }
+
+    fn segment_clear(&self, from: i64, to: i64) -> bool {
+        let (Some(from), Some(to)) = (self.world.actor(from), self.world.actor(to)) else {
+            return false;
+        };
+        crate::game::combat::monsters::line_of_sight(self.navigation, from, to)
+    }
+
     pub fn in_range(&self, range: f64) -> bool {
         let Some(actor) = self.actor() else {
             return false;
@@ -90,12 +105,30 @@ impl<'a> AbilityCtx<'a> {
         let Some(target) = self.target() else {
             return false;
         };
+        let (Some(actor_point), Some(target_point)) =
+            (self.position_of(actor.id), self.position_of(target.id))
+        else {
+            return false;
+        };
+        let monster = if actor.is_monster() {
+            Some(actor)
+        } else if target.is_monster() {
+            Some(target)
+        } else {
+            None
+        };
+        if let Some(monster) = monster
+            && (monster.hp <= 0 || monster.has_tag(self.catalog, "stealth"))
+        {
+            return false;
+        }
         let radius = if actor.is_monster() {
             actor.radius
         } else {
             target.radius
         };
-        in_range_of(actor.point, target.point, radius, range)
+        in_range_of(Some(actor_point), Some(target_point), radius, range)
+            && self.segment_clear(actor.id, target.id)
     }
 
     /// Hostile actors inside a monster's attack radius. The old runtime adds
@@ -104,16 +137,27 @@ impl<'a> AbilityCtx<'a> {
         let Some(actor) = self.actor() else {
             return Vec::new();
         };
-        if !actor.is_monster() {
+        if !actor.is_monster() || actor.hp <= 0 || actor.has_tag(self.catalog, "stealth") {
             return Vec::new();
         }
+        let Some(actor_point) = self.position_of(actor.id) else {
+            return Vec::new();
+        };
         self.world
             .actors
             .values()
             .filter(|target| {
                 target.id != actor.id
-                    && self.world.hostile(actor.id, target.id)
-                    && in_range_of(actor.point, target.point, actor.radius, range)
+                    && target.is_hero()
+                    && target.hp > 0
+                    && !target.dead
+                    && in_range_of(
+                        Some(actor_point),
+                        self.position_of(target.id),
+                        actor.radius,
+                        range,
+                    )
+                    && self.segment_clear(actor.id, target.id)
             })
             .map(|target| target.id)
             .collect()
@@ -220,9 +264,7 @@ impl<'a> AbilityCtx<'a> {
             .actor(self.actor)
             .map(|actor| actor.heading)
             .unwrap_or((0, 1));
-        let target = target
-            .and_then(|id| self.world.actor(id))
-            .and_then(|actor| actor.point);
+        let target = target.and_then(|id| self.position_of(id));
         Event::Movement(MovementEvent::DashRequested {
             id: self.actor,
             target,

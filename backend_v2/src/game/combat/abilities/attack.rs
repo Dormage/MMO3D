@@ -221,7 +221,9 @@ pub fn gap(ctx: &AbilityCtx<'_>) -> f64 {
     let Some(target) = ctx.target() else {
         return 0.0;
     };
-    let (Some(actor_point), Some(target_point)) = (actor.point, target.point) else {
+    let (Some(actor_point), Some(target_point)) =
+        (ctx.position_of(actor.id), ctx.position_of(target.id))
+    else {
         return 0.0;
     };
     let distance = crate::game::combat::core::geometry::distance(actor_point, target_point);

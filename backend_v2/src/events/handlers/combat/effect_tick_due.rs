@@ -23,12 +23,17 @@ pub(super) fn handle(sim: &mut Sim, target: i64, instance: u64) -> Result<Vec<Ev
         .map(|effect| effect.next_tick)
         .filter(|next_tick| *next_tick > 0)
     {
+        let monster = sim
+            .combat
+            .actor(target)
+            .is_some_and(|actor| actor.is_monster());
         events.push(Event::Scheduled {
             at: next_tick,
             phase: Phase::Simulation,
             event: Box::new(Event::Combat(CombatEvent::EffectTickDue {
                 target,
                 instance,
+                monster,
             })),
         });
     }

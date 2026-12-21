@@ -47,12 +47,18 @@ pub(super) fn handle(
     let catalog = sim.catalogs.combat.clone();
     let direct = monster_defense::is_direct(&spec);
     let gate = monster_defense::before_damage(sim, source, target, sim.tick, direct);
+    if gate.blocks() {
+        return Ok(gate.events);
+    }
     let mut spec = spec;
     spec.hp_floor = gate.floor;
     spec.discard_at_floor = gate.discard;
     let mut result = damage::apply(&mut sim.combat, &catalog, source, target, spec);
     let mut events = gate.events;
     events.extend(std::mem::take(&mut result.events));
+    if result.floor_discarded {
+        return Ok(events);
+    }
     events.extend(monster_defense::after_damage(
         sim, source, target, sim.tick, direct, gate.after, &result,
     ));

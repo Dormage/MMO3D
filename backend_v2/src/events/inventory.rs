@@ -123,6 +123,12 @@ event_enum! {
             amount: i32,
             point: Point,
         },
+        MonsterLoot = "monster_loot" {
+            id: i64,
+            species: String,
+            point: Point,
+            anchor: Point,
+        },
         Expire = "expire" {
             id: i64,
         },

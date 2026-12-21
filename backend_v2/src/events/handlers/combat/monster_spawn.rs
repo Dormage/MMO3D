@@ -33,5 +33,10 @@ pub(super) fn handle(
     let speed = monsters::get(&species).map_or(2, |behavior| behavior.move_speed());
     actor.movement = MovementState::new(point, speed).ok();
     sim.combat.insert_actor(actor);
-    Ok(actions::schedule_monster_spawn(sim, id))
+    let idle = sim.tick + 50 + id.unsigned_abs() % 250;
+    super::monster_decide_due::set_wander_due(sim, id, idle);
+    let mut events = actions::schedule_monster_spawn(sim, id);
+    let delay = 1 + id.unsigned_abs() % 20;
+    events.push(super::monster_decide_due::wake(sim, id, delay));
+    Ok(events)
 }

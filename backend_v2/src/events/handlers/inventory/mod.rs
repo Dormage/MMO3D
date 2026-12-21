@@ -23,6 +23,7 @@ mod gathered;
 mod invalid_request;
 mod market_quotes;
 mod mill_wood;
+mod monster_loot;
 mod move_item;
 mod pickup;
 mod pickup_nearby;
@@ -121,6 +122,12 @@ pub fn handle(sim: &mut Sim, event: InventoryEvent) -> Result<Vec<Event>> {
             amount,
             point,
         } => gather::handle(sim, id, key, amount, point),
+        InventoryEvent::MonsterLoot {
+            id,
+            species,
+            point,
+            anchor,
+        } => monster_loot::handle(sim, id, species, point, anchor),
         InventoryEvent::Expire { id } => expire::handle(sim, id),
         InventoryEvent::AdminGive {
             id,

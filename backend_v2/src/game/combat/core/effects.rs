@@ -82,6 +82,14 @@ pub fn apply(
 ) -> Option<Applied> {
     let definition = catalog.effect(&incoming.effect_id)?;
     let target = incoming.target;
+    if world
+        .actor(target)
+        .and_then(|actor| actor.species())
+        .and_then(|species| catalog.monster(species))
+        .is_some_and(|monster| definition.is_immune_to(&monster.immune_tags))
+    {
+        return None;
+    }
     let existing = world
         .actor(target)
         .map(|actor| actor.effects.entries().to_vec())
