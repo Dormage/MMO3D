@@ -1,6 +1,6 @@
 use anyhow::Result;
 
-use crate::events::CombatEvent;
+use crate::events::{CombatEvent, presentation};
 use crate::events::event::{Event, Phase};
 use crate::game::combat::core::{actions, geometry};
 use crate::game::combat::state::action::AbilityPhase;
@@ -22,29 +22,31 @@ pub(super) fn handle(sim: &mut Sim, actor: i64, action_id: u64) -> Result<Vec<Ev
         && let Some(target) = state.target
     {
         if actor_ref.target != Some(target) {
-            return Ok(actions::interrupt(sim, actor, action_id, "target changed"));
-        }
-        if !sim.combat.hostile(actor, target) {
-            return Ok(actions::interrupt(
-                sim,
+            return Ok(vec![Event::Combat(CombatEvent::ActionCancelled {
                 actor,
                 action_id,
-                "target is not hostile",
-            ));
+            })]);
+        }
+        if !sim.combat.hostile(actor, target) {
+            return Ok(vec![Event::Combat(CombatEvent::ActionCancelled {
+                actor,
+                action_id,
+            })]);
         }
         if let Some(definition) = sim.catalogs.combat.ability(&state.ability_key)
             && definition.resolve_range > 0
         {
             let Some(target_ref) = sim.combat.actor(target) else {
-                return Ok(actions::interrupt(sim, actor, action_id, "target left"));
-            };
-            let Some(point) = actor_ref.point else {
-                return Ok(actions::interrupt(
-                    sim,
+                return Ok(vec![Event::Combat(CombatEvent::ActionCancelled {
                     actor,
                     action_id,
-                    "actor has no position",
-                ));
+                })]);
+            };
+            let Some(point) = actor_ref.point else {
+                return Ok(vec![Event::Combat(CombatEvent::ActionCancelled {
+                    actor,
+                    action_id,
+                })]);
             };
             if !geometry::in_range_of(
                 Some(point),
@@ -52,14 +54,36 @@ pub(super) fn handle(sim: &mut Sim, actor: i64, action_id: u64) -> Result<Vec<Ev
                 target_ref.radius,
                 f64::from(definition.resolve_range),
             ) {
-                return Ok(actions::interrupt(
-                    sim,
+                return Ok(vec![Event::Combat(CombatEvent::ActionCancelled {
                     actor,
                     action_id,
-                    "target out of range",
-                ));
+                })]);
             }
         }
+    }
+    let monster = actor_ref.is_monster();
+    let species = actor_ref.species().unwrap_or_default().to_string();
+    let target = state.target.unwrap_or(0);
+    if monster {
+        presentation::push(
+            sim,
+            Some(actor),
+            "monster_impact",
+            actor,
+            target,
+            &species,
+            sim.tick as i64,
+        );
+    } else {
+        presentation::push(
+            sim,
+            Some(actor),
+            "resolve",
+            actor,
+            target,
+            &state.ability_key,
+            0,
+        );
     }
     if let Some(actor_mut) = sim.combat.actor_mut(actor)
         && let Some(action) = actor_mut.action.as_mut()

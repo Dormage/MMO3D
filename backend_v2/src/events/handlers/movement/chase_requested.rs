@@ -6,12 +6,17 @@ use crate::game::models::nav::Point;
 use crate::sim::state::Sim;
 
 pub(super) fn handle(sim: &mut Sim, id: i64, target: Point, tick: i64) -> Result<Vec<Event>> {
-    Ok(if sim.world.chase(id, target, tick) {
-        vec![Event::Movement(MovementEvent::MoveStarted {
+    if sim.world.chase(id, target, tick) {
+        return Ok(vec![Event::Movement(MovementEvent::MoveStarted {
             id,
             owner: MovementOwner::CombatChase,
-        })]
-    } else {
-        vec![Event::Movement(MovementEvent::MoveRejected { id })]
-    })
+        })]);
+    }
+    if let Some(actor) = sim.combat.actor_mut(id) {
+        actor.target = None;
+        actor.pending_skill = None;
+        actor.target_generation = actor.target_generation.saturating_add(1);
+        actor.message = "No clear approach".to_string();
+    }
+    Ok(vec![Event::Movement(MovementEvent::MoveRejected { id })])
 }

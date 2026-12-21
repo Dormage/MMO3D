@@ -58,6 +58,8 @@ pub struct Sim {
     pub sessions: HashMap<ConnId, Session>,
     /// Live bags for characters that have entered the world.
     pub inventories: HashMap<i64, Inventory>,
+    /// Per-region combat presentation events waiting for the next frame.
+    pub frame_events: HashMap<String, Vec<serde_json::Value>>,
 }
 
 /// Logical connection state. In-world sessions arrive with the session port.
@@ -118,6 +120,7 @@ impl Sim {
             pending_logins: HashSet::new(),
             sessions: HashMap::new(),
             inventories: HashMap::new(),
+            frame_events: HashMap::new(),
         }
     }
 

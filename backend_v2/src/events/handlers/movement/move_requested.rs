@@ -1,9 +1,7 @@
 use anyhow::Result;
 
-use crate::events::{Event, MovementEvent};
-use crate::game::models::movement::MovementOwner;
+use crate::events::Event;
 use crate::game::models::position::WorldPosition;
-use crate::game::services::world::WorldResult;
 use crate::sim::state::Sim;
 
 pub(super) fn handle(
@@ -12,11 +10,13 @@ pub(super) fn handle(
     destination: WorldPosition,
     tick: i64,
 ) -> Result<Vec<Event>> {
-    Ok(match sim.world.move_to(id, destination, tick) {
-        WorldResult::Accepted => vec![Event::Movement(MovementEvent::MoveStarted {
-            id,
-            owner: MovementOwner::Manual,
-        })],
-        _ => vec![Event::Movement(MovementEvent::MoveRejected { id })],
-    })
+    let events = super::manual_move(sim, id, destination, tick);
+    if let Some(session) = sim
+        .sessions
+        .values_mut()
+        .find(|session| session.character_id == id)
+    {
+        session.rejected = events.is_none();
+    }
+    Ok(events.unwrap_or_default())
 }

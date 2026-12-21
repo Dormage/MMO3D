@@ -1,7 +1,7 @@
 use anyhow::Result;
 
 use crate::content::regions;
-use crate::events::Event;
+use crate::events::{CombatEvent, Event};
 use crate::ids::ConnId;
 use crate::sim::state::Sim;
 
@@ -29,10 +29,14 @@ pub(super) fn handle(
         return Ok(Vec::new());
     }
     let mut error = "Stand beside the teleporter and choose a valid route.";
-    let active = sim
-        .heroes
-        .get(&id)
-        .is_some_and(|hero| hero.combat(sim.tick as i64) == 2);
+    let active = sim.combat.actor(id).map_or_else(
+        || {
+            sim.heroes
+                .get(&id)
+                .is_some_and(|hero| hero.combat(sim.tick as i64) == 2)
+        },
+        |actor| sim.tick < actor.engaged_until && actor.aggressive,
+    );
     if active {
         error = "Cannot travel in active combat.";
     } else if let Some(code) = destination {
@@ -68,7 +72,7 @@ pub(super) fn handle(
                     eprintln!("[session] zone for character {id}: {error:#}");
                     sim.disconnect(conn);
                 }
-                return Ok(Vec::new());
+                return Ok(vec![Event::Combat(CombatEvent::HeroSync { actor: id })]);
             }
             Ok(false) => {}
             Err(failure) => {

@@ -12,6 +12,7 @@ pub mod inventory;
 pub mod macros;
 pub mod metrics;
 pub mod movement;
+pub mod presentation;
 pub mod queue;
 pub mod session;
 pub mod tick;

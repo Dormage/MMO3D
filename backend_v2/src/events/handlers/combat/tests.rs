@@ -595,7 +595,7 @@ fn lethal_hit_does_not_add_revenge_stack() {
     hit(&mut sim, 2, 1, 50);
     let hero = sim.combat.actor(1).unwrap();
     assert_eq!(hero.hp, 0);
-    assert_eq!(hero.effects.find_by_key("revenge_stack").unwrap().stacks, 1);
+    assert!(hero.effects.find_by_key("revenge_stack").is_none());
 }
 
 #[test]

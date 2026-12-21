@@ -88,11 +88,23 @@ pub(super) fn handle(
         return Ok(Vec::new());
     }
     let action = command.action.clone().unwrap_or_default();
-    let combat = sim
-        .heroes
-        .get(&id)
-        .map(|hero| hero.combat(sim.tick as i64))
-        .unwrap_or(0);
+    let combat = sim.combat.actor(id).map_or_else(
+        || {
+            sim.heroes
+                .get(&id)
+                .map(|hero| hero.combat(sim.tick as i64))
+                .unwrap_or(0)
+        },
+        |actor| {
+            if sim.tick >= actor.engaged_until {
+                0
+            } else if actor.aggressive {
+                2
+            } else {
+                1
+            }
+        },
+    );
     let request = InventoryRequest {
         id,
         reply: Some(reply),

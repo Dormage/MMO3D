@@ -53,6 +53,10 @@ event_enum! {
             actor: i64,
             action_id: u64,
         },
+        ActionCancelled = "action_cancelled" {
+            actor: i64,
+            action_id: u64,
+        },
         ActionInterrupted = "action_interrupted" {
             actor: i64,
             action_id: u64,
@@ -61,6 +65,12 @@ event_enum! {
         ActionUnlocked = "action_unlocked" {
             actor: i64,
             action_id: u64,
+        },
+        InspectRequested = "inspect_requested" {
+            conn: Option<ConnId>,
+            sequence: u16,
+            actor: i64,
+            target: i64,
         },
         TargetRequested = "target_requested" {
             conn: Option<ConnId>,
@@ -159,6 +169,18 @@ event_enum! {
         CooldownResetRequested = "cooldown_reset_requested" {
             actor: i64,
             except_slot: Option<u8>,
+        },
+        HeroSync = "hero_sync" {
+            actor: i64,
+        },
+        HeroRemoved = "hero_removed" {
+            actor: i64,
+        },
+        HeroUpdateDue = "hero_update_due" {
+            actor: i64,
+        },
+        ActorMoved = "actor_moved" {
+            actor: i64,
         },
     }
 }

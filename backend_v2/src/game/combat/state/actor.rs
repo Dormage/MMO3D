@@ -50,6 +50,24 @@ pub struct Combatant {
     pub engaged_until: u64,
     pub dead: bool,
     pub message: String,
+    /// Presentation and session state bridged from the old hero model while
+    /// the event backend is being rolled out.
+    pub inspected: Option<i64>,
+    pub opponent: Option<i64>,
+    pub invited: bool,
+    pub expires: u64,
+    pub aggressive: bool,
+    pub manual: bool,
+    pub foes: BTreeMap<i64, u64>,
+    pub duel_start: Option<Point>,
+    pub revive_at: u64,
+    pub next_regen: u64,
+    pub next_stride: u64,
+    /// Next tick at which automatic pursuit may issue another chase.
+    pub route: u64,
+    pub heading: (i16, i16),
+    pub has_heading: bool,
+    pub pending_skill: Option<u8>,
 }
 
 impl Combatant {
@@ -91,6 +109,21 @@ impl Combatant {
             engaged_until: 0,
             dead: false,
             message: String::new(),
+            inspected: None,
+            opponent: None,
+            invited: false,
+            expires: 0,
+            aggressive: false,
+            manual: false,
+            foes: BTreeMap::new(),
+            duel_start: None,
+            revive_at: 0,
+            next_regen: 0,
+            next_stride: 0,
+            route: 0,
+            heading: (0, 1),
+            has_heading: false,
+            pending_skill: None,
         };
         actor.hp = actor.max_hp();
         actor
@@ -148,6 +181,21 @@ impl Combatant {
             engaged_until: 0,
             dead: false,
             message: String::new(),
+            inspected: None,
+            opponent: None,
+            invited: false,
+            expires: 0,
+            aggressive: false,
+            manual: false,
+            foes: BTreeMap::new(),
+            duel_start: None,
+            revive_at: 0,
+            next_regen: 0,
+            next_stride: 0,
+            route: 0,
+            heading: (0, 1),
+            has_heading: false,
+            pending_skill: None,
         }
     }
 

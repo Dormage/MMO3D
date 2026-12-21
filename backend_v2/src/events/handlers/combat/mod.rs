@@ -7,11 +7,13 @@ use crate::sim::state::Sim;
 
 mod ability_unavailable;
 mod action_committed;
+mod action_cancelled;
 mod action_common;
 mod action_interrupted;
 mod action_resolved;
 mod action_started;
 mod action_unlocked;
+mod actor_moved;
 mod attack_target;
 mod auto_attack_due;
 mod common;
@@ -28,6 +30,10 @@ mod effect_tick_due;
 mod equipment_changed;
 mod heal_applied;
 mod heal_requested;
+mod hero_removed;
+mod hero_sync;
+mod inspect_requested;
+mod hero_update_due;
 mod monster_aggro;
 mod monster_defense;
 mod monster_move_due;
@@ -56,6 +62,12 @@ pub fn handle(sim: &mut Sim, event: CombatEvent) -> Result<Vec<Event>> {
             sequence,
             target,
         } => target_entity::handle(sim, conn, sequence, target),
+        CombatEvent::InspectRequested {
+            conn,
+            sequence,
+            actor,
+            target,
+        } => inspect_requested::handle(sim, conn, sequence, actor, target),
         CombatEvent::UseGearSkillRequested {
             conn,
             sequence,
@@ -87,6 +99,9 @@ pub fn handle(sim: &mut Sim, event: CombatEvent) -> Result<Vec<Event>> {
         CombatEvent::ActionResolved { actor, action_id } => {
             action_resolved::handle(sim, actor, action_id)
         }
+        CombatEvent::ActionCancelled { actor, action_id } => {
+            action_cancelled::handle(sim, actor, action_id)
+        }
         CombatEvent::ActionInterrupted {
             actor,
             action_id,
@@ -96,11 +111,12 @@ pub fn handle(sim: &mut Sim, event: CombatEvent) -> Result<Vec<Event>> {
             action_unlocked::handle(sim, actor, action_id)
         }
         CombatEvent::TargetRequested {
+            conn,
+            sequence,
             actor,
             target,
             action_id,
-            ..
-        } => target_requested::handle(sim, actor, target, action_id),
+        } => target_requested::handle(sim, conn, sequence, actor, target, action_id),
         CombatEvent::DamageRequested {
             source,
             target,
@@ -171,5 +187,9 @@ pub fn handle(sim: &mut Sim, event: CombatEvent) -> Result<Vec<Event>> {
         CombatEvent::CooldownResetRequested { actor, except_slot } => {
             cooldown_reset_requested::handle(sim, actor, except_slot)
         }
+        CombatEvent::HeroSync { actor } => hero_sync::handle(sim, actor),
+        CombatEvent::HeroRemoved { actor } => hero_removed::handle(sim, actor),
+        CombatEvent::HeroUpdateDue { actor } => hero_update_due::handle(sim, actor),
+        CombatEvent::ActorMoved { actor } => actor_moved::handle(sim, actor),
     }
 }

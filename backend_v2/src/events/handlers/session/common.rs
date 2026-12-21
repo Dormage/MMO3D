@@ -51,6 +51,9 @@ pub(super) fn in_world(sim: &mut Sim, conn: ConnId) -> Option<i64> {
 /// Java's defeated gate checks the live hero's hit points before most world
 /// requests. A missing hero is treated as unavailable.
 pub(super) fn defeated(sim: &Sim, id: i64) -> bool {
+    if let Some(actor) = sim.combat.actor(id) {
+        return actor.dead || actor.hp <= 0;
+    }
     sim.heroes.get(&id).is_none_or(|hero| hero.unit.hp <= 0)
 }
 

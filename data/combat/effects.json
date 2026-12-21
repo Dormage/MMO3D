@@ -1048,7 +1048,8 @@
     "consume_trigger": "none",
     "tags": [
       "cc",
-      "hard_control"
+      "hard_control",
+      "stun"
     ],
     "icon": "stun.png",
     "animation": {

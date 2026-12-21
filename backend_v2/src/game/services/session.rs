@@ -2,6 +2,7 @@
 
 use std::collections::HashMap;
 
+use crate::game::combat::state::hero as bridge;
 use crate::game::models::session::Session;
 use crate::sim::state::Sim;
 
@@ -9,7 +10,7 @@ type StorePoint = crate::storage::store::Point;
 type StoreLocation = crate::storage::store::Location;
 
 /// Save the current world position for these characters in one transaction.
-pub(crate) fn save_positions(sim: &Sim, sessions: impl IntoIterator<Item = i64>) {
+pub(crate) fn save_positions(sim: &mut Sim, sessions: impl IntoIterator<Item = i64>) {
     let ids: Vec<i64> = sessions.into_iter().collect();
     let mut locations = HashMap::new();
     for id in &ids {
@@ -35,6 +36,17 @@ pub(crate) fn save_positions(sim: &Sim, sessions: impl IntoIterator<Item = i64>)
     }
     let mut combat = HashMap::new();
     for id in &ids {
+        if let Some(actor) = sim.combat.actor(*id).cloned()
+            && let Some(hero) = sim.heroes.get_mut(id)
+        {
+            bridge::sync_to_hero(
+                hero,
+                &actor,
+                &sim.combat,
+                &sim.catalogs.items,
+                sim.tick,
+            );
+        }
         if let Some(hero) = sim.heroes.get(id) {
             combat.insert(*id, hero.save(sim.tick as i64));
         }

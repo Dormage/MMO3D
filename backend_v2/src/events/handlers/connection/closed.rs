@@ -1,6 +1,6 @@
 use anyhow::Result;
 
-use crate::events::Event;
+use crate::events::{CombatEvent, Event};
 use crate::game::services::session as session_service;
 use crate::ids::ConnId;
 use crate::sim::state::Sim;
@@ -19,6 +19,9 @@ pub(super) fn handle(sim: &mut Sim, conn: ConnId) -> Result<Vec<Event>> {
         }
     } else if let Some(session) = sim.sessions.remove(&conn) {
         session_service::retire(sim, &session);
+        return Ok(vec![Event::Combat(CombatEvent::HeroRemoved {
+            actor: session.character_id,
+        })]);
     }
     Ok(Vec::new())
 }

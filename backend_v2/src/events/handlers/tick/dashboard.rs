@@ -28,13 +28,15 @@ pub(crate) fn publish(sim: &Sim, tick: u64) {
             .and_then(|inventory| serde_json::to_value(inventory.bag.equipment()).ok())
             .unwrap_or_else(|| json!({}));
         let hero = sim.heroes.get(&session.character_id);
-        let (hp, max_hp, stats) = match hero {
-            Some(hero) => (
-                json!(hero.unit.hp),
-                json!(hero.unit.max),
-                serde_json::to_value(&hero.stats).unwrap_or_else(|_| json!({})),
-            ),
-            None => (json!(0), json!(0), json!({})),
+        let stats = hero
+            .map(|hero| serde_json::to_value(&hero.stats).unwrap_or_else(|_| json!({})))
+            .unwrap_or_else(|| json!({}));
+        let (hp, max_hp) = match sim.combat.actor(session.character_id) {
+            Some(actor) => (json!(actor.hp), json!(actor.max_hp())),
+            None => match hero {
+                Some(hero) => (json!(hero.unit.hp), json!(hero.unit.max)),
+                None => (json!(0), json!(0)),
+            },
         };
         let gold = state.get("gold").cloned().unwrap_or_else(|| json!(0));
         let bank_gold = state

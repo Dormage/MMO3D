@@ -1,6 +1,6 @@
 use anyhow::Result;
 
-use crate::events::Event;
+use crate::events::{CombatEvent, Event};
 use crate::ids::ConnId;
 use crate::sim::state::Sim;
 
@@ -8,8 +8,8 @@ use crate::sim::state::Sim;
 pub(super) fn handle(
     _sim: &mut Sim,
     _conn: ConnId,
-    _id: i64,
+    id: i64,
     _region: String,
 ) -> Result<Vec<Event>> {
-    Ok(Vec::new())
+    Ok(vec![Event::Combat(CombatEvent::HeroSync { actor: id })])
 }

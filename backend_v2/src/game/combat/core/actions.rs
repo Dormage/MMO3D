@@ -85,15 +85,11 @@ pub fn start(
             .combat
             .actor(target)
             .ok_or_else(|| "Target cannot be attacked".to_string())?;
-        if range > 0.0 {
-            let radius = if actor.is_monster() {
-                actor.radius
-            } else {
-                target_ref.radius
-            };
-            if !geometry::in_range_of(actor.point, target_ref.point, radius, range) {
-                return Err("Target out of range".to_string());
-            }
+        if target_ref.has_tag(catalog, "stealth") {
+            return Err("Target cannot be attacked".to_string());
+        }
+        if range > 0.0 && !target_in_range(sim, actor_id, target, range) {
+            return Err("Target out of range".to_string());
         }
         Some(target)
     } else {
@@ -383,7 +379,9 @@ pub fn handle_phase(sim: &mut Sim, action: AbilityAction, key: &str) -> Result<V
     }
 }
 
-/// Clear the displayed action and schedule the unlock event.
+/// Apply the legacy interrupt rule: guards block the interrupt, an executing
+/// action still commits its cooldown, a windup pays the five second penalty,
+/// and the action leaves immediately with the matching presentation events.
 pub fn interrupt(
     sim: &mut Sim,
     actor: i64,
@@ -393,25 +391,96 @@ pub fn interrupt(
     if effects::blocks_interrupt(&sim.combat, actor) {
         return Vec::new();
     }
-    let Some(combatant) = sim.combat.actor_mut(actor) else {
+    let Some(action) = sim.combat.actor(actor).and_then(|value| value.action.clone()) else {
         return Vec::new();
     };
-    let Some(action) = combatant.action.as_mut() else {
-        return Vec::new();
-    };
-    if action.id != action_id {
+    if action.id != action_id || action.resolved {
         return Vec::new();
     }
-    action.interrupted = true;
-    let end = action.end_tick.max(sim.tick);
-    vec![Event::Scheduled {
-        at: end,
-        phase: Phase::Unlock,
-        event: Box::new(Event::Combat(CombatEvent::ActionUnlocked {
-            actor,
-            action_id,
-        })),
-    }]
+    let now = sim.tick;
+    let reduction = sim
+        .combat
+        .actor(actor)
+        .map_or(0, |value| value.cooldown_reduction());
+    let executing = now >= action.commit_tick;
+    let committed = action.committed;
+    let cooldown_ms = sim
+        .catalogs
+        .combat
+        .ability(&action.ability_key)
+        .map_or(0, |definition| definition.cooldown_ms);
+    let cooldown_end = if executing {
+        action.commit_tick + time::cooldown_ticks(cooldown_ms, reduction)
+    } else {
+        now + time::cooldown_ticks(5000, reduction)
+    };
+    let gcd_end = action.commit_tick + time::gcd_ticks(500, reduction);
+    if let Some(actor_ref) = sim.combat.actor_mut(actor) {
+        if executing {
+            if !committed {
+                actor_ref.gcd_until = gcd_end;
+                if action.slot != 0 {
+                    actor_ref
+                        .cooldowns
+                        .insert(action.ability_key.clone(), cooldown_end);
+                }
+            }
+        } else if action.slot != 0 {
+            actor_ref
+                .cooldowns
+                .insert(action.ability_key.clone(), cooldown_end);
+        }
+        actor_ref.action = None;
+        actor_ref.message = "Interrupted".to_string();
+    }
+    crate::events::presentation::push(
+        sim,
+        Some(actor),
+        "interrupted",
+        actor,
+        0,
+        &action.ability_key,
+        0,
+    );
+    crate::events::presentation::push(
+        sim,
+        Some(actor),
+        "cancel",
+        actor,
+        0,
+        &action.ability_key,
+        0,
+    );
+    Vec::new()
+}
+
+/// Range check shared by actions and the hero turn. It adds the same body
+/// radius as the old `inRange` and requires a clear line of sight.
+pub fn target_in_range(sim: &Sim, actor: i64, target: i64, range: f64) -> bool {
+    let Some(actor_ref) = sim.combat.actor(actor) else {
+        return false;
+    };
+    let Some(target_ref) = sim.combat.actor(target) else {
+        return false;
+    };
+    if target_ref.dead
+        || target_ref.hp <= 0
+        || target_ref.has_tag(&sim.catalogs.combat, "stealth")
+    {
+        return false;
+    }
+    let radius = if actor_ref.is_monster() {
+        actor_ref.radius
+    } else {
+        target_ref.radius
+    };
+    if !geometry::in_range_of(actor_ref.point, target_ref.point, radius, range) {
+        return false;
+    }
+    match (actor_ref.point, target_ref.point, actor_ref.region.as_deref()) {
+        (Some(from), Some(to), Some(region)) => sim.world.clear(region, from, to),
+        _ => true,
+    }
 }
 
 /// A helper for handlers that need to read the running action.

@@ -5,12 +5,15 @@ use anyhow::Result;
 use crate::events::{Event, MovementEvent};
 use crate::sim::state::Sim;
 
+pub(crate) use manual::begin as manual_move;
+
 mod advance;
 mod approach_requested;
 mod arrived;
 mod chase_requested;
 mod despawn;
 mod despawned;
+mod manual;
 mod move_rejected;
 mod move_requested;
 mod move_started;

@@ -7,7 +7,6 @@ use crate::events::handlers::session::common as session_common;
 use crate::events::session::ClientReply;
 use crate::events::{Event, InventoryEvent, MovementEvent};
 use crate::game::models::session::Session;
-use crate::game::services::battle;
 use crate::game::services::inventory as inventory_service;
 use crate::game::services::world::Snapshot;
 use crate::ids::ConnId;
@@ -18,9 +17,11 @@ pub(super) fn handle(sim: &mut Sim, tick: u64, moving: Vec<i64>) -> Result<Vec<E
     if tick.is_multiple_of(20) || sim.live.tick() == 0 {
         super::publish_dashboard(sim, tick);
     }
-    if sim.sessions.is_empty() {
-        return Ok(advances(moving, tick));
+    let mut events = advances(moving, tick);
+    if !tick.is_multiple_of(5) || sim.sessions.is_empty() {
+        return Ok(events);
     }
+    let frame_events: HashMap<String, Vec<serde_json::Value>> = sim.frame_events.drain().collect();
     let mut regions: HashMap<String, Vec<Snapshot>> = HashMap::new();
     for session in sim.sessions.values() {
         if let Some(snapshot) = sim.world.snapshot(session.character_id) {
@@ -76,15 +77,31 @@ pub(super) fn handle(sim: &mut Sim, tick: u64, moving: Vec<i64>) -> Result<Vec<E
             );
             session.npc_packet = packet;
         }
-        let has_events = sim
-            .battles
-            .regions
+        if (tick.is_multiple_of(10) || session.initial)
+            && sim.monsters.has_region(&session.region)
+        {
+            let payload = monster_snapshot(sim, &session.region, tick);
+            session_common::send(
+                sim,
+                session.conn,
+                session.ack,
+                MessageType::MonsterSnapshot,
+                payload,
+            );
+        }
+        let events = frame_events
             .get(&session.region)
-            .is_some_and(|battle| !battle.events.is_empty());
+            .cloned()
+            .unwrap_or_default();
+        let has_events = !events.is_empty();
         if tick.is_multiple_of(10) || session.initial || has_events {
-            if let Some(frame) = battle::frame_for(sim, &session.region, session.character_id)
-                && let Ok(body) = serde_json::to_string(&frame)
-            {
+            let frame = crate::game::combat::frame::build(
+                sim,
+                &session.region,
+                session.character_id,
+                events,
+            );
+            if let Ok(body) = serde_json::to_string(&frame) {
                 let bytes = body.as_bytes();
                 let mut offset = 0;
                 while offset < bytes.len() {
@@ -164,8 +181,6 @@ pub(super) fn handle(sim: &mut Sim, tick: u64, moving: Vec<i64>) -> Result<Vec<E
         }
         sim.sessions.insert(key, session);
     }
-    battle::clear_events(sim);
-    let mut events = advances(moving, tick);
     events.append(&mut follow_ups);
     Ok(events)
 }
@@ -217,4 +232,36 @@ fn ground(sim: &Sim, session: &mut Session, force: bool) {
         MessageType::GroundUpdate,
         body.into_bytes(),
     );
+}
+
+
+fn monster_snapshot(sim: &Sim, region: &str, tick: u64) -> Vec<u8> {
+    let mut picked = Vec::new();
+    let mut size = 10_usize;
+    for (id, species) in sim.monsters.spawned(region) {
+        let Some(actor) = sim.combat.actor(id) else {
+            continue;
+        };
+        let Some(point) = actor.point else {
+            continue;
+        };
+        let entry = 22 + species.len();
+        if size + entry > 65_527 {
+            break;
+        }
+        size += entry;
+        picked.push((id, actor.target.unwrap_or(0), point, species));
+    }
+    let mut data = Writer::with_capacity(size);
+    data.write_u64(tick);
+    data.write_u16(picked.len() as u16);
+    for (id, target, point, species) in picked {
+        data.write_i32(id as i32);
+        data.write_i32(target as i32);
+        data.write_i32(point.x);
+        data.write_i32(point.height);
+        data.write_i32(point.y);
+        let _ = data.write_string(&species);
+    }
+    data.into_bytes()
 }

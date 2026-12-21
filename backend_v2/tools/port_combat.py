@@ -228,6 +228,10 @@ def active_ability(row, kind: str) -> dict:
 def effect_row(row: dict, *, carrier: bool, trigger: str | None, hidden: bool) -> dict:
     key = row["id"]
     tags = list(row.get("tags", []))
+    if key.endswith("_stun") and "stun" not in tags:
+        tags.append("stun")
+    if key == "nature_root" and "root" not in tags:
+        tags.append("root")
     if key in NOT_SHIELDS:
         tags = [tag for tag in tags if tag != "shield"]
     if key in SOFT_DEBUFFS and "soft_debuff" not in tags:

@@ -1,8 +1,7 @@
 use anyhow::Result;
 
-use crate::events::Event;
+use crate::events::{Event, MovementEvent};
 use crate::game::models::position::WorldPosition;
-use crate::game::services::battle;
 use crate::ids::ConnId;
 use crate::sim::state::Sim;
 
@@ -23,14 +22,9 @@ pub(super) fn handle(
     if common::defeated(sim, id) {
         return Ok(Vec::new());
     }
-    let region = sim
-        .sessions
-        .get(&conn)
-        .map(|session| session.region.clone())
-        .unwrap_or_default();
-    let rejected = !battle::move_hero(sim, &region, id, destination, sim.tick as i64);
-    if let Some(session) = sim.sessions.get_mut(&conn) {
-        session.rejected = rejected;
-    }
-    Ok(Vec::new())
+    Ok(vec![Event::Movement(MovementEvent::MoveRequested {
+        id,
+        destination,
+        tick: sim.tick as i64,
+    })])
 }

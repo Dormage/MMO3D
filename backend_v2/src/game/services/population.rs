@@ -250,6 +250,24 @@ impl MonsterPopulation {
             population.slots.iter().filter(|slot| slot.alive).count()
         })
     }
+
+    pub fn has_region(&self, region: &str) -> bool {
+        self.regions.contains_key(region)
+    }
+
+    /// Spawned slots in slot order, matching Java's population snapshot.
+    pub fn spawned(&self, region: &str) -> Vec<(i64, String)> {
+        self.regions.get(region).map_or_else(Vec::new, |population| {
+            population
+                .slots
+                .iter()
+                .filter_map(|slot| {
+                    (slot.alive && slot.id.is_some())
+                        .then(|| (slot.id.unwrap(), slot.species.clone()))
+                })
+                .collect()
+        })
+    }
 }
 
 fn group_homes(

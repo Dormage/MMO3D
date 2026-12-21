@@ -3,7 +3,6 @@ use anyhow::Result;
 use crate::events::Event;
 use crate::game::models::movement::MovementOwner;
 use crate::game::models::nav::Point;
-use crate::game::services::battle;
 use crate::ids::ConnId;
 use crate::protocol::{MessageType, Writer};
 use crate::sim::state::Sim;
@@ -39,9 +38,13 @@ pub(super) fn handle(
     } else {
         None
     };
-    let accepted = destination
-        .is_some_and(|destination| battle::move_hero(sim, &region, id, destination, tick));
-    let rejected = !accepted;
+    let events = destination.and_then(|destination| super::super::movement::manual_move(
+        sim,
+        id,
+        destination,
+        tick,
+    ));
+    let rejected = events.is_none();
     if rejected
         && sim
             .world
@@ -76,7 +79,7 @@ pub(super) fn handle(
         MessageType::EntityMovePlan,
         data.into_bytes(),
     );
-    Ok(Vec::new())
+    Ok(events.unwrap_or_default())
 }
 
 fn session_region(sim: &Sim, conn: ConnId) -> String {

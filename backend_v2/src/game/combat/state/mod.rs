@@ -3,6 +3,7 @@
 pub mod action;
 pub mod actor;
 pub mod effect;
+pub mod hero;
 pub mod encounter;
 pub mod monster;
 pub mod world;

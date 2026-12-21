@@ -1,21 +1,52 @@
 use anyhow::Result;
 
 use crate::events::event::Phase;
-use crate::events::{CombatEvent, Event};
-use crate::game::combat::core::actions;
+use crate::events::{CombatEvent, Event, MovementEvent, presentation};
 use crate::sim::state::Sim;
 
 pub(super) fn handle(sim: &mut Sim, actor: i64, killer: Option<i64>) -> Result<Vec<Event>> {
-    let Some(dead) = sim.combat.actor_mut(actor) else {
+    let Some(dead) = sim.combat.actor(actor).cloned() else {
         return Ok(Vec::new());
     };
     if dead.dead {
         return Ok(Vec::new());
     }
-    dead.dead = true;
-    dead.hp = 0;
-    let ids: Vec<i64> = sim.combat.actors.keys().copied().collect();
+    let hero = dead.is_hero();
+    let monster = dead.is_monster();
+    let species = dead.species().unwrap_or_default().to_string();
     let mut events = Vec::new();
+    if let Some(dead) = sim.combat.actor_mut(actor) {
+        dead.dead = true;
+        dead.hp = 0;
+        dead.target = None;
+        dead.pending_skill = None;
+        if hero {
+            dead.revive_at = sim.tick.saturating_add(300);
+            dead.engaged_until = 0;
+            dead.aggressive = false;
+            dead.foes.clear();
+            dead.effects.clear();
+            dead.refresh_maximum();
+        }
+        if let Some(action) = dead.action.take() {
+            presentation::push(
+                sim,
+                Some(actor),
+                "cancel",
+                actor,
+                0,
+                &action.ability_key,
+                0,
+            );
+        }
+    }
+    if hero {
+        events.push(Event::Movement(MovementEvent::StopRequested {
+            id: actor,
+            tick: sim.tick as i64,
+        }));
+    }
+    let ids: Vec<i64> = sim.combat.actors.keys().copied().collect();
     for id in ids {
         let action_id = sim
             .combat
@@ -31,12 +62,15 @@ pub(super) fn handle(sim: &mut Sim, actor: i64, killer: Option<i64>) -> Result<V
                     other.set_returning(true);
                 }
             }
-            if id == actor {
-                other.target = None;
+            if other.inspected == Some(actor) {
+                other.inspected = None;
             }
         }
         if let Some(action_id) = action_id {
-            events.extend(actions::interrupt(sim, id, action_id, "target defeated"));
+            events.push(Event::Combat(CombatEvent::ActionCancelled {
+                actor: id,
+                action_id,
+            }));
         }
     }
     if sim
@@ -76,6 +110,25 @@ pub(super) fn handle(sim: &mut Sim, actor: i64, killer: Option<i64>) -> Result<V
             event: Box::new(Event::Combat(CombatEvent::MonsterRemove { actor })),
         });
     }
-    let _ = killer;
+    let killer = killer.filter(|id| sim.combat.actor(*id).is_some());
+    if monster {
+        let from = killer
+            .filter(|id| sim.combat.actor(*id).is_some_and(|actor| actor.is_hero()))
+            .unwrap_or(0);
+        presentation::push(
+            sim,
+            killer,
+            "death",
+            from,
+            actor,
+            &species,
+            0,
+        );
+    } else if hero {
+        let from = killer
+            .filter(|id| sim.combat.actor(*id).is_some_and(|actor| actor.is_monster()))
+            .unwrap_or(0);
+        presentation::push(sim, killer, "down", from, actor, "", 0);
+    }
     Ok(events)
 }
