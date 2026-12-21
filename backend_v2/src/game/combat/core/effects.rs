@@ -38,6 +38,16 @@ pub fn blocks_displacement(world: &CombatWorld, actor_id: i64) -> bool {
     })
 }
 
+/// Remove every combat effect except the passive gear carriers. Java clears
+/// `effects`, `sourced`, and `disruption` on defeat, duel end, and travel, but
+/// passives are gear stats there and remain available.
+pub fn clear_effects(world: &mut CombatWorld, catalog: &CombatCatalog, actor_id: i64) {
+    if let Some(actor) = world.actor_mut(actor_id) {
+        actor.effects.remove_where(|effect| !effect.carrier);
+    }
+    rebuild_stats(world, catalog, actor_id);
+}
+
 pub fn rebuild_stats(world: &mut CombatWorld, catalog: &CombatCatalog, actor_id: i64) {
     let Some(actor) = world.actor(actor_id) else {
         return;

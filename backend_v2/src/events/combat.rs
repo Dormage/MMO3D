@@ -4,6 +4,16 @@ use crate::game::combat::state::effect::{EffectApply, EffectId, EffectRemoval};
 use crate::game::models::nav::Point;
 use crate::ids::ConnId;
 
+/// How a duel ends and which message each side receives.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum DuelOutcome {
+    Defeat,
+    Ended,
+    Declined,
+    Unavailable,
+    InvitationExpired,
+}
+
 event_enum! {
     /// Combat commands, lifecycle triggers, and state change requests.
     pub enum CombatEvent ["combat"] {
@@ -35,6 +45,10 @@ event_enum! {
             sequence: u16,
             target: i32,
             accept: bool,
+        },
+        DuelEndRequested = "duel_end_requested" {
+            actor: i64,
+            outcome: DuelOutcome,
         },
         ActionStarted = "action_started" {
             actor: i64,

@@ -1,11 +1,13 @@
 use anyhow::Result;
 
 use crate::events::event::{Event, Phase};
-use crate::events::{CombatEvent, MovementEvent};
+use crate::events::{CombatEvent, DuelOutcome, MovementEvent};
 use crate::game::combat::core::actions;
 use crate::game::combat::state::action::ActionSource;
 use crate::game::models::movement::MovementOwner;
 use crate::sim::state::Sim;
+
+use super::duel_end;
 
 const UPDATE: u64 = 5;
 const REGEN_PERIOD: u64 = 100;
@@ -53,6 +55,22 @@ pub(super) fn handle(sim: &mut Sim, id: i64) -> Result<Vec<Event>> {
     let snapshot = sim.world.snapshot(id);
     let moving = snapshot.as_ref().is_some_and(|value| value.moving);
     let owner = snapshot.as_ref().map(|value| value.owner);
+    let duel_outcome = sim.combat.actor(id).and_then(|actor| {
+        actor.opponent?;
+        if let Some(start) = actor.duel_start {
+            let point = snapshot
+                .as_ref()
+                .map(|value| value.position)
+                .or(actor.point)?;
+            (crate::game::combat::core::geometry::distance(start, point) > 30.0)
+                .then_some(DuelOutcome::Ended)
+        } else {
+            (now >= actor.expires).then_some(DuelOutcome::InvitationExpired)
+        }
+    });
+    if let Some(outcome) = duel_outcome {
+        events.extend(duel_end::end(sim, id, outcome));
+    }
 
     let inspected_gone = sim.combat.actor(id).and_then(|actor| actor.inspected).is_some_and(
         |inspected| {

@@ -1,7 +1,8 @@
 use anyhow::Result;
 
 use crate::events::event::Phase;
-use crate::events::{CombatEvent, Event, MovementEvent, presentation};
+use crate::events::{CombatEvent, DuelOutcome, Event, MovementEvent, presentation};
+use crate::game::combat::core::effects;
 use crate::sim::state::Sim;
 
 pub(super) fn handle(sim: &mut Sim, actor: i64, killer: Option<i64>) -> Result<Vec<Event>> {
@@ -25,8 +26,6 @@ pub(super) fn handle(sim: &mut Sim, actor: i64, killer: Option<i64>) -> Result<V
             dead.engaged_until = 0;
             dead.aggressive = false;
             dead.foes.clear();
-            dead.effects.clear();
-            dead.refresh_maximum();
         }
         dead.suspended_action = None;
         if let Some(action) = dead.action.take() {
@@ -42,6 +41,8 @@ pub(super) fn handle(sim: &mut Sim, actor: i64, killer: Option<i64>) -> Result<V
         }
     }
     if hero {
+        let catalog = sim.catalogs.combat.clone();
+        effects::clear_effects(&mut sim.combat, &catalog, actor);
         events.push(Event::Movement(MovementEvent::StopRequested {
             id: actor,
             tick: sim.tick as i64,
@@ -130,6 +131,12 @@ pub(super) fn handle(sim: &mut Sim, actor: i64, killer: Option<i64>) -> Result<V
             .filter(|id| sim.combat.actor(*id).is_some_and(|actor| actor.is_monster()))
             .unwrap_or(0);
         presentation::push(sim, killer, "down", from, actor, "", 0);
+    }
+    if hero && dead.duel_start.is_some() && dead.opponent.is_some() {
+        events.push(Event::Combat(CombatEvent::DuelEndRequested {
+            actor,
+            outcome: DuelOutcome::Ended,
+        }));
     }
     Ok(events)
 }

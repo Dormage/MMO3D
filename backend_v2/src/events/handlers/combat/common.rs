@@ -5,7 +5,6 @@ use crate::sim::state::Sim;
 
 pub(super) struct Actor {
     pub id: i64,
-    pub region: String,
 }
 
 /// Match Java's `handle` prologue: no session disconnects, a transferring
@@ -20,7 +19,6 @@ pub(super) fn begin(sim: &mut Sim, conn: ConnId, sequence: u16) -> Option<Actor>
     }
     let actor = Actor {
         id: session.character_id,
-        region: session.region.clone(),
     };
     if let Some(session) = sim.sessions.get_mut(&conn) {
         session.ack = sequence;

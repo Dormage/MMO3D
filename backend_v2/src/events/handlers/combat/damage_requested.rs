@@ -1,7 +1,7 @@
 use anyhow::Result;
 
 use crate::content::combat::Trigger;
-use crate::events::{CombatEvent, Event};
+use crate::events::{CombatEvent, DuelOutcome, Event};
 use crate::game::combat::core::time;
 use crate::game::combat::core::{damage, effects};
 use crate::game::combat::state::action::{AbilityPhase, DamageOrigin, DamageSpec, HitReport};
@@ -35,6 +35,15 @@ pub(super) fn handle(
             .filter(|state| state.id == *action_id && state.ability_key == *key),
         _ => None,
     };
+    let duel_target = sim
+        .combat
+        .actor(source)
+        .is_some_and(|actor| actor.is_hero())
+        && sim
+            .combat
+            .actor(target)
+            .is_some_and(|actor| actor.is_hero() && actor.duel_start.is_some())
+        && sim.combat.hostile(source, target);
     let catalog = sim.catalogs.combat.clone();
     let direct = monster_defense::is_direct(&spec);
     let gate = monster_defense::before_damage(sim, source, target, sim.tick, direct);
@@ -144,6 +153,13 @@ pub(super) fn handle(
             actor: target,
             source,
         }));
+    }
+    if result.lethal && duel_target {
+        events.push(Event::Combat(CombatEvent::DuelEndRequested {
+            actor: target,
+            outcome: DuelOutcome::Defeat,
+        }));
+        return Ok(events);
     }
     if result.lethal {
         events.push(Event::Combat(CombatEvent::Defeated {

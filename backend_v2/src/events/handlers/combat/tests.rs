@@ -8,15 +8,17 @@ use crate::content::items::ItemCatalog;
 use crate::content::monsters::MonsterCatalog;
 use crate::content::quests::QuestCatalog;
 use crate::events::handlers::dispatch;
-use crate::events::{CombatEvent, Engine, Event, Metrics, TickEvent};
+use crate::events::{CombatEvent, DuelOutcome, Engine, Event, Metrics, TickEvent};
 use crate::game::combat::core::{actions, effects};
 use crate::game::combat::state::action::{ActionSource, ActionState, DamageOrigin, DamageSpec};
 use crate::game::combat::state::actor::Combatant;
 use crate::game::combat::state::effect::{EffectApply, EffectInstance};
 use crate::game::combat::state::monster::MonsterMemory;
 use crate::game::models::movement::MovementState;
+use crate::game::models::session::Session;
 use crate::game::models::nav::Point;
 use crate::game::services::world::World;
+use crate::ids::ConnId;
 use crate::net::ConnectionRegistry;
 use crate::sim::state::{Sim, SimServices};
 use crate::sim::status::LiveStatus;
@@ -94,6 +96,29 @@ fn duel() -> Sim {
         0,
     ));
     sim.combat.actor_mut(1).unwrap().target = Some(2);
+    sim
+}
+
+fn duel_pair() -> Sim {
+    let mut sim = sim();
+    let left = Combatant::new_hero(1, "Left", Some(Point::new(0, 0, 0)));
+    let right = Combatant::new_hero(2, "Right", Some(Point::new(1000, 0, 0)));
+    sim.combat.insert_actor(left);
+    sim.combat.insert_actor(right);
+    for (conn, id, name) in [(1, 1, "Left"), (2, 2, "Right")] {
+        sim.sessions.insert(
+            ConnId(conn),
+            Session::new(
+                ConnId(conn),
+                1,
+                "user".to_string(),
+                id,
+                name.to_string(),
+                "town".to_string(),
+                0,
+            ),
+        );
+    }
     sim
 }
 
@@ -1512,4 +1537,196 @@ fn instant_skill_keeps_the_running_windup() {
     assert_eq!(actor.action.as_ref().unwrap().ability_key, "impale_t1");
     assert_eq!(actor.action.as_ref().unwrap().commit_tick, commit_tick);
     assert!(actor.suspended_action.is_none());
+}
+
+#[test]
+fn duel_invitation_accept_starts_the_duel_for_both_players() {
+    let mut sim = duel_pair();
+    run(
+        &mut sim,
+        Event::Combat(CombatEvent::DuelRequested {
+            conn: ConnId(1),
+            sequence: 1,
+            target: 2,
+        }),
+    );
+    assert_eq!(sim.combat.actor(1).unwrap().opponent, Some(2));
+    assert_eq!(sim.combat.actor(2).unwrap().opponent, Some(1));
+    assert!(sim.combat.actor(2).unwrap().invited);
+    assert_eq!(sim.combat.actor(1).unwrap().message, "Duel invitation sent");
+
+    run(
+        &mut sim,
+        Event::Combat(CombatEvent::DuelResponded {
+            conn: ConnId(2),
+            sequence: 2,
+            target: 1,
+            accept: true,
+        }),
+    );
+    for (actor, opponent) in [(1, 2), (2, 1)] {
+        let actor_ref = sim.combat.actor(actor).unwrap();
+        assert!(actor_ref.duel_start.is_some());
+        assert_eq!(actor_ref.target, Some(opponent));
+        assert_eq!(actor_ref.message, "Duel started");
+        assert!(!actor_ref.invited);
+    }
+}
+
+#[test]
+fn duel_defeat_heals_both_players_and_clears_the_duel() {
+    let mut sim = duel_pair();
+    run(
+        &mut sim,
+        Event::Combat(CombatEvent::DuelRequested {
+            conn: ConnId(1),
+            sequence: 1,
+            target: 2,
+        }),
+    );
+    run(
+        &mut sim,
+        Event::Combat(CombatEvent::DuelResponded {
+            conn: ConnId(2),
+            sequence: 2,
+            target: 1,
+            accept: true,
+        }),
+    );
+    sim.combat.actor_mut(2).unwrap().hp = 1;
+    run(&mut sim, direct_damage(1, 2, 10_000));
+    let loser = sim.combat.actor(2).unwrap();
+    assert_eq!(loser.hp, loser.max_hp());
+    assert!(!loser.dead);
+    assert_eq!(loser.opponent, None);
+    assert_eq!(loser.message, "Duel lost");
+    let winner = sim.combat.actor(1).unwrap();
+    assert_eq!(winner.opponent, None);
+    assert_eq!(winner.message, "Duel won");
+}
+
+#[test]
+fn duel_invitation_expires_on_a_hero_turn() {
+    let mut sim = duel_pair();
+    run(
+        &mut sim,
+        Event::Combat(CombatEvent::DuelRequested {
+            conn: ConnId(1),
+            sequence: 1,
+            target: 2,
+        }),
+    );
+    sim.tick = 2000;
+    run(
+        &mut sim,
+        Event::Combat(CombatEvent::HeroUpdateDue { actor: 2 }),
+    );
+    for actor in [1, 2] {
+        let actor_ref = sim.combat.actor(actor).unwrap();
+        assert_eq!(actor_ref.opponent, None);
+        assert!(!actor_ref.invited);
+        assert_eq!(actor_ref.message, "Duel invitation expired");
+    }
+}
+
+#[test]
+fn duel_ends_when_an_active_player_walks_away() {
+    let mut sim = duel_pair();
+    run(
+        &mut sim,
+        Event::Combat(CombatEvent::DuelRequested {
+            conn: ConnId(1),
+            sequence: 1,
+            target: 2,
+        }),
+    );
+    run(
+        &mut sim,
+        Event::Combat(CombatEvent::DuelResponded {
+            conn: ConnId(2),
+            sequence: 2,
+            target: 1,
+            accept: true,
+        }),
+    );
+    sim.combat.actor_mut(1).unwrap().point = Some(Point::new(100_000, 0, 0));
+    run(
+        &mut sim,
+        Event::Combat(CombatEvent::HeroUpdateDue { actor: 1 }),
+    );
+    for actor in [1, 2] {
+        let actor_ref = sim.combat.actor(actor).unwrap();
+        assert_eq!(actor_ref.opponent, None);
+        assert!(actor_ref.duel_start.is_none());
+        assert_eq!(actor_ref.message, "Duel ended");
+    }
+}
+
+#[test]
+fn cancel_clears_active_and_suspended_actions() {
+    let mut sim = sim();
+    sim.combat
+        .insert_actor(Combatant::new_hero(1, "Hero", Some(Point::new(0, 0, 0))));
+    let end_tick = sim.tick + 100;
+    start(&mut sim, "bonk_t1", 1, 1, end_tick);
+    let suspended = sim.combat.actor(1).unwrap().action.clone().unwrap();
+    sim.combat.actor_mut(1).unwrap().suspended_action = Some(Box::new(suspended));
+    run(
+        &mut sim,
+        Event::Combat(CombatEvent::CancelRequested { actor: 1 }),
+    );
+    let actor = sim.combat.actor(1).unwrap();
+    assert!(actor.action.is_none());
+    assert!(actor.suspended_action.is_none());
+    assert!(actor.target.is_none());
+}
+
+#[test]
+fn duel_outcome_dispatches_through_the_event_loop() {
+    let mut sim = duel_pair();
+    let actor = sim.combat.actor_mut(1).unwrap();
+    actor.opponent = Some(2);
+    actor.invited = true;
+    actor.expires = 0;
+    let other = sim.combat.actor_mut(2).unwrap();
+    other.opponent = Some(1);
+    run(
+        &mut sim,
+        Event::Combat(CombatEvent::DuelEndRequested {
+            actor: 1,
+            outcome: DuelOutcome::Declined,
+        }),
+    );
+    assert_eq!(sim.combat.actor(1).unwrap().message, "Duel ended");
+    assert_eq!(
+        sim.combat.actor(2).unwrap().message,
+        "Duel invitation declined"
+    );
+}
+
+#[test]
+fn duel_end_clears_combat_effects_but_keeps_passive_carriers() {
+    let mut sim = duel_pair();
+    {
+        let actor = sim.combat.actor_mut(1).unwrap();
+        actor.opponent = Some(2);
+        actor.duel_start = Some(Point::new(0, 0, 0));
+    }
+    {
+        let actor = sim.combat.actor_mut(2).unwrap();
+        actor.opponent = Some(1);
+        actor.duel_start = Some(Point::new(1000, 0, 0));
+    }
+    apply_effect(&mut sim, 1, 1, "sunward_amulet_t1", 1, 1);
+    apply_effect(&mut sim, 1, 1, "stealth", 1, 1);
+    run(
+        &mut sim,
+        Event::Combat(CombatEvent::DuelEndRequested {
+            actor: 1,
+            outcome: DuelOutcome::Ended,
+        }),
+    );
+    let actor = sim.combat.actor(1).unwrap();
+    assert!(actor.effects.find_by_key("sunward_amulet_t1").is_some());
+    assert!(actor.effects.find_by_key("stealth").is_none());
 }

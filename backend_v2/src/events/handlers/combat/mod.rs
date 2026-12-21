@@ -21,6 +21,7 @@ mod cooldown_reset_requested;
 mod damage_applied;
 mod damage_requested;
 mod defeated;
+mod duel_end;
 mod duel_request;
 mod duel_response;
 mod effect_apply_requested;
@@ -87,6 +88,9 @@ pub fn handle(sim: &mut Sim, event: CombatEvent) -> Result<Vec<Event>> {
             target,
             accept,
         } => duel_response::handle(sim, conn, sequence, target, accept),
+        CombatEvent::DuelEndRequested { actor, outcome } => {
+            duel_end::handle(sim, actor, outcome)
+        }
         CombatEvent::ActionStarted { actor, action_id } => {
             action_started::handle(sim, actor, action_id)
         }

@@ -7,13 +7,19 @@ use crate::sim::state::Sim;
 /// Java `Battle.cancel`: drop the cast, pending skill, target, and inspection,
 /// and stop automatic pursuit. The actor stays committed to a manual move.
 pub(super) fn handle(sim: &mut Sim, actor: i64) -> Result<Vec<Event>> {
-    let Some(actor_ref) = sim.combat.actor(actor) else {
+    if sim.combat.actor(actor).is_none() {
         return Ok(Vec::new());
-    };
+    }
+    Ok(cancel(sim, actor))
+}
+
+/// Shared cancel state change used by the cancellation event and duel end.
+pub(super) fn cancel(sim: &mut Sim, actor: i64) -> Vec<Event> {
     let owner = sim.world.snapshot(actor).map(|snapshot| snapshot.owner);
-    let cancel_key = actor_ref
-        .action
-        .as_ref()
+    let cancel_key = sim
+        .combat
+        .actor(actor)
+        .and_then(|actor_ref| actor_ref.action.as_ref())
         .map(|action| action.ability_key.clone());
     let mut events = Vec::new();
     if let Some(key) = cancel_key {
@@ -34,5 +40,5 @@ pub(super) fn handle(sim: &mut Sim, actor: i64) -> Result<Vec<Event>> {
             tick: sim.tick as i64,
         }));
     }
-    Ok(events)
+    events
 }

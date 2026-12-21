@@ -19,7 +19,7 @@ pub mod tick;
 
 pub use abilities::{AbilityAction, AbilityEvent};
 pub use admin::{AdminEvent, AdminFailure, AdminReply};
-pub use combat::CombatEvent;
+pub use combat::{CombatEvent, DuelOutcome};
 pub use connection::ConnectionEvent;
 pub use engine::Engine;
 pub use event::Event;
