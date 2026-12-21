@@ -1,0 +1,184 @@
+//! Event queue with the same ordering rules as the Java `ServerEventQueue`.
+//!
+//! Lower due tick first, immediate events (tick 0) before any scheduled event,
+//! and insertion order for equal due ticks. A scheduled event whose tick has
+//! passed is due immediately on the next drain.
+
+use std::cmp::Reverse;
+use std::collections::{BinaryHeap, HashMap};
+
+use crate::events::Event;
+
+pub type EventId = u64;
+
+#[derive(Debug)]
+pub struct Envelope {
+    pub id: EventId,
+    pub parent: Option<EventId>,
+    pub due_tick: u64,
+    pub seq: u64,
+    pub event: Event,
+}
+
+pub struct EventQueue {
+    heap: BinaryHeap<Reverse<(u64, u64, EventId)>>,
+    entries: HashMap<EventId, Envelope>,
+    next_id: EventId,
+    next_seq: u64,
+}
+
+impl Default for EventQueue {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+impl EventQueue {
+    pub fn new() -> Self {
+        Self {
+            heap: BinaryHeap::new(),
+            entries: HashMap::new(),
+            next_id: 1,
+            next_seq: 0,
+        }
+    }
+
+    pub fn len(&self) -> usize {
+        self.entries.len()
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.entries.is_empty()
+    }
+
+    /// Queue an event that is due on the next drain.
+    pub fn push(&mut self, event: Event) -> EventId {
+        self.insert(None, 0, event)
+    }
+
+    /// Queue an event for a specific tick. A due tick of 0 is immediate.
+    pub fn push_at(&mut self, due_tick: u64, event: Event) -> EventId {
+        self.insert(None, due_tick, event)
+    }
+
+    /// Queue a follow-up produced by the handler for `parent`.
+    ///
+    /// Follow-ups are always due now, matching Java handlers that enqueue new
+    /// events from inside a handler.
+    pub fn push_child(&mut self, parent: EventId, event: Event) -> EventId {
+        self.insert(Some(parent), 0, event)
+    }
+
+    fn insert(&mut self, parent: Option<EventId>, due_tick: u64, event: Event) -> EventId {
+        let id = self.next_id;
+        self.next_id += 1;
+        let seq = self.next_seq;
+        self.next_seq += 1;
+        self.heap.push(Reverse((due_tick, seq, id)));
+        self.entries.insert(
+            id,
+            Envelope {
+                id,
+                parent,
+                due_tick,
+                seq,
+                event,
+            },
+        );
+        id
+    }
+
+    pub fn pop_due(&mut self, now_tick: u64) -> Option<Envelope> {
+        let Reverse((due_tick, _, id)) = *self.heap.peek()?;
+        if due_tick > now_tick {
+            return None;
+        }
+        self.heap.pop();
+        self.entries.remove(&id)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::events::tick::TickEvent;
+
+    fn tick(tick: u64) -> Event {
+        Event::Tick(TickEvent::Tick { tick })
+    }
+
+    fn drain(queue: &mut EventQueue, now_tick: u64) -> Vec<Envelope> {
+        let mut drained = Vec::new();
+        while let Some(envelope) = queue.pop_due(now_tick) {
+            drained.push(envelope);
+        }
+        drained
+    }
+
+    fn ticks(envelopes: &[Envelope]) -> Vec<u64> {
+        envelopes
+            .iter()
+            .map(|envelope| match &envelope.event {
+                Event::Tick(TickEvent::Tick { tick }) => *tick,
+                other => panic!("unexpected event: {other:?}"),
+            })
+            .collect()
+    }
+
+    #[test]
+    fn immediate_events_run_in_insertion_order() {
+        let mut queue = EventQueue::new();
+        queue.push(tick(1));
+        queue.push(tick(2));
+        assert_eq!(ticks(&drain(&mut queue, 0)), [1, 2]);
+        assert!(queue.is_empty());
+    }
+
+    #[test]
+    fn scheduled_events_wait_for_their_tick() {
+        let mut queue = EventQueue::new();
+        queue.push_at(5, tick(5));
+        queue.push(tick(0));
+        assert_eq!(ticks(&drain(&mut queue, 0)), [0]);
+        assert!(drain(&mut queue, 4).is_empty());
+        assert_eq!(ticks(&drain(&mut queue, 5)), [5]);
+    }
+
+    #[test]
+    fn immediate_events_sort_before_scheduled_ones() {
+        let mut queue = EventQueue::new();
+        queue.push_at(1, tick(1));
+        queue.push(tick(0));
+        assert_eq!(ticks(&drain(&mut queue, 10)), [0, 1]);
+    }
+
+    #[test]
+    fn equal_due_ticks_keep_insertion_order() {
+        let mut queue = EventQueue::new();
+        queue.push_at(5, tick(1));
+        queue.push_at(5, tick(2));
+        queue.push_at(5, tick(3));
+        assert_eq!(ticks(&drain(&mut queue, 5)), [1, 2, 3]);
+    }
+
+    #[test]
+    fn earlier_due_ticks_run_first() {
+        let mut queue = EventQueue::new();
+        queue.push_at(9, tick(9));
+        queue.push_at(3, tick(3));
+        queue.push_at(6, tick(6));
+        assert_eq!(ticks(&drain(&mut queue, 20)), [3, 6, 9]);
+    }
+
+    #[test]
+    fn follow_up_events_record_their_parent() {
+        let mut queue = EventQueue::new();
+        let parent = queue.push(tick(1));
+        let envelope = queue.pop_due(0).unwrap();
+        assert_eq!(envelope.parent, None);
+        let child = queue.push_child(parent, tick(2));
+        let envelope = queue.pop_due(0).unwrap();
+        assert_eq!(envelope.id, child);
+        assert_eq!(envelope.parent, Some(parent));
+    }
+}

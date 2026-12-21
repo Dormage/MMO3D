@@ -1,0 +1,10 @@
+//! Stateful game services and loaders used by event handlers.
+
+pub mod battle;
+
+pub mod bootstrap;
+pub mod inventory;
+pub mod movement;
+pub mod pathfinder;
+pub mod session;
+pub mod world;

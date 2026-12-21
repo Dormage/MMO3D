@@ -1,0 +1,230 @@
+//! Process configuration and filesystem layout.
+//!
+//! Java resolved content paths against the `server/` working directory. The
+//! Rust server takes a repository root instead and derives every path from it.
+
+use std::net::{Ipv4Addr, SocketAddr};
+use std::path::{Path, PathBuf};
+
+use anyhow::{Context, bail};
+
+#[derive(Debug, Clone)]
+pub struct Config {
+    /// Repository root that contains `data/` and `server/`.
+    pub root: PathBuf,
+    pub data_dir: PathBuf,
+    pub server_dir: PathBuf,
+    pub maps_dir: PathBuf,
+    pub world_edits_dir: PathBuf,
+    pub build_dir: PathBuf,
+    pub admin_dir: PathBuf,
+    pub audio_dir: PathBuf,
+    pub voice_source_dir: PathBuf,
+    pub quests_file: PathBuf,
+    pub db_path: PathBuf,
+    pub listen: SocketAddr,
+    pub dashboard_port: u16,
+}
+
+impl Config {
+    pub fn from_args(args: impl IntoIterator<Item = String>) -> anyhow::Result<Self> {
+        let args: Vec<String> = args.into_iter().collect();
+        let mut root: Option<PathBuf> = std::env::var_os("MMO_ROOT").map(PathBuf::from);
+        let mut db: Option<PathBuf> = None;
+        let mut quests: Option<PathBuf> = None;
+        let mut port: Option<u16> = None;
+        let mut bind: Option<Ipv4Addr> = None;
+        let mut dashboard_port: u16 = 9090;
+        let mut index = 0;
+        while index < args.len() {
+            match args[index].as_str() {
+                "--root" => {
+                    index += 1;
+                    root = Some(PathBuf::from(
+                        args.get(index).context("--root needs a directory")?,
+                    ));
+                }
+                "--db" => {
+                    index += 1;
+                    db = Some(PathBuf::from(args.get(index).context("--db needs a path")?));
+                }
+                "--quests" => {
+                    index += 1;
+                    quests = Some(PathBuf::from(
+                        args.get(index).context("--quests needs a path")?,
+                    ));
+                }
+                "--bind" => {
+                    index += 1;
+                    let value = args.get(index).context("--bind needs an IPv4 address")?;
+                    let address: Ipv4Addr = value
+                        .parse()
+                        .with_context(|| format!("invalid bind address: {value}"))?;
+                    bind = Some(address);
+                }
+                "--dashboard-port" => {
+                    index += 1;
+                    let value = args
+                        .get(index)
+                        .context("--dashboard-port needs a port number")?;
+                    dashboard_port = value
+                        .parse()
+                        .with_context(|| format!("invalid dashboard port: {value}"))?;
+                }
+                // run.sh passes --online before the Java entry point. The Rust
+                // binary is always the online server, so accept and ignore it.
+                "--online" => {}
+                option if option.starts_with("--") => bail!("unknown option: {option}"),
+                value => {
+                    if port.is_some() {
+                        bail!("unexpected argument: {value}");
+                    }
+                    port = Some(
+                        value
+                            .parse()
+                            .with_context(|| format!("invalid port: {value}"))?,
+                    );
+                }
+            }
+            index += 1;
+        }
+
+        let root = root.unwrap_or_else(default_root);
+        if !root.is_dir() {
+            bail!("MMO root is not a directory: {}", root.display());
+        }
+        if dashboard_port == 0 {
+            bail!("dashboard port must be between 1 and 65535");
+        }
+        let bind = bind.unwrap_or(Ipv4Addr::LOCALHOST);
+        if !bind.is_loopback() && !bind.is_private() {
+            bail!("Bind to a private LAN or loopback IPv4 address");
+        }
+
+        let data_dir = root.join("data");
+        let server_dir = root.join("server");
+        let db_path = db.unwrap_or_else(|| server_dir.join("data").join("mmo3d.sqlite"));
+        let quests_file = quests.unwrap_or_else(|| data_dir.join("quests.json"));
+
+        Ok(Self {
+            maps_dir: server_dir.join("maps"),
+            world_edits_dir: server_dir.join("world-edits"),
+            build_dir: server_dir.join("build"),
+            admin_dir: server_dir
+                .join("src")
+                .join("main")
+                .join("resources")
+                .join("admin"),
+            audio_dir: root.join("assets").join("audio"),
+            voice_source_dir: root.join("voice_source"),
+            listen: SocketAddr::from((bind, port.unwrap_or(8088))),
+            db_path,
+            quests_file,
+            data_dir,
+            server_dir,
+            root,
+            dashboard_port,
+        })
+    }
+
+    /// A file that Java resolved relative to the `server/` working directory.
+    pub fn server_file(&self, name: &str) -> PathBuf {
+        self.server_dir.join(name)
+    }
+
+    pub fn exists(&self) -> bool {
+        self.data_dir.is_dir() && Path::new(&self.server_dir).is_dir()
+    }
+}
+
+/// Default repository root. Accepts both the repo root and `server/` as the
+/// process working directory, which keeps old launch habits working.
+fn default_root() -> PathBuf {
+    let cwd = std::env::current_dir().unwrap_or_else(|_| PathBuf::from("."));
+    let has_repo_layout = |dir: &Path| dir.join("data").is_dir() && dir.join("server").is_dir();
+    if has_repo_layout(&cwd) {
+        return cwd;
+    }
+    if cwd.file_name().is_some_and(|name| name == "server")
+        && let Some(parent) = cwd.parent()
+        && has_repo_layout(parent)
+    {
+        return parent.to_path_buf();
+    }
+    cwd
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn root() -> tempfile::TempDir {
+        tempfile::tempdir().unwrap()
+    }
+
+    #[test]
+    fn derives_paths_from_the_repository_root() {
+        let root = root();
+        std::fs::create_dir_all(root.path().join("data")).unwrap();
+        std::fs::create_dir_all(root.path().join("server")).unwrap();
+        let config =
+            Config::from_args(["--root".to_string(), root.path().display().to_string()]).unwrap();
+        assert_eq!(config.data_dir, root.path().join("data"));
+        assert_eq!(config.maps_dir, root.path().join("server").join("maps"));
+        assert_eq!(
+            config.db_path,
+            root.path().join("server").join("data").join("mmo3d.sqlite")
+        );
+        assert_eq!(
+            config.quests_file,
+            root.path().join("data").join("quests.json")
+        );
+        assert_eq!(
+            config.admin_dir,
+            root.path()
+                .join("server")
+                .join("src")
+                .join("main")
+                .join("resources")
+                .join("admin")
+        );
+        assert_eq!(config.listen, SocketAddr::from(([127, 0, 0, 1], 8088)));
+        assert_eq!(config.dashboard_port, 9090);
+    }
+
+    #[test]
+    fn parses_overrides() {
+        let root = root();
+        let config = Config::from_args([
+            "8089".to_string(),
+            "--bind".to_string(),
+            "127.0.0.1".to_string(),
+            "--root".to_string(),
+            root.path().display().to_string(),
+            "--db".to_string(),
+            "/tmp/custom.sqlite".to_string(),
+            "--quests".to_string(),
+            "/tmp/quests.json".to_string(),
+            "--dashboard-port".to_string(),
+            "9191".to_string(),
+        ])
+        .unwrap();
+        assert_eq!(config.listen, SocketAddr::from(([127, 0, 0, 1], 8089)));
+        assert_eq!(config.db_path, PathBuf::from("/tmp/custom.sqlite"));
+        assert_eq!(config.quests_file, PathBuf::from("/tmp/quests.json"));
+        assert_eq!(config.dashboard_port, 9191);
+    }
+
+    #[test]
+    fn rejects_public_bind_addresses() {
+        let root = root();
+        let error = Config::from_args([
+            "--root".to_string(),
+            root.path().display().to_string(),
+            "--bind".to_string(),
+            "8.8.8.8".to_string(),
+        ])
+        .unwrap_err();
+        assert!(error.to_string().contains("private LAN or loopback"));
+    }
+}

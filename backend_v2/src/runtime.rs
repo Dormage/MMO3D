@@ -1,0 +1,218 @@
+//! Process startup and shutdown: bind sockets, spawn the simulation thread,
+//! then start the network and dashboard tasks.
+
+use std::collections::HashSet;
+use std::net::Ipv4Addr;
+use std::path::PathBuf;
+use std::sync::Arc;
+use std::time::{Duration, Instant};
+
+use anyhow::{Context, bail};
+use tokio::net::TcpListener;
+
+use crate::admin::{self, AdminState};
+use crate::config::Config;
+use crate::content::Catalogs;
+use crate::content::items::ItemCatalog;
+use crate::content::monsters::MonsterCatalog;
+use crate::content::quests::{QuestCatalog, Refs};
+use crate::content::regions;
+use crate::events::{Engine, Metrics};
+use crate::game::models::inventory;
+use crate::game::services::bootstrap;
+use crate::game::services::world::World;
+use crate::net::{self, ConnectionRegistry};
+use crate::sim::state::SimServices;
+use crate::sim::{self, LiveStatus, Sim};
+use crate::storage::Store;
+use crate::storage::market::BlackMarket;
+
+/// Facts about the running process that the dashboard reports.
+pub struct RuntimeInfo {
+    pub websocket_port: u16,
+    pub dashboard_port: u16,
+    pub database: PathBuf,
+    pub started: Instant,
+}
+
+pub fn run() -> anyhow::Result<()> {
+    let config = Arc::new(Config::from_args(std::env::args().skip(1))?);
+    let maps = bootstrap::start(&config).context("preparing navigation maps")?;
+    let mut world = World::new(maps, config.maps_dir.clone())
+        .context("building the world from navigation maps")?;
+    for region in regions::ALL {
+        world
+            .enable_npcs(
+                region,
+                &config.world_edits_dir,
+                &config.data_dir,
+                &config.server_dir,
+            )
+            .with_context(|| format!("loading NPCs for {region}"))?;
+    }
+    let store =
+        Arc::new(Store::open(config.db_path.clone()).context("opening the SQLite database")?);
+    let catalogs = Arc::new(Catalogs {
+        items: Arc::new(
+            ItemCatalog::load(
+                config.server_dir.join("inventory.json"),
+                config.data_dir.join("crafting.json"),
+                config.data_dir.join("equipment.json"),
+            )
+            .context("loading item catalogs")?,
+        ),
+        monsters: Arc::new(
+            MonsterCatalog::load(&config.data_dir, &config.server_dir)
+                .context("loading monster catalogs")?,
+        ),
+        quests: Arc::new(
+            QuestCatalog::load(
+                config.quests_file.clone(),
+                config.audio_dir.clone(),
+                config.voice_source_dir.clone(),
+            )
+            .context("loading quest catalog")?,
+        ),
+    });
+    let market = Arc::new(
+        BlackMarket::load(store.clone(), &config.data_dir.join("black_market.json"))
+            .context("loading the Black Market")?,
+    );
+    let recipes = inventory::market_types(&catalogs.items)
+        .map_err(anyhow::Error::msg)
+        .context("mapping market recipes")?;
+    market
+        .start_tracking(&recipes, |key, tier| {
+            inventory::market_type(&catalogs.items, key, tier as i32)
+                .expect("market item key is in the item catalog")
+        })
+        .context("starting Black Market tracking")?;
+    let mut npc_refs = HashSet::new();
+    for region in regions::ALL {
+        if let Some(layout) = world.npcs(region) {
+            for row in layout.rows() {
+                npc_refs.insert(format!("{region}:{}", row.id));
+            }
+        }
+    }
+    catalogs
+        .quests
+        .validate_references(&Refs {
+            npcs: npc_refs,
+            items: catalogs.items.quest_item_keys().into_iter().collect(),
+            monsters: catalogs.monsters.models().keys().cloned().collect(),
+        })
+        .context("validating quest references")?;
+    let metrics = Arc::new(Metrics::new());
+    let live = Arc::new(LiveStatus::new());
+    let registry = Arc::new(ConnectionRegistry::new());
+
+    let runtime = tokio::runtime::Builder::new_multi_thread()
+        .worker_threads(2)
+        .enable_all()
+        .build()
+        .context("building the tokio runtime")?;
+
+    let (listener, admin_listener) = runtime.block_on(async {
+        let listener = TcpListener::bind(config.listen)
+            .await
+            .with_context(|| format!("binding WebSocket listener on {}", config.listen))?;
+        let admin_listener = bind_dashboard(config.dashboard_port).await?;
+        Ok::<_, anyhow::Error>((listener, admin_listener))
+    })?;
+
+    let listener_address = listener.local_addr()?;
+    let dashboard_port = admin_listener.local_addr()?.port();
+    let runtime_info = Arc::new(RuntimeInfo {
+        websocket_port: listener_address.port(),
+        dashboard_port,
+        database: config.db_path.clone(),
+        started: Instant::now(),
+    });
+
+    let (sim_handle, sim_input) = sim::run::channel();
+    let sim = Sim::new(
+        config.clone(),
+        registry.clone(),
+        live.clone(),
+        world,
+        catalogs.clone(),
+        sim_handle.clone(),
+        SimServices {
+            store: store.clone(),
+            market: market.clone(),
+        },
+    );
+    let engine = Engine::new(metrics.clone());
+    let sim_thread = std::thread::Builder::new()
+        .name("simulation".to_string())
+        .spawn(move || sim::run::run(sim, engine, sim_input))
+        .context("spawning the simulation thread")?;
+
+    metrics.start();
+
+    let admin_state = AdminState {
+        config: config.clone(),
+        store: store.clone(),
+        metrics: metrics.clone(),
+        live: live.clone(),
+        catalogs: catalogs.clone(),
+        sim: sim_handle.clone(),
+        runtime: runtime_info,
+    };
+    let net_task = runtime.spawn(net::serve(listener, sim_handle.clone(), registry));
+    let admin_task = runtime.spawn(admin::serve(admin_listener, admin_state));
+
+    println!("MMO3D backend listening on ws://{listener_address}");
+    println!("Dashboard: http://localhost:{dashboard_port}/admin");
+    println!("Database: {}", config.db_path.display());
+
+    runtime.block_on(shutdown_signal());
+    println!("Shutting down");
+    net_task.abort();
+    admin_task.abort();
+    sim_handle.shutdown();
+    if sim_thread.join().is_err() {
+        eprintln!("[sim] simulation thread panicked");
+    }
+    metrics.stop();
+    runtime.shutdown_timeout(Duration::from_millis(500));
+    Ok(())
+}
+
+async fn bind_dashboard(port: u16) -> anyhow::Result<TcpListener> {
+    let last = port.saturating_add(10);
+    let mut last_error = None;
+    for candidate in port..=last {
+        match TcpListener::bind((Ipv4Addr::LOCALHOST, candidate)).await {
+            Ok(listener) => return Ok(listener),
+            Err(error) => last_error = Some(error),
+        }
+    }
+    match last_error {
+        Some(error) => Err(error).context("No local dashboard port is available."),
+        None => bail!("No local dashboard port is available."),
+    }
+}
+
+async fn shutdown_signal() {
+    #[cfg(unix)]
+    {
+        use tokio::signal::unix::{SignalKind, signal};
+        match signal(SignalKind::terminate()) {
+            Ok(mut terminate) => {
+                tokio::select! {
+                    _ = tokio::signal::ctrl_c() => {}
+                    _ = terminate.recv() => {}
+                }
+            }
+            Err(_) => {
+                let _ = tokio::signal::ctrl_c().await;
+            }
+        }
+    }
+    #[cfg(not(unix))]
+    {
+        let _ = tokio::signal::ctrl_c().await;
+    }
+}

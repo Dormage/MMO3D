@@ -1,0 +1,599 @@
+//! Item, crafting, shop, and refining catalogs.
+//!
+//! `server/inventory.json` holds the static goods. The crafting recipe file is
+//! inserted under `RECIPES` at load time, the same shape Java builds in its
+//! static initializer. Equipment stays editable from the dashboard.
+
+use std::collections::BTreeSet;
+use std::fs;
+use std::path::PathBuf;
+use std::sync::Mutex;
+
+use indexmap::IndexMap;
+use serde::{Deserialize, Serialize};
+use serde_json::{Map, Value};
+
+pub const BAG: usize = 28;
+pub const BANK: usize = 45;
+pub const ONE_HAND: [&str; 6] = [
+    "arming_sword",
+    "katana",
+    "scimitar",
+    "waraxe",
+    "flail",
+    "mace",
+];
+
+use crate::content::ContentError;
+
+fn invalid<T>(message: impl Into<String>) -> Result<T, ContentError> {
+    ContentError::invalid(message)
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct GearTier {
+    pub id: i32,
+    pub name: String,
+    #[serde(default)]
+    pub stats: Map<String, Value>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub attack: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub skill: Option<String>,
+}
+
+impl GearTier {
+    pub fn stat(&self, key: &str) -> Option<i64> {
+        self.stats.get(key).and_then(Value::as_i64)
+    }
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct GearItem {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub icon: Option<String>,
+    pub slot: String,
+    pub tiers: IndexMap<String, GearTier>,
+}
+
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+pub struct Offer {
+    pub key: String,
+    pub tier: i32,
+    #[serde(default)]
+    pub price: Option<i32>,
+    #[serde(default)]
+    pub cost: Option<IndexMap<String, i32>>,
+    #[serde(default)]
+    pub group: Option<String>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum OfferGroup {
+    Stock,
+    SmithStock,
+    Refine,
+    Recipes,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+pub struct RefineStation {
+    pub gold: i64,
+    pub input: String,
+    pub first: i32,
+    pub name: String,
+    pub action: String,
+    pub result: String,
+    pub outputs: Vec<String>,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+pub struct RefinementRules {
+    pub duration_ms: i64,
+    pub amounts: Vec<i32>,
+    pub chances: Vec<Vec<f64>>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct StarterItem {
+    pub key: String,
+    pub tier: i32,
+    pub count: i32,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+#[serde(untagged)]
+enum StarterEntry {
+    Pair(String, i32),
+    Triple(String, i32, i32),
+}
+
+impl From<StarterEntry> for StarterItem {
+    fn from(entry: StarterEntry) -> Self {
+        match entry {
+            StarterEntry::Pair(key, tier) => Self {
+                key,
+                tier,
+                count: 1,
+            },
+            StarterEntry::Triple(key, tier, count) => Self { key, tier, count },
+        }
+    }
+}
+
+#[derive(Debug, Clone, Deserialize)]
+struct GoodsData {
+    #[serde(rename = "STOCK")]
+    stock: IndexMap<String, Offer>,
+    #[serde(rename = "SMITH_STOCK")]
+    smith_stock: IndexMap<String, Offer>,
+    #[serde(rename = "REFINE")]
+    refine: IndexMap<String, Offer>,
+    #[serde(rename = "RECIPES")]
+    recipes: IndexMap<String, Offer>,
+    #[serde(rename = "SAWMILL")]
+    sawmill: RefineStation,
+    #[serde(rename = "FURNACE")]
+    furnace: RefineStation,
+    #[serde(rename = "ESSENCE")]
+    essence: RefineStation,
+    #[serde(rename = "REFINING")]
+    refining: RefinementRules,
+    starter: Vec<StarterEntry>,
+    materials: IndexMap<String, i32>,
+}
+
+/// Shared item catalog. Goods are immutable after load. Equipment can be
+/// replaced one tier at a time by the dashboard, matching Java's static GEAR.
+pub struct ItemCatalog {
+    data: GoodsData,
+    starter: Vec<StarterItem>,
+    equipment: Mutex<IndexMap<String, GearItem>>,
+    equipment_file: PathBuf,
+}
+
+impl ItemCatalog {
+    pub fn load(
+        inventory_file: impl Into<PathBuf>,
+        crafting_file: impl Into<PathBuf>,
+        equipment_file: impl Into<PathBuf>,
+    ) -> Result<Self, ContentError> {
+        let inventory_file = inventory_file.into();
+        let crafting_file = crafting_file.into();
+        let equipment_file = equipment_file.into();
+
+        let goods: Value = serde_json::from_str(&fs::read_to_string(&inventory_file)?)?;
+        let mut goods = goods.as_object().cloned().ok_or_else(|| {
+            ContentError::Json("Inventory catalog root must be an object.".to_string())
+        })?;
+        let recipes: Value = serde_json::from_str(&fs::read_to_string(&crafting_file)?)?;
+        let recipes = recipes.as_object().cloned().ok_or_else(|| {
+            ContentError::Json("Crafting catalog root must be an object.".to_string())
+        })?;
+        goods.insert("RECIPES".to_string(), Value::Object(recipes));
+        let data: GoodsData = serde_json::from_value(Value::Object(goods))?;
+        let starter = data
+            .starter
+            .iter()
+            .cloned()
+            .map(StarterItem::from)
+            .collect();
+
+        let equipment: IndexMap<String, GearItem> =
+            serde_json::from_str(&fs::read_to_string(&equipment_file)?)?;
+        Ok(Self {
+            data,
+            starter,
+            equipment: Mutex::new(equipment),
+            equipment_file,
+        })
+    }
+
+    pub fn starter(&self) -> &[StarterItem] {
+        &self.starter
+    }
+
+    pub fn materials(&self) -> &IndexMap<String, i32> {
+        &self.data.materials
+    }
+
+    pub fn offers(&self, group: OfferGroup) -> &IndexMap<String, Offer> {
+        match group {
+            OfferGroup::Stock => &self.data.stock,
+            OfferGroup::SmithStock => &self.data.smith_stock,
+            OfferGroup::Refine => &self.data.refine,
+            OfferGroup::Recipes => &self.data.recipes,
+        }
+    }
+
+    pub fn offer(&self, group: OfferGroup, name: &str) -> Option<&Offer> {
+        self.offers(group).get(name)
+    }
+
+    pub fn station(&self, action: &str) -> Option<&RefineStation> {
+        match action {
+            "mill_wood" => Some(&self.data.sawmill),
+            "smelt_ore" => Some(&self.data.furnace),
+            "refine_essence" => Some(&self.data.essence),
+            _ => None,
+        }
+    }
+
+    pub fn refinement(&self) -> &RefinementRules {
+        &self.data.refining
+    }
+
+    pub fn limit(&self, key: &str) -> i32 {
+        if self.data.materials.contains_key(key) {
+            99
+        } else {
+            1
+        }
+    }
+
+    pub fn definition(&self, key: &str, tier: i32) -> Result<i32, String> {
+        if !(1..=6).contains(&tier) {
+            return Err("Invalid tier.".to_string());
+        }
+        if let Some(id) = self.data.materials.get(key)
+            && self.limit(key) > 1
+        {
+            return Ok(*id);
+        }
+        if key == "cape" {
+            return Ok(-200 - tier);
+        }
+        if key == "gloves" {
+            return Ok(-210 - tier);
+        }
+        let equipment = self.equipment.lock().unwrap();
+        equipment
+            .get(key)
+            .and_then(|item| item.tiers.get(&tier.to_string()))
+            .map(|tier| tier.id)
+            .ok_or_else(|| "Unknown item.".to_string())
+    }
+
+    pub fn slot_for_key(&self, key: &str) -> Result<String, String> {
+        match key {
+            "cape" => Ok("back".to_string()),
+            "gloves" => Ok("gloves".to_string()),
+            _ if self.limit(key) > 1 => Ok(String::new()),
+            _ => {
+                let equipment = self.equipment.lock().unwrap();
+                equipment
+                    .get(key)
+                    .map(|item| item.slot.clone())
+                    .ok_or_else(|| "Unknown item.".to_string())
+            }
+        }
+    }
+
+    pub fn quest_item_keys(&self) -> BTreeSet<String> {
+        let mut keys = BTreeSet::new();
+        {
+            let equipment = self.equipment.lock().unwrap();
+            keys.extend(equipment.keys().cloned());
+        }
+        keys.extend(self.data.materials.keys().cloned());
+        keys.insert("gloves".to_string());
+        keys.insert("cape".to_string());
+        keys
+    }
+
+    pub fn equipment_snapshot(&self) -> IndexMap<String, GearItem> {
+        self.equipment.lock().unwrap().clone()
+    }
+
+    pub fn gear_item(&self, key: &str) -> Option<GearItem> {
+        self.equipment.lock().unwrap().get(key).cloned()
+    }
+
+    pub fn gear_slot(&self, key: &str) -> Option<String> {
+        self.equipment
+            .lock()
+            .unwrap()
+            .get(key)
+            .map(|item| item.slot.clone())
+    }
+
+    pub fn gear_tier(&self, key: &str, tier: i32) -> Option<GearTier> {
+        self.equipment
+            .lock()
+            .unwrap()
+            .get(key)
+            .and_then(|item| item.tiers.get(&tier.to_string()))
+            .cloned()
+    }
+
+    /// Replace one tier's name and stats using the same rules as Java
+    /// `InventoryService.editGearTier`. The disk file is reread before the
+    /// write so unrelated external edits survive.
+    pub fn edit_gear_tier(
+        &self,
+        key: &str,
+        tier: i32,
+        name: Option<&str>,
+        stats: &Map<String, Value>,
+    ) -> Result<(), ContentError> {
+        let Some(name) = name else {
+            return invalid("Choose a valid item, tier and name.");
+        };
+        if !(1..=6).contains(&tier) || name.trim().is_empty() || name.encode_utf16().count() > 100 {
+            return invalid("Choose a valid item, tier and name.");
+        }
+        let name = name.trim();
+        let mut equipment = self.equipment.lock().unwrap();
+        let Some(item) = equipment.get(key) else {
+            return invalid("Choose a valid item, tier and name.");
+        };
+        let Some(current) = item.tiers.get(&tier.to_string()) else {
+            return invalid("That item tier does not exist.");
+        };
+        let allowed = &current.stats;
+        let mut next_stats = Map::new();
+        if let Some(resource_type) = allowed.get("resource_type") {
+            next_stats.insert("resource_type".to_string(), resource_type.clone());
+        }
+        for (stat, value) in stats {
+            if stat == "resource_type" && allowed.contains_key("resource_type") {
+                continue;
+            }
+            if !allowed.contains_key(stat) || !value.is_number() {
+                return invalid(format!("Unknown item stat: {stat}"));
+            }
+            let numeric = value.as_f64().unwrap_or(f64::NAN);
+            if !numeric.is_finite() || numeric != numeric.round() {
+                return invalid("Item stats must be whole numbers.");
+            }
+            let value = numeric as i32;
+            if !(-1000..=10_000).contains(&value) {
+                return invalid("Item stat is outside the supported range.");
+            }
+            next_stats.insert(stat.clone(), Value::from(value));
+        }
+        if allowed.contains_key("resource_type") {
+            let speed = next_stats.get("gather_speed_ms").and_then(Value::as_i64);
+            let power = next_stats.get("gather_power").and_then(Value::as_i64);
+            if !matches!(speed, Some(400..=5000)) || !matches!(power, Some(1..=96)) {
+                return invalid("Tool swing must be 400–5000 ms and power 1–96.");
+            }
+        }
+
+        let absolute = if self.equipment_file.is_absolute() {
+            self.equipment_file.clone()
+        } else {
+            std::env::current_dir()?.join(&self.equipment_file)
+        };
+        let parent = absolute.parent().ok_or_else(|| {
+            ContentError::Invalid("Equipment file has no parent directory.".to_string())
+        })?;
+        let mut disk: IndexMap<String, GearItem> =
+            serde_json::from_str(&fs::read_to_string(&absolute)?)?;
+        let disk_tier = disk
+            .get_mut(key)
+            .and_then(|item| item.tiers.get_mut(&tier.to_string()))
+            .ok_or_else(|| ContentError::Invalid("That item tier does not exist.".to_string()))?;
+        disk_tier.name = name.to_string();
+        disk_tier.stats = next_stats.clone();
+        fs::create_dir_all(parent)?;
+        let temp = absolute.with_file_name("equipment.json.tmp");
+        let text = format!("{}\n", serde_json::to_string_pretty(&disk)?);
+        fs::write(&temp, text)?;
+        fs::rename(&temp, &absolute)?;
+
+        let current = equipment
+            .get_mut(key)
+            .and_then(|item| item.tiers.get_mut(&tier.to_string()))
+            .ok_or_else(|| ContentError::Invalid("That item tier does not exist.".to_string()))?;
+        current.name = name.to_string();
+        current.stats = next_stats;
+        Ok(())
+    }
+}
+
+pub fn ingredient_tier(key: &str, tier: i32) -> i32 {
+    match key {
+        "prism_shard" => 4,
+        "azure_scale" => 5,
+        "solar_thread" => 6,
+        _ => tier,
+    }
+}
+
+pub fn is_one_hand(key: &str) -> bool {
+    ONE_HAND.contains(&key)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn root() -> PathBuf {
+        PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("..")
+    }
+
+    fn catalog() -> ItemCatalog {
+        let root = root();
+        ItemCatalog::load(
+            root.join("server/inventory.json"),
+            root.join("data/crafting.json"),
+            root.join("data/equipment.json"),
+        )
+        .unwrap()
+    }
+
+    #[test]
+    fn checked_in_catalogs_have_the_java_shapes() {
+        let catalog = catalog();
+        assert_eq!(catalog.starter().len(), 20);
+        assert_eq!(catalog.materials().len(), 28);
+        assert_eq!(catalog.offers(OfferGroup::Recipes).len(), 324);
+        assert_eq!(catalog.offers(OfferGroup::Stock).len(), 18);
+        assert_eq!(catalog.offers(OfferGroup::SmithStock).len(), 35);
+        assert_eq!(catalog.offers(OfferGroup::Refine).len(), 1);
+        assert_eq!(catalog.limit("straight_guard"), 99);
+        assert_eq!(catalog.limit("arming_sword"), 1);
+        assert_eq!(catalog.definition("arming_sword", 1), Ok(11000));
+        assert_eq!(catalog.definition("straight_guard", 1), Ok(2001));
+        assert_eq!(catalog.definition("cape", 2), Ok(-202));
+        assert_eq!(catalog.definition("gloves", 3), Ok(-213));
+        assert_eq!(catalog.slot_for_key("arming_sword").unwrap(), "main_hand");
+        assert_eq!(catalog.slot_for_key("cape").unwrap(), "back");
+        assert_eq!(catalog.slot_for_key("gloves").unwrap(), "gloves");
+        assert_eq!(catalog.slot_for_key("straight_guard").unwrap(), "");
+        assert!(is_one_hand("katana"));
+        assert!(!is_one_hand("great_bow"));
+        assert_eq!(ingredient_tier("prism_shard", 1), 4);
+        assert_eq!(ingredient_tier("azure_scale", 1), 5);
+        assert_eq!(ingredient_tier("solar_thread", 1), 6);
+        assert_eq!(ingredient_tier("wood_log", 3), 3);
+        assert_eq!(catalog.quest_item_keys().len(), 82);
+        assert!(catalog.quest_item_keys().contains("gloves"));
+        assert!(catalog.quest_item_keys().contains("arming_sword"));
+        assert!(catalog.quest_item_keys().contains("straight_guard"));
+
+        assert_eq!(catalog.starter()[0].key, "round_shield");
+        assert_eq!(catalog.starter()[0].tier, 2);
+        assert_eq!(catalog.starter()[0].count, 1);
+        assert_eq!(catalog.starter()[18].key, "straight_guard");
+        assert_eq!(catalog.starter()[18].count, 9);
+
+        let recipe = catalog
+            .offer(OfferGroup::Recipes, "arming_sword_t1")
+            .unwrap();
+        assert_eq!(recipe.key, "arming_sword");
+        assert_eq!(recipe.tier, 1);
+        assert_eq!(recipe.group.as_deref(), Some("Blades"));
+        assert_eq!(
+            recipe.cost.as_ref().unwrap().keys().collect::<Vec<_>>(),
+            ["scavenged_wood", "slag_metal", "knowledge_dust"]
+        );
+        let station = catalog.station("mill_wood").unwrap();
+        assert_eq!(station.first, 109);
+        assert_eq!(station.outputs.len(), 6);
+        assert_eq!(catalog.refinement().duration_ms, 2000);
+        assert_eq!(catalog.refinement().chances.len(), 3);
+        assert_eq!(catalog.gear_tier("arming_sword", 1).unwrap().id, 11000);
+        assert_eq!(
+            catalog
+                .gear_tier("arming_sword", 1)
+                .unwrap()
+                .stat("attack_power"),
+            Some(4)
+        );
+        assert_eq!(
+            catalog
+                .equipment_snapshot()
+                .keys()
+                .next()
+                .map(String::as_str),
+            Some("arming_sword")
+        );
+    }
+
+    #[test]
+    fn edits_one_gear_tier_and_preserves_unknown_external_changes() {
+        let directory = tempfile::tempdir().unwrap();
+        let equipment_file = directory.path().join("equipment.json");
+        fs::copy(root().join("data/equipment.json"), &equipment_file).unwrap();
+        let catalog = ItemCatalog::load(
+            root().join("server/inventory.json"),
+            root().join("data/crafting.json"),
+            &equipment_file,
+        )
+        .unwrap();
+        let stats = Map::from_iter([
+            ("attack_power".to_string(), Value::from(5)),
+            ("defense".to_string(), Value::from(1)),
+        ]);
+        catalog
+            .edit_gear_tier("arming_sword", 1, Some("Test Sword"), &stats)
+            .unwrap();
+        let disk: IndexMap<String, GearItem> =
+            serde_json::from_str(&fs::read_to_string(&equipment_file).unwrap()).unwrap();
+        let tier = disk["arming_sword"].tiers["1"].clone();
+        assert_eq!(tier.name, "Test Sword");
+        assert_eq!(tier.id, 11000);
+        assert_eq!(tier.stat("attack_power"), Some(5));
+        assert_eq!(tier.stat("defense"), Some(1));
+        assert_eq!(tier.attack.as_deref(), Some("guard_cut_t1"));
+        assert_eq!(tier.skill.as_deref(), Some("rend_t1"));
+        assert_eq!(
+            catalog.gear_tier("arming_sword", 1).unwrap().name,
+            "Test Sword"
+        );
+
+        let tool = Map::from_iter([
+            ("gather_speed_ms".to_string(), Value::from(1000)),
+            ("gather_power".to_string(), Value::from(2)),
+        ]);
+        catalog
+            .edit_gear_tier("pickaxe", 1, Some("Fast Pick"), &tool)
+            .unwrap();
+        let tier = catalog.gear_tier("pickaxe", 1).unwrap();
+        assert_eq!(tier.stats.get("resource_type"), Some(&Value::from("ore")));
+        assert_eq!(tier.stat("gather_speed_ms"), Some(1000));
+        assert_eq!(tier.stat("gather_power"), Some(2));
+    }
+
+    #[test]
+    fn gear_edits_report_java_errors() {
+        let catalog = catalog();
+        let empty = Map::new();
+        assert_eq!(
+            catalog
+                .edit_gear_tier("missing", 1, Some("Name"), &empty)
+                .unwrap_err()
+                .to_string(),
+            "Choose a valid item, tier and name."
+        );
+        assert_eq!(
+            catalog
+                .edit_gear_tier("arming_sword", 1, Some(" "), &empty)
+                .unwrap_err()
+                .to_string(),
+            "Choose a valid item, tier and name."
+        );
+        let unknown = Map::from_iter([("luck".to_string(), Value::from(1))]);
+        assert_eq!(
+            catalog
+                .edit_gear_tier("arming_sword", 1, Some("Name"), &unknown)
+                .unwrap_err()
+                .to_string(),
+            "Unknown item stat: luck"
+        );
+        let text = Map::from_iter([("attack_power".to_string(), Value::from("4"))]);
+        assert_eq!(
+            catalog
+                .edit_gear_tier("arming_sword", 1, Some("Name"), &text)
+                .unwrap_err()
+                .to_string(),
+            "Unknown item stat: attack_power"
+        );
+        let fractional = Map::from_iter([("attack_power".to_string(), Value::from(4.5))]);
+        assert_eq!(
+            catalog
+                .edit_gear_tier("arming_sword", 1, Some("Name"), &fractional)
+                .unwrap_err()
+                .to_string(),
+            "Item stats must be whole numbers."
+        );
+        let high = Map::from_iter([("attack_power".to_string(), Value::from(10_001))]);
+        assert_eq!(
+            catalog
+                .edit_gear_tier("arming_sword", 1, Some("Name"), &high)
+                .unwrap_err()
+                .to_string(),
+            "Item stat is outside the supported range."
+        );
+        let missing_tool_stats = Map::from_iter([("gather_power".to_string(), Value::from(2))]);
+        assert_eq!(
+            catalog
+                .edit_gear_tier("pickaxe", 1, Some("Name"), &missing_tool_stats)
+                .unwrap_err()
+                .to_string(),
+            "Tool swing must be 400–5000 ms and power 1–96."
+        );
+    }
+}

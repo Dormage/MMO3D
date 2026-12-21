@@ -1,0 +1,154 @@
+//! Simulation state owned by the loop thread.
+
+use std::collections::{HashMap, HashSet};
+use std::sync::Arc;
+
+use crate::config::Config;
+use crate::content::Catalogs;
+use crate::game::models::inventory::Inventory;
+use crate::game::models::session::Session;
+use crate::game::services::world::World;
+use crate::ids::ConnId;
+use crate::net::registry::ConnectionRegistry;
+use crate::protocol::Packet;
+use crate::sim::SimHandle;
+use crate::sim::status::LiveStatus;
+use crate::storage::Store;
+use crate::storage::market::BlackMarket;
+
+/// Stateful services shared with the simulation thread. Handlers reach them
+/// through `Sim`; no other runtime code should call them.
+pub struct SimServices {
+    pub store: Arc<Store>,
+    pub market: Arc<BlackMarket>,
+}
+
+pub struct Sim {
+    pub config: Arc<Config>,
+    pub registry: Arc<ConnectionRegistry>,
+    pub live: Arc<LiveStatus>,
+    pub store: Arc<Store>,
+    /// Player-crafted item market. All sales settle beside the bag revision.
+    pub market: Arc<BlackMarket>,
+    /// Movement, players, maps, and NPC layouts owned by this thread.
+    pub world: World,
+    /// In-world heroes keyed by character id.
+    pub heroes: indexmap::IndexMap<i64, crate::game::models::combat::Hero>,
+    /// Regional combat state (monsters, animation events, step clock).
+    pub battles: crate::game::services::battle::Battles,
+    /// Static content shared with the dashboard.
+    pub catalogs: Arc<Catalogs>,
+    /// Channel back to this same loop for callbacks from worker threads.
+    pub events: SimHandle,
+    /// Zero-based tick count, matching Java `GameLoop.getTickCount()`.
+    pub tick: u64,
+    /// Wall-clock time sampled once at the start of the current tick.
+    pub now_ms: i64,
+    pub connections: HashMap<ConnId, ConnectionInfo>,
+    /// Login requests whose password hash is running off the simulation thread.
+    pub pending_logins: HashSet<ConnId>,
+    /// In-world sessions by current connection. A disconnected resumable
+    /// session keeps the old key until the retention deadline retires it.
+    pub sessions: HashMap<ConnId, Session>,
+    /// Live bags for characters that have entered the world.
+    pub inventories: HashMap<i64, Inventory>,
+}
+
+/// Logical connection state. In-world sessions arrive with the session port.
+#[derive(Debug, Clone)]
+pub struct ConnectionInfo {
+    pub account_id: i64,
+    pub username: String,
+    pub character_name: String,
+    pub state: ConnectionState,
+}
+
+impl Default for ConnectionInfo {
+    fn default() -> Self {
+        Self {
+            account_id: 0,
+            username: String::new(),
+            character_name: String::new(),
+            state: ConnectionState::Connected,
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum ConnectionState {
+    #[default]
+    Connected,
+    Authenticated,
+    InWorld,
+}
+
+impl Sim {
+    pub fn new(
+        config: Arc<Config>,
+        registry: Arc<ConnectionRegistry>,
+        live: Arc<LiveStatus>,
+        world: World,
+        catalogs: Arc<Catalogs>,
+        events: SimHandle,
+        services: SimServices,
+    ) -> Self {
+        Self {
+            config,
+            registry,
+            live,
+            store: services.store,
+            market: services.market,
+            world,
+            heroes: indexmap::IndexMap::new(),
+            battles: crate::game::services::battle::Battles::new(),
+            catalogs,
+            events,
+            tick: 0,
+            now_ms: 0,
+            connections: HashMap::new(),
+            pending_logins: HashSet::new(),
+            sessions: HashMap::new(),
+            inventories: HashMap::new(),
+        }
+    }
+
+    /// Queue a packet to a connection. Returns false when it is already closed.
+    pub fn send(&self, conn: ConnId, packet: Packet) -> bool {
+        let message_type = packet.message_type;
+        let sent = self.registry.send(conn, packet);
+        if !sent {
+            eprintln!(
+                "[sim] tick {}: dropped {message_type:?} for closed connection {}",
+                self.tick, conn.0
+            );
+        }
+        sent
+    }
+
+    pub fn disconnect(&self, conn: ConnId) {
+        self.registry.disconnect(conn);
+    }
+
+    /// Session for a character id, connected or waiting for a resume.
+    pub fn session_for_character(&self, id: i64) -> Option<&Session> {
+        self.sessions
+            .values()
+            .find(|session| session.character_id == id)
+    }
+
+    pub fn session_for_character_mut(&mut self, id: i64) -> Option<&mut Session> {
+        self.sessions
+            .values_mut()
+            .find(|session| session.character_id == id)
+    }
+
+    /// Called once on the simulation thread after the loop exits.
+    pub fn shutdown(&mut self) {
+        let ids: Vec<i64> = self
+            .sessions
+            .values()
+            .map(|session| session.character_id)
+            .collect();
+        crate::game::services::session::save_positions(self, ids);
+    }
+}

@@ -1,0 +1,36 @@
+use anyhow::Result;
+
+use crate::events::handlers::inventory::common;
+use crate::events::inventory::AdminReply;
+use crate::events::{Event, InventoryEvent};
+use crate::sim::state::Sim;
+
+pub(super) fn handle(
+    sim: &mut Sim,
+    id: i64,
+    amount: i64,
+    reply: Option<AdminReply>,
+) -> Result<Vec<Event>> {
+    let result = (|| -> Result<(), String> {
+        let (mut inventory, mut next) = common::copy(sim, id)?;
+        next.admin_adjust_gold(amount)?;
+        common::commit(sim, &mut inventory, next, "admin_adjust_gold", None)?;
+        Ok(())
+    })();
+    match result {
+        Ok(()) => {
+            if let Some(reply) = reply {
+                let _ = reply.send(Ok(()));
+            }
+            Ok(vec![Event::Inventory(InventoryEvent::Changed { id })])
+        }
+        Err(message) => {
+            if let Some(reply) = reply {
+                let _ = reply.send(Err(message));
+                Ok(Vec::new())
+            } else {
+                Err(anyhow::anyhow!(message))
+            }
+        }
+    }
+}

@@ -1,0 +1,24 @@
+use anyhow::Result;
+
+use crate::events::Event;
+use crate::game::services::session as session_service;
+use crate::ids::ConnId;
+use crate::sim::state::Sim;
+
+pub(super) fn handle(sim: &mut Sim, conn: ConnId) -> Result<Vec<Event>> {
+    sim.connections.remove(&conn);
+    sim.pending_logins.remove(&conn);
+    let Some(session) = sim.sessions.get(&conn) else {
+        return Ok(Vec::new());
+    };
+    if session.ticket.is_some() && !session.transferring {
+        // Keep simulating the hero, including damage, while the link recovers.
+        let deadline = sim.tick + 1500;
+        if let Some(session) = sim.sessions.get_mut(&conn) {
+            session.expires = deadline;
+        }
+    } else if let Some(session) = sim.sessions.remove(&conn) {
+        session_service::retire(sim, &session);
+    }
+    Ok(Vec::new())
+}

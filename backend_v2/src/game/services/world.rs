@@ -1,0 +1,652 @@
+//! In-memory players, owned by the simulation loop.
+
+use std::collections::HashMap;
+use std::path::{Path, PathBuf};
+
+use anyhow::{Context, bail};
+
+use crate::game::models::movement::{
+    Location, MovementAdvanceResult, MovementOwner, MovementState, advance as advance_movement,
+};
+use crate::game::models::nav::{NavigationMap, Point, Portal};
+use crate::game::models::npc::{Draft, Editor, NpcLayout};
+use crate::game::models::position::{WorldPosition, java_round};
+use crate::game::services::movement::MovementPlanner;
+
+pub const PLAYER_SPEED: i32 = 4;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum WorldResult {
+    Spawned,
+    Accepted,
+    Stopped,
+    UnknownPlayer,
+    InvalidSpawn,
+    Rejected,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Snapshot {
+    pub id: i64,
+    pub region: String,
+    pub position: Point,
+    pub owner: MovementOwner,
+    pub sequence: u64,
+    pub last_update_tick: i64,
+    pub moving: bool,
+}
+
+struct Player {
+    region: String,
+    movement: MovementState,
+}
+
+impl Player {
+    fn snapshot(&self, id: i64) -> Snapshot {
+        Snapshot {
+            id,
+            region: self.region.clone(),
+            position: self.movement.position(),
+            owner: self.movement.owner(),
+            sequence: self.movement.movement_sequence(),
+            last_update_tick: self.movement.last_movement_update_tick(),
+            moving: self.movement.is_moving(),
+        }
+    }
+}
+
+pub struct World {
+    maps: HashMap<String, NavigationMap>,
+    #[allow(dead_code)] // Used by lazy arena loading in enter_court.
+    maps_dir: PathBuf,
+    gates: HashMap<String, Portal>,
+    planners: HashMap<String, MovementPlanner>,
+    /// Insertion order matches Java `LinkedHashMap` for deterministic drains.
+    players: Vec<(i64, Player)>,
+    npcs: HashMap<String, NpcLayout>,
+}
+
+impl World {
+    pub fn new(maps: HashMap<String, NavigationMap>, maps_dir: PathBuf) -> anyhow::Result<Self> {
+        let mut planners = HashMap::new();
+        let mut gates = HashMap::new();
+        for (id, map) in &maps {
+            planners.insert(id.clone(), MovementPlanner::new(map));
+            if map.services().contains_key(&108) {
+                let portal = map
+                    .portal()
+                    .ok_or_else(|| anyhow::anyhow!("No reachable gate in {id}"))?;
+                gates.insert(id.clone(), portal);
+            }
+        }
+        Ok(Self {
+            maps,
+            maps_dir,
+            gates,
+            planners,
+            players: Vec::new(),
+            npcs: HashMap::new(),
+        })
+    }
+
+    pub fn load_regions(maps_dir: &Path, regions: &[&str]) -> anyhow::Result<Self> {
+        let mut maps = HashMap::new();
+        for region in regions {
+            let path = maps_dir.join(format!("{region}.nav"));
+            let map = NavigationMap::load(&path)
+                .with_context(|| format!("loading {}", path.display()))?;
+            maps.insert((*region).to_string(), map);
+        }
+        Self::new(maps, maps_dir.to_path_buf())
+    }
+
+    #[allow(dead_code)] // Wired when arena events are ported.
+    pub(crate) fn enter_court(&mut self, id: i64, side: i32) -> anyhow::Result<()> {
+        if !self.maps.contains_key("arena") {
+            let path = self.maps_dir.join("arena.nav");
+            let map = NavigationMap::load(&path)
+                .with_context(|| format!("loading {}", path.display()))?;
+            self.planners
+                .insert("arena".to_string(), MovementPlanner::new(&map));
+            self.maps.insert("arena".to_string(), map);
+        }
+        let grid = self.maps.get("arena").expect("arena loaded above");
+        let cell = grid.nearest(Point::new(side * 250, side * 20_250, 0), 750, 500);
+        if cell < 0 {
+            bail!("No arena spawn");
+        }
+        let point = grid.point(cell);
+        self.replace_player(
+            id,
+            Player {
+                region: "arena".to_string(),
+                movement: MovementState::new(point, PLAYER_SPEED)?,
+            },
+        );
+        Ok(())
+    }
+
+    pub fn map(&self, region: &str) -> Option<&NavigationMap> {
+        self.maps.get(region)
+    }
+
+    pub(crate) fn spawn(&mut self, id: i64, region: &str) -> WorldResult {
+        if id <= 0 || !self.maps.contains_key(region) || self.player(id).is_some() {
+            return WorldResult::InvalidSpawn;
+        }
+        let map = self.maps.get(region).expect("map checked above");
+        let cell = map.nearest(map.spawn(), 750, 500);
+        if cell < 0 {
+            return WorldResult::InvalidSpawn;
+        }
+        let point = map.point(cell);
+        match MovementState::new(point, PLAYER_SPEED) {
+            Ok(movement) => {
+                self.replace_player(
+                    id,
+                    Player {
+                        region: region.to_string(),
+                        movement,
+                    },
+                );
+                WorldResult::Spawned
+            }
+            Err(_) => WorldResult::InvalidSpawn,
+        }
+    }
+
+    pub fn location(&self, id: i64) -> Option<Location> {
+        self.player(id).map(|player| player.movement.location())
+    }
+
+    pub(crate) fn restore(
+        &mut self,
+        id: i64,
+        region: &str,
+        location: Option<Location>,
+    ) -> WorldResult {
+        let result = self.spawn(id, region);
+        let Some(location) = location else {
+            return result;
+        };
+        if result != WorldResult::Spawned {
+            return result;
+        }
+        let map = self.maps.get(region).expect("spawn checked map");
+        // Revalidate both ends after a rebake. Never resume an old destination.
+        let start = map.surface(location.start, 250);
+        let end = map.surface(location.end, 250);
+        if start < 0 {
+            return result;
+        }
+        let Ok(mut state) = MovementState::new(map.point(start), PLAYER_SPEED) else {
+            return result;
+        };
+        if map.can_step(start, end) {
+            state.restore_edge(map.point(end), location.progress);
+        }
+        self.replace_player(
+            id,
+            Player {
+                region: region.to_string(),
+                movement: state,
+            },
+        );
+        result
+    }
+
+    pub fn portal(&self, region: &str) -> Option<Point> {
+        self.gates.get(region).map(|portal| portal.position)
+    }
+
+    pub fn approach(&self, region: &str) -> Option<Point> {
+        self.gates.get(region).map(|portal| portal.approach)
+    }
+
+    /// Validate and save on the simulation thread before exposing the new
+    /// region to peers.
+    pub(crate) fn teleport(
+        &mut self,
+        id: i64,
+        origin: &str,
+        destination: &str,
+        save: impl FnOnce(String, String, Point) -> anyhow::Result<()>,
+    ) -> anyhow::Result<bool> {
+        let Some(player) = self.player(id) else {
+            return Ok(false);
+        };
+        if player.region != origin {
+            return Ok(false);
+        }
+        let Some(map) = self.maps.get(destination) else {
+            return Ok(false);
+        };
+        if (origin == "town") == (destination == "town")
+            || !self.near_service(id, 108)
+            || self.portal(destination).is_none()
+        {
+            return Ok(false);
+        }
+        let cell = map.nearest(map.spawn(), 750, 500);
+        if cell < 0 {
+            return Ok(false);
+        }
+        let point = map.point(cell);
+        let from = player.region.clone();
+        save(from, destination.to_string(), point)?;
+        self.replace_player(
+            id,
+            Player {
+                region: destination.to_string(),
+                movement: MovementState::new(point, PLAYER_SPEED)?,
+            },
+        );
+        Ok(true)
+    }
+
+    pub fn enable_npcs(
+        &mut self,
+        region: &str,
+        directory: &Path,
+        data_dir: &Path,
+        server_dir: &Path,
+    ) -> anyhow::Result<()> {
+        let map = self
+            .maps
+            .get(region)
+            .ok_or_else(|| anyhow::anyhow!("Unknown region: {region}"))?;
+        let layout = NpcLayout::new(map, directory, data_dir, server_dir)?;
+        self.npcs.insert(region.to_string(), layout);
+        Ok(())
+    }
+
+    pub fn npcs(&self, region: &str) -> Option<&NpcLayout> {
+        self.npcs.get(region)
+    }
+
+    #[allow(dead_code)] // Wired when the NPC editor command is ported.
+    pub(crate) fn save_npcs(&mut self, region: &str, draft: Draft) -> anyhow::Result<Editor> {
+        let map = self
+            .maps
+            .get(region)
+            .ok_or_else(|| anyhow::anyhow!("Unknown region: {region}"))?;
+        let layout = self
+            .npcs
+            .get_mut(region)
+            .ok_or_else(|| anyhow::anyhow!("Unknown region: {region}"))?;
+        layout.save(map, draft)
+    }
+
+    pub fn near_service(&self, id: i64, service: i32) -> bool {
+        let Some(player) = self.player(id) else {
+            return false;
+        };
+        let region = &player.region;
+        let station = if service == 108 {
+            self.portal(region)
+        } else {
+            match self.npcs.get(region) {
+                Some(layout) => layout.service(service),
+                None => self
+                    .maps
+                    .get(region)
+                    .and_then(|map| map.services().get(&service).copied()),
+            }
+        };
+        station.is_some_and(|station| {
+            distance_squared(player.movement.position(), station) <= 2450_i64 * 2450
+        })
+    }
+
+    pub fn near_npc(&self, id: i64, npc: i32) -> bool {
+        let Some(player) = self.player(id) else {
+            return false;
+        };
+        let actor = self
+            .npcs
+            .get(&player.region)
+            .and_then(|layout| layout.actor(npc));
+        actor.is_some_and(|actor| {
+            distance_squared(player.movement.position(), actor) <= 2450_i64 * 2450
+        })
+    }
+
+    pub fn can_collect(&self, id: i64, region: &str, point: Point, anchor: Point) -> bool {
+        let Some(player) = self.player(id) else {
+            return false;
+        };
+        if player.region != region
+            || distance_squared(player.movement.position(), point) > 3000_i64 * 3000
+        {
+            return false;
+        }
+        self.clear(region, player.movement.anchor(), anchor)
+    }
+
+    pub fn clear(&self, region: &str, start: Point, anchor: Point) -> bool {
+        self.maps
+            .get(region)
+            .is_some_and(|map| clear_segment(map, start, anchor))
+    }
+
+    pub fn anchor(&self, id: i64) -> Option<Point> {
+        self.player(id).map(|player| player.movement.anchor())
+    }
+
+    pub(crate) fn approach_resource(&mut self, id: i64, target: Point, tick: i64) -> bool {
+        let Some(player) = self
+            .players
+            .iter_mut()
+            .find(|(key, _)| *key == id)
+            .map(|(_, player)| player)
+        else {
+            return false;
+        };
+        let region = player.region.clone();
+        let Some(map) = self.maps.get(&region) else {
+            return false;
+        };
+        let Some(planner) = self.planners.get_mut(&region) else {
+            return false;
+        };
+        planner.approach_resource(map, &mut player.movement, target.horizontal(), tick)
+    }
+
+    pub(crate) fn chase(&mut self, id: i64, target: Point, tick: i64) -> bool {
+        let Some(player) = self
+            .players
+            .iter_mut()
+            .find(|(key, _)| *key == id)
+            .map(|(_, player)| player)
+        else {
+            return false;
+        };
+        let region = player.region.clone();
+        let Some(map) = self.maps.get(&region) else {
+            return false;
+        };
+        let Some(planner) = self.planners.get_mut(&region) else {
+            return false;
+        };
+        planner.request_movement(
+            map,
+            &mut player.movement,
+            MovementOwner::CombatChase,
+            target.horizontal(),
+            tick,
+        )
+    }
+
+    pub(crate) fn push(&mut self, id: i64, source: Point, tick: i64) -> bool {
+        let Some(player) = self
+            .players
+            .iter_mut()
+            .find(|(key, _)| *key == id)
+            .map(|(_, player)| player)
+        else {
+            return false;
+        };
+        let Some(map) = self.maps.get(&player.region) else {
+            return false;
+        };
+        player.movement.push(map, source, tick, None)
+    }
+
+    pub(crate) fn relocate(&mut self, id: i64, destination: Point) {
+        let Some((region, anchor)) = self
+            .player(id)
+            .map(|player| (player.region.clone(), player.movement.anchor()))
+        else {
+            return;
+        };
+        let Some(map) = self.maps.get(&region) else {
+            return;
+        };
+        if map.surface(destination, 0) >= 0
+            && clear_segment(map, anchor, destination)
+            && let Ok(movement) = MovementState::new(destination, PLAYER_SPEED)
+        {
+            self.replace_player(id, Player { region, movement });
+        }
+    }
+
+    pub(crate) fn revive(&mut self, id: i64) {
+        let Some(region) = self.player(id).map(|player| player.region.clone()) else {
+            return;
+        };
+        self.remove_player(id);
+        self.spawn(id, &region);
+    }
+
+    pub(crate) fn speed(&mut self, id: i64, percent: i32) {
+        if let Some(player) = self
+            .players
+            .iter_mut()
+            .find(|(key, _)| *key == id)
+            .map(|(_, player)| player)
+        {
+            player.movement.set_speed_percent(percent);
+        }
+    }
+
+    pub(crate) fn move_to(
+        &mut self,
+        id: i64,
+        destination: WorldPosition,
+        tick: i64,
+    ) -> WorldResult {
+        let Some(player) = self
+            .players
+            .iter_mut()
+            .find(|(key, _)| *key == id)
+            .map(|(_, player)| player)
+        else {
+            return WorldResult::UnknownPlayer;
+        };
+        let region = player.region.clone();
+        let Some(map) = self.maps.get(&region) else {
+            return WorldResult::Rejected;
+        };
+        let Some(planner) = self.planners.get_mut(&region) else {
+            return WorldResult::Rejected;
+        };
+        if planner.request_movement(
+            map,
+            &mut player.movement,
+            MovementOwner::Manual,
+            destination,
+            tick,
+        ) {
+            WorldResult::Accepted
+        } else {
+            WorldResult::Rejected
+        }
+    }
+
+    pub fn remaining_route(&self, id: i64) -> Vec<Point> {
+        self.player(id)
+            .map(|player| player.movement.snapshot_world_waypoints())
+            .unwrap_or_default()
+    }
+
+    pub(crate) fn stop(&mut self, id: i64, tick: i64) -> WorldResult {
+        let Some(player) = self
+            .players
+            .iter_mut()
+            .find(|(key, _)| *key == id)
+            .map(|(_, player)| player)
+        else {
+            return WorldResult::UnknownPlayer;
+        };
+        if !MovementOwner::can_override(MovementOwner::Manual, player.movement.owner()) {
+            return WorldResult::Rejected;
+        }
+        player.movement.stop_moving(tick);
+        WorldResult::Stopped
+    }
+
+    pub(crate) fn despawn(&mut self, id: i64) {
+        self.remove_player(id);
+    }
+
+    pub fn snapshot(&self, id: i64) -> Option<Snapshot> {
+        self.player(id).map(|player| player.snapshot(id))
+    }
+
+    pub fn moving_players(&self) -> Vec<i64> {
+        self.players
+            .iter()
+            .filter(|(_, player)| player.movement.is_moving())
+            .map(|(id, _)| *id)
+            .collect()
+    }
+
+    pub(crate) fn advance(&mut self, id: i64, tick: i64) -> Option<MovementAdvanceResult> {
+        let player = self
+            .players
+            .iter_mut()
+            .find(|(key, _)| *key == id)
+            .map(|(_, player)| player)?;
+        if !player.movement.is_moving() || !player.movement.begin_advance(tick) {
+            return None;
+        }
+        Some(advance_movement(&mut player.movement, tick))
+    }
+
+    fn player(&self, id: i64) -> Option<&Player> {
+        self.players
+            .iter()
+            .find(|(key, _)| *key == id)
+            .map(|(_, player)| player)
+    }
+
+    fn replace_player(&mut self, id: i64, player: Player) {
+        if let Some((_, existing)) = self.players.iter_mut().find(|(key, _)| *key == id) {
+            *existing = player;
+        } else {
+            self.players.push((id, player));
+        }
+    }
+
+    fn remove_player(&mut self, id: i64) {
+        if let Some(index) = self.players.iter().position(|(key, _)| *key == id) {
+            self.players.remove(index);
+        }
+    }
+}
+
+fn distance_squared(a: Point, b: Point) -> i64 {
+    let rise = a.height as i64 - b.height as i64;
+    a.horizontal().distance_squared(b.horizontal()) + rise * rise
+}
+
+fn clear_segment(map: &NavigationMap, start: Point, anchor: Point) -> bool {
+    let mut a = map.surface(start, 0);
+    let b = map.surface(anchor, 0);
+    if a < 0 || b < 0 {
+        return false;
+    }
+    // Walk the straight segment through the exported collision grid.
+    let steps = (anchor.x - start.x).abs().max((anchor.y - start.y).abs()) / 500;
+    for i in 1..=steps {
+        let t = i as f64 / steps as f64;
+        let sample = Point::new(
+            java_round(start.x as f64 + t * (anchor.x - start.x) as f64) as i32,
+            java_round(start.y as f64 + t * (anchor.y - start.y) as f64) as i32,
+            java_round(start.height as f64 + t * (anchor.height - start.height) as f64) as i32,
+        );
+        let next = map.surface(sample, 450);
+        if !map.can_step(a, next) {
+            return false;
+        }
+        a = next;
+    }
+    a == b
+}
+
+#[cfg(test)]
+mod tests {
+    use std::path::Path;
+
+    use super::*;
+    use crate::content::regions;
+
+    fn world() -> World {
+        let maps_dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../server/maps");
+        World::load_regions(&maps_dir, &regions::ALL).unwrap()
+    }
+
+    #[test]
+    fn spawn_move_stop_and_duplicate_spawn_match_java() {
+        let mut world = world();
+        assert_eq!(world.spawn(1, "wetlands"), WorldResult::Spawned);
+        assert_eq!(world.spawn(2, "town"), WorldResult::Spawned);
+        assert_eq!(world.spawn(1, "town"), WorldResult::InvalidSpawn);
+        let target = WorldPosition::new(-11250, -4750);
+        assert_eq!(world.move_to(1, target, 0), WorldResult::Accepted);
+        assert_eq!(
+            world.move_to(2, WorldPosition::new(-3750, 6450), 0),
+            WorldResult::Rejected
+        );
+        assert_eq!(world.move_to(3, target, 0), WorldResult::UnknownPlayer);
+        let before = world.snapshot(1).unwrap();
+        world.advance(1, 1);
+        let after = world.snapshot(1).unwrap();
+        assert!(
+            after
+                .position
+                .horizontal()
+                .distance_squared(before.position.horizontal())
+                <= 42 * 42
+        );
+        assert_eq!(world.stop(1, 2), WorldResult::Stopped);
+        assert_eq!(world.snapshot(1).unwrap().owner, MovementOwner::None);
+        assert_eq!(world.stop(99, 2), WorldResult::UnknownPlayer);
+    }
+
+    #[test]
+    fn teleport_requires_the_gate_and_changes_region() {
+        let mut world = world();
+        assert_eq!(world.spawn(1, "town"), WorldResult::Spawned);
+        let target = world.snapshot(1).unwrap().position;
+        // A fresh player is not near the gate.
+        assert!(
+            !world
+                .teleport(1, "town", "wetlands", |_, _, _| Ok(()))
+                .unwrap()
+        );
+        let approach = world.approach("town").unwrap();
+        // Place the player on the gate's reachable approach cell.
+        world.relocate(1, approach);
+        assert!(
+            world
+                .teleport(1, "town", "wetlands", |_, _, _| Ok(()))
+                .unwrap()
+        );
+        assert_eq!(world.snapshot(1).unwrap().region, "wetlands");
+        assert_ne!(world.snapshot(1).unwrap().position, target);
+    }
+
+    #[test]
+    fn npc_proximity_uses_layout_points() {
+        let maps_dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../server/maps");
+        let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("..");
+        let mut world = world();
+        let edits = tempfile::tempdir().unwrap();
+        for region in regions::ALL {
+            world
+                .enable_npcs(
+                    region,
+                    edits.path(),
+                    &root.join("data"),
+                    &root.join("server"),
+                )
+                .unwrap();
+        }
+        assert_eq!(world.spawn(1, "town"), WorldResult::Spawned);
+        let approach = world.approach("town").unwrap();
+        world.relocate(1, approach);
+        assert!(world.near_service(1, 108));
+        let _ = maps_dir;
+    }
+}

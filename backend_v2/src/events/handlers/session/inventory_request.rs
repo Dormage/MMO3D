@@ -1,0 +1,203 @@
+use anyhow::Result;
+
+use crate::events::handlers::inventory::common as inventory_common;
+use crate::events::handlers::session::common as session_common;
+use crate::events::session::ClientReply;
+use crate::events::{Event, InventoryEvent, InventoryRequest};
+use crate::game::models::inventory::Command;
+use crate::game::services::inventory;
+use crate::ids::ConnId;
+use crate::sim::state::Sim;
+
+use super::common;
+
+const INVALID: &str = "Invalid request.";
+const CHANGED: &str = "Bag changed. Try again.";
+
+pub(super) fn handle(
+    sim: &mut Sim,
+    conn: ConnId,
+    sequence: u16,
+    payload: &[u8],
+) -> Result<Vec<Event>> {
+    let Some(id) = common::in_world(sim, conn) else {
+        return Ok(Vec::new());
+    };
+    let reply = ClientReply { conn, sequence };
+    if let Some(session) = sim.sessions.get_mut(&conn) {
+        session.ack = sequence;
+    }
+    if common::defeated(sim, id) {
+        inventory_common::send_snapshot(sim, id, reply, "Defeated");
+        return Ok(Vec::new());
+    }
+    if inventory::load(sim, id).is_err() {
+        return Ok(Vec::new());
+    }
+    if payload.is_empty() {
+        inventory_common::send_snapshot(sim, id, reply, "");
+        let region = sim
+            .sessions
+            .get(&conn)
+            .map(|session| session.region.clone())
+            .unwrap_or_default();
+        let viewers: Vec<_> = sim
+            .sessions
+            .values()
+            .filter(|session| session.region == region && session.expires == 0)
+            .cloned()
+            .collect();
+        for viewer in viewers {
+            session_common::appearance(sim, conn, sequence, &viewer);
+        }
+        return Ok(Vec::new());
+    }
+    let text = String::from_utf8_lossy(payload);
+    if text.encode_utf16().count() > 2048 {
+        inventory_common::send_snapshot(sim, id, reply, INVALID);
+        return Ok(Vec::new());
+    }
+    let value: serde_json::Value = match serde_json::from_str(&text) {
+        Ok(value) => value,
+        Err(_) => {
+            inventory_common::send_snapshot(sim, id, reply, INVALID);
+            return Ok(Vec::new());
+        }
+    };
+    if !value.is_object() {
+        inventory_common::send_snapshot(sim, id, reply, INVALID);
+        return Ok(Vec::new());
+    }
+    let command: Command = match serde_json::from_value(value) {
+        Ok(command) => command,
+        Err(_) => {
+            inventory_common::send_snapshot(sim, id, reply, INVALID);
+            return Ok(Vec::new());
+        }
+    };
+    if command.action.is_none() {
+        inventory_common::send_snapshot(sim, id, reply, INVALID);
+        return Ok(Vec::new());
+    }
+    let current_revision = sim
+        .inventories
+        .get(&id)
+        .map(|inventory| inventory.revision());
+    if command.rev.is_none() || command.rev != current_revision {
+        inventory_common::send_snapshot(sim, id, reply, CHANGED);
+        return Ok(Vec::new());
+    }
+    let action = command.action.clone().unwrap_or_default();
+    let combat = sim
+        .heroes
+        .get(&id)
+        .map(|hero| hero.combat(sim.tick as i64))
+        .unwrap_or(0);
+    let request = InventoryRequest {
+        id,
+        reply: Some(reply),
+        combat,
+        rev: command.rev,
+    };
+    let event = match action.as_str() {
+        "pickup" => InventoryEvent::Pickup {
+            request,
+            drop_id: command.drop_id,
+        },
+        "pickup_nearby" => InventoryEvent::PickupNearby { request },
+        "bank_item" => InventoryEvent::BankItem {
+            request,
+            bank: command.bank.unwrap_or_default(),
+            src: command.src,
+            dest: command.dest,
+            uid: command.uid,
+            from: command.from,
+            to: command.to,
+        },
+        "bank_gold" => InventoryEvent::BankGold {
+            request,
+            bank: command.bank.unwrap_or_default(),
+            deposit: command.deposit,
+            amount: command.amount,
+        },
+        "mill_wood" | "smelt_ore" | "refine_essence" => {
+            let event = match action.as_str() {
+                "mill_wood" => InventoryEvent::MillWood {
+                    request,
+                    station: command.station,
+                },
+                "smelt_ore" => InventoryEvent::SmeltOre {
+                    request,
+                    station: command.station,
+                },
+                _ => InventoryEvent::RefineEssence {
+                    request,
+                    station: command.station,
+                },
+            };
+            return Ok(vec![Event::Inventory(event)]);
+        }
+        "buy" => InventoryEvent::Buy {
+            request,
+            station: command.station,
+            shop: command.shop,
+            offer: command.offer.unwrap_or_default(),
+            dest: command.dest,
+        },
+        "sell" => InventoryEvent::Sell {
+            request,
+            station: command.station,
+            shop: command.shop,
+            src: command.src,
+            uid: command.uid,
+            price: command.price,
+        },
+        "craft" => InventoryEvent::Craft {
+            request,
+            station: command.station,
+            offer: command.offer.unwrap_or_default(),
+            dest: command.dest,
+        },
+        "refine" => InventoryEvent::Refine {
+            request,
+            station: command.station,
+            offer: command.offer.unwrap_or_default(),
+            dest: command.dest,
+        },
+        "drop" => InventoryEvent::Drop {
+            request,
+            src: command.src,
+            uid: command.uid,
+        },
+        "split" => InventoryEvent::Split {
+            request,
+            src: command.src,
+            uid: command.uid,
+            amount: command.amount,
+        },
+        "move" => InventoryEvent::Move {
+            request,
+            src: command.src,
+            dest: command.dest,
+            uid: command.uid,
+        },
+        "equip" => InventoryEvent::Equip {
+            request,
+            src: command.src,
+            dest: command.dest,
+            uid: command.uid,
+        },
+        "unequip" => InventoryEvent::Unequip {
+            request,
+            src: command.src,
+            dest: command.dest,
+            uid: command.uid,
+        },
+        "market_quotes" => InventoryEvent::MarketQuotes { request },
+        _ => InventoryEvent::UnknownAction {
+            request,
+            action: action.clone(),
+        },
+    };
+    Ok(vec![Event::Inventory(event)])
+}

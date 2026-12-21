@@ -1,0 +1,73 @@
+//! Movement requests planned on the simulation thread.
+
+use crate::game::models::movement::{MovementOwner, MovementState};
+use crate::game::models::nav::NavigationMap;
+use crate::game::models::position::WorldPosition;
+use crate::game::services::pathfinder::MovementPathfinder;
+
+/// One reusable A* workspace per region on the game thread.
+pub struct MovementPlanner {
+    finder: MovementPathfinder,
+}
+
+impl MovementPlanner {
+    pub fn new(map: &NavigationMap) -> Self {
+        Self {
+            finder: MovementPathfinder::new(map),
+        }
+    }
+
+    pub fn request_movement(
+        &mut self,
+        map: &NavigationMap,
+        state: &mut MovementState,
+        owner: MovementOwner,
+        destination: WorldPosition,
+        tick: i64,
+    ) -> bool {
+        if !MovementOwner::can_override(owner, state.owner()) {
+            return false;
+        }
+        self.plan(map, state, owner, destination, tick)
+    }
+
+    /// Explicit gathering clicks have manual priority, but the approach stays
+    /// cancellable by the same rules as other automatic pursuits.
+    pub fn approach_resource(
+        &mut self,
+        map: &NavigationMap,
+        state: &mut MovementState,
+        destination: WorldPosition,
+        tick: i64,
+    ) -> bool {
+        if !MovementOwner::can_override(MovementOwner::Manual, state.owner()) {
+            return false;
+        }
+        self.plan(map, state, MovementOwner::CombatChase, destination, tick)
+    }
+
+    fn plan(
+        &mut self,
+        map: &NavigationMap,
+        state: &mut MovementState,
+        owner: MovementOwner,
+        destination: WorldPosition,
+        tick: i64,
+    ) -> bool {
+        let goal = if owner == MovementOwner::Manual {
+            map.click_surface(destination)
+        } else {
+            map.unique_surface(destination)
+        };
+        if goal < 0 {
+            return false;
+        }
+        let start = map.surface(state.anchor(), 0);
+        let path = self.finder.find_path(map, start, goal, 100_000);
+        if path.is_empty() {
+            return false;
+        }
+        state.start_moving_along(owner, &path, tick);
+        true
+    }
+}

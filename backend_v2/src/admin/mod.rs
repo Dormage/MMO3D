@@ -1,0 +1,224 @@
+//! Local dashboard HTTP server.
+//!
+//! Serves the existing admin UI files from `server/src/main/resources/admin`
+//! unchanged and exposes the `/api` routes. Every route eventually mirrors the
+//! Java `LocalAdminServer`. Reads go straight to shared state; writes will go
+//! through the simulation loop.
+
+use std::sync::Arc;
+
+use axum::Router;
+use axum::body::Body;
+use axum::extract::{Path, State};
+use axum::http::{HeaderValue, Method, StatusCode, header};
+use axum::response::Response;
+use axum::routing::any;
+use serde_json::{Value, json};
+use tokio::net::TcpListener;
+
+use crate::clock;
+use crate::config::Config;
+use crate::content::Catalogs;
+use crate::content::regions;
+use crate::events::Metrics;
+use crate::runtime::RuntimeInfo;
+use crate::sim::{LiveStatus, SimHandle};
+use crate::storage::Store;
+
+#[derive(Clone)]
+pub struct AdminState {
+    pub config: Arc<Config>,
+    pub store: Arc<Store>,
+    pub metrics: Arc<Metrics>,
+    pub live: Arc<LiveStatus>,
+    pub catalogs: Arc<Catalogs>,
+    pub sim: SimHandle,
+    pub runtime: Arc<RuntimeInfo>,
+}
+
+pub fn router(state: AdminState) -> Router {
+    Router::new()
+        .route("/admin", any(admin_index))
+        .route("/admin/", any(admin_index))
+        .route("/admin/{*path}", any(admin_asset))
+        .route("/api/status", any(api_status))
+        .route("/api/metrics", any(api_metrics))
+        .fallback(not_found)
+        .with_state(state)
+}
+
+pub async fn serve(listener: TcpListener, state: AdminState) {
+    if let Err(error) = axum::serve(listener, router(state)).await {
+        eprintln!("[admin] server stopped: {error}");
+    }
+}
+
+fn json_response(status: StatusCode, value: Value) -> Response {
+    let body = serde_json::to_vec(&value).unwrap_or_else(|_| b"{}".to_vec());
+    let mut response = Response::new(Body::from(body));
+    *response.status_mut() = status;
+    let headers = response.headers_mut();
+    headers.insert(
+        header::CONTENT_TYPE,
+        HeaderValue::from_static("application/json; charset=utf-8"),
+    );
+    headers.insert(header::CACHE_CONTROL, HeaderValue::from_static("no-store"));
+    headers.insert(
+        "X-Content-Type-Options",
+        HeaderValue::from_static("nosniff"),
+    );
+    response
+}
+
+fn method_not_allowed() -> Response {
+    json_response(
+        StatusCode::METHOD_NOT_ALLOWED,
+        json!({"error": "method not allowed"}),
+    )
+}
+
+async fn not_found() -> Response {
+    json_response(StatusCode::NOT_FOUND, json!({"error": "not found"}))
+}
+
+async fn api_status(State(state): State<AdminState>, method: Method) -> Response {
+    if method != Method::GET {
+        return method_not_allowed();
+    }
+    json_response(StatusCode::OK, status_value(&state))
+}
+
+fn status_value(state: &AdminState) -> Value {
+    let players = state.live.players();
+    let monsters = state.live.monsters();
+    let region_rows: Vec<Value> = regions::ALL
+        .iter()
+        .map(|region| {
+            let player_count = players
+                .iter()
+                .filter(|player| player.get("region").and_then(Value::as_str) == Some(*region))
+                .count();
+            let monster_count = monsters
+                .iter()
+                .filter(|monster| monster.get("region").and_then(Value::as_str) == Some(*region))
+                .count();
+            json!({
+                "region": region,
+                "players": player_count,
+                "monsters": monster_count,
+            })
+        })
+        .collect();
+    json!({
+        "summary": {
+            "uptime_seconds": state.runtime.started.elapsed().as_secs(),
+            "simulation_tick": state.live.tick(),
+            "online_players": players.len(),
+            "active_monsters": monsters.len(),
+            "regions": regions::ALL.len(),
+            "websocket_port": state.runtime.websocket_port.to_string(),
+            "database": state.runtime.database.display().to_string(),
+            "dashboard": format!("localhost:{}", state.runtime.dashboard_port),
+            "event_metrics": if state.metrics.is_enabled() { "running" } else { "disabled" },
+        },
+        "regions": region_rows,
+        "updated_at": clock::now_ms(),
+    })
+}
+
+async fn api_metrics(State(state): State<AdminState>, method: Method) -> Response {
+    if method != Method::GET {
+        return method_not_allowed();
+    }
+    json_response(StatusCode::OK, state.metrics.snapshot())
+}
+
+async fn admin_index(State(state): State<AdminState>, method: Method) -> Response {
+    if method != Method::GET {
+        return method_not_allowed();
+    }
+    serve_asset(&state, "index.html").await
+}
+
+async fn admin_asset(
+    State(state): State<AdminState>,
+    Path(path): Path<String>,
+    method: Method,
+) -> Response {
+    if method != Method::GET {
+        return method_not_allowed();
+    }
+    let file = match path.as_str() {
+        "admin.css" | "world.js" | "market.js" | "admin.js" | "quests.js" => path.as_str(),
+        other if is_monster_asset(other) => other,
+        _ => return json_response(StatusCode::NOT_FOUND, json!({"error": "not found"})),
+    };
+    serve_asset(&state, file).await
+}
+
+fn is_monster_asset(path: &str) -> bool {
+    let Some(name) = path.strip_prefix("monsters/") else {
+        return false;
+    };
+    let Some(stem) = name.strip_suffix(".webp") else {
+        return false;
+    };
+    !stem.is_empty()
+        && stem
+            .bytes()
+            .all(|byte| byte.is_ascii_lowercase() || byte.is_ascii_digit() || byte == b'_')
+}
+
+async fn serve_asset(state: &AdminState, file: &str) -> Response {
+    let path = state.config.admin_dir.join(file);
+    let bytes = match tokio::fs::read(&path).await {
+        Ok(bytes) => bytes,
+        Err(_) => {
+            return json_response(
+                StatusCode::NOT_FOUND,
+                json!({"error": "dashboard resource missing"}),
+            );
+        }
+    };
+    let content_type = if file.ends_with(".webp") {
+        "image/webp"
+    } else if file.ends_with(".html") {
+        "text/html; charset=utf-8"
+    } else if file.ends_with(".css") {
+        "text/css; charset=utf-8"
+    } else {
+        "application/javascript; charset=utf-8"
+    };
+    let mut response = Response::new(Body::from(bytes));
+    let headers = response.headers_mut();
+    headers.insert(header::CONTENT_TYPE, HeaderValue::from_static(content_type));
+    headers.insert(header::CACHE_CONTROL, HeaderValue::from_static("no-store"));
+    headers.insert(
+        "X-Content-Type-Options",
+        HeaderValue::from_static("nosniff"),
+    );
+    headers.insert("X-Frame-Options", HeaderValue::from_static("DENY"));
+    headers.insert(
+        header::CONTENT_SECURITY_POLICY,
+        HeaderValue::from_static(
+            "default-src 'self'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self' data:",
+        ),
+    );
+    response
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn monster_assets_are_restricted_to_flat_webp_names() {
+        assert!(is_monster_asset("monsters/goblin.webp"));
+        assert!(is_monster_asset("monsters/red_dragon_2.webp"));
+        assert!(!is_monster_asset("monsters/../admin.js"));
+        assert!(!is_monster_asset("monsters/Goblin.webp"));
+        assert!(!is_monster_asset("monsters/.webp"));
+        assert!(!is_monster_asset("monsters/goblin.png"));
+        assert!(!is_monster_asset("admin.js"));
+    }
+}

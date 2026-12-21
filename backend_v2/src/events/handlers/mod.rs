@@ -1,0 +1,26 @@
+//! Event to handler routing. Nothing calls a handler except this module.
+
+use anyhow::Result;
+
+use crate::events::Event;
+use crate::sim::state::Sim;
+
+pub mod abilities;
+pub mod combat;
+pub mod connection;
+pub mod inventory;
+pub mod movement;
+pub mod session;
+pub mod tick;
+
+pub fn dispatch(sim: &mut Sim, event: Event) -> Result<Vec<Event>> {
+    match event {
+        Event::Ability(event) => abilities::handle(sim, event),
+        Event::Combat(event) => combat::handle(sim, event),
+        Event::Connection(event) => connection::handle(sim, event),
+        Event::Inventory(event) => inventory::handle(sim, event),
+        Event::Movement(event) => movement::handle(sim, event),
+        Event::Tick(event) => tick::handle(sim, event),
+        Event::Session(event) => session::handle(sim, event),
+    }
+}

@@ -1,0 +1,85 @@
+use anyhow::Result;
+
+use crate::content::regions;
+use crate::events::Event;
+use crate::ids::ConnId;
+use crate::sim::state::Sim;
+
+use super::common;
+
+pub(super) fn handle(
+    sim: &mut Sim,
+    conn: ConnId,
+    sequence: u16,
+    destination: Option<u8>,
+) -> Result<Vec<Event>> {
+    let Some(id) = common::in_world(sim, conn) else {
+        return Ok(Vec::new());
+    };
+    let origin = sim
+        .sessions
+        .get(&conn)
+        .map(|session| session.region.clone())
+        .unwrap_or_default();
+    if let Some(session) = sim.sessions.get_mut(&conn) {
+        session.ack = sequence;
+    }
+    if common::defeated(sim, id) {
+        common::zone_error(sim, conn, sequence, "Defeated");
+        return Ok(Vec::new());
+    }
+    let mut error = "Stand beside the teleporter and choose a valid route.";
+    let active = sim
+        .heroes
+        .get(&id)
+        .is_some_and(|hero| hero.combat(sim.tick as i64) == 2);
+    if active {
+        error = "Cannot travel in active combat.";
+    } else if let Some(code) = destination {
+        let target = regions::name(code);
+        let store = sim.store.clone();
+        match sim
+            .world
+            .teleport(id, &origin, target, move |from, to, arrival| {
+                store.travel(
+                    id,
+                    &from,
+                    &to,
+                    crate::storage::store::Point {
+                        x: arrival.x,
+                        y: arrival.y,
+                        height: arrival.height,
+                    },
+                )
+            }) {
+            Ok(true) => {
+                crate::game::services::battle::leave_battle(sim, &origin, id);
+                if let Some(session) = sim.sessions.get_mut(&conn) {
+                    session.ack = sequence;
+                    session.region = target.to_string();
+                    session.rejected = false;
+                    session.initial = true;
+                    session.transferring = true;
+                    session.nearby.clear();
+                }
+                if let Some(session) = sim.sessions.get(&conn)
+                    && let Err(error) = common::zone(sim, session)
+                {
+                    eprintln!("[session] zone for character {id}: {error:#}");
+                    sim.disconnect(conn);
+                }
+                return Ok(Vec::new());
+            }
+            Ok(false) => {}
+            Err(failure) => {
+                eprintln!("[session] saving travel for character {id}: {failure:#}");
+                error = "Could not save your destination. Try again.";
+            }
+        }
+    }
+    if let Some(session) = sim.sessions.get_mut(&conn) {
+        session.ack = sequence;
+    }
+    common::zone_error(sim, conn, sequence, error);
+    Ok(Vec::new())
+}

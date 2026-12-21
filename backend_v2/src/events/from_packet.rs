@@ -1,0 +1,317 @@
+//! Turns a decoded client packet into the root event handled by the loop.
+//!
+//! Parsing is pure and may run on the network task. Every message type that
+//! has been ported gets its own event; unported types stay on the explicit
+//! `UnhandledPacket` path so they remain visible in logs and metrics.
+
+use crate::events::combat::CombatEvent;
+use crate::events::event::Event;
+use crate::events::session::SessionEvent;
+use crate::game::models::nav::Point;
+use crate::game::models::position::WorldPosition;
+use crate::ids::ConnId;
+use crate::protocol::{MessageType, Packet, Reader};
+
+pub fn from_client_packet(conn: ConnId, packet: Packet) -> Event {
+    let sequence = packet.sequence;
+    let invalid = || {
+        Event::Session(SessionEvent::InvalidPacket {
+            conn,
+            sequence,
+            message_type: packet.message_type,
+        })
+    };
+    let mut reader = Reader::new(&packet.payload);
+    let event = match packet.message_type {
+        MessageType::LoginRequest => {
+            let username = match reader.read_string() {
+                Ok(value) => value,
+                Err(_) => return invalid(),
+            };
+            let password = match reader.read_string() {
+                Ok(value) => value,
+                Err(_) => return invalid(),
+            };
+            if !reader.is_empty() {
+                return invalid();
+            }
+            SessionEvent::LoginRequested {
+                conn,
+                sequence,
+                username,
+                password,
+            }
+        }
+        MessageType::RegisterRequest => {
+            let username = match reader.read_string() {
+                Ok(value) => value,
+                Err(_) => return invalid(),
+            };
+            let password = match reader.read_string() {
+                Ok(value) => value,
+                Err(_) => return invalid(),
+            };
+            let creator = if reader.remaining() == 1 {
+                match reader.read_u8() {
+                    Ok(1) => true,
+                    _ => return invalid(),
+                }
+            } else if !reader.is_empty() {
+                return invalid();
+            } else {
+                false
+            };
+            SessionEvent::RegisterRequested {
+                conn,
+                sequence,
+                username,
+                password,
+                creator,
+            }
+        }
+        MessageType::CreateCharacter => {
+            let name = match reader.read_string() {
+                Ok(value) => value,
+                Err(_) => return invalid(),
+            };
+            let region = match reader.read_u8() {
+                Ok(value) => value,
+                Err(_) => return invalid(),
+            };
+            let (look, trailing) = match reader.remaining() {
+                0 => (0, false),
+                4 => match reader.read_i32() {
+                    Ok(value) => (value, false),
+                    Err(_) => return invalid(),
+                },
+                _ => (0, true),
+            };
+            SessionEvent::CreateCharacterRequested {
+                conn,
+                sequence,
+                name,
+                region,
+                look,
+                trailing,
+            }
+        }
+        MessageType::EnterWorldRequest => {
+            if reader.remaining() != 4 {
+                return invalid();
+            }
+            let character_id = match reader.read_i32() {
+                Ok(value) => i64::from(value),
+                Err(_) => return invalid(),
+            };
+            SessionEvent::EnterWorldRequested {
+                conn,
+                sequence,
+                character_id,
+            }
+        }
+        MessageType::SessionTicket => {
+            if !reader.is_empty() {
+                return invalid();
+            }
+            SessionEvent::SessionTicketRequested { conn, sequence }
+        }
+        MessageType::Resume => {
+            if reader.remaining() != 32 {
+                return invalid();
+            }
+            let ticket = match reader.read_bytes(32) {
+                Ok(bytes) => bytes.to_vec(),
+                Err(_) => return invalid(),
+            };
+            SessionEvent::ResumeRequested {
+                conn,
+                sequence,
+                ticket,
+            }
+        }
+        MessageType::MoveToRequest => match reader.remaining() {
+            12 => {
+                let x = match reader.read_i32() {
+                    Ok(value) => value,
+                    Err(_) => return invalid(),
+                };
+                let y = match reader.read_i32() {
+                    Ok(value) => value,
+                    Err(_) => return invalid(),
+                };
+                let height = match reader.read_i32() {
+                    Ok(value) => value,
+                    Err(_) => return invalid(),
+                };
+                SessionEvent::TerrainClickRequested {
+                    conn,
+                    sequence,
+                    point: Point::new(x, y, height),
+                }
+            }
+            8 => {
+                let x = match reader.read_i32() {
+                    Ok(value) => value,
+                    Err(_) => return invalid(),
+                };
+                let y = match reader.read_i32() {
+                    Ok(value) => value,
+                    Err(_) => return invalid(),
+                };
+                SessionEvent::MoveRequested {
+                    conn,
+                    sequence,
+                    destination: WorldPosition::new(x, y),
+                }
+            }
+            _ => return invalid(),
+        },
+        MessageType::StopRequest => {
+            if !reader.is_empty() {
+                return invalid();
+            }
+            SessionEvent::StopRequested { conn, sequence }
+        }
+        MessageType::TeleportRequest => {
+            let destination = if reader.remaining() == 2 {
+                match reader.read_u8() {
+                    Ok(value) => Some(value),
+                    Err(_) => return invalid(),
+                }
+            } else {
+                None
+            };
+            SessionEvent::TeleportRequested {
+                conn,
+                sequence,
+                destination,
+            }
+        }
+        MessageType::AttackTargetRequest => {
+            if reader.remaining() != 4 {
+                return invalid();
+            }
+            let target = match reader.read_i32() {
+                Ok(value) => value,
+                Err(_) => return invalid(),
+            };
+            return Event::Combat(CombatEvent::AttackTargetRequested {
+                conn,
+                sequence,
+                target,
+            });
+        }
+        MessageType::TargetEntityRequest => {
+            if reader.remaining() != 4 {
+                return invalid();
+            }
+            let target = match reader.read_i32() {
+                Ok(value) => value,
+                Err(_) => return invalid(),
+            };
+            return Event::Combat(CombatEvent::TargetEntityRequested {
+                conn,
+                sequence,
+                target,
+            });
+        }
+        MessageType::UseGearSkillRequest => {
+            if reader.remaining() != 5 && reader.remaining() != 9 {
+                return invalid();
+            }
+            let slot = match reader.read_u8() {
+                Ok(value) => value,
+                Err(_) => return invalid(),
+            };
+            let dx = match reader.read_u16() {
+                Ok(value) => value as i16,
+                Err(_) => return invalid(),
+            };
+            let dz = match reader.read_u16() {
+                Ok(value) => value as i16,
+                Err(_) => return invalid(),
+            };
+            let target = if reader.remaining() == 4 {
+                match reader.read_i32() {
+                    Ok(value) => Some(value),
+                    Err(_) => return invalid(),
+                }
+            } else {
+                None
+            };
+            return Event::Combat(CombatEvent::UseGearSkillRequested {
+                conn,
+                sequence,
+                slot,
+                dx,
+                dz,
+                target,
+            });
+        }
+        MessageType::DuelRequest => {
+            if reader.remaining() != 4 {
+                return invalid();
+            }
+            let target = match reader.read_i32() {
+                Ok(value) => value,
+                Err(_) => return invalid(),
+            };
+            return Event::Combat(CombatEvent::DuelRequested {
+                conn,
+                sequence,
+                target,
+            });
+        }
+        MessageType::DuelResponse => {
+            if reader.remaining() != 5 {
+                return invalid();
+            }
+            let target = match reader.read_i32() {
+                Ok(value) => value,
+                Err(_) => return invalid(),
+            };
+            let accept = match reader.read_u8() {
+                Ok(value) => value == 1,
+                Err(_) => return invalid(),
+            };
+            return Event::Combat(CombatEvent::DuelResponded {
+                conn,
+                sequence,
+                target,
+                accept,
+            });
+        }
+        MessageType::ChatRequest => SessionEvent::ChatRequested {
+            conn,
+            sequence,
+            payload: packet.payload.clone(),
+        },
+        MessageType::InventoryRequest => SessionEvent::InventoryRequested {
+            conn,
+            sequence,
+            payload: packet.payload.clone(),
+        },
+        MessageType::SignOut => SessionEvent::SignOutRequested { conn },
+        MessageType::ZoneReady => {
+            if reader.remaining() != 1 {
+                return invalid();
+            }
+            let region = match reader.read_u8() {
+                Ok(value) => value,
+                Err(_) => return invalid(),
+            };
+            SessionEvent::ZoneReady {
+                conn,
+                sequence,
+                region,
+            }
+        }
+        _ => SessionEvent::UnhandledPacket {
+            conn,
+            sequence,
+            message_type: packet.message_type,
+            payload: packet.payload.clone(),
+        },
+    };
+    Event::Session(event)
+}
