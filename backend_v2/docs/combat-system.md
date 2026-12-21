@@ -382,7 +382,7 @@ Event::Scheduled {
 
 The engine inserts the inner event at `at`, records its phase, and never dispatches the wrapper. Metrics report the inner event. The current queue already has `push_at`; the scheduler needs a phase-aware insert and a handler return path. Immediate follow-ups keep using `push_child` and due tick 0. The engine appends returned events in the order the handler returns them.
 
-Every scheduled event stores an absolute server tick. Plugins use time helpers to convert milliseconds, speed, and cooldown reduction. They do not do their own tick math. An event scheduled for the current tick cannot use an earlier phase than the event that schedules it. The scheduler clamps a current or past due tick to the current tick and current phase. A future tick keeps its requested phase.
+Every scheduled event stores an absolute server tick. Plugins use time helpers to convert milliseconds, speed, and cooldown reduction. They do not do their own tick math. An event scheduled for the current tick cannot use an earlier phase than the event that schedules it. The scheduler clamps a current or past due tick to the current tick and raises the phase to at least the current phase. A future tick keeps its requested phase.
 
 The queue sorts by due tick, phase, and insertion order. Immediate events keep the Java rule. A follow-up with due tick 0 runs before any scheduled event, including events due at the current tick. Phases order scheduled events that share a due tick. Four phases control one tick.
 

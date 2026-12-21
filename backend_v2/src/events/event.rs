@@ -6,6 +6,36 @@ use crate::events::movement::MovementEvent;
 use crate::events::session::SessionEvent;
 use crate::events::tick::TickEvent;
 
+/// The order in which scheduled events due on the same tick run.
+///
+/// Immediate follow-ups are still due tick 0 and run before every scheduled
+/// event. Phases only order scheduled events that share a due tick.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub enum Phase {
+    Simulation,
+    Cleanup,
+    Unlock,
+    Presentation,
+}
+
+impl Phase {
+    pub const ALL: [Phase; 4] = [
+        Phase::Simulation,
+        Phase::Cleanup,
+        Phase::Unlock,
+        Phase::Presentation,
+    ];
+
+    pub fn name(self) -> &'static str {
+        match self {
+            Phase::Simulation => "simulation",
+            Phase::Cleanup => "cleanup",
+            Phase::Unlock => "unlock",
+            Phase::Presentation => "presentation",
+        }
+    }
+}
+
 /// Every trigger in the server is one of these values.
 ///
 /// Handlers receive an `Event` and return follow-up events. Pure reads, packet
@@ -20,6 +50,13 @@ pub enum Event {
     Movement(MovementEvent),
     Tick(TickEvent),
     Session(SessionEvent),
+    /// An internal wrapper. The engine inserts the inner event at `at` in
+    /// `phase` and never dispatches this value.
+    Scheduled {
+        at: u64,
+        phase: Phase,
+        event: Box<Event>,
+    },
 }
 
 impl Event {
@@ -33,6 +70,7 @@ impl Event {
             Event::Movement(event) => event.name(),
             Event::Tick(event) => event.name(),
             Event::Session(event) => event.name(),
+            Event::Scheduled { event, .. } => event.name(),
         }
     }
 }

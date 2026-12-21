@@ -22,5 +22,6 @@ pub fn dispatch(sim: &mut Sim, event: Event) -> Result<Vec<Event>> {
         Event::Movement(event) => movement::handle(sim, event),
         Event::Tick(event) => tick::handle(sim, event),
         Event::Session(event) => session::handle(sim, event),
+        Event::Scheduled { .. } => anyhow::bail!("scheduled wrapper reached dispatch"),
     }
 }

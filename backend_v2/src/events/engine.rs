@@ -9,12 +9,14 @@ use std::sync::Arc;
 use std::time::Instant;
 
 use crate::events::Event;
+use crate::events::event::Phase;
 use crate::events::metrics::Metrics;
 use crate::events::queue::{EventId, EventQueue};
 
 pub struct Engine {
     queue: EventQueue,
     metrics: Arc<Metrics>,
+    current_tick: u64,
 }
 
 impl Engine {
@@ -22,15 +24,33 @@ impl Engine {
         Self {
             queue: EventQueue::new(),
             metrics,
+            current_tick: 0,
         }
     }
 
     pub fn enqueue(&mut self, event: Event) -> EventId {
-        self.queue.push(event)
+        match event {
+            Event::Scheduled { at, phase, event } => {
+                let due_tick = at.max(self.current_tick);
+                let phase = if at <= self.current_tick {
+                    phase.max(Phase::Simulation)
+                } else {
+                    phase
+                };
+                self.queue.push_scheduled(None, due_tick, phase, *event)
+            }
+            event => self.queue.push(event),
+        }
     }
 
     pub fn enqueue_at(&mut self, due_tick: u64, event: Event) -> EventId {
-        self.queue.push_at(due_tick, event)
+        match event {
+            Event::Scheduled { at, phase, event } => {
+                self.queue
+                    .push_scheduled(None, due_tick.max(at), phase, *event)
+            }
+            event => self.queue.push_at(due_tick, event),
+        }
     }
 
     pub fn pending(&self) -> usize {
@@ -42,8 +62,10 @@ impl Engine {
     where
         F: FnMut(Event) -> anyhow::Result<Vec<Event>>,
     {
+        self.current_tick = now_tick;
         while let Some(envelope) = self.queue.pop_due(now_tick) {
             let envelope_id = envelope.id;
+            let envelope_phase = envelope.phase;
             let event = envelope.event;
             let name = event.name();
             let started = Instant::now();
@@ -53,7 +75,25 @@ impl Engine {
                 Ok(Ok(follow_ups)) => {
                     self.metrics.report(name, elapsed, None);
                     for follow_up in follow_ups {
-                        self.queue.push_child(envelope_id, follow_up);
+                        match follow_up {
+                            Event::Scheduled { at, phase, event } => {
+                                let due_tick = at.max(now_tick);
+                                let phase = if at <= now_tick {
+                                    phase.max(envelope_phase)
+                                } else {
+                                    phase
+                                };
+                                self.queue.push_scheduled(
+                                    Some(envelope_id),
+                                    due_tick,
+                                    phase,
+                                    *event,
+                                );
+                            }
+                            event => {
+                                self.queue.push_child(envelope_id, event);
+                            }
+                        }
                     }
                 }
                 Ok(Err(error)) => {
@@ -133,6 +173,92 @@ mod tests {
             Ok(Vec::new())
         });
         assert_eq!(seen, [2]);
+    }
+
+    #[test]
+    fn scheduled_events_use_their_phase_order() {
+        let mut engine = Engine::new(Arc::new(Metrics::disabled()));
+        engine.enqueue(tick(1));
+        let mut seen = Vec::new();
+        engine.drain(1, &mut |event| {
+            if let Event::Tick(TickEvent::Tick { tick: value }) = event {
+                seen.push(value);
+                if value == 1 {
+                    return Ok(vec![
+                        Event::Scheduled {
+                            at: 1,
+                            phase: Phase::Presentation,
+                            event: Box::new(tick(2)),
+                        },
+                        Event::Scheduled {
+                            at: 1,
+                            phase: Phase::Cleanup,
+                            event: Box::new(tick(3)),
+                        },
+                    ]);
+                }
+            }
+            Ok(Vec::new())
+        });
+        assert_eq!(seen, [1, 3, 2]);
+    }
+
+    #[test]
+    fn a_later_phase_can_still_be_scheduled_on_the_current_tick() {
+        let mut engine = Engine::new(Arc::new(Metrics::disabled()));
+        engine.enqueue(tick(1));
+        let mut seen = Vec::new();
+        engine.drain(1, &mut |event| {
+            if let Event::Tick(TickEvent::Tick { tick: value }) = event {
+                seen.push(value);
+                if value == 1 {
+                    return Ok(vec![
+                        Event::Scheduled {
+                            at: 1,
+                            phase: Phase::Unlock,
+                            event: Box::new(tick(2)),
+                        },
+                        tick(3),
+                    ]);
+                }
+            }
+            Ok(Vec::new())
+        });
+        assert_eq!(seen, [1, 3, 2]);
+    }
+
+    #[test]
+    fn future_scheduled_events_wait_for_their_tick() {
+        let mut engine = Engine::new(Arc::new(Metrics::disabled()));
+        engine.enqueue(tick(1));
+        let mut seen = Vec::new();
+        {
+            let mut record = |event: Event| {
+                if let Event::Tick(TickEvent::Tick { tick: value }) = event {
+                    seen.push(value);
+                    if value == 1 {
+                        return Ok(vec![Event::Scheduled {
+                            at: 4,
+                            phase: Phase::Cleanup,
+                            event: Box::new(tick(4)),
+                        }]);
+                    }
+                }
+                Ok(Vec::new())
+            };
+            engine.drain(1, &mut record);
+            assert_eq!(engine.pending(), 1);
+            engine.drain(3, &mut record);
+        }
+        assert_eq!(seen, [1]);
+        let mut record = |event: Event| {
+            if let Event::Tick(TickEvent::Tick { tick: value }) = event {
+                seen.push(value);
+            }
+            Ok(Vec::new())
+        };
+        engine.drain(4, &mut record);
+        assert_eq!(seen, [1, 4]);
     }
 
     #[test]

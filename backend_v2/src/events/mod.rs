@@ -20,6 +20,7 @@ pub use combat::CombatEvent;
 pub use connection::ConnectionEvent;
 pub use engine::Engine;
 pub use event::Event;
+pub use event::Phase;
 pub use from_packet::from_client_packet;
 pub use inventory::{InventoryEvent, InventoryRequest};
 pub use metrics::Metrics;

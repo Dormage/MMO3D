@@ -1,13 +1,14 @@
 //! Event queue with the same ordering rules as the Java `ServerEventQueue`.
 //!
-//! Lower due tick first, immediate events (tick 0) before any scheduled event,
-//! and insertion order for equal due ticks. A scheduled event whose tick has
-//! passed is due immediately on the next drain.
+//! Lower due tick first, then phase, then insertion order. Immediate events
+//! use due tick 0 and therefore run before any later scheduled event. A
+//! scheduled event whose tick has passed is due on the next drain.
 
 use std::cmp::Reverse;
 use std::collections::{BinaryHeap, HashMap};
 
 use crate::events::Event;
+use crate::events::event::Phase;
 
 pub type EventId = u64;
 
@@ -16,12 +17,13 @@ pub struct Envelope {
     pub id: EventId,
     pub parent: Option<EventId>,
     pub due_tick: u64,
+    pub phase: Phase,
     pub seq: u64,
     pub event: Event,
 }
 
 pub struct EventQueue {
-    heap: BinaryHeap<Reverse<(u64, u64, EventId)>>,
+    heap: BinaryHeap<Reverse<(u64, Phase, u64, EventId)>>,
     entries: HashMap<EventId, Envelope>,
     next_id: EventId,
     next_seq: u64,
@@ -53,12 +55,23 @@ impl EventQueue {
 
     /// Queue an event that is due on the next drain.
     pub fn push(&mut self, event: Event) -> EventId {
-        self.insert(None, 0, event)
+        self.insert(None, 0, Phase::Simulation, event)
     }
 
-    /// Queue an event for a specific tick. A due tick of 0 is immediate.
+    /// Queue an event for a specific tick in the simulation phase.
     pub fn push_at(&mut self, due_tick: u64, event: Event) -> EventId {
-        self.insert(None, due_tick, event)
+        self.insert(None, due_tick, Phase::Simulation, event)
+    }
+
+    /// Queue an event for a specific tick and phase.
+    pub fn push_scheduled(
+        &mut self,
+        parent: Option<EventId>,
+        due_tick: u64,
+        phase: Phase,
+        event: Event,
+    ) -> EventId {
+        self.insert(parent, due_tick, phase, event)
     }
 
     /// Queue a follow-up produced by the handler for `parent`.
@@ -66,21 +79,28 @@ impl EventQueue {
     /// Follow-ups are always due now, matching Java handlers that enqueue new
     /// events from inside a handler.
     pub fn push_child(&mut self, parent: EventId, event: Event) -> EventId {
-        self.insert(Some(parent), 0, event)
+        self.insert(Some(parent), 0, Phase::Simulation, event)
     }
 
-    fn insert(&mut self, parent: Option<EventId>, due_tick: u64, event: Event) -> EventId {
+    fn insert(
+        &mut self,
+        parent: Option<EventId>,
+        due_tick: u64,
+        phase: Phase,
+        event: Event,
+    ) -> EventId {
         let id = self.next_id;
         self.next_id += 1;
         let seq = self.next_seq;
         self.next_seq += 1;
-        self.heap.push(Reverse((due_tick, seq, id)));
+        self.heap.push(Reverse((due_tick, phase, seq, id)));
         self.entries.insert(
             id,
             Envelope {
                 id,
                 parent,
                 due_tick,
+                phase,
                 seq,
                 event,
             },
@@ -89,7 +109,7 @@ impl EventQueue {
     }
 
     pub fn pop_due(&mut self, now_tick: u64) -> Option<Envelope> {
-        let Reverse((due_tick, _, id)) = *self.heap.peek()?;
+        let Reverse((due_tick, _, _, id)) = *self.heap.peek()?;
         if due_tick > now_tick {
             return None;
         }
@@ -171,6 +191,33 @@ mod tests {
     }
 
     #[test]
+    fn phases_order_events_that_share_a_due_tick() {
+        let mut queue = EventQueue::new();
+        queue.push_scheduled(None, 5, Phase::Presentation, tick(1));
+        queue.push_scheduled(None, 5, Phase::Cleanup, tick(2));
+        queue.push_scheduled(None, 5, Phase::Simulation, tick(3));
+        queue.push_scheduled(None, 5, Phase::Unlock, tick(4));
+        assert_eq!(ticks(&drain(&mut queue, 5)), [3, 2, 4, 1]);
+    }
+
+    #[test]
+    fn insertions_in_one_phase_keep_their_order() {
+        let mut queue = EventQueue::new();
+        queue.push_scheduled(None, 5, Phase::Cleanup, tick(1));
+        queue.push_scheduled(None, 5, Phase::Cleanup, tick(2));
+        queue.push_scheduled(None, 5, Phase::Cleanup, tick(3));
+        assert_eq!(ticks(&drain(&mut queue, 5)), [1, 2, 3]);
+    }
+
+    #[test]
+    fn immediate_events_run_before_scheduled_events_due_now() {
+        let mut queue = EventQueue::new();
+        queue.push_scheduled(None, 5, Phase::Simulation, tick(1));
+        queue.push(tick(2));
+        assert_eq!(ticks(&drain(&mut queue, 5)), [2, 1]);
+    }
+
+    #[test]
     fn follow_up_events_record_their_parent() {
         let mut queue = EventQueue::new();
         let parent = queue.push(tick(1));
@@ -180,5 +227,6 @@ mod tests {
         let envelope = queue.pop_due(0).unwrap();
         assert_eq!(envelope.id, child);
         assert_eq!(envelope.parent, Some(parent));
+        assert_eq!(envelope.phase, Phase::Simulation);
     }
 }
