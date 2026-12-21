@@ -1,0 +1,24 @@
+//! Spawn the lair brood through the monster spawn events.
+
+use anyhow::Result;
+
+use crate::events::{CombatEvent, Event};
+use crate::sim::state::Sim;
+
+pub(super) fn handle(sim: &mut Sim) -> Result<Vec<Event>> {
+    let spawns = sim.monsters.summon_brood(sim.tick);
+    Ok(spawns
+        .into_iter()
+        .map(|spawn| {
+            Event::Combat(CombatEvent::MonsterSpawn {
+                actor: spawn.id,
+                species: spawn.species,
+                region: spawn.region,
+                point: spawn.point,
+                aggro: spawn.aggro,
+                leash: spawn.leash,
+                wander: spawn.wander,
+            })
+        })
+        .collect())
+}

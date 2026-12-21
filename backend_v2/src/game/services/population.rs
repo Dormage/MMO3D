@@ -170,17 +170,61 @@ impl MonsterPopulation {
     }
 
     /// Record a monster death. Returns the region and the next spawn tick.
+    ///
+    /// The lair brood does not respawn on its own. The dragon summons it
+    /// again after the shared brood clock allows another call.
     pub fn died(&mut self, id: i64, tick: u64) -> Option<(String, u64)> {
         for (region, population) in self.regions.iter_mut() {
             for slot in population.slots.iter_mut() {
                 if slot.id == Some(id) && slot.alive {
+                    slot.id = None;
                     slot.alive = false;
-                    slot.due = tick.saturating_add(slot.respawn_ticks);
+                    if slot.species.starts_with("black_dragon_brood_") {
+                        slot.dormant = true;
+                        slot.due = u64::MAX;
+                    } else {
+                        slot.due = tick.saturating_add(slot.respawn_ticks);
+                    }
                     return Some((region.clone(), slot.due));
                 }
             }
         }
         None
+    }
+
+    /// Put every dormant lair brood slot back on the map.
+    pub fn summon_brood(&mut self, tick: u64) -> Vec<MonsterSpawnSpec> {
+        let Some(population) = self.regions.get_mut("dragon_lair") else {
+            return Vec::new();
+        };
+        for slot in &mut population.slots {
+            if slot.species.starts_with("black_dragon_brood_") && slot.dormant {
+                slot.dormant = false;
+                slot.due = tick;
+            }
+        }
+        self.due("dragon_lair", tick)
+    }
+
+    /// Remove every living lair brood actor. Returns the actor ids to remove
+    /// from the combat world.
+    pub fn dismiss_brood(&mut self) -> Vec<i64> {
+        let Some(population) = self.regions.get_mut("dragon_lair") else {
+            return Vec::new();
+        };
+        let mut ids = Vec::new();
+        for slot in &mut population.slots {
+            if !slot.species.starts_with("black_dragon_brood_") {
+                continue;
+            }
+            if let Some(id) = slot.id.take() {
+                ids.push(id);
+            }
+            slot.alive = false;
+            slot.dormant = true;
+            slot.due = u64::MAX;
+        }
+        ids
     }
 
     /// The earliest pending respawn in a region.
@@ -259,6 +303,36 @@ mod tests {
 
     fn catalog(root: &Path) -> MonsterCatalog {
         MonsterCatalog::load(root.join("data"), root.join("server")).unwrap()
+    }
+
+    #[test]
+    fn lair_brood_waits_for_the_dragon_and_does_not_respawn() {
+        let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("..");
+        let world = World::load_regions(&root.join("server/maps"), &["dragon_lair"]).unwrap();
+        let monsters = catalog(&root);
+        let mut population = MonsterPopulation::new(&world, &monsters);
+        assert_eq!(population.slots_for("dragon_lair"), 4);
+        assert_eq!(population.due("dragon_lair", 0).len(), 1);
+        assert_eq!(population.alive_for("dragon_lair"), 1);
+
+        let brood = population.summon_brood(0);
+        assert_eq!(brood.len(), 3);
+        assert!(
+            brood
+                .iter()
+                .all(|spawn| spawn.species.starts_with("black_dragon_brood_"))
+        );
+        assert_eq!(population.alive_for("dragon_lair"), 4);
+
+        let dismissed = population.dismiss_brood();
+        assert_eq!(dismissed.len(), 3);
+        assert_eq!(population.alive_for("dragon_lair"), 1);
+
+        let again = population.summon_brood(10);
+        assert_eq!(again.len(), 3);
+        let due = population.died(again[0].id, 20).unwrap();
+        assert_eq!(due.1, u64::MAX);
+        assert_eq!(population.alive_for("dragon_lair"), 3);
     }
 
     #[test]

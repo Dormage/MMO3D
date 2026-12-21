@@ -51,6 +51,20 @@ pub(super) fn handle(sim: &mut Sim, actor: i64, killer: Option<i64>) -> Result<V
             event: Box::new(Event::Combat(CombatEvent::MonsterPopulationDue { region })),
         });
     }
+    let black_dragon = sim
+        .combat
+        .actor(actor)
+        .and_then(|monster| monster.species())
+        .is_some_and(|species| species == "black_dragon");
+    if black_dragon {
+        for id in sim.monsters.dismiss_brood() {
+            events.push(Event::Scheduled {
+                at: sim.tick.saturating_add(1),
+                phase: Phase::Cleanup,
+                event: Box::new(Event::Combat(CombatEvent::MonsterRemove { actor: id })),
+            });
+        }
+    }
     if sim
         .combat
         .actor(actor)
