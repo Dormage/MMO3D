@@ -435,7 +435,8 @@ pub fn interrupt(
                 .cooldowns
                 .insert(action.ability_key.clone(), cooldown_end);
         }
-        actor_ref.action = actor_ref.suspended_action.take().map(|action| *action);
+        actor_ref.action = None;
+        actor_ref.suspended_action = None;
         actor_ref.message = "Interrupted".to_string();
     }
     crate::events::presentation::push(

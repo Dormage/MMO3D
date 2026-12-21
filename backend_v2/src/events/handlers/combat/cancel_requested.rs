@@ -1,0 +1,38 @@
+use anyhow::Result;
+
+use crate::events::{Event, MovementEvent, presentation};
+use crate::game::models::movement::MovementOwner;
+use crate::sim::state::Sim;
+
+/// Java `Battle.cancel`: drop the cast, pending skill, target, and inspection,
+/// and stop automatic pursuit. The actor stays committed to a manual move.
+pub(super) fn handle(sim: &mut Sim, actor: i64) -> Result<Vec<Event>> {
+    let Some(actor_ref) = sim.combat.actor(actor) else {
+        return Ok(Vec::new());
+    };
+    let owner = sim.world.snapshot(actor).map(|snapshot| snapshot.owner);
+    let cancel_key = actor_ref
+        .action
+        .as_ref()
+        .map(|action| action.ability_key.clone());
+    let mut events = Vec::new();
+    if let Some(key) = cancel_key {
+        presentation::push(sim, Some(actor), "cancel", actor, 0, &key, 0);
+    }
+    if let Some(actor_ref) = sim.combat.actor_mut(actor) {
+        actor_ref.action = None;
+        actor_ref.suspended_action = None;
+        actor_ref.pending_skill = None;
+        actor_ref.inspected = None;
+        if actor_ref.target.take().is_some() {
+            actor_ref.target_generation = actor_ref.target_generation.saturating_add(1);
+        }
+    }
+    if owner == Some(MovementOwner::CombatChase) {
+        events.push(Event::Movement(MovementEvent::StopRequested {
+            id: actor,
+            tick: sim.tick as i64,
+        }));
+    }
+    Ok(events)
+}

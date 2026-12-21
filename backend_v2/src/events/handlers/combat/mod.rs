@@ -15,6 +15,7 @@ mod action_unlocked;
 mod actor_moved;
 mod attack_target;
 mod auto_attack_due;
+mod cancel_requested;
 mod common;
 mod cooldown_reset_requested;
 mod damage_applied;
@@ -98,6 +99,7 @@ pub fn handle(sim: &mut Sim, event: CombatEvent) -> Result<Vec<Event>> {
         CombatEvent::ActionCancelled { actor, action_id } => {
             action_cancelled::handle(sim, actor, action_id)
         }
+        CombatEvent::CancelRequested { actor } => cancel_requested::handle(sim, actor),
         CombatEvent::ActionInterrupted {
             actor,
             action_id,
@@ -177,9 +179,7 @@ pub fn handle(sim: &mut Sim, event: CombatEvent) -> Result<Vec<Event>> {
         CombatEvent::MonsterSummonBrood {} => monster_summon_brood::handle(sim),
         CombatEvent::MonsterRemove { actor } => monster_remove::handle(sim, actor),
         CombatEvent::MonsterMoveDue { actor } => monster_move_due::handle(sim, actor),
-        CombatEvent::EquipmentChanged { actor, slot } => {
-            equipment_changed::handle(sim, actor, slot)
-        }
+        CombatEvent::EquipmentChanged { actor } => equipment_changed::handle(sim, actor),
         CombatEvent::CooldownResetRequested { actor, except_slot } => {
             cooldown_reset_requested::handle(sim, actor, except_slot)
         }

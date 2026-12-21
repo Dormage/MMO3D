@@ -1,7 +1,6 @@
 use anyhow::Result;
 use std::collections::BTreeMap;
 
-use crate::content::combat::EffectDef;
 use crate::events::event::{Event, Phase};
 use crate::events::{CombatEvent, MovementEvent};
 use crate::game::combat::core::effects;
@@ -78,8 +77,39 @@ pub(super) fn handle(sim: &mut Sim, id: i64) -> Result<Vec<Event>> {
     }
     sim.combat.insert_actor(actor);
 
+    let mut events = sync_carriers(sim, id);
+    if let Some(actor) = sim.combat.actor_mut(id) {
+        if actor.dead || actor.hp <= 0 {
+            actor.hp = 0;
+            actor.dead = true;
+        } else {
+            actor.hp = actor.hp.clamp(1, actor.max_hp());
+        }
+    }
+    let speed = sim.combat.actor(id).map(|actor| actor.move_speed()).unwrap_or(100);
+    events.push(Event::Movement(MovementEvent::SpeedChanged {
+        id,
+        percent: speed,
+    }));
+    if !had_actor {
+        events.push(Event::Scheduled {
+            at: sim.tick + 5,
+            phase: Phase::Simulation,
+            event: Box::new(Event::Combat(CombatEvent::HeroUpdateDue { actor: id })),
+        });
+    }
+    Ok(events)
+}
+
+/// Add and remove carrier effects to match the hero's worn gear. The gear
+/// catalog maps each item tier to its passive effect ids.
+pub(super) fn sync_carriers(sim: &mut Sim, id: i64) -> Vec<Event> {
     let catalog = sim.catalogs.combat.clone();
-    let desired = bridge::passives(hero, &sim.catalogs.items);
+    let desired = sim
+        .heroes
+        .get(&id)
+        .map(|hero| bridge::passives(hero, &sim.catalogs.items))
+        .unwrap_or_default();
     let mut events = Vec::new();
     let existing: Vec<(u64, String, i32)> = sim
         .combat
@@ -140,31 +170,5 @@ pub(super) fn handle(sim: &mut Sim, id: i64) -> Result<Vec<Event>> {
             events.extend(applied.events);
         }
     }
-    if let Some(actor) = sim.combat.actor_mut(id) {
-        if actor.dead || actor.hp <= 0 {
-            actor.hp = 0;
-            actor.dead = true;
-        } else {
-            actor.hp = actor.hp.clamp(1, actor.max_hp());
-        }
-    }
-    let speed = sim.combat.actor(id).map(|actor| actor.move_speed()).unwrap_or(100);
-    events.push(Event::Movement(MovementEvent::SpeedChanged {
-        id,
-        percent: speed,
-    }));
-    if !had_actor {
-        events.push(Event::Scheduled {
-            at: sim.tick + 5,
-            phase: Phase::Simulation,
-            event: Box::new(Event::Combat(CombatEvent::HeroUpdateDue { actor: id })),
-        });
-    }
-    Ok(events)
-}
-
-/// Read a definition without exposing the catalog type through the event API.
-#[allow(dead_code)]
-fn carrier(definition: &EffectDef) -> bool {
-    definition.carrier
+    events
 }

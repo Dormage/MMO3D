@@ -52,6 +52,9 @@ event_enum! {
             actor: i64,
             action_id: u64,
         },
+        CancelRequested = "cancel_requested" {
+            actor: i64,
+        },
         ActionInterrupted = "action_interrupted" {
             actor: i64,
             action_id: u64,
@@ -159,7 +162,6 @@ event_enum! {
         },
         EquipmentChanged = "equipment_changed" {
             actor: i64,
-            slot: String,
         },
         CooldownResetRequested = "cooldown_reset_requested" {
             actor: i64,
