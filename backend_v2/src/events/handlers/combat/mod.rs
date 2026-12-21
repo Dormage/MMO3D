@@ -5,7 +5,6 @@ use anyhow::Result;
 use crate::events::{CombatEvent, Event};
 use crate::sim::state::Sim;
 
-mod ability_unavailable;
 mod action_committed;
 mod action_cancelled;
 mod action_common;
@@ -87,9 +86,6 @@ pub fn handle(sim: &mut Sim, event: CombatEvent) -> Result<Vec<Event>> {
             target,
             accept,
         } => duel_response::handle(sim, conn, sequence, target, accept),
-        CombatEvent::AbilityUnavailable { conn, slot, target } => {
-            ability_unavailable::handle(sim, conn, slot, target)
-        }
         CombatEvent::ActionStarted { actor, action_id } => {
             action_started::handle(sim, actor, action_id)
         }

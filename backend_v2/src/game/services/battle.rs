@@ -591,88 +591,6 @@ impl Ctx<'_> {
         true
     }
 
-    pub fn select(&mut self, hero_id: i64, id: i64) {
-        let Some(mut hero) = self.heroes.shift_remove(&hero_id) else {
-            return;
-        };
-        let now = self.battle.now;
-        if hero.unit.hp <= 0 {
-            self.put_hero(hero);
-            return;
-        }
-        let owner = self.world.snapshot(hero.id).map(|snapshot| snapshot.owner);
-        if hero.executing(now)
-            || owner == Some(crate::game::models::movement::MovementOwner::Forced)
-        {
-            self.put_hero(hero);
-            return;
-        }
-        if id == 0 {
-            self.cancel_hero(&mut hero);
-            self.put_hero(hero);
-            return;
-        }
-        if id < 0
-            && self.inspectable(&hero, id)
-            && let Some(target) = self.heroes.get(&-id)
-            && !self.hostile(&hero, target)
-        {
-            hero.message = if hero.party.is_some() && hero.party == target.party {
-                "Party member".to_string()
-            } else if self.open_pvp() || hero.active() {
-                "Player unavailable during a duel".to_string()
-            } else {
-                "Safe zone: press J to challenge this player".to_string()
-            };
-            self.put_hero(hero);
-            return;
-        }
-        let Some(victim) = self.victim(&hero, id) else {
-            hero.message = "Target unavailable".to_string();
-            self.put_hero(hero);
-            return;
-        };
-        let Some((point, _, is_hero, target_id)) = self.located(victim) else {
-            hero.message = "Target unavailable".to_string();
-            self.put_hero(hero);
-            return;
-        };
-        let Some(hero_point) = self.pos(hero.id) else {
-            self.put_hero(hero);
-            return;
-        };
-        let (target_hp, target_stealth) = match victim {
-            Victim::Hero(id) => {
-                let target = self.heroes.get(&id).expect("victim");
-                (target.unit.hp, target.unit.count("stealth"))
-            }
-            Victim::Mob(id) => {
-                let target = self.battle.mobs.get(&id).expect("victim");
-                (target.unit.hp, target.unit.count("stealth"))
-            }
-        };
-        if target_hp <= 0 || target_stealth > 0 || distance(hero_point, point) > 30.0 {
-            hero.message = "Target unavailable".to_string();
-            self.put_hero(hero);
-            return;
-        }
-        if (hero.target == id && !hero.manual && hero.pending_skill == 0)
-            || hero.controlled()
-            || hero.cast.is_some()
-        {
-            self.put_hero(hero);
-            return;
-        }
-        self.cancel_hero(&mut hero);
-        self.world.stop(hero.id, now);
-        hero.unit.take("stealth");
-        hero.target = id;
-        hero.manual = false;
-        hero.route = 0;
-        let _ = (is_hero, target_id);
-        self.put_hero(hero);
-    }
-
     fn put_hero(&mut self, hero: Hero) {
         let id = hero.id;
         self.heroes.insert(id, hero);
@@ -683,25 +601,6 @@ impl Ctx<'_> {
             return;
         };
         f(self, &mut hero);
-        self.put_hero(hero);
-    }
-
-    pub fn inspect(&mut self, hero_id: i64, id: i64) {
-        let Some(mut hero) = self.heroes.shift_remove(&hero_id) else {
-            return;
-        };
-        let now = self.battle.now;
-        if hero.unit.hp <= 0 || hero.executing(now) {
-            self.put_hero(hero);
-            return;
-        }
-        if id != 0 && !self.inspectable(&hero, id) {
-            hero.message = "Target unavailable".to_string();
-            self.put_hero(hero);
-            return;
-        }
-        self.cancel_hero(&mut hero);
-        hero.inspected = id;
         self.put_hero(hero);
     }
 
@@ -778,161 +677,6 @@ impl Ctx<'_> {
         }
         self.put_hero(hero);
         self.put_hero(other);
-    }
-
-    pub fn use_on(&mut self, hero_id: i64, slot: usize, intended: i64) -> bool {
-        let Some(mut hero) = self.heroes.shift_remove(&hero_id) else {
-            return false;
-        };
-        let valid = intended != 0
-            && intended
-                == if hero.inspected != 0 {
-                    hero.inspected
-                } else {
-                    hero.target
-                };
-        if !valid {
-            hero.message = "Target changed. Select again.".to_string();
-            self.put_hero(hero);
-            return false;
-        }
-        let used = self.use_hero(&mut hero, slot);
-        self.put_hero(hero);
-        used
-    }
-
-    pub fn use_skill(&mut self, hero_id: i64, slot: usize) -> bool {
-        let Some(mut hero) = self.heroes.shift_remove(&hero_id) else {
-            return false;
-        };
-        let used = self.use_hero(&mut hero, slot);
-        self.put_hero(hero);
-        used
-    }
-
-    fn use_hero(&mut self, hero: &mut Hero, slot: usize) -> bool {
-        let now = self.battle.now;
-        if slot >= SLOTS.len() || hero.unit.hp <= 0 || hero.controlled() {
-            return false;
-        }
-        if self.world.snapshot(hero.id).is_some_and(|snapshot| {
-            snapshot.owner == crate::game::models::movement::MovementOwner::Forced
-        }) {
-            return false;
-        }
-        if slot > 0 && hero.unit.count("silenced") > 0 {
-            hero.message = "Silenced".to_string();
-            return false;
-        }
-        if hero.executing(now) {
-            hero.message = "Action in progress".to_string();
-            return false;
-        }
-        let key = hero.action(slot, self.items);
-        let Some(row) = self.ability(&key).cloned() else {
-            hero.message = "Equip gear first".to_string();
-            return false;
-        };
-        let basic = slot == 0;
-        if now < hero.gcd
-            || (!basic
-                && hero
-                    .worn
-                    .get(SLOTS[slot])
-                    .is_some_and(|item| hero.cooldowns.get(&item.uid).copied().unwrap_or(0) > now))
-        {
-            if !basic {
-                hero.message = "Ability is not ready".to_string();
-            }
-            return false;
-        }
-        if basic && now < hero.unit.next_attack {
-            return false;
-        }
-        let windup = hero.adjusted(row.cast_time_ms());
-        let execution = hero.adjusted(row.execution_time_ms());
-        if hero.cast.is_some() && (basic || windup + execution > 0) {
-            return false;
-        }
-        let base = base_key(&key);
-        if hero.rooted()
-            && matches!(
-                base.as_str(),
-                "shoes_blink" | "lboots_dash" | "kite_guarded_advance" | "waraxe_blood_rush"
-            )
-        {
-            hero.message = "Rooted".to_string();
-            return false;
-        }
-        let targeted = row.trigger_range() > 0;
-        let inspecting = targeted && hero.inspected != 0;
-        let target = if inspecting {
-            hero.inspected
-        } else {
-            hero.target
-        };
-        let victim = self.victim(hero, target);
-        if inspecting && (victim.is_none() || !self.inspectable(hero, target)) {
-            hero.message = "Target cannot be attacked".to_string();
-            return false;
-        }
-        let range = row.trigger_range() as f64;
-        if targeted && victim.is_none_or(|victim| !self.in_range_victim(hero, victim, range)) {
-            let chase = !basic
-                && !hero.rooted()
-                && victim.is_some_and(|victim| {
-                    let Some((point, _, is_hero, target_id)) = self.located(victim) else {
-                        return false;
-                    };
-                    let Some(hero_point) = self.pos(hero.id) else {
-                        return false;
-                    };
-                    distance(hero_point, point) <= 30.0
-                        && self.chase_target(hero, victim, is_hero, target_id)
-                });
-            if chase {
-                hero.target = target;
-                hero.inspected = 0;
-                hero.pending_skill = slot;
-                hero.manual = false;
-                hero.route = now + 40;
-                return true;
-            } else if !basic {
-                hero.message = "Select a target in clear range".to_string();
-            }
-            return false;
-        }
-        if inspecting {
-            hero.target = target;
-            hero.inspected = 0;
-            hero.manual = false;
-        }
-        hero.pending_skill = 0;
-        self.world.stop(hero.id, now);
-        hero.unit.take("stealth");
-        let duration = windup + execution;
-        let action = Cast {
-            slot,
-            key: key.clone(),
-            victim: if targeted { hero.target } else { 0 },
-            start: now,
-            end: now + duration,
-        };
-        if basic {
-            hero.unit.next_attack = now + hero.adjusted(1500);
-        }
-        if windup == 0 {
-            self.commit_hero(hero, &action, now);
-        }
-        self.event("cast", hero.id, action.victim, &key, duration);
-        if duration == 0 {
-            self.resolve_hero(hero, &action);
-        } else {
-            hero.execution_at = now + windup;
-            hero.committed = windup == 0;
-            hero.cast = Some(action);
-        }
-        true
     }
 
     fn chase_target(
@@ -2888,40 +2632,6 @@ impl Ctx<'_> {
     }
 }
 
-pub fn select_target(sim: &mut Sim, region: &str, hero: i64, target: i64) {
-    let now = sim.tick as i64;
-    with(sim, region, |ctx| {
-        ctx.battle.now = now;
-        ctx.select(hero, target);
-    });
-}
-
-pub fn inspect_target(sim: &mut Sim, region: &str, hero: i64, target: i64) {
-    let now = sim.tick as i64;
-    with(sim, region, |ctx| {
-        ctx.battle.now = now;
-        ctx.inspect(hero, target);
-    });
-}
-
-pub fn use_skill(sim: &mut Sim, region: &str, hero: i64, slot: usize) -> bool {
-    let now = sim.tick as i64;
-    with(sim, region, |ctx| {
-        ctx.battle.now = now;
-        ctx.use_skill(hero, slot)
-    })
-    .unwrap_or(false)
-}
-
-pub fn use_on(sim: &mut Sim, region: &str, hero: i64, slot: usize, target: i64) -> bool {
-    let now = sim.tick as i64;
-    with(sim, region, |ctx| {
-        ctx.battle.now = now;
-        ctx.use_on(hero, slot, target)
-    })
-    .unwrap_or(false)
-}
-
 pub fn challenge(sim: &mut Sim, region: &str, hero: i64, target: i64) {
     let now = sim.tick as i64;
     with(sim, region, |ctx| {
@@ -2975,14 +2685,6 @@ pub fn region_members(sim: &Sim, region: &str) -> Vec<i64> {
                     .is_some_and(|snapshot| snapshot.region == region)
         })
         .collect()
-}
-
-pub fn hero_turn(sim: &mut Sim, region: &str, hero: i64, tick: i64) -> Vec<usize> {
-    with(sim, region, |ctx| ctx.hero_turn(tick, hero)).unwrap_or_default()
-}
-
-pub fn monster_turns(sim: &mut Sim, region: &str, tick: i64) {
-    with(sim, region, |ctx| ctx.monster_turns(tick));
 }
 
 pub fn frame_for(

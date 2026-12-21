@@ -36,11 +36,6 @@ event_enum! {
             target: i32,
             accept: bool,
         },
-        AbilityUnavailable = "ability_unavailable" {
-            conn: ConnId,
-            slot: u8,
-            target: Option<i32>,
-        },
         ActionStarted = "action_started" {
             actor: i64,
             action_id: u64,
