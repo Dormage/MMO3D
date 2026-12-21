@@ -316,7 +316,7 @@ pub trait EffectBehavior: Sync {
 }
 ```
 
-The `Trigger` value names the moment. The core values are `Attack`, `WeaponSkill`, `AttackOrSkill`, `SkillCast`, `Hit`, `Kill`, `HitTaken`, `Rest`, `CombatStart`, and `Equip`. The hit, kill, and hit-taken values carry the `HitReport`. The skill values carry the ability key and slot. The effect file reads the fields it needs.
+The `Trigger` value names the moment. The core values are `Attack`, `WeaponSkill`, `AttackOrSkill`, `SkillCast`, `Hit`, `Kill`, `HitTaken`, `Rest`, `Run`, `CombatStart`, and `Equip`. The hit, kill, and hit-taken values carry the `HitReport`. The skill values carry the ability key and slot. The effect file reads the fields it needs.
 
 Most files implement one or two hooks.
 
@@ -624,7 +624,7 @@ data/
 
 `abilities.json` holds active ability definitions, including the current fields, the ability type, and the MMO application animation metadata for skills. The current effect-like entries in `data/abilities.json` move to `effects.json` and do not become ability events.
 
-`effects.json` holds effect metadata, name, description, duration, tick interval, refresh flag, stack scope, stack policy, max stacks, consume trigger, target mode, tags, icon, animation, hidden flag, and carrier flag. Numeric values that are part of the effect behavior can live in the effect file or in the definition. The file is authoritative when the definition grows awkward.
+`effects.json` holds effect metadata, name, description, duration, tick interval, refresh flag, stack scope, stack policy, max stacks, consume trigger, target mode, tags, icon, animation, hidden flag, and carrier flag. Numeric values that are part of the effect behavior can live in the effect file or in the definition. The file is authoritative when the definition grows awkward. The generated rows keep the MMO `tick_interval_ms` as content metadata and `period_ms` as the runtime cadence. Current MMO3D ticks most effects every 100 ms, the curse dot every 300 ms, and the run ramp every 50 ms.
 
 Effects that exist only in MMO3D, such as `blood_contract`, `sun_seal`, and `bone_prison`, get catalog entries and effect files from the MMO3D definitions instead of the MMO YAML.
 

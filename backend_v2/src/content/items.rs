@@ -40,6 +40,8 @@ pub struct GearTier {
     pub attack: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub skill: Option<String>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub passives: Vec<String>,
 }
 
 impl GearTier {
@@ -475,6 +477,13 @@ mod tests {
         assert_eq!(catalog.refinement().duration_ms, 2000);
         assert_eq!(catalog.refinement().chances.len(), 3);
         assert_eq!(catalog.gear_tier("arming_sword", 1).unwrap().id, 11000);
+        let sunward = catalog.gear_tier("sunward_amulet", 1).unwrap();
+        assert_eq!(sunward.passives, ["sunward_amulet_t1"]);
+        assert!(sunward.skill.is_none());
+        let ring = catalog.gear_tier("mossbound_ring", 1).unwrap();
+        assert_eq!(ring.passives, ["mossbound_ring"]);
+        let starling = catalog.gear_tier("starling_ring", 6).unwrap();
+        assert_eq!(starling.passives, ["starling_ring"]);
         assert_eq!(
             catalog
                 .gear_tier("arming_sword", 1)

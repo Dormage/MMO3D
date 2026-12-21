@@ -2342,42 +2342,60 @@
         "name": "Common Mossbound Ring",
         "stats": {
           "base_regen": 1
-        }
+        },
+        "passives": [
+          "mossbound_ring"
+        ]
       },
       "2": {
         "id": 15019,
         "name": "Uncommon Mossbound Ring",
         "stats": {
           "base_regen": 1
-        }
+        },
+        "passives": [
+          "mossbound_ring"
+        ]
       },
       "3": {
         "id": 15020,
         "name": "Rare Mossbound Ring",
         "stats": {
           "base_regen": 2
-        }
+        },
+        "passives": [
+          "mossbound_ring"
+        ]
       },
       "4": {
         "id": 15021,
         "name": "Epic Mossbound Ring",
         "stats": {
           "base_regen": 2
-        }
+        },
+        "passives": [
+          "mossbound_ring"
+        ]
       },
       "5": {
         "id": 15022,
         "name": "Legendary Mossbound Ring",
         "stats": {
           "base_regen": 2
-        }
+        },
+        "passives": [
+          "mossbound_ring"
+        ]
       },
       "6": {
         "id": 15023,
         "name": "Primordial Mossbound Ring",
         "stats": {
           "base_regen": 3
-        }
+        },
+        "passives": [
+          "mossbound_ring"
+        ]
       }
     }
   },
@@ -2390,42 +2408,60 @@
         "name": "Common Starling Ring",
         "stats": {
           "move_speed_percent": 5
-        }
+        },
+        "passives": [
+          "starling_ring"
+        ]
       },
       "2": {
         "id": 15025,
         "name": "Uncommon Starling Ring",
         "stats": {
           "move_speed_percent": 7
-        }
+        },
+        "passives": [
+          "starling_ring"
+        ]
       },
       "3": {
         "id": 15026,
         "name": "Rare Starling Ring",
         "stats": {
           "move_speed_percent": 8
-        }
+        },
+        "passives": [
+          "starling_ring"
+        ]
       },
       "4": {
         "id": 15027,
         "name": "Epic Starling Ring",
         "stats": {
           "move_speed_percent": 10
-        }
+        },
+        "passives": [
+          "starling_ring"
+        ]
       },
       "5": {
         "id": 15028,
         "name": "Legendary Starling Ring",
         "stats": {
           "move_speed_percent": 11
-        }
+        },
+        "passives": [
+          "starling_ring"
+        ]
       },
       "6": {
         "id": 15029,
         "name": "Primordial Starling Ring",
         "stats": {
           "move_speed_percent": 13
-        }
+        },
+        "passives": [
+          "starling_ring"
+        ]
       }
     }
   },
@@ -2680,7 +2716,9 @@
           "skill_power": 3,
           "base_regen": 1
         },
-        "skill": "sunward_amulet_t1"
+        "passives": [
+          "sunward_amulet_t1"
+        ]
       },
       "2": {
         "id": 15061,
@@ -2689,7 +2727,9 @@
           "skill_power": 4,
           "base_regen": 1
         },
-        "skill": "sunward_amulet_t2"
+        "passives": [
+          "sunward_amulet_t2"
+        ]
       },
       "3": {
         "id": 15062,
@@ -2698,7 +2738,9 @@
           "skill_power": 5,
           "base_regen": 2
         },
-        "skill": "sunward_amulet_t3"
+        "passives": [
+          "sunward_amulet_t3"
+        ]
       },
       "4": {
         "id": 15063,
@@ -2707,7 +2749,9 @@
           "skill_power": 6,
           "base_regen": 2
         },
-        "skill": "sunward_amulet_t4"
+        "passives": [
+          "sunward_amulet_t4"
+        ]
       },
       "5": {
         "id": 15064,
@@ -2716,7 +2760,9 @@
           "skill_power": 7,
           "base_regen": 2
         },
-        "skill": "sunward_amulet_t5"
+        "passives": [
+          "sunward_amulet_t5"
+        ]
       },
       "6": {
         "id": 15065,
@@ -2725,7 +2771,9 @@
           "skill_power": 8,
           "base_regen": 3
         },
-        "skill": "sunward_amulet_t6"
+        "passives": [
+          "sunward_amulet_t6"
+        ]
       }
     }
   },
@@ -2740,7 +2788,9 @@
           "combat_speed_percent": 4,
           "attack_power": 2
         },
-        "skill": "veilstitch_amulet_t1"
+        "passives": [
+          "veilstitch_amulet_t1"
+        ]
       },
       "2": {
         "id": 15067,
@@ -2749,7 +2799,9 @@
           "combat_speed_percent": 5,
           "attack_power": 3
         },
-        "skill": "veilstitch_amulet_t2"
+        "passives": [
+          "veilstitch_amulet_t2"
+        ]
       },
       "3": {
         "id": 15068,
@@ -2758,7 +2810,9 @@
           "combat_speed_percent": 6,
           "attack_power": 3
         },
-        "skill": "veilstitch_amulet_t3"
+        "passives": [
+          "veilstitch_amulet_t3"
+        ]
       },
       "4": {
         "id": 15069,
@@ -2767,7 +2821,9 @@
           "combat_speed_percent": 8,
           "attack_power": 4
         },
-        "skill": "veilstitch_amulet_t4"
+        "passives": [
+          "veilstitch_amulet_t4"
+        ]
       },
       "5": {
         "id": 15070,
@@ -2776,7 +2832,9 @@
           "combat_speed_percent": 9,
           "attack_power": 4
         },
-        "skill": "veilstitch_amulet_t5"
+        "passives": [
+          "veilstitch_amulet_t5"
+        ]
       },
       "6": {
         "id": 15071,
@@ -2785,7 +2843,9 @@
           "combat_speed_percent": 10,
           "attack_power": 5
         },
-        "skill": "veilstitch_amulet_t6"
+        "passives": [
+          "veilstitch_amulet_t6"
+        ]
       }
     }
   },
@@ -2800,7 +2860,9 @@
           "attack_power": 3,
           "skill_power": 2
         },
-        "skill": "stormglass_amulet_t1"
+        "passives": [
+          "stormglass_amulet_t1"
+        ]
       },
       "2": {
         "id": 15073,
@@ -2809,7 +2871,9 @@
           "attack_power": 4,
           "skill_power": 3
         },
-        "skill": "stormglass_amulet_t2"
+        "passives": [
+          "stormglass_amulet_t2"
+        ]
       },
       "3": {
         "id": 15074,
@@ -2818,7 +2882,9 @@
           "attack_power": 5,
           "skill_power": 3
         },
-        "skill": "stormglass_amulet_t3"
+        "passives": [
+          "stormglass_amulet_t3"
+        ]
       },
       "4": {
         "id": 15075,
@@ -2827,7 +2893,9 @@
           "attack_power": 6,
           "skill_power": 4
         },
-        "skill": "stormglass_amulet_t4"
+        "passives": [
+          "stormglass_amulet_t4"
+        ]
       },
       "5": {
         "id": 15076,
@@ -2836,7 +2904,9 @@
           "attack_power": 7,
           "skill_power": 4
         },
-        "skill": "stormglass_amulet_t5"
+        "passives": [
+          "stormglass_amulet_t5"
+        ]
       },
       "6": {
         "id": 15077,
@@ -2845,7 +2915,9 @@
           "attack_power": 8,
           "skill_power": 5
         },
-        "skill": "stormglass_amulet_t6"
+        "passives": [
+          "stormglass_amulet_t6"
+        ]
       }
     }
   },
@@ -2860,7 +2932,9 @@
           "move_speed_percent": 4,
           "cooldown_reduction_percent": 2
         },
-        "skill": "verdant_amulet_t1"
+        "passives": [
+          "verdant_amulet_t1"
+        ]
       },
       "2": {
         "id": 15079,
@@ -2869,7 +2943,9 @@
           "move_speed_percent": 5,
           "cooldown_reduction_percent": 3
         },
-        "skill": "verdant_amulet_t2"
+        "passives": [
+          "verdant_amulet_t2"
+        ]
       },
       "3": {
         "id": 15080,
@@ -2878,7 +2954,9 @@
           "move_speed_percent": 6,
           "cooldown_reduction_percent": 3
         },
-        "skill": "verdant_amulet_t3"
+        "passives": [
+          "verdant_amulet_t3"
+        ]
       },
       "4": {
         "id": 15081,
@@ -2887,7 +2965,9 @@
           "move_speed_percent": 8,
           "cooldown_reduction_percent": 4
         },
-        "skill": "verdant_amulet_t4"
+        "passives": [
+          "verdant_amulet_t4"
+        ]
       },
       "5": {
         "id": 15082,
@@ -2896,7 +2976,9 @@
           "move_speed_percent": 9,
           "cooldown_reduction_percent": 4
         },
-        "skill": "verdant_amulet_t5"
+        "passives": [
+          "verdant_amulet_t5"
+        ]
       },
       "6": {
         "id": 15083,
@@ -2905,7 +2987,9 @@
           "move_speed_percent": 10,
           "cooldown_reduction_percent": 5
         },
-        "skill": "verdant_amulet_t6"
+        "passives": [
+          "verdant_amulet_t6"
+        ]
       }
     }
   },
@@ -2920,7 +3004,9 @@
           "defense": 3,
           "combat_speed_percent": 2
         },
-        "skill": "nullstone_amulet_t1"
+        "passives": [
+          "nullstone_amulet_t1"
+        ]
       },
       "2": {
         "id": 15085,
@@ -2929,7 +3015,9 @@
           "defense": 4,
           "combat_speed_percent": 3
         },
-        "skill": "nullstone_amulet_t2"
+        "passives": [
+          "nullstone_amulet_t2"
+        ]
       },
       "3": {
         "id": 15086,
@@ -2938,7 +3026,9 @@
           "defense": 5,
           "combat_speed_percent": 3
         },
-        "skill": "nullstone_amulet_t3"
+        "passives": [
+          "nullstone_amulet_t3"
+        ]
       },
       "4": {
         "id": 15087,
@@ -2947,7 +3037,9 @@
           "defense": 6,
           "combat_speed_percent": 4
         },
-        "skill": "nullstone_amulet_t4"
+        "passives": [
+          "nullstone_amulet_t4"
+        ]
       },
       "5": {
         "id": 15088,
@@ -2956,7 +3048,9 @@
           "defense": 7,
           "combat_speed_percent": 4
         },
-        "skill": "nullstone_amulet_t5"
+        "passives": [
+          "nullstone_amulet_t5"
+        ]
       },
       "6": {
         "id": 15089,
@@ -2965,7 +3059,9 @@
           "defense": 8,
           "combat_speed_percent": 5
         },
-        "skill": "nullstone_amulet_t6"
+        "passives": [
+          "nullstone_amulet_t6"
+        ]
       }
     }
   },

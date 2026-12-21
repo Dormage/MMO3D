@@ -13,6 +13,7 @@ use tokio::net::TcpListener;
 use crate::admin::{self, AdminState};
 use crate::config::Config;
 use crate::content::Catalogs;
+use crate::content::combat::CombatCatalog;
 use crate::content::items::ItemCatalog;
 use crate::content::monsters::MonsterCatalog;
 use crate::content::quests::{QuestCatalog, Refs};
@@ -53,6 +54,7 @@ pub fn run() -> anyhow::Result<()> {
     let store =
         Arc::new(Store::open(config.db_path.clone()).context("opening the SQLite database")?);
     let catalogs = Arc::new(Catalogs {
+        combat: Arc::new(CombatCatalog::load(&config.data_dir).context("loading combat catalogs")?),
         items: Arc::new(
             ItemCatalog::load(
                 config.server_dir.join("inventory.json"),

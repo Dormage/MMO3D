@@ -147,6 +147,7 @@ mod tests {
     use super::*;
     use crate::config::Config;
     use crate::content::Catalogs;
+    use crate::content::combat::CombatCatalog;
     use crate::content::items::ItemCatalog;
     use crate::content::monsters::MonsterCatalog;
     use crate::content::quests::QuestCatalog;
@@ -202,6 +203,7 @@ mod tests {
             BlackMarket::load(store.clone(), &root.join("data/black_market.json")).unwrap(),
         );
         let catalogs = Arc::new(Catalogs {
+            combat: Arc::new(CombatCatalog::load(root.join("data")).unwrap()),
             items: Arc::new(
                 ItemCatalog::load(
                     root.join("server/inventory.json"),
