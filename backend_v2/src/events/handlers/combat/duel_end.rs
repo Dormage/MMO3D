@@ -52,6 +52,7 @@ pub(super) fn end(sim: &mut Sim, actor: i64, outcome: DuelOutcome) -> Vec<Event>
                     actor_ref.dead = false;
                     actor_ref.hp = actor_ref.max_hp();
                     actor_ref.cooldowns.clear();
+                    actor_ref.item_cooldowns.clear();
                     actor_ref.gcd_until = 0;
                     actor_ref.next_attack = 0;
                 }

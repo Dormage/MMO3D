@@ -52,13 +52,11 @@ pub(super) fn handle(sim: &mut Sim, id: i64) -> Result<Vec<Event>> {
 
     let catalog = sim.catalogs.combat.clone();
     let mut events = Vec::new();
-    let snapshot = sim.world.snapshot(id);
-    let moving = snapshot.as_ref().is_some_and(|value| value.moving);
-    let owner = snapshot.as_ref().map(|value| value.owner);
+    let duel_snapshot = sim.world.snapshot(id);
     let duel_outcome = sim.combat.actor(id).and_then(|actor| {
         actor.opponent?;
         if let Some(start) = actor.duel_start {
-            let point = snapshot
+            let point = duel_snapshot
                 .as_ref()
                 .map(|value| value.position)
                 .or(actor.point)?;
@@ -70,6 +68,19 @@ pub(super) fn handle(sim: &mut Sim, id: i64) -> Result<Vec<Event>> {
     });
     if let Some(outcome) = duel_outcome {
         events.extend(duel_end::end(sim, id, outcome));
+    }
+
+    // Java follows the active edge after the first ten ticks of a manual move.
+    let snapshot = sim.world.snapshot(id);
+    let moving = snapshot.as_ref().is_some_and(|value| value.moving);
+    let owner = snapshot.as_ref().map(|value| value.owner);
+    if owner == Some(MovementOwner::Manual)
+        && now as i64 - sim.combat.actor(id).map_or(0, |actor| actor.heading_tick) > 10
+        && let Some(edge) = sim.world.location(id)
+        && edge.end != edge.start
+        && let Some(actor) = sim.combat.actor_mut(id)
+    {
+        actor.heading = (edge.end.x - edge.start.x, edge.end.y - edge.start.y);
     }
 
     let inspected_gone = sim.combat.actor(id).and_then(|actor| actor.inspected).is_some_and(

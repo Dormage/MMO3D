@@ -129,8 +129,9 @@ pub fn build(sim: &mut Sim, region: &str, viewer: i64, events: Vec<Value>) -> Fr
         .abilities
         .iter()
         .filter(|(slot, key)| **slot > 0 && !key.is_empty())
-        .filter_map(|(_, key)| {
-            let end = *view.cooldowns.get(key)?;
+        .filter_map(|(slot, key)| {
+            let uid = *view.item_uids.get(slot)?;
+            let end = *view.item_cooldowns.get(&uid)?;
             (end as i64 > now).then_some((key.clone(), end as i64))
         })
         .collect();

@@ -17,14 +17,16 @@ pub(super) fn handle(sim: &mut Sim, id: i64) -> Result<Vec<Event>> {
     let base = bridge::base_sheet(hero, &sim.catalogs.items);
     let original_max = base.resolve(Stat::MaxHp).max(1);
     let abilities = bridge::abilities(hero, &sim.catalogs.items);
-    let cooldowns = bridge::cooldowns(hero, &sim.catalogs.items, sim.tick);
+    let item_uids = bridge::item_uids(hero);
+    let item_cooldowns = bridge::item_cooldowns(hero);
     let Some(actor) = sim.combat.actor_mut(id) else {
         return Ok(Vec::new());
     };
     actor.stats = base;
     actor.original_max_hp = original_max;
     actor.abilities = abilities;
-    actor.cooldowns = cooldowns;
+    actor.item_uids = item_uids;
+    actor.item_cooldowns = item_cooldowns;
 
     let mut events = hero_sync::sync_carriers(sim, id);
     let catalog = sim.catalogs.combat.clone();

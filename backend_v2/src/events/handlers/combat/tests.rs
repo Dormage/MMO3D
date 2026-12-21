@@ -380,6 +380,11 @@ fn action_start_commits_and_resolves_on_its_ticks() {
 #[test]
 fn action_commit_sets_cooldown_and_gcd() {
     let mut sim = duel();
+    sim.combat
+        .actor_mut(1)
+        .unwrap()
+        .item_uids
+        .insert(1, 77);
     let events = actions::start(
         &mut sim,
         1,
@@ -396,7 +401,7 @@ fn action_commit_sets_cooldown_and_gcd() {
     drain(&mut sim, &mut engine, 0);
     let actor = sim.combat.actor(1).unwrap();
     assert!(actor.gcd_until > 0);
-    assert!(actor.cooldowns.contains_key("guard_cut_t1"));
+    assert!(actor.item_cooldowns.contains_key(&77));
 }
 
 #[test]
@@ -1820,4 +1825,46 @@ fn blocked_charge_cancels_before_passives_and_resolve() {
     assert!(sim.combat.actor(1).unwrap().action.is_none());
     assert!(sim.combat.actor(1).unwrap().suspended_action.is_none());
     assert!(names.iter().any(|name| *name == "combat.resolve_range_check"));
+}
+#[test]
+fn hero_update_follows_the_current_manual_edge() {
+    let mut sim = sim();
+    assert_eq!(
+        sim.world.spawn(1, "town"),
+        crate::game::services::world::WorldResult::Spawned
+    );
+    let spawn = sim.world.snapshot(1).unwrap().position;
+    let destination =
+        crate::game::models::position::WorldPosition::new(spawn.x + 5000, spawn.y);
+    assert_eq!(
+        sim.world.move_to(1, destination, 1),
+        crate::game::services::world::WorldResult::Accepted
+    );
+    sim.world.advance(1, 2);
+    let edge = sim.world.location(1).unwrap();
+    assert_ne!(edge.end, edge.start);
+    let mut actor = Combatant::new_hero(1, "Hero", Some(edge.start));
+    actor.region = Some("town".to_string());
+    actor.heading = (1, 0);
+    actor.has_heading = true;
+    actor.heading_tick = 1;
+    sim.combat.insert_actor(actor);
+    sim.tick = 20;
+    run(
+        &mut sim,
+        Event::Combat(CombatEvent::HeroUpdateDue { actor: 1 }),
+    );
+    assert_eq!(
+        sim.combat.actor(1).unwrap().heading,
+        (edge.end.x - edge.start.x, edge.end.y - edge.start.y)
+    );
+}
+#[test]
+fn gear_use_fallback_heading_does_not_mark_it_established() {
+    let mut sim = duel_pair();
+    super::use_gear_skill::handle(&mut sim, ConnId(1), 1, 0, 7, 9, None).unwrap();
+    let actor = sim.combat.actor(1).unwrap();
+    assert_eq!(actor.heading, (7, 9));
+    assert!(!actor.has_heading);
+    assert_eq!(actor.heading_tick, 0);
 }

@@ -19,7 +19,7 @@ pub fn from_hero(
     items: &ItemCatalog,
     point: Option<Point>,
     region: Option<String>,
-    now: u64,
+    _now: u64,
 ) -> Combatant {
     let mut actor = Combatant::new_hero(hero.id, hero.name.clone(), point);
     actor.region = region;
@@ -28,7 +28,8 @@ pub fn from_hero(
     actor.hp = hero.unit.hp.clamp(0, actor.max_hp());
     actor.dead = actor.hp <= 0;
     actor.abilities = abilities(hero, items);
-    actor.cooldowns = cooldowns(hero, items, now);
+    actor.item_uids = item_uids(hero);
+    actor.item_cooldowns = item_cooldowns(hero);
     actor.gcd_until = non_negative(hero.gcd);
     actor.next_attack = non_negative(hero.unit.next_attack);
     actor.engaged_until = non_negative(hero.engaged_until);
@@ -53,6 +54,7 @@ pub fn from_hero(
     actor.next_stride = non_negative(hero.next_stride);
     actor.heading = (hero.dx, hero.dz);
     actor.has_heading = hero.has_heading;
+    actor.heading_tick = hero.heading_tick;
     actor.pending_skill = (hero.pending_skill != 0).then_some(hero.pending_skill as u8);
     actor
 }
@@ -108,25 +110,23 @@ pub fn abilities(hero: &Hero, items: &ItemCatalog) -> BTreeMap<u8, String> {
     result
 }
 
-/// Map active UID cooldowns back to the ability keys the combat core uses.
-pub fn cooldowns(hero: &Hero, items: &ItemCatalog, now: u64) -> BTreeMap<String, u64> {
-    let mut result = BTreeMap::new();
-    for slot in 1..SLOTS.len() {
-        let Some(item) = hero.worn.get(SLOTS[slot]) else {
-            continue;
-        };
-        let Some(end) = hero.cooldowns.get(&item.uid).copied() else {
-            continue;
-        };
-        if end as u64 <= now {
-            continue;
-        }
-        let key = hero.action(slot, items);
-        if !key.is_empty() {
-            result.insert(key, end as u64);
-        }
-    }
-    result
+pub fn item_uids(hero: &Hero) -> BTreeMap<u8, u64> {
+    SLOTS
+        .iter()
+        .enumerate()
+        .filter_map(|(slot, name)| {
+            hero.worn
+                .get(*name)
+                .map(|item| (slot as u8, item.uid as u64))
+        })
+        .collect()
+}
+
+pub fn item_cooldowns(hero: &Hero) -> BTreeMap<u64, u64> {
+    hero.cooldowns
+        .iter()
+        .filter_map(|(uid, end)| (*uid > 0 && *end > 0).then_some((*uid as u64, *end as u64)))
+        .collect()
 }
 
 /// Passive effect ids from the equipped gear, with the gear tier carried into
@@ -146,7 +146,7 @@ pub fn passives(hero: &Hero, items: &ItemCatalog) -> BTreeMap<String, i32> {
 
 /// Copy live combat state back into the legacy row for saves and session
 /// gates that still read the old model.
-pub fn sync_to_hero(hero: &mut Hero, actor: &Combatant, world: &CombatWorld, items: &ItemCatalog, now: u64) {
+pub fn sync_to_hero(hero: &mut Hero, actor: &Combatant, world: &CombatWorld, _items: &ItemCatalog, _now: u64) {
     hero.unit.hp = actor.hp;
     hero.unit.original = actor.original_max_hp;
     hero.unit.max = actor.max_hp();
@@ -172,18 +172,13 @@ pub fn sync_to_hero(hero: &mut Hero, actor: &Combatant, world: &CombatWorld, ite
     hero.dx = actor.heading.0 as i32;
     hero.dz = actor.heading.1 as i32;
     hero.has_heading = actor.has_heading;
+    hero.heading_tick = actor.heading_tick;
     hero.pending_skill = actor.pending_skill.unwrap_or(0) as usize;
     hero.cast = None;
     hero.cooldowns = actor
-        .cooldowns
+        .item_cooldowns
         .iter()
-        .filter(|(_, end)| **end > now)
-        .filter_map(|(key, end)| {
-            (1..SLOTS.len()).find_map(|slot| {
-                let item = hero.worn.get(SLOTS[slot])?;
-                (hero.action(slot, items) == *key).then_some((item.uid, *end as i64))
-            })
-        })
+        .map(|(uid, end)| (*uid as i64, *end as i64))
         .collect();
 }
 

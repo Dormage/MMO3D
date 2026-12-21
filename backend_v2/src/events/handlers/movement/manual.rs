@@ -60,6 +60,7 @@ pub(crate) fn begin(
                 let dz = destination.y - start.y;
                 combatant.heading = (dx, dz);
                 combatant.has_heading = dx != 0 || dz != 0;
+                combatant.heading_tick = tick;
             }
         }
     }

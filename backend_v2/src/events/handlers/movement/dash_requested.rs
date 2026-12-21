@@ -11,7 +11,11 @@ pub(super) fn handle(
     metres: f64,
     heading: (i32, i32),
 ) -> Result<Vec<Event>> {
-    if !sim.world.dash(id, target, metres, heading) {
+    let rooted = sim
+        .combat
+        .actor(id)
+        .is_some_and(|actor| actor.rooted(&sim.catalogs.combat));
+    if rooted || !sim.world.dash(id, target, metres, heading) {
         return Ok(Vec::new());
     }
     if let Some(snapshot) = sim.world.snapshot(id)

@@ -63,8 +63,10 @@ pub(super) fn handle(sim: &mut Sim, actor: i64, action_id: u64) -> Result<Vec<Ev
     if let Some(next_attack) = next_attack {
         actor.next_attack = next_attack;
     }
-    if action.slot != 0 {
-        actor.cooldowns.insert(action.ability_key, cooldown_end);
+    if action.slot != 0
+        && let Some(uid) = actor.item_uids.get(&action.slot).copied()
+    {
+        actor.item_cooldowns.insert(uid, cooldown_end);
     }
     if let Some(state) = actor.action.as_mut()
         && state.id == action_id

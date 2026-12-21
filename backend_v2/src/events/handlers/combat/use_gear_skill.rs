@@ -28,11 +28,10 @@ pub(super) fn handle(
     let Some(actor_ref) = sim.combat.actor(actor.id).cloned() else {
         return Ok(Vec::new());
     };
-    if !actor_ref.has_heading {
-        if let Some(actor_ref) = sim.combat.actor_mut(actor.id) {
-            actor_ref.heading = (i32::from(dx), i32::from(dz));
-            actor_ref.has_heading = true;
-        }
+    if !actor_ref.has_heading
+        && let Some(actor_ref) = sim.combat.actor_mut(actor.id)
+    {
+        actor_ref.heading = (i32::from(dx), i32::from(dz));
     }
     let selected = actor_ref.inspected.or(actor_ref.target);
     if let Some(intended) = target {
@@ -93,10 +92,13 @@ pub(super) fn handle(
         return Ok(Vec::new());
     };
     let basic = slot == 0;
-    if sim.tick < actor_ref.gcd_until
-        || (slot > 0
-            && actor_ref.cooldowns.get(&key).copied().unwrap_or(0) > sim.tick)
-    {
+    let item_ready = actor_ref
+        .item_uids
+        .get(&slot)
+        .and_then(|uid| actor_ref.item_cooldowns.get(uid))
+        .copied()
+        .unwrap_or(0);
+    if sim.tick < actor_ref.gcd_until || (slot > 0 && item_ready > sim.tick) {
         if !basic {
             common::message(sim, actor.id, "Ability is not ready");
         }

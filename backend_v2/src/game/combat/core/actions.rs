@@ -84,7 +84,13 @@ pub fn start(
             "Ability is not ready".to_string()
         });
     }
-    if slot > 0 && actor.cooldowns.get(key).copied().unwrap_or(0) > now {
+    let item_ready = actor
+        .item_uids
+        .get(&slot)
+        .and_then(|uid| actor.item_cooldowns.get(uid))
+        .copied()
+        .unwrap_or(0);
+    if slot > 0 && item_ready > now {
         return Err("Ability is not ready".to_string());
     }
     let basic = slot == 0;
@@ -485,20 +491,18 @@ pub fn interrupt(
     };
     let gcd_end = action.commit_tick + time::gcd_ticks(500, reduction);
     if let Some(actor_ref) = sim.combat.actor_mut(actor) {
+        let item_uid = actor_ref.item_uids.get(&action.slot).copied();
         if executing {
             if !committed {
                 actor_ref.gcd_until = gcd_end;
-                if action.slot != 0 {
-                    actor_ref
-                        .cooldowns
-                        .insert(action.ability_key.clone(), cooldown_end);
+                if action.slot != 0
+                    && let Some(uid) = item_uid
+                {
+                    actor_ref.item_cooldowns.insert(uid, cooldown_end);
                 }
             }
-        } else if action.slot != 0 {
-            let cooldown = actor_ref
-                .cooldowns
-                .entry(action.ability_key.clone())
-                .or_insert(0);
+        } else if let Some(uid) = item_uid {
+            let cooldown = actor_ref.item_cooldowns.entry(uid).or_insert(0);
             *cooldown = (*cooldown).max(cooldown_end);
         }
         actor_ref.action = None;

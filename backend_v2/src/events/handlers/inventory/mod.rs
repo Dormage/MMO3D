@@ -443,7 +443,6 @@ mod tests {
             sim.tick,
         );
         sim.combat.insert_actor(actor);
-        let old_main_key = sim.combat.actor(1).unwrap().abilities[&1].clone();
         let shield_uid = inventory.bag.slots["0"].uid;
         send(
             &mut sim,
@@ -455,13 +454,23 @@ mod tests {
             },
         );
         let actor = sim.combat.actor(1).unwrap();
-        assert_eq!(actor.cooldowns.get(&old_main_key), Some(&(old_end as u64)));
-        let new_key = actor
-            .abilities
-            .values()
-            .find(|key| key.starts_with("round_bash"))
-            .cloned()
-            .unwrap();
-        assert_eq!(actor.cooldowns.get(&new_key), Some(&(sim.tick + 500)));
+        assert_eq!(
+            actor.item_cooldowns.get(&(main_uid as u64)),
+            Some(&(old_end as u64))
+        );
+        assert_eq!(
+            actor.item_cooldowns.get(&(shield_uid as u64)),
+            Some(&(sim.tick + 500))
+        );
+        assert_eq!(
+            actor.item_uids.get(&2).copied(),
+            Some(shield_uid as u64)
+        );
+        assert!(
+            actor
+                .abilities
+                .get(&2)
+                .is_some_and(|key| key.starts_with("round_bash"))
+        );
     }
 }

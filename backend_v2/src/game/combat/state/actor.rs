@@ -49,6 +49,10 @@ pub struct Combatant {
     /// Ability keys per equipment slot. The simulation writes this from the
     /// item data when gear changes; the combat core never reads the inventory.
     pub abilities: BTreeMap<u8, String>,
+    /// Item instance per equipment slot. Hero cooldowns belong to these UIDs.
+    pub item_uids: BTreeMap<u8, u64>,
+    pub item_cooldowns: BTreeMap<u64, u64>,
+    /// Monster ability cooldowns. Heroes use item cooldowns instead.
     pub cooldowns: BTreeMap<String, u64>,
     pub gcd_until: u64,
     pub next_attack: u64,
@@ -75,6 +79,7 @@ pub struct Combatant {
     pub route: u64,
     pub heading: (i32, i32),
     pub has_heading: bool,
+    pub heading_tick: i64,
     pub pending_skill: Option<u8>,
 }
 
@@ -112,6 +117,8 @@ impl Combatant {
             movement: None,
             memory: Vec::new(),
             abilities: BTreeMap::new(),
+            item_uids: BTreeMap::new(),
+            item_cooldowns: BTreeMap::new(),
             cooldowns: BTreeMap::new(),
             gcd_until: 0,
             next_attack: 0,
@@ -133,6 +140,7 @@ impl Combatant {
             route: 0,
             heading: (0, 1),
             has_heading: false,
+            heading_tick: 0,
             pending_skill: None,
         };
         actor.hp = actor.max_hp();
@@ -186,6 +194,8 @@ impl Combatant {
             movement: None,
             memory: Vec::new(),
             abilities: BTreeMap::new(),
+            item_uids: BTreeMap::new(),
+            item_cooldowns: BTreeMap::new(),
             cooldowns: BTreeMap::new(),
             gcd_until: 0,
             next_attack: 0,
@@ -207,6 +217,7 @@ impl Combatant {
             route: 0,
             heading: (0, 1),
             has_heading: false,
+            heading_tick: 0,
             pending_skill: None,
         }
     }

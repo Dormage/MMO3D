@@ -37,6 +37,8 @@ pub(super) fn handle(sim: &mut Sim, id: i64) -> Result<Vec<Event>> {
         actor.target = old.target;
         actor.target_generation = old.target_generation;
         actor.effects = old.effects.clone();
+        actor.item_uids = old.item_uids.clone();
+        actor.item_cooldowns = old.item_cooldowns.clone();
         actor.cooldowns = old.cooldowns.clone();
         actor.gcd_until = old.gcd_until;
         actor.next_attack = old.next_attack;
@@ -54,6 +56,7 @@ pub(super) fn handle(sim: &mut Sim, id: i64) -> Result<Vec<Event>> {
         actor.next_stride = old.next_stride;
         actor.heading = old.heading;
         actor.has_heading = old.has_heading;
+        actor.heading_tick = old.heading_tick;
         actor.pending_skill = old.pending_skill;
         actor.message = old.message.clone();
         if actor.point.is_none() {
