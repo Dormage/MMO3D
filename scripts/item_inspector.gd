@@ -79,13 +79,15 @@ func _track(node: Node, data: Dictionary) -> void:
 			panel.hide()
 		return
 	if (source != node.get_instance_id() or data.key != item.key
+			or data.get("uid",0) != item.get("uid",0)
 			or data.get("craftedBy","") != item.get("craftedBy","")
 			or data.get("instanceId","") != item.get("instanceId","")
 			or data.get("tier",1) != item.tier or data.get("count",1) != item.get("count",1)):
 		gesture = node.get_meta("inventory_hint","")
+		if source != node.get_instance_id():
+			since = Time.get_ticks_msec()
 		source = node.get_instance_id()
 		item = data.merged({"tier":1})
-		since = Time.get_ticks_msec()
 		panel.hide()
 	if Time.get_ticks_msec()-since < 500:
 		return

@@ -6,3 +6,6 @@ _runtime/
 build/windows/
 # Local Linux test builds
 build/linux/
+# Local Blender/Python dependency folders (not game content)
+koper-blender/
+.deps/

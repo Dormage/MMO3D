@@ -253,6 +253,9 @@ func _draw_hotbar() -> void:
 					hover_text += "\n" + AbilityText.format(key,skills.definitions)
 		elif hovered:
 			hover_text = "Equip " + SLOT_NAMES[i].to_lower() + " gear to unlock"
+		if i == skills.pressed_slot:
+			draw_rect(box.grow(-2), Color("#ffdb7033"))
+			edge = GOLD
 		draw_rect(box, edge, false, 2.0)
 		_text(at + Vector2(6, 17), Controls.label(KEY_1+i).left(7), GOLD, 15)
 	if not skills.casting.is_empty():

@@ -9,8 +9,19 @@ var last_frame := {}
 var duel_label := Label.new()
 var challenge := preload("res://scripts/rpg_dialog.gd").new()
 
+# Only anticipate the wind-up. Damage, audio, projectiles, cooldowns and
+# effects still consume exactly one confirmed event on the shared timeline.
+var _input_seq := -1
+var _input_time := 0.0
+var _windup_key := ""
+var _windup_victim := 0
+var _cast_lead := 0.0
+
 func _ready() -> void:
 	super()
+	if player.network.primary:
+		player.network.action_sent.connect(_anticipate)
+		player.network.interrupt_preview.connect(_clear_input)
 	hud.hide()
 	hud.add_child(challenge)
 	challenge.chosen.connect(func(id):
@@ -55,18 +66,83 @@ func cancel() -> void:
 	if player.network:
 		player.network.combat_intent(0)
 
+func _clear_input() -> void:
+	if _input_seq >= 0:
+		player.network.motion.cancel(_input_seq)
+	if not _windup_key.is_empty():
+		player.stop_skill()
+		_windup_key = ""
+	_input_seq = -1
+	skills.pressed_slot = -1
+
+func _anticipate(seq: int, slot: int, victim: int) -> void:
+	if not _windup_key.is_empty() and slot == skills.pressed_slot and victim == _windup_victim:
+		return # Repeated key-down must not restart the same anticipation.
+	_clear_input()
+	if slot < 0 or slot >= skills.actions.size() or (slot == 0 and not victim):
+		return
+	var key: String = skills.actions[slot]
+	if not skills.definitions.has(key) or health <= 0 or player.defeated or player.bone_bound:
+		return
+	_input_seq = seq
+	_input_time = 0
+	skills.pressed_slot = slot
+	if skills.global_cd > 0 or skills.cooldowns.has(key) or not skills.casting.is_empty() or hud.stuns.has(player):
+		return
+	var row: Dictionary = skills.definitions[key]
+	if row.trigger_range > 0:
+		var enemy := _victim(player.network, victim)
+		if not enemy or (enemy is PopulationActor and not enemy.targetable()):
+			return
+		if victim < 0 and (not enemy.get_meta("hostile",false) or enemy.get_meta("inspect_hp",1) <= 0):
+			return
+		var distance := player.global_position.distance_to(enemy.global_position)
+		var limit: float = row.trigger_range + (enemy.body_radius if enemy is PopulationActor else .4)
+		if distance > 30:
+			return
+		if distance > limit:
+			player.network.approach(enemy.global_position,limit)
+			return
+		if not _clear_sight(player.global_position,enemy.global_position):
+			return
+		player.face_point(enemy.global_position)
+	var seconds := (float(row.cast_time_ms) + float(row.execution_time_ms)) * .001
+	if slot > 1 or seconds <= 0 or player._attacking or player.inspection_freeze:
+		return
+	# A stationary swing supersedes a pending walk without sending a STOP
+	# that could cancel the very attack we just requested.
+	player.network.motion.begin(seq,PackedVector3Array([player.global_position]))
+	player.play_attack(key.left(-3),seconds,true)
+	if player._attacking:
+		_windup_key = key
+		_windup_victim = victim
+		player._ap.speed_scale = 0.0
+
+func _tick_input(delta: float) -> void:
+	if _input_seq < 0:
+		return
+	_input_time += delta
+	if _input_time > 1.5 or player.defeated or player.bone_bound:
+		_clear_input()
+	elif not _windup_key.is_empty() and player._attacking:
+		var phase: float = player.impact_phase() * .3 * (1.0 - exp(-12.0 * _input_time))
+		player._ap.seek(player._ap.current_animation_length * phase,true)
+
 func _physics_process(delta: float) -> void:
 	var net: Node = player.network
 	if net == null or not net.self_id:
 		return
 	if net.retry_until:
 		return
+	_tick_input(delta)
 	while not net.combat_frames.is_empty() and net.combat_frames.front().tick <= net.clock:
 		var next: Dictionary = net.combat_frames.pop_front()
 		if not last_frame.is_empty() and resume_generation == net.resumed:
 			_compare_effects(last_frame,next,net.self_id)
 		last_frame = next
 		_apply_frame(net,last_frame)
+		if _input_seq >= 0 and ((int(next.selection_ack) - _input_seq) & 65535) < 32768:
+			_clear_input()
 		frame_applied.emit(last_frame)
 	if last_frame.is_empty():
 		return
@@ -137,7 +213,7 @@ func _physics_process(delta: float) -> void:
 		var left := maxf(0,(cast.end-now)*.01)
 		# Follow the same buffered timeline as projectiles when delivery stalls.
 		if cast.slot in [0,1] and actor._attacking and actor._ap.current_animation == actor._attack_clip:
-			var phase: float = actor.impact_phase() * clampf(1.0-left/seconds,0,1)
+			var phase := lerpf(_cast_lead if actor == player else 0.0, actor.impact_phase(), clampf(1.0-left/seconds,0,1))
 			if absf(actor.attack_progress()-phase) > .02:
 				actor._ap.seek(actor._ap.current_animation_length * phase,true)
 		var id: String = cast.key.left(-3)
@@ -271,6 +347,8 @@ func _apply_frame(net: Node, frame: Dictionary) -> void:
 			hud.notify("Total eclipse  ·  The Seraph casts more frequently",2.4)
 	# A fresh snapshot can arrive halfway through a cast, or after a missed cancel.
 	if resume_generation != net.resumed:
+		_cast_lead = 0.0
+		_clear_input()
 		resume_generation = net.resumed
 		for key in frame.heroes:
 			var id := int(key)
@@ -411,6 +489,20 @@ func _event(net: Node, ev: Array) -> void:
 			if enemy:
 				actor.face_point(enemy.global_position)
 			var seconds := maxf(.12,amount*.01)
+			if actor == player and not overlay:
+				_cast_lead = 0.0
+				# Continue the same swing, blending from its current pose to
+				# contact at the confirmed impact tick. Never restart it.
+				var matches: bool = _windup_key == key and _windup_victim == ev[2] and player._attacking
+				if matches and ((int(last_frame.selection_ack) - _input_seq) & 65535) < 32768:
+					_cast_lead = player.attack_progress()
+					_windup_key = ""
+					GameAudio.attack(player)
+					# Advance only the remaining arc. Running the full clip rate
+					# would repeatedly seek backwards during the confirmed cast.
+					player.scale_attack_to_impact(seconds,_cast_lead)
+					return
+				_clear_input()
 			if not overlay:
 				actor.stop_skill()
 			if id in actor.armor_motion.POSES:

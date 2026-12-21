@@ -62,3 +62,34 @@ fast path.
 | `--meshdiag` | report visible/hidden mesh counts |
 | `PERF_LOG=1` | perf line every 2 s |
 | `--noshadow --norefl --unshaded --noveg --nodecor --nopop --minphys` | strip features to isolate cost |
+
+## Multiplayer responsiveness
+
+The desktop client starts the local walk on the navigation mesh and blends
+back to the server position as the matching snapshots play. A newer click
+supersedes the previous one. The preview has a 1.2 m limit. On an approved
+route the client can keep walking through a delivery gap for up to 200 ms
+after the playback buffer runs out. Longer gaps can still cause a pause.
+
+A gold border marks a pending skill. An in-range weapon attack can begin
+its wind-up immediately. The server decides the target, hit, damage and
+cooldown. Other players see the confirmed movement and combat timeline.
+Student clients can keep using the same WebSocket commands and packet layout.
+
+In the admin dashboard, **Online players** shows WebSocket round-trip time
+including client polling, smoothed jitter and whether the WebSocket library
+had data queued at sampling time. A clear queue can still mean bytes are
+waiting in TCP. **Event performance** measures server handler execution time.
+
+Run these from the project root with Godot on PATH or set GODOT to the
+executable. The multiplayer tests create a disposable server. LINK_PORT
+enables a local relay with jitter and ordered retransmission delays.
+
+```bash
+godot --headless --script tests/test_local_motion.gd
+LINK_PORT=19382 bash server/test_cities.sh redirects
+for attack in basic peer mob; do
+    TAB_SKILL=$attack LINK_PORT=19382 bash server/test_cities.sh graveyard
+done
+LINK_PORT=19382 bash server/test_cities.sh combat
+```

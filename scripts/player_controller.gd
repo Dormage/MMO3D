@@ -1296,12 +1296,14 @@ func stop_skill() -> void:
 		_attacking = false
 		_settle_timer = 0.0
 		_grip_pose.left = _is_bow or _shield != null
+		if _selection_marker:
+			_selection_marker.visible = true
 		_show_weapon(true, false)
 		_play("Idle")
 
 
-func scale_attack_to_impact(seconds: float) -> void:
-	_ap.speed_scale = _ap.get_animation(_attack_clip).length * impact_phase() / seconds
+func scale_attack_to_impact(seconds: float, start_phase := 0.0) -> void:
+	_ap.speed_scale = _ap.get_animation(_attack_clip).length * (impact_phase() - start_phase) / seconds
 
 
 func _sample_swing() -> void:
@@ -1361,10 +1363,11 @@ func play_gather(kind: String, seconds: float, elapsed: float) -> void:
 	_ap.seek(elapsed/seconds,true)
 
 
-func play_attack(spell := "", seconds := 0.0) -> void:
+func play_attack(spell := "", seconds := 0.0, preview := false) -> void:
 	if _ap == null or _attacking or defeated:
 		return
-	GameAudio.attack(self)
+	if not preview:
+		GameAudio.attack(self)
 	# Replaying an older server cast must never send STOP over a newer move.
 	if network == null:
 		cancel_path()

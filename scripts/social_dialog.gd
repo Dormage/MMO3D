@@ -2,6 +2,10 @@ extends "res://scripts/rpg_dialog.gd"
 
 const EquipmentView := preload("res://scripts/equipment_view.gd")
 var client: Node
+var profile_id := 0
+var profile_cells := {}
+var profile_figures := {}
+var profile_portrait: Control
 var chat: Node
 var peer := 0
 var local_details := ""
@@ -68,6 +72,7 @@ func _choice(action: Variant) -> void:
 	match action:
 		"inspect":
 			if mode=="context" and peer:
+				mode = "await_inspect"
 				chat.net.send_json(0x0603,{"action":"inspect","id":-peer})
 			else:
 				present(heading.text,local_details,[],350)
@@ -112,7 +117,12 @@ func receive(data: Dictionary) -> void:
 			get_tree().create_timer(30).timeout.connect(func():
 				if mode=="invite" and peer==inviter: hide())
 		"inspect":
-			if visible: return
+			if visible:
+				if profile_id and data.get("player",0)==profile_id:
+					_refresh_profile(data)
+				return
+			# A refresh reply can arrive after the player closed the window.
+			if mode!="await_inspect" or data.get("player",peer)!=peer: return
 			mode = "inspect"
 			var lines := ["Health    %d / %d" % [data.stats.health,data.stats.maximum_health]]
 			for stat in data.stats:
@@ -130,24 +140,21 @@ func receive(data: Dictionary) -> void:
 			RpgStyle.frame(equipment)
 			equipment.size = Vector2(500,534)
 			row.add_child(equipment)
-			var portrait := preload("res://scripts/hero_portrait.gd").new()
-			var cells := {}
-			EquipmentView.build(equipment,self,portrait,cells,true)
-			portrait.build()
-			portrait.mannequin.set_look(chat.net.appearances.get(data.player,{}).get("look",0))
-			var worn: Dictionary = client.catalog.look(data.gear)
-			portrait.dress(worn)
-			var locked := not preload("res://scripts/equipment.gd").can_shield(worn.main_hand[0])
-			for slot in cells:
-				cells[slot].display(data.gear.get(slot,{}),false,locked and slot=="off_hand")
+			profile_id = data.player
+			profile_portrait = preload("res://scripts/hero_portrait.gd").new()
+			EquipmentView.build(equipment,self,profile_portrait,profile_cells,true)
+			profile_portrait.build()
 			var drawer := Panel.new()
 			drawer.name = "StatsDrawer"
-			var figures := {}
-			var tab := EquipmentView.build_stats(equipment,drawer,figures,_toggle_profile.bind(equipment,drawer))
+			var tab := EquipmentView.build_stats(equipment,drawer,profile_figures,_toggle_profile.bind(equipment,drawer))
 			tab.name = "StatsTab"
-			EquipmentView.show_stats(figures,worn,client.catalog.rows,data.stats)
+			_refresh_profile(data)
 			_toggle_profile(equipment,drawer)
 			visibility_changed.connect(func():
+				profile_id = 0
+				profile_cells.clear()
+				profile_figures.clear()
+				profile_portrait = null
 				if is_instance_valid(row): row.queue_free(),CONNECT_ONE_SHOT)
 		"trade":
 			if trade.is_empty() and (visible or get_tree().has_group("rpg_modal")):
@@ -160,6 +167,20 @@ func receive(data: Dictionary) -> void:
 			if mode in ["edit","trade"]: hide()
 			trade = {}
 			chat.notice(data.message)
+
+func equipment_changed(id: int) -> void:
+	# Ask for authoritative stats only when the inspected peer changes gear.
+	if id == profile_id and visible:
+		chat.net.send_json(0x0603,{"action":"inspect","id":-id})
+
+func _refresh_profile(data: Dictionary) -> void:
+	var worn: Dictionary = client.catalog.look(data.gear)
+	profile_portrait.mannequin.set_look(chat.net.appearances.get(profile_id,{}).get("look",0))
+	profile_portrait.dress(worn)
+	var locked := not preload("res://scripts/equipment.gd").can_shield(worn.main_hand[0])
+	for slot in profile_cells:
+		profile_cells[slot].display(data.gear.get(slot,{}),false,locked and slot=="off_hand")
+	EquipmentView.show_stats(profile_figures,worn,client.catalog.rows,data.stats)
 
 func _toggle_profile(equipment: Panel, drawer: Panel) -> void:
 	EquipmentView.set_open(drawer,equipment.get_node("StatsTab"),not drawer.visible)

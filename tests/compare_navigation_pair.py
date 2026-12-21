@@ -25,6 +25,7 @@ def compare(folder):
     assert len(players) == 2
     for role in ("lead", "observer"):
         maximum = 0
+        lead = 0
         count = 0
         updates = 0
         arrivals = []
@@ -40,7 +41,7 @@ def compare(folder):
                 assert server[key] == point, (role, key, server[key], point)
                 updates += 1
             elif line.startswith("TRACE "):
-                tick, actor, x, y, z, clip = json.loads(line[6:])
+                tick, actor, x, y, z, clip, *base = json.loads(line[6:])
                 if start_tick is None:
                     start_tick = tick
                 start = math.floor(tick / 5) * 5
@@ -49,7 +50,9 @@ def compare(folder):
                 fraction = (tick - start) / 5
                 pos = (x, y, z)
                 reference = [(u+(v-u)*fraction)/1000 for u,v in zip(a,b)]
-                delta = math.dist(pos, reference)
+                lead = max(lead, math.dist(pos, base))
+                assert lead <= 1.201, (role, tick, actor, pos, base)
+                delta = math.dist(base, reference)
                 assert delta < .001, (role, tick, actor, pos, reference)
                 maximum = max(maximum, delta)
                 count += 1
@@ -76,7 +79,7 @@ def compare(folder):
                 passed = True
         assert passed and arrivals == expected and updates and count, (role, arrivals)
         print(folder, role, len(arrivals), "legs", updates, "positions", count,
-              "frames, max error %.6f m" % maximum)
+              "frames, max playback error %.6f m, visual lead %.3f m" % (maximum, lead))
 
 
 if __name__ == "__main__":

@@ -6,6 +6,7 @@ import com.example.mmo.protocol.PacketDecoder;
 import com.example.mmo.protocol.PacketEncoder;
 import com.example.mmo.protocol.ProtocolException;
 import org.java_websocket.WebSocket;
+import org.java_websocket.framing.Framedata;
 import org.java_websocket.handshake.ClientHandshake;
 import org.java_websocket.server.WebSocketServer;
 
@@ -40,6 +41,7 @@ public final class GameWebSocketServer extends WebSocketServer {
     ) {
         super(address, 2);
         setReuseAddr(true);
+        setTcpNoDelay(true);
         if (connectionRegistry == null) {
             throw new IllegalArgumentException("connectionRegistry is required");
         }
@@ -76,6 +78,14 @@ public final class GameWebSocketServer extends WebSocketServer {
         connectionRegistry.register(clientConnection);
         connectionIdsByWebSocket.put(conn, clientConnection.getConnectionId());
         LOGGER.info("Client connected: " + clientConnection.getConnectionId());
+    }
+
+    @Override
+    public void onWebsocketPong(WebSocket socket, Framedata frame) {
+        super.onWebsocketPong(socket,frame);
+        UUID id=connectionIdsByWebSocket.get(socket);
+        if(id!=null && connectionRegistry.find(id) instanceof WebSocketClientConnection client)
+            client.pong(frame.getPayloadData());
     }
 
     @Override

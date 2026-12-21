@@ -3,18 +3,20 @@ set -eu
 cd "$(dirname "$0")"
 # Combat sync with loss simulation: LINK_PORT=19382 bash server/test_cities.sh combat
 # Graveyard rapid Tab + Rend test: TAB_SKILL=peer LINK_PORT=19382 RENDER=1 bash server/test_cities.sh graveyard
-# Repeat with TAB_SKILL=mob for the serpent.
+# Repeat with TAB_SKILL=mob for the serpent or TAB_SKILL=basic for a normal attack.
 # Optional argument pines or sobioor runs a bridge pair. RENDER=1 displays the lead.
 # Set LINK_PORT to an unused loopback port to introduce latency and retransmissions.
 regions=(first second)
 test=test_city_pair
 case "${1:-}" in
+    redirects) test=test_network_movement; set -- town ;;
+    inspect-live) test=test_inspect_live; set -- town ;;
     party-ui) test=test_party_ui; set -- town --party ;;
     combat) regions=(graveyard); test=test_combat_sync; set -- graveyard --targeting ;;
     graveyard) regions=(graveyard); test=test_tab_pair; set -- graveyard --targeting ;;
     pines|sobioor) regions=("$1"); test=test_crossings_pair ;;
     "") ;;
-    *) echo "Usage: $0 [pines|sobioor|graveyard|combat|party-ui]" >&2; exit 2 ;;
+    *) echo "Usage: $0 [pines|sobioor|graveyard|combat|party-ui|inspect-live|redirects]" >&2; exit 2 ;;
 esac
 . ./deps.sh
 mkdir -p build/classes
@@ -77,17 +79,29 @@ if [[ -n ${LINK_PORT:-} ]]; then
     done
     grep -q '^READY' "$d/link.log"
 fi
-if [[ $test == test_party_ui ]]; then
-    for role in 1 2 3 4 0; do
+if [[ $test == test_network_movement ]]; then
+    # The script starts a second connection as the observer.
+    timeout 90 "${GODOT:-godot}" --headless --max-fps 60 --script tests/test_network_movement.gd -- \
+        --region=town --temporary-bag --online --server="127.0.0.1:$port" --redirects >"$d/movement" 2>&1
+    grep '^PASS ' "$d/movement"
+    if grep -E '^(SCRIPT ERROR|ERROR):' "$d/movement"; then exit 1; fi
+    exit 0
+fi
+if [[ $test == test_party_ui || $test == test_inspect_live ]]; then
+    roles=(1 2 3 4 0)
+    if [[ $test == test_inspect_live ]]; then roles=(observer lead); fi
+    for role in "${roles[@]}"; do
         display=(--headless)
-        if [[ $role == 0 ]]; then display=(--rendering-method gl_compatibility --windowed); fi
-        timeout 100 "${GODOT:-godot}" "${display[@]}" --max-fps 30 --script tests/test_party_ui.gd -- \
-            --region=town --temporary-bag --online --server="127.0.0.1:$port" "--role=$role" >"$d/$role" 2>&1 &
+        if [[ $role == 0 || $role == lead ]]; then display=(--rendering-method gl_compatibility --windowed); fi
+        arg="--role=$role"
+        if [[ $test == test_inspect_live ]]; then arg="--$role"; fi
+        timeout 100 "${GODOT:-godot}" "${display[@]}" --max-fps 30 --script "tests/$test.gd" -- \
+            --region=town --temporary-bag --online --server="127.0.0.1:$port" "$arg" >"$d/$role" 2>&1 &
         clients+=("$!")
     done
     for pid in "${clients[@]}"; do wait "$pid"; done
-    for role in {0..4}; do
-        grep "^PARTY_UI $role failures=0" "$d/$role"
+    for role in "${roles[@]}"; do
+        grep -E "^(PARTY_UI $role failures=0|PASS live inspect )" "$d/$role"
         if grep -E '^(SCRIPT ERROR|ERROR):' "$d/$role"; then exit 1; fi
     done
     exit 0

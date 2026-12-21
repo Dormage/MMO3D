@@ -299,18 +299,26 @@ func _refresh_hunter() -> void:
 			hunter_title = "?   Hunter" if Quests.ready_to_finish(snap,Quests.HUNT) else "Hunter"
 		Quests.State.COMPLETED: hunter_title = "Hunter"
 
+# Opening a service is a gameplay action. A visual step cannot put us in range.
+func _service_position() -> Vector3:
+	var net: Node = game.player.network
+	if net and net.motion.confirmed.is_finite():
+		return net.motion.confirmed
+	return game.player.global_position
+
 func _nearest() -> int:
 	var best := 0
 	var distance := Goods.REACH
+	var origin := _service_position()
 	for id in bodies:
-		var gap: float = game.player.global_position.distance_to(bodies[id].global_position)
+		var gap: float = origin.distance_to(bodies[id].global_position)
 		if gap <= distance:
 			distance = gap
 			best = id
 	return best
 
 func _near(id: int) -> bool:
-	return game.player.global_position.distance_to(bodies[id].global_position) <= Goods.REACH
+	return _service_position().distance_to(bodies[id].global_position) <= Goods.REACH
 
 func _caption(id: int) -> String:
 	if id == Goods.MARKET and RegionState.current_id()=="ruins2":

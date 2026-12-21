@@ -159,6 +159,7 @@ func redirects(game: Node, client: Node, observer: Node) -> void:
 	var start: Vector3 = game.player.global_position
 	var east := Vector3(3.25,-.002,6.25)
 	var replies := []
+	var responsive := false
 	client.route_received.connect(func(seq, path): replies.append([seq,path]))
 	for i in 6:
 		var goal := east if i%2==0 else start
@@ -168,8 +169,12 @@ func redirects(game: Node, client: Node, observer: Node) -> void:
 		var seq: int = client.pending_move
 		for j in 180:
 			await physics_frame
+			if i == 0 and client.motion.playback.distance_to(start) < .001 and game.player.global_position.distance_to(goal) < start.distance_to(goal)-.02:
+				responsive = true
 			if game._route_active:
 				break
+		if not responsive:
+			return fail("No movement before authoritative playback")
 		if not game._route_active or replies.back()[0]!=seq or game._route_path[-1].distance_to(goal)>.4:
 			return fail("Wrong route for "+str([goal,request.point,seq,replies.size(),client.rejected]))
 		await create_timer(.2).timeout
@@ -206,7 +211,38 @@ func redirects(game: Node, client: Node, observer: Node) -> void:
 	await create_timer(.9).timeout
 	if game.player.walking_route() or game._route_active or not client.rejected:
 		return fail("Old route survived rejected redirect")
-	print("PASS 23 redirects, latest goal, observer and rejection")
+	remote = observer.peers[client.self_id].global_position
+	if game.player.global_position.distance_to(remote) > .002 or remote.distance_to(client.motion.confirmed) > .002:
+		return fail("Rejected redirect did not settle on both clients")
+	game.player.set_cam_yaw(0.0)
+	game.player.set_scripted_input(Vector2.RIGHT)
+	for frame in 30:
+		await physics_frame
+		if frame == 3 and game.player.global_position.x <= remote.x + .02:
+			return fail("Steering waited for the server")
+	game.player.set_scripted_input(Vector2.ZERO)
+	await create_timer(.9).timeout
+	if game.player.is_path_active() or game.player.global_position.x < remote.x + .5:
+		return fail("Delayed steering or release failed")
+	if game.player.global_position.distance_to(observer.peers[client.self_id].global_position) > .002:
+		return fail("Stop did not settle on both clients")
+	# Disconnect while the return click is still in flight. Either the move
+	# made it to the server or it didn't. Resume must follow its decision.
+	var identity: int = client.self_id
+	if not game.player.move_to(start,true): return fail("Return move")
+	await physics_frame
+	await physics_frame
+	client.socket.close()
+	for i in 420:
+		await physics_frame
+		if client.resumed: break
+	if client.resumed != 1 or client.self_id != identity or paused:
+		return fail("Did not resume the same character")
+	await create_timer(2.4).timeout
+	remote = observer.peers[identity].global_position
+	if game.player.global_position.distance_to(remote) > .002 or remote.distance_to(client.motion.confirmed) > .002:
+		return fail("Motion after resume diverged")
+	print("PASS 23 redirects, immediate local motion, observer, rejection, steering and reconnect")
 	observer.socket.close()
 	client.socket.close()
 	unload_current_scene()
