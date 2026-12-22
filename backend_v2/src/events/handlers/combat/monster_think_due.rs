@@ -28,7 +28,7 @@ fn think_due(sim: &Sim, actor: i64, target: Option<i64>, delay: u64) -> Event {
     }
 }
 
-pub(super) fn handle(sim: &mut Sim, actor: i64, target_hint: Option<i64>) -> Result<Vec<Event>> {
+pub(super) fn handle(sim: &mut Sim, actor: i64, _target_hint: Option<i64>) -> Result<Vec<Event>> {
     let Some(actor_ref) = sim.combat.actor(actor) else {
         return Ok(Vec::new());
     };
@@ -41,13 +41,13 @@ pub(super) fn handle(sim: &mut Sim, actor: i64, target_hint: Option<i64>) -> Res
             phase: Phase::Simulation,
             event: Box::new(Event::Combat(CombatEvent::MonsterThinkDue {
                 actor,
-                target: target_hint,
+                target: _target_hint,
             })),
         }]);
     }
     if !sim.tick.is_multiple_of(5) {
         // Java runs monster turns only on Battle.step's five-tick cadence.
-        return Ok(retry(sim, actor, target_hint, 5 - sim.tick % 5));
+        return Ok(retry(sim, actor, actor_ref.target, 5 - sim.tick % 5));
     }
     if let Some(species) = actor_ref.species().map(str::to_string)
         && crate::game::combat::raid::DragonRaid::handles(&species)
@@ -63,7 +63,7 @@ pub(super) fn handle(sim: &mut Sim, actor: i64, target_hint: Option<i64>) -> Res
             .action
             .as_ref()
             .is_some_and(|action| !action.resolved && !action.interrupted);
-        let target = actor_ref.target.or(target_hint);
+        let target = actor_ref.target;
         if pending && let Some(actor) = sim.combat.actor_mut(actor) {
             actor.action = None;
             actor.suspended_action = None;
@@ -73,7 +73,7 @@ pub(super) fn handle(sim: &mut Sim, actor: i64, target_hint: Option<i64>) -> Res
     if actions::cast_action(actor_ref).is_some() {
         return Ok(Vec::new());
     }
-    let target = actor_ref.target.or(target_hint);
+    let target = actor_ref.target;
     let Some(target_id) = target else {
         return Ok(retry(sim, actor, None, 5));
     };

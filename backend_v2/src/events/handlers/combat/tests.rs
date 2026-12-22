@@ -1746,6 +1746,36 @@ fn monster_decisions_wait_for_their_thirty_tick_cadence() {
 }
 
 #[test]
+fn stale_monster_think_hint_does_not_start_without_a_target() {
+    let mut sim = sim();
+    sim.combat
+        .insert_actor(Combatant::new_hero(1, "Hero", Some(Point::new(0, 0, 0))));
+    spawn_monster(&mut sim, 2, "bee", Point::new(0, 0, 0));
+    sim.combat.actor_mut(2).unwrap().target = None;
+    sim.tick = 5;
+    let _ = run(
+        &mut sim,
+        Event::Combat(CombatEvent::MonsterThinkDue {
+            actor: 2,
+            target: Some(1),
+        }),
+    );
+    assert!(sim.combat.actor(2).unwrap().action.is_none());
+    assert_eq!(sim.combat.actor(1).unwrap().hp, 500);
+
+    sim.combat.actor_mut(2).unwrap().target = Some(1);
+    sim.tick = 10;
+    let _ = run(
+        &mut sim,
+        Event::Combat(CombatEvent::MonsterThinkDue {
+            actor: 2,
+            target: None,
+        }),
+    );
+    assert!(sim.combat.actor(2).unwrap().action.is_some());
+}
+
+#[test]
 fn monster_actions_start_only_on_the_five_tick_turn() {
     let mut sim = sim();
     sim.combat
