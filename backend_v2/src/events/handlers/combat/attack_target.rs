@@ -1,6 +1,7 @@
 use anyhow::Result;
 
-use crate::events::{CombatEvent, Event};
+use crate::events::Event;
+
 use crate::ids::ConnId;
 use crate::sim::state::Sim;
 
@@ -18,11 +19,12 @@ pub(super) fn handle(
     if common::defeated(sim, actor.id) {
         return Ok(Vec::new());
     }
-    Ok(vec![Event::Combat(CombatEvent::TargetRequested {
-        conn: Some(conn),
+    super::target_requested::handle(
+        sim,
+        Some(conn),
         sequence,
-        actor: actor.id,
-        target: common::wire_actor(target),
-        action_id: None,
-    })])
+        actor.id,
+        common::wire_actor(target),
+        None,
+    )
 }

@@ -22,6 +22,14 @@ pub fn handle(sim: &mut Sim, event: GatheringEvent) -> Result<Vec<Event>> {
     }
 }
 
+/// Run one complete gathering request now for the packet command.
+pub(crate) fn request(sim: &mut Sim, actor: i64, resource: i64) -> Vec<Event> {
+    request::handle(sim, actor, resource).unwrap_or_else(|error| {
+        eprintln!("[gathering] request failed: {error:#}");
+        Vec::new()
+    })
+}
+
 /// Advance one hero's work during its combat turn.
 pub(crate) fn advance_work(sim: &mut Sim, actor: i64) -> Vec<Event> {
     advance::handle(sim, actor)

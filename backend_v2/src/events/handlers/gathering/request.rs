@@ -1,13 +1,14 @@
 use anyhow::Result;
 
+use crate::events::Event;
 use crate::events::handlers::combat;
-use crate::events::{Event, GatheringEvent};
 use crate::game::combat::core::actions;
 use crate::game::models::movement::MovementOwner;
 use crate::sim::state::Sim;
 
-/// Java `Gathering.request` up to `battle.cancel(h)`. Node validation is a
-/// separate follow-up so the movement stop produced by the cancel runs first.
+/// Java `Gathering.request`: cancel first, then validate and begin the node.
+/// The cancel stops combat pursuit synchronously so validation and approach
+/// see the same movement owner as the Java command.
 pub(super) fn handle(sim: &mut Sim, actor: i64, resource: i64) -> Result<Vec<Event>> {
     let Some(snapshot) = sim.world.snapshot(actor) else {
         return Ok(Vec::new());
@@ -31,6 +32,6 @@ pub(super) fn handle(sim: &mut Sim, actor: i64, resource: i64) -> Result<Vec<Eve
     if resource == 0 {
         return Ok(events);
     }
-    events.push(Event::Gathering(GatheringEvent::Begin { actor, resource }));
+    events.extend(super::begin::handle(sim, actor, resource)?);
     Ok(events)
 }

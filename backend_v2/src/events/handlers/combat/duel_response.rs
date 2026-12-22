@@ -1,11 +1,11 @@
 use anyhow::Result;
 
-use crate::events::{CombatEvent, DuelOutcome, Event};
+use crate::events::{DuelOutcome, Event};
 use crate::game::models::nav::Point;
 use crate::ids::ConnId;
 use crate::sim::state::Sim;
 
-use super::{cancel_requested, common};
+use super::{cancel_requested, common, duel_end, target_requested};
 
 pub(super) fn handle(
     sim: &mut Sim,
@@ -42,10 +42,7 @@ pub(super) fn handle(
         } else {
             DuelOutcome::Declined
         };
-        return Ok(vec![Event::Combat(CombatEvent::DuelEndRequested {
-            actor: id,
-            outcome,
-        })]);
+        return Ok(duel_end::end(sim, id, outcome));
     }
     if let Some(actor_ref) = sim.combat.actor_mut(id) {
         actor_ref.invited = false;
@@ -65,13 +62,9 @@ pub(super) fn handle(
         }
     }
     for (player, opponent) in [(id, target_id), (target_id, id)] {
-        events.push(Event::Combat(CombatEvent::TargetRequested {
-            conn: None,
-            sequence: 0,
-            actor: player,
-            target: opponent,
-            action_id: None,
-        }));
+        events.extend(target_requested::handle(
+            sim, None, 0, player, opponent, None,
+        )?);
     }
     Ok(events)
 }

@@ -1,6 +1,7 @@
 use anyhow::Result;
 
-use crate::events::{ArenaEvent, Event};
+use crate::events::Event;
+
 use crate::ids::ConnId;
 use crate::sim::state::Sim;
 
@@ -25,5 +26,5 @@ pub(super) fn handle(
     let id = i64::from(i32::from_be_bytes([
         payload[1], payload[2], payload[3], payload[4],
     ]));
-    Ok(vec![Event::Arena(ArenaEvent::Requested { conn, op, id })])
+    Ok(crate::game::services::arena::request(sim, conn, op, id))
 }

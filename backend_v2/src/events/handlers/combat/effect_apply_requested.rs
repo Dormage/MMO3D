@@ -1,13 +1,16 @@
 use anyhow::Result;
 
+use crate::events::CombatEvent;
 use crate::events::event::{Event, Phase};
-use crate::events::{CombatEvent, MovementEvent};
 use crate::game::combat::core::{actions, effects};
 use crate::game::combat::state::effect::{ApplyOutcome, EffectApply};
 use crate::sim::state::Sim;
 
 pub(super) fn handle(sim: &mut Sim, apply: EffectApply) -> Result<Vec<Event>> {
-    if sim.combat.actor(apply.target).is_none_or(|actor| actor.frozen)
+    if sim
+        .combat
+        .actor(apply.target)
+        .is_none_or(|actor| actor.frozen)
         || sim
             .combat
             .actor(apply.source)
@@ -61,10 +64,7 @@ pub(super) fn handle(sim: &mut Sim, apply: EffectApply) -> Result<Vec<Event>> {
             .actor(target)
             .is_some_and(|actor| actor.is_hero())
     {
-        events.push(Event::Movement(MovementEvent::StopRequested {
-            id: target,
-            tick: sim.tick as i64,
-        }));
+        sim.world.stop(target, sim.tick as i64);
         if definition.tags.iter().any(|tag| tag == "stun")
             && let Some(action) = sim.combat.actor(target).and_then(actions::cast_action)
         {

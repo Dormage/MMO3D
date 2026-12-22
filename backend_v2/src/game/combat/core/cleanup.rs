@@ -1,6 +1,6 @@
 //! Combat cleanup shared by event handlers and arena transitions.
 
-use crate::events::{DuelOutcome, Event, MovementEvent, presentation};
+use crate::events::{DuelOutcome, Event, presentation};
 use crate::game::combat::core::{actions, effects};
 use crate::game::models::movement::MovementOwner;
 use crate::game::services::gathering;
@@ -18,7 +18,7 @@ pub fn cancel(sim: &mut Sim, actor: i64) -> Vec<Event> {
         .actor(actor)
         .and_then(actions::cast_action)
         .map(|action| action.ability_key.clone());
-    let mut events = Vec::new();
+    let events = Vec::new();
     if let Some(key) = cancel_key {
         presentation::push(sim, Some(actor), "cancel", actor, 0, &key, 0);
     }
@@ -33,10 +33,7 @@ pub fn cancel(sim: &mut Sim, actor: i64) -> Vec<Event> {
         }
     }
     if owner == Some(MovementOwner::CombatChase) {
-        events.push(Event::Movement(MovementEvent::StopRequested {
-            id: actor,
-            tick: sim.tick as i64,
-        }));
+        sim.world.stop(actor, sim.tick as i64);
     }
     events
 }

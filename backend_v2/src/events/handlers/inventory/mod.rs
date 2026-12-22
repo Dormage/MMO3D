@@ -185,7 +185,9 @@ mod tests {
 
     use crate::events::handlers::dispatch;
     use crate::events::session::ClientReply;
-    use crate::events::{Engine, InventoryRequest, Metrics, MovementEvent, TickEvent};
+    use crate::events::{
+        Engine, InventoryRequest, Metrics, MovementEvent, SessionEvent, TickEvent,
+    };
     use crate::game::models::inventory::Inventory;
     use crate::game::models::position::WorldPosition;
     use crate::game::models::session::Session;
@@ -1180,6 +1182,57 @@ mod tests {
         assert_eq!(inventory_of(&sim, 1).bag.gold, 777);
         assert_eq!(inventory_of(&sim, 1).revision(), rev + 1);
         assert_eq!(sim.sessions[&AUCTION_A].bag_rev, rev + 1);
+    }
+
+    #[test]
+    fn inventory_packets_apply_gear_changes_before_the_next_packet() {
+        let mut sim = sim();
+        let conn = ConnId(900);
+        let (out, _input) = tokio::sync::mpsc::unbounded_channel();
+        sim.registry.register(conn, out);
+        let mut session = Session::new(
+            conn,
+            1,
+            "tester".to_string(),
+            1,
+            "Tester".to_string(),
+            "town".to_string(),
+            0,
+        );
+        session.initial = false;
+        sim.sessions.insert(conn, session);
+        let inventory = inventory_service::load(&mut sim, 1).unwrap();
+        let hero = crate::game::models::combat::Hero::new(1, &inventory, &sim.catalogs.items);
+        sim.heroes.insert(1, hero);
+
+        let rev = inventory_of(&sim, 1).revision();
+        let (slot, uid, _) = found_item(&sim, 1, "round_shield");
+        let equip = serde_json::json!({
+            "action": "equip", "src": slot, "dest": "", "uid": uid, "rev": rev
+        })
+        .to_string();
+        let unequip = serde_json::json!({
+            "action": "unequip", "src": "off_hand", "dest": slot, "uid": uid, "rev": rev + 1
+        })
+        .to_string();
+
+        let mut engine = Engine::new(Arc::new(Metrics::disabled()));
+        engine.enqueue(Event::Session(SessionEvent::InventoryRequested {
+            conn,
+            sequence: 1,
+            payload: equip.into_bytes(),
+        }));
+        engine.enqueue(Event::Session(SessionEvent::InventoryRequested {
+            conn,
+            sequence: 2,
+            payload: unequip.into_bytes(),
+        }));
+        engine.drain(0, &mut |event| dispatch(&mut sim, event));
+
+        let inventory = inventory_of(&sim, 1);
+        assert_eq!(inventory.revision(), rev + 2);
+        assert_eq!(inventory.bag.slots[&slot].key, "round_shield");
+        assert!(!inventory.bag.slots.contains_key("off_hand"));
     }
 
     #[test]

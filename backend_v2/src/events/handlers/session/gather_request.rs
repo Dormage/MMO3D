@@ -1,6 +1,6 @@
 use anyhow::Result;
 
-use crate::events::{Event, GatheringEvent};
+use crate::events::Event;
 use crate::ids::ConnId;
 use crate::sim::state::Sim;
 
@@ -21,8 +21,7 @@ pub(super) fn handle(
     if common::defeated(sim, id) {
         return Ok(Vec::new());
     }
-    Ok(vec![Event::Gathering(GatheringEvent::Request {
-        actor: id,
-        resource,
-    })])
+    Ok(crate::events::handlers::gathering::request(
+        sim, id, resource,
+    ))
 }

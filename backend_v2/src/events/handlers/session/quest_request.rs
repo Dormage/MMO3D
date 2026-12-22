@@ -2,6 +2,7 @@ use anyhow::Result;
 use serde_json::Value;
 
 use crate::events::{Event, QuestEvent};
+use crate::game::services::quest;
 use crate::ids::ConnId;
 use crate::sim::state::Sim;
 
@@ -35,11 +36,15 @@ pub(super) fn handle(
     }
     let engaged = crate::game::services::combat::active_combat(sim, id);
     if engaged {
-        return Ok(vec![reject(id, "Finish combat before talking.")]);
+        quest::reject(sim, id, Some("Finish combat before talking."));
+        return Ok(Vec::new());
     }
     match parse(sim, id, kind, payload) {
         Ok(event) => Ok(vec![event]),
-        Err(message) => Ok(vec![reject(id, message)]),
+        Err(message) => {
+            quest::reject(sim, id, Some(message));
+            Ok(Vec::new())
+        }
     }
 }
 
@@ -47,8 +52,7 @@ fn parse(sim: &Sim, id: i64, kind: Kind, payload: &[u8]) -> Result<Event, &'stat
     if payload.len() > 4096 {
         return Err("Quest request was too large.");
     }
-    let value: Value = serde_json::from_slice(payload)
-        .map_err(|_| "Quest request was invalid.")?;
+    let value: Value = serde_json::from_slice(payload).map_err(|_| "Quest request was invalid.")?;
     let body = value.as_object().ok_or("Quest request was invalid.")?;
     let npc = quest_int(body, "npc")?;
     let event = match kind {
@@ -68,19 +72,24 @@ fn parse(sim: &Sim, id: i64, kind: Kind, payload: &[u8]) -> Result<Event, &'stat
                 return Err("Move closer to that NPC.");
             }
             if matches!(kind, Kind::Accept) {
-                QuestEvent::AcceptRequested { id, quest: quest.to_string(), npc }
+                QuestEvent::AcceptRequested {
+                    id,
+                    quest: quest.to_string(),
+                    npc,
+                }
             } else {
-                QuestEvent::CompleteRequested { id, quest: quest.to_string(), npc }
+                QuestEvent::CompleteRequested {
+                    id,
+                    quest: quest.to_string(),
+                    npc,
+                }
             }
         }
     };
     Ok(Event::Quest(event))
 }
 
-fn quest_int(
-    body: &serde_json::Map<String, Value>,
-    name: &str,
-) -> Result<i32, &'static str> {
+fn quest_int(body: &serde_json::Map<String, Value>, name: &str) -> Result<i32, &'static str> {
     let value = body.get(name);
     crate::game::models::gson::primitive_i32(value.unwrap_or(&Value::Null)).ok_or(match name {
         "npc" => "Quest request is missing npc.",
@@ -93,17 +102,8 @@ fn quest_string<'a>(
     body: &'a serde_json::Map<String, Value>,
     name: &str,
 ) -> Result<&'a str, &'static str> {
-    body.get(name)
-        .and_then(Value::as_str)
-        .ok_or(match name {
-            "quest" => "Quest request is missing quest.",
-            _ => "Quest request is missing.",
-        })
-}
-
-fn reject(id: i64, reason: &str) -> Event {
-    Event::Quest(QuestEvent::Reject {
-        id,
-        reason: reason.to_string(),
+    body.get(name).and_then(Value::as_str).ok_or(match name {
+        "quest" => "Quest request is missing quest.",
+        _ => "Quest request is missing.",
     })
 }

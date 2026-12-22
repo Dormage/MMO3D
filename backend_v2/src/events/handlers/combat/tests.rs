@@ -2621,3 +2621,107 @@ fn adult_wingstorm_stuns_surviving_heroes_in_range() {
     assert!(hero.hp > 0 && hero.hp < 500);
     assert_eq!(hero.count("bonk_stun"), 1);
 }
+
+#[test]
+fn target_selection_is_visible_to_the_next_packet_in_the_same_batch() {
+    let mut sim = sim();
+    let mut hero = Combatant::new_hero(1, "Hero", Some(Point::new(0, 0, 0)));
+    hero.abilities
+        .insert(0, "auto_attack_longsword_t1".to_string());
+    hero.abilities.insert(1, "bonk_t1".to_string());
+    sim.combat.insert_actor(hero);
+    let monster = Combatant::new_monster(
+        2,
+        "dummy",
+        "Dummy",
+        500,
+        0.4,
+        Some(Point::new(0, 0, 0)),
+        10,
+        10,
+        10,
+        0,
+    );
+    sim.combat.insert_actor(monster);
+    sim.sessions.insert(
+        ConnId(1),
+        Session::new(
+            ConnId(1),
+            1,
+            "user".to_string(),
+            1,
+            "Hero".to_string(),
+            "town".to_string(),
+            0,
+        ),
+    );
+
+    let names = run_many(
+        &mut sim,
+        vec![
+            Event::Combat(CombatEvent::AttackTargetRequested {
+                conn: ConnId(1),
+                sequence: 1,
+                target: 2,
+            }),
+            Event::Combat(CombatEvent::UseGearSkillRequested {
+                conn: ConnId(1),
+                sequence: 2,
+                slot: 1,
+                dx: 0,
+                dz: 0,
+                target: Some(2),
+            }),
+        ],
+    );
+    assert_eq!(names[0], "combat.attack_target_requested");
+    assert_eq!(names[1], "combat.use_gear_skill_requested");
+    let hero = sim.combat.actor(1).unwrap();
+    assert_eq!(hero.target, Some(2), "message: {}", hero.message);
+    let action = hero
+        .action
+        .as_ref()
+        .expect("the skill started synchronously");
+    assert_eq!(action.ability_key, "bonk_t1");
+    assert_ne!(hero.message, "Target changed. Select again.");
+    assert!(!sim.sessions[&ConnId(1)].rejected);
+}
+
+#[test]
+fn duel_decline_is_visible_to_the_next_packet_in_the_same_batch() {
+    let mut sim = duel_pair();
+    run_many(
+        &mut sim,
+        vec![
+            Event::Combat(CombatEvent::DuelRequested {
+                conn: ConnId(1),
+                sequence: 1,
+                target: 2,
+            }),
+            Event::Combat(CombatEvent::DuelResponded {
+                conn: ConnId(2),
+                sequence: 2,
+                target: 1,
+                accept: false,
+            }),
+            Event::Combat(CombatEvent::DuelResponded {
+                conn: ConnId(2),
+                sequence: 3,
+                target: 1,
+                accept: true,
+            }),
+            Event::Combat(CombatEvent::DuelRequested {
+                conn: ConnId(1),
+                sequence: 4,
+                target: 2,
+            }),
+        ],
+    );
+    let hero = sim.combat.actor(1).unwrap();
+    assert_eq!(hero.opponent, Some(2));
+    assert_eq!(hero.message, "Duel invitation sent");
+    let target = sim.combat.actor(2).unwrap();
+    assert_eq!(target.opponent, Some(1));
+    assert!(target.invited);
+    assert!(target.duel_start.is_none());
+}

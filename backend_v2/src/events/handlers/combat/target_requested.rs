@@ -1,6 +1,6 @@
 use anyhow::Result;
 
-use crate::events::{CombatEvent, Event, MovementEvent};
+use crate::events::Event;
 use crate::game::combat::core::actions;
 use crate::game::models::movement::MovementOwner;
 use crate::game::services::gathering;
@@ -30,9 +30,7 @@ pub(super) fn handle(
     }) {
         return Ok(Vec::new());
     }
-    if actions::cast_action(actor_ref)
-        .is_some_and(|action| sim.tick >= action.commit_tick)
-    {
+    if actions::cast_action(actor_ref).is_some_and(|action| sim.tick >= action.commit_tick) {
         return Ok(Vec::new());
     }
     let owner = sim.world.snapshot(actor).map(|snapshot| snapshot.owner);
@@ -40,9 +38,7 @@ pub(super) fn handle(
         return Ok(Vec::new());
     }
     if target == 0 {
-        return Ok(vec![Event::Combat(CombatEvent::CancelRequested {
-            actor,
-        })]);
+        return Ok(super::cancel_requested::cancel(sim, actor));
     }
     if !common::inspectable(sim, actor, target) {
         common::message(sim, actor, "Target unavailable");
@@ -52,7 +48,8 @@ pub(super) fn handle(
     let target_ref = sim.combat.actor(target);
     let target_is_hero = target_ref.is_some_and(|value| value.is_hero());
     if target_is_hero && !hostile {
-        let party = actor_ref.party.is_some() && actor_ref.party == target_ref.and_then(|value| value.party);
+        let party = actor_ref.party.is_some()
+            && actor_ref.party == target_ref.and_then(|value| value.party);
         let region = actor_ref.region.as_deref().unwrap_or_default();
         let open_pvp = region == "graveyard" || region == "arena";
         let text = if party {
@@ -73,11 +70,8 @@ pub(super) fn handle(
         return Ok(Vec::new());
     }
     gathering::release_work(sim, actor);
-    let mut events = vec![Event::Movement(MovementEvent::StopRequested {
-        id: actor,
-        tick: sim.tick as i64,
-    })];
-    events.extend(actions::stealth_removals(sim, actor));
+    sim.world.stop(actor, sim.tick as i64);
+    let mut events = actions::stealth_removals(sim, actor);
     if let Some(actor_ref) = sim.combat.actor_mut(actor) {
         if actor_ref
             .action

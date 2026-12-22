@@ -56,10 +56,7 @@ pub(super) fn handle(
         set_rejected(sim, conn, true);
         return Ok(Vec::new());
     }
-    let owner = sim
-        .world
-        .snapshot(actor.id)
-        .map(|snapshot| snapshot.owner);
+    let owner = sim.world.snapshot(actor.id).map(|snapshot| snapshot.owner);
     if owner == Some(MovementOwner::Forced) {
         set_rejected(sim, conn, true);
         return Ok(Vec::new());
@@ -82,11 +79,7 @@ pub(super) fn handle(
         set_rejected(sim, conn, true);
         return Ok(Vec::new());
     }
-    let key = actor_ref
-        .abilities
-        .get(&slot)
-        .cloned()
-        .unwrap_or_default();
+    let key = actor_ref.abilities.get(&slot).cloned().unwrap_or_default();
     if key.is_empty() {
         common::message(sim, actor.id, "Equip gear first");
         set_rejected(sim, conn, true);
@@ -138,8 +131,7 @@ pub(super) fn handle(
     let chosen = selected;
     if inspecting {
         let valid = chosen.is_some_and(|target| {
-            sim.combat.hostile(actor.id, target)
-                && common::inspectable(sim, actor.id, target)
+            sim.combat.hostile(actor.id, target) && common::inspectable(sim, actor.id, target)
         });
         if !valid {
             common::message(sim, actor.id, "Target cannot be attacked");
@@ -154,23 +146,14 @@ pub(super) fn handle(
         .is_some_and(|(from, to)| geometry::distance(from, to) <= 30.0);
     let in_range = targeted
         && chosen.is_some_and(|target| {
-            actions::target_in_range(
-                sim,
-                actor.id,
-                target,
-                f64::from(ability.trigger_range),
-            )
+            actions::target_in_range(sim, actor.id, target, f64::from(ability.trigger_range))
         });
     let mut events = Vec::new();
     if targeted && !in_range {
         let chase_target = chosen.is_some_and(|target| {
-            common::inspectable(sim, actor.id, target)
-                && sim.combat.hostile(actor.id, target)
+            common::inspectable(sim, actor.id, target) && sim.combat.hostile(actor.id, target)
         });
-        let chase = slot > 0
-            && !actor_ref.rooted(&sim.catalogs.combat)
-            && close
-            && chase_target;
+        let chase = slot > 0 && !actor_ref.rooted(&sim.catalogs.combat) && close && chase_target;
         if chase
             && let Some(target_id) = chosen
             && let Some(anchor) = actions::target_anchor(sim, target_id)
@@ -212,10 +195,7 @@ pub(super) fn handle(
     }
     // Java stops unconditionally here, after all preflight gates pass. That
     // clears a stale MANUAL owner even when the hero is already standing still.
-    events.push(Event::Movement(MovementEvent::StopRequested {
-        id: actor.id,
-        tick: sim.tick as i64,
-    }));
+    sim.world.stop(actor.id, sim.tick as i64);
     if let Some(actor_ref) = sim.combat.actor_mut(actor.id) {
         if inspecting {
             actor_ref.target = chosen;
