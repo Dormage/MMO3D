@@ -35,7 +35,7 @@ pub(super) fn handle(
         sim.disconnect(conn);
         return Ok(Vec::new());
     };
-    let Some(mut session) = sim.sessions.remove(&old_key) else {
+    let Some(mut session) = sim.sessions.shift_remove(&old_key) else {
         sim.disconnect(conn);
         return Ok(Vec::new());
     };

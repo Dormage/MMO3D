@@ -37,14 +37,16 @@ pub(super) fn handle(sim: &mut Sim, tick: u64, moving: Vec<i64>) -> Result<Vec<E
     }
     let keys: Vec<ConnId> = sim.sessions.keys().copied().collect();
     let mut follow_ups = Vec::new();
-    for key in keys {
-        let Some(mut session) = sim.sessions.remove(&key) else {
+    for (index, key) in keys.into_iter().enumerate() {
+        let Some(session) = sim.sessions.get(&key) else {
             continue;
         };
         if session.transferring || session.expires != 0 {
-            sim.sessions.insert(key, session);
             continue;
         }
+        let Some(mut session) = sim.sessions.shift_remove(&key) else {
+            continue;
+        };
         let mut peers = regions.get(&session.region).cloned().unwrap_or_default();
         if session.viewing
             && let Some(snapshot) = sim.world.snapshot(session.character_id)
@@ -213,7 +215,7 @@ pub(super) fn handle(sim: &mut Sim, tick: u64, moving: Vec<i64>) -> Result<Vec<E
             );
             session.quest_stamp = stamp;
         }
-        sim.sessions.insert(key, session);
+        sim.sessions.shift_insert(index, key, session);
     }
     events.append(&mut follow_ups);
     Ok(events)

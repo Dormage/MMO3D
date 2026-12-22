@@ -62,9 +62,9 @@ pub(crate) fn request(sim: &mut Sim, conn: ConnId, op: u8, argument: i64) -> Vec
     let now = sim.tick;
     if session.match_id.is_some() {
         if op == 5 && session.viewing {
-            if let Some((key, mut detached)) = take_session(sim, id) {
+            if let Some((index, key, mut detached)) = take_session(sim, id) {
                 restore_session(sim, &mut detached, "Left spectator view.");
-                sim.sessions.insert(key, detached);
+                sim.sessions.shift_insert(index, key, detached);
             }
         }
         return Vec::new();
@@ -448,9 +448,9 @@ fn finish_match(sim: &mut Sim, match_id: i64, mut detached: Option<&mut Session>
     };
     let result = arena.result.clone();
     for viewer in arena.viewers {
-        if let Some((key, mut session)) = take_session(sim, viewer) {
+        if let Some((index, key, mut session)) = take_session(sim, viewer) {
             restore_session(sim, &mut session, &result);
-            sim.sessions.insert(key, session);
+            sim.sessions.shift_insert(index, key, session);
         }
     }
     for id in [arena.a, arena.b] {
@@ -458,19 +458,19 @@ fn finish_match(sim: &mut Sim, match_id: i64, mut detached: Option<&mut Session>
             && session.character_id == id
         {
             restore_session(sim, session, &result);
-        } else if let Some((key, mut session)) = take_session(sim, id) {
+        } else if let Some((index, key, mut session)) = take_session(sim, id) {
             restore_session(sim, &mut session, &result);
-            sim.sessions.insert(key, session);
+            sim.sessions.shift_insert(index, key, session);
         }
     }
 }
 
 fn enter_session(sim: &mut Sim, id: i64, side: i32, match_id: i64) -> Vec<Event> {
-    let Some((key, mut session)) = take_session(sim, id) else {
+    let Some((index, key, mut session)) = take_session(sim, id) else {
         return Vec::new();
     };
     let events = enter_taken(sim, &mut session, side, match_id);
-    sim.sessions.insert(key, session);
+    sim.sessions.shift_insert(index, key, session);
     events
 }
 
@@ -614,10 +614,11 @@ fn sync_session(sim: &Sim, session: &Session) {
     );
 }
 
-fn take_session(sim: &mut Sim, id: i64) -> Option<(ConnId, Session)> {
+fn take_session(sim: &mut Sim, id: i64) -> Option<(usize, ConnId, Session)> {
     let conn = sim.session_for_character(id)?.conn;
-    let session = sim.sessions.remove(&conn)?;
-    Some((conn, session))
+    let index = sim.sessions.get_index_of(&conn)?;
+    let session = sim.sessions.shift_remove(&conn)?;
+    Some((index, conn, session))
 }
 
 fn send(sim: &Sim, session: &Session, value: Value) {
@@ -665,12 +666,12 @@ mod tests {
     use crate::content::items::ItemCatalog;
     use crate::content::monsters::MonsterCatalog;
     use crate::content::quests::QuestCatalog;
-    use crate::events::ArenaEvent;
     use crate::events::engine::Engine;
     use crate::events::from_client_packet;
     use crate::events::handlers::dispatch;
     use crate::events::metrics::Metrics;
     use crate::events::session::SessionEvent;
+    use crate::events::{ArenaEvent, TickEvent};
     use crate::game::combat::state::actor::Combatant;
     use crate::game::models::inventory::{Bag, Inventory};
     use crate::game::models::nav::Point;
@@ -982,10 +983,18 @@ mod tests {
         let mut fixture = fixture();
         let match_id = fixture.start_match();
         fixture.sim.tick = 300;
+        assert_eq!(
+            fixture.sim.sessions.keys().copied().collect::<Vec<_>>(),
+            vec![A, B, C]
+        );
         fixture.request(C, 4, 4, match_id);
         let enter = fixture.next_arena(C);
         assert_eq!(enter["type"], "enter");
         assert_eq!(enter["watch"], true);
+        assert_eq!(
+            fixture.sim.sessions.keys().copied().collect::<Vec<_>>(),
+            vec![A, B, C]
+        );
         assert_eq!(fixture.sim.arena.matches[&match_id].viewers, vec![OBSERVER]);
         let observer = &fixture.sim.sessions[&C];
         assert!(observer.viewing);
@@ -1015,6 +1024,10 @@ mod tests {
         assert_eq!(actor.arena_match, None);
         assert!(!actor.spectating);
         assert!(!actor.frozen);
+        assert_eq!(
+            fixture.sim.sessions.keys().copied().collect::<Vec<_>>(),
+            vec![A, B, C]
+        );
     }
 
     #[test]
@@ -1057,6 +1070,23 @@ mod tests {
         assert_eq!(
             fixture.sim.world.snapshot(RIVAL).unwrap().position,
             home_rival
+        );
+        assert_eq!(
+            fixture.sim.sessions.keys().copied().collect::<Vec<_>>(),
+            vec![A, B, C]
+        );
+    }
+
+    #[test]
+    fn frame_delivery_preserves_session_order() {
+        let mut fixture = fixture();
+        fixture.run(Event::Tick(TickEvent::CombatFrames {
+            tick: 5,
+            moving: Vec::new(),
+        }));
+        assert_eq!(
+            fixture.sim.sessions.keys().copied().collect::<Vec<_>>(),
+            vec![A, B, C]
         );
     }
 

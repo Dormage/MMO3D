@@ -135,7 +135,7 @@ pub(super) fn handle(
     };
     if let Err(error) = common::zone(sim, &session) {
         eprintln!("[session] zone for character {}: {error:#}", hero.id);
-        sim.sessions.remove(&conn);
+        sim.sessions.shift_remove(&conn);
         sim.heroes.shift_remove(&hero.id);
         sim.world.despawn(hero.id);
         sim.inventories.remove(&hero.id);

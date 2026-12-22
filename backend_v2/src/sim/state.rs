@@ -59,7 +59,7 @@ pub struct Sim {
     pub pending_logins: HashSet<ConnId>,
     /// In-world sessions by current connection. A disconnected resumable
     /// session keeps the old key until the retention deadline retires it.
-    pub sessions: HashMap<ConnId, Session>,
+    pub sessions: indexmap::IndexMap<ConnId, Session>,
     /// Live bags for characters that have entered the world.
     pub inventories: HashMap<i64, Inventory>,
     /// Quest progress and the client-visible stamp for entered characters.
@@ -128,7 +128,7 @@ impl Sim {
             now_ms: 0,
             connections: HashMap::new(),
             pending_logins: HashSet::new(),
-            sessions: HashMap::new(),
+            sessions: indexmap::IndexMap::new(),
             inventories: HashMap::new(),
             quests: HashMap::new(),
             social: crate::game::services::social::Social::default(),

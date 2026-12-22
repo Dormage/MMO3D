@@ -17,7 +17,7 @@ pub(super) fn handle(sim: &mut Sim, conn: ConnId) -> Result<Vec<Event>> {
         if let Some(session) = sim.sessions.get_mut(&conn) {
             session.expires = deadline;
         }
-    } else if let Some(mut session) = sim.sessions.remove(&conn) {
+    } else if let Some(mut session) = sim.sessions.shift_remove(&conn) {
         session_service::retire(sim, &mut session);
         return Ok(vec![
             Event::Combat(CombatEvent::LeaveBattleRequested {

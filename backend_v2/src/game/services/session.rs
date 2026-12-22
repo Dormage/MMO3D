@@ -89,7 +89,7 @@ pub(crate) fn retire_expired(sim: &mut Sim, tick: u64) -> Vec<i64> {
         .collect();
     let mut retired = Vec::new();
     for key in expired {
-        if let Some(mut session) = sim.sessions.remove(&key) {
+        if let Some(mut session) = sim.sessions.shift_remove(&key) {
             retire(sim, &mut session);
             retired.push(session.character_id);
         }
