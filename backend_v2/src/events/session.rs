@@ -112,6 +112,12 @@ event_enum! {
             sequence: u16,
             payload: Vec<u8>,
         },
+        /// An auction price history query. The payload is the raw JSON body.
+        AuctionHistoryRequested = "auction_history_requested" {
+            conn: ConnId,
+            sequence: u16,
+            payload: Vec<u8>,
+        },
         /// A teleport byte was present only when the request had two bytes.
         TeleportRequested = "teleport_requested" {
             conn: ConnId,

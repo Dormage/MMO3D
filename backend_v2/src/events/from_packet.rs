@@ -291,6 +291,11 @@ pub fn from_client_packet(conn: ConnId, packet: Packet) -> Event {
             sequence,
             payload: packet.payload.clone(),
         },
+        MessageType::AuctionHistoryRequest => SessionEvent::AuctionHistoryRequested {
+            conn,
+            sequence,
+            payload: packet.payload.clone(),
+        },
         MessageType::OpenNpcRequest => SessionEvent::OpenNpcRequested {
             conn,
             sequence,

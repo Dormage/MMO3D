@@ -5,6 +5,7 @@ use anyhow::Result;
 use crate::events::{Event, SessionEvent};
 use crate::sim::state::Sim;
 
+mod auction_history;
 mod chat;
 pub(crate) mod common;
 mod create_character;
@@ -121,6 +122,11 @@ pub fn handle(sim: &mut Sim, event: SessionEvent) -> Result<Vec<Event>> {
             sequence,
             payload,
         } => inventory_request::handle(sim, conn, sequence, &payload),
+        SessionEvent::AuctionHistoryRequested {
+            conn,
+            sequence,
+            payload,
+        } => auction_history::handle(sim, conn, sequence, &payload),
         SessionEvent::TerrainClickRequested {
             conn,
             sequence,

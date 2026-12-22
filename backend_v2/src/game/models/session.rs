@@ -29,6 +29,8 @@ pub struct Session {
     pub quest_stamp: String,
     pub bag_rev: i64,
     pub npc_packet: String,
+    /// Tick before which auction history requests are ignored.
+    pub next_history: u64,
 }
 
 impl Session {
@@ -63,6 +65,7 @@ impl Session {
             quest_stamp: String::new(),
             bag_rev: -1,
             npc_packet: String::new(),
+            next_history: 0,
         }
     }
 
