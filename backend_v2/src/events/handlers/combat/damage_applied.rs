@@ -14,12 +14,29 @@ pub(super) fn handle(
     _hp_after: i32,
 ) -> Result<Vec<Event>> {
     let now = sim.tick;
-    let source_hero = sim.combat.actor(source).is_some_and(|actor| actor.is_hero());
-    let target_hero = sim.combat.actor(target).is_some_and(|actor| actor.is_hero());
-    let target_monster = sim.combat.actor(target).is_some_and(|actor| actor.is_monster());
+    let source_hero = sim
+        .combat
+        .actor(source)
+        .is_some_and(|actor| actor.is_hero());
+    let target_hero = sim
+        .combat
+        .actor(target)
+        .is_some_and(|actor| actor.is_hero());
+    let target_monster = sim
+        .combat
+        .actor(target)
+        .is_some_and(|actor| actor.is_monster());
 
     if source_hero && target_monster {
-        presentation::push(sim, Some(source), "hit", source, target, "", i64::from(amount));
+        presentation::push(
+            sim,
+            Some(source),
+            "hit",
+            source,
+            target,
+            "",
+            i64::from(amount),
+        );
     } else if source_hero && target_hero {
         presentation::push(
             sim,
@@ -31,7 +48,15 @@ pub(super) fn handle(
             i64::from(amount),
         );
     } else if !source_hero && target_hero {
-        presentation::push(sim, Some(source), "hurt", source, target, "", i64::from(amount));
+        presentation::push(
+            sim,
+            Some(source),
+            "hurt",
+            source,
+            target,
+            "",
+            i64::from(amount),
+        );
     }
 
     let target_foe = signed_foe(sim, target);
@@ -40,15 +65,13 @@ pub(super) fn handle(
         if let Some(actor) = sim.combat.actor_mut(source) {
             engage(actor, target_foe, true, now);
         }
-        if target_hero
-            && let Some(actor) = sim.combat.actor_mut(target)
-        {
+        if target_hero && let Some(actor) = sim.combat.actor_mut(target) {
             engage(actor, source_foe, false, now);
         }
-    } else if target_hero
-        && let Some(actor) = sim.combat.actor_mut(target)
-    {
+    } else if target_hero && let Some(actor) = sim.combat.actor_mut(target) {
         engage(actor, source_foe, false, now);
+    }
+    if target_hero && let Some(actor) = sim.combat.actor_mut(target) {
         actor.next_regen = now.saturating_add(500);
     }
     Ok(Vec::new())

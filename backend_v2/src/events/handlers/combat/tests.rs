@@ -9,6 +9,7 @@ use crate::content::monsters::MonsterCatalog;
 use crate::content::quests::QuestCatalog;
 use crate::events::handlers::dispatch;
 use crate::events::{CombatEvent, DuelOutcome, Engine, Event, Metrics, TickEvent};
+use crate::game::combat::core::stats::Stat;
 use crate::game::combat::core::{actions, effects};
 use crate::game::combat::raid;
 use crate::game::combat::state::action::{ActionSource, ActionState, DamageOrigin, DamageSpec};
@@ -318,6 +319,145 @@ fn longsword_t1_resolves_and_unlocks() {
     );
     assert!(sim.combat.actor(2).unwrap().hp < 500);
     assert!(sim.combat.actor(1).unwrap().action.is_none());
+}
+
+#[test]
+fn hero_weapon_hit_applies_monster_defense() {
+    let mut sim = duel();
+    start(&mut sim, "auto_attack_longsword_t1", 1, 0, 0);
+    resolve(&mut sim);
+    assert_eq!(sim.combat.actor(2).unwrap().hp, 478);
+}
+
+#[test]
+fn flurry_consumes_poison_stacks_in_descending_order() {
+    let mut sim = duel();
+    apply_effect(&mut sim, 1, 2, "poison_stack", 1, 3);
+    start(&mut sim, "flurry_t1", 1, 1, 0);
+    resolve(&mut sim);
+    let target = sim.combat.actor(2).unwrap();
+    assert_eq!(target.hp, 458);
+    assert!(target.effects.find_by_key("poison_stack").is_none());
+}
+
+#[test]
+fn life_fracture_applies_life_decay_and_clamps_health() {
+    let mut sim = duel();
+    start(&mut sim, "life_fracture_t1", 1, 1, 0);
+    resolve(&mut sim);
+    let target = sim.combat.actor(2).unwrap();
+    assert_eq!(target.max_hp(), 460);
+    assert_eq!(target.hp, 460);
+    let decay = target.effects.find_by_key("life_decay").unwrap();
+    assert_eq!(decay.stacks, 1);
+}
+
+#[test]
+fn life_fracture_skips_warded_bosses() {
+    let mut sim = duel();
+    spawn_monster(&mut sim, 2, "vorrakh", Point::new(1000, 0, 0));
+    start(&mut sim, "life_fracture_t1", 1, 1, 0);
+    resolve(&mut sim);
+    assert!(
+        sim.combat
+            .actor(2)
+            .unwrap()
+            .effects
+            .find_by_key("life_decay")
+            .is_none()
+    );
+}
+
+#[test]
+fn burn_ticks_do_not_lifesteal() {
+    let mut sim = duel();
+    {
+        let hero = sim.combat.actor_mut(1).unwrap();
+        hero.hp = 400;
+        hero.stats.set_base(Stat::Lifesteal, 50);
+    }
+    let id = apply_effect(&mut sim, 1, 2, "burn", 1, 3);
+    tick(&mut sim, 2, id, 10);
+    assert_eq!(sim.combat.actor(1).unwrap().hp, 400);
+    assert_eq!(sim.combat.actor(2).unwrap().hp, 494);
+}
+
+#[test]
+fn dot_damage_does_not_trigger_monster_on_hit() {
+    let mut sim = duel();
+    spawn_monster(&mut sim, 2, "bilewraith", Point::new(1000, 0, 0));
+    let id = apply_effect(&mut sim, 2, 1, "burn", 1, 1);
+    tick(&mut sim, 1, id, 10);
+    let hero = sim.combat.actor(1).unwrap();
+    assert_eq!(hero.hp, 498);
+    assert!(hero.effects.find_by_key("poison_stack").is_none());
+}
+
+#[test]
+fn hero_damage_requires_hostility() {
+    let mut sim = duel_pair();
+    run(&mut sim, direct_damage(1, 2, 10));
+    assert_eq!(sim.combat.actor(2).unwrap().hp, 500);
+}
+
+#[test]
+fn hero_duel_hit_resets_regeneration() {
+    let mut sim = duel_pair();
+    {
+        let left = sim.combat.actor_mut(1).unwrap();
+        left.opponent = Some(2);
+        left.duel_start = Some(Point::new(0, 0, 0));
+    }
+    {
+        let right = sim.combat.actor_mut(2).unwrap();
+        right.opponent = Some(1);
+        right.duel_start = Some(Point::new(1000, 0, 0));
+    }
+    let now = sim.tick;
+    run(&mut sim, direct_damage(1, 2, 10));
+    let right = sim.combat.actor(2).unwrap();
+    assert!(right.hp < 500);
+    assert_eq!(right.next_regen, now + 500);
+}
+
+#[test]
+fn direct_duel_hit_does_not_build_revenge_stacks() {
+    let mut sim = duel_pair();
+    {
+        let left = sim.combat.actor_mut(1).unwrap();
+        left.opponent = Some(2);
+        left.duel_start = Some(Point::new(0, 0, 0));
+    }
+    {
+        let right = sim.combat.actor_mut(2).unwrap();
+        right.opponent = Some(1);
+        right.duel_start = Some(Point::new(1000, 0, 0));
+    }
+    apply_effect(&mut sim, 2, 2, "revenge_stack", 1, 1);
+    let mut spec = DamageSpec::fixed(10);
+    spec.origin = DamageOrigin::Ability {
+        action_id: 1,
+        key: "test".to_string(),
+        hit: 1,
+    };
+    spec.lifesteal = true;
+    run(
+        &mut sim,
+        Event::Combat(CombatEvent::DamageRequested {
+            source: 1,
+            target: 2,
+            spec,
+        }),
+    );
+    let stacks = sim
+        .combat
+        .actor(2)
+        .unwrap()
+        .effects
+        .find_by_key("revenge_stack")
+        .unwrap()
+        .stacks;
+    assert_eq!(stacks, 1);
 }
 
 #[test]
@@ -877,8 +1017,18 @@ fn dragon_lair_monster_effects_tick_without_heroes() {
 #[test]
 fn dead_hero_effects_wait_until_after_the_revive_turn() {
     let mut sim = sim();
-    sim.combat
-        .insert_actor(Combatant::new_hero(1, "One", Some(Point::new(0, 0, 0))));
+    sim.combat.insert_actor(Combatant::new_monster(
+        1,
+        "dummy",
+        "Monster",
+        500,
+        0.4,
+        Some(Point::new(0, 0, 0)),
+        10,
+        10,
+        10,
+        0,
+    ));
     sim.combat
         .insert_actor(Combatant::new_hero(2, "Two", Some(Point::new(1000, 0, 0))));
     let definition = sim.catalogs.combat.effect("burn").unwrap().clone();

@@ -225,13 +225,13 @@ impl DamageSpec {
     }
 
     /// Java's `direct` damage test: an ability hit that is not a bonus, DOT,
-    /// or passive request.
+    /// follow-up, or passive request.
     pub fn is_direct(&self) -> bool {
         matches!(self.origin, DamageOrigin::Ability { .. })
             && !self
                 .tags
                 .iter()
-                .any(|tag| tag == "bonus" || tag == "dot" || tag == "passive")
+                .any(|tag| tag == "bonus" || tag == "dot" || tag == "followup" || tag == "passive")
     }
 
     pub fn is_passive(&self) -> bool {

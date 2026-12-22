@@ -55,7 +55,7 @@ impl EffectBehavior for Dot {
         } else {
             Mitigation::Direct
         };
-        spec.lifesteal = target_is_monster && source_is_hero;
+        spec.lifesteal = false;
         spec.tags.push("dot".to_string());
         vec![ctx.damage_to(effect.target, spec)]
     }

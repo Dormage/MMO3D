@@ -14,7 +14,23 @@ use crate::game::combat::state::action::HitReport;
 
 struct Hooks;
 
-impl AttackBehavior for Hooks {}
+impl AttackBehavior for Hooks {
+    fn after_hit(&self, ctx: &AbilityCtx<'_>, tier: i32, _hit: &HitReport) -> Vec<Event> {
+        let Some(target) = ctx.target() else {
+            return Vec::new();
+        };
+        if target.is_monster()
+            && let Some(species) = target.species()
+            && let Some(definition) = ctx.catalog.monster(species)
+            && (species == crate::game::combat::raid::BOSS
+                || definition.ward_ms > 0
+                || definition.bone_prison_ms > 0)
+        {
+            return Vec::new();
+        }
+        vec![ctx.apply_effect("life_decay", tier)]
+    }
+}
 
 static HOOKS: Hooks = Hooks;
 

@@ -188,9 +188,10 @@ pub fn apply(
     }
 
     // Hit-taken triggers see the loss before hit points are removed. The old
-    // code runs `revenge_on_damage` at this point in the order. A discarded
-    // floor hit returns before the old code reaches these triggers.
-    if amount > 0 {
+    // code runs `revenge_on_damage` at this point in the order. Direct hero
+    // strikes set the leech flag and skip this trigger. A discarded floor hit
+    // returns before the old code reaches these triggers.
+    if amount > 0 && !spec.lifesteal && !spec.tags.iter().any(|tag| tag == "no_revenge") {
         let hit = effects::TriggerHit::new(Trigger::HitTaken, target, source, 0, 0, "")
             .with_damage(amount, 0, 0, 0, false);
         events.extend(effects::trigger_effects(world, catalog, &hit));

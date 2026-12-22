@@ -32,22 +32,26 @@ impl AttackBehavior for Hooks {
         };
         let stacks = poison.stacks;
         let id = poison.id;
-        let mitigation = if target.is_monster() {
-            Mitigation::Direct
-        } else if ctx.actor().is_some_and(|actor| actor.is_monster()) {
-            Mitigation::Normal
-        } else {
+        let target_is_hero = target.is_hero();
+        let source_is_hero = ctx.actor().is_some_and(|actor| actor.is_hero());
+        let mitigation = if target_is_hero && source_is_hero {
             Mitigation::Piercing
+        } else {
+            Mitigation::Direct
         };
+        let skip_revenge = target_is_hero && !source_is_hero;
         let mut events = vec![ctx.remove_effect(target.id, id)];
         for index in 0..stacks {
-            let mut spec = DamageSpec::fixed(stacks);
+            let mut spec = DamageSpec::fixed(stacks - index);
             spec.mitigation = mitigation;
-            spec.lifesteal = target.is_monster();
+            spec.lifesteal = false;
             spec.hit = index + 1;
             spec.total_hits = stacks;
             spec.final_request = false;
             spec.tags.push("followup".to_string());
+            if skip_revenge {
+                spec.tags.push("no_revenge".to_string());
+            }
             events.push(ctx.damage_to(target.id, spec));
         }
         events

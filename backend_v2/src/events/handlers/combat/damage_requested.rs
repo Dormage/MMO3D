@@ -30,7 +30,8 @@ pub(super) fn handle(
             .is_some_and(|actor| actor.is_hero());
     if both_heroes
         && (sim.tick < sim.combat.actor(source).map_or(0, |actor| actor.duel_ready)
-            || sim.tick < sim.combat.actor(target).map_or(0, |actor| actor.duel_ready))
+            || sim.tick < sim.combat.actor(target).map_or(0, |actor| actor.duel_ready)
+            || !sim.combat.hostile(source, target))
     {
         return Ok(Vec::new());
     }
@@ -144,7 +145,10 @@ pub(super) fn handle(
                 }));
             }
         }
-        if !monster.on_hit.is_empty() && result.hp_after > 0 {
+        if matches!(origin, DamageOrigin::Ability { .. })
+            && !monster.on_hit.is_empty()
+            && result.amount < result.hp_before
+        {
             let apply = sim
                 .catalogs
                 .combat
