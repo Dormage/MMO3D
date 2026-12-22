@@ -234,14 +234,18 @@ pub struct Cast {
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Saved {
+    #[serde(default)]
     pub hp: i32,
+    #[serde(default)]
     pub revive: i64,
+    #[serde(default)]
     pub gcd: i64,
-    #[serde(rename = "nextAttack")]
+    #[serde(default, rename = "nextAttack")]
     pub next_attack: i64,
     pub cooldown: BTreeMap<i64, i64>,
-    #[serde(rename = "engagedUntil")]
+    #[serde(default, rename = "engagedUntil")]
     pub engaged_until: i64,
+    #[serde(default)]
     pub aggressive: bool,
 }
 
@@ -397,11 +401,12 @@ impl Hero {
         .unwrap_or_default()
     }
 
-    pub fn restore(&mut self, data: Option<&str>, now: i64) {
-        let Some(data) = data else { return };
-        let Ok(saved) = serde_json::from_str::<Saved>(data) else {
-            return;
+    pub fn restore(&mut self, data: Option<&str>, now: i64) -> Result<(), String> {
+        let Some(data) = data else {
+            return Ok(());
         };
+        let saved = serde_json::from_str::<Saved>(data)
+            .map_err(|error| format!("Invalid saved combat: {error}"))?;
         let offset = crate::clock::now_ms() / 10 - now;
         self.engaged_until = saved.engaged_until - offset;
         self.aggressive = saved.aggressive;
@@ -415,6 +420,7 @@ impl Hero {
                 self.cooldowns.insert(uid, end);
             }
         }
+        Ok(())
     }
 
     pub fn stat(&self, key: &str) -> i32 {
@@ -1057,6 +1063,24 @@ mod tests {
             assert_eq!(boss.basic, "rattle_t5");
             assert_eq!(boss.skill, "bonk_t5");
         }
+    }
+
+    #[test]
+    fn restore_rejects_malformed_combat_json() {
+        let (_, items) = catalogs();
+        let inventory = crate::game::models::inventory::Inventory::new(
+            1,
+            crate::game::models::inventory::Bag::default(),
+        );
+        let mut hero = Hero::new(1, &inventory, &items);
+        assert!(hero.restore(None, 0).is_ok());
+        assert!(hero.restore(Some("{"), 0).is_err());
+        assert!(hero.restore(Some("null"), 0).is_err());
+        assert!(hero.restore(Some("{}"), 0).is_err());
+        assert!(
+            hero.restore(Some(r#"{"cooldown":{},"hp":100}"#), 0)
+                .is_ok()
+        );
     }
 
     #[test]

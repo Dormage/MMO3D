@@ -68,6 +68,10 @@ pub struct Sim {
     pub social: crate::game::services::social::Social,
     /// Per-region combat presentation events waiting for the next frame.
     pub frame_events: HashMap<String, Vec<serde_json::Value>>,
+    /// Failed or pending position writes, kept for the next checkpoint.
+    pub dirty_locations: HashMap<i64, crate::storage::store::Location>,
+    /// Failed or pending combat writes, kept for the next checkpoint.
+    pub dirty_combat: HashMap<i64, String>,
 }
 
 /// Logical connection state. In-world sessions arrive with the session port.
@@ -133,6 +137,8 @@ impl Sim {
             quests: HashMap::new(),
             social: crate::game::services::social::Social::default(),
             frame_events: HashMap::new(),
+            dirty_locations: HashMap::new(),
+            dirty_combat: HashMap::new(),
         }
     }
 

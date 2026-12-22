@@ -42,6 +42,11 @@ pub struct Session {
     pub home_region: Option<String>,
     /// Permanent combat actor saved while the arena temporary actor is live.
     pub arena_original: Option<Box<Combatant>>,
+    /// Last location written by the periodic checkpoint.
+    pub saved: Option<crate::storage::store::Location>,
+    /// Last combat JSON read from the database. `None` makes the first
+    /// checkpoint write the current combat state.
+    pub saved_combat: Option<String>,
 }
 
 impl Session {
@@ -82,6 +87,8 @@ impl Session {
             home: None,
             home_region: None,
             arena_original: None,
+            saved: None,
+            saved_combat: None,
         }
     }
 

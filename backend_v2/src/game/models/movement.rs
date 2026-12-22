@@ -56,6 +56,26 @@ pub struct Location {
     pub progress: i32,
 }
 
+impl From<Point> for crate::storage::store::Point {
+    fn from(point: Point) -> Self {
+        Self {
+            x: point.x,
+            y: point.y,
+            height: point.height,
+        }
+    }
+}
+
+impl From<Location> for crate::storage::store::Location {
+    fn from(location: Location) -> Self {
+        Self {
+            start: location.start.into(),
+            end: location.end.into(),
+            progress: location.progress,
+        }
+    }
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct MovementAdvanceResult {
     pub world_position: WorldPosition,

@@ -57,9 +57,15 @@ pub(super) fn handle(
                 )
             }) {
             Ok(true) => {
+                sim.dirty_locations.remove(&id);
+                let saved_location = sim
+                    .world
+                    .location(id)
+                    .map(crate::storage::store::Location::from);
                 crate::game::services::battle::leave_battle(sim, &origin, id);
                 if let Some(session) = sim.sessions.get_mut(&conn) {
                     session.ack = sequence;
+                    session.saved = saved_location;
                     session.region = target.to_string();
                     session.rejected = false;
                     session.initial = true;

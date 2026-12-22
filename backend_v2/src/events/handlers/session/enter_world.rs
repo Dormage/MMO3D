@@ -46,7 +46,10 @@ pub(super) fn handle(
         roster_error(sim, conn, sequence, account_id);
         return Ok(Vec::new());
     };
-    if sim.sessions.len() >= 128 {
+    if sim.dirty_locations.contains_key(&hero.id)
+        || sim.dirty_combat.contains_key(&hero.id)
+        || sim.sessions.len() >= 128
+    {
         roster_error(sim, conn, sequence, account_id);
         return Ok(Vec::new());
     }
@@ -69,26 +72,15 @@ pub(super) fn handle(
     }
     if let Err(message) = (|| -> Result<(), String> {
         inventory_service::load(sim, hero.id)?;
+        quest_service::load(sim, hero.id)?;
         inventory_service::expire(sim, hero.id)?;
         Ok(())
     })() {
-        eprintln!(
-            "[session] loading inventory for character {}: {message}",
-            hero.id
-        );
+        eprintln!("[session] loading character {}: {message}", hero.id);
         sim.world.despawn(hero.id);
         sim.inventories.remove(&hero.id);
+        sim.quests.remove(&hero.id);
         let _ = common::roster(sim, conn, sequence, account_id, "Could not load inventory.");
-        return Ok(Vec::new());
-    }
-    if let Err(message) = quest_service::load(sim, hero.id) {
-        eprintln!(
-            "[session] loading quests for character {}: {message}",
-            hero.id
-        );
-        sim.world.despawn(hero.id);
-        sim.inventories.remove(&hero.id);
-        let _ = common::roster(sim, conn, sequence, account_id, "Could not load quests.");
         return Ok(Vec::new());
     }
     let saved = match sim.store.combat(hero.id) {
@@ -113,7 +105,17 @@ pub(super) fn handle(
     };
     let mut combat_hero = CombatHero::new(hero.id, inventory, &sim.catalogs.items);
     combat_hero.name = hero.name.clone();
-    combat_hero.restore(saved.as_deref(), sim.tick as i64);
+    if let Err(message) = combat_hero.restore(saved.as_deref(), sim.tick as i64) {
+        eprintln!(
+            "[session] loading combat for character {}: {message}",
+            hero.id
+        );
+        sim.world.despawn(hero.id);
+        sim.inventories.remove(&hero.id);
+        sim.quests.remove(&hero.id);
+        let _ = common::roster(sim, conn, sequence, account_id, "Could not load inventory.");
+        return Ok(Vec::new());
+    }
     sim.heroes.insert(hero.id, combat_hero);
     let mut session = Session::new(
         conn,
@@ -125,6 +127,7 @@ pub(super) fn handle(
         hero.look,
     );
     session.ack = sequence;
+    session.saved_combat = saved;
     sim.sessions.insert(conn, session);
     if let Some(info) = sim.connections.get_mut(&conn) {
         info.character_name = hero.name.clone();
