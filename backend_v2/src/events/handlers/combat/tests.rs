@@ -2068,6 +2068,22 @@ fn gear_use_fallback_heading_does_not_mark_it_established() {
 }
 
 #[test]
+fn gear_use_rejects_slot_zero_without_starting_an_action() {
+    let mut sim = duel_pair();
+    sim.combat
+        .actor_mut(1)
+        .unwrap()
+        .abilities
+        .insert(0, "auto_attack_longsword_t1".to_string());
+    super::use_gear_skill::handle(&mut sim, ConnId(1), 1, 0, 7, 9, Some(-2)).unwrap();
+    let actor = sim.combat.actor(1).unwrap();
+    assert!(sim.sessions[&ConnId(1)].rejected);
+    assert!(actor.action.is_none());
+    assert_eq!(actor.heading, (7, 9));
+    assert_eq!(actor.message, "");
+}
+
+#[test]
 fn auto_attack_due_cancels_when_the_target_died() {
     let mut sim = duel();
     sim.combat.actor_mut(2).unwrap().hp = 0;

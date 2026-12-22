@@ -513,26 +513,23 @@ fn settle(sim: &mut Sim, trade: &Trade) -> Vec<i64> {
 
 fn parse_string_field(value: Option<&Value>) -> Result<Option<String>, ()> {
     match value {
-        None | Some(Value::Null) => Ok(None),
-        Some(Value::String(text)) => Ok(Some(text.clone())),
-        Some(Value::Bool(flag)) => Ok(Some(flag.to_string())),
-        Some(Value::Number(number)) => Ok(Some(number.to_string())),
-        _ => Err(()),
+        None => Ok(None),
+        Some(value) => crate::game::models::gson::string(value).ok_or(()),
     }
 }
 
 fn parse_i64_field(value: Option<&Value>) -> Result<i64, ()> {
     match value {
-        None | Some(Value::Null) => Ok(0),
-        Some(Value::Number(number)) => number.as_i64().ok_or(()),
-        Some(Value::String(text)) => text.parse::<i64>().map_err(|_| ()),
-        _ => Err(()),
+        None => Ok(0),
+        Some(value) => crate::game::models::gson::i64(value).ok_or(()),
     }
 }
 
 fn parse_i32_field(value: Option<&Value>) -> Result<i32, ()> {
-    let value = parse_i64_field(value)?;
-    i32::try_from(value).map_err(|_| ())
+    match value {
+        None => Ok(0),
+        Some(value) => crate::game::models::gson::i32(value).ok_or(()),
+    }
 }
 
 fn parse_request(payload: &str) -> Result<Option<Request>, ()> {
@@ -1525,4 +1522,26 @@ mod tests {
         assert_eq!(a_messages[0]["text"], "hello");
         assert_eq!(b_messages[0]["sender"], "Alpha");
     }
+    #[test]
+    fn request_parser_matches_gson_record_rules() {
+        let request = parse_request(r#"{"action":"inspect","id":"1","uid":2.0,"gold":3,"version":"4"}"#)
+            .unwrap()
+            .unwrap();
+        assert_eq!(request.action.as_deref(), Some("inspect"));
+        assert_eq!(request.id, 1);
+        assert_eq!(request.uid, 2);
+        assert_eq!(request.gold, 3);
+        assert_eq!(request.version, 4);
+
+        assert!(parse_request(r#"{"id":null}"#).is_err());
+        assert!(parse_request(r#"{"uid":null}"#).is_err());
+        assert!(parse_request(r#"{"id":1.5}"#).is_err());
+        assert!(parse_request(r#"{"action":[]}"#).is_err());
+        assert_eq!(parse_request("").unwrap().is_none(), true);
+        assert_eq!(
+            parse_request(r#"{"id":"1.0"}"#).unwrap().unwrap().id,
+            1
+        );
+    }
+
 }

@@ -5,7 +5,6 @@ use crate::events::handlers::inventory::market;
 use crate::events::handlers::session::common as session_common;
 use crate::events::session::ClientReply;
 use crate::events::{Event, InventoryEvent, InventoryRequest};
-use crate::game::models::inventory::Command;
 use crate::game::services::inventory;
 use crate::ids::ConnId;
 use crate::sim::state::Sim;
@@ -72,9 +71,9 @@ pub(super) fn handle(
         inventory_common::respond_inventory(sim, id, reply, INVALID);
         return Ok(Vec::new());
     }
-    let command: Command = match serde_json::from_value(value) {
-        Ok(command) => command,
-        Err(_) => {
+    let command = match crate::game::models::inventory::parse_command(&value) {
+        Some(command) => command,
+        None => {
             inventory_common::respond_inventory(sim, id, reply, INVALID);
             return Ok(Vec::new());
         }

@@ -9,6 +9,7 @@ use std::collections::{BTreeMap, HashSet};
 use indexmap::IndexMap;
 use rand::Rng;
 use serde::{Deserialize, Serialize};
+use serde_json::Value;
 
 use crate::content::items::{self, ItemCatalog, OfferGroup};
 use crate::game::models::nav::Point;
@@ -686,7 +687,7 @@ pub struct TradeOutcome {
 }
 
 /// Mirrors the subset of Java `InventoryService.Command` that reaches the bag.
-#[derive(Debug, Clone, Default, Deserialize)]
+#[derive(Debug, Clone, Deserialize)]
 pub struct Command {
     #[serde(default)]
     pub action: Option<String>,
@@ -732,8 +733,115 @@ pub struct Command {
     pub sell: Option<bool>,
 }
 
+impl Default for Command {
+    fn default() -> Self {
+        Self {
+            action: None,
+            src: String::new(),
+            dest: String::new(),
+            key: String::new(),
+            bank: None,
+            shop: None,
+            offer: None,
+            rev: None,
+            uid: 0,
+            drop_id: 0,
+            amount: 0,
+            from: -1,
+            to: -1,
+            station: 0,
+            npc: 0,
+            count: 0,
+            price: 0,
+            tier: 0,
+            id: 0,
+            deposit: None,
+            sell: None,
+        }
+    }
+}
+
 fn minus_one() -> i32 {
     -1
+}
+
+/// Parse an inventory request with the field rules of Gson filling Java's
+/// `Command` class. Missing fields keep the class initializers, JSON null
+/// leaves primitive defaults alone, and numbers or booleans coerce to strings.
+pub fn parse_command(value: &Value) -> Option<Command> {
+    let object = value.as_object()?;
+    Some(Command {
+        action: optional_string(object, "action")?,
+        src: required_string(object, "src", "")?,
+        dest: required_string(object, "dest", "")?,
+        key: required_string(object, "key", "")?,
+        bank: optional_string(object, "bank")?,
+        shop: optional_string(object, "shop")?,
+        offer: optional_string(object, "offer")?,
+        rev: optional_i64(object, "rev")?,
+        uid: integer_i64(object, "uid", 0)?,
+        drop_id: integer_i64(object, "drop_id", 0)?,
+        amount: integer_i64(object, "amount", 0)?,
+        from: integer_i32(object, "from", -1)?,
+        to: integer_i32(object, "to", -1)?,
+        station: integer_i32(object, "station", 0)?,
+        npc: integer_i32(object, "npc", 0)?,
+        count: integer_i32(object, "count", 0)?,
+        price: integer_i32(object, "price", 0)?,
+        tier: integer_i32(object, "tier", 0)?,
+        id: integer_i32(object, "id", 0)?,
+        deposit: optional_bool(object, "deposit")?,
+        sell: optional_bool(object, "sell")?,
+    })
+}
+
+fn optional_string(
+    object: &serde_json::Map<String, Value>,
+    key: &str,
+) -> Option<Option<String>> {
+    match object.get(key) {
+        None => Some(None),
+        Some(value) => crate::game::models::gson::string(value),
+    }
+}
+
+fn required_string(
+    object: &serde_json::Map<String, Value>,
+    key: &str,
+    default: &str,
+) -> Option<String> {
+    match object.get(key) {
+        None => Some(default.to_string()),
+        Some(value) => crate::game::models::gson::string(value)?,
+    }
+}
+
+fn integer_i64(object: &serde_json::Map<String, Value>, key: &str, default: i64) -> Option<i64> {
+    match object.get(key) {
+        None | Some(Value::Null) => Some(default),
+        Some(value) => crate::game::models::gson::i64(value),
+    }
+}
+
+fn integer_i32(object: &serde_json::Map<String, Value>, key: &str, default: i32) -> Option<i32> {
+    match object.get(key) {
+        None | Some(Value::Null) => Some(default),
+        Some(value) => crate::game::models::gson::i32(value),
+    }
+}
+
+fn optional_i64(object: &serde_json::Map<String, Value>, key: &str) -> Option<Option<i64>> {
+    match object.get(key) {
+        None | Some(Value::Null) => Some(None),
+        Some(value) => Some(Some(crate::game::models::gson::i64(value)?)),
+    }
+}
+
+fn optional_bool(object: &serde_json::Map<String, Value>, key: &str) -> Option<Option<bool>> {
+    match object.get(key) {
+        None | Some(Value::Null) => Some(None),
+        Some(value) => Some(Some(crate::game::models::gson::boolean(value)?)),
+    }
 }
 
 pub fn require(valid: bool, reason: &str) -> Result<(), String> {
@@ -1081,6 +1189,41 @@ mod tests {
         assert_eq!(outcome.audit_reason, Some("trader_sale"));
         assert_eq!(bag.gold, 10);
         assert!(bag.slots.is_empty());
+    }
+
+    #[test]
+    fn command_parser_matches_gson_field_coercion() {
+        let value = serde_json::json!({
+            "action": "bank_item",
+            "src": 1,
+            "dest": true,
+            "key": "x",
+            "uid": "7",
+            "from": 1.0,
+            "to": null,
+            "count": "2.0",
+            "deposit": "TRUE",
+            "rev": "3",
+        });
+        let command = parse_command(&value).unwrap();
+        assert_eq!(command.action.as_deref(), Some("bank_item"));
+        assert_eq!(command.src, "1");
+        assert_eq!(command.dest, "true");
+        assert_eq!(command.key, "x");
+        assert_eq!(command.uid, 7);
+        assert_eq!(command.from, 1);
+        assert_eq!(command.to, -1);
+        assert_eq!(command.count, 2);
+        assert_eq!(command.deposit, Some(true));
+        assert_eq!(command.rev, Some(3));
+
+        assert!(parse_command(&serde_json::json!({"src": null})).is_none());
+        assert!(parse_command(&serde_json::json!({"uid": 1.5})).is_none());
+        assert!(parse_command(&serde_json::json!({"uid": true})).is_none());
+        assert_eq!(
+            parse_command(&serde_json::json!({})).unwrap().to,
+            -1
+        );
     }
 
     #[test]

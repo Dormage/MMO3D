@@ -33,6 +33,12 @@ pub(super) fn handle(
     {
         actor_ref.heading = (i32::from(dx), i32::from(dz));
     }
+    // Java's packet handler short-circuits `slot == 0 || useOn(...)`, so a
+    // zero slot is rejected before the target assertion or any ability check.
+    if slot == 0 {
+        set_rejected(sim, conn, true);
+        return Ok(Vec::new());
+    }
     let selected = actor_ref.inspected.or(actor_ref.target);
     if let Some(intended) = target {
         let intended = common::wire_actor(intended);
@@ -228,7 +234,7 @@ pub(super) fn handle(
         target,
     ) {
         Ok(started) => {
-            set_rejected(sim, conn, slot == 0);
+            set_rejected(sim, conn, false);
             events.extend(started);
             Ok(events)
         }

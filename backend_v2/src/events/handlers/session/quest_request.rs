@@ -82,15 +82,11 @@ fn quest_int(
     name: &str,
 ) -> Result<i32, &'static str> {
     let value = body.get(name);
-    let number = value
-        .filter(|value| value.is_number())
-        .and_then(Value::as_f64)
-        .ok_or(match name {
-            "npc" => "Quest request is missing npc.",
-            "rev" => "Quest request is missing rev.",
-            _ => "Quest request is missing.",
-        })?;
-    Ok(number as i32)
+    crate::game::models::gson::primitive_i32(value.unwrap_or(&Value::Null)).ok_or(match name {
+        "npc" => "Quest request is missing npc.",
+        "rev" => "Quest request is missing rev.",
+        _ => "Quest request is missing.",
+    })
 }
 
 fn quest_string<'a>(

@@ -100,7 +100,7 @@ pub(super) fn handle(
 fn parse_query(text: &str) -> Option<Query> {
     let value: Value = serde_json::from_str(text).ok()?;
     let object = value.as_object()?;
-    let key = object.get("key")?.as_str()?.to_string();
+    let key = crate::game::models::gson::string(object.get("key")?)??;
     Some(Query {
         key,
         tier: query_int(object.get("tier"))?,
@@ -108,14 +108,12 @@ fn parse_query(text: &str) -> Option<Query> {
     })
 }
 
-/// Gson accepts both JSON integers and numeric strings for the record's int
-/// fields. Missing fields become zero, as they do on the Java side.
+/// Gson record primitives default to zero when omitted, but JSON null is an
+/// error. Numeric strings and integer-valued floats follow the Gson reader.
 fn query_int(value: Option<&Value>) -> Option<i32> {
     match value {
-        None | Some(Value::Null) => Some(0),
-        Some(Value::Number(number)) => i32::try_from(number.as_i64()?).ok(),
-        Some(Value::String(text)) => text.parse().ok(),
-        Some(_) => None,
+        None => Some(0),
+        Some(value) => crate::game::models::gson::i32(value),
     }
 }
 
@@ -332,6 +330,17 @@ mod tests {
 
     fn query() -> &'static [u8] {
         br#"{"key":"woodcutting_axe","tier":1,"days":1}"#
+    }
+
+    #[test]
+    fn missing_or_null_keys_are_rejected_like_the_gson_record() {
+        assert!(super::parse_query(r#"{"tier":1,"days":1}"#).is_none());
+        assert!(super::parse_query(r#"{"key":null,"tier":1,"days":1}"#).is_none());
+        assert_eq!(
+            super::parse_query(r#"{"key":1,"tier":"1","days":1}"#)
+                .map(|query| (query.key, query.tier, query.days)),
+            Some(("1".to_string(), 1, 1))
+        );
     }
 
     #[test]
