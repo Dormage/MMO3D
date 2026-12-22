@@ -11,7 +11,13 @@ pub(super) fn handle(
     amount: i32,
     origin: DamageOrigin,
 ) -> Result<Vec<Event>> {
-    if amount <= 0 {
+    if amount <= 0
+        || sim.combat.actor(target).is_none_or(|actor| actor.frozen)
+        || sim
+            .combat
+            .actor(source)
+            .is_some_and(|actor| actor.frozen)
+    {
         return Ok(Vec::new());
     }
     let Some(actor) = sim.combat.actor_mut(target) else {

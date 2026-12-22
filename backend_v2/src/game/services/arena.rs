@@ -1,0 +1,1143 @@
+//! Ranked arena offers and matches.
+//!
+//! Java keeps a `Battle` per match and a `Session` region keyed by
+//! `arena-<id>`. Rust keeps the combat actor in the shared `"arena"` map
+//! region and uses `actor.arena_match` plus the session region for isolation.
+
+use indexmap::IndexMap;
+use serde_json::{Value, json};
+
+use crate::events::{Event, MovementEvent};
+use crate::game::combat::core::cleanup;
+use crate::game::combat::state::actor::Combatant;
+use crate::game::combat::state::hero as bridge;
+use crate::game::models::session::Session;
+use crate::game::services::combat as combat_service;
+use crate::ids::ConnId;
+use crate::protocol::{MessageType, Packet};
+use crate::sim::state::Sim;
+
+const SERVICE: i32 = 118;
+const INVITE: u64 = 3_000;
+const COUNTDOWN: u64 = 300;
+const LIMIT: u64 = 30_000;
+const EXIT_DELAY: u64 = 125;
+
+#[derive(Debug, Clone)]
+pub(crate) struct Offer {
+    pub id: i64,
+    pub from: i64,
+    pub to: i64,
+    pub until: u64,
+}
+
+#[derive(Debug, Clone)]
+pub(crate) struct ArenaMatch {
+    pub id: i64,
+    pub a: i64,
+    pub b: i64,
+    pub start: u64,
+    pub key: String,
+    pub title: String,
+    pub viewers: Vec<i64>,
+    pub exit: u64,
+    pub result: String,
+    pub a_name: String,
+    pub b_name: String,
+}
+
+#[derive(Debug, Default)]
+pub struct Arena {
+    pub(crate) offers: Vec<Offer>,
+    pub(crate) matches: IndexMap<i64, ArenaMatch>,
+    pub(crate) serial: i64,
+}
+
+/// Java `Arena.request`.
+pub(crate) fn request(sim: &mut Sim, conn: ConnId, op: u8, argument: i64) -> Vec<Event> {
+    let Some(session) = sim.sessions.get(&conn).cloned() else {
+        return Vec::new();
+    };
+    let id = session.character_id;
+    let now = sim.tick;
+    if session.match_id.is_some() {
+        if op == 5 && session.viewing {
+            if let Some((key, mut detached)) = take_session(sim, id) {
+                restore_session(sim, &mut detached, "Left spectator view.");
+                sim.sessions.insert(key, detached);
+            }
+        }
+        return Vec::new();
+    }
+    if op == 2 || op == 3 {
+        let Some(index) = sim
+            .arena
+            .offers
+            .iter()
+            .position(|offer| offer.id == argument && offer.to == id)
+        else {
+            return Vec::new();
+        };
+        let offer = sim.arena.offers.remove(index);
+        if op == 3 {
+            let name = hero_name(sim, id);
+            tell_id(sim, offer.from, &format!("{name} declined."));
+            return Vec::new();
+        }
+        let inviter_desk = at_desk(sim, offer.from);
+        let invitee_available = available(sim, id);
+        let same_region = session_region(sim, offer.from)
+            .zip(session_region(sim, id))
+            .is_some_and(|(left, right)| left == right);
+        if now >= offer.until || !inviter_desk || !invitee_available || !same_region {
+            tell_id(sim, id, "Invitation expired.");
+            tell_id(sim, offer.from, "Invitation expired.");
+            return Vec::new();
+        }
+        if let Err(error) = sim.world.ensure_arena() {
+            eprintln!("[arena] loading arena map: {error:#}");
+            return Vec::new();
+        }
+        let a_name = hero_name(sim, offer.from);
+        let b_name = hero_name(sim, id);
+        let match_id = offer.id;
+        let title = format!("{a_name} vs {b_name}");
+        sim.arena.matches.insert(
+            match_id,
+            ArenaMatch {
+                id: match_id,
+                a: offer.from,
+                b: id,
+                start: now + COUNTDOWN,
+                key: format!("arena-{match_id}"),
+                title,
+                viewers: Vec::new(),
+                exit: 0,
+                result: String::new(),
+                a_name,
+                b_name,
+            },
+        );
+        let mut events = enter_session(sim, offer.from, -1, match_id);
+        events.extend(enter_session(sim, id, 1, match_id));
+        return events;
+    }
+    if !at_desk(sim, id) {
+        tell_id(sim, id, "Talk to Varric nearby.");
+        return Vec::new();
+    }
+    match op {
+        0 => list(sim, &session),
+        1 => invite(sim, &session, argument),
+        4 => watch(sim, &session, argument),
+        _ => Vec::new(),
+    }
+}
+
+fn invite(sim: &mut Sim, session: &Session, target: i64) -> Vec<Event> {
+    let id = session.character_id;
+    let peer_available = available(sim, target);
+    let same_region = session_region(sim, target).is_some_and(|region| region == session.region);
+    let peer_account = sim
+        .session_for_character(target)
+        .map(|peer| peer.account_id);
+    if !peer_available
+        || !same_region
+        || busy(sim, id)
+        || busy(sim, target)
+        || peer_account == Some(session.account_id)
+    {
+        tell(sim, session, "Challenger unavailable.");
+        return Vec::new();
+    }
+    sim.arena.serial = sim.arena.serial.saturating_add(1);
+    let serial = sim.arena.serial;
+    let until = sim.tick + INVITE;
+    sim.arena.offers.push(Offer {
+        id: serial,
+        from: id,
+        to: target,
+        until,
+    });
+    let name = format!("{} @{}", hero_name(sim, id), session.username);
+    send_to_id(
+        sim,
+        target,
+        json!({"type": "invite", "id": serial, "name": name, "until": until}),
+    );
+    tell(
+        sim,
+        session,
+        "Challenge sent. Stay near Varric for 30 seconds.",
+    );
+    Vec::new()
+}
+
+fn watch(sim: &mut Sim, session: &Session, match_id: i64) -> Vec<Event> {
+    let id = session.character_id;
+    let unavailable = sim
+        .arena
+        .matches
+        .get(&match_id)
+        .is_none_or(|arena| arena.exit != 0)
+        || busy(sim, id);
+    if unavailable {
+        tell(sim, session, "Match unavailable.");
+        return Vec::new();
+    }
+    if let Err(error) = sim.world.ensure_arena() {
+        eprintln!("[arena] loading arena map: {error:#}");
+        tell(sim, session, "Match unavailable.");
+        return Vec::new();
+    }
+    enter_session(sim, id, 0, match_id)
+}
+
+fn list(sim: &mut Sim, session: &Session) -> Vec<Event> {
+    let id = session.character_id;
+    let mut players = Vec::new();
+    let peers: Vec<(i64, i64, String)> = sim
+        .sessions
+        .values()
+        .map(|peer| (peer.character_id, peer.account_id, peer.region.clone()))
+        .collect();
+    for (peer_id, account, region) in peers {
+        if available(sim, peer_id)
+            && peer_id != id
+            && region == session.region
+            && !busy(sim, peer_id)
+            && account != session.account_id
+        {
+            let name = hero_name(sim, peer_id);
+            let username = sim
+                .session_for_character(peer_id)
+                .map(|peer| peer.username.clone())
+                .unwrap_or_default();
+            players.push(json!({"id": peer_id, "name": format!("{name}  @{username}")}));
+        }
+    }
+    let ranking = match sim.store.arena_ranking() {
+        Ok(ranking) => ranking,
+        Err(error) => {
+            eprintln!("[arena] rankings: {error:#}");
+            tell(sim, session, "Rankings unavailable.");
+            return Vec::new();
+        }
+    };
+    let matches: Vec<Value> = sim
+        .arena
+        .matches
+        .values()
+        .filter(|arena| arena.exit == 0)
+        .map(|arena| json!({"id": arena.id, "title": arena.title}))
+        .collect();
+    send(
+        sim,
+        session,
+        json!({
+            "type": "list",
+            "players": players,
+            "matches": matches,
+            "ranking": ranking,
+        }),
+    );
+    Vec::new()
+}
+
+fn busy(sim: &Sim, id: i64) -> bool {
+    sim.arena
+        .offers
+        .iter()
+        .any(|offer| offer.from == id || offer.to == id)
+}
+
+fn available(sim: &Sim, id: i64) -> bool {
+    let Some(session) = sim.session_for_character(id) else {
+        return false;
+    };
+    if session.expires != 0 || session.transferring || session.match_id.is_some() {
+        return false;
+    }
+    if let Some(actor) = sim.combat.actor(id) {
+        if actor.hp <= 0 || actor.opponent.is_some() {
+            return false;
+        }
+    } else if let Some(hero) = sim.heroes.get(&id) {
+        if hero.unit.hp <= 0 || hero.opponent != 0 {
+            return false;
+        }
+    } else {
+        return false;
+    }
+    !combat_service::active_combat(sim, id)
+}
+
+fn at_desk(sim: &Sim, id: i64) -> bool {
+    available(sim, id) && sim.world.near_service(id, SERVICE)
+}
+
+fn session_region(sim: &Sim, id: i64) -> Option<String> {
+    sim.session_for_character(id)
+        .map(|session| session.region.clone())
+}
+
+fn hero_name(sim: &Sim, id: i64) -> String {
+    sim.heroes
+        .get(&id)
+        .map(|hero| hero.name.clone())
+        .or_else(|| {
+            sim.session_for_character(id)
+                .map(|session| session.character_name.clone())
+        })
+        .or_else(|| sim.combat.actor(id).map(|actor| actor.name.clone()))
+        .unwrap_or_default()
+}
+
+/// Java `Arena.before`: expire offers whose inviter left the desk or whose
+/// invitee became busy.
+pub(crate) fn before(sim: &mut Sim, now: u64) {
+    let offers = std::mem::take(&mut sim.arena.offers);
+    let mut keep = Vec::with_capacity(offers.len());
+    for offer in offers {
+        if now < offer.until && at_desk(sim, offer.from) && available(sim, offer.to) {
+            keep.push(offer);
+            continue;
+        }
+        tell_id(sim, offer.from, "Challenge expired.");
+        send_to_id(sim, offer.to, json!({"type": "expired", "id": offer.id}));
+    }
+    sim.arena.offers = keep;
+}
+
+/// Java `Arena.after`: settle deaths and timeouts, then finish matches whose
+/// exit window elapsed.
+pub(crate) fn after(sim: &mut Sim, now: u64) -> Vec<Event> {
+    let ids: Vec<i64> = sim.arena.matches.keys().copied().collect();
+    let mut events = Vec::new();
+    for match_id in ids {
+        let Some(arena) = sim.arena.matches.get(&match_id).cloned() else {
+            continue;
+        };
+        if arena.exit != 0 {
+            if now >= arena.exit {
+                finish_match(sim, match_id, None);
+            }
+            continue;
+        }
+        let a_dead = participant_dead(sim, arena.a);
+        let b_dead = participant_dead(sim, arena.b);
+        if a_dead || b_dead || now >= arena.start + LIMIT {
+            events.extend(settle_match(sim, &arena, now));
+            let score = if a_dead == b_dead {
+                0
+            } else if a_dead {
+                -1
+            } else {
+                1
+            };
+            resolve_match(sim, match_id, score);
+            if let Some(arena) = sim.arena.matches.get_mut(&match_id) {
+                arena.exit = now + EXIT_DELAY;
+            }
+        }
+    }
+    events
+}
+
+/// Java `Arena.retire`: expire this session's offers, then restore or settle
+/// its match. The session may already be detached from `sim.sessions`.
+pub(crate) fn retire(sim: &mut Sim, session: &mut Session) {
+    let id = session.character_id;
+    let offers = std::mem::take(&mut sim.arena.offers);
+    let mut keep = Vec::with_capacity(offers.len());
+    for offer in offers {
+        if offer.from != id && offer.to != id {
+            keep.push(offer);
+            continue;
+        }
+        if offer.from == id {
+            send_to_id(sim, offer.to, json!({"type": "expired", "id": offer.id}));
+        } else {
+            tell_id(sim, offer.from, "Opponent left.");
+        }
+    }
+    sim.arena.offers = keep;
+    let Some(match_id) = session.match_id else {
+        return;
+    };
+    if session.viewing {
+        restore_session(sim, session, "");
+        return;
+    }
+    let Some(arena) = sim.arena.matches.get(&match_id).cloned() else {
+        restore_session(sim, session, "");
+        return;
+    };
+    if arena.exit == 0 {
+        let score = if id == arena.a { -1 } else { 1 };
+        resolve_match(sim, match_id, score);
+    }
+    finish_match(sim, match_id, Some(session));
+}
+
+fn participant_dead(sim: &Sim, id: i64) -> bool {
+    sim.combat.actor(id).map_or_else(
+        || sim.heroes.get(&id).is_none_or(|hero| hero.unit.hp <= 0),
+        |actor| actor.hp <= 0,
+    )
+}
+
+fn settle_match(sim: &mut Sim, arena: &ArenaMatch, now: u64) -> Vec<Event> {
+    let mut events = Vec::new();
+    for id in [arena.a, arena.b] {
+        let cancel_events = cleanup::cancel(sim, id);
+        events.extend(stop_events_now(sim, cancel_events));
+        sim.world.stop(id, now as i64);
+        if let Some(actor) = sim.combat.actor_mut(id) {
+            actor.frozen = true;
+        }
+    }
+    events
+}
+
+fn stop_events_now(sim: &mut Sim, events: Vec<Event>) -> Vec<Event> {
+    let mut remaining = Vec::new();
+    for event in events {
+        match event {
+            Event::Movement(MovementEvent::StopRequested { id, tick }) => {
+                sim.world.stop(id, tick);
+            }
+            other => remaining.push(other),
+        }
+    }
+    remaining
+}
+
+fn resolve_match(sim: &mut Sim, match_id: i64, score: i32) {
+    let Some(arena) = sim.arena.matches.get(&match_id) else {
+        return;
+    };
+    let a = arena.a;
+    let b = arena.b;
+    let a_name = arena.a_name.clone();
+    let b_name = arena.b_name.clone();
+    let mut result = if score == 0 {
+        "Draw".to_string()
+    } else if score > 0 {
+        format!("{a_name} wins")
+    } else {
+        format!("{b_name} wins")
+    };
+    if let Err(error) = sim.store.rate_arena(a, b, i64::from(score)) {
+        eprintln!("[arena] rating: {error:#}");
+        result.push_str(" \u{00B7} rating unavailable");
+    }
+    if let Some(arena) = sim.arena.matches.get_mut(&match_id) {
+        arena.result = result;
+    }
+}
+
+/// Finish a match: remove it, restore viewers first, then both participants.
+/// `detached` is the retiring session when it is no longer in `sim.sessions`.
+fn finish_match(sim: &mut Sim, match_id: i64, mut detached: Option<&mut Session>) {
+    let Some(arena) = sim.arena.matches.shift_remove(&match_id) else {
+        if let Some(session) = detached {
+            restore_session(sim, session, "");
+        }
+        return;
+    };
+    let result = arena.result.clone();
+    for viewer in arena.viewers {
+        if let Some((key, mut session)) = take_session(sim, viewer) {
+            restore_session(sim, &mut session, &result);
+            sim.sessions.insert(key, session);
+        }
+    }
+    for id in [arena.a, arena.b] {
+        if let Some(session) = detached.as_deref_mut()
+            && session.character_id == id
+        {
+            restore_session(sim, session, &result);
+        } else if let Some((key, mut session)) = take_session(sim, id) {
+            restore_session(sim, &mut session, &result);
+            sim.sessions.insert(key, session);
+        }
+    }
+}
+
+fn enter_session(sim: &mut Sim, id: i64, side: i32, match_id: i64) -> Vec<Event> {
+    let Some((key, mut session)) = take_session(sim, id) else {
+        return Vec::new();
+    };
+    let events = enter_taken(sim, &mut session, side, match_id);
+    sim.sessions.insert(key, session);
+    events
+}
+
+fn enter_taken(sim: &mut Sim, session: &mut Session, side: i32, match_id: i64) -> Vec<Event> {
+    let id = session.character_id;
+    if let Err(error) = sim.world.ensure_arena() {
+        eprintln!("[arena] loading arena map: {error:#}");
+        return Vec::new();
+    }
+    let home = sim.world.location(id);
+    let home_region = session.region.clone();
+    let cleanup_events = cleanup::leave_battle(sim, id);
+    let mut events = stop_events_now(sim, cleanup_events);
+    sync_original(sim, id);
+    let Some(original) = sim.combat.actor(id).cloned() else {
+        return events;
+    };
+    if let Err(error) = sim.world.enter_court(id, side) {
+        eprintln!("[arena] entering court: {error:#}");
+        return events;
+    }
+    sim.combat.remove_actor(id);
+    let viewing = side == 0;
+    session.home = home;
+    session.home_region = Some(home_region);
+    session.arena_original = Some(Box::new(original));
+    session.match_id = Some(match_id);
+    session.viewing = viewing;
+    session.region = sim
+        .arena
+        .matches
+        .get(&match_id)
+        .map(|arena| arena.key.clone())
+        .unwrap_or_else(|| format!("arena-{match_id}"));
+    session.initial = true;
+    let point = sim.world.snapshot(id).map(|snapshot| snapshot.position);
+    let name = sim
+        .heroes
+        .get(&id)
+        .map(|hero| hero.name.clone())
+        .unwrap_or_else(|| session.character_name.clone());
+    let mut actor = Combatant::new_hero(id, name, point);
+    if let Some(hero) = sim.heroes.get(&id) {
+        actor.stats = bridge::base_sheet(hero, &sim.catalogs.items);
+        actor.original_max_hp = actor.max_hp();
+        actor.hp = actor.max_hp();
+        actor.abilities = bridge::abilities(hero, &sim.catalogs.items);
+        actor.item_uids = bridge::item_uids(hero);
+    }
+    actor.region = Some("arena".to_string());
+    actor.arena_match = Some(match_id);
+    actor.spectating = viewing;
+    actor.frozen = viewing;
+    sim.combat.insert_actor(actor);
+    events.extend(combat_service::sync_carriers(sim, id));
+    if let Some(actor) = sim.combat.actor_mut(id) {
+        actor.hp = actor.max_hp();
+    }
+    if viewing && let Some(arena) = sim.arena.matches.get_mut(&match_id) {
+        arena.viewers.push(id);
+    }
+    sync_session(sim, session);
+    events
+}
+
+fn sync_original(sim: &mut Sim, id: i64) {
+    let Some(actor) = sim.combat.actor(id).cloned() else {
+        return;
+    };
+    if let Some(hero) = sim.heroes.get_mut(&id) {
+        bridge::sync_to_hero(hero, &actor, &sim.combat, &sim.catalogs.items, sim.tick);
+    }
+}
+
+fn restore_session(sim: &mut Sim, session: &mut Session, text: &str) {
+    let id = session.character_id;
+    if let Some(match_id) = session.match_id
+        && let Some(arena) = sim.arena.matches.get_mut(&match_id)
+    {
+        arena.viewers.retain(|viewer| *viewer != id);
+    }
+    let region = session
+        .home_region
+        .clone()
+        .unwrap_or_else(|| session.region.clone());
+    let home = session.home;
+    sim.world.despawn(id);
+    let _ = sim.world.restore(id, &region, home);
+    if let Some(original) = session.arena_original.take() {
+        let mut actor = *original;
+        actor.region = Some(region.clone());
+        actor.arena_match = None;
+        actor.spectating = false;
+        actor.frozen = false;
+        if let Some(point) = sim.world.snapshot(id).map(|snapshot| snapshot.position) {
+            actor.point = Some(point);
+        }
+        sim.combat.insert_actor(actor);
+    } else if let Some(actor) = sim.combat.actor_mut(id) {
+        actor.region = Some(region.clone());
+        actor.arena_match = None;
+        actor.spectating = false;
+        actor.frozen = false;
+    }
+    session.region = region;
+    session.match_id = None;
+    session.viewing = false;
+    session.home = None;
+    session.home_region = None;
+    session.initial = true;
+    send(sim, session, json!({"type": "return", "text": text}));
+}
+
+/// Java `Arena.sync`, called after a resume attaches to the session.
+pub(crate) fn sync_conn(sim: &Sim, conn: ConnId) {
+    if let Some(session) = sim.sessions.get(&conn) {
+        sync_session(sim, session);
+    }
+}
+
+fn sync_session(sim: &Sim, session: &Session) {
+    let Some(match_id) = session.match_id else {
+        send(sim, session, json!({"type": "return", "text": ""}));
+        return;
+    };
+    let Some(arena) = sim.arena.matches.get(&match_id) else {
+        return;
+    };
+    send(
+        sim,
+        session,
+        json!({
+            "type": "enter",
+            "title": arena.title,
+            "start": arena.start,
+            "end": arena.start + LIMIT,
+            "watch": session.viewing,
+            "a": arena.a,
+            "b": arena.b,
+        }),
+    );
+}
+
+fn take_session(sim: &mut Sim, id: i64) -> Option<(ConnId, Session)> {
+    let conn = sim.session_for_character(id)?.conn;
+    let session = sim.sessions.remove(&conn)?;
+    Some((conn, session))
+}
+
+fn send(sim: &Sim, session: &Session, value: Value) {
+    if session.expires != 0 {
+        return;
+    }
+    let Ok(body) = serde_json::to_vec(&value) else {
+        return;
+    };
+    if let Ok(packet) = Packet::new(session.ack, MessageType::ArenaUpdate, body) {
+        sim.send(session.conn, packet);
+    }
+}
+
+fn tell(sim: &Sim, session: &Session, text: &str) {
+    send(sim, session, json!({"type": "notice", "text": text}));
+}
+
+fn send_to_id(sim: &Sim, id: i64, value: Value) {
+    if let Some(session) = sim.session_for_character(id) {
+        send(sim, session, value);
+    }
+}
+
+fn tell_id(sim: &Sim, id: i64, text: &str) {
+    if let Some(session) = sim.session_for_character(id) {
+        tell(sim, session, text);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::collections::HashMap;
+    use std::path::Path;
+    use std::sync::Arc;
+
+    use rusqlite::params;
+    use serde_json::Value;
+    use tokio::sync::mpsc::UnboundedReceiver;
+
+    use super::*;
+    use crate::config::Config;
+    use crate::content::Catalogs;
+    use crate::content::combat::CombatCatalog;
+    use crate::content::items::ItemCatalog;
+    use crate::content::monsters::MonsterCatalog;
+    use crate::content::quests::QuestCatalog;
+    use crate::events::ArenaEvent;
+    use crate::events::engine::Engine;
+    use crate::events::from_client_packet;
+    use crate::events::handlers::dispatch;
+    use crate::events::metrics::Metrics;
+    use crate::events::session::SessionEvent;
+    use crate::game::combat::state::actor::Combatant;
+    use crate::game::models::inventory::{Bag, Inventory};
+    use crate::game::models::nav::Point;
+    use crate::game::models::position::WorldPosition;
+    use crate::game::services::world::{World, WorldResult};
+    use crate::net::{ConnectionRegistry, Outbound};
+    use crate::protocol::{MessageType, Packet};
+    use crate::sim::state::{Sim, SimServices};
+    use crate::sim::status::LiveStatus;
+    use crate::storage::Store;
+    use crate::storage::market::BlackMarket;
+
+    const A: ConnId = ConnId(7);
+    const B: ConnId = ConnId(8);
+    const C: ConnId = ConnId(9);
+    const HERO: i64 = 1;
+    const RIVAL: i64 = 2;
+    const OBSERVER: i64 = 3;
+
+    struct Fixture {
+        sim: Sim,
+        packets: HashMap<ConnId, UnboundedReceiver<Outbound>>,
+        _directory: tempfile::TempDir,
+    }
+
+    impl Fixture {
+        fn packet(&mut self, conn: ConnId, sequence: u16, kind: MessageType, payload: Vec<u8>) {
+            let packet = Packet::new(sequence, kind, payload).unwrap();
+            self.run(from_client_packet(conn, packet));
+        }
+
+        fn request(&mut self, conn: ConnId, sequence: u16, op: u8, id: i64) {
+            let mut payload = vec![op];
+            payload.extend_from_slice(&(id as i32).to_be_bytes());
+            self.packet(conn, sequence, MessageType::ArenaRequest, payload);
+        }
+
+        fn run(&mut self, event: Event) {
+            let mut engine = Engine::new(Arc::new(Metrics::disabled()));
+            engine.enqueue(event);
+            let now = self.sim.tick;
+            engine.drain(now, &mut |event| dispatch(&mut self.sim, event));
+        }
+
+        fn next_packet(&mut self, conn: ConnId) -> Packet {
+            let out = self
+                .packets
+                .get_mut(&conn)
+                .unwrap()
+                .try_recv()
+                .expect("expected a response packet");
+            match out {
+                Outbound::Packet(packet) => packet,
+                Outbound::Close => panic!("unexpected close"),
+            }
+        }
+
+        fn next_kind(&mut self, conn: ConnId, kind: MessageType) -> Packet {
+            loop {
+                let packet = self.next_packet(conn);
+                if packet.message_type == kind {
+                    return packet;
+                }
+            }
+        }
+
+        fn next_arena(&mut self, conn: ConnId) -> Value {
+            let packet = self.next_kind(conn, MessageType::ArenaUpdate);
+            serde_json::from_slice(&packet.payload).unwrap()
+        }
+
+        fn start_match(&mut self) -> i64 {
+            self.request(A, 1, 0, 0);
+            let list = self.next_arena(A);
+            assert_eq!(list["type"], "list");
+            let rival = list["players"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .find(|player| player["id"] == RIVAL)
+                .expect("rival in list");
+            assert_eq!(rival["name"], "Rival  @rival");
+
+            self.request(A, 2, 1, RIVAL);
+            let notice = self.next_arena(A);
+            assert_eq!(notice["type"], "notice");
+            assert_eq!(
+                notice["text"],
+                "Challenge sent. Stay near Varric for 30 seconds."
+            );
+            let invite = self.next_arena(B);
+            assert_eq!(invite["type"], "invite");
+            assert_eq!(invite["name"], "Hero @tester");
+            let offer = invite["id"].as_i64().unwrap();
+
+            self.request(B, 3, 2, offer);
+            let b_enter = self.next_arena(B);
+            let a_enter = self.next_arena(A);
+            assert_eq!(a_enter["type"], "enter");
+            assert_eq!(b_enter["type"], "enter");
+            assert_eq!(a_enter["watch"], false);
+            assert_eq!(b_enter["a"], HERO);
+            assert_eq!(b_enter["b"], RIVAL);
+            offer
+        }
+    }
+
+    fn fixture() -> Fixture {
+        let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("..");
+        let directory = tempfile::tempdir().unwrap();
+        let db = directory.path().join("arena.sqlite");
+        let config = Arc::new(
+            Config::from_args([
+                "--root".to_string(),
+                root.display().to_string(),
+                "--db".to_string(),
+                db.display().to_string(),
+            ])
+            .unwrap(),
+        );
+        let mut world = World::load_regions(&root.join("server/maps"), &["town"]).unwrap();
+        world
+            .enable_npcs(
+                "town",
+                &root.join("server/world-edits"),
+                &root.join("data"),
+                &root.join("server"),
+            )
+            .unwrap();
+        let store = Arc::new(Store::open(config.db_path.clone()).unwrap());
+        {
+            let connection = store.connect().unwrap();
+            for (id, account, username, name) in [
+                (1, 1, "tester", "Hero"),
+                (2, 2, "rival", "Rival"),
+                (3, 3, "observer", "Observer"),
+            ] {
+                connection
+                    .execute(
+                        "INSERT INTO accounts(id,username,password) VALUES(?1,?2,'')",
+                        params![account, username],
+                    )
+                    .unwrap();
+                connection
+                    .execute(
+                        "INSERT INTO characters(id,account_id,name,region,look) VALUES(?1,?2,?3,'town',0)",
+                        params![id, account, name],
+                    )
+                    .unwrap();
+            }
+        }
+        let market = Arc::new(
+            BlackMarket::load(store.clone(), &root.join("data/black_market.json")).unwrap(),
+        );
+        let catalogs = Arc::new(Catalogs {
+            combat: Arc::new(CombatCatalog::load(root.join("data")).unwrap()),
+            items: Arc::new(
+                ItemCatalog::load(
+                    root.join("server/inventory.json"),
+                    root.join("data/crafting.json"),
+                    root.join("data/equipment.json"),
+                )
+                .unwrap(),
+            ),
+            monsters: Arc::new(
+                MonsterCatalog::load(root.join("data"), root.join("server")).unwrap(),
+            ),
+            quests: Arc::new(
+                QuestCatalog::load(
+                    root.join("data/quests.json"),
+                    root.join("assets/audio"),
+                    root.join("voice_source"),
+                )
+                .unwrap(),
+            ),
+        });
+        let registry = Arc::new(ConnectionRegistry::new());
+        let mut packets = HashMap::new();
+        for conn in [A, B, C] {
+            let (out, receiver) = tokio::sync::mpsc::unbounded_channel();
+            registry.register(conn, out);
+            packets.insert(conn, receiver);
+        }
+        let mut sim = Sim::new(
+            config,
+            registry,
+            Arc::new(LiveStatus::new()),
+            world,
+            catalogs,
+            {
+                let (events, input) = crate::sim::run::channel();
+                std::mem::forget(input);
+                events
+            },
+            SimServices { store, market },
+        );
+        sim.now_ms = 1_000_000;
+        for (conn, id, username, name) in [
+            (A, HERO, "tester", "Hero"),
+            (B, RIVAL, "rival", "Rival"),
+            (C, OBSERVER, "observer", "Observer"),
+        ] {
+            assert_eq!(sim.world.spawn(id, "town"), WorldResult::Spawned);
+            sim.sessions.insert(
+                conn,
+                crate::game::models::session::Session::new(
+                    conn,
+                    id,
+                    username.to_string(),
+                    id,
+                    name.to_string(),
+                    "town".to_string(),
+                    0,
+                ),
+            );
+            let mut actor = Combatant::new_hero(id, name.to_string(), Some(Point::new(0, 0, 0)));
+            actor.region = Some("town".to_string());
+            sim.combat.insert_actor(actor);
+            sim.inventories
+                .insert(id, Inventory::new(id, Bag::default()));
+        }
+        stand_at_arena(&mut sim);
+        Fixture {
+            sim,
+            packets,
+            _directory: directory,
+        }
+    }
+
+    fn stand_at_arena(sim: &mut Sim) {
+        let target = sim
+            .world
+            .npcs("town")
+            .and_then(|layout| layout.service(118))
+            .expect("town arena service");
+        let map = sim.world.map("town").unwrap();
+        let cell = map.nearest(target, 2100, 750);
+        assert!(cell >= 0);
+        let point = map.point(cell);
+        for id in [HERO, RIVAL, OBSERVER] {
+            assert_eq!(
+                sim.world
+                    .move_to(id, WorldPosition::new(point.x, point.y), sim.tick as i64),
+                WorldResult::Accepted
+            );
+            for tick in 1..60_000 {
+                if !sim.world.snapshot(id).unwrap().moving {
+                    break;
+                }
+                sim.world.advance(id, tick);
+            }
+            assert!(!sim.world.snapshot(id).unwrap().moving);
+            assert!(sim.world.near_service(id, 118));
+        }
+    }
+
+    #[test]
+    fn lists_invites_accepts_and_enters_both_sides() {
+        let mut fixture = fixture();
+        let match_id = fixture.start_match();
+        let region = format!("arena-{match_id}");
+
+        for conn in [A, B] {
+            let session = &fixture.sim.sessions[&conn];
+            assert_eq!(session.match_id, Some(match_id));
+            assert!(!session.viewing);
+            assert_eq!(session.region, region);
+            let actor = fixture.sim.combat.actor(session.character_id).unwrap();
+            assert_eq!(actor.region.as_deref(), Some("arena"));
+            assert_eq!(actor.arena_match, Some(match_id));
+            assert!(!actor.spectating);
+            assert!(!actor.frozen);
+        }
+        let arena = &fixture.sim.arena.matches[&match_id];
+        assert_eq!(arena.title, "Hero vs Rival");
+        assert_eq!(arena.key, region);
+        assert_eq!(arena.start, 300);
+        assert_eq!(arena.exit, 0);
+    }
+
+    #[test]
+    fn match_gate_locks_inventory_and_drops_duels() {
+        let mut fixture = fixture();
+        fixture.start_match();
+        fixture.sim.tick = 300;
+        fixture.packet(A, 11, MessageType::InventoryRequest, Vec::new());
+        let packet = fixture.next_kind(A, MessageType::InventoryUpdate);
+        let body: Value = serde_json::from_slice(&packet.payload).unwrap();
+        assert_eq!(body["message"], "Equipment locked during match.");
+        assert_eq!(fixture.sim.sessions[&A].ack, 11);
+
+        let mut duel = Vec::new();
+        duel.extend_from_slice(&(RIVAL as i32).to_be_bytes());
+        while fixture.packets.get_mut(&A).unwrap().try_recv().is_ok() {}
+        fixture.packet(A, 12, MessageType::DuelRequest, duel);
+        assert_eq!(fixture.sim.sessions[&A].ack, 12);
+        assert!(fixture.packets.get_mut(&A).unwrap().try_recv().is_err());
+
+        fixture.packet(A, 13, MessageType::ChatRequest, Vec::new());
+        let packet = fixture.next_kind(A, MessageType::ChatMessage);
+        let body: Value = serde_json::from_slice(&packet.payload).unwrap();
+        assert_eq!(body["channel"], "system");
+        assert_eq!(body["text"], "Unknown or muted channel.");
+        assert_eq!(fixture.sim.sessions[&A].ack, 13);
+    }
+
+    #[test]
+    fn spectators_see_the_match_and_can_return() {
+        let mut fixture = fixture();
+        let match_id = fixture.start_match();
+        fixture.sim.tick = 300;
+        fixture.request(C, 4, 4, match_id);
+        let enter = fixture.next_arena(C);
+        assert_eq!(enter["type"], "enter");
+        assert_eq!(enter["watch"], true);
+        assert_eq!(fixture.sim.arena.matches[&match_id].viewers, vec![OBSERVER]);
+        let observer = &fixture.sim.sessions[&C];
+        assert!(observer.viewing);
+        let actor = fixture.sim.combat.actor(OBSERVER).unwrap();
+        assert!(actor.spectating);
+        assert!(actor.frozen);
+
+        let frame =
+            crate::game::combat::frame::build(&mut fixture.sim, "arena-1", OBSERVER, Vec::new());
+        assert_eq!(frame.heroes.len(), 3);
+        assert_eq!(frame.heroes[&OBSERVER].name.as_deref(), Some("Observer"));
+        assert_eq!(frame.heroes[&HERO].hostile, Some(false));
+        assert_eq!(frame.heroes[&RIVAL].hostile, Some(false));
+
+        fixture.request(C, 5, 5, 0);
+        let returned = fixture.next_arena(C);
+        assert_eq!(returned["type"], "return");
+        assert_eq!(returned["text"], "Left spectator view.");
+        assert_eq!(fixture.sim.sessions[&C].match_id, None);
+        assert!(
+            !fixture.sim.arena.matches[&match_id]
+                .viewers
+                .contains(&OBSERVER)
+        );
+        let actor = fixture.sim.combat.actor(OBSERVER).unwrap();
+        assert_eq!(actor.region.as_deref(), Some("town"));
+        assert_eq!(actor.arena_match, None);
+        assert!(!actor.spectating);
+        assert!(!actor.frozen);
+    }
+
+    #[test]
+    fn settlement_freezes_the_final_pose_and_restores_both_sides() {
+        let mut fixture = fixture();
+        let home_hero = fixture.sim.world.snapshot(HERO).unwrap().position;
+        let home_rival = fixture.sim.world.snapshot(RIVAL).unwrap().position;
+        let match_id = fixture.start_match();
+        fixture.sim.tick = 300;
+        fixture.sim.combat.actor_mut(HERO).unwrap().hp = 0;
+
+        fixture.run(Event::Arena(ArenaEvent::After { tick: 301 }));
+        let arena = &fixture.sim.arena.matches[&match_id];
+        assert_eq!(arena.result, "Rival wins");
+        assert_eq!(arena.exit, 426);
+        assert!(fixture.sim.combat.actor(HERO).unwrap().frozen);
+        assert!(fixture.sim.combat.actor(RIVAL).unwrap().frozen);
+
+        fixture.run(Event::Arena(ArenaEvent::After { tick: 425 }));
+        assert!(fixture.sim.arena.matches.contains_key(&match_id));
+        fixture.run(Event::Arena(ArenaEvent::After { tick: 426 }));
+        assert!(!fixture.sim.arena.matches.contains_key(&match_id));
+        for conn in [A, B] {
+            let returned = fixture.next_arena(conn);
+            assert_eq!(returned["type"], "return");
+            assert_eq!(returned["text"], "Rival wins");
+            let session = &fixture.sim.sessions[&conn];
+            assert_eq!(session.match_id, None);
+            assert_eq!(session.region, "town");
+            let actor = fixture.sim.combat.actor(session.character_id).unwrap();
+            assert_eq!(actor.region.as_deref(), Some("town"));
+            assert_eq!(actor.arena_match, None);
+            assert!(!actor.frozen);
+            assert_eq!(actor.hp, actor.max_hp());
+        }
+        assert_eq!(
+            fixture.sim.world.snapshot(HERO).unwrap().position,
+            home_hero
+        );
+        assert_eq!(
+            fixture.sim.world.snapshot(RIVAL).unwrap().position,
+            home_rival
+        );
+    }
+
+    #[test]
+    fn retiring_a_participant_restores_the_opponent_and_saves_home() {
+        let mut fixture = fixture();
+        let home = fixture.sim.world.snapshot(HERO).unwrap().position;
+        fixture.start_match();
+        fixture.sim.tick = 300;
+        fixture.run(Event::Session(SessionEvent::SignOutRequested { conn: A }));
+        assert!(!fixture.sim.sessions.contains_key(&A));
+        assert_eq!(fixture.sim.sessions[&B].match_id, None);
+        assert_eq!(fixture.sim.sessions[&B].region, "town");
+        assert!(fixture.sim.arena.matches.is_empty());
+        let returned = fixture.next_arena(B);
+        assert_eq!(returned["type"], "return");
+        assert_eq!(returned["text"], "Rival wins");
+        let connection = fixture.sim.store.connect().unwrap();
+        let saved: (i64, i64, i64) = connection
+            .query_row(
+                "SELECT x,z,height FROM characters WHERE id=?1",
+                [HERO],
+                |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)),
+            )
+            .unwrap();
+        assert_eq!(
+            saved,
+            (i64::from(home.x), i64::from(home.y), i64::from(home.height))
+        );
+    }
+
+    #[test]
+    fn transfer_gate_only_accepts_the_current_zone_ready() {
+        let mut fixture = fixture();
+        fixture.sim.sessions.get_mut(&A).unwrap().transferring = true;
+        fixture.packet(A, 2, MessageType::InventoryRequest, Vec::new());
+        assert_eq!(fixture.sim.sessions[&A].ack, 0);
+        assert!(fixture.packets.get_mut(&A).unwrap().try_recv().is_err());
+
+        fixture.request(A, 3, 0, 0);
+        assert_eq!(fixture.sim.sessions[&A].ack, 0);
+        assert!(fixture.packets.get_mut(&A).unwrap().try_recv().is_err());
+
+        let code = crate::content::regions::code("town");
+        fixture.packet(A, 4, MessageType::ZoneReady, vec![code]);
+        let session = &fixture.sim.sessions[&A];
+        assert!(!session.transferring);
+        assert_eq!(session.ack, 4);
+        assert!(fixture.packets.get_mut(&A).unwrap().try_recv().is_err());
+    }
+
+    #[test]
+    fn countdown_blocks_even_whitelisted_chat() {
+        let mut fixture = fixture();
+        fixture.start_match();
+        fixture.packet(A, 4, MessageType::ChatRequest, Vec::new());
+        assert_eq!(fixture.sim.sessions[&A].ack, 4);
+        assert!(fixture.packets.get_mut(&A).unwrap().try_recv().is_err());
+        fixture.sim.tick = 300;
+        fixture.packet(A, 5, MessageType::ChatRequest, Vec::new());
+        let packet = fixture.next_kind(A, MessageType::ChatMessage);
+        let body: Value = serde_json::from_slice(&packet.payload).unwrap();
+        assert_eq!(body["channel"], "system");
+    }
+
+    #[test]
+    fn before_expires_an_offer_when_the_inviter_is_busy() {
+        let mut fixture = fixture();
+        fixture.request(A, 1, 1, RIVAL);
+        let notice = fixture.next_arena(A);
+        assert_eq!(notice["type"], "notice");
+        let invite = fixture.next_arena(B);
+        let offer = invite["id"].as_i64().unwrap();
+        fixture.sim.sessions.get_mut(&A).unwrap().transferring = true;
+        fixture.run(Event::Arena(ArenaEvent::Before { tick: 1 }));
+        assert!(fixture.sim.arena.offers.is_empty());
+        let expired = fixture.next_arena(B);
+        assert_eq!(expired["type"], "expired");
+        assert_eq!(expired["id"], offer);
+        let notice = fixture.next_arena(A);
+        assert_eq!(notice["type"], "notice");
+        assert_eq!(notice["text"], "Challenge expired.");
+    }
+}

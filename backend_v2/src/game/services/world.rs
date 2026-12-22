@@ -100,8 +100,7 @@ impl World {
         Self::new(maps, maps_dir.to_path_buf())
     }
 
-    #[allow(dead_code)] // Wired when arena events are ported.
-    pub(crate) fn enter_court(&mut self, id: i64, side: i32) -> anyhow::Result<()> {
+    pub(crate) fn ensure_arena(&mut self) -> anyhow::Result<()> {
         if !self.maps.contains_key("arena") {
             let path = self.maps_dir.join("arena.nav");
             let map = NavigationMap::load(&path)
@@ -110,6 +109,11 @@ impl World {
                 .insert("arena".to_string(), MovementPlanner::new(&map));
             self.maps.insert("arena".to_string(), map);
         }
+        Ok(())
+    }
+
+    pub(crate) fn enter_court(&mut self, id: i64, side: i32) -> anyhow::Result<()> {
+        self.ensure_arena()?;
         let grid = self.maps.get("arena").expect("arena loaded above");
         let cell = grid.nearest(Point::new(side * 250, side * 20_250, 0), 750, 500);
         if cell < 0 {
@@ -444,12 +448,10 @@ impl World {
         mut metres: f64,
         heading: (i32, i32),
     ) -> bool {
-        let Some((region, start)) = self.player(id).map(|player| {
-            (
-                player.region.clone(),
-                player.movement.position(),
-            )
-        }) else {
+        let Some((region, start)) = self
+            .player(id)
+            .map(|player| (player.region.clone(), player.movement.position()))
+        else {
             return false;
         };
         let mut dx = f64::from(heading.0);

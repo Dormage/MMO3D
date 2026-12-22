@@ -19,7 +19,7 @@ pub(super) fn handle(
     let Some(actor_ref) = sim.combat.actor(actor).cloned() else {
         return Ok(Vec::new());
     };
-    if actor_ref.dead || actor_ref.hp <= 0 {
+    if actor_ref.dead || actor_ref.hp <= 0 || actor_ref.frozen {
         return Ok(Vec::new());
     }
     if actor_ref.target != Some(target) {

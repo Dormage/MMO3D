@@ -647,7 +647,14 @@ pub fn inspectable(sim: &Sim, actor: i64, target: i64) -> bool {
     {
         return false;
     }
-    if actor_ref.region.is_some()
+    if actor_ref.spectating || target_ref.spectating {
+        return false;
+    }
+    if actor_ref.arena_match.is_some() || target_ref.arena_match.is_some() {
+        if actor_ref.arena_match != target_ref.arena_match {
+            return false;
+        }
+    } else if actor_ref.region.is_some()
         && target_ref.region.is_some()
         && actor_ref.region != target_ref.region
     {
@@ -672,7 +679,14 @@ pub fn target_in_range(sim: &Sim, actor: i64, target: i64, range: f64) -> bool {
     {
         return false;
     }
-    if actor_ref.region.is_some()
+    if actor_ref.spectating || target_ref.spectating {
+        return false;
+    }
+    if actor_ref.arena_match.is_some() || target_ref.arena_match.is_some() {
+        if actor_ref.arena_match != target_ref.arena_match {
+            return false;
+        }
+    } else if actor_ref.region.is_some()
         && target_ref.region.is_some()
         && actor_ref.region != target_ref.region
     {

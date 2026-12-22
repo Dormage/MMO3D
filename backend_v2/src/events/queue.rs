@@ -42,6 +42,7 @@ impl Default for EventQueue {
 fn priority(event: &Event) -> u8 {
     match event {
         Event::Social(crate::events::SocialEvent::Tick { .. }) => 1,
+        Event::Arena(crate::events::ArenaEvent::Before { .. }) => 2,
         Event::Combat(crate::events::CombatEvent::RaidTick {}) => 3,
         Event::Combat(crate::events::CombatEvent::MonsterPopulationDue { .. }) => 4,
         Event::Combat(crate::events::CombatEvent::MonsterDecideDue { .. }) => 5,
@@ -54,6 +55,7 @@ fn priority(event: &Event) -> u8 {
         Event::Combat(crate::events::CombatEvent::MonsterThinkDue { .. }) => 50,
         Event::Combat(crate::events::CombatEvent::MonsterActionResolved { .. }) => 50,
         Event::Combat(crate::events::CombatEvent::MonsterRegenDue { .. }) => 60,
+        Event::Arena(crate::events::ArenaEvent::After { .. }) => 70,
         _ => 20,
     }
 }

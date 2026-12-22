@@ -11,6 +11,9 @@ pub(super) fn handle(
     instance: u64,
     reason: EffectRemoval,
 ) -> Result<Vec<Event>> {
+    if sim.combat.actor(target).is_some_and(|actor| actor.frozen) {
+        return Ok(Vec::new());
+    }
     let catalog = sim.catalogs.combat.clone();
     Ok(effects::remove(
         &mut sim.combat,

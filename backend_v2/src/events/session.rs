@@ -118,6 +118,12 @@ event_enum! {
             sequence: u16,
             payload: Vec<u8>,
         },
+        /// A ranked arena operation. The payload is validated by the handler.
+        ArenaRequested = "arena_requested" {
+            conn: ConnId,
+            sequence: u16,
+            payload: Vec<u8>,
+        },
         /// A teleport byte was present only when the request had two bytes.
         TeleportRequested = "teleport_requested" {
             conn: ConnId,

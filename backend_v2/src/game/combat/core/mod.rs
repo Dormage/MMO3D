@@ -4,6 +4,7 @@
 //! This module owns order, timing, geometry, and the shared damage pipeline.
 
 pub mod actions;
+pub mod cleanup;
 pub mod context;
 pub mod damage;
 pub mod effects;

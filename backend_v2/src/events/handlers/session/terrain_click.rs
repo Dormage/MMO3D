@@ -25,7 +25,7 @@ pub(super) fn handle(
         return Ok(Vec::new());
     }
     let tick = sim.tick as i64;
-    let region = session_region(sim, conn);
+    let region = navigation_region(sim, id, conn);
     let cell = sim
         .world
         .map(&region)
@@ -38,12 +38,8 @@ pub(super) fn handle(
     } else {
         None
     };
-    let events = destination.and_then(|destination| super::super::movement::manual_move(
-        sim,
-        id,
-        destination,
-        tick,
-    ));
+    let events = destination
+        .and_then(|destination| super::super::movement::manual_move(sim, id, destination, tick));
     let rejected = events.is_none();
     if rejected
         && sim
@@ -82,9 +78,14 @@ pub(super) fn handle(
     Ok(events.unwrap_or_default())
 }
 
-fn session_region(sim: &Sim, conn: ConnId) -> String {
-    sim.sessions
-        .get(&conn)
-        .map(|session| session.region.clone())
+fn navigation_region(sim: &Sim, id: i64, conn: ConnId) -> String {
+    sim.combat
+        .actor(id)
+        .and_then(|actor| actor.region.clone())
+        .or_else(|| {
+            sim.sessions
+                .get(&conn)
+                .map(|session| session.region.clone())
+        })
         .unwrap_or_default()
 }

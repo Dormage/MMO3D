@@ -1,5 +1,6 @@
 use crate::events::abilities::AbilityEvent;
 use crate::events::admin::AdminEvent;
+use crate::events::arena::ArenaEvent;
 use crate::events::combat::CombatEvent;
 use crate::events::connection::ConnectionEvent;
 use crate::events::gathering::GatheringEvent;
@@ -49,6 +50,7 @@ impl Phase {
 pub enum Event {
     Ability(AbilityEvent),
     Admin(AdminEvent),
+    Arena(ArenaEvent),
     Combat(CombatEvent),
     Connection(ConnectionEvent),
     Gathering(GatheringEvent),
@@ -73,6 +75,7 @@ impl Event {
         match self {
             Event::Ability(event) => event.name(),
             Event::Admin(event) => event.name(),
+            Event::Arena(event) => event.name(),
             Event::Combat(event) => event.name(),
             Event::Connection(event) => event.name(),
             Event::Gathering(event) => event.name(),

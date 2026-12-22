@@ -3,6 +3,8 @@
 
 use std::collections::HashSet;
 
+use crate::game::combat::state::actor::Combatant;
+use crate::game::models::movement::Location;
 use crate::ids::ConnId;
 
 pub const DEFAULT_CHANNELS: [&str; 5] = ["local", "world", "trade", "whisper", "party"];
@@ -31,6 +33,15 @@ pub struct Session {
     pub npc_packet: String,
     /// Tick before which auction history requests are ignored.
     pub next_history: u64,
+    /// Arena match currently occupying this session. The region is the match
+    /// key while this is set.
+    pub match_id: Option<i64>,
+    pub viewing: bool,
+    /// Home location saved before entering the arena court.
+    pub home: Option<Location>,
+    pub home_region: Option<String>,
+    /// Permanent combat actor saved while the arena temporary actor is live.
+    pub arena_original: Option<Box<Combatant>>,
 }
 
 impl Session {
@@ -66,6 +77,11 @@ impl Session {
             bag_rev: -1,
             npc_packet: String::new(),
             next_history: 0,
+            match_id: None,
+            viewing: false,
+            home: None,
+            home_region: None,
+            arena_original: None,
         }
     }
 

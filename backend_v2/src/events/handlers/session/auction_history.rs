@@ -48,7 +48,9 @@ pub(super) fn handle(
     let Some(query) = parse_query(&text) else {
         return Ok(Vec::new());
     };
-    if !sim.world.near_service(id, 104) || active_combat(sim, id) {
+    if !sim.world.near_service(id, 104)
+        || crate::game::services::combat::active_combat(sim, id)
+    {
         return Ok(Vec::new());
     }
     if sim
@@ -115,17 +117,6 @@ fn query_int(value: Option<&Value>) -> Option<i32> {
         Some(Value::String(text)) => text.parse().ok(),
         Some(_) => None,
     }
-}
-
-fn active_combat(sim: &Sim, id: i64) -> bool {
-    sim.combat.actor(id).map_or_else(
-        || {
-            sim.heroes
-                .get(&id)
-                .is_some_and(|hero| hero.combat(sim.tick as i64) == 2)
-        },
-        |actor| sim.tick < actor.engaged_until && actor.aggressive,
-    )
 }
 
 #[cfg(test)]

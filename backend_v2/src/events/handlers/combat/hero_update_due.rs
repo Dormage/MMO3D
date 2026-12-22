@@ -23,6 +23,9 @@ pub(super) fn handle(sim: &mut Sim, id: i64) -> Result<Vec<Event>> {
     if !actor.is_hero() {
         return Ok(Vec::new());
     }
+    if actor.frozen {
+        return Ok(vec![update_due(id, sim.tick + UPDATE)]);
+    }
     let now = sim.tick;
 
     // Java `turn` and `down` leave target, effects, and timers in place on

@@ -1,10 +1,7 @@
 use anyhow::Result;
-use std::collections::BTreeMap;
 
 use crate::events::event::{Event, Phase};
 use crate::events::{CombatEvent, MovementEvent};
-use crate::game::combat::core::effects;
-use crate::game::combat::state::effect::{EffectApply, EffectRemoval};
 use crate::game::combat::state::hero as bridge;
 use crate::sim::state::Sim;
 
@@ -81,7 +78,7 @@ pub(super) fn handle(sim: &mut Sim, id: i64) -> Result<Vec<Event>> {
     }
     sim.combat.insert_actor(actor);
 
-    let mut events = sync_carriers(sim, id);
+    let mut events = crate::game::services::combat::sync_carriers(sim, id);
     if let Some(actor) = sim.combat.actor_mut(id) {
         if actor.dead || actor.hp <= 0 {
             actor.hp = 0;
@@ -103,76 +100,4 @@ pub(super) fn handle(sim: &mut Sim, id: i64) -> Result<Vec<Event>> {
         });
     }
     Ok(events)
-}
-
-/// Add and remove carrier effects to match the hero's worn gear. The gear
-/// catalog maps each item tier to its passive effect ids.
-pub(super) fn sync_carriers(sim: &mut Sim, id: i64) -> Vec<Event> {
-    let catalog = sim.catalogs.combat.clone();
-    let desired = sim
-        .heroes
-        .get(&id)
-        .map(|hero| bridge::passives(hero, &sim.catalogs.items))
-        .unwrap_or_default();
-    let mut events = Vec::new();
-    let existing: Vec<(u64, String, i32)> = sim
-        .combat
-        .actor(id)
-        .map(|actor| {
-            actor
-                .effects
-                .entries()
-                .iter()
-                .filter(|effect| {
-                    catalog
-                        .effect(&effect.effect_id)
-                        .is_some_and(|definition| definition.carrier)
-                })
-                .map(|effect| (effect.id, effect.effect_id.clone(), effect.tier))
-                .collect()
-        })
-        .unwrap_or_default();
-    for (instance, key, tier) in existing {
-        let keep = desired.get(&key).is_some_and(|wanted| *wanted == tier);
-        if !keep {
-            events.extend(effects::remove(
-                &mut sim.combat,
-                &catalog,
-                id,
-                instance,
-                EffectRemoval::Unequipped,
-            ));
-        }
-    }
-    let present: BTreeMap<String, i32> = sim
-        .combat
-        .actor(id)
-        .map(|actor| {
-            actor
-                .effects
-                .entries()
-                .iter()
-                .filter(|effect| {
-                    catalog
-                        .effect(&effect.effect_id)
-                        .is_some_and(|definition| definition.carrier)
-                })
-                .map(|effect| (effect.effect_id.clone(), effect.tier))
-                .collect()
-        })
-        .unwrap_or_default();
-    for (key, tier) in desired {
-        if present.get(&key).is_some_and(|current| *current == tier) {
-            continue;
-        }
-        let Some(definition) = catalog.effect(&key) else {
-            eprintln!("[combat] hero {id} has missing passive {key}");
-            continue;
-        };
-        let apply = EffectApply::from_definition(definition, id, id, tier, 1, 0, 0);
-        if let Some(applied) = effects::apply(&mut sim.combat, &catalog, sim.tick, apply) {
-            events.extend(applied.events);
-        }
-    }
-    events
 }

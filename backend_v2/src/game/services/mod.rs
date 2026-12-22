@@ -1,6 +1,8 @@
 //! Stateful game services and loaders used by event handlers.
 
+pub mod arena;
 pub mod battle;
+pub mod combat;
 
 pub mod bootstrap;
 pub mod gathering;

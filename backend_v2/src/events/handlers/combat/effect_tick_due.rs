@@ -9,6 +9,7 @@ pub(super) fn handle(sim: &mut Sim, target: i64, instance: u64) -> Result<Vec<Ev
     let due = sim
         .combat
         .actor(target)
+        .filter(|actor| !actor.frozen)
         .and_then(|actor| actor.effects.get(instance))
         .is_some_and(|effect| effect.next_tick != 0 && effect.next_tick <= sim.tick);
     if !due {

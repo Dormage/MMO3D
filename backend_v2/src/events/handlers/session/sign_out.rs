@@ -6,8 +6,8 @@ use crate::sim::state::Sim;
 
 pub(super) fn handle(sim: &mut Sim, conn: ConnId) -> Result<Vec<Event>> {
     let mut events = Vec::new();
-    if let Some(session) = sim.sessions.remove(&conn) {
-        crate::game::services::session::retire(sim, &session);
+    if let Some(mut session) = sim.sessions.remove(&conn) {
+        crate::game::services::session::retire(sim, &mut session);
         events.push(Event::Combat(CombatEvent::LeaveBattleRequested {
             actor: session.character_id,
         }));

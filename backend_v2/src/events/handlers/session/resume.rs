@@ -55,5 +55,6 @@ pub(super) fn handle(
     sim.sessions.insert(conn, session);
     sim.connections.remove(&old_key);
     sim.disconnect(old_key);
+    crate::game::services::arena::sync_conn(sim, conn);
     Ok(Vec::new())
 }

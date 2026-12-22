@@ -1,0 +1,125 @@
+//! Combat cleanup shared by event handlers and arena transitions.
+
+use crate::events::{DuelOutcome, Event, MovementEvent, presentation};
+use crate::game::combat::core::{actions, effects};
+use crate::game::models::movement::MovementOwner;
+use crate::game::services::gathering;
+use crate::sim::state::Sim;
+
+/// Java `Battle.cancel`: drop the cast, pending skill, target, and inspection,
+/// and stop automatic pursuit. The actor stays committed to a manual move.
+pub fn cancel(sim: &mut Sim, actor: i64) -> Vec<Event> {
+    if sim.combat.actor(actor).is_none() {
+        return Vec::new();
+    }
+    let owner = sim.world.snapshot(actor).map(|snapshot| snapshot.owner);
+    let cancel_key = sim
+        .combat
+        .actor(actor)
+        .and_then(actions::cast_action)
+        .map(|action| action.ability_key.clone());
+    let mut events = Vec::new();
+    if let Some(key) = cancel_key {
+        presentation::push(sim, Some(actor), "cancel", actor, 0, &key, 0);
+    }
+    gathering::release_work(sim, actor);
+    if let Some(actor_ref) = sim.combat.actor_mut(actor) {
+        actor_ref.action = None;
+        actor_ref.suspended_action = None;
+        actor_ref.pending_skill = None;
+        actor_ref.inspected = None;
+        if actor_ref.target.take().is_some() {
+            actor_ref.target_generation = actor_ref.target_generation.saturating_add(1);
+        }
+    }
+    if owner == Some(MovementOwner::CombatChase) {
+        events.push(Event::Movement(MovementEvent::StopRequested {
+            id: actor,
+            tick: sim.tick as i64,
+        }));
+    }
+    events
+}
+
+/// Java `Battle.endDuel`: end the duel for both sides, clear their combat
+/// effects, and restore the duel fields. A defeat also heals both sides and
+/// resets their cooldowns, matching the legacy duel victory rule.
+pub fn end_duel(sim: &mut Sim, actor: i64, outcome: DuelOutcome) -> Vec<Event> {
+    let Some(actor_ref) = sim.combat.actor(actor) else {
+        return Vec::new();
+    };
+    let Some(opponent) = actor_ref.opponent else {
+        return Vec::new();
+    };
+    let mut players = vec![actor];
+    if sim.combat.actor(opponent).is_some() {
+        players.push(opponent);
+    }
+    let mut events = Vec::new();
+    for player in &players {
+        let active = sim
+            .combat
+            .actor(*player)
+            .is_some_and(|actor| actor.duel_start.is_some());
+        if active {
+            events.extend(cancel(sim, *player));
+            if let Some(actor_ref) = sim.combat.actor_mut(*player) {
+                actor_ref.engaged_until = 0;
+                actor_ref.foes.clear();
+            }
+            let catalog = sim.catalogs.combat.clone();
+            effects::clear_effects(&mut sim.combat, &catalog, *player);
+            if outcome == DuelOutcome::Defeat {
+                // Java calls world.stop directly inside the active duel branch.
+                sim.world.stop(*player, sim.tick as i64);
+                if let Some(actor_ref) = sim.combat.actor_mut(*player) {
+                    actor_ref.dead = false;
+                    actor_ref.hp = actor_ref.max_hp();
+                    actor_ref.cooldowns.clear();
+                    actor_ref.item_cooldowns.clear();
+                    actor_ref.gcd_until = 0;
+                    actor_ref.next_attack = 0;
+                }
+            }
+        }
+        if let Some(actor_ref) = sim.combat.actor_mut(*player) {
+            actor_ref.invited = false;
+            actor_ref.opponent = None;
+            actor_ref.duel_start = None;
+        }
+    }
+    let opponent_present = sim.combat.actor(opponent).is_some();
+    if let Some(actor_ref) = sim.combat.actor_mut(actor) {
+        actor_ref.message = match outcome {
+            DuelOutcome::Defeat => "Duel lost",
+            DuelOutcome::InvitationExpired if opponent_present => "Duel invitation expired",
+            _ => "Duel ended",
+        }
+        .to_string();
+    }
+    if let Some(actor_ref) = sim.combat.actor_mut(opponent) {
+        actor_ref.message = match outcome {
+            DuelOutcome::Defeat => "Duel won",
+            DuelOutcome::Declined => "Duel invitation declined",
+            DuelOutcome::Unavailable => "Duel unavailable",
+            DuelOutcome::InvitationExpired => "Duel invitation expired",
+            DuelOutcome::Ended => "Duel ended",
+        }
+        .to_string();
+    }
+    events
+}
+
+/// Java `MovementDispatcher.leaveBattle`: end the duel, cancel the cast, and
+/// clear non-carrier effects. The caller owns removing the actor from its
+/// battle roster.
+pub fn leave_battle(sim: &mut Sim, actor: i64) -> Vec<Event> {
+    if sim.combat.actor(actor).is_none() {
+        return Vec::new();
+    }
+    let mut events = end_duel(sim, actor, DuelOutcome::Ended);
+    events.extend(cancel(sim, actor));
+    let catalog = sim.catalogs.combat.clone();
+    effects::clear_effects(&mut sim.combat, &catalog, actor);
+    events
+}

@@ -41,6 +41,15 @@ pub struct Combatant {
     /// Region, home, and leash belong to spawned monsters. Heroes move through
     /// the world service instead.
     pub region: Option<String>,
+    /// Arena match this actor belongs to. The region stays `"arena"` for map
+    /// navigation and presentation, while this id isolates matches.
+    pub arena_match: Option<i64>,
+    /// True for arena spectators. They have a world actor for frames but do
+    /// not enter the match battle roster.
+    pub spectating: bool,
+    /// True while an arena match is settled. Turns, damage, and effect timers
+    /// leave the final pose intact until both sides restore.
+    pub frozen: bool,
     pub home: Option<Point>,
     pub leash: f64,
     pub wander: f64,
@@ -113,6 +122,9 @@ impl Combatant {
             target_generation: 0,
             aggro_radius: 0.0,
             region: None,
+            arena_match: None,
+            spectating: false,
+            frozen: false,
             home: None,
             leash: 0.0,
             wander: 0.0,
@@ -191,6 +203,9 @@ impl Combatant {
             target_generation: 0,
             aggro_radius: 0.0,
             region: None,
+            arena_match: None,
+            spectating: false,
+            frozen: false,
             home: None,
             leash: 0.0,
             wander: 0.0,

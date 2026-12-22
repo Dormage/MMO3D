@@ -2,8 +2,11 @@
 
 use anyhow::{Context, Result};
 
+use crate::events::handlers::inventory::common as inventory_common;
+use crate::events::session::ClientReply;
 use crate::game::models::inventory::Bag;
 use crate::game::models::session::Session;
+use crate::game::services::inventory as inventory_service;
 use crate::ids::ConnId;
 use crate::protocol::{MessageType, Packet, Writer};
 use crate::sim::state::{ConnectionState, Sim};
@@ -138,8 +141,50 @@ pub(super) fn zone(sim: &Sim, session: &Session) -> Result<()> {
     Ok(())
 }
 
-/// Send a `ZONE_UPDATE` failure. The first byte is zero; the following string
-/// is the user-visible error.
+/// Send a fresh inventory snapshot, update the cache, and refresh ground drops.
+pub(crate) fn send_inventory(sim: &Sim, session: &mut Session, message: &str) {
+    if session.expires == 0 {
+        inventory_common::send_snapshot(
+            sim,
+            session.character_id,
+            ClientReply {
+                conn: session.conn,
+                sequence: session.ack,
+            },
+            message,
+        );
+    }
+    session.bag_rev = sim
+        .inventories
+        .get(&session.character_id)
+        .map(|inventory| inventory.revision())
+        .unwrap_or(-1);
+    ground(sim, session, true);
+}
+
+/// Send the nearby ground-drop ids when they changed, or when forced.
+pub(crate) fn ground(sim: &Sim, session: &mut Session, force: bool) {
+    let Some(inventory) = sim.inventories.get(&session.character_id) else {
+        return;
+    };
+    let ids = inventory_service::nearby(sim, session.character_id, &inventory.bag.drops);
+    if !force && ids == session.nearby {
+        return;
+    }
+    session.nearby = ids.clone();
+    if session.expires != 0 {
+        return;
+    }
+    let body = serde_json::to_string(&ids).unwrap_or_else(|_| "[]".to_string());
+    send(
+        sim,
+        session.conn,
+        session.ack,
+        MessageType::GroundUpdate,
+        body.into_bytes(),
+    );
+}
+
 /// Broadcast one hero's worn gear and look, matching Java `appearance`.
 pub(crate) fn appearance(sim: &Sim, viewer: ConnId, sequence: u16, subject: &Session) {
     let slots = sim

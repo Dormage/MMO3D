@@ -2,9 +2,7 @@ use std::collections::HashMap;
 
 use anyhow::Result;
 
-use crate::events::handlers::inventory::common as inventory_common;
 use crate::events::handlers::session::common as session_common;
-use crate::events::session::ClientReply;
 use crate::events::{Event, InventoryEvent, MovementEvent};
 use crate::game::models::session::Session;
 use crate::game::services::inventory as inventory_service;
@@ -26,6 +24,9 @@ pub(super) fn handle(sim: &mut Sim, tick: u64, moving: Vec<i64>) -> Result<Vec<E
     let frame_events: HashMap<String, Vec<serde_json::Value>> = sim.frame_events.drain().collect();
     let mut regions: HashMap<String, Vec<Snapshot>> = HashMap::new();
     for session in sim.sessions.values() {
+        if session.viewing {
+            continue;
+        }
         if let Some(snapshot) = sim.world.snapshot(session.character_id) {
             regions
                 .entry(session.region.clone())
@@ -43,7 +44,12 @@ pub(super) fn handle(sim: &mut Sim, tick: u64, moving: Vec<i64>) -> Result<Vec<E
             sim.sessions.insert(key, session);
             continue;
         }
-        let peers = regions.get(&session.region).cloned().unwrap_or_default();
+        let mut peers = regions.get(&session.region).cloned().unwrap_or_default();
+        if session.viewing
+            && let Some(snapshot) = sim.world.snapshot(session.character_id)
+        {
+            peers.push(snapshot);
+        }
         let mut data = Writer::with_capacity(15 + peers.len() * 17);
         data.write_u64(tick);
         data.write_i32(session.character_id as i32);
@@ -88,8 +94,7 @@ pub(super) fn handle(sim: &mut Sim, tick: u64, moving: Vec<i64>) -> Result<Vec<E
             );
             session.npc_packet = packet;
         }
-        if (tick.is_multiple_of(10) || session.initial)
-            && sim.monsters.has_region(&session.region)
+        if (tick.is_multiple_of(10) || session.initial) && sim.monsters.has_region(&session.region)
         {
             let payload = monster_snapshot(sim, &session.region, tick);
             session_common::send(
@@ -132,33 +137,36 @@ pub(super) fn handle(sim: &mut Sim, tick: u64, moving: Vec<i64>) -> Result<Vec<E
                     offset = end;
                 }
             }
-            let loot = sim
-                .heroes
-                .get_mut(&session.character_id)
-                .map(|hero| std::mem::replace(&mut hero.loot, false))
-                .unwrap_or(false);
-            if loot {
-                send_inventory(sim, &mut session, "");
+            if session.match_id.is_none() {
+                let loot = sim
+                    .heroes
+                    .get_mut(&session.character_id)
+                    .map(|hero| std::mem::replace(&mut hero.loot, false))
+                    .unwrap_or(false);
+                if loot {
+                    session_common::send_inventory(sim, &mut session, "");
+                }
             }
         }
         if session.initial {
             session.initial = false;
             session_common::appearance(sim, session.conn, session.ack, &session);
-            send_inventory(sim, &mut session, "");
+            if session.match_id.is_none() {
+                session_common::send_inventory(sim, &mut session, "");
+            }
             let peers: Vec<Session> = sim
                 .sessions
                 .values()
                 .filter(|peer| {
-                    peer.conn != session.conn
-                        && peer.region == session.region
-                        && peer.expires == 0
-                        && !peer.transferring
+                    peer.conn != session.conn && peer.region == session.region && !peer.viewing
                 })
                 .cloned()
                 .collect();
             for peer in peers {
                 session_common::appearance(sim, session.conn, session.ack, &peer);
-                session_common::appearance(sim, peer.conn, peer.ack, &session);
+                if !session.viewing && peer.expires == 0 {
+                    session_common::appearance(sim, peer.conn, peer.ack, &session);
+                }
             }
         } else if tick.is_multiple_of(15) {
             let id = session.character_id;
@@ -172,14 +180,14 @@ pub(super) fn handle(sim: &mut Sim, tick: u64, moving: Vec<i64>) -> Result<Vec<E
             if expired {
                 match inventory_service::expire(sim, id) {
                     Ok(true) => {
-                        send_inventory(sim, &mut session, "");
+                        session_common::send_inventory(sim, &mut session, "");
                         follow_ups.push(Event::Inventory(InventoryEvent::Changed { id }));
                     }
-                    Ok(false) => ground(sim, &mut session, false),
+                    Ok(false) => session_common::ground(sim, &mut session, false),
                     Err(error) => eprintln!("[session] expiring drops for character {id}: {error}"),
                 }
             } else {
-                ground(sim, &mut session, false);
+                session_common::ground(sim, &mut session, false);
             }
         }
         let revision = sim
@@ -188,7 +196,7 @@ pub(super) fn handle(sim: &mut Sim, tick: u64, moving: Vec<i64>) -> Result<Vec<E
             .map(|inventory| inventory.revision())
             .unwrap_or(-1);
         if session.bag_rev != revision {
-            send_inventory(sim, &mut session, "");
+            session_common::send_inventory(sim, &mut session, "");
         }
         if let Some(stamp) = quest_service::stamp(sim, session.character_id)
             && session.quest_stamp != stamp
@@ -220,44 +228,6 @@ fn advances(moving: Vec<i64>, tick: u64) -> Vec<Event> {
         })
         .collect()
 }
-
-fn send_inventory(sim: &Sim, session: &mut Session, message: &str) {
-    inventory_common::send_snapshot(
-        sim,
-        session.character_id,
-        ClientReply {
-            conn: session.conn,
-            sequence: session.ack,
-        },
-        message,
-    );
-    session.bag_rev = sim
-        .inventories
-        .get(&session.character_id)
-        .map(|inventory| inventory.revision())
-        .unwrap_or(-1);
-    ground(sim, session, true);
-}
-
-fn ground(sim: &Sim, session: &mut Session, force: bool) {
-    let Some(inventory) = sim.inventories.get(&session.character_id) else {
-        return;
-    };
-    let ids = inventory_service::nearby(sim, session.character_id, &inventory.bag.drops);
-    if !force && ids == session.nearby {
-        return;
-    }
-    session.nearby = ids.clone();
-    let body = serde_json::to_string(&ids).unwrap_or_else(|_| "[]".to_string());
-    session_common::send(
-        sim,
-        session.conn,
-        session.ack,
-        MessageType::GroundUpdate,
-        body.into_bytes(),
-    );
-}
-
 
 fn monster_snapshot(sim: &Sim, region: &str, tick: u64) -> Vec<u8> {
     let mut picked = Vec::new();

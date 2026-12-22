@@ -14,7 +14,7 @@ pub(super) fn handle(sim: &mut Sim, actor: i64, killer: Option<i64>) -> Result<V
     let Some(dead) = sim.combat.actor(actor).cloned() else {
         return Ok(Vec::new());
     };
-    if dead.dead {
+    if dead.dead || dead.frozen {
         return Ok(Vec::new());
     }
     if dead.is_hero() {

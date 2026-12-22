@@ -7,6 +7,14 @@ use crate::game::combat::state::effect::{ApplyOutcome, EffectApply};
 use crate::sim::state::Sim;
 
 pub(super) fn handle(sim: &mut Sim, apply: EffectApply) -> Result<Vec<Event>> {
+    if sim.combat.actor(apply.target).is_none_or(|actor| actor.frozen)
+        || sim
+            .combat
+            .actor(apply.source)
+            .is_some_and(|actor| actor.frozen)
+    {
+        return Ok(Vec::new());
+    }
     let catalog = sim.catalogs.combat.clone();
     let target = apply.target;
     let effect_id = apply.effect_id.clone();

@@ -17,11 +17,22 @@ use crate::sim::state::Sim;
 
 pub fn build(sim: &mut Sim, region: &str, viewer: i64, events: Vec<Value>) -> Frame {
     let now = sim.tick as i64;
+    let combat_region = if region.starts_with("arena-") {
+        "arena"
+    } else {
+        region
+    };
+    let viewer_match = sim.combat.actor(viewer).and_then(|actor| actor.arena_match);
     let mut heroes: BTreeMap<i64, Status> = BTreeMap::new();
     let mut monsters: BTreeMap<i64, Status> = BTreeMap::new();
     for (id, actor) in sim.combat.actors.iter() {
-        if actor.region.as_deref() != Some(region) {
+        if actor.region.as_deref() != Some(combat_region) || actor.spectating {
             continue;
+        }
+        if viewer_match.is_some() || combat_region == "arena" {
+            if actor.arena_match != viewer_match {
+                continue;
+            }
         }
         if actor.is_hero() {
             let hostile = if *id == viewer {
@@ -36,7 +47,7 @@ pub fn build(sim: &mut Sim, region: &str, viewer: i64, events: Vec<Value>) -> Fr
                     max: actor.max_hp(),
                     target: wire_target(sim, actor.target),
                     name: Some(actor.name.clone()),
-                    effects: effect_views(sim, actor, viewer, region),
+                    effects: effect_views(sim, actor, viewer, combat_region),
                     cast: actions::cast_action(actor).map(|action| CastView {
                         slot: action.slot as usize,
                         key: action.ability_key.clone(),
@@ -101,7 +112,7 @@ pub fn build(sim: &mut Sim, region: &str, viewer: i64, events: Vec<Value>) -> Fr
                     max: actor.max_hp(),
                     target: actor.target.unwrap_or(0),
                     name: None,
-                    effects: effect_views(sim, actor, viewer, region),
+                    effects: effect_views(sim, actor, viewer, combat_region),
                     cast: None,
                     windup,
                     hostile: None,
@@ -115,7 +126,7 @@ pub fn build(sim: &mut Sim, region: &str, viewer: i64, events: Vec<Value>) -> Fr
     let Some(mut view) = sim.combat.actor(viewer).cloned() else {
         return Frame::empty();
     };
-    if region == "arena" && !heroes.contains_key(&viewer) {
+    if combat_region == "arena" && !heroes.contains_key(&viewer) {
         heroes.insert(
             viewer,
             Status {
@@ -135,7 +146,7 @@ pub fn build(sim: &mut Sim, region: &str, viewer: i64, events: Vec<Value>) -> Fr
     let opponent_name = view
         .opponent
         .and_then(|id| sim.combat.actor(id))
-        .filter(|actor| actor.is_hero() && actor.region.as_deref() == Some(region))
+        .filter(|actor| actor.is_hero() && actor.region.as_deref() == Some(combat_region))
         .map(|actor| actor.name.clone())
         .unwrap_or_default();
     let cooldowns = view
@@ -160,8 +171,8 @@ pub fn build(sim: &mut Sim, region: &str, viewer: i64, events: Vec<Value>) -> Fr
         .actor_mut(viewer)
         .map(|actor| std::mem::take(&mut actor.message))
         .unwrap_or_default();
-    let pvp = region == "graveyard" || region == "arena";
-    let resources = sim.gathering.snapshot_values(region);
+    let pvp = combat_region == "graveyard" || combat_region == "arena";
+    let resources = sim.gathering.snapshot_values(combat_region);
     Frame {
         tick: now,
         resources,

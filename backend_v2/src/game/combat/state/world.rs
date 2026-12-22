@@ -76,10 +76,22 @@ impl CombatWorld {
         let (Some(source), Some(target)) = (self.actor(source), self.actor(target)) else {
             return false;
         };
-        if source.id == target.id || source.hp <= 0 || target.hp <= 0 {
+        if source.id == target.id
+            || source.hp <= 0
+            || target.hp <= 0
+            || source.spectating
+            || target.spectating
+        {
             return false;
         }
-        if source.region.is_some() && target.region.is_some() && source.region != target.region {
+        if source.arena_match.is_some() || target.arena_match.is_some() {
+            if source.arena_match != target.arena_match {
+                return false;
+            }
+        } else if source.region.is_some()
+            && target.region.is_some()
+            && source.region != target.region
+        {
             return false;
         }
         if source.is_hero() != target.is_hero() {
@@ -93,7 +105,8 @@ impl CombatWorld {
                 && source.opponent == Some(target.id)
                 && target.opponent == Some(source.id);
         }
-        let open_pvp = matches!(source.region.as_deref(), Some("graveyard" | "arena"));
+        let open_pvp = source.region.as_deref() == Some("graveyard")
+            || (source.arena_match.is_some() && source.region.as_deref() == Some("arena"));
         open_pvp && (source.party.is_none() || source.party != target.party)
     }
 

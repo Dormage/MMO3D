@@ -1,6 +1,8 @@
 use anyhow::Result;
 
-use crate::events::{CombatEvent, Event, GatheringEvent, MovementEvent, Phase, SocialEvent};
+use crate::events::{
+    ArenaEvent, CombatEvent, Event, GatheringEvent, MovementEvent, Phase, SocialEvent,
+};
 use crate::game::services::session as session_service;
 use crate::sim::state::Sim;
 
@@ -18,9 +20,8 @@ pub(super) fn handle(sim: &mut Sim, tick: u64) -> Result<Vec<Event>> {
         })
         .collect();
     events.push(Event::Social(SocialEvent::Tick { tick: on_tick }));
-    events.push(Event::Movement(MovementEvent::Tick {
-        tick: tick as i64,
-    }));
+    events.push(Event::Arena(ArenaEvent::Before { tick: on_tick }));
+    events.push(Event::Movement(MovementEvent::Tick { tick: tick as i64 }));
     events.push(Event::Combat(CombatEvent::RaidTick {}));
     if on_tick % 5 == 0 {
         // The resource refill runs after population advance and before hero
@@ -36,5 +37,10 @@ pub(super) fn handle(sim: &mut Sim, tick: u64) -> Result<Vec<Event>> {
             events.push(Event::Combat(CombatEvent::MonsterPopulationDue { region }));
         }
     }
+    events.push(Event::Scheduled {
+        at: tick,
+        phase: Phase::Cleanup,
+        event: Box::new(Event::Arena(ArenaEvent::After { tick: on_tick })),
+    });
     Ok(events)
 }

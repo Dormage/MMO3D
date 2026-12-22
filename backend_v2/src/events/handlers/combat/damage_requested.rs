@@ -20,6 +20,14 @@ pub(super) fn handle(
     if sim.combat.actor(target).is_none_or(|actor| actor.hp <= 0) {
         return Ok(Vec::new());
     }
+    if sim.combat.actor(target).is_some_and(|actor| actor.frozen)
+        || sim
+            .combat
+            .actor(source)
+            .is_some_and(|actor| actor.frozen)
+    {
+        return Ok(Vec::new());
+    }
     let origin = spec.origin.clone();
     let hit = spec.hit;
     let total_hits = spec.total_hits;

@@ -6,8 +6,6 @@ use crate::game::combat::core::stats::Stat;
 use crate::game::combat::state::hero as bridge;
 use crate::sim::state::Sim;
 
-use super::hero_sync;
-
 /// Rebuild the hero's base stats, abilities, and item cooldowns after the
 /// inventory changed, then sync the carrier effects for the new gear.
 pub(super) fn handle(sim: &mut Sim, id: i64) -> Result<Vec<Event>> {
@@ -28,7 +26,7 @@ pub(super) fn handle(sim: &mut Sim, id: i64) -> Result<Vec<Event>> {
     actor.item_uids = item_uids;
     actor.item_cooldowns = item_cooldowns;
 
-    let mut events = hero_sync::sync_carriers(sim, id);
+    let mut events = crate::game::services::combat::sync_carriers(sim, id);
     let catalog = sim.catalogs.combat.clone();
     effects::rebuild_stats(&mut sim.combat, &catalog, id);
     if let Some(actor) = sim.combat.actor_mut(id) {

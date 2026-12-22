@@ -2,6 +2,7 @@
 
 pub mod abilities;
 pub mod admin;
+pub mod arena;
 pub mod combat;
 pub mod connection;
 pub mod engine;
@@ -22,6 +23,7 @@ pub mod tick;
 
 pub use abilities::{AbilityAction, AbilityEvent};
 pub use admin::{AdminEvent, AdminFailure, AdminReply};
+pub use arena::ArenaEvent;
 pub use combat::{CombatEvent, DuelOutcome};
 pub use connection::ConnectionEvent;
 pub use engine::Engine;

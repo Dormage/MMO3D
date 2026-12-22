@@ -59,7 +59,12 @@ fn incoming(kind: &str) -> bool {
 }
 
 fn actor_region(sim: &Sim, id: i64) -> Option<String> {
-    sim.combat.actor(id).and_then(|actor| actor.region.clone())
+    sim.combat
+        .actor(id)
+        .and_then(|actor| match actor.arena_match {
+            Some(match_id) => Some(format!("arena-{match_id}")),
+            None => actor.region.clone(),
+        })
 }
 
 /// Remove and return the queued events for one region.
