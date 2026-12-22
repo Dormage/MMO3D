@@ -25,6 +25,7 @@ pub(super) fn handle(
     let Some(actor) = common::begin(sim, conn, sequence) else {
         return Ok(Vec::new());
     };
+    common::mark_reply(sim, conn);
     let Some(actor_ref) = sim.combat.actor(actor.id).cloned() else {
         return Ok(Vec::new());
     };
@@ -49,6 +50,10 @@ pub(super) fn handle(
         }
     }
     if slot as usize >= crate::game::models::combat::SLOTS.len() {
+        set_rejected(sim, conn, true);
+        return Ok(Vec::new());
+    }
+    if sim.tick < actor_ref.duel_ready {
         set_rejected(sim, conn, true);
         return Ok(Vec::new());
     }

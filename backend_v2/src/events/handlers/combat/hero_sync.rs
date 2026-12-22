@@ -48,6 +48,7 @@ pub(super) fn handle(sim: &mut Sim, id: i64) -> Result<Vec<Event>> {
         actor.invited = old.invited;
         actor.expires = old.expires;
         actor.duel_start = old.duel_start;
+        actor.duel_ready = old.duel_ready;
         actor.revive_at = old.revive_at;
         actor.next_regen = old.next_regen;
         actor.next_stride = old.next_stride;
@@ -87,7 +88,11 @@ pub(super) fn handle(sim: &mut Sim, id: i64) -> Result<Vec<Event>> {
             actor.hp = actor.hp.clamp(1, actor.max_hp());
         }
     }
-    let speed = sim.combat.actor(id).map(|actor| actor.move_speed()).unwrap_or(100);
+    let speed = sim
+        .combat
+        .actor(id)
+        .map(|actor| actor.move_speed())
+        .unwrap_or(100);
     events.push(Event::Movement(MovementEvent::SpeedChanged {
         id,
         percent: speed,

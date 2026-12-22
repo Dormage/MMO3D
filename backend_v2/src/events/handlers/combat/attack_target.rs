@@ -16,6 +16,7 @@ pub(super) fn handle(
     let Some(actor) = common::begin(sim, conn, sequence) else {
         return Ok(Vec::new());
     };
+    common::mark_reply(sim, conn);
     if common::defeated(sim, actor.id) {
         return Ok(Vec::new());
     }

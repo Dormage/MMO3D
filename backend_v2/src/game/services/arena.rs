@@ -725,6 +725,7 @@ mod tests {
                 .expect("expected a response packet");
             match out {
                 Outbound::Packet(packet) => packet,
+                Outbound::Ping(_) => panic!("unexpected ping"),
                 Outbound::Close => panic!("unexpected close"),
             }
         }

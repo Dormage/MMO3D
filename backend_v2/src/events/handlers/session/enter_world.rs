@@ -34,6 +34,25 @@ pub(super) fn handle(
             return Ok(Vec::new());
         }
     };
+    let now = sim.tick;
+    if sim
+        .denied_entry
+        .get(&conn)
+        .is_some_and(|denied| now.saturating_sub(*denied) < 25)
+    {
+        sim.disconnect(conn);
+        return Ok(Vec::new());
+    }
+    if sim.sessions.len() >= 128 {
+        deny_error(
+            sim,
+            conn,
+            sequence,
+            account_id,
+            "Server full. Try again shortly.",
+        );
+        return Ok(Vec::new());
+    }
     let heroes = match sim.store.list(account_id) {
         Ok(heroes) => heroes,
         Err(error) => {
@@ -43,14 +62,23 @@ pub(super) fn handle(
         }
     };
     let Some(hero) = heroes.into_iter().find(|hero| hero.id == character_id) else {
-        roster_error(sim, conn, sequence, account_id);
+        deny_error(
+            sim,
+            conn,
+            sequence,
+            account_id,
+            "Character unavailable or already online.",
+        );
         return Ok(Vec::new());
     };
-    if sim.dirty_locations.contains_key(&hero.id)
-        || sim.dirty_combat.contains_key(&hero.id)
-        || sim.sessions.len() >= 128
-    {
-        roster_error(sim, conn, sequence, account_id);
+    if sim.dirty_locations.contains_key(&hero.id) || sim.dirty_combat.contains_key(&hero.id) {
+        deny_error(
+            sim,
+            conn,
+            sequence,
+            account_id,
+            "Character unavailable or already online.",
+        );
         return Ok(Vec::new());
     }
     let location = hero.location.map(|location| Location {
@@ -67,7 +95,13 @@ pub(super) fn handle(
         progress: location.progress,
     });
     if sim.world.restore(hero.id, &hero.region, location) != WorldResult::Spawned {
-        roster_error(sim, conn, sequence, account_id);
+        deny_error(
+            sim,
+            conn,
+            sequence,
+            account_id,
+            "Character unavailable or already online.",
+        );
         return Ok(Vec::new());
     }
     if let Err(message) = (|| -> Result<(), String> {
@@ -80,7 +114,7 @@ pub(super) fn handle(
         sim.world.despawn(hero.id);
         sim.inventories.remove(&hero.id);
         sim.quests.remove(&hero.id);
-        let _ = common::roster(sim, conn, sequence, account_id, "Could not load inventory.");
+        deny_error(sim, conn, sequence, account_id, "Could not load inventory.");
         return Ok(Vec::new());
     }
     let saved = match sim.store.combat(hero.id) {
@@ -93,14 +127,14 @@ pub(super) fn handle(
             sim.world.despawn(hero.id);
             sim.inventories.remove(&hero.id);
             sim.quests.remove(&hero.id);
-            let _ = common::roster(sim, conn, sequence, account_id, "Could not load inventory.");
+            deny_error(sim, conn, sequence, account_id, "Could not load inventory.");
             return Ok(Vec::new());
         }
     };
     let Some(inventory) = sim.inventories.get(&hero.id) else {
         sim.world.despawn(hero.id);
         sim.quests.remove(&hero.id);
-        let _ = common::roster(sim, conn, sequence, account_id, "Could not load inventory.");
+        deny_error(sim, conn, sequence, account_id, "Could not load inventory.");
         return Ok(Vec::new());
     };
     let mut combat_hero = CombatHero::new(hero.id, inventory, &sim.catalogs.items);
@@ -113,7 +147,7 @@ pub(super) fn handle(
         sim.world.despawn(hero.id);
         sim.inventories.remove(&hero.id);
         sim.quests.remove(&hero.id);
-        let _ = common::roster(sim, conn, sequence, account_id, "Could not load inventory.");
+        deny_error(sim, conn, sequence, account_id, "Could not load inventory.");
         return Ok(Vec::new());
     }
     sim.heroes.insert(hero.id, combat_hero);
@@ -128,6 +162,7 @@ pub(super) fn handle(
     );
     session.ack = sequence;
     session.saved_combat = saved;
+    sim.denied_entry.remove(&conn);
     sim.sessions.insert(conn, session);
     if let Some(info) = sim.connections.get_mut(&conn) {
         info.character_name = hero.name.clone();
@@ -172,14 +207,10 @@ pub(super) fn handle(
     Ok(queued)
 }
 
-fn roster_error(sim: &Sim, conn: ConnId, sequence: u16, account_id: i64) {
-    if let Err(error) = common::roster(
-        sim,
-        conn,
-        sequence,
-        account_id,
-        "Character unavailable or already online.",
-    ) {
+fn deny_error(sim: &mut Sim, conn: ConnId, sequence: u16, account_id: i64, message: &str) {
+    let now = sim.tick;
+    sim.denied_entry.insert(conn, now);
+    if let Err(error) = common::roster(sim, conn, sequence, account_id, message) {
         eprintln!("[session] roster for account {account_id}: {error:#}");
         sim.disconnect(conn);
     }

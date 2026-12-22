@@ -38,9 +38,7 @@ pub fn from_hero(
     actor.foes = hero
         .foes
         .iter()
-        .filter_map(|(foe, until)| {
-            (*foe != 0 && *until > 0).then_some((*foe, *until as u64))
-        })
+        .filter_map(|(foe, until)| (*foe != 0 && *until > 0).then_some((*foe, *until as u64)))
         .collect();
     actor.target = wire_target(hero.target);
     actor.inspected = wire_target(hero.inspected);
@@ -49,6 +47,7 @@ pub fn from_hero(
     actor.invited = hero.invited;
     actor.expires = non_negative(hero.expires);
     actor.duel_start = hero.duel_start;
+    actor.duel_ready = non_negative(hero.duel_ready);
     actor.revive_at = non_negative(hero.revive);
     actor.next_regen = non_negative(hero.rest);
     actor.next_stride = non_negative(hero.next_stride);
@@ -75,7 +74,10 @@ pub fn base_sheet(hero: &Hero, _items: &ItemCatalog) -> StatSheet {
     sheet.set_base(Stat::MaxHp, stat("max_hp", 500));
     sheet.set_base(Stat::BaseRegen, stat("base_regen", 1));
     sheet.set_base(Stat::CombatSpeed, 100 + stat("combat_speed_percent", 0));
-    sheet.set_base(Stat::CooldownReduction, stat("cooldown_reduction_percent", 0));
+    sheet.set_base(
+        Stat::CooldownReduction,
+        stat("cooldown_reduction_percent", 0),
+    );
     sheet.set_base(Stat::MoveSpeed, 100 + stat("move_speed_percent", 0));
     sheet.set_base(Stat::Lifesteal, stat("lifesteal", 0));
     let attack_percent = stat("attack_power_percent", 0);
@@ -146,7 +148,13 @@ pub fn passives(hero: &Hero, items: &ItemCatalog) -> BTreeMap<String, i32> {
 
 /// Copy live combat state back into the legacy row for saves and session
 /// gates that still read the old model.
-pub fn sync_to_hero(hero: &mut Hero, actor: &Combatant, world: &CombatWorld, _items: &ItemCatalog, _now: u64) {
+pub fn sync_to_hero(
+    hero: &mut Hero,
+    actor: &Combatant,
+    world: &CombatWorld,
+    _items: &ItemCatalog,
+    _now: u64,
+) {
     hero.unit.hp = actor.hp;
     hero.unit.original = actor.original_max_hp;
     hero.unit.max = actor.max_hp();
@@ -166,6 +174,7 @@ pub fn sync_to_hero(hero: &mut Hero, actor: &Combatant, world: &CombatWorld, _it
         .map(|(foe, until)| (*foe, *until as i64))
         .collect();
     hero.duel_start = actor.duel_start;
+    hero.duel_ready = actor.duel_ready as i64;
     hero.revive = actor.revive_at as i64;
     hero.rest = actor.next_regen as i64;
     hero.next_stride = actor.next_stride as i64;

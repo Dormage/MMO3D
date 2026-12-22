@@ -830,7 +830,8 @@ mod tests {
         let uuid = crate::ids::uuid_v4();
         item.instance_id = Some(uuid.clone());
         item.crafted_by = Some("tester".to_string());
-        let slot = crate::game::models::inventory::free(&next.slots, 28).unwrap();
+        let slot =
+            crate::game::models::inventory::free(&next.slots, crate::content::items::BAG).unwrap();
         next.slots.insert(slot.clone(), item.clone());
         inventory_service::commit(&mut sim, &mut inventory, next, "craft", None).unwrap();
         let a_rev = inventory_of(&sim, 1).revision();
@@ -916,7 +917,7 @@ mod tests {
         let (mut sim, mut a_rx, mut b_rx) = auction_fixture();
         {
             let (mut inventory, mut next) = inventory_service::copy(&mut sim, 1).unwrap();
-            for index in 0..28 {
+            for index in 0..crate::content::items::BAG {
                 let item = next.mint("wood_log", 1, 99, &sim.catalogs.items).unwrap();
                 next.slots.insert(index.to_string(), item);
             }

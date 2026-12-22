@@ -22,6 +22,21 @@ pub(super) fn handle(sim: &mut Sim, target: i64, instance: u64) -> Result<Vec<Ev
             })),
         }]);
     }
+    if sim
+        .combat
+        .actor(target)
+        .is_some_and(|actor| actor.is_hero() && sim.tick < actor.duel_ready)
+    {
+        return Ok(vec![Event::Scheduled {
+            at: super::common::next_battle_step(sim),
+            phase: Phase::Simulation,
+            event: Box::new(Event::Combat(CombatEvent::EffectExpireDue {
+                target,
+                instance,
+                monster: false,
+            })),
+        }]);
+    }
     let due = sim
         .combat
         .actor(target)

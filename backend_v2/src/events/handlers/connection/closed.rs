@@ -8,6 +8,7 @@ use crate::sim::state::Sim;
 pub(super) fn handle(sim: &mut Sim, conn: ConnId) -> Result<Vec<Event>> {
     sim.connections.remove(&conn);
     sim.pending_logins.remove(&conn);
+    sim.denied_entry.remove(&conn);
     let Some(session) = sim.sessions.get(&conn) else {
         return Ok(Vec::new());
     };

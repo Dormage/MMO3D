@@ -83,6 +83,7 @@ pub fn end_duel(sim: &mut Sim, actor: i64, outcome: DuelOutcome) -> Vec<Event> {
             actor_ref.invited = false;
             actor_ref.opponent = None;
             actor_ref.duel_start = None;
+            actor_ref.duel_ready = 0;
         }
     }
     let opponent_present = sim.combat.actor(opponent).is_some();

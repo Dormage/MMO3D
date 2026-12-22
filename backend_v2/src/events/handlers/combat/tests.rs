@@ -1846,8 +1846,9 @@ fn monster_chases_a_visible_target_through_the_event_loop() {
         .into_iter()
         .find(|point| sim.world.monster_route("town", home, *point).is_some())
         .unwrap();
-    sim.combat
-        .insert_actor(Combatant::new_hero(1, "Hero", Some(target)));
+    let mut hero = Combatant::new_hero(1, "Hero", Some(target));
+    hero.region = Some("town".to_string());
+    sim.combat.insert_actor(hero);
     let _ = run(
         &mut sim,
         Event::Combat(CombatEvent::MonsterSpawn {
@@ -1888,13 +1889,14 @@ fn monster_chases_a_visible_target_through_the_event_loop() {
 }
 
 #[test]
-fn monster_gives_up_when_the_target_leaves_its_leash() {
+fn monster_gives_up_when_the_target_leaves_twice_its_leash() {
     let mut sim = sim();
     let home = home_point(&sim);
     let near = point_between(&mut sim, home, 4.0, 8.0);
-    let far = point_between(&mut sim, home, 12.0, 20.0);
-    sim.combat
-        .insert_actor(Combatant::new_hero(1, "Hero", Some(far)));
+    let far = point_between(&mut sim, home, 25.0, 40.0);
+    let mut hero = Combatant::new_hero(1, "Hero", Some(far));
+    hero.region = Some("town".to_string());
+    sim.combat.insert_actor(hero);
     let definition = sim.catalogs.combat.monster("bee").unwrap().clone();
     let mut monster = Combatant::from_monster(50, &definition, Some(near));
     monster.home = Some(home);
@@ -1919,12 +1921,67 @@ fn monster_gives_up_when_the_target_leaves_its_leash() {
 }
 
 #[test]
+fn monster_keeps_a_target_inside_twice_its_leash() {
+    let mut sim = sim();
+    let home = home_point(&sim);
+    let near = point_between(&mut sim, home, 4.0, 8.0);
+    let target = point_between(&mut sim, home, 12.0, 18.0);
+    let mut hero = Combatant::new_hero(1, "Hero", Some(target));
+    hero.region = Some("town".to_string());
+    sim.combat.insert_actor(hero);
+    let definition = sim.catalogs.combat.monster("bee").unwrap().clone();
+    let mut monster = Combatant::from_monster(50, &definition, Some(near));
+    monster.home = Some(home);
+    monster.region = Some("town".to_string());
+    monster.leash = 10.0;
+    monster.aggro_radius = 100.0;
+    monster.target = Some(1);
+    monster.movement = MovementState::new(near, 2).ok();
+    sim.combat.insert_actor(monster);
+    sim.tick = 1;
+
+    let _ = run(
+        &mut sim,
+        Event::Combat(CombatEvent::MonsterDecideDue { actor: 50 }),
+    );
+    let monster = sim.combat.actor(50).unwrap();
+    assert_eq!(monster.target, Some(1));
+    assert!(!monster.returning());
+}
+
+#[test]
+fn monster_does_not_aggro_between_one_and_twice_its_leash() {
+    let mut sim = sim();
+    let home = home_point(&sim);
+    let target = point_between(&mut sim, home, 12.0, 18.0);
+    let mut hero = Combatant::new_hero(1, "Hero", Some(target));
+    hero.region = Some("town".to_string());
+    sim.combat.insert_actor(hero);
+    let definition = sim.catalogs.combat.monster("bee").unwrap().clone();
+    let mut monster = Combatant::from_monster(50, &definition, Some(home));
+    monster.home = Some(home);
+    monster.region = Some("town".to_string());
+    monster.leash = 10.0;
+    monster.aggro_radius = 100.0;
+    monster.movement = MovementState::new(home, 2).ok();
+    sim.combat.insert_actor(monster);
+    sim.tick = 1;
+
+    let _ = run(
+        &mut sim,
+        Event::Combat(CombatEvent::MonsterDecideDue { actor: 50 }),
+    );
+    assert_eq!(sim.combat.actor(50).unwrap().target, None);
+}
+
+#[test]
 fn monster_does_not_aggro_a_hero_past_its_leash() {
     let mut sim = sim();
     let home = home_point(&sim);
-    let far = point_between(&mut sim, home, 12.0, 20.0);
-    sim.combat
-        .insert_actor(Combatant::new_hero(1, "Hero", Some(far)));
+    let far = point_between(&mut sim, home, 25.0, 40.0);
+    let mut hero = Combatant::new_hero(1, "Hero", Some(far));
+    hero.region = Some("town".to_string());
+    sim.combat.insert_actor(hero);
     let definition = sim.catalogs.combat.monster("bee").unwrap().clone();
     let mut monster = Combatant::from_monster(50, &definition, Some(home));
     monster.home = Some(home);
@@ -2228,9 +2285,59 @@ fn duel_invitation_accept_starts_the_duel_for_both_players() {
         let actor_ref = sim.combat.actor(actor).unwrap();
         assert!(actor_ref.duel_start.is_some());
         assert_eq!(actor_ref.target, Some(opponent));
-        assert_eq!(actor_ref.message, "Duel started");
+        assert_eq!(actor_ref.duel_ready, 300);
+        assert_eq!(actor_ref.message, "");
         assert!(!actor_ref.invited);
     }
+}
+
+#[test]
+fn duel_countdown_blocks_actions_basic_attacks_and_the_frame_reports_it() {
+    let mut sim = duel_pair();
+    run(
+        &mut sim,
+        Event::Combat(CombatEvent::DuelRequested {
+            conn: ConnId(1),
+            sequence: 1,
+            target: 2,
+        }),
+    );
+    run(
+        &mut sim,
+        Event::Combat(CombatEvent::DuelResponded {
+            conn: ConnId(2),
+            sequence: 2,
+            target: 1,
+            accept: true,
+        }),
+    );
+    let frame = crate::game::combat::frame::build(&mut sim, "town", 1, Vec::new());
+    assert_eq!(frame.duel_ready, 300);
+    let started = actions::start(
+        &mut sim,
+        1,
+        ActionSource::AutoAttack,
+        0,
+        "melee_auto_attack",
+        Some(2),
+    );
+    assert!(matches!(started, Err(message) if message.is_empty()));
+    sim.tick = 5;
+    sim.combat.actor_mut(1).unwrap().target = Some(2);
+    sim.combat
+        .actor_mut(1)
+        .unwrap()
+        .abilities
+        .insert(0, "melee_auto_attack".to_string());
+    run(
+        &mut sim,
+        Event::Combat(CombatEvent::AutoAttackDue {
+            actor: 1,
+            target: 2,
+            generation: 0,
+        }),
+    );
+    assert!(sim.combat.actor(1).unwrap().action.is_none());
 }
 
 #[test]
@@ -2254,6 +2361,10 @@ fn duel_defeat_heals_both_players_and_clears_the_duel() {
         }),
     );
     sim.combat.actor_mut(2).unwrap().hp = 1;
+    // The three second countdown still blocks duel damage.
+    run(&mut sim, direct_damage(1, 2, 10_000));
+    assert_eq!(sim.combat.actor(2).unwrap().hp, 1);
+    sim.tick = 300;
     run(&mut sim, direct_damage(1, 2, 10_000));
     let loser = sim.combat.actor(2).unwrap();
     assert_eq!(loser.hp, loser.max_hp());
@@ -2541,6 +2652,63 @@ fn gear_use_rejects_slot_zero_without_starting_an_action() {
     assert!(actor.action.is_none());
     assert_eq!(actor.heading, (7, 9));
     assert_eq!(actor.message, "");
+}
+
+#[test]
+fn every_packet_clears_rejection_before_the_transfer_gate() {
+    let mut sim = duel_pair();
+    {
+        let session = sim.sessions.get_mut(&ConnId(1)).unwrap();
+        session.transferring = true;
+        session.rejected = true;
+    }
+    let _ = dispatch(
+        &mut sim,
+        Event::Combat(CombatEvent::UseGearSkillRequested {
+            conn: ConnId(1),
+            sequence: 2,
+            slot: 1,
+            dx: 0,
+            dz: 0,
+            target: None,
+        }),
+    )
+    .unwrap();
+    let session = &sim.sessions[&ConnId(1)];
+    assert!(session.transferring);
+    assert!(!session.rejected);
+}
+
+#[test]
+fn combat_replies_flush_on_the_next_five_tick_frame() {
+    let mut sim = duel_pair();
+    let (out, mut packets) = tokio::sync::mpsc::unbounded_channel();
+    sim.registry.register(ConnId(1), out);
+    sim.sessions.get_mut(&ConnId(1)).unwrap().initial = false;
+    let mut frame = |sim: &mut Sim, tick: u64| {
+        crate::events::handlers::tick::handle(
+            sim,
+            TickEvent::CombatFrames {
+                tick,
+                moving: Vec::new(),
+            },
+        )
+        .unwrap();
+        let mut kinds = Vec::new();
+        while let Ok(out) = packets.try_recv() {
+            if let crate::net::registry::Outbound::Packet(packet) = out {
+                kinds.push(packet.message_type);
+            }
+        }
+        kinds
+    };
+    let kinds = frame(&mut sim, 5);
+    assert!(!kinds.contains(&crate::protocol::MessageType::CombatUpdate));
+    super::attack_target::handle(&mut sim, ConnId(1), 2, 2).unwrap();
+    assert!(sim.combat_replies.contains("town"));
+    let kinds = frame(&mut sim, 5);
+    assert!(kinds.contains(&crate::protocol::MessageType::CombatUpdate));
+    assert!(sim.combat_replies.is_empty());
 }
 
 #[test]

@@ -50,6 +50,9 @@ pub(crate) fn publish(sim: &Sim, tick: u64) {
         row.insert("z".to_string(), json!(f64::from(y) / 1000.0));
         row.insert("height".to_string(), json!(f64::from(height) / 1000.0));
         row.insert("moving".to_string(), json!(snapshot.moving));
+        if session.expires == 0 {
+            sim.registry.sample_network(session.conn, &mut row);
+        }
         row.insert("movement_owner".to_string(), json!(snapshot.owner.name()));
         row.insert(
             "connection_state".to_string(),

@@ -363,6 +363,18 @@ impl World {
         from: Point,
         destination: Point,
     ) -> Option<Vec<Point>> {
+        self.monster_route_for(region, None, from, destination)
+    }
+
+    /// Species-aware route. Java forbids the desert rampart for every species
+    /// and the raised bridge rectangle for `road_*` monsters in ruins2.
+    pub fn monster_route_for(
+        &mut self,
+        region: &str,
+        species: Option<&str>,
+        from: Point,
+        destination: Point,
+    ) -> Option<Vec<Point>> {
         let path = {
             let map = self.maps.get(region)?;
             let planner = self.planners.get_mut(region)?;
@@ -370,7 +382,7 @@ impl World {
         }?;
         if path
             .iter()
-            .any(|point| inside_monster_sanctuary(region, *point))
+            .any(|point| monster_forbidden_point(region, species, *point))
         {
             return None;
         }
@@ -390,11 +402,26 @@ impl World {
         reach: Option<f64>,
         blocked: &dyn Fn(&Point) -> bool,
     ) -> Option<Vec<Point>> {
+        self.monster_detour_route_for(region, None, from, goal, home, limit, reach, blocked)
+    }
+
+    /// Species-aware detour route with the same forbidden footprint.
+    pub fn monster_detour_route_for(
+        &mut self,
+        region: &str,
+        species: Option<&str>,
+        from: Point,
+        goal: Point,
+        home: Option<Point>,
+        limit: f64,
+        reach: Option<f64>,
+        blocked: &dyn Fn(&Point) -> bool,
+    ) -> Option<Vec<Point>> {
         {
             let map = self.maps.get(region)?;
             let planner = self.planners.get_mut(region)?;
             let blocked_all = |point: &Point| {
-                inside_monster_sanctuary(region, *point)
+                monster_forbidden_point(region, species, *point)
                     || home.is_some_and(|home| {
                         distance_squared(home, *point) as f64 > limit * limit * 1_000_000.0
                     })
@@ -416,6 +443,12 @@ impl World {
     /// footprint includes its gate approaches.
     pub fn monster_sanctuary(&self, region: &str, point: Point) -> bool {
         inside_monster_sanctuary(region, point)
+    }
+
+    /// Java's `MonsterPopulation.forbidden`: rampart for all species and the
+    /// ruins2 raised-bridge rectangle for `road_*` monsters.
+    pub fn monster_forbidden(&self, region: &str, species: Option<&str>, point: Point) -> bool {
+        monster_forbidden_point(region, species, point)
     }
 
     pub(crate) fn chase(&mut self, id: i64, target: Point, tick: i64) -> bool {
@@ -656,6 +689,14 @@ fn inside_monster_sanctuary(region: &str, point: Point) -> bool {
     region == "desert" && point.x.abs() <= 52_250 && (-52_250..=55_250).contains(&point.y)
 }
 
+fn monster_forbidden_point(region: &str, species: Option<&str>, point: Point) -> bool {
+    inside_monster_sanctuary(region, point)
+        || (region == "ruins2"
+            && species.is_some_and(|species| species.starts_with("road_"))
+            && (-73_000..=81_000).contains(&point.x)
+            && (-84_000..=34_000).contains(&point.y))
+}
+
 fn distance_squared(a: Point, b: Point) -> i64 {
     let rise = a.height as i64 - b.height as i64;
     a.horizontal().distance_squared(b.horizontal()) + rise * rise
@@ -765,6 +806,30 @@ mod tests {
             .find(|point| !world.monster_sanctuary("desert", *point))
             .unwrap();
         assert!(world.monster_route("desert", outside, inside).is_none());
+    }
+
+    #[test]
+    fn road_monsters_avoid_the_ruins2_raised_bridge() {
+        let mut world = world();
+        let road = Some("road_warden");
+        assert!(world.monster_forbidden("ruins2", road, Point::new(0, 0, 0)));
+        assert!(!world.monster_forbidden("ruins2", Some("golem1"), Point::new(0, 0, 0)));
+        let surfaces = world.map("ruins2").unwrap().walkable_surfaces();
+        let inside = surfaces
+            .iter()
+            .copied()
+            .find(|point| world.monster_forbidden("ruins2", road, *point))
+            .unwrap();
+        let outside = surfaces
+            .iter()
+            .copied()
+            .find(|point| !world.monster_forbidden("ruins2", road, *point))
+            .unwrap();
+        assert!(
+            world
+                .monster_route_for("ruins2", road, outside, inside)
+                .is_none()
+        );
     }
 
     #[test]

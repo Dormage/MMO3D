@@ -20,11 +20,22 @@ pub(super) fn handle(
     if sim.combat.actor(target).is_none_or(|actor| actor.hp <= 0) {
         return Ok(Vec::new());
     }
-    if sim.combat.actor(target).is_some_and(|actor| actor.frozen)
-        || sim
+    let both_heroes = sim
+        .combat
+        .actor(source)
+        .is_some_and(|actor| actor.is_hero())
+        && sim
             .combat
-            .actor(source)
-            .is_some_and(|actor| actor.frozen)
+            .actor(target)
+            .is_some_and(|actor| actor.is_hero());
+    if both_heroes
+        && (sim.tick < sim.combat.actor(source).map_or(0, |actor| actor.duel_ready)
+            || sim.tick < sim.combat.actor(target).map_or(0, |actor| actor.duel_ready))
+    {
+        return Ok(Vec::new());
+    }
+    if sim.combat.actor(target).is_some_and(|actor| actor.frozen)
+        || sim.combat.actor(source).is_some_and(|actor| actor.frozen)
     {
         return Ok(Vec::new());
     }

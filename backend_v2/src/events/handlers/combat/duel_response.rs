@@ -58,7 +58,8 @@ pub(super) fn handle(
             .unwrap_or(Point::new(0, 0, 0));
         if let Some(actor_ref) = sim.combat.actor_mut(player) {
             actor_ref.duel_start = Some(point);
-            actor_ref.message = "Duel started".to_string();
+            actor_ref.duel_ready = sim.tick + 300;
+            actor_ref.message.clear();
         }
     }
     for (player, opponent) in [(id, target_id), (target_id, id)] {

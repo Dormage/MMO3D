@@ -178,9 +178,12 @@ mod tests {
     use crate::content::monsters::MonsterCatalog;
     use crate::content::quests::QuestCatalog;
     use crate::content::regions;
+    use crate::game::models::session::Session;
     use crate::game::services::world::World;
     use crate::ids::ConnId;
     use crate::net::ConnectionRegistry;
+    use crate::net::registry::Outbound;
+    use crate::protocol::MessageType;
     use crate::sim::state::{ConnectionInfo, ConnectionState, Sim, SimServices};
     use crate::sim::status::LiveStatus;
     use crate::storage::Store;
@@ -274,6 +277,75 @@ mod tests {
     fn enter(sim: &mut Sim) {
         enter_world::handle(sim, CONN, 1, 1).unwrap();
         assert!(sim.sessions.contains_key(&CONN));
+    }
+
+    fn roster_message(packet: &crate::protocol::Packet) -> String {
+        assert_eq!(packet.message_type, MessageType::CharacterList);
+        let length = u16::from_be_bytes([packet.payload[0], packet.payload[1]]) as usize;
+        String::from_utf8(packet.payload[2..2 + length].to_vec()).unwrap()
+    }
+
+    #[test]
+    fn denied_entry_throttles_retries_for_25_ticks() {
+        let mut sim = sim();
+        let (out, mut packets) = tokio::sync::mpsc::unbounded_channel();
+        sim.registry.register(CONN, out);
+        enter_world::handle(&mut sim, CONN, 1, 999).unwrap();
+        let first = match packets.try_recv().unwrap() {
+            Outbound::Packet(packet) => packet,
+            other => panic!("expected roster packet, got {other:?}"),
+        };
+        assert_eq!(
+            roster_message(&first),
+            "Character unavailable or already online."
+        );
+        assert_eq!(sim.denied_entry.get(&CONN), Some(&0));
+
+        sim.tick = 24;
+        enter_world::handle(&mut sim, CONN, 2, 999).unwrap();
+        assert!(matches!(packets.try_recv().unwrap(), Outbound::Close));
+        assert_eq!(sim.denied_entry.get(&CONN), Some(&0));
+
+        sim.tick = 25;
+        enter_world::handle(&mut sim, CONN, 3, 999).unwrap();
+        let third = match packets.try_recv().unwrap() {
+            Outbound::Packet(packet) => packet,
+            other => panic!("expected roster packet, got {other:?}"),
+        };
+        assert_eq!(
+            roster_message(&third),
+            "Character unavailable or already online."
+        );
+        assert_eq!(sim.denied_entry.get(&CONN), Some(&25));
+    }
+
+    #[test]
+    fn full_server_reports_the_java_message() {
+        let mut sim = sim();
+        for index in 0..128i64 {
+            sim.sessions.insert(
+                ConnId(10_000 + index as u64),
+                Session::new(
+                    ConnId(10_000 + index as u64),
+                    2,
+                    "other".to_string(),
+                    index + 100,
+                    format!("Other{index}"),
+                    "town".to_string(),
+                    0,
+                ),
+            );
+        }
+        let (out, mut packets) = tokio::sync::mpsc::unbounded_channel();
+        sim.registry.register(CONN, out);
+        enter_world::handle(&mut sim, CONN, 1, 1).unwrap();
+        let packet = match packets.try_recv().unwrap() {
+            Outbound::Packet(packet) => packet,
+            other => panic!("expected roster packet, got {other:?}"),
+        };
+        assert_eq!(roster_message(&packet), "Server full. Try again shortly.");
+        assert_eq!(sim.sessions.len(), 128);
+        assert_eq!(sim.denied_entry.get(&CONN), Some(&0));
     }
 
     #[test]

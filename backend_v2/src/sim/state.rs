@@ -68,6 +68,11 @@ pub struct Sim {
     pub social: crate::game::services::social::Social,
     /// Per-region combat presentation events waiting for the next frame.
     pub frame_events: HashMap<String, Vec<serde_json::Value>>,
+    /// Regions whose frame must flush on the next five-tick snapshot even
+    /// when no presentation event is queued. Java's `combatReplies`.
+    pub combat_replies: HashSet<String>,
+    /// Last tick a connection was refused entry, for the lobby throttle.
+    pub denied_entry: HashMap<ConnId, u64>,
     /// Failed or pending position writes, kept for the next checkpoint.
     pub dirty_locations: HashMap<i64, crate::storage::store::Location>,
     /// Failed or pending combat writes, kept for the next checkpoint.
@@ -137,6 +142,8 @@ impl Sim {
             quests: HashMap::new(),
             social: crate::game::services::social::Social::default(),
             frame_events: HashMap::new(),
+            combat_replies: HashSet::new(),
+            denied_entry: HashMap::new(),
             dirty_locations: HashMap::new(),
             dirty_combat: HashMap::new(),
         }

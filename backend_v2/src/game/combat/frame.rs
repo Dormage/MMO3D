@@ -185,6 +185,7 @@ pub fn build(sim: &mut Sim, region: &str, viewer: i64, events: Vec<Value>) -> Fr
         opponent: view.opponent.unwrap_or(0),
         invited: view.invited,
         duel: view.duel_start.is_some(),
+        duel_ready: view.duel_ready as i64,
         opponent_name,
         pvp,
         inspected: wire_target(sim, view.inspected),

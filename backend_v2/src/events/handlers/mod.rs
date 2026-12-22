@@ -338,7 +338,27 @@ fn match_gate(sim: &mut Sim, conn: ConnId, sequence: u16, kind: MessageType) -> 
     Some(Vec::new())
 }
 
+fn trigger_connection(event: &Event) -> Option<ConnId> {
+    match event {
+        Event::Session(SessionEvent::SignOutRequested { conn, .. })
+        | Event::Session(SessionEvent::SessionTicketRequested { conn, .. }) => Some(*conn),
+        _ => match inbound(event)? {
+            Inbound::Bypass => None,
+            Inbound::Arena { conn }
+            | Inbound::ZoneReady { conn, .. }
+            | Inbound::Packet { conn, .. } => Some(conn),
+        },
+    }
+}
+
 pub fn dispatch(sim: &mut Sim, event: Event) -> Result<Vec<Event>> {
+    // Java resets the rejection flag on every packet for an existing session,
+    // before any transfer, arena-match, defeated, or command gate.
+    if let Some(conn) = trigger_connection(&event)
+        && let Some(session) = sim.sessions.get_mut(&conn)
+    {
+        session.rejected = false;
+    }
     if let Some(events) = gate(sim, &event) {
         return Ok(events);
     }

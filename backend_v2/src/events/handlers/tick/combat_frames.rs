@@ -113,7 +113,8 @@ pub(super) fn handle(sim: &mut Sim, tick: u64, moving: Vec<i64>) -> Result<Vec<E
             .cloned()
             .unwrap_or_default();
         let has_events = !events.is_empty();
-        if tick.is_multiple_of(10) || session.initial || has_events {
+        let replied = sim.combat_replies.contains(&session.region);
+        if tick.is_multiple_of(10) || session.initial || replied || has_events {
             let frame = crate::game::combat::frame::build(
                 sim,
                 &session.region,
@@ -215,6 +216,7 @@ pub(super) fn handle(sim: &mut Sim, tick: u64, moving: Vec<i64>) -> Result<Vec<E
         }
         sim.sessions.shift_insert(index, key, session);
     }
+    sim.combat_replies.clear();
     events.append(&mut follow_ups);
     Ok(events)
 }

@@ -107,9 +107,10 @@ pub(super) fn handle(sim: &mut Sim, actor: i64) -> Result<Vec<Event>> {
 fn detour_route(sim: &mut Sim, actor: i64, movement: &MovementState) -> Option<Vec<Point>> {
     let actor_ref = sim.combat.actor(actor)?;
     let region = actor_ref.region.clone()?;
+    let species = actor_ref.species().map(str::to_string);
     let home = actor_ref.home;
     let limit = if actor_ref.target.is_some() || actor_ref.returning() {
-        actor_ref.leash
+        actor_ref.leash * 2.0
     } else {
         actor_ref.wander
     };
@@ -122,8 +123,9 @@ fn detour_route(sim: &mut Sim, actor: i64, movement: &MovementState) -> Option<V
     let goal = movement.goal()?;
     let current = movement.position();
     let combat = &sim.combat;
-    sim.world.monster_detour_route(
+    sim.world.monster_detour_route_for(
         &region,
+        species.as_deref(),
         movement.anchor(),
         goal,
         home,

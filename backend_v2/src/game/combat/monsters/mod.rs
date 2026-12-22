@@ -154,65 +154,126 @@ impl<'a> MonsterCtx<'a> {
         }
         let actor = self.actor()?;
         let point = actor.point?;
-        if actor.aggro_radius <= 0.0 {
+        if actor.aggro_radius <= 0.0 && !actor.retaliating() {
             return None;
         }
-        self.world
-            .actors
-            .values()
-            .filter(|other| other.id != actor.id && other.hp > 0 && !other.dead)
-            .filter(|other| other.is_hero() && self.world.hostile(actor.id, other.id))
-            .filter(|other| {
-                !other.effects.entries().iter().any(|effect| {
-                    self.catalog
-                        .effect(&effect.effect_id)
-                        .is_some_and(|definition| {
-                            definition.tags.iter().any(|tag| tag == "stealth")
-                        })
+        let region = actor.region.as_deref();
+        let species = actor.species();
+        let quarry = actor.target.or_else(|| {
+            if species != Some("gloomfang") {
+                return None;
+            }
+            self.world
+                .actors
+                .values()
+                .filter(|other| {
+                    other.id != actor.id
+                        && other.is_monster()
+                        && other.species() == species
+                        && other.region == actor.region
+                        && other.hp > 0
+                        && !other.dead
                 })
-            })
-            .filter_map(|other| {
-                let other_point = live_position(self.navigation, other)?;
-                let gap = distance(point, other_point);
-                let within_leash = actor
-                    .home
-                    .is_none_or(|home| distance(home, other_point) <= actor.leash);
-                let sanctuary = actor
-                    .region
-                    .as_deref()
-                    .is_some_and(|region| self.navigation.monster_sanctuary(region, other_point));
-                (gap <= actor.aggro_radius && within_leash && !sanctuary).then_some((other.id, gap))
-            })
-            .min_by(|left, right| left.1.total_cmp(&right.1))
-            .map(|(id, _)| id)
+                .find_map(|other| other.target)
+        });
+        let mut chosen: Option<(i64, f64)> = None;
+        for other in self.world.actors.values() {
+            if other.id == actor.id
+                || other.hp <= 0
+                || other.dead
+                || !other.is_hero()
+                || other.region != actor.region
+                || !self.world.hostile(actor.id, other.id)
+            {
+                continue;
+            }
+            if other.effects.entries().iter().any(|effect| {
+                self.catalog
+                    .effect(&effect.effect_id)
+                    .is_some_and(|definition| definition.tags.iter().any(|tag| tag == "stealth"))
+            }) {
+                continue;
+            }
+            let Some(other_point) = live_position(self.navigation, other) else {
+                continue;
+            };
+            if region.is_some_and(|region| {
+                self.navigation
+                    .monster_forbidden(region, species, other_point)
+            }) {
+                continue;
+            }
+            let gap = distance(point, other_point);
+            let is_quarry = quarry == Some(other.id);
+            let limit = if is_quarry {
+                actor.leash * 2.0
+            } else {
+                actor.leash
+            };
+            if actor
+                .home
+                .is_some_and(|home| distance(home, other_point) > limit)
+            {
+                continue;
+            }
+            if is_quarry {
+                chosen = Some((other.id, gap));
+                break;
+            }
+            if gap <= actor.aggro_radius && chosen.is_none_or(|(_, best)| gap < best) {
+                chosen = Some((other.id, gap));
+            }
+        }
+        chosen.map(|(id, _)| id)
     }
 
     /// The target a pack mate is already fighting. Gloomfangs use this to join
     /// a fight without needing their own aggro check.
     pub fn pack_target(&self) -> Option<i64> {
         let actor = self.actor()?;
+        let species = actor.species()?;
+        let region = actor.region.as_deref();
         self.world
             .actors
             .values()
             .filter(|other| {
                 other.id != actor.id
                     && other.is_monster()
-                    && other.species() == actor.species()
+                    && other.species() == Some(species)
+                    && other.region == actor.region
                     && other.hp > 0
                     && !other.dead
             })
             .filter_map(|other| other.target)
             .filter(|target| {
                 self.world.actor(*target).is_some_and(|target| {
-                    target.hp > 0
-                        && !target.dead
-                        && !target.effects.entries().iter().any(|effect| {
-                            self.catalog
-                                .effect(&effect.effect_id)
-                                .is_some_and(|definition| {
-                                    definition.tags.iter().any(|tag| tag == "stealth")
-                                })
-                        })
+                    if target.hp <= 0 || target.dead || !target.is_hero() {
+                        return false;
+                    }
+                    if target.region != actor.region {
+                        return false;
+                    }
+                    if target.effects.entries().iter().any(|effect| {
+                        self.catalog
+                            .effect(&effect.effect_id)
+                            .is_some_and(|definition| {
+                                definition.tags.iter().any(|tag| tag == "stealth")
+                            })
+                    }) {
+                        return false;
+                    }
+                    let Some(target_point) = live_position(self.navigation, target) else {
+                        return false;
+                    };
+                    if region.is_some_and(|region| {
+                        self.navigation
+                            .monster_forbidden(region, Some(species), target_point)
+                    }) {
+                        return false;
+                    }
+                    actor
+                        .home
+                        .is_none_or(|home| distance(home, target_point) <= actor.leash * 2.0)
                 })
             })
             .find(|target| self.world.hostile(actor.id, *target))
@@ -596,7 +657,9 @@ mod tests {
         let world = World::load_regions(&root.join("server/maps"), &["desert"]).unwrap();
         let catalog = CombatCatalog::load(root.join("data")).unwrap();
         let mut combat = CombatWorld::new();
-        combat.insert_actor(Combatant::new_hero(1, "Hero", Some(Point::new(0, 0, 0))));
+        let mut hero = Combatant::new_hero(1, "Hero", Some(Point::new(0, 0, 0)));
+        hero.region = Some("desert".to_string());
+        combat.insert_actor(hero);
         let mut monster = Combatant::new_monster(
             2,
             "bee",

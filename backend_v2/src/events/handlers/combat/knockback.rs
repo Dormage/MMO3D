@@ -20,6 +20,7 @@ pub(super) fn handle(sim: &mut Sim, actor: i64, origin: Point) -> Result<Vec<Eve
     }
     let is_monster = target.is_monster();
     let region = target.region.clone();
+    let species = target.species().map(str::to_string);
     let moved = if is_monster {
         let Some(region) = region.as_deref() else {
             return Ok(Vec::new());
@@ -27,7 +28,10 @@ pub(super) fn handle(sim: &mut Sim, actor: i64, origin: Point) -> Result<Vec<Eve
         let Some(map) = sim.world.map(region) else {
             return Ok(Vec::new());
         };
-        let sanctuary = |point: &Point| sim.world.monster_sanctuary(region, *point);
+        let forbidden = |point: &Point| {
+            sim.world
+                .monster_forbidden(region, species.as_deref(), *point)
+        };
         let Some(movement) = sim
             .combat
             .actor_mut(actor)
@@ -35,7 +39,7 @@ pub(super) fn handle(sim: &mut Sim, actor: i64, origin: Point) -> Result<Vec<Eve
         else {
             return Ok(Vec::new());
         };
-        movement.push(map, origin, sim.tick as i64, Some(&sanctuary))
+        movement.push(map, origin, sim.tick as i64, Some(&forbidden))
     } else {
         sim.world.push(actor, origin, sim.tick as i64)
     };

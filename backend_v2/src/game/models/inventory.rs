@@ -795,10 +795,7 @@ pub fn parse_command(value: &Value) -> Option<Command> {
     })
 }
 
-fn optional_string(
-    object: &serde_json::Map<String, Value>,
-    key: &str,
-) -> Option<Option<String>> {
+fn optional_string(object: &serde_json::Map<String, Value>, key: &str) -> Option<Option<String>> {
     match object.get(key) {
         None => Some(None),
         Some(value) => crate::game::models::gson::string(value),
@@ -1138,9 +1135,9 @@ mod tests {
     #[test]
     fn numbered_slots_accept_only_java_slot_names() {
         assert!(numbered("0", BAG));
-        assert!(numbered("27", BAG));
+        assert!(numbered("34", BAG));
         assert!(numbered("44", BANK));
-        assert!(!numbered("28", BAG));
+        assert!(!numbered("35", BAG));
         assert!(!numbered("00", BAG));
         assert!(!numbered("01", BAG));
         assert!(!numbered("-1", BAG));
@@ -1220,10 +1217,7 @@ mod tests {
         assert!(parse_command(&serde_json::json!({"src": null})).is_none());
         assert!(parse_command(&serde_json::json!({"uid": 1.5})).is_none());
         assert!(parse_command(&serde_json::json!({"uid": true})).is_none());
-        assert_eq!(
-            parse_command(&serde_json::json!({})).unwrap().to,
-            -1
-        );
+        assert_eq!(parse_command(&serde_json::json!({})).unwrap().to, -1);
     }
 
     #[test]

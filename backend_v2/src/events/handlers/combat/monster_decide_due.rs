@@ -267,17 +267,18 @@ fn outside_leash(sim: &Sim, actor: i64, target: i64) -> bool {
     else {
         return false;
     };
+    let species = monster.species();
     if monster
         .region
         .as_deref()
-        .is_some_and(|region| sim.world.monster_sanctuary(region, target_point))
+        .is_some_and(|region| sim.world.monster_forbidden(region, species, target_point))
     {
         return true;
     }
     let Some(home) = monster.home else {
         return false;
     };
-    distance(home, target_point) > monster.leash
+    distance(home, target_point) > monster.leash * 2.0
 }
 
 fn return_home(sim: &mut Sim, actor: i64) -> Result<Vec<Event>> {
@@ -299,7 +300,7 @@ fn return_home(sim: &mut Sim, actor: i64) -> Result<Vec<Event>> {
         }
         return Ok(schedule_decision(sim, actor, DECISION_PERIOD));
     }
-    let leash = monster.leash;
+    let leash = monster.leash * 2.0;
     move_to_point(sim, actor, home, leash)
 }
 
@@ -420,28 +421,34 @@ fn chase(sim: &mut Sim, actor: i64, target: Option<i64>) -> Result<Vec<Event>> {
         clear_target(sim, actor);
         return return_home(sim, actor);
     };
-    let leash = sim.combat.actor(actor).map_or(0.0, |monster| monster.leash);
+    let leash = sim
+        .combat
+        .actor(actor)
+        .map_or(0.0, |monster| monster.leash * 2.0);
     move_to_point(sim, actor, target_point, leash)
 }
 
 fn move_to_point(sim: &mut Sim, actor: i64, point: Point, limit: f64) -> Result<Vec<Event>> {
-    let Some((region, from, home, moving_to_point)) = sim.combat.actor(actor).map(|monster| {
-        (
-            monster.region.clone(),
-            monster
-                .movement
-                .as_ref()
-                .map(|movement| movement.anchor())
-                .or(monster.point),
-            monster.home,
-            monster.movement.as_ref().is_some_and(|movement| {
-                movement.is_moving()
-                    && movement
-                        .goal()
-                        .is_some_and(|goal| goal.horizontal() == point.horizontal())
-            }),
-        )
-    }) else {
+    let Some((region, species, from, home, moving_to_point)) =
+        sim.combat.actor(actor).map(|monster| {
+            (
+                monster.region.clone(),
+                monster.species().map(str::to_string),
+                monster
+                    .movement
+                    .as_ref()
+                    .map(|movement| movement.anchor())
+                    .or(monster.point),
+                monster.home,
+                monster.movement.as_ref().is_some_and(|movement| {
+                    movement.is_moving()
+                        && movement
+                            .goal()
+                            .is_some_and(|goal| goal.horizontal() == point.horizontal())
+                }),
+            )
+        })
+    else {
         return Ok(Vec::new());
     };
     if moving_to_point {
@@ -453,7 +460,10 @@ fn move_to_point(sim: &mut Sim, actor: i64, point: Point, limit: f64) -> Result<
     let Some(region) = region else {
         return Ok(schedule_decision(sim, actor, DECISION_PERIOD));
     };
-    let Some(path) = sim.world.monster_route(&region, from, point) else {
+    let Some(path) = sim
+        .world
+        .monster_route_for(&region, species.as_deref(), from, point)
+    else {
         return Ok(schedule_decision(sim, actor, DECISION_PERIOD));
     };
     if let Some(home) = home

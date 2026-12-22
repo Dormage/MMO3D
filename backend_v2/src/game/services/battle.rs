@@ -661,10 +661,12 @@ impl Ctx<'_> {
         hero.invited = false;
         self.cancel_hero(&mut hero);
         hero.duel_start = self.pos(hero.id);
-        hero.message = "Duel started".to_string();
+        hero.duel_ready = self.battle.now + 300;
+        hero.message.clear();
         self.cancel_hero(&mut other);
         other.duel_start = self.pos(other.id);
-        other.message = "Duel started".to_string();
+        other.duel_ready = self.battle.now + 300;
+        other.message.clear();
         let hero_opponent = hero.opponent;
         let other_opponent = other.opponent;
         for (player, opponent) in [(&mut hero, hero_opponent), (&mut other, other_opponent)] {
@@ -1230,10 +1232,14 @@ impl Ctx<'_> {
         piercing: bool,
         leech: bool,
     ) {
-        if !self.hostile(source, target) || target.unit.hp <= 0 {
+        let now = self.battle.now;
+        if now < source.duel_ready
+            || now < target.duel_ready
+            || !self.hostile(source, target)
+            || target.unit.hp <= 0
+        {
             return;
         }
-        let now = self.battle.now;
         source.engage(-target.id, true, now);
         target.engage(-source.id, false, now);
         let loss = if leech {
@@ -1904,6 +1910,7 @@ impl Ctx<'_> {
         hero.invited = false;
         hero.opponent = 0;
         hero.duel_start = None;
+        hero.duel_ready = 0;
         hero.message = if defeat {
             "Duel lost".to_string()
         } else {
@@ -1934,6 +1941,7 @@ impl Ctx<'_> {
             player.invited = false;
             player.opponent = 0;
             player.duel_start = None;
+            player.duel_ready = 0;
             player.message = if defeat {
                 if player_id == hero_id {
                     "Duel lost".to_string()
@@ -1994,6 +2002,10 @@ impl Ctx<'_> {
                     }
                 }
             }
+        }
+        if now < hero.duel_ready {
+            self.heroes.insert(hero.id, hero);
+            return;
         }
         {
             let mut actor = Actor::Hero(&mut hero);
@@ -2621,6 +2633,7 @@ impl Ctx<'_> {
             opponent: viewer.opponent,
             invited: viewer.invited,
             duel: viewer.active(),
+            duel_ready: viewer.duel_ready,
             opponent_name,
             pvp: self.open_pvp(),
             inspected: viewer.inspected,

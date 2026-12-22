@@ -45,6 +45,18 @@ pub(super) fn begin(sim: &mut Sim, conn: ConnId, sequence: u16) -> Option<Actor>
     Some(actor)
 }
 
+/// Java records attack and skill packets by session region so the next
+/// five-tick snapshot flushes even without a presentation event.
+pub(super) fn mark_reply(sim: &mut Sim, conn: ConnId) {
+    let region = sim
+        .sessions
+        .get(&conn)
+        .map(|session| session.region.clone());
+    if let Some(region) = region {
+        sim.combat_replies.insert(region);
+    }
+}
+
 pub(super) fn defeated(sim: &Sim, id: i64) -> bool {
     if let Some(actor) = sim.combat.actor(id) {
         return actor.dead || actor.hp <= 0;

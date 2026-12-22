@@ -274,6 +274,7 @@ pub struct Hero {
     pub aggressive: bool,
     pub foes: BTreeMap<i64, i64>,
     pub duel_start: Option<Point>,
+    pub duel_ready: i64,
     pub gcd: i64,
     pub revive: i64,
     pub route: i64,
@@ -312,6 +313,7 @@ impl Hero {
             aggressive: false,
             foes: BTreeMap::new(),
             duel_start: None,
+            duel_ready: 0,
             gcd: 0,
             revive: 0,
             route: 0,
@@ -990,6 +992,7 @@ pub struct Frame {
     pub opponent: i64,
     pub invited: bool,
     pub duel: bool,
+    pub duel_ready: i64,
     pub opponent_name: String,
     pub pvp: bool,
     pub inspected: i64,
@@ -1011,6 +1014,7 @@ impl Frame {
             opponent: 0,
             invited: false,
             duel: false,
+            duel_ready: 0,
             opponent_name: String::new(),
             pvp: false,
             inspected: 0,
@@ -1077,10 +1081,7 @@ mod tests {
         assert!(hero.restore(Some("{"), 0).is_err());
         assert!(hero.restore(Some("null"), 0).is_err());
         assert!(hero.restore(Some("{}"), 0).is_err());
-        assert!(
-            hero.restore(Some(r#"{"cooldown":{},"hp":100}"#), 0)
-                .is_ok()
-        );
+        assert!(hero.restore(Some(r#"{"cooldown":{},"hp":100}"#), 0).is_ok());
     }
 
     #[test]

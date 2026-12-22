@@ -41,6 +41,9 @@ pub(super) fn handle(
     if actor_ref.target_generation != generation {
         return Ok(Vec::new());
     }
+    if actor_ref.is_hero() && sim.tick < actor_ref.duel_ready {
+        return Ok(schedule(sim, actor, sim.tick + 5));
+    }
     if !common::target_available(sim, actor, target) {
         return Ok(cancel_requested::cancel(sim, actor));
     }

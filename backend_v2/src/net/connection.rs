@@ -24,6 +24,7 @@ pub async fn run(
     sim: SimHandle,
     registry: Arc<ConnectionRegistry>,
 ) -> anyhow::Result<()> {
+    let _ = stream.set_nodelay(true);
     let mut ws_config = WebSocketConfig::default();
     ws_config.max_message_size = Some(protocol::MAX_LENGTH);
     ws_config.max_frame_size = Some(protocol::MAX_LENGTH);
@@ -52,6 +53,20 @@ pub async fn run(
                             }
                         }
                     }
+                    Some(Outbound::Ping(payload)) => {
+                        match sink.send(Message::Ping(payload.into())).await {
+                            Ok(()) => {
+                                if let Err(error) = sink.flush().await {
+                                    eprintln!("[net] connection {}: ping flush failed: {error}", conn.0);
+                                    break;
+                                }
+                            }
+                            Err(error) => {
+                                eprintln!("[net] connection {}: ping failed: {error}", conn.0);
+                                break;
+                            }
+                        }
+                    }
                     Some(Outbound::Close) => {
                         let _ = sink.close().await;
                         break;
@@ -74,7 +89,9 @@ pub async fn run(
                         // tungstenite queues the matching pong; flushing sends it.
                         let _ = sink.flush().await;
                     }
-                    Some(Ok(Message::Pong(_))) => {}
+                    Some(Ok(Message::Pong(payload))) => {
+                        registry.pong(conn, payload.as_ref());
+                    }
                     Some(Ok(Message::Close(_))) | None => break,
                     Some(Ok(Message::Frame(_))) => {}
                     Some(Err(error)) => {

@@ -48,9 +48,7 @@ pub(super) fn handle(
     let Some(query) = parse_query(&text) else {
         return Ok(Vec::new());
     };
-    if !sim.world.near_service(id, 104)
-        || crate::game::services::combat::active_combat(sim, id)
-    {
+    if !sim.world.near_service(id, 104) || crate::game::services::combat::active_combat(sim, id) {
         return Ok(Vec::new());
     }
     if sim
@@ -324,6 +322,7 @@ mod tests {
             .expect("expected a response packet")
         {
             Outbound::Packet(packet) => packet,
+            Outbound::Ping(_) => panic!("unexpected ping"),
             Outbound::Close => panic!("unexpected close"),
         }
     }

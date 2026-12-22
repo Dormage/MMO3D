@@ -65,6 +65,15 @@ pub(super) fn handle(sim: &mut Sim, id: i64) -> Result<Vec<Event>> {
     if let Some(outcome) = duel_outcome {
         events.extend(duel_end::end(sim, id, outcome));
     }
+    // Java's duel countdown pauses the whole hero turn before effects,
+    // movement control, gathering, action, and basic attack handling.
+    if sim
+        .combat
+        .actor(id)
+        .is_some_and(|actor| now < actor.duel_ready)
+    {
+        return Ok(vec![update_due(id, now + UPDATE)]);
+    }
 
     // Java follows the active edge after the first ten ticks of a manual move.
     let snapshot = sim.world.snapshot(id);
@@ -87,7 +96,10 @@ pub(super) fn handle(sim: &mut Sim, id: i64) -> Result<Vec<Event>> {
         events.extend(crate::events::handlers::gathering::advance_work(sim, id));
     }
 
-    let rooted = sim.combat.actor(id).is_some_and(|actor| actor.rooted(&catalog));
+    let rooted = sim
+        .combat
+        .actor(id)
+        .is_some_and(|actor| actor.rooted(&catalog));
     if rooted {
         // Java stops movement synchronously here. The movement owner must be
         // current for the controlled, forced, ring, and pending branches below.

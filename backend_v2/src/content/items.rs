@@ -13,15 +13,24 @@ use indexmap::IndexMap;
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 
-pub const BAG: usize = 28;
+pub const BAG: usize = 35;
 pub const BANK: usize = 45;
-pub const ONE_HAND: [&str; 6] = [
+pub const ONE_HAND: [&str; 15] = [
     "arming_sword",
     "katana",
+    "longsword",
     "scimitar",
-    "waraxe",
     "flail",
     "mace",
+    "waraxe",
+    "trident",
+    "scythe",
+    "long_spear",
+    "curse_staff",
+    "loop_staff",
+    "s_staff",
+    "great_bow",
+    "recurve_bow",
 ];
 
 use crate::content::ContentError;
@@ -445,7 +454,9 @@ mod tests {
         assert_eq!(catalog.slot_for_key("gloves").unwrap(), "gloves");
         assert_eq!(catalog.slot_for_key("straight_guard").unwrap(), "");
         assert!(is_one_hand("katana"));
-        assert!(!is_one_hand("great_bow"));
+        assert!(is_one_hand("great_bow"));
+        assert!(is_one_hand("recurve_bow"));
+        assert!(!is_one_hand("round_shield"));
         assert_eq!(ingredient_tier("prism_shard", 1), 4);
         assert_eq!(ingredient_tier("azure_scale", 1), 5);
         assert_eq!(ingredient_tier("solar_thread", 1), 6);

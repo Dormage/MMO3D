@@ -72,6 +72,13 @@ fn start_inner(
     allow_missing_target: bool,
 ) -> Result<Vec<Event>, String> {
     let now = sim.tick;
+    if sim
+        .combat
+        .actor(actor_id)
+        .is_some_and(|actor| actor.is_hero() && now < actor.duel_ready)
+    {
+        return Err(String::new());
+    }
     let definition = sim
         .catalogs
         .combat
