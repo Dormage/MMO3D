@@ -227,62 +227,7 @@ impl MonsterPopulation {
         let Some(population) = self.regions.get_mut(region) else {
             return Vec::new();
         };
-        let RegionPopulation { slots, next_id, .. } = population;
-        let mut occupied: Vec<Point> = slots
-            .iter()
-            .filter(|slot| slot.alive)
-            .map(|slot| slot.home)
-            .collect();
-        let mut spawns = Vec::new();
-        for slot in slots.iter_mut() {
-            if slot.alive || slot.dormant || slot.due > tick {
-                continue;
-            }
-            let mut free: Vec<Point> = slot
-                .sites
-                .iter()
-                .copied()
-                .filter(|site| {
-                    !occupied.iter().any(|home| {
-                        *home == *site
-                            || crate::game::combat::core::geometry::distance(*home, *site) <= 1.0
-                    })
-                })
-                .collect();
-            if free.is_empty() {
-                slot.due = tick.saturating_add(100);
-                continue;
-            }
-            if free.len() > 1 && slot.has_home {
-                free.retain(|site| *site != slot.home);
-            }
-            if free.is_empty() {
-                slot.due = tick.saturating_add(100);
-                continue;
-            }
-            *next_id += 1;
-            let index = (tick
-                .wrapping_mul(6_364_136_223_846_793_005)
-                .wrapping_add(next_id.unsigned_abs()))
-                % free.len() as u64;
-            slot.home = free[index as usize];
-            slot.has_home = true;
-            occupied.push(slot.home);
-            slot.id = Some(*next_id);
-            slot.alive = true;
-            slot.dormant = false;
-            slot.due = 0;
-            spawns.push(MonsterSpawnSpec {
-                id: *next_id,
-                species: slot.species.clone(),
-                region: slot.region.clone(),
-                point: slot.home,
-                aggro: slot.aggro,
-                leash: slot.leash,
-                wander: slot.wander,
-            });
-        }
-        spawns
+        population.spawn_ready(tick, false)
     }
 
     /// Record a monster death. Returns the region and the next spawn tick.
@@ -312,17 +257,26 @@ impl MonsterPopulation {
     }
 
     /// Put every dormant lair brood slot back on the map.
-    pub fn summon_brood(&mut self, tick: u64) -> Vec<MonsterSpawnSpec> {
+    ///
+    /// Java's `summonBrood` calls `spawn` for brood slots only and ignores
+    /// their due time. Other dead monsters keep their normal respawn timers.
+    /// Returns the spawns and the earliest remaining due tick.
+    pub fn summon_brood(&mut self, tick: u64) -> (Vec<MonsterSpawnSpec>, Option<u64>) {
         let Some(population) = self.regions.get_mut("dragon_lair") else {
-            return Vec::new();
+            return (Vec::new(), None);
         };
-        for slot in &mut population.slots {
-            if slot.species.starts_with("black_dragon_brood_") && !slot.alive {
-                slot.dormant = false;
-                slot.due = tick;
-            }
-        }
-        self.due("dragon_lair", tick)
+        let spawns = population.spawn_ready(tick, true);
+        // A brood slot that could not find a free site gets Java's retry due
+        // on the normal advance path. Other dead monsters keep their timers.
+        let next_due = population
+            .slots
+            .iter()
+            .filter(|slot| {
+                slot.species.starts_with("black_dragon_brood_") && !slot.alive && !slot.dormant
+            })
+            .map(|slot| slot.due)
+            .min();
+        (spawns, next_due)
     }
 
     /// Remove every living lair brood actor. Returns the actor ids to remove
@@ -473,6 +427,75 @@ impl MonsterPopulation {
 }
 
 impl RegionPopulation {
+    /// Spawn ready slots. `brood_only` mirrors Java's `summonBrood`, which
+    /// ignores due times and touches only lair brood slots.
+    fn spawn_ready(&mut self, tick: u64, brood_only: bool) -> Vec<MonsterSpawnSpec> {
+        let region = self.region.clone();
+        let mut occupied: Vec<Point> = self
+            .slots
+            .iter()
+            .filter(|slot| slot.alive)
+            .map(|slot| slot.home)
+            .collect();
+        let mut spawns = Vec::new();
+        for slot in self.slots.iter_mut() {
+            let brood = slot.species.starts_with("black_dragon_brood_") && region == "dragon_lair";
+            if brood_only {
+                if !brood || slot.alive {
+                    continue;
+                }
+                slot.dormant = false;
+            } else if slot.alive || slot.dormant || slot.due > tick {
+                continue;
+            }
+            let mut free: Vec<Point> = slot
+                .sites
+                .iter()
+                .copied()
+                .filter(|site| {
+                    !occupied.iter().any(|home| {
+                        *home == *site
+                            || crate::game::combat::core::geometry::distance(*home, *site) <= 1.0
+                    })
+                })
+                .collect();
+            if free.is_empty() {
+                slot.due = tick.saturating_add(100);
+                continue;
+            }
+            if free.len() > 1 && slot.has_home {
+                free.retain(|site| *site != slot.home);
+            }
+            if free.is_empty() {
+                slot.due = tick.saturating_add(100);
+                continue;
+            }
+            self.next_id += 1;
+            let next_id = self.next_id;
+            let index = (tick
+                .wrapping_mul(6_364_136_223_846_793_005)
+                .wrapping_add(next_id.unsigned_abs()))
+                % free.len() as u64;
+            slot.home = free[index as usize];
+            slot.has_home = true;
+            occupied.push(slot.home);
+            slot.id = Some(next_id);
+            slot.alive = true;
+            slot.dormant = false;
+            slot.due = 0;
+            spawns.push(MonsterSpawnSpec {
+                id: next_id,
+                species: slot.species.clone(),
+                region: slot.region.clone(),
+                point: slot.home,
+                aggro: slot.aggro,
+                leash: slot.leash,
+                wander: slot.wander,
+            });
+        }
+        spawns
+    }
+
     fn permits_spawn(&self, map: &NavigationMap, point: Point) -> bool {
         let id = map.surface(point, 0);
         id >= 0
@@ -909,6 +932,9 @@ impl RegionPopulation {
                             due: if brood { u64::MAX } else { 0 },
                         }
                     };
+                    // Match Java's order: assign the area, then invalidate a
+                    // live home that no longer belongs to a polygon den.
+                    slot.area_id = allocation.id;
                     if slot.area_id != 0 && slot.alive && !den_sites.contains(&slot.home) {
                         if let Some(id) = slot.id.take() {
                             removed.push(id);
@@ -916,7 +942,6 @@ impl RegionPopulation {
                         slot.alive = false;
                         slot.due = 0;
                     }
-                    slot.area_id = allocation.id;
                     slot.species = group.species.clone();
                     slot.sites = den_sites.clone();
                     slot.aggro = group.aggro;
@@ -1262,8 +1287,9 @@ mod tests {
         assert_eq!(population.due("dragon_lair", 0).len(), 1);
         assert_eq!(population.alive_for("dragon_lair"), 1);
 
-        let brood = population.summon_brood(0);
+        let (brood, due) = population.summon_brood(0);
         assert_eq!(brood.len(), 3);
+        assert_eq!(due, None);
         assert!(
             brood
                 .iter()
@@ -1275,10 +1301,39 @@ mod tests {
         assert_eq!(dismissed.len(), 3);
         assert_eq!(population.alive_for("dragon_lair"), 1);
 
-        let again = population.summon_brood(10);
+        let (again, due) = population.summon_brood(10);
         assert_eq!(again.len(), 3);
+        assert_eq!(due, None);
         let due = population.died(again[0].id, 20).unwrap();
         assert_eq!(due.1, u64::MAX);
+        assert_eq!(population.alive_for("dragon_lair"), 3);
+    }
+
+    #[test]
+    fn summon_brood_does_not_spawn_other_due_monsters() {
+        let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("..");
+        let world = World::load_regions(&root.join("server/maps"), &["dragon_lair"]).unwrap();
+        let monsters = catalog(&root);
+        let mut population = MonsterPopulation::new(&world, &monsters);
+        assert_eq!(population.due("dragon_lair", 0).len(), 1);
+        let region = population.regions.get_mut("dragon_lair").unwrap();
+        let adult = region
+            .slots
+            .iter_mut()
+            .find(|slot| slot.species == "black_dragon")
+            .unwrap();
+        adult.alive = false;
+        adult.id = None;
+        adult.dormant = false;
+        adult.due = 0;
+        let (spawns, due) = population.summon_brood(10);
+        assert_eq!(spawns.len(), 3);
+        assert!(
+            spawns
+                .iter()
+                .all(|spawn| spawn.species.starts_with("black_dragon_brood_"))
+        );
+        assert_eq!(due, None);
         assert_eq!(population.alive_for("dragon_lair"), 3);
     }
 

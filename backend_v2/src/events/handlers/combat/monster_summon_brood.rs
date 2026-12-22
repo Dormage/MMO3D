@@ -7,9 +7,9 @@ use crate::events::{CombatEvent, Event};
 use crate::sim::state::Sim;
 
 pub(super) fn handle(sim: &mut Sim) -> Result<Vec<Event>> {
-    let spawns = sim.monsters.summon_brood(sim.tick);
+    let (spawns, next_due) = sim.monsters.summon_brood(sim.tick);
     let at = (sim.tick / 5 + 1) * 5;
-    Ok(spawns
+    let mut events: Vec<Event> = spawns
         .into_iter()
         .map(|spawn| Event::Scheduled {
             at,
@@ -24,5 +24,15 @@ pub(super) fn handle(sim: &mut Sim) -> Result<Vec<Event>> {
                 wander: spawn.wander,
             })),
         })
-        .collect())
+        .collect();
+    if let Some(due) = next_due {
+        events.push(Event::Scheduled {
+            at: due,
+            phase: Phase::Simulation,
+            event: Box::new(Event::Combat(CombatEvent::MonsterPopulationDue {
+                region: "dragon_lair".to_string(),
+            })),
+        });
+    }
+    Ok(events)
 }
