@@ -310,6 +310,18 @@ impl EffectSet {
         now: u64,
         next_id: &mut EffectId,
     ) -> ApplyOutcome {
+        if incoming.scope == StackScope::PerSource
+            && let Some(index) = self.entries.iter().position(|effect| {
+                effect.effect_id == incoming.effect_id
+                    && effect.source == incoming.source
+                    && effect.expires_tick != 0
+                    && effect.expires_tick <= now
+            })
+        {
+            // Java `apply` replaces a per-source effect whose deadline has
+            // already passed instead of stacking onto the stale instance.
+            self.entries.remove(index);
+        }
         let existing = match incoming.scope {
             StackScope::Independent => None,
             StackScope::PerSource => self.entries.iter().position(|effect| {
@@ -326,13 +338,7 @@ impl EffectSet {
             if matches!(incoming.policy, StackPolicy::IgnoreIfPresent) {
                 return ApplyOutcome::Ignored(effect.id);
             }
-            let refreshing = incoming.refresh_duration
-                && incoming.duration_ticks > 0
-                && matches!(
-                    incoming.policy,
-                    StackPolicy::RefreshDuration | StackPolicy::AddStack
-                );
-            if refreshing {
+            if incoming.duration_ticks > 0 {
                 effect.expires_tick = now + incoming.duration_ticks;
             }
             if matches!(incoming.policy, StackPolicy::AddStack) {
@@ -345,7 +351,7 @@ impl EffectSet {
             }
             effect.source = incoming.source;
             effect.wire_source = incoming.wire_source;
-            effect.tier = effect.tier.max(incoming.tier);
+            effect.tier = incoming.tier;
             if effect.next_tick == 0 && incoming.period_ticks > 0 {
                 effect.next_tick = now + incoming.period_ticks;
                 effect.period_ticks = incoming.period_ticks;
@@ -370,6 +376,11 @@ impl EffectSet {
         } else {
             0
         };
+        let cap = if incoming.max_stacks <= 0 {
+            i32::MAX
+        } else {
+            incoming.max_stacks
+        };
         self.entries.push(EffectInstance {
             id,
             effect_id: incoming.effect_id,
@@ -377,7 +388,7 @@ impl EffectSet {
             wire_source: incoming.wire_source,
             target: incoming.target,
             tier: incoming.tier,
-            stacks: incoming.stacks.max(1),
+            stacks: incoming.stacks.max(1).min(cap),
             absorbed: 0,
             applied_tick: now,
             expires_tick,
@@ -454,10 +465,60 @@ mod tests {
         let first = set
             .find_by_source_and_key(10, "bleed")
             .expect("source effect");
-        assert_eq!(first.stacks, 5);
+        assert_eq!(first.stacks, 3);
         assert_eq!(first.expires_tick, 250);
-        assert_eq!(first.order, 1);
-        assert_eq!(next, 3);
+        assert_eq!(first.order, 3);
+        assert_eq!(next, 4);
+    }
+
+    #[test]
+    fn reapplication_refreshes_and_replaces_the_tier() {
+        let mut set = EffectSet::new();
+        let mut next = 1;
+        let mut first = apply("timed_block", 10, 1, 50);
+        first.tier = 2;
+        first.refresh_duration = false;
+        set.apply(first, 100, &mut next);
+        let mut second = apply("timed_block", 10, 1, 50);
+        second.tier = 1;
+        second.refresh_duration = false;
+        set.apply(second, 140, &mut next);
+
+        let effect = set.find_by_source_and_key(10, "timed_block").unwrap();
+        assert_eq!(effect.stacks, 2);
+        assert_eq!(effect.tier, 1);
+        assert_eq!(effect.expires_tick, 190);
+    }
+
+    #[test]
+    fn first_application_respects_the_stack_cap() {
+        let mut set = EffectSet::new();
+        let mut next = 1;
+        let mut incoming = apply("poison_stack", 10, 80, 50);
+        incoming.max_stacks = 10;
+
+        set.apply(incoming.clone(), 100, &mut next);
+        let effect = set.find_by_source_and_key(10, "poison_stack").unwrap();
+        assert_eq!(effect.stacks, 10);
+
+        incoming.stacks = 5;
+        set.apply(incoming, 100, &mut next);
+        let effect = set.find_by_source_and_key(10, "poison_stack").unwrap();
+        assert_eq!(effect.stacks, 10);
+        assert_eq!(set.len(), 1);
+    }
+
+    #[test]
+    fn expired_per_source_effect_is_replaced_instead_of_stacked() {
+        let mut set = EffectSet::new();
+        let mut next = 1;
+        set.apply(apply("bleed", 10, 2, 10), 100, &mut next);
+        set.apply(apply("bleed", 10, 1, 10), 110, &mut next);
+
+        let effect = set.find_by_source_and_key(10, "bleed").unwrap();
+        assert_eq!(set.len(), 1);
+        assert_eq!(effect.stacks, 1);
+        assert_eq!(effect.order, 2);
     }
 
     #[test]
@@ -498,6 +559,7 @@ mod tests {
         small.tags = vec!["shield".to_string()];
         set.apply(small, 100, &mut next);
         let mut big = apply("tower_bubble", 2, 20, 50);
+        big.max_stacks = 100;
         big.scope = StackScope::PerTarget;
         big.tags = vec!["shield".to_string()];
         set.apply(big, 100, &mut next);
