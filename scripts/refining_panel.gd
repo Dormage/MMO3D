@@ -11,6 +11,7 @@ var stock: Label
 var status: Label
 var action := Button.new()
 var progress := ProgressBar.new()
+var icons := []
 var quantities: Array[Label] = []
 var chances: Array[Label] = []
 var busy := false
@@ -32,6 +33,7 @@ func _label(text: String, rect: Rect2, font_size: int, color := RpgStyle.PALE) -
 func _icon(key: String, tier: int, at: Vector2, width: float) -> void:
 	var item := {"key":key,"tier":tier,"count":1}
 	var icon := ItemIcon.new()
+	icons.append(icon)
 	window.add_child(icon)
 	icon.position = at
 	icon.size = Vector2.ONE*width
@@ -53,7 +55,7 @@ func _ready() -> void:
 	action.position = Vector2(389,88)
 	action.size = Vector2(335,52)
 	RpgStyle.gild(action,true)
-	action.text = "%s   ·   %d gold" % ["Smelt" if recipe.input=="ore" else "Refine",recipe.gold]
+	action.text = "Smelt" if recipe.input=="ore" else "Refine"
 	action.pressed.connect(refine)
 	window.add_child(progress)
 	progress.position = Vector2(390,151)
@@ -83,21 +85,23 @@ func open(id: int) -> void:
 	_layout()
 	_refresh()
 	if not busy:
-		_show_yield()
+		status.text = ""
+		_show_yield(false)
 
-func _show_yield() -> void:
+func _show_yield(reveal := true) -> void:
 	var results: Array = client.snapshot.get(recipe.result,[])
 	for i in quantities.size():
-		var n: int = results[i] if i < results.size() else 0
+		var n: int = results[i] if reveal and i < results.size() else 0
+		icons[i+1].modulate.a = 1.0 if n else .3
 		quantities[i].text = "×%d" % n
 		quantities[i].add_theme_color_override("font_color",RpgStyle.GOLD if n else RpgStyle.MUTED)
-	status.text = "Each grade rolls separately." if results.is_empty() else ("Last batch added to your bag." if results.max() else "Last batch yielded no usable material.")
 
 func _refresh() -> void:
 	var available := Goods.count(client.snapshot.slots,recipe.input)
 	purse.text = "%d gold" % client.snapshot.gold
 	stock.text = "%d in your bag" % available
-	action.disabled = busy or available < 1 or client.snapshot.gold < recipe.gold
+	icons[0].modulate.a = 1.0 if available else .3
+	action.disabled = busy or available < 1
 
 func refine() -> void:
 	if busy or action.disabled or not visible:
@@ -107,6 +111,7 @@ func refine() -> void:
 	started = Time.get_ticks_msec()
 	set_process(true)
 	status.text = {"ore":"Smelting ore…","knowledge_essence":"Distilling essence…","wood_log":"Sawing timber…"}[recipe.input]
+	_show_yield(false)
 	for label in quantities:
 		label.text = "…"
 	var error: String = client.trade({"action":recipe.action,"station":station,"rev":client.snapshot.rev})
@@ -119,7 +124,8 @@ func refine() -> void:
 	set_process(false)
 	progress.value = 0
 	busy = false
-	_show_yield()
+	_show_yield(error.is_empty())
+	status.text = ""
 	if error:
 		status.text = error
 	_refresh()

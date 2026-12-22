@@ -236,6 +236,10 @@ public final class BattleTest {
             battle.answer(other,id,true);
             check(other.active() && h.target==-peer && other.target==-id,"Duel acceptance");
             h.hp=1;
+            battle.now+=299;
+            battle.duelHit(other,h,100,false);
+            check(h.hp==1 && !battle.use(other,0) && !battle.use(h,0),"Duel countdown");
+            battle.now++;
             battle.duelHit(other,h,100,false);
             check(!h.active() && h.hp==h.max && other.hp==other.max && h.target==0,"Duel reset");
             battle.challenge(h,peer);

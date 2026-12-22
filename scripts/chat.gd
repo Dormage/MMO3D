@@ -119,7 +119,8 @@ func show_history() -> void:
 func _layout() -> void:
 	var size := get_viewport().get_visible_rect().size
 	var width := clampf(size.x*.31,375,460)
-	var bottom := 102 if size.x*.5-width < 260 else 16
+	var right_edge := 14 + width + 4 + collapse.size.x
+	var bottom := 102 if right_edge + 8 > size.x*.5 - 251 else 16
 	panel.size = Vector2(width,clampf(size.y*.24,156,244))
 	panel.position = Vector2(14,size.y-panel.size.y-bottom)
 	collapse.position = Vector2(14 if collapsed else panel.position.x+panel.size.x+4,size.y-bottom-collapse.size.y)

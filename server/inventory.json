@@ -278,7 +278,7 @@
     }
   },
   "SAWMILL": {
-    "gold": 5,
+    "gold": 0,
     "input": "wood_log",
     "first": 109,
     "name": "Sawmill",
@@ -294,7 +294,7 @@
     ]
   },
   "FURNACE": {
-    "gold": 7,
+    "gold": 0,
     "input": "ore",
     "first": 112,
     "name": "Smelter",
@@ -310,7 +310,7 @@
     ]
   },
   "ESSENCE": {
-    "gold": 10,
+    "gold": 0,
     "input": "knowledge_essence",
     "first": 115,
     "name": "Essence Refiner",

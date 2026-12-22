@@ -13,15 +13,15 @@ const SMELTER := 112
 const EXTRACTOR := 115
 const ARENA := 118
 const SAWMILL := {
-	"gold":5,"input":"wood_log","first":109,"name":"Sawmill","action":"mill_wood","result":"millYield",
+	"gold":0,"input":"wood_log","first":109,"name":"Sawmill","action":"mill_wood","result":"millYield",
 	"outputs":["scavenged_wood","seasoned_wood","treated_wood","densified_wood","tempered_wood","primordial_wood"],
 }
 const FURNACE := {
-	"gold":7,"input":"ore","first":112,"name":"Smelter","action":"smelt_ore","result":"metalYield",
+	"gold":0,"input":"ore","first":112,"name":"Smelter","action":"smelt_ore","result":"metalYield",
 	"outputs":["slag_metal","smelted_metal","purified_metal","annealed_metal","tempered_metal","primordial_metal"]
 }
 const ESSENCE := {
-	"gold":10,"input":"knowledge_essence","first":115,"name":"Essence Refiner","action":"refine_essence","result":"essenceYield",
+	"gold":0,"input":"knowledge_essence","first":115,"name":"Essence Refiner","action":"refine_essence","result":"essenceYield",
 	"outputs":["knowledge_dust","knowledge_fragment","knowledge_shard","knowledge_core","ancient_knowledge","primordial_knowledge"]
 }
 # Shared independent rolls, in ascending material tier. Exported to Java.

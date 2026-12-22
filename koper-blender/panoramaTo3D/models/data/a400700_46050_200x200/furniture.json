@@ -1,0 +1,2774 @@
+{
+ "layer": "furniture",
+ "model": "a400700_46050_200x200_ground",
+ "round": "check1 (Nov 2026 redo on refitted poses)",
+ "frame": "a east, b south (mirrored), metres from E 400800 N 46150; heading_deg 0 = +a, 90 = +b",
+ "method": "lidar uprights (tools.lookfrom --uprights -> review/scripts_furniture/uprights.json) and wide lidar objects (probe.py), every candidate in a panorama-seen area looked at with tools.lookfrom (sheets out/<model>/lookfrom/f_*.jpg); flat covers read on the refitted ground view tile by tile (20 m tiles at 2.5 cm/px: review/scripts_furniture/tiles/) and where doubled or doubtful on single-panorama flats. Positions of posts and poles = lidar.",
+ "items": [
+  {
+   "id": "lamp_n_street_28",
+   "kind": "lamp_post",
+   "at": [
+    -4.18,
+    -28.33
+   ],
+   "height_m": 7.1,
+   "heading_deg": 0,
+   "colour": [
+    150,
+    152,
+    150
+   ],
+   "base": {
+    "type": "none (steel pole with a flared round foot on the paving)"
+   },
+   "arm": "head not seen in the photos (cut off at the top); lidar suggests two arms along the street axis",
+   "old_photos_only": true,
+   "evidence": [
+    "out/a400700_46050_200x200_ground/lookfrom/fu_flag_n.jpg",
+    "panorama neKEHhhYyQocippeCFyySA (2013-08)",
+    "panorama U_cSlNCsbdUY1PVvkmjFyQ (2013-08)",
+    "panorama u_Po8QHliMimgzue5dIaKQ (2014-04)",
+    "out/a400700_46050_200x200_ground/lookfrom/f_s_lamp28.jpg",
+    "panoramas neKEHh (2013-08), u_Po8Q, GWrQQp, U_cSIN (2014): pole with round foot at the lidar spot"
+   ],
+   "photo_dates": [
+    "2013-08",
+    "2014-04"
+   ],
+   "confidence": 0.8,
+   "note": "free-standing street lamp in the pedestrian street; lidar: two pole tops (-4.80,-28.40) 6.58 m and (-3.55,-28.26) 7.10 m about 1.3 m apart, placed between them (head with two arms/lanterns or a wide head; the photo crops end below the head). on the street running north from the square, 4 m west of the Loggia's west end; pole foot in neKEHh at about (-4.4,-28.8)",
+   "check1": "re-checked on the refitted poses: the pole foot sits on (-4.2,-28.4) in neKEHh / U_cSIN; lidar twin heads (-4.80,-28.40) 6.58 m and (-3.55,-28.26) 7.10 m = one pole with two arms along the street (generator: single-arm lamp)"
+  },
+  {
+   "id": "lamp_n_street_58",
+   "kind": "lamp_post",
+   "at": [
+    -1.03,
+    -58.02
+   ],
+   "height_m": 7.0,
+   "heading_deg": 0,
+   "colour": [
+    150,
+    152,
+    150
+   ],
+   "base": {
+    "type": "none (steel pole with a flared round foot on the paving)"
+   },
+   "arm": "head not seen in the photos (cut off at the top); lidar suggests two arms along the street axis",
+   "old_photos_only": true,
+   "evidence": [
+    "out/a400700_46050_200x200_ground/lookfrom/fu_poles_58.jpg",
+    "panorama drB5igwHH72aNgQl3KowJg (2013-08)",
+    "panorama w7oygHukpWRkE5Qyjz37gg (2013-08)",
+    "out/a400700_46050_200x200_ground/lookfrom/f_lamp58.jpg"
+   ],
+   "photo_dates": [
+    "2013-08"
+   ],
+   "confidence": 0.7,
+   "note": "free-standing street lamp in the pedestrian street; lidar: two pole tops (-1.70,-58.09) 6.55 m and (-0.36,-57.95) 7.01 m about 1.3 m apart, placed between them (head with two arms/lanterns or a wide head; the photo crops end below the head). mid-street, same street further north; pole foot in both photos at about a -0.5..0, b -58.5",
+   "check1": "lidar twin heads unchanged (-1.70,-58.09)/(-0.36,-57.95); pole seen in the 2013 lane photos (drB5ig, w7oygH); position not changed"
+  },
+  {
+   "id": "lamp_n_street_86",
+   "kind": "lamp_post",
+   "at": [
+    2.0,
+    -86.03
+   ],
+   "height_m": 7.0,
+   "heading_deg": 0,
+   "colour": [
+    150,
+    152,
+    150
+   ],
+   "base": {
+    "type": "none (steel pole with a flared round foot on the paving)"
+   },
+   "arm": "head not seen in the photos (cut off at the top); lidar suggests two arms along the street axis",
+   "old_photos_only": true,
+   "evidence": [
+    "out/a400700_46050_200x200_ground/lookfrom/fu_n86.jpg",
+    "panorama KNRqfenCEdZxbQ6W2Jt6jA (2013-08)",
+    "panorama HsFNhpeces4kKjkOcKjf5w (2014-04)",
+    "panorama neToAQEdFaIMvWiG9_A5Eg (2013-08)",
+    "out/a400700_46050_200x200_ground/lookfrom/f_lamp86.jpg",
+    "review/scripts_furniture/tiles/t_10_-90.jpg"
+   ],
+   "photo_dates": [
+    "2013-08",
+    "2014-04"
+   ],
+   "confidence": 0.7,
+   "note": "free-standing street lamp in the pedestrian street; lidar: two pole tops (1.29,-86.15) 6.58 m and (2.71,-85.91) 7.03 m about 1.3 m apart, placed between them (head with two arms/lanterns or a wide head; the photo crops end below the head). same street at the north edge, by the lawn with the olive tree",
+   "check1": "lidar twin heads (1.29,-86.15)/(2.71,-85.91); the pole's smear starts there in the ground view; position not changed"
+  },
+  {
+   "id": "lamp_brolo_island",
+   "kind": "lamp_post",
+   "at": [
+    93.43,
+    21.59
+   ],
+   "height_m": 3.8,
+   "heading_deg": 0,
+   "colour": [
+    150,
+    152,
+    150
+   ],
+   "base": {
+    "type": "none (pole set in the grass)"
+   },
+   "head": "two white globe lanterns on a short cross arm",
+   "evidence": [
+    "out/a400700_46050_200x200_ground/lookfrom/fu_e18.jpg",
+    "out/a400700_46050_200x200_ground/lookfrom/fu3_lamp_e2.jpg",
+    "panorama pTJUsrtqZ9OiTWegr3LzgQ (2024-10)",
+    "panorama 1659vKQViMfy90hzPSyv0Q (2024-10)",
+    "panorama OmHWlb0cXuzinXCQuffSOw (2024-10)"
+   ],
+   "photo_dates": [
+    "2024-10"
+   ],
+   "confidence": 0.5,
+   "note": "lamp on the grass island at the Trg Brolo junction (east edge): grey pole with two white globe lanterns (pTJUsr, OmHWlb, 2024); position from the compact lidar cluster of its head (93.43,21.59), 3.3-3.7 m; the photo feet scatter 1-3 m round it (pose error), so +-1 m. The generator draws its standard arm lamp, not twin globes",
+   "old_photos_only": false,
+   "check1": "not re-read this round (2024 panoramas, lidar head cluster); kept"
+  },
+  {
+   "id": "sign_brolo_no_entry_p",
+   "kind": "sign",
+   "at": [
+    94.91,
+    16.63
+   ],
+   "heading_deg": 180,
+   "post_height_m": 3.3,
+   "height_m": 3.34,
+   "colour": [
+    188,
+    190,
+    190
+   ],
+   "base": "post set in the grass",
+   "plates": [
+    {
+     "shape": "round",
+     "colour": "red",
+     "meaning": "no_entry",
+     "face": "no_entry",
+     "size_m": 0.6,
+     "bottom_m": 2.7,
+     "code": "2201"
+    },
+    {
+     "shape": "square",
+     "colour": "blue",
+     "meaning": "parking (white P on blue)",
+     "size_m": 0.6,
+     "bottom_m": 2.05,
+     "code": "2436",
+     "note": "generator has no P face: drawn as a generic plate",
+     "face": "supp:",
+     "code_note": "2436 Parkirišče (white P on blue); the generator has no P face: generic plate"
+    }
+   ],
+   "evidence": [
+    "out/a400700_46050_200x200_ground/lookfrom/fu_e18.jpg",
+    "panorama 1659vKQViMfy90hzPSyv0Q (2024-10)",
+    "panorama T13-u1EczPijXOZcYX4xzg (2024-10)",
+    "panorama pTJUsrtqZ9OiTWegr3LzgQ (2024-10)"
+   ],
+   "photo_dates": [
+    "2024-10"
+   ],
+   "confidence": 0.8,
+   "note": "on the grass island edge at the Trg Brolo junction; lidar pole (94.91,16.63) top 3.34 m; front seen from the west/south-west in 1659vK and T13-u1 (2024)",
+   "old_photos_only": false,
+   "check1": "codes added; position = lidar pole, unchanged",
+   "role": "regulatory"
+  },
+  {
+   "id": "sign_brolo_p_door",
+   "kind": "sign",
+   "at": [
+    98.34,
+    -11.44
+   ],
+   "heading_deg": 240,
+   "post_height_m": 2.65,
+   "height_m": 2.67,
+   "colour": [
+    188,
+    190,
+    190
+   ],
+   "base": "post in the paving",
+   "plates": [
+    {
+     "shape": "square",
+     "colour": "blue",
+     "meaning": "parking (white P on blue)",
+     "size_m": 0.5,
+     "bottom_m": 2.15,
+     "code": "2436",
+     "face": "supp:",
+     "code_note": "2436 Parkirišče; no P face in the generator"
+    },
+    {
+     "shape": "rect",
+     "colour": "white",
+     "meaning": "supplementary text plate (times/conditions, not legible)",
+     "face": "text:3",
+     "size_m": [
+      0.5,
+      0.35
+     ],
+     "bottom_m": 1.75,
+     "code": null
+    }
+   ],
+   "evidence": [
+    "out/a400700_46050_200x200_ground/lookfrom/fu_brolo10.jpg",
+    "panorama y2QUqecGd9kpTw7zqDASeA (2024-10)",
+    "panorama 1659vKQViMfy90hzPSyv0Q (2024-10)"
+   ],
+   "photo_dates": [
+    "2024-10"
+   ],
+   "confidence": 0.8,
+   "note": "P sign by the doorway on the east side; lidar post (98.34,-11.44) top 2.67 m; seen in y2QUqe and 1659vK (2024)",
+   "old_photos_only": false,
+   "check1": "codes added; position = lidar pole, unchanged",
+   "role": "regulatory"
+  },
+  {
+   "id": "sign_brolo_p_disabled",
+   "kind": "sign",
+   "at": [
+    78.5,
+    -23.1
+   ],
+   "heading_deg": 268,
+   "post_height_m": 3.1,
+   "height_m": 3.2,
+   "colour": [
+    188,
+    190,
+    190
+   ],
+   "base": "post in the paving",
+   "plates": [
+    {
+     "shape": "square",
+     "colour": "blue",
+     "meaning": "parking (white P on blue)",
+     "size_m": 0.5,
+     "bottom_m": 2.6,
+     "code": "2436",
+     "face": "supp:",
+     "code_note": "2436 Parkirišče; no P face"
+    },
+    {
+     "shape": "rect",
+     "colour": "blue",
+     "meaning": "supplementary: disabled persons (wheelchair symbol)",
+     "size_m": [
+      0.4,
+      0.25
+     ],
+     "bottom_m": 2.3,
+     "code": "4713-2",
+     "face": "supp:",
+     "code_note": "supplementary plate for vehicles of disabled persons (wheelchair); code from the avp.txt list, confidence 0.5; no wheelchair face"
+    },
+    {
+     "shape": "rect",
+     "colour": "white",
+     "meaning": "supplementary text plate (appeal not to take the bay)",
+     "face": "text:4",
+     "size_m": [
+      0.4,
+      0.55
+     ],
+     "bottom_m": 1.7,
+     "code": null
+    }
+   ],
+   "evidence": [
+    "out/a400700_46050_200x200_ground/lookfrom/fu_brolo25.jpg",
+    "out/a400700_46050_200x200_ground/lookfrom/fu2_pdis.jpg",
+    "out/a400700_46050_200x200_ground/lookfrom/fu_brolo30.jpg",
+    "panorama iA1FPyhYpa0QcofWB0pILA (2024-10)",
+    "panorama yLHmVTxp9e-4ONkPTeY_og (2024-10)",
+    "panorama dy5w1SWqsMd2227la4-jtQ (2024-10)",
+    "panorama gPLMPH2jDYTQx_AdvOUSoA (2024-10)"
+   ],
+   "photo_dates": [
+    "2024-10"
+   ],
+   "confidence": 0.75,
+   "note": "disabled parking bay sign at the railing north of the church gate; lidar pole (78.5,-23.1) top 3.2 m. Plates: P, a small blue plate with the wheelchair symbol, a white plate with a 4-line appeal text (dy5w1S crop). The dy5w1S photo grid puts the post ~3 m north-west (pose error there); lidar position kept",
+   "old_photos_only": false,
+   "check1": "codes added; position = lidar pole, unchanged (the 2024 photo grids put it ~3 m off: pose error there)",
+   "role": "regulatory"
+  },
+  {
+   "id": "sign_brolo_p_scooters",
+   "kind": "sign",
+   "at": [
+    77.14,
+    9.73
+   ],
+   "heading_deg": 35,
+   "post_height_m": 2.95,
+   "height_m": 2.99,
+   "colour": [
+    188,
+    190,
+    190
+   ],
+   "base": "post in the paving",
+   "plates": [
+    {
+     "shape": "square",
+     "colour": "blue",
+     "meaning": "parking (white P on blue)",
+     "size_m": 0.5,
+     "bottom_m": 2.45,
+     "code": "2436",
+     "face": "supp:",
+     "code_note": "2436 Parkirišče (or 2438-x parking for certain vehicles: the small plate shows scooters?); no P face"
+    },
+    {
+     "shape": "rect",
+     "colour": "white",
+     "meaning": "small supplementary plate with a symbol (scooters?)",
+     "size_m": [
+      0.3,
+      0.25
+     ],
+     "bottom_m": 2.15,
+     "code": null
+    }
+   ],
+   "evidence": [
+    "out/a400700_46050_200x200_ground/lookfrom/fu_e15.jpg",
+    "out/a400700_46050_200x200_ground/lookfrom/fu2_p77.jpg",
+    "panorama 1659vKQViMfy90hzPSyv0Q (2024-10)",
+    "panorama T13-u1EczPijXOZcYX4xzg (2024-10)",
+    "panorama pTJUsrtqZ9OiTWegr3LzgQ (2024-10)"
+   ],
+   "photo_dates": [
+    "2024-10"
+   ],
+   "confidence": 0.75,
+   "note": "P sign at the wall where the shared e-scooters stand (scooters themselves not modelled: movable); lidar pole (77.14,9.73) top 2.99 m; plate faces east (1659vK, T13-u1, 2024)",
+   "old_photos_only": false,
+   "check1": "codes added; position = lidar pole, unchanged",
+   "role": "regulatory"
+  },
+  {
+   "id": "sign_school_corner",
+   "kind": "sign",
+   "at": [
+    48.75,
+    -72.7
+   ],
+   "heading_deg": 100,
+   "post_height_m": 2.8,
+   "height_m": 2.84,
+   "colour": [
+    188,
+    190,
+    190
+   ],
+   "base": "post in the pavement",
+   "plates": [
+    {
+     "shape": "rect",
+     "colour": "white",
+     "meaning": "supplementary text plate SOLA / SCUOLA (school)",
+     "face": "text:2",
+     "size_m": [
+      0.4,
+      0.3
+     ],
+     "bottom_m": 2.5,
+     "code": null
+    },
+    {
+     "shape": "triangle",
+     "colour": "red",
+     "meaning": "warning: children (triangle, red border, children pictogram)",
+     "size_m": 0.6,
+     "bottom_m": 1.95,
+     "code": "1116",
+     "note": "code not checked against the pravilnik; generator draws it as a generic plate",
+     "face": "supp:red",
+     "code_note": "1116 Otroci na vozišču family (in a settlement by a school 1116-2..7); the exact variant not read. The generator has no triangle (point-up) outline nor a children face: drawn as a rect generic red plate"
+    }
+   ],
+   "evidence": [
+    "out/a400700_46050_200x200_ground/lookfrom/fu_e74.jpg",
+    "out/a400700_46050_200x200_ground/lookfrom/fu2_corner74.jpg",
+    "panorama LJTY5anuijY7q10gjxzEyQ (2024-10)",
+    "panorama rbTQlqUkBiSrU0ACDf9kCg (2024-10)"
+   ],
+   "photo_dates": [
+    "2024-10"
+   ],
+   "confidence": 0.6,
+   "note": "school warning at the street corner by the parking (SOLA / SCUOLA painted on the road too); lidar: plate cluster (48.75,-72.70) 2.16-2.84 m, the thin post has no lidar returns. The LJTY5a grid puts the post ~3 m west (pose error); lidar position kept",
+   "old_photos_only": false,
+   "check1": "code added; position = lidar plate cluster, unchanged",
+   "role": "warning"
+  },
+  {
+   "id": "bike_hoop_0",
+   "kind": "other",
+   "at": [
+    29.0,
+    5.0
+   ],
+   "points": [
+    [
+     29.0,
+     5.0
+    ]
+   ],
+   "line": [
+    [
+     29.0,
+     4.6
+    ],
+    [
+     29.0,
+     5.4
+    ]
+   ],
+   "height_m": 0.8,
+   "colour": [
+    120,
+    122,
+    122
+   ],
+   "shape": "galvanised steel U-hoop bike stand (~0.8 m wide, 0.8 m tall, tube ~50 mm)",
+   "base": "set in the paving",
+   "evidence": [
+    "out/a400700_46050_200x200_ground/lookfrom/fu_pole31.jpg",
+    "panorama NkO0JcB-mKk5yD4VDk9OFA (2024-10)",
+    "panorama I1QPLzdvZtCR9ggAN7nETg (2014-04)",
+    "out/a400700_46050_200x200_ground/lookfrom/f_s_hoops.jpg"
+   ],
+   "photo_dates": [
+    "2014-04",
+    "2024-10"
+   ],
+   "confidence": 0.65,
+   "note": "bike rack of galvanised U-hoops on the raised step along the wall east of the square (NkO0Jc 2024, I1QPLz 2014); one hoop per item, each standing across the wall (line along b gives the heading); a from the NkO0Jc flat's five smears, b between the flat (5.8) and the photo grid (4)",
+   "old_photos_only": false,
+   "check1": "re-checked: NkO0Jc (2024) shows 4-5 galvanised U-hoops across the raised step under the eaves (b ~4.5-5.5), I1QPLz (2014) the same; lidar sees only the roof here"
+  },
+  {
+   "id": "bike_hoop_1",
+   "kind": "other",
+   "at": [
+    30.0,
+    5.0
+   ],
+   "points": [
+    [
+     30.0,
+     5.0
+    ]
+   ],
+   "line": [
+    [
+     30.0,
+     4.6
+    ],
+    [
+     30.0,
+     5.4
+    ]
+   ],
+   "height_m": 0.8,
+   "colour": [
+    120,
+    122,
+    122
+   ],
+   "shape": "galvanised steel U-hoop bike stand (~0.8 m wide, 0.8 m tall, tube ~50 mm)",
+   "base": "set in the paving",
+   "evidence": [
+    "out/a400700_46050_200x200_ground/lookfrom/fu_pole31.jpg",
+    "panorama NkO0JcB-mKk5yD4VDk9OFA (2024-10)",
+    "panorama I1QPLzdvZtCR9ggAN7nETg (2014-04)",
+    "out/a400700_46050_200x200_ground/lookfrom/f_s_hoops.jpg"
+   ],
+   "photo_dates": [
+    "2014-04",
+    "2024-10"
+   ],
+   "confidence": 0.65,
+   "note": "bike rack of galvanised U-hoops on the raised step along the wall east of the square (NkO0Jc 2024, I1QPLz 2014); one hoop per item, each standing across the wall (line along b gives the heading); a from the NkO0Jc flat's five smears, b between the flat (5.8) and the photo grid (4)",
+   "old_photos_only": false,
+   "check1": "re-checked: NkO0Jc (2024) shows 4-5 galvanised U-hoops across the raised step under the eaves (b ~4.5-5.5), I1QPLz (2014) the same; lidar sees only the roof here"
+  },
+  {
+   "id": "bike_hoop_2",
+   "kind": "other",
+   "at": [
+    31.0,
+    5.0
+   ],
+   "points": [
+    [
+     31.0,
+     5.0
+    ]
+   ],
+   "line": [
+    [
+     31.0,
+     4.6
+    ],
+    [
+     31.0,
+     5.4
+    ]
+   ],
+   "height_m": 0.8,
+   "colour": [
+    120,
+    122,
+    122
+   ],
+   "shape": "galvanised steel U-hoop bike stand (~0.8 m wide, 0.8 m tall, tube ~50 mm)",
+   "base": "set in the paving",
+   "evidence": [
+    "out/a400700_46050_200x200_ground/lookfrom/fu_pole31.jpg",
+    "panorama NkO0JcB-mKk5yD4VDk9OFA (2024-10)",
+    "panorama I1QPLzdvZtCR9ggAN7nETg (2014-04)",
+    "out/a400700_46050_200x200_ground/lookfrom/f_s_hoops.jpg"
+   ],
+   "photo_dates": [
+    "2014-04",
+    "2024-10"
+   ],
+   "confidence": 0.65,
+   "note": "bike rack of galvanised U-hoops on the raised step along the wall east of the square (NkO0Jc 2024, I1QPLz 2014); one hoop per item, each standing across the wall (line along b gives the heading); a from the NkO0Jc flat's five smears, b between the flat (5.8) and the photo grid (4)",
+   "old_photos_only": false,
+   "check1": "re-checked: NkO0Jc (2024) shows 4-5 galvanised U-hoops across the raised step under the eaves (b ~4.5-5.5), I1QPLz (2014) the same; lidar sees only the roof here"
+  },
+  {
+   "id": "bike_hoop_3",
+   "kind": "other",
+   "at": [
+    32.0,
+    5.0
+   ],
+   "points": [
+    [
+     32.0,
+     5.0
+    ]
+   ],
+   "line": [
+    [
+     32.0,
+     4.6
+    ],
+    [
+     32.0,
+     5.4
+    ]
+   ],
+   "height_m": 0.8,
+   "colour": [
+    120,
+    122,
+    122
+   ],
+   "shape": "galvanised steel U-hoop bike stand (~0.8 m wide, 0.8 m tall, tube ~50 mm)",
+   "base": "set in the paving",
+   "evidence": [
+    "out/a400700_46050_200x200_ground/lookfrom/fu_pole31.jpg",
+    "panorama NkO0JcB-mKk5yD4VDk9OFA (2024-10)",
+    "panorama I1QPLzdvZtCR9ggAN7nETg (2014-04)",
+    "out/a400700_46050_200x200_ground/lookfrom/f_s_hoops.jpg"
+   ],
+   "photo_dates": [
+    "2014-04",
+    "2024-10"
+   ],
+   "confidence": 0.65,
+   "note": "bike rack of galvanised U-hoops on the raised step along the wall east of the square (NkO0Jc 2024, I1QPLz 2014); one hoop per item, each standing across the wall (line along b gives the heading); a from the NkO0Jc flat's five smears, b between the flat (5.8) and the photo grid (4)",
+   "old_photos_only": false,
+   "check1": "re-checked: NkO0Jc (2024) shows 4-5 galvanised U-hoops across the raised step under the eaves (b ~4.5-5.5), I1QPLz (2014) the same; lidar sees only the roof here"
+  },
+  {
+   "id": "bike_hoop_4",
+   "kind": "other",
+   "at": [
+    33.0,
+    5.0
+   ],
+   "points": [
+    [
+     33.0,
+     5.0
+    ]
+   ],
+   "line": [
+    [
+     33.0,
+     4.6
+    ],
+    [
+     33.0,
+     5.4
+    ]
+   ],
+   "height_m": 0.8,
+   "colour": [
+    120,
+    122,
+    122
+   ],
+   "shape": "galvanised steel U-hoop bike stand (~0.8 m wide, 0.8 m tall, tube ~50 mm)",
+   "base": "set in the paving",
+   "evidence": [
+    "out/a400700_46050_200x200_ground/lookfrom/fu_pole31.jpg",
+    "panorama NkO0JcB-mKk5yD4VDk9OFA (2024-10)",
+    "panorama I1QPLzdvZtCR9ggAN7nETg (2014-04)",
+    "out/a400700_46050_200x200_ground/lookfrom/f_s_hoops.jpg"
+   ],
+   "photo_dates": [
+    "2014-04",
+    "2024-10"
+   ],
+   "confidence": 0.65,
+   "note": "bike rack of galvanised U-hoops on the raised step along the wall east of the square (NkO0Jc 2024, I1QPLz 2014); one hoop per item, each standing across the wall (line along b gives the heading); a from the NkO0Jc flat's five smears, b between the flat (5.8) and the photo grid (4)",
+   "old_photos_only": false,
+   "check1": "re-checked: NkO0Jc (2024) shows 4-5 galvanised U-hoops across the raised step under the eaves (b ~4.5-5.5), I1QPLz (2014) the same; lidar sees only the roof here"
+  },
+  {
+   "id": "bin_n_lawn",
+   "kind": "bin",
+   "at": [
+    5.36,
+    -92.89
+   ],
+   "height_m": 0.92,
+   "colour": [
+    120,
+    122,
+    120
+   ],
+   "base": "stands on the paving",
+   "shape": "grey round litter bin ~0.45 m across with a lid",
+   "evidence": [
+    "out/a400700_46050_200x200_ground/lookfrom/fu_n86.jpg",
+    "out/a400700_46050_200x200_ground/lookfrom/fu2_bin_n.jpg",
+    "panorama neToAQEdFaIMvWiG9_A5Eg (2013-08)",
+    "panorama KNRqfenCEdZxbQ6W2Jt6jA (2013-08)"
+   ],
+   "photo_dates": [
+    "2013-08"
+   ],
+   "confidence": 0.6,
+   "note": "grey round bin by the low wall of the lawn at the north edge; lidar 0.92 m at (5.36,-92.89) (OSM waste basket at 5.3,-92.9); type read only in the 2013 photo",
+   "old_photos_only": true,
+   "check1": "lidar 0.88 m round object (5.36,-92.89) = the bin; 2014 photo HsFNhp"
+  },
+  {
+   "id": "bench_n_olive",
+   "kind": "other",
+   "at": [
+    17.3,
+    -82.8
+   ],
+   "heading_deg": 90,
+   "height_m": 0.85,
+   "footprint_m": [
+    1.6,
+    0.6
+   ],
+   "colour": [
+    120,
+    90,
+    60
+   ],
+   "shape": "bench: wooden seat and back on metal legs, ~1.6 x 0.6 m, long axis along b",
+   "base": "on the paving",
+   "old_photos_only": true,
+   "evidence": [
+    "out/a400700_46050_200x200_ground/lookfrom/fu_bench_n.jpg",
+    "out/a400700_46050_200x200_ground/lookfrom/fu2_bin_n.jpg",
+    "panorama neToAQEdFaIMvWiG9_A5Eg (2013-08)",
+    "panorama 1t710dJGdhyRkP9jo8T0wg (2014-04)"
+   ],
+   "photo_dates": [
+    "2013-08",
+    "2014-04"
+   ],
+   "confidence": 0.45,
+   "note": "wooden bench by the olive-tree lawn at the north edge: lidar 2025 shows a 1.6 m long, 0.25 m wide object under 1.3 m at a 17.3, b -83.5..-82 (OSM benches 16.3-17.3, -80..-84); the 2013 photo neToAQ shows benches there (far, small). Generator has no bench prototype: drawn as a post; footprint given for a stand-in",
+   "check1": "not re-read (only a far 2013 view); the generator has no bench prototype: plan() draws kind 'other' as a thin post"
+  },
+  {
+   "id": "well_head_square",
+   "kind": "cabinet",
+   "at": [
+    -10.9,
+    18.59
+   ],
+   "heading_deg": 0,
+   "height_m": 0.92,
+   "colour": [
+    222,
+    218,
+    206
+   ],
+   "footprint_m": [
+    0.9,
+    0.9
+   ],
+   "shape": "square white limestone well head with a moulded rim and an iron lid",
+   "material": "Istrian limestone",
+   "stand_in_for": "well head",
+   "evidence": [
+    "out/a400700_46050_200x200_ground/lookfrom/fu_well1.jpg",
+    "out/a400700_46050_200x200_ground/lookfrom/fu2_fount.jpg",
+    "panorama suZrCddcivw9W12aGznWZA (2013-08)",
+    "panorama 5NYQOP8OSjC9D7Gb4QwIRw (2014-04)",
+    "panorama 0ba-RuPJm-7mpZncQlfTjw (2014-04)",
+    "out/a400700_46050_200x200_ground/lookfrom/fu_well.jpg"
+   ],
+   "photo_dates": [
+    "2013-08",
+    "2014-04"
+   ],
+   "confidence": 0.8,
+   "note": "white stone well head (vera da pozzo / cistern head) in the south-west part of Titov trg, in front of the Praetorian Palace's west wing; the OSM 'fountain' (-10.7,18.5). Lidar cluster under 1.3 m, ~0.7 m across, at (-10.9,18.6); square stone block ~0.9 m, ~0.95 m tall with a moulded rim (suZrCd, 5NYQOP, 0ba-Ru). One-off object: kind cabinet is used as the stand-in (open stone box with a dark inside)",
+   "old_photos_only": true,
+   "check1": "lidar cluster (-10.90,18.59) 1.2 x 1.3 m, top 0.92 m (2025); suZrCd (2013) and Wv5FHf photos show the square white well head there; one-off stand-in = the cabinet prototype (open box with a dark inside, 0.8 x 0.6 m)"
+  },
+  {
+   "id": "bollard_school_corner_0",
+   "kind": "post",
+   "at": [
+    47.21,
+    -71.21
+   ],
+   "height_m": 1.0,
+   "colour": [
+    30,
+    30,
+    30
+   ],
+   "base": "set in the pavers",
+   "shape": "black steel bollard ~80 mm with a rounded top",
+   "evidence": [
+    "out/a400700_46050_200x200_ground/lookfrom/fu_e74.jpg",
+    "out/a400700_46050_200x200_ground/lookfrom/fu2_corner74.jpg",
+    "panorama LJTY5anuijY7q10gjxzEyQ (2024-10)",
+    "panorama UrDtl2JeduhNTX8Zr1Y4Pw (2024-10)"
+   ],
+   "photo_dates": [
+    "2024-10"
+   ],
+   "confidence": 0.45,
+   "note": "black steel bollard on the corner pavement; LJTY5a and UrDtl2 (2024) show ~6 along the kerb, only two have lidar hits: (47.21,-71.21) 0.83-1.29 m; the others are listed in inferred (not placed)",
+   "old_photos_only": false,
+   "check1": "not re-read; lidar positions kept"
+  },
+  {
+   "id": "bollard_school_corner_1",
+   "kind": "post",
+   "at": [
+    45.77,
+    -73.06
+   ],
+   "height_m": 1.0,
+   "colour": [
+    30,
+    30,
+    30
+   ],
+   "base": "set in the pavers",
+   "shape": "black steel bollard ~80 mm with a rounded top",
+   "evidence": [
+    "out/a400700_46050_200x200_ground/lookfrom/fu_e74.jpg",
+    "out/a400700_46050_200x200_ground/lookfrom/fu2_corner74.jpg",
+    "panorama LJTY5anuijY7q10gjxzEyQ (2024-10)",
+    "panorama UrDtl2JeduhNTX8Zr1Y4Pw (2024-10)"
+   ],
+   "photo_dates": [
+    "2024-10"
+   ],
+   "confidence": 0.45,
+   "note": "black steel bollard on the corner pavement; LJTY5a and UrDtl2 (2024) show ~6 along the kerb, only two have lidar hits: (45.77,-73.06) 1.11-1.14 m; the others are listed in inferred (not placed)",
+   "old_photos_only": false,
+   "check1": "not re-read; lidar positions kept"
+  },
+  {
+   "id": "flexpost_labirint",
+   "kind": "bollard",
+   "at": [
+    40.4,
+    78.15
+   ],
+   "line": [
+    [
+     40.4,
+     78.15
+    ],
+    [
+     40.4,
+     78.25
+    ]
+   ],
+   "count": 1,
+   "height_m": 1.0,
+   "colour": [
+    200,
+    30,
+    35
+   ],
+   "base": "bolted to the asphalt",
+   "evidence": [
+    "out/a400700_46050_200x200_ground/lookfrom/fu_s71.jpg",
+    "panorama t-tQiGaNwdXDcWf02UvD5A (2024-10)",
+    "panorama ov-NQ1SL8K1_dkndIx5wRw (2024-10)",
+    "out/a400700_46050_200x200_ground/lookfrom/f_lab.jpg"
+   ],
+   "photo_dates": [
+    "2024-10"
+   ],
+   "confidence": 0.75,
+   "note": "red/white flexible delineator post at the parking corner by restaurant Labirint (t-tQiG photo, its smear in the t-tQiG flat starts here)",
+   "old_photos_only": false,
+   "check1": "ov-NQ1 and _qvqmL (2024) show two red-white flexible posts at the hatched corner; the _qvqmL flat's smear starts ~1.5 m west (38.8,76.2): position kept within +-1.5 m, the second post not placed (its foot not readable)",
+   "previous_at_check2": [
+    40.5,
+    76.3
+   ],
+   "check2": "moved 1.9 m: foot from two flats, _qvqmL (40.5,77.9) and ov-NQ1 (40.3,78.4) (c2_flex1.jpg)"
+  },
+  {
+   "id": "bollard_w_entrance_0",
+   "kind": "post",
+   "at": [
+    -24.7,
+    -23.45
+   ],
+   "height_m": 0.95,
+   "colour": [
+    55,
+    57,
+    58
+   ],
+   "shape": "dark grey cast-iron old-town bollard with turned rings and a round top (drawn as a thin post)",
+   "base": "set in the stone paving",
+   "old_photos_only": true,
+   "photo_dates": [
+    "2014-04"
+   ],
+   "evidence": [
+    "out/a400700_46050_200x200_ground/lookfrom/f_s_wentr2.jpg",
+    "out/a400700_46050_200x200_ground/lookfrom/f_s_wentr.jpg",
+    "panorama ttbuqY (2014-04): row of bollards in the photo and their smears in its flat start at a -24.9",
+    "panorama GWrQQp (2014-04): smears end at a -24..-24.5",
+    "lidar 2025: an object 3.3 x 1.3 m, 0.9 m high along a -24.6, b -23.5..-20.6 (bollards + something flat on them?)"
+   ],
+   "confidence": 0.4,
+   "note": "a from the two flats and the lidar cluster centre (-24.64); b spaced 0.9 m over the lidar extent (count read as ~4 in ttbuqY, spacing approximate)"
+  },
+  {
+   "id": "bollard_w_entrance_1",
+   "kind": "post",
+   "at": [
+    -24.7,
+    -22.55
+   ],
+   "height_m": 0.95,
+   "colour": [
+    55,
+    57,
+    58
+   ],
+   "shape": "dark grey cast-iron old-town bollard with turned rings and a round top (drawn as a thin post)",
+   "base": "set in the stone paving",
+   "old_photos_only": true,
+   "photo_dates": [
+    "2014-04"
+   ],
+   "evidence": [
+    "out/a400700_46050_200x200_ground/lookfrom/f_s_wentr2.jpg",
+    "out/a400700_46050_200x200_ground/lookfrom/f_s_wentr.jpg",
+    "panorama ttbuqY (2014-04): row of bollards in the photo and their smears in its flat start at a -24.9",
+    "panorama GWrQQp (2014-04): smears end at a -24..-24.5",
+    "lidar 2025: an object 3.3 x 1.3 m, 0.9 m high along a -24.6, b -23.5..-20.6 (bollards + something flat on them?)"
+   ],
+   "confidence": 0.4,
+   "note": "a from the two flats and the lidar cluster centre (-24.64); b spaced 0.9 m over the lidar extent (count read as ~4 in ttbuqY, spacing approximate)"
+  },
+  {
+   "id": "bollard_w_entrance_2",
+   "kind": "post",
+   "at": [
+    -24.7,
+    -21.65
+   ],
+   "height_m": 0.95,
+   "colour": [
+    55,
+    57,
+    58
+   ],
+   "shape": "dark grey cast-iron old-town bollard with turned rings and a round top (drawn as a thin post)",
+   "base": "set in the stone paving",
+   "old_photos_only": true,
+   "photo_dates": [
+    "2014-04"
+   ],
+   "evidence": [
+    "out/a400700_46050_200x200_ground/lookfrom/f_s_wentr2.jpg",
+    "out/a400700_46050_200x200_ground/lookfrom/f_s_wentr.jpg",
+    "panorama ttbuqY (2014-04): row of bollards in the photo and their smears in its flat start at a -24.9",
+    "panorama GWrQQp (2014-04): smears end at a -24..-24.5",
+    "lidar 2025: an object 3.3 x 1.3 m, 0.9 m high along a -24.6, b -23.5..-20.6 (bollards + something flat on them?)"
+   ],
+   "confidence": 0.4,
+   "note": "a from the two flats and the lidar cluster centre (-24.64); b spaced 0.9 m over the lidar extent (count read as ~4 in ttbuqY, spacing approximate)"
+  },
+  {
+   "id": "bollard_w_entrance_3",
+   "kind": "post",
+   "at": [
+    -24.7,
+    -20.75
+   ],
+   "height_m": 0.95,
+   "colour": [
+    55,
+    57,
+    58
+   ],
+   "shape": "dark grey cast-iron old-town bollard with turned rings and a round top (drawn as a thin post)",
+   "base": "set in the stone paving",
+   "old_photos_only": true,
+   "photo_dates": [
+    "2014-04"
+   ],
+   "evidence": [
+    "out/a400700_46050_200x200_ground/lookfrom/f_s_wentr2.jpg",
+    "out/a400700_46050_200x200_ground/lookfrom/f_s_wentr.jpg",
+    "panorama ttbuqY (2014-04): row of bollards in the photo and their smears in its flat start at a -24.9",
+    "panorama GWrQQp (2014-04): smears end at a -24..-24.5",
+    "lidar 2025: an object 3.3 x 1.3 m, 0.9 m high along a -24.6, b -23.5..-20.6 (bollards + something flat on them?)"
+   ],
+   "confidence": 0.4,
+   "note": "a from the two flats and the lidar cluster centre (-24.64); b spaced 0.9 m over the lidar extent (count read as ~4 in ttbuqY, spacing approximate)"
+  },
+  {
+   "id": "dome_w_road_0",
+   "kind": "bollard",
+   "at": [
+    -68.82,
+    -95.57
+   ],
+   "height_m": 0.47,
+   "colour": [
+    232,
+    232,
+    226
+   ],
+   "shape": "white round concrete bollard ~0.45 m (dome stand-in)",
+   "inferred": true,
+   "evidence": [
+    "out/a400700_46050_200x200_ground/lookfrom/f_dome_w.jpg",
+    "lidar 2025: compact 0.47 m objects, ~0.4 m across",
+    "orthophoto 2025: white round spots there; 8ALpMs (2014) shows none (newer)"
+   ],
+   "confidence": 0.35,
+   "note": "placed from the lidar only (what: white in the ortho); the panoramas are older"
+  },
+  {
+   "id": "dome_w_road_1",
+   "kind": "bollard",
+   "at": [
+    -68.64,
+    -93.24
+   ],
+   "height_m": 0.47,
+   "colour": [
+    232,
+    232,
+    226
+   ],
+   "shape": "white round concrete bollard ~0.45 m (dome stand-in)",
+   "inferred": true,
+   "evidence": [
+    "out/a400700_46050_200x200_ground/lookfrom/f_dome_w.jpg",
+    "lidar 2025: compact 0.47 m objects, ~0.4 m across",
+    "orthophoto 2025: white round spots there; 8ALpMs (2014) shows none (newer)"
+   ],
+   "confidence": 0.35,
+   "note": "placed from the lidar only (what: white in the ortho); the panoramas are older"
+  },
+  {
+   "id": "grate_sq_01",
+   "kind": "grate",
+   "at": [
+    5.1,
+    1.5
+   ],
+   "shape": "square",
+   "size_m": 0.45,
+   "material": "cast iron grating",
+   "colour": [
+    62,
+    62,
+    60
+   ],
+   "confidence": 0.5,
+   "evidence": [
+    "review/scripts_furniture/tiles/t_10_10.jpg (ground view, 2.5 cm/px, 2013/2014 panoramas)"
+   ],
+   "note": "square slab grate; heading = the slab courses on the ground view (~0 deg)",
+   "heading_deg": 0,
+   "old_photos_only": true
+  },
+  {
+   "id": "grate_sq_02",
+   "kind": "grate",
+   "at": [
+    12.2,
+    7.5
+   ],
+   "shape": "square",
+   "size_m": 0.5,
+   "material": "cast iron grating",
+   "colour": [
+    62,
+    62,
+    60
+   ],
+   "confidence": 0.5,
+   "evidence": [
+    "review/scripts_furniture/tiles/t_10_10.jpg (ground view, 2.5 cm/px, 2013/2014 panoramas)"
+   ],
+   "note": "square slab grate; heading = the slab courses on the ground view (~0 deg)",
+   "heading_deg": 0,
+   "old_photos_only": true
+  },
+  {
+   "id": "grate_sq_03",
+   "kind": "grate",
+   "at": [
+    9.0,
+    9.3
+   ],
+   "shape": "square",
+   "size_m": 0.45,
+   "material": "cast iron grating",
+   "colour": [
+    62,
+    62,
+    60
+   ],
+   "confidence": 0.5,
+   "evidence": [
+    "review/scripts_furniture/tiles/t_10_10.jpg (ground view, 2.5 cm/px, 2013/2014 panoramas)"
+   ],
+   "note": "square slab grate; heading = the slab courses on the ground view (~0 deg)",
+   "heading_deg": 0,
+   "old_photos_only": true
+  },
+  {
+   "id": "grate_sq_04",
+   "kind": "grate",
+   "at": [
+    2.9,
+    15.8
+   ],
+   "shape": "rect",
+   "size_m": [
+    0.5,
+    0.3
+   ],
+   "material": "cast iron grating",
+   "colour": [
+    62,
+    62,
+    60
+   ],
+   "confidence": 0.5,
+   "evidence": [
+    "review/scripts_furniture/tiles/t_10_10.jpg (ground view, 2.5 cm/px, 2013/2014 panoramas)"
+   ],
+   "note": "square slab grate; heading = the slab courses on the ground view (~0 deg)",
+   "heading_deg": 0,
+   "old_photos_only": true
+  },
+  {
+   "id": "grate_sq_05",
+   "kind": "grate",
+   "at": [
+    -2.4,
+    2.2
+   ],
+   "shape": "square",
+   "size_m": 0.5,
+   "material": "cast iron grating",
+   "colour": [
+    62,
+    62,
+    60
+   ],
+   "confidence": 0.5,
+   "evidence": [
+    "review/scripts_furniture/tiles/t_-10_10.jpg (ground view, 2.5 cm/px, 2013/2014 panoramas)"
+   ],
+   "note": "square slab grate; heading = the slab courses on the ground view (~0 deg)",
+   "heading_deg": 0,
+   "old_photos_only": true
+  },
+  {
+   "id": "grate_sq_06",
+   "kind": "grate",
+   "at": [
+    -7.25,
+    18.6
+   ],
+   "shape": "square",
+   "size_m": 0.4,
+   "material": "cast iron grating",
+   "colour": [
+    62,
+    62,
+    60
+   ],
+   "confidence": 0.5,
+   "evidence": [
+    "review/scripts_furniture/tiles/t_-10_10.jpg (ground view, 2.5 cm/px, 2013/2014 panoramas)"
+   ],
+   "note": "square slab grate; heading = the slab courses on the ground view (~0 deg)",
+   "heading_deg": 0,
+   "old_photos_only": true
+  },
+  {
+   "id": "grate_sq_07",
+   "kind": "grate",
+   "at": [
+    21.3,
+    -6.2
+   ],
+   "shape": "square",
+   "size_m": 0.45,
+   "material": "cast iron grating",
+   "colour": [
+    62,
+    62,
+    60
+   ],
+   "confidence": 0.5,
+   "evidence": [
+    "review/scripts_furniture/tiles/t_30_-10.jpg (ground view, 2.5 cm/px, 2013/2014 panoramas)"
+   ],
+   "note": "square slab grate; heading = the slab courses on the ground view (~0 deg)",
+   "heading_deg": 0,
+   "old_photos_only": true
+  },
+  {
+   "id": "grate_sq_08",
+   "kind": "grate",
+   "at": [
+    23.1,
+    16.6
+   ],
+   "shape": "square",
+   "size_m": 0.4,
+   "material": "cast iron grating",
+   "colour": [
+    62,
+    62,
+    60
+   ],
+   "confidence": 0.5,
+   "evidence": [
+    "review/scripts_furniture/tiles/t_30_10.jpg (ground view, 2.5 cm/px, 2013/2014 panoramas)"
+   ],
+   "note": "square slab grate; heading = the slab courses on the ground view (~0 deg)",
+   "heading_deg": 0,
+   "old_photos_only": true
+  },
+  {
+   "id": "grate_sq_09",
+   "kind": "grate",
+   "at": [
+    7.9,
+    21.8
+   ],
+   "shape": "square",
+   "size_m": 0.5,
+   "material": "cast iron grating",
+   "colour": [
+    62,
+    62,
+    60
+   ],
+   "confidence": 0.5,
+   "evidence": [
+    "review/scripts_furniture/tiles/t_10_30.jpg (ground view, 2.5 cm/px, 2013/2014 panoramas)"
+   ],
+   "note": "square slab grate; heading = the slab courses on the ground view (~0 deg)",
+   "heading_deg": 0,
+   "old_photos_only": true
+  },
+  {
+   "id": "grate_sq_10",
+   "kind": "grate",
+   "at": [
+    19.2,
+    10.5
+   ],
+   "shape": "square",
+   "size_m": 0.35,
+   "material": "cast iron grating",
+   "colour": [
+    62,
+    62,
+    60
+   ],
+   "confidence": 0.6,
+   "evidence": [
+    "out/a400700_46050_200x200_ground/lookfrom/f_s_cal.jpg (I1QPLz flat + photo, 2014)"
+   ],
+   "note": "small square grate in the slabs at the east exit",
+   "heading_deg": 0,
+   "old_photos_only": true
+  },
+  {
+   "id": "cov_sq_11",
+   "kind": "service_cover",
+   "at": [
+    20.8,
+    12.9
+   ],
+   "shape": "rect",
+   "size_m": [
+    0.55,
+    0.95
+   ],
+   "material": "steel plate",
+   "colour": [
+    78,
+    78,
+    74
+   ],
+   "confidence": 0.55,
+   "evidence": [
+    "out/a400700_46050_200x200_ground/lookfrom/f_s_cal.jpg (I1QPLz flat, 2014)",
+    "out/a400700_46050_200x200_ground/lookfrom/c3_sq11.jpg"
+   ],
+   "note": "small round cover in the slabs",
+   "old_photos_only": true,
+   "heading_deg": 99,
+   "previous_at_check3": [
+    20.7,
+    12.9
+   ],
+   "check3": "retyped round -> dark rectangular plate ~0.55 x 0.95 m, long side ~9 deg off b, with a yellow/white paint mark on it (I1QPLz flat and photo, lookfrom/c3_sq11.jpg; round2 T44_I1QPLz); the suZrCd flat is smeared there"
+  },
+  {
+   "id": "cov_sq_w_12",
+   "kind": "service_cover",
+   "at": [
+    -32.4,
+    -22.75
+   ],
+   "shape": "round",
+   "size_m": 0.3,
+   "material": "cast iron",
+   "colour": [
+    90,
+    85,
+    80
+   ],
+   "confidence": 0.4,
+   "evidence": [
+    "review/scripts_furniture/tiles/pair_06_-70_-30_-30_-30.jpg"
+   ],
+   "note": "small round cover west of the square",
+   "old_photos_only": true
+  },
+  {
+   "id": "mh_n_lane_44",
+   "kind": "manhole",
+   "at": [
+    -2.6,
+    -43.75
+   ],
+   "shape": "round",
+   "size_m": 0.6,
+   "material": "cast iron",
+   "colour": [
+    90,
+    85,
+    80
+   ],
+   "confidence": 0.6,
+   "evidence": [
+    "review/scripts_furniture/tiles/t_-10_-50.jpg",
+    "out/a400700_46050_200x200_ground/lookfrom/f_l43.jpg"
+   ],
+   "note": "north pedestrian street (2013 photos): round cast-iron cover ~0.6 m. The ground view doubles these covers ~2.2 m to -b (one panorama's pose); the real one is the +b copy, as both flats show at b -62 and -73",
+   "old_photos_only": true,
+   "previous_at_check2": [
+    -6.7,
+    -43.1
+   ],
+   "check2": "moved 4.1 m: the w7oygH flat (and the photo grid) show the ring at (-2.6,-43.75); U_cSIN's copy at (-6.7,-43.2) is not in w7oygH's flat; the square grate of round1 at (-6,-47) is drain_north_w's slot (surfaces line), not a cover (c2_n44.jpg)"
+  },
+  {
+   "id": "mh_n_lane_52",
+   "kind": "manhole",
+   "at": [
+    -2.0,
+    -51.8
+   ],
+   "shape": "round",
+   "size_m": 0.6,
+   "material": "cast iron",
+   "colour": [
+    90,
+    85,
+    80
+   ],
+   "confidence": 0.6,
+   "evidence": [
+    "review/scripts_furniture/tiles/t_-10_-50.jpg",
+    "out/a400700_46050_200x200_ground/lookfrom/f_l53.jpg"
+   ],
+   "note": "north pedestrian street (2013 photos): round cast-iron cover ~0.6 m. The ground view doubles these covers ~2.2 m to -b (one panorama's pose); the real one is the +b copy, as both flats show at b -62 and -73 (ghost at b -54.0 dropped)",
+   "old_photos_only": true
+  },
+  {
+   "id": "mh_n_lane_62",
+   "kind": "manhole",
+   "at": [
+    -1.27,
+    -62.25
+   ],
+   "shape": "round",
+   "size_m": 0.6,
+   "material": "cast iron",
+   "colour": [
+    90,
+    85,
+    80
+   ],
+   "confidence": 0.85,
+   "evidence": [
+    "out/a400700_46050_200x200_ground/lookfrom/f_pair63.jpg (flats XZFZI8, w7oygH agree)",
+    "review/scripts_furniture/tiles/t_-10_-70.jpg"
+   ],
+   "note": "north pedestrian street (2013 photos): round cast-iron cover ~0.6 m. The ground view doubles these covers ~2.2 m to -b (one panorama's pose); the real one is the +b copy, as both flats show at b -62 and -73 (ghost at b -64.2 dropped)",
+   "old_photos_only": true
+  },
+  {
+   "id": "mh_n_lane_73",
+   "kind": "manhole",
+   "at": [
+    -0.33,
+    -72.65
+   ],
+   "shape": "round",
+   "size_m": 0.6,
+   "material": "cast iron",
+   "colour": [
+    90,
+    85,
+    80
+   ],
+   "confidence": 0.85,
+   "evidence": [
+    "out/a400700_46050_200x200_ground/lookfrom/f_l74.jpg (flats KNRqfe, drB5ig agree)",
+    "review/scripts_furniture/tiles/t_-10_-70.jpg"
+   ],
+   "note": "north pedestrian street (2013 photos): round cast-iron cover ~0.6 m. The ground view doubles these covers ~2.2 m to -b (one panorama's pose); the real one is the +b copy, as both flats show at b -62 and -73 (ghost at b -74.8 dropped)",
+   "old_photos_only": true
+  },
+  {
+   "id": "mh_n_lane_82",
+   "kind": "manhole",
+   "at": [
+    0.6,
+    -81.8
+   ],
+   "shape": "round",
+   "size_m": 0.6,
+   "material": "cast iron",
+   "colour": [
+    90,
+    85,
+    80
+   ],
+   "confidence": 0.6,
+   "evidence": [
+    "review/scripts_furniture/tiles/t_10_-90.jpg",
+    "out/a400700_46050_200x200_ground/lookfrom/f_l83.jpg"
+   ],
+   "note": "north pedestrian street (2013 photos): round cast-iron cover ~0.6 m. The ground view doubles these covers ~2.2 m to -b (one panorama's pose); the real one is the +b copy, as both flats show at b -62 and -73 (ghost at b -83.6 dropped)",
+   "old_photos_only": true
+  },
+  {
+   "id": "mh_n_street_92",
+   "kind": "manhole",
+   "at": [
+    1.6,
+    -91.7
+   ],
+   "shape": "round",
+   "size_m": 0.6,
+   "material": "cast iron",
+   "colour": [
+    90,
+    85,
+    80
+   ],
+   "evidence": [
+    "out/a400700_46050_200x200_ground/lookfrom/fu_n86.jpg",
+    "out/a400700_46050_200x200_ground/lookfrom/fu2_bin_n.jpg",
+    "panorama KNRqfenCEdZxbQ6W2Jt6jA (2013-08)",
+    "panorama HsFNhpeces4kKjkOcKjf5w (2014-04)",
+    "panorama neToAQEdFaIMvWiG9_A5Eg (2013-08)"
+   ],
+   "photo_dates": [
+    "2013-08",
+    "2014-04"
+   ],
+   "confidence": 0.7,
+   "note": "round cast-iron cover in the pedestrian street; stays put in the KNRqfe, HsFNhp and neToAQ flats (+-0.3 m)",
+   "old_photos_only": true,
+   "check1": "ground view t_10_-90 puts the ring at (1.6,-91.7): unchanged"
+  },
+  {
+   "id": "mh_n_lane_99",
+   "kind": "manhole",
+   "at": [
+    2.1,
+    -98.9
+   ],
+   "shape": "round",
+   "size_m": 0.6,
+   "material": "cast iron",
+   "colour": [
+    90,
+    85,
+    80
+   ],
+   "confidence": 0.5,
+   "evidence": [
+    "review/scripts_furniture/tiles/t_10_-90.jpg"
+   ],
+   "note": "ring at the north end of the lane",
+   "old_photos_only": true
+  },
+  {
+   "id": "mh_n_lane_36",
+   "kind": "manhole",
+   "at": [
+    -7.4,
+    -35.7
+   ],
+   "shape": "round",
+   "size_m": 0.5,
+   "material": "cast iron",
+   "colour": [
+    90,
+    85,
+    80
+   ],
+   "confidence": 0.5,
+   "evidence": [
+    "review/scripts_furniture/tiles/t_-10_-30.jpg"
+   ],
+   "note": "round cover in the lane south end",
+   "old_photos_only": true
+  },
+  {
+   "id": "mh_n_lane_27",
+   "kind": "manhole",
+   "at": [
+    -8.6,
+    -26.9
+   ],
+   "shape": "round",
+   "size_m": 0.5,
+   "material": "cast iron",
+   "colour": [
+    90,
+    85,
+    80
+   ],
+   "confidence": 0.5,
+   "evidence": [
+    "review/scripts_furniture/tiles/t_-10_-30.jpg",
+    "out/a400700_46050_200x200_ground/lookfrom/f_s_lamp28.jpg (GWrQQp photo)"
+   ],
+   "note": "round cover west of the lamp",
+   "old_photos_only": true
+  },
+  {
+   "id": "mh_n_lane_26",
+   "kind": "manhole",
+   "at": [
+    -3.3,
+    -25.7
+   ],
+   "shape": "round",
+   "size_m": 0.5,
+   "material": "cast iron",
+   "colour": [
+    90,
+    85,
+    80
+   ],
+   "confidence": 0.5,
+   "evidence": [
+    "review/scripts_furniture/tiles/t_-10_-30.jpg"
+   ],
+   "note": "round cover east of the lamp",
+   "old_photos_only": true
+  },
+  {
+   "id": "grate_n_park_84",
+   "kind": "grate",
+   "at": [
+    15.5,
+    -84.4
+   ],
+   "shape": "rect",
+   "size_m": [
+    0.4,
+    0.7
+   ],
+   "material": "cast iron grating",
+   "colour": [
+    62,
+    62,
+    60
+   ],
+   "confidence": 0.5,
+   "evidence": [
+    "review/scripts_furniture/tiles/t_10_-90.jpg"
+   ],
+   "note": "rect grate by the north lawn; long side along b",
+   "heading_deg": 90,
+   "old_photos_only": true
+  },
+  {
+   "id": "mh_cath_lane_35",
+   "kind": "manhole",
+   "at": [
+    31.0,
+    -34.85
+   ],
+   "shape": "round",
+   "size_m": 0.6,
+   "material": "cast iron",
+   "colour": [
+    90,
+    85,
+    80
+   ],
+   "confidence": 0.7,
+   "evidence": [
+    "review/scripts_furniture/tiles/t_30_-30.jpg",
+    "out/a400700_46050_200x200_ground/lookfrom/f_e_cath.jpg (CSfCsu flat)"
+   ],
+   "note": "manhole in the car park north of the cathedral (2014)",
+   "old_photos_only": true
+  },
+  {
+   "id": "mh_brolo_s_24",
+   "kind": "manhole",
+   "at": [
+    59.0,
+    -24.4
+   ],
+   "shape": "round",
+   "size_m": 0.8,
+   "material": "cast iron",
+   "colour": [
+    90,
+    85,
+    80
+   ],
+   "confidence": 0.6,
+   "evidence": [
+    "review/scripts_furniture/tiles/pair_07_50_-30_70_-30.jpg"
+   ],
+   "note": "large round grated manhole"
+  },
+  {
+   "id": "mh_brolo_s_76",
+   "kind": "manhole",
+   "at": [
+    75.6,
+    -23.9
+   ],
+   "shape": "round",
+   "size_m": 0.8,
+   "material": "cast iron",
+   "colour": [
+    90,
+    85,
+    80
+   ],
+   "confidence": 0.5,
+   "evidence": [
+    "review/scripts_furniture/tiles/pair_07_50_-30_70_-30.jpg"
+   ],
+   "note": "round cover by the disabled bay"
+  },
+  {
+   "id": "mh_brolo_e_88",
+   "kind": "manhole",
+   "at": [
+    88.4,
+    -14.4
+   ],
+   "shape": "round",
+   "size_m": 0.7,
+   "material": "cast iron",
+   "colour": [
+    90,
+    85,
+    80
+   ],
+   "confidence": 0.55,
+   "evidence": [
+    "review/scripts_furniture/tiles/pair_09_90_-10_-50_10.jpg"
+   ],
+   "note": "round grated cover in the road (2024)"
+  },
+  {
+   "id": "mh_brolo_e_91",
+   "kind": "manhole",
+   "at": [
+    91.5,
+    -13.9
+   ],
+   "shape": "round",
+   "size_m": 0.7,
+   "material": "cast iron",
+   "colour": [
+    90,
+    85,
+    80
+   ],
+   "confidence": 0.55,
+   "evidence": [
+    "review/scripts_furniture/tiles/pair_09_90_-10_-50_10.jpg"
+   ],
+   "note": "second round cover (2024)"
+  },
+  {
+   "id": "mh_brolo_junction",
+   "kind": "manhole",
+   "at": [
+    51.36,
+    18.3
+   ],
+   "shape": "round",
+   "size_m": 0.6,
+   "material": "cast iron",
+   "colour": [
+    90,
+    85,
+    80
+   ],
+   "evidence": [
+    "re-read Dec 2026 on the ground view re-rendered after the rig-height pose fix: crop mk/cov1 (56 px/m): manhole ring centre; was [51.0, 18.0]",
+    "out/a400700_46050_200x200_ground/lookfrom/fu_e19.jpg",
+    "panorama p_LTMr1oVuz9LEuwo5o_Vg (2024-10)",
+    "panorama WPoTfQ_FKo4TleZlmk68Pw (2024-10)",
+    "panorama 579X_1fCueZAqDhbNoLozw (2024-10)",
+    "review/scripts_furniture/tiles/pair_10_-30_10_50_10.jpg"
+   ],
+   "photo_dates": [
+    "2024-10"
+   ],
+   "confidence": 0.65,
+   "note": "round cover west of the zebra; in the p_LTMr, WPoTfQ and 579X_1 flats within 1.2 m",
+   "old_photos_only": false,
+   "check1": "moved 0.7 m from (51.6,17.5) onto the ring in the refitted ground view"
+  },
+  {
+   "id": "grate_brolo_46",
+   "kind": "grate",
+   "at": [
+    46.71,
+    17.23
+   ],
+   "shape": "square",
+   "size_m": 0.6,
+   "material": "cast iron grating",
+   "colour": [
+    62,
+    62,
+    60
+   ],
+   "confidence": 0.5,
+   "evidence": [
+    "re-read Dec 2026 on the ground view re-rendered after the rig-height pose fix: crop mk/cov1 (56 px/m): grating centre; was [46.25, 17.1]",
+    "review/scripts_furniture/tiles/pair_10_-30_10_50_10.jpg"
+   ],
+   "note": "square road grate",
+   "heading_deg": 0
+  },
+  {
+   "id": "mh_labirint",
+   "kind": "manhole",
+   "at": [
+    41.0,
+    73.0
+   ],
+   "shape": "round",
+   "size_m": 0.6,
+   "material": "cast iron",
+   "colour": [
+    90,
+    85,
+    80
+   ],
+   "evidence": [
+    "out/a400700_46050_200x200_ground/lookfrom/fu_s71.jpg",
+    "panorama ov-NQ1SL8K1_dkndIx5wRw (2024-10)",
+    "out/a400700_46050_200x200_ground/lookfrom/f_lab.jpg (ov-NQ1 flat + photo, 2024)"
+   ],
+   "photo_dates": [
+    "2024-10"
+   ],
+   "confidence": 0.85,
+   "note": "round cover in the parking by restaurant Labirint (ov-NQ1 flat and photo)",
+   "old_photos_only": false,
+   "check1": "moved 0.7 m from (40.8,72.3) to the ring in the ov-NQ1 flat"
+  },
+  {
+   "id": "grate_labirint",
+   "kind": "grate",
+   "at": [
+    40.6,
+    76.9
+   ],
+   "shape": "rect",
+   "size_m": [
+    0.35,
+    0.55
+   ],
+   "material": "cast iron",
+   "colour": [
+    90,
+    85,
+    80
+   ],
+   "heading_deg": 90,
+   "evidence": [
+    "out/a400700_46050_200x200_ground/lookfrom/fu_s71.jpg",
+    "panorama ov-NQ1SL8K1_dkndIx5wRw (2024-10)",
+    "panorama t-tQiGaNwdXDcWf02UvD5A (2024-10)",
+    "out/a400700_46050_200x200_ground/lookfrom/f_lab.jpg (ov-NQ1, _qvqmL flats agree, 2024)"
+   ],
+   "photo_dates": [
+    "2024-10"
+   ],
+   "confidence": 0.8,
+   "note": "gully grate, long side along b; in the ov-NQ1 and t-tQiG flats within 0.2 m",
+   "old_photos_only": false,
+   "check1": "moved 1.6 m from (40.4,75.3); long side along b in both flats"
+  },
+  {
+   "id": "grate_school_rd",
+   "kind": "grate",
+   "at": [
+    60.03,
+    -51.73
+   ],
+   "shape": "rect",
+   "size_m": [
+    0.5,
+    0.4
+   ],
+   "material": "cast iron",
+   "colour": [
+    90,
+    85,
+    80
+   ],
+   "heading_deg": 0,
+   "evidence": [
+    "re-read Dec 2026 on the ground view re-rendered after the rig-height pose fix: crop mk/cov2 (80 px/m): grating centre; photo check lookat_TqvB4H_254 shows it just east of the T of the second bay; was [58.6, -52.6]",
+    "out/a400700_46050_200x200_ground/lookfrom/fu_e56.jpg",
+    "panorama TqvB4HEXlwyjk2oisYj6Hw (2024-10)",
+    "panorama LJTY5anuijY7q10gjxzEyQ (2024-10)",
+    "review/scripts_furniture/tiles/pair_04_50_-50_70_-50.jpg"
+   ],
+   "photo_dates": [
+    "2024-10"
+   ],
+   "confidence": 0.65,
+   "note": "gully grate at the road edge (TqvB4H flat and photo)",
+   "old_photos_only": false,
+   "check1": "moved 0.6 m from (59.1,-52.2) onto the grate in the refitted ground view; heading 0 (along the kerb)"
+  },
+  {
+   "id": "mh_s_park_86",
+   "kind": "manhole",
+   "at": [
+    46.6,
+    -86.1
+   ],
+   "shape": "round",
+   "size_m": 0.65,
+   "material": "cast iron",
+   "colour": [
+    90,
+    85,
+    80
+   ],
+   "confidence": 0.6,
+   "evidence": [
+    "review/scripts_furniture/tiles/pair_02_50_-90_-70_-70.jpg"
+   ],
+   "note": "round manhole in the south car park (2024)"
+  },
+  {
+   "id": "grate_s_park_87",
+   "kind": "grate",
+   "at": [
+    51.1,
+    -87.0
+   ],
+   "shape": "square",
+   "size_m": 0.5,
+   "material": "cast iron grating",
+   "colour": [
+    62,
+    62,
+    60
+   ],
+   "confidence": 0.45,
+   "evidence": [
+    "review/scripts_furniture/tiles/pair_02_50_-90_-70_-70.jpg"
+   ],
+   "note": "dark square grate",
+   "heading_deg": 0
+  },
+  {
+   "id": "mh_w_86",
+   "kind": "manhole",
+   "at": [
+    -86.9,
+    -22.9
+   ],
+   "shape": "round",
+   "size_m": 0.6,
+   "material": "cast iron",
+   "colour": [
+    90,
+    85,
+    80
+   ],
+   "confidence": 0.55,
+   "evidence": [
+    "review/scripts_furniture/tiles/pair_05_90_-50_-90_-30.jpg"
+   ],
+   "note": "round cover in the west street",
+   "old_photos_only": true
+  },
+  {
+   "id": "mh_nw_road_97",
+   "kind": "manhole",
+   "at": [
+    -33.45,
+    -97.1
+   ],
+   "shape": "round",
+   "size_m": 0.6,
+   "material": "cast iron",
+   "colour": [
+    90,
+    85,
+    80
+   ],
+   "confidence": 0.5,
+   "evidence": [
+    "review/scripts_furniture/tiles/pair_01_-30_-90_30_-90.jpg"
+   ],
+   "note": "round cover in the north road (2024)"
+  },
+  {
+   "id": "mh_nw_road_96",
+   "kind": "manhole",
+   "at": [
+    -39.7,
+    -96.3
+   ],
+   "shape": "round",
+   "size_m": 0.6,
+   "material": "cast iron",
+   "colour": [
+    90,
+    85,
+    80
+   ],
+   "confidence": 0.5,
+   "evidence": [
+    "review/scripts_furniture/tiles/pair_01_-30_-90_30_-90.jpg"
+   ],
+   "note": "round cover in the north road (2024)"
+  },
+  {
+   "id": "cov_w_lane_55",
+   "kind": "service_cover",
+   "at": [
+    -66.8,
+    -54.6
+   ],
+   "shape": "rect",
+   "size_m": [
+    0.8,
+    0.5
+   ],
+   "material": "cast iron",
+   "colour": [
+    90,
+    85,
+    80
+   ],
+   "confidence": 0.45,
+   "evidence": [
+    "review/scripts_furniture/tiles/pair_03_50_-70_-70_-50.jpg"
+   ],
+   "note": "rect cover in the west lane; long side along a",
+   "heading_deg": 0,
+   "old_photos_only": true
+  },
+  {
+   "id": "grate_wl_45a",
+   "kind": "manhole",
+   "at": [
+    -67.0,
+    45.05
+   ],
+   "shape": "round",
+   "size_m": 0.6,
+   "material": "cast iron",
+   "colour": [
+    90,
+    85,
+    80
+   ],
+   "confidence": 0.6,
+   "evidence": [
+    "review/scripts_furniture/tiles/pair_16_-70_50_-50_50.jpg",
+    "out/a400700_46050_200x200_ground/lookfrom/c2_wl.jpg",
+    "checks/T51_vmm2Y1.jpg"
+   ],
+   "note": "west lane (2014): read on the ground view only; covers in this lane may be doubled by a pose offset (not checked on single flats)",
+   "old_photos_only": true,
+   "previous_at_check2": [
+    -66.9,
+    45.0
+   ],
+   "check2": "retyped grate -> manhole: the vmm2Y1 flat shows a round cover at (-67.0,45.05) (c2_wl.jpg); round1 T51"
+  },
+  {
+   "id": "grate_wl_45b",
+   "kind": "grate",
+   "at": [
+    -63.5,
+    45.1
+   ],
+   "shape": "rect",
+   "size_m": [
+    0.6,
+    0.4
+   ],
+   "material": "cast iron grating",
+   "colour": [
+    62,
+    62,
+    60
+   ],
+   "confidence": 0.4,
+   "evidence": [
+    "review/scripts_furniture/tiles/pair_16_-70_50_-50_50.jpg"
+   ],
+   "note": "west lane (2014): read on the ground view only; covers in this lane may be doubled by a pose offset (not checked on single flats)",
+   "heading_deg": 0,
+   "old_photos_only": true
+  },
+  {
+   "id": "mh_wl_47b",
+   "kind": "manhole",
+   "at": [
+    -62.75,
+    47.25
+   ],
+   "shape": "round",
+   "size_m": 0.6,
+   "material": "cast iron",
+   "colour": [
+    90,
+    85,
+    80
+   ],
+   "confidence": 0.4,
+   "evidence": [
+    "review/scripts_furniture/tiles/pair_16_-70_50_-50_50.jpg"
+   ],
+   "note": "west lane (2014): read on the ground view only; covers in this lane may be doubled by a pose offset (not checked on single flats)",
+   "old_photos_only": true
+  },
+  {
+   "id": "mh_wl_54a",
+   "kind": "manhole",
+   "at": [
+    -69.2,
+    53.95
+   ],
+   "shape": "round",
+   "size_m": 0.6,
+   "material": "cast iron",
+   "colour": [
+    90,
+    85,
+    80
+   ],
+   "confidence": 0.4,
+   "evidence": [
+    "review/scripts_furniture/tiles/pair_16_-70_50_-50_50.jpg"
+   ],
+   "note": "west lane (2014): read on the ground view only; covers in this lane may be doubled by a pose offset (not checked on single flats)",
+   "old_photos_only": true
+  },
+  {
+   "id": "mh_wl_54b",
+   "kind": "manhole",
+   "at": [
+    -72.0,
+    54.4
+   ],
+   "shape": "round",
+   "size_m": 0.6,
+   "material": "cast iron",
+   "colour": [
+    90,
+    85,
+    80
+   ],
+   "confidence": 0.4,
+   "evidence": [
+    "review/scripts_furniture/tiles/pair_16_-70_50_-50_50.jpg"
+   ],
+   "note": "west lane (2014): read on the ground view only; covers in this lane may be doubled by a pose offset (not checked on single flats)",
+   "old_photos_only": true
+  },
+  {
+   "id": "mh_parking_e65",
+   "kind": "manhole",
+   "at": [
+    38.7,
+    -65.1
+   ],
+   "shape": "round",
+   "size_m": 0.6,
+   "material": "cast iron",
+   "colour": [
+    90,
+    85,
+    80
+   ],
+   "evidence": [
+    "out/a400700_46050_200x200_ground/lookfrom/fu_e64.jpg",
+    "panorama LJTY5anuijY7q10gjxzEyQ (2024-10)"
+   ],
+   "photo_dates": [
+    "2024-10"
+   ],
+   "confidence": 0.45,
+   "note": "round cover in the parking by the canopy; LJTY5a flat and photo agree within 0.7 m",
+   "old_photos_only": false,
+   "check1": "not re-read in this round on the refitted view (kept from the previous layer, confidence lowered)"
+  },
+  {
+   "id": "cov_brolo_island",
+   "kind": "service_cover",
+   "at": [
+    93.55,
+    20.9
+   ],
+   "shape": "square",
+   "size_m": 0.8,
+   "material": "concrete",
+   "colour": [
+    150,
+    148,
+    140
+   ],
+   "heading_deg": 20,
+   "evidence": [
+    "out/a400700_46050_200x200_ground/lookfrom/fu_e18.jpg",
+    "out/a400700_46050_200x200_ground/lookfrom/fu3_lamp_e2.jpg",
+    "panorama 1659vKQViMfy90hzPSyv0Q (2024-10)",
+    "panorama pTJUsrtqZ9OiTWegr3LzgQ (2024-10)",
+    "panorama OmHWlb0cXuzinXCQuffSOw (2024-10)"
+   ],
+   "photo_dates": [
+    "2024-10"
+   ],
+   "confidence": 0.5,
+   "note": "square concrete cover/box lid on the grass island edge, turned ~20 deg; stays put in the 1659vK, pTJUsr and OmHWlb flats",
+   "old_photos_only": false,
+   "check1": "not re-read in this round on the refitted view (kept from the previous layer, confidence lowered)"
+  },
+  {
+   "id": "cov_hospital_1",
+   "kind": "service_cover",
+   "at": [
+    92.2,
+    -46.7
+   ],
+   "shape": "square",
+   "size_m": 0.6,
+   "material": "cast iron",
+   "colour": [
+    90,
+    85,
+    80
+   ],
+   "heading_deg": 0,
+   "evidence": [
+    "out/a400700_46050_200x200_ground/lookfrom/fu_brolo44.jpg",
+    "panorama yLHmVTxp9e-4ONkPTeY_og (2024-10)"
+   ],
+   "photo_dates": [
+    "2024-10"
+   ],
+   "confidence": 0.45,
+   "note": "square iron cover in the parking in front of the hospital entrance (yLHmVT flat and photo)",
+   "old_photos_only": false,
+   "check1": "not re-read in this round on the refitted view (kept from the previous layer, confidence lowered)"
+  },
+  {
+   "id": "cov_hospital_2",
+   "kind": "service_cover",
+   "at": [
+    89.8,
+    -45.2
+   ],
+   "shape": "square",
+   "size_m": 0.5,
+   "material": "cast iron",
+   "colour": [
+    90,
+    85,
+    80
+   ],
+   "heading_deg": 0,
+   "evidence": [
+    "out/a400700_46050_200x200_ground/lookfrom/fu_brolo44.jpg",
+    "panorama yLHmVTxp9e-4ONkPTeY_og (2024-10)"
+   ],
+   "photo_dates": [
+    "2024-10"
+   ],
+   "confidence": 0.4,
+   "note": "smaller square iron cover next to cov_hospital_1 (yLHmVT flat and photo)",
+   "old_photos_only": false,
+   "check1": "not re-read in this round on the refitted view (kept from the previous layer, confidence lowered)"
+  },
+  {
+   "id": "mh_courtyard_s57",
+   "kind": "manhole",
+   "at": [
+    46.5,
+    56.9
+   ],
+   "shape": "round",
+   "size_m": 0.6,
+   "material": "cast iron",
+   "colour": [
+    90,
+    85,
+    80
+   ],
+   "evidence": [
+    "out/a400700_46050_200x200_ground/lookfrom/fu_s58.jpg",
+    "panorama 5ofo2vYf4lSTS8vbhaMAZQ (2024-10)"
+   ],
+   "photo_dates": [
+    "2024-10"
+   ],
+   "confidence": 0.45,
+   "note": "round cover in the parking courtyard (5ofo2v flat and photo)",
+   "old_photos_only": false,
+   "check1": "not re-read in this round on the refitted view (kept from the previous layer, confidence lowered)"
+  },
+  {
+   "id": "mh_w_lane_67",
+   "kind": "manhole",
+   "at": [
+    -80.6,
+    66.7
+   ],
+   "shape": "round",
+   "size_m": 0.6,
+   "material": "cast iron",
+   "colour": [
+    90,
+    85,
+    80
+   ],
+   "evidence": [
+    "out/a400700_46050_200x200_ground/lookfrom/fu_w64.jpg",
+    "panorama YKk0njM6MPjx1mpk1z8R-w (2014-04)",
+    "panorama 1mtQIJxuxuN21dtbee6_vw (2014-04)"
+   ],
+   "photo_dates": [
+    "2014-04"
+   ],
+   "confidence": 0.4,
+   "note": "round cover in the lane at the west edge (YKk0nj flat and photo; 1mtQIJ flat ~0.6 m off)",
+   "old_photos_only": true,
+   "check1": "not re-read in this round on the refitted view (kept from the previous layer, confidence lowered)"
+  },
+  {
+   "id": "mh_nw_lane_78",
+   "kind": "manhole",
+   "at": [
+    -70.6,
+    -78.2
+   ],
+   "shape": "round",
+   "size_m": 0.6,
+   "material": "cast iron",
+   "colour": [
+    90,
+    85,
+    80
+   ],
+   "evidence": [
+    "out/a400700_46050_200x200_ground/lookfrom/fu_nw79.jpg",
+    "panorama sW1GW7Zirl0bQ8KYifZdkA (2014-04)"
+   ],
+   "photo_dates": [
+    "2014-04"
+   ],
+   "confidence": 0.4,
+   "note": "round cover in the lane at the north-west (sW1GW7 flat and photo)",
+   "old_photos_only": true,
+   "check1": "not re-read in this round on the refitted view (kept from the previous layer, confidence lowered)"
+  },
+  {
+   "id": "bin_brolo_planter",
+   "kind": "bin",
+   "at": [
+    80.3,
+    -34.1
+   ],
+   "height_m": 1.0,
+   "colour": [
+    45,
+    45,
+    45
+   ],
+   "base": "steel post",
+   "shape": "black round litter bin on a post",
+   "evidence": [
+    "out/a400700_46050_200x200_ground/lookfrom/fu2_bin86.jpg",
+    "out/a400700_46050_200x200_ground/lookfrom/fu_brolo44.jpg",
+    "panorama iA1FPyhYpa0QcofWB0pILA (2024-10)",
+    "panorama S4f2ROKHWk62amelHHec-A (2024-10)",
+    "panorama dy5w1SWqsMd2227la4-jtQ (2024-10)",
+    "out/a400700_46050_200x200_ground/lookfrom/c2_hosp.jpg",
+    "checks/T27_dy5w1S.jpg"
+   ],
+   "photo_dates": [
+    "2024-10"
+   ],
+   "confidence": 0.6,
+   "note": "black bin on a post by the house wall at the end of the planter (iA1FPy, S4f2RO, dy5w1S 2024); under the eaves, so no lidar; position from the photo grids (+-1 m)",
+   "old_photos_only": false,
+   "previous_at_check2": [
+    86.6,
+    -31.9
+   ],
+   "check2": "moved 6.5 m: the dy5w1S flat (post smear foot) and photo put the black bin on its post at (80.4,-34.1), the iA1FPy flat at (79.9,-34.2) (c2_hosp.jpg); the previous spot came from photo grids +-1 m on older poses"
+  },
+  {
+   "id": "cov_wl_facade_52",
+   "kind": "service_cover",
+   "at": [
+    -70.9,
+    52.4
+   ],
+   "shape": "rect",
+   "size_m": [
+    0.6,
+    0.5
+   ],
+   "heading_deg": 71,
+   "material": "cast iron",
+   "colour": [
+    120,
+    78,
+    52
+   ],
+   "confidence": 0.5,
+   "old_photos_only": true,
+   "evidence": [
+    "out/a400700_46050_200x200_ground/lookfrom/c2_wl_fac.jpg (vmm2Y1 flat + photo, 2014)",
+    "checks/T51_vmm2Y1.jpg"
+   ],
+   "note": "rusty rectangular cover against the facade; sides parallel to the facade (71 deg); one panorama (T2-Kzs looks past it)"
+  },
+  {
+   "id": "cov_nw_footway_a",
+   "kind": "service_cover",
+   "at": [
+    -45.9,
+    -93.05
+   ],
+   "shape": "rect",
+   "size_m": [
+    0.7,
+    0.6
+   ],
+   "heading_deg": 5,
+   "material": "cast iron",
+   "colour": [
+    92,
+    80,
+    70
+   ],
+   "confidence": 0.65,
+   "evidence": [
+    "out/a400700_46050_200x200_ground/lookfrom/c2_nw_cov.jpg (8FW2wu flat + photo, 2024)",
+    "review/scripts_furniture/gv2/nw_cov.jpg (ground view)",
+    "checks/T02_8FW2wu.jpg"
+   ],
+   "note": "rect cover in the footway"
+  },
+  {
+   "id": "cov_nw_footway_b",
+   "kind": "service_cover",
+   "at": [
+    -48.2,
+    -92.6
+   ],
+   "shape": "rect",
+   "size_m": [
+    0.8,
+    0.6
+   ],
+   "heading_deg": 5,
+   "material": "cast iron",
+   "colour": [
+    92,
+    80,
+    70
+   ],
+   "confidence": 0.55,
+   "evidence": [
+    "review/scripts_furniture/gv2/nw_cov.jpg (ground view)",
+    "checks/T02_8FW2wu.jpg (the cover at the photo's bottom)"
+   ],
+   "note": "second rect cover nearer the camera"
+  },
+  {
+   "id": "lamp_nw_road",
+   "kind": "lamp_post",
+   "at": [
+    -21.0,
+    -97.0
+   ],
+   "height_m": 6.1,
+   "heading_deg": 43,
+   "colour": [
+    60,
+    62,
+    64
+   ],
+   "base": {
+    "type": "none (black steel pole in the footway)"
+   },
+   "evidence": [
+    "checks/T02_8FW2wu.jpg (black lamp pole at the planter corner, 2024)",
+    "lidar head points (-20.15,-96.2) 5.5-5.8 m (scripts_furniture/probe.py), pole itself without returns",
+    "out/a400700_46050_200x200_ground/lookfrom/c2_nw_cab.jpg"
+   ],
+   "confidence": 0.5,
+   "note": "foot from the round1 reading of 8FW2wu (+-1.5 m), arm toward the lidar head; a second head-height return at (-21.9,-93.7) may be another lamp (not placed)"
+  },
+  {
+   "id": "mh_brolo_mid_17",
+   "kind": "manhole",
+   "at": [
+    59.0,
+    16.85
+   ],
+   "shape": "round",
+   "size_m": 0.6,
+   "material": "cast iron",
+   "colour": [
+    90,
+    85,
+    80
+   ],
+   "confidence": 0.75,
+   "evidence": [
+    "out/a400700_46050_200x200_ground/lookfrom/c2_brolo_mh.jpg (WPoTfQ flat 59.0,16.6; pA3qOK flat 59.0,17.1; 2024)",
+    "checks/T46_pA3qOK.jpg"
+   ],
+   "note": "mid-road manhole (round1 read ~(60,15.5) off the photo grid)"
+  },
+  {
+   "id": "grate_brolo_mid_17",
+   "kind": "grate",
+   "at": [
+    56.9,
+    16.95
+   ],
+   "shape": "rect",
+   "size_m": [
+    0.5,
+    0.25
+   ],
+   "heading_deg": 0,
+   "material": "cast iron grating",
+   "colour": [
+    62,
+    62,
+    60
+   ],
+   "confidence": 0.55,
+   "evidence": [
+    "out/a400700_46050_200x200_ground/lookfrom/c2_brolo_mh.jpg (pA3qOK flat 57.0,16.8; WPoTfQ flat 56.8,17.1)",
+    "checks/T46_pA3qOK.jpg"
+   ],
+   "note": "small road grate"
+  },
+  {
+   "id": "grate_hosp_42",
+   "kind": "grate",
+   "at": [
+    78.3,
+    -42.9
+   ],
+   "shape": "rect",
+   "size_m": [
+    0.35,
+    0.45
+   ],
+   "heading_deg": 75,
+   "material": "cast iron grating",
+   "colour": [
+    62,
+    62,
+    60
+   ],
+   "confidence": 0.85,
+   "evidence": [
+    "out/a400700_46050_200x200_ground/lookfrom/c2_hosp_g.jpg (iA1FPy, yLHmVT, S4f2RO flats agree within 0.2 m, 2024)"
+   ],
+   "note": "gully grate; long side ~15 deg off b"
+  },
+  {
+   "id": "flexpost_labirint_2",
+   "kind": "bollard",
+   "at": [
+    42.8,
+    69.8
+   ],
+   "line": [
+    [
+     42.8,
+     69.8
+    ],
+    [
+     42.8,
+     69.9
+    ]
+   ],
+   "count": 1,
+   "height_m": 1.0,
+   "colour": [
+    200,
+    30,
+    35
+   ],
+   "base": "bolted to the asphalt",
+   "confidence": 0.5,
+   "evidence": [
+    "out/a400700_46050_200x200_ground/lookfrom/c2_flex2.jpg (t-tQiG photo, 2024: post at the bay corner by grid 42,70)",
+    "out/a400700_46050_200x200_ground/lookfrom/c2_s_grate.jpg (ov-NQ1 photo: the same post next to the camera)",
+    "checks/T75_ov-NQ1.jpg"
+   ],
+   "note": "red-white flexible post at the bay corner; round1 read (44.5,68.5) off ov-NQ1 at 1-2 m from its camera; t-tQiG's grid used (+-1 m)"
+  },
+  {
+   "id": "grate_s_park_60",
+   "kind": "grate",
+   "at": [
+    35.9,
+    59.2
+   ],
+   "shape": "rect",
+   "size_m": [
+    0.55,
+    0.4
+   ],
+   "heading_deg": 25,
+   "material": "cast iron grating",
+   "colour": [
+    70,
+    62,
+    52
+   ],
+   "confidence": 0.5,
+   "evidence": [
+    "out/a400700_46050_200x200_ground/lookfrom/c2_s_grate.jpg (5ofo2v flat + photo, 2024)",
+    "checks/T65_5ofo2v.jpg"
+   ],
+   "note": "one panorama only (ov-NQ1's view is blocked by a car); round1 read (35.5,60.5) off the photo grid"
+  },
+  {
+   "id": "cov_e_cp_r8",
+   "kind": "service_cover",
+   "at": [
+    89.68,
+    -1.57
+   ],
+   "shape": "rect",
+   "size_m": [
+    0.62,
+    0.57
+   ],
+   "material": "steel plate in a concrete frame",
+   "colour": [
+    196,
+    192,
+    182
+   ],
+   "heading_deg": 173,
+   "confidence": 0.6,
+   "evidence": [
+    "round 8 (user report #4): ground view re-rendered with the visibility rules of round 8 (out/groundview/a400700_46050_200x200/edit/groundview.jpg, 2.5 cm, full res, crop out/a400700_46050_200x200_ground/work/crops_r8/cov4.jpg): square plate 0.62 x 0.57 m, corners (89.35,-1.85)-(90.0,-1.28), its edges ~7 deg off a, painted by pTJUsrtq (2024-10, winner.png); hidden before by car-body smears"
+   ],
+   "note": "square service cover on the east car park's west footway edge"
+  }
+ ],
+ "removed_check1": [
+  {
+   "id": "bollard_calegaria_0",
+   "kind": "post",
+   "at": [
+    21.0,
+    18.0
+   ],
+   "why": "not in the 2014 photos (I1QPLz, suZrCd, 5NYQOP: f_s_cal), no lidar 2025 hit at a ~21 (scripts_furniture/split.py); the previous reading came from one 2024 photo grid +-1-2 m. Unsure: they may stand under the arcade further east"
+  },
+  {
+   "id": "bollard_calegaria_1",
+   "kind": "post",
+   "at": [
+    21.0,
+    16.0
+   ],
+   "why": "not in the 2014 photos (I1QPLz, suZrCd, 5NYQOP: f_s_cal), no lidar 2025 hit at a ~21 (scripts_furniture/split.py); the previous reading came from one 2024 photo grid +-1-2 m. Unsure: they may stand under the arcade further east"
+  },
+  {
+   "id": "bollard_calegaria_2",
+   "kind": "post",
+   "at": [
+    21.0,
+    14.0
+   ],
+   "why": "not in the 2014 photos (I1QPLz, suZrCd, 5NYQOP: f_s_cal), no lidar 2025 hit at a ~21 (scripts_furniture/split.py); the previous reading came from one 2024 photo grid +-1-2 m. Unsure: they may stand under the arcade further east"
+  },
+  {
+   "id": "bollard_calegaria_3",
+   "kind": "post",
+   "at": [
+    21.0,
+    12.0
+   ],
+   "why": "not in the 2014 photos (I1QPLz, suZrCd, 5NYQOP: f_s_cal), no lidar 2025 hit at a ~21 (scripts_furniture/split.py); the previous reading came from one 2024 photo grid +-1-2 m. Unsure: they may stand under the arcade further east"
+  },
+  {
+   "id": "bollard_calegaria_4",
+   "kind": "post",
+   "at": [
+    21.0,
+    10.0
+   ],
+   "why": "not in the 2014 photos (I1QPLz, suZrCd, 5NYQOP: f_s_cal), no lidar 2025 hit at a ~21 (scripts_furniture/split.py); the previous reading came from one 2024 photo grid +-1-2 m. Unsure: they may stand under the arcade further east"
+  },
+  {
+   "id": "sign_calegaria_no_vehicles",
+   "kind": "sign",
+   "at": [
+    20.3,
+    9.6
+   ],
+   "why": "not in the 2014 photos (I1QPLz, suZrCd, 5NYQOP: f_s_cal), no lidar 2025 hit at a ~21 (scripts_furniture/split.py); the previous reading came from one 2024 photo grid +-1-2 m. Unsure: they may stand under the arcade further east"
+  },
+  {
+   "id": "bin_calegaria",
+   "kind": "bin",
+   "at": [
+    20.6,
+    9.9
+   ],
+   "why": "not in the 2014 photos (I1QPLz, suZrCd, 5NYQOP: f_s_cal), no lidar 2025 hit at a ~21 (scripts_furniture/split.py); the previous reading came from one 2024 photo grid +-1-2 m. Unsure: they may stand under the arcade further east"
+  }
+ ],
+ "inferred": [
+  "dome_w_road_0/1: lidar + orthophoto only (white 0.47 m objects newer than the 2014 photos)",
+  "lamp heads: lidar heights; the generator draws one arm, the lane lamps have two",
+  "lamp_brolo_island, bench_n_olive, bollard_school_corner_*, cov_hospital_*, mh_w_lane_67, mh_nw_lane_78, mh_parking_e65, cov_brolo_island, mh_courtyard_s57: kept from the previous layer, not re-read",
+  "bollard_w_entrance_*: count and spacing approximate",
+  "sign plate sizes / heights estimated from photos and the lidar top; P, wheelchair and children faces drawn as generic plates",
+  "everything outside the ~25% the panoramas see: no furniture placed (lidar uprights there are trees, roofs, people, cars)"
+ ],
+ "old_photos_only": [
+  "bench_n_olive",
+  "bin_n_lawn",
+  "bollard_w_entrance_0",
+  "bollard_w_entrance_1",
+  "bollard_w_entrance_2",
+  "bollard_w_entrance_3",
+  "cov_sq_11",
+  "cov_sq_w_12",
+  "cov_w_lane_55",
+  "grate_n_park_84",
+  "grate_sq_01",
+  "grate_sq_02",
+  "grate_sq_03",
+  "grate_sq_04",
+  "grate_sq_05",
+  "grate_sq_06",
+  "grate_sq_07",
+  "grate_sq_08",
+  "grate_sq_09",
+  "grate_sq_10",
+  "grate_wl_45a",
+  "grate_wl_45b",
+  "lamp_n_street_28",
+  "lamp_n_street_58",
+  "lamp_n_street_86",
+  "mh_cath_lane_35",
+  "mh_n_lane_26",
+  "mh_n_lane_27",
+  "mh_n_lane_36",
+  "mh_n_lane_44",
+  "mh_n_lane_52",
+  "mh_n_lane_62",
+  "mh_n_lane_73",
+  "mh_n_lane_82",
+  "mh_n_lane_99",
+  "mh_n_street_92",
+  "mh_nw_lane_78",
+  "mh_w_86",
+  "mh_w_lane_67",
+  "mh_wl_47a",
+  "mh_wl_47b",
+  "mh_wl_54a",
+  "mh_wl_54b",
+  "well_head_square"
+ ],
+ "left_out": [
+  "lidar 'poles' 8-12 m (30-39,25-27), (55,43-46), (-47,69-72), (-13.8,57.8), (-34.9,30), (31.6,6.6), (39-40,-26), (66-75,25-29) etc.: tree trunks, building corners or roof edges",
+  "most 1.3-1.8 m 'posts' on Titov trg and in the streets: people in the 2025 lidar (sparse, nothing in the photos)",
+  "cast-iron bollards at the west entrance of the square (about a -29..-25, b -26..-19) and two at (34,9)-(35,11): only in 2014 photos, no lidar hits -> treated as gone per the old-photo rule (they may still exist: the same type stands at the east exit in 2024)",
+  "white 0.47 m objects at (-68.8,-95.6), (-68.6,-93.2): lidar + ortho only, the 2014 photos show nothing there and no 2024 panorama covers them",
+  "4 table-sized lidar clusters in front of the Loggia (b -17..-15): café terrace furniture, not permanent",
+  "(-24.6,-22.3) 1.7 m long object 0.5-1.1 m high (lidar 2025 only, nothing in 2014 photos): unidentified",
+  "fenced parking west of the square (-35..-30, 0..6): gate posts / fence / two ring-shaped planters in the 2025 lidar only, 2014 photos show parked cars",
+  "lift gate and P sign at the parking lane mouth near (37..40,-58..-61) (LJTY5a 2024): position could not be fixed (under roofs in the lidar, one panorama)",
+  "hospital entrance signs (no-entry, P, info plates) near (95..97,-38..-41): under trees, not separable in the lidar",
+  "Trg Brolo kiosk, pay machine and twin-globe lamps beyond a ~97: outside the panoramas' useful range / partly outside the extent",
+  "OSM benches (92.6,40.9), (97.9,47.2), (-49..-58,48..55) and the second OSM fountain (-22.3,28.9): no panorama sees them (courtyard / parked cars)",
+  "wall-mounted lanterns, flags on facades, awnings, A-boards, market stalls, e-scooters, parked bins/dumpsters: not ground furniture",
+  "small (~0.25 m) drainage covers on Titov trg and most gully grates: not systematically mapped (only the clear larger covers are listed)",
+  "galvanised pedestrian railing along the lane edge (a 68-78, b ~-22.5; dy5w1S, TqvB4H 2024, lidar 0.65-1.0 m): the generator has no railing kind (kind 'fence' builds site hoarding)",
+  "pole at ~(2.3,-72.5) in the 2013 lane photos (KNRqfe, drB5ig): no lidar 2025 pole: gone",
+  "sign with a give-way triangle and a round plate close to T13-u1 near (84,22): its post is hidden by a parked van in the lidar, foot not readable",
+  "lidar 'bollards' at (71.2,-27.1)/(71.2,-25.8), (60.5,16-22), (3.5,-19.4)/(4.4,-20.1)/(11.7,-19.5): people, motorbikes, cafe furniture (photos show none)",
+  "round paving pattern at (65,45) (Trg Brolo): flat in the lidar, a surfaces-layer feature, not furniture",
+  "grate and manhole by 8ALpMs (-66..-71, -90..-98): ground view and photo grid disagree by 2-4 m; not placed",
+  "small (~0.2 m) dark drains on Titov trg (e.g. (-6.4,-11.0), (-5.7,-13.6)): not mapped"
+ ],
+ "removed_check2": [
+  {
+   "id": "mh_wl_47a",
+   "kind": "manhole",
+   "at": [
+    -69.3,
+    47.25
+   ],
+   "why": "ghost: T2-Kzs's copy of the manhole at (-67.0,45.05); at (-69.3,47.25) the lidar has the building and the vmm2Y1 flat shows the facade (c2_wl.jpg)"
+  }
+ ],
+ "check2": {
+  "source": "out/a400700_46050_200x200_ground/checks/round1.md (furniture rows)",
+  "changed_or_added": [
+   "grate_wl_45a",
+   "cov_wl_facade_52",
+   "mh_n_lane_44",
+   "cov_nw_footway_a",
+   "cov_nw_footway_b",
+   "lamp_nw_road",
+   "mh_brolo_mid_17",
+   "grate_brolo_mid_17",
+   "grate_hosp_42",
+   "bin_brolo_planter",
+   "flexpost_labirint",
+   "flexpost_labirint_2",
+   "grate_s_park_60"
+  ],
+  "not_applied": [
+   "NW road grey cabinet (-24,-95) and red-white post (-22,-96): one far view (8FW2wu at ~25 m), kfpAZv does not show them clearly, no lidar",
+   "hospital bike stand (~(81.6,-33.2)) and yellow U hoop (~(83,-33)): seen only in dy5w1S",
+   "no-stopping sign (31,85): neither 1aS6XM nor t-tQiG shows a sign there (the spot is under a roof in the lidar); position unknown",
+   "covers ~3 m south of T2-Kzs (-64.5,48.5)/(-66.5,48): T2-Kzs's copies of mh_wl_47b / the (-67,45) manhole (its pose is ~3 m off against vmm2Y1)",
+   "square grate at the north street mouth (-5,-18): not in any of 5 flats (GWrQQp, 0ba-Ru, Wv5FHf, neKEHh, vkNBME) within 2.5 m"
+  ]
+ },
+ "check3": {
+  "source": "checks/round2.md",
+  "changed": [
+   "cov_sq_11"
+  ],
+  "not_applied": [
+   "square grated cover ~(-6,-47) (T23_w7oygH): neither the w7oygH nor the U_cSIN flat or photo shows one within 2 m (c3_n47.jpg); only a ~0.15 m round plug at (-4.15,-46.8) in U_cSIN",
+   "grate ~(-5,-18) (T33_neKEHh): the neKEHh photo shows a square grate north of the mouth, but its flat puts it near (-7.5,-21.5), the ground view has none (smeared there), the other 4 flats show none; only the 2025 ortho has a dark square at (-4.5,-20.8) (not usable where panoramas see): not placed",
+   "grate_labirint (T65_t-tQiG reads ~(39.5,74.5)): the ov-NQ1 and _qvqmL flats both put the grate on the layer's (40.6,76.9) (c3_lab.jpg); kept"
+  ]
+ }
+}

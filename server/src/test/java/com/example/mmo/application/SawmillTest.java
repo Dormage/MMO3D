@@ -19,9 +19,9 @@ public final class SawmillTest {
         return "{\"action\":\""+action+"\",\"station\":"+station+",\"rev\":"+rev+",\"count\":999,\"tier\":6}";
     }
     public static void main(String[] args) throws Exception {
-        test("mill_wood","wood_log",109,2101,5);
-        test("smelt_ore","ore",112,2201,7);
-        test("refine_essence","knowledge_essence",115,2301,10);
+        test("mill_wood","wood_log",109,2101,0);
+        test("smelt_ore","ore",112,2201,0);
+        test("refine_essence","knowledge_essence",115,2301,0);
     }
 
     static void test(String action,String raw,int first,int base,int price) throws Exception {
@@ -41,7 +41,7 @@ public final class SawmillTest {
                 world.despawn(id);
                 world.restore(id,"town",new MovementState.Location(point,point,0));
                 var full=seed(raw);
-                for(int slot=1;slot<28;slot++) full.slots.put(""+slot,full.mint("mace",1,1));
+                for(int slot=1;slot<InventoryService.BAG;slot++) full.slots.put(""+slot,full.mint("mace",1,1));
                 inv.install(full);
                 check(!inv.request(command(action,station,0)).isEmpty() && state(inv).gold==25 &&
                         state(inv).slots.get("0").count()==3,"Full bag rollback");

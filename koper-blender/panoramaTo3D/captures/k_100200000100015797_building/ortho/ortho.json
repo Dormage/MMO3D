@@ -1,0 +1,12 @@
+{
+ "crs": "EPSG:3794",
+ "pixel_m": 0.16,
+ "top_left_e_n": [
+  400948.48,
+  46313.28
+ ],
+ "width": 493,
+ "height": 482,
+ "date": "2025",
+ "source": "CLSS orthophoto POF_400_46 + POF_401_46"
+}

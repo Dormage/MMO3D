@@ -16,7 +16,11 @@ const ACTIONS := {
 }
 var keys := {}
 var quality := 0
-var volumes := {"Music":100,"Effects":100}
+const MOUSE_BASE := 0x400000
+const MOUSE := {2:"RMB",3:"MMB",8:"Mouse 4",9:"Mouse 5"}
+var options := {"npcs":true,"enemies":true,"particles":true,"fullscreen":false}
+var ui_scale := 100
+var volumes := {"Master":100,"Ambient":100,"Music":100,"Effects":100}
 
 func _ready() -> void:
 	var cfg := ConfigFile.new()
@@ -27,14 +31,23 @@ func _ready() -> void:
 			keys.clear()
 			break
 		keys[id] = code
+	set_ui_scale(int(cfg.get_value("graphics","ui_scale",100)))
 	quality = clampi(int(cfg.get_value("graphics","level",0)),0,2)
+	for option in options:
+		options[option] = cfg.get_value("options",option,options[option])
+	if options.fullscreen:
+		get_window().mode = Window.MODE_FULLSCREEN
 	for bus in volumes:
-		AudioServer.add_bus()
-		AudioServer.set_bus_name(AudioServer.bus_count-1,bus)
+		if AudioServer.get_bus_index(bus)<0:
+			AudioServer.add_bus()
+			AudioServer.set_bus_name(AudioServer.bus_count-1,bus)
 		volume(bus,int(cfg.get_value("audio",bus,100)))
 	get_tree().node_added.connect(_route)
 
 func _route(node: Node) -> void:
+	if node is GPUParticles3D or node is CPUParticles3D:
+		node.add_to_group("particle_emitters")
+		_particles(node)
 	if node is AudioStreamPlayer or node is AudioStreamPlayer3D or node is AudioStreamPlayer2D:
 		if node.bus == &"Master":
 			node.bus = &"Effects"
@@ -45,13 +58,20 @@ func volume(bus: String, percent: int) -> void:
 	AudioServer.set_bus_mute(index,volumes[bus]==0)
 	AudioServer.set_bus_volume_db(index,linear_to_db(maxf(.001,volumes[bus]*.01)))
 
+func set_ui_scale(percent: int) -> void:
+	ui_scale = clampi(percent,65,125)
+	get_window().content_scale_factor = ui_scale * .01
+
 func save() -> void:
 	var cfg := ConfigFile.new()
 	for id in ACTIONS:
 		cfg.set_value("keys",str(id),key(id))
 	for bus in volumes:
 		cfg.set_value("audio",bus,volumes[bus])
+	for option in options:
+		cfg.set_value("options",option,options[option])
 	cfg.set_value("graphics","level",quality)
+	cfg.set_value("graphics","ui_scale",ui_scale)
 	if cfg.save(FILE)!=OK:
 		push_warning("Unable to save settings")
 
@@ -59,10 +79,10 @@ func key(id: int) -> int:
 	return keys.get(id,id)
 
 func label(id: int) -> String:
-	return OS.get_keycode_string(key(id))
+	return binding_name(key(id))
 
 func held(id: int) -> bool:
-	return not get_tree().has_group("rpg_modal") and Input.is_key_pressed(key(id))
+	return not get_tree().has_group("rpg_modal") and (Input.is_mouse_button_pressed(key(id)-MOUSE_BASE) if MOUSE.has(key(id)-MOUSE_BASE) else Input.is_key_pressed(key(id)))
 
 func original(code: int) -> int:
 	for id in ACTIONS:
@@ -77,12 +97,12 @@ func slot(code: int) -> int:
 	return -1
 
 func allowed(code: int) -> bool:
-	return code>0 and code!=KEY_UNKNOWN and code!=KEY_ESCAPE and not OS.get_keycode_string(code).is_empty()
+	return MOUSE.has(code-MOUSE_BASE) or code>0 and code!=KEY_UNKNOWN and code!=KEY_ESCAPE and not OS.get_keycode_string(code).is_empty()
 
 func bind_key(id: int, code: int) -> String:
 	if not ACTIONS.has(id) or not allowed(code):
 		return "Choose another key."
-	var message: String = "Assigned "+OS.get_keycode_string(code)+" to "+ACTIONS[id]
+	var message: String = "Assigned "+binding_name(code)+" to "+ACTIONS[id]
 	for other in ACTIONS:
 		if other!=id and key(other)==code:
 			keys[other] = key(id)
@@ -92,3 +112,23 @@ func bind_key(id: int, code: int) -> String:
 	bindings_changed.emit()
 	save()
 	return message
+
+func binding_name(code: int) -> String:
+	if MOUSE.has(code-MOUSE_BASE):
+		return MOUSE[code-MOUSE_BASE]
+	return OS.get_keycode_string(code)
+
+func _particles(node: Node) -> void:
+	if not options.particles and node.visible:
+		node.set_meta("hidden_by_settings",true)
+		node.hide()
+	elif options.particles and node.has_meta("hidden_by_settings"):
+		node.remove_meta("hidden_by_settings")
+		node.show()
+
+func change(option: String, enabled: bool) -> void:
+	options[option] = enabled
+	if option=="particles":
+		for emitter in get_tree().get_nodes_in_group("particle_emitters"):
+			_particles(emitter)
+	save()

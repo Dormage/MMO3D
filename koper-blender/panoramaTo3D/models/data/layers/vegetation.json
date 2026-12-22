@@ -1,0 +1,2269 @@
+{
+ "layer": "vegetation",
+ "model": "nw_street_vegetation",
+ "frame": "models/nw_street_ground.py FRAME",
+ "round": 1,
+ "trees": [
+  {
+   "id": "tree_4011840_456322",
+   "name": "pine_nw1",
+   "at": [
+    -46.9,
+    29.2
+   ],
+   "height_m": 7.99,
+   "trunk_m": 3.2,
+   "crown_base_m": 3.4,
+   "crown_width_m": [
+    7.4,
+    8.0
+   ],
+   "crown_height_m": 4.59,
+   "crown_shape": "umbrella",
+   "lean_deg": 0,
+   "lean_dir_deg": 0,
+   "crown_offset": [
+    0.0,
+    0.0
+   ],
+   "stems": 1,
+   "species": "Pinus pinea (stone pine)",
+   "species_confidence": 0.95,
+   "leaf": "evergreen",
+   "foliage": "needle",
+   "density": "dense",
+   "colour": [
+    58,
+    84,
+    44
+   ],
+   "bark_colour": [
+    120,
+    88,
+    70
+   ],
+   "condition": "mature, healthy, full dome slightly flattened on top",
+   "evidence": "panoramas CNtpGT, 5vEvlt, DKGFP9: single straight trunk forking at ~3.2 m into 3-4 scaffold limbs; lidar crown 7.2 x 8.2 m",
+   "confidence": 0.9,
+   "in_extent": true,
+   "lidar": {
+    "3dkp_ids": [
+     "tree_4011838_456322"
+    ],
+    "h98": 7.99,
+    "crown_base_lidar": 4.26,
+    "width_a": 7.24,
+    "width_b": 8.2,
+    "crown_centre": [
+     -46.84,
+     29.69
+    ],
+    "ndvi_med": 0.23,
+    "n": 3124
+   },
+   "source": "lidar+photo",
+   "note": "row continues north beyond the extent (next pine at about a -50.6, b 35.4)"
+  },
+  {
+   "id": "tree_4011820_456405",
+   "name": "pine_nw2",
+   "at": [
+    -42.4,
+    22.0
+   ],
+   "height_m": 8.12,
+   "trunk_m": 3.3,
+   "crown_base_m": 3.6,
+   "crown_width_m": [
+    7.0,
+    7.0
+   ],
+   "crown_height_m": 4.52,
+   "crown_shape": "umbrella",
+   "lean_deg": 0,
+   "lean_dir_deg": 0,
+   "crown_offset": [
+    0.0,
+    0.0
+   ],
+   "stems": 1,
+   "species": "Pinus pinea (stone pine)",
+   "species_confidence": 0.95,
+   "leaf": "evergreen",
+   "foliage": "needle",
+   "density": "dense",
+   "colour": [
+    58,
+    84,
+    44
+   ],
+   "bark_colour": [
+    120,
+    88,
+    70
+   ],
+   "condition": "mature, healthy",
+   "evidence": "panoramas CNtpGT, u4bnVB, eNW72H: straight trunk forking at ~3.3 m, broad umbrella",
+   "confidence": 0.9,
+   "in_extent": true,
+   "lidar": {
+    "3dkp_ids": [
+     "tree_4011824_456404"
+    ],
+    "h98": 8.12,
+    "crown_base_lidar": 4.9,
+    "width_a": 7.03,
+    "width_b": 6.85,
+    "crown_centre": [
+     -42.66,
+     21.65
+    ],
+    "ndvi_med": 0.23,
+    "n": 2354
+   },
+   "source": "lidar+photo"
+  },
+  {
+   "id": "tree_4011797_456484",
+   "name": "pine_nw3",
+   "at": [
+    -38.4,
+    14.8
+   ],
+   "height_m": 7.5,
+   "trunk_m": 3.0,
+   "crown_base_m": 3.2,
+   "crown_width_m": [
+    7.0,
+    7.2
+   ],
+   "crown_height_m": 4.3,
+   "crown_shape": "umbrella",
+   "lean_deg": 0,
+   "lean_dir_deg": 0,
+   "crown_offset": [
+    0.0,
+    0.0
+   ],
+   "stems": 1,
+   "species": "Pinus pinea (stone pine)",
+   "species_confidence": 0.95,
+   "leaf": "evergreen",
+   "foliage": "needle",
+   "density": "dense",
+   "colour": [
+    58,
+    84,
+    44
+   ],
+   "bark_colour": [
+    120,
+    88,
+    70
+   ],
+   "condition": "mature, healthy; crown a little denser and rounder than its neighbours",
+   "evidence": "panoramas DKGFP9, u4bnVB, 5vEvlt",
+   "confidence": 0.9,
+   "in_extent": true,
+   "lidar": {
+    "3dkp_ids": [
+     "tree_4011797_456487"
+    ],
+    "h98": 7.5,
+    "crown_base_lidar": 3.95,
+    "width_a": 6.88,
+    "width_b": 7.11,
+    "crown_centre": [
+     -38.65,
+     15.06
+    ],
+    "ndvi_med": 0.23,
+    "n": 2315
+   },
+   "source": "lidar+photo"
+  },
+  {
+   "id": "tree_4011788_456628",
+   "name": "pine_nw4",
+   "at": [
+    -28.8,
+    4.0
+   ],
+   "height_m": 7.85,
+   "trunk_m": 3.0,
+   "crown_base_m": 3.3,
+   "crown_width_m": [
+    7.5,
+    7.6
+   ],
+   "crown_height_m": 4.55,
+   "crown_shape": "umbrella",
+   "lean_deg": 6,
+   "lean_dir_deg": -90,
+   "crown_offset": [
+    0.1,
+    -0.25
+   ],
+   "stems": 1,
+   "species": "Pinus pinea (stone pine)",
+   "species_confidence": 0.95,
+   "leaf": "evergreen",
+   "foliage": "needle",
+   "density": "dense",
+   "colour": [
+    58,
+    84,
+    44
+   ],
+   "bark_colour": [
+    120,
+    88,
+    70
+   ],
+   "condition": "mature, healthy; on the corner lawn by the plaza (posters and bike path in front)",
+   "evidence": "panoramas hcAUAQ, ZLVYZE, u4bnVB: trunk leans slightly towards -b (seen leaning in hcAUAQ, straight in u4bnVB which looks along the lean)",
+   "confidence": 0.85,
+   "in_extent": true,
+   "lidar": {
+    "3dkp_ids": [
+     "tree_4011788_456628"
+    ],
+    "h98": 7.85,
+    "crown_base_lidar": 4.09,
+    "width_a": 7.42,
+    "width_b": 7.57,
+    "crown_centre": [
+     -28.72,
+     3.76
+    ],
+    "ndvi_med": 0.21,
+    "n": 2612
+   },
+   "source": "lidar+photo"
+  },
+  {
+   "id": "tree_4012113_457181",
+   "name": "pine_l1",
+   "at": [
+    33.4,
+    -11.7
+   ],
+   "height_m": 6.61,
+   "trunk_m": 2.6,
+   "crown_base_m": 2.9,
+   "crown_width_m": [
+    5.8,
+    5.0
+   ],
+   "crown_height_m": 3.71,
+   "crown_shape": "round",
+   "lean_deg": 4,
+   "lean_dir_deg": -90,
+   "crown_offset": [
+    0.0,
+    0.0
+   ],
+   "stems": 1,
+   "species": "Pinus pinea (stone pine)",
+   "species_confidence": 0.95,
+   "leaf": "evergreen",
+   "foliage": "needle",
+   "density": "dense",
+   "colour": [
+    58,
+    84,
+    44
+   ],
+   "bark_colour": [
+    120,
+    88,
+    70
+   ],
+   "condition": "young (about 6.6 m), crown still rounded, beginning to flatten",
+   "evidence": "panoramas tvTQ-x, Ik0wJS, KaLWgF; slim crown, trunk slightly leaning",
+   "confidence": 0.9,
+   "in_extent": true,
+   "lidar": {
+    "3dkp_ids": [
+     "tree_4012112_457181"
+    ],
+    "h98": 6.61,
+    "crown_base_lidar": 3.47,
+    "width_a": 5.78,
+    "width_b": 4.78,
+    "crown_centre": [
+     33.7,
+     -11.64
+    ],
+    "ndvi_med": 0.14,
+    "n": 873
+   },
+   "source": "lidar+photo"
+  },
+  {
+   "id": "tree_4012156_457235",
+   "name": "pine_l2",
+   "at": [
+    40.3,
+    -12.4
+   ],
+   "height_m": 6.5,
+   "trunk_m": 2.5,
+   "crown_base_m": 2.8,
+   "crown_width_m": [
+    5.8,
+    6.6
+   ],
+   "crown_height_m": 3.7,
+   "crown_shape": "round",
+   "lean_deg": 8,
+   "lean_dir_deg": -95,
+   "crown_offset": [
+    -0.35,
+    0.6
+   ],
+   "stems": 1,
+   "species": "Pinus pinea (stone pine)",
+   "species_confidence": 0.95,
+   "leaf": "evergreen",
+   "foliage": "needle",
+   "density": "dense",
+   "colour": [
+    58,
+    84,
+    44
+   ],
+   "bark_colour": [
+    120,
+    88,
+    70
+   ],
+   "condition": "young; trunk leans towards the street, wide crown",
+   "evidence": "panoramas Ik0wJS, 8MNz2W, tvTQ-x: lean clear in 8MNz2W",
+   "confidence": 0.9,
+   "in_extent": true,
+   "lidar": {
+    "3dkp_ids": [
+     "tree_4012154_457235"
+    ],
+    "h98": 6.5,
+    "crown_base_lidar": 3.18,
+    "width_a": 5.55,
+    "width_b": 6.43,
+    "crown_centre": [
+     39.85,
+     -11.84
+    ],
+    "ndvi_med": 0.15,
+    "n": 1434
+   },
+   "source": "lidar+photo"
+  },
+  {
+   "id": "tree_4012225_457291",
+   "name": "pine_l3",
+   "at": [
+    49.1,
+    -11.4
+   ],
+   "height_m": 6.26,
+   "trunk_m": 2.5,
+   "crown_base_m": 2.7,
+   "crown_width_m": [
+    5.4,
+    5.3
+   ],
+   "crown_height_m": 3.56,
+   "crown_shape": "round",
+   "lean_deg": 0,
+   "lean_dir_deg": 0,
+   "crown_offset": [
+    0.0,
+    0.0
+   ],
+   "stems": 1,
+   "species": "Pinus pinea (stone pine)",
+   "species_confidence": 0.95,
+   "leaf": "evergreen",
+   "foliage": "needle",
+   "density": "dense",
+   "colour": [
+    58,
+    84,
+    44
+   ],
+   "bark_colour": [
+    120,
+    88,
+    70
+   ],
+   "condition": "young, regular round crown",
+   "evidence": "panoramas 8MNz2W, Ik0wJS, 0wQVYv",
+   "confidence": 0.9,
+   "in_extent": true,
+   "lidar": {
+    "3dkp_ids": [
+     "tree_4012225_457290"
+    ],
+    "h98": 6.26,
+    "crown_base_lidar": 3.35,
+    "width_a": 5.07,
+    "width_b": 4.97,
+    "crown_centre": [
+     48.91,
+     -11.44
+    ],
+    "ndvi_med": 0.13,
+    "n": 1037
+   },
+   "source": "lidar+photo"
+  },
+  {
+   "id": "tree_4012293_457351",
+   "name": "pine_l4",
+   "at": [
+    58.2,
+    -10.8
+   ],
+   "height_m": 7.83,
+   "trunk_m": 2.7,
+   "crown_base_m": 3.0,
+   "crown_width_m": [
+    7.0,
+    6.8
+   ],
+   "crown_height_m": 4.83,
+   "crown_shape": "umbrella",
+   "lean_deg": 0,
+   "lean_dir_deg": 0,
+   "crown_offset": [
+    0.0,
+    0.0
+   ],
+   "stems": 1,
+   "species": "Pinus pinea (stone pine)",
+   "species_confidence": 0.95,
+   "leaf": "evergreen",
+   "foliage": "needle",
+   "density": "dense",
+   "colour": [
+    58,
+    84,
+    44
+   ],
+   "bark_colour": [
+    120,
+    88,
+    70
+   ],
+   "condition": "largest of the four, dense dome, lowest branches at ~3 m",
+   "evidence": "panoramas afY70W, 8MNz2W, qJ6dVz; ortho shows a full round crown",
+   "confidence": 0.9,
+   "in_extent": true,
+   "lidar": {
+    "3dkp_ids": [
+     "tree_4012293_457352"
+    ],
+    "h98": 7.83,
+    "crown_base_lidar": 3.56,
+    "width_a": 6.77,
+    "width_b": 6.54,
+    "crown_centre": [
+     58.07,
+     -10.82
+    ],
+    "ndvi_med": 0.14,
+    "n": 1954
+   },
+   "source": "lidar+photo"
+  },
+  {
+   "id": "tree_4012484_457556",
+   "name": "pine_e",
+   "at": [
+    86.2,
+    -11.6
+   ],
+   "height_m": 7.47,
+   "trunk_m": 3.4,
+   "crown_base_m": 3.6,
+   "crown_width_m": [
+    8.6,
+    7.2
+   ],
+   "crown_height_m": 3.87,
+   "crown_shape": "umbrella",
+   "lean_deg": 0,
+   "lean_dir_deg": 0,
+   "crown_offset": [
+    0.2,
+    0.1
+   ],
+   "stems": 1,
+   "species": "Pinus pinea (stone pine)",
+   "species_confidence": 0.95,
+   "leaf": "evergreen",
+   "foliage": "needle",
+   "density": "dense",
+   "colour": [
+    58,
+    84,
+    44
+   ],
+   "bark_colour": [
+    120,
+    88,
+    70
+   ],
+   "condition": "mature, wide flat umbrella with long spreading limbs; trunk ~1.2 m east of the extent edge, crown reaches a 81.5",
+   "evidence": "panoramas nLSIN5, jeKNvk, 8Cp5NT, qJ6dVz: one tree with one trunk; the lidar's two tops (a 85.4 b -12.6 and a 87.6 b -10.4) are two lobes of the same crown",
+   "confidence": 0.8,
+   "in_extent": false,
+   "lidar": {
+    "3dkp_ids": [
+     "tree_4012464_457557",
+     "tree_4012500_457552"
+    ],
+    "h98": 7.47,
+    "crown_base_lidar": 4.21,
+    "width_a": 8.55,
+    "width_b": 6.64,
+    "crown_centre": [
+     86.37,
+     -11.5
+    ],
+    "ndvi_med": 0.22,
+    "n": 2220
+   },
+   "source": "lidar+photo"
+  },
+  {
+   "id": "tree_4012663_457308",
+   "name": "poplar_site",
+   "at": [
+    81.1,
+    18.6
+   ],
+   "height_m": 9.61,
+   "trunk_m": 1.0,
+   "crown_base_m": 1.2,
+   "crown_width_m": [
+    4.0,
+    7.6
+   ],
+   "crown_height_m": 8.41,
+   "crown_shape": "oval",
+   "lean_deg": 0,
+   "lean_dir_deg": 0,
+   "crown_offset": [
+    0.0,
+    0.0
+   ],
+   "stems": 3,
+   "species": "Populus nigra / x canadensis (poplar, self-sown)",
+   "species_confidence": 0.6,
+   "leaf": "deciduous",
+   "foliage": "broadleaf",
+   "density": "medium",
+   "colour": [
+    104,
+    134,
+    72
+   ],
+   "bark_colour": [
+    150,
+    145,
+    130
+   ],
+   "condition": "wild multi-stem clump on the construction site inside the fence: two upright lobes (tops 10.1 m at b 16.9 and 8.0 m at b 20.9), foliage down to the fence top",
+   "evidence": "panoramas h-7UGC, pcqjyb: triangular light-green leaves, several upright stems; lidar component a 79-84, b 14-22.5 (NDVI ~0: leafless in March)",
+   "confidence": 0.75,
+   "in_extent": true,
+   "lidar": {
+    "3dkp_ids": [
+     "(not in 3dkp trees.json)"
+    ],
+    "h98": 9.61,
+    "crown_base_lidar": 3.85,
+    "width_a": 3.05,
+    "width_b": 7.32,
+    "crown_centre": [
+     81.14,
+     18.27
+    ],
+    "ndvi_med": -0.0,
+    "n": 894
+   },
+   "source": "lidar(own detection)+photo"
+  },
+  {
+   "id": "tree_4011864_457403",
+   "name": "cat_31",
+   "at": [
+    31.8,
+    -45.0
+   ],
+   "height_m": 9.89,
+   "trunk_m": 2.4,
+   "crown_base_m": 2.6,
+   "crown_width_m": [
+    7.0,
+    5.8
+   ],
+   "crown_height_m": 7.29,
+   "crown_shape": "oval",
+   "lean_deg": 0,
+   "lean_dir_deg": 0,
+   "crown_offset": [
+    -0.3,
+    0.4
+   ],
+   "stems": 1,
+   "species": "Catalpa bignonioides (Indian bean tree)",
+   "species_confidence": 0.85,
+   "leaf": "deciduous",
+   "foliage": "broadleaf",
+   "density": "medium",
+   "colour": [
+    150,
+    168,
+    72
+   ],
+   "bark_colour": [
+    128,
+    118,
+    104
+   ],
+   "condition": "mature, open crown, yellowing in September, long bean pods",
+   "evidence": "one trunk between the two lidar trees (DDHHf2, P0o9XT, l1PclU wide views with labelled poles); lidar crown 6.3 x 4.1 m leafless = lower bound",
+   "confidence": 0.85,
+   "in_extent": true,
+   "lidar": {
+    "3dkp_ids": [
+     "tree_4011858_457391",
+     "tree_4011877_457422"
+    ],
+    "h98": 9.89,
+    "crown_base_lidar": 3.55,
+    "width_a": 6.33,
+    "width_b": 4.07,
+    "crown_centre": [
+     31.38,
+     -44.47
+    ],
+    "ndvi_med": 0.15,
+    "n": 645
+   },
+   "source": "lidar+photo"
+  },
+  {
+   "id": "tree_4011907_457452",
+   "name": "cat_38",
+   "at": [
+    38.3,
+    -45.4
+   ],
+   "height_m": 9.63,
+   "trunk_m": 2.3,
+   "crown_base_m": 2.5,
+   "crown_width_m": [
+    5.6,
+    5.8
+   ],
+   "crown_height_m": 7.13,
+   "crown_shape": "oval",
+   "lean_deg": 0,
+   "lean_dir_deg": 0,
+   "crown_offset": [
+    -0.4,
+    0.5
+   ],
+   "stems": 1,
+   "species": "Catalpa bignonioides (Indian bean tree)",
+   "species_confidence": 0.95,
+   "leaf": "deciduous",
+   "foliage": "broadleaf",
+   "density": "medium",
+   "colour": [
+    150,
+    168,
+    72
+   ],
+   "bark_colour": [
+    128,
+    118,
+    104
+   ],
+   "condition": "mature, open, light; pods clearly visible",
+   "evidence": "close-up MiX04N: large heart-shaped leaves and hanging bean pods (Catalpa); trunk seen in DDHHf2, l1PclU, MiX04N; 37.8/-43.2 was a second top of the same crown",
+   "confidence": 0.9,
+   "in_extent": true,
+   "lidar": {
+    "3dkp_ids": [
+     "tree_4011909_457455",
+     "tree_4011919_457433"
+    ],
+    "h98": 9.63,
+    "crown_base_lidar": 3.79,
+    "width_a": 3.94,
+    "width_b": 4.87,
+    "crown_centre": [
+     37.64,
+     -44.73
+    ],
+    "ndvi_med": 0.12,
+    "n": 491
+   },
+   "source": "lidar+photo"
+  },
+  {
+   "id": "tree_4011943_457505",
+   "name": "cat_44",
+   "at": [
+    44.6,
+    -46.5
+   ],
+   "height_m": 8.94,
+   "trunk_m": 2.2,
+   "crown_base_m": 2.4,
+   "crown_width_m": [
+    7.0,
+    6.8
+   ],
+   "crown_height_m": 6.54,
+   "crown_shape": "round",
+   "lean_deg": 0,
+   "lean_dir_deg": 0,
+   "crown_offset": [
+    0.9,
+    1.0
+   ],
+   "stems": 1,
+   "species": "Catalpa bignonioides (Indian bean tree)",
+   "species_confidence": 0.9,
+   "leaf": "deciduous",
+   "foliage": "broadleaf",
+   "density": "medium",
+   "colour": [
+    150,
+    168,
+    72
+   ],
+   "bark_colour": [
+    128,
+    118,
+    104
+   ],
+   "condition": "largest catalpa, broad round crown leaning over the path towards the hotel entrance",
+   "evidence": "single trunk in l1PclU, DDHHf2, P0o9XT, MiX04N; the four lidar 'trees' are parts of this one crown (leafless lidar)",
+   "confidence": 0.85,
+   "in_extent": true,
+   "lidar": {
+    "3dkp_ids": [
+     "tree_4011948_457490",
+     "tree_4011938_457519",
+     "tree_4011975_457494",
+     "tree_4011984_457520"
+    ],
+    "h98": 8.94,
+    "crown_base_lidar": 3.28,
+    "width_a": 5.32,
+    "width_b": 6.21,
+    "crown_centre": [
+     45.78,
+     -45.23
+    ],
+    "ndvi_med": 0.09,
+    "n": 868
+   },
+   "source": "lidar+photo"
+  },
+  {
+   "id": "tree_4012082_457638",
+   "name": "cat_64a",
+   "at": [
+    63.8,
+    -45.9
+   ],
+   "height_m": 6.03,
+   "trunk_m": 1.8,
+   "crown_base_m": 2.0,
+   "crown_width_m": [
+    3.2,
+    3.0
+   ],
+   "crown_height_m": 4.03,
+   "crown_shape": "round",
+   "lean_deg": 0,
+   "lean_dir_deg": 0,
+   "crown_offset": [
+    0.0,
+    0.0
+   ],
+   "stems": 1,
+   "species": "Catalpa bignonioides (Indian bean tree)",
+   "species_confidence": 0.8,
+   "leaf": "deciduous",
+   "foliage": "broadleaf",
+   "density": "medium",
+   "colour": [
+    150,
+    168,
+    72
+   ],
+   "bark_colour": [
+    128,
+    118,
+    104
+   ],
+   "condition": "young, slender, open crown",
+   "evidence": "panoramas HmiSOK, QIBgEt, l1PclU",
+   "confidence": 0.75,
+   "in_extent": true,
+   "lidar": {
+    "3dkp_ids": [
+     "tree_4012082_457637"
+    ],
+    "h98": 6.03,
+    "crown_base_lidar": 2.39,
+    "width_a": 2.61,
+    "width_b": 2.38,
+    "crown_centre": [
+     64.15,
+     -45.53
+    ],
+    "ndvi_med": 0.14,
+    "n": 129
+   },
+   "source": "lidar+photo"
+  },
+  {
+   "id": "tree_4012068_457654",
+   "name": "cat_64b",
+   "at": [
+    64.0,
+    -48.1
+   ],
+   "height_m": 5.0,
+   "trunk_m": 1.6,
+   "crown_base_m": 1.8,
+   "crown_width_m": [
+    3.2,
+    3.0
+   ],
+   "crown_height_m": 3.2,
+   "crown_shape": "irregular",
+   "lean_deg": 0,
+   "lean_dir_deg": 0,
+   "crown_offset": [
+    0.0,
+    0.0
+   ],
+   "stems": 1,
+   "species": "Catalpa bignonioides (Indian bean tree)",
+   "species_confidence": 0.8,
+   "leaf": "deciduous",
+   "foliage": "broadleaf",
+   "density": "medium",
+   "colour": [
+    150,
+    168,
+    72
+   ],
+   "bark_colour": [
+    128,
+    118,
+    104
+   ],
+   "condition": "young, open, lopsided",
+   "evidence": "panoramas HmiSOK, P0o9XT, RgPWkz",
+   "confidence": 0.7,
+   "in_extent": true,
+   "lidar": {
+    "3dkp_ids": [
+     "tree_4012068_457655"
+    ],
+    "h98": 5.0,
+    "crown_base_lidar": 2.66,
+    "width_a": 2.57,
+    "width_b": 2.35,
+    "crown_centre": [
+     63.74,
+     -48.36
+    ],
+    "ndvi_med": 0.11,
+    "n": 75
+   },
+   "source": "lidar+photo"
+  },
+  {
+   "id": "tree_4012090_457665",
+   "name": "cat_66",
+   "at": [
+    66.3,
+    -47.3
+   ],
+   "height_m": 5.36,
+   "trunk_m": 1.6,
+   "crown_base_m": 1.8,
+   "crown_width_m": [
+    3.3,
+    3.3
+   ],
+   "crown_height_m": 3.56,
+   "crown_shape": "round",
+   "lean_deg": 0,
+   "lean_dir_deg": 0,
+   "crown_offset": [
+    0.0,
+    0.0
+   ],
+   "stems": 1,
+   "species": "Catalpa bignonioides (Indian bean tree)",
+   "species_confidence": 0.8,
+   "leaf": "deciduous",
+   "foliage": "broadleaf",
+   "density": "medium",
+   "colour": [
+    150,
+    168,
+    72
+   ],
+   "bark_colour": [
+    128,
+    118,
+    104
+   ],
+   "condition": "young, grows out of the front of the laurel mass",
+   "evidence": "panoramas QIBgEt, HmiSOK (close-up z3: pods)",
+   "confidence": 0.75,
+   "in_extent": true,
+   "lidar": {
+    "3dkp_ids": [
+     "tree_4012090_457665"
+    ],
+    "h98": 5.36,
+    "crown_base_lidar": 2.28,
+    "width_a": 2.75,
+    "width_b": 2.99,
+    "crown_centre": [
+     66.54,
+     -46.95
+    ],
+    "ndvi_med": 0.15,
+    "n": 84
+   },
+   "source": "lidar+photo"
+  },
+  {
+   "id": "tree_4012122_457684",
+   "name": "cat_70",
+   "at": [
+    69.9,
+    -46.3
+   ],
+   "height_m": 5.16,
+   "trunk_m": 1.6,
+   "crown_base_m": 1.9,
+   "crown_width_m": [
+    4.2,
+    3.6
+   ],
+   "crown_height_m": 3.26,
+   "crown_shape": "round",
+   "lean_deg": 0,
+   "lean_dir_deg": 0,
+   "crown_offset": [
+    0.0,
+    0.0
+   ],
+   "stems": 1,
+   "species": "Catalpa bignonioides (Indian bean tree)",
+   "species_confidence": 0.85,
+   "leaf": "deciduous",
+   "foliage": "broadleaf",
+   "density": "medium",
+   "colour": [
+    150,
+    168,
+    72
+   ],
+   "bark_colour": [
+    128,
+    118,
+    104
+   ],
+   "condition": "young-mature, crown merges into the laurel behind",
+   "evidence": "panoramas QIBgEt, HmiSOK, fs0T28",
+   "confidence": 0.8,
+   "in_extent": true,
+   "lidar": {
+    "3dkp_ids": [
+     "tree_4012121_457683"
+    ],
+    "h98": 5.16,
+    "crown_base_lidar": 2.04,
+    "width_a": 3.79,
+    "width_b": 3.02,
+    "crown_centre": [
+     70.04,
+     -46.28
+    ],
+    "ndvi_med": 0.22,
+    "n": 413
+   },
+   "source": "lidar+photo"
+  },
+  {
+   "id": "tree_4012159_457731",
+   "name": "cat_76",
+   "at": [
+    75.9,
+    -47.0
+   ],
+   "height_m": 9.9,
+   "trunk_m": 2.3,
+   "crown_base_m": 2.6,
+   "crown_width_m": [
+    6.0,
+    6.2
+   ],
+   "crown_height_m": 7.3,
+   "crown_shape": "round",
+   "lean_deg": 0,
+   "lean_dir_deg": 0,
+   "crown_offset": [
+    0.0,
+    0.0
+   ],
+   "stems": 1,
+   "species": "Catalpa bignonioides (Indian bean tree)",
+   "species_confidence": 0.9,
+   "leaf": "deciduous",
+   "foliage": "broadleaf",
+   "density": "medium",
+   "colour": [
+    150,
+    168,
+    72
+   ],
+   "bark_colour": [
+    128,
+    118,
+    104
+   ],
+   "condition": "mature, the tallest in the east group (10 m)",
+   "evidence": "panoramas QIBgEt, RgPWkz, l1PclU; close-up z2",
+   "confidence": 0.85,
+   "in_extent": true,
+   "lidar": {
+    "3dkp_ids": [
+     "tree_4012158_457732"
+    ],
+    "h98": 9.9,
+    "crown_base_lidar": 3.63,
+    "width_a": 4.1,
+    "width_b": 5.33,
+    "crown_centre": [
+     75.86,
+     -46.77
+    ],
+    "ndvi_med": 0.1,
+    "n": 814
+   },
+   "source": "lidar+photo"
+  },
+  {
+   "id": "tree_4012188_457761",
+   "name": "cat_80",
+   "at": [
+    80.0,
+    -47.0
+   ],
+   "height_m": 6.98,
+   "trunk_m": 1.9,
+   "crown_base_m": 2.0,
+   "crown_width_m": [
+    4.6,
+    4.8
+   ],
+   "crown_height_m": 4.98,
+   "crown_shape": "irregular",
+   "lean_deg": 0,
+   "lean_dir_deg": 0,
+   "crown_offset": [
+    0.0,
+    0.0
+   ],
+   "stems": 1,
+   "species": "Catalpa bignonioides (Indian bean tree)",
+   "species_confidence": 0.9,
+   "leaf": "deciduous",
+   "foliage": "broadleaf",
+   "density": "medium",
+   "colour": [
+    150,
+    168,
+    72
+   ],
+   "bark_colour": [
+    128,
+    118,
+    104
+   ],
+   "condition": "leans its crown forward over the laurel, pods hanging",
+   "evidence": "close-up RgPWkz (z2): trunk in front of the laurel, pods",
+   "confidence": 0.85,
+   "in_extent": true,
+   "lidar": {
+    "3dkp_ids": [
+     "tree_4012186_457761"
+    ],
+    "h98": 6.98,
+    "crown_base_lidar": 2.58,
+    "width_a": 2.85,
+    "width_b": 3.71,
+    "crown_centre": [
+     80.18,
+     -46.91
+    ],
+    "ndvi_med": 0.17,
+    "n": 431
+   },
+   "source": "lidar+photo"
+  },
+  {
+   "id": "tree_4012193_457791",
+   "name": "cat_82b",
+   "at": [
+    82.5,
+    -48.8
+   ],
+   "height_m": 6.76,
+   "trunk_m": 1.8,
+   "crown_base_m": 2.0,
+   "crown_width_m": [
+    3.6,
+    3.6
+   ],
+   "crown_height_m": 4.76,
+   "crown_shape": "round",
+   "lean_deg": 0,
+   "lean_dir_deg": 0,
+   "crown_offset": [
+    0.0,
+    0.0
+   ],
+   "stems": 1,
+   "species": "Catalpa bignonioides (Indian bean tree)",
+   "species_confidence": 0.8,
+   "leaf": "deciduous",
+   "foliage": "broadleaf",
+   "density": "medium",
+   "colour": [
+    150,
+    168,
+    72
+   ],
+   "bark_colour": [
+    128,
+    118,
+    104
+   ],
+   "condition": "young-mature, standing in front of the laurel mass",
+   "evidence": "panoramas RgPWkz, QIBgEt",
+   "confidence": 0.75,
+   "in_extent": true,
+   "lidar": {
+    "3dkp_ids": [
+     "tree_4012192_457792"
+    ],
+    "h98": 6.76,
+    "crown_base_lidar": 2.39,
+    "width_a": 2.32,
+    "width_b": 2.29,
+    "crown_centre": [
+     82.52,
+     -48.82
+    ],
+    "ndvi_med": 0.22,
+    "n": 259
+   },
+   "source": "lidar+photo"
+  },
+  {
+   "id": "tree_4012217_457774",
+   "name": "cat_83",
+   "at": [
+    83.0,
+    -45.9
+   ],
+   "height_m": 6.84,
+   "trunk_m": 2.0,
+   "crown_base_m": 2.2,
+   "crown_width_m": [
+    3.6,
+    3.4
+   ],
+   "crown_height_m": 4.64,
+   "crown_shape": "round",
+   "lean_deg": 0,
+   "lean_dir_deg": 0,
+   "crown_offset": [
+    0.0,
+    0.0
+   ],
+   "stems": 1,
+   "species": "Catalpa bignonioides (Indian bean tree)",
+   "species_confidence": 0.7,
+   "leaf": "deciduous",
+   "foliage": "broadleaf",
+   "density": "medium",
+   "colour": [
+    150,
+    168,
+    72
+   ],
+   "bark_colour": [
+    128,
+    118,
+    104
+   ],
+   "condition": "young-mature, near the path",
+   "evidence": "panoramas RgPWkz, QIBgEt, fs0T28; lidar sparse (99 points)",
+   "confidence": 0.6,
+   "in_extent": true,
+   "lidar": {
+    "3dkp_ids": [
+     "tree_4012218_457775"
+    ],
+    "h98": 6.84,
+    "crown_base_lidar": 2.8,
+    "width_a": 2.7,
+    "width_b": 2.76,
+    "crown_centre": [
+     82.53,
+     -46.0
+    ],
+    "ndvi_med": 0.14,
+    "n": 99
+   },
+   "source": "lidar+photo"
+  },
+  {
+   "id": "tree_4012253_457798",
+   "name": "cat_87a",
+   "at": [
+    87.2,
+    -45.0
+   ],
+   "height_m": 10.25,
+   "trunk_m": 2.4,
+   "crown_base_m": 2.7,
+   "crown_width_m": [
+    6.0,
+    5.6
+   ],
+   "crown_height_m": 7.55,
+   "crown_shape": "round",
+   "lean_deg": 0,
+   "lean_dir_deg": 0,
+   "crown_offset": [
+    0.6,
+    0.1
+   ],
+   "stems": 1,
+   "species": "Catalpa bignonioides (Indian bean tree)",
+   "species_confidence": 0.85,
+   "leaf": "deciduous",
+   "foliage": "broadleaf",
+   "density": "medium",
+   "colour": [
+    150,
+    168,
+    72
+   ],
+   "bark_colour": [
+    128,
+    118,
+    104
+   ],
+   "condition": "mature; trunk 2.2 m east of the extent edge, crown reaches a ~84",
+   "evidence": "panoramas fs0T28, RgPWkz, QIBgEt",
+   "confidence": 0.8,
+   "in_extent": false,
+   "lidar": {
+    "3dkp_ids": [
+     "tree_4012250_457797"
+    ],
+    "h98": 10.25,
+    "crown_base_lidar": 3.95,
+    "width_a": 4.51,
+    "width_b": 4.18,
+    "crown_centre": [
+     87.82,
+     -44.95
+    ],
+    "ndvi_med": 0.09,
+    "n": 450
+   },
+   "source": "lidar+photo"
+  },
+  {
+   "id": "tree_4012226_457818",
+   "name": "cat_87b",
+   "at": [
+    86.7,
+    -48.3
+   ],
+   "height_m": 8.87,
+   "trunk_m": 2.1,
+   "crown_base_m": 2.4,
+   "crown_width_m": [
+    4.2,
+    3.6
+   ],
+   "crown_height_m": 6.47,
+   "crown_shape": "round",
+   "lean_deg": 0,
+   "lean_dir_deg": 0,
+   "crown_offset": [
+    0.0,
+    0.0
+   ],
+   "stems": 1,
+   "species": "Catalpa bignonioides (Indian bean tree)",
+   "species_confidence": 0.8,
+   "leaf": "deciduous",
+   "foliage": "broadleaf",
+   "density": "medium",
+   "colour": [
+    150,
+    168,
+    72
+   ],
+   "bark_colour": [
+    128,
+    118,
+    104
+   ],
+   "condition": "mature; trunk 1.7 m east of the extent edge",
+   "evidence": "panoramas RgPWkz, fs0T28, HmiSOK",
+   "confidence": 0.7,
+   "in_extent": false,
+   "lidar": {
+    "3dkp_ids": [
+     "tree_4012224_457818"
+    ],
+    "h98": 8.87,
+    "crown_base_lidar": 3.22,
+    "width_a": 3.22,
+    "width_b": 1.79,
+    "crown_centre": [
+     86.9,
+     -47.98
+    ],
+    "ndvi_med": 0.09,
+    "n": 194
+   },
+   "source": "lidar+photo"
+  },
+  {
+   "id": "tree_4011698_457267",
+   "name": "cat_y10",
+   "at": [
+    10.4,
+    -47.3
+   ],
+   "height_m": 2.6,
+   "trunk_m": 1.7,
+   "crown_base_m": 1.8,
+   "crown_width_m": [
+    2.6,
+    2.6
+   ],
+   "crown_height_m": 0.8,
+   "crown_shape": "umbrella",
+   "lean_deg": 0,
+   "lean_dir_deg": 0,
+   "crown_offset": [
+    0.0,
+    0.0
+   ],
+   "stems": 1,
+   "species": "Catalpa bignonioides (Indian bean tree)",
+   "species_confidence": 0.6,
+   "leaf": "deciduous",
+   "foliage": "broadleaf",
+   "density": "medium",
+   "colour": [
+    150,
+    168,
+    72
+   ],
+   "bark_colour": [
+    128,
+    118,
+    104
+   ],
+   "condition": "young, staked (one tree stake next to the trunk), flat-topped small crown with pods",
+   "evidence": "panoramas z5UPYc, IT9x1p, MiX04N",
+   "confidence": 0.75,
+   "in_extent": true,
+   "lidar": {
+    "3dkp_ids": [
+     "(not in 3dkp trees.json)"
+    ],
+    "h98": 2.53,
+    "crown_base_lidar": 1.95,
+    "width_a": 2.0,
+    "width_b": 2.03,
+    "crown_centre": [
+     10.73,
+     -47.08
+    ],
+    "ndvi_med": 0.17,
+    "n": 81
+   },
+   "source": "lidar(own detection)+photo"
+  },
+  {
+   "id": "tree_4011637_457250",
+   "name": "cat_y5",
+   "at": [
+    4.9,
+    -50.4
+   ],
+   "height_m": 2.7,
+   "trunk_m": 1.7,
+   "crown_base_m": 1.8,
+   "crown_width_m": [
+    1.8,
+    1.8
+   ],
+   "crown_height_m": 0.9,
+   "crown_shape": "round",
+   "lean_deg": 0,
+   "lean_dir_deg": 0,
+   "crown_offset": [
+    0.0,
+    0.0
+   ],
+   "stems": 1,
+   "species": "Catalpa bignonioides (Indian bean tree)",
+   "species_confidence": 0.5,
+   "leaf": "deciduous",
+   "foliage": "broadleaf",
+   "density": "sparse",
+   "colour": [
+    150,
+    168,
+    72
+   ],
+   "bark_colour": [
+    128,
+    118,
+    104
+   ],
+   "condition": "newly planted, thin stem, small open crown",
+   "evidence": "panoramas IT9x1p, LXDXWc, z5UPYc",
+   "confidence": 0.7,
+   "in_extent": true,
+   "lidar": {
+    "3dkp_ids": [
+     "(not in 3dkp trees.json)"
+    ],
+    "h98": 2.68,
+    "crown_base_lidar": 1.62,
+    "width_a": 1.33,
+    "width_b": 1.15,
+    "crown_centre": [
+     4.83,
+     -50.28
+    ],
+    "ndvi_med": 0.19,
+    "n": 36
+   },
+   "source": "lidar(own detection)+photo"
+  },
+  {
+   "id": "tree_4011754_457310",
+   "name": "cer_17",
+   "at": [
+    17.4,
+    -46.3
+   ],
+   "height_m": 3.1,
+   "trunk_m": 1.2,
+   "crown_base_m": 1.3,
+   "crown_width_m": [
+    3.0,
+    3.0
+   ],
+   "crown_height_m": 1.8,
+   "crown_shape": "round",
+   "lean_deg": 0,
+   "lean_dir_deg": 0,
+   "crown_offset": [
+    0.0,
+    0.0
+   ],
+   "stems": 1,
+   "species": "Cercis siliquastrum (Judas tree)",
+   "species_confidence": 0.7,
+   "leaf": "deciduous",
+   "foliage": "broadleaf",
+   "density": "medium",
+   "colour": [
+    88,
+    112,
+    54
+   ],
+   "bark_colour": [
+    70,
+    62,
+    56
+   ],
+   "condition": "young, dense rounded head, reddish-brown pods among the leaves",
+   "evidence": "panoramas z5UPYc, DDHHf2, IT9x1p",
+   "confidence": 0.8,
+   "in_extent": true,
+   "lidar": {
+    "3dkp_ids": [
+     "(not in 3dkp trees.json)"
+    ],
+    "h98": 3.1,
+    "crown_base_lidar": 1.92,
+    "width_a": 2.54,
+    "width_b": 2.68,
+    "crown_centre": [
+     17.41,
+     -46.22
+    ],
+    "ndvi_med": 0.18,
+    "n": 270
+   },
+   "source": "lidar(own detection)+photo"
+  },
+  {
+   "id": "tree_4011805_457359",
+   "name": "cer_25",
+   "at": [
+    24.5,
+    -46.1
+   ],
+   "height_m": 2.54,
+   "trunk_m": 1.1,
+   "crown_base_m": 1.2,
+   "crown_width_m": [
+    2.4,
+    2.4
+   ],
+   "crown_height_m": 1.34,
+   "crown_shape": "irregular",
+   "lean_deg": 0,
+   "lean_dir_deg": 0,
+   "crown_offset": [
+    0.0,
+    0.0
+   ],
+   "stems": 1,
+   "species": "Cercis siliquastrum (Judas tree)",
+   "species_confidence": 0.7,
+   "leaf": "deciduous",
+   "foliage": "broadleaf",
+   "density": "sparse",
+   "colour": [
+    88,
+    112,
+    54
+   ],
+   "bark_colour": [
+    70,
+    62,
+    56
+   ],
+   "condition": "young, open lopsided crown",
+   "evidence": "panoramas DDHHf2, MiX04N, IT9x1p",
+   "confidence": 0.8,
+   "in_extent": true,
+   "lidar": {
+    "3dkp_ids": [
+     "(not in 3dkp trees.json)"
+    ],
+    "h98": 2.54,
+    "crown_base_lidar": 1.52,
+    "width_a": 1.79,
+    "width_b": 2.05,
+    "crown_centre": [
+     24.38,
+     -46.13
+    ],
+    "ndvi_med": 0.17,
+    "n": 148
+   },
+   "source": "lidar(own detection)+photo"
+  },
+  {
+   "id": "tree_4011592_457234",
+   "name": "cer_1a",
+   "at": [
+    0.6,
+    -52.5
+   ],
+   "height_m": 4.75,
+   "trunk_m": 1.4,
+   "crown_base_m": 1.6,
+   "crown_width_m": [
+    3.8,
+    4.2
+   ],
+   "crown_height_m": 3.15,
+   "crown_shape": "round",
+   "lean_deg": 0,
+   "lean_dir_deg": 0,
+   "crown_offset": [
+    0.0,
+    0.0
+   ],
+   "stems": 1,
+   "species": "Cercis siliquastrum (Judas tree)",
+   "species_confidence": 0.75,
+   "leaf": "deciduous",
+   "foliage": "broadleaf",
+   "density": "medium",
+   "colour": [
+    88,
+    112,
+    54
+   ],
+   "bark_colour": [
+    70,
+    62,
+    56
+   ],
+   "condition": "young-mature, broad round head",
+   "evidence": "panoramas IT9x1p, LXDXWc, _Ilykm; close-up IT9x1p (z5)",
+   "confidence": 0.85,
+   "in_extent": true,
+   "lidar": {
+    "3dkp_ids": [
+     "tree_4011590_457233"
+    ],
+    "h98": 4.75,
+    "crown_base_lidar": 2.43,
+    "width_a": 3.2,
+    "width_b": 3.79,
+    "crown_centre": [
+     0.63,
+     -52.67
+    ],
+    "ndvi_med": -0.02,
+    "n": 434
+   },
+   "source": "lidar+photo"
+  },
+  {
+   "id": "tree_4011602_457254",
+   "name": "cer_1b",
+   "at": [
+    2.8,
+    -53.2
+   ],
+   "height_m": 4.38,
+   "trunk_m": 1.4,
+   "crown_base_m": 1.6,
+   "crown_width_m": [
+    2.6,
+    3.0
+   ],
+   "crown_height_m": 2.78,
+   "crown_shape": "round",
+   "lean_deg": 0,
+   "lean_dir_deg": 0,
+   "crown_offset": [
+    0.0,
+    0.0
+   ],
+   "stems": 1,
+   "species": "Cercis siliquastrum (Judas tree)",
+   "species_confidence": 0.75,
+   "leaf": "deciduous",
+   "foliage": "broadleaf",
+   "density": "medium",
+   "colour": [
+    88,
+    112,
+    54
+   ],
+   "bark_colour": [
+    70,
+    62,
+    56
+   ],
+   "condition": "young, smaller head",
+   "evidence": "panoramas IT9x1p, LXDXWc, z5UPYc",
+   "confidence": 0.8,
+   "in_extent": true,
+   "lidar": {
+    "3dkp_ids": [
+     "tree_4011603_457252"
+    ],
+    "h98": 4.38,
+    "crown_base_lidar": 2.59,
+    "width_a": 1.7,
+    "width_b": 2.78,
+    "crown_centre": [
+     2.66,
+     -53.35
+    ],
+    "ndvi_med": 0.16,
+    "n": 128
+   },
+   "source": "lidar+photo"
+  },
+  {
+   "id": "tree_4011536_457258",
+   "name": "cer_m58",
+   "at": [
+    -1.6,
+    -58.2
+   ],
+   "height_m": 3.43,
+   "trunk_m": 1.1,
+   "crown_base_m": 1.3,
+   "crown_width_m": [
+    2.8,
+    3.2
+   ],
+   "crown_height_m": 2.13,
+   "crown_shape": "round",
+   "lean_deg": 0,
+   "lean_dir_deg": 0,
+   "crown_offset": [
+    0.0,
+    0.0
+   ],
+   "stems": 1,
+   "species": "Cercis siliquastrum (Judas tree)",
+   "species_confidence": 0.75,
+   "leaf": "deciduous",
+   "foliage": "broadleaf",
+   "density": "medium",
+   "colour": [
+    88,
+    112,
+    54
+   ],
+   "bark_colour": [
+    70,
+    62,
+    56
+   ],
+   "condition": "young, round, red-brown pods",
+   "evidence": "panoramas uE3K_W, _Ilykm, IT9x1p",
+   "confidence": 0.85,
+   "in_extent": true,
+   "lidar": {
+    "3dkp_ids": [
+     "(not in 3dkp trees.json)"
+    ],
+    "h98": 3.43,
+    "crown_base_lidar": 2.26,
+    "width_a": 2.42,
+    "width_b": 2.98,
+    "crown_centre": [
+     -1.46,
+     -58.38
+    ],
+    "ndvi_med": 0.16,
+    "n": 271
+   },
+   "source": "lidar(own detection)+photo"
+  },
+  {
+   "id": "tree_4011494_457301",
+   "name": "cer_m64",
+   "at": [
+    -1.5,
+    -64.2
+   ],
+   "height_m": 3.72,
+   "trunk_m": 0.8,
+   "crown_base_m": 1.2,
+   "crown_width_m": [
+    3.8,
+    4.4
+   ],
+   "crown_height_m": 2.52,
+   "crown_shape": "round",
+   "lean_deg": 10,
+   "lean_dir_deg": 0,
+   "crown_offset": [
+    0.0,
+    0.0
+   ],
+   "stems": 2,
+   "species": "Cercis siliquastrum (Judas tree)",
+   "species_confidence": 0.8,
+   "leaf": "deciduous",
+   "foliage": "broadleaf",
+   "density": "medium",
+   "colour": [
+    88,
+    112,
+    54
+   ],
+   "bark_colour": [
+    70,
+    62,
+    56
+   ],
+   "condition": "young-mature, trunk forks low into two leaning stems; kidney-shaped leaves, red-brown pods",
+   "evidence": "close-up _Ilykm (z4); uE3K_W, s6XKwS",
+   "confidence": 0.85,
+   "in_extent": true,
+   "lidar": {
+    "3dkp_ids": [
+     "tree_4011494_457304"
+    ],
+    "h98": 3.72,
+    "crown_base_lidar": 1.98,
+    "width_a": 3.26,
+    "width_b": 4.08,
+    "crown_centre": [
+     -1.96,
+     -64.24
+    ],
+    "ndvi_med": 0.1,
+    "n": 511
+   },
+   "source": "lidar+photo"
+  },
+  {
+   "id": "tree_4011459_457348",
+   "name": "cer_m70",
+   "at": [
+    -0.6,
+    -70.0
+   ],
+   "height_m": 2.99,
+   "trunk_m": 0.9,
+   "crown_base_m": 1.2,
+   "crown_width_m": [
+    2.8,
+    2.6
+   ],
+   "crown_height_m": 1.79,
+   "crown_shape": "irregular",
+   "lean_deg": 0,
+   "lean_dir_deg": 0,
+   "crown_offset": [
+    0.0,
+    0.0
+   ],
+   "stems": 2,
+   "species": "Cercis siliquastrum (Judas tree)",
+   "species_confidence": 0.75,
+   "leaf": "deciduous",
+   "foliage": "broadleaf",
+   "density": "medium",
+   "colour": [
+    88,
+    112,
+    54
+   ],
+   "bark_colour": [
+    70,
+    62,
+    56
+   ],
+   "condition": "young, two stems in a V, on the south extent edge",
+   "evidence": "panoramas s6XKwS, _Ilykm, LXDXWc",
+   "confidence": 0.8,
+   "in_extent": true,
+   "lidar": {
+    "3dkp_ids": [
+     "(not in 3dkp trees.json)"
+    ],
+    "h98": 2.99,
+    "crown_base_lidar": 1.84,
+    "width_a": 2.47,
+    "width_b": 2.05,
+    "crown_centre": [
+     -0.71,
+     -70.0
+    ],
+    "ndvi_med": 0.17,
+    "n": 195
+   },
+   "source": "lidar(own detection)+photo"
+  }
+ ],
+ "shrubs": [
+  {
+   "id": "shrub_4012093_457714",
+   "name": "laurel_w",
+   "outline": [
+    [
+     70.0,
+     -47.4
+    ],
+    [
+     72.5,
+     -48.5
+    ],
+    [
+     73.3,
+     -51.0
+    ],
+    [
+     72.916,
+     -51.959
+    ],
+    [
+     72.625,
+     -51.947
+    ],
+    [
+     72.616,
+     -51.686
+    ],
+    [
+     72.362,
+     -51.687
+    ],
+    [
+     72.301,
+     -53.023
+    ],
+    [
+     69.0,
+     -53.4
+    ],
+    [
+     66.91,
+     -52.648
+    ],
+    [
+     66.964,
+     -51.451
+    ],
+    [
+     66.703,
+     -51.432
+    ],
+    [
+     66.691,
+     -51.7
+    ],
+    [
+     66.435,
+     -51.691
+    ],
+    [
+     66.3,
+     -50.0
+    ],
+    [
+     67.3,
+     -48.2
+    ],
+    [
+     70.0,
+     -47.4
+    ]
+   ],
+   "surface_region": "shrubs_e",
+   "height_m": 3.4,
+   "height_max_m": 4.2,
+   "width_m": [
+    6.5,
+    5.5
+   ],
+   "shape": "mound",
+   "species": "Prunus laurocerasus (cherry laurel), large free-growing evergreen mass",
+   "species_confidence": 0.8,
+   "leaf": "evergreen",
+   "foliage": "broadleaf",
+   "density": "dense",
+   "colour": [
+    44,
+    78,
+    38
+   ],
+   "condition": "unclipped, rounded, reaches the building wall; young catalpas cat_64b, cat_66, cat_70 stand in and in front of it; a few red-brown dead leaves",
+   "evidence": "close-ups HmiSOK (z3), QIBgEt; lidar 3-5 m evergreen points (NDVI 0.24) over 6 x 4.4 m; 3dkp listed it as trees tree_4012093_457722 and tree_4012096_457696",
+   "lidar": {
+    "h98": 4.65,
+    "width_a": 6.06,
+    "width_b": 4.37
+   },
+   "confidence": 0.85
+  },
+  {
+   "id": "shrub_4012161_457796",
+   "name": "laurel_e",
+   "outline": [
+    [
+     81.0,
+     -49.0
+    ],
+    [
+     83.8,
+     -51.2
+    ],
+    [
+     83.618,
+     -54.014
+    ],
+    [
+     78.875,
+     -53.811
+    ],
+    [
+     78.911,
+     -51.937
+    ],
+    [
+     78.664,
+     -51.932
+    ],
+    [
+     78.637,
+     -52.2
+    ],
+    [
+     76.357,
+     -52.104
+    ],
+    [
+     76.3,
+     -50.5
+    ],
+    [
+     78.2,
+     -48.6
+    ],
+    [
+     81.0,
+     -49.0
+    ]
+   ],
+   "surface_region": "shrub_ne",
+   "height_m": 3.3,
+   "height_max_m": 4.0,
+   "width_m": [
+    7.0,
+    5.0
+   ],
+   "shape": "mound",
+   "species": "Prunus laurocerasus (cherry laurel)",
+   "species_confidence": 0.8,
+   "leaf": "evergreen",
+   "foliage": "broadleaf",
+   "density": "dense",
+   "colour": [
+    44,
+    78,
+    38
+   ],
+   "condition": "unclipped dense mound against the building; catalpas cat_80 and cat_82b in front of it",
+   "evidence": "close-up RgPWkz (z2), QIBgEt, fs0T28; lidar evergreen 3-5 m (NDVI 0.29); 3dkp listed it as trees tree_4012160_457795 and tree_4012175_457819",
+   "lidar": {
+    "h98": 4.44,
+    "width_a": 6.75,
+    "width_b": 4.2
+   },
+   "confidence": 0.85
+  },
+  {
+   "id": "shrub_4011916_457540",
+   "name": "juniper_bed_w",
+   "outline": [
+    [
+     44.0,
+     -48.0
+    ],
+    [
+     47.5,
+     -48.0
+    ],
+    [
+     48.75,
+     -48.5
+    ],
+    [
+     48.75,
+     -53.2
+    ],
+    [
+     47.884,
+     -53.2
+    ],
+    [
+     41.5,
+     -52.929
+    ],
+    [
+     41.5,
+     -50.5
+    ],
+    [
+     42.5,
+     -48.8
+    ],
+    [
+     44.0,
+     -48.0
+    ]
+   ],
+   "surface_region": "bed_red_w",
+   "height_m": 0.9,
+   "height_max_m": 1.2,
+   "width_m": [
+    6.5,
+    4.0
+   ],
+   "shape": "spreading",
+   "cover_fraction": 0.75,
+   "species": "Juniperus x pfitzeriana / J. sabina type (spreading juniper), several plants merged",
+   "species_confidence": 0.7,
+   "leaf": "evergreen",
+   "foliage": "needle",
+   "density": "dense",
+   "colour": [
+    86,
+    122,
+    64
+   ],
+   "condition": "low layered mounds with flat arching sprays, gaps of red-brown bark mulch / soil at the edges; west of the hotel entrance walk",
+   "evidence": "user pin 'these should be bushes' (comments_located c-T13_KaLWgF_zoom at a 43.5 b -49.3); panoramas P0o9XT, HmiSOK, DDHHf2, MiX04N; lidar 0.3-1.3 m over 6 x 3.7 m",
+   "answers_comment": "T13_KaLWgF_zoom 'these shoudl be bushes'",
+   "confidence": 0.85
+  },
+  {
+   "id": "shrub_4012013_457619",
+   "name": "juniper_bed_e",
+   "outline": [
+    [
+     61.5,
+     -51.0
+    ],
+    [
+     61.5,
+     -51.51
+    ],
+    [
+     54.942,
+     -51.27
+    ],
+    [
+     54.926,
+     -51.001
+    ],
+    [
+     54.75,
+     -50.993
+    ],
+    [
+     54.75,
+     -47.75
+    ],
+    [
+     58.0,
+     -48.0
+    ],
+    [
+     61.5,
+     -51.0
+    ]
+   ],
+   "surface_region": "bed_red_e",
+   "height_m": 0.9,
+   "height_max_m": 1.15,
+   "width_m": [
+    6.0,
+    3.5
+   ],
+   "shape": "spreading",
+   "cover_fraction": 0.85,
+   "species": "Juniperus x pfitzeriana / J. sabina type (spreading juniper)",
+   "species_confidence": 0.7,
+   "leaf": "evergreen",
+   "foliage": "needle",
+   "density": "dense",
+   "colour": [
+    86,
+    122,
+    64
+   ],
+   "condition": "dense low mound filling the triangle east of the hotel entrance; a garden lamp stands in it (a 55.4 b -49.6)",
+   "evidence": "panoramas l1PclU, QIBgEt, MiX04N, HmiSOK; lidar 0.1-1.1 m all over the triangle",
+   "confidence": 0.85
+  },
+  {
+   "id": "shrub_4012587_457361",
+   "name": "reed_site",
+   "at": [
+    79.5,
+    9.5
+   ],
+   "height_m": 3.1,
+   "width_m": [
+    3.5,
+    4.0
+   ],
+   "shape": "upright",
+   "species": "Arundo donax (giant reed) clump with some tall weeds",
+   "species_confidence": 0.7,
+   "leaf": "evergreen",
+   "foliage": "grass (long strap leaves on tall canes)",
+   "density": "medium",
+   "colour": [
+    120,
+    142,
+    78
+   ],
+   "condition": "wild clump on the construction site, inside the fence, west of the poplar; canes top out ~1 m above the 2 m fence",
+   "evidence": "panoramas 8Cp5NT (close-up z7), Z5hBdj, jeKNvk; lidar component 4 x 4.6 m up to 3.1 m",
+   "confidence": 0.75
+  }
+ ],
+ "hedges": [],
+ "notes": {
+  "frame": "model frame of models/nw_street_ground.py (a, b in m; b is to the right of a seen from above). lean_dir_deg and angles: from +a towards +b.",
+  "extent": [
+   -62.0,
+   85.0,
+   -70.0,
+   30.0
+  ],
+  "sources": "positions/sizes: 3dkp areas/nw-street/trees.json + own lidar segmentation (non-ground classes 1/3/4/5, height above lidar ground, NDVI, crowns partitioned by nearest seed: scratch veg/vrecog/measure.py); forms/species/trunks: crops from the corrected panoramas (p3d.area.Area) per plant, labelled wide views with lidar poles, close-ups.",
+  "heights": "height_m = lidar 98th percentile (March 2025 flight). crown_base_m/trunk_m read in the September photos (lowest live branch / where the trunk divides); lidar crown_base is the lowest crown return and sits 0.5-1.5 m higher.",
+  "crown_widths": "crown_width_m = [along a, along b] in leaf (September). Pines and laurels: lidar extents (evergreen, full). Catalpas/Judas trees/poplar were leafless in the lidar: lidar extents are a lower bound, widths set from the photos (about +20-50 %).",
+  "3dkp_corrections": [
+   "13 of the 3dkp 'trees' are not separate trees: tree_4011877/4011858 are one catalpa (cat_31), 4011909/4011919 one (cat_38), 4011948/4011938/4011975/4011984 one (cat_44), 4012464/4012500 one stone pine (pine_e).",
+   "4 of them are cherry-laurel shrub masses, not trees: tree_4012093_457722, tree_4012096_457696 (laurel_w), tree_4012160_457795, tree_4012175_457819 (laurel_e).",
+   "3dkp's 'evergreen' flag is wrong for the catalpas (it caught the laurel under them); all catalpas, Judas trees and the poplar are deciduous.",
+   "tree_4011201_457143 (a -33.2, b -73.9) is outside the extent (south of b -70)."
+  ],
+  "added_from_own_lidar_and_photos": [
+   "cat_y5",
+   "cat_y10",
+   "cer_17",
+   "cer_25",
+   "cer_m58",
+   "cer_m70",
+   "poplar_site",
+   "reed_site"
+  ],
+  "rejected_lidar_objects": "lamp posts (a 43.6 b -40.6; 78.4 -41.1; 8.4 -41.9; -29.6 -5.4; -46.9 13.4; -7.9 -52.9 and others ~10 m, NDVI < 0), flagpoles at the hotel entrance (51.3, -50.2), the stone sculpture on the west lawn (14.2, -54.7, 3.2 m), sign posts (58.6 -39.8; 1.0 -33.0; 4.0 -43.5; -41.6 3.9; -16.4 -9.9; 3.4 -9.4; 27.6 -0.3), the notice boards by the Sparkasse (a -33..-31, b 16-18), the construction fence and cars along the roundabout's west edge.",
+  "hedges": "none in the extent: no clipped hedge is seen in any panorama or found in the lidar (no long narrow 0.5-2.5 m vegetation runs).",
+  "outside_extent_backdrop": "visible from the street but outside the extent: the stone-pine row continues north (a -50.6, b 35.4 and beyond); a ~20 m Italian cypress (Cupressus sempervirens) at a 16.4, b -75.9 with a smaller one beside it, and an evergreen group at a 23, b -98, seen behind the Judas trees; more catalpas/laurel east of a 88 along the office building; a stone pine and cedar row east of the side road (a > 88).",
+  "not_vegetation_here": "lawns, the grass median, the roundabout island, grass verges and the red-mulch beds' bare parts are ground (surfaces.json). The plazas (Sparkasse corner, building fronts at b 0..30) have no trees or shrubs besides pine_nw4.",
+  "uncertain": "trunk positions are crown-centred where the lidar has no trunk returns (catalpas, Judas trees, pines): about +-0.5 m, checked against the photos with labelled poles. cat_83 and cat_64b are the least certain (sparse lidar, partly hidden). cat_y5 / cat_y10 species from leaf size only. Juniper beds: species group read from habit only.",
+  "repeats": "kinds for an instancing kit: stone pine (mature umbrella x5, young round-umbrella x4), catalpa (mature round/oval x6, young x8), Judas tree (small round, 1-2 stems, x7), poplar multi-stem x1; shrubs: cherry-laurel mound x2, spreading juniper bed x2, giant-reed clump x1. Neighbouring same-kind trees (the catalpa row, the Judas trees, the NW pine row) should use different variants/rotations.",
+  "scratch": "/private/tmp/claude-501/-Users-tinem-dev-personal-panoramaTo3D/c3cda90f-bbaa-4378-aa30-92598cf6e328/scratchpad/veg/vrecog"
+ }
+}

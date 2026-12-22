@@ -18,7 +18,13 @@ func _apply_frame(net: Node, frame: Dictionary) -> void:
 	super(net,frame)
 	# A lethal resolve and both HP resets are published with duel=false.
 	if frame.duel or (not log.is_empty() and not frame.events.is_empty()):
-		log[frame.tick] = [frame.heroes,frame.events]
+		# Hostility is viewer-relative. Check it from each side of the
+		# town duel, then compare every shared field and event verbatim.
+		var shared: Dictionary = frame.heroes.duplicate(true)
+		for id in shared:
+			assert(shared[id].hostile == (frame.duel and int(id) == frame.opponent))
+			shared[id].erase("hostile")
+		log[frame.tick] = [shared,frame.events]
 
 func _event(net: Node, ev: Array) -> void:
 	var actor := _hero(net,actor_id)

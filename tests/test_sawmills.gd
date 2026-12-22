@@ -35,7 +35,7 @@ func workshop(game, panel, recipe: Dictionary) -> void:
 	var client = panel.client
 	var local = client.local
 	var d: Dictionary = local.state.duplicate(true)
-	d.gold = 40
+	d.gold = 0
 	# Reserve space for all six-grade rolls in this disposable bag.
 	for slot in range(16):
 		d.slots.erase(str(slot))
@@ -61,9 +61,10 @@ func workshop(game, panel, recipe: Dictionary) -> void:
 		await create_timer(2.15).timeout
 		check(client.snapshot.rev==rev+1 and not panel.busy,"One charge per press: "+panel.status.text)
 		check(Goods.count(client.snapshot.slots,recipe.input)==recipe.first+2-id,"Raw material cost")
-		check(client.snapshot.gold==40-(id-recipe.first+1)*recipe.gold,"Gold cost")
+		check(client.snapshot.gold==0,"Gold cost")
 		if not client.snapshot.has(recipe.result):
 			return
 		for i in 6:
 			check(panel.quantities[i].text=="×%d" % client.snapshot[recipe.result][i],"Displayed yield")
+			check(is_equal_approx(panel.icons[i+1].modulate.a,1.0 if client.snapshot[recipe.result][i] else .3),"Yield visibility")
 		panel.cancel()

@@ -209,6 +209,7 @@ func _ready() -> void:
 	if DisplayServer.get_name() == "headless":
 		return
 	var sound := AudioStreamPlayer.new()
+	sound.bus = &"Ambient"
 	sound.stream = preload("res://assets/worlds/graveyard/vespers.ogg")
 	sound.volume_db = -14
 	add_child(sound)

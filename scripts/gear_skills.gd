@@ -11,6 +11,7 @@ var monster_defense: Dictionary
 var actions: Array[String] = []
 var cooldowns := {}
 var global_cd := 0.0
+var pressed_slot := -1
 var buffs := {}
 var debuffs := {}
 var casting := ""

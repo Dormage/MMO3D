@@ -7,6 +7,9 @@ import java.util.UUID;
 public interface ClientConnection {
     void send(Packet packet);
 
+    // Non-WebSocket transports need not support connection measurements.
+    default void sampleNetwork(java.util.Map<String,Object> row) {}
+
     void disconnect();
 
     SessionState getSessionState();

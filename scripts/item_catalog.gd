@@ -1,6 +1,6 @@
 extends RefCounted
 
-const CAPACITY := 28
+const CAPACITY := 35
 const SLOTS := {
 	"main_hand":"Main hand", "off_hand":"Off hand", "helmet":"Head", "chest":"Body",
 	"legs":"Legs", "boots":"Feet", "back":"Back", "gloves":"Hands", "neck":"Neck",

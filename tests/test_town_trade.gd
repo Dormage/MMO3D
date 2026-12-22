@@ -60,7 +60,19 @@ func _run() -> void:
 			client.split(client.item_intent(src),3)
 			break
 	var craft := {"action":"craft","station":Goods.BENCH,"offer":"gloves_t2","rev":client.snapshot.rev}
-	check(client.trade(craft) == "" and Goods.count(client.snapshot.slots,"seasoned_wood") == 0,"Consume across stacks")
+	var bench = load("res://scripts/crafting_panel.gd").new()
+	root.add_child(bench)
+	bench.client = client
+	bench.selected = "gloves_t2"
+	bench.open()
+	check(bench.recipes.item_count==Goods.RECIPES.size() and not bench.action.disabled,"Bench availability")
+	if DisplayServer.get_name()!="headless" and OS.get_environment("HUD_CAPTURE"):
+		await RenderingServer.frame_post_draw
+		root.get_texture().get_image().save_png("/tmp/bench-preview.png")
+	bench._craft()
+	check(bench.output.modulate.a==1 and bench.action.disabled,"Output revealed and inputs consumed")
+	bench.queue_free()
+	check(Goods.count(client.snapshot.slots,"seasoned_wood") == 0,"Consume across stacks")
 	var saved := Client.Local.new(client.catalog,path)
 	check(saved.state == client.snapshot,"Trade persisted")
 	check(saved.state.slots.values().filter(func(item):

@@ -217,6 +217,7 @@ func _ready() -> void:
 	_horizon()
 	_gliders()
 	var sound := AudioStreamPlayer.new()
+	sound.bus = &"Ambient"
 	sound.stream = preload("res://assets/worlds/wetlands/reed_song.ogg")
 	sound.volume_db = -16
 	add_child(sound)

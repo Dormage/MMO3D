@@ -1,0 +1,680 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ground editor</title>
+<style>
+  :root { --bg:#16181c; --panel:#1f2228; --line:#30343c; --text:#e6e6e6; --dim:#9aa0aa; --acc:#4fb3ff; --warn:#ffb020; }
+  * { box-sizing: border-box; }
+  html, body { margin:0; height:100%; background:var(--bg); color:var(--text); font:13px/1.35 system-ui, sans-serif; overflow:hidden; }
+  #side { position:absolute; left:0; top:0; bottom:0; width:330px; overflow-y:auto; background:var(--panel); border-right:1px solid var(--line); padding:10px 12px 40px; }
+  #map { position:absolute; left:330px; right:0; top:0; bottom:0; }
+  #gl, #ov { position:absolute; inset:0; width:100%; height:100%; }
+  #ov { pointer-events:none; }
+  h1 { font-size:15px; margin:0 0 6px; }
+  h2 { font-size:12px; text-transform:uppercase; letter-spacing:.06em; color:var(--dim); margin:14px 0 6px; border-top:1px solid var(--line); padding-top:10px; }
+  label { display:inline-flex; align-items:center; gap:4px; margin:2px 8px 2px 0; cursor:pointer; }
+  .row { display:flex; align-items:center; gap:6px; margin:3px 0; }
+  .row > span:first-child { width:86px; color:var(--dim); flex:none; }
+  input[type=range] { flex:1; min-width:0; }
+  select { background:#2c313a; color:var(--text); border:1px solid #3c424d; border-radius:4px; font:inherit; }
+  button { background:#2c313a; color:var(--text); border:1px solid #3c424d; border-radius:4px; padding:3px 8px; cursor:pointer; font:inherit; }
+  button:hover { border-color:var(--acc); }
+  button.on { background:var(--acc); color:#000; border-color:var(--acc); }
+  .val { width:58px; text-align:right; font-variant-numeric:tabular-nums; }
+  .dim { color:var(--dim); }
+  .small { font-size:11px; }
+  #status { position:absolute; right:10px; top:8px; background:#000a; padding:3px 8px; border-radius:4px; font-size:12px; }
+  #coord { position:absolute; right:10px; bottom:8px; background:#000a; padding:3px 8px; border-radius:4px; font-size:12px; font-variant-numeric:tabular-nums; }
+  #look { width:100%; border-radius:4px; display:block; margin-top:6px; background:#000; min-height:40px; cursor:zoom-in; }
+  #lookbig { position:fixed; inset:30px; z-index:9; display:none; background:#000e; border-radius:6px; }
+  #lookbig img { width:100%; height:100%; object-fit:contain; }
+  .plist { max-height:210px; overflow-y:auto; border:1px solid var(--line); border-radius:4px; }
+  .plist div { display:flex; gap:6px; align-items:center; padding:2px 6px; cursor:pointer; font-variant-numeric:tabular-nums; }
+  .plist div:hover { background:#2a2f37; }
+  .plist div.sel { background:#24425c; }
+  #herelist input { display:none; }
+  .plist .sw { width:10px; height:10px; border-radius:2px; flex:none; }
+  .keys { color:var(--dim); font-size:11px; }
+  .keys b { color:var(--text); font-weight:600; }
+  .pose td { padding:1px 2px; }
+  .pose td:first-child { color:var(--dim); width:84px; }
+  .pose button { padding:1px 6px; }
+</style>
+</head>
+<body>
+<div id="side">
+  <h1>Ground view</h1>
+  <div class="dim small">The ground as the panoramas see it, made automatically. Point at what is wrong; the fixes go into how it is made, so they apply everywhere.</div>
+
+  <h2>Report a problem</h2>
+  <div class="row"><button data-tool="report" id="reportBtn">point at a problem</button><button data-tool="inspect" class="on">look around</button></div>
+  <div class="small dim">With <b>point at a problem</b>: click a spot or drag a box, say what is wrong. Each report saves the views of every panorama there for diagnosis.</div>
+  <div id="issueForm" style="display:none; margin-top:6px">
+    <div class="row"><span>what</span><select id="issueKind">
+      <option value="smear">something smeared over the ground</option>
+      <option value="wrong_view">a worse picture was chosen</option>
+      <option value="seam">seam / doubled or broken lines</option>
+      <option value="blurry">blurry</option>
+      <option value="colour">brightness / colour</option>
+      <option value="hole">ground missing (black)</option>
+      <option value="missing_kerb">kerb missing or wrong (drag along it)</option>
+      <option value="other">other</option>
+    </select></div>
+    <textarea id="issueText" rows="3" style="width:100%;background:#2c313a;color:var(--text);border:1px solid #3c424d;border-radius:4px;font:inherit" placeholder="what you see (optional)"></textarea>
+    <div class="row"><button id="issueSave">save</button><button id="issueCancel">cancel</button><span class="dim small" id="issueWhere"></span></div>
+  </div>
+
+  <h2>Reports</h2>
+  <div class="small"><label><input type="checkbox" id="showIssues" checked> show on map</label> <label><input type="checkbox" id="showFixed"> include fixed</label></div>
+  <div id="issuelist" class="plist" style="margin-top:4px; max-height:260px"></div>
+
+  <h2>View</h2>
+  <div>
+    <label><input type="radio" name="mode" value="5" checked> last render <span class="dim">0</span></label>
+    <label><input type="radio" name="mode" value="0"> live <span class="dim">1</span></label>
+    <label><input type="radio" name="mode" value="1"> which panorama <span class="dim">2</span></label>
+    <label><input type="radio" name="mode" value="2"> one panorama <span class="dim">3</span></label>
+    <label><input type="radio" name="mode" value="3"> one on top <span class="dim">4</span></label>
+  </div>
+  <div class="row"><span>top opacity</span><input id="topa" type="range" min="0" max="1" step="0.05" value="0.6"></div>
+  <div>
+    <label><input type="checkbox" id="showOrtho" checked> orthophoto where no panorama sees</label>
+    <label><input type="checkbox" id="showGrid" checked> grid</label>
+    <label><input type="checkbox" id="showPanos" checked> cameras</label><br>
+    <label><input type="checkbox" id="showKerbs"> kerbs layer</label>
+    <label><input type="checkbox" id="showMarks"> markings</label>
+    <label><input type="checkbox" id="showSurf"> surfaces</label>
+    <label><input type="checkbox" id="showFill"> filled</label><br>
+    <label><input type="checkbox" id="showLines"> stone lines</label>
+    <label><input type="checkbox" id="showStruct"> structures</label>
+    <label><input type="checkbox" id="showFurn"> furniture</label>
+    <label><input type="checkbox" id="showNames"> names</label>
+    <div id="legend" class="small"></div>
+  </div>
+
+  <h2>At the clicked spot</h2>
+  <div id="selnone" class="dim">Click the ground (the panorama that paints it is selected), or a camera dot.</div>
+  <div id="selbox" style="display:none">
+    <div class="row"><b id="selid"></b><span class="dim small" id="selinfo"></span><button id="prevp">◀</button><button id="nextp">▶</button></div>
+    <div class="small dim">The photo from this camera towards the spot; yellow = lidar kerbs, cyan = markings layer.</div>
+    <img id="look" alt="">
+  </div>
+  <div id="here" class="dim small" style="margin-top:6px">Panoramas that see the spot:</div>
+  <div id="herelist" class="plist"></div>
+
+  <h2>Render</h2>
+  <div class="row"><button id="render">Render full resolution (2.5 cm)</button></div>
+  <div id="renderlog" class="small dim" style="white-space:pre-wrap"></div>
+  <div class="small" id="renderlinks" style="display:none"><a href="/edit/overview.jpg" target="_blank">overview</a> · <a href="/edit/groundview.jpg" target="_blank">full</a> · <a href="/edit/winner.png" target="_blank">which panorama</a></div>
+
+  <details id="manual" style="margin-top:16px">
+    <summary class="dim">Manual overrides (not needed; for testing)</summary>
+    <div class="row"><span>ground height</span><select id="terrain"></select></div>
+    <div><label><input type="checkbox" id="obstruct" checked> cars, people, posts, billboards hide the ground</label></div>
+    <div class="row"><button id="autobal">refit brightness balance</button><label><input type="checkbox" id="balOn" checked> apply</label></div>
+    <div class="small dim" id="balinfo"></div>
+    <div class="row"><span>prefer sharp</span><input id="sharpk" type="range" min="0" max="30" step="1"><span id="sharpkv" class="val"></span></div>
+    <div class="row"><span>all: max dist</span><input id="gmax" type="range" min="2" max="60" step="0.5"><span id="gmaxv" class="val"></span></div>
+    <div style="margin-top:6px">
+      <button data-tool="prefer">prefer</button>
+      <button data-tool="exclude">exclude</button>
+      <button data-tool="erase">erase</button>
+    </div>
+    <div class="row"><span>brush</span><input id="brush" type="range" min="0.1" max="5" step="0.1" value="0.8"><span id="brushv" class="val"></span></div>
+    <div class="small dim"><button id="undo">undo stroke</button> <button id="clearStrokes">clear its strokes</button></div>
+    <div class="row"><label><input type="checkbox" id="selon"> selected panorama used</label></div>
+    <div class="row"><span>max dist</span><input id="selmax" type="range" min="1" max="60" step="0.25"><span id="selmaxv" class="val"></span></div>
+    <div class="row"><span>bias</span><input id="selbias" type="range" min="-0.8" max="2" step="0.05"><span id="selbiasv" class="val"></span></div>
+    <div class="row"><span>brightness</span><input id="selbright" type="range" min="0.5" max="1.6" step="0.01"><span id="selbrightv" class="val"></span></div>
+    <table class="pose" id="posetab"></table>
+    <div class="row"><button id="poseReset">reset pose</button><span class="dim small" id="projstat"></span></div>
+    <div class="small" style="margin-top:6px"><button id="allOn">all on</button> <button id="allOff">all off</button></div>
+    <div id="alllist" class="plist" style="margin-top:4px"></div>
+    <div class="keys" style="margin-top:6px">keys while open: <b>arrows</b> shift · <b>Q/E</b> turn · <b>W/S</b> tilt fwd · <b>A/D</b> tilt side · <b>R/F</b> height · <b>U</b> used · <b>[ ]</b> max dist</div>
+  </details>
+
+  <h2>Keys</h2>
+  <div class="keys"><b>drag</b> pan (right-drag always) · <b>wheel</b> zoom · <b>1-4</b> view · <b>space</b> hold: one panorama · <b>N/P</b> next/prev camera · <b>Esc</b> deselect</div>
+</div>
+<div id="map"><canvas id="gl"></canvas><canvas id="ov"></canvas><div id="status">loading…</div><div id="coord"></div></div>
+<div id="lookbig"><img alt=""></div>
+
+<script>
+"use strict";
+const $ = (id) => document.getElementById(id);
+let S = null;          // server state
+let C = null;          // control (saved)
+const P = {};          // pid -> {meta, tex, excl, pref, maskW, maskH, idx, poseKey, loading}
+let order = [];        // pids
+let sel = null, inspect = null, mode = 5, tool = "inspect", spaceHeld = false;
+const view = { ca: 0, cb: 0, s: 8 };
+const POSE = [ ["yaw", "turn (+ ⟲)", "°", 0.05], ["tilt_fwd", "tilt fwd", "°", 0.05], ["tilt_side", "tilt side", "°", 0.05],
+               ["dz", "height", "m", 0.01], ["da", "shift a", "m", 0.01], ["db", "shift b", "m", 0.01] ];
+
+// ------------------------------------------------------------------ GL
+const glc = $("gl"), ov = $("ov"), ctx = ov.getContext("2d");
+const gl = glc.getContext("webgl2", { antialias: false, preserveDrawingBuffer: false });
+if (!gl) alert("WebGL2 needed");
+const VS = `#version 300 es
+in vec2 q; uniform vec4 u_b; uniform vec3 u_v; uniform vec2 u_scr;
+out vec2 v_ab; out vec2 v_uv;
+void main(){ vec2 ab = u_b.xy + q * u_b.zw; v_ab = ab; v_uv = q;
+  vec2 s = (ab - u_v.xy) * u_v.z; gl_Position = vec4(2.0*s.x/u_scr.x, -2.0*s.y/u_scr.y, 0.0, 1.0); }`;
+const FS = `#version 300 es
+precision highp float;
+uniform sampler2D u_tex, u_ex, u_pr; uniform vec2 u_cam; uniform float u_maxr, u_bias, u_alpha, u_sk, u_bk; uniform vec2 u_hd; uniform vec2 u_sr; uniform vec3 u_gain, u_id; uniform vec3 u_g[6]; uniform vec3 u_gg[6]; uniform int u_mode;
+in vec2 v_ab; in vec2 v_uv; out vec4 o;
+void main(){
+  vec4 t = texture(u_tex, v_uv);
+  if (u_mode == 9) { o = vec4(t.rgb * 0.85, 1.0); gl_FragDepth = 1.0; return; }
+  if (u_mode == 8) { o = vec4(t.rgb, 1.0); gl_FragDepth = 1.0; return; }
+  if (t.a < 0.5 / 255.0) discard;
+  float r = distance(v_ab, u_cam);
+  if (r > u_maxr) discard;
+  if (texture(u_ex, v_uv).a > 0.5) discard;
+  float d = r * (1.0 + u_bias) - (texture(u_pr, v_uv).a > 0.5 ? 100.0 : 0.0) - u_sk
+          + u_bk * (1.0 - dot((v_ab - u_cam) / max(r, 1e-3), u_hd)) * 0.5;  // the back of the car counts as farther
+  gl_FragDepth = clamp((d + 150.0) / 300.0, 0.0, 1.0);
+  vec2 dd = v_ab - u_cam; float th = atan(dd.y, dd.x);
+  float f1 = cos(th), f2 = sin(th), f3 = cos(2.0 * th), f4 = sin(2.0 * th), f5 = (r - 8.0) / 8.0;
+  vec3 c255 = t.rgb * 255.0;
+  float wg = clamp(((2.0 * c255.g - c255.r - c255.b) / (c255.r + c255.g + c255.b + 1.0) - 0.05) * 8.0, 0.0, 1.0);
+  vec3 lg = u_g[0] + u_g[1] * f1 + u_g[2] * f2 + u_g[3] * f3 + u_g[4] * f4 + u_g[5] * f5
+          + wg * (u_gg[0] + u_gg[1] * f1 + u_gg[2] * f2 + u_gg[3] * f3 + u_gg[4] * f4 + u_gg[5] * f5);
+  vec3 c = (t.rgb + 4.0 / 255.0) * exp(lg) * u_gain - 4.0 / 255.0;
+  if (u_mode == 1) c = mix(c, u_id, 0.5);
+  if (u_mode == 2) c = u_id;
+  o = vec4(c, u_alpha);
+}`;
+function sh(t, s) { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) throw gl.getShaderInfoLog(o); return o; }
+const prog = gl.createProgram(); gl.attachShader(prog, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, FS)); gl.linkProgram(prog);
+gl.useProgram(prog);
+const U = {}; for (const n of ["u_b","u_v","u_scr","u_tex","u_ex","u_pr","u_cam","u_maxr","u_bias","u_alpha","u_gain","u_id","u_mode","u_sk","u_sr","u_bk","u_hd"]) U[n] = gl.getUniformLocation(prog, n);
+U.u_g = gl.getUniformLocation(prog, "u_g[0]"); U.u_gg = gl.getUniformLocation(prog, "u_gg[0]");
+gl.uniform1i(U.u_tex, 0); gl.uniform1i(U.u_ex, 1); gl.uniform1i(U.u_pr, 2);
+const vbo = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, vbo);
+gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([0,0, 1,0, 0,1, 1,1]), gl.STATIC_DRAW);
+const qa = gl.getAttribLocation(prog, "q"); gl.enableVertexAttribArray(qa); gl.vertexAttribPointer(qa, 2, gl.FLOAT, false, 0, 0);
+function mkTex(src, mip) {
+  const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t);
+  gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, src);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, mip ? gl.LINEAR : gl.NEAREST);
+  if (mip) { gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); }
+  else gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+  return t;
+}
+const zero = (() => { const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4));
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST); return t; })();
+let orthoTex = null, finalTex = null;
+async function loadFinal() { try { const b = await createImageBitmap(await (await fetch("/api/final.jpg?t=" + Date.now())).blob()); if (finalTex) gl.deleteTexture(finalTex); finalTex = mkTex(b, true); draw(); } catch (e) { console.warn(e); } }
+// id framebuffer for picking
+let fbo = null, fbW = 0, fbH = 0, fbTex = null, fbDepth = null;
+function ensureFbo(w, h) {
+  if (fbo && fbW === w && fbH === h) return;
+  fbo = gl.createFramebuffer(); fbTex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, fbTex);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+  fbDepth = gl.createRenderbuffer(); gl.bindRenderbuffer(gl.RENDERBUFFER, fbDepth); gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT24, w, h);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, fbo); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, fbTex, 0);
+  gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, fbDepth); gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  fbW = w; fbH = h;
+}
+
+// ------------------------------------------------------------------ helpers
+const pc = (pid) => (C.panos[pid] = C.panos[pid] || {});
+const isOn = (pid) => pc(pid).on !== false;
+const maxR = (pid) => pc(pid).max_r ?? C.default_max_r ?? S.far;
+const pose = (pid) => { const p = pc(pid).pose || {}; const o = {}; for (const [k] of POSE) o[k] = p[k] || 0; return o; };
+const poseQS = (pid) => Object.entries(pose(pid)).map(([k, v]) => `${k}=${v.toFixed(4)}`).join("&") + `&terrain=${C.terrain || "straight"}&seg=${C.obstruct === false ? 0 : 1}&w=${P[pid].meta.wkey || ""}&v=${S.rev}`;
+function camAB(pid) { const m = P[pid].meta, p = pose(pid); return [m.ab[0] + p.da, m.ab[1] + p.db]; }
+function colour(i) { const h = (i * 137.508) % 360; return hsl(h, 0.7, 0.55); }
+function hsl(h, s, l) { const k = (n) => (n + h / 30) % 12, a = s * Math.min(l, 1 - l); const f = (n) => l - a * Math.max(-1, Math.min(k(n) - 3, 9 - k(n), 1)); return [f(0), f(8), f(4)]; }
+const css = (c) => `rgb(${c.map((x) => Math.round(x * 255)).join(",")})`;
+const toScr = (a, b) => [(a - view.ca) * view.s + ov.width / 2 / devicePixelRatio, (b - view.cb) * view.s + ov.height / 2 / devicePixelRatio];
+const toAB = (x, y) => [(x - ov.width / 2 / devicePixelRatio) / view.s + view.ca, (y - ov.height / 2 / devicePixelRatio) / view.s + view.cb];
+
+// Only what this page changed is sent (a patch against what it last loaded or saved), so a page left open never
+// overwrites what the command-line fits wrote to control.json in the meantime.
+let saveTimer = null, BASE = null;
+const clone = (x) => JSON.parse(JSON.stringify(x));
+function diff() {
+  const patch = { top: {}, panos: {} };
+  for (const k of new Set([...Object.keys(C), ...Object.keys(BASE)])) {
+    if (k === "panos") continue;
+    if (JSON.stringify(C[k]) !== JSON.stringify(BASE[k])) patch.top[k] = C[k] === undefined ? null : C[k];
+  }
+  for (const pid of new Set([...Object.keys(C.panos), ...Object.keys(BASE.panos || {})])) {
+    const a = C.panos[pid] || {}, b = (BASE.panos || {})[pid] || {};
+    for (const k of new Set([...Object.keys(a), ...Object.keys(b)]))
+      if (JSON.stringify(a[k]) !== JSON.stringify(b[k])) (patch.panos[pid] = patch.panos[pid] || {})[k] = a[k] === undefined ? null : a[k];
+  }
+  return patch;
+}
+function save() {
+  $("status").textContent = "saving…";
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(async () => {
+    const patch = diff(); BASE = clone(C);
+    await fetch("/api/control", { method: "POST", body: JSON.stringify({ patch }) });
+    $("status").textContent = "saved";
+  }, 250);
+}
+
+// ------------------------------------------------------------------ textures
+let pending = 0;
+async function loadProj(pid) {
+  const e = P[pid]; const key = poseQS(pid);
+  if (e.poseKey === key) return;
+  e.want = key;
+  if (e.loading) return;
+  e.loading = true; pending++; status();
+  try {
+    while (e.want !== e.poseKey) {
+      const k = e.want;
+      const r = await fetch(`/api/proj?pid=${pid}&${k}`);
+      if (!r.ok) { console.warn(pid, await r.text()); break; }
+      const bmp = await createImageBitmap(await r.blob(), { premultiplyAlpha: "none", colorSpaceConversion: "none" });
+      if (e.tex) gl.deleteTexture(e.tex);
+      e.tex = mkTex(bmp, true); e.texW = bmp.width; e.texH = bmp.height; e.poseKey = k;
+      if (!e.maskCanvas) rebuildMask(pid);
+      draw();
+    }
+  } finally { e.loading = false; pending--; status(); }
+}
+function status() { $("status").textContent = pending ? `projecting ${pending}…` : "ready"; if (sel) $("projstat").textContent = P[sel].loading ? "reprojecting…" : ""; }
+
+// masks: two canvases per pano (exclude, prefer), alpha = painted
+function rebuildMask(pid) {
+  const e = P[pid]; const strokes = C.strokes.filter((s) => s.pid === pid);
+  if (!strokes.length && !e.maskCanvas) return;
+  const [a0, b0, wm, hm] = e.meta.bounds; const W = Math.ceil(wm / 0.08), H = Math.ceil(hm / 0.08);
+  if (!e.maskCanvas) { e.maskCanvas = [document.createElement("canvas"), document.createElement("canvas")]; }
+  for (const c of e.maskCanvas) { c.width = W; c.height = H; }
+  const ce = e.maskCanvas[0].getContext("2d"), cp = e.maskCanvas[1].getContext("2d");
+  for (const s of strokes) {
+    const paint = s.mode === "exclude" ? ce : s.mode === "prefer" ? cp : null;
+    for (const c of [ce, cp]) {
+      c.globalCompositeOperation = c === paint ? "source-over" : "destination-out";
+      c.strokeStyle = c.fillStyle = "#fff"; c.lineWidth = 2 * s.r / wm * W; c.lineCap = c.lineJoin = "round";
+      const px = s.pts.map(([a, b]) => [(a - a0) / wm * W, (b - b0) / hm * H]);
+      c.beginPath();
+      if (px.length === 1) { c.arc(px[0][0], px[0][1], s.r / wm * W, 0, 7); c.fill(); }
+      else { c.moveTo(...px[0]); for (const p of px.slice(1)) c.lineTo(...p); c.stroke(); }
+    }
+  }
+  for (const t of [e.excl, e.pref]) if (t) gl.deleteTexture(t);
+  e.excl = mkTex(e.maskCanvas[0], false); e.pref = mkTex(e.maskCanvas[1], false);
+}
+
+// ------------------------------------------------------------------ drawing
+function drawPano(pid, m, alpha) {
+  const e = P[pid]; if (!e.tex) return;
+  const [a0, b0, wm, hm] = e.meta.bounds;
+  gl.uniform4f(U.u_b, a0, b0, wm, hm);
+  const cab = camAB(pid); gl.uniform2f(U.u_cam, cab[0], cab[1]);
+  gl.uniform1f(U.u_sk, (C.sharp_k ?? S.sharp[2]) * (e.meta.bal.quality || 0)); gl.uniform2f(U.u_sr, S.sharp[0], S.sharp[1]);
+  const hd = e.meta.heading_ab; gl.uniform2f(U.u_hd, hd ? hd[0] : 1, hd ? hd[1] : 0); gl.uniform1f(U.u_bk, hd ? (C.back_k ?? S.back_k ?? 4) : 0);
+  gl.uniform1f(U.u_maxr, maxR(pid)); gl.uniform1f(U.u_bias, pc(pid).bias || 0); gl.uniform1f(U.u_alpha, alpha);
+  const br = pc(pid).bright ?? 1; gl.uniform3f(U.u_gain, br, br, br);
+  const B = e.meta.bal; const gv = new Float32Array(18), gg = new Float32Array(18);
+  for (let t = 0; t < 6; t++) for (let ch = 0; ch < 3; ch++) { gv[t * 3 + ch] = B.base[ch][t]; gg[t * 3 + ch] = B.grass[ch][t]; }
+  gl.uniform3fv(U.u_g, gv); gl.uniform3fv(U.u_gg, gg);
+  const id = m === 2 ? [((e.idx + 1) & 255) / 255, ((e.idx + 1) >> 8) / 255, 0] : colour(e.idx);
+  gl.uniform3f(U.u_id, id[0], id[1], id[2]); gl.uniform1i(U.u_mode, m);
+  gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, e.tex);
+  gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, e.excl || zero);
+  gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, e.pref || zero);
+  gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+}
+function scene(m, w, h) {
+  gl.viewport(0, 0, w, h);
+  gl.uniform3f(U.u_v, view.ca, view.cb, view.s * devicePixelRatio); gl.uniform2f(U.u_scr, w, h);
+  gl.clearColor(0, 0, 0, m === 2 ? 0 : 1); gl.clearDepth(1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+  gl.disable(gl.BLEND);
+  if (orthoTex && $("showOrtho").checked && m !== 2) {
+    gl.disable(gl.DEPTH_TEST);
+    const G = S.grid; gl.uniform4f(U.u_b, G.a0, G.b0, G.W * G.px, G.H * G.px); gl.uniform1i(U.u_mode, 9);
+    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, orthoTex); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+  }
+  if (mode === 5 && finalTex && m !== 2) {
+    gl.disable(gl.DEPTH_TEST);
+    const G = S.grid; gl.uniform4f(U.u_b, G.a0, G.b0, G.W * G.px, G.H * G.px); gl.uniform1i(U.u_mode, 8);
+    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, finalTex); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    return;
+  }
+  gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LESS); gl.depthMask(true);
+  const only = (mode === 2 || spaceHeld) && sel && m !== 2;
+  if (only) { drawPano(sel, 0, 1); return; }
+  for (const pid of order) if (isOn(pid)) drawPano(pid, m === 2 ? 2 : (mode === 1 ? 1 : 0), 1);
+  if (mode === 3 && sel && m !== 2) {
+    gl.clear(gl.DEPTH_BUFFER_BIT); gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+    drawPano(sel, 0, +$("topa").value); gl.disable(gl.BLEND);
+  }
+}
+let raf = 0;
+// overlay colours: surfaces by family, stone lines and structures by kind (legend under the toggles)
+const SURF_FAM = [[/stone_slabs_sawn/, "#9ad0ff", "sawn slabs"], [/stone_slabs/, "#4fa3ff", "stone slabs"], [/stone_band/, "#ffffff", "stone band"],
+  [/sett/, "#c58bff", "setts"], [/grass|lawn/, "#3f6", "grass"], [/planted|bed|mulch|soil/, "#9c6", "beds / soil"],
+  [/under_building/, "#888", "under building"], [/asphalt/, "#f55", "asphalt"], [/concrete|paver|paving|block/, "#fb0", "concrete / pavers"],
+  [/gravel|dirt/, "#c96", "gravel / dirt"]];
+const surfCol = (t) => { for (const [re, c] of SURF_FAM) if (re.test(t)) return c; return "#f0f"; };
+const LINE_COL = { stone_band: "#ffffff", sett_line: "#c58bff", sett_line_single: "#c58bff", drain_channel: "#3ff", slot_drain: "#18a" };
+const STRUCT_COL = { steps: "#ff9d00", wall: "#ff4040", retaining_wall: "#ff2fa0", plinth: "#ffd000", raised_bed: "#7dff5a" };
+function legend() {
+  const sw = (c, n) => `<span style="display:inline-block;width:10px;height:10px;background:${c};margin:0 3px 0 8px"></span>${n}`;
+  $("legend").innerHTML = "surfaces:" + SURF_FAM.map(([, c, n]) => sw(c, n)).join("") +
+    "<br>structures:" + Object.entries(STRUCT_COL).map(([k, c]) => sw(c, k.replace("_", " "))).join("") + " (dashed: built by a building model / inferred)" +
+    "<br>lines:" + sw("#fff", "stone band") + sw("#c58bff", "sett line") + sw("#3ff", "drain channel") + sw("#18a", "slot drain") + sw("#ff4fd8", "furniture");
+}
+
+function draw() { if (!raf) raf = requestAnimationFrame(() => { raf = 0; scene(0, glc.width, glc.height); overlay(); }); }
+
+function overlay() {
+  const dpr = devicePixelRatio; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const W = ov.width / dpr, H = ov.height / dpr; ctx.clearRect(0, 0, W, H);
+  const [A0, A1, B0, B1] = S.extent;
+  if ($("showGrid").checked) {
+    const step = view.s > 25 ? 1 : 5;
+    const [a0, b0] = toAB(0, 0), [a1, b1] = toAB(W, H);
+    ctx.lineWidth = 1; ctx.font = "11px system-ui"; ctx.fillStyle = "#fff";
+    for (let a = Math.ceil(a0 / step) * step; a < a1; a += step) {
+      const x = toScr(a, 0)[0]; ctx.strokeStyle = a % 5 === 0 ? "#ffffff55" : "#ffffff22";
+      ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke(); if (a % 5 === 0) ctx.fillText(a, x + 2, 12);
+    }
+    for (let b = Math.ceil(b0 / step) * step; b < b1; b += step) {
+      const y = toScr(0, b)[1]; ctx.strokeStyle = b % 5 === 0 ? "#ffffff55" : "#ffffff22";
+      ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); if (b % 5 === 0) ctx.fillText(b, 2, y - 2);
+    }
+    const p0 = toScr(A0, B0), p1 = toScr(A1, B1); ctx.strokeStyle = "#ffd400aa"; ctx.strokeRect(p0[0], p0[1], p1[0] - p0[0], p1[1] - p0[1]);
+  }
+  const poly = (pts, close) => { ctx.beginPath(); pts.forEach(([a, b], i) => { const [x, y] = toScr(a, b); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }); if (close) ctx.closePath(); ctx.stroke(); };
+  const L = S.layers || {}, names = $("showNames").checked && view.s > 12;
+  const label = (txt, a, b, col) => { if (!names || !txt) return; const [x, y] = toScr(a, b); ctx.font = "11px system-ui"; ctx.lineWidth = 3;
+    ctx.strokeStyle = "#000c"; ctx.strokeText(txt, x + 4, y - 4); ctx.fillStyle = col; ctx.fillText(txt, x + 4, y - 4); };
+  const mid = (pts) => { let a = 0, b = 0; for (const p of pts) { a += p[0]; b += p[1]; } return [a / pts.length, b / pts.length]; };
+  if ($("showSurf").checked) {
+    const fill = $("showFill").checked;
+    for (const r of L.surfaces || []) {
+      const c = surfCol(r.type); ctx.lineWidth = 1.5; ctx.strokeStyle = c;
+      ctx.beginPath(); r.outline.forEach(([a, b], i) => { const [x, y] = toScr(a, b); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }); ctx.closePath();
+      if (fill) { ctx.fillStyle = c + "40"; ctx.fill(); } ctx.stroke();
+      label(r.id || r.type, ...mid(r.outline), c);
+    }
+  }
+  if ($("showLines").checked) {
+    for (const l of L.lines || []) {
+      const c = LINE_COL[l.type] || "#fff"; ctx.strokeStyle = c; ctx.lineCap = "round";
+      ctx.lineWidth = Math.max(2, (l.w || 0.2) * view.s); poly(l.line, false); ctx.lineCap = "butt";
+      label(l.id || l.type, ...l.line[Math.floor(l.line.length / 2)], c);
+    }
+  }
+  if ($("showStruct").checked) {
+    for (const t of L.structures || []) {
+      const c = STRUCT_COL[t.kind] || "#fff"; ctx.strokeStyle = c; ctx.setLineDash(t.built_by || t.inferred ? [6, 4] : []);
+      if (t.outline) { ctx.lineWidth = 2; ctx.beginPath(); t.outline.forEach(([a, b], i) => { const [x, y] = toScr(a, b); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); });
+        ctx.closePath(); ctx.fillStyle = c + "55"; ctx.fill(); ctx.stroke(); }
+      if (t.line) { ctx.lineWidth = Math.max(3, 0.35 * view.s); poly(t.line, false); }
+      ctx.setLineDash([]);
+      const at = t.outline ? mid(t.outline) : t.line[Math.floor(t.line.length / 2)];
+      label(`${t.id || t.kind}${t.h ? " " + t.h.toFixed(2) + " m" : ""}${t.built_by ? " (" + t.built_by + ")" : ""}`, ...at, c);
+    }
+  }
+  if ($("showMarks").checked) { ctx.lineWidth = 1; ctx.strokeStyle = "#0ff"; for (const l of L.markings || []) poly(l, false); }
+  if ($("showKerbs").checked) { ctx.lineWidth = 2; ctx.strokeStyle = "#ffe600"; for (const l of L.kerbs || []) poly(l, false); }
+  if ($("showFurn").checked) {
+    for (const f of L.furniture || []) { const [x, y] = toScr(...f.at); ctx.fillStyle = "#ff4fd8"; ctx.strokeStyle = "#000";
+      ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(x, y, 3.5, 0, 7); ctx.fill(); ctx.stroke(); label(f.id || f.kind, ...f.at, "#ff9fe9"); }
+  }
+  if ($("showPanos").checked) {
+    for (const pid of order) {
+      const e = P[pid], [x, y] = toScr(...camAB(pid)); const s = pid === sel;
+      ctx.fillStyle = isOn(pid) ? css(colour(e.idx)) : "#555"; ctx.strokeStyle = s ? "#fff" : "#000";
+      ctx.lineWidth = s ? 3 : 1; ctx.beginPath(); ctx.arc(x, y, s ? 7 : 5, 0, 7); ctx.fill(); ctx.stroke();
+      const h = e.meta.heading_ab; if (h) { ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + h[0] * 14, y + h[1] * 14); ctx.stroke(); }
+    }
+  }
+  if (sel) {
+    const [x, y] = toScr(...camAB(sel)); ctx.strokeStyle = "#fff"; ctx.setLineDash([6, 4]); ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.arc(x, y, maxR(sel) * view.s, 0, 7); ctx.stroke(); ctx.setLineDash([]);
+  }
+  if ($("showIssues").checked) {
+    ctx.font = "bold 12px system-ui"; ctx.lineWidth = 2;
+    for (const it of ISS) {
+      if (it.status !== "open" && !$("showFixed").checked) continue;
+      const col = it.status === "open" ? "#ff9d00" : "#3ddc84";
+      ctx.strokeStyle = ctx.fillStyle = col;
+      if (it.box) { const p0 = toScr(it.box[0], it.box[1]), p1 = toScr(it.box[2], it.box[3]); ctx.strokeRect(p0[0], p0[1], p1[0] - p0[0], p1[1] - p0[1]); }
+      const [x, y] = toScr(...it.ab); ctx.beginPath(); ctx.arc(x, y, 9, 0, 7); ctx.fill();
+      ctx.fillStyle = "#000"; ctx.fillText(it.id, x - (it.id > 9 ? 7 : 3.5), y + 4);
+    }
+  }
+  if (rdrag) { ctx.strokeStyle = "#ff9d00"; ctx.setLineDash([5, 3]); ctx.strokeRect(rdrag.x, rdrag.y, rdrag.x2 - rdrag.x, rdrag.y2 - rdrag.y); ctx.setLineDash([]); }
+  if (pendingIssue && pendingIssue.box) { const p0 = toScr(pendingIssue.box[0], pendingIssue.box[1]), p1 = toScr(pendingIssue.box[2], pendingIssue.box[3]); ctx.strokeStyle = "#ff9d00"; ctx.strokeRect(p0[0], p0[1], p1[0] - p0[0], p1[1] - p0[1]); }
+  if (inspect) { const [x, y] = toScr(...inspect); ctx.strokeStyle = "#ff0050"; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x - 9, y); ctx.lineTo(x + 9, y); ctx.moveTo(x, y - 9); ctx.lineTo(x, y + 9); ctx.stroke(); }
+  if (["prefer", "exclude", "erase"].includes(tool) && mouse) { ctx.strokeStyle = tool === "prefer" ? "#4f4" : tool === "exclude" ? "#f44" : "#fff"; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.arc(mouse[0], mouse[1], +$("brush").value * view.s, 0, 7); ctx.stroke(); }
+}
+
+function resize() {
+  const r = $("map").getBoundingClientRect(), d = devicePixelRatio;
+  for (const c of [glc, ov]) { c.width = Math.round(r.width * d); c.height = Math.round(r.height * d); }
+  draw();
+}
+addEventListener("resize", resize);
+
+// ------------------------------------------------------------------ picking
+function pick(x, y) {
+  const d = devicePixelRatio, w = glc.width, h = glc.height; ensureFbo(w, h);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, fbo); scene(2, w, h);
+  const px = new Uint8Array(4); gl.readPixels(Math.round(x * d), h - Math.round(y * d) - 1, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null); draw();
+  const i = px[0] + 256 * px[1] - 1; return i >= 0 ? order[i] : null;
+}
+
+// ------------------------------------------------------------------ UI: selection, lists
+function select(pid) {
+  sel = pid; $("selnone").style.display = pid ? "none" : ""; $("selbox").style.display = pid ? "" : "none";
+  if (pid) {
+    const e = P[pid];
+    $("selid").textContent = pid.slice(0, 8); $("selinfo").textContent = `${e.meta.date || ""} · cam ${e.meta.h} m above ground · a ${e.meta.ab[0].toFixed(1)} b ${e.meta.ab[1].toFixed(1)}`;
+    $("selon").checked = isOn(pid);
+    $("selmax").max = S.far; $("selmax").value = maxR(pid); $("selbias").value = pc(pid).bias || 0; $("selbright").value = pc(pid).bright ?? 1;
+    syncVals(); posetab(); look();
+  }
+  lists(); draw();
+}
+function syncVals() {
+  if (!sel) return;
+  $("selmaxv").textContent = (+maxR(sel)).toFixed(2) + " m"; $("selbiasv").textContent = (+(pc(sel).bias || 0)).toFixed(2);
+  $("selbrightv").textContent = (+(pc(sel).bright ?? 1)).toFixed(2);
+}
+function posetab() {
+  const p = pose(sel);
+  $("posetab").innerHTML = POSE.map(([k, n, u, st]) => `<tr><td>${n}</td><td><button data-k="${k}" data-d="${-st * 5}">−−</button><button data-k="${k}" data-d="${-st}">−</button></td>
+    <td class="val">${(u === "m" ? (p[k] * 100).toFixed(1) + " cm" : p[k].toFixed(2) + "°")}</td>
+    <td><button data-k="${k}" data-d="${st}">+</button><button data-k="${k}" data-d="${st * 5}">++</button></td></tr>`).join("");
+}
+$("posetab").addEventListener("click", (ev) => { const b = ev.target.closest("button"); if (b) nudge(b.dataset.k, +b.dataset.d); });
+function nudge(k, d) {
+  if (!sel) return; const p = pc(sel); p.pose = p.pose || {}; p.pose[k] = Math.round(((p.pose[k] || 0) + d) * 10000) / 10000;
+  posetab(); save(); loadProj(sel); draw(); lookSoon();
+}
+$("poseReset").onclick = () => { if (!sel) return; delete pc(sel).pose; posetab(); save(); loadProj(sel); draw(); lookSoon(); };
+let lookT = null; function lookSoon() { clearTimeout(lookT); lookT = setTimeout(look, 350); }
+function look() {
+  if (!sel) return; const pt = inspect || P[sel].meta.ab.map((v, i) => v + (P[sel].meta.heading_ab ? P[sel].meta.heading_ab[i] * 6 : 3));
+  $("look").src = `/api/look?pid=${sel}&a=${pt[0]}&b=${pt[1]}&${poseQS(sel)}&t=${Date.now()}`;
+}
+$("look").onclick = () => { $("lookbig").querySelector("img").src = $("look").src; $("lookbig").style.display = "block"; };
+$("lookbig").onclick = () => { $("lookbig").style.display = "none"; };
+
+function row(pid, extra) {
+  const e = P[pid]; return `<div data-pid="${pid}" class="${pid === sel ? "sel" : ""}"><input type="checkbox" ${isOn(pid) ? "checked" : ""} data-on="${pid}">
+    <span class="sw" style="background:${css(colour(e.idx))}"></span><span>${pid.slice(0, 8)}</span><span class="dim">${extra}</span></div>`;
+}
+function lists() {
+  $("alllist").innerHTML = order.map((pid) => row(pid, `a ${P[pid].meta.ab[0].toFixed(0)} b ${P[pid].meta.ab[1].toFixed(0)}`)).join("");
+  if (inspect) {
+    const cand = order.map((pid) => [pid, Math.hypot(camAB(pid)[0] - inspect[0], camAB(pid)[1] - inspect[1])]).filter(([pid, r]) => r < S.far).sort((x, y) => x[1] - y[1]);
+    $("herelist").innerHTML = cand.map(([pid, r]) => row(pid, `${r.toFixed(1)} m${pid === inspectWinner ? " · wins" : ""}${r > maxR(pid) ? " · beyond max" : ""}`)).join("");
+  }
+}
+for (const id of ["alllist", "herelist"]) $(id).addEventListener("click", (ev) => {
+  const on = ev.target.dataset.on; if (on) { pc(on).on = ev.target.checked; save(); if (on === sel) $("selon").checked = ev.target.checked; draw(); return; }
+  const d = ev.target.closest("[data-pid]"); if (d) select(d.dataset.pid);
+});
+$("allOn").onclick = () => { for (const p of order) pc(p).on = true; save(); lists(); draw(); };
+$("allOff").onclick = () => { for (const p of order) pc(p).on = false; save(); lists(); draw(); };
+$("selon").onchange = () => { pc(sel).on = $("selon").checked; save(); lists(); draw(); };
+$("selmax").oninput = () => { pc(sel).max_r = +$("selmax").value; syncVals(); save(); draw(); };
+$("selbias").oninput = () => { pc(sel).bias = +$("selbias").value; syncVals(); save(); draw(); };
+$("selbright").oninput = () => { pc(sel).bright = +$("selbright").value; syncVals(); save(); draw(); };
+$("gmax").oninput = () => { C.default_max_r = +$("gmax").value; $("gmaxv").textContent = C.default_max_r + " m"; save(); draw(); syncVals(); };
+$("brush").oninput = () => { $("brushv").textContent = (+$("brush").value).toFixed(1) + " m"; };
+for (const r of document.querySelectorAll("input[name=mode]")) r.onchange = () => { mode = +r.value; draw(); };
+for (const id of ["showOrtho","showGrid","showPanos","showKerbs","showMarks","showSurf","showFill","showLines","showStruct","showFurn","showNames","topa"]) $(id).addEventListener("input", draw);
+legend();
+$("showOrtho").addEventListener("change", async () => { if (!orthoTex) { const b = await createImageBitmap(await (await fetch("/api/ortho.jpg")).blob()); orthoTex = mkTex(b, true); draw(); } });
+for (const b of document.querySelectorAll("[data-tool]")) b.onclick = () => setTool(b.dataset.tool);
+function setTool(t) { tool = t; for (const b of document.querySelectorAll("[data-tool]")) b.classList.toggle("on", b.dataset.tool === t); draw(); }
+$("undo").onclick = undo;
+function undo() { if (!sel) return; for (let i = C.strokes.length - 1; i >= 0; i--) if (C.strokes[i].pid === sel) { C.strokes.splice(i, 1); break; } rebuildMask(sel); save(); draw(); }
+$("clearStrokes").onclick = () => { if (!sel) return; C.strokes = C.strokes.filter((s) => s.pid !== sel); rebuildMask(sel); save(); draw(); };
+$("prevp").onclick = () => step(-1); $("nextp").onclick = () => step(1);
+function step(d) { const i = sel ? order.indexOf(sel) : -1; const pid = order[(i + d + order.length) % order.length]; select(pid); view.ca = P[pid].meta.ab[0]; view.cb = P[pid].meta.ab[1]; draw(); }
+
+// problem reports
+const KIND = { missing_kerb: "kerb", smear: "smeared", wrong_view: "worse picture chosen", seam: "seam", blurry: "blurry", colour: "colour", hole: "missing", other: "other" };
+async function loadIssues() { ISS = await (await fetch("/api/issues")).json(); issueList(); draw(); }
+function issueList() {
+  const show = ISS.filter((i) => i.status === "open" || $("showFixed").checked).slice().reverse();
+  $("issuelist").innerHTML = show.length ? show.map((i) => `<div data-iid="${i.id}"><span class="sw" style="background:${i.status === "open" ? "#ff9d00" : "#3ddc84"}"></span>
+    <span>#${i.id} ${KIND[i.kind] || i.kind}</span><span class="dim">${(i.text || "").slice(0, 40)}${i.answer ? " — " + i.answer.slice(0, 60) : ""}</span></div>`).join("")
+    : `<div class="dim">none${ISS.length ? " open" : ""}</div>`;
+}
+$("issuelist").addEventListener("click", (ev) => {
+  const d = ev.target.closest("[data-iid]"); if (!d) return; const it = ISS.find((i) => i.id === +d.dataset.iid);
+  view.ca = it.ab[0]; view.cb = it.ab[1]; if (it.box) view.s = Math.min(120, 0.6 * Math.min(glc.clientWidth / (it.box[2] - it.box[0]), glc.clientHeight / (it.box[3] - it.box[1])));
+  inspect = it.ab; draw();
+  requestAnimationFrame(() => { const [x, y] = toScr(...it.ab); inspectWinner = pick(x, y); if (inspectWinner) select(inspectWinner); else lists(); });
+});
+$("showIssues").onchange = draw; $("showFixed").onchange = () => { issueList(); draw(); };
+$("issueCancel").onclick = () => { pendingIssue = null; $("issueForm").style.display = "none"; draw(); };
+$("issueSave").onclick = async () => {
+  if (!pendingIssue) return;
+  const here = order.map((pid) => [pid, Math.hypot(camAB(pid)[0] - pendingIssue.ab[0], camAB(pid)[1] - pendingIssue.ab[1])]).filter(([, r]) => r < S.far).sort((x, y) => x[1] - y[1]);
+  const body = { ...pendingIssue, kind: $("issueKind").value, text: $("issueText").value, winner: inspectWinner,
+                 candidates: here.slice(0, 8).map(([pid, r]) => ({ pid, r: +r.toFixed(2) })), view: { s: view.s, mode } };
+  const r = await (await fetch("/api/issue", { method: "POST", body: JSON.stringify(body) })).json();
+  ISS.push(r); pendingIssue = null; $("issueText").value = ""; $("issueForm").style.display = "none"; issueList(); draw();
+  $("status").textContent = `report #${r.id} saved`;
+};
+
+// render
+$("render").onclick = async () => { await fetch("/api/render", { method: "POST", body: "{}" }); pollRender(); };
+async function pollRender() {
+  const r = await (await fetch("/api/render")).json(); $("renderlog").textContent = r.log.join("\n");
+  if (r.running) setTimeout(pollRender, 1500); else if (r.log.length) { $("renderlinks").style.display = ""; loadFinal(); }
+}
+
+// ------------------------------------------------------------------ mouse + keys
+let drag = null, mouse = null, stroke = null, inspectWinner = null, rdrag = null, pendingIssue = null, ISS = [];
+glc.addEventListener("contextmenu", (e) => e.preventDefault());
+$("map").addEventListener("pointerdown", (ev) => {
+  const r = glc.getBoundingClientRect(), x = ev.clientX - r.left, y = ev.clientY - r.top;
+  $("map").setPointerCapture(ev.pointerId);
+  if (tool === "report" && ev.button === 0) { rdrag = { x, y, x2: x, y2: y }; return; }
+  if (["prefer", "exclude", "erase"].includes(tool) && ev.button === 0 && sel) {
+    const ab = toAB(x, y); stroke = { pid: sel, mode: tool, r: +$("brush").value, pts: [ab.map((v) => +v.toFixed(3))] };
+    C.strokes.push(stroke); rebuildMask(sel); draw(); return;
+  }
+  drag = { x, y, ca: view.ca, cb: view.cb, moved: false, button: ev.button };
+});
+$("map").addEventListener("pointermove", (ev) => {
+  const r = glc.getBoundingClientRect(), x = ev.clientX - r.left, y = ev.clientY - r.top; mouse = [x, y];
+  const ab = toAB(x, y); $("coord").textContent = `a ${ab[0].toFixed(2)}  b ${ab[1].toFixed(2)}`;
+  if (rdrag) { rdrag.x2 = x; rdrag.y2 = y; draw(); return; }
+  if (stroke) { const last = stroke.pts[stroke.pts.length - 1]; if (Math.hypot(ab[0] - last[0], ab[1] - last[1]) > stroke.r * 0.3) { stroke.pts.push(ab.map((v) => +v.toFixed(3))); rebuildMask(sel); } draw(); return; }
+  if (drag) { if (Math.abs(x - drag.x) + Math.abs(y - drag.y) > 3) drag.moved = true; view.ca = drag.ca - (x - drag.x) / view.s; view.cb = drag.cb - (y - drag.y) / view.s; }
+  draw();
+});
+$("map").addEventListener("pointerup", (ev) => {
+  const r = glc.getBoundingClientRect(), x = ev.clientX - r.left, y = ev.clientY - r.top;
+  if (rdrag) {
+    const big = Math.abs(rdrag.x2 - rdrag.x) + Math.abs(rdrag.y2 - rdrag.y) > 8;
+    const p1 = toAB(rdrag.x, rdrag.y), p2 = toAB(rdrag.x2, rdrag.y2);
+    const centre = big ? [(p1[0] + p2[0]) / 2, (p1[1] + p2[1]) / 2] : p1;
+    const [cx, cy] = toScr(...centre);
+    inspect = centre; inspectWinner = pick(cx, cy); if (inspectWinner) select(inspectWinner); else { lists(); }
+    pendingIssue = { ab: centre.map((v) => +v.toFixed(2)), box: big ? [Math.min(p1[0], p2[0]), Math.min(p1[1], p2[1]), Math.max(p1[0], p2[0]), Math.max(p1[1], p2[1])].map((v) => +v.toFixed(2)) : null };
+    rdrag = null; $("issueForm").style.display = ""; $("issueWhere").textContent = `a ${pendingIssue.ab[0]} b ${pendingIssue.ab[1]}${pendingIssue.box ? " (box)" : ""}`;
+    $("issueText").focus(); draw(); return;
+  }
+  if (stroke) { stroke = null; save(); return; }
+  if (drag && !drag.moved && drag.button === 0) {
+    // camera dot?
+    let best = null, bd = 9; for (const pid of order) { const [px, py] = toScr(...camAB(pid)); const d = Math.hypot(px - x, py - y); if (d < bd) { bd = d; best = pid; } }
+    if (best && $("showPanos").checked) select(best);
+    else { inspect = toAB(x, y); inspectWinner = pick(x, y); if (inspectWinner && !ev.shiftKey) select(inspectWinner); else { lists(); look(); } }
+  }
+  drag = null; draw();
+});
+$("map").addEventListener("wheel", (ev) => {
+  ev.preventDefault(); const r = glc.getBoundingClientRect(), x = ev.clientX - r.left, y = ev.clientY - r.top;
+  const ab = toAB(x, y); view.s = Math.min(400, Math.max(1.5, view.s * Math.exp(-ev.deltaY * 0.0015)));
+  const ab2 = toAB(x, y); view.ca += ab[0] - ab2[0]; view.cb += ab[1] - ab2[1]; draw();
+}, { passive: false });
+addEventListener("keydown", (ev) => {
+  if (ev.target.tagName === "TEXTAREA" || ev.target.tagName === "SELECT") return;
+  if (ev.target.tagName === "INPUT" && ev.target.type !== "checkbox" && ev.target.type !== "radio" && ev.target.type !== "range") return;
+  const k = ev.key, f = ev.shiftKey ? 5 : ev.altKey ? 0.2 : 1;
+  if (k === " ") { if (!spaceHeld) { spaceHeld = true; draw(); } ev.preventDefault(); return; }
+  if (k === "0") { mode = 5; document.querySelector(`input[name=mode][value="5"]`).checked = true; draw(); return; }
+  if ("1234".includes(k) && k.length === 1) { mode = +k - 1; document.querySelector(`input[name=mode][value="${mode}"]`).checked = true; draw(); return; }
+  if ((ev.ctrlKey || ev.metaKey) && k.toLowerCase() === "z") { undo(); ev.preventDefault(); return; }
+  if (k === "Escape") { select(null); return; }
+  if (k.toLowerCase() === "n") return step(1);
+  if (k.toLowerCase() === "p") return step(-1);
+  if (!sel || !$("manual").open) return;
+  const c = ev.code;
+  const map = { ArrowLeft: ["da", -0.01], ArrowRight: ["da", 0.01], ArrowUp: ["db", -0.01], ArrowDown: ["db", 0.01],
+                KeyQ: ["yaw", 0.05], KeyE: ["yaw", -0.05], KeyW: ["tilt_fwd", 0.05], KeyS: ["tilt_fwd", -0.05],
+                KeyA: ["tilt_side", -0.05], KeyD: ["tilt_side", 0.05], KeyR: ["dz", 0.01], KeyF: ["dz", -0.01] };
+  if (map[c]) { nudge(map[c][0], map[c][1] * f); ev.preventDefault(); return; }
+  if (c === "KeyU") { pc(sel).on = !isOn(sel); $("selon").checked = isOn(sel); save(); lists(); draw(); }
+  if (k === "[" || k === "]") { pc(sel).max_r = Math.max(1, Math.min(S.far, maxR(sel) + (k === "]" ? 1 : -1))); $("selmax").value = maxR(sel); syncVals(); save(); draw(); }
+});
+addEventListener("keyup", (ev) => { if (ev.key === " ") { spaceHeld = false; draw(); } });
+
+// ------------------------------------------------------------------ start
+(async () => {
+  S = await (await fetch("/api/state")).json(); C = S.control; C.panos = C.panos || {}; C.strokes = C.strokes || []; BASE = clone(C);
+  order = S.panos.map((p) => p.pid);
+  S.panos.forEach((m, i) => { P[m.pid] = { meta: m, idx: i }; });
+  $("terrain").innerHTML = S.terrains.map((t) => `<option ${t === (C.terrain || "straight") ? "selected" : ""}>${t}</option>`).join("");
+  $("terrain").onchange = () => { C.terrain = $("terrain").value; save(); const q = [...order].sort((x, y) => Math.hypot(P[x].meta.ab[0] - view.ca, P[x].meta.ab[1] - view.cb) - Math.hypot(P[y].meta.ab[0] - view.ca, P[y].meta.ab[1] - view.cb));
+    Promise.all(Array.from({ length: 4 }, async () => { while (q.length) await loadProj(q.shift()); })); lookSoon(); };
+  for (const m of S.panos) P[m.pid].bal0 = m.bal;
+  $("balOn").onchange = () => { for (const pid of order) P[pid].meta.bal = $("balOn").checked ? P[pid].bal0 : {base:[[0,0,0,0,0,0],[0,0,0,0,0,0],[0,0,0,0,0,0]],grass:[[0,0,0,0,0,0],[0,0,0,0,0,0],[0,0,0,0,0,0]]}; draw(); };
+  $("autobal").onclick = async () => { $("balinfo").textContent = "fitting…"; const r = await (await fetch("/api/balance", { method: "POST", body: "{}" })).json();
+    for (const pid of order) P[pid].bal0 = r.bal[pid] || {base:[[0,0,0,0,0,0],[0,0,0,0,0,0],[0,0,0,0,0,0]],grass:[[0,0,0,0,0,0],[0,0,0,0,0,0],[0,0,0,0,0,0]]}; $("balOn").checked = true; $("balOn").onchange(); $("balinfo").textContent = "balanced (saved; Render uses it)"; };
+  $("obstruct").checked = C.obstruct !== false;
+  $("obstruct").onchange = () => { C.obstruct = $("obstruct").checked; $("terrain").onchange(); };
+  $("sharpk").value = C.sharp_k ?? S.sharp[2]; $("sharpkv").textContent = (+$("sharpk").value).toFixed(1) + " m";
+  $("sharpk").oninput = () => { C.sharp_k = +$("sharpk").value; $("sharpkv").textContent = C.sharp_k.toFixed(1) + " m"; save(); draw(); };
+  $("gmax").max = S.far; $("gmax").value = C.default_max_r ?? S.far; $("gmaxv").textContent = $("gmax").value + " m"; $("brushv").textContent = "0.8 m";
+  const [A0, A1, B0, B1] = S.extent; view.ca = -30; view.cb = 0; view.s = 14;
+  resize(); lists(); loadIssues(); loadFinal();
+  createImageBitmap(await (await fetch("/api/ortho.jpg")).blob()).then((b) => { orthoTex = mkTex(b, true); draw(); }); setInterval(loadIssues, 20000);
+  const q = new URLSearchParams(location.search); if (q.get("a")) { view.ca = +q.get("a"); view.cb = +q.get("b"); }
+  // load the textures nearest the view first
+  const byDist = [...order].sort((x, y) => Math.hypot(P[x].meta.ab[0] - view.ca, P[x].meta.ab[1] - view.cb) - Math.hypot(P[y].meta.ab[0] - view.ca, P[y].meta.ab[1] - view.cb));
+  const queue = byDist.slice(); const workers = Array.from({ length: 4 }, async () => { while (queue.length) await loadProj(queue.shift()); });
+  await Promise.all(workers); status();
+})();
+</script>
+</body>
+</html>

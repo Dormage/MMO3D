@@ -7,9 +7,10 @@ const RpgStyle := preload("res://scripts/rpg_skin.gd")
 const GOLD := RpgStyle.GOLD
 const PALE := RpgStyle.PALE
 const MUTED := RpgStyle.MUTED
-const DIM := Vector2(1096,694)
+const DIM := Vector2(1096,534)
 var player: CharacterBody3D
 var client: Node
+var dock := HBoxContainer.new()
 var toggle: Button
 var journal_button: Button
 var journal := preload("res://scripts/quest_log.gd").new()
@@ -17,15 +18,13 @@ var panel := Panel.new()
 var loot := Panel.new()
 var cells := {}
 var selected := "main_hand"
-var title: Label
-var summary: Label
-var stats: Label
-var status: Label
+var drawer := Panel.new()
+var tab: Button
+var figures := {}
+var outside := Control.new()
+const EquipmentView := preload("res://scripts/equipment_view.gd")
 var capacity: Label
 var coins: Label
-var action: Button
-var split: Button
-var discard: Button
 var confirm := preload("res://scripts/rpg_dialog.gd").new()
 var pending := {}
 var preview: SubViewport
@@ -63,20 +62,26 @@ func _ready() -> void:
 	layer = 90
 	client = RegionState.inventory
 	Controls.bindings_changed.connect(_refresh)
-	toggle = _button(self,"",Rect2(0,22,222,44),_toggle)
-	toggle.add_theme_color_override("font_color",GOLD)
-	journal_button = _button(self,"Q     Quests",Rect2(0,72,222,39),_open_journal)
-	journal_button.add_theme_color_override("font_color",GOLD)
+	add_child(dock)
+	dock.add_theme_constant_override("separation",4)
+	for title in ["Guild","Quests","Bag","Wiki","Menu"]:
+		var button := _button(dock,title,Rect2(0,0,58,42),_shortcut.bind(title))
+		button.custom_minimum_size = Vector2(58,42)
+		button.add_theme_font_size_override("font_size",13)
+		button.disabled = title in ["Guild","Wiki"]
+		if title=="Quests": journal_button = button
+		if title=="Bag": toggle = button
+	dock.resized.connect(_place_dock)
+	add_child(outside)
+	outside.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	outside.set_drag_forwarding(Callable(),_can_discard,_discard_drag)
+	outside.hide()
 	add_child(panel)
 	panel.size = DIM
 	RpgStyle.frame(panel)
-	RpgStyle.surface(panel,RpgStyle.Surface.NICHE,Rect2(24,70,452,482))
-	RpgStyle.surface(panel,RpgStyle.Surface.PAPER,Rect2(24,562,452,105))
-	RpgStyle.surface(panel,RpgStyle.Surface.LEATHER,Rect2(489,70,580,340))
-	RpgStyle.surface(panel,RpgStyle.Surface.LEATHER,Rect2(489,420,580,143))
-	RpgStyle.heading(_label(panel,"Equipment",Rect2(24,20,452,46),27)).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	RpgStyle.heading(_label(panel,"Inventory",Rect2(501,20,179,46),27))
-	capacity = _label(panel,"",Rect2(662,25,103,36),17,PALE)
+	RpgStyle.surface(panel,RpgStyle.Surface.LEATHER,Rect2(489,87,580,421))
+	tab = EquipmentView.build_stats(panel,drawer,figures,_toggle_stats)
+	capacity = _label(panel,"",Rect2(503,25,180,36),17,PALE)
 	coins = RpgStyle.heading(_label(panel,"",Rect2(808,25,160,36),19,GOLD))
 	coins.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	var coin := TextureRect.new()
@@ -84,21 +89,8 @@ func _ready() -> void:
 	coin.texture_filter = Control.TEXTURE_FILTER_NEAREST
 	_put(panel,coin,Rect2(973,27,30,30))
 	_button(panel,"×",Rect2(1032,24,36,36),_toggle)
-	_put(panel,portrait,Rect2(105,76,290,364))
-	_label(panel,"Drag to rotate",Rect2(173,430,154,22),13,MUTED).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	EquipmentView.build(panel,self,portrait,cells,false)
 	_add_cells()
-	stats = _label(panel,"",Rect2(40,578,420,71),16,RpgStyle.INK)
-	stats.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	title = RpgStyle.heading(_label(panel,"",Rect2(510,429,540,32),21,GOLD))
-	summary = _label(panel,"",Rect2(510,465,540,89),15)
-	summary.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	summary.vertical_alignment = VERTICAL_ALIGNMENT_TOP
-	action = _button(panel,"Equip",Rect2(491,577,221,45),func(): activate(selected))
-	RpgStyle.gild(action,true)
-	split = _button(panel,"Split stack",Rect2(723,577,177,45),_split)
-	discard = _button(panel,"Drop",Rect2(911,577,157,45),_ask_drop)
-	status = _label(panel,"",Rect2(494,627,575,40),15,MUTED)
-	status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	panel.hide()
 	loot.add_theme_stylebox_override("panel",RpgStyle.box(Color("351d10"),Color("c68a49"),3))
 	add_child(loot)
@@ -124,39 +116,28 @@ func _ready() -> void:
 	_layout()
 
 func _add_cells() -> void:
-	var left := ["helmet","chest","gloves","legs","boots"]
-	var right := ["neck","back","ring","ring2","off_hand"]
-	for id in Catalog.SLOTS:
-		var side := left if id in left else right
-		var point := Vector2(39 if id in left else 396,82+side.find(id)*92)
-		if id == "main_hand":
-			point = Vector2(217,456)
-		var cell := Cell.new()
-		panel.add_child(cell)
-		cell.position = point
-		cell.setup(self,id,Vector2(66,84))
-		cells[id] = cell
 	for i in Catalog.CAPACITY:
 		var cell := Cell.new()
 		panel.add_child(cell)
-		cell.position = Vector2(501+80*(i%7),80+80*floori(i/7.))
+		cell.position = Vector2(501+80*(i%7),99+80*floori(i/7.))
 		cell.setup(self,str(i),Vector2(76,76))
 		cells[str(i)] = cell
 
 func _layout() -> void:
 	var area := get_viewport().get_visible_rect().size
-	var k := minf(1.,minf((area.x-32)/DIM.x,(area.y-44)/DIM.y))
+	var extra := 292.0 if drawer.visible else 86.0
+	var k := minf(1.,minf((area.x-32)/(DIM.x+extra),(area.y-44)/DIM.y))
 	panel.scale = Vector2.ONE*k
-	panel.position = ((area-DIM*k)*.5).round()
-	journal_button.position.x = area.x-244
-	toggle.position.x = area.x-244
+	panel.position = ((area-DIM*k+Vector2(extra*k,0))*.5).round()
+	_place_dock()
+	dock.visible = not panel.visible
 	toggle.visible = not panel.visible
 	journal_button.visible = toggle.visible
 	toast.position.x = (area.x-toast.size.x)*.5
 	loot.position = Vector2(22,area.y-loot.size.y-105)
 
 func covers(point: Vector2) -> bool:
-	return journal.visible or (journal_button.visible and journal_button.get_global_rect().has_point(point)) or confirm.visible or (toggle.visible and toggle.get_global_rect().has_point(point)) or (panel.visible and panel.get_global_rect().has_point(point)) or (loot.visible and loot.get_global_rect().has_point(point))
+	return (panel.visible and (tab.get_global_rect().has_point(point) or (drawer.visible and drawer.get_global_rect().has_point(point)))) or (dock.visible and dock.get_global_rect().has_point(point)) or journal.visible or (journal_button.visible and journal_button.get_global_rect().has_point(point)) or confirm.visible or (toggle.visible and toggle.get_global_rect().has_point(point)) or (panel.visible and panel.get_global_rect().has_point(point)) or (loot.visible and loot.get_global_rect().has_point(point))
 
 func _input(e: InputEvent) -> void:
 	if e is InputEventKey and e.pressed and not e.echo and not get_tree().has_group("rpg_modal"):
@@ -176,6 +157,11 @@ func _open_journal() -> void:
 func _toggle() -> void:
 	GameAudio.cue("ui/menu_open")
 	panel.visible = not panel.visible
+	if panel.visible:
+		panel.add_to_group("open_inventory")
+	else:
+		panel.remove_from_group("open_inventory")
+	dock.visible = not panel.visible
 	toggle.visible = not panel.visible
 	journal_button.visible = toggle.visible
 	if panel.visible and not mannequin:
@@ -196,9 +182,7 @@ func _portrait() -> void:
 
 func _message(text: String) -> void:
 	until = Time.get_ticks_msec()+3400
-	status.text = text
-	status.add_theme_color_override("font_color",GOLD)
-	if not panel.visible and get_parent().get("combat") == null:
+	if panel.visible or get_parent().get("combat") == null:
 		toast.text = text
 		toast.show()
 
@@ -206,17 +190,29 @@ func _process(_delta: float) -> void:
 	if until and Time.get_ticks_msec() > until:
 		until = 0
 		toast.hide()
-		_hint()
 
-func _hint() -> void:
-	status.text = "Drag to move or swap. Right-click to equip or remove."
-	status.add_theme_color_override("font_color",MUTED)
+func _toggle_stats() -> void:
+	EquipmentView.set_open(drawer,tab,not drawer.visible)
+	_layout()
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_DRAG_BEGIN and panel.visible:
+		outside.show()
+	elif what == NOTIFICATION_DRAG_END:
+		outside.hide()
+
+func _can_discard(point: Vector2, data: Variant) -> bool:
+	return panel.visible and not covers(point) and data is Dictionary and data.has("uid") and str(data.get("src","")).is_valid_int() and client.snapshot.slots.get(data.src,{}).get("uid")==data.uid
+
+func _discard_drag(_point: Vector2, data: Dictionary) -> void:
+	selected = data.src
+	_ask_drop(data)
 
 func _refresh() -> void:
 	var slots: Dictionary = client.snapshot.slots
 	var worn: Dictionary = client.catalog.look(slots)
 	var used := slots.size()-worn.size()
-	toggle.text = "%s     Inventory     %d / %d" % [Controls.label(KEY_I),used,Catalog.CAPACITY]
+	toggle.tooltip_text = "%s     Inventory     %d / %d" % [Controls.label(KEY_I),used,Catalog.CAPACITY]
 	var active := 0
 	if client.remote:
 		for state in client.quest_data.get("states", {}).values():
@@ -226,7 +222,7 @@ func _refresh() -> void:
 		for state in client.snapshot.get("quests",{}).values():
 			if state == preload("res://scripts/quests.gd").State.IN_PROGRESS:
 				active += 1
-	journal_button.text = Controls.label(KEY_Q)+"     Quests" + ("     %d" % active if active else "")
+	journal_button.tooltip_text = Controls.label(KEY_Q)+"     Quests" + ("     %d" % active if active else "")
 	coins.text = "%s gold" % client.snapshot.gold
 	capacity.text = "%d / %d" % [used,Catalog.CAPACITY]
 	if not panel.visible:
@@ -236,77 +232,25 @@ func _refresh() -> void:
 		portrait.dress(worn)
 	if not slots.has(selected):
 		selected = "main_hand"
-	var values := Catalog.stats(worn,client.catalog.rows)
-	stats.text = "HP  %d     Attack  %d     Skill  %d     Defense  %d\nSpeed  +%d%%     Cooldown reduction  %d%%" % [values.max_hp,values.attack_power,values.skill_power,values.defense,values.combat_speed_percent,values.cooldown_reduction_percent]
+	EquipmentView.show_stats(figures,worn,client.catalog.rows)
 	var blocked := not preload("res://scripts/equipment.gd").can_shield(worn.main_hand[0])
 	for id in cells:
-		cells[id].display(slots.get(id,{}),selected==id,blocked and id=="off_hand")
-	var chosen: Dictionary = slots[selected]
-	var equipped := Catalog.SLOTS.has(selected)
-	action.text = "Unequip" if equipped else "Equip"
-	action.disabled = selected == "main_hand" or client.catalog.rows[chosen.key].slot == "" or (blocked and client.catalog.rows[chosen.key].slot == "off_hand")
-	split.disabled = chosen.count < 2
-	discard.disabled = equipped
-	inspect(selected)
-	if not until:
-		_hint()
+		var item: Dictionary = slots.get(id,{})
+		cells[id].display(item,selected==id,blocked and id=="off_hand")
+		if item.is_empty(): continue
+		var hints := PackedStringArray()
+		if id.is_valid_int():
+			if client.catalog.rows[item.key].slot: hints.append("Right-click to equip")
+			if item.count>1: hints.append("Shift-click to split")
+			hints.append("Drag outside to drop")
+		elif id!="main_hand":
+			hints.append("Right-click to remove")
+		cells[id].set_meta("inventory_hint","  ·  ".join(hints))
 
-func _number(value: float) -> String:
-	return str(int(value)) if value == floorf(value) else String.num(value,2)
-
-func explain_lock() -> void:
-	title.text = "Off hand locked"
-	title.add_theme_color_override("font_color",GOLD)
-	summary.text = "Your main hand needs both hands. Equip a one-handed weapon to carry a shield."
-
-func inspect(id: String) -> void:
-	var slots: Dictionary = client.snapshot.slots
-	if not slots.has(id):
-		id = selected
-	if not slots.has(id):
-		return
-	var item: Dictionary = slots[id]
-	var row: Dictionary = client.catalog.row(item)
-	var dest: String = client.catalog.target(item,slots)
-	var equipped := Catalog.SLOTS.has(id)
-	title.text = "T%d   %s" % [item.tier,client.catalog.title(item)]
-	title.add_theme_color_override("font_color",Catalog.COLORS[item.tier-1].lerp(PALE,.27))
-	if dest == "":
-		summary.text = "Crafting material     ·     %d / 99 per stack\nDrag onto a matching stack to combine." % item.count
-		return
-	var other: Dictionary = {}
-	var lines := PackedStringArray()
-	if equipped:
-		lines.append("Equipped   ·   "+Catalog.SLOTS[id])
-	elif slots.has(dest):
-		lines.append("Compare with  "+client.catalog.title(slots[dest]))
-		other = client.catalog.row(slots[dest]).stats
-	else:
-		lines.append(Catalog.SLOTS[dest]+"   ·   Empty")
-	var mods := PackedStringArray()
-	for stat in other.merged(row.stats):
-		if stat=="resource_type":
-			continue
-		if stat=="gather_speed_ms" and row.stats.has(stat):
-			mods.append("Swing %.2fs"%[float(row.stats[stat])/1000.0])
-			continue
-		if stat=="gather_power" and row.stats.has(stat):
-			mods.append("Yield 1–%d"%[2+int(row.stats[stat])])
-			continue
-		if not row.stats.has(stat) and stat in ["gather_power","gather_speed_ms"]:
-			continue
-		var value: float = row.stats.get(stat,0)
-		var diff: float = value-other.get(stat,0)
-		var delta := " (" + ("+" if diff > 0 else "") + _number(diff) + ")" if not other.is_empty() and diff != 0 else ""
-		mods.append("%s %s%s" % [str(stat).capitalize(),_number(value),delta])
-	if mods.size():
-		lines.append("    ·    ".join(mods))
-	var passive := preload("res://scripts/accessory_passives.gd").description(str(row.get("skill","")).left(-3),item.tier)
-	if not passive.is_empty():
-		lines.append("Passive   "+passive)
-	elif row.has("skill"):
-		lines.append("Skill   "+str(row.skill).trim_suffix("_t%d"%item.tier).capitalize())
-	summary.text = "\n".join(lines)
+func split_slot(id: String) -> void:
+	if client.snapshot.slots.get(id,{}).get("count",0)>1:
+		selected = id
+		_split()
 
 func select_slot(id: String) -> void:
 	if client.snapshot.slots.has(id):
@@ -333,8 +277,8 @@ func transfer(data: Dictionary, dest: String) -> void:
 func _split() -> void:
 	client.split(client.item_intent(selected),floori(client.snapshot.slots[selected].count/2.0))
 
-func _ask_drop() -> void:
-	pending = client.item_intent(selected)
+func _ask_drop(intent := {}) -> void:
+	pending = client.item_intent(selected) if intent.is_empty() else intent
 	confirm.present("Drop item", "Drop %s? You have 90 seconds to retrieve it. Stay nearby to pick it back up." % client.catalog.title(client.snapshot.slots[selected]),
 		[{"id":"keep","text":"Keep item"},{"id":"drop","text":"Drop on the ground"}],490)
 
@@ -373,3 +317,15 @@ func _loot() -> void:
 
 func drag_intent(id: String) -> Dictionary:
 	return client.item_intent(id)
+
+func _place_dock() -> void:
+	var area := get_viewport().get_visible_rect().size
+	dock.position = area-dock.size-Vector2(12,104 if area.x<dock.size.x*2+530 else 14)
+
+func _shortcut(title: String) -> void:
+	match title:
+		"Quests": _open_journal()
+		"Bag": _toggle()
+		"Menu":
+			var menu := get_tree().get_first_node_in_group("game_menu")
+			if menu: menu._show("Game menu")

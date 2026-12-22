@@ -15,6 +15,8 @@ var game: Node
 var bodies := {}
 var labels := {}
 var target := 0
+var actions := preload("res://scripts/rpg_dialog.gd").new()
+var bench := preload("res://scripts/crafting_panel.gd").new()
 var hunter_title := "Hunter"
 var auction: Control
 var smith: Control
@@ -101,6 +103,10 @@ func build(controller: Node) -> void:
 	layer = 92
 	_npc_credits()
 	add_child(menu)
+	add_child(actions)
+	add_child(bench)
+	menu.craft_requested.connect(bench.open)
+	actions.chosen.connect(interact)
 	menu.travel_requested.connect(_travel)
 	if RegionState.current_id() == "ruins2":
 		var chief := StaticBody3D.new()
@@ -153,8 +159,8 @@ func _npc_credits() -> void:
 	label.anchor_bottom = 1.0
 	label.offset_left = -560.0
 	label.offset_right = -14.0
-	label.offset_top = -28.0
-	label.offset_bottom = -8.0
+	label.offset_top = -84.0
+	label.offset_bottom = -64.0
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	label.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
 	label.add_theme_font_size_override("font_size", 12)
@@ -188,6 +194,8 @@ func _register(id: int, body: StaticBody3D) -> void:
 
 func connect_inventory(client: Node) -> void:
 	menu.client = client
+	bench.client = client
+	client.snapshot_changed.connect(bench._refresh)
 	if client.remote or RegionState.current_id() == "town":
 		if not auction:
 			_setup_panels()
@@ -291,18 +299,26 @@ func _refresh_hunter() -> void:
 			hunter_title = "?   Hunter" if Quests.ready_to_finish(snap,Quests.HUNT) else "Hunter"
 		Quests.State.COMPLETED: hunter_title = "Hunter"
 
+# Opening a service is a gameplay action. A visual step cannot put us in range.
+func _service_position() -> Vector3:
+	var net: Node = game.player.network
+	if net and net.motion.confirmed.is_finite():
+		return net.motion.confirmed
+	return game.player.global_position
+
 func _nearest() -> int:
 	var best := 0
 	var distance := Goods.REACH
+	var origin := _service_position()
 	for id in bodies:
-		var gap: float = game.player.global_position.distance_to(bodies[id].global_position)
+		var gap: float = origin.distance_to(bodies[id].global_position)
 		if gap <= distance:
 			distance = gap
 			best = id
 	return best
 
 func _near(id: int) -> bool:
-	return game.player.global_position.distance_to(bodies[id].global_position) <= Goods.REACH
+	return _service_position().distance_to(bodies[id].global_position) <= Goods.REACH
 
 func _caption(id: int) -> String:
 	if id == Goods.MARKET and RegionState.current_id()=="ruins2":
@@ -312,6 +328,20 @@ func _caption(id: int) -> String:
 	if id >= 1000:
 		return roster[bodies[id].get_meta("person")].name
 	return NAMES[id]
+
+func _hud_regions() -> Array[Rect2]:
+	var regions: Array[Rect2] = []
+	if game.combat and game.combat.hud and game.combat.hud.is_visible_in_tree():
+		var hud = game.combat.hud
+		regions.append_array(hud.occupied)
+		regions.append(hud.get_node("Minimap").get_global_rect())
+	if game.equipment_panel and game.equipment_panel.dock.visible:
+		regions.append(game.equipment_panel.dock.get_global_rect())
+	var net = game.player.network
+	if net and net.chat and net.chat.visible:
+		if net.chat.panel.visible: regions.append(net.chat.panel.get_global_rect())
+		regions.append(net.chat.collapse.get_global_rect())
+	return regions
 
 func _process(_delta: float) -> void:
 	if not menu.client:
@@ -327,10 +357,11 @@ func _process(_delta: float) -> void:
 				Cast.gesture(bodies[who].get_child(0),"Talk")
 	var blocked: bool = game.free_cam or get_tree().has_group("rpg_modal") or (game.equipment_panel and game.equipment_panel.panel.visible)
 	var nearest := _nearest()
+	var reserved := _hud_regions()
 	for id in bodies:
 		var tag: Label = labels[id]
 		var p: Vector3 = bodies[id].global_position + Vector3.UP*(float(roster[bodies[id].get_meta("person")].height)+.24 if id >= 1000 else 2.48 if id == Goods.ARENA else 3.75 if id >= Goods.SMELTER else 3.2 if id > Goods.MILL else 1.7 if id == Goods.BENCH else 2.25)
-		tag.visible = not blocked and game.player.global_position.distance_to(p) < 14 and not game.camera.is_position_behind(p)
+		tag.visible = Controls.options.npcs and not blocked and game.player.global_position.distance_to(p) < 14 and not game.camera.is_position_behind(p)
 		if tag.visible:
 			var caption: String = hunter_title if id == Goods.HUNTER and not menu.client.remote else _caption(id)
 			if id == Goods.PORTAL and RegionState.current_id() != "town":
@@ -347,6 +378,12 @@ func _process(_delta: float) -> void:
 			if mark.visible:
 				mark.position = Vector2((tag.size.x-mark.size.x)*.5,-mark.size.y+3*sin(Time.get_ticks_msec()*.003))
 			tag.position = (game.camera.unproject_position(p)-Vector2(tag.size.x*.5,tag.size.y+17)).round()
+			var bounds := tag.get_global_rect()
+			if mark.visible: bounds = bounds.merge(mark.get_global_rect())
+			for area in reserved:
+				if area.grow(3).intersects(bounds):
+					tag.hide()
+					break
 	if blocked or game.player.defeated:
 		target = 0
 	elif target:
@@ -383,6 +420,12 @@ func handle(event: InputEvent) -> bool:
 				_open(nearest)
 				return true
 	if event is InputEventMouseButton and event.pressed and event.button_index in [MOUSE_BUTTON_LEFT,MOUSE_BUTTON_RIGHT]:
+		if event.button_index==MOUSE_BUTTON_RIGHT:
+			var id := pick(event.position)
+			if id:
+				context(id,event.position)
+				return true
+			return false
 		target = pick(event.position)
 		if target:
 			if game.combat:
@@ -395,31 +438,42 @@ func handle(event: InputEvent) -> bool:
 						return true
 				else:
 					game.combat.cancel()
-			if _near(target):
-				_open(target)
-			elif menu.client.remote and (approaches.has(target) or target == Goods.PORTAL):
-				var approach: Vector3 = approaches.get(target,RegionState.portal_approach)
-				if game.player.move_to(approach):
-					game.preview_interaction(approach)
-				else:
-					target = 0
-					menu.client.feedback.emit("Walk closer to interact.")
-			else:
-				var body: StaticBody3D = bodies[target]
-				var goal: Vector3 = body.global_position
-				# Walk directly toward spectral gates. Their decorative facing may point off a deck.
-				if target != Goods.PORTAL or RegionState.current_id() == "town":
-					goal += body.global_basis.z*(1.30 if target >= Goods.EXTRACTOR else 1.72)
-				goal = game.nav.closest(goal)
-				var path: PackedVector3Array = game.nav.path(game.player.global_position,goal)
-				if path.size() < 2 or path[-1].distance_to(goal) > .8:
-					target = 0
-					menu.client.feedback.emit("Walk closer to interact.")
-				else:
-					game.player.move_along(path)
-					game._show_route(path,goal)
+			interact(target)
 			return true
 	return false
+
+func context(id: int, point: Vector2) -> void:
+	var title := _caption(id)
+	bodies[id].set_meta("inspect_name",title)
+	actions.present(title,"",[{"id":id,"text":"Talk" if id >= 1000 else "Interact"}],225,point)
+
+func interact(id: int) -> void:
+	if not bodies.has(id): return
+	target = id
+	if _near(target):
+		_open(target)
+	elif menu.client.remote and (approaches.has(target) or target == Goods.PORTAL):
+		var approach: Vector3 = approaches.get(target,RegionState.portal_approach)
+		if game.player.move_to(approach):
+			game.preview_interaction(approach)
+		else:
+			target = 0
+			menu.client.feedback.emit("Walk closer to interact.")
+	else:
+		var body: StaticBody3D = bodies[target]
+		var goal: Vector3 = body.global_position
+		# Walk directly toward spectral gates. Their decorative facing may point off a deck.
+		if target != Goods.PORTAL or RegionState.current_id() == "town":
+			goal += body.global_basis.z*(1.30 if target >= Goods.EXTRACTOR else 1.72)
+		goal = game.nav.closest(goal)
+		var path: PackedVector3Array = game.nav.path(game.player.global_position,goal)
+		if path.size() < 2 or path[-1].distance_to(goal) > .8:
+			target = 0
+			menu.client.feedback.emit("Walk closer to interact.")
+		else:
+			game.player.move_along(path)
+			game._show_route(path,goal)
+
 
 func _quest_mark(id: int) -> Color:
 	var tint := Color.TRANSPARENT

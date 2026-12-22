@@ -158,7 +158,7 @@ func click(screen: Vector2, left_click := true) -> bool:
 		battle.hud.notify("Equip a pickaxe" if n.kind=="ore" else "Equip a woodcutting axe")
 		return true
 	if online:
-		player.network.gather(id)
+		player.network.gather(id,n.model.global_position)
 		battle.get_parent().preview_interaction(n.model.global_position)
 	elif focus!=id:
 		battle.cancel()

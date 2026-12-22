@@ -183,9 +183,9 @@ func _ready() -> void:
 	chart.hide()
 	window.add_child(bag)
 	bag.columns = 7
-	bag.position = Vector2(742,428)
+	bag.position = Vector2(742,424)
 	bag.add_theme_constant_override("h_separation",6)
-	bag.add_theme_constant_override("v_separation",5)
+	bag.add_theme_constant_override("v_separation",3)
 	status = _label(window,Rect2(37,672,1112,49),"",17)
 	status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	window.add_child(order_book)
@@ -447,7 +447,7 @@ func _mine() -> void:
 	for i in Catalog.CAPACITY:
 		var b := Button.new()
 		bag.add_child(b)
-		b.custom_minimum_size = Vector2(52,51)
+		b.custom_minimum_size = Vector2(52,44)
 		b.expand_icon = true
 		b.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		b.texture_filter = TEXTURE_FILTER_NEAREST
@@ -457,14 +457,14 @@ func _mine() -> void:
 			b.add_theme_stylebox_override(state,RpgStyle.box(Color("291b18") if state in ["normal","disabled"] else Color("81532d"),edge,4))
 		b.disabled = true
 		if item.is_empty() or (dealer and client.catalog.rows[item.key].slot == ""): continue
-		ItemIcon.button(b,client.catalog.icon(item),item,48)
+		ItemIcon.button(b,client.catalog.icon(item),item,40)
 		var ref := _bag_item(str(i))
 		if ref:
 			b.disabled = false
 			b.pressed.connect(_select.bind(ref,true))
 			b.set_drag_forwarding(_drag_item.bind(ref),Callable(),Callable())
 		if item.count>1:
-			var amount := _label(b,Rect2(1,28,47,21),str(item.count),15)
+			var amount := _label(b,Rect2(1,22,47,21),str(item.count),15)
 			amount.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 
 func _pick() -> void:

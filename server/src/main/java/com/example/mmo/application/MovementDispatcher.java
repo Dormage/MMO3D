@@ -54,6 +54,7 @@ public final class MovementDispatcher implements CommandDispatcher, TickListener
 
     private final Map<UUID, Session> sessions = new LinkedHashMap<>();
     private final Map<String,Battle> battles=new HashMap<>();
+    private final Set<String> combatReplies=new HashSet<>();
     private final Map<String,MonsterPopulation> populations;
     private final Social social;
     private final Arena arena;
@@ -63,6 +64,7 @@ public final class MovementDispatcher implements CommandDispatcher, TickListener
     private final QuestCatalog questCatalog;
     private final ExecutorService passwords = Executors.newSingleThreadExecutor();
     private final Set<UUID> pending = new HashSet<>();
+    private final Map<UUID,Long> deniedEntry = new HashMap<>();
     private volatile List<Map<String,Object>> dashboardPlayers=List.of();
     private volatile List<Map<String,Object>> dashboardMonsters=List.of();
     private volatile Map<Integer,Map<String,Object>> dashboardLiveCharacters=Map.of();
@@ -204,9 +206,23 @@ public final class MovementDispatcher implements CommandDispatcher, TickListener
             return;
         }
         int id = data.getInt();
+        // An auto-enter client can echo every denial back in the same tick.
+        // Cut the loop before issuing more SQLite queries or building a roster.
+        long now = loop.getTickCount();
+        Long denied = deniedEntry.get(c.getConnectionId());
+        if (denied != null && now-denied < GameTiming.SERVER_TPS/4) {
+            c.disconnect();
+            return;
+        }
+        if (sessions.size() >= 128) {
+            deniedEntry.put(c.getConnectionId(), now);
+            roster(c, seq, "Server full. Try again shortly.");
+            return;
+        }
         var hero = store.list(c.getAccountId()).stream().filter(h -> h.id() == id).findFirst();
-        if (hero.isEmpty() || dirty.containsKey(id) || dirtyCombat.containsKey(id) || sessions.size() >= 128 ||
+        if (hero.isEmpty() || dirty.containsKey(id) || dirtyCombat.containsKey(id) ||
                 world.restore(id, hero.get().region(), hero.get().location()) != World.Result.SPAWNED) {
+            deniedEntry.put(c.getConnectionId(), now);
             roster(c, seq, "Character unavailable or already online.");
             return;
         }
@@ -221,12 +237,14 @@ public final class MovementDispatcher implements CommandDispatcher, TickListener
         } catch (SQLException | RuntimeException error) {
             world.despawn(id);
             error.printStackTrace();
+            deniedEntry.put(c.getConnectionId(), now);
             roster(c,seq,"Could not load inventory.");
             return;
         }
         session.hero.name=hero.get().name();
         if(battles.containsKey(session.region)) battles.get(session.region).heroes.put(session.id,session.hero);
         session.ack = seq;
+        deniedEntry.remove(c.getConnectionId());
         sessions.put(c.getConnectionId(), session);
         c.setCharacterName(hero.get().name());
         c.setSessionState(SessionState.IN_WORLD);
@@ -463,6 +481,8 @@ public final class MovementDispatcher implements CommandDispatcher, TickListener
         var session = sessions.get(key);
         var data = ByteBuffer.wrap(packet.payload());
         var type = packet.header().messageType();
+        // Rejection belongs to the acknowledged command, never the next one.
+        if (session != null) session.rejected=false;
         if (session == null && type == MessageType.RESUME) {
             if (connection.getSessionState() == SessionState.CONNECTED && data.remaining() == 32) {
                 for (var candidate : sessions.values()) {
@@ -574,6 +594,9 @@ public final class MovementDispatcher implements CommandDispatcher, TickListener
             var battle=battles.get(session.region);
             if(battle==null) return;
             battle.now=loop.getTickCount();
+            // A chase or rejected skill has no cast event. Flush on the next
+            // combat step, keeping both duel participants on the same ticks.
+            if(type!=MessageType.TARGET_ENTITY_REQUEST) combatReplies.add(session.region);
             if(type==MessageType.TARGET_ENTITY_REQUEST && data.remaining()==4)
                 battle.inspect(session.hero,data.getInt());
             else if(type==MessageType.ATTACK_TARGET_REQUEST && data.remaining()==4)
@@ -704,6 +727,7 @@ public final class MovementDispatcher implements CommandDispatcher, TickListener
         loop.enqueueCommand(() -> {
             var key = connection.getConnectionId();
             pending.remove(key);
+            deniedEntry.remove(key);
             var session = sessions.get(key);
             if (session == null) return;
             if (session.ticket != null && !session.transferring) {
@@ -786,6 +810,7 @@ public final class MovementDispatcher implements CommandDispatcher, TickListener
             row.put("username",s.connection.getUsername()); row.put("name",s.connection.getCharacterName());
             row.put("region",s.region); row.put("x",p.x()/1000.0); row.put("z",p.y()/1000.0);
             row.put("height",p.height()/1000.0); row.put("moving",point.moving());
+            if(s.expires==0) s.connection.sampleNetwork(row);
             row.put("movement_owner",point.owner().name()); row.put("connection_state",s.transferring?"travelling":"in world");
             row.put("gold",state.getOrDefault("gold",0)); row.put("bank_gold",state.getOrDefault("bank_gold",0));
             row.put("hp",s.hero.hp); row.put("max_hp",s.hero.max); row.put("inventory",state);
@@ -1007,7 +1032,7 @@ public final class MovementDispatcher implements CommandDispatcher, TickListener
                     s.connection.send(Packet.create(s.ack,MessageType.MONSTER_SNAPSHOT,shared));
                 }
                 var battle=battles.get(s.region);
-                if(battle!=null && (tick%10==0 || s.initial || !battle.events.isEmpty())) {
+                if(battle!=null && (tick%10==0 || s.initial || combatReplies.contains(s.region) || !battle.events.isEmpty())) {
                     var body=InventoryService.JSON.toJson(battle.frame(s.hero)).getBytes(StandardCharsets.UTF_8);
                     for(int offset=0;offset<body.length;offset+=48000) {
                         int end=Math.min(body.length,offset+48000);
@@ -1046,6 +1071,7 @@ public final class MovementDispatcher implements CommandDispatcher, TickListener
                 // onDisconnect cleans up.
             }
         }
+        combatReplies.clear();
         for(var battle:battles.values()) battle.events.clear();
     }
 }

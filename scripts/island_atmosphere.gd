@@ -92,6 +92,7 @@ func _leaves(center: Vector3, color: Color) -> void:
 
 func _track(stream: AudioStream) -> AudioStreamPlayer:
 	var sound := AudioStreamPlayer.new()
+	sound.bus = &"Ambient"
 	sound.stream = stream
 	sound.volume_linear = 0.0
 	add_child(sound)

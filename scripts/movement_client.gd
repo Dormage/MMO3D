@@ -1,6 +1,8 @@
 extends Node
 ## Binary Java MMO packets. Positions are signed millimetres, time is in 10 ms ticks.
 const ENTER := 0x0002
+signal interrupt_preview
+signal action_sent(seq: int, slot: int, victim: int)
 signal route_received(sequence_id: int, path: PackedVector3Array)
 const MOVE_PLAN := 0x8105
 const MOVE := 0x0101
@@ -32,6 +34,7 @@ var ack := 0
 var rejected := false
 var moving := false
 var pending_move := -1
+var motion := preload("res://scripts/local_motion.gd").new()
 var clock := -1.0
 var lobby: Control
 var busy := false
@@ -147,7 +150,7 @@ func start(actor: CharacterBody3D, url: String, region: String) -> void:
 		state.inventory.remote.bind(self)
 		sign_out = Button.new()
 		hud.add_child(sign_out)
-		sign_out.visible = player != null
+		sign_out.visible = false
 		sign_out.text = "Sign out"
 		sign_out.position = Vector2(238, 152)
 		preload("res://scripts/rpg_skin.gd").gild(sign_out)
@@ -359,6 +362,7 @@ func _zone(seq: int, stream: StreamPeerBuffer) -> bool:
 	return transferring
 
 func _fail(reason: String) -> void:
+	interrupt_preview.emit()
 	connected = false
 	busy = false
 	if lobby != null and self_id == 0:
@@ -372,6 +376,7 @@ func _fail(reason: String) -> void:
 		lobby = null
 	if primary:
 		sign_out.text = "Reconnect"
+		sign_out.show()
 	status.text = reason
 	push_warning(reason)
 	set_physics_process(false)
@@ -412,7 +417,11 @@ func _send(kind: int, body := PackedByteArray()) -> bool:
 	packet.put_u16(kind)
 	packet.put_u16(_checksum(body, kind, sequence))
 	packet.put_data(body)
-	return _transmit(packet.data_array)
+	if not _transmit(packet.data_array):
+		return false
+	if kind in [MOVE, STOP, TELEPORT, 0x0403, 0x0406]:
+		interrupt_preview.emit()
+	return true
 
 func _transmit(packet: PackedByteArray) -> bool:
 	return socket.send(packet) == OK
@@ -430,13 +439,14 @@ func duel_request(id: int, response := -1) -> void:
 		body.put_u8(response)
 	_send(0x0407 if response < 0 else 0x0408,body.data_array)
 
-func gather(id: int) -> void:
+func gather(id: int, goal := Vector3.INF) -> void:
 	if not self_id:
 		return
 	var body := StreamPeerBuffer.new()
 	body.big_endian = true
 	body.put_32(id)
-	_send(0x0403,body.data_array)
+	if _send(0x0403,body.data_array):
+		approach(goal, 1.85)
 
 
 func inspect_target(victim: int) -> void:
@@ -447,8 +457,6 @@ func inspect_target(victim: int) -> void:
 	body.put_32(victim)
 	if _send(0x0406,body.data_array):
 		selection_sequence = sequence
-		if victim < 0 and chat:
-			chat.target(-victim)
 
 func combat_intent(slot: int, victim: Variant = null) -> void:
 	if not self_id or transferring or travel_sequence >= 0:
@@ -459,6 +467,7 @@ func combat_intent(slot: int, victim: Variant = null) -> void:
 		body.put_32(0 if victim == null else victim)
 		if _send(0x0401,body.data_array):
 			selection_sequence = sequence
+			action_sent.emit(sequence, slot, int(victim) if victim != null else 0)
 	else:
 		# A key turn and a skill can arrive before the next physics sample.
 		var keys: Vector3 = player.keyboard_heading()
@@ -474,6 +483,24 @@ func combat_intent(slot: int, victim: Variant = null) -> void:
 		if _send(0x0405,body.data_array):
 			skill_sequence = sequence
 			player.consume_walk_input()
+			action_sent.emit(sequence, slot, int(victim) if victim != null else 0)
+
+func approach(goal: Vector3, reach := 0.0) -> void:
+	if not primary or not player or not motion.confirmed.is_finite():
+		return
+	motion.begin(sequence)
+	var nav: Node = get_parent().get_node_or_null("NavWorld")
+	var start := player.global_position
+	if not nav or not goal.is_finite() or start.distance_to(goal) <= reach or player.bone_bound:
+		return
+	var end: Vector3 = nav.closest(goal)
+	if end.distance_to(goal) > maxf(.8, reach):
+		return
+	var path: PackedVector3Array = nav.path(start,end)
+	if path.size() < 2 or start.distance_to(path[0]) > .35 or path[-1].distance_to(end) > .8:
+		return
+	path[0] = start
+	motion.begin(sequence, path, reach)
 
 func move_to(goal: Vector3, terrain_click := false) -> bool:
 	if self_id == 0 or not goal.is_finite():
@@ -487,6 +514,7 @@ func move_to(goal: Vector3, terrain_click := false) -> bool:
 	if not _send(MOVE, body.data_array):
 		return false
 	pending_move = sequence
+	approach(goal)
 	player._move_heading = (goal-player.global_position).slide(Vector3.UP).normalized()
 	steering = false
 	return true
@@ -494,8 +522,8 @@ func move_to(goal: Vector3, terrain_click := false) -> bool:
 func stop() -> void:
 	pending_move = -1
 	steering = false
-	if self_id != 0:
-		_send(STOP)
+	if self_id != 0 and _send(STOP) and primary and player:
+		motion.begin(sequence, PackedVector3Array([player.global_position]))
 
 func steer(direction: Vector3) -> void:
 	if direction.is_zero_approx():
@@ -525,10 +553,13 @@ func _receive(bytes: PackedByteArray) -> bool:
 			return false
 		var accepted := stream.get_u8()!=0
 		if seq == pending_move:
-			var route := PackedVector3Array([player.global_position])
+			var route := PackedVector3Array([motion.confirmed if primary else player.global_position])
 			while stream.get_available_bytes()>0:
 				route.append(Vector3(stream.get_32(),stream.get_32(),stream.get_32())/1000.0)
-			route_received.emit(seq,route if accepted else PackedVector3Array())
+			if not accepted:
+				route.clear()
+			motion.plan(seq,route)
+			route_received.emit(seq,route)
 		return true
 	if kind == 0x8603:
 		if chat:
@@ -596,6 +627,7 @@ func _receive(bytes: PackedByteArray) -> bool:
 			if peers.has(value.id):
 				peers[value.id].set_look(look)
 				peers[value.id].apply_inventory(appearances[value.id].worn)
+			if chat: chat.social.equipment_changed(value.id)
 		elif primary:
 			if kind == 0x8201 and value is Dictionary:
 				state.inventory.remote.receive_inventory(seq,value)
@@ -658,7 +690,9 @@ func _receive(bytes: PackedByteArray) -> bool:
 	rejected = denied and not skill_reply
 	last_packet = Time.get_ticks_msec()
 	status.text = "Destination blocked" if rejected else ""
-	frames.append({"tick": tick, "points": positions, "active": walkers.has(identity), "walkers": walkers})
+	if primary and player:
+		motion.confirmed = positions[identity]
+	frames.append({"seq": seq, "tick": tick, "points": positions, "active": walkers.has(identity), "walkers": walkers})
 	# Retain a second of ordered snapshots for short stalls. Only resync on longer gaps.
 	if frames.size() == 1 or tick - clock > 100:
 		clock = tick - DELAY
@@ -672,11 +706,13 @@ func _retry(now: int) -> void:
 		_fail("Connection lost. Sign in again to continue.")
 		return
 	if not retry_until:
+		interrupt_preview.emit()
 		retry_until = now + 13000
 		status.text = "Connection lost · Reconnecting…"
 		if primary:
 			get_tree().paused = true
 		frames.clear()
+		motion = preload("res://scripts/local_motion.gd").new()
 		monsters.frames.clear()
 		combat_frames.clear()
 		combat_buffer.clear()
@@ -729,7 +765,7 @@ func _physics_process(delta: float) -> void:
 			return
 	if transferring or frames.is_empty():
 		return
-	# Keep a short jitter buffer. Never extrapolate through a wall during a stall.
+	# Shared timeline for remote actors, combat events and the owner's base pose.
 	var buffered := float(frames.back().tick) - clock
 	var rate := clampf(1.0 + (buffered - DELAY + 2.0) * 0.02, 0.90, 1.30 if buffered > 15 else 1.10)
 	clock = minf(clock + delta * 100.0 * rate, frames.back().tick)
@@ -749,6 +785,7 @@ func _physics_process(delta: float) -> void:
 			peers[id].queue_free()
 			peers.erase(id)
 			appearances.erase(id)
+			if chat and chat.social.profile_id == id: chat.social.cancel()
 	for id in a.points:
 		var pos: Vector3 = a.points[id]
 		pos = pos.lerp(b.points.get(id, pos), weight)
@@ -765,4 +802,8 @@ func _physics_process(delta: float) -> void:
 				remote.set_look(appearances[id].look)
 				remote.apply_inventory(appearances[id].worn)
 		var actor: CharacterBody3D = player if id == self_id else peers[id]
-		actor.apply_server_position(pos, delta, a.walkers.has(id) and Time.get_ticks_msec() - last_packet < 750)
+		var active: bool = a.walkers.has(id)
+		if primary and id == self_id:
+			pos = motion.render(actor.global_position, pos, a.seq, active, clock >= frames.back().tick,
+				delta, actor.defeated or actor.bone_bound or arena.watching)
+		actor.apply_server_position(pos, delta, active and Time.get_ticks_msec() - last_packet < 750)

@@ -1,0 +1,6966 @@
+{
+ "markings": [
+  {
+   "type": "polygon",
+   "outline": [
+    [
+     -3.842,
+     -27.83
+    ],
+    [
+     0.1,
+     -28.036
+    ],
+    [
+     0.126,
+     -27.537
+    ],
+    [
+     -3.816,
+     -27.331
+    ]
+   ],
+   "id": "zebra_near_0",
+   "group": "zebra_near",
+   "evidence": "ortho 4 cm paint components (rows pitch 1.002, ends fitted); zoom marks_nearzeb_end; check view T13_Ik0wJS",
+   "confidence": 0.9,
+   "note": "near zebra, 10 bars 0.5 wide at pitch 1.0, ~4.0 long, skewed: bar ends shift +0.14 a per +1 b (a parallelogram), bars at -3 deg"
+  },
+  {
+   "type": "polygon",
+   "outline": [
+    [
+     -3.702,
+     -26.856
+    ],
+    [
+     0.246,
+     -27.062
+    ],
+    [
+     0.272,
+     -26.563
+    ],
+    [
+     -3.676,
+     -26.356
+    ]
+   ],
+   "id": "zebra_near_1",
+   "group": "zebra_near",
+   "evidence": "ortho 4 cm paint components (rows pitch 1.002, ends fitted); zoom marks_nearzeb_end; check view T13_Ik0wJS",
+   "confidence": 0.9,
+   "note": "near zebra, 10 bars 0.5 wide at pitch 1.0, ~4.0 long, skewed: bar ends shift +0.14 a per +1 b (a parallelogram), bars at -3 deg"
+  },
+  {
+   "type": "polygon",
+   "outline": [
+    [
+     -3.565,
+     -25.904
+    ],
+    [
+     0.389,
+     -26.111
+    ],
+    [
+     0.416,
+     -25.611
+    ],
+    [
+     -3.539,
+     -25.404
+    ]
+   ],
+   "id": "zebra_near_2",
+   "group": "zebra_near",
+   "evidence": "ortho 4 cm paint components (rows pitch 1.002, ends fitted); zoom marks_nearzeb_end; check view T13_Ik0wJS",
+   "confidence": 0.9,
+   "note": "near zebra, 10 bars 0.5 wide at pitch 1.0, ~4.0 long, skewed: bar ends shift +0.14 a per +1 b (a parallelogram), bars at -3 deg"
+  },
+  {
+   "type": "polygon",
+   "outline": [
+    [
+     -3.417,
+     -24.876
+    ],
+    [
+     0.544,
+     -25.083
+    ],
+    [
+     0.57,
+     -24.584
+    ],
+    [
+     -3.391,
+     -24.376
+    ]
+   ],
+   "id": "zebra_near_3",
+   "group": "zebra_near",
+   "evidence": "ortho 4 cm paint components (rows pitch 1.002, ends fitted); zoom marks_nearzeb_end; check view T13_Ik0wJS",
+   "confidence": 0.9,
+   "note": "near zebra, 10 bars 0.5 wide at pitch 1.0, ~4.0 long, skewed: bar ends shift +0.14 a per +1 b (a parallelogram), bars at -3 deg"
+  },
+  {
+   "type": "polygon",
+   "outline": [
+    [
+     -3.27,
+     -23.858
+    ],
+    [
+     0.697,
+     -24.066
+    ],
+    [
+     0.723,
+     -23.566
+    ],
+    [
+     -3.244,
+     -23.359
+    ]
+   ],
+   "id": "zebra_near_4",
+   "group": "zebra_near",
+   "evidence": "ortho 4 cm paint components (rows pitch 1.002, ends fitted); zoom marks_nearzeb_end; check view T13_Ik0wJS",
+   "confidence": 0.9,
+   "note": "near zebra, 10 bars 0.5 wide at pitch 1.0, ~4.0 long, skewed: bar ends shift +0.14 a per +1 b (a parallelogram), bars at -3 deg"
+  },
+  {
+   "type": "polygon",
+   "outline": [
+    [
+     -3.122,
+     -22.832
+    ],
+    [
+     0.851,
+     -23.04
+    ],
+    [
+     0.877,
+     -22.541
+    ],
+    [
+     -3.096,
+     -22.333
+    ]
+   ],
+   "id": "zebra_near_5",
+   "group": "zebra_near",
+   "evidence": "ortho 4 cm paint components (rows pitch 1.002, ends fitted); zoom marks_nearzeb_end; check view T13_Ik0wJS",
+   "confidence": 0.9,
+   "note": "near zebra, 10 bars 0.5 wide at pitch 1.0, ~4.0 long, skewed: bar ends shift +0.14 a per +1 b (a parallelogram), bars at -3 deg"
+  },
+  {
+   "type": "polygon",
+   "outline": [
+    [
+     -2.982,
+     -21.858
+    ],
+    [
+     0.997,
+     -22.066
+    ],
+    [
+     1.023,
+     -21.567
+    ],
+    [
+     -2.956,
+     -21.358
+    ]
+   ],
+   "id": "zebra_near_6",
+   "group": "zebra_near",
+   "evidence": "ortho 4 cm paint components (rows pitch 1.002, ends fitted); zoom marks_nearzeb_end; check view T13_Ik0wJS",
+   "confidence": 0.9,
+   "note": "near zebra, 10 bars 0.5 wide at pitch 1.0, ~4.0 long, skewed: bar ends shift +0.14 a per +1 b (a parallelogram), bars at -3 deg"
+  },
+  {
+   "type": "polygon",
+   "outline": [
+    [
+     -2.838,
+     -20.861
+    ],
+    [
+     1.147,
+     -21.07
+    ],
+    [
+     1.173,
+     -20.571
+    ],
+    [
+     -2.812,
+     -20.362
+    ]
+   ],
+   "id": "zebra_near_7",
+   "group": "zebra_near",
+   "evidence": "ortho 4 cm paint components (rows pitch 1.002, ends fitted); zoom marks_nearzeb_end; check view T13_Ik0wJS",
+   "confidence": 0.9,
+   "note": "near zebra, 10 bars 0.5 wide at pitch 1.0, ~4.0 long, skewed: bar ends shift +0.14 a per +1 b (a parallelogram), bars at -3 deg"
+  },
+  {
+   "type": "polygon",
+   "outline": [
+    [
+     -2.692,
+     -19.848
+    ],
+    [
+     1.299,
+     -20.057
+    ],
+    [
+     1.325,
+     -19.558
+    ],
+    [
+     -2.666,
+     -19.348
+    ]
+   ],
+   "id": "zebra_near_8",
+   "group": "zebra_near",
+   "evidence": "ortho 4 cm paint components (rows pitch 1.002, ends fitted); zoom marks_nearzeb_end; check view T13_Ik0wJS",
+   "confidence": 0.9,
+   "note": "near zebra, 10 bars 0.5 wide at pitch 1.0, ~4.0 long, skewed: bar ends shift +0.14 a per +1 b (a parallelogram), bars at -3 deg"
+  },
+  {
+   "type": "polygon",
+   "outline": [
+    [
+     -2.531,
+     -18.976
+    ],
+    [
+     0.295,
+     -19.124
+    ],
+    [
+     0.321,
+     -18.624
+    ],
+    [
+     -2.505,
+     -18.476
+    ]
+   ],
+   "id": "zebra_near_9",
+   "group": "zebra_near",
+   "evidence": "ortho 4 cm paint components (rows pitch 1.002, ends fitted); zoom marks_nearzeb_end; check view T13_Ik0wJS",
+   "confidence": 0.65,
+   "note": "near zebra, 10 bars 0.5 wide at pitch 1.0, ~4.0 long, skewed: bar ends shift +0.14 a per +1 b (a parallelogram), bars at -3 deg; last bar on the dropped kerb, east end hidden by the island edge"
+  },
+  {
+   "type": "squares",
+   "start": [
+    -6.08,
+    -27.66
+   ],
+   "end": [
+    -4.89,
+    -18.16
+   ],
+   "size": 0.5,
+   "gap": 0.51,
+   "id": "cycle_near",
+   "evidence": "10 square components, pitch 1.01, centres on a line within 3 cm",
+   "confidence": 0.9,
+   "note": "cycle crossing beside the near zebra: one column of 0.5 m squares"
+  },
+  {
+   "type": "polygon",
+   "outline": [
+    [
+     -1.064,
+     -43.4
+    ],
+    [
+     2.576,
+     -42.039
+    ],
+    [
+     2.401,
+     -41.571
+    ],
+    [
+     -1.239,
+     -42.932
+    ]
+   ],
+   "id": "zebra_far_0",
+   "group": "zebra_far",
+   "evidence": "ortho paint components, 8 rows pitch 0.997, ends fitted; view v_far",
+   "confidence": 0.9,
+   "note": "far zebra: 8 bars at 20.5 deg, 0.5 wide, ~3.9 long (the model had 5+2 bars)"
+  },
+  {
+   "type": "polygon",
+   "outline": [
+    [
+     -1.359,
+     -42.381
+    ],
+    [
+     2.284,
+     -41.019
+    ],
+    [
+     2.109,
+     -40.55
+    ],
+    [
+     -1.534,
+     -41.913
+    ]
+   ],
+   "id": "zebra_far_1",
+   "group": "zebra_far",
+   "evidence": "ortho paint components, 8 rows pitch 0.997, ends fitted; view v_far",
+   "confidence": 0.9,
+   "note": "far zebra: 8 bars at 20.5 deg, 0.5 wide, ~3.9 long (the model had 5+2 bars)"
+  },
+  {
+   "type": "polygon",
+   "outline": [
+    [
+     -1.637,
+     -41.424
+    ],
+    [
+     2.01,
+     -40.061
+    ],
+    [
+     1.835,
+     -39.592
+    ],
+    [
+     -1.812,
+     -40.956
+    ]
+   ],
+   "id": "zebra_far_2",
+   "group": "zebra_far",
+   "evidence": "ortho paint components, 8 rows pitch 0.997, ends fitted; view v_far",
+   "confidence": 0.9,
+   "note": "far zebra: 8 bars at 20.5 deg, 0.5 wide, ~3.9 long (the model had 5+2 bars)"
+  },
+  {
+   "type": "polygon",
+   "outline": [
+    [
+     -1.91,
+     -40.482
+    ],
+    [
+     1.74,
+     -39.117
+    ],
+    [
+     1.565,
+     -38.649
+    ],
+    [
+     -2.085,
+     -40.013
+    ]
+   ],
+   "id": "zebra_far_3",
+   "group": "zebra_far",
+   "evidence": "ortho paint components, 8 rows pitch 0.997, ends fitted; view v_far",
+   "confidence": 0.9,
+   "note": "far zebra: 8 bars at 20.5 deg, 0.5 wide, ~3.9 long (the model had 5+2 bars)"
+  },
+  {
+   "type": "polygon",
+   "outline": [
+    [
+     -2.188,
+     -39.522
+    ],
+    [
+     1.465,
+     -38.156
+    ],
+    [
+     1.29,
+     -37.687
+    ],
+    [
+     -2.363,
+     -39.053
+    ]
+   ],
+   "id": "zebra_far_4",
+   "group": "zebra_far",
+   "evidence": "ortho paint components, 8 rows pitch 0.997, ends fitted; view v_far",
+   "confidence": 0.9,
+   "note": "far zebra: 8 bars at 20.5 deg, 0.5 wide, ~3.9 long (the model had 5+2 bars)"
+  },
+  {
+   "type": "polygon",
+   "outline": [
+    [
+     -2.457,
+     -38.593
+    ],
+    [
+     1.2,
+     -37.226
+    ],
+    [
+     1.024,
+     -36.758
+    ],
+    [
+     -2.633,
+     -38.125
+    ]
+   ],
+   "id": "zebra_far_5",
+   "group": "zebra_far",
+   "evidence": "ortho paint components, 8 rows pitch 0.997, ends fitted; view v_far",
+   "confidence": 0.9,
+   "note": "far zebra: 8 bars at 20.5 deg, 0.5 wide, ~3.9 long (the model had 5+2 bars)"
+  },
+  {
+   "type": "polygon",
+   "outline": [
+    [
+     -2.755,
+     -37.567
+    ],
+    [
+     0.906,
+     -36.199
+    ],
+    [
+     0.731,
+     -35.73
+    ],
+    [
+     -2.93,
+     -37.099
+    ]
+   ],
+   "id": "zebra_far_6",
+   "group": "zebra_far",
+   "evidence": "ortho paint components, 8 rows pitch 0.997, ends fitted; view v_far",
+   "confidence": 0.9,
+   "note": "far zebra: 8 bars at 20.5 deg, 0.5 wide, ~3.9 long (the model had 5+2 bars)"
+  },
+  {
+   "type": "polygon",
+   "outline": [
+    [
+     -3.035,
+     -36.6
+    ],
+    [
+     0.628,
+     -35.23
+    ],
+    [
+     0.453,
+     -34.762
+    ],
+    [
+     -3.211,
+     -36.131
+    ]
+   ],
+   "id": "zebra_far_7",
+   "group": "zebra_far",
+   "evidence": "ortho paint components, 8 rows pitch 0.997, ends fitted; view v_far",
+   "confidence": 0.9,
+   "note": "far zebra: 8 bars at 20.5 deg, 0.5 wide, ~3.9 long (the model had 5+2 bars)"
+  },
+  {
+   "type": "squares",
+   "start": [
+    -2.93,
+    -45.14
+   ],
+   "end": [
+    -5.27,
+    -36.89
+   ],
+   "size": 0.5,
+   "gap": 0.506,
+   "id": "cycle_far",
+   "evidence": "9 square components pitch 1.0 (v_far, chk_main2)",
+   "confidence": 0.85,
+   "note": "cycle crossing west of the far zebra"
+  },
+  {
+   "type": "polygon",
+   "outline": [
+    [
+     3.03,
+     -41.88
+    ],
+    [
+     2.9,
+     -41.39
+    ],
+    [
+     3.51,
+     -41.56
+    ]
+   ],
+   "id": "teeth_far_0",
+   "group": "teeth_far",
+   "evidence": "8 small triangular components at pitch 1.0 east of the far zebra (v_far plain crop: triangles pointing east)",
+   "confidence": 0.8,
+   "note": "give-way teeth before the far zebra, apex towards approaching (westbound) traffic; the model had them as squares"
+  },
+  {
+   "type": "polygon",
+   "outline": [
+    [
+     2.76,
+     -40.83
+    ],
+    [
+     2.63,
+     -40.34
+    ],
+    [
+     3.24,
+     -40.51
+    ]
+   ],
+   "id": "teeth_far_1",
+   "group": "teeth_far",
+   "evidence": "8 small triangular components at pitch 1.0 east of the far zebra (v_far plain crop: triangles pointing east)",
+   "confidence": 0.8,
+   "note": "give-way teeth before the far zebra, apex towards approaching (westbound) traffic; the model had them as squares"
+  },
+  {
+   "type": "polygon",
+   "outline": [
+    [
+     2.48,
+     -39.88
+    ],
+    [
+     2.35,
+     -39.39
+    ],
+    [
+     2.96,
+     -39.56
+    ]
+   ],
+   "id": "teeth_far_2",
+   "group": "teeth_far",
+   "evidence": "8 small triangular components at pitch 1.0 east of the far zebra (v_far plain crop: triangles pointing east)",
+   "confidence": 0.8,
+   "note": "give-way teeth before the far zebra, apex towards approaching (westbound) traffic; the model had them as squares"
+  },
+  {
+   "type": "polygon",
+   "outline": [
+    [
+     2.2,
+     -38.9
+    ],
+    [
+     2.07,
+     -38.41
+    ],
+    [
+     2.68,
+     -38.58
+    ]
+   ],
+   "id": "teeth_far_3",
+   "group": "teeth_far",
+   "evidence": "8 small triangular components at pitch 1.0 east of the far zebra (v_far plain crop: triangles pointing east)",
+   "confidence": 0.8,
+   "note": "give-way teeth before the far zebra, apex towards approaching (westbound) traffic; the model had them as squares"
+  },
+  {
+   "type": "polygon",
+   "outline": [
+    [
+     1.98,
+     -38.0
+    ],
+    [
+     1.85,
+     -37.51
+    ],
+    [
+     2.46,
+     -37.68
+    ]
+   ],
+   "id": "teeth_far_4",
+   "group": "teeth_far",
+   "evidence": "8 small triangular components at pitch 1.0 east of the far zebra (v_far plain crop: triangles pointing east)",
+   "confidence": 0.8,
+   "note": "give-way teeth before the far zebra, apex towards approaching (westbound) traffic; the model had them as squares"
+  },
+  {
+   "type": "polygon",
+   "outline": [
+    [
+     1.7,
+     -36.95
+    ],
+    [
+     1.57,
+     -36.46
+    ],
+    [
+     2.18,
+     -36.63
+    ]
+   ],
+   "id": "teeth_far_5",
+   "group": "teeth_far",
+   "evidence": "8 small triangular components at pitch 1.0 east of the far zebra (v_far plain crop: triangles pointing east)",
+   "confidence": 0.8,
+   "note": "give-way teeth before the far zebra, apex towards approaching (westbound) traffic; the model had them as squares"
+  },
+  {
+   "type": "polygon",
+   "outline": [
+    [
+     1.5,
+     -36.01
+    ],
+    [
+     1.37,
+     -35.52
+    ],
+    [
+     1.98,
+     -35.69
+    ]
+   ],
+   "id": "teeth_far_6",
+   "group": "teeth_far",
+   "evidence": "8 small triangular components at pitch 1.0 east of the far zebra (v_far plain crop: triangles pointing east)",
+   "confidence": 0.8,
+   "note": "give-way teeth before the far zebra, apex towards approaching (westbound) traffic; the model had them as squares"
+  },
+  {
+   "type": "polygon",
+   "outline": [
+    [
+     1.17,
+     -35.02
+    ],
+    [
+     1.04,
+     -34.53
+    ],
+    [
+     1.65,
+     -34.7
+    ]
+   ],
+   "id": "teeth_far_7",
+   "group": "teeth_far",
+   "evidence": "8 small triangular components at pitch 1.0 east of the far zebra (v_far plain crop: triangles pointing east)",
+   "confidence": 0.8,
+   "note": "give-way teeth before the far zebra, apex towards approaching (westbound) traffic; the model had them as squares"
+  },
+  {
+   "type": "triangle_outline",
+   "outline": [
+    [
+     5.21,
+     -38.34
+    ],
+    [
+     9.36,
+     -38.8
+    ],
+    [
+     5.78,
+     -40.5
+    ]
+   ],
+   "width": 0.3,
+   "id": "giveway_tri_666",
+   "evidence": "component 666: min enclosing triangle, edges 0.1 m in; zoom marks_tri",
+   "confidence": 0.85,
+   "note": "give-way triangle, north lane of the westbound carriageway (the model had only the south one)"
+  },
+  {
+   "type": "triangle_outline",
+   "outline": [
+    [
+     4.78,
+     -36.93
+    ],
+    [
+     4.04,
+     -34.83
+    ],
+    [
+     8.67,
+     -35.33
+    ]
+   ],
+   "width": 0.3,
+   "id": "giveway_tri_722",
+   "evidence": "component 722: min enclosing triangle, edges 0.1 m in; zoom marks_tri",
+   "confidence": 0.85,
+   "note": "give-way triangle, south lane of the westbound carriageway (the model had only the south one)"
+  },
+  {
+   "type": "line",
+   "line": [
+    [
+     1.18,
+     -23.54
+    ],
+    [
+     2.56,
+     -23.51
+    ],
+    [
+     5.56,
+     -23.49
+    ],
+    [
+     8.56,
+     -23.44
+    ],
+    [
+     11.56,
+     -23.37
+    ],
+    [
+     14.56,
+     -23.32
+    ],
+    [
+     17.56,
+     -23.25
+    ],
+    [
+     20.56,
+     -23.16
+    ],
+    [
+     23.55,
+     -23.07
+    ],
+    [
+     24.3,
+     -23.05
+    ]
+   ],
+   "width": 0.15,
+   "id": "lane_near_solid",
+   "evidence": "component 852 centre line (3 m bins)",
+   "confidence": 0.9,
+   "note": "solid lane line after the near crossing"
+  },
+  {
+   "type": "polygon",
+   "outline": [
+    [
+     26.521,
+     -23.008
+    ],
+    [
+     29.421,
+     -22.962
+    ],
+    [
+     29.419,
+     -22.812
+    ],
+    [
+     26.519,
+     -22.858
+    ]
+   ],
+   "wear": 0.1,
+   "id": "lane_near_dash_0",
+   "group": "lane_near_dash",
+   "evidence": "dash centres from components 858,861,864,870,876,871/872,865,862,859,855/854 (v_main2, v_main3)",
+   "confidence": 0.85,
+   "note": "dashed lane line of the eastbound carriageway: dashes ~2.6-2.9 long, period 6.1-6.9 (not regular)"
+  },
+  {
+   "type": "polygon",
+   "outline": [
+    [
+     33.401,
+     -22.838
+    ],
+    [
+     36.301,
+     -22.792
+    ],
+    [
+     36.299,
+     -22.642
+    ],
+    [
+     33.399,
+     -22.688
+    ]
+   ],
+   "wear": 0.1,
+   "id": "lane_near_dash_1",
+   "group": "lane_near_dash",
+   "evidence": "dash centres from components 858,861,864,870,876,871/872,865,862,859,855/854 (v_main2, v_main3)",
+   "confidence": 0.85,
+   "note": "dashed lane line of the eastbound carriageway: dashes ~2.6-2.9 long, period 6.1-6.9 (not regular)"
+  },
+  {
+   "type": "polygon",
+   "outline": [
+    [
+     39.651,
+     -22.728
+    ],
+    [
+     42.551,
+     -22.682
+    ],
+    [
+     42.549,
+     -22.532
+    ],
+    [
+     39.649,
+     -22.578
+    ]
+   ],
+   "wear": 0.1,
+   "id": "lane_near_dash_2",
+   "group": "lane_near_dash",
+   "evidence": "dash centres from components 858,861,864,870,876,871/872,865,862,859,855/854 (v_main2, v_main3)",
+   "confidence": 0.85,
+   "note": "dashed lane line of the eastbound carriageway: dashes ~2.6-2.9 long, period 6.1-6.9 (not regular)"
+  },
+  {
+   "type": "polygon",
+   "outline": [
+    [
+     46.041,
+     -22.616
+    ],
+    [
+     48.641,
+     -22.574
+    ],
+    [
+     48.639,
+     -22.424
+    ],
+    [
+     46.039,
+     -22.466
+    ]
+   ],
+   "wear": 0.4,
+   "id": "lane_near_dash_3",
+   "group": "lane_near_dash",
+   "evidence": "dash centres from components 858,861,864,870,876,871/872,865,862,859,855/854 (v_main2, v_main3)",
+   "confidence": 0.85,
+   "note": "dashed lane line of the eastbound carriageway: dashes ~2.6-2.9 long, period 6.1-6.9 (not regular)"
+  },
+  {
+   "type": "polygon",
+   "outline": [
+    [
+     53.001,
+     -22.566
+    ],
+    [
+     55.601,
+     -22.524
+    ],
+    [
+     55.599,
+     -22.374
+    ],
+    [
+     52.999,
+     -22.416
+    ]
+   ],
+   "wear": 0.7,
+   "id": "lane_near_dash_4",
+   "group": "lane_near_dash",
+   "evidence": "dash centres from components 858,861,864,870,876,871/872,865,862,859,855/854 (v_main2, v_main3)",
+   "confidence": 0.7,
+   "note": "dashed lane line of the eastbound carriageway: dashes ~2.6-2.9 long, period 6.1-6.9 (not regular)"
+  },
+  {
+   "type": "polygon",
+   "outline": [
+    [
+     58.251,
+     -22.596
+    ],
+    [
+     60.851,
+     -22.554
+    ],
+    [
+     60.849,
+     -22.404
+    ],
+    [
+     58.249,
+     -22.446
+    ]
+   ],
+   "wear": 0.6,
+   "id": "lane_near_dash_5",
+   "group": "lane_near_dash",
+   "evidence": "dash centres from components 858,861,864,870,876,871/872,865,862,859,855/854 (v_main2, v_main3)",
+   "confidence": 0.7,
+   "note": "dashed lane line of the eastbound carriageway: dashes ~2.6-2.9 long, period 6.1-6.9 (not regular)"
+  },
+  {
+   "type": "polygon",
+   "outline": [
+    [
+     64.421,
+     -22.706
+    ],
+    [
+     67.021,
+     -22.664
+    ],
+    [
+     67.019,
+     -22.514
+    ],
+    [
+     64.419,
+     -22.556
+    ]
+   ],
+   "wear": 0.3,
+   "id": "lane_near_dash_6",
+   "group": "lane_near_dash",
+   "evidence": "dash centres from components 858,861,864,870,876,871/872,865,862,859,855/854 (v_main2, v_main3)",
+   "confidence": 0.85,
+   "note": "dashed lane line of the eastbound carriageway: dashes ~2.6-2.9 long, period 6.1-6.9 (not regular)"
+  },
+  {
+   "type": "polygon",
+   "outline": [
+    [
+     70.351,
+     -22.856
+    ],
+    [
+     72.951,
+     -22.814
+    ],
+    [
+     72.949,
+     -22.664
+    ],
+    [
+     70.349,
+     -22.706
+    ]
+   ],
+   "wear": 0.3,
+   "id": "lane_near_dash_7",
+   "group": "lane_near_dash",
+   "evidence": "dash centres from components 858,861,864,870,876,871/872,865,862,859,855/854 (v_main2, v_main3)",
+   "confidence": 0.85,
+   "note": "dashed lane line of the eastbound carriageway: dashes ~2.6-2.9 long, period 6.1-6.9 (not regular)"
+  },
+  {
+   "type": "polygon",
+   "outline": [
+    [
+     76.931,
+     -23.086
+    ],
+    [
+     79.531,
+     -23.044
+    ],
+    [
+     79.529,
+     -22.894
+    ],
+    [
+     76.929,
+     -22.936
+    ]
+   ],
+   "wear": 0.5,
+   "id": "lane_near_dash_8",
+   "group": "lane_near_dash",
+   "evidence": "dash centres from components 858,861,864,870,876,871/872,865,862,859,855/854 (v_main2, v_main3)",
+   "confidence": 0.7,
+   "note": "dashed lane line of the eastbound carriageway: dashes ~2.6-2.9 long, period 6.1-6.9 (not regular)"
+  },
+  {
+   "type": "polygon",
+   "outline": [
+    [
+     83.039,
+     -23.216
+    ],
+    [
+     85.0,
+     -23.184
+    ],
+    [
+     85.0,
+     -23.334
+    ],
+    [
+     83.041,
+     -23.366
+    ]
+   ],
+   "wear": 0.4,
+   "id": "lane_near_dash_9",
+   "group": "lane_near_dash",
+   "evidence": "dash centres from components 858,861,864,870,876,871/872,865,862,859,855/854 (v_main2, v_main3)",
+   "confidence": 0.85,
+   "note": "dashed lane line of the eastbound carriageway: dashes ~2.6-2.9 long, period 6.1-6.9 (not regular) (clipped to the extent)"
+  },
+  {
+   "type": "line",
+   "line": [
+    [
+     3.25,
+     -37.82
+    ],
+    [
+     4.13,
+     -37.74
+    ],
+    [
+     6.1,
+     -37.39
+    ],
+    [
+     8.08,
+     -37.11
+    ],
+    [
+     10.07,
+     -36.89
+    ],
+    [
+     12.06,
+     -36.69
+    ],
+    [
+     14.06,
+     -36.51
+    ],
+    [
+     16.05,
+     -36.37
+    ],
+    [
+     18.05,
+     -36.24
+    ],
+    [
+     20.04,
+     -36.1
+    ],
+    [
+     22.04,
+     -35.97
+    ],
+    [
+     24.03,
+     -35.83
+    ],
+    [
+     26.03,
+     -35.67
+    ],
+    [
+     25.27,
+     -35.73
+    ]
+   ],
+   "width": 0.15,
+   "id": "lane_far_solid",
+   "evidence": "component 706 centre line",
+   "confidence": 0.9,
+   "note": "solid lane line of the westbound side by the junction, curving with the far kerb"
+  },
+  {
+   "type": "polygon",
+   "outline": [
+    [
+     29.017,
+     -35.569
+    ],
+    [
+     31.466,
+     -35.52
+    ],
+    [
+     31.463,
+     -35.371
+    ],
+    [
+     29.014,
+     -35.42
+    ]
+   ],
+   "id": "lane_far_dash_0",
+   "group": "lane_far_dash",
+   "evidence": "dash component 734",
+   "confidence": 0.85,
+   "note": "dashed lane line of the westbound carriageway: dashes 2.45 long, period ~6.0"
+  },
+  {
+   "type": "polygon",
+   "outline": [
+    [
+     34.707,
+     -35.349
+    ],
+    [
+     37.156,
+     -35.3
+    ],
+    [
+     37.153,
+     -35.151
+    ],
+    [
+     34.704,
+     -35.2
+    ]
+   ],
+   "id": "lane_far_dash_1",
+   "group": "lane_far_dash",
+   "evidence": "dash component 739",
+   "confidence": 0.85,
+   "note": "dashed lane line of the westbound carriageway: dashes 2.45 long, period ~6.0"
+  },
+  {
+   "type": "polygon",
+   "outline": [
+    [
+     40.447,
+     -35.189
+    ],
+    [
+     42.896,
+     -35.14
+    ],
+    [
+     42.893,
+     -34.991
+    ],
+    [
+     40.444,
+     -35.04
+    ]
+   ],
+   "id": "lane_far_dash_2",
+   "group": "lane_far_dash",
+   "evidence": "dash component 742",
+   "confidence": 0.85,
+   "note": "dashed lane line of the westbound carriageway: dashes 2.45 long, period ~6.0"
+  },
+  {
+   "type": "polygon",
+   "outline": [
+    [
+     46.467,
+     -35.069
+    ],
+    [
+     48.916,
+     -35.02
+    ],
+    [
+     48.913,
+     -34.871
+    ],
+    [
+     46.464,
+     -34.92
+    ]
+   ],
+   "id": "lane_far_dash_3",
+   "group": "lane_far_dash",
+   "evidence": "dash component 745",
+   "confidence": 0.85,
+   "note": "dashed lane line of the westbound carriageway: dashes 2.45 long, period ~6.0"
+  },
+  {
+   "type": "polygon",
+   "outline": [
+    [
+     52.713,
+     -34.962
+    ],
+    [
+     55.162,
+     -35.048
+    ],
+    [
+     55.167,
+     -34.898
+    ],
+    [
+     52.718,
+     -34.812
+    ]
+   ],
+   "id": "lane_far_dash_4",
+   "group": "lane_far_dash",
+   "evidence": "dash component 747",
+   "confidence": 0.85,
+   "note": "dashed lane line of the westbound carriageway: dashes 2.45 long, period ~6.0"
+  },
+  {
+   "type": "polygon",
+   "outline": [
+    [
+     59.033,
+     -35.002
+    ],
+    [
+     61.482,
+     -35.088
+    ],
+    [
+     61.487,
+     -34.938
+    ],
+    [
+     59.038,
+     -34.852
+    ]
+   ],
+   "id": "lane_far_dash_5",
+   "group": "lane_far_dash",
+   "evidence": "dash component 746",
+   "confidence": 0.85,
+   "note": "dashed lane line of the westbound carriageway: dashes 2.45 long, period ~6.0"
+  },
+  {
+   "type": "polygon",
+   "outline": [
+    [
+     65.003,
+     -35.082
+    ],
+    [
+     67.452,
+     -35.168
+    ],
+    [
+     67.457,
+     -35.018
+    ],
+    [
+     65.008,
+     -34.932
+    ]
+   ],
+   "id": "lane_far_dash_6",
+   "group": "lane_far_dash",
+   "evidence": "dash component 743",
+   "confidence": 0.85,
+   "note": "dashed lane line of the westbound carriageway: dashes 2.45 long, period ~6.0"
+  },
+  {
+   "type": "polygon",
+   "outline": [
+    [
+     70.953,
+     -35.232
+    ],
+    [
+     73.402,
+     -35.318
+    ],
+    [
+     73.407,
+     -35.168
+    ],
+    [
+     70.958,
+     -35.082
+    ]
+   ],
+   "id": "lane_far_dash_7",
+   "group": "lane_far_dash",
+   "evidence": "dash component 740",
+   "confidence": 0.85,
+   "note": "dashed lane line of the westbound carriageway: dashes 2.45 long, period ~6.0"
+  },
+  {
+   "type": "polygon",
+   "outline": [
+    [
+     77.113,
+     -35.492
+    ],
+    [
+     79.562,
+     -35.578
+    ],
+    [
+     79.567,
+     -35.428
+    ],
+    [
+     77.118,
+     -35.342
+    ]
+   ],
+   "id": "lane_far_dash_8",
+   "group": "lane_far_dash",
+   "evidence": "dash component 735",
+   "confidence": 0.85,
+   "note": "dashed lane line of the westbound carriageway: dashes 2.45 long, period ~6.0"
+  },
+  {
+   "type": "polygon",
+   "outline": [
+    [
+     83.248,
+     -35.652
+    ],
+    [
+     85.0,
+     -35.714
+    ],
+    [
+     85.0,
+     -35.864
+    ],
+    [
+     83.243,
+     -35.802
+    ]
+   ],
+   "id": "lane_far_dash_9",
+   "group": "lane_far_dash",
+   "evidence": "dash component 733",
+   "confidence": 0.85,
+   "note": "dashed lane line of the westbound carriageway: dashes 2.45 long, period ~6.0 (clipped to the extent)"
+  },
+  {
+   "type": "line",
+   "line": [
+    [
+     -0.43,
+     -28.54
+    ],
+    [
+     0.45,
+     -28.49
+    ],
+    [
+     2.45,
+     -28.35
+    ],
+    [
+     4.44,
+     -28.23
+    ],
+    [
+     6.44,
+     -28.12
+    ],
+    [
+     8.44,
+     -27.98
+    ],
+    [
+     10.43,
+     -27.85
+    ],
+    [
+     12.43,
+     -27.72
+    ],
+    [
+     14.42,
+     -27.61
+    ],
+    [
+     16.42,
+     -27.49
+    ],
+    [
+     18.42,
+     -27.37
+    ],
+    [
+     20.42,
+     -27.34
+    ],
+    [
+     22.41,
+     -27.11
+    ],
+    [
+     24.4,
+     -26.98
+    ],
+    [
+     26.4,
+     -26.85
+    ],
+    [
+     28.4,
+     -26.79
+    ],
+    [
+     29.19,
+     -26.74
+    ]
+   ],
+   "width": 0.2,
+   "id": "edge_median_nose",
+   "evidence": "components 801, 807, 811 west of a 29.3 (zoom marks_edge: line meets the median kerb at a 29.3)",
+   "confidence": 0.85,
+   "note": "edge line from the near crossing onto the median nose; ends where the grass nose kerb begins"
+  },
+  {
+   "type": "arrow",
+   "tip": [
+    10.54,
+    -38.56
+   ],
+   "direction": [
+    -1.0,
+    0.0
+   ],
+   "length": 4.84,
+   "kind": "straight_left",
+   "id": "arrow_683",
+   "evidence": "component 683: tip = extreme point, axis from the head; side extents L0.82 R0.54",
+   "confidence": 0.85
+  },
+  {
+   "type": "arrow",
+   "tip": [
+    10.26,
+    -35.06
+   ],
+   "direction": [
+    -1.0,
+    0.0
+   ],
+   "length": 4.72,
+   "kind": "straight",
+   "id": "arrow_738",
+   "evidence": "component 738: tip = extreme point, axis from the head; side extents L0.44 R0.48",
+   "confidence": 0.85
+  },
+  {
+   "type": "arrow",
+   "tip": [
+    48.46,
+    -24.34
+   ],
+   "direction": [
+    1.0,
+    0.0
+   ],
+   "length": 4.6,
+   "kind": "straight",
+   "id": "arrow_840",
+   "evidence": "component 840: tip = extreme point, axis from the head; side extents L0.36 R0.36",
+   "confidence": 0.85
+  },
+  {
+   "type": "arrow",
+   "tip": [
+    53.98,
+    -33.18
+   ],
+   "direction": [
+    -1.0,
+    0.0
+   ],
+   "length": 4.52,
+   "kind": "straight",
+   "id": "arrow_757",
+   "evidence": "component 757: tip = extreme point, axis from the head; side extents L0.4 R0.36",
+   "confidence": 0.85
+  },
+  {
+   "type": "arrow",
+   "tip": [
+    53.9,
+    -36.68
+   ],
+   "direction": [
+    -1.0,
+    0.0
+   ],
+   "length": 4.68,
+   "kind": "straight_left",
+   "id": "arrow_712",
+   "evidence": "component 712: tip = extreme point, axis from the head; side extents L1.06 R0.38",
+   "confidence": 0.85
+  },
+  {
+   "type": "arrow",
+   "tip": [
+    29.38,
+    -33.78
+   ],
+   "direction": [
+    -1.0,
+    0.0
+   ],
+   "length": 4.68,
+   "kind": "straight",
+   "id": "arrow_754",
+   "evidence": "component (754, 756): tip = extreme point, axis from the head; side extents L0.36 R0.44",
+   "confidence": 0.85
+  },
+  {
+   "type": "arrow",
+   "tip": [
+    30.26,
+    -37.26
+   ],
+   "direction": [
+    -1.0,
+    0.0
+   ],
+   "length": 3.88,
+   "kind": "straight_left",
+   "id": "arrow_703",
+   "evidence": "component (703, 713): tip = extreme point, axis from the head; side extents L1.0 R0.24",
+   "confidence": 0.85
+  },
+  {
+   "type": "arrow",
+   "tip": [
+    48.26,
+    -20.98
+   ],
+   "direction": [
+    1.0,
+    0.0
+   ],
+   "length": 4.52,
+   "kind": "straight_left",
+   "id": "arrow_883",
+   "evidence": "component (883, 886): tip = extreme point, axis from the head; side extents L0.96 R0.36",
+   "confidence": 0.85
+  },
+  {
+   "type": "polygon",
+   "outline": [
+    [
+     -9.705,
+     -66.933
+    ],
+    [
+     -10.454,
+     -63.08
+    ],
+    [
+     -10.944,
+     -63.175
+    ],
+    [
+     -10.195,
+     -67.029
+    ]
+   ],
+   "id": "zebra_n_exit_0",
+   "group": "zebra_n_exit",
+   "evidence": "ortho components, 7 rows pitch 1.014, ends fitted (v_n1); check view T02__Ilykm",
+   "confidence": 0.9,
+   "note": "north arm exit zebra: 7 bars 0.5 wide, ~3.9 long, at 101 deg; worn in the middle"
+  },
+  {
+   "type": "polygon",
+   "outline": [
+    [
+     -10.722,
+     -67.174
+    ],
+    [
+     -11.471,
+     -63.32
+    ],
+    [
+     -11.961,
+     -63.416
+    ],
+    [
+     -11.212,
+     -67.27
+    ]
+   ],
+   "id": "zebra_n_exit_1",
+   "group": "zebra_n_exit",
+   "evidence": "ortho components, 7 rows pitch 1.014, ends fitted (v_n1); check view T02__Ilykm",
+   "confidence": 0.9,
+   "note": "north arm exit zebra: 7 bars 0.5 wide, ~3.9 long, at 101 deg; worn in the middle"
+  },
+  {
+   "type": "polygon",
+   "outline": [
+    [
+     -11.711,
+     -67.409
+    ],
+    [
+     -12.46,
+     -63.554
+    ],
+    [
+     -12.951,
+     -63.65
+    ],
+    [
+     -12.202,
+     -67.504
+    ]
+   ],
+   "id": "zebra_n_exit_2",
+   "group": "zebra_n_exit",
+   "evidence": "ortho components, 7 rows pitch 1.014, ends fitted (v_n1); check view T02__Ilykm",
+   "confidence": 0.9,
+   "note": "north arm exit zebra: 7 bars 0.5 wide, ~3.9 long, at 101 deg; worn in the middle"
+  },
+  {
+   "type": "polygon",
+   "outline": [
+    [
+     -12.651,
+     -67.632
+    ],
+    [
+     -13.401,
+     -63.777
+    ],
+    [
+     -13.892,
+     -63.872
+    ],
+    [
+     -13.142,
+     -67.727
+    ]
+   ],
+   "id": "zebra_n_exit_3",
+   "group": "zebra_n_exit",
+   "evidence": "ortho components, 7 rows pitch 1.014, ends fitted (v_n1); check view T02__Ilykm",
+   "confidence": 0.9,
+   "note": "north arm exit zebra: 7 bars 0.5 wide, ~3.9 long, at 101 deg; worn in the middle"
+  },
+  {
+   "type": "polygon",
+   "outline": [
+    [
+     -13.636,
+     -67.865
+    ],
+    [
+     -14.385,
+     -64.01
+    ],
+    [
+     -14.876,
+     -64.105
+    ],
+    [
+     -14.127,
+     -67.961
+    ]
+   ],
+   "id": "zebra_n_exit_4",
+   "group": "zebra_n_exit",
+   "evidence": "ortho components, 7 rows pitch 1.014, ends fitted (v_n1); check view T02__Ilykm",
+   "confidence": 0.9,
+   "note": "north arm exit zebra: 7 bars 0.5 wide, ~3.9 long, at 101 deg; worn in the middle"
+  },
+  {
+   "type": "polygon",
+   "outline": [
+    [
+     -14.656,
+     -68.107
+    ],
+    [
+     -15.406,
+     -64.251
+    ],
+    [
+     -15.897,
+     -64.346
+    ],
+    [
+     -15.147,
+     -68.203
+    ]
+   ],
+   "id": "zebra_n_exit_5",
+   "group": "zebra_n_exit",
+   "evidence": "ortho components, 7 rows pitch 1.014, ends fitted (v_n1); check view T02__Ilykm",
+   "confidence": 0.9,
+   "note": "north arm exit zebra: 7 bars 0.5 wide, ~3.9 long, at 101 deg; worn in the middle"
+  },
+  {
+   "type": "polygon",
+   "outline": [
+    [
+     -15.529,
+     -68.314
+    ],
+    [
+     -16.279,
+     -64.457
+    ],
+    [
+     -16.77,
+     -64.553
+    ],
+    [
+     -16.02,
+     -68.41
+    ]
+   ],
+   "id": "zebra_n_exit_6",
+   "group": "zebra_n_exit",
+   "evidence": "ortho components, 7 rows pitch 1.014, ends fitted (v_n1); check view T02__Ilykm",
+   "confidence": 0.9,
+   "note": "north arm exit zebra: 7 bars 0.5 wide, ~3.9 long, at 101 deg; worn in the middle"
+  },
+  {
+   "type": "polygon",
+   "outline": [
+    [
+     -7.609,
+     -66.532
+    ],
+    [
+     -7.491,
+     -62.583
+    ],
+    [
+     -7.991,
+     -62.568
+    ],
+    [
+     -8.109,
+     -66.517
+    ]
+   ],
+   "id": "zebra_n_cycle_0",
+   "group": "zebra_n_cycle",
+   "evidence": "zoom marks_cyclezeb (1.6 cm/px): bars at a -7.82, -6.94, -6.06, b -66.5..-62.6; check view T02__Ilykm shows 3 bars parallel to the cycle path",
+   "confidence": 0.75,
+   "note": "zebra over the cycle path east of the north arm: 3 bars ALONG the path (the model had them across it); first bar touches the edge line"
+  },
+  {
+   "type": "polygon",
+   "outline": [
+    [
+     -6.709,
+     -66.532
+    ],
+    [
+     -6.591,
+     -62.583
+    ],
+    [
+     -7.091,
+     -62.568
+    ],
+    [
+     -7.209,
+     -66.517
+    ]
+   ],
+   "id": "zebra_n_cycle_1",
+   "group": "zebra_n_cycle",
+   "evidence": "zoom marks_cyclezeb (1.6 cm/px): bars at a -7.82, -6.94, -6.06, b -66.5..-62.6; check view T02__Ilykm shows 3 bars parallel to the cycle path",
+   "confidence": 0.9,
+   "note": "zebra over the cycle path east of the north arm: 3 bars ALONG the path (the model had them across it); first bar touches the edge line"
+  },
+  {
+   "type": "polygon",
+   "outline": [
+    [
+     -5.839,
+     -66.532
+    ],
+    [
+     -5.721,
+     -62.583
+    ],
+    [
+     -6.221,
+     -62.568
+    ],
+    [
+     -6.339,
+     -66.517
+    ]
+   ],
+   "id": "zebra_n_cycle_2",
+   "group": "zebra_n_cycle",
+   "evidence": "zoom marks_cyclezeb (1.6 cm/px): bars at a -7.82, -6.94, -6.06, b -66.5..-62.6; check view T02__Ilykm shows 3 bars parallel to the cycle path",
+   "confidence": 0.9,
+   "note": "zebra over the cycle path east of the north arm: 3 bars ALONG the path (the model had them across it); first bar touches the edge line"
+  },
+  {
+   "type": "line",
+   "line": [
+    [
+     -8.0,
+     -70.0
+    ],
+    [
+     -8.02,
+     -68.87
+    ],
+    [
+     -8.1,
+     -67.37
+    ],
+    [
+     -8.14,
+     -65.87
+    ],
+    [
+     -8.18,
+     -64.37
+    ],
+    [
+     -8.15,
+     -62.87
+    ],
+    [
+     -8.18,
+     -61.9
+    ]
+   ],
+   "width": 0.15,
+   "id": "cycle_n_edge",
+   "evidence": "component 11 (a < -7.95), zoom marks_cyclezeb; check view T02__Ilykm shows a solid line on the road side of the cycle path",
+   "confidence": 0.8,
+   "note": "solid edge line between the north arm and the cycle path, ending at the grass island nose"
+  },
+  {
+   "type": "polygon",
+   "outline": [
+    [
+     -19.684,
+     -69.2
+    ],
+    [
+     -22.598,
+     -66.482
+    ],
+    [
+     -22.939,
+     -66.848
+    ],
+    [
+     -20.025,
+     -69.566
+    ]
+   ],
+   "id": "zebra_n_entry_0",
+   "group": "zebra_n_entry",
+   "evidence": "ortho components, rows pitch 1.008 (v_n1); only the southern 2-3 bars are inside b > -70",
+   "confidence": 0.75,
+   "note": "north arm entry zebra at 137 deg"
+  },
+  {
+   "type": "polygon",
+   "outline": [
+    [
+     -20.554,
+     -70.0
+    ],
+    [
+     -21.037,
+     -70.0
+    ],
+    [
+     -23.652,
+     -67.561
+    ],
+    [
+     -23.311,
+     -67.195
+    ],
+    [
+     -20.438,
+     -69.875
+    ]
+   ],
+   "id": "zebra_n_entry_1",
+   "group": "zebra_n_entry",
+   "evidence": "ortho components, rows pitch 1.008 (v_n1); only the southern 2-3 bars are inside b > -70",
+   "confidence": 0.75,
+   "note": "north arm entry zebra at 137 deg (clipped to the extent)"
+  },
+  {
+   "type": "polygon",
+   "outline": [
+    [
+     -24.367,
+     -68.275
+    ],
+    [
+     -24.026,
+     -67.909
+    ],
+    [
+     -21.784,
+     -70.0
+    ],
+    [
+     -22.517,
+     -70.0
+    ]
+   ],
+   "id": "zebra_n_entry_2",
+   "group": "zebra_n_entry",
+   "evidence": "ortho components, rows pitch 1.008 (v_n1); only the southern 2-3 bars are inside b > -70",
+   "confidence": 0.75,
+   "note": "north arm entry zebra at 137 deg (clipped to the extent)"
+  },
+  {
+   "type": "polygon",
+   "outline": [
+    [
+     -25.087,
+     -68.994
+    ],
+    [
+     -24.746,
+     -68.629
+    ],
+    [
+     -23.275,
+     -70.0
+    ],
+    [
+     -24.008,
+     -70.0
+    ]
+   ],
+   "id": "zebra_n_entry_3",
+   "group": "zebra_n_entry",
+   "evidence": "ortho components, rows pitch 1.008 (v_n1); only the southern 2-3 bars are inside b > -70",
+   "confidence": 0.75,
+   "note": "north arm entry zebra at 137 deg (clipped to the extent)"
+  },
+  {
+   "type": "polygon",
+   "outline": [
+    [
+     -25.783,
+     -69.691
+    ],
+    [
+     -25.442,
+     -69.325
+    ],
+    [
+     -24.718,
+     -70.0
+    ],
+    [
+     -25.452,
+     -70.0
+    ]
+   ],
+   "id": "zebra_n_entry_4",
+   "group": "zebra_n_entry",
+   "evidence": "ortho components, rows pitch 1.008 (v_n1); only the southern 2-3 bars are inside b > -70",
+   "confidence": 0.75,
+   "note": "north arm entry zebra at 137 deg (clipped to the extent)"
+  },
+  {
+   "type": "line",
+   "line": [
+    [
+     -22.9,
+     -66.2
+    ],
+    [
+     -23.74,
+     -65.41
+    ],
+    [
+     -24.5,
+     -64.7
+    ],
+    [
+     -23.93,
+     -64.22
+    ],
+    [
+     -23.01,
+     -63.82
+    ],
+    [
+     -22.11,
+     -63.38
+    ],
+    [
+     -21.21,
+     -62.95
+    ],
+    [
+     -20.29,
+     -62.54
+    ],
+    [
+     -19.3,
+     -62.2
+    ],
+    [
+     -18.4,
+     -61.7
+    ],
+    [
+     -17.6,
+     -61.45
+    ],
+    [
+     -17.05,
+     -60.95
+    ],
+    [
+     -16.75,
+     -62.0
+    ],
+    [
+     -16.65,
+     -63.06
+    ],
+    [
+     -16.6,
+     -63.99
+    ]
+   ],
+   "width": 0.15,
+   "id": "n_splitter_outline",
+   "evidence": "components 138 (V), 203, 217, 184 (polyline of their pixels, v_n1)",
+   "confidence": 0.75,
+   "note": "painted outline round the south part of the north arm splitter: a V at a -24.5 and the line along the exit; the model missed the upper arm of the V"
+  },
+  {
+   "type": "polygon",
+   "outline": [
+    [
+     -58.632,
+     -69.467
+    ],
+    [
+     -58.515,
+     -69.953
+    ],
+    [
+     -58.711,
+     -70.0
+    ],
+    [
+     -60.852,
+     -70.0
+    ]
+   ],
+   "id": "zebra_nw_1",
+   "group": "zebra_nw",
+   "evidence": "ortho components, rows pitch 0.996, zoom marks_nwzeb",
+   "confidence": 0.85,
+   "note": "north-west road zebra: bars ~2.4 long (not 3.9) at +13.5 deg (not -8); last bar short at the island corner (clipped to the extent)"
+  },
+  {
+   "type": "polygon",
+   "outline": [
+    [
+     -61.028,
+     -69.527
+    ],
+    [
+     -58.752,
+     -68.981
+    ],
+    [
+     -58.869,
+     -68.495
+    ],
+    [
+     -61.145,
+     -69.041
+    ]
+   ],
+   "id": "zebra_nw_2",
+   "group": "zebra_nw",
+   "evidence": "ortho components, rows pitch 0.996, zoom marks_nwzeb",
+   "confidence": 0.85,
+   "note": "north-west road zebra: bars ~2.4 long (not 3.9) at +13.5 deg (not -8); last bar short at the island corner"
+  },
+  {
+   "type": "polygon",
+   "outline": [
+    [
+     -61.239,
+     -68.538
+    ],
+    [
+     -58.992,
+     -67.998
+    ],
+    [
+     -59.108,
+     -67.512
+    ],
+    [
+     -61.356,
+     -68.052
+    ]
+   ],
+   "id": "zebra_nw_3",
+   "group": "zebra_nw",
+   "evidence": "ortho components, rows pitch 0.996, zoom marks_nwzeb",
+   "confidence": 0.85,
+   "note": "north-west road zebra: bars ~2.4 long (not 3.9) at +13.5 deg (not -8); last bar short at the island corner"
+  },
+  {
+   "type": "polygon",
+   "outline": [
+    [
+     -61.447,
+     -67.567
+    ],
+    [
+     -59.227,
+     -67.034
+    ],
+    [
+     -59.343,
+     -66.548
+    ],
+    [
+     -61.563,
+     -67.081
+    ]
+   ],
+   "id": "zebra_nw_4",
+   "group": "zebra_nw",
+   "evidence": "ortho components, rows pitch 0.996, zoom marks_nwzeb",
+   "confidence": 0.85,
+   "note": "north-west road zebra: bars ~2.4 long (not 3.9) at +13.5 deg (not -8); last bar short at the island corner"
+  },
+  {
+   "type": "polygon",
+   "outline": [
+    [
+     -61.656,
+     -66.587
+    ],
+    [
+     -59.464,
+     -66.06
+    ],
+    [
+     -59.581,
+     -65.574
+    ],
+    [
+     -61.773,
+     -66.1
+    ]
+   ],
+   "id": "zebra_nw_5",
+   "group": "zebra_nw",
+   "evidence": "ortho components, rows pitch 0.996, zoom marks_nwzeb",
+   "confidence": 0.85,
+   "note": "north-west road zebra: bars ~2.4 long (not 3.9) at +13.5 deg (not -8); last bar short at the island corner"
+  },
+  {
+   "type": "polygon",
+   "outline": [
+    [
+     -61.861,
+     -65.626
+    ],
+    [
+     -59.696,
+     -65.107
+    ],
+    [
+     -59.813,
+     -64.62
+    ],
+    [
+     -61.978,
+     -65.14
+    ]
+   ],
+   "id": "zebra_nw_6",
+   "group": "zebra_nw",
+   "evidence": "ortho components, rows pitch 0.996, zoom marks_nwzeb",
+   "confidence": 0.85,
+   "note": "north-west road zebra: bars ~2.4 long (not 3.9) at +13.5 deg (not -8); last bar short at the island corner"
+  },
+  {
+   "type": "polygon",
+   "outline": [
+    [
+     -60.055,
+     -63.63
+    ],
+    [
+     -59.938,
+     -64.116
+    ],
+    [
+     -62.0,
+     -64.611
+    ],
+    [
+     -62.0,
+     -64.097
+    ]
+   ],
+   "id": "zebra_nw_7",
+   "group": "zebra_nw",
+   "evidence": "ortho components, rows pitch 0.996, zoom marks_nwzeb",
+   "confidence": 0.85,
+   "note": "north-west road zebra: bars ~2.4 long (not 3.9) at +13.5 deg (not -8); last bar short at the island corner (clipped to the extent)"
+  },
+  {
+   "type": "polygon",
+   "outline": [
+    [
+     -60.291,
+     -62.662
+    ],
+    [
+     -60.174,
+     -63.148
+    ],
+    [
+     -62.0,
+     -63.587
+    ],
+    [
+     -62.0,
+     -63.072
+    ]
+   ],
+   "id": "zebra_nw_8",
+   "group": "zebra_nw",
+   "evidence": "ortho components, rows pitch 0.996, zoom marks_nwzeb",
+   "confidence": 0.85,
+   "note": "north-west road zebra: bars ~2.4 long (not 3.9) at +13.5 deg (not -8); last bar short at the island corner (clipped to the extent)"
+  },
+  {
+   "type": "polygon",
+   "outline": [
+    [
+     -61.907,
+     -62.049
+    ],
+    [
+     -61.791,
+     -62.535
+    ],
+    [
+     -62.0,
+     -62.585
+    ],
+    [
+     -62.0,
+     -62.071
+    ]
+   ],
+   "id": "zebra_nw_9",
+   "group": "zebra_nw",
+   "evidence": "ortho components, rows pitch 0.996, zoom marks_nwzeb",
+   "confidence": 0.85,
+   "note": "north-west road zebra: bars ~2.4 long (not 3.9) at +13.5 deg (not -8); last bar short at the island corner (clipped to the extent)"
+  },
+  {
+   "type": "polygon",
+   "outline": [
+    [
+     -60.9,
+     -55.37
+    ],
+    [
+     -60.9,
+     -55.87
+    ],
+    [
+     -62.0,
+     -55.87
+    ],
+    [
+     -62.0,
+     -55.37
+    ]
+   ],
+   "id": "zebra_w_0",
+   "group": "zebra_w",
+   "evidence": "component 313: east end and row measured (raster ends at a -64); length 4.0 as the model (INFERRED west of a -64)",
+   "confidence": 0.8,
+   "note": "west arm zebra, 10 bars pitch ~1.0; inside the extent only a > -62 (clipped to the extent)"
+  },
+  {
+   "type": "polygon",
+   "outline": [
+    [
+     -60.94,
+     -54.25
+    ],
+    [
+     -60.94,
+     -54.75
+    ],
+    [
+     -62.0,
+     -54.75
+    ],
+    [
+     -62.0,
+     -54.25
+    ]
+   ],
+   "id": "zebra_w_1",
+   "group": "zebra_w",
+   "evidence": "component 340: east end and row measured (raster ends at a -64); length 4.0 as the model (INFERRED west of a -64)",
+   "confidence": 0.8,
+   "note": "west arm zebra, 10 bars pitch ~1.0; inside the extent only a > -62 (clipped to the extent)"
+  },
+  {
+   "type": "polygon",
+   "outline": [
+    [
+     -61.02,
+     -53.25
+    ],
+    [
+     -61.02,
+     -53.75
+    ],
+    [
+     -62.0,
+     -53.75
+    ],
+    [
+     -62.0,
+     -53.25
+    ]
+   ],
+   "id": "zebra_w_2",
+   "group": "zebra_w",
+   "evidence": "component 403: east end and row measured (raster ends at a -64); length 4.0 as the model (INFERRED west of a -64)",
+   "confidence": 0.8,
+   "note": "west arm zebra, 10 bars pitch ~1.0; inside the extent only a > -62 (clipped to the extent)"
+  },
+  {
+   "type": "polygon",
+   "outline": [
+    [
+     -61.1,
+     -52.29
+    ],
+    [
+     -61.1,
+     -52.79
+    ],
+    [
+     -62.0,
+     -52.79
+    ],
+    [
+     -62.0,
+     -52.29
+    ]
+   ],
+   "id": "zebra_w_3",
+   "group": "zebra_w",
+   "evidence": "component 466: east end and row measured (raster ends at a -64); length 4.0 as the model (INFERRED west of a -64)",
+   "confidence": 0.8,
+   "note": "west arm zebra, 10 bars pitch ~1.0; inside the extent only a > -62 (clipped to the extent)"
+  },
+  {
+   "type": "polygon",
+   "outline": [
+    [
+     -61.14,
+     -51.33
+    ],
+    [
+     -61.14,
+     -51.83
+    ],
+    [
+     -62.0,
+     -51.83
+    ],
+    [
+     -62.0,
+     -51.33
+    ]
+   ],
+   "id": "zebra_w_4",
+   "group": "zebra_w",
+   "evidence": "component 496: east end and row measured (raster ends at a -64); length 4.0 as the model (INFERRED west of a -64)",
+   "confidence": 0.8,
+   "note": "west arm zebra, 10 bars pitch ~1.0; inside the extent only a > -62 (clipped to the extent)"
+  },
+  {
+   "type": "polygon",
+   "outline": [
+    [
+     -61.22,
+     -50.25
+    ],
+    [
+     -61.22,
+     -50.75
+    ],
+    [
+     -62.0,
+     -50.75
+    ],
+    [
+     -62.0,
+     -50.25
+    ]
+   ],
+   "id": "zebra_w_5",
+   "group": "zebra_w",
+   "evidence": "component 529: east end and row measured (raster ends at a -64); length 4.0 as the model (INFERRED west of a -64)",
+   "confidence": 0.8,
+   "note": "west arm zebra, 10 bars pitch ~1.0; inside the extent only a > -62 (clipped to the extent)"
+  },
+  {
+   "type": "polygon",
+   "outline": [
+    [
+     -61.34,
+     -49.33
+    ],
+    [
+     -61.34,
+     -49.83
+    ],
+    [
+     -62.0,
+     -49.83
+    ],
+    [
+     -62.0,
+     -49.33
+    ]
+   ],
+   "id": "zebra_w_6",
+   "group": "zebra_w",
+   "evidence": "component 547: east end and row measured (raster ends at a -64); length 4.0 as the model (INFERRED west of a -64)",
+   "confidence": 0.8,
+   "note": "west arm zebra, 10 bars pitch ~1.0; inside the extent only a > -62 (clipped to the extent)"
+  },
+  {
+   "type": "polygon",
+   "outline": [
+    [
+     -61.42,
+     -48.25
+    ],
+    [
+     -61.42,
+     -48.75
+    ],
+    [
+     -62.0,
+     -48.75
+    ],
+    [
+     -62.0,
+     -48.25
+    ]
+   ],
+   "id": "zebra_w_7",
+   "group": "zebra_w",
+   "evidence": "component 561: east end and row measured (raster ends at a -64); length 4.0 as the model (INFERRED west of a -64)",
+   "confidence": 0.8,
+   "note": "west arm zebra, 10 bars pitch ~1.0; inside the extent only a > -62 (clipped to the extent)"
+  },
+  {
+   "type": "polygon",
+   "outline": [
+    [
+     -61.42,
+     -47.25
+    ],
+    [
+     -61.42,
+     -47.75
+    ],
+    [
+     -62.0,
+     -47.75
+    ],
+    [
+     -62.0,
+     -47.25
+    ]
+   ],
+   "id": "zebra_w_8",
+   "group": "zebra_w",
+   "evidence": "component 571: east end and row measured (raster ends at a -64); length 4.0 as the model (INFERRED west of a -64)",
+   "confidence": 0.8,
+   "note": "west arm zebra, 10 bars pitch ~1.0; inside the extent only a > -62 (clipped to the extent)"
+  },
+  {
+   "type": "polygon",
+   "outline": [
+    [
+     -61.54,
+     -46.41
+    ],
+    [
+     -61.54,
+     -46.91
+    ],
+    [
+     -62.0,
+     -46.91
+    ],
+    [
+     -62.0,
+     -46.41
+    ]
+   ],
+   "id": "zebra_w_9",
+   "group": "zebra_w",
+   "evidence": "component 577: east end and row measured (raster ends at a -64); length 4.0 as the model (INFERRED west of a -64)",
+   "confidence": 0.8,
+   "note": "west arm zebra, 10 bars pitch ~1.0; inside the extent only a > -62 (clipped to the extent)"
+  },
+  {
+   "type": "line",
+   "line": [
+    [
+     -61.4,
+     -46.8
+    ],
+    [
+     -57.28,
+     -47.13
+    ],
+    [
+     -59.89,
+     -35.21
+    ],
+    [
+     -62.0,
+     -37.077
+    ]
+   ],
+   "width": 0.25,
+   "id": "w_island_outline",
+   "evidence": "line fits to components 574, 640, 697 (zoom marks_wisland); corners are the centre-line intersections",
+   "confidence": 0.85,
+   "note": "painted outline of the west splitter island (continues west of the extent); top edge continues the last zebra bar"
+  },
+  {
+   "type": "line",
+   "line": [
+    [
+     -56.32,
+     -52.75
+    ],
+    [
+     -56.69,
+     -52.63
+    ],
+    [
+     -57.62,
+     -52.28
+    ],
+    [
+     -58.57,
+     -51.95
+    ],
+    [
+     -59.53,
+     -51.67
+    ],
+    [
+     -60.5,
+     -51.42
+    ],
+    [
+     -60.67,
+     -51.35
+    ]
+   ],
+   "width": 0.15,
+   "id": "nw_lane_solid",
+   "evidence": "component 467",
+   "confidence": 0.8,
+   "note": "solid line before the west/north-west zebra, continuing the dashed ring line"
+  },
+  {
+   "type": "polygon",
+   "outline": [
+    [
+     -35.403,
+     -61.306
+    ],
+    [
+     -34.403,
+     -61.344
+    ],
+    [
+     -34.397,
+     -61.194
+    ],
+    [
+     -35.397,
+     -61.156
+    ]
+   ],
+   "id": "ring_dash_227",
+   "group": "ring_dash",
+   "evidence": "dash component 227 (centre measured; dash 1.0 x 0.15, along the ring tangent)",
+   "confidence": 0.85,
+   "note": "dashed edge of the circulating carriageway: dashes 1.0, period ~2.0, circle r 24.97; spirals out to r 26-27 into the arms"
+  },
+  {
+   "type": "polygon",
+   "outline": [
+    [
+     -33.236,
+     -61.309
+    ],
+    [
+     -32.237,
+     -61.261
+    ],
+    [
+     -32.244,
+     -61.111
+    ],
+    [
+     -33.243,
+     -61.159
+    ]
+   ],
+   "id": "ring_dash_229",
+   "group": "ring_dash",
+   "evidence": "dash component 229 (centre measured; dash 1.0 x 0.15, along the ring tangent)",
+   "confidence": 0.85,
+   "note": "dashed edge of the circulating carriageway: dashes 1.0, period ~2.0, circle r 24.97; spirals out to r 26-27 into the arms"
+  },
+  {
+   "type": "polygon",
+   "outline": [
+    [
+     -37.455,
+     -61.144
+    ],
+    [
+     -36.463,
+     -61.265
+    ],
+    [
+     -36.445,
+     -61.116
+    ],
+    [
+     -37.437,
+     -60.995
+    ]
+   ],
+   "id": "ring_dash_230",
+   "group": "ring_dash",
+   "evidence": "dash component 230 (centre measured; dash 1.0 x 0.15, along the ring tangent)",
+   "confidence": 0.85,
+   "note": "dashed edge of the circulating carriageway: dashes 1.0, period ~2.0, circle r 24.97; spirals out to r 26-27 into the arms"
+  },
+  {
+   "type": "polygon",
+   "outline": [
+    [
+     -31.397,
+     -61.205
+    ],
+    [
+     -30.405,
+     -61.084
+    ],
+    [
+     -30.423,
+     -60.935
+    ],
+    [
+     -31.415,
+     -61.056
+    ]
+   ],
+   "id": "ring_dash_231",
+   "group": "ring_dash",
+   "evidence": "dash component 231 (centre measured; dash 1.0 x 0.15, along the ring tangent)",
+   "confidence": 0.85,
+   "note": "dashed edge of the circulating carriageway: dashes 1.0, period ~2.0, circle r 24.97; spirals out to r 26-27 into the arms"
+  },
+  {
+   "type": "polygon",
+   "outline": [
+    [
+     -29.173,
+     -60.938
+    ],
+    [
+     -28.195,
+     -60.729
+    ],
+    [
+     -28.227,
+     -60.582
+    ],
+    [
+     -29.205,
+     -60.791
+    ]
+   ],
+   "id": "ring_dash_238",
+   "group": "ring_dash",
+   "evidence": "dash component 238 (centre measured; dash 1.0 x 0.15, along the ring tangent)",
+   "confidence": 0.85,
+   "note": "dashed edge of the circulating carriageway: dashes 1.0, period ~2.0, circle r 24.97; spirals out to r 26-27 into the arms"
+  },
+  {
+   "type": "polygon",
+   "outline": [
+    [
+     -42.009,
+     -60.312
+    ],
+    [
+     -41.056,
+     -60.612
+    ],
+    [
+     -41.011,
+     -60.468
+    ],
+    [
+     -41.964,
+     -60.168
+    ]
+   ],
+   "id": "ring_dash_246",
+   "group": "ring_dash",
+   "evidence": "dash component 246 (centre measured; dash 1.0 x 0.15, along the ring tangent)",
+   "confidence": 0.85,
+   "note": "dashed edge of the circulating carriageway: dashes 1.0, period ~2.0, circle r 24.97; spirals out to r 26-27 into the arms"
+  },
+  {
+   "type": "polygon",
+   "outline": [
+    [
+     -27.116,
+     -60.457
+    ],
+    [
+     -26.16,
+     -60.166
+    ],
+    [
+     -26.204,
+     -60.023
+    ],
+    [
+     -27.16,
+     -60.314
+    ]
+   ],
+   "id": "ring_dash_247",
+   "group": "ring_dash",
+   "evidence": "dash component 247 (centre measured; dash 1.0 x 0.15, along the ring tangent)",
+   "confidence": 0.85,
+   "note": "dashed edge of the circulating carriageway: dashes 1.0, period ~2.0, circle r 24.97; spirals out to r 26-27 into the arms"
+  },
+  {
+   "type": "polygon",
+   "outline": [
+    [
+     -43.792,
+     -59.574
+    ],
+    [
+     -42.864,
+     -59.946
+    ],
+    [
+     -42.808,
+     -59.806
+    ],
+    [
+     -43.736,
+     -59.434
+    ]
+   ],
+   "id": "ring_dash_257",
+   "group": "ring_dash",
+   "evidence": "dash component 257 (centre measured; dash 1.0 x 0.15, along the ring tangent)",
+   "confidence": 0.85,
+   "note": "dashed edge of the circulating carriageway: dashes 1.0, period ~2.0, circle r 24.97; spirals out to r 26-27 into the arms"
+  },
+  {
+   "type": "polygon",
+   "outline": [
+    [
+     -45.67,
+     -58.482
+    ],
+    [
+     -44.777,
+     -58.932
+    ],
+    [
+     -44.71,
+     -58.798
+    ],
+    [
+     -45.603,
+     -58.348
+    ]
+   ],
+   "id": "ring_dash_269",
+   "group": "ring_dash",
+   "evidence": "dash component 269 (centre measured; dash 1.0 x 0.15, along the ring tangent)",
+   "confidence": 0.85,
+   "note": "dashed edge of the circulating carriageway: dashes 1.0, period ~2.0, circle r 24.97; spirals out to r 26-27 into the arms"
+  },
+  {
+   "type": "polygon",
+   "outline": [
+    [
+     -47.654,
+     -57.369
+    ],
+    [
+     -46.805,
+     -57.898
+    ],
+    [
+     -46.726,
+     -57.771
+    ],
+    [
+     -47.575,
+     -57.242
+    ]
+   ],
+   "id": "ring_dash_282",
+   "group": "ring_dash",
+   "evidence": "dash component 282 (centre measured; dash 1.0 x 0.15, along the ring tangent)",
+   "confidence": 0.85,
+   "note": "dashed edge of the circulating carriageway: dashes 1.0, period ~2.0, circle r 24.97; spirals out to r 26-27 into the arms"
+  },
+  {
+   "type": "polygon",
+   "outline": [
+    [
+     -20.881,
+     -57.752
+    ],
+    [
+     -20.038,
+     -57.215
+    ],
+    [
+     -20.119,
+     -57.088
+    ],
+    [
+     -20.962,
+     -57.625
+    ]
+   ],
+   "id": "ring_dash_285",
+   "group": "ring_dash",
+   "evidence": "dash component 285 (centre measured; dash 1.0 x 0.15, along the ring tangent)",
+   "confidence": 0.85,
+   "note": "dashed edge of the circulating carriageway: dashes 1.0, period ~2.0, circle r 24.97; spirals out to r 26-27 into the arms"
+  },
+  {
+   "type": "polygon",
+   "outline": [
+    [
+     -49.248,
+     -56.375
+    ],
+    [
+     -48.441,
+     -56.966
+    ],
+    [
+     -48.352,
+     -56.845
+    ],
+    [
+     -49.159,
+     -56.254
+    ]
+   ],
+   "id": "ring_dash_299",
+   "group": "ring_dash",
+   "evidence": "dash component 299 (centre measured; dash 1.0 x 0.15, along the ring tangent)",
+   "confidence": 0.85,
+   "note": "dashed edge of the circulating carriageway: dashes 1.0, period ~2.0, circle r 24.97; spirals out to r 26-27 into the arms"
+  },
+  {
+   "type": "polygon",
+   "outline": [
+    [
+     -19.295,
+     -56.68
+    ],
+    [
+     -18.495,
+     -56.08
+    ],
+    [
+     -18.585,
+     -55.96
+    ],
+    [
+     -19.385,
+     -56.56
+    ]
+   ],
+   "id": "ring_dash_305",
+   "group": "ring_dash",
+   "evidence": "dash component 305 (centre measured; dash 1.0 x 0.15, along the ring tangent)",
+   "confidence": 0.85,
+   "note": "dashed edge of the circulating carriageway: dashes 1.0, period ~2.0, circle r 24.97; spirals out to r 26-27 into the arms"
+  },
+  {
+   "type": "polygon",
+   "outline": [
+    [
+     -50.612,
+     -55.588
+    ],
+    [
+     -49.844,
+     -56.227
+    ],
+    [
+     -49.748,
+     -56.112
+    ],
+    [
+     -50.516,
+     -55.473
+    ]
+   ],
+   "id": "ring_dash_314",
+   "group": "ring_dash",
+   "evidence": "dash component 314 (centre measured; dash 1.0 x 0.15, along the ring tangent)",
+   "confidence": 0.85,
+   "note": "dashed edge of the circulating carriageway: dashes 1.0, period ~2.0, circle r 24.97; spirals out to r 26-27 into the arms"
+  },
+  {
+   "type": "polygon",
+   "outline": [
+    [
+     -17.796,
+     -55.486
+    ],
+    [
+     -17.045,
+     -54.827
+    ],
+    [
+     -17.144,
+     -54.714
+    ],
+    [
+     -17.895,
+     -55.373
+    ]
+   ],
+   "id": "ring_dash_322",
+   "group": "ring_dash",
+   "evidence": "dash component 322 (centre measured; dash 1.0 x 0.15, along the ring tangent)",
+   "confidence": 0.85,
+   "note": "dashed edge of the circulating carriageway: dashes 1.0, period ~2.0, circle r 24.97; spirals out to r 26-27 into the arms"
+  },
+  {
+   "type": "polygon",
+   "outline": [
+    [
+     -52.193,
+     -54.709
+    ],
+    [
+     -51.47,
+     -55.4
+    ],
+    [
+     -51.367,
+     -55.291
+    ],
+    [
+     -52.09,
+     -54.6
+    ]
+   ],
+   "id": "ring_dash_324",
+   "group": "ring_dash",
+   "evidence": "dash component 324 (centre measured; dash 1.0 x 0.15, along the ring tangent)",
+   "confidence": 0.85,
+   "note": "dashed edge of the circulating carriageway: dashes 1.0, period ~2.0, circle r 24.97; spirals out to r 26-27 into the arms"
+  },
+  {
+   "type": "polygon",
+   "outline": [
+    [
+     -53.803,
+     -53.812
+    ],
+    [
+     -53.128,
+     -54.55
+    ],
+    [
+     -53.017,
+     -54.448
+    ],
+    [
+     -53.692,
+     -53.71
+    ]
+   ],
+   "id": "ring_dash_359",
+   "group": "ring_dash",
+   "evidence": "dash component 359 (centre measured; dash 1.0 x 0.15, along the ring tangent)",
+   "confidence": 0.85,
+   "note": "dashed edge of the circulating carriageway: dashes 1.0, period ~2.0, circle r 24.97; spirals out to r 26-27 into the arms"
+  },
+  {
+   "type": "polygon",
+   "outline": [
+    [
+     -16.038,
+     -53.836
+    ],
+    [
+     -15.353,
+     -53.107
+    ],
+    [
+     -15.462,
+     -53.004
+    ],
+    [
+     -16.147,
+     -53.733
+    ]
+   ],
+   "id": "ring_dash_405",
+   "group": "ring_dash",
+   "evidence": "dash component 405 (centre measured; dash 1.0 x 0.15, along the ring tangent)",
+   "confidence": 0.85,
+   "note": "dashed edge of the circulating carriageway: dashes 1.0, period ~2.0, circle r 24.97; spirals out to r 26-27 into the arms"
+  },
+  {
+   "type": "polygon",
+   "outline": [
+    [
+     -14.837,
+     -52.515
+    ],
+    [
+     -14.206,
+     -51.74
+    ],
+    [
+     -14.323,
+     -51.645
+    ],
+    [
+     -14.954,
+     -52.42
+    ]
+   ],
+   "id": "ring_dash_476",
+   "group": "ring_dash",
+   "evidence": "dash component 476 (centre measured; dash 1.0 x 0.15, along the ring tangent)",
+   "confidence": 0.85,
+   "note": "dashed edge of the circulating carriageway: dashes 1.0, period ~2.0, circle r 24.97; spirals out to r 26-27 into the arms"
+  },
+  {
+   "type": "polygon",
+   "outline": [
+    [
+     -13.656,
+     -51.152
+    ],
+    [
+     -13.082,
+     -50.334
+    ],
+    [
+     -13.204,
+     -50.248
+    ],
+    [
+     -13.778,
+     -51.066
+    ]
+   ],
+   "id": "ring_dash_518",
+   "group": "ring_dash",
+   "evidence": "dash component 518 (centre measured; dash 1.0 x 0.15, along the ring tangent)",
+   "confidence": 0.85,
+   "note": "dashed edge of the circulating carriageway: dashes 1.0, period ~2.0, circle r 24.97; spirals out to r 26-27 into the arms"
+  },
+  {
+   "type": "polygon",
+   "outline": [
+    [
+     -12.38,
+     -49.629
+    ],
+    [
+     -11.871,
+     -48.768
+    ],
+    [
+     -12.0,
+     -48.691
+    ],
+    [
+     -12.509,
+     -49.552
+    ]
+   ],
+   "id": "ring_dash_555",
+   "group": "ring_dash",
+   "evidence": "dash component 555 (centre measured; dash 1.0 x 0.15, along the ring tangent)",
+   "confidence": 0.85,
+   "note": "dashed edge of the circulating carriageway: dashes 1.0, period ~2.0, circle r 24.97; spirals out to r 26-27 into the arms"
+  },
+  {
+   "type": "polygon",
+   "outline": [
+    [
+     -11.236,
+     -48.211
+    ],
+    [
+     -10.79,
+     -47.316
+    ],
+    [
+     -10.924,
+     -47.249
+    ],
+    [
+     -11.37,
+     -48.144
+    ]
+   ],
+   "id": "ring_dash_569",
+   "group": "ring_dash",
+   "evidence": "dash component 569 (centre measured; dash 1.0 x 0.15, along the ring tangent)",
+   "confidence": 0.85,
+   "note": "dashed edge of the circulating carriageway: dashes 1.0, period ~2.0, circle r 24.97; spirals out to r 26-27 into the arms"
+  },
+  {
+   "type": "polygon",
+   "outline": [
+    [
+     -9.827,
+     -46.542
+    ],
+    [
+     -9.454,
+     -45.614
+    ],
+    [
+     -9.593,
+     -45.558
+    ],
+    [
+     -9.966,
+     -46.486
+    ]
+   ],
+   "id": "ring_dash_582",
+   "group": "ring_dash",
+   "evidence": "dash component 582 (centre measured; dash 1.0 x 0.15, along the ring tangent)",
+   "confidence": 0.85,
+   "note": "dashed edge of the circulating carriageway: dashes 1.0, period ~2.0, circle r 24.97; spirals out to r 26-27 into the arms"
+  },
+  {
+   "type": "polygon",
+   "outline": [
+    [
+     -8.656,
+     -45.218
+    ],
+    [
+     -8.342,
+     -44.269
+    ],
+    [
+     -8.484,
+     -44.222
+    ],
+    [
+     -8.798,
+     -45.171
+    ]
+   ],
+   "id": "ring_dash_603",
+   "group": "ring_dash",
+   "evidence": "dash component 603 (centre measured; dash 1.0 x 0.15, along the ring tangent)",
+   "confidence": 0.85,
+   "note": "dashed edge of the circulating carriageway: dashes 1.0, period ~2.0, circle r 24.97; spirals out to r 26-27 into the arms"
+  },
+  {
+   "type": "polygon",
+   "outline": [
+    [
+     -59.415,
+     -27.99
+    ],
+    [
+     -59.708,
+     -28.946
+    ],
+    [
+     -59.565,
+     -28.99
+    ],
+    [
+     -59.272,
+     -28.034
+    ]
+   ],
+   "id": "ring_dash_800",
+   "group": "ring_dash",
+   "evidence": "dash component 800 (centre measured; dash 1.0 x 0.15, along the ring tangent)",
+   "confidence": 0.85,
+   "note": "dashed edge of the circulating carriageway: dashes 1.0, period ~2.0, circle r 24.97; spirals out to r 26-27 into the arms"
+  },
+  {
+   "type": "polygon",
+   "outline": [
+    [
+     -58.068,
+     -26.387
+    ],
+    [
+     -58.431,
+     -27.319
+    ],
+    [
+     -58.292,
+     -27.373
+    ],
+    [
+     -57.929,
+     -26.441
+    ]
+   ],
+   "id": "ring_dash_817",
+   "group": "ring_dash",
+   "evidence": "dash component 817 (centre measured; dash 1.0 x 0.15, along the ring tangent)",
+   "confidence": 0.85,
+   "note": "dashed edge of the circulating carriageway: dashes 1.0, period ~2.0, circle r 24.97; spirals out to r 26-27 into the arms"
+  },
+  {
+   "type": "polygon",
+   "outline": [
+    [
+     -56.76,
+     -24.727
+    ],
+    [
+     -57.195,
+     -25.627
+    ],
+    [
+     -57.06,
+     -25.693
+    ],
+    [
+     -56.625,
+     -24.793
+    ]
+   ],
+   "id": "ring_dash_830",
+   "group": "ring_dash",
+   "evidence": "dash component 830 (centre measured; dash 1.0 x 0.15, along the ring tangent)",
+   "confidence": 0.85,
+   "note": "dashed edge of the circulating carriageway: dashes 1.0, period ~2.0, circle r 24.97; spirals out to r 26-27 into the arms"
+  },
+  {
+   "type": "polygon",
+   "outline": [
+    [
+     -55.583,
+     -23.13
+    ],
+    [
+     -56.087,
+     -23.994
+    ],
+    [
+     -55.957,
+     -24.07
+    ],
+    [
+     -55.453,
+     -23.206
+    ]
+   ],
+   "id": "ring_dash_847",
+   "group": "ring_dash",
+   "evidence": "dash component 847 (centre measured; dash 1.0 x 0.15, along the ring tangent)",
+   "confidence": 0.85,
+   "note": "dashed edge of the circulating carriageway: dashes 1.0, period ~2.0, circle r 24.97; spirals out to r 26-27 into the arms"
+  },
+  {
+   "type": "polygon",
+   "outline": [
+    [
+     -54.244,
+     -21.448
+    ],
+    [
+     -54.819,
+     -22.266
+    ],
+    [
+     -54.696,
+     -22.352
+    ],
+    [
+     -54.121,
+     -21.534
+    ]
+   ],
+   "id": "ring_dash_878",
+   "group": "ring_dash",
+   "evidence": "dash component 878 (centre measured; dash 1.0 x 0.15, along the ring tangent)",
+   "confidence": 0.85,
+   "note": "dashed edge of the circulating carriageway: dashes 1.0, period ~2.0, circle r 24.97; spirals out to r 26-27 into the arms"
+  },
+  {
+   "type": "polygon",
+   "outline": [
+    [
+     -52.897,
+     -19.858
+    ],
+    [
+     -53.538,
+     -20.626
+    ],
+    [
+     -53.423,
+     -20.722
+    ],
+    [
+     -52.782,
+     -19.954
+    ]
+   ],
+   "id": "ring_dash_890",
+   "group": "ring_dash",
+   "evidence": "dash component 890 (centre measured; dash 1.0 x 0.15, along the ring tangent)",
+   "confidence": 0.85,
+   "note": "dashed edge of the circulating carriageway: dashes 1.0, period ~2.0, circle r 24.97; spirals out to r 26-27 into the arms"
+  },
+  {
+   "type": "polygon",
+   "outline": [
+    [
+     -12.521,
+     -20.066
+    ],
+    [
+     -13.141,
+     -19.281
+    ],
+    [
+     -13.259,
+     -19.374
+    ],
+    [
+     -12.639,
+     -20.159
+    ]
+   ],
+   "id": "ring_dash_897",
+   "group": "ring_dash",
+   "evidence": "dash component 897 (centre measured; dash 1.0 x 0.15, along the ring tangent)",
+   "confidence": 0.85,
+   "note": "dashed edge of the circulating carriageway: dashes 1.0, period ~2.0, circle r 24.97; spirals out to r 26-27 into the arms"
+  },
+  {
+   "type": "polygon",
+   "outline": [
+    [
+     -51.453,
+     -18.391
+    ],
+    [
+     -52.154,
+     -19.104
+    ],
+    [
+     -52.047,
+     -19.209
+    ],
+    [
+     -51.346,
+     -18.496
+    ]
+   ],
+   "id": "ring_dash_931",
+   "group": "ring_dash",
+   "evidence": "dash component 931 (centre measured; dash 1.0 x 0.15, along the ring tangent)",
+   "confidence": 0.85,
+   "note": "dashed edge of the circulating carriageway: dashes 1.0, period ~2.0, circle r 24.97; spirals out to r 26-27 into the arms"
+  },
+  {
+   "type": "polygon",
+   "outline": [
+    [
+     -14.287,
+     -18.988
+    ],
+    [
+     -14.963,
+     -18.251
+    ],
+    [
+     -15.073,
+     -18.352
+    ],
+    [
+     -14.397,
+     -19.089
+    ]
+   ],
+   "id": "ring_dash_943",
+   "group": "ring_dash",
+   "evidence": "dash component 943 (centre measured; dash 1.0 x 0.15, along the ring tangent)",
+   "confidence": 0.85,
+   "note": "dashed edge of the circulating carriageway: dashes 1.0, period ~2.0, circle r 24.97; spirals out to r 26-27 into the arms"
+  },
+  {
+   "type": "polygon",
+   "outline": [
+    [
+     -50.043,
+     -17.125
+    ],
+    [
+     -50.796,
+     -17.782
+    ],
+    [
+     -50.697,
+     -17.895
+    ],
+    [
+     -49.944,
+     -17.238
+    ]
+   ],
+   "id": "ring_dash_962",
+   "group": "ring_dash",
+   "evidence": "dash component 962 (centre measured; dash 1.0 x 0.15, along the ring tangent)",
+   "confidence": 0.85,
+   "note": "dashed edge of the circulating carriageway: dashes 1.0, period ~2.0, circle r 24.97; spirals out to r 26-27 into the arms"
+  },
+  {
+   "type": "polygon",
+   "outline": [
+    [
+     -16.122,
+     -17.784
+    ],
+    [
+     -16.856,
+     -17.105
+    ],
+    [
+     -16.958,
+     -17.216
+    ],
+    [
+     -16.224,
+     -17.895
+    ]
+   ],
+   "id": "ring_dash_968",
+   "group": "ring_dash",
+   "evidence": "dash component 968 (centre measured; dash 1.0 x 0.15, along the ring tangent)",
+   "confidence": 0.85,
+   "note": "dashed edge of the circulating carriageway: dashes 1.0, period ~2.0, circle r 24.97; spirals out to r 26-27 into the arms"
+  },
+  {
+   "type": "polygon",
+   "outline": [
+    [
+     -17.603,
+     -16.744
+    ],
+    [
+     -18.383,
+     -16.119
+    ],
+    [
+     -18.477,
+     -16.236
+    ],
+    [
+     -17.697,
+     -16.861
+    ]
+   ],
+   "id": "ring_dash_1009",
+   "group": "ring_dash",
+   "evidence": "dash component 1009 (centre measured; dash 1.0 x 0.15, along the ring tangent)",
+   "confidence": 0.85,
+   "note": "dashed edge of the circulating carriageway: dashes 1.0, period ~2.0, circle r 24.97; spirals out to r 26-27 into the arms"
+  },
+  {
+   "type": "polygon",
+   "outline": [
+    [
+     -48.392,
+     -15.873
+    ],
+    [
+     -49.197,
+     -16.466
+    ],
+    [
+     -49.108,
+     -16.587
+    ],
+    [
+     -48.303,
+     -15.994
+    ]
+   ],
+   "id": "ring_dash_1015",
+   "group": "ring_dash",
+   "evidence": "dash component 1015 (centre measured; dash 1.0 x 0.15, along the ring tangent)",
+   "confidence": 0.85,
+   "note": "dashed edge of the circulating carriageway: dashes 1.0, period ~2.0, circle r 24.97; spirals out to r 26-27 into the arms"
+  },
+  {
+   "type": "polygon",
+   "outline": [
+    [
+     -19.403,
+     -15.526
+    ],
+    [
+     -20.234,
+     -14.969
+    ],
+    [
+     -20.317,
+     -15.094
+    ],
+    [
+     -19.486,
+     -15.651
+    ]
+   ],
+   "id": "ring_dash_1028",
+   "group": "ring_dash",
+   "evidence": "dash component 1028 (centre measured; dash 1.0 x 0.15, along the ring tangent)",
+   "confidence": 0.85,
+   "note": "dashed edge of the circulating carriageway: dashes 1.0, period ~2.0, circle r 24.97; spirals out to r 26-27 into the arms"
+  },
+  {
+   "type": "polygon",
+   "outline": [
+    [
+     -46.654,
+     -14.734
+    ],
+    [
+     -47.505,
+     -15.258
+    ],
+    [
+     -47.426,
+     -15.386
+    ],
+    [
+     -46.575,
+     -14.862
+    ]
+   ],
+   "id": "ring_dash_1034",
+   "group": "ring_dash",
+   "evidence": "dash component 1034 (centre measured; dash 1.0 x 0.15, along the ring tangent)",
+   "confidence": 0.85,
+   "note": "dashed edge of the circulating carriageway: dashes 1.0, period ~2.0, circle r 24.97; spirals out to r 26-27 into the arms"
+  },
+  {
+   "type": "polygon",
+   "outline": [
+    [
+     -21.117,
+     -14.499
+    ],
+    [
+     -21.989,
+     -14.01
+    ],
+    [
+     -22.063,
+     -14.141
+    ],
+    [
+     -21.191,
+     -14.63
+    ]
+   ],
+   "id": "ring_dash_1053",
+   "group": "ring_dash",
+   "evidence": "dash component 1053 (centre measured; dash 1.0 x 0.15, along the ring tangent)",
+   "confidence": 0.85,
+   "note": "dashed edge of the circulating carriageway: dashes 1.0, period ~2.0, circle r 24.97; spirals out to r 26-27 into the arms"
+  },
+  {
+   "type": "polygon",
+   "outline": [
+    [
+     -44.838,
+     -13.757
+    ],
+    [
+     -45.73,
+     -14.21
+    ],
+    [
+     -45.662,
+     -14.343
+    ],
+    [
+     -44.77,
+     -13.89
+    ]
+   ],
+   "id": "ring_dash_1060",
+   "group": "ring_dash",
+   "evidence": "dash component 1060 (centre measured; dash 1.0 x 0.15, along the ring tangent)",
+   "confidence": 0.85,
+   "note": "dashed edge of the circulating carriageway: dashes 1.0, period ~2.0, circle r 24.97; spirals out to r 26-27 into the arms"
+  },
+  {
+   "type": "polygon",
+   "outline": [
+    [
+     -22.984,
+     -13.58
+    ],
+    [
+     -23.893,
+     -13.164
+    ],
+    [
+     -23.956,
+     -13.3
+    ],
+    [
+     -23.047,
+     -13.716
+    ]
+   ],
+   "id": "ring_dash_1081",
+   "group": "ring_dash",
+   "evidence": "dash component 1081 (centre measured; dash 1.0 x 0.15, along the ring tangent)",
+   "confidence": 0.85,
+   "note": "dashed edge of the circulating carriageway: dashes 1.0, period ~2.0, circle r 24.97; spirals out to r 26-27 into the arms"
+  },
+  {
+   "type": "polygon",
+   "outline": [
+    [
+     -42.905,
+     -12.932
+    ],
+    [
+     -43.831,
+     -13.309
+    ],
+    [
+     -43.775,
+     -13.448
+    ],
+    [
+     -42.849,
+     -13.071
+    ]
+   ],
+   "id": "ring_dash_1083",
+   "group": "ring_dash",
+   "evidence": "dash component 1083 (centre measured; dash 1.0 x 0.15, along the ring tangent)",
+   "confidence": 0.85,
+   "note": "dashed edge of the circulating carriageway: dashes 1.0, period ~2.0, circle r 24.97; spirals out to r 26-27 into the arms"
+  },
+  {
+   "type": "polygon",
+   "outline": [
+    [
+     -24.795,
+     -12.862
+    ],
+    [
+     -25.734,
+     -12.517
+    ],
+    [
+     -25.785,
+     -12.658
+    ],
+    [
+     -24.846,
+     -13.003
+    ]
+   ],
+   "id": "ring_dash_1097",
+   "group": "ring_dash",
+   "evidence": "dash component 1097 (centre measured; dash 1.0 x 0.15, along the ring tangent)",
+   "confidence": 0.85,
+   "note": "dashed edge of the circulating carriageway: dashes 1.0, period ~2.0, circle r 24.97; spirals out to r 26-27 into the arms"
+  },
+  {
+   "type": "polygon",
+   "outline": [
+    [
+     -40.986,
+     -12.308
+    ],
+    [
+     -41.939,
+     -12.609
+    ],
+    [
+     -41.894,
+     -12.752
+    ],
+    [
+     -40.941,
+     -12.451
+    ]
+   ],
+   "id": "ring_dash_1107",
+   "group": "ring_dash",
+   "evidence": "dash component 1107 (centre measured; dash 1.0 x 0.15, along the ring tangent)",
+   "confidence": 0.85,
+   "note": "dashed edge of the circulating carriageway: dashes 1.0, period ~2.0, circle r 24.97; spirals out to r 26-27 into the arms"
+  },
+  {
+   "type": "polygon",
+   "outline": [
+    [
+     -38.928,
+     -11.768
+    ],
+    [
+     -39.904,
+     -11.986
+    ],
+    [
+     -39.872,
+     -12.132
+    ],
+    [
+     -38.896,
+     -11.914
+    ]
+   ],
+   "id": "ring_dash_1119",
+   "group": "ring_dash",
+   "evidence": "dash component 1119 (centre measured; dash 1.0 x 0.15, along the ring tangent)",
+   "confidence": 0.85,
+   "note": "dashed edge of the circulating carriageway: dashes 1.0, period ~2.0, circle r 24.97; spirals out to r 26-27 into the arms"
+  },
+  {
+   "type": "polygon",
+   "outline": [
+    [
+     -30.735,
+     -11.49
+    ],
+    [
+     -31.729,
+     -11.381
+    ],
+    [
+     -31.745,
+     -11.53
+    ],
+    [
+     -30.751,
+     -11.639
+    ]
+   ],
+   "id": "ring_dash_1132",
+   "group": "ring_dash",
+   "evidence": "dash component 1132 (centre measured; dash 1.0 x 0.15, along the ring tangent)",
+   "confidence": 0.85,
+   "note": "dashed edge of the circulating carriageway: dashes 1.0, period ~2.0, circle r 24.97; spirals out to r 26-27 into the arms"
+  },
+  {
+   "type": "polygon",
+   "outline": [
+    [
+     -34.885,
+     -11.306
+    ],
+    [
+     -35.883,
+     -11.364
+    ],
+    [
+     -35.875,
+     -11.514
+    ],
+    [
+     -34.877,
+     -11.456
+    ]
+   ],
+   "id": "ring_dash_1137",
+   "group": "ring_dash",
+   "evidence": "dash component 1137 (centre measured; dash 1.0 x 0.15, along the ring tangent)",
+   "confidence": 0.85,
+   "note": "dashed edge of the circulating carriageway: dashes 1.0, period ~2.0, circle r 24.97; spirals out to r 26-27 into the arms"
+  },
+  {
+   "type": "polygon",
+   "outline": [
+    [
+     -32.858,
+     -11.317
+    ],
+    [
+     -33.858,
+     -11.293
+    ],
+    [
+     -33.862,
+     -11.443
+    ],
+    [
+     -32.862,
+     -11.467
+    ]
+   ],
+   "id": "ring_dash_1138",
+   "group": "ring_dash",
+   "evidence": "dash component 1138 (centre measured; dash 1.0 x 0.15, along the ring tangent)",
+   "confidence": 0.85,
+   "note": "dashed edge of the circulating carriageway: dashes 1.0, period ~2.0, circle r 24.97; spirals out to r 26-27 into the arms"
+  },
+  {
+   "type": "polygon",
+   "outline": [
+    [
+     -60.79,
+     -29.556
+    ],
+    [
+     -61.016,
+     -30.53
+    ],
+    [
+     -60.87,
+     -30.564
+    ],
+    [
+     -60.644,
+     -29.59
+    ]
+   ],
+   "id": "ring_dash_784",
+   "group": "ring_dash",
+   "evidence": "dash component 784 (centre measured; dash 1.0 x 0.15, along the ring tangent)",
+   "confidence": 0.85,
+   "note": "dashed edge of the circulating carriageway: dashes 1.0, period ~2.0, circle r 24.97; spirals out to r 26-27 into the arms"
+  },
+  {
+   "type": "polygon",
+   "outline": [
+    [
+     -39.721,
+     -60.694
+    ],
+    [
+     -38.744,
+     -60.905
+    ],
+    [
+     -38.712,
+     -60.758
+    ],
+    [
+     -39.69,
+     -60.547
+    ]
+   ],
+   "id": "ring_dash_inf_-102.2",
+   "group": "ring_dash",
+   "wear": 0.5,
+   "evidence": "INFERRED: gap of 2-3 periods in the measured dash sequence (hidden by a vehicle or worn)",
+   "confidence": 0.45,
+   "note": "ring dash, inferred"
+  },
+  {
+   "type": "polygon",
+   "outline": [
+    [
+     -24.981,
+     -59.713
+    ],
+    [
+     -24.054,
+     -59.337
+    ],
+    [
+     -24.111,
+     -59.198
+    ],
+    [
+     -25.037,
+     -59.574
+    ]
+   ],
+   "id": "ring_dash_inf_-67.9",
+   "group": "ring_dash",
+   "wear": 0.5,
+   "evidence": "INFERRED: gap of 2-3 periods in the measured dash sequence (hidden by a vehicle or worn)",
+   "confidence": 0.45,
+   "note": "ring dash, inferred"
+  },
+  {
+   "type": "polygon",
+   "outline": [
+    [
+     -22.897,
+     -58.805
+    ],
+    [
+     -22.009,
+     -58.346
+    ],
+    [
+     -22.078,
+     -58.213
+    ],
+    [
+     -22.966,
+     -58.671
+    ]
+   ],
+   "id": "ring_dash_inf_-62.7",
+   "group": "ring_dash",
+   "wear": 0.5,
+   "evidence": "INFERRED: gap of 2-3 periods in the measured dash sequence (hidden by a vehicle or worn)",
+   "confidence": 0.45,
+   "note": "ring dash, inferred"
+  },
+  {
+   "type": "polygon",
+   "outline": [
+    [
+     -26.765,
+     -12.319
+    ],
+    [
+     -27.729,
+     -12.052
+    ],
+    [
+     -27.769,
+     -12.197
+    ],
+    [
+     -26.805,
+     -12.464
+    ]
+   ],
+   "id": "ring_dash_inf_74.5",
+   "group": "ring_dash",
+   "wear": 0.5,
+   "evidence": "INFERRED: gap of 2-3 periods in the measured dash sequence (hidden by a vehicle or worn)",
+   "confidence": 0.45,
+   "note": "ring dash, inferred"
+  },
+  {
+   "type": "polygon",
+   "outline": [
+    [
+     -28.756,
+     -11.812
+    ],
+    [
+     -29.738,
+     -11.625
+    ],
+    [
+     -29.766,
+     -11.772
+    ],
+    [
+     -28.784,
+     -11.96
+    ]
+   ],
+   "id": "ring_dash_inf_79.2",
+   "group": "ring_dash",
+   "wear": 0.5,
+   "evidence": "INFERRED: gap of 2-3 periods in the measured dash sequence (hidden by a vehicle or worn)",
+   "confidence": 0.45,
+   "note": "ring dash, inferred"
+  },
+  {
+   "type": "polygon",
+   "outline": [
+    [
+     -36.93,
+     -11.449
+    ],
+    [
+     -37.921,
+     -11.588
+    ],
+    [
+     -37.9,
+     -11.737
+    ],
+    [
+     -36.91,
+     -11.598
+    ]
+   ],
+   "id": "ring_dash_inf_98.0",
+   "group": "ring_dash",
+   "wear": 0.5,
+   "evidence": "INFERRED: gap of 2-3 periods in the measured dash sequence (hidden by a vehicle or worn)",
+   "confidence": 0.45,
+   "note": "ring dash, inferred"
+  },
+  {
+   "type": "polygon",
+   "outline": [
+    [
+     -6.606,
+     -69.534
+    ],
+    [
+     -6.487,
+     -69.516
+    ],
+    [
+     -6.415,
+     -70.0
+    ],
+    [
+     -6.536,
+     -70.0
+    ]
+   ],
+   "id": "cycle_n_dash_39",
+   "group": "cycle_n_dash",
+   "evidence": "dash component 39",
+   "confidence": 0.85,
+   "note": "cycle path centre line: dashes ~0.9, period ~2.0 (clipped to the extent)"
+  },
+  {
+   "type": "polygon",
+   "outline": [
+    [
+     -6.636,
+     -68.472
+    ],
+    [
+     -6.724,
+     -67.576
+    ],
+    [
+     -6.844,
+     -67.588
+    ],
+    [
+     -6.756,
+     -68.484
+    ]
+   ],
+   "id": "cycle_n_dash_82",
+   "group": "cycle_n_dash",
+   "evidence": "dash component 82",
+   "confidence": 0.85,
+   "note": "cycle path centre line: dashes ~0.9, period ~2.0"
+  },
+  {
+   "type": "polygon",
+   "outline": [
+    [
+     -6.823,
+     -61.474
+    ],
+    [
+     -6.718,
+     -60.58
+    ],
+    [
+     -6.837,
+     -60.566
+    ],
+    [
+     -6.942,
+     -61.46
+    ]
+   ],
+   "id": "cycle_n_dash_226",
+   "group": "cycle_n_dash",
+   "evidence": "dash component 226",
+   "confidence": 0.85,
+   "note": "cycle path centre line: dashes ~0.9, period ~2.0"
+  },
+  {
+   "type": "polygon",
+   "outline": [
+    [
+     -6.527,
+     -59.424
+    ],
+    [
+     -6.374,
+     -58.537
+    ],
+    [
+     -6.493,
+     -58.516
+    ],
+    [
+     -6.646,
+     -59.403
+    ]
+   ],
+   "id": "cycle_n_dash_262",
+   "group": "cycle_n_dash",
+   "evidence": "dash component 262",
+   "confidence": 0.85,
+   "note": "cycle path centre line: dashes ~0.9, period ~2.0"
+  },
+  {
+   "type": "polygon",
+   "outline": [
+    [
+     -6.13,
+     -57.431
+    ],
+    [
+     -5.914,
+     -56.558
+    ],
+    [
+     -6.03,
+     -56.529
+    ],
+    [
+     -6.246,
+     -57.402
+    ]
+   ],
+   "id": "cycle_n_dash_288",
+   "group": "cycle_n_dash",
+   "evidence": "dash component 288",
+   "confidence": 0.85,
+   "note": "cycle path centre line: dashes ~0.9, period ~2.0"
+  },
+  {
+   "type": "polygon",
+   "outline": [
+    [
+     -5.627,
+     -55.644
+    ],
+    [
+     -5.32,
+     -54.797
+    ],
+    [
+     -5.433,
+     -54.756
+    ],
+    [
+     -5.74,
+     -55.603
+    ]
+   ],
+   "id": "cycle_n_dash_321",
+   "group": "cycle_n_dash",
+   "evidence": "dash component 321",
+   "confidence": 0.85,
+   "note": "cycle path centre line: dashes ~0.9, period ~2.0"
+  },
+  {
+   "type": "polygon",
+   "outline": [
+    [
+     -4.801,
+     -53.707
+    ],
+    [
+     -4.448,
+     -52.88
+    ],
+    [
+     -4.559,
+     -52.833
+    ],
+    [
+     -4.912,
+     -53.66
+    ]
+   ],
+   "id": "cycle_n_dash_411",
+   "group": "cycle_n_dash",
+   "evidence": "dash component 411",
+   "confidence": 0.85,
+   "note": "cycle path centre line: dashes ~0.9, period ~2.0"
+  },
+  {
+   "type": "polygon",
+   "outline": [
+    [
+     -3.893,
+     -51.976
+    ],
+    [
+     -3.387,
+     -51.232
+    ],
+    [
+     -3.487,
+     -51.164
+    ],
+    [
+     -3.993,
+     -51.908
+    ]
+   ],
+   "id": "cycle_n_dash_484",
+   "group": "cycle_n_dash",
+   "evidence": "dash component 484",
+   "confidence": 0.85,
+   "note": "cycle path centre line: dashes ~0.9, period ~2.0"
+  },
+  {
+   "type": "polygon",
+   "outline": [
+    [
+     -2.669,
+     -50.326
+    ],
+    [
+     -2.099,
+     -49.63
+    ],
+    [
+     -2.191,
+     -49.554
+    ],
+    [
+     -2.761,
+     -50.25
+    ]
+   ],
+   "id": "cycle_n_dash_539",
+   "group": "cycle_n_dash",
+   "evidence": "dash component 539",
+   "confidence": 0.85,
+   "note": "cycle path centre line: dashes ~0.9, period ~2.0"
+  },
+  {
+   "type": "polygon",
+   "outline": [
+    [
+     -1.378,
+     -48.849
+    ],
+    [
+     -0.975,
+     -48.044
+    ],
+    [
+     -1.082,
+     -47.991
+    ],
+    [
+     -1.485,
+     -48.796
+    ]
+   ],
+   "id": "cycle_n_dash_560",
+   "group": "cycle_n_dash",
+   "evidence": "dash component 560",
+   "confidence": 0.85,
+   "note": "cycle path centre line: dashes ~0.9, period ~2.0"
+  },
+  {
+   "type": "polygon",
+   "outline": [
+    [
+     -1.7,
+     -47.9
+    ],
+    [
+     -1.74,
+     -47.86
+    ],
+    [
+     -1.78,
+     -47.7
+    ],
+    [
+     -1.78,
+     -47.62
+    ],
+    [
+     -1.7,
+     -46.62
+    ],
+    [
+     -1.42,
+     -44.74
+    ],
+    [
+     -1.34,
+     -44.66
+    ],
+    [
+     -0.42,
+     -44.06
+    ],
+    [
+     -0.34,
+     -44.02
+    ],
+    [
+     -0.22,
+     -44.02
+    ],
+    [
+     -0.02,
+     -47.42
+    ],
+    [
+     -0.02,
+     -47.5
+    ],
+    [
+     -0.06,
+     -47.62
+    ],
+    [
+     -0.14,
+     -47.7
+    ],
+    [
+     -1.62,
+     -47.9
+    ]
+   ],
+   "id": "cycle_symbol_n",
+   "wear": 0.5,
+   "evidence": "components 572, 573, 579, 590, 604: a cluster of short bars (zoom marks_bike); probably a bicycle symbol on the cycle path, not resolved in the 16 cm orthophoto",
+   "confidence": 0.35,
+   "note": "UNCERTAIN: probable bicycle symbol at (-0.9,-46.6); drawn as its hull only - better left out or replaced by a symbol if confirmed in a panorama"
+  },
+  {
+   "type": "polygon",
+   "outline": [
+    [
+     -48.725,
+     -5.213
+    ],
+    [
+     -50.339,
+     -1.587
+    ],
+    [
+     -50.796,
+     -1.79
+    ],
+    [
+     -49.181,
+     -5.416
+    ]
+   ],
+   "id": "zebra_sw_exit_0",
+   "group": "zebra_sw_exit",
+   "evidence": "ortho components, rows pitch 1.001, ends fitted (v_sw); check view T20_mThUJU shows 6 full bars + a short one at the west kerb",
+   "confidence": 0.85,
+   "note": "south-west exit zebra at 114 deg"
+  },
+  {
+   "type": "polygon",
+   "outline": [
+    [
+     -49.619,
+     -5.698
+    ],
+    [
+     -51.23,
+     -2.08
+    ],
+    [
+     -51.687,
+     -2.283
+    ],
+    [
+     -50.076,
+     -5.901
+    ]
+   ],
+   "id": "zebra_sw_exit_1",
+   "group": "zebra_sw_exit",
+   "evidence": "ortho components, rows pitch 1.001, ends fitted (v_sw); check view T20_mThUJU shows 6 full bars + a short one at the west kerb",
+   "confidence": 0.85,
+   "note": "south-west exit zebra at 114 deg"
+  },
+  {
+   "type": "polygon",
+   "outline": [
+    [
+     -50.496,
+     -6.173
+    ],
+    [
+     -52.103,
+     -2.563
+    ],
+    [
+     -52.56,
+     -2.767
+    ],
+    [
+     -50.953,
+     -6.376
+    ]
+   ],
+   "id": "zebra_sw_exit_2",
+   "group": "zebra_sw_exit",
+   "evidence": "ortho components, rows pitch 1.001, ends fitted (v_sw); check view T20_mThUJU shows 6 full bars + a short one at the west kerb",
+   "confidence": 0.85,
+   "note": "south-west exit zebra at 114 deg"
+  },
+  {
+   "type": "polygon",
+   "outline": [
+    [
+     -51.413,
+     -6.669
+    ],
+    [
+     -53.016,
+     -3.069
+    ],
+    [
+     -53.473,
+     -3.272
+    ],
+    [
+     -51.87,
+     -6.873
+    ]
+   ],
+   "id": "zebra_sw_exit_3",
+   "group": "zebra_sw_exit",
+   "evidence": "ortho components, rows pitch 1.001, ends fitted (v_sw); check view T20_mThUJU shows 6 full bars + a short one at the west kerb",
+   "confidence": 0.85,
+   "note": "south-west exit zebra at 114 deg"
+  },
+  {
+   "type": "polygon",
+   "outline": [
+    [
+     -52.282,
+     -7.14
+    ],
+    [
+     -53.882,
+     -3.548
+    ],
+    [
+     -54.339,
+     -3.752
+    ],
+    [
+     -52.739,
+     -7.344
+    ]
+   ],
+   "id": "zebra_sw_exit_4",
+   "group": "zebra_sw_exit",
+   "evidence": "ortho components, rows pitch 1.001, ends fitted (v_sw); check view T20_mThUJU shows 6 full bars + a short one at the west kerb",
+   "confidence": 0.85,
+   "note": "south-west exit zebra at 114 deg"
+  },
+  {
+   "type": "polygon",
+   "outline": [
+    [
+     -53.171,
+     -7.622
+    ],
+    [
+     -54.766,
+     -4.038
+    ],
+    [
+     -55.223,
+     -4.241
+    ],
+    [
+     -53.628,
+     -7.825
+    ]
+   ],
+   "id": "zebra_sw_exit_5",
+   "group": "zebra_sw_exit",
+   "evidence": "ortho components, rows pitch 1.001, ends fitted (v_sw); check view T20_mThUJU shows 6 full bars + a short one at the west kerb",
+   "confidence": 0.85,
+   "note": "south-west exit zebra at 114 deg"
+  },
+  {
+   "type": "polygon",
+   "outline": [
+    [
+     -54.002,
+     -8.072
+    ],
+    [
+     -55.594,
+     -4.497
+    ],
+    [
+     -56.051,
+     -4.7
+    ],
+    [
+     -54.459,
+     -8.275
+    ]
+   ],
+   "id": "zebra_sw_exit_6",
+   "group": "zebra_sw_exit",
+   "evidence": "ortho components, rows pitch 1.001, ends fitted (v_sw); check view T20_mThUJU shows 6 full bars + a short one at the west kerb",
+   "confidence": 0.85,
+   "note": "south-west exit zebra at 114 deg"
+  },
+  {
+   "type": "squares",
+   "start": [
+    -55.15,
+    -11.78
+   ],
+   "end": [
+    -48.53,
+    -8.12
+   ],
+   "size": 0.5,
+   "gap": 0.505,
+   "id": "cycle_sw_exit",
+   "evidence": "8 square components pitch 1.005 (v_sw); T20_mThUJU",
+   "confidence": 0.85,
+   "note": "cycle crossing over the SW exit"
+  },
+  {
+   "type": "polygon",
+   "outline": [
+    [
+     -39.179,
+     0.311
+    ],
+    [
+     -41.622,
+     3.327
+    ],
+    [
+     -42.011,
+     3.013
+    ],
+    [
+     -39.568,
+     -0.004
+    ]
+   ],
+   "id": "zebra_sw_entry_0",
+   "group": "zebra_sw_entry",
+   "evidence": "ortho components, rows pitch 1.01, ends fitted (v_sw)",
+   "confidence": 0.8,
+   "note": "south-west entry zebra at 129 deg"
+  },
+  {
+   "type": "polygon",
+   "outline": [
+    [
+     -40.076,
+     -0.196
+    ],
+    [
+     -42.519,
+     2.821
+    ],
+    [
+     -42.907,
+     2.507
+    ],
+    [
+     -40.464,
+     -0.511
+    ]
+   ],
+   "id": "zebra_sw_entry_1",
+   "group": "zebra_sw_entry",
+   "evidence": "ortho components, rows pitch 1.01, ends fitted (v_sw)",
+   "confidence": 0.8,
+   "note": "south-west entry zebra at 129 deg"
+  },
+  {
+   "type": "polygon",
+   "outline": [
+    [
+     -40.967,
+     -0.7
+    ],
+    [
+     -43.41,
+     2.318
+    ],
+    [
+     -43.799,
+     2.003
+    ],
+    [
+     -41.355,
+     -1.014
+    ]
+   ],
+   "id": "zebra_sw_entry_2",
+   "group": "zebra_sw_entry",
+   "evidence": "ortho components, rows pitch 1.01, ends fitted (v_sw)",
+   "confidence": 0.8,
+   "note": "south-west entry zebra at 129 deg"
+  },
+  {
+   "type": "polygon",
+   "outline": [
+    [
+     -41.849,
+     -1.198
+    ],
+    [
+     -44.293,
+     1.82
+    ],
+    [
+     -44.682,
+     1.505
+    ],
+    [
+     -42.237,
+     -1.513
+    ]
+   ],
+   "id": "zebra_sw_entry_3",
+   "group": "zebra_sw_entry",
+   "evidence": "ortho components, rows pitch 1.01, ends fitted (v_sw)",
+   "confidence": 0.8,
+   "note": "south-west entry zebra at 129 deg"
+  },
+  {
+   "type": "polygon",
+   "outline": [
+    [
+     -42.725,
+     -1.694
+    ],
+    [
+     -45.17,
+     1.325
+    ],
+    [
+     -45.559,
+     1.01
+    ],
+    [
+     -43.114,
+     -2.009
+    ]
+   ],
+   "id": "zebra_sw_entry_4",
+   "group": "zebra_sw_entry",
+   "evidence": "ortho components, rows pitch 1.01, ends fitted (v_sw)",
+   "confidence": 0.8,
+   "note": "south-west entry zebra at 129 deg"
+  },
+  {
+   "type": "polygon",
+   "outline": [
+    [
+     -43.653,
+     -2.219
+    ],
+    [
+     -46.098,
+     0.801
+    ],
+    [
+     -46.487,
+     0.486
+    ],
+    [
+     -44.042,
+     -2.533
+    ]
+   ],
+   "id": "zebra_sw_entry_5",
+   "group": "zebra_sw_entry",
+   "evidence": "ortho components, rows pitch 1.01, ends fitted (v_sw)",
+   "confidence": 0.8,
+   "note": "south-west entry zebra at 129 deg"
+  },
+  {
+   "type": "squares",
+   "start": [
+    -41.5,
+    -4.17
+   ],
+   "end": [
+    -37.54,
+    -1.93
+   ],
+   "size": 0.5,
+   "gap": 0.498,
+   "id": "cycle_sw_entry",
+   "evidence": "5 square components pitch 0.998 (v_sw); T20_jwr64i",
+   "confidence": 0.8,
+   "note": "cycle crossing over the SW entry"
+  },
+  {
+   "type": "polygon",
+   "outline": [
+    [
+     -46.34,
+     1.37
+    ],
+    [
+     -45.9,
+     1.61
+    ],
+    [
+     -46.39,
+     1.97
+    ]
+   ],
+   "id": "teeth_sw_0",
+   "group": "teeth_sw",
+   "evidence": "5 small components pitch 1.0 behind the entry zebra (v_sw)",
+   "confidence": 0.75,
+   "note": "give-way teeth before the SW entry zebra, apex towards approaching traffic"
+  },
+  {
+   "type": "polygon",
+   "outline": [
+    [
+     -45.46,
+     1.86
+    ],
+    [
+     -45.02,
+     2.1
+    ],
+    [
+     -45.51,
+     2.46
+    ]
+   ],
+   "id": "teeth_sw_1",
+   "group": "teeth_sw",
+   "evidence": "5 small components pitch 1.0 behind the entry zebra (v_sw)",
+   "confidence": 0.75,
+   "note": "give-way teeth before the SW entry zebra, apex towards approaching traffic"
+  },
+  {
+   "type": "polygon",
+   "outline": [
+    [
+     -44.59,
+     2.36
+    ],
+    [
+     -44.15,
+     2.6
+    ],
+    [
+     -44.64,
+     2.96
+    ]
+   ],
+   "id": "teeth_sw_2",
+   "group": "teeth_sw",
+   "evidence": "5 small components pitch 1.0 behind the entry zebra (v_sw)",
+   "confidence": 0.75,
+   "note": "give-way teeth before the SW entry zebra, apex towards approaching traffic"
+  },
+  {
+   "type": "polygon",
+   "outline": [
+    [
+     -43.7,
+     2.82
+    ],
+    [
+     -43.26,
+     3.06
+    ],
+    [
+     -43.75,
+     3.42
+    ]
+   ],
+   "id": "teeth_sw_3",
+   "group": "teeth_sw",
+   "evidence": "5 small components pitch 1.0 behind the entry zebra (v_sw)",
+   "confidence": 0.75,
+   "note": "give-way teeth before the SW entry zebra, apex towards approaching traffic"
+  },
+  {
+   "type": "polygon",
+   "outline": [
+    [
+     -42.81,
+     3.33
+    ],
+    [
+     -42.37,
+     3.57
+    ],
+    [
+     -42.86,
+     3.93
+    ]
+   ],
+   "id": "teeth_sw_4",
+   "group": "teeth_sw",
+   "evidence": "5 small components pitch 1.0 behind the entry zebra (v_sw)",
+   "confidence": 0.75,
+   "note": "give-way teeth before the SW entry zebra, apex towards approaching traffic"
+  },
+  {
+   "type": "triangle_outline",
+   "outline": [
+    [
+     -47.8,
+     8.28
+    ],
+    [
+     -44.83,
+     5.31
+    ],
+    [
+     -46.76,
+     4.14
+    ]
+   ],
+   "width": 0.3,
+   "id": "giveway_tri_sw",
+   "evidence": "component 1390 min enclosing triangle (v_sw)",
+   "confidence": 0.8,
+   "note": "give-way triangle on the SW entry carriageway"
+  },
+  {
+   "type": "arrow",
+   "tip": [
+    -48.58,
+    9.36
+   ],
+   "direction": [
+    0.419,
+    -0.908
+   ],
+   "length": 4.95,
+   "kind": "straight_left",
+   "id": "arrow_sw_entry",
+   "evidence": "component 1479; side extents L0.87 R0.54; check view T30_mThUJU",
+   "confidence": 0.75,
+   "note": "straight + turn arrow on the SW entry carriageway (hook on the +n side as drawn by groundkit 'left')"
+  },
+  {
+   "type": "arrow",
+   "tip": [
+    -60.55,
+    28.9
+   ],
+   "direction": [
+    0.42,
+    -0.91
+   ],
+   "length": 5.0,
+   "kind": "straight",
+   "id": "arrow_sw_entry_2",
+   "wear": 0.3,
+   "evidence": "component 1874 (head only, a -61.9..-59.7, b 28.7..32): the rest is south of the extent",
+   "confidence": 0.45,
+   "note": "second arrow on the entry carriageway, head at the extent's south edge; kind not seen (INFERRED straight)"
+  },
+  {
+   "type": "hatch",
+   "outline": [
+    [
+     -57.6,
+     15.8
+    ],
+    [
+     -55.95,
+     16.75
+    ],
+    [
+     -56.72,
+     18.4
+    ],
+    [
+     -57.96,
+     20.4
+    ],
+    [
+     -59.04,
+     22.4
+    ],
+    [
+     -60.16,
+     24.4
+    ],
+    [
+     -61.24,
+     26.4
+    ],
+    [
+     -62.32,
+     28.4
+    ],
+    [
+     -63.44,
+     30.4
+    ],
+    [
+     -63.65,
+     31.0
+    ],
+    [
+     -64.4,
+     31.0
+    ],
+    [
+     -64.1,
+     30.4
+    ],
+    [
+     -63.2,
+     28.4
+    ],
+    [
+     -62.28,
+     26.4
+    ],
+    [
+     -61.36,
+     24.4
+    ],
+    [
+     -60.44,
+     22.4
+    ],
+    [
+     -59.52,
+     20.4
+    ],
+    [
+     -58.6,
+     18.4
+    ]
+   ],
+   "spacing": 1.07,
+   "angle_deg": 145.0,
+   "width": 0.3,
+   "border": 0.2,
+   "id": "hatch_sw_median",
+   "evidence": "component 1598 row extents (0.1 m in for blur); stripes from zoom marks_swhatch (1 stripe per ~2 m along the strip, at ~145 deg)",
+   "confidence": 0.8,
+   "note": "hatched strip continuing the paver median: a tapering wedge 2.1 -> 1.1 m wide from b 15.8 to beyond the extent (the model stopped it at b 26 and had the stripes at 30 deg) (crosses the extent edge; clip at build)"
+  },
+  {
+   "type": "line",
+   "line": [
+    [
+     -61.07,
+     -17.41
+    ],
+    [
+     -60.89,
+     -17.07
+    ],
+    [
+     -60.28,
+     -16.26
+    ],
+    [
+     -58.85,
+     -13.62
+    ],
+    [
+     -58.55,
+     -12.65
+    ],
+    [
+     -58.21,
+     -11.7
+    ],
+    [
+     -57.84,
+     -10.76
+    ],
+    [
+     -57.32,
+     -9.91
+    ],
+    [
+     -56.56,
+     -9.18
+    ],
+    [
+     -55.72,
+     -8.5
+    ],
+    [
+     -56.12,
+     -8.69
+    ]
+   ],
+   "width": 0.15,
+   "id": "cycle_sw_edge",
+   "evidence": "components 980, 1082 (zoom marks_swcyc); check view T20_mThUJU shows a curved white line on the cycle path",
+   "confidence": 0.6,
+   "note": "curved edge line of the cycle path west of the SW exit"
+  },
+  {
+   "type": "polygon",
+   "outline": [
+    [
+     -57.5,
+     -14.82
+    ],
+    [
+     -58.5,
+     -14.22
+    ],
+    [
+     -58.54,
+     -14.18
+    ],
+    [
+     -58.58,
+     -14.1
+    ],
+    [
+     -58.58,
+     -14.06
+    ],
+    [
+     -58.54,
+     -13.7
+    ],
+    [
+     -58.5,
+     -13.5
+    ],
+    [
+     -57.66,
+     -12.22
+    ],
+    [
+     -57.5,
+     -12.22
+    ],
+    [
+     -56.9,
+     -12.26
+    ],
+    [
+     -56.82,
+     -12.34
+    ],
+    [
+     -56.82,
+     -12.62
+    ],
+    [
+     -56.9,
+     -13.7
+    ],
+    [
+     -57.14,
+     -14.7
+    ],
+    [
+     -57.18,
+     -14.74
+    ],
+    [
+     -57.22,
+     -14.78
+    ],
+    [
+     -57.3,
+     -14.82
+    ]
+   ],
+   "id": "cycle_symbol_sw",
+   "wear": 0.5,
+   "evidence": "components 1048, 1063, 1073 (zoom marks_swcyc); T20_mThUJU shows a bicycle symbol on the cycle path at the far left",
+   "confidence": 0.35,
+   "note": "UNCERTAIN: probable bicycle symbol near (-57.8,-13.6), drawn as its hull only"
+  },
+  {
+   "type": "polygon",
+   "outline": [
+    [
+     -3.479,
+     -17.823
+    ],
+    [
+     -3.421,
+     -16.925
+    ],
+    [
+     -3.541,
+     -16.917
+    ],
+    [
+     -3.599,
+     -17.815
+    ]
+   ],
+   "id": "cycle_s_dash_965",
+   "group": "cycle_s_dash",
+   "evidence": "dash component 965",
+   "confidence": 0.85,
+   "note": "cycle path centre line: dashes ~0.9, period ~2.0 (hand part: the model's line was ~1 m off round the corner at a -6..-4)"
+  },
+  {
+   "type": "polygon",
+   "outline": [
+    [
+     -3.601,
+     -15.842
+    ],
+    [
+     -3.948,
+     -15.012
+    ],
+    [
+     -4.059,
+     -15.058
+    ],
+    [
+     -3.712,
+     -15.888
+    ]
+   ],
+   "id": "cycle_s_dash_1023",
+   "group": "cycle_s_dash",
+   "evidence": "dash component 1023",
+   "confidence": 0.85,
+   "note": "cycle path centre line: dashes ~0.9, period ~2.0 (hand part: the model's line was ~1 m off round the corner at a -6..-4)"
+  },
+  {
+   "type": "polygon",
+   "outline": [
+    [
+     -4.573,
+     -14.061
+    ],
+    [
+     -5.201,
+     -13.416
+    ],
+    [
+     -5.287,
+     -13.499
+    ],
+    [
+     -4.659,
+     -14.144
+    ]
+   ],
+   "id": "cycle_s_dash_1069",
+   "group": "cycle_s_dash",
+   "evidence": "dash component 1069",
+   "confidence": 0.85,
+   "note": "cycle path centre line: dashes ~0.9, period ~2.0 (hand part: the model's line was ~1 m off round the corner at a -6..-4)"
+  },
+  {
+   "type": "polygon",
+   "outline": [
+    [
+     -6.114,
+     -12.673
+    ],
+    [
+     -6.858,
+     -12.167
+    ],
+    [
+     -6.926,
+     -12.267
+    ],
+    [
+     -6.182,
+     -12.773
+    ]
+   ],
+   "id": "cycle_s_dash_1108",
+   "group": "cycle_s_dash",
+   "evidence": "dash component 1108",
+   "confidence": 0.85,
+   "note": "cycle path centre line: dashes ~0.9, period ~2.0 (hand part: the model's line was ~1 m off round the corner at a -6..-4)"
+  },
+  {
+   "type": "polygon",
+   "outline": [
+    [
+     -7.692,
+     -11.618
+    ],
+    [
+     -8.466,
+     -11.159
+    ],
+    [
+     -8.528,
+     -11.262
+    ],
+    [
+     -7.754,
+     -11.721
+    ]
+   ],
+   "id": "cycle_s_dash_1129",
+   "group": "cycle_s_dash",
+   "evidence": "dash component 1129",
+   "confidence": 0.85,
+   "note": "cycle path centre line: dashes ~0.9, period ~2.0 (hand part: the model's line was ~1 m off round the corner at a -6..-4)"
+  },
+  {
+   "type": "polygon",
+   "outline": [
+    [
+     -9.389,
+     -10.602
+    ],
+    [
+     -10.147,
+     -10.117
+    ],
+    [
+     -10.211,
+     -10.218
+    ],
+    [
+     -9.453,
+     -10.703
+    ]
+   ],
+   "id": "cycle_s_dash_1143",
+   "group": "cycle_s_dash",
+   "evidence": "dash component 1143",
+   "confidence": 0.85,
+   "note": "cycle path centre line: dashes ~0.9, period ~2.0 (hand part: the model's line was ~1 m off round the corner at a -6..-4)"
+  },
+  {
+   "type": "polygon",
+   "outline": [
+    [
+     -11.112,
+     -9.516
+    ],
+    [
+     -11.888,
+     -9.061
+    ],
+    [
+     -11.948,
+     -9.164
+    ],
+    [
+     -11.172,
+     -9.619
+    ]
+   ],
+   "id": "cycle_s_dash_1157",
+   "group": "cycle_s_dash",
+   "evidence": "dash component 1157",
+   "confidence": 0.85,
+   "note": "cycle path centre line: dashes ~0.9, period ~2.0 (hand part: the model's line was ~1 m off round the corner at a -6..-4)"
+  },
+  {
+   "type": "polygon",
+   "outline": [
+    [
+     -12.816,
+     -8.493
+    ],
+    [
+     -13.606,
+     -8.061
+    ],
+    [
+     -13.664,
+     -8.167
+    ],
+    [
+     -12.874,
+     -8.599
+    ]
+   ],
+   "id": "cycle_s_dash_1172",
+   "group": "cycle_s_dash",
+   "evidence": "dash component 1172",
+   "confidence": 0.85,
+   "note": "cycle path centre line: dashes ~0.9, period ~2.0 (hand part: the model's line was ~1 m off round the corner at a -6..-4)"
+  },
+  {
+   "type": "polygon",
+   "outline": [
+    [
+     -14.548,
+     -7.481
+    ],
+    [
+     -15.307,
+     -6.998
+    ],
+    [
+     -15.372,
+     -7.099
+    ],
+    [
+     -14.613,
+     -7.582
+    ]
+   ],
+   "id": "cycle_s_dash_1186",
+   "group": "cycle_s_dash",
+   "evidence": "dash component 1186",
+   "confidence": 0.85,
+   "note": "cycle path centre line: dashes ~0.9, period ~2.0 (hand part: the model's line was ~1 m off round the corner at a -6..-4)"
+  },
+  {
+   "type": "polygon",
+   "outline": [
+    [
+     -16.237,
+     -6.404
+    ],
+    [
+     -17.025,
+     -5.971
+    ],
+    [
+     -17.083,
+     -6.076
+    ],
+    [
+     -16.295,
+     -6.509
+    ]
+   ],
+   "id": "cycle_s_dash_1205",
+   "group": "cycle_s_dash",
+   "evidence": "dash component 1205",
+   "confidence": 0.85,
+   "note": "cycle path centre line: dashes ~0.9, period ~2.0 (hand part: the model's line was ~1 m off round the corner at a -6..-4)"
+  },
+  {
+   "type": "polygon",
+   "outline": [
+    [
+     -17.97,
+     -5.476
+    ],
+    [
+     -18.777,
+     -5.077
+    ],
+    [
+     -18.83,
+     -5.184
+    ],
+    [
+     -18.023,
+     -5.583
+    ]
+   ],
+   "id": "cycle_s_dash_1218",
+   "group": "cycle_s_dash",
+   "evidence": "dash component 1218",
+   "confidence": 0.85,
+   "note": "cycle path centre line: dashes ~0.9, period ~2.0 (hand part: the model's line was ~1 m off round the corner at a -6..-4)"
+  },
+  {
+   "type": "polygon",
+   "outline": [
+    [
+     -19.774,
+     -4.647
+    ],
+    [
+     -20.597,
+     -4.283
+    ],
+    [
+     -20.646,
+     -4.393
+    ],
+    [
+     -19.823,
+     -4.757
+    ]
+   ],
+   "id": "cycle_s_dash_1227",
+   "group": "cycle_s_dash",
+   "evidence": "dash component 1227",
+   "confidence": 0.85,
+   "note": "cycle path centre line: dashes ~0.9, period ~2.0 (hand part: the model's line was ~1 m off round the corner at a -6..-4)"
+  },
+  {
+   "type": "polygon",
+   "outline": [
+    [
+     -21.637,
+     -3.861
+    ],
+    [
+     -22.481,
+     -3.547
+    ],
+    [
+     -22.523,
+     -3.659
+    ],
+    [
+     -21.679,
+     -3.973
+    ]
+   ],
+   "id": "cycle_s_dash_1237",
+   "group": "cycle_s_dash",
+   "evidence": "dash component 1237",
+   "confidence": 0.85,
+   "note": "cycle path centre line: dashes ~0.9, period ~2.0 (hand part: the model's line was ~1 m off round the corner at a -6..-4)"
+  },
+  {
+   "type": "polygon",
+   "outline": [
+    [
+     -23.162,
+     -3.389
+    ],
+    [
+     -23.912,
+     -2.891
+    ],
+    [
+     -23.978,
+     -2.991
+    ],
+    [
+     -23.228,
+     -3.489
+    ]
+   ],
+   "id": "cycle_s_dash_1246",
+   "group": "cycle_s_dash",
+   "evidence": "dash component 1246",
+   "confidence": 0.85,
+   "note": "cycle path centre line: dashes ~0.9, period ~2.0 (hand part: the model's line was ~1 m off round the corner at a -6..-4)"
+  },
+  {
+   "type": "polygon",
+   "outline": [
+    [
+     -29.009,
+     -1.113
+    ],
+    [
+     -29.818,
+     -0.719
+    ],
+    [
+     -29.871,
+     -0.827
+    ],
+    [
+     -29.062,
+     -1.221
+    ]
+   ],
+   "id": "cycle_s_dash_1270",
+   "group": "cycle_s_dash",
+   "evidence": "dash component 1270",
+   "confidence": 0.85,
+   "note": "cycle path centre line: dashes ~0.9, period ~2.0 (hand part: the model's line was ~1 m off round the corner at a -6..-4)"
+  },
+  {
+   "type": "polygon",
+   "outline": [
+    [
+     -30.803,
+     -0.375
+    ],
+    [
+     -31.601,
+     0.041
+    ],
+    [
+     -31.657,
+     -0.065
+    ],
+    [
+     -30.859,
+     -0.481
+    ]
+   ],
+   "id": "cycle_s_dash_1278",
+   "group": "cycle_s_dash",
+   "evidence": "dash component 1278",
+   "confidence": 0.85,
+   "note": "cycle path centre line: dashes ~0.9, period ~2.0 (hand part: the model's line was ~1 m off round the corner at a -6..-4)"
+  },
+  {
+   "type": "polygon",
+   "outline": [
+    [
+     -32.575,
+     0.515
+    ],
+    [
+     -33.317,
+     1.024
+    ],
+    [
+     -33.385,
+     0.925
+    ],
+    [
+     -32.643,
+     0.416
+    ]
+   ],
+   "id": "cycle_s_dash_1285",
+   "group": "cycle_s_dash",
+   "evidence": "dash component 1285",
+   "confidence": 0.85,
+   "note": "cycle path centre line: dashes ~0.9, period ~2.0 (hand part: the model's line was ~1 m off round the corner at a -6..-4)"
+  },
+  {
+   "type": "polygon",
+   "outline": [
+    [
+     -34.22,
+     1.608
+    ],
+    [
+     -34.926,
+     2.166
+    ],
+    [
+     -35.0,
+     2.072
+    ],
+    [
+     -34.294,
+     1.514
+    ]
+   ],
+   "id": "cycle_s_dash_1322",
+   "group": "cycle_s_dash",
+   "evidence": "dash component 1322",
+   "confidence": 0.85,
+   "note": "cycle path centre line: dashes ~0.9, period ~2.0 (hand part: the model's line was ~1 m off round the corner at a -6..-4)"
+  },
+  {
+   "type": "polygon",
+   "outline": [
+    [
+     -35.825,
+     2.97
+    ],
+    [
+     -36.471,
+     3.596
+    ],
+    [
+     -36.555,
+     3.51
+    ],
+    [
+     -35.909,
+     2.884
+    ]
+   ],
+   "id": "cycle_s_dash_1363",
+   "group": "cycle_s_dash",
+   "evidence": "dash component 1363",
+   "confidence": 0.85,
+   "note": "cycle path centre line: dashes ~0.9, period ~2.0 (hand part: the model's line was ~1 m off round the corner at a -6..-4)"
+  },
+  {
+   "type": "polygon",
+   "outline": [
+    [
+     -37.203,
+     4.406
+    ],
+    [
+     -37.786,
+     5.092
+    ],
+    [
+     -37.877,
+     5.014
+    ],
+    [
+     -37.294,
+     4.328
+    ]
+   ],
+   "id": "cycle_s_dash_1397",
+   "group": "cycle_s_dash",
+   "evidence": "dash component 1397",
+   "confidence": 0.85,
+   "note": "cycle path centre line: dashes ~0.9, period ~2.0 (hand part: the model's line was ~1 m off round the corner at a -6..-4)"
+  },
+  {
+   "type": "polygon",
+   "outline": [
+    [
+     -38.382,
+     6.037
+    ],
+    [
+     -38.878,
+     6.789
+    ],
+    [
+     -38.978,
+     6.723
+    ],
+    [
+     -38.482,
+     5.971
+    ]
+   ],
+   "id": "cycle_s_dash_1427",
+   "group": "cycle_s_dash",
+   "evidence": "dash component 1427",
+   "confidence": 0.85,
+   "note": "cycle path centre line: dashes ~0.9, period ~2.0 (hand part: the model's line was ~1 m off round the corner at a -6..-4)"
+  },
+  {
+   "type": "polygon",
+   "outline": [
+    [
+     -39.43,
+     7.713
+    ],
+    [
+     -39.887,
+     8.488
+    ],
+    [
+     -39.99,
+     8.427
+    ],
+    [
+     -39.533,
+     7.652
+    ]
+   ],
+   "id": "cycle_s_dash_1456",
+   "group": "cycle_s_dash",
+   "evidence": "dash component 1456",
+   "confidence": 0.85,
+   "note": "cycle path centre line: dashes ~0.9, period ~2.0 (hand part: the model's line was ~1 m off round the corner at a -6..-4)"
+  },
+  {
+   "type": "polygon",
+   "outline": [
+    [
+     -40.484,
+     9.487
+    ],
+    [
+     -40.953,
+     10.255
+    ],
+    [
+     -41.056,
+     10.193
+    ],
+    [
+     -40.587,
+     9.425
+    ]
+   ],
+   "id": "cycle_s_dash_1478",
+   "group": "cycle_s_dash",
+   "evidence": "dash component 1478",
+   "confidence": 0.85,
+   "note": "cycle path centre line: dashes ~0.9, period ~2.0 (hand part: the model's line was ~1 m off round the corner at a -6..-4)"
+  },
+  {
+   "type": "polygon",
+   "outline": [
+    [
+     -41.483,
+     11.138
+    ],
+    [
+     -41.955,
+     11.905
+    ],
+    [
+     -42.057,
+     11.842
+    ],
+    [
+     -41.585,
+     11.075
+    ]
+   ],
+   "id": "cycle_s_dash_1511",
+   "group": "cycle_s_dash",
+   "evidence": "dash component 1511",
+   "confidence": 0.85,
+   "note": "cycle path centre line: dashes ~0.9, period ~2.0 (hand part: the model's line was ~1 m off round the corner at a -6..-4)"
+  },
+  {
+   "type": "polygon",
+   "outline": [
+    [
+     -42.48,
+     12.805
+    ],
+    [
+     -42.915,
+     13.593
+    ],
+    [
+     -43.02,
+     13.535
+    ],
+    [
+     -42.585,
+     12.747
+    ]
+   ],
+   "id": "cycle_s_dash_1539",
+   "group": "cycle_s_dash",
+   "evidence": "dash component 1539",
+   "confidence": 0.85,
+   "note": "cycle path centre line: dashes ~0.9, period ~2.0 (hand part: the model's line was ~1 m off round the corner at a -6..-4)"
+  },
+  {
+   "type": "polygon",
+   "outline": [
+    [
+     -43.486,
+     14.556
+    ],
+    [
+     -43.952,
+     15.326
+    ],
+    [
+     -44.054,
+     15.264
+    ],
+    [
+     -43.588,
+     14.494
+    ]
+   ],
+   "id": "cycle_s_dash_1574",
+   "group": "cycle_s_dash",
+   "evidence": "dash component 1574",
+   "confidence": 0.85,
+   "note": "cycle path centre line: dashes ~0.9, period ~2.0 (hand part: the model's line was ~1 m off round the corner at a -6..-4)"
+  },
+  {
+   "type": "polygon",
+   "outline": [
+    [
+     -44.517,
+     16.285
+    ],
+    [
+     -44.98,
+     17.057
+    ],
+    [
+     -45.083,
+     16.995
+    ],
+    [
+     -44.62,
+     16.223
+    ]
+   ],
+   "id": "cycle_s_dash_1603",
+   "group": "cycle_s_dash",
+   "evidence": "dash component 1603",
+   "confidence": 0.85,
+   "note": "cycle path centre line: dashes ~0.9, period ~2.0 (hand part: the model's line was ~1 m off round the corner at a -6..-4)"
+  },
+  {
+   "type": "polygon",
+   "outline": [
+    [
+     -45.546,
+     18.028
+    ],
+    [
+     -45.99,
+     18.811
+    ],
+    [
+     -46.094,
+     18.752
+    ],
+    [
+     -45.65,
+     17.969
+    ]
+   ],
+   "id": "cycle_s_dash_1627",
+   "group": "cycle_s_dash",
+   "evidence": "dash component 1627",
+   "confidence": 0.85,
+   "note": "cycle path centre line: dashes ~0.9, period ~2.0 (hand part: the model's line was ~1 m off round the corner at a -6..-4)"
+  },
+  {
+   "type": "polygon",
+   "outline": [
+    [
+     -46.542,
+     19.751
+    ],
+    [
+     -46.994,
+     20.529
+    ],
+    [
+     -47.098,
+     20.469
+    ],
+    [
+     -46.646,
+     19.691
+    ]
+   ],
+   "id": "cycle_s_dash_1657",
+   "group": "cycle_s_dash",
+   "evidence": "dash component 1657",
+   "confidence": 0.85,
+   "note": "cycle path centre line: dashes ~0.9, period ~2.0 (hand part: the model's line was ~1 m off round the corner at a -6..-4)"
+  },
+  {
+   "type": "polygon",
+   "outline": [
+    [
+     -47.547,
+     21.417
+    ],
+    [
+     -47.989,
+     22.202
+    ],
+    [
+     -48.093,
+     22.143
+    ],
+    [
+     -47.651,
+     21.358
+    ]
+   ],
+   "id": "cycle_s_dash_1681",
+   "group": "cycle_s_dash",
+   "evidence": "dash component 1681",
+   "confidence": 0.85,
+   "note": "cycle path centre line: dashes ~0.9, period ~2.0 (hand part: the model's line was ~1 m off round the corner at a -6..-4)"
+  },
+  {
+   "type": "polygon",
+   "outline": [
+    [
+     -48.579,
+     23.193
+    ],
+    [
+     -49.037,
+     23.968
+    ],
+    [
+     -49.141,
+     23.907
+    ],
+    [
+     -48.683,
+     23.132
+    ]
+   ],
+   "id": "cycle_s_dash_1716",
+   "group": "cycle_s_dash",
+   "evidence": "dash component 1716",
+   "confidence": 0.85,
+   "note": "cycle path centre line: dashes ~0.9, period ~2.0 (hand part: the model's line was ~1 m off round the corner at a -6..-4)"
+  },
+  {
+   "type": "polygon",
+   "outline": [
+    [
+     -49.612,
+     24.954
+    ],
+    [
+     -50.043,
+     25.744
+    ],
+    [
+     -50.148,
+     25.686
+    ],
+    [
+     -49.717,
+     24.896
+    ]
+   ],
+   "id": "cycle_s_dash_1767",
+   "group": "cycle_s_dash",
+   "evidence": "dash component 1767",
+   "confidence": 0.85,
+   "note": "cycle path centre line: dashes ~0.9, period ~2.0 (hand part: the model's line was ~1 m off round the corner at a -6..-4)"
+  },
+  {
+   "type": "polygon",
+   "outline": [
+    [
+     -50.611,
+     26.695
+    ],
+    [
+     -51.044,
+     27.483
+    ],
+    [
+     -51.149,
+     27.425
+    ],
+    [
+     -50.716,
+     26.637
+    ]
+   ],
+   "id": "cycle_s_dash_1825",
+   "group": "cycle_s_dash",
+   "evidence": "dash component 1825",
+   "confidence": 0.85,
+   "note": "cycle path centre line: dashes ~0.9, period ~2.0 (hand part: the model's line was ~1 m off round the corner at a -6..-4)"
+  },
+  {
+   "type": "polygon",
+   "outline": [
+    [
+     -51.551,
+     28.392
+    ],
+    [
+     -52.005,
+     29.169
+    ],
+    [
+     -52.109,
+     29.108
+    ],
+    [
+     -51.655,
+     28.331
+    ]
+   ],
+   "id": "cycle_s_dash_1866",
+   "group": "cycle_s_dash",
+   "evidence": "dash component 1866",
+   "confidence": 0.85,
+   "note": "cycle path centre line: dashes ~0.9, period ~2.0 (hand part: the model's line was ~1 m off round the corner at a -6..-4)"
+  },
+  {
+   "type": "line",
+   "line": [
+    [
+     -2.32,
+     -17.82
+    ],
+    [
+     -2.45,
+     -17.57
+    ],
+    [
+     -2.45,
+     -16.68
+    ],
+    [
+     -2.52,
+     -15.82
+    ],
+    [
+     -2.72,
+     -15.03
+    ],
+    [
+     -3.02,
+     -14.28
+    ],
+    [
+     -3.43,
+     -13.6
+    ],
+    [
+     -3.95,
+     -12.96
+    ],
+    [
+     -4.58,
+     -12.38
+    ],
+    [
+     -5.24,
+     -11.81
+    ],
+    [
+     -5.33,
+     -11.59
+    ]
+   ],
+   "width": 0.15,
+   "id": "cycle_corner_edge",
+   "evidence": "component 960 (v_se)",
+   "confidence": 0.8,
+   "note": "curved edge line of the cycle path at the west corner"
+  },
+  {
+   "type": "polygon",
+   "outline": [
+    [
+     58.6,
+     -18.5
+    ],
+    [
+     58.6,
+     -16.4
+    ],
+    [
+     58.1,
+     -16.4
+    ],
+    [
+     58.1,
+     -18.5
+    ]
+   ],
+   "id": "zebra_side_0",
+   "group": "zebra_side",
+   "wear": 0.4,
+   "evidence": "bar centres from row profiles at b -18.9/-18.5/-16.6 (pitch 1.0), ends from column profiles; check view T25_0wQVYv",
+   "confidence": 0.5,
+   "note": "zebra over the side road: 21 bars 0.5 wide along b, ~2.9 long, shortened at the corner kerbs (a 76-79) and at the cover by a 60"
+  },
+  {
+   "type": "polygon",
+   "outline": [
+    [
+     59.65,
+     -18.96
+    ],
+    [
+     59.65,
+     -17.3
+    ],
+    [
+     59.15,
+     -17.3
+    ],
+    [
+     59.15,
+     -18.96
+    ]
+   ],
+   "id": "zebra_side_1",
+   "group": "zebra_side",
+   "wear": 0.4,
+   "evidence": "bar centres from row profiles at b -18.9/-18.5/-16.6 (pitch 1.0), ends from column profiles; check view T25_0wQVYv",
+   "confidence": 0.85,
+   "note": "zebra over the side road: 21 bars 0.5 wide along b, ~2.9 long, shortened at the corner kerbs (a 76-79) and at the cover by a 60"
+  },
+  {
+   "type": "polygon",
+   "outline": [
+    [
+     60.65,
+     -18.976
+    ],
+    [
+     60.65,
+     -17.22
+    ],
+    [
+     60.15,
+     -17.22
+    ],
+    [
+     60.15,
+     -18.976
+    ]
+   ],
+   "id": "zebra_side_2",
+   "group": "zebra_side",
+   "wear": 0.4,
+   "evidence": "bar centres from row profiles at b -18.9/-18.5/-16.6 (pitch 1.0), ends from column profiles; check view T25_0wQVYv",
+   "confidence": 0.85,
+   "note": "zebra over the side road: 21 bars 0.5 wide along b, ~2.9 long, shortened at the corner kerbs (a 76-79) and at the cover by a 60"
+  },
+  {
+   "type": "polygon",
+   "outline": [
+    [
+     61.65,
+     -18.992
+    ],
+    [
+     61.65,
+     -16.1
+    ],
+    [
+     61.15,
+     -16.1
+    ],
+    [
+     61.15,
+     -18.992
+    ]
+   ],
+   "id": "zebra_side_3",
+   "group": "zebra_side",
+   "evidence": "bar centres from row profiles at b -18.9/-18.5/-16.6 (pitch 1.0), ends from column profiles; check view T25_0wQVYv",
+   "confidence": 0.85,
+   "note": "zebra over the side road: 21 bars 0.5 wide along b, ~2.9 long, shortened at the corner kerbs (a 76-79) and at the cover by a 60"
+  },
+  {
+   "type": "polygon",
+   "outline": [
+    [
+     62.65,
+     -19.008
+    ],
+    [
+     62.65,
+     -16.1
+    ],
+    [
+     62.15,
+     -16.1
+    ],
+    [
+     62.15,
+     -19.008
+    ]
+   ],
+   "id": "zebra_side_4",
+   "group": "zebra_side",
+   "evidence": "bar centres from row profiles at b -18.9/-18.5/-16.6 (pitch 1.0), ends from column profiles; check view T25_0wQVYv",
+   "confidence": 0.85,
+   "note": "zebra over the side road: 21 bars 0.5 wide along b, ~2.9 long, shortened at the corner kerbs (a 76-79) and at the cover by a 60"
+  },
+  {
+   "type": "polygon",
+   "outline": [
+    [
+     63.65,
+     -19.024
+    ],
+    [
+     63.65,
+     -16.1
+    ],
+    [
+     63.15,
+     -16.1
+    ],
+    [
+     63.15,
+     -19.024
+    ]
+   ],
+   "id": "zebra_side_5",
+   "group": "zebra_side",
+   "evidence": "bar centres from row profiles at b -18.9/-18.5/-16.6 (pitch 1.0), ends from column profiles; check view T25_0wQVYv",
+   "confidence": 0.85,
+   "note": "zebra over the side road: 21 bars 0.5 wide along b, ~2.9 long, shortened at the corner kerbs (a 76-79) and at the cover by a 60"
+  },
+  {
+   "type": "polygon",
+   "outline": [
+    [
+     64.65,
+     -19.04
+    ],
+    [
+     64.65,
+     -16.1
+    ],
+    [
+     64.15,
+     -16.1
+    ],
+    [
+     64.15,
+     -19.04
+    ]
+   ],
+   "id": "zebra_side_6",
+   "group": "zebra_side",
+   "evidence": "bar centres from row profiles at b -18.9/-18.5/-16.6 (pitch 1.0), ends from column profiles; check view T25_0wQVYv",
+   "confidence": 0.85,
+   "note": "zebra over the side road: 21 bars 0.5 wide along b, ~2.9 long, shortened at the corner kerbs (a 76-79) and at the cover by a 60"
+  },
+  {
+   "type": "polygon",
+   "outline": [
+    [
+     65.65,
+     -19.056
+    ],
+    [
+     65.65,
+     -16.1
+    ],
+    [
+     65.15,
+     -16.1
+    ],
+    [
+     65.15,
+     -19.056
+    ]
+   ],
+   "id": "zebra_side_7",
+   "group": "zebra_side",
+   "evidence": "bar centres from row profiles at b -18.9/-18.5/-16.6 (pitch 1.0), ends from column profiles; check view T25_0wQVYv",
+   "confidence": 0.85,
+   "note": "zebra over the side road: 21 bars 0.5 wide along b, ~2.9 long, shortened at the corner kerbs (a 76-79) and at the cover by a 60"
+  },
+  {
+   "type": "polygon",
+   "outline": [
+    [
+     66.65,
+     -19.072
+    ],
+    [
+     66.65,
+     -16.1
+    ],
+    [
+     66.15,
+     -16.1
+    ],
+    [
+     66.15,
+     -19.072
+    ]
+   ],
+   "id": "zebra_side_8",
+   "group": "zebra_side",
+   "evidence": "bar centres from row profiles at b -18.9/-18.5/-16.6 (pitch 1.0), ends from column profiles; check view T25_0wQVYv",
+   "confidence": 0.85,
+   "note": "zebra over the side road: 21 bars 0.5 wide along b, ~2.9 long, shortened at the corner kerbs (a 76-79) and at the cover by a 60"
+  },
+  {
+   "type": "polygon",
+   "outline": [
+    [
+     67.65,
+     -19.088
+    ],
+    [
+     67.65,
+     -16.1
+    ],
+    [
+     67.15,
+     -16.1
+    ],
+    [
+     67.15,
+     -19.088
+    ]
+   ],
+   "id": "zebra_side_9",
+   "group": "zebra_side",
+   "evidence": "bar centres from row profiles at b -18.9/-18.5/-16.6 (pitch 1.0), ends from column profiles; check view T25_0wQVYv",
+   "confidence": 0.85,
+   "note": "zebra over the side road: 21 bars 0.5 wide along b, ~2.9 long, shortened at the corner kerbs (a 76-79) and at the cover by a 60"
+  },
+  {
+   "type": "polygon",
+   "outline": [
+    [
+     68.65,
+     -19.104
+    ],
+    [
+     68.65,
+     -16.1
+    ],
+    [
+     68.15,
+     -16.1
+    ],
+    [
+     68.15,
+     -19.104
+    ]
+   ],
+   "id": "zebra_side_10",
+   "group": "zebra_side",
+   "evidence": "bar centres from row profiles at b -18.9/-18.5/-16.6 (pitch 1.0), ends from column profiles; check view T25_0wQVYv",
+   "confidence": 0.85,
+   "note": "zebra over the side road: 21 bars 0.5 wide along b, ~2.9 long, shortened at the corner kerbs (a 76-79) and at the cover by a 60"
+  },
+  {
+   "type": "polygon",
+   "outline": [
+    [
+     69.65,
+     -19.12
+    ],
+    [
+     69.65,
+     -16.1
+    ],
+    [
+     69.15,
+     -16.1
+    ],
+    [
+     69.15,
+     -19.12
+    ]
+   ],
+   "id": "zebra_side_11",
+   "group": "zebra_side",
+   "evidence": "bar centres from row profiles at b -18.9/-18.5/-16.6 (pitch 1.0), ends from column profiles; check view T25_0wQVYv",
+   "confidence": 0.85,
+   "note": "zebra over the side road: 21 bars 0.5 wide along b, ~2.9 long, shortened at the corner kerbs (a 76-79) and at the cover by a 60"
+  },
+  {
+   "type": "polygon",
+   "outline": [
+    [
+     70.65,
+     -19.136
+    ],
+    [
+     70.65,
+     -16.1
+    ],
+    [
+     70.15,
+     -16.1
+    ],
+    [
+     70.15,
+     -19.136
+    ]
+   ],
+   "id": "zebra_side_12",
+   "group": "zebra_side",
+   "evidence": "bar centres from row profiles at b -18.9/-18.5/-16.6 (pitch 1.0), ends from column profiles; check view T25_0wQVYv",
+   "confidence": 0.85,
+   "note": "zebra over the side road: 21 bars 0.5 wide along b, ~2.9 long, shortened at the corner kerbs (a 76-79) and at the cover by a 60"
+  },
+  {
+   "type": "polygon",
+   "outline": [
+    [
+     71.65,
+     -19.152
+    ],
+    [
+     71.65,
+     -16.1
+    ],
+    [
+     71.15,
+     -16.1
+    ],
+    [
+     71.15,
+     -19.152
+    ]
+   ],
+   "id": "zebra_side_13",
+   "group": "zebra_side",
+   "evidence": "bar centres from row profiles at b -18.9/-18.5/-16.6 (pitch 1.0), ends from column profiles; check view T25_0wQVYv",
+   "confidence": 0.85,
+   "note": "zebra over the side road: 21 bars 0.5 wide along b, ~2.9 long, shortened at the corner kerbs (a 76-79) and at the cover by a 60"
+  },
+  {
+   "type": "polygon",
+   "outline": [
+    [
+     72.65,
+     -19.168
+    ],
+    [
+     72.65,
+     -16.1
+    ],
+    [
+     72.15,
+     -16.1
+    ],
+    [
+     72.15,
+     -19.168
+    ]
+   ],
+   "id": "zebra_side_14",
+   "group": "zebra_side",
+   "evidence": "bar centres from row profiles at b -18.9/-18.5/-16.6 (pitch 1.0), ends from column profiles; check view T25_0wQVYv",
+   "confidence": 0.85,
+   "note": "zebra over the side road: 21 bars 0.5 wide along b, ~2.9 long, shortened at the corner kerbs (a 76-79) and at the cover by a 60"
+  },
+  {
+   "type": "polygon",
+   "outline": [
+    [
+     73.65,
+     -19.184
+    ],
+    [
+     73.65,
+     -16.1
+    ],
+    [
+     73.15,
+     -16.1
+    ],
+    [
+     73.15,
+     -19.184
+    ]
+   ],
+   "id": "zebra_side_15",
+   "group": "zebra_side",
+   "evidence": "bar centres from row profiles at b -18.9/-18.5/-16.6 (pitch 1.0), ends from column profiles; check view T25_0wQVYv",
+   "confidence": 0.85,
+   "note": "zebra over the side road: 21 bars 0.5 wide along b, ~2.9 long, shortened at the corner kerbs (a 76-79) and at the cover by a 60"
+  },
+  {
+   "type": "polygon",
+   "outline": [
+    [
+     74.65,
+     -19.2
+    ],
+    [
+     74.65,
+     -16.1
+    ],
+    [
+     74.15,
+     -16.1
+    ],
+    [
+     74.15,
+     -19.2
+    ]
+   ],
+   "id": "zebra_side_16",
+   "group": "zebra_side",
+   "evidence": "bar centres from row profiles at b -18.9/-18.5/-16.6 (pitch 1.0), ends from column profiles; check view T25_0wQVYv",
+   "confidence": 0.85,
+   "note": "zebra over the side road: 21 bars 0.5 wide along b, ~2.9 long, shortened at the corner kerbs (a 76-79) and at the cover by a 60"
+  },
+  {
+   "type": "polygon",
+   "outline": [
+    [
+     75.65,
+     -19.216
+    ],
+    [
+     75.65,
+     -16.1
+    ],
+    [
+     75.15,
+     -16.1
+    ],
+    [
+     75.15,
+     -19.216
+    ]
+   ],
+   "id": "zebra_side_17",
+   "group": "zebra_side",
+   "evidence": "bar centres from row profiles at b -18.9/-18.5/-16.6 (pitch 1.0), ends from column profiles; check view T25_0wQVYv",
+   "confidence": 0.85,
+   "note": "zebra over the side road: 21 bars 0.5 wide along b, ~2.9 long, shortened at the corner kerbs (a 76-79) and at the cover by a 60"
+  },
+  {
+   "type": "polygon",
+   "outline": [
+    [
+     76.65,
+     -19.232
+    ],
+    [
+     76.65,
+     -16.54
+    ],
+    [
+     76.15,
+     -16.54
+    ],
+    [
+     76.15,
+     -19.232
+    ]
+   ],
+   "id": "zebra_side_18",
+   "group": "zebra_side",
+   "evidence": "bar centres from row profiles at b -18.9/-18.5/-16.6 (pitch 1.0), ends from column profiles; check view T25_0wQVYv",
+   "confidence": 0.85,
+   "note": "zebra over the side road: 21 bars 0.5 wide along b, ~2.9 long, shortened at the corner kerbs (a 76-79) and at the cover by a 60"
+  },
+  {
+   "type": "polygon",
+   "outline": [
+    [
+     77.65,
+     -19.248
+    ],
+    [
+     77.65,
+     -17.34
+    ],
+    [
+     77.15,
+     -17.34
+    ],
+    [
+     77.15,
+     -19.248
+    ]
+   ],
+   "id": "zebra_side_19",
+   "group": "zebra_side",
+   "evidence": "bar centres from row profiles at b -18.9/-18.5/-16.6 (pitch 1.0), ends from column profiles; check view T25_0wQVYv",
+   "confidence": 0.85,
+   "note": "zebra over the side road: 21 bars 0.5 wide along b, ~2.9 long, shortened at the corner kerbs (a 76-79) and at the cover by a 60"
+  },
+  {
+   "type": "polygon",
+   "outline": [
+    [
+     78.65,
+     -19.264
+    ],
+    [
+     78.65,
+     -18.1
+    ],
+    [
+     78.15,
+     -18.1
+    ],
+    [
+     78.15,
+     -19.264
+    ]
+   ],
+   "id": "zebra_side_20",
+   "group": "zebra_side",
+   "evidence": "bar centres from row profiles at b -18.9/-18.5/-16.6 (pitch 1.0), ends from column profiles; check view T25_0wQVYv",
+   "confidence": 0.85,
+   "note": "zebra over the side road: 21 bars 0.5 wide along b, ~2.9 long, shortened at the corner kerbs (a 76-79) and at the cover by a 60"
+  },
+  {
+   "type": "polygon",
+   "outline": [
+    [
+     71.85,
+     -15.4
+    ],
+    [
+     75.1,
+     -15.4
+    ],
+    [
+     75.1,
+     -14.9
+    ],
+    [
+     71.85,
+     -14.9
+    ]
+   ],
+   "id": "stop_line_side",
+   "evidence": "row runs b -15.4..-14.9 from a 71.3/71.7 to 75.3 (paint threshold); check views T25_0wQVYv, T25_pcqjyb (STOP + stop line)",
+   "confidence": 0.85,
+   "note": "stop line 0.5 wide across the exit lane, from the wedge to the east kerb"
+  },
+  {
+   "type": "hatch",
+   "outline": [
+    [
+     66.12,
+     -15.25
+    ],
+    [
+     71.9,
+     -15.25
+    ],
+    [
+     71.6,
+     -14.4
+    ],
+    [
+     71.15,
+     -13.2
+    ],
+    [
+     70.55,
+     -11.9
+    ],
+    [
+     70.45,
+     -10.65
+    ],
+    [
+     70.37,
+     -9.15
+    ],
+    [
+     70.37,
+     -7.9
+    ],
+    [
+     70.05,
+     -6.75
+    ],
+    [
+     69.75,
+     -7.9
+    ],
+    [
+     69.5,
+     -8.9
+    ],
+    [
+     69.15,
+     -9.9
+    ],
+    [
+     68.75,
+     -10.9
+    ],
+    [
+     68.35,
+     -11.9
+    ],
+    [
+     67.9,
+     -12.65
+    ],
+    [
+     67.45,
+     -13.4
+    ],
+    [
+     66.85,
+     -14.4
+    ]
+   ],
+   "spacing": 0.8,
+   "angle_deg": 124.0,
+   "width": 0.3,
+   "border": 0.15,
+   "id": "hatch_side",
+   "evidence": "row runs of the paint (b -15.4..-6.6, 0.25 m steps) for both borders; stripe direction and spacing from the structure tensor/FFT (124 deg, 0.80 m); zoom marks_junc, CLAHE crop c_side1; check view T25_pcqjyb",
+   "confidence": 0.8,
+   "note": "hatched wedge between the side road lanes: base on the stop-line row from a 66.1 to 71.9, apex at (70.05,-6.75) (the model's apex was 1.75 m short at b -8.5 and its stripes ran at 50 deg, the mirror of the real 124)"
+  },
+  {
+   "type": "line",
+   "line": [
+    [
+     70.05,
+     -6.75
+    ],
+    [
+     70.3,
+     -5.0
+    ],
+    [
+     70.44,
+     -4.0
+    ],
+    [
+     70.64,
+     -2.0
+    ],
+    [
+     70.8,
+     -0.5
+    ],
+    [
+     70.86,
+     0.1
+    ]
+   ],
+   "width": 0.15,
+   "id": "side_divider",
+   "evidence": "brightest column per 0.5 m row in the shadow (local median 31 px), continuous b -7.5..0.0; check view T25_pcqjyb",
+   "confidence": 0.8,
+   "note": "solid lane divider from the wedge apex, ending at b ~0.1"
+  },
+  {
+   "type": "polygon",
+   "outline": [
+    [
+     71.39,
+     3.501
+    ],
+    [
+     71.689,
+     6.487
+    ],
+    [
+     71.57,
+     6.499
+    ],
+    [
+     71.271,
+     3.513
+    ]
+   ],
+   "id": "side_dash_0",
+   "group": "side_dash",
+   "wear": 0.5,
+   "evidence": "profile of the brightest column in the shadowed lane (local median), dashes found at b 3.5-6.5, 10-12.5, 16-18.5, 22.5-25",
+   "confidence": 0.6,
+   "note": "side road centre dashes ~3.0 long, period ~6.25, in the building's shadow (the model had them 0.2-2.6 m off, period 5.4)"
+  },
+  {
+   "type": "polygon",
+   "outline": [
+    [
+     72.01,
+     9.751
+    ],
+    [
+     72.309,
+     12.737
+    ],
+    [
+     72.19,
+     12.749
+    ],
+    [
+     71.891,
+     9.763
+    ]
+   ],
+   "id": "side_dash_1",
+   "group": "side_dash",
+   "wear": 0.5,
+   "evidence": "profile of the brightest column in the shadowed lane (local median), dashes found at b 3.5-6.5, 10-12.5, 16-18.5, 22.5-25",
+   "confidence": 0.6,
+   "note": "side road centre dashes ~3.0 long, period ~6.25, in the building's shadow (the model had them 0.2-2.6 m off, period 5.4)"
+  },
+  {
+   "type": "polygon",
+   "outline": [
+    [
+     72.65,
+     15.751
+    ],
+    [
+     72.949,
+     18.737
+    ],
+    [
+     72.83,
+     18.749
+    ],
+    [
+     72.531,
+     15.763
+    ]
+   ],
+   "id": "side_dash_2",
+   "group": "side_dash",
+   "wear": 0.5,
+   "evidence": "profile of the brightest column in the shadowed lane (local median), dashes found at b 3.5-6.5, 10-12.5, 16-18.5, 22.5-25",
+   "confidence": 0.6,
+   "note": "side road centre dashes ~3.0 long, period ~6.25, in the building's shadow (the model had them 0.2-2.6 m off, period 5.4)"
+  },
+  {
+   "type": "polygon",
+   "outline": [
+    [
+     73.21,
+     22.251
+    ],
+    [
+     73.509,
+     25.237
+    ],
+    [
+     73.39,
+     25.249
+    ],
+    [
+     73.091,
+     22.263
+    ]
+   ],
+   "id": "side_dash_3",
+   "group": "side_dash",
+   "wear": 0.5,
+   "evidence": "profile of the brightest column in the shadowed lane (local median), dashes found at b 3.5-6.5, 10-12.5, 16-18.5, 22.5-25",
+   "confidence": 0.6,
+   "note": "side road centre dashes ~3.0 long, period ~6.25, in the building's shadow (the model had them 0.2-2.6 m off, period 5.4)"
+  }
+ ],
+ "text": [
+  {
+   "at": [
+    72.7,
+    -13.4
+   ],
+   "text": "STOP",
+   "direction": [
+    0,
+    -1
+   ],
+   "evidence": "faint letter fragments in the paint rows b -14.2..-12.6, a 71.8..73.6; check views T25_0wQVYv and T25_pcqjyb show STOP in the exit lane just behind the stop line",
+   "confidence": 0.7,
+   "size": [
+    1.8,
+    1.6
+   ],
+   "note": "reads for drivers leaving the side road (heading -b); letters ~1.6 long"
+  }
+ ],
+ "removed": [
+  "Near crossing zebra (start [-1.15,-27.95] end [-1.15,-19.3], length 4.0): the real zebra has 10 bars (b -27.74..-18.81, pitch 1.0) and is a parallelogram: bar ends shift +0.14 a per +1 b (west ends -3.84 at b -27.6 to -2.56 at b -18.7), bars at -3 deg. The straight model zebra is 0.7 m off at the north rows and misses the 10th bar.",
+  "Far crossing 'squares' [2.7,-39.7]->[1.25,-34.6]: these are 8 give-way teeth (triangles, apex east), b -41.6..-34.75, not squares.",
+  "Far crossing zebra (5 skewed bars + 2 in the extension): the real one has 8 bars, t-pitch 1.0, at 20.5 deg (replace both parts by zebra_far_*).",
+  "Only one give-way triangle on the westbound side: a second one sits in the north lane, (5.2,-38.3)/(9.4,-38.8)/(5.8,-40.5).",
+  "North-arm cycle-path zebra (3 bars 4.0 long ALONG a at a -5.9): the bars run ALONG the cycle path (along b), at a -7.8/-6.9/-6.06, b -66.5..-62.6 (check view T02__Ilykm). The solid edge line on the road side of the cycle path (a -8.1, b -70..-61.9) is missing.",
+  "North-west road zebra (10 bars 3.9 long at -8 deg): real bars are ~2.4 long at +13.5 deg (zoom marks_nwzeb).",
+  "NW arm: the dashed line [-62,-50.8]..[-55,-53.4] is a SOLID line from (-60.8,-51.3) to (-56.2,-52.75); only the ring part is dashed.",
+  "North splitter edge line [[-24.4,-65],[-18,-61],[-16.8,-61.3],[-16.8,-64.3]]: misses the upper arm of the V (from (-24.5,-64.7) to (-22.9,-66.2)).",
+  "South-west hatched strip [(-57.4,16),(-56,16.4),(-61,26),(-62,25.2)] with stripes at 30 deg, spacing 0.8: it is a tapering wedge 2.1 -> 1.1 m wide from b 15.8 to beyond the extent, stripes at ~145 deg, ~1.07 apart.",
+  "Side-road hatched wedge HATCH [[66.5,-15],[71.5,-15],[70.3,-8.5]], angle 50: stripes run at 124 deg (the mirror of 50), base 66.1..71.9 at b -15.25, apex (70.05,-6.75) 1.75 m further south; the lane divider then starts at the apex.",
+  "Side-road zebra 56.1..79.1 (stripe 0.6/gap 0.4): the real bars are at a 59.4..78.4 (+ a faint one at 58.35); the model's 3 bars at a 56.4-58.4 are in the corner where the kerb curves; corner bars are shortened by the kerb curve.",
+  "Side-road centre dashes (centres b 4.8/10.2/15.6/21.0/26.4, period 5.4): measured centres b 5.0/11.25/17.25/23.75, period ~6.25, length 3.0.",
+  "Hand cycle-path centre line [-8.6,-11.3]..[-3.7,-19.0]: about 1 m off round the corner (measured dashes (-4.93,-13.78), (-3.83,-15.45), (-3.51,-17.37)).",
+  "Edge line onto the median nose [[5.3,-28.3],[30.4,-26.9]]: real line runs from a -0.5 (at the near zebra) to a 29.3 where the grass nose kerb begins.",
+  "Ring dashes as a regular dashed line (dash 1.0, gap 0.95): replaced by 55 measured dash centres plus 6 inferred ones (period ~2.0, spiralling out to r 26-27 into the NW, north, east and west arms)."
+ ],
+ "notes": [
+  "Method: orthophoto resampled to 4 cm over the extent (+2 m); paint = brightness > local median (61 px) + 28, saturation < 60; connected components with PCA centre/length/width and an integrated width (excess brightness / zebra-core contrast). Measured component ends lie ~0.12 m outside the paint edge (blur), so ends are shrunk by 0.12; widths are the standard ones (bars and squares 0.5, lane lines 0.15, stop line 0.5) because 16 cm pixels cannot resolve them. Zebras: rows clustered across the bars, bar ends fitted linearly over the rows (so worn bars get full length). All shapes checked as overlays (scratch chk_*.jpg).",
+  "Shadowed parts (side road south of b -10, under the office building's shadow) were read from a CLAHE crop and brightest-column profiles; confidence lower there.",
+  "Kerb tops, gutters and concrete edges look like paint in the orthophoto: rejected after the check views (near kerb b -19.6 a 14-36: kerb, view T23_tvTQ-x; median kerbs; SW splitter head outline: kerbs, view T20_jwr64i; west-island interior blobs: stones).",
+  "Arrow 'kind' follows groundkit: 'left' = hook on the +n side, n = (-d_b, d_a). This frame is mirrored relative to the real world, so groundkit 'straight_left' is a real straight-and-right arrow (e.g. arrow_883 eastbound, turning into the side road).",
+  "Polygons crossing the extent were clipped to it; hatch/triangle outlines crossing it are kept whole and say so in their note.",
+  "Uncertain items: two probable bicycle symbols (cycle_symbol_n, cycle_symbol_sw) drawn only as hulls, confidence 0.35 - better dropped unless a panorama confirms them; arrow_sw_entry_2 (head only at the south edge); 6 inferred ring dashes; side-road dashes in deep shadow (0.6)."
+ ]
+}

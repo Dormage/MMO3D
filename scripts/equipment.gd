@@ -8,7 +8,7 @@ const FABRICS := {
 
 
 static func can_shield(key: String) -> bool:
-	return key in ["arming_sword", "katana", "scimitar", "waraxe", "flail", "mace"]
+	return key in ["arming_sword", "katana", "longsword", "scimitar", "flail", "mace", "waraxe", "trident", "scythe", "long_spear", "curse_staff", "loop_staff", "s_staff", "great_bow", "recurve_bow"]
 
 
 static func _part(parent: Node3D, mesh: Mesh, pos: Vector3, size: Vector3, color: Color) -> MeshInstance3D:

@@ -120,7 +120,24 @@ func enemy_at(point: Vector2) -> Node3D:
 		return actor
 	if actor is PopulationActor and actor.is_in_group("island_enemies") and actor.targetable():
 		return actor
-	return null
+	# Forgive near misses around the projected body. Exact hits always win.
+	var candidates := get_tree().get_nodes_in_group("island_enemies")
+	if player.network:
+		candidates.append_array(player.network.peers.values())
+	var best := INF
+	var choice: Node3D
+	for other in candidates:
+		if not _on_screen(other) or (not other is PopulationActor and other.defeated):
+			continue
+		var feet: Vector3 = other.global_position
+		var top: Vector3 = feet + Vector3.UP * (other.model_height if other is PopulationActor else 1.65)
+		var nearest := Geometry2D.get_closest_point_to_segment(point,camera.unproject_position(feet),camera.unproject_position(top))
+		var radius := camera.unproject_position(feet).distance_to(camera.unproject_position(feet+camera.global_basis.x*(other.body_radius if other is PopulationActor else .4)))
+		var distance := point.distance_to(nearest)
+		if distance < best and distance < clampf(radius+12,20,65):
+			best = distance
+			choice = other
+	return choice
 
 
 var pending_drop: Node3D
@@ -374,9 +391,9 @@ func _physics_process(delta: float) -> void:
 		return
 	var here := player.global_position
 	var there := target.global_position
-	var limit := 14.0 if target.species.begins_with("road_") or target.species in ["gloomfang","giltwatch"] else LEASH
+	var limit := 28.0 if target.species.begins_with("road_") or target.species in ["gloomfang","giltwatch"] else LEASH*2
 	if target.species in BOSSES:
-		limit = BOSS_LEASH
+		limit = BOSS_LEASH*2
 	# Match the server's Bazaar safe area during local pursuit.
 	var safe := RegionState.current_id()=="desert" and absf(here.x)<=52.25 and here.z>=-52.25 and here.z<=55.25
 	if safe or here.distance_to(target._home) > limit or there.distance_to(target._home) > limit:

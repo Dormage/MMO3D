@@ -38,7 +38,7 @@ final class Auction {
             case "auction_cancel" -> {
                 var o = tx.find(c.id);
                 require(o.owner() == actor, "You can only cancel your own orders.");
-                if (o.sell()) store(bag.slots,new Item(o.uid(),o.key(),o.tier(),o.count(),o.definition(),o.instanceId(),o.craftedBy()),28);
+                if (o.sell()) store(bag.slots,new Item(o.uid(),o.key(),o.tier(),o.count(),o.definition(),o.instanceId(),o.craftedBy()),BAG);
                 else bag.gold += (long)o.count()*o.price();
                 update(o.remaining(0),true);
             }
@@ -78,7 +78,7 @@ final class Auction {
         Item item = null;
         if (c.sell) {
             item = owned(bag.slots,c);
-            require(numbered(c.src,28) && c.key.equals(item.key()) && c.tier == item.tier(),"Invalid sale.");
+            require(numbered(c.src,BAG) && c.key.equals(item.key()) && c.tier == item.tier(),"Invalid sale.");
             take(bag.slots,c.src,c.count);
             uid = item.count() == c.count ? item.uid() : ++bag.serial;
         } else {
@@ -140,7 +140,7 @@ final class Auction {
         if (uuid!=null) tx.transfer(uuid,maker.sell()?maker.owner():actor,maker.sell()?actor:maker.owner());
         var delivered = buyer.mint(maker.key(),maker.tier(),n);
         store(buyer.slots,new Item(delivered.uid(),delivered.key(),delivered.tier(),n,
-                delivered.definition(),uuid,creator),28);
+                delivered.definition(),uuid,creator),BAG);
         long total = (long)n*maker.price();
         seller.gold += total;
         paid += total;
@@ -152,7 +152,7 @@ final class Auction {
     }
 
     private boolean hasRoom(Bag buyer, Order o, int n) {
-        for (int i=0; i<28; i++) {
+        for (int i=0; i<BAG; i++) {
             var item = buyer.slots.get(""+i);
             if (item == null) return true;
             if (item.key().equals(o.key()) && item.tier() == o.tier()) n -= limit(o.key())-item.count();

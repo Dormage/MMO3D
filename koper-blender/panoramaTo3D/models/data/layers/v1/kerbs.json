@@ -1,0 +1,3961 @@
+{
+ "kerbs": [
+  {
+   "id": "near_kerb",
+   "line": [
+    [
+     -3.0,
+     -19.26
+    ],
+    [
+     -1.25,
+     -19.24
+    ],
+    [
+     0.5,
+     -19.21
+    ],
+    [
+     2.5,
+     -19.26
+    ],
+    [
+     4.5,
+     -19.31
+    ],
+    [
+     7.0,
+     -19.43
+    ],
+    [
+     9.5,
+     -19.55
+    ],
+    [
+     11.83,
+     -19.57
+    ],
+    [
+     14.17,
+     -19.58
+    ],
+    [
+     16.5,
+     -19.6
+    ],
+    [
+     19.25,
+     -19.57
+    ],
+    [
+     22.0,
+     -19.54
+    ],
+    [
+     24.0,
+     -19.44
+    ],
+    [
+     26.25,
+     -19.43
+    ],
+    [
+     28.5,
+     -19.43
+    ],
+    [
+     31.0,
+     -19.31
+    ],
+    [
+     33.25,
+     -19.32
+    ],
+    [
+     35.5,
+     -19.33
+    ],
+    [
+     36.0,
+     -19.27
+    ],
+    [
+     38.5,
+     -19.24
+    ],
+    [
+     40.25,
+     -19.24
+    ],
+    [
+     42.0,
+     -19.24
+    ],
+    [
+     44.33,
+     -19.19
+    ],
+    [
+     46.67,
+     -19.15
+    ],
+    [
+     49.0,
+     -19.1
+    ],
+    [
+     52.0,
+     -19.11
+    ],
+    [
+     55.0,
+     -19.11
+    ],
+    [
+     56.5,
+     -19.05
+    ]
+   ],
+   "raised": "left",
+   "type": "barrier",
+   "height_m": 0.15,
+   "face_width_m": 0.0,
+   "top_width_m": 0.15,
+   "material": "concrete",
+   "colour": [
+    158,
+    158,
+    150
+   ],
+   "condition": "weathered",
+   "evidence": "raw-lidar ramp fit every 0.5 m (scratch snapk.py), face snapped; step 15 cm; dropped at the zebra a -3..1 and at the side-road crossing a 55-56.5 (lidar); check views T00/T22",
+   "confidence": 0.9,
+   "sections": [
+    {
+     "from_m": 0.0,
+     "to_m": 4.5,
+     "type": "dropped",
+     "face_width_m": 0.0,
+     "height_m": -0.005
+    },
+    {
+     "from_m": 4.5,
+     "to_m": 59.5,
+     "type": "barrier",
+     "face_width_m": 0.0,
+     "height_m": 0.153
+    }
+   ],
+   "note": "main street, north kerb (path side), HAND K_NEAR"
+  },
+  {
+   "id": "far_kerb",
+   "line": [
+    [
+     -2.57,
+     -44.74
+    ],
+    [
+     0.21,
+     -43.71
+    ],
+    [
+     0.66,
+     -43.5
+    ],
+    [
+     1.46,
+     -42.98
+    ],
+    [
+     1.95,
+     -42.77
+    ],
+    [
+     3.88,
+     -42.22
+    ],
+    [
+     5.81,
+     -41.66
+    ],
+    [
+     7.73,
+     -41.11
+    ],
+    [
+     10.2,
+     -40.68
+    ],
+    [
+     12.69,
+     -40.38
+    ],
+    [
+     14.85,
+     -40.22
+    ],
+    [
+     17.01,
+     -40.06
+    ],
+    [
+     19.17,
+     -39.9
+    ],
+    [
+     20.17,
+     -39.78
+    ],
+    [
+     22.41,
+     -39.66
+    ],
+    [
+     24.66,
+     -39.54
+    ],
+    [
+     26.91,
+     -39.42
+    ],
+    [
+     29.15,
+     -39.3
+    ],
+    [
+     31.78,
+     -39.18
+    ],
+    [
+     34.4,
+     -39.07
+    ],
+    [
+     37.02,
+     -38.96
+    ],
+    [
+     39.65,
+     -38.85
+    ],
+    [
+     41.4,
+     -38.79
+    ],
+    [
+     43.15,
+     -38.74
+    ],
+    [
+     45.52,
+     -38.71
+    ],
+    [
+     47.9,
+     -38.67
+    ],
+    [
+     50.27,
+     -38.64
+    ],
+    [
+     52.65,
+     -38.61
+    ],
+    [
+     55.31,
+     -38.61
+    ],
+    [
+     57.98,
+     -38.62
+    ],
+    [
+     60.65,
+     -38.62
+    ],
+    [
+     63.31,
+     -38.72
+    ],
+    [
+     65.98,
+     -38.82
+    ],
+    [
+     68.64,
+     -38.92
+    ],
+    [
+     70.89,
+     -38.94
+    ],
+    [
+     73.14,
+     -38.96
+    ],
+    [
+     75.39,
+     -39.05
+    ],
+    [
+     77.64,
+     -39.14
+    ],
+    [
+     79.89,
+     -39.23
+    ],
+    [
+     82.14,
+     -39.32
+    ],
+    [
+     83.63,
+     -39.42
+    ],
+    [
+     85.13,
+     -39.52
+    ]
+   ],
+   "raised": "right",
+   "type": "barrier",
+   "height_m": 0.15,
+   "face_width_m": 0.0,
+   "top_width_m": 0.15,
+   "material": "concrete",
+   "colour": [
+    158,
+    158,
+    150
+   ],
+   "condition": "weathered",
+   "evidence": "raw-lidar ramp fit every 0.5 m (scratch snapk.py), face snapped; step 14-18 cm a 3-85; west end a -2.5..3 rises over ~1 m (crossing approach, profile a 1); T13_Ik0wJS shows grey concrete kerb",
+   "confidence": 0.9,
+   "sections": [
+    {
+     "from_m": 0.0,
+     "to_m": 1.5,
+     "type": "dropped",
+     "face_width_m": 0.0,
+     "height_m": 0.014
+    },
+    {
+     "from_m": 1.5,
+     "to_m": 3.5,
+     "type": "sloped",
+     "face_width_m": 0.8,
+     "height_m": 0.096
+    },
+    {
+     "from_m": 3.5,
+     "to_m": 5.5,
+     "type": "low",
+     "face_width_m": 0.0,
+     "height_m": 0.073
+    },
+    {
+     "from_m": 5.5,
+     "to_m": 88.5,
+     "type": "barrier",
+     "face_width_m": 0.0,
+     "height_m": 0.149
+    }
+   ],
+   "note": "main street, south kerb (1987 building side)"
+  },
+  {
+   "id": "rb_exit_strip1",
+   "line": [
+    [
+     -5.6,
+     -17.61
+    ],
+    [
+     -6.98,
+     -17.01
+    ],
+    [
+     -7.84,
+     -16.5
+    ],
+    [
+     -9.19,
+     -15.83
+    ],
+    [
+     -11.36,
+     -14.59
+    ],
+    [
+     -13.54,
+     -13.36
+    ]
+   ],
+   "raised": "right",
+   "type": "barrier",
+   "height_m": 0.14,
+   "face_width_m": 0.0,
+   "top_width_m": 0.15,
+   "material": "concrete",
+   "colour": [
+    172,
+    172,
+    166
+   ],
+   "condition": "weathered",
+   "evidence": "raw-lidar ramp fit every 0.5 m (scratch snapk.py), face snapped; step 14 cm",
+   "confidence": 0.85,
+   "note": "roundabout exit, kerb along grass strip 1"
+  },
+  {
+   "id": "nw_road",
+   "line": [
+    [
+     -61.79,
+     -61.72
+    ],
+    [
+     -61.02,
+     -62.33
+    ],
+    [
+     -60.55,
+     -62.51
+    ],
+    [
+     -60.15,
+     -62.81
+    ],
+    [
+     -59.26,
+     -63.28
+    ],
+    [
+     -57.99,
+     -64.08
+    ],
+    [
+     -55.34,
+     -65.48
+    ],
+    [
+     -52.69,
+     -66.88
+    ],
+    [
+     -50.72,
+     -67.78
+    ],
+    [
+     -48.76,
+     -68.69
+    ],
+    [
+     -46.79,
+     -69.6
+    ],
+    [
+     -45.13,
+     -70.14
+    ],
+    [
+     -43.47,
+     -70.69
+    ]
+   ],
+   "raised": "left",
+   "type": "barrier",
+   "height_m": 0.14,
+   "face_width_m": 0.0,
+   "top_width_m": 0.15,
+   "material": "concrete",
+   "colour": [
+    172,
+    172,
+    166
+   ],
+   "condition": "weathered",
+   "evidence": "raw-lidar ramp fit every 0.5 m (scratch snapk.py), face snapped; step 12 cm; lower (6-7 cm) for the first 4 m by the NW-road zebra",
+   "confidence": 0.8,
+   "sections": [
+    {
+     "from_m": 0.0,
+     "to_m": 2.5,
+     "type": "barrier",
+     "face_width_m": 0.0,
+     "height_m": 0.161
+    },
+    {
+     "from_m": 2.5,
+     "to_m": 4.0,
+     "type": "low",
+     "face_width_m": 0.0,
+     "height_m": 0.073
+    },
+    {
+     "from_m": 4.0,
+     "to_m": 20.5,
+     "type": "barrier",
+     "face_width_m": 0.0,
+     "height_m": 0.118
+    }
+   ],
+   "note": "south kerb of the road north of the NW median: the path behind it is raised"
+  },
+  {
+   "id": "nw_median",
+   "line": [
+    [
+     -59.79,
+     -56.82
+    ],
+    [
+     -57.96,
+     -57.63
+    ],
+    [
+     -57.54,
+     -57.91
+    ],
+    [
+     -56.15,
+     -58.5
+    ],
+    [
+     -53.91,
+     -59.6
+    ],
+    [
+     -51.99,
+     -60.6
+    ],
+    [
+     -50.07,
+     -61.6
+    ],
+    [
+     -48.14,
+     -62.6
+    ],
+    [
+     -45.44,
+     -63.9
+    ],
+    [
+     -43.79,
+     -64.47
+    ],
+    [
+     -42.14,
+     -65.04
+    ],
+    [
+     -39.53,
+     -65.6
+    ],
+    [
+     -36.92,
+     -66.17
+    ],
+    [
+     -34.31,
+     -66.73
+    ],
+    [
+     -31.93,
+     -67.53
+    ],
+    [
+     -30.56,
+     -68.19
+    ],
+    [
+     -29.03,
+     -69.02
+    ],
+    [
+     -27.49,
+     -69.85
+    ]
+   ],
+   "raised": "right",
+   "type": "barrier",
+   "height_m": 0.13,
+   "face_width_m": 0.0,
+   "top_width_m": 0.15,
+   "material": "concrete",
+   "colour": [
+    172,
+    172,
+    166
+   ],
+   "condition": "weathered",
+   "evidence": "raw-lidar ramp fit every 0.5 m (scratch snapk.py), face snapped; step 13 cm",
+   "confidence": 0.85,
+   "note": "south kerb of the grass median between the NW road and the roundabout arm"
+  },
+  {
+   "id": "n_island",
+   "line": [
+    [
+     -22.4,
+     -66.03
+    ],
+    [
+     -23.77,
+     -65.42
+    ],
+    [
+     -23.82,
+     -64.92
+    ],
+    [
+     -22.28,
+     -64.09
+    ],
+    [
+     -20.74,
+     -63.26
+    ],
+    [
+     -19.18,
+     -62.5
+    ],
+    [
+     -17.61,
+     -61.74
+    ],
+    [
+     -17.43,
+     -61.74
+    ],
+    [
+     -17.19,
+     -63.48
+    ],
+    [
+     -16.95,
+     -65.21
+    ]
+   ],
+   "raised": "right",
+   "type": "barrier",
+   "height_m": 0.15,
+   "face_width_m": 0.0,
+   "top_width_m": 0.15,
+   "material": "concrete",
+   "colour": [
+    172,
+    172,
+    166
+   ],
+   "condition": "weathered",
+   "evidence": "raw-lidar ramp fit every 0.5 m (scratch snapk.py), face snapped; step 15 cm; first 2 m (by the exit zebra) a gradual rise, not a vertical kerb (check view T01 nEMOZl: zebra crosses at grade)",
+   "confidence": 0.7,
+   "sections": [
+    {
+     "from_m": 0.0,
+     "to_m": 1.5,
+     "type": "sloped",
+     "face_width_m": 0.8,
+     "height_m": 0.18
+    },
+    {
+     "from_m": 1.5,
+     "to_m": 12.7,
+     "type": "barrier",
+     "face_width_m": 0.0,
+     "height_m": 0.152
+    }
+   ],
+   "note": "north arm splitter, south part: V-shaped kerb; open (at grade) where the zebras cross (check view T01 nEMOZl)"
+  },
+  {
+   "id": "n_wedge_w",
+   "line": [
+    [
+     -19.75,
+     -69.13
+    ],
+    [
+     -18.84,
+     -70.62
+    ],
+    [
+     -17.94,
+     -72.12
+    ]
+   ],
+   "raised": "left",
+   "type": "barrier",
+   "height_m": 0.15,
+   "face_width_m": 0.0,
+   "top_width_m": 0.15,
+   "material": "concrete",
+   "colour": [
+    172,
+    172,
+    166
+   ],
+   "condition": "weathered",
+   "evidence": "raw-lidar ramp fit every 0.5 m (scratch snapk.py), face snapped; step 15 cm",
+   "confidence": 0.85,
+   "note": "north arm splitter beyond the crossing, west kerb"
+  },
+  {
+   "id": "n_wedge_e",
+   "line": [
+    [
+     -16.2,
+     -68.6
+    ],
+    [
+     -15.44,
+     -70.98
+    ],
+    [
+     -14.78,
+     -72.33
+    ]
+   ],
+   "raised": "right",
+   "type": "barrier",
+   "height_m": 0.13,
+   "face_width_m": 0.0,
+   "top_width_m": 0.15,
+   "material": "concrete",
+   "colour": [
+    172,
+    172,
+    166
+   ],
+   "condition": "weathered",
+   "evidence": "raw-lidar ramp fit every 0.5 m (scratch snapk.py), face snapped; step 13 cm",
+   "confidence": 0.85,
+   "note": "north arm splitter beyond the crossing, east kerb"
+  },
+  {
+   "id": "ne",
+   "line": [
+    [
+     -8.19,
+     -71.97
+    ],
+    [
+     -8.85,
+     -69.82
+    ],
+    [
+     -9.52,
+     -67.67
+    ],
+    [
+     -9.88,
+     -65.45
+    ],
+    [
+     -10.24,
+     -63.23
+    ],
+    [
+     -10.31,
+     -62.72
+    ],
+    [
+     -10.26,
+     -60.21
+    ],
+    [
+     -10.05,
+     -58.72
+    ],
+    [
+     -9.85,
+     -57.73
+    ],
+    [
+     -9.48,
+     -56.28
+    ],
+    [
+     -9.3,
+     -55.81
+    ],
+    [
+     -9.23,
+     -55.31
+    ],
+    [
+     -8.85,
+     -53.85
+    ],
+    [
+     -8.59,
+     -53.41
+    ],
+    [
+     -7.97,
+     -52.04
+    ],
+    [
+     -7.45,
+     -51.18
+    ],
+    [
+     -6.56,
+     -49.97
+    ],
+    [
+     -5.77,
+     -48.68
+    ],
+    [
+     -4.69,
+     -47.64
+    ],
+    [
+     -3.33,
+     -46.17
+    ]
+   ],
+   "raised": "right",
+   "type": "barrier",
+   "height_m": 0.18,
+   "face_width_m": 0.0,
+   "top_width_m": 0.15,
+   "material": "concrete",
+   "colour": [
+    172,
+    172,
+    166
+   ],
+   "condition": "weathered",
+   "evidence": "raw-lidar ramp fit every 0.5 m (scratch snapk.py), face snapped; step 16-19 cm; s 6-9 m lowered/sloped (cycle crossing by the north-arm zebra)",
+   "confidence": 0.8,
+   "sections": [
+    {
+     "from_m": 0.0,
+     "to_m": 6.0,
+     "type": "barrier",
+     "face_width_m": 0.0,
+     "height_m": 0.191
+    },
+    {
+     "from_m": 6.0,
+     "to_m": 9.0,
+     "type": "sloped",
+     "face_width_m": 0.8,
+     "height_m": 0.102
+    },
+    {
+     "from_m": 9.0,
+     "to_m": 28.1,
+     "type": "barrier",
+     "face_width_m": 0.0,
+     "height_m": 0.16
+    }
+   ],
+   "note": "east kerb of the north arm: grass strip and cycle path behind"
+  },
+  {
+   "id": "w_island",
+   "line": [
+    [
+     -61.75,
+     -44.4
+    ],
+    [
+     -61.86,
+     -46.39
+    ],
+    [
+     -59.43,
+     -46.71
+    ],
+    [
+     -57.94,
+     -46.79
+    ],
+    [
+     -58.3,
+     -45.04
+    ],
+    [
+     -58.65,
+     -43.29
+    ],
+    [
+     -59.0,
+     -41.83
+    ],
+    [
+     -59.46,
+     -39.37
+    ],
+    [
+     -60.17,
+     -36.53
+    ],
+    [
+     -60.48,
+     -36.53
+    ],
+    [
+     -62.18,
+     -37.6
+    ]
+   ],
+   "raised": "left",
+   "type": "barrier",
+   "height_m": 0.16,
+   "face_width_m": 0.0,
+   "top_width_m": 0.15,
+   "material": "concrete",
+   "colour": [
+    172,
+    172,
+    166
+   ],
+   "condition": "weathered",
+   "evidence": "raw-lidar ramp fit every 0.5 m (scratch snapk.py), face snapped; step 16 cm",
+   "confidence": 0.8,
+   "note": "triangular splitter island of the west arm (continues west of the area)"
+  },
+  {
+   "id": "sw_west",
+   "line": [
+    [
+     -61.69,
+     -24.47
+    ],
+    [
+     -60.56,
+     -22.62
+    ],
+    [
+     -59.43,
+     -20.78
+    ],
+    [
+     -58.3,
+     -18.93
+    ],
+    [
+     -57.33,
+     -16.9
+    ],
+    [
+     -56.36,
+     -14.87
+    ],
+    [
+     -55.57,
+     -13.03
+    ]
+   ],
+   "raised": "left",
+   "type": "barrier",
+   "height_m": 0.16,
+   "face_width_m": 0.0,
+   "top_width_m": 0.15,
+   "material": "concrete",
+   "colour": [
+    172,
+    172,
+    166
+   ],
+   "condition": "weathered",
+   "evidence": "raw-lidar ramp fit every 0.5 m (scratch snapk.py), face snapped; step 16 cm",
+   "confidence": 0.85,
+   "note": "west kerb of the south-west arm's mouth: raised footway behind"
+  },
+  {
+   "id": "sw_head",
+   "line": [
+    [
+     -47.28,
+     -8.11
+    ],
+    [
+     -46.29,
+     -8.27
+    ],
+    [
+     -45.35,
+     -8.3
+    ],
+    [
+     -43.69,
+     -7.85
+    ],
+    [
+     -42.04,
+     -7.4
+    ],
+    [
+     -42.04,
+     -5.99
+    ]
+   ],
+   "raised": "left",
+   "type": "barrier",
+   "height_m": 0.13,
+   "face_width_m": 0.0,
+   "top_width_m": 0.15,
+   "material": "concrete",
+   "colour": [
+    172,
+    172,
+    166
+   ],
+   "condition": "weathered",
+   "evidence": "raw-lidar ramp fit every 0.5 m (scratch snapk.py), face snapped; step 13 cm (zoom z4)",
+   "confidence": 0.85,
+   "note": "head of the south-west splitter island"
+  },
+  {
+   "id": "sw_head_w",
+   "line": [
+    [
+     -49.29,
+     -2.47
+    ],
+    [
+     -48.5,
+     -4.3
+    ],
+    [
+     -47.71,
+     -6.14
+    ],
+    [
+     -47.46,
+     -7.12
+    ],
+    [
+     -47.26,
+     -7.58
+    ]
+   ],
+   "raised": "left",
+   "type": "low",
+   "height_m": 0.045,
+   "face_width_m": 0.0,
+   "top_width_m": 0.15,
+   "material": "concrete",
+   "colour": [
+    172,
+    172,
+    166
+   ],
+   "condition": "weathered",
+   "evidence": "raw-lidar ramp fit every 0.5 m (scratch snapk.py), face snapped; only 4-5 cm along the splitter head's west side where the exit zebra/cycle crossing meet it (zoom z4); a lowered kerb",
+   "confidence": 0.6,
+   "note": "west side of the splitter head (check view T20 jwr64i: one long raised island)"
+  },
+  {
+   "id": "sw_head_e",
+   "line": [
+    [
+     -42.39,
+     -5.58
+    ],
+    [
+     -43.78,
+     -3.51
+    ],
+    [
+     -45.18,
+     -1.44
+    ]
+   ],
+   "raised": "left",
+   "type": "low",
+   "height_m": 0.05,
+   "face_width_m": 0.0,
+   "top_width_m": 0.15,
+   "material": "concrete",
+   "colour": [
+    172,
+    172,
+    166
+   ],
+   "condition": "weathered",
+   "evidence": "raw-lidar ramp fit every 0.5 m (scratch snapk.py), face snapped; 5 cm, lowered where the entry zebra crosses (zoom z4)",
+   "confidence": 0.6,
+   "note": "east side of the splitter head"
+  },
+  {
+   "id": "se_cycle",
+   "line": [
+    [
+     -37.12,
+     -2.16
+    ],
+    [
+     -35.14,
+     -3.68
+    ],
+    [
+     -33.78,
+     -4.31
+    ],
+    [
+     -33.35,
+     -4.58
+    ],
+    [
+     -31.99,
+     -5.19
+    ],
+    [
+     -30.62,
+     -5.81
+    ],
+    [
+     -30.16,
+     -6.0
+    ],
+    [
+     -27.91,
+     -6.65
+    ],
+    [
+     -25.67,
+     -7.3
+    ],
+    [
+     -23.42,
+     -7.96
+    ],
+    [
+     -21.6,
+     -8.78
+    ],
+    [
+     -19.78,
+     -9.6
+    ],
+    [
+     -17.41,
+     -11.01
+    ],
+    [
+     -15.05,
+     -12.43
+    ],
+    [
+     -14.16,
+     -12.88
+    ]
+   ],
+   "raised": "left",
+   "type": "barrier",
+   "height_m": 0.16,
+   "face_width_m": 0.0,
+   "top_width_m": 0.15,
+   "material": "concrete",
+   "colour": [
+    172,
+    172,
+    166
+   ],
+   "condition": "weathered",
+   "evidence": "raw-lidar ramp fit every 0.5 m (scratch snapk.py), face snapped; step 16 cm",
+   "confidence": 0.9,
+   "note": "kerb between the roundabout and the grass strip along the cycle path (continues the hand kerb at the west corner)"
+  },
+  {
+   "id": "sw_exit_w",
+   "line": [
+    [
+     -55.28,
+     -4.57
+    ],
+    [
+     -55.61,
+     -2.6
+    ],
+    [
+     -56.2,
+     -0.96
+    ],
+    [
+     -56.79,
+     0.69
+    ],
+    [
+     -57.81,
+     3.24
+    ],
+    [
+     -58.84,
+     5.79
+    ],
+    [
+     -59.8,
+     7.91
+    ],
+    [
+     -60.77,
+     10.04
+    ],
+    [
+     -61.73,
+     12.16
+    ]
+   ],
+   "raised": "left",
+   "type": "barrier",
+   "height_m": 0.18,
+   "face_width_m": 0.0,
+   "top_width_m": 0.15,
+   "material": "concrete",
+   "colour": [
+    172,
+    172,
+    166
+   ],
+   "condition": "weathered",
+   "evidence": "raw-lidar ramp fit every 0.5 m (scratch snapk.py), face snapped; step 18 cm",
+   "confidence": 0.9,
+   "note": "west kerb of the south-west exit carriageway"
+  },
+  {
+   "id": "sw_tail",
+   "line": [
+    [
+     -49.62,
+     -1.34
+    ],
+    [
+     -50.63,
+     0.95
+    ],
+    [
+     -51.64,
+     3.24
+    ],
+    [
+     -52.65,
+     5.52
+    ],
+    [
+     -53.75,
+     7.91
+    ],
+    [
+     -54.85,
+     10.29
+    ],
+    [
+     -55.94,
+     12.68
+    ],
+    [
+     -57.04,
+     15.06
+    ],
+    [
+     -57.04,
+     15.47
+    ],
+    [
+     -56.61,
+     15.72
+    ],
+    [
+     -55.74,
+     15.76
+    ],
+    [
+     -55.36,
+     15.46
+    ],
+    [
+     -54.51,
+     13.93
+    ],
+    [
+     -53.66,
+     12.4
+    ],
+    [
+     -52.57,
+     10.53
+    ],
+    [
+     -51.48,
+     8.66
+    ],
+    [
+     -50.39,
+     6.79
+    ],
+    [
+     -49.17,
+     4.8
+    ],
+    [
+     -47.95,
+     2.81
+    ],
+    [
+     -46.73,
+     0.82
+    ]
+   ],
+   "raised": "right",
+   "type": "barrier",
+   "height_m": 0.13,
+   "face_width_m": 0.0,
+   "top_width_m": 0.15,
+   "material": "concrete",
+   "colour": [
+    172,
+    172,
+    166
+   ],
+   "condition": "weathered",
+   "evidence": "raw-lidar ramp fit every 0.5 m (scratch snapk.py), face snapped; step 13 cm, both sides of the paver median (check view T20 z4Iub-)",
+   "confidence": 0.85,
+   "note": "narrow paver median between the two south-west carriageways (check view T20 z4Iub-)"
+  },
+  {
+   "id": "sw_median_w",
+   "line": [
+    [
+     -41.66,
+     3.15
+    ],
+    [
+     -42.98,
+     5.28
+    ],
+    [
+     -44.3,
+     7.4
+    ],
+    [
+     -45.8,
+     10.0
+    ],
+    [
+     -47.3,
+     12.6
+    ],
+    [
+     -48.8,
+     15.2
+    ],
+    [
+     -50.3,
+     17.79
+    ],
+    [
+     -51.8,
+     20.39
+    ],
+    [
+     -53.3,
+     22.99
+    ],
+    [
+     -54.81,
+     25.59
+    ],
+    [
+     -56.31,
+     28.18
+    ],
+    [
+     -57.81,
+     30.78
+    ]
+   ],
+   "raised": "right",
+   "type": "barrier",
+   "height_m": 0.16,
+   "face_width_m": 0.0,
+   "top_width_m": 0.15,
+   "material": "concrete",
+   "colour": [
+    172,
+    172,
+    166
+   ],
+   "condition": "weathered",
+   "evidence": "raw-lidar ramp fit every 0.5 m (scratch snapk.py), face snapped; step 16 cm",
+   "confidence": 0.9,
+   "note": "west kerb of the grass median between the entry carriageway and the cycle path"
+  },
+  {
+   "id": "s_path",
+   "line": [
+    [
+     -27.12,
+     14.52
+    ],
+    [
+     -27.64,
+     16.45
+    ],
+    [
+     -28.15,
+     18.39
+    ],
+    [
+     -29.08,
+     20.84
+    ],
+    [
+     -30.0,
+     23.3
+    ],
+    [
+     -30.92,
+     25.76
+    ],
+    [
+     -31.84,
+     28.21
+    ],
+    [
+     -32.34,
+     29.63
+    ],
+    [
+     -32.84,
+     31.05
+    ]
+   ],
+   "raised": "right",
+   "type": "barrier",
+   "height_m": 0.14,
+   "face_width_m": 0.0,
+   "top_width_m": 0.15,
+   "material": "concrete",
+   "colour": [
+    172,
+    172,
+    166
+   ],
+   "condition": "weathered",
+   "evidence": "raw-lidar ramp fit every 0.5 m (scratch snapk.py), face snapped; step 14 cm in its middle, 7-9 cm at both ends",
+   "confidence": 0.75,
+   "sections": [
+    {
+     "from_m": 0.0,
+     "to_m": 1.5,
+     "type": "low",
+     "face_width_m": 0.0,
+     "height_m": 0.094
+    },
+    {
+     "from_m": 1.5,
+     "to_m": 9.0,
+     "type": "barrier",
+     "face_width_m": 0.0,
+     "height_m": 0.145
+    },
+    {
+     "from_m": 9.0,
+     "to_m": 17.5,
+     "type": "low",
+     "face_width_m": 0.0,
+     "height_m": 0.074
+    }
+   ],
+   "note": "west kerb of the footpath south past the office building"
+  },
+  {
+   "id": "s_walk",
+   "line": [
+    [
+     -22.0,
+     9.99
+    ],
+    [
+     -20.67,
+     9.3
+    ],
+    [
+     -19.34,
+     8.62
+    ],
+    [
+     -17.97,
+     8.0
+    ],
+    [
+     -17.11,
+     7.48
+    ],
+    [
+     -15.78,
+     6.78
+    ],
+    [
+     -14.46,
+     6.08
+    ]
+   ],
+   "raised": "left",
+   "type": "barrier",
+   "height_m": 0.13,
+   "face_width_m": 0.0,
+   "top_width_m": 0.15,
+   "material": "concrete",
+   "colour": [
+    172,
+    172,
+    166
+   ],
+   "condition": "weathered",
+   "evidence": "raw-lidar ramp fit every 0.5 m (scratch snapk.py), face snapped; step 13 cm",
+   "confidence": 0.8,
+   "note": "kerb along the walk by the office building's north-west side"
+  },
+  {
+   "id": "e_side_w",
+   "line": [
+    [
+     67.88,
+     -0.03
+    ],
+    [
+     68.05,
+     2.22
+    ],
+    [
+     68.23,
+     4.46
+    ],
+    [
+     68.4,
+     5.45
+    ],
+    [
+     68.58,
+     7.19
+    ],
+    [
+     68.76,
+     8.93
+    ],
+    [
+     68.87,
+     10.93
+    ],
+    [
+     69.13,
+     13.32
+    ],
+    [
+     69.38,
+     15.7
+    ],
+    [
+     69.64,
+     18.09
+    ],
+    [
+     69.9,
+     20.48
+    ],
+    [
+     70.15,
+     22.86
+    ],
+    [
+     70.34,
+     25.52
+    ],
+    [
+     70.52,
+     28.18
+    ],
+    [
+     70.71,
+     30.84
+    ]
+   ],
+   "raised": "left",
+   "type": "barrier",
+   "height_m": 0.11,
+   "face_width_m": 0.0,
+   "top_width_m": 0.15,
+   "material": "concrete",
+   "colour": [
+    158,
+    158,
+    150
+   ],
+   "condition": "weathered",
+   "evidence": "raw-lidar ramp fit every 0.5 m (scratch snapk.py), face snapped; step 10-12 cm (8 cm in places)",
+   "confidence": 0.85,
+   "note": "west kerb of the side road south (grass strip behind)"
+  },
+  {
+   "id": "e_side_e",
+   "line": [
+    [
+     76.5,
+     -17.0
+    ],
+    [
+     75.6,
+     -15.8
+    ],
+    [
+     74.69,
+     -14.61
+    ],
+    [
+     74.45,
+     -14.17
+    ],
+    [
+     73.53,
+     -11.85
+    ],
+    [
+     73.38,
+     -11.38
+    ],
+    [
+     73.24,
+     -10.38
+    ],
+    [
+     73.16,
+     -8.38
+    ],
+    [
+     73.23,
+     -6.63
+    ],
+    [
+     73.29,
+     -4.88
+    ],
+    [
+     73.53,
+     -2.9
+    ],
+    [
+     73.77,
+     -0.91
+    ],
+    [
+     73.89,
+     -0.42
+    ],
+    [
+     74.0,
+     1.08
+    ],
+    [
+     74.27,
+     2.56
+    ],
+    [
+     74.34,
+     4.06
+    ],
+    [
+     74.56,
+     5.04
+    ],
+    [
+     74.6,
+     6.54
+    ],
+    [
+     74.94,
+     9.53
+    ],
+    [
+     75.27,
+     12.51
+    ],
+    [
+     75.5,
+     15.0
+    ],
+    [
+     75.73,
+     17.49
+    ],
+    [
+     75.97,
+     19.97
+    ],
+    [
+     76.2,
+     22.46
+    ],
+    [
+     76.43,
+     24.95
+    ],
+    [
+     76.55,
+     26.95
+    ],
+    [
+     76.67,
+     28.95
+    ],
+    [
+     76.79,
+     30.94
+    ]
+   ],
+   "raised": "right",
+   "type": "barrier",
+   "height_m": 0.11,
+   "face_width_m": 0.0,
+   "top_width_m": 0.15,
+   "material": "concrete",
+   "colour": [
+    158,
+    158,
+    150
+   ],
+   "condition": "weathered",
+   "evidence": "raw-lidar ramp fit every 0.5 m (scratch snapk.py), face snapped; step 11 cm",
+   "confidence": 0.9,
+   "note": "east kerb of the side road, curving into the main street's south kerb"
+  },
+  {
+   "id": "e_main_s",
+   "line": [
+    [
+     79.65,
+     -18.96
+    ],
+    [
+     80.14,
+     -18.99
+    ],
+    [
+     80.94,
+     -19.59
+    ],
+    [
+     81.41,
+     -19.73
+    ],
+    [
+     83.4,
+     -19.84
+    ],
+    [
+     85.4,
+     -19.96
+    ]
+   ],
+   "raised": "left",
+   "type": "barrier",
+   "height_m": 0.1,
+   "face_width_m": 0.0,
+   "top_width_m": 0.15,
+   "material": "concrete",
+   "colour": [
+    172,
+    172,
+    166
+   ],
+   "condition": "weathered",
+   "evidence": "raw-lidar ramp fit every 0.5 m (scratch snapk.py), face snapped; step 10 cm east of a 82.5; 2 cm at the zebra end a 80.6-82.5; at a 82 the footway rises over ~2.5 m (no clear step)",
+   "confidence": 0.55,
+   "sections": [
+    {
+     "from_m": 0.0,
+     "to_m": 3.0,
+     "type": "dropped",
+     "face_width_m": 0.0,
+     "height_m": 0.025
+    },
+    {
+     "from_m": 3.0,
+     "to_m": 6.0,
+     "type": "barrier",
+     "face_width_m": 0.0,
+     "height_m": 0.102
+    }
+   ],
+   "note": "main street, south kerb east of the side road (dropped at the zebra)"
+  },
+  {
+   "id": "rb_grass",
+   "line": [
+    [
+     -15.56,
+     -36.22
+    ],
+    [
+     -15.61,
+     -37.51
+    ],
+    [
+     -15.74,
+     -38.79
+    ],
+    [
+     -15.96,
+     -40.06
+    ],
+    [
+     -16.28,
+     -41.31
+    ],
+    [
+     -16.67,
+     -42.53
+    ],
+    [
+     -17.16,
+     -43.73
+    ],
+    [
+     -17.72,
+     -44.89
+    ],
+    [
+     -18.37,
+     -46.0
+    ],
+    [
+     -19.09,
+     -47.07
+    ],
+    [
+     -19.88,
+     -48.09
+    ],
+    [
+     -20.74,
+     -49.04
+    ],
+    [
+     -21.67,
+     -49.94
+    ],
+    [
+     -22.65,
+     -50.77
+    ],
+    [
+     -23.7,
+     -51.52
+    ],
+    [
+     -24.79,
+     -52.21
+    ],
+    [
+     -25.93,
+     -52.81
+    ],
+    [
+     -27.1,
+     -53.33
+    ],
+    [
+     -28.31,
+     -53.78
+    ],
+    [
+     -29.55,
+     -54.13
+    ],
+    [
+     -30.81,
+     -54.4
+    ],
+    [
+     -32.09,
+     -54.58
+    ],
+    [
+     -33.37,
+     -54.67
+    ],
+    [
+     -34.66,
+     -54.67
+    ],
+    [
+     -35.95,
+     -54.58
+    ],
+    [
+     -37.22,
+     -54.4
+    ],
+    [
+     -38.48,
+     -54.13
+    ],
+    [
+     -39.72,
+     -53.78
+    ],
+    [
+     -40.93,
+     -53.33
+    ],
+    [
+     -42.11,
+     -52.81
+    ],
+    [
+     -43.25,
+     -52.21
+    ],
+    [
+     -44.34,
+     -51.52
+    ],
+    [
+     -45.38,
+     -50.77
+    ],
+    [
+     -46.37,
+     -49.94
+    ],
+    [
+     -47.29,
+     -49.04
+    ],
+    [
+     -48.16,
+     -48.09
+    ],
+    [
+     -48.95,
+     -47.07
+    ],
+    [
+     -49.67,
+     -46.0
+    ],
+    [
+     -50.31,
+     -44.89
+    ],
+    [
+     -50.88,
+     -43.73
+    ],
+    [
+     -51.36,
+     -42.53
+    ],
+    [
+     -51.76,
+     -41.31
+    ],
+    [
+     -52.07,
+     -40.06
+    ],
+    [
+     -52.29,
+     -38.79
+    ],
+    [
+     -52.43,
+     -37.51
+    ],
+    [
+     -52.47,
+     -36.22
+    ],
+    [
+     -52.43,
+     -34.94
+    ],
+    [
+     -52.29,
+     -33.65
+    ],
+    [
+     -52.07,
+     -32.39
+    ],
+    [
+     -51.76,
+     -31.14
+    ],
+    [
+     -51.36,
+     -29.91
+    ],
+    [
+     -50.88,
+     -28.72
+    ],
+    [
+     -50.31,
+     -27.56
+    ],
+    [
+     -49.67,
+     -26.44
+    ],
+    [
+     -48.95,
+     -25.37
+    ],
+    [
+     -48.16,
+     -24.36
+    ],
+    [
+     -47.29,
+     -23.4
+    ],
+    [
+     -46.37,
+     -22.51
+    ],
+    [
+     -45.38,
+     -21.68
+    ],
+    [
+     -44.34,
+     -20.92
+    ],
+    [
+     -43.25,
+     -20.24
+    ],
+    [
+     -42.11,
+     -19.63
+    ],
+    [
+     -40.93,
+     -19.11
+    ],
+    [
+     -39.72,
+     -18.67
+    ],
+    [
+     -38.48,
+     -18.31
+    ],
+    [
+     -37.22,
+     -18.05
+    ],
+    [
+     -35.95,
+     -17.87
+    ],
+    [
+     -34.66,
+     -17.78
+    ],
+    [
+     -33.37,
+     -17.78
+    ],
+    [
+     -32.09,
+     -17.87
+    ],
+    [
+     -30.81,
+     -18.05
+    ],
+    [
+     -29.55,
+     -18.31
+    ],
+    [
+     -28.31,
+     -18.67
+    ],
+    [
+     -27.1,
+     -19.11
+    ],
+    [
+     -25.93,
+     -19.63
+    ],
+    [
+     -24.79,
+     -20.24
+    ],
+    [
+     -23.7,
+     -20.92
+    ],
+    [
+     -22.65,
+     -21.68
+    ],
+    [
+     -21.67,
+     -22.51
+    ],
+    [
+     -20.74,
+     -23.4
+    ],
+    [
+     -19.88,
+     -24.36
+    ],
+    [
+     -19.09,
+     -25.37
+    ],
+    [
+     -18.37,
+     -26.44
+    ],
+    [
+     -17.72,
+     -27.56
+    ],
+    [
+     -17.16,
+     -28.72
+    ],
+    [
+     -16.67,
+     -29.91
+    ],
+    [
+     -16.28,
+     -31.14
+    ],
+    [
+     -15.96,
+     -32.39
+    ],
+    [
+     -15.74,
+     -33.65
+    ],
+    [
+     -15.61,
+     -34.94
+    ],
+    [
+     -15.56,
+     -36.22
+    ]
+   ],
+   "raised": "right",
+   "type": "barrier",
+   "height_m": 0.12,
+   "face_width_m": 0.0,
+   "top_width_m": 0.2,
+   "material": "concrete",
+   "colour": [
+    184,
+    184,
+    178
+   ],
+   "condition": "weathered",
+   "evidence": "circle fit to the raw-lidar faces (radial profiles by 30 deg sector): grass drops ~10-13 cm onto the apron at r 18.45; check view T00_Xqd0Vz: clean light concrete kerb, flat top ~0.2 m; centre (-34.02,-36.22) r 18.46",
+   "confidence": 0.9,
+   "note": "roundabout central island, grass kerb"
+  },
+  {
+   "id": "rb_apron_edge",
+   "line": [
+    [
+     -13.99,
+     -36.21
+    ],
+    [
+     -14.04,
+     -37.61
+    ],
+    [
+     -14.19,
+     -39.0
+    ],
+    [
+     -14.43,
+     -40.37
+    ],
+    [
+     -14.77,
+     -41.73
+    ],
+    [
+     -15.2,
+     -43.06
+    ],
+    [
+     -15.72,
+     -44.35
+    ],
+    [
+     -16.34,
+     -45.61
+    ],
+    [
+     -17.04,
+     -46.82
+    ],
+    [
+     -17.82,
+     -47.98
+    ],
+    [
+     -18.68,
+     -49.08
+    ],
+    [
+     -19.61,
+     -50.12
+    ],
+    [
+     -20.62,
+     -51.09
+    ],
+    [
+     -21.69,
+     -51.98
+    ],
+    [
+     -22.82,
+     -52.81
+    ],
+    [
+     -24.0,
+     -53.55
+    ],
+    [
+     -25.23,
+     -54.2
+    ],
+    [
+     -26.51,
+     -54.77
+    ],
+    [
+     -27.82,
+     -55.25
+    ],
+    [
+     -29.17,
+     -55.63
+    ],
+    [
+     -30.53,
+     -55.92
+    ],
+    [
+     -31.92,
+     -56.12
+    ],
+    [
+     -33.31,
+     -56.21
+    ],
+    [
+     -34.71,
+     -56.21
+    ],
+    [
+     -36.1,
+     -56.12
+    ],
+    [
+     -37.48,
+     -55.92
+    ],
+    [
+     -38.85,
+     -55.63
+    ],
+    [
+     -40.19,
+     -55.25
+    ],
+    [
+     -41.51,
+     -54.77
+    ],
+    [
+     -42.78,
+     -54.2
+    ],
+    [
+     -44.02,
+     -53.55
+    ],
+    [
+     -45.2,
+     -52.81
+    ],
+    [
+     -46.33,
+     -51.98
+    ],
+    [
+     -47.4,
+     -51.09
+    ],
+    [
+     -48.41,
+     -50.12
+    ],
+    [
+     -49.34,
+     -49.08
+    ],
+    [
+     -50.2,
+     -47.98
+    ],
+    [
+     -50.98,
+     -46.82
+    ],
+    [
+     -51.68,
+     -45.61
+    ],
+    [
+     -52.29,
+     -44.35
+    ],
+    [
+     -52.82,
+     -43.06
+    ],
+    [
+     -53.25,
+     -41.73
+    ],
+    [
+     -53.59,
+     -40.37
+    ],
+    [
+     -53.83,
+     -39.0
+    ],
+    [
+     -53.97,
+     -37.61
+    ],
+    [
+     -54.02,
+     -36.21
+    ],
+    [
+     -53.97,
+     -34.82
+    ],
+    [
+     -53.83,
+     -33.43
+    ],
+    [
+     -53.59,
+     -32.05
+    ],
+    [
+     -53.25,
+     -30.7
+    ],
+    [
+     -52.82,
+     -29.37
+    ],
+    [
+     -52.29,
+     -28.07
+    ],
+    [
+     -51.68,
+     -26.82
+    ],
+    [
+     -50.98,
+     -25.61
+    ],
+    [
+     -50.2,
+     -24.45
+    ],
+    [
+     -49.34,
+     -23.35
+    ],
+    [
+     -48.41,
+     -22.31
+    ],
+    [
+     -47.4,
+     -21.34
+    ],
+    [
+     -46.33,
+     -20.44
+    ],
+    [
+     -45.2,
+     -19.62
+    ],
+    [
+     -44.02,
+     -18.88
+    ],
+    [
+     -42.78,
+     -18.22
+    ],
+    [
+     -41.51,
+     -17.66
+    ],
+    [
+     -40.19,
+     -17.18
+    ],
+    [
+     -38.85,
+     -16.79
+    ],
+    [
+     -37.48,
+     -16.5
+    ],
+    [
+     -36.1,
+     -16.31
+    ],
+    [
+     -34.71,
+     -16.21
+    ],
+    [
+     -33.31,
+     -16.21
+    ],
+    [
+     -31.92,
+     -16.31
+    ],
+    [
+     -30.53,
+     -16.5
+    ],
+    [
+     -29.17,
+     -16.79
+    ],
+    [
+     -27.82,
+     -17.18
+    ],
+    [
+     -26.51,
+     -17.66
+    ],
+    [
+     -25.23,
+     -18.22
+    ],
+    [
+     -24.0,
+     -18.88
+    ],
+    [
+     -22.82,
+     -19.62
+    ],
+    [
+     -21.69,
+     -20.44
+    ],
+    [
+     -20.62,
+     -21.34
+    ],
+    [
+     -19.61,
+     -22.31
+    ],
+    [
+     -18.68,
+     -23.35
+    ],
+    [
+     -17.82,
+     -24.45
+    ],
+    [
+     -17.04,
+     -25.61
+    ],
+    [
+     -16.34,
+     -26.82
+    ],
+    [
+     -15.72,
+     -28.07
+    ],
+    [
+     -15.2,
+     -29.37
+    ],
+    [
+     -14.77,
+     -30.7
+    ],
+    [
+     -14.43,
+     -32.05
+    ],
+    [
+     -14.19,
+     -33.43
+    ],
+    [
+     -14.04,
+     -34.82
+    ],
+    [
+     -13.99,
+     -36.21
+    ]
+   ],
+   "raised": "right",
+   "type": "low",
+   "height_m": 0.04,
+   "face_width_m": 0.05,
+   "top_width_m": 0.25,
+   "material": "concrete",
+   "colour": [
+    184,
+    184,
+    178
+   ],
+   "condition": "weathered",
+   "evidence": "radial profiles: 3-4 cm lip at r ~20.0, then the sett apron rises ~12 cm over 1.6 m to the grass kerb; T00_Xqd0Vz: flat light concrete band ~0.25 m wide, nearly flush with the asphalt; centre (-34.01,-36.21) r 20.01",
+   "confidence": 0.7,
+   "note": "outer edge of the granite-sett truck apron (apron surface slopes up inwards)"
+  },
+  {
+   "id": "median",
+   "line": [
+    [
+     85.99,
+     -31.31
+    ],
+    [
+     83.25,
+     -31.14
+    ],
+    [
+     80.5,
+     -30.98
+    ],
+    [
+     77.61,
+     -30.84
+    ],
+    [
+     74.71,
+     -30.7
+    ],
+    [
+     71.81,
+     -30.56
+    ],
+    [
+     68.92,
+     -30.42
+    ],
+    [
+     66.02,
+     -30.28
+    ],
+    [
+     64.52,
+     -30.16
+    ],
+    [
+     62.15,
+     -30.1
+    ],
+    [
+     59.77,
+     -30.04
+    ],
+    [
+     57.4,
+     -29.98
+    ],
+    [
+     55.02,
+     -29.93
+    ],
+    [
+     52.4,
+     -29.94
+    ],
+    [
+     49.77,
+     -29.96
+    ],
+    [
+     47.15,
+     -29.97
+    ],
+    [
+     44.52,
+     -29.99
+    ],
+    [
+     42.27,
+     -30.04
+    ],
+    [
+     40.02,
+     -30.09
+    ],
+    [
+     37.77,
+     -30.14
+    ],
+    [
+     35.52,
+     -30.19
+    ],
+    [
+     33.52,
+     -30.29
+    ],
+    [
+     31.51,
+     -30.3
+    ],
+    [
+     29.5,
+     -30.31
+    ],
+    [
+     28.52,
+     -29.95
+    ],
+    [
+     28.39,
+     -29.49
+    ],
+    [
+     28.34,
+     -28.95
+    ],
+    [
+     28.39,
+     -28.05
+    ],
+    [
+     28.49,
+     -27.61
+    ],
+    [
+     29.1,
+     -27.05
+    ],
+    [
+     30.03,
+     -26.79
+    ],
+    [
+     30.52,
+     -26.73
+    ],
+    [
+     32.27,
+     -26.63
+    ],
+    [
+     34.01,
+     -26.53
+    ],
+    [
+     35.51,
+     -26.51
+    ],
+    [
+     37.01,
+     -26.5
+    ],
+    [
+     39.51,
+     -26.43
+    ],
+    [
+     42.01,
+     -26.35
+    ],
+    [
+     44.51,
+     -26.28
+    ],
+    [
+     47.26,
+     -26.28
+    ],
+    [
+     50.01,
+     -26.28
+    ],
+    [
+     52.01,
+     -26.2
+    ],
+    [
+     54.85,
+     -26.2
+    ],
+    [
+     57.68,
+     -26.2
+    ],
+    [
+     60.51,
+     -26.2
+    ],
+    [
+     63.39,
+     -26.26
+    ],
+    [
+     66.26,
+     -26.31
+    ],
+    [
+     69.14,
+     -26.37
+    ],
+    [
+     72.01,
+     -26.42
+    ],
+    [
+     73.51,
+     -26.51
+    ],
+    [
+     75.01,
+     -26.61
+    ],
+    [
+     77.63,
+     -26.7
+    ],
+    [
+     80.26,
+     -26.8
+    ],
+    [
+     82.88,
+     -26.9
+    ],
+    [
+     85.5,
+     -27.0
+    ]
+   ],
+   "raised": "right",
+   "type": "barrier",
+   "height_m": 0.14,
+   "face_width_m": 0.0,
+   "top_width_m": 0.15,
+   "material": "concrete",
+   "colour": [
+    158,
+    158,
+    150
+   ],
+   "condition": "weathered, lichen, some chipped stones",
+   "evidence": "raw-lidar ramp fit every 0.5 m (scratch snapk.py), face snapped; profiles a 25/40: road to kerb top ~14 cm both sides, grass crown a further 15-20 cm higher; rounded nose at a 28.1 rises ~20 cm over ~1.2 m (profile b -28.4); T13_Ik0wJS: weathered grey concrete kerb, slightly rounded top, ~1 m stones, grass level with/above the top",
+   "confidence": 0.85,
+   "sections": [
+    {
+     "from_m": 0.0,
+     "to_m": 56.7,
+     "type": "barrier",
+     "height_m": 0.14,
+     "face_width_m": 0.0
+    },
+    {
+     "from_m": 56.7,
+     "to_m": 61.1,
+     "type": "sloped",
+     "height_m": 0.2,
+     "face_width_m": 0.8
+    },
+    {
+     "from_m": 61.1,
+     "to_m": 117.2,
+     "type": "barrier",
+     "height_m": 0.14,
+     "face_width_m": 0.0
+    }
+   ],
+   "note": "grass median (raised, cambered)"
+  },
+  {
+   "id": "sep_n",
+   "line": [
+    [
+     6.3,
+     -31.84
+    ],
+    [
+     8.54,
+     -31.66
+    ],
+    [
+     10.78,
+     -31.48
+    ],
+    [
+     11.28,
+     -31.36
+    ],
+    [
+     13.02,
+     -31.24
+    ],
+    [
+     14.77,
+     -31.12
+    ],
+    [
+     17.02,
+     -31.01
+    ],
+    [
+     19.26,
+     -30.9
+    ],
+    [
+     21.27,
+     -30.9
+    ],
+    [
+     23.01,
+     -30.79
+    ],
+    [
+     24.76,
+     -30.69
+    ],
+    [
+     25.76,
+     -30.55
+    ],
+    [
+     27.75,
+     -30.48
+    ]
+   ],
+   "raised": "left",
+   "type": "barrier",
+   "height_m": 0.13,
+   "face_width_m": 0.0,
+   "top_width_m": 0.45,
+   "material": "concrete",
+   "colour": [
+    172,
+    172,
+    166
+   ],
+   "condition": "weathered",
+   "evidence": "raw-lidar ramp fit every 0.5 m (scratch snapk.py), face snapped; profiles a 15/25: raised strip 0.4-0.5 m wide, 12-17 cm above the road, in ~1-2 m pieces with short gaps (zoom 'nose'); T13_Ik0wJS shows a narrow light-grey concrete strip west of the median nose",
+   "confidence": 0.65,
+   "note": "north face of the narrow raised separator between the triangle island tip (6.3,-31.6) and the median nose (28.2,-30.4)"
+  },
+  {
+   "id": "sep_s",
+   "line": [
+    [
+     28.19,
+     -29.97
+    ],
+    [
+     25.53,
+     -30.11
+    ],
+    [
+     22.87,
+     -30.25
+    ],
+    [
+     20.2,
+     -30.39
+    ],
+    [
+     18.45,
+     -30.45
+    ],
+    [
+     16.7,
+     -30.51
+    ],
+    [
+     14.21,
+     -30.74
+    ],
+    [
+     13.21,
+     -30.75
+    ],
+    [
+     11.71,
+     -30.85
+    ],
+    [
+     10.22,
+     -30.96
+    ],
+    [
+     8.48,
+     -31.16
+    ],
+    [
+     6.74,
+     -31.36
+    ]
+   ],
+   "raised": "left",
+   "type": "barrier",
+   "height_m": 0.15,
+   "face_width_m": 0.0,
+   "top_width_m": 0.45,
+   "material": "concrete",
+   "colour": [
+    172,
+    172,
+    166
+   ],
+   "condition": "weathered",
+   "evidence": "raw-lidar ramp fit every 0.5 m (scratch snapk.py), face snapped; see sep_n",
+   "confidence": 0.65,
+   "note": "south face of the same separator"
+  },
+  {
+   "id": "tri_island",
+   "line": [
+    [
+     1.91,
+     -34.04
+    ],
+    [
+     3.88,
+     -34.07
+    ],
+    [
+     4.59,
+     -33.56
+    ],
+    [
+     5.52,
+     -32.4
+    ],
+    [
+     5.88,
+     -32.05
+    ],
+    [
+     5.88,
+     -31.88
+    ],
+    [
+     5.15,
+     -31.38
+    ],
+    [
+     3.81,
+     -30.7
+    ],
+    [
+     2.43,
+     -30.11
+    ],
+    [
+     1.06,
+     -29.52
+    ],
+    [
+     0.58,
+     -29.41
+    ],
+    [
+     0.08,
+     -29.41
+    ],
+    [
+     -0.4,
+     -29.49
+    ],
+    [
+     -0.75,
+     -29.81
+    ],
+    [
+     -0.78,
+     -30.28
+    ],
+    [
+     -0.73,
+     -32.78
+    ],
+    [
+     -0.7,
+     -33.28
+    ],
+    [
+     -0.59,
+     -33.76
+    ],
+    [
+     -0.25,
+     -34.34
+    ],
+    [
+     1.08,
+     -34.34
+    ],
+    [
+     1.59,
+     -34.41
+    ]
+   ],
+   "raised": "left",
+   "type": "barrier",
+   "height_m": 0.15,
+   "face_width_m": 0.0,
+   "top_width_m": 0.15,
+   "material": "concrete",
+   "colour": [
+    172,
+    172,
+    166
+   ],
+   "condition": "weathered",
+   "evidence": "raw-lidar ramp fit every 0.5 m (scratch snapk.py), face snapped; profiles a 2 (N face b -34.2, 15 cm over a 7 cm gutter rise), a 3 (S face ~15 cm), b -32 (W face rises 16 cm over ~0.5 m: bevelled); zoom z3; T12_jC42yv",
+   "confidence": 0.75,
+   "sections": [
+    {
+     "from_m": 0.0,
+     "to_m": 11.9,
+     "type": "barrier",
+     "height_m": 0.15,
+     "face_width_m": 0.0
+    },
+    {
+     "from_m": 11.9,
+     "to_m": 16.3,
+     "type": "mountable",
+     "height_m": 0.15,
+     "face_width_m": 0.3
+    },
+    {
+     "from_m": 16.3,
+     "to_m": 18.8,
+     "type": "barrier",
+     "height_m": 0.15,
+     "face_width_m": 0.0
+    }
+   ],
+   "note": "triangular grass island (closed ring)"
+  },
+  {
+   "id": "paved_w",
+   "line": [
+    [
+     -8.54,
+     -36.6
+    ],
+    [
+     -8.63,
+     -34.85
+    ],
+    [
+     -8.72,
+     -33.1
+    ],
+    [
+     -8.94,
+     -31.6
+    ],
+    [
+     -8.95,
+     -30.09
+    ],
+    [
+     -8.96,
+     -28.57
+    ],
+    [
+     -8.4,
+     -28.24
+    ],
+    [
+     -5.9,
+     -28.23
+    ]
+   ],
+   "raised": "right",
+   "type": "barrier",
+   "height_m": 0.17,
+   "face_width_m": 0.0,
+   "top_width_m": 0.18,
+   "material": "granite",
+   "colour": [
+    170,
+    168,
+    161
+   ],
+   "condition": "good, joints dirty",
+   "evidence": "raw-lidar ramp fit every 0.5 m (scratch snapk.py), face snapped; profiles a -7.5 / b -32.5: W face 18-20 cm at a -8.75, S face 20 cm at b -28.35; T12_jC42yv: granite-like light kerb with rounded (bullnose) top, ~1 m stones, rounded corner",
+   "confidence": 0.85,
+   "note": "raised paved area W of the crossing: only W and S are kerbed; N side ramps up ~15 cm over 3 m (b -37..-34.5), E side slopes down into the cycle crossing"
+  },
+  {
+   "id": "walk_w",
+   "line": [
+    [
+     -2.42,
+     -6.03
+    ],
+    [
+     -2.44,
+     -4.76
+    ],
+    [
+     -2.47,
+     -2.51
+    ],
+    [
+     -2.78,
+     -1.55
+    ],
+    [
+     -2.91,
+     0.42
+    ]
+   ],
+   "raised": "right",
+   "type": "barrier",
+   "height_m": 0.18,
+   "face_width_m": 0.0,
+   "top_width_m": 0.15,
+   "material": "concrete",
+   "colour": [
+    172,
+    172,
+    166
+   ],
+   "condition": "weathered",
+   "evidence": "raw-lidar ramp fit every 0.5 m (scratch snapk.py), face snapped; profile b -3: walk 25 cm above the lawn to the W; zoom z1",
+   "confidence": 0.7,
+   "note": "west edge of the raised concrete walk to the entrance (b -6..0.6)"
+  },
+  {
+   "id": "walk_e",
+   "line": [
+    [
+     2.1,
+     0.6
+    ],
+    [
+     2.03,
+     -1.9
+    ],
+    [
+     1.95,
+     -4.4
+    ],
+    [
+     1.93,
+     -6.57
+    ],
+    [
+     1.93,
+     -6.9
+    ]
+   ],
+   "raised": "right",
+   "type": "barrier",
+   "height_m": 0.13,
+   "face_width_m": 0.0,
+   "top_width_m": 0.15,
+   "material": "concrete",
+   "colour": [
+    172,
+    172,
+    166
+   ],
+   "condition": "weathered",
+   "evidence": "raw-lidar ramp fit every 0.5 m (scratch snapk.py), face snapped; profile b -3: walk ~15 cm above the grass pavers to the E; zoom z1",
+   "confidence": 0.7,
+   "note": "east edge of the raised walk (b 0.6..-6.5)"
+  },
+  {
+   "id": "side_w",
+   "line": [
+    [
+     56.36,
+     -18.75
+    ],
+    [
+     57.69,
+     -18.45
+    ],
+    [
+     59.03,
+     -17.37
+    ],
+    [
+     60.28,
+     -17.22
+    ],
+    [
+     60.65,
+     -16.88
+    ],
+    [
+     61.07,
+     -16.61
+    ],
+    [
+     63.14,
+     -14.44
+    ],
+    [
+     63.76,
+     -13.66
+    ],
+    [
+     65.07,
+     -11.54
+    ],
+    [
+     65.47,
+     -10.09
+    ],
+    [
+     65.51,
+     -9.58
+    ],
+    [
+     65.94,
+     -8.67
+    ],
+    [
+     65.93,
+     -7.13
+    ],
+    [
+     66.3,
+     -5.67
+    ],
+    [
+     67.06,
+     -5.36
+    ],
+    [
+     67.36,
+     -3.87
+    ],
+    [
+     67.47,
+     -2.39
+    ],
+    [
+     67.71,
+     -1.41
+    ],
+    [
+     67.88,
+     1.09
+    ],
+    [
+     68.1,
+     2.58
+    ]
+   ],
+   "raised": "left",
+   "type": "barrier",
+   "height_m": 0.1,
+   "face_width_m": 0.0,
+   "top_width_m": 0.15,
+   "material": "concrete",
+   "colour": [
+    158,
+    158,
+    150
+   ],
+   "condition": "weathered",
+   "evidence": "raw-lidar ramp fit every 0.5 m (scratch snapk.py), face snapped; zoom z2; profile b -8: the emergency-access section is a sloped transition (16 cm over ~1.1 m), not flat; T24_8Cp5NT: grey concrete kerb with a sloped lowered stretch, dropped at the zebra",
+   "confidence": 0.8,
+   "sections": [
+    {
+     "from_m": 0.0,
+     "to_m": 2.5,
+     "type": "dropped",
+     "face_width_m": 0.0,
+     "height_m": 0.016
+    },
+    {
+     "from_m": 2.5,
+     "to_m": 6.0,
+     "type": "sloped",
+     "face_width_m": 0.8,
+     "height_m": 0.077
+    },
+    {
+     "from_m": 6.0,
+     "to_m": 14.0,
+     "type": "barrier",
+     "face_width_m": 0.0,
+     "height_m": 0.097
+    },
+    {
+     "from_m": 14.0,
+     "to_m": 21.0,
+     "type": "sloped",
+     "face_width_m": 0.8,
+     "height_m": 0.103
+    },
+    {
+     "from_m": 21.0,
+     "to_m": 26.7,
+     "type": "barrier",
+     "face_width_m": 0.0,
+     "height_m": 0.097
+    }
+   ],
+   "note": "west kerb of the side road round the corner (replaces the model's side_kerb)"
+  },
+  {
+   "id": "e_foot_grass",
+   "line": [
+    [
+     64.34,
+     1.0
+    ],
+    [
+     64.37,
+     4.0
+    ],
+    [
+     64.25,
+     4.5
+    ],
+    [
+     64.27,
+     6.0
+    ],
+    [
+     64.15,
+     6.5
+    ],
+    [
+     64.16,
+     8.87
+    ],
+    [
+     64.17,
+     11.25
+    ],
+    [
+     64.18,
+     13.62
+    ],
+    [
+     64.19,
+     16.0
+    ],
+    [
+     64.17,
+     18.83
+    ],
+    [
+     64.15,
+     21.67
+    ],
+    [
+     64.12,
+     24.5
+    ],
+    [
+     64.17,
+     26.5
+    ],
+    [
+     64.21,
+     28.5
+    ],
+    [
+     64.25,
+     30.5
+    ]
+   ],
+   "raised": "left",
+   "type": "edging",
+   "height_m": 0.07,
+   "face_width_m": 0.0,
+   "top_width_m": 0.1,
+   "material": "concrete",
+   "colour": [
+    172,
+    172,
+    166
+   ],
+   "condition": "weathered",
+   "evidence": "raw-lidar ramp fit every 0.5 m (scratch snapk.py), face snapped; profile b 15: footway 6-10 cm above the grass strip at a 64.1-64.3",
+   "confidence": 0.55,
+   "note": "edge between the footway and the grass strip along the side road south (b 1..30)"
+  }
+ ],
+ "profiles": [
+  {
+   "type": "barrier",
+   "note": "far_kerb: road -> 15 cm vertical kerb -> grass verge",
+   "at": [
+    25.6,
+    -39.5
+   ],
+   "direction_deg": 90,
+   "from_m": -1.5,
+   "step_m": 0.1,
+   "z": [
+    0.274,
+    0.256,
+    0.262,
+    0.275,
+    0.255,
+    0.249,
+    0.255,
+    0.243,
+    0.252,
+    0.242,
+    0.224,
+    0.205,
+    0.202,
+    0.182,
+    0.171,
+    0.05,
+    0.035,
+    0.023,
+    0.0,
+    0.034,
+    0.009,
+    0.031,
+    0.028,
+    0.045,
+    0.03,
+    0.049,
+    0.043,
+    0.04,
+    0.058,
+    0.057
+   ]
+  },
+  {
+   "type": "barrier",
+   "note": "median north face (a 40): road -> 14 cm kerb -> grass crown 20 cm higher -> south face",
+   "at": [
+    40,
+    -28.3
+   ],
+   "direction_deg": 90,
+   "from_m": -3.0,
+   "step_m": 0.1,
+   "z": [
+    0.072,
+    0.036,
+    0.083,
+    0.083,
+    0.091,
+    0.113,
+    0.07,
+    0.11,
+    0.123,
+    0.133,
+    0.145,
+    0.267,
+    0.256,
+    0.361,
+    0.391,
+    0.405,
+    0.423,
+    null,
+    0.483,
+    0.483,
+    0.476,
+    0.469,
+    0.478,
+    0.474,
+    0.468,
+    0.449,
+    0.451,
+    0.444,
+    0.428,
+    0.407,
+    0.401,
+    0.388,
+    0.394,
+    0.376,
+    0.346,
+    0.357,
+    0.345,
+    0.354,
+    null,
+    0.335,
+    0.319,
+    0.329,
+    0.294,
+    0.306,
+    0.318,
+    0.295,
+    null,
+    0.249,
+    0.181,
+    0.137,
+    0.057,
+    0.054,
+    0.026,
+    null,
+    0.02,
+    0.02,
+    0.046,
+    null,
+    0.003,
+    0.0
+   ]
+  },
+  {
+   "type": "barrier+apron+low",
+   "note": "roundabout, east sector: grass island -> 10-12 cm kerb at r 18.45 -> sett apron sloping down 12 cm -> 3-4 cm lip at r 20.0 -> carriageway",
+   "at": [
+    -14.72,
+    -36.21
+   ],
+   "direction_deg": 0,
+   "from_m": -2.5,
+   "step_m": 0.1,
+   "z": [
+    0.317,
+    0.305,
+    0.286,
+    0.295,
+    0.302,
+    0.311,
+    0.305,
+    0.305,
+    0.326,
+    null,
+    0.29,
+    0.272,
+    0.288,
+    null,
+    0.274,
+    0.27,
+    0.219,
+    0.168,
+    0.115,
+    0.126,
+    0.103,
+    0.088,
+    0.104,
+    0.109,
+    0.108,
+    0.085,
+    0.086,
+    0.084,
+    0.081,
+    0.068,
+    0.076,
+    0.074,
+    null,
+    0.062,
+    0.037,
+    0.032,
+    0.02,
+    0.041,
+    0.004,
+    0.03,
+    0.028,
+    0.041,
+    0.0,
+    0.057,
+    0.029,
+    0.034,
+    0.0,
+    0.024,
+    0.021,
+    0.019
+   ]
+  },
+  {
+   "type": "mountable",
+   "note": "triangle island west face (b -32): 16 cm over ~0.5 m",
+   "at": [
+    -0.5,
+    -32
+   ],
+   "direction_deg": 0,
+   "from_m": -1.5,
+   "step_m": 0.1,
+   "z": [
+    null,
+    0.038,
+    0.024,
+    0.029,
+    0.009,
+    0.034,
+    0.0,
+    0.027,
+    0.014,
+    0.014,
+    0.049,
+    0.069,
+    0.092,
+    0.127,
+    null,
+    0.162,
+    0.177,
+    0.206,
+    0.207,
+    0.217,
+    0.215,
+    null,
+    0.256,
+    0.252,
+    0.264,
+    0.266,
+    0.249,
+    0.26,
+    0.289,
+    0.282
+   ]
+  },
+  {
+   "type": "barrier",
+   "note": "triangle island north face (a 2): 7 cm gutter rise then 15 cm step at b -34.2",
+   "at": [
+    2,
+    -34.3
+   ],
+   "direction_deg": 90,
+   "from_m": -1.5,
+   "step_m": 0.1,
+   "z": [
+    0.0,
+    0.006,
+    0.019,
+    0.01,
+    0.019,
+    null,
+    0.022,
+    0.048,
+    0.062,
+    0.065,
+    0.042,
+    0.069,
+    0.078,
+    0.089,
+    0.106,
+    0.164,
+    0.24,
+    0.267,
+    0.286,
+    0.297,
+    0.319,
+    0.344,
+    0.321,
+    null,
+    0.333,
+    0.326,
+    0.326,
+    0.346,
+    0.321,
+    0.321
+   ]
+  },
+  {
+   "type": "sloped",
+   "note": "side road west kerb, emergency-access stretch (b -8): 13-16 cm over ~1.1 m",
+   "at": [
+    65.3,
+    -8
+   ],
+   "direction_deg": 0,
+   "from_m": -2.0,
+   "step_m": 0.1,
+   "z": [
+    null,
+    0.19,
+    0.193,
+    0.191,
+    0.18,
+    0.184,
+    0.19,
+    0.153,
+    0.155,
+    0.164,
+    0.173,
+    0.162,
+    null,
+    0.163,
+    0.134,
+    0.126,
+    null,
+    0.116,
+    0.108,
+    0.093,
+    0.084,
+    null,
+    0.071,
+    0.038,
+    0.028,
+    0.022,
+    0.034,
+    0.027,
+    0.0,
+    0.043,
+    0.025,
+    0.028,
+    0.013,
+    null,
+    0.021,
+    0.04,
+    null,
+    0.018,
+    null,
+    0.026
+   ]
+  },
+  {
+   "type": "barrier (granite)",
+   "note": "paved area west face (b -32.5): 20 cm",
+   "at": [
+    -8.75,
+    -32.5
+   ],
+   "direction_deg": 0,
+   "from_m": -1.5,
+   "step_m": 0.1,
+   "z": [
+    0.024,
+    0.013,
+    0.049,
+    0.026,
+    0.033,
+    0.0,
+    0.014,
+    0.022,
+    0.058,
+    0.026,
+    0.018,
+    0.002,
+    0.038,
+    0.041,
+    0.125,
+    0.236,
+    0.246,
+    0.216,
+    0.21,
+    0.241,
+    0.299,
+    0.294,
+    0.345,
+    0.235,
+    0.331,
+    0.368,
+    0.248,
+    0.202,
+    0.22,
+    0.226
+   ]
+  },
+  {
+   "type": "barrier (narrow separator)",
+   "note": "separator at a 15: 0.45 m wide strip, ~15 cm above both roads",
+   "at": [
+    15,
+    -30.95
+   ],
+   "direction_deg": 90,
+   "from_m": -1.2,
+   "step_m": 0.1,
+   "z": [
+    0.055,
+    0.071,
+    0.075,
+    0.073,
+    0.075,
+    0.08,
+    0.077,
+    0.072,
+    0.097,
+    0.06,
+    0.132,
+    0.229,
+    0.235,
+    0.182,
+    null,
+    0.1,
+    0.029,
+    0.035,
+    0.047,
+    null,
+    0.026,
+    0.014,
+    0.0,
+    0.044
+   ]
+  },
+  {
+   "type": "edging",
+   "note": "footway above grass strip, side road south (b 15)",
+   "at": [
+    64.2,
+    15
+   ],
+   "direction_deg": 0,
+   "from_m": -1.5,
+   "step_m": 0.1,
+   "z": [
+    0.196,
+    null,
+    null,
+    0.153,
+    0.175,
+    null,
+    0.159,
+    0.158,
+    0.139,
+    null,
+    0.137,
+    0.139,
+    null,
+    null,
+    null,
+    0.074,
+    null,
+    0.075,
+    0.093,
+    0.056,
+    0.072,
+    0.048,
+    0.031,
+    0.043,
+    0.033,
+    null,
+    0.011,
+    0.027,
+    0.0,
+    null
+   ]
+  },
+  {
+   "type": "barrier (walk edge)",
+   "note": "raised walk to the entrance (b -3): lawn -> 25 cm -> walk -> 15 cm -> grass pavers",
+   "at": [
+    -0.3,
+    -3
+   ],
+   "direction_deg": 0,
+   "from_m": -3.0,
+   "step_m": 0.1,
+   "z": [
+    0.035,
+    0.024,
+    0.013,
+    0.016,
+    null,
+    0.007,
+    0.0,
+    0.044,
+    0.107,
+    0.239,
+    0.267,
+    0.246,
+    null,
+    0.276,
+    0.269,
+    0.258,
+    null,
+    0.265,
+    0.269,
+    0.24,
+    0.252,
+    0.266,
+    null,
+    0.265,
+    0.254,
+    0.242,
+    0.261,
+    null,
+    0.264,
+    0.25,
+    0.253,
+    0.231,
+    0.257,
+    0.24,
+    0.251,
+    0.251,
+    null,
+    0.252,
+    0.265,
+    0.256,
+    null,
+    0.241,
+    0.26,
+    0.247,
+    0.243,
+    0.249,
+    0.244,
+    0.253,
+    0.242,
+    0.253,
+    0.209,
+    0.25,
+    0.214,
+    0.129,
+    null,
+    0.079,
+    0.095,
+    0.076,
+    0.086,
+    0.074
+   ]
+  }
+ ],
+ "notes": "Conventions: 'line' is the FACE line (middle of the rise for sloped/mountable faces; face_width_m is the horizontal extent of the rise, centred on the line); 'raised' is the side of the line's direction that is higher (left = rotate the direction +90 deg in (a,b) maths, the groundkit convention). Heights are road surface to kerb top measured from raw lidar points (bands 0.05-0.35 m either side of the face). Sections' from_m/to_m are lengths along the line. Colours are daylight estimates from the check-view photos; top_width_m is from the photos (lidar cannot resolve it).\nCURRENT MODEL - wrong or not real:\n1. Median nose: the model's grass median (island2) starts with a pointed nose at a 21.8; the raised median really ends in a rounded nose at a 28.1 (b -30.3..-26.6). a 21.8-28 is road level (6 m of kerb + grass that do not exist). Model median outline is 0.1-0.3 m off along its length; real kerbs ~14 cm, grass crown 15-20 cm above the kerb tops (model grass is flat).\n2. 'strips' separator (b -30.8..-30.4, a -0.5..30): wrong place and length. Real: a 0.45 m wide raised strip from the triangle island tip (6.3,-31.65) to the median nose (28.2,-30.4), slanting; 12-17 cm high, in 1-2 m pieces with short gaps. The model's strip also runs through the triangle island.\n3. side_kerb (side road, HAND): the model line cuts the corner diagonally ((56,-19)->(64.4,-11.2)), up to 1.5 m west of the real kerb at b -15; snap found the step at only 45 % of stations. Real: dropped across the zebra (a 56.5-58.5), curve (60.3,-17.2)->(63.9,-13.6)->(65.1,-11.4)->(66.7,-6)->(67.9,1); the emergency-access stretch (b about -10.5..-3.5) is a sloped transition (13-16 cm over ~1.1 m), not a flat drop. Use side_w.\n4. island5 (grass behind the near kerb, a 0.3-11.6, b -19..-17.5) is kerbed all round in the model: only its south side (the main-street kerb near_kerb) is a kerb; the other edges are flush with the path. Set kerb False.\n5. island4 (paved island W of the crossing) is kerbed on all 4 sides in the model: only W (a -8.75) and S (b -28.35) are kerbs (17-20 cm, granite bullnose, T12_jC42yv). The N side is a ramp (+15 cm over 3 m from b -37 to -34.5), the E side slopes down into the cycle crossing. Model W face at a -9.0 and S at -28.5 are 0.15-0.25 m off.\n6. island3 (triangle grass island) is 0.2-0.35 m too large (N face at b -34.2 not -34.5, S face ~0.25 m further in, W face at a -0.8); its W face is a bevelled/mountable edge, not vertical. Use tri_island.\n7. rb_apron (r 20.09, kerbed: 15 cm white top strip + 4.6 cm vertical face): the lip is right (3-4 cm, r 20.0) but it is a flat light concrete band ~0.25 m wide nearly flush with the asphalt, and the sett apron surface must slope up ~12 cm inward over 1.6 m to the grass kerb (r 18.45; model r 18.51, fine).\n8. The raised concrete walk to the entrance (a -2.45..1.95, b -6..0.6) is 25 cm above the lawn and 15 cm above the grass pavers, with kerb edges (walk_w, walk_e); the model's WALK west edge is at a -3.3..-3.8 (~1 m off) and has no kerbs.\n9. Missing in the model: far_kerb west end a -2.5..2 (lower, rising over ~1 m by the far crossing); edging between footway and grass strip along the side road south (e_foot_grass, a ~64.1, b 1-30, 6-10 cm).\n10. All model kerbs are one shape (vertical face + 15 cm white strip, one colour). Real types differ: see 'type' and sections (lowered sloped stretches at crossings, bevelled faces, the granite bullnose at the paved area, the wide flat roundabout kerb tops), and most kerbs are weathered mid-grey, not white.\n11. Measured heights where the model kerbs are right in place: snapped extension kerbs are within ~0.1 m (median offset 0.02-0.10 m); heights 10-19 cm (sw_exit_w 18 cm, e_side_* 11 cm, sw_tail 13 cm). sw_head_w / sw_head_e are only 4-5 cm (lowered where the zebras cross the splitter head) - the model builds them as normal kerbs.\nNOT KERBS (edge steps seen in the lidar, do not model as kerbs): retaining wall / raised bed edge ~0.5 m high at a -61.4, b -12.4..-3 (west edge of the extent); building entrance stairs at a -26..-21, b 9..13; two parallel 10-20 cm steps at a 63.8 and 65.5, b 0..4.5 (building entrance ramp/steps, side road); plinth step along b ~0 at a 50-63 (building front); hedges/shrubs along the 1987 building (a 41-62, b -53..-47); earth heaps of the building site east of the side road (a 76-85, b -13..30); lawn humps/roots under the pines (a 32-62, b -14..-8); the path/lawn edges (PATH_EDGE b -17.2 etc.) show no step (flush, no edging stones measurable).\nUNCERTAIN: e_main_s (a 79.6-86): at a 82 the footway rises over ~2.5 m with no clear step; n_island first 1.5 m and ne s 6-9 are lowered/sloped (crossings) by measurement only; separator piece gaps not mapped individually.",
+ "frame": "model frame (a,b) of models/nw_street_ground.py",
+ "source": "raw lidar class-2 points (areas/nw-street), orthophoto, check views out/nw_street_ground/checks"
+}

@@ -35,8 +35,14 @@ func run() -> void:
 		dialog.choose(0)
 		await create_timer(.6).timeout
 		if not dialog.visible or dialog.mode!="inspect" or dialog.stack.find_children("*","SubViewport",true,false).is_empty(): return fail("Inspect")
+		var slots = dialog.stack.find_children("*","Button",true,false).filter(func(node): return node.get_script() == preload("res://scripts/inventory_slot.gd"))
+		if slots.size()!=11: return fail("Equipment only")
+		for cell in slots:
+			if not cell.disabled or cell.slot.is_valid_int() or cell._get_drag_data(Vector2.ZERO)!=null or cell._can_drop_data(Vector2.ZERO,{"uid":1,"src":"0"}): return fail("Read-only profile")
 		dialog.cancel()
-		dialog.context(actor)
+		click.position = game.camera.unproject_position(actor.global_position+Vector3.UP)
+		root.push_input(click,true)
+		if not dialog.visible or not dialog.popup_at.is_finite(): return fail("World player context")
 		dialog.choose(4)
 	else:
 		for i in 600:
@@ -85,7 +91,9 @@ func run() -> void:
 			await physics_frame
 		if dialog.mode!="duel": return fail("No duel")
 		dialog.choose(0)
-	await create_timer(2).timeout
+	await create_timer(1.5).timeout
+	if game.combat.last_frame.duelReady <= first.clock or game.combat.hud.engagement: return fail("Duel countdown")
+	await create_timer(3.5).timeout
 	if not game.combat.last_frame.duel or not game.combat.hud.engagement: return fail("No duel damage")
 	print("PASS social ",observer," ",initial.key)
 	first.socket.close()
