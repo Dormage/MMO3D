@@ -18,7 +18,7 @@ mod drop;
 mod equip;
 mod equipment_changed;
 mod expire;
-mod gather;
+pub(crate) mod gather;
 mod gathered;
 mod invalid_request;
 mod market_quotes;

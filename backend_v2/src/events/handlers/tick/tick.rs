@@ -1,6 +1,6 @@
 use anyhow::Result;
 
-use crate::events::{CombatEvent, Event, MovementEvent, SocialEvent};
+use crate::events::{CombatEvent, Event, GatheringEvent, MovementEvent, Phase, SocialEvent};
 use crate::game::services::session as session_service;
 use crate::sim::state::Sim;
 
@@ -22,6 +22,15 @@ pub(super) fn handle(sim: &mut Sim, tick: u64) -> Result<Vec<Event>> {
         tick: tick as i64,
     }));
     events.push(Event::Combat(CombatEvent::RaidTick {}));
+    if on_tick % 5 == 0 {
+        // The resource refill runs after population advance and before hero
+        // turns, matching the Java five tick step.
+        events.push(Event::Scheduled {
+            at: tick,
+            phase: Phase::Simulation,
+            event: Box::new(Event::Gathering(GatheringEvent::Respawn { tick: on_tick })),
+        });
+    }
     if tick == 0 {
         for region in sim.monsters.regions() {
             events.push(Event::Combat(CombatEvent::MonsterPopulationDue { region }));

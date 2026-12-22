@@ -13,14 +13,24 @@ pub(super) fn handle(
     amount: i32,
     point: Point,
 ) -> Result<Vec<Event>> {
-    let (mut inventory, mut next) = common::copy(sim, id).map_err(anyhow::Error::msg)?;
+    apply(sim, id, key, amount, point).map_err(anyhow::Error::msg)
+}
+
+/// Commit one gathering drop. The gathering turn calls this synchronously so
+/// a failed save leaves the node timer and health untouched.
+pub(crate) fn apply(
+    sim: &mut Sim,
+    id: i64,
+    key: String,
+    amount: i32,
+    point: Point,
+) -> std::result::Result<Vec<Event>, String> {
+    let (mut inventory, mut next) = common::copy(sim, id)?;
     let player = sim
         .world
         .snapshot(id)
-        .ok_or_else(|| anyhow::anyhow!("character {id} is not in the world"))?;
-    let item = next
-        .mint(&key, 1, amount, &sim.catalogs.items)
-        .map_err(anyhow::Error::msg)?;
+        .ok_or_else(|| format!("character {id} is not in the world"))?;
+    let item = next.mint(&key, 1, amount, &sim.catalogs.items)?;
     next.serial += 1;
     next.drops.insert(
         next.serial,
@@ -34,7 +44,7 @@ pub(super) fn handle(
         },
     );
     let audit = format!("gather_{key}");
-    common::commit(sim, &mut inventory, next, &audit, None).map_err(anyhow::Error::msg)?;
+    common::commit(sim, &mut inventory, next, &audit, None)?;
     let key = if key == "wood_log" {
         "wood".to_string()
     } else {

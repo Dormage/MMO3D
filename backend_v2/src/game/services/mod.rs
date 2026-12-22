@@ -3,6 +3,7 @@
 pub mod battle;
 
 pub mod bootstrap;
+pub mod gathering;
 pub mod inventory;
 pub mod movement;
 pub mod pathfinder;

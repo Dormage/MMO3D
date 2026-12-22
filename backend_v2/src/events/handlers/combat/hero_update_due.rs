@@ -75,6 +75,15 @@ pub(super) fn handle(sim: &mut Sim, id: i64) -> Result<Vec<Event>> {
         actor.heading = (edge.end.x - edge.start.x, edge.end.y - edge.start.y);
     }
 
+    // Java advances gathering after effects and heading, before root checks.
+    if sim
+        .combat
+        .actor(id)
+        .is_some_and(|actor| actor.gathering.is_some())
+    {
+        events.extend(crate::events::handlers::gathering::advance_work(sim, id));
+    }
+
     let rooted = sim.combat.actor(id).is_some_and(|actor| actor.rooted(&catalog));
     if rooted {
         // Java stops movement synchronously here. The movement owner must be

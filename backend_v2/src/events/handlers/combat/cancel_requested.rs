@@ -3,6 +3,7 @@ use anyhow::Result;
 use crate::events::{Event, MovementEvent, presentation};
 use crate::game::combat::core::actions;
 use crate::game::models::movement::MovementOwner;
+use crate::game::services::gathering;
 use crate::sim::state::Sim;
 
 /// Java `Battle.cancel`: drop the cast, pending skill, target, and inspection,
@@ -26,6 +27,7 @@ pub(super) fn cancel(sim: &mut Sim, actor: i64) -> Vec<Event> {
     if let Some(key) = cancel_key {
         presentation::push(sim, Some(actor), "cancel", actor, 0, &key, 0);
     }
+    gathering::release_work(sim, actor);
     if let Some(actor_ref) = sim.combat.actor_mut(actor) {
         actor_ref.action = None;
         actor_ref.suspended_action = None;

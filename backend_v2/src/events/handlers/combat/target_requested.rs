@@ -3,6 +3,7 @@ use anyhow::Result;
 use crate::events::{CombatEvent, Event, MovementEvent};
 use crate::game::combat::core::actions;
 use crate::game::models::movement::MovementOwner;
+use crate::game::services::gathering;
 use crate::sim::state::Sim;
 
 use super::common;
@@ -71,6 +72,7 @@ pub(super) fn handle(
     if same && !actor_ref.manual && actor_ref.pending_skill.is_none() {
         return Ok(Vec::new());
     }
+    gathering::release_work(sim, actor);
     let mut events = vec![Event::Movement(MovementEvent::StopRequested {
         id: actor,
         tick: sim.tick as i64,

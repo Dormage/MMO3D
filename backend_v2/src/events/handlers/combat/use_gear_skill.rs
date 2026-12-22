@@ -195,6 +195,15 @@ pub(super) fn handle(
         set_rejected(sim, conn, true);
         return Ok(events);
     }
+    // Java cancels gathering work only after the preflight gates pass and
+    // before adopting the selected target.
+    if sim
+        .combat
+        .actor(actor.id)
+        .is_some_and(|actor_ref| actor_ref.gathering.is_some())
+    {
+        events.extend(super::cancel_requested::cancel(sim, actor.id));
+    }
     // Java stops unconditionally here, after all preflight gates pass. That
     // clears a stale MANUAL owner even when the hero is already standing still.
     events.push(Event::Movement(MovementEvent::StopRequested {

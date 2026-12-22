@@ -17,10 +17,18 @@ pub(super) fn handle(sim: &mut Sim, conn: ConnId, sequence: u16) -> Result<Vec<E
     if common::defeated(sim, id) {
         return Ok(Vec::new());
     }
+    let mut events = Vec::new();
+    if sim
+        .combat
+        .actor(id)
+        .is_some_and(|actor| actor.gathering.is_some())
+    {
+        events.extend(crate::events::handlers::combat::cancel_actor(sim, id));
+    }
     let rejected = sim.world.stop(id, sim.tick as i64) != WorldResult::Stopped;
     if let Some(session) = sim.sessions.get_mut(&conn) {
         session.ack = sequence;
         session.rejected = rejected;
     }
-    Ok(Vec::new())
+    Ok(events)
 }

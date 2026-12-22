@@ -21,6 +21,7 @@ use crate::content::regions;
 use crate::events::{Engine, Metrics};
 use crate::game::models::inventory;
 use crate::game::services::bootstrap;
+use crate::game::services::gathering::GatheringWorld;
 use crate::game::services::world::World;
 use crate::net::{self, ConnectionRegistry};
 use crate::sim::state::SimServices;
@@ -133,6 +134,8 @@ pub fn run() -> anyhow::Result<()> {
     });
 
     let brood_ready = store.brood_ready().context("Cannot load brood cooldown")?;
+    let gathering =
+        GatheringWorld::load(&config.data_dir, &world).context("loading gathering resources")?;
     let (sim_handle, sim_input) = sim::run::channel();
     let mut sim = Sim::new(
         config.clone(),
@@ -147,6 +150,7 @@ pub fn run() -> anyhow::Result<()> {
         },
     );
     sim.combat.raid.ready_ms = brood_ready;
+    sim.gathering = gathering;
     let engine = Engine::new(metrics.clone());
     let sim_thread = std::thread::Builder::new()
         .name("simulation".to_string())

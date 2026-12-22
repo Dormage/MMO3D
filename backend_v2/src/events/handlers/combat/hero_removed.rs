@@ -2,9 +2,11 @@ use anyhow::Result;
 
 use crate::events::Event;
 use crate::game::combat::state::monster::MonsterMemory;
+use crate::game::services::gathering;
 use crate::sim::state::Sim;
 
 pub(super) fn handle(sim: &mut Sim, actor: i64) -> Result<Vec<Event>> {
+    gathering::release_work(sim, actor);
     let Some(removed) = sim.combat.remove_actor(actor) else {
         return Ok(Vec::new());
     };

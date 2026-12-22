@@ -1,6 +1,7 @@
 use crate::events::{CombatEvent, Event, MovementEvent};
 use crate::game::models::movement::MovementOwner;
 use crate::game::models::position::WorldPosition;
+use crate::game::services::gathering;
 use crate::game::services::world::WorldResult;
 use crate::sim::state::Sim;
 
@@ -35,6 +36,7 @@ pub(crate) fn begin(
     if sim.world.move_to(id, destination, tick) != WorldResult::Accepted {
         return None;
     }
+    gathering::release_work(sim, id);
     let mut events = vec![Event::Movement(MovementEvent::MoveStarted {
         id,
         owner: MovementOwner::Manual,

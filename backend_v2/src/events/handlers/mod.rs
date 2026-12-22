@@ -9,6 +9,7 @@ pub mod abilities;
 pub mod admin;
 pub mod combat;
 pub mod connection;
+pub mod gathering;
 pub mod inventory;
 pub mod movement;
 pub mod quest;
@@ -22,6 +23,7 @@ pub fn dispatch(sim: &mut Sim, event: Event) -> Result<Vec<Event>> {
         Event::Admin(event) => admin::handle(sim, event),
         Event::Combat(event) => combat::handle(sim, event),
         Event::Connection(event) => connection::handle(sim, event),
+        Event::Gathering(event) => gathering::handle(sim, event),
         Event::Inventory(event) => inventory::handle(sim, event),
         Event::Movement(event) => movement::handle(sim, event),
         Event::Quest(event) => quest::handle(sim, event),

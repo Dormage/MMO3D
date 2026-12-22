@@ -2,6 +2,7 @@ use crate::events::abilities::AbilityEvent;
 use crate::events::admin::AdminEvent;
 use crate::events::combat::CombatEvent;
 use crate::events::connection::ConnectionEvent;
+use crate::events::gathering::GatheringEvent;
 use crate::events::inventory::InventoryEvent;
 use crate::events::movement::MovementEvent;
 use crate::events::quest::QuestEvent;
@@ -50,6 +51,7 @@ pub enum Event {
     Admin(AdminEvent),
     Combat(CombatEvent),
     Connection(ConnectionEvent),
+    Gathering(GatheringEvent),
     Inventory(InventoryEvent),
     Movement(MovementEvent),
     Quest(QuestEvent),
@@ -73,6 +75,7 @@ impl Event {
             Event::Admin(event) => event.name(),
             Event::Combat(event) => event.name(),
             Event::Connection(event) => event.name(),
+            Event::Gathering(event) => event.name(),
             Event::Inventory(event) => event.name(),
             Event::Movement(event) => event.name(),
             Event::Quest(event) => event.name(),

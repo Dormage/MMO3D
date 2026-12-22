@@ -233,3 +233,13 @@ pub fn handle(sim: &mut Sim, event: CombatEvent) -> Result<Vec<Event>> {
         CombatEvent::ActorMoved { actor } => actor_moved::handle(sim, actor),
     }
 }
+
+/// Cancel one actor from another domain. Mirrors `Battle.cancel` without
+/// routing through an event that would run after the caller's state changes.
+pub(crate) fn cancel_actor(sim: &mut Sim, actor: i64) -> Vec<Event> {
+    if sim.combat.actor(actor).is_none() {
+        Vec::new()
+    } else {
+        cancel_requested::cancel(sim, actor)
+    }
+}

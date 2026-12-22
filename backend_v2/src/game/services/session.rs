@@ -4,6 +4,7 @@ use std::collections::HashMap;
 
 use crate::game::combat::state::hero as bridge;
 use crate::game::models::session::Session;
+use crate::game::services::gathering;
 use crate::ids::ConnId;
 use crate::sim::state::Sim;
 
@@ -62,6 +63,7 @@ pub(crate) fn save_positions(sim: &mut Sim, sessions: impl IntoIterator<Item = i
 pub(crate) fn retire(sim: &mut Sim, session: &Session) {
     crate::game::services::social::retire(sim, session.character_id);
     save_positions(sim, [session.character_id]);
+    gathering::release_work(sim, session.character_id);
     crate::game::services::battle::leave_battle(sim, &session.region, session.character_id);
     sim.world.despawn(session.character_id);
     sim.inventories.remove(&session.character_id);

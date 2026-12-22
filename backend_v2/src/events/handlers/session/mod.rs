@@ -10,6 +10,7 @@ pub(crate) mod common;
 mod create_character;
 mod enter_world;
 mod entered;
+mod gather_request;
 mod invalid_packet;
 mod inventory_request;
 mod login;
@@ -110,6 +111,11 @@ pub fn handle(sim: &mut Sim, event: SessionEvent) -> Result<Vec<Event>> {
             sequence,
             payload,
         } => social_request::handle(sim, conn, sequence, &payload),
+        SessionEvent::GatherResourceRequested {
+            conn,
+            sequence,
+            resource,
+        } => gather_request::handle(sim, conn, sequence, resource),
         SessionEvent::InventoryRequested {
             conn,
             sequence,

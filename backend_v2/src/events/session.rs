@@ -149,6 +149,12 @@ event_enum! {
             sequence: u16,
             payload: Vec<u8>,
         },
+        /// Resource node selected by the client.
+        GatherResourceRequested = "gather_resource_requested" {
+            conn: ConnId,
+            sequence: u16,
+            resource: i64,
+        },
         /// A frame that could not be decoded into an event for its type.
         InvalidPacket = "invalid_packet" {
             conn: ConnId,

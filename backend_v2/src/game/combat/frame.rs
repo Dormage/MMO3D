@@ -161,9 +161,10 @@ pub fn build(sim: &mut Sim, region: &str, viewer: i64, events: Vec<Value>) -> Fr
         .map(|actor| std::mem::take(&mut actor.message))
         .unwrap_or_default();
     let pvp = region == "graveyard" || region == "arena";
+    let resources = sim.gathering.snapshot_values(region);
     Frame {
         tick: now,
-        resources: Vec::new(),
+        resources,
         heroes,
         monsters,
         events,

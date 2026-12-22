@@ -42,6 +42,8 @@ pub struct Sim {
     pub combat: CombatWorld,
     /// Spawn slots, home points, and respawn timers for static monster groups.
     pub monsters: MonsterPopulation,
+    /// Resource node lifecycles and respawn timers.
+    pub gathering: crate::game::services::gathering::GatheringWorld,
     /// Static content shared with the dashboard.
     pub catalogs: Arc<Catalogs>,
     /// Channel back to this same loop for callbacks from worker threads.
@@ -116,6 +118,7 @@ impl Sim {
             battles: crate::game::services::battle::Battles::new(),
             combat: CombatWorld::new(),
             monsters,
+            gathering: crate::game::services::gathering::GatheringWorld::default(),
             catalogs,
             events,
             tick: 0,

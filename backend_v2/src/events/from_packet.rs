@@ -311,6 +311,20 @@ pub fn from_client_packet(conn: ConnId, packet: Packet) -> Event {
             sequence,
             payload: packet.payload.clone(),
         },
+        MessageType::GatherResourceRequest => {
+            if reader.remaining() != 4 {
+                return invalid();
+            }
+            let resource = match reader.read_i32() {
+                Ok(value) => i64::from(value),
+                Err(_) => return invalid(),
+            };
+            SessionEvent::GatherResourceRequested {
+                conn,
+                sequence,
+                resource,
+            }
+        }
         MessageType::SignOut => SessionEvent::SignOutRequested { conn },
         MessageType::ZoneReady => {
             if reader.remaining() != 1 {

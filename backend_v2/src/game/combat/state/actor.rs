@@ -81,6 +81,8 @@ pub struct Combatant {
     pub has_heading: bool,
     pub heading_tick: i64,
     pub pending_skill: Option<u8>,
+    /// Resource node this hero is gathering, keyed by node life id.
+    pub gathering: Option<i64>,
 }
 
 impl Combatant {
@@ -142,6 +144,7 @@ impl Combatant {
             has_heading: false,
             heading_tick: 0,
             pending_skill: None,
+            gathering: None,
         };
         actor.hp = actor.max_hp();
         actor
@@ -219,6 +222,7 @@ impl Combatant {
             has_heading: false,
             heading_tick: 0,
             pending_skill: None,
+            gathering: None,
         }
     }
 
