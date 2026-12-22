@@ -186,11 +186,11 @@ pub(super) fn handle(
     }
     // Java cancels gathering work only after the preflight gates pass and
     // before adopting the selected target.
-    if sim
+    let cancelled_work = sim
         .combat
         .actor(actor.id)
-        .is_some_and(|actor_ref| actor_ref.gathering.is_some())
-    {
+        .is_some_and(|actor_ref| actor_ref.gathering.is_some());
+    if cancelled_work {
         events.extend(super::cancel_requested::cancel(sim, actor.id));
     }
     // Java stops unconditionally here, after all preflight gates pass. That
@@ -204,15 +204,26 @@ pub(super) fn handle(
         }
         actor_ref.pending_skill = None;
     }
-    let target = if targeted { chosen } else { None };
-    match actions::start(
-        sim,
-        actor.id,
-        ActionSource::Equipment { slot },
-        slot,
-        &key,
-        target,
-    ) {
+    // Cancelling gathering work clears the selected target in Java. Only an
+    // inspected target is restored before the cast is built.
+    let target = if targeted && (!cancelled_work || inspecting) {
+        chosen
+    } else {
+        None
+    };
+    let started = if targeted && target.is_none() {
+        actions::start_with_lost_target(sim, actor.id, ActionSource::Equipment { slot }, slot, &key)
+    } else {
+        actions::start(
+            sim,
+            actor.id,
+            ActionSource::Equipment { slot },
+            slot,
+            &key,
+            target,
+        )
+    };
+    match started {
         Ok(started) => {
             set_rejected(sim, conn, false);
             events.extend(started);

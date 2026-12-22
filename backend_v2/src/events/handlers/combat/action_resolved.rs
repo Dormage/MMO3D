@@ -40,11 +40,12 @@ pub(super) fn handle(sim: &mut Sim, actor: i64, action_id: u64) -> Result<Vec<Ev
         if !equipped {
             return Ok(cancel(actor, action_id, state.end_tick.max(sim.tick)));
         }
-        if let (Some(target), Some(definition)) = (
-            state.target,
-            sim.catalogs.combat.ability(&state.ability_key),
-        ) && definition.trigger_range > 0
+        if let Some(definition) = sim.catalogs.combat.ability(&state.ability_key)
+            && definition.trigger_range > 0
         {
+            let Some(target) = state.target else {
+                return Ok(cancel(actor, action_id, state.end_tick.max(sim.tick)));
+            };
             if actor_ref.target != Some(target) || !sim.combat.hostile(actor, target) {
                 return Ok(cancel(actor, action_id, state.end_tick.max(sim.tick)));
             }

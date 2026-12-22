@@ -44,6 +44,33 @@ pub fn start(
     key: &str,
     target: Option<i64>,
 ) -> Result<Vec<Event>, String> {
+    start_inner(sim, actor_id, source, slot, key, target, false)
+}
+
+/// Start a targeted action after cancelling work cleared the selection.
+///
+/// Java keeps a zero victim when `Battle.use` cancels gathering work while a
+/// target was selected. The cast is stored normally and cancels when it
+/// resolves because the victim no longer exists.
+pub fn start_with_lost_target(
+    sim: &mut Sim,
+    actor_id: i64,
+    source: ActionSource,
+    slot: u8,
+    key: &str,
+) -> Result<Vec<Event>, String> {
+    start_inner(sim, actor_id, source, slot, key, None, true)
+}
+
+fn start_inner(
+    sim: &mut Sim,
+    actor_id: i64,
+    source: ActionSource,
+    slot: u8,
+    key: &str,
+    target: Option<i64>,
+    allow_missing_target: bool,
+) -> Result<Vec<Event>, String> {
     let now = sim.tick;
     let definition = sim
         .catalogs
@@ -116,21 +143,26 @@ pub fn start(
     };
     let needs_target = monster.is_some() || definition.trigger_range > 0;
     let target = if needs_target {
-        let target = target.ok_or_else(|| "Select a target in clear range".to_string())?;
-        if target == actor_id || !sim.combat.hostile(actor_id, target) {
-            return Err("Target cannot be attacked".to_string());
+        match target {
+            Some(target) => {
+                if target == actor_id || !sim.combat.hostile(actor_id, target) {
+                    return Err("Target cannot be attacked".to_string());
+                }
+                let target_ref = sim
+                    .combat
+                    .actor(target)
+                    .ok_or_else(|| "Target cannot be attacked".to_string())?;
+                if target_ref.has_tag(catalog, "stealth") {
+                    return Err("Target cannot be attacked".to_string());
+                }
+                if range > 0.0 && !target_in_range(sim, actor_id, target, range) {
+                    return Err("Target out of range".to_string());
+                }
+                Some(target)
+            }
+            None if allow_missing_target => None,
+            None => return Err("Select a target in clear range".to_string()),
         }
-        let target_ref = sim
-            .combat
-            .actor(target)
-            .ok_or_else(|| "Target cannot be attacked".to_string())?;
-        if target_ref.has_tag(catalog, "stealth") {
-            return Err("Target cannot be attacked".to_string());
-        }
-        if range > 0.0 && !target_in_range(sim, actor_id, target, range) {
-            return Err("Target out of range".to_string());
-        }
-        Some(target)
     } else {
         None
     };

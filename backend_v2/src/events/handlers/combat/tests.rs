@@ -2803,6 +2803,51 @@ fn action_start_removes_stealth_before_returning() {
 }
 
 #[test]
+fn gear_use_after_gathering_cancel_keeps_a_zero_victim_and_cancels_on_resolve() {
+    let mut sim = duel();
+    sim.sessions.insert(
+        ConnId(1),
+        Session::new(
+            ConnId(1),
+            1,
+            "user".to_string(),
+            1,
+            "Hero".to_string(),
+            "town".to_string(),
+            0,
+        ),
+    );
+    {
+        let actor = sim.combat.actor_mut(1).unwrap();
+        actor.abilities.insert(1, "bonk_t1".to_string());
+        actor.gathering = Some(1);
+    }
+
+    let events = super::use_gear_skill::handle(&mut sim, ConnId(1), 1, 1, 0, 0, None).unwrap();
+    let actor = sim.combat.actor(1).unwrap();
+    assert!(actor.target.is_none());
+    assert_eq!(actor.action.as_ref().unwrap().target, None);
+    assert!(!sim.sessions[&ConnId(1)].rejected);
+    assert!(
+        events
+            .iter()
+            .any(|event| event.name() == "combat.action_started")
+    );
+
+    let action = sim.combat.actor(1).unwrap().action.clone().unwrap();
+    sim.tick = action.resolve_tick;
+    let names = run(
+        &mut sim,
+        Event::Combat(CombatEvent::ActionResolved {
+            actor: 1,
+            action_id: action.id,
+        }),
+    );
+    assert!(sim.combat.actor(1).unwrap().action.is_none());
+    assert!(names.iter().any(|name| *name == "combat.action_cancelled"));
+}
+
+#[test]
 fn target_request_removes_stealth_before_returning() {
     let mut sim = duel();
     sim.combat.actor_mut(1).unwrap().target = None;

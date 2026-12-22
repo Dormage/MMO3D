@@ -315,6 +315,23 @@ mod tests {
     }
 
     #[test]
+    fn expired_tick_retires_and_clears_the_combat_actor_before_social_tick() {
+        let mut sim = sim();
+        enter(&mut sim);
+        sim.sessions.get_mut(&CONN).unwrap().expires = 1;
+
+        let events = crate::events::handlers::tick::handle(
+            &mut sim,
+            crate::events::TickEvent::Tick { tick: 0 },
+        )
+        .unwrap();
+
+        assert!(sim.combat.actor(1).is_none());
+        assert!(!sim.sessions.contains_key(&CONN));
+        assert!(events.iter().any(|event| event.name() == "social.tick"));
+    }
+
+    #[test]
     fn sign_out_removes_the_combat_actor_before_returning() {
         let mut sim = sim();
         enter(&mut sim);

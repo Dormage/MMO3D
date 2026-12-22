@@ -6,7 +6,6 @@ use crate::game::combat::state::hero as bridge;
 use crate::game::models::movement::Location;
 use crate::game::models::session::Session;
 use crate::game::services::gathering;
-use crate::ids::ConnId;
 use crate::sim::state::Sim;
 
 type StoreLocation = crate::storage::store::Location;
@@ -120,23 +119,4 @@ pub(crate) fn retire(sim: &mut Sim, session: &mut Session) {
     sim.inventories.remove(&session.character_id);
     sim.quests.remove(&session.character_id);
     sim.heroes.shift_remove(&session.character_id);
-}
-
-/// Retire every session whose reconnect grace deadline has passed. The tick
-/// listener passes Java's one-based `onTick` value.
-pub(crate) fn retire_expired(sim: &mut Sim, tick: u64) -> Vec<i64> {
-    let expired: Vec<ConnId> = sim
-        .sessions
-        .iter()
-        .filter(|(_, session)| session.expires != 0 && tick >= session.expires)
-        .map(|(key, _)| *key)
-        .collect();
-    let mut retired = Vec::new();
-    for key in expired {
-        if let Some(mut session) = sim.sessions.shift_remove(&key) {
-            retire(sim, &mut session);
-            retired.push(session.character_id);
-        }
-    }
-    retired
 }

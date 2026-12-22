@@ -4,21 +4,41 @@ use crate::events::{
     ArenaEvent, CombatEvent, Event, GatheringEvent, MovementEvent, Phase, SocialEvent,
 };
 use crate::game::services::session as session_service;
+use crate::ids::ConnId;
 use crate::sim::state::Sim;
 
 pub(super) fn handle(sim: &mut Sim, tick: u64) -> Result<Vec<Event>> {
-    // Java's tick listener gets the one-based onTick count. Retiring expired
-    // sessions first preserves the social cleanup ordering from `onTick`.
+    // Java's tick listener gets the one-based onTick count. Each expired
+    // session is fully retired, including battle cleanup, before the next
+    // session and before social tick.
     let on_tick = tick + 1;
-    let mut events: Vec<Event> = session_service::retire_expired(sim, on_tick)
-        .into_iter()
-        .flat_map(|id| {
-            [
-                Event::Combat(CombatEvent::LeaveBattleRequested { actor: id }),
-                Event::Combat(CombatEvent::HeroRemoved { actor: id }),
-            ]
-        })
+    let expired: Vec<ConnId> = sim
+        .sessions
+        .iter()
+        .filter(|(_, session)| session.expires != 0 && on_tick >= session.expires)
+        .map(|(conn, _)| *conn)
         .collect();
+    let mut events = Vec::new();
+    for conn in expired {
+        let Some(mut session) = sim.sessions.shift_remove(&conn) else {
+            continue;
+        };
+        session_service::retire(sim, &mut session);
+        events.extend(crate::events::handlers::dispatch_immediate(
+            sim,
+            Event::Combat(CombatEvent::LeaveBattleRequested {
+                actor: session.character_id,
+            }),
+            |_| false,
+        ));
+        events.extend(crate::events::handlers::dispatch_immediate(
+            sim,
+            Event::Combat(CombatEvent::HeroRemoved {
+                actor: session.character_id,
+            }),
+            |_| false,
+        ));
+    }
     events.push(Event::Social(SocialEvent::Tick { tick: on_tick }));
     events.push(Event::Arena(ArenaEvent::Before { tick: on_tick }));
     events.push(Event::Movement(MovementEvent::Tick { tick: tick as i64 }));
