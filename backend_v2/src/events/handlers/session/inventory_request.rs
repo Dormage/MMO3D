@@ -38,19 +38,21 @@ pub(super) fn handle(
     if payload.is_empty() {
         inventory_common::respond_inventory(sim, id, reply, "");
         market::sync_market(sim, id, conn, sequence);
-        let region = sim
-            .sessions
-            .get(&conn)
+        let requester = sim.sessions.get(&conn).cloned();
+        let region = requester
+            .as_ref()
             .map(|session| session.region.clone())
             .unwrap_or_default();
         let viewers: Vec<_> = sim
             .sessions
             .values()
-            .filter(|session| session.region == region && session.expires == 0)
+            .filter(|session| session.region == region)
             .cloned()
             .collect();
-        for viewer in viewers {
-            session_common::appearance(sim, conn, sequence, &viewer);
+        if requester.is_some_and(|session| session.expires == 0) {
+            for viewer in viewers {
+                session_common::appearance(sim, conn, sequence, &viewer);
+            }
         }
         return Ok(Vec::new());
     }

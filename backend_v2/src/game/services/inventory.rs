@@ -28,6 +28,24 @@ pub(crate) fn load(sim: &mut Sim, id: i64) -> Result<Inventory, String> {
     Ok(inventory)
 }
 
+/// Read the newest committed bag and replace the live mirror. Used when a
+/// compare-and-swap loses, matching Java `InventoryService.reload`.
+pub(crate) fn reload(sim: &mut Sim, id: i64) -> Result<Inventory, String> {
+    let starter = serde_json::to_string(&Bag::starter(&sim.catalogs.items)?)
+        .map_err(|error| error.to_string())?;
+    let text = sim.store.inventory(id, &starter).map_err(|error| {
+        eprintln!("[inventory] reloading character {id}: {error:#}");
+        "Inventory save failed.".to_string()
+    })?;
+    let bag: Bag = serde_json::from_str(&text).map_err(|error| {
+        eprintln!("[inventory] parsing character {id}: {error}");
+        "Inventory save failed.".to_string()
+    })?;
+    let inventory = Inventory::new(id, bag);
+    sim.inventories.insert(id, inventory.clone());
+    Ok(inventory)
+}
+
 /// Copy a bag for a mutation and drop expired ground items first.
 pub(crate) fn copy(sim: &mut Sim, id: i64) -> Result<(Inventory, Bag), String> {
     let inventory = load(sim, id)?;
@@ -65,7 +83,9 @@ pub(crate) fn commit(
             "Inventory save failed.".to_string()
         })?;
     if !saved {
-        *inventory = load(sim, inventory.id)?;
+        let fresh = reload(sim, inventory.id)?;
+        *inventory = fresh.clone();
+        sim.inventories.insert(inventory.id, fresh);
         return Err("Bag changed. Try again.".to_string());
     }
     inventory.bag = next;

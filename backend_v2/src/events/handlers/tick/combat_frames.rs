@@ -140,15 +140,13 @@ pub(super) fn handle(sim: &mut Sim, tick: u64, moving: Vec<i64>) -> Result<Vec<E
                     offset = end;
                 }
             }
-            if session.match_id.is_none() {
-                let loot = sim
-                    .heroes
-                    .get_mut(&session.character_id)
-                    .map(|hero| std::mem::replace(&mut hero.loot, false))
-                    .unwrap_or(false);
-                if loot {
-                    session_common::send_inventory(sim, &mut session, "");
-                }
+            let loot = sim
+                .heroes
+                .get_mut(&session.character_id)
+                .map(|hero| std::mem::replace(&mut hero.loot, false))
+                .unwrap_or(false);
+            if loot {
+                session_common::send_inventory(sim, &mut session, "");
             }
         }
         if session.initial {

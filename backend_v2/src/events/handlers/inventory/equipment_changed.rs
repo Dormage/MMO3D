@@ -16,13 +16,7 @@ pub(super) fn handle(sim: &mut Sim, id: i64) -> Result<Vec<Event>> {
     if let Some(actor) = sim.combat.actor(id).cloned()
         && let Some(hero) = sim.heroes.get_mut(&id)
     {
-        bridge::sync_to_hero(
-            hero,
-            &actor,
-            &sim.combat,
-            &sim.catalogs.items,
-            sim.tick,
-        );
+        bridge::sync_to_hero(hero, &actor, &sim.combat, &sim.catalogs.items, sim.tick);
     }
     if let Some(bag) = sim
         .inventories
@@ -39,10 +33,7 @@ pub(super) fn handle(sim: &mut Sim, id: i64) -> Result<Vec<Event>> {
             .sessions
             .values()
             .filter(|peer| {
-                peer.character_id != id
-                    && peer.region == session.region
-                    && peer.expires == 0
-                    && !peer.transferring
+                peer.character_id != id && peer.region == session.region && peer.expires == 0
             })
             .map(|peer| (peer.conn, peer.ack))
             .collect();

@@ -141,14 +141,18 @@ pub(super) fn finish(
     let mut events = Vec::new();
     if outcome.commit {
         let audit = outcome.audit_reason.unwrap_or(prepared.action);
-        commit(
+        if let Err(message) = commit(
             sim,
             &mut prepared.inventory,
             prepared.bag,
             audit,
             outcome.sale,
-        )
-        .map_err(anyhow::Error::msg)?;
+        ) {
+            if let Some(reply) = prepared.request.reply {
+                respond_inventory(sim, prepared.request.id, reply, &message);
+            }
+            return Ok(Vec::new());
+        }
         let equipment_changed = prepared.inventory.bag.equipment() != prepared.before;
         events.push(Event::Inventory(InventoryEvent::Changed {
             id: prepared.request.id,

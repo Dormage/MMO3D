@@ -1022,6 +1022,56 @@ mod tests {
         assert_eq!(stored(&mut sim).rev, 3);
     }
     #[test]
+    fn stale_bag_save_reloads_and_reports_the_change() {
+        let (mut sim, mut a_rx, _) = auction_fixture();
+        let rev = inventory_of(&sim, 1).revision();
+        let mut stored = inventory_of(&sim, 1).bag.clone();
+        stored.gold = 777;
+        stored.rev = rev + 1;
+        let encoded = serde_json::to_string(&stored).unwrap();
+        {
+            let connection = sim.store.connect().unwrap();
+            connection
+                .execute(
+                    "UPDATE character_inventory SET revision=?1, snapshot=?2 WHERE character_id=1",
+                    rusqlite::params![stored.rev, encoded],
+                )
+                .unwrap();
+        }
+        let (slot, uid) = inventory_of(&sim, 1)
+            .bag
+            .slots
+            .iter()
+            .find(|(slot, _)| slot.parse::<usize>().is_ok())
+            .map(|(slot, item)| (slot.clone(), item.uid))
+            .unwrap();
+        {
+            let session = sim.sessions.get_mut(&AUCTION_A).unwrap();
+            session.ack = 33;
+            session.bag_rev = rev;
+        }
+        send(
+            &mut sim,
+            InventoryEvent::Drop {
+                request: auction_request(AUCTION_A, 1, 33, rev),
+                src: slot,
+                uid,
+            },
+        );
+
+        let packets = outbound(&mut a_rx);
+        assert_eq!(packets[0].message_type, MessageType::InventoryUpdate);
+        assert_eq!(packets[0].sequence, 33);
+        let snapshot: serde_json::Value = serde_json::from_slice(&packets[0].payload).unwrap();
+        assert_eq!(snapshot["message"], "Bag changed. Try again.");
+        assert_eq!(snapshot["state"]["gold"], 777);
+        assert_eq!(snapshot["state"]["rev"], rev + 1);
+        assert_eq!(inventory_of(&sim, 1).bag.gold, 777);
+        assert_eq!(inventory_of(&sim, 1).revision(), rev + 1);
+        assert_eq!(sim.sessions[&AUCTION_A].bag_rev, rev + 1);
+    }
+
+    #[test]
     fn equipping_refreshes_item_abilities_and_cooldowns() {
         let mut sim = sim();
         let inventory = common::load(&mut sim, 1).unwrap();
