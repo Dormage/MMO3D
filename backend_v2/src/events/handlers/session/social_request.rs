@@ -18,6 +18,9 @@ pub(super) fn handle(
     if let Some(session) = sim.sessions.get_mut(&conn) {
         session.ack = sequence;
     }
+    if common::defeated(sim, id) {
+        return Ok(Vec::new());
+    }
     if payload.len() > 1024 {
         return Ok(Vec::new());
     }

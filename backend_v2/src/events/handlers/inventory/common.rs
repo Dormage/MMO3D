@@ -104,7 +104,7 @@ pub(super) fn prepare(
         Ok(prepared) => Ok(Some(prepared)),
         Err(message) => {
             if let Some(reply) = request.reply {
-                send_snapshot(sim, request.id, reply, &message);
+                respond_inventory(sim, request.id, reply, &message);
             }
             Ok(None)
         }
@@ -122,7 +122,7 @@ pub(super) fn finish(
         Ok(outcome) => outcome,
         Err(message) => {
             if let Some(reply) = prepared.request.reply {
-                send_snapshot(sim, prepared.request.id, reply, &message);
+                respond_inventory(sim, prepared.request.id, reply, &message);
             }
             return Ok(Vec::new());
         }
@@ -134,7 +134,7 @@ pub(super) fn finish(
         )
     {
         if let Some(reply) = prepared.request.reply {
-            send_snapshot(sim, prepared.request.id, reply, &message);
+            respond_inventory(sim, prepared.request.id, reply, &message);
         }
         return Ok(Vec::new());
     }
@@ -161,7 +161,7 @@ pub(super) fn finish(
     }
     events.extend(outcome.events.into_iter().map(Event::Inventory));
     if let Some(reply) = prepared.request.reply {
-        send_snapshot(sim, prepared.request.id, reply, "");
+        respond_inventory(sim, prepared.request.id, reply, "");
     }
     Ok(events)
 }
@@ -173,9 +173,50 @@ pub(super) fn reject(
 ) -> Result<Vec<Event>, anyhow::Error> {
     if let Some(reply) = request.reply {
         let _ = load(sim, request.id);
-        send_snapshot(sim, request.id, reply, message);
+        respond_inventory(sim, request.id, reply, message);
     }
     Ok(Vec::new())
+}
+
+/// Send an inventory snapshot with Java's `inventory(session, message)` side
+/// effects. The packet keeps the sequence of the request that caused it even
+/// when a later packet has already advanced the session acknowledgement.
+pub(crate) fn respond_inventory(sim: &mut Sim, id: i64, reply: ClientReply, message: &str) {
+    let live = sim
+        .sessions
+        .get(&reply.conn)
+        .is_none_or(|session| session.expires == 0);
+    if live {
+        send_snapshot(sim, id, reply, message);
+    }
+    let revision = sim
+        .inventories
+        .get(&id)
+        .map(|inventory| inventory.revision())
+        .unwrap_or(-1);
+    let ids = sim
+        .inventories
+        .get(&id)
+        .map(|inventory| crate::game::services::inventory::nearby(sim, id, &inventory.bag.drops));
+    let Some(session) = sim.sessions.get_mut(&reply.conn) else {
+        return;
+    };
+    if session.character_id != id {
+        return;
+    }
+    session.bag_rev = revision;
+    let send_ground = session.expires == 0;
+    if let Some(ids) = ids {
+        session.nearby = ids.clone();
+        if send_ground {
+            let body = serde_json::to_string(&ids).unwrap_or_else(|_| "[]".to_string());
+            if let Ok(packet) =
+                Packet::new(reply.sequence, MessageType::GroundUpdate, body.into_bytes())
+            {
+                sim.send(reply.conn, packet);
+            }
+        }
+    }
 }
 
 pub(crate) fn send_snapshot(sim: &Sim, id: i64, reply: ClientReply, message: &str) {

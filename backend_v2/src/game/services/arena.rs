@@ -1123,6 +1123,60 @@ mod tests {
     }
 
     #[test]
+    fn malformed_combat_packets_are_acknowledged_and_ignored() {
+        let mut fixture = fixture();
+        fixture.start_match();
+        fixture.sim.tick = 300;
+        while fixture.packets.get_mut(&A).unwrap().try_recv().is_ok() {}
+        // Two bytes cannot be a target id. Java acknowledges the request at the
+        // branch and ignores the body instead of closing the connection.
+        fixture.packet(A, 14, MessageType::TargetEntityRequest, vec![0, 1]);
+        assert_eq!(fixture.sim.sessions[&A].ack, 14);
+        assert!(fixture.sim.sessions.contains_key(&A));
+        assert!(fixture.packets.get_mut(&A).unwrap().try_recv().is_err());
+
+        // Duel requests use the same branch and the same silence for a short
+        // body. A valid body would be rejected by the arena match gate.
+        fixture.packet(A, 15, MessageType::DuelRequest, vec![0, 1]);
+        assert_eq!(fixture.sim.sessions[&A].ack, 15);
+        assert!(fixture.sim.sessions.contains_key(&A));
+    }
+
+    #[test]
+    fn defeated_packets_acknowledge_and_inventory_replies_defeated() {
+        let mut fixture = fixture();
+        let actor = fixture.sim.combat.actor_mut(HERO).unwrap();
+        actor.hp = 0;
+        actor.dead = true;
+
+        // Java's defeated gate runs before the final disconnect branch, so an
+        // otherwise unsupported packet is acknowledged while the hero is down.
+        fixture.packet(A, 4, MessageType::Ping, Vec::new());
+        assert_eq!(fixture.sim.sessions[&A].ack, 4);
+        assert!(fixture.sim.sessions.contains_key(&A));
+        assert!(fixture.packets.get_mut(&A).unwrap().try_recv().is_err());
+
+        fixture.packet(A, 5, MessageType::InventoryRequest, Vec::new());
+        let inventory = fixture.next_kind(A, MessageType::InventoryUpdate);
+        let body: Value = serde_json::from_slice(&inventory.payload).unwrap();
+        assert_eq!(body["message"], "Defeated");
+        assert_eq!(inventory.sequence, 5);
+        let ground = fixture.next_kind(A, MessageType::GroundUpdate);
+        assert_eq!(ground.sequence, 5);
+        assert_eq!(
+            fixture.sim.sessions[&A].bag_rev,
+            fixture.sim.inventories[&HERO].revision()
+        );
+
+        fixture.packet(A, 6, MessageType::TeleportRequest, Vec::new());
+        let zone = fixture.next_kind(A, MessageType::ZoneUpdate);
+        assert_eq!(zone.sequence, 6);
+        assert_eq!(zone.payload[0], 0);
+        assert!(String::from_utf8_lossy(&zone.payload[1..]).contains("Defeated"));
+        assert_eq!(fixture.sim.sessions[&A].ack, 6);
+    }
+
+    #[test]
     fn before_expires_an_offer_when_the_inviter_is_busy() {
         let mut fixture = fixture();
         fixture.request(A, 1, 1, RIVAL);

@@ -11,11 +11,24 @@ pub(super) fn handle(
     sequence: u16,
     message_type: MessageType,
 ) -> Result<Vec<Event>> {
-    if sim
-        .sessions
-        .get(&conn)
-        .is_some_and(|session| session.transferring)
-    {
+    let Some(session) = sim.sessions.get_mut(&conn) else {
+        sim.disconnect(conn);
+        return Ok(Vec::new());
+    };
+    if session.transferring {
+        return Ok(Vec::new());
+    }
+    // Java acknowledges these malformed requests and then ignores the body.
+    // Move, stop, gather, and other malformed payloads still disconnect.
+    if matches!(
+        message_type,
+        MessageType::AttackTargetRequest
+            | MessageType::TargetEntityRequest
+            | MessageType::UseGearSkillRequest
+            | MessageType::DuelRequest
+            | MessageType::DuelResponse
+    ) {
+        session.ack = sequence;
         return Ok(Vec::new());
     }
     eprintln!(

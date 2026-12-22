@@ -28,14 +28,14 @@ pub(super) fn handle(
         session.ack = sequence;
     }
     if common::defeated(sim, id) {
-        inventory_common::send_snapshot(sim, id, reply, "Defeated");
+        inventory_common::respond_inventory(sim, id, reply, "Defeated");
         return Ok(Vec::new());
     }
     if inventory::load(sim, id).is_err() {
         return Ok(Vec::new());
     }
     if payload.is_empty() {
-        inventory_common::send_snapshot(sim, id, reply, "");
+        inventory_common::respond_inventory(sim, id, reply, "");
         let region = sim
             .sessions
             .get(&conn)
@@ -54,29 +54,29 @@ pub(super) fn handle(
     }
     let text = String::from_utf8_lossy(payload);
     if text.encode_utf16().count() > 2048 {
-        inventory_common::send_snapshot(sim, id, reply, INVALID);
+        inventory_common::respond_inventory(sim, id, reply, INVALID);
         return Ok(Vec::new());
     }
     let value: serde_json::Value = match serde_json::from_str(&text) {
         Ok(value) => value,
         Err(_) => {
-            inventory_common::send_snapshot(sim, id, reply, INVALID);
+            inventory_common::respond_inventory(sim, id, reply, INVALID);
             return Ok(Vec::new());
         }
     };
     if !value.is_object() {
-        inventory_common::send_snapshot(sim, id, reply, INVALID);
+        inventory_common::respond_inventory(sim, id, reply, INVALID);
         return Ok(Vec::new());
     }
     let command: Command = match serde_json::from_value(value) {
         Ok(command) => command,
         Err(_) => {
-            inventory_common::send_snapshot(sim, id, reply, INVALID);
+            inventory_common::respond_inventory(sim, id, reply, INVALID);
             return Ok(Vec::new());
         }
     };
     if command.action.is_none() {
-        inventory_common::send_snapshot(sim, id, reply, INVALID);
+        inventory_common::respond_inventory(sim, id, reply, INVALID);
         return Ok(Vec::new());
     }
     let current_revision = sim
@@ -84,7 +84,7 @@ pub(super) fn handle(
         .get(&id)
         .map(|inventory| inventory.revision());
     if command.rev.is_none() || command.rev != current_revision {
-        inventory_common::send_snapshot(sim, id, reply, CHANGED);
+        inventory_common::respond_inventory(sim, id, reply, CHANGED);
         return Ok(Vec::new());
     }
     let action = command.action.clone().unwrap_or_default();

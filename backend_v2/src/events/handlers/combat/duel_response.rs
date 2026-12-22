@@ -17,6 +17,9 @@ pub(super) fn handle(
     let Some(actor) = common::begin(sim, conn, sequence) else {
         return Ok(Vec::new());
     };
+    if common::defeated(sim, actor.id) {
+        return Ok(Vec::new());
+    }
     let id = actor.id;
     let target_id = i64::from(target);
     let Some(actor_ref) = sim.combat.actor(id) else {
@@ -29,9 +32,10 @@ pub(super) fn handle(
     {
         return Ok(Vec::new());
     }
-    let other_valid = sim.combat.actor(target_id).is_some_and(|other| {
-        other.is_hero() && other.hp > 0
-    });
+    let other_valid = sim
+        .combat
+        .actor(target_id)
+        .is_some_and(|other| other.is_hero() && other.hp > 0);
     if !accept || sim.tick >= actor_ref.expires || !other_valid || actor_ref.hp <= 0 {
         let outcome = if accept {
             DuelOutcome::Unavailable

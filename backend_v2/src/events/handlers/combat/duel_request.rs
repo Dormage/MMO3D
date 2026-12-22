@@ -15,6 +15,9 @@ pub(super) fn handle(
     let Some(actor) = common::begin(sim, conn, sequence) else {
         return Ok(Vec::new());
     };
+    if common::defeated(sim, actor.id) {
+        return Ok(Vec::new());
+    }
     let Some(actor_ref) = sim.combat.actor(actor.id) else {
         return Ok(Vec::new());
     };

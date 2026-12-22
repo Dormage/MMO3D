@@ -53,7 +53,7 @@ pub(super) fn in_world(sim: &mut Sim, conn: ConnId) -> Option<i64> {
 
 /// Java's defeated gate checks the live hero's hit points before most world
 /// requests. A missing hero is treated as unavailable.
-pub(super) fn defeated(sim: &Sim, id: i64) -> bool {
+pub(crate) fn defeated(sim: &Sim, id: i64) -> bool {
     if let Some(actor) = sim.combat.actor(id) {
         return actor.dead || actor.hp <= 0;
     }
@@ -208,7 +208,7 @@ pub(crate) fn appearance(sim: &Sim, viewer: ConnId, sequence: u16, subject: &Ses
 }
 
 #[allow(dead_code)] // Consumed by the travel event handler.
-pub(super) fn zone_error(sim: &Sim, conn: ConnId, sequence: u16, message: &str) {
+pub(crate) fn zone_error(sim: &Sim, conn: ConnId, sequence: u16, message: &str) {
     let mut data = Writer::new();
     data.write_u8(0);
     if data.write_string(message).is_err() {

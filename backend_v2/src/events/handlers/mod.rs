@@ -2,6 +2,7 @@
 
 use anyhow::Result;
 
+use crate::events::session::ClientReply;
 use crate::events::{CombatEvent, Event, SessionEvent};
 use crate::ids::ConnId;
 use crate::protocol::MessageType;
@@ -208,7 +209,10 @@ fn gate(sim: &mut Sim, event: &Event) -> Option<Vec<Event>> {
                 }
                 return Some(Vec::new());
             }
-            match_gate(sim, conn, sequence, MessageType::ZoneReady)
+            if let Some(events) = match_gate(sim, conn, sequence, MessageType::ZoneReady) {
+                return Some(events);
+            }
+            defeated_gate(sim, conn, sequence, MessageType::ZoneReady)
         }
         Inbound::Packet {
             conn,
@@ -219,9 +223,52 @@ fn gate(sim: &mut Sim, event: &Event) -> Option<Vec<Event>> {
             if session.is_some_and(|session| session.transferring) {
                 return Some(Vec::new());
             }
-            match_gate(sim, conn, sequence, kind)
+            if let Some(events) = match_gate(sim, conn, sequence, kind) {
+                return Some(events);
+            }
+            defeated_gate(sim, conn, sequence, kind)
         }
     }
+}
+
+/// Java checks the defeated hero after chat and before every other post-match
+/// packet. The check consumes the packet and updates the acknowledgement; it
+/// does not disconnect. Inventory and teleport send their explicit defeat
+/// responses here so unsupported packets do not fall through to the final
+/// disconnect branch.
+fn defeated_gate(
+    sim: &mut Sim,
+    conn: ConnId,
+    sequence: u16,
+    kind: MessageType,
+) -> Option<Vec<Event>> {
+    if kind == MessageType::ChatRequest {
+        return None;
+    }
+    let session = sim.sessions.get(&conn)?;
+    if !session_common::defeated(sim, session.character_id) {
+        return None;
+    }
+    if kind == MessageType::InventoryRequest {
+        if let Some(session) = sim.sessions.get_mut(&conn) {
+            let id = session.character_id;
+            session.ack = sequence;
+            crate::events::handlers::inventory::common::respond_inventory(
+                sim,
+                id,
+                ClientReply { conn, sequence },
+                "Defeated",
+            );
+        }
+        return Some(Vec::new());
+    }
+    if let Some(session) = sim.sessions.get_mut(&conn) {
+        session.ack = sequence;
+    }
+    if kind == MessageType::TeleportRequest {
+        session_common::zone_error(sim, conn, sequence, "Defeated");
+    }
+    Some(Vec::new())
 }
 
 fn match_gate(sim: &mut Sim, conn: ConnId, sequence: u16, kind: MessageType) -> Option<Vec<Event>> {
@@ -242,12 +289,16 @@ fn match_gate(sim: &mut Sim, conn: ConnId, sequence: u16, kind: MessageType) -> 
         return None;
     }
     if kind == MessageType::InventoryRequest && !viewing {
-        let Some((key, mut session)) = sim.sessions.remove_entry(&conn) else {
-            return Some(Vec::new());
-        };
-        session.ack = sequence;
-        session_common::send_inventory(sim, &mut session, "Equipment locked during match.");
-        sim.sessions.insert(key, session);
+        if let Some(session) = sim.sessions.get_mut(&conn) {
+            let id = session.character_id;
+            session.ack = sequence;
+            crate::events::handlers::inventory::common::respond_inventory(
+                sim,
+                id,
+                ClientReply { conn, sequence },
+                "Equipment locked during match.",
+            );
+        }
     } else if let Some(session) = sim.sessions.get_mut(&conn) {
         session.ack = sequence;
     }
