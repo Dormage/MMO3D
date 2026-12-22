@@ -110,6 +110,34 @@ event_enum! {
         MarketQuotes = "market_quotes" {
             request: InventoryRequest,
         },
+        AuctionEdit = "auction_edit" {
+            request: InventoryRequest,
+            id: i64,
+            price: i32,
+            count: i32,
+        },
+        AuctionCreate = "auction_create" {
+            request: InventoryRequest,
+            src: String,
+            uid: i64,
+            key: String,
+            tier: i32,
+            sell: Option<bool>,
+            count: i32,
+            price: i32,
+        },
+        AuctionCancel = "auction_cancel" {
+            request: InventoryRequest,
+            id: i64,
+        },
+        AuctionFill = "auction_fill" {
+            request: InventoryRequest,
+            id: i64,
+            count: i32,
+        },
+        AuctionInvalid = "auction_invalid" {
+            request: InventoryRequest,
+        },
         InvalidRequest = "invalid_request" {
             request: InventoryRequest,
         },

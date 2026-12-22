@@ -2,6 +2,7 @@ use std::collections::HashMap;
 
 use anyhow::Result;
 
+use crate::events::handlers::inventory::market;
 use crate::events::handlers::session::common as session_common;
 use crate::events::{Event, InventoryEvent, MovementEvent};
 use crate::game::models::session::Session;
@@ -153,6 +154,7 @@ pub(super) fn handle(sim: &mut Sim, tick: u64, moving: Vec<i64>) -> Result<Vec<E
             session_common::appearance(sim, session.conn, session.ack, &session);
             if session.match_id.is_none() {
                 session_common::send_inventory(sim, &mut session, "");
+                market::sync_market(sim, session.character_id, session.conn, session.ack);
             }
             let peers: Vec<Session> = sim
                 .sessions

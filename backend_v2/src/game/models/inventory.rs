@@ -61,6 +61,29 @@ impl Inventory {
         .expect("snapshot serializes")
     }
 
+    /// Serialize the receipt packet Java sends after an auction settlement.
+    /// The state field is the full bag, and the receipt carries the remaining
+    /// quantity and total gold moved by the command.
+    pub fn receipt_json(&self, left: i32, paid: i64) -> String {
+        #[derive(Serialize)]
+        struct Receipt {
+            left: i32,
+            paid: i64,
+        }
+        #[derive(Serialize)]
+        struct Body<'a> {
+            state: &'a Bag,
+            message: &'a str,
+            receipt: Receipt,
+        }
+        serde_json::to_string(&Body {
+            state: &self.bag,
+            message: "",
+            receipt: Receipt { left, paid },
+        })
+        .expect("receipt serializes")
+    }
+
     pub fn market_slots(
         &self,
         items: &ItemCatalog,

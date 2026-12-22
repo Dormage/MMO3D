@@ -219,6 +219,48 @@ pub(crate) fn respond_inventory(sim: &mut Sim, id: i64, reply: ClientReply, mess
     }
 }
 
+/// Send the receipt packet Java builds after an auction transaction. The
+/// actor's bag revision is deliberately left untouched so the next frame
+/// sends the full inventory snapshot, matching Java `publish`.
+pub(crate) fn respond_receipt(sim: &mut Sim, id: i64, reply: ClientReply, left: i32, paid: i64) {
+    let live = sim
+        .sessions
+        .get(&reply.conn)
+        .is_none_or(|session| session.expires == 0);
+    if live && let Some(inventory) = sim.inventories.get(&id) {
+        let body = inventory.receipt_json(left, paid);
+        if let Ok(packet) = Packet::new(
+            reply.sequence,
+            MessageType::InventoryUpdate,
+            body.into_bytes(),
+        ) {
+            sim.send(reply.conn, packet);
+        }
+    }
+    let ids = sim
+        .inventories
+        .get(&id)
+        .map(|inventory| crate::game::services::inventory::nearby(sim, id, &inventory.bag.drops));
+    let Some(session) = sim.sessions.get_mut(&reply.conn) else {
+        return;
+    };
+    if session.character_id != id {
+        return;
+    }
+    let send_ground = session.expires == 0;
+    if let Some(ids) = ids {
+        session.nearby = ids.clone();
+        if send_ground {
+            let body = serde_json::to_string(&ids).unwrap_or_else(|_| "[]".to_string());
+            if let Ok(packet) =
+                Packet::new(reply.sequence, MessageType::GroundUpdate, body.into_bytes())
+            {
+                sim.send(reply.conn, packet);
+            }
+        }
+    }
+}
+
 pub(crate) fn send_snapshot(sim: &Sim, id: i64, reply: ClientReply, message: &str) {
     let Some(inventory) = sim.inventories.get(&id) else {
         return;

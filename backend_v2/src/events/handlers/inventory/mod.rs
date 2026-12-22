@@ -7,6 +7,7 @@ use crate::sim::state::Sim;
 
 mod admin_adjust_gold;
 mod admin_give;
+mod auction;
 mod bank_gold;
 mod bank_item;
 mod buy;
@@ -21,6 +22,7 @@ mod expire;
 pub(crate) mod gather;
 mod gathered;
 mod invalid_request;
+pub(crate) mod market;
 mod market_quotes;
 mod mill_wood;
 mod monster_loot;
@@ -112,6 +114,27 @@ pub fn handle(sim: &mut Sim, event: InventoryEvent) -> Result<Vec<Event>> {
             uid,
         } => unequip::handle(sim, request, src, dest, uid),
         InventoryEvent::MarketQuotes { request } => market_quotes::handle(sim, request),
+        InventoryEvent::AuctionEdit {
+            request,
+            id,
+            price,
+            count,
+        } => auction::edit(sim, request, id, price, count),
+        InventoryEvent::AuctionCreate {
+            request,
+            src,
+            uid,
+            key,
+            tier,
+            sell,
+            count,
+            price,
+        } => auction::create(sim, request, src, uid, key, tier, sell, count, price),
+        InventoryEvent::AuctionCancel { request, id } => auction::cancel(sim, request, id),
+        InventoryEvent::AuctionFill { request, id, count } => {
+            auction::fill(sim, request, id, count)
+        }
+        InventoryEvent::AuctionInvalid { request } => auction::invalid(sim, request),
         InventoryEvent::InvalidRequest { request } => invalid_request::handle(sim, request),
         InventoryEvent::UnknownAction { request, action } => {
             unknown_action::handle(sim, request, action)
@@ -158,14 +181,23 @@ mod tests {
     use crate::content::items::ItemCatalog;
     use crate::content::monsters::MonsterCatalog;
     use crate::content::quests::QuestCatalog;
+    use tokio::sync::mpsc::UnboundedReceiver;
+
     use crate::events::handlers::dispatch;
+    use crate::events::session::ClientReply;
     use crate::events::{Engine, InventoryRequest, Metrics, MovementEvent, TickEvent};
+    use crate::game::models::inventory::Inventory;
     use crate::game::models::position::WorldPosition;
+    use crate::game::models::session::Session;
+    use crate::game::services::inventory as inventory_service;
     use crate::game::services::world::World;
-    use crate::net::ConnectionRegistry;
+    use crate::ids::ConnId;
+    use crate::net::{ConnectionRegistry, Outbound};
+    use crate::protocol::{MessageType, Packet};
     use crate::sim::state::SimServices;
     use crate::sim::status::LiveStatus;
     use crate::storage::Store;
+    use crate::storage::auction::AuctionRepository;
     use crate::storage::market::BlackMarket;
 
     fn sim() -> Sim {
@@ -274,7 +306,7 @@ mod tests {
         names
     }
 
-    fn walk_to(sim: &mut Sim, service: i32) {
+    fn walk(sim: &mut Sim, id: i64, service: i32) {
         let target = sim.world.npcs("town").unwrap().service(service).unwrap();
         let map = sim.world.map("town").unwrap();
         let cell = map.nearest(target, 2100, 750);
@@ -282,7 +314,7 @@ mod tests {
         let point = map.point(cell);
         let mut engine = Engine::new(Arc::new(Metrics::disabled()));
         engine.enqueue(Event::Movement(MovementEvent::MoveRequested {
-            id: 1,
+            id,
             destination: WorldPosition::new(point.x, point.y),
             tick: sim.tick as i64,
         }));
@@ -293,7 +325,7 @@ mod tests {
         });
         assert!(names.contains(&"movement.move_started"));
         for _ in 0..10_000 {
-            if !sim.world.snapshot(1).unwrap().moving {
+            if !sim.world.snapshot(id).unwrap().moving {
                 break;
             }
             let tick = sim.tick;
@@ -302,8 +334,571 @@ mod tests {
             engine.drain(tick, &mut |event| dispatch(sim, event));
             sim.tick += 1;
         }
-        assert!(!sim.world.snapshot(1).unwrap().moving);
-        assert!(sim.world.near_service(1, service));
+        assert!(!sim.world.snapshot(id).unwrap().moving);
+        assert!(sim.world.near_service(id, service));
+    }
+
+    fn walk_to(sim: &mut Sim, service: i32) {
+        walk(sim, 1, service);
+    }
+
+    const AUCTION_A: ConnId = ConnId(700);
+    const AUCTION_B: ConnId = ConnId(701);
+
+    fn auction_fixture() -> (
+        Sim,
+        UnboundedReceiver<Outbound>,
+        UnboundedReceiver<Outbound>,
+    ) {
+        let mut sim = sim();
+        {
+            let connection = sim.store.connect().unwrap();
+            connection
+                .execute(
+                    "INSERT INTO accounts(id,username,password) VALUES(2,'peer','')",
+                    [],
+                )
+                .unwrap();
+            connection
+                .execute(
+                    "INSERT INTO characters(id,account_id,name,region,look) VALUES(2,2,'Peer','town',0)",
+                    [],
+                )
+                .unwrap();
+        }
+        sim.world.spawn(2, "town");
+        walk(&mut sim, 1, 104);
+        walk(&mut sim, 2, 104);
+        let (a_out, a_in) = tokio::sync::mpsc::unbounded_channel();
+        let (b_out, b_in) = tokio::sync::mpsc::unbounded_channel();
+        sim.registry.register(AUCTION_A, a_out);
+        sim.registry.register(AUCTION_B, b_out);
+        let mut a = Session::new(
+            AUCTION_A,
+            1,
+            "tester".to_string(),
+            1,
+            "Tester".to_string(),
+            "town".to_string(),
+            0,
+        );
+        a.initial = false;
+        let mut b = Session::new(
+            AUCTION_B,
+            2,
+            "peer".to_string(),
+            2,
+            "Peer".to_string(),
+            "town".to_string(),
+            0,
+        );
+        b.initial = false;
+        sim.sessions.insert(AUCTION_A, a);
+        sim.sessions.insert(AUCTION_B, b);
+        inventory_service::load(&mut sim, 1).unwrap();
+        inventory_service::load(&mut sim, 2).unwrap();
+        (sim, a_in, b_in)
+    }
+
+    fn outbound(rx: &mut UnboundedReceiver<Outbound>) -> Vec<Packet> {
+        let mut packets = Vec::new();
+        while let Ok(outbound) = rx.try_recv() {
+            if let Outbound::Packet(packet) = outbound {
+                packets.push(packet);
+            }
+        }
+        packets
+    }
+
+    fn auction_request(conn: ConnId, id: i64, sequence: u16, rev: i64) -> InventoryRequest {
+        InventoryRequest {
+            id,
+            reply: Some(ClientReply { conn, sequence }),
+            combat: 0,
+            rev: Some(rev),
+        }
+    }
+
+    fn inventory_of(sim: &Sim, id: i64) -> &Inventory {
+        sim.inventories.get(&id).unwrap()
+    }
+
+    fn found_item(sim: &Sim, id: i64, key: &str) -> (String, i64, i32) {
+        let inventory = inventory_of(sim, id);
+        let (slot, item) = inventory
+            .bag
+            .slots
+            .iter()
+            .find(|(_, item)| item.key == key)
+            .unwrap_or_else(|| panic!("missing {key}"));
+        (slot.clone(), item.uid, item.count)
+    }
+
+    #[test]
+    fn auction_create_and_match_publish_receipts_and_changed_bags() {
+        let (mut sim, mut a_rx, mut b_rx) = auction_fixture();
+        send(
+            &mut sim,
+            InventoryEvent::AdminGive {
+                id: 1,
+                key: "wood_log".to_string(),
+                tier: 1,
+                count: 5,
+                reply: None,
+            },
+        );
+        send(
+            &mut sim,
+            InventoryEvent::AdminAdjustGold {
+                id: 2,
+                amount: 1000,
+                reply: None,
+            },
+        );
+        let (a_slot, a_uid, _) = found_item(&sim, 1, "wood_log");
+        let a_rev = inventory_of(&sim, 1).revision();
+        let b_rev = inventory_of(&sim, 2).revision();
+        {
+            let a = sim.sessions.get_mut(&AUCTION_A).unwrap();
+            a.ack = 10;
+            a.bag_rev = a_rev;
+        }
+        {
+            let b = sim.sessions.get_mut(&AUCTION_B).unwrap();
+            b.ack = 20;
+            b.bag_rev = b_rev;
+        }
+        send(
+            &mut sim,
+            InventoryEvent::AuctionCreate {
+                request: auction_request(AUCTION_A, 1, 10, a_rev),
+                src: a_slot,
+                uid: a_uid,
+                key: "wood_log".to_string(),
+                tier: 1,
+                sell: Some(true),
+                count: 5,
+                price: 10,
+            },
+        );
+
+        let a_packets = outbound(&mut a_rx);
+        assert_eq!(
+            a_packets
+                .iter()
+                .map(|packet| packet.message_type)
+                .collect::<Vec<_>>(),
+            vec![
+                MessageType::AuctionListings,
+                MessageType::InventoryUpdate,
+                MessageType::GroundUpdate,
+            ]
+        );
+        assert!(a_packets.iter().all(|packet| packet.sequence == 10));
+        let listing: serde_json::Value = serde_json::from_slice(&a_packets[0].payload).unwrap();
+        assert_eq!(listing["reset"], false);
+        assert_eq!(listing["last"], true);
+        assert_eq!(listing["traded"], false);
+        assert_eq!(listing["rows"][0]["sell"], true);
+        assert_eq!(listing["rows"][0]["mine"], true);
+        assert_eq!(listing["rows"][0]["count"], 5);
+        assert_eq!(listing["rows"][0]["price"], 10);
+        let receipt: serde_json::Value = serde_json::from_slice(&a_packets[1].payload).unwrap();
+        assert_eq!(receipt["state"]["rev"], a_rev + 1);
+        assert_eq!(receipt["message"], "");
+        assert_eq!(receipt["receipt"]["left"], 5);
+        assert_eq!(receipt["receipt"]["paid"], 0);
+        assert!(
+            receipt["state"]["slots"]
+                .as_object()
+                .unwrap()
+                .values()
+                .all(|item| item["key"] != "wood_log")
+        );
+        let b_packets = outbound(&mut b_rx);
+        assert_eq!(b_packets.len(), 1);
+        assert_eq!(b_packets[0].message_type, MessageType::AuctionListings);
+        let peer_listing: serde_json::Value =
+            serde_json::from_slice(&b_packets[0].payload).unwrap();
+        assert_eq!(peer_listing["rows"][0]["mine"], false);
+        assert_eq!(peer_listing["rows"][0]["sell"], true);
+        assert!(peer_listing["rows"][0].get("craftedBy").is_none());
+        assert_eq!(sim.sessions[&AUCTION_A].bag_rev, a_rev);
+        assert_eq!(inventory_of(&sim, 1).revision(), a_rev + 1);
+        let open = AuctionRepository::new(sim.store.clone())
+            .open_orders()
+            .unwrap();
+        assert_eq!(open.len(), 1);
+        assert_eq!(open[0].count, 5);
+        let order_id = open[0].id;
+
+        {
+            let b = sim.sessions.get_mut(&AUCTION_B).unwrap();
+            b.ack = 20;
+            b.bag_rev = b_rev;
+        }
+        send(
+            &mut sim,
+            InventoryEvent::AuctionCreate {
+                request: auction_request(AUCTION_B, 2, 20, b_rev),
+                src: String::new(),
+                uid: 0,
+                key: "wood_log".to_string(),
+                tier: 1,
+                sell: Some(false),
+                count: 5,
+                price: 10,
+            },
+        );
+
+        let a_packets = outbound(&mut a_rx);
+        assert_eq!(
+            a_packets
+                .iter()
+                .map(|packet| packet.message_type)
+                .collect::<Vec<_>>(),
+            vec![
+                MessageType::AuctionListings,
+                MessageType::InventoryUpdate,
+                MessageType::GroundUpdate,
+            ]
+        );
+        let listing: serde_json::Value = serde_json::from_slice(&a_packets[0].payload).unwrap();
+        assert_eq!(listing["traded"], true);
+        assert_eq!(listing["rows"].as_array().unwrap().len(), 2);
+        assert!(
+            listing["rows"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .all(|row| row["count"] == 0)
+        );
+        let snapshot: serde_json::Value = serde_json::from_slice(&a_packets[1].payload).unwrap();
+        assert_eq!(snapshot["message"], "Your auction order traded.");
+        assert_eq!(snapshot["state"]["gold"], 50);
+        assert_eq!(snapshot["state"]["rev"], a_rev + 2);
+        assert!(
+            snapshot["state"]["slots"]
+                .as_object()
+                .unwrap()
+                .values()
+                .all(|item| item["key"] != "wood_log")
+        );
+        assert_eq!(sim.sessions[&AUCTION_A].bag_rev, a_rev + 2);
+
+        let b_packets = outbound(&mut b_rx);
+        assert_eq!(
+            b_packets
+                .iter()
+                .map(|packet| packet.message_type)
+                .collect::<Vec<_>>(),
+            vec![
+                MessageType::AuctionListings,
+                MessageType::InventoryUpdate,
+                MessageType::GroundUpdate,
+            ]
+        );
+        let listing: serde_json::Value = serde_json::from_slice(&b_packets[0].payload).unwrap();
+        assert_eq!(listing["traded"], true);
+        assert_eq!(listing["reset"], false);
+        assert!(
+            listing["rows"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .any(|row| row["id"] == 2 && row["mine"] == true)
+        );
+        let receipt: serde_json::Value = serde_json::from_slice(&b_packets[1].payload).unwrap();
+        assert_eq!(receipt["state"]["rev"], b_rev + 1);
+        assert_eq!(receipt["state"]["gold"], 950);
+        assert_eq!(receipt["receipt"]["left"], 0);
+        assert_eq!(receipt["receipt"]["paid"], 50);
+        assert_eq!(
+            receipt["state"]["slots"]
+                .as_object()
+                .unwrap()
+                .values()
+                .filter(|item| item["key"] == "wood_log")
+                .map(|item| item["count"].as_i64().unwrap())
+                .sum::<i64>(),
+            5
+        );
+        assert_eq!(sim.sessions[&AUCTION_B].bag_rev, b_rev);
+        assert!(
+            AuctionRepository::new(sim.store.clone())
+                .open_orders()
+                .unwrap()
+                .is_empty()
+        );
+        let _ = order_id;
+    }
+
+    #[test]
+    fn auction_edit_validates_and_rolls_back_then_cancel_returns_goods() {
+        let (mut sim, mut a_rx, mut b_rx) = auction_fixture();
+        send(
+            &mut sim,
+            InventoryEvent::AdminGive {
+                id: 1,
+                key: "wood_log".to_string(),
+                tier: 1,
+                count: 5,
+                reply: None,
+            },
+        );
+        let (slot, uid, _) = found_item(&sim, 1, "wood_log");
+        let mut rev = inventory_of(&sim, 1).revision();
+        send(
+            &mut sim,
+            InventoryEvent::AuctionCreate {
+                request: auction_request(AUCTION_A, 1, 10, rev),
+                src: slot,
+                uid,
+                key: "wood_log".to_string(),
+                tier: 1,
+                sell: Some(true),
+                count: 5,
+                price: 10,
+            },
+        );
+        let _ = outbound(&mut a_rx);
+        let _ = outbound(&mut b_rx);
+        let order_id = AuctionRepository::new(sim.store.clone())
+            .open_orders()
+            .unwrap()[0]
+            .id;
+        rev = inventory_of(&sim, 1).revision();
+
+        send(
+            &mut sim,
+            InventoryEvent::AuctionEdit {
+                request: auction_request(AUCTION_A, 1, 11, rev),
+                id: order_id,
+                price: 10,
+                count: 5,
+            },
+        );
+        let packets = outbound(&mut a_rx);
+        assert_eq!(
+            packets
+                .iter()
+                .map(|packet| packet.message_type)
+                .collect::<Vec<_>>(),
+            vec![MessageType::InventoryUpdate, MessageType::GroundUpdate]
+        );
+        let snapshot: serde_json::Value = serde_json::from_slice(&packets[0].payload).unwrap();
+        assert_eq!(snapshot["message"], "Change the price or quantity.");
+        assert!(outbound(&mut b_rx).is_empty());
+
+        send(
+            &mut sim,
+            InventoryEvent::AuctionEdit {
+                request: auction_request(AUCTION_A, 1, 12, rev),
+                id: order_id,
+                price: 12,
+                count: 3,
+            },
+        );
+        let packets = outbound(&mut a_rx);
+        assert_eq!(packets[0].message_type, MessageType::AuctionListings);
+        let receipt: serde_json::Value = serde_json::from_slice(&packets[1].payload).unwrap();
+        assert_eq!(receipt["state"]["rev"], rev + 1);
+        assert_eq!(receipt["receipt"]["left"], 3);
+        assert_eq!(
+            receipt["state"]["slots"]
+                .as_object()
+                .unwrap()
+                .values()
+                .filter(|item| item["key"] == "wood_log")
+                .map(|item| item["count"].as_i64().unwrap())
+                .sum::<i64>(),
+            2
+        );
+        let open = AuctionRepository::new(sim.store.clone())
+            .open_orders()
+            .unwrap();
+        assert_eq!(open.len(), 1);
+        assert_eq!(open[0].id, order_id + 1);
+        assert_eq!(open[0].count, 3);
+        assert_eq!(open[0].price, 12);
+        let _ = outbound(&mut b_rx);
+        rev = inventory_of(&sim, 1).revision();
+
+        send(
+            &mut sim,
+            InventoryEvent::AuctionEdit {
+                request: auction_request(AUCTION_A, 1, 13, rev),
+                id: order_id + 1,
+                price: 12,
+                count: 6,
+            },
+        );
+        let packets = outbound(&mut a_rx);
+        let snapshot: serde_json::Value = serde_json::from_slice(&packets[0].payload).unwrap();
+        assert_eq!(snapshot["message"], "Missing required items.");
+        assert_eq!(inventory_of(&sim, 1).revision(), rev);
+        let open = AuctionRepository::new(sim.store.clone())
+            .open_orders()
+            .unwrap();
+        assert_eq!(open.len(), 1);
+        assert_eq!(open[0].count, 3);
+        let _ = outbound(&mut b_rx);
+
+        send(
+            &mut sim,
+            InventoryEvent::AuctionCancel {
+                request: auction_request(AUCTION_A, 1, 14, rev),
+                id: order_id + 1,
+            },
+        );
+        let packets = outbound(&mut a_rx);
+        assert_eq!(packets[0].message_type, MessageType::AuctionListings);
+        assert_eq!(packets[1].message_type, MessageType::InventoryUpdate);
+        let receipt: serde_json::Value = serde_json::from_slice(&packets[1].payload).unwrap();
+        assert_eq!(receipt["receipt"]["left"], 0);
+        assert_eq!(receipt["receipt"]["paid"], 0);
+        assert_eq!(
+            receipt["state"]["slots"]
+                .as_object()
+                .unwrap()
+                .values()
+                .filter(|item| item["key"] == "wood_log")
+                .map(|item| item["count"].as_i64().unwrap())
+                .sum::<i64>(),
+            5
+        );
+        assert!(
+            AuctionRepository::new(sim.store.clone())
+                .open_orders()
+                .unwrap()
+                .is_empty()
+        );
+        let _ = outbound(&mut b_rx);
+    }
+
+    #[test]
+    fn unknown_auction_command_reports_the_auction_error() {
+        let (mut sim, mut a_rx, _) = auction_fixture();
+        let rev = inventory_of(&sim, 1).revision();
+        send(
+            &mut sim,
+            InventoryEvent::AuctionInvalid {
+                request: auction_request(AUCTION_A, 1, 15, rev),
+            },
+        );
+        let packets = outbound(&mut a_rx);
+        assert_eq!(
+            packets
+                .iter()
+                .map(|packet| packet.message_type)
+                .collect::<Vec<_>>(),
+            vec![MessageType::InventoryUpdate, MessageType::GroundUpdate]
+        );
+        let snapshot: serde_json::Value = serde_json::from_slice(&packets[0].payload).unwrap();
+        assert_eq!(snapshot["message"], "Invalid auction command.");
+    }
+
+    #[test]
+    fn a_full_buyer_bag_skips_the_match_without_saving_that_bag() {
+        let (mut sim, mut a_rx, mut b_rx) = auction_fixture();
+        {
+            let (mut inventory, mut next) = inventory_service::copy(&mut sim, 1).unwrap();
+            for index in 0..28 {
+                let item = next.mint("wood_log", 1, 99, &sim.catalogs.items).unwrap();
+                next.slots.insert(index.to_string(), item);
+            }
+            next.gold = 1000;
+            inventory_service::commit(&mut sim, &mut inventory, next, "test", None).unwrap();
+        }
+        send(
+            &mut sim,
+            InventoryEvent::AdminGive {
+                id: 2,
+                key: "wood_log".to_string(),
+                tier: 1,
+                count: 5,
+                reply: None,
+            },
+        );
+        let a_rev = inventory_of(&sim, 1).revision();
+        send(
+            &mut sim,
+            InventoryEvent::AuctionCreate {
+                request: auction_request(AUCTION_A, 1, 10, a_rev),
+                src: String::new(),
+                uid: 0,
+                key: "wood_log".to_string(),
+                tier: 1,
+                sell: Some(false),
+                count: 5,
+                price: 10,
+            },
+        );
+        let _ = outbound(&mut a_rx);
+        let _ = outbound(&mut b_rx);
+        let a_rev = inventory_of(&sim, 1).revision();
+        let (slot, uid, _) = found_item(&sim, 2, "wood_log");
+        let b_rev = inventory_of(&sim, 2).revision();
+        send(
+            &mut sim,
+            InventoryEvent::AuctionCreate {
+                request: auction_request(AUCTION_B, 2, 20, b_rev),
+                src: slot,
+                uid,
+                key: "wood_log".to_string(),
+                tier: 1,
+                sell: Some(true),
+                count: 5,
+                price: 10,
+            },
+        );
+        let a_packets = outbound(&mut a_rx);
+        assert_eq!(
+            a_packets
+                .iter()
+                .map(|packet| packet.message_type)
+                .collect::<Vec<_>>(),
+            vec![MessageType::AuctionListings]
+        );
+        let listing: serde_json::Value = serde_json::from_slice(&a_packets[0].payload).unwrap();
+        assert_eq!(listing["traded"], false);
+        assert_eq!(listing["rows"].as_array().unwrap().len(), 1);
+        assert_eq!(listing["rows"][0]["sell"], true);
+        assert_eq!(inventory_of(&sim, 1).revision(), a_rev);
+        let open = AuctionRepository::new(sim.store.clone())
+            .open_orders()
+            .unwrap();
+        assert_eq!(open.len(), 2);
+        assert_eq!(open[0].owner, 1);
+        assert_eq!(open[0].count, 5);
+        assert_eq!(open[1].owner, 2);
+        assert_eq!(open[1].count, 5);
+        let connection = sim.store.connect().unwrap();
+        let fills: i64 = connection
+            .query_row("SELECT count(*) FROM auction_fills", [], |row| row.get(0))
+            .unwrap();
+        assert_eq!(fills, 0);
+        let _ = outbound(&mut b_rx);
+    }
+
+    #[test]
+    fn market_sync_sends_one_empty_reset_page_and_respects_expiry() {
+        let (mut sim, mut a_rx, _) = auction_fixture();
+        sim.sessions.get_mut(&AUCTION_A).unwrap().ack = 33;
+        crate::events::handlers::inventory::market::sync_market(&sim, 1, AUCTION_A, 33);
+        let packets = outbound(&mut a_rx);
+        assert_eq!(packets.len(), 1);
+        assert_eq!(packets[0].message_type, MessageType::AuctionListings);
+        assert_eq!(packets[0].sequence, 33);
+        let page: serde_json::Value = serde_json::from_slice(&packets[0].payload).unwrap();
+        assert_eq!(page["reset"], true);
+        assert_eq!(page["last"], true);
+        assert_eq!(page["traded"], false);
+        assert!(page["rows"].as_array().unwrap().is_empty());
+
+        sim.sessions.get_mut(&AUCTION_A).unwrap().expires = 5;
+        crate::events::handlers::inventory::market::sync_market(&sim, 1, AUCTION_A, 34);
+        assert!(outbound(&mut a_rx).is_empty());
     }
 
     fn stored(sim: &mut Sim) -> crate::game::models::inventory::Bag {
@@ -430,8 +1025,7 @@ mod tests {
     fn equipping_refreshes_item_abilities_and_cooldowns() {
         let mut sim = sim();
         let inventory = common::load(&mut sim, 1).unwrap();
-        let hero =
-            crate::game::models::combat::Hero::new(1, &inventory, &sim.catalogs.items);
+        let hero = crate::game::models::combat::Hero::new(1, &inventory, &sim.catalogs.items);
         sim.heroes.insert(1, hero);
         sim.tick = 10_000;
         let main_uid = sim.heroes[&1].worn["main_hand"].uid;
@@ -469,10 +1063,7 @@ mod tests {
             actor.item_cooldowns.get(&(shield_uid as u64)),
             Some(&(sim.tick + 500))
         );
-        assert_eq!(
-            actor.item_uids.get(&2).copied(),
-            Some(shield_uid as u64)
-        );
+        assert_eq!(actor.item_uids.get(&2).copied(), Some(shield_uid as u64));
         assert!(
             actor
                 .abilities

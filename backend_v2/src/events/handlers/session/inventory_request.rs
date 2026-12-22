@@ -1,6 +1,7 @@
 use anyhow::Result;
 
 use crate::events::handlers::inventory::common as inventory_common;
+use crate::events::handlers::inventory::market;
 use crate::events::handlers::session::common as session_common;
 use crate::events::session::ClientReply;
 use crate::events::{Event, InventoryEvent, InventoryRequest};
@@ -36,6 +37,7 @@ pub(super) fn handle(
     }
     if payload.is_empty() {
         inventory_common::respond_inventory(sim, id, reply, "");
+        market::sync_market(sim, id, conn, sequence);
         let region = sim
             .sessions
             .get(&conn)
@@ -206,6 +208,32 @@ pub(super) fn handle(
             uid: command.uid,
         },
         "market_quotes" => InventoryEvent::MarketQuotes { request },
+        "auction_edit" => InventoryEvent::AuctionEdit {
+            request,
+            id: i64::from(command.id),
+            price: command.price,
+            count: command.count,
+        },
+        "auction_create" => InventoryEvent::AuctionCreate {
+            request,
+            src: command.src,
+            uid: command.uid,
+            key: command.key,
+            tier: command.tier,
+            sell: command.sell,
+            count: command.count,
+            price: command.price,
+        },
+        "auction_cancel" => InventoryEvent::AuctionCancel {
+            request,
+            id: i64::from(command.id),
+        },
+        "auction_fill" => InventoryEvent::AuctionFill {
+            request,
+            id: i64::from(command.id),
+            count: command.count,
+        },
+        _ if action.starts_with("auction_") => InventoryEvent::AuctionInvalid { request },
         _ => InventoryEvent::UnknownAction {
             request,
             action: action.clone(),
