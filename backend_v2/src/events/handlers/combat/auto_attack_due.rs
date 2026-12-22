@@ -1,7 +1,7 @@
 use anyhow::Result;
 
 use crate::events::event::Event as RootEvent;
-use crate::game::combat::core::actions;
+use crate::game::combat::core::{actions, time};
 use crate::game::models::movement::MovementOwner;
 use crate::sim::state::Sim;
 
@@ -21,6 +21,19 @@ pub(super) fn handle(
     };
     if actor_ref.dead || actor_ref.hp <= 0 || actor_ref.frozen {
         return Ok(Vec::new());
+    }
+    if !sim.tick.is_multiple_of(5) {
+        return Ok(vec![RootEvent::Scheduled {
+            at: time::step_ceiling(sim.tick),
+            phase: crate::events::event::Phase::Simulation,
+            event: Box::new(RootEvent::Combat(
+                crate::events::CombatEvent::AutoAttackDue {
+                    actor,
+                    target,
+                    generation,
+                },
+            )),
+        }]);
     }
     if actor_ref.target != Some(target) {
         return Ok(Vec::new());
@@ -123,4 +136,3 @@ fn schedule(sim: &Sim, actor: i64, earliest: u64) -> Vec<RootEvent> {
         .into_iter()
         .collect()
 }
-

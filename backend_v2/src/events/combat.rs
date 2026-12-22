@@ -160,6 +160,7 @@ event_enum! {
         EffectExpireDue = "effect_expire_due" {
             target: i64,
             instance: EffectId,
+            monster: bool,
         },
         AutoAttackDue = "auto_attack_due" {
             actor: i64,

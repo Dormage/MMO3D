@@ -2,7 +2,7 @@ use anyhow::Result;
 
 use crate::events::CombatEvent;
 use crate::events::event::{Event, Phase};
-use crate::game::combat::core::{actions, effects};
+use crate::game::combat::core::{actions, effects, time};
 use crate::game::combat::state::effect::{ApplyOutcome, EffectApply};
 use crate::sim::state::Sim;
 
@@ -75,13 +75,15 @@ pub(super) fn handle(sim: &mut Sim, apply: EffectApply) -> Result<Vec<Event>> {
             }));
         }
     }
+    let monster = sim
+        .combat
+        .actor(target)
+        .is_some_and(|actor| actor.is_monster());
+    // Java stores the raw deadlines but checks them only in Battle.step, so
+    // a dot applied with its next tick at seventeen first runs at twenty.
     if instance.next_tick > 0 {
-        let monster = sim
-            .combat
-            .actor(target)
-            .is_some_and(|actor| actor.is_monster());
         events.push(Event::Scheduled {
-            at: instance.next_tick,
+            at: time::step_ceiling(instance.next_tick),
             phase: Phase::Simulation,
             event: Box::new(Event::Combat(CombatEvent::EffectTickDue {
                 target,
@@ -92,11 +94,12 @@ pub(super) fn handle(sim: &mut Sim, apply: EffectApply) -> Result<Vec<Event>> {
     }
     if instance.expires_tick > 0 {
         events.push(Event::Scheduled {
-            at: instance.expires_tick,
-            phase: Phase::Cleanup,
+            at: time::step_ceiling(instance.expires_tick),
+            phase: Phase::Simulation,
             event: Box::new(Event::Combat(CombatEvent::EffectExpireDue {
                 target,
                 instance: instance.id,
+                monster,
             })),
         });
     }

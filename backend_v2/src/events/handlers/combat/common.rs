@@ -7,6 +7,25 @@ pub(super) struct Actor {
     pub id: i64,
 }
 
+/// Java only calls `Battle.step` while the region's battle has heroes. The
+/// dragon lair always steps because its population is owned by that battle.
+/// Actors without a region only exist in focused tests.
+pub(super) fn battle_active(
+    sim: &Sim,
+    actor: &crate::game::combat::state::actor::Combatant,
+) -> bool {
+    let Some(region) = actor.region.as_deref() else {
+        return true;
+    };
+    region == "dragon_lair"
+        || !crate::game::services::battle::region_members(sim, region).is_empty()
+}
+
+/// Next five-tick battle step after the current tick.
+pub(super) fn next_battle_step(sim: &Sim) -> u64 {
+    crate::game::combat::core::time::step_ceiling(sim.tick + 1)
+}
+
 /// Match Java's `handle` prologue: no session disconnects, a transferring
 /// session ignores the message, and every accepted combat message updates ack.
 pub(super) fn begin(sim: &mut Sim, conn: ConnId, sequence: u16) -> Option<Actor> {
@@ -90,9 +109,7 @@ pub(super) fn target_available(sim: &Sim, actor: i64, target: i64) -> bool {
         target_ref.point
     };
     match (from, to) {
-        (Some(from), Some(to)) => {
-            crate::game::combat::core::geometry::distance(from, to) <= 30.0
-        }
+        (Some(from), Some(to)) => crate::game::combat::core::geometry::distance(from, to) <= 30.0,
         _ => false,
     }
 }

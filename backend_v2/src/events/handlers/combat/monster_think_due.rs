@@ -35,6 +35,16 @@ pub(super) fn handle(sim: &mut Sim, actor: i64, target_hint: Option<i64>) -> Res
     if actor_ref.dead || actor_ref.hp <= 0 {
         return Ok(Vec::new());
     }
+    if !super::common::battle_active(sim, actor_ref) {
+        return Ok(vec![Event::Scheduled {
+            at: super::common::next_battle_step(sim),
+            phase: Phase::Simulation,
+            event: Box::new(Event::Combat(CombatEvent::MonsterThinkDue {
+                actor,
+                target: target_hint,
+            })),
+        }]);
+    }
     if !sim.tick.is_multiple_of(5) {
         // Java runs monster turns only on Battle.step's five-tick cadence.
         return Ok(retry(sim, actor, target_hint, 5 - sim.tick % 5));

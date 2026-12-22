@@ -348,6 +348,13 @@ pub(super) fn heartbeat_due(sim: &mut Sim, actor: i64) -> Result<Vec<Event>> {
     {
         return Ok(Vec::new());
     }
+    if !super::common::battle_active(sim, actor_ref) {
+        return Ok(vec![Event::Scheduled {
+            at: super::common::next_battle_step(sim),
+            phase: Phase::Simulation,
+            event: Box::new(Event::Combat(CombatEvent::MonsterHeartbeatDue { actor })),
+        }]);
+    }
     if !sim.tick.is_multiple_of(5) {
         return Ok(vec![Event::Scheduled {
             at: next_step(sim.tick),
@@ -376,6 +383,13 @@ pub(super) fn regen_due(sim: &mut Sim, actor: i64) -> Result<Vec<Event>> {
         .is_some_and(crate::game::combat::raid::DragonRaid::handles)
     {
         return Ok(Vec::new());
+    }
+    if !super::common::battle_active(sim, actor_ref) {
+        return Ok(vec![Event::Scheduled {
+            at: super::common::next_battle_step(sim),
+            phase: Phase::Simulation,
+            event: Box::new(Event::Combat(CombatEvent::MonsterRegenDue { actor })),
+        }]);
     }
     if !sim.tick.is_multiple_of(5) {
         return Ok(vec![Event::Scheduled {

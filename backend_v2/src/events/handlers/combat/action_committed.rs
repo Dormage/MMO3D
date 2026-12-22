@@ -1,6 +1,6 @@
 use anyhow::Result;
 
-use crate::events::Event;
+use crate::events::{CombatEvent, Event, Phase};
 use crate::game::combat::core::time;
 use crate::sim::state::Sim;
 
@@ -20,6 +20,20 @@ pub(super) fn handle(sim: &mut Sim, actor: i64, action_id: u64) -> Result<Vec<Ev
         .actor(actor)
         .is_some_and(|actor| actor.is_monster())
     {
+        let inactive = sim
+            .combat
+            .actor(actor)
+            .is_some_and(|actor| !super::common::battle_active(sim, actor));
+        if inactive {
+            return Ok(vec![Event::Scheduled {
+                at: super::common::next_battle_step(sim),
+                phase: Phase::Simulation,
+                event: Box::new(Event::Combat(CombatEvent::ActionCommitted {
+                    actor,
+                    action_id,
+                })),
+            }]);
+        }
         if let Some(state) = sim
             .combat
             .actor_mut(actor)
@@ -52,10 +66,13 @@ pub(super) fn handle(sim: &mut Sim, actor: i64, action_id: u64) -> Result<Vec<Ev
                 2500
             }
         });
-    let cooldown_end = sim.tick + time::cooldown_ticks(cooldown, reduction);
-    let gcd_end = sim.tick + time::gcd_ticks(500, reduction);
+    // Java starts cooldowns at the raw execution time even when the turn
+    // that commits them waits for the next five-tick battle step.
+    let commit_tick = action.commit_tick;
+    let cooldown_end = commit_tick + time::cooldown_ticks(cooldown, reduction);
+    let gcd_end = commit_tick + time::gcd_ticks(500, reduction);
     let next_attack =
-        monster_interval.map(|interval| sim.tick + time::adjusted_ticks(interval, speed));
+        monster_interval.map(|interval| commit_tick + time::adjusted_ticks(interval, speed));
     let Some(actor) = sim.combat.actor_mut(actor) else {
         return Ok(Vec::new());
     };

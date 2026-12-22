@@ -200,6 +200,20 @@ fn start_inner(
     };
     let commit_tick = now + windup;
     let resolve_tick = commit_tick + execution;
+    let duration = windup + execution;
+    // Java commits a zero-windup action inside `use` and resolves a
+    // zero-duration action synchronously. Every other phase is checked in
+    // `Battle.turn`, which runs only on five-tick battle steps.
+    let commit_at = if windup == 0 {
+        now
+    } else {
+        time::step_ceiling(commit_tick)
+    };
+    let resolve_at = if duration == 0 {
+        now
+    } else {
+        time::step_ceiling(resolve_tick)
+    };
     let monster_cooldown = monster
         .as_ref()
         .filter(|_| slot != 0)
@@ -271,7 +285,7 @@ fn start_inner(
         action_id: id,
     }));
     events.push(Event::Scheduled {
-        at: commit_tick,
+        at: commit_at,
         phase: Phase::Simulation,
         event: Box::new(Event::Combat(CombatEvent::ActionCommitted {
             actor: actor_id,
@@ -290,7 +304,7 @@ fn start_inner(
         }
     };
     events.push(Event::Scheduled {
-        at: resolve_tick,
+        at: resolve_at,
         phase: Phase::Simulation,
         event: Box::new(Event::Combat(resolved)),
     });
@@ -309,7 +323,7 @@ pub fn schedule_auto_attack(sim: &Sim, actor: i64, earliest: u64) -> Option<Even
     }
     let target = actor_ref.target?;
     Some(Event::Scheduled {
-        at: actor_ref.next_attack.max(earliest),
+        at: time::step_ceiling(actor_ref.next_attack.max(earliest)),
         phase: Phase::Simulation,
         event: Box::new(Event::Combat(CombatEvent::AutoAttackDue {
             actor,

@@ -15,6 +15,8 @@ use crate::game::combat::state::action::{ActionSource, ActionState, DamageOrigin
 use crate::game::combat::state::actor::Combatant;
 use crate::game::combat::state::effect::{EffectApply, EffectInstance};
 use crate::game::combat::state::monster::MonsterMemory;
+use crate::game::models::combat::Hero;
+use crate::game::models::inventory::{Bag, Inventory};
 use crate::game::models::movement::{MovementOwner, MovementState};
 use crate::game::models::nav::Point;
 use crate::game::models::session::Session;
@@ -82,6 +84,19 @@ fn sim_with_regions(regions: &[&str]) -> Sim {
     );
     sim.now_ms = 1_000_000;
     sim
+}
+
+fn add_active_hero(sim: &mut Sim, id: i64, region: &str) {
+    let inventory = Inventory::new(id, Bag::default());
+    sim.heroes
+        .insert(id, Hero::new(id, &inventory, &sim.catalogs.items));
+    let _ = sim.world.spawn(id, region);
+}
+
+fn add_damage_source(sim: &mut Sim, id: i64, region: &str) {
+    let mut hero = Combatant::new_hero(id, format!("Hero {id}"), Some(Point::new(0, 0, 0)));
+    hero.region = Some(region.to_string());
+    sim.combat.insert_actor(hero);
 }
 
 fn raid_sim() -> Sim {
@@ -303,6 +318,89 @@ fn longsword_t1_resolves_and_unlocks() {
     );
     assert!(sim.combat.actor(2).unwrap().hp < 500);
     assert!(sim.combat.actor(1).unwrap().action.is_none());
+}
+
+#[test]
+fn hero_action_phases_wait_for_battle_steps() {
+    let mut sim = duel();
+    sim.tick = 3;
+    {
+        let hero = sim.combat.actor_mut(1).unwrap();
+        hero.abilities.insert(1, "life_fracture_t1".to_string());
+        hero.item_uids.insert(1, 99);
+    }
+    let events = actions::start(
+        &mut sim,
+        1,
+        ActionSource::Equipment { slot: 1 },
+        1,
+        "life_fracture_t1",
+        Some(2),
+    )
+    .unwrap();
+    let mut engine = Engine::new(Arc::new(Metrics::disabled()));
+    for event in events {
+        engine.enqueue(event);
+    }
+    drain(&mut sim, &mut engine, 3);
+    let action = sim.combat.actor(1).unwrap().action.clone().unwrap();
+    assert_eq!(action.commit_tick, 53);
+    assert_eq!(action.end_tick, 98);
+    assert!(!action.committed);
+
+    sim.tick = 54;
+    let names = drain(&mut sim, &mut engine, 54);
+    assert!(
+        !names.iter().any(|name| *name == "combat.action_committed"),
+        "the action committed before the battle step: {names:?}"
+    );
+    assert!(
+        !sim.combat
+            .actor(1)
+            .unwrap()
+            .action
+            .as_ref()
+            .unwrap()
+            .committed
+    );
+
+    sim.tick = 55;
+    drain(&mut sim, &mut engine, 55);
+    let hero = sim.combat.actor(1).unwrap();
+    assert!(hero.action.as_ref().unwrap().committed);
+    assert_eq!(hero.gcd_until, 103);
+    assert_eq!(hero.item_cooldowns.get(&99), Some(&853));
+
+    sim.tick = 100;
+    let names = drain(&mut sim, &mut engine, 100);
+    assert!(
+        names.iter().any(|name| name.contains("life_fracture_t1")),
+        "the action did not resolve on the battle step: {names:?}"
+    );
+    assert!(sim.combat.actor(1).unwrap().action.is_none());
+    assert!(sim.combat.actor(2).unwrap().hp < 500);
+}
+
+#[test]
+fn auto_attacks_wait_for_battle_steps() {
+    let mut sim = duel();
+    sim.combat
+        .actor_mut(1)
+        .unwrap()
+        .abilities
+        .insert(0, "auto_attack_longsword_t1".to_string());
+    sim.tick = 12;
+    sim.combat.actor_mut(1).unwrap().next_attack = 12;
+    let event = actions::schedule_auto_attack(&sim, 1, 12).unwrap();
+    assert!(matches!(&event, Event::Scheduled { at: 15, .. }));
+    let mut engine = Engine::new(Arc::new(Metrics::disabled()));
+    engine.enqueue(event);
+    drain(&mut sim, &mut engine, 12);
+    assert!(sim.combat.actor(1).unwrap().action.is_none());
+
+    sim.tick = 15;
+    drain(&mut sim, &mut engine, 15);
+    assert!(sim.combat.actor(1).unwrap().action.is_some());
 }
 
 #[test]
@@ -540,7 +638,11 @@ fn expire(sim: &mut Sim, target: i64, instance: u64, at: u64) {
     sim.tick = at;
     run(
         sim,
-        Event::Combat(CombatEvent::EffectExpireDue { target, instance }),
+        Event::Combat(CombatEvent::EffectExpireDue {
+            target,
+            instance,
+            monster: false,
+        }),
     );
 }
 
@@ -592,6 +694,218 @@ fn burn_ticks_direct_damage_and_expires() {
             .effects
             .find_by_key("burn")
             .is_none()
+    );
+}
+
+#[test]
+fn effect_ticks_and_expiry_wait_for_the_next_battle_step() {
+    let mut sim = duel();
+    sim.tick = 7;
+    let definition = sim.catalogs.combat.effect("burn").unwrap().clone();
+    let apply = EffectApply::from_definition(&definition, 1, 2, 1, 3, 15, 10);
+    let mut engine = Engine::new(Arc::new(Metrics::disabled()));
+    engine.enqueue(Event::Combat(CombatEvent::EffectApplyRequested { apply }));
+    drain(&mut sim, &mut engine, 7);
+    let effect = sim
+        .combat
+        .actor(2)
+        .unwrap()
+        .effects
+        .find_by_key("burn")
+        .unwrap();
+    assert_eq!(effect.next_tick, 17);
+    assert_eq!(effect.expires_tick, 22);
+
+    sim.tick = 17;
+    let names = drain(&mut sim, &mut engine, 17);
+    assert!(
+        names.is_empty(),
+        "effect ticked before the battle step: {names:?}"
+    );
+    assert_eq!(sim.combat.actor(2).unwrap().hp, 500);
+
+    sim.tick = 20;
+    drain(&mut sim, &mut engine, 20);
+    assert_eq!(sim.combat.actor(2).unwrap().hp, 494);
+    assert_eq!(
+        sim.combat
+            .actor(2)
+            .unwrap()
+            .effects
+            .find_by_key("burn")
+            .unwrap()
+            .next_tick,
+        27
+    );
+
+    // The next dot deadline is past the effect's end, so no third tick fires.
+    sim.tick = 25;
+    drain(&mut sim, &mut engine, 25);
+    assert!(
+        sim.combat
+            .actor(2)
+            .unwrap()
+            .effects
+            .find_by_key("burn")
+            .is_none()
+    );
+    assert_eq!(sim.combat.actor(2).unwrap().hp, 494);
+}
+
+#[test]
+fn monster_effects_freeze_while_the_region_battle_is_inactive() {
+    let mut sim = sim();
+    sim.tick = 5;
+    sim.combat.insert_actor(Combatant::new_monster(
+        2,
+        "dummy",
+        "Dummy",
+        500,
+        0.4,
+        Some(Point::new(1000, 0, 0)),
+        10,
+        10,
+        10,
+        0,
+    ));
+    sim.combat.actor_mut(2).unwrap().region = Some("wetlands".to_string());
+    add_damage_source(&mut sim, 1, "wetlands");
+    let definition = sim.catalogs.combat.effect("burn").unwrap().clone();
+    let apply = EffectApply::from_definition(&definition, 1, 2, 1, 3, 100, 10);
+    let mut engine = Engine::new(Arc::new(Metrics::disabled()));
+    engine.enqueue(Event::Combat(CombatEvent::EffectApplyRequested { apply }));
+    drain(&mut sim, &mut engine, 5);
+
+    // No session-backed hero is in the wetlands, so Java's Battle.step does
+    // not run. The raw deadline passes, but the handler waits for an active
+    // step.
+    sim.tick = 10;
+    drain(&mut sim, &mut engine, 10);
+    assert_eq!(sim.combat.actor(2).unwrap().hp, 500);
+    sim.tick = 15;
+    drain(&mut sim, &mut engine, 15);
+    assert_eq!(sim.combat.actor(2).unwrap().hp, 500);
+
+    add_active_hero(&mut sim, 1, "wetlands");
+    sim.tick = 20;
+    drain(&mut sim, &mut engine, 20);
+    assert_eq!(sim.combat.actor(2).unwrap().hp, 494);
+}
+
+#[test]
+fn monster_effect_expiry_freezes_with_the_region_battle() {
+    let mut sim = sim();
+    sim.tick = 5;
+    sim.combat.insert_actor(Combatant::new_monster(
+        2,
+        "dummy",
+        "Dummy",
+        500,
+        0.4,
+        Some(Point::new(1000, 0, 0)),
+        10,
+        10,
+        10,
+        0,
+    ));
+    sim.combat.actor_mut(2).unwrap().region = Some("wetlands".to_string());
+    add_damage_source(&mut sim, 1, "wetlands");
+    let definition = sim.catalogs.combat.effect("burn").unwrap().clone();
+    let apply = EffectApply::from_definition(&definition, 1, 2, 1, 3, 15, 10);
+    let mut engine = Engine::new(Arc::new(Metrics::disabled()));
+    engine.enqueue(Event::Combat(CombatEvent::EffectApplyRequested { apply }));
+    drain(&mut sim, &mut engine, 5);
+    add_active_hero(&mut sim, 1, "wetlands");
+    sim.tick = 15;
+    drain(&mut sim, &mut engine, 15);
+    assert_eq!(sim.combat.actor(2).unwrap().hp, 494);
+
+    sim.heroes.shift_remove(&1);
+    sim.world.despawn(1);
+    sim.tick = 20;
+    drain(&mut sim, &mut engine, 20);
+    assert!(
+        sim.combat
+            .actor(2)
+            .unwrap()
+            .effects
+            .find_by_key("burn")
+            .is_some()
+    );
+
+    add_active_hero(&mut sim, 1, "wetlands");
+    sim.tick = 25;
+    drain(&mut sim, &mut engine, 25);
+    assert!(
+        sim.combat
+            .actor(2)
+            .unwrap()
+            .effects
+            .find_by_key("burn")
+            .is_none()
+    );
+}
+
+#[test]
+fn dragon_lair_monster_effects_tick_without_heroes() {
+    let mut sim = raid_sim();
+    sim.tick = 5;
+    sim.combat.insert_actor(Combatant::new_monster(
+        2,
+        "dummy",
+        "Dummy",
+        500,
+        0.4,
+        Some(Point::new(1000, 0, 0)),
+        10,
+        10,
+        10,
+        0,
+    ));
+    sim.combat.actor_mut(2).unwrap().region = Some("dragon_lair".to_string());
+    add_damage_source(&mut sim, 1, "dragon_lair");
+    let definition = sim.catalogs.combat.effect("burn").unwrap().clone();
+    let apply = EffectApply::from_definition(&definition, 1, 2, 1, 3, 100, 10);
+    let mut engine = Engine::new(Arc::new(Metrics::disabled()));
+    engine.enqueue(Event::Combat(CombatEvent::EffectApplyRequested { apply }));
+    drain(&mut sim, &mut engine, 5);
+    sim.tick = 15;
+    drain(&mut sim, &mut engine, 15);
+    assert_eq!(sim.combat.actor(2).unwrap().hp, 494);
+}
+
+#[test]
+fn effect_expiry_runs_before_the_hero_turn() {
+    let mut sim = duel();
+    let definition = sim.catalogs.combat.effect("aspis_stun").unwrap().clone();
+    let apply = EffectApply::from_definition(&definition, 2, 1, 1, 1, 15, 10);
+    let mut engine = Engine::new(Arc::new(Metrics::disabled()));
+    engine.enqueue(Event::Combat(CombatEvent::EffectApplyRequested { apply }));
+    drain(&mut sim, &mut engine, 0);
+    assert!(
+        sim.combat
+            .actor(1)
+            .unwrap()
+            .controlled(&sim.catalogs.combat)
+    );
+
+    engine.enqueue_at(15, Event::Combat(CombatEvent::HeroUpdateDue { actor: 1 }));
+    sim.tick = 15;
+    let names = drain(&mut sim, &mut engine, 15);
+    let expire = names
+        .iter()
+        .position(|name| *name == "combat.effect_expire_due")
+        .unwrap();
+    let turn = names
+        .iter()
+        .position(|name| *name == "combat.hero_update_due")
+        .unwrap();
+    assert!(expire < turn, "the hero acted before expiry: {names:?}");
+    assert!(
+        !sim.combat
+            .actor(1)
+            .unwrap()
+            .controlled(&sim.catalogs.combat)
     );
 }
 

@@ -7,6 +7,15 @@ use crate::content::combat::{AbilityDef, MonsterDef};
 use crate::game::combat::state::actor::Combatant;
 
 pub const TICK_MS: u64 = 10;
+pub const BATTLE_STEP_TICKS: u64 = 5;
+
+/// First battle step at or after `tick`.
+///
+/// Java processes combat turns, effects, and action phases only in
+/// `Battle.step`, which runs on multiples of five ticks.
+pub fn step_ceiling(tick: u64) -> u64 {
+    tick.div_ceil(BATTLE_STEP_TICKS) * BATTLE_STEP_TICKS
+}
 
 /// Convert a duration in milliseconds to ticks at the actor's combat speed.
 /// This matches the current `Hero::adjusted` formula.

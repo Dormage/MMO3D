@@ -199,7 +199,10 @@ pub fn tick(
     else {
         return Vec::new();
     };
-    if instance.next_tick == 0 || instance.next_tick > now {
+    if instance.next_tick == 0
+        || instance.next_tick > now
+        || (instance.expires_tick != 0 && instance.next_tick > instance.expires_tick)
+    {
         return Vec::new();
     }
     if let Some(actor) = world.actor_mut(target)

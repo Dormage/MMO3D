@@ -18,6 +18,16 @@ pub(super) fn handle(sim: &mut Sim, actor: i64, action_id: u64) -> Result<Vec<Ev
     let Some(actor_ref) = sim.combat.actor(actor) else {
         return Ok(Vec::new());
     };
+    if actor_ref.is_monster() && !super::common::battle_active(sim, actor_ref) {
+        return Ok(vec![Event::Scheduled {
+            at: super::common::next_battle_step(sim),
+            phase: Phase::Simulation,
+            event: Box::new(Event::Combat(CombatEvent::MonsterActionResolved {
+                actor,
+                action_id,
+            })),
+        }]);
+    }
     if actor_ref.dead || actor_ref.hp <= 0 {
         if let Some(actor_mut) = sim.combat.actor_mut(actor) {
             actor_mut.action = None;

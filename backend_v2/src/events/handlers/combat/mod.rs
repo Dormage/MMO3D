@@ -181,9 +181,9 @@ pub fn handle(sim: &mut Sim, event: CombatEvent) -> Result<Vec<Event>> {
         CombatEvent::EffectTickDue {
             target, instance, ..
         } => effect_tick_due::handle(sim, target, instance),
-        CombatEvent::EffectExpireDue { target, instance } => {
-            effect_expire_due::handle(sim, target, instance)
-        }
+        CombatEvent::EffectExpireDue {
+            target, instance, ..
+        } => effect_expire_due::handle(sim, target, instance),
         CombatEvent::AutoAttackDue {
             actor,
             target,
