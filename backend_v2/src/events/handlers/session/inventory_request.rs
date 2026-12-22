@@ -247,25 +247,14 @@ pub(super) fn handle(
 /// before the next queued packet runs. Follow-up events that Java enqueues,
 /// such as crafted quest progress, stay on the main queue.
 fn apply_inventory(sim: &mut Sim, event: InventoryEvent) -> Result<Vec<Event>> {
-    use std::collections::VecDeque;
-
-    use crate::events::handlers::dispatch;
     use crate::events::{CombatEvent, MovementEvent, QuestEvent};
 
-    let mut pending = VecDeque::from([Event::Inventory(event)]);
-    let mut queued = Vec::new();
-    while let Some(event) = pending.pop_front() {
-        let children = match dispatch(sim, event) {
-            Ok(children) => children,
-            Err(error) => {
-                eprintln!("[inventory] request follow-up failed: {error:#}");
-                continue;
-            }
-        };
-        let mut immediate = Vec::new();
-        for child in children {
-            let now = matches!(
-                &child,
+    Ok(crate::events::handlers::dispatch_immediate(
+        sim,
+        Event::Inventory(event),
+        |child| {
+            matches!(
+                child,
                 Event::Inventory(
                     InventoryEvent::Changed { .. } | InventoryEvent::EquipmentChanged { .. }
                 ) | Event::Quest(QuestEvent::TouchInventory { .. })
@@ -273,16 +262,7 @@ fn apply_inventory(sim: &mut Sim, event: InventoryEvent) -> Result<Vec<Event>> {
                         CombatEvent::CancelRequested { .. } | CombatEvent::EquipmentChanged { .. }
                     )
                     | Event::Movement(MovementEvent::SpeedChanged { .. })
-            );
-            if now {
-                immediate.push(child);
-            } else {
-                queued.push(child);
-            }
-        }
-        for child in immediate.into_iter().rev() {
-            pending.push_front(child);
-        }
-    }
-    Ok(queued)
+            )
+        },
+    ))
 }

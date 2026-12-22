@@ -1,6 +1,6 @@
 use anyhow::Result;
 
-use crate::events::{Event, MovementEvent, SessionEvent};
+use crate::events::{CombatEvent, Event, MovementEvent, SessionEvent};
 use crate::game::models::combat::Hero as CombatHero;
 use crate::game::models::movement::Location;
 use crate::game::models::nav::Point;
@@ -146,17 +146,30 @@ pub(super) fn handle(
         sim.disconnect(conn);
         return Ok(Vec::new());
     }
-    Ok(vec![
+    let mut queued = crate::events::handlers::dispatch_immediate(
+        sim,
         Event::Movement(MovementEvent::Spawned {
             id: hero.id,
             region: hero.region.clone(),
         }),
+        |child| matches!(child, Event::Combat(CombatEvent::ActorMoved { .. })),
+    );
+    queued.extend(crate::events::handlers::dispatch_immediate(
+        sim,
         Event::Session(SessionEvent::Entered {
             conn,
             id: hero.id,
             region: hero.region.clone(),
         }),
-    ])
+        |child| {
+            matches!(
+                child,
+                Event::Combat(CombatEvent::HeroSync { .. })
+                    | Event::Movement(MovementEvent::SpeedChanged { .. })
+            )
+        },
+    ));
+    Ok(queued)
 }
 
 fn roster_error(sim: &Sim, conn: ConnId, sequence: u16, account_id: i64) {

@@ -165,3 +165,164 @@ pub fn handle(sim: &mut Sim, event: SessionEvent) -> Result<Vec<Event>> {
         } => unhandled_packet::handle(sim, conn, sequence, message_type, payload),
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use std::path::Path;
+    use std::sync::Arc;
+
+    use crate::config::Config;
+    use crate::content::Catalogs;
+    use crate::content::combat::CombatCatalog;
+    use crate::content::items::ItemCatalog;
+    use crate::content::monsters::MonsterCatalog;
+    use crate::content::quests::QuestCatalog;
+    use crate::content::regions;
+    use crate::game::services::world::World;
+    use crate::ids::ConnId;
+    use crate::net::ConnectionRegistry;
+    use crate::sim::state::{ConnectionInfo, ConnectionState, Sim, SimServices};
+    use crate::sim::status::LiveStatus;
+    use crate::storage::Store;
+    use crate::storage::market::BlackMarket;
+
+    use super::{enter_world, sign_out, travel};
+
+    const CONN: ConnId = ConnId(900);
+
+    fn sim() -> Sim {
+        let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("..");
+        let directory = tempfile::tempdir().unwrap();
+        let db = directory.path().join("session.sqlite");
+        let config = Arc::new(
+            Config::from_args([
+                "--root".to_string(),
+                root.display().to_string(),
+                "--db".to_string(),
+                db.display().to_string(),
+            ])
+            .unwrap(),
+        );
+        let world = World::load_regions(&root.join("server/maps"), &["town", "wetlands"]).unwrap();
+        let store = Arc::new(Store::open(config.db_path.clone()).unwrap());
+        {
+            let connection = store.connect().unwrap();
+            connection
+                .execute(
+                    "INSERT INTO accounts(username,password) VALUES('tester','')",
+                    [],
+                )
+                .unwrap();
+            connection
+                .execute(
+                    "INSERT INTO characters(account_id,name,region,look) VALUES(1,'Tester','town',0)",
+                    [],
+                )
+                .unwrap();
+        }
+        let market = Arc::new(
+            BlackMarket::load(store.clone(), &root.join("data/black_market.json")).unwrap(),
+        );
+        let catalogs = Arc::new(Catalogs {
+            combat: Arc::new(CombatCatalog::load(root.join("data")).unwrap()),
+            items: Arc::new(
+                ItemCatalog::load(
+                    root.join("server/inventory.json"),
+                    root.join("data/crafting.json"),
+                    root.join("data/equipment.json"),
+                )
+                .unwrap(),
+            ),
+            monsters: Arc::new(
+                MonsterCatalog::load(root.join("data"), root.join("server")).unwrap(),
+            ),
+            quests: Arc::new(
+                QuestCatalog::load(
+                    root.join("data/quests.json"),
+                    root.join("assets/audio"),
+                    root.join("voice_source"),
+                )
+                .unwrap(),
+            ),
+        });
+        let mut sim = Sim::new(
+            config,
+            Arc::new(ConnectionRegistry::new()),
+            Arc::new(LiveStatus::new()),
+            world,
+            catalogs,
+            {
+                let (events, input) = crate::sim::run::channel();
+                std::mem::forget(input);
+                events
+            },
+            SimServices { store, market },
+        );
+        sim.now_ms = 1_000_000;
+        sim.connections.insert(
+            CONN,
+            ConnectionInfo {
+                account_id: 1,
+                username: "tester".to_string(),
+                character_name: String::new(),
+                state: ConnectionState::Authenticated,
+            },
+        );
+        sim
+    }
+
+    fn enter(sim: &mut Sim) {
+        enter_world::handle(sim, CONN, 1, 1).unwrap();
+        assert!(sim.sessions.contains_key(&CONN));
+    }
+
+    #[test]
+    fn enter_world_creates_the_combat_actor_before_returning() {
+        let mut sim = sim();
+        enter(&mut sim);
+        let actor = sim.combat.actor(1).expect("combat actor after enter");
+        assert_eq!(actor.region.as_deref(), Some("town"));
+        assert_eq!(actor.hp, actor.max_hp());
+    }
+
+    #[test]
+    fn travel_moves_and_clears_the_combat_actor_before_returning() {
+        let mut sim = sim();
+        enter(&mut sim);
+        let approach = sim.world.approach("town").unwrap();
+        sim.world.relocate(1, approach);
+        if let Some(actor) = sim.combat.actor_mut(1) {
+            actor.opponent = Some(2);
+            actor.duel_start = Some(approach);
+            actor.target = Some(2);
+        }
+
+        travel::handle(
+            &mut sim,
+            CONN,
+            2,
+            Some(regions::code("town")),
+            Some(regions::code("wetlands")),
+        )
+        .unwrap();
+
+        let actor = sim.combat.actor(1).expect("combat actor after travel");
+        assert_eq!(actor.region.as_deref(), Some("wetlands"));
+        assert!(actor.opponent.is_none());
+        assert!(actor.duel_start.is_none());
+        assert!(actor.target.is_none());
+        assert!(sim.sessions[&CONN].transferring);
+    }
+
+    #[test]
+    fn sign_out_removes_the_combat_actor_before_returning() {
+        let mut sim = sim();
+        enter(&mut sim);
+        assert!(sim.combat.actor(1).is_some());
+
+        sign_out::handle(&mut sim, CONN).unwrap();
+
+        assert!(sim.combat.actor(1).is_none());
+        assert!(!sim.sessions.contains_key(&CONN));
+    }
+}

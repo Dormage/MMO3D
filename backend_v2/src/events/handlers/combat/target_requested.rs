@@ -71,7 +71,7 @@ pub(super) fn handle(
     }
     gathering::release_work(sim, actor);
     sim.world.stop(actor, sim.tick as i64);
-    let mut events = actions::stealth_removals(sim, actor);
+    let mut events = actions::take_stealth(sim, actor);
     if let Some(actor_ref) = sim.combat.actor_mut(actor) {
         if actor_ref
             .action

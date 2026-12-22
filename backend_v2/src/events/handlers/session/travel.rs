@@ -82,10 +82,17 @@ pub(super) fn handle(
                     eprintln!("[session] zone for character {id}: {error:#}");
                     sim.disconnect(conn);
                 }
-                return Ok(vec![
+                let mut queued = crate::events::handlers::dispatch_immediate(
+                    sim,
                     Event::Combat(CombatEvent::LeaveBattleRequested { actor: id }),
-                    Event::Combat(CombatEvent::HeroSync { actor: id }),
-                ]);
+                    |_| false,
+                );
+                queued.extend(crate::events::handlers::dispatch_immediate(
+                    sim,
+                    Event::Combat(CombatEvent::ActorMoved { actor: id }),
+                    |_| false,
+                ));
+                return Ok(queued);
             }
             Ok(false) => {}
             Err(failure) => {

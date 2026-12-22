@@ -18,14 +18,9 @@ pub(super) fn handle(sim: &mut Sim, actor: i64, action_id: u64) -> Result<Vec<Ev
     let monster = actor_ref.is_monster();
     let species = actor_ref.species().map(str::to_string);
     let nova = actor_ref.nova_active();
-    if let Some(actor_ref) = sim.combat.actor_mut(actor) {
-        actor_ref.engaged_until = action.end_tick.max(actor_ref.engaged_until);
-    }
     let target = action.target.unwrap_or(0);
     if monster {
-        let delay = action
-            .commit_tick
-            .saturating_sub(action.started_tick) as i64;
+        let delay = action.commit_tick.saturating_sub(action.started_tick) as i64;
         let definition = species
             .as_deref()
             .and_then(|species| sim.catalogs.combat.monster(species));

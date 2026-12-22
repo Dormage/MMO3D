@@ -53,7 +53,7 @@ pub(super) fn handle(sim: &mut Sim, actor: i64, resource: i64) -> Result<Vec<Eve
     if let Some(actor_ref) = sim.combat.actor_mut(actor) {
         actor_ref.gathering = Some(resource);
     }
-    Ok(actions::stealth_removals(sim, actor))
+    Ok(actions::take_stealth(sim, actor))
 }
 
 fn message(sim: &mut Sim, actor: i64, text: &str) {

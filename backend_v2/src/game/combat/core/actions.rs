@@ -233,7 +233,7 @@ pub fn start(
     if let Some(cooldown_end) = monster_cooldown {
         actor.cooldowns.insert(key.to_string(), cooldown_end);
     }
-    let mut events = stealth_removals(sim, actor_id);
+    let mut events = take_stealth(sim, actor_id);
     events.push(Event::Combat(CombatEvent::ActionStarted {
         actor: actor_id,
         action_id: id,
@@ -575,26 +575,34 @@ pub fn interrupt(
     Vec::new()
 }
 
-/// Events that remove the actor's stealth. Java calls `take("stealth")` as a
-/// target is selected and as a cast starts, before the action reaches the
-/// server.
-pub fn stealth_removals(sim: &Sim, actor: i64) -> Vec<Event> {
-    let Some(actor_ref) = sim.combat.actor(actor) else {
-        return Vec::new();
-    };
-    actor_ref
-        .effects
-        .entries()
-        .iter()
-        .filter(|effect| effect.effect_id == "stealth")
-        .map(|effect| {
-            Event::Combat(CombatEvent::EffectRemoved {
-                target: actor,
-                instance: effect.id,
-                reason: EffectRemoval::Purged,
-            })
+/// Remove stealth inside the command, as Java does when a target is selected
+/// or a cast starts. Return the removal side effects for the caller to queue.
+pub fn take_stealth(sim: &mut Sim, actor: i64) -> Vec<Event> {
+    let instances: Vec<_> = sim
+        .combat
+        .actor(actor)
+        .map(|actor_ref| {
+            actor_ref
+                .effects
+                .entries()
+                .iter()
+                .filter(|effect| effect.effect_id == "stealth")
+                .map(|effect| effect.id)
+                .collect()
         })
-        .collect()
+        .unwrap_or_default();
+    let catalog = sim.catalogs.combat.clone();
+    let mut events = Vec::new();
+    for instance in instances {
+        events.extend(effects::remove(
+            &mut sim.combat,
+            &catalog,
+            actor,
+            instance,
+            EffectRemoval::Purged,
+        ));
+    }
+    events
 }
 
 /// The point automatic movement heads for, matching Java `Battle.anchor`.

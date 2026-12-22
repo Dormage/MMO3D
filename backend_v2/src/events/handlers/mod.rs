@@ -168,6 +168,39 @@ fn inbound(event: &Event) -> Option<Inbound> {
     }
 }
 
+/// Run one trigger and recursively run the follow-ups that Java applies inside
+/// the same command. Everything else keeps its queue position and is returned.
+pub(crate) fn dispatch_immediate<F>(sim: &mut Sim, root: Event, immediate: F) -> Vec<Event>
+where
+    F: Fn(&Event) -> bool,
+{
+    use std::collections::VecDeque;
+
+    let mut pending = VecDeque::from([root]);
+    let mut queued = Vec::new();
+    while let Some(event) = pending.pop_front() {
+        let children = match dispatch(sim, event) {
+            Ok(children) => children,
+            Err(error) => {
+                eprintln!("[events] immediate follow-up failed: {error:#}");
+                continue;
+            }
+        };
+        let mut now = Vec::new();
+        for child in children {
+            if immediate(&child) {
+                now.push(child);
+            } else {
+                queued.push(child);
+            }
+        }
+        for child in now.into_iter().rev() {
+            pending.push_front(child);
+        }
+    }
+    queued
+}
+
 fn match_allows(kind: MessageType) -> bool {
     matches!(
         kind,

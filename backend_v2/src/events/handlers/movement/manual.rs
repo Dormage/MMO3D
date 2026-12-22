@@ -42,14 +42,11 @@ pub(crate) fn begin(
         owner: MovementOwner::Manual,
     })];
     if let Some(actor) = actor {
-        if let Some(action) = actor.action.as_ref()
-            && now < action.commit_tick
-        {
-            events.push(Event::Combat(CombatEvent::ActionCancelled {
-                actor: id,
-                action_id: action.id,
-            }));
-        }
+        let cancelled = actor
+            .action
+            .as_ref()
+            .filter(|action| now < action.commit_tick)
+            .map(|action| action.id);
         let moving = sim
             .world
             .snapshot(id)
@@ -64,6 +61,16 @@ pub(crate) fn begin(
                 combatant.has_heading = dx != 0 || dz != 0;
                 combatant.heading_tick = tick;
             }
+        }
+        if let Some(action_id) = cancelled {
+            events.extend(crate::events::handlers::dispatch_immediate(
+                sim,
+                Event::Combat(CombatEvent::ActionCancelled {
+                    actor: id,
+                    action_id,
+                }),
+                |_| false,
+            ));
         }
     }
     Some(events)

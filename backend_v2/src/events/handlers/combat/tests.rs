@@ -2725,3 +2725,93 @@ fn duel_decline_is_visible_to_the_next_packet_in_the_same_batch() {
     assert!(target.invited);
     assert!(target.duel_start.is_none());
 }
+
+#[test]
+fn manual_move_clears_a_windup_before_returning() {
+    let mut sim = sim();
+    assert_eq!(
+        sim.world.spawn(1, "town"),
+        crate::game::services::world::WorldResult::Spawned
+    );
+    let spawn = sim.world.snapshot(1).unwrap().position;
+    let mut hero =
+        Combatant::new_hero(1, "Hero".to_string(), Some(Point::new(spawn.x, spawn.y, 0)));
+    hero.region = Some("town".to_string());
+    sim.combat.insert_actor(hero);
+    let action = ActionState::new(
+        1,
+        1,
+        ActionSource::Equipment { slot: 1 },
+        1,
+        "bonk_t1".to_string(),
+        1,
+        Some(2),
+        0,
+        sim.tick,
+        sim.tick + 50,
+        sim.tick + 100,
+        sim.tick + 100,
+    );
+    sim.combat.actor_mut(1).unwrap().action = Some(action);
+    let destination = crate::game::models::position::WorldPosition::new(spawn.x + 5000, spawn.y);
+
+    let tick = sim.tick as i64;
+    let events =
+        crate::events::handlers::movement::manual_move(&mut sim, 1, destination, tick).unwrap();
+
+    assert!(sim.combat.actor(1).unwrap().action.is_none());
+    assert!(
+        events
+            .iter()
+            .any(|event| event.name() == "movement.move_started")
+    );
+    assert!(
+        !events
+            .iter()
+            .any(|event| event.name() == "combat.action_cancelled")
+    );
+}
+
+#[test]
+fn action_start_removes_stealth_before_returning() {
+    let mut sim = duel();
+    sim.combat
+        .actor_mut(1)
+        .unwrap()
+        .abilities
+        .insert(0, "auto_attack_longsword_t1".to_string());
+    apply_effect(&mut sim, 1, 1, "stealth", 1, 1);
+
+    actions::start(
+        &mut sim,
+        1,
+        ActionSource::Equipment { slot: 0 },
+        0,
+        "auto_attack_longsword_t1",
+        Some(2),
+    )
+    .unwrap();
+
+    assert!(
+        sim.combat
+            .actor(1)
+            .unwrap()
+            .effects
+            .find_by_key("stealth")
+            .is_none()
+    );
+}
+
+#[test]
+fn target_request_removes_stealth_before_returning() {
+    let mut sim = duel();
+    sim.combat.actor_mut(1).unwrap().target = None;
+    sim.combat.actor_mut(2).unwrap().point = Some(Point::new(0, 0, 0));
+    apply_effect(&mut sim, 1, 1, "stealth", 1, 1);
+
+    super::target_requested::handle(&mut sim, None, 0, 1, 2, None).unwrap();
+
+    let actor = sim.combat.actor(1).unwrap();
+    assert_eq!(actor.target, Some(2));
+    assert!(actor.effects.find_by_key("stealth").is_none());
+}
