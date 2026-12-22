@@ -284,14 +284,19 @@ fn start_inner(
         actor: actor_id,
         action_id: id,
     }));
-    events.push(Event::Scheduled {
-        at: commit_at,
-        phase: Phase::Simulation,
-        event: Box::new(Event::Combat(CombatEvent::ActionCommitted {
-            actor: actor_id,
-            action_id: id,
-        })),
+    let committed = Event::Combat(CombatEvent::ActionCommitted {
+        actor: actor_id,
+        action_id: id,
     });
+    if commit_at == now {
+        events.push(committed);
+    } else {
+        events.push(Event::Scheduled {
+            at: commit_at,
+            phase: Phase::Simulation,
+            event: Box::new(committed),
+        });
+    }
     let resolved = if monster.is_some() {
         CombatEvent::MonsterActionResolved {
             actor: actor_id,
@@ -303,11 +308,15 @@ fn start_inner(
             action_id: id,
         }
     };
-    events.push(Event::Scheduled {
-        at: resolve_at,
-        phase: Phase::Simulation,
-        event: Box::new(Event::Combat(resolved)),
-    });
+    if resolve_at == now {
+        events.push(Event::Combat(resolved));
+    } else {
+        events.push(Event::Scheduled {
+            at: resolve_at,
+            phase: Phase::Simulation,
+            event: Box::new(Event::Combat(resolved)),
+        });
+    }
     Ok(events)
 }
 

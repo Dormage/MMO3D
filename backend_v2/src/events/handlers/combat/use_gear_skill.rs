@@ -226,7 +226,29 @@ pub(super) fn handle(
     match started {
         Ok(started) => {
             set_rejected(sim, conn, false);
-            events.extend(started);
+            for event in started {
+                if matches!(event, Event::Scheduled { .. }) {
+                    events.push(event);
+                    continue;
+                }
+                events.extend(crate::events::handlers::dispatch_immediate(
+                    sim,
+                    event,
+                    |child| !matches!(child, Event::Scheduled { .. }),
+                ));
+            }
+            // Java resolves a zero-duration cast without storing it in
+            // `Hero.cast`. Restore a windup that the instant action suspended
+            // before another packet or the next turn can observe it.
+            if let Some(actor_ref) = sim.combat.actor_mut(actor.id)
+                && actor_ref.is_hero()
+                && actor_ref
+                    .action
+                    .as_ref()
+                    .is_some_and(|action| action.resolved && action.end_tick == action.started_tick)
+            {
+                actor_ref.action = actor_ref.suspended_action.take().map(|action| *action);
+            }
             Ok(events)
         }
         Err(error) => {

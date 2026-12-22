@@ -2514,6 +2514,107 @@ fn gear_use_rejects_slot_zero_without_starting_an_action() {
 }
 
 #[test]
+fn auto_attack_due_retries_until_next_attack_elapses() {
+    let mut sim = duel();
+    {
+        let hero = sim.combat.actor_mut(1).unwrap();
+        hero.abilities
+            .insert(0, "auto_attack_longsword_t1".to_string());
+        hero.next_attack = 50;
+    }
+    sim.tick = 10;
+    let mut engine = Engine::new(Arc::new(Metrics::disabled()));
+    engine.enqueue(Event::Combat(CombatEvent::AutoAttackDue {
+        actor: 1,
+        target: 2,
+        generation: 0,
+    }));
+    drain(&mut sim, &mut engine, 10);
+    assert!(sim.combat.actor(1).unwrap().action.is_none());
+    assert!(
+        engine.pending() > 0,
+        "the future auto attack must stay queued"
+    );
+
+    sim.tick = 15;
+    drain(&mut sim, &mut engine, 15);
+    assert!(sim.combat.actor(1).unwrap().action.is_none());
+    assert!(engine.pending() > 0, "the auto attack retried too early");
+
+    sim.tick = 50;
+    drain(&mut sim, &mut engine, 50);
+    assert!(sim.combat.actor(1).unwrap().action.is_some());
+}
+
+#[test]
+fn instant_gear_use_commits_before_the_packet_handler_returns() {
+    let mut sim = duel_pair();
+    sim.tick = 1;
+    {
+        let hero = sim.combat.actor_mut(1).unwrap();
+        hero.abilities.insert(1, "coif_cleanse_t1".to_string());
+        hero.item_uids.insert(1, 88);
+    }
+    let events = super::use_gear_skill::handle(&mut sim, ConnId(1), 1, 1, 0, 0, None).unwrap();
+    let hero = sim.combat.actor(1).unwrap();
+    assert!(!sim.sessions[&ConnId(1)].rejected);
+    assert_eq!(hero.gcd_until, 51);
+    assert_eq!(hero.item_cooldowns.get(&88), Some(&1201));
+    assert!(hero.action.is_none(), "zero-duration actions leave no cast");
+    assert!(
+        !events.iter().any(|event| matches!(
+            event,
+            Event::Combat(
+                CombatEvent::ActionStarted { .. }
+                    | CombatEvent::ActionCommitted { .. }
+                    | CombatEvent::ActionResolved { .. }
+            )
+        )),
+        "immediate action phases must not stay queued for the tick"
+    );
+}
+
+#[test]
+fn instant_gear_use_restores_the_running_windup_before_returning() {
+    let mut sim = duel();
+    sim.sessions.insert(
+        ConnId(1),
+        Session::new(
+            ConnId(1),
+            1,
+            "user".to_string(),
+            1,
+            "Hero".to_string(),
+            "town".to_string(),
+            0,
+        ),
+    );
+    {
+        let hero = sim.combat.actor_mut(1).unwrap();
+        hero.abilities.insert(1, "round_bash_t1".to_string());
+        hero.abilities.insert(2, "coif_cleanse_t1".to_string());
+        hero.item_uids.insert(1, 81);
+        hero.item_uids.insert(2, 82);
+    }
+    super::use_gear_skill::handle(&mut sim, ConnId(1), 1, 1, 0, 0, None).unwrap();
+    let windup_action = sim.combat.actor(1).unwrap().action.clone().unwrap();
+    let windup_id = windup_action.id;
+    assert_eq!(windup_action.ability_key, "round_bash_t1");
+
+    sim.tick = 1;
+    super::use_gear_skill::handle(&mut sim, ConnId(1), 2, 2, 0, 0, None).unwrap();
+    assert!(!sim.sessions[&ConnId(1)].rejected);
+    let hero = sim.combat.actor(1).unwrap();
+    let action = hero.action.as_ref().unwrap();
+    assert_eq!(action.ability_key, "round_bash_t1");
+    assert_eq!(action.id, windup_id);
+    assert!(!action.resolved);
+    assert!(hero.suspended_action.is_none());
+    assert_eq!(hero.gcd_until, 51);
+    assert_eq!(hero.item_cooldowns.get(&82), Some(&1201));
+}
+
+#[test]
 fn auto_attack_due_cancels_when_the_target_died() {
     let mut sim = duel();
     sim.combat.actor_mut(2).unwrap().hp = 0;
@@ -3259,9 +3360,10 @@ fn gear_use_after_gathering_cancel_keeps_a_zero_victim_and_cancels_on_resolve() 
     assert_eq!(actor.action.as_ref().unwrap().target, None);
     assert!(!sim.sessions[&ConnId(1)].rejected);
     assert!(
-        events
+        !events
             .iter()
-            .any(|event| event.name() == "combat.action_started")
+            .any(|event| event.name() == "combat.action_started"),
+        "the packet command completes its immediate action phases"
     );
 
     let action = sim.combat.actor(1).unwrap().action.clone().unwrap();

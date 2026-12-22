@@ -55,7 +55,7 @@ pub(super) fn handle(
     }
     let now = sim.tick;
     if now < actor_ref.next_attack {
-        return Ok(Vec::new());
+        return Ok(schedule(sim, actor, now + 5));
     }
     if actor_ref.controlled(&sim.catalogs.combat) {
         return Ok(schedule(sim, actor, now + 5));
