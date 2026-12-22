@@ -707,15 +707,15 @@ pub(super) async fn create_account(
     };
     let username = match string_field(&body, "username") {
         Ok(value) => value,
-        Err(()) => return dashboard_failed(),
+        Err(error) => return field_failed(error),
     };
     let password = match string_field(&body, "password") {
         Ok(value) => value,
-        Err(()) => return dashboard_failed(),
+        Err(error) => return field_failed(error),
     };
     let character_name = match string_field(&body, "characterName") {
         Ok(value) => value,
-        Err(()) => return dashboard_failed(),
+        Err(error) => return field_failed(error),
     };
     let character_name = (!character_name.is_empty()).then_some(character_name);
     await_admin(&state, |reply| AdminEvent::CreateAccount {
@@ -741,19 +741,19 @@ pub(super) async fn give_item(
     };
     let id = match integer_field(&body, "characterId", -1) {
         Ok(value) => value,
-        Err(()) => return dashboard_failed(),
+        Err(error) => return field_failed(error),
     };
     let key = match string_field(&body, "key") {
         Ok(value) => value,
-        Err(()) => return dashboard_failed(),
+        Err(error) => return field_failed(error),
     };
     let tier = match integer_field(&body, "tier", -1) {
         Ok(value) => value,
-        Err(()) => return dashboard_failed(),
+        Err(error) => return field_failed(error),
     };
     let count = match integer_field(&body, "count", -1) {
         Ok(value) => value,
-        Err(()) => return dashboard_failed(),
+        Err(error) => return field_failed(error),
     };
     match await_inventory(&state, |reply| InventoryEvent::AdminGive {
         id: i64::from(id),
@@ -786,11 +786,11 @@ pub(super) async fn give_gold(
     };
     let id = match integer_field(&body, "characterId", -1) {
         Ok(value) => value,
-        Err(()) => return dashboard_failed(),
+        Err(error) => return field_failed(error),
     };
     let amount = match long_field(&body, "amount") {
         Ok(value) => value,
-        Err(()) => return dashboard_failed(),
+        Err(error) => return field_failed(error),
     };
     match await_inventory(&state, |reply| InventoryEvent::AdminAdjustGold {
         id: i64::from(id),
@@ -824,15 +824,15 @@ pub(super) async fn edit_item(
     };
     let key = match string_field(&body, "key") {
         Ok(value) => value,
-        Err(()) => return dashboard_failed(),
+        Err(error) => return field_failed(error),
     };
     let tier = match integer_field(&body, "tier", -1) {
         Ok(value) => value,
-        Err(()) => return dashboard_failed(),
+        Err(error) => return field_failed(error),
     };
     let name = match string_field(&body, "name") {
         Ok(value) => value,
-        Err(()) => return dashboard_failed(),
+        Err(error) => return field_failed(error),
     };
     let name = (!name.is_empty()).then_some(name);
     await_admin(&state, |reply| AdminEvent::EditGear {
@@ -863,7 +863,7 @@ pub(super) async fn market_pricing(
     };
     let group = match string_field(&body, "group") {
         Ok(value) => value,
-        Err(()) => return dashboard_failed(),
+        Err(error) => return field_failed(error),
     };
     let pricing = match pricing_from(&body, group) {
         Ok(pricing) => pricing,
@@ -906,11 +906,11 @@ pub(super) async fn quests_save(
     }
     let id = match gson_string(id_value) {
         Ok(value) => value,
-        Err(()) => return dashboard_failed(),
+        Err(error) => return field_failed(error),
     };
     let revision = match gson_int(revision_value) {
         Ok(value) => value,
-        Err(()) => return dashboard_failed(),
+        Err(error) => return field_failed(error),
     };
     await_admin(&state, |reply| AdminEvent::SaveQuest {
         id,
@@ -946,49 +946,115 @@ fn request_body(body: &[u8]) -> Result<Map<String, Value>, Response> {
         .ok_or_else(|| bad_request("Invalid JSON request."))
 }
 
-fn gson_string(value: &Value) -> Result<String, ()> {
+enum GsonFieldError {
+    BadRequest(String),
+    Server,
+}
+
+/// Java `getAsString` coerces primitives and unwraps a one-element array.
+fn gson_string(value: &Value) -> Result<String, GsonFieldError> {
     match value {
         Value::String(value) => Ok(value.clone()),
         Value::Number(value) => Ok(value.to_string()),
         Value::Bool(value) => Ok(value.to_string()),
-        _ => Err(()),
+        Value::Array(values) if values.len() == 1 => gson_string(&values[0]),
+        _ => Err(GsonFieldError::Server),
     }
 }
 
-fn gson_int(value: &Value) -> Result<i32, ()> {
+fn number_text(value: &serde_json::Number) -> String {
+    value.to_string()
+}
+
+/// Java `LazilyParsedNumber` integer conversion: numbers are truncated and
+/// wrapped rather than range checked, while strings use `parseInt`.
+fn gson_number_int(value: &serde_json::Number) -> i32 {
+    if let Some(value) = value.as_i64() {
+        return value as i32;
+    }
+    if let Some(value) = value.as_u64() {
+        return value as i32;
+    }
+    if let Some(value) = value.as_f64() {
+        // BigDecimals truncate toward zero and `intValue` keeps the low bits.
+        return value as i128 as i32;
+    }
+    number_text(value)
+        .parse::<f64>()
+        .map(|value| value as i128 as i32)
+        .unwrap_or(0)
+}
+
+fn gson_number_long(value: &serde_json::Number) -> i64 {
+    if let Some(value) = value.as_i64() {
+        return value;
+    }
+    if let Some(value) = value.as_u64() {
+        return value as i64;
+    }
+    if let Some(value) = value.as_f64() {
+        return value as i128 as i64;
+    }
+    number_text(value)
+        .parse::<f64>()
+        .map(|value| value as i128 as i64)
+        .unwrap_or(0)
+}
+
+fn gson_int(value: &Value) -> Result<i32, GsonFieldError> {
     match value {
-        Value::Number(value) => value
-            .as_i64()
-            .and_then(|value| i32::try_from(value).ok())
-            .ok_or(()),
-        Value::String(value) => value.parse::<i32>().map_err(|_| ()),
-        _ => Err(()),
+        Value::Number(value) => Ok(gson_number_int(value)),
+        Value::String(value) => value
+            .parse::<i32>()
+            .map_err(|_| GsonFieldError::BadRequest(format!("For input string: \"{value}\""))),
+        Value::Bool(value) => Err(GsonFieldError::BadRequest(format!(
+            "For input string: \"{value}\""
+        ))),
+        Value::Array(values) if values.len() == 1 => gson_int(&values[0]),
+        _ => Err(GsonFieldError::Server),
     }
 }
 
-fn gson_long(value: &Value) -> Result<i64, ()> {
+fn gson_long(value: &Value) -> Result<i64, GsonFieldError> {
     match value {
-        Value::Number(value) => value.as_i64().ok_or(()),
-        Value::String(value) => value.parse::<i64>().map_err(|_| ()),
-        _ => Err(()),
+        Value::Number(value) => Ok(gson_number_long(value)),
+        Value::String(value) => value
+            .parse::<i64>()
+            .map_err(|_| GsonFieldError::BadRequest(format!("For input string: \"{value}\""))),
+        Value::Bool(value) => Err(GsonFieldError::BadRequest(format!(
+            "For input string: \"{value}\""
+        ))),
+        Value::Array(values) if values.len() == 1 => gson_long(&values[0]),
+        _ => Err(GsonFieldError::Server),
     }
 }
 
-fn string_field(body: &Map<String, Value>, key: &str) -> Result<String, ()> {
+fn field_failed(error: GsonFieldError) -> Response {
+    match error {
+        GsonFieldError::BadRequest(message) => bad_request(&message),
+        GsonFieldError::Server => dashboard_failed(),
+    }
+}
+
+fn string_field(body: &Map<String, Value>, key: &str) -> Result<String, GsonFieldError> {
     match body.get(key) {
         None | Some(Value::Null) => Ok(String::new()),
         Some(value) => gson_string(value),
     }
 }
 
-fn integer_field(body: &Map<String, Value>, key: &str, fallback: i32) -> Result<i32, ()> {
+fn integer_field(
+    body: &Map<String, Value>,
+    key: &str,
+    fallback: i32,
+) -> Result<i32, GsonFieldError> {
     match body.get(key) {
         None => Ok(fallback),
         Some(value) => gson_int(value),
     }
 }
 
-fn long_field(body: &Map<String, Value>, key: &str) -> Result<i64, ()> {
+fn long_field(body: &Map<String, Value>, key: &str) -> Result<i64, GsonFieldError> {
     match body.get(key) {
         None => Ok(0),
         Some(value) => gson_long(value),
