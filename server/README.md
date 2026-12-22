@@ -1,6 +1,8 @@
-# MMO3D2 accounts and movement server
+# MMO3D2 backend
 
-The Java 21 server verifies the regional navigation cache before starting the game loop. It supports a local multiplayer mode and a standalone console. The legacy project stays independent. The build reuses Java-WebSocket 1.5.7, SQLite JDBC 3.46.1.0, Gson 2.11.0 and SLF4J 2.0.16 from the local Gradle cache or retrieves them from Maven Central using curl.
+The Rust server in `backend_v2` is the default backend for normal play and the client scripts. Run it with `./backend_v2/run.sh` from the project root. This directory holds the Java 21 reference server for parity checks; launch it explicitly with `./server/run-java.sh`. `./server/run.sh` delegates to the Rust backend.
+
+The Java reference server verifies the regional navigation cache before starting the game loop. It supports a local multiplayer mode and a standalone console. The legacy project stays independent. Its build reuses Java-WebSocket 1.5.7, SQLite JDBC 3.46.1.0, Gson 2.11.0 and SLF4J 2.0.16 from the local Gradle cache or retrieves them from Maven Central using curl.
 
 ## First launch
 
@@ -21,9 +23,9 @@ The launchers use the downloaded Linux binary in `~/Downloads`, then `godot` on 
 
 ## Online play
 
-Run `./server/run.sh --online` from the MMO3D2 root. Wait for the WebSocket startup message, then launch one or more game windows in separate terminals.
+Run `./backend_v2/run.sh --online` from the MMO3D2 root. Wait for the WebSocket startup message, then launch one or more game windows in separate terminals.
 
-The server also starts a loopback-only dashboard and prints its URL in the server log. Open the reported `http://localhost:9090/admin` link to review event performance, online players, character records, saved inventory, equipment, quest states and live monster locations. The dashboard can create test accounts, grant items, adjust gold and edit item-tier names and stats in `data/equipment.json`. Inventory changes are persisted and appear in the action log and gold ledger. Item catalog edits take effect on the server immediately. Restart game clients to reload item names and stat text from their local data file. If port 9090 is already in use, the dashboard chooses the next available port through 9100. Set `-Dmmo.dashboard.port=9090` to choose another starting port.
+The server also starts a loopback-only dashboard and prints its URL in the server log. Open the reported `http://localhost:9090/admin` link to review event performance, online players, character records, saved inventory, equipment, quest states and live monster locations. The dashboard can create test accounts, grant items, adjust gold and edit item-tier names and stats in `data/equipment.json`. Inventory changes are persisted and appear in the action log and gold ledger. Item catalog edits take effect on the server immediately. Restart game clients to reload item names and stat text from their local data file. If port 9090 is already in use, the dashboard chooses the next available port through 9100. Set `--dashboard-port 9090` to choose another starting port.
 
 ```sh
 ./run_game.sh --online
@@ -34,19 +36,19 @@ Choose **Create account** on first use. Account and character names accept 3–2
 
 The selected character determines the region and saved position. The launch flag only selects the initial scene and preferred region for creation. Selecting a character in another region transfers the open connection across the scene reload. For multiplayer testing, enter with two different characters in the same region. Click to move, use WASD for short directional requests or Escape to stop. Launch without flags for local gameplay.
 
-The standard `./server/run.sh --online` command selects the private IPv4 address of the default route on Linux. Enter the printed address in the Server field on both computers. For loopback only use `./server/run.sh --online --bind 127.0.0.1`. A port alone keeps test servers on loopback, for example `./server/run.sh --online 9090` and `./run_game.sh --server=ws://127.0.0.1:9090`. Local WebSocket traffic is unencrypted. Players in the same region see equipment changes. The server resolves online combat. Online sessions never load or upload the offline inventory file.
+The standard `./backend_v2/run.sh --online` command selects the private IPv4 address of the default route on Linux. Enter the printed address in the Server field on both computers. For loopback only use `./backend_v2/run.sh --online --bind 127.0.0.1`. A port alone keeps test servers on loopback, for example `./backend_v2/run.sh --online 9090` and `./run_game.sh --server=ws://127.0.0.1:9090`. Local WebSocket traffic is unencrypted. Players in the same region see equipment changes. The server resolves online combat. Online sessions never load or upload the offline inventory file.
 
 ### LAN playtests
 
 To override automatic selection, use the private IPv4 address assigned to its Wi-Fi or Ethernet interface. Replace the example address with the actual address from `hostname -I`.
 
 ```sh
-./server/run.sh --online --bind 192.168.1.42
+./backend_v2/run.sh --online --bind 192.168.1.42
 ```
 
 Wait for the WebSocket startup message. On both computers run `./run_game.sh --online`, type `192.168.1.42` into **Server**, then sign in or create a test account. The host also uses that LAN address because the listener binds only to the selected interface. **Connect** checks the address without submitting credentials. Sign out to change servers. The address stays selected while the game is open.
 
-For a custom port use `./server/run.sh --online 9090 --bind 192.168.1.42` and enter `192.168.1.42:9090`. The client also accepts `./run_game.sh --server=192.168.1.42:9090`. Allow inbound TCP on the chosen port from the trusted LAN if required. LAN traffic including login credentials is unencrypted. Use disposable test passwords. Public endpoints require `wss://` with TLS termination.
+For a custom port use `./backend_v2/run.sh --online 9090 --bind 192.168.1.42` and enter `192.168.1.42:9090`. The client also accepts `./run_game.sh --server=192.168.1.42:9090`. Allow inbound TCP on the chosen port from the trusted LAN if required. LAN traffic including login credentials is unencrypted. Use disposable test passwords. Public endpoints require `wss://` with TLS termination.
 
 ### Persistence
 
@@ -78,7 +80,7 @@ A sale reserves the selected item quantity. A bid reserves the full limit price 
 
 Each trade updates all participating character inventories, `auction_orders` and `auction_fills` in one SQLite transaction. Offline characters see settlement on their next login. Online owners receive updated inventories immediately. The server sends the initial book and subsequent changes using AUCTION_LISTINGS (0x820F), in batches of at most 128 rows. A zero remaining count removes a listing. Each viewer gets a personal ownership flag without other players' character or item-instance IDs.
 
-To test two real clients, start a dedicated server with an empty database using `JAVA_TOOL_OPTIONS=-Dmmo.data=build/auction-test ./server/run.sh --online`. Run these commands in separate terminals at about the same time from the project root.
+To test two real clients, start a dedicated server with an empty database using `./backend_v2/run.sh --online --db build/auction-test.sqlite`. Run these commands in separate terminals at about the same time from the project root.
 
 ```sh
 godot --headless --path . --script tests/test_shared_auction.gd -- --online --seller
@@ -143,7 +145,7 @@ The legacy WebSocket transport, registry, binary packet codec and checksum are r
 
 Every five ticks the server sends ENTER_WORLD_SNAPSHOT with the last processed request sequence in the header. Payload fields are tick (i64), recipient ID (i32), last request rejected (u8), count (u16), then one record per same-region character containing ID, X, height and Z (four i32 values) and moving (u8). Full snapshots also convey departures. Godot interpolates both local and remote actors with an approximately 80 ms buffer and holds the last sample during stalls.
 
-Run `./server/test.sh` for Java tests using disposable SQLite storage. Run `godot --headless --path . --script tests/test_account_window.gd` for an offline UI and packet check. The live integration tests below register new test accounts. Start a dedicated server from the project root using `JAVA_TOOL_OPTIONS=-Dmmo.data=build/login-test ./server/run.sh --online` to isolate those accounts.
+Run `./server/test.sh` for Java tests using disposable SQLite storage. Run `godot --headless --path . --script tests/test_account_window.gd` for an offline UI and packet check. The live integration tests below register new test accounts. Start a dedicated server from the project root using `./backend_v2/run.sh --online --db build/login-test.sqlite` to isolate those accounts.
 
 ```sh
 godot --headless --path . --script tests/test_online_inventory.gd -- --online
@@ -163,7 +165,7 @@ Start a dedicated loopback server from the project root with a disposable databa
 
 ```sh
 test_data=$(mktemp -d)
-JAVA_TOOL_OPTIONS="-Dmmo.data=$test_data -Dmmo.quests=../tests/fixtures/greenmarch_quests.json -Dmmo.dashboard.port=19312" ./server/run.sh --online 19311
+./backend_v2/run.sh --online --db "$test_data/mmo3d.sqlite" --quests tests/fixtures/greenmarch_quests.json --dashboard-port 19312 19311
 ```
 
 Once the server is ready, run both clients together from another terminal at the project root. Keep the server exclusive to these two clients.
@@ -180,8 +182,8 @@ Both clients should print `GREENMARCH_OK` after visiting six NPCs. The quest pla
 ## Offline commands from the MMO3D2 root
 
 ```sh
-./server/run.sh --demo
-./server/run.sh
+./server/run-java.sh --demo
+./server/run-java.sh
 ./server/test.sh
 ./server/test.sh --replay
 ```
@@ -190,7 +192,7 @@ All server modes require an imported Godot project. Use the same Godot 4.7.2 exe
 
 ## Movement
 
-The demo walks a player to Eye Flower in Living Wetlands and exits on arrival. For interactive use, run `./server/run.sh` and enter these commands one at a time. Wait between status checks to watch the position change.
+The demo walks a player to Eye Flower in Living Wetlands and exits on arrival. For interactive use, run `./server/run-java.sh` and enter these commands one at a time. Wait between status checks to watch the position change.
 
 ```text
 spawn 1 wetlands
@@ -243,7 +245,7 @@ Run these commands from the 3D project root. The Java suite runs two-player T3 a
 cd server
 . ./deps.sh
 fixtures=$(java -cp "$CP" com.example.mmo.application.BossTest --fixtures) || exit 1
-JAVA_TOOL_OPTIONS="-Dmmo.data=$fixtures" ./run.sh --online 18246
+JAVA_TOOL_OPTIONS="-Dmmo.data=$fixtures" ./run-java.sh --online 18246
 ```
 
 In a second terminal at the project root, run one headless Godot scene with two independent WebSocket sessions per encounter.

@@ -1,5 +1,15 @@
 # Running MMO3D
 
+## Online backend
+
+Normal online play uses the Rust backend by default. Start it from the project root before launching online clients:
+
+```bash
+./backend_v2/run.sh --online --bind 127.0.0.1
+```
+
+The Java server under `server/` is kept as the reference implementation. Launch it explicitly with `./server/run-java.sh` for parity checks. `./server/run.sh` delegates to the Rust backend. The fixture harnesses under `server/test_*.sh` still start the Java reference for parity checks.
+
 ## The game
 
 ```bash

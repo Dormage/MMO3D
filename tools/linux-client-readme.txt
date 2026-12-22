@@ -11,7 +11,7 @@ Run "Play Offline.sh" or:
 Online LAN playtest
 -------------------
 1. On the host machine, from the MMO3D2 project root:
-     ./server/run.sh --online --bind <host-LAN-IP>
+     ./backend_v2/run.sh --online --bind <host-LAN-IP>
    The server listens on port 8088 by default. Allow TCP 8088 through the host firewall.
 2. On each Linux PC, run:
      ./Play\ Online.sh <host-LAN-IP>

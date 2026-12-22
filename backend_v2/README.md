@@ -1,8 +1,9 @@
 # backend_v2
 
-Rust replacement for the Java server. The Godot client stays unchanged: the
-wire protocol, SQLite schema, content files, and dashboard UI are the same.
-The Java server under `server/` remains the reference while parity is checked.
+Rust event backend for MMO3D. This is the default server for the Godot client.
+The wire protocol, SQLite schema, content files, and dashboard UI match the
+Java implementation. The Java server under `server/` remains the reference
+implementation and launches explicitly through `server/run-java.sh`.
 
 ## Run
 
@@ -10,8 +11,14 @@ From the repository root:
 
 ```sh
 backend_v2/run.sh 8088
+backend_v2/run.sh --online
 backend_v2/run.sh --online --bind 127.0.0.1
 ```
+
+`--online` with no other arguments selects the private IPv4 address of the
+default route on Linux and binds port 8088, matching the Java launcher. Pass
+`--bind 127.0.0.1` for a loopback-only server. `server/run.sh` is an alias for
+`backend_v2/run.sh`.
 
 Options:
 
@@ -24,41 +31,33 @@ Options:
 - `--quests PATH`, default `<root>/data/quests.json`.
 - `--dashboard-port N`, default `9090`. The dashboard tries ten more ports if
   the first is busy.
-- `--online` is accepted and ignored.
+- `--online` is accepted. With no other arguments, `run.sh` selects the LAN
+  address and binds port 8088.
 
 `run.sh` builds a release binary with `cargo run`. The dashboard is at
 `http://localhost:<dashboard-port>/admin`.
 
 ## Current state
 
-This is the architecture scaffold. Ported and tested:
+The Rust backend is the default server. Ported and covered by tests:
 
 - Protocol framing, the 100-value message type table, and the binary reader
-  and writer. Golden frames captured from Java are in the codec tests.
+  and writer.
 - Event queue ordering, the engine drain loop, panic and error isolation, and
   the event metrics service.
-- Simulation thread tick loop with the Java timing rules: 10 ms tick, first
-  tick immediately, up to five catch-up ticks, then reschedule from now.
-- WebSocket accept loop with per-connection tasks, frame decoding, and an
-  outbound registry.
-- Dashboard static file serving from `server/src/main/resources/admin` and
-  the `/api/status` and `/api/metrics` routes.
-- SQLite schema creation in the Java DDL order, legacy quest and auction
-  migration, and opening the configured database at startup. Java and Rust
-  servers can open each other's database files.
+- Simulation thread tick loop with the Java timing rules.
+- WebSocket sessions, movement, region transfer, and the shared message
+  handlers.
+- SQLite storage, migrations, accounts, inventory, auction, market, quests,
+  social, chat, gathering, population, arena, raid, and combat.
+- Dashboard routes and static files from `server/src/main/resources/admin`.
 - Password hashing in the Java PBKDF2 format, checked against Java vectors.
-- Account, character, inventory reads, travel and saves, quests, arena
-  ratings, chat history, action logs, and dashboard character summaries.
 
-Not ported yet:
-
-- Inventory writes that update crafted item history and the market, plus the
-  market, auction, and trade tables. `PlayerStore` read methods and account
-  methods are in place; the write paths come with those modules.
-- Inbound packets close the connection with a log line. Message handlers,
-  sessions, world state, and the remaining dashboard routes come next.
-- The `/api/status` counters show zero until the 20-tick dashboard stage is
-  ported.
+The full Java versus Rust scenario replay and the Godot online test suite
+against this server have not run yet. The combat port is still being audited
+against `server/src/main/java/com/example/mmo/application/Battle.java`.
+The Java test harnesses under `server/test_*.sh` use Java fixtures for parity
+checks. They are not part of the client default path.
 
 ## Event rules
 
