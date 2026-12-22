@@ -62,6 +62,13 @@ pub(super) fn handle(
                     .location(id)
                     .map(crate::storage::store::Location::from);
                 crate::game::services::battle::leave_battle(sim, &origin, id);
+                // Java calls leaveBattle before it updates the session's region
+                // and sends the zone packet.
+                let mut queued = crate::events::handlers::dispatch_immediate(
+                    sim,
+                    Event::Combat(CombatEvent::LeaveBattleRequested { actor: id }),
+                    |_| false,
+                );
                 let region = sim
                     .world
                     .snapshot(id)
@@ -82,11 +89,6 @@ pub(super) fn handle(
                     eprintln!("[session] zone for character {id}: {error:#}");
                     sim.disconnect(conn);
                 }
-                let mut queued = crate::events::handlers::dispatch_immediate(
-                    sim,
-                    Event::Combat(CombatEvent::LeaveBattleRequested { actor: id }),
-                    |_| false,
-                );
                 queued.extend(crate::events::handlers::dispatch_immediate(
                     sim,
                     Event::Combat(CombatEvent::ActorMoved { actor: id }),
