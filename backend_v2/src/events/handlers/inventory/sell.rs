@@ -30,7 +30,13 @@ pub(super) fn handle(
     };
     let result = prepared
         .bag
-        .trade(&command, near_station, at_market, "", &sim.catalogs.items)
+        .trade(
+            &command,
+            near_station,
+            at_market,
+            || Ok(String::new()),
+            &sim.catalogs.items,
+        )
         .map(|outcome| {
             OpOutcome::committed()
                 .sale(outcome.sale)

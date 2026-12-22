@@ -163,10 +163,10 @@ fn load_bag(tx: &Tx<'_>, owner: i64) -> Result<Bag> {
 }
 
 fn save_bag(tx: &Tx<'_>, owner: i64, revision: i64, data: &str) -> Result<()> {
-    match tx.save(owner, revision, data) {
-        Ok(()) => Ok(()),
-        Err(error) if error.downcast_ref::<rusqlite::Error>().is_some() => Err(error),
-        Err(error) => Err(invalid(error.to_string())),
+    if tx.save(owner, revision, data)? {
+        Ok(())
+    } else {
+        Err(invalid("Inventory changed. Try again."))
     }
 }
 

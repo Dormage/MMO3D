@@ -777,6 +777,117 @@ mod tests {
     }
 
     #[test]
+    fn unknown_inventory_action_reports_combat_before_the_operation_error() {
+        let (mut sim, mut a_rx, _) = auction_fixture();
+        let rev = inventory_of(&sim, 1).revision();
+        send(
+            &mut sim,
+            InventoryEvent::UnknownAction {
+                request: InventoryRequest {
+                    combat: 2,
+                    ..auction_request(AUCTION_A, 1, 16, rev)
+                },
+                action: "bogus".to_string(),
+            },
+        );
+        let packets = outbound(&mut a_rx);
+        assert_eq!(packets[0].message_type, MessageType::InventoryUpdate);
+        let snapshot: serde_json::Value = serde_json::from_slice(&packets[0].payload).unwrap();
+        assert_eq!(
+            snapshot["message"],
+            "Finish active combat before using equipment or services."
+        );
+    }
+
+    #[test]
+    fn craft_checks_the_station_before_the_offer() {
+        let (mut sim, mut a_rx, _) = auction_fixture();
+        assert!(!sim.world.near_service(1, 102));
+        let rev = inventory_of(&sim, 1).revision();
+        send(
+            &mut sim,
+            InventoryEvent::Craft {
+                request: auction_request(AUCTION_A, 1, 17, rev),
+                station: 102,
+                offer: "missing_offer".to_string(),
+                dest: String::new(),
+            },
+        );
+        let packets = outbound(&mut a_rx);
+        assert_eq!(packets[0].message_type, MessageType::InventoryUpdate);
+        let snapshot: serde_json::Value = serde_json::from_slice(&packets[0].payload).unwrap();
+        assert_eq!(snapshot["message"], "Visit the correct station.");
+    }
+
+    #[test]
+    fn auction_save_failure_reports_a_storage_error_and_rolls_back() {
+        let (mut sim, mut a_rx, mut b_rx) = auction_fixture();
+        let items = sim.catalogs.items.clone();
+        let (mut inventory, mut next) = inventory_service::copy(&mut sim, 1).unwrap();
+        let mut item = next.mint("arming_sword", 1, 1, &items).unwrap();
+        let uuid = crate::ids::uuid_v4();
+        item.instance_id = Some(uuid.clone());
+        item.crafted_by = Some("tester".to_string());
+        let slot = crate::game::models::inventory::free(&next.slots, 28).unwrap();
+        next.slots.insert(slot.clone(), item.clone());
+        inventory_service::commit(&mut sim, &mut inventory, next, "craft", None).unwrap();
+        let a_rev = inventory_of(&sim, 1).revision();
+        send(
+            &mut sim,
+            InventoryEvent::AuctionCreate {
+                request: auction_request(AUCTION_A, 1, 18, a_rev),
+                src: slot,
+                uid: item.uid,
+                key: "arming_sword".to_string(),
+                tier: 1,
+                sell: Some(true),
+                count: 1,
+                price: 10,
+            },
+        );
+        let _ = outbound(&mut a_rx);
+        let _ = outbound(&mut b_rx);
+        let order_id = AuctionRepository::new(sim.store.clone())
+            .open_orders()
+            .unwrap()[0]
+            .id;
+
+        let (mut inventory, mut next) = inventory_service::copy(&mut sim, 2).unwrap();
+        next.gold = 100;
+        inventory_service::commit(&mut sim, &mut inventory, next, "test", None).unwrap();
+        {
+            let connection = sim.store.connect().unwrap();
+            connection
+                .execute(
+                    "UPDATE item_instances SET item_key='katana' WHERE id=?1",
+                    [&uuid],
+                )
+                .unwrap();
+        }
+        let b_rev = inventory_of(&sim, 2).revision();
+        send(
+            &mut sim,
+            InventoryEvent::AuctionFill {
+                request: auction_request(AUCTION_B, 2, 19, b_rev),
+                id: order_id,
+                count: 1,
+            },
+        );
+        let packets = outbound(&mut b_rx);
+        assert_eq!(packets[0].message_type, MessageType::InventoryUpdate);
+        let snapshot: serde_json::Value = serde_json::from_slice(&packets[0].payload).unwrap();
+        assert_eq!(snapshot["message"], "Inventory save failed.");
+        assert_eq!(inventory_of(&sim, 2).bag.gold, 100);
+        assert_eq!(sim.sessions[&AUCTION_B].bag_rev, b_rev);
+        let open = AuctionRepository::new(sim.store.clone())
+            .open_orders()
+            .unwrap();
+        assert_eq!(open.len(), 1);
+        assert_eq!(open[0].count, 1);
+        let _ = outbound(&mut a_rx);
+    }
+
+    #[test]
     fn unknown_auction_command_reports_the_auction_error() {
         let (mut sim, mut a_rx, _) = auction_fixture();
         let rev = inventory_of(&sim, 1).revision();

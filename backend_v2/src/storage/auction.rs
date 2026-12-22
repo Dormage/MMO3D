@@ -264,11 +264,9 @@ impl Tx<'_> {
             .ok_or_else(|| anyhow::anyhow!("Missing auction owner"))
     }
 
-    pub fn save(&self, owner: i64, revision: i64, data: &str) -> anyhow::Result<()> {
-        if !save_inventory_tx(self.connection, owner, revision, data, "auction_settlement")? {
-            bail!("Inventory changed. Try again.");
-        }
-        Ok(())
+    /// Return false when the revision moved; SQL and history failures stay errors.
+    pub fn save(&self, owner: i64, revision: i64, data: &str) -> anyhow::Result<bool> {
+        save_inventory_tx(self.connection, owner, revision, data, "auction_settlement")
     }
 }
 
@@ -472,13 +470,8 @@ mod tests {
             .unwrap();
         repository
             .transaction(|tx| {
-                tx.save(seller, revision, r#"{"gold":1,"slots":{}}"#)?;
-                assert_eq!(
-                    tx.save(seller, revision, r#"{"gold":2,"slots":{}}"#)
-                        .unwrap_err()
-                        .to_string(),
-                    "Inventory changed. Try again."
-                );
+                assert!(tx.save(seller, revision, r#"{"gold":1,"slots":{}}"#)?);
+                assert!(!tx.save(seller, revision, r#"{"gold":2,"slots":{}}"#)?);
                 Ok(())
             })
             .unwrap();

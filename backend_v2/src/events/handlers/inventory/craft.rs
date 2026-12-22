@@ -18,26 +18,12 @@ pub(super) fn handle(
     };
     let near_station = sim.world.near_service(request.id, station);
     let at_market = common::at_market(sim, request.id);
-    let product = sim
-        .catalogs
-        .items
-        .offers(OfferGroup::Recipes)
-        .get(&offer)
-        .map(|offer| (offer.key.clone(), offer.tier));
-    let username = sim.store.username(request.id).map_err(|error| {
-        eprintln!(
-            "[inventory] username for character {}: {error:#}",
-            request.id
-        );
-        "Inventory save failed.".to_string()
-    });
+    let store = sim.store.clone();
     let result = (|| {
-        let product = product.ok_or_else(|| "Unknown offer.".to_string())?;
-        let username = username?;
         let command = Command {
             action: Some("craft".to_string()),
             station,
-            offer: Some(offer),
+            offer: Some(offer.clone()),
             dest,
             ..Command::default()
         };
@@ -45,17 +31,28 @@ pub(super) fn handle(
             &command,
             near_station,
             at_market,
-            &username,
+            || {
+                store.username(request.id).map_err(|error| {
+                    eprintln!(
+                        "[inventory] username for character {}: {error:#}",
+                        request.id
+                    );
+                    "Inventory save failed.".to_string()
+                })
+            },
             &sim.catalogs.items,
         )?;
-        Ok(OpOutcome::committed()
+        let mut outcome = OpOutcome::committed()
             .sale(outcome.sale)
-            .audit_opt(outcome.audit_reason)
-            .event(InventoryEvent::Crafted {
+            .audit_opt(outcome.audit_reason);
+        if let Some(product) = sim.catalogs.items.offers(OfferGroup::Recipes).get(&offer) {
+            outcome = outcome.event(InventoryEvent::Crafted {
                 id: request.id,
-                key: product.0,
-                tier: product.1,
-            }))
+                key: product.key.clone(),
+                tier: product.tier,
+            });
+        }
+        Ok(outcome)
     })();
     common::finish(sim, prepared, result)
 }

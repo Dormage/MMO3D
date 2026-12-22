@@ -402,14 +402,17 @@ impl Bag {
         Ok(())
     }
 
-    pub fn trade(
+    pub fn trade<F>(
         &mut self,
         command: &Command,
         near_station: bool,
         at_market: bool,
-        username: &str,
+        username: F,
         items: &ItemCatalog,
-    ) -> Result<TradeOutcome, String> {
+    ) -> Result<TradeOutcome, String>
+    where
+        F: FnOnce() -> Result<String, String>,
+    {
         let action = command.action.as_deref().unwrap_or("");
         let smith = command.station == 107;
         let bench = action == "craft" || action == "refine";
@@ -438,9 +441,8 @@ impl Bag {
                 "Jernej needs this extractor.",
             )?;
             require(numbered(&command.src, BAG), "Choose a bag slot.")?;
-            let slot = items.slot_for_key(&item.key)?;
             require(
-                !dealer || !slot.is_empty(),
+                !dealer || !items.slot_for_key(&item.key)?.is_empty(),
                 "The Black Market only buys gear.",
             )?;
             if dealer && item.instance_id.is_some() {
@@ -513,7 +515,7 @@ impl Bag {
                 "Crafted gear must be unique.",
             )?;
             product.instance_id = Some(crate::ids::uuid_v4());
-            product.crafted_by = Some(username.to_string());
+            product.crafted_by = Some(username()?);
         }
         if smith && !command.dest.is_empty() {
             let old = self.slots.get(&command.dest).cloned();
@@ -1023,6 +1025,37 @@ mod tests {
         assert_eq!(bag.slots.len(), 2);
         assert_eq!(bag.slots["0"].count, 99);
         assert_eq!(bag.slots["1"].count, 21);
+    }
+
+    #[test]
+    fn trader_sale_skips_market_slot_validation() {
+        let items = catalog();
+        let mut bag = Bag::default();
+        bag.slots.insert(
+            "0".to_string(),
+            BagItem {
+                uid: 7,
+                key: "mystery_item".to_string(),
+                tier: 2,
+                count: 1,
+                definition: 0,
+                instance_id: None,
+                crafted_by: None,
+            },
+        );
+        let command = Command {
+            action: Some("sell".to_string()),
+            station: 101,
+            src: "0".to_string(),
+            uid: 7,
+            ..Command::default()
+        };
+        let outcome = bag
+            .trade(&command, true, false, || Ok(String::new()), &items)
+            .unwrap();
+        assert_eq!(outcome.audit_reason, Some("trader_sale"));
+        assert_eq!(bag.gold, 10);
+        assert!(bag.slots.is_empty());
     }
 
     #[test]

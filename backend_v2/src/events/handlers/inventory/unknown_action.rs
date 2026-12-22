@@ -9,5 +9,12 @@ pub(super) fn handle(
     request: InventoryRequest,
     _action: String,
 ) -> Result<Vec<Event>> {
+    if request.combat == 2 {
+        return common::reject(
+            sim,
+            request,
+            "Finish active combat before using equipment or services.",
+        );
+    }
     common::reject(sim, request, "Unknown inventory operation.")
 }
