@@ -159,14 +159,19 @@ pub(super) fn windup_cleared(
     else {
         return Ok(Vec::new());
     };
+    if species == raid::BOSS {
+        return Ok(Vec::new());
+    }
+    if winding && let Some(actor) = sim.combat.actor_mut(target) {
+        // Java sets `m.impact = 0`: the pending hit is dropped without a
+        // hero-style interrupt, message, or cooldown penalty.
+        actor.action = None;
+        actor.suspended_action = None;
+    }
     if DragonRaid::handles(&species) {
-        if species != raid::BOSS {
-            sim.combat.raid.clear_impact(target);
-            if winding {
-                presentation::push(sim, Some(source), "broken", source, target, &key, 0);
-            }
-        }
-    } else if winding {
+        sim.combat.raid.clear_impact(target);
+    }
+    if winding {
         presentation::push(sim, Some(source), "broken", source, target, &key, 0);
     }
     Ok(Vec::new())

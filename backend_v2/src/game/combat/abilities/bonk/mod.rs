@@ -38,7 +38,7 @@ impl AttackBehavior for Hooks {
         }
         if winding {
             events.push(ctx.apply_effect("silenced", tier));
-            if target.species() != Some("black_dragon")
+            if target.is_hero()
                 && let Some(action) = actions::cast_action(target)
             {
                 events.push(Event::Combat(CombatEvent::ActionInterrupted {

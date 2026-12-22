@@ -1016,6 +1016,72 @@ fn monster_stun_cancels_the_pending_impact_on_the_next_turn() {
 }
 
 #[test]
+fn clearing_a_monster_windup_drops_the_action_without_interrupt_events() {
+    let mut sim = sim();
+    sim.combat
+        .insert_actor(Combatant::new_hero(1, "Hero", Some(Point::new(0, 0, 0))));
+    spawn_monster(&mut sim, 50, "bee", Point::new(1000, 0, 0));
+    let (_action, _engine) = start_monster_action(&mut sim, 50, 0, "needle_dive_t1");
+    sim.combat.actor_mut(50).unwrap().region = Some("town".to_string());
+    assert!(sim.combat.actor(50).unwrap().action.is_some());
+    sim.frame_events.clear();
+
+    let _ = run(
+        &mut sim,
+        Event::Combat(CombatEvent::MonsterWindupCleared {
+            source: 1,
+            target: 50,
+            key: "bonk_t1".to_string(),
+            winding: true,
+        }),
+    );
+
+    assert!(sim.combat.actor(50).unwrap().action.is_none());
+    let events = sim.frame_events.get("town").cloned().unwrap_or_default();
+    assert!(events.iter().any(|event| event[0] == "broken"));
+    assert!(!events.iter().any(|event| event[0] == "interrupted"));
+    assert!(!events.iter().any(|event| event[0] == "cancel"));
+}
+
+#[test]
+fn clearing_a_boss_windup_keeps_the_dragon_action() {
+    let mut sim = raid_sim();
+    sim.combat
+        .insert_actor(Combatant::new_hero(1, "Hero", Some(Point::new(0, 0, 0))));
+    raid_monster(&mut sim, 50, "black_dragon", Point::new(1000, 0, 0));
+    let action = ActionState::new(
+        1,
+        50,
+        ActionSource::Monster,
+        1,
+        "needle_dive_t1".to_string(),
+        1,
+        Some(1),
+        0,
+        sim.tick,
+        0,
+        sim.tick,
+        sim.tick + 50,
+    );
+    sim.combat.actor_mut(50).unwrap().action = Some(action);
+    sim.combat.actor_mut(50).unwrap().region = Some("dragon_lair".to_string());
+    sim.frame_events.clear();
+
+    let _ = run(
+        &mut sim,
+        Event::Combat(CombatEvent::MonsterWindupCleared {
+            source: 1,
+            target: 50,
+            key: "bonk_t1".to_string(),
+            winding: true,
+        }),
+    );
+
+    assert!(sim.combat.actor(50).unwrap().action.is_some());
+    assert!(sim.frame_events.is_empty());
+}
+
+#[test]
 fn dead_monster_does_not_resolve_its_pending_action() {
     let mut sim = sim();
     sim.combat

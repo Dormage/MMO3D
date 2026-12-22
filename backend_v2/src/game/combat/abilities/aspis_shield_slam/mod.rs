@@ -20,7 +20,7 @@ impl AttackBehavior for Hooks {
         let mut events = Vec::new();
         if let Some(target) = ctx.target() {
             let winding = crate::game::combat::raid::monster_winding(ctx.world, target.id, ctx.now);
-            if target.species() != Some("black_dragon")
+            if target.is_hero()
                 && let Some(action) = actions::cast_action(target)
             {
                 events.push(Event::Combat(CombatEvent::ActionInterrupted {

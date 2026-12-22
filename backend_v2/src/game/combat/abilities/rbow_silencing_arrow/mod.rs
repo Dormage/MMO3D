@@ -34,7 +34,7 @@ impl AttackBehavior for Hooks {
         let duration = (20 + 50 * count) as u64;
         let winding = crate::game::combat::raid::monster_winding(ctx.world, target.id, ctx.now);
         events.push(ctx.apply_effect_with_duration_to(target.id, "silenced", tier, 1, duration));
-        if target.species() != Some("black_dragon")
+        if target.is_hero()
             && let Some(action) = actions::cast_action(target)
         {
             events.push(Event::Combat(CombatEvent::ActionInterrupted {
