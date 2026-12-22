@@ -1,13 +1,13 @@
 use anyhow::Result;
 
 use crate::events::event::{Event, Phase};
-use crate::events::{CombatEvent, DuelOutcome, MovementEvent};
+use crate::events::{CombatEvent, MovementEvent};
 use crate::game::combat::core::actions;
 use crate::game::combat::state::action::ActionSource;
 use crate::game::models::movement::MovementOwner;
 use crate::sim::state::Sim;
 
-use super::{cancel_requested, common, duel_end};
+use super::{cancel_requested, common};
 
 const UPDATE: u64 = 5;
 const REGEN_PERIOD: u64 = 100;
@@ -48,23 +48,7 @@ pub(super) fn handle(sim: &mut Sim, id: i64) -> Result<Vec<Event>> {
     let catalog = sim.catalogs.combat.clone();
     let mut events = Vec::new();
 
-    let duel_snapshot = sim.world.snapshot(id);
-    let duel_outcome = sim.combat.actor(id).and_then(|actor| {
-        actor.opponent?;
-        if let Some(start) = actor.duel_start {
-            let point = duel_snapshot
-                .as_ref()
-                .map(|value| value.position)
-                .or(actor.point)?;
-            (crate::game::combat::core::geometry::distance(start, point) > 30.0)
-                .then_some(DuelOutcome::Ended)
-        } else {
-            (now >= actor.expires).then_some(DuelOutcome::InvitationExpired)
-        }
-    });
-    if let Some(outcome) = duel_outcome {
-        events.extend(duel_end::end(sim, id, outcome));
-    }
+    events.extend(common::resolve_duel(sim, id));
     // Java's duel countdown pauses the whole hero turn before effects,
     // movement control, gathering, action, and basic attack handling.
     if sim

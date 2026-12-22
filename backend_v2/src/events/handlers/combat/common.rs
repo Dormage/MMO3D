@@ -1,5 +1,7 @@
 //! Gate and battle-clock helpers shared by combat handlers.
 
+use crate::events::DuelOutcome;
+use crate::events::event::Event;
 use crate::ids::ConnId;
 use crate::sim::state::Sim;
 
@@ -34,6 +36,33 @@ pub(super) fn sleeping_lair_raid(
             .species()
             .is_some_and(crate::game::combat::raid::DragonRaid::handles)
         && !sim.monsters.awakened("dragon_lair")
+}
+
+/// Java `Battle.turn(Hero)` checks duel distance and invitation expiry before
+/// it runs the hero's effects. Effect handlers call this first so a duel that
+/// ends at a battle step clears effects before their tick events run.
+pub(super) fn resolve_duel(sim: &mut Sim, id: i64) -> Vec<Event> {
+    let now = sim.tick;
+    let snapshot = sim.world.snapshot(id);
+    let outcome = sim.combat.actor(id).and_then(|actor| {
+        if !actor.is_hero() {
+            return None;
+        }
+        actor.opponent?;
+        if let Some(start) = actor.duel_start {
+            let point = snapshot
+                .as_ref()
+                .map(|value| value.position)
+                .or(actor.point)?;
+            (crate::game::combat::core::geometry::distance(start, point) > 30.0)
+                .then_some(DuelOutcome::Ended)
+        } else {
+            (now >= actor.expires).then_some(DuelOutcome::InvitationExpired)
+        }
+    });
+    outcome
+        .map(|outcome| super::duel_end::end(sim, id, outcome))
+        .unwrap_or_default()
 }
 
 /// Next five-tick battle step after the current tick.

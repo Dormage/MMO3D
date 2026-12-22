@@ -2552,6 +2552,39 @@ fn duel_ends_when_an_active_player_walks_away() {
 }
 
 #[test]
+fn active_duel_ends_before_a_due_effect_ticks() {
+    let mut sim = duel_pair();
+    run(
+        &mut sim,
+        Event::Combat(CombatEvent::DuelRequested {
+            conn: ConnId(1),
+            sequence: 1,
+            target: 2,
+        }),
+    );
+    run(
+        &mut sim,
+        Event::Combat(CombatEvent::DuelResponded {
+            conn: ConnId(2),
+            sequence: 2,
+            target: 1,
+            accept: true,
+        }),
+    );
+    sim.combat.actor_mut(1).unwrap().duel_ready = 0;
+    let burn = apply_effect(&mut sim, 2, 1, "burn", 1, 1);
+    sim.combat.actor_mut(1).unwrap().point = Some(Point::new(100_000, 0, 0));
+
+    tick(&mut sim, 1, burn, 100);
+
+    let hero = sim.combat.actor(1).unwrap();
+    assert_eq!(hero.hp, 500);
+    assert!(hero.effects.entries().is_empty());
+    assert_eq!(hero.opponent, None);
+    assert_eq!(sim.combat.actor(2).unwrap().opponent, None);
+}
+
+#[test]
 fn cancel_clears_active_and_suspended_actions() {
     let mut sim = sim();
     sim.combat

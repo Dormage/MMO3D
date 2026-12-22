@@ -53,12 +53,13 @@ pub(super) fn handle(sim: &mut Sim, target: i64, instance: u64) -> Result<Vec<Ev
             }),
         )]);
     }
+    let mut events = super::common::resolve_duel(sim, target);
     if sim
         .combat
         .actor(target)
         .is_some_and(|actor| actor.is_hero() && sim.tick < actor.duel_ready)
     {
-        return Ok(vec![crate::events::scheduled_turn(
+        events.push(crate::events::scheduled_turn(
             sim,
             target,
             super::common::next_battle_step(sim),
@@ -68,7 +69,8 @@ pub(super) fn handle(sim: &mut Sim, target: i64, instance: u64) -> Result<Vec<Ev
                 instance,
                 monster: false,
             }),
-        )]);
+        ));
+        return Ok(events);
     }
     let due = sim
         .combat
@@ -81,10 +83,16 @@ pub(super) fn handle(sim: &mut Sim, target: i64, instance: u64) -> Result<Vec<Ev
                 && (effect.expires_tick == 0 || effect.next_tick <= effect.expires_tick)
         });
     if !due {
-        return Ok(Vec::new());
+        return Ok(events);
     }
     let catalog = sim.catalogs.combat.clone();
-    let mut events = effects::tick(&mut sim.combat, &catalog, sim.tick, target, instance);
+    events.extend(effects::tick(
+        &mut sim.combat,
+        &catalog,
+        sim.tick,
+        target,
+        instance,
+    ));
     let next = sim
         .combat
         .actor(target)
