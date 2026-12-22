@@ -1,6 +1,6 @@
 //! Action and damage request data.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 use super::effect::EffectId;
 
@@ -41,6 +41,8 @@ pub struct ActionState {
     pub hits: i32,
     /// Health fraction per target before the first hit of this action.
     pub fractions: BTreeMap<i64, f64>,
+    /// Targets whose after-hit hook was skipped at resolve time.
+    pub skip_after_hit: BTreeSet<i64>,
 }
 
 impl ActionState {
@@ -78,6 +80,7 @@ impl ActionState {
             area: false,
             hits: 0,
             fractions: BTreeMap::new(),
+            skip_after_hit: BTreeSet::new(),
         }
     }
 }
@@ -148,6 +151,9 @@ pub struct DamageSpec {
     pub hp_floor: Option<i32>,
     /// Discard the whole request instead of clamping it to `hp_floor`.
     pub discard_at_floor: bool,
+    /// Captured before damage so shields removed by the first hit do not
+    /// change the after-hit decision.
+    pub skip_after_hit: bool,
     pub tags: Vec<String>,
 }
 
@@ -174,6 +180,7 @@ impl DamageSpec {
             leech_percent: 0,
             hp_floor: None,
             discard_at_floor: false,
+            skip_after_hit: false,
             tags: Vec::new(),
         }
     }
@@ -294,6 +301,7 @@ pub struct HitReport {
     pub hp_after: i32,
     /// Target health fraction before the first hit of the action.
     pub fraction_before_first: f64,
+    pub skip_after_hit: bool,
 }
 
 /// Which ability hook a per-tier event is running.

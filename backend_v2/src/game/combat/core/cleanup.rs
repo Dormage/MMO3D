@@ -38,6 +38,37 @@ pub fn cancel(sim: &mut Sim, actor: i64) -> Vec<Event> {
     events
 }
 
+/// Java `Battle.cancel` while an action is already resolving: clear the target,
+/// inspection, pending skill, gathering work, and any held windup. The current
+/// resolved action stays on the actor so its AfterUse still consumes disrupt.
+pub fn cancel_selection(sim: &mut Sim, actor: i64) -> Vec<Event> {
+    if sim.combat.actor(actor).is_none() {
+        return Vec::new();
+    }
+    let owner = sim.world.snapshot(actor).map(|snapshot| snapshot.owner);
+    let cancel_key = sim
+        .combat
+        .actor(actor)
+        .and_then(actions::cast_action)
+        .map(|action| action.ability_key.clone());
+    if let Some(key) = cancel_key {
+        presentation::push(sim, Some(actor), "cancel", actor, 0, &key, 0);
+    }
+    gathering::release_work(sim, actor);
+    if let Some(actor_ref) = sim.combat.actor_mut(actor) {
+        actor_ref.suspended_action = None;
+        actor_ref.pending_skill = None;
+        actor_ref.inspected = None;
+        if actor_ref.target.take().is_some() {
+            actor_ref.target_generation = actor_ref.target_generation.saturating_add(1);
+        }
+    }
+    if owner == Some(MovementOwner::CombatChase) {
+        sim.world.stop(actor, sim.tick as i64);
+    }
+    Vec::new()
+}
+
 /// Java `Battle.endDuel`: end the duel for both sides, clear their combat
 /// effects, and restore the duel fields. A defeat also heals both sides and
 /// resets their cooldowns, matching the legacy duel victory rule.

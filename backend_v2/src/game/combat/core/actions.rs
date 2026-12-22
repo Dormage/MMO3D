@@ -512,6 +512,7 @@ pub fn handle_phase(sim: &mut Sim, action: AbilityAction, key: &str) -> Result<V
         tier: state.tier,
         slot: state.slot,
         now: sim.tick,
+        incoming: None,
     };
 
     match phase {
@@ -566,11 +567,27 @@ pub fn handle_phase(sim: &mut Sim, action: AbilityAction, key: &str) -> Result<V
             Ok(events)
         }
         AbilityPhase::Resolve => Ok(plugin.resolve(&ctx)),
-        AbilityPhase::AfterHit(report) => Ok(plugin.after_hit(&ctx, &report)),
-        AbilityPhase::OnKill(report) => Ok(plugin.on_kill(&ctx, &report)),
+        AbilityPhase::AfterHit(report) => {
+            let target_ctx = AbilityCtx {
+                target: Some(report.target),
+                ..ctx
+            };
+            Ok(plugin.after_hit(&target_ctx, &report))
+        }
+        AbilityPhase::OnKill(report) => {
+            let target_ctx = AbilityCtx {
+                target: Some(report.target),
+                ..ctx
+            };
+            Ok(plugin.on_kill(&target_ctx, &report))
+        }
         AbilityPhase::AfterUse => {
             let mut events = plugin.after_use(&ctx);
-            if action.slot != 0 {
+            let monster = sim
+                .combat
+                .actor(action.actor)
+                .is_some_and(|actor| actor.is_monster());
+            if action.slot != 0 && !monster {
                 events.extend(effects::consume(
                     &mut sim.combat,
                     &catalog,

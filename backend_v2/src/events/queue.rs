@@ -61,6 +61,7 @@ fn priority(event: &Event) -> u8 {
         Event::Combat(crate::events::CombatEvent::EffectExpireDue { monster: false, .. }) => 11,
         Event::Combat(crate::events::CombatEvent::HeroUpdateDue { .. }) => 20,
         Event::Combat(crate::events::CombatEvent::AutoAttackDue { .. }) => 21,
+        Event::Combat(crate::events::CombatEvent::MonsterIncomingTarget { .. }) => 21,
         Event::Combat(crate::events::CombatEvent::MonsterHeartbeatDue { .. }) => 30,
         Event::Combat(crate::events::CombatEvent::EffectTickDue { monster: true, .. }) => 40,
         Event::Combat(crate::events::CombatEvent::EffectExpireDue { monster: true, .. }) => 45,

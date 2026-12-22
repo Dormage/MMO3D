@@ -117,6 +117,21 @@ event_enum! {
             target: i64,
             spec: DamageSpec,
         },
+        MonsterIncomingTarget = "monster_incoming_target" {
+            actor: i64,
+            action_id: u64,
+            ability_key: String,
+            tier: i32,
+            slot: u8,
+            target: i64,
+            shares: i32,
+        },
+        DisruptConsumeRequested = "disrupt_consume_requested" {
+            actor: i64,
+        },
+        ClearSelectionRequested = "clear_selection_requested" {
+            actor: i64,
+        },
         DamageApplied = "damage_applied" {
             source: i64,
             target: i64,

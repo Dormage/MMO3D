@@ -47,7 +47,20 @@ pub fn remove_target_effect(ctx: &AbilityCtx<'_>, key: &str) -> (Vec<Event>, i32
     let Some(target) = ctx.target() else {
         return (Vec::new(), 0);
     };
-    let instances: Vec<(u64, i32)> = target
+    remove_effect_from(ctx, target.id, key)
+}
+
+/// Remove every instance of an effect from the actor and return the total
+/// stack count that was removed.
+pub fn remove_actor_effect(ctx: &AbilityCtx<'_>, key: &str) -> (Vec<Event>, i32) {
+    remove_effect_from(ctx, ctx.actor, key)
+}
+
+fn remove_effect_from(ctx: &AbilityCtx<'_>, owner: i64, key: &str) -> (Vec<Event>, i32) {
+    let Some(unit) = ctx.world.actor(owner) else {
+        return (Vec::new(), 0);
+    };
+    let instances: Vec<(u64, i32)> = unit
         .effects
         .entries()
         .iter()
@@ -58,7 +71,7 @@ pub fn remove_target_effect(ctx: &AbilityCtx<'_>, key: &str) -> (Vec<Event>, i32
     let mut events = Vec::new();
     for (id, count) in instances {
         stacks += count;
-        events.push(ctx.remove_effect(target.id, id));
+        events.push(ctx.remove_effect(owner, id));
     }
     (events, stacks)
 }

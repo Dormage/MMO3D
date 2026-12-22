@@ -62,7 +62,9 @@ impl EffectInstance {
     }
 
     pub fn is_shield(&self) -> bool {
-        self.has_tag("shield")
+        crate::game::models::combat::SHIELDS
+            .iter()
+            .any(|key| *key == self.effect_id)
     }
 }
 

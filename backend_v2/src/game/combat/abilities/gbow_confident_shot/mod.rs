@@ -27,7 +27,7 @@ impl AttackBehavior for Hooks {
     }
 
     fn after_hit(&self, ctx: &AbilityCtx<'_>, tier: i32, _hit: &HitReport) -> Vec<Event> {
-        let (mut events, trained) = common::remove_target_effect(ctx, "trained_shot");
+        let (mut events, trained) = common::remove_actor_effect(ctx, "trained_shot");
         if trained > 0 {
             events.push(ctx.apply_effect_to(ctx.actor, "confident_shot", tier, trained));
         }

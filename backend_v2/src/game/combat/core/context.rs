@@ -29,6 +29,8 @@ pub struct AbilityCtx<'a> {
     pub tier: i32,
     pub slot: u8,
     pub now: u64,
+    /// Nova share count while a monster resolves one incoming target.
+    pub incoming: Option<i32>,
 }
 
 /// Validation uses the same read-only view. The alias keeps the trait

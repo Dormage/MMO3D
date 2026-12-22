@@ -140,7 +140,7 @@ pub fn apply(
                 absorbed = amount - remaining;
                 amount = remaining;
                 for effect in actor.effects.entries() {
-                    if effect.has_tag("shield") && effect.stacks <= 0 {
+                    if effect.is_shield() && effect.stacks <= 0 {
                         depleted.push(effect.id);
                     }
                 }

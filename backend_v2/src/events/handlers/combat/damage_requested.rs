@@ -48,6 +48,7 @@ pub(super) fn handle(
     let slot = spec.slot;
     let is_bonus = spec.tags.iter().any(|tag| tag == "bonus");
     let is_followup = spec.tags.iter().any(|tag| tag == "followup");
+    let skip_after_hit = spec.skip_after_hit;
     let action_state = match &origin {
         DamageOrigin::Ability { action_id, key, .. } => sim
             .combat
@@ -125,6 +126,8 @@ pub(super) fn handle(
         let source_nova = source_actor.is_some_and(|actor| actor.nova_active());
         let source_ward = source_actor.map_or(0, |actor| actor.ward_owner());
         if matches!(origin, DamageOrigin::Ability { .. })
+            && !is_bonus
+            && !is_followup
             && monster.collector
             && !source_nova
             && source_ward == 0
@@ -146,6 +149,8 @@ pub(super) fn handle(
             }
         }
         if matches!(origin, DamageOrigin::Ability { .. })
+            && !is_bonus
+            && !is_followup
             && !monster.on_hit.is_empty()
             && result.amount < result.hp_before
         {
@@ -154,7 +159,7 @@ pub(super) fn handle(
                 .combat
                 .effect(&monster.on_hit)
                 .map(|definition| {
-                    EffectApply::from_definition(
+                    let mut apply = EffectApply::from_definition(
                         definition,
                         source,
                         target,
@@ -162,7 +167,11 @@ pub(super) fn handle(
                         monster.on_hit_stacks.max(1),
                         time::duration_ticks(definition.duration_ms),
                         time::period_ticks(definition.period_ms),
-                    )
+                    );
+                    // Java `apply(h, m.onHit, ..., 7, -m.id, 0)` caps monster
+                    // on-hit stacks at seven regardless of the effect catalog.
+                    apply.max_stacks = 7;
+                    apply
                 });
             match apply {
                 Some(apply) => {
@@ -227,6 +236,9 @@ pub(super) fn handle(
             .fractions
             .entry(target)
             .or_insert(result.hp_before as f64 / target_max as f64);
+        if skip_after_hit {
+            action.skip_after_hit.insert(target);
+        }
     }
     if !final_request && !result.lethal {
         return Ok(events);
@@ -286,6 +298,12 @@ fn finish_action(
                 0.0
             }
         });
+    let skip_after_hit = sim
+        .combat
+        .actor(source)
+        .and_then(|actor| actor.action.as_ref())
+        .filter(|action| action.id == state.id)
+        .is_some_and(|action| action.skip_after_hit.contains(&target));
     let report = HitReport {
         action_id: state.id,
         ability_key,
@@ -296,6 +314,7 @@ fn finish_action(
         hp_before: result.hp_before,
         hp_after: result.hp_after,
         fraction_before_first,
+        skip_after_hit,
     };
     let phase = if result.lethal {
         AbilityPhase::OnKill(report)

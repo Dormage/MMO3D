@@ -18,11 +18,13 @@ mod actor_moved;
 mod attack_target;
 mod auto_attack_due;
 mod cancel_requested;
+mod clear_selection;
 mod common;
 mod cooldown_reset_requested;
 mod damage_applied;
 mod damage_requested;
 mod defeated;
+mod disrupt_consume;
 mod duel_end;
 mod duel_request;
 mod duel_response;
@@ -42,6 +44,7 @@ mod leave_battle_requested;
 mod monster_aggro;
 mod monster_decide_due;
 mod monster_defense;
+mod monster_incoming_target;
 mod monster_move_due;
 mod monster_population_due;
 mod monster_remove;
@@ -148,6 +151,26 @@ pub fn handle(sim: &mut Sim, event: CombatEvent) -> Result<Vec<Event>> {
             target,
             spec,
         } => damage_requested::handle(sim, source, target, spec),
+        CombatEvent::MonsterIncomingTarget {
+            actor,
+            action_id,
+            ability_key,
+            tier,
+            slot,
+            target,
+            shares,
+        } => monster_incoming_target::handle(
+            sim,
+            actor,
+            action_id,
+            &ability_key,
+            tier,
+            slot,
+            target,
+            shares,
+        ),
+        CombatEvent::DisruptConsumeRequested { actor } => disrupt_consume::handle(sim, actor),
+        CombatEvent::ClearSelectionRequested { actor } => clear_selection::handle(sim, actor),
         CombatEvent::DamageApplied {
             source,
             target,

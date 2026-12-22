@@ -8,11 +8,13 @@ use crate::content::items::ItemCatalog;
 use crate::content::monsters::MonsterCatalog;
 use crate::content::quests::QuestCatalog;
 use crate::events::handlers::dispatch;
-use crate::events::{CombatEvent, DuelOutcome, Engine, Event, Metrics, TickEvent};
+use crate::events::{AbilityEvent, CombatEvent, DuelOutcome, Engine, Event, Metrics, TickEvent};
 use crate::game::combat::core::stats::Stat;
 use crate::game::combat::core::{actions, effects};
 use crate::game::combat::raid;
-use crate::game::combat::state::action::{ActionSource, ActionState, DamageOrigin, DamageSpec};
+use crate::game::combat::state::action::{
+    AbilityPhase, ActionSource, ActionState, DamageOrigin, DamageSpec,
+};
 use crate::game::combat::state::actor::Combatant;
 use crate::game::combat::state::effect::{EffectApply, EffectInstance};
 use crate::game::combat::state::monster::MonsterMemory;
@@ -4051,6 +4053,261 @@ fn knockback_skips_immune_targets_and_the_black_dragon() {
             .owner(),
         MovementOwner::None
     );
+}
+
+#[test]
+fn monster_on_hit_stacks_cap_at_seven() {
+    let mut sim = sim();
+    sim.combat
+        .insert_actor(Combatant::new_hero(1, "Hero", Some(Point::new(0, 0, 0))));
+    spawn_monster(&mut sim, 2, "bilewraith", Point::new(1000, 0, 0));
+    for _ in 0..3 {
+        let mut spec = DamageSpec::fixed(5);
+        spec.origin = DamageOrigin::Ability {
+            action_id: 1,
+            key: "bilewraith_t2".to_string(),
+            hit: 1,
+        };
+        spec.lifesteal = false;
+        run(
+            &mut sim,
+            Event::Combat(CombatEvent::DamageRequested {
+                source: 2,
+                target: 1,
+                spec,
+            }),
+        );
+    }
+    let poison = sim
+        .combat
+        .actor(1)
+        .unwrap()
+        .effects
+        .find_by_key("poison_stack")
+        .unwrap();
+    assert_eq!(poison.stacks, 7);
+}
+
+#[test]
+fn monster_bonus_and_followup_hits_skip_on_hit_effects() {
+    let mut sim = sim();
+    sim.combat
+        .insert_actor(Combatant::new_hero(1, "Hero", Some(Point::new(0, 0, 0))));
+    spawn_monster(&mut sim, 2, "bilewraith", Point::new(1000, 0, 0));
+    for tag in ["bonus", "followup"] {
+        let mut spec = DamageSpec::fixed(5);
+        spec.origin = DamageOrigin::Ability {
+            action_id: 1,
+            key: "bilewraith_t2".to_string(),
+            hit: 1,
+        };
+        spec.lifesteal = false;
+        spec.tags.push(tag.to_string());
+        run(
+            &mut sim,
+            Event::Combat(CombatEvent::DamageRequested {
+                source: 2,
+                target: 1,
+                spec,
+            }),
+        );
+    }
+    assert!(
+        sim.combat
+            .actor(1)
+            .unwrap()
+            .effects
+            .find_by_key("poison_stack")
+            .is_none()
+    );
+}
+
+#[test]
+fn innate_monster_power_ignores_disrupt_and_does_not_consume_it() {
+    let mut sim = sim();
+    sim.combat
+        .insert_actor(Combatant::new_hero(1, "Hero", Some(Point::new(0, 0, 0))));
+    spawn_monster(&mut sim, 2, "bilewraith", Point::new(1000, 0, 0));
+    apply_effect(&mut sim, 1, 2, "disrupt", 1, 3);
+    let (action, mut engine) = start_monster_action(&mut sim, 2, 0, "bilewraith_t2");
+    sim.tick = action.resolve_tick;
+    engine.drain(sim.tick, &mut |event| dispatch(&mut sim, event));
+    assert_eq!(sim.combat.actor(1).unwrap().hp, 500 - 18 * 100 / 110);
+    assert_eq!(
+        sim.combat
+            .actor(2)
+            .unwrap()
+            .effects
+            .find_by_key("disrupt")
+            .unwrap()
+            .stacks,
+        3
+    );
+}
+
+#[test]
+fn area_targets_resolve_with_their_after_hit_before_the_next_target() {
+    let mut sim = sim();
+    sim.combat
+        .insert_actor(Combatant::new_hero(1, "First", Some(Point::new(0, 0, 0))));
+    sim.combat.insert_actor(Combatant::new_hero(
+        3,
+        "Second",
+        Some(Point::new(2000, 0, 0)),
+    ));
+    spawn_monster(&mut sim, 2, "vesperion", Point::new(1000, 0, 0));
+    apply_effect(&mut sim, 1, 2, "disrupt", 1, 3);
+    apply_effect(&mut sim, 2, 1, "poison_stack", 1, 3);
+    apply_effect(&mut sim, 2, 3, "poison_stack", 1, 3);
+    let (action, mut engine) = start_monster_action(&mut sim, 2, 1, "flurry_t1");
+    sim.tick = action.resolve_tick;
+    let mut order = Vec::new();
+    engine.drain(sim.tick, &mut |event| {
+        match &event {
+            Event::Combat(CombatEvent::MonsterIncomingTarget { target, .. }) => {
+                order.push(format!("incoming:{target}"));
+            }
+            Event::Combat(CombatEvent::DamageRequested { target, spec, .. }) => {
+                let kind = if spec.tags.iter().any(|tag| tag == "followup") {
+                    "followup"
+                } else {
+                    "main"
+                };
+                order.push(format!("damage:{target}:{kind}"));
+            }
+            Event::Ability(AbilityEvent::FlurryT1(action))
+                if matches!(action.phase, Some(AbilityPhase::AfterHit(_))) =>
+            {
+                if let Some(AbilityPhase::AfterHit(report)) = &action.phase {
+                    order.push(format!("after:{}", report.target));
+                }
+            }
+            _ => {}
+        }
+        dispatch(&mut sim, event)
+    });
+    let after_first = order.iter().position(|value| value == "after:1").unwrap();
+    let incoming_second = order
+        .iter()
+        .position(|value| value == "incoming:3")
+        .unwrap();
+    assert!(after_first < incoming_second, "{order:?}");
+    assert_eq!(
+        order
+            .iter()
+            .filter(|value| *value == "damage:1:followup")
+            .count(),
+        3
+    );
+    assert_eq!(
+        order
+            .iter()
+            .filter(|value| *value == "damage:3:followup")
+            .count(),
+        3
+    );
+    assert_eq!(
+        sim.combat
+            .actor(2)
+            .unwrap()
+            .effects
+            .find_by_key("disrupt")
+            .unwrap()
+            .stacks,
+        1
+    );
+    for hero in [1, 3] {
+        assert!(
+            sim.combat
+                .actor(hero)
+                .unwrap()
+                .effects
+                .find_by_key("poison_stack")
+                .is_none()
+        );
+    }
+}
+
+#[test]
+fn collector_nova_divides_power_by_the_affected_heroes_and_skips_the_heal() {
+    let mut sim = sim();
+    sim.combat
+        .insert_actor(Combatant::new_hero(1, "First", Some(Point::new(0, 0, 0))));
+    sim.combat.insert_actor(Combatant::new_hero(
+        3,
+        "Second",
+        Some(Point::new(2000, 0, 0)),
+    ));
+    spawn_monster(&mut sim, 2, "veyl", Point::new(1000, 0, 0));
+    sim.combat.actor_mut(2).unwrap().hp = 1000;
+    let _ = start_monster_action(&mut sim, 2, 0, "veyl_t6");
+    {
+        let actor = sim.combat.actor_mut(2).unwrap();
+        actor.action = None;
+        actor.next_attack = 0;
+    }
+    let (action, mut engine) = start_monster_action(&mut sim, 2, 0, "veyl_t6");
+    assert!(sim.combat.actor(2).unwrap().nova_active());
+    sim.tick = action.resolve_tick;
+    engine.drain(sim.tick, &mut |event| dispatch(&mut sim, event));
+    let damage = 112 * 100 / 110;
+    assert_eq!(sim.combat.actor(1).unwrap().hp, 500 - damage);
+    assert_eq!(sim.combat.actor(3).unwrap().hp, 500 - damage);
+    assert_eq!(sim.combat.actor(2).unwrap().hp, 1000);
+}
+
+#[test]
+fn gbow_confident_shot_consumes_the_attackers_trained_shot() {
+    let mut sim = duel();
+    apply_effect(&mut sim, 1, 1, "trained_shot", 1, 2);
+    start(&mut sim, "gbow_confident_shot_t1", 1, 1, 0);
+    resolve(&mut sim);
+    let hero = sim.combat.actor(1).unwrap();
+    assert!(hero.effects.find_by_key("trained_shot").is_none());
+    assert_eq!(
+        hero.effects.find_by_key("confident_shot").unwrap().stacks,
+        2
+    );
+}
+
+#[test]
+fn tunic_vanish_clears_the_selection_before_its_after_use_consume() {
+    let mut sim = duel();
+    apply_effect(&mut sim, 1, 1, "disrupt", 1, 3);
+    start(&mut sim, "tunic_vanish_t1", 1, 1, 0);
+    resolve(&mut sim);
+    let hero = sim.combat.actor(1).unwrap();
+    assert!(hero.target.is_none());
+    assert!(hero.action.is_none());
+    assert!(hero.effects.find_by_key("stealth").is_some());
+    assert_eq!(hero.effects.find_by_key("disrupt").unwrap().stacks, 2);
+}
+
+#[test]
+fn guarded_shield_does_not_absorb_damage_or_skip_shatter_after_hit() {
+    let mut sim = duel();
+    apply_effect(&mut sim, 1, 1, "guarded_shield", 1, 20);
+    hit(&mut sim, 2, 1, 10);
+    assert_eq!(
+        sim.combat
+            .actor(1)
+            .unwrap()
+            .effects
+            .find_by_key("guarded_shield")
+            .unwrap()
+            .stacks,
+        20
+    );
+
+    apply_effect(&mut sim, 1, 2, "guarded_shield", 1, 20);
+    start(&mut sim, "shatter_t1", 1, 1, 0);
+    resolve(&mut sim);
+    let target = sim.combat.actor(2).unwrap();
+    assert_eq!(
+        target.effects.find_by_key("guarded_shield").unwrap().stacks,
+        20
+    );
+    assert!(target.effects.find_by_key("shattered_defense").is_some());
 }
 
 #[test]

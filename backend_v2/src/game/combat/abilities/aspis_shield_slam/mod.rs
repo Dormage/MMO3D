@@ -36,6 +36,7 @@ impl AttackBehavior for Hooks {
                 }));
             }
             if target.is_hero()
+                && target.count("interrupt_guard") == 0
                 && let Some(action) = actions::cast_action(target)
             {
                 events.push(Event::Combat(CombatEvent::ActionInterrupted {

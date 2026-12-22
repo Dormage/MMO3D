@@ -8,6 +8,7 @@ use crate::events::CombatEvent;
 use crate::events::event::Event;
 use crate::game::combat::core::actions;
 use crate::game::combat::core::context::AbilityCtx;
+use crate::game::combat::core::stats::Stat;
 use crate::game::combat::state::action::{DamageSpec, DamageType, HitReport, Mitigation};
 
 pub trait AttackBehavior: Sync {
@@ -47,7 +48,10 @@ pub fn resolve<B: AttackBehavior>(ctx: &AbilityCtx<'_>, tier: i32, behavior: &B)
         return Vec::new();
     };
     if actor.is_monster() {
-        return resolve_monster(ctx, tier, definition, behavior);
+        if let Some(shares) = ctx.incoming {
+            return resolve_monster_target(ctx, tier, definition, behavior, shares);
+        }
+        return resolve_monster(ctx);
     }
     let Some(target) = ctx.target() else {
         return Vec::new();
@@ -64,11 +68,12 @@ pub fn resolve<B: AttackBehavior>(ctx: &AbilityCtx<'_>, tier: i32, behavior: &B)
     }
     let mut power = power;
     events.extend(behavior.modify_power(ctx, tier, &mut power));
-    if power <= 0.0 {
+    if power == 0.0 {
         return events;
     }
     let raw = power.round().max(1.0) as i32;
     let hits = behavior.hits(ctx, tier).max(1);
+    let skip_after_hit = behavior.skip_after_hit(ctx, tier);
 
     if target.is_hero()
         && target.controlled(ctx.catalog)
@@ -88,6 +93,7 @@ pub fn resolve<B: AttackBehavior>(ctx: &AbilityCtx<'_>, tier: i32, behavior: &B)
         spec.hit = index + 1;
         spec.total_hits = hits;
         spec.final_request = index + 1 == hits;
+        spec.skip_after_hit = skip_after_hit && index + 1 == hits;
         spec.lifesteal = true;
         spec.tags.push("ability".to_string());
         spec.tags.push("attack".to_string());
@@ -99,12 +105,7 @@ pub fn resolve<B: AttackBehavior>(ctx: &AbilityCtx<'_>, tier: i32, behavior: &B)
     events
 }
 
-fn resolve_monster<B: AttackBehavior>(
-    ctx: &AbilityCtx<'_>,
-    tier: i32,
-    definition: &crate::content::combat::AbilityDef,
-    behavior: &B,
-) -> Vec<Event> {
+fn resolve_monster(ctx: &AbilityCtx<'_>) -> Vec<Event> {
     let Some(monster) = ctx.monster() else {
         return Vec::new();
     };
@@ -124,67 +125,117 @@ fn resolve_monster<B: AttackBehavior>(
     } else {
         Vec::new()
     };
-    if targets.is_empty() {
+    let shares = if nova && monster.collector {
+        i32::try_from(targets.len()).unwrap_or(i32::MAX).max(1)
+    } else {
+        1
+    };
+    targets
+        .into_iter()
+        .map(|target| {
+            Event::Combat(CombatEvent::MonsterIncomingTarget {
+                actor: ctx.actor,
+                action_id: ctx.action_id,
+                ability_key: ctx.ability_key.to_string(),
+                tier: ctx.tier,
+                slot: ctx.slot,
+                target,
+                shares,
+            })
+        })
+        .collect()
+}
+
+fn resolve_monster_target<B: AttackBehavior>(
+    ctx: &AbilityCtx<'_>,
+    tier: i32,
+    definition: &crate::content::combat::AbilityDef,
+    behavior: &B,
+    shares: i32,
+) -> Vec<Event> {
+    let Some(actor) = ctx.actor() else {
+        return Vec::new();
+    };
+    let Some(monster) = ctx.monster() else {
+        return Vec::new();
+    };
+    let Some(target) = ctx.target() else {
+        return Vec::new();
+    };
+    if target.hp <= 0 {
         return Vec::new();
     }
-
+    let nova = ctx.monster_nova();
+    let area = !monster.area_event.is_empty();
+    let pending = !monster.basic.is_empty() || ctx.slot != 0;
+    let basic = ctx.slot == 0;
     let mut events = Vec::new();
     let raw;
     let hits;
+    let mitigation;
+    let skip_after_hit;
     if nova {
-        let shares = if monster.collector {
-            i32::try_from(targets.len()).unwrap_or(i32::MAX)
-        } else {
-            1
-        };
         raw = (monster.nova_power / shares.max(1)).max(1);
         hits = 1;
-    } else {
-        let power = f64::from(definition.base_power)
-            + f64::from(ctx.actor().map_or(0, |actor| actor.attack_power()))
-                * definition.attack_power_multiplier
-            + f64::from(ctx.actor().map_or(0, |actor| actor.magic()))
-                * definition.skill_power_multiplier;
-        let mut power = power;
-        if !area {
-            events.extend(behavior.modify_power(ctx, tier, &mut power));
+        mitigation = Mitigation::Normal;
+        skip_after_hit = false;
+    } else if pending {
+        let attack = actor.stats.get_base(Stat::AttackPower) + 3 * actor.count("confident_shot");
+        let magic =
+            actor.stats.get_base(Stat::Magic) * (100 - 5 * actor.count("disrupt")).max(0) / 100;
+        let mut power = f64::from(definition.base_power)
+            + f64::from(attack) * definition.attack_power_multiplier
+            + f64::from(magic) * definition.skill_power_multiplier;
+        skip_after_hit = behavior.skip_after_hit(ctx, tier);
+        events.extend(behavior.modify_power(ctx, tier, &mut power));
+        if target.is_hero()
+            && target.controlled(ctx.catalog)
+            && let Some(action) = actions::cast_action(target)
+        {
+            events.push(Event::Combat(CombatEvent::ActionInterrupted {
+                actor: target.id,
+                action_id: action.id,
+                reason: "interrupted".to_string(),
+            }));
         }
-        if power <= 0.0 {
+        if !basic {
+            events.push(Event::Combat(CombatEvent::DisruptConsumeRequested {
+                actor: actor.id,
+            }));
+        }
+        if power == 0.0 {
             return events;
         }
         raw = power.round().max(1.0) as i32;
-        hits = if area {
-            1
-        } else {
-            behavior.hits(ctx, tier).max(1)
-        };
+        hits = behavior.hits(ctx, tier).max(1);
+        mitigation = behavior.mitigation(tier);
+    } else {
+        raw = definition.base_power + actor.stats.get_base(Stat::Magic);
+        hits = 1;
+        mitigation = Mitigation::Normal;
+        skip_after_hit = false;
     }
 
-    for id in targets {
-        for index in 0..hits {
-            let mut spec = DamageSpec::fixed(raw);
-            spec.damage_type = damage_type(&definition.damage_type);
-            spec.mitigation = if nova {
-                Mitigation::Normal
-            } else {
-                behavior.mitigation(tier)
-            };
-            spec.hit = index + 1;
-            spec.total_hits = hits;
-            spec.final_request = index + 1 == hits;
-            spec.lifesteal = false;
-            spec.tags.push("ability".to_string());
-            spec.tags.push("attack".to_string());
-            if ctx.slot == 0 {
-                spec.tags.push("basic".to_string());
-            }
-            if nova {
-                spec.tags.push("nova".to_string());
-            } else if area {
-                spec.tags.push("area".to_string());
-            }
-            events.push(ctx.damage_to(id, spec));
+    for index in 0..hits {
+        let mut spec = DamageSpec::fixed(raw);
+        spec.damage_type = damage_type(&definition.damage_type);
+        spec.mitigation = mitigation;
+        spec.hit = index + 1;
+        spec.total_hits = hits;
+        spec.final_request = index + 1 == hits;
+        spec.skip_after_hit = skip_after_hit && index + 1 == hits;
+        spec.lifesteal = false;
+        spec.tags.push("ability".to_string());
+        spec.tags.push("attack".to_string());
+        if ctx.slot == 0 {
+            spec.tags.push("basic".to_string());
         }
+        if nova {
+            spec.tags.push("nova".to_string());
+        } else if area {
+            spec.tags.push("area".to_string());
+        }
+        events.push(ctx.damage_to(target.id, spec));
     }
     events
 }
@@ -195,14 +246,15 @@ pub fn after_hit<B: AttackBehavior>(
     hit: &HitReport,
     behavior: &B,
 ) -> Vec<Event> {
-    if behavior.skip_after_hit(ctx, tier) {
+    if hit.skip_after_hit {
         return Vec::new();
     }
     if ctx.actor().is_some_and(|actor| actor.is_monster())
         && (ctx.monster_nova()
-            || ctx
-                .monster()
-                .is_some_and(|monster| !monster.area_event.is_empty()))
+            || (ctx.slot == 0
+                && ctx
+                    .monster()
+                    .is_some_and(|monster| monster.basic.is_empty())))
     {
         return Vec::new();
     }
