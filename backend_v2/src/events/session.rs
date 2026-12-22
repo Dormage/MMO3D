@@ -124,10 +124,12 @@ event_enum! {
             sequence: u16,
             payload: Vec<u8>,
         },
-        /// A teleport byte was present only when the request had two bytes.
+        /// The request carries the origin and destination region codes only
+        /// when its payload is exactly two bytes.
         TeleportRequested = "teleport_requested" {
             conn: ConnId,
             sequence: u16,
+            origin: Option<u8>,
             destination: Option<u8>,
         },
         /// Tick listener callback. `tick` is Java's one-based `onTick` value.

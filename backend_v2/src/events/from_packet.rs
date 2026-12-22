@@ -173,17 +173,23 @@ pub fn from_client_packet(conn: ConnId, packet: Packet) -> Event {
             SessionEvent::StopRequested { conn, sequence }
         }
         MessageType::TeleportRequest => {
-            let destination = if reader.remaining() == 2 {
-                match reader.read_u8() {
-                    Ok(value) => Some(value),
+            let (origin, destination) = if reader.remaining() == 2 {
+                let origin = match reader.read_u8() {
+                    Ok(value) => value,
                     Err(_) => return invalid(),
-                }
+                };
+                let destination = match reader.read_u8() {
+                    Ok(value) => value,
+                    Err(_) => return invalid(),
+                };
+                (Some(origin), Some(destination))
             } else {
-                None
+                (None, None)
             };
             SessionEvent::TeleportRequested {
                 conn,
                 sequence,
+                origin,
                 destination,
             }
         }
@@ -358,4 +364,40 @@ pub fn from_client_packet(conn: ConnId, packet: Packet) -> Event {
         },
     };
     Event::Session(event)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::protocol::MessageType;
+
+    #[test]
+    fn teleport_request_reads_origin_then_destination() {
+        let packet = Packet::new(7, MessageType::TeleportRequest, vec![1, 2]).unwrap();
+        match from_client_packet(crate::ids::ConnId(1), packet) {
+            Event::Session(crate::events::SessionEvent::TeleportRequested {
+                sequence,
+                origin,
+                destination,
+                ..
+            }) => {
+                assert_eq!(sequence, 7);
+                assert_eq!(origin, Some(1));
+                assert_eq!(destination, Some(2));
+            }
+            _ => panic!("dependency"),
+        }
+        let malformed = Packet::new(8, MessageType::TeleportRequest, vec![2]).unwrap();
+        match from_client_packet(crate::ids::ConnId(1), malformed) {
+            Event::Session(crate::events::SessionEvent::TeleportRequested {
+                origin,
+                destination,
+                ..
+            }) => {
+                assert_eq!(origin, None);
+                assert_eq!(destination, None);
+            }
+            _ => panic!("dependency"),
+        }
+    }
 }

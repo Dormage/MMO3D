@@ -147,8 +147,9 @@ pub fn handle(sim: &mut Sim, event: SessionEvent) -> Result<Vec<Event>> {
         SessionEvent::TeleportRequested {
             conn,
             sequence,
+            origin,
             destination,
-        } => travel::handle(sim, conn, sequence, destination),
+        } => travel::handle(sim, conn, sequence, origin, destination),
         SessionEvent::Tick { tick, moving } => tick::handle(sim, tick, moving),
         SessionEvent::Entered { conn, id, region } => entered::handle(sim, conn, id, region),
         SessionEvent::InvalidPacket {

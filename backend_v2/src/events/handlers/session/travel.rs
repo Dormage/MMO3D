@@ -11,16 +11,12 @@ pub(super) fn handle(
     sim: &mut Sim,
     conn: ConnId,
     sequence: u16,
-    destination: Option<u8>,
+    request_origin: Option<u8>,
+    request_destination: Option<u8>,
 ) -> Result<Vec<Event>> {
     let Some(id) = common::in_world(sim, conn) else {
         return Ok(Vec::new());
     };
-    let origin = sim
-        .sessions
-        .get(&conn)
-        .map(|session| session.region.clone())
-        .unwrap_or_default();
     if let Some(session) = sim.sessions.get_mut(&conn) {
         session.ack = sequence;
     }
@@ -39,12 +35,15 @@ pub(super) fn handle(
     );
     if active {
         error = "Cannot travel in active combat.";
-    } else if let Some(code) = destination {
-        let target = regions::name(code);
+    } else if let (Some(request_origin), Some(request_destination)) =
+        (request_origin, request_destination)
+    {
+        let origin = regions::name(request_origin);
+        let target = regions::name(request_destination);
         let store = sim.store.clone();
         match sim
             .world
-            .teleport(id, &origin, target, move |from, to, arrival| {
+            .teleport(id, origin, target, move |from, to, arrival| {
                 store.travel(
                     id,
                     &from,
@@ -63,10 +62,15 @@ pub(super) fn handle(
                     .location(id)
                     .map(crate::storage::store::Location::from);
                 crate::game::services::battle::leave_battle(sim, &origin, id);
+                let region = sim
+                    .world
+                    .snapshot(id)
+                    .map(|snapshot| snapshot.region)
+                    .unwrap_or_else(|| target.to_string());
                 if let Some(session) = sim.sessions.get_mut(&conn) {
                     session.ack = sequence;
                     session.saved = saved_location;
-                    session.region = target.to_string();
+                    session.region = region;
                     session.rejected = false;
                     session.initial = true;
                     session.transferring = true;
