@@ -875,6 +875,72 @@ fn dragon_lair_monster_effects_tick_without_heroes() {
 }
 
 #[test]
+fn dead_hero_effects_wait_until_after_the_revive_turn() {
+    let mut sim = sim();
+    sim.combat
+        .insert_actor(Combatant::new_hero(1, "One", Some(Point::new(0, 0, 0))));
+    sim.combat
+        .insert_actor(Combatant::new_hero(2, "Two", Some(Point::new(1000, 0, 0))));
+    let definition = sim.catalogs.combat.effect("burn").unwrap().clone();
+    let apply = EffectApply::from_definition(&definition, 1, 2, 1, 1, 100, 10);
+    let mut engine = Engine::new(Arc::new(Metrics::disabled()));
+    engine.enqueue(Event::Combat(CombatEvent::EffectApplyRequested { apply }));
+    drain(&mut sim, &mut engine, 0);
+    {
+        let fallen = sim.combat.actor_mut(2).unwrap();
+        fallen.hp = 0;
+        fallen.dead = true;
+        fallen.revive_at = 20;
+        fallen.next_regen = 1_000;
+    }
+    engine.enqueue_at(
+        20,
+        crate::events::scheduled_turn(
+            &sim,
+            2,
+            20,
+            crate::events::event::Phase::Simulation,
+            Event::Combat(CombatEvent::HeroUpdateDue { actor: 2 }),
+        ),
+    );
+    for at in [10, 15] {
+        sim.tick = at;
+        drain(&mut sim, &mut engine, at);
+        let fallen = sim.combat.actor(2).unwrap();
+        assert_eq!(
+            fallen.hp, 0,
+            "effects ran while the hero was down at tick {at}"
+        );
+        assert!(fallen.effects.find_by_key("burn").is_some());
+    }
+    sim.tick = 20;
+    drain(&mut sim, &mut engine, 20);
+    assert!(!sim.combat.actor(2).unwrap().dead);
+    sim.tick = 25;
+    drain(&mut sim, &mut engine, 25);
+    assert!(
+        sim.combat.actor(2).unwrap().hp < sim.combat.actor(2).unwrap().max_hp(),
+        "effects did not resume after the revive turn"
+    );
+}
+
+#[test]
+fn sleeping_lair_boss_does_not_tick_effects_before_its_raid_turn() {
+    let mut sim = raid_sim();
+    raid_hero(&mut sim, 1, Point::new(0, 0, 0));
+    raid_monster(&mut sim, 2, "black_dragon", Point::new(1000, 0, 0));
+    let definition = sim.catalogs.combat.effect("burn").unwrap().clone();
+    let apply = EffectApply::from_definition(&definition, 1, 2, 1, 1, 100, 10);
+    let mut engine = Engine::new(Arc::new(Metrics::disabled()));
+    engine.enqueue(Event::Combat(CombatEvent::EffectApplyRequested { apply }));
+    drain(&mut sim, &mut engine, 0);
+    let hp = sim.combat.actor(2).unwrap().hp;
+    sim.tick = 10;
+    drain(&mut sim, &mut engine, 10);
+    assert_eq!(sim.combat.actor(2).unwrap().hp, hp);
+}
+
+#[test]
 fn effect_expiry_runs_before_the_hero_turn() {
     let mut sim = duel();
     let definition = sim.catalogs.combat.effect("aspis_stun").unwrap().clone();
@@ -889,7 +955,16 @@ fn effect_expiry_runs_before_the_hero_turn() {
             .controlled(&sim.catalogs.combat)
     );
 
-    engine.enqueue_at(15, Event::Combat(CombatEvent::HeroUpdateDue { actor: 1 }));
+    engine.enqueue_at(
+        15,
+        crate::events::scheduled_turn(
+            &sim,
+            1,
+            15,
+            crate::events::event::Phase::Simulation,
+            Event::Combat(CombatEvent::HeroUpdateDue { actor: 1 }),
+        ),
+    );
     sim.tick = 15;
     let names = drain(&mut sim, &mut engine, 15);
     let expire = names
@@ -906,6 +981,49 @@ fn effect_expiry_runs_before_the_hero_turn() {
             .actor(1)
             .unwrap()
             .controlled(&sim.catalogs.combat)
+    );
+}
+
+#[test]
+fn each_actors_effect_and_hero_turn_share_one_lane() {
+    let mut sim = sim();
+    sim.combat
+        .insert_actor(Combatant::new_hero(1, "One", Some(Point::new(0, 0, 0))));
+    sim.combat
+        .insert_actor(Combatant::new_hero(2, "Two", Some(Point::new(1000, 0, 0))));
+    let definition = sim.catalogs.combat.effect("burn").unwrap().clone();
+    let mut engine = Engine::new(Arc::new(Metrics::disabled()));
+    for (source, target) in [(1, 2), (2, 1)] {
+        let apply = EffectApply::from_definition(&definition, source, target, 1, 1, 100, 10);
+        engine.enqueue(Event::Combat(CombatEvent::EffectApplyRequested { apply }));
+    }
+    drain(&mut sim, &mut engine, 0);
+    for actor in [1, 2] {
+        engine.enqueue_at(
+            10,
+            crate::events::scheduled_turn(
+                &sim,
+                actor,
+                10,
+                crate::events::event::Phase::Simulation,
+                Event::Combat(CombatEvent::HeroUpdateDue { actor }),
+            ),
+        );
+    }
+    sim.tick = 10;
+    let names = drain(&mut sim, &mut engine, 10);
+    let ordered: Vec<_> = names
+        .into_iter()
+        .filter(|name| *name == "combat.effect_tick_due" || *name == "combat.hero_update_due")
+        .collect();
+    assert_eq!(
+        ordered,
+        [
+            "combat.effect_tick_due",
+            "combat.hero_update_due",
+            "combat.effect_tick_due",
+            "combat.hero_update_due",
+        ]
     );
 }
 

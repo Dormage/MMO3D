@@ -93,6 +93,10 @@ pub struct Combatant {
     pub pending_skill: Option<u8>,
     /// Resource node this hero is gathering, keyed by node life id.
     pub gathering: Option<i64>,
+    /// Insertion rank assigned when the actor joins the combat world. Java
+    /// iterates heroes and monsters in separate linked maps, and each actor's
+    /// complete turn runs before the next actor starts.
+    pub turn_order: u64,
 }
 
 impl Combatant {
@@ -159,6 +163,7 @@ impl Combatant {
             heading_tick: 0,
             pending_skill: None,
             gathering: None,
+            turn_order: 0,
         };
         actor.hp = actor.max_hp();
         actor
@@ -241,6 +246,7 @@ impl Combatant {
             heading_tick: 0,
             pending_skill: None,
             gathering: None,
+            turn_order: 0,
         }
     }
 

@@ -179,14 +179,16 @@ pub(super) fn windup_cleared(
 
 pub(super) fn turn(sim: &mut Sim, actor: i64) -> Result<Vec<Event>> {
     if !sim.tick.is_multiple_of(5) {
-        return Ok(vec![Event::Scheduled {
-            at: next_step(sim.tick),
-            phase: Phase::Simulation,
-            event: Box::new(Event::Combat(CombatEvent::MonsterThinkDue {
+        return Ok(vec![crate::events::scheduled_turn(
+            sim,
+            actor,
+            next_step(sim.tick),
+            Phase::Simulation,
+            Event::Combat(CombatEvent::MonsterThinkDue {
                 actor,
                 target: sim.combat.actor(actor).and_then(|actor| actor.target),
-            })),
-        }]);
+            }),
+        )]);
     }
     let Some(actor_ref) = sim.combat.actor(actor) else {
         return Ok(Vec::new());
@@ -205,14 +207,16 @@ pub(super) fn turn(sim: &mut Sim, actor: i64) -> Result<Vec<Event>> {
         .actor(actor)
         .is_some_and(|actor| !actor.dead && actor.hp > 0)
     {
-        events.push(Event::Scheduled {
-            at: next_wake(sim.tick),
-            phase: Phase::Simulation,
-            event: Box::new(Event::Combat(CombatEvent::MonsterThinkDue {
+        events.push(crate::events::scheduled_turn(
+            sim,
+            actor,
+            next_wake(sim.tick),
+            Phase::Simulation,
+            Event::Combat(CombatEvent::MonsterThinkDue {
                 actor,
                 target: sim.combat.actor(actor).and_then(|actor| actor.target),
-            })),
-        });
+            }),
+        ));
     }
     Ok(events)
 }

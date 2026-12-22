@@ -23,17 +23,17 @@ pub(super) fn handle(
         return Ok(Vec::new());
     }
     if !sim.tick.is_multiple_of(5) {
-        return Ok(vec![RootEvent::Scheduled {
-            at: time::step_ceiling(sim.tick),
-            phase: crate::events::event::Phase::Simulation,
-            event: Box::new(RootEvent::Combat(
-                crate::events::CombatEvent::AutoAttackDue {
-                    actor,
-                    target,
-                    generation,
-                },
-            )),
-        }]);
+        return Ok(vec![crate::events::scheduled_turn(
+            sim,
+            actor,
+            time::step_ceiling(sim.tick),
+            crate::events::event::Phase::Simulation,
+            RootEvent::Combat(crate::events::CombatEvent::AutoAttackDue {
+                actor,
+                target,
+                generation,
+            }),
+        )]);
     }
     if actor_ref.target != Some(target) {
         return Ok(Vec::new());

@@ -24,7 +24,7 @@ pub(super) fn handle(sim: &mut Sim, id: i64) -> Result<Vec<Event>> {
         return Ok(Vec::new());
     }
     if actor.frozen {
-        return Ok(vec![update_due(id, sim.tick + UPDATE)]);
+        return Ok(vec![update_due(sim, id, sim.tick + UPDATE)]);
     }
     let now = sim.tick;
 
@@ -39,10 +39,10 @@ pub(super) fn handle(sim: &mut Sim, id: i64) -> Result<Vec<Event>> {
             crate::events::presentation::push(sim, Some(id), "revive", id, 0, "", 0);
             return Ok(vec![
                 Event::Movement(MovementEvent::Revive { id }),
-                update_due(id, now + UPDATE),
+                update_due(sim, id, now + UPDATE),
             ]);
         }
-        return Ok(vec![update_due(id, now + UPDATE)]);
+        return Ok(vec![update_due(sim, id, now + UPDATE)]);
     }
 
     let catalog = sim.catalogs.combat.clone();
@@ -72,7 +72,7 @@ pub(super) fn handle(sim: &mut Sim, id: i64) -> Result<Vec<Event>> {
         .actor(id)
         .is_some_and(|actor| now < actor.duel_ready)
     {
-        return Ok(vec![update_due(id, now + UPDATE)]);
+        return Ok(vec![update_due(sim, id, now + UPDATE)]);
     }
 
     // Java follows the active edge after the first ten ticks of a manual move.
@@ -117,7 +117,7 @@ pub(super) fn handle(sim: &mut Sim, id: i64) -> Result<Vec<Event>> {
                 reason: "controlled".to_string(),
             }));
         }
-        events.push(update_due(id, now + UPDATE));
+        events.push(update_due(sim, id, now + UPDATE));
         return Ok(events);
     }
 
@@ -125,7 +125,7 @@ pub(super) fn handle(sim: &mut Sim, id: i64) -> Result<Vec<Event>> {
     let moving = snapshot.as_ref().is_some_and(|value| value.moving);
     let owner = snapshot.as_ref().map(|value| value.owner);
     if owner == Some(MovementOwner::Forced) {
-        events.push(update_due(id, now + UPDATE));
+        events.push(update_due(sim, id, now + UPDATE));
         return Ok(events);
     }
 
@@ -162,7 +162,7 @@ pub(super) fn handle(sim: &mut Sim, id: i64) -> Result<Vec<Event>> {
             || actions::cast_action(actor).is_some()
     });
     if has_action {
-        events.push(update_due(id, now + UPDATE));
+        events.push(update_due(sim, id, now + UPDATE));
         return Ok(events);
     }
 
@@ -197,17 +197,17 @@ pub(super) fn handle(sim: &mut Sim, id: i64) -> Result<Vec<Event>> {
                 actor.next_regen = now + REGEN_PERIOD;
             }
         }
-        events.push(update_due(id, now + UPDATE));
+        events.push(update_due(sim, id, now + UPDATE));
         return Ok(events);
     };
 
     if !common::target_available(sim, id, target) {
         events.extend(cancel_requested::cancel(sim, id));
-        events.push(update_due(id, now + UPDATE));
+        events.push(update_due(sim, id, now + UPDATE));
         return Ok(events);
     }
     if owner == Some(MovementOwner::Manual) {
-        events.push(update_due(id, now + UPDATE));
+        events.push(update_due(sim, id, now + UPDATE));
         return Ok(events);
     }
 
@@ -226,7 +226,7 @@ pub(super) fn handle(sim: &mut Sim, id: i64) -> Result<Vec<Event>> {
             if let Some(event) = actions::schedule_auto_attack(sim, id, now + 1) {
                 events.push(event);
             }
-            events.push(update_due(id, now + UPDATE));
+            events.push(update_due(sim, id, now + UPDATE));
             return Ok(events);
         }
         let range = catalog
@@ -256,7 +256,7 @@ pub(super) fn handle(sim: &mut Sim, id: i64) -> Result<Vec<Event>> {
                     }
                 }
             }
-            events.push(update_due(id, now + UPDATE));
+            events.push(update_due(sim, id, now + UPDATE));
             return Ok(events);
         }
         let route = sim.combat.actor(id).map_or(0, |actor| actor.route);
@@ -275,20 +275,22 @@ pub(super) fn handle(sim: &mut Sim, id: i64) -> Result<Vec<Event>> {
                 }
             }
         }
-        events.push(update_due(id, now + UPDATE));
+        events.push(update_due(sim, id, now + UPDATE));
         return Ok(events);
     }
 
     // Basic attacks are scheduled by `AutoAttackDue`. This turn only keeps
     // housekeeping and pending skill resolution on the five tick cadence.
-    events.push(update_due(id, now + UPDATE));
+    events.push(update_due(sim, id, now + UPDATE));
     Ok(events)
 }
 
-fn update_due(id: i64, at: u64) -> Event {
-    Event::Scheduled {
+fn update_due(sim: &Sim, id: i64, at: u64) -> Event {
+    crate::events::scheduled_turn(
+        sim,
+        id,
         at,
-        phase: Phase::Simulation,
-        event: Box::new(Event::Combat(CombatEvent::HeroUpdateDue { actor: id })),
-    }
+        Phase::Simulation,
+        Event::Combat(CombatEvent::HeroUpdateDue { actor: id }),
+    )
 }

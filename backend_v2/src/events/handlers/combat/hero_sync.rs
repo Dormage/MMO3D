@@ -98,11 +98,13 @@ pub(super) fn handle(sim: &mut Sim, id: i64) -> Result<Vec<Event>> {
         percent: speed,
     }));
     if !had_actor {
-        events.push(Event::Scheduled {
-            at: sim.tick + 5,
-            phase: Phase::Simulation,
-            event: Box::new(Event::Combat(CombatEvent::HeroUpdateDue { actor: id })),
-        });
+        events.push(crate::events::scheduled_turn(
+            sim,
+            id,
+            sim.tick + 5,
+            Phase::Simulation,
+            Event::Combat(CombatEvent::HeroUpdateDue { actor: id }),
+        ));
     }
     Ok(events)
 }

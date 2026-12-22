@@ -143,10 +143,16 @@ fn commit(sim: &mut Sim, actor: i64, movement: &MovementState) {
 }
 
 fn scheduled(sim: &Sim, event: CombatEvent, delay: u64) -> Event {
-    Event::Scheduled {
-        at: sim.tick + delay,
-        phase: Phase::Simulation,
-        event: Box::new(Event::Combat(event)),
+    let at = sim.tick + delay;
+    match &event {
+        CombatEvent::MonsterThinkDue { actor, .. } => {
+            crate::events::scheduled_turn(sim, *actor, at, Phase::Simulation, Event::Combat(event))
+        }
+        _ => Event::Scheduled {
+            at,
+            phase: Phase::Simulation,
+            event: Box::new(Event::Combat(event)),
+        },
     }
 }
 

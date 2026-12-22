@@ -29,6 +29,31 @@ pub use connection::ConnectionEvent;
 pub use engine::Engine;
 pub use event::Event;
 pub use event::Phase;
+
+/// Schedule a combat event inside the actor's Java turn lane.
+pub fn scheduled_turn(
+    sim: &crate::sim::state::Sim,
+    actor: i64,
+    at: u64,
+    phase: Phase,
+    event: Event,
+) -> Event {
+    let Some(lane) = sim.combat.turn_lane(actor) else {
+        return Event::Scheduled {
+            at,
+            phase,
+            event: Box::new(event),
+        };
+    };
+    Event::Scheduled {
+        at,
+        phase,
+        event: Box::new(Event::Turn {
+            lane,
+            event: Box::new(event),
+        }),
+    }
+}
 pub use from_packet::from_client_packet;
 pub use gathering::GatheringEvent;
 pub use inventory::{InventoryEvent, InventoryRequest};

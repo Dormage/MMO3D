@@ -1,8 +1,9 @@
 //! Event queue with the same ordering rules as the Java `ServerEventQueue`.
 //!
-//! Lower due tick first, then phase, then insertion order. Immediate events
-//! use due tick 0 and therefore run before any later scheduled event. A
-//! scheduled event whose tick has passed is due on the next drain.
+//! Lower due tick first, then phase, then actor lane, then stage priority and
+//! insertion order. Immediate events use due tick 0 and therefore run before
+//! any later scheduled event. A scheduled event whose tick has passed is due
+//! on the next drain.
 
 use std::cmp::Reverse;
 use std::collections::{BinaryHeap, HashMap};
@@ -24,7 +25,7 @@ pub struct Envelope {
 }
 
 pub struct EventQueue {
-    heap: BinaryHeap<Reverse<(u64, Phase, u8, u64, EventId)>>,
+    heap: BinaryHeap<Reverse<(u64, Phase, u8, u64, u8, u64, EventId)>>,
     entries: HashMap<EventId, Envelope>,
     next_id: EventId,
     next_seq: u64,
@@ -36,11 +37,19 @@ impl Default for EventQueue {
     }
 }
 
-/// Java advances the population, runs hero turns, and then runs monster
-/// turns. Effect ticks and action resolutions sit on the same clock, so these
-/// priorities reproduce that order among scheduled events that share a tick.
-fn priority(event: &Event) -> u8 {
+fn inner(event: &Event) -> &Event {
     match event {
+        Event::Turn { event, .. } | Event::Scheduled { event, .. } => inner(event),
+        event => event,
+    }
+}
+
+/// Non-turn work runs first, then heroes in insertion order, then monsters in
+/// insertion order. Within one actor, these stage priorities follow Java's
+/// turn order: effects, housekeeping and attack, action commit and resolve,
+/// monster heartbeat and regeneration around the monster turn.
+fn priority(event: &Event) -> u8 {
+    match inner(event) {
         Event::Social(crate::events::SocialEvent::Tick { .. }) => 1,
         Event::Arena(crate::events::ArenaEvent::Before { .. }) => 2,
         Event::Combat(crate::events::CombatEvent::RaidTick {}) => 3,
@@ -51,14 +60,25 @@ fn priority(event: &Event) -> u8 {
         Event::Combat(crate::events::CombatEvent::EffectTickDue { monster: false, .. }) => 10,
         Event::Combat(crate::events::CombatEvent::EffectExpireDue { monster: false, .. }) => 11,
         Event::Combat(crate::events::CombatEvent::HeroUpdateDue { .. }) => 20,
+        Event::Combat(crate::events::CombatEvent::AutoAttackDue { .. }) => 21,
         Event::Combat(crate::events::CombatEvent::MonsterHeartbeatDue { .. }) => 30,
         Event::Combat(crate::events::CombatEvent::EffectTickDue { monster: true, .. }) => 40,
         Event::Combat(crate::events::CombatEvent::EffectExpireDue { monster: true, .. }) => 45,
+        Event::Combat(crate::events::CombatEvent::ActionCommitted { .. }) => 46,
+        Event::Combat(crate::events::CombatEvent::ActionResolved { .. }) => 47,
+        Event::Combat(crate::events::CombatEvent::MonsterActionResolved { .. }) => 48,
         Event::Combat(crate::events::CombatEvent::MonsterThinkDue { .. }) => 50,
-        Event::Combat(crate::events::CombatEvent::MonsterActionResolved { .. }) => 50,
         Event::Combat(crate::events::CombatEvent::MonsterRegenDue { .. }) => 60,
         Event::Arena(crate::events::ArenaEvent::After { .. }) => 70,
         _ => 20,
+    }
+}
+
+fn lane(event: &Event) -> (u8, u64) {
+    match event {
+        Event::Turn { lane, .. } => *lane,
+        Event::Scheduled { event, .. } => lane(event),
+        _ => (0, 0),
     }
 }
 
@@ -121,8 +141,10 @@ impl EventQueue {
         let seq = self.next_seq;
         self.next_seq += 1;
         let priority = priority(&event);
-        self.heap
-            .push(Reverse((due_tick, phase, priority, seq, id)));
+        let (lane_kind, lane_order) = lane(&event);
+        self.heap.push(Reverse((
+            due_tick, phase, lane_kind, lane_order, priority, seq, id,
+        )));
         self.entries.insert(
             id,
             Envelope {
@@ -139,7 +161,7 @@ impl EventQueue {
     }
 
     pub fn pop_due(&mut self, now_tick: u64) -> Option<Envelope> {
-        let Reverse((due_tick, _, _, _, id)) = *self.heap.peek()?;
+        let Reverse((due_tick, _, _, _, _, _, id)) = *self.heap.peek()?;
         if due_tick > now_tick {
             return None;
         }
@@ -292,6 +314,69 @@ mod tests {
                 "combat.monster_heartbeat_due",
                 "combat.effect_tick_due",
                 "combat.monster_think_due",
+                "combat.monster_regen_due",
+            ]
+        );
+    }
+
+    #[test]
+    fn actor_lanes_keep_one_turn_ahead_of_the_next_actor() {
+        use crate::events::CombatEvent;
+        fn turn(lane: (u8, u64), event: CombatEvent) -> Event {
+            Event::Turn {
+                lane,
+                event: Box::new(Event::Combat(event)),
+            }
+        }
+        let mut queue = EventQueue::new();
+        queue.push_scheduled(
+            None,
+            5,
+            Phase::Simulation,
+            turn(
+                (1, 1),
+                CombatEvent::EffectTickDue {
+                    target: 1,
+                    instance: 1,
+                    monster: false,
+                },
+            ),
+        );
+        queue.push_scheduled(
+            None,
+            5,
+            Phase::Simulation,
+            turn((1, 2), CombatEvent::HeroUpdateDue { actor: 2 }),
+        );
+        queue.push_scheduled(
+            None,
+            5,
+            Phase::Simulation,
+            turn((1, 1), CombatEvent::HeroUpdateDue { actor: 1 }),
+        );
+        queue.push_scheduled(
+            None,
+            5,
+            Phase::Simulation,
+            turn((2, 1), CombatEvent::MonsterHeartbeatDue { actor: 3 }),
+        );
+        queue.push_scheduled(
+            None,
+            5,
+            Phase::Simulation,
+            turn((2, 2), CombatEvent::MonsterRegenDue { actor: 4 }),
+        );
+        let names: Vec<_> = drain(&mut queue, 5)
+            .into_iter()
+            .map(|envelope| envelope.event.name())
+            .collect();
+        assert_eq!(
+            names,
+            [
+                "combat.effect_tick_due",
+                "combat.hero_update_due",
+                "combat.hero_update_due",
+                "combat.monster_heartbeat_due",
                 "combat.monster_regen_due",
             ]
         );

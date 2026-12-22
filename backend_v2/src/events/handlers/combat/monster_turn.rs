@@ -349,25 +349,31 @@ pub(super) fn heartbeat_due(sim: &mut Sim, actor: i64) -> Result<Vec<Event>> {
         return Ok(Vec::new());
     }
     if !super::common::battle_active(sim, actor_ref) {
-        return Ok(vec![Event::Scheduled {
-            at: super::common::next_battle_step(sim),
-            phase: Phase::Simulation,
-            event: Box::new(Event::Combat(CombatEvent::MonsterHeartbeatDue { actor })),
-        }]);
+        return Ok(vec![crate::events::scheduled_turn(
+            sim,
+            actor,
+            super::common::next_battle_step(sim),
+            Phase::Simulation,
+            Event::Combat(CombatEvent::MonsterHeartbeatDue { actor }),
+        )]);
     }
     if !sim.tick.is_multiple_of(5) {
-        return Ok(vec![Event::Scheduled {
-            at: next_step(sim.tick),
-            phase: Phase::Simulation,
-            event: Box::new(Event::Combat(CombatEvent::MonsterHeartbeatDue { actor })),
-        }]);
+        return Ok(vec![crate::events::scheduled_turn(
+            sim,
+            actor,
+            next_step(sim.tick),
+            Phase::Simulation,
+            Event::Combat(CombatEvent::MonsterHeartbeatDue { actor }),
+        )]);
     }
     let mut events = heartbeat(sim, actor, sim.tick);
-    events.push(Event::Scheduled {
-        at: next_wake(sim.tick),
-        phase: Phase::Simulation,
-        event: Box::new(Event::Combat(CombatEvent::MonsterHeartbeatDue { actor })),
-    });
+    events.push(crate::events::scheduled_turn(
+        sim,
+        actor,
+        next_wake(sim.tick),
+        Phase::Simulation,
+        Event::Combat(CombatEvent::MonsterHeartbeatDue { actor }),
+    ));
     Ok(events)
 }
 
@@ -385,24 +391,30 @@ pub(super) fn regen_due(sim: &mut Sim, actor: i64) -> Result<Vec<Event>> {
         return Ok(Vec::new());
     }
     if !super::common::battle_active(sim, actor_ref) {
-        return Ok(vec![Event::Scheduled {
-            at: super::common::next_battle_step(sim),
-            phase: Phase::Simulation,
-            event: Box::new(Event::Combat(CombatEvent::MonsterRegenDue { actor })),
-        }]);
+        return Ok(vec![crate::events::scheduled_turn(
+            sim,
+            actor,
+            super::common::next_battle_step(sim),
+            Phase::Simulation,
+            Event::Combat(CombatEvent::MonsterRegenDue { actor }),
+        )]);
     }
     if !sim.tick.is_multiple_of(5) {
-        return Ok(vec![Event::Scheduled {
-            at: next_step(sim.tick),
-            phase: Phase::Simulation,
-            event: Box::new(Event::Combat(CombatEvent::MonsterRegenDue { actor })),
-        }]);
+        return Ok(vec![crate::events::scheduled_turn(
+            sim,
+            actor,
+            next_step(sim.tick),
+            Phase::Simulation,
+            Event::Combat(CombatEvent::MonsterRegenDue { actor }),
+        )]);
     }
     let mut events = regenerate(sim, actor, sim.tick);
-    events.push(Event::Scheduled {
-        at: next_wake(sim.tick),
-        phase: Phase::Simulation,
-        event: Box::new(Event::Combat(CombatEvent::MonsterRegenDue { actor })),
-    });
+    events.push(crate::events::scheduled_turn(
+        sim,
+        actor,
+        next_wake(sim.tick),
+        Phase::Simulation,
+        Event::Combat(CombatEvent::MonsterRegenDue { actor }),
+    ));
     Ok(events)
 }

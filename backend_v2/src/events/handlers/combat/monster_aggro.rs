@@ -24,14 +24,16 @@ pub(super) fn retaliate(sim: &mut Sim, actor: i64, source: i64) -> Vec<Event> {
     }
     vec![
         super::monster_decide_due::wake(sim, actor, 1),
-        Event::Scheduled {
-            at: sim.tick + 1,
-            phase: Phase::Simulation,
-            event: Box::new(Event::Combat(CombatEvent::MonsterThinkDue {
+        crate::events::scheduled_turn(
+            sim,
+            actor,
+            sim.tick + 1,
+            Phase::Simulation,
+            Event::Combat(CombatEvent::MonsterThinkDue {
                 actor,
                 target: Some(source),
-            })),
-        },
+            }),
+        ),
     ]
 }
 

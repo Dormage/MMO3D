@@ -66,7 +66,10 @@ impl Engine {
         while let Some(envelope) = self.queue.pop_due(now_tick) {
             let envelope_id = envelope.id;
             let envelope_phase = envelope.phase;
-            let event = envelope.event;
+            let mut event = envelope.event;
+            while let Event::Turn { event: inner, .. } = event {
+                event = *inner;
+            }
             let name = event.name();
             let started = Instant::now();
             let outcome = catch_unwind(AssertUnwindSafe(|| handler(event)));

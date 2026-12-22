@@ -21,6 +21,21 @@ pub(super) fn battle_active(
         || !crate::game::services::battle::region_members(sim, region).is_empty()
 }
 
+/// Java's `DragonRaid.turn` resets a sleeping lair actor before it calls
+/// `effects(m)`. The separate effect events must not tick or expire while that
+/// early return still applies.
+pub(super) fn sleeping_lair_raid(
+    sim: &Sim,
+    actor: &crate::game::combat::state::actor::Combatant,
+) -> bool {
+    actor.region.as_deref() == Some("dragon_lair")
+        && actor.target.is_none()
+        && actor
+            .species()
+            .is_some_and(crate::game::combat::raid::DragonRaid::handles)
+        && !sim.monsters.awakened("dragon_lair")
+}
+
 /// Next five-tick battle step after the current tick.
 pub(super) fn next_battle_step(sim: &Sim) -> u64 {
     crate::game::combat::core::time::step_ceiling(sim.tick + 1)

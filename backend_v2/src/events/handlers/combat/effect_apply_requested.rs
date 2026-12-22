@@ -45,14 +45,16 @@ pub(super) fn handle(sim: &mut Sim, apply: EffectApply) -> Result<Vec<Event>> {
             .is_some_and(|definition| definition.tags.iter().any(|tag| tag == "stun"))
     {
         let target_hint = sim.combat.actor(target).and_then(|actor| actor.target);
-        events.push(Event::Scheduled {
-            at: (sim.tick / 5 + 1) * 5,
-            phase: Phase::Simulation,
-            event: Box::new(Event::Combat(CombatEvent::MonsterThinkDue {
+        events.push(crate::events::scheduled_turn(
+            sim,
+            target,
+            (sim.tick / 5 + 1) * 5,
+            Phase::Simulation,
+            Event::Combat(CombatEvent::MonsterThinkDue {
                 actor: target,
                 target: target_hint,
-            })),
-        });
+            }),
+        ));
     }
     if let Some(definition) = catalog.effect(&effect_id)
         && definition
@@ -82,26 +84,30 @@ pub(super) fn handle(sim: &mut Sim, apply: EffectApply) -> Result<Vec<Event>> {
     // Java stores the raw deadlines but checks them only in Battle.step, so
     // a dot applied with its next tick at seventeen first runs at twenty.
     if instance.next_tick > 0 {
-        events.push(Event::Scheduled {
-            at: time::step_ceiling(instance.next_tick),
-            phase: Phase::Simulation,
-            event: Box::new(Event::Combat(CombatEvent::EffectTickDue {
+        events.push(crate::events::scheduled_turn(
+            sim,
+            target,
+            time::step_ceiling(instance.next_tick),
+            Phase::Simulation,
+            Event::Combat(CombatEvent::EffectTickDue {
                 target,
                 instance: instance.id,
                 monster,
-            })),
-        });
+            }),
+        ));
     }
     if instance.expires_tick > 0 {
-        events.push(Event::Scheduled {
-            at: time::step_ceiling(instance.expires_tick),
-            phase: Phase::Simulation,
-            event: Box::new(Event::Combat(CombatEvent::EffectExpireDue {
+        events.push(crate::events::scheduled_turn(
+            sim,
+            target,
+            time::step_ceiling(instance.expires_tick),
+            Phase::Simulation,
+            Event::Combat(CombatEvent::EffectExpireDue {
                 target,
                 instance: instance.id,
                 monster,
-            })),
-        });
+            }),
+        ));
     }
     Ok(events)
 }

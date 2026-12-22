@@ -25,14 +25,13 @@ pub(super) fn handle(sim: &mut Sim, actor: i64, action_id: u64) -> Result<Vec<Ev
             .actor(actor)
             .is_some_and(|actor| !super::common::battle_active(sim, actor));
         if inactive {
-            return Ok(vec![Event::Scheduled {
-                at: super::common::next_battle_step(sim),
-                phase: Phase::Simulation,
-                event: Box::new(Event::Combat(CombatEvent::ActionCommitted {
-                    actor,
-                    action_id,
-                })),
-            }]);
+            return Ok(vec![crate::events::scheduled_turn(
+                sim,
+                actor,
+                super::common::next_battle_step(sim),
+                Phase::Simulation,
+                Event::Combat(CombatEvent::ActionCommitted { actor, action_id }),
+            )]);
         }
         if let Some(state) = sim
             .combat

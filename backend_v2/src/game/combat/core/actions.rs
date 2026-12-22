@@ -298,11 +298,13 @@ fn start_inner(
     if commit_at == now {
         events.push(committed);
     } else {
-        events.push(Event::Scheduled {
-            at: commit_at,
-            phase: Phase::Simulation,
-            event: Box::new(committed),
-        });
+        events.push(crate::events::scheduled_turn(
+            sim,
+            actor_id,
+            commit_at,
+            Phase::Simulation,
+            committed,
+        ));
     }
     let resolved = if monster.is_some() {
         CombatEvent::MonsterActionResolved {
@@ -318,11 +320,13 @@ fn start_inner(
     if resolve_at == now {
         events.push(Event::Combat(resolved));
     } else {
-        events.push(Event::Scheduled {
-            at: resolve_at,
-            phase: Phase::Simulation,
-            event: Box::new(Event::Combat(resolved)),
-        });
+        events.push(crate::events::scheduled_turn(
+            sim,
+            actor_id,
+            resolve_at,
+            Phase::Simulation,
+            Event::Combat(resolved),
+        ));
     }
     Ok(events)
 }
@@ -338,15 +342,17 @@ pub fn schedule_auto_attack(sim: &Sim, actor: i64, earliest: u64) -> Option<Even
         return None;
     }
     let target = actor_ref.target?;
-    Some(Event::Scheduled {
-        at: time::step_ceiling(actor_ref.next_attack.max(earliest)),
-        phase: Phase::Simulation,
-        event: Box::new(Event::Combat(CombatEvent::AutoAttackDue {
+    Some(crate::events::scheduled_turn(
+        sim,
+        actor,
+        time::step_ceiling(actor_ref.next_attack.max(earliest)),
+        Phase::Simulation,
+        Event::Combat(CombatEvent::AutoAttackDue {
             actor,
             target,
             generation: actor_ref.target_generation,
-        })),
-    })
+        }),
+    ))
 }
 
 /// Schedule the next monster decision. The target is read from the actor at
@@ -356,14 +362,16 @@ pub fn schedule_monster_think(sim: &Sim, actor: i64, earliest: u64) -> Option<Ev
     if actor_ref.dead || actor_ref.hp <= 0 || !actor_ref.is_monster() {
         return None;
     }
-    Some(Event::Scheduled {
-        at: earliest,
-        phase: Phase::Simulation,
-        event: Box::new(Event::Combat(CombatEvent::MonsterThinkDue {
+    Some(crate::events::scheduled_turn(
+        sim,
+        actor,
+        earliest,
+        Phase::Simulation,
+        Event::Combat(CombatEvent::MonsterThinkDue {
             actor,
             target: actor_ref.target,
-        })),
-    })
+        }),
+    ))
 }
 
 /// Schedule the first maintenance pass and decision for a newly spawned
@@ -380,25 +388,31 @@ pub fn schedule_monster_spawn(sim: &Sim, actor: i64) -> Vec<Event> {
         .is_some_and(crate::game::combat::raid::DragonRaid::handles);
     let mut events = Vec::new();
     if !raid {
-        events.push(Event::Scheduled {
-            at: sim.tick,
-            phase: Phase::Simulation,
-            event: Box::new(Event::Combat(CombatEvent::MonsterHeartbeatDue { actor })),
-        });
-        events.push(Event::Scheduled {
-            at: sim.tick,
-            phase: Phase::Simulation,
-            event: Box::new(Event::Combat(CombatEvent::MonsterRegenDue { actor })),
-        });
+        events.push(crate::events::scheduled_turn(
+            sim,
+            actor,
+            sim.tick,
+            Phase::Simulation,
+            Event::Combat(CombatEvent::MonsterHeartbeatDue { actor }),
+        ));
+        events.push(crate::events::scheduled_turn(
+            sim,
+            actor,
+            sim.tick,
+            Phase::Simulation,
+            Event::Combat(CombatEvent::MonsterRegenDue { actor }),
+        ));
     }
-    events.push(Event::Scheduled {
-        at: sim.tick,
-        phase: Phase::Simulation,
-        event: Box::new(Event::Combat(CombatEvent::MonsterThinkDue {
+    events.push(crate::events::scheduled_turn(
+        sim,
+        actor,
+        sim.tick,
+        Phase::Simulation,
+        Event::Combat(CombatEvent::MonsterThinkDue {
             actor,
             target: actor_ref.target,
-        })),
-    });
+        }),
+    ));
     events
 }
 

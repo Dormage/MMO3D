@@ -67,6 +67,13 @@ pub enum Event {
         phase: Phase,
         event: Box<Event>,
     },
+    /// An actor turn event with its Java combat-map lane. The queue runs every
+    /// event in an earlier lane before any later lane, then applies the normal
+    /// stage priorities inside the lane.
+    Turn {
+        lane: (u8, u64),
+        event: Box<Event>,
+    },
 }
 
 impl Event {
@@ -86,6 +93,7 @@ impl Event {
             Event::Tick(event) => event.name(),
             Event::Session(event) => event.name(),
             Event::Scheduled { event, .. } => event.name(),
+            Event::Turn { event, .. } => event.name(),
         }
     }
 }

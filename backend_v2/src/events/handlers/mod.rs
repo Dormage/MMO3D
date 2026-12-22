@@ -375,6 +375,8 @@ pub fn dispatch(sim: &mut Sim, event: Event) -> Result<Vec<Event>> {
         Event::Social(event) => social::handle(sim, event),
         Event::Tick(event) => tick::handle(sim, event),
         Event::Session(event) => session::handle(sim, event),
-        Event::Scheduled { .. } => anyhow::bail!("scheduled wrapper reached dispatch"),
+        Event::Scheduled { .. } | Event::Turn { .. } => {
+            anyhow::bail!("scheduled wrapper reached dispatch")
+        }
     }
 }

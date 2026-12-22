@@ -7,35 +7,69 @@ use crate::game::combat::state::effect::EffectRemoval;
 use crate::sim::state::Sim;
 
 pub(super) fn handle(sim: &mut Sim, target: i64, instance: u64) -> Result<Vec<Event>> {
+    if sim
+        .combat
+        .actor(target)
+        .is_some_and(|actor| super::common::sleeping_lair_raid(sim, actor))
+    {
+        return Ok(Vec::new());
+    }
+    let dead = sim
+        .combat
+        .actor(target)
+        .is_some_and(|actor| actor.dead || actor.hp <= 0);
+    if dead {
+        let Some(actor) = sim.combat.actor(target) else {
+            return Ok(Vec::new());
+        };
+        if actor.is_monster() {
+            return Ok(Vec::new());
+        }
+        return Ok(vec![crate::events::scheduled_turn(
+            sim,
+            target,
+            super::common::next_battle_step(sim),
+            Phase::Simulation,
+            Event::Combat(CombatEvent::EffectExpireDue {
+                target,
+                instance,
+                monster: false,
+            }),
+        )]);
+    }
     let inactive = sim
         .combat
         .actor(target)
         .is_some_and(|actor| actor.is_monster() && !super::common::battle_active(sim, actor));
     if inactive {
-        return Ok(vec![Event::Scheduled {
-            at: super::common::next_battle_step(sim),
-            phase: Phase::Simulation,
-            event: Box::new(Event::Combat(CombatEvent::EffectExpireDue {
+        return Ok(vec![crate::events::scheduled_turn(
+            sim,
+            target,
+            super::common::next_battle_step(sim),
+            Phase::Simulation,
+            Event::Combat(CombatEvent::EffectExpireDue {
                 target,
                 instance,
                 monster: true,
-            })),
-        }]);
+            }),
+        )]);
     }
     if sim
         .combat
         .actor(target)
         .is_some_and(|actor| actor.is_hero() && sim.tick < actor.duel_ready)
     {
-        return Ok(vec![Event::Scheduled {
-            at: super::common::next_battle_step(sim),
-            phase: Phase::Simulation,
-            event: Box::new(Event::Combat(CombatEvent::EffectExpireDue {
+        return Ok(vec![crate::events::scheduled_turn(
+            sim,
+            target,
+            super::common::next_battle_step(sim),
+            Phase::Simulation,
+            Event::Combat(CombatEvent::EffectExpireDue {
                 target,
                 instance,
                 monster: false,
-            })),
-        }]);
+            }),
+        )]);
     }
     let due = sim
         .combat

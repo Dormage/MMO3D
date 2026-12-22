@@ -18,14 +18,13 @@ fn retry(sim: &Sim, actor: i64, target: Option<i64>, delay: u64) -> Vec<Event> {
 }
 
 fn think_due(sim: &Sim, actor: i64, target: Option<i64>, delay: u64) -> Event {
-    Event::Scheduled {
-        at: sim.tick + delay,
-        phase: Phase::Simulation,
-        event: Box::new(Event::Combat(CombatEvent::MonsterThinkDue {
-            actor,
-            target,
-        })),
-    }
+    crate::events::scheduled_turn(
+        sim,
+        actor,
+        sim.tick + delay,
+        Phase::Simulation,
+        Event::Combat(CombatEvent::MonsterThinkDue { actor, target }),
+    )
 }
 
 pub(super) fn handle(sim: &mut Sim, actor: i64, _target_hint: Option<i64>) -> Result<Vec<Event>> {
@@ -36,14 +35,16 @@ pub(super) fn handle(sim: &mut Sim, actor: i64, _target_hint: Option<i64>) -> Re
         return Ok(Vec::new());
     }
     if !super::common::battle_active(sim, actor_ref) {
-        return Ok(vec![Event::Scheduled {
-            at: super::common::next_battle_step(sim),
-            phase: Phase::Simulation,
-            event: Box::new(Event::Combat(CombatEvent::MonsterThinkDue {
+        return Ok(vec![crate::events::scheduled_turn(
+            sim,
+            actor,
+            super::common::next_battle_step(sim),
+            Phase::Simulation,
+            Event::Combat(CombatEvent::MonsterThinkDue {
                 actor,
                 target: _target_hint,
-            })),
-        }]);
+            }),
+        )]);
     }
     if !sim.tick.is_multiple_of(5) {
         // Java runs monster turns only on Battle.step's five-tick cadence.
