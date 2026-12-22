@@ -39,7 +39,7 @@ pub fn push_region(
     key: &str,
     amount: i64,
 ) {
-    let to = if incoming(kind) {
+    let to = if positive_target(kind) {
         to
     } else if sim.combat.actor(to).is_some_and(|actor| actor.is_hero()) {
         -to
@@ -53,9 +53,14 @@ pub fn push_region(
         .push(event);
 }
 
-/// Incoming events carry the hero victim as a positive id in `to`.
-fn incoming(kind: &str) -> bool {
-    matches!(kind, "swing" | "hurt" | "down" | "monster_impact")
+/// Events whose `to` field names the victim as a positive id. Incoming events
+/// use the hero victim for `_hero`; `duel_hit` has its own hero branch, so
+/// signing it negative would leave the client without a victim.
+fn positive_target(kind: &str) -> bool {
+    matches!(
+        kind,
+        "swing" | "hurt" | "down" | "monster_impact" | "duel_hit"
+    )
 }
 
 fn actor_region(sim: &Sim, id: i64) -> Option<String> {

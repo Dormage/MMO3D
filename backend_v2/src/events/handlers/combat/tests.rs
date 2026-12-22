@@ -463,6 +463,28 @@ fn direct_duel_hit_does_not_build_revenge_stacks() {
 }
 
 #[test]
+fn duel_hit_presentation_keeps_the_positive_hero_target() {
+    let mut sim = duel_pair();
+    for (id, point) in [(1, Point::new(0, 0, 0)), (2, Point::new(1000, 0, 0))] {
+        let actor = sim.combat.actor_mut(id).unwrap();
+        actor.region = Some("town".to_string());
+        actor.duel_start = Some(point);
+        actor.duel_ready = 0;
+    }
+    sim.combat.actor_mut(1).unwrap().opponent = Some(2);
+    sim.combat.actor_mut(2).unwrap().opponent = Some(1);
+    sim.frame_events.clear();
+
+    run(&mut sim, direct_damage(1, 2, 10));
+
+    let events = sim.frame_events.get("town").unwrap();
+    let duel_hit = events.iter().find(|event| event[0] == "duel_hit").unwrap();
+    assert_eq!(duel_hit[1], 1);
+    assert_eq!(duel_hit[2], 2);
+    assert!(duel_hit[4].as_i64().unwrap() > 0);
+}
+
+#[test]
 fn hero_action_phases_wait_for_battle_steps() {
     let mut sim = duel();
     sim.tick = 3;
