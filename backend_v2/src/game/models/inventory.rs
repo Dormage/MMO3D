@@ -148,11 +148,19 @@ pub struct Bag {
     pub bank_gold: i64,
     #[serde(default, rename = "milledAt")]
     pub milled_at: i64,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(default, rename = "millYield", skip_serializing_if = "Option::is_none")]
     pub mill_yield: Option<Vec<i32>>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(
+        default,
+        rename = "metalYield",
+        skip_serializing_if = "Option::is_none"
+    )]
     pub metal_yield: Option<Vec<i32>>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(
+        default,
+        rename = "essenceYield",
+        skip_serializing_if = "Option::is_none"
+    )]
     pub essence_yield: Option<Vec<i32>>,
     #[serde(default)]
     pub slots: IndexMap<String, BagItem>,
@@ -1000,6 +1008,23 @@ mod tests {
         );
         let decoded: Point = serde_json::from_value(value).unwrap();
         assert_eq!(decoded, point);
+    }
+
+    #[test]
+    fn bag_yield_fields_use_the_java_json_names() {
+        let items = catalog();
+        let mut bag = Bag::default();
+        bag.mill_yield = Some(vec![4, 2, 1]);
+        bag.metal_yield = Some(vec![3, 5]);
+        bag.essence_yield = Some(vec![1, 1, 1, 1]);
+        let value = serde_json::to_value(&bag).unwrap();
+        assert_eq!(value["millYield"], serde_json::json!([4, 2, 1]));
+        assert_eq!(value["metalYield"], serde_json::json!([3, 5]));
+        assert_eq!(value["essenceYield"], serde_json::json!([1, 1, 1, 1]));
+        assert!(value.get("mill_yield").is_none());
+        let decoded: Bag = serde_json::from_value(value).unwrap();
+        assert_eq!(decoded, bag);
+        let _ = items;
     }
 
     #[test]
