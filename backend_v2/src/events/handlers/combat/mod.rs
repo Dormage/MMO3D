@@ -37,6 +37,7 @@ mod hero_removed;
 mod hero_sync;
 mod hero_update_due;
 mod inspect_requested;
+mod knockback;
 mod leave_battle_requested;
 mod monster_aggro;
 mod monster_decide_due;
@@ -205,6 +206,7 @@ pub fn handle(sim: &mut Sim, event: CombatEvent) -> Result<Vec<Event>> {
             key,
             winding,
         } => raid::windup_cleared(sim, source, target, key, winding),
+        CombatEvent::KnockbackRequested { actor, origin } => knockback::handle(sim, actor, origin),
         CombatEvent::RaidTick {} => raid::tick(sim),
         CombatEvent::RaidRecordAttacker { source, target } => {
             raid::record_attacker(sim, source, target)

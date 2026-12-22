@@ -15,7 +15,7 @@ use crate::game::combat::state::action::{ActionSource, ActionState, DamageOrigin
 use crate::game::combat::state::actor::Combatant;
 use crate::game::combat::state::effect::{EffectApply, EffectInstance};
 use crate::game::combat::state::monster::MonsterMemory;
-use crate::game::models::movement::MovementState;
+use crate::game::models::movement::{MovementOwner, MovementState};
 use crate::game::models::nav::Point;
 use crate::game::models::session::Session;
 use crate::game::services::world::World;
@@ -2975,4 +2975,189 @@ fn target_request_removes_stealth_before_returning() {
     let actor = sim.combat.actor(1).unwrap();
     assert_eq!(actor.target, Some(2));
     assert!(actor.effects.find_by_key("stealth").is_none());
+}
+
+#[test]
+fn knockback_pushes_a_monster_and_removes_nature_root() {
+    let mut sim = sim();
+    let home = home_point(&sim);
+    let target = point_between(&mut sim, home, 4.0, 8.0);
+    let route = sim.world.monster_route("town", home, target).unwrap();
+    assert!(route.len() > 1);
+    let next = route[1];
+    let origin = Point::new(home.x * 2 - next.x, home.y * 2 - next.y, home.height);
+    let _ = run(
+        &mut sim,
+        Event::Combat(CombatEvent::MonsterSpawn {
+            actor: 50,
+            species: "bee".to_string(),
+            region: "town".to_string(),
+            point: home,
+            aggro: 0.0,
+            leash: 100.0,
+            wander: 0.0,
+        }),
+    );
+    apply_effect(&mut sim, 1, 50, "nature_root", 1, 1);
+    assert!(sim.combat.actor(50).unwrap().count("nature_root") > 0);
+
+    let _ = run(
+        &mut sim,
+        Event::Combat(CombatEvent::KnockbackRequested { actor: 50, origin }),
+    );
+    let monster = sim.combat.actor(50).unwrap();
+    assert_eq!(monster.count("nature_root"), 0);
+    assert!(monster.movement.as_ref().unwrap().is_moving());
+    assert_eq!(
+        monster.movement.as_ref().unwrap().owner(),
+        MovementOwner::Forced
+    );
+    assert_eq!(decision_due(&sim, 50), Some(sim.tick + 30));
+
+    let before = monster.point;
+    sim.tick += 1;
+    let _ = run(
+        &mut sim,
+        Event::Combat(CombatEvent::MonsterMoveDue { actor: 50 }),
+    );
+    assert_ne!(sim.combat.actor(50).unwrap().point, before);
+    assert_eq!(
+        sim.combat
+            .actor(50)
+            .unwrap()
+            .movement
+            .as_ref()
+            .unwrap()
+            .owner(),
+        MovementOwner::Forced
+    );
+}
+
+#[test]
+fn knockback_skips_immune_targets_and_the_black_dragon() {
+    let mut sim = sim();
+    let home = home_point(&sim);
+    let target = point_between(&mut sim, home, 4.0, 8.0);
+    let route = sim.world.monster_route("town", home, target).unwrap();
+    let next = route[1];
+    let origin = Point::new(home.x * 2 - next.x, home.y * 2 - next.y, home.height);
+    let _ = run(
+        &mut sim,
+        Event::Combat(CombatEvent::MonsterSpawn {
+            actor: 50,
+            species: "bee".to_string(),
+            region: "town".to_string(),
+            point: home,
+            aggro: 0.0,
+            leash: 100.0,
+            wander: 0.0,
+        }),
+    );
+    let due = decision_due(&sim, 50);
+    apply_effect(&mut sim, 1, 50, "displacement_immune", 1, 1);
+    let _ = run(
+        &mut sim,
+        Event::Combat(CombatEvent::KnockbackRequested { actor: 50, origin }),
+    );
+    assert_eq!(
+        sim.combat
+            .actor(50)
+            .unwrap()
+            .movement
+            .as_ref()
+            .unwrap()
+            .owner(),
+        MovementOwner::None
+    );
+    assert_eq!(decision_due(&sim, 50), due);
+
+    let mut raid = raid_sim();
+    let map = raid.world.map("dragon_lair").unwrap();
+    let point = map.point(map.nearest(map.spawn(), 750, 500));
+    let _ = run(
+        &mut raid,
+        Event::Combat(CombatEvent::MonsterSpawn {
+            actor: 60,
+            species: "black_dragon".to_string(),
+            region: "dragon_lair".to_string(),
+            point,
+            aggro: 0.0,
+            leash: 100.0,
+            wander: 0.0,
+        }),
+    );
+    let origin = Point::new(point.x - 500, point.y, point.height);
+    let _ = run(
+        &mut raid,
+        Event::Combat(CombatEvent::KnockbackRequested { actor: 60, origin }),
+    );
+    assert_eq!(
+        raid.combat
+            .actor(60)
+            .unwrap()
+            .movement
+            .as_ref()
+            .unwrap()
+            .owner(),
+        MovementOwner::None
+    );
+}
+
+#[test]
+fn monster_obstruction_checks_the_next_step_in_the_same_region() {
+    let mut sim = sim();
+    spawn_monster(&mut sim, 50, "bee", Point::new(0, 0, 0));
+    spawn_monster(&mut sim, 60, "bee", Point::new(3000, 0, 0));
+    for (id, point) in [(50, Point::new(0, 0, 0)), (60, Point::new(3000, 0, 0))] {
+        let monster = sim.combat.actor_mut(id).unwrap();
+        monster.region = Some("town".to_string());
+        monster.movement = Some(MovementState::new(point, 2).unwrap());
+    }
+    let current = Point::new(0, 0, 0);
+    let other = Point::new(3000, 0, 0);
+    assert!(super::monster_move_due::blocked_in(
+        &sim.combat,
+        50,
+        current,
+        other
+    ));
+    assert!(!super::monster_move_due::blocked_in(
+        &sim.combat,
+        50,
+        Point::new(1000, 0, 0),
+        Point::new(2000, 0, 0)
+    ));
+    sim.combat.actor_mut(60).unwrap().region = Some("wetlands".to_string());
+    assert!(!super::monster_move_due::blocked_in(
+        &sim.combat,
+        50,
+        current,
+        other
+    ));
+}
+
+#[test]
+fn monster_detour_respects_the_blocked_predicate() {
+    let mut sim = sim();
+    let home = home_point(&sim);
+    let target = point_between(&mut sim, home, 4.0, 8.0);
+    assert!(
+        sim.world
+            .monster_detour_route("town", home, target, Some(home), 100.0, None, &|_| false)
+            .is_some()
+    );
+    assert!(
+        sim.world
+            .monster_detour_route("town", home, target, Some(home), 100.0, None, &|_| true)
+            .is_none()
+    );
+}
+
+fn decision_due(sim: &Sim, actor: i64) -> Option<u64> {
+    sim.combat.actor(actor).and_then(|monster| {
+        monster.memory.iter().find_map(|memory| match memory {
+            MonsterMemory::Timer { key, due_tick } if key == "decision" => Some(*due_tick),
+            _ => None,
+        })
+    })
 }

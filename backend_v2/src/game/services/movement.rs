@@ -76,7 +76,31 @@ impl MovementPlanner {
             return None;
         }
         let start = map.surface(from, 0);
-        let path = self.finder.find_path(map, start, goal, 100_000);
+        let budget = if map.region() == "dragon_lair" {
+            i32::try_from(map.size().saturating_mul(4)).unwrap_or(i32::MAX)
+        } else {
+            2500
+        };
+        let path = self.finder.find_path(map, start, goal, budget);
+        (!path.is_empty()).then_some(path)
+    }
+
+    /// A filtered route over an arbitrary start and goal. The monster detour
+    /// supplies the same body and home predicates as Java.
+    pub fn filtered_route(
+        &mut self,
+        map: &NavigationMap,
+        from: crate::game::models::nav::Point,
+        goal: crate::game::models::nav::Point,
+        budget: i32,
+        blocked: Option<&dyn Fn(&crate::game::models::nav::Point) -> bool>,
+        in_range: Option<&dyn Fn(&crate::game::models::nav::Point) -> bool>,
+    ) -> Option<Vec<crate::game::models::nav::Point>> {
+        let start = map.surface(from, 0);
+        let destination = map.surface(goal, 0);
+        let path =
+            self.finder
+                .find_path_filtered(map, start, destination, budget, blocked, in_range);
         (!path.is_empty()).then_some(path)
     }
 

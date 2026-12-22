@@ -71,8 +71,7 @@ pub(super) fn handle(sim: &mut Sim, actor: i64) -> Result<Vec<Event>> {
     if sim.tick < due {
         return Ok(Vec::new());
     }
-    let catalog = sim.catalogs.combat.clone();
-    let (dead, target, hold_until) = {
+    let (dead, forced, target, hold_until) = {
         let Some(actor_ref) = sim.combat.actor(actor) else {
             return Ok(Vec::new());
         };
@@ -80,11 +79,25 @@ pub(super) fn handle(sim: &mut Sim, actor: i64) -> Result<Vec<Event>> {
             MonsterMemory::Timer { key, due_tick } if key == "hold" => Some(*due_tick),
             _ => None,
         });
-        (actor_ref.dead || actor_ref.hp <= 0, actor_ref.target, hold)
+        (
+            actor_ref.dead || actor_ref.hp <= 0,
+            actor_ref
+                .movement
+                .as_ref()
+                .is_some_and(|movement| movement.owner() == MovementOwner::Forced),
+            actor_ref.target,
+            hold,
+        )
     };
     if dead {
         return Ok(Vec::new());
     }
+    if forced {
+        // Java's forced branch skips decision and hold checks. Keep polling
+        // until the knockback finishes before choosing a new route.
+        return Ok(vec![scheduled(sim, actor, 1)]);
+    }
+    let catalog = sim.catalogs.combat.clone();
     if let Some(until) = hold_until
         && sim.tick < until
     {

@@ -215,6 +215,10 @@ event_enum! {
             key: String,
             winding: bool,
         },
+        KnockbackRequested = "knockback_requested" {
+            actor: i64,
+            origin: Point,
+        },
         RaidTick = "raid_tick" {},
         RaidRecordAttacker = "raid_record_attacker" {
             source: i64,

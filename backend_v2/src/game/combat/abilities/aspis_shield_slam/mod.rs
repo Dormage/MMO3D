@@ -20,13 +20,10 @@ impl AttackBehavior for Hooks {
         let mut events = Vec::new();
         if let Some(target) = ctx.target() {
             let winding = crate::game::combat::raid::monster_winding(ctx.world, target.id, ctx.now);
-            if target.is_hero()
-                && let Some(action) = actions::cast_action(target)
-            {
-                events.push(Event::Combat(CombatEvent::ActionInterrupted {
+            if let Some(origin) = ctx.position_of(ctx.actor) {
+                events.push(Event::Combat(CombatEvent::KnockbackRequested {
                     actor: target.id,
-                    action_id: action.id,
-                    reason: "shield_slam".to_string(),
+                    origin,
                 }));
             }
             events.push(ctx.apply_effect("aspis_stun", tier));
@@ -36,6 +33,15 @@ impl AttackBehavior for Hooks {
                     target: target.id,
                     key: crate::game::models::combat::base_key(ctx.ability_key).to_string(),
                     winding,
+                }));
+            }
+            if target.is_hero()
+                && let Some(action) = actions::cast_action(target)
+            {
+                events.push(Event::Combat(CombatEvent::ActionInterrupted {
+                    actor: target.id,
+                    action_id: action.id,
+                    reason: "shield_slam".to_string(),
                 }));
             }
         }

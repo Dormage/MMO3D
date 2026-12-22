@@ -377,6 +377,41 @@ impl World {
         Some(path)
     }
 
+    /// A filtered route used when another monster blocks the next step.
+    /// Java's `MonsterPopulation.detour` searches 1200 nodes with the same
+    /// sanctuary, home limit, body, and target-reach predicates.
+    pub fn monster_detour_route(
+        &mut self,
+        region: &str,
+        from: Point,
+        goal: Point,
+        home: Option<Point>,
+        limit: f64,
+        reach: Option<f64>,
+        blocked: &dyn Fn(&Point) -> bool,
+    ) -> Option<Vec<Point>> {
+        {
+            let map = self.maps.get(region)?;
+            let planner = self.planners.get_mut(region)?;
+            let blocked_all = |point: &Point| {
+                inside_monster_sanctuary(region, *point)
+                    || home.is_some_and(|home| {
+                        distance_squared(home, *point) as f64 > limit * limit * 1_000_000.0
+                    })
+                    || blocked(point)
+            };
+            let in_range = |point: &Point| {
+                reach.is_some_and(|reach| {
+                    distance_squared(*point, goal) as f64 <= reach * reach * 1_000_000.0
+                        && clear_segment(map, *point, goal)
+                })
+            };
+            let goal_filter: Option<&dyn Fn(&Point) -> bool> =
+                reach.map(|_| &in_range as &dyn Fn(&Point) -> bool);
+            planner.filtered_route(map, from, goal, 1200, Some(&blocked_all), goal_filter)
+        }
+    }
+
     /// True where monsters may not walk or select a target. The rampart
     /// footprint includes its gate approaches.
     pub fn monster_sanctuary(&self, region: &str, point: Point) -> bool {
