@@ -19,8 +19,17 @@ pub(super) fn handle(
         if exists.is_null() {
             return Err("Character not found.".to_string());
         }
-        let (mut inventory, mut next) = common::copy(sim, id)?;
+        let online = sim
+            .sessions
+            .values()
+            .any(|session| session.character_id == id);
+        let mut inventory = common::load(sim, id)?;
+        if !online && !sim.quests.contains_key(&id) {
+            crate::game::services::quest::load(sim, id)?;
+        }
+        let mut next = inventory.bag.clone();
         next.admin_adjust_gold(amount)?;
+        next.expire(sim.now_ms);
         common::commit(sim, &mut inventory, next, "admin_adjust_gold", None)?;
         Ok(())
     })();

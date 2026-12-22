@@ -21,7 +21,14 @@ pub(super) fn handle(
         if exists.is_null() {
             return Err("Character not found.".to_string());
         }
+        let online = sim
+            .sessions
+            .values()
+            .any(|session| session.character_id == id);
         let (mut inventory, mut next) = common::copy(sim, id)?;
+        if !online && !sim.quests.contains_key(&id) {
+            crate::game::services::quest::load(sim, id)?;
+        }
         next.admin_give_item(&key, tier, count, &sim.catalogs.items)?;
         common::commit(sim, &mut inventory, next, "admin_give_item", None)?;
         Ok(())

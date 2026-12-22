@@ -76,10 +76,7 @@ pub(super) async fn character(
     if method != Method::GET {
         return method_not_allowed();
     }
-    let id = params
-        .get("id")
-        .and_then(|value| value.parse::<i64>().ok())
-        .unwrap_or(-1);
+    let id = query_i32(&params, "id", -1);
     let stored = match state.store.dashboard_character(id) {
         Ok(value) => value,
         Err(error) => {
@@ -125,11 +122,16 @@ pub(super) async fn character(
     } else {
         row.insert("online".to_string(), json!(false));
     }
+    for value in root.values_mut() {
+        *value = gson_map_value(value);
+    }
     let slots = root.get("slots").cloned().unwrap_or_else(|| json!({}));
-    row.insert(
-        "equipment".to_string(),
-        Value::Array(equipment_rows(&state, &slots)),
-    );
+    if live.is_some() || !row.contains_key("equipment") {
+        row.insert(
+            "equipment".to_string(),
+            Value::Array(equipment_rows(&state, &slots)),
+        );
+    }
     if !row.contains_key("stats") {
         row.insert(
             "stats".to_string(),
@@ -234,10 +236,7 @@ fn dashboard_log(
     if method != Method::GET {
         return method_not_allowed();
     }
-    let character_id = params
-        .get("characterId")
-        .and_then(|value| value.parse::<i64>().ok())
-        .unwrap_or(0);
+    let character_id = query_i32(params, "characterId", 0);
     match state.store.dashboard_log(table, character_id, 100) {
         Ok(rows) => json_response(StatusCode::OK, Value::Array(rows)),
         Err(error) => {
@@ -257,10 +256,7 @@ pub(super) async fn chat(
     }
     let channel = params.get("channel").map(String::as_str).unwrap_or("");
     let user = params.get("user").map(String::as_str).unwrap_or("");
-    let before = params
-        .get("before")
-        .and_then(|value| value.parse::<i64>().ok())
-        .unwrap_or(0);
+    let before = query_i32(&params, "before", 0);
     match state.store.chat_history(channel, user, before) {
         Ok(rows) => json_response(StatusCode::OK, json!(rows)),
         Err(error) => {
@@ -287,10 +283,7 @@ pub(super) async fn market(
     };
     let all = params.get("scope").map(String::as_str) == Some("all");
     let search = params.get("search").map(String::as_str).unwrap_or("");
-    let offset = params
-        .get("offset")
-        .and_then(|value| value.parse::<i64>().ok())
-        .unwrap_or(0);
+    let offset = query_i32(&params, "offset", 0);
     let items = state.catalogs.items.clone();
     let resolve = move |key: &str, tier: i64| {
         market_type(&items, key, tier as i32).unwrap_or_else(|_| MarketType {
@@ -307,7 +300,7 @@ pub(super) async fn market(
             StatusCode::OK,
             serde_json::to_value(dashboard).unwrap_or_else(|_| json!({})),
         ),
-        Err(error) => bad_request(&error.to_string()),
+        Err(error) => market_error(error),
     }
 }
 
@@ -320,20 +313,14 @@ pub(super) async fn market_trends(
         return method_not_allowed();
     }
     let key = params.get("key").map(String::as_str).unwrap_or("");
-    let tier = params
-        .get("tier")
-        .and_then(|value| value.parse::<i64>().ok())
-        .unwrap_or(0);
-    let hours = params
-        .get("hours")
-        .and_then(|value| value.parse::<i64>().ok())
-        .unwrap_or(24);
+    let tier = query_i32(&params, "tier", 0);
+    let hours = query_i32(&params, "hours", 24);
     match state.market.trends(key, tier, hours) {
         Ok(trends) => json_response(
             StatusCode::OK,
             serde_json::to_value(trends).unwrap_or_else(|_| json!({})),
         ),
-        Err(error) => bad_request(&error.to_string()),
+        Err(error) => market_error(error),
     }
 }
 
@@ -346,10 +333,11 @@ pub(super) async fn market_history(
         return method_not_allowed();
     }
     let id = params.get("id").map(String::as_str).unwrap_or("");
-    if !valid_uuid(id) {
-        return bad_request("Invalid UUID string.");
-    }
-    match state.market.history(id) {
+    let id = match java_uuid(id) {
+        Ok(id) => id,
+        Err(message) => return bad_request(&message),
+    };
+    match state.market.history(&id) {
         Ok(Some(history)) => json_response(
             StatusCode::OK,
             serde_json::to_value(history).unwrap_or_else(|_| json!({})),
@@ -501,7 +489,10 @@ pub(crate) fn dashboard_failed() -> Response {
 }
 
 pub(crate) fn bad_request(message: &str) -> Response {
-    json_response(StatusCode::BAD_REQUEST, json!({"error": message}))
+    json_response(
+        StatusCode::BAD_REQUEST,
+        json!({"error": safe_message(message)}),
+    )
 }
 
 fn equipment_rows(state: &AdminState, slots: &Value) -> Vec<Value> {
@@ -517,7 +508,8 @@ fn equipment_rows(state: &AdminState, slots: &Value) -> Vec<Value> {
             continue;
         };
         let key = item.get("key").and_then(Value::as_str).unwrap_or("");
-        let tier = item.get("tier").and_then(Value::as_i64).unwrap_or(1) as i32;
+        let tier_value = item.get("tier").cloned().unwrap_or(Value::Null);
+        let tier = number_int(&tier_value).unwrap_or(1) as i32;
         let name = state
             .catalogs
             .items
@@ -527,7 +519,7 @@ fn equipment_rows(state: &AdminState, slots: &Value) -> Vec<Value> {
         rows.push(json!({
             "slot": slot,
             "key": key,
-            "tier": tier,
+            "tier": tier_value,
             "count": item.get("count").cloned().unwrap_or(Value::Null),
             "name": name,
         }));
@@ -556,7 +548,7 @@ fn character_stats(state: &AdminState, slots: &Value) -> serde_json::Map<String,
             continue;
         };
         let key = item.get("key").and_then(Value::as_str).unwrap_or("");
-        let tier = item.get("tier").and_then(Value::as_i64).unwrap_or(1) as i32;
+        let tier = item.get("tier").and_then(number_int).unwrap_or(1) as i32;
         let Some(gear) = state.catalogs.items.gear_tier(key, tier) else {
             continue;
         };
@@ -572,6 +564,35 @@ fn character_stats(state: &AdminState, slots: &Value) -> serde_json::Map<String,
         .collect()
 }
 
+fn number_int(value: &Value) -> Option<i64> {
+    let number = value.as_number()?;
+    number.as_i64().or_else(|| {
+        let float = number.as_f64()?;
+        (float.is_finite() && float.fract() == 0.0).then_some(float as i64)
+    })
+}
+
+/// Java converts JSON parsed into a `Map` to `Double` values. `/api/character`
+/// does that for the inventory root, then copies `gold`, `bank_gold`, `slots`
+/// and `vault` back onto the row.
+fn gson_map_value(value: &Value) -> Value {
+    match value {
+        Value::Number(number) => number
+            .as_f64()
+            .and_then(serde_json::Number::from_f64)
+            .map(Value::Number)
+            .unwrap_or(Value::Null),
+        Value::Array(values) => Value::Array(values.iter().map(gson_map_value).collect()),
+        Value::Object(values) => Value::Object(
+            values
+                .iter()
+                .map(|(key, value)| (key.clone(), gson_map_value(value)))
+                .collect(),
+        ),
+        _ => value.clone(),
+    }
+}
+
 fn label_snake(key: &str) -> String {
     key.split('_')
         .map(|word| {
@@ -585,17 +606,91 @@ fn label_snake(key: &str) -> String {
         .join(" ")
 }
 
-fn valid_uuid(value: &str) -> bool {
-    if value.len() != 36 {
-        return false;
+fn query_i32(params: &HashMap<String, String>, key: &str, fallback: i64) -> i64 {
+    params
+        .get(key)
+        .and_then(|value| value.parse::<i32>().ok())
+        .map(i64::from)
+        .unwrap_or(fallback)
+}
+
+fn market_error(error: anyhow::Error) -> Response {
+    let message = error.to_string();
+    if matches!(
+        message.as_str(),
+        "Invalid market filter"
+            | "Invalid time range"
+            | "Unknown equipment group or tier."
+            | "No recorded history for this item."
+    ) {
+        bad_request(&message)
+    } else {
+        eprintln!("[admin] market request failed: {error}");
+        dashboard_failed()
     }
-    value.bytes().enumerate().all(|(index, byte)| {
-        if matches!(index, 8 | 13 | 18 | 23) {
-            byte == b'-'
-        } else {
-            byte.is_ascii_hexdigit()
+}
+
+/// Match `java.util.UUID.fromString` and its `toString` normalization. Java
+/// accepts short groups, pads them with leading zeros, and rejects strings
+/// longer than 36 UTF-16 units before parsing.
+fn java_uuid(value: &str) -> Result<String, String> {
+    if value.encode_utf16().count() > 36 {
+        return Err("UUID string too large".to_string());
+    }
+    let dashes: Vec<usize> = value
+        .char_indices()
+        .filter_map(|(index, character)| (character == '-').then_some(index))
+        .collect();
+    if dashes.len() != 4 {
+        return Err(format!("Invalid UUID string: {value}"));
+    }
+    let parts = [
+        &value[..dashes[0]],
+        &value[dashes[0] + 1..dashes[1]],
+        &value[dashes[1] + 1..dashes[2]],
+        &value[dashes[2] + 1..dashes[3]],
+        &value[dashes[3] + 1..],
+    ];
+    let most = ((parse_java_hex(parts[0])? & 0xffff_ffff) << 32)
+        | ((parse_java_hex(parts[1])? & 0xffff) << 16)
+        | (parse_java_hex(parts[2])? & 0xffff);
+    let least = ((parse_java_hex(parts[3])? & 0xffff) << 48)
+        | (parse_java_hex(parts[4])? & 0xffff_ffff_ffff);
+    Ok(format!(
+        "{:08x}-{:04x}-{:04x}-{:04x}-{:012x}",
+        most >> 32,
+        (most >> 16) & 0xffff,
+        most & 0xffff,
+        least >> 48,
+        least & 0xffff_ffff_ffff
+    ))
+}
+
+fn parse_java_hex(segment: &str) -> Result<u64, String> {
+    if segment.is_empty() {
+        return Err("For input string: \"\" under radix 16".to_string());
+    }
+    let mut significant = 0;
+    let mut value = 0_u128;
+    for (index, character) in segment.char_indices() {
+        if index == 0 && character == '+' {
+            continue;
         }
-    })
+        let Some(digit) = character.to_digit(16) else {
+            return Err(format!("Error at index {index} in: \"{segment}\""));
+        };
+        if significant > 0 || digit != 0 {
+            significant += 1;
+        }
+        if significant > 16 {
+            return Err(format!("Error at index {index} in: \"{segment}\""));
+        }
+        value = (value << 4) | u128::from(digit);
+    }
+    if segment == "+" {
+        return Err("For input string: \"+\" under radix 16".to_string());
+    }
+    Ok(value as u64)
 }
 
 pub(super) async fn create_account(
@@ -610,9 +705,18 @@ pub(super) async fn create_account(
         Ok(body) => body,
         Err(response) => return response,
     };
-    let username = string_field(&body, "username");
-    let password = string_field(&body, "password");
-    let character_name = string_field(&body, "characterName");
+    let username = match string_field(&body, "username") {
+        Ok(value) => value,
+        Err(()) => return dashboard_failed(),
+    };
+    let password = match string_field(&body, "password") {
+        Ok(value) => value,
+        Err(()) => return dashboard_failed(),
+    };
+    let character_name = match string_field(&body, "characterName") {
+        Ok(value) => value,
+        Err(()) => return dashboard_failed(),
+    };
     let character_name = (!character_name.is_empty()).then_some(character_name);
     await_admin(&state, |reply| AdminEvent::CreateAccount {
         username,
@@ -635,12 +739,24 @@ pub(super) async fn give_item(
         Ok(body) => body,
         Err(response) => return response,
     };
-    let id = integer_field(&body, "characterId", -1);
-    let key = string_field(&body, "key");
-    let tier = integer_field(&body, "tier", -1);
-    let count = integer_field(&body, "count", -1);
+    let id = match integer_field(&body, "characterId", -1) {
+        Ok(value) => value,
+        Err(()) => return dashboard_failed(),
+    };
+    let key = match string_field(&body, "key") {
+        Ok(value) => value,
+        Err(()) => return dashboard_failed(),
+    };
+    let tier = match integer_field(&body, "tier", -1) {
+        Ok(value) => value,
+        Err(()) => return dashboard_failed(),
+    };
+    let count = match integer_field(&body, "count", -1) {
+        Ok(value) => value,
+        Err(()) => return dashboard_failed(),
+    };
     match await_inventory(&state, |reply| InventoryEvent::AdminGive {
-        id: id as i64,
+        id: i64::from(id),
         key,
         tier,
         count,
@@ -668,10 +784,16 @@ pub(super) async fn give_gold(
         Ok(body) => body,
         Err(response) => return response,
     };
-    let id = integer_field(&body, "characterId", -1);
-    let amount = body.get("amount").and_then(Value::as_i64).unwrap_or(0);
+    let id = match integer_field(&body, "characterId", -1) {
+        Ok(value) => value,
+        Err(()) => return dashboard_failed(),
+    };
+    let amount = match long_field(&body, "amount") {
+        Ok(value) => value,
+        Err(()) => return dashboard_failed(),
+    };
     match await_inventory(&state, |reply| InventoryEvent::AdminAdjustGold {
-        id: id as i64,
+        id: i64::from(id),
         amount,
         reply: Some(reply),
     })
@@ -700,9 +822,18 @@ pub(super) async fn edit_item(
     let Some(stats) = body.get("stats").and_then(Value::as_object).cloned() else {
         return bad_request("Stats are required.");
     };
-    let key = string_field(&body, "key");
-    let tier = integer_field(&body, "tier", -1);
-    let name = string_field(&body, "name");
+    let key = match string_field(&body, "key") {
+        Ok(value) => value,
+        Err(()) => return dashboard_failed(),
+    };
+    let tier = match integer_field(&body, "tier", -1) {
+        Ok(value) => value,
+        Err(()) => return dashboard_failed(),
+    };
+    let name = match string_field(&body, "name") {
+        Ok(value) => value,
+        Err(()) => return dashboard_failed(),
+    };
     let name = (!name.is_empty()).then_some(name);
     await_admin(&state, |reply| AdminEvent::EditGear {
         key,
@@ -730,7 +861,11 @@ pub(super) async fn market_pricing(
         Ok(body) => body,
         Err(response) => return response,
     };
-    let pricing = match pricing_from(&body) {
+    let group = match string_field(&body, "group") {
+        Ok(value) => value,
+        Err(()) => return dashboard_failed(),
+    };
+    let pricing = match pricing_from(&body, group) {
         Ok(pricing) => pricing,
         Err(message) => return bad_request(&message),
     };
@@ -757,22 +892,25 @@ pub(super) async fn quests_save(
         Ok(body) => body,
         Err(response) => return response,
     };
-    let Some(id) = body
-        .get("id")
-        .and_then(Value::as_str)
-        .map(ToString::to_string)
-    else {
+    let Some(id_value) = body.get("id") else {
         return bad_request("Quest save needs id, revision and quest.");
     };
     let Some(quest) = body.get("quest").and_then(Value::as_object).cloned() else {
         return bad_request("Quest save needs id, revision and quest.");
     };
-    let Some(revision) = body
-        .get("revision")
-        .and_then(Value::as_i64)
-        .and_then(|value| i32::try_from(value).ok())
-    else {
+    let Some(revision_value) = body.get("revision") else {
         return bad_request("Quest save needs id, revision and quest.");
+    };
+    if id_value.is_null() {
+        return bad_request("Quest save needs id, revision and quest.");
+    }
+    let id = match gson_string(id_value) {
+        Ok(value) => value,
+        Err(()) => return dashboard_failed(),
+    };
+    let revision = match gson_int(revision_value) {
+        Ok(value) => value,
+        Err(()) => return dashboard_failed(),
     };
     await_admin(&state, |reply| AdminEvent::SaveQuest {
         id,
@@ -808,24 +946,53 @@ fn request_body(body: &[u8]) -> Result<Map<String, Value>, Response> {
         .ok_or_else(|| bad_request("Invalid JSON request."))
 }
 
-fn string_field(body: &Map<String, Value>, key: &str) -> String {
-    match body.get(key) {
-        Some(Value::String(value)) => value.clone(),
-        Some(Value::Number(value)) => value.to_string(),
-        Some(Value::Bool(value)) => value.to_string(),
-        _ => String::new(),
+fn gson_string(value: &Value) -> Result<String, ()> {
+    match value {
+        Value::String(value) => Ok(value.clone()),
+        Value::Number(value) => Ok(value.to_string()),
+        Value::Bool(value) => Ok(value.to_string()),
+        _ => Err(()),
     }
 }
 
-fn integer_field(body: &Map<String, Value>, key: &str, fallback: i32) -> i32 {
-    body.get(key)
-        .and_then(|value| {
-            value
-                .as_i64()
-                .or_else(|| value.as_str().and_then(|text| text.parse::<i64>().ok()))
-        })
-        .and_then(|value| i32::try_from(value).ok())
-        .unwrap_or(fallback)
+fn gson_int(value: &Value) -> Result<i32, ()> {
+    match value {
+        Value::Number(value) => value
+            .as_i64()
+            .and_then(|value| i32::try_from(value).ok())
+            .ok_or(()),
+        Value::String(value) => value.parse::<i32>().map_err(|_| ()),
+        _ => Err(()),
+    }
+}
+
+fn gson_long(value: &Value) -> Result<i64, ()> {
+    match value {
+        Value::Number(value) => value.as_i64().ok_or(()),
+        Value::String(value) => value.parse::<i64>().map_err(|_| ()),
+        _ => Err(()),
+    }
+}
+
+fn string_field(body: &Map<String, Value>, key: &str) -> Result<String, ()> {
+    match body.get(key) {
+        None | Some(Value::Null) => Ok(String::new()),
+        Some(value) => gson_string(value),
+    }
+}
+
+fn integer_field(body: &Map<String, Value>, key: &str, fallback: i32) -> Result<i32, ()> {
+    match body.get(key) {
+        None => Ok(fallback),
+        Some(value) => gson_int(value),
+    }
+}
+
+fn long_field(body: &Map<String, Value>, key: &str) -> Result<i64, ()> {
+    match body.get(key) {
+        None => Ok(0),
+        Some(value) => gson_long(value),
+    }
 }
 
 fn number_field(body: &Map<String, Value>, key: &str) -> Result<f64, String> {
@@ -842,9 +1009,9 @@ fn price_number(body: &Map<String, Value>, key: &str) -> Result<i64, String> {
     Ok(number as i64)
 }
 
-fn pricing_from(body: &Map<String, Value>) -> Result<Pricing, String> {
+fn pricing_from(body: &Map<String, Value>, group: String) -> Result<Pricing, String> {
     Ok(Pricing {
-        group: string_field(body, "group"),
+        group,
         tier: price_number(body, "tier")?,
         base: price_number(body, "base")?,
         min: price_number(body, "min")?,
@@ -905,9 +1072,34 @@ mod tests {
             "Black Dragon Brood Fire"
         );
         assert_eq!(label_snake("cape"), "Cape");
-        assert!(valid_uuid("00000000-0000-0000-0000-000000000000"));
-        assert!(!valid_uuid("00000000-0000-0000-0000-00000000000"));
-        assert!(!valid_uuid("00000000:0000:0000:0000:000000000000"));
+        assert_eq!(
+            java_uuid("00000000-0000-0000-0000-000000000000").unwrap(),
+            "00000000-0000-0000-0000-000000000000"
+        );
+        assert_eq!(
+            java_uuid("1-1-1-1-1").unwrap(),
+            "00000001-0001-0001-0001-000000000001"
+        );
+        assert_eq!(
+            java_uuid("FFFFFFFF-FFFF-FFFF-FFFF-FFFFFFFFFFFF").unwrap(),
+            "ffffffff-ffff-ffff-ffff-ffffffffffff"
+        );
+        assert_eq!(
+            java_uuid("00000000-0000-0000-0000-00000000000").unwrap(),
+            "00000000-0000-0000-0000-000000000000"
+        );
+        assert_eq!(
+            java_uuid("not-a-uuid").unwrap_err(),
+            "Invalid UUID string: not-a-uuid"
+        );
+        assert_eq!(
+            java_uuid("000000000-0000-0000-0000-000000000000").unwrap_err(),
+            "UUID string too large"
+        );
+        assert_eq!(
+            java_uuid("1-2-3-4-").unwrap_err(),
+            "For input string: \"\" under radix 16"
+        );
     }
 
     #[test]
@@ -923,7 +1115,7 @@ mod tests {
             "revision": 7,
         }))
         .unwrap();
-        let pricing = pricing_from(&body).unwrap();
+        let pricing = pricing_from(&body, "weapon".to_string()).unwrap();
         assert_eq!(pricing.key(), "weapon2");
         assert_eq!(pricing.base, 100);
         assert_eq!(pricing.growth, 1.5);
@@ -931,13 +1123,13 @@ mod tests {
         let mut broken = body.clone();
         broken.remove("growth");
         assert_eq!(
-            pricing_from(&broken).unwrap_err(),
+            pricing_from(&broken, "weapon".to_string()).unwrap_err(),
             "Expected a number for growth"
         );
         let mut broken = body;
         broken.insert("tier".to_string(), json!(2.5));
         assert_eq!(
-            pricing_from(&broken).unwrap_err(),
+            pricing_from(&broken, "weapon".to_string()).unwrap_err(),
             "Expected a whole number within range for tier"
         );
     }
