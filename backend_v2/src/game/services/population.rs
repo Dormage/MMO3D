@@ -599,6 +599,10 @@ impl RegionPopulation {
         }
         let validated = self.validate(&mut draft, map)?;
         self.install(&draft, validated);
+        // Java spawns the authored population in its constructor, then an
+        // editor layout replaces those actors. The fresh slots continue the
+        // same public id sequence.
+        self.next_id += self.slots.iter().filter(|slot| !slot.dormant).count() as i64;
         self.slots.clear();
         let changes = self.apply_pending(&HashSet::new());
         // No actors exist while loading, so there is nothing to remove.
@@ -1187,12 +1191,12 @@ struct JavaRandom {
 impl JavaRandom {
     fn new(seed: i32) -> Self {
         Self {
-            seed: (i64::from(seed) ^ 0x5dee_c66d) & ((1_i64 << 48) - 1),
+            seed: (i64::from(seed) ^ 0x5dee_ce66d) & ((1_i64 << 48) - 1),
         }
     }
 
     fn next(&mut self, bits: u32) -> i32 {
-        self.seed = (self.seed.wrapping_mul(0x5dee_c66d).wrapping_add(0xb)) & ((1_i64 << 48) - 1);
+        self.seed = (self.seed.wrapping_mul(0x5dee_ce66d).wrapping_add(0xb)) & ((1_i64 << 48) - 1);
         (self.seed >> (48 - bits)) as i32
     }
 
@@ -1236,6 +1240,16 @@ mod tests {
 
     fn catalog(root: &Path) -> MonsterCatalog {
         MonsterCatalog::load(root.join("data"), root.join("server")).unwrap()
+    }
+
+    #[test]
+    fn java_random_matches_the_spawn_shuffle() {
+        assert_eq!(java_hash("island"), -1_179_387_371);
+        let mut random = JavaRandom::new(java_hash("island"));
+        assert_eq!(random.next_int(95_370), 64_893);
+        assert_eq!(random.next_int(95_369), 20_425);
+        assert_eq!(random.next_int(95_368), 4_820);
+        assert_eq!(random.next_int(95_367), 82_823);
     }
 
     #[test]
@@ -1314,5 +1328,7 @@ mod tests {
         assert_eq!(wetlands["settings"].as_object().unwrap().len(), 61);
         let spawns = population.due("wetlands", 0);
         assert_eq!(spawns.len(), 88);
+        assert_eq!(spawns[0].id, 2_000_062);
+        assert_eq!(population.due("desert", 0)[0].id, 5_000_042);
     }
 }
