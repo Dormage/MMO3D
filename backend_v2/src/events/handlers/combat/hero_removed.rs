@@ -1,32 +1,16 @@
 use anyhow::Result;
 
 use crate::events::Event;
-use crate::game::combat::state::monster::MonsterMemory;
 use crate::game::services::gathering;
 use crate::sim::state::Sim;
 
+/// Remove a hero that left the battle.
+///
+/// Java only cancels the leaving hero and removes it from its hero map. Other
+/// actors keep their stale target until their own next turn handles the missing
+/// victim, so a cast aimed at the leaving hero can still reach resolution.
 pub(super) fn handle(sim: &mut Sim, actor: i64) -> Result<Vec<Event>> {
     gathering::release_work(sim, actor);
-    let Some(removed) = sim.combat.remove_actor(actor) else {
-        return Ok(Vec::new());
-    };
-    for other in sim.combat.actors.values_mut() {
-        if other.target == Some(removed.id) {
-            other.target = None;
-            other.target_generation = other.target_generation.saturating_add(1);
-            if other.is_monster() {
-                other.memory.retain(|memory| {
-                    !matches!(
-                        memory,
-                        MonsterMemory::Returning
-                    )
-                });
-                other.memory.push(MonsterMemory::Returning);
-            }
-        }
-        if other.inspected == Some(removed.id) {
-            other.inspected = None;
-        }
-    }
+    sim.combat.remove_actor(actor);
     Ok(Vec::new())
 }

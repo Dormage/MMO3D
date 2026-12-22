@@ -1595,6 +1595,56 @@ fn dead_monster_is_removed_from_the_world() {
 }
 
 #[test]
+fn removing_a_target_keeps_an_executing_cast_until_resolution() {
+    let mut sim = duel();
+    start(&mut sim, "bonk_t1", 1, 1, 100);
+    let _ = run(
+        &mut sim,
+        Event::Combat(CombatEvent::MonsterRemove { actor: 2 }),
+    );
+    assert!(sim.combat.actor(2).is_none());
+    let hero = sim.combat.actor(1).unwrap();
+    assert_eq!(hero.target, Some(2));
+    assert!(hero.action.is_some());
+
+    sim.tick = 100;
+    let _ = run(
+        &mut sim,
+        Event::Combat(CombatEvent::ActionResolved {
+            actor: 1,
+            action_id: 1,
+        }),
+    );
+    assert!(sim.combat.actor(1).unwrap().action.is_none());
+}
+
+#[test]
+fn removing_a_hero_leaves_other_targets_for_their_next_turn() {
+    let mut sim = duel_pair();
+    {
+        let hero = sim.combat.actor_mut(1).unwrap();
+        hero.target = Some(2);
+        hero.inspected = Some(2);
+    }
+    let _ = run(
+        &mut sim,
+        Event::Combat(CombatEvent::HeroRemoved { actor: 2 }),
+    );
+    let hero = sim.combat.actor(1).unwrap();
+    assert_eq!(hero.target, Some(2));
+    assert_eq!(hero.inspected, Some(2));
+
+    sim.tick = 5;
+    let _ = run(
+        &mut sim,
+        Event::Combat(CombatEvent::HeroUpdateDue { actor: 1 }),
+    );
+    let hero = sim.combat.actor(1).unwrap();
+    assert_eq!(hero.target, None);
+    assert_eq!(hero.inspected, None);
+}
+
+#[test]
 fn frame_sources_are_signed_and_per_source_effects_are_merged() {
     let mut sim = sim();
     sim.combat
