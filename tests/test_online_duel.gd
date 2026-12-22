@@ -101,12 +101,19 @@ func run() -> void:
 	observer.duel_request(client.self_id,1)
 	var damage := false
 	var finished := false
+	var numbers := false
+	var duel_hit := false
 	for i in 2400:
 		await physics_frame
 		var frame: Dictionary = battle.last_frame
 		if frame.duel:
 			if frame.heroes[str(observer.self_id)].hp < 500:
 				damage = true
+			for ev in frame.events:
+				if ev[0] == "duel_hit" and ev[4] > 0:
+					duel_hit = true
+			if duel_hit and not battle.hud.numbers.is_empty():
+				numbers = true
 			if i % 45 == 0:
 				client.combat_intent(1)
 		elif damage:
@@ -115,6 +122,8 @@ func run() -> void:
 	await create_timer(.4).timeout
 	if not finished or observer.combat_frames.back().duel:
 		return fail("Duel did not complete "+str(battle.last_frame))
+	if not numbers:
+		return fail("Duel damage numbers missing")
 	for state in battle.last_frame.heroes.values():
 		if state.hp != state.max or state.target != 0:
 			return fail("Duel reset failed")
