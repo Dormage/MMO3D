@@ -27,6 +27,8 @@ use crate::storage::Store;
 use crate::storage::market::BlackMarket;
 
 mod api;
+pub(crate) mod preview;
+mod world;
 
 #[derive(Clone)]
 pub struct AdminState {
@@ -38,6 +40,8 @@ pub struct AdminState {
     pub catalogs: Arc<Catalogs>,
     pub sim: SimHandle,
     pub runtime: Arc<RuntimeInfo>,
+    pub editor_regions: Vec<String>,
+    pub preview: Arc<std::sync::Mutex<preview::WorldPreview>>,
 }
 
 pub fn router(state: AdminState) -> Router {
@@ -66,6 +70,8 @@ pub fn router(state: AdminState) -> Router {
         .route("/api/give-gold", any(api::give_gold))
         .route("/api/edit-item", any(api::edit_item))
         .route("/api/market/pricing", any(api::market_pricing))
+        .route("/api/world/", any(world::route_empty))
+        .route("/api/world/{*path}", any(world::route))
         .fallback(not_found)
         .with_state(state)
 }

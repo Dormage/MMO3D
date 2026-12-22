@@ -39,10 +39,7 @@ pub(crate) fn publish(sim: &Sim, tick: u64) {
             },
         };
         let gold = state.get("gold").cloned().unwrap_or_else(|| json!(0));
-        let bank_gold = state
-            .get("bank_gold")
-            .cloned()
-            .unwrap_or_else(|| json!(0));
+        let bank_gold = state.get("bank_gold").cloned().unwrap_or_else(|| json!(0));
         let mut row = Map::new();
         row.insert("character_id".to_string(), json!(session.character_id));
         row.insert("account_id".to_string(), json!(session.account_id));
@@ -53,10 +50,7 @@ pub(crate) fn publish(sim: &Sim, tick: u64) {
         row.insert("z".to_string(), json!(f64::from(y) / 1000.0));
         row.insert("height".to_string(), json!(f64::from(height) / 1000.0));
         row.insert("moving".to_string(), json!(snapshot.moving));
-        row.insert(
-            "movement_owner".to_string(),
-            json!(snapshot.owner.name()),
-        );
+        row.insert("movement_owner".to_string(), json!(snapshot.owner.name()));
         row.insert(
             "connection_state".to_string(),
             json!(if session.transferring {
@@ -100,6 +94,53 @@ pub(crate) fn publish(sim: &Sim, tick: u64) {
         }));
     }
 
+    let mut editor_live = HashMap::new();
+    for region in sim.monsters.regions() {
+        let mut actors = Vec::new();
+        for row in &players {
+            if row.get("region").and_then(Value::as_str) != Some(region.as_str()) {
+                continue;
+            }
+            actors.push(json!({
+                "kind": "player",
+                "id": row.get("character_id").cloned().unwrap_or(Value::Null),
+                "name": row.get("name").cloned().unwrap_or(Value::Null),
+                "x": row.get("x").cloned().unwrap_or(Value::Null),
+                "z": row.get("z").cloned().unwrap_or(Value::Null),
+                "height": row.get("height").cloned().unwrap_or(Value::Null),
+            }));
+        }
+        for row in &monsters {
+            if row.get("region").and_then(Value::as_str) != Some(region.as_str()) {
+                continue;
+            }
+            actors.push(json!({
+                "kind": "monster",
+                "id": row.get("entity_id").cloned().unwrap_or(Value::Null),
+                "species": row.get("species").cloned().unwrap_or(Value::Null),
+                "x": row.get("x").cloned().unwrap_or(Value::Null),
+                "z": row.get("z").cloned().unwrap_or(Value::Null),
+                "height": row.get("height").cloned().unwrap_or(Value::Null),
+                "target": row.get("target").cloned().unwrap_or(Value::Null),
+            }));
+        }
+        for node in sim.gathering.snapshot(&region) {
+            if node.hp <= 0 {
+                continue;
+            }
+            actors.push(json!({
+                "kind": "resource",
+                "id": node.id,
+                "species": node.kind,
+                "hp": node.hp,
+                "x": f64::from(node.coords[0]) / 1000.0,
+                "z": f64::from(node.coords[2]) / 1000.0,
+                "height": f64::from(node.coords[1]) / 1000.0,
+            }));
+        }
+        editor_live.insert(region, json!({"tick": tick, "actors": actors}));
+    }
+
     let mut npcs = Vec::new();
     for region in regions::ALL {
         let Some(layout) = sim.world.npcs(region) else {
@@ -114,5 +155,6 @@ pub(crate) fn publish(sim: &Sim, tick: u64) {
         }
     }
 
-    sim.live.publish(tick, players, monsters, characters, npcs);
+    sim.live
+        .publish(tick, players, monsters, characters, npcs, editor_live);
 }

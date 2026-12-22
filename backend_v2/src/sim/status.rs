@@ -12,6 +12,7 @@ pub struct LiveStatus {
     monsters: Mutex<Vec<Value>>,
     characters: Mutex<HashMap<i64, Value>>,
     npcs: Mutex<Vec<Value>>,
+    editor_live: Mutex<HashMap<String, Value>>,
 }
 
 impl Default for LiveStatus {
@@ -28,6 +29,7 @@ impl LiveStatus {
             monsters: Mutex::new(Vec::new()),
             characters: Mutex::new(HashMap::new()),
             npcs: Mutex::new(Vec::new()),
+            editor_live: Mutex::new(HashMap::new()),
         }
     }
 
@@ -51,6 +53,15 @@ impl LiveStatus {
         self.npcs.lock().unwrap().clone()
     }
 
+    pub fn editor_live(&self, region: &str) -> Value {
+        self.editor_live
+            .lock()
+            .unwrap()
+            .get(region)
+            .cloned()
+            .unwrap_or_else(|| serde_json::json!({"tick": 0, "actors": []}))
+    }
+
     /// Dashboard rows produced by the 20-tick publish stage.
     pub fn publish(
         &self,
@@ -59,11 +70,13 @@ impl LiveStatus {
         monsters: Vec<Value>,
         characters: HashMap<i64, Value>,
         npcs: Vec<Value>,
+        editor_live: HashMap<String, Value>,
     ) {
         self.tick.store(tick, Ordering::Relaxed);
         *self.players.lock().unwrap() = players;
         *self.monsters.lock().unwrap() = monsters;
         *self.characters.lock().unwrap() = characters;
         *self.npcs.lock().unwrap() = npcs;
+        *self.editor_live.lock().unwrap() = editor_live;
     }
 }

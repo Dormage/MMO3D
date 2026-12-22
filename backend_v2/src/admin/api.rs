@@ -299,7 +299,10 @@ pub(super) async fn market(
             group: String::new(),
         })
     };
-    match state.market.dashboard(&recipes, resolve, all, search, offset) {
+    match state
+        .market
+        .dashboard(&recipes, resolve, all, search, offset)
+    {
         Ok(dashboard) => json_response(
             StatusCode::OK,
             serde_json::to_value(dashboard).unwrap_or_else(|_| json!({})),
@@ -490,14 +493,14 @@ pub(super) async fn quest_voice(
     response
 }
 
-fn dashboard_failed() -> Response {
+pub(crate) fn dashboard_failed() -> Response {
     json_response(
         StatusCode::INTERNAL_SERVER_ERROR,
         json!({"error": "dashboard request failed"}),
     )
 }
 
-fn bad_request(message: &str) -> Response {
+pub(crate) fn bad_request(message: &str) -> Response {
     json_response(StatusCode::BAD_REQUEST, json!({"error": message}))
 }
 
@@ -731,7 +734,11 @@ pub(super) async fn market_pricing(
         Ok(pricing) => pricing,
         Err(message) => return bad_request(&message),
     };
-    await_admin(&state, |reply| AdminEvent::ConfigureMarket { pricing, reply }).await
+    await_admin(&state, |reply| AdminEvent::ConfigureMarket {
+        pricing,
+        reply,
+    })
+    .await
 }
 
 pub(super) async fn quests_save(
@@ -776,7 +783,7 @@ pub(super) async fn quests_save(
     .await
 }
 
-fn require_json(headers: &HeaderMap) -> Result<(), Response> {
+pub(crate) fn require_json(headers: &HeaderMap) -> Result<(), Response> {
     let content_type = headers
         .get(axum::http::header::CONTENT_TYPE)
         .and_then(|value| value.to_str().ok())
@@ -853,9 +860,7 @@ where
     F: FnOnce(InventoryAdminReply) -> InventoryEvent,
 {
     let (sender, receiver) = tokio::sync::oneshot::channel();
-    state
-        .sim
-        .send(Event::Inventory(build(sender)));
+    state.sim.send(Event::Inventory(build(sender)));
     match tokio::time::timeout(Duration::from_secs(6), receiver).await {
         Ok(Ok(Ok(()))) => Ok(()),
         Ok(Ok(Err(message))) => Err(bad_request(&safe_message(&message))),
@@ -864,7 +869,7 @@ where
     }
 }
 
-async fn await_admin<F>(state: &AdminState, build: F) -> Response
+pub(crate) async fn await_admin<F>(state: &AdminState, build: F) -> Response
 where
     F: FnOnce(AdminReply) -> AdminEvent,
 {
@@ -872,15 +877,13 @@ where
     state.sim.send(Event::Admin(build(sender)));
     match tokio::time::timeout(Duration::from_secs(6), receiver).await {
         Ok(Ok(Ok(value))) => json_response(StatusCode::OK, value),
-        Ok(Ok(Err(AdminFailure::Invalid(message)))) => {
-            bad_request(&safe_message(&message))
-        }
+        Ok(Ok(Err(AdminFailure::Invalid(message)))) => bad_request(&safe_message(&message)),
         Ok(Ok(Err(AdminFailure::Internal(_)))) | Ok(Err(_)) => dashboard_failed(),
         Err(_) => loop_busy(),
     }
 }
 
-fn safe_message(message: &str) -> String {
+pub(crate) fn safe_message(message: &str) -> String {
     message.chars().take(300).collect()
 }
 
@@ -897,7 +900,10 @@ mod tests {
 
     #[test]
     fn labels_and_uuids_match_the_dashboard_rules() {
-        assert_eq!(label_snake("black_dragon_brood_fire"), "Black Dragon Brood Fire");
+        assert_eq!(
+            label_snake("black_dragon_brood_fire"),
+            "Black Dragon Brood Fire"
+        );
         assert_eq!(label_snake("cape"), "Cape");
         assert!(valid_uuid("00000000-0000-0000-0000-000000000000"));
         assert!(!valid_uuid("00000000-0000-0000-0000-00000000000"));

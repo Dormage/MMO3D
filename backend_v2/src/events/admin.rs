@@ -25,8 +25,7 @@ impl AdminFailure {
     }
 }
 
-pub type AdminReply =
-    tokio::sync::oneshot::Sender<Result<Value, AdminFailure>>;
+pub type AdminReply = tokio::sync::oneshot::Sender<Result<Value, AdminFailure>>;
 
 event_enum! {
     /// Writes issued by the dashboard. Each carries a reply channel the HTTP
@@ -53,6 +52,28 @@ event_enum! {
             id: String,
             quest: Option<Map<String, Value>>,
             revision: i32,
+            reply: AdminReply,
+        },
+        WorldRegions = "world_regions" {
+            reply: AdminReply,
+        },
+        WorldMap = "world_map" {
+            region: String,
+            reply: AdminReply,
+        },
+        WorldSave = "world_save" {
+            region: String,
+            draft: crate::game::services::population::MonsterLayoutDraft,
+            reply: AdminReply,
+        },
+        WorldResources = "world_resources" {
+            region: String,
+            draft: crate::game::services::gathering::GatheringLayoutDraft,
+            reply: AdminReply,
+        },
+        WorldNpcs = "world_npcs" {
+            region: String,
+            draft: crate::game::models::npc::Draft,
             reply: AdminReply,
         },
     }

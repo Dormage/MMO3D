@@ -7,3 +7,5 @@ pub mod nav;
 pub mod npc;
 pub mod position;
 pub mod session;
+pub mod spawn_area;
+pub mod world_edit;

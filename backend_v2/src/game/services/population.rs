@@ -1,19 +1,45 @@
-//! Spawn slots for the static monster groups.
+//! Spawn slots for the static monster groups and the map editor's layout.
 //!
 //! The population service keeps the home point, leash, and respawn timer for
 //! each slot. It never creates combat actors itself. A population due event
 //! asks for ready spawns and the event loop turns them into spawn events.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, HashSet};
+use std::fs;
+use std::path::{Path, PathBuf};
 
-use crate::content::monsters::MonsterCatalog;
+use indexmap::IndexMap;
+use serde::{Deserialize, Serialize};
+use serde_json::{Value, json};
+
+use crate::content::monsters::{MonsterCatalog, MonsterGroup};
 use crate::content::regions;
 use crate::game::models::nav::{NavigationMap, Point};
-use crate::game::models::position::WorldPosition;
+use crate::game::models::position::{WorldPosition, java_round};
+use crate::game::models::spawn_area::SpawnArea;
+use crate::game::models::world_edit::WorldEditError;
 use crate::game::services::world::World;
+use crate::ids::uuid_v4;
 
-/// Delay between a monster death and its replacement.
+/// Delay between a monster death and its replacement, in ticks per second.
 pub const RESPAWN_TICK_SCALE: u64 = 100;
+
+/// Retaliate-only species. They stay in the catalog with zero active count.
+pub const PASSIVE: [&str; 13] = [
+    "bee",
+    "bear",
+    "bear_cub",
+    "piglet",
+    "mole",
+    "elephant_calf",
+    "mama_elephant",
+    "papa_elephant",
+    "duck",
+    "lamb",
+    "deer",
+    "peacock",
+    "wolf",
+];
 
 #[derive(Debug, Clone)]
 pub struct MonsterSpawnSpec {
@@ -31,7 +57,9 @@ struct Slot {
     id: Option<i64>,
     species: String,
     region: String,
+    area_id: i32,
     home: Point,
+    has_home: bool,
     sites: Vec<Point>,
     aggro: f64,
     leash: f64,
@@ -42,20 +70,95 @@ struct Slot {
     due: u64,
 }
 
+#[derive(Debug, Clone)]
+struct Pool {
+    group: MonsterGroup,
+    sites: Vec<Point>,
+}
+
+#[derive(Debug, Clone)]
+struct Allocation {
+    id: i32,
+    pool: Pool,
+}
+
+/// A living slot whose actor fields changed while keeping the same actor id.
+#[derive(Debug, Clone)]
+pub struct SlotChange {
+    pub id: i64,
+    pub home: Point,
+    pub aggro: f64,
+    pub leash: f64,
+    pub wander: f64,
+}
+
+/// Actors removed or updated by a layout change.
+#[derive(Debug, Default)]
+pub struct LayoutChanges {
+    pub removed: Vec<i64>,
+    pub survivors: Vec<SlotChange>,
+}
+
 struct RegionPopulation {
+    region: String,
     slots: Vec<Slot>,
     next_id: i64,
     awakened: bool,
+    defaults: IndexMap<String, MonsterGroup>,
+    layout: IndexMap<String, Pool>,
+    native_species: Vec<String>,
+    territories: BTreeMap<String, Vec<Vec<f64>>>,
+    areas: Vec<SpawnArea>,
+    revision: String,
+    placement_ground: HashSet<i32>,
+    pending: Option<Vec<Allocation>>,
+    override_file: Option<PathBuf>,
+    previous_file: Option<String>,
+}
+
+/// Editor draft for one region.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct MonsterSettings {
+    #[serde(default)]
+    pub count: i32,
+    #[serde(default)]
+    pub aggro: f64,
+    #[serde(default)]
+    pub wander: f64,
+    #[serde(default, rename = "respawnSeconds")]
+    pub respawn_seconds: i32,
+}
+
+/// Java `MonsterPopulation.Layout`.
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+pub struct MonsterLayoutDraft {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub revision: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub sites: Option<IndexMap<String, Option<Vec<Option<Vec<f64>>>>>>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub paint: Option<IndexMap<String, Option<Vec<Option<Vec<f64>>>>>>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub settings: Option<IndexMap<String, Option<MonsterSettings>>>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub areas: Option<Vec<Option<SpawnArea>>>,
+}
+
+struct Validated {
+    next: IndexMap<String, Pool>,
+    territories: BTreeMap<String, Vec<Vec<f64>>>,
 }
 
 /// Spawn state keyed by region name.
 pub struct MonsterPopulation {
-    regions: BTreeMap<String, RegionPopulation>,
+    regions: indexmap::IndexMap<String, RegionPopulation>,
 }
 
 impl MonsterPopulation {
+    /// Build the active populations without an editor. This is the static
+    /// world used by tests and by the initial content load.
     pub fn new(world: &World, catalog: &MonsterCatalog) -> Self {
-        let mut result = BTreeMap::new();
+        let mut result = indexmap::IndexMap::new();
         for region in regions::ALL {
             let Some(map) = world.map(region) else {
                 continue;
@@ -63,59 +166,45 @@ impl MonsterPopulation {
             let Some(groups) = catalog.groups_for(region) else {
                 continue;
             };
-            let mut slots = Vec::new();
-            for group in groups {
-                if group.count <= 0 {
-                    continue;
-                }
-                let homes = group_homes(map, catalog, group);
-                let count = usize::try_from(group.count).unwrap_or(0).min(homes.len());
-                if count == 0 {
-                    eprintln!(
-                        "[population] no spawn sites for {} in {}",
-                        group.species, region
-                    );
-                    continue;
-                }
-                let dormant =
-                    region == "dragon_lair" && group.species.starts_with("black_dragon_brood_");
-                let sites = homes.clone();
-                for home in homes.into_iter().take(count) {
-                    slots.push(Slot {
-                        id: None,
-                        species: group.species.clone(),
-                        region: region.to_string(),
-                        home,
-                        sites: sites.clone(),
-                        aggro: group.aggro,
-                        leash: group.leash,
-                        wander: group.wander,
-                        respawn_ticks: u64::try_from(group.respawn_seconds)
-                            .unwrap_or(0)
-                            .saturating_mul(RESPAWN_TICK_SCALE),
-                        alive: false,
-                        dormant,
-                        due: if dormant { u64::MAX } else { 0 },
-                    });
-                }
-            }
-            if slots.is_empty() {
+            if !groups.iter().any(|group| group.count > 0) {
                 continue;
             }
-            let next_id = i64::from(regions::code(region)) * 1_000_000;
             result.insert(
                 region.to_string(),
-                RegionPopulation {
-                    slots,
-                    next_id,
-                    awakened: false,
-                },
+                build_region(region, map, groups, catalog, None),
             );
         }
         Self { regions: result }
     }
 
-    /// Regions with at least one spawn slot.
+    /// Load every region population with the Java editor files. Missing
+    /// `world-edits/{region}.json` files leave the authored defaults intact.
+    pub fn with_editor(
+        world: &World,
+        catalog: &MonsterCatalog,
+        directory: &Path,
+    ) -> anyhow::Result<Self> {
+        let global = global_catalog(catalog);
+        let mut result = indexmap::IndexMap::new();
+        for region in regions::ALL {
+            let Some(map) = world.map(region) else {
+                continue;
+            };
+            let groups: &[MonsterGroup] = catalog.groups_for(region).unwrap_or(&[]);
+            let mut population = build_region(region, map, groups, catalog, Some(directory));
+            population.expand_catalog(&global);
+            population
+                .enable_editor(directory, map, catalog)
+                .map_err(|error| match error {
+                    WorldEditError::Invalid(message) => anyhow::anyhow!(message),
+                    WorldEditError::Io(error) => anyhow::Error::new(error),
+                })?;
+            result.insert(region.to_string(), population);
+        }
+        Ok(Self { regions: result })
+    }
+
+    /// Regions with a population object. The editor exposes every map.
     pub fn regions(&self) -> Vec<String> {
         self.regions.keys().cloned().collect()
     }
@@ -138,11 +227,7 @@ impl MonsterPopulation {
         let Some(population) = self.regions.get_mut(region) else {
             return Vec::new();
         };
-        let RegionPopulation {
-            slots,
-            next_id,
-            awakened: _,
-        } = population;
+        let RegionPopulation { slots, next_id, .. } = population;
         let mut occupied: Vec<Point> = slots
             .iter()
             .filter(|slot| slot.alive)
@@ -168,8 +253,12 @@ impl MonsterPopulation {
                 slot.due = tick.saturating_add(100);
                 continue;
             }
-            if free.len() > 1 {
+            if free.len() > 1 && slot.has_home {
                 free.retain(|site| *site != slot.home);
+            }
+            if free.is_empty() {
+                slot.due = tick.saturating_add(100);
+                continue;
             }
             *next_id += 1;
             let index = (tick
@@ -177,9 +266,11 @@ impl MonsterPopulation {
                 .wrapping_add(next_id.unsigned_abs()))
                 % free.len() as u64;
             slot.home = free[index as usize];
+            slot.has_home = true;
             occupied.push(slot.home);
             slot.id = Some(*next_id);
             slot.alive = true;
+            slot.dormant = false;
             slot.due = 0;
             spawns.push(MonsterSpawnSpec {
                 id: *next_id,
@@ -204,10 +295,13 @@ impl MonsterPopulation {
                 if slot.id == Some(id) && slot.alive {
                     slot.id = None;
                     slot.alive = false;
-                    if slot.species.starts_with("black_dragon_brood_") {
+                    if slot.species.starts_with("black_dragon_brood_")
+                        && population.region == "dragon_lair"
+                    {
                         slot.dormant = true;
                         slot.due = u64::MAX;
                     } else {
+                        slot.dormant = false;
                         slot.due = tick.saturating_add(slot.respawn_ticks);
                     }
                     return Some((region.clone(), slot.due));
@@ -223,7 +317,7 @@ impl MonsterPopulation {
             return Vec::new();
         };
         for slot in &mut population.slots {
-            if slot.species.starts_with("black_dragon_brood_") && slot.dormant {
+            if slot.species.starts_with("black_dragon_brood_") && !slot.alive {
                 slot.dormant = false;
                 slot.due = tick;
             }
@@ -295,48 +389,842 @@ impl MonsterPopulation {
                     .collect()
             })
     }
+
+    pub fn editor_regions(&self) -> Vec<String> {
+        self.regions.keys().cloned().collect()
+    }
+
+    pub fn editor_layout(&self, region: &str) -> Option<Value> {
+        self.regions
+            .get(region)
+            .map(RegionPopulation::editor_layout)
+    }
+
+    /// Apply pending allocation changes and report actor removals and updates.
+    pub fn apply_pending(&mut self, region: &str, targeted: &HashSet<i64>) -> LayoutChanges {
+        let Some(population) = self.regions.get_mut(region) else {
+            return LayoutChanges::default();
+        };
+        population.apply_pending(targeted)
+    }
+
+    /// Whether a point is in a place the editor may spawn monsters.
+    pub fn permits_spawn(&self, region: &str, map: &NavigationMap, point: Point) -> bool {
+        self.regions
+            .get(region)
+            .is_some_and(|population| population.permits_spawn(map, point))
+    }
+
+    /// Save an editor layout after validating it against the current state.
+    pub fn save_layout(
+        &mut self,
+        world: &World,
+        region: &str,
+        mut draft: MonsterLayoutDraft,
+    ) -> Result<Value, WorldEditError> {
+        let Some(population) = self.regions.get_mut(region) else {
+            return Err(WorldEditError::invalid(format!("Unknown map: {region}")));
+        };
+        let Some(map) = world.map(region) else {
+            return Err(WorldEditError::invalid(format!("Unknown map: {region}")));
+        };
+        if draft.revision.as_deref() != Some(population.revision.as_str()) {
+            return Err(WorldEditError::invalid(
+                "Map changed. Reload before saving.",
+            ));
+        }
+        let validated = population.validate(&mut draft, map)?;
+        let Some(override_file) = population.override_file.as_ref() else {
+            return Err(WorldEditError::Io(std::io::Error::new(
+                std::io::ErrorKind::NotFound,
+                "no editor file configured",
+            )));
+        };
+        if let Some(parent) = override_file.parent() {
+            fs::create_dir_all(parent)?;
+        }
+        let current = if override_file.exists() {
+            Some(fs::read_to_string(override_file)?)
+        } else {
+            None
+        };
+        if population.previous_file != current {
+            return Err(WorldEditError::invalid(
+                "Layout changed externally. Restart and reload.",
+            ));
+        }
+        let json = serde_json::to_string(&draft).map_err(|error| {
+            WorldEditError::Io(std::io::Error::new(std::io::ErrorKind::InvalidData, error))
+        })?;
+        let parent = override_file
+            .parent()
+            .ok_or_else(|| WorldEditError::Io(std::io::Error::other("layout has no parent")))?;
+        let temp = parent.join(format!("layout-{}.tmp", uuid_v4()));
+        fs::write(&temp, &json)?;
+        let result = fs::rename(&temp, override_file);
+        if result.is_err() {
+            let _ = fs::remove_file(&temp);
+        }
+        result?;
+        population.previous_file = Some(json);
+        population.install(&draft, validated);
+        Ok(population.editor_layout())
+    }
 }
 
-fn group_homes(
-    map: &NavigationMap,
-    catalog: &MonsterCatalog,
-    group: &crate::content::monsters::MonsterGroup,
-) -> Vec<Point> {
-    if let Some(center) = group.center {
-        let point = Point::new(
-            (center[0] * 1000.0).round() as i32,
-            (center[2] * 1000.0).round() as i32,
-            (center[1] * 1000.0).round() as i32,
-        );
-        return resolve(map, point)
-            .into_iter()
-            .map(|cell| map.point(cell))
+impl RegionPopulation {
+    fn permits_spawn(&self, map: &NavigationMap, point: Point) -> bool {
+        let id = map.surface(point, 0);
+        id >= 0
+            && self.placement_ground.contains(&id)
+            && (self.region != "dragon_lair" || in_lair_chamber(point))
+    }
+
+    fn editor_layout(&self) -> Value {
+        let sites: Vec<Value> = self
+            .layout
+            .values()
+            .flat_map(|pool| {
+                pool.sites.iter().map(move |point| {
+                    json!({
+                        "species": pool.group.species,
+                        "x": f64::from(point.x) / 1000.0,
+                        "z": f64::from(point.y) / 1000.0,
+                        "height": f64::from(point.height) / 1000.0,
+                    })
+                })
+            })
             .collect();
-    }
-    let Some(sites) = catalog.sites_for(&group.species) else {
-        return Vec::new();
-    };
-    sites
-        .iter()
-        .filter_map(|site| {
-            let point = Point::new(
-                (site[0] * 1000.0).round() as i32,
-                (site[1] * 1000.0).round() as i32,
-                0,
+        let mut settings = BTreeMap::new();
+        let mut leash = BTreeMap::new();
+        let mut maximum = BTreeMap::new();
+        for pool in self.layout.values() {
+            let group = &pool.group;
+            settings.insert(
+                group.species.clone(),
+                MonsterSettings {
+                    count: group.count,
+                    aggro: group.aggro,
+                    wander: group.wander,
+                    respawn_seconds: group.respawn_seconds,
+                },
             );
-            resolve(map, point)
+            leash.insert(group.species.clone(), group.leash);
+            maximum.insert(
+                group.species.clone(),
+                if self
+                    .defaults
+                    .get(&group.species)
+                    .is_some_and(|base| base.count == 1)
+                {
+                    1
+                } else {
+                    128
+                },
+            );
+        }
+        json!({
+            "revision": self.revision,
+            "sites": sites,
+            "areas": self.areas,
+            "paint": self.territories,
+            "settings": settings,
+            "leash": leash,
+            "maxCount": maximum,
+            "nativeSpecies": self.native_species,
+            "passiveSpecies": PASSIVE,
         })
-        .map(|cell| map.point(cell))
-        .collect()
+    }
+
+    fn expand_catalog(&mut self, catalog: &[MonsterGroup]) {
+        for group in catalog {
+            if self.defaults.contains_key(&group.species) {
+                continue;
+            }
+            let disabled = MonsterGroup {
+                species: group.species.clone(),
+                count: 0,
+                wander: group.wander,
+                aggro: group.aggro,
+                leash: group.leash,
+                respawn_seconds: group.respawn_seconds,
+                center: None,
+            };
+            self.defaults.insert(group.species.clone(), group.clone());
+            self.layout.insert(
+                group.species.clone(),
+                Pool {
+                    group: disabled,
+                    sites: Vec::new(),
+                },
+            );
+        }
+    }
+
+    fn enable_editor(
+        &mut self,
+        directory: &Path,
+        map: &NavigationMap,
+        _catalog: &MonsterCatalog,
+    ) -> Result<(), WorldEditError> {
+        let file = directory.join(format!("{}.json", self.region));
+        self.override_file = Some(file.clone());
+        if !file.exists() {
+            return Ok(());
+        }
+        let previous = fs::read_to_string(&file)?;
+        self.previous_file = Some(previous.clone());
+        let mut draft: MonsterLayoutDraft = serde_json::from_str(&previous).map_err(|error| {
+            WorldEditError::Io(std::io::Error::new(std::io::ErrorKind::InvalidData, error))
+        })?;
+        if let (Some(settings), Some(sites)) = (draft.settings.as_mut(), draft.sites.as_mut()) {
+            for (species, base) in &self.defaults {
+                if (self.native_species.contains(species) && base.count > 0)
+                    || settings.contains_key(species)
+                    || sites.contains_key(species)
+                {
+                    continue;
+                }
+                settings.insert(
+                    species.clone(),
+                    Some(MonsterSettings {
+                        count: 0,
+                        aggro: base.aggro,
+                        wander: base.wander,
+                        respawn_seconds: base.respawn_seconds,
+                    }),
+                );
+                sites.insert(species.clone(), Some(Vec::new()));
+            }
+        }
+        let validated = self.validate(&mut draft, map)?;
+        self.install(&draft, validated);
+        self.slots.clear();
+        let changes = self.apply_pending(&HashSet::new());
+        // No actors exist while loading, so there is nothing to remove.
+        let _ = changes;
+        Ok(())
+    }
+
+    fn validate(
+        &self,
+        draft: &mut MonsterLayoutDraft,
+        map: &NavigationMap,
+    ) -> Result<Validated, WorldEditError> {
+        let names: Vec<String> = self.defaults.keys().cloned().collect();
+        let name_set: HashSet<String> = names.iter().cloned().collect();
+        let MonsterLayoutDraft {
+            sites,
+            paint,
+            settings,
+            areas,
+            ..
+        } = draft;
+        let (Some(sites), Some(paint), Some(settings)) = (sites, paint, settings) else {
+            return Err(WorldEditError::invalid("Invalid species list."));
+        };
+        if sites.keys().any(|key| !name_set.contains(key))
+            || settings.len() != name_set.len()
+            || settings.keys().any(|key| !name_set.contains(key))
+            || paint.keys().any(|key| !name_set.contains(key))
+        {
+            return Err(WorldEditError::invalid("Invalid species list."));
+        }
+        let polygons =
+            SpawnArea::validate(areas.as_deref(), &name_set).map_err(WorldEditError::invalid)?;
+        let mut total: i32 = polygons.iter().map(|area| area.count).sum();
+        let mut next = IndexMap::new();
+        let mut used: Vec<Point> = Vec::new();
+        let mut territories: BTreeMap<String, Vec<Vec<f64>>> = BTreeMap::new();
+        for name in &names {
+            let base = self.defaults.get(name).expect("name came from defaults");
+            let cfg = settings
+                .get(name)
+                .and_then(Option::as_ref)
+                .ok_or_else(|| WorldEditError::invalid(format!("Invalid settings for {name}")))?;
+            let mut empty = Vec::new();
+            let coords: &mut Vec<Option<Vec<f64>>> = match sites.get_mut(name) {
+                Some(Some(coords)) => coords,
+                Some(None) => {
+                    return Err(WorldEditError::invalid(format!(
+                        "Invalid settings for {name}"
+                    )));
+                }
+                None => &mut empty,
+            };
+            if cfg.count < 0
+                || cfg.count > 128
+                || cfg.aggro < 0.0
+                || cfg.aggro > base.leash
+                || cfg.wander < 0.0
+                || cfg.wander > base.leash
+                || !(cfg.aggro + cfg.wander).is_finite()
+                || cfg.respawn_seconds < 1
+                || cfg.respawn_seconds > 86400
+            {
+                return Err(WorldEditError::invalid(format!(
+                    "Invalid settings for {name}"
+                )));
+            }
+            if PASSIVE.contains(&name.as_str()) && cfg.aggro != 0.0 {
+                return Err(WorldEditError::invalid(format!(
+                    "{name} only retaliates. Aggro must be zero."
+                )));
+            }
+            if base.count == 1 && cfg.count > 1 {
+                return Err(WorldEditError::invalid(format!(
+                    "Only one {name} per encounter."
+                )));
+            }
+            if coords.len() < cfg.count as usize {
+                return Err(WorldEditError::invalid(format!(
+                    "{name} needs a spawn point for each active monster."
+                )));
+            }
+            total += cfg.count;
+            if total > 512 || used.len() + coords.len() > 1024 {
+                return Err(WorldEditError::invalid(
+                    "Limit per map is 512 actors and 1024 sites.",
+                ));
+            }
+            let mut empty_paint = Vec::new();
+            let mut paint_present = false;
+            let circles: &mut Vec<Option<Vec<f64>>> = match paint.get_mut(name) {
+                Some(Some(circles)) => {
+                    paint_present = true;
+                    circles
+                }
+                Some(None) => {
+                    return Err(WorldEditError::invalid(
+                        "Limit painting to 200 stamps per species.",
+                    ));
+                }
+                None => &mut empty_paint,
+            };
+            if circles.len() > 200 {
+                return Err(WorldEditError::invalid(
+                    "Limit painting to 200 stamps per species.",
+                ));
+            }
+            let mut clean_circles = Vec::with_capacity(circles.len());
+            for circle in circles.iter() {
+                let Some(circle) = circle else {
+                    return Err(WorldEditError::invalid("Invalid brush."));
+                };
+                if circle.len() != 3
+                    || !(circle[0] + circle[1] + circle[2]).is_finite()
+                    || circle[0].abs() > 500.0
+                    || circle[1].abs() > 500.0
+                    || circle[2] < 1.0
+                    || circle[2] > 30.0
+                {
+                    return Err(WorldEditError::invalid("Invalid brush."));
+                }
+                clean_circles.push(circle.clone());
+            }
+            let mut points = Vec::with_capacity(coords.len());
+            for pair in coords.iter_mut() {
+                let Some(pair) = pair else {
+                    return Err(WorldEditError::invalid("Invalid coordinates."));
+                };
+                if pair.len() != 2
+                    || !(pair[0] + pair[1]).is_finite()
+                    || pair[0].abs() > 500.0
+                    || pair[1].abs() > 500.0
+                {
+                    return Err(WorldEditError::invalid("Invalid coordinates."));
+                }
+                let cell = map.unique_surface(WorldPosition::new(
+                    java_round(pair[0] * 1000.0) as i32,
+                    java_round(pair[1] * 1000.0) as i32,
+                ));
+                if cell < 0 || !self.permits_spawn(map, map.point(cell)) {
+                    return Err(WorldEditError::invalid(format!(
+                        "{name} needs clear spawn ground."
+                    )));
+                }
+                let point = map.point(cell);
+                pair[0] = f64::from(point.x) / 1000.0;
+                pair[1] = f64::from(point.y) / 1000.0;
+                if used.iter().any(|other| within(point, *other, 2.0)) {
+                    return Err(WorldEditError::invalid(format!(
+                        "{name} needs more than 2 m spacing."
+                    )));
+                }
+                used.push(point);
+                points.push(point);
+            }
+            let split = SpawnArea::split(
+                &polygons,
+                name,
+                &points,
+                cfg.count,
+                if base.count == 1 { 1 } else { 128 },
+            )
+            .map_err(WorldEditError::invalid)?;
+            if !clean_circles.is_empty() {
+                for point in &split[0].points {
+                    let x = f64::from(point.x) / 1000.0;
+                    let y = f64::from(point.y) / 1000.0;
+                    if !clean_circles
+                        .iter()
+                        .any(|circle| (x - circle[0]).hypot(y - circle[1]) <= circle[2])
+                    {
+                        return Err(WorldEditError::invalid(format!(
+                            "{name} is outside its territory."
+                        )));
+                    }
+                }
+            }
+            let group = MonsterGroup {
+                species: name.clone(),
+                count: cfg.count,
+                wander: cfg.wander,
+                aggro: cfg.aggro,
+                leash: base.leash,
+                respawn_seconds: cfg.respawn_seconds,
+                center: base.center,
+            };
+            next.insert(
+                name.clone(),
+                Pool {
+                    group,
+                    sites: points,
+                },
+            );
+            if paint_present {
+                territories.insert(name.clone(), clean_circles.clone());
+            }
+        }
+        Ok(Validated { next, territories })
+    }
+
+    fn install(&mut self, draft: &MonsterLayoutDraft, validated: Validated) {
+        self.layout = validated.next;
+        self.territories = validated.territories;
+        let _ = draft;
+        self.areas = draft
+            .areas
+            .as_ref()
+            .map(|areas| {
+                areas
+                    .iter()
+                    .filter_map(|area| area.clone())
+                    .collect::<Vec<_>>()
+            })
+            .unwrap_or_default();
+        let mut allocations = Vec::new();
+        for pool in self.layout.values() {
+            let group = &pool.group;
+            let parts =
+                SpawnArea::split(&self.areas, &group.species, &pool.sites, group.count, 128)
+                    .unwrap_or_default();
+            for part in parts {
+                if part.count == 0 {
+                    continue;
+                }
+                let mut part_group = group.clone();
+                part_group.count = part.count;
+                allocations.push(Allocation {
+                    id: part.id,
+                    pool: Pool {
+                        group: part_group,
+                        sites: part.points,
+                    },
+                });
+            }
+        }
+        self.pending = Some(allocations);
+        self.revision = uuid_v4();
+    }
+
+    fn apply_pending(&mut self, targeted: &HashSet<i64>) -> LayoutChanges {
+        let Some(allocations) = self.pending.take() else {
+            return LayoutChanges::default();
+        };
+        let mut updated: Vec<Slot> = Vec::new();
+        let mut removed: Vec<i64> = Vec::new();
+        for allocation in allocations {
+            let pool = allocation.pool;
+            let group = pool.group;
+            let mut old: Vec<Slot> = self
+                .slots
+                .iter()
+                .filter(|slot| slot.area_id == allocation.id && slot.species == group.species)
+                .cloned()
+                .collect();
+            if old.len() > group.count as usize && group.species != "gloomfang" {
+                old.sort_by_key(|slot| {
+                    if !slot.alive {
+                        2
+                    } else if slot.id.is_some_and(|id| targeted.contains(&id)) {
+                        0
+                    } else {
+                        1
+                    }
+                });
+            }
+            let packs = if group.species == "gloomfang" {
+                (group.count + 3) / 4
+            } else {
+                1
+            };
+            let mut index = 0i32;
+            for i in 0..packs {
+                let n = (group.count - index).min(if packs == 1 { group.count } else { 4 });
+                let extra = pool.sites.len() as i32 - group.count;
+                let start = index + i * extra / packs;
+                let end = index + n + (i + 1) * extra / packs;
+                let den_sites = if packs == 1 {
+                    pool.sites.clone()
+                } else {
+                    pool.sites[start as usize..end as usize].to_vec()
+                };
+                for _ in 0..n {
+                    let brood = self.region == "dragon_lair"
+                        && group.species.starts_with("black_dragon_brood_");
+                    let mut slot = if (index as usize) < old.len() {
+                        old[index as usize].clone()
+                    } else {
+                        Slot {
+                            id: None,
+                            species: group.species.clone(),
+                            region: self.region.clone(),
+                            area_id: allocation.id,
+                            home: den_sites.first().copied().unwrap_or(Point::new(0, 0, 0)),
+                            has_home: false,
+                            sites: Vec::new(),
+                            aggro: group.aggro,
+                            leash: group.leash,
+                            wander: group.wander,
+                            respawn_ticks: u64::try_from(group.respawn_seconds)
+                                .unwrap_or(0)
+                                .saturating_mul(RESPAWN_TICK_SCALE),
+                            alive: false,
+                            dormant: brood,
+                            due: if brood { u64::MAX } else { 0 },
+                        }
+                    };
+                    if slot.area_id != 0 && slot.alive && !den_sites.contains(&slot.home) {
+                        if let Some(id) = slot.id.take() {
+                            removed.push(id);
+                        }
+                        slot.alive = false;
+                        slot.due = 0;
+                    }
+                    slot.area_id = allocation.id;
+                    slot.species = group.species.clone();
+                    slot.sites = den_sites.clone();
+                    slot.aggro = group.aggro;
+                    slot.leash = group.leash;
+                    slot.wander = group.wander;
+                    slot.respawn_ticks = u64::try_from(group.respawn_seconds)
+                        .unwrap_or(0)
+                        .saturating_mul(RESPAWN_TICK_SCALE);
+                    slot.dormant = brood && !slot.alive;
+                    if slot.dormant {
+                        slot.due = u64::MAX;
+                    } else if !slot.alive && slot.due == u64::MAX {
+                        slot.due = 0;
+                    }
+                    updated.push(slot);
+                    index += 1;
+                }
+            }
+        }
+        let kept: HashSet<i64> = updated.iter().filter_map(|slot| slot.id).collect();
+        for slot in &self.slots {
+            if slot.alive
+                && slot
+                    .id
+                    .is_some_and(|id| !kept.contains(&id) && !removed.contains(&id))
+            {
+                removed.push(slot.id.unwrap());
+            }
+        }
+        self.slots = updated;
+        let survivors = self
+            .slots
+            .iter()
+            .filter(|slot| slot.alive)
+            .filter_map(|slot| {
+                slot.id.map(|id| SlotChange {
+                    id,
+                    home: slot.home,
+                    aggro: slot.aggro,
+                    leash: slot.leash,
+                    wander: slot.wander,
+                })
+            })
+            .collect();
+        LayoutChanges { removed, survivors }
+    }
 }
 
-fn resolve(map: &NavigationMap, point: Point) -> Option<i32> {
-    let cell = map.unique_surface(WorldPosition::new(point.x, point.y));
-    if cell >= 0 {
-        return Some(cell);
+fn global_catalog(catalog: &MonsterCatalog) -> Vec<MonsterGroup> {
+    let mut seen = HashSet::new();
+    let mut result = Vec::new();
+    for groups in catalog.groups().values() {
+        for group in groups {
+            if seen.insert(group.species.clone()) {
+                result.push(group.clone());
+            }
+        }
     }
-    let cell = map.nearest(point, 750, 500);
-    (cell >= 0).then_some(cell)
+    result
+}
+
+fn build_region(
+    region: &str,
+    map: &NavigationMap,
+    groups: &[MonsterGroup],
+    catalog: &MonsterCatalog,
+    directory: Option<&Path>,
+) -> RegionPopulation {
+    let mut ordered = groups.to_vec();
+    ordered.sort_by_key(|group| {
+        !(group.center.is_some() || catalog.sites_for(&group.species).is_some())
+    });
+    let mut ground = map.reachable_ground();
+    ground.retain(|point| {
+        !inside_bazaar(region, *point)
+            && !within(*point, map.spawn(), 8.0)
+            && map
+                .services()
+                .get(&108)
+                .is_none_or(|service| !within(*point, *service, 6.0))
+    });
+    let placement_ground: HashSet<i32> =
+        ground.iter().map(|point| map.surface(*point, 0)).collect();
+    let ground_set: HashSet<Point> = ground.iter().copied().collect();
+    shuffle_ground(&mut ground, region);
+    let mut used: Vec<Point> = Vec::new();
+    let mut defaults: IndexMap<String, MonsterGroup> = IndexMap::new();
+    let mut layout: IndexMap<String, Pool> = IndexMap::new();
+    let mut native_species = Vec::new();
+    let territories: BTreeMap<String, Vec<Vec<f64>>> = BTreeMap::new();
+    let mut slots = Vec::new();
+    for group in ordered {
+        if group.count == 0 && PASSIVE.contains(&group.species.as_str()) {
+            native_species.push(group.species.clone());
+            defaults.insert(group.species.clone(), group.clone());
+            layout.insert(
+                group.species.clone(),
+                Pool {
+                    group: MonsterGroup {
+                        count: 0,
+                        center: None,
+                        ..group
+                    },
+                    sites: Vec::new(),
+                },
+            );
+            continue;
+        }
+        assert!(
+            group.count >= 1
+                && group.wander > 0.0
+                && group.respawn_seconds >= 1
+                && group.aggro >= 0.0
+                && group.leash >= group.wander,
+            "Invalid group {:?}",
+            group
+        );
+        let mut sites: Vec<Point> = Vec::new();
+        if let Some(authored) = catalog.sites_for(&group.species) {
+            for xz in authored {
+                let requested = Point::new(
+                    java_round(xz[0] * 1000.0) as i32,
+                    java_round(xz[1] * 1000.0) as i32,
+                    0,
+                );
+                let cell = map.unique_surface(requested.horizontal());
+                if cell < 0
+                    || !ground_set.contains(&map.point(cell))
+                    || used
+                        .iter()
+                        .any(|other| within(map.point(cell), *other, 2.0))
+                {
+                    panic!(
+                        "Invalid {} site {}",
+                        group.species,
+                        point_display(requested)
+                    );
+                }
+                let point = map.point(cell);
+                sites.push(point);
+                used.push(point);
+            }
+        } else {
+            let origin = if let Some(center) = group.center {
+                Point::new(
+                    (center[0] * 1000.0) as i32,
+                    (center[2] * 1000.0) as i32,
+                    (center[1] * 1000.0) as i32,
+                )
+            } else {
+                ground
+                    .iter()
+                    .copied()
+                    .find(|point| used.iter().all(|other| !within(*point, *other, 5.0)))
+                    .expect("ground has an unused origin")
+            };
+            let radius = if group.count > 1 { 9.0 } else { 4.0 };
+            let mut candidates: Vec<Point> = ground
+                .iter()
+                .copied()
+                .filter(|point| within(*point, origin, radius))
+                .collect();
+            candidates.sort_by_key(|point| distance_squared(*point, origin));
+            for point in candidates {
+                if used.iter().any(|other| within(point, *other, 2.0)) {
+                    continue;
+                }
+                sites.push(point);
+                used.push(point);
+                if sites.len() == (group.count * 2 + 1) as usize {
+                    break;
+                }
+            }
+        }
+        if sites.len() <= group.count as usize {
+            panic!("Insufficient sites {} {}", map.region(), group.species);
+        }
+        native_species.push(group.species.clone());
+        let pool = Pool {
+            group: group.clone(),
+            sites: sites.clone(),
+        };
+        defaults.insert(group.species.clone(), group.clone());
+        layout.insert(group.species.clone(), pool);
+        if group.species == "gloomfang" {
+            assert!(
+                group.count % 4 == 0 && sites.len() == (group.count / 4 * 6) as usize,
+                "Expected six sites per four hounds"
+            );
+            for chunk in sites.chunks_exact(6) {
+                let den_sites = chunk.to_vec();
+                for _ in 0..4 {
+                    slots.push(new_slot(region, &group, 0, den_sites.clone()));
+                }
+            }
+            continue;
+        }
+        for _ in 0..group.count {
+            slots.push(new_slot(region, &group, 0, sites.clone()));
+        }
+    }
+    RegionPopulation {
+        region: region.to_string(),
+        slots,
+        next_id: i64::from(regions::code(region)) * 1_000_000,
+        awakened: false,
+        defaults,
+        layout,
+        native_species,
+        territories,
+        areas: Vec::new(),
+        revision: uuid_v4(),
+        placement_ground,
+        pending: None,
+        override_file: directory.map(|directory| directory.join(format!("{region}.json"))),
+        previous_file: None,
+    }
+}
+
+fn new_slot(region: &str, group: &MonsterGroup, area_id: i32, sites: Vec<Point>) -> Slot {
+    let brood = region == "dragon_lair" && group.species.starts_with("black_dragon_brood_");
+    Slot {
+        id: None,
+        species: group.species.clone(),
+        region: region.to_string(),
+        area_id,
+        home: sites.first().copied().unwrap_or(Point::new(0, 0, 0)),
+        has_home: false,
+        sites,
+        aggro: group.aggro,
+        leash: group.leash,
+        wander: group.wander,
+        respawn_ticks: u64::try_from(group.respawn_seconds)
+            .unwrap_or(0)
+            .saturating_mul(RESPAWN_TICK_SCALE),
+        alive: false,
+        dormant: brood,
+        due: if brood { u64::MAX } else { 0 },
+    }
+}
+
+fn inside_bazaar(region: &str, point: Point) -> bool {
+    region == "desert" && point.x.abs() <= 52_250 && (-52_250..=55_250).contains(&point.y)
+}
+
+fn in_lair_chamber(point: Point) -> bool {
+    point.y < 34_936
+}
+
+fn distance_squared(a: Point, b: Point) -> i64 {
+    let dx = i64::from(a.x) - i64::from(b.x);
+    let dy = i64::from(a.y) - i64::from(b.y);
+    let dh = i64::from(a.height) - i64::from(b.height);
+    dx * dx + dy * dy + dh * dh
+}
+
+fn within(a: Point, b: Point, metres: f64) -> bool {
+    distance_squared(a, b) <= (metres * metres * 1e6) as i64
+}
+
+fn point_display(point: Point) -> String {
+    format!(
+        "Point[horizontal=WorldPosition[x={}, y={}], height={}]",
+        point.x, point.y, point.height
+    )
+}
+
+struct JavaRandom {
+    seed: i64,
+}
+
+impl JavaRandom {
+    fn new(seed: i32) -> Self {
+        Self {
+            seed: (i64::from(seed) ^ 0x5dee_c66d) & ((1_i64 << 48) - 1),
+        }
+    }
+
+    fn next(&mut self, bits: u32) -> i32 {
+        self.seed = (self.seed.wrapping_mul(0x5dee_c66d).wrapping_add(0xb)) & ((1_i64 << 48) - 1);
+        (self.seed >> (48 - bits)) as i32
+    }
+
+    fn next_int(&mut self, bound: i32) -> i32 {
+        debug_assert!(bound > 0);
+        if (bound & (bound - 1)) == 0 {
+            return (i64::from(bound) * i64::from(self.next(31)) >> 31) as i32;
+        }
+        loop {
+            let bits = self.next(31);
+            let value = bits % bound;
+            if bits.wrapping_sub(value).wrapping_add(bound - 1) >= 0 {
+                return value;
+            }
+        }
+    }
+}
+
+fn shuffle_ground(ground: &mut [Point], region: &str) {
+    let mut random = JavaRandom::new(java_hash(region));
+    for index in (1..ground.len()).rev() {
+        let swap = random.next_int((index + 1) as i32) as usize;
+        ground.swap(index, swap);
+    }
+}
+
+fn java_hash(text: &str) -> i32 {
+    let mut hash: i32 = 0;
+    for unit in text.encode_utf16() {
+        hash = hash.wrapping_mul(31).wrapping_add(i32::from(unit));
+    }
+    hash
 }
 
 #[cfg(test)]
@@ -406,5 +1294,25 @@ mod tests {
         assert_eq!(respawn.len(), 1);
         assert_eq!(respawn[0].species, "ossivar");
         assert_ne!(respawn[0].id, ossivar.id);
+    }
+
+    #[test]
+    fn editor_files_keep_the_active_counts() {
+        let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("..");
+        let world = World::load_regions(&root.join("server/maps"), &["wetlands", "desert", "town"])
+            .unwrap();
+        let monsters = catalog(&root);
+        let mut population =
+            MonsterPopulation::with_editor(&world, &monsters, &root.join("server/world-edits"))
+                .unwrap();
+        assert_eq!(population.slots_for("wetlands"), 88);
+        assert_eq!(population.slots_for("desert"), 41);
+        assert_eq!(population.slots_for("town"), 0);
+        let wetlands = population
+            .editor_layout("wetlands")
+            .expect("wetlands layout");
+        assert_eq!(wetlands["settings"].as_object().unwrap().len(), 61);
+        let spawns = population.due("wetlands", 0);
+        assert_eq!(spawns.len(), 88);
     }
 }

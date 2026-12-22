@@ -134,7 +134,7 @@ pub fn run() -> anyhow::Result<()> {
     });
 
     let brood_ready = store.brood_ready().context("Cannot load brood cooldown")?;
-    let gathering =
+    let mut gathering =
         GatheringWorld::load(&config.data_dir, &world).context("loading gathering resources")?;
     let (sim_handle, sim_input) = sim::run::channel();
     let mut sim = Sim::new(
@@ -150,7 +150,17 @@ pub fn run() -> anyhow::Result<()> {
         },
     );
     sim.combat.raid.ready_ms = brood_ready;
+    sim.monsters = crate::game::services::population::MonsterPopulation::with_editor(
+        &sim.world,
+        &sim.catalogs.monsters,
+        &config.world_edits_dir,
+    )
+    .context("loading monster populations")?;
+    gathering
+        .enable_editor(&config.world_edits_dir, &sim.world, &sim.monsters)
+        .context("loading resource layouts")?;
     sim.gathering = gathering;
+    let editor_regions = sim.monsters.editor_regions();
     let engine = Engine::new(metrics.clone());
     let sim_thread = std::thread::Builder::new()
         .name("simulation".to_string())
@@ -168,6 +178,10 @@ pub fn run() -> anyhow::Result<()> {
         catalogs: catalogs.clone(),
         sim: sim_handle.clone(),
         runtime: runtime_info,
+        editor_regions,
+        preview: Arc::new(std::sync::Mutex::new(
+            crate::admin::preview::WorldPreview::default(),
+        )),
     };
     let net_task = runtime.spawn(net::serve(listener, sim_handle.clone(), registry));
     let admin_task = runtime.spawn(admin::serve(admin_listener, admin_state));

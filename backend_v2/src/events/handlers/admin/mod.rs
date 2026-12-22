@@ -10,6 +10,7 @@ mod configure_market;
 mod create_account;
 mod edit_gear;
 mod save_quest;
+mod world;
 
 pub(super) fn handle(sim: &mut Sim, event: AdminEvent) -> Result<Vec<Event>> {
     match event {
@@ -35,5 +36,22 @@ pub(super) fn handle(sim: &mut Sim, event: AdminEvent) -> Result<Vec<Event>> {
             revision,
             reply,
         } => save_quest::handle(sim, id, quest, revision, reply),
+        AdminEvent::WorldRegions { reply } => world::regions(sim, reply),
+        AdminEvent::WorldMap { region, reply } => world::map(sim, region, reply),
+        AdminEvent::WorldSave {
+            region,
+            draft,
+            reply,
+        } => world::save(sim, region, draft, reply),
+        AdminEvent::WorldResources {
+            region,
+            draft,
+            reply,
+        } => world::resources(sim, region, draft, reply),
+        AdminEvent::WorldNpcs {
+            region,
+            draft,
+            reply,
+        } => world::npcs(sim, region, draft, reply),
     }
 }
