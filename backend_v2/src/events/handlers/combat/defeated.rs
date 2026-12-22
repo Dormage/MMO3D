@@ -4,13 +4,18 @@ use crate::events::event::Phase;
 use crate::events::{CombatEvent, DuelOutcome, Event, InventoryEvent, presentation};
 use crate::game::combat::core::effects;
 use crate::game::combat::monsters;
-use crate::game::models::nav::Point;
 use crate::game::models::movement::MovementOwner;
+use crate::game::models::nav::Point;
 use crate::sim::state::Sim;
 
 use super::{cancel_requested, duel_end};
 
-pub(super) fn handle(sim: &mut Sim, actor: i64, killer: Option<i64>) -> Result<Vec<Event>> {
+pub(super) fn handle(
+    sim: &mut Sim,
+    actor: i64,
+    killer: Option<i64>,
+    from_effect: bool,
+) -> Result<Vec<Event>> {
     let Some(dead) = sim.combat.actor(actor).cloned() else {
         return Ok(Vec::new());
     };
@@ -21,7 +26,7 @@ pub(super) fn handle(sim: &mut Sim, actor: i64, killer: Option<i64>) -> Result<V
         return Ok(down(sim, actor, killer));
     }
     if dead.is_monster() {
-        return Ok(monster_death(sim, actor, killer));
+        return Ok(monster_death(sim, actor, killer, from_effect));
     }
     Ok(Vec::new())
 }
@@ -36,9 +41,10 @@ fn down(sim: &mut Sim, actor: i64, killer: Option<i64>) -> Vec<Event> {
     // `duelHit` disengages the surviving hero before it calls down for a
     // non-active duel. Active duels end through DuelEndRequested instead.
     if let Some(killer) = killer
-        && sim.combat.actor(killer).is_some_and(|hero| {
-            hero.is_hero() && hero.target == Some(actor)
-        })
+        && sim
+            .combat
+            .actor(killer)
+            .is_some_and(|hero| hero.is_hero() && hero.target == Some(actor))
         && let Some(hero) = sim.combat.actor_mut(killer)
     {
         hero.engaged_until = 0;
@@ -88,7 +94,11 @@ fn down(sim: &mut Sim, actor: i64, killer: Option<i64>) -> Vec<Event> {
     }
 
     let from = killer
-        .filter(|id| sim.combat.actor(*id).is_some_and(|attacker| attacker.is_monster()))
+        .filter(|id| {
+            sim.combat
+                .actor(*id)
+                .is_some_and(|attacker| attacker.is_monster())
+        })
         .unwrap_or(0);
     presentation::push(sim, killer, "down", from, actor, "", 0);
     events
@@ -97,7 +107,7 @@ fn down(sim: &mut Sim, actor: i64, killer: Option<i64>) -> Vec<Event> {
 /// Java monster death: report the event first, cancel heroes targeting the
 /// corpse, and let the population schedule respawn. The dying mob stays in the
 /// world until the cleanup event removes it.
-fn monster_death(sim: &mut Sim, actor: i64, killer: Option<i64>) -> Vec<Event> {
+fn monster_death(sim: &mut Sim, actor: i64, killer: Option<i64>, from_effect: bool) -> Vec<Event> {
     let now = sim.tick;
     let species = sim
         .combat
@@ -125,6 +135,12 @@ fn monster_death(sim: &mut Sim, actor: i64, killer: Option<i64>) -> Vec<Event> {
         monster.hp = 0;
         monster.action = None;
         monster.suspended_action = None;
+    }
+    // A raid effect tick runs inside `DragonRaid.turn`, which drops the cast
+    // immediately when the boss or brood dies. A hit from a hero leaves the
+    // cast in place until the next raid refresh, so only effect ticks clear it.
+    if from_effect && crate::game::combat::raid::DragonRaid::handles(&species) {
+        sim.combat.raid.casts.remove(&actor);
     }
 
     // Java `strike` accepts the death only when the population still owns the
@@ -178,8 +194,8 @@ fn monster_death(sim: &mut Sim, actor: i64, killer: Option<i64>) -> Vec<Event> {
         phase: Phase::Simulation,
         event: Box::new(Event::Combat(CombatEvent::MonsterPopulationDue { region })),
     });
-    if let Some(hero) = killer
-        .filter(|id| sim.combat.actor(*id).is_some_and(|actor| actor.is_hero()))
+    if let Some(hero) =
+        killer.filter(|id| sim.combat.actor(*id).is_some_and(|actor| actor.is_hero()))
     {
         events.push(Event::Inventory(InventoryEvent::MonsterLoot {
             id: hero,

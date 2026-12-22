@@ -143,6 +143,7 @@ event_enum! {
         Defeated = "defeated" {
             actor: i64,
             killer: Option<i64>,
+            from_effect: bool,
         },
         EffectApplyRequested = "effect_apply_requested" {
             apply: EffectApply,

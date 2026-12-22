@@ -2169,6 +2169,7 @@ fn dead_monster_is_removed_from_the_world() {
         Event::Combat(CombatEvent::Defeated {
             actor: 2,
             killer: Some(1),
+            from_effect: false,
         }),
     );
     assert!(sim.combat.actor(2).is_some_and(|monster| monster.dead));
@@ -3143,6 +3144,7 @@ fn down_cancels_attackers_and_retains_passive_carriers() {
         Event::Combat(CombatEvent::Defeated {
             actor: 1,
             killer: Some(2),
+            from_effect: false,
         }),
     );
     let fallen = sim.combat.actor(1).unwrap();
@@ -3282,6 +3284,39 @@ fn black_dragon_rotates_casts_and_resolves_at_impact() {
     assert_eq!(cast.key, "wingstorm");
     assert_eq!(cast.end, 730);
     assert_eq!(sim.combat.actor(boss_id).unwrap().next_attack, 820);
+}
+
+#[test]
+fn effect_death_clears_the_raid_cast_before_the_frame() {
+    let mut sim = raid_sim();
+    sim.monsters.set_awakened("dragon_lair", true);
+    sim.combat.raid.ready_ms = i64::MAX;
+    let boss_id = population_raid_monster(&mut sim, "black_dragon");
+    let point = sim.combat.actor(boss_id).unwrap().point.unwrap();
+    raid_hero(&mut sim, 1, point);
+    sim.combat.actor_mut(boss_id).unwrap().target = Some(1);
+    sim.tick = 0;
+    let _ = super::raid::turn(&mut sim, boss_id).unwrap();
+    assert!(sim.combat.raid.casts.contains_key(&boss_id));
+
+    sim.combat.raid.ward_broken = true;
+    if let Some(boss) = sim.combat.actor_mut(boss_id) {
+        boss.hp = 1;
+        boss.memory.retain(|memory| {
+            !matches!(
+                memory,
+                crate::game::combat::state::monster::MonsterMemory::Ward { .. }
+            )
+        });
+    }
+    let burn_id = apply_effect(&mut sim, 1, boss_id, "burn", 1, 3);
+    tick(&mut sim, boss_id, burn_id, 10);
+    let boss = sim.combat.actor(boss_id).unwrap();
+    assert!(boss.dead);
+    assert!(!sim.combat.raid.casts.contains_key(&boss_id));
+
+    let frame = crate::game::combat::frame::build(&mut sim, "dragon_lair", 1, Vec::new());
+    assert!(frame.monsters.get(&boss_id).unwrap().windup.is_none());
 }
 
 #[test]

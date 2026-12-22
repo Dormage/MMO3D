@@ -171,7 +171,11 @@ pub fn handle(sim: &mut Sim, event: CombatEvent) -> Result<Vec<Event>> {
             hp_after,
             origin,
         } => heal_applied::handle(sim, source, target, amount, hp_before, hp_after, origin),
-        CombatEvent::Defeated { actor, killer } => defeated::handle(sim, actor, killer),
+        CombatEvent::Defeated {
+            actor,
+            killer,
+            from_effect,
+        } => defeated::handle(sim, actor, killer, from_effect),
         CombatEvent::EffectApplyRequested { apply } => effect_apply_requested::handle(sim, apply),
         CombatEvent::EffectRemoved {
             target,

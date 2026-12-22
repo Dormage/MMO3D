@@ -40,6 +40,7 @@ pub(super) fn handle(
         return Ok(Vec::new());
     }
     let origin = spec.origin.clone();
+    let from_effect = matches!(origin, DamageOrigin::Effect { .. });
     let hit = spec.hit;
     let total_hits = spec.total_hits;
     let final_request = spec.final_request;
@@ -199,6 +200,7 @@ pub(super) fn handle(
         events.push(Event::Combat(CombatEvent::Defeated {
             actor: target,
             killer: Some(source),
+            from_effect,
         }));
     }
     if is_followup {
