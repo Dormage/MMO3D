@@ -9,3 +9,5 @@ build/linux/
 # Local Blender/Python dependency folders (not game content)
 koper-blender/
 .deps/
+# Godot UID sidecars generated on import
+*.uid
