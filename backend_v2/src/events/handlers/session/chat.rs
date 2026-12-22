@@ -21,6 +21,13 @@ pub(super) fn handle(
     if let Some(session) = sim.sessions.get_mut(&conn) {
         session.ack = sequence;
     }
+    if sim
+        .sessions
+        .get(&conn)
+        .is_some_and(|session| session.expires != 0)
+    {
+        return Ok(Vec::new());
+    }
     if payload.len() > 1200 {
         notice(sim, conn, sequence, "Message too long.");
         return Ok(Vec::new());

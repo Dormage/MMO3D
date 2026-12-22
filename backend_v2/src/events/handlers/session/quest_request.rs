@@ -33,10 +33,7 @@ pub(super) fn handle(
     if common::defeated(sim, id) {
         return Ok(Vec::new());
     }
-    let engaged = sim
-        .combat
-        .actor(id)
-        .is_some_and(|actor| actor.aggressive && sim.tick < actor.engaged_until);
+    let engaged = crate::game::services::combat::active_combat(sim, id);
     if engaged {
         return Ok(vec![reject(id, "Finish combat before talking.")]);
     }
