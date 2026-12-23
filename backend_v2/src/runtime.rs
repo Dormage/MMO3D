@@ -108,6 +108,8 @@ pub fn run() -> anyhow::Result<()> {
         .context("validating quest references")?;
     let metrics = Arc::new(Metrics::new());
     let live = Arc::new(LiveStatus::new());
+    live.start_dashboard_worker()
+        .context("spawning the dashboard worker")?;
     let registry = Arc::new(ConnectionRegistry::new());
 
     let runtime = tokio::runtime::Builder::new_multi_thread()
@@ -176,6 +178,7 @@ pub fn run() -> anyhow::Result<()> {
         market: market.clone(),
         live: live.clone(),
         catalogs: catalogs.clone(),
+        registry: registry.clone(),
         sim: sim_handle.clone(),
         runtime: runtime_info,
         editor_regions,

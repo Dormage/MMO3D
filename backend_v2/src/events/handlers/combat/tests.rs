@@ -2098,6 +2098,37 @@ fn monster_actions_start_only_on_the_five_tick_turn() {
 }
 
 #[test]
+fn old_monster_think_events_do_not_add_chains() {
+    let mut sim = sim();
+    spawn_monster(&mut sim, 2, "bee", Point::new(0, 0, 0));
+    sim.combat.actor_mut(2).unwrap().target = None;
+    let _ = crate::events::schedule_monster_think(&mut sim, 2, 5, None);
+    let mut engine = Engine::new(Arc::new(Metrics::disabled()));
+    engine.enqueue_at(
+        5,
+        Event::Combat(CombatEvent::MonsterThinkDue {
+            actor: 2,
+            target: None,
+        }),
+    );
+    engine.enqueue_at(
+        10,
+        Event::Combat(CombatEvent::MonsterThinkDue {
+            actor: 2,
+            target: None,
+        }),
+    );
+
+    sim.tick = 5;
+    engine.drain(5, &mut |event| dispatch(&mut sim, event));
+    sim.tick = 10;
+    engine.drain(10, &mut |event| dispatch(&mut sim, event));
+
+    assert_eq!(crate::events::monster_think_due(&sim, 2), Some(15));
+    assert_eq!(engine.pending(), 1);
+}
+
+#[test]
 fn monster_hold_lasts_six_ticks_after_a_pending_impact() {
     let mut sim = sim();
     sim.combat
@@ -3056,7 +3087,7 @@ fn region_snapshots_are_shared_between_sessions() {
     crate::events::handlers::tick::handle(
         &mut sim,
         TickEvent::CombatFrames {
-            tick: 10,
+            tick: 20,
             moving: Vec::new(),
         },
     )
@@ -3082,10 +3113,17 @@ fn region_snapshots_are_shared_between_sessions() {
     assert_eq!(first_monsters[0].payload[8..10], 1_u16.to_be_bytes());
     let first_snapshot = first
         .iter()
-        .find(|packet| packet.message_type == crate::protocol::MessageType::EnterWorldSnapshot)
+        .find(|packet| {
+            packet.message_type == crate::protocol::MessageType::EntityPositionCorrection
+        })
         .unwrap();
     assert_eq!(first_snapshot.payload.len(), 15 + 2 * 17);
     assert_eq!(first_snapshot.payload[13..15], 2_u16.to_be_bytes());
+    assert!(
+        !first
+            .iter()
+            .any(|packet| packet.message_type == crate::protocol::MessageType::EnterWorldSnapshot)
+    );
     let first_frames = packets_of_type(&first, crate::protocol::MessageType::CombatUpdate);
     let second_frames = packets_of_type(&second, crate::protocol::MessageType::CombatUpdate);
     assert_eq!(first_frames.len(), 1);
@@ -3094,6 +3132,71 @@ fn region_snapshots_are_shared_between_sessions() {
         let value = crate::protocol::messages::test_decode::combat_frame(&frame.payload).unwrap();
         assert_eq!(value["events"], serde_json::json!([event]));
     }
+}
+
+#[test]
+fn monster_roster_ticks_at_five_hertz() {
+    let mut sim = sim();
+    add_active_hero(&mut sim, 1, "wetlands");
+    let mut actor = Combatant::new_hero(1, "Solo".to_string(), Some(Point::new(0, 0, 0)));
+    actor.region = Some("wetlands".to_string());
+    sim.combat.insert_actor(actor);
+    let mut session = Session::new(
+        ConnId(1),
+        1,
+        "user".to_string(),
+        1,
+        "Solo".to_string(),
+        "wetlands".to_string(),
+        0,
+    );
+    session.initial = false;
+    sim.sessions.insert(ConnId(1), session);
+    let spec = sim.monsters.due("wetlands", 0).into_iter().next().unwrap();
+    let definition = sim.catalogs.combat.monster(&spec.species).unwrap().clone();
+    let mut monster = Combatant::from_monster(spec.id, &definition, Some(spec.point));
+    monster.region = Some("wetlands".to_string());
+    sim.combat.insert_actor(monster);
+    let (out, mut packets) = tokio::sync::mpsc::unbounded_channel();
+    sim.registry.register(ConnId(1), out);
+    let collect = |packets: &mut tokio::sync::mpsc::UnboundedReceiver<
+        crate::protocol::net::registry::Outbound,
+    >| {
+        let mut result = Vec::new();
+        while let Ok(out) = packets.try_recv() {
+            if let crate::protocol::net::registry::Outbound::Message { .. } = &out {
+                result.push(out.into_packet());
+            }
+        }
+        result
+    };
+    crate::events::handlers::tick::handle(
+        &mut sim,
+        TickEvent::CombatFrames {
+            tick: 10,
+            moving: Vec::new(),
+        },
+    )
+    .unwrap();
+    let early = collect(&mut packets);
+    assert!(
+        !early
+            .iter()
+            .any(|packet| packet.message_type == crate::protocol::MessageType::MonsterSnapshot)
+    );
+    crate::events::handlers::tick::handle(
+        &mut sim,
+        TickEvent::CombatFrames {
+            tick: 20,
+            moving: Vec::new(),
+        },
+    )
+    .unwrap();
+    let due = collect(&mut packets);
+    assert_eq!(
+        packets_of_type(&due, crate::protocol::MessageType::MonsterSnapshot).len(),
+        1
+    );
 }
 
 #[test]
@@ -3154,6 +3257,8 @@ fn initial_frames_update_sessions_in_place_and_announce_peers() {
         let kinds: Vec<_> = packets.iter().map(|packet| packet.message_type).collect();
         assert!(kinds.contains(&crate::protocol::MessageType::EquipmentUpdate));
         assert!(kinds.contains(&crate::protocol::MessageType::InventoryUpdate));
+        assert!(kinds.contains(&crate::protocol::MessageType::EnterWorldSnapshot));
+        assert!(!kinds.contains(&crate::protocol::MessageType::EntityPositionCorrection));
     }
 }
 
@@ -3183,10 +3288,61 @@ fn combat_replies_flush_on_the_next_five_tick_frame() {
     let kinds = frame(&mut sim, 5);
     assert!(!kinds.contains(&crate::protocol::MessageType::CombatUpdate));
     super::attack_target::handle(&mut sim, ConnId(1), 2, 2).unwrap();
-    assert!(sim.combat_replies.contains("town"));
+    assert!(sim.combat_replies.contains(&ConnId(1)));
     let kinds = frame(&mut sim, 5);
     assert!(kinds.contains(&crate::protocol::MessageType::CombatUpdate));
     assert!(sim.combat_replies.is_empty());
+}
+
+#[test]
+fn unchanged_combat_frames_skip_periodic_resends() {
+    let mut sim = duel_pair();
+    for id in [1, 2] {
+        sim.combat.actor_mut(id).unwrap().region = Some("town".to_string());
+    }
+    sim.sessions.get_mut(&ConnId(1)).unwrap().initial = false;
+    let (out, mut packets) = tokio::sync::mpsc::unbounded_channel();
+    sim.registry.register(ConnId(1), out);
+    let mut frame = |sim: &mut Sim, tick: u64| {
+        sim.tick = tick;
+        crate::events::handlers::tick::handle(
+            sim,
+            TickEvent::CombatFrames {
+                tick,
+                moving: Vec::new(),
+            },
+        )
+        .unwrap();
+        let mut result = Vec::new();
+        while let Ok(out) = packets.try_recv() {
+            if let crate::protocol::net::registry::Outbound::Message { .. } = &out {
+                let packet = out.into_packet();
+                if packet.message_type == crate::protocol::MessageType::CombatUpdate {
+                    result.push(packet);
+                }
+            }
+        }
+        result
+    };
+    let first = frame(&mut sim, 10);
+    assert_eq!(first.len(), 1);
+    let decoded = crate::protocol::messages::test_decode::combat_frame(&first[0].payload).unwrap();
+    assert_eq!(decoded["resourcesPresent"], serde_json::json!(true));
+    assert_eq!(decoded["resources"], serde_json::json!([]));
+    assert!(frame(&mut sim, 20).is_empty());
+    sim.combat.actor_mut(1).unwrap().hp -= 1;
+    let changed = frame(&mut sim, 30);
+    assert_eq!(changed.len(), 1);
+    let decoded =
+        crate::protocol::messages::test_decode::combat_frame(&changed[0].payload).unwrap();
+    assert_eq!(decoded["resourcesPresent"], serde_json::json!(false));
+    assert!(frame(&mut sim, 40).is_empty());
+    assert!(frame(&mut sim, 100).is_empty());
+    let heartbeat = frame(&mut sim, 500);
+    assert_eq!(heartbeat.len(), 1);
+    let decoded =
+        crate::protocol::messages::test_decode::combat_frame(&heartbeat[0].payload).unwrap();
+    assert_eq!(decoded["resourcesPresent"], serde_json::json!(false));
 }
 
 #[test]

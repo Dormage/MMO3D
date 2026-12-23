@@ -20,6 +20,7 @@
     <button data-view="market">Black Market</button>
     <button data-view="quests">Quests</button>
     <button data-view="activity">Chat &amp; logs</button>
+    <button data-view="network">Network</button>
     <button data-view="server">Server configuration</button>
   </nav>
   <section class="panel" data-page="market" id="bm">
@@ -258,6 +259,48 @@
   </section>
   <section data-page="overview" class="panel"><h2>Live monsters</h2><div class="table-wrap"><table><thead><tr><th>Region</th><th>Species</th><th>Position</th><th>Target</th></tr></thead><tbody id="monsters"></tbody></table></div></section>
   <section data-page="activity" class="panel split"><div><h2>Gold ledger</h2><div id="ledger" class="log"></div></div><div><h2>Recent actions</h2><div id="actions" class="log"></div></div></section>
+  <section class="panel" data-page="network">
+    <h2>Network overview</h2>
+    <div class="networkGrid">
+      <div class="networkTable">
+        <h3>Incoming <span id="networkInSummary"></span></h3>
+        <div class="table-wrap">
+          <table>
+            <thead><tr>
+              <th scope="col"><button type="button" class="netSort" data-net-side="incoming" data-net-key="message">Message<span class="netArrow" aria-hidden="true">↕</span></button></th>
+              <th scope="col" aria-sort="descending"><button type="button" class="netSort" data-net-side="incoming" data-net-key="count">Count<span class="netArrow" aria-hidden="true">▼</span></button></th>
+              <th scope="col"><button type="button" class="netSort" data-net-side="incoming" data-net-key="bytes">Bytes<span class="netArrow" aria-hidden="true">↕</span></button></th>
+              <th scope="col"><button type="button" class="netSort" data-net-side="incoming" data-net-key="avg_bytes">Avg / msg<span class="netArrow" aria-hidden="true">↕</span></button></th>
+              <th scope="col"><button type="button" class="netSort" data-net-side="incoming" data-net-key="last_ms">Last seen<span class="netArrow" aria-hidden="true">↕</span></button></th>
+            </tr></thead>
+            <tbody id="networkIncoming"></tbody>
+          </table>
+        </div>
+      </div>
+      <div class="networkTable">
+        <h3>Outgoing <span id="networkOutSummary"></span></h3>
+        <div class="table-wrap">
+          <table>
+            <thead><tr>
+              <th scope="col"><button type="button" class="netSort" data-net-side="outgoing" data-net-key="message">Message<span class="netArrow" aria-hidden="true">↕</span></button></th>
+              <th scope="col" aria-sort="descending"><button type="button" class="netSort" data-net-side="outgoing" data-net-key="count">Count<span class="netArrow" aria-hidden="true">▼</span></button></th>
+              <th scope="col"><button type="button" class="netSort" data-net-side="outgoing" data-net-key="bytes">Bytes<span class="netArrow" aria-hidden="true">↕</span></button></th>
+              <th scope="col"><button type="button" class="netSort" data-net-side="outgoing" data-net-key="avg_bytes">Avg / msg<span class="netArrow" aria-hidden="true">↕</span></button></th>
+              <th scope="col"><button type="button" class="netSort" data-net-side="outgoing" data-net-key="last_ms">Last seen<span class="netArrow" aria-hidden="true">↕</span></button></th>
+            </tr></thead>
+            <tbody id="networkOutgoing"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+    <h3 class="networkLogTitle">Recent messages <span id="networkLogMeta"></span></h3>
+    <div class="table-wrap networkLogWrap">
+      <table>
+        <thead><tr><th>Time</th><th>Direction</th><th>Message</th><th>Details</th></tr></thead>
+        <tbody id="networkLog"></tbody>
+      </table>
+    </div>
+  </section>
   <section class="panel" data-page="server"><h2>Server configuration</h2><p>Active settings · read only</p><div id="config" class="cards"></div></section>
   <div id="message" role="status"></div>
 </main>

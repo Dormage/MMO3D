@@ -1,4 +1,5 @@
 use std::collections::HashMap;
+use std::hash::{DefaultHasher, Hash, Hasher};
 use std::sync::Arc;
 
 use anyhow::Result;
@@ -13,16 +14,24 @@ use crate::game::services::quest as quest_service;
 use crate::game::services::social as social_service;
 use crate::ids::ConnId;
 use crate::protocol::NetEncodable;
-use crate::protocol::messages::combat_update::encode_combat_frames;
-use crate::protocol::messages::enter_world_snapshot::{EnterWorldSnapshot, SnapshotPeers};
+use crate::protocol::messages::combat_update::{combat_signature, encode_combat_frames_with};
+use crate::protocol::messages::enter_world_snapshot::{
+    EnterWorldSnapshot, EntityPositionCorrection, SnapshotPeers,
+};
 use crate::protocol::messages::monster_snapshot::{MonsterEntry, MonsterSnapshot};
 use crate::protocol::messages::npc_layout::NpcLayoutMessage;
 use crate::sim::state::Sim;
 
+/// Safety-net resend for a session whose combat state has not changed. The
+/// ten-tick state build still catches timers and duration-based changes.
+const COMBAT_HEARTBEAT_TICKS: u64 = 500;
+
+/// Full regional monster roster cadence. The client interpolates between
+/// snapshots and its stride grace covers the short hold at five hertz.
+const MONSTER_SNAPSHOT_TICKS: u64 = 20;
+
 pub(super) fn handle(sim: &mut Sim, tick: u64, moving: Vec<i64>) -> Result<Vec<Event>> {
-    if tick.is_multiple_of(20) || sim.live.tick() == 0 {
-        super::publish_dashboard(sim, tick);
-    }
+    super::publish_dashboard(sim, tick);
     let mut events = advances(moving, tick);
     if !tick.is_multiple_of(5) || sim.sessions.is_empty() {
         return Ok(events);
@@ -48,6 +57,8 @@ pub(super) fn handle(sim: &mut Sim, tick: u64, moving: Vec<i64>) -> Result<Vec<E
     let mut monster_snapshots: HashMap<String, crate::protocol::EncodedPayload> = HashMap::new();
     let mut npc_payloads: HashMap<String, crate::protocol::EncodedPayload> = HashMap::new();
     let mut resource_views: HashMap<String, Arc<Vec<GatheringState>>> = HashMap::new();
+    let mut resource_signatures: HashMap<String, u64> = HashMap::new();
+    let no_resources: Arc<Vec<GatheringState>> = Arc::new(Vec::new());
     let keys: Vec<ConnId> = sim.sessions.keys().copied().collect();
     let mut frame_regions: Vec<String> = Vec::new();
     for key in &keys {
@@ -90,6 +101,8 @@ pub(super) fn handle(sim: &mut Sim, tick: u64, moving: Vec<i64>) -> Result<Vec<E
             match_id,
             expires,
             mut initial,
+            mut combat_hash,
+            mut resource_hash,
             mut bag_rev,
             mut nearby,
             quest_stamp,
@@ -110,6 +123,8 @@ pub(super) fn handle(sim: &mut Sim, tick: u64, moving: Vec<i64>) -> Result<Vec<E
                 session.match_id,
                 session.expires,
                 session.initial,
+                session.combat_hash,
+                session.resource_hash,
                 session.bag_rev,
                 std::mem::take(&mut session.nearby),
                 std::mem::take(&mut session.quest_stamp),
@@ -129,7 +144,13 @@ pub(super) fn handle(sim: &mut Sim, tick: u64, moving: Vec<i64>) -> Result<Vec<E
             peers: peer_blocks.get(&region),
             viewer: viewer_peer.as_ref(),
         };
-        sim.send(conn, ack, &snapshot);
+        // The join frame is EnterWorldSnapshot. Later five-tick frames carry
+        // the same movement state under EntityPositionCorrection.
+        if initial {
+            sim.send(conn, ack, &snapshot);
+        } else {
+            sim.send(conn, ack, &EntityPositionCorrection { snapshot });
+        }
         if initial && social_service::party_of(sim, character_id).is_some() {
             let update = social_service::roster_update(sim, character_id);
             sim.send(conn, ack, &update);
@@ -155,7 +176,9 @@ pub(super) fn handle(sim: &mut Sim, tick: u64, moving: Vec<i64>) -> Result<Vec<E
                 npc_packet = Some(payload.payload.clone());
             }
         }
-        if (tick.is_multiple_of(10) || initial) && sim.monsters.has_region(&region) {
+        if (tick.is_multiple_of(MONSTER_SNAPSHOT_TICKS) || initial)
+            && sim.monsters.has_region(&region)
+        {
             let payload = if let Some(payload) = monster_snapshots.get(&region) {
                 Some(payload.clone())
             } else {
@@ -174,13 +197,22 @@ pub(super) fn handle(sim: &mut Sim, tick: u64, moving: Vec<i64>) -> Result<Vec<E
             .cloned()
             .unwrap_or_else(|| no_events.clone());
         let has_events = !events_for_viewer.is_empty();
-        let replied = sim.combat_replies.contains(&region);
+        let replied = sim.combat_replies.contains(&conn);
         if tick.is_multiple_of(10) || initial || replied || has_events {
             let combat_region = crate::game::combat::frame::region_key(&region);
             let resources = resource_views
                 .entry(combat_region.to_owned())
                 .or_insert_with(|| Arc::new(sim.gathering.snapshot(combat_region)))
                 .clone();
+            let region_resource_hash = *resource_signatures
+                .entry(combat_region.to_owned())
+                .or_insert_with(|| resource_signature(resources.as_slice()));
+            let include_resources = initial || resource_hash != Some(region_resource_hash);
+            let frame_resources = if include_resources {
+                resources
+            } else {
+                no_resources.clone()
+            };
             let frame_actors = actors_by_region
                 .get(combat_region)
                 .map(Vec::as_slice)
@@ -190,19 +222,45 @@ pub(super) fn handle(sim: &mut Sim, tick: u64, moving: Vec<i64>) -> Result<Vec<E
                 &region,
                 character_id,
                 events_for_viewer,
-                resources,
+                frame_resources,
                 frame_actors,
             );
-            match encode_combat_frames(&frame, ack) {
-                Ok(messages) => {
-                    for message in messages {
-                        sim.send_encoded(conn, message);
-                    }
-                }
+            let has_message = !frame.message.is_empty();
+            let signature = match combat_signature(&frame) {
+                Ok(value) => Some(value),
                 Err(error) => {
                     eprintln!(
-                        "[session] encoding combat frame for character {character_id}: {error}"
+                        "[session] signing combat frame for character {character_id}: {error}"
                     );
+                    None
+                }
+            };
+            let state_changed = signature.is_none_or(|value| combat_hash != Some(value));
+            let send_frame = initial
+                || replied
+                || has_events
+                || has_message
+                || state_changed
+                || include_resources
+                || tick.is_multiple_of(COMBAT_HEARTBEAT_TICKS);
+            if send_frame {
+                match encode_combat_frames_with(&frame, ack, include_resources) {
+                    Ok(messages) => {
+                        for message in messages {
+                            sim.send_encoded(conn, message);
+                        }
+                        if let Some(value) = signature {
+                            combat_hash = Some(value);
+                        }
+                        if include_resources {
+                            resource_hash = Some(region_resource_hash);
+                        }
+                    }
+                    Err(error) => {
+                        eprintln!(
+                            "[session] encoding combat frame for character {character_id}: {error}"
+                        );
+                    }
                 }
             }
             let loot = sim
@@ -323,6 +381,8 @@ pub(super) fn handle(sim: &mut Sim, tick: u64, moving: Vec<i64>) -> Result<Vec<E
         }
         if let Some(session) = sim.sessions.get_mut(&key) {
             session.initial = initial;
+            session.combat_hash = combat_hash;
+            session.resource_hash = resource_hash;
             session.bag_rev = bag_rev;
             session.nearby = nearby;
             if let Some(packet) = npc_packet {
@@ -346,6 +406,22 @@ fn advances(moving: Vec<i64>, tick: u64) -> Vec<Event> {
             })
         })
         .collect()
+}
+
+fn resource_signature(resources: &[GatheringState]) -> u64 {
+    let mut hasher = DefaultHasher::new();
+    resources.len().hash(&mut hasher);
+    for resource in resources {
+        resource.id.hash(&mut hasher);
+        resource.kind.hash(&mut hasher);
+        resource.site.hash(&mut hasher);
+        resource.hp.hash(&mut hasher);
+        resource.worker.hash(&mut hasher);
+        resource.start.hash(&mut hasher);
+        resource.contact.hash(&mut hasher);
+        resource.coords.hash(&mut hasher);
+    }
+    hasher.finish()
 }
 
 fn monster_snapshot(sim: &Sim, region: &str, tick: u64) -> Option<crate::protocol::EncodedPayload> {

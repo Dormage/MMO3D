@@ -27,6 +27,11 @@ pub struct Session {
     pub ack: u16,
     pub rejected: bool,
     pub initial: bool,
+    /// Signature of the last durable combat frame state sent to this session.
+    /// `None` forces a frame so a new or resumed session receives current state.
+    pub combat_hash: Option<u64>,
+    /// Resource snapshot signature last sent to this session.
+    pub resource_hash: Option<u64>,
     pub nearby: Vec<i64>,
     pub quest_stamp: String,
     pub bag_rev: i64,
@@ -77,6 +82,8 @@ impl Session {
             ack: 0,
             rejected: false,
             initial: true,
+            combat_hash: None,
+            resource_hash: None,
             nearby: Vec::new(),
             quest_stamp: String::new(),
             bag_rev: -1,

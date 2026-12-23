@@ -21,6 +21,7 @@ use crate::config::Config;
 use crate::content::Catalogs;
 use crate::content::regions;
 use crate::events::Metrics;
+use crate::protocol::net::ConnectionRegistry;
 use crate::runtime::RuntimeInfo;
 use crate::sim::{LiveStatus, SimHandle};
 use crate::storage::Store;
@@ -38,6 +39,7 @@ pub struct AdminState {
     pub market: Arc<BlackMarket>,
     pub live: Arc<LiveStatus>,
     pub catalogs: Arc<Catalogs>,
+    pub registry: Arc<ConnectionRegistry>,
     pub sim: SimHandle,
     pub runtime: Arc<RuntimeInfo>,
     pub editor_regions: Vec<String>,
@@ -51,6 +53,7 @@ pub fn router(state: AdminState) -> Router {
         .route("/admin/{*path}", any(admin_asset))
         .route("/api/status", any(api_status))
         .route("/api/metrics", any(api_metrics))
+        .route("/api/network", any(api_network))
         .route("/api/players", any(api::players))
         .route("/api/monsters", any(api::monsters))
         .route("/api/accounts", any(api::accounts))
@@ -114,6 +117,7 @@ async fn api_status(State(state): State<AdminState>, method: Method) -> Response
     if method != Method::GET {
         return method_not_allowed();
     }
+    demand_live(&state).await;
     json_response(StatusCode::OK, status_value(&state))
 }
 
@@ -162,11 +166,33 @@ async fn api_metrics(State(state): State<AdminState>, method: Method) -> Respons
     json_response(StatusCode::OK, state.metrics.snapshot())
 }
 
+async fn api_network(State(state): State<AdminState>, method: Method) -> Response {
+    if method != Method::GET {
+        return method_not_allowed();
+    }
+    json_response(StatusCode::OK, state.registry.network_snapshot())
+}
+
 async fn admin_index(State(state): State<AdminState>, method: Method) -> Response {
     if method != Method::GET {
         return method_not_allowed();
     }
+    demand_live(&state).await;
     serve_asset(&state, "index.html").await
+}
+
+async fn demand_live(state: &AdminState) {
+    if state.live.mark_dashboard_read() {
+        let before = state.live.published();
+        state.live.wait_for_publish(before).await;
+    }
+}
+
+async fn demand_character(state: &AdminState, id: i64) {
+    if state.live.mark_character_read(id) {
+        let before = state.live.published();
+        state.live.wait_for_publish(before).await;
+    }
 }
 
 async fn admin_asset(

@@ -4,9 +4,12 @@
 //! `QuestService`: SQLite holds the rows, while the simulation keeps the
 //! ordered progress map that the client sees.
 
+use std::collections::hash_map::DefaultHasher;
+use std::hash::{Hash, Hasher};
+
 use indexmap::IndexMap;
 
-use crate::content::quests::{Objective, QuestDefinition, required_count};
+use crate::content::quests::{Objective, QuestCatalog, QuestDefinition, required_count};
 use crate::game::models::inventory::{BAG, Bag, consume, numbered, store_item};
 use crate::protocol::messages::quest_update::{ObjectiveState, QuestState, QuestUpdate};
 use crate::sim::state::Sim;
@@ -42,6 +45,9 @@ pub struct QuestLog {
     pub states: IndexMap<String, Progress>,
     pub version: i64,
     pub message: String,
+    /// Hash of the last view sent to a session. Used to ignore bag changes
+    /// that do not move any objective.
+    pub view_hash: Option<u64>,
 }
 
 /// Load quest state for a character entering the world. This also performs
@@ -407,11 +413,11 @@ pub(crate) fn touch_inventory(sim: &mut Sim, id: i64) {
     let Some(log) = sim.quests.get(&id) else {
         return;
     };
-    let affected = log.states.iter().any(|(id, progress)| {
+    let affected = log.states.iter().any(|(quest, progress)| {
         if progress.state != "active" {
             return false;
         }
-        let Some(definition) = catalog.definition(id) else {
+        let Some(definition) = catalog.definition(quest) else {
             return false;
         };
         objectives(&definition).iter().any(|objective| {
@@ -419,20 +425,65 @@ pub(crate) fn touch_inventory(sim: &mut Sim, id: i64) {
                 || (objective.r#type.as_deref() == Some("deliver") && objective.item.is_some())
         })
     });
-    if affected && let Some(log) = sim.quests.get_mut(&id) {
-        log.version += 1;
+    if !affected {
+        return;
     }
-}
-
-pub(crate) fn view(sim: &mut Sim, id: i64) -> Option<QuestUpdate> {
-    let catalog = sim.catalogs.quests.clone();
-    let bag = sim.inventories.get(&id)?.bag.clone();
     let region = sim
         .world
         .snapshot(id)
         .map(|snapshot| snapshot.region)
         .unwrap_or_default();
-    let log = sim.quests.get_mut(&id)?;
+    let hash = {
+        let Some(inventory) = sim.inventories.get(&id) else {
+            return;
+        };
+        let (available, states) = view_parts(&catalog, log, &inventory.bag, &region);
+        state_hash(&available, &states)
+    };
+    let Some(log) = sim.quests.get_mut(&id) else {
+        return;
+    };
+    if log.view_hash == Some(hash) {
+        return;
+    }
+    log.view_hash = Some(hash);
+    log.version += 1;
+}
+
+pub(crate) fn view(sim: &mut Sim, id: i64) -> Option<QuestUpdate> {
+    let catalog = sim.catalogs.quests.clone();
+    let region = sim
+        .world
+        .snapshot(id)
+        .map(|snapshot| snapshot.region)
+        .unwrap_or_default();
+    let (available, states, hash) = {
+        let log = sim.quests.get(&id)?;
+        let inventory = sim.inventories.get(&id)?;
+        let (available, states) = view_parts(&catalog, log, &inventory.bag, &region);
+        let hash = state_hash(&available, &states);
+        (available, states, hash)
+    };
+    let message = {
+        let log = sim.quests.get_mut(&id)?;
+        log.view_hash = Some(hash);
+        std::mem::take(&mut log.message)
+    };
+    Some(QuestUpdate {
+        revision: catalog.revision(),
+        definitions: catalog.definitions().into_iter().collect(),
+        available,
+        states,
+        message,
+    })
+}
+
+fn view_parts(
+    catalog: &QuestCatalog,
+    log: &QuestLog,
+    bag: &Bag,
+    region: &str,
+) -> (Vec<String>, IndexMap<String, QuestState>) {
     let mut available = Vec::new();
     for (quest, definition) in catalog.definitions() {
         if definition.active == Some(true)
@@ -459,10 +510,10 @@ pub(crate) fn view(sim: &mut Sim, id: i64) -> Option<QuestUpdate> {
                     progress: if completed {
                         count
                     } else {
-                        progress_value(&objective, &log.states, current, &bag)
+                        progress_value(&objective, &log.states, current, bag)
                     },
                     complete: completed
-                        || objective_complete(&objective, &log.states, current, &bag, &region),
+                        || objective_complete(&objective, &log.states, current, bag, region),
                 },
             );
         }
@@ -470,19 +521,33 @@ pub(crate) fn view(sim: &mut Sim, id: i64) -> Option<QuestUpdate> {
             quest.clone(),
             QuestState {
                 state: current.state.clone(),
-                ready: completed || ready(&log.states, &definition, current, &bag, &region),
+                ready: completed || ready(&log.states, &definition, current, bag, region),
                 completed_at: current.completed_at,
                 objectives: objectives_view,
             },
         );
     }
-    Some(QuestUpdate {
-        revision: catalog.revision(),
-        definitions: catalog.definitions().into_iter().collect(),
-        available,
-        states,
-        message: std::mem::take(&mut log.message),
-    })
+    (available, states)
+}
+
+fn state_hash(available: &[String], states: &IndexMap<String, QuestState>) -> u64 {
+    let mut hasher = DefaultHasher::new();
+    available.hash(&mut hasher);
+    states.len().hash(&mut hasher);
+    for (quest, state) in states {
+        quest.hash(&mut hasher);
+        state.state.hash(&mut hasher);
+        state.ready.hash(&mut hasher);
+        state.completed_at.hash(&mut hasher);
+        state.objectives.len().hash(&mut hasher);
+        for (objective_id, objective) in &state.objectives {
+            objective_id.hash(&mut hasher);
+            objective.count.hash(&mut hasher);
+            objective.progress.hash(&mut hasher);
+            objective.complete.hash(&mut hasher);
+        }
+    }
+    hasher.finish()
 }
 
 fn objectives(definition: &QuestDefinition) -> Vec<Objective> {
@@ -858,11 +923,30 @@ mod tests {
     }
 
     #[test]
-    fn bag_commits_touch_quest_version() {
+    fn bag_commits_touch_quest_version_only_when_progress_changes() {
         let mut sim = setup();
         complete(&mut sim, 1, "joining_the_world", 105).unwrap();
-        accept(&mut sim, 1, "wolf_pelts_for_hunter", 106).unwrap();
+        accept(&mut sim, 1, "bee_venom", 1009).unwrap();
+        view_of(&mut sim);
         let before = sim.quests[&1].version;
+        let items = sim.catalogs.items.clone();
+
+        {
+            let bag = &mut sim.inventories.get_mut(&1).unwrap().bag;
+            let item = bag.mint("razor_fang", 1, 1, &items).unwrap();
+            store_item(&mut bag.slots, item, BAG, &items).unwrap();
+        }
+        touch_inventory(&mut sim, 1);
+        assert_eq!(sim.quests[&1].version, before);
+
+        {
+            let bag = &mut sim.inventories.get_mut(&1).unwrap().bag;
+            let item = bag.mint("venom_extractor", 1, 1, &items).unwrap();
+            store_item(&mut bag.slots, item, BAG, &items).unwrap();
+        }
+        touch_inventory(&mut sim, 1);
+        assert_eq!(sim.quests[&1].version, before + 1);
+
         touch_inventory(&mut sim, 1);
         assert_eq!(sim.quests[&1].version, before + 1);
     }

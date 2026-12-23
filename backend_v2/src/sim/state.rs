@@ -69,9 +69,9 @@ pub struct Sim {
     pub social: crate::game::services::social::Social,
     /// Per-region combat presentation events waiting for the next frame.
     pub frame_events: HashMap<String, Vec<crate::game::models::combat::CombatEvent>>,
-    /// Regions whose frame must flush on the next five-tick snapshot even
-    /// when no presentation event is queued. Java's `combatReplies`.
-    pub combat_replies: HashSet<String>,
+    /// Connections whose frame must flush on the next five-tick snapshot even
+    /// when no presentation event is queued.
+    pub combat_replies: HashSet<ConnId>,
     /// Last tick a connection was refused entry, for the lobby throttle.
     pub denied_entry: HashMap<ConnId, u64>,
     /// Failed or pending position writes, kept for the next checkpoint.

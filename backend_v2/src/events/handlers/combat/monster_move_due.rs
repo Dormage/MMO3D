@@ -92,10 +92,8 @@ pub(super) fn handle(sim: &mut Sim, actor: i64) -> Result<Vec<Event>> {
     if result.arrived {
         let idle = sim.tick + 120 + actor.unsigned_abs() % 330;
         super::monster_decide_due::set_wander_due(sim, actor, idle);
-        return Ok(vec![scheduled(
-            sim,
-            CombatEvent::MonsterThinkDue { actor, target },
-            0,
+        return Ok(vec![crate::events::schedule_monster_think(
+            sim, actor, sim.tick, target,
         )]);
     }
     Ok(vec![scheduled(
@@ -145,16 +143,10 @@ fn commit(sim: &mut Sim, actor: i64, movement: &MovementState) {
 }
 
 fn scheduled(sim: &Sim, event: CombatEvent, delay: u64) -> Event {
-    let at = sim.tick + delay;
-    match &event {
-        CombatEvent::MonsterThinkDue { actor, .. } => {
-            crate::events::scheduled_turn(sim, *actor, at, Phase::Simulation, Event::Combat(event))
-        }
-        _ => Event::Scheduled {
-            at,
-            phase: Phase::Simulation,
-            event: Box::new(Event::Combat(event)),
-        },
+    Event::Scheduled {
+        at: sim.tick + delay,
+        phase: Phase::Simulation,
+        event: Box::new(Event::Combat(event)),
     }
 }
 

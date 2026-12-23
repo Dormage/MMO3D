@@ -21,6 +21,7 @@ pub(super) async fn players(State(state): State<AdminState>, method: Method) -> 
     if method != Method::GET {
         return method_not_allowed();
     }
+    super::demand_live(&state).await;
     json_response(StatusCode::OK, Value::Array(state.live.players()))
 }
 
@@ -28,6 +29,7 @@ pub(super) async fn monsters(State(state): State<AdminState>, method: Method) ->
     if method != Method::GET {
         return method_not_allowed();
     }
+    super::demand_live(&state).await;
     json_response(StatusCode::OK, Value::Array(state.live.monsters()))
 }
 
@@ -35,6 +37,7 @@ pub(super) async fn accounts(State(state): State<AdminState>, method: Method) ->
     if method != Method::GET {
         return method_not_allowed();
     }
+    super::demand_live(&state).await;
     let rows = match state.store.dashboard_characters() {
         Ok(rows) => rows,
         Err(error) => {
@@ -77,6 +80,7 @@ pub(super) async fn character(
         return method_not_allowed();
     }
     let id = query_i32(&params, "id", -1);
+    super::demand_character(&state, id).await;
     let stored = match state.store.dashboard_character(id) {
         Ok(value) => value,
         Err(error) => {
@@ -364,6 +368,7 @@ pub(super) async fn quests(State(state): State<AdminState>, method: Method) -> R
             return dashboard_failed();
         }
     };
+    super::demand_live(&state).await;
     let npcs = state.live.npcs();
     let npc_labels: HashMap<String, String> = npcs
         .iter()

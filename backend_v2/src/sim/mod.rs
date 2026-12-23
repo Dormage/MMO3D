@@ -4,6 +4,7 @@
 //! thread folds those events into the engine queue and drains them from the
 //! tick loop.
 
+pub mod dashboard;
 pub mod run;
 pub mod state;
 pub mod status;

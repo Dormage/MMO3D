@@ -11,6 +11,7 @@ const SOCIAL_ACTIONS := [
 	"inspect", "invite", "accept", "decline", "leave", "trade", "offer",
 	"confirm", "cancel",
 ]
+const RESOURCES_UNCHANGED := 65535
 
 class Cursor:
 	var buffer := StreamPeerBuffer.new()
@@ -439,18 +440,21 @@ static func _statuses(reader: Cursor) -> Dictionary:
 static func combat(payload: PackedByteArray) -> Variant:
 	var reader := Cursor.new(payload)
 	var tick := reader.i64()
+	var resource_count := reader.u16()
+	var resources_present := resource_count != RESOURCES_UNCHANGED
 	var resources: Array = []
-	for i in reader.u16():
-		resources.append({
-			"id": reader.i64(),
-			"kind": reader.text(),
-			"site": reader.i32(),
-			"hp": reader.i32(),
-			"worker": reader.i64(),
-			"start": reader.i64(),
-			"contact": reader.i64(),
-			"coords": [reader.i32(), reader.i32(), reader.i32()],
-		})
+	if resources_present:
+		for i in resource_count:
+			resources.append({
+				"id": reader.i64(),
+				"kind": reader.text(),
+				"site": reader.i32(),
+				"hp": reader.i32(),
+				"worker": reader.i64(),
+				"start": reader.i64(),
+				"contact": reader.i64(),
+				"coords": [reader.i32(), reader.i32(), reader.i32()],
+			})
 	var heroes := _statuses(reader)
 	var monsters := _statuses(reader)
 	var events: Array = []
@@ -475,6 +479,7 @@ static func combat(payload: PackedByteArray) -> Variant:
 		foes.append(reader.i32())
 	return _done(reader, {
 		"tick": tick,
+		"resourcesPresent": resources_present,
 		"resources": resources,
 		"heroes": heroes,
 		"monsters": monsters,

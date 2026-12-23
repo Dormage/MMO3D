@@ -1,6 +1,7 @@
 //! `COMBAT_UPDATE`: a complete frame, or the final chunk of a large frame.
 
 use std::collections::BTreeMap;
+use std::hash::{DefaultHasher, Hash, Hasher};
 
 use crate::game::models::combat::{CastView, CombatEvent, EffectView, Frame, Status, Windup};
 use crate::game::services::gathering::GatheringState;
@@ -11,46 +12,80 @@ use crate::protocol::{MessageType, ProtocolError};
 
 use super::{EncodedMessage, NetEncodable, write_binary};
 
+/// Resource count reserved for "keep the resource list from the last frame".
+pub const RESOURCES_UNCHANGED: u16 = u16::MAX;
+
 impl NetEncodable for Frame {
     fn message_type(&self) -> MessageType {
         MessageType::CombatUpdate
     }
 
     fn write_payload(&self, out: &mut Vec<u8>) -> Result<(), ProtocolError> {
-        write_binary(out, |writer| {
-            writer.write_i64(self.tick);
-            writer.write_u16_list_len(self.resources.len())?;
-            for resource in self.resources.iter() {
+        write_frame_payload(self, out, true, true)
+    }
+}
+
+fn write_frame_payload(
+    frame: &Frame,
+    out: &mut Vec<u8>,
+    include_resources: bool,
+    include_transient: bool,
+) -> Result<(), ProtocolError> {
+    write_binary(out, |writer| {
+        writer.write_i64(frame.tick);
+        if include_resources {
+            writer.write_u16_list_len(frame.resources.len())?;
+            for resource in frame.resources.iter() {
                 write_resource(writer, resource)?;
             }
-            write_statuses(writer, &self.heroes)?;
-            write_statuses(writer, &self.monsters)?;
-            writer.write_u16_list_len(self.events.len())?;
-            for event in self.events.iter() {
+        } else {
+            writer.write_u16(RESOURCES_UNCHANGED);
+        }
+        write_statuses(writer, &frame.heroes)?;
+        write_statuses(writer, &frame.monsters)?;
+        if include_transient {
+            writer.write_u16_list_len(frame.events.len())?;
+            for event in frame.events.iter() {
                 write_event(writer, event)?;
             }
-            writer.write_u16_list_len(self.cooldowns.len())?;
-            for (key, until) in &self.cooldowns {
-                writer.write_string(key)?;
-                writer.write_i64(*until);
-            }
-            writer.write_i64(self.gcd);
-            writer.write_string(&self.message)?;
-            writer.write_i32(self.opponent as i32);
-            writer.write_u8(u8::from(self.invited));
-            writer.write_u8(u8::from(self.duel));
-            writer.write_i64(self.duel_ready);
-            writer.write_string(&self.opponent_name)?;
-            writer.write_u8(u8::from(self.pvp));
-            writer.write_i32(self.inspected as i32);
-            writer.write_u8(self.engagement);
-            writer.write_u16_list_len(self.foes.len())?;
-            for foe in &self.foes {
-                writer.write_i32(*foe as i32);
-            }
-            Ok(())
-        })
-    }
+        } else {
+            writer.write_u16_list_len(0)?;
+        }
+        writer.write_u16_list_len(frame.cooldowns.len())?;
+        for (key, until) in &frame.cooldowns {
+            writer.write_string(key)?;
+            writer.write_i64(*until);
+        }
+        writer.write_i64(frame.gcd);
+        if include_transient {
+            writer.write_string(&frame.message)?;
+        } else {
+            writer.write_string("")?;
+        }
+        writer.write_i32(frame.opponent as i32);
+        writer.write_u8(u8::from(frame.invited));
+        writer.write_u8(u8::from(frame.duel));
+        writer.write_i64(frame.duel_ready);
+        writer.write_string(&frame.opponent_name)?;
+        writer.write_u8(u8::from(frame.pvp));
+        writer.write_i32(frame.inspected as i32);
+        writer.write_u8(frame.engagement);
+        writer.write_u16_list_len(frame.foes.len())?;
+        for foe in &frame.foes {
+            writer.write_i32(*foe as i32);
+        }
+        Ok(())
+    })
+}
+
+/// Hash the durable state in a frame. The tick, resources, per-frame events,
+/// and one-shot message are left out so those fields don't force a resend.
+pub fn combat_signature(frame: &Frame) -> Result<u64, ProtocolError> {
+    let mut bytes = Vec::with_capacity(256);
+    write_frame_payload(frame, &mut bytes, false, false)?;
+    let mut hasher = DefaultHasher::new();
+    bytes[8..].hash(&mut hasher);
+    Ok(hasher.finish())
 }
 
 fn write_resource(writer: &mut Writer, resource: &GatheringState) -> Result<(), ProtocolError> {
@@ -167,9 +202,19 @@ pub fn encode_combat_frames(
     frame: &Frame,
     sequence: u16,
 ) -> Result<Vec<EncodedMessage>, ProtocolError> {
+    encode_combat_frames_with(frame, sequence, true)
+}
+
+/// Encode a frame, optionally replacing the resource rows with the
+/// unchanged-resources sentinel.
+pub fn encode_combat_frames_with(
+    frame: &Frame,
+    sequence: u16,
+    include_resources: bool,
+) -> Result<Vec<EncodedMessage>, ProtocolError> {
     let mut bytes = Vec::with_capacity(HEADER_SIZE + 256);
     bytes.resize(HEADER_SIZE, 0);
-    frame.write_payload(&mut bytes)?;
+    write_frame_payload(frame, &mut bytes, include_resources, true)?;
     let payload_len = bytes.len() - HEADER_SIZE;
     if payload_len == 0 {
         return Ok(Vec::new());
@@ -223,6 +268,19 @@ mod tests {
         }
     }
 
+    fn resource() -> GatheringState {
+        GatheringState {
+            id: 1,
+            kind: "wood".to_string(),
+            site: 0,
+            hp: 10,
+            worker: 0,
+            start: 0,
+            contact: 0,
+            coords: [1, 2, 3],
+        }
+    }
+
     #[test]
     fn small_frame_uses_one_packet_with_the_same_bytes() {
         let frame = frame(vec![event("sword")]);
@@ -248,5 +306,40 @@ mod tests {
             joined.extend_from_slice(&codec::decode(&message.bytes).unwrap().payload);
         }
         assert_eq!(joined, payload);
+    }
+
+    #[test]
+    fn omitted_resources_use_the_reserved_count() {
+        let mut frame = Frame::empty();
+        frame.resources = std::sync::Arc::new(vec![resource()]);
+        let full = encode_combat_frames_with(&frame, 7, true).unwrap();
+        let omitted = encode_combat_frames_with(&frame, 7, false).unwrap();
+        assert_eq!(full.len(), 1);
+        assert_eq!(omitted.len(), 1);
+        let full_payload = &full[0].bytes[HEADER_SIZE..];
+        let omitted_payload = &omitted[0].bytes[HEADER_SIZE..];
+        assert_eq!(&full_payload[8..10], &1u16.to_be_bytes());
+        assert_eq!(&omitted_payload[8..10], &RESOURCES_UNCHANGED.to_be_bytes());
+        assert_eq!(omitted_payload.len() + 58, full_payload.len());
+    }
+
+    #[test]
+    fn combat_signature_ignores_tick_resources_and_one_shot_fields() {
+        let mut left = Frame::empty();
+        left.tick = 10;
+        left.resources = std::sync::Arc::new(vec![resource()]);
+        left.events = std::sync::Arc::new(vec![event("sword")]);
+        left.message = "hello".to_string();
+        let mut right = Frame::empty();
+        right.tick = 999;
+        assert_eq!(
+            combat_signature(&left).unwrap(),
+            combat_signature(&right).unwrap()
+        );
+        right.gcd = 5;
+        assert_ne!(
+            combat_signature(&left).unwrap(),
+            combat_signature(&right).unwrap()
+        );
     }
 }

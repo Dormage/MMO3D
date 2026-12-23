@@ -33,35 +33,49 @@ pub async fn run(
 
     let conn = ConnId(NEXT_CONNECTION_ID.fetch_add(1, Ordering::Relaxed));
     let (out, mut outbound) = tokio::sync::mpsc::unbounded_channel();
-    registry.register(conn, out);
+    let outbound_queue = registry.register(conn, out);
     sim.send(Event::Connection(ConnectionEvent::Opened { conn }));
 
     loop {
         tokio::select! {
             outgoing = outbound.recv() => {
                 match outgoing {
-                    Some(Outbound::Message { bytes, .. }) => {
+                    Some(Outbound::Message {
+                        message_type,
+                        bytes,
+                    }) => {
+                        let length = bytes.len();
+                        let sequence = packet_sequence(&bytes);
                         if let Err(error) = sink.send(Message::Binary(bytes.into())).await {
                             eprintln!("[net] connection {}: send failed: {error}", conn.0);
+                            outbound_queue.fetch_sub(1, Ordering::Relaxed);
                             break;
                         }
+                        outbound_queue.fetch_sub(1, Ordering::Relaxed);
+                        registry.record_outgoing(conn, message_type, length, sequence);
                     }
                     Some(Outbound::Ping(payload)) => {
-                        match sink.send(Message::Ping(payload.into())).await {
+                        registry.ping_dequeued(conn, &payload);
+                        match sink.send(Message::Ping(payload.clone().into())).await {
                             Ok(()) => {
                                 if let Err(error) = sink.flush().await {
                                     eprintln!("[net] connection {}: ping flush failed: {error}", conn.0);
+                                    outbound_queue.fetch_sub(1, Ordering::Relaxed);
                                     break;
                                 }
+                                registry.ping_sent(conn, &payload);
+                                outbound_queue.fetch_sub(1, Ordering::Relaxed);
                             }
                             Err(error) => {
                                 eprintln!("[net] connection {}: ping failed: {error}", conn.0);
+                                outbound_queue.fetch_sub(1, Ordering::Relaxed);
                                 break;
                             }
                         }
                     }
                     Some(Outbound::Close) => {
                         let _ = sink.close().await;
+                        outbound_queue.fetch_sub(1, Ordering::Relaxed);
                         break;
                     }
                     None => break,
@@ -71,7 +85,17 @@ pub async fn run(
                 match incoming {
                     Some(Ok(Message::Binary(bytes))) => {
                         match crate::protocol::codec::decode(bytes.as_ref()) {
-                            Ok(packet) => sim.send(from_client_packet(conn, packet)),
+                            Ok(packet) => {
+                                let sequence = packet.sequence;
+                                let message_type = packet.message_type;
+                                registry.record_incoming(
+                                    conn,
+                                    message_type,
+                                    bytes.len(),
+                                    sequence,
+                                );
+                                sim.send(from_client_packet(conn, packet));
+                            }
                             Err(error) => {
                                 eprintln!("[net] connection {}: dropped malformed frame: {error}", conn.0);
                             }
@@ -99,4 +123,24 @@ pub async fn run(
     registry.remove(conn);
     sim.send(Event::Connection(ConnectionEvent::Closed { conn }));
     Ok(())
+}
+
+fn packet_sequence(bytes: &[u8]) -> u16 {
+    bytes
+        .get(2..4)
+        .map(|slice| u16::from_be_bytes([slice[0], slice[1]]))
+        .unwrap_or(0)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::packet_sequence;
+
+    #[test]
+    fn reads_sequence_from_packet_header() {
+        let mut bytes = vec![0; 8];
+        bytes[2..4].copy_from_slice(&42_u16.to_be_bytes());
+        assert_eq!(packet_sequence(&bytes), 42);
+        assert_eq!(packet_sequence(&[]), 0);
+    }
 }

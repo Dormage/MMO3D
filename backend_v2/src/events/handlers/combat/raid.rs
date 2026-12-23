@@ -8,8 +8,8 @@ use std::collections::BTreeSet;
 
 use anyhow::Result;
 
-use crate::events::event::{Event, Phase};
-use crate::events::{CombatEvent, presentation};
+use crate::events::event::Event;
+use crate::events::presentation;
 use crate::game::combat::core::effects;
 use crate::game::combat::monsters;
 use crate::game::combat::raid::{self, DragonRaid};
@@ -179,15 +179,10 @@ pub(super) fn windup_cleared(
 
 pub(super) fn turn(sim: &mut Sim, actor: i64) -> Result<Vec<Event>> {
     if !sim.tick.is_multiple_of(5) {
-        return Ok(vec![crate::events::scheduled_turn(
-            sim,
-            actor,
-            next_step(sim.tick),
-            Phase::Simulation,
-            Event::Combat(CombatEvent::MonsterThinkDue {
-                actor,
-                target: sim.combat.actor(actor).and_then(|actor| actor.target),
-            }),
+        let at = next_step(sim.tick);
+        let target = sim.combat.actor(actor).and_then(|actor| actor.target);
+        return Ok(vec![crate::events::schedule_monster_think(
+            sim, actor, at, target,
         )]);
     }
     let Some(actor_ref) = sim.combat.actor(actor) else {
@@ -207,15 +202,10 @@ pub(super) fn turn(sim: &mut Sim, actor: i64) -> Result<Vec<Event>> {
         .actor(actor)
         .is_some_and(|actor| !actor.dead && actor.hp > 0)
     {
-        events.push(crate::events::scheduled_turn(
-            sim,
-            actor,
-            next_wake(sim.tick),
-            Phase::Simulation,
-            Event::Combat(CombatEvent::MonsterThinkDue {
-                actor,
-                target: sim.combat.actor(actor).and_then(|actor| actor.target),
-            }),
+        let at = next_wake(sim.tick);
+        let target = sim.combat.actor(actor).and_then(|actor| actor.target);
+        events.push(crate::events::schedule_monster_think(
+            sim, actor, at, target,
         ));
     }
     Ok(events)
