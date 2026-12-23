@@ -5,11 +5,10 @@
 //! ordered progress map that the client sees.
 
 use indexmap::IndexMap;
-use serde_json::{Map, Value, json};
 
 use crate::content::quests::{Objective, QuestDefinition, required_count};
 use crate::game::models::inventory::{BAG, Bag, consume, numbered, store_item};
-use crate::protocol::messages::quest_update::QuestUpdate;
+use crate::protocol::messages::quest_update::{ObjectiveState, QuestState, QuestUpdate};
 use crate::sim::state::Sim;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -434,70 +433,55 @@ pub(crate) fn view(sim: &mut Sim, id: i64) -> Option<QuestUpdate> {
         .map(|snapshot| snapshot.region)
         .unwrap_or_default();
     let log = sim.quests.get_mut(&id)?;
-    let mut out = Map::new();
-    out.insert("revision".to_string(), json!(catalog.revision()));
-    out.insert(
-        "definitions".to_string(),
-        Value::Object(catalog.raw_quests()),
-    );
     let mut available = Vec::new();
     for (quest, definition) in catalog.definitions() {
         if definition.active == Some(true)
             && !log.states.contains_key(&quest)
             && prerequisites_met(&quest, log, &definition)
         {
-            available.push(Value::String(quest));
+            available.push(quest);
         }
     }
-    out.insert("available".to_string(), Value::Array(available));
-    let mut views = Map::new();
+    let mut states = IndexMap::new();
     for (quest, current) in &log.states {
         let Some(definition) = catalog.definition(quest) else {
             continue;
         };
         let completed = current.state == "completed";
-        let mut state = Map::new();
-        state.insert("state".to_string(), json!(current.state));
-        state.insert(
-            "ready".to_string(),
-            json!(completed || ready(&log.states, &definition, current, &bag, &region)),
-        );
-        if current.completed_at > 0 {
-            state.insert("completed_at".to_string(), json!(current.completed_at));
-        }
-        let mut objective_views = Map::new();
+        let mut objectives_view = IndexMap::new();
         for objective in objectives(&definition) {
             let objective_id = objective.id.clone().unwrap_or_default();
             let count = required_count(&objective);
-            let mut row = Map::new();
-            row.insert("count".to_string(), json!(count));
-            row.insert(
-                "progress".to_string(),
-                json!(if completed {
-                    count
-                } else {
-                    progress_value(&objective, &log.states, current, &bag)
-                }),
+            objectives_view.insert(
+                objective_id,
+                ObjectiveState {
+                    count,
+                    progress: if completed {
+                        count
+                    } else {
+                        progress_value(&objective, &log.states, current, &bag)
+                    },
+                    complete: completed
+                        || objective_complete(&objective, &log.states, current, &bag, &region),
+                },
             );
-            row.insert(
-                "complete".to_string(),
-                json!(
-                    completed
-                        || objective_complete(&objective, &log.states, current, &bag, &region,)
-                ),
-            );
-            objective_views.insert(objective_id, Value::Object(row));
         }
-        state.insert("objectives".to_string(), Value::Object(objective_views));
-        views.insert(quest.clone(), Value::Object(state));
+        states.insert(
+            quest.clone(),
+            QuestState {
+                state: current.state.clone(),
+                ready: completed || ready(&log.states, &definition, current, &bag, &region),
+                completed_at: current.completed_at,
+                objectives: objectives_view,
+            },
+        );
     }
-    out.insert("states".to_string(), Value::Object(views));
-    out.insert(
-        "message".to_string(),
-        Value::String(std::mem::take(&mut log.message)),
-    );
     Some(QuestUpdate {
-        value: Value::Object(out),
+        revision: catalog.revision(),
+        definitions: catalog.raw_quests(),
+        available,
+        states,
+        message: std::mem::take(&mut log.message),
     })
 }
 
@@ -657,8 +641,6 @@ mod tests {
     use std::path::Path;
     use std::sync::Arc;
 
-    use serde_json::Value;
-
     use super::*;
     use crate::config::Config;
     use crate::content::Catalogs;
@@ -675,6 +657,7 @@ mod tests {
     use crate::sim::status::LiveStatus;
     use crate::storage::Store;
     use crate::storage::market::BlackMarket;
+    use serde_json::Value;
 
     fn sim() -> Sim {
         let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("..");
@@ -770,7 +753,7 @@ mod tests {
     }
 
     fn view_value(sim: &mut Sim) -> Value {
-        super::view(sim, 1).unwrap().value
+        serde_json::to_value(super::view(sim, 1).unwrap()).unwrap()
     }
 
     #[test]

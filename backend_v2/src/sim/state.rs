@@ -154,8 +154,14 @@ impl Sim {
     /// connection is closed or the message cannot be encoded.
     pub fn send<M: NetEncodable>(&self, conn: ConnId, sequence: u16, message: &M) -> bool {
         let message_type = message.message_type();
-        match message.encoded_payload() {
-            Ok(payload) => self.send_payload(conn, sequence, &payload),
+        match message.encode(sequence) {
+            Ok(bytes) => self.send_encoded(
+                conn,
+                EncodedMessage {
+                    message_type,
+                    bytes,
+                },
+            ),
             Err(error) => {
                 eprintln!(
                     "[sim] tick {}: encoding {message_type:?} for connection {}: {error}",

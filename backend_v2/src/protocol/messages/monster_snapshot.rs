@@ -45,7 +45,7 @@ impl NetEncodable for MonsterSnapshot {
             writer.write_i32(entry.point.x);
             writer.write_i32(entry.point.height);
             writer.write_i32(entry.point.y);
-            let _ = writer.write_string(&entry.species);
+            writer.write_string(&entry.species)?;
         }
         Ok(writer.into_bytes())
     }

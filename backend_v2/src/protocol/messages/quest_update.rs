@@ -1,14 +1,40 @@
 //! `QUEST_UPDATE`: quest definitions, available quests, and progress.
 
-use serde_json::Value;
+use indexmap::IndexMap;
+use serde::Serialize;
+use serde_json::{Map, Value};
 
 use crate::protocol::{MessageType, ProtocolError};
 
 use super::{NetEncodable, json_bytes};
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Serialize)]
 pub struct QuestUpdate {
-    pub value: Value,
+    pub revision: i32,
+    pub definitions: Map<String, Value>,
+    pub available: Vec<String>,
+    pub states: IndexMap<String, QuestState>,
+    pub message: String,
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct QuestState {
+    pub state: String,
+    pub ready: bool,
+    #[serde(skip_serializing_if = "is_zero")]
+    pub completed_at: i64,
+    pub objectives: IndexMap<String, ObjectiveState>,
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct ObjectiveState {
+    pub count: i32,
+    pub progress: i32,
+    pub complete: bool,
+}
+
+fn is_zero(value: &i64) -> bool {
+    *value == 0
 }
 
 impl NetEncodable for QuestUpdate {
@@ -17,6 +43,6 @@ impl NetEncodable for QuestUpdate {
     }
 
     fn payload(&self) -> Result<Vec<u8>, ProtocolError> {
-        json_bytes(&self.value)
+        json_bytes(self)
     }
 }

@@ -16,6 +16,7 @@ use crate::protocol::NetEncodable;
 use crate::protocol::messages::combat_update::encode_combat_frames;
 use crate::protocol::messages::enter_world_snapshot::{EnterWorldSnapshot, SnapshotPeers};
 use crate::protocol::messages::monster_snapshot::{MonsterEntry, MonsterSnapshot};
+use crate::protocol::messages::npc_layout::NpcLayoutMessage;
 use crate::sim::state::Sim;
 
 pub(super) fn handle(sim: &mut Sim, tick: u64, moving: Vec<i64>) -> Result<Vec<Event>> {
@@ -45,6 +46,7 @@ pub(super) fn handle(sim: &mut Sim, tick: u64, moving: Vec<i64>) -> Result<Vec<E
         }
     }
     let mut monster_snapshots: HashMap<String, crate::protocol::EncodedPayload> = HashMap::new();
+    let mut npc_payloads: HashMap<String, crate::protocol::EncodedPayload> = HashMap::new();
     let mut resource_views: HashMap<String, Arc<Vec<Value>>> = HashMap::new();
     let keys: Vec<ConnId> = sim.sessions.keys().copied().collect();
     let mut follow_ups = Vec::new();
@@ -75,12 +77,21 @@ pub(super) fn handle(sim: &mut Sim, tick: u64, moving: Vec<i64>) -> Result<Vec<E
             let update = social_service::roster_update(sim, session.character_id);
             sim.send(session.conn, session.ack, &update);
         }
-        let layout = sim.world.npcs(&session.region);
-        if let Some(layout) = layout
-            && (session.initial || layout.packet() != session.npc_packet)
-        {
-            sim.send(session.conn, session.ack, layout);
-            session.npc_packet = layout.packet().to_owned();
+        if let Some(layout) = sim.world.npcs(&session.region) {
+            if !npc_payloads.contains_key(&session.region) {
+                let message = NpcLayoutMessage {
+                    region: layout.region(),
+                    actors: layout.packet_actors(),
+                };
+                npc_payloads.insert(session.region.clone(), message.encoded_payload()?);
+            }
+            let payload = npc_payloads
+                .get(&session.region)
+                .expect("npc layout payload inserted");
+            if session.initial || payload.payload != session.npc_packet {
+                sim.send_payload(session.conn, session.ack, payload);
+                session.npc_packet = payload.payload.clone();
+            }
         }
         if (tick.is_multiple_of(10) || session.initial) && sim.monsters.has_region(&session.region)
         {

@@ -30,7 +30,7 @@ pub struct Session {
     pub nearby: Vec<i64>,
     pub quest_stamp: String,
     pub bag_rev: i64,
-    pub npc_packet: String,
+    pub npc_packet: Vec<u8>,
     /// Tick before which auction history requests are ignored.
     pub next_history: u64,
     /// Arena match currently occupying this session. The region is the match
@@ -80,7 +80,7 @@ impl Session {
             nearby: Vec::new(),
             quest_stamp: String::new(),
             bag_rev: -1,
-            npc_packet: String::new(),
+            npc_packet: Vec::new(),
             next_history: 0,
             match_id: None,
             viewing: false,

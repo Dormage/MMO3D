@@ -6,11 +6,12 @@ use std::path::{Path, PathBuf};
 
 use anyhow::{Context, bail};
 use serde::{Deserialize, Serialize};
-use serde_json::{Map, Value, json};
+use serde_json::{Map, Value};
 
 use crate::game::models::nav::{NavigationMap, Point};
 use crate::game::models::position::java_round;
 use crate::ids::uuid_v4;
+use crate::protocol::messages::npc_layout::NpcActor;
 
 const NAMES: [&str; 18] = [
     "Town Trader",
@@ -83,22 +84,14 @@ pub struct Draft {
     pub sites: Option<Vec<Row>>,
 }
 
-#[derive(Debug, Clone, Serialize)]
-struct PacketActor {
-    id: i32,
-    key: String,
-    pos: [i32; 3],
-    yaw: i64,
-    approach: [i32; 3],
-}
-
 #[derive(Debug, Clone)]
 struct Version {
     revision: String,
+    region: String,
     sites: Vec<Row>,
     services: HashMap<i32, Point>,
     actors: HashMap<i32, Point>,
-    packet: String,
+    packet_actors: Vec<NpcActor>,
 }
 
 pub struct NpcLayout {
@@ -265,8 +258,12 @@ impl NpcLayout {
         format!("NPC {id}")
     }
 
-    pub fn packet(&self) -> &str {
-        &self.version.packet
+    pub fn region(&self) -> &str {
+        &self.version.region
+    }
+
+    pub fn packet_actors(&self) -> &[NpcActor] {
+        &self.version.packet_actors
     }
 
     pub fn editor(&self) -> Editor {
@@ -417,7 +414,7 @@ fn build(
         }
         actors.insert(row.id, point);
         let target = NpcLayout::approach(map, connected, row);
-        packet_actors.push(PacketActor {
+        packet_actors.push(NpcActor {
             id: row.id,
             key: row.key.clone(),
             pos: [point.x, point.height, point.y],
@@ -425,16 +422,13 @@ fn build(
             approach: [target.x, target.height, target.y],
         });
     }
-    let packet = serde_json::to_string(&json!({
-        "region": map.region(),
-        "actors": packet_actors,
-    }))?;
     Ok(Version {
         revision: uuid_v4(),
+        region: map.region().to_string(),
         sites: rows,
         services,
         actors,
-        packet,
+        packet_actors,
     })
 }
 
@@ -443,6 +437,7 @@ mod tests {
     use std::path::Path;
 
     use super::*;
+    use crate::protocol::NetEncodable;
 
     fn paths() -> (NavigationMap, std::path::PathBuf, std::path::PathBuf) {
         let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("..");
@@ -460,7 +455,11 @@ mod tests {
         assert!(layout.service(108).is_none());
         assert!(layout.actor(1000).is_some());
         assert!(layout.rows().len() > 10);
-        let packet: Value = serde_json::from_str(layout.packet()).unwrap();
+        let message = crate::protocol::messages::npc_layout::NpcLayoutMessage {
+            region: layout.region(),
+            actors: layout.packet_actors(),
+        };
+        let packet: Value = serde_json::from_slice(&message.payload().unwrap()).unwrap();
         assert_eq!(packet["region"], "town");
         assert!(packet["actors"].as_array().unwrap().len() == layout.rows().len());
     }

@@ -71,7 +71,7 @@ pub trait NetEncodable {
 
     /// Create the packet and encode its header, checksum, and payload.
     fn encode(&self, sequence: u16) -> Result<Vec<u8>, ProtocolError> {
-        Ok(self.encoded_payload()?.encode(sequence)?.bytes)
+        encode_packet(self.message_type(), sequence, self.payload()?)
     }
 }
 
