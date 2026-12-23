@@ -3087,7 +3087,7 @@ fn region_snapshots_are_shared_between_sessions() {
     crate::events::handlers::tick::handle(
         &mut sim,
         TickEvent::CombatFrames {
-            tick: 10,
+            tick: 20,
             moving: Vec::new(),
         },
     )
@@ -3132,6 +3132,71 @@ fn region_snapshots_are_shared_between_sessions() {
         let value = crate::protocol::messages::test_decode::combat_frame(&frame.payload).unwrap();
         assert_eq!(value["events"], serde_json::json!([event]));
     }
+}
+
+#[test]
+fn monster_roster_ticks_at_five_hertz() {
+    let mut sim = sim();
+    add_active_hero(&mut sim, 1, "wetlands");
+    let mut actor = Combatant::new_hero(1, "Solo".to_string(), Some(Point::new(0, 0, 0)));
+    actor.region = Some("wetlands".to_string());
+    sim.combat.insert_actor(actor);
+    let mut session = Session::new(
+        ConnId(1),
+        1,
+        "user".to_string(),
+        1,
+        "Solo".to_string(),
+        "wetlands".to_string(),
+        0,
+    );
+    session.initial = false;
+    sim.sessions.insert(ConnId(1), session);
+    let spec = sim.monsters.due("wetlands", 0).into_iter().next().unwrap();
+    let definition = sim.catalogs.combat.monster(&spec.species).unwrap().clone();
+    let mut monster = Combatant::from_monster(spec.id, &definition, Some(spec.point));
+    monster.region = Some("wetlands".to_string());
+    sim.combat.insert_actor(monster);
+    let (out, mut packets) = tokio::sync::mpsc::unbounded_channel();
+    sim.registry.register(ConnId(1), out);
+    let collect = |packets: &mut tokio::sync::mpsc::UnboundedReceiver<
+        crate::protocol::net::registry::Outbound,
+    >| {
+        let mut result = Vec::new();
+        while let Ok(out) = packets.try_recv() {
+            if let crate::protocol::net::registry::Outbound::Message { .. } = &out {
+                result.push(out.into_packet());
+            }
+        }
+        result
+    };
+    crate::events::handlers::tick::handle(
+        &mut sim,
+        TickEvent::CombatFrames {
+            tick: 10,
+            moving: Vec::new(),
+        },
+    )
+    .unwrap();
+    let early = collect(&mut packets);
+    assert!(
+        !early
+            .iter()
+            .any(|packet| packet.message_type == crate::protocol::MessageType::MonsterSnapshot)
+    );
+    crate::events::handlers::tick::handle(
+        &mut sim,
+        TickEvent::CombatFrames {
+            tick: 20,
+            moving: Vec::new(),
+        },
+    )
+    .unwrap();
+    let due = collect(&mut packets);
+    assert_eq!(
+        packets_of_type(&due, crate::protocol::MessageType::MonsterSnapshot).len(),
+        1
+    );
 }
 
 #[test]

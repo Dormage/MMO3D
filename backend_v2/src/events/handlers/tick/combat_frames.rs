@@ -26,6 +26,10 @@ use crate::sim::state::Sim;
 /// ten-tick state build still catches timers and duration-based changes.
 const COMBAT_HEARTBEAT_TICKS: u64 = 500;
 
+/// Full regional monster roster cadence. The client interpolates between
+/// snapshots and its stride grace covers the short hold at five hertz.
+const MONSTER_SNAPSHOT_TICKS: u64 = 20;
+
 pub(super) fn handle(sim: &mut Sim, tick: u64, moving: Vec<i64>) -> Result<Vec<Event>> {
     super::publish_dashboard(sim, tick);
     let mut events = advances(moving, tick);
@@ -172,7 +176,9 @@ pub(super) fn handle(sim: &mut Sim, tick: u64, moving: Vec<i64>) -> Result<Vec<E
                 npc_packet = Some(payload.payload.clone());
             }
         }
-        if (tick.is_multiple_of(10) || initial) && sim.monsters.has_region(&region) {
+        if (tick.is_multiple_of(MONSTER_SNAPSHOT_TICKS) || initial)
+            && sim.monsters.has_region(&region)
+        {
             let payload = if let Some(payload) = monster_snapshots.get(&region) {
                 Some(payload.clone())
             } else {
