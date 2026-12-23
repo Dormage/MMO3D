@@ -89,16 +89,10 @@ pub(super) fn begin(sim: &mut Sim, conn: ConnId, sequence: u16) -> Option<Actor>
     Some(actor)
 }
 
-/// Java records attack and skill packets by session region so the next
-/// five-tick snapshot flushes even without a presentation event.
+/// Forces the next five-tick combat frame for this connection even when its
+/// durable state did not change, so request acknowledgements are not delayed.
 pub(super) fn mark_reply(sim: &mut Sim, conn: ConnId) {
-    let region = sim
-        .sessions
-        .get(&conn)
-        .map(|session| session.region.clone());
-    if let Some(region) = region {
-        sim.combat_replies.insert(region);
-    }
+    sim.combat_replies.insert(conn);
 }
 
 pub(super) fn defeated(sim: &Sim, id: i64) -> bool {

@@ -185,7 +185,8 @@ func _physics_process(delta: float) -> void:
 		var frame: Dictionary = battle.last_frame
 		if not frame.is_empty() and frame.tick!=last_frame:
 			last_frame=frame.tick
-			_sync(frame.get("resources",[]))
+			if frame.get("resourcesPresent", true):
+				_sync(frame.get("resources",[]))
 		return
 	local_tick+=delta*100
 	for entry in respawns.duplicate():

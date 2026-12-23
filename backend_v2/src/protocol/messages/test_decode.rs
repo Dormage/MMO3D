@@ -3,35 +3,42 @@
 
 use serde_json::{Map, Value, json};
 
-use crate::protocol::binary::Reader;
 use crate::protocol::ProtocolError;
+use crate::protocol::binary::Reader;
 
 pub fn combat_frame(payload: &[u8]) -> Result<Value, ProtocolError> {
     let mut reader = Reader::new(payload);
     let tick = reader.read_i64()?;
-    let resources = read_array(&mut reader, |reader| {
-        let id = reader.read_i64()?;
-        let kind = reader.read_string()?;
-        let site = reader.read_i32()?;
-        let hp = reader.read_i32()?;
-        let worker = reader.read_i64()?;
-        let start = reader.read_i64()?;
-        let contact = reader.read_i64()?;
-        let mut coords = Vec::with_capacity(3);
-        for _ in 0..3 {
-            coords.push(reader.read_i32()?);
+    let resource_count = reader.read_u16()?;
+    let resources_present =
+        resource_count != crate::protocol::messages::combat_update::RESOURCES_UNCHANGED;
+    let mut resources = Vec::new();
+    if resources_present {
+        resources.reserve(usize::from(resource_count));
+        for _ in 0..resource_count {
+            let id = reader.read_i64()?;
+            let kind = reader.read_string()?;
+            let site = reader.read_i32()?;
+            let hp = reader.read_i32()?;
+            let worker = reader.read_i64()?;
+            let start = reader.read_i64()?;
+            let contact = reader.read_i64()?;
+            let mut coords = Vec::with_capacity(3);
+            for _ in 0..3 {
+                coords.push(reader.read_i32()?);
+            }
+            resources.push(json!({
+                "id": id,
+                "kind": kind,
+                "site": site,
+                "hp": hp,
+                "worker": worker,
+                "start": start,
+                "contact": contact,
+                "coords": coords,
+            }));
         }
-        Ok(json!({
-            "id": id,
-            "kind": kind,
-            "site": site,
-            "hp": hp,
-            "worker": worker,
-            "start": start,
-            "contact": contact,
-            "coords": coords,
-        }))
-    })?;
+    }
     let heroes = read_statuses(&mut reader)?;
     let monsters = read_statuses(&mut reader)?;
     let events = read_array(&mut reader, |reader| {
@@ -60,6 +67,7 @@ pub fn combat_frame(payload: &[u8]) -> Result<Value, ProtocolError> {
     let foes = read_array(&mut reader, |reader| Ok(Value::from(reader.read_i32()?)))?;
     Ok(json!({
         "tick": tick,
+        "resourcesPresent": resources_present,
         "resources": resources,
         "heroes": heroes,
         "monsters": monsters,

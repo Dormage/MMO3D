@@ -3192,10 +3192,61 @@ fn combat_replies_flush_on_the_next_five_tick_frame() {
     let kinds = frame(&mut sim, 5);
     assert!(!kinds.contains(&crate::protocol::MessageType::CombatUpdate));
     super::attack_target::handle(&mut sim, ConnId(1), 2, 2).unwrap();
-    assert!(sim.combat_replies.contains("town"));
+    assert!(sim.combat_replies.contains(&ConnId(1)));
     let kinds = frame(&mut sim, 5);
     assert!(kinds.contains(&crate::protocol::MessageType::CombatUpdate));
     assert!(sim.combat_replies.is_empty());
+}
+
+#[test]
+fn unchanged_combat_frames_skip_periodic_resends() {
+    let mut sim = duel_pair();
+    for id in [1, 2] {
+        sim.combat.actor_mut(id).unwrap().region = Some("town".to_string());
+    }
+    sim.sessions.get_mut(&ConnId(1)).unwrap().initial = false;
+    let (out, mut packets) = tokio::sync::mpsc::unbounded_channel();
+    sim.registry.register(ConnId(1), out);
+    let mut frame = |sim: &mut Sim, tick: u64| {
+        sim.tick = tick;
+        crate::events::handlers::tick::handle(
+            sim,
+            TickEvent::CombatFrames {
+                tick,
+                moving: Vec::new(),
+            },
+        )
+        .unwrap();
+        let mut result = Vec::new();
+        while let Ok(out) = packets.try_recv() {
+            if let crate::protocol::net::registry::Outbound::Message { .. } = &out {
+                let packet = out.into_packet();
+                if packet.message_type == crate::protocol::MessageType::CombatUpdate {
+                    result.push(packet);
+                }
+            }
+        }
+        result
+    };
+    let first = frame(&mut sim, 10);
+    assert_eq!(first.len(), 1);
+    let decoded = crate::protocol::messages::test_decode::combat_frame(&first[0].payload).unwrap();
+    assert_eq!(decoded["resourcesPresent"], serde_json::json!(true));
+    assert_eq!(decoded["resources"], serde_json::json!([]));
+    assert!(frame(&mut sim, 20).is_empty());
+    sim.combat.actor_mut(1).unwrap().hp -= 1;
+    let changed = frame(&mut sim, 30);
+    assert_eq!(changed.len(), 1);
+    let decoded =
+        crate::protocol::messages::test_decode::combat_frame(&changed[0].payload).unwrap();
+    assert_eq!(decoded["resourcesPresent"], serde_json::json!(false));
+    assert!(frame(&mut sim, 40).is_empty());
+    assert!(frame(&mut sim, 100).is_empty());
+    let heartbeat = frame(&mut sim, 500);
+    assert_eq!(heartbeat.len(), 1);
+    let decoded =
+        crate::protocol::messages::test_decode::combat_frame(&heartbeat[0].payload).unwrap();
+    assert_eq!(decoded["resourcesPresent"], serde_json::json!(false));
 }
 
 #[test]
