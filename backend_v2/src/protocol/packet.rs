@@ -1,6 +1,7 @@
 //! A decoded packet. The header length and checksum are derived from the
 //! sequence, type, and payload, so they are not stored twice.
 
+#[cfg(test)]
 use crate::protocol::error::ProtocolError;
 use crate::protocol::message_type::MessageType;
 
@@ -15,6 +16,7 @@ pub struct Packet {
 }
 
 impl Packet {
+    #[cfg(test)]
     pub fn new(
         sequence: u16,
         message_type: MessageType,
@@ -40,6 +42,7 @@ impl Packet {
         }
     }
 
+    #[cfg(test)]
     pub fn length(&self) -> usize {
         HEADER_SIZE + self.payload.len()
     }

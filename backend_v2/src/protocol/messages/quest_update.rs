@@ -6,7 +6,7 @@ use serde_json::{Map, Value};
 
 use crate::protocol::{MessageType, ProtocolError};
 
-use super::{NetEncodable, json_bytes};
+use super::{NetEncodable, write_json};
 
 #[derive(Debug, Clone, Serialize)]
 pub struct QuestUpdate {
@@ -42,7 +42,7 @@ impl NetEncodable for QuestUpdate {
         MessageType::QuestUpdate
     }
 
-    fn payload(&self) -> Result<Vec<u8>, ProtocolError> {
-        json_bytes(self)
+    fn write_payload(&self, out: &mut Vec<u8>) -> Result<(), ProtocolError> {
+        write_json(out, self)
     }
 }

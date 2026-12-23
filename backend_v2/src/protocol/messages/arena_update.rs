@@ -5,7 +5,7 @@ use serde::Serialize;
 use crate::protocol::{MessageType, ProtocolError};
 use crate::storage::store::Ranking;
 
-use super::{NetEncodable, json_bytes};
+use super::{NetEncodable, write_json};
 
 #[derive(Debug, Serialize)]
 pub struct ArenaPlayer {
@@ -56,7 +56,7 @@ impl NetEncodable for ArenaUpdate {
         MessageType::ArenaUpdate
     }
 
-    fn payload(&self) -> Result<Vec<u8>, ProtocolError> {
-        json_bytes(self)
+    fn write_payload(&self, out: &mut Vec<u8>) -> Result<(), ProtocolError> {
+        write_json(out, self)
     }
 }

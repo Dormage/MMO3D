@@ -84,14 +84,13 @@ pub struct Writer {
 }
 
 impl Writer {
+    #[cfg(test)]
     pub fn new() -> Self {
         Self { bytes: Vec::new() }
     }
 
-    pub fn with_capacity(capacity: usize) -> Self {
-        Self {
-            bytes: Vec::with_capacity(capacity),
-        }
+    pub fn with_buffer(bytes: Vec<u8>) -> Self {
+        Self { bytes }
     }
 
     pub fn len(&self) -> usize {

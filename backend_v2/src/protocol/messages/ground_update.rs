@@ -2,7 +2,7 @@
 
 use crate::protocol::{MessageType, ProtocolError};
 
-use super::{NetEncodable, json_bytes};
+use super::{NetEncodable, write_json};
 
 #[derive(Debug, Clone)]
 pub struct GroundUpdate(pub Vec<i64>);
@@ -12,7 +12,7 @@ impl NetEncodable for GroundUpdate {
         MessageType::GroundUpdate
     }
 
-    fn payload(&self) -> Result<Vec<u8>, ProtocolError> {
-        json_bytes(&self.0)
+    fn write_payload(&self, out: &mut Vec<u8>) -> Result<(), ProtocolError> {
+        write_json(out, &self.0)
     }
 }

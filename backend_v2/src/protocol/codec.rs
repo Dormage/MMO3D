@@ -19,23 +19,45 @@ pub fn checksum(payload: &[u8], message_type: u16, sequence: u16) -> u16 {
     checksum
 }
 
-pub fn encode(packet: &Packet) -> Result<Vec<u8>, ProtocolError> {
-    let length = packet.length();
+pub fn encode_payload(
+    message_type: MessageType,
+    sequence: u16,
+    payload: &[u8],
+) -> Result<Vec<u8>, ProtocolError> {
+    let length = HEADER_SIZE + payload.len();
     if length > MAX_LENGTH {
         return Err(ProtocolError::TooLong { actual: length });
     }
-    let checksum = checksum(
-        &packet.payload,
-        packet.message_type.value(),
-        packet.sequence,
-    );
     let mut bytes = Vec::with_capacity(length);
-    bytes.extend_from_slice(&(length as u16).to_be_bytes());
-    bytes.extend_from_slice(&packet.sequence.to_be_bytes());
-    bytes.extend_from_slice(&packet.message_type.value().to_be_bytes());
-    bytes.extend_from_slice(&checksum.to_be_bytes());
-    bytes.extend_from_slice(&packet.payload);
+    bytes.resize(HEADER_SIZE, 0);
+    bytes.extend_from_slice(payload);
+    finish(bytes, message_type, sequence)
+}
+
+/// Fill the header of a buffer whose payload starts at `HEADER_SIZE`.
+pub fn finish(
+    mut bytes: Vec<u8>,
+    message_type: MessageType,
+    sequence: u16,
+) -> Result<Vec<u8>, ProtocolError> {
+    let length = bytes.len();
+    if length < HEADER_SIZE {
+        return Err(ProtocolError::TooShort { actual: length });
+    }
+    if length > MAX_LENGTH {
+        return Err(ProtocolError::TooLong { actual: length });
+    }
+    let checksum = checksum(&bytes[HEADER_SIZE..], message_type.value(), sequence);
+    bytes[0..2].copy_from_slice(&(length as u16).to_be_bytes());
+    bytes[2..4].copy_from_slice(&sequence.to_be_bytes());
+    bytes[4..6].copy_from_slice(&message_type.value().to_be_bytes());
+    bytes[6..8].copy_from_slice(&checksum.to_be_bytes());
     Ok(bytes)
+}
+
+#[cfg(test)]
+pub fn encode(packet: &Packet) -> Result<Vec<u8>, ProtocolError> {
+    encode_payload(packet.message_type, packet.sequence, &packet.payload)
 }
 
 pub fn decode(bytes: &[u8]) -> Result<Packet, ProtocolError> {

@@ -12,7 +12,8 @@ impl NetEncodable for SessionTicket {
         MessageType::SessionTicket
     }
 
-    fn payload(&self) -> Result<Vec<u8>, ProtocolError> {
-        Ok(self.0.clone())
+    fn write_payload(&self, out: &mut Vec<u8>) -> Result<(), ProtocolError> {
+        out.extend_from_slice(&self.0);
+        Ok(())
     }
 }

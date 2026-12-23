@@ -3,14 +3,14 @@
 use crate::protocol::{MessageType, ProtocolError};
 use crate::storage::auction::History;
 
-use super::{NetEncodable, json_bytes};
+use super::{NetEncodable, write_json};
 
 impl NetEncodable for History {
     fn message_type(&self) -> MessageType {
         MessageType::AuctionHistory
     }
 
-    fn payload(&self) -> Result<Vec<u8>, ProtocolError> {
-        json_bytes(self)
+    fn write_payload(&self, out: &mut Vec<u8>) -> Result<(), ProtocolError> {
+        write_json(out, self)
     }
 }

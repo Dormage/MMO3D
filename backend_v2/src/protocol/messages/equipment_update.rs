@@ -7,7 +7,7 @@ use serde::Serialize;
 use crate::game::models::inventory::BagItem;
 use crate::protocol::{MessageType, ProtocolError};
 
-use super::{NetEncodable, json_bytes};
+use super::{NetEncodable, write_json};
 
 #[derive(Debug, Serialize)]
 pub struct EquipmentUpdate<'a> {
@@ -22,7 +22,7 @@ impl NetEncodable for EquipmentUpdate<'_> {
         MessageType::EquipmentUpdate
     }
 
-    fn payload(&self) -> Result<Vec<u8>, ProtocolError> {
-        json_bytes(self)
+    fn write_payload(&self, out: &mut Vec<u8>) -> Result<(), ProtocolError> {
+        write_json(out, self)
     }
 }

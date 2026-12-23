@@ -1,10 +1,9 @@
 //! `MONSTER_SNAPSHOT`: live monster targets and positions for one region.
 
 use crate::game::models::nav::Point;
-use crate::protocol::binary::Writer;
 use crate::protocol::{MessageType, ProtocolError};
 
-use super::NetEncodable;
+use super::{NetEncodable, write_binary};
 
 #[derive(Debug, Clone)]
 pub struct MonsterEntry {
@@ -25,7 +24,7 @@ impl NetEncodable for MonsterSnapshot {
         MessageType::MonsterSnapshot
     }
 
-    fn payload(&self) -> Result<Vec<u8>, ProtocolError> {
+    fn write_payload(&self, out: &mut Vec<u8>) -> Result<(), ProtocolError> {
         let mut picked = Vec::new();
         let mut size = 10_usize;
         for entry in &self.entries {
@@ -36,17 +35,19 @@ impl NetEncodable for MonsterSnapshot {
             size += entry_size;
             picked.push(entry);
         }
-        let mut writer = Writer::with_capacity(size);
-        writer.write_u64(self.tick);
-        writer.write_u16(picked.len() as u16);
-        for entry in picked {
-            writer.write_i32(entry.id as i32);
-            writer.write_i32(entry.target as i32);
-            writer.write_i32(entry.point.x);
-            writer.write_i32(entry.point.height);
-            writer.write_i32(entry.point.y);
-            writer.write_string(&entry.species)?;
-        }
-        Ok(writer.into_bytes())
+        out.reserve(size);
+        write_binary(out, |writer| {
+            writer.write_u64(self.tick);
+            writer.write_u16(picked.len() as u16);
+            for entry in picked {
+                writer.write_i32(entry.id as i32);
+                writer.write_i32(entry.target as i32);
+                writer.write_i32(entry.point.x);
+                writer.write_i32(entry.point.height);
+                writer.write_i32(entry.point.y);
+                writer.write_string(&entry.species)?;
+            }
+            Ok(())
+        })
     }
 }

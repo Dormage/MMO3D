@@ -5,7 +5,7 @@ use crate::game::services::world::Snapshot;
 use crate::protocol::binary::Writer;
 use crate::protocol::{MessageType, ProtocolError};
 
-use super::NetEncodable;
+use super::{NetEncodable, write_binary};
 
 #[derive(Debug, Default)]
 pub struct SnapshotPeers {
@@ -38,24 +38,26 @@ impl NetEncodable for EnterWorldSnapshot<'_> {
         MessageType::EnterWorldSnapshot
     }
 
-    fn payload(&self) -> Result<Vec<u8>, ProtocolError> {
+    fn write_payload(&self, out: &mut Vec<u8>) -> Result<(), ProtocolError> {
         let peer_count =
             self.peers.map_or(0, SnapshotPeers::count) + usize::from(self.viewer.is_some());
-        let mut writer = Writer::with_capacity(
+        out.reserve(
             15 + self.peers.map_or(0, |peers| peers.data.len())
                 + if self.viewer.is_some() { 17 } else { 0 },
         );
-        writer.write_u64(self.tick);
-        writer.write_i32(self.character_id as i32);
-        writer.write_u8(u8::from(self.rejected));
-        writer.write_u16(peer_count as u16);
-        if let Some(peers) = self.peers {
-            writer.write_bytes(peers.data.bytes());
-        }
-        if let Some(viewer) = self.viewer {
-            write_peer(&mut writer, viewer);
-        }
-        Ok(writer.into_bytes())
+        write_binary(out, |writer| {
+            writer.write_u64(self.tick);
+            writer.write_i32(self.character_id as i32);
+            writer.write_u8(u8::from(self.rejected));
+            writer.write_u16(peer_count as u16);
+            if let Some(peers) = self.peers {
+                writer.write_bytes(peers.data.bytes());
+            }
+            if let Some(viewer) = self.viewer {
+                write_peer(writer, viewer);
+            }
+            Ok(())
+        })
     }
 }
 

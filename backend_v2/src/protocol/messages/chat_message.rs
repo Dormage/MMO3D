@@ -4,7 +4,7 @@ use serde::Serialize;
 
 use crate::protocol::{MessageType, ProtocolError};
 
-use super::{NetEncodable, json_bytes};
+use super::{NetEncodable, write_json};
 
 #[derive(Debug, Clone)]
 pub enum ChatMessage {
@@ -40,7 +40,7 @@ impl NetEncodable for ChatMessage {
         MessageType::ChatMessage
     }
 
-    fn payload(&self) -> Result<Vec<u8>, ProtocolError> {
+    fn write_payload(&self, out: &mut Vec<u8>) -> Result<(), ProtocolError> {
         match self {
             Self::Player {
                 channel,
@@ -48,17 +48,23 @@ impl NetEncodable for ChatMessage {
                 id,
                 recipient,
                 text,
-            } => json_bytes(&PlayerMessage {
-                channel,
-                sender,
-                id: *id,
-                recipient,
-                text,
-            }),
-            Self::Notice { text } => json_bytes(&NoticeMessage {
-                channel: "system",
-                text,
-            }),
+            } => write_json(
+                out,
+                &PlayerMessage {
+                    channel,
+                    sender,
+                    id: *id,
+                    recipient,
+                    text,
+                },
+            ),
+            Self::Notice { text } => write_json(
+                out,
+                &NoticeMessage {
+                    channel: "system",
+                    text,
+                },
+            ),
         }
     }
 }

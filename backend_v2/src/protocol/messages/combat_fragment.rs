@@ -14,7 +14,8 @@ impl NetEncodable for CombatFragment {
         MessageType::CombatFragment
     }
 
-    fn payload(&self) -> Result<Vec<u8>, ProtocolError> {
-        Ok(self.payload.clone())
+    fn write_payload(&self, out: &mut Vec<u8>) -> Result<(), ProtocolError> {
+        out.extend_from_slice(&self.payload);
+        Ok(())
     }
 }

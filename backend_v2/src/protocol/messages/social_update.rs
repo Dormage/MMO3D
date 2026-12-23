@@ -8,7 +8,7 @@ use crate::game::models::inventory::BagItem;
 use crate::game::services::social::Offer;
 use crate::protocol::{MessageType, ProtocolError};
 
-use super::{NetEncodable, json_bytes};
+use super::{NetEncodable, write_json};
 
 #[derive(Debug, Serialize)]
 #[serde(tag = "type", rename_all = "snake_case")]
@@ -47,7 +47,7 @@ impl NetEncodable for SocialUpdate<'_> {
         MessageType::SocialUpdate
     }
 
-    fn payload(&self) -> Result<Vec<u8>, ProtocolError> {
-        json_bytes(self)
+    fn write_payload(&self, out: &mut Vec<u8>) -> Result<(), ProtocolError> {
+        write_json(out, self)
     }
 }

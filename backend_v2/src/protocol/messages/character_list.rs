@@ -1,9 +1,8 @@
 //! `CHARACTER_LIST`: the roster shown after a lobby login.
 
-use crate::protocol::binary::Writer;
 use crate::protocol::{MessageType, ProtocolError};
 
-use super::NetEncodable;
+use super::{NetEncodable, write_binary};
 
 #[derive(Debug, Clone)]
 pub struct GearPiece {
@@ -32,26 +31,27 @@ impl NetEncodable for CharacterList {
         MessageType::CharacterList
     }
 
-    fn payload(&self) -> Result<Vec<u8>, ProtocolError> {
-        let mut writer = Writer::new();
-        writer.write_string(&self.message)?;
-        writer.write_u8(self.heroes.len() as u8);
-        for hero in &self.heroes {
-            writer.write_i32(hero.id);
-            writer.write_string(&hero.name)?;
-            writer.write_u8(hero.region);
-            writer.write_u8(hero.gear.len() as u8);
-            for gear in &hero.gear {
-                writer.write_string(&gear.slot)?;
-                writer.write_string(&gear.key)?;
-                writer.write_u8(gear.tier);
-            }
-        }
-        if self.heroes.iter().any(|hero| hero.look != 0) {
+    fn write_payload(&self, out: &mut Vec<u8>) -> Result<(), ProtocolError> {
+        write_binary(out, |writer| {
+            writer.write_string(&self.message)?;
+            writer.write_u8(self.heroes.len() as u8);
             for hero in &self.heroes {
-                writer.write_i32(hero.look);
+                writer.write_i32(hero.id);
+                writer.write_string(&hero.name)?;
+                writer.write_u8(hero.region);
+                writer.write_u8(hero.gear.len() as u8);
+                for gear in &hero.gear {
+                    writer.write_string(&gear.slot)?;
+                    writer.write_string(&gear.key)?;
+                    writer.write_u8(gear.tier);
+                }
             }
-        }
-        Ok(writer.into_bytes())
+            if self.heroes.iter().any(|hero| hero.look != 0) {
+                for hero in &self.heroes {
+                    writer.write_i32(hero.look);
+                }
+            }
+            Ok(())
+        })
     }
 }
