@@ -61,8 +61,28 @@ this server. `tests/test_wire_smoke.gd` checks inspect, party, chat, trade,
 auction, and arena payloads online. The full Java versus Rust
 scenario replay has not run yet. The combat port is still being audited
 against `server/src/main/java/com/example/mmo/application/Battle.java`.
-The Java test harnesses under `server/test_*.sh` use Java fixtures for parity
-checks. They are not part of the client default path.
+The Java test harnesses under `server/test_*.sh` use Java fixtures by default.
+`server/test_market_sync.sh` also accepts `BACKEND=rust`. Its Rust path creates
+the accounts and gold through the admin API and applies the auctioneer position
+from the Java fixture to the disposable database.
+
+## Latency check
+
+`server/test_market_sync.sh` runs three headless Godot clients through twelve
+auction steps and checks the SQLite result after each step. `--impaired` routes
+each client through a relay that delays both directions by 105 ms with 30 ms
+jitter, holds 6 percent of segments an extra 110 ms, and performs five
+connection cuts. Run it against the Rust server from the repository root:
+
+```sh
+GODOT=/path/to/godot BACKEND=rust BENCH=1 bash server/test_market_sync.sh --impaired
+```
+
+`BENCH=1` prints client wall time, server CPU time and memory, simulation
+ticks, and event handler samples. The CPU percentage is the share of one core.
+Wall time includes the relay delay and client startup. Handler timing is the
+time spent inside `dispatch`, not network round-trip time. The script uses a
+disposable SQLite file and keeps its logs in the printed temporary directory.
 
 ## Event rules
 
