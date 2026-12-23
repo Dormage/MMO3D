@@ -2424,7 +2424,7 @@ fn frame_sources_are_signed_and_per_source_effects_are_merged() {
         let apply = EffectApply::from_definition(&bleed, source, 1, 1, 1, 0, 0);
         effects::apply(&mut sim.combat, &sim.catalogs.combat, sim.tick, apply).unwrap();
     }
-    let frame = crate::game::combat::frame::build(&mut sim, "town", 1, Vec::new());
+    let frame = crate::game::combat::frame::build(&mut sim, "town", 1, Arc::new(Vec::new()));
     let status = frame.heroes.get(&1).unwrap();
     assert_eq!(status.effects.get("silenced").unwrap().source, -2);
     let merged = status.effects.get("bleed").unwrap();
@@ -2449,7 +2449,7 @@ fn frame_shows_disrupt_marks_by_viewer_rules() {
     let disrupt = sim.catalogs.combat.effect("disrupt").unwrap().clone();
     let apply = EffectApply::from_definition(&disrupt, 2, 1, 1, 1, 0, 0);
     effects::apply(&mut sim.combat, &sim.catalogs.combat, sim.tick, apply).unwrap();
-    let frame = crate::game::combat::frame::build(&mut sim, "town", 1, Vec::new());
+    let frame = crate::game::combat::frame::build(&mut sim, "town", 1, Arc::new(Vec::new()));
     let mark = frame
         .heroes
         .get(&1)
@@ -2462,7 +2462,7 @@ fn frame_shows_disrupt_marks_by_viewer_rules() {
     assert_eq!(mark.next, 0);
     let apply = EffectApply::from_definition(&disrupt, 3, 1, 1, 1, 0, 0);
     effects::apply(&mut sim.combat, &sim.catalogs.combat, sim.tick, apply).unwrap();
-    let frame = crate::game::combat::frame::build(&mut sim, "town", 1, Vec::new());
+    let frame = crate::game::combat::frame::build(&mut sim, "town", 1, Arc::new(Vec::new()));
     let mark = frame
         .heroes
         .get(&1)
@@ -2484,12 +2484,12 @@ fn frame_omits_untouched_monsters_without_a_basic_attack() {
     let mut monster = Combatant::from_monster(2, &definition, Some(Point::new(1000, 0, 0)));
     monster.region = Some("town".to_string());
     sim.combat.insert_actor(monster);
-    let frame = crate::game::combat::frame::build(&mut sim, "town", 1, Vec::new());
+    let frame = crate::game::combat::frame::build(&mut sim, "town", 1, Arc::new(Vec::new()));
     assert!(frame.monsters.is_empty());
     let original = sim.combat.actor(2).unwrap().original_max_hp;
     sim.combat.actor_mut(2).unwrap().hp = original - 1;
     sim.combat.actor_mut(2).unwrap().target = Some(1);
-    let frame = crate::game::combat::frame::build(&mut sim, "town", 1, Vec::new());
+    let frame = crate::game::combat::frame::build(&mut sim, "town", 1, Arc::new(Vec::new()));
     assert_eq!(frame.monsters.get(&2).unwrap().target, 1);
 }
 
@@ -2604,7 +2604,7 @@ fn duel_countdown_blocks_actions_basic_attacks_and_the_frame_reports_it() {
             accept: true,
         }),
     );
-    let frame = crate::game::combat::frame::build(&mut sim, "town", 1, Vec::new());
+    let frame = crate::game::combat::frame::build(&mut sim, "town", 1, Arc::new(Vec::new()));
     assert_eq!(frame.duel_ready, 300);
     let started = actions::start(
         &mut sim,
@@ -3003,6 +3003,90 @@ fn every_packet_clears_rejection_before_the_transfer_gate() {
     let session = &sim.sessions[&ConnId(1)];
     assert!(session.transferring);
     assert!(!session.rejected);
+}
+
+fn packets_of_type<'a>(
+    packets: &'a [crate::protocol::Packet],
+    kind: crate::protocol::MessageType,
+) -> Vec<&'a crate::protocol::Packet> {
+    packets
+        .iter()
+        .filter(|packet| packet.message_type == kind)
+        .collect()
+}
+
+#[test]
+fn region_snapshots_are_shared_between_sessions() {
+    let mut sim = sim();
+    for (conn, id, name) in [(1, 1, "Left"), (2, 2, "Right")] {
+        add_active_hero(&mut sim, id, "wetlands");
+        let mut actor = Combatant::new_hero(id, name.to_string(), Some(Point::new(0, 0, 0)));
+        actor.region = Some("wetlands".to_string());
+        sim.combat.insert_actor(actor);
+        let mut session = Session::new(
+            ConnId(conn),
+            1,
+            "user".to_string(),
+            id,
+            name.to_string(),
+            "wetlands".to_string(),
+            0,
+        );
+        session.initial = false;
+        sim.sessions.insert(ConnId(conn), session);
+    }
+    let spec = sim.monsters.due("wetlands", 0).into_iter().next().unwrap();
+    let definition = sim.catalogs.combat.monster(&spec.species).unwrap().clone();
+    let mut monster = Combatant::from_monster(spec.id, &definition, Some(spec.point));
+    monster.region = Some("wetlands".to_string());
+    sim.combat.insert_actor(monster);
+    let event = serde_json::json!(["swing", 1, 2, "test_ability", 0]);
+    sim.frame_events
+        .insert("wetlands".to_string(), vec![event.clone()]);
+    let (out_a, mut packets_a) = tokio::sync::mpsc::unbounded_channel();
+    let (out_b, mut packets_b) = tokio::sync::mpsc::unbounded_channel();
+    sim.registry.register(ConnId(1), out_a);
+    sim.registry.register(ConnId(2), out_b);
+    crate::events::handlers::tick::handle(
+        &mut sim,
+        TickEvent::CombatFrames {
+            tick: 10,
+            moving: Vec::new(),
+        },
+    )
+    .unwrap();
+    let collect =
+        |packets: &mut tokio::sync::mpsc::UnboundedReceiver<crate::net::registry::Outbound>| {
+            let mut result = Vec::new();
+            while let Ok(out) = packets.try_recv() {
+                if let crate::net::registry::Outbound::Packet(packet) = out {
+                    result.push(packet);
+                }
+            }
+            result
+        };
+    let first = collect(&mut packets_a);
+    let second = collect(&mut packets_b);
+    let first_monsters = packets_of_type(&first, crate::protocol::MessageType::MonsterSnapshot);
+    let second_monsters = packets_of_type(&second, crate::protocol::MessageType::MonsterSnapshot);
+    assert_eq!(first_monsters.len(), 1);
+    assert_eq!(second_monsters.len(), 1);
+    assert_eq!(first_monsters[0].payload, second_monsters[0].payload);
+    assert_eq!(first_monsters[0].payload[8..10], 1_u16.to_be_bytes());
+    let first_snapshot = first
+        .iter()
+        .find(|packet| packet.message_type == crate::protocol::MessageType::EnterWorldSnapshot)
+        .unwrap();
+    assert_eq!(first_snapshot.payload.len(), 15 + 2 * 17);
+    assert_eq!(first_snapshot.payload[13..15], 2_u16.to_be_bytes());
+    let first_frames = packets_of_type(&first, crate::protocol::MessageType::CombatUpdate);
+    let second_frames = packets_of_type(&second, crate::protocol::MessageType::CombatUpdate);
+    assert_eq!(first_frames.len(), 1);
+    assert_eq!(second_frames.len(), 1);
+    for frame in [first_frames[0], second_frames[0]] {
+        let value: serde_json::Value = serde_json::from_slice(&frame.payload).unwrap();
+        assert_eq!(value["events"], serde_json::json!([event]));
+    }
 }
 
 #[test]
@@ -3489,7 +3573,7 @@ fn effect_death_clears_the_raid_cast_before_the_frame() {
     assert!(boss.dead);
     assert!(!sim.combat.raid.casts.contains_key(&boss_id));
 
-    let frame = crate::game::combat::frame::build(&mut sim, "dragon_lair", 1, Vec::new());
+    let frame = crate::game::combat::frame::build(&mut sim, "dragon_lair", 1, Arc::new(Vec::new()));
     assert!(frame.monsters.get(&boss_id).unwrap().windup.is_none());
 }
 

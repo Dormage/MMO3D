@@ -1003,8 +1003,12 @@ mod tests {
         assert!(actor.spectating);
         assert!(actor.frozen);
 
-        let frame =
-            crate::game::combat::frame::build(&mut fixture.sim, "arena-1", OBSERVER, Vec::new());
+        let frame = crate::game::combat::frame::build(
+            &mut fixture.sim,
+            "arena-1",
+            OBSERVER,
+            Arc::new(Vec::new()),
+        );
         assert_eq!(frame.heroes.len(), 3);
         assert_eq!(frame.heroes[&OBSERVER].name.as_deref(), Some("Observer"));
         assert_eq!(frame.heroes[&HERO].hostile, Some(false));

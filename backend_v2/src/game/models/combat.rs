@@ -4,6 +4,7 @@
 //! turn these values over live in `game::services::battle`.
 
 use std::collections::{BTreeMap, BTreeSet, HashMap};
+use std::sync::Arc;
 
 use indexmap::IndexMap;
 use serde::{Deserialize, Serialize};
@@ -982,10 +983,10 @@ impl From<&Cast> for CastView {
 #[serde(rename_all = "camelCase")]
 pub struct Frame {
     pub tick: i64,
-    pub resources: Vec<Value>,
+    pub resources: Arc<Vec<Value>>,
     pub heroes: BTreeMap<i64, Status>,
     pub monsters: BTreeMap<i64, Status>,
-    pub events: Vec<Value>,
+    pub events: Arc<Vec<Value>>,
     pub cooldowns: BTreeMap<String, i64>,
     pub gcd: i64,
     pub message: String,
@@ -1004,10 +1005,10 @@ impl Frame {
     pub fn empty() -> Self {
         Self {
             tick: 0,
-            resources: Vec::new(),
+            resources: Arc::new(Vec::new()),
             heroes: BTreeMap::new(),
             monsters: BTreeMap::new(),
-            events: Vec::new(),
+            events: Arc::new(Vec::new()),
             cooldowns: BTreeMap::new(),
             gcd: 0,
             message: String::new(),

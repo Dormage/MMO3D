@@ -4,6 +4,7 @@
 //! module only reads combat state and copies it into the frozen wire model.
 
 use std::collections::{BTreeMap, BTreeSet};
+use std::sync::Arc;
 
 use serde_json::Value;
 
@@ -15,14 +16,30 @@ use crate::game::combat::state::monster::MonsterMemory;
 use crate::game::models::combat::{CastView, EffectView, Frame, Status, Windup};
 use crate::sim::state::Sim;
 
-pub fn build(sim: &mut Sim, region: &str, viewer: i64, events: Vec<Value>) -> Frame {
+pub fn build(sim: &mut Sim, region: &str, viewer: i64, events: Arc<Vec<Value>>) -> Frame {
+    let resources = Arc::new(sim.gathering.snapshot_values(region_key(region)));
+    build_with(sim, region, viewer, events, resources)
+}
+
+pub fn build_with(
+    sim: &mut Sim,
+    region: &str,
+    viewer: i64,
+    events: Arc<Vec<Value>>,
+    resources: Arc<Vec<Value>>,
+) -> Frame {
     let now = sim.tick as i64;
-    let combat_region = if region.starts_with("arena-") {
-        "arena"
-    } else {
-        region
-    };
+    let now_u = sim.tick;
+    let combat_region = region_key(region);
     let viewer_match = sim.combat.actor(viewer).and_then(|actor| actor.arena_match);
+    let message = sim
+        .combat
+        .actor_mut(viewer)
+        .map(|actor| {
+            actor.foes.retain(|_, until| *until > now_u);
+            std::mem::take(&mut actor.message)
+        })
+        .unwrap_or_default();
     let mut heroes: BTreeMap<i64, Status> = BTreeMap::new();
     let mut monsters: BTreeMap<i64, Status> = BTreeMap::new();
     for (id, actor) in sim.combat.actors.iter() {
@@ -120,10 +137,7 @@ pub fn build(sim: &mut Sim, region: &str, viewer: i64, events: Vec<Value>) -> Fr
             );
         }
     }
-    if let Some(actor) = sim.combat.actor_mut(viewer) {
-        actor.foes.retain(|_, until| *until > sim.tick);
-    }
-    let Some(mut view) = sim.combat.actor(viewer).cloned() else {
+    let Some(view) = sim.combat.actor(viewer) else {
         return Frame::empty();
     };
     if combat_region == "arena" && !heroes.contains_key(&viewer) {
@@ -141,8 +155,6 @@ pub fn build(sim: &mut Sim, region: &str, viewer: i64, events: Vec<Value>) -> Fr
             },
         );
     }
-    let now_u = sim.tick;
-    view.foes.retain(|_, until| *until > now_u);
     let opponent_name = view
         .opponent
         .and_then(|id| sim.combat.actor(id))
@@ -166,13 +178,7 @@ pub fn build(sim: &mut Sim, region: &str, viewer: i64, events: Vec<Value>) -> Fr
     } else {
         1
     };
-    let message = sim
-        .combat
-        .actor_mut(viewer)
-        .map(|actor| std::mem::take(&mut actor.message))
-        .unwrap_or_default();
     let pvp = combat_region == "graveyard" || combat_region == "arena";
-    let resources = sim.gathering.snapshot_values(combat_region);
     Frame {
         tick: now,
         resources,
@@ -191,6 +197,14 @@ pub fn build(sim: &mut Sim, region: &str, viewer: i64, events: Vec<Value>) -> Fr
         inspected: wire_target(sim, view.inspected),
         engagement,
         foes: view.foes.keys().copied().collect::<BTreeSet<i64>>(),
+    }
+}
+
+pub(crate) fn region_key(region: &str) -> &str {
+    if region.starts_with("arena-") {
+        "arena"
+    } else {
+        region
     }
 }
 
@@ -249,6 +263,20 @@ fn effect_views(
     viewer: i64,
     region: &str,
 ) -> BTreeMap<String, EffectView> {
+    let visible_effects = actor
+        .effects
+        .entries()
+        .iter()
+        .any(|instance| !instance.carrier);
+    let visible_ward = actor.memory.iter().any(|memory| {
+        matches!(
+            memory,
+            MonsterMemory::Ward { owner, .. } if *owner != 0
+        )
+    });
+    if !visible_effects && !visible_ward {
+        return BTreeMap::new();
+    }
     let mut result: BTreeMap<String, EffectView> = BTreeMap::new();
     let mut disruption: BTreeMap<i64, EffectView> = BTreeMap::new();
     for instance in actor.effects.entries() {

@@ -1,6 +1,8 @@
 use std::collections::HashMap;
+use std::sync::Arc;
 
 use anyhow::Result;
+use serde_json::Value;
 
 use crate::events::handlers::inventory::market;
 use crate::events::handlers::session::common as session_common;
@@ -22,19 +24,26 @@ pub(super) fn handle(sim: &mut Sim, tick: u64, moving: Vec<i64>) -> Result<Vec<E
     if !tick.is_multiple_of(5) || sim.sessions.is_empty() {
         return Ok(events);
     }
-    let frame_events: HashMap<String, Vec<serde_json::Value>> = sim.frame_events.drain().collect();
-    let mut regions: HashMap<String, Vec<Snapshot>> = HashMap::new();
+    let frame_events: HashMap<String, Arc<Vec<Value>>> = sim
+        .frame_events
+        .drain()
+        .map(|(region, events)| (region, Arc::new(events)))
+        .collect();
+    let no_events = Arc::new(Vec::new());
+    let mut peer_blocks: HashMap<String, PeerBlock> = HashMap::new();
     for session in sim.sessions.values() {
         if session.viewing {
             continue;
         }
         if let Some(snapshot) = sim.world.snapshot(session.character_id) {
-            regions
+            peer_blocks
                 .entry(session.region.clone())
                 .or_default()
-                .push(snapshot);
+                .push(&snapshot);
         }
     }
+    let mut monster_snapshots: HashMap<String, Vec<u8>> = HashMap::new();
+    let mut resource_views: HashMap<String, Arc<Vec<Value>>> = HashMap::new();
     let keys: Vec<ConnId> = sim.sessions.keys().copied().collect();
     let mut follow_ups = Vec::new();
     for (index, key) in keys.into_iter().enumerate() {
@@ -47,23 +56,26 @@ pub(super) fn handle(sim: &mut Sim, tick: u64, moving: Vec<i64>) -> Result<Vec<E
         let Some(mut session) = sim.sessions.shift_remove(&key) else {
             continue;
         };
-        let mut peers = regions.get(&session.region).cloned().unwrap_or_default();
-        if session.viewing
-            && let Some(snapshot) = sim.world.snapshot(session.character_id)
-        {
-            peers.push(snapshot);
-        }
-        let mut data = Writer::with_capacity(15 + peers.len() * 17);
+        let viewer_peer = if session.viewing {
+            sim.world.snapshot(session.character_id)
+        } else {
+            None
+        };
+        let block = peer_blocks.get(&session.region);
+        let peer_count = block.map_or(0, |block| block.count) + usize::from(viewer_peer.is_some());
+        let mut data = Writer::with_capacity(
+            15 + block.map_or(0, |block| block.data.len())
+                + if viewer_peer.is_some() { 17 } else { 0 },
+        );
         data.write_u64(tick);
         data.write_i32(session.character_id as i32);
         data.write_u8(u8::from(session.rejected));
-        data.write_u16(peers.len() as u16);
-        for peer in &peers {
-            data.write_i32(peer.id as i32);
-            data.write_i32(peer.position.x);
-            data.write_i32(peer.position.height);
-            data.write_i32(peer.position.y);
-            data.write_u8(u8::from(peer.moving));
+        data.write_u16(peer_count as u16);
+        if let Some(block) = block {
+            data.write_bytes(block.data.bytes());
+        }
+        if let Some(peer) = viewer_peer.as_ref() {
+            write_peer(&mut data, peer);
         }
         session_common::send(
             sim,
@@ -84,7 +96,7 @@ pub(super) fn handle(sim: &mut Sim, tick: u64, moving: Vec<i64>) -> Result<Vec<E
         let layout = sim
             .world
             .npcs(&session.region)
-            .map(|layout| layout.packet().to_string());
+            .map(|layout| layout.packet());
         if let Some(packet) = layout
             && (session.initial || packet != session.npc_packet)
         {
@@ -95,11 +107,17 @@ pub(super) fn handle(sim: &mut Sim, tick: u64, moving: Vec<i64>) -> Result<Vec<E
                 MessageType::NpcLayout,
                 packet.as_bytes().to_vec(),
             );
-            session.npc_packet = packet;
+            session.npc_packet = packet.to_owned();
         }
         if (tick.is_multiple_of(10) || session.initial) && sim.monsters.has_region(&session.region)
         {
-            let payload = monster_snapshot(sim, &session.region, tick);
+            let payload = if let Some(payload) = monster_snapshots.get(&session.region) {
+                payload.clone()
+            } else {
+                let payload = monster_snapshot(sim, &session.region, tick);
+                monster_snapshots.insert(session.region.clone(), payload.clone());
+                payload
+            };
             session_common::send(
                 sim,
                 session.conn,
@@ -111,34 +129,51 @@ pub(super) fn handle(sim: &mut Sim, tick: u64, moving: Vec<i64>) -> Result<Vec<E
         let events = frame_events
             .get(&session.region)
             .cloned()
-            .unwrap_or_default();
+            .unwrap_or_else(|| no_events.clone());
         let has_events = !events.is_empty();
         let replied = sim.combat_replies.contains(&session.region);
         if tick.is_multiple_of(10) || session.initial || replied || has_events {
-            let frame = crate::game::combat::frame::build(
+            let combat_region = crate::game::combat::frame::region_key(&session.region);
+            let resources = resource_views
+                .entry(combat_region.to_owned())
+                .or_insert_with(|| Arc::new(sim.gathering.snapshot_values(combat_region)))
+                .clone();
+            let frame = crate::game::combat::frame::build_with(
                 sim,
                 &session.region,
                 session.character_id,
                 events,
+                resources,
             );
-            if let Ok(body) = serde_json::to_string(&frame) {
-                let bytes = body.as_bytes();
-                let mut offset = 0;
-                while offset < bytes.len() {
-                    let end = (offset + 48_000).min(bytes.len());
-                    let kind = if end == bytes.len() {
-                        MessageType::CombatUpdate
-                    } else {
-                        MessageType::CombatFragment
-                    };
-                    session_common::send(
-                        sim,
-                        session.conn,
-                        session.ack,
-                        kind,
-                        bytes[offset..end].to_vec(),
-                    );
-                    offset = end;
+            if let Ok(bytes) = serde_json::to_vec(&frame) {
+                if bytes.len() <= 48_000 {
+                    if !bytes.is_empty() {
+                        session_common::send(
+                            sim,
+                            session.conn,
+                            session.ack,
+                            MessageType::CombatUpdate,
+                            bytes,
+                        );
+                    }
+                } else {
+                    let mut offset = 0;
+                    while offset < bytes.len() {
+                        let end = (offset + 48_000).min(bytes.len());
+                        let kind = if end == bytes.len() {
+                            MessageType::CombatUpdate
+                        } else {
+                            MessageType::CombatFragment
+                        };
+                        session_common::send(
+                            sim,
+                            session.conn,
+                            session.ack,
+                            kind,
+                            bytes[offset..end].to_vec(),
+                        );
+                        offset = end;
+                    }
                 }
             }
             let loot = sim
@@ -219,6 +254,27 @@ pub(super) fn handle(sim: &mut Sim, tick: u64, moving: Vec<i64>) -> Result<Vec<E
     sim.combat_replies.clear();
     events.append(&mut follow_ups);
     Ok(events)
+}
+
+#[derive(Default)]
+struct PeerBlock {
+    count: usize,
+    data: Writer,
+}
+
+impl PeerBlock {
+    fn push(&mut self, peer: &Snapshot) {
+        write_peer(&mut self.data, peer);
+        self.count += 1;
+    }
+}
+
+fn write_peer(writer: &mut Writer, peer: &Snapshot) {
+    writer.write_i32(peer.id as i32);
+    writer.write_i32(peer.position.x);
+    writer.write_i32(peer.position.height);
+    writer.write_i32(peer.position.y);
+    writer.write_u8(u8::from(peer.moving));
 }
 
 fn advances(moving: Vec<i64>, tick: u64) -> Vec<Event> {

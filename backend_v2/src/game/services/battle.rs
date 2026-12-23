@@ -2,6 +2,7 @@
 //! event handlers; it never reads a socket or opens the database.
 
 use std::collections::BTreeMap;
+use std::sync::Arc;
 
 use indexmap::IndexMap;
 use serde_json::Value;
@@ -2623,10 +2624,10 @@ impl Ctx<'_> {
             .unwrap_or_default();
         let frame = Frame {
             tick: now,
-            resources: Vec::new(),
+            resources: Arc::new(Vec::new()),
             heroes: people,
             monsters: enemies,
-            events: self.battle.events.clone(),
+            events: Arc::new(self.battle.events.clone()),
             cooldowns: timers,
             gcd: viewer.gcd,
             message: std::mem::take(&mut viewer.message),

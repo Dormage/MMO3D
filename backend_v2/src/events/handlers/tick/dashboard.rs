@@ -12,6 +12,20 @@ use crate::content::regions;
 use crate::game::models::nav::Point;
 use crate::sim::state::Sim;
 
+/// Strip the fields that only `/api/character` needs. The dashboard polls
+/// `/api/players` every three seconds, and its table never reads inventory,
+/// equipment, or stats. Full live detail stays in `characters` for the
+/// selected character view.
+fn summary(row: Value) -> Value {
+    let Value::Object(mut object) = row else {
+        return row;
+    };
+    object.remove("inventory");
+    object.remove("equipment");
+    object.remove("stats");
+    Value::Object(object)
+}
+
 pub(crate) fn publish(sim: &Sim, tick: u64) {
     let mut players = Vec::new();
     let mut characters = HashMap::new();
@@ -72,7 +86,7 @@ pub(crate) fn publish(sim: &Sim, tick: u64) {
         row.insert("online".to_string(), json!(true));
         let row = Value::Object(row);
         characters.insert(session.character_id, row.clone());
-        players.push(row);
+        players.push(summary(row));
     }
 
     let mut monsters = Vec::new();
@@ -160,4 +174,22 @@ pub(crate) fn publish(sim: &Sim, tick: u64) {
 
     sim.live
         .publish(tick, players, monsters, characters, npcs, editor_live);
+}
+
+#[cfg(test)]
+mod tests {
+    use super::summary;
+    use serde_json::json;
+
+    #[test]
+    fn player_summary_keeps_the_polled_fields_and_drops_character_detail() {
+        let row = json!({
+            "character_id": 7,
+            "region": "town",
+            "inventory": {"gold": 12},
+            "equipment": [{"slot": "weapon"}],
+            "stats": {"attack": 4},
+        });
+        assert_eq!(summary(row), json!({"character_id": 7, "region": "town"}));
+    }
 }
