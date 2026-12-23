@@ -3082,10 +3082,17 @@ fn region_snapshots_are_shared_between_sessions() {
     assert_eq!(first_monsters[0].payload[8..10], 1_u16.to_be_bytes());
     let first_snapshot = first
         .iter()
-        .find(|packet| packet.message_type == crate::protocol::MessageType::EnterWorldSnapshot)
+        .find(|packet| {
+            packet.message_type == crate::protocol::MessageType::EntityPositionCorrection
+        })
         .unwrap();
     assert_eq!(first_snapshot.payload.len(), 15 + 2 * 17);
     assert_eq!(first_snapshot.payload[13..15], 2_u16.to_be_bytes());
+    assert!(
+        !first
+            .iter()
+            .any(|packet| packet.message_type == crate::protocol::MessageType::EnterWorldSnapshot)
+    );
     let first_frames = packets_of_type(&first, crate::protocol::MessageType::CombatUpdate);
     let second_frames = packets_of_type(&second, crate::protocol::MessageType::CombatUpdate);
     assert_eq!(first_frames.len(), 1);
@@ -3154,6 +3161,8 @@ fn initial_frames_update_sessions_in_place_and_announce_peers() {
         let kinds: Vec<_> = packets.iter().map(|packet| packet.message_type).collect();
         assert!(kinds.contains(&crate::protocol::MessageType::EquipmentUpdate));
         assert!(kinds.contains(&crate::protocol::MessageType::InventoryUpdate));
+        assert!(kinds.contains(&crate::protocol::MessageType::EnterWorldSnapshot));
+        assert!(!kinds.contains(&crate::protocol::MessageType::EntityPositionCorrection));
     }
 }
 

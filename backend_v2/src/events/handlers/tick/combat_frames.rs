@@ -14,15 +14,15 @@ use crate::game::services::social as social_service;
 use crate::ids::ConnId;
 use crate::protocol::NetEncodable;
 use crate::protocol::messages::combat_update::encode_combat_frames;
-use crate::protocol::messages::enter_world_snapshot::{EnterWorldSnapshot, SnapshotPeers};
+use crate::protocol::messages::enter_world_snapshot::{
+    EnterWorldSnapshot, EntityPositionCorrection, SnapshotPeers,
+};
 use crate::protocol::messages::monster_snapshot::{MonsterEntry, MonsterSnapshot};
 use crate::protocol::messages::npc_layout::NpcLayoutMessage;
 use crate::sim::state::Sim;
 
 pub(super) fn handle(sim: &mut Sim, tick: u64, moving: Vec<i64>) -> Result<Vec<Event>> {
-    if tick.is_multiple_of(20) || sim.live.tick() == 0 {
-        super::publish_dashboard(sim, tick);
-    }
+    super::publish_dashboard(sim, tick);
     let mut events = advances(moving, tick);
     if !tick.is_multiple_of(5) || sim.sessions.is_empty() {
         return Ok(events);
@@ -129,7 +129,13 @@ pub(super) fn handle(sim: &mut Sim, tick: u64, moving: Vec<i64>) -> Result<Vec<E
             peers: peer_blocks.get(&region),
             viewer: viewer_peer.as_ref(),
         };
-        sim.send(conn, ack, &snapshot);
+        // The join frame is EnterWorldSnapshot. Later five-tick frames carry
+        // the same movement state under EntityPositionCorrection.
+        if initial {
+            sim.send(conn, ack, &snapshot);
+        } else {
+            sim.send(conn, ack, &EntityPositionCorrection { snapshot });
+        }
         if initial && social_service::party_of(sim, character_id).is_some() {
             let update = social_service::roster_update(sim, character_id);
             sim.send(conn, ack, &update);

@@ -1,5 +1,8 @@
-//! `ENTER_WORLD_SNAPSHOT`: the local hero, the rejected flag, and all peers
-//! visible in the current region.
+//! `ENTER_WORLD_SNAPSHOT` and `ENTITY_POSITION_CORRECTION`: the local hero,
+//! the rejected flag, and all peers visible in the current region.
+//!
+//! The join frame uses `ENTER_WORLD_SNAPSHOT`. Later five-tick movement frames
+//! reuse the same payload under `ENTITY_POSITION_CORRECTION`.
 
 use crate::game::services::world::Snapshot;
 use crate::protocol::binary::Writer;
@@ -58,6 +61,23 @@ impl NetEncodable for EnterWorldSnapshot<'_> {
             }
             Ok(())
         })
+    }
+}
+
+/// The five-tick movement state. The payload matches `EnterWorldSnapshot`; the
+/// message type tells join and re-enter frames apart from later updates.
+#[derive(Debug, Clone, Copy)]
+pub struct EntityPositionCorrection<'a> {
+    pub snapshot: EnterWorldSnapshot<'a>,
+}
+
+impl NetEncodable for EntityPositionCorrection<'_> {
+    fn message_type(&self) -> MessageType {
+        MessageType::EntityPositionCorrection
+    }
+
+    fn write_payload(&self, out: &mut Vec<u8>) -> Result<(), ProtocolError> {
+        self.snapshot.write_payload(out)
     }
 }
 

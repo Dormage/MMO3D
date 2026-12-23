@@ -3,6 +3,7 @@
 pub mod connection;
 pub mod registry;
 pub mod server;
+mod telemetry;
 
 pub use registry::{ConnectionRegistry, Outbound};
 pub use server::serve;

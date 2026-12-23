@@ -86,6 +86,7 @@ async fn handle(state: AdminState, path: String, request: Request) -> Response {
             if method != Method::GET {
                 return method_not_allowed();
             }
+            super::demand_live(&state).await;
             json_response(StatusCode::OK, state.live.editor_live(region))
         }
         "save" | "resources" | "npcs" => {

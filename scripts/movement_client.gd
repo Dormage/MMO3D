@@ -8,6 +8,7 @@ const MOVE_PLAN := 0x8105
 const MOVE := 0x0101
 const STOP := 0x0102
 const SNAPSHOT := 0x8101
+const POSITION_CORRECTION := 0x8107
 const REGIONS := {"town":1, "wetlands":2, "island":3, "graveyard":4, "desert":5, "ruins2":6, "pines":7, "sobioor":8, "dragon_lair":9}
 const TELEPORT := 0x0305
 const ZONE_READY := 0x0308
@@ -662,8 +663,10 @@ func _receive(bytes: PackedByteArray) -> bool:
 			else:
 				return false
 		return true
-	if kind != SNAPSHOT:
+	if kind != SNAPSHOT and kind != POSITION_CORRECTION:
 		return _lobby_response(kind, stream)
+	# EnterWorldSnapshot is the enter or re-enter frame. Later movement
+	# updates use EntityPositionCorrection with the same payload.
 	if bytes.size() < 23:
 		return false
 	var tick := stream.get_64()

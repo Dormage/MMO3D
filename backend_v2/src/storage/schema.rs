@@ -18,6 +18,10 @@ pub fn open_connection(path: &Path) -> anyhow::Result<Connection> {
     let connection = Connection::open(path)
         .with_context(|| format!("opening SQLite database {}", path.display()))?;
     connection.busy_timeout(BUSY_TIMEOUT)?;
+    // WAL keeps readers moving during the periodic position checkpoint.
+    // NORMAL still fsyncs at checkpoints, but commit no longer waits for a
+    // second sync on every 2 second save.
+    connection.execute_batch("PRAGMA synchronous=NORMAL;")?;
     connection.execute_batch("PRAGMA foreign_keys=ON;")?;
     Ok(connection)
 }
