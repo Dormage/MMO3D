@@ -2370,6 +2370,67 @@ fn monster_wanders_inside_its_home_radius() {
 }
 
 #[test]
+fn monster_movement_events_advance_in_five_tick_batches_while_idle() {
+    let mut sim = sim();
+    let home = home_point(&sim);
+    let definition = sim.catalogs.combat.monster("bee").unwrap().clone();
+    let mut monster = Combatant::from_monster(50, &definition, Some(home));
+    monster.home = Some(home);
+    monster.region = Some("town".to_string());
+    monster.leash = 20.0;
+    monster.wander = 8.0;
+    monster.aggro_radius = 0.0;
+    monster.movement = MovementState::new(home, 2).ok();
+    sim.combat.insert_actor(monster);
+
+    let _ = super::monster_decide_due::handle(&mut sim, 50).unwrap();
+    sim.tick = 100;
+    let start = super::monster_decide_due::handle(&mut sim, 50).unwrap();
+    let first_move = start
+        .iter()
+        .find_map(|event| match event {
+            Event::Scheduled { at, event, .. } => match event.as_ref() {
+                Event::Combat(CombatEvent::MonsterMoveDue { actor }) if *actor == 50 => Some(*at),
+                _ => None,
+            },
+            _ => None,
+        })
+        .expect("first movement event");
+    assert_eq!(first_move, 101);
+
+    sim.tick = first_move;
+    let before = sim.combat.actor(50).unwrap().point;
+    let first = super::monster_move_due::handle(&mut sim, 50).unwrap();
+    assert_ne!(sim.combat.actor(50).unwrap().point, before);
+    let next = first
+        .iter()
+        .find_map(|event| match event {
+            Event::Scheduled { at, event, .. } => match event.as_ref() {
+                Event::Combat(CombatEvent::MonsterMoveDue { actor }) if *actor == 50 => Some(*at),
+                _ => None,
+            },
+            _ => None,
+        })
+        .expect("next movement event");
+    assert_eq!(next, first_move + 5);
+
+    sim.combat.actor_mut(50).unwrap().target = Some(1);
+    sim.tick = next;
+    let second = super::monster_move_due::handle(&mut sim, 50).unwrap();
+    let next = second
+        .iter()
+        .find_map(|event| match event {
+            Event::Scheduled { at, event, .. } => match event.as_ref() {
+                Event::Combat(CombatEvent::MonsterMoveDue { actor }) if *actor == 50 => Some(*at),
+                _ => None,
+            },
+            _ => None,
+        })
+        .expect("following movement event");
+    assert_eq!(next, first_move + 6, "combat movement runs every tick");
+}
+
+#[test]
 fn dead_monster_is_removed_from_the_world() {
     let mut sim = duel();
     run(

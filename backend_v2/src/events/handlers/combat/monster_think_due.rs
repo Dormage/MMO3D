@@ -146,7 +146,26 @@ fn start(
         ability_key,
         Some(target),
     ) {
-        Ok(events) => Ok(events),
+        Ok(events) => {
+            let resolve_tick = sim
+                .combat
+                .actor(actor)
+                .and_then(|monster| monster.action.as_ref())
+                .map(|action| action.resolve_tick);
+            if let Some(resolve_tick) = resolve_tick
+                && resolve_tick > sim.tick
+                && let Some(movement) = sim
+                    .combat
+                    .actor_mut(actor)
+                    .and_then(|monster| monster.movement.as_mut())
+            {
+                let held_to = i64::try_from(resolve_tick.saturating_sub(1)).unwrap_or(i64::MAX);
+                if held_to > movement.last_movement_update_tick() {
+                    movement.mark_held(held_to);
+                }
+            }
+            Ok(events)
+        }
         Err(message)
             if message == "Target is not hostile"
                 || message == "Target out of range"
