@@ -3,7 +3,6 @@ use serde_json::Value;
 
 use crate::events::Event;
 use crate::ids::ConnId;
-use crate::protocol::{MessageType, Packet};
 use crate::sim::state::Sim;
 use crate::storage::auction::AuctionRepository;
 
@@ -71,27 +70,13 @@ pub(super) fn handle(
             return Ok(Vec::new());
         }
     };
-    let body = match serde_json::to_string(&history) {
-        Ok(body) => body,
-        Err(error) => {
-            eprintln!("[auction] history serialization: {error}");
-            return Ok(Vec::new());
-        }
-    };
     let Some(session) = sim.sessions.get(&conn) else {
         return Ok(Vec::new());
     };
     if session.expires != 0 {
         return Ok(Vec::new());
     }
-    match Packet::new(session.ack, MessageType::AuctionHistory, body.into_bytes()) {
-        Ok(packet) => {
-            sim.send(conn, packet);
-        }
-        Err(error) => {
-            eprintln!("[auction] history packet: {error}");
-        }
-    }
+    sim.send(conn, session.ack, &history);
     Ok(Vec::new())
 }
 
@@ -130,15 +115,16 @@ mod tests {
     use crate::content::items::ItemCatalog;
     use crate::content::monsters::MonsterCatalog;
     use crate::content::quests::QuestCatalog;
+    use crate::events::Event;
     use crate::events::handlers::dispatch;
-    use crate::events::{Event, from_client_packet};
     use crate::game::combat::state::Combatant;
     use crate::game::models::nav::Point;
     use crate::game::models::position::WorldPosition;
     use crate::game::models::session::Session;
     use crate::game::services::world::{World, WorldResult};
     use crate::ids::ConnId;
-    use crate::net::{ConnectionRegistry, Outbound};
+    use crate::protocol::from_client_packet;
+    use crate::protocol::net::{ConnectionRegistry, Outbound};
     use crate::protocol::{MessageType, Packet};
     use crate::sim::state::{Sim, SimServices};
     use crate::sim::status::LiveStatus;
@@ -316,15 +302,11 @@ mod tests {
     }
 
     fn next_packet(fixture: &mut Fixture) -> Packet {
-        match fixture
+        fixture
             .packets
             .try_recv()
             .expect("expected a response packet")
-        {
-            Outbound::Packet(packet) => packet,
-            Outbound::Ping(_) => panic!("unexpected ping"),
-            Outbound::Close => panic!("unexpected close"),
-        }
+            .into_packet()
     }
 
     fn query() -> &'static [u8] {

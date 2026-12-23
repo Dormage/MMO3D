@@ -110,7 +110,7 @@ mod tests {
     use crate::game::models::movement::MovementOwner;
     use crate::game::models::position::WorldPosition;
     use crate::game::services::world::World;
-    use crate::net::ConnectionRegistry;
+    use crate::protocol::net::ConnectionRegistry;
     use crate::sim::state::SimServices;
     use crate::sim::status::LiveStatus;
     use crate::storage::Store;

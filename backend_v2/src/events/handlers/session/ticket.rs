@@ -1,10 +1,8 @@
 use anyhow::Result;
 
 use crate::ids::ConnId;
-use crate::protocol::MessageType;
+use crate::protocol::messages::session_ticket::SessionTicket;
 use crate::sim::state::Sim;
-
-use super::common;
 
 pub(super) fn handle(
     sim: &mut Sim,
@@ -25,6 +23,6 @@ pub(super) fn handle(
         session.ticket = Some(ticket);
     }
     let ticket = session.ticket.expect("ticket was just ensured").to_vec();
-    common::send(sim, conn, sequence, MessageType::SessionTicket, ticket);
+    sim.send(conn, sequence, &SessionTicket(ticket));
     Ok(Vec::new())
 }

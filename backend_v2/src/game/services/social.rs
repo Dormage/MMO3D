@@ -7,14 +7,14 @@
 use std::collections::{BTreeMap, HashMap, HashSet};
 
 use serde::Serialize;
-use serde_json::{Value, json};
+use serde_json::Value;
 
 use crate::game::combat::core::actions::{combat_position, inspectable};
 use crate::game::combat::core::geometry::distance;
 use crate::game::combat::core::stats::Stat;
 use crate::game::models::inventory::{BAG, Bag, BagItem, numbered, require, store_item};
-use crate::ids::ConnId;
-use crate::protocol::{MessageType, Packet};
+use crate::protocol::messages::chat_message::ChatMessage;
+use crate::protocol::messages::social_update::SocialUpdate;
 use crate::sim::state::Sim;
 use crate::storage::store::TradeSide;
 
@@ -151,34 +151,16 @@ fn near(sim: &Sim, a: i64, b: i64, tick: i64) -> bool {
     }
 }
 
-fn send_packet(sim: &mut Sim, conn: ConnId, sequence: u16, kind: MessageType, body: Vec<u8>) {
-    match Packet::new(sequence, kind, body) {
-        Ok(packet) => {
-            sim.send(conn, packet);
-        }
-        Err(error) => {
-            eprintln!("[social] building {kind:?} packet: {error}");
-        }
-    }
-}
-
-fn social_send(sim: &mut Sim, id: i64, value: &Value) {
-    let Some(session) = sim.session_for_character(id).cloned() else {
+fn social_send(sim: &mut Sim, id: i64, message: &SocialUpdate<'_>) {
+    let Some(session) = sim.session_for_character(id) else {
         return;
     };
     if session.expires != 0 || session.transferring {
         return;
     }
-    let Ok(body) = serde_json::to_string(value) else {
-        return;
-    };
-    send_packet(
-        sim,
-        session.conn,
-        session.ack,
-        MessageType::SocialUpdate,
-        body.into_bytes(),
-    );
+    let conn = session.conn;
+    let sequence = session.ack;
+    sim.send(conn, sequence, message);
 }
 
 /// System chat notice. Java's `notice` only checks the expiry, so a
@@ -190,14 +172,10 @@ pub(crate) fn notice(sim: &mut Sim, id: i64, text: &str) {
     if session.expires != 0 {
         return;
     }
-    let body = json!({"channel": "system", "text": text}).to_string();
-    send_packet(
-        sim,
-        session.conn,
-        session.ack,
-        MessageType::ChatMessage,
-        body.into_bytes(),
-    );
+    let message = ChatMessage::Notice {
+        text: text.to_string(),
+    };
+    sim.send(session.conn, session.ack, &message);
 }
 
 fn party_names(sim: &Sim, party: Option<u64>) -> Vec<String> {
@@ -211,17 +189,15 @@ fn party_names(sim: &Sim, party: Option<u64>) -> Vec<String> {
         .unwrap_or_default()
 }
 
-pub(crate) fn roster_json(sim: &Sim, id: i64) -> String {
-    let value = json!({
-        "type": "party",
-        "members": party_names(sim, party_of(sim, id)),
-    });
-    serde_json::to_string(&value).unwrap_or_else(|_| "{}".to_string())
+pub(crate) fn roster_update(sim: &Sim, id: i64) -> SocialUpdate<'static> {
+    SocialUpdate::Party {
+        members: party_names(sim, party_of(sim, id)),
+    }
 }
 
 fn send_roster(sim: &mut Sim, id: i64) {
-    let body = roster_json(sim, id);
-    social_send(sim, id, &serde_json::from_str(&body).unwrap_or(Value::Null));
+    let message = roster_update(sim, id);
+    social_send(sim, id, &message);
 }
 
 fn save_trade(sim: &mut Sim, trade: &Trade) {
@@ -238,25 +214,27 @@ fn update_trade(sim: &mut Sim, trade: &Trade) {
             .get(&peer)
             .cloned()
             .unwrap_or_else(Offer::blank);
-        let value = json!({
-            "type": "trade",
-            "id": peer,
-            "name": hero_name(sim, peer),
-            "version": trade.version,
-            "mine": mine,
-            "theirs": theirs,
-            "ready": trade.agreed.contains(&id),
-            "peerReady": trade.agreed.contains(&peer),
-        });
-        social_send(sim, id, &value);
+        let message = SocialUpdate::Trade {
+            id: peer,
+            name: hero_name(sim, peer),
+            version: trade.version,
+            mine: &mine,
+            theirs: &theirs,
+            ready: trade.agreed.contains(&id),
+            peer_ready: trade.agreed.contains(&peer),
+        };
+        social_send(sim, id, &message);
     }
 }
 
 fn cancel_trade(sim: &mut Sim, trade: &Trade, message: &str) {
     sim.social.trades.remove(&trade.a);
     sim.social.trades.remove(&trade.b);
+    let message = SocialUpdate::Closed {
+        message: message.to_string(),
+    };
     for id in [trade.a, trade.b] {
-        social_send(sim, id, &json!({"type": "closed", "message": message}));
+        social_send(sim, id, &message);
     }
 }
 
@@ -318,15 +296,11 @@ fn invite(sim: &mut Sim, id: i64, request: &Request, tick: u64) -> Result<(), St
             until: tick + INVITE_MS,
         },
     );
-    social_send(
-        sim,
-        other,
-        &json!({
-            "type": "invite",
-            "id": id,
-            "name": hero_name(sim, id),
-        }),
-    );
+    let message = SocialUpdate::Invite {
+        id,
+        name: hero_name(sim, id),
+    };
+    social_send(sim, other, &message);
     notice(sim, id, "Party invitation sent.");
     Ok(())
 }
@@ -570,50 +544,55 @@ fn inspect(sim: &mut Sim, id: i64, request: &Request) -> Result<(), String> {
         actor.is_monster()
     };
     require(kind_matches, "Target unavailable.")?;
-    let mut stats = BTreeMap::new();
-    stats.insert("health".to_string(), actor.hp);
-    stats.insert("maximum_health".to_string(), actor.max_hp());
-    let value = if actor.is_hero() {
+    let mut stats: BTreeMap<String, i64> = BTreeMap::new();
+    stats.insert("health".to_string(), i64::from(actor.hp));
+    stats.insert("maximum_health".to_string(), i64::from(actor.max_hp()));
+    let message = if actor.is_hero() {
         if let Some(hero) = sim.heroes.get(&target) {
             for (key, value) in &hero.stats {
-                stats.insert(key.clone(), *value);
+                stats.insert(key.clone(), i64::from(*value));
             }
         }
-        stats.insert("attack_power".to_string(), actor.attack_power());
-        stats.insert("skill_power".to_string(), actor.magic());
-        stats.insert("defense".to_string(), actor.defense());
+        stats.insert("attack_power".to_string(), i64::from(actor.attack_power()));
+        stats.insert("skill_power".to_string(), i64::from(actor.magic()));
+        stats.insert("defense".to_string(), i64::from(actor.defense()));
         let gear = sim
             .heroes
             .get(&target)
             .map(|hero| hero.worn.clone())
             .unwrap_or_default();
-        json!({
-            "type": "inspect",
-            "player": target,
-            "name": hero_name(sim, target),
-            "stats": stats,
-            "gear": gear,
-        })
+        SocialUpdate::Inspect {
+            player: Some(target),
+            name: hero_name(sim, target),
+            stats,
+            gear,
+        }
     } else {
         stats.insert(
             "attack_power".to_string(),
-            actor.stats.get_base(Stat::AttackPower),
+            i64::from(actor.stats.get_base(Stat::AttackPower)),
         );
-        stats.insert("defense".to_string(), actor.stats.get_base(Stat::Defense));
-        stats.insert("skill_power".to_string(), actor.stats.get_base(Stat::Magic));
+        stats.insert(
+            "defense".to_string(),
+            i64::from(actor.stats.get_base(Stat::Defense)),
+        );
+        stats.insert(
+            "skill_power".to_string(),
+            i64::from(actor.stats.get_base(Stat::Magic)),
+        );
         stats.insert(
             "combat_speed_percent".to_string(),
-            actor.stats.get_base(Stat::CombatSpeed),
+            i64::from(actor.stats.get_base(Stat::CombatSpeed)),
         );
         let species = actor.species().unwrap_or("").to_string();
-        json!({
-            "type": "inspect",
-            "name": species,
-            "stats": stats,
-            "gear": BTreeMap::<String, BagItem>::new(),
-        })
+        SocialUpdate::Inspect {
+            player: None,
+            name: species,
+            stats,
+            gear: BTreeMap::<String, BagItem>::new(),
+        }
     };
-    social_send(sim, id, &value);
+    social_send(sim, id, &message);
     Ok(())
 }
 
@@ -829,7 +808,6 @@ mod tests {
     use crate::content::monsters::MonsterCatalog;
     use crate::content::quests::QuestCatalog;
     use crate::events::engine::Engine;
-    use crate::events::from_packet::from_client_packet;
     use crate::events::handlers::dispatch;
     use crate::events::handlers::session;
     use crate::events::metrics::Metrics;
@@ -839,7 +817,10 @@ mod tests {
     use crate::game::models::nav::Point;
     use crate::game::models::session::Session;
     use crate::game::services::world::World;
-    use crate::net::{ConnectionRegistry, Outbound};
+    use crate::ids::ConnId;
+    use crate::protocol::from_client_packet;
+    use crate::protocol::net::{ConnectionRegistry, Outbound};
+    use crate::protocol::{MessageType, Packet};
     use crate::sim::state::SimServices;
     use crate::sim::status::LiveStatus;
     use crate::storage::Store;
@@ -968,8 +949,8 @@ mod tests {
     fn drain(input: &mut UnboundedReceiver<Outbound>) -> Vec<Packet> {
         let mut packets = Vec::new();
         while let Ok(outbound) = input.try_recv() {
-            if let Outbound::Packet(packet) = outbound {
-                packets.push(packet);
+            if let Outbound::Message { .. } = &outbound {
+                packets.push(outbound.into_packet());
             }
         }
         packets
@@ -1524,9 +1505,10 @@ mod tests {
     }
     #[test]
     fn request_parser_matches_gson_record_rules() {
-        let request = parse_request(r#"{"action":"inspect","id":"1","uid":2.0,"gold":3,"version":"4"}"#)
-            .unwrap()
-            .unwrap();
+        let request =
+            parse_request(r#"{"action":"inspect","id":"1","uid":2.0,"gold":3,"version":"4"}"#)
+                .unwrap()
+                .unwrap();
         assert_eq!(request.action.as_deref(), Some("inspect"));
         assert_eq!(request.id, 1);
         assert_eq!(request.uid, 2);
@@ -1538,10 +1520,6 @@ mod tests {
         assert!(parse_request(r#"{"id":1.5}"#).is_err());
         assert!(parse_request(r#"{"action":[]}"#).is_err());
         assert_eq!(parse_request("").unwrap().is_none(), true);
-        assert_eq!(
-            parse_request(r#"{"id":"1.0"}"#).unwrap().unwrap().id,
-            1
-        );
+        assert_eq!(parse_request(r#"{"id":"1.0"}"#).unwrap().unwrap().id, 1);
     }
-
 }

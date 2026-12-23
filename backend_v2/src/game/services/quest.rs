@@ -7,10 +7,9 @@
 use indexmap::IndexMap;
 use serde_json::{Map, Value, json};
 
-use crate::content::quests::{
-    Objective, QuestDefinition, required_count,
-};
+use crate::content::quests::{Objective, QuestDefinition, required_count};
 use crate::game::models::inventory::{BAG, Bag, consume, numbered, store_item};
+use crate::protocol::messages::quest_update::QuestUpdate;
 use crate::sim::state::Sim;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -55,8 +54,7 @@ pub(crate) fn load(sim: &mut Sim, id: i64) -> Result<(), String> {
     })?;
     let mut log = QuestLog::default();
     for row in rows {
-        let counts: IndexMap<String, i32> =
-            serde_json::from_str(&row.progress).unwrap_or_default();
+        let counts: IndexMap<String, i32> = serde_json::from_str(&row.progress).unwrap_or_default();
         log.states.insert(
             row.quest_id,
             Progress {
@@ -72,8 +70,8 @@ pub(crate) fn load(sim: &mut Sim, id: i64) -> Result<(), String> {
     {
         let mut joined = Progress::default();
         joined.counts.insert("arrival".to_string(), 1);
-        let progress = serde_json::to_string(&joined.counts)
-            .unwrap_or_else(|_| "{\"arrival\":1}".to_string());
+        let progress =
+            serde_json::to_string(&joined.counts).unwrap_or_else(|_| "{\"arrival\":1}".to_string());
         let accepted = sim
             .store
             .accept_quest(
@@ -124,10 +122,7 @@ pub(crate) fn accept(sim: &mut Sim, id: i64, quest: &str, npc: i32) -> Result<()
     if giver.npc != Some(npc) || giver.region.as_deref() != Some(region.as_str()) {
         return Err("Visit the quest giver.".to_string());
     }
-    let log = sim
-        .quests
-        .get(&id)
-        .ok_or("That quest is unavailable.")?;
+    let log = sim.quests.get(&id).ok_or("That quest is unavailable.")?;
     if let Some(existing) = log.states.get(quest) {
         return Err(if existing.state == "completed" {
             "You have already completed that quest.".to_string()
@@ -143,13 +138,7 @@ pub(crate) fn accept(sim: &mut Sim, id: i64, quest: &str, npc: i32) -> Result<()
     }
     let accepted = sim
         .store
-        .accept_quest(
-            id,
-            quest,
-            "{}",
-            i64::from(catalog.revision()),
-            sim.now_ms,
-        )
+        .accept_quest(id, quest, "{}", i64::from(catalog.revision()), sim.now_ms)
         .map_err(|error| {
             eprintln!("[quest] accepting {quest} for character {id}: {error:#}");
             "Quest save failed.".to_string()
@@ -208,17 +197,13 @@ pub(crate) fn complete(sim: &mut Sim, id: i64, quest: &str, npc: i32) -> Result<
     let mut next = bag.clone();
     let objectives = objectives(&definition);
     for objective in &objectives {
-        let collect = objective.r#type.as_deref() == Some("collect")
-            && objective.consume != Some(false);
-        let deliver = objective.r#type.as_deref() == Some("deliver")
-            && objective.item.is_some();
+        let collect =
+            objective.r#type.as_deref() == Some("collect") && objective.consume != Some(false);
+        let deliver = objective.r#type.as_deref() == Some("deliver") && objective.item.is_some();
         if !collect && !deliver {
             continue;
         }
-        let key = objective
-            .item
-            .as_deref()
-            .ok_or("Missing required items.")?;
+        let key = objective.item.as_deref().ok_or("Missing required items.")?;
         let tier = objective.tier.unwrap_or(0);
         consume(
             &mut next,
@@ -228,7 +213,10 @@ pub(crate) fn complete(sim: &mut Sim, id: i64, quest: &str, npc: i32) -> Result<
             objective.tier.is_none(),
         )?;
     }
-    let rewards = definition.rewards.as_ref().ok_or("Quest reward is missing.")?;
+    let rewards = definition
+        .rewards
+        .as_ref()
+        .ok_or("Quest reward is missing.")?;
     next.gold = next
         .gold
         .checked_add(rewards.gold)
@@ -240,9 +228,7 @@ pub(crate) fn complete(sim: &mut Sim, id: i64, quest: &str, npc: i32) -> Result<
             let count = reward.count.unwrap_or(1);
             let item = next
                 .mint(key, tier, count, &sim.catalogs.items)
-                .map_err(|error| {
-                    format!("Invalid reward item {key}: {error}")
-                })?;
+                .map_err(|error| format!("Invalid reward item {key}: {error}"))?;
             store_item(&mut next.slots, item, BAG, &sim.catalogs.items)?;
         }
     }
@@ -256,8 +242,7 @@ pub(crate) fn complete(sim: &mut Sim, id: i64, quest: &str, npc: i32) -> Result<
     if encoded.encode_utf16().count() > 60_000 {
         return Err("Wait for drops to expire.".to_string());
     }
-    let progress = serde_json::to_string(&current.counts)
-        .map_err(|error| error.to_string())?;
+    let progress = serde_json::to_string(&current.counts).map_err(|error| error.to_string())?;
     let saved = sim
         .store
         .complete_quest(
@@ -307,7 +292,11 @@ pub(crate) fn progress(
         .snapshot(id)
         .map(|snapshot| snapshot.region)
         .unwrap_or_default();
-    let Some(bag) = sim.inventories.get(&id).map(|inventory| inventory.bag.clone()) else {
+    let Some(bag) = sim
+        .inventories
+        .get(&id)
+        .map(|inventory| inventory.bag.clone())
+    else {
         return;
     };
     let Some(keys) = sim
@@ -344,22 +333,14 @@ pub(crate) fn progress(
                 let objective = &all[index];
                 if definition.ordered
                     && index > 0
-                    && !objective_complete(
-                        &all[index - 1],
-                        &states,
-                        &current,
-                        &bag,
-                        &region,
-                    )
+                    && !objective_complete(&all[index - 1], &states, &current, &bag, &region)
                 {
                     break;
                 }
                 if objective_complete(objective, &states, &current, &bag, &region) {
                     continue;
                 }
-                if definition.ordered
-                    && !matches(cause, objective, target, tier, &region)
-                {
+                if definition.ordered && !matches(cause, objective, target, tier, &region) {
                     break;
                 }
                 if objective.r#type.as_deref() != Some("collect")
@@ -367,8 +348,7 @@ pub(crate) fn progress(
                 {
                     if objective.r#type.as_deref() == Some("deliver")
                         && let Some(item) = objective.item.as_deref()
-                        && count_item(&bag, item, objective.tier)
-                            < required_count(objective)
+                        && count_item(&bag, item, objective.tier) < required_count(objective)
                     {
                         if definition.ordered {
                             break;
@@ -376,11 +356,7 @@ pub(crate) fn progress(
                         continue;
                     }
                     let objective_id = objective.id.clone().unwrap_or_default();
-                    let before = current
-                        .counts
-                        .get(&objective_id)
-                        .copied()
-                        .unwrap_or(0);
+                    let before = current.counts.get(&objective_id).copied().unwrap_or(0);
                     let after = required_count(objective).min(before.saturating_add(quantity));
                     if after != before {
                         next.counts.insert(objective_id, after);
@@ -441,8 +417,7 @@ pub(crate) fn touch_inventory(sim: &mut Sim, id: i64) {
         };
         objectives(&definition).iter().any(|objective| {
             objective.r#type.as_deref() == Some("collect")
-                || (objective.r#type.as_deref() == Some("deliver")
-                    && objective.item.is_some())
+                || (objective.r#type.as_deref() == Some("deliver") && objective.item.is_some())
         })
     });
     if affected && let Some(log) = sim.quests.get_mut(&id) {
@@ -450,7 +425,7 @@ pub(crate) fn touch_inventory(sim: &mut Sim, id: i64) {
     }
 }
 
-pub(crate) fn view(sim: &mut Sim, id: i64) -> Option<String> {
+pub(crate) fn view(sim: &mut Sim, id: i64) -> Option<QuestUpdate> {
     let catalog = sim.catalogs.quests.clone();
     let bag = sim.inventories.get(&id)?.bag.clone();
     let region = sim
@@ -485,8 +460,7 @@ pub(crate) fn view(sim: &mut Sim, id: i64) -> Option<String> {
         state.insert("state".to_string(), json!(current.state));
         state.insert(
             "ready".to_string(),
-            json!(completed
-                || ready(&log.states, &definition, current, &bag, &region)),
+            json!(completed || ready(&log.states, &definition, current, &bag, &region)),
         );
         if current.completed_at > 0 {
             state.insert("completed_at".to_string(), json!(current.completed_at));
@@ -502,31 +476,19 @@ pub(crate) fn view(sim: &mut Sim, id: i64) -> Option<String> {
                 json!(if completed {
                     count
                 } else {
-                    progress_value(
-                        &objective,
-                        &log.states,
-                        current,
-                        &bag,
-                    )
+                    progress_value(&objective, &log.states, current, &bag)
                 }),
             );
             row.insert(
                 "complete".to_string(),
-                json!(completed
-                    || objective_complete(
-                        &objective,
-                        &log.states,
-                        current,
-                        &bag,
-                        &region,
-                    )),
+                json!(
+                    completed
+                        || objective_complete(&objective, &log.states, current, &bag, &region,)
+                ),
             );
             objective_views.insert(objective_id, Value::Object(row));
         }
-        state.insert(
-            "objectives".to_string(),
-            Value::Object(objective_views),
-        );
+        state.insert("objectives".to_string(), Value::Object(objective_views));
         views.insert(quest.clone(), Value::Object(state));
     }
     out.insert("states".to_string(), Value::Object(views));
@@ -534,7 +496,9 @@ pub(crate) fn view(sim: &mut Sim, id: i64) -> Option<String> {
         "message".to_string(),
         Value::String(std::mem::take(&mut log.message)),
     );
-    serde_json::to_string(&Value::Object(out)).ok()
+    Some(QuestUpdate {
+        value: Value::Object(out),
+    })
 }
 
 fn objectives(definition: &QuestDefinition) -> Vec<Objective> {
@@ -547,11 +511,7 @@ fn objectives(definition: &QuestDefinition) -> Vec<Objective> {
         .collect()
 }
 
-fn prerequisites_met(
-    quest: &str,
-    log: &QuestLog,
-    definition: &QuestDefinition,
-) -> bool {
+fn prerequisites_met(quest: &str, log: &QuestLog, definition: &QuestDefinition) -> bool {
     if quest == "bottled_thunder" && !log.states.contains_key("bee_venom") {
         return false;
     }
@@ -597,19 +557,14 @@ fn objective_complete(
             .is_some_and(|target| target.state == "completed"),
         Some("deliver") => {
             let objective_id = objective.id.as_deref().unwrap_or("");
-            current.counts.get(objective_id).copied().unwrap_or(0)
-                >= required_count(objective)
+            current.counts.get(objective_id).copied().unwrap_or(0) >= required_count(objective)
                 && (objective.item.is_none()
-                    || count_item(
-                        bag,
-                        objective.item.as_deref().unwrap_or(""),
-                        objective.tier,
-                    ) >= required_count(objective))
+                    || count_item(bag, objective.item.as_deref().unwrap_or(""), objective.tier)
+                        >= required_count(objective))
         }
         _ => {
             let objective_id = objective.id.as_deref().unwrap_or("");
-            current.counts.get(objective_id).copied().unwrap_or(0)
-                >= required_count(objective)
+            current.counts.get(objective_id).copied().unwrap_or(0) >= required_count(objective)
         }
     }
 }
@@ -633,13 +588,7 @@ fn progress_value(
         ),
         _ => {
             let objective_id = objective.id.as_deref().unwrap_or("");
-            required_count(objective).min(
-                current
-                    .counts
-                    .get(objective_id)
-                    .copied()
-                    .unwrap_or(0),
-            )
+            required_count(objective).min(current.counts.get(objective_id).copied().unwrap_or(0))
         }
     }
 }
@@ -675,13 +624,10 @@ fn matches(
         }
         Cause::Talk => {
             matches!(objective.r#type.as_deref(), Some("talk" | "deliver"))
-                && objective
-                    .to
-                    .as_ref()
-                    .is_some_and(|to| {
-                        to.npc.map(|npc| npc.to_string()).as_deref() == Some(target)
-                            && to.region.as_deref() == Some(region)
-                    })
+                && objective.to.as_ref().is_some_and(|to| {
+                    to.npc.map(|npc| npc.to_string()).as_deref() == Some(target)
+                        && to.region.as_deref() == Some(region)
+                })
         }
         Cause::Quest => false,
     }
@@ -724,7 +670,7 @@ mod tests {
     use crate::events::{Engine, Event, Metrics, MovementEvent};
     use crate::game::services::inventory;
     use crate::game::services::world::World;
-    use crate::net::ConnectionRegistry;
+    use crate::protocol::net::ConnectionRegistry;
     use crate::sim::state::SimServices;
     use crate::sim::status::LiveStatus;
     use crate::storage::Store;
@@ -824,8 +770,7 @@ mod tests {
     }
 
     fn view_value(sim: &mut Sim) -> Value {
-        let text = super::view(sim, 1).unwrap();
-        serde_json::from_str(&text).unwrap()
+        super::view(sim, 1).unwrap().value
     }
 
     #[test]
@@ -838,13 +783,19 @@ mod tests {
 
         let before = view_value(&mut sim);
         assert_eq!(before["states"]["joining_the_world"]["ready"], true);
-        assert_eq!(before["states"]["joining_the_world"]["objectives"]["arrival"]["progress"], 1);
+        assert_eq!(
+            before["states"]["joining_the_world"]["objectives"]["arrival"]["progress"],
+            1
+        );
         // Every other quest requires the welcome quest to be completed.
         assert_eq!(before["available"], serde_json::json!([]));
 
         complete(&mut sim, 1, "joining_the_world", 105).unwrap();
         assert_eq!(sim.inventories[&1].bag.gold, 10);
-        assert_eq!(sim.quests[&1].states["joining_the_world"].state, "completed");
+        assert_eq!(
+            sim.quests[&1].states["joining_the_world"].state,
+            "completed"
+        );
         let after = view_value(&mut sim);
         assert_eq!(after["states"]["joining_the_world"]["state"], "completed");
         assert_eq!(after["states"]["joining_the_world"]["ready"], true);
@@ -862,13 +813,19 @@ mod tests {
         assert_eq!(sim.quests[&1].states["first_savings"].state, "active");
         let before = view_value(&mut sim);
         assert_eq!(before["states"]["first_savings"]["ready"], false);
-        assert_eq!(before["states"]["first_savings"]["objectives"]["ask103"]["progress"], 0);
+        assert_eq!(
+            before["states"]["first_savings"]["objectives"]["ask103"]["progress"],
+            0
+        );
 
         progress(&mut sim, 1, Cause::Talk, "103", None, 1);
         assert_eq!(sim.quests[&1].states["first_savings"].counts["ask103"], 1);
         let ready = view_value(&mut sim);
         assert_eq!(ready["states"]["first_savings"]["ready"], true);
-        assert_eq!(ready["states"]["first_savings"]["objectives"]["ask103"]["complete"], true);
+        assert_eq!(
+            ready["states"]["first_savings"]["objectives"]["ask103"]["complete"],
+            true
+        );
 
         complete(&mut sim, 1, "first_savings", 103).unwrap();
         assert_eq!(sim.inventories[&1].bag.gold, 15);
@@ -888,9 +845,16 @@ mod tests {
             accept(&mut sim, 1, "bottled_thunder", 1014),
             Err("You have not unlocked that quest.".to_string())
         );
-        reject(&mut sim, 1, Some("Quest menu changed. Reopen it and try again."));
+        reject(
+            &mut sim,
+            1,
+            Some("Quest menu changed. Reopen it and try again."),
+        );
         let first = view_value(&mut sim);
-        assert_eq!(first["message"], "Quest menu changed. Reopen it and try again.");
+        assert_eq!(
+            first["message"],
+            "Quest menu changed. Reopen it and try again."
+        );
         let second = view_value(&mut sim);
         assert_eq!(second["message"], "");
     }
@@ -902,7 +866,10 @@ mod tests {
         accept(&mut sim, 1, "crag_pass", 1008).unwrap();
         progress(&mut sim, 1, Cause::Kill, "bear", None, 2);
         let partial = view_value(&mut sim);
-        assert_eq!(partial["states"]["crag_pass"]["objectives"]["bears"]["progress"], 2);
+        assert_eq!(
+            partial["states"]["crag_pass"]["objectives"]["bears"]["progress"],
+            2
+        );
         assert_eq!(partial["states"]["crag_pass"]["ready"], false);
         progress(&mut sim, 1, Cause::Kill, "bear", None, 5);
         assert_eq!(sim.quests[&1].states["crag_pass"].counts["bears"], 3);

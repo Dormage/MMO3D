@@ -11,8 +11,9 @@ use crate::game::models::session::Session;
 use crate::game::services::population::MonsterPopulation;
 use crate::game::services::world::World;
 use crate::ids::ConnId;
-use crate::net::registry::ConnectionRegistry;
-use crate::protocol::Packet;
+use crate::protocol::NetEncodable;
+use crate::protocol::messages::{EncodedMessage, EncodedPayload};
+use crate::protocol::net::ConnectionRegistry;
 use crate::sim::SimHandle;
 use crate::sim::status::LiveStatus;
 use crate::storage::Store;
@@ -149,10 +150,42 @@ impl Sim {
         }
     }
 
-    /// Queue a packet to a connection. Returns false when it is already closed.
-    pub fn send(&self, conn: ConnId, packet: Packet) -> bool {
-        let message_type = packet.message_type;
-        let sent = self.registry.send(conn, packet);
+    /// Encode a message and queue it for a connection. Returns false when the
+    /// connection is closed or the message cannot be encoded.
+    pub fn send<M: NetEncodable>(&self, conn: ConnId, sequence: u16, message: &M) -> bool {
+        let message_type = message.message_type();
+        match message.encoded_payload() {
+            Ok(payload) => self.send_payload(conn, sequence, &payload),
+            Err(error) => {
+                eprintln!(
+                    "[sim] tick {}: encoding {message_type:?} for connection {}: {error}",
+                    self.tick, conn.0
+                );
+                false
+            }
+        }
+    }
+
+    /// Frame an already serialized payload for one connection. Use this when
+    /// several connections receive the same message with different sequences.
+    pub fn send_payload(&self, conn: ConnId, sequence: u16, payload: &EncodedPayload) -> bool {
+        match payload.encode(sequence) {
+            Ok(message) => self.send_encoded(conn, message),
+            Err(error) => {
+                eprintln!(
+                    "[sim] tick {}: framing {:?} for connection {}: {error}",
+                    self.tick, payload.message_type, conn.0
+                );
+                false
+            }
+        }
+    }
+
+    /// Queue a message that was already encoded, used when one value produces
+    /// several packets or when a payload is shared by several connections.
+    pub fn send_encoded(&self, conn: ConnId, message: EncodedMessage) -> bool {
+        let message_type = message.message_type;
+        let sent = self.registry.send(conn, message);
         if !sent {
             eprintln!(
                 "[sim] tick {}: dropped {message_type:?} for closed connection {}",

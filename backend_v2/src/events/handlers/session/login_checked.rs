@@ -2,7 +2,7 @@ use anyhow::Result;
 
 use crate::events::Event;
 use crate::ids::ConnId;
-use crate::protocol::{MessageType, Writer};
+use crate::protocol::messages::login_response::LoginResponse;
 use crate::sim::state::{ConnectionState, Sim};
 
 use super::common;
@@ -36,17 +36,12 @@ pub(super) fn handle(
         info.username = username;
         info.state = ConnectionState::Authenticated;
     }
-    let mut response = Writer::new();
-    response.write_u8(u8::from(account_id > 0));
-    response.write_string(&message)?;
-    response.write_u64(sim.tick);
-    common::send(
-        sim,
-        conn,
-        sequence,
-        MessageType::LoginResponse,
-        response.into_bytes(),
-    );
+    let response = LoginResponse {
+        success: account_id > 0,
+        message,
+        tick: sim.tick,
+    };
+    sim.send(conn, sequence, &response);
     if account_id > 0
         && let Err(error) = common::roster(sim, conn, sequence, account_id, "Choose your character")
     {

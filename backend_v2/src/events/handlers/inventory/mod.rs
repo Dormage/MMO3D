@@ -194,7 +194,7 @@ mod tests {
     use crate::game::services::inventory as inventory_service;
     use crate::game::services::world::World;
     use crate::ids::ConnId;
-    use crate::net::{ConnectionRegistry, Outbound};
+    use crate::protocol::net::{ConnectionRegistry, Outbound};
     use crate::protocol::{MessageType, Packet};
     use crate::sim::state::SimServices;
     use crate::sim::status::LiveStatus;
@@ -405,8 +405,8 @@ mod tests {
     fn outbound(rx: &mut UnboundedReceiver<Outbound>) -> Vec<Packet> {
         let mut packets = Vec::new();
         while let Ok(outbound) = rx.try_recv() {
-            if let Outbound::Packet(packet) = outbound {
-                packets.push(packet);
+            if let Outbound::Message { .. } = &outbound {
+                packets.push(outbound.into_packet());
             }
         }
         packets

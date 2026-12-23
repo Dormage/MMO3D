@@ -3,7 +3,8 @@ use anyhow::Result;
 use crate::events::Event;
 use crate::game::models::session::DEFAULT_CHANNELS;
 use crate::ids::ConnId;
-use crate::protocol::MessageType;
+use crate::protocol::NetEncodable;
+use crate::protocol::messages::chat_message::ChatMessage;
 use crate::sim::state::Sim;
 use crate::storage::store::{ChatEntry, valid_name};
 
@@ -146,14 +147,6 @@ pub(super) fn handle(
             return Ok(Vec::new());
         }
     }
-    let body = serde_json::json!({
-        "channel": channel,
-        "sender": from.username,
-        "id": id,
-        "recipient": recipient.clone().unwrap_or_default(),
-        "text": text,
-    })
-    .to_string();
     let peers: Vec<_> = sim
         .sessions
         .values()
@@ -170,14 +163,22 @@ pub(super) fn handle(
         })
         .cloned()
         .collect();
+    let message = ChatMessage::Player {
+        channel,
+        sender: from.username,
+        id,
+        recipient: recipient.unwrap_or_default(),
+        text,
+    };
+    let payload = match message.encoded_payload() {
+        Ok(payload) => payload,
+        Err(error) => {
+            eprintln!("[chat] encoding message for character {id}: {error}");
+            return Ok(Vec::new());
+        }
+    };
     for peer in peers {
-        common::send(
-            sim,
-            peer.conn,
-            peer.ack,
-            MessageType::ChatMessage,
-            body.as_bytes().to_vec(),
-        );
+        sim.send_payload(peer.conn, peer.ack, &payload);
     }
     Ok(Vec::new())
 }
@@ -187,14 +188,10 @@ fn notice(sim: &mut Sim, conn: ConnId, sequence: u16, text: &str) {
 }
 
 fn notice_sim(sim: &Sim, conn: ConnId, sequence: u16, text: &str) {
-    let body = serde_json::json!({"channel": "system", "text": text}).to_string();
-    common::send(
-        sim,
-        conn,
-        sequence,
-        MessageType::ChatMessage,
-        body.into_bytes(),
-    );
+    let message = ChatMessage::Notice {
+        text: text.to_string(),
+    };
+    sim.send(conn, sequence, &message);
 }
 
 /// Split on the first run of ASCII spaces, matching Java `split(" +", 2)`.

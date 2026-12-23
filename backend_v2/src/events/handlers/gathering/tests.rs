@@ -68,7 +68,7 @@ fn fixture() -> Fixture {
     });
     let mut sim = Sim::new(
         config,
-        Arc::new(crate::net::ConnectionRegistry::new()),
+        Arc::new(crate::protocol::net::ConnectionRegistry::new()),
         Arc::new(LiveStatus::new()),
         world,
         catalogs,

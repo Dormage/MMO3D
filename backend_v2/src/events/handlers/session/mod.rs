@@ -181,8 +181,8 @@ mod tests {
     use crate::game::models::session::Session;
     use crate::game::services::world::World;
     use crate::ids::ConnId;
-    use crate::net::ConnectionRegistry;
-    use crate::net::registry::Outbound;
+    use crate::protocol::net::ConnectionRegistry;
+    use crate::protocol::net::registry::Outbound;
     use crate::protocol::MessageType;
     use crate::sim::state::{ConnectionInfo, ConnectionState, Sim, SimServices};
     use crate::sim::status::LiveStatus;
@@ -291,10 +291,7 @@ mod tests {
         let (out, mut packets) = tokio::sync::mpsc::unbounded_channel();
         sim.registry.register(CONN, out);
         enter_world::handle(&mut sim, CONN, 1, 999).unwrap();
-        let first = match packets.try_recv().unwrap() {
-            Outbound::Packet(packet) => packet,
-            other => panic!("expected roster packet, got {other:?}"),
-        };
+        let first = packets.try_recv().unwrap().into_packet();
         assert_eq!(
             roster_message(&first),
             "Character unavailable or already online."
@@ -308,10 +305,7 @@ mod tests {
 
         sim.tick = 25;
         enter_world::handle(&mut sim, CONN, 3, 999).unwrap();
-        let third = match packets.try_recv().unwrap() {
-            Outbound::Packet(packet) => packet,
-            other => panic!("expected roster packet, got {other:?}"),
-        };
+        let third = packets.try_recv().unwrap().into_packet();
         assert_eq!(
             roster_message(&third),
             "Character unavailable or already online."
@@ -339,10 +333,7 @@ mod tests {
         let (out, mut packets) = tokio::sync::mpsc::unbounded_channel();
         sim.registry.register(CONN, out);
         enter_world::handle(&mut sim, CONN, 1, 1).unwrap();
-        let packet = match packets.try_recv().unwrap() {
-            Outbound::Packet(packet) => packet,
-            other => panic!("expected roster packet, got {other:?}"),
-        };
+        let packet = packets.try_recv().unwrap().into_packet();
         assert_eq!(roster_message(&packet), "Server full. Try again shortly.");
         assert_eq!(sim.sessions.len(), 128);
         assert_eq!(sim.denied_entry.get(&CONN), Some(&0));

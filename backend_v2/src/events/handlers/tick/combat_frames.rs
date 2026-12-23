@@ -11,9 +11,11 @@ use crate::game::models::session::Session;
 use crate::game::services::inventory as inventory_service;
 use crate::game::services::quest as quest_service;
 use crate::game::services::social as social_service;
-use crate::game::services::world::Snapshot;
 use crate::ids::ConnId;
-use crate::protocol::{MessageType, Writer};
+use crate::protocol::NetEncodable;
+use crate::protocol::messages::combat_update::encode_combat_frames;
+use crate::protocol::messages::enter_world_snapshot::{EnterWorldSnapshot, SnapshotPeers};
+use crate::protocol::messages::monster_snapshot::{MonsterEntry, MonsterSnapshot};
 use crate::sim::state::Sim;
 
 pub(super) fn handle(sim: &mut Sim, tick: u64, moving: Vec<i64>) -> Result<Vec<Event>> {
@@ -30,7 +32,7 @@ pub(super) fn handle(sim: &mut Sim, tick: u64, moving: Vec<i64>) -> Result<Vec<E
         .map(|(region, events)| (region, Arc::new(events)))
         .collect();
     let no_events = Arc::new(Vec::new());
-    let mut peer_blocks: HashMap<String, PeerBlock> = HashMap::new();
+    let mut peer_blocks: HashMap<String, SnapshotPeers> = HashMap::new();
     for session in sim.sessions.values() {
         if session.viewing {
             continue;
@@ -42,7 +44,7 @@ pub(super) fn handle(sim: &mut Sim, tick: u64, moving: Vec<i64>) -> Result<Vec<E
                 .push(&snapshot);
         }
     }
-    let mut monster_snapshots: HashMap<String, Vec<u8>> = HashMap::new();
+    let mut monster_snapshots: HashMap<String, crate::protocol::EncodedPayload> = HashMap::new();
     let mut resource_views: HashMap<String, Arc<Vec<Value>>> = HashMap::new();
     let keys: Vec<ConnId> = sim.sessions.keys().copied().collect();
     let mut follow_ups = Vec::new();
@@ -61,70 +63,39 @@ pub(super) fn handle(sim: &mut Sim, tick: u64, moving: Vec<i64>) -> Result<Vec<E
         } else {
             None
         };
-        let block = peer_blocks.get(&session.region);
-        let peer_count = block.map_or(0, |block| block.count) + usize::from(viewer_peer.is_some());
-        let mut data = Writer::with_capacity(
-            15 + block.map_or(0, |block| block.data.len())
-                + if viewer_peer.is_some() { 17 } else { 0 },
-        );
-        data.write_u64(tick);
-        data.write_i32(session.character_id as i32);
-        data.write_u8(u8::from(session.rejected));
-        data.write_u16(peer_count as u16);
-        if let Some(block) = block {
-            data.write_bytes(block.data.bytes());
-        }
-        if let Some(peer) = viewer_peer.as_ref() {
-            write_peer(&mut data, peer);
-        }
-        session_common::send(
-            sim,
-            session.conn,
-            session.ack,
-            MessageType::EnterWorldSnapshot,
-            data.into_bytes(),
-        );
+        let snapshot = EnterWorldSnapshot {
+            tick,
+            character_id: session.character_id,
+            rejected: session.rejected,
+            peers: peer_blocks.get(&session.region),
+            viewer: viewer_peer.as_ref(),
+        };
+        sim.send(session.conn, session.ack, &snapshot);
         if session.initial && social_service::party_of(sim, session.character_id).is_some() {
-            session_common::send(
-                sim,
-                session.conn,
-                session.ack,
-                MessageType::SocialUpdate,
-                social_service::roster_json(sim, session.character_id).into_bytes(),
-            );
+            let update = social_service::roster_update(sim, session.character_id);
+            sim.send(session.conn, session.ack, &update);
         }
-        let layout = sim
-            .world
-            .npcs(&session.region)
-            .map(|layout| layout.packet());
-        if let Some(packet) = layout
-            && (session.initial || packet != session.npc_packet)
+        let layout = sim.world.npcs(&session.region);
+        if let Some(layout) = layout
+            && (session.initial || layout.packet() != session.npc_packet)
         {
-            session_common::send(
-                sim,
-                session.conn,
-                session.ack,
-                MessageType::NpcLayout,
-                packet.as_bytes().to_vec(),
-            );
-            session.npc_packet = packet.to_owned();
+            sim.send(session.conn, session.ack, layout);
+            session.npc_packet = layout.packet().to_owned();
         }
         if (tick.is_multiple_of(10) || session.initial) && sim.monsters.has_region(&session.region)
         {
             let payload = if let Some(payload) = monster_snapshots.get(&session.region) {
-                payload.clone()
+                Some(payload.clone())
             } else {
                 let payload = monster_snapshot(sim, &session.region, tick);
-                monster_snapshots.insert(session.region.clone(), payload.clone());
+                if let Some(payload) = &payload {
+                    monster_snapshots.insert(session.region.clone(), payload.clone());
+                }
                 payload
             };
-            session_common::send(
-                sim,
-                session.conn,
-                session.ack,
-                MessageType::MonsterSnapshot,
-                payload,
-            );
+            if let Some(payload) = payload {
+                sim.send_payload(session.conn, session.ack, &payload);
+            }
         }
         let events = frame_events
             .get(&session.region)
@@ -145,35 +116,17 @@ pub(super) fn handle(sim: &mut Sim, tick: u64, moving: Vec<i64>) -> Result<Vec<E
                 events,
                 resources,
             );
-            if let Ok(bytes) = serde_json::to_vec(&frame) {
-                if bytes.len() <= 48_000 {
-                    if !bytes.is_empty() {
-                        session_common::send(
-                            sim,
-                            session.conn,
-                            session.ack,
-                            MessageType::CombatUpdate,
-                            bytes,
-                        );
+            match encode_combat_frames(&frame, session.ack) {
+                Ok(messages) => {
+                    for message in messages {
+                        sim.send_encoded(session.conn, message);
                     }
-                } else {
-                    let mut offset = 0;
-                    while offset < bytes.len() {
-                        let end = (offset + 48_000).min(bytes.len());
-                        let kind = if end == bytes.len() {
-                            MessageType::CombatUpdate
-                        } else {
-                            MessageType::CombatFragment
-                        };
-                        session_common::send(
-                            sim,
-                            session.conn,
-                            session.ack,
-                            kind,
-                            bytes[offset..end].to_vec(),
-                        );
-                        offset = end;
-                    }
+                }
+                Err(error) => {
+                    eprintln!(
+                        "[session] encoding combat frame for character {}: {error}",
+                        session.character_id
+                    );
                 }
             }
             let loot = sim
@@ -238,15 +191,9 @@ pub(super) fn handle(sim: &mut Sim, tick: u64, moving: Vec<i64>) -> Result<Vec<E
         }
         if let Some(stamp) = quest_service::stamp(sim, session.character_id)
             && session.quest_stamp != stamp
-            && let Some(body) = quest_service::view(sim, session.character_id)
+            && let Some(update) = quest_service::view(sim, session.character_id)
         {
-            session_common::send(
-                sim,
-                session.conn,
-                session.ack,
-                MessageType::QuestUpdate,
-                body.into_bytes(),
-            );
+            sim.send(session.conn, session.ack, &update);
             session.quest_stamp = stamp;
         }
         sim.sessions.shift_insert(index, key, session);
@@ -254,27 +201,6 @@ pub(super) fn handle(sim: &mut Sim, tick: u64, moving: Vec<i64>) -> Result<Vec<E
     sim.combat_replies.clear();
     events.append(&mut follow_ups);
     Ok(events)
-}
-
-#[derive(Default)]
-struct PeerBlock {
-    count: usize,
-    data: Writer,
-}
-
-impl PeerBlock {
-    fn push(&mut self, peer: &Snapshot) {
-        write_peer(&mut self.data, peer);
-        self.count += 1;
-    }
-}
-
-fn write_peer(writer: &mut Writer, peer: &Snapshot) {
-    writer.write_i32(peer.id as i32);
-    writer.write_i32(peer.position.x);
-    writer.write_i32(peer.position.height);
-    writer.write_i32(peer.position.y);
-    writer.write_u8(u8::from(peer.moving));
 }
 
 fn advances(moving: Vec<i64>, tick: u64) -> Vec<Event> {
@@ -289,9 +215,8 @@ fn advances(moving: Vec<i64>, tick: u64) -> Vec<Event> {
         .collect()
 }
 
-fn monster_snapshot(sim: &Sim, region: &str, tick: u64) -> Vec<u8> {
-    let mut picked = Vec::new();
-    let mut size = 10_usize;
+fn monster_snapshot(sim: &Sim, region: &str, tick: u64) -> Option<crate::protocol::EncodedPayload> {
+    let mut entries = Vec::new();
     for (id, species) in sim.monsters.spawned(region) {
         let Some(actor) = sim.combat.actor(id) else {
             continue;
@@ -299,23 +224,19 @@ fn monster_snapshot(sim: &Sim, region: &str, tick: u64) -> Vec<u8> {
         let Some(point) = actor.point else {
             continue;
         };
-        let entry = 22 + species.len();
-        if size + entry > 65_527 {
-            break;
+        entries.push(MonsterEntry {
+            id,
+            target: actor.target.unwrap_or(0),
+            point,
+            species: species.to_string(),
+        });
+    }
+    let message = MonsterSnapshot { tick, entries };
+    match message.encoded_payload() {
+        Ok(payload) => Some(payload),
+        Err(error) => {
+            eprintln!("[session] encoding monster snapshot for {region}: {error}");
+            None
         }
-        size += entry;
-        picked.push((id, actor.target.unwrap_or(0), point, species));
     }
-    let mut data = Writer::with_capacity(size);
-    data.write_u64(tick);
-    data.write_u16(picked.len() as u16);
-    for (id, target, point, species) in picked {
-        data.write_i32(id as i32);
-        data.write_i32(target as i32);
-        data.write_i32(point.x);
-        data.write_i32(point.height);
-        data.write_i32(point.y);
-        let _ = data.write_string(&species);
-    }
-    data.into_bytes()
 }

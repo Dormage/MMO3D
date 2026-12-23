@@ -11,7 +11,6 @@ pub mod content;
 pub mod events;
 pub mod game;
 pub mod ids;
-pub mod net;
 pub mod protocol;
 pub mod runtime;
 pub mod security;

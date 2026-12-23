@@ -49,13 +49,9 @@ impl<'a> Reader<'a> {
         Ok(u16::from_be_bytes([bytes[0], bytes[1]]))
     }
 
-    pub fn read_u32(&mut self) -> Result<u32, ProtocolError> {
-        let bytes = self.take(4)?;
-        Ok(u32::from_be_bytes([bytes[0], bytes[1], bytes[2], bytes[3]]))
-    }
-
     /// Java's `readUint64` rejects values with the top bit set because it
     /// returns a signed `long`.
+    #[cfg(test)]
     pub fn read_u64(&mut self) -> Result<u64, ProtocolError> {
         let bytes = self.take(8)?;
         let value = u64::from_be_bytes([
@@ -102,10 +98,6 @@ impl Writer {
         self.bytes.len()
     }
 
-    pub fn is_empty(&self) -> bool {
-        self.bytes.is_empty()
-    }
-
     pub fn bytes(&self) -> &[u8] {
         &self.bytes
     }
@@ -119,10 +111,6 @@ impl Writer {
     }
 
     pub fn write_u16(&mut self, value: u16) {
-        self.bytes.extend_from_slice(&value.to_be_bytes());
-    }
-
-    pub fn write_u32(&mut self, value: u32) {
         self.bytes.extend_from_slice(&value.to_be_bytes());
     }
 

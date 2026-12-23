@@ -23,7 +23,7 @@ use crate::game::models::inventory;
 use crate::game::services::bootstrap;
 use crate::game::services::gathering::GatheringWorld;
 use crate::game::services::world::World;
-use crate::net::{self, ConnectionRegistry};
+use crate::protocol::net::{self, ConnectionRegistry};
 use crate::sim::state::SimServices;
 use crate::sim::{self, LiveStatus, Sim};
 use crate::storage::Store;

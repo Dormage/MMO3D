@@ -5,7 +5,6 @@ use crate::protocol::error::ProtocolError;
 use crate::protocol::message_type::MessageType;
 
 pub const HEADER_SIZE: usize = 8;
-pub const MIN_LENGTH: usize = HEADER_SIZE;
 pub const MAX_LENGTH: usize = 65_535;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -32,6 +31,7 @@ impl Packet {
         })
     }
 
+    #[cfg(test)]
     pub fn empty(sequence: u16, message_type: MessageType) -> Self {
         Self {
             sequence,

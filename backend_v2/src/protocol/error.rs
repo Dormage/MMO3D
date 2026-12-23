@@ -14,6 +14,7 @@ pub enum ProtocolError {
     NotEnoughBytes { needed: usize, remaining: usize },
     StringTooLong { bytes: usize },
     Uint64OutOfRange,
+    Serialization { message: String },
 }
 
 impl fmt::Display for ProtocolError {
@@ -55,6 +56,9 @@ impl fmt::Display for ProtocolError {
                 write!(formatter, "string exceeds maximum byte length: {bytes}")
             }
             Self::Uint64OutOfRange => write!(formatter, "uint64 value out of range"),
+            Self::Serialization { message } => {
+                write!(formatter, "message serialization failed: {message}")
+            }
         }
     }
 }

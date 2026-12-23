@@ -7,7 +7,6 @@ pub mod combat;
 pub mod connection;
 pub mod engine;
 pub mod event;
-pub mod from_packet;
 pub mod gathering;
 pub mod handlers;
 pub mod inventory;
@@ -54,7 +53,6 @@ pub fn scheduled_turn(
         }),
     }
 }
-pub use from_packet::from_client_packet;
 pub use gathering::GatheringEvent;
 pub use inventory::{InventoryEvent, InventoryRequest};
 pub use metrics::Metrics;

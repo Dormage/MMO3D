@@ -40,51 +40,6 @@ impl Inventory {
         self.bag.rev
     }
 
-    /// Serialize the bag in the wrapper Java sends as `INVENTORY_UPDATE`.
-    /// `quotes` is present only at the Black Market.
-    pub fn snapshot_json(&self, message: &str, quotes: Option<BTreeMap<String, i64>>) -> String {
-        let mut state = serde_json::to_value(&self.bag).expect("bag serializes");
-        if let Some(quotes) = quotes {
-            state.as_object_mut().expect("bag is an object").insert(
-                "marketQuotes".to_string(),
-                serde_json::to_value(quotes).expect("quotes serialize"),
-            );
-        }
-        #[derive(Serialize)]
-        struct Snapshot<'a> {
-            state: &'a serde_json::Value,
-            message: &'a str,
-        }
-        serde_json::to_string(&Snapshot {
-            state: &state,
-            message,
-        })
-        .expect("snapshot serializes")
-    }
-
-    /// Serialize the receipt packet Java sends after an auction settlement.
-    /// The state field is the full bag, and the receipt carries the remaining
-    /// quantity and total gold moved by the command.
-    pub fn receipt_json(&self, left: i32, paid: i64) -> String {
-        #[derive(Serialize)]
-        struct Receipt {
-            left: i32,
-            paid: i64,
-        }
-        #[derive(Serialize)]
-        struct Body<'a> {
-            state: &'a Bag,
-            message: &'a str,
-            receipt: Receipt,
-        }
-        serde_json::to_string(&Body {
-            state: &self.bag,
-            message: "",
-            receipt: Receipt { left, paid },
-        })
-        .expect("receipt serializes")
-    }
-
     pub fn market_slots(
         &self,
         items: &ItemCatalog,

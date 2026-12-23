@@ -1,34 +1,10 @@
 //! Auction listing packets shared by the initial frame, inventory refreshes,
 //! and auction settlement broadcasts.
 
-use serde::Serialize;
-
 use crate::ids::ConnId;
-use crate::protocol::{MessageType, Packet};
+use crate::protocol::messages::auction_listings::{AuctionListings, Listing};
 use crate::sim::state::Sim;
 use crate::storage::auction::{AuctionRepository, Order};
-
-#[derive(Serialize)]
-struct Listing {
-    id: i64,
-    key: String,
-    tier: i64,
-    count: i64,
-    price: i64,
-    sell: bool,
-    mine: bool,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    #[serde(rename = "craftedBy")]
-    crafted_by: Option<String>,
-}
-
-#[derive(Serialize)]
-struct Page {
-    reset: bool,
-    last: bool,
-    traded: bool,
-    rows: Vec<Listing>,
-}
 
 /// Read the full open book and send a reset page to one viewer. A database
 /// failure closes the connection like Java's `syncMarket`.
@@ -77,18 +53,13 @@ pub(crate) fn send_listings(
                 crafted_by: order.crafted_by.clone(),
             })
             .collect();
-        let page = Page {
+        let page = AuctionListings {
             reset: reset && offset == 0,
             last: end == orders.len(),
             traded,
             rows,
         };
-        let body = serde_json::to_string(&page).expect("listing page serializes");
-        if let Ok(packet) = Packet::new(sequence, MessageType::AuctionListings, body.into_bytes()) {
-            sim.send(conn, packet);
-        } else {
-            eprintln!("[auction] building listing packet");
-        }
+        sim.send(conn, sequence, &page);
         if end >= orders.len() {
             break;
         }

@@ -1,0 +1,68 @@
+//! `ENTER_WORLD_SNAPSHOT`: the local hero, the rejected flag, and all peers
+//! visible in the current region.
+
+use crate::game::services::world::Snapshot;
+use crate::protocol::binary::Writer;
+use crate::protocol::{MessageType, ProtocolError};
+
+use super::NetEncodable;
+
+#[derive(Debug, Default)]
+pub struct SnapshotPeers {
+    count: usize,
+    data: Writer,
+}
+
+impl SnapshotPeers {
+    pub fn push(&mut self, peer: &Snapshot) {
+        write_peer(&mut self.data, peer);
+        self.count += 1;
+    }
+
+    fn count(&self) -> usize {
+        self.count
+    }
+}
+
+#[derive(Debug, Clone, Copy)]
+pub struct EnterWorldSnapshot<'a> {
+    pub tick: u64,
+    pub character_id: i64,
+    pub rejected: bool,
+    pub peers: Option<&'a SnapshotPeers>,
+    pub viewer: Option<&'a Snapshot>,
+}
+
+impl NetEncodable for EnterWorldSnapshot<'_> {
+    fn message_type(&self) -> MessageType {
+        MessageType::EnterWorldSnapshot
+    }
+
+    fn payload(&self) -> Result<Vec<u8>, ProtocolError> {
+        let peer_count =
+            self.peers.map_or(0, SnapshotPeers::count) + usize::from(self.viewer.is_some());
+        let mut writer = Writer::with_capacity(
+            15 + self.peers.map_or(0, |peers| peers.data.len())
+                + if self.viewer.is_some() { 17 } else { 0 },
+        );
+        writer.write_u64(self.tick);
+        writer.write_i32(self.character_id as i32);
+        writer.write_u8(u8::from(self.rejected));
+        writer.write_u16(peer_count as u16);
+        if let Some(peers) = self.peers {
+            writer.write_bytes(peers.data.bytes());
+        }
+        if let Some(viewer) = self.viewer {
+            write_peer(&mut writer, viewer);
+        }
+        Ok(writer.into_bytes())
+    }
+}
+
+fn write_peer(writer: &mut Writer, peer: &Snapshot) {
+    writer.write_i32(peer.id as i32);
+    writer.write_i32(peer.position.x);
+    writer.write_i32(peer.position.height);
+    writer.write_i32(peer.position.y);
+    writer.write_u8(u8::from(peer.moving));
+}

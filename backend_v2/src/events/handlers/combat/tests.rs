@@ -25,7 +25,7 @@ use crate::game::models::nav::Point;
 use crate::game::models::session::Session;
 use crate::game::services::world::World;
 use crate::ids::ConnId;
-use crate::net::ConnectionRegistry;
+use crate::protocol::net::ConnectionRegistry;
 use crate::sim::state::{Sim, SimServices};
 use crate::sim::status::LiveStatus;
 use crate::storage::Store;
@@ -3056,11 +3056,11 @@ fn region_snapshots_are_shared_between_sessions() {
     )
     .unwrap();
     let collect =
-        |packets: &mut tokio::sync::mpsc::UnboundedReceiver<crate::net::registry::Outbound>| {
+        |packets: &mut tokio::sync::mpsc::UnboundedReceiver<crate::protocol::net::registry::Outbound>| {
             let mut result = Vec::new();
             while let Ok(out) = packets.try_recv() {
-                if let crate::net::registry::Outbound::Packet(packet) = out {
-                    result.push(packet);
+                if let crate::protocol::net::registry::Outbound::Message { .. } = &out {
+                    result.push(out.into_packet());
                 }
             }
             result
@@ -3106,8 +3106,8 @@ fn combat_replies_flush_on_the_next_five_tick_frame() {
         .unwrap();
         let mut kinds = Vec::new();
         while let Ok(out) = packets.try_recv() {
-            if let crate::net::registry::Outbound::Packet(packet) = out {
-                kinds.push(packet.message_type);
+            if let crate::protocol::net::registry::Outbound::Message { .. } = &out {
+                kinds.push(out.into_packet().message_type);
             }
         }
         kinds

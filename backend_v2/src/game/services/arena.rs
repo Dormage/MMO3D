@@ -4,9 +4,6 @@
 //! `arena-<id>`. Rust keeps the combat actor in the shared `"arena"` map
 //! region and uses `actor.arena_match` plus the session region for isolation.
 
-use indexmap::IndexMap;
-use serde_json::{Value, json};
-
 use crate::events::{Event, MovementEvent};
 use crate::game::combat::core::cleanup;
 use crate::game::combat::state::actor::Combatant;
@@ -14,8 +11,9 @@ use crate::game::combat::state::hero as bridge;
 use crate::game::models::session::Session;
 use crate::game::services::combat as combat_service;
 use crate::ids::ConnId;
-use crate::protocol::{MessageType, Packet};
+use crate::protocol::messages::arena_update::{ArenaMatchView, ArenaPlayer, ArenaUpdate};
 use crate::sim::state::Sim;
+use indexmap::IndexMap;
 
 const SERVICE: i32 = 118;
 const INVITE: u64 = 3_000;
@@ -160,11 +158,12 @@ fn invite(sim: &mut Sim, session: &Session, target: i64) -> Vec<Event> {
         until,
     });
     let name = format!("{} @{}", hero_name(sim, id), session.username);
-    send_to_id(
-        sim,
-        target,
-        json!({"type": "invite", "id": serial, "name": name, "until": until}),
-    );
+    let message = ArenaUpdate::Invite {
+        id: serial,
+        name,
+        until,
+    };
+    send_to_id(sim, target, &message);
     tell(
         sim,
         session,
@@ -213,7 +212,10 @@ fn list(sim: &mut Sim, session: &Session) -> Vec<Event> {
                 .session_for_character(peer_id)
                 .map(|peer| peer.username.clone())
                 .unwrap_or_default();
-            players.push(json!({"id": peer_id, "name": format!("{name}  @{username}")}));
+            players.push(ArenaPlayer {
+                id: peer_id,
+                name: format!("{name}  @{username}"),
+            });
         }
     }
     let ranking = match sim.store.arena_ranking() {
@@ -224,23 +226,22 @@ fn list(sim: &mut Sim, session: &Session) -> Vec<Event> {
             return Vec::new();
         }
     };
-    let matches: Vec<Value> = sim
+    let matches: Vec<ArenaMatchView> = sim
         .arena
         .matches
         .values()
         .filter(|arena| arena.exit == 0)
-        .map(|arena| json!({"id": arena.id, "title": arena.title}))
+        .map(|arena| ArenaMatchView {
+            id: arena.id,
+            title: arena.title.clone(),
+        })
         .collect();
-    send(
-        sim,
-        session,
-        json!({
-            "type": "list",
-            "players": players,
-            "matches": matches,
-            "ranking": ranking,
-        }),
-    );
+    let message = ArenaUpdate::List {
+        players,
+        matches,
+        ranking,
+    };
+    send(sim, session, &message);
     Vec::new()
 }
 
@@ -304,7 +305,8 @@ pub(crate) fn before(sim: &mut Sim, now: u64) {
             continue;
         }
         tell_id(sim, offer.from, "Challenge expired.");
-        send_to_id(sim, offer.to, json!({"type": "expired", "id": offer.id}));
+        let message = ArenaUpdate::Expired { id: offer.id };
+        send_to_id(sim, offer.to, &message);
     }
     sim.arena.offers = keep;
 }
@@ -356,7 +358,8 @@ pub(crate) fn retire(sim: &mut Sim, session: &mut Session) {
             continue;
         }
         if offer.from == id {
-            send_to_id(sim, offer.to, json!({"type": "expired", "id": offer.id}));
+            let message = ArenaUpdate::Expired { id: offer.id };
+            send_to_id(sim, offer.to, &message);
         } else {
             tell_id(sim, offer.from, "Opponent left.");
         }
@@ -581,7 +584,10 @@ fn restore_session(sim: &mut Sim, session: &mut Session, text: &str) {
     session.home = None;
     session.home_region = None;
     session.initial = true;
-    send(sim, session, json!({"type": "return", "text": text}));
+    let message = ArenaUpdate::Return {
+        text: text.to_string(),
+    };
+    send(sim, session, &message);
 }
 
 /// Java `Arena.sync`, called after a resume attaches to the session.
@@ -593,25 +599,24 @@ pub(crate) fn sync_conn(sim: &Sim, conn: ConnId) {
 
 fn sync_session(sim: &Sim, session: &Session) {
     let Some(match_id) = session.match_id else {
-        send(sim, session, json!({"type": "return", "text": ""}));
+        let message = ArenaUpdate::Return {
+            text: String::new(),
+        };
+        send(sim, session, &message);
         return;
     };
     let Some(arena) = sim.arena.matches.get(&match_id) else {
         return;
     };
-    send(
-        sim,
-        session,
-        json!({
-            "type": "enter",
-            "title": arena.title,
-            "start": arena.start,
-            "end": arena.start + LIMIT,
-            "watch": session.viewing,
-            "a": arena.a,
-            "b": arena.b,
-        }),
-    );
+    let message = ArenaUpdate::Enter {
+        title: arena.title.clone(),
+        start: arena.start,
+        end: arena.start + LIMIT,
+        watch: session.viewing,
+        a: arena.a,
+        b: arena.b,
+    };
+    send(sim, session, &message);
 }
 
 fn take_session(sim: &mut Sim, id: i64) -> Option<(usize, ConnId, Session)> {
@@ -621,25 +626,23 @@ fn take_session(sim: &mut Sim, id: i64) -> Option<(usize, ConnId, Session)> {
     Some((index, conn, session))
 }
 
-fn send(sim: &Sim, session: &Session, value: Value) {
+fn send(sim: &Sim, session: &Session, message: &ArenaUpdate) {
     if session.expires != 0 {
         return;
     }
-    let Ok(body) = serde_json::to_vec(&value) else {
-        return;
-    };
-    if let Ok(packet) = Packet::new(session.ack, MessageType::ArenaUpdate, body) {
-        sim.send(session.conn, packet);
-    }
+    sim.send(session.conn, session.ack, message);
 }
 
 fn tell(sim: &Sim, session: &Session, text: &str) {
-    send(sim, session, json!({"type": "notice", "text": text}));
+    let message = ArenaUpdate::Notice {
+        text: text.to_string(),
+    };
+    send(sim, session, &message);
 }
 
-fn send_to_id(sim: &Sim, id: i64, value: Value) {
+fn send_to_id(sim: &Sim, id: i64, message: &ArenaUpdate) {
     if let Some(session) = sim.session_for_character(id) {
-        send(sim, session, value);
+        send(sim, session, message);
     }
 }
 
@@ -667,7 +670,6 @@ mod tests {
     use crate::content::monsters::MonsterCatalog;
     use crate::content::quests::QuestCatalog;
     use crate::events::engine::Engine;
-    use crate::events::from_client_packet;
     use crate::events::handlers::dispatch;
     use crate::events::metrics::Metrics;
     use crate::events::session::SessionEvent;
@@ -677,7 +679,8 @@ mod tests {
     use crate::game::models::nav::Point;
     use crate::game::models::position::WorldPosition;
     use crate::game::services::world::{World, WorldResult};
-    use crate::net::{ConnectionRegistry, Outbound};
+    use crate::protocol::from_client_packet;
+    use crate::protocol::net::{ConnectionRegistry, Outbound};
     use crate::protocol::{MessageType, Packet};
     use crate::sim::state::{Sim, SimServices};
     use crate::sim::status::LiveStatus;
@@ -723,11 +726,7 @@ mod tests {
                 .unwrap()
                 .try_recv()
                 .expect("expected a response packet");
-            match out {
-                Outbound::Packet(packet) => packet,
-                Outbound::Ping(_) => panic!("unexpected ping"),
-                Outbound::Close => panic!("unexpected close"),
-            }
+            out.into_packet()
         }
 
         fn next_kind(&mut self, conn: ConnId, kind: MessageType) -> Packet {

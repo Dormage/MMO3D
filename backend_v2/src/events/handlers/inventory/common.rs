@@ -6,7 +6,8 @@ use crate::events::Event;
 use crate::events::inventory::{InventoryEvent, InventoryRequest};
 use crate::events::session::ClientReply;
 use crate::game::models::inventory::{Bag, BagItem, Inventory, require};
-use crate::protocol::{MessageType, Packet};
+use crate::protocol::messages::ground_update::GroundUpdate;
+use crate::protocol::messages::inventory_update::InventoryUpdate;
 use crate::sim::state::Sim;
 use crate::storage::market::Sale;
 
@@ -213,12 +214,7 @@ pub(crate) fn respond_inventory(sim: &mut Sim, id: i64, reply: ClientReply, mess
     if let Some(ids) = ids {
         session.nearby = ids.clone();
         if send_ground {
-            let body = serde_json::to_string(&ids).unwrap_or_else(|_| "[]".to_string());
-            if let Ok(packet) =
-                Packet::new(reply.sequence, MessageType::GroundUpdate, body.into_bytes())
-            {
-                sim.send(reply.conn, packet);
-            }
+            sim.send(reply.conn, reply.sequence, &GroundUpdate(ids));
         }
     }
 }
@@ -232,14 +228,12 @@ pub(crate) fn respond_receipt(sim: &mut Sim, id: i64, reply: ClientReply, left: 
         .get(&reply.conn)
         .is_none_or(|session| session.expires == 0);
     if live && let Some(inventory) = sim.inventories.get(&id) {
-        let body = inventory.receipt_json(left, paid);
-        if let Ok(packet) = Packet::new(
-            reply.sequence,
-            MessageType::InventoryUpdate,
-            body.into_bytes(),
-        ) {
-            sim.send(reply.conn, packet);
-        }
+        let message = InventoryUpdate::Receipt {
+            bag: &inventory.bag,
+            left,
+            paid,
+        };
+        sim.send(reply.conn, reply.sequence, &message);
     }
     let ids = sim
         .inventories
@@ -255,12 +249,7 @@ pub(crate) fn respond_receipt(sim: &mut Sim, id: i64, reply: ClientReply, left: 
     if let Some(ids) = ids {
         session.nearby = ids.clone();
         if send_ground {
-            let body = serde_json::to_string(&ids).unwrap_or_else(|_| "[]".to_string());
-            if let Ok(packet) =
-                Packet::new(reply.sequence, MessageType::GroundUpdate, body.into_bytes())
-            {
-                sim.send(reply.conn, packet);
-            }
+            sim.send(reply.conn, reply.sequence, &GroundUpdate(ids));
         }
     }
 }
@@ -286,17 +275,10 @@ pub(crate) fn send_snapshot(sim: &Sim, id: i64, reply: ClientReply, message: &st
             }
         }
     }
-    let body = inventory.snapshot_json(&message, quotes);
-    match Packet::new(
-        reply.sequence,
-        MessageType::InventoryUpdate,
-        body.into_bytes(),
-    ) {
-        Ok(packet) => {
-            sim.send(reply.conn, packet);
-        }
-        Err(error) => {
-            eprintln!("[inventory] inventory snapshot packet: {error}");
-        }
-    }
+    let message = InventoryUpdate::Snapshot {
+        bag: &inventory.bag,
+        message: &message,
+        quotes: quotes.as_ref(),
+    };
+    sim.send(reply.conn, reply.sequence, &message);
 }

@@ -8,7 +8,10 @@ use crate::game::models::inventory::Bag;
 use crate::game::models::session::Session;
 use crate::game::services::inventory as inventory_service;
 use crate::ids::ConnId;
-use crate::protocol::{MessageType, Packet, Writer};
+use crate::protocol::messages::character_list::{CharacterList, CharacterListHero, GearPiece};
+use crate::protocol::messages::equipment_update::EquipmentUpdate;
+use crate::protocol::messages::ground_update::GroundUpdate;
+use crate::protocol::messages::zone_update::ZoneUpdate;
 use crate::sim::state::{ConnectionState, Sim};
 
 /// Gate a lobby login/register request the same way Java's `lobby` does.
@@ -77,35 +80,31 @@ pub(super) fn roster(
     message: &str,
 ) -> Result<()> {
     let heroes = sim.store.roster(account_id)?;
-    let mut data = Writer::new();
-    data.write_string(message)?;
-    data.write_u8(heroes.len() as u8);
+    let mut entries = Vec::with_capacity(heroes.len());
     for hero in &heroes {
-        data.write_i32(hero.id as i32);
-        data.write_string(&hero.name)?;
-        data.write_u8(crate::content::regions::code(&hero.region));
         let gear = Bag::preview(hero.inventory.as_deref(), &sim.catalogs.items)
             .map_err(anyhow::Error::msg)
             .with_context(|| format!("previewing inventory for character {}", hero.id))?;
-        data.write_u8(gear.len() as u8);
-        for (slot, item) in gear {
-            data.write_string(&slot)?;
-            data.write_string(&item.key)?;
-            data.write_u8(item.tier as u8);
-        }
+        entries.push(CharacterListHero {
+            id: hero.id as i32,
+            name: hero.name.clone(),
+            region: crate::content::regions::code(&hero.region),
+            gear: gear
+                .into_iter()
+                .map(|(slot, item)| GearPiece {
+                    slot,
+                    key: item.key,
+                    tier: item.tier as u8,
+                })
+                .collect(),
+            look: hero.look,
+        });
     }
-    if heroes.iter().any(|hero| hero.look != 0) {
-        for hero in &heroes {
-            data.write_i32(hero.look);
-        }
-    }
-    send(
-        sim,
-        conn,
-        sequence,
-        MessageType::CharacterList,
-        data.into_bytes(),
-    );
+    let message = CharacterList {
+        message: message.to_string(),
+        heroes: entries,
+    };
+    sim.send(conn, sequence, &message);
     Ok(())
 }
 
@@ -124,20 +123,13 @@ pub(super) fn zone(sim: &Sim, session: &Session) -> Result<()> {
         .snapshot(session.character_id)
         .with_context(|| format!("missing snapshot for character {}", session.character_id))?
         .position;
-    let mut data = Writer::new();
-    data.write_u8(crate::content::regions::code(&session.region));
-    for point in [position, gate, approach] {
-        data.write_i32(point.x);
-        data.write_i32(point.height);
-        data.write_i32(point.y);
-    }
-    send(
-        sim,
-        session.conn,
-        session.ack,
-        MessageType::ZoneUpdate,
-        data.into_bytes(),
-    );
+    let message = ZoneUpdate::Ready {
+        region: crate::content::regions::code(&session.region),
+        position,
+        gate,
+        approach,
+    };
+    sim.send(session.conn, session.ack, &message);
     Ok(())
 }
 
@@ -175,14 +167,7 @@ pub(crate) fn ground(sim: &Sim, session: &mut Session, force: bool) {
     if session.expires != 0 {
         return;
     }
-    let body = serde_json::to_string(&ids).unwrap_or_else(|_| "[]".to_string());
-    send(
-        sim,
-        session.conn,
-        session.ack,
-        MessageType::GroundUpdate,
-        body.into_bytes(),
-    );
+    sim.send(session.conn, session.ack, &GroundUpdate(ids));
 }
 
 /// Broadcast one hero's worn gear and look, matching Java `appearance`.
@@ -192,44 +177,19 @@ pub(crate) fn appearance(sim: &Sim, viewer: ConnId, sequence: u16, subject: &Ses
         .get(&subject.character_id)
         .map(|inventory| inventory.bag.equipment())
         .unwrap_or_default();
-    let body = serde_json::json!({
-        "id": subject.character_id,
-        "username": subject.username,
-        "slots": slots,
-        "look": subject.look,
-    });
-    send(
-        sim,
-        viewer,
-        sequence,
-        MessageType::EquipmentUpdate,
-        body.to_string().into_bytes(),
-    );
+    let message = EquipmentUpdate {
+        id: subject.character_id,
+        username: &subject.username,
+        slots: &slots,
+        look: subject.look,
+    };
+    sim.send(viewer, sequence, &message);
 }
 
 #[allow(dead_code)] // Consumed by the travel event handler.
 pub(crate) fn zone_error(sim: &Sim, conn: ConnId, sequence: u16, message: &str) {
-    let mut data = Writer::new();
-    data.write_u8(0);
-    if data.write_string(message).is_err() {
-        return;
-    }
-    send(
-        sim,
-        conn,
-        sequence,
-        MessageType::ZoneUpdate,
-        data.into_bytes(),
-    );
-}
-
-pub(crate) fn send(sim: &Sim, conn: ConnId, sequence: u16, kind: MessageType, body: Vec<u8>) {
-    match Packet::new(sequence, kind, body) {
-        Ok(packet) => {
-            sim.send(conn, packet);
-        }
-        Err(error) => {
-            eprintln!("[session] building {kind:?} packet: {error}");
-        }
-    }
+    let message = ZoneUpdate::Error {
+        message: message.to_string(),
+    };
+    sim.send(conn, sequence, &message);
 }
