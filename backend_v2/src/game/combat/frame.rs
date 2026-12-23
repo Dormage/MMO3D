@@ -17,7 +17,15 @@ use crate::sim::state::Sim;
 
 pub fn build(sim: &mut Sim, region: &str, viewer: i64, events: Arc<Vec<CombatEvent>>) -> Frame {
     let resources = Arc::new(sim.gathering.snapshot(region_key(region)));
-    build_with(sim, region, viewer, events, resources)
+    let combat_region = region_key(region);
+    let actors: Vec<i64> = sim
+        .combat
+        .actors
+        .iter()
+        .filter(|(_, actor)| actor.region.as_deref() == Some(combat_region))
+        .map(|(id, _)| *id)
+        .collect();
+    build_with(sim, region, viewer, events, resources, &actors)
 }
 
 pub fn build_with(
@@ -26,6 +34,7 @@ pub fn build_with(
     viewer: i64,
     events: Arc<Vec<CombatEvent>>,
     resources: Arc<Vec<GatheringState>>,
+    actors: &[i64],
 ) -> Frame {
     let now = sim.tick as i64;
     let now_u = sim.tick;
@@ -41,14 +50,16 @@ pub fn build_with(
         .unwrap_or_default();
     let mut heroes: BTreeMap<i64, Status> = BTreeMap::new();
     let mut monsters: BTreeMap<i64, Status> = BTreeMap::new();
-    for (id, actor) in sim.combat.actors.iter() {
+    for id in actors {
+        let Some(actor) = sim.combat.actor(*id) else {
+            continue;
+        };
         if actor.region.as_deref() != Some(combat_region) || actor.spectating {
             continue;
         }
-        if viewer_match.is_some() || combat_region == "arena" {
-            if actor.arena_match != viewer_match {
-                continue;
-            }
+        if (viewer_match.is_some() || combat_region == "arena") && actor.arena_match != viewer_match
+        {
+            continue;
         }
         if actor.is_hero() {
             let hostile = if *id == viewer {

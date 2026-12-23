@@ -1,17 +1,26 @@
 //! The combat actors and encounters owned by the simulation thread.
 
+use std::collections::HashMap;
+
 use indexmap::IndexMap;
 
 use crate::game::combat::state::action::ActionId;
 use crate::game::combat::state::actor::Combatant;
 use crate::game::combat::state::effect::EffectId;
 use crate::game::combat::state::encounter::{CombatMode, Encounter};
+use crate::game::models::nav::Point;
+
+const MONSTER_CELL_MM: i32 = 8_000;
+const MONSTER_CLEARANCE_MM: i64 = 100;
+
+type MonsterScopes = HashMap<String, HashMap<Option<i64>, HashMap<(i32, i32), Vec<i64>>>>;
 
 #[derive(Debug, Clone)]
 pub struct CombatWorld {
     pub actors: IndexMap<i64, Combatant>,
     pub encounters: IndexMap<String, Encounter>,
     pub raid: crate::game::combat::raid::DragonRaid,
+    monster_cells: MonsterCells,
     next_action: ActionId,
     next_effect: EffectId,
     next_hero_turn: u64,
@@ -30,6 +39,7 @@ impl CombatWorld {
             actors: IndexMap::new(),
             encounters: IndexMap::new(),
             raid: crate::game::combat::raid::DragonRaid::default(),
+            monster_cells: MonsterCells::default(),
             next_action: 1,
             next_effect: 1,
             next_hero_turn: 1,
@@ -38,7 +48,8 @@ impl CombatWorld {
     }
 
     pub fn insert_actor(&mut self, mut actor: Combatant) -> Option<Combatant> {
-        let existing = self.actors.get(&actor.id);
+        let id = actor.id;
+        let existing = self.actors.get(&id);
         let same_scope = existing.is_some_and(|existing| {
             existing.region == actor.region && existing.arena_match == actor.arena_match
         });
@@ -53,7 +64,14 @@ impl CombatWorld {
             self.next_monster_turn += 1;
             order
         };
-        self.actors.insert(actor.id, actor)
+        self.monster_cells.remove(id);
+        let replaced = self.actors.insert(id, actor);
+        if self.monster_cells.built
+            && let Some(actor) = self.actors.get(&id)
+        {
+            self.monster_cells.insert(actor);
+        }
+        replaced
     }
 
     /// Java keeps heroes in one insertion-ordered map and monsters in another.
@@ -69,7 +87,83 @@ impl CombatWorld {
     }
 
     pub fn remove_actor(&mut self, id: i64) -> Option<Combatant> {
-        self.actors.shift_remove(&id)
+        let removed = self.actors.shift_remove(&id);
+        self.monster_cells.remove(id);
+        removed
+    }
+
+    /// Build the monster collision cells once. Movement handlers call this
+    /// before the first blocked step check and later mutations update the
+    /// cells in place.
+    pub fn ensure_monster_cells(&mut self) {
+        if self.monster_cells.built {
+            return;
+        }
+        self.monster_cells.rebuild(&self.actors);
+    }
+
+    /// Update one monster's collision cell after its movement or region changes.
+    pub fn sync_monster_cell(&mut self, id: i64) {
+        if !self.monster_cells.built {
+            return;
+        }
+        let unchanged = self.actors.get(&id).is_some_and(|actor| {
+            let Some(point) = actor_position(actor) else {
+                return false;
+            };
+            self.monster_cells.entries.get(&id).is_some_and(|entry| {
+                entry.region == actor.region.as_deref().unwrap_or("")
+                    && entry.arena_match == actor.arena_match
+                    && entry.cell == cell(point)
+            })
+        });
+        if unchanged {
+            return;
+        }
+        self.monster_cells.remove(id);
+        if let Some(actor) = self.actors.get(&id) {
+            self.monster_cells.insert(actor);
+        }
+    }
+
+    /// True when moving this monster from `current` to `next` would crowd a
+    /// live monster in the same region and arena.
+    pub fn monster_blocked(&self, actor: i64, current: Point, next: Point) -> bool {
+        let Some(monster) = self.actor(actor) else {
+            return false;
+        };
+        if !self.monster_cells.built {
+            return self
+                .actors
+                .values()
+                .any(|other| blocks_monster(monster, other, current, next));
+        }
+        let Some(grid) = self
+            .monster_cells
+            .grid(monster.region.as_deref().unwrap_or(""), monster.arena_match)
+        else {
+            return false;
+        };
+        let search = radius_mm(monster) + self.monster_cells.max_radius_mm + MONSTER_CLEARANCE_MM;
+        let cell_size = i64::from(MONSTER_CELL_MM);
+        let range = ((search + cell_size - 1) / cell_size) as i32;
+        let (cell_x, cell_y) = cell(next);
+        for dx in -range..=range {
+            for dy in -range..=range {
+                let Some(ids) = grid.get(&(cell_x + dx, cell_y + dy)) else {
+                    continue;
+                };
+                for id in ids {
+                    let Some(other) = self.actor(*id) else {
+                        continue;
+                    };
+                    if blocks_monster(monster, other, current, next) {
+                        return true;
+                    }
+                }
+            }
+        }
+        false
     }
 
     pub fn actor(&self, id: i64) -> Option<&Combatant> {
@@ -159,12 +253,152 @@ impl CombatWorld {
     }
 }
 
+#[derive(Debug, Clone, Default)]
+struct MonsterCells {
+    built: bool,
+    scopes: MonsterScopes,
+    entries: HashMap<i64, MonsterCell>,
+    max_radius_mm: i64,
+}
+
+#[derive(Debug, Clone)]
+struct MonsterCell {
+    region: String,
+    arena_match: Option<i64>,
+    cell: (i32, i32),
+}
+
+impl MonsterCells {
+    fn rebuild(&mut self, actors: &IndexMap<i64, Combatant>) {
+        self.scopes.clear();
+        self.entries.clear();
+        self.max_radius_mm = 0;
+        for actor in actors.values() {
+            self.insert(actor);
+        }
+        self.built = true;
+    }
+
+    fn insert(&mut self, actor: &Combatant) {
+        if !actor.is_monster() {
+            return;
+        }
+        let Some(point) = actor_position(actor) else {
+            return;
+        };
+        let region = actor.region.clone().unwrap_or_default();
+        let position = cell(point);
+        let radius = radius_mm(actor);
+        let entry = MonsterCell {
+            region: region.clone(),
+            arena_match: actor.arena_match,
+            cell: position,
+        };
+        self.entries.insert(actor.id, entry);
+        self.scopes
+            .entry(region)
+            .or_default()
+            .entry(actor.arena_match)
+            .or_default()
+            .entry(position)
+            .or_default()
+            .push(actor.id);
+        self.max_radius_mm = self.max_radius_mm.max(radius);
+    }
+
+    fn remove(&mut self, id: i64) {
+        let Some(entry) = self.entries.remove(&id) else {
+            return;
+        };
+        let mut remove_region = false;
+        if let Some(arenas) = self.scopes.get_mut(&entry.region) {
+            let mut remove_arena = false;
+            if let Some(cells) = arenas.get_mut(&entry.arena_match) {
+                if let Some(ids) = cells.get_mut(&entry.cell) {
+                    if let Some(index) = ids.iter().position(|other| *other == id) {
+                        ids.swap_remove(index);
+                    }
+                    if ids.is_empty() {
+                        cells.remove(&entry.cell);
+                    }
+                }
+                remove_arena = cells.is_empty();
+            }
+            if remove_arena {
+                arenas.remove(&entry.arena_match);
+            }
+            remove_region = arenas.is_empty();
+        }
+        if remove_region {
+            self.scopes.remove(&entry.region);
+        }
+    }
+
+    fn grid(
+        &self,
+        region: &str,
+        arena_match: Option<i64>,
+    ) -> Option<&HashMap<(i32, i32), Vec<i64>>> {
+        self.scopes.get(region)?.get(&arena_match)
+    }
+}
+
+fn blocks_monster(monster: &Combatant, other: &Combatant, current: Point, next: Point) -> bool {
+    if other.id == monster.id || !other.is_monster() || other.dead || other.hp <= 0 {
+        return false;
+    }
+    if other.region != monster.region || other.arena_match != monster.arena_match {
+        return false;
+    }
+    let Some(other_movement) = other.movement.as_ref() else {
+        return false;
+    };
+    let other_point = other_movement.position();
+    let gap = radius_mm(monster) + radius_mm(other) + MONSTER_CLEARANCE_MM;
+    let next_squared = distance_squared_mm(next, other_point);
+    let current_squared = distance_squared_mm(current, other_point);
+    next_squared < gap * gap && next_squared < current_squared
+}
+
+fn actor_position(actor: &Combatant) -> Option<Point> {
+    actor
+        .movement
+        .as_ref()
+        .map(|movement| movement.position())
+        .or(actor.point)
+}
+
+fn radius_mm(actor: &Combatant) -> i64 {
+    (actor.radius * 1000.0).round() as i64
+}
+
+fn cell(point: Point) -> (i32, i32) {
+    (
+        point.x.div_euclid(MONSTER_CELL_MM),
+        point.y.div_euclid(MONSTER_CELL_MM),
+    )
+}
+
+fn distance_squared_mm(a: Point, b: Point) -> i64 {
+    let height = a.height as i64 - b.height as i64;
+    a.horizontal().distance_squared(b.horizontal()) + height * height
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::game::models::movement::MovementState;
 
     fn monster(id: i64) -> Combatant {
         Combatant::new_monster(id, "dummy", "Dummy", 100, 0.4, None, 1, 1, 1, 0)
+    }
+
+    fn placed_monster(id: i64, point: Point, radius: f64) -> Combatant {
+        let mut monster =
+            Combatant::new_monster(id, "dummy", "Dummy", 100, radius, Some(point), 1, 1, 1, 0);
+        monster.region = Some("town".to_string());
+        monster.movement = Some(MovementState::new(point, 2).unwrap());
+        monster
     }
 
     #[test]
@@ -191,5 +425,29 @@ mod tests {
         moved.region = Some("town".to_string());
         world.insert_actor(moved);
         assert_eq!(world.turn_lane(20), Some((1, 4)));
+    }
+
+    #[test]
+    fn monster_cells_need_a_sync_after_a_direct_move() {
+        let mut world = CombatWorld::new();
+        world.insert_actor(placed_monster(50, Point::new(0, 0, 0), 0.4));
+        world.insert_actor(placed_monster(60, Point::new(30000, 0, 0), 0.4));
+        world.ensure_monster_cells();
+        assert!(!world.monster_blocked(50, Point::new(0, 0, 0), Point::new(3000, 0, 0)));
+
+        world.actor_mut(60).unwrap().movement =
+            Some(MovementState::new(Point::new(3000, 0, 0), 2).unwrap());
+        assert!(!world.monster_blocked(50, Point::new(0, 0, 0), Point::new(3000, 0, 0)));
+        world.sync_monster_cell(60);
+        assert!(world.monster_blocked(50, Point::new(0, 0, 0), Point::new(3000, 0, 0)));
+    }
+
+    #[test]
+    fn monster_cells_find_blockers_across_a_cell_boundary() {
+        let mut world = CombatWorld::new();
+        world.insert_actor(placed_monster(50, Point::new(0, 0, 0), 3.0));
+        world.insert_actor(placed_monster(60, Point::new(9000, 0, 0), 3.0));
+        world.ensure_monster_cells();
+        assert!(world.monster_blocked(50, Point::new(0, 0, 0), Point::new(5000, 0, 0)));
     }
 }

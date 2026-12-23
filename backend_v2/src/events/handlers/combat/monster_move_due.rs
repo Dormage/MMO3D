@@ -59,6 +59,7 @@ pub(super) fn handle(sim: &mut Sim, actor: i64) -> Result<Vec<Event>> {
     if !movement.is_moving() {
         return Ok(Vec::new());
     }
+    sim.combat.ensure_monster_cells();
 
     if let Some(next) = movement.next_step()
         && blocked_by_monster(sim, actor, movement.position(), next)
@@ -140,6 +141,7 @@ fn commit(sim: &mut Sim, actor: i64, movement: &MovementState) {
         actor_mut.point = Some(movement.position());
         actor_mut.movement = Some(movement.clone());
     }
+    sim.combat.sync_monster_cell(actor);
 }
 
 fn scheduled(sim: &Sim, event: CombatEvent, delay: u64) -> Event {
@@ -161,32 +163,7 @@ fn blocked_by_monster(sim: &Sim, actor: i64, current: Point, next: Point) -> boo
 }
 
 pub(super) fn blocked_in(world: &CombatWorld, actor: i64, current: Point, next: Point) -> bool {
-    let Some(monster) = world.actor(actor) else {
-        return false;
-    };
-    let monster_radius = (monster.radius * 1000.0).round() as i64;
-    world.actors.values().any(|other| {
-        if other.id == actor || !other.is_monster() || other.dead || other.hp <= 0 {
-            return false;
-        }
-        if other.region != monster.region || other.arena_match != monster.arena_match {
-            return false;
-        }
-        let Some(other_movement) = other.movement.as_ref() else {
-            return false;
-        };
-        let other_point = other_movement.position();
-        let other_radius = (other.radius * 1000.0).round() as i64;
-        let gap = monster_radius + other_radius + 100;
-        let next_squared = distance_squared_mm(next, other_point);
-        let current_squared = distance_squared_mm(current, other_point);
-        next_squared < gap * gap && next_squared < current_squared
-    })
-}
-
-fn distance_squared_mm(a: Point, b: Point) -> i64 {
-    let height = a.height as i64 - b.height as i64;
-    a.horizontal().distance_squared(b.horizontal()) + height * height
+    world.monster_blocked(actor, current, next)
 }
 
 fn stop(sim: &mut Sim, actor: i64) {
