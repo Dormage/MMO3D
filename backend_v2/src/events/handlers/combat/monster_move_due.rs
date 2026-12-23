@@ -5,9 +5,14 @@ use anyhow::Result;
 use crate::events::event::Phase;
 use crate::events::{CombatEvent, Event};
 use crate::game::combat::state::CombatWorld;
-use crate::game::models::movement::{MovementOwner, MovementState, advance};
+use crate::game::models::movement::{MovementOwner, MovementState, advance, advance_for};
 use crate::game::models::nav::Point;
 use crate::sim::state::Sim;
+
+/// An idle monster movement event advances this many simulation ticks. A
+/// monster with a combat target keeps the one-tick cadence so short actions
+/// and holds are not skipped between events.
+pub(super) const MOVE_TICKS: u64 = 5;
 
 pub(super) fn handle(sim: &mut Sim, actor: i64) -> Result<Vec<Event>> {
     let Some(actor_ref) = sim.combat.actor(actor) else {
@@ -22,7 +27,7 @@ pub(super) fn handle(sim: &mut Sim, actor: i64) -> Result<Vec<Event>> {
     };
     if movement.owner() == MovementOwner::Forced {
         let result = advance(&mut movement, sim.tick as i64);
-        commit(sim, actor, &movement);
+        commit(sim, actor, movement);
         if result.arrived {
             return Ok(Vec::new());
         }
@@ -49,7 +54,9 @@ pub(super) fn handle(sim: &mut Sim, actor: i64) -> Result<Vec<Event>> {
     let target = actor_ref.target;
     if acting || held {
         // Java's population keeps the motion object while `hold` is set and
-        // resumes the same path afterward. Keep it here and check next tick.
+        // resumes the same path afterward. Keep it here and poll next tick.
+        movement.mark_held(sim.tick as i64);
+        commit(sim, actor, movement);
         return Ok(vec![scheduled(
             sim,
             CombatEvent::MonsterMoveDue { actor },
@@ -59,6 +66,8 @@ pub(super) fn handle(sim: &mut Sim, actor: i64) -> Result<Vec<Event>> {
     if !movement.is_moving() {
         return Ok(Vec::new());
     }
+    let elapsed = (sim.tick as i64 - movement.last_movement_update_tick()).max(1);
+    let elapsed = u32::try_from(elapsed).unwrap_or(u32::MAX);
     sim.combat.ensure_monster_cells();
 
     if let Some(next) = movement.next_step()
@@ -74,21 +83,21 @@ pub(super) fn handle(sim: &mut Sim, actor: i64) -> Result<Vec<Event>> {
         }
         events.push(super::monster_decide_due::wake(sim, actor, 30));
         if !movement.is_moving() {
-            commit(sim, actor, &movement);
+            commit(sim, actor, movement);
             return Ok(events);
         }
         let still_blocked = movement
             .next_step()
             .is_some_and(|next| blocked_by_monster(sim, actor, movement.position(), next));
         if still_blocked {
-            commit(sim, actor, &movement);
+            commit(sim, actor, movement);
             events.push(scheduled(sim, CombatEvent::MonsterMoveDue { actor }, 1));
             return Ok(events);
         }
     }
 
-    let result = advance(&mut movement, sim.tick as i64);
-    commit(sim, actor, &movement);
+    let result = advance_for(&mut movement, elapsed, sim.tick as i64);
+    commit(sim, actor, movement);
     if result.arrived {
         let idle = sim.tick + 120 + actor.unsigned_abs() % 330;
         super::monster_decide_due::set_wander_due(sim, actor, idle);
@@ -96,10 +105,15 @@ pub(super) fn handle(sim: &mut Sim, actor: i64) -> Result<Vec<Event>> {
             sim, actor, sim.tick, target,
         )]);
     }
+    let delay = if target.is_some_and(|target| target != 0) {
+        1
+    } else {
+        MOVE_TICKS
+    };
     Ok(vec![scheduled(
         sim,
         CombatEvent::MonsterMoveDue { actor },
-        1,
+        delay,
     )])
 }
 
@@ -134,10 +148,11 @@ fn detour_route(sim: &mut Sim, actor: i64, movement: &MovementState) -> Option<V
     )
 }
 
-fn commit(sim: &mut Sim, actor: i64, movement: &MovementState) {
+fn commit(sim: &mut Sim, actor: i64, movement: MovementState) {
+    let point = movement.position();
     if let Some(actor_mut) = sim.combat.actor_mut(actor) {
-        actor_mut.point = Some(movement.position());
-        actor_mut.movement = Some(movement.clone());
+        actor_mut.point = Some(point);
+        actor_mut.movement = Some(movement);
     }
     sim.combat.sync_monster_cell(actor);
 }

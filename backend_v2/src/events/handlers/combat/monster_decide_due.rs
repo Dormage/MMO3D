@@ -496,7 +496,7 @@ fn move_to_point(sim: &mut Sim, actor: i64, point: Point, limit: f64) -> Result<
     let mut events = Vec::new();
     if !was_moving {
         events.push(Event::Scheduled {
-            at: sim.tick,
+            at: sim.tick + 1,
             phase: Phase::Simulation,
             event: Box::new(Event::Combat(CombatEvent::MonsterMoveDue { actor })),
         });

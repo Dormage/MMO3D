@@ -319,6 +319,12 @@ impl MovementState {
         true
     }
 
+    /// Record that movement was last accounted for at `tick`. A later advance
+    /// starts from this tick instead of spending held ticks as catch-up movement.
+    pub fn mark_held(&mut self, tick: i64) {
+        self.last_movement_update_tick = tick;
+    }
+
     pub fn advance_edge(&mut self, budget: i32, tick: i64) -> i32 {
         let Some(toward) = self.waypoints.front().copied() else {
             return budget;
@@ -350,8 +356,15 @@ impl MovementState {
 
 /// Spend the horizontal movement budget once per simulation tick.
 pub fn advance(state: &mut MovementState, tick: i64) -> MovementAdvanceResult {
+    advance_for(state, 1, tick)
+}
+
+/// Spend `ticks` simulation ticks of movement budget in one call. The per-tick
+/// budget is kept integer-identical to repeated `advance` calls.
+pub fn advance_for(state: &mut MovementState, ticks: u32, tick: i64) -> MovementAdvanceResult {
     let before = state.tile_position();
-    let mut budget = state.speed_milli_tiles_per_second() / SERVER_TPS;
+    let per_tick = state.speed_milli_tiles_per_second() / SERVER_TPS;
+    let mut budget = per_tick.saturating_mul(ticks.min(i32::MAX as u32) as i32);
     while budget > 0 && state.is_moving() {
         budget = state.advance_edge(budget, tick);
     }
@@ -427,6 +440,27 @@ mod tests {
             1
         ));
         assert!(map.click_surface(WorldPosition::new(65_000, 12_000)) < 0);
+    }
+
+    #[test]
+    fn batched_advance_matches_repeated_single_tick_advances() {
+        let start = Point::new(0, 0, 0);
+        let path = [start, Point::new(60, 0, 0), Point::new(2000, 0, 0)];
+        let mut single = MovementState::new(start, 2).unwrap();
+        single.start_moving_along(MovementOwner::Manual, &path, 0);
+        let mut batched = single.clone();
+        for tick in 1..=5 {
+            advance(&mut single, tick);
+        }
+        let result = advance_for(&mut batched, 5, 5);
+        assert_eq!(single.position(), batched.position());
+        assert_eq!(
+            single.snapshot_world_waypoints(),
+            batched.snapshot_world_waypoints()
+        );
+        assert_eq!(single.progress, batched.progress);
+        assert_eq!(single.owner(), batched.owner());
+        assert!(!result.arrived);
     }
 
     #[test]
