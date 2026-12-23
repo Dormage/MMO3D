@@ -1,0 +1,70 @@
+extends "res://tests/test_network_movement.gd"
+## Run with -- --online --region=town against a disposable Rust server.
+
+func run() -> void:
+	var game: Node3D = load("res://game.tscn").instantiate()
+	root.add_child(game)
+	current_scene = game
+	await create_timer(1.0).timeout
+	var client: Node = game.player.network
+	if client == null:
+		return fail("Launch with --online or --server=ws://127.0.0.1:8088")
+	if not await register(client):
+		return fail("Registration failed")
+	for i in 300:
+		if client.self_id and game.links_ready:
+			break
+		await physics_frame
+	if not client.self_id:
+		return fail("No initial snapshot")
+	var other: CharacterBody3D = load("res://player.tscn").instantiate()
+	other.preview_only = true
+	game.add_child(other)
+	var observer := preload("res://scripts/movement_client.gd").new()
+	game.add_child(observer)
+	observer.start(other, server_url(), root.get_node("RegionState").current_id())
+	if not await register(observer):
+		return fail("Secondary account failed")
+	for i in 300:
+		if observer.peers.has(client.self_id) and client.peers.has(observer.self_id):
+			break
+		await physics_frame
+	if not observer.peers.has(client.self_id) or not client.peers.has(observer.self_id):
+		return fail("Players missing from region")
+	var battle: Node = game.combat
+	client.duel_request(observer.self_id)
+	for i in 300:
+		if not observer.combat_frames.is_empty() and observer.combat_frames.back().invited:
+			break
+		await physics_frame
+	observer.duel_request(client.self_id,1)
+	var casts := []
+	var swings := []
+	game.player._ap.animation_started.connect(func(clip):
+		if clip == game.player._attack_clip: swings.append(client.clock))
+	battle.frame_applied.connect(func(frame):
+		for ev in frame.events:
+			if ev[0]=="cast" and ev[1]==client.self_id:
+				casts.append(frame.tick))
+	var blocked := 0
+	await create_timer(3.2).timeout
+	for i in 900:
+		await physics_frame
+		if casts.size() >= 3: break
+		if i % 2 == 0:
+			var cooling: bool = battle.skills.basic_remaining > 0 and battle.skills.global_cd <= 0
+			var previous := swings.size()
+			client.combat_intent(0,-observer.self_id)
+			if cooling:
+				blocked += 1
+				if swings.size() != previous or battle.skills.pressed_slot == 0:
+					return fail("Preview at tick %s with %s seconds left" % [client.clock,battle.skills.basic_remaining])
+	await create_timer(.2).timeout
+	if casts.size() != 3 or swings.size() != casts.size() or blocked < 10:
+		return fail("Casts %s swings %s cooldown presses %d" % [casts,swings,blocked])
+	print("PASS basic attack spam ",casts.size()," swings, ",blocked," cooldown presses")
+	client.socket.close()
+	observer.socket.close()
+	unload_current_scene()
+	await create_timer(.4).timeout
+	root.get_node("GameAudio").shutdown(0)

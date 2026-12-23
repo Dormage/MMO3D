@@ -16,6 +16,9 @@ var _input_time := 0.0
 var _windup_key := ""
 var _windup_victim := 0
 var _cast_lead := 0.0
+var _basic_start := -1
+var _basic_ready := 0
+static var _effects: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/combat/effects.json"))
 
 func _ready() -> void:
 	super()
@@ -84,11 +87,13 @@ func _anticipate(seq: int, slot: int, victim: int) -> void:
 	var key: String = skills.actions[slot]
 	if not skills.definitions.has(key) or health <= 0 or player.defeated or player.bone_bound:
 		return
-	_input_seq = seq
-	_input_time = 0
-	skills.pressed_slot = slot
 	if skills.global_cd > 0 or skills.cooldowns.has(key) or not skills.casting.is_empty() or hud.stuns.has(player):
 		return
+	var waiting: bool = slot == 0 and skills.basic_remaining > 0
+	if not waiting:
+		_input_seq = seq
+		_input_time = 0
+		skills.pressed_slot = slot
 	var row: Dictionary = skills.definitions[key]
 	if row.trigger_range > 0:
 		var enemy := _victim(player.network, victim)
@@ -103,7 +108,8 @@ func _anticipate(seq: int, slot: int, victim: int) -> void:
 		if distance > limit:
 			player.network.approach(enemy.global_position,limit)
 			return
-		if not _clear_sight(player.global_position,enemy.global_position):
+		# A target switch can still start a chase between swings.
+		if waiting or not _clear_sight(player.global_position,enemy.global_position):
 			return
 		player.face_point(enemy.global_position)
 	var seconds := (float(row.cast_time_ms) + float(row.execution_time_ms)) * .001
@@ -117,6 +123,25 @@ func _anticipate(seq: int, slot: int, victim: int) -> void:
 		_windup_key = key
 		_windup_victim = victim
 		player._ap.speed_scale = 0.0
+
+# Basic attacks have a separate cadence from the GCD and item cooldowns.
+# Snapshot the speed once at cast start, including temporary speed stacks.
+func _track_basic(me: Dictionary) -> void:
+	if me.hp <= 0:
+		_basic_ready = 0
+		return
+	var cast: Dictionary = me.get("cast",{})
+	if cast.get("slot",-1) != 0 or cast.start == _basic_start:
+		return
+	_basic_start = cast.start
+	var speed := 100 + int(skills.stats.get("combat_speed_percent",0))
+	for key in me.effects:
+		var values: Dictionary = _effects.get(key,{}).get("values",{})
+		speed += int(values.get("combat_speed:flat",0)) * int(me.effects[key].count)
+	# Rust adjusted_ticks(1500, speed), in 10 ms ticks.
+	var ticks := floori(15000.0 / maxi(10,speed))
+	_basic_ready = _basic_start + ticks
+	skills.basic_interval = ticks * .01
 
 func _tick_input(delta: float) -> void:
 	if _input_seq < 0:
@@ -139,6 +164,8 @@ func _physics_process(delta: float) -> void:
 		var next: Dictionary = net.combat_frames.pop_front()
 		if not last_frame.is_empty() and resume_generation == net.resumed:
 			_compare_effects(last_frame,next,net.self_id)
+		if last_frame.get("duel",false) and not next.duel and next.gcd == 0:
+			_basic_ready = 0
 		last_frame = next
 		_apply_frame(net,last_frame)
 		if _input_seq >= 0 and ((int(next.selection_ack) - _input_seq) & 65535) < 32768:
@@ -178,6 +205,7 @@ func _physics_process(delta: float) -> void:
 		if visual and visual.has_meta("stun_rest"):
 			var fade := clampf((hud.stuns[body]-now)/18.0,0,1)
 			visual.rotation.z = float(visual.get_meta("stun_rest")) + sin(now*.085)*.065*fade
+	skills.basic_remaining = maxf(0,(_basic_ready-now)*.01)
 	skills.global_cd = maxf(0,(last_frame.gcd-now)*.01)
 	skills.cooldowns.clear()
 	for key in last_frame.cooldowns:
@@ -276,6 +304,7 @@ func _apply_frame(net: Node, frame: Dictionary) -> void:
 	var me: Dictionary = frame.heroes.get(str(net.self_id),{})
 	if me.is_empty():
 		return
+	_track_basic(me)
 	hud.show()
 	hud.engagement = frame.get("engagement",0)
 	hud.foes = frame.get("foes",[])
@@ -494,9 +523,13 @@ func _event(net: Node, ev: Array) -> void:
 				# Continue the same swing, blending from its current pose to
 				# contact at the confirmed impact tick. Never restart it.
 				var matches: bool = _windup_key == key and _windup_victim == ev[2] and player._attacking
-				if matches and ((int(last_frame.selection_ack) - _input_seq) & 65535) < 32768:
+				# Auto-repeat can start on the server before the next button
+				# press arrives. Reuse its identical preview even in that race.
+				var acknowledged := ((int(last_frame.selection_ack) - _input_seq) & 65535) < 32768
+				if matches and (acknowledged or skills.pressed_slot == 0):
 					_cast_lead = player.attack_progress()
 					_windup_key = ""
+					_clear_input()
 					GameAudio.attack(player)
 					# Advance only the remaining arc. Running the full clip rate
 					# would repeatedly seek backwards during the confirmed cast.

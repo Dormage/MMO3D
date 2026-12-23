@@ -3,7 +3,37 @@ extends SceneTree
 const Motion := preload("res://scripts/local_motion.gd")
 const STEP := 1.0 / 60.0
 
+# The first sample with the new sequence can contain part of the old
+# stride, even though the route has already been accepted.
+func _check_handoff(fps: int, redirect: bool) -> void:
+	var motion := Motion.new()
+	var dt := 1.0 / fps
+	var stride := Motion.SPEED * dt
+	var sample := Vector3.ZERO
+	var goal := Vector3.RIGHT * 5
+	var pos := motion.render(sample,sample,1,redirect,false,dt,false)
+	motion.confirmed = sample
+	motion.begin(2,PackedVector3Array([pos,goal]))
+	for i in roundi(.1 * fps):
+		if redirect:
+			sample.x -= stride
+		pos = motion.render(pos,sample,1,redirect,false,dt,false)
+	# Exercise a plan arriving in the same frame as the acknowledgement.
+	motion.plan(2,PackedVector3Array([sample,goal]))
+	for i in fps * 2:
+		var before := pos
+		sample.x = minf(goal.x, sample.x + (stride if i else (-.4 if redirect else .25) * stride))
+		motion.confirmed = sample
+		pos = motion.render(pos,sample,2,sample.x < goal.x,false,dt,false)
+		if before.x < goal.x - stride:
+			assert(pos.x - before.x >= .85 * stride)
+		assert(pos.x >= before.x and pos.x <= goal.x)
+	assert(pos == goal)
+
 func _initialize() -> void:
+	for fps in [30,60,120]:
+		_check_handoff(fps,false)
+		_check_handoff(fps,true)
 	var motion := Motion.new()
 	var origin := Vector3.ZERO
 	motion.confirmed = origin
