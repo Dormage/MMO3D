@@ -134,40 +134,49 @@ pub(super) fn zone(sim: &Sim, session: &Session) -> Result<()> {
 }
 
 /// Send a fresh inventory snapshot, update the cache, and refresh ground drops.
-pub(crate) fn send_inventory(sim: &Sim, session: &mut Session, message: &str) {
-    if session.expires == 0 {
-        inventory_common::send_snapshot(
-            sim,
-            session.character_id,
-            ClientReply {
-                conn: session.conn,
-                sequence: session.ack,
-            },
-            message,
-        );
+pub(crate) fn send_inventory(
+    sim: &Sim,
+    conn: ConnId,
+    sequence: u16,
+    character_id: i64,
+    expires: u64,
+    message: &str,
+    nearby: &mut Vec<i64>,
+) -> i64 {
+    if expires == 0 {
+        inventory_common::send_snapshot(sim, character_id, ClientReply { conn, sequence }, message);
     }
-    session.bag_rev = sim
+    let revision = sim
         .inventories
-        .get(&session.character_id)
+        .get(&character_id)
         .map(|inventory| inventory.revision())
         .unwrap_or(-1);
-    ground(sim, session, true);
+    ground(sim, conn, sequence, character_id, expires, true, nearby);
+    revision
 }
 
 /// Send the nearby ground-drop ids when they changed, or when forced.
-pub(crate) fn ground(sim: &Sim, session: &mut Session, force: bool) {
-    let Some(inventory) = sim.inventories.get(&session.character_id) else {
+pub(crate) fn ground(
+    sim: &Sim,
+    conn: ConnId,
+    sequence: u16,
+    character_id: i64,
+    expires: u64,
+    force: bool,
+    nearby: &mut Vec<i64>,
+) {
+    let Some(inventory) = sim.inventories.get(&character_id) else {
         return;
     };
-    let ids = inventory_service::nearby(sim, session.character_id, &inventory.bag.drops);
-    if !force && ids == session.nearby {
+    let ids = inventory_service::nearby(sim, character_id, &inventory.bag.drops);
+    if !force && ids == *nearby {
         return;
     }
-    session.nearby = ids.clone();
-    if session.expires != 0 {
+    *nearby = ids.clone();
+    if expires != 0 {
         return;
     }
-    sim.send(session.conn, session.ack, &GroundUpdate(ids));
+    sim.send(conn, sequence, &GroundUpdate(ids));
 }
 
 /// Broadcast one hero's worn gear and look, matching Java `appearance`.

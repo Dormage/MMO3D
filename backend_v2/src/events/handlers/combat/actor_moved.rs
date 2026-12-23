@@ -12,5 +12,6 @@ pub(super) fn handle(sim: &mut Sim, actor: i64) -> Result<Vec<Event>> {
         combatant.point = Some(snapshot.position);
         combatant.region = Some(snapshot.region);
     }
+    sim.combat.sync_monster_cell(actor);
     Ok(Vec::new())
 }

@@ -3097,6 +3097,67 @@ fn region_snapshots_are_shared_between_sessions() {
 }
 
 #[test]
+fn initial_frames_update_sessions_in_place_and_announce_peers() {
+    let mut sim = sim();
+    for (conn, id, name) in [(1, 1, "Left"), (2, 2, "Right")] {
+        add_active_hero(&mut sim, id, "town");
+        sim.inventories
+            .insert(id, Inventory::new(id, Bag::default()));
+        let mut actor = Combatant::new_hero(id, name.to_string(), Some(Point::new(0, 0, 0)));
+        actor.region = Some("town".to_string());
+        sim.combat.insert_actor(actor);
+        let mut session = Session::new(
+            ConnId(conn),
+            1,
+            "user".to_string(),
+            id,
+            name.to_string(),
+            "town".to_string(),
+            0,
+        );
+        session.initial = true;
+        sim.sessions.insert(ConnId(conn), session);
+    }
+    let (out_a, mut packets_a) = tokio::sync::mpsc::unbounded_channel();
+    let (out_b, mut packets_b) = tokio::sync::mpsc::unbounded_channel();
+    sim.registry.register(ConnId(1), out_a);
+    sim.registry.register(ConnId(2), out_b);
+    crate::events::handlers::tick::handle(
+        &mut sim,
+        TickEvent::CombatFrames {
+            tick: 5,
+            moving: Vec::new(),
+        },
+    )
+    .unwrap();
+    assert_eq!(
+        sim.sessions.keys().copied().collect::<Vec<_>>(),
+        vec![ConnId(1), ConnId(2)]
+    );
+    for (conn, id) in [(1, 1), (2, 2)] {
+        let session = &sim.sessions[&ConnId(conn)];
+        assert!(!session.initial);
+        assert_eq!(session.bag_rev, sim.inventories[&id].revision());
+    }
+    let collect = |packets: &mut tokio::sync::mpsc::UnboundedReceiver<
+        crate::protocol::net::registry::Outbound,
+    >| {
+        let mut result = Vec::new();
+        while let Ok(out) = packets.try_recv() {
+            if let crate::protocol::net::registry::Outbound::Message { .. } = &out {
+                result.push(out.into_packet());
+            }
+        }
+        result
+    };
+    for packets in [collect(&mut packets_a), collect(&mut packets_b)] {
+        let kinds: Vec<_> = packets.iter().map(|packet| packet.message_type).collect();
+        assert!(kinds.contains(&crate::protocol::MessageType::EquipmentUpdate));
+        assert!(kinds.contains(&crate::protocol::MessageType::InventoryUpdate));
+    }
+}
+
+#[test]
 fn combat_replies_flush_on_the_next_five_tick_frame() {
     let mut sim = duel_pair();
     let (out, mut packets) = tokio::sync::mpsc::unbounded_channel();
@@ -4435,6 +4496,7 @@ fn monster_obstruction_checks_the_next_step_in_the_same_region() {
     }
     let current = Point::new(0, 0, 0);
     let other = Point::new(3000, 0, 0);
+    sim.combat.ensure_monster_cells();
     assert!(super::monster_move_due::blocked_in(
         &sim.combat,
         50,
@@ -4448,6 +4510,7 @@ fn monster_obstruction_checks_the_next_step_in_the_same_region() {
         Point::new(2000, 0, 0)
     ));
     sim.combat.actor_mut(60).unwrap().region = Some("wetlands".to_string());
+    sim.combat.sync_monster_cell(60);
     assert!(!super::monster_move_due::blocked_in(
         &sim.combat,
         50,
