@@ -6,28 +6,26 @@
 
 use anyhow::Result;
 
-use crate::events::event::Phase;
-use crate::events::{CombatEvent, Event};
+use crate::events::Event;
 use crate::game::combat::core::actions;
 use crate::game::combat::monsters::{self, MonsterCtx, MonsterStep};
 use crate::game::combat::state::action::ActionSource;
 use crate::sim::state::Sim;
 
-fn retry(sim: &Sim, actor: i64, target: Option<i64>, delay: u64) -> Vec<Event> {
-    vec![think_due(sim, actor, target, delay)]
-}
-
-fn think_due(sim: &Sim, actor: i64, target: Option<i64>, delay: u64) -> Event {
-    crate::events::scheduled_turn(
+fn retry(sim: &mut Sim, actor: i64, target: Option<i64>, delay: u64) -> Vec<Event> {
+    vec![crate::events::schedule_monster_think(
         sim,
         actor,
         sim.tick + delay,
-        Phase::Simulation,
-        Event::Combat(CombatEvent::MonsterThinkDue { actor, target }),
-    )
+        target,
+    )]
 }
 
 pub(super) fn handle(sim: &mut Sim, actor: i64, _target_hint: Option<i64>) -> Result<Vec<Event>> {
+    // A newer wakeup moved the timer. This older event must not start a second chain.
+    if crate::events::monster_think_due(sim, actor).is_some_and(|due| sim.tick < due) {
+        return Ok(Vec::new());
+    }
     let Some(actor_ref) = sim.combat.actor(actor) else {
         return Ok(Vec::new());
     };
@@ -35,16 +33,12 @@ pub(super) fn handle(sim: &mut Sim, actor: i64, _target_hint: Option<i64>) -> Re
         return Ok(Vec::new());
     }
     if !super::common::battle_active(sim, actor_ref) {
-        return Ok(vec![crate::events::scheduled_turn(
+        return Ok(retry(
             sim,
             actor,
-            super::common::next_battle_step(sim),
-            Phase::Simulation,
-            Event::Combat(CombatEvent::MonsterThinkDue {
-                actor,
-                target: _target_hint,
-            }),
-        )]);
+            _target_hint,
+            super::common::next_battle_step(sim) - sim.tick,
+        ));
     }
     if !sim.tick.is_multiple_of(5) {
         // Java runs monster turns only on Battle.step's five-tick cadence.

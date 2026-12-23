@@ -45,15 +45,11 @@ pub(super) fn handle(sim: &mut Sim, apply: EffectApply) -> Result<Vec<Event>> {
             .is_some_and(|definition| definition.tags.iter().any(|tag| tag == "stun"))
     {
         let target_hint = sim.combat.actor(target).and_then(|actor| actor.target);
-        events.push(crate::events::scheduled_turn(
+        events.push(crate::events::schedule_monster_think(
             sim,
             target,
             (sim.tick / 5 + 1) * 5,
-            Phase::Simulation,
-            Event::Combat(CombatEvent::MonsterThinkDue {
-                actor: target,
-                target: target_hint,
-            }),
+            target_hint,
         ));
     }
     if let Some(definition) = catalog.effect(&effect_id)

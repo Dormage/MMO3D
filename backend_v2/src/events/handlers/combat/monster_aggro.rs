@@ -2,8 +2,7 @@
 
 use anyhow::Result;
 
-use crate::events::event::Phase;
-use crate::events::{CombatEvent, Event};
+use crate::events::Event;
 use crate::sim::state::Sim;
 
 /// Population `retaliate`. It only changes an untargeted slot; a monster
@@ -24,16 +23,7 @@ pub(super) fn retaliate(sim: &mut Sim, actor: i64, source: i64) -> Vec<Event> {
     }
     vec![
         super::monster_decide_due::wake(sim, actor, 1),
-        crate::events::scheduled_turn(
-            sim,
-            actor,
-            sim.tick + 1,
-            Phase::Simulation,
-            Event::Combat(CombatEvent::MonsterThinkDue {
-                actor,
-                target: Some(source),
-            }),
-        ),
+        crate::events::schedule_monster_think(sim, actor, sim.tick + 1, Some(source)),
     ]
 }
 

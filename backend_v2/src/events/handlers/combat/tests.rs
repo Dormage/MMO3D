@@ -2098,6 +2098,37 @@ fn monster_actions_start_only_on_the_five_tick_turn() {
 }
 
 #[test]
+fn old_monster_think_events_do_not_add_chains() {
+    let mut sim = sim();
+    spawn_monster(&mut sim, 2, "bee", Point::new(0, 0, 0));
+    sim.combat.actor_mut(2).unwrap().target = None;
+    let _ = crate::events::schedule_monster_think(&mut sim, 2, 5, None);
+    let mut engine = Engine::new(Arc::new(Metrics::disabled()));
+    engine.enqueue_at(
+        5,
+        Event::Combat(CombatEvent::MonsterThinkDue {
+            actor: 2,
+            target: None,
+        }),
+    );
+    engine.enqueue_at(
+        10,
+        Event::Combat(CombatEvent::MonsterThinkDue {
+            actor: 2,
+            target: None,
+        }),
+    );
+
+    sim.tick = 5;
+    engine.drain(5, &mut |event| dispatch(&mut sim, event));
+    sim.tick = 10;
+    engine.drain(10, &mut |event| dispatch(&mut sim, event));
+
+    assert_eq!(crate::events::monster_think_due(&sim, 2), Some(15));
+    assert_eq!(engine.pending(), 1);
+}
+
+#[test]
 fn monster_hold_lasts_six_ticks_after_a_pending_impact() {
     let mut sim = sim();
     sim.combat

@@ -357,35 +357,35 @@ pub fn schedule_auto_attack(sim: &Sim, actor: i64, earliest: u64) -> Option<Even
 
 /// Schedule the next monster decision. The target is read from the actor at
 /// scheduling time; the handler rechecks it.
-pub fn schedule_monster_think(sim: &Sim, actor: i64, earliest: u64) -> Option<Event> {
-    let actor_ref = sim.combat.actor(actor)?;
-    if actor_ref.dead || actor_ref.hp <= 0 || !actor_ref.is_monster() {
-        return None;
-    }
-    Some(crate::events::scheduled_turn(
-        sim,
-        actor,
-        earliest,
-        Phase::Simulation,
-        Event::Combat(CombatEvent::MonsterThinkDue {
-            actor,
-            target: actor_ref.target,
-        }),
+pub fn schedule_monster_think(sim: &mut Sim, actor: i64, earliest: u64) -> Option<Event> {
+    let target = {
+        let actor_ref = sim.combat.actor(actor)?;
+        if actor_ref.dead || actor_ref.hp <= 0 || !actor_ref.is_monster() {
+            return None;
+        }
+        actor_ref.target
+    };
+    Some(crate::events::schedule_monster_think(
+        sim, actor, earliest, target,
     ))
 }
 
 /// Schedule the first maintenance pass and decision for a newly spawned
 /// monster. The spawn handler returns these events after the actor is stored.
-pub fn schedule_monster_spawn(sim: &Sim, actor: i64) -> Vec<Event> {
-    let Some(actor_ref) = sim.combat.actor(actor) else {
+pub fn schedule_monster_spawn(sim: &mut Sim, actor: i64) -> Vec<Event> {
+    let Some((raid, target)) = sim.combat.actor(actor).and_then(|actor_ref| {
+        if actor_ref.dead || actor_ref.hp <= 0 || !actor_ref.is_monster() {
+            return None;
+        }
+        Some((
+            actor_ref
+                .species()
+                .is_some_and(crate::game::combat::raid::DragonRaid::handles),
+            actor_ref.target,
+        ))
+    }) else {
         return Vec::new();
     };
-    if actor_ref.dead || actor_ref.hp <= 0 || !actor_ref.is_monster() {
-        return Vec::new();
-    }
-    let raid = actor_ref
-        .species()
-        .is_some_and(crate::game::combat::raid::DragonRaid::handles);
     let mut events = Vec::new();
     if !raid {
         events.push(crate::events::scheduled_turn(
@@ -403,15 +403,8 @@ pub fn schedule_monster_spawn(sim: &Sim, actor: i64) -> Vec<Event> {
             Event::Combat(CombatEvent::MonsterRegenDue { actor }),
         ));
     }
-    events.push(crate::events::scheduled_turn(
-        sim,
-        actor,
-        sim.tick,
-        Phase::Simulation,
-        Event::Combat(CombatEvent::MonsterThinkDue {
-            actor,
-            target: actor_ref.target,
-        }),
+    events.push(crate::events::schedule_monster_think(
+        sim, actor, sim.tick, target,
     ));
     events
 }
