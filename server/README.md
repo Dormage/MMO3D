@@ -62,7 +62,7 @@ The server checks the authenticated character, revision, item instance, compatib
 
 The bank, blacksmith, Black Market, crafting, refining and Hunter turn-in use the same transaction boundary. Monster rewards use private, persistent ground drops with a 90-second expiry. The server reads `../data/equipment.json`, `../data/crafting.json` and `inventory.json` at startup. Run `python3 tools/export_inventory.py` from the project root after changing starter items, materials or offers.
 
-The existing binary WebSocket envelope carries UTF-8 JSON inventory commands (0x020F), with an empty body for resync. Only the owner receives full inventory (0x8201) and nearby drop IDs (0x8214). Equipment updates (0x8203) share worn slots with regional peers. To verify the Java/Godot boundary, run `./server/test.sh` then `godot --headless --path . --script tests/test_inventory_protocol.gd -- --nopop` from the project root.
+Inventory requests (0x020F) use a fixed binary layout, with an empty body for resync. Only the owner receives full inventory (0x8201) and nearby drop IDs (0x8214). Equipment updates (0x8203) share worn slots with regional peers. Run `godot --headless --path . --script tests/test_inventory_protocol.gd` from the project root to check the client bag state and request mapping.
 
 ### Quests
 
@@ -123,7 +123,7 @@ Press **J** near another character to challenge the nearest player. **F6** accep
 
 The simulation uses 10 ms ticks and evaluates combat every five ticks. ATTACK_TARGET_REQUEST (0x0401) carries a signed i32 monster ID, zero to disengage or a negative character ID for a hostile player. USE_GEAR_SKILL_REQUEST (0x0405) carries a u8 slot and two signed i16 facing components for directional movement. Targeted skills append the signed i32 ID selected at key-down. The server rejects zero or a mismatch with its current selection. Untargeted skills and older clients use the original five-byte payload. DUEL_REQUEST (0x0407) carries an i32 opponent ID. DUEL_RESPONSE (0x0408) adds a u8 acceptance flag. Only the server selects the ability from the authenticated inventory, checks range and navigation, resolves hits, advances effects, awards drops and starts respawns.
 
-COMBAT_UPDATE (0x8401) carries UTF-8 JSON with regional HP, targets, casts, timed effects and presentation events plus personal cooldown and invitation state. Large updates use ordered COMBAT_FRAGMENT (0x840F) prefixes. The client uses its movement clock for playback. HP and remaining restart-safe cooldown and revival deadlines are saved with movement in SQLite. Current targets, casts and temporary effects do not persist across logout.
+COMBAT_UPDATE (0x8401) carries regional HP, targets, casts, timed effects, presentation events, personal cooldown state and invitation state in a fixed binary layout. Large updates use ordered COMBAT_FRAGMENT (0x840F) prefixes. The client uses its movement clock for playback. HP and remaining restart-safe cooldown and revival deadlines are saved with movement in SQLite. Current targets, casts and temporary effects do not persist across logout.
 
 ### Ossivar, the Hollow King
 

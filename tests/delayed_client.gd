@@ -46,7 +46,9 @@ func _physics_process(delta: float) -> void:
 	while not incoming.is_empty() and incoming.front()[0]<=now:
 		var packet: PackedByteArray = incoming.pop_front()[1]
 		if packet[4]==0x82 and packet[5]==1:
-			bags.append(JSON.parse_string(packet.slice(8).get_string_from_utf8()).state)
+			var reply = Wire.inventory(packet.slice(8))
+			if reply is Dictionary:
+				bags.append(reply.state)
 		if not super._receive(packet):
 			_fail("Delayed receive failed")
 			return

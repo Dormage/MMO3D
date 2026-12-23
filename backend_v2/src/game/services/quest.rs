@@ -478,7 +478,7 @@ pub(crate) fn view(sim: &mut Sim, id: i64) -> Option<QuestUpdate> {
     }
     Some(QuestUpdate {
         revision: catalog.revision(),
-        definitions: catalog.raw_quests(),
+        definitions: catalog.definitions().into_iter().collect(),
         available,
         states,
         message: std::mem::take(&mut log.message),
@@ -657,7 +657,6 @@ mod tests {
     use crate::sim::status::LiveStatus;
     use crate::storage::Store;
     use crate::storage::market::BlackMarket;
-    use serde_json::Value;
 
     fn sim() -> Sim {
         let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("..");
@@ -752,8 +751,8 @@ mod tests {
         sim
     }
 
-    fn view_value(sim: &mut Sim) -> Value {
-        serde_json::to_value(super::view(sim, 1).unwrap()).unwrap()
+    fn view_of(sim: &mut Sim) -> QuestUpdate {
+        super::view(sim, 1).unwrap()
     }
 
     #[test]
@@ -764,14 +763,14 @@ mod tests {
         assert_eq!(log.states["joining_the_world"].counts["arrival"], 1);
         assert_eq!(stamp(&sim, 1).as_deref(), Some("2:0"));
 
-        let before = view_value(&mut sim);
-        assert_eq!(before["states"]["joining_the_world"]["ready"], true);
+        let before = view_of(&mut sim);
+        assert!(before.states["joining_the_world"].ready);
         assert_eq!(
-            before["states"]["joining_the_world"]["objectives"]["arrival"]["progress"],
+            before.states["joining_the_world"].objectives["arrival"].progress,
             1
         );
         // Every other quest requires the welcome quest to be completed.
-        assert_eq!(before["available"], serde_json::json!([]));
+        assert!(before.available.is_empty());
 
         complete(&mut sim, 1, "joining_the_world", 105).unwrap();
         assert_eq!(sim.inventories[&1].bag.gold, 10);
@@ -779,12 +778,16 @@ mod tests {
             sim.quests[&1].states["joining_the_world"].state,
             "completed"
         );
-        let after = view_value(&mut sim);
-        assert_eq!(after["states"]["joining_the_world"]["state"], "completed");
-        assert_eq!(after["states"]["joining_the_world"]["ready"], true);
-        assert_eq!(after["message"], "");
-        let available = after["available"].as_array().unwrap();
-        assert!(available.iter().any(|value| value == "first_savings"));
+        let after = view_of(&mut sim);
+        assert_eq!(after.states["joining_the_world"].state, "completed");
+        assert!(after.states["joining_the_world"].ready);
+        assert_eq!(after.message, "");
+        assert!(
+            after
+                .available
+                .iter()
+                .any(|value| value.as_str() == "first_savings")
+        );
         assert_eq!(stamp(&sim, 1).as_deref(), Some("2:1"));
     }
 
@@ -794,21 +797,18 @@ mod tests {
         complete(&mut sim, 1, "joining_the_world", 105).unwrap();
         assert_eq!(accept(&mut sim, 1, "first_savings", 105), Ok(()));
         assert_eq!(sim.quests[&1].states["first_savings"].state, "active");
-        let before = view_value(&mut sim);
-        assert_eq!(before["states"]["first_savings"]["ready"], false);
+        let before = view_of(&mut sim);
+        assert!(!before.states["first_savings"].ready);
         assert_eq!(
-            before["states"]["first_savings"]["objectives"]["ask103"]["progress"],
+            before.states["first_savings"].objectives["ask103"].progress,
             0
         );
 
         progress(&mut sim, 1, Cause::Talk, "103", None, 1);
         assert_eq!(sim.quests[&1].states["first_savings"].counts["ask103"], 1);
-        let ready = view_value(&mut sim);
-        assert_eq!(ready["states"]["first_savings"]["ready"], true);
-        assert_eq!(
-            ready["states"]["first_savings"]["objectives"]["ask103"]["complete"],
-            true
-        );
+        let ready = view_of(&mut sim);
+        assert!(ready.states["first_savings"].ready);
+        assert!(ready.states["first_savings"].objectives["ask103"].complete);
 
         complete(&mut sim, 1, "first_savings", 103).unwrap();
         assert_eq!(sim.inventories[&1].bag.gold, 15);
@@ -833,13 +833,13 @@ mod tests {
             1,
             Some("Quest menu changed. Reopen it and try again."),
         );
-        let first = view_value(&mut sim);
+        let first = view_of(&mut sim);
         assert_eq!(
-            first["message"],
+            first.message,
             "Quest menu changed. Reopen it and try again."
         );
-        let second = view_value(&mut sim);
-        assert_eq!(second["message"], "");
+        let second = view_of(&mut sim);
+        assert_eq!(second.message, "");
     }
 
     #[test]
@@ -848,16 +848,13 @@ mod tests {
         complete(&mut sim, 1, "joining_the_world", 105).unwrap();
         accept(&mut sim, 1, "crag_pass", 1008).unwrap();
         progress(&mut sim, 1, Cause::Kill, "bear", None, 2);
-        let partial = view_value(&mut sim);
-        assert_eq!(
-            partial["states"]["crag_pass"]["objectives"]["bears"]["progress"],
-            2
-        );
-        assert_eq!(partial["states"]["crag_pass"]["ready"], false);
+        let partial = view_of(&mut sim);
+        assert_eq!(partial.states["crag_pass"].objectives["bears"].progress, 2);
+        assert!(!partial.states["crag_pass"].ready);
         progress(&mut sim, 1, Cause::Kill, "bear", None, 5);
         assert_eq!(sim.quests[&1].states["crag_pass"].counts["bears"], 3);
-        let ready = view_value(&mut sim);
-        assert_eq!(ready["states"]["crag_pass"]["ready"], true);
+        let ready = view_of(&mut sim);
+        assert!(ready.states["crag_pass"].ready);
     }
 
     #[test]

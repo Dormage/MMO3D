@@ -13,6 +13,7 @@ mod packet;
 
 pub mod messages;
 pub mod net;
+pub mod requests;
 
 pub use error::ProtocolError;
 #[cfg(test)]

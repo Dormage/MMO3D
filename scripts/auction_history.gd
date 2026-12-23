@@ -48,7 +48,7 @@ func select(remote: RefCounted,item: Dictionary) -> void:
 	# Coalesce quick switches without competing with inventory operations.
 	await get_tree().create_timer(.16).timeout
 	if ticket != generation or not is_visible_in_tree(): return
-	if port and is_instance_valid(port.connection) and port.connection.send_json(0x0210,{"key":item.key,"tier":item.tier,"days":days}):
+	if port and is_instance_valid(port.connection) and port.connection.request_history(item.key,item.tier,days):
 		await get_tree().create_timer(5).timeout
 	if ticket == generation and data.is_empty():
 		message = "History unavailable. Select a period to retry."
@@ -64,7 +64,7 @@ func _trade(key: String,tier: int) -> void:
 	refresh_ticket = -1
 	if not is_visible_in_tree(): return
 	if port and is_instance_valid(port.connection):
-		port.connection.send_json(0x0210,{"key":key,"tier":tier,"days":days})
+		port.connection.request_history(key,tier,days)
 
 func _receive(reply: Dictionary) -> void:
 	if not is_visible_in_tree() or reply.key != product.key or reply.tier != product.tier or reply.days != days: return

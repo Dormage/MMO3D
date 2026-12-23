@@ -4,8 +4,7 @@
 //! regional battle. The new loop produces the same tuples from combat events
 //! and the frame builder drains them once per tick.
 
-use serde_json::{Value, json};
-
+use crate::game::models::combat::CombatEvent;
 use crate::sim::state::Sim;
 
 /// Queue one presentation tuple. `to` is written with the wire convention:
@@ -46,7 +45,13 @@ pub fn push_region(
     } else {
         to
     };
-    let event = json!([kind, from, to, key, amount]);
+    let event = CombatEvent {
+        kind: kind.to_string(),
+        from,
+        to,
+        key: key.to_string(),
+        amount,
+    };
     sim.frame_events
         .entry(region.to_string())
         .or_default()
@@ -73,6 +78,6 @@ fn actor_region(sim: &Sim, id: i64) -> Option<String> {
 }
 
 /// Remove and return the queued events for one region.
-pub fn take(sim: &mut Sim, region: &str) -> Vec<Value> {
+pub fn take(sim: &mut Sim, region: &str) -> Vec<CombatEvent> {
     sim.frame_events.remove(region).unwrap_or_default()
 }

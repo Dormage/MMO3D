@@ -8,12 +8,13 @@ use std::sync::Arc;
 
 use indexmap::IndexMap;
 use serde::{Deserialize, Serialize};
-use serde_json::{Value, json};
+use serde_json::Value;
 
 use crate::content::items::ItemCatalog;
 use crate::content::monsters::MonsterCatalog;
 use crate::game::models::inventory::{Bag, BagItem, Inventory};
 use crate::game::models::nav::Point;
+use crate::game::services::gathering::GatheringState;
 
 pub const STEP_TICKS: i64 = 5;
 pub const SLOTS: [&str; 7] = [
@@ -979,14 +980,32 @@ impl From<&Cast> for CastView {
     }
 }
 
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct CombatEvent {
+    pub kind: String,
+    pub from: i64,
+    pub to: i64,
+    pub key: String,
+    pub amount: i64,
+}
+
+impl Serialize for CombatEvent {
+    fn serialize<S>(&self, serializer: S) -> Result<S::Ok, S::Error>
+    where
+        S: serde::Serializer,
+    {
+        (&self.kind, self.from, self.to, &self.key, self.amount).serialize(serializer)
+    }
+}
+
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Frame {
     pub tick: i64,
-    pub resources: Arc<Vec<Value>>,
+    pub resources: Arc<Vec<GatheringState>>,
     pub heroes: BTreeMap<i64, Status>,
     pub monsters: BTreeMap<i64, Status>,
-    pub events: Arc<Vec<Value>>,
+    pub events: Arc<Vec<CombatEvent>>,
     pub cooldowns: BTreeMap<String, i64>,
     pub gcd: i64,
     pub message: String,
@@ -1023,10 +1042,6 @@ impl Frame {
             foes: BTreeSet::new(),
         }
     }
-}
-
-pub fn combat_event(kind: &str, from: i64, to: i64, key: &str, amount: i64) -> Value {
-    json!([kind, from, to, key, amount])
 }
 
 #[cfg(test)]

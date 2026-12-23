@@ -4,7 +4,7 @@
 
 The rewrite must keep the behavior the MMO3D client and the Java server expect, and it must organize combat the way the MMO server does.
 
-The wire protocol, SQLite schema, saved JSON, tick clock, validation messages, and frame JSON stay the same. The internal code changes.
+The message semantics, SQLite schema, saved JSON, tick clock, and validation messages stay the same. Message payloads use fixed binary layouts on both sides. The internal code changes.
 
 `battle.rs` becomes a thin state and service facade. It must not name an item, an ability, or an effect. Behavior for one item lives in that item's active ability files or its passive effect files. Behavior for one effect lives in that effect's file. Generic combat code handles timing, validation, targeting, range, damage, healing, shields, stats, effects, combat modes, and frames.
 
@@ -603,7 +603,7 @@ The client stays untouched. Frame shapes and field order stay exactly as they ar
 
 `Frame` order is tick, resources, heroes, monuments, monsters, events, cooldowns, gcd, message, opponent, invited, duel, opponentName, pvp, inspected, engagement, foes.
 
-Plugins never build JSON and never write to a session. They emit typed presentation records. The frame builder filters hidden effects, collects windup and cast state, orders the records, and writes the frozen shape. Animation ids and colors come from the combat catalog or from a named constant in the effect file. The helper that writes the current `event` entries keeps its field order and deduplication rules.
+Plugins never build packets and never write to a session. They emit typed presentation records. The frame builder filters hidden effects, collects windup and cast state, orders the records, and writes the frozen binary layout. Animation ids and colors come from the combat catalog or from a named constant in the effect file. The helper that writes the current `event` entries keeps its field order and deduplication rules.
 
 The frame builder keeps the current viewer rules. Per-source effects collapse into one view per effect id, with the highest tier, the latest end tick, the total count, and the current source value. The aggregate leaves source at zero unless a same-key single-source effect supplies it. A `disrupt`-tagged effect is shown to the target's owner as an aggregate, to the arena, and to its source. A `ward`-tagged monster effect is shown with its owner, end tick, and remaining seals. Hidden effects stay out of the frame.
 

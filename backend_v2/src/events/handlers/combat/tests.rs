@@ -478,10 +478,13 @@ fn duel_hit_presentation_keeps_the_positive_hero_target() {
     run(&mut sim, direct_damage(1, 2, 10));
 
     let events = sim.frame_events.get("town").unwrap();
-    let duel_hit = events.iter().find(|event| event[0] == "duel_hit").unwrap();
-    assert_eq!(duel_hit[1], 1);
-    assert_eq!(duel_hit[2], 2);
-    assert!(duel_hit[4].as_i64().unwrap() > 0);
+    let duel_hit = events
+        .iter()
+        .find(|event| event.kind == "duel_hit")
+        .unwrap();
+    assert_eq!(duel_hit.from, 1);
+    assert_eq!(duel_hit.to, 2);
+    assert!(duel_hit.amount > 0);
 }
 
 #[test]
@@ -1644,9 +1647,9 @@ fn clearing_a_monster_windup_drops_the_action_without_interrupt_events() {
 
     assert!(sim.combat.actor(50).unwrap().action.is_none());
     let events = sim.frame_events.get("town").cloned().unwrap_or_default();
-    assert!(events.iter().any(|event| event[0] == "broken"));
-    assert!(!events.iter().any(|event| event[0] == "interrupted"));
-    assert!(!events.iter().any(|event| event[0] == "cancel"));
+    assert!(events.iter().any(|event| event.kind == "broken"));
+    assert!(!events.iter().any(|event| event.kind == "interrupted"));
+    assert!(!events.iter().any(|event| event.kind == "cancel"));
 }
 
 #[test]
@@ -2881,10 +2884,7 @@ fn resolve_presentation_follows_the_accessory_trigger() {
     start(&mut sim, "kite_guarded_advance_t1", 1, 1, 0);
     resolve(&mut sim);
     let events = sim.frame_events.get("town").unwrap();
-    let kinds: Vec<&str> = events
-        .iter()
-        .filter_map(|event| event.get(0).and_then(|kind| kind.as_str()))
-        .collect();
+    let kinds: Vec<&str> = events.iter().map(|event| event.kind.as_str()).collect();
     let accessory = kinds.iter().position(|kind| *kind == "accessory");
     let resolve = kinds.iter().position(|kind| *kind == "resolve");
     assert!(accessory.is_some());
@@ -3040,7 +3040,13 @@ fn region_snapshots_are_shared_between_sessions() {
     let mut monster = Combatant::from_monster(spec.id, &definition, Some(spec.point));
     monster.region = Some("wetlands".to_string());
     sim.combat.insert_actor(monster);
-    let event = serde_json::json!(["swing", 1, 2, "test_ability", 0]);
+    let event = crate::game::models::combat::CombatEvent {
+        kind: "swing".to_string(),
+        from: 1,
+        to: 2,
+        key: "test_ability".to_string(),
+        amount: 0,
+    };
     sim.frame_events
         .insert("wetlands".to_string(), vec![event.clone()]);
     let (out_a, mut packets_a) = tokio::sync::mpsc::unbounded_channel();
@@ -3055,16 +3061,17 @@ fn region_snapshots_are_shared_between_sessions() {
         },
     )
     .unwrap();
-    let collect =
-        |packets: &mut tokio::sync::mpsc::UnboundedReceiver<crate::protocol::net::registry::Outbound>| {
-            let mut result = Vec::new();
-            while let Ok(out) = packets.try_recv() {
-                if let crate::protocol::net::registry::Outbound::Message { .. } = &out {
-                    result.push(out.into_packet());
-                }
+    let collect = |packets: &mut tokio::sync::mpsc::UnboundedReceiver<
+        crate::protocol::net::registry::Outbound,
+    >| {
+        let mut result = Vec::new();
+        while let Ok(out) = packets.try_recv() {
+            if let crate::protocol::net::registry::Outbound::Message { .. } = &out {
+                result.push(out.into_packet());
             }
-            result
-        };
+        }
+        result
+    };
     let first = collect(&mut packets_a);
     let second = collect(&mut packets_b);
     let first_monsters = packets_of_type(&first, crate::protocol::MessageType::MonsterSnapshot);
@@ -3084,7 +3091,7 @@ fn region_snapshots_are_shared_between_sessions() {
     assert_eq!(first_frames.len(), 1);
     assert_eq!(second_frames.len(), 1);
     for frame in [first_frames[0], second_frames[0]] {
-        let value: serde_json::Value = serde_json::from_slice(&frame.payload).unwrap();
+        let value = crate::protocol::messages::test_decode::combat_frame(&frame.payload).unwrap();
         assert_eq!(value["events"], serde_json::json!([event]));
     }
 }
@@ -3518,8 +3525,8 @@ fn black_dragon_rotates_casts_and_resolves_at_impact() {
         .get("dragon_lair")
         .and_then(|events| events.last())
         .unwrap();
-    assert_eq!(swing[0], "swing");
-    assert_eq!(swing[3], "nullfire");
+    assert_eq!(swing.kind, "swing");
+    assert_eq!(swing.key, "nullfire");
     run_many(&mut sim, events);
 
     sim.tick = 130;
@@ -3531,9 +3538,9 @@ fn black_dragon_rotates_casts_and_resolves_at_impact() {
     let impact = sim
         .frame_events
         .get("dragon_lair")
-        .and_then(|events| events.iter().find(|event| event[0] == "monster_impact"))
+        .and_then(|events| events.iter().find(|event| event.kind == "monster_impact"))
         .unwrap();
-    assert_eq!(impact[3], "nullfire");
+    assert_eq!(impact.key, "nullfire");
     run_many(&mut sim, events);
 
     sim.tick = 270;

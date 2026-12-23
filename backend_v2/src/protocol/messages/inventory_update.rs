@@ -2,12 +2,13 @@
 
 use std::collections::BTreeMap;
 
-use serde::Serialize;
-
-use crate::game::models::inventory::Bag;
+use crate::game::models::inventory::{Bag, BagItem, Drop};
+use crate::game::models::nav::Point;
+use crate::protocol::binary::Writer;
 use crate::protocol::{MessageType, ProtocolError};
 
-use super::{NetEncodable, write_json};
+use super::fields::write_item;
+use super::{NetEncodable, write_binary};
 
 #[derive(Debug, Clone, Copy)]
 pub enum InventoryUpdate<'a> {
@@ -23,88 +24,116 @@ pub enum InventoryUpdate<'a> {
     },
 }
 
-#[derive(Serialize)]
-struct SnapshotState<'a> {
-    #[serde(flatten)]
-    bag: &'a Bag,
-    #[serde(rename = "marketQuotes", skip_serializing_if = "Option::is_none")]
-    market_quotes: Option<&'a BTreeMap<String, i64>>,
-}
-
-#[derive(Serialize)]
-struct SnapshotBody<'a> {
-    state: SnapshotState<'a>,
-    message: &'a str,
-}
-
-#[derive(Serialize)]
-struct Receipt {
-    left: i32,
-    paid: i64,
-}
-
-#[derive(Serialize)]
-struct ReceiptBody<'a> {
-    state: &'a Bag,
-    message: &'a str,
-    receipt: Receipt,
-}
-
 impl NetEncodable for InventoryUpdate<'_> {
     fn message_type(&self) -> MessageType {
         MessageType::InventoryUpdate
     }
 
     fn write_payload(&self, out: &mut Vec<u8>) -> Result<(), ProtocolError> {
-        match self {
+        write_binary(out, |writer| match self {
             Self::Snapshot {
                 bag,
                 message,
                 quotes,
-            } => write_json(
-                out,
-                &SnapshotBody {
-                    state: SnapshotState {
-                        bag: *bag,
-                        market_quotes: *quotes,
-                    },
-                    message: *message,
-                },
-            ),
-            Self::Receipt { bag, left, paid } => write_json(
-                out,
-                &ReceiptBody {
-                    state: *bag,
-                    message: "",
-                    receipt: Receipt {
-                        left: *left,
-                        paid: *paid,
-                    },
-                },
-            ),
-        }
+            } => {
+                writer.write_u8(0);
+                write_bag(writer, bag)?;
+                writer.write_string(message)?;
+                match quotes {
+                    Some(quotes) => {
+                        writer.write_u8(1);
+                        writer.write_u16_list_len(quotes.len())?;
+                        for (key, value) in *quotes {
+                            writer.write_string(key)?;
+                            writer.write_i64(*value);
+                        }
+                    }
+                    None => writer.write_u8(0),
+                }
+                Ok(())
+            }
+            Self::Receipt { bag, left, paid } => {
+                writer.write_u8(1);
+                write_bag(writer, bag)?;
+                writer.write_i32(*left);
+                writer.write_i64(*paid);
+                Ok(())
+            }
+        })
     }
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use crate::protocol::NetEncodable;
-
-    #[test]
-    fn snapshot_keeps_bag_fields_and_appends_quotes() {
-        let bag = Bag::default();
-        let mut quotes = BTreeMap::new();
-        quotes.insert("wood_log".to_string(), 12);
-        let message = InventoryUpdate::Snapshot {
-            bag: &bag,
-            message: "",
-            quotes: Some(&quotes),
-        };
-        let text = String::from_utf8(message.payload().unwrap()).unwrap();
-        assert_eq!(
-            text,
-            r#"{"state":{"rev":0,"serial":0,"gold":0,"bank_gold":0,"milledAt":0,"slots":{},"vault":{},"drops":{},"marketQuotes":{"wood_log":12}},"message":""}"#
-        );
+fn write_bag(writer: &mut Writer, bag: &Bag) -> Result<(), ProtocolError> {
+    writer.write_i64(bag.rev);
+    writer.write_i64(bag.serial);
+    writer.write_i64(bag.gold);
+    writer.write_i64(bag.bank_gold);
+    writer.write_i64(bag.milled_at);
+    let mut flags = 0u8;
+    if bag.mill_yield.is_some() {
+        flags |= 1;
     }
+    if bag.metal_yield.is_some() {
+        flags |= 2;
+    }
+    if bag.essence_yield.is_some() {
+        flags |= 4;
+    }
+    writer.write_u8(flags);
+    write_yield(writer, bag.mill_yield.as_deref())?;
+    write_yield(writer, bag.metal_yield.as_deref())?;
+    write_yield(writer, bag.essence_yield.as_deref())?;
+    write_items(writer, &bag.slots)?;
+    write_items(writer, &bag.vault)?;
+    writer.write_u16_list_len(bag.drops.len())?;
+    for (id, drop) in &bag.drops {
+        writer.write_i64(*id);
+        write_drop(writer, drop)?;
+    }
+    Ok(())
+}
+
+fn write_yield(writer: &mut Writer, values: Option<&[i32]>) -> Result<(), ProtocolError> {
+    let Some(values) = values else {
+        return Ok(());
+    };
+    writer.write_u16_list_len(values.len())?;
+    for value in values {
+        writer.write_i32(*value);
+    }
+    Ok(())
+}
+
+fn write_items(
+    writer: &mut Writer,
+    items: &indexmap::IndexMap<String, BagItem>,
+) -> Result<(), ProtocolError> {
+    writer.write_u16_list_len(items.len())?;
+    for (slot, item) in items {
+        writer.write_string(slot)?;
+        write_item(writer, item)?;
+    }
+    Ok(())
+}
+
+fn write_drop(writer: &mut Writer, drop: &Drop) -> Result<(), ProtocolError> {
+    match &drop.item {
+        Some(item) => {
+            writer.write_u8(1);
+            write_item(writer, item)?;
+        }
+        None => writer.write_u8(0),
+    }
+    writer.write_string(&drop.region)?;
+    write_point(writer, &drop.point);
+    write_point(writer, &drop.anchor);
+    writer.write_i64(drop.expires);
+    writer.write_i32(drop.gold);
+    Ok(())
+}
+
+fn write_point(writer: &mut Writer, point: &Point) {
+    writer.write_i32(point.x);
+    writer.write_i32(point.height);
+    writer.write_i32(point.y);
 }

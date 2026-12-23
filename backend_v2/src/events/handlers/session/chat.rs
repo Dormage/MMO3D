@@ -29,11 +29,14 @@ pub(super) fn handle(
     {
         return Ok(Vec::new());
     }
-    if payload.len() > 1200 {
+    if payload.len() > crate::protocol::requests::MAX_CHAT_BYTES + 2 {
         notice(sim, conn, sequence, "Message too long.");
         return Ok(Vec::new());
     }
-    let line = String::from_utf8_lossy(payload);
+    let Some(line) = crate::protocol::requests::chat(payload) else {
+        notice(sim, conn, sequence, "Invalid request.");
+        return Ok(Vec::new());
+    };
     let line = line.trim();
     let (channel_text, text) = split_spaces(line);
     let mut channel = channel_text.to_lowercase();

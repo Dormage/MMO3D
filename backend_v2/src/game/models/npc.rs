@@ -459,7 +459,9 @@ mod tests {
             region: layout.region(),
             actors: layout.packet_actors(),
         };
-        let packet: Value = serde_json::from_slice(&message.payload().unwrap()).unwrap();
+        let packet =
+            crate::protocol::messages::test_decode::npc_layout(&message.payload().unwrap())
+                .unwrap();
         assert_eq!(packet["region"], "town");
         assert!(packet["actors"].as_array().unwrap().len() == layout.rows().len());
     }

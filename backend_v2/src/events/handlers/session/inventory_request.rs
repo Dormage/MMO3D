@@ -55,23 +55,11 @@ pub(super) fn handle(
         }
         return Ok(Vec::new());
     }
-    let text = String::from_utf8_lossy(payload);
-    if text.encode_utf16().count() > 2048 {
+    if payload.len() > 4096 {
         inventory_common::respond_inventory(sim, id, reply, INVALID);
         return Ok(Vec::new());
     }
-    let value: serde_json::Value = match serde_json::from_str(&text) {
-        Ok(value) => value,
-        Err(_) => {
-            inventory_common::respond_inventory(sim, id, reply, INVALID);
-            return Ok(Vec::new());
-        }
-    };
-    if !value.is_object() {
-        inventory_common::respond_inventory(sim, id, reply, INVALID);
-        return Ok(Vec::new());
-    }
-    let command = match crate::game::models::inventory::parse_command(&value) {
+    let command = match crate::protocol::requests::inventory(payload) {
         Some(command) => command,
         None => {
             inventory_common::respond_inventory(sim, id, reply, INVALID);

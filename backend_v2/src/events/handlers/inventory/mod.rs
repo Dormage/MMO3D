@@ -181,6 +181,7 @@ mod tests {
     use crate::content::items::ItemCatalog;
     use crate::content::monsters::MonsterCatalog;
     use crate::content::quests::QuestCatalog;
+    use serde_json::Value;
     use tokio::sync::mpsc::UnboundedReceiver;
 
     use crate::events::handlers::dispatch;
@@ -188,13 +189,14 @@ mod tests {
     use crate::events::{
         Engine, InventoryRequest, Metrics, MovementEvent, SessionEvent, TickEvent,
     };
-    use crate::game::models::inventory::Inventory;
+    use crate::game::models::inventory::{Command, Inventory};
     use crate::game::models::position::WorldPosition;
     use crate::game::models::session::Session;
     use crate::game::services::inventory as inventory_service;
     use crate::game::services::world::World;
     use crate::ids::ConnId;
     use crate::protocol::net::{ConnectionRegistry, Outbound};
+    use crate::protocol::requests;
     use crate::protocol::{MessageType, Packet};
     use crate::sim::state::SimServices;
     use crate::sim::status::LiveStatus;
@@ -402,6 +404,19 @@ mod tests {
         (sim, a_in, b_in)
     }
 
+    fn wire(packet: &Packet) -> Value {
+        let decode = crate::protocol::messages::test_decode::inventory_update;
+        let decode_listing = crate::protocol::messages::test_decode::auction_listings;
+        let decode_ground = crate::protocol::messages::test_decode::ground_update;
+        match packet.message_type {
+            MessageType::InventoryUpdate => decode(&packet.payload),
+            MessageType::AuctionListings => decode_listing(&packet.payload),
+            MessageType::GroundUpdate => decode_ground(&packet.payload),
+            kind => panic!("unexpected message {kind:?}"),
+        }
+        .unwrap()
+    }
+
     fn outbound(rx: &mut UnboundedReceiver<Outbound>) -> Vec<Packet> {
         let mut packets = Vec::new();
         while let Ok(outbound) = rx.try_recv() {
@@ -497,7 +512,7 @@ mod tests {
             ]
         );
         assert!(a_packets.iter().all(|packet| packet.sequence == 10));
-        let listing: serde_json::Value = serde_json::from_slice(&a_packets[0].payload).unwrap();
+        let listing: serde_json::Value = wire(&a_packets[0]);
         assert_eq!(listing["reset"], false);
         assert_eq!(listing["last"], true);
         assert_eq!(listing["traded"], false);
@@ -505,7 +520,7 @@ mod tests {
         assert_eq!(listing["rows"][0]["mine"], true);
         assert_eq!(listing["rows"][0]["count"], 5);
         assert_eq!(listing["rows"][0]["price"], 10);
-        let receipt: serde_json::Value = serde_json::from_slice(&a_packets[1].payload).unwrap();
+        let receipt: serde_json::Value = wire(&a_packets[1]);
         assert_eq!(receipt["state"]["rev"], a_rev + 1);
         assert_eq!(receipt["message"], "");
         assert_eq!(receipt["receipt"]["left"], 5);
@@ -520,8 +535,7 @@ mod tests {
         let b_packets = outbound(&mut b_rx);
         assert_eq!(b_packets.len(), 1);
         assert_eq!(b_packets[0].message_type, MessageType::AuctionListings);
-        let peer_listing: serde_json::Value =
-            serde_json::from_slice(&b_packets[0].payload).unwrap();
+        let peer_listing: serde_json::Value = wire(&b_packets[0]);
         assert_eq!(peer_listing["rows"][0]["mine"], false);
         assert_eq!(peer_listing["rows"][0]["sell"], true);
         assert!(peer_listing["rows"][0].get("craftedBy").is_none());
@@ -565,7 +579,7 @@ mod tests {
                 MessageType::GroundUpdate,
             ]
         );
-        let listing: serde_json::Value = serde_json::from_slice(&a_packets[0].payload).unwrap();
+        let listing: serde_json::Value = wire(&a_packets[0]);
         assert_eq!(listing["traded"], true);
         assert_eq!(listing["rows"].as_array().unwrap().len(), 2);
         assert!(
@@ -575,7 +589,7 @@ mod tests {
                 .iter()
                 .all(|row| row["count"] == 0)
         );
-        let snapshot: serde_json::Value = serde_json::from_slice(&a_packets[1].payload).unwrap();
+        let snapshot: serde_json::Value = wire(&a_packets[1]);
         assert_eq!(snapshot["message"], "Your auction order traded.");
         assert_eq!(snapshot["state"]["gold"], 50);
         assert_eq!(snapshot["state"]["rev"], a_rev + 2);
@@ -600,7 +614,7 @@ mod tests {
                 MessageType::GroundUpdate,
             ]
         );
-        let listing: serde_json::Value = serde_json::from_slice(&b_packets[0].payload).unwrap();
+        let listing: serde_json::Value = wire(&b_packets[0]);
         assert_eq!(listing["traded"], true);
         assert_eq!(listing["reset"], false);
         assert!(
@@ -610,7 +624,7 @@ mod tests {
                 .iter()
                 .any(|row| row["id"] == 2 && row["mine"] == true)
         );
-        let receipt: serde_json::Value = serde_json::from_slice(&b_packets[1].payload).unwrap();
+        let receipt: serde_json::Value = wire(&b_packets[1]);
         assert_eq!(receipt["state"]["rev"], b_rev + 1);
         assert_eq!(receipt["state"]["gold"], 950);
         assert_eq!(receipt["receipt"]["left"], 0);
@@ -688,7 +702,7 @@ mod tests {
                 .collect::<Vec<_>>(),
             vec![MessageType::InventoryUpdate, MessageType::GroundUpdate]
         );
-        let snapshot: serde_json::Value = serde_json::from_slice(&packets[0].payload).unwrap();
+        let snapshot: serde_json::Value = wire(&packets[0]);
         assert_eq!(snapshot["message"], "Change the price or quantity.");
         assert!(outbound(&mut b_rx).is_empty());
 
@@ -703,7 +717,7 @@ mod tests {
         );
         let packets = outbound(&mut a_rx);
         assert_eq!(packets[0].message_type, MessageType::AuctionListings);
-        let receipt: serde_json::Value = serde_json::from_slice(&packets[1].payload).unwrap();
+        let receipt: serde_json::Value = wire(&packets[1]);
         assert_eq!(receipt["state"]["rev"], rev + 1);
         assert_eq!(receipt["receipt"]["left"], 3);
         assert_eq!(
@@ -736,7 +750,7 @@ mod tests {
             },
         );
         let packets = outbound(&mut a_rx);
-        let snapshot: serde_json::Value = serde_json::from_slice(&packets[0].payload).unwrap();
+        let snapshot: serde_json::Value = wire(&packets[0]);
         assert_eq!(snapshot["message"], "Missing required items.");
         assert_eq!(inventory_of(&sim, 1).revision(), rev);
         let open = AuctionRepository::new(sim.store.clone())
@@ -756,7 +770,7 @@ mod tests {
         let packets = outbound(&mut a_rx);
         assert_eq!(packets[0].message_type, MessageType::AuctionListings);
         assert_eq!(packets[1].message_type, MessageType::InventoryUpdate);
-        let receipt: serde_json::Value = serde_json::from_slice(&packets[1].payload).unwrap();
+        let receipt: serde_json::Value = wire(&packets[1]);
         assert_eq!(receipt["receipt"]["left"], 0);
         assert_eq!(receipt["receipt"]["paid"], 0);
         assert_eq!(
@@ -794,7 +808,7 @@ mod tests {
         );
         let packets = outbound(&mut a_rx);
         assert_eq!(packets[0].message_type, MessageType::InventoryUpdate);
-        let snapshot: serde_json::Value = serde_json::from_slice(&packets[0].payload).unwrap();
+        let snapshot: serde_json::Value = wire(&packets[0]);
         assert_eq!(
             snapshot["message"],
             "Finish active combat before using equipment or services."
@@ -817,7 +831,7 @@ mod tests {
         );
         let packets = outbound(&mut a_rx);
         assert_eq!(packets[0].message_type, MessageType::InventoryUpdate);
-        let snapshot: serde_json::Value = serde_json::from_slice(&packets[0].payload).unwrap();
+        let snapshot: serde_json::Value = wire(&packets[0]);
         assert_eq!(snapshot["message"], "Visit the correct station.");
     }
 
@@ -878,7 +892,7 @@ mod tests {
         );
         let packets = outbound(&mut b_rx);
         assert_eq!(packets[0].message_type, MessageType::InventoryUpdate);
-        let snapshot: serde_json::Value = serde_json::from_slice(&packets[0].payload).unwrap();
+        let snapshot: serde_json::Value = wire(&packets[0]);
         assert_eq!(snapshot["message"], "Inventory save failed.");
         assert_eq!(inventory_of(&sim, 2).bag.gold, 100);
         assert_eq!(sim.sessions[&AUCTION_B].bag_rev, b_rev);
@@ -908,7 +922,7 @@ mod tests {
                 .collect::<Vec<_>>(),
             vec![MessageType::InventoryUpdate, MessageType::GroundUpdate]
         );
-        let snapshot: serde_json::Value = serde_json::from_slice(&packets[0].payload).unwrap();
+        let snapshot: serde_json::Value = wire(&packets[0]);
         assert_eq!(snapshot["message"], "Invalid auction command.");
     }
 
@@ -974,7 +988,7 @@ mod tests {
                 .collect::<Vec<_>>(),
             vec![MessageType::AuctionListings]
         );
-        let listing: serde_json::Value = serde_json::from_slice(&a_packets[0].payload).unwrap();
+        let listing: serde_json::Value = wire(&a_packets[0]);
         assert_eq!(listing["traded"], false);
         assert_eq!(listing["rows"].as_array().unwrap().len(), 1);
         assert_eq!(listing["rows"][0]["sell"], true);
@@ -1004,7 +1018,7 @@ mod tests {
         assert_eq!(packets.len(), 1);
         assert_eq!(packets[0].message_type, MessageType::AuctionListings);
         assert_eq!(packets[0].sequence, 33);
-        let page: serde_json::Value = serde_json::from_slice(&packets[0].payload).unwrap();
+        let page: serde_json::Value = wire(&packets[0]);
         assert_eq!(page["reset"], true);
         assert_eq!(page["last"], true);
         assert_eq!(page["traded"], false);
@@ -1176,7 +1190,7 @@ mod tests {
         let packets = outbound(&mut a_rx);
         assert_eq!(packets[0].message_type, MessageType::InventoryUpdate);
         assert_eq!(packets[0].sequence, 33);
-        let snapshot: serde_json::Value = serde_json::from_slice(&packets[0].payload).unwrap();
+        let snapshot: serde_json::Value = wire(&packets[0]);
         assert_eq!(snapshot["message"], "Bag changed. Try again.");
         assert_eq!(snapshot["state"]["gold"], 777);
         assert_eq!(snapshot["state"]["rev"], rev + 1);
@@ -1208,25 +1222,32 @@ mod tests {
 
         let rev = inventory_of(&sim, 1).revision();
         let (slot, uid, _) = found_item(&sim, 1, "round_shield");
-        let equip = serde_json::json!({
-            "action": "equip", "src": slot, "dest": "", "uid": uid, "rev": rev
-        })
-        .to_string();
-        let unequip = serde_json::json!({
-            "action": "unequip", "src": "off_hand", "dest": slot, "uid": uid, "rev": rev + 1
-        })
-        .to_string();
+        let equip = requests::encode::inventory(&Command {
+            action: Some("equip".to_string()),
+            src: slot.clone(),
+            uid,
+            rev: Some(rev),
+            ..Command::default()
+        });
+        let unequip = requests::encode::inventory(&Command {
+            action: Some("unequip".to_string()),
+            src: "off_hand".to_string(),
+            dest: slot.clone(),
+            uid,
+            rev: Some(rev + 1),
+            ..Command::default()
+        });
 
         let mut engine = Engine::new(Arc::new(Metrics::disabled()));
         engine.enqueue(Event::Session(SessionEvent::InventoryRequested {
             conn,
             sequence: 1,
-            payload: equip.into_bytes(),
+            payload: equip,
         }));
         engine.enqueue(Event::Session(SessionEvent::InventoryRequested {
             conn,
             sequence: 2,
-            payload: unequip.into_bytes(),
+            payload: unequip,
         }));
         engine.drain(0, &mut |event| dispatch(&mut sim, event));
 

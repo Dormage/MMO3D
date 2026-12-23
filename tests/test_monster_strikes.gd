@@ -12,8 +12,7 @@ func _check_area(mob: PopulationActor, hero: Node3D) -> bool:
 	var attack: Array = AREA_ATTACKS[mob.species]
 	var reach: float = mob.body_radius + attack[1]
 	# A live server may tune an item differently from the offline default.
-	var cast: Dictionary = preload("res://scripts/server_port.gd").integers(
-		JSON.parse_string('{"start":10,"end":210,"reach":6.287}'))
+	var cast: Dictionary = {"start": 10, "end": 210, "reach": 6.287}
 	cast.key = attack[0]
 	if cast.start is not int or not is_equal_approx(cast.reach,6.287):
 		return false

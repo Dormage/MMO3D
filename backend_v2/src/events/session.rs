@@ -112,7 +112,7 @@ event_enum! {
             sequence: u16,
             payload: Vec<u8>,
         },
-        /// An auction price history query. The payload is the raw JSON body.
+        /// An auction price history query in the fixed binary layout.
         AuctionHistoryRequested = "auction_history_requested" {
             conn: ConnId,
             sequence: u16,
@@ -139,25 +139,25 @@ event_enum! {
             tick: u64,
             moving: Vec<i64>,
         },
-        /// Opening an NPC menu. The payload is the raw JSON request body.
+        /// Opening an NPC menu. The payload is the fixed binary NPC id.
         OpenNpcRequested = "open_npc_requested" {
             conn: ConnId,
             sequence: u16,
             payload: Vec<u8>,
         },
-        /// Accepting an offered quest. The payload is the raw JSON body.
+        /// Accepting an offered quest. The payload is the fixed binary quest body.
         QuestAcceptRequested = "quest_accept_requested" {
             conn: ConnId,
             sequence: u16,
             payload: Vec<u8>,
         },
-        /// Turning in a quest. The payload is the raw JSON body.
+        /// Turning in a quest. The payload is the fixed binary quest body.
         QuestCompleteRequested = "quest_complete_requested" {
             conn: ConnId,
             sequence: u16,
             payload: Vec<u8>,
         },
-        /// Party, inspect, or trade request. The payload is the raw JSON body.
+        /// Party, inspect, or trade request. The payload is the fixed binary layout.
         SocialRequested = "social_requested" {
             conn: ConnId,
             sequence: u16,

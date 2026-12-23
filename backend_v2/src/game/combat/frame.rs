@@ -6,18 +6,17 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
-use serde_json::Value;
-
 use crate::content::combat::StackScope;
 use crate::game::combat::core::actions;
 use crate::game::combat::state::actor::Combatant;
 use crate::game::combat::state::effect::EffectInstance;
 use crate::game::combat::state::monster::MonsterMemory;
-use crate::game::models::combat::{CastView, EffectView, Frame, Status, Windup};
+use crate::game::models::combat::{CastView, CombatEvent, EffectView, Frame, Status, Windup};
+use crate::game::services::gathering::GatheringState;
 use crate::sim::state::Sim;
 
-pub fn build(sim: &mut Sim, region: &str, viewer: i64, events: Arc<Vec<Value>>) -> Frame {
-    let resources = Arc::new(sim.gathering.snapshot_values(region_key(region)));
+pub fn build(sim: &mut Sim, region: &str, viewer: i64, events: Arc<Vec<CombatEvent>>) -> Frame {
+    let resources = Arc::new(sim.gathering.snapshot(region_key(region)));
     build_with(sim, region, viewer, events, resources)
 }
 
@@ -25,8 +24,8 @@ pub fn build_with(
     sim: &mut Sim,
     region: &str,
     viewer: i64,
-    events: Arc<Vec<Value>>,
-    resources: Arc<Vec<Value>>,
+    events: Arc<Vec<CombatEvent>>,
+    resources: Arc<Vec<GatheringState>>,
 ) -> Frame {
     let now = sim.tick as i64;
     let now_u = sim.tick;

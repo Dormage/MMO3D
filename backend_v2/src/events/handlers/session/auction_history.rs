@@ -1,5 +1,4 @@
 use anyhow::Result;
-use serde_json::Value;
 
 use crate::events::Event;
 use crate::ids::ConnId;
@@ -7,12 +6,6 @@ use crate::sim::state::Sim;
 use crate::storage::auction::AuctionRepository;
 
 use super::common;
-
-struct Query {
-    key: String,
-    tier: i32,
-    days: i32,
-}
 
 pub(super) fn handle(
     sim: &mut Sim,
@@ -43,8 +36,7 @@ pub(super) fn handle(
     if let Some(session) = sim.sessions.get_mut(&conn) {
         session.next_history = tick + 10;
     }
-    let text = String::from_utf8_lossy(payload);
-    let Some(query) = parse_query(&text) else {
+    let Some(query) = crate::protocol::requests::auction_history(payload) else {
         return Ok(Vec::new());
     };
     if !sim.world.near_service(id, 104) || crate::game::services::combat::active_combat(sim, id) {
@@ -80,33 +72,12 @@ pub(super) fn handle(
     Ok(Vec::new())
 }
 
-fn parse_query(text: &str) -> Option<Query> {
-    let value: Value = serde_json::from_str(text).ok()?;
-    let object = value.as_object()?;
-    let key = crate::game::models::gson::string(object.get("key")?)??;
-    Some(Query {
-        key,
-        tier: query_int(object.get("tier"))?,
-        days: query_int(object.get("days"))?,
-    })
-}
-
-/// Gson record primitives default to zero when omitted, but JSON null is an
-/// error. Numeric strings and integer-valued floats follow the Gson reader.
-fn query_int(value: Option<&Value>) -> Option<i32> {
-    match value {
-        None => Some(0),
-        Some(value) => crate::game::models::gson::i32(value),
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use std::path::Path;
     use std::sync::Arc;
 
     use rusqlite::params;
-    use serde_json::Value;
     use tokio::sync::mpsc::UnboundedReceiver;
 
     use crate::config::Config;
@@ -309,19 +280,21 @@ mod tests {
             .into_packet()
     }
 
-    fn query() -> &'static [u8] {
-        br#"{"key":"woodcutting_axe","tier":1,"days":1}"#
+    fn query() -> Vec<u8> {
+        crate::protocol::requests::encode::history("woodcutting_axe", 1, 1)
     }
 
     #[test]
-    fn missing_or_null_keys_are_rejected_like_the_gson_record() {
-        assert!(super::parse_query(r#"{"tier":1,"days":1}"#).is_none());
-        assert!(super::parse_query(r#"{"key":null,"tier":1,"days":1}"#).is_none());
-        assert_eq!(
-            super::parse_query(r#"{"key":1,"tier":"1","days":1}"#)
-                .map(|query| (query.key, query.tier, query.days)),
-            Some(("1".to_string(), 1, 1))
-        );
+    fn history_body_must_match_the_wire_layout() {
+        let query = query();
+        let decoded = crate::protocol::requests::auction_history(&query).unwrap();
+        assert_eq!(decoded.key, "woodcutting_axe");
+        assert_eq!(decoded.tier, 1);
+        assert_eq!(decoded.days, 1);
+        assert!(crate::protocol::requests::auction_history(&[255]).is_none());
+        let mut trailing = query;
+        trailing.push(0);
+        assert!(crate::protocol::requests::auction_history(&trailing).is_none());
     }
 
     #[test]
@@ -330,11 +303,12 @@ mod tests {
         stand_at_auctioneer(&mut fixture.sim);
         add_fill(&fixture.sim);
 
-        assert!(send(&mut fixture, 7, query()).is_empty());
+        assert!(send(&mut fixture, 7, &query()).is_empty());
         let packet = next_packet(&mut fixture);
         assert_eq!(packet.sequence, 7);
         assert_eq!(packet.message_type, MessageType::AuctionHistory);
-        let body: Value = serde_json::from_slice(&packet.payload).unwrap();
+        let body =
+            crate::protocol::messages::test_decode::auction_history(&packet.payload).unwrap();
         assert_eq!(body["key"], "woodcutting_axe");
         assert_eq!(body["tier"], 1);
         assert_eq!(body["days"], 1);
@@ -345,12 +319,12 @@ mod tests {
         assert_eq!(fixture.sim.sessions[&CONN].ack, 7);
         assert_eq!(fixture.sim.sessions[&CONN].next_history, 10);
 
-        send(&mut fixture, 8, query());
+        send(&mut fixture, 8, &query());
         assert!(fixture.packets.try_recv().is_err());
         assert_eq!(fixture.sim.sessions[&CONN].ack, 8);
 
         fixture.sim.tick = 10;
-        send(&mut fixture, 9, query());
+        send(&mut fixture, 9, &query());
         assert_eq!(next_packet(&mut fixture).sequence, 9);
         assert_eq!(fixture.sim.sessions[&CONN].next_history, 20);
     }
@@ -367,7 +341,7 @@ mod tests {
         assert_eq!(fixture.sim.sessions[&CONN].ack, 7);
         assert_eq!(fixture.sim.sessions[&CONN].next_history, 0);
 
-        send(&mut fixture, 8, query());
+        send(&mut fixture, 8, &query());
         assert_eq!(next_packet(&mut fixture).sequence, 8);
     }
 
@@ -377,11 +351,11 @@ mod tests {
         stand_at_auctioneer(&mut fixture.sim);
         add_fill(&fixture.sim);
 
-        send(&mut fixture, 7, b"{");
+        send(&mut fixture, 7, &[255]);
         assert!(fixture.packets.try_recv().is_err());
         assert_eq!(fixture.sim.sessions[&CONN].next_history, 10);
 
-        send(&mut fixture, 8, query());
+        send(&mut fixture, 8, &query());
         assert!(fixture.packets.try_recv().is_err());
         assert_eq!(fixture.sim.sessions[&CONN].ack, 8);
     }
@@ -391,7 +365,7 @@ mod tests {
         let mut away = fixture();
         add_fill(&away.sim);
         assert!(!away.sim.world.near_service(1, 104));
-        send(&mut away, 7, query());
+        send(&mut away, 7, &query());
         assert!(away.packets.try_recv().is_err());
 
         let mut near = fixture();
@@ -402,7 +376,7 @@ mod tests {
         actor.aggressive = true;
         actor.engaged_until = near.sim.tick + 100;
         near.sim.combat.insert_actor(actor);
-        send(&mut near, 7, query());
+        send(&mut near, 7, &query());
         assert!(near.packets.try_recv().is_err());
     }
 }

@@ -748,13 +748,6 @@ impl GatheringWorld {
             .map(|state| state.random.range(upper) as i32 + 1)
             .unwrap_or(1)
     }
-
-    pub fn snapshot_values(&self, region: &str) -> Vec<serde_json::Value> {
-        self.snapshot(region)
-            .into_iter()
-            .filter_map(|row| serde_json::to_value(row).ok())
-            .collect()
-    }
 }
 
 /// Release the resource this actor is working, keeping damage and timers on a

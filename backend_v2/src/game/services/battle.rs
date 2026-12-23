@@ -4,20 +4,18 @@
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
-use indexmap::IndexMap;
-use serde_json::Value;
-
 use crate::content::items::ItemCatalog;
 use crate::content::monsters::{Ability, MonsterCatalog};
 use crate::content::regions;
 use crate::game::models::combat::{
-    Cast, Effect, EffectView, Frame, Hero, Mob, SHIELDS, SLOTS, SOFT_DEBUFFS, STACKS, SourceEffect,
-    Status, Unit, Windup, base_key, combat_event, distance, key_tier, per_source, period,
+    Cast, CombatEvent, Effect, EffectView, Frame, Hero, Mob, SHIELDS, SLOTS, SOFT_DEBUFFS, STACKS,
+    SourceEffect, Status, Unit, Windup, base_key, distance, key_tier, per_source, period,
 };
 use crate::game::models::nav::Point;
 use crate::game::models::position::WorldPosition;
 use crate::game::services::world::{World, WorldResult};
 use crate::sim::state::Sim;
+use indexmap::IndexMap;
 
 #[derive(Debug, Default)]
 pub struct Battles {
@@ -38,7 +36,7 @@ impl Battles {
 pub struct BattleState {
     pub region: String,
     pub mobs: IndexMap<i64, Mob>,
-    pub events: Vec<Value>,
+    pub events: Vec<CombatEvent>,
     pub now: i64,
     pub settled: bool,
     pub signals: Vec<BattleSignal>,
@@ -245,9 +243,13 @@ impl Ctx<'_> {
     }
 
     fn event(&mut self, kind: &str, from: i64, to: i64, key: &str, amount: i64) {
-        self.battle
-            .events
-            .push(combat_event(kind, from, to, key, amount));
+        self.battle.events.push(CombatEvent {
+            kind: kind.to_string(),
+            from,
+            to,
+            key: key.to_string(),
+            amount,
+        });
     }
 
     fn pos(&self, hero_id: i64) -> Option<Point> {

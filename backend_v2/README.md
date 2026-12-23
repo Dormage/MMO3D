@@ -1,9 +1,12 @@
 # backend_v2
 
 Rust event backend for MMO3D. This is the default server for the Godot client.
-The wire protocol, SQLite schema, content files, and dashboard UI match the
-Java implementation. The Java server under `server/` remains the reference
-implementation and launches explicitly through `server/run-java.sh`.
+The event model, SQLite schema, content files, and dashboard UI match the Java
+implementation. Message payloads use fixed binary layouts in both directions,
+and the Godot client encodes and decodes those layouts. The Java server under
+`server/` remains the behavior reference and launches explicitly through
+`server/run-java.sh`. Its older JSON wire format cannot serve the converted
+client.
 
 ## Run
 
@@ -41,8 +44,8 @@ Options:
 
 The Rust backend is the default server. Ported and covered by tests:
 
-- Protocol framing, the 100-value message type table, and the binary reader
-  and writer.
+- Protocol framing, the 100-value message type table, and fixed binary message
+  payloads for all client and server messages.
 - Event queue ordering, the engine drain loop, panic and error isolation, and
   the event metrics service.
 - Simulation thread tick loop with the Java timing rules.
@@ -53,8 +56,10 @@ The Rust backend is the default server. Ported and covered by tests:
 - Dashboard routes and static files from `server/src/main/resources/admin`.
 - Password hashing in the Java PBKDF2 format, checked against Java vectors.
 
-The full Java versus Rust scenario replay and the Godot online test suite
-against this server have not run yet. The combat port is still being audited
+The online Godot tests for duels, starter quests, and movement pass against
+this server. `tests/test_wire_smoke.gd` checks inspect, party, chat, trade,
+auction, and arena payloads online. The full Java versus Rust
+scenario replay has not run yet. The combat port is still being audited
 against `server/src/main/java/com/example/mmo/application/Battle.java`.
 The Java test harnesses under `server/test_*.sh` use Java fixtures for parity
 checks. They are not part of the client default path.

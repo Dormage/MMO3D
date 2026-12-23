@@ -10,6 +10,7 @@ signal market_restored
 signal market_changed(book: Dictionary)
 signal quests_received(view: Dictionary)
 
+const Wire := preload("res://scripts/wire.gd")
 const REQUEST := 0x020f
 const OPEN_NPC := 0x0301
 const QUEST_ACCEPT := 0x0303
@@ -45,16 +46,13 @@ func subscribe_world(_region_id: String) -> void:
 	pass
 
 func open_npc(npc: int) -> bool:
-	return _quest(OPEN_NPC, {"npc": npc})
+	return is_instance_valid(connection) and bool(connection.self_id) and connection._send(OPEN_NPC, Wire.open_npc(npc))
 
 func accept_quest(quest: String, npc: int, revision: int) -> bool:
-	return _quest(QUEST_ACCEPT, {"quest": quest, "npc": npc, "rev": revision})
+	return is_instance_valid(connection) and bool(connection.self_id) and connection._send(QUEST_ACCEPT, Wire.quest(quest,npc,revision))
 
 func complete_quest(quest: String, npc: int, revision: int) -> bool:
-	return _quest(QUEST_COMPLETE, {"quest": quest, "npc": npc, "rev": revision})
-
-func _quest(kind: int, body: Dictionary) -> bool:
-	return is_instance_valid(connection) and bool(connection.self_id) and connection.send_json(kind, body)
+	return is_instance_valid(connection) and bool(connection.self_id) and connection._send(QUEST_COMPLETE, Wire.quest(quest,npc,revision))
 
 func receive_quests(view: Dictionary) -> void:
 	quests_received.emit(view)
@@ -64,23 +62,13 @@ func send_inventory(intent: Dictionary) -> String:
 		return "Waiting for the previous request."
 	if not is_instance_valid(connection) or not connection.self_id:
 		return "Inventory unavailable."
-	if not connection._send(REQUEST, JSON.stringify(intent).to_utf8_buffer()):
+	var body = Wire.inventory_request(intent)
+	if body == null:
+		return "Unsupported inventory request."
+	if not connection._send(REQUEST, body):
 		return "Could not send inventory request."
 	pending = connection.sequence
 	return "Waiting for server."
-
-static func integers(value: Variant) -> Variant:
-	# JSON decodes even whole ticks and IDs as floats. Keep fractional world
-	# distances intact, in particular the reach of a monster's windup.
-	if value is float and value == floorf(value):
-		return int(value)
-	if value is Dictionary:
-		for key in value:
-			value[key] = integers(value[key])
-	if value is Array:
-		for i in value.size():
-			value[i] = integers(value[i])
-	return value
 
 func receive_inventory(seq: int, reply: Dictionary) -> void:
 	var bag: Dictionary = reply.state

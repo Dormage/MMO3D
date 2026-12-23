@@ -1,4 +1,5 @@
 extends CanvasLayer
+const Wire := preload("res://scripts/wire.gd")
 @onready var bindings := get_node("/root/Controls")
 
 const COLORS := {"local":Color.WHITE,"whisper":Color("ff93cb"),"world":Color("eacb99"),"party":Color("77baff"),"trade":Color("ffc35e"),"system":Color("ff9486")}
@@ -128,7 +129,7 @@ func _layout() -> void:
 func _toggle(event: InputEvent, key: String) -> void:
 	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_RIGHT:
 		var join := muted.has(key)
-		if net._send(0x0601,(("join " if join else "leave ")+key).to_utf8_buffer()):
+		if net._send(0x0601,Wire.chat_request(("join " if join else "leave ")+key)):
 			if join:
 				muted.erase(key)
 			else:
@@ -191,7 +192,7 @@ func _submit(line: String) -> void:
 		key = text.get_slice(" ",0).substr(1).to_lower()
 		text = text.substr(key.length()+1).strip_edges()
 		if key=="leaveparty":
-			net.send_json(0x0603,{"action":"leave"})
+			net.social_request({"action":"leave"})
 			_choose("local",false)
 			entry.release_focus()
 			return
@@ -226,7 +227,7 @@ func _submit(line: String) -> void:
 			notice("Right-click "+("Global" if key=="world" else key.capitalize())+" to unmute.")
 			return
 		var prefix := ("@" if account_address else "")+recipient+" " if key=="whisper" else ""
-		if not net._send(0x0601,(key+" "+prefix+text).to_utf8_buffer()):
+		if not net._send(0x0601,Wire.chat_request(key+" "+prefix+text)):
 			notice("Disconnected. Message not sent.")
 			return
 	_choose(key,false,feed=="all" or feed==key)

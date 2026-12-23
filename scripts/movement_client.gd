@@ -26,6 +26,7 @@ var chat = null
 var arena = null
 var appearances := {}
 const Port := preload("res://scripts/server_port.gd")
+const Wire := preload("res://scripts/wire.gd")
 const HeroStyle := preload("res://scripts/hero_style.gd")
 var frames: Array[Dictionary] = []
 var self_id := 0
@@ -426,8 +427,14 @@ func _send(kind: int, body := PackedByteArray()) -> bool:
 func _transmit(packet: PackedByteArray) -> bool:
 	return socket.send(packet) == OK
 
-func send_json(kind: int, body: Dictionary) -> bool:
-	return _send(kind, JSON.stringify(body).to_utf8_buffer())
+func social_request(data: Dictionary) -> bool:
+	var body = Wire.social_request(data)
+	if body == null:
+		return false
+	return _send(0x0603,body)
+
+func request_history(key: String, tier: int, days: int) -> bool:
+	return _send(0x0210,Wire.auction_history_request(key,tier,days))
 
 func duel_request(id: int, response := -1) -> void:
 	if not self_id or transferring or travel_sequence >= 0:
@@ -562,17 +569,20 @@ func _receive(bytes: PackedByteArray) -> bool:
 			route_received.emit(seq,route)
 		return true
 	if kind == 0x8603:
-		if chat:
-			chat.social.receive(Port.integers(JSON.parse_string(bytes.slice(8).get_string_from_utf8())))
-		return true
+		var social_update = Wire.social(bytes.slice(8))
+		if chat and social_update is Dictionary:
+			chat.social.receive(social_update)
+		return social_update is Dictionary
 	if kind == 0x8602:
-		if arena:
-			arena.receive(Port.integers(JSON.parse_string(bytes.slice(8).get_string_from_utf8())))
-		return true
+		var arena_update = Wire.arena(bytes.slice(8))
+		if arena and arena_update is Dictionary:
+			arena.receive(arena_update)
+		return arena_update is Dictionary
 	if kind == 0x8601:
-		if chat:
-			chat.receive(JSON.parse_string(bytes.slice(8).get_string_from_utf8()))
-		return true
+		var chat_message = Wire.chat(bytes.slice(8))
+		if chat and chat_message is Dictionary:
+			chat.receive(chat_message)
+		return chat_message is Dictionary
 	if kind == TICKET:
 		if not self_id or bytes.size() != 40:
 			return false
@@ -581,27 +591,27 @@ func _receive(bytes: PackedByteArray) -> bool:
 	if kind == 0x8302:
 		if transferring:
 			return true
-		var quests: Variant = Port.integers(JSON.parse_string(bytes.slice(8).get_string_from_utf8()))
-		if primary and quests is Dictionary:
-			state.inventory.remote.receive_quests(quests)
-		return true
+		var quest_view = Wire.quests(bytes.slice(8))
+		if primary and quest_view is Dictionary:
+			state.inventory.remote.receive_quests(quest_view)
+		return quest_view is Dictionary
 	if kind == 0x8303:
-		var layout: Variant = JSON.parse_string(bytes.slice(8).get_string_from_utf8())
-		if not layout is Dictionary or not layout.get("actors") is Array:
+		var layout = Wire.npc_layout(bytes.slice(8))
+		if not (layout is Dictionary) or not layout.get("actors") is Array:
 			return false
-		npc_layout = Port.integers(layout)
+		npc_layout = layout
 		return true
 	if kind == 0x840f:
 		combat_buffer.append_array(bytes.slice(8))
 		return combat_buffer.size() < 4194304
 	if kind == 0x8401:
 		combat_buffer.append_array(bytes.slice(8))
-		var frame: Variant = JSON.parse_string(combat_buffer.get_string_from_utf8())
+		var frame = Wire.combat(combat_buffer)
 		combat_buffer.clear()
-		if not frame is Dictionary or not frame.has("heroes"):
+		if not (frame is Dictionary) or not frame.has("heroes"):
 			return false
 		frame.selection_ack = seq
-		combat_frames.append(Port.integers(frame))
+		combat_frames.append(frame)
 		if combat_frames.size() > 32:
 			combat_frames.pop_front()
 		return true
@@ -612,7 +622,19 @@ func _receive(bytes: PackedByteArray) -> bool:
 	if kind in [0x8201, 0x8203, 0x820f, 0x8214, 0x8215]:
 		if transferring:
 			return true
-		var value: Variant = Port.integers(JSON.parse_string(bytes.slice(8).get_string_from_utf8()))
+		var value: Variant
+		if kind == 0x8201:
+			value = Wire.inventory(bytes.slice(8))
+		elif kind == 0x8203:
+			value = Wire.equipment(bytes.slice(8))
+		elif kind == 0x820f:
+			value = Wire.auction_listings(bytes.slice(8))
+		elif kind == 0x8214:
+			value = Wire.ground(bytes.slice(8))
+		else:
+			value = Wire.auction_history(bytes.slice(8))
+		if value == null:
+			return false
 		if kind == 0x8203:
 			if not value is Dictionary or not value.has("slots"):
 				return false

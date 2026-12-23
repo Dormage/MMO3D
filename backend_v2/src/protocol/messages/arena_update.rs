@@ -1,26 +1,23 @@
 //! `ARENA_UPDATE`: ranked arena lists, invites, match state, and notices.
 
-use serde::Serialize;
-
 use crate::protocol::{MessageType, ProtocolError};
 use crate::storage::store::Ranking;
 
-use super::{NetEncodable, write_json};
+use super::{NetEncodable, write_binary};
 
-#[derive(Debug, Serialize)]
+#[derive(Debug)]
 pub struct ArenaPlayer {
     pub id: i64,
     pub name: String,
 }
 
-#[derive(Debug, Serialize)]
+#[derive(Debug)]
 pub struct ArenaMatchView {
     pub id: i64,
     pub title: String,
 }
 
-#[derive(Debug, Serialize)]
-#[serde(tag = "type", rename_all = "snake_case")]
+#[derive(Debug)]
 pub enum ArenaUpdate {
     Invite {
         id: i64,
@@ -57,6 +54,69 @@ impl NetEncodable for ArenaUpdate {
     }
 
     fn write_payload(&self, out: &mut Vec<u8>) -> Result<(), ProtocolError> {
-        write_json(out, self)
+        write_binary(out, |writer| {
+            match self {
+                Self::Invite { id, name, until } => {
+                    writer.write_u8(0);
+                    writer.write_i32(*id as i32);
+                    writer.write_string(name)?;
+                    writer.write_u64(*until);
+                }
+                Self::List {
+                    players,
+                    matches,
+                    ranking,
+                } => {
+                    writer.write_u8(1);
+                    writer.write_u16_list_len(players.len())?;
+                    for player in players {
+                        writer.write_i32(player.id as i32);
+                        writer.write_string(&player.name)?;
+                    }
+                    writer.write_u16_list_len(matches.len())?;
+                    for arena_match in matches {
+                        writer.write_i64(arena_match.id);
+                        writer.write_string(&arena_match.title)?;
+                    }
+                    writer.write_u16_list_len(ranking.len())?;
+                    for row in ranking {
+                        writer.write_string(&row.name)?;
+                        writer.write_i64(row.rating);
+                        writer.write_i64(row.wins);
+                        writer.write_i64(row.losses);
+                        writer.write_i64(row.draws);
+                    }
+                }
+                Self::Expired { id } => {
+                    writer.write_u8(2);
+                    writer.write_i32(*id as i32);
+                }
+                Self::Return { text } => {
+                    writer.write_u8(3);
+                    writer.write_string(text)?;
+                }
+                Self::Enter {
+                    title,
+                    start,
+                    end,
+                    watch,
+                    a,
+                    b,
+                } => {
+                    writer.write_u8(4);
+                    writer.write_string(title)?;
+                    writer.write_u64(*start);
+                    writer.write_u64(*end);
+                    writer.write_u8(u8::from(*watch));
+                    writer.write_i32(*a as i32);
+                    writer.write_i32(*b as i32);
+                }
+                Self::Notice { text } => {
+                    writer.write_u8(5);
+                    writer.write_string(text)?;
+                }
+            }
+            Ok(())
+        })
     }
 }

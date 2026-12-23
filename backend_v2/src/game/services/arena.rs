@@ -681,6 +681,7 @@ mod tests {
     use crate::game::services::world::{World, WorldResult};
     use crate::protocol::from_client_packet;
     use crate::protocol::net::{ConnectionRegistry, Outbound};
+    use crate::protocol::requests;
     use crate::protocol::{MessageType, Packet};
     use crate::sim::state::{Sim, SimServices};
     use crate::sim::status::LiveStatus;
@@ -698,6 +699,10 @@ mod tests {
         sim: Sim,
         packets: HashMap<ConnId, UnboundedReceiver<Outbound>>,
         _directory: tempfile::TempDir,
+    }
+
+    fn wire(packet: &Packet) -> Value {
+        Fixture::wire(packet)
     }
 
     impl Fixture {
@@ -738,9 +743,28 @@ mod tests {
             }
         }
 
+        fn wire(packet: &Packet) -> Value {
+            match packet.message_type {
+                MessageType::ArenaUpdate => {
+                    crate::protocol::messages::test_decode::arena_update(&packet.payload)
+                }
+                MessageType::InventoryUpdate => {
+                    crate::protocol::messages::test_decode::inventory_update(&packet.payload)
+                }
+                MessageType::ChatMessage => {
+                    crate::protocol::messages::test_decode::chat_message(&packet.payload)
+                }
+                MessageType::GroundUpdate => {
+                    crate::protocol::messages::test_decode::ground_update(&packet.payload)
+                }
+                kind => panic!("unexpected message {kind:?}"),
+            }
+            .unwrap()
+        }
+
         fn next_arena(&mut self, conn: ConnId) -> Value {
             let packet = self.next_kind(conn, MessageType::ArenaUpdate);
-            serde_json::from_slice(&packet.payload).unwrap()
+            crate::protocol::messages::test_decode::arena_update(&packet.payload).unwrap()
         }
 
         fn start_match(&mut self) -> i64 {
@@ -959,7 +983,7 @@ mod tests {
         fixture.sim.tick = 300;
         fixture.packet(A, 11, MessageType::InventoryRequest, Vec::new());
         let packet = fixture.next_kind(A, MessageType::InventoryUpdate);
-        let body: Value = serde_json::from_slice(&packet.payload).unwrap();
+        let body: Value = wire(&packet);
         assert_eq!(body["message"], "Equipment locked during match.");
         assert_eq!(fixture.sim.sessions[&A].ack, 11);
 
@@ -970,9 +994,9 @@ mod tests {
         assert_eq!(fixture.sim.sessions[&A].ack, 12);
         assert!(fixture.packets.get_mut(&A).unwrap().try_recv().is_err());
 
-        fixture.packet(A, 13, MessageType::ChatRequest, Vec::new());
+        fixture.packet(A, 13, MessageType::ChatRequest, requests::encode::chat(""));
         let packet = fixture.next_kind(A, MessageType::ChatMessage);
-        let body: Value = serde_json::from_slice(&packet.payload).unwrap();
+        let body: Value = wire(&packet);
         assert_eq!(body["channel"], "system");
         assert_eq!(body["text"], "Unknown or muted channel.");
         assert_eq!(fixture.sim.sessions[&A].ack, 13);
@@ -1146,13 +1170,13 @@ mod tests {
     fn countdown_blocks_even_whitelisted_chat() {
         let mut fixture = fixture();
         fixture.start_match();
-        fixture.packet(A, 4, MessageType::ChatRequest, Vec::new());
+        fixture.packet(A, 4, MessageType::ChatRequest, requests::encode::chat(""));
         assert_eq!(fixture.sim.sessions[&A].ack, 4);
         assert!(fixture.packets.get_mut(&A).unwrap().try_recv().is_err());
         fixture.sim.tick = 300;
-        fixture.packet(A, 5, MessageType::ChatRequest, Vec::new());
+        fixture.packet(A, 5, MessageType::ChatRequest, requests::encode::chat(""));
         let packet = fixture.next_kind(A, MessageType::ChatMessage);
-        let body: Value = serde_json::from_slice(&packet.payload).unwrap();
+        let body: Value = wire(&packet);
         assert_eq!(body["channel"], "system");
     }
 
@@ -1192,7 +1216,7 @@ mod tests {
 
         fixture.packet(A, 5, MessageType::InventoryRequest, Vec::new());
         let inventory = fixture.next_kind(A, MessageType::InventoryUpdate);
-        let body: Value = serde_json::from_slice(&inventory.payload).unwrap();
+        let body: Value = wire(&inventory);
         assert_eq!(body["message"], "Defeated");
         assert_eq!(inventory.sequence, 5);
         let ground = fixture.next_kind(A, MessageType::GroundUpdate);

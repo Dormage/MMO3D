@@ -24,8 +24,7 @@ pub(super) fn handle(
     if payload.len() > 1024 {
         return Ok(Vec::new());
     }
-    let text = String::from_utf8_lossy(payload);
-    let touched = social::request(sim, id, &text, sim.tick);
+    let touched = social::request(sim, id, payload, sim.tick);
     Ok(touched
         .into_iter()
         .map(|id| Event::Quest(QuestEvent::TouchInventory { id }))

@@ -1,16 +1,14 @@
 extends SceneTree
 ## godot --headless --path . --script tests/test_quest_client.gd
 ## Loads the client after autoloads so the script can run without the main scene.
+const Wire := preload("res://scripts/wire.gd")
 
 class StubConnection extends Node:
 	var REGIONS := {"town": 1}
 	var region_code := 1
 	var self_id := 1
 	var sent: Array = []
-	func _send(kind: int, _body := PackedByteArray()) -> bool:
-		sent.append(kind)
-		return true
-	func send_json(kind: int, body: Dictionary) -> bool:
+	func _send(kind: int, body := PackedByteArray()) -> bool:
 		sent.append([kind, body])
 		return true
 
@@ -47,8 +45,9 @@ func _probe() -> void:
 	var ok: bool = here_stages == ["done", "offer", "progress"] and there_stages == ["objective"]
 	ok = ok and c.quest_definition("active").has("objectives") and c.quest_state("active").state == "active"
 	ok = ok and c.open_quest_npc(106) and c.accept_quest("offer", 106, 3) and c.complete_quest("offer", 106, 3)
-	ok = ok and stub.sent[-3] == [Client.ServerPort.OPEN_NPC, {"npc": 106}]
-	ok = ok and stub.sent[-2][0] == Client.ServerPort.QUEST_ACCEPT and stub.sent[-1][0] == Client.ServerPort.QUEST_COMPLETE
+	ok = ok and stub.sent[-3] == [Client.ServerPort.OPEN_NPC, Wire.open_npc(106)]
+	ok = ok and stub.sent[-2] == [Client.ServerPort.QUEST_ACCEPT, Wire.quest("offer", 106, 3)]
+	ok = ok and stub.sent[-1] == [Client.ServerPort.QUEST_COMPLETE, Wire.quest("offer", 106, 3)]
 	if not ok:
 		push_error("Online quest stage or request mapping failed")
 		c.queue_free()

@@ -3,8 +3,6 @@
 //! Each message owns its translation to payload bytes. The trait turns the
 //! payload into a framed packet and returns the bytes the socket sends.
 
-use serde::Serialize;
-
 use super::codec;
 use super::error::ProtocolError;
 use super::message_type::MessageType;
@@ -20,6 +18,7 @@ pub mod combat_update;
 pub mod enter_world_snapshot;
 pub mod entity_move_plan;
 pub mod equipment_update;
+mod fields;
 pub mod ground_update;
 pub mod inventory_update;
 pub mod login_response;
@@ -28,6 +27,8 @@ pub mod npc_layout;
 pub mod quest_update;
 pub mod session_ticket;
 pub mod social_update;
+#[cfg(test)]
+pub mod test_decode;
 pub mod zone_update;
 
 /// One framed packet ready for the socket, with its message type kept for
@@ -59,8 +60,7 @@ impl EncodedPayload {
 pub trait NetEncodable {
     fn message_type(&self) -> MessageType;
 
-    /// Append the payload to `out`. Message implementations write JSON or
-    /// binary fields directly here.
+    /// Append the explicit binary payload fields to `out`.
     fn write_payload(&self, out: &mut Vec<u8>) -> Result<(), ProtocolError>;
 
     /// Produce the payload bytes for broadcasts and tests.
@@ -70,7 +70,7 @@ pub trait NetEncodable {
         Ok(out)
     }
 
-    /// Serialize the payload once so several connections can share it.
+    /// Encode the payload once so several connections can share it.
     fn encoded_payload(&self) -> Result<EncodedPayload, ProtocolError> {
         Ok(EncodedPayload {
             message_type: self.message_type(),
@@ -86,13 +86,6 @@ pub trait NetEncodable {
         self.write_payload(&mut bytes)?;
         codec::finish(bytes, self.message_type(), sequence)
     }
-}
-
-/// Write JSON into a caller-owned buffer without building a JSON tree.
-fn write_json<T: Serialize>(out: &mut Vec<u8>, value: &T) -> Result<(), ProtocolError> {
-    serde_json::to_writer(out, value).map_err(|error| ProtocolError::Serialization {
-        message: error.to_string(),
-    })
 }
 
 /// Let a binary message write through a temporary `Writer` that owns `out`.

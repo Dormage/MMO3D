@@ -68,9 +68,28 @@ impl<'a> Reader<'a> {
         Ok(i32::from_be_bytes([bytes[0], bytes[1], bytes[2], bytes[3]]))
     }
 
+    pub fn read_i64(&mut self) -> Result<i64, ProtocolError> {
+        let bytes = self.take(8)?;
+        Ok(i64::from_be_bytes([
+            bytes[0], bytes[1], bytes[2], bytes[3], bytes[4], bytes[5], bytes[6], bytes[7],
+        ]))
+    }
+
+    #[cfg_attr(not(test), allow(dead_code))]
+    pub fn read_f64(&mut self) -> Result<f64, ProtocolError> {
+        let bytes = self.take(8)?;
+        Ok(f64::from_be_bytes([
+            bytes[0], bytes[1], bytes[2], bytes[3], bytes[4], bytes[5], bytes[6], bytes[7],
+        ]))
+    }
+
     pub fn read_string(&mut self) -> Result<String, ProtocolError> {
+        self.read_string_with_limit(MAX_STRING_BYTES)
+    }
+
+    pub fn read_string_with_limit(&mut self, limit: usize) -> Result<String, ProtocolError> {
         let length = usize::from(self.read_u16()?);
-        if length > MAX_STRING_BYTES {
+        if length > limit {
             return Err(ProtocolError::StringTooLong { bytes: length });
         }
         let bytes = self.take(length)?;
@@ -113,11 +132,27 @@ impl Writer {
         self.bytes.extend_from_slice(&value.to_be_bytes());
     }
 
+    pub fn write_u16_list_len(&mut self, value: usize) -> Result<(), ProtocolError> {
+        let count = u16::try_from(value).map_err(|_| ProtocolError::Serialization {
+            message: format!("list length {value} exceeds {0}", u16::MAX),
+        })?;
+        self.write_u16(count);
+        Ok(())
+    }
+
     pub fn write_u64(&mut self, value: u64) {
         self.bytes.extend_from_slice(&value.to_be_bytes());
     }
 
     pub fn write_i32(&mut self, value: i32) {
+        self.bytes.extend_from_slice(&value.to_be_bytes());
+    }
+
+    pub fn write_i64(&mut self, value: i64) {
+        self.bytes.extend_from_slice(&value.to_be_bytes());
+    }
+
+    pub fn write_f64(&mut self, value: f64) {
         self.bytes.extend_from_slice(&value.to_be_bytes());
     }
 

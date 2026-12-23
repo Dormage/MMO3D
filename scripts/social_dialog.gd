@@ -27,7 +27,7 @@ func _send(action: String, data := {}) -> void:
 	data.id = peer
 	if not trade.is_empty():
 		data.version = trade.version
-	if not chat.net.send_json(0x0603,data):
+	if not chat.net.social_request(data):
 		chat.notice("Could not send request.")
 
 func context(actor: Node3D, at := get_global_mouse_position()) -> void:
@@ -73,7 +73,7 @@ func _choice(action: Variant) -> void:
 		"inspect":
 			if mode=="context" and peer:
 				mode = "await_inspect"
-				chat.net.send_json(0x0603,{"action":"inspect","id":-peer})
+				chat.net.social_request({"action":"inspect","id":-peer})
 			else:
 				present(heading.text,local_details,[],350)
 		"fight","refuse": chat.net.duel_request(invited,int(action=="fight"))
@@ -107,7 +107,7 @@ func receive(data: Dictionary) -> void:
 			chat.notice("Party disbanded or left." if party.is_empty() else "Party  ·  "+", ".join(party)+"   /leaveparty")
 		"invite":
 			if visible or get_tree().has_group("rpg_modal"):
-				chat.net.send_json(0x0603,{"action":"decline","id":data.id})
+				chat.net.social_request({"action":"decline","id":data.id})
 				return
 			mode = "invite"
 			peer = data.id
@@ -158,7 +158,7 @@ func receive(data: Dictionary) -> void:
 				if is_instance_valid(row): row.queue_free(),CONNECT_ONE_SHOT)
 		"trade":
 			if trade.is_empty() and (visible or get_tree().has_group("rpg_modal")):
-				chat.net.send_json(0x0603,{"action":"cancel","id":data.id})
+				chat.net.social_request({"action":"cancel","id":data.id})
 				return
 			peer = data.id
 			trade = data
@@ -171,7 +171,7 @@ func receive(data: Dictionary) -> void:
 func equipment_changed(id: int) -> void:
 	# Ask for authoritative stats only when the inspected peer changes gear.
 	if id == profile_id and visible:
-		chat.net.send_json(0x0603,{"action":"inspect","id":-id})
+		chat.net.social_request({"action":"inspect","id":-id})
 
 func _refresh_profile(data: Dictionary) -> void:
 	var worn: Dictionary = client.catalog.look(data.gear)

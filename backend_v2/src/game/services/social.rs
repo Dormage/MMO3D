@@ -7,7 +7,6 @@
 use std::collections::{BTreeMap, HashMap, HashSet};
 
 use serde::Serialize;
-use serde_json::Value;
 
 use crate::game::combat::core::actions::{combat_position, inspectable};
 use crate::game::combat::core::geometry::distance;
@@ -25,11 +24,11 @@ const TRADE_MS: u64 = 6000;
 #[derive(Debug, Clone, Serialize)]
 pub struct Offer {
     #[serde(skip_serializing_if = "Option::is_none")]
-    slot: Option<String>,
+    pub(crate) slot: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
-    item: Option<BagItem>,
-    gold: i64,
-    revision: i64,
+    pub(crate) item: Option<BagItem>,
+    pub(crate) gold: i64,
+    pub(crate) revision: i64,
 }
 
 impl Offer {
@@ -485,44 +484,15 @@ fn settle(sim: &mut Sim, trade: &Trade) -> Vec<i64> {
     vec![trade.a, trade.b]
 }
 
-fn parse_string_field(value: Option<&Value>) -> Result<Option<String>, ()> {
-    match value {
-        None => Ok(None),
-        Some(value) => crate::game::models::gson::string(value).ok_or(()),
-    }
-}
-
-fn parse_i64_field(value: Option<&Value>) -> Result<i64, ()> {
-    match value {
-        None => Ok(0),
-        Some(value) => crate::game::models::gson::i64(value).ok_or(()),
-    }
-}
-
-fn parse_i32_field(value: Option<&Value>) -> Result<i32, ()> {
-    match value {
-        None => Ok(0),
-        Some(value) => crate::game::models::gson::i32(value).ok_or(()),
-    }
-}
-
-fn parse_request(payload: &str) -> Result<Option<Request>, ()> {
-    if payload.trim().is_empty() {
-        return Ok(None);
-    }
-    let value: Value = serde_json::from_str(payload).map_err(|_| ())?;
-    let object = match value {
-        Value::Null => return Ok(None),
-        Value::Object(object) => object,
-        _ => return Err(()),
-    };
-    Ok(Some(Request {
-        action: parse_string_field(object.get("action"))?,
-        id: parse_i32_field(object.get("id"))?,
-        slot: parse_string_field(object.get("slot"))?,
-        uid: parse_i64_field(object.get("uid"))?,
-        gold: parse_i64_field(object.get("gold"))?,
-        version: parse_i64_field(object.get("version"))?,
+fn parse_request(payload: &[u8]) -> Result<Option<Request>, ()> {
+    let request = crate::protocol::requests::social(payload)?;
+    Ok(request.map(|request| Request {
+        action: request.action,
+        id: request.id,
+        slot: request.slot,
+        uid: request.uid,
+        gold: request.gold,
+        version: request.version,
     }))
 }
 
@@ -736,7 +706,7 @@ fn request_inner(sim: &mut Sim, id: i64, request: Request, tick: u64) -> Result<
 
 /// Handle one `SOCIAL_REQUEST` body. Returns character ids whose bags changed
 /// and therefore need a quest inventory touch.
-pub(crate) fn request(sim: &mut Sim, id: i64, payload: &str, tick: u64) -> Vec<i64> {
+pub(crate) fn request(sim: &mut Sim, id: i64, payload: &[u8], tick: u64) -> Vec<i64> {
     let parsed = parse_request(payload);
     let result = match parsed {
         Err(()) => Err("Invalid request.".to_string()),
@@ -797,7 +767,7 @@ mod tests {
     use std::sync::Arc;
 
     use rusqlite::params;
-    use serde_json::json;
+    use serde_json::{Value, json};
     use tokio::sync::mpsc::{UnboundedReceiver, unbounded_channel};
 
     use super::*;
@@ -820,6 +790,7 @@ mod tests {
     use crate::ids::ConnId;
     use crate::protocol::from_client_packet;
     use crate::protocol::net::{ConnectionRegistry, Outbound};
+    use crate::protocol::requests;
     use crate::protocol::{MessageType, Packet};
     use crate::sim::state::SimServices;
     use crate::sim::status::LiveStatus;
@@ -960,7 +931,16 @@ mod tests {
         packets
             .iter()
             .filter(|packet| packet.message_type == kind)
-            .map(|packet| serde_json::from_slice(&packet.payload).unwrap())
+            .map(|packet| match kind {
+                MessageType::SocialUpdate => {
+                    crate::protocol::messages::test_decode::social_update(&packet.payload)
+                }
+                MessageType::ChatMessage => {
+                    crate::protocol::messages::test_decode::chat_message(&packet.payload)
+                }
+                kind => panic!("unexpected message {kind:?}"),
+            })
+            .map(|body| body.unwrap())
             .collect()
     }
 
@@ -996,7 +976,15 @@ mod tests {
         let mut a = player(&mut fixture, 11, 1, "Alpha", Bag::default());
         let mut b = player(&mut fixture, 12, 2, "Beta", Bag::default());
         place(&mut fixture.sim, 2, 1000);
-        assert!(request(&mut fixture.sim, 1, r#"{"action":"invite","id":2}"#, 0).is_empty());
+        assert!(
+            request(
+                &mut fixture.sim,
+                1,
+                &requests::encode::social("invite", 2, None, 0, 0, 0),
+                0
+            )
+            .is_empty()
+        );
         assert_eq!(
             last_social(&mut b),
             json!({"type":"invite","id":1,"name":"Alpha"})
@@ -1004,14 +992,30 @@ mod tests {
         assert_eq!(last_notice(&mut a), "Party invitation sent.");
         assert!(drain(&mut a).is_empty());
 
-        assert!(request(&mut fixture.sim, 2, r#"{"action":"accept","id":1}"#, 1).is_empty());
+        assert!(
+            request(
+                &mut fixture.sim,
+                2,
+                &requests::encode::social("accept", 1, None, 0, 0, 0),
+                1
+            )
+            .is_empty()
+        );
         let roster = json!({"type":"party","members":["Alpha","Beta"]});
         assert_eq!(last_social(&mut a), roster);
         assert_eq!(last_social(&mut b), roster);
         assert_eq!(party_of(&fixture.sim, 1), party_of(&fixture.sim, 2));
         assert!(party_of(&fixture.sim, 1).is_some());
 
-        assert!(request(&mut fixture.sim, 1, r#"{"action":"leave"}"#, 2).is_empty());
+        assert!(
+            request(
+                &mut fixture.sim,
+                1,
+                &requests::encode::social("leave", 0, None, 0, 0, 0),
+                2
+            )
+            .is_empty()
+        );
         let empty = json!({"type":"party","members":[]});
         assert_eq!(last_social(&mut a), empty);
         assert_eq!(last_social(&mut b), empty);
@@ -1026,26 +1030,59 @@ mod tests {
         let mut a = player(&mut fixture, 11, 1, "Alpha", Bag::default());
         let mut b = player(&mut fixture, 12, 2, "Beta", Bag::default());
         place(&mut fixture.sim, 2, 1000);
-        request(&mut fixture.sim, 1, r#"{"action":"invite","id":2}"#, 0);
+        request(
+            &mut fixture.sim,
+            1,
+            &requests::encode::social("invite", 2, None, 0, 0, 0),
+            0,
+        );
         let _ = drain(&mut a);
         let _ = drain(&mut b);
 
-        request(&mut fixture.sim, 1, r#"{"action":"invite","id":2}"#, 1);
+        request(
+            &mut fixture.sim,
+            1,
+            &requests::encode::social("invite", 2, None, 0, 0, 0),
+            1,
+        );
         assert_eq!(last_notice(&mut a), "Invitation pending.");
 
-        assert!(request(&mut fixture.sim, 2, r#"{"action":"decline","id":1}"#, 2).is_empty());
+        assert!(
+            request(
+                &mut fixture.sim,
+                2,
+                &requests::encode::social("decline", 1, None, 0, 0, 0),
+                2
+            )
+            .is_empty()
+        );
         assert_eq!(last_notice(&mut a), "Party invitation declined.");
         assert!(drain(&mut b).is_empty());
 
-        request(&mut fixture.sim, 2, r#"{"action":"accept","id":1}"#, 3);
+        request(
+            &mut fixture.sim,
+            2,
+            &requests::encode::social("accept", 1, None, 0, 0, 0),
+            3,
+        );
         assert_eq!(last_notice(&mut b), "Invitation expired.");
 
         fixture.sim.sessions.get_mut(&ConnId(12)).unwrap().region = "wetlands".to_string();
-        request(&mut fixture.sim, 1, r#"{"action":"invite","id":2}"#, 4);
+        request(
+            &mut fixture.sim,
+            1,
+            &requests::encode::social("invite", 2, None, 0, 0, 0),
+            4,
+        );
         assert_eq!(last_notice(&mut a), "Select an ungrouped player nearby.");
 
         assert_eq!(
-            request(&mut fixture.sim, 1, r#"{"action":"inspect","id":0}"#, 5),
+            request(
+                &mut fixture.sim,
+                1,
+                &requests::encode::social("inspect", 0, None, 0, 0, 0),
+                5
+            ),
             Vec::<i64>::new()
         );
         assert_eq!(last_notice(&mut a), "Target unavailable.");
@@ -1066,7 +1103,15 @@ mod tests {
         let mut b = player(&mut fixture, 12, 2, "Beta", bag_b);
         place(&mut fixture.sim, 2, 1000);
 
-        assert!(request(&mut fixture.sim, 1, r#"{"action":"trade","id":2}"#, 10).is_empty());
+        assert!(
+            request(
+                &mut fixture.sim,
+                1,
+                &requests::encode::social("trade", 2, None, 0, 0, 0),
+                10
+            )
+            .is_empty()
+        );
         let update = last_social(&mut a);
         assert_eq!(update["type"], "trade");
         assert_eq!(update["id"], 2);
@@ -1084,7 +1129,7 @@ mod tests {
             request(
                 &mut fixture.sim,
                 1,
-                r#"{"action":"offer","id":2,"version":1,"slot":"0","uid":1,"gold":30}"#,
+                &requests::encode::social("offer", 2, Some("0"), 1, 30, 1),
                 11
             )
             .is_empty()
@@ -1101,7 +1146,7 @@ mod tests {
             request(
                 &mut fixture.sim,
                 2,
-                r#"{"action":"offer","id":1,"version":2,"gold":10}"#,
+                &requests::encode::social("offer", 1, None, 0, 10, 2),
                 12
             )
             .is_empty()
@@ -1116,7 +1161,7 @@ mod tests {
             request(
                 &mut fixture.sim,
                 1,
-                r#"{"action":"confirm","id":2,"version":3}"#,
+                &requests::encode::social("confirm", 2, None, 0, 0, 3),
                 13
             )
             .is_empty()
@@ -1131,7 +1176,7 @@ mod tests {
             SessionEvent::SocialRequested {
                 conn: ConnId(12),
                 sequence: 99,
-                payload: br#"{"action":"confirm","id":1,"version":3}"#.to_vec(),
+                payload: requests::encode::social("confirm", 1, None, 0, 0, 3),
             },
         )
         .unwrap();
@@ -1178,14 +1223,19 @@ mod tests {
         let mut b = player(&mut fixture, 12, 2, "Beta", Bag::default());
         place(&mut fixture.sim, 2, 1000);
 
-        request(&mut fixture.sim, 1, r#"{"action":"trade","id":2}"#, 0);
+        request(
+            &mut fixture.sim,
+            1,
+            &requests::encode::social("trade", 2, None, 0, 0, 0),
+            0,
+        );
         let _ = last_social(&mut a);
         let _ = last_social(&mut b);
 
         request(
             &mut fixture.sim,
             1,
-            r#"{"action":"offer","id":2,"version":1,"gold":1}"#,
+            &requests::encode::social("offer", 2, None, 0, 1, 1),
             1,
         );
         let (update, notice) = last_social_and_notice(&mut a);
@@ -1196,7 +1246,7 @@ mod tests {
         request(
             &mut fixture.sim,
             1,
-            r#"{"action":"offer","id":2,"version":1,"slot":"0","uid":1}"#,
+            &requests::encode::social("offer", 2, Some("0"), 1, 0, 1),
             2,
         );
         let (update, notice) = last_social_and_notice(&mut a);
@@ -1207,7 +1257,7 @@ mod tests {
         request(
             &mut fixture.sim,
             1,
-            r#"{"action":"offer","id":2,"version":0,"gold":0}"#,
+            &requests::encode::social("offer", 2, None, 0, 0, 0),
             3,
         );
         let (update, notice) = last_social_and_notice(&mut a);
@@ -1218,7 +1268,7 @@ mod tests {
         request(
             &mut fixture.sim,
             1,
-            r#"{"action":"confirm","id":2,"version":1}"#,
+            &requests::encode::social("confirm", 2, None, 0, 0, 1),
             4,
         );
         let (update, notice) = last_social_and_notice(&mut a);
@@ -1230,7 +1280,7 @@ mod tests {
             request(
                 &mut fixture.sim,
                 1,
-                r#"{"action":"cancel","id":2,"version":999}"#,
+                &requests::encode::social("cancel", 2, None, 0, 0, 999),
                 5
             )
             .is_empty()
@@ -1252,14 +1302,24 @@ mod tests {
         let mut a = player(&mut fixture, 11, 1, "Alpha", Bag::default());
         let mut b = player(&mut fixture, 12, 2, "Beta", Bag::default());
         place(&mut fixture.sim, 2, 1000);
-        request(&mut fixture.sim, 1, r#"{"action":"invite","id":2}"#, 0);
+        request(
+            &mut fixture.sim,
+            1,
+            &requests::encode::social("invite", 2, None, 0, 0, 0),
+            0,
+        );
         let _ = drain(&mut a);
         let _ = drain(&mut b);
         tick(&mut fixture.sim, 3000);
         assert!(fixture.sim.social.invites.is_empty());
         assert!(drain(&mut b).is_empty());
 
-        request(&mut fixture.sim, 1, r#"{"action":"trade","id":2}"#, 3000);
+        request(
+            &mut fixture.sim,
+            1,
+            &requests::encode::social("trade", 2, None, 0, 0, 0),
+            3000,
+        );
         let _ = last_social(&mut a);
         let _ = last_social(&mut b);
         fixture.sim.combat.actor_mut(2).unwrap().opponent = Some(999);
@@ -1283,19 +1343,44 @@ mod tests {
         let mut c = player(&mut fixture, 13, 3, "Gamma", Bag::default());
         place(&mut fixture.sim, 2, 1000);
         place(&mut fixture.sim, 3, 2000);
-        request(&mut fixture.sim, 1, r#"{"action":"invite","id":2}"#, 0);
+        request(
+            &mut fixture.sim,
+            1,
+            &requests::encode::social("invite", 2, None, 0, 0, 0),
+            0,
+        );
         let _ = drain(&mut a);
         let _ = drain(&mut b);
-        request(&mut fixture.sim, 2, r#"{"action":"accept","id":1}"#, 1);
+        request(
+            &mut fixture.sim,
+            2,
+            &requests::encode::social("accept", 1, None, 0, 0, 0),
+            1,
+        );
         let _ = drain(&mut a);
         let _ = drain(&mut b);
-        request(&mut fixture.sim, 1, r#"{"action":"invite","id":3}"#, 2);
+        request(
+            &mut fixture.sim,
+            1,
+            &requests::encode::social("invite", 3, None, 0, 0, 0),
+            2,
+        );
         let _ = drain(&mut a);
         let _ = drain(&mut c);
-        request(&mut fixture.sim, 3, r#"{"action":"invite","id":1}"#, 2);
+        request(
+            &mut fixture.sim,
+            3,
+            &requests::encode::social("invite", 1, None, 0, 0, 0),
+            2,
+        );
         let _ = drain(&mut c);
         let _ = drain(&mut a);
-        request(&mut fixture.sim, 1, r#"{"action":"trade","id":2}"#, 3);
+        request(
+            &mut fixture.sim,
+            1,
+            &requests::encode::social("trade", 2, None, 0, 0, 0),
+            3,
+        );
         let _ = drain(&mut a);
         let _ = drain(&mut b);
 
@@ -1342,7 +1427,15 @@ mod tests {
         monster.region = Some("town".to_string());
         fixture.sim.combat.insert_actor(monster);
 
-        assert!(request(&mut fixture.sim, 1, r#"{"action":"inspect","id":-2}"#, 0,).is_empty());
+        assert!(
+            request(
+                &mut fixture.sim,
+                1,
+                &requests::encode::social("inspect", -2, None, 0, 0, 0),
+                0
+            )
+            .is_empty()
+        );
         let packets = drain(&mut a);
         let hero = bodies(&packets, MessageType::SocialUpdate).pop().unwrap();
         assert_eq!(hero["type"], "inspect");
@@ -1354,15 +1447,28 @@ mod tests {
         assert_eq!(hero["stats"]["attack_power"], 10);
         assert_eq!(hero["stats"]["skill_power"], 10);
         assert_eq!(hero["stats"]["defense"], 10);
-        let raw = String::from_utf8(packets[0].payload.clone()).unwrap();
-        let attack = raw.find("\"attack_power\"").unwrap();
-        let defense = raw.find("\"defense\"").unwrap();
-        let health = raw.find("\"health\"").unwrap();
-        let maximum = raw.find("\"maximum_health\"").unwrap();
-        let skill = raw.find("\"skill_power\"").unwrap();
+        let raw = &packets[0].payload;
+        let position = |needle: &[u8]| {
+            raw.windows(needle.len())
+                .position(|window| window == needle)
+                .unwrap()
+        };
+        let attack = position(b"attack_power");
+        let defense = position(b"defense");
+        let health = position(b"health");
+        let maximum = position(b"maximum_health");
+        let skill = position(b"skill_power");
         assert!(attack < defense && defense < health && health < maximum && maximum < skill);
 
-        assert!(request(&mut fixture.sim, 1, r#"{"action":"inspect","id":100}"#, 1,).is_empty());
+        assert!(
+            request(
+                &mut fixture.sim,
+                1,
+                &requests::encode::social("inspect", 100, None, 0, 0, 0),
+                1
+            )
+            .is_empty()
+        );
         let monster = last_social(&mut a);
         assert_eq!(monster["type"], "inspect");
         assert_eq!(monster["name"], "rat");
@@ -1375,9 +1481,19 @@ mod tests {
         assert_eq!(monster["stats"]["skill_power"], 4);
         assert_eq!(monster["stats"]["combat_speed_percent"], 100);
 
-        request(&mut fixture.sim, 1, r#"{"action":"inspect","id":2}"#, 2);
+        request(
+            &mut fixture.sim,
+            1,
+            &requests::encode::social("inspect", 2, None, 0, 0, 0),
+            2,
+        );
         assert_eq!(last_notice(&mut a), "Target unavailable.");
-        request(&mut fixture.sim, 1, r#"{"action":"inspect","id":-100}"#, 3);
+        request(
+            &mut fixture.sim,
+            1,
+            &requests::encode::social("inspect", -100, None, 0, 0, 0),
+            3,
+        );
         assert_eq!(last_notice(&mut a), "Target unavailable.");
     }
 
@@ -1391,7 +1507,7 @@ mod tests {
             Packet::new(
                 41,
                 MessageType::SocialRequest,
-                br#"{"action":"inspect","id":0}"#.to_vec(),
+                requests::encode::social("inspect", 0, None, 0, 0, 0),
             )
             .unwrap(),
         );
@@ -1405,14 +1521,17 @@ mod tests {
         };
         assert_eq!(conn, ConnId(11));
         assert_eq!(sequence, 41);
-        assert_eq!(payload, br#"{"action":"inspect","id":0}"#);
+        assert_eq!(
+            payload,
+            requests::encode::social("inspect", 0, None, 0, 0, 0)
+        );
 
         let events = session::handle(
             &mut fixture.sim,
             SessionEvent::SocialRequested {
                 conn: ConnId(11),
                 sequence: 42,
-                payload: b"{".to_vec(),
+                payload: vec![255],
             },
         )
         .unwrap();
@@ -1439,13 +1558,28 @@ mod tests {
         let mut a = player(&mut fixture, 11, 1, "Alpha", Bag::default());
         let mut b = player(&mut fixture, 12, 2, "Beta", Bag::default());
         place(&mut fixture.sim, 2, 1000);
-        request(&mut fixture.sim, 1, r#"{"action":"invite","id":2}"#, 0);
+        request(
+            &mut fixture.sim,
+            1,
+            &requests::encode::social("invite", 2, None, 0, 0, 0),
+            0,
+        );
         let _ = drain(&mut a);
         let _ = drain(&mut b);
-        request(&mut fixture.sim, 2, r#"{"action":"accept","id":1}"#, 1);
+        request(
+            &mut fixture.sim,
+            2,
+            &requests::encode::social("accept", 1, None, 0, 0, 0),
+            1,
+        );
         let _ = drain(&mut a);
         let _ = drain(&mut b);
-        request(&mut fixture.sim, 1, r#"{"action":"trade","id":2}"#, 2);
+        request(
+            &mut fixture.sim,
+            1,
+            &requests::encode::social("trade", 2, None, 0, 0, 0),
+            2,
+        );
         let _ = drain(&mut a);
         let _ = drain(&mut b);
         fixture.sim.sessions.get_mut(&ConnId(11)).unwrap().expires = 2;
@@ -1477,10 +1611,20 @@ mod tests {
         let mut b = player(&mut fixture, 12, 2, "Beta", Bag::default());
         let mut c = player(&mut fixture, 13, 3, "Gamma", Bag::default());
         place(&mut fixture.sim, 2, 1000);
-        request(&mut fixture.sim, 1, r#"{"action":"invite","id":2}"#, 0);
+        request(
+            &mut fixture.sim,
+            1,
+            &requests::encode::social("invite", 2, None, 0, 0, 0),
+            0,
+        );
         let _ = drain(&mut a);
         let _ = drain(&mut b);
-        request(&mut fixture.sim, 2, r#"{"action":"accept","id":1}"#, 1);
+        request(
+            &mut fixture.sim,
+            2,
+            &requests::encode::social("accept", 1, None, 0, 0, 0),
+            1,
+        );
         let _ = drain(&mut a);
         let _ = drain(&mut b);
         let _ = drain(&mut c);
@@ -1490,7 +1634,7 @@ mod tests {
             SessionEvent::ChatRequested {
                 conn: ConnId(11),
                 sequence: 7,
-                payload: b"party hello".to_vec(),
+                payload: requests::encode::chat("party hello"),
             },
         )
         .unwrap();
@@ -1504,22 +1648,21 @@ mod tests {
         assert_eq!(b_messages[0]["sender"], "Alpha");
     }
     #[test]
-    fn request_parser_matches_gson_record_rules() {
-        let request =
-            parse_request(r#"{"action":"inspect","id":"1","uid":2.0,"gold":3,"version":"4"}"#)
-                .unwrap()
-                .unwrap();
+    fn request_parser_matches_wire_layout() {
+        let request = parse_request(&requests::encode::social("inspect", 1, Some("0"), 2, 3, 4))
+            .unwrap()
+            .unwrap();
         assert_eq!(request.action.as_deref(), Some("inspect"));
         assert_eq!(request.id, 1);
+        assert_eq!(request.slot.as_deref(), Some("0"));
         assert_eq!(request.uid, 2);
         assert_eq!(request.gold, 3);
         assert_eq!(request.version, 4);
 
-        assert!(parse_request(r#"{"id":null}"#).is_err());
-        assert!(parse_request(r#"{"uid":null}"#).is_err());
-        assert!(parse_request(r#"{"id":1.5}"#).is_err());
-        assert!(parse_request(r#"{"action":[]}"#).is_err());
-        assert_eq!(parse_request("").unwrap().is_none(), true);
-        assert_eq!(parse_request(r#"{"id":"1.0"}"#).unwrap().unwrap().id, 1);
+        assert!(parse_request(&[255]).is_err());
+        assert!(parse_request(&[]).unwrap().is_none());
+        let mut trailing = requests::encode::social("leave", 0, None, 0, 0, 0);
+        trailing.push(0);
+        assert!(parse_request(&trailing).is_err());
     }
 }

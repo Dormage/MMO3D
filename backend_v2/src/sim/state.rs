@@ -68,7 +68,7 @@ pub struct Sim {
     /// Party, invitation, and trade state for online characters.
     pub social: crate::game::services::social::Social,
     /// Per-region combat presentation events waiting for the next frame.
-    pub frame_events: HashMap<String, Vec<serde_json::Value>>,
+    pub frame_events: HashMap<String, Vec<crate::game::models::combat::CombatEvent>>,
     /// Regions whose frame must flush on the next five-tick snapshot even
     /// when no presentation event is queued. Java's `combatReplies`.
     pub combat_replies: HashSet<String>,

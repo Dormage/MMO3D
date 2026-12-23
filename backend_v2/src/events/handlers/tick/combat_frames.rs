@@ -2,12 +2,13 @@ use std::collections::HashMap;
 use std::sync::Arc;
 
 use anyhow::Result;
-use serde_json::Value;
 
 use crate::events::handlers::inventory::market;
 use crate::events::handlers::session::common as session_common;
 use crate::events::{Event, InventoryEvent, MovementEvent};
+use crate::game::models::combat::CombatEvent;
 use crate::game::models::session::Session;
+use crate::game::services::gathering::GatheringState;
 use crate::game::services::inventory as inventory_service;
 use crate::game::services::quest as quest_service;
 use crate::game::services::social as social_service;
@@ -27,7 +28,7 @@ pub(super) fn handle(sim: &mut Sim, tick: u64, moving: Vec<i64>) -> Result<Vec<E
     if !tick.is_multiple_of(5) || sim.sessions.is_empty() {
         return Ok(events);
     }
-    let frame_events: HashMap<String, Arc<Vec<Value>>> = sim
+    let frame_events: HashMap<String, Arc<Vec<CombatEvent>>> = sim
         .frame_events
         .drain()
         .map(|(region, events)| (region, Arc::new(events)))
@@ -47,7 +48,7 @@ pub(super) fn handle(sim: &mut Sim, tick: u64, moving: Vec<i64>) -> Result<Vec<E
     }
     let mut monster_snapshots: HashMap<String, crate::protocol::EncodedPayload> = HashMap::new();
     let mut npc_payloads: HashMap<String, crate::protocol::EncodedPayload> = HashMap::new();
-    let mut resource_views: HashMap<String, Arc<Vec<Value>>> = HashMap::new();
+    let mut resource_views: HashMap<String, Arc<Vec<GatheringState>>> = HashMap::new();
     let keys: Vec<ConnId> = sim.sessions.keys().copied().collect();
     let mut follow_ups = Vec::new();
     for (index, key) in keys.into_iter().enumerate() {
@@ -118,7 +119,7 @@ pub(super) fn handle(sim: &mut Sim, tick: u64, moving: Vec<i64>) -> Result<Vec<E
             let combat_region = crate::game::combat::frame::region_key(&session.region);
             let resources = resource_views
                 .entry(combat_region.to_owned())
-                .or_insert_with(|| Arc::new(sim.gathering.snapshot_values(combat_region)))
+                .or_insert_with(|| Arc::new(sim.gathering.snapshot(combat_region)))
                 .clone();
             let frame = crate::game::combat::frame::build_with(
                 sim,

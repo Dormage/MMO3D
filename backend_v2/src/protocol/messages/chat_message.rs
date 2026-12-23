@@ -1,10 +1,8 @@
 //! `CHAT_MESSAGE`: player chat and system notices.
 
-use serde::Serialize;
-
 use crate::protocol::{MessageType, ProtocolError};
 
-use super::{NetEncodable, write_json};
+use super::{NetEncodable, write_binary};
 
 #[derive(Debug, Clone)]
 pub enum ChatMessage {
@@ -20,51 +18,31 @@ pub enum ChatMessage {
     },
 }
 
-#[derive(Serialize)]
-struct PlayerMessage<'a> {
-    channel: &'a str,
-    sender: &'a str,
-    id: i64,
-    recipient: &'a str,
-    text: &'a str,
-}
-
-#[derive(Serialize)]
-struct NoticeMessage<'a> {
-    channel: &'static str,
-    text: &'a str,
-}
-
 impl NetEncodable for ChatMessage {
     fn message_type(&self) -> MessageType {
         MessageType::ChatMessage
     }
 
     fn write_payload(&self, out: &mut Vec<u8>) -> Result<(), ProtocolError> {
-        match self {
+        write_binary(out, |writer| match self {
             Self::Player {
                 channel,
                 sender,
                 id,
                 recipient,
                 text,
-            } => write_json(
-                out,
-                &PlayerMessage {
-                    channel,
-                    sender,
-                    id: *id,
-                    recipient,
-                    text,
-                },
-            ),
-            Self::Notice { text } => write_json(
-                out,
-                &NoticeMessage {
-                    channel: "system",
-                    text,
-                },
-            ),
-        }
+            } => {
+                writer.write_u8(0);
+                writer.write_string(channel)?;
+                writer.write_string(sender)?;
+                writer.write_i32(*id as i32);
+                writer.write_string(recipient)?;
+                writer.write_string(text)
+            }
+            Self::Notice { text } => {
+                writer.write_u8(1);
+                writer.write_string(text)
+            }
+        })
     }
 }
