@@ -22,9 +22,9 @@ impl AttackBehavior for Hooks {
         Vec::new()
     }
 
-    fn after_hit(&self, ctx: &AbilityCtx<'_>, _tier: i32, hit: &HitReport) -> Vec<Event> {
+    fn after_hit(&self, ctx: &AbilityCtx<'_>, tier: i32, hit: &HitReport) -> Vec<Event> {
         if hit.fraction_before_first < 0.5 {
-            vec![ctx.heal_to(ctx.actor, 10)]
+            vec![ctx.apply_effect_self("reaper_lifesteal", tier)]
         } else {
             Vec::new()
         }

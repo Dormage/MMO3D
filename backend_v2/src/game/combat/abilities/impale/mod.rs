@@ -15,10 +15,13 @@ use crate::game::combat::state::action::HitReport;
 struct Hooks;
 
 impl AttackBehavior for Hooks {
-    fn modify_power(&self, ctx: &AbilityCtx<'_>, tier: i32, power: &mut f64) -> Vec<Event> {
-        let gap = attack::gap(ctx);
-        *power = attack::gap_scale(*power, gap);
-        if gap >= 2.0 {
+    fn modify_power(&self, ctx: &AbilityCtx<'_>, _tier: i32, power: &mut f64) -> Vec<Event> {
+        *power = attack::gap_scale(*power, attack::gap(ctx));
+        Vec::new()
+    }
+
+    fn after_hit(&self, ctx: &AbilityCtx<'_>, tier: i32, _hit: &HitReport) -> Vec<Event> {
+        if attack::gap(ctx) >= 2.0 {
             vec![ctx.apply_effect("impale_slow", tier)]
         } else {
             Vec::new()

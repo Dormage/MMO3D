@@ -119,7 +119,7 @@ impl<'a> AbilityCtx<'a> {
             None
         };
         if let Some(monster) = monster
-            && (monster.hp <= 0 || monster.has_tag(self.catalog, "stealth"))
+            && monster.hp <= 0
         {
             return false;
         }
@@ -138,7 +138,7 @@ impl<'a> AbilityCtx<'a> {
         let Some(actor) = self.actor() else {
             return Vec::new();
         };
-        if !actor.is_monster() || actor.hp <= 0 || actor.has_tag(self.catalog, "stealth") {
+        if !actor.is_monster() || actor.hp <= 0 {
             return Vec::new();
         }
         let Some(actor_point) = self.position_of(actor.id) else {
@@ -269,17 +269,28 @@ impl<'a> AbilityCtx<'a> {
     }
 
     pub fn dash(&self, target: Option<i64>, metres: f64) -> Event {
+        self.dash_with_effect(target, metres, None)
+    }
+
+    pub fn dash_with_effect(
+        &self,
+        target: Option<i64>,
+        metres: f64,
+        effect: Option<(&str, i32)>,
+    ) -> Event {
         let heading = self
             .world
             .actor(self.actor)
+            .filter(|actor| actor.has_heading)
             .map(|actor| actor.heading)
-            .unwrap_or((0, 1));
+            .unwrap_or((0, 0));
         let target = target.and_then(|id| self.position_of(id));
         Event::Movement(MovementEvent::DashRequested {
             id: self.actor,
             target,
             metres,
             heading,
+            effect: effect.map(|(effect_id, tier)| (effect_id.to_string(), tier)),
         })
     }
 

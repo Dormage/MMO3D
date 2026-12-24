@@ -35,6 +35,12 @@ pub trait AttackBehavior: Sync {
         Vec::new()
     }
 
+    /// Effects Java queues after damage, independent of whether the target
+    /// survives. `after_hit` and `on_kill` cover only one of those cases.
+    fn after_requests(&self, _ctx: &AbilityCtx<'_>, _tier: i32) -> Vec<Event> {
+        Vec::new()
+    }
+
     fn on_kill(&self, _ctx: &AbilityCtx<'_>, _tier: i32, _hit: &HitReport) -> Vec<Event> {
         Vec::new()
     }
@@ -60,16 +66,16 @@ pub fn resolve<B: AttackBehavior>(ctx: &AbilityCtx<'_>, tier: i32, behavior: &B)
         + f64::from(actor.attack_power()) * definition.attack_power_multiplier
         + f64::from(actor.skill_power()) * definition.skill_power_multiplier;
     let mut events = Vec::new();
+    let mut power = power;
+    events.extend(behavior.modify_power(ctx, tier, &mut power));
+    if power == 0.0 {
+        return events;
+    }
     if target.is_monster() {
         events.push(Event::Combat(CombatEvent::MonsterRetaliate {
             actor: target.id,
             source: actor.id,
         }));
-    }
-    let mut power = power;
-    events.extend(behavior.modify_power(ctx, tier, &mut power));
-    if power == 0.0 {
-        return events;
     }
     let raw = power.round().max(1.0) as i32;
     let hits = behavior.hits(ctx, tier).max(1);
@@ -104,6 +110,7 @@ pub fn resolve<B: AttackBehavior>(ctx: &AbilityCtx<'_>, tier: i32, behavior: &B)
         }
         events.push(ctx.damage_to(target.id, spec));
     }
+    events.extend(behavior.after_requests(ctx, tier));
     events
 }
 
@@ -119,7 +126,6 @@ fn resolve_monster(ctx: &AbilityCtx<'_>) -> Vec<Event> {
         ctx.monster_targets(monster.reach)
     } else if let Some(target) = ctx.target()
         && target.hp > 0
-        && !target.has_tag(ctx.catalog, "stealth")
         && ctx.in_range(monster.reach)
         && ctx.actor().and_then(|actor| actor.target) == Some(target.id)
     {
@@ -170,7 +176,6 @@ fn resolve_monster_target<B: AttackBehavior>(
     let nova = ctx.monster_nova();
     let area = !monster.area_event.is_empty();
     let pending = !monster.basic.is_empty() || ctx.slot != 0;
-    let basic = ctx.slot == 0;
     let mut events = Vec::new();
     let raw;
     let hits;
@@ -237,6 +242,7 @@ fn resolve_monster_target<B: AttackBehavior>(
         }
         events.push(ctx.damage_to(target.id, spec));
     }
+    events.extend(behavior.after_requests(ctx, tier));
     events
 }
 
@@ -270,9 +276,8 @@ pub fn on_kill<B: AttackBehavior>(
     behavior.on_kill(ctx, tier, hit)
 }
 
-/// Distance between the source and target after removing a body radius. The
-/// old runtime removed the source radius for monsters and the target radius
-/// for heroes.
+/// Plain distance between the source and target. Java's polearm and charge
+/// skills scale from `Position.distanceTo` and do not remove a body radius.
 pub fn gap(ctx: &AbilityCtx<'_>) -> f64 {
     let Some(actor) = ctx.actor() else {
         return 0.0;
@@ -285,20 +290,14 @@ pub fn gap(ctx: &AbilityCtx<'_>) -> f64 {
     else {
         return 0.0;
     };
-    let distance = crate::game::combat::core::geometry::distance(actor_point, target_point);
-    let radius = if actor.is_monster() {
-        actor.radius
-    } else {
-        target.radius
-    };
-    distance - radius
+    crate::game::combat::core::geometry::distance(actor_point, target_point)
 }
 
-/// Polearm and charge scaling. The returned power is rounded the same way the
-/// old runtime rounded it.
+/// Polearm and charge scaling. Java rounds the action power, multiplies, then
+/// truncates the product and never goes below 1.
 pub fn gap_scale(power: f64, gap: f64) -> f64 {
     (power.round() * (0.5 + 0.75 * gap.clamp(0.0, 2.0)))
-        .round()
+        .trunc()
         .max(1.0)
 }
 

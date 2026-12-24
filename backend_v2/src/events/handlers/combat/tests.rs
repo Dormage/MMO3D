@@ -853,7 +853,9 @@ fn effect_ticks_and_expiry_wait_for_the_next_battle_step() {
     let mut sim = duel();
     sim.tick = 7;
     let definition = sim.catalogs.combat.effect("burn").unwrap().clone();
-    let apply = EffectApply::from_definition(&definition, 1, 2, 1, 3).with_duration_ticks(15).with_period_ticks(10);
+    let apply = EffectApply::from_definition(&definition, 1, 2, 1, 3)
+        .with_duration_ticks(15)
+        .with_period_ticks(10);
     let mut engine = Engine::new(Arc::new(Metrics::disabled()));
     engine.enqueue(Event::Combat(CombatEvent::EffectApplyRequested { apply }));
     drain(&mut sim, &mut engine, 7);
@@ -922,7 +924,9 @@ fn monster_effects_freeze_while_the_region_battle_is_inactive() {
     sim.combat.actor_mut(2).unwrap().region = Some("wetlands".to_string());
     add_damage_source(&mut sim, 1, "wetlands");
     let definition = sim.catalogs.combat.effect("burn").unwrap().clone();
-    let apply = EffectApply::from_definition(&definition, 1, 2, 1, 3).with_duration_ticks(100).with_period_ticks(10);
+    let apply = EffectApply::from_definition(&definition, 1, 2, 1, 3)
+        .with_duration_ticks(100)
+        .with_period_ticks(10);
     let mut engine = Engine::new(Arc::new(Metrics::disabled()));
     engine.enqueue(Event::Combat(CombatEvent::EffectApplyRequested { apply }));
     drain(&mut sim, &mut engine, 5);
@@ -962,7 +966,9 @@ fn monster_effect_expiry_freezes_with_the_region_battle() {
     sim.combat.actor_mut(2).unwrap().region = Some("wetlands".to_string());
     add_damage_source(&mut sim, 1, "wetlands");
     let definition = sim.catalogs.combat.effect("burn").unwrap().clone();
-    let apply = EffectApply::from_definition(&definition, 1, 2, 1, 3).with_duration_ticks(15).with_period_ticks(10);
+    let apply = EffectApply::from_definition(&definition, 1, 2, 1, 3)
+        .with_duration_ticks(15)
+        .with_period_ticks(10);
     let mut engine = Engine::new(Arc::new(Metrics::disabled()));
     engine.enqueue(Event::Combat(CombatEvent::EffectApplyRequested { apply }));
     drain(&mut sim, &mut engine, 5);
@@ -1016,7 +1022,9 @@ fn dragon_lair_monster_effects_tick_without_heroes() {
     sim.combat.actor_mut(2).unwrap().region = Some("dragon_lair".to_string());
     add_damage_source(&mut sim, 1, "dragon_lair");
     let definition = sim.catalogs.combat.effect("burn").unwrap().clone();
-    let apply = EffectApply::from_definition(&definition, 1, 2, 1, 3).with_duration_ticks(100).with_period_ticks(10);
+    let apply = EffectApply::from_definition(&definition, 1, 2, 1, 3)
+        .with_duration_ticks(100)
+        .with_period_ticks(10);
     let mut engine = Engine::new(Arc::new(Metrics::disabled()));
     engine.enqueue(Event::Combat(CombatEvent::EffectApplyRequested { apply }));
     drain(&mut sim, &mut engine, 5);
@@ -1043,7 +1051,9 @@ fn dead_hero_effects_wait_until_after_the_revive_turn() {
     sim.combat
         .insert_actor(Combatant::new_hero(2, "Two", Some(Point::new(1000, 0, 0))));
     let definition = sim.catalogs.combat.effect("burn").unwrap().clone();
-    let apply = EffectApply::from_definition(&definition, 1, 2, 1, 1).with_duration_ticks(100).with_period_ticks(10);
+    let apply = EffectApply::from_definition(&definition, 1, 2, 1, 1)
+        .with_duration_ticks(100)
+        .with_period_ticks(10);
     let mut engine = Engine::new(Arc::new(Metrics::disabled()));
     engine.enqueue(Event::Combat(CombatEvent::EffectApplyRequested { apply }));
     drain(&mut sim, &mut engine, 0);
@@ -1091,7 +1101,9 @@ fn sleeping_lair_boss_does_not_tick_effects_before_its_raid_turn() {
     raid_hero(&mut sim, 1, Point::new(0, 0, 0));
     raid_monster(&mut sim, 2, "black_dragon", Point::new(1000, 0, 0));
     let definition = sim.catalogs.combat.effect("burn").unwrap().clone();
-    let apply = EffectApply::from_definition(&definition, 1, 2, 1, 1).with_duration_ticks(100).with_period_ticks(10);
+    let apply = EffectApply::from_definition(&definition, 1, 2, 1, 1)
+        .with_duration_ticks(100)
+        .with_period_ticks(10);
     let mut engine = Engine::new(Arc::new(Metrics::disabled()));
     engine.enqueue(Event::Combat(CombatEvent::EffectApplyRequested { apply }));
     drain(&mut sim, &mut engine, 0);
@@ -1105,7 +1117,9 @@ fn sleeping_lair_boss_does_not_tick_effects_before_its_raid_turn() {
 fn effect_expiry_runs_before_the_hero_turn() {
     let mut sim = duel();
     let definition = sim.catalogs.combat.effect("aspis_stun").unwrap().clone();
-    let apply = EffectApply::from_definition(&definition, 2, 1, 1, 1).with_duration_ticks(15).with_period_ticks(10);
+    let apply = EffectApply::from_definition(&definition, 2, 1, 1, 1)
+        .with_duration_ticks(15)
+        .with_period_ticks(10);
     let mut engine = Engine::new(Arc::new(Metrics::disabled()));
     engine.enqueue(Event::Combat(CombatEvent::EffectApplyRequested { apply }));
     drain(&mut sim, &mut engine, 0);
@@ -1155,7 +1169,9 @@ fn each_actors_effect_and_hero_turn_share_one_lane() {
     let definition = sim.catalogs.combat.effect("burn").unwrap().clone();
     let mut engine = Engine::new(Arc::new(Metrics::disabled()));
     for (source, target) in [(1, 2), (2, 1)] {
-        let apply = EffectApply::from_definition(&definition, source, target, 1, 1).with_duration_ticks(100).with_period_ticks(10);
+        let apply = EffectApply::from_definition(&definition, source, target, 1, 1)
+            .with_duration_ticks(100)
+            .with_period_ticks(10);
         engine.enqueue(Event::Combat(CombatEvent::EffectApplyRequested { apply }));
     }
     drain(&mut sim, &mut engine, 0);
@@ -1330,7 +1346,12 @@ fn timed_block_does_not_reduce_its_owner_outgoing_attack() {
 fn bulwark_shield_heals_when_damage_depletes_it() {
     let mut sim = duel();
     sim.combat.actor_mut(1).unwrap().hp = 100;
-    let definition = sim.catalogs.combat.effect("bulwark_shield").unwrap().clone();
+    let definition = sim
+        .catalogs
+        .combat
+        .effect("bulwark_shield")
+        .unwrap()
+        .clone();
     let apply = EffectApply::from_definition(&definition, 1, 1, 1, 20)
         .with_value("bulwark_initial_stacks", 20);
     run(
@@ -1355,8 +1376,8 @@ fn revenge_stack_grows_after_a_survived_hit() {
     let mut sim = duel();
     sim.combat.actor_mut(1).unwrap().hp = 100;
     let definition = sim.catalogs.combat.effect("revenge_stack").unwrap().clone();
-    let apply = EffectApply::from_definition(&definition, 1, 1, 1, 1)
-        .with_value("stacks_per_hit", 2);
+    let apply =
+        EffectApply::from_definition(&definition, 1, 1, 1, 1).with_value("stacks_per_hit", 2);
     run(
         &mut sim,
         Event::Combat(CombatEvent::EffectApplyRequested { apply }),
@@ -1428,6 +1449,16 @@ fn stormglass_amulet_adds_a_direct_bonus_after_a_basic_attack() {
     start(&mut sim, "auto_attack_longsword_t1", 1, 0, 0);
     resolve(&mut sim);
     assert_eq!(sim.combat.actor(2).unwrap().hp, 474);
+    assert_eq!(
+        sim.combat
+            .actor(1)
+            .unwrap()
+            .effects
+            .find_by_key("measured_swing")
+            .unwrap()
+            .stacks,
+        1
+    );
     assert!(
         sim.combat
             .actor(1)
@@ -1515,6 +1546,29 @@ fn iron_will_guard_halves_a_stun_and_consumes_itself() {
 }
 
 #[test]
+fn aspis_queues_knockback_and_stun_after_damage() {
+    let mut sim = duel();
+    sim.combat.actor_mut(2).unwrap().hp = 1;
+    start(&mut sim, "aspis_shield_slam_t1", 1, 1, 0);
+    let names = resolve(&mut sim);
+    assert_eq!(sim.combat.actor(2).unwrap().hp, 0);
+    let damage = names
+        .iter()
+        .position(|name| *name == "combat.damage_requested")
+        .unwrap();
+    let knockback = names
+        .iter()
+        .position(|name| *name == "combat.knockback_requested")
+        .unwrap();
+    let stun = names
+        .iter()
+        .position(|name| *name == "combat.effect_apply_requested")
+        .unwrap();
+    assert!(damage < knockback);
+    assert!(knockback < stun);
+}
+
+#[test]
 fn displacement_immune_blocks_forced_movement() {
     let mut sim = duel();
     assert!(!crate::game::combat::core::effects::blocks_displacement(
@@ -1575,6 +1629,50 @@ fn monster_innate_attack_uses_private_power_and_timing() {
     engine.drain(sim.tick, &mut |event| dispatch(&mut sim, event));
     assert_eq!(sim.combat.actor(1).unwrap().hp, 500 - 17);
     assert_eq!(sim.combat.actor(2).unwrap().hp, 32);
+}
+
+#[test]
+fn monster_skill_damage_ignores_and_keeps_timed_block() {
+    let mut blocked = sim();
+    blocked
+        .combat
+        .insert_actor(Combatant::new_hero(1, "Hero", Some(Point::new(0, 0, 0))));
+    spawn_monster(&mut blocked, 2, "cindermaw", Point::new(1000, 0, 0));
+    apply_effect(&mut blocked, 1, 1, "timed_block", 2, 1);
+    let (action, mut engine) = start_monster_action(&mut blocked, 2, 1, "bonk_t5");
+    blocked.tick = action.resolve_tick;
+    engine.drain(blocked.tick, &mut |event| dispatch(&mut blocked, event));
+    assert!(
+        blocked
+            .combat
+            .actor(1)
+            .unwrap()
+            .effects
+            .find_by_key("timed_block")
+            .is_none()
+    );
+    assert!(
+        blocked
+            .combat
+            .actor(1)
+            .unwrap()
+            .effects
+            .find_by_key("counter_strike")
+            .is_none()
+    );
+
+    let mut plain = sim();
+    plain
+        .combat
+        .insert_actor(Combatant::new_hero(1, "Hero", Some(Point::new(0, 0, 0))));
+    spawn_monster(&mut plain, 2, "cindermaw", Point::new(1000, 0, 0));
+    let (action, mut engine) = start_monster_action(&mut plain, 2, 1, "bonk_t5");
+    plain.tick = action.resolve_tick;
+    engine.drain(plain.tick, &mut |event| dispatch(&mut plain, event));
+    assert_eq!(
+        blocked.combat.actor(1).unwrap().hp,
+        plain.combat.actor(1).unwrap().hp
+    );
 }
 
 #[test]
@@ -1937,7 +2035,7 @@ fn direct_damage_pulls_an_idle_monster_onto_its_attacker() {
 }
 
 #[test]
-fn monster_aggro_picks_the_nearest_visible_hero() {
+fn monster_aggro_ignores_stealth() {
     let mut sim = sim();
     sim.combat
         .insert_actor(Combatant::new_hero(1, "Far", Some(Point::new(5000, 0, 0))));
@@ -1964,7 +2062,7 @@ fn monster_aggro_picks_the_nearest_visible_hero() {
         &mut sim,
         Event::Combat(CombatEvent::MonsterDecideDue { actor: 2 }),
     );
-    assert_eq!(sim.combat.actor(2).unwrap().target, Some(1));
+    assert_eq!(sim.combat.actor(2).unwrap().target, Some(3));
 }
 
 fn point_between(sim: &mut Sim, home: Point, min: f64, max: f64) -> Point {
@@ -2385,7 +2483,13 @@ fn monster_cleanses_and_heals_after_losing_its_last_target() {
     assert!(monster.returning());
     assert!(monster.recovering());
     assert_eq!(monster.hp, 10);
-    assert!(monster.effects.entries().iter().all(|effect| effect.carrier));
+    assert!(
+        monster
+            .effects
+            .entries()
+            .iter()
+            .all(|effect| effect.carrier)
+    );
 
     for (tick, expected) in [(5, 16), (105, 22), (205, 28), (305, 32)] {
         sim.tick = tick;
@@ -2649,6 +2753,16 @@ fn removing_a_hero_leaves_other_targets_for_their_next_turn() {
     let hero = sim.combat.actor(1).unwrap();
     assert_eq!(hero.target, None);
     assert_eq!(hero.inspected, None);
+}
+
+#[test]
+fn monster_skills_start_while_silenced() {
+    let mut sim = sim();
+    sim.combat
+        .insert_actor(Combatant::new_hero(1, "Hero", Some(Point::new(0, 0, 0))));
+    spawn_monster(&mut sim, 2, "cindermaw", Point::new(1000, 0, 0));
+    apply_effect(&mut sim, 2, 2, "silenced", 1, 1);
+    actions::start(&mut sim, 2, ActionSource::Monster, 1, "bonk_t5", Some(1)).unwrap();
 }
 
 #[test]
@@ -3166,6 +3280,32 @@ fn blocked_charge_cancels_before_passives_and_resolve() {
             .any(|name| *name == "combat.resolve_range_check")
     );
 }
+#[test]
+fn blood_rush_effect_is_queued_after_lethal_damage() {
+    let mut sim = duel();
+    sim.combat.actor_mut(2).unwrap().hp = 1;
+    start(&mut sim, "waraxe_blood_rush_t1", 1, 1, 0);
+    let names = resolve(&mut sim);
+    assert_eq!(sim.combat.actor(2).unwrap().hp, 0);
+    assert!(
+        sim.combat
+            .actor(1)
+            .unwrap()
+            .effects
+            .find_by_key("blood_rush")
+            .is_some()
+    );
+    let damage = names
+        .iter()
+        .position(|name| *name == "combat.damage_requested")
+        .unwrap();
+    let effect = names
+        .iter()
+        .position(|name| *name == "combat.effect_apply_requested")
+        .unwrap();
+    assert!(damage < effect);
+}
+
 #[test]
 fn hero_update_follows_the_current_manual_edge() {
     let mut sim = sim();
@@ -4513,7 +4653,7 @@ fn gear_use_after_gathering_cancel_keeps_a_zero_victim_and_cancels_on_resolve() 
 }
 
 #[test]
-fn target_request_removes_stealth_before_returning() {
+fn target_request_keeps_stealth_until_the_attack_starts() {
     let mut sim = duel();
     sim.combat.actor_mut(1).unwrap().target = None;
     sim.combat.actor_mut(2).unwrap().point = Some(Point::new(0, 0, 0));
@@ -4523,7 +4663,7 @@ fn target_request_removes_stealth_before_returning() {
 
     let actor = sim.combat.actor(1).unwrap();
     assert_eq!(actor.target, Some(2));
-    assert!(actor.effects.find_by_key("stealth").is_none());
+    assert!(actor.effects.find_by_key("stealth").is_some());
 }
 
 #[test]
@@ -4868,7 +5008,7 @@ fn gbow_confident_shot_consumes_the_attackers_trained_shot() {
 }
 
 #[test]
-fn tunic_vanish_clears_the_selection_before_its_after_use_consume() {
+fn tunic_vanish_keeps_the_selection_and_consumes_action_start() {
     let mut sim = duel();
     apply_effect(&mut sim, 1, 1, "disrupt", 1, 3);
     start(&mut sim, "tunic_vanish_t1", 1, 1, 0);
@@ -4877,7 +5017,7 @@ fn tunic_vanish_clears_the_selection_before_its_after_use_consume() {
     }
     resolve(&mut sim);
     let hero = sim.combat.actor(1).unwrap();
-    assert!(hero.target.is_none());
+    assert_eq!(hero.target, Some(2));
     assert!(hero.action.is_none());
     assert!(hero.effects.find_by_key("stealth").is_some());
     assert_eq!(hero.effects.find_by_key("disrupt").unwrap().stacks, 2);

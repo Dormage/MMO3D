@@ -15,7 +15,7 @@ use crate::game::combat::state::action::HitReport;
 struct Hooks;
 
 impl AttackBehavior for Hooks {
-    fn modify_power(&self, ctx: &AbilityCtx<'_>, tier: i32, _power: &mut f64) -> Vec<Event> {
+    fn after_requests(&self, ctx: &AbilityCtx<'_>, tier: i32) -> Vec<Event> {
         vec![ctx.apply_effect_self("blood_rush", tier)]
     }
 }

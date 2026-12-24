@@ -15,7 +15,7 @@ use crate::game::combat::state::action::HitReport;
 struct Hooks;
 
 impl AttackBehavior for Hooks {
-    fn modify_power(&self, ctx: &AbilityCtx<'_>, tier: i32, _power: &mut f64) -> Vec<Event> {
+    fn after_hit(&self, ctx: &AbilityCtx<'_>, tier: i32, _hit: &HitReport) -> Vec<Event> {
         vec![ctx.apply_effect("rattled", tier)]
     }
 }

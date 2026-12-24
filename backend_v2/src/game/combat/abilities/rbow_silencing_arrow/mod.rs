@@ -7,11 +7,9 @@ pub mod t4;
 pub mod t5;
 pub mod t6;
 
-use crate::events::CombatEvent;
 use crate::events::event::Event;
 use crate::game::combat::abilities::attack::{self, AttackBehavior};
 use crate::game::combat::abilities::common;
-use crate::game::combat::core::actions;
 use crate::game::combat::core::context::AbilityCtx;
 use crate::game::combat::state::action::HitReport;
 struct Hooks;
@@ -24,32 +22,18 @@ impl AttackBehavior for Hooks {
         let Some(mark) = common::target_effect(ctx, "disrupt") else {
             return Vec::new();
         };
-        let expired = mark.is_expired(ctx.now);
         let count = mark.stacks;
-        let id = mark.id;
-        let mut events = vec![ctx.remove_effect(target.id, id)];
-        if expired {
-            return events;
-        }
-        let duration = (20 + 50 * count) as u64;
-        let winding = crate::game::combat::raid::monster_winding(ctx.world, target.id, ctx.now);
-        events.push(ctx.apply_effect_with_duration_to(target.id, "silenced", tier, 1, duration));
-        if target.is_hero()
-            && let Some(action) = actions::cast_action(target)
-        {
-            events.push(Event::Combat(CombatEvent::ActionInterrupted {
-                actor: target.id,
-                action_id: action.id,
-                reason: "silenced".to_string(),
-            }));
-        }
-        if target.is_monster() {
-            events.push(Event::Combat(CombatEvent::MonsterWindupCleared {
-                source: ctx.actor,
-                target: target.id,
-                key: crate::game::models::combat::base_key(ctx.ability_key).to_string(),
-                winding,
-            }));
+        let mut events = common::remove_target_effect(ctx, "disrupt").0;
+        let duration = match count {
+            1 => 70,
+            2 => 120,
+            3 => 170,
+            _ => 0,
+        };
+        if duration > 0 {
+            events.push(ctx.apply_effect_with_duration_to(
+                target.id, "silenced", tier, 1, duration,
+            ));
         }
         events
     }

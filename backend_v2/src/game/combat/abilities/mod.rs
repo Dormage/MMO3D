@@ -143,6 +143,33 @@ pub fn preserved_trigger_effects(key: &str) -> &'static [&'static str] {
     }
 }
 
+/// Java damage skill events consume the actor's ON_WEAPON_SKILL effects before
+/// they queue the damage request. Buff and movement skills do not consume
+/// them, so they leave `execution_window` in place.
+pub fn consumes_weapon_skill_trigger(key: &str) -> bool {
+    const DAMAGE_SKILL_FAMILIES: &[&str] = &[
+        "aspis_shield_slam_",
+        "bonk_",
+        "dstaff_entangling_roots_",
+        "execute_",
+        "firebolt_",
+        "flurry_",
+        "gbow_confident_shot_",
+        "gouge_",
+        "harvest_",
+        "impale_",
+        "life_fracture_",
+        "lunge_",
+        "rbow_silencing_arrow_",
+        "rend_",
+        "shatter_",
+        "waraxe_blood_rush_",
+    ];
+    DAMAGE_SKILL_FAMILIES
+        .iter()
+        .any(|family| key.starts_with(family))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

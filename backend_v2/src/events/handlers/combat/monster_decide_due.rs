@@ -130,11 +130,7 @@ pub(super) fn handle(sim: &mut Sim, actor: i64) -> Result<Vec<Event>> {
             .actor(target_id)
             .is_none_or(|target| target.dead || target.hp <= 0)
             || !sim.combat.hostile(actor, target_id)
-            || outside_leash(sim, actor, target_id)
-            || sim
-                .combat
-                .actor(target_id)
-                .is_some_and(|target| target.has_tag(&catalog, "stealth"));
+            || outside_leash(sim, actor, target_id);
         if lost {
             match next_target(sim, actor, &catalog, lair_asleep)
                 .filter(|candidate| *candidate != target_id)

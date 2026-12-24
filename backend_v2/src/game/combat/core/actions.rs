@@ -109,7 +109,7 @@ fn start_inner(
     if actor.controlled(catalog) {
         return Err(String::new());
     }
-    if slot > 0 && actor.silenced(catalog) {
+    if slot > 0 && actor.is_hero() && actor.silenced(catalog) {
         return Err("Silenced".to_string());
     }
     if now < actor.gcd_until {
@@ -159,9 +159,6 @@ fn start_inner(
                     .combat
                     .actor(target)
                     .ok_or_else(|| "Target cannot be attacked".to_string())?;
-                if target_ref.has_tag(catalog, "stealth") {
-                    return Err("Target cannot be attacked".to_string());
-                }
                 if range > 0.0 && !target_in_range(sim, actor_id, target, range) {
                     return Err("Target out of range".to_string());
                 }
@@ -459,17 +456,21 @@ pub fn consume_ability_triggers(
         events.extend(effects::trigger_effects(&sim.combat, &catalog, &hit));
     }
     let trigger = if slot == 0 {
-        ConsumeTrigger::OnAttack
+        Some(ConsumeTrigger::OnAttack)
+    } else if abilities::consumes_weapon_skill_trigger(key) {
+        Some(ConsumeTrigger::OnWeaponSkill)
     } else {
-        ConsumeTrigger::OnWeaponSkill
+        None
     };
-    events.extend(effects::consume_except(
-        &mut sim.combat,
-        &catalog,
-        actor,
-        trigger,
-        abilities::preserved_trigger_effects(key),
-    ));
+    if let Some(trigger) = trigger {
+        events.extend(effects::consume_except(
+            &mut sim.combat,
+            &catalog,
+            actor,
+            trigger,
+            abilities::preserved_trigger_effects(key),
+        ));
+    }
     events
 }
 
@@ -515,7 +516,6 @@ pub fn handle_phase(sim: &mut Sim, action: AbilityAction, key: &str) -> Result<V
                             && sim.combat.actor(target).is_some_and(|target_ref| {
                                 target_ref.hp > 0
                                     && !target_ref.dead
-                                    && !target_ref.has_tag(&sim.catalogs.combat, "stealth")
                                     && monsters::within_reach(
                                         &sim.world,
                                         actor,
@@ -782,8 +782,7 @@ pub fn inspectable(sim: &Sim, actor: i64, target: i64) -> bool {
     let Some(target_ref) = sim.combat.actor(target) else {
         return false;
     };
-    if target_ref.dead || target_ref.hp <= 0 || target_ref.has_tag(&sim.catalogs.combat, "stealth")
-    {
+    if target_ref.dead || target_ref.hp <= 0 {
         return false;
     }
     if actor_ref.spectating || target_ref.spectating {
@@ -814,8 +813,7 @@ pub fn target_in_range(sim: &Sim, actor: i64, target: i64, range: f64) -> bool {
     let Some(target_ref) = sim.combat.actor(target) else {
         return false;
     };
-    if target_ref.dead || target_ref.hp <= 0 || target_ref.has_tag(&sim.catalogs.combat, "stealth")
-    {
+    if target_ref.dead || target_ref.hp <= 0 {
         return false;
     }
     if actor_ref.spectating || target_ref.spectating {

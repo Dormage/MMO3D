@@ -167,7 +167,7 @@ fn source_can_break(check: BreakCheck<'_>) -> bool {
     let Some(target_actor) = world.actor(target) else {
         return false;
     };
-    if target_actor.hp <= 0 || target_actor.has_tag(catalog, "stealth") {
+    if target_actor.hp <= 0 {
         return false;
     }
     if let Some(owner_range) = owner_range {

@@ -102,17 +102,6 @@ impl<'a> MonsterCtx<'a> {
         self.catalog.monster(actor.species()?)
     }
 
-    pub fn target_stealthed(&self) -> bool {
-        let Some(target) = self.target() else {
-            return false;
-        };
-        target.effects.entries().iter().any(|effect| {
-            self.catalog
-                .effect(&effect.effect_id)
-                .is_some_and(|definition| definition.tags.iter().any(|tag| tag == "stealth"))
-        })
-    }
-
     pub fn distance(&self) -> Option<f64> {
         let actor = self.actor()?;
         let target = self.target()?;
@@ -187,13 +176,6 @@ impl<'a> MonsterCtx<'a> {
             {
                 continue;
             }
-            if other.effects.entries().iter().any(|effect| {
-                self.catalog
-                    .effect(&effect.effect_id)
-                    .is_some_and(|definition| definition.tags.iter().any(|tag| tag == "stealth"))
-            }) {
-                continue;
-            }
             let Some(other_point) = live_position(self.navigation, other) else {
                 continue;
             };
@@ -251,15 +233,6 @@ impl<'a> MonsterCtx<'a> {
                         return false;
                     }
                     if target.region != actor.region {
-                        return false;
-                    }
-                    if target.effects.entries().iter().any(|effect| {
-                        self.catalog
-                            .effect(&effect.effect_id)
-                            .is_some_and(|definition| {
-                                definition.tags.iter().any(|tag| tag == "stealth")
-                            })
-                    }) {
                         return false;
                     }
                     let Some(target_point) = live_position(self.navigation, target) else {
@@ -518,9 +491,6 @@ pub fn default_decide(ctx: &MonsterCtx<'_>) -> MonsterStep {
             None => MonsterStep::Wait,
         };
     }
-    if ctx.target_stealthed() {
-        return MonsterStep::Wait;
-    }
     if !ctx.line_of_sight {
         return MonsterStep::Chase;
     }
@@ -548,27 +518,22 @@ pub fn default_action(ctx: &MonsterCtx<'_>) -> MonsterStep {
     if target.dead || target.hp <= 0 || actor.controlled(ctx.catalog) {
         return MonsterStep::Wait;
     }
-    if !ctx.line_of_sight || ctx.target_stealthed() || !ctx.in_reach(definition.reach) {
+    if !ctx.line_of_sight || !ctx.in_reach(definition.reach) {
         return MonsterStep::Wait;
     }
-    if actor.silenced(ctx.catalog) && definition.basic.is_empty() && definition.reach > 2.0 {
-        return MonsterStep::Wait;
-    }
-    if !actor.silenced(ctx.catalog) {
-        for key in &definition.skills {
-            let Some(ability) = ctx.catalog.ability(key) else {
-                continue;
+    for key in &definition.skills {
+        let Some(ability) = ctx.catalog.ability(key) else {
+            continue;
+        };
+        if actor.cooldowns.get(key).copied().unwrap_or(0) > ctx.now {
+            continue;
+        }
+        let range = definition.reach.min(f64::from(ability.trigger_range));
+        if ctx.in_reach(range) {
+            return MonsterStep::Skill {
+                ability_key: key.clone(),
+                target: Some(target.id),
             };
-            if actor.cooldowns.get(key).copied().unwrap_or(0) > ctx.now {
-                continue;
-            }
-            let range = definition.reach.min(f64::from(ability.trigger_range));
-            if ctx.in_reach(range) {
-                return MonsterStep::Skill {
-                    ability_key: key.clone(),
-                    target: Some(target.id),
-                };
-            }
         }
     }
     let basic = definition.basic_key();
@@ -603,34 +568,22 @@ pub fn default_step(ctx: &MonsterCtx<'_>) -> MonsterStep {
     if !ctx.line_of_sight {
         return MonsterStep::Chase;
     }
-    if ctx.target_stealthed() {
-        return if ctx.in_reach(definition.reach) {
-            MonsterStep::Wait
-        } else {
-            MonsterStep::Chase
-        };
-    }
     if !ctx.in_reach(definition.reach) {
         return MonsterStep::Chase;
     }
-    if actor.silenced(ctx.catalog) && definition.basic.is_empty() && definition.reach > 2.0 {
-        return MonsterStep::Wait;
-    }
-    if !actor.silenced(ctx.catalog) {
-        for key in &definition.skills {
-            let Some(ability) = ctx.catalog.ability(key) else {
-                continue;
+    for key in &definition.skills {
+        let Some(ability) = ctx.catalog.ability(key) else {
+            continue;
+        };
+        if actor.cooldowns.get(key).copied().unwrap_or(0) > ctx.now {
+            continue;
+        }
+        let range = definition.reach.min(f64::from(ability.trigger_range));
+        if ctx.in_reach(range) {
+            return MonsterStep::Skill {
+                ability_key: key.clone(),
+                target: Some(target.id),
             };
-            if actor.cooldowns.get(key).copied().unwrap_or(0) > ctx.now {
-                continue;
-            }
-            let range = definition.reach.min(f64::from(ability.trigger_range));
-            if ctx.in_reach(range) {
-                return MonsterStep::Skill {
-                    ability_key: key.clone(),
-                    target: Some(target.id),
-                };
-            }
         }
     }
     let basic = definition.basic_key();

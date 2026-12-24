@@ -80,47 +80,43 @@ pub(super) fn handle(
     let has_skill = spec.tags.iter().any(|tag| tag == "skill");
     let mut counter_bonus: Option<i32> = None;
     if has_attack || has_skill {
-        let (consumed, followups) = effects::consume_first_matching(
-            &mut sim.combat,
-            &catalog,
-            source,
-            |effect| {
+        let (consumed, followups) =
+            effects::consume_first_matching(&mut sim.combat, &catalog, source, |effect| {
                 effect.consume_trigger == ConsumeTrigger::OnAttackOrSkill
                     && effect.has_tag("conditional_damage")
-            },
-        );
+            });
         if let Some(effect) = consumed {
             spec.outgoing_bonus_percent += effects::damage_bonus_percent(&effect);
         }
         events.extend(followups);
     }
     if has_skill {
-        let (consumed, followups) = effects::consume_first_matching(
-            &mut sim.combat,
-            &catalog,
-            source,
-            |effect| {
+        let (consumed, followups) =
+            effects::consume_first_matching(&mut sim.combat, &catalog, source, |effect| {
                 effect.consume_trigger == ConsumeTrigger::None
                     && effect.has_tag("conditional_damage")
                     && effects::damage_bonus_percent(effect) != 0
-            },
-        );
+            });
         if let Some(effect) = consumed {
             spec.outgoing_bonus_percent += effects::damage_bonus_percent(&effect);
         }
         events.extend(followups);
     }
     let dot_source = spec.dot_source;
-    if !dot_source {
-        let (timed_block, followups) = effects::consume_first_matching(
-            &mut sim.combat,
-            &catalog,
-            target,
-            |effect| effect.effect_id == "timed_block",
-        );
+    // Java `DefaultSkillEvent` sends monster skill damage through
+    // `SkillDamageRequestedEvent`, which never consumes timed_block.
+    let monster_skill = has_skill
+        && sim
+            .combat
+            .actor(source)
+            .is_some_and(|actor| actor.is_monster());
+    if !dot_source && !monster_skill {
+        let (timed_block, followups) =
+            effects::consume_first_matching(&mut sim.combat, &catalog, target, |effect| {
+                effect.effect_id == "timed_block"
+            });
         if let Some(effect) = timed_block {
-            spec.incoming_reduction_percent =
-                (-effects::damage_bonus_percent(&effect)).max(0);
+            spec.incoming_reduction_percent = (-effects::damage_bonus_percent(&effect)).max(0);
             let bonus = effect.value("counter_damage_bonus_percent");
             counter_bonus = Some(if bonus <= 0 { 200 } else { bonus });
         }

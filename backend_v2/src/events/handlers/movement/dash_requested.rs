@@ -1,6 +1,7 @@
 use anyhow::Result;
 
 use crate::events::{CombatEvent, Event};
+use crate::game::combat::state::effect::EffectApply;
 use crate::game::models::nav::Point;
 use crate::sim::state::Sim;
 
@@ -10,6 +11,7 @@ pub(super) fn handle(
     target: Option<Point>,
     metres: f64,
     heading: (i32, i32),
+    effect: Option<(String, i32)>,
 ) -> Result<Vec<Event>> {
     let rooted = sim
         .combat
@@ -24,5 +26,13 @@ pub(super) fn handle(
         actor.point = Some(snapshot.position);
         actor.region = Some(snapshot.region);
     }
-    Ok(vec![Event::Combat(CombatEvent::ActorMoved { actor: id })])
+    let mut events = vec![Event::Combat(CombatEvent::ActorMoved { actor: id })];
+    if let Some((effect_id, tier)) = effect
+        && let Some(definition) = sim.catalogs.combat.effect(&effect_id)
+    {
+        events.push(Event::Combat(CombatEvent::EffectApplyRequested {
+            apply: EffectApply::from_definition(definition, id, id, tier, 1),
+        }));
+    }
+    Ok(events)
 }

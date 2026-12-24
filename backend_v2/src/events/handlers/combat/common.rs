@@ -142,9 +142,6 @@ pub(super) fn target_available(sim: &Sim, actor: i64, target: i64) -> bool {
     if target_ref.is_hero() && !sim.combat.hostile(actor, target) {
         return false;
     }
-    if target_ref.has_tag(&sim.catalogs.combat, "stealth") {
-        return false;
-    }
     let from = sim
         .world
         .snapshot(actor)
