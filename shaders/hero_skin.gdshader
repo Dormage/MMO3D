@@ -26,4 +26,7 @@ void fragment() {
 	ALBEDO = skin;
 	ROUGHNESS = .65;
 	SPECULAR = .26;
+#ifdef STEALTH
+	ALPHA = 0.36;
+#endif
 }

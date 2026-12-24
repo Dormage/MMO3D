@@ -7,8 +7,8 @@ use crate::sim::state::Sim;
 
 /// Start a manual move for a hero and cancel a windup that has not committed.
 ///
-/// Returns `None` when the move is refused. A hero with an executing action
-/// cannot move. A hero in a windup can move and loses that action.
+/// Committed attacks keep their resolve event and cooldown. Walking away
+/// during execution must not refund the attack or delay the new route.
 pub(crate) fn begin(
     sim: &mut Sim,
     id: i64,
@@ -19,13 +19,6 @@ pub(crate) fn begin(
     let actor = sim.combat.actor(id).cloned();
     if let Some(actor) = &actor {
         if actor.dead || actor.hp <= 0 {
-            return None;
-        }
-        if actor
-            .action
-            .as_ref()
-            .is_some_and(|action| now >= action.commit_tick)
-        {
             return None;
         }
         if actor.rooted(&sim.catalogs.combat) {
@@ -52,6 +45,9 @@ pub(crate) fn begin(
             .snapshot(id)
             .is_some_and(|snapshot| snapshot.moving);
         if let Some(combatant) = sim.combat.actor_mut(id) {
+            // Invalidate a scheduled approach, even if the hero later stops
+            // and selects the same enemy again.
+            combatant.target_generation = combatant.target_generation.saturating_add(1);
             combatant.manual = true;
             combatant.pending_skill = None;
             if moving && let Some(start) = start {

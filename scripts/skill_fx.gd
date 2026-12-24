@@ -1,5 +1,6 @@
 extends Node3D
 ## Presentation only. GearSkills owns all timing, hit tests and buff lifetimes.
+const Stealth := preload("res://scripts/stealth_view.gd")
 const Armor := preload("res://scripts/armor_effect.gd")
 const Shield := preload("res://scripts/shield_motion.gd")
 const Arrow := preload("res://scripts/bow_arrow.gd")
@@ -226,6 +227,10 @@ func elemental(element: String, tier: int, enemy: Node3D, basic: bool) -> void:
 			_streak(hit,player.global_position + Vector3.UP,LIFE,tier)
 
 func resolve(id: String, tier: int, start: Vector3, enemy: Node3D) -> void:
+	if id == "tunic_vanish":
+		# Detached from the actor so smoke stays at the cast location.
+		Stealth.puff(get_parent(),player.global_position)
+		return
 	var color: Color = COLORS[id]
 	var here := player.global_position
 	if start.distance_to(here) > 0.2:
@@ -322,21 +327,27 @@ func sync(buffs: Dictionary) -> void:
 			if buffs.has(key) and buffs[key].count > 0 and buffs[key].tier > tier:
 				tier = buffs[key].tier
 				id = STATUS[kind][key]
+		if kind == "veil" and player.defeated:
+			tier = 0
 		if layers.has(kind):
 			var old: Dictionary = layers[kind]
 			if old.id == id and old.tier == tier:
 				old.node.global_position = player.global_position
 				continue
+			if kind == "veil":
+				remove_child(old.node)
 			old.node.queue_free()
 			layers.erase(kind)
 		if tier == 0:
 			continue
-		var node := Node3D.new()
+		var node := Stealth.new() if kind == "veil" else Node3D.new()
 		add_child(node)
 		layers[kind] = {"node":node,"id":id,"tier":tier}
 		node.global_position = player.global_position
 		var color: Color = COLORS[id]
 		match kind:
+			"veil":
+				node.apply(player._pivot)
 			"ward":
 				var bubble := _surface(node,color,tier,"ward")
 				bubble.position.y = 1.0
@@ -359,15 +370,13 @@ func sync(buffs: Dictionary) -> void:
 					motes.initial_velocity_max = 0.45
 					motes.lifetime = 0.48
 					motes.position.y = 0.14
-				if kind == "veil":
-					motes.mesh = Aura._mote(ARCANE,false,0.65,0.85)
 				var ring := _surface(node,color,tier,"seal")
 				ring.position.y = 0.12
 				ring.scale = Vector3.ONE * 0.78
 	_sync_weapon()
 
 func _sync_weapon() -> void:
-	var power: Dictionary = layers.get("power",{})
+	var power: Dictionary = {} if layers.has("veil") else layers.get("power",{})
 	var key := "" if power.is_empty() else str(power.id,power.tier)
 	if key == enchant_id and (key.is_empty() or weapon == player._weapon):
 		return

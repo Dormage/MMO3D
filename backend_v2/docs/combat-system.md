@@ -388,7 +388,7 @@ The queue sorts by due tick, phase, and insertion order. Immediate events keep t
 
 1. `Simulation` runs input, movement, combat actions, damage, healing, effects, and triggers.
 2. `Cleanup` runs ability after-use hooks, disruption consumption, and post-action item passives.
-3. `Unlock` finishes the action and schedules the next auto attack.
+3. `Unlock` finishes the action. Monsters can then schedule their next decision.
 4. `Presentation` builds frames and snapshots.
 
 Gameplay inside a phase uses FIFO insertion order. Immediate events also use FIFO insertion order. The later phases exist so after-hit chains finish before the action is unlocked and before the client sees the frame. They also let the game keep the current MMO3D order while follow-ups stay immediate events.
@@ -468,21 +468,46 @@ The actor stays in the resolving state until the unlock phase. A second action r
 
 The cleanup phase runs the ability's `AfterUse` hook, disruption consumption, and item passives that react to a completed skill. The handler returns their events as immediate follow-ups, so any work they schedule for the current tick finishes before the unlock phase.
 
-The `ActionUnlocked` handler clears the action and schedules the next auto attack if the actor still has a valid target. Presentation runs after unlock.
+The `ActionUnlocked` handler releases the action, restoring any suspended windup. Only monsters schedule another decision automatically. Presentation runs after unlock.
 
 Late events carry `action_id`. The handler ignores a resolve, commit, or follow-up whose id no longer matches the current action. The unlock phase keeps the action active through its immediate follow-ups, so this check rejects only events that survive past their action. A stale event cannot consume a cooldown, interrupt a new action, or apply damage from an old cast.
 
-## Auto attacks and casts
+## Player attacks and movement
 
-`AutoAttackDue` replaces the basic attack branch in `turn_hero`. The event carries the actor, target, and an auto-attack generation.
+A basic attack requires an explicit attack command. Inspecting, targeting with Tab, accepting a duel, finishing an ability and receiving damage leave the player free to choose the next action. A duel still selects the opponent and grants the three-second countdown. Monsters keep their independent attack and chase behavior.
 
-When an actor starts combat or changes target, the action module schedules `AutoAttackDue` at the actor's next attack tick. The handler validates the target, checks range, and either starts the basic attack or emits a chase request. A chase completion schedules the due event again after the approach.
+The command and snapshot formats are unchanged. The Rust event names `AutoAttackDue` and `ActionSource::AutoAttack` still identify a basic attack internally. Each accepted `TargetRequested` authorizes one swing. The server can retry the approach to get into range, but a successful swing ends that request. Clicks during the basic or global cooldown do not queue future swings. The same target can be attacked again after cooldown. Clearing or failing a pending gear skill no longer schedules a basic attack.
 
-Each target change increments the generation. An old due event with the old generation is ignored. This removes the per-tick target scan and the duplicate attack branches.
+An accepted manual move increments the target generation so a delayed approach cannot pull the hero back to the enemy. Movement before commitment still cancels the windup. At or after commitment, movement starts immediately and the action retains its normal cooldown, resolve time, target and range checks. Moving out of resolve range can cost the hit. Death, roots, forced movement priority and invalid destinations still block movement. The previous rule discarded movement input during execution, including the entire 350 ms execution of Guard Cut T1.
 
-`TargetRequested` runs the inspection, hostility, and range rules, sets the target, and increments the auto-attack generation. The action resolve checkpoint reads the current target and cancels an action whose target changed.
+### Client presentation and verification
 
-Effect ticks use the same pattern. Applying an effect schedules `EffectTickDue` at the next tick and `EffectExpireDue` at expiry. The tick handler calls the effect plugin, then schedules the next tick. The expire handler removes the instance if it is still present. A removed instance makes its scheduled events stale through the instance id.
+The client holds the predicted basic swing for one combat step after an early command acknowledgement. A matching cast continues the same animation. Movement releases the attack pose without altering the server action. The camera eases small changes in direction independently of input, and snaps across large position changes. Walk playback uses horizontal travel per second divided by the two-step distance of 1.9104 m, scaled by the actual clip duration. Turning uses the same relative pace. Local preview starts at 4 m/s and learns from consecutive server playback samples. The server speed setting itself is unchanged.
+
+The Compatibility renderer prepares common attack, trail, target, route, loot and stealth materials at scene setup. Monsters keep their original materials throughout the death pose. The combat clock still governs online corpse removal. The timings below were recorded with an intermediate shared fade shader before the fade was removed.
+
+Vanish leaves a short cloud where the skill resolves. The owner and current party members see the translucent character and equipment while the stealth buff is active. Weapon glow geometry is hidden during the buff. Other viewers lose both the actor and its minimap marker. The client checks party membership on each playback step. Game settings → Effects above health bars controls the overhead timers and stack counts independently of the fixed HUD. Monster IDs and player IDs are resolved separately from existing combat snapshots.
+
+A local test used Godot 4.7.2, Intel Arc B390 OpenGL, a 1152 × 648 window capped at 60 FPS and a temporary Rust database with three bees in First City. Frame intervals were sampled at each render. The table shows the longest interval overlapping each death from 150 ms before the event through 350 ms after it. Each row represents one run. These figures measure client stalls and exclude scene unloading.
+
+| Shader cache | Death 1 | Death 2 | Death 3 |
+| --- | ---: | ---: | ---: |
+| Fresh, before | 1,118 ms | 91 ms | 127 ms |
+| Fresh, after | 33 ms | 24 ms | 30 ms |
+| Warm, before | 82 ms | 95 ms | 124 ms |
+| Warm, after | 29 ms | 23 ms | 27 ms |
+
+The temporary GPU profiler also measured the interval between pre-draw and post-draw. Disabling loot alone left roughly 80 ms stalls at each death. Removing the material change eliminated those recurring spikes. Fresh shader compilation can still add loading time. Other maps, GPUs and boss-specific effects can have different costs.
+
+In the two-player duel test, movement first appeared at the next physics sample (about 17 ms at 60 Hz) both on loopback and through the delay relay. Both players observed the same final position. This is the time to local movement, excluding input-device and display latency. The relay used 55 ± 15 ms and 110 ± 30 ms per direction for the two connections with simulated 110 ms retransmission stalls. A separate build with `PLAYER_SPEED` changed from 4 to 7 completed a 5 m walk on both clients. Integrating the animation rate over the walk gave 5 m of stride distance on each. This checks cadence. Foot contact on individual slopes still needs visual review.
+
+The camera and player controllers both contribute to the navigation cache stamps. Re-exporting all nine regions produced byte-identical navigation files. Only their source stamps changed.
+
+For regression testing, use a disposable Rust server and the Godot scripts in `tests/`. Run `test_basic_attack_spam.gd` with `-- --online --region=town --temporary-bag --server=127.0.0.1:PORT` to check a duel, a dodge during the first swing, observer convergence, idle time and repeated cooldown presses. Run `test_network_movement.gd` with the same options plus `--redirects` for repeated movement changes. The relay in `tests/latency_link.py` adds delay, jitter and ordered retransmission stalls. `test_local_motion.gd` covers multiple speeds without a server.
+
+## Effect scheduling
+
+Effect ticks also use scheduled events. Applying an effect schedules `EffectTickDue` at the next tick and `EffectExpireDue` at expiry. The tick handler calls the effect plugin, then schedules the next tick. The expire handler removes the instance if it is still present. A removed instance makes its scheduled events stale through the instance id.
 
 The current `tick.combat_start`, `tick.combat_hero`, `tick.combat_mobs`, and `tick.combat_frames` stages go away. The tick event keeps session and movement work. Combat work and frames come from scheduled events and the presentation phase.
 

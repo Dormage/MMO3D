@@ -13,14 +13,8 @@ pub(super) fn handle(sim: &mut Sim, actor: i64, action_id: u64) -> Result<Vec<Ev
     {
         actor.action = actor.suspended_action.take().map(|action| *action);
     }
-    let next = if sim
-        .combat
-        .actor(actor)
-        .is_some_and(|actor| actor.is_monster())
-    {
-        actions::schedule_monster_think(sim, actor, sim.tick + 1)
-    } else {
-        actions::schedule_auto_attack(sim, actor, sim.tick + 1)
-    };
+    // Only monsters make another decision automatically. Heroes retain
+    // their selection until the next explicit command.
+    let next = actions::schedule_monster_think(sim, actor, sim.tick + 1);
     Ok(next.into_iter().collect())
 }

@@ -6,7 +6,15 @@ var client: Node
 var markers := {}
 var drops: Array[Node3D] = []
 
+# Retain the two material variants even when the last drop is picked up.
+var gem_material := StandardMaterial3D.new()
+var beam_material := StandardMaterial3D.new()
+
 func _ready() -> void:
+	gem_material.emission_enabled = true
+	beam_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	beam_material.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	beam_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	client.world_changed.connect(_refresh)
 	_refresh()
 
@@ -50,9 +58,8 @@ func _create(bundle: Dictionary) -> Node3D:
 	prism.rings = 1
 	prism.radius = .17
 	prism.height = .46
-	var material := StandardMaterial3D.new()
+	var material := gem_material.duplicate() as StandardMaterial3D
 	material.albedo_color = color
-	material.emission_enabled = true
 	material.emission = color*.6
 	prism.material = material
 	gem.mesh = prism
@@ -66,10 +73,7 @@ func _create(bundle: Dictionary) -> Node3D:
 	cylinder.top_radius = .14
 	cylinder.bottom_radius = .044
 	cylinder.radial_segments = 8
-	var mist := StandardMaterial3D.new()
-	mist.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	mist.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-	mist.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	var mist := beam_material.duplicate() as StandardMaterial3D
 	mist.albedo_color = Color(color,.46)
 	cylinder.material = mist
 	beam.mesh = cylinder

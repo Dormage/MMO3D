@@ -100,6 +100,7 @@ func use(index: int) -> void:
 		if battle.target == null:
 			battle.hud.notify("Select an enemy first")
 			return
+		battle._basic_requested = false
 		if not _in_range(row.trigger_range if row.trigger_range > 0 else 10):
 			if not overlay:
 				battle.pending_skill = index
@@ -109,6 +110,8 @@ func use(index: int) -> void:
 				player.consume_walk_input()
 			return
 		player.face_point(battle.target.global_position)
+	battle._basic_requested = false
+	battle.manual = false
 	battle.pending_skill = 0
 	battle.gathering.stop_local()
 	player.consume_walk_input()

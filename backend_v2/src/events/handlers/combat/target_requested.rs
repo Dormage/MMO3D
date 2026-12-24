@@ -65,8 +65,17 @@ pub(super) fn handle(
     if actions::cast_action(actor_ref).is_some() || actor_ref.controlled(&sim.catalogs.combat) {
         return Ok(Vec::new());
     }
-    let same = actor_ref.target == Some(target);
-    if same && !actor_ref.manual && actor_ref.pending_skill.is_none() {
+    // Each accepted request starts one swing. Ignore clicks during a
+    // cooldown or an approach already in progress for the same target.
+    if sim.tick
+        < actor_ref
+            .next_attack
+            .max(actor_ref.gcd_until)
+            .max(actor_ref.duel_ready)
+        || (actor_ref.target == Some(target)
+            && actor_ref.pending_skill.is_none()
+            && owner == Some(MovementOwner::CombatChase))
+    {
         return Ok(Vec::new());
     }
     gathering::release_work(sim, actor);
@@ -86,9 +95,7 @@ pub(super) fn handle(
         actor_ref.pending_skill = None;
         actor_ref.manual = false;
         actor_ref.route = 0;
-        if !same {
-            actor_ref.target_generation = actor_ref.target_generation.saturating_add(1);
-        }
+        actor_ref.target_generation = actor_ref.target_generation.saturating_add(1);
     }
     if let Some(event) = actions::schedule_auto_attack(sim, actor, sim.tick) {
         events.push(event);

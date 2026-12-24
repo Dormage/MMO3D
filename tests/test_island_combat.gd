@@ -1,5 +1,8 @@
 extends SceneTree
 ## Run with --headless --fixed-fps 60 --script tests/test_island_combat.gd -- --region=island
+class PartyView extends Node:
+	var chat := {"social":{"party":[]}}
+
 var game: Node3D
 var failures := 0
 const ArmorEffect := preload("res://scripts/armor_effect.gd")
@@ -28,6 +31,34 @@ func _click(enemy: PopulationActor) -> void:
 	_check(game.combat.target == enemy, "Second click should attack")
 
 
+func _check_party_stealth() -> void:
+	var online = load("res://scripts/online_combat.gd")
+	var minimap = load("res://scripts/minimap.gd")
+	var view := PartyView.new()
+	var peer = load("res://player.tscn").instantiate()
+	peer.preview_only = true
+	game.add_child(peer)
+	peer.equip_item("main_hand","scythe",6)
+	var fx = load("res://scripts/skill_fx.gd").new()
+	fx.player = peer
+	game.add_child(fx)
+	var state := {"name":"Mira","hp":500}
+	var buffs := {"stealth":{"count":1,"tier":1}}
+	for members in [["Other"],["Mira"],[]]:
+		view.chat.social.party = members
+		online._sync_peer_visibility(view,peer,fx,state,buffs)
+		fx.sync(buffs)
+		var ally: bool = members.has("Mira")
+		_check(peer.visible == ally and fx.visible == ally and minimap.shows_peer(peer) == ally,"Party stealth visibility")
+		_check((peer.collision_layer != 0) == ally,"Party stealth hit testing")
+		_check(fx.layers.veil.node.hidden_fx.size() >= 2,"Hide scythe aura during stealth")
+	online._sync_peer_visibility(view,peer,fx,state,{})
+	fx.sync({})
+	_check(peer.visible and minimap.shows_peer(peer) and not fx.layers.has("veil"),"Reveal after stealth")
+	fx.free()
+	peer.free()
+	view.free()
+
 func _run() -> void:
 	game = load("res://game.tscn").instantiate()
 	root.add_child(game)
@@ -46,7 +77,33 @@ func _run() -> void:
 		push_error("Expected Floating Island and eight Aetherlings")
 		quit(1)
 		return
+	_check_party_stealth()
+	var fx = combat.skills.fx
+	player.set_look(1)
+	var body = player._sk.get_node("Body")
+	var outfit = body.material_override.shader
+	var costume = body.material_override.get_shader_parameter("costume")
+	var spiral := MeshInstance3D.new()
+	spiral.mesh = PlaneMesh.new()
+	player._pivot.add_child(spiral)
+	var before = [body.material_override,body.material_overlay,body.cast_shadow]
+	fx.resolve("tunic_vanish",1,player.global_position,null)
+	combat.skills.buffs.stealth = {"count":1,"tier":1,"time":2.0,"tick":1.0,"interval":1.0}
+	fx.sync(combat.skills.buffs)
+	_check(combat.has_node("VanishCloud") and player.visible and body.material_override.shader != outfit,"Vanish smoke and translucent local hero")
+	_check(spiral.layers == 0 and spiral.material_override == null,"Weapon FX planes stay hidden")
+	_check(body.material_override.get_shader_parameter("costume") == costume,"Keep outfit texture")
+	for i in 45:
+		await physics_frame
+	_check(not combat.has_node("VanishCloud") and fx.layers.has("veil"),"Smoke dissipates while stealth remains")
+	combat.skills.buffs.clear()
+	fx.sync({})
+	_check([body.material_override,body.material_overlay,body.cast_shadow] == before,"Stealth restores materials and shadows")
+	_check(spiral.layers == 1 and body.material_override.shader == outfit,"Restore weapon FX and outfit")
+	spiral.queue_free()
 	var spirit_target: PopulationActor = spirits[0]
+	var part = spirit_target._model.find_children("*","MeshInstance3D",true,false)[0]
+	var original = part.get_active_material(0)
 	spirit_target._home = player.global_position + Vector3(4,0,0)
 	spirit_target._has_target = false
 	spirit_target.global_position = spirit_target._home
@@ -80,17 +137,20 @@ func _run() -> void:
 	_check(player.equipment.main_hand == ["arming_sword",1], "Original sword restored")
 	await process_frame
 	_click(spirit_target)
+	var first_hit := -1
 	for i in 700:
 		await physics_frame
 		if spirit_target.health == 0:
 			break
+		if first_hit < 0 and spirit_target.health < spirit_target.max_health:
+			first_hit = i
+		if first_hit >= 0 and i == first_hit + 120:
+			_check(not combat._pending and not player._attacking, "No automatic second swing")
+		if first_hit >= 0 and i >= first_hit + 120 and i % 75 == 0:
+			combat.skills.use(0)
 	_check(combat.health < combat.maximum, "Aetherling should retaliate")
 	_check(spirit_target.health == 0 and spirit_target.collision_layer == 0 and combat.drops.size() == 1, "Death and drop")
-	_check(not spirit_target.targetable() and not spirit_target._death_surfaces.is_empty(),"Death fade and targeting lock")
-	var faded_part = spirit_target._death_surfaces[0][0]
-	var fade_material = faded_part.get_active_material(0)
-	var alpha: float = fade_material.albedo_color.a
-	_check(alpha>0 and alpha<.6,"Death starts translucent")
+	_check(not spirit_target.targetable() and part.get_active_material(0)==original,"Death preserves material and targeting lock")
 	spirit_target.health = spirit_target.base_health
 	combat.selected = spirit_target
 	_check(combat.selection()==null and not combat._on_screen(spirit_target),"Late HP cannot retarget corpse")
@@ -101,10 +161,10 @@ func _run() -> void:
 	for i in 920:
 		await physics_frame
 		if i==45:
-			_check(fade_material.albedo_color.a<alpha,"Death opacity decreases")
-	_check(faded_part.get_active_material(0)!=fade_material,"Original material restored")
+			_check(spirit_target.visible and part.get_active_material(0)==original,"Stable death animation")
+	_check(part.get_active_material(0)==original,"Original material retained")
 	_check(spirit_target.health == spirit_target.max_health and spirit_target.visible and spirit_target.collision_layer == 4, "Aetherling respawn")
-	_check(spirit_target.targetable() and spirit_target._death_surfaces.is_empty(),"Respawn restores visuals and selection")
+	_check(spirit_target.targetable(),"Respawn restores visuals and selection")
 	_check(spirit_target.spawn_pool.any(func(p): return p.distance_to(spirit_target._home)<.2),"Respawn in Aetherling pool")
 	spirit_target._home = player.global_position + Vector3(3,0,0)
 	spirit_target.global_position = spirit_target._home
@@ -315,7 +375,7 @@ func _check_all_tiers(player: CharacterBody3D, combat: Node3D, spirit_target: Po
 				_check(found,"Melee impact for "+expected)
 			_check(skills.fx.arrow == null,"Projectile retired after "+expected)
 			if index >= 3:
-				var has_effect := false
+				var has_effect: bool = id == "tunic_vanish" and skills.fx.layers.has("veil") and combat.has_node("VanishCloud")
 				for child in skills.fx.get_children():
 					if child is ArmorEffect and child.action == id and child.tier == tier and child.get_child_count() > 0:
 						has_effect = true

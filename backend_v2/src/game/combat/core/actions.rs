@@ -331,11 +331,7 @@ fn start_inner(
     Ok(events)
 }
 
-/// Schedule the next basic attack when the actor has a living target.
-///
-/// `earliest` is the first tick the event may run. Unlock uses the next tick so
-/// the new action starts in the simulation phase; a target change may use the
-/// current tick.
+/// Schedule one requested basic attack or retry its approach on a battle step.
 pub fn schedule_auto_attack(sim: &Sim, actor: i64, earliest: u64) -> Option<Event> {
     let actor_ref = sim.combat.actor(actor)?;
     if actor_ref.dead || actor_ref.hp <= 0 {

@@ -70,6 +70,8 @@ func run() -> void:
 			battle.cancel()
 		if not skill and retaliated and battle.target and i%15 == 0:
 			battle.skills.use(1)
+		if skill and is_instance_valid(enemy) and enemy.targetable() and i % 30 == 0:
+			battle.select_enemy(enemy)
 		if not client.monsters.actors.has(id) and observer_death:
 			dead = true
 			break

@@ -34,12 +34,6 @@ func play(id: String, rank: int, color: Color, source: Node3D, origin: Vector3) 
 		"robe_time_skip":
 			life = 1.16
 			_clock()
-		"tunic_vanish":
-			_rise(2.0,0.05)
-			for i in count:
-				var smoke := fx._flare(self,Color("7134bd"),0.84) as Node3D
-				smoke.position = Vector3.RIGHT.rotated(Vector3.UP,i*2.4)*0.63 + Vector3.UP*(0.2+i*0.18)
-				create_tween().tween_property(smoke,"scale",Vector3.ONE*0.01,0.55+i*0.026)
 		"mail_hauberk_revenge":
 			_wings(1.26,0.64)
 			fx._flash(self,Vector3.UP*1.25,color,tier,"slash",0.48)
