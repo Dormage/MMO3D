@@ -235,7 +235,11 @@ func _physics_process(delta: float) -> void:
 			preload("res://scripts/bone_prison.gd").show_on(actor,true,maxf(0.,duration-buffs.bone_prison.time))
 		var fx: Node = _fx(actor)
 		if actor != player:
+			var was_visible: bool = actor.visible
 			_sync_peer_visibility(net,actor,fx,state,buffs)
+			if was_visible != actor.visible:
+				# The normal 75 ms map refresh can leave a stale stealth marker.
+				hud.get_node("Minimap").queue_redraw()
 		fx.sync(buffs)
 		actor.shield_motion.tick(delta,buffs,state.get("cast",{}).get("key",""))
 		actor.armor_motion.tick(delta)

@@ -1,0 +1,90 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+sky: cloud-sea shader active
+REGION_STATE regions=10 current=2(graveyard)
+REGION_LIGHT using shared SkySun
+REGION_EXPOSURE id=graveyard scale=0.58 exposure=0.71 ambient=1.00 ssao=true ssil=false
+REGION_NAVMARKERS hidden=1
+REGION_NAVGLB res://assets/worlds/graveyard/nav_graveyard.glb
+REGION_CLASSIFY grounds=1 solids=1 others=3
+REGION_MATTEX fixed=0 []
+REGION_OUTLIER dropped_tris=1848 meshes=2 limit=1000
+REGION_HIDE surfaces=4 patterns=["platformgrass", "drygrass"]
+REGION_SNAP pieces=3504 surfaces=1
+REGION_GLOW pieces=0 lights=0
+REGION_BRIDGE surfaces=0
+REGION_CRYSTAL surfaces=2 centre=(10.04098, 2.938271, -14.47846)
+REGION_WIND surfaces=0 textured=0 clear_pts=[]
+GRAVE_COVER tiles=97 triangles=1632730 ms=4423
+GRAVE_COVER tiles=89 triangles=1786034 ms=5148
+REGION_RENDER_LODS meshes=191 surfaces=752 levels=2625 base_tris=3983773 lowest_tris=87382 ms=3561
+REGION_CACHE baked user://region_cache/graveyard.scn
+REGION_COLLISION GroundCollision layer=1 tris=377629 tiles=128
+REGION_COLLISION Solid_SM_Buildings layer=2 tris=101905 tiles=26
+REGION_COLLISION Walkable_SM_Buildings layer=1 tris=32015 tiles=22
+REGION_COLLISION SM_Props skipped (non-solid)
+REGION_COLLISION SM_Vegetation skipped (non-solid)
+REGION_COLLISION SM_Water skipped (non-solid)
+REGION_PROPS skipped=0
+REGION_HOST mounted region_graveyard.tscn
+WEAPON_EQUIPPED slot=0 id=sword weapon=weapon_arming_sword clip=1H_Slash duration=0.95 tip=0.84
+POPULATION region=graveyard actors=38 candidates=0 placement=pools anim_ok=38
+POP_ACTOR Rimefang | walk=Walk run=Run idle=Idle attack=Attack hit=Hit die=Death
+POP_ACTOR Vampire Countess | walk=Motion/walk run=Motion/run idle=Motion/idle attack=Motion/attack hit=Hit die=Death
+POP_ACTOR Vampire Countess | walk=Motion/walk run=Motion/run idle=Motion/idle attack=Motion/attack hit=Hit die=Death
+POP_ACTOR Vampire Countess | walk=Motion/walk run=Motion/run idle=Motion/idle attack=Motion/attack hit=Hit die=Death
+POP_ACTOR Vampire Countess | walk=Motion/walk run=Motion/run idle=Motion/idle attack=Motion/attack hit=Hit die=Death
+POP_ACTOR Vampire Countess | walk=Motion/walk run=Motion/run idle=Motion/idle attack=Motion/attack hit=Hit die=Death
+POP_ACTOR Crystal Crocodile | walk=Motion/walk run=Motion/run idle=Motion/idle attack=Motion/attack hit=Hit die=Death
+POP_ACTOR Crystal Crocodile | walk=Motion/walk run=Motion/run idle=Motion/idle attack=Motion/attack hit=Hit die=Death
+POP_ACTOR Crystal Crocodile | walk=Motion/walk run=Motion/run idle=Motion/idle attack=Motion/attack hit=Hit die=Death
+POP_ACTOR Crystal Crocodile | walk=Motion/walk run=Motion/run idle=Motion/idle attack=Motion/attack hit=Hit die=Death
+POP_ACTOR Crystal Crocodile | walk=Motion/walk run=Motion/run idle=Motion/idle attack=Motion/attack hit=Hit die=Death
+POP_ACTOR Crystal Crocodile | walk=Motion/walk run=Motion/run idle=Motion/idle attack=Motion/attack hit=Hit die=Death
+POP_ACTOR Crystal Crocodile | walk=Motion/walk run=Motion/run idle=Motion/idle attack=Motion/attack hit=Hit die=Death
+POP_ACTOR Crystal Crocodile | walk=Motion/walk run=Motion/run idle=Motion/idle attack=Motion/attack hit=Hit die=Death
+POP_ACTOR Crystal Serpent | walk=Motion/walk run=Motion/run idle=Motion/idle attack=Motion/attack hit=Hit die=Death
+POP_ACTOR Crystal Serpent | walk=Motion/walk run=Motion/run idle=Motion/idle attack=Motion/attack hit=Hit die=Death
+POP_ACTOR Crystal Serpent | walk=Motion/walk run=Motion/run idle=Motion/idle attack=Motion/attack hit=Hit die=Death
+POP_ACTOR Crystal Serpent | walk=Motion/walk run=Motion/run idle=Motion/idle attack=Motion/attack hit=Hit die=Death
+POP_ACTOR Crystal Serpent | walk=Motion/walk run=Motion/run idle=Motion/idle attack=Motion/attack hit=Hit die=Death
+POP_ACTOR Crystal Serpent | walk=Motion/walk run=Motion/run idle=Motion/idle attack=Motion/attack hit=Hit die=Death
+POP_ACTOR Crystal Serpent | walk=Motion/walk run=Motion/run idle=Motion/idle attack=Motion/attack hit=Hit die=Death
+POP_ACTOR Crystal Serpent | walk=Motion/walk run=Motion/run idle=Motion/idle attack=Motion/attack hit=Hit die=Death
+POP_ACTOR Knellwing | walk=Motion/walk run=Motion/run idle=Motion/idle attack=Motion/attack hit=Hit die=Death
+POP_ACTOR Knellwing | walk=Motion/walk run=Motion/run idle=Motion/idle attack=Motion/attack hit=Hit die=Death
+POP_ACTOR Knellwing | walk=Motion/walk run=Motion/run idle=Motion/idle attack=Motion/attack hit=Hit die=Death
+POP_ACTOR Knellwing | walk=Motion/walk run=Motion/run idle=Motion/idle attack=Motion/attack hit=Hit die=Death
+POP_ACTOR Knellwing | walk=Motion/walk run=Motion/run idle=Motion/idle attack=Motion/attack hit=Hit die=Death
+POP_ACTOR Knellwing | walk=Motion/walk run=Motion/run idle=Motion/idle attack=Motion/attack hit=Hit die=Death
+POP_ACTOR Knellwing | walk=Motion/walk run=Motion/run idle=Motion/idle attack=Motion/attack hit=Hit die=Death
+POP_ACTOR Knellwing | walk=Motion/walk run=Motion/run idle=Motion/idle attack=Motion/attack hit=Hit die=Death
+POP_ACTOR Knellwing | walk=Motion/walk run=Motion/run idle=Motion/idle attack=Motion/attack hit=Hit die=Death
+POP_ACTOR Knellwing | walk=Motion/walk run=Motion/run idle=Motion/idle attack=Motion/attack hit=Hit die=Death
+POP_ACTOR Knellwing | walk=Motion/walk run=Motion/run idle=Motion/idle attack=Motion/attack hit=Hit die=Death
+POP_ACTOR Knellwing | walk=Motion/walk run=Motion/run idle=Motion/idle attack=Motion/attack hit=Hit die=Death
+POP_ACTOR Knellwing | walk=Motion/walk run=Motion/run idle=Motion/idle attack=Motion/attack hit=Hit die=Death
+POP_ACTOR Knellwing | walk=Motion/walk run=Motion/run idle=Motion/idle attack=Motion/attack hit=Hit die=Death
+POP_ACTOR Knellwing | walk=Motion/walk run=Motion/run idle=Motion/idle attack=Motion/attack hit=Hit die=Death
+POP_ACTOR Vesperion, Keeper of the Last Choir | walk=Walk run=Run idle=Idle attack=Attack hit=Hit die=Death
+REGION_WATER surfaces=0 apron=none
+REGION_SPAWN graveyard at (0.0, 0.0) ground=0.225 radius=0.0
+REGION_MAP id=graveyard meshes=5 polys~173797 bounds=[P: (-360.0, -2.61, -360.0), S: (720.0, 17.99496, 720.0)] spawn=(0.0, 0.22467, 0.0)
+PLAYER_SPAWN pos=(0.0, 0.230606, 0.0) ground=0.2246 capsule_bottom=0.2306
+PLAYER_MODEL_FIT sole=0.3306 mesh_low=0.3089 capsule_bottom=0.2306 pivot_offset=0.3436
+PLAYER_MODEL_FIT sole=0.3306 mesh_low=0.3089 capsule_bottom=0.2306 pivot_offset=0.3436
+CARVEFLAG carrier=Region value=false
+WATER_LEVEL -0.50 from Region
+NAV_EDGE margin=1.00
+NAV_MARKERS meshes=2 tris=334429 polygons=9066 bake_ms=1965
+NAV_PRUNE isolated=79
+NAV_STITCH parts=2 links=1 unreached=0
+SHIPPED_INPUT node=/root/Game in_tree=true unhandled_enabled=true
+SHIPPED_NAV polygons=8987 vertices=6058 region_polys=8987 map_rid_ok=true
+SHIPPED_PLAYER pos=(0.0, 0.230603, 0.0) in_tree=true
+SHIPPED_PATH a=(0.001555, 0.371477, -0.001366) b=(5.001794, 0.288918, 0.000269) points=8 length=5.00
+DEEP_ISLANDS_HIDDEN
+GAME_CAM pitch=60 dist=18.0..26.0 focus_owner=<Object#null>
+NAV_LINKS links=0 tree_obstacles=0
+ISLAND_DETAIL skipped: authored world
+EXPORTED graveyard nodes=175014 links=1

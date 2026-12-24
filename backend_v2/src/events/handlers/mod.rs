@@ -259,6 +259,19 @@ fn gate(sim: &mut Sim, event: &Event) -> Option<Vec<Event>> {
             if let Some(events) = match_gate(sim, conn, sequence, kind) {
                 return Some(events);
             }
+            if kind == MessageType::InventoryRequest
+                && let Some(id) = sim.sessions.get(&conn).map(|s| s.character_id)
+                && crate::game::services::social::reserved(sim, id)
+            {
+                sim.sessions.get_mut(&conn).unwrap().ack = sequence;
+                inventory::common::respond_inventory(
+                    sim,
+                    id,
+                    ClientReply { conn, sequence },
+                    "Trade locked",
+                );
+                return Some(Vec::new());
+            }
             defeated_gate(sim, conn, sequence, kind)
         }
     }

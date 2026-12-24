@@ -70,10 +70,29 @@ func _initialize() -> void:
 	call_deferred("_run")
 
 
+func _check_camera(fps: int) -> void:
+	var follow := preload("res://scripts/camera_follow.gd").new()
+	var point := Vector3.ZERO
+	var eye := point
+	follow.reset(point)
+	var dt := 1.0 / fps
+	for direction in [1.0,-1.0,1.0]:
+		for frame in fps:
+			if fps <= 60 or frame % 2 == 0:
+				point.x += direction * 4.0 * maxf(dt,STEP)
+			var next := follow.advance(point,dt,STEP)
+			assert((next.x-eye.x)*direction > 0.25*4.0*dt)
+			eye = next
+	for frame in fps:
+		eye = follow.advance(point,dt,STEP)
+	assert(eye.is_equal_approx(point))
+	assert(follow.advance(Vector3.BACK*10,dt,STEP) == Vector3.BACK*10)
+
 func _run() -> void:
 	_check_speed_change()
 	_check_animation()
 	for fps in [30,60,120]:
+		_check_camera(fps)
 		_check_handoff(fps,false)
 		_check_handoff(fps,true)
 	var motion := Motion.new()

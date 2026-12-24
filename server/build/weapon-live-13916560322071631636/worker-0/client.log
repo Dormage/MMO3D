@@ -1,0 +1,265 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+sky: cloud-sea shader active
+REGION_STATE regions=7 current=0(town)
+WEAPON_EQUIPPED slot=0 id=sword weapon=weapon_arming_sword clip=1H_Slash duration=0.95 tip=0.84
+PLAYER_MODEL_FIT sole=0.1000 mesh_low=0.0783 capsule_bottom=0.0000 pivot_offset=0.3436
+WEAPON_EQUIPPED slot=0 id=sword weapon=weapon_arming_sword clip=1H_Slash duration=0.95 tip=0.84
+PLAYER_MODEL_FIT sole=0.1000 mesh_low=0.0783 capsule_bottom=0.0000 pivot_offset=0.3436
+WEAPON_EQUIPPED slot=0 id=sword weapon=weapon_arming_sword clip=1H_Slash duration=0.95 tip=0.84
+PLAYER_MODEL_FIT sole=0.1000 mesh_low=0.0783 capsule_bottom=0.0000 pivot_offset=0.3436
+WEAPON_EQUIPPED slot=0 id=sword weapon=weapon_arming_sword clip=1H_Slash duration=0.95 tip=0.84
+PLAYER_MODEL_FIT sole=0.1000 mesh_low=0.0783 capsule_bottom=0.0000 pivot_offset=0.3436
+WEAPON_EQUIPPED slot=0 id=sword weapon=weapon_arming_sword clip=1H_Slash duration=0.95 tip=0.84
+PLAYER_MODEL_FIT sole=0.1000 mesh_low=0.0783 capsule_bottom=0.0000 pivot_offset=0.3436
+WEAPON_EQUIPPED slot=0 id=sword weapon=weapon_arming_sword clip=1H_Slash duration=0.95 tip=0.84
+PLAYER_MODEL_FIT sole=0.1000 mesh_low=0.0783 capsule_bottom=0.0000 pivot_offset=0.3436
+PAIR 0 cloth_hood 1 3 PASS
+WEAPON_EQUIPPED slot=0 id=sword weapon=weapon_arming_sword clip=1H_Slash duration=0.95 tip=0.84
+PLAYER_MODEL_FIT sole=0.1000 mesh_low=0.0783 capsule_bottom=0.0000 pivot_offset=0.3436
+WEAPON_EQUIPPED slot=0 id=sword weapon=weapon_arming_sword clip=1H_Slash duration=0.95 tip=0.84
+PLAYER_MODEL_FIT sole=0.1000 mesh_low=0.0783 capsule_bottom=0.0000 pivot_offset=0.3436
+WEAPON_EQUIPPED slot=0 id=sword weapon=weapon_arming_sword clip=1H_Slash duration=0.95 tip=0.84
+PLAYER_MODEL_FIT sole=0.1000 mesh_low=0.0783 capsule_bottom=0.0000 pivot_offset=0.3436
+WEAPON_EQUIPPED slot=0 id=sword weapon=weapon_arming_sword clip=1H_Slash duration=0.95 tip=0.84
+PLAYER_MODEL_FIT sole=0.1000 mesh_low=0.0783 capsule_bottom=0.0000 pivot_offset=0.3436
+WEAPON_EQUIPPED slot=0 id=sword weapon=weapon_arming_sword clip=1H_Slash duration=0.95 tip=0.84
+PLAYER_MODEL_FIT sole=0.1000 mesh_low=0.0783 capsule_bottom=0.0000 pivot_offset=0.3436
+WEAPON_EQUIPPED slot=0 id=sword weapon=weapon_arming_sword clip=1H_Slash duration=0.95 tip=0.84
+PLAYER_MODEL_FIT sole=0.1000 mesh_low=0.0783 capsule_bottom=0.0000 pivot_offset=0.3436
+PAIR 5 cloth_hood 6 3 PASS
+WEAPON_EQUIPPED slot=0 id=sword weapon=weapon_arming_sword clip=1H_Slash duration=0.95 tip=0.84
+PLAYER_MODEL_FIT sole=0.1000 mesh_low=0.0783 capsule_bottom=0.0000 pivot_offset=0.3436
+WEAPON_EQUIPPED slot=0 id=sword weapon=weapon_arming_sword clip=1H_Slash duration=0.95 tip=0.84
+PLAYER_MODEL_FIT sole=0.1000 mesh_low=0.0783 capsule_bottom=0.0000 pivot_offset=0.3436
+WEAPON_EQUIPPED slot=0 id=sword weapon=weapon_arming_sword clip=1H_Slash duration=0.95 tip=0.84
+PLAYER_MODEL_FIT sole=0.1000 mesh_low=0.0783 capsule_bottom=0.0000 pivot_offset=0.3436
+WEAPON_EQUIPPED slot=0 id=sword weapon=weapon_arming_sword clip=1H_Slash duration=0.95 tip=0.84
+PLAYER_MODEL_FIT sole=0.1000 mesh_low=0.0783 capsule_bottom=0.0000 pivot_offset=0.3436
+WEAPON_EQUIPPED slot=0 id=sword weapon=weapon_arming_sword clip=1H_Slash duration=0.95 tip=0.84
+PLAYER_MODEL_FIT sole=0.1000 mesh_low=0.0783 capsule_bottom=0.0000 pivot_offset=0.3436
+WEAPON_EQUIPPED slot=0 id=sword weapon=weapon_arming_sword clip=1H_Slash duration=0.95 tip=0.84
+PLAYER_MODEL_FIT sole=0.1000 mesh_low=0.0783 capsule_bottom=0.0000 pivot_offset=0.3436
+PAIR 10 leather_helmet 5 3 PASS
+WEAPON_EQUIPPED slot=0 id=sword weapon=weapon_arming_sword clip=1H_Slash duration=0.95 tip=0.84
+PLAYER_MODEL_FIT sole=0.1000 mesh_low=0.0783 capsule_bottom=0.0000 pivot_offset=0.3436
+WEAPON_EQUIPPED slot=0 id=sword weapon=weapon_arming_sword clip=1H_Slash duration=0.95 tip=0.84
+PLAYER_MODEL_FIT sole=0.1000 mesh_low=0.0783 capsule_bottom=0.0000 pivot_offset=0.3436
+WEAPON_EQUIPPED slot=0 id=sword weapon=weapon_arming_sword clip=1H_Slash duration=0.95 tip=0.84
+PLAYER_MODEL_FIT sole=0.1000 mesh_low=0.0783 capsule_bottom=0.0000 pivot_offset=0.3436
+WEAPON_EQUIPPED slot=0 id=sword weapon=weapon_arming_sword clip=1H_Slash duration=0.95 tip=0.84
+PLAYER_MODEL_FIT sole=0.1000 mesh_low=0.0783 capsule_bottom=0.0000 pivot_offset=0.3436
+WEAPON_EQUIPPED slot=0 id=sword weapon=weapon_arming_sword clip=1H_Slash duration=0.95 tip=0.84
+PLAYER_MODEL_FIT sole=0.1000 mesh_low=0.0783 capsule_bottom=0.0000 pivot_offset=0.3436
+WEAPON_EQUIPPED slot=0 id=sword weapon=weapon_arming_sword clip=1H_Slash duration=0.95 tip=0.84
+PLAYER_MODEL_FIT sole=0.1000 mesh_low=0.0783 capsule_bottom=0.0000 pivot_offset=0.3436
+PAIR 15 mail_coif 4 3 PASS
+WEAPON_EQUIPPED slot=0 id=sword weapon=weapon_arming_sword clip=1H_Slash duration=0.95 tip=0.84
+PLAYER_MODEL_FIT sole=0.1000 mesh_low=0.0783 capsule_bottom=0.0000 pivot_offset=0.3436
+WEAPON_EQUIPPED slot=0 id=sword weapon=weapon_arming_sword clip=1H_Slash duration=0.95 tip=0.84
+PLAYER_MODEL_FIT sole=0.1000 mesh_low=0.0783 capsule_bottom=0.0000 pivot_offset=0.3436
+WEAPON_EQUIPPED slot=0 id=sword weapon=weapon_arming_sword clip=1H_Slash duration=0.95 tip=0.84
+PLAYER_MODEL_FIT sole=0.1000 mesh_low=0.0783 capsule_bottom=0.0000 pivot_offset=0.3436
+WEAPON_EQUIPPED slot=0 id=sword weapon=weapon_arming_sword clip=1H_Slash duration=0.95 tip=0.84
+PLAYER_MODEL_FIT sole=0.1000 mesh_low=0.0783 capsule_bottom=0.0000 pivot_offset=0.3436
+WEAPON_EQUIPPED slot=0 id=sword weapon=weapon_arming_sword clip=1H_Slash duration=0.95 tip=0.84
+PLAYER_MODEL_FIT sole=0.1000 mesh_low=0.0783 capsule_bottom=0.0000 pivot_offset=0.3436
+WEAPON_EQUIPPED slot=0 id=sword weapon=weapon_arming_sword clip=1H_Slash duration=0.95 tip=0.84
+PLAYER_MODEL_FIT sole=0.1000 mesh_low=0.0783 capsule_bottom=0.0000 pivot_offset=0.3436
+PAIR 20 plate_helmet 3 3 PASS
+WEAPON_EQUIPPED slot=0 id=sword weapon=weapon_arming_sword clip=1H_Slash duration=0.95 tip=0.84
+PLAYER_MODEL_FIT sole=0.1000 mesh_low=0.0783 capsule_bottom=0.0000 pivot_offset=0.3436
+WEAPON_EQUIPPED slot=0 id=sword weapon=weapon_arming_sword clip=1H_Slash duration=0.95 tip=0.84
+PLAYER_MODEL_FIT sole=0.1000 mesh_low=0.0783 capsule_bottom=0.0000 pivot_offset=0.3436
+WEAPON_EQUIPPED slot=0 id=sword weapon=weapon_arming_sword clip=1H_Slash duration=0.95 tip=0.84
+PLAYER_MODEL_FIT sole=0.1000 mesh_low=0.0783 capsule_bottom=0.0000 pivot_offset=0.3436
+WEAPON_EQUIPPED slot=0 id=sword weapon=weapon_arming_sword clip=1H_Slash duration=0.95 tip=0.84
+PLAYER_MODEL_FIT sole=0.1000 mesh_low=0.0783 capsule_bottom=0.0000 pivot_offset=0.3436
+WEAPON_EQUIPPED slot=0 id=sword weapon=weapon_arming_sword clip=1H_Slash duration=0.95 tip=0.84
+PLAYER_MODEL_FIT sole=0.1000 mesh_low=0.0783 capsule_bottom=0.0000 pivot_offset=0.3436
+WEAPON_EQUIPPED slot=0 id=sword weapon=weapon_arming_sword clip=1H_Slash duration=0.95 tip=0.84
+PLAYER_MODEL_FIT sole=0.1000 mesh_low=0.0783 capsule_bottom=0.0000 pivot_offset=0.3436
+PAIR 25 cloth_robe 2 4 PASS
+WEAPON_EQUIPPED slot=0 id=sword weapon=weapon_arming_sword clip=1H_Slash duration=0.95 tip=0.84
+PLAYER_MODEL_FIT sole=0.1000 mesh_low=0.0783 capsule_bottom=0.0000 pivot_offset=0.3436
+WEAPON_EQUIPPED slot=0 id=sword weapon=weapon_arming_sword clip=1H_Slash duration=0.95 tip=0.84
+PLAYER_MODEL_FIT sole=0.1000 mesh_low=0.0783 capsule_bottom=0.0000 pivot_offset=0.3436
+WEAPON_EQUIPPED slot=0 id=sword weapon=weapon_arming_sword clip=1H_Slash duration=0.95 tip=0.84
+PLAYER_MODEL_FIT sole=0.1000 mesh_low=0.0783 capsule_bottom=0.0000 pivot_offset=0.3436
+WEAPON_EQUIPPED slot=0 id=sword weapon=weapon_arming_sword clip=1H_Slash duration=0.95 tip=0.84
+PLAYER_MODEL_FIT sole=0.1000 mesh_low=0.0783 capsule_bottom=0.0000 pivot_offset=0.3436
+WEAPON_EQUIPPED slot=0 id=sword weapon=weapon_arming_sword clip=1H_Slash duration=0.95 tip=0.84
+PLAYER_MODEL_FIT sole=0.1000 mesh_low=0.0783 capsule_bottom=0.0000 pivot_offset=0.3436
+WEAPON_EQUIPPED slot=0 id=sword weapon=weapon_arming_sword clip=1H_Slash duration=0.95 tip=0.84
+PLAYER_MODEL_FIT sole=0.1000 mesh_low=0.0783 capsule_bottom=0.0000 pivot_offset=0.3436
+PAIR 30 leather_tunic 1 4 PASS
+WEAPON_EQUIPPED slot=0 id=sword weapon=weapon_arming_sword clip=1H_Slash duration=0.95 tip=0.84
+PLAYER_MODEL_FIT sole=0.1000 mesh_low=0.0783 capsule_bottom=0.0000 pivot_offset=0.3436
+WEAPON_EQUIPPED slot=0 id=sword weapon=weapon_arming_sword clip=1H_Slash duration=0.95 tip=0.84
+PLAYER_MODEL_FIT sole=0.1000 mesh_low=0.0783 capsule_bottom=0.0000 pivot_offset=0.3436
+WEAPON_EQUIPPED slot=0 id=sword weapon=weapon_arming_sword clip=1H_Slash duration=0.95 tip=0.84
+PLAYER_MODEL_FIT sole=0.1000 mesh_low=0.0783 capsule_bottom=0.0000 pivot_offset=0.3436
+WEAPON_EQUIPPED slot=0 id=sword weapon=weapon_arming_sword clip=1H_Slash duration=0.95 tip=0.84
+PLAYER_MODEL_FIT sole=0.1000 mesh_low=0.0783 capsule_bottom=0.0000 pivot_offset=0.3436
+WEAPON_EQUIPPED slot=0 id=sword weapon=weapon_arming_sword clip=1H_Slash duration=0.95 tip=0.84
+PLAYER_MODEL_FIT sole=0.1000 mesh_low=0.0783 capsule_bottom=0.0000 pivot_offset=0.3436
+WEAPON_EQUIPPED slot=0 id=sword weapon=weapon_arming_sword clip=1H_Slash duration=0.95 tip=0.84
+PLAYER_MODEL_FIT sole=0.1000 mesh_low=0.0783 capsule_bottom=0.0000 pivot_offset=0.3436
+PAIR 35 leather_tunic 6 4 PASS
+WEAPON_EQUIPPED slot=0 id=sword weapon=weapon_arming_sword clip=1H_Slash duration=0.95 tip=0.84
+PLAYER_MODEL_FIT sole=0.1000 mesh_low=0.0783 capsule_bottom=0.0000 pivot_offset=0.3436
+WEAPON_EQUIPPED slot=0 id=sword weapon=weapon_arming_sword clip=1H_Slash duration=0.95 tip=0.84
+PLAYER_MODEL_FIT sole=0.1000 mesh_low=0.0783 capsule_bottom=0.0000 pivot_offset=0.3436
+WEAPON_EQUIPPED slot=0 id=sword weapon=weapon_arming_sword clip=1H_Slash duration=0.95 tip=0.84
+PLAYER_MODEL_FIT sole=0.1000 mesh_low=0.0783 capsule_bottom=0.0000 pivot_offset=0.3436
+WEAPON_EQUIPPED slot=0 id=sword weapon=weapon_arming_sword clip=1H_Slash duration=0.95 tip=0.84
+PLAYER_MODEL_FIT sole=0.1000 mesh_low=0.0783 capsule_bottom=0.0000 pivot_offset=0.3436
+WEAPON_EQUIPPED slot=0 id=sword weapon=weapon_arming_sword clip=1H_Slash duration=0.95 tip=0.84
+PLAYER_MODEL_FIT sole=0.1000 mesh_low=0.0783 capsule_bottom=0.0000 pivot_offset=0.3436
+WEAPON_EQUIPPED slot=0 id=sword weapon=weapon_arming_sword clip=1H_Slash duration=0.95 tip=0.84
+PLAYER_MODEL_FIT sole=0.1000 mesh_low=0.0783 capsule_bottom=0.0000 pivot_offset=0.3436
+PAIR 40 mail_hauberk 5 4 PASS
+WEAPON_EQUIPPED slot=0 id=sword weapon=weapon_arming_sword clip=1H_Slash duration=0.95 tip=0.84
+PLAYER_MODEL_FIT sole=0.1000 mesh_low=0.0783 capsule_bottom=0.0000 pivot_offset=0.3436
+WEAPON_EQUIPPED slot=0 id=sword weapon=weapon_arming_sword clip=1H_Slash duration=0.95 tip=0.84
+PLAYER_MODEL_FIT sole=0.1000 mesh_low=0.0783 capsule_bottom=0.0000 pivot_offset=0.3436
+WEAPON_EQUIPPED slot=0 id=sword weapon=weapon_arming_sword clip=1H_Slash duration=0.95 tip=0.84
+PLAYER_MODEL_FIT sole=0.1000 mesh_low=0.0783 capsule_bottom=0.0000 pivot_offset=0.3436
+WEAPON_EQUIPPED slot=0 id=sword weapon=weapon_arming_sword clip=1H_Slash duration=0.95 tip=0.84
+PLAYER_MODEL_FIT sole=0.1000 mesh_low=0.0783 capsule_bottom=0.0000 pivot_offset=0.3436
+WEAPON_EQUIPPED slot=0 id=sword weapon=weapon_arming_sword clip=1H_Slash duration=0.95 tip=0.84
+PLAYER_MODEL_FIT sole=0.1000 mesh_low=0.0783 capsule_bottom=0.0000 pivot_offset=0.3436
+WEAPON_EQUIPPED slot=0 id=sword weapon=weapon_arming_sword clip=1H_Slash duration=0.95 tip=0.84
+PLAYER_MODEL_FIT sole=0.1000 mesh_low=0.0783 capsule_bottom=0.0000 pivot_offset=0.3436
+PAIR 45 plate_chestplate 4 4 PASS
+WEAPON_EQUIPPED slot=0 id=sword weapon=weapon_arming_sword clip=1H_Slash duration=0.95 tip=0.84
+PLAYER_MODEL_FIT sole=0.1000 mesh_low=0.0783 capsule_bottom=0.0000 pivot_offset=0.3436
+WEAPON_EQUIPPED slot=0 id=sword weapon=weapon_arming_sword clip=1H_Slash duration=0.95 tip=0.84
+PLAYER_MODEL_FIT sole=0.1000 mesh_low=0.0783 capsule_bottom=0.0000 pivot_offset=0.3436
+WEAPON_EQUIPPED slot=0 id=sword weapon=weapon_arming_sword clip=1H_Slash duration=0.95 tip=0.84
+PLAYER_MODEL_FIT sole=0.1000 mesh_low=0.0783 capsule_bottom=0.0000 pivot_offset=0.3436
+WEAPON_EQUIPPED slot=0 id=sword weapon=weapon_arming_sword clip=1H_Slash duration=0.95 tip=0.84
+PLAYER_MODEL_FIT sole=0.1000 mesh_low=0.0783 capsule_bottom=0.0000 pivot_offset=0.3436
+WEAPON_EQUIPPED slot=0 id=sword weapon=weapon_arming_sword clip=1H_Slash duration=0.95 tip=0.84
+PLAYER_MODEL_FIT sole=0.1000 mesh_low=0.0783 capsule_bottom=0.0000 pivot_offset=0.3436
+WEAPON_EQUIPPED slot=0 id=sword weapon=weapon_arming_sword clip=1H_Slash duration=0.95 tip=0.84
+PLAYER_MODEL_FIT sole=0.1000 mesh_low=0.0783 capsule_bottom=0.0000 pivot_offset=0.3436
+PAIR 50 cloth_pants 3 5 PASS
+WEAPON_EQUIPPED slot=0 id=sword weapon=weapon_arming_sword clip=1H_Slash duration=0.95 tip=0.84
+PLAYER_MODEL_FIT sole=0.1000 mesh_low=0.0783 capsule_bottom=0.0000 pivot_offset=0.3436
+WEAPON_EQUIPPED slot=0 id=sword weapon=weapon_arming_sword clip=1H_Slash duration=0.95 tip=0.84
+PLAYER_MODEL_FIT sole=0.1000 mesh_low=0.0783 capsule_bottom=0.0000 pivot_offset=0.3436
+WEAPON_EQUIPPED slot=0 id=sword weapon=weapon_arming_sword clip=1H_Slash duration=0.95 tip=0.84
+PLAYER_MODEL_FIT sole=0.1000 mesh_low=0.0783 capsule_bottom=0.0000 pivot_offset=0.3436
+WEAPON_EQUIPPED slot=0 id=sword weapon=weapon_arming_sword clip=1H_Slash duration=0.95 tip=0.84
+PLAYER_MODEL_FIT sole=0.1000 mesh_low=0.0783 capsule_bottom=0.0000 pivot_offset=0.3436
+WEAPON_EQUIPPED slot=0 id=sword weapon=weapon_arming_sword clip=1H_Slash duration=0.95 tip=0.84
+PLAYER_MODEL_FIT sole=0.1000 mesh_low=0.0783 capsule_bottom=0.0000 pivot_offset=0.3436
+WEAPON_EQUIPPED slot=0 id=sword weapon=weapon_arming_sword clip=1H_Slash duration=0.95 tip=0.84
+PLAYER_MODEL_FIT sole=0.1000 mesh_low=0.0783 capsule_bottom=0.0000 pivot_offset=0.3436
+PAIR 55 leather_pants 2 5 PASS
+WEAPON_EQUIPPED slot=0 id=sword weapon=weapon_arming_sword clip=1H_Slash duration=0.95 tip=0.84
+PLAYER_MODEL_FIT sole=0.1000 mesh_low=0.0783 capsule_bottom=0.0000 pivot_offset=0.3436
+WEAPON_EQUIPPED slot=0 id=sword weapon=weapon_arming_sword clip=1H_Slash duration=0.95 tip=0.84
+PLAYER_MODEL_FIT sole=0.1000 mesh_low=0.0783 capsule_bottom=0.0000 pivot_offset=0.3436
+WEAPON_EQUIPPED slot=0 id=sword weapon=weapon_arming_sword clip=1H_Slash duration=0.95 tip=0.84
+PLAYER_MODEL_FIT sole=0.1000 mesh_low=0.0783 capsule_bottom=0.0000 pivot_offset=0.3436
+WEAPON_EQUIPPED slot=0 id=sword weapon=weapon_arming_sword clip=1H_Slash duration=0.95 tip=0.84
+PLAYER_MODEL_FIT sole=0.1000 mesh_low=0.0783 capsule_bottom=0.0000 pivot_offset=0.3436
+WEAPON_EQUIPPED slot=0 id=sword weapon=weapon_arming_sword clip=1H_Slash duration=0.95 tip=0.84
+PLAYER_MODEL_FIT sole=0.1000 mesh_low=0.0783 capsule_bottom=0.0000 pivot_offset=0.3436
+WEAPON_EQUIPPED slot=0 id=sword weapon=weapon_arming_sword clip=1H_Slash duration=0.95 tip=0.84
+PLAYER_MODEL_FIT sole=0.1000 mesh_low=0.0783 capsule_bottom=0.0000 pivot_offset=0.3436
+PAIR 60 mail_leggings 1 5 PASS
+WEAPON_EQUIPPED slot=0 id=sword weapon=weapon_arming_sword clip=1H_Slash duration=0.95 tip=0.84
+PLAYER_MODEL_FIT sole=0.1000 mesh_low=0.0783 capsule_bottom=0.0000 pivot_offset=0.3436
+WEAPON_EQUIPPED slot=0 id=sword weapon=weapon_arming_sword clip=1H_Slash duration=0.95 tip=0.84
+PLAYER_MODEL_FIT sole=0.1000 mesh_low=0.0783 capsule_bottom=0.0000 pivot_offset=0.3436
+WEAPON_EQUIPPED slot=0 id=sword weapon=weapon_arming_sword clip=1H_Slash duration=0.95 tip=0.84
+PLAYER_MODEL_FIT sole=0.1000 mesh_low=0.0783 capsule_bottom=0.0000 pivot_offset=0.3436
+WEAPON_EQUIPPED slot=0 id=sword weapon=weapon_arming_sword clip=1H_Slash duration=0.95 tip=0.84
+PLAYER_MODEL_FIT sole=0.1000 mesh_low=0.0783 capsule_bottom=0.0000 pivot_offset=0.3436
+WEAPON_EQUIPPED slot=0 id=sword weapon=weapon_arming_sword clip=1H_Slash duration=0.95 tip=0.84
+PLAYER_MODEL_FIT sole=0.1000 mesh_low=0.0783 capsule_bottom=0.0000 pivot_offset=0.3436
+WEAPON_EQUIPPED slot=0 id=sword weapon=weapon_arming_sword clip=1H_Slash duration=0.95 tip=0.84
+PLAYER_MODEL_FIT sole=0.1000 mesh_low=0.0783 capsule_bottom=0.0000 pivot_offset=0.3436
+PAIR 65 mail_leggings 6 5 PASS
+WEAPON_EQUIPPED slot=0 id=sword weapon=weapon_arming_sword clip=1H_Slash duration=0.95 tip=0.84
+PLAYER_MODEL_FIT sole=0.1000 mesh_low=0.0783 capsule_bottom=0.0000 pivot_offset=0.3436
+WEAPON_EQUIPPED slot=0 id=sword weapon=weapon_arming_sword clip=1H_Slash duration=0.95 tip=0.84
+PLAYER_MODEL_FIT sole=0.1000 mesh_low=0.0783 capsule_bottom=0.0000 pivot_offset=0.3436
+WEAPON_EQUIPPED slot=0 id=sword weapon=weapon_arming_sword clip=1H_Slash duration=0.95 tip=0.84
+PLAYER_MODEL_FIT sole=0.1000 mesh_low=0.0783 capsule_bottom=0.0000 pivot_offset=0.3436
+WEAPON_EQUIPPED slot=0 id=sword weapon=weapon_arming_sword clip=1H_Slash duration=0.95 tip=0.84
+PLAYER_MODEL_FIT sole=0.1000 mesh_low=0.0783 capsule_bottom=0.0000 pivot_offset=0.3436
+WEAPON_EQUIPPED slot=0 id=sword weapon=weapon_arming_sword clip=1H_Slash duration=0.95 tip=0.84
+PLAYER_MODEL_FIT sole=0.1000 mesh_low=0.0783 capsule_bottom=0.0000 pivot_offset=0.3436
+WEAPON_EQUIPPED slot=0 id=sword weapon=weapon_arming_sword clip=1H_Slash duration=0.95 tip=0.84
+PLAYER_MODEL_FIT sole=0.1000 mesh_low=0.0783 capsule_bottom=0.0000 pivot_offset=0.3436
+PAIR 70 plate_leggings 5 5 PASS
+WEAPON_EQUIPPED slot=0 id=sword weapon=weapon_arming_sword clip=1H_Slash duration=0.95 tip=0.84
+PLAYER_MODEL_FIT sole=0.1000 mesh_low=0.0783 capsule_bottom=0.0000 pivot_offset=0.3436
+WEAPON_EQUIPPED slot=0 id=sword weapon=weapon_arming_sword clip=1H_Slash duration=0.95 tip=0.84
+PLAYER_MODEL_FIT sole=0.1000 mesh_low=0.0783 capsule_bottom=0.0000 pivot_offset=0.3436
+WEAPON_EQUIPPED slot=0 id=sword weapon=weapon_arming_sword clip=1H_Slash duration=0.95 tip=0.84
+PLAYER_MODEL_FIT sole=0.1000 mesh_low=0.0783 capsule_bottom=0.0000 pivot_offset=0.3436
+WEAPON_EQUIPPED slot=0 id=sword weapon=weapon_arming_sword clip=1H_Slash duration=0.95 tip=0.84
+PLAYER_MODEL_FIT sole=0.1000 mesh_low=0.0783 capsule_bottom=0.0000 pivot_offset=0.3436
+WEAPON_EQUIPPED slot=0 id=sword weapon=weapon_arming_sword clip=1H_Slash duration=0.95 tip=0.84
+PLAYER_MODEL_FIT sole=0.1000 mesh_low=0.0783 capsule_bottom=0.0000 pivot_offset=0.3436
+WEAPON_EQUIPPED slot=0 id=sword weapon=weapon_arming_sword clip=1H_Slash duration=0.95 tip=0.84
+PLAYER_MODEL_FIT sole=0.1000 mesh_low=0.0783 capsule_bottom=0.0000 pivot_offset=0.3436
+PAIR 75 cloth_shoes 4 6 PASS
+WEAPON_EQUIPPED slot=0 id=sword weapon=weapon_arming_sword clip=1H_Slash duration=0.95 tip=0.84
+PLAYER_MODEL_FIT sole=0.1000 mesh_low=0.0783 capsule_bottom=0.0000 pivot_offset=0.3436
+WEAPON_EQUIPPED slot=0 id=sword weapon=weapon_arming_sword clip=1H_Slash duration=0.95 tip=0.84
+PLAYER_MODEL_FIT sole=0.1000 mesh_low=0.0783 capsule_bottom=0.0000 pivot_offset=0.3436
+WEAPON_EQUIPPED slot=0 id=sword weapon=weapon_arming_sword clip=1H_Slash duration=0.95 tip=0.84
+PLAYER_MODEL_FIT sole=0.1000 mesh_low=0.0783 capsule_bottom=0.0000 pivot_offset=0.3436
+WEAPON_EQUIPPED slot=0 id=sword weapon=weapon_arming_sword clip=1H_Slash duration=0.95 tip=0.84
+PLAYER_MODEL_FIT sole=0.1000 mesh_low=0.0783 capsule_bottom=0.0000 pivot_offset=0.3436
+WEAPON_EQUIPPED slot=0 id=sword weapon=weapon_arming_sword clip=1H_Slash duration=0.95 tip=0.84
+PLAYER_MODEL_FIT sole=0.1000 mesh_low=0.0783 capsule_bottom=0.0000 pivot_offset=0.3436
+WEAPON_EQUIPPED slot=0 id=sword weapon=weapon_arming_sword clip=1H_Slash duration=0.95 tip=0.84
+PLAYER_MODEL_FIT sole=0.1000 mesh_low=0.0783 capsule_bottom=0.0000 pivot_offset=0.3436
+PAIR 80 leather_boots 3 6 PASS
+WEAPON_EQUIPPED slot=0 id=sword weapon=weapon_arming_sword clip=1H_Slash duration=0.95 tip=0.84
+PLAYER_MODEL_FIT sole=0.1000 mesh_low=0.0783 capsule_bottom=0.0000 pivot_offset=0.3436
+WEAPON_EQUIPPED slot=0 id=sword weapon=weapon_arming_sword clip=1H_Slash duration=0.95 tip=0.84
+PLAYER_MODEL_FIT sole=0.1000 mesh_low=0.0783 capsule_bottom=0.0000 pivot_offset=0.3436
+WEAPON_EQUIPPED slot=0 id=sword weapon=weapon_arming_sword clip=1H_Slash duration=0.95 tip=0.84
+PLAYER_MODEL_FIT sole=0.1000 mesh_low=0.0783 capsule_bottom=0.0000 pivot_offset=0.3436
+WEAPON_EQUIPPED slot=0 id=sword weapon=weapon_arming_sword clip=1H_Slash duration=0.95 tip=0.84
+PLAYER_MODEL_FIT sole=0.1000 mesh_low=0.0783 capsule_bottom=0.0000 pivot_offset=0.3436
+WEAPON_EQUIPPED slot=0 id=sword weapon=weapon_arming_sword clip=1H_Slash duration=0.95 tip=0.84
+PLAYER_MODEL_FIT sole=0.1000 mesh_low=0.0783 capsule_bottom=0.0000 pivot_offset=0.3436
+WEAPON_EQUIPPED slot=0 id=sword weapon=weapon_arming_sword clip=1H_Slash duration=0.95 tip=0.84
+PLAYER_MODEL_FIT sole=0.1000 mesh_low=0.0783 capsule_bottom=0.0000 pivot_offset=0.3436
+PAIR 85 mail_boots 2 6 PASS
+WEAPON_EQUIPPED slot=0 id=sword weapon=weapon_arming_sword clip=1H_Slash duration=0.95 tip=0.84
+PLAYER_MODEL_FIT sole=0.1000 mesh_low=0.0783 capsule_bottom=0.0000 pivot_offset=0.3436
+WEAPON_EQUIPPED slot=0 id=sword weapon=weapon_arming_sword clip=1H_Slash duration=0.95 tip=0.84
+PLAYER_MODEL_FIT sole=0.1000 mesh_low=0.0783 capsule_bottom=0.0000 pivot_offset=0.3436
+WEAPON_EQUIPPED slot=0 id=sword weapon=weapon_arming_sword clip=1H_Slash duration=0.95 tip=0.84
+PLAYER_MODEL_FIT sole=0.1000 mesh_low=0.0783 capsule_bottom=0.0000 pivot_offset=0.3436
+WEAPON_EQUIPPED slot=0 id=sword weapon=weapon_arming_sword clip=1H_Slash duration=0.95 tip=0.84
+PLAYER_MODEL_FIT sole=0.1000 mesh_low=0.0783 capsule_bottom=0.0000 pivot_offset=0.3436
+WEAPON_EQUIPPED slot=0 id=sword weapon=weapon_arming_sword clip=1H_Slash duration=0.95 tip=0.84
+PLAYER_MODEL_FIT sole=0.1000 mesh_low=0.0783 capsule_bottom=0.0000 pivot_offset=0.3436
+WEAPON_EQUIPPED slot=0 id=sword weapon=weapon_arming_sword clip=1H_Slash duration=0.95 tip=0.84
+PLAYER_MODEL_FIT sole=0.1000 mesh_low=0.0783 capsule_bottom=0.0000 pivot_offset=0.3436
+PAIR 90 plate_boots 1 6 PASS
+WEAPON_EQUIPPED slot=0 id=sword weapon=weapon_arming_sword clip=1H_Slash duration=0.95 tip=0.84
+PLAYER_MODEL_FIT sole=0.1000 mesh_low=0.0783 capsule_bottom=0.0000 pivot_offset=0.3436
+WEAPON_EQUIPPED slot=0 id=sword weapon=weapon_arming_sword clip=1H_Slash duration=0.95 tip=0.84
+PLAYER_MODEL_FIT sole=0.1000 mesh_low=0.0783 capsule_bottom=0.0000 pivot_offset=0.3436
+WEAPON_EQUIPPED slot=0 id=sword weapon=weapon_arming_sword clip=1H_Slash duration=0.95 tip=0.84
+PLAYER_MODEL_FIT sole=0.1000 mesh_low=0.0783 capsule_bottom=0.0000 pivot_offset=0.3436
+WEAPON_EQUIPPED slot=0 id=sword weapon=weapon_arming_sword clip=1H_Slash duration=0.95 tip=0.84
+PLAYER_MODEL_FIT sole=0.1000 mesh_low=0.0783 capsule_bottom=0.0000 pivot_offset=0.3436
+WEAPON_EQUIPPED slot=0 id=sword weapon=weapon_arming_sword clip=1H_Slash duration=0.95 tip=0.84
+PLAYER_MODEL_FIT sole=0.1000 mesh_low=0.0783 capsule_bottom=0.0000 pivot_offset=0.3436
+WEAPON_EQUIPPED slot=0 id=sword weapon=weapon_arming_sword clip=1H_Slash duration=0.95 tip=0.84
+PLAYER_MODEL_FIT sole=0.1000 mesh_low=0.0783 capsule_bottom=0.0000 pivot_offset=0.3436
+PAIR 95 plate_boots 6 6 PASS
+MATRIX failures=0

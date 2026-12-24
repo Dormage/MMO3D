@@ -1,0 +1,19 @@
+Hosting on 10.180.120.45:8088
+town: exporting
+wetlands: exporting
+island: exporting
+graveyard: exporting
+desert: exporting
+ruins2: exporting
+town: unchanged (15087 surfaces)
+wetlands: unchanged (170384 surfaces)
+island: unchanged (26282 surfaces)
+graveyard: unchanged (83825 surfaces)
+desert: unchanged (79942 surfaces)
+ruins2: unchanged (568382 surfaces)
+Dec 15, 2026 1:59:08 PM com.example.mmo.network.GameWebSocketServer onStart
+INFO: WebSocket server started on port 8088 on 10.180.120.45
+Dec 15, 2026 1:59:24 PM com.example.mmo.network.GameWebSocketServer onOpen
+INFO: Client connected: 24306bec-f836-4d6f-8c12-e2eefa7a16b0
+Dec 15, 2026 1:59:24 PM com.example.mmo.network.GameWebSocketServer onClose
+INFO: Client disconnected: 24306bec-f836-4d6f-8c12-e2eefa7a16b0

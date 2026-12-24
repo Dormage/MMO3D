@@ -52,6 +52,7 @@ func pick_world(ray: PhysicsRayQueryParameters3D) -> Dictionary:
 var nav: Node3D
 var camera: Camera3D
 var focus := Vector3.ZERO
+var _follow := preload("res://scripts/camera_follow.gd").new()
 var cam_dist := CAM_START_DIST
 var _water: PackedByteArray
 var _building_rects: Array = []
@@ -611,6 +612,8 @@ func landing_tremor(point: Vector3, strength: float) -> void:
 		_impact_elapsed = 0.0
 
 func _place_camera(immediate: bool = false) -> void:
+	if immediate:
+		_follow.reset(focus)
 	if camera == null:
 		return
 	# The lair needs a wider lens to fit the ten-metre boss above the player.
@@ -685,13 +688,7 @@ func _process(delta: float) -> void:
 	if _free_return > 0.0:
 		_process_camera_return(delta)
 		return
-	# Ease the camera independently of input, facing and world-space picking.
-	# Snap on warps. At 4 m/s this adds less than 20 cm of following distance.
-	var goal: Vector3 = player.global_position
-	if focus.distance_squared_to(goal) > 6.25 or focus.distance_squared_to(goal) < .000001:
-		focus = goal
-	else:
-		focus = focus.lerp(goal, 1.0 - exp(-24.0 * delta))
+	focus = _follow.advance(player.global_position,delta,1.0/Engine.physics_ticks_per_second)
 	_place_camera()
 	# Hover is decoration: while the camera is travelling the cursor target moves
 	# every frame anyway, so a raycast 22 times a second buys nothing and costs

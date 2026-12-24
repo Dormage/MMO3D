@@ -1,0 +1,8 @@
+[12:12:1219/233600.941279:ERROR:third_party/crashpad/crashpad/util/file/file_io_posix.cc:209] open /home/dormage/.config/google-chrome/Crash Reports/settings.dat: Read-only file system (30)
+[12:12:1219/233600.941441:ERROR:third_party/crashpad/crashpad/util/file/file_io_posix.cc:209] open /home/dormage/.config/google-chrome/Crash Reports/settings.dat: Read-only file system (30)
+[53:53:1219/233601.005223:WARNING:media/gpu/vaapi/vaapi_wrapper.cc:1651] drmGetDevices2() has not found any devices
+[53:53:1219/233601.008722:WARNING:sandbox/policy/linux/sandbox_linux.cc:406] InitializeSandbox() called with multiple threads in process gpu-process.
+[12:36:1219/233601.025659:ERROR:third_party/crashpad/crashpad/util/file/file_io_posix.cc:209] open /home/dormage/.config/google-chrome/Crash Reports/settings.dat: Read-only file system (30)
+[12:12:1219/233601.027015:INFO:components/enterprise/browser/controller/chrome_browser_cloud_management_controller.cc:247] No machine level policy manager exists.
+[12:12:1219/233601.268546:ERROR:dbus/object_proxy.cc:572] Failed to call method: org.freedesktop.systemd1.Manager.StartTransientUnit: object_path= /org/freedesktop/systemd1: org.freedesktop.DBus.Error.UnixProcessIdUnknown: Failed to set unit properties: No such process
+[12:31:1219/233601.359074:ERROR:crypto/nss_util.cc:256] Error initializing NSS with a persistent database (sql:/home/dormage/.pki/nssdb): NSS error code: -8126

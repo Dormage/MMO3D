@@ -7,6 +7,7 @@ use crate::game::models::inventory::Command;
 use crate::protocol::binary::Reader;
 
 pub struct SocialRequest {
+    pub count: Option<i32>,
     pub action: Option<String>,
     pub id: i32,
     pub slot: Option<String>,
@@ -79,6 +80,7 @@ pub fn social(payload: &[u8]) -> Result<Option<SocialRequest>, ()> {
         6 => "offer",
         7 => "confirm",
         8 => "cancel",
+        9 => "exchange",
         _ => return Err(()),
     };
     let id = reader.read_i32().map_err(|_| ())?;
@@ -91,10 +93,16 @@ pub fn social(payload: &[u8]) -> Result<Option<SocialRequest>, ()> {
     let uid = reader.read_i64().map_err(|_| ())?;
     let gold = reader.read_i64().map_err(|_| ())?;
     let version = reader.read_i64().map_err(|_| ())?;
+    let count = if action == "offer" && slot.is_some() && !reader.is_empty() {
+        Some(reader.read_i32().map_err(|_| ())?)
+    } else {
+        None
+    };
     if !reader.is_empty() {
         return Err(());
     }
     Ok(Some(SocialRequest {
+        count,
         action: Some(action.to_string()),
         id,
         slot,
@@ -288,6 +296,7 @@ pub(crate) mod encode {
             "offer" => 6,
             "confirm" => 7,
             "cancel" => 8,
+            "exchange" => 9,
             action => panic!("unknown social action {action}"),
         };
         let mut writer = Writer::new();

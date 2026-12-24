@@ -1,0 +1,85 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+sky: cloud-sea shader active
+REGION_STATE regions=7 current=0(town)
+WEAPON_EQUIPPED slot=0 id=sword weapon=weapon_arming_sword clip=1H_Slash duration=0.95 tip=0.84
+PLAYER_MODEL_FIT sole=0.1000 mesh_low=0.0783 capsule_bottom=0.0000 pivot_offset=0.3436
+WEAPON_EQUIPPED slot=0 id=sword weapon=weapon_arming_sword clip=1H_Slash duration=0.95 tip=0.84
+PLAYER_MODEL_FIT sole=0.1000 mesh_low=0.0783 capsule_bottom=0.0000 pivot_offset=0.3436
+WEAPON_EQUIPPED slot=0 id=sword weapon=weapon_arming_sword clip=1H_Slash duration=0.95 tip=0.84
+PLAYER_MODEL_FIT sole=0.1000 mesh_low=0.0783 capsule_bottom=0.0000 pivot_offset=0.3436
+WEAPON_EQUIPPED slot=0 id=sword weapon=weapon_arming_sword clip=1H_Slash duration=0.95 tip=0.84
+PLAYER_MODEL_FIT sole=0.1000 mesh_low=0.0783 capsule_bottom=0.0000 pivot_offset=0.3436
+WEAPON_EQUIPPED slot=0 id=sword weapon=weapon_arming_sword clip=1H_Slash duration=0.95 tip=0.84
+PLAYER_MODEL_FIT sole=0.1000 mesh_low=0.0783 capsule_bottom=0.0000 pivot_offset=0.3436
+WEAPON_EQUIPPED slot=0 id=sword weapon=weapon_arming_sword clip=1H_Slash duration=0.95 tip=0.84
+PLAYER_MODEL_FIT sole=0.1000 mesh_low=0.0783 capsule_bottom=0.0000 pivot_offset=0.3436
+SCRIPT ERROR: Parse Error: Function "_observe()" not found in base res://scripts/online_combat.gd.
+          at: GDScript::reload (res://tests/weapon_observer.gd:34)
+          GDScript backtrace (most recent call first):
+              [0] duel (res://tests/test_weapon_duels.gd:80)
+SCRIPT ERROR: Parse Error: Function "_observe()" not found in base res://scripts/online_combat.gd.
+          at: GDScript::reload (res://tests/weapon_observer.gd:40)
+          GDScript backtrace (most recent call first):
+              [0] duel (res://tests/test_weapon_duels.gd:80)
+ERROR: Failed to load script "res://tests/weapon_observer.gd" with error "Parse error".
+   at: load (modules/gdscript/gdscript_resource_format.cpp:46)
+   GDScript backtrace (most recent call first):
+       [0] duel (res://tests/test_weapon_duels.gd:80)
+SCRIPT ERROR: Invalid call. Nonexistent function 'new' in base 'GDScript'.
+          at: duel (res://tests/test_weapon_duels.gd:80)
+          GDScript backtrace (most recent call first):
+              [0] duel (res://tests/test_weapon_duels.gd:80)
+PAIR 1 sunward_amulet 2 deepdelver_ring embercoil_ring PASS
+WEAPON_EQUIPPED slot=0 id=sword weapon=weapon_arming_sword clip=1H_Slash duration=0.95 tip=0.84
+PLAYER_MODEL_FIT sole=0.1000 mesh_low=0.0783 capsule_bottom=0.0000 pivot_offset=0.3436
+WEAPON_EQUIPPED slot=0 id=sword weapon=weapon_arming_sword clip=1H_Slash duration=0.95 tip=0.84
+PLAYER_MODEL_FIT sole=0.1000 mesh_low=0.0783 capsule_bottom=0.0000 pivot_offset=0.3436
+WEAPON_EQUIPPED slot=0 id=sword weapon=weapon_arming_sword clip=1H_Slash duration=0.95 tip=0.84
+PLAYER_MODEL_FIT sole=0.1000 mesh_low=0.0783 capsule_bottom=0.0000 pivot_offset=0.3436
+WEAPON_EQUIPPED slot=0 id=sword weapon=weapon_arming_sword clip=1H_Slash duration=0.95 tip=0.84
+PLAYER_MODEL_FIT sole=0.1000 mesh_low=0.0783 capsule_bottom=0.0000 pivot_offset=0.3436
+WEAPON_EQUIPPED slot=0 id=sword weapon=weapon_arming_sword clip=1H_Slash duration=0.95 tip=0.84
+PLAYER_MODEL_FIT sole=0.1000 mesh_low=0.0783 capsule_bottom=0.0000 pivot_offset=0.3436
+WEAPON_EQUIPPED slot=0 id=sword weapon=weapon_arming_sword clip=1H_Slash duration=0.95 tip=0.84
+PLAYER_MODEL_FIT sole=0.1000 mesh_low=0.0783 capsule_bottom=0.0000 pivot_offset=0.3436
+SCRIPT ERROR: Invalid call. Nonexistent function 'new' in base 'GDScript'.
+          at: duel (res://tests/test_weapon_duels.gd:80)
+          GDScript backtrace (most recent call first):
+              [0] duel (res://tests/test_weapon_duels.gd:80)
+PAIR 9 veilstitch_amulet 4 ironroot_ring mossbound_ring PASS
+WEAPON_EQUIPPED slot=0 id=sword weapon=weapon_arming_sword clip=1H_Slash duration=0.95 tip=0.84
+PLAYER_MODEL_FIT sole=0.1000 mesh_low=0.0783 capsule_bottom=0.0000 pivot_offset=0.3436
+WEAPON_EQUIPPED slot=0 id=sword weapon=weapon_arming_sword clip=1H_Slash duration=0.95 tip=0.84
+PLAYER_MODEL_FIT sole=0.1000 mesh_low=0.0783 capsule_bottom=0.0000 pivot_offset=0.3436
+WEAPON_EQUIPPED slot=0 id=sword weapon=weapon_arming_sword clip=1H_Slash duration=0.95 tip=0.84
+PLAYER_MODEL_FIT sole=0.1000 mesh_low=0.0783 capsule_bottom=0.0000 pivot_offset=0.3436
+WEAPON_EQUIPPED slot=0 id=sword weapon=weapon_arming_sword clip=1H_Slash duration=0.95 tip=0.84
+PLAYER_MODEL_FIT sole=0.1000 mesh_low=0.0783 capsule_bottom=0.0000 pivot_offset=0.3436
+WEAPON_EQUIPPED slot=0 id=sword weapon=weapon_arming_sword clip=1H_Slash duration=0.95 tip=0.84
+PLAYER_MODEL_FIT sole=0.1000 mesh_low=0.0783 capsule_bottom=0.0000 pivot_offset=0.3436
+WEAPON_EQUIPPED slot=0 id=sword weapon=weapon_arming_sword clip=1H_Slash duration=0.95 tip=0.84
+PLAYER_MODEL_FIT sole=0.1000 mesh_low=0.0783 capsule_bottom=0.0000 pivot_offset=0.3436
+SCRIPT ERROR: Invalid call. Nonexistent function 'new' in base 'GDScript'.
+          at: duel (res://tests/test_weapon_duels.gd:80)
+          GDScript backtrace (most recent call first):
+              [0] duel (res://tests/test_weapon_duels.gd:80)
+PAIR 17 stormglass_amulet 6 ashen_oath_ring brookglass_ring PASS
+WEAPON_EQUIPPED slot=0 id=sword weapon=weapon_arming_sword clip=1H_Slash duration=0.95 tip=0.84
+PLAYER_MODEL_FIT sole=0.1000 mesh_low=0.0783 capsule_bottom=0.0000 pivot_offset=0.3436
+WEAPON_EQUIPPED slot=0 id=sword weapon=weapon_arming_sword clip=1H_Slash duration=0.95 tip=0.84
+PLAYER_MODEL_FIT sole=0.1000 mesh_low=0.0783 capsule_bottom=0.0000 pivot_offset=0.3436
+WEAPON_EQUIPPED slot=0 id=sword weapon=weapon_arming_sword clip=1H_Slash duration=0.95 tip=0.84
+PLAYER_MODEL_FIT sole=0.1000 mesh_low=0.0783 capsule_bottom=0.0000 pivot_offset=0.3436
+WEAPON_EQUIPPED slot=0 id=sword weapon=weapon_arming_sword clip=1H_Slash duration=0.95 tip=0.84
+PLAYER_MODEL_FIT sole=0.1000 mesh_low=0.0783 capsule_bottom=0.0000 pivot_offset=0.3436
+WEAPON_EQUIPPED slot=0 id=sword weapon=weapon_arming_sword clip=1H_Slash duration=0.95 tip=0.84
+PLAYER_MODEL_FIT sole=0.1000 mesh_low=0.0783 capsule_bottom=0.0000 pivot_offset=0.3436
+WEAPON_EQUIPPED slot=0 id=sword weapon=weapon_arming_sword clip=1H_Slash duration=0.95 tip=0.84
+PLAYER_MODEL_FIT sole=0.1000 mesh_low=0.0783 capsule_bottom=0.0000 pivot_offset=0.3436
+SCRIPT ERROR: Invalid call. Nonexistent function 'new' in base 'GDScript'.
+          at: duel (res://tests/test_weapon_duels.gd:80)
+          GDScript backtrace (most recent call first):
+              [0] duel (res://tests/test_weapon_duels.gd:80)
+PAIR 25 nullstone_amulet 2 ashen_oath_ring brookglass_ring PASS
+MATRIX failures=0

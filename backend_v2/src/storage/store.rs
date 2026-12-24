@@ -140,7 +140,7 @@ pub struct TradeSide {
     pub id: i64,
     pub revision: i64,
     pub snapshot: String,
-    pub instance: Option<String>,
+    pub instances: Vec<String>,
 }
 
 /// One chat line to persist. The fields match the Java `recordChat` arguments.
@@ -261,7 +261,7 @@ impl Store {
         let mut connection = self.connect()?;
         let transaction = connection.transaction()?;
         let now = crate::clock::now_ms();
-        if let Some(instance) = &a.instance {
+        for instance in &a.instances {
             item_history::transfer(
                 &transaction,
                 instance,
@@ -271,7 +271,7 @@ impl Store {
                 now,
             )?;
         }
-        if let Some(instance) = &b.instance {
+        for instance in &b.instances {
             item_history::transfer(
                 &transaction,
                 instance,
