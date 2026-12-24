@@ -84,7 +84,7 @@ pub(crate) fn sync_carriers(sim: &mut Sim, id: i64) -> Vec<Event> {
             eprintln!("[combat] hero {id} has missing passive {key}");
             continue;
         };
-        let apply = EffectApply::from_definition(definition, id, id, tier, 1, 0, 0);
+        let apply = EffectApply::from_definition(definition, id, id, tier, 1);
         if let Some(applied) = effects::apply(&mut sim.combat, &catalog, sim.tick, apply) {
             events.extend(applied.events);
         }

@@ -234,15 +234,7 @@ fn apply_bone_prison(
 ) -> Option<Event> {
     let definition = catalog.effect("bone_prison")?;
     Some(Event::Combat(CombatEvent::EffectApplyRequested {
-        apply: EffectApply::from_definition(
-            definition,
-            monster,
-            target,
-            tier,
-            1,
-            time::duration_ticks(definition.duration_ms),
-            time::period_ticks(definition.period_ms),
-        ),
+        apply: EffectApply::from_definition(definition, monster, target, tier, 1),
     }))
 }
 

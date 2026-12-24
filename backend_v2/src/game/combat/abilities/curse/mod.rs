@@ -13,13 +13,26 @@ use crate::game::combat::abilities::attack::{self, AttackBehavior};
 use crate::game::combat::core::context::AbilityCtx;
 use crate::game::combat::state::action::HitReport;
 
+const STACKS_BY_TIER: [i32; 6] = [4, 6, 8, 10, 12, 14];
+const ATTACK_POWER_SCALE_BY_TIER: [i32; 6] = [10, 15, 20, 25, 30, 35];
+
 struct Hooks;
 
 impl AttackBehavior for Hooks {
     fn modify_power(&self, ctx: &AbilityCtx<'_>, tier: i32, power: &mut f64) -> Vec<Event> {
         *power = 0.0;
         let target = ctx.target.unwrap_or(ctx.actor);
-        let mut events = vec![ctx.apply_effect_to(target, "curse_dot", tier, 2 + tier * 2)];
+        let index = (tier - 1).clamp(0, 5) as usize;
+        let mut events = vec![ctx.apply_effect_values_to(
+            target,
+            "curse_dot",
+            tier,
+            STACKS_BY_TIER[index],
+            &[(
+                "attack_power_scale_percent",
+                ATTACK_POWER_SCALE_BY_TIER[index],
+            )],
+        )];
         if ctx.target().is_some_and(|target| target.is_monster()) {
             events.push(Event::Combat(CombatEvent::RaidRecordAttacker {
                 source: ctx.actor,

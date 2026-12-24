@@ -55,6 +55,7 @@ mod monster_turn;
 mod monster_update_due;
 mod raid;
 mod resolve_range_check;
+mod shatter_shields;
 mod target_entity;
 mod target_requested;
 mod use_gear_skill;
@@ -178,8 +179,18 @@ pub fn handle(sim: &mut Sim, event: CombatEvent) -> Result<Vec<Event>> {
             absorbed,
             hp_before,
             hp_after,
+            dot_source,
             ..
-        } => damage_applied::handle(sim, source, target, amount, absorbed, hp_before, hp_after),
+        } => damage_applied::handle(
+            sim,
+            source,
+            target,
+            amount,
+            absorbed,
+            hp_before,
+            hp_after,
+            dot_source,
+        ),
         CombatEvent::HealRequested {
             source,
             target,
@@ -205,6 +216,9 @@ pub fn handle(sim: &mut Sim, event: CombatEvent) -> Result<Vec<Event>> {
             instance,
             reason,
         } => effect_removed::handle(sim, target, instance, reason),
+        CombatEvent::ShatterShieldsRequested { target, percent } => {
+            shatter_shields::handle(sim, target, percent)
+        }
         CombatEvent::EffectTickDue {
             target, instance, ..
         } => effect_tick_due::handle(sim, target, instance),

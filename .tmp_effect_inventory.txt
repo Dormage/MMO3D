@@ -1,0 +1,151 @@
+guard_cut => GuardCutEffect [GuardCutEffect>Effect] methods=getStackPolicy,getMaxStacks hooks= values=tick_interval_ms=tickIntervalMs; defense=-3
+torn_guard => TornGuardEffect [TornGuardEffect>Effect] methods=getStackPolicy,getMaxStacks hooks= values=tick_interval_ms=tickIntervalMs; defense=-10
+flow => FlowEffect [FlowEffect>Effect] methods= hooks= values=tick_interval_ms=tickIntervalMs; combat_speed=30
+execution_window => ExecutionWindowEffect [ExecutionWindowEffect>Effect] methods=getConsumeTrigger hooks= values=tick_interval_ms=tickIntervalMs
+bleed => BleedEffect [BleedEffect>Effect] methods=getStackPolicy,getMaxStacks hooks=onTick values=tick_interval_ms=tickIntervalMs
+deep_wound => DeepWoundEffect [DeepWoundEffect>Effect] methods= hooks= values=tick_interval_ms=tickIntervalMs
+shattered_defense => ShatteredDefenseEffect [ShatteredDefenseEffect>Effect] methods= hooks= values=tick_interval_ms=tickIntervalMs; defense=-15
+rattled => RattledEffect [RattledEffect>Effect] methods= hooks= values=tick_interval_ms=tickIntervalMs; cooldown_reduction=-15
+bonk_stun => BonkStunEffect [BonkStunEffect>Effect] methods= hooks= values=tick_interval_ms=tickIntervalMs
+blood_rush => BloodRushEffect [BloodRushEffect>Effect] methods= hooks= values=tick_interval_ms=tickIntervalMs
+extended_reach => ExtendedReachEffect [ExtendedReachEffect>Effect] methods=getConsumeTrigger hooks= values=tick_interval_ms=tickIntervalMs
+impale_slow => ImpaleSlowEffect [ImpaleSlowEffect>Effect] methods= hooks= values=tick_interval_ms=tickIntervalMs; move_speed=-20
+reaping_edge => ReapingEdgeEffect [ReapingEdgeEffect>Effect] methods=getConsumeTrigger hooks= values=tick_interval_ms=tickIntervalMs
+harvest_heal => HarvestHealEffect [HarvestHealEffect>Effect] methods= hooks=onApply values=tick_interval_ms=tickIntervalMs
+harvest_heal_empowered => HarvestHealEffect [HarvestHealEffect>Effect] methods= hooks=onApply values=tick_interval_ms=tickIntervalMs
+spear_range => SpearRangeEffect [SpearRangeEffect>Effect] methods=getConsumeTrigger hooks= values=tick_interval_ms=tickIntervalMs
+lunge_slow => LungeSlowEffect [LungeSlowEffect>Effect] methods= hooks= values=tick_interval_ms=tickIntervalMs; move_speed=-15
+lunge_recovery => LungeRecoveryEffect [LungeRecoveryEffect>Effect] methods= hooks= values=tick_interval_ms=tickIntervalMs; move_speed=-20
+crystal_crack => CrystalCrackEffect [CrystalCrackEffect>Effect] methods= hooks= values=tick_interval_ms=tickIntervalMs
+crystal_shatter => CrystalShatterEffect [CrystalShatterEffect>Effect] methods= hooks= values=tick_interval_ms=tickIntervalMs; defense=-8
+crystal_shatter_empowered => CrystalShatterEmpoweredEffect [CrystalShatterEmpoweredEffect>Effect] methods= hooks= values=tick_interval_ms=tickIntervalMs; defense=-18
+knotbound => KnotboundEffect [KnotboundEffect>Effect] methods= hooks= values=tick_interval_ms=tickIntervalMs
+chilled => ChilledEffect [ChilledEffect>Effect] methods= hooks= values=tick_interval_ms=tickIntervalMs; move_speed=-10
+ice_root => IceRootEffect [IceRootEffect>Effect] methods= hooks= values=tick_interval_ms=tickIntervalMs
+steady_shot => SteadyShotEffect [SteadyShotEffect>Effect] methods=getConsumeTrigger hooks= values=tick_interval_ms=tickIntervalMs
+aimed_slow => AimedSlowEffect [AimedSlowEffect>Effect] methods= hooks= values=tick_interval_ms=tickIntervalMs; move_speed=-20
+moving_shot => MovingShotEffect [MovingShotEffect>Effect] methods=getConsumeTrigger hooks= values=tick_interval_ms=tickIntervalMs
+rapid => RapidEffect [RapidEffect>Effect] methods= hooks= values=tick_interval_ms=tickIntervalMs; combat_speed=30
+braced_shot => BracedShotEffect [BracedShotEffect>Effect] methods=getConsumeTrigger hooks= values=tick_interval_ms=tickIntervalMs
+piercing_shot => PiercingShotEffect [PiercingShotEffect>Effect] methods=getConsumeTrigger hooks= values=tick_interval_ms=tickIntervalMs
+piercing_slow => PiercingSlowEffect [PiercingSlowEffect>Effect] methods= hooks= values=tick_interval_ms=tickIntervalMs; move_speed=-20
+timed_block => TimedBlockEffect [TimedBlockEffect>Effect] methods=getConsumeTrigger hooks= values=tick_interval_ms=tickIntervalMs
+counter_strike => CounterStrikeEffect [CounterStrikeEffect>Effect] methods=getConsumeTrigger hooks= values=tick_interval_ms=tickIntervalMs
+shield_bash_stun => ShieldBashStunEffect [ShieldBashStunEffect>Effect] methods= hooks= values=tick_interval_ms=tickIntervalMs
+guarded_shield => GuardedShieldEffect [GuardedShieldEffect>AbsorptionShieldEffect>Effect] methods=getStackPolicy,getMaxStacks,isDamageShield,setStacks hooks=onApply values=tick_interval_ms=tickIntervalMs
+tower_wall => TowerWallEffect [TowerWallEffect>Effect] methods= hooks= values=tick_interval_ms=tickIntervalMs; defense=30
+wall_slow => WallSlowEffect [WallSlowEffect>Effect] methods= hooks= values=tick_interval_ms=tickIntervalMs; move_speed=-50
+displacement_immune => DisplacementImmuneEffect [DisplacementImmuneEffect>Effect] methods=getConsumeTrigger hooks= values=tick_interval_ms=tickIntervalMs
+focus_attack_power => FocusAttackPowerEffect [FocusAttackPowerEffect>Effect] methods=getStackPolicy,getMaxStacks hooks= values=tick_interval_ms=tickIntervalMs; attack_power_percent=POWER_PERCENT_PER_STACK=5
+focus_skill_power => FocusSkillPowerEffect [FocusSkillPowerEffect>Effect] methods=getStackPolicy,getMaxStacks hooks= values=tick_interval_ms=tickIntervalMs; skill_power_percent=POWER_PERCENT_PER_STACK=5
+hunters_sight => HuntersSightEffect [HuntersSightEffect>Effect] methods= hooks= values=tick_interval_ms=tickIntervalMs
+defiance_guard => DefianceGuardEffect [DefianceGuardEffect>Effect] methods= hooks= values=tick_interval_ms=tickIntervalMs; defense=12
+iron_will => IronWillEffect [IronWillEffect>Effect] methods=getStackPolicy,getMaxStacks hooks= values=tick_interval_ms=tickIntervalMs; defense_percent=5
+iron_will_cc_guard => IronWillCcGuardEffect [IronWillCcGuardEffect>Effect] methods= hooks= values=tick_interval_ms=tickIntervalMs
+rejuvenation => RejuvenationEffect [RejuvenationEffect>Effect] methods= hooks=onTick values=tick_interval_ms=tickIntervalMs
+vanish => VanishEffect [VanishEffect>Effect] methods= hooks= values=tick_interval_ms=tickIntervalMs; move_speed=30
+exposed => ExposedEffect [ExposedEffect>Effect] methods=getConsumeTrigger hooks= values=tick_interval_ms=tickIntervalMs; defense=-8
+second_wind => SecondWindEffect [SecondWindEffect>Effect] methods=getConsumeTrigger hooks= values=tick_interval_ms=tickIntervalMs
+guardian_shield => GuardianShieldEffect [GuardianShieldEffect>AbsorptionShieldEffect>Effect] methods=getStackPolicy,getMaxStacks,isDamageShield,setStacks hooks=onApply values=tick_interval_ms=tickIntervalMs
+interrupt_guard => InterruptGuardEffect [InterruptGuardEffect>Effect] methods= hooks= values=tick_interval_ms=tickIntervalMs
+haste => HasteEffect [HasteEffect>Effect] methods= hooks= values=tick_interval_ms=tickIntervalMs; move_speed=20; combat_speed=10
+spring_strike => SpringStrikeEffect [SpringStrikeEffect>Effect] methods=getConsumeTrigger hooks= values=tick_interval_ms=tickIntervalMs
+leg_brace => LegBraceEffect [LegBraceEffect>Effect] methods= hooks= values=tick_interval_ms=tickIntervalMs; defense=25; move_speed=-10
+roll_guard => RollGuardEffect [RollGuardEffect>Effect] methods=getConsumeTrigger hooks= values=tick_interval_ms=tickIntervalMs
+heel_crush => HeelCrushEffect [HeelCrushEffect>Effect] methods= hooks= values=tick_interval_ms=tickIntervalMs; move_speed=-20
+boot_charge => BootChargeEffect [BootChargeEffect>Effect] methods= hooks= values=tick_interval_ms=tickIntervalMs; move_speed=-15
+ashen_charge => AshenChargeEffect [AshenChargeEffect>Effect] methods=getConsumeTrigger hooks= values=tick_interval_ms=tickIntervalMs
+brookglass_step => BrookglassStepEffect [BrookglassStepEffect>Effect] methods= hooks= values=tick_interval_ms=tickIntervalMs; move_speed=-15
+embercoil_burn => EmbercoilBurnEffect [EmbercoilBurnEffect>Effect] methods=getConsumeTrigger hooks=onTick values=tick_interval_ms=tickIntervalMs
+mossbound_heal => MossboundHealEffect [MossboundHealEffect>Effect] methods= hooks=onApply values=tick_interval_ms=tickIntervalMs
+starling_wind => StarlingWindEffect [StarlingWindEffect>Effect] methods= hooks= values=tick_interval_ms=tickIntervalMs; move_speed=4
+ironroot_bind => IronrootBindEffect [IronrootBindEffect>Effect] methods= hooks= values=tick_interval_ms=tickIntervalMs; defense=-8
+gilded_moth => GildedMothEffect [GildedMothEffect>Effect] methods= hooks= values=tick_interval_ms=tickIntervalMs; move_speed=5
+hollow_moon => HollowMoonEffect [HollowMoonEffect>Effect] methods= hooks= values=tick_interval_ms=tickIntervalMs; attack_power=3
+thorn_reflect => ThornReflectEffect [ThornReflectEffect>Effect] methods=getConsumeTrigger hooks= values=tick_interval_ms=tickIntervalMs
+deepdelver => DeepdelverEffect [DeepdelverEffect>Effect] methods= hooks= values=tick_interval_ms=tickIntervalMs; gathering_power=2
+sunward_amulet_t1 => GenericEffect [] methods= hooks= values=
+sunward_amulet_t2 => GenericEffect [] methods= hooks= values=
+sunward_amulet_t3 => GenericEffect [] methods= hooks= values=
+sunward_amulet_t4 => GenericEffect [] methods= hooks= values=
+sunward_amulet_t5 => GenericEffect [] methods= hooks= values=
+sunward_amulet_t6 => GenericEffect [] methods= hooks= values=
+veilstitch_amulet_t1 => GenericEffect [] methods= hooks= values=
+veilstitch_amulet_t2 => GenericEffect [] methods= hooks= values=
+veilstitch_amulet_t3 => GenericEffect [] methods= hooks= values=
+veilstitch_amulet_t4 => GenericEffect [] methods= hooks= values=
+veilstitch_amulet_t5 => GenericEffect [] methods= hooks= values=
+veilstitch_amulet_t6 => GenericEffect [] methods= hooks= values=
+stormglass_amulet_t1 => StormglassAmuletT1Effect [StormglassAmuletT1Effect>Effect] methods=getAutoAttackBonusDamagePercent hooks= values=tick_interval_ms=tickIntervalMs
+stormglass_amulet_t2 => StormglassAmuletT2Effect [StormglassAmuletT2Effect>Effect] methods=getAutoAttackBonusDamagePercent hooks= values=tick_interval_ms=tickIntervalMs
+stormglass_amulet_t3 => StormglassAmuletT3Effect [StormglassAmuletT3Effect>Effect] methods=getAutoAttackBonusDamagePercent hooks= values=tick_interval_ms=tickIntervalMs
+stormglass_amulet_t4 => StormglassAmuletT4Effect [StormglassAmuletT4Effect>Effect] methods=getAutoAttackBonusDamagePercent hooks= values=tick_interval_ms=tickIntervalMs
+stormglass_amulet_t5 => StormglassAmuletT5Effect [StormglassAmuletT5Effect>Effect] methods=getAutoAttackBonusDamagePercent hooks= values=tick_interval_ms=tickIntervalMs
+stormglass_amulet_t6 => StormglassAmuletT6Effect [StormglassAmuletT6Effect>Effect] methods=getAutoAttackBonusDamagePercent hooks= values=tick_interval_ms=tickIntervalMs
+verdant_amulet_t1 => GenericEffect [] methods= hooks= values=
+verdant_amulet_t2 => GenericEffect [] methods= hooks= values=
+verdant_amulet_t3 => GenericEffect [] methods= hooks= values=
+verdant_amulet_t4 => GenericEffect [] methods= hooks= values=
+verdant_amulet_t5 => GenericEffect [] methods= hooks= values=
+verdant_amulet_t6 => GenericEffect [] methods= hooks= values=
+nullstone_amulet_t1 => GenericEffect [] methods= hooks= values=
+nullstone_amulet_t2 => GenericEffect [] methods= hooks= values=
+nullstone_amulet_t3 => GenericEffect [] methods= hooks= values=
+nullstone_amulet_t4 => GenericEffect [] methods= hooks= values=
+nullstone_amulet_t5 => GenericEffect [] methods= hooks= values=
+nullstone_amulet_t6 => GenericEffect [] methods= hooks= values=
+verdant_speed => VerdantSpeedEffect [VerdantSpeedEffect>Effect] methods= hooks= values=tick_interval_ms=tickIntervalMs; move_speed=12
+yield_boost => YieldBoostEffect [YieldBoostEffect>Effect] methods= hooks= values=tick_interval_ms=tickIntervalMs
+rend_bonus => RendBonusEffect [RendBonusEffect>Effect] methods=getConsumeTrigger hooks= values=tick_interval_ms=tickIntervalMs
+poison_stack => PoisonStackEffect [PoisonStackEffect>Effect] methods=getStackPolicy,getMaxStacks,getConsumeTrigger,isExpired hooks=onTick values=tick_interval_ms=tickIntervalMs
+measured_swing => MeasuredSwingEffect [MeasuredSwingEffect>Effect] methods=getStackPolicy,getMaxStacks hooks= values=tick_interval_ms=tickIntervalMs
+trident_slow => TridentSlowEffect [TridentSlowEffect>Effect] methods= hooks= values=tick_interval_ms=tickIntervalMs; move_speed=-18
+reaper_lifesteal => ReaperLifestealEffect [ReaperLifestealEffect>Effect] methods= hooks=onApply values=tick_interval_ms=tickIntervalMs
+spear_slow => SpearSlowEffect [SpearSlowEffect>Effect] methods= hooks= values=tick_interval_ms=tickIntervalMs; move_speed=-6
+damage_weakened => DamageWeakenedEffect [DamageWeakenedEffect>Effect] methods= hooks= values=tick_interval_ms=tickIntervalMs; attack_power=-4
+curse_dot => CurseDotEffect [CurseDotEffect>Effect] methods=getStackPolicy,getMaxStacks hooks=onTick values=tick_interval_ms=tickIntervalMs
+life_decay => LifeDecayEffect [LifeDecayEffect>Effect] methods=getStackPolicy,getMaxStacks hooks= values=tick_interval_ms=tickIntervalMs; max_hp_percent=-8
+burn => BurnEffect [BurnEffect>Effect] methods=getStackPolicy,getMaxStacks hooks=onTick values=tick_interval_ms=tickIntervalMs
+firebrand => FirebrandEffect [FirebrandEffect>Effect] methods= hooks= values=tick_interval_ms=tickIntervalMs
+druid_regen => DruidRegenEffect [DruidRegenEffect>Effect] methods= hooks=onTick values=tick_interval_ms=tickIntervalMs
+nature_root => NatureRootEffect [NatureRootEffect>Effect] methods= hooks= values=tick_interval_ms=tickIntervalMs
+bow_slow_stack => BowSlowStackEffect [BowSlowStackEffect>Effect] methods=getStackPolicy,getMaxStacks hooks= values=tick_interval_ms=tickIntervalMs; move_speed=-5
+silenced => SilencedEffect [SilencedEffect>Effect] methods= hooks= values=tick_interval_ms=tickIntervalMs
+disrupt => DisruptEffect [DisruptEffect>Effect] methods=getStackPolicy,getMaxStacks,getConsumeTrigger hooks= values=tick_interval_ms=tickIntervalMs; skill_power_percent=-5
+recurve_rhythm => RecurveRhythmEffect [RecurveRhythmEffect>Effect] methods=getStackPolicy,getMaxStacks hooks= values=tick_interval_ms=tickIntervalMs; combat_speed=5
+double_damage => DoubleDamageEffect [DoubleDamageEffect>Effect] methods=getConsumeTrigger hooks= values=tick_interval_ms=tickIntervalMs
+aspis_stun => AspisStunEffect [AspisStunEffect>Effect] methods= hooks= values=tick_interval_ms=tickIntervalMs
+kite_guard => KiteGuardEffect [KiteGuardEffect>Effect] methods=getStackPolicy,getMaxStacks hooks= values=tick_interval_ms=tickIntervalMs; defense=6
+tower_bubble => TowerBubbleEffect [TowerBubbleEffect>AbsorptionShieldEffect>Effect] methods=getStackPolicy,getMaxStacks,isDamageShield,setStacks hooks=onApply values=tick_interval_ms=tickIntervalMs
+hunters_speed => HuntersSpeedEffect [HuntersSpeedEffect>Effect] methods=getStackPolicy,getMaxStacks hooks= values=tick_interval_ms=tickIntervalMs; combat_speed=5
+stealth => StealthEffect [StealthEffect>Effect] methods=getConsumeTrigger hooks=onApply,onExpire values=tick_interval_ms=tickIntervalMs
+revenge_stack => RevengeStackEffect [RevengeStackEffect>Effect] methods=getStackPolicy,getMaxStacks hooks= values=tick_interval_ms=tickIntervalMs; attack_power=2
+touch_of_nature => TouchOfNatureEffect [TouchOfNatureEffect>Effect] methods=getStackPolicy,getMaxStacks hooks=onTick values=tick_interval_ms=tickIntervalMs
+cooldown_focus => CooldownFocusEffect [CooldownFocusEffect>Effect] methods=getStackPolicy,getMaxStacks hooks= values=tick_interval_ms=tickIntervalMs; cooldown_reduction=5
+lifesteal => LifestealEffect [LifestealEffect>Effect] methods=getStackPolicy,getMaxStacks hooks= values=tick_interval_ms=tickIntervalMs; lifesteal_percent_per_stack=LIFESTEAL_PERCENT_PER_STACK=5
+small_heal => SmallHealEffect [SmallHealEffect>Effect] methods= hooks=onApply values=tick_interval_ms=tickIntervalMs
+small_shield => SmallShieldEffect [SmallShieldEffect>AbsorptionShieldEffect>Effect] methods=getStackPolicy,getMaxStacks,isDamageShield,setStacks hooks=onApply values=tick_interval_ms=tickIntervalMs
+absorb_heal_shield => AbsorbHealShieldEffect [AbsorbHealShieldEffect>AbsorptionShieldEffect>Effect] methods=getStackPolicy,getMaxStacks,isDamageShield,setStacks hooks=onApply values=tick_interval_ms=tickIntervalMs
+patch_up_shield => PatchUpShieldEffect [PatchUpShieldEffect>AbsorptionShieldEffect>Effect] methods=getStackPolicy,getMaxStacks,isDamageShield,setStacks hooks= values=tick_interval_ms=tickIntervalMs
+bulwark_shield => BulwarkShieldEffect [BulwarkShieldEffect>AbsorptionShieldEffect>Effect] methods=getStackPolicy,getMaxStacks,isDamageShield,setStacks hooks=onExpire values=tick_interval_ms=tickIntervalMs
+blink_focus => BlinkFocusEffect [BlinkFocusEffect>Effect] methods=getConsumeTrigger hooks= values=tick_interval_ms=tickIntervalMs
+roll_immunity => RollImmunityEffect [RollImmunityEffect>Effect] methods= hooks= values=tick_interval_ms=tickIntervalMs
+roll_strike => RollStrikeEffect [RollStrikeEffect>Effect] methods=getConsumeTrigger hooks= values=tick_interval_ms=tickIntervalMs
+regen_run => RegenRunEffect [RegenRunEffect>Effect] methods= hooks= values=tick_interval_ms=tickIntervalMs; move_speed=15
+ramp_run => RampRunEffect [RampRunEffect>Effect] methods=getStackPolicy,getMaxStacks hooks=onTick values=tick_interval_ms=tickIntervalMs
+veilstitch_skill_speed_t1 => VeilstitchSkillSpeedT1Effect [VeilstitchSkillSpeedT1Effect>Effect] methods=getStackPolicy,getMaxStacks hooks= values=tick_interval_ms=tickIntervalMs; combat_speed=5
+veilstitch_skill_speed_t2 => VeilstitchSkillSpeedT2Effect [VeilstitchSkillSpeedT2Effect>Effect] methods=getStackPolicy,getMaxStacks hooks= values=tick_interval_ms=tickIntervalMs; combat_speed=5
+veilstitch_skill_speed_t3 => VeilstitchSkillSpeedT3Effect [VeilstitchSkillSpeedT3Effect>Effect] methods=getStackPolicy,getMaxStacks hooks= values=tick_interval_ms=tickIntervalMs; combat_speed=5
+veilstitch_skill_speed_t4 => VeilstitchSkillSpeedT4Effect [VeilstitchSkillSpeedT4Effect>Effect] methods=getStackPolicy,getMaxStacks hooks= values=tick_interval_ms=tickIntervalMs; combat_speed=5
+veilstitch_skill_speed_t5 => VeilstitchSkillSpeedT5Effect [VeilstitchSkillSpeedT5Effect>Effect] methods=getStackPolicy,getMaxStacks hooks= values=tick_interval_ms=tickIntervalMs; combat_speed=5
+veilstitch_skill_speed_t6 => VeilstitchSkillSpeedT6Effect [VeilstitchSkillSpeedT6Effect>Effect] methods=getStackPolicy,getMaxStacks hooks= values=tick_interval_ms=tickIntervalMs; combat_speed=5
+trained_shot => TrainedShotEffect [TrainedShotEffect>Effect] methods=getStackPolicy,getMaxStacks hooks= values=tick_interval_ms=tickIntervalMs; combat_speed=5
+confident_shot => ConfidentShotEffect [ConfidentShotEffect>Effect] methods=getStackPolicy hooks= values=tick_interval_ms=tickIntervalMs; attack_power=3
+run_away => RunAwayEffect [RunAwayEffect>Effect] methods= hooks= values=tick_interval_ms=tickIntervalMs; move_speed=50
+nullstone_skill_purge => NullstoneSkillPurgeEffect [NullstoneSkillPurgeEffect>Effect] methods= hooks=onApply values=tick_interval_ms=tickIntervalMs
+verdant_skill_speed_t1 => VerdantSkillSpeedT1Effect [VerdantSkillSpeedT1Effect>Effect] methods=getStackPolicy,getMaxStacks hooks= values=tick_interval_ms=tickIntervalMs; move_speed=5
+verdant_skill_speed_t2 => VerdantSkillSpeedT2Effect [VerdantSkillSpeedT2Effect>Effect] methods=getStackPolicy,getMaxStacks hooks= values=tick_interval_ms=tickIntervalMs; move_speed=5
+verdant_skill_speed_t3 => VerdantSkillSpeedT3Effect [VerdantSkillSpeedT3Effect>Effect] methods=getStackPolicy,getMaxStacks hooks= values=tick_interval_ms=tickIntervalMs; move_speed=5
+verdant_skill_speed_t4 => VerdantSkillSpeedT4Effect [VerdantSkillSpeedT4Effect>Effect] methods=getStackPolicy,getMaxStacks hooks= values=tick_interval_ms=tickIntervalMs; move_speed=5
+verdant_skill_speed_t5 => VerdantSkillSpeedT5Effect [VerdantSkillSpeedT5Effect>Effect] methods=getStackPolicy,getMaxStacks hooks= values=tick_interval_ms=tickIntervalMs; move_speed=5
+verdant_skill_speed_t6 => VerdantSkillSpeedT6Effect [VerdantSkillSpeedT6Effect>Effect] methods=getStackPolicy,getMaxStacks hooks= values=tick_interval_ms=tickIntervalMs; move_speed=5

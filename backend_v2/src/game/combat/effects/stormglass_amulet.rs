@@ -10,6 +10,10 @@ use crate::game::combat::state::effect::EffectInstance;
 pub struct StormglassAmulet;
 
 impl EffectBehavior for StormglassAmulet {
+    fn trigger(&self) -> Option<Trigger> {
+        Some(Trigger::Hit)
+    }
+
     fn on_trigger(
         &self,
         ctx: &EffectCtx<'_>,
@@ -32,6 +36,7 @@ impl EffectBehavior for StormglassAmulet {
         }
         let mut spec = DamageSpec::fixed(bonus);
         spec.mitigation = Mitigation::Direct;
+        spec.dot_source = true;
         spec.origin = DamageOrigin::Ability {
             action_id: ctx.action_id,
             key: ctx.ability_key.to_string(),

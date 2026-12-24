@@ -19,6 +19,7 @@ pub(super) fn retaliate(sim: &mut Sim, actor: i64, source: i64) -> Vec<Event> {
         monster_mut.target = Some(source);
         monster_mut.target_generation += 1;
         monster_mut.set_returning(false);
+        monster_mut.set_recovering(false);
         monster_mut.set_retaliating(true);
     }
     vec![

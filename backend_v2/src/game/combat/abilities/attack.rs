@@ -96,9 +96,11 @@ pub fn resolve<B: AttackBehavior>(ctx: &AbilityCtx<'_>, tier: i32, behavior: &B)
         spec.skip_after_hit = skip_after_hit && index + 1 == hits;
         spec.lifesteal = true;
         spec.tags.push("ability".to_string());
-        spec.tags.push("attack".to_string());
         if ctx.slot == 0 {
+            spec.tags.push("attack".to_string());
             spec.tags.push("basic".to_string());
+        } else {
+            spec.tags.push("skill".to_string());
         }
         events.push(ctx.damage_to(target.id, spec));
     }
@@ -198,11 +200,6 @@ fn resolve_monster_target<B: AttackBehavior>(
                 reason: "interrupted".to_string(),
             }));
         }
-        if !basic {
-            events.push(Event::Combat(CombatEvent::DisruptConsumeRequested {
-                actor: actor.id,
-            }));
-        }
         if power == 0.0 {
             return events;
         }
@@ -226,9 +223,11 @@ fn resolve_monster_target<B: AttackBehavior>(
         spec.skip_after_hit = skip_after_hit && index + 1 == hits;
         spec.lifesteal = false;
         spec.tags.push("ability".to_string());
-        spec.tags.push("attack".to_string());
         if ctx.slot == 0 {
+            spec.tags.push("attack".to_string());
             spec.tags.push("basic".to_string());
+        } else {
+            spec.tags.push("skill".to_string());
         }
         if nova {
             spec.tags.push("nova".to_string());

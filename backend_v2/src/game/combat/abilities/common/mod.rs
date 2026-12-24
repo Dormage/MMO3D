@@ -87,38 +87,18 @@ pub fn shielded(ctx: &AbilityCtx<'_>) -> bool {
     })
 }
 
-/// Reduce every shield by 35 percent, removing and reapplying the ones that
-/// changed. The old runtime reduced shield stacks in place.
+/// Reduce every shield by 35 percent in place. Java mutates shield stacks
+/// directly so shield on-apply hooks do not run again.
 pub fn shatter_shields(ctx: &AbilityCtx<'_>) -> Vec<Event> {
     let Some(target) = ctx.target() else {
         return Vec::new();
     };
-    let shields: Vec<(u64, String, i32, i32)> = target
-        .effects
-        .entries()
-        .iter()
-        .filter(|effect| effect.is_shield() && effect.stacks > 0)
-        .map(|effect| {
-            (
-                effect.id,
-                effect.effect_id.clone(),
-                effect.tier,
-                effect.stacks,
-            )
-        })
-        .collect();
-    let mut events = Vec::new();
-    for (id, key, tier, stacks) in shields {
-        let remaining = stacks - stacks * 35 / 100;
-        if remaining == stacks {
-            continue;
-        }
-        events.push(ctx.remove_effect(target.id, id));
-        if remaining > 0 {
-            events.push(ctx.apply_effect_to(target.id, &key, tier, remaining));
-        }
-    }
-    events
+    vec![Event::Combat(
+        crate::events::CombatEvent::ShatterShieldsRequested {
+            target: target.id,
+            percent: 35,
+        },
+    )]
 }
 
 /// Cleanse every per-source effect and every soft debuff from the actor.
@@ -132,8 +112,8 @@ pub fn cleanse_self(ctx: &AbilityCtx<'_>) -> Vec<Event> {
         .iter()
         .filter(|effect| {
             !effect.carrier
-                && !effect.has_tag("passive")
-                && (effect.scope == StackScope::PerSource || effect.has_tag("soft_debuff"))
+                && effect.has_tag("debuff")
+                && !effect.has_tag("hard_control")
         })
         .map(|effect| effect.id)
         .collect();

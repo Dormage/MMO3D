@@ -3,7 +3,6 @@ use anyhow::Result;
 use crate::events::CombatEvent;
 use crate::events::event::{Event, Phase};
 use crate::game::combat::core::effects;
-use crate::game::combat::state::effect::EffectRemoval;
 use crate::sim::state::Sim;
 
 pub(super) fn handle(sim: &mut Sim, target: i64, instance: u64) -> Result<Vec<Event>> {
@@ -83,12 +82,12 @@ pub(super) fn handle(sim: &mut Sim, target: i64, instance: u64) -> Result<Vec<Ev
         return Ok(events);
     }
     let catalog = sim.catalogs.combat.clone();
-    events.extend(effects::remove(
+    events.extend(effects::tick(
         &mut sim.combat,
         &catalog,
+        sim.tick,
         target,
         instance,
-        EffectRemoval::Expired,
     ));
     Ok(events)
 }

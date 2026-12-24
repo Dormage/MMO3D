@@ -370,6 +370,21 @@ impl Combatant {
         }
     }
 
+    /// True while the monster has no target and is healing back to full health.
+    pub fn recovering(&self) -> bool {
+        self.memory
+            .iter()
+            .any(|memory| matches!(memory, MonsterMemory::Recovering))
+    }
+
+    pub fn set_recovering(&mut self, recovering: bool) {
+        self.memory
+            .retain(|memory| !matches!(memory, MonsterMemory::Recovering));
+        if recovering {
+            self.memory.push(MonsterMemory::Recovering);
+        }
+    }
+
     pub fn retaliating(&self) -> bool {
         self.memory
             .iter()

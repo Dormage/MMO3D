@@ -1,4 +1,17 @@
-//! Generic stat modifiers for this effect.
+//! Effect behavior and constants for this effect.
 
-pub static BEHAVIOR: crate::game::combat::effects::stat_effect::StatEffect =
-    crate::game::combat::effects::stat_effect::StatEffect;
+use crate::content::combat::{ConsumeTrigger, StackPolicy, StackScope, Trigger};
+use crate::events::Event;
+use crate::game::combat::core::context::EffectCtx;
+use crate::game::combat::core::stats::{ModifierSource, Stat, StatPhase, StatSheet};
+use crate::game::combat::effects::EffectBehavior;
+use crate::game::combat::state::effect::EffectInstance;
+
+pub struct MeasuredSwing;
+
+impl EffectBehavior for MeasuredSwing {
+    fn stack_policy(&self) -> StackPolicy { StackPolicy::AddStack }
+    fn max_stacks(&self) -> i32 { 3 }
+}
+
+pub static BEHAVIOR: MeasuredSwing = MeasuredSwing;

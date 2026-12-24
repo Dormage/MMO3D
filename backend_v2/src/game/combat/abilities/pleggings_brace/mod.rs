@@ -21,7 +21,21 @@ pub fn before_resolve(_ctx: &AbilityCtx<'_>, _tier: i32) -> Result<Vec<Event>, S
 }
 
 pub fn resolve(ctx: &AbilityCtx<'_>, tier: i32) -> Vec<Event> {
-    vec![ctx.apply_effect_to(ctx.actor, "bulwark_shield", tier, 56 + 24 * tier)]
+    let stacks = 56 + 24 * tier;
+    let Some(definition) = ctx.catalog.effect("bulwark_shield") else {
+        return Vec::new();
+    };
+    let apply = crate::game::combat::state::effect::EffectApply::from_definition(
+        definition,
+        ctx.actor,
+        ctx.actor,
+        tier,
+        stacks,
+    )
+    .with_value("bulwark_initial_stacks", stacks);
+    vec![Event::Combat(crate::events::CombatEvent::EffectApplyRequested {
+        apply,
+    })]
 }
 
 pub fn after_hit(_ctx: &AbilityCtx<'_>, _tier: i32, _hit: &HitReport) -> Vec<Event> {
