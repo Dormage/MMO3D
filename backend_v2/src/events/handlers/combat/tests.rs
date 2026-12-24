@@ -2855,7 +2855,9 @@ fn monster_weapon_skill_consumes_exposed() {
             .find_by_key("exposed")
             .is_some()
     );
-    let _ = start_monster_action(&mut sim, 2, 1, "bonk_t5");
+    let (action, mut engine) = start_monster_action(&mut sim, 2, 1, "bonk_t5");
+    sim.tick = action.resolve_tick;
+    engine.drain(sim.tick, &mut |event| dispatch(&mut sim, event));
     assert!(
         sim.combat
             .actor(2)
