@@ -4,6 +4,7 @@ extends RefCounted
 const SPEED := 4.0 # World.PLAYER_SPEED in metres per second
 const MAX_LEAD := 1.2
 const MAX_GAP := .20
+const HANDOFF := .12
 
 var confirmed := Vector3.INF # Latest received position, used for interaction checks
 var playback := Vector3.INF # Authoritative position at the shared playback clock
@@ -13,6 +14,7 @@ var _corner := 0
 var _budget := 0.0
 var _approved := false
 var _gap := 0.0
+var _handoff := 0.0
 
 func begin(seq: int, path := PackedVector3Array(), reach := 0.0) -> void:
 	_pending = seq
@@ -23,6 +25,7 @@ func begin(seq: int, path := PackedVector3Array(), reach := 0.0) -> void:
 		_budget = minf(_budget, maxf(0, path[0].distance_to(path[-1]) - reach))
 	_approved = false
 	_gap = 0
+	_handoff = 0
 
 func cancel(seq: int) -> void:
 	if seq == _pending:
@@ -75,7 +78,13 @@ func render(pos: Vector3, sample: Vector3, seq: int, walking: bool, stalled: boo
 		_budget = maxf(0, _budget - distance)
 		var next := _advance(pos, distance)
 		if next.distance_to(confirmed) <= MAX_LEAD and next.distance_to(sample) <= MAX_LEAD:
+			if next != pos:
+				_handoff = HANDOFF
 			return next
+		# A buffered sample can still be moving away after a U-turn.
+		# Hold at the preview limit instead of following that old command.
+		if _approved and pos.distance_to(confirmed) <= MAX_LEAD:
+			return pos
 		return pos.move_toward(sample, minf(SPEED * delta, maxf(0, pos.distance_to(sample) - MAX_LEAD)))
 	if not walking:
 		_approved = false
@@ -89,16 +98,27 @@ func render(pos: Vector3, sample: Vector3, seq: int, walking: bool, stalled: boo
 				return _advance(pos, SPEED * advance)
 	if not stalled:
 		_gap = 0
-	# Apply the server stride. Blend out only the presentation error, at
-	# most half a stride per frame so a late reply cannot reverse a walk.
-	var projected := pos + step
-	var error := sample - projected
-	if error.length() < .002:
-		return sample
 	if not walking:
 		return pos.move_toward(sample, 6.0 * delta)
+	var error := sample - (pos + step)
 	var correction := error * (1.0 - exp(-6.0 * delta))
-	var result := projected + correction.limit_length(step.length() * .5)
+	# Keep lateral corrections responsive, but repay a lead along the path
+	# gradually. Halving the forward stride here looks like tapping the brakes.
+	var forward := step.normalized()
+	var braking := -correction.dot(forward)
+	correction += forward * maxf(0.0, braking - step.length() * .10)
+	var result := pos + step + correction.limit_length(step.length() * .5)
+	if _approved and _handoff > 0 and not stalled:
+		# The first acknowledged stride spans two snapshots and can still
+		# point down the previous route. Ease in the new playback velocity.
+		var stride := _advance(pos, SPEED * delta)
+		var weight := smoothstep(0.0, HANDOFF, _handoff)
+		_handoff = maxf(0.0, _handoff - delta)
+		var blended := result.lerp(stride, weight)
+		if blended.distance_to(sample) <= MAX_LEAD:
+			result = blended
+	elif error.length() < .002:
+		return sample
 	# If playback is catching up at the end of a route, the last stride
 	# can be longer than the distance still visible on the client.
 	if _approved and not _path.is_empty() and pos.distance_to(_path[-1]) <= pos.distance_to(result):

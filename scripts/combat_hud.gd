@@ -239,8 +239,12 @@ func _draw_hotbar() -> void:
 			var row: Dictionary = skills.definitions[key]
 			var cd: float = skills.cooldowns.get(key, 0.0)
 			var remaining := maxf(cd,skills.global_cd)
+			if i == 0:
+				remaining = maxf(remaining,skills.basic_remaining)
 			if remaining > 0:
 				var duration := float(row.get("cooldown_ms",0)) * .001 if cd > skills.global_cd else .5
+				if i == 0 and skills.basic_remaining >= remaining:
+					duration = skills.basic_interval
 				var fraction := clampf(remaining / maxf(.001,duration),0,1)
 				draw_rect(Rect2(at, Vector2(66, 66 * fraction)), Color("#040813d9"))
 				var tint := Color("#ff5048") if remaining < 3 else (Color.YELLOW if remaining < 5 else Color.WHITE)
