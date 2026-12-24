@@ -109,7 +109,7 @@ fn start_inner(
     if actor.controlled(catalog) {
         return Err(String::new());
     }
-    if slot > 0 && actor.silenced(catalog) {
+    if slot > 0 && actor.is_hero() && actor.silenced(catalog) {
         return Err("Silenced".to_string());
     }
     if now < actor.gcd_until {
@@ -132,11 +132,7 @@ fn start_inner(
     if basic && now < actor.next_attack {
         return Err(String::new());
     }
-    let rooted_dash = matches!(
-        crate::game::models::combat::base_key(key).as_str(),
-        "shoes_blink" | "lboots_dash" | "kite_guarded_advance" | "waraxe_blood_rush"
-    );
-    if rooted_dash && actor.rooted(catalog) {
+    if crate::game::models::combat::base_key(key) == "shoes_blink" && actor.rooted(catalog) {
         return Err("Rooted".to_string());
     }
     let monster = actor
@@ -155,13 +151,9 @@ fn start_inner(
                 if target == actor_id || !sim.combat.hostile(actor_id, target) {
                     return Err("Target cannot be attacked".to_string());
                 }
-                let target_ref = sim
-                    .combat
+                sim.combat
                     .actor(target)
                     .ok_or_else(|| "Target cannot be attacked".to_string())?;
-                if target_ref.has_tag(catalog, "stealth") {
-                    return Err("Target cannot be attacked".to_string());
-                }
                 if range > 0.0 && !target_in_range(sim, actor_id, target, range) {
                     return Err("Target out of range".to_string());
                 }
@@ -405,6 +397,74 @@ pub fn schedule_monster_spawn(sim: &mut Sim, actor: i64) -> Vec<Event> {
     events
 }
 
+/// Run the skill-cast and weapon-trigger effects around one action resolve.
+pub fn consume_ability_triggers(
+    sim: &mut Sim,
+    actor: i64,
+    action_id: u64,
+    slot: u8,
+    target: Option<i64>,
+    key: &str,
+) -> Vec<Event> {
+    let catalog = sim.catalogs.combat.clone();
+    let monster = sim
+        .combat
+        .actor(actor)
+        .is_some_and(|actor| actor.is_monster());
+    let mut events = Vec::new();
+    if slot != 0 {
+        if !monster {
+            let skill_target = target.or_else(|| {
+                catalog
+                    .ability(key)
+                    .is_some_and(|definition| definition.targeting == "self")
+                    .then_some(actor)
+            });
+            if let Some(target) = skill_target {
+                events.extend(effects::consume(
+                    &mut sim.combat,
+                    &catalog,
+                    target,
+                    ConsumeTrigger::OnSkillCast,
+                ));
+            }
+        }
+    }
+    events.extend(effects::consume_action_start(
+        &mut sim.combat,
+        &catalog,
+        actor,
+    ));
+    let hit = effects::TriggerHit::new(
+        Trigger::SkillCast,
+        actor,
+        target.unwrap_or(actor),
+        slot,
+        action_id,
+        key,
+    );
+    if slot == 1 {
+        events.extend(effects::trigger_effects(&sim.combat, &catalog, &hit));
+    }
+    let trigger = if slot == 0 {
+        Some(ConsumeTrigger::OnAttack)
+    } else if monster || abilities::consumes_weapon_skill_trigger(key) {
+        Some(ConsumeTrigger::OnWeaponSkill)
+    } else {
+        None
+    };
+    if let Some(trigger) = trigger {
+        events.extend(effects::consume_except(
+            &mut sim.combat,
+            &catalog,
+            actor,
+            trigger,
+            abilities::preserved_trigger_effects(key),
+        ));
+    }
+    events
+}
+
 pub fn handle_phase(sim: &mut Sim, action: AbilityAction, key: &str) -> Result<Vec<Event>> {
     let Some(phase) = action.phase.clone() else {
         return Ok(Vec::new());
@@ -447,7 +507,6 @@ pub fn handle_phase(sim: &mut Sim, action: AbilityAction, key: &str) -> Result<V
                             && sim.combat.actor(target).is_some_and(|target_ref| {
                                 target_ref.hp > 0
                                     && !target_ref.dead
-                                    && !target_ref.has_tag(&sim.catalogs.combat, "stealth")
                                     && monsters::within_reach(
                                         &sim.world,
                                         actor,
@@ -532,22 +591,15 @@ pub fn handle_phase(sim: &mut Sim, action: AbilityAction, key: &str) -> Result<V
                 }));
                 return Ok(events);
             }
-            let target = state.target.unwrap_or(action.actor);
-            let hit = effects::TriggerHit::new(
-                Trigger::SkillCast,
-                action.actor,
-                target,
-                action.slot,
-                state.id,
-                key,
-            );
-            let passives = if action.slot == 0 {
-                Vec::new()
-            } else {
-                effects::trigger_effects(&sim.combat, &catalog, &hit)
-            };
             let mut events = setup;
-            events.extend(passives);
+            events.extend(consume_ability_triggers(
+                sim,
+                action.actor,
+                state.id,
+                action.slot,
+                state.target,
+                key,
+            ));
             let mut next = action.clone();
             next.phase = Some(AbilityPhase::Resolve);
             if let Some(event) = AbilityEvent::for_key(key, next) {
@@ -572,35 +624,19 @@ pub fn handle_phase(sim: &mut Sim, action: AbilityAction, key: &str) -> Result<V
         }
         AbilityPhase::AfterUse => {
             let mut events = plugin.after_use(&ctx);
-            let monster = sim
-                .combat
-                .actor(action.actor)
-                .is_some_and(|actor| actor.is_monster());
-            if action.slot != 0 && !monster {
-                events.extend(effects::consume(
-                    &mut sim.combat,
-                    &catalog,
-                    action.actor,
-                    ConsumeTrigger::OnSkillCast,
-                ));
-            }
             Ok(events)
         }
     }
 }
 
-/// Apply the legacy interrupt rule: guards block the interrupt, an executing
-/// action still commits its cooldown, a windup pays the five second penalty,
-/// and the action leaves immediately with the matching presentation events.
+/// An executing action still commits its cooldown, a windup pays the five
+/// second penalty, and the action leaves immediately with presentation events.
 pub fn interrupt(
     sim: &mut Sim,
     actor: i64,
     action_id: u64,
     _reason: impl Into<String>,
 ) -> Vec<Event> {
-    if effects::blocks_interrupt(&sim.combat, actor) {
-        return Vec::new();
-    }
     let Some(action) = sim.combat.actor(actor).and_then(cast_action).cloned() else {
         return Vec::new();
     };
@@ -733,8 +769,7 @@ pub fn inspectable(sim: &Sim, actor: i64, target: i64) -> bool {
     let Some(target_ref) = sim.combat.actor(target) else {
         return false;
     };
-    if target_ref.dead || target_ref.hp <= 0 || target_ref.has_tag(&sim.catalogs.combat, "stealth")
-    {
+    if target_ref.dead || target_ref.hp <= 0 {
         return false;
     }
     if actor_ref.spectating || target_ref.spectating {
@@ -765,8 +800,7 @@ pub fn target_in_range(sim: &Sim, actor: i64, target: i64, range: f64) -> bool {
     let Some(target_ref) = sim.combat.actor(target) else {
         return false;
     };
-    if target_ref.dead || target_ref.hp <= 0 || target_ref.has_tag(&sim.catalogs.combat, "stealth")
-    {
+    if target_ref.dead || target_ref.hp <= 0 {
         return false;
     }
     if actor_ref.spectating || target_ref.spectating {
@@ -799,6 +833,42 @@ pub fn target_in_range(sim: &Sim, actor: i64, target: i64, range: f64) -> bool {
         (Some(from), Some(to)) => sim.world.clear(region, from, to),
         _ => false,
     }
+}
+
+/// Blood Rush compares raw horizontal world positions at 1.5 tiles. Java adds
+/// no target radius and does not check height or line of sight.
+pub fn target_in_charge_range(sim: &Sim, actor: i64, target: i64, range: f64) -> bool {
+    let Some(actor_ref) = sim.combat.actor(actor) else {
+        return false;
+    };
+    let Some(target_ref) = sim.combat.actor(target) else {
+        return false;
+    };
+    if target_ref.dead || target_ref.hp <= 0 {
+        return false;
+    }
+    if actor_ref.spectating || target_ref.spectating {
+        return false;
+    }
+    if actor_ref.arena_match.is_some() || target_ref.arena_match.is_some() {
+        if actor_ref.arena_match != target_ref.arena_match {
+            return false;
+        }
+    } else if actor_ref.region.is_some()
+        && target_ref.region.is_some()
+        && actor_ref.region != target_ref.region
+    {
+        return false;
+    }
+    if target_ref.is_hero() && !sim.combat.hostile(actor, target) {
+        return false;
+    }
+    let (Some(actor_point), Some(target_point)) =
+        (combat_position(sim, actor), combat_position(sim, target))
+    else {
+        return false;
+    };
+    geometry::horizontal_distance(actor_point, target_point) <= range
 }
 
 /// A helper for handlers that need to read the running action.

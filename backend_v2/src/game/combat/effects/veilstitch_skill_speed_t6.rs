@@ -1,4 +1,22 @@
-//! Generic stat modifiers for this effect.
+//! Effect behavior and constants for this effect.
 
-pub static BEHAVIOR: crate::game::combat::effects::stat_effect::StatEffect =
-    crate::game::combat::effects::stat_effect::StatEffect;
+use crate::content::combat::{ConsumeTrigger, StackPolicy, StackScope, Trigger};
+use crate::events::Event;
+use crate::game::combat::core::context::EffectCtx;
+use crate::game::combat::core::stats::{ModifierSource, Stat, StatPhase, StatSheet};
+use crate::game::combat::effects::EffectBehavior;
+use crate::game::combat::state::effect::EffectInstance;
+
+pub struct VeilstitchSkillSpeedT6;
+
+impl EffectBehavior for VeilstitchSkillSpeedT6 {
+    fn duration_ms(&self) -> i32 { 2000 }
+    fn stack_policy(&self) -> StackPolicy { StackPolicy::AddStack }
+    fn stack_scope(&self) -> StackScope { StackScope::PerTarget }
+    fn max_stacks(&self) -> i32 { 8 }
+    fn modify_stats(&self, _ctx: &EffectCtx<'_>, effect: &EffectInstance, out: &mut StatSheet) {
+        out.add(Stat::CombatSpeed, StatPhase::Flat, 5 * effect.stacks, ModifierSource::Effect(effect.id));
+    }
+}
+
+pub static BEHAVIOR: VeilstitchSkillSpeedT6 = VeilstitchSkillSpeedT6;

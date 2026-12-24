@@ -1,7 +1,7 @@
 //! Local dashboard HTTP server.
 //!
-//! Serves the existing admin UI files from `server/src/main/resources/admin`
-//! unchanged and exposes the `/api` routes. Every route eventually mirrors the
+//! Serves the admin UI files from `backend_v2/admin` unchanged and exposes
+//! the `/api` routes. Every route eventually mirrors the
 //! Java `LocalAdminServer`. Reads go straight to shared state; writes will go
 //! through the simulation loop.
 

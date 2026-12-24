@@ -21,13 +21,23 @@ impl AttackBehavior for Hooks {
         let Some(target) = ctx.target() else {
             return Vec::new();
         };
-        let removed = common::target_effect(ctx, "rattled").map(|effect| effect.id);
-        let winding = crate::game::combat::raid::monster_winding(ctx.world, target.id, ctx.now);
-        let mut events = Vec::new();
-        if let Some(id) = removed {
-            events.push(ctx.remove_effect(target.id, id));
+        if !target.is_hero() {
+            return Vec::new();
         }
-        if removed.is_some() || winding {
+        let has_rattled = common::target_effect(ctx, "rattled").is_some();
+        let is_casting = actions::cast_action(target).is_some();
+        let mut events = Vec::new();
+        if is_casting {
+            if let Some(action) = actions::cast_action(target) {
+                events.push(Event::Combat(CombatEvent::ActionInterrupted {
+                    actor: target.id,
+                    action_id: action.id,
+                    reason: "bonk".to_string(),
+                }));
+            }
+            if has_rattled {
+                events.extend(common::remove_target_effect(ctx, "rattled").0);
+            }
             events.push(ctx.apply_effect_with_duration_to(
                 target.id,
                 "bonk_stun",
@@ -35,26 +45,16 @@ impl AttackBehavior for Hooks {
                 1,
                 (tier.min(5) * 100) as u64,
             ));
-        }
-        if winding {
             events.push(ctx.apply_effect("silenced", tier));
-            if target.is_hero()
-                && let Some(action) = actions::cast_action(target)
-            {
-                events.push(Event::Combat(CombatEvent::ActionInterrupted {
-                    actor: target.id,
-                    action_id: action.id,
-                    reason: "bonk".to_string(),
-                }));
-            }
-            if target.is_monster() {
-                events.push(Event::Combat(CombatEvent::MonsterWindupCleared {
-                    source: ctx.actor,
-                    target: target.id,
-                    key: crate::game::models::combat::base_key(ctx.ability_key).to_string(),
-                    winding,
-                }));
-            }
+        } else if has_rattled {
+            events.extend(common::remove_target_effect(ctx, "rattled").0);
+            events.push(ctx.apply_effect_with_duration_to(
+                target.id,
+                "bonk_stun",
+                tier,
+                1,
+                (tier.min(5) * 100) as u64,
+            ));
         }
         events
     }

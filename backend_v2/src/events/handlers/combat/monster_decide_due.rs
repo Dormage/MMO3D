@@ -5,9 +5,11 @@
 
 use anyhow::Result;
 
+use crate::content::combat::CombatCatalog;
 use crate::events::event::Phase;
 use crate::events::{CombatEvent, Event};
 use crate::game::combat::core::geometry::distance;
+use crate::game::combat::core::{cleanup, effects};
 use crate::game::combat::monsters::{self, MonsterCtx, MonsterStep};
 use crate::game::combat::state::monster::MonsterMemory;
 use crate::game::models::movement::{MovementOwner, MovementState};
@@ -119,58 +121,31 @@ pub(super) fn handle(sim: &mut Sim, actor: i64) -> Result<Vec<Event>> {
         && !sim.monsters.awakened("dragon_lair");
     let mut target = target;
     if lair_asleep && target.is_some() {
-        clear_target(sim, actor);
+        disengage(sim, actor);
         target = None;
     }
     if let Some(target_id) = target {
-        let dead = sim
+        let lost = sim
             .combat
             .actor(target_id)
-            .is_none_or(|target| target.dead || target.hp <= 0);
-        if dead || !sim.combat.hostile(actor, target_id) || outside_leash(sim, actor, target_id) {
-            clear_target(sim, actor);
-            target = None;
-        } else if let Some(actor_mut) = sim.combat.actor_mut(actor) {
-            if actor_mut.target != Some(target_id) {
-                actor_mut.target = Some(target_id);
-                actor_mut.target_generation += 1;
-            }
-            actor_mut.set_returning(false);
-        }
-    }
-    if let Some(target_id) = target
-        && sim
-            .combat
-            .actor(target_id)
-            .is_some_and(|target| target.has_tag(&catalog, "stealth"))
-    {
-        // Java's population snapshots omit stealthed heroes. Drop that target
-        // and pick the nearest visible hero on the same decision.
-        let replacement = sim.combat.actor(actor).and_then(|_| {
-            let ctx = MonsterCtx {
-                world: &sim.combat,
-                navigation: &sim.world,
-                catalog: &catalog,
-                actor,
-                target: None,
-                now: sim.tick,
-                line_of_sight: true,
-                lair_asleep,
-            };
-            ctx.nearest_hostile()
-        });
-        if let Some(replacement) = replacement {
-            if replacement != target_id {
-                if let Some(monster) = sim.combat.actor_mut(actor) {
-                    monster.target = Some(replacement);
-                    monster.target_generation += 1;
-                    monster.set_returning(false);
+            .is_none_or(|target| target.dead || target.hp <= 0)
+            || !sim.combat.hostile(actor, target_id)
+            || outside_leash(sim, actor, target_id);
+        if lost {
+            match next_target(sim, actor, &catalog, lair_asleep)
+                .filter(|candidate| *candidate != target_id)
+            {
+                Some(replacement) => {
+                    adopt_target(sim, actor, replacement);
+                    target = Some(replacement);
                 }
-                target = Some(replacement);
+                None => {
+                    disengage(sim, actor);
+                    target = None;
+                }
             }
         } else {
-            clear_target(sim, actor);
-            target = None;
+            adopt_target(sim, actor, target_id);
         }
     }
     if target.is_none()
@@ -220,17 +195,17 @@ pub(super) fn handle(sim: &mut Sim, actor: i64) -> Result<Vec<Event>> {
             if actor_moving(sim, actor) {
                 Ok(events)
             } else {
-                clear_target(sim, actor);
+                disengage(sim, actor);
                 return_home(sim, actor)
             }
         }
         MonsterStep::Target { target } => {
-            if let Some(actor_mut) = sim.combat.actor_mut(actor)
-                && actor_mut.target.is_none()
+            if sim
+                .combat
+                .actor(actor)
+                .is_some_and(|monster| monster.target.is_none())
             {
-                actor_mut.target = Some(target);
-                actor_mut.target_generation += 1;
-                actor_mut.set_returning(false);
+                adopt_target(sim, actor, target);
             }
             Ok(schedule_decision(sim, actor, 0))
         }
@@ -244,15 +219,57 @@ pub(super) fn handle(sim: &mut Sim, actor: i64) -> Result<Vec<Event>> {
     }
 }
 
-fn clear_target(sim: &mut Sim, actor: i64) {
+fn adopt_target(sim: &mut Sim, actor: i64, target: i64) {
     if let Some(monster) = sim.combat.actor_mut(actor) {
-        if monster.target.take().is_some() {
-            monster.target_generation += 1;
+        if monster.target != Some(target) {
+            monster.target = Some(target);
+            monster.target_generation = monster.target_generation.saturating_add(1);
         }
+        monster.set_returning(false);
+        monster.set_recovering(false);
+    }
+}
+
+fn next_target(sim: &Sim, actor: i64, catalog: &CombatCatalog, lair_asleep: bool) -> Option<i64> {
+    if sim.combat.actor(actor).is_none() {
+        return None;
+    }
+    let ctx = MonsterCtx {
+        world: &sim.combat,
+        navigation: &sim.world,
+        catalog,
+        actor,
+        target: None,
+        now: sim.tick,
+        line_of_sight: true,
+        lair_asleep,
+    };
+    ctx.nearest_hostile()
+}
+
+/// End the fight when no replacement target exists. Cancel the pending action,
+/// remove every active effect, stop moving, and start fast regeneration until
+/// the monster is full again.
+fn disengage(sim: &mut Sim, actor: i64) {
+    let catalog = sim.catalogs.combat.clone();
+    let _ = cleanup::cancel(sim, actor);
+    stop_movement(sim, actor);
+    let _ = effects::clear_effects(&mut sim.combat, &catalog, actor);
+    if sim
+        .combat
+        .actor(actor)
+        .and_then(|monster| monster.species())
+        .is_some_and(crate::game::combat::raid::DragonRaid::handles)
+    {
+        sim.combat.raid.casts.remove(&actor);
+        sim.combat.raid.casts_counted.remove(&actor);
+    }
+    if let Some(monster) = sim.combat.actor_mut(actor) {
         monster.set_retaliating(false);
-        if monster.is_monster() {
-            monster.set_returning(true);
-        }
+        monster.set_returning(true);
+        monster.set_recovering(true);
+        super::monster_turn::set_timer(monster, "hold", 0);
+        super::monster_turn::set_regen_timer(monster, sim.tick);
     }
 }
 
@@ -418,7 +435,7 @@ fn chase(sim: &mut Sim, actor: i64, target: Option<i64>) -> Result<Vec<Event>> {
         .actor(target_id)
         .and_then(|target| monsters::live_position(&sim.world, target));
     let Some(target_point) = target_point else {
-        clear_target(sim, actor);
+        disengage(sim, actor);
         return return_home(sim, actor);
     };
     let leash = sim

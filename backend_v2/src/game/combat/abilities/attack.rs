@@ -1,12 +1,10 @@
 //! Shared attack flow for weapon abilities and automatic attacks.
 //!
 //! Family files implement `AttackBehavior` for the parts that differ. This
-//! module owns the power formula, first-hit bonuses, multi-hit requests, and
-//! the generic interruption rule.
+//! module owns the power formula, first-hit bonuses, and multi-hit requests.
 
 use crate::events::CombatEvent;
 use crate::events::event::Event;
-use crate::game::combat::core::actions;
 use crate::game::combat::core::context::AbilityCtx;
 use crate::game::combat::core::stats::Stat;
 use crate::game::combat::state::action::{DamageSpec, DamageType, HitReport, Mitigation};
@@ -35,6 +33,12 @@ pub trait AttackBehavior: Sync {
         Vec::new()
     }
 
+    /// Effects Java queues after damage, independent of whether the target
+    /// survives. `after_hit` and `on_kill` cover only one of those cases.
+    fn after_requests(&self, _ctx: &AbilityCtx<'_>, _tier: i32) -> Vec<Event> {
+        Vec::new()
+    }
+
     fn on_kill(&self, _ctx: &AbilityCtx<'_>, _tier: i32, _hit: &HitReport) -> Vec<Event> {
         Vec::new()
     }
@@ -58,33 +62,22 @@ pub fn resolve<B: AttackBehavior>(ctx: &AbilityCtx<'_>, tier: i32, behavior: &B)
     };
     let power = f64::from(definition.base_power)
         + f64::from(actor.attack_power()) * definition.attack_power_multiplier
-        + f64::from(actor.magic()) * definition.skill_power_multiplier;
+        + f64::from(actor.skill_power()) * definition.skill_power_multiplier;
     let mut events = Vec::new();
+    let mut power = power;
+    events.extend(behavior.modify_power(ctx, tier, &mut power));
+    if power == 0.0 {
+        return events;
+    }
     if target.is_monster() {
         events.push(Event::Combat(CombatEvent::MonsterRetaliate {
             actor: target.id,
             source: actor.id,
         }));
     }
-    let mut power = power;
-    events.extend(behavior.modify_power(ctx, tier, &mut power));
-    if power == 0.0 {
-        return events;
-    }
     let raw = power.round().max(1.0) as i32;
     let hits = behavior.hits(ctx, tier).max(1);
     let skip_after_hit = behavior.skip_after_hit(ctx, tier);
-
-    if target.is_hero()
-        && target.controlled(ctx.catalog)
-        && let Some(action) = actions::cast_action(target)
-    {
-        events.push(Event::Combat(CombatEvent::ActionInterrupted {
-            actor: target.id,
-            action_id: action.id,
-            reason: "interrupted".to_string(),
-        }));
-    }
 
     for index in 0..hits {
         let mut spec = DamageSpec::fixed(raw);
@@ -96,12 +89,15 @@ pub fn resolve<B: AttackBehavior>(ctx: &AbilityCtx<'_>, tier: i32, behavior: &B)
         spec.skip_after_hit = skip_after_hit && index + 1 == hits;
         spec.lifesteal = true;
         spec.tags.push("ability".to_string());
-        spec.tags.push("attack".to_string());
         if ctx.slot == 0 {
+            spec.tags.push("attack".to_string());
             spec.tags.push("basic".to_string());
+        } else {
+            spec.tags.push("skill".to_string());
         }
         events.push(ctx.damage_to(target.id, spec));
     }
+    events.extend(behavior.after_requests(ctx, tier));
     events
 }
 
@@ -117,7 +113,6 @@ fn resolve_monster(ctx: &AbilityCtx<'_>) -> Vec<Event> {
         ctx.monster_targets(monster.reach)
     } else if let Some(target) = ctx.target()
         && target.hp > 0
-        && !target.has_tag(ctx.catalog, "stealth")
         && ctx.in_range(monster.reach)
         && ctx.actor().and_then(|actor| actor.target) == Some(target.id)
     {
@@ -168,7 +163,6 @@ fn resolve_monster_target<B: AttackBehavior>(
     let nova = ctx.monster_nova();
     let area = !monster.area_event.is_empty();
     let pending = !monster.basic.is_empty() || ctx.slot != 0;
-    let basic = ctx.slot == 0;
     let mut events = Vec::new();
     let raw;
     let hits;
@@ -181,28 +175,14 @@ fn resolve_monster_target<B: AttackBehavior>(
         skip_after_hit = false;
     } else if pending {
         let attack = actor.stats.get_base(Stat::AttackPower) + 3 * actor.count("confident_shot");
-        let magic =
-            actor.stats.get_base(Stat::Magic) * (100 - 5 * actor.count("disrupt")).max(0) / 100;
+        let skill_power = actor.stats.get_base(Stat::SkillPower)
+            * (100 - 5 * actor.count("disrupt")).max(0)
+            / 100;
         let mut power = f64::from(definition.base_power)
             + f64::from(attack) * definition.attack_power_multiplier
-            + f64::from(magic) * definition.skill_power_multiplier;
+            + f64::from(skill_power) * definition.skill_power_multiplier;
         skip_after_hit = behavior.skip_after_hit(ctx, tier);
         events.extend(behavior.modify_power(ctx, tier, &mut power));
-        if target.is_hero()
-            && target.controlled(ctx.catalog)
-            && let Some(action) = actions::cast_action(target)
-        {
-            events.push(Event::Combat(CombatEvent::ActionInterrupted {
-                actor: target.id,
-                action_id: action.id,
-                reason: "interrupted".to_string(),
-            }));
-        }
-        if !basic {
-            events.push(Event::Combat(CombatEvent::DisruptConsumeRequested {
-                actor: actor.id,
-            }));
-        }
         if power == 0.0 {
             return events;
         }
@@ -210,7 +190,7 @@ fn resolve_monster_target<B: AttackBehavior>(
         hits = behavior.hits(ctx, tier).max(1);
         mitigation = behavior.mitigation(tier);
     } else {
-        raw = definition.base_power + actor.stats.get_base(Stat::Magic);
+        raw = definition.base_power + actor.stats.get_base(Stat::SkillPower);
         hits = 1;
         mitigation = Mitigation::Normal;
         skip_after_hit = false;
@@ -226,9 +206,11 @@ fn resolve_monster_target<B: AttackBehavior>(
         spec.skip_after_hit = skip_after_hit && index + 1 == hits;
         spec.lifesteal = false;
         spec.tags.push("ability".to_string());
-        spec.tags.push("attack".to_string());
         if ctx.slot == 0 {
+            spec.tags.push("attack".to_string());
             spec.tags.push("basic".to_string());
+        } else {
+            spec.tags.push("skill".to_string());
         }
         if nova {
             spec.tags.push("nova".to_string());
@@ -237,6 +219,7 @@ fn resolve_monster_target<B: AttackBehavior>(
         }
         events.push(ctx.damage_to(target.id, spec));
     }
+    events.extend(behavior.after_requests(ctx, tier));
     events
 }
 
@@ -270,9 +253,8 @@ pub fn on_kill<B: AttackBehavior>(
     behavior.on_kill(ctx, tier, hit)
 }
 
-/// Distance between the source and target after removing a body radius. The
-/// old runtime removed the source radius for monsters and the target radius
-/// for heroes.
+/// Plain distance between the source and target. Java's polearm and charge
+/// skills scale from `Position.distanceTo` and do not remove a body radius.
 pub fn gap(ctx: &AbilityCtx<'_>) -> f64 {
     let Some(actor) = ctx.actor() else {
         return 0.0;
@@ -285,20 +267,14 @@ pub fn gap(ctx: &AbilityCtx<'_>) -> f64 {
     else {
         return 0.0;
     };
-    let distance = crate::game::combat::core::geometry::distance(actor_point, target_point);
-    let radius = if actor.is_monster() {
-        actor.radius
-    } else {
-        target.radius
-    };
-    distance - radius
+    crate::game::combat::core::geometry::tile_distance(actor_point, target_point)
 }
 
-/// Polearm and charge scaling. The returned power is rounded the same way the
-/// old runtime rounded it.
+/// Polearm and charge scaling. Java rounds the action power, multiplies, then
+/// truncates the product and never goes below 1.
 pub fn gap_scale(power: f64, gap: f64) -> f64 {
     (power.round() * (0.5 + 0.75 * gap.clamp(0.0, 2.0)))
-        .round()
+        .trunc()
         .max(1.0)
 }
 
@@ -306,5 +282,17 @@ fn damage_type(value: &str) -> DamageType {
     match value {
         "magic" | "fire" | "shadow" => DamageType::Magical,
         _ => DamageType::Physical,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::gap_scale;
+
+    #[test]
+    fn gap_scale_truncates_after_multiplying() {
+        assert_eq!(gap_scale(30.0, 0.0), 15.0);
+        assert_eq!(gap_scale(30.0, 1.0), 37.0);
+        assert_eq!(gap_scale(30.0, 2.0), 60.0);
     }
 }

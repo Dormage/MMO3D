@@ -6,7 +6,7 @@
 
 use std::collections::BTreeMap;
 
-use crate::content::combat::{EffectDef, StackPolicy, StackScope};
+use crate::content::combat::{ConsumeTrigger, EffectDef, StackPolicy, StackScope};
 
 pub type EffectId = u64;
 
@@ -50,6 +50,8 @@ pub struct EffectInstance {
     pub values: BTreeMap<String, i32>,
     pub hidden: bool,
     pub carrier: bool,
+    pub consume_trigger: ConsumeTrigger,
+    pub shield: bool,
 }
 
 impl EffectInstance {
@@ -62,9 +64,11 @@ impl EffectInstance {
     }
 
     pub fn is_shield(&self) -> bool {
-        crate::game::models::combat::SHIELDS
-            .iter()
-            .any(|key| *key == self.effect_id)
+        self.shield
+    }
+
+    pub fn value(&self, key: &str) -> i32 {
+        self.values.get(key).copied().unwrap_or(0)
     }
 }
 
@@ -79,7 +83,10 @@ pub struct EffectApply {
     pub stacks: i32,
     pub duration_ticks: u64,
     pub period_ticks: u64,
-    pub refresh_duration: bool,
+    /// Ability-specific duration. None uses the behavior default.
+    pub duration_override: Option<u64>,
+    /// Ability-specific tick interval. None uses the behavior default.
+    pub period_override: Option<u64>,
     pub max_stacks: i32,
     pub scope: StackScope,
     pub policy: StackPolicy,
@@ -87,20 +94,20 @@ pub struct EffectApply {
     pub values: BTreeMap<String, i32>,
     pub hidden: bool,
     pub carrier: bool,
+    pub consume_trigger: ConsumeTrigger,
+    pub shield: bool,
 }
 
 impl EffectApply {
-    /// Build a request from catalog data. The caller supplies the runtime
-    /// values that are not part of the catalog: source, target, tier, stack
-    /// count, and ticks.
+    /// Build a request from catalog metadata. Behavior supplies the stack
+    /// policy, scope, caps, consume trigger, duration, and tick interval when
+    /// the request reaches the effect handler.
     pub fn from_definition(
         definition: &EffectDef,
         source: i64,
         target: i64,
         tier: i32,
         stacks: i32,
-        duration_ticks: u64,
-        period_ticks: u64,
     ) -> Self {
         Self {
             effect_id: definition.id.clone(),
@@ -109,16 +116,19 @@ impl EffectApply {
             target,
             tier,
             stacks: stacks.max(1),
-            duration_ticks,
-            period_ticks,
-            refresh_duration: definition.refresh_duration,
-            max_stacks: definition.max_stacks,
-            scope: definition.scope(),
-            policy: definition.policy(),
+            duration_ticks: 0,
+            period_ticks: 0,
+            duration_override: None,
+            period_override: None,
+            max_stacks: 0,
+            scope: StackScope::PerSource,
+            policy: StackPolicy::RefreshDuration,
             tags: definition.tags.clone(),
-            values: definition.values.clone(),
+            values: BTreeMap::new(),
             hidden: definition.hidden,
             carrier: definition.carrier,
+            consume_trigger: ConsumeTrigger::None,
+            shield: false,
         }
     }
 
@@ -126,6 +136,30 @@ impl EffectApply {
     pub fn with_policy(mut self, policy: StackPolicy) -> Self {
         self.policy = policy;
         self
+    }
+
+    pub fn with_value(mut self, key: impl Into<String>, value: i32) -> Self {
+        self.values.insert(key.into(), value);
+        self
+    }
+
+    pub fn with_values(mut self, values: impl IntoIterator<Item = (String, i32)>) -> Self {
+        self.values.extend(values);
+        self
+    }
+
+    pub fn with_duration_ticks(mut self, ticks: u64) -> Self {
+        self.duration_override = Some(ticks);
+        self
+    }
+
+    pub fn with_period_ticks(mut self, ticks: u64) -> Self {
+        self.period_override = Some(ticks);
+        self
+    }
+
+    pub fn value(&self, key: &str) -> i32 {
+        self.values.get(key).copied().unwrap_or(0)
     }
 
     /// Fallback used by an event builder when the catalog has no definition.
@@ -145,15 +179,18 @@ impl EffectApply {
             tier,
             stacks: stacks.max(1),
             duration_ticks: 0,
-            period_ticks: 10,
-            refresh_duration: false,
-            max_stacks: 1,
-            scope: StackScope::PerTarget,
-            policy: StackPolicy::AddStack,
+            period_ticks: 0,
+            duration_override: None,
+            period_override: None,
+            max_stacks: 0,
+            scope: StackScope::PerSource,
+            policy: StackPolicy::RefreshDuration,
             tags: Vec::new(),
             values: BTreeMap::new(),
             hidden: false,
             carrier: false,
+            consume_trigger: ConsumeTrigger::None,
+            shield: false,
         }
     }
 }
@@ -275,53 +312,50 @@ impl EffectSet {
     }
 
     /// Walk shields in effect order and remove absorbed damage from their
-    /// stacks. Depleted shields stay in the set until the effect module
-    /// handles their removal plan, so a frame built during the same tick still
-    /// sees the shield that was hit.
-    pub fn absorb_shield_damage(&mut self, mut damage: i32) -> i32 {
+    /// stacks. Fully absorbed shields leave the set immediately. The returned
+    /// instances let the caller run `onExpire` before broadcasting removal.
+    pub fn absorb_shield_damage(&mut self, mut damage: i32) -> (i32, Vec<EffectInstance>) {
+        let mut depleted = Vec::new();
         if damage <= 0 {
-            return 0;
+            return (0, depleted);
         }
-        let mut order: Vec<(u64, usize)> = self
-            .entries
-            .iter()
-            .enumerate()
-            .filter(|(_, effect)| effect.is_shield() && effect.stacks > 0)
-            .map(|(index, effect)| (effect.order, index))
-            .collect();
-        order.sort_by_key(|(order, _)| *order);
-        for (_, index) in order {
+        loop {
+            let next = self
+                .entries
+                .iter()
+                .enumerate()
+                .filter(|(_, effect)| effect.is_shield() && effect.stacks > 0)
+                .min_by_key(|(_, effect)| effect.order)
+                .map(|(index, _)| index);
+            let Some(index) = next else {
+                break;
+            };
+            let shield = self.entries[index].stacks;
+            let absorbed = shield.min(damage);
+            self.entries[index].absorbed += absorbed;
+            damage -= absorbed;
+            if absorbed == shield {
+                // Java runs onExpire before removing a shield, so the
+                // final absorbing hit still sees the pre-hit stack count.
+                let effect = self.entries.remove(index);
+                depleted.push(effect);
+            } else {
+                self.entries[index].stacks = shield - absorbed;
+            }
             if damage == 0 {
                 break;
             }
-            let effect = &mut self.entries[index];
-            let absorbed = effect.stacks.min(damage);
-            effect.stacks -= absorbed;
-            effect.absorbed += absorbed;
-            damage -= absorbed;
         }
-        damage
+        (damage, depleted)
     }
 
-    /// Apply an incoming effect using the incoming scope and policy.
+    /// Apply an incoming effect using the Java merge rules.
     pub fn apply(
         &mut self,
         incoming: EffectApply,
         now: u64,
         next_id: &mut EffectId,
     ) -> ApplyOutcome {
-        if incoming.scope == StackScope::PerSource
-            && let Some(index) = self.entries.iter().position(|effect| {
-                effect.effect_id == incoming.effect_id
-                    && effect.source == incoming.source
-                    && effect.expires_tick != 0
-                    && effect.expires_tick <= now
-            })
-        {
-            // Java `apply` replaces a per-source effect whose deadline has
-            // already passed instead of stacking onto the stale instance.
-            self.entries.remove(index);
-        }
         let existing = match incoming.scope {
             StackScope::Independent => None,
             StackScope::PerSource => self.entries.iter().position(|effect| {
@@ -340,6 +374,8 @@ impl EffectSet {
             }
             if incoming.duration_ticks > 0 {
                 effect.expires_tick = now + incoming.duration_ticks;
+            } else {
+                effect.expires_tick = 0;
             }
             if matches!(incoming.policy, StackPolicy::AddStack) {
                 let cap = if incoming.max_stacks <= 0 {
@@ -348,13 +384,6 @@ impl EffectSet {
                     incoming.max_stacks
                 };
                 effect.stacks = effect.stacks.saturating_add(incoming.stacks).min(cap);
-            }
-            effect.source = incoming.source;
-            effect.wire_source = incoming.wire_source;
-            effect.tier = incoming.tier;
-            if effect.next_tick == 0 && incoming.period_ticks > 0 {
-                effect.next_tick = now + incoming.period_ticks;
-                effect.period_ticks = incoming.period_ticks;
             }
             return if matches!(incoming.policy, StackPolicy::AddStack) {
                 ApplyOutcome::Stacked(effect.id)
@@ -376,11 +405,6 @@ impl EffectSet {
         } else {
             0
         };
-        let cap = if incoming.max_stacks <= 0 {
-            i32::MAX
-        } else {
-            incoming.max_stacks
-        };
         self.entries.push(EffectInstance {
             id,
             effect_id: incoming.effect_id,
@@ -388,7 +412,7 @@ impl EffectSet {
             wire_source: incoming.wire_source,
             target: incoming.target,
             tier: incoming.tier,
-            stacks: incoming.stacks.max(1).min(cap),
+            stacks: incoming.stacks.max(1),
             absorbed: 0,
             applied_tick: now,
             expires_tick,
@@ -400,6 +424,8 @@ impl EffectSet {
             values: incoming.values,
             hidden: incoming.hidden,
             carrier: incoming.carrier,
+            consume_trigger: incoming.consume_trigger,
+            shield: incoming.shield,
         });
         ApplyOutcome::Added(id)
     }
@@ -430,7 +456,6 @@ impl EffectSet {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::content::combat::StackPolicy;
 
     fn apply(id: &str, source: i64, stacks: i32, duration: u64) -> EffectApply {
         EffectApply {
@@ -442,7 +467,8 @@ mod tests {
             stacks,
             duration_ticks: duration,
             period_ticks: 10,
-            refresh_duration: true,
+            duration_override: None,
+            period_override: None,
             max_stacks: 10,
             scope: StackScope::PerSource,
             policy: StackPolicy::AddStack,
@@ -450,6 +476,8 @@ mod tests {
             values: BTreeMap::new(),
             hidden: false,
             carrier: false,
+            consume_trigger: ConsumeTrigger::None,
+            shield: false,
         }
     }
 
@@ -465,51 +493,58 @@ mod tests {
         let first = set
             .find_by_source_and_key(10, "bleed")
             .expect("source effect");
-        assert_eq!(first.stacks, 3);
+        assert_eq!(first.stacks, 5);
         assert_eq!(first.expires_tick, 250);
-        assert_eq!(first.order, 3);
-        assert_eq!(next, 4);
+        assert_eq!(first.order, 1);
+        assert_eq!(next, 3);
     }
 
     #[test]
-    fn reapplication_refreshes_and_replaces_the_tier() {
+    fn reapplication_keeps_the_existing_tier() {
         let mut set = EffectSet::new();
         let mut next = 1;
         let mut first = apply("timed_block", 10, 1, 50);
         first.tier = 2;
-        first.refresh_duration = false;
         set.apply(first, 100, &mut next);
         let mut second = apply("timed_block", 10, 1, 50);
         second.tier = 1;
-        second.refresh_duration = false;
         set.apply(second, 140, &mut next);
 
         let effect = set.find_by_source_and_key(10, "timed_block").unwrap();
         assert_eq!(effect.stacks, 2);
-        assert_eq!(effect.tier, 1);
+        assert_eq!(effect.tier, 2);
         assert_eq!(effect.expires_tick, 190);
     }
 
     #[test]
-    fn first_application_respects_the_stack_cap() {
+    fn first_application_is_not_capped() {
         let mut set = EffectSet::new();
         let mut next = 1;
         let mut incoming = apply("poison_stack", 10, 80, 50);
         incoming.max_stacks = 10;
 
-        set.apply(incoming.clone(), 100, &mut next);
+        set.apply(incoming, 100, &mut next);
         let effect = set.find_by_source_and_key(10, "poison_stack").unwrap();
-        assert_eq!(effect.stacks, 10);
+        assert_eq!(effect.stacks, 80);
+    }
 
+    #[test]
+    fn reapplication_caps_the_merged_stacks() {
+        let mut set = EffectSet::new();
+        let mut next = 1;
+        let mut incoming = apply("poison_stack", 10, 8, 50);
+        incoming.max_stacks = 10;
+        set.apply(incoming.clone(), 100, &mut next);
         incoming.stacks = 5;
         set.apply(incoming, 100, &mut next);
+
         let effect = set.find_by_source_and_key(10, "poison_stack").unwrap();
         assert_eq!(effect.stacks, 10);
         assert_eq!(set.len(), 1);
     }
 
     #[test]
-    fn expired_per_source_effect_is_replaced_instead_of_stacked() {
+    fn expired_per_source_effect_is_not_replaced_before_merge() {
         let mut set = EffectSet::new();
         let mut next = 1;
         set.apply(apply("bleed", 10, 2, 10), 100, &mut next);
@@ -517,8 +552,8 @@ mod tests {
 
         let effect = set.find_by_source_and_key(10, "bleed").unwrap();
         assert_eq!(set.len(), 1);
-        assert_eq!(effect.stacks, 1);
-        assert_eq!(effect.order, 2);
+        assert_eq!(effect.stacks, 3);
+        assert_eq!(effect.order, 1);
     }
 
     #[test]
@@ -551,26 +586,31 @@ mod tests {
     }
 
     #[test]
-    fn shields_absorb_in_order_and_keep_zero_entries() {
+    fn shields_absorb_in_order_and_remove_depleted_entries() {
         let mut set = EffectSet::new();
         let mut next = 1;
         let mut small = apply("patch_up_shield", 2, 10, 50);
         small.scope = StackScope::PerTarget;
-        small.tags = vec!["shield".to_string()];
+        small.shield = true;
         set.apply(small, 100, &mut next);
         let mut big = apply("tower_bubble", 2, 20, 50);
-        big.max_stacks = 100;
         big.scope = StackScope::PerTarget;
-        big.tags = vec!["shield".to_string()];
+        big.shield = true;
         set.apply(big, 100, &mut next);
 
-        assert_eq!(set.absorb_shield_damage(5), 0);
+        let (remaining, depleted) = set.absorb_shield_damage(5);
+        assert_eq!(remaining, 0);
+        assert!(depleted.is_empty());
         assert_eq!(set.get(1).expect("first").stacks, 5);
-        assert_eq!(set.absorb_shield_damage(10), 0);
-        assert_eq!(set.get(1).expect("first").stacks, 0);
+        let (remaining, depleted) = set.absorb_shield_damage(10);
+        assert_eq!(remaining, 0);
+        assert_eq!(depleted.len(), 1);
+        assert_eq!(depleted[0].id, 1);
         assert_eq!(set.get(2).expect("second").stacks, 15);
-        assert_eq!(set.absorb_shield_damage(30), 15);
-        assert_eq!(set.len(), 2);
+        let (remaining, depleted) = set.absorb_shield_damage(30);
+        assert_eq!(remaining, 15);
+        assert_eq!(depleted.len(), 1);
+        assert!(set.is_empty());
     }
 
     #[test]

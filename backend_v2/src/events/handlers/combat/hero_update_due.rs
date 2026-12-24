@@ -94,13 +94,6 @@ pub(super) fn handle(sim: &mut Sim, id: i64) -> Result<Vec<Event>> {
         .actor(id)
         .is_some_and(|actor| actor.controlled(&catalog));
     if controlled {
-        if let Some(action) = sim.combat.actor(id).and_then(actions::cast_action) {
-            events.push(Event::Combat(CombatEvent::ActionInterrupted {
-                actor: id,
-                action_id: action.id,
-                reason: "controlled".to_string(),
-            }));
-        }
         events.push(update_due(sim, id, now + UPDATE));
         return Ok(events);
     }

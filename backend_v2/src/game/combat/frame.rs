@@ -301,16 +301,15 @@ fn effect_views(
             view.source = instance.wire_source;
             continue;
         }
-        if sim
-            .catalogs
-            .combat
-            .effect(&instance.effect_id)
-            .is_some_and(|definition| definition.scope() == StackScope::PerSource)
+        if instance.scope == StackScope::PerSource
+            && let Some(view) = result.get_mut(&instance.effect_id)
         {
-            let view = result.entry(instance.effect_id.clone()).or_default();
             view.count = view.count.saturating_add(instance.stacks);
             view.tier = view.tier.max(instance.tier);
             view.end = view.end.max(instance.expires_tick as i64);
+            view.next = 0;
+            view.absorbed = 0;
+            view.source = 0;
         } else {
             result.insert(
                 instance.effect_id.clone(),

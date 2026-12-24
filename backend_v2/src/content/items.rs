@@ -1,8 +1,9 @@
 //! Item, crafting, shop, and refining catalogs.
 //!
-//! `server/inventory.json` holds the static goods. The crafting recipe file is
-//! inserted under `RECIPES` at load time, the same shape Java builds in its
-//! static initializer. Equipment stays editable from the dashboard.
+//! `backend_v2/data/inventory.json` holds the static goods. The crafting
+//! recipe file is inserted under `RECIPES` at load time, the same shape Java
+//! builds in its static initializer. Equipment stays editable from the
+//! dashboard.
 
 use std::collections::BTreeSet;
 use std::fs;
@@ -427,7 +428,7 @@ mod tests {
     fn catalog() -> ItemCatalog {
         let root = root();
         ItemCatalog::load(
-            root.join("server/inventory.json"),
+            root.join("backend_v2/data/inventory.json"),
             root.join("data/crafting.json"),
             root.join("data/equipment.json"),
         )
@@ -518,7 +519,7 @@ mod tests {
         let equipment_file = directory.path().join("equipment.json");
         fs::copy(root().join("data/equipment.json"), &equipment_file).unwrap();
         let catalog = ItemCatalog::load(
-            root().join("server/inventory.json"),
+            root().join("backend_v2/data/inventory.json"),
             root().join("data/crafting.json"),
             &equipment_file,
         )

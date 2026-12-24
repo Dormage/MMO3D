@@ -15,13 +15,13 @@ use crate::game::combat::state::action::HitReport;
 struct Hooks;
 
 impl AttackBehavior for Hooks {
-    fn after_hit(&self, ctx: &AbilityCtx<'_>, _tier: i32, hit: &HitReport) -> Vec<Event> {
-        let amount = if hit.fraction_before_first < 0.4 {
-            50
+    fn after_hit(&self, ctx: &AbilityCtx<'_>, tier: i32, hit: &HitReport) -> Vec<Event> {
+        let effect_id = if hit.fraction_before_first < 0.4 {
+            "harvest_heal_empowered"
         } else {
-            30
+            "harvest_heal"
         };
-        vec![ctx.heal_to(ctx.actor, amount)]
+        vec![ctx.apply_effect_self(effect_id, tier)]
     }
 }
 

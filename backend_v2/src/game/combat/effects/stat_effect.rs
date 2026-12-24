@@ -33,7 +33,7 @@ fn parse_stat(name: &str) -> Option<Stat> {
         "max_hp" => Stat::MaxHp,
         "attack_power" => Stat::AttackPower,
         "defense" => Stat::Defense,
-        "magic" => Stat::Magic,
+        "skill_power" => Stat::SkillPower,
         "combat_speed" => Stat::CombatSpeed,
         "cooldown_reduction" => Stat::CooldownReduction,
         "move_speed" => Stat::MoveSpeed,

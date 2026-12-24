@@ -355,7 +355,7 @@ mod tests {
         for region in crate::content::regions::ALL {
             let digest = source_digest(&root, region).unwrap();
             let stamp =
-                std::fs::read_to_string(root.join("server/maps").join(format!("{region}.sha256")))
+                std::fs::read_to_string(root.join("backend_v2/maps").join(format!("{region}.sha256")))
                     .unwrap();
             let expected = stamp.lines().next().unwrap();
             assert_eq!(digest, expected, "{region}");

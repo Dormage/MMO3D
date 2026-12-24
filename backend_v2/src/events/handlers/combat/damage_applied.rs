@@ -12,6 +12,7 @@ pub(super) fn handle(
     _absorbed: i32,
     _hp_before: i32,
     _hp_after: i32,
+    dot_source: bool,
 ) -> Result<Vec<Event>> {
     let now = sim.tick;
     let source_hero = sim
@@ -61,15 +62,17 @@ pub(super) fn handle(
 
     let target_foe = signed_foe(sim, target);
     let source_foe = signed_foe(sim, source);
-    if source_hero {
-        if let Some(actor) = sim.combat.actor_mut(source) {
-            engage(actor, target_foe, true, now);
-        }
-        if target_hero && let Some(actor) = sim.combat.actor_mut(target) {
+    if !dot_source {
+        if source_hero {
+            if let Some(actor) = sim.combat.actor_mut(source) {
+                engage(actor, target_foe, true, now);
+            }
+            if target_hero && let Some(actor) = sim.combat.actor_mut(target) {
+                engage(actor, source_foe, false, now);
+            }
+        } else if target_hero && let Some(actor) = sim.combat.actor_mut(target) {
             engage(actor, source_foe, false, now);
         }
-    } else if target_hero && let Some(actor) = sim.combat.actor_mut(target) {
-        engage(actor, source_foe, false, now);
     }
     if target_hero && let Some(actor) = sim.combat.actor_mut(target) {
         actor.next_regen = now.saturating_add(500);

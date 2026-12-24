@@ -136,6 +136,10 @@ pub struct DamageSpec {
     pub multiplier_percent: i32,
     /// Percentage added to the first hit only.
     pub bonus_percent: i32,
+    /// Outgoing damage bonus computed from consumed effects.
+    pub outgoing_bonus_percent: i32,
+    /// Incoming damage reduction computed from the consumed timed block.
+    pub incoming_reduction_percent: i32,
     /// Optional gap scale for polearms and charges.
     pub gap_scale: Option<f64>,
     pub damage_type: DamageType,
@@ -154,6 +158,9 @@ pub struct DamageSpec {
     /// Captured before damage so shields removed by the first hit do not
     /// change the after-hit decision.
     pub skip_after_hit: bool,
+    /// Java `ApplyDamageToEntityEvent` with `DamageSourceType.DOT_EFFECT`.
+    /// Such a hit does not consume `timed_block` and does not engage combat.
+    pub dot_source: bool,
     pub tags: Vec<String>,
 }
 
@@ -168,6 +175,8 @@ impl DamageSpec {
             flat_bonus: 0,
             multiplier_percent: 100,
             bonus_percent: 0,
+            outgoing_bonus_percent: 0,
+            incoming_reduction_percent: 0,
             gap_scale: None,
             damage_type: DamageType::Physical,
             mitigation: Mitigation::Normal,
@@ -181,11 +190,12 @@ impl DamageSpec {
             hp_floor: None,
             discard_at_floor: false,
             skip_after_hit: false,
+            dot_source: false,
             tags: Vec::new(),
         }
     }
 
-    /// A fixed amount that does not use attack or magic.
+    /// A fixed amount that does not use attack or skill_power.
     pub fn fixed(amount: i32) -> Self {
         let mut spec = Self::attack(amount, 0.0, 0.0);
         spec.raw = amount;
@@ -204,6 +214,11 @@ impl DamageSpec {
 
     pub fn direct(mut self) -> Self {
         self.mitigation = Mitigation::Direct;
+        self
+    }
+
+    pub fn dot_source(mut self) -> Self {
+        self.dot_source = true;
         self
     }
 

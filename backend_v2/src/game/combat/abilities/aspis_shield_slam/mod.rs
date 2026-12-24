@@ -10,42 +10,23 @@ pub mod t6;
 use crate::events::CombatEvent;
 use crate::events::event::Event;
 use crate::game::combat::abilities::attack::{self, AttackBehavior};
-use crate::game::combat::core::actions;
 use crate::game::combat::core::context::AbilityCtx;
 use crate::game::combat::state::action::HitReport;
 struct Hooks;
 
 impl AttackBehavior for Hooks {
-    fn modify_power(&self, ctx: &AbilityCtx<'_>, tier: i32, _power: &mut f64) -> Vec<Event> {
+    fn after_requests(&self, ctx: &AbilityCtx<'_>, tier: i32) -> Vec<Event> {
+        let Some(target) = ctx.target() else {
+            return Vec::new();
+        };
         let mut events = Vec::new();
-        if let Some(target) = ctx.target() {
-            let winding = crate::game::combat::raid::monster_winding(ctx.world, target.id, ctx.now);
-            if let Some(origin) = ctx.position_of(ctx.actor) {
-                events.push(Event::Combat(CombatEvent::KnockbackRequested {
-                    actor: target.id,
-                    origin,
-                }));
-            }
-            events.push(ctx.apply_effect("aspis_stun", tier));
-            if target.is_monster() {
-                events.push(Event::Combat(CombatEvent::MonsterWindupCleared {
-                    source: ctx.actor,
-                    target: target.id,
-                    key: crate::game::models::combat::base_key(ctx.ability_key).to_string(),
-                    winding,
-                }));
-            }
-            if target.is_hero()
-                && target.count("interrupt_guard") == 0
-                && let Some(action) = actions::cast_action(target)
-            {
-                events.push(Event::Combat(CombatEvent::ActionInterrupted {
-                    actor: target.id,
-                    action_id: action.id,
-                    reason: "shield_slam".to_string(),
-                }));
-            }
+        if let Some(origin) = ctx.position_of(ctx.actor) {
+            events.push(Event::Combat(CombatEvent::KnockbackRequested {
+                actor: target.id,
+                origin,
+            }));
         }
+        events.push(ctx.apply_effect("aspis_stun", tier));
         events
     }
 }

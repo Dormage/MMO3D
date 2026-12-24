@@ -431,8 +431,8 @@ func strike(key: String) -> void:
 	var id := key.left(-3) if key != "melee_auto_attack" else key
 	_source_tier = tier
 	var attack := _attack_power()
-	var magic := floori(stats.skill_power * (100 + 5 * stacks("focus_skill_power")) / 100.0)
-	var power := float(row.base_power) + attack * float(row.attack_power_multiplier) + magic * float(row.skill_power_multiplier)
+	var skill_power := floori(stats.skill_power * (100 + 5 * stacks("focus_skill_power")) / 100.0)
+	var power := float(row.base_power) + attack * float(row.attack_power_multiplier) + skill_power * float(row.skill_power_multiplier)
 	var fraction := float(enemy.health) / enemy.max_health
 	var gap := player.global_position.distance_to(enemy.global_position) - enemy.body_radius
 	var reduction := stacks("guard_cut") * 3 + stacks("torn_guard") * 10 + stacks("shattered_defense") * 15

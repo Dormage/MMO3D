@@ -69,7 +69,8 @@ pub fn handle(sim: &mut Sim, event: MovementEvent) -> Result<Vec<Event>> {
             target,
             metres,
             heading,
-        } => dash_requested::handle(sim, id, target, metres, heading),
+            effect,
+        } => dash_requested::handle(sim, id, target, metres, heading, effect),
         MovementEvent::Despawn { id } => despawn::handle(sim, id),
         MovementEvent::Revive { id } => revive::handle(sim, id),
         MovementEvent::SpeedChanged { id, percent } => speed_changed::handle(sim, id, percent),
@@ -129,7 +130,7 @@ mod tests {
             ])
             .unwrap(),
         );
-        let maps_dir = root.join("server/maps");
+        let maps_dir = root.join("backend_v2/maps");
         let world = World::load_regions(&maps_dir, &["town"]).unwrap();
         let destination = WorldPosition::new(250, -25_750);
         let store = Arc::new(Store::open(config.db_path.clone()).unwrap());
@@ -140,14 +141,14 @@ mod tests {
             combat: Arc::new(CombatCatalog::load(root.join("data")).unwrap()),
             items: Arc::new(
                 ItemCatalog::load(
-                    root.join("server/inventory.json"),
+                    root.join("backend_v2/data/inventory.json"),
                     root.join("data/crafting.json"),
                     root.join("data/equipment.json"),
                 )
                 .unwrap(),
             ),
             monsters: Arc::new(
-                MonsterCatalog::load(root.join("data"), root.join("server")).unwrap(),
+                MonsterCatalog::load(root.join("data"), root.join("backend_v2/data")).unwrap(),
             ),
             quests: Arc::new(
                 QuestCatalog::load(

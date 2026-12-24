@@ -14,6 +14,17 @@ use crate::game::combat::monsters;
 use crate::game::combat::state::monster::MonsterMemory;
 use crate::sim::state::Sim;
 
+/// Percent of maximum health restored per second while a monster recovers
+/// after losing its target. Most monster definitions have `regen: 0`.
+const RECOVERY_HEAL_PERCENT: i32 = 20;
+
+fn recovery_heal(max_hp: i32) -> i32 {
+    if max_hp <= 0 {
+        return 0;
+    }
+    (max_hp.saturating_mul(RECOVERY_HEAL_PERCENT) / 100).max(1)
+}
+
 fn regen_timer(actor: &crate::game::combat::state::actor::Combatant) -> Option<u64> {
     actor.memory.iter().find_map(|memory| match memory {
         MonsterMemory::Timer { key, due_tick } if key == "regen" => Some(*due_tick),
@@ -43,7 +54,10 @@ pub(super) fn set_timer(
     });
 }
 
-fn set_regen_timer(actor: &mut crate::game::combat::state::actor::Combatant, due_tick: u64) {
+pub(super) fn set_regen_timer(
+    actor: &mut crate::game::combat::state::actor::Combatant,
+    due_tick: u64,
+) {
     for memory in &mut actor.memory {
         if let MonsterMemory::Timer { key, due_tick: due } = memory
             && key == "regen"
@@ -136,7 +150,7 @@ pub(super) fn heartbeat(sim: &mut Sim, actor: i64, now: u64) -> Vec<Event> {
             if let Some(monster) = sim.combat.actor_mut(actor) {
                 set_ward(monster, 0, 0, 0);
             }
-            effects::clear_effects(&mut sim.combat, &catalog, actor);
+            events.extend(effects::clear_effects(&mut sim.combat, &catalog, actor));
             if let Some(monster) = sim.combat.actor_mut(actor) {
                 monster.hp = original;
             }
@@ -208,7 +222,7 @@ pub(super) fn heartbeat(sim: &mut Sim, actor: i64, now: u64) -> Vec<Event> {
             if let Some(monster) = sim.combat.actor_mut(actor) {
                 set_prison(monster, 0, 0, 0);
             }
-            effects::clear_effects(&mut sim.combat, &catalog, actor);
+            events.extend(effects::clear_effects(&mut sim.combat, &catalog, actor));
             if let Some(monster) = sim.combat.actor_mut(actor) {
                 monster.hp = original;
             }
@@ -251,20 +265,34 @@ pub(super) fn regenerate(sim: &mut Sim, actor: i64, now: u64) -> Vec<Event> {
     };
     let mut events = Vec::new();
 
-    let (targeted, hp, max_hp) = sim.combat.actor(actor).map_or((false, 0, 0), |actor| {
-        (actor.target.is_some(), actor.hp, actor.max_hp())
-    });
+    let (targeted, recovering, hp, max_hp) =
+        sim.combat
+            .actor(actor)
+            .map_or((false, false, 0, 0), |actor| {
+                (
+                    actor.target.is_some(),
+                    actor.recovering(),
+                    actor.hp,
+                    actor.max_hp(),
+                )
+            });
     let due = sim.combat.actor(actor).and_then(regen_timer).unwrap_or(0);
     if targeted || hp >= max_hp {
         if let Some(actor_mut) = sim.combat.actor_mut(actor) {
+            actor_mut.set_recovering(false);
             set_regen_timer(actor_mut, now + 500);
         }
     } else if now >= due {
         let before = sim.combat.actor(actor).map_or(0, |actor| actor.hp);
+        let amount = if recovering {
+            recovery_heal(max_hp)
+        } else {
+            definition.regen
+        };
         let healed = sim
             .combat
             .actor_mut(actor)
-            .map_or(0, |actor| actor.heal(definition.regen));
+            .map_or(0, |actor| actor.heal(amount));
         if healed > 0 {
             events.push(Event::Combat(CombatEvent::HealApplied {
                 source: actor,
@@ -276,6 +304,9 @@ pub(super) fn regenerate(sim: &mut Sim, actor: i64, now: u64) -> Vec<Event> {
             }));
         }
         if let Some(actor_mut) = sim.combat.actor_mut(actor) {
+            if actor_mut.hp >= actor_mut.max_hp() {
+                actor_mut.set_recovering(false);
+            }
             set_regen_timer(actor_mut, now + 100);
         }
     }
@@ -390,7 +421,7 @@ pub(super) fn regen_due(sim: &mut Sim, actor: i64) -> Result<Vec<Event>> {
     {
         return Ok(Vec::new());
     }
-    if !super::common::battle_active(sim, actor_ref) {
+    if !actor_ref.recovering() && !super::common::battle_active(sim, actor_ref) {
         return Ok(vec![crate::events::scheduled_turn(
             sim,
             actor,

@@ -2,7 +2,7 @@ use anyhow::Result;
 
 use crate::events::CombatEvent;
 use crate::events::event::{Event, Phase};
-use crate::game::combat::core::{actions, effects, time};
+use crate::game::combat::core::{effects, time};
 use crate::game::combat::state::effect::{ApplyOutcome, EffectApply};
 use crate::sim::state::Sim;
 
@@ -63,15 +63,6 @@ pub(super) fn handle(sim: &mut Sim, apply: EffectApply) -> Result<Vec<Event>> {
             .is_some_and(|actor| actor.is_hero())
     {
         sim.world.stop(target, sim.tick as i64);
-        if definition.tags.iter().any(|tag| tag == "stun")
-            && let Some(action) = sim.combat.actor(target).and_then(actions::cast_action)
-        {
-            events.push(Event::Combat(CombatEvent::ActionInterrupted {
-                actor: target,
-                action_id: action.id,
-                reason: "stun".to_string(),
-            }));
-        }
     }
     let monster = sim
         .combat

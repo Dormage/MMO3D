@@ -69,7 +69,7 @@ pub fn base_sheet(hero: &Hero, _items: &ItemCatalog) -> StatSheet {
     };
     let mut sheet = StatSheet::new();
     sheet.set_base(Stat::AttackPower, stat("attack_power", 10));
-    sheet.set_base(Stat::Magic, stat("skill_power", 10));
+    sheet.set_base(Stat::SkillPower, stat("skill_power", 10));
     sheet.set_base(Stat::Defense, stat("defense", 10));
     sheet.set_base(Stat::MaxHp, stat("max_hp", 500));
     sheet.set_base(Stat::BaseRegen, stat("base_regen", 1));

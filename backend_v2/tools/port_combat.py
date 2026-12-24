@@ -133,8 +133,8 @@ EFFECT_VALUES = {
     "shattered_defense": {"defense:flat": -15},
     "iron_will": {"defense:final_percent": 5},
     "focus_attack_power": {"attack_power:final_percent": 5},
-    "focus_skill_power": {"magic:percent": 5},
-    "disrupt": {"magic:percent": -5},
+    "focus_skill_power": {"skill_power:percent": 5},
+    "disrupt": {"skill_power:percent": -5},
     "hunters_speed": {"combat_speed:flat": 5},
     "flow": {"combat_speed:flat": 30},
     "trained_shot": {"combat_speed:flat": 5},
@@ -173,7 +173,7 @@ STAT_TOKEN_TARGETS = {
     "attack_power_percent": "attack_power:base_percent",
     "defense": "defense:flat",
     "defense_percent": "defense:base_percent",
-    "skill_power_percent": "magic:percent",
+    "skill_power_percent": "skill_power:percent",
     "combat_speed": "combat_speed:flat",
     "move_speed": "move_speed:flat",
     "cooldown_reduction": "cooldown_reduction:flat",
@@ -594,7 +594,7 @@ def monster_row(species: str, model: dict, build: dict, private: dict, equipment
             else 0
         )
 
-    magic = 10 + stats["skill_power"]
+    skill_power = 10 + stats["skill_power"]
     health = model.get("health", 500) + stats["max_hp"]
     attack = (10 + stats["attack_power"]) * (100 + stats["attack_power_percent"]) // 100
     defense = (10 + stats["defense"]) * (100 + stats["defense_percent"]) // 100
@@ -631,7 +631,7 @@ def monster_row(species: str, model: dict, build: dict, private: dict, equipment
         "bone_prison_ms": timing["bone_prison_ms"] or 0,
         "attack": attack,
         "defense": defense,
-        "magic": magic,
+        "skill_power": skill_power,
         "combat_speed": stats["combat_speed_percent"],
         "cooldown_reduction": stats["cooldown_reduction_percent"],
         "move_bonus": stats["move_speed_percent"],

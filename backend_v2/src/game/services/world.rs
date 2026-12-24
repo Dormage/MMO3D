@@ -253,13 +253,39 @@ impl World {
         region: &str,
         directory: &Path,
         data_dir: &Path,
-        server_dir: &Path,
+        content_dir: &Path,
+    ) -> anyhow::Result<()> {
+        self.enable_npcs_with(region, directory, data_dir, content_dir, false)
+    }
+
+    #[cfg(test)]
+    pub fn enable_npcs_with_defaults(
+        &mut self,
+        region: &str,
+        directory: &Path,
+        data_dir: &Path,
+        content_dir: &Path,
+    ) -> anyhow::Result<()> {
+        self.enable_npcs_with(region, directory, data_dir, content_dir, true)
+    }
+
+    fn enable_npcs_with(
+        &mut self,
+        region: &str,
+        directory: &Path,
+        data_dir: &Path,
+        content_dir: &Path,
+        use_defaults: bool,
     ) -> anyhow::Result<()> {
         let map = self
             .maps
             .get(region)
             .ok_or_else(|| anyhow::anyhow!("Unknown region: {region}"))?;
-        let layout = NpcLayout::new(map, directory, data_dir, server_dir)?;
+        let layout = if use_defaults {
+            NpcLayout::with_defaults(map, directory, data_dir, content_dir)?
+        } else {
+            NpcLayout::new(map, directory, data_dir, content_dir)?
+        };
         self.npcs.insert(region.to_string(), layout);
         Ok(())
     }
@@ -734,7 +760,7 @@ mod tests {
     use crate::content::regions;
 
     fn world() -> World {
-        let maps_dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../server/maps");
+        let maps_dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("maps");
         World::load_regions(&maps_dir, &regions::ALL).unwrap()
     }
 
@@ -834,7 +860,7 @@ mod tests {
 
     #[test]
     fn npc_proximity_uses_layout_points() {
-        let maps_dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../server/maps");
+        let maps_dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("maps");
         let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("..");
         let mut world = world();
         let edits = tempfile::tempdir().unwrap();
@@ -844,7 +870,7 @@ mod tests {
                     region,
                     edits.path(),
                     &root.join("data"),
-                    &root.join("server"),
+                    &root.join("backend_v2/data"),
                 )
                 .unwrap();
         }

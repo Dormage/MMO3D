@@ -9,6 +9,10 @@ use crate::game::combat::state::effect::EffectInstance;
 pub struct VerdantAmulet;
 
 impl EffectBehavior for VerdantAmulet {
+    fn trigger(&self) -> Option<Trigger> {
+        Some(Trigger::SkillCast)
+    }
+
     fn on_trigger(
         &self,
         ctx: &EffectCtx<'_>,

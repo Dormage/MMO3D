@@ -1,7 +1,7 @@
 use anyhow::Result;
 
 use crate::events::{Event, MovementEvent};
-use crate::game::combat::core::{actions, geometry, time};
+use crate::game::combat::core::{actions, effects, geometry, time};
 use crate::game::combat::state::action::ActionSource;
 use crate::game::models::movement::MovementOwner;
 use crate::ids::ConnId;
@@ -122,11 +122,8 @@ pub(super) fn handle(
             return Ok(Vec::new());
         }
     }
-    let rooted_dash = matches!(
-        crate::game::models::combat::base_key(&key).as_str(),
-        "shoes_blink" | "lboots_dash" | "kite_guarded_advance" | "waraxe_blood_rush"
-    );
-    if rooted_dash && actor_ref.rooted(&sim.catalogs.combat) {
+    let rooted_blink = crate::game::models::combat::base_key(&key) == "shoes_blink";
+    if rooted_blink && actor_ref.rooted(&sim.catalogs.combat) {
         common::message(sim, actor.id, "Rooted");
         set_rejected(sim, conn, true);
         return Ok(Vec::new());
@@ -231,6 +228,12 @@ pub(super) fn handle(
     match started {
         Ok(started) => {
             set_rejected(sim, conn, false);
+            let catalog = sim.catalogs.combat.clone();
+            events.extend(effects::consume_action_start(
+                &mut sim.combat,
+                &catalog,
+                actor.id,
+            ));
             for event in started {
                 if matches!(event, Event::Scheduled { .. }) {
                     events.push(event);

@@ -3,8 +3,8 @@
 //! The phase order stays close to the current MMO3D formulas. Base percentage
 //! runs before flat values, percentage runs after flat, the minimum clamp runs
 //! before the final percentage, and the final percentage runs last. That gives
-//! defense its zero clamp before Iron Will and magic its combined focus and
-//! disruption percentage.
+//! defense its zero clamp before Iron Will and skill_power gets its combined
+//! focus and disruption percentage.
 
 use std::collections::BTreeMap;
 
@@ -15,7 +15,7 @@ pub enum Stat {
     MaxHp,
     AttackPower,
     Defense,
-    Magic,
+    SkillPower,
     CombatSpeed,
     CooldownReduction,
     MoveSpeed,
@@ -29,7 +29,7 @@ impl Stat {
             Self::MaxHp => "max_hp",
             Self::AttackPower => "attack_power",
             Self::Defense => "defense",
-            Self::Magic => "magic",
+            Self::SkillPower => "skill_power",
             Self::CombatSpeed => "combat_speed",
             Self::CooldownReduction => "cooldown_reduction",
             Self::MoveSpeed => "move_speed",
@@ -149,7 +149,7 @@ impl StatSheet {
 fn default_clamp(stat: Stat) -> i32 {
     match stat {
         Stat::MaxHp => 1,
-        Stat::Defense | Stat::Magic => 0,
+        Stat::Defense | Stat::SkillPower => 0,
         Stat::CombatSpeed | Stat::MoveSpeed => 10,
         Stat::AttackPower | Stat::CooldownReduction | Stat::BaseRegen | Stat::Lifesteal => i32::MIN,
     }
@@ -205,22 +205,27 @@ mod tests {
     }
 
     #[test]
-    fn magic_combines_focus_and_disruption_before_clamp() {
+    fn skill_power_combines_focus_and_disruption_before_clamp() {
         let mut sheet = StatSheet::new();
-        sheet.set_base(Stat::Magic, 10);
+        sheet.set_base(Stat::SkillPower, 10);
         sheet.add(
-            Stat::Magic,
+            Stat::SkillPower,
             StatPhase::Percent,
             10,
             ModifierSource::Effect(1),
         );
         sheet.add(
-            Stat::Magic,
+            Stat::SkillPower,
             StatPhase::Percent,
             -15,
             ModifierSource::Effect(2),
         );
-        sheet.add(Stat::Magic, StatPhase::ClampMin, 0, ModifierSource::Base);
-        assert_eq!(sheet.resolve(Stat::Magic), 9);
+        sheet.add(
+            Stat::SkillPower,
+            StatPhase::ClampMin,
+            0,
+            ModifierSource::Base,
+        );
+        assert_eq!(sheet.resolve(Stat::SkillPower), 9);
     }
 }

@@ -227,12 +227,13 @@ fn turn_inner(sim: &mut Sim, actor: i64) -> Result<Vec<Event>> {
     let awake = sim.monsters.awakened(LAIR);
 
     if lair && !awake && monster.target.is_none() {
-        effects::clear_effects(&mut sim.combat, &catalog, actor);
+        let events = effects::clear_effects(&mut sim.combat, &catalog, actor);
         if let Some(actor_ref) = sim.combat.actor_mut(actor) {
             actor_ref.hp = actor_ref.original_max_hp;
             actor_ref.next_attack = 0;
             actor_ref.action = None;
             actor_ref.suspended_action = None;
+            actor_ref.set_recovering(false);
             super::monster_turn::set_timer(actor_ref, "hold", 0);
             if let Some(movement) = actor_ref.movement.as_mut() {
                 movement.set_speed_percent(100);
@@ -240,7 +241,7 @@ fn turn_inner(sim: &mut Sim, actor: i64) -> Result<Vec<Event>> {
         }
         sim.combat.raid.casts.remove(&actor);
         sim.combat.raid.casts_counted.remove(&actor);
-        return Ok(Vec::new());
+        return Ok(events);
     }
 
     if lair
@@ -365,6 +366,15 @@ fn turn_inner(sim: &mut Sim, actor: i64) -> Result<Vec<Event>> {
         }
     }
 
+    let mut recovery_events = Vec::new();
+    if sim
+        .combat
+        .actor(actor)
+        .is_some_and(|actor| actor.target.is_none() && actor.recovering())
+    {
+        recovery_events = super::monster_turn::regenerate(sim, actor, sim.tick);
+    }
+
     let hold = sim.combat.raid.casts.contains_key(&actor)
         || stunned
         || sim
@@ -385,7 +395,9 @@ fn turn_inner(sim: &mut Sim, actor: i64) -> Result<Vec<Event>> {
             movement.set_speed_percent(speed);
         }
     }
-    Ok(cast_events)
+    let mut events = cast_events;
+    events.extend(recovery_events);
+    Ok(events)
 }
 
 fn cast_timing(skill: &str, nova_radius: f64) -> (u64, u64, f64) {
@@ -498,7 +510,8 @@ fn resolve_cast(
                 && let Some(effect) = sim.catalogs.combat.effect(effect_id).cloned()
             {
                 let mut apply =
-                    EffectApply::from_definition(&effect, actor, hero_id, 6, stacks, duration, 0);
+                    EffectApply::from_definition(&effect, actor, hero_id, 6, stacks)
+                        .with_duration_ticks(duration);
                 apply.max_stacks = cap;
                 status_events = super::effect_apply_requested::handle(sim, apply)?;
             }

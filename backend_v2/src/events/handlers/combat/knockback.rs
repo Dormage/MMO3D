@@ -4,8 +4,6 @@ use anyhow::Result;
 
 use crate::events::event::Phase;
 use crate::events::{CombatEvent, Event};
-use crate::game::combat::core::effects;
-use crate::game::combat::state::effect::EffectRemoval;
 use crate::game::models::nav::Point;
 use crate::sim::state::Sim;
 
@@ -13,11 +11,6 @@ pub(super) fn handle(sim: &mut Sim, actor: i64, origin: Point) -> Result<Vec<Eve
     let Some(target) = sim.combat.actor(actor) else {
         return Ok(Vec::new());
     };
-    if target.count("displacement_immune") > 0
-        || (target.is_monster() && target.species() == Some("black_dragon"))
-    {
-        return Ok(Vec::new());
-    }
     let is_monster = target.is_monster();
     let region = target.region.clone();
     let species = target.species().map(str::to_string);
@@ -45,31 +38,6 @@ pub(super) fn handle(sim: &mut Sim, actor: i64, origin: Point) -> Result<Vec<Eve
     };
 
     let mut events = Vec::new();
-    if moved {
-        let instances: Vec<_> = sim
-            .combat
-            .actor(actor)
-            .map(|target| {
-                target
-                    .effects
-                    .entries()
-                    .iter()
-                    .filter(|effect| effect.effect_id == "nature_root")
-                    .map(|effect| effect.id)
-                    .collect()
-            })
-            .unwrap_or_default();
-        let catalog = sim.catalogs.combat.clone();
-        for instance in instances {
-            events.extend(effects::remove(
-                &mut sim.combat,
-                &catalog,
-                actor,
-                instance,
-                EffectRemoval::Purged,
-            ));
-        }
-    }
 
     if is_monster
         && sim

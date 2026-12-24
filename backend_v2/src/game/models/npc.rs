@@ -116,7 +116,26 @@ impl NpcLayout {
         map: &NavigationMap,
         directory: &Path,
         data_dir: &Path,
-        server_dir: &Path,
+        content_dir: &Path,
+    ) -> anyhow::Result<Self> {
+        Self::load(map, directory, data_dir, content_dir, false)
+    }
+
+    pub(crate) fn with_defaults(
+        map: &NavigationMap,
+        directory: &Path,
+        data_dir: &Path,
+        content_dir: &Path,
+    ) -> anyhow::Result<Self> {
+        Self::load(map, directory, data_dir, content_dir, true)
+    }
+
+    fn load(
+        map: &NavigationMap,
+        directory: &Path,
+        data_dir: &Path,
+        content_dir: &Path,
+        use_defaults: bool,
     ) -> anyhow::Result<Self> {
         let file = directory.join(format!("{}-npcs.json", map.region()));
         let mut map_connected = vec![false; map.size()];
@@ -176,8 +195,8 @@ impl NpcLayout {
                 }
             }
         }
-        let posts_text = std::fs::read_to_string(server_dir.join("npc_posts.json"))
-            .with_context(|| format!("reading {}", server_dir.join("npc_posts.json").display()))?;
+        let posts_text = std::fs::read_to_string(content_dir.join("npc_posts.json"))
+            .with_context(|| format!("reading {}", content_dir.join("npc_posts.json").display()))?;
         let posts: Map<String, Value> =
             serde_json::from_str(&posts_text).context("parsing npc_posts.json")?;
         if let Some(rows) = posts.get(map.region()) {
@@ -190,10 +209,14 @@ impl NpcLayout {
                 }
             }
         }
-        let mut rows: Vec<Row> = order
-            .into_iter()
-            .map(|id| defaults.get(&id).expect("inserted default").clone())
-            .collect();
+        let mut rows: Vec<Row> = if use_defaults {
+            order
+                .into_iter()
+                .map(|id| defaults.get(&id).expect("inserted default").clone())
+                .collect()
+        } else {
+            Vec::new()
+        };
         let mut previous = None;
         if file.exists() {
             let text = std::fs::read_to_string(&file)
@@ -243,6 +266,16 @@ impl NpcLayout {
 
     pub fn rows(&self) -> &[Row] {
         &self.version.sites
+    }
+
+    /// NPC identities known to the region, including catalog entries that
+    /// are not currently placed. Quest validation uses this set.
+    pub fn known_ids(&self) -> Vec<i32> {
+        let mut ids: std::collections::BTreeSet<i32> = self.defaults.keys().copied().collect();
+        for row in &self.version.sites {
+            ids.insert(row.id);
+        }
+        ids.into_iter().collect()
     }
 
     pub fn label(&self, id: i32) -> String {
@@ -441,15 +474,15 @@ mod tests {
 
     fn paths() -> (NavigationMap, std::path::PathBuf, std::path::PathBuf) {
         let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("..");
-        let map = NavigationMap::load(&root.join("server/maps/town.nav")).unwrap();
-        (map, root.join("data"), root.join("server"))
+        let map = NavigationMap::load(&root.join("backend_v2/maps/town.nav")).unwrap();
+        (map, root.join("data"), root.join("backend_v2/data"))
     }
 
     #[test]
     fn defaults_include_services_and_posts_without_the_gate() {
-        let (map, data, server) = paths();
+        let (map, data, content) = paths();
         let directory = tempfile::tempdir().unwrap();
-        let layout = NpcLayout::new(&map, directory.path(), &data, &server).unwrap();
+        let layout = NpcLayout::with_defaults(&map, directory.path(), &data, &content).unwrap();
         assert_eq!(layout.label(101), "Town Trader");
         assert!(layout.service(101).is_some());
         assert!(layout.service(108).is_none());
@@ -469,13 +502,13 @@ mod tests {
     #[test]
     fn ruins2_trader_is_the_black_market_vendor() {
         let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("..");
-        let map = NavigationMap::load(&root.join("server/maps/ruins2.nav")).unwrap();
+        let map = NavigationMap::load(&root.join("backend_v2/maps/ruins2.nav")).unwrap();
         let directory = tempfile::tempdir().unwrap();
-        let layout = NpcLayout::new(
+        let layout = NpcLayout::with_defaults(
             &map,
             directory.path(),
             &root.join("data"),
-            &root.join("server"),
+            &root.join("backend_v2/data"),
         )
         .unwrap();
         assert_eq!(layout.label(101), "Marra Ninekeys · Black Market");
@@ -484,9 +517,9 @@ mod tests {
 
     #[test]
     fn save_checks_revision_and_restores_the_previous_file_on_next_run() {
-        let (map, data, server) = paths();
+        let (map, data, content) = paths();
         let directory = tempfile::tempdir().unwrap();
-        let mut layout = NpcLayout::new(&map, directory.path(), &data, &server).unwrap();
+        let mut layout = NpcLayout::with_defaults(&map, directory.path(), &data, &content).unwrap();
         let editor = layout.editor();
         let mut draft = Draft {
             revision: Some(editor.revision.clone()),
@@ -501,7 +534,40 @@ mod tests {
                 .to_string()
                 .contains("Reload")
         );
-        let loaded = NpcLayout::new(&map, directory.path(), &data, &server).unwrap();
+        let loaded = NpcLayout::with_defaults(&map, directory.path(), &data, &content).unwrap();
         assert_eq!(loaded.rows(), layout.rows());
+    }
+
+    #[test]
+    fn editor_only_layout_keeps_known_ids_without_placing_them() {
+        let (map, data, content) = paths();
+        let directory = tempfile::tempdir().unwrap();
+        let layout = NpcLayout::new(&map, directory.path(), &data, &content).unwrap();
+        assert!(layout.rows().is_empty());
+        assert!(layout.service(101).is_none());
+        assert!(layout.actor(1000).is_none());
+        assert!(layout.known_ids().contains(&101));
+        assert!(layout.known_ids().contains(&1000));
+    }
+
+    #[test]
+    fn saved_npc_file_supplies_the_only_active_rows() {
+        let (map, data, content) = paths();
+        let directory = tempfile::tempdir().unwrap();
+        let mut layout = NpcLayout::with_defaults(&map, directory.path(), &data, &content).unwrap();
+        let first = layout.rows().first().cloned().unwrap();
+        layout
+            .save(
+                &map,
+                Draft {
+                    revision: Some(layout.editor().revision),
+                    sites: Some(vec![first]),
+                },
+            )
+            .unwrap();
+        let loaded = NpcLayout::new(&map, directory.path(), &data, &content).unwrap();
+        assert_eq!(loaded.rows().len(), 1);
+        assert!(loaded.service(101).is_some());
+        assert!(loaded.known_ids().contains(&1000));
     }
 }

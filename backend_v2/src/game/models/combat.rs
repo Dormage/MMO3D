@@ -440,7 +440,7 @@ impl Hero {
         value * (100 + 5 * self.unit.count("focus_attack_power")) / 100
     }
 
-    pub fn magic(&self) -> i32 {
+    pub fn skill_power(&self) -> i32 {
         self.stat("skill_power")
             * (100 + 5 * self.unit.count("focus_skill_power") - 5 * self.unit.disrupt_stacks())
                 .max(0)
@@ -586,7 +586,7 @@ pub struct Mob {
     pub power: i32,
     pub defense: i32,
     pub attack: i32,
-    pub magic: i32,
+    pub skill_power: i32,
     pub speed: i32,
     pub reduction: i32,
     pub windup_start: i64,
@@ -743,7 +743,7 @@ impl Mob {
         let attack = (10 + stats.get("attack_power").copied().unwrap_or(0))
             * (100 + stats.get("attack_power_percent").copied().unwrap_or(0))
             / 100;
-        let magic = 10 + stats.get("skill_power").copied().unwrap_or(0);
+        let skill_power = 10 + stats.get("skill_power").copied().unwrap_or(0);
         let speed = (100 + stats.get("combat_speed_percent").copied().unwrap_or(0)).max(10);
         let reach = timing.reach.unwrap_or_else(|| {
             monsters
@@ -752,7 +752,7 @@ impl Mob {
         });
         let delay = timing.windup_ms.unwrap_or(0) / 10;
         let interval = timing.interval_ms.unwrap_or(0) / 10;
-        let power = timing.base_power.unwrap_or(0) + magic;
+        let power = timing.base_power.unwrap_or(0) + skill_power;
         Ok(Self {
             id,
             unit,
@@ -766,7 +766,7 @@ impl Mob {
             power,
             defense,
             attack,
-            magic,
+            skill_power,
             speed,
             reduction: stats
                 .get("cooldown_reduction_percent")
@@ -1052,9 +1052,9 @@ mod tests {
     fn catalogs() -> (MonsterCatalog, ItemCatalog) {
         let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("..");
         (
-            MonsterCatalog::load(root.join("data"), root.join("server")).unwrap(),
+            MonsterCatalog::load(root.join("data"), root.join("backend_v2/data")).unwrap(),
             ItemCatalog::load(
-                root.join("server/inventory.json"),
+                root.join("backend_v2/data/inventory.json"),
                 root.join("data/crafting.json"),
                 root.join("data/equipment.json"),
             )

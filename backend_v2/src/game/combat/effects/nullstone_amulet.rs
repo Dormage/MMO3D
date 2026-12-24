@@ -1,46 +1,40 @@
 //! Nullstone removes one debuff after a weapon skill.
 
-use crate::content::combat::{StackScope, Trigger};
+use crate::content::combat::Trigger;
 use crate::events::Event;
 use crate::game::combat::core::context::EffectCtx;
 use crate::game::combat::effects::EffectBehavior;
-use crate::game::combat::state::effect::{EffectId, EffectInstance};
+use crate::game::combat::effects::nullstone_skill_purge::first_removable;
+use crate::game::combat::state::effect::EffectInstance;
 
 pub struct NullstoneAmulet;
 
 impl EffectBehavior for NullstoneAmulet {
+    fn trigger(&self) -> Option<Trigger> {
+        Some(Trigger::SkillCast)
+    }
+
     fn on_trigger(
         &self,
         ctx: &EffectCtx<'_>,
         effect: &EffectInstance,
         trigger: Trigger,
     ) -> Vec<Event> {
-        if trigger != Trigger::SkillCast || ctx.slot != 1 {
+        if trigger != Trigger::SkillCast {
             return Vec::new();
         }
-        let Some(hero) = ctx.source() else {
+        if ctx.definition("nullstone_skill_purge").is_none() {
             return Vec::new();
-        };
-        let first: Option<(u64, EffectId)> = hero
-            .effects
-            .entries()
-            .iter()
-            .filter(|active| {
-                !active.carrier
-                    && !active.has_tag("passive")
-                    && (active.scope == StackScope::PerSource
-                        || active.has_tag("soft_debuff")
-                        || active.effect_id == "lunge_recovery")
-            })
-            .map(|active| (active.order, active.id))
-            .min_by_key(|(order, _)| *order);
-        let Some((_, instance)) = first else {
-            return Vec::new();
-        };
-        vec![
-            ctx.remove_effect(effect.target, instance),
-            ctx.accessory(effect),
-        ]
+        }
+        let mut events =
+            vec![ctx.apply_effect_to(effect.target, "nullstone_skill_purge", effect.tier, 1)];
+        if ctx
+            .actor(effect.target)
+            .is_some_and(|target| first_removable(target, ctx.catalog).is_some())
+        {
+            events.push(ctx.accessory(effect));
+        }
+        events
     }
 }
 

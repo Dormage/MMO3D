@@ -18,7 +18,7 @@ pub(super) fn handle(
     if state.id != action_id {
         return Ok(Vec::new());
     }
-    if target.is_some_and(|target| actions::target_in_range(sim, actor, target, range)) {
+    if target.is_some_and(|target| actions::target_in_charge_range(sim, actor, target, range)) {
         return Ok(Vec::new());
     }
     if let Some(actor_ref) = sim.combat.actor_mut(actor) {

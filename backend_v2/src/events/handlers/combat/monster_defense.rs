@@ -167,7 +167,7 @@ fn source_can_break(check: BreakCheck<'_>) -> bool {
     let Some(target_actor) = world.actor(target) else {
         return false;
     };
-    if target_actor.hp <= 0 || target_actor.has_tag(catalog, "stealth") {
+    if target_actor.hp <= 0 {
         return false;
     }
     if let Some(owner_range) = owner_range {
@@ -234,15 +234,7 @@ fn apply_bone_prison(
 ) -> Option<Event> {
     let definition = catalog.effect("bone_prison")?;
     Some(Event::Combat(CombatEvent::EffectApplyRequested {
-        apply: EffectApply::from_definition(
-            definition,
-            monster,
-            target,
-            tier,
-            1,
-            time::duration_ticks(definition.duration_ms),
-            time::period_ticks(definition.period_ms),
-        ),
+        apply: EffectApply::from_definition(definition, monster, target, tier, 1),
     }))
 }
 
