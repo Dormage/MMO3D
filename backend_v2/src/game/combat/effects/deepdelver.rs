@@ -1,4 +1,20 @@
-//! Generic stat modifiers for this effect.
+//! Effect behavior and constants for this effect.
 
-pub static BEHAVIOR: crate::game::combat::effects::stat_effect::StatEffect =
-    crate::game::combat::effects::stat_effect::StatEffect;
+use crate::content::combat::{ConsumeTrigger, StackPolicy, StackScope, Trigger};
+use crate::events::Event;
+use crate::game::combat::core::context::EffectCtx;
+use crate::game::combat::core::stats::{ModifierSource, Stat, StatPhase, StatSheet};
+use crate::game::combat::effects::EffectBehavior;
+use crate::game::combat::state::effect::EffectInstance;
+
+const DEFAULTS: &[(&str, i32)] = &[
+    ("gathering_power", 2),
+];
+
+pub struct Deepdelver;
+
+impl EffectBehavior for Deepdelver {
+    fn default_values(&self) -> &'static [(&'static str, i32)] { DEFAULTS }
+}
+
+pub static BEHAVIOR: Deepdelver = Deepdelver;

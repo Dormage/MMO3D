@@ -1,6 +1,6 @@
 use anyhow::Result;
 
-use crate::content::combat::Trigger;
+use crate::content::combat::{ConsumeTrigger, Trigger};
 use crate::events::{CombatEvent, DuelOutcome, Event};
 use crate::game::combat::core::time;
 use crate::game::combat::core::{damage, effects};
@@ -75,6 +75,57 @@ pub(super) fn handle(
     let mut spec = spec;
     spec.hp_floor = gate.floor;
     spec.discard_at_floor = gate.discard;
+    let mut events = gate.events;
+    let has_attack = spec.tags.iter().any(|tag| tag == "attack");
+    let has_skill = spec.tags.iter().any(|tag| tag == "skill");
+    let mut counter_bonus: Option<i32> = None;
+    if has_attack || has_skill {
+        let (consumed, followups) = effects::consume_first_matching(
+            &mut sim.combat,
+            &catalog,
+            source,
+            |effect| {
+                effect.consume_trigger == ConsumeTrigger::OnAttackOrSkill
+                    && effect.has_tag("conditional_damage")
+            },
+        );
+        if let Some(effect) = consumed {
+            spec.outgoing_bonus_percent += effects::damage_bonus_percent(&effect);
+        }
+        events.extend(followups);
+    }
+    if has_skill {
+        let (consumed, followups) = effects::consume_first_matching(
+            &mut sim.combat,
+            &catalog,
+            source,
+            |effect| {
+                effect.consume_trigger == ConsumeTrigger::None
+                    && effect.has_tag("conditional_damage")
+                    && effects::damage_bonus_percent(effect) != 0
+            },
+        );
+        if let Some(effect) = consumed {
+            spec.outgoing_bonus_percent += effects::damage_bonus_percent(&effect);
+        }
+        events.extend(followups);
+    }
+    let dot_source = spec.dot_source;
+    if !dot_source {
+        let (timed_block, followups) = effects::consume_first_matching(
+            &mut sim.combat,
+            &catalog,
+            target,
+            |effect| effect.effect_id == "timed_block",
+        );
+        if let Some(effect) = timed_block {
+            spec.incoming_reduction_percent =
+                (-effects::damage_bonus_percent(&effect)).max(0);
+            let bonus = effect.value("counter_damage_bonus_percent");
+            counter_bonus = Some(if bonus <= 0 { 200 } else { bonus });
+        }
+        events.extend(followups);
+    }
     let mut result = damage::apply(
         &mut sim.combat,
         &catalog,
@@ -84,7 +135,6 @@ pub(super) fn handle(
         target,
         spec,
     );
-    let mut events = gate.events;
     events.extend(std::mem::take(&mut result.events));
     if result.floor_discarded {
         return Ok(events);
@@ -96,12 +146,21 @@ pub(super) fn handle(
     events.push(Event::Combat(CombatEvent::DamageApplied {
         source,
         target,
-        amount: result.amount,
+        amount: result.damage,
         absorbed: result.absorbed,
         hp_before: result.hp_before,
         hp_after: result.hp_after,
         origin: origin.clone(),
+        dot_source,
     }));
+    if !result.lethal
+        && let Some(bonus) = counter_bonus
+        && let Some(definition) = catalog.effect("counter_strike")
+    {
+        let apply = EffectApply::from_definition(definition, target, target, 1, 1)
+            .with_value("damage_bonus_percent", bonus);
+        events.push(Event::Combat(CombatEvent::EffectApplyRequested { apply }));
+    }
     if result.heal > 0 {
         let source_hp = sim.combat.actor(source).map_or(0, |actor| actor.hp);
         events.push(Event::Combat(CombatEvent::HealApplied {
@@ -165,8 +224,6 @@ pub(super) fn handle(
                         target,
                         monster.innate_tier,
                         monster.on_hit_stacks.max(1),
-                        time::duration_ticks(definition.duration_ms),
-                        time::period_ticks(definition.period_ms),
                     );
                     // Java `apply(h, m.onHit, ..., 7, -m.id, 0)` caps monster
                     // on-hit stacks at seven regardless of the effect catalog.

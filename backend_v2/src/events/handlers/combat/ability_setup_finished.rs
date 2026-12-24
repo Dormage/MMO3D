@@ -1,8 +1,7 @@
 use anyhow::Result;
 
-use crate::content::combat::Trigger;
 use crate::events::Event;
-use crate::game::combat::core::{actions, effects};
+use crate::game::combat::core::actions;
 use crate::game::combat::state::action::AbilityPhase;
 
 use super::action_common;
@@ -20,20 +19,14 @@ pub(super) fn handle(
     if state.id != action_id || state.ability_key != key {
         return Ok(Vec::new());
     }
-    let mut events = Vec::new();
-    if state.slot != 0 {
-        let target = state.target.unwrap_or(actor);
-        let hit = effects::TriggerHit::new(
-            Trigger::SkillCast,
-            actor,
-            target,
-            state.slot,
-            state.id,
-            &key,
-        );
-        let catalog = sim.catalogs.combat.clone();
-        events.extend(effects::trigger_effects(&sim.combat, &catalog, &hit));
-    }
+    let mut events = actions::consume_ability_triggers(
+        sim,
+        actor,
+        state.id,
+        state.slot,
+        state.target,
+        &key,
+    );
     if let Some(event) = action_common::ability_event(&state, AbilityPhase::Resolve) {
         events.push(event);
     }

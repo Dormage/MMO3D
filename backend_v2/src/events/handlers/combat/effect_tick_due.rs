@@ -72,19 +72,6 @@ pub(super) fn handle(sim: &mut Sim, target: i64, instance: u64) -> Result<Vec<Ev
         ));
         return Ok(events);
     }
-    let due = sim
-        .combat
-        .actor(target)
-        .filter(|actor| !actor.frozen)
-        .and_then(|actor| actor.effects.get(instance))
-        .is_some_and(|effect| {
-            effect.next_tick != 0
-                && effect.next_tick <= sim.tick
-                && (effect.expires_tick == 0 || effect.next_tick <= effect.expires_tick)
-        });
-    if !due {
-        return Ok(events);
-    }
     let catalog = sim.catalogs.combat.clone();
     events.extend(effects::tick(
         &mut sim.combat,
@@ -97,10 +84,16 @@ pub(super) fn handle(sim: &mut Sim, target: i64, instance: u64) -> Result<Vec<Ev
         .combat
         .actor(target)
         .and_then(|actor| actor.effects.get(instance))
-        .map(|effect| (effect.next_tick, effect.expires_tick));
-    if let Some((next_tick, expires_tick)) = next
+        .map(|effect| {
+            (
+                effect.next_tick,
+                effect.expires_tick,
+                effect.consume_trigger,
+            )
+        });
+    if let Some((next_tick, expires_tick, consume_trigger)) = next
         && next_tick > 0
-        && (expires_tick == 0 || next_tick <= expires_tick)
+        && (next_tick < expires_tick || consume_trigger == crate::content::combat::ConsumeTrigger::OnTick)
     {
         let monster = sim
             .combat

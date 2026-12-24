@@ -8,7 +8,6 @@ use crate::events::combat::CombatEvent;
 use crate::events::event::{Event, Phase};
 use crate::events::movement::MovementEvent;
 use crate::game::combat::core::geometry::in_range_of;
-use crate::game::combat::core::time::{duration_ticks, period_ticks};
 use crate::game::combat::state::action::{ActionId, ActionState, DamageOrigin, DamageSpec};
 use crate::game::combat::state::actor::Combatant;
 use crate::game::combat::state::effect::{EffectApply, EffectId, EffectInstance, EffectRemoval};
@@ -219,6 +218,22 @@ impl<'a> AbilityCtx<'a> {
         effect_apply_event(self.catalog, self.actor, target, effect_id, tier, stacks)
     }
 
+    pub fn apply_effect_values_to(
+        &self,
+        target: i64,
+        effect_id: &str,
+        tier: i32,
+        stacks: i32,
+        values: &[(&str, i32)],
+    ) -> Event {
+        let apply = match self.catalog.effect(effect_id) {
+            Some(definition) => EffectApply::from_definition(definition, self.actor, target, tier, stacks)
+                .with_values(values.iter().map(|(key, value)| ((*key).to_string(), *value))),
+            None => EffectApply::unresolved(effect_id, self.actor, target, tier, stacks),
+        };
+        Event::Combat(CombatEvent::EffectApplyRequested { apply })
+    }
+
     pub fn apply_effect_with_duration_to(
         &self,
         target: i64,
@@ -228,15 +243,8 @@ impl<'a> AbilityCtx<'a> {
         duration_ticks: u64,
     ) -> Event {
         let apply = match self.catalog.effect(effect_id) {
-            Some(definition) => EffectApply::from_definition(
-                definition,
-                self.actor,
-                target,
-                tier,
-                stacks,
-                duration_ticks,
-                period_ticks(definition.period_ms),
-            ),
+            Some(definition) => EffectApply::from_definition(definition, self.actor, target, tier, stacks)
+                .with_duration_ticks(duration_ticks),
             None => EffectApply::unresolved(effect_id, self.actor, target, tier, stacks),
         };
         Event::Combat(CombatEvent::EffectApplyRequested { apply })
@@ -446,15 +454,8 @@ impl<'a> EffectCtx<'a> {
         duration_ticks: u64,
     ) -> Event {
         let apply = match self.catalog.effect(effect_id) {
-            Some(definition) => EffectApply::from_definition(
-                definition,
-                self.source,
-                target,
-                tier,
-                stacks,
-                duration_ticks,
-                period_ticks(definition.period_ms),
-            ),
+            Some(definition) => EffectApply::from_definition(definition, self.source, target, tier, stacks)
+                .with_duration_ticks(duration_ticks),
             None => EffectApply::unresolved(effect_id, self.source, target, tier, stacks),
         };
         Event::Combat(CombatEvent::EffectApplyRequested { apply })
@@ -551,15 +552,8 @@ impl<'a> DamageCtx<'a> {
         duration_ticks: u64,
     ) -> Event {
         let apply = match self.catalog.effect(effect_id) {
-            Some(definition) => EffectApply::from_definition(
-                definition,
-                self.source,
-                target,
-                tier,
-                stacks,
-                duration_ticks,
-                period_ticks(definition.period_ms),
-            ),
+            Some(definition) => EffectApply::from_definition(definition, self.source, target, tier, stacks)
+                .with_duration_ticks(duration_ticks),
             None => EffectApply::unresolved(effect_id, self.source, target, tier, stacks),
         };
         Event::Combat(CombatEvent::EffectApplyRequested { apply })
@@ -591,15 +585,7 @@ fn effect_apply_event(
     stacks: i32,
 ) -> Event {
     let apply = match catalog.effect(effect_id) {
-        Some(definition) => EffectApply::from_definition(
-            definition,
-            source,
-            target,
-            tier,
-            stacks,
-            duration_ticks(definition.duration_ms),
-            period_ticks(definition.period_ms),
-        ),
+        Some(definition) => EffectApply::from_definition(definition, source, target, tier, stacks),
         None => EffectApply::unresolved(effect_id, source, target, tier, stacks),
     };
     Event::Combat(CombatEvent::EffectApplyRequested { apply })

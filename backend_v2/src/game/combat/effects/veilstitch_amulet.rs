@@ -9,6 +9,10 @@ use crate::game::combat::state::effect::EffectInstance;
 pub struct VeilstitchAmulet;
 
 impl EffectBehavior for VeilstitchAmulet {
+    fn trigger(&self) -> Option<Trigger> {
+        Some(Trigger::SkillCast)
+    }
+
     fn on_trigger(
         &self,
         ctx: &EffectCtx<'_>,

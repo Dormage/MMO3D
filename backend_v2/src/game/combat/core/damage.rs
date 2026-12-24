@@ -1,17 +1,17 @@
-//! One damage request from first modifier to hit-point loss.
+//! One damage request from the first formula to hit-point loss.
 //!
-//! An ability or effect plugin creates a `DamageSpec`. The damage handler calls
-//! this function. The function runs the plugins, mutates the two actors, and
-//! returns the events the handler should queue.
+//! An ability or effect plugin creates a `DamageSpec`. The damage handler
+//! consumes conditional effects, then calls this function. The order matches
+//! Java `DamagePipeline.resolve` and `ApplyDamageToEntityEvent`.
 
-use crate::content::combat::{CombatCatalog, Trigger};
+use crate::content::combat::{CombatCatalog, ConsumeTrigger};
 use crate::events::CombatEvent;
 use crate::events::event::Event;
-use crate::game::combat::core::context::DamageCtx;
+use crate::game::combat::core::context::EffectCtx;
 use crate::game::combat::core::effects;
 use crate::game::combat::effects as behaviors;
 use crate::game::combat::state::action::{DamageSpec, Mitigation};
-use crate::game::combat::state::effect::EffectRemoval;
+use crate::game::combat::state::effect::{EffectApply, EffectRemoval};
 use crate::game::combat::state::world::CombatWorld;
 
 /// The result of one request. `amount` is hit points lost, while `damage` is
@@ -55,7 +55,7 @@ pub fn apply(
     now: u64,
     source: i64,
     target: i64,
-    mut spec: DamageSpec,
+    spec: DamageSpec,
 ) -> DamageResult {
     let Some(source_actor) = world.actor(source).cloned() else {
         return DamageResult::empty(0);
@@ -67,29 +67,13 @@ pub fn apply(
         return DamageResult::empty(target_actor.hp);
     }
 
-    let direct = spec.mitigation == Mitigation::Direct;
+    let ignores_all = spec.mitigation != Mitigation::Normal;
     let raid_direct = spec.is_direct();
-    let piercing = spec.mitigation == Mitigation::Piercing;
     let mut events = Vec::new();
 
-    // Source-side outgoing modifiers. Plugins decide which requests they
-    // touch through the spec tags, so attack bonuses work on direct hits too.
-    let source_effects = source_actor.effects.entries().to_vec();
-    for effect in &source_effects {
-        let Some(behavior) = behaviors::get(&effect.effect_id) else {
-            continue;
-        };
-        let ctx = DamageCtx {
-            world,
-            catalog,
-            source,
-            target,
-            loss: 0,
-            incoming: false,
-        };
-        events.extend(behavior.modify_damage(&ctx, effect, &mut spec));
-    }
-
+    // Rust abilities already turn scaling into base power with
+    // `DamageCalculator.calculateActionPower`. Keep the old generic form for
+    // direct test requests that still supply multipliers.
     let attack = source_actor.attack_power() as f64;
     let magic = source_actor.magic() as f64;
     let mut power = spec.base as f64
@@ -101,63 +85,46 @@ pub fn apply(
     }
     power *= spec.multiplier_percent as f64 / 100.0;
     let raw = power.round().max(1.0) as i32;
-    spec.raw = raw;
-    let mut amount = raw;
-    if spec.hit == 1 && spec.bonus_percent != 0 {
-        amount = amount * (100 + spec.bonus_percent) / 100;
-    }
-    spec.amount = amount;
 
-    let hp_before = target_actor.hp;
-    let mut absorbed = 0;
-    let mut depleted = Vec::new();
+    let after_outgoing = raw * (100 + spec.outgoing_bonus_percent).max(0) / 100;
+    let after_incoming =
+        after_outgoing * (100 - spec.incoming_reduction_percent).max(0) / 100;
 
-    if !direct {
-        // Target-side incoming cuts run before shields. `timed_block` lives
-        // here and mutates the current amount directly.
-        let target_effects = target_actor.effects.entries().to_vec();
-        for effect in &target_effects {
-            let Some(behavior) = behaviors::get(&effect.effect_id) else {
-                continue;
-            };
-            let ctx = DamageCtx {
-                world,
-                catalog,
-                source,
+    let shield_total = if ignores_all {
+        0
+    } else {
+        target_actor.effects.total_shield().max(0)
+    };
+    let absorbed = shield_total.min(after_incoming.max(0));
+    let after_shield = after_incoming.max(0) - absorbed;
+
+    let final_before_caps = if after_shield == 0 {
+        0
+    } else if ignores_all {
+        after_shield
+    } else {
+        let defense = target_actor.defense().max(0);
+        (after_shield * 100 / (100 + defense)).max(1)
+    };
+    let mut amount = final_before_caps;
+
+    if absorbed > 0
+        && let Some(actor) = world.actor_mut(target)
+    {
+        let (remaining, removed) = actor.effects.absorb_shield_damage(absorbed);
+        amount += remaining;
+        for effect in removed {
+            if let Some(behavior) = behaviors::get(&effect.effect_id) {
+                let ctx = EffectCtx::new(world, catalog, effect.source, target, effect.id);
+                events.extend(behavior.on_expire(&ctx, &effect));
+            }
+            events.push(Event::Combat(CombatEvent::EffectRemoved {
                 target,
-                loss: 0,
-                incoming: true,
-            };
-            events.extend(behavior.modify_damage(&ctx, effect, &mut spec));
+                instance: effect.id,
+                reason: EffectRemoval::Depleted,
+            }));
         }
-        amount = spec.amount.max(0);
-
-        if !piercing {
-            if target_actor.is_hero()
-                && let Some(actor) = world.actor_mut(target)
-            {
-                let remaining = actor.effects.absorb_shield_damage(amount);
-                absorbed = amount - remaining;
-                amount = remaining;
-                for effect in actor.effects.entries() {
-                    if effect.is_shield() && effect.stacks <= 0 {
-                        depleted.push(effect.id);
-                    }
-                }
-            }
-            if amount > 0 {
-                let defense = target_actor.defense().max(0);
-                amount = (amount * 100 / (100 + defense)).max(1);
-            }
-        }
-    }
-
-    for instance in depleted {
-        events.push(Event::Combat(CombatEvent::EffectRemoved {
-            target,
-            instance,
-            reason: EffectRemoval::Depleted,
-        }));
+        effects::rebuild_stats(world, catalog, target);
     }
 
     amount = crate::game::combat::raid::adjust_damage(
@@ -169,8 +136,8 @@ pub fn apply(
         amount,
         raid_direct,
     );
-    spec.amount = amount;
 
+    let hp_before = target_actor.hp;
     let mut floor_triggered = false;
     let mut floor_discarded = false;
     if let Some(floor) = spec.hp_floor {
@@ -183,19 +150,9 @@ pub fn apply(
             } else {
                 amount = hp_before - floor;
             }
-            spec.amount = amount;
         }
     }
-
-    // Hit-taken triggers see the loss before hit points are removed. The old
-    // code runs `revenge_on_damage` at this point in the order. Direct hero
-    // strikes set the leech flag and skip this trigger. A discarded floor hit
-    // returns before the old code reaches these triggers.
-    if amount > 0 && !spec.lifesteal && !spec.tags.iter().any(|tag| tag == "no_revenge") {
-        let hit = effects::TriggerHit::new(Trigger::HitTaken, target, source, 0, 0, "")
-            .with_damage(amount, 0, 0, 0, false);
-        events.extend(effects::trigger_effects(world, catalog, &hit));
-    }
+    let final_damage = amount;
 
     let dealt = amount.min(hp_before);
     let hp_after = hp_before - dealt;
@@ -204,13 +161,53 @@ pub fn apply(
     }
     let lethal = hp_after <= 0;
 
+    // Java consumes target hit-taken effects even when the hit dealt no damage.
+    events.extend(effects::consume(
+        world,
+        catalog,
+        target,
+        ConsumeTrigger::OnHitTaken,
+    ));
+
+    let lifesteal_percent = if spec
+        .tags
+        .iter()
+        .any(|tag| tag == "attack" || tag == "skill")
+    {
+        world
+            .actor(source)
+            .and_then(|actor| actor.effects.find_by_key("lifesteal"))
+            .map(|effect| effect.value("lifesteal_percent_per_stack") * effect.stacks)
+            .unwrap_or(0)
+            .max(0)
+    } else {
+        0
+    };
     let mut heal = 0;
-    if spec.lifesteal && dealt > 0 {
-        let amount = dealt * source_actor.lifesteal() / 100;
-        if amount > 0
+    if final_damage > 0 && lifesteal_percent > 0 && source != target {
+        let healing = final_damage * lifesteal_percent / 100;
+        if healing > 0
             && let Some(actor) = world.actor_mut(source)
         {
-            heal = actor.heal(amount);
+            heal = actor.heal(healing);
+        }
+    }
+
+    if final_damage > 0 && !lethal {
+        let revenge = world
+            .actor(target)
+            .and_then(|actor| actor.effects.find_by_key("revenge_stack"))
+            .cloned();
+        if let Some(effect) = revenge {
+            let stacks_per_hit = effect.value("stacks_per_hit");
+            if stacks_per_hit > 0
+                && let Some(definition) = catalog.effect("revenge_stack")
+            {
+                let apply =
+                    EffectApply::from_definition(definition, target, target, effect.tier, stacks_per_hit)
+                        .with_value("stacks_per_hit", stacks_per_hit);
+                events.push(Event::Combat(CombatEvent::EffectApplyRequested { apply }));
+            }
         }
     }
 
@@ -221,7 +218,7 @@ pub fn apply(
         hp_after,
         lethal,
         raw,
-        damage: amount,
+        damage: final_damage,
         heal,
         floor_triggered,
         floor_discarded,

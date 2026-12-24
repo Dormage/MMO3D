@@ -29,6 +29,8 @@ pub enum MonsterMemory {
         end_tick: u64,
     },
     Enraged,
+    /// The monster has no target and is healing back to full health.
+    Recovering,
     /// The monster lost its target and is walking back to its home point.
     Returning,
     /// Population `retaliation`: a slot was hit while idle. The lair uses
@@ -53,7 +55,11 @@ impl MonsterMemory {
             | Self::Prison { end_tick, .. }
             | Self::CollectorDebt { end_tick, .. } => *end_tick != 0 && *end_tick <= now,
             Self::Timer { due_tick, .. } => *due_tick <= now,
-            Self::Enraged | Self::Returning | Self::Retaliating | Self::Nova { .. } => false,
+            Self::Enraged
+            | Self::Recovering
+            | Self::Returning
+            | Self::Retaliating
+            | Self::Nova { .. } => false,
         }
     }
 }

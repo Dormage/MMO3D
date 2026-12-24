@@ -20,14 +20,24 @@ pub fn before_resolve(_ctx: &AbilityCtx<'_>, _tier: i32) -> Result<Vec<Event>, S
     Ok(Vec::new())
 }
 
+const SHIELD_BASE_BY_TIER: [i32; 6] = [25, 30, 35, 40, 45, 50];
+const SHIELD_DEFENSE_MULTIPLIER_TENTHS_BY_TIER: [i32; 6] = [15, 18, 21, 24, 27, 30];
+
 pub fn resolve(ctx: &AbilityCtx<'_>, tier: i32) -> Vec<Event> {
-    let defense = ctx.actor().map_or(0, |actor| actor.defense());
+    let index = (tier - 1).clamp(0, 5) as usize;
     vec![
-        ctx.apply_effect_to(
+        ctx.apply_effect_values_to(
             ctx.actor,
             "guardian_shield",
             tier,
-            20 + 5 * tier + defense * (12 + 3 * tier) / 10,
+            1,
+            &[
+                ("shield_base", SHIELD_BASE_BY_TIER[index]),
+                (
+                    "shield_defense_multiplier_tenths",
+                    SHIELD_DEFENSE_MULTIPLIER_TENTHS_BY_TIER[index],
+                ),
+            ],
         ),
         ctx.apply_effect_self("interrupt_guard", tier),
     ]

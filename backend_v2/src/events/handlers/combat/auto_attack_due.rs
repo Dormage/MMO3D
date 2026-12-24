@@ -1,7 +1,7 @@
 use anyhow::Result;
 
 use crate::events::event::Event as RootEvent;
-use crate::game::combat::core::{actions, time};
+use crate::game::combat::core::{actions, effects, time};
 use crate::game::models::movement::MovementOwner;
 use crate::sim::state::Sim;
 
@@ -97,10 +97,13 @@ pub(super) fn handle(
             Some(target),
         ) {
             Ok(started) => {
+                let mut events =
+                    effects::consume_action_start(&mut sim.combat, &catalog, actor);
                 // Java `use` stops once its preflight gates pass, clearing a
                 // stale MANUAL owner even when the hero was already idle.
                 sim.world.stop(actor, now as i64);
-                return Ok(started);
+                events.extend(started);
+                return Ok(events);
             }
             Err(message) => {
                 if !message.is_empty() {

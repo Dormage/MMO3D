@@ -1,7 +1,7 @@
 use anyhow::Result;
 
 use crate::events::{Event, MovementEvent};
-use crate::game::combat::core::{actions, geometry, time};
+use crate::game::combat::core::{actions, effects, geometry, time};
 use crate::game::combat::state::action::ActionSource;
 use crate::game::models::movement::MovementOwner;
 use crate::ids::ConnId;
@@ -231,6 +231,12 @@ pub(super) fn handle(
     match started {
         Ok(started) => {
             set_rejected(sim, conn, false);
+            let catalog = sim.catalogs.combat.clone();
+            events.extend(effects::consume_action_start(
+                &mut sim.combat,
+                &catalog,
+                actor.id,
+            ));
             for event in started {
                 if matches!(event, Event::Scheduled { .. }) {
                     events.push(event);

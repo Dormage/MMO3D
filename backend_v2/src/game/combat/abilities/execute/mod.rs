@@ -12,6 +12,9 @@ use crate::game::combat::abilities::attack::{self, AttackBehavior};
 use crate::game::combat::core::context::AbilityCtx;
 use crate::game::combat::state::action::HitReport;
 
+/// Execute reads the window before the skill consumes its weapon-skill effects.
+pub const PRESERVED_TRIGGER_EFFECTS: &[&str] = &["execution_window"];
+
 struct Hooks;
 
 impl AttackBehavior for Hooks {
@@ -19,7 +22,7 @@ impl AttackBehavior for Hooks {
         let mut events = Vec::new();
         if let Some(window) = ctx
             .actor()
-            .and_then(|actor| actor.effects.find_by_key("execution_window"))
+            .and_then(|actor| actor.effects.find_by_source_and_key(ctx.actor, "execution_window"))
         {
             *power += 5.0 * f64::from(tier);
             events.push(ctx.remove_effect(ctx.actor, window.id));

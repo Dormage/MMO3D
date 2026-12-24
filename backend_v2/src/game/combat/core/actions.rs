@@ -409,6 +409,70 @@ pub fn schedule_monster_spawn(sim: &mut Sim, actor: i64) -> Vec<Event> {
     events
 }
 
+/// Run the skill-cast and weapon-trigger effects around one action resolve.
+pub fn consume_ability_triggers(
+    sim: &mut Sim,
+    actor: i64,
+    action_id: u64,
+    slot: u8,
+    target: Option<i64>,
+    key: &str,
+) -> Vec<Event> {
+    let catalog = sim.catalogs.combat.clone();
+    let mut events = Vec::new();
+    if slot != 0 {
+        let monster = sim
+            .combat
+            .actor(actor)
+            .is_some_and(|actor| actor.is_monster());
+        if !monster {
+            let skill_target = target.or_else(|| {
+                catalog
+                    .ability(key)
+                    .is_some_and(|definition| definition.targeting == "self")
+                    .then_some(actor)
+            });
+            if let Some(target) = skill_target {
+                events.extend(effects::consume(
+                    &mut sim.combat,
+                    &catalog,
+                    target,
+                    ConsumeTrigger::OnSkillCast,
+                ));
+            }
+        }
+    }
+    events.extend(effects::consume_action_start(
+        &mut sim.combat,
+        &catalog,
+        actor,
+    ));
+    let hit = effects::TriggerHit::new(
+        Trigger::SkillCast,
+        actor,
+        target.unwrap_or(actor),
+        slot,
+        action_id,
+        key,
+    );
+    if slot == 1 {
+        events.extend(effects::trigger_effects(&sim.combat, &catalog, &hit));
+    }
+    let trigger = if slot == 0 {
+        ConsumeTrigger::OnAttack
+    } else {
+        ConsumeTrigger::OnWeaponSkill
+    };
+    events.extend(effects::consume_except(
+        &mut sim.combat,
+        &catalog,
+        actor,
+        trigger,
+        abilities::preserved_trigger_effects(key),
+    ));
+    events
+}
+
 pub fn handle_phase(sim: &mut Sim, action: AbilityAction, key: &str) -> Result<Vec<Event>> {
     let Some(phase) = action.phase.clone() else {
         return Ok(Vec::new());
@@ -536,22 +600,15 @@ pub fn handle_phase(sim: &mut Sim, action: AbilityAction, key: &str) -> Result<V
                 }));
                 return Ok(events);
             }
-            let target = state.target.unwrap_or(action.actor);
-            let hit = effects::TriggerHit::new(
-                Trigger::SkillCast,
-                action.actor,
-                target,
-                action.slot,
-                state.id,
-                key,
-            );
-            let passives = if action.slot == 0 {
-                Vec::new()
-            } else {
-                effects::trigger_effects(&sim.combat, &catalog, &hit)
-            };
             let mut events = setup;
-            events.extend(passives);
+            events.extend(consume_ability_triggers(
+                sim,
+                action.actor,
+                state.id,
+                action.slot,
+                state.target,
+                key,
+            ));
             let mut next = action.clone();
             next.phase = Some(AbilityPhase::Resolve);
             if let Some(event) = AbilityEvent::for_key(key, next) {
@@ -576,18 +633,6 @@ pub fn handle_phase(sim: &mut Sim, action: AbilityAction, key: &str) -> Result<V
         }
         AbilityPhase::AfterUse => {
             let mut events = plugin.after_use(&ctx);
-            let monster = sim
-                .combat
-                .actor(action.actor)
-                .is_some_and(|actor| actor.is_monster());
-            if action.slot != 0 && !monster {
-                events.extend(effects::consume(
-                    &mut sim.combat,
-                    &catalog,
-                    action.actor,
-                    ConsumeTrigger::OnSkillCast,
-                ));
-            }
             Ok(events)
         }
     }

@@ -140,6 +140,7 @@ event_enum! {
             hp_before: i32,
             hp_after: i32,
             origin: DamageOrigin,
+            dot_source: bool,
         },
         HealRequested = "heal_requested" {
             source: i64,
@@ -167,6 +168,10 @@ event_enum! {
             target: i64,
             instance: EffectId,
             reason: EffectRemoval,
+        },
+        ShatterShieldsRequested = "shatter_shields_requested" {
+            target: i64,
+            percent: i32,
         },
         EffectTickDue = "effect_tick_due" {
             target: i64,

@@ -4,13 +4,11 @@
 //! data. Runtime combat reads only this catalog and the item catalog; it never
 //! reads the MMO repository or the old untyped ability book.
 
-use std::collections::BTreeMap;
 use std::fs;
 use std::path::Path;
 
 use indexmap::IndexMap;
 use serde::Deserialize;
-use serde_json::Value;
 
 use crate::content::ContentError;
 
@@ -78,7 +76,6 @@ pub enum StackPolicy {
     RefreshDuration,
     AddStack,
     IgnoreIfPresent,
-    FromDefinition,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
@@ -109,14 +106,6 @@ pub enum Trigger {
     Equip,
 }
 
-fn default_period() -> i32 {
-    100
-}
-
-fn default_stacks() -> i32 {
-    1
-}
-
 #[derive(Debug, Clone, Deserialize)]
 pub struct EffectDef {
     pub id: String,
@@ -125,22 +114,6 @@ pub struct EffectDef {
     pub description: String,
     #[serde(default)]
     pub target: String,
-    #[serde(default)]
-    pub duration_ms: i32,
-    #[serde(default)]
-    pub tick_interval_ms: i32,
-    #[serde(default = "default_period")]
-    pub period_ms: i32,
-    #[serde(default)]
-    pub refresh_duration: bool,
-    #[serde(default = "default_stacks")]
-    pub max_stacks: i32,
-    #[serde(default)]
-    pub stack_scope: Option<StackScope>,
-    #[serde(default)]
-    pub stack_policy: Option<StackPolicy>,
-    #[serde(default)]
-    pub consume_trigger: Option<ConsumeTrigger>,
     #[serde(default)]
     pub tags: Vec<String>,
     #[serde(default)]
@@ -151,29 +124,11 @@ pub struct EffectDef {
     pub hidden: bool,
     #[serde(default)]
     pub carrier: bool,
-    #[serde(default)]
-    pub trigger: Option<Trigger>,
-    #[serde(default)]
-    pub damage: Option<Value>,
-    #[serde(default)]
-    pub healing: Option<Value>,
-    /// Structured stat modifiers per stack. Keys are `stat:phase`, for
-    /// example `defense:flat` or `attack_power:final_percent`.
-    #[serde(default)]
-    pub values: BTreeMap<String, i32>,
 }
 
 impl EffectDef {
-    pub fn scope(&self) -> StackScope {
-        self.stack_scope.unwrap_or(StackScope::PerTarget)
-    }
-
-    pub fn policy(&self) -> StackPolicy {
-        self.stack_policy.unwrap_or(StackPolicy::AddStack)
-    }
-
-    pub fn consume_trigger(&self) -> ConsumeTrigger {
-        self.consume_trigger.unwrap_or(ConsumeTrigger::None)
+    pub fn has_tag(&self, tag: &str) -> bool {
+        self.tags.iter().any(|value| value == tag)
     }
 
     pub fn is_immune_to(&self, immune_tags: &[String]) -> bool {
@@ -401,12 +356,12 @@ mod tests {
 
         let effect = catalog.effect("guard_cut").unwrap();
         assert_eq!(effect.name, "Guard Cut");
-        assert_eq!(effect.duration_ms, 5000);
-        assert_eq!(effect.max_stacks, 10);
-        assert_eq!(effect.scope(), StackScope::PerSource);
-        assert_eq!(effect.policy(), StackPolicy::AddStack);
-        assert_eq!(effect.period_ms, 100);
-        assert!(effect.refresh_duration);
+        let behavior = crate::game::combat::effects::get("guard_cut").unwrap();
+        assert_eq!(behavior.duration_ms(), 5_000);
+        assert_eq!(behavior.max_stacks(), 10);
+        assert_eq!(behavior.stack_scope(), StackScope::PerSource);
+        assert_eq!(behavior.stack_policy(), StackPolicy::AddStack);
+        assert_eq!(behavior.tick_interval_ms(), 0);
     }
 
     #[test]
@@ -418,8 +373,9 @@ mod tests {
             let effect = catalog.effect(&id).unwrap();
             assert!(effect.carrier);
             assert!(effect.hidden);
-            assert_eq!(effect.trigger, Some(Trigger::SkillCast));
-            assert_eq!(effect.max_stacks, 1);
+            let behavior = crate::game::combat::effects::get(&id).unwrap();
+            assert_eq!(behavior.trigger(), Some(Trigger::SkillCast));
+            assert_eq!(behavior.max_stacks(), 0);
         }
         assert!(catalog.effect("mossbound_ring").unwrap().carrier);
         assert!(catalog.effect("starling_ring").unwrap().carrier);

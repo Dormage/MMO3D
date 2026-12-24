@@ -31,6 +31,7 @@ impl AttackBehavior for Hooks {
             return Vec::new();
         };
         let stacks = poison.stacks;
+        let damage_per_tick = poison.value("damage_amount_per_tick").max(1);
         let id = poison.id;
         let target_is_hero = target.is_hero();
         let source_is_hero = ctx.actor().is_some_and(|actor| actor.is_hero());
@@ -42,8 +43,9 @@ impl AttackBehavior for Hooks {
         let skip_revenge = target_is_hero && !source_is_hero;
         let mut events = vec![ctx.remove_effect(target.id, id)];
         for index in 0..stacks {
-            let mut spec = DamageSpec::fixed(stacks - index);
+            let mut spec = DamageSpec::fixed(damage_per_tick * (stacks - index));
             spec.mitigation = mitigation;
+            spec.dot_source = true;
             spec.lifesteal = false;
             spec.hit = index + 1;
             spec.total_hits = stacks;

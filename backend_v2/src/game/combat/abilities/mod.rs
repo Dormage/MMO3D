@@ -134,6 +134,15 @@ pub fn keys() -> impl Iterator<Item = &'static str> {
     registry::keys()
 }
 
+/// Effect ids an ability reads before the weapon-skill trigger consumes them.
+pub fn preserved_trigger_effects(key: &str) -> &'static [&'static str] {
+    if key.starts_with("execute_t") {
+        execute::PRESERVED_TRIGGER_EFFECTS
+    } else {
+        &[]
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

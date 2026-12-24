@@ -8,6 +8,10 @@ use crate::game::combat::state::effect::EffectInstance;
 pub struct SunwardAmulet;
 
 impl crate::game::combat::effects::EffectBehavior for SunwardAmulet {
+    fn trigger(&self) -> Option<Trigger> {
+        Some(Trigger::SkillCast)
+    }
+
     fn on_trigger(
         &self,
         ctx: &EffectCtx<'_>,
