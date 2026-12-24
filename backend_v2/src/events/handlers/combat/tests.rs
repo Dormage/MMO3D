@@ -2841,6 +2841,32 @@ fn monster_skills_start_while_silenced() {
 }
 
 #[test]
+fn monster_weapon_skill_consumes_exposed() {
+    let mut sim = sim();
+    sim.combat
+        .insert_actor(Combatant::new_hero(1, "Hero", Some(Point::new(0, 0, 0))));
+    spawn_monster(&mut sim, 2, "cindermaw", Point::new(1000, 0, 0));
+    apply_effect(&mut sim, 2, 2, "exposed", 1, 1);
+    assert!(
+        sim.combat
+            .actor(2)
+            .unwrap()
+            .effects
+            .find_by_key("exposed")
+            .is_some()
+    );
+    let _ = start_monster_action(&mut sim, 2, 1, "bonk_t5");
+    assert!(
+        sim.combat
+            .actor(2)
+            .unwrap()
+            .effects
+            .find_by_key("exposed")
+            .is_none()
+    );
+}
+
+#[test]
 fn frame_sources_are_signed_and_per_source_effects_are_merged() {
     let mut sim = sim();
     sim.combat
