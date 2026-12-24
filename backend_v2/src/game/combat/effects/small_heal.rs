@@ -12,7 +12,7 @@ impl EffectBehavior for SmallHeal {
         let Some(source) = ctx.source() else {
             return Vec::new();
         };
-        let healing = 8 + (0.4 * source.magic() as f64) as i32;
+        let healing = 8 + (0.4 * source.skill_power() as f64) as i32;
         if healing <= 0 {
             return Vec::new();
         }

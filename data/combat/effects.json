@@ -1254,7 +1254,7 @@
     "damage": null,
     "healing": null,
     "values": {
-      "magic:percent": 5
+      "skill_power:percent": 5
     }
   },
   "hunters_sight": {
@@ -3417,7 +3417,7 @@
     "damage": null,
     "healing": null,
     "values": {
-      "magic:percent": -5
+      "skill_power:percent": -5
     }
   },
   "recurve_rhythm": {

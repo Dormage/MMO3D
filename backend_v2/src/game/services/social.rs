@@ -524,7 +524,7 @@ fn inspect(sim: &mut Sim, id: i64, request: &Request) -> Result<(), String> {
             }
         }
         stats.insert("attack_power".to_string(), i64::from(actor.attack_power()));
-        stats.insert("skill_power".to_string(), i64::from(actor.magic()));
+        stats.insert("skill_power".to_string(), i64::from(actor.skill_power()));
         stats.insert("defense".to_string(), i64::from(actor.defense()));
         let gear = sim
             .heroes
@@ -548,7 +548,7 @@ fn inspect(sim: &mut Sim, id: i64, request: &Request) -> Result<(), String> {
         );
         stats.insert(
             "skill_power".to_string(),
-            i64::from(actor.stats.get_base(Stat::Magic)),
+            i64::from(actor.stats.get_base(Stat::SkillPower)),
         );
         stats.insert(
             "combat_speed_percent".to_string(),

@@ -195,7 +195,7 @@ impl DamageSpec {
         }
     }
 
-    /// A fixed amount that does not use attack or magic.
+    /// A fixed amount that does not use attack or skill_power.
     pub fn fixed(amount: i32) -> Self {
         let mut spec = Self::attack(amount, 0.0, 0.0);
         spec.raw = amount;

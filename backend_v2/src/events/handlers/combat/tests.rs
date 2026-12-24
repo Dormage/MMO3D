@@ -820,7 +820,7 @@ fn effect_values_copy_into_instances_and_scale_by_stack() {
     assert_eq!(hero.hp, hero.max_hp());
     assert_eq!(hero.defense(), 10 * 115 / 100);
     assert_eq!(hero.attack_power(), 10 * 110 / 100);
-    assert_eq!(hero.magic(), 10 * 110 / 100);
+    assert_eq!(hero.skill_power(), 10 * 110 / 100);
 }
 
 #[test]
@@ -1413,12 +1413,12 @@ fn nullstone_amulet_purges_a_debuff_and_keeps_its_carrier() {
 fn disrupt_is_consumed_after_skill_use() {
     let mut sim = duel();
     apply_effect(&mut sim, 1, 2, "disrupt", 1, 3);
-    assert_eq!(sim.combat.actor(2).unwrap().magic(), 8);
+    assert_eq!(sim.combat.actor(2).unwrap().skill_power(), 8);
     start(&mut sim, "guard_cut_t1", 1, 1, 0);
     resolve(&mut sim);
     let target = sim.combat.actor(2).unwrap();
     assert_eq!(target.effects.find_by_key("disrupt").unwrap().stacks, 2);
-    assert_eq!(target.magic(), 9);
+    assert_eq!(target.skill_power(), 9);
 }
 
 #[test]

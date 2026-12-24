@@ -84,13 +84,13 @@ final class Social {
                     if(target instanceof Battle.Hero h) {
                         stats.putAll(h.stats);
                         stats.put("attack_power",h.attackPower());
-                        stats.put("skill_power",h.magic());
+                        stats.put("skill_power",h.skillPower());
                         stats.put("defense",Battle.defense(h));
                         send(s,Map.of("type","inspect","player",h.id,"name",h.name,"stats",stats,"gear",h.worn));
                     } else if(target instanceof Battle.Mob m) {
                         stats.put("attack_power",m.attack);
                         stats.put("defense",m.defense);
-                        stats.put("skill_power",m.magic);
+                        stats.put("skill_power",m.skillPower);
                         stats.put("combat_speed_percent",m.speed);
                         send(s,Map.of("type","inspect","name",m.species,"stats",stats,"gear",Map.of()));
                     }

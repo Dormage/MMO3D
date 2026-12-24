@@ -14,7 +14,12 @@ impl EffectBehavior for FocusSkillPower {
     fn stack_policy(&self) -> StackPolicy { StackPolicy::AddStack }
     fn max_stacks(&self) -> i32 { 8 }
     fn modify_stats(&self, _ctx: &EffectCtx<'_>, effect: &EffectInstance, out: &mut StatSheet) {
-        out.add(Stat::Magic, StatPhase::Percent, 5 * effect.stacks, ModifierSource::Effect(effect.id));
+        out.add(
+            Stat::SkillPower,
+            StatPhase::Percent,
+            5 * effect.stacks,
+            ModifierSource::Effect(effect.id),
+        );
     }
 }
 

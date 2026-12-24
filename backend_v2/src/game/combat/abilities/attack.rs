@@ -58,7 +58,7 @@ pub fn resolve<B: AttackBehavior>(ctx: &AbilityCtx<'_>, tier: i32, behavior: &B)
     };
     let power = f64::from(definition.base_power)
         + f64::from(actor.attack_power()) * definition.attack_power_multiplier
-        + f64::from(actor.magic()) * definition.skill_power_multiplier;
+        + f64::from(actor.skill_power()) * definition.skill_power_multiplier;
     let mut events = Vec::new();
     if target.is_monster() {
         events.push(Event::Combat(CombatEvent::MonsterRetaliate {
@@ -183,11 +183,12 @@ fn resolve_monster_target<B: AttackBehavior>(
         skip_after_hit = false;
     } else if pending {
         let attack = actor.stats.get_base(Stat::AttackPower) + 3 * actor.count("confident_shot");
-        let magic =
-            actor.stats.get_base(Stat::Magic) * (100 - 5 * actor.count("disrupt")).max(0) / 100;
+        let skill_power = actor.stats.get_base(Stat::SkillPower)
+            * (100 - 5 * actor.count("disrupt")).max(0)
+            / 100;
         let mut power = f64::from(definition.base_power)
             + f64::from(attack) * definition.attack_power_multiplier
-            + f64::from(magic) * definition.skill_power_multiplier;
+            + f64::from(skill_power) * definition.skill_power_multiplier;
         skip_after_hit = behavior.skip_after_hit(ctx, tier);
         events.extend(behavior.modify_power(ctx, tier, &mut power));
         if target.is_hero()
@@ -207,7 +208,7 @@ fn resolve_monster_target<B: AttackBehavior>(
         hits = behavior.hits(ctx, tier).max(1);
         mitigation = behavior.mitigation(tier);
     } else {
-        raw = definition.base_power + actor.stats.get_base(Stat::Magic);
+        raw = definition.base_power + actor.stats.get_base(Stat::SkillPower);
         hits = 1;
         mitigation = Mitigation::Normal;
         skip_after_hit = false;

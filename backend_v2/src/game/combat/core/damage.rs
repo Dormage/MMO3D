@@ -75,10 +75,10 @@ pub fn apply(
     // `DamageCalculator.calculateActionPower`. Keep the old generic form for
     // direct test requests that still supply multipliers.
     let attack = source_actor.attack_power() as f64;
-    let magic = source_actor.magic() as f64;
+    let skill_power = source_actor.skill_power() as f64;
     let mut power = spec.base as f64
         + attack * spec.attack_multiplier
-        + magic * spec.skill_multiplier
+        + skill_power * spec.skill_multiplier
         + spec.flat_bonus as f64;
     if let Some(scale) = spec.gap_scale {
         power *= scale;

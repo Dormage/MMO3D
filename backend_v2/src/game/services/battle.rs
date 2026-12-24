@@ -765,7 +765,7 @@ impl Ctx<'_> {
         };
         match item.key.as_str() {
             "sunward_amulet" => {
-                let amount = hero.magic() * (10 + 5 * item.tier) / 100;
+                let amount = hero.skill_power() * (10 + 5 * item.tier) / 100;
                 hero.unit.heal(amount);
             }
             "veilstitch_amulet" | "verdant_amulet" => {
@@ -1058,15 +1058,15 @@ impl Ctx<'_> {
         let tier = key_tier(&cast.key);
         let basic = cast.slot == 0;
         let id = base_key(&cast.key);
-        let (attack, magic) = {
+        let (attack, skill_power) = {
             let Some(hero) = source.hero() else {
                 return;
             };
-            (hero.attack_power(), hero.magic())
+            (hero.attack_power(), hero.skill_power())
         };
         let power = row.base_power() as f64
             + attack as f64 * row.attack_power_multiplier()
-            + magic as f64 * row.skill_power_multiplier();
+            + skill_power as f64 * row.skill_power_multiplier();
         let fraction = target.unit().hp as f64 / target.unit().max.max(1) as f64;
         let shielded = id == "shatter" && Self::shielded(target);
         let amount = self.weapon_power(source, target, &id, tier, basic, power);
@@ -1394,7 +1394,7 @@ impl Ctx<'_> {
             let raw = row.base_power() as f64
                 + (mob.attack + 3 * mob.unit.count("confident_shot")) as f64
                     * row.attack_power_multiplier()
-                + (mob.magic * (100 - 5 * mob.unit.disrupt_stacks()).max(0) / 100) as f64
+                + (mob.skill_power * (100 - 5 * mob.unit.disrupt_stacks()).max(0) / 100) as f64
                     * row.skill_power_multiplier();
             shielded = id == "shatter" && Self::shielded(&Actor::Hero(&mut *hero));
             {

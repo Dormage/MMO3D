@@ -288,14 +288,14 @@ final class WeaponParityTest {
         int stacks=new int[]{0,2,3,4,5,6,8}[tier];
         battle.self(hero,"chood_focus",tier);
         battle.self(hero,"pants_haste",tier);
-        int magic=40+2*stacks;
+        int skillPower=40+2*stacks;
         check(hero.cooldown(7000)==7*(90-5*stacks),"Haste plus ring cooldown");
         for(int i=0;i<3;i++) strike("auto_attack_great_bow");
         necklace("veilstitch");
         battle.weaponPassive(hero);
         int speed=113+15+5*(tier+2);
         check(hero.adjusted(800)==8000/speed,"Trained Shot, Veilstitch and speed ring");
-        check(strike("gbow_confident_shot")==base("gbow_confident_shot")+magic+3*(tier+1),
+        check(strike("gbow_confident_shot")==base("gbow_confident_shot")+skillPower+3*(tier+1),
                 "Confident Shot with Focus");
         check(hero.speed()==speed-15 && hero.attackPower()==29*(100+5*stacks)/100,
                 "Trained Shot converts speed to focused attack power");
@@ -303,7 +303,7 @@ final class WeaponParityTest {
         target.clearEffects();
         battle.self(hero,"life_charge",tier);
         hero.hp=100;
-        int damage=base("firebolt")+magic;
+        int damage=base("firebolt")+skillPower;
         check(strike("firebolt")==damage && hero.hp==100+damage*5*stacks/100,"Firebolt lifesteal");
         int before=hero.hp;
         battle.now+=100;
@@ -313,7 +313,7 @@ final class WeaponParityTest {
         target.clearEffects();
         target.point=battle.pos(hero);
         battle.buff(hero,"blink_focus",tier,1,1);
-        int perHit=(base("impale")+magic)/2;
+        int perHit=(base("impale")+skillPower)/2;
         check(strike("impale")==perHit*120/100+2*perHit,"Blink boosts only first Impale hit");
         target.clearEffects();
         check(strike("curse")==0,"Focused Curse applies stacks without a hit");

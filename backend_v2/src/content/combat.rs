@@ -194,7 +194,7 @@ pub struct MonsterDef {
     #[serde(default)]
     pub defense: i32,
     #[serde(default)]
-    pub magic: i32,
+    pub skill_power: i32,
     #[serde(default)]
     pub combat_speed: i32,
     #[serde(default)]
@@ -393,12 +393,12 @@ mod tests {
         let bee = catalog.monster("bee").unwrap();
         assert_eq!(bee.attack, 10);
         assert_eq!(bee.defense, 10);
-        assert_eq!(bee.magic, 10);
+        assert_eq!(bee.skill_power, 10);
         assert_eq!(bee.innate_ability, "needle_dive_t1");
         let golem = catalog.monster("golem1").unwrap();
         assert_eq!(golem.attack, 28);
         assert_eq!(golem.defense, 61);
-        assert_eq!(golem.magic, 17);
+        assert_eq!(golem.skill_power, 17);
         let black_dragon = catalog.monster("black_dragon").unwrap();
         assert_eq!(black_dragon.immune_tags, ["stun", "silence", "root"]);
         assert_eq!(black_dragon.innate_ability, "black_dragon_t6");

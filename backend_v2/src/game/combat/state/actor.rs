@@ -105,7 +105,7 @@ impl Combatant {
         stats.set_base(Stat::MaxHp, 500);
         stats.set_base(Stat::AttackPower, 10);
         stats.set_base(Stat::Defense, 10);
-        stats.set_base(Stat::Magic, 10);
+        stats.set_base(Stat::SkillPower, 10);
         stats.set_base(Stat::CombatSpeed, 100);
         stats.set_base(Stat::CooldownReduction, 0);
         stats.set_base(Stat::MoveSpeed, 100);
@@ -179,14 +179,14 @@ impl Combatant {
         point: Option<Point>,
         attack_power: i32,
         defense: i32,
-        magic: i32,
+        skill_power: i32,
         combat_speed: i32,
     ) -> Self {
         let mut stats = StatSheet::new();
         stats.set_base(Stat::MaxHp, health);
         stats.set_base(Stat::AttackPower, attack_power);
         stats.set_base(Stat::Defense, defense);
-        stats.set_base(Stat::Magic, magic);
+        stats.set_base(Stat::SkillPower, skill_power);
         stats.set_base(Stat::CombatSpeed, 100 + combat_speed);
         stats.set_base(Stat::CooldownReduction, 0);
         stats.set_base(Stat::MoveSpeed, 100);
@@ -251,7 +251,7 @@ impl Combatant {
     }
 
     /// Build a combatant from a monster row. The catalog already contains the
-    /// final base attack, defense, and magic values, so the spawner only
+    /// final base attack, defense, and skill_power values, so the spawner only
     /// carries them into the shared stat sheet.
     pub fn from_monster(
         id: i64,
@@ -267,7 +267,7 @@ impl Combatant {
             point,
             definition.attack,
             definition.defense,
-            definition.magic,
+            definition.skill_power,
             definition.combat_speed,
         );
         actor
@@ -439,8 +439,8 @@ impl Combatant {
         self.stats.resolve(Stat::Defense)
     }
 
-    pub fn magic(&self) -> i32 {
-        self.stats.resolve(Stat::Magic)
+    pub fn skill_power(&self) -> i32 {
+        self.stats.resolve(Stat::SkillPower)
     }
 
     pub fn combat_speed(&self) -> i32 {

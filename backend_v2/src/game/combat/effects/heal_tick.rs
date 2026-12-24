@@ -34,7 +34,7 @@ impl EffectBehavior for Rejuvenation {
         let Some(source) = ctx.source() else {
             return Vec::new();
         };
-        let healing = (4 + (0.5 * source.magic() as f64) as i32) * effect.stacks;
+        let healing = (4 + (0.5 * source.skill_power() as f64) as i32) * effect.stacks;
         if healing <= 0 {
             return Vec::new();
         }

@@ -200,8 +200,8 @@ pub fn in_lair_chamber(point: crate::game::models::nav::Point) -> bool {
 }
 
 /// Derive the private item timing power for a raid monster. Java builds
-/// `m.power = base_power + magic` from the combat private item and the model's
-/// magic stat once at construction.
+/// `m.power = base_power + skill_power` from the combat private item and the model's
+/// skill_power stat once at construction.
 pub fn power(
     species: &str,
     definition: &crate::content::combat::MonsterDef,
@@ -217,5 +217,5 @@ pub fn power(
         })
         .and_then(|item| item.base_power)
         .unwrap_or(0);
-    base + definition.magic
+    base + definition.skill_power
 }

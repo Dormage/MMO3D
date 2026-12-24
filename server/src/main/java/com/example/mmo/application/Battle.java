@@ -149,7 +149,7 @@ final class Battle {
             int base=(int)Math.round(stat("attack_power")*(1+.01*stat("attack_power_percent")));
             return (base+2*count("revenge_stack")+3*count("confident_shot"))*(100+5*count("focus_attack_power"))/100;
         }
-        int magic() {
+        int skillPower() {
             return stat("skill_power")*Math.max(0,100+5*count("focus_skill_power")-5*disruptStacks())/100;
         }
         boolean ring(String key) {
@@ -209,7 +209,7 @@ final class Battle {
         int target,victim;
         double reach=1.6;
         int delay=38,interval=155,power=48;
-        int defense,attack=10,magic=10,speed=100,reduction;
+        int defense,attack=10,skillPower=10,speed=100,reduction;
         long windupStart;
         String basic="",skill="",pending="";
         final List<String> skills=new ArrayList<>();
@@ -282,7 +282,7 @@ final class Battle {
             hp=max=original=(model.has("health")?value(model,"health"):500)+stats.getOrDefault("max_hp",0);
             defense=(10+stats.getOrDefault("defense",0))*(100+stats.getOrDefault("defense_percent",0))/100;
             attack=(10+stats.getOrDefault("attack_power",0))*(100+stats.getOrDefault("attack_power_percent",0))/100;
-            magic+=stats.getOrDefault("skill_power",0);
+            skillPower+=stats.getOrDefault("skill_power",0);
             speed=Math.max(10,speed+stats.getOrDefault("combat_speed_percent",0));
             reduction=stats.getOrDefault("cooldown_reduction_percent",0);
             moveBonus=stats.getOrDefault("move_speed_percent",0);
@@ -297,7 +297,7 @@ final class Battle {
             novaPower=value(timing,"nova_power");
             novaDelay=value(timing,"nova_windup_ms")/10;
             prisonTicks=value(timing,"bone_prison_ms")/10;
-            power=value(timing,"base_power")+magic;
+            power=value(timing,"base_power")+skillPower;
         }
         IllegalArgumentException invalid(String item) {
             return new IllegalArgumentException("Invalid monster loadout for "+species+": "+item);
@@ -638,7 +638,7 @@ final class Battle {
         if(item==null) return;
         int tier=item.tier();
         switch(item.key()) {
-            case "sunward_amulet" -> h.heal(h.magic()*(10+5*tier)/100);
+            case "sunward_amulet" -> h.heal(h.skillPower()*(10+5*tier)/100);
             case "veilstitch_amulet","verdant_amulet" -> {
                 String family=item.key().split("_")[0];
                 buff(h,family+"_skill_speed_t"+tier,tier,tier+2,tier+2);
@@ -738,9 +738,9 @@ final class Battle {
         boolean basic=c.slot==0;
         String id=base(c.key);
         int attack=h.attackPower();
-        int magic=h.magic();
+        int skillPower=h.skillPower();
         double power=value(row,"base_power")+attack*row.get("attack_power_multiplier").getAsDouble()
-                +magic*row.get("skill_power_multiplier").getAsDouble();
+                +skillPower*row.get("skill_power_multiplier").getAsDouble();
         if(m instanceof Mob) population.retaliate(m.id,h.id);
         double fraction=(double)m.hp/m.max;
         boolean shielded=id.equals("shatter") && shielded(m);
@@ -1062,7 +1062,7 @@ final class Battle {
             id=base(m.pending);
             boolean basic=m.pending.equals(m.basic);
             double raw=value(row,"base_power")+(m.attack+3*m.count("confident_shot"))*row.get("attack_power_multiplier").getAsDouble()
-                    +(m.magic*Math.max(0,100-5*m.disruptStacks())/100)*row.get("skill_power_multiplier").getAsDouble();
+                    +(m.skillPower*Math.max(0,100-5*m.disruptStacks())/100)*row.get("skill_power_multiplier").getAsDouble();
             shielded=id.equals("shatter") && shielded(h);
             power=weaponPower(m,h,id,t,basic,raw);
             if(!basic) m.consumeDisrupt();
