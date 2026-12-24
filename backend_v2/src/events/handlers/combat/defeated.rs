@@ -61,7 +61,7 @@ fn down(sim: &mut Sim, actor: i64, killer: Option<i64>) -> Vec<Event> {
     // the revive timer, stops movement, and cancels other heroes.
     events.extend(cancel_requested::cancel(sim, actor));
     let catalog = sim.catalogs.combat.clone();
-    effects::clear_effects(&mut sim.combat, &catalog, actor);
+    events.extend(effects::clear_effects(&mut sim.combat, &catalog, actor));
     events.extend(duel_end::end(sim, actor, DuelOutcome::Ended));
     if let Some(fallen) = sim.combat.actor_mut(actor) {
         fallen.revive_at = now.saturating_add(300);

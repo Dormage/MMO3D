@@ -45,7 +45,7 @@ pub fn before_resolve(ctx: &AbilityCtx<'_>, _tier: i32) -> Result<Vec<Event>, St
             actor: ctx.actor,
             action_id: ctx.action_id,
             target: ctx.target,
-            range: 2.0,
+            range: 1.5,
             message: "Charge blocked".to_string(),
         }),
     ])

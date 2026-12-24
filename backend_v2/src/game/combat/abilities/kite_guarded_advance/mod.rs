@@ -16,7 +16,10 @@ pub fn validate(_ctx: &AbilityCtx<'_>, _tier: i32) -> Result<(), String> {
 }
 
 pub fn before_resolve(ctx: &AbilityCtx<'_>, _tier: i32) -> Result<Vec<Event>, String> {
-    Ok(vec![ctx.dash(ctx.target, 3.0)])
+    let target = ctx
+        .target
+        .or_else(|| ctx.actor().and_then(|actor| actor.target));
+    Ok(vec![ctx.dash(target, 3.0)])
 }
 
 pub fn resolve(ctx: &AbilityCtx<'_>, tier: i32) -> Vec<Event> {

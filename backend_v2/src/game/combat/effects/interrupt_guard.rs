@@ -6,10 +6,8 @@ use crate::game::combat::state::effect::EffectInstance;
 pub struct InterruptGuard;
 
 impl EffectBehavior for InterruptGuard {
-    fn duration_ms(&self) -> i32 { 5_000 }
-
-    fn blocks_interrupt(&self, _effect: &EffectInstance) -> bool {
-        true
+    fn duration_ms(&self) -> i32 {
+        5_000
     }
 }
 

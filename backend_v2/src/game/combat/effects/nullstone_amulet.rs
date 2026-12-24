@@ -4,6 +4,7 @@ use crate::content::combat::Trigger;
 use crate::events::Event;
 use crate::game::combat::core::context::EffectCtx;
 use crate::game::combat::effects::EffectBehavior;
+use crate::game::combat::effects::nullstone_skill_purge::first_removable;
 use crate::game::combat::state::effect::EffectInstance;
 
 pub struct NullstoneAmulet;
@@ -25,10 +26,15 @@ impl EffectBehavior for NullstoneAmulet {
         if ctx.definition("nullstone_skill_purge").is_none() {
             return Vec::new();
         }
-        vec![
-            ctx.apply_effect_to(effect.target, "nullstone_skill_purge", effect.tier, 1),
-            ctx.accessory(effect),
-        ]
+        let mut events =
+            vec![ctx.apply_effect_to(effect.target, "nullstone_skill_purge", effect.tier, 1)];
+        if ctx
+            .actor(effect.target)
+            .is_some_and(|target| first_removable(target, ctx.catalog).is_some())
+        {
+            events.push(ctx.accessory(effect));
+        }
+        events
     }
 }
 

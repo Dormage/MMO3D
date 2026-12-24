@@ -20,15 +20,9 @@ pub fn before_resolve(_ctx: &AbilityCtx<'_>, _tier: i32) -> Result<Vec<Event>, S
 }
 
 pub fn resolve(ctx: &AbilityCtx<'_>, tier: i32) -> Vec<Event> {
-    let has_wall = ctx
-        .actor()
-        .is_some_and(|actor| actor.effects.find_by_key("tower_wall").is_some());
-    let defense = ctx
-        .actor()
-        .map_or(0, |actor| actor.defense() + if has_wall { 0 } else { 30 });
     vec![
         ctx.apply_effect_self("tower_wall", tier),
-        ctx.apply_effect_to(ctx.actor, "tower_bubble", tier, 40 + 2 * defense),
+        ctx.apply_effect_self("tower_bubble", tier),
         ctx.apply_effect_self("wall_slow", tier),
         ctx.apply_effect_self("displacement_immune", tier),
     ]

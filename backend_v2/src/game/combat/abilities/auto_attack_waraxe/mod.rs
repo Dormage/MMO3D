@@ -9,6 +9,7 @@ pub mod t6;
 
 use crate::events::event::Event;
 use crate::game::combat::abilities::attack::{self, AttackBehavior};
+use crate::game::combat::abilities::common;
 use crate::game::combat::core::context::AbilityCtx;
 use crate::game::combat::state::action::HitReport;
 
@@ -16,11 +17,7 @@ struct Hooks;
 
 impl AttackBehavior for Hooks {
     fn after_hit(&self, ctx: &AbilityCtx<'_>, tier: i32, _hit: &HitReport) -> Vec<Event> {
-        if ctx
-            .actor()
-            .and_then(|actor| actor.effects.find_by_key("blood_rush"))
-            .is_some()
-        {
+        if common::self_effect(ctx, "blood_rush").is_some() {
             vec![ctx.apply_effect("guard_cut", tier)]
         } else {
             Vec::new()

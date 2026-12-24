@@ -1,12 +1,10 @@
 //! Shared attack flow for weapon abilities and automatic attacks.
 //!
 //! Family files implement `AttackBehavior` for the parts that differ. This
-//! module owns the power formula, first-hit bonuses, multi-hit requests, and
-//! the generic interruption rule.
+//! module owns the power formula, first-hit bonuses, and multi-hit requests.
 
 use crate::events::CombatEvent;
 use crate::events::event::Event;
-use crate::game::combat::core::actions;
 use crate::game::combat::core::context::AbilityCtx;
 use crate::game::combat::core::stats::Stat;
 use crate::game::combat::state::action::{DamageSpec, DamageType, HitReport, Mitigation};
@@ -80,17 +78,6 @@ pub fn resolve<B: AttackBehavior>(ctx: &AbilityCtx<'_>, tier: i32, behavior: &B)
     let raw = power.round().max(1.0) as i32;
     let hits = behavior.hits(ctx, tier).max(1);
     let skip_after_hit = behavior.skip_after_hit(ctx, tier);
-
-    if target.is_hero()
-        && target.controlled(ctx.catalog)
-        && let Some(action) = actions::cast_action(target)
-    {
-        events.push(Event::Combat(CombatEvent::ActionInterrupted {
-            actor: target.id,
-            action_id: action.id,
-            reason: "interrupted".to_string(),
-        }));
-    }
 
     for index in 0..hits {
         let mut spec = DamageSpec::fixed(raw);
@@ -196,16 +183,6 @@ fn resolve_monster_target<B: AttackBehavior>(
             + f64::from(skill_power) * definition.skill_power_multiplier;
         skip_after_hit = behavior.skip_after_hit(ctx, tier);
         events.extend(behavior.modify_power(ctx, tier, &mut power));
-        if target.is_hero()
-            && target.controlled(ctx.catalog)
-            && let Some(action) = actions::cast_action(target)
-        {
-            events.push(Event::Combat(CombatEvent::ActionInterrupted {
-                actor: target.id,
-                action_id: action.id,
-                reason: "interrupted".to_string(),
-            }));
-        }
         if power == 0.0 {
             return events;
         }
@@ -290,7 +267,7 @@ pub fn gap(ctx: &AbilityCtx<'_>) -> f64 {
     else {
         return 0.0;
     };
-    crate::game::combat::core::geometry::distance(actor_point, target_point)
+    crate::game::combat::core::geometry::tile_distance(actor_point, target_point)
 }
 
 /// Polearm and charge scaling. Java rounds the action power, multiplies, then
@@ -305,5 +282,17 @@ fn damage_type(value: &str) -> DamageType {
     match value {
         "magic" | "fire" | "shadow" => DamageType::Magical,
         _ => DamageType::Physical,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::gap_scale;
+
+    #[test]
+    fn gap_scale_truncates_after_multiplying() {
+        assert_eq!(gap_scale(30.0, 0.0), 15.0);
+        assert_eq!(gap_scale(30.0, 1.0), 37.0);
+        assert_eq!(gap_scale(30.0, 2.0), 60.0);
     }
 }

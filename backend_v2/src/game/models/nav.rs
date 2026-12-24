@@ -557,7 +557,7 @@ mod tests {
     use crate::game::services::pathfinder::MovementPathfinder;
 
     fn maps_dir() -> std::path::PathBuf {
-        Path::new(env!("CARGO_MANIFEST_DIR")).join("../server/maps")
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("maps")
     }
 
     fn load(region: &str) -> NavigationMap {

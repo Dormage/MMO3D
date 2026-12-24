@@ -1,12 +1,12 @@
 # backend_v2
 
 Rust event backend for MMO3D. This is the default server for the Godot client.
-The event model, SQLite schema, content files, and dashboard UI match the Java
+The event model, SQLite schema, content files, and dashboard UI follow the Java
 implementation. Message payloads use fixed binary layouts in both directions,
 and the Godot client encodes and decodes those layouts. The Java server under
 `server/` remains the behavior reference and launches explicitly through
 `server/run-java.sh`. Its older JSON wire format cannot serve the converted
-client.
+client. Server data, maps, world edits, and admin assets live in this directory.
 
 ## Run
 
@@ -29,8 +29,8 @@ Options:
 - `--bind IPv4`, default `127.0.0.1`. Only loopback or private LAN addresses
   are accepted, same as the Java listener.
 - `--root PATH`, default the repository root (or `$MMO_ROOT`). The process
-  working directory may also be `server/`.
-- `--db PATH`, default `<root>/server/data/mmo3d.sqlite`.
+  working directory may also be `server/` or `backend_v2/`.
+- `--db PATH`, default `<root>/backend_v2/data/mmo3d.sqlite`.
 - `--quests PATH`, default `<root>/data/quests.json`.
 - `--dashboard-port N`, default `9090`. The dashboard tries ten more ports if
   the first is busy.
@@ -53,7 +53,7 @@ The Rust backend is the default server. Ported and covered by tests:
   handlers.
 - SQLite storage, migrations, accounts, inventory, auction, market, quests,
   social, chat, gathering, population, arena, raid, and combat.
-- Dashboard routes and static files from `server/src/main/resources/admin`.
+- Dashboard routes and static files from `backend_v2/admin`.
 - Password hashing in the Java PBKDF2 format, checked against Java vectors.
 
 The online Godot tests for duels, starter quests, and movement pass against
@@ -161,13 +161,19 @@ after the advances.
 | `src/content/` | Region table and, later, content loaders |
 | `src/config.rs` | CLI and path resolution |
 | `src/runtime.rs` | Bind, spawn, signal handling, shutdown |
+| `data/` | Inventory, monster, NPC post, and SQLite files |
+| `maps/` | Navigation maps and their digest files |
+| `world-edits/` | Saved monster and NPC layouts |
+| `admin/` | Dashboard HTML, JavaScript, CSS, and monster portraits |
+| `build/` | Navigation export stages, logs, and preview output |
 
 ## Port order
 
 1. Storage: open the existing SQLite file, port the schema checks and each
    table access used by the Java server.
-2. Content loaders for `data/*.json`, `server/maps`, edits, and inventory
-   files. Keep Gson-visible JSON shapes identical.
+2. Content loaders for `data/*.json`, `backend_v2/maps`,
+   `backend_v2/world-edits`, and `backend_v2/data/*.json`. Keep
+   Gson-visible JSON shapes identical.
 3. Navigation bootstrap and the Godot rebake path.
 4. Messages, one group at a time, behind the shared admission gate from
    `MovementDispatcher.handle()`. Packet handlers stay thin; state changes

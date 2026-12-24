@@ -7,11 +7,11 @@ use crate::game::combat::state::effect::EffectInstance;
 pub struct DisplacementImmune;
 
 impl EffectBehavior for DisplacementImmune {
-    fn duration_ms(&self) -> i32 { 5_000 }
-    fn consume_trigger(&self) -> ConsumeTrigger { ConsumeTrigger::OnHitTaken }
-
-    fn blocks_displacement(&self, _effect: &EffectInstance) -> bool {
-        true
+    fn duration_ms(&self) -> i32 {
+        5_000
+    }
+    fn consume_trigger(&self) -> ConsumeTrigger {
+        ConsumeTrigger::OnHitTaken
     }
 }
 

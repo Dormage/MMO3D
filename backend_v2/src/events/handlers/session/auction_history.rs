@@ -123,13 +123,13 @@ mod tests {
             ])
             .unwrap(),
         );
-        let mut world = World::load_regions(&root.join("server/maps"), &["town"]).unwrap();
+        let mut world = World::load_regions(&root.join("backend_v2/maps"), &["town"]).unwrap();
         world
-            .enable_npcs(
+            .enable_npcs_with_defaults(
                 "town",
-                &root.join("server/world-edits"),
+                &root.join("backend_v2/world-edits"),
                 &root.join("data"),
-                &root.join("server"),
+                &root.join("backend_v2/data"),
             )
             .unwrap();
         let store = Arc::new(Store::open(config.db_path.clone()).unwrap());
@@ -155,14 +155,14 @@ mod tests {
             combat: Arc::new(CombatCatalog::load(root.join("data")).unwrap()),
             items: Arc::new(
                 ItemCatalog::load(
-                    root.join("server/inventory.json"),
+                    root.join("backend_v2/data/inventory.json"),
                     root.join("data/crafting.json"),
                     root.join("data/equipment.json"),
                 )
                 .unwrap(),
             ),
             monsters: Arc::new(
-                MonsterCatalog::load(root.join("data"), root.join("server")).unwrap(),
+                MonsterCatalog::load(root.join("data"), root.join("backend_v2/data")).unwrap(),
             ),
             quests: Arc::new(
                 QuestCatalog::load(

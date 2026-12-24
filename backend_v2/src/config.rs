@@ -1,7 +1,7 @@
 //! Process configuration and filesystem layout.
 //!
-//! Java resolved content paths against the `server/` working directory. The
-//! Rust server takes a repository root instead and derives every path from it.
+//! The Rust server takes a repository root and derives every path from it.
+//! Server-owned content lives under `backend_v2/`.
 
 use std::net::{Ipv4Addr, SocketAddr};
 use std::path::{Path, PathBuf};
@@ -10,10 +10,10 @@ use anyhow::{Context, bail};
 
 #[derive(Debug, Clone)]
 pub struct Config {
-    /// Repository root that contains `data/` and `server/`.
+    /// Repository root that contains `data/` and `backend_v2/`.
     pub root: PathBuf,
     pub data_dir: PathBuf,
-    pub server_dir: PathBuf,
+    pub content_dir: PathBuf,
     pub maps_dir: PathBuf,
     pub world_edits_dir: PathBuf,
     pub build_dir: PathBuf,
@@ -102,50 +102,49 @@ impl Config {
         }
 
         let data_dir = root.join("data");
-        let server_dir = root.join("server");
-        let db_path = db.unwrap_or_else(|| server_dir.join("data").join("mmo3d.sqlite"));
+        let backend_dir = root.join("backend_v2");
+        let content_dir = backend_dir.join("data");
+        let db_path = db.unwrap_or_else(|| content_dir.join("mmo3d.sqlite"));
         let quests_file = quests.unwrap_or_else(|| data_dir.join("quests.json"));
 
         Ok(Self {
-            maps_dir: server_dir.join("maps"),
-            world_edits_dir: server_dir.join("world-edits"),
-            build_dir: server_dir.join("build"),
-            admin_dir: server_dir
-                .join("src")
-                .join("main")
-                .join("resources")
-                .join("admin"),
+            maps_dir: backend_dir.join("maps"),
+            world_edits_dir: backend_dir.join("world-edits"),
+            build_dir: backend_dir.join("build"),
+            admin_dir: backend_dir.join("admin"),
             audio_dir: root.join("assets").join("audio"),
             voice_source_dir: root.join("voice_source"),
             listen: SocketAddr::from((bind, port.unwrap_or(8088))),
             db_path,
             quests_file,
             data_dir,
-            server_dir,
+            content_dir,
             root,
             dashboard_port,
         })
     }
 
-    /// A file that Java resolved relative to the `server/` working directory.
-    pub fn server_file(&self, name: &str) -> PathBuf {
-        self.server_dir.join(name)
+    /// A file from `backend_v2/data`, the server-owned content directory.
+    pub fn content_file(&self, name: &str) -> PathBuf {
+        self.content_dir.join(name)
     }
 
     pub fn exists(&self) -> bool {
-        self.data_dir.is_dir() && Path::new(&self.server_dir).is_dir()
+        self.data_dir.is_dir() && Path::new(&self.content_dir).is_dir()
     }
 }
 
-/// Default repository root. Accepts both the repo root and `server/` as the
-/// process working directory, which keeps old launch habits working.
+/// Default repository root. Accepts the repo root and the `server/` or
+/// `backend_v2/` working directories.
 fn default_root() -> PathBuf {
     let cwd = std::env::current_dir().unwrap_or_else(|_| PathBuf::from("."));
-    let has_repo_layout = |dir: &Path| dir.join("data").is_dir() && dir.join("server").is_dir();
+    let has_repo_layout = |dir: &Path| dir.join("data").is_dir() && dir.join("backend_v2").is_dir();
     if has_repo_layout(&cwd) {
         return cwd;
     }
-    if cwd.file_name().is_some_and(|name| name == "server")
+    if cwd
+        .file_name()
+        .is_some_and(|name| name == "server" || name == "backend_v2")
         && let Some(parent) = cwd.parent()
         && has_repo_layout(parent)
     {
@@ -166,14 +165,25 @@ mod tests {
     fn derives_paths_from_the_repository_root() {
         let root = root();
         std::fs::create_dir_all(root.path().join("data")).unwrap();
-        std::fs::create_dir_all(root.path().join("server")).unwrap();
+        std::fs::create_dir_all(root.path().join("backend_v2")).unwrap();
         let config =
             Config::from_args(["--root".to_string(), root.path().display().to_string()]).unwrap();
         assert_eq!(config.data_dir, root.path().join("data"));
-        assert_eq!(config.maps_dir, root.path().join("server").join("maps"));
+        assert_eq!(
+            config.content_dir,
+            root.path().join("backend_v2").join("data")
+        );
+        assert_eq!(config.maps_dir, root.path().join("backend_v2").join("maps"));
+        assert_eq!(
+            config.world_edits_dir,
+            root.path().join("backend_v2").join("world-edits")
+        );
         assert_eq!(
             config.db_path,
-            root.path().join("server").join("data").join("mmo3d.sqlite")
+            root.path()
+                .join("backend_v2")
+                .join("data")
+                .join("mmo3d.sqlite")
         );
         assert_eq!(
             config.quests_file,
@@ -181,12 +191,7 @@ mod tests {
         );
         assert_eq!(
             config.admin_dir,
-            root.path()
-                .join("server")
-                .join("src")
-                .join("main")
-                .join("resources")
-                .join("admin")
+            root.path().join("backend_v2").join("admin")
         );
         assert_eq!(config.listen, SocketAddr::from(([127, 0, 0, 1], 8088)));
         assert_eq!(config.dashboard_port, 9090);

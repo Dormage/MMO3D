@@ -240,10 +240,10 @@ pub struct MonsterCatalog {
 impl MonsterCatalog {
     pub fn load(
         data_dir: impl AsRef<Path>,
-        server_dir: impl AsRef<Path>,
+        content_dir: impl AsRef<Path>,
     ) -> Result<Self, ContentError> {
         let data_dir = data_dir.as_ref();
-        let server_dir = server_dir.as_ref();
+        let content_dir = content_dir.as_ref();
 
         let mut models = IndexMap::new();
         for region in MODEL_REGIONS {
@@ -256,15 +256,15 @@ impl MonsterCatalog {
             }
         }
         let groups: IndexMap<String, Vec<MonsterGroup>> = read(
-            &server_dir.join("monsters.json"),
+            &content_dir.join("monsters.json"),
             "monster population groups",
         )?;
         let private_items: IndexMap<String, MonsterItem> = read(
-            &server_dir.join("monster_items.json"),
+            &content_dir.join("monster_items.json"),
             "private monster items",
         )?;
         let builds: IndexMap<String, MonsterBuild> =
-            read(&server_dir.join("monster_builds.json"), "monster builds")?;
+            read(&content_dir.join("monster_builds.json"), "monster builds")?;
         let abilities: IndexMap<String, Ability> =
             read(&data_dir.join("abilities.json"), "ability book")?;
         let sites: IndexMap<String, Vec<[f64; 2]>> =
@@ -347,7 +347,7 @@ mod tests {
 
     fn catalog() -> MonsterCatalog {
         let root = root();
-        MonsterCatalog::load(root.join("data"), root.join("server")).unwrap()
+        MonsterCatalog::load(root.join("data"), root.join("backend_v2/data")).unwrap()
     }
 
     #[test]
@@ -423,7 +423,7 @@ mod tests {
         let root = root();
         let monsters = catalog();
         let items = ItemCatalog::load(
-            root.join("server/inventory.json"),
+            root.join("backend_v2/data/inventory.json"),
             root.join("data/crafting.json"),
             root.join("data/equipment.json"),
         )

@@ -13,11 +13,7 @@ pub(super) fn handle(
     heading: (i32, i32),
     effect: Option<(String, i32)>,
 ) -> Result<Vec<Event>> {
-    let rooted = sim
-        .combat
-        .actor(id)
-        .is_some_and(|actor| actor.rooted(&sim.catalogs.combat));
-    if rooted || !sim.world.dash(id, target, metres, heading) {
+    if !sim.world.dash(id, target, metres, heading) {
         return Ok(Vec::new());
     }
     if let Some(snapshot) = sim.world.snapshot(id)

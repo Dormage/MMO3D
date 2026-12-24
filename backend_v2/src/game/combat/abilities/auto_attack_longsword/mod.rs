@@ -9,6 +9,7 @@ pub mod t6;
 
 use crate::events::event::Event;
 use crate::game::combat::abilities::attack::{self, AttackBehavior};
+use crate::game::combat::abilities::common;
 use crate::game::combat::core::context::AbilityCtx;
 use crate::game::combat::state::action::HitReport;
 
@@ -16,25 +17,20 @@ struct Hooks;
 
 impl AttackBehavior for Hooks {
     fn modify_power(&self, ctx: &AbilityCtx<'_>, tier: i32, power: &mut f64) -> Vec<Event> {
-        if ctx
-            .actor()
-            .and_then(|actor| actor.effects.find_by_key("measured_swing"))
-            .is_some_and(|effect| effect.stacks >= 2)
-        {
+        if common::self_effect(ctx, "measured_swing").is_some_and(|effect| effect.stacks >= 2) {
             *power += 3.0 * f64::from(tier);
         }
         Vec::new()
     }
 
     fn after_hit(&self, ctx: &AbilityCtx<'_>, tier: i32, _hit: &HitReport) -> Vec<Event> {
-        let current = ctx
-            .actor()
-            .and_then(|actor| actor.effects.find_by_key("measured_swing"));
-        let stacks = current.map_or(0, |effect| effect.stacks);
+        let current =
+            common::self_effect(ctx, "measured_swing").map(|effect| (effect.id, effect.stacks));
+        let stacks = current.map_or(0, |(_, stacks)| stacks);
         let mut events = vec![ctx.apply_effect_self("measured_swing", tier)];
         if stacks >= 2 {
-            if let Some(effect) = current {
-                events.push(ctx.remove_effect(ctx.actor, effect.id));
+            if let Some((id, _)) = current {
+                events.push(ctx.remove_effect(ctx.actor, id));
             }
             events.push(ctx.apply_effect_self("execution_window", tier));
         }

@@ -177,8 +177,8 @@ impl MonsterPopulation {
         Self { regions: result }
     }
 
-    /// Load every region population with the Java editor files. Missing
-    /// `world-edits/{region}.json` files leave the authored defaults intact.
+    /// Load every region population with the admin editor files. The catalog
+    /// still lists every species, but only saved layouts create spawn slots.
     pub fn with_editor(
         world: &World,
         catalog: &MonsterCatalog,
@@ -191,7 +191,8 @@ impl MonsterPopulation {
                 continue;
             };
             let groups: &[MonsterGroup] = catalog.groups_for(region).unwrap_or(&[]);
-            let mut population = build_region(region, map, groups, catalog, Some(directory));
+            let mut population = build_region(region, map, &[], catalog, Some(directory));
+            population.seed_catalog(groups);
             population.expand_catalog(&global);
             population
                 .enable_editor(directory, map, catalog)
@@ -557,6 +558,34 @@ impl RegionPopulation {
             "nativeSpecies": self.native_species,
             "passiveSpecies": PASSIVE,
         })
+    }
+
+    fn seed_catalog(&mut self, groups: &[MonsterGroup]) {
+        for group in groups {
+            if self.defaults.contains_key(&group.species) {
+                continue;
+            }
+            let disabled = MonsterGroup {
+                species: group.species.clone(),
+                count: 0,
+                wander: group.wander,
+                aggro: group.aggro,
+                leash: group.leash,
+                respawn_seconds: group.respawn_seconds,
+                center: None,
+            };
+            self.defaults.insert(group.species.clone(), group.clone());
+            self.layout.insert(
+                group.species.clone(),
+                Pool {
+                    group: disabled,
+                    sites: Vec::new(),
+                },
+            );
+            if group.count > 0 || PASSIVE.contains(&group.species.as_str()) {
+                self.native_species.push(group.species.clone());
+            }
+        }
     }
 
     fn expand_catalog(&mut self, catalog: &[MonsterGroup]) {
@@ -1264,7 +1293,7 @@ mod tests {
     use crate::content::monsters::MonsterCatalog;
 
     fn catalog(root: &Path) -> MonsterCatalog {
-        MonsterCatalog::load(root.join("data"), root.join("server")).unwrap()
+        MonsterCatalog::load(root.join("data"), root.join("backend_v2/data")).unwrap()
     }
 
     #[test]
@@ -1280,7 +1309,7 @@ mod tests {
     #[test]
     fn lair_brood_waits_for_the_dragon_and_does_not_respawn() {
         let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("..");
-        let world = World::load_regions(&root.join("server/maps"), &["dragon_lair"]).unwrap();
+        let world = World::load_regions(&root.join("backend_v2/maps"), &["dragon_lair"]).unwrap();
         let monsters = catalog(&root);
         let mut population = MonsterPopulation::new(&world, &monsters);
         assert_eq!(population.slots_for("dragon_lair"), 4);
@@ -1312,7 +1341,7 @@ mod tests {
     #[test]
     fn summon_brood_does_not_spawn_other_due_monsters() {
         let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("..");
-        let world = World::load_regions(&root.join("server/maps"), &["dragon_lair"]).unwrap();
+        let world = World::load_regions(&root.join("backend_v2/maps"), &["dragon_lair"]).unwrap();
         let monsters = catalog(&root);
         let mut population = MonsterPopulation::new(&world, &monsters);
         assert_eq!(population.due("dragon_lair", 0).len(), 1);
@@ -1340,7 +1369,7 @@ mod tests {
     #[test]
     fn wetlands_spawns_its_active_groups() {
         let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("..");
-        let world = World::load_regions(&root.join("server/maps"), &["wetlands"]).unwrap();
+        let world = World::load_regions(&root.join("backend_v2/maps"), &["wetlands"]).unwrap();
         let monsters = catalog(&root);
         let mut population = MonsterPopulation::new(&world, &monsters);
         assert_eq!(population.slots_for("wetlands"), 61);
@@ -1368,22 +1397,24 @@ mod tests {
     #[test]
     fn editor_files_keep_the_active_counts() {
         let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("..");
-        let world = World::load_regions(&root.join("server/maps"), &["wetlands", "desert", "town"])
-            .unwrap();
+        let world =
+            World::load_regions(&root.join("backend_v2/maps"), &["wetlands", "desert", "town", "island"])
+                .unwrap();
         let monsters = catalog(&root);
         let mut population =
-            MonsterPopulation::with_editor(&world, &monsters, &root.join("server/world-edits"))
+            MonsterPopulation::with_editor(&world, &monsters, &root.join("backend_v2/world-edits"))
                 .unwrap();
         assert_eq!(population.slots_for("wetlands"), 88);
         assert_eq!(population.slots_for("desert"), 41);
         assert_eq!(population.slots_for("town"), 0);
+        assert_eq!(population.slots_for("island"), 0);
         let wetlands = population
             .editor_layout("wetlands")
             .expect("wetlands layout");
         assert_eq!(wetlands["settings"].as_object().unwrap().len(), 61);
         let spawns = population.due("wetlands", 0);
         assert_eq!(spawns.len(), 88);
-        assert_eq!(spawns[0].id, 2_000_062);
-        assert_eq!(population.due("desert", 0)[0].id, 5_000_042);
+        assert_eq!(spawns[0].id, 2_000_001);
+        assert_eq!(population.due("desert", 0)[0].id, 5_000_001);
     }
 }

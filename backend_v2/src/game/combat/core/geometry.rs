@@ -29,6 +29,14 @@ pub fn horizontal_distance(a: Point, b: Point) -> f64 {
     (a.horizontal().distance_squared(b.horizontal()).max(0) as f64).sqrt() / 1000.0
 }
 
+/// Integer tile distance. Java's `Position.distanceTo` measures whole tiles and
+/// ignores height and sub-tile offsets.
+pub fn tile_distance(a: Point, b: Point) -> f64 {
+    a.horizontal()
+        .tile_position()
+        .distance_to(b.horizontal().tile_position())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -39,6 +47,15 @@ mod tests {
         let target = Point::new(2000, 0, 0);
         assert!(in_range(origin, target, 0.4, 2.3));
         assert!(!in_range(origin, target, 0.4, 1.5));
+    }
+
+    #[test]
+    fn tile_distance_uses_whole_tiles() {
+        let a = Point::new(100, 100, 0);
+        let b = Point::new(900, 900, 5000);
+        assert_eq!(tile_distance(a, b), 0.0);
+        let far = Point::new(2100, 100, 5000);
+        assert_eq!(tile_distance(a, far), 2.0);
     }
 
     #[test]

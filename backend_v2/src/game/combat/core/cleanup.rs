@@ -96,7 +96,7 @@ pub fn end_duel(sim: &mut Sim, actor: i64, outcome: DuelOutcome) -> Vec<Event> {
                 actor_ref.foes.clear();
             }
             let catalog = sim.catalogs.combat.clone();
-            effects::clear_effects(&mut sim.combat, &catalog, *player);
+            events.extend(effects::clear_effects(&mut sim.combat, &catalog, *player));
             if outcome == DuelOutcome::Defeat {
                 // Java calls world.stop directly inside the active duel branch.
                 sim.world.stop(*player, sim.tick as i64);
@@ -149,6 +149,6 @@ pub fn leave_battle(sim: &mut Sim, actor: i64) -> Vec<Event> {
     let mut events = end_duel(sim, actor, DuelOutcome::Ended);
     events.extend(cancel(sim, actor));
     let catalog = sim.catalogs.combat.clone();
-    effects::clear_effects(&mut sim.combat, &catalog, actor);
+    events.extend(effects::clear_effects(&mut sim.combat, &catalog, actor));
     events
 }

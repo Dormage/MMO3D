@@ -18,11 +18,12 @@ impl AttackBehavior for Hooks {
     fn modify_power(&self, ctx: &AbilityCtx<'_>, tier: i32, _power: &mut f64) -> Vec<Event> {
         let target = ctx.target.unwrap_or(ctx.actor);
         let mut events = Vec::new();
-        if let Some(chilled) = common::target_any_effect(ctx, "chilled") {
-            events.push(ctx.remove_effect(target, chilled.id));
-            events.push(ctx.apply_effect_to(target, "nature_root", tier, 1));
-        } else {
+        let (removed, _) = common::remove_target_effect(ctx, "chilled");
+        if removed.is_empty() {
             events.push(ctx.apply_effect_to(target, "chilled", tier, 1));
+        } else {
+            events.extend(removed);
+            events.push(ctx.apply_effect_to(target, "nature_root", tier, 1));
         }
         events.push(ctx.apply_effect_self("druid_regen", tier));
         events

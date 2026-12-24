@@ -15,40 +15,34 @@ use crate::game::combat::state::effect::{
 };
 use crate::game::combat::state::world::CombatWorld;
 
+/// Remove every combat effect except the passive gear carriers. Java clears
+/// `effects`, `sourced`, and `disruption` on defeat, duel end, and travel, but
+/// passives are gear stats there and remain available. Every removed instance
+/// runs `onExpire`, including the final stack of a depleted shield.
+pub fn clear_effects(
+    world: &mut CombatWorld,
+    catalog: &CombatCatalog,
+    actor_id: i64,
+) -> Vec<Event> {
+    let removed = world
+        .actor_mut(actor_id)
+        .map(|actor| actor.effects.remove_where(|effect| !effect.carrier))
+        .unwrap_or_default();
+    rebuild_stats(world, catalog, actor_id);
+    let mut events = Vec::new();
+    for effect in &removed {
+        if let Some(behavior) = effects::get(&effect.effect_id) {
+            let ctx = EffectCtx::new(world, catalog, effect.source, effect.target, effect.id);
+            events.extend(behavior.on_expire(&ctx, effect));
+        }
+    }
+    events
+}
+
 /// Rebuild the actor's modifiers from its base sheet and active effects.
 ///
 /// The actor's base values stay untouched. Effect-owned modifiers are cleared
 /// and each active effect behavior adds them again in container order.
-/// True when an active effect vetoes action interruption.
-pub fn blocks_interrupt(world: &CombatWorld, actor_id: i64) -> bool {
-    world.actor(actor_id).is_some_and(|actor| {
-        actor.effects.entries().iter().any(|effect| {
-            effects::get(&effect.effect_id)
-                .is_some_and(|behavior| behavior.blocks_interrupt(effect))
-        })
-    })
-}
-
-/// True when an active effect blocks forced movement.
-pub fn blocks_displacement(world: &CombatWorld, actor_id: i64) -> bool {
-    world.actor(actor_id).is_some_and(|actor| {
-        actor.effects.entries().iter().any(|effect| {
-            effects::get(&effect.effect_id)
-                .is_some_and(|behavior| behavior.blocks_displacement(effect))
-        })
-    })
-}
-
-/// Remove every combat effect except the passive gear carriers. Java clears
-/// `effects`, `sourced`, and `disruption` on defeat, duel end, and travel, but
-/// passives are gear stats there and remain available.
-pub fn clear_effects(world: &mut CombatWorld, catalog: &CombatCatalog, actor_id: i64) {
-    if let Some(actor) = world.actor_mut(actor_id) {
-        actor.effects.remove_where(|effect| !effect.carrier);
-    }
-    rebuild_stats(world, catalog, actor_id);
-}
-
 pub fn rebuild_stats(world: &mut CombatWorld, catalog: &CombatCatalog, actor_id: i64) {
     let Some(actor) = world.actor(actor_id) else {
         return;
@@ -144,13 +138,7 @@ pub fn apply(
             if guard.stacks <= 0 {
                 let guard_behavior = effects::get(&guard.effect_id);
                 if let Some(guard_behavior) = guard_behavior {
-                    let ctx = EffectCtx::new(
-                        world,
-                        catalog,
-                        guard.source,
-                        guard.target,
-                        guard.id,
-                    );
+                    let ctx = EffectCtx::new(world, catalog, guard.source, guard.target, guard.id);
                     events.extend(guard_behavior.on_expire(&ctx, &guard));
                 }
                 if let Some(actor) = world.actor_mut(target) {
@@ -247,13 +235,7 @@ pub fn tick(
     let time_expired = instance.expires_tick > 0 && instance.expires_tick <= now;
     if !tick_due {
         if time_expired || behavior.is_expired(&instance, now) {
-            return remove(
-                world,
-                catalog,
-                target,
-                instance_id,
-                EffectRemoval::Expired,
-            );
+            return remove(world, catalog, target, instance_id, EffectRemoval::Expired);
         }
         return Vec::new();
     }
@@ -301,13 +283,8 @@ pub fn tick(
             if remaining <= 0 {
                 let mut expired = current;
                 expired.stacks = remaining;
-                let ctx = EffectCtx::new(
-                    world,
-                    catalog,
-                    expired.source,
-                    expired.target,
-                    expired.id,
-                );
+                let ctx =
+                    EffectCtx::new(world, catalog, expired.source, expired.target, expired.id);
                 events.extend(behavior.on_expire(&ctx, &expired));
                 if let Some(actor) = world.actor_mut(target) {
                     actor.effects.remove(instance_id);

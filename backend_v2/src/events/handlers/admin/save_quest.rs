@@ -28,8 +28,8 @@ pub(super) fn handle(
     let mut npcs = HashSet::new();
     for region in regions::ALL {
         if let Some(layout) = sim.world.npcs(region) {
-            for row in layout.rows() {
-                npcs.insert(format!("{region}:{}", row.id));
+            for id in layout.known_ids() {
+                npcs.insert(format!("{region}:{id}"));
             }
         }
     }

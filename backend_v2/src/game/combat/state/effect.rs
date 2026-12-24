@@ -335,8 +335,9 @@ impl EffectSet {
             self.entries[index].absorbed += absorbed;
             damage -= absorbed;
             if absorbed == shield {
-                let mut effect = self.entries.remove(index);
-                effect.stacks = 0;
+                // Java runs onExpire before removing a shield, so the
+                // final absorbing hit still sees the pre-hit stack count.
+                let effect = self.entries.remove(index);
                 depleted.push(effect);
             } else {
                 self.entries[index].stacks = shield - absorbed;

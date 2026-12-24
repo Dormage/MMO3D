@@ -48,7 +48,7 @@ pub fn run() -> anyhow::Result<()> {
                 region,
                 &config.world_edits_dir,
                 &config.data_dir,
-                &config.server_dir,
+                &config.content_dir,
             )
             .with_context(|| format!("loading NPCs for {region}"))?;
     }
@@ -58,14 +58,14 @@ pub fn run() -> anyhow::Result<()> {
         combat: Arc::new(CombatCatalog::load(&config.data_dir).context("loading combat catalogs")?),
         items: Arc::new(
             ItemCatalog::load(
-                config.server_dir.join("inventory.json"),
+                config.content_file("inventory.json"),
                 config.data_dir.join("crafting.json"),
                 config.data_dir.join("equipment.json"),
             )
             .context("loading item catalogs")?,
         ),
         monsters: Arc::new(
-            MonsterCatalog::load(&config.data_dir, &config.server_dir)
+            MonsterCatalog::load(&config.data_dir, &config.content_dir)
                 .context("loading monster catalogs")?,
         ),
         quests: Arc::new(
@@ -93,8 +93,8 @@ pub fn run() -> anyhow::Result<()> {
     let mut npc_refs = HashSet::new();
     for region in regions::ALL {
         if let Some(layout) = world.npcs(region) {
-            for row in layout.rows() {
-                npc_refs.insert(format!("{region}:{}", row.id));
+            for id in layout.known_ids() {
+                npc_refs.insert(format!("{region}:{id}"));
             }
         }
     }

@@ -12,9 +12,13 @@ use crate::game::combat::state::action::DamageSpec;
 use crate::game::combat::state::effect::{EffectApply, EffectInstance};
 
 pub trait EffectBehavior: Sync {
-    fn duration_ms(&self) -> i32 { 0 }
+    fn duration_ms(&self) -> i32 {
+        0
+    }
 
-    fn tick_interval_ms(&self) -> i32 { 0 }
+    fn tick_interval_ms(&self) -> i32 {
+        0
+    }
 
     fn stack_policy(&self) -> StackPolicy {
         StackPolicy::RefreshDuration
@@ -24,25 +28,29 @@ pub trait EffectBehavior: Sync {
         StackScope::PerSource
     }
 
-    fn max_stacks(&self) -> i32 { 0 }
+    fn max_stacks(&self) -> i32 {
+        0
+    }
 
     fn consume_trigger(&self) -> ConsumeTrigger {
         ConsumeTrigger::None
     }
 
-    fn is_shield(&self) -> bool { false }
+    fn is_shield(&self) -> bool {
+        false
+    }
 
-    fn trigger(&self) -> Option<Trigger> { None }
+    fn trigger(&self) -> Option<Trigger> {
+        None
+    }
 
     /// Values the effect constructor installs before ability-specific values
     /// are applied.
-    fn default_values(&self) -> &'static [(&'static str, i32)] { &[] }
+    fn default_values(&self) -> &'static [(&'static str, i32)] {
+        &[]
+    }
 
-    fn on_apply(
-        &self,
-        _ctx: &EffectCtx<'_>,
-        _incoming: &mut EffectApply,
-    ) -> Vec<Event> {
+    fn on_apply(&self, _ctx: &EffectCtx<'_>, _incoming: &mut EffectApply) -> Vec<Event> {
         Vec::new()
     }
 
@@ -56,14 +64,6 @@ pub trait EffectBehavior: Sync {
 
     fn is_expired(&self, effect: &EffectInstance, now: u64) -> bool {
         effect.is_expired(now)
-    }
-
-    fn blocks_interrupt(&self, _effect: &EffectInstance) -> bool {
-        false
-    }
-
-    fn blocks_displacement(&self, _effect: &EffectInstance) -> bool {
-        false
     }
 
     fn modify_stats(&self, _ctx: &EffectCtx<'_>, _effect: &EffectInstance, _out: &mut StatSheet) {}

@@ -332,7 +332,7 @@ impl WorldPreview {
         if !alive {
             self.close();
             return Err(PreviewError::Invalid(
-                "Godot preview closed. Check server/build/world-preview.log and the display."
+                "Godot preview closed. Check backend_v2/build/world-preview.log and the display."
                     .to_string(),
             ));
         }
@@ -378,7 +378,7 @@ impl WorldPreview {
             .dir
             .as_ref()
             .ok_or_else(|| PreviewError::Internal("preview directory missing".to_string()))?;
-        let log_path = config.server_dir.join("build/world-preview.log");
+        let log_path = config.build_dir.join("world-preview.log");
         let log = match OpenOptions::new()
             .create(true)
             .write(true)
@@ -395,10 +395,10 @@ impl WorldPreview {
         };
         let mut command = Command::new(godot_command());
         command
-            .current_dir(&config.server_dir)
+            .current_dir(&config.root)
             .args([
                 "--path",
-                "..",
+                ".",
                 "--windowed",
                 "--resolution",
                 "960x540",

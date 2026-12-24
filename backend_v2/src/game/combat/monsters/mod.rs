@@ -607,7 +607,7 @@ mod tests {
 
     fn setup() -> (World, CombatCatalog, CombatWorld) {
         let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("..");
-        let world = World::load_regions(&root.join("server/maps"), &["desert"]).unwrap();
+        let world = World::load_regions(&root.join("backend_v2/maps"), &["desert"]).unwrap();
         let catalog = CombatCatalog::load(root.join("data")).unwrap();
         let mut combat = CombatWorld::new();
         let mut hero = Combatant::new_hero(1, "Hero", Some(Point::new(0, 0, 0)));

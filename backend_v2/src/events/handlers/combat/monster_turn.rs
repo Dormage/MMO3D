@@ -150,7 +150,7 @@ pub(super) fn heartbeat(sim: &mut Sim, actor: i64, now: u64) -> Vec<Event> {
             if let Some(monster) = sim.combat.actor_mut(actor) {
                 set_ward(monster, 0, 0, 0);
             }
-            effects::clear_effects(&mut sim.combat, &catalog, actor);
+            events.extend(effects::clear_effects(&mut sim.combat, &catalog, actor));
             if let Some(monster) = sim.combat.actor_mut(actor) {
                 monster.hp = original;
             }
@@ -222,7 +222,7 @@ pub(super) fn heartbeat(sim: &mut Sim, actor: i64, now: u64) -> Vec<Event> {
             if let Some(monster) = sim.combat.actor_mut(actor) {
                 set_prison(monster, 0, 0, 0);
             }
-            effects::clear_effects(&mut sim.combat, &catalog, actor);
+            events.extend(effects::clear_effects(&mut sim.combat, &catalog, actor));
             if let Some(monster) = sim.combat.actor_mut(actor) {
                 monster.hp = original;
             }

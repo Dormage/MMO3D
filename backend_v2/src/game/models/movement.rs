@@ -385,7 +385,7 @@ mod tests {
 
     fn island() -> NavigationMap {
         NavigationMap::load(
-            &Path::new(env!("CARGO_MANIFEST_DIR")).join("../server/maps/island.nav"),
+            &Path::new(env!("CARGO_MANIFEST_DIR")).join("maps/island.nav"),
         )
         .unwrap()
     }

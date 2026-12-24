@@ -132,11 +132,7 @@ fn start_inner(
     if basic && now < actor.next_attack {
         return Err(String::new());
     }
-    let rooted_dash = matches!(
-        crate::game::models::combat::base_key(key).as_str(),
-        "shoes_blink" | "lboots_dash" | "kite_guarded_advance" | "waraxe_blood_rush"
-    );
-    if rooted_dash && actor.rooted(catalog) {
+    if crate::game::models::combat::base_key(key) == "shoes_blink" && actor.rooted(catalog) {
         return Err("Rooted".to_string());
     }
     let monster = actor
@@ -155,8 +151,7 @@ fn start_inner(
                 if target == actor_id || !sim.combat.hostile(actor_id, target) {
                     return Err("Target cannot be attacked".to_string());
                 }
-                let target_ref = sim
-                    .combat
+                sim.combat
                     .actor(target)
                     .ok_or_else(|| "Target cannot be attacked".to_string())?;
                 if range > 0.0 && !target_in_range(sim, actor_id, target, range) {
@@ -416,12 +411,12 @@ pub fn consume_ability_triggers(
     key: &str,
 ) -> Vec<Event> {
     let catalog = sim.catalogs.combat.clone();
+    let monster = sim
+        .combat
+        .actor(actor)
+        .is_some_and(|actor| actor.is_monster());
     let mut events = Vec::new();
     if slot != 0 {
-        let monster = sim
-            .combat
-            .actor(actor)
-            .is_some_and(|actor| actor.is_monster());
         if !monster {
             let skill_target = target.or_else(|| {
                 catalog
@@ -457,7 +452,7 @@ pub fn consume_ability_triggers(
     }
     let trigger = if slot == 0 {
         Some(ConsumeTrigger::OnAttack)
-    } else if abilities::consumes_weapon_skill_trigger(key) {
+    } else if monster || abilities::consumes_weapon_skill_trigger(key) {
         Some(ConsumeTrigger::OnWeaponSkill)
     } else {
         None
@@ -638,18 +633,14 @@ pub fn handle_phase(sim: &mut Sim, action: AbilityAction, key: &str) -> Result<V
     }
 }
 
-/// Apply the legacy interrupt rule: guards block the interrupt, an executing
-/// action still commits its cooldown, a windup pays the five second penalty,
-/// and the action leaves immediately with the matching presentation events.
+/// An executing action still commits its cooldown, a windup pays the five
+/// second penalty, and the action leaves immediately with presentation events.
 pub fn interrupt(
     sim: &mut Sim,
     actor: i64,
     action_id: u64,
     _reason: impl Into<String>,
 ) -> Vec<Event> {
-    if effects::blocks_interrupt(&sim.combat, actor) {
-        return Vec::new();
-    }
     let Some(action) = sim.combat.actor(actor).and_then(cast_action).cloned() else {
         return Vec::new();
     };
@@ -846,6 +837,42 @@ pub fn target_in_range(sim: &Sim, actor: i64, target: i64, range: f64) -> bool {
         (Some(from), Some(to)) => sim.world.clear(region, from, to),
         _ => false,
     }
+}
+
+/// Blood Rush compares raw horizontal world positions at 1.5 tiles. Java adds
+/// no target radius and does not check height or line of sight.
+pub fn target_in_charge_range(sim: &Sim, actor: i64, target: i64, range: f64) -> bool {
+    let Some(actor_ref) = sim.combat.actor(actor) else {
+        return false;
+    };
+    let Some(target_ref) = sim.combat.actor(target) else {
+        return false;
+    };
+    if target_ref.dead || target_ref.hp <= 0 {
+        return false;
+    }
+    if actor_ref.spectating || target_ref.spectating {
+        return false;
+    }
+    if actor_ref.arena_match.is_some() || target_ref.arena_match.is_some() {
+        if actor_ref.arena_match != target_ref.arena_match {
+            return false;
+        }
+    } else if actor_ref.region.is_some()
+        && target_ref.region.is_some()
+        && actor_ref.region != target_ref.region
+    {
+        return false;
+    }
+    if target_ref.is_hero() && !sim.combat.hostile(actor, target) {
+        return false;
+    }
+    let (Some(actor_point), Some(target_point)) =
+        (combat_position(sim, actor), combat_position(sim, target))
+    else {
+        return false;
+    };
+    geometry::horizontal_distance(actor_point, target_point) <= range
 }
 
 /// A helper for handlers that need to read the running action.

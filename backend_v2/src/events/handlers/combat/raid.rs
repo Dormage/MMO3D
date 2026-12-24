@@ -227,7 +227,7 @@ fn turn_inner(sim: &mut Sim, actor: i64) -> Result<Vec<Event>> {
     let awake = sim.monsters.awakened(LAIR);
 
     if lair && !awake && monster.target.is_none() {
-        effects::clear_effects(&mut sim.combat, &catalog, actor);
+        let events = effects::clear_effects(&mut sim.combat, &catalog, actor);
         if let Some(actor_ref) = sim.combat.actor_mut(actor) {
             actor_ref.hp = actor_ref.original_max_hp;
             actor_ref.next_attack = 0;
@@ -241,7 +241,7 @@ fn turn_inner(sim: &mut Sim, actor: i64) -> Result<Vec<Event>> {
         }
         sim.combat.raid.casts.remove(&actor);
         sim.combat.raid.casts_counted.remove(&actor);
-        return Ok(Vec::new());
+        return Ok(events);
     }
 
     if lair

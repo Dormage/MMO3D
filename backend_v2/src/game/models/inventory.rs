@@ -951,7 +951,7 @@ mod tests {
     fn catalog() -> ItemCatalog {
         let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("..");
         ItemCatalog::load(
-            root.join("server/inventory.json"),
+            root.join("backend_v2/data/inventory.json"),
             root.join("data/crafting.json"),
             root.join("data/equipment.json"),
         )

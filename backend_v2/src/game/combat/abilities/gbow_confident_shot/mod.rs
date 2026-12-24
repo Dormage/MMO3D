@@ -16,12 +16,7 @@ struct Hooks;
 
 impl AttackBehavior for Hooks {
     fn modify_power(&self, ctx: &AbilityCtx<'_>, tier: i32, power: &mut f64) -> Vec<Event> {
-        let trained = ctx.actor().map_or(0, |actor| {
-            actor
-                .effects
-                .find_by_key("trained_shot")
-                .map_or(0, |effect| effect.stacks)
-        });
+        let trained = common::self_effect(ctx, "trained_shot").map_or(0, |effect| effect.stacks);
         *power += f64::from(tier + 1) * f64::from(trained);
         Vec::new()
     }

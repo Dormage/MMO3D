@@ -254,7 +254,7 @@ fn disengage(sim: &mut Sim, actor: i64) {
     let catalog = sim.catalogs.combat.clone();
     let _ = cleanup::cancel(sim, actor);
     stop_movement(sim, actor);
-    effects::clear_effects(&mut sim.combat, &catalog, actor);
+    let _ = effects::clear_effects(&mut sim.combat, &catalog, actor);
     if sim
         .combat
         .actor(actor)
