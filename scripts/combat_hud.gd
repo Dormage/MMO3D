@@ -93,9 +93,31 @@ func _text(at: Vector2, text: String, color: Color, font_size := 16, center := f
 	draw_string(font, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, color)
 
 
-func _bar(at: Vector2, width: float, ratio: float, color: Color) -> void:
-	draw_rect(Rect2(at, Vector2(width, 10)), Color("#05090e"))
-	draw_rect(Rect2(at + Vector2.ONE * 2, Vector2((width - 4) * ratio, 6)), color)
+func _bar(at: Vector2, width: float, ratio: float, color: Color, height := 10.0, inset := 2.0) -> void:
+	draw_rect(Rect2(at, Vector2(width, height)), Color("#05090e"))
+	draw_rect(Rect2(at + Vector2.ONE * inset, Vector2((width - inset * 2.0) * ratio, height - inset * 2.0)), color)
+
+
+func _health_bar(at: Vector2, width: float, ratio: float, color: Color, target := false) -> void:
+	var height := 15.0 if target else 5.0
+	var inset := 2.0 if target else 1.0
+	_bar(at, width, ratio, color, height, inset)
+	if target:
+		var reach := 5.0
+		var pad := 2.0
+		var left := at.x - pad
+		var top := at.y - pad
+		var right := at.x + width + pad
+		var bottom := at.y + height + pad
+		var edge := 2.0
+		for corner in [
+			[Vector2(left, top), Vector2(1, 0), Vector2(0, 1)],
+			[Vector2(right, top), Vector2(-1, 0), Vector2(0, 1)],
+			[Vector2(left, bottom), Vector2(1, 0), Vector2(0, -1)],
+			[Vector2(right, bottom), Vector2(-1, 0), Vector2(0, -1)],
+		]:
+			draw_line(corner[0], corner[0] + corner[1] * reach, GOLD, edge)
+			draw_line(corner[0], corner[0] + corner[2] * reach, GOLD, edge)
 
 
 func monster_bar_ratio(actor: PopulationActor, enemy: Node, origin: Vector3) -> float:
@@ -179,7 +201,7 @@ func _draw() -> void:
 			if not peer_name and not peer_hp_bar and not (Controls.options.bar_effects and not peer_effects.is_empty()):
 				continue
 			var peer_fighting: bool = foes.has(-int(peer.get_meta("peer_id",0)))
-			_player_bar(camera,peer,float(peer_hp)/peer_max if peer_max>0 else 0.0,RED if peer_fighting else GOLD,peer_effects,peer.get_meta("inspect_name","Player"),peer_name,peer_hp_bar)
+			_player_bar(camera,peer,float(peer_hp)/peer_max if peer_max>0 else 0.0,RED if peer_fighting else GOLD,peer_effects,peer.get_meta("inspect_name","Player"),peer_name,peer_hp_bar,peer_target)
 	for actor: PopulationActor in get_tree().get_nodes_in_group("island_enemies"):
 		var bar_ratio := monster_bar_ratio(actor, enemy, origin)
 		if bar_ratio < 0:
@@ -196,7 +218,7 @@ func _draw() -> void:
 			_text(screen - Vector2(0, 6), actor.display_name, Color.WHITE, 13, true)
 		var width := 80.0
 		if show_bar:
-			_bar(screen - Vector2(width / 2.0, 0), width, bar_ratio, RED)
+			_health_bar(screen - Vector2(width / 2.0, 0), width, bar_ratio, RED, target_mob)
 		if Controls.options.bar_effects and (target_mob or bar_ratio < 1.0):
 			var effects: Dictionary = target_effects if target_mob else combat.effects_for(actor)
 			_overhead_effects(screen - Vector2(0,23 if show_name else 3),effects)
@@ -329,7 +351,7 @@ func in_combat() -> bool:
 	return is_instance_valid(combat.target)
 
 
-func _player_bar(camera: Camera3D, actor: Node3D, ratio: float, color: Color, effects: Dictionary, caption := "", show_name := false, show_bar := true) -> void:
+func _player_bar(camera: Camera3D, actor: Node3D, ratio: float, color: Color, effects: Dictionary, caption := "", show_name := false, show_bar := true, target := false) -> void:
 	var head: Vector3 = actor.global_position + Vector3.UP * (actor.model_height + .2)
 	if camera.is_position_behind(head):
 		return
@@ -337,7 +359,7 @@ func _player_bar(camera: Camera3D, actor: Node3D, ratio: float, color: Color, ef
 	if show_name:
 		_text(screen - Vector2(0, 6), caption, Color.WHITE, 13, true)
 	if show_bar:
-		_bar(screen - Vector2(40,0),80,ratio,color)
+		_health_bar(screen - Vector2(40,0),80,ratio,color,target)
 	if Controls.options.bar_effects and not effects.is_empty():
 		_overhead_effects(screen - Vector2(0,23 if show_name else 3),effects)
 
