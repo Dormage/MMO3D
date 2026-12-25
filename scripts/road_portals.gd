@@ -99,6 +99,8 @@ func _pick(screen: Vector2) -> Node3D:
 func handle(event: InputEvent) -> bool:
 	if game == null or game.player == null or game.player.defeated:
 		return false
+	if not event is InputEventMouseButton:
+		return false
 	if game.equipment_panel != null and game.equipment_panel.covers(event.position):
 		return false
 	if get_tree().has_group("rpg_modal"):
