@@ -4,11 +4,11 @@ extends Node
 
 enum Visibility { ALWAYS, ON_TARGET, NEVER, OUT_OF_COMBAT, IN_COMBAT }
 enum HpBar { ALWAYS, ON_TARGET, NEVER, OUT_OF_COMBAT, IN_COMBAT, WHEN_NOT_FULL }
-enum Category { SELF, OTHER_PLAYER, MOB, NPC }
+enum Category { SELF, OTHER_PLAYER, MOB, NPC, TARGET }
 
 const FILE := "user://nameplate_settings.json"
-const CATEGORIES := [Category.SELF, Category.OTHER_PLAYER, Category.MOB, Category.NPC]
-const CATEGORY_KEYS := ["self", "other_player", "mob", "npc"]
+const CATEGORIES := [Category.SELF, Category.OTHER_PLAYER, Category.MOB, Category.NPC, Category.TARGET]
+const CATEGORY_KEYS := ["self", "other_player", "mob", "npc", "target"]
 const VISIBILITY_NAMES := ["ALWAYS", "ON_TARGET", "NEVER", "OUT_OF_COMBAT", "IN_COMBAT"]
 const HP_BAR_NAMES := ["ALWAYS", "ON_TARGET", "NEVER", "OUT_OF_COMBAT", "IN_COMBAT", "WHEN_NOT_FULL"]
 const VISIBILITY_LABELS := ["Always", "On target", "Never", "Out of combat", "In combat"]
@@ -28,6 +28,7 @@ func defaults() -> Dictionary:
 		Category.OTHER_PLAYER: {"name": Visibility.ALWAYS, "subtitle": Visibility.ALWAYS, "hp": HpBar.WHEN_NOT_FULL},
 		Category.MOB: {"name": Visibility.ON_TARGET, "subtitle": Visibility.ON_TARGET, "hp": HpBar.ON_TARGET},
 		Category.NPC: {"name": Visibility.ALWAYS, "subtitle": Visibility.ALWAYS, "hp": HpBar.WHEN_NOT_FULL},
+		Category.TARGET: {"name": Visibility.OUT_OF_COMBAT, "subtitle": Visibility.OUT_OF_COMBAT, "hp": HpBar.ALWAYS},
 	}
 
 

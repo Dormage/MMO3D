@@ -214,7 +214,7 @@ func _nameplate_page(box: Control) -> void:
 	for title in ["Category","Name","Subtitle","Health bar"]:
 		var header := _label(grid,title,90 if title=="Category" else 160)
 		header.add_theme_color_override("font_color",RpgStyle.GOLD)
-	var names := ["Self","Players","Mobs","NPCs"]
+	var names := ["Self","Players","Mobs","NPCs","Target"]
 	for category in Nameplates.CATEGORIES:
 		_label(grid,names[category],90)
 		grid.add_child(_nameplate_dropdown(category,"name",Nameplates.VISIBILITY_LABELS))

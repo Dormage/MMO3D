@@ -394,7 +394,8 @@ func _process(_delta: float) -> void:
 		var tag: Label = labels[id]
 		var p: Vector3 = bodies[id].global_position + Vector3.UP*(float(roster[bodies[id].get_meta("person")].height)+.24 if id >= 1000 else 2.48 if id == Goods.ARENA else 3.75 if id >= Goods.SMELTER else 3.2 if id > Goods.MILL else 1.7 if id == Goods.BENCH else 2.25)
 		var targeted: bool = nearest == id or picked == bodies[id] or combat_target == bodies[id]
-		var show: bool = Nameplates.show_name(Nameplates.Category.NPC,targeted,in_fight)
+		var plate_category: int = Nameplates.Category.TARGET if targeted else Nameplates.Category.NPC
+		var show: bool = Nameplates.show_name(plate_category,targeted,in_fight)
 		tag.visible = show and not blocked and game.player.global_position.distance_to(p) < 14 and not game.camera.is_position_behind(p)
 		if tag.visible:
 			var caption: String = hunter_title if id == Goods.HUNTER and not menu.client.remote else _caption(id)

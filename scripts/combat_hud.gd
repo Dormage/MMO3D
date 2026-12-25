@@ -172,8 +172,9 @@ func _draw() -> void:
 			var peer_hp: int = peer.get_meta("inspect_hp",0)
 			var peer_max: int = peer.get_meta("inspect_max",0)
 			var peer_target: bool = peer == enemy
-			var peer_name: bool = Nameplates.show_name(Nameplates.Category.OTHER_PLAYER,peer_target,in_fight)
-			var peer_hp_bar: bool = Nameplates.show_hp(Nameplates.Category.OTHER_PLAYER,peer_target,in_fight,peer_hp,peer_max)
+			var peer_category: int = Nameplates.Category.TARGET if peer_target else Nameplates.Category.OTHER_PLAYER
+			var peer_name: bool = Nameplates.show_name(peer_category,peer_target,in_fight)
+			var peer_hp_bar: bool = Nameplates.show_hp(peer_category,peer_target,in_fight,peer_hp,peer_max)
 			var peer_effects: Dictionary = combat.effects_for(peer)
 			if not peer_name and not peer_hp_bar and not (Controls.options.bar_effects and not peer_effects.is_empty()):
 				continue
@@ -188,8 +189,9 @@ func _draw() -> void:
 			continue
 		var screen := camera.unproject_position(point)
 		var target_mob: bool = actor == enemy
-		var show_name: bool = Nameplates.show_name(Nameplates.Category.MOB,target_mob,in_fight)
-		var show_bar: bool = Nameplates.show_hp(Nameplates.Category.MOB,target_mob,in_fight,actor.health,actor.max_health)
+		var mob_category: int = Nameplates.Category.TARGET if target_mob else Nameplates.Category.MOB
+		var show_name: bool = Nameplates.show_name(mob_category,target_mob,in_fight)
+		var show_bar: bool = Nameplates.show_hp(mob_category,target_mob,in_fight,actor.health,actor.max_health)
 		if show_name:
 			_text(screen - Vector2(0, 6), actor.display_name, Color.WHITE, 13, true)
 		var width := 80.0
