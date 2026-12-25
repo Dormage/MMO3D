@@ -44,7 +44,7 @@ impl EffectBehavior for StormglassAmulet {
         };
         spec.hit = ctx.hit;
         spec.total_hits = ctx.total_hits;
-        spec.final_request = true;
+        spec.final_request = ctx.final_request;
         spec.slot = ctx.slot;
         spec.tags.push("bonus".to_string());
         let mut events = Vec::new();

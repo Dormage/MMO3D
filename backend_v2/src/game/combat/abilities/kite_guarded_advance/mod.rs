@@ -11,6 +11,8 @@ use crate::events::event::Event;
 use crate::game::combat::core::context::AbilityCtx;
 use crate::game::combat::state::action::HitReport;
 
+const ADVANCE_TILES: i32 = 3;
+
 pub fn validate(_ctx: &AbilityCtx<'_>, _tier: i32) -> Result<(), String> {
     Ok(())
 }
@@ -19,7 +21,7 @@ pub fn before_resolve(ctx: &AbilityCtx<'_>, _tier: i32) -> Result<Vec<Event>, St
     let target = ctx
         .target
         .or_else(|| ctx.actor().and_then(|actor| actor.target));
-    Ok(vec![ctx.dash(target, 3.0)])
+    Ok(vec![ctx.advance(target, ADVANCE_TILES)])
 }
 
 pub fn resolve(ctx: &AbilityCtx<'_>, tier: i32) -> Vec<Event> {

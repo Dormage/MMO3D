@@ -19,6 +19,12 @@ pub trait AttackBehavior: Sync {
         1
     }
 
+    /// Java `DamageRequest.triggersAttackPassives` for this hit. Trident
+    /// disables the amulet bonus after the first hit.
+    fn triggers_attack_passives(&self, _ctx: &AbilityCtx<'_>, _tier: i32, _index: i32) -> bool {
+        true
+    }
+
     fn mitigation(&self, _tier: i32) -> Mitigation {
         Mitigation::Normal
     }
@@ -42,6 +48,18 @@ pub trait AttackBehavior: Sync {
     fn on_kill(&self, _ctx: &AbilityCtx<'_>, _tier: i32, _hit: &HitReport) -> Vec<Event> {
         Vec::new()
     }
+}
+
+/// Attach each later hit to the hit before it. The damage handler emits the
+/// next request after its own follow-ups, so the amulet bonus lands between
+/// hits the way the Java queue orders `ApplyDamage` and its bonus.
+fn chain_hits(mut specs: Vec<DamageSpec>) -> Option<DamageSpec> {
+    let mut next: Option<DamageSpec> = None;
+    for spec in specs.iter_mut().rev() {
+        spec.pending_hits = next.take().into_iter().collect();
+        next = Some(spec.clone());
+    }
+    next
 }
 
 pub fn resolve<B: AttackBehavior>(ctx: &AbilityCtx<'_>, tier: i32, behavior: &B) -> Vec<Event> {
@@ -79,6 +97,7 @@ pub fn resolve<B: AttackBehavior>(ctx: &AbilityCtx<'_>, tier: i32, behavior: &B)
     let hits = behavior.hits(ctx, tier).max(1);
     let skip_after_hit = behavior.skip_after_hit(ctx, tier);
 
+    let mut specs = Vec::new();
     for index in 0..hits {
         let mut spec = DamageSpec::fixed(raw);
         spec.damage_type = damage_type(&definition.damage_type);
@@ -86,7 +105,10 @@ pub fn resolve<B: AttackBehavior>(ctx: &AbilityCtx<'_>, tier: i32, behavior: &B)
         spec.hit = index + 1;
         spec.total_hits = hits;
         spec.final_request = index + 1 == hits;
+        spec.triggers_attack_passives = behavior.triggers_attack_passives(ctx, tier, index);
         spec.skip_after_hit = skip_after_hit && index + 1 == hits;
+        spec.skip_timed_block =
+            ctx.slot != 0 && crate::game::combat::abilities::is_attack_only(&ctx.ability_key);
         spec.lifesteal = true;
         spec.tags.push("ability".to_string());
         if ctx.slot == 0 {
@@ -95,6 +117,9 @@ pub fn resolve<B: AttackBehavior>(ctx: &AbilityCtx<'_>, tier: i32, behavior: &B)
         } else {
             spec.tags.push("skill".to_string());
         }
+        specs.push(spec);
+    }
+    if let Some(spec) = chain_hits(specs) {
         events.push(ctx.damage_to(target.id, spec));
     }
     events.extend(behavior.after_requests(ctx, tier));
@@ -196,6 +221,7 @@ fn resolve_monster_target<B: AttackBehavior>(
         skip_after_hit = false;
     }
 
+    let mut specs = Vec::new();
     for index in 0..hits {
         let mut spec = DamageSpec::fixed(raw);
         spec.damage_type = damage_type(&definition.damage_type);
@@ -203,7 +229,10 @@ fn resolve_monster_target<B: AttackBehavior>(
         spec.hit = index + 1;
         spec.total_hits = hits;
         spec.final_request = index + 1 == hits;
+        spec.triggers_attack_passives = behavior.triggers_attack_passives(ctx, tier, index);
         spec.skip_after_hit = skip_after_hit && index + 1 == hits;
+        spec.skip_timed_block =
+            ctx.slot != 0 && crate::game::combat::abilities::is_attack_only(&ctx.ability_key);
         spec.lifesteal = false;
         spec.tags.push("ability".to_string());
         if ctx.slot == 0 {
@@ -217,6 +246,9 @@ fn resolve_monster_target<B: AttackBehavior>(
         } else if area {
             spec.tags.push("area".to_string());
         }
+        specs.push(spec);
+    }
+    if let Some(spec) = chain_hits(specs) {
         events.push(ctx.damage_to(target.id, spec));
     }
     events.extend(behavior.after_requests(ctx, tier));

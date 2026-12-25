@@ -16,8 +16,11 @@ struct Hooks;
 
 impl AttackBehavior for Hooks {
     fn after_hit(&self, ctx: &AbilityCtx<'_>, tier: i32, _hit: &HitReport) -> Vec<Event> {
+        if ctx.slot != 0 {
+            return Vec::new();
+        }
         let target = ctx.target.unwrap_or(ctx.actor);
-        let count = (if ctx.slot == 0 { 1 } else { 2 }) + (tier - 1) / 2;
+        let count = 1 + (tier - 1) / 2;
         vec![ctx.apply_effect_to(target, "burn", tier, count)]
     }
 }

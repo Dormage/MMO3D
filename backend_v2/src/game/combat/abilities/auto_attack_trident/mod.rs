@@ -16,16 +16,25 @@ struct Hooks;
 
 impl AttackBehavior for Hooks {
     fn modify_power(&self, ctx: &AbilityCtx<'_>, _tier: i32, power: &mut f64) -> Vec<Event> {
-        *power = attack::gap_scale(*power, attack::gap(ctx));
+        if ctx.slot == 0 {
+            *power = attack::gap_scale(*power, attack::gap(ctx));
+        }
         Vec::new()
     }
 
     fn after_hit(&self, ctx: &AbilityCtx<'_>, tier: i32, _hit: &HitReport) -> Vec<Event> {
+        if ctx.slot != 0 {
+            return Vec::new();
+        }
         vec![ctx.apply_effect("trident_slow", tier)]
     }
 
-    fn hits(&self, _ctx: &AbilityCtx<'_>, _tier: i32) -> i32 {
-        3
+    fn hits(&self, ctx: &AbilityCtx<'_>, _tier: i32) -> i32 {
+        if ctx.slot == 0 { 3 } else { 1 }
+    }
+
+    fn triggers_attack_passives(&self, _ctx: &AbilityCtx<'_>, _tier: i32, index: i32) -> bool {
+        index == 0
     }
 }
 

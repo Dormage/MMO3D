@@ -15,8 +15,21 @@ pub(super) fn handle(
     sim: &mut Sim,
     source: i64,
     target: i64,
-    spec: DamageSpec,
+    mut spec: DamageSpec,
 ) -> Result<Vec<Event>> {
+    let pending = std::mem::take(&mut spec.pending_hits);
+    let mut events = handle_one(sim, source, target, spec)?;
+    for next in pending {
+        events.push(Event::Combat(CombatEvent::DamageRequested {
+            source,
+            target,
+            spec: next,
+        }));
+    }
+    Ok(events)
+}
+
+fn handle_one(sim: &mut Sim, source: i64, target: i64, spec: DamageSpec) -> Result<Vec<Event>> {
     if sim.combat.actor(target).is_none_or(|actor| actor.hp <= 0) {
         return Ok(Vec::new());
     }
@@ -45,6 +58,7 @@ pub(super) fn handle(
     let hit = spec.hit;
     let total_hits = spec.total_hits;
     let final_request = spec.final_request;
+    let triggers_attack_passives = spec.triggers_attack_passives;
     let slot = spec.slot;
     let is_bonus = spec.tags.iter().any(|tag| tag == "bonus");
     let is_followup = spec.tags.iter().any(|tag| tag == "followup");
@@ -103,14 +117,7 @@ pub(super) fn handle(
         events.extend(followups);
     }
     let dot_source = spec.dot_source;
-    // Java `DefaultSkillEvent` sends monster skill damage through
-    // `SkillDamageRequestedEvent`, which never consumes timed_block.
-    let monster_skill = has_skill
-        && sim
-            .combat
-            .actor(source)
-            .is_some_and(|actor| actor.is_monster());
-    if !dot_source && !monster_skill {
+    if !dot_source && !spec.skip_timed_block {
         let (timed_block, followups) =
             effects::consume_first_matching(&mut sim.combat, &catalog, target, |effect| {
                 effect.effect_id == "timed_block"
@@ -293,13 +300,19 @@ pub(super) fn handle(
             action.skip_after_hit.insert(target);
         }
     }
-    if !final_request && !result.lethal {
-        return Ok(events);
-    }
     if is_bonus {
-        // The request that took over the final flag must not run hit passives
-        // again. It still emits the ability follow-up for the original action.
-        return finish_action(sim, events, state, result, hit, total_hits, source, target);
+        // The bonus request carries the base hit's final flag. A bonus from
+        // an earlier multi-hit request must not finish the action.
+        if !final_request {
+            return Ok(events);
+        }
+        return finish_action(
+            sim, events, state, result, hit, total_hits, source, target, true,
+        );
+    }
+    let attacks = has_attack && triggers_attack_passives;
+    if !final_request && !result.lethal && !attacks {
+        return Ok(events);
     }
 
     let trigger = if result.lethal {
@@ -310,7 +323,17 @@ pub(super) fn handle(
     let trigger_hit =
         effects::TriggerHit::new(trigger, source, target, slot, state.id, &state.ability_key)
             .with_damage(result.amount, result.raw, hit, total_hits, final_request);
-    let passives = effects::trigger_effects(&sim.combat, &catalog, &trigger_hit);
+    let passives = if has_attack {
+        if triggers_attack_passives {
+            effects::trigger_effects(&sim.combat, &catalog, &trigger_hit)
+        } else {
+            Vec::new()
+        }
+    } else if final_request || result.lethal {
+        effects::trigger_effects(&sim.combat, &catalog, &trigger_hit)
+    } else {
+        Vec::new()
+    };
     let bonus = passives.iter().any(|event| {
         matches!(
             event,
@@ -322,7 +345,13 @@ pub(super) fn handle(
     if bonus {
         return Ok(events);
     }
-    finish_action(sim, events, state, result, hit, total_hits, source, target)
+    if !final_request && !result.lethal {
+        return Ok(events);
+    }
+    let survived = !result.lethal;
+    finish_action(
+        sim, events, state, result, hit, total_hits, source, target, survived,
+    )
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -335,6 +364,7 @@ fn finish_action(
     total_hits: i32,
     source: i64,
     target: i64,
+    survived: bool,
 ) -> Result<Vec<Event>> {
     let ability_key = state.ability_key.clone();
     let max_hp = sim.combat.actor(target).map_or(0, |actor| actor.max_hp());
@@ -369,10 +399,10 @@ fn finish_action(
         fraction_before_first,
         skip_after_hit,
     };
-    let phase = if result.lethal {
-        AbilityPhase::OnKill(report)
-    } else {
+    let phase = if survived {
         AbilityPhase::AfterHit(report)
+    } else {
+        AbilityPhase::OnKill(report)
     };
     if let Some(event) = action_common::ability_event(&state, phase) {
         events.push(event);

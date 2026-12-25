@@ -16,14 +16,14 @@ struct Hooks;
 
 impl AttackBehavior for Hooks {
     fn modify_power(&self, ctx: &AbilityCtx<'_>, _tier: i32, power: &mut f64) -> Vec<Event> {
-        if ctx.target_fraction() < 0.5 {
+        if ctx.slot == 0 && ctx.target_fraction() < 0.5 {
             *power += 2.0;
         }
         Vec::new()
     }
 
     fn after_hit(&self, ctx: &AbilityCtx<'_>, tier: i32, hit: &HitReport) -> Vec<Event> {
-        if hit.fraction_before_first < 0.5 {
+        if ctx.slot == 0 && hit.fraction_before_first < 0.5 {
             vec![ctx.apply_effect_self("reaper_lifesteal", tier)]
         } else {
             Vec::new()

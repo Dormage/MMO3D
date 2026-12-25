@@ -112,12 +112,14 @@ impl StatSheet {
         let mut value = self.get_base(stat);
         let base_percent: i32 = self.sum(stat, StatPhase::BasePercent);
         if base_percent != 0 {
-            value = ((value as f64) * (100 + base_percent) as f64 / 100.0).round() as i32;
+            let factor = (100 + base_percent).max(0);
+            value = ((value as f64) * factor as f64 / 100.0).round() as i32;
         }
         value = value.saturating_add(self.sum(stat, StatPhase::Flat));
         let percent = self.sum(stat, StatPhase::Percent);
         if percent != 0 {
-            value = value.saturating_mul(100 + percent) / 100;
+            let factor = (100 + percent).max(0);
+            value = value.saturating_mul(factor) / 100;
         }
         let clamp = if self.has(stat, StatPhase::ClampMin) {
             self.sum(stat, StatPhase::ClampMin)
@@ -127,7 +129,11 @@ impl StatSheet {
         value = value.max(clamp);
         let final_percent = self.sum(stat, StatPhase::FinalPercent);
         if final_percent != 0 {
-            value = value.saturating_mul(100 + final_percent) / 100;
+            let factor = (100 + final_percent).max(0);
+            value = value.saturating_mul(factor) / 100;
+        }
+        if stat == Stat::CooldownReduction {
+            value = value.clamp(0, 40);
         }
         value
     }
@@ -149,9 +155,14 @@ impl StatSheet {
 fn default_clamp(stat: Stat) -> i32 {
     match stat {
         Stat::MaxHp => 1,
-        Stat::Defense | Stat::SkillPower => 0,
-        Stat::CombatSpeed | Stat::MoveSpeed => 10,
-        Stat::AttackPower | Stat::CooldownReduction | Stat::BaseRegen | Stat::Lifesteal => i32::MIN,
+        Stat::CombatSpeed => 1,
+        Stat::AttackPower
+        | Stat::Defense
+        | Stat::SkillPower
+        | Stat::CooldownReduction
+        | Stat::MoveSpeed
+        | Stat::BaseRegen
+        | Stat::Lifesteal => 0,
     }
 }
 
@@ -177,6 +188,39 @@ mod tests {
             ModifierSource::Effect(2),
         );
         assert_eq!(sheet.resolve(Stat::Defense), 0);
+    }
+
+    #[test]
+    fn negative_percent_factors_clamp_at_zero() {
+        let mut sheet = StatSheet::new();
+        sheet.set_base(Stat::AttackPower, 10);
+        sheet.add(
+            Stat::AttackPower,
+            StatPhase::Percent,
+            -150,
+            ModifierSource::Effect(1),
+        );
+        assert_eq!(sheet.resolve(Stat::AttackPower), 0);
+
+        let mut base = StatSheet::new();
+        base.set_base(Stat::AttackPower, 10);
+        base.add(
+            Stat::AttackPower,
+            StatPhase::BasePercent,
+            -150,
+            ModifierSource::Equipment,
+        );
+        assert_eq!(base.resolve(Stat::AttackPower), 0);
+
+        let mut final_percent = StatSheet::new();
+        final_percent.set_base(Stat::AttackPower, 10);
+        final_percent.add(
+            Stat::AttackPower,
+            StatPhase::FinalPercent,
+            -150,
+            ModifierSource::Effect(2),
+        );
+        assert_eq!(final_percent.resolve(Stat::AttackPower), 0);
     }
 
     #[test]

@@ -1595,7 +1595,7 @@ impl Ctx<'_> {
             return;
         }
         let moved = match target {
-            Actor::Hero(hero) => self.world.push(hero.id, from, self.battle.now),
+            Actor::Hero(hero) => self.world.push(hero.id, from, self.battle.now, 3),
             Actor::Mob(_) => false,
         };
         if moved {

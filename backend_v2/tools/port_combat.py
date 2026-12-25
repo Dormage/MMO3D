@@ -21,6 +21,7 @@ from pathlib import Path
 import yaml
 
 ROOT = Path(__file__).resolve().parents[2]
+PRIVATE = Path(__file__).resolve().parents[1] / "data"
 MMO = ROOT.parent / "MMO"
 
 AMULET_PREFIXES = (
@@ -31,50 +32,6 @@ AMULET_PREFIXES = (
     "verdant_amulet_",
 )
 RING_PASSIVES = {"mossbound_ring", "starling_ring"}
-
-PER_SOURCE = {
-    "curse_dot",
-    "bleed",
-    "burn",
-    "poison_stack",
-    "rattled",
-    "guard_cut",
-    "torn_guard",
-    "shattered_defense",
-    "life_decay",
-    "disrupt",
-}
-
-MAX_STACKS = {
-    "guard_cut": 10,
-    "torn_guard": 10,
-    "life_decay": 10,
-    "bleed": 50,
-    "poison_stack": 50,
-    "curse_dot": 50,
-    "burn": 5,
-    "revenge_stack": 50,
-    "touch_of_nature": 50,
-    "confident_shot": 2147483647,
-    "kite_guard": 6,
-    "hunters_speed": 8,
-    "focus_attack_power": 8,
-    "focus_skill_power": 8,
-    "iron_will": 8,
-    "cooldown_focus": 8,
-    "lifesteal": 8,
-    "trained_shot": 5,
-    "measured_swing": 3,
-    "ramp_run": 12,
-    "tower_bubble": 1000,
-    "guardian_shield": 1000,
-    "patch_up_shield": 1000,
-    "bulwark_shield": 1000,
-    "small_shield": 1000,
-    "guarded_shield": 1000,
-    "absorb_heal_shield": 1000,
-    "disrupt": 3,
-}
 
 # These effects mention a shield in their text but do not absorb damage.
 NOT_SHIELDS = {"shattered_defense", "shield_bash_stun", "interrupt_guard"}
@@ -108,18 +65,6 @@ SOFT_DEBUFFS = {
     "burn",
     "bow_slow_stack",
     "disrupt",
-}
-
-TRIGGER = {
-    "sunward_amulet": "skill_cast",
-    "nullstone_amulet": "skill_cast",
-    "veilstitch_amulet": "skill_cast",
-    "verdant_amulet": "skill_cast",
-    "stormglass_amulet": "hit",
-    "mossbound_ring": "rest",
-    "starling_ring": "run",
-    "disrupt": "skill_cast",
-    "revenge_stack": "hit_taken",
 }
 
 # Description tokens use display values. These entries keep the legacy combat
@@ -163,8 +108,6 @@ EFFECT_VALUES = {
     "ironroot_bind": {"defense:flat": -4},
 }
 for _tier in range(1, 7):
-    MAX_STACKS[f"veilstitch_skill_speed_t{_tier}"] = _tier + 2
-    MAX_STACKS[f"verdant_skill_speed_t{_tier}"] = _tier + 2
     EFFECT_VALUES[f"veilstitch_skill_speed_t{_tier}"] = {"combat_speed:flat": 5}
     EFFECT_VALUES[f"verdant_skill_speed_t{_tier}"] = {"move_speed:flat": 5}
 
@@ -225,11 +168,9 @@ def active_ability(row, kind: str) -> dict:
     }
 
 
-def effect_row(row: dict, *, carrier: bool, trigger: str | None, hidden: bool) -> dict:
+def effect_row(row: dict, *, carrier: bool, hidden: bool) -> dict:
     key = row["id"]
     tags = list(row.get("tags", []))
-    if key.endswith("_stun") and "stun" not in tags:
-        tags.append("stun")
     if key == "nature_root" and "root" not in tags:
         tags.append("root")
     if key in NOT_SHIELDS:
@@ -238,36 +179,16 @@ def effect_row(row: dict, *, carrier: bool, trigger: str | None, hidden: bool) -
         tags.append("soft_debuff")
     if carrier and "passive" not in tags:
         tags.append("passive")
-    policy = "ignore_if_present" if carrier else "add_stack"
-    if key == "poison_stack":
-        consume = "on_tick"
-    elif key == "disrupt":
-        consume = "on_skill_cast"
-    else:
-        consume = "none"
     return {
         "id": key,
         "name": row.get("name", key),
         "description": row.get("description", row.get("summary", "")),
         "target": row.get("target", "self"),
-        "duration_ms": row.get("duration_ms", 0),
-        "tick_interval_ms": row.get("tick_interval_ms", 0),
-        "period_ms": 0 if key == "disrupt" else 300 if key == "curse_dot" else 50 if key == "ramp_run" else 100,
-        "refresh_duration": bool(row.get("refresh_duration", False)),
-        "max_stacks": 1 if carrier else MAX_STACKS.get(key, 1),
-        "stack_scope": "per_source"
-        if carrier or key in PER_SOURCE
-        else "per_target",
-        "stack_policy": policy,
-        "consume_trigger": consume,
         "tags": tags,
         "icon": row.get("icon"),
         "animation": animation(row),
         "hidden": hidden or carrier,
         "carrier": carrier,
-        "trigger": trigger,
-        "damage": row.get("damage"),
-        "healing": row.get("healing"),
         "values": effect_values(row),
     }
 
@@ -330,7 +251,7 @@ def monster_ability(item_name: str, item: dict) -> tuple[str, dict]:
 
 
 def build_monster_abilities() -> dict:
-    private = load_json(ROOT / "server" / "monster_items.json")
+    private = load_json(PRIVATE / "monster_items.json")
     rows = {}
     for name, item in private.items():
         if not item.get("attack"):
@@ -351,24 +272,17 @@ def build_effects() -> dict:
         assert key not in rows, key
         tags = row.get("tags", [])
         carrier = "passive" in tags
-        trigger = TRIGGER.get(key)
-        if trigger is None:
-            for prefix, value in TRIGGER.items():
-                if key.startswith(prefix + "_"):
-                    trigger = value
-                    break
         rows[key] = effect_row(
             row,
             carrier=carrier,
-            trigger=trigger,
             hidden=key == "disrupt",
         )
 
     current = load_json(ROOT / "data" / "abilities.json")
-    for key, tags, trigger in (
-        ("blood_contract", ["debuff", "ward"], None),
-        ("sun_seal", ["debuff", "ward"], None),
-        ("bone_prison", ["cc", "hard_control", "movement_impairing", "root", "prison"], None),
+    for key, tags in (
+        ("blood_contract", ["debuff", "ward"]),
+        ("sun_seal", ["debuff", "ward"]),
+        ("bone_prison", ["cc", "hard_control", "movement_impairing", "root", "prison"]),
     ):
         row = current[key]
         rows[key] = effect_row(
@@ -382,7 +296,6 @@ def build_effects() -> dict:
                 "tags": tags,
             },
             carrier=False,
-            trigger=trigger,
             hidden=False,
         )
 
@@ -396,7 +309,6 @@ def build_effects() -> dict:
             "tags": ["passive", "ring", "regeneration"],
         },
         carrier=True,
-        trigger="rest",
         hidden=True,
     )
     rows["starling_ring"] = effect_row(
@@ -409,7 +321,6 @@ def build_effects() -> dict:
             "tags": ["passive", "ring", "movement"],
         },
         carrier=True,
-        trigger="run",
         hidden=True,
     )
     return rows
@@ -651,8 +562,8 @@ def monster_row(species: str, model: dict, build: dict, private: dict, equipment
 
 def build_monsters(abilities: dict, effects: dict) -> dict:
     models = load_models()
-    builds = load_json(ROOT / "server" / "monster_builds.json")
-    private = load_json(ROOT / "server" / "monster_items.json")
+    builds = load_json(PRIVATE / "monster_builds.json")
+    private = load_json(PRIVATE / "monster_items.json")
     equipment = load_json(ROOT / "data" / "equipment.json")
     rows = {}
     for species, build in builds.items():

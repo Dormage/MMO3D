@@ -17,24 +17,29 @@ struct Hooks;
 
 impl AttackBehavior for Hooks {
     fn modify_power(&self, ctx: &AbilityCtx<'_>, tier: i32, power: &mut f64) -> Vec<Event> {
-        if common::self_effect(ctx, "measured_swing").is_some_and(|effect| effect.stacks >= 2) {
+        if ctx.slot == 0
+            && common::self_effect(ctx, "measured_swing").is_some_and(|effect| effect.stacks >= 2)
+        {
             *power += 3.0 * f64::from(tier);
         }
         Vec::new()
     }
 
     fn after_hit(&self, ctx: &AbilityCtx<'_>, tier: i32, _hit: &HitReport) -> Vec<Event> {
+        if ctx.slot != 0 {
+            return Vec::new();
+        }
         let current =
             common::self_effect(ctx, "measured_swing").map(|effect| (effect.id, effect.stacks));
-        let stacks = current.map_or(0, |(_, stacks)| stacks);
-        let mut events = vec![ctx.apply_effect_self("measured_swing", tier)];
-        if stacks >= 2 {
+        if current.is_some_and(|(_, stacks)| stacks >= 2) {
+            let mut events = Vec::new();
             if let Some((id, _)) = current {
                 events.push(ctx.remove_effect(ctx.actor, id));
             }
             events.push(ctx.apply_effect_self("execution_window", tier));
+            return events;
         }
-        events
+        vec![ctx.apply_effect_self("measured_swing", tier)]
     }
 }
 

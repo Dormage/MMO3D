@@ -11,6 +11,9 @@ use crate::game::models::position::{Position, WorldPosition, java_round};
 /// Java `GameTiming.SERVER_TPS`.
 pub const SERVER_TPS: i32 = 100;
 
+/// Forced charge movement uses ten times the base speed.
+pub const FORCED_SPEED_MULTIPLIER: i32 = 10;
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum MovementOwner {
     None,
@@ -97,6 +100,7 @@ pub struct MovementState {
     from: Point,
     toward: Option<Point>,
     progress: i32,
+    last_direction: (i32, i32),
 }
 
 impl MovementState {
@@ -119,6 +123,7 @@ impl MovementState {
             from: initial,
             toward: None,
             progress: 0,
+            last_direction: (0, 0),
         })
     }
 
@@ -156,6 +161,10 @@ impl MovementState {
         self.world_position().tile_position()
     }
 
+    pub fn last_direction(&self) -> (i32, i32) {
+        self.last_direction
+    }
+
     pub fn is_moving(&self) -> bool {
         !self.waypoints.is_empty()
     }
@@ -175,7 +184,7 @@ impl MovementState {
     pub fn speed_milli_tiles_per_second(&self) -> i32 {
         let base = self.speed_milli_tiles_per_second;
         if self.owner == MovementOwner::Forced {
-            base * 10
+            base * FORCED_SPEED_MULTIPLIER
         } else {
             base * self.speed_percent / 100
         }
@@ -226,64 +235,62 @@ impl MovementState {
                 self.toward = Some(swap);
             }
         }
-        self.owner = if self.is_moving() {
-            incoming
-        } else {
-            MovementOwner::None
-        };
+        self.owner = incoming;
         self.movement_sequence += 1;
+        self.last_movement_update_tick = tick;
+        self.remember_path_direction();
+    }
+
+    /// Start a forced path from the current interpolated position. Java
+    /// `MovementPlanner.requestMovement` replaces the previous path.
+    pub fn start_moving_fresh(&mut self, incoming: MovementOwner, path: &[Point], tick: i64) {
+        self.waypoints.clear();
+        self.waypoints.extend(path.iter().copied());
+        self.from = self.position;
+        self.toward = None;
+        self.progress = 0;
+        self.owner = incoming;
+        self.movement_sequence += 1;
+        self.last_movement_update_tick = tick;
+        self.remember_path_direction();
+    }
+
+    /// Teleport while preserving speed and last movement direction.
+    pub fn teleport_to(&mut self, destination: Point, tick: i64) {
+        if self.is_moving() {
+            self.movement_sequence += 1;
+        }
+        self.waypoints.clear();
+        self.position = destination;
+        self.from = destination;
+        self.toward = None;
+        self.progress = 0;
+        self.owner = MovementOwner::None;
         self.last_movement_update_tick = tick;
     }
 
-    /// Trace the knockback ray cell by cell.
+    /// Trace the push cell by cell and stop at the first blocked cell.
     pub fn push(
         &mut self,
         map: &NavigationMap,
         source: Point,
         tick: i64,
+        tiles: i32,
         blocked: Option<&dyn Fn(&Point) -> bool>,
     ) -> bool {
-        let dx = self.position.x as f64 - source.x as f64;
-        let dz = self.position.y as f64 - source.y as f64;
-        let length = dx.hypot(dz);
-        if length == 0.0 {
+        let direction = crate::game::services::travel::tile_direction(source, self.position);
+        let path = crate::game::services::travel::step_points(
+            map,
+            self.position,
+            direction,
+            tiles.max(0),
+            |point| blocked.is_some_and(|predicate| predicate(point)),
+        );
+        if path.is_empty() {
             return false;
         }
-        let start = self.anchor();
-        let mut last = map.surface(start, 0);
-        let mut path = vec![start];
-        for mm in (250..=3000).step_by(250) {
-            let previous = *path.last().expect("path starts with anchor");
-            let sample = Point::new(
-                start.x + java_round(mm as f64 * dx / length) as i32,
-                start.y + java_round(mm as f64 * dz / length) as i32,
-                previous.height,
-            );
-            let next = map.surface(sample, 500);
-            if next == last {
-                continue;
-            }
-            if !map.can_step(last, next) {
-                break;
-            }
-            let destination = map.point(next);
-            if blocked.is_some_and(|predicate| predicate(&destination))
-                || destination
-                    .horizontal()
-                    .distance_squared(self.position.horizontal())
-                    > 3000_i64 * 3000
-            {
-                break;
-            }
-            path.push(destination);
-            last = next;
-        }
-        if path.len() > 1 {
-            self.start_moving_along(MovementOwner::Forced, &path, tick);
-        } else {
-            self.stop_moving(tick);
-        }
-        path.len() > 1
+        self.start_moving_fresh(MovementOwner::Forced, &path, tick);
+        true
     }
 
     pub fn stop_moving(&mut self, tick: i64) {
@@ -297,6 +304,25 @@ impl MovementState {
 
     pub fn set_speed_percent(&mut self, percent: i32) {
         self.speed_percent = percent.clamp(20, 250);
+    }
+
+    fn remember_path_direction(&mut self) {
+        let from = self.tile_position();
+        for point in &self.waypoints {
+            let to = point.horizontal().tile_position();
+            if to != from {
+                self.remember_direction(from, to);
+                break;
+            }
+        }
+    }
+
+    fn remember_direction(&mut self, from: Position, to: Position) {
+        let dx = (to.x - from.x).signum();
+        let dy = (to.y - from.y).signum();
+        if dx != 0 || dy != 0 {
+            self.last_direction = (dx, dy);
+        }
     }
 
     fn edge_length(&self) -> i32 {
@@ -378,16 +404,15 @@ pub fn advance_for(state: &mut MovementState, ticks: u32, tick: i64) -> Movement
 
 #[cfg(test)]
 mod tests {
+    use std::collections::HashMap;
     use std::path::Path;
 
     use super::*;
     use crate::game::services::movement::MovementPlanner;
+    use crate::game::services::travel;
 
     fn island() -> NavigationMap {
-        NavigationMap::load(
-            &Path::new(env!("CARGO_MANIFEST_DIR")).join("maps/island.nav"),
-        )
-        .unwrap()
+        NavigationMap::load(&Path::new(env!("CARGO_MANIFEST_DIR")).join("maps/island.nav")).unwrap()
     }
 
     #[test]
@@ -440,6 +465,56 @@ mod tests {
             1
         ));
         assert!(map.click_surface(WorldPosition::new(65_000, 12_000)) < 0);
+    }
+
+    #[test]
+    fn forced_route_accepts_a_mid_edge_start() {
+        let map = island();
+        let mut cells: HashMap<(i32, i32), (i32, i32)> = HashMap::new();
+        for id in 0..map.size() {
+            let point = map.point(id as i32);
+            let cell = (
+                point
+                    .x
+                    .div_euclid(crate::game::models::position::TILE_SCALE / 2),
+                point
+                    .y
+                    .div_euclid(crate::game::models::position::TILE_SCALE / 2),
+            );
+            cells.insert(cell, (id as i32, point.height));
+        }
+        let (first, second, midpoint) = cells
+            .iter()
+            .find_map(|(&(cx, cy), &(first_id, first_height))| {
+                for (dx, dy) in [(1, 0), (0, 1), (1, 1), (1, -1)] {
+                    let neighbor = (cx + dx, cy + dy);
+                    if let Some(&(second_id, second_height)) = cells.get(&neighbor)
+                        && second_height != first_height
+                    {
+                        let first = map.point(first_id);
+                        let second = map.point(second_id);
+                        let midpoint = Point::new(
+                            (first.x + second.x) / 2,
+                            (first.y + second.y) / 2,
+                            (first.height + second.height) / 2,
+                        );
+                        if map.surface(midpoint, 0) < 0
+                            && travel::position_cell(&map, midpoint).is_some()
+                        {
+                            return Some((first, second, midpoint));
+                        }
+                    }
+                }
+                None
+            })
+            .expect("island has a slope between adjacent navigation cells");
+        assert!(map.surface(midpoint, 0) < 0);
+        let start = travel::position_cell(&map, midpoint).unwrap();
+        let goal = map.nearest(map.spawn(), 750, 500);
+        let budget = travel::route_budget(&map, start, goal);
+        let mut planner = MovementPlanner::new(&map);
+        let path = planner.filtered_route_cost(&map, midpoint, map.point(goal), budget, None, None);
+        assert!(path.is_some_and(|path| !path.is_empty()));
     }
 
     #[test]

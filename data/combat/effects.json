@@ -4,14 +4,6 @@
     "name": "Guard Cut",
     "description": "Lowers [[stat:defense:-3|-3 defense]] per stack. [[stacks:10|Max 10 stacks]]. Lasts [[duration:5|5s]].",
     "target": "enemy",
-    "duration_ms": 5000,
-    "tick_interval_ms": 0,
-    "period_ms": 100,
-    "refresh_duration": true,
-    "max_stacks": 10,
-    "stack_scope": "per_source",
-    "stack_policy": "add_stack",
-    "consume_trigger": "none",
     "tags": [
       "debuff",
       "defense",
@@ -27,9 +19,6 @@
     },
     "hidden": false,
     "carrier": false,
-    "trigger": null,
-    "damage": null,
-    "healing": null,
     "values": {
       "defense:flat": -3
     }
@@ -39,14 +28,6 @@
     "name": "Torn Guard",
     "description": "Converted from Guard Cut. [[stat:defense:-10|-10 defense]] per stack. [[stacks:10|Max 10 stacks]]. Lasts [[duration:5|5s]].",
     "target": "enemy",
-    "duration_ms": 5000,
-    "tick_interval_ms": 0,
-    "period_ms": 100,
-    "refresh_duration": true,
-    "max_stacks": 10,
-    "stack_scope": "per_source",
-    "stack_policy": "add_stack",
-    "consume_trigger": "none",
     "tags": [
       "debuff",
       "defense",
@@ -62,9 +43,6 @@
     },
     "hidden": false,
     "carrier": false,
-    "trigger": null,
-    "damage": null,
-    "healing": null,
     "values": {
       "defense:flat": -10
     }
@@ -74,14 +52,6 @@
     "name": "Flow",
     "description": "[[stat:combat_speed:30|+30% attack speed]]. Lasts [[duration:5|5s]].",
     "target": "self",
-    "duration_ms": 5000,
-    "tick_interval_ms": 0,
-    "period_ms": 100,
-    "refresh_duration": true,
-    "max_stacks": 1,
-    "stack_scope": "per_target",
-    "stack_policy": "add_stack",
-    "consume_trigger": "none",
     "tags": [
       "buff",
       "stat_modifier"
@@ -95,9 +65,6 @@
     },
     "hidden": false,
     "carrier": false,
-    "trigger": null,
-    "damage": null,
-    "healing": null,
     "values": {
       "combat_speed:flat": 30
     }
@@ -107,14 +74,6 @@
     "name": "Execution Window",
     "description": "Gains tiered bonus damage while active. Consumed by next attack. Lasts [[duration:2.5|2.5s]].",
     "target": "self",
-    "duration_ms": 2500,
-    "tick_interval_ms": 0,
-    "period_ms": 100,
-    "refresh_duration": true,
-    "max_stacks": 1,
-    "stack_scope": "per_target",
-    "stack_policy": "add_stack",
-    "consume_trigger": "none",
     "tags": [
       "conditional_damage",
       "window"
@@ -123,12 +82,6 @@
     "animation": null,
     "hidden": false,
     "carrier": false,
-    "trigger": null,
-    "damage": {
-      "damage_type": "physical",
-      "bonus_flat": 5
-    },
-    "healing": null,
     "values": {}
   },
   "bleed": {
@@ -136,14 +89,6 @@
     "name": "Bleed",
     "description": "Ticks every [[duration:1|1s]] for [[stat:damage_percent:1|1% target max HP]] plus current [[stacks:1|stacks]]. Reapplying refreshes duration and adds stacks.",
     "target": "enemy",
-    "duration_ms": 5000,
-    "tick_interval_ms": 1000,
-    "period_ms": 100,
-    "refresh_duration": true,
-    "max_stacks": 50,
-    "stack_scope": "per_source",
-    "stack_policy": "add_stack",
-    "consume_trigger": "none",
     "tags": [
       "dot",
       "debuff",
@@ -158,12 +103,6 @@
     },
     "hidden": false,
     "carrier": false,
-    "trigger": null,
-    "damage": {
-      "damage_type": "physical",
-      "amount_per_tick": 1
-    },
-    "healing": null,
     "values": {}
   },
   "deep_wound": {
@@ -171,14 +110,6 @@
     "name": "Deep Wound",
     "description": "While active, [[effect:bleed|Bleed]] deals [[stat:damage_multiplier:2|double damage]]. Lasts [[duration:5|5s]].",
     "target": "enemy",
-    "duration_ms": 5000,
-    "tick_interval_ms": 0,
-    "period_ms": 100,
-    "refresh_duration": true,
-    "max_stacks": 1,
-    "stack_scope": "per_target",
-    "stack_policy": "add_stack",
-    "consume_trigger": "none",
     "tags": [
       "debuff",
       "wound",
@@ -188,9 +119,6 @@
     "animation": null,
     "hidden": false,
     "carrier": false,
-    "trigger": null,
-    "damage": null,
-    "healing": null,
     "values": {}
   },
   "shattered_defense": {
@@ -198,14 +126,6 @@
     "name": "Shattered Defense",
     "description": "Lowers [[stat:defense:-5|-5 defense]] per stack for [[duration:8|8s]].",
     "target": "enemy",
-    "duration_ms": 8000,
-    "tick_interval_ms": 0,
-    "period_ms": 100,
-    "refresh_duration": true,
-    "max_stacks": 1,
-    "stack_scope": "per_source",
-    "stack_policy": "add_stack",
-    "consume_trigger": "none",
     "tags": [
       "debuff",
       "defense",
@@ -221,9 +141,6 @@
     },
     "hidden": false,
     "carrier": false,
-    "trigger": null,
-    "damage": null,
-    "healing": null,
     "values": {
       "defense:flat": -15
     }
@@ -233,14 +150,6 @@
     "name": "Rattled",
     "description": "Lowers [[stat:cooldown_reduction:15|15 cooldown reduction]] while active. Lasts [[duration:5|5s]]. Refreshes on reapply.",
     "target": "enemy",
-    "duration_ms": 5000,
-    "tick_interval_ms": 0,
-    "period_ms": 100,
-    "refresh_duration": true,
-    "max_stacks": 1,
-    "stack_scope": "per_source",
-    "stack_policy": "add_stack",
-    "consume_trigger": "none",
     "tags": [
       "cooldown_modifier",
       "debuff",
@@ -255,9 +164,6 @@
     },
     "hidden": false,
     "carrier": false,
-    "trigger": null,
-    "damage": null,
-    "healing": null,
     "values": {
       "cooldown_reduction:flat": -15
     }
@@ -267,14 +173,6 @@
     "name": "Bonk Stun",
     "description": "Stuns the target when triggered. Duration varies by tier.",
     "target": "enemy",
-    "duration_ms": 0,
-    "tick_interval_ms": 0,
-    "period_ms": 100,
-    "refresh_duration": false,
-    "max_stacks": 1,
-    "stack_scope": "per_target",
-    "stack_policy": "add_stack",
-    "consume_trigger": "none",
     "tags": [
       "cc",
       "hard_control",
@@ -289,9 +187,6 @@
     },
     "hidden": false,
     "carrier": false,
-    "trigger": null,
-    "damage": null,
-    "healing": null,
     "values": {}
   },
   "blood_rush": {
@@ -299,14 +194,6 @@
     "name": "Blood Rush",
     "description": "While active, attacks apply [[effect:guard_cut|Guard Cut]]. Lasts [[duration:5|5s]].",
     "target": "self",
-    "duration_ms": 5000,
-    "tick_interval_ms": 0,
-    "period_ms": 100,
-    "refresh_duration": false,
-    "max_stacks": 1,
-    "stack_scope": "per_target",
-    "stack_policy": "add_stack",
-    "consume_trigger": "none",
     "tags": [
       "buff",
       "conditional_damage"
@@ -315,12 +202,6 @@
     "animation": null,
     "hidden": false,
     "carrier": false,
-    "trigger": null,
-    "damage": {
-      "damage_type": "physical",
-      "bonus_flat": 3
-    },
-    "healing": null,
     "values": {}
   },
   "extended_reach": {
@@ -328,14 +209,6 @@
     "name": "Extended Reach",
     "description": "Damage scales from [[stat:damage_multiplier:0.5|0.5x]] at point-blank to [[stat:damage_multiplier:2.0|2.0x]] at max range (distance [[stat:range:2|2]]).",
     "target": "self",
-    "duration_ms": 0,
-    "tick_interval_ms": 0,
-    "period_ms": 100,
-    "refresh_duration": false,
-    "max_stacks": 1,
-    "stack_scope": "per_target",
-    "stack_policy": "add_stack",
-    "consume_trigger": "none",
     "tags": [
       "conditional_damage",
       "position"
@@ -344,13 +217,6 @@
     "animation": null,
     "hidden": false,
     "carrier": false,
-    "trigger": null,
-    "damage": {
-      "damage_type": "physical",
-      "bonus_flat": -1,
-      "condition": "adjacent target"
-    },
-    "healing": null,
     "values": {}
   },
   "impale_slow": {
@@ -358,14 +224,6 @@
     "name": "Impale Slow",
     "description": "Lowers moveSpeed by [[stat:move_speed:20|20%]] for [[duration:2|2s]].",
     "target": "enemy",
-    "duration_ms": 2000,
-    "tick_interval_ms": 0,
-    "period_ms": 100,
-    "refresh_duration": true,
-    "max_stacks": 1,
-    "stack_scope": "per_target",
-    "stack_policy": "add_stack",
-    "consume_trigger": "none",
     "tags": [
       "debuff",
       "movement",
@@ -381,9 +239,6 @@
     },
     "hidden": false,
     "carrier": false,
-    "trigger": null,
-    "damage": null,
-    "healing": null,
     "values": {
       "move_speed:flat": -20
     }
@@ -393,14 +248,6 @@
     "name": "Reaping Edge",
     "description": "Deals [[stat:damage:2|+2 damage]] and heals for 10 HP against targets below 50% HP.",
     "target": "enemy",
-    "duration_ms": 0,
-    "tick_interval_ms": 0,
-    "period_ms": 100,
-    "refresh_duration": false,
-    "max_stacks": 1,
-    "stack_scope": "per_target",
-    "stack_policy": "add_stack",
-    "consume_trigger": "none",
     "tags": [
       "conditional_damage",
       "execute"
@@ -409,13 +256,6 @@
     "animation": null,
     "hidden": false,
     "carrier": false,
-    "trigger": null,
-    "damage": {
-      "damage_type": "physical",
-      "bonus_flat": 2,
-      "condition": "target below 50% HP"
-    },
-    "healing": null,
     "values": {}
   },
   "harvest_heal": {
@@ -423,14 +263,6 @@
     "name": "Harvest Heal",
     "description": "Heal for [[stat:heal:30|30 HP]] after dealing damage.",
     "target": "self",
-    "duration_ms": 1,
-    "tick_interval_ms": 0,
-    "period_ms": 100,
-    "refresh_duration": false,
-    "max_stacks": 1,
-    "stack_scope": "per_target",
-    "stack_policy": "add_stack",
-    "consume_trigger": "none",
     "tags": [
       "heal",
       "healing",
@@ -445,11 +277,6 @@
     },
     "hidden": false,
     "carrier": false,
-    "trigger": null,
-    "damage": null,
-    "healing": {
-      "percent_of_final_damage": 30
-    },
     "values": {}
   },
   "harvest_heal_empowered": {
@@ -457,14 +284,6 @@
     "name": "Harvest Heal (Empowered)",
     "description": "Heal for [[stat:heal:50|50 HP]] instead when hitting a target below 40% HP.",
     "target": "self",
-    "duration_ms": 1,
-    "tick_interval_ms": 0,
-    "period_ms": 100,
-    "refresh_duration": false,
-    "max_stacks": 1,
-    "stack_scope": "per_target",
-    "stack_policy": "add_stack",
-    "consume_trigger": "none",
     "tags": [
       "heal",
       "healing",
@@ -479,11 +298,6 @@
     },
     "hidden": false,
     "carrier": false,
-    "trigger": null,
-    "damage": null,
-    "healing": {
-      "percent_of_final_damage": 50
-    },
     "values": {}
   },
   "spear_range": {
@@ -491,14 +305,6 @@
     "name": "Spear Range",
     "description": "Damage scales from [[stat:damage_multiplier:0.5|0.5x]] at point-blank to [[stat:damage_multiplier:2.0|2.0x]] at max range.",
     "target": "self",
-    "duration_ms": 0,
-    "tick_interval_ms": 0,
-    "period_ms": 100,
-    "refresh_duration": false,
-    "max_stacks": 1,
-    "stack_scope": "per_target",
-    "stack_policy": "add_stack",
-    "consume_trigger": "none",
     "tags": [
       "conditional_damage",
       "position"
@@ -507,13 +313,6 @@
     "animation": null,
     "hidden": false,
     "carrier": false,
-    "trigger": null,
-    "damage": {
-      "damage_type": "physical",
-      "bonus_flat": -2,
-      "condition": "adjacent target"
-    },
-    "healing": null,
     "values": {}
   },
   "lunge_slow": {
@@ -521,14 +320,6 @@
     "name": "Lunge Slow",
     "description": "Lowers target [[stat:move_speed:25|25% move speed]] for [[duration:2|2s]] at ideal range.",
     "target": "self",
-    "duration_ms": 2000,
-    "tick_interval_ms": 0,
-    "period_ms": 100,
-    "refresh_duration": true,
-    "max_stacks": 1,
-    "stack_scope": "per_target",
-    "stack_policy": "add_stack",
-    "consume_trigger": "none",
     "tags": [
       "debuff",
       "movement",
@@ -544,9 +335,6 @@
     },
     "hidden": false,
     "carrier": false,
-    "trigger": null,
-    "damage": null,
-    "healing": null,
     "values": {
       "move_speed:flat": -25
     }
@@ -556,14 +344,6 @@
     "name": "Lunge Recovery",
     "description": "Lowers your [[stat:move_speed:20|20% move speed]] for [[duration:1|1s]].",
     "target": "self",
-    "duration_ms": 1000,
-    "tick_interval_ms": 0,
-    "period_ms": 100,
-    "refresh_duration": true,
-    "max_stacks": 1,
-    "stack_scope": "per_target",
-    "stack_policy": "add_stack",
-    "consume_trigger": "none",
     "tags": [
       "penalty",
       "stat_modifier"
@@ -577,9 +357,6 @@
     },
     "hidden": false,
     "carrier": false,
-    "trigger": null,
-    "damage": null,
-    "healing": null,
     "values": {
       "move_speed:flat": -20
     }
@@ -589,14 +366,6 @@
     "name": "Crystal Crack",
     "description": "Legacy Curse Staff marker kept for compatibility; current Curse Staff uses Curse.",
     "target": "self",
-    "duration_ms": 5000,
-    "tick_interval_ms": 0,
-    "period_ms": 100,
-    "refresh_duration": true,
-    "max_stacks": 1,
-    "stack_scope": "per_target",
-    "stack_policy": "add_stack",
-    "consume_trigger": "none",
     "tags": [
       "defense",
       "mark",
@@ -606,9 +375,6 @@
     "animation": null,
     "hidden": false,
     "carrier": false,
-    "trigger": null,
-    "damage": null,
-    "healing": null,
     "values": {}
   },
   "crystal_shatter": {
@@ -616,14 +382,6 @@
     "name": "Crystal Shatter",
     "description": "Legacy crystal effect that lowers target defense.",
     "target": "enemy",
-    "duration_ms": 0,
-    "tick_interval_ms": 0,
-    "period_ms": 100,
-    "refresh_duration": true,
-    "max_stacks": 1,
-    "stack_scope": "per_target",
-    "stack_policy": "add_stack",
-    "consume_trigger": "none",
     "tags": [
       "debuff",
       "defense",
@@ -634,9 +392,6 @@
     "animation": null,
     "hidden": false,
     "carrier": false,
-    "trigger": null,
-    "damage": null,
-    "healing": null,
     "values": {}
   },
   "crystal_shatter_empowered": {
@@ -644,14 +399,6 @@
     "name": "Crystal Shatter (Empowered)",
     "description": "Legacy empowered crystal effect that strongly lowers target defense.",
     "target": "enemy",
-    "duration_ms": 0,
-    "tick_interval_ms": 0,
-    "period_ms": 100,
-    "refresh_duration": true,
-    "max_stacks": 1,
-    "stack_scope": "per_target",
-    "stack_policy": "add_stack",
-    "consume_trigger": "none",
     "tags": [
       "debuff",
       "defense",
@@ -662,9 +409,6 @@
     "animation": null,
     "hidden": false,
     "carrier": false,
-    "trigger": null,
-    "damage": null,
-    "healing": null,
     "values": {}
   },
   "knotbound": {
@@ -672,14 +416,6 @@
     "name": "Knotbound",
     "description": "Legacy loop-staff marker kept for compatibility. Current Fire Staff uses Kindle and Firebolt.",
     "target": "self",
-    "duration_ms": 5000,
-    "tick_interval_ms": 0,
-    "period_ms": 100,
-    "refresh_duration": false,
-    "max_stacks": 1,
-    "stack_scope": "per_target",
-    "stack_policy": "add_stack",
-    "consume_trigger": "none",
     "tags": [
       "cooldown_modifier",
       "window"
@@ -693,9 +429,6 @@
     },
     "hidden": false,
     "carrier": false,
-    "trigger": null,
-    "damage": null,
-    "healing": null,
     "values": {}
   },
   "chilled": {
@@ -703,14 +436,6 @@
     "name": "Chilled",
     "description": "Lowers [[stat:move_speed:10|10 move speed]] for [[duration:2|2s]]. Refreshes on reapply.",
     "target": "enemy",
-    "duration_ms": 2000,
-    "tick_interval_ms": 0,
-    "period_ms": 100,
-    "refresh_duration": true,
-    "max_stacks": 1,
-    "stack_scope": "per_target",
-    "stack_policy": "add_stack",
-    "consume_trigger": "none",
     "tags": [
       "debuff",
       "movement",
@@ -726,9 +451,6 @@
     },
     "hidden": false,
     "carrier": false,
-    "trigger": null,
-    "damage": null,
-    "healing": null,
     "values": {
       "move_speed:flat": -10
     }
@@ -738,14 +460,6 @@
     "name": "Ice Root",
     "description": "Roots the target for [[duration:1.2|1.2s]], preventing all movement.",
     "target": "enemy",
-    "duration_ms": 1200,
-    "tick_interval_ms": 0,
-    "period_ms": 100,
-    "refresh_duration": true,
-    "max_stacks": 1,
-    "stack_scope": "per_target",
-    "stack_policy": "add_stack",
-    "consume_trigger": "none",
     "tags": [
       "cc",
       "hard_control",
@@ -760,9 +474,6 @@
     },
     "hidden": false,
     "carrier": false,
-    "trigger": null,
-    "damage": null,
-    "healing": null,
     "values": {}
   },
   "steady_shot": {
@@ -770,14 +481,6 @@
     "name": "Steady Shot",
     "description": "Deals [[stat:damage:3|+3 bonus damage]] after standing still for 800ms.",
     "target": "self",
-    "duration_ms": 0,
-    "tick_interval_ms": 0,
-    "period_ms": 100,
-    "refresh_duration": false,
-    "max_stacks": 1,
-    "stack_scope": "per_target",
-    "stack_policy": "add_stack",
-    "consume_trigger": "none",
     "tags": [
       "conditional_damage",
       "position"
@@ -786,13 +489,6 @@
     "animation": null,
     "hidden": false,
     "carrier": false,
-    "trigger": null,
-    "damage": {
-      "damage_type": "physical",
-      "bonus_flat": 3,
-      "condition": "stationary for 800ms"
-    },
-    "healing": null,
     "values": {}
   },
   "aimed_slow": {
@@ -800,14 +496,6 @@
     "name": "Aimed Slow",
     "description": "Lowers [[stat:move_speed:25|25% move speed]] for [[duration:2|2s]] after standing still.",
     "target": "self",
-    "duration_ms": 2000,
-    "tick_interval_ms": 0,
-    "period_ms": 100,
-    "refresh_duration": true,
-    "max_stacks": 1,
-    "stack_scope": "per_target",
-    "stack_policy": "add_stack",
-    "consume_trigger": "none",
     "tags": [
       "debuff",
       "movement",
@@ -823,9 +511,6 @@
     },
     "hidden": false,
     "carrier": false,
-    "trigger": null,
-    "damage": null,
-    "healing": null,
     "values": {}
   },
   "moving_shot": {
@@ -833,14 +518,6 @@
     "name": "Moving Shot",
     "description": "Attacks while moving deal [[stat:damage:-2|-2 damage]] unless Rapid is active.",
     "target": "self",
-    "duration_ms": 0,
-    "tick_interval_ms": 0,
-    "period_ms": 100,
-    "refresh_duration": false,
-    "max_stacks": 1,
-    "stack_scope": "per_target",
-    "stack_policy": "add_stack",
-    "consume_trigger": "none",
     "tags": [
       "conditional_damage",
       "position"
@@ -849,13 +526,6 @@
     "animation": null,
     "hidden": false,
     "carrier": false,
-    "trigger": null,
-    "damage": {
-      "damage_type": "physical",
-      "bonus_flat": -2,
-      "condition": "moving while firing"
-    },
-    "healing": null,
     "values": {}
   },
   "rapid": {
@@ -863,14 +533,6 @@
     "name": "Rapid",
     "description": "Removes the moving penalty for [[duration:5|5s]].",
     "target": "self",
-    "duration_ms": 5000,
-    "tick_interval_ms": 0,
-    "period_ms": 100,
-    "refresh_duration": false,
-    "max_stacks": 1,
-    "stack_scope": "per_target",
-    "stack_policy": "add_stack",
-    "consume_trigger": "none",
     "tags": [
       "buff",
       "stat_modifier"
@@ -879,9 +541,6 @@
     "animation": null,
     "hidden": false,
     "carrier": false,
-    "trigger": null,
-    "damage": null,
-    "healing": null,
     "values": {}
   },
   "braced_shot": {
@@ -889,14 +548,6 @@
     "name": "Braced Shot",
     "description": "Ignores [[stat:defense:-3|-3 defense]] after standing still.",
     "target": "self",
-    "duration_ms": 0,
-    "tick_interval_ms": 0,
-    "period_ms": 100,
-    "refresh_duration": false,
-    "max_stacks": 1,
-    "stack_scope": "per_target",
-    "stack_policy": "add_stack",
-    "consume_trigger": "none",
     "tags": [
       "conditional_damage",
       "defense",
@@ -911,9 +562,6 @@
     },
     "hidden": false,
     "carrier": false,
-    "trigger": null,
-    "damage": null,
-    "healing": null,
     "values": {}
   },
   "piercing_shot": {
@@ -921,14 +569,6 @@
     "name": "Piercing Shot",
     "description": "Ignores [[stat:defense:-5|-5 defense]] during damage calculation.",
     "target": "self",
-    "duration_ms": 0,
-    "tick_interval_ms": 0,
-    "period_ms": 100,
-    "refresh_duration": false,
-    "max_stacks": 1,
-    "stack_scope": "per_target",
-    "stack_policy": "add_stack",
-    "consume_trigger": "none",
     "tags": [
       "break",
       "conditional_damage",
@@ -943,9 +583,6 @@
     },
     "hidden": false,
     "carrier": false,
-    "trigger": null,
-    "damage": null,
-    "healing": null,
     "values": {}
   },
   "piercing_slow": {
@@ -953,14 +590,6 @@
     "name": "Piercing Slow",
     "description": "Lowers target [[stat:move_speed:20|20% move speed]] for [[duration:2|2s]] against low-health targets.",
     "target": "self",
-    "duration_ms": 2000,
-    "tick_interval_ms": 0,
-    "period_ms": 100,
-    "refresh_duration": true,
-    "max_stacks": 1,
-    "stack_scope": "per_target",
-    "stack_policy": "add_stack",
-    "consume_trigger": "none",
     "tags": [
       "debuff",
       "movement",
@@ -976,9 +605,6 @@
     },
     "hidden": false,
     "carrier": false,
-    "trigger": null,
-    "damage": null,
-    "healing": null,
     "values": {}
   },
   "timed_block": {
@@ -986,14 +612,6 @@
     "name": "Timed Block",
     "description": "The next incoming hit deals reduced damage. When consumed, prepares [[effect:counter_strike|Counter Strike]] for the next attack.",
     "target": "self",
-    "duration_ms": 1200,
-    "tick_interval_ms": 0,
-    "period_ms": 100,
-    "refresh_duration": false,
-    "max_stacks": 1,
-    "stack_scope": "per_target",
-    "stack_policy": "add_stack",
-    "consume_trigger": "none",
     "tags": [
       "buff",
       "conditional_damage"
@@ -1002,9 +620,6 @@
     "animation": null,
     "hidden": false,
     "carrier": false,
-    "trigger": null,
-    "damage": null,
-    "healing": null,
     "values": {}
   },
   "counter_strike": {
@@ -1012,14 +627,6 @@
     "name": "Counter Strike",
     "description": "After a successful block, the next attack deals tier-scaled bonus damage within [[duration:5|5s]].",
     "target": "self",
-    "duration_ms": 5000,
-    "tick_interval_ms": 0,
-    "period_ms": 100,
-    "refresh_duration": false,
-    "max_stacks": 1,
-    "stack_scope": "per_target",
-    "stack_policy": "add_stack",
-    "consume_trigger": "none",
     "tags": [
       "buff",
       "conditional_damage"
@@ -1028,9 +635,6 @@
     "animation": null,
     "hidden": false,
     "carrier": false,
-    "trigger": null,
-    "damage": null,
-    "healing": null,
     "values": {}
   },
   "shield_bash_stun": {
@@ -1038,18 +642,9 @@
     "name": "Shield Bash Stun",
     "description": "Short stun for [[duration:0.4|0.4s]] if triggered by knockback into collision.",
     "target": "enemy",
-    "duration_ms": 400,
-    "tick_interval_ms": 0,
-    "period_ms": 100,
-    "refresh_duration": true,
-    "max_stacks": 1,
-    "stack_scope": "per_target",
-    "stack_policy": "add_stack",
-    "consume_trigger": "none",
     "tags": [
       "cc",
-      "hard_control",
-      "stun"
+      "hard_control"
     ],
     "icon": "stun.png",
     "animation": {
@@ -1060,9 +655,6 @@
     },
     "hidden": false,
     "carrier": false,
-    "trigger": null,
-    "damage": null,
-    "healing": null,
     "values": {}
   },
   "guarded_shield": {
@@ -1070,14 +662,6 @@
     "name": "Guarded Shield",
     "description": "Gain a 1-per-stack damage shield for 7s. Reapplying adds shield stacks up to 1000 and refreshes the duration.",
     "target": "self",
-    "duration_ms": 7000,
-    "tick_interval_ms": 0,
-    "period_ms": 100,
-    "refresh_duration": true,
-    "max_stacks": 1000,
-    "stack_scope": "per_target",
-    "stack_policy": "add_stack",
-    "consume_trigger": "none",
     "tags": [
       "buff",
       "shield"
@@ -1091,9 +675,6 @@
     },
     "hidden": false,
     "carrier": false,
-    "trigger": null,
-    "damage": null,
-    "healing": null,
     "values": {}
   },
   "tower_wall": {
@@ -1101,14 +682,6 @@
     "name": "Tower Wall",
     "description": "Gain [[stat:defense:10|+10 defense]] for [[duration:5|5s]].",
     "target": "self",
-    "duration_ms": 5000,
-    "tick_interval_ms": 0,
-    "period_ms": 100,
-    "refresh_duration": true,
-    "max_stacks": 1,
-    "stack_scope": "per_target",
-    "stack_policy": "add_stack",
-    "consume_trigger": "none",
     "tags": [
       "buff",
       "defense",
@@ -1123,9 +696,6 @@
     },
     "hidden": false,
     "carrier": false,
-    "trigger": null,
-    "damage": null,
-    "healing": null,
     "values": {
       "defense:flat": 30
     }
@@ -1135,14 +705,6 @@
     "name": "Wall Slow",
     "description": "Lowers your [[stat:move_speed:20|20% move speed]] for [[duration:5|5s]] while active.",
     "target": "self",
-    "duration_ms": 5000,
-    "tick_interval_ms": 0,
-    "period_ms": 100,
-    "refresh_duration": true,
-    "max_stacks": 1,
-    "stack_scope": "per_target",
-    "stack_policy": "add_stack",
-    "consume_trigger": "none",
     "tags": [
       "debuff",
       "movement",
@@ -1158,9 +720,6 @@
     },
     "hidden": false,
     "carrier": false,
-    "trigger": null,
-    "damage": null,
-    "healing": null,
     "values": {
       "move_speed:flat": -50
     }
@@ -1170,14 +729,6 @@
     "name": "Displacement Immune",
     "description": "Cannot be knocked back or pulled for [[duration:5|5s]] while active.",
     "target": "self",
-    "duration_ms": 5000,
-    "tick_interval_ms": 0,
-    "period_ms": 100,
-    "refresh_duration": true,
-    "max_stacks": 1,
-    "stack_scope": "per_target",
-    "stack_policy": "add_stack",
-    "consume_trigger": "none",
     "tags": [
       "buff",
       "cc"
@@ -1186,9 +737,6 @@
     "animation": null,
     "hidden": false,
     "carrier": false,
-    "trigger": null,
-    "damage": null,
-    "healing": null,
     "values": {}
   },
   "focus_attack_power": {
@@ -1196,14 +744,6 @@
     "name": "Focus: Attack Power",
     "description": "Each stack grants 5% base power. Stacks up to 8 and refreshes its duration when reapplied.",
     "target": "self",
-    "duration_ms": 5000,
-    "tick_interval_ms": 0,
-    "period_ms": 100,
-    "refresh_duration": true,
-    "max_stacks": 8,
-    "stack_scope": "per_target",
-    "stack_policy": "add_stack",
-    "consume_trigger": "none",
     "tags": [
       "buff",
       "stat_modifier"
@@ -1217,9 +757,6 @@
     },
     "hidden": false,
     "carrier": false,
-    "trigger": null,
-    "damage": null,
-    "healing": null,
     "values": {
       "attack_power:final_percent": 5
     }
@@ -1229,14 +766,6 @@
     "name": "Focus: Skill Power",
     "description": "Each stack grants 5% skill power. Stacks up to 8 and refreshes its duration when reapplied.",
     "target": "self",
-    "duration_ms": 5000,
-    "tick_interval_ms": 0,
-    "period_ms": 100,
-    "refresh_duration": true,
-    "max_stacks": 8,
-    "stack_scope": "per_target",
-    "stack_policy": "add_stack",
-    "consume_trigger": "none",
     "tags": [
       "buff",
       "stat_modifier"
@@ -1250,9 +779,6 @@
     },
     "hidden": false,
     "carrier": false,
-    "trigger": null,
-    "damage": null,
-    "healing": null,
     "values": {
       "skill_power:percent": 5
     }
@@ -1262,14 +788,6 @@
     "name": "Hunter's Sight",
     "description": "Ignore [[stat:defense:-5|-5 defense]] on your next direct hit within [[duration:5|5s]].",
     "target": "self",
-    "duration_ms": 5000,
-    "tick_interval_ms": 0,
-    "period_ms": 100,
-    "refresh_duration": false,
-    "max_stacks": 1,
-    "stack_scope": "per_target",
-    "stack_policy": "add_stack",
-    "consume_trigger": "none",
     "tags": [
       "buff",
       "conditional_damage",
@@ -1285,9 +803,6 @@
     },
     "hidden": false,
     "carrier": false,
-    "trigger": null,
-    "damage": null,
-    "healing": null,
     "values": {}
   },
   "defiance_guard": {
@@ -1295,14 +810,6 @@
     "name": "Defiance Guard",
     "description": "Gain [[stat:defense:8|+8 defense]] for [[duration:5|5s]] after cleansing movement control.",
     "target": "self",
-    "duration_ms": 5000,
-    "tick_interval_ms": 0,
-    "period_ms": 100,
-    "refresh_duration": true,
-    "max_stacks": 1,
-    "stack_scope": "per_target",
-    "stack_policy": "add_stack",
-    "consume_trigger": "none",
     "tags": [
       "buff",
       "defense",
@@ -1318,9 +825,6 @@
     },
     "hidden": false,
     "carrier": false,
-    "trigger": null,
-    "damage": null,
-    "healing": null,
     "values": {
       "defense:flat": 8
     }
@@ -1330,14 +834,6 @@
     "name": "Iron Will",
     "description": "Each stack grants 5% defense. Stacks up to 8 and refreshes its duration when reapplied.",
     "target": "self",
-    "duration_ms": 5000,
-    "tick_interval_ms": 0,
-    "period_ms": 100,
-    "refresh_duration": true,
-    "max_stacks": 8,
-    "stack_scope": "per_target",
-    "stack_policy": "add_stack",
-    "consume_trigger": "none",
     "tags": [
       "buff",
       "defense",
@@ -1352,9 +848,6 @@
     },
     "hidden": false,
     "carrier": false,
-    "trigger": null,
-    "damage": null,
-    "healing": null,
     "values": {
       "defense:final_percent": 5
     }
@@ -1364,14 +857,6 @@
     "name": "Iron Will CC Guard",
     "description": "The next incoming stun or root has its duration reduced by 50%.",
     "target": "self",
-    "duration_ms": 5000,
-    "tick_interval_ms": 0,
-    "period_ms": 100,
-    "refresh_duration": true,
-    "max_stacks": 1,
-    "stack_scope": "per_target",
-    "stack_policy": "add_stack",
-    "consume_trigger": "none",
     "tags": [
       "buff"
     ],
@@ -1379,9 +864,6 @@
     "animation": null,
     "hidden": false,
     "carrier": false,
-    "trigger": null,
-    "damage": null,
-    "healing": null,
     "values": {}
   },
   "rejuvenation": {
@@ -1389,14 +871,6 @@
     "name": "Rejuvenation",
     "description": "Heals [[stat:heal:5|5 HP]] every [[duration:1|1s]] for [[duration:5|5s]].",
     "target": "self",
-    "duration_ms": 5000,
-    "tick_interval_ms": 1000,
-    "period_ms": 100,
-    "refresh_duration": true,
-    "max_stacks": 1,
-    "stack_scope": "per_target",
-    "stack_policy": "add_stack",
-    "consume_trigger": "none",
     "tags": [
       "heal",
       "healing",
@@ -1411,9 +885,6 @@
     },
     "hidden": false,
     "carrier": false,
-    "trigger": null,
-    "damage": null,
-    "healing": null,
     "values": {}
   },
   "vanish": {
@@ -1421,14 +892,6 @@
     "name": "Vanish (legacy)",
     "description": "Legacy movement effect. New stealth skills use stealth.",
     "target": "self",
-    "duration_ms": 1500,
-    "tick_interval_ms": 0,
-    "period_ms": 100,
-    "refresh_duration": true,
-    "max_stacks": 1,
-    "stack_scope": "per_target",
-    "stack_policy": "add_stack",
-    "consume_trigger": "none",
     "tags": [
       "legacy"
     ],
@@ -1436,9 +899,6 @@
     "animation": null,
     "hidden": false,
     "carrier": false,
-    "trigger": null,
-    "damage": null,
-    "healing": null,
     "values": {}
   },
   "exposed": {
@@ -1446,14 +906,6 @@
     "name": "Exposed",
     "description": "Next hit against the target ignores [[stat:defense:-5|-5 defense]] for [[duration:5|5s]].",
     "target": "self",
-    "duration_ms": 5000,
-    "tick_interval_ms": 0,
-    "period_ms": 100,
-    "refresh_duration": false,
-    "max_stacks": 1,
-    "stack_scope": "per_target",
-    "stack_policy": "add_stack",
-    "consume_trigger": "none",
     "tags": [
       "debuff",
       "defense",
@@ -1469,9 +921,6 @@
     },
     "hidden": false,
     "carrier": false,
-    "trigger": null,
-    "damage": null,
-    "healing": null,
     "values": {
       "defense:flat": -5
     }
@@ -1481,14 +930,6 @@
     "name": "Second Wind",
     "description": "Stores [[stat:damage_stored:20|20%]] of incoming damage, then heals [[stat:heal_stored:50|50%]] of stored damage after [[duration:5|5s]].",
     "target": "self",
-    "duration_ms": 5000,
-    "tick_interval_ms": 0,
-    "period_ms": 100,
-    "refresh_duration": true,
-    "max_stacks": 1,
-    "stack_scope": "per_target",
-    "stack_policy": "add_stack",
-    "consume_trigger": "none",
     "tags": [
       "conditional_damage",
       "heal",
@@ -1498,11 +939,6 @@
     "animation": null,
     "hidden": false,
     "carrier": false,
-    "trigger": null,
-    "damage": {
-      "damage_type": "physical"
-    },
-    "healing": null,
     "values": {}
   },
   "guardian_shield": {
@@ -1510,14 +946,6 @@
     "name": "Guardian Shield",
     "description": "Gain a shield for [[duration:7|7s]] absorbing [[stat:shield|N]] damage. Each stack absorbs 1 damage; reapplying adds stacks up to 1000 and refreshes the duration.",
     "target": "self",
-    "duration_ms": 7000,
-    "tick_interval_ms": 0,
-    "period_ms": 100,
-    "refresh_duration": true,
-    "max_stacks": 1000,
-    "stack_scope": "per_target",
-    "stack_policy": "add_stack",
-    "consume_trigger": "none",
     "tags": [
       "buff",
       "shield"
@@ -1531,9 +959,6 @@
     },
     "hidden": false,
     "carrier": false,
-    "trigger": null,
-    "damage": null,
-    "healing": null,
     "values": {}
   },
   "interrupt_guard": {
@@ -1541,14 +966,6 @@
     "name": "Interrupt Guard",
     "description": "Prevents incoming stun and root effects for 4s.",
     "target": "self",
-    "duration_ms": 5000,
-    "tick_interval_ms": 0,
-    "period_ms": 100,
-    "refresh_duration": false,
-    "max_stacks": 1,
-    "stack_scope": "per_target",
-    "stack_policy": "add_stack",
-    "consume_trigger": "none",
     "tags": [
       "buff",
       "cc"
@@ -1557,9 +974,6 @@
     "animation": null,
     "hidden": false,
     "carrier": false,
-    "trigger": null,
-    "damage": null,
-    "healing": null,
     "values": {}
   },
   "haste": {
@@ -1567,14 +981,6 @@
     "name": "Haste",
     "description": "Gain [[stat:move_speed:20|+20% move speed]] and [[stat:combat_speed:15|+15% cast speed]] for [[duration:5|5s]].",
     "target": "self",
-    "duration_ms": 5000,
-    "tick_interval_ms": 0,
-    "period_ms": 100,
-    "refresh_duration": true,
-    "max_stacks": 1,
-    "stack_scope": "per_target",
-    "stack_policy": "add_stack",
-    "consume_trigger": "none",
     "tags": [
       "buff",
       "stat_modifier"
@@ -1588,9 +994,6 @@
     },
     "hidden": false,
     "carrier": false,
-    "trigger": null,
-    "damage": null,
-    "healing": null,
     "values": {
       "move_speed:flat": 20,
       "combat_speed:flat": 15
@@ -1601,14 +1004,6 @@
     "name": "Spring Strike",
     "description": "After a dash, next attack deals [[stat:damage:3|+3 bonus damage]] within [[duration:2|2s]].",
     "target": "self",
-    "duration_ms": 2000,
-    "tick_interval_ms": 0,
-    "period_ms": 100,
-    "refresh_duration": false,
-    "max_stacks": 1,
-    "stack_scope": "per_target",
-    "stack_policy": "add_stack",
-    "consume_trigger": "none",
     "tags": [
       "buff",
       "conditional_damage"
@@ -1617,12 +1012,6 @@
     "animation": null,
     "hidden": false,
     "carrier": false,
-    "trigger": null,
-    "damage": {
-      "damage_type": "physical",
-      "bonus_flat": 3
-    },
-    "healing": null,
     "values": {}
   },
   "leg_brace": {
@@ -1630,14 +1019,6 @@
     "name": "Leg Brace",
     "description": "Gain [[stat:defense:8|+8 defense]] but lose [[stat:move_speed:15|15% move speed]] for [[duration:5|5s]].",
     "target": "self",
-    "duration_ms": 5000,
-    "tick_interval_ms": 0,
-    "period_ms": 100,
-    "refresh_duration": true,
-    "max_stacks": 1,
-    "stack_scope": "per_target",
-    "stack_policy": "add_stack",
-    "consume_trigger": "none",
     "tags": [
       "buff",
       "movement_impairing",
@@ -1652,9 +1033,6 @@
     },
     "hidden": false,
     "carrier": false,
-    "trigger": null,
-    "damage": null,
-    "healing": null,
     "values": {
       "defense:flat": 8,
       "move_speed:flat": -15
@@ -1665,14 +1043,6 @@
     "name": "Roll Guard",
     "description": "Take [[stat:damage_percent:-30|30% less damage]] during the dash movement only.",
     "target": "self",
-    "duration_ms": 0,
-    "tick_interval_ms": 0,
-    "period_ms": 100,
-    "refresh_duration": false,
-    "max_stacks": 1,
-    "stack_scope": "per_target",
-    "stack_policy": "add_stack",
-    "consume_trigger": "none",
     "tags": [
       "buff",
       "conditional_damage",
@@ -1682,13 +1052,6 @@
     "animation": null,
     "hidden": false,
     "carrier": false,
-    "trigger": null,
-    "damage": {
-      "damage_type": "physical",
-      "bonus_percent": -30,
-      "condition": "during dash"
-    },
-    "healing": null,
     "values": {}
   },
   "heel_crush": {
@@ -1696,14 +1059,6 @@
     "name": "Heel Crush",
     "description": "Lowers target [[stat:move_speed:25|25% move speed]] for [[duration:2|2s]].",
     "target": "self",
-    "duration_ms": 2000,
-    "tick_interval_ms": 0,
-    "period_ms": 100,
-    "refresh_duration": true,
-    "max_stacks": 1,
-    "stack_scope": "per_target",
-    "stack_policy": "add_stack",
-    "consume_trigger": "none",
     "tags": [
       "debuff",
       "movement",
@@ -1719,9 +1074,6 @@
     },
     "hidden": false,
     "carrier": false,
-    "trigger": null,
-    "damage": null,
-    "healing": null,
     "values": {}
   },
   "boot_charge": {
@@ -1729,14 +1081,6 @@
     "name": "Boot Charge",
     "description": "Slows target by [[stat:move_speed:30|30%]] for [[duration:2|2s]] on impact.",
     "target": "self",
-    "duration_ms": 2000,
-    "tick_interval_ms": 0,
-    "period_ms": 100,
-    "refresh_duration": true,
-    "max_stacks": 1,
-    "stack_scope": "per_target",
-    "stack_policy": "add_stack",
-    "consume_trigger": "none",
     "tags": [
       "debuff",
       "movement",
@@ -1752,9 +1096,6 @@
     },
     "hidden": false,
     "carrier": false,
-    "trigger": null,
-    "damage": null,
-    "healing": null,
     "values": {}
   },
   "ashen_charge": {
@@ -1762,14 +1103,6 @@
     "name": "Ashen Charge",
     "description": "Periodically, next attack deals [[stat:damage:3|+3 bonus fire damage]].",
     "target": "self",
-    "duration_ms": 0,
-    "tick_interval_ms": 0,
-    "period_ms": 100,
-    "refresh_duration": false,
-    "max_stacks": 1,
-    "stack_scope": "per_target",
-    "stack_policy": "add_stack",
-    "consume_trigger": "none",
     "tags": [
       "buff",
       "conditional_damage"
@@ -1778,12 +1111,6 @@
     "animation": null,
     "hidden": false,
     "carrier": false,
-    "trigger": null,
-    "damage": {
-      "damage_type": "physical",
-      "bonus_flat": 3
-    },
-    "healing": null,
     "values": {}
   },
   "brookglass_step": {
@@ -1791,14 +1118,6 @@
     "name": "Brookglass Step",
     "description": "After moving enough distance, next attack slows the target [[stat:move_speed:20|20%]] for [[duration:2|2s]].",
     "target": "self",
-    "duration_ms": 2000,
-    "tick_interval_ms": 0,
-    "period_ms": 100,
-    "refresh_duration": false,
-    "max_stacks": 1,
-    "stack_scope": "per_target",
-    "stack_policy": "add_stack",
-    "consume_trigger": "none",
     "tags": [
       "debuff",
       "movement",
@@ -1814,9 +1133,6 @@
     },
     "hidden": false,
     "carrier": false,
-    "trigger": null,
-    "damage": null,
-    "healing": null,
     "values": {}
   },
   "embercoil_burn": {
@@ -1824,14 +1140,6 @@
     "name": "Embercoil Burn",
     "description": "After using a skill, next attack burns the target for [[stat:damage:2|2 damage]] per tick for [[duration:5|5s]].",
     "target": "self",
-    "duration_ms": 5000,
-    "tick_interval_ms": 1000,
-    "period_ms": 100,
-    "refresh_duration": false,
-    "max_stacks": 1,
-    "stack_scope": "per_target",
-    "stack_policy": "add_stack",
-    "consume_trigger": "none",
     "tags": [
       "dot"
     ],
@@ -1839,12 +1147,6 @@
     "animation": null,
     "hidden": false,
     "carrier": false,
-    "trigger": null,
-    "damage": {
-      "damage_type": "physical",
-      "amount_per_tick": 2
-    },
-    "healing": null,
     "values": {}
   },
   "mossbound_heal": {
@@ -1852,14 +1154,6 @@
     "name": "Mossbound Heal",
     "description": "Heals [[stat:heal:10|10% max HP]] over [[duration:5|5s]] after killing a target.",
     "target": "enemy",
-    "duration_ms": 5000,
-    "tick_interval_ms": 0,
-    "period_ms": 100,
-    "refresh_duration": true,
-    "max_stacks": 1,
-    "stack_scope": "per_target",
-    "stack_policy": "add_stack",
-    "consume_trigger": "none",
     "tags": [
       "heal",
       "healing",
@@ -1874,11 +1168,6 @@
     },
     "hidden": false,
     "carrier": false,
-    "trigger": null,
-    "damage": null,
-    "healing": {
-      "percent_of_max_hp": 10
-    },
     "values": {}
   },
   "starling_wind": {
@@ -1886,14 +1175,6 @@
     "name": "Starling Wind",
     "description": "Gain [[stat:move_speed:15|+15% move speed]] while out of recent damage.",
     "target": "self",
-    "duration_ms": 0,
-    "tick_interval_ms": 0,
-    "period_ms": 100,
-    "refresh_duration": false,
-    "max_stacks": 1,
-    "stack_scope": "per_target",
-    "stack_policy": "add_stack",
-    "consume_trigger": "none",
     "tags": [
       "buff",
       "movement",
@@ -1908,9 +1189,6 @@
     },
     "hidden": false,
     "carrier": false,
-    "trigger": null,
-    "damage": null,
-    "healing": null,
     "values": {}
   },
   "ironroot_bind": {
@@ -1918,14 +1196,6 @@
     "name": "Ironroot Bind",
     "description": "Periodically, next attack lowers [[stat:defense:-4|-4 defense]] for [[duration:5|5s]].",
     "target": "self",
-    "duration_ms": 5000,
-    "tick_interval_ms": 0,
-    "period_ms": 100,
-    "refresh_duration": false,
-    "max_stacks": 1,
-    "stack_scope": "per_target",
-    "stack_policy": "add_stack",
-    "consume_trigger": "none",
     "tags": [
       "debuff",
       "defense",
@@ -1941,9 +1211,6 @@
     },
     "hidden": false,
     "carrier": false,
-    "trigger": null,
-    "damage": null,
-    "healing": null,
     "values": {
       "defense:flat": -4
     }
@@ -1953,14 +1220,6 @@
     "name": "Gilded Moth",
     "description": "Gain [[stat:gold_multiplier:1.5|1.5x gold]] and [[stat:move_speed:20|+20% move speed]] for [[duration:5|5s]] after gold pickup.",
     "target": "self",
-    "duration_ms": 5000,
-    "tick_interval_ms": 0,
-    "period_ms": 100,
-    "refresh_duration": true,
-    "max_stacks": 1,
-    "stack_scope": "per_target",
-    "stack_policy": "add_stack",
-    "consume_trigger": "none",
     "tags": [
       "utility"
     ],
@@ -1973,9 +1232,6 @@
     },
     "hidden": false,
     "carrier": false,
-    "trigger": null,
-    "damage": null,
-    "healing": null,
     "values": {}
   },
   "hollow_moon": {
@@ -1983,14 +1239,6 @@
     "name": "Hollow Moon",
     "description": "Gain [[stat:attack_power:5|+5 attack power]] for [[duration:5|5s]] after killing a target.",
     "target": "self",
-    "duration_ms": 5000,
-    "tick_interval_ms": 0,
-    "period_ms": 100,
-    "refresh_duration": true,
-    "max_stacks": 1,
-    "stack_scope": "per_target",
-    "stack_policy": "add_stack",
-    "consume_trigger": "none",
     "tags": [
       "buff",
       "stat_modifier"
@@ -2004,9 +1252,6 @@
     },
     "hidden": false,
     "carrier": false,
-    "trigger": null,
-    "damage": null,
-    "healing": null,
     "values": {
       "attack_power:flat": 5
     }
@@ -2016,14 +1261,6 @@
     "name": "Thorn Reflect",
     "description": "Reflect [[stat:reflect_percent:15|15%]] of post-mitigation damage back to the attacker.",
     "target": "self",
-    "duration_ms": 0,
-    "tick_interval_ms": 0,
-    "period_ms": 100,
-    "refresh_duration": false,
-    "max_stacks": 1,
-    "stack_scope": "per_target",
-    "stack_policy": "add_stack",
-    "consume_trigger": "none",
     "tags": [
       "break",
       "reflect"
@@ -2032,9 +1269,6 @@
     "animation": null,
     "hidden": false,
     "carrier": false,
-    "trigger": null,
-    "damage": null,
-    "healing": null,
     "values": {}
   },
   "deepdelver": {
@@ -2042,14 +1276,6 @@
     "name": "Deepdelver",
     "description": "Gain [[stat:gathering:2|+2 gathering power]] while equipped.",
     "target": "self",
-    "duration_ms": 0,
-    "tick_interval_ms": 0,
-    "period_ms": 100,
-    "refresh_duration": false,
-    "max_stacks": 1,
-    "stack_scope": "per_target",
-    "stack_policy": "add_stack",
-    "consume_trigger": "none",
     "tags": [
       "utility"
     ],
@@ -2057,9 +1283,6 @@
     "animation": null,
     "hidden": false,
     "carrier": false,
-    "trigger": null,
-    "damage": null,
-    "healing": null,
     "values": {}
   },
   "sunward_amulet_t1": {
@@ -2067,14 +1290,6 @@
     "name": "Common Sunward",
     "description": "While equipped, casting a skill heals you for 15% of skill power.",
     "target": "self",
-    "duration_ms": 0,
-    "tick_interval_ms": 0,
-    "period_ms": 100,
-    "refresh_duration": false,
-    "max_stacks": 1,
-    "stack_scope": "per_source",
-    "stack_policy": "ignore_if_present",
-    "consume_trigger": "none",
     "tags": [
       "passive",
       "amulet"
@@ -2083,9 +1298,6 @@
     "animation": null,
     "hidden": true,
     "carrier": true,
-    "trigger": "skill_cast",
-    "damage": null,
-    "healing": null,
     "values": {}
   },
   "sunward_amulet_t2": {
@@ -2093,14 +1305,6 @@
     "name": "Uncommon Sunward",
     "description": "While equipped, casting a skill heals you for 20% of skill power.",
     "target": "self",
-    "duration_ms": 0,
-    "tick_interval_ms": 0,
-    "period_ms": 100,
-    "refresh_duration": false,
-    "max_stacks": 1,
-    "stack_scope": "per_source",
-    "stack_policy": "ignore_if_present",
-    "consume_trigger": "none",
     "tags": [
       "passive",
       "amulet"
@@ -2109,9 +1313,6 @@
     "animation": null,
     "hidden": true,
     "carrier": true,
-    "trigger": "skill_cast",
-    "damage": null,
-    "healing": null,
     "values": {}
   },
   "sunward_amulet_t3": {
@@ -2119,14 +1320,6 @@
     "name": "Rare Sunward",
     "description": "While equipped, casting a skill heals you for 25% of skill power.",
     "target": "self",
-    "duration_ms": 0,
-    "tick_interval_ms": 0,
-    "period_ms": 100,
-    "refresh_duration": false,
-    "max_stacks": 1,
-    "stack_scope": "per_source",
-    "stack_policy": "ignore_if_present",
-    "consume_trigger": "none",
     "tags": [
       "passive",
       "amulet"
@@ -2135,9 +1328,6 @@
     "animation": null,
     "hidden": true,
     "carrier": true,
-    "trigger": "skill_cast",
-    "damage": null,
-    "healing": null,
     "values": {}
   },
   "sunward_amulet_t4": {
@@ -2145,14 +1335,6 @@
     "name": "Epic Sunward",
     "description": "While equipped, casting a skill heals you for 30% of skill power.",
     "target": "self",
-    "duration_ms": 0,
-    "tick_interval_ms": 0,
-    "period_ms": 100,
-    "refresh_duration": false,
-    "max_stacks": 1,
-    "stack_scope": "per_source",
-    "stack_policy": "ignore_if_present",
-    "consume_trigger": "none",
     "tags": [
       "passive",
       "amulet"
@@ -2161,9 +1343,6 @@
     "animation": null,
     "hidden": true,
     "carrier": true,
-    "trigger": "skill_cast",
-    "damage": null,
-    "healing": null,
     "values": {}
   },
   "sunward_amulet_t5": {
@@ -2171,14 +1350,6 @@
     "name": "Legendary Sunward",
     "description": "While equipped, casting a skill heals you for 35% of skill power.",
     "target": "self",
-    "duration_ms": 0,
-    "tick_interval_ms": 0,
-    "period_ms": 100,
-    "refresh_duration": false,
-    "max_stacks": 1,
-    "stack_scope": "per_source",
-    "stack_policy": "ignore_if_present",
-    "consume_trigger": "none",
     "tags": [
       "passive",
       "amulet"
@@ -2187,9 +1358,6 @@
     "animation": null,
     "hidden": true,
     "carrier": true,
-    "trigger": "skill_cast",
-    "damage": null,
-    "healing": null,
     "values": {}
   },
   "sunward_amulet_t6": {
@@ -2197,14 +1365,6 @@
     "name": "Unique Sunward",
     "description": "While equipped, casting a skill heals you for 40% of skill power.",
     "target": "self",
-    "duration_ms": 0,
-    "tick_interval_ms": 0,
-    "period_ms": 100,
-    "refresh_duration": false,
-    "max_stacks": 1,
-    "stack_scope": "per_source",
-    "stack_policy": "ignore_if_present",
-    "consume_trigger": "none",
     "tags": [
       "passive",
       "amulet"
@@ -2213,9 +1373,6 @@
     "animation": null,
     "hidden": true,
     "carrier": true,
-    "trigger": "skill_cast",
-    "damage": null,
-    "healing": null,
     "values": {}
   },
   "veilstitch_amulet_t1": {
@@ -2223,14 +1380,6 @@
     "name": "Common Veilstitch",
     "description": "While equipped, casting a skill grants 15% attack speed for 2 seconds.",
     "target": "self",
-    "duration_ms": 0,
-    "tick_interval_ms": 0,
-    "period_ms": 100,
-    "refresh_duration": false,
-    "max_stacks": 1,
-    "stack_scope": "per_source",
-    "stack_policy": "ignore_if_present",
-    "consume_trigger": "none",
     "tags": [
       "passive",
       "amulet"
@@ -2239,9 +1388,6 @@
     "animation": null,
     "hidden": true,
     "carrier": true,
-    "trigger": "skill_cast",
-    "damage": null,
-    "healing": null,
     "values": {}
   },
   "veilstitch_amulet_t2": {
@@ -2249,14 +1395,6 @@
     "name": "Uncommon Veilstitch",
     "description": "While equipped, casting a skill grants 20% attack speed for 2 seconds.",
     "target": "self",
-    "duration_ms": 0,
-    "tick_interval_ms": 0,
-    "period_ms": 100,
-    "refresh_duration": false,
-    "max_stacks": 1,
-    "stack_scope": "per_source",
-    "stack_policy": "ignore_if_present",
-    "consume_trigger": "none",
     "tags": [
       "passive",
       "amulet"
@@ -2265,9 +1403,6 @@
     "animation": null,
     "hidden": true,
     "carrier": true,
-    "trigger": "skill_cast",
-    "damage": null,
-    "healing": null,
     "values": {}
   },
   "veilstitch_amulet_t3": {
@@ -2275,14 +1410,6 @@
     "name": "Rare Veilstitch",
     "description": "While equipped, casting a skill grants 25% attack speed for 2 seconds.",
     "target": "self",
-    "duration_ms": 0,
-    "tick_interval_ms": 0,
-    "period_ms": 100,
-    "refresh_duration": false,
-    "max_stacks": 1,
-    "stack_scope": "per_source",
-    "stack_policy": "ignore_if_present",
-    "consume_trigger": "none",
     "tags": [
       "passive",
       "amulet"
@@ -2291,9 +1418,6 @@
     "animation": null,
     "hidden": true,
     "carrier": true,
-    "trigger": "skill_cast",
-    "damage": null,
-    "healing": null,
     "values": {}
   },
   "veilstitch_amulet_t4": {
@@ -2301,14 +1425,6 @@
     "name": "Epic Veilstitch",
     "description": "While equipped, casting a skill grants 30% attack speed for 2 seconds.",
     "target": "self",
-    "duration_ms": 0,
-    "tick_interval_ms": 0,
-    "period_ms": 100,
-    "refresh_duration": false,
-    "max_stacks": 1,
-    "stack_scope": "per_source",
-    "stack_policy": "ignore_if_present",
-    "consume_trigger": "none",
     "tags": [
       "passive",
       "amulet"
@@ -2317,9 +1433,6 @@
     "animation": null,
     "hidden": true,
     "carrier": true,
-    "trigger": "skill_cast",
-    "damage": null,
-    "healing": null,
     "values": {}
   },
   "veilstitch_amulet_t5": {
@@ -2327,14 +1440,6 @@
     "name": "Legendary Veilstitch",
     "description": "While equipped, casting a skill grants 35% attack speed for 2 seconds.",
     "target": "self",
-    "duration_ms": 0,
-    "tick_interval_ms": 0,
-    "period_ms": 100,
-    "refresh_duration": false,
-    "max_stacks": 1,
-    "stack_scope": "per_source",
-    "stack_policy": "ignore_if_present",
-    "consume_trigger": "none",
     "tags": [
       "passive",
       "amulet"
@@ -2343,9 +1448,6 @@
     "animation": null,
     "hidden": true,
     "carrier": true,
-    "trigger": "skill_cast",
-    "damage": null,
-    "healing": null,
     "values": {}
   },
   "veilstitch_amulet_t6": {
@@ -2353,14 +1455,6 @@
     "name": "Unique Veilstitch",
     "description": "While equipped, casting a skill grants 40% attack speed for 2 seconds.",
     "target": "self",
-    "duration_ms": 0,
-    "tick_interval_ms": 0,
-    "period_ms": 100,
-    "refresh_duration": false,
-    "max_stacks": 1,
-    "stack_scope": "per_source",
-    "stack_policy": "ignore_if_present",
-    "consume_trigger": "none",
     "tags": [
       "passive",
       "amulet"
@@ -2369,9 +1463,6 @@
     "animation": null,
     "hidden": true,
     "carrier": true,
-    "trigger": "skill_cast",
-    "damage": null,
-    "healing": null,
     "values": {}
   },
   "stormglass_amulet_t1": {
@@ -2379,14 +1470,6 @@
     "name": "Common Stormglass",
     "description": "While equipped, attacks deal an extra 15% of their raw damage.",
     "target": "self",
-    "duration_ms": 0,
-    "tick_interval_ms": 0,
-    "period_ms": 100,
-    "refresh_duration": false,
-    "max_stacks": 1,
-    "stack_scope": "per_source",
-    "stack_policy": "ignore_if_present",
-    "consume_trigger": "none",
     "tags": [
       "passive",
       "amulet"
@@ -2395,9 +1478,6 @@
     "animation": null,
     "hidden": true,
     "carrier": true,
-    "trigger": "hit",
-    "damage": null,
-    "healing": null,
     "values": {}
   },
   "stormglass_amulet_t2": {
@@ -2405,14 +1485,6 @@
     "name": "Uncommon Stormglass",
     "description": "While equipped, attacks deal an extra 20% of their raw damage.",
     "target": "self",
-    "duration_ms": 0,
-    "tick_interval_ms": 0,
-    "period_ms": 100,
-    "refresh_duration": false,
-    "max_stacks": 1,
-    "stack_scope": "per_source",
-    "stack_policy": "ignore_if_present",
-    "consume_trigger": "none",
     "tags": [
       "passive",
       "amulet"
@@ -2421,9 +1493,6 @@
     "animation": null,
     "hidden": true,
     "carrier": true,
-    "trigger": "hit",
-    "damage": null,
-    "healing": null,
     "values": {}
   },
   "stormglass_amulet_t3": {
@@ -2431,14 +1500,6 @@
     "name": "Rare Stormglass",
     "description": "While equipped, attacks deal an extra 25% of their raw damage.",
     "target": "self",
-    "duration_ms": 0,
-    "tick_interval_ms": 0,
-    "period_ms": 100,
-    "refresh_duration": false,
-    "max_stacks": 1,
-    "stack_scope": "per_source",
-    "stack_policy": "ignore_if_present",
-    "consume_trigger": "none",
     "tags": [
       "passive",
       "amulet"
@@ -2447,9 +1508,6 @@
     "animation": null,
     "hidden": true,
     "carrier": true,
-    "trigger": "hit",
-    "damage": null,
-    "healing": null,
     "values": {}
   },
   "stormglass_amulet_t4": {
@@ -2457,14 +1515,6 @@
     "name": "Epic Stormglass",
     "description": "While equipped, attacks deal an extra 30% of their raw damage.",
     "target": "self",
-    "duration_ms": 0,
-    "tick_interval_ms": 0,
-    "period_ms": 100,
-    "refresh_duration": false,
-    "max_stacks": 1,
-    "stack_scope": "per_source",
-    "stack_policy": "ignore_if_present",
-    "consume_trigger": "none",
     "tags": [
       "passive",
       "amulet"
@@ -2473,9 +1523,6 @@
     "animation": null,
     "hidden": true,
     "carrier": true,
-    "trigger": "hit",
-    "damage": null,
-    "healing": null,
     "values": {}
   },
   "stormglass_amulet_t5": {
@@ -2483,14 +1530,6 @@
     "name": "Legendary Stormglass",
     "description": "While equipped, attacks deal an extra 35% of their raw damage.",
     "target": "self",
-    "duration_ms": 0,
-    "tick_interval_ms": 0,
-    "period_ms": 100,
-    "refresh_duration": false,
-    "max_stacks": 1,
-    "stack_scope": "per_source",
-    "stack_policy": "ignore_if_present",
-    "consume_trigger": "none",
     "tags": [
       "passive",
       "amulet"
@@ -2499,9 +1538,6 @@
     "animation": null,
     "hidden": true,
     "carrier": true,
-    "trigger": "hit",
-    "damage": null,
-    "healing": null,
     "values": {}
   },
   "stormglass_amulet_t6": {
@@ -2509,14 +1545,6 @@
     "name": "Unique Stormglass",
     "description": "While equipped, attacks deal an extra 40% of their raw damage.",
     "target": "self",
-    "duration_ms": 0,
-    "tick_interval_ms": 0,
-    "period_ms": 100,
-    "refresh_duration": false,
-    "max_stacks": 1,
-    "stack_scope": "per_source",
-    "stack_policy": "ignore_if_present",
-    "consume_trigger": "none",
     "tags": [
       "passive",
       "amulet"
@@ -2525,9 +1553,6 @@
     "animation": null,
     "hidden": true,
     "carrier": true,
-    "trigger": "hit",
-    "damage": null,
-    "healing": null,
     "values": {}
   },
   "verdant_amulet_t1": {
@@ -2535,14 +1560,6 @@
     "name": "Common Verdant",
     "description": "While equipped, casting a skill grants 15% movement speed for 2 seconds.",
     "target": "self",
-    "duration_ms": 0,
-    "tick_interval_ms": 0,
-    "period_ms": 100,
-    "refresh_duration": false,
-    "max_stacks": 1,
-    "stack_scope": "per_source",
-    "stack_policy": "ignore_if_present",
-    "consume_trigger": "none",
     "tags": [
       "passive",
       "amulet"
@@ -2551,9 +1568,6 @@
     "animation": null,
     "hidden": true,
     "carrier": true,
-    "trigger": "skill_cast",
-    "damage": null,
-    "healing": null,
     "values": {}
   },
   "verdant_amulet_t2": {
@@ -2561,14 +1575,6 @@
     "name": "Uncommon Verdant",
     "description": "While equipped, casting a skill grants 20% movement speed for 2 seconds.",
     "target": "self",
-    "duration_ms": 0,
-    "tick_interval_ms": 0,
-    "period_ms": 100,
-    "refresh_duration": false,
-    "max_stacks": 1,
-    "stack_scope": "per_source",
-    "stack_policy": "ignore_if_present",
-    "consume_trigger": "none",
     "tags": [
       "passive",
       "amulet"
@@ -2577,9 +1583,6 @@
     "animation": null,
     "hidden": true,
     "carrier": true,
-    "trigger": "skill_cast",
-    "damage": null,
-    "healing": null,
     "values": {}
   },
   "verdant_amulet_t3": {
@@ -2587,14 +1590,6 @@
     "name": "Rare Verdant",
     "description": "While equipped, casting a skill grants 25% movement speed for 2 seconds.",
     "target": "self",
-    "duration_ms": 0,
-    "tick_interval_ms": 0,
-    "period_ms": 100,
-    "refresh_duration": false,
-    "max_stacks": 1,
-    "stack_scope": "per_source",
-    "stack_policy": "ignore_if_present",
-    "consume_trigger": "none",
     "tags": [
       "passive",
       "amulet"
@@ -2603,9 +1598,6 @@
     "animation": null,
     "hidden": true,
     "carrier": true,
-    "trigger": "skill_cast",
-    "damage": null,
-    "healing": null,
     "values": {}
   },
   "verdant_amulet_t4": {
@@ -2613,14 +1605,6 @@
     "name": "Epic Verdant",
     "description": "While equipped, casting a skill grants 30% movement speed for 2 seconds.",
     "target": "self",
-    "duration_ms": 0,
-    "tick_interval_ms": 0,
-    "period_ms": 100,
-    "refresh_duration": false,
-    "max_stacks": 1,
-    "stack_scope": "per_source",
-    "stack_policy": "ignore_if_present",
-    "consume_trigger": "none",
     "tags": [
       "passive",
       "amulet"
@@ -2629,9 +1613,6 @@
     "animation": null,
     "hidden": true,
     "carrier": true,
-    "trigger": "skill_cast",
-    "damage": null,
-    "healing": null,
     "values": {}
   },
   "verdant_amulet_t5": {
@@ -2639,14 +1620,6 @@
     "name": "Legendary Verdant",
     "description": "While equipped, casting a skill grants 35% movement speed for 2 seconds.",
     "target": "self",
-    "duration_ms": 0,
-    "tick_interval_ms": 0,
-    "period_ms": 100,
-    "refresh_duration": false,
-    "max_stacks": 1,
-    "stack_scope": "per_source",
-    "stack_policy": "ignore_if_present",
-    "consume_trigger": "none",
     "tags": [
       "passive",
       "amulet"
@@ -2655,9 +1628,6 @@
     "animation": null,
     "hidden": true,
     "carrier": true,
-    "trigger": "skill_cast",
-    "damage": null,
-    "healing": null,
     "values": {}
   },
   "verdant_amulet_t6": {
@@ -2665,14 +1635,6 @@
     "name": "Unique Verdant",
     "description": "While equipped, casting a skill grants 40% movement speed for 2 seconds.",
     "target": "self",
-    "duration_ms": 0,
-    "tick_interval_ms": 0,
-    "period_ms": 100,
-    "refresh_duration": false,
-    "max_stacks": 1,
-    "stack_scope": "per_source",
-    "stack_policy": "ignore_if_present",
-    "consume_trigger": "none",
     "tags": [
       "passive",
       "amulet"
@@ -2681,9 +1643,6 @@
     "animation": null,
     "hidden": true,
     "carrier": true,
-    "trigger": "skill_cast",
-    "damage": null,
-    "healing": null,
     "values": {}
   },
   "nullstone_amulet_t1": {
@@ -2691,14 +1650,6 @@
     "name": "Common Nullstone",
     "description": "While equipped, casting a skill removes one active non-CC debuff.",
     "target": "self",
-    "duration_ms": 0,
-    "tick_interval_ms": 0,
-    "period_ms": 100,
-    "refresh_duration": false,
-    "max_stacks": 1,
-    "stack_scope": "per_source",
-    "stack_policy": "ignore_if_present",
-    "consume_trigger": "none",
     "tags": [
       "passive",
       "amulet"
@@ -2707,9 +1658,6 @@
     "animation": null,
     "hidden": true,
     "carrier": true,
-    "trigger": "skill_cast",
-    "damage": null,
-    "healing": null,
     "values": {}
   },
   "nullstone_amulet_t2": {
@@ -2717,14 +1665,6 @@
     "name": "Uncommon Nullstone",
     "description": "While equipped, casting a skill removes one active non-CC debuff.",
     "target": "self",
-    "duration_ms": 0,
-    "tick_interval_ms": 0,
-    "period_ms": 100,
-    "refresh_duration": false,
-    "max_stacks": 1,
-    "stack_scope": "per_source",
-    "stack_policy": "ignore_if_present",
-    "consume_trigger": "none",
     "tags": [
       "passive",
       "amulet"
@@ -2733,9 +1673,6 @@
     "animation": null,
     "hidden": true,
     "carrier": true,
-    "trigger": "skill_cast",
-    "damage": null,
-    "healing": null,
     "values": {}
   },
   "nullstone_amulet_t3": {
@@ -2743,14 +1680,6 @@
     "name": "Rare Nullstone",
     "description": "While equipped, casting a skill removes one active non-CC debuff.",
     "target": "self",
-    "duration_ms": 0,
-    "tick_interval_ms": 0,
-    "period_ms": 100,
-    "refresh_duration": false,
-    "max_stacks": 1,
-    "stack_scope": "per_source",
-    "stack_policy": "ignore_if_present",
-    "consume_trigger": "none",
     "tags": [
       "passive",
       "amulet"
@@ -2759,9 +1688,6 @@
     "animation": null,
     "hidden": true,
     "carrier": true,
-    "trigger": "skill_cast",
-    "damage": null,
-    "healing": null,
     "values": {}
   },
   "nullstone_amulet_t4": {
@@ -2769,14 +1695,6 @@
     "name": "Epic Nullstone",
     "description": "While equipped, casting a skill removes one active non-CC debuff.",
     "target": "self",
-    "duration_ms": 0,
-    "tick_interval_ms": 0,
-    "period_ms": 100,
-    "refresh_duration": false,
-    "max_stacks": 1,
-    "stack_scope": "per_source",
-    "stack_policy": "ignore_if_present",
-    "consume_trigger": "none",
     "tags": [
       "passive",
       "amulet"
@@ -2785,9 +1703,6 @@
     "animation": null,
     "hidden": true,
     "carrier": true,
-    "trigger": "skill_cast",
-    "damage": null,
-    "healing": null,
     "values": {}
   },
   "nullstone_amulet_t5": {
@@ -2795,14 +1710,6 @@
     "name": "Legendary Nullstone",
     "description": "While equipped, casting a skill removes one active non-CC debuff.",
     "target": "self",
-    "duration_ms": 0,
-    "tick_interval_ms": 0,
-    "period_ms": 100,
-    "refresh_duration": false,
-    "max_stacks": 1,
-    "stack_scope": "per_source",
-    "stack_policy": "ignore_if_present",
-    "consume_trigger": "none",
     "tags": [
       "passive",
       "amulet"
@@ -2811,9 +1718,6 @@
     "animation": null,
     "hidden": true,
     "carrier": true,
-    "trigger": "skill_cast",
-    "damage": null,
-    "healing": null,
     "values": {}
   },
   "nullstone_amulet_t6": {
@@ -2821,14 +1725,6 @@
     "name": "Unique Nullstone",
     "description": "While equipped, casting a skill removes one active non-CC debuff.",
     "target": "self",
-    "duration_ms": 0,
-    "tick_interval_ms": 0,
-    "period_ms": 100,
-    "refresh_duration": false,
-    "max_stacks": 1,
-    "stack_scope": "per_source",
-    "stack_policy": "ignore_if_present",
-    "consume_trigger": "none",
     "tags": [
       "passive",
       "amulet"
@@ -2837,9 +1733,6 @@
     "animation": null,
     "hidden": true,
     "carrier": true,
-    "trigger": "skill_cast",
-    "damage": null,
-    "healing": null,
     "values": {}
   },
   "verdant_speed": {
@@ -2847,14 +1740,6 @@
     "name": "Verdant Speed",
     "description": "Gain [[stat:move_speed:20|+20% move speed]] for [[duration:5|5s]] after killing a target.",
     "target": "self",
-    "duration_ms": 5000,
-    "tick_interval_ms": 0,
-    "period_ms": 100,
-    "refresh_duration": true,
-    "max_stacks": 1,
-    "stack_scope": "per_target",
-    "stack_policy": "add_stack",
-    "consume_trigger": "none",
     "tags": [
       "buff",
       "movement",
@@ -2869,9 +1754,6 @@
     },
     "hidden": false,
     "carrier": false,
-    "trigger": null,
-    "damage": null,
-    "healing": null,
     "values": {}
   },
   "yield_boost": {
@@ -2879,14 +1761,6 @@
     "name": "Yield Boost",
     "description": "Double the next successful gather.",
     "target": "self",
-    "duration_ms": 15000,
-    "tick_interval_ms": 0,
-    "period_ms": 100,
-    "refresh_duration": false,
-    "max_stacks": 1,
-    "stack_scope": "per_target",
-    "stack_policy": "add_stack",
-    "consume_trigger": "none",
     "tags": [
       "utility"
     ],
@@ -2894,9 +1768,6 @@
     "animation": null,
     "hidden": false,
     "carrier": false,
-    "trigger": null,
-    "damage": null,
-    "healing": null,
     "values": {}
   },
   "rend_bonus": {
@@ -2904,14 +1775,6 @@
     "name": "Rend Bonus",
     "description": "Consumes [[effect:guard_cut|Guard Cut]] stacks for extra base damage.",
     "target": "self",
-    "duration_ms": 0,
-    "tick_interval_ms": 0,
-    "period_ms": 100,
-    "refresh_duration": false,
-    "max_stacks": 1,
-    "stack_scope": "per_target",
-    "stack_policy": "add_stack",
-    "consume_trigger": "none",
     "tags": [
       "break",
       "conditional_damage"
@@ -2920,12 +1783,6 @@
     "animation": null,
     "hidden": false,
     "carrier": false,
-    "trigger": null,
-    "damage": {
-      "damage_type": "physical",
-      "bonus_flat": 1
-    },
-    "healing": null,
     "values": {}
   },
   "poison_stack": {
@@ -2933,14 +1790,6 @@
     "name": "Poison Stack",
     "description": "Ticks every [[duration:1|1s]], deals damage equal to current stacks, then removes [[stacks:1|1 stack]]. [[stacks:7|Max 7 stacks]].",
     "target": "enemy",
-    "duration_ms": 5000,
-    "tick_interval_ms": 1000,
-    "period_ms": 100,
-    "refresh_duration": true,
-    "max_stacks": 50,
-    "stack_scope": "per_source",
-    "stack_policy": "add_stack",
-    "consume_trigger": "on_tick",
     "tags": [
       "dot",
       "debuff",
@@ -2955,12 +1804,6 @@
     },
     "hidden": false,
     "carrier": false,
-    "trigger": null,
-    "damage": {
-      "damage_type": "physical",
-      "amount_per_tick": 1
-    },
-    "healing": null,
     "values": {}
   },
   "measured_swing": {
@@ -2968,14 +1811,6 @@
     "name": "Measured Swing",
     "description": "Attacks add [[stacks:1|1 stack]]. At [[stacks:3|3 stacks]], the next hit consumes them and grants [[effect:execution_window|Execution Window]].",
     "target": "self",
-    "duration_ms": 0,
-    "tick_interval_ms": 0,
-    "period_ms": 100,
-    "refresh_duration": false,
-    "max_stacks": 3,
-    "stack_scope": "per_target",
-    "stack_policy": "add_stack",
-    "consume_trigger": "none",
     "tags": [
       "marker",
       "window"
@@ -2984,9 +1819,6 @@
     "animation": null,
     "hidden": false,
     "carrier": false,
-    "trigger": null,
-    "damage": null,
-    "healing": null,
     "values": {}
   },
   "trident_slow": {
@@ -2994,14 +1826,6 @@
     "name": "Trident Slow",
     "description": "Lowers moveSpeed by [[stat:move_speed:18|18%]] for [[duration:2|2s]].",
     "target": "enemy",
-    "duration_ms": 2000,
-    "tick_interval_ms": 0,
-    "period_ms": 100,
-    "refresh_duration": true,
-    "max_stacks": 1,
-    "stack_scope": "per_target",
-    "stack_policy": "add_stack",
-    "consume_trigger": "none",
     "tags": [
       "debuff",
       "movement",
@@ -3017,9 +1841,6 @@
     },
     "hidden": false,
     "carrier": false,
-    "trigger": null,
-    "damage": null,
-    "healing": null,
     "values": {
       "move_speed:flat": -18
     }
@@ -3029,14 +1850,6 @@
     "name": "Reaper Lifesteal",
     "description": "Heal for [[stat:heal:10|10% of damage dealt]] after hitting a target below 50% HP.",
     "target": "self",
-    "duration_ms": 1,
-    "tick_interval_ms": 0,
-    "period_ms": 100,
-    "refresh_duration": false,
-    "max_stacks": 1,
-    "stack_scope": "per_target",
-    "stack_policy": "add_stack",
-    "consume_trigger": "none",
     "tags": [
       "heal",
       "healing",
@@ -3051,11 +1864,6 @@
     },
     "hidden": false,
     "carrier": false,
-    "trigger": null,
-    "damage": null,
-    "healing": {
-      "percent_of_final_damage": 10
-    },
     "values": {}
   },
   "spear_slow": {
@@ -3063,14 +1871,6 @@
     "name": "Spear Slow",
     "description": "Lowers [[stat:move_speed:10|10% move speed]] for [[duration:1.5|1.5s]].",
     "target": "self",
-    "duration_ms": 1500,
-    "tick_interval_ms": 0,
-    "period_ms": 100,
-    "refresh_duration": true,
-    "max_stacks": 1,
-    "stack_scope": "per_target",
-    "stack_policy": "add_stack",
-    "consume_trigger": "none",
     "tags": [
       "debuff",
       "movement",
@@ -3086,9 +1886,6 @@
     },
     "hidden": false,
     "carrier": false,
-    "trigger": null,
-    "damage": null,
-    "healing": null,
     "values": {
       "move_speed:flat": -6
     }
@@ -3098,14 +1895,6 @@
     "name": "Damage Weakened",
     "description": "Lowers [[stat:attack_power_percent:-5|-5% attack power]] per stack for [[duration:5|5s]].",
     "target": "enemy",
-    "duration_ms": 5000,
-    "tick_interval_ms": 0,
-    "period_ms": 100,
-    "refresh_duration": true,
-    "max_stacks": 1,
-    "stack_scope": "per_target",
-    "stack_policy": "add_stack",
-    "consume_trigger": "none",
     "tags": [
       "debuff",
       "stat_modifier",
@@ -3120,9 +1909,6 @@
     },
     "hidden": false,
     "carrier": false,
-    "trigger": null,
-    "damage": null,
-    "healing": null,
     "values": {
       "attack_power:base_percent": -5
     }
@@ -3132,14 +1918,6 @@
     "name": "Curse",
     "description": "Ticks every 3s for 25s, dealing damage equal to current stacks plus tier-scaled base power.",
     "target": "enemy",
-    "duration_ms": 25000,
-    "tick_interval_ms": 3000,
-    "period_ms": 300,
-    "refresh_duration": true,
-    "max_stacks": 50,
-    "stack_scope": "per_source",
-    "stack_policy": "add_stack",
-    "consume_trigger": "none",
     "tags": [
       "dot",
       "debuff",
@@ -3154,12 +1932,6 @@
     },
     "hidden": false,
     "carrier": false,
-    "trigger": null,
-    "damage": {
-      "damage_type": "shadow",
-      "amount_per_tick": 1
-    },
-    "healing": null,
     "values": {}
   },
   "life_decay": {
@@ -3167,14 +1939,6 @@
     "name": "Life Decay",
     "description": "Target temporarily loses 8% max HP per stack for 15s. Reapplying refreshes duration and adds one stack, up to 10.",
     "target": "enemy",
-    "duration_ms": 15000,
-    "tick_interval_ms": 0,
-    "period_ms": 100,
-    "refresh_duration": true,
-    "max_stacks": 10,
-    "stack_scope": "per_source",
-    "stack_policy": "add_stack",
-    "consume_trigger": "none",
     "tags": [
       "debuff",
       "stat_modifier",
@@ -3184,9 +1948,6 @@
     "animation": null,
     "hidden": false,
     "carrier": false,
-    "trigger": null,
-    "damage": null,
-    "healing": null,
     "values": {
       "max_hp:final_percent": -8
     }
@@ -3196,14 +1957,6 @@
     "name": "Burn",
     "description": "Every 1s for 4s, Burn deals 2 fire damage per stack. Reapplying refreshes duration and stacks up to 5.",
     "target": "enemy",
-    "duration_ms": 5000,
-    "tick_interval_ms": 1000,
-    "period_ms": 100,
-    "refresh_duration": true,
-    "max_stacks": 5,
-    "stack_scope": "per_source",
-    "stack_policy": "add_stack",
-    "consume_trigger": "none",
     "tags": [
       "dot",
       "debuff",
@@ -3218,12 +1971,6 @@
     },
     "hidden": false,
     "carrier": false,
-    "trigger": null,
-    "damage": {
-      "damage_type": "fire",
-      "amount_per_tick": 2
-    },
-    "healing": null,
     "values": {}
   },
   "firebrand": {
@@ -3231,14 +1978,6 @@
     "name": "Firebrand",
     "description": "Legacy Fire Staff payoff marker kept for compatibility. Current Firebolt applies Burn directly.",
     "target": "self",
-    "duration_ms": 0,
-    "tick_interval_ms": 0,
-    "period_ms": 100,
-    "refresh_duration": false,
-    "max_stacks": 1,
-    "stack_scope": "per_target",
-    "stack_policy": "add_stack",
-    "consume_trigger": "none",
     "tags": [
       "conditional_damage",
       "dot"
@@ -3247,11 +1986,6 @@
     "animation": null,
     "hidden": false,
     "carrier": false,
-    "trigger": null,
-    "damage": {
-      "damage_type": "physical"
-    },
-    "healing": null,
     "values": {}
   },
   "druid_regen": {
@@ -3259,14 +1993,6 @@
     "name": "Druid Regen",
     "description": "Heals [[stat:heal:6|6 HP]] every [[duration:1|1s]] for [[duration:5|5s]]. Refreshes on reapply.",
     "target": "self",
-    "duration_ms": 5000,
-    "tick_interval_ms": 1000,
-    "period_ms": 100,
-    "refresh_duration": true,
-    "max_stacks": 1,
-    "stack_scope": "per_target",
-    "stack_policy": "add_stack",
-    "consume_trigger": "none",
     "tags": [
       "heal",
       "healing",
@@ -3281,12 +2007,6 @@
     },
     "hidden": false,
     "carrier": false,
-    "trigger": null,
-    "damage": null,
-    "healing": {
-      "amount": 6,
-      "amount_per_tick": 6
-    },
     "values": {}
   },
   "nature_root": {
@@ -3294,14 +2014,6 @@
     "name": "Nature Root",
     "description": "Roots the target for [[duration:1.2|1.2s]], preventing all movement.",
     "target": "enemy",
-    "duration_ms": 1200,
-    "tick_interval_ms": 0,
-    "period_ms": 100,
-    "refresh_duration": true,
-    "max_stacks": 1,
-    "stack_scope": "per_target",
-    "stack_policy": "add_stack",
-    "consume_trigger": "none",
     "tags": [
       "cc",
       "hard_control",
@@ -3317,9 +2029,6 @@
     },
     "hidden": false,
     "carrier": false,
-    "trigger": null,
-    "damage": null,
-    "healing": null,
     "values": {}
   },
   "bow_slow_stack": {
@@ -3327,14 +2036,6 @@
     "name": "Bow Slow Stack",
     "description": "Stacks [[stat:move_speed:-8|-8% move speed]] per stack for [[duration:5|5s]].",
     "target": "self",
-    "duration_ms": 5000,
-    "tick_interval_ms": 0,
-    "period_ms": 100,
-    "refresh_duration": true,
-    "max_stacks": 1,
-    "stack_scope": "per_target",
-    "stack_policy": "add_stack",
-    "consume_trigger": "none",
     "tags": [
       "debuff",
       "movement",
@@ -3350,9 +2051,6 @@
     },
     "hidden": false,
     "carrier": false,
-    "trigger": null,
-    "damage": null,
-    "healing": null,
     "values": {}
   },
   "silenced": {
@@ -3360,14 +2058,6 @@
     "name": "Silenced",
     "description": "Target cannot use skills for [[duration:5|5s]].",
     "target": "enemy",
-    "duration_ms": 5000,
-    "tick_interval_ms": 0,
-    "period_ms": 100,
-    "refresh_duration": true,
-    "max_stacks": 1,
-    "stack_scope": "per_target",
-    "stack_policy": "add_stack",
-    "consume_trigger": "none",
     "tags": [
       "cc",
       "hard_control",
@@ -3382,9 +2072,6 @@
     },
     "hidden": false,
     "carrier": false,
-    "trigger": null,
-    "damage": null,
-    "healing": null,
     "values": {}
   },
   "disrupt": {
@@ -3392,14 +2079,6 @@
     "name": "Disrupt",
     "description": "Reduces skill power by [[stat:skill_power_percent:-5|-5%]] per stack. Consumed when target uses a skill.",
     "target": "enemy",
-    "duration_ms": 5000,
-    "tick_interval_ms": 0,
-    "period_ms": 0,
-    "refresh_duration": true,
-    "max_stacks": 3,
-    "stack_scope": "per_source",
-    "stack_policy": "add_stack",
-    "consume_trigger": "on_skill_cast",
     "tags": [
       "debuff",
       "soft_debuff"
@@ -3413,9 +2092,6 @@
     },
     "hidden": true,
     "carrier": false,
-    "trigger": "skill_cast",
-    "damage": null,
-    "healing": null,
     "values": {
       "skill_power:percent": -5
     }
@@ -3425,14 +2101,6 @@
     "name": "Recurve Rhythm",
     "description": "Builds [[stat:combat_speed:5|+5% attack speed]] per stack for [[duration:5|5s]].",
     "target": "self",
-    "duration_ms": 5000,
-    "tick_interval_ms": 0,
-    "period_ms": 100,
-    "refresh_duration": true,
-    "max_stacks": 1,
-    "stack_scope": "per_target",
-    "stack_policy": "add_stack",
-    "consume_trigger": "none",
     "tags": [
       "buff",
       "stat_modifier"
@@ -3446,9 +2114,6 @@
     },
     "hidden": false,
     "carrier": false,
-    "trigger": null,
-    "damage": null,
-    "healing": null,
     "values": {
       "combat_speed:flat": 5
     }
@@ -3458,14 +2123,6 @@
     "name": "Double Damage",
     "description": "Doubles attack damage for [[duration:5|5s]].",
     "target": "self",
-    "duration_ms": 5000,
-    "tick_interval_ms": 0,
-    "period_ms": 100,
-    "refresh_duration": true,
-    "max_stacks": 1,
-    "stack_scope": "per_target",
-    "stack_policy": "add_stack",
-    "consume_trigger": "none",
     "tags": [
       "buff",
       "conditional_damage"
@@ -3474,12 +2131,6 @@
     "animation": null,
     "hidden": false,
     "carrier": false,
-    "trigger": null,
-    "damage": {
-      "damage_type": "physical",
-      "multiplier": 2
-    },
-    "healing": null,
     "values": {}
   },
   "aspis_stun": {
@@ -3487,14 +2138,6 @@
     "name": "Aspis Stun",
     "description": "Prevents movement, attacks, skills, and actions for [[duration:1|1s]].",
     "target": "enemy",
-    "duration_ms": 1000,
-    "tick_interval_ms": 0,
-    "period_ms": 100,
-    "refresh_duration": true,
-    "max_stacks": 1,
-    "stack_scope": "per_target",
-    "stack_policy": "add_stack",
-    "consume_trigger": "none",
     "tags": [
       "cc",
       "hard_control",
@@ -3509,9 +2152,6 @@
     },
     "hidden": false,
     "carrier": false,
-    "trigger": null,
-    "damage": null,
-    "healing": null,
     "values": {}
   },
   "kite_guard": {
@@ -3519,14 +2159,6 @@
     "name": "Kite Guard",
     "description": "Each stack provides [[stat:defense:6|+6 defense]] for [[duration:5|5s]].",
     "target": "self",
-    "duration_ms": 5000,
-    "tick_interval_ms": 0,
-    "period_ms": 100,
-    "refresh_duration": true,
-    "max_stacks": 6,
-    "stack_scope": "per_target",
-    "stack_policy": "add_stack",
-    "consume_trigger": "none",
     "tags": [
       "buff",
       "defense",
@@ -3541,9 +2173,6 @@
     },
     "hidden": false,
     "carrier": false,
-    "trigger": null,
-    "damage": null,
-    "healing": null,
     "values": {
       "defense:flat": 6
     }
@@ -3553,14 +2182,6 @@
     "name": "Tower Bubble",
     "description": "Gain a 1-per-stack damage shield for 7s. Reapplying adds shield stacks up to 1000 and refreshes the duration.",
     "target": "self",
-    "duration_ms": 7000,
-    "tick_interval_ms": 0,
-    "period_ms": 100,
-    "refresh_duration": true,
-    "max_stacks": 1000,
-    "stack_scope": "per_target",
-    "stack_policy": "add_stack",
-    "consume_trigger": "none",
     "tags": [
       "buff",
       "shield"
@@ -3574,9 +2195,6 @@
     },
     "hidden": false,
     "carrier": false,
-    "trigger": null,
-    "damage": null,
-    "healing": null,
     "values": {}
   },
   "hunters_speed": {
@@ -3584,14 +2202,6 @@
     "name": "Hunter's Speed",
     "description": "Each stack grants 5% attack speed. Stacks up to 8 and refreshes its duration when reapplied.",
     "target": "self",
-    "duration_ms": 5000,
-    "tick_interval_ms": 0,
-    "period_ms": 100,
-    "refresh_duration": true,
-    "max_stacks": 8,
-    "stack_scope": "per_target",
-    "stack_policy": "add_stack",
-    "consume_trigger": "none",
     "tags": [
       "buff",
       "stat_modifier"
@@ -3605,9 +2215,6 @@
     },
     "hidden": false,
     "carrier": false,
-    "trigger": null,
-    "damage": null,
-    "healing": null,
     "values": {
       "combat_speed:flat": 5
     }
@@ -3617,14 +2224,6 @@
     "name": "Stealth",
     "description": "Hidden from other players for 5s. Any attack or skill breaks stealth.",
     "target": "self",
-    "duration_ms": 5000,
-    "tick_interval_ms": 0,
-    "period_ms": 100,
-    "refresh_duration": true,
-    "max_stacks": 1,
-    "stack_scope": "per_target",
-    "stack_policy": "add_stack",
-    "consume_trigger": "none",
     "tags": [
       "buff",
       "stealth"
@@ -3633,9 +2232,6 @@
     "animation": null,
     "hidden": false,
     "carrier": false,
-    "trigger": null,
-    "damage": null,
-    "healing": null,
     "values": {}
   },
   "revenge_stack": {
@@ -3643,14 +2239,6 @@
     "name": "Revenge Stack",
     "description": "Each stack grants 2 attack power. Hits taken during Revenge add tier-scaled stacks and refresh the 5s duration, up to 50 stacks.",
     "target": "self",
-    "duration_ms": 5000,
-    "tick_interval_ms": 0,
-    "period_ms": 100,
-    "refresh_duration": true,
-    "max_stacks": 50,
-    "stack_scope": "per_target",
-    "stack_policy": "add_stack",
-    "consume_trigger": "none",
     "tags": [
       "buff",
       "stat_modifier"
@@ -3664,9 +2252,6 @@
     },
     "hidden": false,
     "carrier": false,
-    "trigger": "hit_taken",
-    "damage": null,
-    "healing": null,
     "values": {
       "attack_power:flat": 2
     }
@@ -3676,14 +2261,6 @@
     "name": "Touch of Nature",
     "description": "Heal for 5 per stack every second for 5s. Reapplication adds stacks up to 50 and refreshes the duration.",
     "target": "self",
-    "duration_ms": 5000,
-    "tick_interval_ms": 1000,
-    "period_ms": 100,
-    "refresh_duration": true,
-    "max_stacks": 50,
-    "stack_scope": "per_target",
-    "stack_policy": "add_stack",
-    "consume_trigger": "none",
     "tags": [
       "buff",
       "heal",
@@ -3699,9 +2276,6 @@
     },
     "hidden": false,
     "carrier": false,
-    "trigger": null,
-    "damage": null,
-    "healing": null,
     "values": {}
   },
   "cooldown_focus": {
@@ -3709,14 +2283,6 @@
     "name": "Cooldown Focus",
     "description": "Each stack reduces triggered cooldowns by 5% for 5s. Reapplication adds stacks up to 8 and refreshes the duration.",
     "target": "self",
-    "duration_ms": 5000,
-    "tick_interval_ms": 0,
-    "period_ms": 100,
-    "refresh_duration": true,
-    "max_stacks": 8,
-    "stack_scope": "per_target",
-    "stack_policy": "add_stack",
-    "consume_trigger": "none",
     "tags": [
       "buff",
       "cooldown_modifier"
@@ -3730,9 +2296,6 @@
     },
     "hidden": false,
     "carrier": false,
-    "trigger": null,
-    "damage": null,
-    "healing": null,
     "values": {
       "cooldown_reduction:flat": 5
     }
@@ -3742,14 +2305,6 @@
     "name": "Lifesteal",
     "description": "Each stack grants 5% lifesteal for 4s. Reapplication adds stacks up to 8 and refreshes the duration.",
     "target": "self",
-    "duration_ms": 5000,
-    "tick_interval_ms": 0,
-    "period_ms": 100,
-    "refresh_duration": true,
-    "max_stacks": 8,
-    "stack_scope": "per_target",
-    "stack_policy": "add_stack",
-    "consume_trigger": "none",
     "tags": [
       "buff",
       "heal",
@@ -3759,9 +2314,6 @@
     "animation": null,
     "hidden": false,
     "carrier": false,
-    "trigger": null,
-    "damage": null,
-    "healing": null,
     "values": {
       "lifesteal:flat": 5
     }
@@ -3771,14 +2323,6 @@
     "name": "Small Heal",
     "description": "Heal yourself for [[stat:heal:10|10 HP]].",
     "target": "self",
-    "duration_ms": 0,
-    "tick_interval_ms": 0,
-    "period_ms": 100,
-    "refresh_duration": false,
-    "max_stacks": 1,
-    "stack_scope": "per_target",
-    "stack_policy": "add_stack",
-    "consume_trigger": "none",
     "tags": [
       "heal",
       "healing",
@@ -3793,9 +2337,6 @@
     },
     "hidden": false,
     "carrier": false,
-    "trigger": null,
-    "damage": null,
-    "healing": null,
     "values": {}
   },
   "small_shield": {
@@ -3803,14 +2344,6 @@
     "name": "Small Shield",
     "description": "Gain a 1-per-stack damage shield for 7s. Reapplying adds shield stacks up to 1000 and refreshes the duration.",
     "target": "self",
-    "duration_ms": 7000,
-    "tick_interval_ms": 0,
-    "period_ms": 100,
-    "refresh_duration": true,
-    "max_stacks": 1000,
-    "stack_scope": "per_target",
-    "stack_policy": "add_stack",
-    "consume_trigger": "none",
     "tags": [
       "buff",
       "shield"
@@ -3824,9 +2357,6 @@
     },
     "hidden": false,
     "carrier": false,
-    "trigger": null,
-    "damage": null,
-    "healing": null,
     "values": {}
   },
   "absorb_heal_shield": {
@@ -3834,14 +2364,6 @@
     "name": "Absorb Heal Shield",
     "description": "Gain a 1-per-stack damage shield for 7s. Reapplying adds shield stacks up to 1000 and refreshes the duration.",
     "target": "self",
-    "duration_ms": 7000,
-    "tick_interval_ms": 0,
-    "period_ms": 100,
-    "refresh_duration": true,
-    "max_stacks": 1000,
-    "stack_scope": "per_target",
-    "stack_policy": "add_stack",
-    "consume_trigger": "none",
     "tags": [
       "heal",
       "healing",
@@ -3856,9 +2378,6 @@
     },
     "hidden": false,
     "carrier": false,
-    "trigger": null,
-    "damage": null,
-    "healing": null,
     "values": {}
   },
   "patch_up_shield": {
@@ -3866,14 +2385,6 @@
     "name": "Patch Up Shield",
     "description": "Gain a shield that absorbs 1 damage per stack. Reapplying adds shield stacks up to 1000 and refreshes the duration.",
     "target": "self",
-    "duration_ms": 7000,
-    "tick_interval_ms": 0,
-    "period_ms": 100,
-    "refresh_duration": true,
-    "max_stacks": 1000,
-    "stack_scope": "per_target",
-    "stack_policy": "add_stack",
-    "consume_trigger": "none",
     "tags": [
       "buff",
       "shield"
@@ -3887,9 +2398,6 @@
     },
     "hidden": false,
     "carrier": false,
-    "trigger": null,
-    "damage": null,
-    "healing": null,
     "values": {}
   },
   "bulwark_shield": {
@@ -3897,14 +2405,6 @@
     "name": "Bulwark Shield",
     "description": "Gain a shield that absorbs 1 damage per stack. When it expires or is consumed, heal for 30% of damage absorbed. Reapplying adds shield stacks up to 1000 and refreshes the duration.",
     "target": "self",
-    "duration_ms": 7000,
-    "tick_interval_ms": 0,
-    "period_ms": 100,
-    "refresh_duration": true,
-    "max_stacks": 1000,
-    "stack_scope": "per_target",
-    "stack_policy": "add_stack",
-    "consume_trigger": "none",
     "tags": [
       "buff",
       "shield"
@@ -3918,9 +2418,6 @@
     },
     "hidden": false,
     "carrier": false,
-    "trigger": null,
-    "damage": null,
-    "healing": null,
     "values": {}
   },
   "blink_focus": {
@@ -3928,14 +2425,6 @@
     "name": "Blink Focus",
     "description": "After a dash, next skill deals [[stat:damage_percent:20|+20% more damage]] within [[duration:5|5s]].",
     "target": "self",
-    "duration_ms": 5000,
-    "tick_interval_ms": 0,
-    "period_ms": 100,
-    "refresh_duration": false,
-    "max_stacks": 1,
-    "stack_scope": "per_target",
-    "stack_policy": "add_stack",
-    "consume_trigger": "none",
     "tags": [
       "buff",
       "conditional_damage"
@@ -3944,12 +2433,6 @@
     "animation": null,
     "hidden": false,
     "carrier": false,
-    "trigger": null,
-    "damage": {
-      "damage_type": "physical",
-      "bonus_percent": 20
-    },
-    "healing": null,
     "values": {}
   },
   "roll_immunity": {
@@ -3957,14 +2440,6 @@
     "name": "Roll Immunity",
     "description": "Become immune during the dash movement.",
     "target": "self",
-    "duration_ms": 0,
-    "tick_interval_ms": 0,
-    "period_ms": 100,
-    "refresh_duration": false,
-    "max_stacks": 1,
-    "stack_scope": "per_target",
-    "stack_policy": "add_stack",
-    "consume_trigger": "none",
     "tags": [
       "buff",
       "conditional_damage",
@@ -3974,9 +2449,6 @@
     "animation": null,
     "hidden": false,
     "carrier": false,
-    "trigger": null,
-    "damage": null,
-    "healing": null,
     "values": {}
   },
   "roll_strike": {
@@ -3984,14 +2456,6 @@
     "name": "Roll Strike",
     "description": "After a dash, next attack deals [[stat:damage_percent:20|+20% more damage]] within [[duration:5|5s]].",
     "target": "self",
-    "duration_ms": 5000,
-    "tick_interval_ms": 0,
-    "period_ms": 100,
-    "refresh_duration": false,
-    "max_stacks": 1,
-    "stack_scope": "per_target",
-    "stack_policy": "add_stack",
-    "consume_trigger": "none",
     "tags": [
       "buff",
       "conditional_damage"
@@ -4000,12 +2464,6 @@
     "animation": null,
     "hidden": false,
     "carrier": false,
-    "trigger": null,
-    "damage": {
-      "damage_type": "physical",
-      "bonus_percent": 20
-    },
-    "healing": null,
     "values": {}
   },
   "regen_run": {
@@ -4013,14 +2471,6 @@
     "name": "Regen Run",
     "description": "Gain [[stat:heal:4|4 HP]] regeneration every [[duration:1|1s]] for [[duration:5|5s]] while running.",
     "target": "self",
-    "duration_ms": 5000,
-    "tick_interval_ms": 0,
-    "period_ms": 100,
-    "refresh_duration": true,
-    "max_stacks": 1,
-    "stack_scope": "per_target",
-    "stack_policy": "add_stack",
-    "consume_trigger": "none",
     "tags": [
       "heal",
       "healing",
@@ -4031,11 +2481,6 @@
     "animation": null,
     "hidden": false,
     "carrier": false,
-    "trigger": null,
-    "damage": null,
-    "healing": {
-      "amount": 4
-    },
     "values": {}
   },
   "ramp_run": {
@@ -4043,14 +2488,6 @@
     "name": "Ramp Run",
     "description": "Gain 5% movement speed per stack every 0.5s, up to 12 stacks (60%), for 10s.",
     "target": "self",
-    "duration_ms": 10000,
-    "tick_interval_ms": 500,
-    "period_ms": 50,
-    "refresh_duration": true,
-    "max_stacks": 12,
-    "stack_scope": "per_target",
-    "stack_policy": "add_stack",
-    "consume_trigger": "none",
     "tags": [
       "buff",
       "stat_modifier",
@@ -4065,9 +2502,6 @@
     },
     "hidden": false,
     "carrier": false,
-    "trigger": null,
-    "damage": null,
-    "healing": null,
     "values": {
       "move_speed:flat": 5
     }
@@ -4077,14 +2511,6 @@
     "name": "Veilstitch Skill Speed T1",
     "description": "Grants 3 stacks of [[stat:combat_speed:5|5% attack speed]] for [[duration:2|2s]] after casting a skill.",
     "target": "self",
-    "duration_ms": 2000,
-    "tick_interval_ms": 0,
-    "period_ms": 100,
-    "refresh_duration": true,
-    "max_stacks": 3,
-    "stack_scope": "per_target",
-    "stack_policy": "add_stack",
-    "consume_trigger": "none",
     "tags": [
       "buff",
       "stat_modifier"
@@ -4098,9 +2524,6 @@
     },
     "hidden": false,
     "carrier": false,
-    "trigger": null,
-    "damage": null,
-    "healing": null,
     "values": {
       "combat_speed:flat": 5
     }
@@ -4110,14 +2533,6 @@
     "name": "Veilstitch Skill Speed T2",
     "description": "Grants 4 stacks of [[stat:combat_speed:5|5% attack speed]] for [[duration:2|2s]] after casting a skill.",
     "target": "self",
-    "duration_ms": 2000,
-    "tick_interval_ms": 0,
-    "period_ms": 100,
-    "refresh_duration": true,
-    "max_stacks": 4,
-    "stack_scope": "per_target",
-    "stack_policy": "add_stack",
-    "consume_trigger": "none",
     "tags": [
       "buff",
       "stat_modifier"
@@ -4131,9 +2546,6 @@
     },
     "hidden": false,
     "carrier": false,
-    "trigger": null,
-    "damage": null,
-    "healing": null,
     "values": {
       "combat_speed:flat": 5
     }
@@ -4143,14 +2555,6 @@
     "name": "Veilstitch Skill Speed T3",
     "description": "Grants 5 stacks of [[stat:combat_speed:5|5% attack speed]] for [[duration:2|2s]] after casting a skill.",
     "target": "self",
-    "duration_ms": 2000,
-    "tick_interval_ms": 0,
-    "period_ms": 100,
-    "refresh_duration": true,
-    "max_stacks": 5,
-    "stack_scope": "per_target",
-    "stack_policy": "add_stack",
-    "consume_trigger": "none",
     "tags": [
       "buff",
       "stat_modifier"
@@ -4164,9 +2568,6 @@
     },
     "hidden": false,
     "carrier": false,
-    "trigger": null,
-    "damage": null,
-    "healing": null,
     "values": {
       "combat_speed:flat": 5
     }
@@ -4176,14 +2577,6 @@
     "name": "Veilstitch Skill Speed T4",
     "description": "Grants 6 stacks of [[stat:combat_speed:5|5% attack speed]] for [[duration:2|2s]] after casting a skill.",
     "target": "self",
-    "duration_ms": 2000,
-    "tick_interval_ms": 0,
-    "period_ms": 100,
-    "refresh_duration": true,
-    "max_stacks": 6,
-    "stack_scope": "per_target",
-    "stack_policy": "add_stack",
-    "consume_trigger": "none",
     "tags": [
       "buff",
       "stat_modifier"
@@ -4197,9 +2590,6 @@
     },
     "hidden": false,
     "carrier": false,
-    "trigger": null,
-    "damage": null,
-    "healing": null,
     "values": {
       "combat_speed:flat": 5
     }
@@ -4209,14 +2599,6 @@
     "name": "Veilstitch Skill Speed T5",
     "description": "Grants 7 stacks of [[stat:combat_speed:5|5% attack speed]] for [[duration:2|2s]] after casting a skill.",
     "target": "self",
-    "duration_ms": 2000,
-    "tick_interval_ms": 0,
-    "period_ms": 100,
-    "refresh_duration": true,
-    "max_stacks": 7,
-    "stack_scope": "per_target",
-    "stack_policy": "add_stack",
-    "consume_trigger": "none",
     "tags": [
       "buff",
       "stat_modifier"
@@ -4230,9 +2612,6 @@
     },
     "hidden": false,
     "carrier": false,
-    "trigger": null,
-    "damage": null,
-    "healing": null,
     "values": {
       "combat_speed:flat": 5
     }
@@ -4242,14 +2621,6 @@
     "name": "Veilstitch Skill Speed T6",
     "description": "Grants 8 stacks of [[stat:combat_speed:5|5% attack speed]] for [[duration:2|2s]] after casting a skill.",
     "target": "self",
-    "duration_ms": 2000,
-    "tick_interval_ms": 0,
-    "period_ms": 100,
-    "refresh_duration": true,
-    "max_stacks": 8,
-    "stack_scope": "per_target",
-    "stack_policy": "add_stack",
-    "consume_trigger": "none",
     "tags": [
       "buff",
       "stat_modifier"
@@ -4263,9 +2634,6 @@
     },
     "hidden": false,
     "carrier": false,
-    "trigger": null,
-    "damage": null,
-    "healing": null,
     "values": {
       "combat_speed:flat": 5
     }
@@ -4275,14 +2643,6 @@
     "name": "Trained Shot",
     "description": "Grants [[stat:combat_speed:5|+5% attack speed]] per stack. [[stacks:5|Max 5 stacks]].",
     "target": "self",
-    "duration_ms": 5000,
-    "tick_interval_ms": 0,
-    "period_ms": 100,
-    "refresh_duration": true,
-    "max_stacks": 5,
-    "stack_scope": "per_target",
-    "stack_policy": "add_stack",
-    "consume_trigger": "none",
     "tags": [
       "buff",
       "stat_modifier"
@@ -4296,9 +2656,6 @@
     },
     "hidden": false,
     "carrier": false,
-    "trigger": null,
-    "damage": null,
-    "healing": null,
     "values": {
       "combat_speed:flat": 5
     }
@@ -4308,14 +2665,6 @@
     "name": "Confident Shot",
     "description": "Grants [[stat:attack_power:3|+3 base power]] per stack. Stacks build up over multiple casts.",
     "target": "self",
-    "duration_ms": 11000,
-    "tick_interval_ms": 0,
-    "period_ms": 100,
-    "refresh_duration": true,
-    "max_stacks": 2147483647,
-    "stack_scope": "per_target",
-    "stack_policy": "add_stack",
-    "consume_trigger": "none",
     "tags": [
       "buff",
       "stat_modifier"
@@ -4329,9 +2678,6 @@
     },
     "hidden": false,
     "carrier": false,
-    "trigger": null,
-    "damage": null,
-    "healing": null,
     "values": {
       "attack_power:flat": 3
     }
@@ -4341,14 +2687,6 @@
     "name": "Run Away",
     "description": "Gain 50% increased move speed for 5s.",
     "target": "self",
-    "duration_ms": 5000,
-    "tick_interval_ms": 0,
-    "period_ms": 100,
-    "refresh_duration": true,
-    "max_stacks": 1,
-    "stack_scope": "per_target",
-    "stack_policy": "add_stack",
-    "consume_trigger": "none",
     "tags": [
       "buff",
       "stat_modifier",
@@ -4363,9 +2701,6 @@
     },
     "hidden": false,
     "carrier": false,
-    "trigger": null,
-    "damage": null,
-    "healing": null,
     "values": {
       "move_speed:flat": 50
     }
@@ -4375,14 +2710,6 @@
     "name": "Nullstone Skill Purge",
     "description": "Remove the oldest active non-CC debuff when you cast a skill.",
     "target": "self",
-    "duration_ms": 0,
-    "tick_interval_ms": 0,
-    "period_ms": 100,
-    "refresh_duration": false,
-    "max_stacks": 1,
-    "stack_scope": "per_target",
-    "stack_policy": "add_stack",
-    "consume_trigger": "none",
     "tags": [
       "cleanse"
     ],
@@ -4390,9 +2717,6 @@
     "animation": null,
     "hidden": false,
     "carrier": false,
-    "trigger": null,
-    "damage": null,
-    "healing": null,
     "values": {}
   },
   "verdant_skill_speed_t1": {
@@ -4400,14 +2724,6 @@
     "name": "Verdant Skill Speed T1",
     "description": "Grants 3 stacks of [[stat:move_speed:5|5% move speed]] for [[duration:2|2s]] after casting a skill.",
     "target": "self",
-    "duration_ms": 2000,
-    "tick_interval_ms": 0,
-    "period_ms": 100,
-    "refresh_duration": true,
-    "max_stacks": 3,
-    "stack_scope": "per_target",
-    "stack_policy": "add_stack",
-    "consume_trigger": "none",
     "tags": [
       "buff",
       "stat_modifier",
@@ -4422,9 +2738,6 @@
     },
     "hidden": false,
     "carrier": false,
-    "trigger": null,
-    "damage": null,
-    "healing": null,
     "values": {
       "move_speed:flat": 5
     }
@@ -4434,14 +2747,6 @@
     "name": "Verdant Skill Speed T2",
     "description": "Grants 4 stacks of [[stat:move_speed:5|5% move speed]] for [[duration:2|2s]] after casting a skill.",
     "target": "self",
-    "duration_ms": 2000,
-    "tick_interval_ms": 0,
-    "period_ms": 100,
-    "refresh_duration": true,
-    "max_stacks": 4,
-    "stack_scope": "per_target",
-    "stack_policy": "add_stack",
-    "consume_trigger": "none",
     "tags": [
       "buff",
       "stat_modifier",
@@ -4456,9 +2761,6 @@
     },
     "hidden": false,
     "carrier": false,
-    "trigger": null,
-    "damage": null,
-    "healing": null,
     "values": {
       "move_speed:flat": 5
     }
@@ -4468,14 +2770,6 @@
     "name": "Verdant Skill Speed T3",
     "description": "Grants 5 stacks of [[stat:move_speed:5|5% move speed]] for [[duration:2|2s]] after casting a skill.",
     "target": "self",
-    "duration_ms": 2000,
-    "tick_interval_ms": 0,
-    "period_ms": 100,
-    "refresh_duration": true,
-    "max_stacks": 5,
-    "stack_scope": "per_target",
-    "stack_policy": "add_stack",
-    "consume_trigger": "none",
     "tags": [
       "buff",
       "stat_modifier",
@@ -4490,9 +2784,6 @@
     },
     "hidden": false,
     "carrier": false,
-    "trigger": null,
-    "damage": null,
-    "healing": null,
     "values": {
       "move_speed:flat": 5
     }
@@ -4502,14 +2793,6 @@
     "name": "Verdant Skill Speed T4",
     "description": "Grants 6 stacks of [[stat:move_speed:5|5% move speed]] for [[duration:2|2s]] after casting a skill.",
     "target": "self",
-    "duration_ms": 2000,
-    "tick_interval_ms": 0,
-    "period_ms": 100,
-    "refresh_duration": true,
-    "max_stacks": 6,
-    "stack_scope": "per_target",
-    "stack_policy": "add_stack",
-    "consume_trigger": "none",
     "tags": [
       "buff",
       "stat_modifier",
@@ -4524,9 +2807,6 @@
     },
     "hidden": false,
     "carrier": false,
-    "trigger": null,
-    "damage": null,
-    "healing": null,
     "values": {
       "move_speed:flat": 5
     }
@@ -4536,14 +2816,6 @@
     "name": "Verdant Skill Speed T5",
     "description": "Grants 7 stacks of [[stat:move_speed:5|5% move speed]] for [[duration:2|2s]] after casting a skill.",
     "target": "self",
-    "duration_ms": 2000,
-    "tick_interval_ms": 0,
-    "period_ms": 100,
-    "refresh_duration": true,
-    "max_stacks": 7,
-    "stack_scope": "per_target",
-    "stack_policy": "add_stack",
-    "consume_trigger": "none",
     "tags": [
       "buff",
       "stat_modifier",
@@ -4558,9 +2830,6 @@
     },
     "hidden": false,
     "carrier": false,
-    "trigger": null,
-    "damage": null,
-    "healing": null,
     "values": {
       "move_speed:flat": 5
     }
@@ -4570,14 +2839,6 @@
     "name": "Verdant Skill Speed T6",
     "description": "Grants 8 stacks of [[stat:move_speed:5|5% move speed]] for [[duration:2|2s]] after casting a skill.",
     "target": "self",
-    "duration_ms": 2000,
-    "tick_interval_ms": 0,
-    "period_ms": 100,
-    "refresh_duration": true,
-    "max_stacks": 8,
-    "stack_scope": "per_target",
-    "stack_policy": "add_stack",
-    "consume_trigger": "none",
     "tags": [
       "buff",
       "stat_modifier",
@@ -4592,9 +2853,6 @@
     },
     "hidden": false,
     "carrier": false,
-    "trigger": null,
-    "damage": null,
-    "healing": null,
     "values": {
       "move_speed:flat": 5
     }
@@ -4604,14 +2862,6 @@
     "name": "Blood Contract",
     "description": "An ally must hit Veyl directly before the contract restores his health.",
     "target": "self",
-    "duration_ms": 6500,
-    "tick_interval_ms": 0,
-    "period_ms": 100,
-    "refresh_duration": false,
-    "max_stacks": 1,
-    "stack_scope": "per_target",
-    "stack_policy": "add_stack",
-    "consume_trigger": "none",
     "tags": [
       "debuff",
       "ward"
@@ -4620,9 +2870,6 @@
     "animation": null,
     "hidden": false,
     "carrier": false,
-    "trigger": null,
-    "damage": null,
-    "healing": null,
     "values": {}
   },
   "sun_seal": {
@@ -4630,14 +2877,6 @@
     "name": "Sun Seal",
     "description": "A different player must strike Kharoz directly before the seal restores him to full health.",
     "target": "self",
-    "duration_ms": 6500,
-    "tick_interval_ms": 0,
-    "period_ms": 100,
-    "refresh_duration": false,
-    "max_stacks": 1,
-    "stack_scope": "per_target",
-    "stack_policy": "add_stack",
-    "consume_trigger": "none",
     "tags": [
       "debuff",
       "ward"
@@ -4646,9 +2885,6 @@
     "animation": null,
     "hidden": false,
     "carrier": false,
-    "trigger": null,
-    "damage": null,
-    "healing": null,
     "values": {}
   },
   "bone_prison": {
@@ -4656,14 +2892,6 @@
     "name": "Bone Prison",
     "description": "Trapped by Ossivar. An ally must strike him directly before the bones close or he recovers all health.",
     "target": "enemy",
-    "duration_ms": 7000,
-    "tick_interval_ms": 0,
-    "period_ms": 100,
-    "refresh_duration": false,
-    "max_stacks": 1,
-    "stack_scope": "per_target",
-    "stack_policy": "add_stack",
-    "consume_trigger": "none",
     "tags": [
       "cc",
       "hard_control",
@@ -4675,9 +2903,6 @@
     "animation": null,
     "hidden": false,
     "carrier": false,
-    "trigger": null,
-    "damage": null,
-    "healing": null,
     "values": {}
   },
   "mossbound_ring": {
@@ -4685,14 +2910,6 @@
     "name": "Mossbound Ring",
     "description": "Heals the wearer when resting below full health.",
     "target": "self",
-    "duration_ms": 0,
-    "tick_interval_ms": 0,
-    "period_ms": 100,
-    "refresh_duration": false,
-    "max_stacks": 1,
-    "stack_scope": "per_source",
-    "stack_policy": "ignore_if_present",
-    "consume_trigger": "none",
     "tags": [
       "passive",
       "ring",
@@ -4702,9 +2919,6 @@
     "animation": null,
     "hidden": true,
     "carrier": true,
-    "trigger": "rest",
-    "damage": null,
-    "healing": null,
     "values": {}
   },
   "starling_ring": {
@@ -4712,14 +2926,6 @@
     "name": "Starling Ring",
     "description": "Grants movement speed while running.",
     "target": "self",
-    "duration_ms": 0,
-    "tick_interval_ms": 0,
-    "period_ms": 100,
-    "refresh_duration": false,
-    "max_stacks": 1,
-    "stack_scope": "per_source",
-    "stack_policy": "ignore_if_present",
-    "consume_trigger": "none",
     "tags": [
       "passive",
       "ring",
@@ -4729,9 +2935,6 @@
     "animation": null,
     "hidden": true,
     "carrier": true,
-    "trigger": "run",
-    "damage": null,
-    "healing": null,
     "values": {}
   }
 }

@@ -8,7 +8,7 @@ use anyhow::Result;
 
 use crate::content::combat::{ConsumeTrigger, Trigger};
 use crate::events::event::{Event, Phase};
-use crate::events::{AbilityAction, AbilityEvent, CombatEvent};
+use crate::events::{AbilityAction, AbilityEvent, CombatEvent, MovementEvent};
 use crate::game::combat::abilities;
 use crate::game::combat::core::context::AbilityCtx;
 use crate::game::combat::core::effects;
@@ -30,6 +30,31 @@ pub fn cast_action(actor: &Combatant) -> Option<&ActionState> {
     } else {
         Some(action)
     }
+}
+
+/// The hero gear skill cast that Java tracks with `CombatState.hasActiveCast`.
+/// A basic attack and the execution tail after the cast bar are not active casts.
+pub fn active_cast(actor: &Combatant, now: u64) -> Option<&ActionState> {
+    let action = cast_action(actor)?;
+    (actor.is_hero()
+        && action.slot != 0
+        && !action.resolved
+        && !action.interrupted
+        && !action.committed
+        && action.commit_tick > action.started_tick
+        && now < action.commit_tick)
+        .then_some(action)
+}
+
+/// The execution window that Java tracks with `CombatState.isExecuting`.
+/// A cast before its commit tick is not executing and can be retargeted.
+pub fn executing(actor: &Combatant, now: u64) -> bool {
+    actor.action.as_ref().is_some_and(|action| {
+        !action.resolved
+            && !action.interrupted
+            && action.commit_tick <= now
+            && now < action.resolve_tick
+    })
 }
 
 /// Validate a gear or monster command and put its action on the actor.
@@ -401,8 +426,11 @@ pub fn schedule_monster_spawn(sim: &mut Sim, actor: i64) -> Vec<Event> {
     events
 }
 
-/// Run the skill-cast and weapon-trigger effects around one action resolve.
-pub fn consume_ability_triggers(
+/// Consume the actor effects that Java removes when an action starts or
+/// finishes its cast. Target `ON_SKILL_CAST` effects are consumed separately
+/// when a cast completes, and weapon triggers are separate because Blood Rush
+/// consumes them only after it arrives.
+pub fn consume_ability_start_triggers(
     sim: &mut Sim,
     actor: i64,
     action_id: u64,
@@ -411,29 +439,7 @@ pub fn consume_ability_triggers(
     key: &str,
 ) -> Vec<Event> {
     let catalog = sim.catalogs.combat.clone();
-    let monster = sim
-        .combat
-        .actor(actor)
-        .is_some_and(|actor| actor.is_monster());
     let mut events = Vec::new();
-    if slot != 0 {
-        if !monster {
-            let skill_target = target.or_else(|| {
-                catalog
-                    .ability(key)
-                    .is_some_and(|definition| definition.targeting == "self")
-                    .then_some(actor)
-            });
-            if let Some(target) = skill_target {
-                events.extend(effects::consume(
-                    &mut sim.combat,
-                    &catalog,
-                    target,
-                    ConsumeTrigger::OnSkillCast,
-                ));
-            }
-        }
-    }
     events.extend(effects::consume_action_start(
         &mut sim.combat,
         &catalog,
@@ -450,6 +456,22 @@ pub fn consume_ability_triggers(
     if slot == 1 {
         events.extend(effects::trigger_effects(&sim.combat, &catalog, &hit));
     }
+    events
+}
+
+/// Consume the actor's attack or weapon skill trigger. Movement skills call
+/// this after arrival; other skills call it at resolve.
+pub fn consume_ability_weapon_trigger(
+    sim: &mut Sim,
+    actor: i64,
+    slot: u8,
+    key: &str,
+) -> Vec<Event> {
+    let catalog = sim.catalogs.combat.clone();
+    let monster = sim
+        .combat
+        .actor(actor)
+        .is_some_and(|actor| actor.is_monster());
     let trigger = if slot == 0 {
         Some(ConsumeTrigger::OnAttack)
     } else if monster || abilities::consumes_weapon_skill_trigger(key) {
@@ -457,15 +479,79 @@ pub fn consume_ability_triggers(
     } else {
         None
     };
-    if let Some(trigger) = trigger {
-        events.extend(effects::consume_except(
-            &mut sim.combat,
-            &catalog,
-            actor,
-            trigger,
-            abilities::preserved_trigger_effects(key),
-        ));
+    let Some(trigger) = trigger else {
+        return Vec::new();
+    };
+    effects::consume_except(
+        &mut sim.combat,
+        &catalog,
+        actor,
+        trigger,
+        abilities::preserved_trigger_effects(key),
+    )
+}
+
+/// Consume the target's `ON_SKILL_CAST` effects when a cast-time skill
+/// completes. Java checks this in `SkillCastCompletedEvent`, so instant skills
+/// and attack execution do not consume them.
+pub fn consume_target_skill_cast(sim: &mut Sim, actor: i64, action: &ActionState) -> Vec<Event> {
+    if action.slot == 0 {
+        return Vec::new();
     }
+    let Some(definition) = sim.catalogs.combat.ability(&action.ability_key).cloned() else {
+        return Vec::new();
+    };
+    if definition.cast_time_ms <= 0
+        || sim
+            .combat
+            .actor(actor)
+            .is_none_or(|actor| actor.dead || actor.hp <= 0 || actor.is_monster())
+    {
+        return Vec::new();
+    }
+    let target = action
+        .target
+        .or_else(|| (definition.targeting == "self").then_some(actor));
+    let Some(target) = target else {
+        return Vec::new();
+    };
+    if !sim
+        .combat
+        .actor(target)
+        .is_some_and(|target| !target.dead && target.hp > 0)
+    {
+        return Vec::new();
+    }
+    if target != actor {
+        let range = if definition.resolve_range > 0 {
+            f64::from(definition.resolve_range)
+        } else {
+            10.0
+        };
+        if !target_in_range(sim, actor, target, range) {
+            return Vec::new();
+        }
+    }
+    let catalog = sim.catalogs.combat.clone();
+    effects::consume(
+        &mut sim.combat,
+        &catalog,
+        target,
+        ConsumeTrigger::OnSkillCast,
+    )
+}
+
+/// Run the skill-cast and weapon-trigger effects around one action resolve.
+pub fn consume_ability_triggers(
+    sim: &mut Sim,
+    actor: i64,
+    action_id: u64,
+    slot: u8,
+    target: Option<i64>,
+    key: &str,
+) -> Vec<Event> {
+    let mut events = consume_ability_start_triggers(sim, actor, action_id, slot, target, key);
+    events.extend(consume_ability_weapon_trigger(sim, actor, slot, key));
     events
 }
 
@@ -587,6 +673,18 @@ pub fn handle_phase(sim: &mut Sim, action: AbilityAction, key: &str) -> Result<V
                 }
             };
             if !setup.is_empty() {
+                if setup.iter().any(defers_setup) {
+                    let mut events = consume_ability_start_triggers(
+                        sim,
+                        action.actor,
+                        state.id,
+                        action.slot,
+                        state.target,
+                        key,
+                    );
+                    events.extend(setup);
+                    return Ok(events);
+                }
                 let mut events = setup;
                 events.push(Event::Combat(CombatEvent::AbilitySetupFinished {
                     actor: action.actor,
@@ -627,10 +725,35 @@ pub fn handle_phase(sim: &mut Sim, action: AbilityAction, key: &str) -> Result<V
             Ok(plugin.on_kill(&target_ctx, &report))
         }
         AbilityPhase::AfterUse => {
-            let mut events = plugin.after_use(&ctx);
-            Ok(events)
+            if let Some(active) = sim
+                .combat
+                .actor(action.actor)
+                .and_then(|actor| actor.action.as_ref())
+                && active.id == state.id
+                && sim.tick < active.end_tick
+            {
+                let mut next = action;
+                next.phase = Some(AbilityPhase::AfterUse);
+                if let Some(event) = AbilityEvent::for_key(key, next) {
+                    return Ok(vec![Event::Scheduled {
+                        at: active.end_tick,
+                        phase: Phase::Cleanup,
+                        event: Box::new(Event::Ability(event)),
+                    }]);
+                }
+            }
+            Ok(plugin.after_use(&ctx))
         }
     }
+}
+
+fn defers_setup(event: &Event) -> bool {
+    matches!(
+        event,
+        Event::Movement(
+            MovementEvent::AdvanceRequested { .. } | MovementEvent::ChargeRequested { .. }
+        )
+    )
 }
 
 /// An executing action still commits its cooldown, a windup pays the five

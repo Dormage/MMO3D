@@ -16,7 +16,7 @@ struct Hooks;
 
 impl AttackBehavior for Hooks {
     fn modify_power(&self, ctx: &AbilityCtx<'_>, _tier: i32, power: &mut f64) -> Vec<Event> {
-        if common::shielded(ctx) {
+        if ctx.slot == 0 && common::shielded(ctx) {
             *power *= 2.0;
         }
         Vec::new()

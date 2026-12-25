@@ -25,13 +25,13 @@ impl AttackBehavior for Hooks {
             return Vec::new();
         }
         let has_rattled = common::target_effect(ctx, "rattled").is_some();
-        let is_casting = actions::cast_action(target).is_some();
+        let active_cast = actions::active_cast(target, ctx.now).map(|action| action.id);
         let mut events = Vec::new();
-        if is_casting {
-            if let Some(action) = actions::cast_action(target) {
+        if active_cast.is_some() {
+            if let Some(action_id) = active_cast {
                 events.push(Event::Combat(CombatEvent::ActionInterrupted {
                     actor: target.id,
-                    action_id: action.id,
+                    action_id,
                     reason: "bonk".to_string(),
                 }));
             }

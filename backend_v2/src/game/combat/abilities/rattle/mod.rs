@@ -16,6 +16,9 @@ struct Hooks;
 
 impl AttackBehavior for Hooks {
     fn after_hit(&self, ctx: &AbilityCtx<'_>, tier: i32, _hit: &HitReport) -> Vec<Event> {
+        if ctx.slot != 0 {
+            return Vec::new();
+        }
         vec![ctx.apply_effect("rattled", tier)]
     }
 }

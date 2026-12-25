@@ -1,7 +1,7 @@
 use anyhow::Result;
 
 use crate::events::{CombatEvent, Event, Phase};
-use crate::game::combat::core::time;
+use crate::game::combat::core::{actions, time};
 use crate::sim::state::Sim;
 
 pub(super) fn handle(sim: &mut Sim, actor: i64, action_id: u64) -> Result<Vec<Event>> {
@@ -72,22 +72,22 @@ pub(super) fn handle(sim: &mut Sim, actor: i64, action_id: u64) -> Result<Vec<Ev
     let gcd_end = commit_tick + time::gcd_ticks(500, reduction);
     let next_attack =
         monster_interval.map(|interval| commit_tick + time::adjusted_ticks(interval, speed));
-    let Some(actor) = sim.combat.actor_mut(actor) else {
+    let Some(actor_mut) = sim.combat.actor_mut(actor) else {
         return Ok(Vec::new());
     };
-    actor.gcd_until = gcd_end;
+    actor_mut.gcd_until = gcd_end;
     if let Some(next_attack) = next_attack {
-        actor.next_attack = next_attack;
+        actor_mut.next_attack = next_attack;
     }
     if action.slot != 0
-        && let Some(uid) = actor.item_uids.get(&action.slot).copied()
+        && let Some(uid) = actor_mut.item_uids.get(&action.slot).copied()
     {
-        actor.item_cooldowns.insert(uid, cooldown_end);
+        actor_mut.item_cooldowns.insert(uid, cooldown_end);
     }
-    if let Some(state) = actor.action.as_mut()
+    if let Some(state) = actor_mut.action.as_mut()
         && state.id == action_id
     {
         state.committed = true;
     }
-    Ok(Vec::new())
+    Ok(actions::consume_target_skill_cast(sim, actor, &action))
 }

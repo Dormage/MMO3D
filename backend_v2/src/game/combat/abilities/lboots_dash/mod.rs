@@ -12,6 +12,8 @@ use crate::game::combat::core::context::AbilityCtx;
 
 use crate::game::combat::state::action::HitReport;
 
+const DASH_TILES: i32 = 3;
+
 pub fn validate(_ctx: &AbilityCtx<'_>, _tier: i32) -> Result<(), String> {
     Ok(())
 }
@@ -21,7 +23,7 @@ pub fn before_resolve(_ctx: &AbilityCtx<'_>, _tier: i32) -> Result<Vec<Event>, S
 }
 
 pub fn resolve(ctx: &AbilityCtx<'_>, _tier: i32) -> Vec<Event> {
-    vec![ctx.dash(None, 3.0)]
+    vec![ctx.dash(DASH_TILES)]
 }
 
 pub fn after_hit(_ctx: &AbilityCtx<'_>, _tier: i32, _hit: &HitReport) -> Vec<Event> {

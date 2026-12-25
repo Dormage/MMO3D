@@ -30,7 +30,7 @@ pub(super) fn handle(
     }) {
         return Ok(Vec::new());
     }
-    if actions::cast_action(actor_ref).is_some_and(|action| sim.tick >= action.commit_tick) {
+    if actions::executing(actor_ref, sim.tick) {
         return Ok(Vec::new());
     }
     let owner = sim.world.snapshot(actor).map(|snapshot| snapshot.owner);
@@ -62,7 +62,7 @@ pub(super) fn handle(
         common::message(sim, actor, text);
         return Ok(Vec::new());
     }
-    if actions::cast_action(actor_ref).is_some() || actor_ref.controlled(&sim.catalogs.combat) {
+    if actor_ref.controlled(&sim.catalogs.combat) {
         return Ok(Vec::new());
     }
     let same = actor_ref.target == Some(target);

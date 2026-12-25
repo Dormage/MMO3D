@@ -87,11 +87,57 @@ impl MovementPathfinder {
         blocked: Option<&dyn Fn(&Point) -> bool>,
         in_range: Option<&dyn Fn(&Point) -> bool>,
     ) -> Vec<Point> {
+        self.search(
+            map,
+            start,
+            destination,
+            Some(budget),
+            None,
+            blocked,
+            in_range,
+        )
+    }
+
+    /// Java `MovementPathfinder.aStar` limits the accumulated path cost instead
+    /// of the number of expanded nodes. Forced Kite and Blood Rush routes use
+    /// that rule so detours fail at the same distance as the Java server.
+    pub fn find_path_filtered_cost(
+        &mut self,
+        map: &NavigationMap,
+        start: i32,
+        destination: i32,
+        max_path_cost: i32,
+        blocked: Option<&dyn Fn(&Point) -> bool>,
+        in_range: Option<&dyn Fn(&Point) -> bool>,
+    ) -> Vec<Point> {
+        self.search(
+            map,
+            start,
+            destination,
+            None,
+            Some(max_path_cost),
+            blocked,
+            in_range,
+        )
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    fn search(
+        &mut self,
+        map: &NavigationMap,
+        start: i32,
+        destination: i32,
+        budget: Option<i32>,
+        max_path_cost: Option<i32>,
+        blocked: Option<&dyn Fn(&Point) -> bool>,
+        in_range: Option<&dyn Fn(&Point) -> bool>,
+    ) -> Vec<Point> {
         if start < 0
             || destination < 0
             || start as usize >= map.size()
             || destination as usize >= map.size()
-            || budget < 1
+            || budget.is_some_and(|budget| budget < 1)
+            || max_path_cost.is_some_and(|cost| cost < 0)
         {
             return Vec::new();
         }
@@ -110,12 +156,17 @@ impl MovementPathfinder {
             cost: 0,
             heuristic: Self::octile(map, start, destination),
         });
-        let mut remaining = budget;
-        while !self.open.is_empty() && remaining > 0 {
-            remaining -= 1;
+        let mut remaining = budget.unwrap_or(i32::MAX);
+        while !self.open.is_empty() && (budget.is_none() || remaining > 0) {
+            if budget.is_some() {
+                remaining -= 1;
+            }
             let node = self.open.pop().expect("non-empty heap");
             let id = node.id;
             if self.cost[id as usize] != node.cost {
+                continue;
+            }
+            if max_path_cost.is_some_and(|limit| node.cost > limit) {
                 continue;
             }
             if id == destination
@@ -136,6 +187,9 @@ impl MovementPathfinder {
                     continue;
                 }
                 let candidate = self.cost[id as usize] + if d < 4 { 10 } else { 14 };
+                if max_path_cost.is_some_and(|limit| candidate > limit) {
+                    continue;
+                }
                 if self.seen[next as usize] == generation && self.cost[next as usize] <= candidate {
                     continue;
                 }

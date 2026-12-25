@@ -16,11 +16,16 @@ struct Hooks;
 
 impl AttackBehavior for Hooks {
     fn modify_power(&self, ctx: &AbilityCtx<'_>, _tier: i32, power: &mut f64) -> Vec<Event> {
-        *power = attack::gap_scale(*power, attack::gap(ctx));
+        if ctx.slot == 0 {
+            *power = attack::gap_scale(*power, attack::gap(ctx));
+        }
         Vec::new()
     }
 
     fn after_hit(&self, ctx: &AbilityCtx<'_>, tier: i32, _hit: &HitReport) -> Vec<Event> {
+        if ctx.slot != 0 {
+            return Vec::new();
+        }
         vec![ctx.apply_effect("spear_slow", tier)]
     }
 }

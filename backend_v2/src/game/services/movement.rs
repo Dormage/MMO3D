@@ -4,6 +4,7 @@ use crate::game::models::movement::{MovementOwner, MovementState};
 use crate::game::models::nav::NavigationMap;
 use crate::game::models::position::WorldPosition;
 use crate::game::services::pathfinder::MovementPathfinder;
+use crate::game::services::travel::POSITION_HEIGHT_TOLERANCE;
 
 /// One reusable A* workspace per region on the game thread.
 pub struct MovementPlanner {
@@ -101,6 +102,29 @@ impl MovementPlanner {
         let path =
             self.finder
                 .find_path_filtered(map, start, destination, budget, blocked, in_range);
+        (!path.is_empty()).then_some(path)
+    }
+
+    /// Java forced-movement route with a maximum accumulated path cost.
+    pub fn filtered_route_cost(
+        &mut self,
+        map: &NavigationMap,
+        from: crate::game::models::nav::Point,
+        goal: crate::game::models::nav::Point,
+        max_path_cost: i32,
+        blocked: Option<&dyn Fn(&crate::game::models::nav::Point) -> bool>,
+        in_range: Option<&dyn Fn(&crate::game::models::nav::Point) -> bool>,
+    ) -> Option<Vec<crate::game::models::nav::Point>> {
+        let start = map.surface(from, POSITION_HEIGHT_TOLERANCE);
+        let destination = map.surface(goal, 0);
+        let path = self.finder.find_path_filtered_cost(
+            map,
+            start,
+            destination,
+            max_path_cost,
+            blocked,
+            in_range,
+        );
         (!path.is_empty()).then_some(path)
     }
 

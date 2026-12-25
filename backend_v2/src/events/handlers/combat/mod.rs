@@ -14,6 +14,7 @@ mod action_interrupted;
 mod action_resolved;
 mod action_started;
 mod action_unlocked;
+mod travel_arrival;
 mod actor_moved;
 mod attack_target;
 mod auto_attack_due;
@@ -132,6 +133,24 @@ pub fn handle(sim: &mut Sim, event: CombatEvent) -> Result<Vec<Event>> {
             action_id,
             key,
         } => ability_setup_finished::handle(sim, actor, action_id, key),
+        CombatEvent::TravelArrival {
+            actor,
+            action_id,
+            key,
+            expected_destination,
+            target,
+            range,
+            message,
+        } => travel_arrival::handle(
+            sim,
+            actor,
+            action_id,
+            key,
+            expected_destination,
+            target,
+            range,
+            message,
+        ),
         CombatEvent::ActionInterrupted {
             actor,
             action_id,
@@ -247,7 +266,9 @@ pub fn handle(sim: &mut Sim, event: CombatEvent) -> Result<Vec<Event>> {
             key,
             winding,
         } => raid::windup_cleared(sim, source, target, key, winding),
-        CombatEvent::KnockbackRequested { actor, origin } => knockback::handle(sim, actor, origin),
+        CombatEvent::KnockbackRequested { actor, origin, tiles } => {
+            knockback::handle(sim, actor, origin, tiles)
+        }
         CombatEvent::RaidTick {} => raid::tick(sim),
         CombatEvent::RaidRecordAttacker { source, target } => {
             raid::record_attacker(sim, source, target)

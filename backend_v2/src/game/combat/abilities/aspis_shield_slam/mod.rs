@@ -12,6 +12,8 @@ use crate::events::event::Event;
 use crate::game::combat::abilities::attack::{self, AttackBehavior};
 use crate::game::combat::core::context::AbilityCtx;
 use crate::game::combat::state::action::HitReport;
+
+const KNOCKBACK_TILES: i32 = 3;
 struct Hooks;
 
 impl AttackBehavior for Hooks {
@@ -24,6 +26,7 @@ impl AttackBehavior for Hooks {
             events.push(Event::Combat(CombatEvent::KnockbackRequested {
                 actor: target.id,
                 origin,
+                tiles: KNOCKBACK_TILES,
             }));
         }
         events.push(ctx.apply_effect("aspis_stun", tier));

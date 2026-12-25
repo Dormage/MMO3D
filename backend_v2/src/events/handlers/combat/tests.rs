@@ -23,7 +23,8 @@ use crate::game::models::inventory::{Bag, Inventory};
 use crate::game::models::movement::{MovementOwner, MovementState};
 use crate::game::models::nav::Point;
 use crate::game::models::session::Session;
-use crate::game::services::world::World;
+use crate::game::services::travel as step;
+use crate::game::services::world::{World, WorldResult};
 use crate::ids::ConnId;
 use crate::protocol::net::ConnectionRegistry;
 use crate::sim::state::{Sim, SimServices};
@@ -603,7 +604,7 @@ fn sunward_heals_once_on_slot_one_skill_cast() {
         Event::Combat(CombatEvent::EffectApplyRequested { apply }),
     );
     sim.combat.actor_mut(1).unwrap().hp = 100;
-    start(&mut sim, "guard_cut_t1", 1, 1, 0);
+    start(&mut sim, "rend_t1", 1, 1, 0);
     resolve(&mut sim);
     assert_eq!(sim.combat.actor(1).unwrap().hp, 100 + 10 * 15 / 100);
 }
@@ -650,6 +651,58 @@ fn effect_instance_is_registered_for_future_ticks() {
         .unwrap();
     assert_ne!(effect.next_tick, 0);
     assert_ne!(effect.expires_tick, 0);
+}
+
+#[test]
+fn consume_first_matching_prefers_normal_effects_over_carriers() {
+    let mut sim = duel();
+    let catalog = sim.catalogs.combat.clone();
+    let timed = catalog.effect("timed_block").unwrap().clone();
+    let mut equipment = EffectApply::from_definition(&timed, 1, 1, 1, 1).with_duration_ticks(0);
+    equipment.carrier = true;
+    effects::apply(&mut sim.combat, &catalog, sim.tick, equipment).unwrap();
+    let counter = catalog.effect("counter_strike").unwrap().clone();
+    let normal = EffectApply::from_definition(&counter, 1, 1, 1, 1).with_duration_ticks(0);
+    effects::apply(&mut sim.combat, &catalog, sim.tick, normal).unwrap();
+
+    let (consumed, _) = effects::consume_first_matching(&mut sim.combat, &catalog, 1, |effect| {
+        effect.effect_id == "timed_block" || effect.effect_id == "counter_strike"
+    });
+    assert_eq!(consumed.unwrap().effect_id, "counter_strike");
+    let actor = sim.combat.actor(1).unwrap();
+    assert!(actor.effects.find_by_key("timed_block").is_some());
+    assert!(actor.effects.find_by_key("counter_strike").is_none());
+}
+
+#[test]
+fn consume_matching_orders_normal_effects_before_carriers() {
+    let mut sim = duel();
+    let catalog = sim.catalogs.combat.clone();
+    let timed = catalog.effect("timed_block").unwrap().clone();
+    let mut equipment = EffectApply::from_definition(&timed, 1, 1, 1, 1).with_duration_ticks(0);
+    equipment.carrier = true;
+    let equipment_id = effects::apply(&mut sim.combat, &catalog, sim.tick, equipment)
+        .unwrap()
+        .outcome
+        .id();
+    let counter = catalog.effect("counter_strike").unwrap().clone();
+    let normal = EffectApply::from_definition(&counter, 1, 1, 1, 1).with_duration_ticks(0);
+    let normal_id = effects::apply(&mut sim.combat, &catalog, sim.tick, normal)
+        .unwrap()
+        .outcome
+        .id();
+
+    let events = effects::consume_matching(&mut sim.combat, &catalog, 1, |effect| {
+        effect.effect_id == "timed_block" || effect.effect_id == "counter_strike"
+    });
+    let removed: Vec<u64> = events
+        .iter()
+        .filter_map(|event| match event {
+            Event::Combat(CombatEvent::EffectRemoved { instance, .. }) => Some(*instance),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(removed, vec![normal_id, equipment_id]);
 }
 
 #[test]
@@ -1302,7 +1355,7 @@ fn blink_focus_boosts_the_next_skill_but_not_a_basic_attack() {
             .is_some()
     );
 
-    start(&mut sim, "guard_cut_t1", 1, 1, 0);
+    start(&mut sim, "rend_t1", 1, 1, 0);
     resolve(&mut sim);
     assert!(
         sim.combat
@@ -1407,7 +1460,7 @@ fn lethal_hit_does_not_add_revenge_stack() {
 fn veilstitch_amulet_grants_speed_stacks_after_a_skill() {
     let mut sim = duel();
     apply_effect(&mut sim, 1, 1, "veilstitch_amulet_t2", 2, 1);
-    start(&mut sim, "guard_cut_t1", 1, 1, 0);
+    start(&mut sim, "rend_t1", 1, 1, 0);
     resolve(&mut sim);
     let hero = sim.combat.actor(1).unwrap();
     let speed = hero
@@ -1424,7 +1477,7 @@ fn nullstone_amulet_purges_a_debuff_and_keeps_its_carrier() {
     apply_effect(&mut sim, 1, 1, "nullstone_amulet_t1", 1, 1);
     apply_effect(&mut sim, 2, 1, "guard_cut", 1, 1);
     assert_eq!(sim.combat.actor(1).unwrap().defense(), 7);
-    start(&mut sim, "guard_cut_t1", 1, 1, 0);
+    start(&mut sim, "rend_t1", 1, 1, 0);
     let names = resolve(&mut sim);
     let hero = sim.combat.actor(1).unwrap();
     assert!(hero.effects.find_by_key("guard_cut").is_none());
@@ -1443,21 +1496,38 @@ fn nullstone_amulet_purges_a_debuff_and_keeps_its_carrier() {
 fn nullstone_amulet_does_not_present_without_a_debuff() {
     let mut sim = duel();
     apply_effect(&mut sim, 1, 1, "nullstone_amulet_t1", 1, 1);
-    start(&mut sim, "guard_cut_t1", 1, 1, 0);
+    start(&mut sim, "rend_t1", 1, 1, 0);
     let names = resolve(&mut sim);
     assert!(!names.iter().any(|name| *name == "combat.accessory_used"));
 }
 
 #[test]
-fn disrupt_is_consumed_after_skill_use() {
+fn disrupt_is_consumed_when_a_cast_completes() {
     let mut sim = duel();
     apply_effect(&mut sim, 1, 2, "disrupt", 1, 3);
     assert_eq!(sim.combat.actor(2).unwrap().skill_power(), 8);
-    start(&mut sim, "guard_cut_t1", 1, 1, 0);
-    resolve(&mut sim);
+    start(&mut sim, "life_fracture_t1", 1, 1, 0);
+    run(
+        &mut sim,
+        Event::Combat(CombatEvent::ActionCommitted {
+            actor: 1,
+            action_id: 1,
+        }),
+    );
     let target = sim.combat.actor(2).unwrap();
     assert_eq!(target.effects.find_by_key("disrupt").unwrap().stacks, 2);
     assert_eq!(target.skill_power(), 9);
+}
+
+#[test]
+fn instant_skill_does_not_consume_disrupt() {
+    let mut sim = duel();
+    apply_effect(&mut sim, 1, 2, "disrupt", 1, 3);
+    start(&mut sim, "rend_t1", 1, 1, 0);
+    resolve(&mut sim);
+    let target = sim.combat.actor(2).unwrap();
+    assert_eq!(target.effects.find_by_key("disrupt").unwrap().stacks, 3);
+    assert_eq!(target.skill_power(), 8);
 }
 
 #[test]
@@ -1497,6 +1567,47 @@ fn stormglass_amulet_adds_a_direct_bonus_after_a_basic_attack() {
             .find_by_key("stormglass_amulet_t1")
             .is_some()
     );
+}
+
+#[test]
+fn stormglass_bonus_that_kills_still_runs_the_survived_hook() {
+    let mut sim = duel();
+    sim.combat.actor_mut(2).unwrap().hp = 24;
+    apply_effect(&mut sim, 1, 1, "stormglass_amulet_t1", 1, 1);
+    start(&mut sim, "auto_attack_longsword_t1", 1, 0, 0);
+    resolve(&mut sim);
+    assert_eq!(sim.combat.actor(2).unwrap().hp, 0);
+    assert_eq!(
+        sim.combat
+            .actor(1)
+            .unwrap()
+            .effects
+            .find_by_key("measured_swing")
+            .unwrap()
+            .stacks,
+        1
+    );
+}
+
+#[test]
+fn trident_triggers_stormglass_once_before_the_next_hit() {
+    let mut sim = duel();
+    apply_effect(&mut sim, 1, 1, "stormglass_amulet_t1", 1, 1);
+    start(&mut sim, "auto_attack_trident_t1", 1, 0, 0);
+    let names = resolve(&mut sim);
+    assert_eq!(sim.combat.actor(2).unwrap().hp, 455);
+    let accessory = names
+        .iter()
+        .position(|name| *name == "combat.accessory_used")
+        .unwrap();
+    let damage: Vec<usize> = names
+        .iter()
+        .enumerate()
+        .filter_map(|(index, name)| (*name == "combat.damage_requested").then_some(index))
+        .collect();
+    assert_eq!(damage.len(), 4);
+    assert!(damage[0] < accessory);
+    assert!(accessory < damage[1]);
 }
 
 #[test]
@@ -1582,6 +1693,78 @@ fn a_stun_does_not_cancel_a_hero_cast() {
             .map(|action| action.id),
         Some(action_id)
     );
+}
+
+#[test]
+fn bonk_does_not_treat_a_basic_attack_as_a_cast() {
+    let mut sim = duel_pair();
+    for (actor, point) in [(1, Point::new(0, 0, 0)), (2, Point::new(1000, 0, 0))] {
+        let entry = sim.combat.actor_mut(actor).unwrap();
+        entry.duel_start = Some(point);
+    }
+    sim.combat.actor_mut(1).unwrap().opponent = Some(2);
+    sim.combat.actor_mut(2).unwrap().opponent = Some(1);
+    sim.combat.actor_mut(1).unwrap().target = Some(2);
+    sim.combat.actor_mut(2).unwrap().target = Some(1);
+    actions::start(
+        &mut sim,
+        2,
+        ActionSource::Equipment { slot: 0 },
+        0,
+        "auto_attack_longsword_t1",
+        Some(1),
+    )
+    .unwrap();
+    let target_action = sim.combat.actor(2).unwrap().action.as_ref().unwrap().id;
+    start(&mut sim, "bonk_t1", 1, 1, 0);
+    let _ = resolve(&mut sim);
+    let target = sim.combat.actor(2).unwrap();
+    assert_eq!(
+        target.action.as_ref().map(|action| action.id),
+        Some(target_action)
+    );
+    assert!(target.effects.find_by_key("bonk_stun").is_none());
+    assert!(target.effects.find_by_key("silenced").is_none());
+}
+
+#[test]
+fn bonk_interrupts_a_target_cast_bar() {
+    let mut sim = duel_pair();
+    for (actor, point) in [(1, Point::new(0, 0, 0)), (2, Point::new(1000, 0, 0))] {
+        let entry = sim.combat.actor_mut(actor).unwrap();
+        entry.duel_start = Some(point);
+    }
+    sim.combat.actor_mut(1).unwrap().opponent = Some(2);
+    sim.combat.actor_mut(2).unwrap().opponent = Some(1);
+    sim.combat.actor_mut(1).unwrap().target = Some(2);
+    sim.combat.actor_mut(2).unwrap().target = Some(1);
+    actions::start(
+        &mut sim,
+        2,
+        ActionSource::Equipment { slot: 1 },
+        1,
+        "impale_t1",
+        Some(1),
+    )
+    .unwrap();
+    start(&mut sim, "bonk_t1", 1, 1, 0);
+    let _ = resolve(&mut sim);
+    let target = sim.combat.actor(2).unwrap();
+    assert!(target.action.is_none());
+    assert!(target.effects.find_by_key("bonk_stun").is_some());
+    assert!(target.effects.find_by_key("silenced").is_some());
+}
+
+#[test]
+fn entangling_roots_chills_the_target_and_regenerates_the_caster() {
+    let mut sim = duel();
+    start(&mut sim, "dstaff_entangling_roots_t1", 1, 1, 0);
+    let _ = resolve(&mut sim);
+    let target = sim.combat.actor(2).unwrap();
+    assert!(target.effects.find_by_key("chilled").is_some());
+    assert!(target.effects.find_by_key("nature_root").is_none());
+    let caster = sim.combat.actor(1).unwrap();
+    assert!(caster.effects.find_by_key("druid_regen").is_some());
 }
 
 #[test]
@@ -1707,7 +1890,7 @@ fn monster_innate_attack_uses_private_power_and_timing() {
 }
 
 #[test]
-fn monster_skill_damage_ignores_and_keeps_timed_block() {
+fn monster_skill_damage_consumes_timed_block() {
     let mut blocked = sim();
     blocked
         .combat
@@ -1717,24 +1900,9 @@ fn monster_skill_damage_ignores_and_keeps_timed_block() {
     let (action, mut engine) = start_monster_action(&mut blocked, 2, 1, "bonk_t5");
     blocked.tick = action.resolve_tick;
     engine.drain(blocked.tick, &mut |event| dispatch(&mut blocked, event));
-    assert!(
-        blocked
-            .combat
-            .actor(1)
-            .unwrap()
-            .effects
-            .find_by_key("timed_block")
-            .is_none()
-    );
-    assert!(
-        blocked
-            .combat
-            .actor(1)
-            .unwrap()
-            .effects
-            .find_by_key("counter_strike")
-            .is_none()
-    );
+    let hero = blocked.combat.actor(1).unwrap();
+    assert!(hero.effects.find_by_key("timed_block").is_none());
+    assert!(hero.effects.find_by_key("counter_strike").is_some());
 
     let mut plain = sim();
     plain
@@ -1744,10 +1912,7 @@ fn monster_skill_damage_ignores_and_keeps_timed_block() {
     let (action, mut engine) = start_monster_action(&mut plain, 2, 1, "bonk_t5");
     plain.tick = action.resolve_tick;
     engine.drain(plain.tick, &mut |event| dispatch(&mut plain, event));
-    assert_eq!(
-        blocked.combat.actor(1).unwrap().hp,
-        plain.combat.actor(1).unwrap().hp
-    );
+    assert!(blocked.combat.actor(1).unwrap().hp > plain.combat.actor(1).unwrap().hp);
 }
 
 #[test]
@@ -3389,6 +3554,9 @@ fn resolve_presentation_follows_the_accessory_trigger() {
     sim.combat.actor_mut(1).unwrap().hp = 100;
     sim.frame_events.clear();
     start(&mut sim, "kite_guarded_advance_t1", 1, 1, 0);
+    let actor = sim.combat.actor_mut(1).unwrap();
+    actor.target = None;
+    actor.action.as_mut().unwrap().target = None;
     resolve(&mut sim);
     let events = sim.frame_events.get("town").unwrap();
     let kinds: Vec<&str> = events.iter().map(|event| event.kind.as_str()).collect();
@@ -3401,7 +3569,7 @@ fn resolve_presentation_follows_the_accessory_trigger() {
 }
 
 #[test]
-fn blocked_charge_cancels_before_passives_and_resolve() {
+fn blocked_charge_keeps_the_accessory_passive_trigger() {
     let mut sim = duel();
     let definition = sim
         .catalogs
@@ -3419,15 +3587,11 @@ fn blocked_charge_cancels_before_passives_and_resolve() {
     start(&mut sim, "waraxe_blood_rush_t1", 1, 1, 0);
     let names = resolve(&mut sim);
     assert_eq!(sim.combat.actor(1).unwrap().message, "Charge blocked");
-    assert_eq!(sim.combat.actor(1).unwrap().hp, 100);
+    assert_eq!(sim.combat.actor(1).unwrap().hp, 101);
     assert_eq!(sim.combat.actor(2).unwrap().hp, 500);
     assert!(sim.combat.actor(1).unwrap().action.is_none());
     assert!(sim.combat.actor(1).unwrap().suspended_action.is_none());
-    assert!(
-        names
-            .iter()
-            .any(|name| *name == "combat.resolve_range_check")
-    );
+    assert!(names.iter().any(|name| *name == "combat.action_cancelled"));
 }
 #[test]
 fn blood_rush_effect_is_queued_after_lethal_damage() {
@@ -4159,7 +4323,7 @@ fn down_cancels_attackers_and_retains_passive_carriers() {
         hero.inspected = Some(2);
         hero.pending_skill = Some(1);
     }
-    start(&mut sim, "guard_cut_t1", 1, 1, 100);
+    start(&mut sim, "rend_t1", 1, 1, 100);
     apply_effect(&mut sim, 2, 1, "guard_cut", 1, 1);
     apply_effect(&mut sim, 2, 1, "sunward_amulet_t1", 1, 1);
     {
@@ -4847,6 +5011,55 @@ fn gear_use_after_gathering_cancel_keeps_a_zero_victim_and_cancels_on_resolve() 
 }
 
 #[test]
+fn target_switch_during_a_cast_keeps_the_original_target() {
+    let mut sim = duel();
+    spawn_monster(&mut sim, 3, "bee", Point::new(3000, 0, 0));
+    sim.tick = 3;
+    {
+        let hero = sim.combat.actor_mut(1).unwrap();
+        hero.abilities.insert(1, "life_fracture_t1".to_string());
+        hero.item_uids.insert(1, 99);
+    }
+    let events = actions::start(
+        &mut sim,
+        1,
+        ActionSource::Equipment { slot: 1 },
+        1,
+        "life_fracture_t1",
+        Some(2),
+    )
+    .unwrap();
+    let mut engine = Engine::new(Arc::new(Metrics::disabled()));
+    for event in events {
+        engine.enqueue(event);
+    }
+    drain(&mut sim, &mut engine, 3);
+    assert!(
+        !sim.combat
+            .actor(1)
+            .unwrap()
+            .action
+            .as_ref()
+            .unwrap()
+            .committed
+    );
+
+    super::target_requested::handle(&mut sim, None, 0, 1, 3, None).unwrap();
+    let hero = sim.combat.actor(1).unwrap();
+    assert_eq!(hero.target, Some(3));
+    assert_eq!(hero.action.as_ref().unwrap().target, Some(2));
+
+    sim.tick = 55;
+    drain(&mut sim, &mut engine, 55);
+    sim.tick = 100;
+    drain(&mut sim, &mut engine, 100);
+    assert_eq!(sim.combat.actor(2).unwrap().max_hp(), 460);
+    assert_eq!(sim.combat.actor(2).unwrap().hp, 460);
+    assert_eq!(sim.combat.actor(3).unwrap().hp, 32);
+    assert_eq!(sim.combat.actor(1).unwrap().target, Some(3));
+}
+
+#[test]
 fn target_request_keeps_stealth_until_the_attack_starts() {
     let mut sim = duel();
     sim.combat.actor_mut(1).unwrap().target = None;
@@ -4858,6 +5071,417 @@ fn target_request_keeps_stealth_until_the_attack_starts() {
     let actor = sim.combat.actor(1).unwrap();
     assert_eq!(actor.target, Some(2));
     assert!(actor.effects.find_by_key("stealth").is_some());
+}
+
+fn town_hero(sim: &mut Sim, id: i64) -> Point {
+    assert!(matches!(sim.world.spawn(id, "town"), WorldResult::Spawned));
+    let point = sim.world.snapshot(id).unwrap().position;
+    let mut actor = Combatant::new_hero(id, "Hero", Some(point));
+    actor.region = Some("town".to_string());
+    sim.combat.insert_actor(actor);
+    point
+}
+
+fn town_direction_with_room(sim: &Sim, from: Point, tiles: i32) -> (i32, i32) {
+    let map = sim.world.map("town").unwrap();
+    for direction in [
+        (1, 0),
+        (-1, 0),
+        (0, 1),
+        (0, -1),
+        (1, 1),
+        (1, -1),
+        (-1, 1),
+        (-1, -1),
+    ] {
+        let path = step::step_points(map, from, direction, tiles, |_| false);
+        if path.len() == tiles as usize {
+            return direction;
+        }
+    }
+    panic!("town has no clear {tiles}-tile direction from {from:?}");
+}
+
+fn town_tile_ahead(from: Point, direction: (i32, i32), tiles: i32) -> (i32, i32) {
+    let tile = from.horizontal().tile_position();
+    (tile.x + direction.0 * tiles, tile.y + direction.1 * tiles)
+}
+
+fn town_point_in_tile(sim: &Sim, from: Point, direction: (i32, i32), tiles: i32) -> Point {
+    let map = sim.world.map("town").unwrap();
+    let path = step::step_points(map, from, direction, tiles, |_| false);
+    let tile = town_tile_ahead(from, direction, tiles);
+    *path
+        .iter()
+        .find(|point| step::tile_key(**point) == tile)
+        .expect("tile on the clear path")
+}
+
+fn town_monster_target(sim: &mut Sim, id: i64, point: Point) {
+    let mut target =
+        Combatant::new_monster(id, "dummy", "Dummy", 500, 0.4, Some(point), 10, 10, 10, 0);
+    target.region = Some("town".to_string());
+    sim.combat.insert_actor(target);
+}
+
+fn drain_at(sim: &mut Sim, engine: &mut Engine, names: &mut Vec<&'static str>) {
+    engine.drain(sim.tick, &mut |event| {
+        names.push(event.name());
+        dispatch(sim, event)
+    });
+}
+
+#[test]
+fn knockback_stops_before_an_occupied_tile() {
+    let mut sim = sim();
+    let home = home_point(&sim);
+    let direction = town_direction_with_room(&sim, home, 3);
+    let blocker_point = town_point_in_tile(&sim, home, direction, 2);
+    spawn_monster(&mut sim, 51, "bee", blocker_point);
+    sim.combat.actor_mut(51).unwrap().region = Some("town".to_string());
+    let _ = run(
+        &mut sim,
+        Event::Combat(CombatEvent::MonsterSpawn {
+            actor: 50,
+            species: "bee".to_string(),
+            region: "town".to_string(),
+            point: home,
+            aggro: 0.0,
+            leash: 100.0,
+            wander: 0.0,
+        }),
+    );
+    let home_tile = home.horizontal().tile_position();
+    let origin = Point::new(
+        (home_tile.x - direction.0) * 1000 + 500,
+        (home_tile.y - direction.1) * 1000 + 500,
+        home.height,
+    );
+    let _ = run(
+        &mut sim,
+        Event::Combat(CombatEvent::KnockbackRequested {
+            actor: 50,
+            origin,
+            tiles: 3,
+        }),
+    );
+    assert!(
+        sim.combat
+            .actor(50)
+            .unwrap()
+            .movement
+            .as_ref()
+            .unwrap()
+            .is_moving()
+    );
+    let mut tick = sim.tick;
+    for _ in 0..100 {
+        tick += 1;
+        sim.tick = tick;
+        let _ = run(
+            &mut sim,
+            Event::Combat(CombatEvent::MonsterMoveDue { actor: 50 }),
+        );
+        if !sim
+            .combat
+            .actor(50)
+            .unwrap()
+            .movement
+            .as_ref()
+            .unwrap()
+            .is_moving()
+        {
+            break;
+        }
+    }
+    let end = sim
+        .combat
+        .actor(50)
+        .unwrap()
+        .movement
+        .as_ref()
+        .unwrap()
+        .position();
+    assert_eq!(step::tile_key(end), town_tile_ahead(home, direction, 1));
+}
+
+#[test]
+fn blood_rush_charges_then_resolves_at_arrival() {
+    let mut sim = sim();
+    let start_point = town_hero(&mut sim, 1);
+    let direction = town_direction_with_room(&sim, start_point, 3);
+    let target_point = town_point_in_tile(&sim, start_point, direction, 3);
+    town_monster_target(&mut sim, 2, target_point);
+    sim.combat.actor_mut(1).unwrap().target = Some(2);
+    start(&mut sim, "waraxe_blood_rush_t1", 1, 1, 0);
+    let mut engine = Engine::new(Arc::new(Metrics::disabled()));
+    engine.enqueue(Event::Combat(CombatEvent::ActionResolved {
+        actor: 1,
+        action_id: 1,
+    }));
+    let mut names = Vec::new();
+    drain_at(&mut sim, &mut engine, &mut names);
+    assert!(sim.world.snapshot(1).unwrap().moving);
+    assert_eq!(sim.combat.actor(2).unwrap().hp, 500);
+    let mut tick = 0;
+    for _ in 0..200 {
+        tick += 1;
+        sim.tick = tick;
+        if sim.world.snapshot(1).unwrap().moving {
+            sim.world.advance(1, tick as i64);
+        }
+        drain_at(&mut sim, &mut engine, &mut names);
+        if sim.combat.actor(2).unwrap().hp < 500 {
+            break;
+        }
+    }
+    assert!(sim.combat.actor(2).unwrap().hp < 500);
+    assert!(
+        sim.combat
+            .actor(1)
+            .unwrap()
+            .effects
+            .find_by_key("blood_rush")
+            .is_some()
+    );
+    assert_eq!(
+        step::tile_key(sim.world.snapshot(1).unwrap().position),
+        town_tile_ahead(start_point, direction, 2)
+    );
+    assert!(sim.combat.actor(1).unwrap().action.is_none());
+    assert!(
+        names
+            .iter()
+            .any(|name| name.contains("waraxe_blood_rush_t1"))
+    );
+}
+
+#[test]
+fn blood_rush_consumes_weapon_skill_at_arrival() {
+    let mut sim = sim();
+    let start_point = town_hero(&mut sim, 1);
+    let direction = town_direction_with_room(&sim, start_point, 3);
+    let target_point = town_point_in_tile(&sim, start_point, direction, 3);
+    town_monster_target(&mut sim, 2, target_point);
+    sim.combat.actor_mut(1).unwrap().target = Some(2);
+    apply_effect(&mut sim, 1, 1, "execution_window", 1, 1);
+    start(&mut sim, "waraxe_blood_rush_t1", 1, 1, 0);
+    let mut engine = Engine::new(Arc::new(Metrics::disabled()));
+    engine.enqueue(Event::Combat(CombatEvent::ActionResolved {
+        actor: 1,
+        action_id: 1,
+    }));
+    let mut names = Vec::new();
+    drain_at(&mut sim, &mut engine, &mut names);
+    assert!(sim.world.snapshot(1).unwrap().moving);
+    assert!(
+        sim.combat
+            .actor(1)
+            .unwrap()
+            .effects
+            .find_by_key("execution_window")
+            .is_some()
+    );
+    let mut tick = 0;
+    for _ in 0..200 {
+        tick += 1;
+        sim.tick = tick;
+        if sim.world.snapshot(1).unwrap().moving {
+            sim.world.advance(1, tick as i64);
+        }
+        drain_at(&mut sim, &mut engine, &mut names);
+        if sim
+            .combat
+            .actor(1)
+            .unwrap()
+            .effects
+            .find_by_key("execution_window")
+            .is_none()
+        {
+            break;
+        }
+    }
+    assert!(
+        sim.combat
+            .actor(1)
+            .unwrap()
+            .effects
+            .find_by_key("execution_window")
+            .is_none()
+    );
+    assert!(sim.combat.actor(2).unwrap().hp < 500);
+    assert!(sim.combat.actor(1).unwrap().action.is_none());
+}
+
+#[test]
+fn blood_rush_keeps_target_disrupt_before_arrival() {
+    let mut sim = sim();
+    let start_point = town_hero(&mut sim, 1);
+    let direction = town_direction_with_room(&sim, start_point, 3);
+    let target_point = town_point_in_tile(&sim, start_point, direction, 3);
+    town_monster_target(&mut sim, 2, target_point);
+    sim.combat.actor_mut(1).unwrap().target = Some(2);
+    apply_effect(&mut sim, 1, 2, "disrupt", 1, 3);
+    start(&mut sim, "waraxe_blood_rush_t1", 1, 1, 0);
+    let mut engine = Engine::new(Arc::new(Metrics::disabled()));
+    engine.enqueue(Event::Combat(CombatEvent::ActionResolved {
+        actor: 1,
+        action_id: 1,
+    }));
+    let mut names = Vec::new();
+    drain_at(&mut sim, &mut engine, &mut names);
+    assert!(sim.world.snapshot(1).unwrap().moving);
+    assert_eq!(
+        sim.combat
+            .actor(2)
+            .unwrap()
+            .effects
+            .find_by_key("disrupt")
+            .unwrap()
+            .stacks,
+        3
+    );
+    assert_eq!(sim.combat.actor(2).unwrap().hp, 500);
+    let mut tick = 0;
+    for _ in 0..200 {
+        tick += 1;
+        sim.tick = tick;
+        if sim.world.snapshot(1).unwrap().moving {
+            sim.world.advance(1, tick as i64);
+        }
+        drain_at(&mut sim, &mut engine, &mut names);
+        if sim.combat.actor(1).unwrap().action.is_none() {
+            break;
+        }
+    }
+    assert_eq!(
+        sim.combat
+            .actor(2)
+            .unwrap()
+            .effects
+            .find_by_key("disrupt")
+            .unwrap()
+            .stacks,
+        3
+    );
+    assert!(sim.combat.actor(2).unwrap().hp < 500);
+}
+
+#[test]
+fn blood_rush_consumes_action_start_before_arrival() {
+    let mut sim = sim();
+    let start_point = town_hero(&mut sim, 1);
+    let direction = town_direction_with_room(&sim, start_point, 3);
+    let target_point = town_point_in_tile(&sim, start_point, direction, 3);
+    town_monster_target(&mut sim, 2, target_point);
+    sim.combat.actor_mut(1).unwrap().target = Some(2);
+    start(&mut sim, "waraxe_blood_rush_t1", 1, 1, 0);
+    apply_effect(&mut sim, 1, 1, "stealth", 1, 1);
+    let mut engine = Engine::new(Arc::new(Metrics::disabled()));
+    engine.enqueue(Event::Combat(CombatEvent::ActionResolved {
+        actor: 1,
+        action_id: 1,
+    }));
+    let mut names = Vec::new();
+    drain_at(&mut sim, &mut engine, &mut names);
+    assert!(sim.world.snapshot(1).unwrap().moving);
+    assert!(
+        sim.combat
+            .actor(1)
+            .unwrap()
+            .effects
+            .find_by_key("stealth")
+            .is_none()
+    );
+    assert_eq!(sim.combat.actor(2).unwrap().hp, 500);
+}
+
+#[test]
+fn kite_guarded_advance_waits_for_arrival_before_guarding() {
+    let mut sim = sim();
+    let start_point = town_hero(&mut sim, 1);
+    let direction = town_direction_with_room(&sim, start_point, 3);
+    let target_point = town_point_in_tile(&sim, start_point, direction, 3);
+    town_monster_target(&mut sim, 2, target_point);
+    sim.combat.actor_mut(1).unwrap().target = Some(2);
+    start(&mut sim, "kite_guarded_advance_t1", 1, 1, 0);
+    let mut engine = Engine::new(Arc::new(Metrics::disabled()));
+    engine.enqueue(Event::Combat(CombatEvent::ActionResolved {
+        actor: 1,
+        action_id: 1,
+    }));
+    let mut names = Vec::new();
+    drain_at(&mut sim, &mut engine, &mut names);
+    assert!(sim.world.snapshot(1).unwrap().moving);
+    assert!(
+        sim.combat
+            .actor(1)
+            .unwrap()
+            .effects
+            .find_by_key("kite_guard")
+            .is_none()
+    );
+    let mut tick = 0;
+    for _ in 0..200 {
+        tick += 1;
+        sim.tick = tick;
+        if sim.world.snapshot(1).unwrap().moving {
+            sim.world.advance(1, tick as i64);
+        }
+        drain_at(&mut sim, &mut engine, &mut names);
+        if sim
+            .combat
+            .actor(1)
+            .unwrap()
+            .effects
+            .find_by_key("kite_guard")
+            .is_some()
+        {
+            break;
+        }
+    }
+    assert!(
+        sim.combat
+            .actor(1)
+            .unwrap()
+            .effects
+            .find_by_key("kite_guard")
+            .is_some()
+    );
+    let end = sim.world.snapshot(1).unwrap().position;
+    assert_eq!(
+        step::tile_key(end),
+        town_tile_ahead(start_point, direction, 2)
+    );
+    assert_ne!(step::tile_key(end), step::tile_key(target_point));
+    assert!(sim.combat.actor(1).unwrap().action.is_none());
+}
+
+#[test]
+fn kite_without_direction_guards_in_place() {
+    let mut sim = sim();
+    let start_point = town_hero(&mut sim, 1);
+    town_monster_target(&mut sim, 2, start_point);
+    sim.combat.actor_mut(1).unwrap().target = Some(2);
+    start(&mut sim, "kite_guarded_advance_t1", 1, 1, 0);
+    let mut engine = Engine::new(Arc::new(Metrics::disabled()));
+    engine.enqueue(Event::Combat(CombatEvent::ActionResolved {
+        actor: 1,
+        action_id: 1,
+    }));
+    let mut names = Vec::new();
+    drain_at(&mut sim, &mut engine, &mut names);
+    assert!(!sim.world.snapshot(1).unwrap().moving);
+    assert_eq!(sim.world.snapshot(1).unwrap().position, start_point);
+    assert!(
+        sim.combat
+            .actor(1)
+            .unwrap()
+            .effects
+            .find_by_key("kite_guard")
+            .is_some()
+    );
+    assert!(sim.combat.actor(1).unwrap().action.is_none());
 }
 
 #[test]
@@ -4886,7 +5510,11 @@ fn knockback_pushes_a_monster_and_keeps_nature_root() {
 
     let _ = run(
         &mut sim,
-        Event::Combat(CombatEvent::KnockbackRequested { actor: 50, origin }),
+        Event::Combat(CombatEvent::KnockbackRequested {
+            actor: 50,
+            origin,
+            tiles: 3,
+        }),
     );
     let monster = sim.combat.actor(50).unwrap();
     assert!(monster.count("nature_root") > 0);
@@ -4939,7 +5567,11 @@ fn knockback_pushes_an_immune_target_and_does_not_skip_the_black_dragon() {
     apply_effect(&mut sim, 1, 50, "displacement_immune", 1, 1);
     let _ = run(
         &mut sim,
-        Event::Combat(CombatEvent::KnockbackRequested { actor: 50, origin }),
+        Event::Combat(CombatEvent::KnockbackRequested {
+            actor: 50,
+            origin,
+            tiles: 3,
+        }),
     );
     assert_eq!(
         sim.combat
@@ -4967,10 +5599,14 @@ fn knockback_pushes_an_immune_target_and_does_not_skip_the_black_dragon() {
             wander: 0.0,
         }),
     );
-    let origin = Point::new(point.x - 500, point.y, point.height);
+    let origin = Point::new(point.x - 1000, point.y, point.height);
     let _ = run(
         &mut raid,
-        Event::Combat(CombatEvent::KnockbackRequested { actor: 60, origin }),
+        Event::Combat(CombatEvent::KnockbackRequested {
+            actor: 60,
+            origin,
+            tiles: 3,
+        }),
     );
     assert_eq!(
         raid.combat
@@ -5200,7 +5836,7 @@ fn gbow_confident_shot_consumes_the_attackers_trained_shot() {
 }
 
 #[test]
-fn tunic_vanish_keeps_the_selection_and_consumes_action_start() {
+fn tunic_vanish_keeps_the_selection() {
     let mut sim = duel();
     apply_effect(&mut sim, 1, 1, "disrupt", 1, 3);
     start(&mut sim, "tunic_vanish_t1", 1, 1, 0);
@@ -5212,6 +5848,25 @@ fn tunic_vanish_keeps_the_selection_and_consumes_action_start() {
     assert_eq!(hero.target, Some(2));
     assert!(hero.action.is_none());
     assert!(hero.effects.find_by_key("stealth").is_some());
+    assert_eq!(hero.effects.find_by_key("disrupt").unwrap().stacks, 3);
+}
+
+#[test]
+fn self_cast_consumes_disrupt_when_the_cast_completes() {
+    let mut sim = duel();
+    apply_effect(&mut sim, 1, 1, "disrupt", 1, 3);
+    start(&mut sim, "robe_time_skip_t1", 1, 1, 0);
+    if let Some(action) = sim.combat.actor_mut(1).unwrap().action.as_mut() {
+        action.target = None;
+    }
+    run(
+        &mut sim,
+        Event::Combat(CombatEvent::ActionCommitted {
+            actor: 1,
+            action_id: 1,
+        }),
+    );
+    let hero = sim.combat.actor(1).unwrap();
     assert_eq!(hero.effects.find_by_key("disrupt").unwrap().stacks, 2);
 }
 
@@ -5289,6 +5944,31 @@ fn monster_detour_respects_the_blocked_predicate() {
             .monster_detour_route("town", home, target, Some(home), 100.0, None, &|_| true)
             .is_none()
     );
+}
+
+#[test]
+fn longsword_third_swing_consumes_measured_swing_without_readding() {
+    let mut sim = duel();
+    apply_effect(&mut sim, 1, 1, "measured_swing", 1, 2);
+    start(&mut sim, "auto_attack_longsword_t1", 1, 0, 0);
+    resolve(&mut sim);
+    let hero = sim.combat.actor(1).unwrap();
+    assert!(hero.effects.find_by_key("measured_swing").is_none());
+    assert!(hero.effects.find_by_key("execution_window").is_some());
+    assert_eq!(sim.combat.actor(2).unwrap().hp, 475);
+}
+
+#[test]
+fn slot_one_attack_key_uses_generic_skill_damage() {
+    let mut sim = duel();
+    apply_effect(&mut sim, 2, 2, "timed_block", 1, 1);
+    start(&mut sim, "kindle_t1", 1, 1, 0);
+    resolve(&mut sim);
+    let target = sim.combat.actor(2).unwrap();
+    assert!(target.effects.find_by_key("burn").is_none());
+    assert!(target.effects.find_by_key("timed_block").is_none());
+    assert!(target.effects.find_by_key("counter_strike").is_none());
+    assert_eq!(target.hp, 482);
 }
 
 fn decision_due(sim: &Sim, actor: i64) -> Option<u64> {

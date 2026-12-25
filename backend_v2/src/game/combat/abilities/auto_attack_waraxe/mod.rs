@@ -17,7 +17,7 @@ struct Hooks;
 
 impl AttackBehavior for Hooks {
     fn after_hit(&self, ctx: &AbilityCtx<'_>, tier: i32, _hit: &HitReport) -> Vec<Event> {
-        if common::self_effect(ctx, "blood_rush").is_some() {
+        if ctx.slot == 0 && common::self_effect(ctx, "blood_rush").is_some() {
             vec![ctx.apply_effect("guard_cut", tier)]
         } else {
             Vec::new()

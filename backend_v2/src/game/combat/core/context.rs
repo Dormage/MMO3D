@@ -268,29 +268,40 @@ impl<'a> AbilityCtx<'a> {
         })
     }
 
-    pub fn dash(&self, target: Option<i64>, metres: f64) -> Event {
-        self.dash_with_effect(target, metres, None)
-    }
-
-    pub fn dash_with_effect(
-        &self,
-        target: Option<i64>,
-        metres: f64,
-        effect: Option<(&str, i32)>,
-    ) -> Event {
-        let heading = self
-            .world
-            .actor(self.actor)
-            .filter(|actor| actor.has_heading)
-            .map(|actor| actor.heading)
-            .unwrap_or((0, 0));
-        let target = target.and_then(|id| self.position_of(id));
+    pub fn dash(&self, tiles: i32) -> Event {
         Event::Movement(MovementEvent::DashRequested {
             id: self.actor,
-            target,
-            metres,
-            heading,
+            tiles,
+        })
+    }
+
+    pub fn blink(&self, tiles: i32, effect: Option<(&str, i32)>) -> Event {
+        Event::Movement(MovementEvent::BlinkRequested {
+            id: self.actor,
+            tiles,
             effect: effect.map(|(effect_id, tier)| (effect_id.to_string(), tier)),
+        })
+    }
+
+    /// Kite-style advance: step in the target or last-movement direction.
+    pub fn advance(&self, target: Option<i64>, tiles: i32) -> Event {
+        Event::Movement(MovementEvent::AdvanceRequested {
+            id: self.actor,
+            action_id: self.action_id,
+            key: self.ability_key.to_string(),
+            target,
+            tiles,
+        })
+    }
+
+    /// Blood Rush-style charge toward an approach tile within `range` metres.
+    pub fn charge(&self, target: i64, range: f64) -> Event {
+        Event::Movement(MovementEvent::ChargeRequested {
+            id: self.actor,
+            action_id: self.action_id,
+            key: self.ability_key.to_string(),
+            target,
+            range,
         })
     }
 

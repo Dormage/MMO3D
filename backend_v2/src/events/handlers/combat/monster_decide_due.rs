@@ -120,8 +120,9 @@ pub(super) fn handle(sim: &mut Sim, actor: i64) -> Result<Vec<Event>> {
             == Some("dragon_lair")
         && !sim.monsters.awakened("dragon_lair");
     let mut target = target;
+    let mut events = Vec::new();
     if lair_asleep && target.is_some() {
-        disengage(sim, actor);
+        events.extend(disengage(sim, actor));
         target = None;
     }
     if let Some(target_id) = target {
@@ -140,7 +141,7 @@ pub(super) fn handle(sim: &mut Sim, actor: i64) -> Result<Vec<Event>> {
                     target = Some(replacement);
                 }
                 None => {
-                    disengage(sim, actor);
+                    events.extend(disengage(sim, actor));
                     target = None;
                 }
             }
@@ -154,11 +155,12 @@ pub(super) fn handle(sim: &mut Sim, actor: i64) -> Result<Vec<Event>> {
             .actor(actor)
             .is_some_and(|monster| monster.returning())
     {
-        return return_home(sim, actor);
+        events.extend(return_home(sim, actor)?);
+        return Ok(events);
     }
     let actor_ref = match sim.combat.actor(actor) {
         Some(actor_ref) => actor_ref,
-        None => return Ok(Vec::new()),
+        None => return Ok(events),
     };
     let line_of_sight = match target.and_then(|target| sim.combat.actor(target)) {
         Some(target_ref) => monsters::line_of_sight(&sim.world, actor_ref, target_ref),
@@ -183,20 +185,25 @@ pub(super) fn handle(sim: &mut Sim, actor: i64) -> Result<Vec<Event>> {
         MonsterStep::Wait => {
             if target.is_none() {
                 if actor_moving(sim, actor) {
-                    return Ok(schedule_decision(sim, actor, DECISION_PERIOD));
+                    events.extend(schedule_decision(sim, actor, DECISION_PERIOD));
+                    return Ok(events);
                 }
-                return idle(sim, actor);
+                events.extend(idle(sim, actor)?);
+                return Ok(events);
             }
             stop_movement(sim, actor);
-            Ok(schedule_decision(sim, actor, DECISION_PERIOD))
+            events.extend(schedule_decision(sim, actor, DECISION_PERIOD));
+            Ok(events)
         }
         MonsterStep::Chase => {
-            let events = chase(sim, actor, target)?;
+            let chase_events = chase(sim, actor, target)?;
             if actor_moving(sim, actor) {
+                events.extend(chase_events);
                 Ok(events)
             } else {
-                disengage(sim, actor);
-                return_home(sim, actor)
+                events.extend(disengage(sim, actor));
+                events.extend(return_home(sim, actor)?);
+                Ok(events)
             }
         }
         MonsterStep::Target { target } => {
@@ -207,14 +214,16 @@ pub(super) fn handle(sim: &mut Sim, actor: i64) -> Result<Vec<Event>> {
             {
                 adopt_target(sim, actor, target);
             }
-            Ok(schedule_decision(sim, actor, 0))
+            events.extend(schedule_decision(sim, actor, 0));
+            Ok(events)
         }
         MonsterStep::Attack { .. } | MonsterStep::Skill { .. } => {
             // Action selection belongs to MonsterThinkDue. If a species
             // override still returns an action here, treat it as holding the
             // current position until the next action turn.
             stop_movement(sim, actor);
-            Ok(schedule_decision(sim, actor, DECISION_PERIOD))
+            events.extend(schedule_decision(sim, actor, DECISION_PERIOD));
+            Ok(events)
         }
     }
 }
@@ -250,11 +259,11 @@ fn next_target(sim: &Sim, actor: i64, catalog: &CombatCatalog, lair_asleep: bool
 /// End the fight when no replacement target exists. Cancel the pending action,
 /// remove every active effect, stop moving, and start fast regeneration until
 /// the monster is full again.
-fn disengage(sim: &mut Sim, actor: i64) {
+fn disengage(sim: &mut Sim, actor: i64) -> Vec<Event> {
     let catalog = sim.catalogs.combat.clone();
-    let _ = cleanup::cancel(sim, actor);
+    let mut events = cleanup::cancel(sim, actor);
     stop_movement(sim, actor);
-    let _ = effects::clear_effects(&mut sim.combat, &catalog, actor);
+    events.extend(effects::clear_effects(&mut sim.combat, &catalog, actor));
     if sim
         .combat
         .actor(actor)
@@ -271,6 +280,7 @@ fn disengage(sim: &mut Sim, actor: i64) {
         super::monster_turn::set_timer(monster, "hold", 0);
         super::monster_turn::set_regen_timer(monster, sim.tick);
     }
+    events
 }
 
 fn outside_leash(sim: &Sim, actor: i64, target: i64) -> bool {
@@ -435,8 +445,9 @@ fn chase(sim: &mut Sim, actor: i64, target: Option<i64>) -> Result<Vec<Event>> {
         .actor(target_id)
         .and_then(|target| monsters::live_position(&sim.world, target));
     let Some(target_point) = target_point else {
-        disengage(sim, actor);
-        return return_home(sim, actor);
+        let mut events = disengage(sim, actor);
+        events.extend(return_home(sim, actor)?);
+        return Ok(events);
     };
     let leash = sim
         .combat

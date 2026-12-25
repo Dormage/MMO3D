@@ -148,6 +148,9 @@ pub struct DamageSpec {
     pub hit: i32,
     pub total_hits: i32,
     pub final_request: bool,
+    /// Java `DamageRequest.triggersAttackPassives`. Trident sets this only
+    /// on its first hit so the amulet bonus runs once per auto attack.
+    pub triggers_attack_passives: bool,
     pub slot: u8,
     pub lifesteal: bool,
     pub leech_percent: i32,
@@ -161,6 +164,11 @@ pub struct DamageSpec {
     /// Java `ApplyDamageToEntityEvent` with `DamageSourceType.DOT_EFFECT`.
     /// Such a hit does not consume `timed_block` and does not engage combat.
     pub dot_source: bool,
+    /// Java `SkillDamageRequestedEvent` skips the timed block reduction. The
+    /// effect is still consumed by the target hit-taken pass afterwards.
+    pub skip_timed_block: bool,
+    /// Later hits queued by the damage handler after this request finishes.
+    pub pending_hits: Vec<DamageSpec>,
     pub tags: Vec<String>,
 }
 
@@ -184,6 +192,7 @@ impl DamageSpec {
             hit: 1,
             total_hits: 1,
             final_request: true,
+            triggers_attack_passives: true,
             slot: 0,
             lifesteal: false,
             leech_percent: 0,
@@ -191,6 +200,8 @@ impl DamageSpec {
             discard_at_floor: false,
             skip_after_hit: false,
             dot_source: false,
+            skip_timed_block: false,
+            pending_hits: Vec::new(),
             tags: Vec::new(),
         }
     }

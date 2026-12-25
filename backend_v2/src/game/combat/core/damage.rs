@@ -87,8 +87,7 @@ pub fn apply(
     let raw = power.round().max(1.0) as i32;
 
     let after_outgoing = raw * (100 + spec.outgoing_bonus_percent).max(0) / 100;
-    let after_incoming =
-        after_outgoing * (100 - spec.incoming_reduction_percent).max(0) / 100;
+    let after_incoming = after_outgoing * (100 - spec.incoming_reduction_percent).max(0) / 100;
 
     let shield_total = if ignores_all {
         0
@@ -161,14 +160,6 @@ pub fn apply(
     }
     let lethal = hp_after <= 0;
 
-    // Java consumes target hit-taken effects even when the hit dealt no damage.
-    events.extend(effects::consume(
-        world,
-        catalog,
-        target,
-        ConsumeTrigger::OnHitTaken,
-    ));
-
     let lifesteal_percent = if spec
         .tags
         .iter()
@@ -193,6 +184,15 @@ pub fn apply(
         }
     }
 
+    // Java consumes target hit-taken effects even when the hit dealt no damage,
+    // after the attacker's lifesteal heal.
+    events.extend(effects::consume(
+        world,
+        catalog,
+        target,
+        ConsumeTrigger::OnHitTaken,
+    ));
+
     if final_damage > 0 && !lethal {
         let revenge = world
             .actor(target)
@@ -203,9 +203,14 @@ pub fn apply(
             if stacks_per_hit > 0
                 && let Some(definition) = catalog.effect("revenge_stack")
             {
-                let apply =
-                    EffectApply::from_definition(definition, target, target, effect.tier, stacks_per_hit)
-                        .with_value("stacks_per_hit", stacks_per_hit);
+                let apply = EffectApply::from_definition(
+                    definition,
+                    target,
+                    target,
+                    effect.tier,
+                    stacks_per_hit,
+                )
+                .with_value("stacks_per_hit", stacks_per_hit);
                 events.push(Event::Combat(CombatEvent::EffectApplyRequested { apply }));
             }
         }

@@ -354,11 +354,11 @@ Stacking has a scope and a policy. The scope replaces `per_source` and the separ
 - `PerSource` gives one instance for an effect id and source pair on a target. Bleed, burn, poison, curse, guard cut, and the other per-source effects use this.
 - `Independent` gives every application its own instance. Shields that can overlap use this.
 
-The policy is data or a plugin hook. The policy values are `RefreshDuration`, `AddStack`, and `IgnoreIfPresent`. `StackPolicy::FromDefinition` uses the catalog policy. A plugin can return one of the explicit policies to override it. Max stacks and refresh duration are part of the effect definition or the apply request. The hide flag controls whether the frame shows the instance.
+The policy is a plugin hook. The policy values are `RefreshDuration`, `AddStack`, and `IgnoreIfPresent`. The effect plugin returns the policy, the stack cap, the timing, and the consume trigger. The apply request can override the duration. The hide flag controls whether the frame shows the instance.
 
 The MMO `INDEPENDENT_INSTANCES` policy becomes the `Independent` scope.
 
-The old `per_source` function goes away. An effect definition states its scope and cap.
+The old `per_source` function goes away. An effect plugin states its scope and cap.
 
 The old `SOFT_DEBUFFS` list goes away. Cleanse and purge use effect tags and container order. `purge_one` removes the first matching instance by order.
 
@@ -611,7 +611,7 @@ The frame builder keeps the current viewer rules. Per-source effects collapse in
 
 The runtime reads a typed combat catalog. It does not read `/home/vake/Projects/MMO` at runtime.
 
-The port tool reads the MMO YAML and the MMO3D equipment data during development. It writes normalized JSON into `data/combat` and adds passive effect ids to `equipment.json`.
+The port tool reads the MMO YAML, MMO3D equipment data, and the private monster files under `backend_v2/data` during development. It writes normalized JSON into `data/combat` and adds passive effect ids to `equipment.json`.
 
 ```text
 data/
@@ -624,7 +624,7 @@ data/
 
 `abilities.json` holds active ability definitions, including the current fields, the ability type, and the MMO application animation metadata for skills. The current effect-like entries in `data/abilities.json` move to `effects.json` and do not become ability events.
 
-`effects.json` holds effect metadata, name, description, duration, tick interval, refresh flag, stack scope, stack policy, max stacks, consume trigger, target mode, tags, icon, animation, hidden flag, and carrier flag. Numeric values that are part of the effect behavior can live in the effect file or in the definition. The file is authoritative when the definition grows awkward. The generated rows keep the MMO `tick_interval_ms` as content metadata and `period_ms` as the runtime cadence. Current MMO3D ticks most effects every 100 ms, the curse dot every 300 ms, and the run ramp every 50 ms.
+`effects.json` holds effect metadata, name, description, target mode, tags, icon, animation, hidden flag, carrier flag, and the display `values` the client reads. Runtime duration, tick interval, stack scope, stack policy, cap, consume trigger, damage, and healing come from the effect plugin in `src/game/combat/effects`. The JSON file is not authoritative for behavior. Current MMO3D ticks most effects every 100 ms, the curse dot every 300 ms, and the run ramp every 50 ms.
 
 Effects that exist only in MMO3D, such as `blood_contract`, `sun_seal`, and `bone_prison`, get catalog entries and effect files from the MMO3D definitions instead of the MMO YAML.
 

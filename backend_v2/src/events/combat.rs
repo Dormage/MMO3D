@@ -90,6 +90,15 @@ event_enum! {
             action_id: u64,
             key: String,
         },
+        TravelArrival = "travel_arrival" {
+            actor: i64,
+            action_id: u64,
+            key: String,
+            expected_destination: Option<Point>,
+            target: Option<i64>,
+            range: f64,
+            message: String,
+        },
         ActionInterrupted = "action_interrupted" {
             actor: i64,
             action_id: u64,
@@ -240,6 +249,7 @@ event_enum! {
         KnockbackRequested = "knockback_requested" {
             actor: i64,
             origin: Point,
+            tiles: i32,
         },
         RaidTick = "raid_tick" {},
         RaidRecordAttacker = "raid_record_attacker" {

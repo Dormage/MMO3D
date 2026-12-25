@@ -35,7 +35,6 @@ impl AttackBehavior for Hooks {
                 Mitigation::Direct
             };
             let skip_revenge = target_is_hero && !source_is_hero;
-            events.push(ctx.remove_effect(target.id, id));
             for index in 0..stacks {
                 let mut spec = DamageSpec::fixed(damage_per_tick * (stacks - index));
                 spec.mitigation = mitigation;
@@ -50,6 +49,7 @@ impl AttackBehavior for Hooks {
                 }
                 events.push(ctx.damage_to(target.id, spec));
             }
+            events.push(ctx.remove_effect(target.id, id));
         }
         events.push(ctx.apply_effect_self("flow", tier));
         events

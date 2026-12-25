@@ -8,8 +8,11 @@ use crate::sim::state::Sim;
 pub(crate) use manual::begin as manual_move;
 
 mod advance;
+mod advance_requested;
 mod approach_requested;
 mod arrived;
+mod blink_requested;
+mod charge_requested;
 mod chase_requested;
 mod dash_requested;
 mod despawn;
@@ -25,6 +28,7 @@ mod restore;
 mod revive;
 mod spawn;
 mod spawn_failed;
+mod support;
 mod spawned;
 mod speed_changed;
 mod stop_rejected;
@@ -60,17 +64,31 @@ pub fn handle(sim: &mut Sim, event: MovementEvent) -> Result<Vec<Event>> {
         MovementEvent::ApproachRequested { id, target, tick } => {
             approach_requested::handle(sim, id, target, tick)
         }
-        MovementEvent::PushRequested { id, source, tick } => {
-            push_requested::handle(sim, id, source, tick)
-        }
-        MovementEvent::Relocate { id, destination } => relocate::handle(sim, id, destination),
-        MovementEvent::DashRequested {
+        MovementEvent::PushRequested {
             id,
+            source,
+            tick,
+            tiles,
+        } => push_requested::handle(sim, id, source, tick, tiles),
+        MovementEvent::Relocate { id, destination } => relocate::handle(sim, id, destination),
+        MovementEvent::DashRequested { id, tiles } => dash_requested::handle(sim, id, tiles),
+        MovementEvent::BlinkRequested { id, tiles, effect } => {
+            blink_requested::handle(sim, id, tiles, effect)
+        }
+        MovementEvent::AdvanceRequested {
+            id,
+            action_id,
+            key,
             target,
-            metres,
-            heading,
-            effect,
-        } => dash_requested::handle(sim, id, target, metres, heading, effect),
+            tiles,
+        } => advance_requested::handle(sim, id, action_id, key, target, tiles),
+        MovementEvent::ChargeRequested {
+            id,
+            action_id,
+            key,
+            target,
+            range,
+        } => charge_requested::handle(sim, id, action_id, key, target, range),
         MovementEvent::Despawn { id } => despawn::handle(sim, id),
         MovementEvent::Revive { id } => revive::handle(sim, id),
         MovementEvent::SpeedChanged { id, percent } => speed_changed::handle(sim, id, percent),
@@ -107,10 +125,13 @@ mod tests {
     use crate::content::monsters::MonsterCatalog;
     use crate::content::quests::QuestCatalog;
     use crate::events::handlers::dispatch;
-    use crate::events::{Engine, Metrics, TickEvent};
+    use crate::events::{CombatEvent, Engine, Metrics, TickEvent};
+    use crate::game::combat::state::actor::Combatant;
     use crate::game::models::movement::MovementOwner;
+    use crate::game::models::nav::Point;
     use crate::game::models::position::WorldPosition;
-    use crate::game::services::world::World;
+    use crate::game::services::travel as step;
+    use crate::game::services::world::{World, WorldResult};
     use crate::protocol::net::ConnectionRegistry;
     use crate::sim::state::SimServices;
     use crate::sim::status::LiveStatus;
@@ -173,6 +194,160 @@ mod tests {
             SimServices { store, market },
         );
         (sim, destination)
+    }
+
+    fn hero_in_world(sim: &mut Sim, id: i64) -> Point {
+        assert!(matches!(
+            sim.world.spawn(id, "town"),
+            WorldResult::Spawned
+        ));
+        let point = sim.world.snapshot(id).unwrap().position;
+        let mut actor = Combatant::new_hero(id, "Hero", Some(point));
+        actor.region = Some("town".to_string());
+        sim.combat.insert_actor(actor);
+        point
+    }
+
+    fn direction_with_room(sim: &Sim, from: Point, tiles: i32) -> (i32, i32) {
+        let map = sim.world.map("town").unwrap();
+        for direction in [(1, 0), (-1, 0), (0, 1), (0, -1), (1, 1), (1, -1), (-1, 1), (-1, -1)] {
+            let path = step::step_points(map, from, direction, tiles, |_| false);
+            if path.len() == tiles as usize {
+                return direction;
+            }
+        }
+        panic!("town has no clear {tiles}-tile direction from {from:?}");
+    }
+
+    fn set_direction(sim: &mut Sim, id: i64, from: Point, direction: (i32, i32), tiles: i32) {
+        let map = sim.world.map("town").unwrap();
+        let path = step::step_points(map, from, direction, tiles, |_| false);
+        assert_eq!(path.len(), tiles as usize);
+        assert!(sim.world.start_forced_path(id, &path, 0));
+        assert!(sim.world.stop_any(id, 0));
+    }
+
+    fn settle(sim: &mut Sim, id: i64) -> Point {
+        let mut tick = 1;
+        while sim.world.snapshot(id).unwrap().moving {
+            sim.world.advance(id, tick);
+            tick += 1;
+            assert!(tick < 200, "movement did not settle");
+        }
+        sim.world.snapshot(id).unwrap().position
+    }
+
+    fn expected_tile(from: Point, direction: (i32, i32), tiles: i32) -> (i32, i32) {
+        let tile = from.horizontal().tile_position();
+        (tile.x + direction.0 * tiles, tile.y + direction.1 * tiles)
+    }
+
+    #[test]
+    fn dash_steps_three_tiles() {
+        let (mut sim, _) = sim_and_target();
+        let start = hero_in_world(&mut sim, 1);
+        let direction = direction_with_room(&sim, start, 3);
+        set_direction(&mut sim, 1, start, direction, 3);
+
+        dispatch(
+            &mut sim,
+            Event::Movement(MovementEvent::DashRequested { id: 1, tiles: 3 }),
+        )
+        .unwrap();
+        assert!(sim.world.snapshot(1).unwrap().moving);
+        let end = settle(&mut sim, 1);
+        assert_eq!(
+            step::tile_key(end),
+            expected_tile(start, direction, 3)
+        );
+    }
+
+    #[test]
+    fn dash_stops_before_an_occupied_tile() {
+        let (mut sim, _) = sim_and_target();
+        let start = hero_in_world(&mut sim, 1);
+        let direction = direction_with_room(&sim, start, 3);
+        set_direction(&mut sim, 1, start, direction, 3);
+        let map = sim.world.map("town").unwrap();
+        let path = step::step_points(map, start, direction, 3, |_| false);
+        let occupied_tile = expected_tile(start, direction, 2);
+        let blocker_point = *path
+            .iter()
+            .find(|point| step::tile_key(**point) == occupied_tile)
+            .expect("blocked tile");
+        let mut blocker = Combatant::new_hero(2, "Blocker", Some(blocker_point));
+        blocker.region = Some("town".to_string());
+        sim.combat.insert_actor(blocker);
+
+        dispatch(
+            &mut sim,
+            Event::Movement(MovementEvent::DashRequested { id: 1, tiles: 3 }),
+        )
+        .unwrap();
+        assert!(sim.world.snapshot(1).unwrap().moving);
+        let end = settle(&mut sim, 1);
+        assert_eq!(
+            step::tile_key(end),
+            expected_tile(start, direction, 1)
+        );
+    }
+
+    #[test]
+    fn blink_teleports_four_tiles() {
+        let (mut sim, _) = sim_and_target();
+        let start = hero_in_world(&mut sim, 1);
+        let direction = direction_with_room(&sim, start, 4);
+        set_direction(&mut sim, 1, start, direction, 4);
+
+        dispatch(
+            &mut sim,
+            Event::Movement(MovementEvent::BlinkRequested {
+                id: 1,
+                tiles: 4,
+                effect: None,
+            }),
+        )
+        .unwrap();
+        let snapshot = sim.world.snapshot(1).unwrap();
+        assert!(!snapshot.moving);
+        assert_eq!(
+            step::tile_key(snapshot.position),
+            expected_tile(start, direction, 4)
+        );
+    }
+
+    #[test]
+    fn blink_stops_before_an_occupied_tile() {
+        let (mut sim, _) = sim_and_target();
+        let start = hero_in_world(&mut sim, 1);
+        let direction = direction_with_room(&sim, start, 4);
+        set_direction(&mut sim, 1, start, direction, 4);
+        let map = sim.world.map("town").unwrap();
+        let path = step::step_points(map, start, direction, 4, |_| false);
+        let occupied_tile = expected_tile(start, direction, 2);
+        let blocker_point = *path
+            .iter()
+            .find(|point| step::tile_key(**point) == occupied_tile)
+            .expect("blocked tile");
+        let mut blocker = Combatant::new_hero(2, "Blocker", Some(blocker_point));
+        blocker.region = Some("town".to_string());
+        sim.combat.insert_actor(blocker);
+
+        dispatch(
+            &mut sim,
+            Event::Movement(MovementEvent::BlinkRequested {
+                id: 1,
+                tiles: 4,
+                effect: None,
+            }),
+        )
+        .unwrap();
+        let snapshot = sim.world.snapshot(1).unwrap();
+        assert!(!snapshot.moving);
+        assert_eq!(
+            step::tile_key(snapshot.position),
+            expected_tile(start, direction, 1)
+        );
     }
 
     #[test]

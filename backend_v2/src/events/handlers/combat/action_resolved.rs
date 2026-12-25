@@ -55,9 +55,6 @@ pub(super) fn handle(sim: &mut Sim, actor: i64, action_id: u64) -> Result<Vec<Ev
             let Some(target) = state.target else {
                 return Ok(cancel(actor, action_id, state.end_tick.max(sim.tick)));
             };
-            if actor_ref.target != Some(target) || !sim.combat.hostile(actor, target) {
-                return Ok(cancel(actor, action_id, state.end_tick.max(sim.tick)));
-            }
             let range = if definition.resolve_range > 0 {
                 f64::from(definition.resolve_range)
             } else {

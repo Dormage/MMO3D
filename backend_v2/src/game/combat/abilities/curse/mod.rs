@@ -20,6 +20,9 @@ struct Hooks;
 
 impl AttackBehavior for Hooks {
     fn modify_power(&self, ctx: &AbilityCtx<'_>, tier: i32, power: &mut f64) -> Vec<Event> {
+        if ctx.slot != 0 {
+            return Vec::new();
+        }
         *power = 0.0;
         let target = ctx.target.unwrap_or(ctx.actor);
         let index = (tier - 1).clamp(0, 5) as usize;

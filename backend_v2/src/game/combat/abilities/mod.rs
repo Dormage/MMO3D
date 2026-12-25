@@ -146,6 +146,32 @@ pub fn preserved_trigger_effects(key: &str) -> &'static [&'static str] {
 /// Java damage skill events consume the actor's ON_WEAPON_SKILL effects before
 /// they queue the damage request. Buff and movement skills do not consume
 /// them, so they leave `execution_window` in place.
+/// Java `AttackEventFactory` keys can only be basic attacks. Using one in a
+/// skill slot makes `SkillEventFactory` fall back to `DefaultSkillEvent`,
+/// which consumes the weapon skill trigger and skips the timed block cut.
+pub fn is_attack_only(key: &str) -> bool {
+    const ATTACK_ONLY_FAMILIES: &[&str] = &[
+        "auto_attack_flail_",
+        "auto_attack_great_bow_",
+        "auto_attack_long_spear_",
+        "auto_attack_longsword_",
+        "auto_attack_recurve_bow_",
+        "auto_attack_scimitar_",
+        "auto_attack_s_staff_",
+        "auto_attack_trident_",
+        "auto_attack_waraxe_",
+        "curse_",
+        "guard_cut_",
+        "kindle_",
+        "poisoned_cut_",
+        "rattle_",
+        "reaping_edge_",
+    ];
+    ATTACK_ONLY_FAMILIES
+        .iter()
+        .any(|family| key.starts_with(family))
+}
+
 pub fn consumes_weapon_skill_trigger(key: &str) -> bool {
     const DAMAGE_SKILL_FAMILIES: &[&str] = &[
         "aspis_shield_slam_",
@@ -165,9 +191,10 @@ pub fn consumes_weapon_skill_trigger(key: &str) -> bool {
         "shatter_",
         "waraxe_blood_rush_",
     ];
-    DAMAGE_SKILL_FAMILIES
-        .iter()
-        .any(|family| key.starts_with(family))
+    is_attack_only(key)
+        || DAMAGE_SKILL_FAMILIES
+            .iter()
+            .any(|family| key.starts_with(family))
 }
 
 #[cfg(test)]

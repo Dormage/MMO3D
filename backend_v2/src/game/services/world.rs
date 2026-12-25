@@ -34,6 +34,7 @@ pub struct Snapshot {
     pub sequence: u64,
     pub last_update_tick: i64,
     pub moving: bool,
+    pub last_direction: (i32, i32),
 }
 
 struct Player {
@@ -51,6 +52,7 @@ impl Player {
             sequence: self.movement.movement_sequence(),
             last_update_tick: self.movement.last_movement_update_tick(),
             moving: self.movement.is_moving(),
+            last_direction: self.movement.last_direction(),
         }
     }
 }
@@ -502,7 +504,7 @@ impl World {
         )
     }
 
-    pub(crate) fn push(&mut self, id: i64, source: Point, tick: i64) -> bool {
+    pub(crate) fn push(&mut self, id: i64, source: Point, tick: i64, tiles: i32) -> bool {
         let Some(player) = self
             .players
             .iter_mut()
@@ -514,7 +516,77 @@ impl World {
         let Some(map) = self.maps.get(&player.region) else {
             return false;
         };
-        player.movement.push(map, source, tick, None)
+        player.movement.push(map, source, tick, tiles, None)
+    }
+
+    pub(crate) fn start_forced_path(&mut self, id: i64, path: &[Point], tick: i64) -> bool {
+        if path.is_empty() {
+            return false;
+        }
+        let Some(player) = self
+            .players
+            .iter_mut()
+            .find(|(key, _)| *key == id)
+            .map(|(_, player)| player)
+        else {
+            return false;
+        };
+        player
+            .movement
+            .start_moving_fresh(MovementOwner::Forced, path, tick);
+        true
+    }
+
+    pub(crate) fn stop_any(&mut self, id: i64, tick: i64) -> bool {
+        let Some(player) = self
+            .players
+            .iter_mut()
+            .find(|(key, _)| *key == id)
+            .map(|(_, player)| player)
+        else {
+            return false;
+        };
+        player.movement.stop_moving(tick);
+        true
+    }
+
+    pub(crate) fn teleport_point(&mut self, id: i64, destination: Point, tick: i64) -> bool {
+        let Some(player) = self
+            .players
+            .iter_mut()
+            .find(|(key, _)| *key == id)
+            .map(|(_, player)| player)
+        else {
+            return false;
+        };
+        let Some(map) = self.maps.get(&player.region) else {
+            return false;
+        };
+        if map.surface(destination, 0) < 0 {
+            return false;
+        }
+        player.movement.teleport_to(destination, tick);
+        true
+    }
+
+    /// A forced route that uses Java's smaller search budget and excludes
+    /// the starting navigation cell.
+    pub(crate) fn forced_route(
+        &mut self,
+        region: &str,
+        from: Point,
+        destination: Point,
+        budget: i32,
+    ) -> Option<Vec<Point>> {
+        let map = self.maps.get(region)?;
+        let planner = self.planners.get_mut(region)?;
+        let mut path =
+            planner.filtered_route_cost(map, from, destination, budget, None, None)?;
+        if path.len() <= 1 {
+            return None;
+        }
+        path.remove(0);
+        Some(path)
     }
 
     pub(crate) fn relocate(&mut self, id: i64, destination: Point) {
@@ -533,57 +605,6 @@ impl World {
         {
             self.replace_player(id, Player { region, movement });
         }
-    }
-
-    pub(crate) fn dash(
-        &mut self,
-        id: i64,
-        target: Option<Point>,
-        mut metres: f64,
-        heading: (i32, i32),
-    ) -> bool {
-        let Some((region, start)) = self
-            .player(id)
-            .map(|player| (player.region.clone(), player.movement.position()))
-        else {
-            return false;
-        };
-        let mut dx = f64::from(heading.0);
-        let mut dz = f64::from(heading.1);
-        if let Some(point) = target {
-            dx = f64::from(point.x - start.x);
-            dz = f64::from(point.y - start.y);
-            metres = metres.min((dx.hypot(dz) / 1000.0 - 1.4).max(0.0));
-        }
-        let length = dx.hypot(dz);
-        if length == 0.0 || metres < 0.5 {
-            return false;
-        }
-        let goal = Point::new(
-            start.x + (dx * metres * 1000.0 / length) as i32,
-            start.y + (dz * metres * 1000.0 / length) as i32,
-            start.height,
-        );
-        let anchor = self.player(id).map(|player| player.movement.anchor());
-        let Some(anchor) = anchor else {
-            return false;
-        };
-        let destination = {
-            let Some(map) = self.maps.get(&region) else {
-                return false;
-            };
-            let cell = map.nearest(goal, 500, 700);
-            if cell < 0 {
-                return false;
-            }
-            let point = map.point(cell);
-            if !clear_segment(map, anchor, point) {
-                return false;
-            }
-            point
-        };
-        self.relocate(id, destination);
-        true
     }
 
     pub(crate) fn revive(&mut self, id: i64) {

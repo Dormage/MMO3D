@@ -342,16 +342,24 @@ pub fn consume_matching(
     actor_id: i64,
     mut predicate: impl FnMut(&EffectInstance) -> bool,
 ) -> Vec<Event> {
+    // Java keeps normal effects and equipment effects in separate containers
+    // and consumes the full normal container before the equipment one.
     let ids: Vec<u64> = world
         .actor(actor_id)
         .map(|actor| {
-            actor
-                .effects
-                .entries()
-                .iter()
-                .filter(|effect| predicate(effect))
-                .map(|effect| effect.id)
-                .collect()
+            let entries = actor.effects.entries();
+            let mut ids = Vec::new();
+            for effect in entries.iter().filter(|effect| !effect.carrier) {
+                if predicate(effect) {
+                    ids.push(effect.id);
+                }
+            }
+            for effect in entries.iter().filter(|effect| effect.carrier) {
+                if predicate(effect) {
+                    ids.push(effect.id);
+                }
+            }
+            ids
         })
         .unwrap_or_default();
     let mut events = Vec::new();
@@ -362,7 +370,8 @@ pub fn consume_matching(
 }
 
 /// Consume one stack from the first matching effect and return the consumed
-/// instance for reading its values or follow-up events.
+/// instance for reading its values or follow-up events. Normal effects are
+/// checked before equipment effects, matching Java `consumeFirstMatching`.
 pub fn consume_first_matching(
     world: &mut CombatWorld,
     catalog: &CombatCatalog,
@@ -370,12 +379,20 @@ pub fn consume_first_matching(
     predicate: impl Fn(&EffectInstance) -> bool,
 ) -> (Option<EffectInstance>, Vec<Event>) {
     let id = world.actor(actor_id).and_then(|actor| {
-        actor
-            .effects
-            .entries()
+        let entries = actor.effects.entries();
+        let mut found = entries
             .iter()
+            .filter(|effect| !effect.carrier)
             .find(|effect| predicate(effect))
-            .map(|effect| effect.id)
+            .map(|effect| effect.id);
+        if found.is_none() {
+            found = entries
+                .iter()
+                .filter(|effect| effect.carrier)
+                .find(|effect| predicate(effect))
+                .map(|effect| effect.id);
+        }
+        found
     });
     let Some(id) = id else {
         return (None, Vec::new());
