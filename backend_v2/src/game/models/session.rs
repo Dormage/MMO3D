@@ -41,6 +41,8 @@ pub struct Session {
     /// Arena match currently occupying this session. The region is the match
     /// key while this is set.
     pub match_id: Option<i64>,
+    /// Timed survival run currently occupying this session.
+    pub survival_id: Option<i64>,
     pub viewing: bool,
     /// Home location saved before entering the arena court.
     pub home: Option<Location>,
@@ -90,6 +92,7 @@ impl Session {
             npc_packet: Vec::new(),
             next_history: 0,
             match_id: None,
+            survival_id: None,
             viewing: false,
             home: None,
             home_region: None,
@@ -97,6 +100,11 @@ impl Session {
             saved: None,
             saved_combat: None,
         }
+    }
+
+    /// True while either arena kind keeps the player out of the world.
+    pub fn in_arena(&self) -> bool {
+        self.match_id.is_some() || self.survival_id.is_some()
     }
 
     pub fn connected(&self) -> bool {

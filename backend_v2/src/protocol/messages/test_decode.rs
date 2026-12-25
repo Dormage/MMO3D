@@ -604,6 +604,21 @@ pub fn arena_update(payload: &[u8]) -> Result<Value, ProtocolError> {
             let text = reader.read_string()?;
             Ok(json!({"type": "notice", "text": text}))
         }
+        6 => {
+            let run_id = reader.read_u64()?;
+            let result = reader.read_u8()?;
+            let survival_ms = reader.read_i32()? as u32;
+            let kills = reader.read_i32()? as u32;
+            let damage = reader.read_u64()?;
+            Ok(json!({
+                "type": "survival_result",
+                "run_id": run_id,
+                "result": result,
+                "survival_ms": survival_ms,
+                "kills": kills,
+                "damage": damage,
+            }))
+        }
         tag => panic!("unknown arena tag {tag}"),
     }
 }

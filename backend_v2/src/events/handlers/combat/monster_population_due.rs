@@ -43,6 +43,7 @@ pub(super) fn handle(sim: &mut Sim, region: String) -> Result<Vec<Event>> {
                 aggro: spawn.aggro,
                 leash: spawn.leash,
                 wander: spawn.wander,
+                arena_match: None,
             })
         })
         .collect();

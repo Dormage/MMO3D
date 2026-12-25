@@ -9,6 +9,7 @@ use crate::events::movement::MovementEvent;
 use crate::events::quest::QuestEvent;
 use crate::events::session::SessionEvent;
 use crate::events::social::SocialEvent;
+use crate::events::survival::SurvivalEvent;
 use crate::events::tick::TickEvent;
 
 /// The order in which scheduled events due on the same tick run.
@@ -58,6 +59,7 @@ pub enum Event {
     Movement(MovementEvent),
     Quest(QuestEvent),
     Social(SocialEvent),
+    Survival(SurvivalEvent),
     Tick(TickEvent),
     Session(SessionEvent),
     /// An internal wrapper. The engine inserts the inner event at `at` in
@@ -90,6 +92,7 @@ impl Event {
             Event::Movement(event) => event.name(),
             Event::Quest(event) => event.name(),
             Event::Social(event) => event.name(),
+            Event::Survival(event) => event.name(),
             Event::Tick(event) => event.name(),
             Event::Session(event) => event.name(),
             Event::Scheduled { event, .. } => event.name(),

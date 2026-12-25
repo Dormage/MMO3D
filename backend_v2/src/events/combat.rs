@@ -225,6 +225,7 @@ event_enum! {
             aggro: f64,
             leash: f64,
             wander: f64,
+            arena_match: Option<i64>,
         },
         MonsterPopulationDue = "monster_population_due" {
             region: String,

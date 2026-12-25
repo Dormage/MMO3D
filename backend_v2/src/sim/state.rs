@@ -43,6 +43,8 @@ pub struct Sim {
     pub combat: CombatWorld,
     /// Ranked arena offers and live matches.
     pub arena: crate::game::services::arena::Arena,
+    /// Timed PvE survival runs.
+    pub survival: crate::game::services::survival::Survival,
     /// Spawn slots, home points, and respawn timers for static monster groups.
     pub monsters: MonsterPopulation,
     /// Resource node lifecycles and respawn timers.
@@ -130,6 +132,7 @@ impl Sim {
             battles: crate::game::services::battle::Battles::new(),
             combat: CombatWorld::new(),
             arena: crate::game::services::arena::Arena::default(),
+            survival: crate::game::services::survival::Survival::default(),
             monsters,
             gathering: crate::game::services::gathering::GatheringWorld::default(),
             catalogs,

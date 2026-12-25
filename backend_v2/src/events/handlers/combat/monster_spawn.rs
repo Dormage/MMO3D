@@ -19,6 +19,7 @@ pub(super) fn handle(
     aggro: f64,
     leash: f64,
     wander: f64,
+    arena_match: Option<i64>,
 ) -> Result<Vec<Event>> {
     let Some(definition) = sim.catalogs.combat.monster(&species).cloned() else {
         eprintln!("[combat] spawn references unknown species {species}");
@@ -30,6 +31,7 @@ pub(super) fn handle(
     actor.leash = leash;
     actor.wander = wander;
     actor.aggro_radius = aggro;
+    actor.arena_match = arena_match;
     let speed = monsters::get(&species).map_or(2, |behavior| behavior.move_speed());
     actor.movement = MovementState::new(point, speed).ok();
     sim.combat.insert_actor(actor);

@@ -103,7 +103,7 @@ fn available(sim: &Sim, id: i64) -> bool {
     let Some(session) = sim.session_for_character(id) else {
         return false;
     };
-    if session.expires != 0 || session.transferring || session.match_id.is_some() {
+    if session.expires != 0 || session.transferring || session.in_arena() {
         return false;
     }
     let hp = sim

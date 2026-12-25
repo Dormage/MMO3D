@@ -70,7 +70,10 @@ fn priority(event: &Event) -> u8 {
         Event::Combat(crate::events::CombatEvent::MonsterActionResolved { .. }) => 48,
         Event::Combat(crate::events::CombatEvent::MonsterThinkDue { .. }) => 50,
         Event::Combat(crate::events::CombatEvent::MonsterRegenDue { .. }) => 60,
+        Event::Survival(crate::events::SurvivalEvent::Start { .. }) => 8,
+        Event::Survival(crate::events::SurvivalEvent::Spawn { .. }) => 8,
         Event::Arena(crate::events::ArenaEvent::After { .. }) => 70,
+        Event::Survival(crate::events::SurvivalEvent::After { .. }) => 71,
         _ => 20,
     }
 }

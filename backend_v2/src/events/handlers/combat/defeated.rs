@@ -1,7 +1,9 @@
 use anyhow::Result;
 
 use crate::events::event::Phase;
-use crate::events::{CombatEvent, DuelOutcome, Event, InventoryEvent, presentation};
+use crate::events::{
+    CombatEvent, DuelOutcome, Event, InventoryEvent, SurvivalEvent, SurvivalOutcome, presentation,
+};
 use crate::game::combat::core::effects;
 use crate::game::combat::monsters;
 use crate::game::models::movement::MovementOwner;
@@ -23,7 +25,16 @@ pub(super) fn handle(
         return Ok(Vec::new());
     }
     if dead.is_hero() {
-        return Ok(down(sim, actor, killer));
+        let mut events = down(sim, actor, killer);
+        if let Some(run) = dead.arena_match
+            && sim.survival.runs.contains_key(&run)
+        {
+            events.push(Event::Survival(SurvivalEvent::Finish {
+                run,
+                outcome: SurvivalOutcome::Defeated,
+            }));
+        }
+        return Ok(events);
     }
     if dead.is_monster() {
         return Ok(monster_death(sim, actor, killer, from_effect));
@@ -117,6 +128,7 @@ fn monster_death(sim: &mut Sim, actor: i64, killer: Option<i64>, from_effect: bo
         .to_string();
     let mut events = Vec::new();
     let dead = sim.combat.actor(actor).cloned();
+    let arena_run = dead.as_ref().and_then(|monster| monster.arena_match);
     let mob_region = dead
         .as_ref()
         .and_then(|monster| monster.region.clone())
@@ -143,6 +155,19 @@ fn monster_death(sim: &mut Sim, actor: i64, killer: Option<i64>, from_effect: bo
         sim.combat.raid.casts.remove(&actor);
     }
 
+    if let Some(run) = arena_run {
+        // Arena monsters are not owned by the population. Report the kill for
+        // the run and remove the corpse; the run immediately replaces the slot.
+        let mut events = announce_death(sim, actor, killer, &species, now);
+        events.push(Event::Survival(SurvivalEvent::Kill { run, actor, killer }));
+        events.push(Event::Scheduled {
+            at: now.saturating_add(1),
+            phase: Phase::Cleanup,
+            event: Box::new(Event::Combat(CombatEvent::MonsterRemove { actor })),
+        });
+        return events;
+    }
+
     // Java `strike` accepts the death only when the population still owns the
     // monster. Without that slot there is no death event, no cancellation, and
     // no loot.
@@ -157,37 +182,7 @@ fn monster_death(sim: &mut Sim, actor: i64, killer: Option<i64>, from_effect: bo
     if species == "black_dragon" {
         dismissed = sim.monsters.dismiss_brood();
     }
-
-    let from = killer
-        .filter(|id| sim.combat.actor(*id).is_some_and(|actor| actor.is_hero()))
-        .unwrap_or(0);
-    presentation::push(sim, killer, "death", from, actor, &species, 0);
-
-    let heroes: Vec<i64> = sim
-        .combat
-        .actors
-        .iter()
-        .filter_map(|(id, other)| (other.is_hero() && *id != actor).then_some(*id))
-        .collect();
-    for id in heroes {
-        if sim
-            .combat
-            .actor(id)
-            .is_some_and(|hero| hero.target == Some(actor))
-        {
-            let owner = sim.world.snapshot(id).map(|snapshot| snapshot.owner);
-            events.extend(cancel_requested::cancel(sim, id));
-            if owner == Some(MovementOwner::CombatChase) {
-                sim.world.stop(id, now as i64);
-            }
-            if killer == Some(id)
-                && let Some(hero) = sim.combat.actor_mut(id)
-            {
-                hero.engaged_until = 0;
-                hero.foes.clear();
-            }
-        }
-    }
+    events.extend(announce_death(sim, actor, killer, &species, now));
 
     events.push(Event::Scheduled {
         at: due,
@@ -216,5 +211,46 @@ fn monster_death(sim: &mut Sim, actor: i64, killer: Option<i64>, from_effect: bo
         phase: Phase::Cleanup,
         event: Box::new(Event::Combat(CombatEvent::MonsterRemove { actor })),
     });
+    events
+}
+
+fn announce_death(
+    sim: &mut Sim,
+    actor: i64,
+    killer: Option<i64>,
+    species: &str,
+    now: u64,
+) -> Vec<Event> {
+    let mut events = Vec::new();
+    let from = killer
+        .filter(|id| sim.combat.actor(*id).is_some_and(|actor| actor.is_hero()))
+        .unwrap_or(0);
+    presentation::push(sim, killer, "death", from, actor, species, 0);
+
+    let heroes: Vec<i64> = sim
+        .combat
+        .actors
+        .iter()
+        .filter_map(|(id, other)| (other.is_hero() && *id != actor).then_some(*id))
+        .collect();
+    for id in heroes {
+        if sim
+            .combat
+            .actor(id)
+            .is_some_and(|hero| hero.target == Some(actor))
+        {
+            let owner = sim.world.snapshot(id).map(|snapshot| snapshot.owner);
+            events.extend(cancel_requested::cancel(sim, id));
+            if owner == Some(MovementOwner::CombatChase) {
+                sim.world.stop(id, now as i64);
+            }
+            if killer == Some(id)
+                && let Some(hero) = sim.combat.actor_mut(id)
+            {
+                hero.engaged_until = 0;
+                hero.foes.clear();
+            }
+        }
+    }
     events
 }

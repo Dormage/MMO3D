@@ -14,5 +14,6 @@ pub mod population;
 pub mod quest;
 pub mod session;
 pub mod social;
+pub mod survival;
 pub mod travel;
 pub mod world;

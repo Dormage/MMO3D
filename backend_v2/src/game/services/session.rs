@@ -67,7 +67,7 @@ pub(crate) fn save_positions(sim: &mut Sim, sessions: impl IntoIterator<Item = i
             let session = sim.session_for_character(id)?;
             Some(SaveEntry {
                 id,
-                arena: session.match_id.is_some(),
+                arena: session.in_arena(),
                 home: session.home,
                 saved_location: session.saved.clone(),
                 saved_combat: session.saved_combat.clone(),
@@ -91,7 +91,7 @@ pub(crate) fn save_positions(sim: &mut Sim, sessions: impl IntoIterator<Item = i
 fn save_detached(sim: &mut Sim, session: &mut Session) {
     let entry = SaveEntry {
         id: session.character_id,
-        arena: session.match_id.is_some(),
+        arena: session.in_arena(),
         home: session.home,
         saved_location: session.saved.clone(),
         saved_combat: session.saved_combat.clone(),
@@ -112,6 +112,7 @@ fn save_detached(sim: &mut Sim, session: &mut Session) {
 pub(crate) fn retire(sim: &mut Sim, session: &mut Session) {
     crate::game::services::social::retire(sim, session.character_id);
     crate::game::services::arena::retire(sim, session);
+    crate::game::services::survival::retire(sim, session);
     save_detached(sim, session);
     gathering::release_work(sim, session.character_id);
     crate::game::services::battle::leave_battle(sim, &session.region, session.character_id);

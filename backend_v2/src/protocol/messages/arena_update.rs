@@ -46,6 +46,13 @@ pub enum ArenaUpdate {
     Notice {
         text: String,
     },
+    SurvivalResult {
+        run_id: u64,
+        result: u8,
+        survival_ms: u32,
+        kills: u32,
+        damage: u64,
+    },
 }
 
 impl NetEncodable for ArenaUpdate {
@@ -114,6 +121,20 @@ impl NetEncodable for ArenaUpdate {
                 Self::Notice { text } => {
                     writer.write_u8(5);
                     writer.write_string(text)?;
+                }
+                Self::SurvivalResult {
+                    run_id,
+                    result,
+                    survival_ms,
+                    kills,
+                    damage,
+                } => {
+                    writer.write_u8(6);
+                    writer.write_u64(*run_id);
+                    writer.write_u8(*result);
+                    writer.write_i32(*survival_ms as i32);
+                    writer.write_i32(*kills as i32);
+                    writer.write_u64(*damage);
                 }
             }
             Ok(())

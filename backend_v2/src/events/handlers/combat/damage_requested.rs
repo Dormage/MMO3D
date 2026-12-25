@@ -1,7 +1,7 @@
 use anyhow::Result;
 
 use crate::content::combat::{ConsumeTrigger, Trigger};
-use crate::events::{CombatEvent, DuelOutcome, Event};
+use crate::events::{CombatEvent, DuelOutcome, Event, SurvivalEvent};
 use crate::game::combat::core::time;
 use crate::game::combat::core::{damage, effects};
 use crate::game::combat::state::action::{AbilityPhase, DamageOrigin, DamageSpec, HitReport};
@@ -156,6 +156,18 @@ fn handle_one(sim: &mut Sim, source: i64, target: i64, spec: DamageSpec) -> Resu
         origin: origin.clone(),
         dot_source,
     }));
+    if result.damage > 0
+        && sim
+            .combat
+            .actor(source)
+            .is_some_and(|actor| actor.is_hero() && actor.arena_match.is_some())
+    {
+        events.push(Event::Survival(SurvivalEvent::Damage {
+            source,
+            target,
+            amount: result.damage,
+        }));
+    }
     if !result.lethal
         && let Some(bonus) = counter_bonus
         && let Some(definition) = catalog.effect("counter_strike")

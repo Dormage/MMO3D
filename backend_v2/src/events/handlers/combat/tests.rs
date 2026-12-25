@@ -2539,6 +2539,7 @@ fn monster_chases_a_visible_target_through_the_event_loop() {
             aggro: 200.0,
             leash: 500.0,
             wander: 0.0,
+            arena_match: None,
         }),
     );
     assert_eq!(sim.combat.actor(50).unwrap().target, None);
@@ -5194,6 +5195,7 @@ fn knockback_stops_before_an_occupied_tile() {
             aggro: 0.0,
             leash: 100.0,
             wander: 0.0,
+            arena_match: None,
         }),
     );
     let home_tile = home.horizontal().tile_position();
@@ -5548,6 +5550,7 @@ fn knockback_pushes_a_monster_and_keeps_nature_root() {
             aggro: 0.0,
             leash: 100.0,
             wander: 0.0,
+            arena_match: None,
         }),
     );
     apply_effect(&mut sim, 1, 50, "nature_root", 1, 1);
@@ -5607,6 +5610,7 @@ fn knockback_pushes_an_immune_target_and_does_not_skip_the_black_dragon() {
             aggro: 0.0,
             leash: 100.0,
             wander: 0.0,
+            arena_match: None,
         }),
     );
     apply_effect(&mut sim, 1, 50, "displacement_immune", 1, 1);
@@ -5642,6 +5646,7 @@ fn knockback_pushes_an_immune_target_and_does_not_skip_the_black_dragon() {
             aggro: 0.0,
             leash: 100.0,
             wander: 0.0,
+            arena_match: None,
         }),
     );
     let origin = Point::new(point.x - 1000, point.y, point.height);

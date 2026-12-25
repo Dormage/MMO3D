@@ -2,6 +2,7 @@ use anyhow::Result;
 
 use crate::events::{
     ArenaEvent, CombatEvent, Event, GatheringEvent, MovementEvent, Phase, SocialEvent,
+    SurvivalEvent,
 };
 use crate::game::services::session as session_service;
 use crate::ids::ConnId;
@@ -61,6 +62,11 @@ pub(super) fn handle(sim: &mut Sim, tick: u64) -> Result<Vec<Event>> {
         at: tick,
         phase: Phase::Cleanup,
         event: Box::new(Event::Arena(ArenaEvent::After { tick: on_tick })),
+    });
+    events.push(Event::Scheduled {
+        at: tick,
+        phase: Phase::Cleanup,
+        event: Box::new(Event::Survival(SurvivalEvent::After { tick: on_tick })),
     });
     Ok(events)
 }

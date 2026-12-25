@@ -767,5 +767,19 @@ static func arena(payload: PackedByteArray) -> Variant:
 			})
 		5:
 			return _done(reader, {"type": "notice", "text": reader.text()})
+		6:
+			var run_id := reader.i64()
+			var result := reader.u8()
+			var survival_ms := reader.i32()
+			var kills := reader.i32()
+			var damage := reader.i64()
+			return _done(reader, {
+				"type": "survival_result",
+				"run_id": run_id,
+				"result": result,
+				"survival_ms": survival_ms,
+				"kills": kills,
+				"damage": damage,
+			})
 		_:
 			return null

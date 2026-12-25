@@ -1,13 +1,14 @@
 extends CanvasLayer
 ## The town stays resident. Only server events switch the visible court and input mode.
 const COURT := preload("res://assets/worlds/eclipse_court.glb")
-const OPS := ["list","invite","accept","decline","watch","leave"]
+const OPS := ["list","invite","accept","decline","watch","leave","survival","survival_ack"]
 var net: Node
 var game: Node
 var dialog := preload("res://scripts/rpg_dialog.gd").new()
 var status := Label.new()
 var leave := Button.new()
 var invite := {}
+var survival_result := {}
 var match_data := {}
 var active := false
 var watching := false
@@ -56,6 +57,10 @@ func request(op: String, id := 0) -> void:
 	net._send(0x0602,body.data_array)
 
 func _decline() -> void:
+	if survival_result:
+		request("survival_ack",int(survival_result.run_id))
+		survival_result = {}
+		return
 	if invite:
 		request("decline",invite.id)
 		invite = {}
@@ -80,6 +85,12 @@ func _choose(choice) -> void:
 			for row in roster.ranking:
 				lines.append("%d.   %s    ·    %d Elo    ·    %d W   %d L   %d D" % [lines.size()+1,row.name,row.rating,row.wins,row.losses,row.draws])
 			dialog.present("Eclipse Court  ·  Leaderboard","No ranked fights yet." if lines.is_empty() else "\n".join(lines),[{"id":"back","text":"Back"}],620)
+		"survival":
+			request("survival",0)
+		"survival_ack":
+			if survival_result:
+				request("survival_ack",int(survival_result.run_id))
+				survival_result = {}
 		"back":
 			request("list")
 		_:
@@ -90,10 +101,11 @@ func receive(data: Dictionary) -> void:
 	match data.type:
 		"list":
 			roster = data
-			dialog.present("Varric  ·  Arena Manager","One life. Five minutes. If both stand at the bell, it’s a draw.\n\nChoose a challenger in First City.",[
+			dialog.present("Varric  ·  Arena Manager","One life. Five minutes. If both stand at the bell, it’s a draw.\n\nSurvival: one minute. Kill as many monsters as you can.\n\nChoose a challenger in First City.",[
 				{"id":"invite","text":"Send ranked challenge","disabled":data.players.is_empty()},
 				{"id":"matches","text":"Spectate matches  (%d)" % data.matches.size()},
-				{"id":"ranking","text":"Elo leaderboard"}],590)
+				{"id":"ranking","text":"Elo leaderboard"},
+				{"id":"survival","text":"Enter survival arena"}],590)
 			picker = OptionButton.new()
 			picker.custom_minimum_size.y = 42
 			dialog.stack.add_child(picker)
@@ -112,6 +124,11 @@ func receive(data: Dictionary) -> void:
 				dialog.hide()
 		"notice":
 			_notice(data.text)
+		"survival_result":
+			survival_result = data
+			var seconds := float(data.survival_ms) / 1000.0
+			var outcome := "Survived" if int(data.result) == 1 else "Defeated"
+			dialog.present("Survival Arena  ·  Result","%s after %.1f seconds.\n%d kills    ·    %d damage" % [outcome,seconds,int(data.kills),int(data.damage)],[{"id":"survival_ack","text":"Return to town"}],520)
 		"enter":
 			if not active:
 				_enter(data)
@@ -149,6 +166,7 @@ func _reset_views() -> void:
 
 func _enter(data: Dictionary) -> void:
 	match_data = data
+	survival_result = {}
 	active = true
 	watching = data.watch
 	invite = {}
@@ -210,6 +228,7 @@ func _light(pos: Vector3, color: Color, radius: float) -> void:
 func _return() -> void:
 	_reset_views()
 	active = false
+	survival_result = {}
 	if watching:
 		remove_from_group("rpg_modal")
 		camera.queue_free()
@@ -244,6 +263,9 @@ func _process(delta: float) -> void:
 	if not active:
 		if Time.get_ticks_msec()>notice_until:
 			status.text = ""
+		return
+	if survival_result:
+		status.text = "Survival Arena    ·    %d kills    ·    %d damage" % [int(survival_result.kills),int(survival_result.damage)]
 		return
 	var count := ceili((match_data.start-net.clock)/100.0)
 	var secs := maxi(0,ceili((match_data.end-net.clock)/100.0))

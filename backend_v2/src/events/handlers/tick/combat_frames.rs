@@ -177,7 +177,7 @@ pub(super) fn handle(sim: &mut Sim, tick: u64, moving: Vec<i64>) -> Result<Vec<E
             }
         }
         if (tick.is_multiple_of(MONSTER_SNAPSHOT_TICKS) || initial)
-            && sim.monsters.has_region(&region)
+            && (sim.monsters.has_region(&region) || region.starts_with("arena-"))
         {
             let payload = if let Some(payload) = monster_snapshots.get(&region) {
                 Some(payload.clone())
@@ -424,6 +424,35 @@ fn resource_signature(resources: &[GatheringState]) -> u64 {
     hasher.finish()
 }
 
+/// Live arena monsters for one private run. The world population does not own
+/// these actors, so the snapshot has to collect them from combat state.
+pub(crate) fn arena_monster_entries(sim: &Sim, match_id: i64) -> Vec<MonsterEntry> {
+    let mut entries = Vec::new();
+    for (id, actor) in &sim.combat.actors {
+        if actor.arena_match != Some(match_id)
+            || actor.region.as_deref() != Some("arena")
+            || !actor.is_monster()
+            || actor.dead
+            || actor.hp <= 0
+        {
+            continue;
+        }
+        let Some(species) = actor.species() else {
+            continue;
+        };
+        let Some(point) = actor.point else {
+            continue;
+        };
+        entries.push(MonsterEntry {
+            id: *id,
+            target: actor.target.unwrap_or(0),
+            point,
+            species: species.to_string(),
+        });
+    }
+    entries
+}
+
 fn monster_snapshot(sim: &Sim, region: &str, tick: u64) -> Option<crate::protocol::EncodedPayload> {
     let mut entries = Vec::new();
     for (id, species) in sim.monsters.spawned(region) {
@@ -439,6 +468,12 @@ fn monster_snapshot(sim: &Sim, region: &str, tick: u64) -> Option<crate::protoco
             point,
             species: species.to_string(),
         });
+    }
+    if let Some(match_id) = region
+        .strip_prefix("arena-")
+        .and_then(|value| value.parse::<i64>().ok())
+    {
+        entries.extend(arena_monster_entries(sim, match_id));
     }
     let message = MonsterSnapshot { tick, entries };
     match message.encoded_payload() {

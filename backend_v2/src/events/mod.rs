@@ -18,6 +18,7 @@ pub mod quest;
 pub mod queue;
 pub mod session;
 pub mod social;
+pub mod survival;
 pub mod tick;
 
 pub use abilities::{AbilityAction, AbilityEvent};
@@ -111,4 +112,5 @@ pub use movement::MovementEvent;
 pub use quest::QuestEvent;
 pub use session::SessionEvent;
 pub use social::SocialEvent;
+pub use survival::{SurvivalEvent, SurvivalOutcome};
 pub use tick::TickEvent;

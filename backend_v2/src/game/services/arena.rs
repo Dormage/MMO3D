@@ -4,12 +4,13 @@
 //! `arena-<id>`. Rust keeps the combat actor in the shared `"arena"` map
 //! region and uses `actor.arena_match` plus the session region for isolation.
 
-use crate::events::{Event, MovementEvent};
+use crate::events::{Event, MovementEvent, SurvivalEvent};
 use crate::game::combat::core::cleanup;
 use crate::game::combat::state::actor::Combatant;
 use crate::game::combat::state::hero as bridge;
 use crate::game::models::session::Session;
 use crate::game::services::combat as combat_service;
+use crate::game::services::survival;
 use crate::ids::ConnId;
 use crate::protocol::messages::arena_update::{ArenaMatchView, ArenaPlayer, ArenaUpdate};
 use crate::sim::state::Sim;
@@ -58,6 +59,12 @@ pub(crate) fn request(sim: &mut Sim, conn: ConnId, op: u8, argument: i64) -> Vec
     };
     let id = session.character_id;
     let now = sim.tick;
+    if let Some(run_id) = session.survival_id {
+        if op == 7 && argument == run_id {
+            return vec![Event::Survival(SurvivalEvent::Acknowledge { run: run_id })];
+        }
+        return Vec::new();
+    }
     if session.match_id.is_some() {
         if op == 5 && session.viewing {
             if let Some((index, key, mut detached)) = take_session(sim, id) {
@@ -120,6 +127,9 @@ pub(crate) fn request(sim: &mut Sim, conn: ConnId, op: u8, argument: i64) -> Vec
         events.extend(enter_session(sim, id, 1, match_id));
         return events;
     }
+    if op == 7 {
+        return Vec::new();
+    }
     if !at_desk(sim, id) {
         tell_id(sim, id, "Talk to Varric nearby.");
         return Vec::new();
@@ -128,6 +138,7 @@ pub(crate) fn request(sim: &mut Sim, conn: ConnId, op: u8, argument: i64) -> Vec
         0 => list(sim, &session),
         1 => invite(sim, &session, argument),
         4 => watch(sim, &session, argument),
+        6 => vec![Event::Survival(SurvivalEvent::Start { player: id })],
         _ => Vec::new(),
     }
 }
@@ -245,18 +256,18 @@ fn list(sim: &mut Sim, session: &Session) -> Vec<Event> {
     Vec::new()
 }
 
-fn busy(sim: &Sim, id: i64) -> bool {
+pub(crate) fn busy(sim: &Sim, id: i64) -> bool {
     sim.arena
         .offers
         .iter()
         .any(|offer| offer.from == id || offer.to == id)
 }
 
-fn available(sim: &Sim, id: i64) -> bool {
+pub(crate) fn available(sim: &Sim, id: i64) -> bool {
     let Some(session) = sim.session_for_character(id) else {
         return false;
     };
-    if session.expires != 0 || session.transferring || session.match_id.is_some() {
+    if session.expires != 0 || session.transferring || session.in_arena() {
         return false;
     }
     if let Some(actor) = sim.combat.actor(id) {
@@ -273,7 +284,7 @@ fn available(sim: &Sim, id: i64) -> bool {
     !combat_service::active_combat(sim, id)
 }
 
-fn at_desk(sim: &Sim, id: i64) -> bool {
+pub(crate) fn at_desk(sim: &Sim, id: i64) -> bool {
     available(sim, id) && sim.world.near_service(id, SERVICE)
 }
 
@@ -403,7 +414,7 @@ fn settle_match(sim: &mut Sim, arena: &ArenaMatch, now: u64) -> Vec<Event> {
     events
 }
 
-fn stop_events_now(sim: &mut Sim, events: Vec<Event>) -> Vec<Event> {
+pub(crate) fn stop_events_now(sim: &mut Sim, events: Vec<Event>) -> Vec<Event> {
     let mut remaining = Vec::new();
     for event in events {
         match event {
@@ -478,6 +489,41 @@ fn enter_session(sim: &mut Sim, id: i64, side: i32, match_id: i64) -> Vec<Event>
 }
 
 fn enter_taken(sim: &mut Sim, session: &mut Session, side: i32, match_id: i64) -> Vec<Event> {
+    let Some(key) = sim
+        .arena
+        .matches
+        .get(&match_id)
+        .map(|arena| arena.key.clone())
+    else {
+        return Vec::new();
+    };
+    let id = session.character_id;
+    let viewing = side == 0;
+    let events = enter_arena(sim, session, side, key, match_id, viewing);
+    if session.arena_original.is_none() {
+        return events;
+    }
+    session.match_id = Some(match_id);
+    session.viewing = viewing;
+    if viewing && let Some(arena) = sim.arena.matches.get_mut(&match_id) {
+        arena.viewers.push(id);
+    }
+    sync_session(sim, session);
+    events
+}
+
+/// Move one character from the world into the shared arena court.
+///
+/// The caller decides whether the entry is ranked (`match_id`) or survival
+/// (`survival_id`). The actor scope is always unique across both systems.
+pub(crate) fn enter_arena(
+    sim: &mut Sim,
+    session: &mut Session,
+    side: i32,
+    key: String,
+    scope_id: i64,
+    viewing: bool,
+) -> Vec<Event> {
     let id = session.character_id;
     if let Err(error) = sim.world.ensure_arena() {
         eprintln!("[arena] loading arena map: {error:#}");
@@ -496,18 +542,10 @@ fn enter_taken(sim: &mut Sim, session: &mut Session, side: i32, match_id: i64) -
         return events;
     }
     sim.combat.remove_actor(id);
-    let viewing = side == 0;
     session.home = home;
     session.home_region = Some(home_region);
     session.arena_original = Some(Box::new(original));
-    session.match_id = Some(match_id);
-    session.viewing = viewing;
-    session.region = sim
-        .arena
-        .matches
-        .get(&match_id)
-        .map(|arena| arena.key.clone())
-        .unwrap_or_else(|| format!("arena-{match_id}"));
+    session.region = key;
     session.initial = true;
     let point = sim.world.snapshot(id).map(|snapshot| snapshot.position);
     let name = sim
@@ -524,7 +562,7 @@ fn enter_taken(sim: &mut Sim, session: &mut Session, side: i32, match_id: i64) -
         actor.item_uids = bridge::item_uids(hero);
     }
     actor.region = Some("arena".to_string());
-    actor.arena_match = Some(match_id);
+    actor.arena_match = Some(scope_id);
     actor.spectating = viewing;
     actor.frozen = viewing;
     sim.combat.insert_actor(actor);
@@ -532,10 +570,6 @@ fn enter_taken(sim: &mut Sim, session: &mut Session, side: i32, match_id: i64) -
     if let Some(actor) = sim.combat.actor_mut(id) {
         actor.hp = actor.max_hp();
     }
-    if viewing && let Some(arena) = sim.arena.matches.get_mut(&match_id) {
-        arena.viewers.push(id);
-    }
-    sync_session(sim, session);
     events
 }
 
@@ -548,7 +582,7 @@ fn sync_original(sim: &mut Sim, id: i64) {
     }
 }
 
-fn restore_session(sim: &mut Sim, session: &mut Session, text: &str) {
+pub(crate) fn restore_session(sim: &mut Sim, session: &mut Session, text: &str) {
     let id = session.character_id;
     if let Some(match_id) = session.match_id
         && let Some(arena) = sim.arena.matches.get_mut(&match_id)
@@ -580,6 +614,7 @@ fn restore_session(sim: &mut Sim, session: &mut Session, text: &str) {
     }
     session.region = region;
     session.match_id = None;
+    session.survival_id = None;
     session.viewing = false;
     session.home = None;
     session.home_region = None;
@@ -590,10 +625,22 @@ fn restore_session(sim: &mut Sim, session: &mut Session, text: &str) {
     send(sim, session, &message);
 }
 
+/// Return one character to the world after its session was detached.
+pub(crate) fn return_character(sim: &mut Sim, id: i64, text: &str) {
+    if let Some((index, key, mut session)) = take_session(sim, id) {
+        restore_session(sim, &mut session, text);
+        sim.sessions.shift_insert(index, key, session);
+    }
+}
+
 /// Java `Arena.sync`, called after a resume attaches to the session.
 pub(crate) fn sync_conn(sim: &Sim, conn: ConnId) {
     if let Some(session) = sim.sessions.get(&conn) {
-        sync_session(sim, session);
+        if session.survival_id.is_some() {
+            survival::sync_session(sim, session);
+        } else {
+            sync_session(sim, session);
+        }
     }
 }
 
@@ -619,34 +666,34 @@ fn sync_session(sim: &Sim, session: &Session) {
     send(sim, session, &message);
 }
 
-fn take_session(sim: &mut Sim, id: i64) -> Option<(usize, ConnId, Session)> {
+pub(crate) fn take_session(sim: &mut Sim, id: i64) -> Option<(usize, ConnId, Session)> {
     let conn = sim.session_for_character(id)?.conn;
     let index = sim.sessions.get_index_of(&conn)?;
     let session = sim.sessions.shift_remove(&conn)?;
     Some((index, conn, session))
 }
 
-fn send(sim: &Sim, session: &Session, message: &ArenaUpdate) {
+pub(crate) fn send(sim: &Sim, session: &Session, message: &ArenaUpdate) {
     if session.expires != 0 {
         return;
     }
     sim.send(session.conn, session.ack, message);
 }
 
-fn tell(sim: &Sim, session: &Session, text: &str) {
+pub(crate) fn tell(sim: &Sim, session: &Session, text: &str) {
     let message = ArenaUpdate::Notice {
         text: text.to_string(),
     };
     send(sim, session, &message);
 }
 
-fn send_to_id(sim: &Sim, id: i64, message: &ArenaUpdate) {
+pub(crate) fn send_to_id(sim: &Sim, id: i64, message: &ArenaUpdate) {
     if let Some(session) = sim.session_for_character(id) {
         send(sim, session, message);
     }
 }
 
-fn tell_id(sim: &Sim, id: i64, text: &str) {
+pub(crate) fn tell_id(sim: &Sim, id: i64, text: &str) {
     if let Some(session) = sim.session_for_character(id) {
         tell(sim, session, text);
     }
@@ -673,11 +720,13 @@ mod tests {
     use crate::events::handlers::dispatch;
     use crate::events::metrics::Metrics;
     use crate::events::session::SessionEvent;
-    use crate::events::{ArenaEvent, TickEvent};
+    use crate::events::{ArenaEvent, CombatEvent, SurvivalEvent, TickEvent};
+    use crate::game::combat::state::action::{DamageOrigin, DamageSpec};
     use crate::game::combat::state::actor::Combatant;
     use crate::game::models::inventory::{Bag, Inventory};
     use crate::game::models::nav::Point;
     use crate::game::models::position::WorldPosition;
+    use crate::game::services::survival::Status;
     use crate::game::services::world::{World, WorldResult};
     use crate::protocol::from_client_packet;
     use crate::protocol::net::{ConnectionRegistry, Outbound};
@@ -1232,6 +1281,243 @@ mod tests {
         assert_eq!(zone.payload[0], 0);
         assert!(String::from_utf8_lossy(&zone.payload[1..]).contains("Defeated"));
         assert_eq!(fixture.sim.sessions[&A].ack, 6);
+    }
+
+    fn start_survival(fixture: &mut Fixture) -> (i64, Value) {
+        fixture.request(A, 1, 6, 0);
+        let enter = fixture.next_arena(A);
+        assert_eq!(enter["type"], "enter");
+        let run_id = fixture.sim.sessions[&A]
+            .survival_id
+            .expect("survival session");
+        (run_id, enter)
+    }
+
+    #[test]
+    fn survival_entry_spawns_a_timed_private_run() {
+        let mut fixture = fixture();
+        let (run_id, enter) = start_survival(&mut fixture);
+        assert_eq!(enter["title"], "Survival Arena");
+        assert_eq!(enter["watch"], false);
+        assert_eq!(enter["a"], HERO);
+        assert_eq!(enter["b"], 0);
+        let first = fixture.sim.combat.actor(HERO).unwrap().arena_match;
+        assert_eq!(first, Some(run_id));
+        assert_eq!(fixture.sim.sessions[&A].match_id, None);
+        assert_eq!(fixture.sim.sessions[&A].region, format!("arena-{run_id}"));
+        let run = &fixture.sim.survival.runs[&run_id];
+        assert_eq!(run.status, Status::Active);
+        assert_eq!(run.deadline, run.started + 6_000);
+        assert_eq!(run.slots.len(), 10);
+        assert!(run.slots.iter().all(|slot| slot.actor.is_some()));
+        let actor = fixture.sim.combat.actor(HERO).unwrap();
+        assert_eq!(actor.region.as_deref(), Some("arena"));
+        assert!(!actor.frozen);
+        let entries = crate::events::handlers::tick::arena_monster_entries(&fixture.sim, run_id);
+        assert_eq!(entries.len(), 10);
+        assert!(
+            entries
+                .iter()
+                .all(|entry| entry.point.height == 0 && !entry.species.is_empty())
+        );
+    }
+
+    #[test]
+    fn survival_monster_snapshot_carries_the_run_monsters() {
+        let mut fixture = fixture();
+        let (_, _) = start_survival(&mut fixture);
+        fixture.run(Event::Tick(TickEvent::CombatFrames {
+            tick: 20,
+            moving: Vec::new(),
+        }));
+        let packet = fixture.next_kind(A, MessageType::MonsterSnapshot);
+        assert!(packet.payload.len() >= 10);
+        let count = u16::from_be_bytes([packet.payload[8], packet.payload[9]]);
+        assert_eq!(count, 10);
+    }
+
+    #[test]
+    fn survival_damage_and_kills_only_refill_the_same_slot() {
+        let mut fixture = fixture();
+        let (run_id, _) = start_survival(&mut fixture);
+        let monster = fixture.sim.survival.runs[&run_id].slots[0].actor.unwrap();
+        let events = dispatch(
+            &mut fixture.sim,
+            Event::Survival(SurvivalEvent::Damage {
+                source: HERO,
+                target: monster,
+                amount: 37,
+            }),
+        )
+        .unwrap();
+        assert!(events.is_empty());
+        assert_eq!(fixture.sim.survival.runs[&run_id].damage, 37);
+
+        let events = dispatch(
+            &mut fixture.sim,
+            Event::Survival(SurvivalEvent::Kill {
+                run: run_id,
+                actor: monster,
+                killer: Some(HERO),
+            }),
+        )
+        .unwrap();
+        assert_eq!(fixture.sim.survival.runs[&run_id].kills, 1);
+        assert_eq!(fixture.sim.survival.runs[&run_id].slots[0].actor, None);
+        assert!(matches!(
+            events.as_slice(),
+            [Event::Survival(SurvivalEvent::Spawn { run, slot })]
+                if *run == run_id && *slot == 0
+        ));
+
+        fixture.run(events.into_iter().next().unwrap());
+        let replacement = fixture.sim.survival.runs[&run_id].slots[0].actor.unwrap();
+        assert_ne!(replacement, monster);
+        assert_eq!(
+            fixture.sim.combat.actor(replacement).unwrap().arena_match,
+            Some(run_id)
+        );
+        assert!(
+            fixture.sim.survival.runs[&run_id]
+                .slots
+                .iter()
+                .all(|slot| slot.actor.is_some())
+        );
+    }
+
+    #[test]
+    fn survival_runs_do_not_share_targets() {
+        let mut fixture = fixture();
+        let (first, _) = start_survival(&mut fixture);
+        fixture.request(B, 2, 6, 0);
+        let enter = fixture.next_arena(B);
+        assert_eq!(enter["type"], "enter");
+        let second = fixture.sim.sessions[&B].survival_id.unwrap();
+        assert_ne!(first, second);
+        let a_monster = fixture.sim.survival.runs[&first].slots[0].actor.unwrap();
+        let b_monster = fixture.sim.survival.runs[&second].slots[0].actor.unwrap();
+        assert!(fixture.sim.combat.hostile(HERO, a_monster));
+        assert!(!fixture.sim.combat.hostile(HERO, b_monster));
+        assert!(!fixture.sim.combat.hostile(RIVAL, a_monster));
+    }
+
+    #[test]
+    fn survival_damage_request_records_the_final_damage() {
+        let mut fixture = fixture();
+        let (run_id, _) = start_survival(&mut fixture);
+        let monster = fixture.sim.survival.runs[&run_id].slots[0].actor.unwrap();
+        let mut spec = DamageSpec::fixed(1);
+        spec.origin = DamageOrigin::Ability {
+            action_id: 1,
+            key: "test".to_string(),
+            hit: 1,
+        };
+        fixture.run(Event::Combat(CombatEvent::DamageRequested {
+            source: HERO,
+            target: monster,
+            spec,
+        }));
+        assert!(fixture.sim.survival.runs[&run_id].damage > 0);
+    }
+
+    #[test]
+    fn survival_finish_sends_the_score_and_ack_returns_to_town() {
+        let mut fixture = fixture();
+        let (run_id, _) = start_survival(&mut fixture);
+        let deadline = fixture.sim.survival.runs[&run_id].deadline;
+        fixture.sim.tick = deadline;
+        fixture.run(Event::Survival(SurvivalEvent::After { tick: deadline }));
+        let result = fixture.next_arena(A);
+        assert_eq!(result["type"], "survival_result");
+        assert_eq!(result["run_id"], run_id as u64);
+        assert_eq!(result["result"], 1);
+        assert_eq!(result["survival_ms"], 60_000);
+        assert_eq!(result["kills"], 0);
+        assert_eq!(result["damage"], 0);
+        assert_eq!(
+            fixture.sim.survival.runs[&run_id].status,
+            Status::AwaitingAck
+        );
+        assert!(
+            fixture.sim.survival.runs[&run_id]
+                .slots
+                .iter()
+                .all(|slot| slot.actor.is_none())
+        );
+        assert!(fixture.sim.combat.actor(HERO).unwrap().frozen);
+
+        fixture.request(A, 2, 7, run_id);
+        let returned = fixture.next_arena(A);
+        assert_eq!(returned["type"], "return");
+        assert!(fixture.sim.survival.runs.is_empty());
+        assert_eq!(fixture.sim.sessions[&A].survival_id, None);
+        assert_eq!(fixture.sim.sessions[&A].region, "town");
+        assert_eq!(fixture.sim.combat.actor(HERO).unwrap().arena_match, None);
+    }
+
+    #[test]
+    fn survival_death_ends_the_run_as_defeated() {
+        let mut fixture = fixture();
+        let (run_id, _) = start_survival(&mut fixture);
+        fixture.sim.tick = 1_234;
+        fixture.run(Event::Combat(CombatEvent::Defeated {
+            actor: HERO,
+            killer: None,
+            from_effect: false,
+        }));
+        let result = fixture.next_arena(A);
+        assert_eq!(result["type"], "survival_result");
+        assert_eq!(result["result"], 2);
+        assert_eq!(result["survival_ms"], 12_340);
+        let actor = fixture.sim.combat.actor(HERO).unwrap();
+        assert!(!actor.dead);
+        assert!(actor.frozen);
+        assert_eq!(actor.hp, actor.max_hp());
+        assert_eq!(
+            fixture.sim.survival.runs[&run_id].status,
+            Status::AwaitingAck
+        );
+    }
+
+    #[test]
+    fn survival_result_timeout_returns_the_player_without_an_ack() {
+        let mut fixture = fixture();
+        let (run_id, _) = start_survival(&mut fixture);
+        fixture.sim.tick = 6_000;
+        fixture.run(Event::Survival(SurvivalEvent::After { tick: 6_000 }));
+        let result = fixture.next_arena(A);
+        assert_eq!(result["type"], "survival_result");
+        fixture.sim.tick = 12_000;
+        fixture.run(Event::Survival(SurvivalEvent::SafetyTimeout {
+            run: run_id,
+        }));
+        let returned = fixture.next_arena(A);
+        assert_eq!(returned["type"], "return");
+        assert!(fixture.sim.survival.runs.is_empty());
+        assert_eq!(fixture.sim.sessions[&A].survival_id, None);
+    }
+
+    #[test]
+    fn survival_blocks_ranked_requests_and_cleans_up_on_retire() {
+        let mut fixture = fixture();
+        let (run_id, _) = start_survival(&mut fixture);
+        fixture.request(A, 2, 0, 0);
+        assert!(fixture.packets.get_mut(&A).unwrap().try_recv().is_err());
+
+        let mut session = fixture.sim.sessions.shift_remove(&A).unwrap();
+        session.expires = 1;
+        crate::game::services::session::retire(&mut fixture.sim, &mut session);
+        assert!(fixture.sim.survival.runs.get(&run_id).is_none());
+        assert_eq!(session.survival_id, None);
+        assert_eq!(session.region, "town");
+        assert!(
+            fixture
+                .sim
+                .survival
+                .runs
+                .values()
+                .all(|run| run.slots.iter().all(|slot| slot.actor.is_none()))
+        );
     }
 
     #[test]
