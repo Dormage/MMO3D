@@ -37,7 +37,6 @@ func _ready() -> void:
 	super()
 	var main := _page("Game menu")
 	_button(main,"Resume",cancel,true)
-	_button(main,"Nameplates",_show.bind("Nameplate settings"))
 	add_to_group("game_menu")
 	for title in ["Game settings","Graphics settings","Sound settings","Controls"]:
 		_button(main,title,_show.bind(title))
@@ -49,6 +48,7 @@ func _ready() -> void:
 	var prefs := _page("Game settings")
 	_scale_setting(prefs)
 	_option(prefs,"Effects above health bars","bar_effects")
+	_button(prefs,"Nameplates",_show.bind("Nameplate settings"))
 	_button(prefs,"Back",_show.bind("Game menu"))
 	var plates := _page("Nameplate settings")
 	_nameplate_page(plates)
@@ -235,7 +235,7 @@ func _nameplate_page(box: Control) -> void:
 	var spacer := Control.new()
 	spacer.size_flags_horizontal = SIZE_EXPAND_FILL
 	bottom.add_child(spacer)
-	_button(bottom,"Back",_show.bind("Game menu"))
+	_button(bottom,"Back",_show.bind("Game settings"))
 
 func _nameplate_dropdown(category: int, field: String, labels: Array) -> OptionButton:
 	var button := OptionButton.new()
