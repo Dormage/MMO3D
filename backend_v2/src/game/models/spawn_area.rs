@@ -32,7 +32,10 @@ pub struct Pool {
 
 impl SpawnArea {
     /// Validate a layer's polygons. `None` keeps pre-polygon layouts valid.
-    pub fn validate(input: Option<&[Option<SpawnArea>]>, types: &HashSet<String>) -> Result<Vec<SpawnArea>, String> {
+    pub fn validate(
+        input: Option<&[Option<SpawnArea>]>,
+        types: &HashSet<String>,
+    ) -> Result<Vec<SpawnArea>, String> {
         let Some(input) = input else {
             return Ok(Vec::new());
         };
@@ -51,10 +54,14 @@ impl SpawnArea {
                     .species
                     .as_ref()
                     .is_some_and(|species| types.contains(species))
-                && area.vertices.as_ref().is_some_and(|vertices| {
-                    (3..=128).contains(&vertices.len())
-                })
-                && area.indices.as_ref().is_some_and(|indices| !indices.is_empty())
+                && area
+                    .vertices
+                    .as_ref()
+                    .is_some_and(|vertices| (3..=128).contains(&vertices.len()))
+                && area
+                    .indices
+                    .as_ref()
+                    .is_some_and(|indices| !indices.is_empty())
                 && area.count >= 0
                 && area
                     .indices
@@ -127,7 +134,9 @@ impl SpawnArea {
             let path = area.shape()?;
             let mut group = Vec::with_capacity(indices.len());
             for &index in indices {
-                let Some(slot) = usize::try_from(index).ok().and_then(|index| claimed.get_mut(index))
+                let Some(slot) = usize::try_from(index)
+                    .ok()
+                    .and_then(|index| claimed.get_mut(index))
                 else {
                     return Err("Each point belongs to at most one polygon.".to_string());
                 };
@@ -135,7 +144,11 @@ impl SpawnArea {
                     return Err("Each point belongs to at most one polygon.".to_string());
                 }
                 let point = points[index as usize];
-                if !polygon_contains(&path, f64::from(point.x) / 1000.0, f64::from(point.y) / 1000.0) {
+                if !polygon_contains(
+                    &path,
+                    f64::from(point.x) / 1000.0,
+                    f64::from(point.y) / 1000.0,
+                ) {
                     return Err(format!("{kind} point outside its polygon."));
                 }
                 *slot = true;
@@ -222,7 +235,13 @@ fn polygon_contains(vertices: &[[f64; 2]], x: f64, y: f64) -> bool {
 mod tests {
     use super::*;
 
-    fn area(id: i32, kind: &str, vertices: &[[f64; 2]], indices: &[i32], count: i32) -> Option<SpawnArea> {
+    fn area(
+        id: i32,
+        kind: &str,
+        vertices: &[[f64; 2]],
+        indices: &[i32],
+        count: i32,
+    ) -> Option<SpawnArea> {
         Some(SpawnArea {
             id,
             species: Some(kind.to_string()),
@@ -233,7 +252,10 @@ mod tests {
     }
 
     fn kinds() -> HashSet<String> {
-        ["wood", "ore"].into_iter().map(ToString::to_string).collect()
+        ["wood", "ore"]
+            .into_iter()
+            .map(ToString::to_string)
+            .collect()
     }
 
     #[test]
@@ -242,7 +264,13 @@ mod tests {
         let same = [area(1, "wood", &square, &[0], 1)];
         assert!(SpawnArea::validate(Some(&same[..]), &kinds()).is_ok());
 
-        let duplicate = [area(1, "wood", &[[0.0, 20.0], [0.0, 20.0], [1.0, 2.0]], &[0], 1)];
+        let duplicate = [area(
+            1,
+            "wood",
+            &[[0.0, 20.0], [0.0, 20.0], [1.0, 2.0]],
+            &[0],
+            1,
+        )];
         assert_eq!(
             SpawnArea::validate(Some(&duplicate[..]), &kinds()).unwrap_err(),
             "Duplicate polygon vertex."
@@ -270,11 +298,9 @@ mod tests {
     #[test]
     fn splits_manual_and_polygon_points() {
         let square = [[0.0, 0.0], [10.0, 0.0], [10.0, 10.0], [0.0, 10.0]];
-        let areas = SpawnArea::validate(
-            Some(&[area(2, "wood", &square, &[1, 3], 2)][..]),
-            &kinds(),
-        )
-        .unwrap();
+        let areas =
+            SpawnArea::validate(Some(&[area(2, "wood", &square, &[1, 3], 2)][..]), &kinds())
+                .unwrap();
         let points = [
             Point::new(1_000, 1_000, 0),
             Point::new(2_000, 2_000, 0),
@@ -295,11 +321,8 @@ mod tests {
     #[test]
     fn rejects_points_outside_polygon() {
         let square = [[0.0, 0.0], [10.0, 0.0], [10.0, 10.0], [0.0, 10.0]];
-        let areas = SpawnArea::validate(
-            Some(&[area(1, "ore", &square, &[0], 1)][..]),
-            &kinds(),
-        )
-        .unwrap();
+        let areas =
+            SpawnArea::validate(Some(&[area(1, "ore", &square, &[0], 1)][..]), &kinds()).unwrap();
         let points = [Point::new(20_000, 20_000, 0)];
         assert_eq!(
             SpawnArea::split(&areas, "ore", &points, 1, 128).unwrap_err(),

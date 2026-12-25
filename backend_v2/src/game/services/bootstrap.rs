@@ -28,7 +28,7 @@ const SOURCE_FILES: [&str; 13] = [
     "scripts/town_terrain_collision.gd",
     "scripts/deck_box_index.gd",
     "data/regions.json",
-    "",
+    "scripts/bazaar_west_gate.gd",
 ];
 
 pub fn start(config: &Config) -> anyhow::Result<HashMap<String, NavigationMap>> {
@@ -354,9 +354,11 @@ mod tests {
         let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("..");
         for region in crate::content::regions::ALL {
             let digest = source_digest(&root, region).unwrap();
-            let stamp =
-                std::fs::read_to_string(root.join("backend_v2/maps").join(format!("{region}.sha256")))
-                    .unwrap();
+            let stamp = std::fs::read_to_string(
+                root.join("backend_v2/maps")
+                    .join(format!("{region}.sha256")),
+            )
+            .unwrap();
             let expected = stamp.lines().next().unwrap();
             assert_eq!(digest, expected, "{region}");
         }

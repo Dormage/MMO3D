@@ -31,9 +31,8 @@ impl AttackBehavior for Hooks {
             _ => 0,
         };
         if duration > 0 {
-            events.push(ctx.apply_effect_with_duration_to(
-                target.id, "silenced", tier, 1, duration,
-            ));
+            events
+                .push(ctx.apply_effect_with_duration_to(target.id, "silenced", tier, 1, duration));
         }
         events
     }

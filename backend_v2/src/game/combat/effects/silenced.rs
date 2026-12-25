@@ -10,7 +10,9 @@ use crate::game::combat::state::effect::EffectInstance;
 pub struct Silenced;
 
 impl EffectBehavior for Silenced {
-    fn duration_ms(&self) -> i32 { 5000 }
+    fn duration_ms(&self) -> i32 {
+        5000
+    }
 }
 
 pub static BEHAVIOR: Silenced = Silenced;

@@ -19,8 +19,7 @@ pub(super) fn handle(
     };
     if actor_ref.dead
         || actor_ref.hp <= 0
-        || actions::cast_action(actor_ref)
-            .is_some_and(|action| sim.tick >= action.commit_tick)
+        || actions::cast_action(actor_ref).is_some_and(|action| sim.tick >= action.commit_tick)
     {
         return Ok(Vec::new());
     }

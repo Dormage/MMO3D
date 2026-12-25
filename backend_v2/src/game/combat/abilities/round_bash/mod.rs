@@ -32,10 +32,7 @@ pub fn resolve(ctx: &AbilityCtx<'_>, tier: i32) -> Vec<Event> {
         1,
         &[
             ("damage_bonus_percent", -DAMAGE_REDUCTION_BY_TIER[index]),
-            (
-                "counter_damage_bonus_percent",
-                COUNTER_BONUS_BY_TIER[index],
-            ),
+            ("counter_damage_bonus_percent", COUNTER_BONUS_BY_TIER[index]),
         ],
     )]
 }

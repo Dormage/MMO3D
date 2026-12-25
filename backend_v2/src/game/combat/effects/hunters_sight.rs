@@ -10,7 +10,9 @@ use crate::game::combat::state::effect::EffectInstance;
 pub struct HuntersSight;
 
 impl EffectBehavior for HuntersSight {
-    fn duration_ms(&self) -> i32 { 5000 }
+    fn duration_ms(&self) -> i32 {
+        5000
+    }
 }
 
 pub static BEHAVIOR: HuntersSight = HuntersSight;

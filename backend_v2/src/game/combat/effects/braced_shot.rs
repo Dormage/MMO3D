@@ -10,7 +10,9 @@ use crate::game::combat::state::effect::EffectInstance;
 pub struct BracedShot;
 
 impl EffectBehavior for BracedShot {
-    fn consume_trigger(&self) -> ConsumeTrigger { ConsumeTrigger::OnAttack }
+    fn consume_trigger(&self) -> ConsumeTrigger {
+        ConsumeTrigger::OnAttack
+    }
 }
 
 pub static BEHAVIOR: BracedShot = BracedShot;

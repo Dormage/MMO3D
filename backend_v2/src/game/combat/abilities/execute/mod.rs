@@ -20,10 +20,11 @@ struct Hooks;
 impl AttackBehavior for Hooks {
     fn modify_power(&self, ctx: &AbilityCtx<'_>, tier: i32, power: &mut f64) -> Vec<Event> {
         let mut events = Vec::new();
-        if let Some(window) = ctx
-            .actor()
-            .and_then(|actor| actor.effects.find_by_source_and_key(ctx.actor, "execution_window"))
-        {
+        if let Some(window) = ctx.actor().and_then(|actor| {
+            actor
+                .effects
+                .find_by_source_and_key(ctx.actor, "execution_window")
+        }) {
             *power += 5.0 * f64::from(tier);
             events.push(ctx.remove_effect(ctx.actor, window.id));
         }

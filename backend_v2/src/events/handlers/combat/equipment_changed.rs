@@ -37,7 +37,11 @@ pub(super) fn handle(sim: &mut Sim, id: i64) -> Result<Vec<Event>> {
             actor.hp = actor.hp.clamp(1, actor.max_hp());
         }
     }
-    let speed = sim.combat.actor(id).map(|actor| actor.move_speed()).unwrap_or(100);
+    let speed = sim
+        .combat
+        .actor(id)
+        .map(|actor| actor.move_speed())
+        .unwrap_or(100);
     events.push(Event::Movement(MovementEvent::SpeedChanged {
         id,
         percent: speed,

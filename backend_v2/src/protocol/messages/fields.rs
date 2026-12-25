@@ -1,8 +1,8 @@
 //! Binary fields shared by more than one outbound message.
 
 use crate::game::models::inventory::BagItem;
-use crate::protocol::binary::Writer;
 use crate::protocol::ProtocolError;
+use crate::protocol::binary::Writer;
 
 pub(super) fn write_item(writer: &mut Writer, item: &BagItem) -> Result<(), ProtocolError> {
     writer.write_i64(item.uid);

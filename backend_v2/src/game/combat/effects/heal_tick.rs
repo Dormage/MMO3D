@@ -9,8 +9,12 @@ use crate::game::combat::state::effect::{EffectApply, EffectInstance};
 pub struct DruidRegen;
 
 impl EffectBehavior for DruidRegen {
-    fn duration_ms(&self) -> i32 { 5_000 }
-    fn tick_interval_ms(&self) -> i32 { 1_000 }
+    fn duration_ms(&self) -> i32 {
+        5_000
+    }
+    fn tick_interval_ms(&self) -> i32 {
+        1_000
+    }
     fn default_values(&self) -> &'static [(&'static str, i32)] {
         &[("healing_amount_per_tick", 6)]
     }
@@ -27,8 +31,12 @@ impl EffectBehavior for DruidRegen {
 pub struct Rejuvenation;
 
 impl EffectBehavior for Rejuvenation {
-    fn duration_ms(&self) -> i32 { 5_000 }
-    fn tick_interval_ms(&self) -> i32 { 1_000 }
+    fn duration_ms(&self) -> i32 {
+        5_000
+    }
+    fn tick_interval_ms(&self) -> i32 {
+        1_000
+    }
 
     fn on_tick(&self, ctx: &EffectCtx<'_>, effect: &mut EffectInstance) -> Vec<Event> {
         let Some(source) = ctx.source() else {
@@ -45,10 +53,18 @@ impl EffectBehavior for Rejuvenation {
 pub struct TouchOfNature;
 
 impl EffectBehavior for TouchOfNature {
-    fn duration_ms(&self) -> i32 { 5_000 }
-    fn tick_interval_ms(&self) -> i32 { 1_000 }
-    fn stack_policy(&self) -> StackPolicy { StackPolicy::AddStack }
-    fn max_stacks(&self) -> i32 { 50 }
+    fn duration_ms(&self) -> i32 {
+        5_000
+    }
+    fn tick_interval_ms(&self) -> i32 {
+        1_000
+    }
+    fn stack_policy(&self) -> StackPolicy {
+        StackPolicy::AddStack
+    }
+    fn max_stacks(&self) -> i32 {
+        50
+    }
 
     fn on_tick(&self, ctx: &EffectCtx<'_>, effect: &mut EffectInstance) -> Vec<Event> {
         let healing = 5 * effect.stacks;
@@ -62,7 +78,9 @@ impl EffectBehavior for TouchOfNature {
 pub struct MossboundHeal;
 
 impl EffectBehavior for MossboundHeal {
-    fn duration_ms(&self) -> i32 { 5_000 }
+    fn duration_ms(&self) -> i32 {
+        5_000
+    }
     fn default_values(&self) -> &'static [(&'static str, i32)] {
         &[("heal_percent_of_max_hp", 10)]
     }
@@ -72,7 +90,9 @@ impl EffectBehavior for MossboundHeal {
         if pct <= 0 {
             return Vec::new();
         }
-        let max_hp = ctx.actor(incoming.target).map_or(100, |target| target.max_hp());
+        let max_hp = ctx
+            .actor(incoming.target)
+            .map_or(100, |target| target.max_hp());
         let healing = max_hp * pct / 100;
         if healing <= 0 {
             return Vec::new();

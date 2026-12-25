@@ -56,7 +56,9 @@ fn fixture() -> Fixture {
             )
             .unwrap(),
         ),
-        monsters: Arc::new(MonsterCatalog::load(root.join("data"), root.join("backend_v2/data")).unwrap()),
+        monsters: Arc::new(
+            MonsterCatalog::load(root.join("data"), root.join("backend_v2/data")).unwrap(),
+        ),
         quests: Arc::new(
             QuestCatalog::load(
                 root.join("data/quests.json"),

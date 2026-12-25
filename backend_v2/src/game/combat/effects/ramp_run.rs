@@ -10,10 +10,18 @@ use crate::game::combat::state::effect::EffectInstance;
 pub struct RampRun;
 
 impl EffectBehavior for RampRun {
-    fn duration_ms(&self) -> i32 { 10_000 }
-    fn tick_interval_ms(&self) -> i32 { 500 }
-    fn stack_policy(&self) -> StackPolicy { StackPolicy::RefreshDuration }
-    fn max_stacks(&self) -> i32 { 12 }
+    fn duration_ms(&self) -> i32 {
+        10_000
+    }
+    fn tick_interval_ms(&self) -> i32 {
+        500
+    }
+    fn stack_policy(&self) -> StackPolicy {
+        StackPolicy::RefreshDuration
+    }
+    fn max_stacks(&self) -> i32 {
+        12
+    }
 
     fn on_tick(&self, _ctx: &EffectCtx<'_>, effect: &mut EffectInstance) -> Vec<Event> {
         effect.stacks = (effect.stacks + 1).min(12);
@@ -21,7 +29,12 @@ impl EffectBehavior for RampRun {
     }
 
     fn modify_stats(&self, _ctx: &EffectCtx<'_>, effect: &EffectInstance, out: &mut StatSheet) {
-        out.add(Stat::MoveSpeed, StatPhase::Flat, 5 * effect.stacks, ModifierSource::Effect(effect.id));
+        out.add(
+            Stat::MoveSpeed,
+            StatPhase::Flat,
+            5 * effect.stacks,
+            ModifierSource::Effect(effect.id),
+        );
     }
 }
 

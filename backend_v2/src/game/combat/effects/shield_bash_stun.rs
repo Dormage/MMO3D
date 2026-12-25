@@ -10,7 +10,9 @@ use crate::game::combat::state::effect::EffectInstance;
 pub struct ShieldBashStun;
 
 impl EffectBehavior for ShieldBashStun {
-    fn duration_ms(&self) -> i32 { 400 }
+    fn duration_ms(&self) -> i32 {
+        400
+    }
 }
 
 pub static BEHAVIOR: ShieldBashStun = ShieldBashStun;

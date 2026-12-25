@@ -11,7 +11,12 @@ pub struct StarlingWind;
 
 impl EffectBehavior for StarlingWind {
     fn modify_stats(&self, _ctx: &EffectCtx<'_>, effect: &EffectInstance, out: &mut StatSheet) {
-        out.add(Stat::MoveSpeed, StatPhase::Flat, 4 * effect.stacks, ModifierSource::Effect(effect.id));
+        out.add(
+            Stat::MoveSpeed,
+            StatPhase::Flat,
+            4 * effect.stacks,
+            ModifierSource::Effect(effect.id),
+        );
     }
 }
 

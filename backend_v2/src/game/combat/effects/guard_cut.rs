@@ -10,11 +10,22 @@ use crate::game::combat::state::effect::EffectInstance;
 pub struct GuardCut;
 
 impl EffectBehavior for GuardCut {
-    fn duration_ms(&self) -> i32 { 5000 }
-    fn stack_policy(&self) -> StackPolicy { StackPolicy::AddStack }
-    fn max_stacks(&self) -> i32 { 10 }
+    fn duration_ms(&self) -> i32 {
+        5000
+    }
+    fn stack_policy(&self) -> StackPolicy {
+        StackPolicy::AddStack
+    }
+    fn max_stacks(&self) -> i32 {
+        10
+    }
     fn modify_stats(&self, _ctx: &EffectCtx<'_>, effect: &EffectInstance, out: &mut StatSheet) {
-        out.add(Stat::Defense, StatPhase::Flat, -3 * effect.stacks, ModifierSource::Effect(effect.id));
+        out.add(
+            Stat::Defense,
+            StatPhase::Flat,
+            -3 * effect.stacks,
+            ModifierSource::Effect(effect.id),
+        );
     }
 }
 

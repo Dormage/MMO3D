@@ -10,7 +10,9 @@ use crate::game::combat::state::effect::EffectInstance;
 pub struct YieldBoost;
 
 impl EffectBehavior for YieldBoost {
-    fn duration_ms(&self) -> i32 { 15000 }
+    fn duration_ms(&self) -> i32 {
+        15000
+    }
 }
 
 pub static BEHAVIOR: YieldBoost = YieldBoost;

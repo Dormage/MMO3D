@@ -10,7 +10,9 @@ use crate::game::combat::state::effect::EffectInstance;
 pub struct ThornReflect;
 
 impl EffectBehavior for ThornReflect {
-    fn consume_trigger(&self) -> ConsumeTrigger { ConsumeTrigger::OnHitTaken }
+    fn consume_trigger(&self) -> ConsumeTrigger {
+        ConsumeTrigger::OnHitTaken
+    }
 }
 
 pub static BEHAVIOR: ThornReflect = ThornReflect;

@@ -4,12 +4,7 @@ use crate::events::{Event, QuestEvent};
 use crate::game::services::quest::Cause;
 use crate::sim::state::Sim;
 
-pub(super) fn handle(
-    _sim: &mut Sim,
-    id: i64,
-    key: String,
-    tier: i32,
-) -> Result<Vec<Event>> {
+pub(super) fn handle(_sim: &mut Sim, id: i64, key: String, tier: i32) -> Result<Vec<Event>> {
     Ok(vec![Event::Quest(QuestEvent::Progress {
         id,
         cause: Cause::Craft,

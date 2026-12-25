@@ -1,0 +1,462 @@
+{
+  "version": 1,
+  "scale": 0.4,
+  "portals": {
+    "ruins2_N": {
+      "region": "ruins2",
+      "side": "N",
+      "to": "sobioor",
+      "position": [
+        4,
+        0.889,
+        -84
+      ],
+      "approach": [
+        4,
+        1.503,
+        -81
+      ],
+      "link": "ruins2-sobioor",
+      "future": false
+    },
+    "ruins2_E": {
+      "region": "ruins2",
+      "side": "E",
+      "to": "graveyard",
+      "position": [
+        81,
+        1.057,
+        -20
+      ],
+      "approach": [
+        78,
+        2.03,
+        -20
+      ],
+      "link": "ruins2-graveyard",
+      "future": false
+    },
+    "ruins2_S": {
+      "region": "ruins2",
+      "side": "S",
+      "to": "wetlands",
+      "position": [
+        5.2,
+        0.712,
+        34
+      ],
+      "approach": [
+        5.2,
+        0.748,
+        31
+      ],
+      "link": "ruins2-wetlands",
+      "future": false
+    },
+    "ruins2_W": {
+      "region": "ruins2",
+      "side": "W",
+      "to": "pines",
+      "position": [
+        -73,
+        0.882,
+        -29
+      ],
+      "approach": [
+        -70,
+        0.9,
+        -28.5
+      ],
+      "link": "ruins2-pines",
+      "future": false
+    },
+    "sobioor_W": {
+      "region": "sobioor",
+      "side": "W",
+      "to": "island",
+      "position": [
+        -110,
+        0.741,
+        0
+      ],
+      "approach": [
+        -107,
+        0.144,
+        0
+      ],
+      "link": "island-sobioor",
+      "future": false
+    },
+    "sobioor_E": {
+      "region": "sobioor",
+      "side": "E",
+      "to": "desert",
+      "position": [
+        107.2,
+        -0.713,
+        -24
+      ],
+      "approach": [
+        106.2,
+        -0.869,
+        -21.2
+      ],
+      "link": "desert-sobioor",
+      "future": false
+    },
+    "sobioor_S": {
+      "region": "sobioor",
+      "side": "S",
+      "to": "ruins2",
+      "position": [
+        27,
+        1.958,
+        80
+      ],
+      "approach": [
+        26.2,
+        1.667,
+        77.1
+      ],
+      "link": "ruins2-sobioor",
+      "future": false
+    },
+    "pines_N": {
+      "region": "pines",
+      "side": "N",
+      "to": "island",
+      "position": [
+        -82,
+        3.61,
+        -101
+      ],
+      "approach": [
+        -79.2,
+        3.294,
+        -99.9
+      ],
+      "link": "island-pines",
+      "future": false
+    },
+    "pines_E": {
+      "region": "pines",
+      "side": "E",
+      "to": "ruins2",
+      "position": [
+        98,
+        4.084,
+        -30
+      ],
+      "approach": [
+        96.9,
+        3.923,
+        -27.3
+      ],
+      "link": "ruins2-pines",
+      "future": false
+    },
+    "pines_S": {
+      "region": "pines",
+      "side": "S",
+      "to": "town",
+      "position": [
+        4.5,
+        0.0,
+        88
+      ],
+      "approach": [
+        4.5,
+        0.0,
+        85
+      ],
+      "link": "town-pines",
+      "future": false
+    },
+    "graveyard_W": {
+      "region": "graveyard",
+      "side": "W",
+      "to": "ruins2",
+      "position": [
+        -27,
+        0.995,
+        -22
+      ],
+      "approach": [
+        -27,
+        0.117,
+        -19
+      ],
+      "link": "ruins2-graveyard",
+      "future": false
+    },
+    "graveyard_N": {
+      "region": "graveyard",
+      "side": "N",
+      "to": "desert",
+      "position": [
+        0,
+        3.783,
+        -110
+      ],
+      "approach": [
+        0,
+        2.908,
+        -107
+      ],
+      "link": "desert-graveyard",
+      "future": false
+    },
+    "graveyard_S": {
+      "region": "graveyard",
+      "side": "S",
+      "to": "cave2",
+      "position": [
+        29,
+        0.05,
+        63
+      ],
+      "approach": [
+        28.5,
+        0.05,
+        60
+      ],
+      "link": "cave2-graveyard",
+      "future": true
+    },
+    "town_N": {
+      "region": "town",
+      "side": "N",
+      "to": "pines",
+      "position": [
+        15,
+        0.0,
+        -84
+      ],
+      "approach": [
+        15,
+        -0.292,
+        -81
+      ],
+      "link": "town-pines",
+      "future": false
+    },
+    "town_E": {
+      "region": "town",
+      "side": "E",
+      "to": "wetlands",
+      "position": [
+        112,
+        0.429,
+        -16
+      ],
+      "approach": [
+        109,
+        0.323,
+        -16
+      ],
+      "link": "town-wetlands",
+      "future": false
+    },
+    "desert_S": {
+      "region": "desert",
+      "side": "S",
+      "to": "graveyard",
+      "position": [
+        0,
+        -3.76,
+        67
+      ],
+      "approach": [
+        0,
+        -3.77,
+        64
+      ],
+      "link": "desert-graveyard",
+      "future": false
+    },
+    "desert_W": {
+      "region": "desert",
+      "side": "W",
+      "to": "sobioor",
+      "position": [
+        -72,
+        -5.974,
+        0
+      ],
+      "approach": [
+        -69.5,
+        -5.981,
+        0
+      ],
+      "link": "desert-sobioor",
+      "future": false
+    },
+    "wetlands_N": {
+      "region": "wetlands",
+      "side": "N",
+      "to": "ruins2",
+      "position": [
+        -20.73,
+        0.193,
+        -32.61
+      ],
+      "approach": [
+        -19.85,
+        -0.194,
+        -29.6
+      ],
+      "link": "ruins2-wetlands",
+      "future": false
+    },
+    "wetlands_W": {
+      "region": "wetlands",
+      "side": "W",
+      "to": "town",
+      "position": [
+        -29.09,
+        0.78,
+        12.5
+      ],
+      "approach": [
+        -26.7,
+        0.518,
+        10.65
+      ],
+      "link": "town-wetlands",
+      "future": false
+    },
+    "wetlands_E": {
+      "region": "wetlands",
+      "side": "E",
+      "to": "cave2",
+      "position": [
+        40.4,
+        0.889,
+        12.38
+      ],
+      "approach": [
+        37.5,
+        0.713,
+        12.5
+      ],
+      "link": "cave2-wetlands",
+      "future": true
+    },
+    "island_E": {
+      "region": "island",
+      "side": "E",
+      "to": "sobioor",
+      "position": [
+        74.0936,
+        7.041,
+        -11.8243
+      ],
+      "approach": [
+        71.2,
+        6.265,
+        -11.82
+      ],
+      "link": "island-sobioor",
+      "future": false
+    },
+    "island_S": {
+      "region": "island",
+      "side": "S",
+      "to": "pines",
+      "position": [
+        50.6543,
+        2.002,
+        32.3447
+      ],
+      "approach": [
+        46.4,
+        0.86,
+        27.9
+      ],
+      "link": "island-pines",
+      "future": false
+    },
+    "cave2_N": {
+      "region": "cave2",
+      "side": "N",
+      "to": "graveyard",
+      "position": null,
+      "approach": null,
+      "link": "cave2-graveyard",
+      "future": true
+    },
+    "cave2_W": {
+      "region": "cave2",
+      "side": "W",
+      "to": "wetlands",
+      "position": null,
+      "approach": null,
+      "link": "cave2-wetlands",
+      "future": true
+    }
+  },
+  "links": [
+    {
+      "id": "ruins2-sobioor",
+      "a": "ruins2_N",
+      "b": "sobioor_S"
+    },
+    {
+      "id": "ruins2-graveyard",
+      "a": "ruins2_E",
+      "b": "graveyard_W"
+    },
+    {
+      "id": "ruins2-wetlands",
+      "a": "ruins2_S",
+      "b": "wetlands_N"
+    },
+    {
+      "id": "ruins2-pines",
+      "a": "ruins2_W",
+      "b": "pines_E"
+    },
+    {
+      "id": "town-pines",
+      "a": "town_N",
+      "b": "pines_S"
+    },
+    {
+      "id": "town-wetlands",
+      "a": "town_E",
+      "b": "wetlands_W"
+    },
+    {
+      "id": "desert-graveyard",
+      "a": "desert_S",
+      "b": "graveyard_N"
+    },
+    {
+      "id": "desert-sobioor",
+      "a": "desert_W",
+      "b": "sobioor_E"
+    },
+    {
+      "id": "island-sobioor",
+      "a": "island_E",
+      "b": "sobioor_W"
+    },
+    {
+      "id": "island-pines",
+      "a": "island_S",
+      "b": "pines_N"
+    }
+  ],
+  "future_links": [
+    {
+      "id": "cave2-graveyard",
+      "a": "cave2_N",
+      "b": "graveyard_S"
+    },
+    {
+      "id": "cave2-wetlands",
+      "a": "cave2_W",
+      "b": "wetlands_E"
+    }
+  ]
+}

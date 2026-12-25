@@ -10,9 +10,16 @@ use crate::game::combat::state::effect::EffectInstance;
 pub struct TowerWall;
 
 impl EffectBehavior for TowerWall {
-    fn duration_ms(&self) -> i32 { 5000 }
+    fn duration_ms(&self) -> i32 {
+        5000
+    }
     fn modify_stats(&self, _ctx: &EffectCtx<'_>, effect: &EffectInstance, out: &mut StatSheet) {
-        out.add(Stat::Defense, StatPhase::Flat, 30 * effect.stacks, ModifierSource::Effect(effect.id));
+        out.add(
+            Stat::Defense,
+            StatPhase::Flat,
+            30 * effect.stacks,
+            ModifierSource::Effect(effect.id),
+        );
     }
 }
 

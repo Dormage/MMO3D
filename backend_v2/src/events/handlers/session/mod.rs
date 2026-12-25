@@ -181,9 +181,9 @@ mod tests {
     use crate::game::models::session::Session;
     use crate::game::services::world::World;
     use crate::ids::ConnId;
+    use crate::protocol::MessageType;
     use crate::protocol::net::ConnectionRegistry;
     use crate::protocol::net::registry::Outbound;
-    use crate::protocol::MessageType;
     use crate::sim::state::{ConnectionInfo, ConnectionState, Sim, SimServices};
     use crate::sim::status::LiveStatus;
     use crate::storage::Store;
@@ -206,7 +206,8 @@ mod tests {
             ])
             .unwrap(),
         );
-        let world = World::load_regions(&root.join("backend_v2/maps"), &["town", "wetlands"]).unwrap();
+        let world =
+            World::load_regions(&root.join("backend_v2/maps"), &["town", "wetlands"]).unwrap();
         let store = Arc::new(Store::open(config.db_path.clone()).unwrap());
         {
             let connection = store.connect().unwrap();

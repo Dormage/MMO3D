@@ -11,7 +11,12 @@ pub struct CrystalShatter;
 
 impl EffectBehavior for CrystalShatter {
     fn modify_stats(&self, _ctx: &EffectCtx<'_>, effect: &EffectInstance, out: &mut StatSheet) {
-        out.add(Stat::Defense, StatPhase::Flat, -8 * effect.stacks, ModifierSource::Effect(effect.id));
+        out.add(
+            Stat::Defense,
+            StatPhase::Flat,
+            -8 * effect.stacks,
+            ModifierSource::Effect(effect.id),
+        );
     }
 }
 

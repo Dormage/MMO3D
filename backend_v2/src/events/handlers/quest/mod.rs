@@ -23,9 +23,7 @@ pub fn handle(sim: &mut Sim, event: QuestEvent) -> Result<Vec<Event>> {
         } => progress::handle(sim, id, cause, &target, tier, quantity),
         QuestEvent::TalkRequested { id, npc } => talk::handle(sim, id, npc),
         QuestEvent::AcceptRequested { id, quest, npc } => accept::handle(sim, id, &quest, npc),
-        QuestEvent::CompleteRequested { id, quest, npc } => {
-            complete::handle(sim, id, &quest, npc)
-        }
+        QuestEvent::CompleteRequested { id, quest, npc } => complete::handle(sim, id, &quest, npc),
         QuestEvent::Reject { id, reason } => reject::handle(sim, id, &reason),
         QuestEvent::TouchInventory { id } => touch_inventory::handle(sim, id),
     }

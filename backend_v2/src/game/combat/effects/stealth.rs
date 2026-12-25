@@ -7,8 +7,12 @@ use crate::game::combat::effects::EffectBehavior;
 pub struct Stealth;
 
 impl EffectBehavior for Stealth {
-    fn duration_ms(&self) -> i32 { 5_000 }
-    fn consume_trigger(&self) -> ConsumeTrigger { ConsumeTrigger::OnAttackOrSkill }
+    fn duration_ms(&self) -> i32 {
+        5_000
+    }
+    fn consume_trigger(&self) -> ConsumeTrigger {
+        ConsumeTrigger::OnAttackOrSkill
+    }
 }
 
 pub static BEHAVIOR: Stealth = Stealth;

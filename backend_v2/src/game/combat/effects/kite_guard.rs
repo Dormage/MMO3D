@@ -10,11 +10,22 @@ use crate::game::combat::state::effect::EffectInstance;
 pub struct KiteGuard;
 
 impl EffectBehavior for KiteGuard {
-    fn duration_ms(&self) -> i32 { 5000 }
-    fn stack_policy(&self) -> StackPolicy { StackPolicy::AddStack }
-    fn max_stacks(&self) -> i32 { 6 }
+    fn duration_ms(&self) -> i32 {
+        5000
+    }
+    fn stack_policy(&self) -> StackPolicy {
+        StackPolicy::AddStack
+    }
+    fn max_stacks(&self) -> i32 {
+        6
+    }
     fn modify_stats(&self, _ctx: &EffectCtx<'_>, effect: &EffectInstance, out: &mut StatSheet) {
-        out.add(Stat::Defense, StatPhase::Flat, 6 * effect.stacks, ModifierSource::Effect(effect.id));
+        out.add(
+            Stat::Defense,
+            StatPhase::Flat,
+            6 * effect.stacks,
+            ModifierSource::Effect(effect.id),
+        );
     }
 }
 

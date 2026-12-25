@@ -10,11 +10,22 @@ use crate::game::combat::state::effect::EffectInstance;
 pub struct FocusAttackPower;
 
 impl EffectBehavior for FocusAttackPower {
-    fn duration_ms(&self) -> i32 { 5000 }
-    fn stack_policy(&self) -> StackPolicy { StackPolicy::AddStack }
-    fn max_stacks(&self) -> i32 { 8 }
+    fn duration_ms(&self) -> i32 {
+        5000
+    }
+    fn stack_policy(&self) -> StackPolicy {
+        StackPolicy::AddStack
+    }
+    fn max_stacks(&self) -> i32 {
+        8
+    }
     fn modify_stats(&self, _ctx: &EffectCtx<'_>, effect: &EffectInstance, out: &mut StatSheet) {
-        out.add(Stat::AttackPower, StatPhase::Percent, 5 * effect.stacks, ModifierSource::Effect(effect.id));
+        out.add(
+            Stat::AttackPower,
+            StatPhase::Percent,
+            5 * effect.stacks,
+            ModifierSource::Effect(effect.id),
+        );
     }
 }
 

@@ -10,7 +10,9 @@ use crate::game::combat::state::effect::EffectInstance;
 pub struct AspisStun;
 
 impl EffectBehavior for AspisStun {
-    fn duration_ms(&self) -> i32 { 1000 }
+    fn duration_ms(&self) -> i32 {
+        1000
+    }
 }
 
 pub static BEHAVIOR: AspisStun = AspisStun;

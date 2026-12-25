@@ -10,8 +10,12 @@ use crate::game::combat::state::effect::EffectInstance;
 pub struct MeasuredSwing;
 
 impl EffectBehavior for MeasuredSwing {
-    fn stack_policy(&self) -> StackPolicy { StackPolicy::AddStack }
-    fn max_stacks(&self) -> i32 { 3 }
+    fn stack_policy(&self) -> StackPolicy {
+        StackPolicy::AddStack
+    }
+    fn max_stacks(&self) -> i32 {
+        3
+    }
 }
 
 pub static BEHAVIOR: MeasuredSwing = MeasuredSwing;

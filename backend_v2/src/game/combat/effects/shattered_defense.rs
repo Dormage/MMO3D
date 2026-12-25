@@ -10,9 +10,16 @@ use crate::game::combat::state::effect::EffectInstance;
 pub struct ShatteredDefense;
 
 impl EffectBehavior for ShatteredDefense {
-    fn duration_ms(&self) -> i32 { 8000 }
+    fn duration_ms(&self) -> i32 {
+        8000
+    }
     fn modify_stats(&self, _ctx: &EffectCtx<'_>, effect: &EffectInstance, out: &mut StatSheet) {
-        out.add(Stat::Defense, StatPhase::Flat, -15 * effect.stacks, ModifierSource::Effect(effect.id));
+        out.add(
+            Stat::Defense,
+            StatPhase::Flat,
+            -15 * effect.stacks,
+            ModifierSource::Effect(effect.id),
+        );
     }
 }
 

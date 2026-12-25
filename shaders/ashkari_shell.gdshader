@@ -2,6 +2,7 @@ shader_type spatial;
 render_mode cull_disabled, diffuse_lambert, specular_disabled;
 uniform sampler2D tiles : source_color, filter_linear_mipmap,repeat_disable;
 uniform sampler2D sand : filter_linear_mipmap,repeat_enable;
+uniform float west_gate = 0.0;
 varying vec3 w;
 varying flat vec2 tag;
 
@@ -15,6 +16,15 @@ void vertex() {
 }
 
 void fragment() {
+	if (west_gate > 0.5) {
+		// Runtime west gate: the rampart shell is one big mesh, so cut the
+		// arch in world space and let the stone frame hide the cut edges.
+		if (abs(w.x + 52.0) < 2.4 && w.y > -4.0 && abs(w.z) < 2.6) {
+			if (w.y <= 0.2 || (w.y - 0.2) * (w.y - 0.2) + w.z * w.z < 2.6 * 2.6) {
+				discard;
+			}
+		}
+	}
 	vec3 up=VIEW_MATRIX[1].xyz;
 	if(!FRONT_FACING) NORMAL=-NORMAL;
 	vec3 normal=abs(mat3(INV_VIEW_MATRIX)*NORMAL);

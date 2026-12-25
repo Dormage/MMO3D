@@ -6,8 +6,12 @@ use crate::game::combat::effects::EffectBehavior;
 pub struct CounterStrike;
 
 impl EffectBehavior for CounterStrike {
-    fn duration_ms(&self) -> i32 { 5_000 }
-    fn consume_trigger(&self) -> ConsumeTrigger { ConsumeTrigger::OnAttackOrSkill }
+    fn duration_ms(&self) -> i32 {
+        5_000
+    }
+    fn consume_trigger(&self) -> ConsumeTrigger {
+        ConsumeTrigger::OnAttackOrSkill
+    }
     fn default_values(&self) -> &'static [(&'static str, i32)] {
         &[("damage_bonus_percent", 200)]
     }

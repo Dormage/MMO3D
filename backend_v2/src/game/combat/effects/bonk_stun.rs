@@ -9,7 +9,6 @@ use crate::game::combat::state::effect::EffectInstance;
 
 pub struct BonkStun;
 
-impl EffectBehavior for BonkStun {
-}
+impl EffectBehavior for BonkStun {}
 
 pub static BEHAVIOR: BonkStun = BonkStun;

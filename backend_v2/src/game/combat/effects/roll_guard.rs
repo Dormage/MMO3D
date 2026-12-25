@@ -7,15 +7,17 @@ use crate::game::combat::core::stats::{ModifierSource, Stat, StatPhase, StatShee
 use crate::game::combat::effects::EffectBehavior;
 use crate::game::combat::state::effect::EffectInstance;
 
-const DEFAULTS: &[(&str, i32)] = &[
-    ("damage_bonus_percent", -30),
-];
+const DEFAULTS: &[(&str, i32)] = &[("damage_bonus_percent", -30)];
 
 pub struct RollGuard;
 
 impl EffectBehavior for RollGuard {
-    fn consume_trigger(&self) -> ConsumeTrigger { ConsumeTrigger::OnHitTaken }
-    fn default_values(&self) -> &'static [(&'static str, i32)] { DEFAULTS }
+    fn consume_trigger(&self) -> ConsumeTrigger {
+        ConsumeTrigger::OnHitTaken
+    }
+    fn default_values(&self) -> &'static [(&'static str, i32)] {
+        DEFAULTS
+    }
 }
 
 pub static BEHAVIOR: RollGuard = RollGuard;

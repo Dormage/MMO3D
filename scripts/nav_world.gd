@@ -1062,6 +1062,10 @@ func _build_from_markers(markers: Array, map: Node3D, t0: int) -> void:
 		_marker_lane(faces,Vector3(0,0.09,41),Vector3(0,0.24,54.6),3.1)
 		_marker_lane(faces,Vector3(0,0.24,54.6),Vector3(0,-3.77,60.6),3.1)
 		_marker_lane(faces,Vector3(0,-3.77,60.6),Vector3(0,-3.77,63),3.1)
+		# West gate road: the existing west street reaches x=-50; the arch
+		# then opens through the wall and the ramp reaches the portal pad.
+		_marker_lane(faces,Vector3(-50,-3.8,0),Vector3(-52,-3.8,0),3.0)
+		_marker_lane(faces,Vector3(-52,-3.8,0),Vector3(-72,-5.97,0),3.0)
 	phase = _load_phase("nav.marker_faces", phase)
 	navmesh = NavigationMesh.new()
 	navmesh.cell_size = CELL

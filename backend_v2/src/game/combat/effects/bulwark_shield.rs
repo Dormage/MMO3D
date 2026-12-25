@@ -9,10 +9,18 @@ use crate::game::combat::state::effect::EffectInstance;
 pub struct BulwarkShield;
 
 impl EffectBehavior for BulwarkShield {
-    fn duration_ms(&self) -> i32 { 7_000 }
-    fn stack_policy(&self) -> StackPolicy { StackPolicy::AddStack }
-    fn max_stacks(&self) -> i32 { 1_000 }
-    fn is_shield(&self) -> bool { true }
+    fn duration_ms(&self) -> i32 {
+        7_000
+    }
+    fn stack_policy(&self) -> StackPolicy {
+        StackPolicy::AddStack
+    }
+    fn max_stacks(&self) -> i32 {
+        1_000
+    }
+    fn is_shield(&self) -> bool {
+        true
+    }
 
     fn on_expire(&self, ctx: &EffectCtx<'_>, effect: &EffectInstance) -> Vec<Event> {
         let initial = effect.value("bulwark_initial_stacks");

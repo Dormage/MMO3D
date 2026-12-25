@@ -10,7 +10,9 @@ use crate::game::combat::state::effect::EffectInstance;
 pub struct Knotbound;
 
 impl EffectBehavior for Knotbound {
-    fn duration_ms(&self) -> i32 { 5000 }
+    fn duration_ms(&self) -> i32 {
+        5000
+    }
 }
 
 pub static BEHAVIOR: Knotbound = Knotbound;

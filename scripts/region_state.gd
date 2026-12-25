@@ -27,6 +27,7 @@ var session_server := ""
 var splash: CanvasLayer
 var portal_position := Vector3.INF
 var portal_approach := Vector3.INF
+var pending_arrival := Vector3.INF
 
 
 func _ready() -> void:

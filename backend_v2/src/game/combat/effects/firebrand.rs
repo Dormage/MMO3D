@@ -9,7 +9,6 @@ use crate::game::combat::state::effect::EffectInstance;
 
 pub struct Firebrand;
 
-impl EffectBehavior for Firebrand {
-}
+impl EffectBehavior for Firebrand {}
 
 pub static BEHAVIOR: Firebrand = Firebrand;

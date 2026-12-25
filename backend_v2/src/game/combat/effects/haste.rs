@@ -10,10 +10,22 @@ use crate::game::combat::state::effect::EffectInstance;
 pub struct Haste;
 
 impl EffectBehavior for Haste {
-    fn duration_ms(&self) -> i32 { 5000 }
+    fn duration_ms(&self) -> i32 {
+        5000
+    }
     fn modify_stats(&self, _ctx: &EffectCtx<'_>, effect: &EffectInstance, out: &mut StatSheet) {
-        out.add(Stat::MoveSpeed, StatPhase::Flat, 20 * effect.stacks, ModifierSource::Effect(effect.id));
-        out.add(Stat::CombatSpeed, StatPhase::Flat, 10 * effect.stacks, ModifierSource::Effect(effect.id));
+        out.add(
+            Stat::MoveSpeed,
+            StatPhase::Flat,
+            20 * effect.stacks,
+            ModifierSource::Effect(effect.id),
+        );
+        out.add(
+            Stat::CombatSpeed,
+            StatPhase::Flat,
+            10 * effect.stacks,
+            ModifierSource::Effect(effect.id),
+        );
     }
 }
 

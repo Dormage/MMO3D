@@ -9,7 +9,6 @@ use crate::game::combat::state::effect::EffectInstance;
 
 pub struct RollImmunity;
 
-impl EffectBehavior for RollImmunity {
-}
+impl EffectBehavior for RollImmunity {}
 
 pub static BEHAVIOR: RollImmunity = RollImmunity;
