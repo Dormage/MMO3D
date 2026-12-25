@@ -99,7 +99,7 @@ func _bar(at: Vector2, width: float, ratio: float, color: Color, height := 10.0,
 
 
 func _health_bar(at: Vector2, width: float, ratio: float, color: Color, target := false) -> void:
-	var height := 15.0 if target else 5.0
+	var height := 12.75 if target else 7.5
 	var inset := 2.0 if target else 1.0
 	_bar(at, width, ratio, color, height, inset)
 	if target:
