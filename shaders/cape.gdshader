@@ -36,4 +36,7 @@ void fragment() {
 	float stitch = (1.0-smoothstep(0.035,0.10,rune)) * smoothstep(2.0,6.0,rank);
 	float flare = (0.46 + motion.y) * rank / 6.0;
 	EMISSION = dye.rgb * glow + edge.rgb * flare * (braid*2.4 + sweep*cloth.y*cloth.y + stitch*(1.4+wave));
+#ifdef STEALTH
+	ALPHA = 0.36;
+#endif
 }

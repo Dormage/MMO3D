@@ -5,7 +5,7 @@ use crate::game::models::nav::Point;
 use crate::ids::ConnId;
 use crate::sim::state::Sim;
 
-use super::{cancel_requested, common, duel_end, target_requested};
+use super::{cancel_requested, common, duel_end};
 
 pub(super) fn handle(
     sim: &mut Sim,
@@ -48,7 +48,7 @@ pub(super) fn handle(
         actor_ref.invited = false;
     }
     let mut events = Vec::new();
-    for player in [id, target_id] {
+    for (player, opponent) in [(id, target_id), (target_id, id)] {
         events.extend(cancel_requested::cancel(sim, player));
         let point = sim
             .world
@@ -57,15 +57,12 @@ pub(super) fn handle(
             .or_else(|| sim.combat.actor(player).and_then(|actor| actor.point))
             .unwrap_or(Point::new(0, 0, 0));
         if let Some(actor_ref) = sim.combat.actor_mut(player) {
+            // Select the opponent for the HUD without issuing an attack.
+            actor_ref.target = Some(opponent);
             actor_ref.duel_start = Some(point);
             actor_ref.duel_ready = sim.tick + 300;
             actor_ref.message.clear();
         }
-    }
-    for (player, opponent) in [(id, target_id), (target_id, id)] {
-        events.extend(target_requested::handle(
-            sim, None, 0, player, opponent, None,
-        )?);
     }
     Ok(events)
 }

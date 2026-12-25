@@ -1,0 +1,1 @@
+{"region": "graveyard", "no_server_contact_large_clusters": [{"cells": 20, "bbox": [-78.5, -76.5, -32.5, -28.5], "height_range": [0.30512797832488997, 0.405128002166748]}], "links": [{"a": [-76.5, -32.25, 0.405], "b": [-76.25, -33.5, 0.405], "bidirectional": true}]}

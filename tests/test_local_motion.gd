@@ -30,8 +30,69 @@ func _check_handoff(fps: int, redirect: bool) -> void:
 		assert(pos.x >= before.x and pos.x <= goal.x)
 	assert(pos == goal)
 
+func _check_speed_change() -> void:
+	var motion := Motion.new()
+	var pos := Vector3.ZERO
+	var sample := pos
+	motion.render(pos, sample, 1, false, false, STEP, false)
+	for speed in [2.0, 4.0, 8.0, 3.0]:
+		for i in 45:
+			sample.x += speed * STEP
+			motion.confirmed = sample
+			pos = motion.render(pos, sample, 1, true, false, STEP, false)
+		motion.begin(2, PackedVector3Array([pos, pos + Vector3.BACK * 5]))
+		var preview := motion.render(pos, sample, 1, false, false, STEP, false)
+		assert(absf(preview.z - pos.z - speed * STEP) < .001)
+		motion.cancel(2)
+
+
+func _check_animation() -> void:
+	var hero = load("res://player.tscn").instantiate()
+	hero.preview_only = true
+	root.add_child(hero)
+	var turns := []
+	for speed in [2.0, 4.0, 8.0]:
+		hero._pivot.rotation.y = 0.0
+		hero._turn_speed = 0.0
+		hero.apply_server_position(hero.global_position + Vector3.RIGHT * speed * STEP, STEP, true)
+		var clip: AnimationPlayer = hero._ap
+		assert(clip.current_animation == "Walk")
+		var travelled: float = clip.speed_scale * 2 * hero.WALK_STRIDE_M / clip.current_animation_length
+		assert(absf(travelled - speed) < .001)
+		turns.append(absf(hero._pivot.rotation.y))
+	assert(turns[2] > turns[1] and turns[1] > turns[0])
+	hero.apply_server_position(hero.global_position, STEP, true)
+	assert(hero._ap.current_animation == "Walk" and hero._ap.speed_scale == 0)
+	hero.free()
+
+
 func _initialize() -> void:
+	call_deferred("_run")
+
+
+func _check_camera(fps: int) -> void:
+	var follow := preload("res://scripts/camera_follow.gd").new()
+	var point := Vector3.ZERO
+	var eye := point
+	follow.reset(point)
+	var dt := 1.0 / fps
+	for direction in [1.0,-1.0,1.0]:
+		for frame in fps:
+			if fps <= 60 or frame % 2 == 0:
+				point.x += direction * 4.0 * maxf(dt,STEP)
+			var next := follow.advance(point,dt,STEP)
+			assert((next.x-eye.x)*direction > 0.25*4.0*dt)
+			eye = next
+	for frame in fps:
+		eye = follow.advance(point,dt,STEP)
+	assert(eye.is_equal_approx(point))
+	assert(follow.advance(Vector3.BACK*10,dt,STEP) == Vector3.BACK*10)
+
+func _run() -> void:
+	_check_speed_change()
+	_check_animation()
 	for fps in [30,60,120]:
+		_check_camera(fps)
 		_check_handoff(fps,false)
 		_check_handoff(fps,true)
 	var motion := Motion.new()

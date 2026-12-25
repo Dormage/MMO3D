@@ -1,0 +1,6 @@
+rasterized 221544 cells in 0.63s
+region pines server nodes 219447 covered by navmesh 219447 server-only 0
+navmesh cells 221544 navmesh-only 2100
+navmesh-only xz comps 281 top sizes [176, 175, 120, 120, 120, 120, 120, 120, 120, 120, 120, 39, 21, 13, 13, 13, 13, 13, 12, 12]
+largest bbox 24.0 33.0 24.5 31.0
+largest h range 2.1152911186218297 2.21529150009155

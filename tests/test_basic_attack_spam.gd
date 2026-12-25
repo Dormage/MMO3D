@@ -47,7 +47,34 @@ func run() -> void:
 			if ev[0]=="cast" and ev[1]==client.self_id:
 				casts.append(frame.tick))
 	var blocked := 0
-	await create_timer(3.2).timeout
+	await create_timer(3.6).timeout
+	if not casts.is_empty():
+		return fail("Duel acceptance started an attack")
+	battle.skills.use(0)
+	for i in 180:
+		await physics_frame
+		if not casts.is_empty():
+			break
+	if casts.size() != 1:
+		return fail("No first swing")
+	var start: Vector3 = game.player.global_position
+	var goal := start + Vector3.RIGHT
+	var replies := []
+	client.route_received.connect(func(_seq,path): replies.append(path))
+	var request := Time.get_ticks_usec()
+	if not game.player.move_to(goal,true):
+		return fail("Dodge input refused")
+	var latency := -1
+	for i in 150:
+		await physics_frame
+		if latency < 0 and game.player.global_position.distance_to(start) > .01:
+			latency = Time.get_ticks_usec() - request
+	var remote: Vector3 = observer.peers[client.self_id].global_position
+	print("DODGE first visible movement (us) ",latency," local ",game.player.global_position," remote ",remote," casts ",casts)
+	if replies.is_empty() or replies[0].is_empty() or latency < 0 or remote.distance_to(goal) > .1 or game.player.global_position.distance_to(goal) > .1:
+		return fail("Committed attack blocked movement or position diverged")
+	if casts.size() != 1 or swings.size() != 1:
+		return fail("One click triggered more than one attack")
 	for i in 900:
 		await physics_frame
 		if casts.size() >= 3: break

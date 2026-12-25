@@ -1,0 +1,6 @@
+rasterized 176774 cells in 0.42s
+region graveyard server nodes 175014 covered by navmesh 175012 server-only 2
+navmesh cells 176774 navmesh-only 1762
+navmesh-only xz comps 170 top sizes [268, 157, 111, 107, 99, 83, 41, 32, 31, 29, 28, 27, 25, 21, 21, 20, 18, 18, 17, 16]
+largest bbox -4.0 4.0 -116.0 -107.0
+largest h range 3.0051279067993195 3.0281160895773405

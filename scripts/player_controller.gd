@@ -10,13 +10,7 @@ extends CharacterBody3D
 const WALK_STRIDE_M := 0.9552  # long-leg stride; right is the longer step
 const WALK_CYCLE := 1.0       # authored Walk clip length
 const WALK_BASE_SPEED := 2.0 * WALK_STRIDE_M / WALK_CYCLE  # 1.9104 m/s
-## Long-leg rig: 0.821 m thigh+shin, 0.9552 m right stride, 1.0 s cycle.
-## WALK_SPEED_MULT scales body speed and WALK_RATE_MULT scales playback by the
-## same 2.0, so the authored plant is preserved at 3.8208 m/s.  Keep these two
-## equal unless deliberately testing a cadence mismatch.
-const WALK_SPEED_MULT := 2.0
-const SPEED := WALK_BASE_SPEED * WALK_SPEED_MULT  # 3.8208 m/s
-const WALK_RATE_MULT := 2.0                     # matched to WALK_SPEED_MULT
+const SPEED := WALK_BASE_SPEED * 2.0  # Offline default, also the calibrated turn rate.
 const SPRINT := SPEED
 const JUMP := 4.5
 const GRAVITY := 20.0
@@ -771,12 +765,19 @@ func apply_server_position(pos: Vector3, delta: float, route_active := false) ->
 	var motion := pos - global_position
 	global_position = pos
 	velocity = motion / delta
-	var walking := Vector2(motion.x, motion.z).length() > 0.0001
-	_turn_walking(motion if walking else Vector3.ZERO, delta)
+	var distance := Vector2(motion.x, motion.z).length()
+	var walking := distance > 0.0001 and distance < 1.5
+	# Movement can now overlap the execution/follow-through of a committed
+	# attack. Release the visual pose only. Combat still resolves on its clock.
+	if walking and (route_active or (network != null and network.pending_move >= 0)):
+		if _attacking or _settle_timer > 0.0:
+			stop_skill()
+	var pace := minf(distance / delta, SPEED * 4.0) if walking else 0.0
+	_turn_walking(motion if walking else Vector3.ZERO, delta * pace / SPEED if walking else delta)
 	if walking:
 		_fit_model_sole_only()
 	# Preserve stride through repeated samples without predicting position or facing.
-	_update_animation(Vector2.UP if walking or (route_active and _current_clip == "Walk") else Vector2.ZERO, false)
+	_update_animation(Vector2.UP if walking or (route_active and _current_clip == "Walk") else Vector2.ZERO, pace)
 
 
 var _move_heading := Vector3.ZERO
@@ -972,12 +973,13 @@ func _physics_process(delta: float) -> void:
 			_stuck_total = 0.0
 	if has_input:
 		_move_heading = dir.normalized()
-	_turn_walking(dir if has_input else Vector3.ZERO, delta)
+	var pace := Vector2(global_position.x - before.x, global_position.z - before.z).length() / delta
+	_turn_walking(dir if has_input else Vector3.ZERO, delta * speed / SPEED if has_input else delta)
 	# The RPG camera in game_controller.gd follows the player; do not move the
 	# old orbit camera every frame.
 	if _camera != null and _camera.current:
 		_update_camera()
-	_update_animation(input, sprint)
+	_update_animation(input, pace)
 	_update_attack_trail()
 	if has_input:
 		# Keep the planted sole on the surface while walking.  Idle is frozen:
@@ -1069,7 +1071,7 @@ func movement_debug() -> Dictionary:
 		"floor_max_angle": floor_max_angle, "floor_snap": floor_snap_length}
 
 
-func _update_animation(input: Vector2, sprint: bool) -> void:
+func _update_animation(input: Vector2, pace: float) -> void:
 	if _ap == null or _attacking or _settle_timer > 0.0:
 		return
 	# Do not derive the locomotion state from instantaneous velocity.  State
@@ -1082,6 +1084,10 @@ func _update_animation(input: Vector2, sprint: bool) -> void:
 		_walk_latch = maxf(0.0, _walk_latch - get_physics_process_delta_time())
 	if _walk_latch > 0.0:
 		_play("Walk")
+		# Two planted steps per cycle. A repeated snapshot holds the current
+		# pose; it must not advance feet on the spot or restart the clip.
+		if _current_clip == "Walk" and not inspection_freeze:
+			_ap.speed_scale = pace * _ap.current_animation_length / (2.0 * WALK_STRIDE_M)
 	else:
 		_play("Idle")
 
@@ -1095,10 +1101,7 @@ func _play(clip: String) -> void:
 	var anim := _ap.get_animation(clip)
 	var rate := 1.0
 	if anim != null and anim.length > 0.001:
-		if clip == "Walk":
-			# Play at 1.0x: the leg rotations now carry the authored stride.
-			rate = WALK_RATE_MULT
-		elif clip == _attack_clip:
+		if clip == _attack_clip:
 			rate = anim.length / _attack_duration
 	_ap.play(clip, 0.09 if clip == _attack_clip else 0.18)
 	_ap.speed_scale = rate

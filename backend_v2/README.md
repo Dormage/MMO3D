@@ -181,3 +181,29 @@ after the advances.
 5. Dashboard routes, writes through the loop, reads direct.
 6. Offline console and parity harness against the Java test suite and the
    Godot online tests.
+
+## Direct trades
+
+Deploy the Godot client and Rust server together. The social trade update
+encodes each offer as a frozen flag (u8), last edit version (i64), item count
+(u8), up to 14 pairs of bag slot string and inventory item, gold (i64) and
+bag revision (i64). Only the two participants receive these offers.
+
+- Offer (6) updates gold and optionally a single source slot and UID. An
+  optional trailing i32 sets the total offered quantity from that slot.
+  Zero removes it. Omission selects the entire stack.
+- Confirm (7) freezes both offers at the displayed version and publishes
+  a new version. Either participant can lock. Concurrent edits from opposite
+  sides can coexist while editing. A stale confirmation fails.
+- Exchange (9) approves the frozen version. Both participants must approve.
+  Cancel (8) releases the reservation before settlement.
+
+Reservations live in memory. The server blocks inventory requests during
+the lock and cancels if either bag revision changes, a participant leaves,
+combat begins, or the trade times out. Gold and items stay in their original
+bags until both revised bags and all crafted item transfers commit in one
+SQLite transaction. A server restart drops pending reservations.
+
+Run two Godot instances with --script tests/test_player_trade.gd and user
+arguments --server=ws://127.0.0.1:19862 --region=town --temporary-bag and
+--role=0 or --role=1 against a fresh disposable database.

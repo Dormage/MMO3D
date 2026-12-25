@@ -1,0 +1,44 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+sky: cloud-sea shader active
+REGION_STATE regions=7 current=0(town)
+WEAPON_EQUIPPED slot=0 id=sword weapon=weapon_arming_sword clip=1H_Slash duration=0.95 tip=0.84
+PLAYER_MODEL_FIT sole=0.1000 mesh_low=0.0783 capsule_bottom=0.0000 pivot_offset=0.3436
+WEAPON_EQUIPPED slot=0 id=sword weapon=weapon_arming_sword clip=1H_Slash duration=0.95 tip=0.84
+PLAYER_MODEL_FIT sole=0.1000 mesh_low=0.0783 capsule_bottom=0.0000 pivot_offset=0.3436
+WEAPON_EQUIPPED slot=0 id=sword weapon=weapon_arming_sword clip=1H_Slash duration=0.95 tip=0.84
+PLAYER_MODEL_FIT sole=0.1000 mesh_low=0.0783 capsule_bottom=0.0000 pivot_offset=0.3436
+WEAPON_EQUIPPED slot=0 id=sword weapon=weapon_arming_sword clip=1H_Slash duration=0.95 tip=0.84
+PLAYER_MODEL_FIT sole=0.1000 mesh_low=0.0783 capsule_bottom=0.0000 pivot_offset=0.3436
+WEAPON_EQUIPPED slot=0 id=sword weapon=weapon_arming_sword clip=1H_Slash duration=0.95 tip=0.84
+PLAYER_MODEL_FIT sole=0.1000 mesh_low=0.0783 capsule_bottom=0.0000 pivot_offset=0.3436
+WEAPON_EQUIPPED slot=0 id=sword weapon=weapon_arming_sword clip=1H_Slash duration=0.95 tip=0.84
+PLAYER_MODEL_FIT sole=0.1000 mesh_low=0.0783 capsule_bottom=0.0000 pivot_offset=0.3436
+PAIR 7 veilstitch_amulet 2 gilded_moth_ring hollow_moon_ring PASS
+WEAPON_EQUIPPED slot=0 id=sword weapon=weapon_arming_sword clip=1H_Slash duration=0.95 tip=0.84
+PLAYER_MODEL_FIT sole=0.1000 mesh_low=0.0783 capsule_bottom=0.0000 pivot_offset=0.3436
+WEAPON_EQUIPPED slot=0 id=sword weapon=weapon_arming_sword clip=1H_Slash duration=0.95 tip=0.84
+PLAYER_MODEL_FIT sole=0.1000 mesh_low=0.0783 capsule_bottom=0.0000 pivot_offset=0.3436
+WEAPON_EQUIPPED slot=0 id=sword weapon=weapon_arming_sword clip=1H_Slash duration=0.95 tip=0.84
+PLAYER_MODEL_FIT sole=0.1000 mesh_low=0.0783 capsule_bottom=0.0000 pivot_offset=0.3436
+WEAPON_EQUIPPED slot=0 id=sword weapon=weapon_arming_sword clip=1H_Slash duration=0.95 tip=0.84
+PLAYER_MODEL_FIT sole=0.1000 mesh_low=0.0783 capsule_bottom=0.0000 pivot_offset=0.3436
+WEAPON_EQUIPPED slot=0 id=sword weapon=weapon_arming_sword clip=1H_Slash duration=0.95 tip=0.84
+PLAYER_MODEL_FIT sole=0.1000 mesh_low=0.0783 capsule_bottom=0.0000 pivot_offset=0.3436
+WEAPON_EQUIPPED slot=0 id=sword weapon=weapon_arming_sword clip=1H_Slash duration=0.95 tip=0.84
+PLAYER_MODEL_FIT sole=0.1000 mesh_low=0.0783 capsule_bottom=0.0000 pivot_offset=0.3436
+PAIR 15 stormglass_amulet 4 starling_ring thornsignet_ring PASS
+WEAPON_EQUIPPED slot=0 id=sword weapon=weapon_arming_sword clip=1H_Slash duration=0.95 tip=0.84
+PLAYER_MODEL_FIT sole=0.1000 mesh_low=0.0783 capsule_bottom=0.0000 pivot_offset=0.3436
+WEAPON_EQUIPPED slot=0 id=sword weapon=weapon_arming_sword clip=1H_Slash duration=0.95 tip=0.84
+PLAYER_MODEL_FIT sole=0.1000 mesh_low=0.0783 capsule_bottom=0.0000 pivot_offset=0.3436
+WEAPON_EQUIPPED slot=0 id=sword weapon=weapon_arming_sword clip=1H_Slash duration=0.95 tip=0.84
+PLAYER_MODEL_FIT sole=0.1000 mesh_low=0.0783 capsule_bottom=0.0000 pivot_offset=0.3436
+WEAPON_EQUIPPED slot=0 id=sword weapon=weapon_arming_sword clip=1H_Slash duration=0.95 tip=0.84
+PLAYER_MODEL_FIT sole=0.1000 mesh_low=0.0783 capsule_bottom=0.0000 pivot_offset=0.3436
+WEAPON_EQUIPPED slot=0 id=sword weapon=weapon_arming_sword clip=1H_Slash duration=0.95 tip=0.84
+PLAYER_MODEL_FIT sole=0.1000 mesh_low=0.0783 capsule_bottom=0.0000 pivot_offset=0.3436
+WEAPON_EQUIPPED slot=0 id=sword weapon=weapon_arming_sword clip=1H_Slash duration=0.95 tip=0.84
+PLAYER_MODEL_FIT sole=0.1000 mesh_low=0.0783 capsule_bottom=0.0000 pivot_offset=0.3436
+PAIR 23 verdant_amulet 6 deepdelver_ring embercoil_ring PASS
+MATRIX failures=0

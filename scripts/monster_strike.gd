@@ -182,6 +182,13 @@ func _ready() -> void:
 	set_physics_process(false)
 	hide()
 
+static func shard_material() -> StandardMaterial3D:
+	var mat := StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	mat.vertex_color_use_as_albedo = true
+	return mat
+
 func _build() -> void:
 	# Common motes and ground mark. Individual bosses may add other batches.
 	var shard := ArrayMesh.new()
@@ -197,10 +204,7 @@ func _build() -> void:
 	arrays.resize(Mesh.ARRAY_MAX)
 	arrays[Mesh.ARRAY_VERTEX] = verts
 	shard.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays)
-	var mat := StandardMaterial3D.new()
-	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
-	mat.vertex_color_use_as_albedo = true
+	var mat := shard_material()
 	mat.albedo_color = Color.WHITE if actor.species=="veyl" else Color(1.65,1.65,1.65)
 	shard.surface_set_material(0,mat)
 	pieces = MultiMesh.new()

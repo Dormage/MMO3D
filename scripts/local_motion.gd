@@ -1,13 +1,15 @@
 extends RefCounted
 ## Only the local presentation gets a head start. Keep one intent, never a
 ## queue of inputs to re-simulate. All authoritative samples remain untouched.
-const SPEED := 4.0 # World.PLAYER_SPEED in metres per second
+const SPEED := 4.0 # Initial estimate before two moving samples arrive.
 const MAX_LEAD := 1.2
 const MAX_GAP := .20
 const HANDOFF := .12
 
 var confirmed := Vector3.INF # Latest received position, used for interaction checks
 var playback := Vector3.INF # Authoritative position at the shared playback clock
+var _pace := SPEED
+var _previous_speed := 0.0
 var _pending := -1
 var _path := PackedVector3Array()
 var _corner := 0
@@ -65,6 +67,13 @@ func render(pos: Vector3, sample: Vector3, seq: int, walking: bool, stalled: boo
 	if disabled or not step.is_finite() or step.length() > 1.5 or pos.distance_to(sample) > 2.5:
 		begin(-1)
 		return sample
+	# Learn from authoritative playback, independent of the visual correction.
+	# Require consecutive similar speeds so a fractional first/last segment,
+	# a sharp corner or a buffer catch-up doesn't set the next preview rate.
+	var speed := Vector2(step.x,step.z).length() / delta if walking and not stalled else 0.0
+	if speed >= .5 and speed <= 16.0 and absf(speed - _previous_speed) < speed * .15:
+		_pace = lerpf(_pace, speed, 1.0 - exp(-14.0 * delta))
+	_previous_speed = speed
 	# Wait for the matching playback sample, not the first packet after a
 	# redirect. Older snapshots can still be in the jitter buffer.
 	if _pending >= 0 and ((seq - _pending) & 65535) < 32768:
@@ -74,7 +83,7 @@ func render(pos: Vector3, sample: Vector3, seq: int, walking: bool, stalled: boo
 	if _pending >= 0 and not _path.is_empty():
 		# Ease to a stop on a long outage. Repeated steering cannot refresh
 		# the distance limit relative to the most recent server position.
-		var distance := minf(SPEED, _budget * 7.0) * delta
+		var distance := minf(_pace, _budget * maxf(7.0, _pace / MAX_LEAD)) * delta
 		_budget = maxf(0, _budget - distance)
 		var next := _advance(pos, distance)
 		if next.distance_to(confirmed) <= MAX_LEAD and next.distance_to(sample) <= MAX_LEAD:
@@ -85,7 +94,7 @@ func render(pos: Vector3, sample: Vector3, seq: int, walking: bool, stalled: boo
 		# Hold at the preview limit instead of following that old command.
 		if _approved and pos.distance_to(confirmed) <= MAX_LEAD:
 			return pos
-		return pos.move_toward(sample, minf(SPEED * delta, maxf(0, pos.distance_to(sample) - MAX_LEAD)))
+		return pos.move_toward(sample, minf(_pace * delta, maxf(0, pos.distance_to(sample) - MAX_LEAD)))
 	if not walking:
 		_approved = false
 		_path = PackedVector3Array()
@@ -94,12 +103,12 @@ func render(pos: Vector3, sample: Vector3, seq: int, walking: bool, stalled: boo
 		if stalled and _gap < MAX_GAP:
 			var advance := minf(delta, MAX_GAP - _gap)
 			_gap += advance
-			if pos.distance_to(sample) <= MAX_LEAD - SPEED * advance:
-				return _advance(pos, SPEED * advance)
+			if pos.distance_to(sample) <= MAX_LEAD - _pace * advance:
+				return _advance(pos, _pace * advance)
 	if not stalled:
 		_gap = 0
 	if not walking:
-		return pos.move_toward(sample, 6.0 * delta)
+		return pos.move_toward(sample, maxf(6.0, _pace) * delta)
 	var error := sample - (pos + step)
 	var correction := error * (1.0 - exp(-6.0 * delta))
 	# Keep lateral corrections responsive, but repay a lead along the path
@@ -111,7 +120,7 @@ func render(pos: Vector3, sample: Vector3, seq: int, walking: bool, stalled: boo
 	if _approved and _handoff > 0 and not stalled:
 		# The first acknowledged stride spans two snapshots and can still
 		# point down the previous route. Ease in the new playback velocity.
-		var stride := _advance(pos, SPEED * delta)
+		var stride := _advance(pos, _pace * delta)
 		var weight := smoothstep(0.0, HANDOFF, _handoff)
 		_handoff = maxf(0.0, _handoff - delta)
 		var blended := result.lerp(stride, weight)

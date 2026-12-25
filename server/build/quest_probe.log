@@ -1,0 +1,15 @@
+ERROR: Failed to open 'user://logs/godot2026-12-19T23.34.33.log'.
+   at: copy (core/io/dir_access.cpp:429)
+ERROR: Failed to open log file for writing: user://logs/godot.log
+   at: rotate_file (core/io/logger.cpp:169)
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+sky: cloud-sea shader active
+REGION_STATE regions=10 current=0(town)
+HERE { "quest": "offer", "stage": "offer" }
+HERE { "quest": "active", "stage": "progress" }
+HERE { "quest": "done", "stage": "done" }
+THERE { "quest": "active", "stage": "objective", "objective": "talk" }
+QUEST_ENTRIES_OK
+WARNING: 3 ObjectDB instances were leaked at exit (run with `--verbose` for details).
+   at: cleanup (core/object/object.cpp:2536)

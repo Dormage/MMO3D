@@ -1,0 +1,100 @@
+{
+  "case_id": "pines-108",
+  "map": "pines",
+  "class": "A",
+  "priority": "minor",
+  "origin_A": {
+    "x": -107.25,
+    "z": -93.25,
+    "y": 1.65
+  },
+  "destination_B": {
+    "x": -108.25,
+    "z": -92.75,
+    "y": 1.694
+  },
+  "server_path_length_m": 2.5,
+  "straight_line_m": 1.118033988749895,
+  "client_walk_length_m": 0.8278578113563104,
+  "extra_vs_client_walk_m": 1.6721421886436896,
+  "client_navmesh_gap_m": 0.5,
+  "track_patch_hits": 1,
+  "server_route_waypoints": [
+    [
+      -107.25,
+      -93.25,
+      1.65
+    ],
+    [
+      -107.25,
+      -92.75,
+      1.657
+    ],
+    [
+      -107.25,
+      -92.25,
+      1.667
+    ],
+    [
+      -107.75,
+      -92.25,
+      1.68
+    ],
+    [
+      -108.25,
+      -92.25,
+      1.707
+    ],
+    [
+      -108.25,
+      -92.75,
+      1.694
+    ]
+  ],
+  "client_direct_walk": {
+    "ok": true,
+    "frames": 13,
+    "track": [
+      [
+        -107.25,
+        -93.25,
+        1.65646362304688
+      ],
+      [
+        -107.420852661133,
+        -93.1645736694336,
+        1.65948057174683
+      ],
+      [
+        -107.59171295166,
+        -93.0791473388672,
+        1.66249775886536
+      ],
+      [
+        -107.762557983398,
+        -92.9937286376953,
+        1.66574478149414
+      ],
+      [
+        -107.933395385742,
+        -92.9083480834961,
+        1.67119646072388
+      ],
+      [
+        -107.99031829834,
+        -92.8798904418945,
+        1.67301321029663
+      ]
+    ]
+  },
+  "missing_client_nav_cells": [
+    [
+      -216,
+      -186,
+      1.81529140472412
+    ]
+  ],
+  "likely_cause": [
+    "No exporter clearance blocker was found at these cells; this points at navmesh sampling, scanline connectivity, height selection, or a graph seam."
+  ]
+}

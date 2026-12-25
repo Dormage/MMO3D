@@ -43,7 +43,7 @@ if __name__ == "__main__":
     registry = ROOT / "data/minimaps.json"
     charts = json.loads(registry.read_text()) if registry.exists() else {}
     stale = []
-    for path in sorted((ROOT / "server/maps").glob("*.nav")):
+    for path in sorted((ROOT / "backend_v2/maps").glob("*.nav")):
         # build_dragon_lair_minimap.py owns the illustrated lair and review entries.
         if path.stem == "dragon_lair" and path.stem in charts:
             continue

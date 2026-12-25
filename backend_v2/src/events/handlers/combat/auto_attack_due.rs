@@ -47,8 +47,8 @@ pub(super) fn handle(
     if !common::target_available(sim, actor, target) {
         return Ok(cancel_requested::cancel(sim, actor));
     }
-    // An action schedules a new due from its unlock. Pending skill resolution
-    // schedules one when it succeeds or clears without starting an action.
+    // A replacement action consumes the previous request. Only an explicit
+    // attack schedules a new swing after an unlock.
     if actor_ref.action.is_some()
         || actor_ref.suspended_action.is_some()
         || actions::cast_action(&actor_ref).is_some()

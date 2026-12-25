@@ -117,18 +117,11 @@ fn write_offer(
     writer: &mut crate::protocol::binary::Writer,
     offer: &Offer,
 ) -> Result<(), ProtocolError> {
-    let mut flags = 0u8;
-    if offer.slot.is_some() {
-        flags |= 1;
-    }
-    if offer.item.is_some() {
-        flags |= 2;
-    }
-    writer.write_u8(flags);
-    if let Some(slot) = &offer.slot {
+    writer.write_u8(offer.frozen as u8);
+    writer.write_i64(offer.edited);
+    writer.write_u8(offer.items.len() as u8);
+    for (slot, item) in &offer.items {
         writer.write_string(slot)?;
-    }
-    if let Some(item) = &offer.item {
         write_item(writer, item)?;
     }
     writer.write_i64(offer.gold);

@@ -1290,13 +1290,13 @@ mod tests {
             id: alice,
             revision: 1,
             snapshot: alice_trade,
-            instance: Some("alice-1".to_string()),
+            instances: vec!["alice-1".to_string()],
         };
         let b = TradeSide {
             id: bob,
             revision: 1,
             snapshot: bob_trade,
-            instance: Some("bob-1".to_string()),
+            instances: vec!["bob-1".to_string()],
         };
         store.exchange(&a, &b).unwrap();
         {
@@ -1331,13 +1331,13 @@ mod tests {
             id: alice,
             revision: 99,
             snapshot: json!({"gold":0}).to_string(),
-            instance: None,
+            instances: vec![],
         };
         let failed_b = TradeSide {
             id: bob,
             revision: 2,
             snapshot: json!({"gold":0}).to_string(),
-            instance: None,
+            instances: vec![],
         };
         let error = store
             .exchange(&failed_a, &failed_b)

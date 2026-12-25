@@ -6,6 +6,7 @@ signal frame_applied(snapshot: Dictionary)
 
 var resume_generation := 0
 var last_frame := {}
+var _effect_focus := 0
 var duel_label := Label.new()
 var challenge := preload("res://scripts/rpg_dialog.gd").new()
 
@@ -13,6 +14,7 @@ var challenge := preload("res://scripts/rpg_dialog.gd").new()
 # effects still consume exactly one confirmed event on the shared timeline.
 var _input_seq := -1
 var _input_time := 0.0
+var _basic_ack_tick := -1
 var _windup_key := ""
 var _windup_victim := 0
 var _cast_lead := 0.0
@@ -76,6 +78,7 @@ func _clear_input() -> void:
 		player.stop_skill()
 		_windup_key = ""
 	_input_seq = -1
+	_basic_ack_tick = -1
 	skills.pressed_slot = -1
 
 func _anticipate(seq: int, slot: int, victim: int) -> void:
@@ -89,11 +92,11 @@ func _anticipate(seq: int, slot: int, victim: int) -> void:
 		return
 	if skills.global_cd > 0 or skills.cooldowns.has(key) or not skills.casting.is_empty() or hud.stuns.has(player):
 		return
-	var waiting: bool = slot == 0 and skills.basic_remaining > 0
-	if not waiting:
-		_input_seq = seq
-		_input_time = 0
-		skills.pressed_slot = slot
+	if slot == 0 and skills.basic_remaining > 0:
+		return
+	_input_seq = seq
+	_input_time = 0
+	skills.pressed_slot = slot
 	var row: Dictionary = skills.definitions[key]
 	if row.trigger_range > 0:
 		var enemy := _victim(player.network, victim)
@@ -108,8 +111,7 @@ func _anticipate(seq: int, slot: int, victim: int) -> void:
 		if distance > limit:
 			player.network.approach(enemy.global_position,limit)
 			return
-		# A target switch can still start a chase between swings.
-		if waiting or not _clear_sight(player.global_position,enemy.global_position):
+		if not _clear_sight(player.global_position,enemy.global_position):
 			return
 		player.face_point(enemy.global_position)
 	var seconds := (float(row.cast_time_ms) + float(row.execution_time_ms)) * .001
@@ -169,7 +171,12 @@ func _physics_process(delta: float) -> void:
 		last_frame = next
 		_apply_frame(net,last_frame)
 		if _input_seq >= 0 and ((int(next.selection_ack) - _input_seq) & 65535) < 32768:
-			_clear_input()
+			# The command acknowledgement can precede the basic cast by
+			# one 50 ms combat step. Don't abort and restart the same swing.
+			if skills.pressed_slot == 0 and not _windup_key.is_empty() and _basic_ack_tick < 0:
+				_basic_ack_tick = next.tick
+			elif _basic_ack_tick < 0 or next.tick >= _basic_ack_tick + 5:
+				_clear_input()
 		frame_applied.emit(last_frame)
 	if last_frame.is_empty():
 		return
@@ -212,8 +219,8 @@ func _physics_process(delta: float) -> void:
 		if last_frame.cooldowns[key] > now:
 			skills.cooldowns[key] = (last_frame.cooldowns[key]-now)*.01
 	skills.buffs = _statuses(me,now)
-	var focus: int = me.target if me.target else last_frame.get("inspected",0)
-	var opponent: Dictionary = last_frame.heroes.get(str(-focus),{}) if focus < 0 else last_frame.monsters.get(str(focus),{})
+	_effect_focus = me.target if me.target else last_frame.get("inspected",0)
+	var opponent: Dictionary = last_frame.heroes.get(str(-_effect_focus),{}) if _effect_focus < 0 else last_frame.monsters.get(str(_effect_focus),{})
 	skills.debuffs = _statuses(opponent,now)
 	skills.casting = ""
 	for key in last_frame.heroes:
@@ -228,9 +235,11 @@ func _physics_process(delta: float) -> void:
 			preload("res://scripts/bone_prison.gd").show_on(actor,true,maxf(0.,duration-buffs.bone_prison.time))
 		var fx: Node = _fx(actor)
 		if actor != player:
-			actor.visible = not buffs.has("stealth")
-			actor.collision_layer = (1 << 19) if actor.visible and state.hp > 0 else 0
-			fx.visible = actor.visible
+			var was_visible: bool = actor.visible
+			_sync_peer_visibility(net,actor,fx,state,buffs)
+			if was_visible != actor.visible:
+				# The normal 75 ms map refresh can leave a stale stealth marker.
+				hud.get_node("Minimap").queue_redraw()
 		fx.sync(buffs)
 		actor.shield_motion.tick(delta,buffs,state.get("cast",{}).get("key",""))
 		actor.armor_motion.tick(delta)
@@ -279,12 +288,39 @@ func _effect_audio(before: Dictionary, after: Dictionary, own: bool) -> void:
 		var harmful: bool = skills.definitions.get(key,{}).get("target","self") == "enemy"
 		GameAudio.effect(own,harmful)
 
+# Selection can change before the server acknowledges a new combat focus.
+# Read the displayed actor's own snapshot, including non-targeted wounded mobs.
+func effects_for(actor: Node) -> Dictionary:
+	if actor == player:
+		return skills.buffs
+	if not actor or last_frame.is_empty():
+		return {}
+	var peer := actor.has_meta("peer_id")
+	var id: int = actor.get_meta("peer_id" if peer else "server_id",0)
+	if id == 0:
+		return {}
+	if _effect_focus == (-id if peer else id):
+		return skills.debuffs
+	var group: Dictionary = last_frame.heroes if peer else last_frame.monsters
+	var state: Dictionary = group.get(str(id),{})
+	if state.get("effects",{}).is_empty():
+		return {}
+	return _statuses(state,player.network.clock)
+
 func _statuses(state: Dictionary, now: float) -> Dictionary:
 	var result := {}
 	for key in state.get("effects",{}):
 		var e: Dictionary = state.effects[key]
 		result[key] = {"count":e.count,"tier":e.tier,"time":maxf(0,(e.end-now)*.01),"absorbed":e.absorbed}
 	return result
+
+# Re-evaluate membership on every playback step, even during an existing veil.
+static func _sync_peer_visibility(net: Node, actor: CharacterBody3D, fx: Node3D, state: Dictionary, buffs: Dictionary) -> void:
+	var member: String = state.get("name","")
+	var ally: bool = not member.is_empty() and net.chat != null and net.chat.social.party.has(member)
+	actor.visible = not buffs.has("stealth") or ally
+	actor.collision_layer = (1 << 19) if actor.visible and state.hp > 0 else 0
+	fx.visible = actor.visible
 
 func _hero(net: Node, id: int) -> CharacterBody3D:
 	return player if net.self_id == id else net.peers.get(id)
@@ -523,8 +559,7 @@ func _event(net: Node, ev: Array) -> void:
 				# Continue the same swing, blending from its current pose to
 				# contact at the confirmed impact tick. Never restart it.
 				var matches: bool = _windup_key == key and _windup_victim == ev[2] and player._attacking
-				# Auto-repeat can start on the server before the next button
-				# press arrives. Reuse its identical preview even in that race.
+				# Repeated presses can be in flight when the first cast arrives.
 				var acknowledged := ((int(last_frame.selection_ack) - _input_seq) & 65535) < 32768
 				if matches and (acknowledged or skills.pressed_slot == 0):
 					_cast_lead = player.attack_progress()

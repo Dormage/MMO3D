@@ -52,6 +52,7 @@ func pick_world(ray: PhysicsRayQueryParameters3D) -> Dictionary:
 var nav: Node3D
 var camera: Camera3D
 var focus := Vector3.ZERO
+var _follow := preload("res://scripts/camera_follow.gd").new()
 var cam_dist := CAM_START_DIST
 var _water: PackedByteArray
 var _building_rects: Array = []
@@ -387,6 +388,7 @@ func _ready() -> void:
 		combat = preload("res://scripts/online_combat.gd").new() if online_battle else preload("res://scripts/island_combat.gd").new()
 		combat.name = "IslandCombat"
 		add_child(combat)
+		_prepare_combat_materials()
 	# The deep distant-island layer is authored for a low horizon camera.  From
 	# the 60-degree RPG camera its 92 m sheet crosses the upper frame as a hard
 	# dark shard.  Keep the near horizon islands; hide only the deep layer.
@@ -509,6 +511,55 @@ func _build_links_and_obstacles() -> void:
 	links_ready = true
 
 
+# Compatibility compiles on the first visible draw. Submit subpixel geometry
+# during scene setup so common combat effects don't stall the first fight.
+func _prepare_combat_materials() -> void:
+	if DisplayServer.get_name() == "headless":
+		return
+	var materials: Array[Material] = [loot_view.gem_material, loot_view.beam_material,
+			_route_material(Color.WHITE), _route_material(Color.WHITE, true)]
+	if player._trail:
+		materials.append_array([player._trail._mat, player._trail._white])
+	for shader in [preload("res://shaders/stealth.gdshader"),
+			preload("res://shaders/vanish_cloud.gdshader"),
+			preload("res://shaders/target_floor.gdshader"),
+			preload("res://scripts/monster_seal.gdshader"),
+			preload("res://shaders/loot_icon.gdshader")]:
+		var mat := ShaderMaterial.new()
+		mat.shader = shader
+		materials.append(mat)
+	var samples := Node3D.new()
+	camera.add_child(samples)
+	samples.position = Vector3(0,0,-1)
+	var quad := QuadMesh.new()
+	quad.size = Vector2.ONE * .00001
+	for material in materials:
+		var sample := MeshInstance3D.new()
+		sample.mesh = quad
+		sample.material_override = material
+		sample.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		samples.add_child(sample)
+	# The strike shards use an instanced program, and a drop's caption uses
+	# a separate billboard text program.
+	var shards := MultiMeshInstance3D.new()
+	shards.multimesh = MultiMesh.new()
+	shards.multimesh.transform_format = MultiMesh.TRANSFORM_3D
+	shards.multimesh.use_colors = true
+	shards.multimesh.mesh = quad
+	shards.multimesh.instance_count = 1
+	shards.multimesh.set_instance_transform(0,Transform3D.IDENTITY)
+	shards.material_override = preload("res://scripts/monster_strike.gd").shard_material()
+	shards.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	samples.add_child(shards)
+	var caption := Label3D.new()
+	caption.text = "0"
+	caption.pixel_size = .000001
+	caption.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	caption.no_depth_test = true
+	samples.add_child(caption)
+	RenderingServer.frame_post_draw.connect(samples.queue_free, CONNECT_ONE_SHOT)
+
+
 func _build_camera() -> void:
 	camera = Camera3D.new()
 	camera.name = "RPGCamera"
@@ -561,6 +612,8 @@ func landing_tremor(point: Vector3, strength: float) -> void:
 		_impact_elapsed = 0.0
 
 func _place_camera(immediate: bool = false) -> void:
+	if immediate:
+		_follow.reset(focus)
 	if camera == null:
 		return
 	# The lair needs a wider lens to fit the ten-metre boss above the player.
@@ -568,8 +621,6 @@ func _place_camera(immediate: bool = false) -> void:
 	var yaw := deg_to_rad(CAM_YAW_DEG)
 	var pitch := deg_to_rad(CAM_PITCH_DEG)
 	var back := Vector3(sin(yaw) * cos(pitch), sin(pitch), cos(yaw) * cos(pitch))
-	# Only zoom eases. Moving the focus and eye together keeps the rendered
-	# avatar centered even on slopes, abrupt turns and server corrections.
 	var center := focus + Vector3.UP * (float(player.model_height) * 0.5)
 	_zoom_distance = cam_dist if immediate else lerpf(_zoom_distance, cam_dist, 1.0 - exp(-12.0 * get_process_delta_time()))
 	var eye := center + back * _zoom_distance
@@ -637,7 +688,7 @@ func _process(delta: float) -> void:
 	if _free_return > 0.0:
 		_process_camera_return(delta)
 		return
-	focus = player.global_position
+	focus = _follow.advance(player.global_position,delta,1.0/Engine.physics_ticks_per_second)
 	_place_camera()
 	# Hover is decoration: while the camera is travelling the cursor target moves
 	# every frame anyway, so a raycast 22 times a second buys nothing and costs
@@ -1331,11 +1382,6 @@ func attempt_click(screen: Vector2) -> Dictionary:
 	res["straight"] = player.global_position.distance_to(final_point)
 	res["point"] = final_point
 	if combat != null:
-		if combat._pending or combat.skills.executing():
-			res["found"] = false
-			res["reason"] = "executing"
-			_last_click = res
-			return res
 		combat.move_requested()
 	player.call("move_along", path)
 	_show_route(path, final_point)

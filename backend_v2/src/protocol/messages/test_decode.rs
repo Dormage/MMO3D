@@ -521,14 +521,14 @@ pub fn social_update(payload: &[u8]) -> Result<Value, ProtocolError> {
 }
 
 fn read_offer(reader: &mut Reader<'_>) -> Result<Value, ProtocolError> {
-    let flags = reader.read_u8()?;
     let mut offer = Map::new();
-    if flags & 1 != 0 {
-        offer.insert("slot".to_string(), Value::from(reader.read_string()?));
+    offer.insert("frozen".into(), Value::from(reader.read_u8()? != 0));
+    offer.insert("edited".into(), Value::from(reader.read_i64()?));
+    let mut items = Vec::new();
+    for _ in 0..reader.read_u8()? {
+        items.push(json!({"slot":reader.read_string()?, "item":read_item(reader)?}));
     }
-    if flags & 2 != 0 {
-        offer.insert("item".to_string(), read_item(reader)?);
-    }
+    offer.insert("items".into(), Value::Array(items));
     offer.insert("gold".to_string(), Value::from(reader.read_i64()?));
     offer.insert("revision".to_string(), Value::from(reader.read_i64()?));
     Ok(Value::Object(offer))

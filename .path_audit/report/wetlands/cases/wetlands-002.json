@@ -1,0 +1,116 @@
+{
+  "case_id": "wetlands-002",
+  "map": "wetlands",
+  "class": "A",
+  "priority": "minor",
+  "origin_A": {
+    "x": 40.25,
+    "z": 9.25,
+    "y": 1.11
+  },
+  "destination_B": {
+    "x": 40.25,
+    "z": 10.75,
+    "y": 1.026
+  },
+  "server_path_length_m": 3.2071067811865475,
+  "straight_line_m": 1.5,
+  "client_walk_length_m": 1.286677278895106,
+  "extra_vs_client_walk_m": 1.9204295022914415,
+  "client_navmesh_gap_m": 0.0,
+  "track_patch_hits": 1,
+  "server_route_waypoints": [
+    [
+      40.25,
+      9.25,
+      1.11
+    ],
+    [
+      40.75,
+      9.25,
+      1.122
+    ],
+    [
+      41.25,
+      9.75,
+      1.085
+    ],
+    [
+      41.25,
+      10.25,
+      1.044
+    ],
+    [
+      41.25,
+      10.75,
+      0.998
+    ],
+    [
+      40.75,
+      10.75,
+      1.023
+    ],
+    [
+      40.25,
+      10.75,
+      1.026
+    ]
+  ],
+  "client_direct_walk": {
+    "ok": true,
+    "frames": 17,
+    "track": [
+      [
+        40.25,
+        9.25,
+        1.11582589149475
+      ],
+      [
+        40.25,
+        9.4407901763916,
+        1.10606110095978
+      ],
+      [
+        40.25,
+        9.63150024414062,
+        1.09400939941406
+      ],
+      [
+        40.25,
+        9.82214164733887,
+        1.0816638469696
+      ],
+      [
+        40.25,
+        10.0130481719971,
+        1.06930088996887
+      ],
+      [
+        40.25,
+        10.2040872573853,
+        1.05692958831787
+      ],
+      [
+        40.2676582336426,
+        10.5336399078369,
+        1.03488957881927
+      ]
+    ]
+  },
+  "missing_client_nav_cells": [
+    [
+      80,
+      19,
+      1.256646021644349
+    ],
+    [
+      81,
+      20,
+      1.298719493520024
+    ]
+  ],
+  "likely_cause": [
+    "No exporter clearance blocker was found at these cells; this points at navmesh sampling, scanline connectivity, height selection, or a graph seam.",
+    "This map also contains a navigation link that the server ignores."
+  ]
+}

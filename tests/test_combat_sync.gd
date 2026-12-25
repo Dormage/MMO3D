@@ -41,30 +41,28 @@ func run() -> void:
 			return fail("Overlap")
 		if mob.health>0 and mob.health<mob.max_health:
 			wounded=true
+			if not observer and i % 30 == 0 and battle.skills.basic_remaining <= 0:
+				battle.activate_selection()
 			if battle.hud.monster_bar_ratio(mob,null,game.player.global_position)!=float(mob.health)/mob.max_health:
 				return fail("Missing overhead HP")
-	if not wounded or not mob._dead or mob._death_surfaces.is_empty(): return fail("Missing damage or fade")
+	if not wounded or not mob._dead: return fail("Missing damage or death")
 	print("SYNC death ",mob.get_meta("server_id"))
 	if observer and not delayed: return fail("No observer stall")
-	var mat=mob._death_surfaces[0][0].get_active_material(0)
+	var part=mob._model.find_children("*","MeshInstance3D",true,false)[0]
+	var mat=part.get_active_material(0)
 	var picked_survivor:=false
 	var death_tick=mob.get_meta("death_tick")
 	print("SYNC tick ",death_tick)
-	var alpha:float=mat.albedo_color.a
-	if alpha>.54 or alpha<=0: return fail("Opaque corpse")
 	for i in 360:
 		await physics_frame
 		if not is_instance_valid(mob): break
-		var expected:float=.53*clampf((250.0-(first.clock-death_tick))/187.5,0,1)
-		if absf(mat.albedo_color.a-expected)>.035: return fail("Clock drift")
+		if part.get_active_material(0)!=mat or not mob.visible: return fail("Unstable death visuals")
 		if i%12==0: battle.cycle_target()
 		if battle.selection()==other: picked_survivor=true
 		if battle.selection()==mob or mob.targetable() or mob.health!=0 or mob.collision_layer!=0:
 			return fail("Corpse targeted")
-		if mat.albedo_color.a>alpha: return fail("Fade reversed")
-		alpha=mat.albedo_color.a
 	if not picked_survivor: return fail("Never selected surviving monster")
-	if is_instance_valid(mob) or alpha>.05: return fail("Incomplete fade")
+	if is_instance_valid(mob) or first.clock-death_tick<249: return fail("Wrong corpse lifetime")
 	print("PASS combat sync")
 	first.socket.close()
 	unload_current_scene()

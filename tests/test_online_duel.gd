@@ -116,6 +116,8 @@ func run() -> void:
 				numbers = true
 			if i % 45 == 0:
 				client.combat_intent(1)
+			elif i % 10 == 0 and battle.skills.basic_remaining <= 0:
+				battle.skills.use(0)
 		elif damage:
 			finished = true
 			break

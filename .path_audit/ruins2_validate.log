@@ -1,0 +1,731 @@
+ERROR: Failed to open 'user://logs/godot2026-12-25T00.26.54.log'.
+   at: copy (core/io/dir_access.cpp:429)
+ERROR: Failed to open log file for writing: user://logs/godot.log
+   at: rotate_file (core/io/logger.cpp:169)
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+sky: cloud-sea shader active
+REGION_STATE regions=10 current=5(ruins2)
+REGION_LIGHT using shared SkySun
+REGION_EXPOSURE id=ruins2 scale=0.92 exposure=1.12 ambient=1.70 ssao=true ssil=false
+REGION_CLASSIFY grounds=1 solids=175 others=268
+REGION_CACHE hit user://region_cache/ruins2.scn
+REGION_COLLISION GroundCollision layer=1 tris=414050 tiles=72
+REGION_COLLISION Solid_Cistern_GT layer=2 tris=208 tiles=1
+REGION_COLLISION Walkable_Cistern_GT layer=1 tris=192 tiles=1
+REGION_COLLISION Solid_East_Tower_GT layer=2 tris=1566 tiles=2
+REGION_COLLISION Walkable_East_Tower_GT layer=1 tris=1442 tiles=2
+REGION_COLLISION Solid_Gate_East_GT layer=2 tris=484 tiles=1
+REGION_COLLISION Walkable_Gate_East_GT layer=1 tris=448 tiles=1
+REGION_COLLISION Solid_Gate_North_GT layer=2 tris=1034 tiles=2
+REGION_COLLISION Walkable_Gate_North_GT layer=1 tris=156 tiles=2
+REGION_COLLISION Solid_Gate_South_GT layer=2 tris=1156 tiles=2
+REGION_COLLISION Walkable_Gate_South_GT layer=1 tris=158 tiles=2
+REGION_COLLISION Solid_Gate_West_GT layer=2 tris=660 tiles=4
+REGION_COLLISION Walkable_Gate_West_GT layer=1 tris=276 tiles=3
+REGION_COLLISION Solid_Inner_Ruins_RuinedHall_01_GT layer=2 tris=368 tiles=2
+REGION_COLLISION Walkable_Inner_Ruins_RuinedHall_01_GT layer=1 tris=626 tiles=2
+REGION_COLLISION Solid_Inner_Ruins_RuinedHall_05_GT layer=2 tris=610 tiles=2
+REGION_COLLISION Walkable_Inner_Ruins_RuinedHall_05_GT layer=1 tris=676 tiles=2
+REGION_COLLISION Solid_Inner_Ruins_RuinedHall_06_GT layer=2 tris=372 tiles=4
+REGION_COLLISION Walkable_Inner_Ruins_RuinedHall_06_GT layer=1 tris=556 tiles=4
+REGION_COLLISION Solid_Inner_Ruins_RuinedHall_07_GT layer=2 tris=506 tiles=2
+REGION_COLLISION Walkable_Inner_Ruins_RuinedHall_07_GT layer=1 tris=548 tiles=2
+REGION_COLLISION Solid_Inner_Ruins_RuinedHall_08_GT layer=2 tris=480 tiles=2
+REGION_COLLISION Walkable_Inner_Ruins_RuinedHall_08_GT layer=1 tris=594 tiles=2
+REGION_COLLISION Solid_Inner_Ruins_RuinedHall_09_GT layer=2 tris=426 tiles=1
+REGION_COLLISION Walkable_Inner_Ruins_RuinedHall_09_GT layer=1 tris=600 tiles=1
+REGION_COLLISION Solid_Inner_Ruins_RuinedHall_10_GT layer=2 tris=522 tiles=1
+REGION_COLLISION Walkable_Inner_Ruins_RuinedHall_10_GT layer=1 tris=604 tiles=1
+REGION_COLLISION Solid_Inner_Ruins_RuinedHall_11_GT layer=2 tris=598 tiles=3
+REGION_COLLISION Walkable_Inner_Ruins_RuinedHall_11_GT layer=1 tris=826 tiles=4
+REGION_COLLISION Solid_Inner_Ruins_RuinedHall_12_GT layer=2 tris=556 tiles=1
+REGION_COLLISION Walkable_Inner_Ruins_RuinedHall_12_GT layer=1 tris=580 tiles=1
+REGION_COLLISION Solid_Scaffold_House_GT layer=2 tris=1054 tiles=2
+REGION_COLLISION Walkable_Scaffold_House_GT layer=1 tris=354 tiles=1
+REGION_COLLISION Solid_Smithy_GT layer=2 tris=470 tiles=1
+REGION_COLLISION Walkable_Smithy_GT layer=1 tris=48 tiles=1
+REGION_COLLISION Solid_Tower_016_GT layer=2 tris=1758 tiles=4
+REGION_COLLISION Walkable_Tower_016_GT layer=1 tris=744 tiles=3
+REGION_COLLISION Solid_Tower_058_GT layer=2 tris=1016 tiles=2
+REGION_COLLISION Walkable_Tower_058_GT layer=1 tris=606 tiles=2
+REGION_COLLISION Solid_Tower_118_GT layer=2 tris=1584 tiles=4
+REGION_COLLISION Walkable_Tower_118_GT layer=1 tris=536 tiles=4
+REGION_COLLISION Solid_Tower_152_GT layer=2 tris=896 tiles=1
+REGION_COLLISION Walkable_Tower_152_GT layer=1 tris=622 tiles=1
+REGION_COLLISION Solid_Tower_198_GT layer=2 tris=1846 tiles=4
+REGION_COLLISION Walkable_Tower_198_GT layer=1 tris=566 tiles=4
+REGION_COLLISION Solid_Tower_238_GT layer=2 tris=1028 tiles=2
+REGION_COLLISION Walkable_Tower_238_GT layer=1 tris=628 tiles=2
+REGION_COLLISION Solid_Tower_306_GT layer=2 tris=1430 tiles=2
+REGION_COLLISION Walkable_Tower_306_GT layer=1 tris=684 tiles=2
+REGION_COLLISION Solid_Tower_342_GT layer=2 tris=838 tiles=1
+REGION_COLLISION Walkable_Tower_342_GT layer=1 tris=616 tiles=1
+REGION_COLLISION Solid_Wall_001_GT layer=2 tris=86 tiles=1
+REGION_COLLISION Walkable_Wall_001_GT layer=1 tris=82 tiles=1
+REGION_COLLISION Solid_Wall_002_GT layer=2 tris=114 tiles=2
+REGION_COLLISION Walkable_Wall_002_GT layer=1 tris=90 tiles=2
+REGION_COLLISION Solid_Wall_003_GT layer=2 tris=142 tiles=1
+REGION_COLLISION Walkable_Wall_003_GT layer=1 tris=96 tiles=1
+REGION_COLLISION Solid_Wall_004_GT layer=2 tris=92 tiles=1
+REGION_COLLISION Walkable_Wall_004_GT layer=1 tris=92 tiles=1
+REGION_COLLISION Solid_Wall_005_GT layer=2 tris=82 tiles=1
+REGION_COLLISION Walkable_Wall_005_GT layer=1 tris=104 tiles=1
+REGION_COLLISION Solid_Wall_006_GT layer=2 tris=124 tiles=2
+REGION_COLLISION Walkable_Wall_006_GT layer=1 tris=12 tiles=1
+REGION_COLLISION Solid_Wall_007_GT layer=2 tris=184 tiles=2
+REGION_COLLISION Walkable_Wall_007_GT layer=1 tris=16 tiles=2
+REGION_COLLISION Solid_Wall_008_GT layer=2 tris=150 tiles=2
+REGION_COLLISION Walkable_Wall_008_GT layer=1 tris=20 tiles=2
+REGION_COLLISION Solid_Wall_009_GT layer=2 tris=150 tiles=1
+REGION_COLLISION Walkable_Wall_009_GT layer=1 tris=20 tiles=1
+REGION_COLLISION Solid_Wall_010_GT layer=2 tris=154 tiles=1
+REGION_COLLISION Walkable_Wall_010_GT layer=1 tris=14 tiles=1
+REGION_COLLISION Solid_Wall_011_GT layer=2 tris=224 tiles=1
+REGION_COLLISION Walkable_Wall_011_GT layer=1 tris=8 tiles=1
+REGION_COLLISION Solid_Wall_012_GT layer=2 tris=154 tiles=2
+REGION_COLLISION Walkable_Wall_012_GT layer=1 tris=14 tiles=1
+REGION_COLLISION Solid_Wall_013_GT layer=2 tris=104 tiles=2
+REGION_COLLISION Walkable_Wall_013_GT layer=1 tris=88 tiles=2
+REGION_COLLISION Solid_Wall_014_GT layer=2 tris=204 tiles=2
+REGION_COLLISION Solid_Wall_015_GT layer=2 tris=204 tiles=2
+REGION_COLLISION Solid_Wall_016_GT layer=2 tris=204 tiles=1
+REGION_COLLISION Solid_Wall_017_GT layer=2 tris=112 tiles=2
+REGION_COLLISION Walkable_Wall_017_GT layer=1 tris=100 tiles=2
+REGION_COLLISION Solid_Wall_018_GT layer=2 tris=154 tiles=1
+REGION_COLLISION Walkable_Wall_018_GT layer=1 tris=10 tiles=1
+REGION_COLLISION Solid_Wall_019_GT layer=2 tris=232 tiles=1
+REGION_COLLISION Walkable_Wall_019_GT layer=1 tris=20 tiles=1
+REGION_COLLISION Solid_Wall_020_GT layer=2 tris=146 tiles=1
+REGION_COLLISION Walkable_Wall_020_GT layer=1 tris=24 tiles=1
+REGION_COLLISION Solid_Wall_021_GT layer=2 tris=162 tiles=1
+REGION_COLLISION Walkable_Wall_021_GT layer=1 tris=12 tiles=1
+REGION_COLLISION Solid_Wall_025_GT layer=2 tris=92 tiles=1
+REGION_COLLISION Walkable_Wall_025_GT layer=1 tris=96 tiles=1
+REGION_COLLISION Solid_Wall_026_GT layer=2 tris=204 tiles=1
+REGION_COLLISION Solid_Wall_027_GT layer=2 tris=204 tiles=1
+REGION_COLLISION Solid_Wall_028_GT layer=2 tris=98 tiles=1
+REGION_COLLISION Walkable_Wall_028_GT layer=1 tris=100 tiles=1
+REGION_COLLISION Solid_Wall_029_GT layer=2 tris=130 tiles=1
+REGION_COLLISION Walkable_Wall_029_GT layer=1 tris=12 tiles=1
+REGION_COLLISION Solid_Wall_030_GT layer=2 tris=86 tiles=1
+REGION_COLLISION Walkable_Wall_030_GT layer=1 tris=94 tiles=1
+REGION_COLLISION Solid_Wall_031_GT layer=2 tris=168 tiles=3
+REGION_COLLISION Walkable_Wall_031_GT layer=1 tris=98 tiles=3
+REGION_COLLISION Solid_Wall_032_GT layer=2 tris=132 tiles=2
+REGION_COLLISION Walkable_Wall_032_GT layer=1 tris=8 tiles=1
+REGION_COLLISION Solid_Wall_033_GT layer=2 tris=110 tiles=2
+REGION_COLLISION Walkable_Wall_033_GT layer=1 tris=92 tiles=2
+REGION_COLLISION Solid_Wall_034_GT layer=2 tris=94 tiles=2
+REGION_COLLISION Walkable_Wall_034_GT layer=1 tris=110 tiles=2
+REGION_COLLISION Solid_Wall_035_GT layer=2 tris=168 tiles=1
+REGION_COLLISION Walkable_Wall_035_GT layer=1 tris=100 tiles=1
+REGION_COLLISION Solid_Wall_036_GT layer=2 tris=92 tiles=1
+REGION_COLLISION Walkable_Wall_036_GT layer=1 tris=110 tiles=1
+REGION_COLLISION Solid_Wall_037_GT layer=2 tris=114 tiles=1
+REGION_COLLISION Walkable_Wall_037_GT layer=1 tris=90 tiles=1
+REGION_COLLISION Solid_Wall_038_GT layer=2 tris=92 tiles=1
+REGION_COLLISION Walkable_Wall_038_GT layer=1 tris=82 tiles=1
+REGION_COLLISION Solid_Wall_039_GT layer=2 tris=128 tiles=1
+REGION_COLLISION Walkable_Wall_039_GT layer=1 tris=92 tiles=1
+REGION_COLLISION Solid_Wall_040_GT layer=2 tris=128 tiles=1
+REGION_COLLISION Walkable_Wall_040_GT layer=1 tris=16 tiles=1
+REGION_COLLISION Solid_Wall_041_GT layer=2 tris=94 tiles=1
+REGION_COLLISION Walkable_Wall_041_GT layer=1 tris=88 tiles=1
+REGION_COLLISION Solid_Wall_042_GT layer=2 tris=82 tiles=1
+REGION_COLLISION Walkable_Wall_042_GT layer=1 tris=98 tiles=1
+REGION_COLLISION Solid_Wall_043_GT layer=2 tris=86 tiles=1
+REGION_COLLISION Walkable_Wall_043_GT layer=1 tris=96 tiles=1
+REGION_COLLISION Solid_Wall_047_GT layer=2 tris=136 tiles=2
+REGION_COLLISION Walkable_Wall_047_GT layer=1 tris=124 tiles=2
+REGION_COLLISION Solid_Wall_048_GT layer=2 tris=72 tiles=2
+REGION_COLLISION Walkable_Wall_048_GT layer=1 tris=24 tiles=2
+REGION_COLLISION Solid_Wall_049_GT layer=2 tris=204 tiles=2
+REGION_COLLISION Solid_Wall_050_GT layer=2 tris=204 tiles=2
+REGION_COLLISION Solid_Wall_051_GT layer=2 tris=72 tiles=1
+REGION_COLLISION Walkable_Wall_051_GT layer=1 tris=48 tiles=1
+REGION_COLLISION Solid_Wall_052_GT layer=2 tris=146 tiles=2
+REGION_COLLISION Walkable_Wall_052_GT layer=1 tris=12 tiles=2
+REGION_COLLISION Solid_Wall_053_GT layer=2 tris=146 tiles=2
+REGION_COLLISION Walkable_Wall_053_GT layer=1 tris=2 tiles=1
+REGION_COLLISION Solid_Wall_054_GT layer=2 tris=152 tiles=1
+REGION_COLLISION Walkable_Wall_054_GT layer=1 tris=24 tiles=1
+REGION_COLLISION Solid_Wall_055_GT layer=2 tris=236 tiles=1
+REGION_COLLISION Walkable_Wall_055_GT layer=1 tris=18 tiles=1
+REGION_COLLISION Solid_Wall_056_GT layer=2 tris=160 tiles=1
+REGION_COLLISION Walkable_Wall_056_GT layer=1 tris=2 tiles=1
+REGION_COLLISION Solid_Wall_057_GT layer=2 tris=142 tiles=1
+REGION_COLLISION Walkable_Wall_057_GT layer=1 tris=18 tiles=1
+REGION_COLLISION Solid_Wall_058_GT layer=2 tris=140 tiles=1
+REGION_COLLISION Walkable_Wall_058_GT layer=1 tris=30 tiles=1
+REGION_COLLISION Solid_Wall_059_GT layer=2 tris=174 tiles=1
+REGION_COLLISION Walkable_Wall_059_GT layer=1 tris=30 tiles=1
+REGION_COLLISION Solid_Wall_060_GT layer=2 tris=102 tiles=2
+REGION_COLLISION Walkable_Wall_060_GT layer=1 tris=86 tiles=2
+REGION_COLLISION Solid_Wall_061_GT layer=2 tris=76 tiles=2
+REGION_COLLISION Walkable_Wall_061_GT layer=1 tris=86 tiles=1
+REGION_COLLISION Solid_Wall_062_GT layer=2 tris=204 tiles=1
+REGION_COLLISION Solid_Wall_063_GT layer=2 tris=204 tiles=1
+REGION_COLLISION Solid_Wall_064_GT layer=2 tris=90 tiles=1
+REGION_COLLISION Walkable_Wall_064_GT layer=1 tris=102 tiles=1
+REGION_COLLISION Solid_Wall_065_GT layer=2 tris=160 tiles=1
+REGION_COLLISION Walkable_Wall_065_GT layer=1 tris=18 tiles=1
+REGION_COLLISION Solid_Wall_066_GT layer=2 tris=172 tiles=1
+REGION_COLLISION Walkable_Wall_066_GT layer=1 tris=14 tiles=1
+REGION_COLLISION Solid_Wall_070_GT layer=2 tris=172 tiles=1
+REGION_COLLISION Walkable_Wall_070_GT layer=1 tris=2 tiles=1
+REGION_COLLISION Solid_Wall_071_GT layer=2 tris=234 tiles=1
+REGION_COLLISION Walkable_Wall_071_GT layer=1 tris=16 tiles=1
+REGION_COLLISION Solid_Wall_072_GT layer=2 tris=84 tiles=1
+REGION_COLLISION Walkable_Wall_072_GT layer=1 tris=24 tiles=1
+REGION_COLLISION Solid_Wall_073_GT layer=2 tris=204 tiles=1
+REGION_COLLISION Solid_Wall_074_GT layer=2 tris=204 tiles=1
+REGION_COLLISION Solid_Wall_075_GT layer=2 tris=84 tiles=2
+REGION_COLLISION Walkable_Wall_075_GT layer=1 tris=24 tiles=1
+REGION_COLLISION Solid_Wall_076_GT layer=2 tris=116 tiles=1
+REGION_COLLISION Walkable_Wall_076_GT layer=1 tris=102 tiles=1
+REGION_COLLISION Solid_Wall_077_GT layer=2 tris=92 tiles=1
+REGION_COLLISION Walkable_Wall_077_GT layer=1 tris=88 tiles=1
+REGION_COLLISION Solid_Wall_078_GT layer=2 tris=102 tiles=1
+REGION_COLLISION Walkable_Wall_078_GT layer=1 tris=94 tiles=1
+REGION_COLLISION Solid_Wall_079_GT layer=2 tris=200 tiles=1
+REGION_COLLISION Walkable_Wall_079_GT layer=1 tris=28 tiles=1
+REGION_COLLISION Solid_Wall_080_GT layer=2 tris=120 tiles=1
+REGION_COLLISION Walkable_Wall_080_GT layer=1 tris=20 tiles=1
+REGION_COLLISION Solid_Wall_081_GT layer=2 tris=142 tiles=1
+REGION_COLLISION Walkable_Wall_081_GT layer=1 tris=14 tiles=1
+REGION_COLLISION Solid_Wall_082_GT layer=2 tris=140 tiles=1
+REGION_COLLISION Walkable_Wall_082_GT layer=1 tris=26 tiles=1
+REGION_COLLISION Solid_Wall_083_GT layer=2 tris=204 tiles=3
+REGION_COLLISION Walkable_Wall_083_GT layer=1 tris=8 tiles=3
+REGION_COLLISION Solid_Wall_084_GT layer=2 tris=80 tiles=4
+REGION_COLLISION Walkable_Wall_084_GT layer=1 tris=86 tiles=3
+REGION_COLLISION Solid_Wall_085_GT layer=2 tris=204 tiles=1
+REGION_COLLISION Solid_Wall_086_GT layer=2 tris=92 tiles=1
+REGION_COLLISION Walkable_Wall_086_GT layer=1 tris=86 tiles=1
+REGION_COLLISION Solid_Wall_087_GT layer=2 tris=162 tiles=1
+REGION_COLLISION Walkable_Wall_087_GT layer=1 tris=10 tiles=1
+REGION_COLLISION Solid_Wall_088_GT layer=2 tris=108 tiles=1
+REGION_COLLISION Walkable_Wall_088_GT layer=1 tris=8 tiles=1
+REGION_COLLISION Solid_Wall_092_GT layer=2 tris=68 tiles=1
+REGION_COLLISION Walkable_Wall_092_GT layer=1 tris=104 tiles=1
+REGION_COLLISION Solid_West_Ruins_RuinWall_01_GT layer=2 tris=660 tiles=2
+REGION_COLLISION Walkable_West_Ruins_RuinWall_01_GT layer=1 tris=626 tiles=2
+REGION_COLLISION Solid_West_Ruins_RuinWall_02_GT layer=2 tris=644 tiles=1
+REGION_COLLISION Walkable_West_Ruins_RuinWall_02_GT layer=1 tris=638 tiles=1
+REGION_COLLISION Solid_West_Ruins_RuinWall_03_GT layer=2 tris=648 tiles=2
+REGION_COLLISION Walkable_West_Ruins_RuinWall_03_GT layer=1 tris=632 tiles=2
+REGION_COLLISION Walkable_Worksite_GT layer=1 tris=204 tiles=1
+REGION_COLLISION Solid_Worksite_GT layer=2 tris=1602 tiles=1
+REGION_COLLISION Solid_Arch_South_GT layer=2 tris=162 tiles=1
+REGION_COLLISION Walkable_Arch_South_GT layer=1 tris=48 tiles=1
+REGION_COLLISION Solid_Bridge_GT layer=2 tris=1828 tiles=1
+REGION_COLLISION Solid_Cemetery_Gate_GT layer=2 tris=204 tiles=1
+REGION_COLLISION Solid_Cemetery_Grave_001_GT layer=2 tris=136 tiles=2
+REGION_COLLISION Solid_Cemetery_Grave_002_GT layer=2 tris=94 tiles=1
+REGION_COLLISION Solid_Cemetery_Grave_003_GT layer=2 tris=84 tiles=1
+REGION_COLLISION Solid_Cemetery_Grave_004_GT layer=2 tris=32 tiles=1
+REGION_COLLISION Walkable_Cemetery_Grave_004_GT layer=1 tris=36 tiles=1
+REGION_COLLISION Solid_Cemetery_Grave_005_GT layer=2 tris=34 tiles=1
+REGION_COLLISION Walkable_Cemetery_Grave_005_GT layer=1 tris=12 tiles=1
+REGION_COLLISION Solid_Cemetery_Grave_006_GT layer=2 tris=94 tiles=2
+REGION_COLLISION Solid_Cemetery_Grave_007_GT layer=2 tris=32 tiles=2
+REGION_COLLISION Walkable_Cemetery_Grave_007_GT layer=1 tris=36 tiles=2
+REGION_COLLISION Solid_Cemetery_Grave_008_GT layer=2 tris=44 tiles=1
+REGION_COLLISION Walkable_Cemetery_Grave_008_GT layer=1 tris=36 tiles=1
+REGION_COLLISION Solid_Cemetery_Grave_009_GT layer=2 tris=94 tiles=1
+REGION_COLLISION Solid_Cemetery_Grave_010_GT layer=2 tris=32 tiles=2
+REGION_COLLISION Walkable_Cemetery_Grave_010_GT layer=1 tris=36 tiles=2
+REGION_COLLISION Solid_Cemetery_Grave_011_GT layer=2 tris=12 tiles=1
+REGION_COLLISION Walkable_Cemetery_Grave_011_GT layer=1 tris=24 tiles=1
+REGION_COLLISION Solid_Cemetery_Grave_012_GT layer=2 tris=128 tiles=1
+REGION_COLLISION Solid_Cemetery_Grave_013_GT layer=2 tris=84 tiles=1
+REGION_COLLISION Solid_Cemetery_Grave_014_GT layer=2 tris=58 tiles=1
+REGION_COLLISION Solid_Cemetery_Grave_015_GT layer=2 tris=46 tiles=1
+REGION_COLLISION Solid_Cemetery_Grave_016_GT layer=2 tris=32 tiles=2
+REGION_COLLISION Walkable_Cemetery_Grave_016_GT layer=1 tris=36 tiles=2
+REGION_COLLISION Solid_Cemetery_Grave_017_GT layer=2 tris=42 tiles=2
+REGION_COLLISION Walkable_Cemetery_Grave_017_GT layer=1 tris=48 tiles=1
+REGION_COLLISION Solid_Cemetery_Grave_018_GT layer=2 tris=94 tiles=1
+REGION_COLLISION Solid_Cemetery_Grave_019_GT layer=2 tris=94 tiles=1
+REGION_COLLISION Solid_Cemetery_Grave_020_GT layer=2 tris=46 tiles=1
+REGION_COLLISION Solid_Cemetery_Grave_021_GT layer=2 tris=36 tiles=1
+REGION_COLLISION Solid_Cemetery_Grave_022_GT layer=2 tris=46 tiles=1
+REGION_COLLISION Solid_Cemetery_Grave_023_GT layer=2 tris=24 tiles=1
+REGION_COLLISION Walkable_Cemetery_Grave_023_GT layer=1 tris=12 tiles=1
+REGION_COLLISION Solid_Cemetery_Grave_024_GT layer=2 tris=34 tiles=1
+REGION_COLLISION Walkable_Cemetery_Grave_024_GT layer=1 tris=36 tiles=2
+REGION_COLLISION Solid_Cemetery_Grave_025_GT layer=2 tris=90 tiles=1
+REGION_COLLISION Solid_Cemetery_Grave_026_GT layer=2 tris=46 tiles=1
+REGION_COLLISION Solid_Cemetery_Grave_027_GT layer=2 tris=46 tiles=1
+REGION_COLLISION Solid_Cemetery_Grave_028_GT layer=2 tris=34 tiles=2
+REGION_COLLISION Walkable_Cemetery_Grave_028_GT layer=1 tris=36 tiles=1
+REGION_COLLISION Solid_Cemetery_Grave_029_GT layer=2 tris=106 tiles=2
+REGION_COLLISION Solid_Cemetery_Grave_030_GT layer=2 tris=22 tiles=1
+REGION_COLLISION Walkable_Cemetery_Grave_030_GT layer=1 tris=24 tiles=1
+REGION_COLLISION Solid_Cemetery_Grave_031_GT layer=2 tris=22 tiles=1
+REGION_COLLISION Walkable_Cemetery_Grave_031_GT layer=1 tris=24 tiles=1
+REGION_COLLISION Solid_Cemetery_Grave_032_GT layer=2 tris=22 tiles=1
+REGION_COLLISION Walkable_Cemetery_Grave_032_GT layer=1 tris=24 tiles=1
+REGION_COLLISION Solid_Cemetery_Grave_033_GT layer=2 tris=22 tiles=1
+REGION_COLLISION Walkable_Cemetery_Grave_033_GT layer=1 tris=24 tiles=2
+REGION_COLLISION Solid_Cemetery_Grave_034_GT layer=2 tris=118 tiles=1
+REGION_COLLISION Solid_Cemetery_Grave_035_GT layer=2 tris=22 tiles=2
+REGION_COLLISION Walkable_Cemetery_Grave_035_GT layer=1 tris=48 tiles=2
+REGION_COLLISION Solid_Cemetery_Grave_036_GT layer=2 tris=36 tiles=1
+REGION_COLLISION Solid_Cemetery_Grave_037_GT layer=2 tris=12 tiles=1
+REGION_COLLISION Walkable_Cemetery_Grave_037_GT layer=1 tris=24 tiles=1
+REGION_COLLISION Solid_Cemetery_Grave_038_GT layer=2 tris=68 tiles=1
+REGION_COLLISION Solid_Cemetery_Grave_039_GT layer=2 tris=42 tiles=2
+REGION_COLLISION Walkable_Cemetery_Grave_039_GT layer=1 tris=48 tiles=1
+REGION_COLLISION Solid_Cemetery_Grave_040_GT layer=2 tris=32 tiles=1
+REGION_COLLISION Walkable_Cemetery_Grave_040_GT layer=1 tris=36 tiles=1
+REGION_COLLISION Solid_Cemetery_Grave_041_GT layer=2 tris=128 tiles=1
+REGION_COLLISION Solid_Cemetery_Grave_042_GT layer=2 tris=72 tiles=1
+REGION_COLLISION Solid_Cemetery_Mausoleum_GT layer=2 tris=434 tiles=1
+REGION_COLLISION Walkable_Cemetery_Mausoleum_GT layer=1 tris=1828 tiles=1
+REGION_COLLISION Walkable_Cemetery_Path_GT layer=1 tris=324 tiles=2
+REGION_COLLISION Solid_Cemetery_Path_GT layer=2 tris=132 tiles=1
+REGION_COLLISION Solid_Cemetery_Planting_GT layer=2 tris=9810 tiles=4
+REGION_COLLISION Solid_Cemetery_Wall_GT layer=2 tris=252 tiles=4
+REGION_COLLISION Walkable_Cemetery_Wall_GT layer=1 tris=7698 tiles=4
+REGION_COLLISION Walkable_Chokepoint_GT layer=1 tris=250 tiles=1
+REGION_COLLISION Solid_Chokepoint_GT layer=2 tris=221 tiles=1
+REGION_COLLISION Solid_Cover_Arch_GT layer=2 tris=162 tiles=1
+REGION_COLLISION Walkable_Cover_Arch_GT layer=1 tris=48 tiles=1
+REGION_COLLISION Solid_Cover_Site_GT layer=2 tris=567 tiles=1
+REGION_COLLISION Walkable_Cover_Site_GT layer=1 tris=210 tiles=1
+REGION_COLLISION Solid_Meadow_DeadTrees_GT layer=2 tris=1176 tiles=8
+REGION_COLLISION Walkable_Meadow_Marker_02_GT layer=1 tris=46 tiles=1
+REGION_COLLISION Solid_Meadow_Marker_03_GT layer=2 tris=18 tiles=1
+REGION_COLLISION Walkable_Meadow_Marker_03_GT layer=1 tris=42 tiles=1
+REGION_COLLISION Solid_Meadow_Marker_05_GT layer=2 tris=10 tiles=1
+REGION_COLLISION Walkable_Meadow_Marker_05_GT layer=1 tris=38 tiles=1
+REGION_COLLISION Solid_Meadow_Marker_06_GT layer=2 tris=16 tiles=1
+REGION_COLLISION Walkable_Meadow_Marker_06_GT layer=1 tris=38 tiles=1
+REGION_COLLISION Solid_Meadow_Marker_08_GT layer=2 tris=4 tiles=1
+REGION_COLLISION Walkable_Meadow_Marker_08_GT layer=1 tris=42 tiles=2
+REGION_COLLISION Solid_Meadow_Marker_09_GT layer=2 tris=8 tiles=1
+REGION_COLLISION Walkable_Meadow_Marker_09_GT layer=1 tris=38 tiles=1
+REGION_COLLISION Solid_Meadow_Marker_10_GT layer=2 tris=18 tiles=1
+REGION_COLLISION Walkable_Meadow_Marker_10_GT layer=1 tris=38 tiles=1
+REGION_COLLISION Solid_Meadow_Marker_12_GT layer=2 tris=16 tiles=1
+REGION_COLLISION Walkable_Meadow_Marker_12_GT layer=1 tris=38 tiles=1
+REGION_COLLISION Solid_Meadow_Marker_13_GT layer=2 tris=10 tiles=1
+REGION_COLLISION Walkable_Meadow_Marker_13_GT layer=1 tris=40 tiles=1
+REGION_COLLISION Solid_Meadow_RoadMarkers_GT layer=2 tris=156 tiles=6
+REGION_COLLISION Walkable_Meadow_RoadMarkers_GT layer=1 tris=180 tiles=7
+REGION_COLLISION Walkable_Tower_East_GT layer=1 tris=2008 tiles=1
+REGION_COLLISION Solid_Tower_East_GT layer=2 tris=1251 tiles=1
+REGION_COLLISION Walkable_Tower_North_GT layer=1 tris=2280 tiles=2
+REGION_COLLISION Solid_Tower_North_GT layer=2 tris=1317 tiles=2
+REGION_COLLISION Walkable_Tower_West_GT layer=1 tris=2780 tiles=1
+REGION_COLLISION Solid_Tower_West_GT layer=2 tris=1395 tiles=1
+REGION_COLLISION Backdrop_GT skipped (non-solid)
+REGION_COLLISION Arcade_Cargo_01_GT skipped (non-solid)
+REGION_COLLISION Arcade_Cargo_02_GT skipped (non-solid)
+REGION_COLLISION Arcade_Cargo_03_GT skipped (non-solid)
+REGION_COLLISION Arcade_Cargo_04_GT skipped (non-solid)
+REGION_COLLISION Arcade_Cargo_05_GT skipped (non-solid)
+REGION_COLLISION Arcade_Cargo_06_GT skipped (non-solid)
+REGION_COLLISION Arcade_Cargo_07_GT skipped (non-solid)
+REGION_COLLISION Arcade_Cargo_08_GT skipped (non-solid)
+REGION_COLLISION Arcade_Cargo_09_GT skipped (non-solid)
+REGION_COLLISION Arcade_Cargo_10_GT skipped (non-solid)
+REGION_COLLISION Court_Chambers_Chamber_01_GT skipped (non-solid)
+REGION_COLLISION Court_Chambers_Chamber_02_GT skipped (non-solid)
+REGION_COLLISION Court_Chambers_Chamber_03_GT skipped (non-solid)
+REGION_COLLISION Court_Chambers_Chamber_04_GT skipped (non-solid)
+REGION_COLLISION Court_Chambers_Chamber_05_GT skipped (non-solid)
+REGION_COLLISION Keep_Overgrowth_Brush_GT skipped (non-solid)
+REGION_COLLISION Keep_Weeds_GT skipped (non-solid)
+REGION_COLLISION Market_Awning_01_GT skipped (non-solid)
+REGION_COLLISION Market_Awning_02_GT skipped (non-solid)
+REGION_COLLISION Market_Braziers_GT skipped (non-solid)
+REGION_COLLISION Market_Cargo_Pile_01_GT skipped (non-solid)
+REGION_COLLISION Market_Cargo_Pile_02_GT skipped (non-solid)
+REGION_COLLISION Market_Cargo_Pile_03_GT skipped (non-solid)
+REGION_COLLISION Market_Cargo_Pile_04_GT skipped (non-solid)
+REGION_COLLISION Market_CargoStaging_GT skipped (non-solid)
+REGION_COLLISION Market_ClothBolts_GT skipped (non-solid)
+REGION_COLLISION Market_Depot_01_GT skipped (non-solid)
+REGION_COLLISION Market_Depot_02_GT skipped (non-solid)
+REGION_COLLISION Market_Depot_03_GT skipped (non-solid)
+REGION_COLLISION Market_Depot_04_GT skipped (non-solid)
+REGION_COLLISION Market_Depot_05_GT skipped (non-solid)
+REGION_COLLISION Market_Depot_06_GT skipped (non-solid)
+REGION_COLLISION Market_Depot_07_GT skipped (non-solid)
+REGION_COLLISION Market_Depot_08_GT skipped (non-solid)
+REGION_COLLISION Market_Depot_09_GT skipped (non-solid)
+REGION_COLLISION Market_DepotProps_GT skipped (non-solid)
+REGION_COLLISION Market_Goods_GT skipped (non-solid)
+REGION_COLLISION Market_Goods_Produce_GT skipped (non-solid)
+REGION_COLLISION Market_Heap_01_GT skipped (non-solid)
+REGION_COLLISION Market_Heap_02_GT skipped (non-solid)
+REGION_COLLISION Market_Heap_03_GT skipped (non-solid)
+REGION_COLLISION Market_Heap_04_GT skipped (non-solid)
+REGION_COLLISION Market_Heap_05_GT skipped (non-solid)
+REGION_COLLISION Market_Lanterns_GT skipped (non-solid)
+REGION_COLLISION Market_Pennants_GT skipped (non-solid)
+REGION_COLLISION Market_Platform_GT skipped (non-solid)
+REGION_COLLISION Market_Stall_02_GT skipped (non-solid)
+REGION_COLLISION Market_Stall_03_GT skipped (non-solid)
+REGION_COLLISION Market_Stall_05_GT skipped (non-solid)
+REGION_COLLISION Market_Stall_06_GT skipped (non-solid)
+REGION_COLLISION North_Arcade_GT skipped (non-solid)
+REGION_COLLISION Ruin_Stumps_01_GT skipped (non-solid)
+REGION_COLLISION Ruin_Stumps_02_GT skipped (non-solid)
+REGION_COLLISION Ruin_Stumps_03_GT skipped (non-solid)
+REGION_COLLISION Ruin_Stumps_04_GT skipped (non-solid)
+REGION_COLLISION Ruin_Stumps_05_GT skipped (non-solid)
+REGION_COLLISION Ruin_Stumps_06_GT skipped (non-solid)
+REGION_COLLISION Yard_Cart_01_GT skipped (non-solid)
+REGION_COLLISION Yard_Cart_02_GT skipped (non-solid)
+REGION_COLLISION Walkable_Yard_Floor_GT layer=1 tris=102 tiles=4
+REGION_WALKABLE Yard_Floor_GT as ground: ["GT_M_wood_dark"]
+REGION_COLLISION Yard_Stain_01_GT skipped (non-solid)
+REGION_COLLISION Yard_Stain_02_GT skipped (non-solid)
+REGION_COLLISION Yard_Stain_03_GT skipped (non-solid)
+REGION_COLLISION Yard_Stain_04_GT skipped (non-solid)
+REGION_COLLISION Yard_Stain_05_GT skipped (non-solid)
+REGION_COLLISION Yard_Stain_06_GT skipped (non-solid)
+REGION_COLLISION Yard_Stain_07_GT skipped (non-solid)
+REGION_COLLISION Yard_Stain_08_GT skipped (non-solid)
+REGION_COLLISION Yard_Stain_09_GT skipped (non-solid)
+REGION_COLLISION Yard_Stain_10_GT skipped (non-solid)
+REGION_COLLISION Yard_Stain_11_GT skipped (non-solid)
+REGION_COLLISION Yard_Stain_12_GT skipped (non-solid)
+REGION_COLLISION Yard_Stain_13_GT skipped (non-solid)
+REGION_COLLISION Yard_Stain_14_GT skipped (non-solid)
+REGION_COLLISION Yard_Stain_15_GT skipped (non-solid)
+REGION_COLLISION Yard_Stain_16_GT skipped (non-solid)
+REGION_COLLISION Cemetery_Yard_GT skipped (non-solid)
+REGION_COLLISION Lava_BasinRim_GT skipped (non-solid)
+REGION_COLLISION Lava_Outcrops_GT skipped (non-solid)
+REGION_COLLISION Lava_Ribbon_01_GT skipped (non-solid)
+REGION_COLLISION Lava_Ribbon_02_GT skipped (non-solid)
+REGION_COLLISION Lava_Ribbon_03_GT skipped (non-solid)
+REGION_COLLISION Lava_Ribbon_04_GT skipped (non-solid)
+REGION_COLLISION Lava_Ribbon_05_GT skipped (non-solid)
+REGION_COLLISION Lava_Ribbon_06_GT skipped (non-solid)
+REGION_COLLISION Shrine_Hidden_GT skipped (non-solid)
+REGION_COLLISION Shrine_South_GT skipped (non-solid)
+REGION_COLLISION Flora_East_Forest_GT skipped (non-solid)
+REGION_COLLISION Flora_Patch_1_1 skipped (non-solid)
+REGION_COLLISION Flora_Patch_0_1 skipped (non-solid)
+REGION_COLLISION Flora_Patch_2_1 skipped (non-solid)
+REGION_COLLISION Flora_Patch_1_2 skipped (non-solid)
+REGION_COLLISION Flora_Patch_0_2 skipped (non-solid)
+REGION_COLLISION Flora_Patch_1_0 skipped (non-solid)
+REGION_COLLISION Flora_Patch_-1_1 skipped (non-solid)
+REGION_COLLISION Flora_Patch_3_2 skipped (non-solid)
+REGION_COLLISION Flora_Patch_2_0 skipped (non-solid)
+REGION_COLLISION Flora_Patch_-1_2 skipped (non-solid)
+REGION_COLLISION Flora_Marsh_Dead_Trees_GT skipped (non-solid)
+REGION_COLLISION Flora_Patch_-3_1 skipped (non-solid)
+REGION_COLLISION Flora_Patch_-3_2 skipped (non-solid)
+REGION_COLLISION Flora_Patch_-4_2 skipped (non-solid)
+REGION_COLLISION Flora_Patch_-2_1 skipped (non-solid)
+REGION_COLLISION Flora_Patch_-2_2 skipped (non-solid)
+REGION_COLLISION Flora_Marsh_Reeds_GT skipped (non-solid)
+REGION_COLLISION Flora_Marsh_Rim_Rocks_GT skipped (non-solid)
+REGION_COLLISION Flora_Marsh_Stone_GT skipped (non-solid)
+REGION_COLLISION Flora_Meadow_Bushes_GT skipped (non-solid)
+REGION_COLLISION Flora_Patch_0_1 skipped (non-solid)
+REGION_COLLISION Flora_Patch_2_-1 skipped (non-solid)
+REGION_COLLISION Flora_Patch_-3_-3 skipped (non-solid)
+REGION_COLLISION Flora_Patch_-3_1 skipped (non-solid)
+REGION_COLLISION Flora_Patch_1_2 skipped (non-solid)
+REGION_COLLISION Flora_Patch_-3_-4 skipped (non-solid)
+REGION_COLLISION Flora_Patch_-4_2 skipped (non-solid)
+REGION_COLLISION Flora_Patch_-3_0 skipped (non-solid)
+REGION_COLLISION Flora_Patch_-3_-1 skipped (non-solid)
+REGION_COLLISION Flora_Patch_2_0 skipped (non-solid)
+REGION_COLLISION Flora_Patch_0_-3 skipped (non-solid)
+REGION_COLLISION Flora_Patch_2_2 skipped (non-solid)
+REGION_COLLISION Flora_Patch_-2_1 skipped (non-solid)
+REGION_COLLISION Flora_Patch_-3_2 skipped (non-solid)
+REGION_COLLISION Flora_Patch_-1_2 skipped (non-solid)
+REGION_COLLISION Flora_Patch_-2_-3 skipped (non-solid)
+REGION_COLLISION Flora_Patch_-4_-1 skipped (non-solid)
+REGION_COLLISION Flora_Patch_1_-4 skipped (non-solid)
+REGION_COLLISION Flora_Patch_2_-4 skipped (non-solid)
+REGION_COLLISION Flora_Patch_-4_-2 skipped (non-solid)
+REGION_COLLISION Flora_Patch_-2_2 skipped (non-solid)
+REGION_COLLISION Flora_Patch_-4_-3 skipped (non-solid)
+REGION_COLLISION Flora_Patch_2_-2 skipped (non-solid)
+REGION_COLLISION Flora_Patch_3_0 skipped (non-solid)
+REGION_COLLISION Flora_Patch_3_-1 skipped (non-solid)
+REGION_COLLISION Flora_Patch_3_1 skipped (non-solid)
+REGION_COLLISION Flora_Patch_2_1 skipped (non-solid)
+REGION_COLLISION Flora_Patch_-1_1 skipped (non-solid)
+REGION_COLLISION Flora_Patch_1_1 skipped (non-solid)
+REGION_COLLISION Flora_Patch_-4_-4 skipped (non-solid)
+REGION_COLLISION Flora_Patch_-3_-2 skipped (non-solid)
+REGION_COLLISION Flora_Patch_-4_0 skipped (non-solid)
+REGION_COLLISION Flora_Patch_3_2 skipped (non-solid)
+REGION_COLLISION Flora_Patch_-2_-4 skipped (non-solid)
+REGION_COLLISION Flora_Patch_3_-3 skipped (non-solid)
+REGION_COLLISION Flora_Patch_2_-3 skipped (non-solid)
+REGION_COLLISION Flora_Patch_1_-3 skipped (non-solid)
+REGION_COLLISION Flora_Patch_1_-5 skipped (non-solid)
+REGION_COLLISION Flora_Patch_0_2 skipped (non-solid)
+REGION_COLLISION Flora_Patch_-4_-5 skipped (non-solid)
+REGION_COLLISION Flora_Meadow_Grass_GT skipped (non-solid)
+REGION_COLLISION Flora_Patch_-3_0 skipped (non-solid)
+REGION_COLLISION Flora_Patch_2_0 skipped (non-solid)
+REGION_COLLISION Flora_Patch_3_0 skipped (non-solid)
+REGION_COLLISION Flora_Patch_-2_-4 skipped (non-solid)
+REGION_COLLISION Flora_Patch_-2_0 skipped (non-solid)
+REGION_COLLISION Flora_Patch_-2_1 skipped (non-solid)
+REGION_COLLISION Flora_Patch_-2_2 skipped (non-solid)
+REGION_COLLISION Flora_Patch_-3_-1 skipped (non-solid)
+REGION_COLLISION Flora_Patch_-4_-1 skipped (non-solid)
+REGION_COLLISION Flora_Patch_2_1 skipped (non-solid)
+REGION_COLLISION Flora_Patch_-1_2 skipped (non-solid)
+REGION_COLLISION Flora_Patch_2_2 skipped (non-solid)
+REGION_COLLISION Flora_Patch_1_-3 skipped (non-solid)
+REGION_COLLISION Flora_Patch_-3_1 skipped (non-solid)
+REGION_COLLISION Flora_Patch_-3_-2 skipped (non-solid)
+REGION_COLLISION Flora_Patch_0_-4 skipped (non-solid)
+REGION_COLLISION Flora_Patch_1_1 skipped (non-solid)
+REGION_COLLISION Flora_Patch_-4_-3 skipped (non-solid)
+REGION_COLLISION Flora_Patch_2_-1 skipped (non-solid)
+REGION_COLLISION Flora_Patch_-3_-3 skipped (non-solid)
+REGION_COLLISION Flora_Patch_2_-3 skipped (non-solid)
+REGION_COLLISION Flora_Patch_1_2 skipped (non-solid)
+REGION_COLLISION Flora_Patch_3_1 skipped (non-solid)
+REGION_COLLISION Flora_Patch_-3_-4 skipped (non-solid)
+REGION_COLLISION Flora_Patch_1_-4 skipped (non-solid)
+REGION_COLLISION Flora_Patch_-4_0 skipped (non-solid)
+REGION_COLLISION Flora_Patch_0_2 skipped (non-solid)
+REGION_COLLISION Flora_Patch_-4_2 skipped (non-solid)
+REGION_COLLISION Flora_Patch_-1_-3 skipped (non-solid)
+REGION_COLLISION Flora_Patch_-3_2 skipped (non-solid)
+REGION_COLLISION Flora_Patch_-4_-4 skipped (non-solid)
+REGION_COLLISION Flora_Patch_-1_1 skipped (non-solid)
+REGION_COLLISION Flora_Patch_3_2 skipped (non-solid)
+REGION_COLLISION Flora_Patch_3_-1 skipped (non-solid)
+REGION_COLLISION Flora_Patch_0_-3 skipped (non-solid)
+REGION_COLLISION Flora_Patch_0_1 skipped (non-solid)
+REGION_COLLISION Flora_Patch_-1_-4 skipped (non-solid)
+REGION_COLLISION Flora_Patch_-4_1 skipped (non-solid)
+REGION_COLLISION Flora_Patch_0_-5 skipped (non-solid)
+REGION_COLLISION Flora_Patch_1_0 skipped (non-solid)
+REGION_COLLISION Flora_Patch_-2_-3 skipped (non-solid)
+REGION_COLLISION Flora_Patch_2_-4 skipped (non-solid)
+REGION_COLLISION Flora_Patch_3_-2 skipped (non-solid)
+REGION_COLLISION Flora_Patch_2_-2 skipped (non-solid)
+REGION_COLLISION Flora_Patch_3_-3 skipped (non-solid)
+REGION_COLLISION Flora_Patch_-1_-5 skipped (non-solid)
+REGION_COLLISION Flora_Patch_-4_-5 skipped (non-solid)
+REGION_COLLISION Flora_Patch_-2_-2 skipped (non-solid)
+REGION_COLLISION Flora_Patch_-3_-5 skipped (non-solid)
+REGION_COLLISION Flora_Patch_1_-5 skipped (non-solid)
+REGION_COLLISION Flora_Patch_-2_-5 skipped (non-solid)
+REGION_COLLISION Flora_Meadow_Stone_GT skipped (non-solid)
+REGION_COLLISION Flora_Meadow_Stumps_GT skipped (non-solid)
+REGION_COLLISION Flora_North_Wood_GT skipped (non-solid)
+REGION_COLLISION Flora_Patch_2_-4 skipped (non-solid)
+REGION_COLLISION Flora_Patch_0_-3 skipped (non-solid)
+REGION_COLLISION Flora_Patch_2_-5 skipped (non-solid)
+REGION_COLLISION Flora_Patch_1_-4 skipped (non-solid)
+REGION_COLLISION Flora_Patch_-1_-4 skipped (non-solid)
+REGION_COLLISION Flora_Patch_0_-5 skipped (non-solid)
+REGION_COLLISION Flora_Patch_1_-5 skipped (non-solid)
+REGION_COLLISION Flora_Patch_1_-3 skipped (non-solid)
+REGION_COLLISION Flora_Patch_-1_-3 skipped (non-solid)
+REGION_COLLISION Flora_NW_Forest_GT skipped (non-solid)
+REGION_COLLISION Flora_Patch_-4_-2 skipped (non-solid)
+REGION_COLLISION Flora_Patch_-3_-2 skipped (non-solid)
+REGION_COLLISION Flora_Patch_-2_-4 skipped (non-solid)
+REGION_COLLISION Flora_Patch_-3_-4 skipped (non-solid)
+REGION_COLLISION Flora_Patch_-4_-4 skipped (non-solid)
+REGION_COLLISION Flora_Patch_-3_-3 skipped (non-solid)
+REGION_COLLISION Flora_Patch_-2_-3 skipped (non-solid)
+REGION_COLLISION Flora_Patch_-1_-4 skipped (non-solid)
+REGION_COLLISION Flora_Patch_-3_-5 skipped (non-solid)
+REGION_COLLISION Flora_Patch_-4_-1 skipped (non-solid)
+REGION_COLLISION Flora_Patch_-1_-3 skipped (non-solid)
+REGION_COLLISION Flora_Patch_-4_-5 skipped (non-solid)
+REGION_COLLISION Flora_Patch_-2_-2 skipped (non-solid)
+REGION_COLLISION Flora_Plain_Groves_GT skipped (non-solid)
+REGION_COLLISION Flora_Patch_-4_2 skipped (non-solid)
+REGION_COLLISION Flora_Patch_-3_0 skipped (non-solid)
+REGION_COLLISION Flora_Patch_-3_2 skipped (non-solid)
+REGION_COLLISION Flora_Patch_-3_1 skipped (non-solid)
+REGION_COLLISION Flora_Patch_-1_-4 skipped (non-solid)
+REGION_COLLISION Flora_Patch_0_-4 skipped (non-solid)
+REGION_COLLISION Flora_Patch_2_-3 skipped (non-solid)
+REGION_COLLISION Flora_Patch_0_-3 skipped (non-solid)
+REGION_COLLISION Flora_Patch_0_2 skipped (non-solid)
+REGION_COLLISION Flora_Patch_-4_0 skipped (non-solid)
+REGION_COLLISION Flora_Patch_3_0 skipped (non-solid)
+REGION_COLLISION Flora_Patch_2_0 skipped (non-solid)
+REGION_COLLISION Flora_Patch_-1_2 skipped (non-solid)
+REGION_COLLISION Flora_Patch_3_-1 skipped (non-solid)
+REGION_COLLISION Flora_Patch_-2_2 skipped (non-solid)
+REGION_COLLISION Flora_Patch_2_1 skipped (non-solid)
+REGION_COLLISION Flora_Patch_-1_-3 skipped (non-solid)
+REGION_COLLISION Flora_Patch_3_1 skipped (non-solid)
+REGION_COLLISION Flora_Patch_-1_1 skipped (non-solid)
+REGION_COLLISION Flora_Patch_-2_1 skipped (non-solid)
+REGION_COLLISION Flora_Patch_2_-4 skipped (non-solid)
+REGION_COLLISION Flora_Patch_-4_1 skipped (non-solid)
+REGION_COLLISION Flora_Patch_2_-2 skipped (non-solid)
+REGION_COLLISION Flora_Patch_3_-2 skipped (non-solid)
+REGION_COLLISION Flora_Patch_3_-3 skipped (non-solid)
+REGION_COLLISION Flora_Patch_-3_-1 skipped (non-solid)
+REGION_COLLISION Flora_Patch_-4_-1 skipped (non-solid)
+REGION_COLLISION Flora_Patch_-3_-2 skipped (non-solid)
+REGION_COLLISION Flora_Patch_1_-3 skipped (non-solid)
+REGION_COLLISION Flora_Patch_1_-2 skipped (non-solid)
+REGION_COLLISION Flora_Patch_3_2 skipped (non-solid)
+REGION_COLLISION Flora_Patch_1_-4 skipped (non-solid)
+REGION_COLLISION Flora_Patch_-2_-4 skipped (non-solid)
+REGION_COLLISION Flora_Patch_-2_-5 skipped (non-solid)
+REGION_COLLISION Flora_Patch_-1_-5 skipped (non-solid)
+REGION_COLLISION Flora_Rift_Burnt_Stone_GT skipped (non-solid)
+REGION_COLLISION Flora_Rift_Dead_Trees_GT skipped (non-solid)
+REGION_COLLISION Flora_Slope_Stone_GT skipped (non-solid)
+REGION_COLLISION Flora_Wood_Stumps_GT skipped (non-solid)
+REGION_COLLISION Flora_Yard_Scrub_GT skipped (non-solid)
+REGION_PROPS skipped=0
+REGION_HOST mounted region_ruins2.tscn
+WEAPON_EQUIPPED slot=0 id=sword weapon=weapon_arming_sword clip=1H_Slash duration=0.95 tip=0.84
+POPULATION region=ruins2 actors=47 candidates=0 placement=pools anim_ok=47
+POP_ACTOR Veyl, the Debt Collector | walk=Walk run=Run idle=Idle attack=Attack hit=Hit die=Death
+POP_ACTOR Tollbreaker | walk=Motion/walk run=Motion/run idle=Motion/idle attack=Motion/attack hit=Hit die=Death
+POP_ACTOR Tollbreaker | walk=Motion/walk run=Motion/run idle=Motion/idle attack=Motion/attack hit=Hit die=Death
+POP_ACTOR Tollbreaker | walk=Motion/walk run=Motion/run idle=Motion/idle attack=Motion/attack hit=Hit die=Death
+POP_ACTOR Tollbreaker | walk=Motion/walk run=Motion/run idle=Motion/idle attack=Motion/attack hit=Hit die=Death
+POP_ACTOR Hedge Archer | walk=Motion/walk run=Motion/run idle=Motion/idle attack=Motion/attack hit=Hit die=Death
+POP_ACTOR Hedge Archer | walk=Motion/walk run=Motion/run idle=Motion/idle attack=Motion/attack hit=Hit die=Death
+POP_ACTOR Hedge Archer | walk=Motion/walk run=Motion/run idle=Motion/idle attack=Motion/attack hit=Hit die=Death
+POP_ACTOR Hedge Archer | walk=Motion/walk run=Motion/run idle=Motion/idle attack=Motion/attack hit=Hit die=Death
+POP_ACTOR Veil Witch | walk=Motion/walk run=Motion/run idle=Motion/idle attack=Motion/attack hit=Hit die=Death
+POP_ACTOR Veil Witch | walk=Motion/walk run=Motion/run idle=Motion/idle attack=Motion/attack hit=Hit die=Death
+POP_ACTOR Veil Witch | walk=Motion/walk run=Motion/run idle=Motion/idle attack=Motion/attack hit=Hit die=Death
+POP_ACTOR Veil Witch | walk=Motion/walk run=Motion/run idle=Motion/idle attack=Motion/attack hit=Hit die=Death
+POP_ACTOR Coincutter | walk=Motion/walk run=Motion/run idle=Motion/idle attack=Motion/attack hit=Hit die=Death
+POP_ACTOR Coincutter | walk=Motion/walk run=Motion/run idle=Motion/idle attack=Motion/attack hit=Hit die=Death
+POP_ACTOR Coincutter | walk=Motion/walk run=Motion/run idle=Motion/idle attack=Motion/attack hit=Hit die=Death
+POP_ACTOR Coincutter | walk=Motion/walk run=Motion/run idle=Motion/idle attack=Motion/attack hit=Hit die=Death
+POP_ACTOR Chain Warden | walk=Motion/walk run=Motion/run idle=Motion/idle attack=Motion/attack hit=Hit die=Death
+POP_ACTOR Chain Warden | walk=Motion/walk run=Motion/run idle=Motion/idle attack=Motion/attack hit=Hit die=Death
+POP_ACTOR Chain Warden | walk=Motion/walk run=Motion/run idle=Motion/idle attack=Motion/attack hit=Hit die=Death
+POP_ACTOR Chain Warden | walk=Motion/walk run=Motion/run idle=Motion/idle attack=Motion/attack hit=Hit die=Death
+POP_ACTOR Gloomfang | walk=Motion/walk run=Motion/run idle=Motion/idle attack=Motion/attack hit=Hit die=Death
+POP_ACTOR Gloomfang | walk=Motion/walk run=Motion/run idle=Motion/idle attack=Motion/attack hit=Hit die=Death
+POP_ACTOR Gloomfang | walk=Motion/walk run=Motion/run idle=Motion/idle attack=Motion/attack hit=Hit die=Death
+POP_ACTOR Gloomfang | walk=Motion/walk run=Motion/run idle=Motion/idle attack=Motion/attack hit=Hit die=Death
+POP_ACTOR Gloomfang | walk=Motion/walk run=Motion/run idle=Motion/idle attack=Motion/attack hit=Hit die=Death
+POP_ACTOR Gloomfang | walk=Motion/walk run=Motion/run idle=Motion/idle attack=Motion/attack hit=Hit die=Death
+POP_ACTOR Gloomfang | walk=Motion/walk run=Motion/run idle=Motion/idle attack=Motion/attack hit=Hit die=Death
+POP_ACTOR Gloomfang | walk=Motion/walk run=Motion/run idle=Motion/idle attack=Motion/attack hit=Hit die=Death
+POP_ACTOR Gloomfang | walk=Motion/walk run=Motion/run idle=Motion/idle attack=Motion/attack hit=Hit die=Death
+POP_ACTOR Gloomfang | walk=Motion/walk run=Motion/run idle=Motion/idle attack=Motion/attack hit=Hit die=Death
+POP_ACTOR Gloomfang | walk=Motion/walk run=Motion/run idle=Motion/idle attack=Motion/attack hit=Hit die=Death
+POP_ACTOR Gloomfang | walk=Motion/walk run=Motion/run idle=Motion/idle attack=Motion/attack hit=Hit die=Death
+POP_ACTOR Gloomfang | walk=Motion/walk run=Motion/run idle=Motion/idle attack=Motion/attack hit=Hit die=Death
+POP_ACTOR Gloomfang | walk=Motion/walk run=Motion/run idle=Motion/idle attack=Motion/attack hit=Hit die=Death
+POP_ACTOR Gloomfang | walk=Motion/walk run=Motion/run idle=Motion/idle attack=Motion/attack hit=Hit die=Death
+POP_ACTOR Gloomfang | walk=Motion/walk run=Motion/run idle=Motion/idle attack=Motion/attack hit=Hit die=Death
+POP_ACTOR Gloomfang | walk=Motion/walk run=Motion/run idle=Motion/idle attack=Motion/attack hit=Hit die=Death
+POP_ACTOR Gloomfang | walk=Motion/walk run=Motion/run idle=Motion/idle attack=Motion/attack hit=Hit die=Death
+POP_ACTOR Gloomfang | walk=Motion/walk run=Motion/run idle=Motion/idle attack=Motion/attack hit=Hit die=Death
+POP_ACTOR Gloomfang | walk=Motion/walk run=Motion/run idle=Motion/idle attack=Motion/attack hit=Hit die=Death
+POP_ACTOR Giltwatch | walk=Motion/walk run=Motion/run idle=Motion/idle attack=Motion/attack hit=Hit die=Death
+POP_ACTOR Giltwatch | walk=Motion/walk run=Motion/run idle=Motion/idle attack=Motion/attack hit=Hit die=Death
+POP_ACTOR Giltwatch | walk=Motion/walk run=Motion/run idle=Motion/idle attack=Motion/attack hit=Hit die=Death
+POP_ACTOR Giltwatch | walk=Motion/walk run=Motion/run idle=Motion/idle attack=Motion/attack hit=Hit die=Death
+POP_ACTOR Giltwatch | walk=Motion/walk run=Motion/run idle=Motion/idle attack=Motion/attack hit=Hit die=Death
+POP_ACTOR Giltwatch | walk=Motion/walk run=Motion/run idle=Motion/idle attack=Motion/attack hit=Hit die=Death
+REGION_WATER surfaces=1 plane_tris=8438 verts=4352 cells=4219 extent=78x83m spread=30
+REGION_SPAWN ruins2 at (0.0, 0.0) ground=2.450 radius=0.0
+REGION_MAP id=ruins2 meshes=444 polys~749482 bounds=[P: (-677.86, -6.390844, -700.86), S: (1356.72, 48.97822, 1356.72)] spawn=(0.0, 2.449951, 0.0)
+PLAYER_SPAWN pos=(0.0, 2.455997, 0.0) ground=2.4500 capsule_bottom=2.4560
+PLAYER_MODEL_FIT sole=2.5560 mesh_low=2.5343 capsule_bottom=2.4560 pivot_offset=0.3436
+PLAYER_MODEL_FIT sole=2.5560 mesh_low=2.5343 capsule_bottom=2.4560 pivot_offset=0.3436
+CARVEFLAG carrier=Region value=true
+WATER_LEVEL -5.15 from Region
+NAV_EDGE margin=1.00
+NAV_CUTOUTS rects=1 trunk_circles=0
+NAV_SOLIDS cells=7415 faces_marked=7415 faces_skipped_band=850
+NAV_BRIDGES decks=0 verts=0
+NAV_WATERMASK cells=30 (from region)
+NAV_WATERMASK blocked=0/2 bridgesegs=0
+NAV_CACHE hit polygons=8507 vertices=5600
+NAV_STITCH_CACHE hit links=0
+NAV_STITCH parts=1 links=0 unreached=0
+SHIPPED_INPUT node=/root/Game in_tree=true unhandled_enabled=true
+SHIPPED_NAV polygons=8507 vertices=5600 region_polys=8507 map_rid_ok=true
+SHIPPED_PLAYER pos=(0.0, 2.456, 0.0) in_tree=true
+SHIPPED_PATH a=(0.0, 2.642939, 0.0) b=(5.0, 2.642939, 0.0) points=2 length=5.00
+DEEP_ISLANDS_HIDDEN
+GAME_CAM pitch=60 dist=18.0..26.0 focus_owner=<Object#null>
+NAV_LINKS links=0 tree_obstacles=0
+ISLAND_DETAIL skipped: authored world
+AUDIT_DYNAMIC disabled=67
+WALK index=0 cluster=37.0 ok=true frames=21 start_ok=true min=0.26 end=(-34.78,-47.01,2.46) b=(-34.75,-46.75,2.45)
+WALK index=1 cluster=1.0 ok=false frames=111 start_ok=true min=2.62 end=(110.67,-42.08,1.86) b=(113.25,-41.75,2.14)
+WALK index=2 cluster=4.0 ok=false frames=34 start_ok=true min=0.40 end=(45.02,95.12,2.57) b=(44.75,95.25,2.30)
+WALK index=3 cluster=47.0 ok=false frames=8 start_ok=true min=0.41 end=(17.47,83.53,0.33) b=(17.25,83.75,0.06)
+WALK index=4 cluster=9.0 ok=true frames=14 start_ok=true min=0.32 end=(89.02,44.13,3.96) b=(89.25,44.25,3.78)
+WALK index=5 cluster=26.0 ok=false frames=9 start_ok=true min=0.40 end=(113.45,72.55,-2.44) b=(113.25,72.75,-2.72)
+WALK index=6 cluster=2.0 ok=false frames=93 start_ok=true min=1.72 end=(32.82,-47.70,2.46) b=(33.75,-46.25,2.45)
+WALK index=7 cluster=3.0 ok=true frames=24 start_ok=true min=0.29 end=(-76.10,79.01,-1.45) b=(-76.25,79.25,-1.53)
+WALK index=8 cluster=82.0 ok=true frames=21 start_ok=true min=0.30 end=(51.60,-8.99,2.46) b=(51.75,-9.25,2.45)
+WALK index=9 cluster=12.0 ok=false frames=2368 start_ok=true min=1.09 end=(123.08,-114.37,0.71) b=(122.25,-114.25,1.43)
+WALK index=10 cluster=34.0 ok=true frames=18 start_ok=true min=0.32 end=(103.04,-63.01,2.24) b=(103.25,-63.25,2.23)
+WALK index=11 cluster=6.0 ok=true frames=14 start_ok=true min=0.33 end=(-71.53,-60.89,1.48) b=(-71.25,-60.75,1.39)
+WALK index=12 cluster=46.0 ok=false frames=92 start_ok=true min=1.12 end=(50.77,-8.28,2.46) b=(50.25,-7.25,2.45)
+WALK index=13 cluster=56.0 ok=false frames=7 start_ok=true min=0.48 end=(79.44,44.07,7.66) b=(79.25,44.25,7.27)
+WALK index=14 cluster=14.0 ok=false frames=94 start_ok=true min=1.22 end=(-33.61,-43.61,2.46) b=(-32.75,-42.75,2.45)
+WALK index=15 cluster=27.0 ok=false frames=92 start_ok=true min=1.41 end=(-4.74,14.23,2.46) b=(-5.75,15.25,2.45)
+WALK index=16 cluster=41.0 ok=false frames=93 start_ok=true min=1.31 end=(41.30,-2.15,2.46) b=(42.25,-1.25,2.45)
+WALK index=17 cluster=61.0 ok=false frames=91 start_ok=true min=1.41 end=(-18.75,4.75,2.46) b=(-17.75,3.75,2.45)
+WALK index=18 cluster=79.0 ok=false frames=95 start_ok=true min=1.36 end=(33.85,-10.06,2.46) b=(32.75,-9.25,2.45)
+WALK index=19 cluster=17.0 ok=false frames=93 start_ok=true min=1.12 end=(50.16,-26.34,2.46) b=(50.75,-25.25,2.45)
+WALK index=20 cluster=10.0 ok=true frames=21 start_ok=true min=0.28 end=(107.48,-119.25,1.98) b=(107.75,-119.25,2.08)
+WALK index=21 cluster=21.0 ok=true frames=19 start_ok=true min=0.33 end=(-74.75,69.94,-3.39) b=(-74.75,70.25,-3.28)
+WALK index=22 cluster=33.0 ok=false frames=107 start_ok=true min=1.44 end=(-17.79,-0.59,2.46) b=(-17.25,0.75,2.45)
+WALK index=23 cluster=29.0 ok=true frames=18 start_ok=true min=0.33 end=(49.47,-57.97,1.55) b=(49.25,-57.75,1.66)
+WALK index=24 cluster=31.0 ok=false frames=104 start_ok=true min=0.98 end=(-18.81,-1.56,2.46) b=(-18.25,-0.75,2.45)
+WALK index=25 cluster=73.0 ok=false frames=93 start_ok=true min=1.29 end=(-7.66,2.34,2.46) b=(-6.75,3.25,2.45)
+WALK index=26 cluster=89.0 ok=false frames=92 start_ok=true min=1.41 end=(-28.24,4.27,2.46) b=(-29.25,3.25,2.45)
+WALK index=27 cluster=8.0 ok=true frames=29 start_ok=true min=0.31 end=(122.54,57.18,-0.61) b=(122.25,57.25,-0.51)
+WALK index=28 cluster=7.0 ok=false frames=94 start_ok=true min=1.39 end=(-39.57,-13.69,2.46) b=(-38.25,-13.25,2.45)
+WALK index=29 cluster=11.0 ok=false frames=97 start_ok=true min=1.33 end=(16.50,4.56,2.46) b=(16.25,3.25,2.45)
+WALK index=30 cluster=13.0 ok=true frames=13 start_ok=true min=0.30 end=(87.39,43.98,4.51) b=(87.25,44.25,4.53)
+WALK index=31 cluster=18.0 ok=false frames=95 start_ok=true min=1.06 end=(33.97,-32.77,2.46) b=(34.25,-31.75,2.45)
+WALK index=32 cluster=19.0 ok=true frames=13 start_ok=true min=0.30 end=(84.62,-130.51,0.51) b=(84.75,-130.25,0.55)
+WALK index=33 cluster=23.0 ok=false frames=91 start_ok=true min=1.12 end=(-38.25,-37.25,2.46) b=(-38.75,-36.25,2.45)
+WALK index=34 cluster=25.0 ok=false frames=111 start_ok=true min=1.02 end=(44.33,-6.59,2.46) b=(43.75,-5.75,2.45)
+WALK index=35 cluster=28.0 ok=true frames=17 start_ok=true min=0.31 end=(37.38,39.01,0.34) b=(37.25,38.75,0.22)
+WALK index=36 cluster=44.0 ok=true frames=14 start_ok=true min=0.26 end=(98.61,55.53,5.69) b=(98.75,55.75,5.66)
+WALK index=37 cluster=52.0 ok=true frames=16 start_ok=true min=0.31 end=(-31.39,55.97,0.18) b=(-31.25,56.25,0.16)
+WALK index=38 cluster=63.0 ok=false frames=98 start_ok=true min=0.99 end=(96.13,24.94,0.55) b=(96.75,25.25,1.26)
+WALK index=39 cluster=64.0 ok=true frames=32 start_ok=true min=0.29 end=(110.56,-89.96,2.24) b=(110.75,-89.75,2.23)
+WALK index=40 cluster=70.0 ok=true frames=14 start_ok=true min=0.32 end=(26.39,84.53,2.91) b=(26.25,84.25,2.96)
+WALK index=41 cluster=76.0 ok=true frames=15 start_ok=true min=0.30 end=(90.12,42.99,2.95) b=(90.25,43.25,3.03)
+WALK index=42 cluster=92.0 ok=false frames=102 start_ok=true min=0.80 end=(23.48,48.20,3.43) b=(23.75,48.75,3.94)
+WALK index=43 cluster=32.0 ok=true frames=20 start_ok=true min=0.26 end=(122.25,58.49,-0.74) b=(122.25,58.75,-0.79)
+WALK index=44 cluster=36.0 ok=true frames=13 start_ok=true min=0.29 end=(124.98,-128.75,0.80) b=(125.25,-128.75,0.88)
+WALK index=45 cluster=38.0 ok=true frames=12 start_ok=true min=0.28 end=(1.48,69.76,1.39) b=(1.75,69.75,1.47)
+WALK index=46 cluster=39.0 ok=false frames=93 start_ok=true min=1.00 end=(48.24,-34.30,2.46) b=(48.25,-33.25,2.45)
+WALK index=47 cluster=40.0 ok=true frames=11 start_ok=true min=0.32 end=(106.25,-118.56,1.70) b=(106.25,-118.25,1.79)
+WALK index=48 cluster=50.0 ok=true frames=12 start_ok=true min=0.29 end=(25.46,85.26,2.16) b=(25.75,85.25,2.19)
+WALK index=49 cluster=51.0 ok=true frames=12 start_ok=true min=0.29 end=(123.47,59.25,-1.04) b=(123.75,59.25,-1.11)
+WALK index=50 cluster=53.0 ok=true frames=11 start_ok=true min=0.31 end=(-74.75,-50.56,1.01) b=(-74.75,-50.25,0.98)
+WALK index=51 cluster=54.0 ok=true frames=13 start_ok=true min=0.31 end=(98.46,-110.75,0.75) b=(98.75,-110.75,0.86)
+WALK index=52 cluster=60.0 ok=true frames=12 start_ok=true min=0.29 end=(-34.53,-104.25,7.71) b=(-34.25,-104.25,7.62)
+WALK index=53 cluster=62.0 ok=false frames=119 start_ok=true min=0.63 end=(54.93,39.90,5.45) b=(55.25,40.25,5.86)
+WALK index=54 cluster=65.0 ok=true frames=11 start_ok=true min=0.31 end=(-124.25,-82.95,1.74) b=(-124.25,-83.25,1.68)
+WALK index=55 cluster=68.0 ok=true frames=13 start_ok=true min=0.31 end=(-70.53,-62.75,1.91) b=(-70.25,-62.75,1.76)
+WALK index=56 cluster=74.0 ok=true frames=13 start_ok=true min=0.31 end=(86.48,43.75,4.92) b=(86.75,43.75,4.79)
+WALK index=57 cluster=78.0 ok=true frames=11 start_ok=true min=0.32 end=(-120.75,46.56,-2.73) b=(-120.75,46.25,-2.63)
+WALK index=58 cluster=80.0 ok=true frames=11 start_ok=true min=0.31 end=(97.95,56.25,5.67) b=(98.25,56.25,5.63)
+WALK index=59 cluster=88.0 ok=true frames=11 start_ok=true min=0.30 end=(117.75,-75.55,2.24) b=(117.75,-75.25,2.23)
+WALK index=60 cluster=22.0 ok=false frames=116 start_ok=true min=1.47 end=(-32.59,-41.68,2.46) b=(-32.25,-40.25,2.45)
+WALK_DONE region=ruins2 cases=61 ok=33 path=/home/dormage/code/MMO3D2/.path_audit/ruins2_walk_all.json

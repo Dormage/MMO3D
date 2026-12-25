@@ -1,0 +1,107 @@
+{
+  "case_id": "graveyard-037",
+  "map": "graveyard",
+  "class": "A",
+  "priority": "minor",
+  "origin_A": {
+    "x": -29.25,
+    "z": -82.25,
+    "y": 0.276
+  },
+  "destination_B": {
+    "x": -30.25,
+    "z": -83.25,
+    "y": 0.523
+  },
+  "server_path_length_m": 2.7071067811865475,
+  "straight_line_m": 1.4142135623730951,
+  "client_walk_length_m": 1.1446604604758057,
+  "extra_vs_client_walk_m": 1.5624463207107417,
+  "client_navmesh_gap_m": 0.0,
+  "track_patch_hits": 1,
+  "server_route_waypoints": [
+    [
+      -29.25,
+      -82.25,
+      0.276
+    ],
+    [
+      -29.25,
+      -81.75,
+      0.267
+    ],
+    [
+      -29.75,
+      -81.75,
+      0.358
+    ],
+    [
+      -30.25,
+      -82.25,
+      0.471
+    ],
+    [
+      -30.25,
+      -82.75,
+      0.496
+    ],
+    [
+      -30.25,
+      -83.25,
+      0.523
+    ]
+  ],
+  "client_direct_walk": {
+    "ok": true,
+    "frames": 18,
+    "track": [
+      [
+        -29.25,
+        -82.25,
+        0.28233477473259
+      ],
+      [
+        -29.3826637268066,
+        -82.3836898803711,
+        0.313291519880295
+      ],
+      [
+        -29.5155048370361,
+        -82.5174789428711,
+        0.342672318220139
+      ],
+      [
+        -29.6477241516113,
+        -82.6508407592773,
+        0.375424414873123
+      ],
+      [
+        -29.7808265686035,
+        -82.7841415405273,
+        0.406777173280716
+      ],
+      [
+        -29.9134635925293,
+        -82.9169616699219,
+        0.439825445413589
+      ],
+      [
+        -30.0462551116943,
+        -83.0495758056641,
+        0.474173694849014
+      ]
+    ]
+  },
+  "missing_client_nav_cells": [
+    [
+      -60,
+      -166,
+      0.6301279887557029
+    ]
+  ],
+  "likely_cause": [
+    "The production exporter's clearance capsule (radius 0.34 m, height 1.38 m) rejects all of these cells, while the real player capsule (radius 0.30 m, height 1.70 m) passes.",
+    "Blocking collider(s): Solid_SM_Buildings_t-1_-3.",
+    "This map also contains a navigation link that the server ignores."
+  ]
+}

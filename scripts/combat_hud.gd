@@ -145,6 +145,7 @@ func _draw() -> void:
 	var enemy: Node3D = combat.selection()
 	if not enemy and is_instance_valid(combat.target) and combat.target.targetable():
 		enemy = combat.target
+	var target_effects: Dictionary = combat.effects_for(enemy) if enemy else {}
 	if enemy:
 		var mob := enemy as PopulationActor
 		var title: String = mob.display_name if mob else enemy.get_meta("inspect_name","Player")
@@ -157,6 +158,10 @@ func _draw() -> void:
 			for pad in [4,8,12]:
 				draw_rect(frame.grow(pad),Color(1,.08,.04,.16),false,4.)
 		_frame(frame,title,enemy,hp,maximum,fighting)
+		if enemy.has_meta("peer_id") and enemy.is_visible_in_tree() and maximum > 0 and hp > 0:
+			_player_bar(camera,enemy,float(hp)/maximum,RED if fighting else GOLD,target_effects)
+	if combat.health > 0 and combat.health < combat.maximum:
+		_player_bar(camera,hero,float(combat.health)/combat.maximum,Color("52ce9b"),combat.skills.buffs)
 	for actor: PopulationActor in get_tree().get_nodes_in_group("island_enemies"):
 		var bar_ratio := monster_bar_ratio(actor, enemy, origin)
 		if bar_ratio < 0:
@@ -170,6 +175,9 @@ func _draw() -> void:
 			_text(screen - Vector2(0, 6), title, Color.WHITE, 13, true)
 		var width := 80.0
 		_bar(screen - Vector2(width / 2.0, 0), width, bar_ratio, RED)
+		if Controls.options.bar_effects and (actor == enemy or bar_ratio < 1.0):
+			var effects: Dictionary = target_effects if actor == enemy else combat.effects_for(actor)
+			_overhead_effects(screen - Vector2(0,23 if Controls.options.enemies else 3),effects)
 	if combat.player.network:
 		_draw_warnings(camera,combat.player.network)
 	for drop: Node3D in combat.drops:
@@ -179,7 +187,7 @@ func _draw() -> void:
 			if not drop.get_node("Caption").visible:
 				_text(at, "Loot", GOLD, 15, true)
 	_draw_numbers(camera)
-	_draw_hotbar()
+	_draw_hotbar(target_effects)
 	if net and combat.last_frame.get("duel",false):
 		var seconds := ceili((combat.last_frame.get("duelReady",0)-net.clock)*.01)
 		if seconds>0:
@@ -217,7 +225,7 @@ func _icon(key: String, rect: Rect2, fallback: String) -> void:
 		_text(rect.get_center() + Vector2(0, 4), fallback, Color("#a7b3c5"), 12, true)
 
 
-func _draw_hotbar() -> void:
+func _draw_hotbar(target_effects: Dictionary) -> void:
 	var skills: RefCounted = combat.skills
 	var start := _hotbar_origin()
 	var mouse := pointer
@@ -284,7 +292,7 @@ func _draw_hotbar() -> void:
 			_bar(box.position+Vector2(0,40),38,passives.remaining/2.0,GOLD)
 		if box.has_point(mouse):
 			set_meta("inspect_passive",{"key":id,"tier":passives.neck[1]})
-	_effects(skills.debuffs, target_frame().position+Vector2(0,96))
+	_effects(target_effects, target_frame().position+Vector2(0,96))
 	tooltip.visible = not hover_text.is_empty() and not get_tree().has_group("open_inventory")
 	if tooltip.visible:
 		if tooltip.text != hover_text: tooltip.text = hover_text
@@ -293,10 +301,37 @@ func _draw_hotbar() -> void:
 				maxf(144, start.y - tooltip.size.y - 18) if mouse.y > size.y * 0.5 else mouse.y + 30)
 
 
+func _player_bar(camera: Camera3D, actor: Node3D, ratio: float, color: Color, effects: Dictionary) -> void:
+	var head: Vector3 = actor.global_position + Vector3.UP * (actor.model_height + .2)
+	if camera.is_position_behind(head):
+		return
+	var screen := camera.unproject_position(head)
+	_bar(screen - Vector2(40,0),80,ratio,color)
+	if Controls.options.bar_effects:
+		_overhead_effects(screen - Vector2(0,3),effects)
+
+# Grow upward, keeping the name, HP and cast bar clear below the icons.
+func _overhead_effects(base: Vector2, group: Dictionary) -> void:
+	var index := 0
+	for key in group:
+		var state: Dictionary = group[key]
+		var row: Dictionary = combat.skills.definitions.get(key,{})
+		var columns := mini(5,group.size() - index + index%5)
+		var offset := Vector2((index%5 - (columns-1)*.5)*29,-26-42*floori(index/5.0))
+		var box := Rect2((base + offset - Vector2(13,0)).round(),Vector2(26,26))
+		draw_rect(box,DARK)
+		_icon(key,box.grow(-2),row.get("name",key).left(2))
+		draw_rect(box,GOLD if row.get("target") == "self" else RED,false,1.0)
+		if state.time > 0:
+			_text(box.position+Vector2(13,-2),"%ds" % ceili(state.time),Color.WHITE,13,true)
+		if state.count > 1:
+			_text(box.position+Vector2(19,24),str(state.count),GOLD,13,true)
+		index += 1
+
 func _effects(group: Dictionary, at: Vector2) -> void:
 	var index := 0
 	for key in group:
-		var row: Dictionary = combat.skills.definitions[key]
+		var row: Dictionary = combat.skills.definitions.get(key,{"name":key.capitalize(),"target":"enemy"})
 		var state: Dictionary = group[key]
 		var box := Rect2(_slot(at,index), Vector2(38, 38))
 		occupied.append(box.grow_side(SIDE_BOTTOM,17))
@@ -308,7 +343,9 @@ func _effects(group: Dictionary, at: Vector2) -> void:
 		if state.count > 1:
 			_text(box.position + Vector2(4, 35), str(state.count), GOLD, 14)
 		if box.has_point(pointer):
-			hover_text = row.name + "\n" + AbilityText.format(key,combat.skills.definitions)
+			hover_text = row.name
+			if combat.skills.definitions.has(key):
+				hover_text += "\n" + AbilityText.format(key,combat.skills.definitions)
 		index += 1
 
 

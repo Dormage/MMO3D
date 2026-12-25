@@ -200,9 +200,6 @@ pub(super) fn handle(sim: &mut Sim, id: i64) -> Result<Vec<Event>> {
                 actor.pending_skill = None;
             }
             sim.world.stop(id, now as i64);
-            if let Some(event) = actions::schedule_auto_attack(sim, id, now + 1) {
-                events.push(event);
-            }
             events.push(update_due(sim, id, now + UPDATE));
             return Ok(events);
         }
@@ -227,9 +224,6 @@ pub(super) fn handle(sim: &mut Sim, id: i64) -> Result<Vec<Event>> {
                 Err(message) => {
                     if !message.is_empty() {
                         common::message(sim, id, &message);
-                    }
-                    if let Some(event) = actions::schedule_auto_attack(sim, id, now + 1) {
-                        events.push(event);
                     }
                 }
             }

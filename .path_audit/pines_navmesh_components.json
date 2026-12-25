@@ -1,0 +1,1988 @@
+{
+ "region": "pines",
+ "polygon_components": 12,
+ "component_sizes": [
+  14573,
+  10,
+  4,
+  2,
+  2,
+  2,
+  2,
+  2,
+  2,
+  2,
+  2,
+  2
+ ],
+ "results": [
+  {
+   "case_id": "pines-001",
+   "extra": 8.414213562373096,
+   "a_components": [
+    0
+   ],
+   "b_components": [
+    0
+   ],
+   "a_on_navmesh": true,
+   "b_on_navmesh": true,
+   "same_component": true,
+   "different_component": false,
+   "exact_clean": true,
+   "exact_run": 0
+  },
+  {
+   "case_id": "pines-002",
+   "extra": 7.414213562373096,
+   "a_components": [
+    0
+   ],
+   "b_components": [
+    0
+   ],
+   "a_on_navmesh": true,
+   "b_on_navmesh": true,
+   "same_component": true,
+   "different_component": false,
+   "exact_clean": false,
+   "exact_run": 0.4
+  },
+  {
+   "case_id": "pines-003",
+   "extra": 7.414213562373095,
+   "a_components": [
+    0
+   ],
+   "b_components": [
+    0
+   ],
+   "a_on_navmesh": true,
+   "b_on_navmesh": true,
+   "same_component": true,
+   "different_component": false,
+   "exact_clean": true,
+   "exact_run": 0
+  },
+  {
+   "case_id": "pines-004",
+   "extra": 5.7961795736232,
+   "a_components": [
+    0
+   ],
+   "b_components": [
+    0
+   ],
+   "a_on_navmesh": true,
+   "b_on_navmesh": true,
+   "same_component": true,
+   "different_component": false,
+   "exact_clean": true,
+   "exact_run": 0
+  },
+  {
+   "case_id": "pines-005",
+   "extra": 5.414213562373096,
+   "a_components": [
+    0
+   ],
+   "b_components": [
+    0
+   ],
+   "a_on_navmesh": true,
+   "b_on_navmesh": true,
+   "same_component": true,
+   "different_component": false,
+   "exact_clean": false,
+   "exact_run": 0.35
+  },
+  {
+   "case_id": "pines-006",
+   "extra": 5.381966011250105,
+   "a_components": [
+    0
+   ],
+   "b_components": [
+    0
+   ],
+   "a_on_navmesh": true,
+   "b_on_navmesh": true,
+   "same_component": true,
+   "different_component": false,
+   "exact_clean": true,
+   "exact_run": 0.25
+  },
+  {
+   "case_id": "pines-007",
+   "extra": 4.125967951102358,
+   "a_components": [
+    0
+   ],
+   "b_components": [
+    0
+   ],
+   "a_on_navmesh": true,
+   "b_on_navmesh": true,
+   "same_component": true,
+   "different_component": false,
+   "exact_clean": false,
+   "exact_run": 1.2
+  },
+  {
+   "case_id": "pines-008",
+   "extra": 4.125967951102358,
+   "a_components": [
+    0
+   ],
+   "b_components": [
+    0
+   ],
+   "a_on_navmesh": true,
+   "b_on_navmesh": true,
+   "same_component": true,
+   "different_component": false,
+   "exact_clean": false,
+   "exact_run": 1.0
+  },
+  {
+   "case_id": "pines-009",
+   "extra": 4.0,
+   "a_components": [
+    0
+   ],
+   "b_components": [
+    0
+   ],
+   "a_on_navmesh": true,
+   "b_on_navmesh": true,
+   "same_component": true,
+   "different_component": false,
+   "exact_clean": true,
+   "exact_run": 0.15
+  },
+  {
+   "case_id": "pines-010",
+   "extra": 3.833074732288906,
+   "a_components": [
+    0
+   ],
+   "b_components": [
+    0
+   ],
+   "a_on_navmesh": true,
+   "b_on_navmesh": true,
+   "same_component": true,
+   "different_component": false,
+   "exact_clean": false,
+   "exact_run": 1.6
+  },
+  {
+   "case_id": "pines-011",
+   "extra": 3.41886116991581,
+   "a_components": [
+    0
+   ],
+   "b_components": [
+    0
+   ],
+   "a_on_navmesh": true,
+   "b_on_navmesh": true,
+   "same_component": true,
+   "different_component": false,
+   "exact_clean": false,
+   "exact_run": 3.8
+  },
+  {
+   "case_id": "pines-012",
+   "extra": 3.404331143454553,
+   "a_components": [
+    0
+   ],
+   "b_components": [
+    0
+   ],
+   "a_on_navmesh": true,
+   "b_on_navmesh": true,
+   "same_component": true,
+   "different_component": false,
+   "exact_clean": false,
+   "exact_run": 8.65
+  },
+  {
+   "case_id": "pines-013",
+   "extra": 3.381966011250105,
+   "a_components": [
+    0
+   ],
+   "b_components": [
+    0
+   ],
+   "a_on_navmesh": true,
+   "b_on_navmesh": true,
+   "same_component": true,
+   "different_component": false,
+   "exact_clean": false,
+   "exact_run": 0.3
+  },
+  {
+   "case_id": "pines-014",
+   "extra": 3.089072792436653,
+   "a_components": [
+    0
+   ],
+   "b_components": [
+    0
+   ],
+   "a_on_navmesh": true,
+   "b_on_navmesh": true,
+   "same_component": true,
+   "different_component": false,
+   "exact_clean": false,
+   "exact_run": 8.85
+  },
+  {
+   "case_id": "pines-015",
+   "extra": 3.0,
+   "a_components": [
+    0
+   ],
+   "b_components": [
+    0
+   ],
+   "a_on_navmesh": true,
+   "b_on_navmesh": true,
+   "same_component": true,
+   "different_component": false,
+   "exact_clean": false,
+   "exact_run": 10.85
+  },
+  {
+   "case_id": "pines-016",
+   "extra": 3.0,
+   "a_components": [
+    0
+   ],
+   "b_components": [
+    0
+   ],
+   "a_on_navmesh": true,
+   "b_on_navmesh": true,
+   "same_component": true,
+   "different_component": false,
+   "exact_clean": true,
+   "exact_run": 0
+  },
+  {
+   "case_id": "pines-017",
+   "extra": 2.707106781186548,
+   "a_components": [
+    0
+   ],
+   "b_components": [
+    0
+   ],
+   "a_on_navmesh": true,
+   "b_on_navmesh": true,
+   "same_component": true,
+   "different_component": false,
+   "exact_clean": false,
+   "exact_run": 12.5
+  },
+  {
+   "case_id": "pines-018",
+   "extra": 2.5857864376269055,
+   "a_components": [
+    0
+   ],
+   "b_components": [
+    0
+   ],
+   "a_on_navmesh": true,
+   "b_on_navmesh": true,
+   "same_component": true,
+   "different_component": false,
+   "exact_clean": false,
+   "exact_run": 1.4
+  },
+  {
+   "case_id": "pines-019",
+   "extra": 2.514524377619296,
+   "a_components": [
+    0
+   ],
+   "b_components": [
+    0
+   ],
+   "a_on_navmesh": true,
+   "b_on_navmesh": true,
+   "same_component": true,
+   "different_component": false,
+   "exact_clean": false,
+   "exact_run": 2.15
+  },
+  {
+   "case_id": "pines-020",
+   "extra": 2.493750976257445,
+   "a_components": [
+    0
+   ],
+   "b_components": [
+    0
+   ],
+   "a_on_navmesh": true,
+   "b_on_navmesh": true,
+   "same_component": true,
+   "different_component": false,
+   "exact_clean": false,
+   "exact_run": 20.6
+  },
+  {
+   "case_id": "pines-021",
+   "extra": 2.4821655761909005,
+   "a_components": [
+    0
+   ],
+   "b_components": [
+    0
+   ],
+   "a_on_navmesh": true,
+   "b_on_navmesh": true,
+   "same_component": true,
+   "different_component": false,
+   "exact_clean": false,
+   "exact_run": 6.75
+  },
+  {
+   "case_id": "pines-022",
+   "extra": 2.4821655761909005,
+   "a_components": [
+    0
+   ],
+   "b_components": [
+    0
+   ],
+   "a_on_navmesh": true,
+   "b_on_navmesh": true,
+   "same_component": true,
+   "different_component": false,
+   "exact_clean": false,
+   "exact_run": 6.75
+  },
+  {
+   "case_id": "pines-023",
+   "extra": 2.471038803686758,
+   "a_components": [
+    0
+   ],
+   "b_components": [
+    0
+   ],
+   "a_on_navmesh": true,
+   "b_on_navmesh": true,
+   "same_component": true,
+   "different_component": false,
+   "exact_clean": false,
+   "exact_run": 2.1
+  },
+  {
+   "case_id": "pines-024",
+   "extra": 2.4586187348508903,
+   "a_components": [
+    0
+   ],
+   "b_components": [
+    0
+   ],
+   "a_on_navmesh": true,
+   "b_on_navmesh": true,
+   "same_component": true,
+   "different_component": false,
+   "exact_clean": false,
+   "exact_run": 2.9
+  },
+  {
+   "case_id": "pines-025",
+   "extra": 2.4504902432036078,
+   "a_components": [
+    0
+   ],
+   "b_components": [
+    0
+   ],
+   "a_on_navmesh": true,
+   "b_on_navmesh": true,
+   "same_component": true,
+   "different_component": false,
+   "exact_clean": false,
+   "exact_run": 1.95
+  },
+  {
+   "case_id": "pines-026",
+   "extra": 2.4384471871911697,
+   "a_components": [
+    0
+   ],
+   "b_components": [
+    0
+   ],
+   "a_on_navmesh": true,
+   "b_on_navmesh": true,
+   "same_component": true,
+   "different_component": false,
+   "exact_clean": false,
+   "exact_run": 1.5
+  },
+  {
+   "case_id": "pines-027",
+   "extra": 2.4384471871911697,
+   "a_components": [
+    0
+   ],
+   "b_components": [
+    0
+   ],
+   "a_on_navmesh": true,
+   "b_on_navmesh": true,
+   "same_component": true,
+   "different_component": false,
+   "exact_clean": false,
+   "exact_run": 1.8
+  },
+  {
+   "case_id": "pines-028",
+   "extra": 2.41886116991581,
+   "a_components": [
+    0
+   ],
+   "b_components": [
+    0
+   ],
+   "a_on_navmesh": true,
+   "b_on_navmesh": true,
+   "same_component": true,
+   "different_component": false,
+   "exact_clean": false,
+   "exact_run": 1.1
+  },
+  {
+   "case_id": "pines-029",
+   "extra": 2.41886116991581,
+   "a_components": [
+    0
+   ],
+   "b_components": [
+    0
+   ],
+   "a_on_navmesh": true,
+   "b_on_navmesh": true,
+   "same_component": true,
+   "different_component": false,
+   "exact_clean": false,
+   "exact_run": 1.05
+  },
+  {
+   "case_id": "pines-030",
+   "extra": 2.41886116991581,
+   "a_components": [
+    0
+   ],
+   "b_components": [
+    0
+   ],
+   "a_on_navmesh": true,
+   "b_on_navmesh": true,
+   "same_component": true,
+   "different_component": false,
+   "exact_clean": false,
+   "exact_run": 1.2
+  },
+  {
+   "case_id": "pines-031",
+   "extra": 2.41886116991581,
+   "a_components": [
+    0
+   ],
+   "b_components": [
+    0
+   ],
+   "a_on_navmesh": true,
+   "b_on_navmesh": true,
+   "same_component": true,
+   "different_component": false,
+   "exact_clean": false,
+   "exact_run": 1.1
+  },
+  {
+   "case_id": "pines-032",
+   "extra": 2.41886116991581,
+   "a_components": [
+    0
+   ],
+   "b_components": [
+    0
+   ],
+   "a_on_navmesh": true,
+   "b_on_navmesh": true,
+   "same_component": true,
+   "different_component": false,
+   "exact_clean": false,
+   "exact_run": 1.2
+  },
+  {
+   "case_id": "pines-033",
+   "extra": 2.41886116991581,
+   "a_components": [
+    0
+   ],
+   "b_components": [
+    0
+   ],
+   "a_on_navmesh": true,
+   "b_on_navmesh": true,
+   "same_component": true,
+   "different_component": false,
+   "exact_clean": false,
+   "exact_run": 1.05
+  },
+  {
+   "case_id": "pines-034",
+   "extra": 2.41886116991581,
+   "a_components": [
+    0
+   ],
+   "b_components": [
+    0
+   ],
+   "a_on_navmesh": true,
+   "b_on_navmesh": true,
+   "same_component": true,
+   "different_component": false,
+   "exact_clean": false,
+   "exact_run": 0.85
+  },
+  {
+   "case_id": "pines-035",
+   "extra": 2.41886116991581,
+   "a_components": [
+    0
+   ],
+   "b_components": [
+    0
+   ],
+   "a_on_navmesh": true,
+   "b_on_navmesh": true,
+   "same_component": true,
+   "different_component": false,
+   "exact_clean": false,
+   "exact_run": 1.4
+  },
+  {
+   "case_id": "pines-036",
+   "extra": 2.41886116991581,
+   "a_components": [
+    0
+   ],
+   "b_components": [
+    0
+   ],
+   "a_on_navmesh": true,
+   "b_on_navmesh": true,
+   "same_component": true,
+   "different_component": false,
+   "exact_clean": false,
+   "exact_run": 1.1
+  },
+  {
+   "case_id": "pines-037",
+   "extra": 2.41886116991581,
+   "a_components": [
+    0
+   ],
+   "b_components": [
+    0
+   ],
+   "a_on_navmesh": true,
+   "b_on_navmesh": true,
+   "same_component": true,
+   "different_component": false,
+   "exact_clean": false,
+   "exact_run": 0.75
+  },
+  {
+   "case_id": "pines-038",
+   "extra": 2.41886116991581,
+   "a_components": [
+    0
+   ],
+   "b_components": [
+    0
+   ],
+   "a_on_navmesh": true,
+   "b_on_navmesh": true,
+   "same_component": true,
+   "different_component": false,
+   "exact_clean": false,
+   "exact_run": 1.2
+  },
+  {
+   "case_id": "pines-039",
+   "extra": 2.41886116991581,
+   "a_components": [
+    0
+   ],
+   "b_components": [
+    0
+   ],
+   "a_on_navmesh": true,
+   "b_on_navmesh": true,
+   "same_component": true,
+   "different_component": false,
+   "exact_clean": false,
+   "exact_run": 1.1
+  },
+  {
+   "case_id": "pines-040",
+   "extra": 2.41886116991581,
+   "a_components": [
+    0
+   ],
+   "b_components": [
+    0
+   ],
+   "a_on_navmesh": true,
+   "b_on_navmesh": true,
+   "same_component": true,
+   "different_component": false,
+   "exact_clean": false,
+   "exact_run": 0.8
+  },
+  {
+   "case_id": "pines-041",
+   "extra": 2.41886116991581,
+   "a_components": [
+    0
+   ],
+   "b_components": [
+    0
+   ],
+   "a_on_navmesh": true,
+   "b_on_navmesh": true,
+   "same_component": true,
+   "different_component": false,
+   "exact_clean": false,
+   "exact_run": 1.1
+  },
+  {
+   "case_id": "pines-042",
+   "extra": 2.41886116991581,
+   "a_components": [
+    0
+   ],
+   "b_components": [
+    0
+   ],
+   "a_on_navmesh": true,
+   "b_on_navmesh": true,
+   "same_component": true,
+   "different_component": false,
+   "exact_clean": false,
+   "exact_run": 1.4
+  },
+  {
+   "case_id": "pines-043",
+   "extra": 2.41886116991581,
+   "a_components": [
+    0
+   ],
+   "b_components": [
+    0
+   ],
+   "a_on_navmesh": true,
+   "b_on_navmesh": true,
+   "same_component": true,
+   "different_component": false,
+   "exact_clean": false,
+   "exact_run": 1.2
+  },
+  {
+   "case_id": "pines-044",
+   "extra": 2.41886116991581,
+   "a_components": [
+    0
+   ],
+   "b_components": [
+    0
+   ],
+   "a_on_navmesh": true,
+   "b_on_navmesh": true,
+   "same_component": true,
+   "different_component": false,
+   "exact_clean": false,
+   "exact_run": 0.8
+  },
+  {
+   "case_id": "pines-045",
+   "extra": 2.41886116991581,
+   "a_components": [
+    0
+   ],
+   "b_components": [
+    0
+   ],
+   "a_on_navmesh": true,
+   "b_on_navmesh": true,
+   "same_component": true,
+   "different_component": false,
+   "exact_clean": false,
+   "exact_run": 0.75
+  },
+  {
+   "case_id": "pines-046",
+   "extra": 2.41886116991581,
+   "a_components": [
+    0
+   ],
+   "b_components": [
+    0
+   ],
+   "a_on_navmesh": true,
+   "b_on_navmesh": true,
+   "same_component": true,
+   "different_component": false,
+   "exact_clean": false,
+   "exact_run": 0.95
+  },
+  {
+   "case_id": "pines-047",
+   "extra": 2.41886116991581,
+   "a_components": [
+    0
+   ],
+   "b_components": [
+    0
+   ],
+   "a_on_navmesh": true,
+   "b_on_navmesh": true,
+   "same_component": true,
+   "different_component": false,
+   "exact_clean": false,
+   "exact_run": 1.4
+  },
+  {
+   "case_id": "pines-048",
+   "extra": 2.41886116991581,
+   "a_components": [
+    0
+   ],
+   "b_components": [
+    0
+   ],
+   "a_on_navmesh": true,
+   "b_on_navmesh": true,
+   "same_component": true,
+   "different_component": false,
+   "exact_clean": false,
+   "exact_run": 1.25
+  },
+  {
+   "case_id": "pines-049",
+   "extra": 2.41886116991581,
+   "a_components": [
+    0
+   ],
+   "b_components": [
+    0
+   ],
+   "a_on_navmesh": true,
+   "b_on_navmesh": true,
+   "same_component": true,
+   "different_component": false,
+   "exact_clean": false,
+   "exact_run": 0.8
+  },
+  {
+   "case_id": "pines-050",
+   "extra": 2.404331143454553,
+   "a_components": [
+    0
+   ],
+   "b_components": [
+    0
+   ],
+   "a_on_navmesh": true,
+   "b_on_navmesh": true,
+   "same_component": true,
+   "different_component": false,
+   "exact_clean": false,
+   "exact_run": 1.45
+  },
+  {
+   "case_id": "pines-051",
+   "extra": 2.381966011250105,
+   "a_components": [
+    0
+   ],
+   "b_components": [
+    0
+   ],
+   "a_on_navmesh": true,
+   "b_on_navmesh": true,
+   "same_component": true,
+   "different_component": false,
+   "exact_clean": false,
+   "exact_run": 0.65
+  },
+  {
+   "case_id": "pines-052",
+   "extra": 2.381966011250105,
+   "a_components": [
+    0
+   ],
+   "b_components": [
+    0
+   ],
+   "a_on_navmesh": true,
+   "b_on_navmesh": true,
+   "same_component": true,
+   "different_component": false,
+   "exact_clean": false,
+   "exact_run": 0.7
+  },
+  {
+   "case_id": "pines-053",
+   "extra": 2.381966011250105,
+   "a_components": [
+    0
+   ],
+   "b_components": [
+    0
+   ],
+   "a_on_navmesh": true,
+   "b_on_navmesh": true,
+   "same_component": true,
+   "different_component": false,
+   "exact_clean": false,
+   "exact_run": 0.4
+  },
+  {
+   "case_id": "pines-054",
+   "extra": 2.381966011250105,
+   "a_components": [
+    0
+   ],
+   "b_components": [
+    0
+   ],
+   "a_on_navmesh": true,
+   "b_on_navmesh": true,
+   "same_component": true,
+   "different_component": false,
+   "exact_clean": false,
+   "exact_run": 0.8
+  },
+  {
+   "case_id": "pines-055",
+   "extra": 2.381966011250105,
+   "a_components": [
+    0
+   ],
+   "b_components": [
+    0
+   ],
+   "a_on_navmesh": true,
+   "b_on_navmesh": true,
+   "same_component": true,
+   "different_component": false,
+   "exact_clean": false,
+   "exact_run": 0.75
+  },
+  {
+   "case_id": "pines-056",
+   "extra": 2.381966011250105,
+   "a_components": [
+    0
+   ],
+   "b_components": [
+    0
+   ],
+   "a_on_navmesh": true,
+   "b_on_navmesh": true,
+   "same_component": true,
+   "different_component": false,
+   "exact_clean": false,
+   "exact_run": 0.8
+  },
+  {
+   "case_id": "pines-057",
+   "extra": 2.381966011250105,
+   "a_components": [
+    0
+   ],
+   "b_components": [
+    0
+   ],
+   "a_on_navmesh": true,
+   "b_on_navmesh": true,
+   "same_component": true,
+   "different_component": false,
+   "exact_clean": false,
+   "exact_run": 0.75
+  },
+  {
+   "case_id": "pines-058",
+   "extra": 2.381966011250105,
+   "a_components": [
+    0
+   ],
+   "b_components": [
+    0
+   ],
+   "a_on_navmesh": true,
+   "b_on_navmesh": true,
+   "same_component": true,
+   "different_component": false,
+   "exact_clean": false,
+   "exact_run": 0.7
+  },
+  {
+   "case_id": "pines-059",
+   "extra": 2.2928932188134525,
+   "a_components": [
+    0
+   ],
+   "b_components": [
+    0
+   ],
+   "a_on_navmesh": true,
+   "b_on_navmesh": true,
+   "same_component": true,
+   "different_component": false,
+   "exact_clean": true,
+   "exact_run": 0
+  },
+  {
+   "case_id": "pines-060",
+   "extra": 2.2928932188134525,
+   "a_components": [
+    0
+   ],
+   "b_components": [
+    0
+   ],
+   "a_on_navmesh": true,
+   "b_on_navmesh": true,
+   "same_component": true,
+   "different_component": false,
+   "exact_clean": false,
+   "exact_run": 0.45
+  },
+  {
+   "case_id": "pines-061",
+   "extra": 2.292893218813452,
+   "a_components": [
+    0
+   ],
+   "b_components": [
+    0
+   ],
+   "a_on_navmesh": true,
+   "b_on_navmesh": true,
+   "same_component": true,
+   "different_component": false,
+   "exact_clean": false,
+   "exact_run": 0.45
+  },
+  {
+   "case_id": "pines-062",
+   "extra": 2.292893218813452,
+   "a_components": [
+    0
+   ],
+   "b_components": [
+    0
+   ],
+   "a_on_navmesh": true,
+   "b_on_navmesh": true,
+   "same_component": true,
+   "different_component": false,
+   "exact_clean": true,
+   "exact_run": 0
+  },
+  {
+   "case_id": "pines-063",
+   "extra": 2.292893218813452,
+   "a_components": [
+    0
+   ],
+   "b_components": [
+    0
+   ],
+   "a_on_navmesh": true,
+   "b_on_navmesh": true,
+   "same_component": true,
+   "different_component": false,
+   "exact_clean": true,
+   "exact_run": 0
+  },
+  {
+   "case_id": "pines-064",
+   "extra": 2.292893218813452,
+   "a_components": [
+    0
+   ],
+   "b_components": [
+    0
+   ],
+   "a_on_navmesh": true,
+   "b_on_navmesh": true,
+   "same_component": true,
+   "different_component": false,
+   "exact_clean": true,
+   "exact_run": 0
+  },
+  {
+   "case_id": "pines-065",
+   "extra": 2.1575970243901557,
+   "a_components": [
+    0
+   ],
+   "b_components": [
+    0
+   ],
+   "a_on_navmesh": true,
+   "b_on_navmesh": true,
+   "same_component": true,
+   "different_component": false,
+   "exact_clean": false,
+   "exact_run": 1.8
+  },
+  {
+   "case_id": "pines-066",
+   "extra": 2.0,
+   "a_components": [
+    0
+   ],
+   "b_components": [
+    0
+   ],
+   "a_on_navmesh": true,
+   "b_on_navmesh": true,
+   "same_component": true,
+   "different_component": false,
+   "exact_clean": true,
+   "exact_run": 0
+  },
+  {
+   "case_id": "pines-067",
+   "extra": 2.0,
+   "a_components": [
+    0
+   ],
+   "b_components": [
+    0
+   ],
+   "a_on_navmesh": true,
+   "b_on_navmesh": true,
+   "same_component": true,
+   "different_component": false,
+   "exact_clean": false,
+   "exact_run": 1.6
+  },
+  {
+   "case_id": "pines-068",
+   "extra": 2.0,
+   "a_components": [
+    0
+   ],
+   "b_components": [
+    0
+   ],
+   "a_on_navmesh": true,
+   "b_on_navmesh": true,
+   "same_component": true,
+   "different_component": false,
+   "exact_clean": false,
+   "exact_run": 7.95
+  },
+  {
+   "case_id": "pines-069",
+   "extra": 2.0,
+   "a_components": [
+    0
+   ],
+   "b_components": [
+    0
+   ],
+   "a_on_navmesh": true,
+   "b_on_navmesh": true,
+   "same_component": true,
+   "different_component": false,
+   "exact_clean": false,
+   "exact_run": 7.15
+  },
+  {
+   "case_id": "pines-070",
+   "extra": 2.0,
+   "a_components": [
+    0
+   ],
+   "b_components": [
+    0
+   ],
+   "a_on_navmesh": true,
+   "b_on_navmesh": true,
+   "same_component": true,
+   "different_component": false,
+   "exact_clean": false,
+   "exact_run": 1.55
+  },
+  {
+   "case_id": "pines-071",
+   "extra": 2.0,
+   "a_components": [
+    0
+   ],
+   "b_components": [
+    0
+   ],
+   "a_on_navmesh": true,
+   "b_on_navmesh": true,
+   "same_component": true,
+   "different_component": false,
+   "exact_clean": true,
+   "exact_run": 0
+  },
+  {
+   "case_id": "pines-072",
+   "extra": 2.0,
+   "a_components": [
+    0
+   ],
+   "b_components": [
+    0
+   ],
+   "a_on_navmesh": true,
+   "b_on_navmesh": true,
+   "same_component": true,
+   "different_component": false,
+   "exact_clean": true,
+   "exact_run": 0
+  },
+  {
+   "case_id": "pines-073",
+   "extra": 2.0,
+   "a_components": [
+    0
+   ],
+   "b_components": [
+    0
+   ],
+   "a_on_navmesh": true,
+   "b_on_navmesh": true,
+   "same_component": true,
+   "different_component": false,
+   "exact_clean": true,
+   "exact_run": 0
+  },
+  {
+   "case_id": "pines-074",
+   "extra": 2.0,
+   "a_components": [
+    0
+   ],
+   "b_components": [
+    0
+   ],
+   "a_on_navmesh": true,
+   "b_on_navmesh": true,
+   "same_component": true,
+   "different_component": false,
+   "exact_clean": true,
+   "exact_run": 0
+  },
+  {
+   "case_id": "pines-075",
+   "extra": 2.0,
+   "a_components": [
+    0
+   ],
+   "b_components": [
+    0
+   ],
+   "a_on_navmesh": true,
+   "b_on_navmesh": true,
+   "same_component": true,
+   "different_component": false,
+   "exact_clean": false,
+   "exact_run": 0.35
+  },
+  {
+   "case_id": "pines-076",
+   "extra": 2.0,
+   "a_components": [
+    0
+   ],
+   "b_components": [
+    0
+   ],
+   "a_on_navmesh": true,
+   "b_on_navmesh": true,
+   "same_component": true,
+   "different_component": false,
+   "exact_clean": true,
+   "exact_run": 0
+  },
+  {
+   "case_id": "pines-077",
+   "extra": 2.0,
+   "a_components": [
+    0
+   ],
+   "b_components": [
+    0
+   ],
+   "a_on_navmesh": true,
+   "b_on_navmesh": true,
+   "same_component": true,
+   "different_component": false,
+   "exact_clean": false,
+   "exact_run": 0.35
+  },
+  {
+   "case_id": "pines-078",
+   "extra": 2.0,
+   "a_components": [
+    0
+   ],
+   "b_components": [
+    0
+   ],
+   "a_on_navmesh": true,
+   "b_on_navmesh": true,
+   "same_component": true,
+   "different_component": false,
+   "exact_clean": true,
+   "exact_run": 0
+  },
+  {
+   "case_id": "pines-079",
+   "extra": 2.0,
+   "a_components": [
+    0
+   ],
+   "b_components": [
+    0
+   ],
+   "a_on_navmesh": true,
+   "b_on_navmesh": true,
+   "same_component": true,
+   "different_component": false,
+   "exact_clean": true,
+   "exact_run": 0
+  },
+  {
+   "case_id": "pines-080",
+   "extra": 2.0,
+   "a_components": [
+    0
+   ],
+   "b_components": [
+    0
+   ],
+   "a_on_navmesh": true,
+   "b_on_navmesh": true,
+   "same_component": true,
+   "different_component": false,
+   "exact_clean": true,
+   "exact_run": 0
+  },
+  {
+   "case_id": "pines-081",
+   "extra": 2.0,
+   "a_components": [
+    0
+   ],
+   "b_components": [
+    0
+   ],
+   "a_on_navmesh": true,
+   "b_on_navmesh": true,
+   "same_component": true,
+   "different_component": false,
+   "exact_clean": true,
+   "exact_run": 0
+  },
+  {
+   "case_id": "pines-082",
+   "extra": 2.0,
+   "a_components": [
+    0
+   ],
+   "b_components": [
+    0
+   ],
+   "a_on_navmesh": true,
+   "b_on_navmesh": true,
+   "same_component": true,
+   "different_component": false,
+   "exact_clean": true,
+   "exact_run": 0
+  },
+  {
+   "case_id": "pines-083",
+   "extra": 2.0,
+   "a_components": [
+    0
+   ],
+   "b_components": [
+    0
+   ],
+   "a_on_navmesh": true,
+   "b_on_navmesh": true,
+   "same_component": true,
+   "different_component": false,
+   "exact_clean": false,
+   "exact_run": 0.5
+  },
+  {
+   "case_id": "pines-084",
+   "extra": 2.0,
+   "a_components": [
+    0
+   ],
+   "b_components": [
+    0
+   ],
+   "a_on_navmesh": true,
+   "b_on_navmesh": true,
+   "same_component": true,
+   "different_component": false,
+   "exact_clean": true,
+   "exact_run": 0
+  },
+  {
+   "case_id": "pines-085",
+   "extra": 1.6972243622680054,
+   "a_components": [
+    0
+   ],
+   "b_components": [
+    0
+   ],
+   "a_on_navmesh": true,
+   "b_on_navmesh": true,
+   "same_component": true,
+   "different_component": false,
+   "exact_clean": true,
+   "exact_run": 0
+  },
+  {
+   "case_id": "pines-086",
+   "extra": 1.5448291210181684,
+   "a_components": [
+    0
+   ],
+   "b_components": [
+    0
+   ],
+   "a_on_navmesh": true,
+   "b_on_navmesh": true,
+   "same_component": true,
+   "different_component": false,
+   "exact_clean": false,
+   "exact_run": 1.35
+  },
+  {
+   "case_id": "pines-087",
+   "extra": 1.4821655761909005,
+   "a_components": [
+    0
+   ],
+   "b_components": [
+    0
+   ],
+   "a_on_navmesh": true,
+   "b_on_navmesh": true,
+   "same_component": true,
+   "different_component": false,
+   "exact_clean": false,
+   "exact_run": 6.75
+  },
+  {
+   "case_id": "pines-088",
+   "extra": 1.4792027106038521,
+   "a_components": [
+    0
+   ],
+   "b_components": [
+    0
+   ],
+   "a_on_navmesh": true,
+   "b_on_navmesh": true,
+   "same_component": true,
+   "different_component": false,
+   "exact_clean": true,
+   "exact_run": 0
+  },
+  {
+   "case_id": "pines-089",
+   "extra": 1.4384471871911697,
+   "a_components": [
+    0
+   ],
+   "b_components": [
+    0
+   ],
+   "a_on_navmesh": true,
+   "b_on_navmesh": true,
+   "same_component": true,
+   "different_component": false,
+   "exact_clean": false,
+   "exact_run": 1.7
+  },
+  {
+   "case_id": "pines-090",
+   "extra": 1.4384471871911697,
+   "a_components": [
+    0
+   ],
+   "b_components": [
+    0
+   ],
+   "a_on_navmesh": true,
+   "b_on_navmesh": true,
+   "same_component": true,
+   "different_component": false,
+   "exact_clean": false,
+   "exact_run": 1.35
+  },
+  {
+   "case_id": "pines-091",
+   "extra": 1.4384471871911697,
+   "a_components": [
+    0
+   ],
+   "b_components": [
+    0
+   ],
+   "a_on_navmesh": true,
+   "b_on_navmesh": true,
+   "same_component": true,
+   "different_component": false,
+   "exact_clean": false,
+   "exact_run": 1.55
+  },
+  {
+   "case_id": "pines-092",
+   "extra": 1.4188611699158102,
+   "a_components": [
+    0
+   ],
+   "b_components": [
+    0
+   ],
+   "a_on_navmesh": true,
+   "b_on_navmesh": true,
+   "same_component": true,
+   "different_component": false,
+   "exact_clean": true,
+   "exact_run": 0
+  },
+  {
+   "case_id": "pines-093",
+   "extra": 1.4188611699158102,
+   "a_components": [
+    0
+   ],
+   "b_components": [
+    0
+   ],
+   "a_on_navmesh": true,
+   "b_on_navmesh": true,
+   "same_component": true,
+   "different_component": false,
+   "exact_clean": false,
+   "exact_run": 1.2
+  },
+  {
+   "case_id": "pines-094",
+   "extra": 1.4188611699158102,
+   "a_components": [
+    0
+   ],
+   "b_components": [
+    0
+   ],
+   "a_on_navmesh": true,
+   "b_on_navmesh": true,
+   "same_component": true,
+   "different_component": false,
+   "exact_clean": false,
+   "exact_run": 0.75
+  },
+  {
+   "case_id": "pines-095",
+   "extra": 1.4188611699158102,
+   "a_components": [
+    0
+   ],
+   "b_components": [
+    0
+   ],
+   "a_on_navmesh": true,
+   "b_on_navmesh": true,
+   "same_component": true,
+   "different_component": false,
+   "exact_clean": false,
+   "exact_run": 1.2
+  },
+  {
+   "case_id": "pines-096",
+   "extra": 1.4188611699158102,
+   "a_components": [
+    0
+   ],
+   "b_components": [
+    0
+   ],
+   "a_on_navmesh": true,
+   "b_on_navmesh": true,
+   "same_component": true,
+   "different_component": false,
+   "exact_clean": false,
+   "exact_run": 1.05
+  },
+  {
+   "case_id": "pines-097",
+   "extra": 1.4188611699158102,
+   "a_components": [
+    0
+   ],
+   "b_components": [
+    0
+   ],
+   "a_on_navmesh": true,
+   "b_on_navmesh": true,
+   "same_component": true,
+   "different_component": false,
+   "exact_clean": false,
+   "exact_run": 1.05
+  },
+  {
+   "case_id": "pines-098",
+   "extra": 1.4188611699158102,
+   "a_components": [
+    0
+   ],
+   "b_components": [
+    0
+   ],
+   "a_on_navmesh": true,
+   "b_on_navmesh": true,
+   "same_component": true,
+   "different_component": false,
+   "exact_clean": false,
+   "exact_run": 1.05
+  },
+  {
+   "case_id": "pines-099",
+   "extra": 1.4188611699158102,
+   "a_components": [
+    0
+   ],
+   "b_components": [
+    0
+   ],
+   "a_on_navmesh": true,
+   "b_on_navmesh": true,
+   "same_component": true,
+   "different_component": false,
+   "exact_clean": false,
+   "exact_run": 1.25
+  },
+  {
+   "case_id": "pines-100",
+   "extra": 1.4188611699158102,
+   "a_components": [
+    0
+   ],
+   "b_components": [
+    0
+   ],
+   "a_on_navmesh": true,
+   "b_on_navmesh": true,
+   "same_component": true,
+   "different_component": false,
+   "exact_clean": false,
+   "exact_run": 1.1
+  },
+  {
+   "case_id": "pines-101",
+   "extra": 1.4188611699158102,
+   "a_components": [
+    0
+   ],
+   "b_components": [
+    0
+   ],
+   "a_on_navmesh": true,
+   "b_on_navmesh": true,
+   "same_component": true,
+   "different_component": false,
+   "exact_clean": false,
+   "exact_run": 1.8
+  },
+  {
+   "case_id": "pines-102",
+   "extra": 1.381966011250105,
+   "a_components": [
+    0
+   ],
+   "b_components": [
+    0
+   ],
+   "a_on_navmesh": true,
+   "b_on_navmesh": true,
+   "same_component": true,
+   "different_component": false,
+   "exact_clean": true,
+   "exact_run": 0
+  },
+  {
+   "case_id": "pines-103",
+   "extra": 1.381966011250105,
+   "a_components": [
+    0
+   ],
+   "b_components": [
+    0
+   ],
+   "a_on_navmesh": true,
+   "b_on_navmesh": true,
+   "same_component": true,
+   "different_component": false,
+   "exact_clean": false,
+   "exact_run": 0.4
+  },
+  {
+   "case_id": "pines-104",
+   "extra": 1.381966011250105,
+   "a_components": [
+    0
+   ],
+   "b_components": [
+    0
+   ],
+   "a_on_navmesh": true,
+   "b_on_navmesh": true,
+   "same_component": true,
+   "different_component": false,
+   "exact_clean": false,
+   "exact_run": 0.7
+  },
+  {
+   "case_id": "pines-105",
+   "extra": 1.381966011250105,
+   "a_components": [
+    0
+   ],
+   "b_components": [
+    0
+   ],
+   "a_on_navmesh": true,
+   "b_on_navmesh": true,
+   "same_component": true,
+   "different_component": false,
+   "exact_clean": true,
+   "exact_run": 0
+  },
+  {
+   "case_id": "pines-106",
+   "extra": 1.381966011250105,
+   "a_components": [
+    0
+   ],
+   "b_components": [
+    0
+   ],
+   "a_on_navmesh": true,
+   "b_on_navmesh": true,
+   "same_component": true,
+   "different_component": false,
+   "exact_clean": false,
+   "exact_run": 0.45
+  },
+  {
+   "case_id": "pines-107",
+   "extra": 1.381966011250105,
+   "a_components": [
+    0
+   ],
+   "b_components": [
+    0
+   ],
+   "a_on_navmesh": true,
+   "b_on_navmesh": true,
+   "same_component": true,
+   "different_component": false,
+   "exact_clean": true,
+   "exact_run": 0
+  },
+  {
+   "case_id": "pines-108",
+   "extra": 1.381966011250105,
+   "a_components": [
+    0
+   ],
+   "b_components": [
+    0
+   ],
+   "a_on_navmesh": true,
+   "b_on_navmesh": true,
+   "same_component": true,
+   "different_component": false,
+   "exact_clean": false,
+   "exact_run": 0.45
+  },
+  {
+   "case_id": "pines-109",
+   "extra": 1.2928932188134525,
+   "a_components": [
+    0
+   ],
+   "b_components": [
+    0
+   ],
+   "a_on_navmesh": true,
+   "b_on_navmesh": true,
+   "same_component": true,
+   "different_component": false,
+   "exact_clean": true,
+   "exact_run": 0
+  },
+  {
+   "case_id": "pines-110",
+   "extra": 1.2928932188134523,
+   "a_components": [
+    0
+   ],
+   "b_components": [
+    0
+   ],
+   "a_on_navmesh": true,
+   "b_on_navmesh": true,
+   "same_component": true,
+   "different_component": false,
+   "exact_clean": false,
+   "exact_run": 0.4
+  },
+  {
+   "case_id": "pines-111",
+   "extra": 1.0890727924366526,
+   "a_components": [
+    0
+   ],
+   "b_components": [
+    0
+   ],
+   "a_on_navmesh": true,
+   "b_on_navmesh": true,
+   "same_component": true,
+   "different_component": false,
+   "exact_clean": false,
+   "exact_run": 0.95
+  },
+  {
+   "case_id": "pines-112",
+   "extra": 1.0,
+   "a_components": [
+    0
+   ],
+   "b_components": [
+    0
+   ],
+   "a_on_navmesh": true,
+   "b_on_navmesh": true,
+   "same_component": true,
+   "different_component": false,
+   "exact_clean": true,
+   "exact_run": 0
+  },
+  {
+   "case_id": "pines-113",
+   "extra": 1.0,
+   "a_components": [
+    0
+   ],
+   "b_components": [
+    0
+   ],
+   "a_on_navmesh": true,
+   "b_on_navmesh": true,
+   "same_component": true,
+   "different_component": false,
+   "exact_clean": true,
+   "exact_run": 0
+  },
+  {
+   "case_id": "pines-114",
+   "extra": 1.0,
+   "a_components": [
+    0
+   ],
+   "b_components": [
+    0
+   ],
+   "a_on_navmesh": true,
+   "b_on_navmesh": true,
+   "same_component": true,
+   "different_component": false,
+   "exact_clean": true,
+   "exact_run": 0
+  },
+  {
+   "case_id": "pines-115",
+   "extra": 1.0,
+   "a_components": [
+    0
+   ],
+   "b_components": [
+    0
+   ],
+   "a_on_navmesh": true,
+   "b_on_navmesh": true,
+   "same_component": true,
+   "different_component": false,
+   "exact_clean": true,
+   "exact_run": 0
+  },
+  {
+   "case_id": "pines-116",
+   "extra": 1.0,
+   "a_components": [
+    0
+   ],
+   "b_components": [
+    0
+   ],
+   "a_on_navmesh": true,
+   "b_on_navmesh": true,
+   "same_component": true,
+   "different_component": false,
+   "exact_clean": true,
+   "exact_run": 0
+  },
+  {
+   "case_id": "pines-117",
+   "extra": 1.0,
+   "a_components": [
+    0
+   ],
+   "b_components": [
+    0
+   ],
+   "a_on_navmesh": true,
+   "b_on_navmesh": true,
+   "same_component": true,
+   "different_component": false,
+   "exact_clean": true,
+   "exact_run": 0
+  },
+  {
+   "case_id": "pines-118",
+   "extra": 1.0,
+   "a_components": [
+    0
+   ],
+   "b_components": [
+    0
+   ],
+   "a_on_navmesh": true,
+   "b_on_navmesh": true,
+   "same_component": true,
+   "different_component": false,
+   "exact_clean": true,
+   "exact_run": 0
+  },
+  {
+   "case_id": "pines-119",
+   "extra": 1.0,
+   "a_components": [
+    0
+   ],
+   "b_components": [
+    0
+   ],
+   "a_on_navmesh": true,
+   "b_on_navmesh": true,
+   "same_component": true,
+   "different_component": false,
+   "exact_clean": true,
+   "exact_run": 0
+  },
+  {
+   "case_id": "pines-120",
+   "extra": 1.0,
+   "a_components": [
+    0
+   ],
+   "b_components": [
+    0
+   ],
+   "a_on_navmesh": true,
+   "b_on_navmesh": true,
+   "same_component": true,
+   "different_component": false,
+   "exact_clean": true,
+   "exact_run": 0
+  },
+  {
+   "case_id": "pines-121",
+   "extra": 0.7639320225002102,
+   "a_components": [
+    0
+   ],
+   "b_components": [
+    0
+   ],
+   "a_on_navmesh": true,
+   "b_on_navmesh": true,
+   "same_component": true,
+   "different_component": false,
+   "exact_clean": false,
+   "exact_run": 0.45
+  },
+  {
+   "case_id": "pines-122",
+   "extra": 0.6972243622680054,
+   "a_components": [
+    0
+   ],
+   "b_components": [
+    0
+   ],
+   "a_on_navmesh": true,
+   "b_on_navmesh": true,
+   "same_component": true,
+   "different_component": false,
+   "exact_clean": false,
+   "exact_run": 0.85
+  },
+  {
+   "case_id": "pines-123",
+   "extra": 0.6972243622680054,
+   "a_components": [
+    0
+   ],
+   "b_components": [
+    0
+   ],
+   "a_on_navmesh": true,
+   "b_on_navmesh": true,
+   "same_component": true,
+   "different_component": false,
+   "exact_clean": false,
+   "exact_run": 0.6
+  }
+ ]
+}

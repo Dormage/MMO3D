@@ -1,0 +1,26 @@
+navmesh polygons 14605 components 12 sizes [14573, 10, 4, 2, 2, 2, 2, 2, 2, 2, 2, 2]
+A/B on navmesh: 123 123 of 123
+different components: 0
+same component: 123
+A or B off navmesh: 0
+top 20:
+  pines-001 extra 8.41 Acomp [0] Bcomp [0] same True off False exact_clean True 0
+  pines-002 extra 7.41 Acomp [0] Bcomp [0] same True off False exact_clean False 0.4
+  pines-003 extra 7.41 Acomp [0] Bcomp [0] same True off False exact_clean True 0
+  pines-004 extra 5.8 Acomp [0] Bcomp [0] same True off False exact_clean True 0
+  pines-005 extra 5.41 Acomp [0] Bcomp [0] same True off False exact_clean False 0.35
+  pines-006 extra 5.38 Acomp [0] Bcomp [0] same True off False exact_clean True 0.25
+  pines-007 extra 4.13 Acomp [0] Bcomp [0] same True off False exact_clean False 1.2
+  pines-008 extra 4.13 Acomp [0] Bcomp [0] same True off False exact_clean False 1.0
+  pines-009 extra 4.0 Acomp [0] Bcomp [0] same True off False exact_clean True 0.15
+  pines-010 extra 3.83 Acomp [0] Bcomp [0] same True off False exact_clean False 1.6
+  pines-011 extra 3.42 Acomp [0] Bcomp [0] same True off False exact_clean False 3.8
+  pines-012 extra 3.4 Acomp [0] Bcomp [0] same True off False exact_clean False 8.65
+  pines-013 extra 3.38 Acomp [0] Bcomp [0] same True off False exact_clean False 0.3
+  pines-014 extra 3.09 Acomp [0] Bcomp [0] same True off False exact_clean False 8.85
+  pines-015 extra 3.0 Acomp [0] Bcomp [0] same True off False exact_clean False 10.85
+  pines-016 extra 3.0 Acomp [0] Bcomp [0] same True off False exact_clean True 0
+  pines-017 extra 2.71 Acomp [0] Bcomp [0] same True off False exact_clean False 12.5
+  pines-018 extra 2.59 Acomp [0] Bcomp [0] same True off False exact_clean False 1.4
+  pines-019 extra 2.51 Acomp [0] Bcomp [0] same True off False exact_clean False 2.15
+  pines-020 extra 2.49 Acomp [0] Bcomp [0] same True off False exact_clean False 20.6

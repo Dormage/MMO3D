@@ -18,4 +18,7 @@ void fragment() {
 	ALBEDO = base*(.18+1.08*value*value);
 	METALLIC = kind==1. ? .62 : .06;
 	ROUGHNESS = kind==1. ? .32 : .57;
+#ifdef STEALTH
+	ALPHA = 0.36;
+#endif
 }

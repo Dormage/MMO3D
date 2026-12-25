@@ -1,0 +1,90 @@
+{
+  "case_id": "island-153",
+  "map": "island",
+  "class": "A",
+  "priority": "minor",
+  "origin_A": {
+    "x": 88.25,
+    "z": -111.25,
+    "y": 12.0
+  },
+  "destination_B": {
+    "x": 88.25,
+    "z": -110.25,
+    "y": 12.0
+  },
+  "server_path_length_m": 2.0,
+  "straight_line_m": 1.0,
+  "client_walk_length_m": 0.7005081176759944,
+  "extra_vs_client_walk_m": 1.2994918823240056,
+  "client_navmesh_gap_m": 0.0,
+  "track_patch_hits": 1,
+  "server_route_waypoints": [
+    [
+      88.25,
+      -111.25,
+      12.0
+    ],
+    [
+      87.75,
+      -111.25,
+      12.0
+    ],
+    [
+      87.75,
+      -110.75,
+      12.0
+    ],
+    [
+      87.75,
+      -110.25,
+      12.0
+    ],
+    [
+      88.25,
+      -110.25,
+      12.0
+    ]
+  ],
+  "client_direct_walk": {
+    "ok": true,
+    "frames": 11,
+    "track": [
+      [
+        88.25,
+        -111.25,
+        12.0057992935181
+      ],
+      [
+        88.25,
+        -111.058952331543,
+        12.0057992935181
+      ],
+      [
+        88.25,
+        -110.867904663086,
+        12.0057992935181
+      ],
+      [
+        88.25,
+        -110.676856994629,
+        12.0057992935181
+      ],
+      [
+        88.25,
+        -110.549491882324,
+        12.0057992935181
+      ]
+    ]
+  },
+  "missing_client_nav_cells": [
+    [
+      176,
+      -222,
+      12.1085004806519
+    ]
+  ],
+  "likely_cause": [
+    "No exporter clearance blocker was found at these cells; this points at navmesh sampling, scanline connectivity, height selection, or a graph seam."
+  ]
+}

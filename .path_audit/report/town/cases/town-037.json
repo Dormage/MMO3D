@@ -1,0 +1,92 @@
+{
+  "case_id": "town-037",
+  "map": "town",
+  "class": "A",
+  "priority": "minor",
+  "origin_A": {
+    "x": 57.25,
+    "z": 45.75,
+    "y": -0.175
+  },
+  "destination_B": {
+    "x": 57.25,
+    "z": 46.75,
+    "y": -0.093
+  },
+  "server_path_length_m": 2.0,
+  "straight_line_m": 1.0,
+  "client_walk_length_m": 0.7006410357858499,
+  "extra_vs_client_walk_m": 1.29935896421415,
+  "client_navmesh_gap_m": 0.0,
+  "track_patch_hits": 1,
+  "server_route_waypoints": [
+    [
+      57.25,
+      45.75,
+      -0.175
+    ],
+    [
+      56.75,
+      45.75,
+      -0.225
+    ],
+    [
+      56.75,
+      46.25,
+      -0.186
+    ],
+    [
+      56.75,
+      46.75,
+      -0.15
+    ],
+    [
+      57.25,
+      46.75,
+      -0.093
+    ]
+  ],
+  "client_direct_walk": {
+    "ok": true,
+    "frames": 11,
+    "track": [
+      [
+        57.25,
+        45.75,
+        -0.169360086321831
+      ],
+      [
+        57.2495918273926,
+        45.9404716491699,
+        -0.153955087065697
+      ],
+      [
+        57.2492942810059,
+        46.1309547424316,
+        -0.138537690043449
+      ],
+      [
+        57.249080657959,
+        46.3213806152344,
+        -0.123092219233513
+      ],
+      [
+        57.2490730285645,
+        46.4483032226562,
+        -0.112196668982506
+      ]
+    ]
+  },
+  "missing_client_nav_cells": [
+    [
+      114,
+      92,
+      0.006784212709001106
+    ]
+  ],
+  "likely_cause": [
+    "The production exporter's clearance capsule (radius 0.34 m, height 1.38 m) rejects all of these cells, while the real player capsule (radius 0.30 m, height 1.70 m) passes.",
+    "Blocking collider(s): @StaticBody3D@176.",
+    "This map also contains a navigation link that the server ignores."
+  ]
+}

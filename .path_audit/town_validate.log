@@ -1,0 +1,96 @@
+ERROR: Failed to open 'user://logs/godot2026-12-25T00.19.52.log'.
+   at: copy (core/io/dir_access.cpp:429)
+ERROR: Failed to open log file for writing: user://logs/godot.log
+   at: rotate_file (core/io/logger.cpp:169)
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+sky: cloud-sea shader active
+REGION_STATE regions=10 current=0(town)
+REGION_LIGHT using shared SkySun
+REGION_EXPOSURE id=town scale=1.00 exposure=1.22 ambient=1.00 ssao=true ssil=false
+REGION_NAVMARKERS hidden=1
+REGION_NAVGLB res://assets/worlds/town/greenmarch.glb
+REGION_NAVMARKERS hidden=1
+REGION_NAVGLB res://assets/worlds/town/nav_town.glb
+REGION_COLLISION MarketCounters layer=2 tris=56 tiles=3
+REGION_CLASSIFY grounds=1 solids=3 others=1
+REGION_CACHE hit user://region_cache/town.scn
+REGION_COLLISION GroundCollision layer=1 tris=107312 tiles=16
+REGION_COLLISION Solid_SM_Town_Buildings layer=2 tris=84932 tiles=12
+REGION_COLLISION Solid_SM_Town_Rampart layer=2 tris=13528 tiles=14
+REGION_COLLISION SM_Town_Vegetation skipped (non-solid)
+REGION_PROPS skipped=1
+REGION_COLLISION Meadow layer=1 tris=78906 tiles=96
+REGION_HOST mounted region_town.tscn
+WEAPON_EQUIPPED slot=0 id=sword weapon=weapon_arming_sword clip=1H_Slash duration=0.95 tip=0.84
+REGION_WATER surfaces=0 apron=none
+REGION_SPAWN town at (1.25, 5.699038) ground=-0.002 radius=1.5
+REGION_MAP id=town meshes=5 polys~155762 bounds=[P: (-52.54429, -4.50426, -42.70851), S: (106.0177, 17.45426, 94.11855)] spawn=(1.25, -0.001617, 5.699038)
+PLAYER_SPAWN pos=(1.25, 0.004386, 5.699038) ground=-0.0016 capsule_bottom=0.0044
+PLAYER_MODEL_FIT sole=0.1044 mesh_low=0.0827 capsule_bottom=0.0044 pivot_offset=0.3436
+PLAYER_MODEL_FIT sole=0.1044 mesh_low=0.0827 capsule_bottom=0.0044 pivot_offset=0.3436
+CARVEFLAG carrier=Region value=false
+NAV_EDGE margin=1.00
+NAV_CACHE hit polygons=15537 vertices=9724
+NAV_STITCH_CACHE hit links=1
+NAV_STITCH parts=2 links=1 unreached=0
+NAV_MARKCACHE polygons=15537
+SHIPPED_INPUT node=/root/Game in_tree=true unhandled_enabled=true
+SHIPPED_NAV polygons=15537 vertices=9724 region_polys=15537 map_rid_ok=true
+SHIPPED_PLAYER pos=(1.25, 0.0044, 5.699038) in_tree=true
+SHIPPED_PATH a=(1.25, 0.172936, 5.699038) b=(6.25, 0.172936, 5.699038) points=8 length=5.00
+DEEP_ISLANDS_HIDDEN
+GAME_CAM pitch=60 dist=18.0..26.0 focus_owner=<Object#null>
+NAV_LINKS links=0 tree_obstacles=0
+ISLAND_DETAIL skipped: authored world
+AUDIT_DYNAMIC disabled=9
+WALK index=0 cluster=75.0 ok=true frames=13 start_ok=true min=0.29 end=(-12.99,39.88,0.00) b=(-13.25,39.75,-0.00)
+WALK index=1 cluster=1.0 ok=true frames=114 start_ok=true min=0.31 end=(83.56,-122.79,-3.42) b=(83.25,-122.75,-3.42)
+WALK index=2 cluster=35.0 ok=true frames=17 start_ok=true min=0.30 end=(-115.45,-48.23,-1.38) b=(-115.75,-48.25,-1.37)
+WALK index=3 cluster=221.0 ok=true frames=17 start_ok=true min=0.28 end=(92.02,-34.75,-0.02) b=(91.75,-34.75,-0.05)
+WALK index=4 cluster=6.0 ok=false frames=95 start_ok=true min=1.81 end=(50.69,1.50,-0.01) b=(50.25,3.25,0.00)
+WALK index=5 cluster=7.0 ok=true frames=30 start_ok=true min=0.32 end=(50.51,-1.46,0.00) b=(50.75,-1.25,-0.01)
+WALK index=6 cluster=19.0 ok=true frames=27 start_ok=true min=0.27 end=(11.47,-107.40,0.29) b=(11.25,-107.25,0.28)
+WALK index=7 cluster=28.0 ok=true frames=18 start_ok=true min=0.29 end=(-94.47,110.57,1.45) b=(-94.25,110.75,1.50)
+WALK index=8 cluster=64.0 ok=true frames=15 start_ok=true min=0.29 end=(5.04,-109.75,0.53) b=(4.75,-109.75,0.53)
+WALK index=9 cluster=70.0 ok=true frames=17 start_ok=true min=0.28 end=(50.57,-100.46,-1.05) b=(50.75,-100.25,-1.06)
+WALK index=10 cluster=76.0 ok=true frames=17 start_ok=true min=0.29 end=(-24.75,108.96,-0.38) b=(-24.75,109.25,-0.42)
+WALK index=11 cluster=123.0 ok=true frames=16 start_ok=true min=0.31 end=(-39.45,72.01,0.76) b=(-39.25,72.25,0.76)
+WALK index=12 cluster=156.0 ok=true frames=18 start_ok=true min=0.27 end=(53.47,2.59,-0.07) b=(53.25,2.75,-0.09)
+WALK index=13 cluster=183.0 ok=true frames=17 start_ok=true min=0.26 end=(55.74,-67.49,0.82) b=(55.75,-67.75,0.83)
+WALK index=14 cluster=191.0 ok=true frames=17 start_ok=true min=0.28 end=(120.07,69.54,-2.29) b=(120.25,69.75,-2.35)
+WALK index=15 cluster=209.0 ok=true frames=16 start_ok=true min=0.30 end=(-94.44,-50.48,-2.77) b=(-94.25,-50.25,-2.77)
+WALK index=16 cluster=231.0 ok=true frames=17 start_ok=true min=0.30 end=(-52.91,-34.00,0.59) b=(-52.75,-33.75,0.57)
+WALK index=17 cluster=42.0 ok=true frames=18 start_ok=true min=0.29 end=(15.46,-76.55,-1.17) b=(15.25,-76.75,-1.13)
+WALK index=18 cluster=182.0 ok=true frames=18 start_ok=true min=0.27 end=(104.95,66.06,0.36) b=(104.75,66.25,0.35)
+WALK index=19 cluster=10.0 ok=true frames=27 start_ok=true min=0.28 end=(19.97,-14.75,0.01) b=(20.25,-14.75,-0.00)
+WALK index=20 cluster=13.0 ok=true frames=20 start_ok=true min=0.31 end=(5.44,-124.20,2.07) b=(5.75,-124.25,2.12)
+WALK index=21 cluster=15.0 ok=true frames=20 start_ok=true min=0.32 end=(32.94,-123.67,2.61) b=(33.25,-123.75,2.60)
+WALK index=22 cluster=33.0 ok=true frames=11 start_ok=true min=0.32 end=(-67.75,-53.06,-1.66) b=(-67.75,-52.75,-1.60)
+WALK index=23 cluster=38.0 ok=true frames=11 start_ok=true min=0.30 end=(-19.25,-10.55,0.00) b=(-19.25,-10.25,-0.00)
+WALK index=24 cluster=41.0 ok=true frames=11 start_ok=true min=0.30 end=(-47.95,36.25,0.21) b=(-48.25,36.25,0.22)
+WALK index=25 cluster=46.0 ok=true frames=11 start_ok=true min=0.30 end=(-55.25,92.95,0.17) b=(-55.25,93.25,0.20)
+WALK index=26 cluster=47.0 ok=true frames=11 start_ok=true min=0.30 end=(52.75,26.45,-0.29) b=(52.75,26.75,-0.30)
+WALK index=27 cluster=53.0 ok=true frames=11 start_ok=true min=0.30 end=(94.75,-11.95,-0.39) b=(94.75,-12.25,-0.38)
+WALK index=28 cluster=67.0 ok=true frames=11 start_ok=true min=0.30 end=(57.25,46.45,-0.11) b=(57.25,46.75,-0.09)
+WALK index=29 cluster=72.0 ok=true frames=11 start_ok=true min=0.30 end=(71.05,90.75,-0.80) b=(70.75,90.75,-0.83)
+WALK index=30 cluster=81.0 ok=true frames=11 start_ok=true min=0.30 end=(-100.25,25.95,-0.87) b=(-100.25,26.25,-0.86)
+WALK index=31 cluster=101.0 ok=true frames=11 start_ok=true min=0.30 end=(43.05,-55.75,-0.65) b=(42.75,-55.75,-0.66)
+WALK index=32 cluster=111.0 ok=true frames=11 start_ok=true min=0.30 end=(113.25,74.95,-1.66) b=(113.25,75.25,-1.68)
+WALK index=33 cluster=112.0 ok=true frames=11 start_ok=true min=0.30 end=(-23.25,-4.55,0.00) b=(-23.25,-4.25,-0.00)
+WALK index=34 cluster=114.0 ok=true frames=11 start_ok=true min=0.30 end=(-45.55,94.75,0.90) b=(-45.25,94.75,0.91)
+WALK index=35 cluster=115.0 ok=true frames=11 start_ok=true min=0.30 end=(-42.24,42.05,0.31) b=(-42.25,41.75,0.29)
+WALK index=36 cluster=116.0 ok=true frames=12 start_ok=true min=0.30 end=(-3.31,1.96,0.00) b=(-3.25,2.25,-0.00)
+WALK index=37 cluster=125.0 ok=true frames=11 start_ok=true min=0.31 end=(79.25,86.45,0.28) b=(79.25,86.75,0.24)
+WALK index=38 cluster=132.0 ok=true frames=11 start_ok=true min=0.30 end=(60.75,-64.05,1.24) b=(60.75,-63.75,1.20)
+WALK index=39 cluster=140.0 ok=true frames=11 start_ok=true min=0.30 end=(110.26,112.95,0.83) b=(110.25,113.25,0.84)
+WALK index=40 cluster=169.0 ok=true frames=11 start_ok=true min=0.30 end=(-118.25,70.95,1.84) b=(-118.25,71.25,1.82)
+WALK index=41 cluster=173.0 ok=true frames=11 start_ok=true min=0.30 end=(42.25,-99.45,-1.25) b=(42.25,-99.75,-1.24)
+WALK index=42 cluster=196.0 ok=true frames=11 start_ok=true min=0.30 end=(-109.75,-6.05,1.15) b=(-109.75,-5.75,1.12)
+WALK index=43 cluster=210.0 ok=true frames=11 start_ok=true min=0.31 end=(52.25,58.05,0.45) b=(52.25,57.75,0.41)
+WALK index=44 cluster=213.0 ok=true frames=11 start_ok=true min=0.30 end=(53.77,-2.05,-0.06) b=(53.75,-1.75,-0.07)
+WALK index=45 cluster=219.0 ok=true frames=11 start_ok=true min=0.31 end=(101.44,-75.25,0.98) b=(101.75,-75.25,0.93)
+WALK index=46 cluster=225.0 ok=true frames=11 start_ok=true min=0.35 end=(47.75,-10.55,0.18) b=(47.75,-10.25,0.00)
+WALK index=47 cluster=233.0 ok=true frames=11 start_ok=true min=0.30 end=(-21.75,-57.55,1.25) b=(-21.75,-57.25,1.24)
+WALK index=48 cluster=236.0 ok=true frames=11 start_ok=true min=0.31 end=(-50.56,-65.25,-0.48) b=(-50.25,-65.25,-0.45)
+WALK_DONE region=town cases=49 ok=48 path=/home/dormage/code/MMO3D2/.path_audit/town_walk_all.json

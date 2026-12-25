@@ -103,12 +103,12 @@ func run() -> void:
 	if not client.social_request({"action": "trade", "id": observer.self_id}):
 		return fail("Trade request failed")
 	for i in 300:
-		if not social.trade.is_empty():
+		if social.exchange and not social.exchange.trade.is_empty():
 			break
 		await physics_frame
-	if social.trade.is_empty():
+	if not social.exchange or social.exchange.trade.is_empty():
 		return fail("Trade update missing")
-	var version: int = int(social.trade.version)
+	var version: int = int(social.exchange.trade.version)
 	var offer_slot := ""
 	var offer_item := {}
 	for slot in bag.snapshot.slots:
@@ -122,23 +122,24 @@ func run() -> void:
 			"uid": int(offer_item.uid), "gold": 0, "version": version}):
 		return fail("Offer request failed")
 	for i in 300:
-		if not social.trade.is_empty() and int(social.trade.version) != version:
+		if not social.exchange.trade.is_empty() and int(social.exchange.trade.version) != version:
 			break
 		await physics_frame
-	if social.trade.is_empty() or int(social.trade.version) == version:
-		print("TRADE_DEBUG ", social.trade, " version=", version)
+	if social.exchange.trade.is_empty() or int(social.exchange.trade.version) == version:
+		print("TRADE_DEBUG ", social.exchange.trade, " version=", version)
 		for entry in chat.history:
 			print("HISTORY ", entry)
 		return fail("Offer update missing")
-	if social.trade.mine.get("slot", "") != offer_slot or social.trade.mine.get("item", {}).is_empty():
-		return fail("Offer decode missing " + str(social.trade.mine))
-	if not client.social_request({"action": "cancel", "id": observer.self_id, "version": int(social.trade.version)}):
+	var offered: Array = social.exchange.trade.mine.items
+	if offered.size()!=1 or offered[0].slot != offer_slot or offered[0].item.is_empty():
+		return fail("Offer decode missing " + str(social.exchange.trade.mine))
+	if not client.social_request({"action": "cancel", "id": observer.self_id, "version": int(social.exchange.trade.version)}):
 		return fail("Cancel request failed")
 	for i in 300:
-		if social.trade.is_empty():
+		if social.exchange.trade.is_empty():
 			break
 		await physics_frame
-	if not social.trade.is_empty():
+	if not social.exchange.trade.is_empty():
 		return fail("Trade did not close")
 	print("SMOKE_TRADE ok")
 	# Leave party.

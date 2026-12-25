@@ -1,0 +1,60 @@
+ERROR: Failed to open 'user://logs/godot2026-12-25T00.26.35.log'.
+   at: copy (core/io/dir_access.cpp:429)
+ERROR: Failed to open log file for writing: user://logs/godot.log
+   at: rotate_file (core/io/logger.cpp:169)
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+sky: cloud-sea shader active
+REGION_STATE regions=10 current=8(dragon_lair)
+REGION_LIGHT using shared SkySun
+REGION_EXPOSURE id=dragon_lair scale=1.55 exposure=1.89 ambient=1.00 ssao=true ssil=false
+REGION_CLASSIFY grounds=1 solids=3 others=5
+REGION_CACHE hit user://region_cache/dragon_lair.scn
+REGION_COLLISION GroundCollision layer=1 tris=20736 tiles=16
+REGION_COLLISION Solid_SM_Cave layer=2 tris=9094 tiles=12
+REGION_COLLISION Solid_SM_Portal layer=2 tris=2088 tiles=2
+REGION_COLLISION Solid_SM_Rocks layer=2 tris=10072 tiles=11
+REGION_COLLISION SM_Glyphs skipped (non-solid)
+REGION_COLLISION SM_PortalProps skipped (non-solid)
+REGION_COLLISION SM_PortalSurface skipped (non-solid)
+REGION_COLLISION SM_Props skipped (non-solid)
+REGION_COLLISION SM_SafeFloor skipped (non-solid)
+REGION_PROPS skipped=0
+REGION_HOST mounted region_dragon_lair.tscn
+WEAPON_EQUIPPED slot=0 id=sword weapon=weapon_arming_sword clip=1H_Slash duration=0.95 tip=0.84
+REGION_WATER surfaces=0 apron=none
+DRAGON_LAIR_ENV exposure=1.27 ambient=0.66 fog=8.0..90.0 sun=true
+DRAGON_LAIR_MATERIALS crystals=9 runes=5 seen={ "Lair_Rock": 4, "Lair_Obsidian": 2, "Lair_GlyphViolet": 2, "Lair_GlyphCyan": 3, "Lair_Slate": 1, "Lair_Bronze": 1, "Lair_Floor": 1, "Lair_ShardBlue": 3, "Lair_ShardPale": 3, "Lair_ShardViolet": 3, "Lair_PortalSurface": 1, "Lair_Gold": 2, "Lair_Bone": 1, "Lair_BoneCavity": 1, "Lair_FloorRoom": 1 }
+DRAGON_LAIR_DRAGON mode=boss clips=["BD2_Attack", "BD2_Breath", "BD2_Fly", "BD2_Idle", "BD2_Land", "BD2_Roar", "BD2_Takeoff", "BD2_Walk"]
+DRAGON_LAIR_BROOD_FILL energy=90.0 angle=72.0
+DRAGON_LAIR_LIGHTS omni=8 spot=3
+DRAGON_LAIR_BROOD_LINKS lights=5
+DRAGON_LAIR_PORTAL shader=0
+DRAGON_LAIR_CONTACT spots=7
+DRAGON_LAIR_ATMOSPHERE mist=3 contact=10 fireflies=110
+REGION_SPAWN dragon_lair at (0.0, 38.0) ground=0.000 roofed
+REGION_MAP id=dragon_lair meshes=9 polys~33683 bounds=[P: (-40.0, -1.114815, -36.5), S: (80.0, 36.41481, 83.5)] spawn=(0.0, 0.0, 38.0)
+PLAYER_SPAWN pos=(0.0, 0.006, 38.0) ground=0.0000 capsule_bottom=0.0060
+PLAYER_MODEL_FIT sole=0.1060 mesh_low=0.0843 capsule_bottom=0.0060 pivot_offset=0.3436
+PLAYER_MODEL_FIT sole=0.1060 mesh_low=0.0843 capsule_bottom=0.0060 pivot_offset=0.3436
+CARVEFLAG carrier=Region value=true
+NAV_EDGE margin=1.00
+NAV_CUTOUTS rects=0 trunk_circles=0
+NAV_SOLIDS cells=1780 faces_marked=1780 faces_skipped_band=11799
+NAV_BRIDGES decks=0 verts=0
+NAV_WATERMASK cells=0 (from region)
+NAV_WATERMASK blocked=0/0 bridgesegs=0
+NAV_CACHE hit polygons=137 vertices=523
+NAV_STITCH_CACHE hit links=1
+NAV_STITCH parts=2 links=1 unreached=0
+SHIPPED_INPUT node=/root/Game in_tree=true unhandled_enabled=true
+SHIPPED_NAV polygons=137 vertices=523 region_polys=137 map_rid_ok=true
+SHIPPED_PLAYER pos=(0.0, 0.006, 38.0) in_tree=true
+SHIPPED_PATH a=(0.0, 0.111615, 38.0) b=(5.0, 0.111615, 38.0) points=4 length=5.00
+DEEP_ISLANDS_HIDDEN
+GAME_CAM pitch=60 dist=18.0..26.0 focus_owner=<Object#null>
+NAV_LINKS links=0 tree_obstacles=0
+ISLAND_DETAIL skipped: authored world
+AUDIT_DYNAMIC disabled=1
+PHYSICAL region=dragon_lair total=29400 cells kept=24941 surfaces blocked=4381 wet=0 ms=474 path=/home/dormage/code/MMO3D2/.path_audit/dragon_lair_physical.tsv
+DRAGON_LAIR_ENV restored

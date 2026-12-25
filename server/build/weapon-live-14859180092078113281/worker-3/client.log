@@ -1,0 +1,98 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+sky: cloud-sea shader active
+REGION_STATE regions=10 current=0(town)
+WEAPON_EQUIPPED slot=0 id=sword weapon=weapon_arming_sword clip=1H_Slash duration=0.95 tip=0.84
+PLAYER_MODEL_FIT sole=0.1000 mesh_low=0.0783 capsule_bottom=0.0000 pivot_offset=0.3436
+WEAPON_EQUIPPED slot=0 id=sword weapon=weapon_arming_sword clip=1H_Slash duration=0.95 tip=0.84
+PLAYER_MODEL_FIT sole=0.1000 mesh_low=0.0783 capsule_bottom=0.0000 pivot_offset=0.3436
+WEAPON_EQUIPPED slot=0 id=sword weapon=weapon_arming_sword clip=1H_Slash duration=0.95 tip=0.84
+PLAYER_MODEL_FIT sole=0.1000 mesh_low=0.0783 capsule_bottom=0.0000 pivot_offset=0.3436
+WEAPON_EQUIPPED slot=10 id=mace weapon=weapon_mace clip=1H_Slash duration=1.02 tip=0.60
+WEAPON_EQUIPPED slot=0 id=sword weapon=weapon_arming_sword clip=1H_Slash duration=0.95 tip=0.84
+PLAYER_MODEL_FIT sole=0.1000 mesh_low=0.0783 capsule_bottom=0.0000 pivot_offset=0.3436
+WEAPON_EQUIPPED slot=6 id=bow_recurve weapon=weapon_recurve_bow clip=BowShot duration=1.00 tip=0.72
+WEAPON_EQUIPPED slot=6 id=bow_recurve weapon=weapon_recurve_bow clip=BowShot duration=1.00 tip=0.72
+WEAPON_EQUIPPED slot=10 id=mace weapon=weapon_mace clip=1H_Slash duration=1.02 tip=0.60
+WEAPON_EQUIPPED slot=0 id=sword weapon=weapon_arming_sword clip=1H_Slash duration=0.95 tip=0.84
+PLAYER_MODEL_FIT sole=0.1000 mesh_low=0.0783 capsule_bottom=0.0000 pivot_offset=0.3436
+WEAPON_EQUIPPED slot=6 id=bow_recurve weapon=weapon_recurve_bow clip=BowShot duration=1.00 tip=0.72
+WEAPON_EQUIPPED slot=0 id=sword weapon=weapon_arming_sword clip=1H_Slash duration=0.95 tip=0.84
+PLAYER_MODEL_FIT sole=0.1000 mesh_low=0.0783 capsule_bottom=0.0000 pivot_offset=0.3436
+WEAPON_EQUIPPED slot=10 id=mace weapon=weapon_mace clip=1H_Slash duration=1.02 tip=0.60
+PAIR 3 latency 40 recurve_bow combat frame 250
+WEAPON_EQUIPPED slot=0 id=sword weapon=weapon_arming_sword clip=1H_Slash duration=0.95 tip=0.84
+PLAYER_MODEL_FIT sole=0.1000 mesh_low=0.0783 capsule_bottom=0.0000 pivot_offset=0.3436
+WEAPON_EQUIPPED slot=0 id=sword weapon=weapon_arming_sword clip=1H_Slash duration=0.95 tip=0.84
+PLAYER_MODEL_FIT sole=0.1000 mesh_low=0.0783 capsule_bottom=0.0000 pivot_offset=0.3436
+WEAPON_EQUIPPED slot=0 id=sword weapon=weapon_arming_sword clip=1H_Slash duration=0.95 tip=0.84
+PLAYER_MODEL_FIT sole=0.1000 mesh_low=0.0783 capsule_bottom=0.0000 pivot_offset=0.3436
+WEAPON_EQUIPPED slot=10 id=mace weapon=weapon_mace clip=1H_Slash duration=1.02 tip=0.60
+WEAPON_EQUIPPED slot=0 id=sword weapon=weapon_arming_sword clip=1H_Slash duration=0.95 tip=0.84
+PLAYER_MODEL_FIT sole=0.1000 mesh_low=0.0783 capsule_bottom=0.0000 pivot_offset=0.3436
+WEAPON_EQUIPPED slot=6 id=bow_recurve weapon=weapon_recurve_bow clip=BowShot duration=1.00 tip=0.72
+WEAPON_EQUIPPED slot=6 id=bow_recurve weapon=weapon_recurve_bow clip=BowShot duration=1.00 tip=0.72
+WEAPON_EQUIPPED slot=10 id=mace weapon=weapon_mace clip=1H_Slash duration=1.02 tip=0.60
+WEAPON_EQUIPPED slot=0 id=sword weapon=weapon_arming_sword clip=1H_Slash duration=0.95 tip=0.84
+PLAYER_MODEL_FIT sole=0.1000 mesh_low=0.0783 capsule_bottom=0.0000 pivot_offset=0.3436
+WEAPON_EQUIPPED slot=0 id=sword weapon=weapon_arming_sword clip=1H_Slash duration=0.95 tip=0.84
+PLAYER_MODEL_FIT sole=0.1000 mesh_low=0.0783 capsule_bottom=0.0000 pivot_offset=0.3436
+WEAPON_EQUIPPED slot=0 id=sword weapon=weapon_arming_sword clip=1H_Slash duration=0.95 tip=0.84
+PLAYER_MODEL_FIT sole=0.1000 mesh_low=0.0783 capsule_bottom=0.0000 pivot_offset=0.3436
+WEAPON_EQUIPPED slot=0 id=sword weapon=weapon_arming_sword clip=1H_Slash duration=0.95 tip=0.84
+PLAYER_MODEL_FIT sole=0.1000 mesh_low=0.0783 capsule_bottom=0.0000 pivot_offset=0.3436
+WEAPON_EQUIPPED slot=0 id=sword weapon=weapon_arming_sword clip=1H_Slash duration=0.95 tip=0.84
+PLAYER_MODEL_FIT sole=0.1000 mesh_low=0.0783 capsule_bottom=0.0000 pivot_offset=0.3436
+WEAPON_EQUIPPED slot=10 id=mace weapon=weapon_mace clip=1H_Slash duration=1.02 tip=0.60
+WEAPON_EQUIPPED slot=6 id=bow_recurve weapon=weapon_recurve_bow clip=BowShot duration=1.00 tip=0.72
+WEAPON_EQUIPPED slot=10 id=mace weapon=weapon_mace clip=1H_Slash duration=1.02 tip=0.60
+WEAPON_EQUIPPED slot=6 id=bow_recurve weapon=weapon_recurve_bow clip=BowShot duration=1.00 tip=0.72
+WEAPON_EQUIPPED slot=6 id=bow_recurve weapon=weapon_recurve_bow clip=BowShot duration=1.00 tip=0.72
+WEAPON_EQUIPPED slot=0 id=sword weapon=weapon_arming_sword clip=1H_Slash duration=0.95 tip=0.84
+PLAYER_MODEL_FIT sole=0.1000 mesh_low=0.0783 capsule_bottom=0.0000 pivot_offset=0.3436
+WEAPON_EQUIPPED slot=10 id=mace weapon=weapon_mace clip=1H_Slash duration=1.02 tip=0.60
+PAIR 7 latency 100 recurve_bow combat frame 1570
+WEAPON_EQUIPPED slot=0 id=sword weapon=weapon_arming_sword clip=1H_Slash duration=0.95 tip=0.84
+PLAYER_MODEL_FIT sole=0.1000 mesh_low=0.0783 capsule_bottom=0.0000 pivot_offset=0.3436
+WEAPON_EQUIPPED slot=0 id=sword weapon=weapon_arming_sword clip=1H_Slash duration=0.95 tip=0.84
+PLAYER_MODEL_FIT sole=0.1000 mesh_low=0.0783 capsule_bottom=0.0000 pivot_offset=0.3436
+WEAPON_EQUIPPED slot=0 id=sword weapon=weapon_arming_sword clip=1H_Slash duration=0.95 tip=0.84
+PLAYER_MODEL_FIT sole=0.1000 mesh_low=0.0783 capsule_bottom=0.0000 pivot_offset=0.3436
+WEAPON_EQUIPPED slot=10 id=mace weapon=weapon_mace clip=1H_Slash duration=1.02 tip=0.60
+WEAPON_EQUIPPED slot=0 id=sword weapon=weapon_arming_sword clip=1H_Slash duration=0.95 tip=0.84
+PLAYER_MODEL_FIT sole=0.1000 mesh_low=0.0783 capsule_bottom=0.0000 pivot_offset=0.3436
+WEAPON_EQUIPPED slot=6 id=bow_recurve weapon=weapon_recurve_bow clip=BowShot duration=1.00 tip=0.72
+WEAPON_EQUIPPED slot=6 id=bow_recurve weapon=weapon_recurve_bow clip=BowShot duration=1.00 tip=0.72
+WEAPON_EQUIPPED slot=10 id=mace weapon=weapon_mace clip=1H_Slash duration=1.02 tip=0.60
+WEAPON_EQUIPPED slot=0 id=sword weapon=weapon_arming_sword clip=1H_Slash duration=0.95 tip=0.84
+PLAYER_MODEL_FIT sole=0.1000 mesh_low=0.0783 capsule_bottom=0.0000 pivot_offset=0.3436
+WEAPON_EQUIPPED slot=0 id=sword weapon=weapon_arming_sword clip=1H_Slash duration=0.95 tip=0.84
+PLAYER_MODEL_FIT sole=0.1000 mesh_low=0.0783 capsule_bottom=0.0000 pivot_offset=0.3436
+WEAPON_EQUIPPED slot=0 id=sword weapon=weapon_arming_sword clip=1H_Slash duration=0.95 tip=0.84
+PLAYER_MODEL_FIT sole=0.1000 mesh_low=0.0783 capsule_bottom=0.0000 pivot_offset=0.3436
+WEAPON_EQUIPPED slot=0 id=sword weapon=weapon_arming_sword clip=1H_Slash duration=0.95 tip=0.84
+PLAYER_MODEL_FIT sole=0.1000 mesh_low=0.0783 capsule_bottom=0.0000 pivot_offset=0.3436
+WEAPON_EQUIPPED slot=10 id=mace weapon=weapon_mace clip=1H_Slash duration=1.02 tip=0.60
+WEAPON_EQUIPPED slot=6 id=bow_recurve weapon=weapon_recurve_bow clip=BowShot duration=1.00 tip=0.72
+WEAPON_EQUIPPED slot=10 id=mace weapon=weapon_mace clip=1H_Slash duration=1.02 tip=0.60
+WEAPON_EQUIPPED slot=6 id=bow_recurve weapon=weapon_recurve_bow clip=BowShot duration=1.00 tip=0.72
+WEAPON_EQUIPPED slot=0 id=sword weapon=weapon_arming_sword clip=1H_Slash duration=0.95 tip=0.84
+PLAYER_MODEL_FIT sole=0.1000 mesh_low=0.0783 capsule_bottom=0.0000 pivot_offset=0.3436
+WEAPON_EQUIPPED slot=6 id=bow_recurve weapon=weapon_recurve_bow clip=BowShot duration=1.00 tip=0.72
+WEAPON_EQUIPPED slot=0 id=sword weapon=weapon_arming_sword clip=1H_Slash duration=0.95 tip=0.84
+PLAYER_MODEL_FIT sole=0.1000 mesh_low=0.0783 capsule_bottom=0.0000 pivot_offset=0.3436
+WEAPON_EQUIPPED slot=0 id=sword weapon=weapon_arming_sword clip=1H_Slash duration=0.95 tip=0.84
+PLAYER_MODEL_FIT sole=0.1000 mesh_low=0.0783 capsule_bottom=0.0000 pivot_offset=0.3436
+WEAPON_EQUIPPED slot=0 id=sword weapon=weapon_arming_sword clip=1H_Slash duration=0.95 tip=0.84
+PLAYER_MODEL_FIT sole=0.1000 mesh_low=0.0783 capsule_bottom=0.0000 pivot_offset=0.3436
+WEAPON_EQUIPPED slot=0 id=sword weapon=weapon_arming_sword clip=1H_Slash duration=0.95 tip=0.84
+PLAYER_MODEL_FIT sole=0.1000 mesh_low=0.0783 capsule_bottom=0.0000 pivot_offset=0.3436
+WEAPON_EQUIPPED slot=0 id=sword weapon=weapon_arming_sword clip=1H_Slash duration=0.95 tip=0.84
+PLAYER_MODEL_FIT sole=0.1000 mesh_low=0.0783 capsule_bottom=0.0000 pivot_offset=0.3436
+WEAPON_EQUIPPED slot=10 id=mace weapon=weapon_mace clip=1H_Slash duration=1.02 tip=0.60
+WEAPON_EQUIPPED slot=6 id=bow_recurve weapon=weapon_recurve_bow clip=BowShot duration=1.00 tip=0.72
+WEAPON_EQUIPPED slot=10 id=mace weapon=weapon_mace clip=1H_Slash duration=1.02 tip=0.60
+WEAPON_EQUIPPED slot=6 id=bow_recurve weapon=weapon_recurve_bow clip=BowShot duration=1.00 tip=0.72
+WEAPON_EQUIPPED slot=10 id=mace weapon=weapon_mace clip=1H_Slash duration=1.02 tip=0.60
+PAIR 11 latency 175 recurve_bow combat frame 2970
+MATRIX failures=3

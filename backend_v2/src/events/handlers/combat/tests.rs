@@ -782,7 +782,7 @@ fn action_start_rejects_a_second_command() {
 }
 
 #[test]
-fn target_request_schedules_the_basic_attack() {
+fn each_target_request_schedules_at_most_one_basic_attack() {
     let mut sim = duel();
     {
         let hero = sim.combat.actor_mut(1).unwrap();
@@ -806,6 +806,25 @@ fn target_request_schedules_the_basic_attack() {
     drain(&mut sim, &mut engine, 35);
     assert!(sim.combat.actor(1).unwrap().action.is_none());
     assert!(sim.combat.actor(2).unwrap().hp < 500);
+
+    let hp = sim.combat.actor(2).unwrap().hp;
+    // A cooldown click must not queue a second hit.
+    assert!(
+        super::target_requested::handle(&mut sim, None, 1, 1, 2, None)
+            .unwrap()
+            .is_empty()
+    );
+    for tick in (40..=400).step_by(5) {
+        sim.tick = tick;
+        drain(&mut sim, &mut engine, tick);
+        assert!(sim.combat.actor(1).unwrap().action.is_none());
+    }
+    assert_eq!(sim.combat.actor(2).unwrap().hp, hp);
+    for event in super::target_requested::handle(&mut sim, None, 2, 1, 2, None).unwrap() {
+        engine.enqueue(event);
+    }
+    drain(&mut sim, &mut engine, 400);
+    assert!(sim.combat.actor(1).unwrap().action.is_some());
 }
 
 fn apply_effect(sim: &mut Sim, source: i64, target: i64, key: &str, tier: i32, stacks: i32) -> u64 {
@@ -4889,7 +4908,7 @@ fn duel_decline_is_visible_to_the_next_packet_in_the_same_batch() {
 }
 
 #[test]
-fn manual_move_clears_a_windup_before_returning() {
+fn manual_move_cancels_windup_but_preserves_committed_attack() {
     let mut sim = sim();
     assert_eq!(
         sim.world.spawn(1, "town"),
@@ -4932,6 +4951,32 @@ fn manual_move_clears_a_windup_before_returning() {
             .iter()
             .any(|event| event.name() == "combat.action_cancelled")
     );
+
+    // Once committed, a dodge starts immediately without refunding the cast.
+    let mut committed = ActionState::new(
+        2,
+        1,
+        ActionSource::AutoAttack,
+        0,
+        "guard_cut_t1".to_string(),
+        1,
+        Some(2),
+        0,
+        sim.tick,
+        sim.tick,
+        sim.tick + 35,
+        sim.tick + 35,
+    );
+    committed.committed = true;
+    let hero = sim.combat.actor_mut(1).unwrap();
+    hero.action = Some(committed);
+    hero.next_attack = 150;
+    let closer = crate::game::models::position::WorldPosition::new(spawn.x + 2000, spawn.y);
+    crate::events::handlers::movement::manual_move(&mut sim, 1, closer, tick).unwrap();
+    assert!(sim.world.snapshot(1).unwrap().moving);
+    let hero = sim.combat.actor(1).unwrap();
+    assert_eq!(hero.action.as_ref().unwrap().id, 2);
+    assert_eq!(hero.next_attack, 150);
 }
 
 #[test]

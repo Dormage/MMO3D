@@ -1,0 +1,107 @@
+{
+  "case_id": "town-014",
+  "map": "town",
+  "class": "A",
+  "priority": "minor",
+  "origin_A": {
+    "x": 53.75,
+    "z": 1.75,
+    "y": -0.07
+  },
+  "destination_B": {
+    "x": 53.25,
+    "z": 2.75,
+    "y": -0.085
+  },
+  "server_path_length_m": 2.5,
+  "straight_line_m": 1.118033988749895,
+  "client_walk_length_m": 0.9511752502831516,
+  "extra_vs_client_walk_m": 1.5488247497168484,
+  "client_navmesh_gap_m": 0.0,
+  "track_patch_hits": 1,
+  "server_route_waypoints": [
+    [
+      53.75,
+      1.75,
+      -0.07
+    ],
+    [
+      54.25,
+      1.75,
+      -0.056
+    ],
+    [
+      54.25,
+      2.25,
+      -0.055
+    ],
+    [
+      54.25,
+      2.75,
+      -0.055
+    ],
+    [
+      53.75,
+      2.75,
+      -0.068
+    ],
+    [
+      53.25,
+      2.75,
+      -0.085
+    ]
+  ],
+  "client_direct_walk": {
+    "ok": true,
+    "frames": 18,
+    "track": [
+      [
+        53.75,
+        1.75,
+        -0.0644663423299789
+      ],
+      [
+        53.7545471191406,
+        1.8747056722641,
+        -0.0640618056058884
+      ],
+      [
+        53.7771911621094,
+        2.01763510704041,
+        -0.063035175204277
+      ],
+      [
+        53.7644805908203,
+        2.17612838745117,
+        -0.0630427449941635
+      ],
+      [
+        53.7152481079102,
+        2.33487248420715,
+        -0.0642660111188889
+      ],
+      [
+        53.6196365356445,
+        2.46983122825623,
+        -0.0670963972806931
+      ],
+      [
+        53.4674339294434,
+        2.5851936340332,
+        -0.0718630403280258
+      ]
+    ]
+  },
+  "missing_client_nav_cells": [
+    [
+      107,
+      4,
+      0.09482502885566117
+    ]
+  ],
+  "likely_cause": [
+    "The production exporter's clearance capsule (radius 0.34 m, height 1.38 m) rejects all of these cells, while the real player capsule (radius 0.30 m, height 1.70 m) passes.",
+    "Blocking collider(s): Solid_SM_Town_Rampart_t1_0.",
+    "This map also contains a navigation link that the server ignores."
+  ]
+}

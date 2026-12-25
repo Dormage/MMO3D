@@ -1,0 +1,9 @@
+desert cases 8 pairs_eval 84 seconds 0.01
+cl 29 size 2 contacts 10 extra 1.38 ratio 2.24 A (9.2, 76.8, -3.8) B (8.2, 77.2, -3.7)
+cl 37 size 1 contacts 6 extra 1.38 ratio 2.24 A (-14.8, 94.2, -3.8) B (-14.2, 93.2, -3.8)
+cl 51 size 1 contacts 6 extra 1.38 ratio 2.24 A (16.2, 94.2, -3.8) B (16.8, 93.2, -3.8)
+cl 12 size 6 contacts 8 extra 1.0 ratio 1.67 A (51.2, -29.8, -3.8) B (51.2, -31.2, -3.8)
+cl 16 size 5 contacts 7 extra 1.0 ratio 1.67 A (-31.8, -51.8, -3.8) B (-30.2, -51.8, -3.8)
+cl 27 size 2 contacts 6 extra 1.0 ratio 1.67 A (51.2, -0.2, -3.7) B (51.2, -1.8, -3.7)
+cl 33 size 2 contacts 6 extra 1.0 ratio 1.67 A (51.2, -34.2, -3.8) B (51.2, -32.8, -3.8)
+cl 49 size 1 contacts 8 extra 1.0 ratio 2.0 A (15.8, 79.2, -3.8) B (16.8, 79.2, -3.8)

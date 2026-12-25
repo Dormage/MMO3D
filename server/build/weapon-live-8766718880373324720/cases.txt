@@ -1,0 +1,12 @@
+latency 40 arming_sword
+latency 40 great_bow
+latency 40 loop_staff
+latency 40 recurve_bow
+latency 100 arming_sword
+latency 100 great_bow
+latency 100 loop_staff
+latency 100 recurve_bow
+latency 175 arming_sword
+latency 175 great_bow
+latency 175 loop_staff
+latency 175 recurve_bow

@@ -64,22 +64,22 @@ func run() -> void:
 		dialog.context(actor)
 		dialog.choose(3)
 	for i in 400:
-		if dialog.mode=="trade": break
+		if dialog.exchange and dialog.exchange.visible: break
 		await physics_frame
-	if dialog.mode!="trade": return fail("Trade")
+	if not dialog.exchange or not dialog.exchange.visible: return fail("Trade")
 	for channel in ["local","party","whisper","world"]:
 		if not chat.history.any(func(m):return m.channel==channel): return fail("No "+channel+" "+str(chat.history))
+	var ui=dialog.exchange
 	if not observer:
-		dialog.choose(0)
-		dialog.choose(3)
-		dialog.choose(0)
+		ui.activate("bag"+slot)
 	for i in 300:
 		await physics_frame
-		if dialog.visible and dialog.mode=="trade" and not dialog.options[1].disabled: break
-	if dialog.mode!="trade" or dialog.options[1].disabled: return fail("No offer")
-	dialog.choose(1)
+		if not observer and not ui.confirm.disabled: ui.confirm.pressed.emit()
+		if not ui.swap.disabled: break
+	if ui.swap.disabled: return fail("No locked offer")
+	ui.swap.pressed.emit()
 	await create_timer(1).timeout
-	if not dialog.trade.is_empty(): return fail("Trade unfinished")
+	if not ui.trade.is_empty(): return fail("Trade unfinished")
 	if observer and bag.snapshot.rev<1: return fail("Recipient unchanged")
 	if not observer and bag.snapshot.slots.has(slot): return fail("Trade did not transfer")
 	if not observer:

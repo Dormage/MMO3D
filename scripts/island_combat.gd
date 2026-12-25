@@ -20,6 +20,7 @@ var drops: Array[Node3D] = []
 var catalog: Dictionary
 var gathering := preload("res://scripts/gathering.gd").new()
 var _pending := false
+var _basic_requested := false
 var pending_skill := 0
 var manual := false
 var _retaliation := 0.0
@@ -72,6 +73,11 @@ var pvp := false
 var _cycle_first := 0
 var _cycle_last := 0
 var _cycle_rank := -1
+
+func effects_for(actor: Node) -> Dictionary:
+	if actor == player:
+		return skills.buffs
+	return skills.debuffs if actor != null and actor == target else {}
 
 func selection() -> Node3D:
 	if not is_instance_valid(selected) or not selected.is_visible_in_tree() or health <= 0:
@@ -273,15 +279,17 @@ func select_nearest() -> void:
 func select_enemy(enemy: PopulationActor) -> void:
 	if _pending or not skills.casting.is_empty():
 		return
+	if enemy != target:
+		cancel()
+		_retaliation = 0.85
 	_ambushed = false
-	if enemy == target and not manual and not pending_skill:
-		return
-	cancel()
+	manual = false
+	pending_skill = 0
+	_basic_requested = true
 	selected = enemy
 	player.cancel_path()
 	get_parent()._clear_route()
 	target = enemy
-	_retaliation = 0.85
 	_route_delay = 0.0
 	_approach_time = 0.0
 	skills.buffs.erase("stealth")
@@ -290,13 +298,22 @@ func select_enemy(enemy: PopulationActor) -> void:
 var _pack: Dictionary = {}
 
 func move_requested() -> void:
+	_basic_requested = false
+	if _pending:
+		_pending = false
+		skills.fx.clear_arrow()
 	manual = true
 	pending_skill = 0
 	gathering.stop_local()
-	skills.interrupt()
+	# Match the online rule. After commitment movement releases the pose
+	# while the ability timer continues to its normal range check.
+	if not skills.executing():
+		skills.interrupt()
+	player.stop_skill()
 
 
 func cancel() -> void:
+	_basic_requested = false
 	selected = null
 	manual = false
 	pending_skill = 0
@@ -357,7 +374,7 @@ func _physics_process(delta: float) -> void:
 		return
 	var keys: Vector3 = player.keyboard_heading()
 	var moving := not keys.is_zero_approx() and not keys.is_equal_approx(player._consumed_keys)
-	if moving and not _pending and not skills.executing() and (pending_skill or not skills.casting.is_empty() or (target and not manual)):
+	if moving and (pending_skill or _pending or (not skills.casting.is_empty() and not manual) or (target and not manual)):
 		move_requested()
 	skills.update(delta)
 	if health <= 0:
@@ -436,13 +453,14 @@ func _physics_process(delta: float) -> void:
 				skills.strike(skills.actions[0])
 			if target == null:
 				return
-	if player._attacking or player._settle_timer > 0.0:
+	if not _basic_requested or player._attacking or player._settle_timer > 0.0:
 		return
 	if skills.global_cd > 0.0:
 		return
 	if clear:
 		_approach_time = 0.0
 		player.face_point(there)
+		_basic_requested = false
 		skills.global_cd = .5
 		player.play_attack(skills.actions[0].left(-3))
 		player._ap.speed_scale *= skills.attack_speed()

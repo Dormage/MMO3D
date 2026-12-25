@@ -9,14 +9,11 @@ var profile_portrait: Control
 var chat: Node
 var peer := 0
 var local_details := ""
-var trade := {}
+const TradeWindow := preload("res://scripts/trade_window.gd")
+var exchange: TradeWindow
 var mode := ""
 var party := []
 var invited := 0
-var draft_gold := 0
-var draft_item := {}
-var draft_slot := ""
-
 func _ready() -> void:
 	super()
 	chosen.connect(_choice)
@@ -25,8 +22,6 @@ func _ready() -> void:
 func _send(action: String, data := {}) -> void:
 	data.action = action
 	data.id = peer
-	if not trade.is_empty():
-		data.version = trade.version
 	if not chat.net.social_request(data):
 		chat.notice("Could not send request.")
 
@@ -59,16 +54,10 @@ func duel(id: int, title: String) -> void:
 
 func _dismiss() -> void:
 	match mode:
-		"trade","edit": _send("cancel")
 		"invite": _send("decline")
 		"duel": chat.net.duel_request(invited,0)
 
 func _choice(action: Variant) -> void:
-	if action is Dictionary:
-		draft_item = action.item
-		draft_slot = action.slot
-		_edit()
-		return
 	match action:
 		"inspect":
 			if mode=="context" and peer:
@@ -84,21 +73,7 @@ func _choice(action: Variant) -> void:
 				return
 			chat.target(peer)
 			chat._choose("whisper",true)
-		"edit":
-			draft_gold = trade.mine.gold
-			draft_slot = trade.mine.get("slot","")
-			draft_item = trade.mine.get("item",{})
-			_edit()
-		"offer": _send("offer",{"slot":draft_slot,"uid":draft_item.get("uid",0),"gold":draft_gold})
-		"back": _show_trade()
-		"confirm","cancel","accept","decline","invite","trade","leave": _send(action)
-
-func _item(item: Dictionary) -> String:
-	if item.is_empty(): return "No item"
-	return "T%d  %s" % [item.tier,chat.net.state.inventory.catalog.title(item)]
-
-func _row(item: Dictionary, label: String, action: Variant) -> Dictionary:
-	return {"id":action,"text":label+_item(item),"item":item,"icon":chat.net.state.inventory.catalog.icon(item)}
+		"accept","decline","invite","trade","leave": _send(action)
 
 func receive(data: Dictionary) -> void:
 	match data.type:
@@ -157,15 +132,17 @@ func receive(data: Dictionary) -> void:
 				profile_portrait = null
 				if is_instance_valid(row): row.queue_free(),CONNECT_ONE_SHOT)
 		"trade":
-			if trade.is_empty() and (visible or get_tree().has_group("rpg_modal")):
+			if not exchange:
+				exchange = TradeWindow.new()
+				exchange.net = chat.net
+				exchange.client = chat.net.state.inventory
+				get_parent().add_child(exchange)
+			if exchange.trade.is_empty() and (visible or get_tree().has_group("rpg_modal")):
 				chat.net.social_request({"action":"cancel","id":data.id})
 				return
-			peer = data.id
-			trade = data
-			_show_trade()
+			exchange.receive(data)
 		"closed":
-			if mode in ["edit","trade"]: hide()
-			trade = {}
+			if exchange: exchange.finish()
 			chat.notice(data.message)
 
 func equipment_changed(id: int) -> void:
@@ -190,37 +167,6 @@ func _toggle_profile(equipment: Panel, drawer: Panel) -> void:
 	requested_width = 500+extra+74
 	_layout()
 
-func _show_trade() -> void:
-	mode = "trade"
-	var lines := []
-	for side in ["mine","theirs"]:
-		var offer: Dictionary = trade[side]
-		var ready: bool = trade.ready if side=="mine" else trade.peerReady
-		lines.append("%s%s\n%s   ·   %d gold" % ["You" if side=="mine" else trade.name,
-			"   ✓ Confirmed" if ready else "",_item(offer.get("item",{})),offer.gold])
-	var empty: bool = not trade.mine.has("item") and not trade.theirs.has("item") and trade.mine.gold+trade.theirs.gold==0
-	present("Trade with "+trade.name,"\n\n".join(lines),[{"id":"edit","text":"Change offer"},
-		{"id":"confirm","text":"Confirm exchange","disabled":trade.ready or empty},
-		{"id":"cancel","text":"Cancel trade"}],500)
-
-func _edit() -> void:
-	mode = "edit"
-	var bag: Dictionary = chat.net.state.inventory.snapshot
-	var choices := [{"id":"offer","text":"Set offer"},{"id":"back","text":"Back"},
-		{"id":{"slot":"","item":{}},"text":"Remove item"}]
-	for slot in bag.slots:
-		var item: Dictionary = bag.slots[slot]
-		if str(slot).is_valid_int() and item.key!="venom_extractor":
-			choices.append(_row(item,"",{"slot":slot,"item":item}))
-	present("Your offer",_item(draft_item)+"\nSelect one full stack and set gold.",choices,520)
-	var coins := SpinBox.new()
-	coins.max_value = bag.gold
-	coins.prefix = "Gold"
-	coins.value = draft_gold
-	coins.value_changed.connect(func(value): draft_gold=int(value))
-	stack.add_child(coins)
-	stack.move_child(coins,1)
-
 func _input(event: InputEvent) -> void:
 	if not visible: return
 	if event is InputEventKey and event.pressed and mode=="duel":
@@ -228,6 +174,4 @@ func _input(event: InputEvent) -> void:
 			choose(0 if event.keycode==chat.bindings.key(KEY_F6) else 1)
 			get_viewport().set_input_as_handled()
 			return
-	if mode=="edit" and get_viewport().gui_get_focus_owner() is LineEdit and event is InputEventKey and event.keycode!=KEY_ESCAPE:
-		return
 	super(event)

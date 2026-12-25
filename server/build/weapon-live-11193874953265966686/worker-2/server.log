@@ -1,0 +1,66 @@
+Dec 16, 2026 2:15:27 PM com.example.mmo.network.GameWebSocketServer onStart
+INFO: WebSocket server started on port 18953 on 127.0.0.1
+Dec 16, 2026 2:15:28 PM com.example.mmo.network.GameWebSocketServer onOpen
+INFO: Client connected: 62a17989-b3af-4ba7-874f-527a0b0f62a8
+Dec 16, 2026 2:15:28 PM com.example.mmo.network.GameWebSocketServer onOpen
+INFO: Client connected: d0c3205b-5b4f-466c-a97b-d8f5585ab5ba
+Dec 16, 2026 2:15:34 PM com.example.mmo.network.GameWebSocketServer onClose
+INFO: Client disconnected: 62a17989-b3af-4ba7-874f-527a0b0f62a8
+Dec 16, 2026 2:15:34 PM com.example.mmo.network.GameWebSocketServer onClose
+INFO: Client disconnected: d0c3205b-5b4f-466c-a97b-d8f5585ab5ba
+Dec 16, 2026 2:15:34 PM com.example.mmo.network.GameWebSocketServer onOpen
+INFO: Client connected: 643c2181-855f-4529-88ac-a5c92c468d42
+Dec 16, 2026 2:15:34 PM com.example.mmo.network.GameWebSocketServer onOpen
+INFO: Client connected: 0533b891-03d0-42c5-97f3-866e3593b012
+Dec 16, 2026 2:15:39 PM com.example.mmo.network.GameWebSocketServer onClose
+INFO: Client disconnected: 0533b891-03d0-42c5-97f3-866e3593b012
+Dec 16, 2026 2:15:39 PM com.example.mmo.network.GameWebSocketServer onClose
+INFO: Client disconnected: 643c2181-855f-4529-88ac-a5c92c468d42
+Dec 16, 2026 2:15:39 PM com.example.mmo.network.GameWebSocketServer onOpen
+INFO: Client connected: 6d75256b-91d6-4523-8a81-97af1291dceb
+Dec 16, 2026 2:15:39 PM com.example.mmo.network.GameWebSocketServer onOpen
+INFO: Client connected: 903047b4-f65f-4266-9579-3b3d87d1490e
+Dec 16, 2026 2:15:45 PM com.example.mmo.network.GameWebSocketServer onClose
+INFO: Client disconnected: 6d75256b-91d6-4523-8a81-97af1291dceb
+Dec 16, 2026 2:15:45 PM com.example.mmo.network.GameWebSocketServer onClose
+INFO: Client disconnected: 903047b4-f65f-4266-9579-3b3d87d1490e
+Dec 16, 2026 2:15:45 PM com.example.mmo.network.GameWebSocketServer onOpen
+INFO: Client connected: dc7e58a4-a37d-4684-978b-4025ce4fccff
+Dec 16, 2026 2:15:45 PM com.example.mmo.network.GameWebSocketServer onOpen
+INFO: Client connected: 06e44c50-c394-4009-8b35-200c920088ba
+Dec 16, 2026 2:15:51 PM com.example.mmo.network.GameWebSocketServer onClose
+INFO: Client disconnected: dc7e58a4-a37d-4684-978b-4025ce4fccff
+Dec 16, 2026 2:15:51 PM com.example.mmo.network.GameWebSocketServer onClose
+INFO: Client disconnected: 06e44c50-c394-4009-8b35-200c920088ba
+Dec 16, 2026 2:15:51 PM com.example.mmo.network.GameWebSocketServer onOpen
+INFO: Client connected: 44356ac9-0b48-44dc-9f80-04051e0ecf26
+Dec 16, 2026 2:15:51 PM com.example.mmo.network.GameWebSocketServer onOpen
+INFO: Client connected: 4232abf8-a4e0-48e1-95b7-22edf4d4fe8a
+Dec 16, 2026 2:15:57 PM com.example.mmo.network.GameWebSocketServer onClose
+INFO: Client disconnected: 4232abf8-a4e0-48e1-95b7-22edf4d4fe8a
+Dec 16, 2026 2:15:57 PM com.example.mmo.network.GameWebSocketServer onClose
+INFO: Client disconnected: 44356ac9-0b48-44dc-9f80-04051e0ecf26
+Dec 16, 2026 2:15:58 PM com.example.mmo.network.GameWebSocketServer onOpen
+INFO: Client connected: 68aba171-7418-4b94-8fca-a54d6112030b
+Dec 16, 2026 2:15:58 PM com.example.mmo.network.GameWebSocketServer onOpen
+INFO: Client connected: fc38b421-083b-4727-9183-6fe570f78087
+Dec 16, 2026 2:16:03 PM com.example.mmo.network.GameWebSocketServer onClose
+INFO: Client disconnected: fc38b421-083b-4727-9183-6fe570f78087
+Dec 16, 2026 2:16:03 PM com.example.mmo.network.GameWebSocketServer onClose
+INFO: Client disconnected: 68aba171-7418-4b94-8fca-a54d6112030b
+Dec 16, 2026 2:16:04 PM com.example.mmo.network.GameWebSocketServer onOpen
+INFO: Client connected: 4cc01833-30f9-4cbf-8e3b-157e8b98b393
+Dec 16, 2026 2:16:04 PM com.example.mmo.network.GameWebSocketServer onOpen
+INFO: Client connected: 67339528-874c-44ae-b6c9-4e567665c807
+Dec 16, 2026 2:16:09 PM com.example.mmo.network.GameWebSocketServer onClose
+INFO: Client disconnected: 67339528-874c-44ae-b6c9-4e567665c807
+Dec 16, 2026 2:16:09 PM com.example.mmo.network.GameWebSocketServer onClose
+INFO: Client disconnected: 4cc01833-30f9-4cbf-8e3b-157e8b98b393
+Dec 16, 2026 2:16:09 PM com.example.mmo.network.GameWebSocketServer onOpen
+INFO: Client connected: 3cedf947-428a-43ae-810e-4bfd9ce86b3c
+Dec 16, 2026 2:16:09 PM com.example.mmo.network.GameWebSocketServer onOpen
+INFO: Client connected: fe4a26ab-d334-4ff6-a714-136d9f55bade
+Dec 16, 2026 2:16:15 PM com.example.mmo.network.GameWebSocketServer onClose
+INFO: Client disconnected: fe4a26ab-d334-4ff6-a714-136d9f55bade
+Dec 16, 2026 2:16:15 PM com.example.mmo.network.GameWebSocketServer onClose
+INFO: Client disconnected: 3cedf947-428a-43ae-810e-4bfd9ce86b3c

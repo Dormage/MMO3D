@@ -1,0 +1,126 @@
+{
+  "case_id": "graveyard-018",
+  "map": "graveyard",
+  "class": "A",
+  "priority": "medium",
+  "origin_A": {
+    "x": 15.25,
+    "z": 82.75,
+    "y": 0.05
+  },
+  "destination_B": {
+    "x": 15.25,
+    "z": 84.25,
+    "y": 0.05
+  },
+  "server_path_length_m": 3.5,
+  "straight_line_m": 1.5,
+  "client_walk_length_m": 1.2099685668945122,
+  "extra_vs_client_walk_m": 2.290031433105488,
+  "client_navmesh_gap_m": 0.0,
+  "track_patch_hits": 2,
+  "server_route_waypoints": [
+    [
+      15.25,
+      82.75,
+      0.05
+    ],
+    [
+      14.75,
+      82.75,
+      0.05
+    ],
+    [
+      14.75,
+      83.25,
+      0.05
+    ],
+    [
+      14.75,
+      83.75,
+      0.05
+    ],
+    [
+      14.75,
+      84.25,
+      0.05
+    ],
+    [
+      14.75,
+      84.75,
+      0.05
+    ],
+    [
+      15.25,
+      84.75,
+      0.05
+    ],
+    [
+      15.25,
+      84.25,
+      0.05
+    ]
+  ],
+  "client_direct_walk": {
+    "ok": true,
+    "frames": 19,
+    "track": [
+      [
+        15.25,
+        82.75,
+        0.0560000725090504
+      ],
+      [
+        15.25,
+        82.941047668457,
+        0.0560000725090504
+      ],
+      [
+        15.25,
+        83.1320953369141,
+        0.0560000129044056
+      ],
+      [
+        15.25,
+        83.3231430053711,
+        0.0560000129044056
+      ],
+      [
+        15.25,
+        83.5141906738281,
+        0.0560000129044056
+      ],
+      [
+        15.25,
+        83.7052383422852,
+        0.0560000129044056
+      ],
+      [
+        15.25,
+        83.8962860107422,
+        0.0560000129044056
+      ],
+      [
+        15.25,
+        83.9599685668945,
+        0.0560000129044056
+      ]
+    ]
+  },
+  "missing_client_nav_cells": [
+    [
+      30,
+      166,
+      0.205127954483032
+    ],
+    [
+      30,
+      167,
+      0.205127954483032
+    ]
+  ],
+  "likely_cause": [
+    "No exporter clearance blocker was found at these cells; this points at navmesh sampling, scanline connectivity, height selection, or a graph seam.",
+    "This map also contains a navigation link that the server ignores."
+  ]
+}

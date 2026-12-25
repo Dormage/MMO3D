@@ -61,4 +61,7 @@ void fragment() {
 		METALLIC = mix(m, 0.48, line);
 		ROUGHNESS = mix(0.78 - m * 0.58, 0.29, line);
 	}
+#ifdef STEALTH
+	ALPHA = 0.36;
+#endif
 }

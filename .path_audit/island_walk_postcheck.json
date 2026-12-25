@@ -1,0 +1,1995 @@
+{
+  "region": "island",
+  "note": "Post-check of the corrected run. Categories are the harness values (B only when max cell-center distance to client navmesh >0.5 m). exact_samples_outside_navmesh uses point-in-polygon on the accepted walk track at 0.1 m steps, no height filter.",
+  "accepted": 198,
+  "harness_gap_distribution": {
+    "0.5": 87,
+    "0.0": 110,
+    "0.707": 1
+  },
+  "harness_A": 197,
+  "harness_B": 1,
+  "cases_with_exact_samples_outside": 88,
+  "cases": [
+    {
+      "case_id": "island-001",
+      "cluster": 270,
+      "class_official": "A",
+      "harness_client_nav_gap_m": 0.5,
+      "exact_samples_outside_navmesh": 0,
+      "exact_cells_outside_navmesh": 0,
+      "walk_extra_m": 11.62196114904454,
+      "missing_cells": 1
+    },
+    {
+      "case_id": "island-002",
+      "cluster": 215,
+      "class_official": "A",
+      "harness_client_nav_gap_m": 0.5,
+      "exact_samples_outside_navmesh": 4,
+      "exact_cells_outside_navmesh": 2,
+      "walk_extra_m": 10.500576830607343,
+      "missing_cells": 1
+    },
+    {
+      "case_id": "island-003",
+      "cluster": 224,
+      "class_official": "A",
+      "harness_client_nav_gap_m": 0.5,
+      "exact_samples_outside_navmesh": 0,
+      "exact_cells_outside_navmesh": 0,
+      "walk_extra_m": 9.08637265155498,
+      "missing_cells": 1
+    },
+    {
+      "case_id": "island-004",
+      "cluster": 48,
+      "class_official": "A",
+      "harness_client_nav_gap_m": 0.0,
+      "exact_samples_outside_navmesh": 0,
+      "exact_cells_outside_navmesh": 0,
+      "walk_extra_m": 8.694784546260099,
+      "missing_cells": 4
+    },
+    {
+      "case_id": "island-005",
+      "cluster": 37,
+      "class_official": "A",
+      "harness_client_nav_gap_m": 0.5,
+      "exact_samples_outside_navmesh": 6,
+      "exact_cells_outside_navmesh": 2,
+      "walk_extra_m": 7.147236990570388,
+      "missing_cells": 4
+    },
+    {
+      "case_id": "island-006",
+      "cluster": 114,
+      "class_official": "A",
+      "harness_client_nav_gap_m": 0.5,
+      "exact_samples_outside_navmesh": 13,
+      "exact_cells_outside_navmesh": 3,
+      "walk_extra_m": 3.726456558348247,
+      "missing_cells": 2
+    },
+    {
+      "case_id": "island-007",
+      "cluster": 43,
+      "class_official": "A",
+      "harness_client_nav_gap_m": 0.5,
+      "exact_samples_outside_navmesh": 37,
+      "exact_cells_outside_navmesh": 5,
+      "walk_extra_m": 3.498285875821149,
+      "missing_cells": 4
+    },
+    {
+      "case_id": "island-008",
+      "cluster": 159,
+      "class_official": "A",
+      "harness_client_nav_gap_m": 0.5,
+      "exact_samples_outside_navmesh": 11,
+      "exact_cells_outside_navmesh": 2,
+      "walk_extra_m": 3.4335045316899855,
+      "missing_cells": 2
+    },
+    {
+      "case_id": "island-009",
+      "cluster": 289,
+      "class_official": "A",
+      "harness_client_nav_gap_m": 0.0,
+      "exact_samples_outside_navmesh": 0,
+      "exact_cells_outside_navmesh": 0,
+      "walk_extra_m": 3.2994918823240056,
+      "missing_cells": 1
+    },
+    {
+      "case_id": "island-010",
+      "cluster": 142,
+      "class_official": "A",
+      "harness_client_nav_gap_m": 0.0,
+      "exact_samples_outside_navmesh": 0,
+      "exact_cells_outside_navmesh": 0,
+      "walk_extra_m": 3.2901039123535014,
+      "missing_cells": 2
+    },
+    {
+      "case_id": "island-011",
+      "cluster": 108,
+      "class_official": "A",
+      "harness_client_nav_gap_m": 0.0,
+      "exact_samples_outside_navmesh": 0,
+      "exact_cells_outside_navmesh": 0,
+      "walk_extra_m": 3.290103912353418,
+      "missing_cells": 2
+    },
+    {
+      "case_id": "island-012",
+      "cluster": 203,
+      "class_official": "A",
+      "harness_client_nav_gap_m": 0.0,
+      "exact_samples_outside_navmesh": 0,
+      "exact_cells_outside_navmesh": 0,
+      "walk_extra_m": 3.290079683065414,
+      "missing_cells": 2
+    },
+    {
+      "case_id": "island-013",
+      "cluster": 111,
+      "class_official": "A",
+      "harness_client_nav_gap_m": 0.0,
+      "exact_samples_outside_navmesh": 0,
+      "exact_cells_outside_navmesh": 0,
+      "walk_extra_m": 3.290077209472699,
+      "missing_cells": 2
+    },
+    {
+      "case_id": "island-014",
+      "cluster": 134,
+      "class_official": "A",
+      "harness_client_nav_gap_m": 0.0,
+      "exact_samples_outside_navmesh": 0,
+      "exact_cells_outside_navmesh": 0,
+      "walk_extra_m": 3.290031433105497,
+      "missing_cells": 2
+    },
+    {
+      "case_id": "island-015",
+      "cluster": 198,
+      "class_official": "A",
+      "harness_client_nav_gap_m": 0.0,
+      "exact_samples_outside_navmesh": 0,
+      "exact_cells_outside_navmesh": 0,
+      "walk_extra_m": 3.290031433105,
+      "missing_cells": 2
+    },
+    {
+      "case_id": "island-016",
+      "cluster": 21,
+      "class_official": "B",
+      "harness_client_nav_gap_m": 0.7071067811865476,
+      "exact_samples_outside_navmesh": 49,
+      "exact_cells_outside_navmesh": 9,
+      "walk_extra_m": 2.8582497061808763,
+      "missing_cells": 5
+    },
+    {
+      "case_id": "island-017",
+      "cluster": 30,
+      "class_official": "A",
+      "harness_client_nav_gap_m": 0.5,
+      "exact_samples_outside_navmesh": 37,
+      "exact_cells_outside_navmesh": 7,
+      "walk_extra_m": 2.7883279715698253,
+      "missing_cells": 4
+    },
+    {
+      "case_id": "island-018",
+      "cluster": 27,
+      "class_official": "A",
+      "harness_client_nav_gap_m": 0.5,
+      "exact_samples_outside_navmesh": 35,
+      "exact_cells_outside_navmesh": 6,
+      "walk_extra_m": 2.7881246999447766,
+      "missing_cells": 4
+    },
+    {
+      "case_id": "island-019",
+      "cluster": 40,
+      "class_official": "A",
+      "harness_client_nav_gap_m": 0.5,
+      "exact_samples_outside_navmesh": 31,
+      "exact_cells_outside_navmesh": 6,
+      "walk_extra_m": 2.7866828964804005,
+      "missing_cells": 4
+    },
+    {
+      "case_id": "island-020",
+      "cluster": 36,
+      "class_official": "A",
+      "harness_client_nav_gap_m": 0.5,
+      "exact_samples_outside_navmesh": 33,
+      "exact_cells_outside_navmesh": 6,
+      "walk_extra_m": 2.7865964206938254,
+      "missing_cells": 4
+    },
+    {
+      "case_id": "island-021",
+      "cluster": 24,
+      "class_official": "A",
+      "harness_client_nav_gap_m": 0.5,
+      "exact_samples_outside_navmesh": 41,
+      "exact_cells_outside_navmesh": 7,
+      "walk_extra_m": 2.762055484552444,
+      "missing_cells": 5
+    },
+    {
+      "case_id": "island-022",
+      "cluster": 123,
+      "class_official": "A",
+      "harness_client_nav_gap_m": 0.5,
+      "exact_samples_outside_navmesh": 11,
+      "exact_cells_outside_navmesh": 2,
+      "walk_extra_m": 2.726456558348247,
+      "missing_cells": 2
+    },
+    {
+      "case_id": "island-023",
+      "cluster": 169,
+      "class_official": "A",
+      "harness_client_nav_gap_m": 0.5,
+      "exact_samples_outside_navmesh": 12,
+      "exact_cells_outside_navmesh": 3,
+      "walk_extra_m": 2.7264565583480582,
+      "missing_cells": 2
+    },
+    {
+      "case_id": "island-024",
+      "cluster": 151,
+      "class_official": "A",
+      "harness_client_nav_gap_m": 0.5,
+      "exact_samples_outside_navmesh": 12,
+      "exact_cells_outside_navmesh": 3,
+      "walk_extra_m": 2.7264565583479325,
+      "missing_cells": 2
+    },
+    {
+      "case_id": "island-025",
+      "cluster": 168,
+      "class_official": "A",
+      "harness_client_nav_gap_m": 0.5,
+      "exact_samples_outside_navmesh": 13,
+      "exact_cells_outside_navmesh": 3,
+      "walk_extra_m": 2.726451733146911,
+      "missing_cells": 2
+    },
+    {
+      "case_id": "island-026",
+      "cluster": 109,
+      "class_official": "A",
+      "harness_client_nav_gap_m": 0.5,
+      "exact_samples_outside_navmesh": 11,
+      "exact_cells_outside_navmesh": 2,
+      "walk_extra_m": 2.7264517331467224,
+      "missing_cells": 2
+    },
+    {
+      "case_id": "island-027",
+      "cluster": 186,
+      "class_official": "A",
+      "harness_client_nav_gap_m": 0.5,
+      "exact_samples_outside_navmesh": 12,
+      "exact_cells_outside_navmesh": 3,
+      "walk_extra_m": 2.7264517331467224,
+      "missing_cells": 2
+    },
+    {
+      "case_id": "island-028",
+      "cluster": 140,
+      "class_official": "A",
+      "harness_client_nav_gap_m": 0.5,
+      "exact_samples_outside_navmesh": 12,
+      "exact_cells_outside_navmesh": 3,
+      "walk_extra_m": 2.7263935288335985,
+      "missing_cells": 2
+    },
+    {
+      "case_id": "island-029",
+      "cluster": 69,
+      "class_official": "A",
+      "harness_client_nav_gap_m": 0.5,
+      "exact_samples_outside_navmesh": 17,
+      "exact_cells_outside_navmesh": 4,
+      "walk_extra_m": 2.7170600604675363,
+      "missing_cells": 3
+    },
+    {
+      "case_id": "island-030",
+      "cluster": 70,
+      "class_official": "A",
+      "harness_client_nav_gap_m": 0.5,
+      "exact_samples_outside_navmesh": 19,
+      "exact_cells_outside_navmesh": 5,
+      "walk_extra_m": 2.7169730906985476,
+      "missing_cells": 3
+    },
+    {
+      "case_id": "island-031",
+      "cluster": 106,
+      "class_official": "A",
+      "harness_client_nav_gap_m": 0.5,
+      "exact_samples_outside_navmesh": 19,
+      "exact_cells_outside_navmesh": 5,
+      "walk_extra_m": 2.7169536622274357,
+      "missing_cells": 3
+    },
+    {
+      "case_id": "island-032",
+      "cluster": 79,
+      "class_official": "A",
+      "harness_client_nav_gap_m": 0.5,
+      "exact_samples_outside_navmesh": 17,
+      "exact_cells_outside_navmesh": 4,
+      "walk_extra_m": 2.7169508858208866,
+      "missing_cells": 3
+    },
+    {
+      "case_id": "island-033",
+      "cluster": 86,
+      "class_official": "A",
+      "harness_client_nav_gap_m": 0.5,
+      "exact_samples_outside_navmesh": 17,
+      "exact_cells_outside_navmesh": 4,
+      "walk_extra_m": 2.7169500773190967,
+      "missing_cells": 3
+    },
+    {
+      "case_id": "island-034",
+      "cluster": 102,
+      "class_official": "A",
+      "harness_client_nav_gap_m": 0.5,
+      "exact_samples_outside_navmesh": 17,
+      "exact_cells_outside_navmesh": 4,
+      "walk_extra_m": 2.71694996166935,
+      "missing_cells": 3
+    },
+    {
+      "case_id": "island-035",
+      "cluster": 105,
+      "class_official": "A",
+      "harness_client_nav_gap_m": 0.5,
+      "exact_samples_outside_navmesh": 19,
+      "exact_cells_outside_navmesh": 5,
+      "walk_extra_m": 2.716949961669297,
+      "missing_cells": 3
+    },
+    {
+      "case_id": "island-036",
+      "cluster": 65,
+      "class_official": "A",
+      "harness_client_nav_gap_m": 0.5,
+      "exact_samples_outside_navmesh": 19,
+      "exact_cells_outside_navmesh": 5,
+      "walk_extra_m": 2.71694996162452,
+      "missing_cells": 3
+    },
+    {
+      "case_id": "island-037",
+      "cluster": 55,
+      "class_official": "A",
+      "harness_client_nav_gap_m": 0.5,
+      "exact_samples_outside_navmesh": 18,
+      "exact_cells_outside_navmesh": 5,
+      "walk_extra_m": 2.716949036245322,
+      "missing_cells": 3
+    },
+    {
+      "case_id": "island-038",
+      "cluster": 56,
+      "class_official": "A",
+      "harness_client_nav_gap_m": 0.5,
+      "exact_samples_outside_navmesh": 19,
+      "exact_cells_outside_navmesh": 5,
+      "walk_extra_m": 2.7169490362453104,
+      "missing_cells": 3
+    },
+    {
+      "case_id": "island-039",
+      "cluster": 281,
+      "class_official": "A",
+      "harness_client_nav_gap_m": 0.5,
+      "exact_samples_outside_navmesh": 9,
+      "exact_cells_outside_navmesh": 3,
+      "walk_extra_m": 2.6721539708628206,
+      "missing_cells": 1
+    },
+    {
+      "case_id": "island-040",
+      "cluster": 141,
+      "class_official": "A",
+      "harness_client_nav_gap_m": 0.0,
+      "exact_samples_outside_navmesh": 0,
+      "exact_cells_outside_navmesh": 0,
+      "walk_extra_m": 2.567488366231599,
+      "missing_cells": 2
+    },
+    {
+      "case_id": "island-041",
+      "cluster": 239,
+      "class_official": "A",
+      "harness_client_nav_gap_m": 0.0,
+      "exact_samples_outside_navmesh": 0,
+      "exact_cells_outside_navmesh": 0,
+      "walk_extra_m": 2.5608635559951822,
+      "missing_cells": 1
+    },
+    {
+      "case_id": "island-042",
+      "cluster": 285,
+      "class_official": "A",
+      "harness_client_nav_gap_m": 0.0,
+      "exact_samples_outside_navmesh": 0,
+      "exact_cells_outside_navmesh": 0,
+      "walk_extra_m": 2.5542387457589664,
+      "missing_cells": 1
+    },
+    {
+      "case_id": "island-043",
+      "cluster": 193,
+      "class_official": "A",
+      "harness_client_nav_gap_m": 0.0,
+      "exact_samples_outside_navmesh": 8,
+      "exact_cells_outside_navmesh": 2,
+      "walk_extra_m": 2.521431889682124,
+      "missing_cells": 2
+    },
+    {
+      "case_id": "island-044",
+      "cluster": 163,
+      "class_official": "A",
+      "harness_client_nav_gap_m": 0.5,
+      "exact_samples_outside_navmesh": 11,
+      "exact_cells_outside_navmesh": 2,
+      "walk_extra_m": 2.433563339534606,
+      "missing_cells": 2
+    },
+    {
+      "case_id": "island-045",
+      "cluster": 110,
+      "class_official": "A",
+      "harness_client_nav_gap_m": 0.5,
+      "exact_samples_outside_navmesh": 13,
+      "exact_cells_outside_navmesh": 3,
+      "walk_extra_m": 2.433481310601815,
+      "missing_cells": 2
+    },
+    {
+      "case_id": "island-046",
+      "cluster": 113,
+      "class_official": "A",
+      "harness_client_nav_gap_m": 0.5,
+      "exact_samples_outside_navmesh": 13,
+      "exact_cells_outside_navmesh": 2,
+      "walk_extra_m": 2.433364449620355,
+      "missing_cells": 2
+    },
+    {
+      "case_id": "island-047",
+      "cluster": 122,
+      "class_official": "A",
+      "harness_client_nav_gap_m": 0.5,
+      "exact_samples_outside_navmesh": 15,
+      "exact_cells_outside_navmesh": 2,
+      "walk_extra_m": 2.433302740668566,
+      "missing_cells": 2
+    },
+    {
+      "case_id": "island-048",
+      "cluster": 88,
+      "class_official": "A",
+      "harness_client_nav_gap_m": 0.5,
+      "exact_samples_outside_navmesh": 14,
+      "exact_cells_outside_navmesh": 5,
+      "walk_extra_m": 2.4241686914446854,
+      "missing_cells": 3
+    },
+    {
+      "case_id": "island-049",
+      "cluster": 82,
+      "class_official": "A",
+      "harness_client_nav_gap_m": 0.5,
+      "exact_samples_outside_navmesh": 13,
+      "exact_cells_outside_navmesh": 4,
+      "walk_extra_m": 2.4240706208145464,
+      "missing_cells": 3
+    },
+    {
+      "case_id": "island-050",
+      "cluster": 64,
+      "class_official": "A",
+      "harness_client_nav_gap_m": 0.5,
+      "exact_samples_outside_navmesh": 14,
+      "exact_cells_outside_navmesh": 5,
+      "walk_extra_m": 2.4240567428107607,
+      "missing_cells": 3
+    },
+    {
+      "case_id": "island-051",
+      "cluster": 12,
+      "class_official": "A",
+      "harness_client_nav_gap_m": 0.0,
+      "exact_samples_outside_navmesh": 0,
+      "exact_cells_outside_navmesh": 0,
+      "walk_extra_m": 2.3158721923827983,
+      "missing_cells": 6
+    },
+    {
+      "case_id": "island-052",
+      "cluster": 7,
+      "class_official": "A",
+      "harness_client_nav_gap_m": 0.0,
+      "exact_samples_outside_navmesh": 0,
+      "exact_cells_outside_navmesh": 0,
+      "walk_extra_m": 2.31362104415894,
+      "missing_cells": 13
+    },
+    {
+      "case_id": "island-053",
+      "cluster": 11,
+      "class_official": "A",
+      "harness_client_nav_gap_m": 0.0,
+      "exact_samples_outside_navmesh": 0,
+      "exact_cells_outside_navmesh": 0,
+      "walk_extra_m": 2.3064117431640057,
+      "missing_cells": 7
+    },
+    {
+      "case_id": "island-054",
+      "cluster": 242,
+      "class_official": "A",
+      "harness_client_nav_gap_m": 0.0,
+      "exact_samples_outside_navmesh": 0,
+      "exact_cells_outside_navmesh": 0,
+      "walk_extra_m": 2.2995233535766992,
+      "missing_cells": 1
+    },
+    {
+      "case_id": "island-055",
+      "cluster": 246,
+      "class_official": "A",
+      "harness_client_nav_gap_m": 0.0,
+      "exact_samples_outside_navmesh": 0,
+      "exact_cells_outside_navmesh": 0,
+      "walk_extra_m": 2.29952073097229,
+      "missing_cells": 1
+    },
+    {
+      "case_id": "island-056",
+      "cluster": 265,
+      "class_official": "A",
+      "harness_client_nav_gap_m": 0.0,
+      "exact_samples_outside_navmesh": 0,
+      "exact_cells_outside_navmesh": 0,
+      "walk_extra_m": 2.29952073097229,
+      "missing_cells": 1
+    },
+    {
+      "case_id": "island-057",
+      "cluster": 209,
+      "class_official": "A",
+      "harness_client_nav_gap_m": 0.0,
+      "exact_samples_outside_navmesh": 0,
+      "exact_cells_outside_navmesh": 0,
+      "walk_extra_m": 2.299512863159201,
+      "missing_cells": 1
+    },
+    {
+      "case_id": "island-058",
+      "cluster": 255,
+      "class_official": "A",
+      "harness_client_nav_gap_m": 0.0,
+      "exact_samples_outside_navmesh": 0,
+      "exact_cells_outside_navmesh": 0,
+      "walk_extra_m": 2.299512863159201,
+      "missing_cells": 1
+    },
+    {
+      "case_id": "island-059",
+      "cluster": 256,
+      "class_official": "A",
+      "harness_client_nav_gap_m": 0.0,
+      "exact_samples_outside_navmesh": 0,
+      "exact_cells_outside_navmesh": 0,
+      "walk_extra_m": 2.299512863159201,
+      "missing_cells": 1
+    },
+    {
+      "case_id": "island-060",
+      "cluster": 293,
+      "class_official": "A",
+      "harness_client_nav_gap_m": 0.0,
+      "exact_samples_outside_navmesh": 0,
+      "exact_cells_outside_navmesh": 0,
+      "walk_extra_m": 2.299512863159201,
+      "missing_cells": 1
+    },
+    {
+      "case_id": "island-061",
+      "cluster": 208,
+      "class_official": "A",
+      "harness_client_nav_gap_m": 0.0,
+      "exact_samples_outside_navmesh": 0,
+      "exact_cells_outside_navmesh": 0,
+      "walk_extra_m": 2.2994918823242045,
+      "missing_cells": 1
+    },
+    {
+      "case_id": "island-062",
+      "cluster": 223,
+      "class_official": "A",
+      "harness_client_nav_gap_m": 0.0,
+      "exact_samples_outside_navmesh": 0,
+      "exact_cells_outside_navmesh": 0,
+      "walk_extra_m": 2.2994918823242045,
+      "missing_cells": 1
+    },
+    {
+      "case_id": "island-063",
+      "cluster": 233,
+      "class_official": "A",
+      "harness_client_nav_gap_m": 0.0,
+      "exact_samples_outside_navmesh": 0,
+      "exact_cells_outside_navmesh": 0,
+      "walk_extra_m": 2.2994918823242045,
+      "missing_cells": 1
+    },
+    {
+      "case_id": "island-064",
+      "cluster": 275,
+      "class_official": "A",
+      "harness_client_nav_gap_m": 0.0,
+      "exact_samples_outside_navmesh": 0,
+      "exact_cells_outside_navmesh": 0,
+      "walk_extra_m": 2.2994918823242045,
+      "missing_cells": 1
+    },
+    {
+      "case_id": "island-065",
+      "cluster": 290,
+      "class_official": "A",
+      "harness_client_nav_gap_m": 0.0,
+      "exact_samples_outside_navmesh": 0,
+      "exact_cells_outside_navmesh": 0,
+      "walk_extra_m": 2.2994918823242045,
+      "missing_cells": 1
+    },
+    {
+      "case_id": "island-066",
+      "cluster": 220,
+      "class_official": "A",
+      "harness_client_nav_gap_m": 0.0,
+      "exact_samples_outside_navmesh": 0,
+      "exact_cells_outside_navmesh": 0,
+      "walk_extra_m": 2.2994918823240056,
+      "missing_cells": 1
+    },
+    {
+      "case_id": "island-067",
+      "cluster": 222,
+      "class_official": "A",
+      "harness_client_nav_gap_m": 0.0,
+      "exact_samples_outside_navmesh": 0,
+      "exact_cells_outside_navmesh": 0,
+      "walk_extra_m": 2.2994918823240056,
+      "missing_cells": 1
+    },
+    {
+      "case_id": "island-068",
+      "cluster": 295,
+      "class_official": "A",
+      "harness_client_nav_gap_m": 0.0,
+      "exact_samples_outside_navmesh": 0,
+      "exact_cells_outside_navmesh": 0,
+      "walk_extra_m": 2.2994918823236095,
+      "missing_cells": 1
+    },
+    {
+      "case_id": "island-069",
+      "cluster": 177,
+      "class_official": "A",
+      "harness_client_nav_gap_m": 0.0,
+      "exact_samples_outside_navmesh": 0,
+      "exact_cells_outside_navmesh": 0,
+      "walk_extra_m": 2.2901039123535014,
+      "missing_cells": 2
+    },
+    {
+      "case_id": "island-070",
+      "cluster": 187,
+      "class_official": "A",
+      "harness_client_nav_gap_m": 0.0,
+      "exact_samples_outside_navmesh": 0,
+      "exact_cells_outside_navmesh": 0,
+      "walk_extra_m": 2.2901039123535014,
+      "missing_cells": 2
+    },
+    {
+      "case_id": "island-071",
+      "cluster": 170,
+      "class_official": "A",
+      "harness_client_nav_gap_m": 0.0,
+      "exact_samples_outside_navmesh": 0,
+      "exact_cells_outside_navmesh": 0,
+      "walk_extra_m": 2.2900857925415004,
+      "missing_cells": 2
+    },
+    {
+      "case_id": "island-072",
+      "cluster": 175,
+      "class_official": "A",
+      "harness_client_nav_gap_m": 0.0,
+      "exact_samples_outside_navmesh": 0,
+      "exact_cells_outside_navmesh": 0,
+      "walk_extra_m": 2.2900812625885,
+      "missing_cells": 2
+    },
+    {
+      "case_id": "island-073",
+      "cluster": 116,
+      "class_official": "A",
+      "harness_client_nav_gap_m": 0.0,
+      "exact_samples_outside_navmesh": 0,
+      "exact_cells_outside_navmesh": 0,
+      "walk_extra_m": 2.2900797128665498,
+      "missing_cells": 2
+    },
+    {
+      "case_id": "island-074",
+      "cluster": 183,
+      "class_official": "A",
+      "harness_client_nav_gap_m": 0.0,
+      "exact_samples_outside_navmesh": 0,
+      "exact_cells_outside_navmesh": 0,
+      "walk_extra_m": 2.2900767326355,
+      "missing_cells": 2
+    },
+    {
+      "case_id": "island-075",
+      "cluster": 117,
+      "class_official": "A",
+      "harness_client_nav_gap_m": 0.0,
+      "exact_samples_outside_navmesh": 0,
+      "exact_cells_outside_navmesh": 0,
+      "walk_extra_m": 2.2900676727294993,
+      "missing_cells": 2
+    },
+    {
+      "case_id": "island-076",
+      "cluster": 145,
+      "class_official": "A",
+      "harness_client_nav_gap_m": 0.0,
+      "exact_samples_outside_navmesh": 0,
+      "exact_cells_outside_navmesh": 0,
+      "walk_extra_m": 2.2900676727294993,
+      "missing_cells": 2
+    },
+    {
+      "case_id": "island-077",
+      "cluster": 171,
+      "class_official": "A",
+      "harness_client_nav_gap_m": 0.0,
+      "exact_samples_outside_navmesh": 0,
+      "exact_cells_outside_navmesh": 0,
+      "walk_extra_m": 2.290067672729453,
+      "missing_cells": 2
+    },
+    {
+      "case_id": "island-078",
+      "cluster": 120,
+      "class_official": "A",
+      "harness_client_nav_gap_m": 0.0,
+      "exact_samples_outside_navmesh": 0,
+      "exact_cells_outside_navmesh": 0,
+      "walk_extra_m": 2.290067672729416,
+      "missing_cells": 2
+    },
+    {
+      "case_id": "island-079",
+      "cluster": 191,
+      "class_official": "A",
+      "harness_client_nav_gap_m": 0.0,
+      "exact_samples_outside_navmesh": 0,
+      "exact_cells_outside_navmesh": 0,
+      "walk_extra_m": 2.290067672729406,
+      "missing_cells": 2
+    },
+    {
+      "case_id": "island-080",
+      "cluster": 149,
+      "class_official": "A",
+      "harness_client_nav_gap_m": 0.0,
+      "exact_samples_outside_navmesh": 0,
+      "exact_cells_outside_navmesh": 0,
+      "walk_extra_m": 2.2900676727292764,
+      "missing_cells": 2
+    },
+    {
+      "case_id": "island-081",
+      "cluster": 124,
+      "class_official": "A",
+      "harness_client_nav_gap_m": 0.0,
+      "exact_samples_outside_navmesh": 0,
+      "exact_cells_outside_navmesh": 0,
+      "walk_extra_m": 2.290031433105497,
+      "missing_cells": 2
+    },
+    {
+      "case_id": "island-082",
+      "cluster": 125,
+      "class_official": "A",
+      "harness_client_nav_gap_m": 0.0,
+      "exact_samples_outside_navmesh": 0,
+      "exact_cells_outside_navmesh": 0,
+      "walk_extra_m": 2.290031433105497,
+      "missing_cells": 2
+    },
+    {
+      "case_id": "island-083",
+      "cluster": 143,
+      "class_official": "A",
+      "harness_client_nav_gap_m": 0.0,
+      "exact_samples_outside_navmesh": 0,
+      "exact_cells_outside_navmesh": 0,
+      "walk_extra_m": 2.290031433105497,
+      "missing_cells": 2
+    },
+    {
+      "case_id": "island-084",
+      "cluster": 146,
+      "class_official": "A",
+      "harness_client_nav_gap_m": 0.0,
+      "exact_samples_outside_navmesh": 0,
+      "exact_cells_outside_navmesh": 0,
+      "walk_extra_m": 2.290031433105497,
+      "missing_cells": 2
+    },
+    {
+      "case_id": "island-085",
+      "cluster": 153,
+      "class_official": "A",
+      "harness_client_nav_gap_m": 0.0,
+      "exact_samples_outside_navmesh": 0,
+      "exact_cells_outside_navmesh": 0,
+      "walk_extra_m": 2.290031433105497,
+      "missing_cells": 2
+    },
+    {
+      "case_id": "island-086",
+      "cluster": 188,
+      "class_official": "A",
+      "harness_client_nav_gap_m": 0.0,
+      "exact_samples_outside_navmesh": 0,
+      "exact_cells_outside_navmesh": 0,
+      "walk_extra_m": 2.290031433105497,
+      "missing_cells": 2
+    },
+    {
+      "case_id": "island-087",
+      "cluster": 199,
+      "class_official": "A",
+      "harness_client_nav_gap_m": 0.0,
+      "exact_samples_outside_navmesh": 0,
+      "exact_cells_outside_navmesh": 0,
+      "walk_extra_m": 2.290031433105497,
+      "missing_cells": 2
+    },
+    {
+      "case_id": "island-088",
+      "cluster": 200,
+      "class_official": "A",
+      "harness_client_nav_gap_m": 0.0,
+      "exact_samples_outside_navmesh": 0,
+      "exact_cells_outside_navmesh": 0,
+      "walk_extra_m": 2.290031433105497,
+      "missing_cells": 2
+    },
+    {
+      "case_id": "island-089",
+      "cluster": 115,
+      "class_official": "A",
+      "harness_client_nav_gap_m": 0.0,
+      "exact_samples_outside_navmesh": 0,
+      "exact_cells_outside_navmesh": 0,
+      "walk_extra_m": 2.290031433105,
+      "missing_cells": 2
+    },
+    {
+      "case_id": "island-090",
+      "cluster": 133,
+      "class_official": "A",
+      "harness_client_nav_gap_m": 0.0,
+      "exact_samples_outside_navmesh": 0,
+      "exact_cells_outside_navmesh": 0,
+      "walk_extra_m": 2.290031433105,
+      "missing_cells": 2
+    },
+    {
+      "case_id": "island-091",
+      "cluster": 137,
+      "class_official": "A",
+      "harness_client_nav_gap_m": 0.0,
+      "exact_samples_outside_navmesh": 0,
+      "exact_cells_outside_navmesh": 0,
+      "walk_extra_m": 2.290031433105,
+      "missing_cells": 2
+    },
+    {
+      "case_id": "island-092",
+      "cluster": 157,
+      "class_official": "A",
+      "harness_client_nav_gap_m": 0.0,
+      "exact_samples_outside_navmesh": 0,
+      "exact_cells_outside_navmesh": 0,
+      "walk_extra_m": 2.290031433105,
+      "missing_cells": 2
+    },
+    {
+      "case_id": "island-093",
+      "cluster": 158,
+      "class_official": "A",
+      "harness_client_nav_gap_m": 0.0,
+      "exact_samples_outside_navmesh": 0,
+      "exact_cells_outside_navmesh": 0,
+      "walk_extra_m": 2.290031433105,
+      "missing_cells": 2
+    },
+    {
+      "case_id": "island-094",
+      "cluster": 167,
+      "class_official": "A",
+      "harness_client_nav_gap_m": 0.0,
+      "exact_samples_outside_navmesh": 0,
+      "exact_cells_outside_navmesh": 0,
+      "walk_extra_m": 2.290031433105,
+      "missing_cells": 2
+    },
+    {
+      "case_id": "island-095",
+      "cluster": 174,
+      "class_official": "A",
+      "harness_client_nav_gap_m": 0.0,
+      "exact_samples_outside_navmesh": 0,
+      "exact_cells_outside_navmesh": 0,
+      "walk_extra_m": 2.290031433105,
+      "missing_cells": 2
+    },
+    {
+      "case_id": "island-096",
+      "cluster": 178,
+      "class_official": "A",
+      "harness_client_nav_gap_m": 0.0,
+      "exact_samples_outside_navmesh": 0,
+      "exact_cells_outside_navmesh": 0,
+      "walk_extra_m": 2.290031433105,
+      "missing_cells": 2
+    },
+    {
+      "case_id": "island-097",
+      "cluster": 194,
+      "class_official": "A",
+      "harness_client_nav_gap_m": 0.0,
+      "exact_samples_outside_navmesh": 0,
+      "exact_cells_outside_navmesh": 0,
+      "walk_extra_m": 2.290031433105,
+      "missing_cells": 2
+    },
+    {
+      "case_id": "island-098",
+      "cluster": 75,
+      "class_official": "A",
+      "harness_client_nav_gap_m": 0.0,
+      "exact_samples_outside_navmesh": 0,
+      "exact_cells_outside_navmesh": 0,
+      "walk_extra_m": 2.2806739807128515,
+      "missing_cells": 3
+    },
+    {
+      "case_id": "island-099",
+      "cluster": 77,
+      "class_official": "A",
+      "harness_client_nav_gap_m": 0.0,
+      "exact_samples_outside_navmesh": 0,
+      "exact_cells_outside_navmesh": 0,
+      "walk_extra_m": 2.280640602111792,
+      "missing_cells": 3
+    },
+    {
+      "case_id": "island-100",
+      "cluster": 91,
+      "class_official": "A",
+      "harness_client_nav_gap_m": 0.0,
+      "exact_samples_outside_navmesh": 0,
+      "exact_cells_outside_navmesh": 0,
+      "walk_extra_m": 2.280570983887003,
+      "missing_cells": 3
+    },
+    {
+      "case_id": "island-101",
+      "cluster": 49,
+      "class_official": "A",
+      "harness_client_nav_gap_m": 0.0,
+      "exact_samples_outside_navmesh": 0,
+      "exact_cells_outside_navmesh": 0,
+      "walk_extra_m": 2.271110534667997,
+      "missing_cells": 4
+    },
+    {
+      "case_id": "island-102",
+      "cluster": 22,
+      "class_official": "A",
+      "harness_client_nav_gap_m": 0.0,
+      "exact_samples_outside_navmesh": 0,
+      "exact_cells_outside_navmesh": 0,
+      "walk_extra_m": 2.2616500854492045,
+      "missing_cells": 5
+    },
+    {
+      "case_id": "island-103",
+      "cluster": 23,
+      "class_official": "A",
+      "harness_client_nav_gap_m": 0.5,
+      "exact_samples_outside_navmesh": 39,
+      "exact_cells_outside_navmesh": 5,
+      "walk_extra_m": 1.8410750173060144,
+      "missing_cells": 5
+    },
+    {
+      "case_id": "island-104",
+      "cluster": 13,
+      "class_official": "A",
+      "harness_client_nav_gap_m": 0.5,
+      "exact_samples_outside_navmesh": 39,
+      "exact_cells_outside_navmesh": 7,
+      "walk_extra_m": 1.8377663531581638,
+      "missing_cells": 6
+    },
+    {
+      "case_id": "island-105",
+      "cluster": 42,
+      "class_official": "A",
+      "harness_client_nav_gap_m": 0.5,
+      "exact_samples_outside_navmesh": 37,
+      "exact_cells_outside_navmesh": 6,
+      "walk_extra_m": 1.7911128245516865,
+      "missing_cells": 4
+    },
+    {
+      "case_id": "island-106",
+      "cluster": 45,
+      "class_official": "A",
+      "harness_client_nav_gap_m": 0.5,
+      "exact_samples_outside_navmesh": 33,
+      "exact_cells_outside_navmesh": 6,
+      "walk_extra_m": 1.7876005026771247,
+      "missing_cells": 4
+    },
+    {
+      "case_id": "island-107",
+      "cluster": 31,
+      "class_official": "A",
+      "harness_client_nav_gap_m": 0.5,
+      "exact_samples_outside_navmesh": 33,
+      "exact_cells_outside_navmesh": 6,
+      "walk_extra_m": 1.7874979084878473,
+      "missing_cells": 4
+    },
+    {
+      "case_id": "island-108",
+      "cluster": 29,
+      "class_official": "A",
+      "harness_client_nav_gap_m": 0.5,
+      "exact_samples_outside_navmesh": 31,
+      "exact_cells_outside_navmesh": 6,
+      "walk_extra_m": 1.787067341792747,
+      "missing_cells": 4
+    },
+    {
+      "case_id": "island-109",
+      "cluster": 32,
+      "class_official": "A",
+      "harness_client_nav_gap_m": 0.5,
+      "exact_samples_outside_navmesh": 31,
+      "exact_cells_outside_navmesh": 6,
+      "walk_extra_m": 1.7869695511887973,
+      "missing_cells": 4
+    },
+    {
+      "case_id": "island-110",
+      "cluster": 46,
+      "class_official": "A",
+      "harness_client_nav_gap_m": 0.5,
+      "exact_samples_outside_navmesh": 29,
+      "exact_cells_outside_navmesh": 6,
+      "walk_extra_m": 1.7869042559777641,
+      "missing_cells": 4
+    },
+    {
+      "case_id": "island-111",
+      "cluster": 47,
+      "class_official": "A",
+      "harness_client_nav_gap_m": 0.5,
+      "exact_samples_outside_navmesh": 29,
+      "exact_cells_outside_navmesh": 5,
+      "walk_extra_m": 1.7868751275892287,
+      "missing_cells": 4
+    },
+    {
+      "case_id": "island-112",
+      "cluster": 28,
+      "class_official": "A",
+      "harness_client_nav_gap_m": 0.5,
+      "exact_samples_outside_navmesh": 27,
+      "exact_cells_outside_navmesh": 6,
+      "walk_extra_m": 1.7868550126520226,
+      "missing_cells": 4
+    },
+    {
+      "case_id": "island-113",
+      "cluster": 17,
+      "class_official": "A",
+      "harness_client_nav_gap_m": 0.5,
+      "exact_samples_outside_navmesh": 31,
+      "exact_cells_outside_navmesh": 6,
+      "walk_extra_m": 1.761451049187344,
+      "missing_cells": 5
+    },
+    {
+      "case_id": "island-114",
+      "cluster": 201,
+      "class_official": "A",
+      "harness_client_nav_gap_m": 0.5,
+      "exact_samples_outside_navmesh": 13,
+      "exact_cells_outside_navmesh": 3,
+      "walk_extra_m": 1.726841990402387,
+      "missing_cells": 2
+    },
+    {
+      "case_id": "island-115",
+      "cluster": 132,
+      "class_official": "A",
+      "harness_client_nav_gap_m": 0.5,
+      "exact_samples_outside_navmesh": 13,
+      "exact_cells_outside_navmesh": 3,
+      "walk_extra_m": 1.7264565583481213,
+      "missing_cells": 2
+    },
+    {
+      "case_id": "island-116",
+      "cluster": 184,
+      "class_official": "A",
+      "harness_client_nav_gap_m": 0.5,
+      "exact_samples_outside_navmesh": 11,
+      "exact_cells_outside_navmesh": 2,
+      "walk_extra_m": 1.7264565583480584,
+      "missing_cells": 2
+    },
+    {
+      "case_id": "island-117",
+      "cluster": 195,
+      "class_official": "A",
+      "harness_client_nav_gap_m": 0.5,
+      "exact_samples_outside_navmesh": 13,
+      "exact_cells_outside_navmesh": 3,
+      "walk_extra_m": 1.7264565583480584,
+      "missing_cells": 2
+    },
+    {
+      "case_id": "island-118",
+      "cluster": 202,
+      "class_official": "A",
+      "harness_client_nav_gap_m": 0.5,
+      "exact_samples_outside_navmesh": 11,
+      "exact_cells_outside_navmesh": 2,
+      "walk_extra_m": 1.7264565583480584,
+      "missing_cells": 2
+    },
+    {
+      "case_id": "island-119",
+      "cluster": 165,
+      "class_official": "A",
+      "harness_client_nav_gap_m": 0.5,
+      "exact_samples_outside_navmesh": 11,
+      "exact_cells_outside_navmesh": 2,
+      "walk_extra_m": 1.726453542796667,
+      "missing_cells": 2
+    },
+    {
+      "case_id": "island-120",
+      "cluster": 127,
+      "class_official": "A",
+      "harness_client_nav_gap_m": 0.5,
+      "exact_samples_outside_navmesh": 13,
+      "exact_cells_outside_navmesh": 3,
+      "walk_extra_m": 1.7264524873648714,
+      "missing_cells": 2
+    },
+    {
+      "case_id": "island-121",
+      "cluster": 154,
+      "class_official": "A",
+      "harness_client_nav_gap_m": 0.5,
+      "exact_samples_outside_navmesh": 11,
+      "exact_cells_outside_navmesh": 2,
+      "walk_extra_m": 1.7264517331467224,
+      "missing_cells": 2
+    },
+    {
+      "case_id": "island-122",
+      "cluster": 156,
+      "class_official": "A",
+      "harness_client_nav_gap_m": 0.5,
+      "exact_samples_outside_navmesh": 11,
+      "exact_cells_outside_navmesh": 2,
+      "walk_extra_m": 1.7264064963070842,
+      "missing_cells": 2
+    },
+    {
+      "case_id": "island-123",
+      "cluster": 138,
+      "class_official": "A",
+      "harness_client_nav_gap_m": 0.5,
+      "exact_samples_outside_navmesh": 10,
+      "exact_cells_outside_navmesh": 2,
+      "walk_extra_m": 1.726393528832107,
+      "missing_cells": 2
+    },
+    {
+      "case_id": "island-124",
+      "cluster": 152,
+      "class_official": "A",
+      "harness_client_nav_gap_m": 0.5,
+      "exact_samples_outside_navmesh": 11,
+      "exact_cells_outside_navmesh": 2,
+      "walk_extra_m": 1.7263917193689737,
+      "missing_cells": 2
+    },
+    {
+      "case_id": "island-125",
+      "cluster": 190,
+      "class_official": "A",
+      "harness_client_nav_gap_m": 0.5,
+      "exact_samples_outside_navmesh": 13,
+      "exact_cells_outside_navmesh": 3,
+      "walk_extra_m": 1.7263745294166948,
+      "missing_cells": 2
+    },
+    {
+      "case_id": "island-126",
+      "cluster": 118,
+      "class_official": "A",
+      "harness_client_nav_gap_m": 0.5,
+      "exact_samples_outside_navmesh": 11,
+      "exact_cells_outside_navmesh": 2,
+      "walk_extra_m": 1.72637452893673,
+      "missing_cells": 2
+    },
+    {
+      "case_id": "island-127",
+      "cluster": 51,
+      "class_official": "A",
+      "harness_client_nav_gap_m": 0.5,
+      "exact_samples_outside_navmesh": 17,
+      "exact_cells_outside_navmesh": 4,
+      "walk_extra_m": 1.7170619102581857,
+      "missing_cells": 3
+    },
+    {
+      "case_id": "island-128",
+      "cluster": 54,
+      "class_official": "A",
+      "harness_client_nav_gap_m": 0.5,
+      "exact_samples_outside_navmesh": 17,
+      "exact_cells_outside_navmesh": 4,
+      "walk_extra_m": 1.7170619102581857,
+      "missing_cells": 3
+    },
+    {
+      "case_id": "island-129",
+      "cluster": 87,
+      "class_official": "A",
+      "harness_client_nav_gap_m": 0.5,
+      "exact_samples_outside_navmesh": 17,
+      "exact_cells_outside_navmesh": 4,
+      "walk_extra_m": 1.7170619102581857,
+      "missing_cells": 3
+    },
+    {
+      "case_id": "island-130",
+      "cluster": 50,
+      "class_official": "A",
+      "harness_client_nav_gap_m": 0.5,
+      "exact_samples_outside_navmesh": 17,
+      "exact_cells_outside_navmesh": 4,
+      "walk_extra_m": 1.7170619102581375,
+      "missing_cells": 3
+    },
+    {
+      "case_id": "island-131",
+      "cluster": 67,
+      "class_official": "A",
+      "harness_client_nav_gap_m": 0.5,
+      "exact_samples_outside_navmesh": 19,
+      "exact_cells_outside_navmesh": 5,
+      "walk_extra_m": 1.7170619102581375,
+      "missing_cells": 3
+    },
+    {
+      "case_id": "island-132",
+      "cluster": 90,
+      "class_official": "A",
+      "harness_client_nav_gap_m": 0.5,
+      "exact_samples_outside_navmesh": 17,
+      "exact_cells_outside_navmesh": 4,
+      "walk_extra_m": 1.7170619102581375,
+      "missing_cells": 3
+    },
+    {
+      "case_id": "island-133",
+      "cluster": 99,
+      "class_official": "A",
+      "harness_client_nav_gap_m": 0.5,
+      "exact_samples_outside_navmesh": 16,
+      "exact_cells_outside_navmesh": 4,
+      "walk_extra_m": 1.7170619102581375,
+      "missing_cells": 3
+    },
+    {
+      "case_id": "island-134",
+      "cluster": 100,
+      "class_official": "A",
+      "harness_client_nav_gap_m": 0.5,
+      "exact_samples_outside_navmesh": 17,
+      "exact_cells_outside_navmesh": 4,
+      "walk_extra_m": 1.7170619102581375,
+      "missing_cells": 3
+    },
+    {
+      "case_id": "island-135",
+      "cluster": 107,
+      "class_official": "A",
+      "harness_client_nav_gap_m": 0.5,
+      "exact_samples_outside_navmesh": 17,
+      "exact_cells_outside_navmesh": 4,
+      "walk_extra_m": 1.717061910258089,
+      "missing_cells": 3
+    },
+    {
+      "case_id": "island-136",
+      "cluster": 60,
+      "class_official": "A",
+      "harness_client_nav_gap_m": 0.5,
+      "exact_samples_outside_navmesh": 19,
+      "exact_cells_outside_navmesh": 5,
+      "walk_extra_m": 1.7170505770848983,
+      "missing_cells": 3
+    },
+    {
+      "case_id": "island-137",
+      "cluster": 73,
+      "class_official": "A",
+      "harness_client_nav_gap_m": 0.5,
+      "exact_samples_outside_navmesh": 17,
+      "exact_cells_outside_navmesh": 4,
+      "walk_extra_m": 1.7169508858209594,
+      "missing_cells": 3
+    },
+    {
+      "case_id": "island-138",
+      "cluster": 78,
+      "class_official": "A",
+      "harness_client_nav_gap_m": 0.5,
+      "exact_samples_outside_navmesh": 17,
+      "exact_cells_outside_navmesh": 4,
+      "walk_extra_m": 1.7169508858208868,
+      "missing_cells": 3
+    },
+    {
+      "case_id": "island-139",
+      "cluster": 93,
+      "class_official": "A",
+      "harness_client_nav_gap_m": 0.5,
+      "exact_samples_outside_navmesh": 17,
+      "exact_cells_outside_navmesh": 4,
+      "walk_extra_m": 1.7169499616691084,
+      "missing_cells": 3
+    },
+    {
+      "case_id": "island-140",
+      "cluster": 58,
+      "class_official": "A",
+      "harness_client_nav_gap_m": 0.5,
+      "exact_samples_outside_navmesh": 19,
+      "exact_cells_outside_navmesh": 5,
+      "walk_extra_m": 1.7169499616245476,
+      "missing_cells": 3
+    },
+    {
+      "case_id": "island-141",
+      "cluster": 62,
+      "class_official": "A",
+      "harness_client_nav_gap_m": 0.5,
+      "exact_samples_outside_navmesh": 17,
+      "exact_cells_outside_navmesh": 4,
+      "walk_extra_m": 1.7169490362453572,
+      "missing_cells": 3
+    },
+    {
+      "case_id": "island-142",
+      "cluster": 68,
+      "class_official": "A",
+      "harness_client_nav_gap_m": 0.5,
+      "exact_samples_outside_navmesh": 18,
+      "exact_cells_outside_navmesh": 4,
+      "walk_extra_m": 1.7166899920701306,
+      "missing_cells": 3
+    },
+    {
+      "case_id": "island-143",
+      "cluster": 155,
+      "class_official": "A",
+      "harness_client_nav_gap_m": 0.5,
+      "exact_samples_outside_navmesh": 12,
+      "exact_cells_outside_navmesh": 2,
+      "walk_extra_m": 1.70778798079014,
+      "missing_cells": 2
+    },
+    {
+      "case_id": "island-144",
+      "cluster": 33,
+      "class_official": "A",
+      "harness_client_nav_gap_m": 0.5,
+      "exact_samples_outside_navmesh": 21,
+      "exact_cells_outside_navmesh": 4,
+      "walk_extra_m": 1.7075395556249178,
+      "missing_cells": 4
+    },
+    {
+      "case_id": "island-145",
+      "cluster": 41,
+      "class_official": "A",
+      "harness_client_nav_gap_m": 0.5,
+      "exact_samples_outside_navmesh": 21,
+      "exact_cells_outside_navmesh": 4,
+      "walk_extra_m": 1.707403023575354,
+      "missing_cells": 4
+    },
+    {
+      "case_id": "island-146",
+      "cluster": 57,
+      "class_official": "A",
+      "harness_client_nav_gap_m": 0.5,
+      "exact_samples_outside_navmesh": 19,
+      "exact_cells_outside_navmesh": 4,
+      "walk_extra_m": 1.6679270707246356,
+      "missing_cells": 3
+    },
+    {
+      "case_id": "island-147",
+      "cluster": 284,
+      "class_official": "A",
+      "harness_client_nav_gap_m": 0.5,
+      "exact_samples_outside_navmesh": 6,
+      "exact_cells_outside_navmesh": 3,
+      "walk_extra_m": 1.607977103159759,
+      "missing_cells": 1
+    },
+    {
+      "case_id": "island-148",
+      "cluster": 71,
+      "class_official": "A",
+      "harness_client_nav_gap_m": 0.5,
+      "exact_samples_outside_navmesh": 13,
+      "exact_cells_outside_navmesh": 4,
+      "walk_extra_m": 1.4241686914447815,
+      "missing_cells": 3
+    },
+    {
+      "case_id": "island-149",
+      "cluster": 72,
+      "class_official": "A",
+      "harness_client_nav_gap_m": 0.5,
+      "exact_samples_outside_navmesh": 13,
+      "exact_cells_outside_navmesh": 4,
+      "walk_extra_m": 1.424168691444685,
+      "missing_cells": 3
+    },
+    {
+      "case_id": "island-150",
+      "cluster": 95,
+      "class_official": "A",
+      "harness_client_nav_gap_m": 0.5,
+      "exact_samples_outside_navmesh": 14,
+      "exact_cells_outside_navmesh": 5,
+      "walk_extra_m": 1.4240646070092868,
+      "missing_cells": 3
+    },
+    {
+      "case_id": "island-151",
+      "cluster": 59,
+      "class_official": "A",
+      "harness_client_nav_gap_m": 0.5,
+      "exact_samples_outside_navmesh": 13,
+      "exact_cells_outside_navmesh": 4,
+      "walk_extra_m": 1.4240576670057978,
+      "missing_cells": 3
+    },
+    {
+      "case_id": "island-152",
+      "cluster": 84,
+      "class_official": "A",
+      "harness_client_nav_gap_m": 0.5,
+      "exact_samples_outside_navmesh": 12,
+      "exact_cells_outside_navmesh": 4,
+      "walk_extra_m": 1.424056858505551,
+      "missing_cells": 3
+    },
+    {
+      "case_id": "island-153",
+      "cluster": 236,
+      "class_official": "A",
+      "harness_client_nav_gap_m": 0.0,
+      "exact_samples_outside_navmesh": 0,
+      "exact_cells_outside_navmesh": 0,
+      "walk_extra_m": 1.2994918823240056,
+      "missing_cells": 1
+    },
+    {
+      "case_id": "island-154",
+      "cluster": 258,
+      "class_official": "A",
+      "harness_client_nav_gap_m": 0.0,
+      "exact_samples_outside_navmesh": 0,
+      "exact_cells_outside_navmesh": 0,
+      "walk_extra_m": 1.2994918823240056,
+      "missing_cells": 1
+    },
+    {
+      "case_id": "island-155",
+      "cluster": 298,
+      "class_official": "A",
+      "harness_client_nav_gap_m": 0.0,
+      "exact_samples_outside_navmesh": 0,
+      "exact_cells_outside_navmesh": 0,
+      "walk_extra_m": 1.2994918823240056,
+      "missing_cells": 1
+    },
+    {
+      "case_id": "island-156",
+      "cluster": 129,
+      "class_official": "A",
+      "harness_client_nav_gap_m": 0.0,
+      "exact_samples_outside_navmesh": 11,
+      "exact_cells_outside_navmesh": 2,
+      "walk_extra_m": 1.2940355028534754,
+      "missing_cells": 2
+    },
+    {
+      "case_id": "island-157",
+      "cluster": 112,
+      "class_official": "A",
+      "harness_client_nav_gap_m": 0.0,
+      "exact_samples_outside_navmesh": 0,
+      "exact_cells_outside_navmesh": 0,
+      "walk_extra_m": 1.2901039123535014,
+      "missing_cells": 2
+    },
+    {
+      "case_id": "island-158",
+      "cluster": 128,
+      "class_official": "A",
+      "harness_client_nav_gap_m": 0.0,
+      "exact_samples_outside_navmesh": 0,
+      "exact_cells_outside_navmesh": 0,
+      "walk_extra_m": 1.2901039123535014,
+      "missing_cells": 2
+    },
+    {
+      "case_id": "island-159",
+      "cluster": 172,
+      "class_official": "A",
+      "harness_client_nav_gap_m": 0.0,
+      "exact_samples_outside_navmesh": 0,
+      "exact_cells_outside_navmesh": 0,
+      "walk_extra_m": 1.2901039123535014,
+      "missing_cells": 2
+    },
+    {
+      "case_id": "island-160",
+      "cluster": 173,
+      "class_official": "A",
+      "harness_client_nav_gap_m": 0.0,
+      "exact_samples_outside_navmesh": 0,
+      "exact_cells_outside_navmesh": 0,
+      "walk_extra_m": 1.2901039123535014,
+      "missing_cells": 2
+    },
+    {
+      "case_id": "island-161",
+      "cluster": 179,
+      "class_official": "A",
+      "harness_client_nav_gap_m": 0.0,
+      "exact_samples_outside_navmesh": 0,
+      "exact_cells_outside_navmesh": 0,
+      "walk_extra_m": 1.2901039123535014,
+      "missing_cells": 2
+    },
+    {
+      "case_id": "island-162",
+      "cluster": 181,
+      "class_official": "A",
+      "harness_client_nav_gap_m": 0.0,
+      "exact_samples_outside_navmesh": 0,
+      "exact_cells_outside_navmesh": 0,
+      "walk_extra_m": 1.290103912353455,
+      "missing_cells": 2
+    },
+    {
+      "case_id": "island-163",
+      "cluster": 192,
+      "class_official": "A",
+      "harness_client_nav_gap_m": 0.0,
+      "exact_samples_outside_navmesh": 0,
+      "exact_cells_outside_navmesh": 0,
+      "walk_extra_m": 1.290085792541463,
+      "missing_cells": 2
+    },
+    {
+      "case_id": "island-164",
+      "cluster": 185,
+      "class_official": "A",
+      "harness_client_nav_gap_m": 0.0,
+      "exact_samples_outside_navmesh": 0,
+      "exact_cells_outside_navmesh": 0,
+      "walk_extra_m": 1.2900857925412215,
+      "missing_cells": 2
+    },
+    {
+      "case_id": "island-165",
+      "cluster": 176,
+      "class_official": "A",
+      "harness_client_nav_gap_m": 0.0,
+      "exact_samples_outside_navmesh": 0,
+      "exact_cells_outside_navmesh": 0,
+      "walk_extra_m": 1.2900857925405798,
+      "missing_cells": 2
+    },
+    {
+      "case_id": "island-166",
+      "cluster": 161,
+      "class_official": "A",
+      "harness_client_nav_gap_m": 0.0,
+      "exact_samples_outside_navmesh": 0,
+      "exact_cells_outside_navmesh": 0,
+      "walk_extra_m": 1.2900798320769462,
+      "missing_cells": 2
+    },
+    {
+      "case_id": "island-167",
+      "cluster": 119,
+      "class_official": "A",
+      "harness_client_nav_gap_m": 0.0,
+      "exact_samples_outside_navmesh": 0,
+      "exact_cells_outside_navmesh": 0,
+      "walk_extra_m": 1.2900314331054972,
+      "missing_cells": 2
+    },
+    {
+      "case_id": "island-168",
+      "cluster": 126,
+      "class_official": "A",
+      "harness_client_nav_gap_m": 0.0,
+      "exact_samples_outside_navmesh": 0,
+      "exact_cells_outside_navmesh": 0,
+      "walk_extra_m": 1.2900314331054972,
+      "missing_cells": 2
+    },
+    {
+      "case_id": "island-169",
+      "cluster": 136,
+      "class_official": "A",
+      "harness_client_nav_gap_m": 0.0,
+      "exact_samples_outside_navmesh": 0,
+      "exact_cells_outside_navmesh": 0,
+      "walk_extra_m": 1.2900314331054972,
+      "missing_cells": 2
+    },
+    {
+      "case_id": "island-170",
+      "cluster": 147,
+      "class_official": "A",
+      "harness_client_nav_gap_m": 0.0,
+      "exact_samples_outside_navmesh": 0,
+      "exact_cells_outside_navmesh": 0,
+      "walk_extra_m": 1.2900314331054972,
+      "missing_cells": 2
+    },
+    {
+      "case_id": "island-171",
+      "cluster": 160,
+      "class_official": "A",
+      "harness_client_nav_gap_m": 0.0,
+      "exact_samples_outside_navmesh": 0,
+      "exact_cells_outside_navmesh": 0,
+      "walk_extra_m": 1.2900314331054972,
+      "missing_cells": 2
+    },
+    {
+      "case_id": "island-172",
+      "cluster": 166,
+      "class_official": "A",
+      "harness_client_nav_gap_m": 0.0,
+      "exact_samples_outside_navmesh": 0,
+      "exact_cells_outside_navmesh": 0,
+      "walk_extra_m": 1.2900314331054972,
+      "missing_cells": 2
+    },
+    {
+      "case_id": "island-173",
+      "cluster": 197,
+      "class_official": "A",
+      "harness_client_nav_gap_m": 0.0,
+      "exact_samples_outside_navmesh": 0,
+      "exact_cells_outside_navmesh": 0,
+      "walk_extra_m": 1.2900314331054972,
+      "missing_cells": 2
+    },
+    {
+      "case_id": "island-174",
+      "cluster": 121,
+      "class_official": "A",
+      "harness_client_nav_gap_m": 0.0,
+      "exact_samples_outside_navmesh": 0,
+      "exact_cells_outside_navmesh": 0,
+      "walk_extra_m": 1.2900314331049998,
+      "missing_cells": 2
+    },
+    {
+      "case_id": "island-175",
+      "cluster": 131,
+      "class_official": "A",
+      "harness_client_nav_gap_m": 0.0,
+      "exact_samples_outside_navmesh": 0,
+      "exact_cells_outside_navmesh": 0,
+      "walk_extra_m": 1.2900314331049998,
+      "missing_cells": 2
+    },
+    {
+      "case_id": "island-176",
+      "cluster": 144,
+      "class_official": "A",
+      "harness_client_nav_gap_m": 0.0,
+      "exact_samples_outside_navmesh": 0,
+      "exact_cells_outside_navmesh": 0,
+      "walk_extra_m": 1.2900314331049998,
+      "missing_cells": 2
+    },
+    {
+      "case_id": "island-177",
+      "cluster": 162,
+      "class_official": "A",
+      "harness_client_nav_gap_m": 0.0,
+      "exact_samples_outside_navmesh": 0,
+      "exact_cells_outside_navmesh": 0,
+      "walk_extra_m": 1.2900314331049998,
+      "missing_cells": 2
+    },
+    {
+      "case_id": "island-178",
+      "cluster": 180,
+      "class_official": "A",
+      "harness_client_nav_gap_m": 0.0,
+      "exact_samples_outside_navmesh": 0,
+      "exact_cells_outside_navmesh": 0,
+      "walk_extra_m": 1.2900314331049998,
+      "missing_cells": 2
+    },
+    {
+      "case_id": "island-179",
+      "cluster": 189,
+      "class_official": "A",
+      "harness_client_nav_gap_m": 0.0,
+      "exact_samples_outside_navmesh": 0,
+      "exact_cells_outside_navmesh": 0,
+      "walk_extra_m": 1.2900314331049998,
+      "missing_cells": 2
+    },
+    {
+      "case_id": "island-180",
+      "cluster": 83,
+      "class_official": "A",
+      "harness_client_nav_gap_m": 0.0,
+      "exact_samples_outside_navmesh": 0,
+      "exact_cells_outside_navmesh": 0,
+      "walk_extra_m": 1.2806739807128977,
+      "missing_cells": 3
+    },
+    {
+      "case_id": "island-181",
+      "cluster": 89,
+      "class_official": "A",
+      "harness_client_nav_gap_m": 0.0,
+      "exact_samples_outside_navmesh": 0,
+      "exact_cells_outside_navmesh": 0,
+      "walk_extra_m": 1.2806739807128977,
+      "missing_cells": 3
+    },
+    {
+      "case_id": "island-182",
+      "cluster": 80,
+      "class_official": "A",
+      "harness_client_nav_gap_m": 0.0,
+      "exact_samples_outside_navmesh": 0,
+      "exact_cells_outside_navmesh": 0,
+      "walk_extra_m": 1.2806482315063494,
+      "missing_cells": 3
+    },
+    {
+      "case_id": "island-183",
+      "cluster": 81,
+      "class_official": "A",
+      "harness_client_nav_gap_m": 0.0,
+      "exact_samples_outside_navmesh": 0,
+      "exact_cells_outside_navmesh": 0,
+      "walk_extra_m": 1.280635356903024,
+      "missing_cells": 3
+    },
+    {
+      "case_id": "island-184",
+      "cluster": 96,
+      "class_official": "A",
+      "harness_client_nav_gap_m": 0.0,
+      "exact_samples_outside_navmesh": 0,
+      "exact_cells_outside_navmesh": 0,
+      "walk_extra_m": 1.2806224822998011,
+      "missing_cells": 3
+    },
+    {
+      "case_id": "island-185",
+      "cluster": 97,
+      "class_official": "A",
+      "harness_client_nav_gap_m": 0.0,
+      "exact_samples_outside_navmesh": 0,
+      "exact_cells_outside_navmesh": 0,
+      "walk_extra_m": 1.2806224822997547,
+      "missing_cells": 3
+    },
+    {
+      "case_id": "island-186",
+      "cluster": 52,
+      "class_official": "A",
+      "harness_client_nav_gap_m": 0.0,
+      "exact_samples_outside_navmesh": 0,
+      "exact_cells_outside_navmesh": 0,
+      "walk_extra_m": 1.280570983887003,
+      "missing_cells": 3
+    },
+    {
+      "case_id": "island-187",
+      "cluster": 74,
+      "class_official": "A",
+      "harness_client_nav_gap_m": 0.0,
+      "exact_samples_outside_navmesh": 0,
+      "exact_cells_outside_navmesh": 0,
+      "walk_extra_m": 1.280570983887003,
+      "missing_cells": 3
+    },
+    {
+      "case_id": "island-188",
+      "cluster": 85,
+      "class_official": "A",
+      "harness_client_nav_gap_m": 0.0,
+      "exact_samples_outside_navmesh": 0,
+      "exact_cells_outside_navmesh": 0,
+      "walk_extra_m": 1.280570983887003,
+      "missing_cells": 3
+    },
+    {
+      "case_id": "island-189",
+      "cluster": 101,
+      "class_official": "A",
+      "harness_client_nav_gap_m": 0.0,
+      "exact_samples_outside_navmesh": 0,
+      "exact_cells_outside_navmesh": 0,
+      "walk_extra_m": 1.280570983887003,
+      "missing_cells": 3
+    },
+    {
+      "case_id": "island-190",
+      "cluster": 103,
+      "class_official": "A",
+      "harness_client_nav_gap_m": 0.0,
+      "exact_samples_outside_navmesh": 0,
+      "exact_cells_outside_navmesh": 0,
+      "walk_extra_m": 1.280570983887003,
+      "missing_cells": 3
+    },
+    {
+      "case_id": "island-191",
+      "cluster": 53,
+      "class_official": "A",
+      "harness_client_nav_gap_m": 0.0,
+      "exact_samples_outside_navmesh": 0,
+      "exact_cells_outside_navmesh": 0,
+      "walk_extra_m": 1.2805709838867045,
+      "missing_cells": 3
+    },
+    {
+      "case_id": "island-192",
+      "cluster": 66,
+      "class_official": "A",
+      "harness_client_nav_gap_m": 0.0,
+      "exact_samples_outside_navmesh": 0,
+      "exact_cells_outside_navmesh": 0,
+      "walk_extra_m": 1.2805709838867045,
+      "missing_cells": 3
+    },
+    {
+      "case_id": "island-193",
+      "cluster": 76,
+      "class_official": "A",
+      "harness_client_nav_gap_m": 0.0,
+      "exact_samples_outside_navmesh": 0,
+      "exact_cells_outside_navmesh": 0,
+      "walk_extra_m": 1.2805709838867045,
+      "missing_cells": 3
+    },
+    {
+      "case_id": "island-194",
+      "cluster": 92,
+      "class_official": "A",
+      "harness_client_nav_gap_m": 0.0,
+      "exact_samples_outside_navmesh": 0,
+      "exact_cells_outside_navmesh": 0,
+      "walk_extra_m": 1.2805709838867045,
+      "missing_cells": 3
+    },
+    {
+      "case_id": "island-195",
+      "cluster": 98,
+      "class_official": "A",
+      "harness_client_nav_gap_m": 0.0,
+      "exact_samples_outside_navmesh": 0,
+      "exact_cells_outside_navmesh": 0,
+      "walk_extra_m": 1.2805709838858128,
+      "missing_cells": 3
+    },
+    {
+      "case_id": "island-196",
+      "cluster": 34,
+      "class_official": "A",
+      "harness_client_nav_gap_m": 0.0,
+      "exact_samples_outside_navmesh": 0,
+      "exact_cells_outside_navmesh": 0,
+      "walk_extra_m": 1.2711772918700994,
+      "missing_cells": 4
+    },
+    {
+      "case_id": "island-197",
+      "cluster": 38,
+      "class_official": "A",
+      "harness_client_nav_gap_m": 0.0,
+      "exact_samples_outside_navmesh": 0,
+      "exact_cells_outside_navmesh": 0,
+      "walk_extra_m": 1.2711105346679972,
+      "missing_cells": 4
+    },
+    {
+      "case_id": "island-198",
+      "cluster": 26,
+      "class_official": "A",
+      "harness_client_nav_gap_m": 0.0,
+      "exact_samples_outside_navmesh": 0,
+      "exact_cells_outside_navmesh": 0,
+      "walk_extra_m": 1.2616500854490056,
+      "missing_cells": 5
+    }
+  ]
+}

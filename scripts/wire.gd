@@ -9,7 +9,7 @@ const INVENTORY_ACTIONS := [
 ]
 const SOCIAL_ACTIONS := [
 	"inspect", "invite", "accept", "decline", "leave", "trade", "offer",
-	"confirm", "cancel",
+	"confirm", "cancel", "exchange",
 ]
 const RESOURCES_UNCHANGED := 65535
 
@@ -122,6 +122,8 @@ static func social_request(data: Dictionary) -> Variant:
 	buffer.put_64(int(data.get("uid", 0)))
 	buffer.put_64(int(data.get("gold", 0)))
 	buffer.put_64(int(data.get("version", 0)))
+	if action == "offer" and slot is String and data.has("count"):
+		buffer.put_32(data.count)
 	return buffer.data_array
 
 static func inventory_request(intent: Dictionary) -> Variant:
@@ -499,12 +501,9 @@ static func combat(payload: PackedByteArray) -> Variant:
 	})
 
 static func _offer(reader: Cursor) -> Dictionary:
-	var flags := reader.u8()
-	var offer := {}
-	if flags & 1:
-		offer["slot"] = reader.text()
-	if flags & 2:
-		offer["item"] = _item(reader)
+	var offer := {"frozen":reader.flag(), "edited":reader.i64(), "items":[]}
+	for i in reader.u8():
+		offer.items.append({"slot":reader.text(), "item":_item(reader)})
 	offer["gold"] = reader.i64()
 	offer["revision"] = reader.i64()
 	return offer

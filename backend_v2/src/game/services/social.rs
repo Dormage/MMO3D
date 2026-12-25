@@ -14,32 +14,29 @@ use crate::game::combat::core::stats::Stat;
 use crate::game::models::inventory::{BAG, Bag, BagItem, numbered, require, store_item};
 use crate::protocol::messages::chat_message::ChatMessage;
 use crate::protocol::messages::social_update::SocialUpdate;
+use crate::protocol::requests::{SocialRequest as Request, social as parse_request};
 use crate::sim::state::Sim;
 use crate::storage::store::TradeSide;
 
 const PARTY_LIMIT: usize = 5;
 const INVITE_MS: u64 = 3000;
 const TRADE_MS: u64 = 6000;
+const OFFER_LIMIT: usize = 14;
 
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, Serialize, Default)]
 pub struct Offer {
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub(crate) slot: Option<String>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub(crate) item: Option<BagItem>,
+    pub(crate) items: Vec<(String, BagItem)>,
     pub(crate) gold: i64,
     pub(crate) revision: i64,
+    pub(crate) frozen: bool,
+    pub(crate) edited: i64,
 }
 
-impl Offer {
-    fn blank() -> Self {
-        Self {
-            slot: Some(String::new()),
-            item: None,
-            gold: 0,
-            revision: 0,
-        }
-    }
+pub(crate) fn reserved(sim: &Sim, id: i64) -> bool {
+    sim.social
+        .trades
+        .get(&id)
+        .is_some_and(|t| t.offers[&id].frozen)
 }
 
 #[derive(Debug, Clone)]
@@ -71,16 +68,6 @@ pub struct Social {
     invites: HashMap<i64, Invite>,
     trades: HashMap<i64, Trade>,
     serial: i64,
-}
-
-#[derive(Debug, Default)]
-struct Request {
-    action: Option<String>,
-    id: i32,
-    slot: Option<String>,
-    uid: i64,
-    gold: i64,
-    version: i64,
 }
 
 /// Resolve the party id held by a character. The legacy hero is the Java
@@ -207,18 +194,14 @@ fn save_trade(sim: &mut Sim, trade: &Trade) {
 fn update_trade(sim: &mut Sim, trade: &Trade) {
     for id in [trade.a, trade.b] {
         let peer = trade.other(id);
-        let mine = trade.offers.get(&id).cloned().unwrap_or_else(Offer::blank);
-        let theirs = trade
-            .offers
-            .get(&peer)
-            .cloned()
-            .unwrap_or_else(Offer::blank);
+        let mine = &trade.offers[&id];
+        let theirs = &trade.offers[&peer];
         let message = SocialUpdate::Trade {
             id: peer,
             name: hero_name(sim, peer),
             version: trade.version,
-            mine: &mine,
-            theirs: &theirs,
+            mine,
+            theirs,
             ready: trade.agreed.contains(&id),
             peer_ready: trade.agreed.contains(&peer),
         };
@@ -375,18 +358,17 @@ fn trade_side(
     id: i64,
     items: &crate::content::items::ItemCatalog,
 ) -> Result<TradeSide, String> {
-    let mut instance = None;
+    let mut instances = Vec::new();
     if let Some(mine) = mine {
         require(
             bag.rev == mine.revision && bag.gold >= mine.gold,
             "Offer changed.",
         )?;
         bag.gold -= mine.gold;
-        if let Some(item) = &mine.item {
-            let slot = mine.slot.as_deref().unwrap_or("");
-            let removed = bag.slots.shift_remove(slot);
-            require(removed.as_ref() == Some(item), "Item moved.")?;
-            instance = item.instance_id.clone();
+        for (slot, item) in &mine.items {
+            let source = crate::game::models::inventory::take(&mut bag.slots, slot, item.count)?;
+            require(source.quantity(item.count) == *item, "Item moved.")?;
+            instances.extend(item.instance_id.clone());
         }
     }
     if let Some(theirs) = theirs {
@@ -394,7 +376,7 @@ fn trade_side(
             .gold
             .checked_add(theirs.gold)
             .ok_or_else(|| "Invalid gold amount.".to_string())?;
-        if let Some(item) = &theirs.item {
+        for (_, item) in &theirs.items {
             bag.serial += 1;
             let received = BagItem {
                 uid: bag.serial,
@@ -419,7 +401,7 @@ fn trade_side(
         id,
         revision,
         snapshot,
-        instance,
+        instances,
     })
 }
 
@@ -482,18 +464,6 @@ fn settle(sim: &mut Sim, trade: &Trade) -> Vec<i64> {
     }
     cancel_trade(sim, trade, "Trade complete.");
     vec![trade.a, trade.b]
-}
-
-fn parse_request(payload: &[u8]) -> Result<Option<Request>, ()> {
-    let request = crate::protocol::requests::social(payload)?;
-    Ok(request.map(|request| Request {
-        action: request.action,
-        id: request.id,
-        slot: request.slot,
-        uid: request.uid,
-        gold: request.gold,
-        version: request.version,
-    }))
 }
 
 fn inspect(sim: &mut Sim, id: i64, request: &Request) -> Result<(), String> {
@@ -603,20 +573,32 @@ fn request_inner(sim: &mut Sim, id: i64, request: Request, tick: u64) -> Result<
                 "Already trading.",
             )?;
             sim.social.serial += 1;
+            let mut offers = HashMap::new();
+            for who in [id, other] {
+                let inventory = sim.inventories.get(&who).ok_or("Inventory unavailable.")?;
+                offers.insert(
+                    who,
+                    Offer {
+                        edited: sim.social.serial,
+                        revision: inventory.bag.rev,
+                        ..Offer::default()
+                    },
+                );
+            }
             let trade = Trade {
                 a: id,
                 b: other,
                 version: sim.social.serial,
                 until: tick + TRADE_MS,
-                offers: HashMap::new(),
+                offers,
                 agreed: HashSet::new(),
             };
             save_trade(sim, &trade);
             update_trade(sim, &trade);
             Ok(Vec::new())
         }
-        "offer" | "confirm" | "cancel" => {
-            let Some(trade) = sim.social.trades.get(&id).cloned() else {
+        "offer" | "confirm" | "exchange" | "cancel" => {
+            let Some(mut trade) = sim.social.trades.get(&id).cloned() else {
                 return Err("Trade closed.".to_string());
             };
             require(trade.other(id) == other, "Trade closed.")?;
@@ -624,81 +606,87 @@ fn request_inner(sim: &mut Sim, id: i64, request: Request, tick: u64) -> Result<
                 cancel_trade(sim, &trade, "Trade cancelled.");
                 return Ok(Vec::new());
             }
+            // Concurrent edits affect independent offers. Lock and settlement
+            // always require the exact pair of offers shown to the sender.
             require(
-                trade.version == request.version,
+                trade.version == request.version
+                    || (action == "offer"
+                        && (trade.offers[&id].edited..trade.version).contains(&request.version)),
                 "Offer changed. Review it again.",
             )?;
             if !near(sim, id, other, tick as i64) || tick >= trade.until {
                 cancel_trade(sim, &trade, "Trade unavailable.");
                 return Ok(Vec::new());
             }
-            if action == "offer" {
-                let Some(bag) = sim.inventories.get(&id).map(|item| item.bag.clone()) else {
-                    return Err("Offer changed.".to_string());
-                };
-                require(
-                    request.gold >= 0 && request.gold <= bag.gold,
-                    "Invalid gold amount.",
-                )?;
-                let mut item = None;
-                if let Some(slot) = request.slot.as_deref()
-                    && !slot.is_empty()
-                {
-                    item = bag
-                        .slots
-                        .get(slot)
-                        .filter(|entry| {
-                            numbered(slot, BAG)
-                                && entry.uid == request.uid
-                                && entry.key != "venom_extractor"
-                        })
-                        .cloned();
-                    require(item.is_some(), "Invalid item.")?;
-                }
-                let mut trade = sim
-                    .social
-                    .trades
-                    .get(&id)
-                    .cloned()
-                    .expect("the sender's trade still exists");
-                trade.offers.insert(
-                    id,
-                    Offer {
-                        slot: request.slot.clone(),
-                        item,
-                        gold: request.gold,
-                        revision: bag.rev,
-                    },
-                );
-                trade.agreed.clear();
-                sim.social.serial += 1;
-                trade.version = sim.social.serial;
-                save_trade(sim, &trade);
-                update_trade(sim, &trade);
-                Ok(Vec::new())
-            } else {
-                require(
-                    !trade.offers.is_empty()
-                        && trade
-                            .offers
-                            .values()
-                            .any(|offer| offer.gold > 0 || offer.item.is_some()),
-                    "Offer an item or gold first.",
-                )?;
-                let mut trade = sim
-                    .social
-                    .trades
-                    .get(&id)
-                    .cloned()
-                    .expect("the sender's trade still exists");
+            if action == "exchange" {
+                require(trade.offers[&id].frozen, "Confirm the offers first.")?;
                 trade.agreed.insert(id);
                 if trade.agreed.len() == 2 {
                     return Ok(settle(sim, &trade));
                 }
-                save_trade(sim, &trade);
-                update_trade(sim, &trade);
-                Ok(Vec::new())
+            } else {
+                require(!trade.offers[&id].frozen, "Offers are locked.")?;
+                if action == "offer" {
+                    let bag = &sim.inventories.get(&id).ok_or("Offer changed.")?.bag;
+                    require(
+                        (0..=bag.gold).contains(&request.gold),
+                        "Invalid gold amount.",
+                    )?;
+                    let offer = trade.offers.get_mut(&id).unwrap();
+                    require(offer.revision == bag.rev, "Inventory changed.")?;
+                    if let Some(slot) = request.slot.as_ref().filter(|s| !s.is_empty()) {
+                        let mut item = bag
+                            .slots
+                            .get(slot)
+                            .filter(|entry| {
+                                numbered(slot, BAG)
+                                    && entry.uid == request.uid
+                                    && entry.key != "venom_extractor"
+                            })
+                            .cloned()
+                            .ok_or("Invalid item.")?;
+                        let count = request.count.unwrap_or(item.count);
+                        require(
+                            (0..=item.count).contains(&count)
+                                && (count == 0
+                                    || count == item.count
+                                    || item.instance_id.is_none()),
+                            "Invalid quantity.",
+                        )?;
+                        offer.items.retain(|(key, _)| key != slot);
+                        if count > 0 {
+                            require(offer.items.len() < OFFER_LIMIT, "Offer full.")?;
+                            item.count = count;
+                            offer.items.push((slot.clone(), item));
+                        }
+                    }
+                    offer.gold = request.gold;
+                    offer.edited = sim.social.serial + 1;
+                } else {
+                    require(
+                        trade
+                            .offers
+                            .values()
+                            .any(|o| o.gold > 0 || !o.items.is_empty()),
+                        "Offer an item or gold first.",
+                    )?;
+                    // Reserve both snapshots without debiting either durable bag.
+                    for (who, offer) in &mut trade.offers {
+                        require(
+                            sim.inventories
+                                .get(who)
+                                .is_some_and(|v| v.bag.rev == offer.revision),
+                            "Inventory changed.",
+                        )?;
+                        offer.frozen = true;
+                    }
+                }
+                sim.social.serial += 1;
+                trade.version = sim.social.serial;
             }
+            save_trade(sim, &trade);
+            update_trade(sim, &trade);
+            Ok(Vec::new())
         }
         _ => Err("Unknown social action.".to_string()),
     }
@@ -744,7 +732,13 @@ pub(crate) fn tick(sim: &mut Sim, tick: u64) {
         .cloned()
         .collect();
     for trade in trades {
-        if tick >= trade.until || !near(sim, trade.a, trade.b, tick as i64) {
+        if trade.offers.iter().any(|(id, o)| {
+            sim.inventories
+                .get(id)
+                .is_none_or(|v| v.bag.rev != o.revision)
+        }) {
+            cancel_trade(sim, &trade, "Inventory changed. Trade cancelled.");
+        } else if tick >= trade.until || !near(sim, trade.a, trade.b, tick as i64) {
             cancel_trade(sim, &trade, "Trade expired or interrupted.");
         }
     }
@@ -1117,7 +1111,10 @@ mod tests {
         assert_eq!(update["id"], 2);
         assert_eq!(update["name"], "Beta");
         assert_eq!(update["version"], 1);
-        assert_eq!(update["mine"], json!({"slot":"","gold":0,"revision":0}));
+        assert_eq!(
+            update["mine"],
+            json!({"items":[],"gold":0,"revision":0,"frozen":false,"edited":1})
+        );
         assert_eq!(update["theirs"], update["mine"]);
         assert_eq!(update["ready"], false);
         assert_eq!(update["peerReady"], false);
@@ -1136,8 +1133,8 @@ mod tests {
         );
         let update = last_social(&mut a);
         assert_eq!(update["version"], 2);
-        assert_eq!(update["mine"]["slot"], "0");
-        assert_eq!(update["mine"]["item"]["key"], "arming_sword");
+        assert_eq!(update["mine"]["items"][0]["slot"], "0");
+        assert_eq!(update["mine"]["items"][0]["item"]["key"], "arming_sword");
         assert_eq!(update["mine"]["gold"], 30);
         assert_eq!(update["mine"]["revision"], 0);
         let _ = last_social(&mut b);
@@ -1168,7 +1165,23 @@ mod tests {
         );
         let update = last_social(&mut b);
         assert_eq!(update["ready"], false);
-        assert_eq!(update["peerReady"], true);
+        assert_eq!(update["mine"]["frozen"], true);
+        assert_eq!(update["peerReady"], false);
+        assert!(reserved(&fixture.sim, 1) && reserved(&fixture.sim, 2));
+        request(
+            &mut fixture.sim,
+            1,
+            &requests::encode::social("offer", 2, None, 0, 0, 4),
+            14,
+        );
+        assert_eq!(last_notice(&mut a), "Offers are locked.");
+        request(
+            &mut fixture.sim,
+            1,
+            &requests::encode::social("exchange", 2, None, 0, 0, 4),
+            15,
+        );
+        assert_eq!(last_social(&mut b)["peerReady"], true);
         let _ = last_social(&mut a);
 
         let events = session::handle(
@@ -1176,7 +1189,7 @@ mod tests {
             SessionEvent::SocialRequested {
                 conn: ConnId(12),
                 sequence: 99,
-                payload: requests::encode::social("confirm", 1, None, 0, 0, 3),
+                payload: requests::encode::social("exchange", 1, None, 0, 0, 4),
             },
         )
         .unwrap();
@@ -1214,6 +1227,77 @@ mod tests {
             .unwrap();
         assert_eq!(received.uid, 1);
         assert!(fixture.sim.social.trades.is_empty());
+    }
+
+    #[test]
+    fn partial_stack_and_gold_survive_cancel_then_settle_once() {
+        let mut f = fixture();
+        let mut bag = Bag::default();
+        bag.gold = 12;
+        let logs = bag.mint("wood_log", 1, 10, &f.sim.catalogs.items).unwrap();
+        let uid = logs.uid;
+        bag.slots.insert("0".into(), logs);
+        let mut a = player(&mut f, 11, 1, "Alpha", bag);
+        let _b = player(&mut f, 12, 2, "Beta", Bag::default());
+        place(&mut f.sim, 2, 1000);
+        let sim = &mut f.sim;
+        for cancel in [true, false] {
+            request(
+                sim,
+                1,
+                &requests::encode::social("trade", 2, None, 0, 0, 0),
+                0,
+            );
+            let version = sim.social.serial;
+            let offer = |n: i32| {
+                let mut body = requests::encode::social("offer", 2, Some("0"), uid, 7, version);
+                body.extend(n.to_be_bytes());
+                body
+            };
+            request(sim, 1, &offer(11), 1);
+            assert_eq!(last_notice(&mut a), "Invalid quantity.");
+            request(sim, 1, &offer(4), 2);
+            request(
+                sim,
+                2,
+                &requests::encode::social("confirm", 1, None, 0, 0, version),
+                3,
+            );
+            assert!(!reserved(sim, 1));
+            request(
+                sim,
+                2,
+                &requests::encode::social("confirm", 1, None, 0, 0, version + 1),
+                4,
+            );
+            assert!(reserved(sim, 1));
+            request(
+                sim,
+                1,
+                &requests::encode::social("exchange", 2, None, 0, 0, version + 2),
+                5,
+            );
+            let last = requests::encode::social(
+                if cancel { "cancel" } else { "exchange" },
+                1,
+                None,
+                0,
+                0,
+                version + 2,
+            );
+            request(sim, 2, &last, 6);
+            request(sim, 2, &last, 7);
+            assert!(!reserved(sim, 1));
+            let left = &sim.inventories[&1].bag;
+            let right = &sim.inventories[&2].bag;
+            assert_eq!(left.slots["0"].count, if cancel { 10 } else { 6 });
+            assert_eq!(left.gold, if cancel { 12 } else { 5 });
+            assert_eq!(right.gold + left.gold, 12);
+            assert_eq!(
+                right.slots.values().map(|i| i.count).sum::<i32>(),
+                if cancel { 0 } else { 4 }
+            );
+        }
     }
 
     #[test]

@@ -48,6 +48,7 @@ func _ready() -> void:
 	_scale_setting(prefs)
 	_option(prefs,"NPC nameplates","npcs")
 	_option(prefs,"Enemy nameplates","enemies")
+	_option(prefs,"Effects above health bars","bar_effects")
 	_button(prefs,"Back",_show.bind("Game menu"))
 	var settings := _page("Sound settings")
 	for bus in Controls.volumes:

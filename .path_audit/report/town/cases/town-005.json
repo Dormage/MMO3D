@@ -1,0 +1,107 @@
+{
+  "case_id": "town-005",
+  "map": "town",
+  "class": "A",
+  "priority": "minor",
+  "origin_A": {
+    "x": -40.25,
+    "z": 71.75,
+    "y": 0.772
+  },
+  "destination_B": {
+    "x": -39.25,
+    "z": 72.25,
+    "y": 0.761
+  },
+  "server_path_length_m": 2.5,
+  "straight_line_m": 1.118033988749895,
+  "client_walk_length_m": 0.9000720355449968,
+  "extra_vs_client_walk_m": 1.599927964455003,
+  "client_navmesh_gap_m": 0.0,
+  "track_patch_hits": 1,
+  "server_route_waypoints": [
+    [
+      -40.25,
+      71.75,
+      0.772
+    ],
+    [
+      -40.25,
+      71.25,
+      0.756
+    ],
+    [
+      -39.75,
+      71.25,
+      0.741
+    ],
+    [
+      -39.25,
+      71.25,
+      0.724
+    ],
+    [
+      -39.25,
+      71.75,
+      0.739
+    ],
+    [
+      -39.25,
+      72.25,
+      0.761
+    ]
+  ],
+  "client_direct_walk": {
+    "ok": true,
+    "frames": 16,
+    "track": [
+      [
+        -40.25,
+        71.75,
+        0.778463900089264
+      ],
+      [
+        -40.0942687988281,
+        71.7358779907227,
+        0.773346722126007
+      ],
+      [
+        -39.9509925842285,
+        71.7175521850586,
+        0.768924951553345
+      ],
+      [
+        -39.7868804931641,
+        71.7513275146484,
+        0.764254927635193
+      ],
+      [
+        -39.6256523132324,
+        71.8298873901367,
+        0.761788070201874
+      ],
+      [
+        -39.4902610778809,
+        71.9609680175781,
+        0.762641131877899
+      ],
+      [
+        -39.4495277404785,
+        72.0099029541016,
+        0.763324499130249
+      ]
+    ]
+  },
+  "missing_client_nav_cells": [
+    [
+      -80,
+      143,
+      0.8855288708037952
+    ]
+  ],
+  "likely_cause": [
+    "The production exporter's clearance capsule (radius 0.34 m, height 1.38 m) rejects all of these cells, while the real player capsule (radius 0.30 m, height 1.70 m) passes.",
+    "Blocking collider(s): @StaticBody3D@461.",
+    "This map also contains a navigation link that the server ignores."
+  ]
+}

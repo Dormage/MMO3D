@@ -71,6 +71,10 @@ func _dot(point: Vector3, color: Color, radius := 3.5) -> void:
 	draw_circle(at,radius+1.25,Color("100c09"),true,-1,true)
 	draw_circle(at,radius,color,true,-1,true)
 
+# Share the world visibility decision, including party changes during stealth.
+static func shows_peer(peer: Node3D) -> bool:
+	return peer.is_visible_in_tree() and not peer.defeated
+
 func _draw() -> void:
 	var area := Rect2(Vector2.ZERO,Vector2.ONE*EDGE)
 	draw_rect(Rect2(Vector2.ZERO,size).grow(4),Color("20140fee"))
@@ -102,7 +106,7 @@ func _draw() -> void:
 		var points: Dictionary = net.frames.back().points
 		for id in net.peers:
 			var peer: Node3D = net.peers[id]
-			if points.has(id) and peer.visible and not peer.defeated:
+			if points.has(id) and shows_peer(peer):
 				_dot(points[id],PEER,4.0)
 	_dot(Vector3(origin.x,0,origin.y),PLAYER,4.75)
 	draw_arc(CENTER,7.5,0,TAU,32,Color("dcffcf"),1.2,true)

@@ -1,0 +1,261 @@
+ERROR: Failed to open 'user://logs/godot2026-12-25T00.26.19.log'.
+   at: copy (core/io/dir_access.cpp:429)
+ERROR: Failed to open log file for writing: user://logs/godot.log
+   at: rotate_file (core/io/logger.cpp:169)
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+sky: cloud-sea shader active
+REGION_STATE regions=10 current=3(wetlands)
+REGION_LIGHT using shared SkySun
+REGION_EXPOSURE id=wetlands scale=0.83 exposure=1.01 ambient=1.00 ssao=true ssil=false
+REGION_CLASSIFY grounds=1 solids=2 others=155
+REGION_CACHE hit user://region_cache/wetlands.scn
+REGION_COLLISION GroundCollision layer=1 tris=431017 tiles=64
+REGION_COLLISION Solid_SM_Props layer=2 tris=69495 tiles=58
+REGION_COLLISION Solid_SM_Sluice layer=2 tris=6236 tiles=4
+REGION_COLLISION SM_Bridges skipped (non-solid)
+REGION_COLLISION SM_EyeFlower skipped (non-solid)
+REGION_COLLISION SM_RibCourt skipped (non-solid)
+REGION_COLLISION MarshPatch_3_-2 skipped (non-solid)
+REGION_COLLISION MarshPatch_2_-3 skipped (non-solid)
+REGION_COLLISION MarshPatch_2_-2 skipped (non-solid)
+REGION_COLLISION MarshPatch_3_-4 skipped (non-solid)
+REGION_COLLISION MarshPatch_4_-4 skipped (non-solid)
+REGION_COLLISION MarshPatch_4_-3 skipped (non-solid)
+REGION_COLLISION MarshPatch_4_-2 skipped (non-solid)
+REGION_COLLISION MarshPatch_2_-4 skipped (non-solid)
+REGION_COLLISION SM_Vegetation skipped (non-solid)
+REGION_COLLISION MarshPatch_-1_0 skipped (non-solid)
+REGION_COLLISION MarshPatch_0_0 skipped (non-solid)
+REGION_COLLISION MarshPatch_0_-1 skipped (non-solid)
+REGION_COLLISION MarshPatch_-1_-2 skipped (non-solid)
+REGION_COLLISION MarshPatch_-1_-1 skipped (non-solid)
+REGION_COLLISION MarshPatch_0_-2 skipped (non-solid)
+REGION_COLLISION MarshPatch_-2_0 skipped (non-solid)
+REGION_COLLISION MarshPatch_-2_-2 skipped (non-solid)
+REGION_COLLISION MarshPatch_-3_-5 skipped (non-solid)
+REGION_COLLISION MarshPatch_0_-5 skipped (non-solid)
+REGION_COLLISION MarshPatch_-5_-2 skipped (non-solid)
+REGION_COLLISION MarshPatch_4_2 skipped (non-solid)
+REGION_COLLISION MarshPatch_-5_-4 skipped (non-solid)
+REGION_COLLISION MarshPatch_-4_2 skipped (non-solid)
+REGION_COLLISION MarshPatch_1_4 skipped (non-solid)
+REGION_COLLISION MarshPatch_-3_2 skipped (non-solid)
+REGION_COLLISION MarshPatch_0_1 skipped (non-solid)
+REGION_COLLISION MarshPatch_2_-5 skipped (non-solid)
+REGION_COLLISION MarshPatch_-5_1 skipped (non-solid)
+REGION_COLLISION MarshPatch_1_1 skipped (non-solid)
+REGION_COLLISION MarshPatch_1_-1 skipped (non-solid)
+REGION_COLLISION MarshPatch_3_3 skipped (non-solid)
+REGION_COLLISION MarshPatch_-3_0 skipped (non-solid)
+REGION_COLLISION MarshPatch_1_-5 skipped (non-solid)
+REGION_COLLISION MarshPatch_5_4 skipped (non-solid)
+REGION_COLLISION MarshPatch_-3_-1 skipped (non-solid)
+REGION_COLLISION MarshPatch_-3_4 skipped (non-solid)
+REGION_COLLISION MarshPatch_5_2 skipped (non-solid)
+REGION_COLLISION MarshPatch_-4_-4 skipped (non-solid)
+REGION_COLLISION MarshPatch_-4_-5 skipped (non-solid)
+REGION_COLLISION MarshPatch_2_4 skipped (non-solid)
+REGION_COLLISION MarshPatch_-1_-5 skipped (non-solid)
+REGION_COLLISION MarshPatch_-5_2 skipped (non-solid)
+REGION_COLLISION MarshPatch_-3_-3 skipped (non-solid)
+REGION_COLLISION MarshPatch_2_2 skipped (non-solid)
+REGION_COLLISION MarshPatch_-4_1 skipped (non-solid)
+REGION_COLLISION MarshPatch_-4_4 skipped (non-solid)
+REGION_COLLISION MarshPatch_4_1 skipped (non-solid)
+REGION_COLLISION MarshPatch_-3_-2 skipped (non-solid)
+REGION_COLLISION MarshPatch_0_2 skipped (non-solid)
+REGION_COLLISION MarshPatch_0_4 skipped (non-solid)
+REGION_COLLISION MarshPatch_1_2 skipped (non-solid)
+REGION_COLLISION MarshPatch_-5_4 skipped (non-solid)
+REGION_COLLISION MarshPatch_-5_0 skipped (non-solid)
+REGION_COLLISION MarshPatch_0_3 skipped (non-solid)
+REGION_COLLISION MarshPatch_2_3 skipped (non-solid)
+REGION_COLLISION MarshPatch_-1_2 skipped (non-solid)
+REGION_COLLISION MarshPatch_3_2 skipped (non-solid)
+REGION_COLLISION MarshPatch_4_3 skipped (non-solid)
+REGION_COLLISION MarshPatch_-1_4 skipped (non-solid)
+REGION_COLLISION MarshPatch_-4_5 skipped (non-solid)
+REGION_COLLISION MarshPatch_5_3 skipped (non-solid)
+REGION_COLLISION MarshPatch_-6_2 skipped (non-solid)
+REGION_COLLISION MarshPatch_4_4 skipped (non-solid)
+REGION_COLLISION MarshPatch_0_-6 skipped (non-solid)
+REGION_COLLISION MarshPatch_-4_-2 skipped (non-solid)
+REGION_COLLISION MarshPatch_3_4 skipped (non-solid)
+REGION_COLLISION MarshPatch_2_-6 skipped (non-solid)
+REGION_COLLISION MarshPatch_-3_1 skipped (non-solid)
+REGION_COLLISION MarshPatch_-2_-5 skipped (non-solid)
+REGION_COLLISION MarshPatch_0_-4 skipped (non-solid)
+REGION_COLLISION MarshPatch_-4_3 skipped (non-solid)
+REGION_COLLISION MarshPatch_-2_1 skipped (non-solid)
+REGION_COLLISION MarshPatch_-4_-3 skipped (non-solid)
+REGION_COLLISION MarshPatch_-2_-4 skipped (non-solid)
+REGION_COLLISION MarshPatch_2_1 skipped (non-solid)
+REGION_COLLISION MarshPatch_-5_-3 skipped (non-solid)
+REGION_COLLISION MarshPatch_-6_-6 skipped (non-solid)
+REGION_COLLISION MarshPatch_-4_0 skipped (non-solid)
+REGION_COLLISION MarshPatch_-2_5 skipped (non-solid)
+REGION_COLLISION MarshPatch_1_-6 skipped (non-solid)
+REGION_COLLISION MarshPatch_-2_4 skipped (non-solid)
+REGION_COLLISION MarshPatch_1_3 skipped (non-solid)
+REGION_COLLISION MarshPatch_-5_-5 skipped (non-solid)
+REGION_COLLISION MarshPatch_-6_-5 skipped (non-solid)
+REGION_COLLISION MarshPatch_-2_-6 skipped (non-solid)
+REGION_COLLISION MarshPatch_-4_-6 skipped (non-solid)
+REGION_COLLISION MarshPatch_-3_-4 skipped (non-solid)
+REGION_COLLISION MarshPatch_3_1 skipped (non-solid)
+REGION_COLLISION MarshPatch_-6_0 skipped (non-solid)
+REGION_COLLISION MarshPatch_2_5 skipped (non-solid)
+REGION_COLLISION MarshPatch_3_-4 skipped (non-solid)
+REGION_COLLISION MarshPatch_1_-2 skipped (non-solid)
+REGION_COLLISION MarshPatch_4_-2 skipped (non-solid)
+REGION_COLLISION MarshPatch_2_-3 skipped (non-solid)
+REGION_COLLISION MarshPatch_-4_-1 skipped (non-solid)
+REGION_COLLISION MarshPatch_0_-3 skipped (non-solid)
+REGION_COLLISION MarshPatch_2_-1 skipped (non-solid)
+REGION_COLLISION MarshPatch_-1_-3 skipped (non-solid)
+REGION_COLLISION MarshPatch_1_-4 skipped (non-solid)
+REGION_COLLISION MarshPatch_-5_-1 skipped (non-solid)
+REGION_COLLISION MarshPatch_-2_-3 skipped (non-solid)
+REGION_COLLISION MarshPatch_1_-3 skipped (non-solid)
+REGION_COLLISION MarshPatch_4_-4 skipped (non-solid)
+REGION_COLLISION MarshPatch_3_-1 skipped (non-solid)
+REGION_COLLISION MarshPatch_4_0 skipped (non-solid)
+REGION_COLLISION MarshPatch_-1_-4 skipped (non-solid)
+REGION_COLLISION MarshPatch_-1_1 skipped (non-solid)
+REGION_COLLISION MarshPatch_-2_3 skipped (non-solid)
+REGION_COLLISION MarshPatch_-2_2 skipped (non-solid)
+REGION_COLLISION MarshPatch_2_0 skipped (non-solid)
+REGION_COLLISION MarshPatch_3_-2 skipped (non-solid)
+REGION_COLLISION MarshPatch_4_-3 skipped (non-solid)
+REGION_COLLISION MarshPatch_-3_3 skipped (non-solid)
+REGION_COLLISION MarshPatch_3_0 skipped (non-solid)
+REGION_COLLISION MarshPatch_2_-4 skipped (non-solid)
+REGION_COLLISION MarshPatch_-5_3 skipped (non-solid)
+REGION_COLLISION MarshPatch_4_-1 skipped (non-solid)
+REGION_COLLISION MarshPatch_2_-2 skipped (non-solid)
+REGION_COLLISION MarshPatch_1_0 skipped (non-solid)
+REGION_COLLISION MarshPatch_3_-3 skipped (non-solid)
+REGION_COLLISION MarshPatch_-6_1 skipped (non-solid)
+REGION_COLLISION MarshPatch_-6_-4 skipped (non-solid)
+REGION_COLLISION MarshPatch_-5_-6 skipped (non-solid)
+REGION_COLLISION MarshPatch_-1_5 skipped (non-solid)
+REGION_COLLISION MarshPatch_0_5 skipped (non-solid)
+REGION_COLLISION MarshPatch_1_5 skipped (non-solid)
+REGION_COLLISION MarshPatch_3_5 skipped (non-solid)
+REGION_COLLISION MarshPatch_4_5 skipped (non-solid)
+REGION_COLLISION MarshPatch_-6_4 skipped (non-solid)
+REGION_COLLISION MarshPatch_-6_3 skipped (non-solid)
+REGION_COLLISION MarshPatch_-6_-1 skipped (non-solid)
+REGION_COLLISION MarshPatch_-6_-3 skipped (non-solid)
+REGION_COLLISION MarshPatch_-6_5 skipped (non-solid)
+REGION_COLLISION MarshPatch_-5_5 skipped (non-solid)
+REGION_COLLISION MarshPatch_-6_-2 skipped (non-solid)
+REGION_COLLISION MarshPatch_-3_5 skipped (non-solid)
+REGION_COLLISION MarshPatch_-3_-6 skipped (non-solid)
+REGION_COLLISION MarshPatch_-1_3 skipped (non-solid)
+REGION_COLLISION MarshPatch_-1_-6 skipped (non-solid)
+REGION_COLLISION MarshPatch_3_-5 skipped (non-solid)
+REGION_COLLISION MarshPatch_3_-6 skipped (non-solid)
+REGION_COLLISION MarshPatch_4_-5 skipped (non-solid)
+REGION_COLLISION MarshPatch_4_-6 skipped (non-solid)
+REGION_COLLISION MarshPatch_5_-5 skipped (non-solid)
+REGION_COLLISION MarshPatch_5_1 skipped (non-solid)
+REGION_COLLISION MarshPatch_5_0 skipped (non-solid)
+REGION_COLLISION MarshPatch_5_-1 skipped (non-solid)
+REGION_COLLISION MarshPatch_5_-3 skipped (non-solid)
+REGION_COLLISION MarshPatch_5_-4 skipped (non-solid)
+REGION_COLLISION MarshPatch_5_-6 skipped (non-solid)
+REGION_COLLISION MarshPatch_5_-2 skipped (non-solid)
+REGION_COLLISION MarshPatch_5_5 skipped (non-solid)
+REGION_PROPS skipped=0
+REGION_HOST mounted region_wetlands.tscn
+WEAPON_EQUIPPED slot=0 id=sword weapon=weapon_arming_sword clip=1H_Slash duration=0.95 tip=0.84
+POPULATION region=wetlands actors=61 candidates=0 placement=pools anim_ok=61
+POP_ACTOR Ossivar, the Hollow King | walk=Walk run=Run idle=Idle attack=Attack hit=Hit die=Death
+POP_ACTOR Cinder Eye | walk=Motion/walk run=Motion/run idle=Motion/idle attack=Motion/attack hit=Hit die=Death
+POP_ACTOR Cinder Eye | walk=Motion/walk run=Motion/run idle=Motion/idle attack=Motion/attack hit=Hit die=Death
+POP_ACTOR Cinder Eye | walk=Motion/walk run=Motion/run idle=Motion/idle attack=Motion/attack hit=Hit die=Death
+POP_ACTOR Cinder Eye | walk=Motion/walk run=Motion/run idle=Motion/idle attack=Motion/attack hit=Hit die=Death
+POP_ACTOR Cinder Eye | walk=Motion/walk run=Motion/run idle=Motion/idle attack=Motion/attack hit=Hit die=Death
+POP_ACTOR Cinder Eye | walk=Motion/walk run=Motion/run idle=Motion/idle attack=Motion/attack hit=Hit die=Death
+POP_ACTOR Cinder Eye | walk=Motion/walk run=Motion/run idle=Motion/idle attack=Motion/attack hit=Hit die=Death
+POP_ACTOR Cinder Eye | walk=Motion/walk run=Motion/run idle=Motion/idle attack=Motion/attack hit=Hit die=Death
+POP_ACTOR Cinder Eye | walk=Motion/walk run=Motion/run idle=Motion/idle attack=Motion/attack hit=Hit die=Death
+POP_ACTOR Cinder Eye | walk=Motion/walk run=Motion/run idle=Motion/idle attack=Motion/attack hit=Hit die=Death
+POP_ACTOR Cinder Eye | walk=Motion/walk run=Motion/run idle=Motion/idle attack=Motion/attack hit=Hit die=Death
+POP_ACTOR Cinder Eye | walk=Motion/walk run=Motion/run idle=Motion/idle attack=Motion/attack hit=Hit die=Death
+POP_ACTOR Cinder Eye | walk=Motion/walk run=Motion/run idle=Motion/idle attack=Motion/attack hit=Hit die=Death
+POP_ACTOR Cinder Eye | walk=Motion/walk run=Motion/run idle=Motion/idle attack=Motion/attack hit=Hit die=Death
+POP_ACTOR Cinder Eye | walk=Motion/walk run=Motion/run idle=Motion/idle attack=Motion/attack hit=Hit die=Death
+POP_ACTOR Cinder Eye | walk=Motion/walk run=Motion/run idle=Motion/idle attack=Motion/attack hit=Hit die=Death
+POP_ACTOR Cinder Eye | walk=Motion/walk run=Motion/run idle=Motion/idle attack=Motion/attack hit=Hit die=Death
+POP_ACTOR Cinder Eye | walk=Motion/walk run=Motion/run idle=Motion/idle attack=Motion/attack hit=Hit die=Death
+POP_ACTOR Cinder Eye | walk=Motion/walk run=Motion/run idle=Motion/idle attack=Motion/attack hit=Hit die=Death
+POP_ACTOR Cinder Eye | walk=Motion/walk run=Motion/run idle=Motion/idle attack=Motion/attack hit=Hit die=Death
+POP_ACTOR Mire Harrower | walk=Motion/walk run=Motion/run idle=Motion/idle attack=Motion/attack hit=Hit die=Death
+POP_ACTOR Mire Harrower | walk=Motion/walk run=Motion/run idle=Motion/idle attack=Motion/attack hit=Hit die=Death
+POP_ACTOR Mire Harrower | walk=Motion/walk run=Motion/run idle=Motion/idle attack=Motion/attack hit=Hit die=Death
+POP_ACTOR Mire Harrower | walk=Motion/walk run=Motion/run idle=Motion/idle attack=Motion/attack hit=Hit die=Death
+POP_ACTOR Mire Harrower | walk=Motion/walk run=Motion/run idle=Motion/idle attack=Motion/attack hit=Hit die=Death
+POP_ACTOR Mire Harrower | walk=Motion/walk run=Motion/run idle=Motion/idle attack=Motion/attack hit=Hit die=Death
+POP_ACTOR Mire Harrower | walk=Motion/walk run=Motion/run idle=Motion/idle attack=Motion/attack hit=Hit die=Death
+POP_ACTOR Mire Harrower | walk=Motion/walk run=Motion/run idle=Motion/idle attack=Motion/attack hit=Hit die=Death
+POP_ACTOR Mire Harrower | walk=Motion/walk run=Motion/run idle=Motion/idle attack=Motion/attack hit=Hit die=Death
+POP_ACTOR Mire Harrower | walk=Motion/walk run=Motion/run idle=Motion/idle attack=Motion/attack hit=Hit die=Death
+POP_ACTOR Mire Harrower | walk=Motion/walk run=Motion/run idle=Motion/idle attack=Motion/attack hit=Hit die=Death
+POP_ACTOR Mire Harrower | walk=Motion/walk run=Motion/run idle=Motion/idle attack=Motion/attack hit=Hit die=Death
+POP_ACTOR Mire Harrower | walk=Motion/walk run=Motion/run idle=Motion/idle attack=Motion/attack hit=Hit die=Death
+POP_ACTOR Mire Harrower | walk=Motion/walk run=Motion/run idle=Motion/idle attack=Motion/attack hit=Hit die=Death
+POP_ACTOR Mire Harrower | walk=Motion/walk run=Motion/run idle=Motion/idle attack=Motion/attack hit=Hit die=Death
+POP_ACTOR Mire Harrower | walk=Motion/walk run=Motion/run idle=Motion/idle attack=Motion/attack hit=Hit die=Death
+POP_ACTOR Mire Harrower | walk=Motion/walk run=Motion/run idle=Motion/idle attack=Motion/attack hit=Hit die=Death
+POP_ACTOR Mire Harrower | walk=Motion/walk run=Motion/run idle=Motion/idle attack=Motion/attack hit=Hit die=Death
+POP_ACTOR Mire Harrower | walk=Motion/walk run=Motion/run idle=Motion/idle attack=Motion/attack hit=Hit die=Death
+POP_ACTOR Mire Harrower | walk=Motion/walk run=Motion/run idle=Motion/idle attack=Motion/attack hit=Hit die=Death
+POP_ACTOR Bilewraith | walk=Motion/walk run=Motion/run idle=Motion/idle attack=Motion/attack hit=Hit die=Death
+POP_ACTOR Bilewraith | walk=Motion/walk run=Motion/run idle=Motion/idle attack=Motion/attack hit=Hit die=Death
+POP_ACTOR Bilewraith | walk=Motion/walk run=Motion/run idle=Motion/idle attack=Motion/attack hit=Hit die=Death
+POP_ACTOR Bilewraith | walk=Motion/walk run=Motion/run idle=Motion/idle attack=Motion/attack hit=Hit die=Death
+POP_ACTOR Bilewraith | walk=Motion/walk run=Motion/run idle=Motion/idle attack=Motion/attack hit=Hit die=Death
+POP_ACTOR Bilewraith | walk=Motion/walk run=Motion/run idle=Motion/idle attack=Motion/attack hit=Hit die=Death
+POP_ACTOR Bilewraith | walk=Motion/walk run=Motion/run idle=Motion/idle attack=Motion/attack hit=Hit die=Death
+POP_ACTOR Bilewraith | walk=Motion/walk run=Motion/run idle=Motion/idle attack=Motion/attack hit=Hit die=Death
+POP_ACTOR Bilewraith | walk=Motion/walk run=Motion/run idle=Motion/idle attack=Motion/attack hit=Hit die=Death
+POP_ACTOR Bilewraith | walk=Motion/walk run=Motion/run idle=Motion/idle attack=Motion/attack hit=Hit die=Death
+POP_ACTOR Bilewraith | walk=Motion/walk run=Motion/run idle=Motion/idle attack=Motion/attack hit=Hit die=Death
+POP_ACTOR Bilewraith | walk=Motion/walk run=Motion/run idle=Motion/idle attack=Motion/attack hit=Hit die=Death
+POP_ACTOR Bilewraith | walk=Motion/walk run=Motion/run idle=Motion/idle attack=Motion/attack hit=Hit die=Death
+POP_ACTOR Bilewraith | walk=Motion/walk run=Motion/run idle=Motion/idle attack=Motion/attack hit=Hit die=Death
+POP_ACTOR Bilewraith | walk=Motion/walk run=Motion/run idle=Motion/idle attack=Motion/attack hit=Hit die=Death
+POP_ACTOR Bilewraith | walk=Motion/walk run=Motion/run idle=Motion/idle attack=Motion/attack hit=Hit die=Death
+POP_ACTOR Bilewraith | walk=Motion/walk run=Motion/run idle=Motion/idle attack=Motion/attack hit=Hit die=Death
+POP_ACTOR Bilewraith | walk=Motion/walk run=Motion/run idle=Motion/idle attack=Motion/attack hit=Hit die=Death
+POP_ACTOR Bilewraith | walk=Motion/walk run=Motion/run idle=Motion/idle attack=Motion/attack hit=Hit die=Death
+POP_ACTOR Bilewraith | walk=Motion/walk run=Motion/run idle=Motion/idle attack=Motion/attack hit=Hit die=Death
+REGION_WATER surfaces=0 apron=none
+REGION_SPAWN wetlands at (0.0, 0.0) ground=1.635 radius=0.0
+REGION_MAP id=wetlands meshes=158 polys~1561778 bounds=[P: (-130.8359, -4.5703, -131.7184), S: (264.2939, 19.04971, 263.4222)] spawn=(0.0, 1.635193, 0.0)
+PLAYER_SPAWN pos=(0.0, 1.641216, 0.0) ground=1.6352 capsule_bottom=1.6412
+PLAYER_MODEL_FIT sole=1.7412 mesh_low=1.7195 capsule_bottom=1.6412 pivot_offset=0.3436
+PLAYER_MODEL_FIT sole=1.7412 mesh_low=1.7195 capsule_bottom=1.6412 pivot_offset=0.3436
+CARVEFLAG carrier=Region value=false
+WATER_LEVEL 0.00 from Region
+NAV_EDGE margin=1.00
+NAV_CUTOUTS rects=0 trunk_circles=0
+NAV_BRIDGES decks=0 verts=0
+NAV_WATERMASK cells=5124 (from region)
+NAV_WATERMASK blocked=0/111 bridgesegs=0
+NAV_CACHE hit polygons=14678 vertices=9936
+NAV_STITCH_CACHE hit links=1
+NAV_STITCH parts=2 links=1 unreached=0
+SHIPPED_INPUT node=/root/Game in_tree=true unhandled_enabled=true
+SHIPPED_NAV polygons=14678 vertices=9936 region_polys=14678 map_rid_ok=true
+SHIPPED_PLAYER pos=(0.0, 1.641219, 0.0) in_tree=true
+SHIPPED_PATH a=(0.06476, 2.029782, 0.0) b=(4.994835, 1.83919, 0.006886) points=10 length=5.34
+DEEP_ISLANDS_HIDDEN
+GAME_CAM pitch=60 dist=18.0..26.0 focus_owner=<Object#null>
+NAV_LINKS links=0 tree_obstacles=0
+ISLAND_DETAIL skipped: authored world
+AUDIT_DYNAMIC disabled=63
+MISSING_PROBE region=wetlands cells=11 export_blocked=6 player_blocked=4

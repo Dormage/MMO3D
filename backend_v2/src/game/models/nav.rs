@@ -9,7 +9,7 @@ use std::path::Path;
 use anyhow::{Context, bail};
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 
-use crate::game::models::position::{TILE_SCALE, WorldPosition};
+use crate::game::models::position::{TILE_SCALE, WorldPosition, java_round};
 
 const MAGIC: i32 = 0x4e415631;
 const STEP: i32 = TILE_SCALE / 2;
@@ -78,6 +78,7 @@ struct Node {
     y: i32,
     height: i32,
     edges: [i32; 4],
+    swept_diagonals: u8,
     next: i32,
 }
 
@@ -208,6 +209,7 @@ impl NavigationMap {
                 y,
                 height,
                 edges,
+                swept_diagonals: 0,
                 next: -1,
             });
         }
@@ -259,18 +261,7 @@ impl NavigationMap {
                 )?;
             }
         }
-        let links = reader.i32().ok_or_else(invalid)?;
-        require((0..=4096).contains(&links), "Invalid navigation map")?;
-        for _ in 0..links {
-            read_point(&mut reader)?;
-            read_point(&mut reader)?;
-            require(
-                reader.u8().ok_or_else(invalid)? <= 1,
-                "Invalid navigation map",
-            )?;
-        }
-        require(reader.remaining() == 0, "Invalid navigation map")?;
-        let map = Self {
+        let mut map = Self {
             region,
             spawn,
             services,
@@ -281,6 +272,39 @@ impl NavigationMap {
             width,
             rows,
         };
+        let links = reader.i32().ok_or_else(invalid)?;
+        require(
+            (0..=2 * n as i32 + 4096).contains(&links),
+            "Invalid navigation map",
+        )?;
+        for _ in 0..links {
+            let from = read_point(&mut reader)?;
+            let to = read_point(&mut reader)?;
+            let both = reader.u8().ok_or_else(invalid)?;
+            require(both <= 1, "Invalid navigation map")?;
+            // Older bakes store arbitrary Recast links, sometimes crossing
+            // walls. Only accept centre-to-centre, single-step diagonals.
+            if both == 1
+                && from.x.abs_diff(to.x) == STEP as u32
+                && from.y.abs_diff(to.y) == STEP as u32
+                && from.height.abs_diff(to.height) <= 500
+            {
+                let a = map.surface(from, 0);
+                let b = map.surface(to, 0);
+                if a >= 0
+                    && b >= 0
+                    && map.point(a) == from
+                    && map.point(b) == to
+                    && map.unique_surface(from.horizontal()) == a
+                    && map.unique_surface(to.horizontal()) == b
+                {
+                    let bit = 2 * u8::from(to.x < from.x) + u8::from(to.y < from.y);
+                    map.nodes[a as usize].swept_diagonals |= 1 << bit;
+                    map.nodes[b as usize].swept_diagonals |= 1 << (bit ^ 3);
+                }
+            }
+        }
+        require(reader.remaining() == 0, "Invalid navigation map")?;
         require(map.nearest(spawn, 750, 500) >= 0, "Invalid navigation map")?;
         Ok(map)
     }
@@ -441,7 +465,7 @@ impl NavigationMap {
         queue.push_back(start);
         seen[start as usize] = true;
         let mut best = None;
-        let mut distance = i64::MAX;
+        let mut rank = (true, i64::MAX);
         while let Some(index) = queue.pop_front() {
             let point = self.point(index);
             if point.horizontal().distance_squared(self.spawn.horizontal()) > 15_000_i64 * 15_000 {
@@ -449,12 +473,17 @@ impl NavigationMap {
             }
             let rise = point.height as i64 - marker.height as i64;
             let score = point.horizontal().distance_squared(marker.horizontal()) + rise * rise;
-            if score < distance
+            if score <= 2300_i64 * 2300
                 && rise.abs() <= 500
                 && self.unique_surface(point.horizontal()) == index
             {
-                best = Some(point);
-                distance = score;
+                // A closer cell behind the gate can require circling it.
+                // Prefer a clear approach from spawn within interaction range.
+                let candidate = (!clear_segment(self, self.point(start), point), score);
+                if candidate < rank {
+                    best = Some(point);
+                    rank = candidate;
+                }
             }
             for d in 0..4 {
                 let next = self.neighbor(index, d);
@@ -464,16 +493,13 @@ impl NavigationMap {
                 }
             }
         }
-        match best {
-            Some(approach) if distance <= 2300_i64 * 2300 => Some(Portal {
-                position: marker,
-                approach,
-            }),
-            _ => None,
-        }
+        best.map(|approach| Portal {
+            position: marker,
+            approach,
+        })
     }
 
-    /// Diagonals require both orthogonal routes to end on the same layer.
+    /// Diagonals need either a baked capsule sweep or two orthogonal routes to the same layer.
     pub(crate) fn neighbor(&self, id: i32, direction: i32) -> i32 {
         let Some(node) = self.nodes.get(id as usize) else {
             return -1;
@@ -483,6 +509,9 @@ impl NavigationMap {
         }
         let a = (direction - 4) / 2;
         let b = 2 + (direction & 1);
+        if node.swept_diagonals & (1 << (direction - 4)) != 0 {
+            return self.first(node.x + DX[a as usize], node.y + DY[b as usize]);
+        }
         let u = node.edges[a as usize];
         let v = node.edges[b as usize];
         if u < 0 || v < 0 {
@@ -549,6 +578,30 @@ impl NavigationMap {
         }
         (0..8).any(|d| self.neighbor(from, d) == to)
     }
+}
+
+pub(crate) fn clear_segment(map: &NavigationMap, start: Point, anchor: Point) -> bool {
+    let mut a = map.surface(start, 0);
+    let b = map.surface(anchor, 0);
+    if a < 0 || b < 0 {
+        return false;
+    }
+    // Walk the straight segment through the exported collision grid.
+    let steps = (anchor.x - start.x).abs().max((anchor.y - start.y).abs()) / 500;
+    for i in 1..=steps {
+        let t = i as f64 / steps as f64;
+        let sample = Point::new(
+            java_round(start.x as f64 + t * (anchor.x - start.x) as f64) as i32,
+            java_round(start.y as f64 + t * (anchor.y - start.y) as f64) as i32,
+            java_round(start.height as f64 + t * (anchor.height - start.height) as f64) as i32,
+        );
+        let next = map.surface(sample, 450);
+        if !map.can_step(a, next) {
+            return false;
+        }
+        a = next;
+    }
+    a == b
 }
 
 #[cfg(test)]

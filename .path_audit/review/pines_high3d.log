@@ -1,0 +1,366 @@
+ERROR: Failed to open 'user://logs/godot2026-12-25T00.45.58.log'.
+   at: copy (core/io/dir_access.cpp:429)
+ERROR: Failed to open log file for writing: user://logs/godot.log
+   at: rotate_file (core/io/logger.cpp:169)
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+Xlib:  extension "GLX" missing on display ":99".
+Xlib:  extension "GLX" missing on display ":99".
+Xlib:  extension "GLX" missing on display ":99".
+Xlib:  extension "GLX" missing on display ":99".
+Xlib:  extension "GLX" missing on display ":99".
+Xlib:  extension "GLX" missing on display ":99".
+Xlib:  extension "GLX" missing on display ":99".
+Xlib:  extension "GLX" missing on display ":99".
+Xlib:  extension "GLX" missing on display ":99".
+Xlib:  extension "GLX" missing on display ":99".
+Xlib:  extension "GLX" missing on display ":99".
+Xlib:  extension "GLX" missing on display ":99".
+Xlib:  extension "GLX" missing on display ":99".
+Xlib:  extension "GLX" missing on display ":99".
+Xlib:  extension "GLX" missing on display ":99".
+Xlib:  extension "GLX" missing on display ":99".
+Vulkan 1.4.354 - Forward+ - Using Device #0: Unknown - llvmpipe (LLVM 22.1.2, 256 bits)
+
+ERROR: Condition "f.is_null()" is true.
+   at: _save_to_cache (servers/rendering/renderer_rd/shader_rd.cpp:696)
+   GDScript backtrace (most recent call first):
+       [0] _build (res://scripts/env.gd:204)
+       [1] _ready (res://scripts/env.gd:183)
+sky: cloud-sea shader active
+REGION_STATE regions=10 current=0(town)
+REGION_LIGHT using shared SkySun
+REGION_EXPOSURE id=town scale=1.00 exposure=1.22 ambient=1.00 ssao=true ssil=true
+ERROR: Condition "f.is_null()" is true.
+   at: _save_to_cache (servers/rendering/renderer_rd/shader_rd.cpp:696)
+   GDScript backtrace (most recent call first):
+       [0] _load_region (res://scripts/region_map.gd:901)
+       [1] _ready (res://scripts/region_map.gd:374)
+       [2] run (res://.path_audit/render_high3d.gd:88)
+ERROR: Condition "f.is_null()" is true.
+   at: _save_to_cache (servers/rendering/renderer_rd/shader_rd.cpp:696)
+   GDScript backtrace (most recent call first):
+       [0] _load_region (res://scripts/region_map.gd:901)
+       [1] _ready (res://scripts/region_map.gd:374)
+       [2] run (res://.path_audit/render_high3d.gd:88)
+ERROR: Condition "f.is_null()" is true.
+   at: _save_to_cache (servers/rendering/renderer_rd/shader_rd.cpp:696)
+   GDScript backtrace (most recent call first):
+       [0] _load_region (res://scripts/region_map.gd:901)
+       [1] _ready (res://scripts/region_map.gd:374)
+       [2] run (res://.path_audit/render_high3d.gd:88)
+ERROR: Condition "f.is_null()" is true.
+   at: _save_to_cache (servers/rendering/renderer_rd/shader_rd.cpp:696)
+   GDScript backtrace (most recent call first):
+       [0] _load_region (res://scripts/region_map.gd:901)
+       [1] _ready (res://scripts/region_map.gd:374)
+       [2] run (res://.path_audit/render_high3d.gd:88)
+ERROR: Condition "f.is_null()" is true.
+   at: _save_to_cache (servers/rendering/renderer_rd/shader_rd.cpp:696)
+   GDScript backtrace (most recent call first):
+       [0] _load_region (res://scripts/region_map.gd:901)
+       [1] _ready (res://scripts/region_map.gd:374)
+       [2] run (res://.path_audit/render_high3d.gd:88)
+ERROR: Condition "f.is_null()" is true.
+   at: _save_to_cache (servers/rendering/renderer_rd/shader_rd.cpp:696)
+   GDScript backtrace (most recent call first):
+       [0] _load_region (res://scripts/region_map.gd:901)
+       [1] _ready (res://scripts/region_map.gd:374)
+       [2] run (res://.path_audit/render_high3d.gd:88)
+ERROR: Condition "f.is_null()" is true.
+   at: _save_to_cache (servers/rendering/renderer_rd/shader_rd.cpp:696)
+   GDScript backtrace (most recent call first):
+       [0] _load_region (res://scripts/region_map.gd:901)
+       [1] _ready (res://scripts/region_map.gd:374)
+       [2] run (res://.path_audit/render_high3d.gd:88)
+ERROR: Condition "f.is_null()" is true.
+   at: _save_to_cache (servers/rendering/renderer_rd/shader_rd.cpp:696)
+   GDScript backtrace (most recent call first):
+       [0] _load_region (res://scripts/region_map.gd:901)
+       [1] _ready (res://scripts/region_map.gd:374)
+       [2] run (res://.path_audit/render_high3d.gd:88)
+ERROR: Condition "f.is_null()" is true.
+   at: _save_to_cache (servers/rendering/renderer_rd/shader_rd.cpp:696)
+   GDScript backtrace (most recent call first):
+       [0] _load_region (res://scripts/region_map.gd:901)
+       [1] _ready (res://scripts/region_map.gd:374)
+       [2] run (res://.path_audit/render_high3d.gd:88)
+REGION_CLASSIFY grounds=2 solids=4 others=136
+REGION_CACHE hit user://region_cache/pines.scn
+REGION_DECKS boxes=216 cells=19 fallback=0
+REGION_COLLISION GroundCollision layer=1 tris=151517 tiles=16
+REGION_COLLISION GroundCollision1 layer=1 tris=106568 tiles=60
+REGION_DECK_STRIP faces=23
+REGION_DECK_STRIP faces=3
+REGION_DECK_STRIP faces=46
+REGION_DECK_STRIP faces=448
+REGION_DECK_STRIP faces=1
+REGION_DECK_STRIP faces=2
+REGION_DECK_STRIP faces=24
+REGION_DECK_STRIP faces=8
+REGION_DECK_STRIP faces=192
+REGION_COLLISION Solid_SM_Town_Buildings layer=2 tris=11461 tiles=8
+REGION_COLLISION Walkable_SM_Town_Buildings layer=1 tris=2348 tiles=7
+REGION_DECOR SM_Town_Buildings no collision on ["M_lantern_glow.002", "M_flower_white.002", "M_flower_red.002", "M_flower_pink.002", "M_barrel_wood.002", "M_sack.002", "M_prop_lantern.002", "M_garden_flower0.032", "M_garden_flower0.033", "M_garden_flower0.034", "M_garden_flower0.035", "M_garden_flower0.036", "M_garden_flower0.037", "M_garden_flower0.038", "M_garden_flower0.039", "M_garden_flower1.032", "M_garden_flower1.033", "M_garden_flower1.034", "M_garden_flower1.035", "M_garden_flower1.036", "M_garden_flower1.037", "M_garden_flower1.038", "M_garden_flower1.039", "M_garden_flower0.040", "M_garden_flower0.041", "M_garden_flower0.042", "M_garden_flower0.043", "M_garden_flower0.044", "M_garden_flower0.045", "M_garden_flower0.046", "M_garden_flower0.047", "M_garden_flower1.040", "M_garden_flower1.041", "M_garden_flower1.042", "M_garden_flower1.043", "M_garden_flower1.044", "M_garden_flower1.045", "M_garden_flower1.046", "M_garden_flower1.047"]
+REGION_DECK_STRIP faces=143
+REGION_DECK_STRIP faces=44
+REGION_DECK_STRIP faces=238
+REGION_DECK_STRIP faces=13
+REGION_DECK_STRIP faces=24
+REGION_DECK_STRIP faces=24
+REGION_COLLISION Solid_SM_Town_Props layer=2 tris=9512 tiles=15
+REGION_COLLISION Walkable_SM_Town_Props layer=1 tris=1200 tiles=4
+REGION_DECOR SM_Town_Props no collision on ["M_reed.002", "M_cattail.002", "M_foliage_mint.003", "M_bush_bloom.020", "M_foliage_sage.003", "M_bush_bloom.021", "M_cream.004", "M_mushcap.004", "M_foliage_sage.004", "M_foliage_blue2.003", "M_foliage_olive.003", "M_foliage_mint.004", "M_foliage_rose.002", "M_foliage_teal.003", "M_grass_blade_1.003", "M_pine_needles.002"]
+REGION_COLLISION Solid_SM_Town_Rampart layer=2 tris=7952 tiles=7
+REGION_COLLISION Walkable_SM_Town_Rampart layer=1 tris=5429 tiles=7
+REGION_DECOR SM_Town_Rampart no collision on ["M_barrel_wood.002"]
+REGION_COLLISION Solid_PineWalls layer=2 tris=3130 tiles=59
+REGION_COLLISION SM_Town_Vegetation skipped (non-solid)
+REGION_COLLISION VegetationPatch_-4_-4 skipped (non-solid)
+REGION_COLLISION VegetationPatch_-3_-4 skipped (non-solid)
+REGION_COLLISION VegetationPatch_0_-4 skipped (non-solid)
+REGION_COLLISION VegetationPatch_3_-4 skipped (non-solid)
+REGION_COLLISION VegetationPatch_0_-3 skipped (non-solid)
+REGION_COLLISION VegetationPatch_-1_-3 skipped (non-solid)
+REGION_COLLISION VegetationPatch_-1_-4 skipped (non-solid)
+REGION_COLLISION VegetationPatch_3_-3 skipped (non-solid)
+REGION_COLLISION VegetationPatch_-3_-2 skipped (non-solid)
+REGION_COLLISION VegetationPatch_-4_-2 skipped (non-solid)
+REGION_COLLISION VegetationPatch_-4_-1 skipped (non-solid)
+REGION_COLLISION VegetationPatch_-2_-1 skipped (non-solid)
+REGION_COLLISION VegetationPatch_-2_-2 skipped (non-solid)
+REGION_COLLISION VegetationPatch_3_-1 skipped (non-solid)
+REGION_COLLISION VegetationPatch_2_0 skipped (non-solid)
+REGION_COLLISION VegetationPatch_3_0 skipped (non-solid)
+REGION_COLLISION VegetationPatch_0_0 skipped (non-solid)
+REGION_COLLISION VegetationPatch_3_1 skipped (non-solid)
+REGION_COLLISION VegetationPatch_-4_1 skipped (non-solid)
+REGION_COLLISION VegetationPatch_-4_0 skipped (non-solid)
+REGION_COLLISION VegetationPatch_-3_1 skipped (non-solid)
+REGION_COLLISION VegetationPatch_-2_1 skipped (non-solid)
+REGION_COLLISION VegetationPatch_0_2 skipped (non-solid)
+REGION_COLLISION VegetationPatch_1_2 skipped (non-solid)
+REGION_COLLISION VegetationPatch_-4_2 skipped (non-solid)
+REGION_COLLISION VegetationPatch_-4_3 skipped (non-solid)
+REGION_COLLISION VegetationPatch_3_3 skipped (non-solid)
+REGION_COLLISION VegetationPatch_3_2 skipped (non-solid)
+REGION_COLLISION VegetationPatch_0_1 skipped (non-solid)
+REGION_COLLISION VegetationPatch_-1_2 skipped (non-solid)
+REGION_COLLISION VegetationPatch_-1_3 skipped (non-solid)
+REGION_COLLISION VegetationPatch_-2_3 skipped (non-solid)
+REGION_COLLISION VegetationPatch_-2_2 skipped (non-solid)
+REGION_COLLISION VegetationPatch_1_-4 skipped (non-solid)
+REGION_COLLISION VegetationPatch_2_-3 skipped (non-solid)
+REGION_COLLISION VegetationPatch_1_-3 skipped (non-solid)
+REGION_COLLISION VegetationPatch_0_-2 skipped (non-solid)
+REGION_COLLISION VegetationPatch_1_-2 skipped (non-solid)
+REGION_COLLISION VegetationPatch_0_-1 skipped (non-solid)
+REGION_COLLISION VegetationPatch_-1_-2 skipped (non-solid)
+REGION_COLLISION VegetationPatch_2_-1 skipped (non-solid)
+REGION_COLLISION VegetationPatch_-3_0 skipped (non-solid)
+REGION_COLLISION VegetationPatch_1_1 skipped (non-solid)
+REGION_COLLISION VegetationPatch_1_0 skipped (non-solid)
+REGION_COLLISION VegetationPatch_2_2 skipped (non-solid)
+REGION_COLLISION VegetationPatch_2_3 skipped (non-solid)
+REGION_COLLISION VegetationPatch_1_3 skipped (non-solid)
+REGION_COLLISION VegetationPatch_-4_-3 skipped (non-solid)
+REGION_COLLISION VegetationPatch_-3_-3 skipped (non-solid)
+REGION_COLLISION VegetationPatch_-2_-4 skipped (non-solid)
+REGION_COLLISION VegetationPatch_2_-4 skipped (non-solid)
+REGION_COLLISION VegetationPatch_1_-1 skipped (non-solid)
+REGION_COLLISION VegetationPatch_-1_-1 skipped (non-solid)
+REGION_COLLISION VegetationPatch_-1_0 skipped (non-solid)
+REGION_COLLISION VegetationPatch_-3_2 skipped (non-solid)
+REGION_COLLISION VegetationPatch_0_3 skipped (non-solid)
+REGION_COLLISION VegetationPatch_-2_0 skipped (non-solid)
+REGION_COLLISION VegetationPatch_-3_3 skipped (non-solid)
+REGION_COLLISION VegetationPatch_3_-2 skipped (non-solid)
+REGION_COLLISION VegetationPatch_-3_-1 skipped (non-solid)
+REGION_COLLISION VegetationPatch_2_-2 skipped (non-solid)
+REGION_COLLISION VegetationPatch_2_1 skipped (non-solid)
+REGION_COLLISION VegetationPatch_-2_-3 skipped (non-solid)
+REGION_COLLISION VegetationPatch_-1_1 skipped (non-solid)
+REGION_COLLISION Grove_0_0 skipped (non-solid)
+REGION_COLLISION Grove_0_1 skipped (non-solid)
+REGION_COLLISION Grove_0_2 skipped (non-solid)
+REGION_COLLISION Grove_0_3 skipped (non-solid)
+REGION_COLLISION Grove_0_4 skipped (non-solid)
+REGION_COLLISION Grove_0_5 skipped (non-solid)
+REGION_COLLISION Grove_0_6 skipped (non-solid)
+REGION_COLLISION Grove_0_7 skipped (non-solid)
+REGION_COLLISION Grove_1_0 skipped (non-solid)
+REGION_COLLISION Grove_1_1 skipped (non-solid)
+REGION_COLLISION Grove_1_2 skipped (non-solid)
+REGION_COLLISION Grove_1_3 skipped (non-solid)
+REGION_COLLISION Grove_1_4 skipped (non-solid)
+REGION_COLLISION Grove_1_5 skipped (non-solid)
+REGION_COLLISION Grove_1_6 skipped (non-solid)
+REGION_COLLISION Grove_1_7 skipped (non-solid)
+REGION_COLLISION Grove_2_0 skipped (non-solid)
+REGION_COLLISION Grove_2_1 skipped (non-solid)
+REGION_COLLISION Grove_2_2 skipped (non-solid)
+REGION_COLLISION Grove_2_3 skipped (non-solid)
+REGION_COLLISION Grove_2_4 skipped (non-solid)
+REGION_COLLISION Grove_2_5 skipped (non-solid)
+REGION_COLLISION Grove_2_6 skipped (non-solid)
+REGION_COLLISION Grove_2_7 skipped (non-solid)
+REGION_COLLISION Grove_3_0 skipped (non-solid)
+REGION_COLLISION Grove_3_1 skipped (non-solid)
+REGION_COLLISION Grove_3_2 skipped (non-solid)
+REGION_COLLISION Grove_3_5 skipped (non-solid)
+REGION_COLLISION Grove_3_6 skipped (non-solid)
+REGION_COLLISION Grove_3_7 skipped (non-solid)
+REGION_COLLISION Grove_4_0 skipped (non-solid)
+REGION_COLLISION Grove_4_1 skipped (non-solid)
+REGION_COLLISION Grove_4_2 skipped (non-solid)
+REGION_COLLISION Grove_4_3 skipped (non-solid)
+REGION_COLLISION Grove_4_4 skipped (non-solid)
+REGION_COLLISION Grove_4_5 skipped (non-solid)
+REGION_COLLISION Grove_4_6 skipped (non-solid)
+REGION_COLLISION Grove_4_7 skipped (non-solid)
+REGION_COLLISION Grove_5_0 skipped (non-solid)
+REGION_COLLISION Grove_5_1 skipped (non-solid)
+REGION_COLLISION Grove_5_2 skipped (non-solid)
+REGION_COLLISION Grove_5_3 skipped (non-solid)
+REGION_COLLISION Grove_5_4 skipped (non-solid)
+REGION_COLLISION Grove_5_5 skipped (non-solid)
+REGION_COLLISION Grove_5_6 skipped (non-solid)
+REGION_COLLISION Grove_5_7 skipped (non-solid)
+REGION_COLLISION Grove_6_0 skipped (non-solid)
+REGION_COLLISION Grove_6_1 skipped (non-solid)
+REGION_COLLISION Grove_6_2 skipped (non-solid)
+REGION_COLLISION Grove_6_3 skipped (non-solid)
+REGION_COLLISION Grove_6_4 skipped (non-solid)
+REGION_COLLISION Grove_6_5 skipped (non-solid)
+REGION_COLLISION Grove_6_6 skipped (non-solid)
+REGION_COLLISION Grove_6_7 skipped (non-solid)
+REGION_COLLISION Grove_7_0 skipped (non-solid)
+REGION_COLLISION Grove_7_1 skipped (non-solid)
+REGION_COLLISION Grove_7_2 skipped (non-solid)
+REGION_COLLISION Grove_7_3 skipped (non-solid)
+REGION_COLLISION Grove_7_4 skipped (non-solid)
+REGION_COLLISION Grove_7_5 skipped (non-solid)
+REGION_COLLISION Grove_7_6 skipped (non-solid)
+REGION_COLLISION Grove_7_7 skipped (non-solid)
+REGION_COLLISION PinesBrook skipped (non-solid)
+REGION_COLLISION Moonspan0 skipped (non-solid)
+REGION_COLLISION Moonspan1 skipped (non-solid)
+REGION_COLLISION Moonspan2 skipped (non-solid)
+REGION_COLLISION Moonspan3 skipped (non-solid)
+REGION_COLLISION Moonspan4 skipped (non-solid)
+REGION_COLLISION Moonspan5 skipped (non-solid)
+REGION_COLLISION SkyCrags skipped (non-solid)
+REGION_COLLISION Cloudfalls skipped (non-solid)
+REGION_PROPS skipped=0
+ERROR: Condition "f.is_null()" is true.
+   at: _save_to_cache (servers/rendering/renderer_rd/shader_rd.cpp:696)
+   GDScript backtrace (most recent call first):
+       [0] instantiate (res://scripts/glb_util.gd:13)
+       [1] _load_model (res://scripts/population_actor.gd:184)
+       [2] _ready (res://scripts/population_actor.gd:155)
+       [3] _spawn (res://scripts/population_field.gd:331)
+       [4] _ready (res://scripts/population_field.gd:53)
+       [5] _wait_for_ground (res://scripts/population_field.gd:71)
+POPULATION region=pines actors=3 candidates=0 placement=pools anim_ok=3
+POP_ACTOR Prismarch | walk=Walk run=Run idle=Idle attack=Prism/Cross hit=Hit die=Death
+POP_ACTOR Azure Dragon | walk=Walk run=Run idle=Idle attack=Attack hit=Hit die=Death
+POP_ACTOR Eclipse Seraph | walk=Walk run=Run idle=Idle attack=Attack hit=Hit die=Death
+REGION_WATER surfaces=1 plane_tris=9828 verts=5056 cells=4914 extent=78x97m spread=30
+REGION_SPAWN pines at (0.0, 0.0) ground=0.000 radius=0.0
+REGION_MAP id=pines meshes=141 polys~1054223 bounds=[P: (-163.9314, -67.71335, -168.6058), S: (328.6716, 88.62072, 337.5424)] spawn=(0.0, 0.0, 0.0)
+ERROR: Condition "f.is_null()" is true.
+   at: _save_to_cache (servers/rendering/renderer_rd/shader_rd.cpp:696)
+ERROR: Condition "f.is_null()" is true.
+   at: _save_to_cache (servers/rendering/renderer_rd/shader_rd.cpp:696)
+ERROR: Condition "f.is_null()" is true.
+   at: _save_to_cache (servers/rendering/renderer_rd/shader_rd.cpp:696)
+ERROR: Condition "f.is_null()" is true.
+   at: _save_to_cache (servers/rendering/renderer_rd/shader_rd.cpp:696)
+ERROR: Condition "f.is_null()" is true.
+   at: _save_to_cache (servers/rendering/renderer_rd/shader_rd.cpp:696)
+ERROR: Condition "f.is_null()" is true.
+   at: _save_to_cache (servers/rendering/renderer_rd/shader_rd.cpp:696)
+ERROR: Condition "f.is_null()" is true.
+   at: _save_to_cache (servers/rendering/renderer_rd/shader_rd.cpp:696)
+ERROR: Condition "f.is_null()" is true.
+   at: _save_to_cache (servers/rendering/renderer_rd/shader_rd.cpp:696)
+ERROR: Condition "f.is_null()" is true.
+   at: _save_to_cache (servers/rendering/renderer_rd/shader_rd.cpp:696)
+ERROR: Condition "f.is_null()" is true.
+   at: _save_to_cache (servers/rendering/renderer_rd/shader_rd.cpp:696)
+ERROR: Condition "f.is_null()" is true.
+   at: _save_to_cache (servers/rendering/renderer_rd/shader_rd.cpp:696)
+ERROR: Condition "f.is_null()" is true.
+   at: _save_to_cache (servers/rendering/renderer_rd/shader_rd.cpp:696)
+ERROR: Condition "f.is_null()" is true.
+   at: _save_to_cache (servers/rendering/renderer_rd/shader_rd.cpp:696)
+ERROR: Condition "f.is_null()" is true.
+   at: _save_to_cache (servers/rendering/renderer_rd/shader_rd.cpp:696)
+ERROR: Condition "f.is_null()" is true.
+   at: _save_to_cache (servers/rendering/renderer_rd/shader_rd.cpp:696)
+ERROR: Condition "f.is_null()" is true.
+   at: _save_to_cache (servers/rendering/renderer_rd/shader_rd.cpp:696)
+ERROR: Condition "f.is_null()" is true.
+   at: _save_to_cache (servers/rendering/renderer_rd/shader_rd.cpp:696)
+ERROR: Condition "f.is_null()" is true.
+   at: _save_to_cache (servers/rendering/renderer_rd/shader_rd.cpp:696)
+ERROR: Condition "f.is_null()" is true.
+   at: _save_to_cache (servers/rendering/renderer_rd/shader_rd.cpp:696)
+ERROR: Condition "f.is_null()" is true.
+   at: _save_to_cache (servers/rendering/renderer_rd/shader_rd.cpp:696)
+ERROR: Condition "f.is_null()" is true.
+   at: _save_to_cache (servers/rendering/renderer_rd/shader_rd.cpp:696)
+ERROR: Condition "f.is_null()" is true.
+   at: _save_to_cache (servers/rendering/renderer_rd/shader_rd.cpp:696)
+ERROR: Condition "f.is_null()" is true.
+   at: _save_to_cache (servers/rendering/renderer_rd/shader_rd.cpp:696)
+ERROR: Condition "f.is_null()" is true.
+   at: _save_to_cache (servers/rendering/renderer_rd/shader_rd.cpp:696)
+ERROR: Condition "f.is_null()" is true.
+   at: _save_to_cache (servers/rendering/renderer_rd/shader_rd.cpp:696)
+ERROR: Condition "f.is_null()" is true.
+   at: _save_to_cache (servers/rendering/renderer_rd/shader_rd.cpp:696)
+ERROR: Condition "f.is_null()" is true.
+   at: _save_to_cache (servers/rendering/renderer_rd/shader_rd.cpp:696)
+ERROR: Condition "f.is_null()" is true.
+   at: _save_to_cache (servers/rendering/renderer_rd/shader_rd.cpp:696)
+ERROR: Condition "f.is_null()" is true.
+   at: _save_to_cache (servers/rendering/renderer_rd/shader_rd.cpp:696)
+ERROR: Condition "f.is_null()" is true.
+   at: _save_to_cache (servers/rendering/renderer_rd/shader_rd.cpp:696)
+ERROR: Condition "f.is_null()" is true.
+   at: _save_to_cache (servers/rendering/renderer_rd/shader_rd.cpp:696)
+ERROR: Condition "f.is_null()" is true.
+   at: _save_to_cache (servers/rendering/renderer_rd/shader_rd.cpp:696)
+ERROR: Condition "f.is_null()" is true.
+   at: _save_to_cache (servers/rendering/renderer_rd/shader_rd.cpp:696)
+ERROR: Condition "f.is_null()" is true.
+   at: _save_to_cache (servers/rendering/renderer_rd/shader_rd.cpp:696)
+ERROR: Condition "f.is_null()" is true.
+   at: _save_to_cache (servers/rendering/renderer_rd/shader_rd.cpp:696)
+ERROR: Condition "f.is_null()" is true.
+   at: _save_to_cache (servers/rendering/renderer_rd/shader_rd.cpp:696)
+ERROR: Condition "f.is_null()" is true.
+   at: _save_to_cache (servers/rendering/renderer_rd/shader_rd.cpp:696)
+ERROR: Condition "f.is_null()" is true.
+   at: _save_to_cache (servers/rendering/renderer_rd/shader_rd.cpp:696)
+ERROR: Condition "f.is_null()" is true.
+   at: _save_to_cache (servers/rendering/renderer_rd/shader_rd.cpp:696)
+ERROR: Condition "f.is_null()" is true.
+   at: _save_to_cache (servers/rendering/renderer_rd/shader_rd.cpp:696)
+ERROR: Condition "f.is_null()" is true.
+   at: _save_to_cache (servers/rendering/renderer_rd/shader_rd.cpp:696)
+ERROR: Condition "f.is_null()" is true.
+   at: _save_to_cache (servers/rendering/renderer_rd/shader_rd.cpp:696)
+ERROR: Condition "f.is_null()" is true.
+   at: _save_to_cache (servers/rendering/renderer_rd/shader_rd.cpp:696)
+ERROR: Condition "f.is_null()" is true.
+   at: _save_to_cache (servers/rendering/renderer_rd/shader_rd.cpp:696)
+ERROR: Condition "f.is_null()" is true.
+   at: _save_to_cache (servers/rendering/renderer_rd/shader_rd.cpp:696)
+CASE3D pines-001 /home/dormage/code/MMO3D2/.path_audit/review/3d/pines-001_3d_top.png
+CASE3D pines-002 /home/dormage/code/MMO3D2/.path_audit/review/3d/pines-002_3d_top.png
+CASE3D pines-003 /home/dormage/code/MMO3D2/.path_audit/review/3d/pines-003_3d_top.png
+CASE3D pines-004 /home/dormage/code/MMO3D2/.path_audit/review/3d/pines-004_3d_top.png
+CASE3D pines-005 /home/dormage/code/MMO3D2/.path_audit/review/3d/pines-005_3d_top.png
+CASE3D pines-006 /home/dormage/code/MMO3D2/.path_audit/review/3d/pines-006_3d_top.png
+CASE3D_DONE region=pines count=6

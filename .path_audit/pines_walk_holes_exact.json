@@ -1,0 +1,3094 @@
+{
+ "region": "pines",
+ "tolerance_m": 0.75,
+ "results": [
+  {
+   "case_id": "pines-001",
+   "extra": 8.414213562373096,
+   "samples": 13,
+   "inside": 13,
+   "outside_samples": 0,
+   "max_outside_run_m": 0,
+   "long_runs": [],
+   "clean": true,
+   "hole_cells": []
+  },
+  {
+   "case_id": "pines-002",
+   "extra": 7.414213562373096,
+   "samples": 9,
+   "inside": 1,
+   "outside_samples": 8,
+   "max_outside_run_m": 0.4,
+   "long_runs": [
+    0.4
+   ],
+   "clean": false,
+   "hole_cells": [
+    [
+     75,
+     47
+    ],
+    [
+     76,
+     46
+    ]
+   ]
+  },
+  {
+   "case_id": "pines-003",
+   "extra": 7.414213562373095,
+   "samples": 5,
+   "inside": 5,
+   "outside_samples": 0,
+   "max_outside_run_m": 0,
+   "long_runs": [],
+   "clean": true,
+   "hole_cells": []
+  },
+  {
+   "case_id": "pines-004",
+   "extra": 5.7961795736232,
+   "samples": 17,
+   "inside": 17,
+   "outside_samples": 0,
+   "max_outside_run_m": 0,
+   "long_runs": [],
+   "clean": true,
+   "hole_cells": []
+  },
+  {
+   "case_id": "pines-005",
+   "extra": 5.414213562373096,
+   "samples": 17,
+   "inside": 10,
+   "outside_samples": 7,
+   "max_outside_run_m": 0.35,
+   "long_runs": [
+    0.35
+   ],
+   "clean": false,
+   "hole_cells": [
+    [
+     -148,
+     -11
+    ]
+   ]
+  },
+  {
+   "case_id": "pines-006",
+   "extra": 5.381966011250105,
+   "samples": 17,
+   "inside": 12,
+   "outside_samples": 5,
+   "max_outside_run_m": 0.25,
+   "long_runs": [],
+   "clean": true,
+   "hole_cells": [
+    [
+     125,
+     132
+    ],
+    [
+     126,
+     132
+    ]
+   ]
+  },
+  {
+   "case_id": "pines-007",
+   "extra": 4.125967951102358,
+   "samples": 25,
+   "inside": 1,
+   "outside_samples": 24,
+   "max_outside_run_m": 1.2,
+   "long_runs": [
+    1.2
+   ],
+   "clean": false,
+   "hole_cells": [
+    [
+     26,
+     141
+    ],
+    [
+     26,
+     142
+    ],
+    [
+     27,
+     140
+    ],
+    [
+     27,
+     141
+    ]
+   ]
+  },
+  {
+   "case_id": "pines-008",
+   "extra": 4.125967951102358,
+   "samples": 55,
+   "inside": 35,
+   "outside_samples": 20,
+   "max_outside_run_m": 1.0,
+   "long_runs": [
+    1.0
+   ],
+   "clean": false,
+   "hole_cells": [
+    [
+     52,
+     -65
+    ],
+    [
+     53,
+     -65
+    ]
+   ]
+  },
+  {
+   "case_id": "pines-009",
+   "extra": 4.0,
+   "samples": 17,
+   "inside": 14,
+   "outside_samples": 3,
+   "max_outside_run_m": 0.15,
+   "long_runs": [],
+   "clean": true,
+   "hole_cells": [
+    [
+     83,
+     -4
+    ],
+    [
+     83,
+     -3
+    ]
+   ]
+  },
+  {
+   "case_id": "pines-010",
+   "extra": 3.833074732288906,
+   "samples": 33,
+   "inside": 1,
+   "outside_samples": 32,
+   "max_outside_run_m": 1.6,
+   "long_runs": [
+    1.6
+   ],
+   "clean": false,
+   "hole_cells": [
+    [
+     217,
+     -132
+    ],
+    [
+     218,
+     -133
+    ],
+    [
+     218,
+     -132
+    ],
+    [
+     219,
+     -133
+    ]
+   ]
+  },
+  {
+   "case_id": "pines-011",
+   "extra": 3.41886116991581,
+   "samples": 253,
+   "inside": 163,
+   "outside_samples": 90,
+   "max_outside_run_m": 3.8,
+   "long_runs": [
+    3.8,
+    0.7
+   ],
+   "clean": false,
+   "hole_cells": [
+    [
+     104,
+     144
+    ],
+    [
+     104,
+     145
+    ],
+    [
+     104,
+     146
+    ],
+    [
+     104,
+     147
+    ]
+   ]
+  },
+  {
+   "case_id": "pines-012",
+   "extra": 3.404331143454553,
+   "samples": 174,
+   "inside": 1,
+   "outside_samples": 173,
+   "max_outside_run_m": 8.65,
+   "long_runs": [
+    8.65
+   ],
+   "clean": false,
+   "hole_cells": [
+    [
+     60,
+     -162
+    ],
+    [
+     60,
+     -161
+    ],
+    [
+     61,
+     -162
+    ],
+    [
+     62,
+     -163
+    ],
+    [
+     62,
+     -162
+    ]
+   ]
+  },
+  {
+   "case_id": "pines-013",
+   "extra": 3.381966011250105,
+   "samples": 20,
+   "inside": 14,
+   "outside_samples": 6,
+   "max_outside_run_m": 0.3,
+   "long_runs": [
+    0.3
+   ],
+   "clean": false,
+   "hole_cells": [
+    [
+     73,
+     74
+    ],
+    [
+     73,
+     75
+    ],
+    [
+     74,
+     74
+    ]
+   ]
+  },
+  {
+   "case_id": "pines-014",
+   "extra": 3.089072792436653,
+   "samples": 179,
+   "inside": 2,
+   "outside_samples": 177,
+   "max_outside_run_m": 8.85,
+   "long_runs": [
+    8.85
+   ],
+   "clean": false,
+   "hole_cells": [
+    [
+     111,
+     160
+    ],
+    [
+     111,
+     161
+    ],
+    [
+     112,
+     159
+    ],
+    [
+     112,
+     160
+    ]
+   ]
+  },
+  {
+   "case_id": "pines-015",
+   "extra": 3.0,
+   "samples": 226,
+   "inside": 9,
+   "outside_samples": 217,
+   "max_outside_run_m": 10.85,
+   "long_runs": [
+    10.85
+   ],
+   "clean": false,
+   "hole_cells": [
+    [
+     -71,
+     19
+    ],
+    [
+     -71,
+     20
+    ],
+    [
+     -71,
+     21
+    ],
+    [
+     -71,
+     22
+    ],
+    [
+     -71,
+     23
+    ],
+    [
+     -71,
+     24
+    ],
+    [
+     -71,
+     25
+    ],
+    [
+     -71,
+     26
+    ],
+    [
+     -71,
+     27
+    ],
+    [
+     -71,
+     28
+    ],
+    [
+     -71,
+     29
+    ],
+    [
+     -71,
+     30
+    ],
+    [
+     -71,
+     31
+    ],
+    [
+     -71,
+     32
+    ],
+    [
+     -71,
+     33
+    ],
+    [
+     -71,
+     34
+    ],
+    [
+     -71,
+     35
+    ],
+    [
+     -71,
+     36
+    ],
+    [
+     -71,
+     37
+    ],
+    [
+     -71,
+     38
+    ],
+    [
+     -71,
+     39
+    ]
+   ]
+  },
+  {
+   "case_id": "pines-016",
+   "extra": 3.0,
+   "samples": 25,
+   "inside": 25,
+   "outside_samples": 0,
+   "max_outside_run_m": 0,
+   "long_runs": [],
+   "clean": true,
+   "hole_cells": []
+  },
+  {
+   "case_id": "pines-017",
+   "extra": 2.707106781186548,
+   "samples": 253,
+   "inside": 3,
+   "outside_samples": 250,
+   "max_outside_run_m": 12.5,
+   "long_runs": [
+    12.5
+   ],
+   "clean": false,
+   "hole_cells": [
+    [
+     149,
+     -42
+    ],
+    [
+     150,
+     -42
+    ],
+    [
+     151,
+     -42
+    ]
+   ]
+  },
+  {
+   "case_id": "pines-018",
+   "extra": 2.5857864376269055,
+   "samples": 44,
+   "inside": 16,
+   "outside_samples": 28,
+   "max_outside_run_m": 1.4,
+   "long_runs": [
+    1.4
+   ],
+   "clean": false,
+   "hole_cells": [
+    [
+     -224,
+     195
+    ],
+    [
+     -223,
+     195
+    ],
+    [
+     -223,
+     196
+    ],
+    [
+     -222,
+     196
+    ],
+    [
+     -222,
+     197
+    ]
+   ]
+  },
+  {
+   "case_id": "pines-019",
+   "extra": 2.514524377619296,
+   "samples": 49,
+   "inside": 6,
+   "outside_samples": 43,
+   "max_outside_run_m": 2.15,
+   "long_runs": [
+    2.15
+   ],
+   "clean": false,
+   "hole_cells": [
+    [
+     19,
+     6
+    ],
+    [
+     20,
+     3
+    ],
+    [
+     20,
+     4
+    ],
+    [
+     20,
+     5
+    ],
+    [
+     20,
+     6
+    ],
+    [
+     21,
+     3
+    ]
+   ]
+  },
+  {
+   "case_id": "pines-020",
+   "extra": 2.493750976257445,
+   "samples": 413,
+   "inside": 1,
+   "outside_samples": 412,
+   "max_outside_run_m": 20.6,
+   "long_runs": [
+    20.6
+   ],
+   "clean": false,
+   "hole_cells": [
+    [
+     -40,
+     57
+    ],
+    [
+     -39,
+     57
+    ],
+    [
+     -38,
+     57
+    ],
+    [
+     -37,
+     57
+    ],
+    [
+     -36,
+     57
+    ],
+    [
+     -35,
+     57
+    ],
+    [
+     -34,
+     57
+    ],
+    [
+     -33,
+     57
+    ],
+    [
+     -32,
+     57
+    ],
+    [
+     -31,
+     57
+    ],
+    [
+     -30,
+     57
+    ],
+    [
+     -29,
+     57
+    ],
+    [
+     -28,
+     57
+    ],
+    [
+     -27,
+     57
+    ],
+    [
+     -26,
+     57
+    ],
+    [
+     -25,
+     57
+    ],
+    [
+     -24,
+     57
+    ],
+    [
+     -23,
+     57
+    ],
+    [
+     -22,
+     57
+    ],
+    [
+     -21,
+     57
+    ],
+    [
+     -20,
+     56
+    ],
+    [
+     -19,
+     56
+    ],
+    [
+     -18,
+     56
+    ],
+    [
+     -17,
+     56
+    ],
+    [
+     -16,
+     56
+    ],
+    [
+     -15,
+     56
+    ],
+    [
+     -14,
+     56
+    ],
+    [
+     -13,
+     56
+    ],
+    [
+     -12,
+     56
+    ],
+    [
+     -11,
+     56
+    ],
+    [
+     -10,
+     56
+    ],
+    [
+     -9,
+     56
+    ],
+    [
+     -8,
+     56
+    ],
+    [
+     -7,
+     56
+    ],
+    [
+     -6,
+     56
+    ],
+    [
+     -5,
+     56
+    ],
+    [
+     -4,
+     56
+    ],
+    [
+     -3,
+     56
+    ],
+    [
+     -2,
+     56
+    ],
+    [
+     -1,
+     56
+    ]
+   ]
+  },
+  {
+   "case_id": "pines-021",
+   "extra": 2.4821655761909005,
+   "samples": 141,
+   "inside": 6,
+   "outside_samples": 135,
+   "max_outside_run_m": 6.75,
+   "long_runs": [
+    6.75
+   ],
+   "clean": false,
+   "hole_cells": [
+    [
+     -217,
+     -127
+    ],
+    [
+     -217,
+     -126
+    ],
+    [
+     -217,
+     -125
+    ],
+    [
+     -217,
+     -124
+    ],
+    [
+     -217,
+     -123
+    ],
+    [
+     -217,
+     -122
+    ],
+    [
+     -217,
+     -121
+    ],
+    [
+     -216,
+     -133
+    ],
+    [
+     -216,
+     -132
+    ],
+    [
+     -216,
+     -131
+    ],
+    [
+     -216,
+     -130
+    ],
+    [
+     -216,
+     -129
+    ],
+    [
+     -216,
+     -128
+    ],
+    [
+     -216,
+     -127
+    ]
+   ]
+  },
+  {
+   "case_id": "pines-022",
+   "extra": 2.4821655761909005,
+   "samples": 141,
+   "inside": 6,
+   "outside_samples": 135,
+   "max_outside_run_m": 6.75,
+   "long_runs": [
+    6.75
+   ],
+   "clean": false,
+   "hole_cells": [
+    [
+     -175,
+     -155
+    ],
+    [
+     -175,
+     -154
+    ],
+    [
+     -175,
+     -153
+    ],
+    [
+     -175,
+     -152
+    ],
+    [
+     -175,
+     -151
+    ],
+    [
+     -175,
+     -150
+    ],
+    [
+     -175,
+     -149
+    ],
+    [
+     -174,
+     -161
+    ],
+    [
+     -174,
+     -160
+    ],
+    [
+     -174,
+     -159
+    ],
+    [
+     -174,
+     -158
+    ],
+    [
+     -174,
+     -157
+    ],
+    [
+     -174,
+     -156
+    ],
+    [
+     -174,
+     -155
+    ]
+   ]
+  },
+  {
+   "case_id": "pines-023",
+   "extra": 2.471038803686758,
+   "samples": 47,
+   "inside": 5,
+   "outside_samples": 42,
+   "max_outside_run_m": 2.1,
+   "long_runs": [
+    2.1
+   ],
+   "clean": false,
+   "hole_cells": [
+    [
+     237,
+     201
+    ],
+    [
+     238,
+     201
+    ],
+    [
+     239,
+     200
+    ],
+    [
+     239,
+     201
+    ],
+    [
+     240,
+     200
+    ]
+   ]
+  },
+  {
+   "case_id": "pines-024",
+   "extra": 2.4586187348508903,
+   "samples": 61,
+   "inside": 3,
+   "outside_samples": 58,
+   "max_outside_run_m": 2.9,
+   "long_runs": [
+    2.9
+   ],
+   "clean": false,
+   "hole_cells": [
+    [
+     52,
+     76
+    ],
+    [
+     52,
+     77
+    ],
+    [
+     53,
+     72
+    ],
+    [
+     53,
+     73
+    ],
+    [
+     53,
+     74
+    ],
+    [
+     53,
+     75
+    ],
+    [
+     53,
+     76
+    ]
+   ]
+  },
+  {
+   "case_id": "pines-025",
+   "extra": 2.4504902432036078,
+   "samples": 49,
+   "inside": 10,
+   "outside_samples": 39,
+   "max_outside_run_m": 1.95,
+   "long_runs": [
+    1.95
+   ],
+   "clean": false,
+   "hole_cells": [
+    [
+     -46,
+     64
+    ],
+    [
+     -46,
+     65
+    ],
+    [
+     -46,
+     66
+    ],
+    [
+     -45,
+     62
+    ],
+    [
+     -45,
+     63
+    ],
+    [
+     -45,
+     64
+    ]
+   ]
+  },
+  {
+   "case_id": "pines-026",
+   "extra": 2.4384471871911697,
+   "samples": 37,
+   "inside": 7,
+   "outside_samples": 30,
+   "max_outside_run_m": 1.5,
+   "long_runs": [
+    1.5
+   ],
+   "clean": false,
+   "hole_cells": [
+    [
+     -175,
+     102
+    ],
+    [
+     -175,
+     103
+    ],
+    [
+     -174,
+     101
+    ],
+    [
+     -174,
+     102
+    ]
+   ]
+  },
+  {
+   "case_id": "pines-027",
+   "extra": 2.4384471871911697,
+   "samples": 37,
+   "inside": 1,
+   "outside_samples": 36,
+   "max_outside_run_m": 1.8,
+   "long_runs": [
+    1.8
+   ],
+   "clean": false,
+   "hole_cells": [
+    [
+     78,
+     8
+    ],
+    [
+     78,
+     9
+    ],
+    [
+     79,
+     8
+    ],
+    [
+     80,
+     8
+    ],
+    [
+     81,
+     8
+    ]
+   ]
+  },
+  {
+   "case_id": "pines-028",
+   "extra": 2.41886116991581,
+   "samples": 25,
+   "inside": 3,
+   "outside_samples": 22,
+   "max_outside_run_m": 1.1,
+   "long_runs": [
+    1.1
+   ],
+   "clean": false,
+   "hole_cells": [
+    [
+     -22,
+     -186
+    ],
+    [
+     -21,
+     -188
+    ],
+    [
+     -21,
+     -187
+    ],
+    [
+     -21,
+     -186
+    ]
+   ]
+  },
+  {
+   "case_id": "pines-029",
+   "extra": 2.41886116991581,
+   "samples": 31,
+   "inside": 10,
+   "outside_samples": 21,
+   "max_outside_run_m": 1.05,
+   "long_runs": [
+    1.05
+   ],
+   "clean": false,
+   "hole_cells": [
+    [
+     128,
+     -242
+    ],
+    [
+     129,
+     -243
+    ],
+    [
+     129,
+     -242
+    ]
+   ]
+  },
+  {
+   "case_id": "pines-030",
+   "extra": 2.41886116991581,
+   "samples": 25,
+   "inside": 1,
+   "outside_samples": 24,
+   "max_outside_run_m": 1.2,
+   "long_runs": [
+    1.2
+   ],
+   "clean": false,
+   "hole_cells": [
+    [
+     130,
+     -29
+    ],
+    [
+     131,
+     -30
+    ],
+    [
+     132,
+     -30
+    ]
+   ]
+  },
+  {
+   "case_id": "pines-031",
+   "extra": 2.41886116991581,
+   "samples": 26,
+   "inside": 4,
+   "outside_samples": 22,
+   "max_outside_run_m": 1.1,
+   "long_runs": [
+    1.1
+   ],
+   "clean": false,
+   "hole_cells": [
+    [
+     -146,
+     -145
+    ],
+    [
+     -145,
+     -147
+    ],
+    [
+     -145,
+     -146
+    ]
+   ]
+  },
+  {
+   "case_id": "pines-032",
+   "extra": 2.41886116991581,
+   "samples": 25,
+   "inside": 1,
+   "outside_samples": 24,
+   "max_outside_run_m": 1.2,
+   "long_runs": [
+    1.2
+   ],
+   "clean": false,
+   "hole_cells": [
+    [
+     200,
+     -101
+    ],
+    [
+     201,
+     -102
+    ],
+    [
+     202,
+     -102
+    ]
+   ]
+  },
+  {
+   "case_id": "pines-033",
+   "extra": 2.41886116991581,
+   "samples": 25,
+   "inside": 4,
+   "outside_samples": 21,
+   "max_outside_run_m": 1.05,
+   "long_runs": [
+    1.05
+   ],
+   "clean": false,
+   "hole_cells": [
+    [
+     96,
+     137
+    ],
+    [
+     97,
+     135
+    ],
+    [
+     97,
+     136
+    ]
+   ]
+  },
+  {
+   "case_id": "pines-034",
+   "extra": 2.41886116991581,
+   "samples": 26,
+   "inside": 9,
+   "outside_samples": 17,
+   "max_outside_run_m": 0.85,
+   "long_runs": [
+    0.85
+   ],
+   "clean": false,
+   "hole_cells": [
+    [
+     238,
+     -242
+    ],
+    [
+     239,
+     -243
+    ],
+    [
+     239,
+     -242
+    ]
+   ]
+  },
+  {
+   "case_id": "pines-035",
+   "extra": 2.41886116991581,
+   "samples": 29,
+   "inside": 1,
+   "outside_samples": 28,
+   "max_outside_run_m": 1.4,
+   "long_runs": [
+    1.4
+   ],
+   "clean": false,
+   "hole_cells": [
+    [
+     -242,
+     -162
+    ],
+    [
+     -241,
+     -163
+    ],
+    [
+     -240,
+     -163
+    ]
+   ]
+  },
+  {
+   "case_id": "pines-036",
+   "extra": 2.41886116991581,
+   "samples": 25,
+   "inside": 3,
+   "outside_samples": 22,
+   "max_outside_run_m": 1.1,
+   "long_runs": [
+    1.1
+   ],
+   "clean": false,
+   "hole_cells": [
+    [
+     -196,
+     34
+    ],
+    [
+     -195,
+     32
+    ],
+    [
+     -195,
+     33
+    ],
+    [
+     -195,
+     34
+    ]
+   ]
+  },
+  {
+   "case_id": "pines-037",
+   "extra": 2.41886116991581,
+   "samples": 25,
+   "inside": 10,
+   "outside_samples": 15,
+   "max_outside_run_m": 0.75,
+   "long_runs": [
+    0.75
+   ],
+   "clean": false,
+   "hole_cells": [
+    [
+     90,
+     -17
+    ],
+    [
+     91,
+     -18
+    ]
+   ]
+  },
+  {
+   "case_id": "pines-038",
+   "extra": 2.41886116991581,
+   "samples": 25,
+   "inside": 1,
+   "outside_samples": 24,
+   "max_outside_run_m": 1.2,
+   "long_runs": [
+    1.2
+   ],
+   "clean": false,
+   "hole_cells": [
+    [
+     -193,
+     103
+    ],
+    [
+     -192,
+     102
+    ],
+    [
+     -191,
+     102
+    ]
+   ]
+  },
+  {
+   "case_id": "pines-039",
+   "extra": 2.41886116991581,
+   "samples": 26,
+   "inside": 4,
+   "outside_samples": 22,
+   "max_outside_run_m": 1.1,
+   "long_runs": [
+    1.1
+   ],
+   "clean": false,
+   "hole_cells": [
+    [
+     204,
+     -114
+    ],
+    [
+     205,
+     -114
+    ],
+    [
+     206,
+     -115
+    ]
+   ]
+  },
+  {
+   "case_id": "pines-040",
+   "extra": 2.41886116991581,
+   "samples": 25,
+   "inside": 9,
+   "outside_samples": 16,
+   "max_outside_run_m": 0.8,
+   "long_runs": [
+    0.8
+   ],
+   "clean": false,
+   "hole_cells": [
+    [
+     -163,
+     145
+    ],
+    [
+     -162,
+     144
+    ],
+    [
+     -162,
+     145
+    ]
+   ]
+  },
+  {
+   "case_id": "pines-041",
+   "extra": 2.41886116991581,
+   "samples": 25,
+   "inside": 3,
+   "outside_samples": 22,
+   "max_outside_run_m": 1.1,
+   "long_runs": [
+    1.1
+   ],
+   "clean": false,
+   "hole_cells": [
+    [
+     111,
+     -24
+    ],
+    [
+     112,
+     -26
+    ],
+    [
+     112,
+     -25
+    ]
+   ]
+  },
+  {
+   "case_id": "pines-042",
+   "extra": 2.41886116991581,
+   "samples": 29,
+   "inside": 1,
+   "outside_samples": 28,
+   "max_outside_run_m": 1.4,
+   "long_runs": [
+    1.4
+   ],
+   "clean": false,
+   "hole_cells": [
+    [
+     -216,
+     -56
+    ],
+    [
+     -215,
+     -57
+    ],
+    [
+     -215,
+     -56
+    ],
+    [
+     -214,
+     -57
+    ]
+   ]
+  },
+  {
+   "case_id": "pines-043",
+   "extra": 2.41886116991581,
+   "samples": 25,
+   "inside": 1,
+   "outside_samples": 24,
+   "max_outside_run_m": 1.2,
+   "long_runs": [
+    1.2
+   ],
+   "clean": false,
+   "hole_cells": [
+    [
+     -41,
+     -201
+    ],
+    [
+     -40,
+     -202
+    ],
+    [
+     -39,
+     -202
+    ]
+   ]
+  },
+  {
+   "case_id": "pines-044",
+   "extra": 2.41886116991581,
+   "samples": 25,
+   "inside": 9,
+   "outside_samples": 16,
+   "max_outside_run_m": 0.8,
+   "long_runs": [
+    0.8
+   ],
+   "clean": false,
+   "hole_cells": [
+    [
+     68,
+     92
+    ],
+    [
+     69,
+     91
+    ]
+   ]
+  },
+  {
+   "case_id": "pines-045",
+   "extra": 2.41886116991581,
+   "samples": 25,
+   "inside": 10,
+   "outside_samples": 15,
+   "max_outside_run_m": 0.75,
+   "long_runs": [
+    0.75
+   ],
+   "clean": false,
+   "hole_cells": [
+    [
+     -128,
+     160
+    ],
+    [
+     -127,
+     159
+    ],
+    [
+     -127,
+     160
+    ]
+   ]
+  },
+  {
+   "case_id": "pines-046",
+   "extra": 2.41886116991581,
+   "samples": 29,
+   "inside": 10,
+   "outside_samples": 19,
+   "max_outside_run_m": 0.95,
+   "long_runs": [
+    0.95
+   ],
+   "clean": false,
+   "hole_cells": [
+    [
+     217,
+     127
+    ],
+    [
+     217,
+     128
+    ],
+    [
+     218,
+     127
+    ]
+   ]
+  },
+  {
+   "case_id": "pines-047",
+   "extra": 2.41886116991581,
+   "samples": 29,
+   "inside": 1,
+   "outside_samples": 28,
+   "max_outside_run_m": 1.4,
+   "long_runs": [
+    1.4
+   ],
+   "clean": false,
+   "hole_cells": [
+    [
+     108,
+     55
+    ],
+    [
+     109,
+     54
+    ],
+    [
+     110,
+     54
+    ]
+   ]
+  },
+  {
+   "case_id": "pines-048",
+   "extra": 2.41886116991581,
+   "samples": 28,
+   "inside": 3,
+   "outside_samples": 25,
+   "max_outside_run_m": 1.25,
+   "long_runs": [
+    1.25
+   ],
+   "clean": false,
+   "hole_cells": [
+    [
+     -104,
+     -243
+    ],
+    [
+     -103,
+     -245
+    ],
+    [
+     -103,
+     -244
+    ],
+    [
+     -103,
+     -243
+    ]
+   ]
+  },
+  {
+   "case_id": "pines-049",
+   "extra": 2.41886116991581,
+   "samples": 25,
+   "inside": 9,
+   "outside_samples": 16,
+   "max_outside_run_m": 0.8,
+   "long_runs": [
+    0.8
+   ],
+   "clean": false,
+   "hole_cells": [
+    [
+     90,
+     30
+    ],
+    [
+     91,
+     29
+    ]
+   ]
+  },
+  {
+   "case_id": "pines-050",
+   "extra": 2.404331143454553,
+   "samples": 41,
+   "inside": 12,
+   "outside_samples": 29,
+   "max_outside_run_m": 1.45,
+   "long_runs": [
+    1.45
+   ],
+   "clean": false,
+   "hole_cells": [
+    [
+     36,
+     213
+    ],
+    [
+     36,
+     214
+    ],
+    [
+     37,
+     213
+    ],
+    [
+     38,
+     213
+    ]
+   ]
+  },
+  {
+   "case_id": "pines-051",
+   "extra": 2.381966011250105,
+   "samples": 17,
+   "inside": 4,
+   "outside_samples": 13,
+   "max_outside_run_m": 0.65,
+   "long_runs": [
+    0.65
+   ],
+   "clean": false,
+   "hole_cells": [
+    [
+     -97,
+     206
+    ],
+    [
+     -96,
+     206
+    ],
+    [
+     -96,
+     207
+    ]
+   ]
+  },
+  {
+   "case_id": "pines-052",
+   "extra": 2.381966011250105,
+   "samples": 33,
+   "inside": 19,
+   "outside_samples": 14,
+   "max_outside_run_m": 0.7,
+   "long_runs": [
+    0.7
+   ],
+   "clean": false,
+   "hole_cells": [
+    [
+     189,
+     66
+    ],
+    [
+     189,
+     67
+    ],
+    [
+     190,
+     66
+    ]
+   ]
+  },
+  {
+   "case_id": "pines-053",
+   "extra": 2.381966011250105,
+   "samples": 17,
+   "inside": 9,
+   "outside_samples": 8,
+   "max_outside_run_m": 0.4,
+   "long_runs": [
+    0.4
+   ],
+   "clean": false,
+   "hole_cells": [
+    [
+     -86,
+     -181
+    ],
+    [
+     -85,
+     -181
+    ]
+   ]
+  },
+  {
+   "case_id": "pines-054",
+   "extra": 2.381966011250105,
+   "samples": 17,
+   "inside": 1,
+   "outside_samples": 16,
+   "max_outside_run_m": 0.8,
+   "long_runs": [
+    0.8
+   ],
+   "clean": false,
+   "hole_cells": [
+    [
+     17,
+     51
+    ],
+    [
+     17,
+     52
+    ],
+    [
+     18,
+     51
+    ]
+   ]
+  },
+  {
+   "case_id": "pines-055",
+   "extra": 2.381966011250105,
+   "samples": 17,
+   "inside": 2,
+   "outside_samples": 15,
+   "max_outside_run_m": 0.75,
+   "long_runs": [
+    0.75
+   ],
+   "clean": false,
+   "hole_cells": [
+    [
+     -64,
+     -198
+    ],
+    [
+     -64,
+     -197
+    ],
+    [
+     -63,
+     -198
+    ]
+   ]
+  },
+  {
+   "case_id": "pines-056",
+   "extra": 2.381966011250105,
+   "samples": 17,
+   "inside": 1,
+   "outside_samples": 16,
+   "max_outside_run_m": 0.8,
+   "long_runs": [
+    0.8
+   ],
+   "clean": false,
+   "hole_cells": [
+    [
+     68,
+     45
+    ],
+    [
+     68,
+     46
+    ],
+    [
+     69,
+     45
+    ]
+   ]
+  },
+  {
+   "case_id": "pines-057",
+   "extra": 2.381966011250105,
+   "samples": 17,
+   "inside": 2,
+   "outside_samples": 15,
+   "max_outside_run_m": 0.75,
+   "long_runs": [
+    0.75
+   ],
+   "clean": false,
+   "hole_cells": [
+    [
+     148,
+     63
+    ],
+    [
+     148,
+     64
+    ],
+    [
+     149,
+     63
+    ]
+   ]
+  },
+  {
+   "case_id": "pines-058",
+   "extra": 2.381966011250105,
+   "samples": 17,
+   "inside": 3,
+   "outside_samples": 14,
+   "max_outside_run_m": 0.7,
+   "long_runs": [
+    0.7
+   ],
+   "clean": false,
+   "hole_cells": [
+    [
+     -95,
+     49
+    ],
+    [
+     -94,
+     48
+    ],
+    [
+     -94,
+     49
+    ]
+   ]
+  },
+  {
+   "case_id": "pines-059",
+   "extra": 2.2928932188134525,
+   "samples": 10,
+   "inside": 10,
+   "outside_samples": 0,
+   "max_outside_run_m": 0,
+   "long_runs": [],
+   "clean": true,
+   "hole_cells": []
+  },
+  {
+   "case_id": "pines-060",
+   "extra": 2.2928932188134525,
+   "samples": 11,
+   "inside": 2,
+   "outside_samples": 9,
+   "max_outside_run_m": 0.45,
+   "long_runs": [
+    0.45
+   ],
+   "clean": false,
+   "hole_cells": [
+    [
+     -124,
+     -218
+    ],
+    [
+     -123,
+     -219
+    ],
+    [
+     -123,
+     -218
+    ]
+   ]
+  },
+  {
+   "case_id": "pines-061",
+   "extra": 2.292893218813452,
+   "samples": 28,
+   "inside": 19,
+   "outside_samples": 9,
+   "max_outside_run_m": 0.45,
+   "long_runs": [
+    0.45
+   ],
+   "clean": false,
+   "hole_cells": [
+    [
+     -138,
+     125
+    ],
+    [
+     -138,
+     126
+    ]
+   ]
+  },
+  {
+   "case_id": "pines-062",
+   "extra": 2.292893218813452,
+   "samples": 25,
+   "inside": 25,
+   "outside_samples": 0,
+   "max_outside_run_m": 0,
+   "long_runs": [],
+   "clean": true,
+   "hole_cells": []
+  },
+  {
+   "case_id": "pines-063",
+   "extra": 2.292893218813452,
+   "samples": 49,
+   "inside": 49,
+   "outside_samples": 0,
+   "max_outside_run_m": 0,
+   "long_runs": [],
+   "clean": true,
+   "hole_cells": []
+  },
+  {
+   "case_id": "pines-064",
+   "extra": 2.292893218813452,
+   "samples": 23,
+   "inside": 23,
+   "outside_samples": 0,
+   "max_outside_run_m": 0,
+   "long_runs": [],
+   "clean": true,
+   "hole_cells": []
+  },
+  {
+   "case_id": "pines-065",
+   "extra": 2.1575970243901557,
+   "samples": 57,
+   "inside": 9,
+   "outside_samples": 48,
+   "max_outside_run_m": 1.8,
+   "long_runs": [
+    1.8,
+    0.6
+   ],
+   "clean": false,
+   "hole_cells": [
+    [
+     1,
+     26
+    ],
+    [
+     1,
+     27
+    ],
+    [
+     2,
+     26
+    ],
+    [
+     3,
+     26
+    ],
+    [
+     4,
+     26
+    ],
+    [
+     5,
+     26
+    ]
+   ]
+  },
+  {
+   "case_id": "pines-066",
+   "extra": 2.0,
+   "samples": 129,
+   "inside": 129,
+   "outside_samples": 0,
+   "max_outside_run_m": 0,
+   "long_runs": [],
+   "clean": true,
+   "hole_cells": []
+  },
+  {
+   "case_id": "pines-067",
+   "extra": 2.0,
+   "samples": 38,
+   "inside": 6,
+   "outside_samples": 32,
+   "max_outside_run_m": 1.6,
+   "long_runs": [
+    1.6
+   ],
+   "clean": false,
+   "hole_cells": [
+    [
+     -39,
+     51
+    ],
+    [
+     -39,
+     52
+    ],
+    [
+     -39,
+     53
+    ]
+   ]
+  },
+  {
+   "case_id": "pines-068",
+   "extra": 2.0,
+   "samples": 162,
+   "inside": 3,
+   "outside_samples": 159,
+   "max_outside_run_m": 7.95,
+   "long_runs": [
+    7.95
+   ],
+   "clean": false,
+   "hole_cells": [
+    [
+     -110,
+     210
+    ],
+    [
+     -109,
+     209
+    ],
+    [
+     -109,
+     210
+    ],
+    [
+     -108,
+     209
+    ],
+    [
+     -108,
+     210
+    ]
+   ]
+  },
+  {
+   "case_id": "pines-069",
+   "extra": 2.0,
+   "samples": 147,
+   "inside": 4,
+   "outside_samples": 143,
+   "max_outside_run_m": 7.15,
+   "long_runs": [
+    7.15
+   ],
+   "clean": false,
+   "hole_cells": [
+    [
+     -56,
+     105
+    ],
+    [
+     -55,
+     105
+    ],
+    [
+     -54,
+     105
+    ]
+   ]
+  },
+  {
+   "case_id": "pines-070",
+   "extra": 2.0,
+   "samples": 35,
+   "inside": 4,
+   "outside_samples": 31,
+   "max_outside_run_m": 1.55,
+   "long_runs": [
+    1.55
+   ],
+   "clean": false,
+   "hole_cells": [
+    [
+     -18,
+     -236
+    ],
+    [
+     -18,
+     -235
+    ],
+    [
+     -17,
+     -237
+    ],
+    [
+     -17,
+     -236
+    ],
+    [
+     -17,
+     -235
+    ],
+    [
+     -17,
+     -234
+    ]
+   ]
+  },
+  {
+   "case_id": "pines-071",
+   "extra": 2.0,
+   "samples": 28,
+   "inside": 28,
+   "outside_samples": 0,
+   "max_outside_run_m": 0,
+   "long_runs": [],
+   "clean": true,
+   "hole_cells": []
+  },
+  {
+   "case_id": "pines-072",
+   "extra": 2.0,
+   "samples": 13,
+   "inside": 13,
+   "outside_samples": 0,
+   "max_outside_run_m": 0,
+   "long_runs": [],
+   "clean": true,
+   "hole_cells": []
+  },
+  {
+   "case_id": "pines-073",
+   "extra": 2.0,
+   "samples": 14,
+   "inside": 14,
+   "outside_samples": 0,
+   "max_outside_run_m": 0,
+   "long_runs": [],
+   "clean": true,
+   "hole_cells": []
+  },
+  {
+   "case_id": "pines-074",
+   "extra": 2.0,
+   "samples": 17,
+   "inside": 17,
+   "outside_samples": 0,
+   "max_outside_run_m": 0,
+   "long_runs": [],
+   "clean": true,
+   "hole_cells": []
+  },
+  {
+   "case_id": "pines-075",
+   "extra": 2.0,
+   "samples": 10,
+   "inside": 3,
+   "outside_samples": 7,
+   "max_outside_run_m": 0.35,
+   "long_runs": [
+    0.35
+   ],
+   "clean": false,
+   "hole_cells": [
+    [
+     68,
+     -57
+    ],
+    [
+     69,
+     -56
+    ]
+   ]
+  },
+  {
+   "case_id": "pines-076",
+   "extra": 2.0,
+   "samples": 13,
+   "inside": 13,
+   "outside_samples": 0,
+   "max_outside_run_m": 0,
+   "long_runs": [],
+   "clean": true,
+   "hole_cells": []
+  },
+  {
+   "case_id": "pines-077",
+   "extra": 2.0,
+   "samples": 13,
+   "inside": 6,
+   "outside_samples": 7,
+   "max_outside_run_m": 0.35,
+   "long_runs": [
+    0.35
+   ],
+   "clean": false,
+   "hole_cells": [
+    [
+     139,
+     -118
+    ]
+   ]
+  },
+  {
+   "case_id": "pines-078",
+   "extra": 2.0,
+   "samples": 13,
+   "inside": 13,
+   "outside_samples": 0,
+   "max_outside_run_m": 0,
+   "long_runs": [],
+   "clean": true,
+   "hole_cells": []
+  },
+  {
+   "case_id": "pines-079",
+   "extra": 2.0,
+   "samples": 32,
+   "inside": 32,
+   "outside_samples": 0,
+   "max_outside_run_m": 0,
+   "long_runs": [],
+   "clean": true,
+   "hole_cells": []
+  },
+  {
+   "case_id": "pines-080",
+   "extra": 2.0,
+   "samples": 13,
+   "inside": 13,
+   "outside_samples": 0,
+   "max_outside_run_m": 0,
+   "long_runs": [],
+   "clean": true,
+   "hole_cells": []
+  },
+  {
+   "case_id": "pines-081",
+   "extra": 2.0,
+   "samples": 13,
+   "inside": 13,
+   "outside_samples": 0,
+   "max_outside_run_m": 0,
+   "long_runs": [],
+   "clean": true,
+   "hole_cells": []
+  },
+  {
+   "case_id": "pines-082",
+   "extra": 2.0,
+   "samples": 17,
+   "inside": 17,
+   "outside_samples": 0,
+   "max_outside_run_m": 0,
+   "long_runs": [],
+   "clean": true,
+   "hole_cells": []
+  },
+  {
+   "case_id": "pines-083",
+   "extra": 2.0,
+   "samples": 16,
+   "inside": 6,
+   "outside_samples": 10,
+   "max_outside_run_m": 0.5,
+   "long_runs": [
+    0.5
+   ],
+   "clean": false,
+   "hole_cells": [
+    [
+     104,
+     238
+    ]
+   ]
+  },
+  {
+   "case_id": "pines-084",
+   "extra": 2.0,
+   "samples": 13,
+   "inside": 13,
+   "outside_samples": 0,
+   "max_outside_run_m": 0,
+   "long_runs": [],
+   "clean": true,
+   "hole_cells": []
+  },
+  {
+   "case_id": "pines-085",
+   "extra": 1.6972243622680054,
+   "samples": 79,
+   "inside": 79,
+   "outside_samples": 0,
+   "max_outside_run_m": 0,
+   "long_runs": [],
+   "clean": true,
+   "hole_cells": []
+  },
+  {
+   "case_id": "pines-086",
+   "extra": 1.5448291210181684,
+   "samples": 61,
+   "inside": 34,
+   "outside_samples": 27,
+   "max_outside_run_m": 1.35,
+   "long_runs": [
+    1.35
+   ],
+   "clean": false,
+   "hole_cells": [
+    [
+     -78,
+     37
+    ],
+    [
+     -78,
+     38
+    ],
+    [
+     -77,
+     39
+    ]
+   ]
+  },
+  {
+   "case_id": "pines-087",
+   "extra": 1.4821655761909005,
+   "samples": 141,
+   "inside": 6,
+   "outside_samples": 135,
+   "max_outside_run_m": 6.75,
+   "long_runs": [
+    6.75
+   ],
+   "clean": false,
+   "hole_cells": [
+    [
+     155,
+     127
+    ],
+    [
+     155,
+     128
+    ],
+    [
+     155,
+     129
+    ],
+    [
+     155,
+     130
+    ],
+    [
+     155,
+     131
+    ],
+    [
+     155,
+     132
+    ],
+    [
+     155,
+     133
+    ],
+    [
+     156,
+     121
+    ],
+    [
+     156,
+     122
+    ],
+    [
+     156,
+     123
+    ],
+    [
+     156,
+     124
+    ],
+    [
+     156,
+     125
+    ],
+    [
+     156,
+     126
+    ],
+    [
+     156,
+     127
+    ]
+   ]
+  },
+  {
+   "case_id": "pines-088",
+   "extra": 1.4792027106038521,
+   "samples": 121,
+   "inside": 121,
+   "outside_samples": 0,
+   "max_outside_run_m": 0,
+   "long_runs": [],
+   "clean": true,
+   "hole_cells": []
+  },
+  {
+   "case_id": "pines-089",
+   "extra": 1.4384471871911697,
+   "samples": 46,
+   "inside": 12,
+   "outside_samples": 34,
+   "max_outside_run_m": 1.7,
+   "long_runs": [
+    1.7
+   ],
+   "clean": false,
+   "hole_cells": [
+    [
+     223,
+     227
+    ],
+    [
+     223,
+     228
+    ],
+    [
+     224,
+     228
+    ],
+    [
+     224,
+     229
+    ]
+   ]
+  },
+  {
+   "case_id": "pines-090",
+   "extra": 1.4384471871911697,
+   "samples": 37,
+   "inside": 10,
+   "outside_samples": 27,
+   "max_outside_run_m": 1.35,
+   "long_runs": [
+    1.35
+   ],
+   "clean": false,
+   "hole_cells": [
+    [
+     52,
+     -21
+    ],
+    [
+     52,
+     -20
+    ],
+    [
+     53,
+     -22
+    ],
+    [
+     53,
+     -21
+    ]
+   ]
+  },
+  {
+   "case_id": "pines-091",
+   "extra": 1.4384471871911697,
+   "samples": 37,
+   "inside": 6,
+   "outside_samples": 31,
+   "max_outside_run_m": 1.55,
+   "long_runs": [
+    1.55
+   ],
+   "clean": false,
+   "hole_cells": [
+    [
+     -58,
+     -85
+    ],
+    [
+     -58,
+     -84
+    ],
+    [
+     -58,
+     -83
+    ],
+    [
+     -57,
+     -86
+    ],
+    [
+     -57,
+     -85
+    ]
+   ]
+  },
+  {
+   "case_id": "pines-092",
+   "extra": 1.4188611699158102,
+   "samples": 75,
+   "inside": 75,
+   "outside_samples": 0,
+   "max_outside_run_m": 0,
+   "long_runs": [],
+   "clean": true,
+   "hole_cells": []
+  },
+  {
+   "case_id": "pines-093",
+   "extra": 1.4188611699158102,
+   "samples": 29,
+   "inside": 5,
+   "outside_samples": 24,
+   "max_outside_run_m": 1.2,
+   "long_runs": [
+    1.2
+   ],
+   "clean": false,
+   "hole_cells": [
+    [
+     -41,
+     -220
+    ],
+    [
+     -40,
+     -222
+    ],
+    [
+     -40,
+     -221
+    ],
+    [
+     -40,
+     -220
+    ]
+   ]
+  },
+  {
+   "case_id": "pines-094",
+   "extra": 1.4188611699158102,
+   "samples": 25,
+   "inside": 10,
+   "outside_samples": 15,
+   "max_outside_run_m": 0.75,
+   "long_runs": [
+    0.75
+   ],
+   "clean": false,
+   "hole_cells": [
+    [
+     -44,
+     -35
+    ],
+    [
+     -43,
+     -36
+    ]
+   ]
+  },
+  {
+   "case_id": "pines-095",
+   "extra": 1.4188611699158102,
+   "samples": 29,
+   "inside": 5,
+   "outside_samples": 24,
+   "max_outside_run_m": 1.2,
+   "long_runs": [
+    1.2
+   ],
+   "clean": false,
+   "hole_cells": [
+    [
+     -224,
+     -197
+    ],
+    [
+     -223,
+     -197
+    ],
+    [
+     -222,
+     -196
+    ],
+    [
+     -221,
+     -196
+    ]
+   ]
+  },
+  {
+   "case_id": "pines-096",
+   "extra": 1.4188611699158102,
+   "samples": 29,
+   "inside": 8,
+   "outside_samples": 21,
+   "max_outside_run_m": 1.05,
+   "long_runs": [
+    1.05
+   ],
+   "clean": false,
+   "hole_cells": [
+    [
+     -22,
+     -195
+    ],
+    [
+     -21,
+     -194
+    ]
+   ]
+  },
+  {
+   "case_id": "pines-097",
+   "extra": 1.4188611699158102,
+   "samples": 25,
+   "inside": 4,
+   "outside_samples": 21,
+   "max_outside_run_m": 1.05,
+   "long_runs": [
+    1.05
+   ],
+   "clean": false,
+   "hole_cells": [
+    [
+     208,
+     14
+    ],
+    [
+     208,
+     15
+    ],
+    [
+     209,
+     16
+    ]
+   ]
+  },
+  {
+   "case_id": "pines-098",
+   "extra": 1.4188611699158102,
+   "samples": 25,
+   "inside": 4,
+   "outside_samples": 21,
+   "max_outside_run_m": 1.05,
+   "long_runs": [
+    1.05
+   ],
+   "clean": false,
+   "hole_cells": [
+    [
+     150,
+     -199
+    ],
+    [
+     151,
+     -199
+    ],
+    [
+     152,
+     -198
+    ]
+   ]
+  },
+  {
+   "case_id": "pines-099",
+   "extra": 1.4188611699158102,
+   "samples": 29,
+   "inside": 4,
+   "outside_samples": 25,
+   "max_outside_run_m": 1.25,
+   "long_runs": [
+    1.25
+   ],
+   "clean": false,
+   "hole_cells": [
+    [
+     90,
+     -159
+    ],
+    [
+     90,
+     -158
+    ],
+    [
+     91,
+     -160
+    ]
+   ]
+  },
+  {
+   "case_id": "pines-100",
+   "extra": 1.4188611699158102,
+   "samples": 25,
+   "inside": 3,
+   "outside_samples": 22,
+   "max_outside_run_m": 1.1,
+   "long_runs": [
+    1.1
+   ],
+   "clean": false,
+   "hole_cells": [
+    [
+     -194,
+     156
+    ],
+    [
+     -194,
+     157
+    ],
+    [
+     -193,
+     157
+    ],
+    [
+     -192,
+     157
+    ]
+   ]
+  },
+  {
+   "case_id": "pines-101",
+   "extra": 1.4188611699158102,
+   "samples": 39,
+   "inside": 3,
+   "outside_samples": 36,
+   "max_outside_run_m": 1.8,
+   "long_runs": [
+    1.8
+   ],
+   "clean": false,
+   "hole_cells": [
+    [
+     -229,
+     131
+    ],
+    [
+     -229,
+     132
+    ],
+    [
+     -228,
+     132
+    ],
+    [
+     -228,
+     133
+    ]
+   ]
+  },
+  {
+   "case_id": "pines-102",
+   "extra": 1.381966011250105,
+   "samples": 17,
+   "inside": 17,
+   "outside_samples": 0,
+   "max_outside_run_m": 0,
+   "long_runs": [],
+   "clean": true,
+   "hole_cells": []
+  },
+  {
+   "case_id": "pines-103",
+   "extra": 1.381966011250105,
+   "samples": 17,
+   "inside": 9,
+   "outside_samples": 8,
+   "max_outside_run_m": 0.4,
+   "long_runs": [
+    0.4
+   ],
+   "clean": false,
+   "hole_cells": [
+    [
+     -208,
+     243
+    ],
+    [
+     -208,
+     244
+    ]
+   ]
+  },
+  {
+   "case_id": "pines-104",
+   "extra": 1.381966011250105,
+   "samples": 17,
+   "inside": 3,
+   "outside_samples": 14,
+   "max_outside_run_m": 0.7,
+   "long_runs": [
+    0.7
+   ],
+   "clean": false,
+   "hole_cells": [
+    [
+     16,
+     52
+    ],
+    [
+     16,
+     53
+    ],
+    [
+     17,
+     53
+    ]
+   ]
+  },
+  {
+   "case_id": "pines-105",
+   "extra": 1.381966011250105,
+   "samples": 17,
+   "inside": 17,
+   "outside_samples": 0,
+   "max_outside_run_m": 0,
+   "long_runs": [],
+   "clean": true,
+   "hole_cells": []
+  },
+  {
+   "case_id": "pines-106",
+   "extra": 1.381966011250105,
+   "samples": 17,
+   "inside": 8,
+   "outside_samples": 9,
+   "max_outside_run_m": 0.45,
+   "long_runs": [
+    0.45
+   ],
+   "clean": false,
+   "hole_cells": [
+    [
+     -216,
+     -187
+    ],
+    [
+     -216,
+     -186
+    ]
+   ]
+  },
+  {
+   "case_id": "pines-107",
+   "extra": 1.381966011250105,
+   "samples": 20,
+   "inside": 20,
+   "outside_samples": 0,
+   "max_outside_run_m": 0,
+   "long_runs": [],
+   "clean": true,
+   "hole_cells": []
+  },
+  {
+   "case_id": "pines-108",
+   "extra": 1.381966011250105,
+   "samples": 22,
+   "inside": 9,
+   "outside_samples": 13,
+   "max_outside_run_m": 0.45,
+   "long_runs": [
+    0.45
+   ],
+   "clean": false,
+   "hole_cells": [
+    [
+     94,
+     35
+    ],
+    [
+     95,
+     36
+    ]
+   ]
+  },
+  {
+   "case_id": "pines-109",
+   "extra": 1.2928932188134525,
+   "samples": 9,
+   "inside": 9,
+   "outside_samples": 0,
+   "max_outside_run_m": 0,
+   "long_runs": [],
+   "clean": true,
+   "hole_cells": []
+  },
+  {
+   "case_id": "pines-110",
+   "extra": 1.2928932188134523,
+   "samples": 26,
+   "inside": 18,
+   "outside_samples": 8,
+   "max_outside_run_m": 0.4,
+   "long_runs": [
+    0.4
+   ],
+   "clean": false,
+   "hole_cells": [
+    [
+     -239,
+     163
+    ],
+    [
+     -238,
+     163
+    ]
+   ]
+  },
+  {
+   "case_id": "pines-111",
+   "extra": 1.0890727924366526,
+   "samples": 19,
+   "inside": 0,
+   "outside_samples": 19,
+   "max_outside_run_m": 0.95,
+   "long_runs": [
+    0.95
+   ],
+   "clean": false,
+   "hole_cells": [
+    [
+     -28,
+     -65
+    ],
+    [
+     -27,
+     -66
+    ],
+    [
+     -27,
+     -65
+    ]
+   ]
+  },
+  {
+   "case_id": "pines-112",
+   "extra": 1.0,
+   "samples": 141,
+   "inside": 141,
+   "outside_samples": 0,
+   "max_outside_run_m": 0,
+   "long_runs": [],
+   "clean": true,
+   "hole_cells": []
+  },
+  {
+   "case_id": "pines-113",
+   "extra": 1.0,
+   "samples": 129,
+   "inside": 129,
+   "outside_samples": 0,
+   "max_outside_run_m": 0,
+   "long_runs": [],
+   "clean": true,
+   "hole_cells": []
+  },
+  {
+   "case_id": "pines-114",
+   "extra": 1.0,
+   "samples": 129,
+   "inside": 129,
+   "outside_samples": 0,
+   "max_outside_run_m": 0,
+   "long_runs": [],
+   "clean": true,
+   "hole_cells": []
+  },
+  {
+   "case_id": "pines-115",
+   "extra": 1.0,
+   "samples": 5,
+   "inside": 5,
+   "outside_samples": 0,
+   "max_outside_run_m": 0,
+   "long_runs": [],
+   "clean": true,
+   "hole_cells": []
+  },
+  {
+   "case_id": "pines-116",
+   "extra": 1.0,
+   "samples": 13,
+   "inside": 13,
+   "outside_samples": 0,
+   "max_outside_run_m": 0,
+   "long_runs": [],
+   "clean": true,
+   "hole_cells": []
+  },
+  {
+   "case_id": "pines-117",
+   "extra": 1.0,
+   "samples": 16,
+   "inside": 16,
+   "outside_samples": 0,
+   "max_outside_run_m": 0,
+   "long_runs": [],
+   "clean": true,
+   "hole_cells": []
+  },
+  {
+   "case_id": "pines-118",
+   "extra": 1.0,
+   "samples": 24,
+   "inside": 24,
+   "outside_samples": 0,
+   "max_outside_run_m": 0,
+   "long_runs": [],
+   "clean": true,
+   "hole_cells": []
+  },
+  {
+   "case_id": "pines-119",
+   "extra": 1.0,
+   "samples": 13,
+   "inside": 13,
+   "outside_samples": 0,
+   "max_outside_run_m": 0,
+   "long_runs": [],
+   "clean": true,
+   "hole_cells": []
+  },
+  {
+   "case_id": "pines-120",
+   "extra": 1.0,
+   "samples": 13,
+   "inside": 13,
+   "outside_samples": 0,
+   "max_outside_run_m": 0,
+   "long_runs": [],
+   "clean": true,
+   "hole_cells": []
+  },
+  {
+   "case_id": "pines-121",
+   "extra": 0.7639320225002102,
+   "samples": 46,
+   "inside": 37,
+   "outside_samples": 9,
+   "max_outside_run_m": 0.45,
+   "long_runs": [
+    0.45
+   ],
+   "clean": false,
+   "hole_cells": [
+    [
+     -231,
+     49
+    ],
+    [
+     -230,
+     49
+    ]
+   ]
+  },
+  {
+   "case_id": "pines-122",
+   "extra": 0.6972243622680054,
+   "samples": 36,
+   "inside": 19,
+   "outside_samples": 17,
+   "max_outside_run_m": 0.85,
+   "long_runs": [
+    0.85
+   ],
+   "clean": false,
+   "hole_cells": [
+    [
+     157,
+     158
+    ],
+    [
+     157,
+     159
+    ],
+    [
+     158,
+     158
+    ]
+   ]
+  },
+  {
+   "case_id": "pines-123",
+   "extra": 0.6972243622680054,
+   "samples": 39,
+   "inside": 27,
+   "outside_samples": 12,
+   "max_outside_run_m": 0.6,
+   "long_runs": [
+    0.6
+   ],
+   "clean": false,
+   "hole_cells": [
+    [
+     -106,
+     217
+    ],
+    [
+     -105,
+     218
+    ]
+   ]
+  }
+ ]
+}

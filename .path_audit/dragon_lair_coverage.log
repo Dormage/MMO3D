@@ -1,0 +1,6 @@
+rasterized 10012 cells in 0.02s
+region dragon_lair server nodes 9809 covered by navmesh 9809 server-only 0
+navmesh cells 10012 navmesh-only 203
+navmesh-only xz comps 26 top sizes [27, 20, 15, 12, 11, 11, 10, 10, 10, 9, 8, 8, 8, 7, 7, 7, 5, 4, 3, 3]
+largest bbox -6.0 6.0 37.5 39.5
+largest h range 0.11161454766988799 0.11161454766988801

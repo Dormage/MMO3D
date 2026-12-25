@@ -1,0 +1,35 @@
+{
+  "schema": 1,
+  "revision": 1,
+  "quests": {
+    "wolf_pelts_for_hunter": {
+      "title": "Weapon Frames for the Hunter",
+      "summary": "Bring the Hunter five straight guards.",
+      "active": true,
+      "giver": {"region": "town", "npc": 106},
+      "turnin": {"region": "town", "npc": 106},
+      "requires": [],
+      "ordered": false,
+      "objectives": [
+        {
+          "id": "guards",
+          "type": "collect",
+          "label": "Bring 5 straight guards",
+          "item": "straight_guard",
+          "count": 5,
+          "consume": true
+        }
+      ],
+      "rewards": {
+        "gold": 25,
+        "items": [{"key": "razor_fang", "tier": 1, "count": 1}]
+      },
+      "dialogue": {
+        "offer": {"text": "The creatures near town are carrying useful weapon-frame parts. Bring me 5 straight guards."},
+        "progress": {"text": "You still need more straight guards. Forest Wolves on Floating Island carry them, and the Black Market sells them."},
+        "turnin": {"text": "Good work. These parts will help outfit the town."},
+        "done": {"text": "Now if you will excuse me, I have a town to outfit."}
+      }
+    }
+  }
+}

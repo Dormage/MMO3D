@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MMOBPG Server Dashboard</title>
+<link rel="stylesheet" href="/admin/admin.css">
+</head>
+<body>
+<header>
+  <div><h1>MMOBPG Server Dashboard</h1><p>Local server overview, player records and equipment database</p></div>
+  <div class="toolbar"><span id="updated">Connecting…</span><button id="refresh">Refresh</button><label><input id="auto" type="checkbox" checked=""> Auto refresh</label></div>
+</header>
+<main>
+  <nav id="tabs" aria-label="Dashboard">
+    <button data-view="overview" aria-pressed="false">Overview</button>
+    <button data-view="maps" aria-pressed="false">Map editor</button>
+    <button data-view="players" aria-pressed="false">Players</button>
+    <button data-view="items" aria-pressed="false">Items</button>
+    <button data-view="quests" aria-pressed="true">Quests</button>
+    <button data-view="activity" aria-pressed="false">Chat &amp; logs</button>
+    <button data-view="server" aria-pressed="false">Server configuration</button>
+  </nav>
+  <section data-page="overview" class="panel" hidden=""><h2>Server state</h2><div id="status" class="cards"></div><div id="regions" class="chips"></div></section>
+  <details class="panel" id="world" data-page="maps" hidden="">
+    <summary>World editor </summary>
+    <div class="editBar">
+      <select id="regionChoice" aria-label="Map" disabled=""></select>
+      <select id="category" aria-label="Edit layer" disabled=""><option value="layout">Monsters</option><option value="resources">Resources</option><option value="npcs">NPCs</option></select>
+      <label id="typeLabel" for="species">Monster type</label>
+      <select id="species"><option value="">All species</option></select>
+      <img id="choiceIcon" alt="" hidden="">
+      <button id="browseMobs" aria-expanded="false" aria-controls="mobGallery" disabled="">Browse portraits</button>
+    </div>
+    <div id="mobGallery" hidden="">
+    </div>
+    <div class="editBar" id="placementTools" role="group" aria-label="Placement tools">
+      <button data-tool="pan" disabled="" aria-pressed="true">Select &amp; pan</button>
+      <button data-tool="polygon" disabled="" aria-pressed="false">Draw polygon</button>
+      <button data-tool="add" disabled="" aria-pressed="false">Add spawn point</button>
+      <button data-tool="move" disabled="" aria-pressed="false">Move</button>
+      <button data-tool="remove" disabled="" aria-pressed="false">Delete</button>
+      <button data-tool="paint" disabled="" aria-pressed="false">Paint territory</button>
+      <select id="radius" aria-label="Brush radius" hidden=""><option>4</option><option selected="">8</option><option>12</option><option>18</option></select>
+      <button id="scatter" disabled="" hidden="">Distribute</button><button id="clearArea" disabled="" hidden="">Clear territory</button>
+      <button id="undo" disabled="">Undo</button><button id="revert" disabled="">Discard</button><button id="preview3d" disabled="">Preview in 3D</button><button id="saveMap" disabled="">Save map</button>
+    </div>
+    <p id="feedback" role="status" class="">Loading navigation…</p>
+    <div class="atlas">
+      <div class="mapFrame">
+        <canvas id="terrain" tabindex="0" aria-label="Living Wetlands navigation map. Arrow keys pan, plus and minus zoom, Home resets." data-mode="pan" width="0" height="0"></canvas>
+        <div class="mapTools"><button id="closer" aria-label="Zoom in">+</button><button id="farther" aria-label="Zoom out">−</button><button id="fit">Fit map</button></div>
+        <output id="coords">Move over the map to inspect terrain</output>
+      </div>
+      <div class="mapKey">
+        <h2 id="regionName">Living Wetlands</h2>
+        <p id="mapTime" role="status">Loading…</p>
+        <section id="zonePanel" hidden="">
+          <h3 id="zoneTitle">Spawn polygon</h3>
+          <label for="zoneType">Spawn type</label><select id="zoneType"></select>
+          <div class="tuning">
+            <label>Spawn points<input id="zoneSize" type="number" min="1" max="1024"></label>
+            <label>Max active<input id="zoneMax" type="number" min="0" max="128"></label>
+          </div>
+          <p id="zoneHint" role="status"></p>
+          <div class="editBar"><button id="applyZone">Apply</button><button id="rerollZone">Re-roll</button><button id="deleteZone">Delete area</button></div>
+        </section>
+        <label id="zonePicker" hidden="">Polygon<select id="zoneList" aria-label="Select polygon"><option value="">Select polygon…</option></select></label>
+        <h3>Inspector</h3>
+        <div id="inspect">Select a marker or a patch of ground.</div>
+        <button id="deletePicked" disabled="">Delete selected spawn point</button>
+        <p id="typeHelp">Choose a type or select a gold ring to set the maximum and cooldown.</p>
+        <div id="populationControls" hidden="">
+          <img id="monsterIcon" hidden="" alt="">
+          <h3 id="groupName"></h3>
+          <div class="tuning">
+            <label>Max active<input id="count" type="number" min="0" max="128"></label>
+            <label>Cooldown (s)<input id="respawnSeconds" type="number" min="1" max="86400"></label>
+            <label>Aggro (m)<input id="aggro" type="number" min="0" step="any"></label>
+            <label>Wander (m)<input id="wander" type="number" min="0" step="any"></label>
+
+          </div>
+          <p id="limits"></p>
+        </div>
+        <div id="npcTools" hidden="">
+          <h3>NPC facing</h3>
+          <label>Degrees<input id="yaw" type="number" step="1" min="-360" max="360" value="0"></label>
+          <button id="turnLeft">↶ 45°</button> <button id="turnRight">↷ 45°</button>
+          <p>Click a marker to rotate it. Facing arrows point forward. Each service can appear once per map. Travel gates stay fixed.</p>
+        </div>
+        <section id="draftView" hidden="">
+          <h3>3D draft</h3>
+          <img id="draftFrame" hidden="" alt="Godot view of draft placements">
+          <p id="draftStatus" role="status"></p>
+          <div class="editBar"><button id="orbitLeft" aria-label="Orbit left">↶</button><button id="orbitRight" aria-label="Orbit right">↷</button><button id="near3d">Closer</button><button id="far3d">Farther</button><button id="reset3d">Game angle</button></div>
+          <label><input id="all3d" type="checkbox" checked="">All candidate sites</label>
+          <p>Select a point on the map to focus. In Godot, drag to orbit, scroll to zoom and use WASD to move. Uncheck for a sample at active counts.</p>
+        </section>
+        <h3>Layers</h3>
+        <label><input id="showGround" type="checkbox" checked=""><i class="ground"></i> Walkable terrain</label>
+        <label id="otherAreaToggle" hidden=""><input id="showOtherAreas" type="checkbox" checked=""> <span id="otherAreaLabel">Resource polygons (dashed)</span></label>
+        <label><input id="showSites" type="checkbox" checked=""><i class="site"></i> <span id="siteLabel">Spawn sites</span> <b id="numSites"></b></label>
+        <label><input id="showMobs" type="checkbox" checked=""><i class="monster"></i> Monsters <b id="numMobs"></b></label>
+        <label><input id="showWood" type="checkbox" checked=""><i class="wood"></i> Heartwood <b id="numWood"></b></label>
+        <label><input id="showOre" type="checkbox" checked=""><i class="ore"></i> Iron ore <b id="numOre"></b></label>
+        <label><input id="showPlayers" type="checkbox" checked=""><i class="player"></i> Players <b id="numPlayers"></b></label>
+        <h3>Placement</h3>
+        <p id="resourceHelp" hidden="">Gold rings are possible spawn points. Green and orange dots show live resources. Keep resources over 2 m apart. Removing an occupied site cancels gathering there.</p>
+        <p id="monsterHelp">Gold rings are possible spawn points. Red dots are live monsters. Keep points over 2 m apart. Painting is optional. Surviving monsters keep their homes until respawn.</p>
+        <p>Drag to pan · Scroll to zoom<br>Higher ground is lighter. Dark gaps are outside the connected walking surface.</p>
+      </div>
+    </div>
+  </details>
+  <section data-page="overview" class="panel" hidden=""><h2>Event performance · last five minutes</h2><div id="metricSummary" class="cards"></div><canvas id="events" height="170"></canvas><div class="table-wrap"><table><thead><tr><th>Event type</th><th>Count</th><th>Average ms</th><th>Max ms</th><th>Errors</th></tr></thead><tbody id="eventRows"></tbody></table></div></section>
+  <section data-page="players" class="panel" hidden=""><h2>Online players</h2><div class="table-wrap"><table><thead><tr><th>Character</th><th>Account</th><th>Region</th><th>Position X / Z / H</th><th>Gold</th><th>Health</th><th>Movement</th></tr></thead><tbody id="players"></tbody></table></div></section>
+  <details class="panel" id="chatPanel" data-page="activity" hidden="">
+    <summary>Chat history · includes whispers</summary>
+    <div class="toolbar">
+      <select id="chatChannel" aria-label="Channel"><option value="">All channels</option>
+        <option>local</option><option>world</option><option>trade</option><option>whisper</option></select>
+      <input id="chatUser" placeholder="Sender or recipient" maxlength="24">
+      <button id="chatLatest">Latest</button><button id="chatOlder" disabled="">Older</button>
+    </div>
+    <div class="table-wrap"><table><thead><tr><th>Time</th><th>Region</th><th>Channel</th>
+      <th>Sender</th><th>Recipient</th><th>Message</th></tr></thead><tbody id="chatRows"></tbody></table></div>
+  </details>
+  <section data-page="players" class="panel" hidden=""><h2>Accounts and characters</h2><div class="table-wrap"><table><thead><tr><th>ID</th><th>Account</th><th>Character</th><th>Region</th><th>Position X / Z / H</th><th>Gold</th><th>Bank gold</th><th>Online</th></tr></thead><tbody id="characters"></tbody></table></div></section>
+  <section data-page="players" class="panel split" hidden=""><div><h2>Selected character</h2><p id="selectionHint">Select a character above to inspect saved state.</p><div id="characterSummary" class="cards"></div><h3>Equipment</h3><div id="equipment" class="chips"></div><h3>Combat stats</h3><div id="stats" class="cards"></div><h3>Inventory and bank</h3><div class="table-wrap"><table><thead><tr><th>Container</th><th>Slot</th><th>Item</th><th>Tier</th><th>Count</th></tr></thead><tbody id="inventory"></tbody></table></div><h3>Quests</h3><div id="quests" class="chips"></div></div>
+    <aside><h2>Player database tools</h2>
+      <form id="giveItem"><h3>Grant item</h3><label>Character ID<input name="characterId" type="number" required=""></label><label>Item<select name="key" id="grantKey"></select></label><label>Tier<select name="tier" id="grantTier"><option value="1">Tier 1</option><option value="2">Tier 2</option><option value="3">Tier 3</option><option value="4">Tier 4</option><option value="5">Tier 5</option><option value="6">Tier 6</option></select></label><label>Count<input name="count" type="number" min="1" max="99" value="1"></label><button>Grant item</button></form>
+      <form id="giveGold"><h3>Adjust gold</h3><label>Character ID<input name="characterId" type="number" required=""></label><label>Amount (+ or −)<input name="amount" type="number" min="-1000000000" max="1000000000" required=""></label><button>Apply</button></form>
+      <form id="createAccount"><h3>Create test account</h3><label>Username<input name="username" autocomplete="off" required=""></label><label>Password<input name="password" type="password" autocomplete="new-password" required=""></label><label>Character name<input name="characterName" autocomplete="off" placeholder="Defaults to username"></label><button>Create account</button></form>
+    </aside>
+  </section>
+  <section data-page="items" class="panel" hidden=""><div><h2>Equipment database editor</h2><p>Edit an item tier's display name and combat stats. Changes save to <code>data/equipment.json</code> and take effect on the server immediately.</p><label>Item and tier<select id="editTier"></select></label><label>Display name<input id="editName" maxlength="100"></label><div id="statEditor" class="stats"></div><button id="saveItem">Save item tier</button></div></section>
+  <section data-page="quests" class="panel">
+    <h2>Quest authoring</h2>
+    <p>Fixed quest shapes: collect, kill, deliver, craft, gather, talk and prerequisite quests. Pick references from the lists; the server validates and saves the whole quest at once.</p>
+    <div class="questTools">
+      <label>Quest<select id="questSelect"><option value="">New quest</option><option value="wolf_pelts_for_hunter">Weapon Frames for the Hunter · wolf_pelts_for_hunter · 2 active</option></select></label>
+      <button id="questNew" type="button">New quest</button>
+      <button id="questReload" type="button">Reload</button>
+      <span id="questRevision">Library revision 42</span>
+    </div>
+    <div class="questLayout">
+      <form id="questForm" class="questForm" novalidate="">
+        <div class="questGrid">
+          <label>Quest ID<input id="questId" maxlength="64" pattern="[a-z0-9_]+" required="" readonly=""></label>
+          <label>Title<input id="questTitle" maxlength="120" required=""></label>
+        </div>
+        <label>Summary<textarea id="questSummary" maxlength="500" rows="2"></textarea></label>
+        <div class="questChecks">
+          <label><input id="questActive" type="checkbox" checked=""> Offered to players</label>
+          <label><input id="questOrdered" type="checkbox"> Objectives must be completed in order</label>
+        </div>
+        <div class="questGrid">
+          <label>Giver region<select id="questGiverRegion"><option value="town">Town</option></select></label>
+          <label>Giver NPC<select id="questGiverNpc"><option value="103">Banker</option><option value="106">Hunter</option><option value="107">Smith</option></select></label>
+          <label>Turn-in region<select id="questTurninRegion"><option value="town">Town</option></select></label>
+          <label>Turn-in NPC<select id="questTurninNpc"><option value="103">Banker</option><option value="106">Hunter</option><option value="107">Smith</option></select></label>
+        </div>
+        <label>Prerequisites<select id="questRequires" multiple="" size="4"></select></label>
+        <h3>Objectives</h3>
+        <div id="questObjectives"><div class="questRow objective">
+    <div class="questGrid">
+      <label>Objective ID<input class="objId" maxlength="48"></label>
+      <label>Type<select class="objType"><option value="collect">Collect items</option><option value="kill">Kill monsters</option><option value="deliver">Deliver to an NPC</option><option value="craft">Craft an item</option><option value="gather">Gather wood or ore</option><option value="talk">Talk to an NPC</option><option value="quest">Complete another quest</option></select></label>
+    </div>
+    <label>Progress label<input class="objLabel" maxlength="160"></label>
+    <div class="questGrid">
+      <label data-field="item">Item<select class="objItem"><option value="">Choose item</option><option value="straight_guard">Straight Guard · straight_guard</option><option value="razor_fang">Razor Fang · razor_fang</option><option value="arming_sword">Arming Sword · arming_sword</option></select></label>
+      <label data-field="tier">Tier<select class="objTier"><option value="">Any tier</option><option value="1">Tier 1</option><option value="2">Tier 2</option><option value="3">Tier 3</option><option value="4">Tier 4</option><option value="5">Tier 5</option><option value="6">Tier 6</option></select></label>
+      <label data-field="count">Count<input class="objCount" type="number" min="1" max="999" value="1"></label>
+      <label data-field="monster" hidden="">Monster<select class="objMonster"><option value="prismarch">Prismarch · prismarch</option></select></label>
+      <label data-field="resource" hidden="">Resource<select class="objResource"><option value="wood">Wood</option><option value="ore">Ore</option></select></label>
+      <label data-field="region" hidden="">Region<select class="objRegion"><option value="">Any region</option><option value="town">Town</option></select></label>
+      <label data-field="to" hidden="">Target NPC<select class="objTo"><option value="town:103">Town — Banker</option><option value="town:106">Town — Hunter</option><option value="town:107">Town — Smith</option></select></label>
+      <label data-field="quest" hidden="">Target quest<select class="objQuest"><option value="wolf_pelts_for_hunter">Weapon Frames for the Hunter</option></select></label>
+    </div>
+    <label data-field="consume"><input class="objConsume" type="checkbox" checked=""> Consume at turn-in</label>
+    <label data-field="dialogue" hidden="">Objective line (recorded once)<textarea class="objDialogue" maxlength="600" rows="2"></textarea></label>
+    <button type="button" class="objRemove">Remove objective</button></div></div>
+        <button id="questAddObjective" type="button">Add objective</button>
+        <h3>Rewards</h3>
+        <label>Gold<input id="questRewardGold" type="number" min="0" max="1000000" value="0"></label>
+        <div id="questRewards"><div class="questRow reward">
+    <div class="questGrid">
+      <label>Item<select class="rewardItem"><option value="straight_guard">Straight Guard · straight_guard</option><option value="razor_fang">Razor Fang · razor_fang</option><option value="arming_sword">Arming Sword · arming_sword</option></select></label>
+      <label>Tier<select class="rewardTier"><option value="1">Tier 1</option><option value="2">Tier 2</option><option value="3">Tier 3</option><option value="4">Tier 4</option><option value="5">Tier 5</option><option value="6">Tier 6</option></select></label>
+      <label>Count<input class="rewardCount" type="number" min="1" max="99" value="1"></label>
+    </div>
+    <button type="button" class="rewardRemove">Remove reward</button></div></div>
+        <button id="questAddReward" type="button">Add reward item</button>
+        <h3>Dialogue · one line per stage, written for a single recording</h3>
+        <div class="questGrid">
+          <label>Offer<textarea id="dialogueOffer" maxlength="600" rows="3"></textarea></label>
+          <label>In progress<textarea id="dialogueProgress" maxlength="600" rows="3"></textarea></label>
+          <label>Turn-in<textarea id="dialogueTurnin" maxlength="600" rows="3"></textarea></label>
+          <label>Done<textarea id="dialogueDone" maxlength="600" rows="3"></textarea></label>
+        </div>
+        <button id="questSave" type="submit">Save quest</button>
+      </form>
+      <aside class="questSide">
+        <h3>Voice recordings</h3>
+        <p>Runtime files: <code>assets/audio/quests/&lt;quest&gt;/&lt;slot&gt;.ogg</code>. Raw recordings: <code>voice_source/quests/&lt;quest&gt;/&lt;slot&gt;.wav</code>.</p>
+        <div id="questVoice" class="voiceList"><div class="voice"><b>offer · Hunter</b>
+      <small>Missing runtime file · no raw recording</small>
+      <small>Test offer line.</small>
+      <small>quests/wolf_pelts_for_hunter/offer.ogg</small></div><div class="voice"><b>progress · Hunter</b>
+      <small>Missing runtime file · no raw recording</small>
+      <small>Test progress line.</small>
+      <small>quests/wolf_pelts_for_hunter/progress.ogg</small></div><div class="voice"><b>turnin · Hunter</b>
+      <small>Missing runtime file · no raw recording</small>
+      <small>Test turnin line.</small>
+      <small>quests/wolf_pelts_for_hunter/turnin.ogg</small></div><div class="voice"><b>done · Hunter</b>
+      <small>Missing runtime file · no raw recording</small>
+      <small>Test done line.</small>
+      <small>quests/wolf_pelts_for_hunter/done.ogg</small></div></div>
+        <button id="questVoiceSheet" type="button">Download recording sheet</button>
+        <details class="questLlm">
+          <summary>Draft with an LLM</summary>
+          <p>Copy the prompt, give it to your preferred LLM, then paste the returned quest object below. No API key is used here.</p>
+          <button id="questCopyPrompt" type="button">Copy prompt</button>
+          <button id="questDraftPrompt" type="button">Show prompt</button>
+          <textarea id="questPrompt" rows="8" readonly=""></textarea>
+          <label>Quest JSON to load into the form<textarea id="questImport" rows="8"></textarea></label>
+          <button id="questImportButton" type="button">Load JSON into form</button>
+        </details>
+      </aside>
+    </div>
+  </section>
+  <section data-page="overview" class="panel" hidden=""><h2>Live monsters</h2><div class="table-wrap"><table><thead><tr><th>Region</th><th>Species</th><th>Position</th><th>Target</th></tr></thead><tbody id="monsters"></tbody></table></div></section>
+  <section data-page="activity" class="panel split" hidden=""><div><h2>Gold ledger</h2><div id="ledger" class="log"></div></div><div><h2>Recent actions</h2><div id="actions" class="log"></div></div></section>
+  <section class="panel" data-page="server" hidden=""><h2>Server configuration</h2><p>Active settings · read only</p><div id="config" class="cards"></div></section>
+  <div id="message" role="status" class="show error">not found</div>
+</main>
+<script src="/admin/admin.js"></script>
+<script src="/admin/quests.js"></script>
+<script src="/admin/world.js"></script>
+
+
+</body></html>

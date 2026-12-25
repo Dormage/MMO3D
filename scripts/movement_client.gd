@@ -731,6 +731,8 @@ func _retry(now: int) -> void:
 		_fail("Connection lost. Sign in again to continue.")
 		return
 	if not retry_until:
+		if chat and chat.social.exchange:
+			chat.social.exchange.finish()
 		interrupt_preview.emit()
 		retry_until = now + 13000
 		status.text = "Connection lost · Reconnecting…"

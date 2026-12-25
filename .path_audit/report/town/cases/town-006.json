@@ -1,0 +1,107 @@
+{
+  "case_id": "town-006",
+  "map": "town",
+  "class": "A",
+  "priority": "minor",
+  "origin_A": {
+    "x": -95.25,
+    "z": -50.75,
+    "y": -2.725
+  },
+  "destination_B": {
+    "x": -94.25,
+    "z": -50.25,
+    "y": -2.774
+  },
+  "server_path_length_m": 2.5,
+  "straight_line_m": 1.118033988749895,
+  "client_walk_length_m": 0.9019776679783251,
+  "extra_vs_client_walk_m": 1.5980223320216749,
+  "client_navmesh_gap_m": 0.0,
+  "track_patch_hits": 1,
+  "server_route_waypoints": [
+    [
+      -95.25,
+      -50.75,
+      -2.725
+    ],
+    [
+      -95.25,
+      -51.25,
+      -2.769
+    ],
+    [
+      -94.75,
+      -51.25,
+      -2.815
+    ],
+    [
+      -94.25,
+      -51.25,
+      -2.861
+    ],
+    [
+      -94.25,
+      -50.75,
+      -2.817
+    ],
+    [
+      -94.25,
+      -50.25,
+      -2.774
+    ]
+  ],
+  "client_direct_walk": {
+    "ok": true,
+    "frames": 16,
+    "track": [
+      [
+        -95.25,
+        -50.75,
+        -2.71944117546082
+      ],
+      [
+        -95.1012268066406,
+        -50.7338409423828,
+        -2.73236703872681
+      ],
+      [
+        -94.9537200927734,
+        -50.752384185791,
+        -2.74822473526001
+      ],
+      [
+        -94.7863235473633,
+        -50.722110748291,
+        -2.76169967651367
+      ],
+      [
+        -94.6223602294922,
+        -50.6491012573242,
+        -2.77072620391846
+      ],
+      [
+        -94.4791717529297,
+        -50.5269470214844,
+        -2.77300477027893
+      ],
+      [
+        -94.4384078979492,
+        -50.4780311584473,
+        -2.77234745025635
+      ]
+    ]
+  },
+  "missing_client_nav_cells": [
+    [
+      -190,
+      -102,
+      -2.9340161553406254
+    ]
+  ],
+  "likely_cause": [
+    "The production exporter's clearance capsule (radius 0.34 m, height 1.38 m) rejects all of these cells, while the real player capsule (radius 0.30 m, height 1.70 m) passes.",
+    "Blocking collider(s): @StaticBody3D@159.",
+    "This map also contains a navigation link that the server ignores."
+  ]
+}

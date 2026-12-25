@@ -1,0 +1,38 @@
+{
+  "schema":1,"revision":1,"quests":{
+    "collect_quest":{"title":"Collect","summary":"Bring two guards.","active":true,
+      "giver":{"region":"town","npc":106},"turnin":{"region":"town","npc":106},"requires":[],"ordered":false,
+      "objectives":[{"id":"guards","type":"collect","label":"Bring 2 guards","item":"straight_guard","count":2,"consume":true}],
+      "rewards":{"gold":0,"items":[]},"dialogue":{"offer":{"text":"Bring guards."},"progress":{"text":"More guards."},"turnin":{"text":"Good."},"done":{"text":"Done."}}},
+    "kill_quest":{"title":"Kill","summary":"Kill two wolves.","active":true,
+      "giver":{"region":"town","npc":106},"turnin":{"region":"town","npc":106},"requires":[],"ordered":false,
+      "objectives":[{"id":"wolves","type":"kill","label":"Kill 2 forest wolves","monster":"forest_wolf","count":2}],
+      "rewards":{"gold":0,"items":[]},"dialogue":{"offer":{"text":"Kill wolves."},"progress":{"text":"More wolves."},"turnin":{"text":"Good."},"done":{"text":"Done."}}},
+    "gather_craft_combo":{"title":"Combo","summary":"Gather and craft.","active":true,
+      "giver":{"region":"town","npc":106},"turnin":{"region":"town","npc":106},"requires":[],"ordered":true,
+      "objectives":[
+        {"id":"wood","type":"gather","label":"Gather wood","resource":"wood","count":1},
+        {"id":"ore","type":"gather","label":"Gather ore","resource":"ore","count":1},
+        {"id":"spine","type":"craft","label":"Refine a spine","item":"longblade_spine","count":1}],
+      "rewards":{"gold":0,"items":[]},"dialogue":{"offer":{"text":"Gather and craft."},"progress":{"text":"Keep working."},"turnin":{"text":"Good."},"done":{"text":"Done."}}},
+    "talk_chain":{"title":"Talk chain","summary":"Ask the banker, then report back.","active":true,
+      "giver":{"region":"town","npc":106},"turnin":{"region":"town","npc":106},"requires":[],"ordered":true,
+      "objectives":[
+        {"id":"ask","type":"talk","label":"Ask the banker","to":{"region":"town","npc":103},"dialogue":{"text":"The banker knows something."}},
+        {"id":"report","type":"deliver","label":"Report to the Hunter","to":{"region":"town","npc":106}}],
+      "rewards":{"gold":0,"items":[]},"dialogue":{"offer":{"text":"Ask around."},"progress":{"text":"Back again?"},"turnin":{"text":"Good."},"done":{"text":"Done."}}},
+    "follow_up":{"title":"Follow up","summary":"Finish the chain first.","active":true,
+      "giver":{"region":"town","npc":106},"turnin":{"region":"town","npc":106},"requires":[],"ordered":false,
+      "objectives":[{"id":"chain","type":"quest","label":"Finish the talk chain","quest":"talk_chain"}],
+      "rewards":{"gold":0,"items":[]},"dialogue":{"offer":{"text":"One more thing."},"progress":{"text":"Not yet."},"turnin":{"text":"Good."},"done":{"text":"Done."}}},
+    "item_delivery":{"title":"Item delivery","summary":"Take a guard to the Smith.","active":true,
+      "giver":{"region":"town","npc":106},"turnin":{"region":"town","npc":107},"requires":["talk_chain"],"ordered":false,
+      "objectives":[{"id":"goods","type":"deliver","label":"Deliver a straight guard","to":{"region":"town","npc":107},"item":"straight_guard","count":1,"dialogue":{"text":"One guard, as promised."}}],
+      "rewards":{"gold":0,"items":[]},"dialogue":{"offer":{"text":"Take this to the Smith."},"progress":{"text":"The Smith is waiting."},"turnin":{"text":"Good."},"done":{"text":"Done."}}},
+    "reward_full":{"title":"Reward full","summary":"Test a failed reward.","active":true,
+      "giver":{"region":"town","npc":106},"turnin":{"region":"town","npc":106},"requires":[],"ordered":false,
+      "objectives":[{"id":"chat","type":"talk","label":"Talk to the banker","to":{"region":"town","npc":103}}],
+      "rewards":{"gold":0,"items":[{"key":"arming_sword","tier":1,"count":1}]},
+      "dialogue":{"offer":{"text":"Have a word."},"progress":{"text":"Another word."},"turnin":{"text":"Have a sword."},"done":{"text":"Done."}}}
+  }
+}

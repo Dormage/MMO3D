@@ -1,0 +1,6 @@
+rasterized 200389 cells in 0.50s
+region ruins2 server nodes 199872 covered by navmesh 199872 server-only 0
+navmesh cells 200389 navmesh-only 521
+navmesh-only xz comps 197 top sizes [55, 45, 18, 14, 13, 12, 12, 10, 9, 8, 8, 7, 6, 6, 6, 5, 5, 5, 5, 5]
+largest bbox 23.5 30.0 12.5 16.5
+largest h range 2.5823274763980875 3.262976042981286
