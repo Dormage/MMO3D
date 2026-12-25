@@ -97,8 +97,7 @@ pub(super) fn handle(
             Some(target),
         ) {
             Ok(started) => {
-                let mut events =
-                    effects::consume_action_start(&mut sim.combat, &catalog, actor);
+                let mut events = effects::consume_action_start(&mut sim.combat, &catalog, actor);
                 // Java `use` stops once its preflight gates pass, clearing a
                 // stale MANUAL owner even when the hero was already idle.
                 sim.world.stop(actor, now as i64);

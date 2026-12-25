@@ -10,10 +10,19 @@ use crate::game::combat::state::effect::EffectInstance;
 pub struct ConfidentShot;
 
 impl EffectBehavior for ConfidentShot {
-    fn duration_ms(&self) -> i32 { 11000 }
-    fn stack_policy(&self) -> StackPolicy { StackPolicy::AddStack }
+    fn duration_ms(&self) -> i32 {
+        11000
+    }
+    fn stack_policy(&self) -> StackPolicy {
+        StackPolicy::AddStack
+    }
     fn modify_stats(&self, _ctx: &EffectCtx<'_>, effect: &EffectInstance, out: &mut StatSheet) {
-        out.add(Stat::AttackPower, StatPhase::Flat, 3 * effect.stacks, ModifierSource::Effect(effect.id));
+        out.add(
+            Stat::AttackPower,
+            StatPhase::Flat,
+            3 * effect.stacks,
+            ModifierSource::Effect(effect.id),
+        );
     }
 }
 

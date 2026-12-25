@@ -23,6 +23,7 @@ var smith: Control
 var bank: Control
 var menu := preload("res://scripts/town_menu.gd").new()
 var quest_menu := preload("res://scripts/quest_dialog.gd").new()
+var road_portals
 
 const Cast = preload("res://scripts/townsfolk.gd")
 var roster: Dictionary = {}
@@ -233,6 +234,11 @@ func connect_inventory(client: Node) -> void:
 		# body but suppress the tiny Fairy Brenda dressing there.
 		_register(Goods.PORTAL,Furniture.new().return_gate(game.map,point,spawn,
 				RegionState.current_id() not in ["dragon_lair", "dragon_lair_review"]))
+	if road_portals == null:
+		road_portals = preload("res://scripts/road_portals.gd").new()
+		road_portals.name = "RoadPortals"
+		game.map.add_child(road_portals)
+		road_portals.setup(game, client)
 	if client.local:
 		for id in bodies:
 			client.local.stations[id] = bodies[id].global_position
@@ -272,12 +278,26 @@ func _travel(destination: String) -> void:
 	if (current == "town") == (destination == "town") or RegionState.index_of(destination) < 0:
 		menu.client.feedback.emit("That route is unavailable.")
 		return
+	_route_to(destination)
+
+# Road portals are single-link, click-to-travel portals.  Their origin is
+# validated by the authoritative server; this client leaf only asks for the
+# adjacent destination and lets the server reject a wrong origin.
+func road_travel(destination: String, arrival: Vector3 = Vector3.INF) -> void:
+	if game.player.defeated:
+		return
+	if RegionState.index_of(destination) < 0:
+		menu.client.feedback.emit("That route is unavailable.")
+		return
+	_route_to(destination, arrival)
+
+func _route_to(destination: String, arrival: Vector3 = Vector3.INF) -> void:
+	var current := RegionState.current_id()
 	if menu.client.remote:
 		var target: Dictionary = RegionState.regions[RegionState.index_of(destination)]
 		if target.get("online", true) == false:
 			menu.client.feedback.emit("That route is not open on this server.")
 			return
-	if menu.client.remote:
 		if game._region_switch_ready():
 			menu.client.remote.travel(current,destination)
 		return
@@ -285,8 +305,12 @@ func _travel(destination: String) -> void:
 	if not game._region_switch_ready() or not ResourceLoader.exists(info.scene,"PackedScene"):
 		menu.client.feedback.emit("The route is not ready yet.")
 		return
+	# Offline previews have no server zone update; carry the paired road end's
+	# approach across the scene reload.
+	RegionState.pending_arrival = arrival
 	if RegionState.select_by_id(destination) and not RegionState.reload_game_scene():
 		RegionState.select_by_id(current)
+		RegionState.pending_arrival = Vector3.INF
 		menu.client.feedback.emit("Travel failed. Try again.")
 
 func _refresh_hunter() -> void:
@@ -406,6 +430,8 @@ func pick(screen: Vector2) -> int:
 	return 0
 
 func handle(event: InputEvent) -> bool:
+	if road_portals != null and road_portals.handle(event):
+		return true
 	if not menu.client or game.player.defeated or (game.equipment_panel and game.equipment_panel.panel.visible):
 		return false
 	if event is InputEventKey and event.pressed and not event.echo:

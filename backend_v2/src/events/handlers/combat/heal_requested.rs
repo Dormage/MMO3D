@@ -13,10 +13,7 @@ pub(super) fn handle(
 ) -> Result<Vec<Event>> {
     if amount <= 0
         || sim.combat.actor(target).is_none_or(|actor| actor.frozen)
-        || sim
-            .combat
-            .actor(source)
-            .is_some_and(|actor| actor.frozen)
+        || sim.combat.actor(source).is_some_and(|actor| actor.frozen)
     {
         return Ok(Vec::new());
     }

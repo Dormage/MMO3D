@@ -87,8 +87,7 @@ pub fn apply(
     let raw = power.round().max(1.0) as i32;
 
     let after_outgoing = raw * (100 + spec.outgoing_bonus_percent).max(0) / 100;
-    let after_incoming =
-        after_outgoing * (100 - spec.incoming_reduction_percent).max(0) / 100;
+    let after_incoming = after_outgoing * (100 - spec.incoming_reduction_percent).max(0) / 100;
 
     let shield_total = if ignores_all {
         0
@@ -203,9 +202,14 @@ pub fn apply(
             if stacks_per_hit > 0
                 && let Some(definition) = catalog.effect("revenge_stack")
             {
-                let apply =
-                    EffectApply::from_definition(definition, target, target, effect.tier, stacks_per_hit)
-                        .with_value("stacks_per_hit", stacks_per_hit);
+                let apply = EffectApply::from_definition(
+                    definition,
+                    target,
+                    target,
+                    effect.tier,
+                    stacks_per_hit,
+                )
+                .with_value("stacks_per_hit", stacks_per_hit);
                 events.push(Event::Combat(CombatEvent::EffectApplyRequested { apply }));
             }
         }

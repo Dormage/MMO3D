@@ -1397,9 +1397,11 @@ mod tests {
     #[test]
     fn editor_files_keep_the_active_counts() {
         let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("..");
-        let world =
-            World::load_regions(&root.join("backend_v2/maps"), &["wetlands", "desert", "town", "island"])
-                .unwrap();
+        let world = World::load_regions(
+            &root.join("backend_v2/maps"),
+            &["wetlands", "desert", "town", "island"],
+        )
+        .unwrap();
         let monsters = catalog(&root);
         let mut population =
             MonsterPopulation::with_editor(&world, &monsters, &root.join("backend_v2/world-edits"))

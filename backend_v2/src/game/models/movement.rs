@@ -384,10 +384,7 @@ mod tests {
     use crate::game::services::movement::MovementPlanner;
 
     fn island() -> NavigationMap {
-        NavigationMap::load(
-            &Path::new(env!("CARGO_MANIFEST_DIR")).join("maps/island.nav"),
-        )
-        .unwrap()
+        NavigationMap::load(&Path::new(env!("CARGO_MANIFEST_DIR")).join("maps/island.nav")).unwrap()
     }
 
     #[test]

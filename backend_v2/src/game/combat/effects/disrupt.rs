@@ -10,10 +10,18 @@ use crate::game::combat::state::effect::EffectInstance;
 pub struct Disrupt;
 
 impl EffectBehavior for Disrupt {
-    fn duration_ms(&self) -> i32 { 5000 }
-    fn stack_policy(&self) -> StackPolicy { StackPolicy::AddStack }
-    fn max_stacks(&self) -> i32 { 3 }
-    fn consume_trigger(&self) -> ConsumeTrigger { ConsumeTrigger::OnSkillCast }
+    fn duration_ms(&self) -> i32 {
+        5000
+    }
+    fn stack_policy(&self) -> StackPolicy {
+        StackPolicy::AddStack
+    }
+    fn max_stacks(&self) -> i32 {
+        3
+    }
+    fn consume_trigger(&self) -> ConsumeTrigger {
+        ConsumeTrigger::OnSkillCast
+    }
     fn modify_stats(&self, _ctx: &EffectCtx<'_>, effect: &EffectInstance, out: &mut StatSheet) {
         out.add(
             Stat::SkillPower,

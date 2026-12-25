@@ -93,7 +93,8 @@ pub(super) fn handle(sim: &mut Sim, target: i64, instance: u64) -> Result<Vec<Ev
         });
     if let Some((next_tick, expires_tick, consume_trigger)) = next
         && next_tick > 0
-        && (next_tick < expires_tick || consume_trigger == crate::content::combat::ConsumeTrigger::OnTick)
+        && (next_tick < expires_tick
+            || consume_trigger == crate::content::combat::ConsumeTrigger::OnTick)
     {
         let monster = sim
             .combat

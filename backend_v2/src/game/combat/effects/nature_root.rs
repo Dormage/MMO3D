@@ -10,7 +10,9 @@ use crate::game::combat::state::effect::EffectInstance;
 pub struct NatureRoot;
 
 impl EffectBehavior for NatureRoot {
-    fn duration_ms(&self) -> i32 { 1200 }
+    fn duration_ms(&self) -> i32 {
+        1200
+    }
 }
 
 pub static BEHAVIOR: NatureRoot = NatureRoot;

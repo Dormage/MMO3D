@@ -509,9 +509,8 @@ fn resolve_cast(
             if let Some((effect_id, stacks, cap, duration)) = status
                 && let Some(effect) = sim.catalogs.combat.effect(effect_id).cloned()
             {
-                let mut apply =
-                    EffectApply::from_definition(&effect, actor, hero_id, 6, stacks)
-                        .with_duration_ticks(duration);
+                let mut apply = EffectApply::from_definition(&effect, actor, hero_id, 6, stacks)
+                    .with_duration_ticks(duration);
                 apply.max_stacks = cap;
                 status_events = super::effect_apply_requested::handle(sim, apply)?;
             }

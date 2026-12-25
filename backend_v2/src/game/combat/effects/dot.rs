@@ -10,10 +10,18 @@ use crate::game::combat::state::effect::EffectInstance;
 pub struct Bleed;
 
 impl EffectBehavior for Bleed {
-    fn duration_ms(&self) -> i32 { 5_000 }
-    fn tick_interval_ms(&self) -> i32 { 1_000 }
-    fn stack_policy(&self) -> StackPolicy { StackPolicy::AddStack }
-    fn max_stacks(&self) -> i32 { 50 }
+    fn duration_ms(&self) -> i32 {
+        5_000
+    }
+    fn tick_interval_ms(&self) -> i32 {
+        1_000
+    }
+    fn stack_policy(&self) -> StackPolicy {
+        StackPolicy::AddStack
+    }
+    fn max_stacks(&self) -> i32 {
+        50
+    }
     fn default_values(&self) -> &'static [(&'static str, i32)] {
         &[("damage_amount_per_tick", 1)]
     }
@@ -34,10 +42,18 @@ impl EffectBehavior for Bleed {
 pub struct Burn;
 
 impl EffectBehavior for Burn {
-    fn duration_ms(&self) -> i32 { 5_000 }
-    fn tick_interval_ms(&self) -> i32 { 1_000 }
-    fn stack_policy(&self) -> StackPolicy { StackPolicy::AddStack }
-    fn max_stacks(&self) -> i32 { 5 }
+    fn duration_ms(&self) -> i32 {
+        5_000
+    }
+    fn tick_interval_ms(&self) -> i32 {
+        1_000
+    }
+    fn stack_policy(&self) -> StackPolicy {
+        StackPolicy::AddStack
+    }
+    fn max_stacks(&self) -> i32 {
+        5
+    }
     fn default_values(&self) -> &'static [(&'static str, i32)] {
         &[("damage_amount_per_tick", 2)]
     }
@@ -51,9 +67,15 @@ impl EffectBehavior for Burn {
 pub struct EmbercoilBurn;
 
 impl EffectBehavior for EmbercoilBurn {
-    fn duration_ms(&self) -> i32 { 5_000 }
-    fn tick_interval_ms(&self) -> i32 { 1_000 }
-    fn consume_trigger(&self) -> ConsumeTrigger { ConsumeTrigger::OnTick }
+    fn duration_ms(&self) -> i32 {
+        5_000
+    }
+    fn tick_interval_ms(&self) -> i32 {
+        1_000
+    }
+    fn consume_trigger(&self) -> ConsumeTrigger {
+        ConsumeTrigger::OnTick
+    }
     fn default_values(&self) -> &'static [(&'static str, i32)] {
         &[("damage_amount_per_tick", 2)]
     }
@@ -67,11 +89,21 @@ impl EffectBehavior for EmbercoilBurn {
 pub struct PoisonStack;
 
 impl EffectBehavior for PoisonStack {
-    fn duration_ms(&self) -> i32 { 5_000 }
-    fn tick_interval_ms(&self) -> i32 { 1_000 }
-    fn stack_policy(&self) -> StackPolicy { StackPolicy::AddStack }
-    fn max_stacks(&self) -> i32 { 50 }
-    fn consume_trigger(&self) -> ConsumeTrigger { ConsumeTrigger::OnTick }
+    fn duration_ms(&self) -> i32 {
+        5_000
+    }
+    fn tick_interval_ms(&self) -> i32 {
+        1_000
+    }
+    fn stack_policy(&self) -> StackPolicy {
+        StackPolicy::AddStack
+    }
+    fn max_stacks(&self) -> i32 {
+        50
+    }
+    fn consume_trigger(&self) -> ConsumeTrigger {
+        ConsumeTrigger::OnTick
+    }
     fn default_values(&self) -> &'static [(&'static str, i32)] {
         &[("damage_amount_per_tick", 1)]
     }
@@ -89,10 +121,18 @@ impl EffectBehavior for PoisonStack {
 pub struct CurseDot;
 
 impl EffectBehavior for CurseDot {
-    fn duration_ms(&self) -> i32 { 25_000 }
-    fn tick_interval_ms(&self) -> i32 { 3_000 }
-    fn stack_policy(&self) -> StackPolicy { StackPolicy::AddStack }
-    fn max_stacks(&self) -> i32 { 50 }
+    fn duration_ms(&self) -> i32 {
+        25_000
+    }
+    fn tick_interval_ms(&self) -> i32 {
+        3_000
+    }
+    fn stack_policy(&self) -> StackPolicy {
+        StackPolicy::AddStack
+    }
+    fn max_stacks(&self) -> i32 {
+        50
+    }
     fn default_values(&self) -> &'static [(&'static str, i32)] {
         &[
             ("damage_amount_per_tick", 1),
@@ -113,12 +153,7 @@ impl EffectBehavior for CurseDot {
     }
 }
 
-fn dot_damage(
-    ctx: &EffectCtx<'_>,
-    effect: &EffectInstance,
-    amount: i32,
-    name: &str,
-) -> Vec<Event> {
+fn dot_damage(ctx: &EffectCtx<'_>, effect: &EffectInstance, amount: i32, name: &str) -> Vec<Event> {
     if amount <= 0 || ctx.source().is_none() {
         return Vec::new();
     }

@@ -8,7 +8,9 @@ use crate::game::combat::state::effect::EffectApply;
 pub struct BlinkFocus;
 
 impl EffectBehavior for BlinkFocus {
-    fn duration_ms(&self) -> i32 { 5_000 }
+    fn duration_ms(&self) -> i32 {
+        5_000
+    }
     fn default_values(&self) -> &'static [(&'static str, i32)] {
         &[("damage_bonus_percent", 20)]
     }

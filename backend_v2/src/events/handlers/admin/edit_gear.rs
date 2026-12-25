@@ -2,8 +2,8 @@ use anyhow::Result;
 use serde_json::{Map, Value, json};
 
 use crate::content::ContentError;
-use crate::events::admin::{AdminFailure, AdminReply};
 use crate::events::Event;
+use crate::events::admin::{AdminFailure, AdminReply};
 use crate::sim::state::Sim;
 
 pub(super) fn handle(

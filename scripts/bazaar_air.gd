@@ -7,6 +7,7 @@ const SHADE_PATH := "res://assets/worlds/desert_town/ashkari_shade.png"
 const SAND_PATH := "res://assets/worlds/desert_town/ashkari_sand.png"
 const DETAIL_PATH := "res://assets/worlds/desert_town/ashkari_detail.glb"
 var _street: ShaderMaterial
+var _shell: ShaderMaterial
 var _patches: Array[MeshInstance3D] = []
 var _sand: Texture2D
 var rng := RandomNumberGenerator.new()
@@ -115,6 +116,34 @@ func _agave(art: Art,p: Vector3,s: float,bloom: bool) -> void:
 			art.shaft(a,a+(art.ray(i*2.4)*0.15+UP*0.18)*s,0.04*s,0.085*s,Color("ff842a"),0.33,5)
 
 
+
+func _west_gate(model: Node3D) -> void:
+	const WestGate := preload("res://scripts/bazaar_west_gate.gd")
+	# Reuse the south gate's glass arch and sun on the west wall.  The stone
+	# gatehouse itself is not duplicated; the city wall arch and the new frame
+	# carry the opening, which keeps the route walkable and cheap.
+	var west := Node3D.new()
+	west.name = "WestGateDetail"
+	model.add_child(west)
+	var xf: Transform3D = WestGate.glass_transform()
+	for piece in ["Gate_Glass_6_8", "Gate_Fire_6_8"]:
+		var source := model.find_child(piece, true, false) as MeshInstance3D
+		if source == null:
+			continue
+		var copy := source.duplicate() as MeshInstance3D
+		copy.name = "West_" + piece
+		copy.transform = xf
+		west.add_child(copy)
+	# The frame and ramp are generated meshes using the same bazaar stone shell.
+	if _shell != null:
+		for pair in [["WestGateFrame", WestGate.frame_mesh()], ["WestGateRoad", WestGate.road_mesh()]]:
+			var mi := MeshInstance3D.new()
+			mi.name = pair[0]
+			mi.mesh = pair[1]
+			mi.material_override = _shell
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+			add_child(mi)
+
 func _dress() -> void:
 	var world := get_parent()
 	_sand = load(SAND_PATH)
@@ -126,12 +155,15 @@ func _dress() -> void:
 	shell.shader = preload("res://shaders/ashkari_shell.gdshader")
 	shell.set_shader_parameter("sand",_sand)
 	shell.set_shader_parameter("tiles",load(TILES_PATH))
+	_shell = shell
+	var gate_shell := shell.duplicate() as ShaderMaterial
+	gate_shell.set_shader_parameter("west_gate", 1.0)
 	# Keep the node, including its obstruction layer, collision metadata and
 	# shadow proxy. The original, classified surfaces are still used headlessly.
 	for mesh: MeshInstance3D in world.find_children("SM_*","MeshInstance3D",true,false):
 		if mesh.has_meta(&"ashkari_shell"):
 			mesh.mesh = mesh.get_meta(&"ashkari_shell")
-			mesh.material_override = shell
+			mesh.material_override = gate_shell if mesh.name == &"SM_rampart" else shell
 		elif mesh.name in [&"SM_ground_floor",&"SM_terrain"]:
 			mesh.material_override = _street
 			mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -221,6 +253,7 @@ func _landmarks() -> void:
 			mesh.visibility_range_end = 72.
 		if kind==4:
 			mesh.add_to_group(&"bazaar_extra")
+	_west_gate(model)
 	# All socket halos and reflected light on nearby stone in one draw.
 	var sockets := model.find_children("Lantern_*","Node3D",true,false)
 	if sockets.is_empty():

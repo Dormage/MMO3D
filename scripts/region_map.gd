@@ -2631,6 +2631,9 @@ func _build_collision() -> void:
 	print("REGION_PROPS skipped=%d" % _prop_bodies_skipped)
 	phase = _load_phase("collision.decor", phase)
 	_add_bridge_bodies()
+	if region_id == "desert":
+		_make_body(preload("res://scripts/bazaar_west_gate.gd").ramp_faces(),
+			"BazaarWestRamp", layer_ground)
 	if region_id=="ruins2":
 		_make_body(preload("res://scripts/city_gates.gd").ramps(),"CitySteps",layer_ground)
 	if region_id == "wetlands":
@@ -2663,6 +2666,8 @@ func _add_classified_bodies(mi: MeshInstance3D) -> void:
 		var faces := _surface_faces(mi, s)
 		if faces.is_empty():
 			continue
+		if region_id == "desert" and mi.name == &"SM_rampart":
+			faces = preload("res://scripts/bazaar_west_gate.gd").cut_faces(faces)
 		if not _deck_boxes.is_empty():
 			faces = _strip_faces_on_decks(faces)
 		# Generated cottage walls face inward. Add the outside faces

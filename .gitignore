@@ -11,3 +11,5 @@ koper-blender/
 .deps/
 # Godot UID sidecars generated on import
 *.uid
+#debug
+backend_v2/target

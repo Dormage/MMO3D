@@ -9,10 +9,18 @@ use crate::game::combat::state::effect::EffectApply;
 pub struct AbsorbHealShield;
 
 impl EffectBehavior for AbsorbHealShield {
-    fn duration_ms(&self) -> i32 { 7_000 }
-    fn stack_policy(&self) -> StackPolicy { StackPolicy::AddStack }
-    fn max_stacks(&self) -> i32 { 1_000 }
-    fn is_shield(&self) -> bool { true }
+    fn duration_ms(&self) -> i32 {
+        7_000
+    }
+    fn stack_policy(&self) -> StackPolicy {
+        StackPolicy::AddStack
+    }
+    fn max_stacks(&self) -> i32 {
+        1_000
+    }
+    fn is_shield(&self) -> bool {
+        true
+    }
 
     fn on_apply(&self, ctx: &EffectCtx<'_>, incoming: &mut EffectApply) -> Vec<Event> {
         let Some(source) = ctx.actor(incoming.source) else {

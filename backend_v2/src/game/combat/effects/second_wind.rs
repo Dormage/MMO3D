@@ -10,8 +10,12 @@ use crate::game::combat::state::effect::EffectInstance;
 pub struct SecondWind;
 
 impl EffectBehavior for SecondWind {
-    fn duration_ms(&self) -> i32 { 5000 }
-    fn consume_trigger(&self) -> ConsumeTrigger { ConsumeTrigger::OnHitTaken }
+    fn duration_ms(&self) -> i32 {
+        5000
+    }
+    fn consume_trigger(&self) -> ConsumeTrigger {
+        ConsumeTrigger::OnHitTaken
+    }
 }
 
 pub static BEHAVIOR: SecondWind = SecondWind;

@@ -4,166 +4,601 @@
 use crate::game::combat::effects::EffectBehavior;
 
 static REGISTRY: &[(&str, &dyn EffectBehavior)] = &[
-    ("absorb_heal_shield", &crate::game::combat::effects::absorb_heal_shield::BEHAVIOR),
-    ("aimed_slow", &crate::game::combat::effects::aimed_slow::BEHAVIOR),
-    ("ashen_charge", &crate::game::combat::effects::ashen_charge::BEHAVIOR),
-    ("aspis_stun", &crate::game::combat::effects::aspis_stun::BEHAVIOR),
+    (
+        "absorb_heal_shield",
+        &crate::game::combat::effects::absorb_heal_shield::BEHAVIOR,
+    ),
+    (
+        "aimed_slow",
+        &crate::game::combat::effects::aimed_slow::BEHAVIOR,
+    ),
+    (
+        "ashen_charge",
+        &crate::game::combat::effects::ashen_charge::BEHAVIOR,
+    ),
+    (
+        "aspis_stun",
+        &crate::game::combat::effects::aspis_stun::BEHAVIOR,
+    ),
     ("bleed", &crate::game::combat::effects::dot::BLEED),
-    ("blink_focus", &crate::game::combat::effects::blink_focus::BEHAVIOR),
-    ("blood_contract", &crate::game::combat::effects::blood_contract::BEHAVIOR),
-    ("blood_rush", &crate::game::combat::effects::blood_rush::BEHAVIOR),
-    ("bone_prison", &crate::game::combat::effects::bone_prison::BEHAVIOR),
-    ("bonk_stun", &crate::game::combat::effects::bonk_stun::BEHAVIOR),
-    ("boot_charge", &crate::game::combat::effects::boot_charge::BEHAVIOR),
-    ("bow_slow_stack", &crate::game::combat::effects::bow_slow_stack::BEHAVIOR),
-    ("braced_shot", &crate::game::combat::effects::braced_shot::BEHAVIOR),
-    ("brookglass_step", &crate::game::combat::effects::brookglass_step::BEHAVIOR),
-    ("bulwark_shield", &crate::game::combat::effects::bulwark_shield::BEHAVIOR),
+    (
+        "blink_focus",
+        &crate::game::combat::effects::blink_focus::BEHAVIOR,
+    ),
+    (
+        "blood_contract",
+        &crate::game::combat::effects::blood_contract::BEHAVIOR,
+    ),
+    (
+        "blood_rush",
+        &crate::game::combat::effects::blood_rush::BEHAVIOR,
+    ),
+    (
+        "bone_prison",
+        &crate::game::combat::effects::bone_prison::BEHAVIOR,
+    ),
+    (
+        "bonk_stun",
+        &crate::game::combat::effects::bonk_stun::BEHAVIOR,
+    ),
+    (
+        "boot_charge",
+        &crate::game::combat::effects::boot_charge::BEHAVIOR,
+    ),
+    (
+        "bow_slow_stack",
+        &crate::game::combat::effects::bow_slow_stack::BEHAVIOR,
+    ),
+    (
+        "braced_shot",
+        &crate::game::combat::effects::braced_shot::BEHAVIOR,
+    ),
+    (
+        "brookglass_step",
+        &crate::game::combat::effects::brookglass_step::BEHAVIOR,
+    ),
+    (
+        "bulwark_shield",
+        &crate::game::combat::effects::bulwark_shield::BEHAVIOR,
+    ),
     ("burn", &crate::game::combat::effects::dot::BURN),
     ("chilled", &crate::game::combat::effects::chilled::BEHAVIOR),
-    ("confident_shot", &crate::game::combat::effects::confident_shot::BEHAVIOR),
-    ("cooldown_focus", &crate::game::combat::effects::cooldown_focus::BEHAVIOR),
-    ("counter_strike", &crate::game::combat::effects::counter_strike::BEHAVIOR),
-    ("crystal_crack", &crate::game::combat::effects::crystal_crack::BEHAVIOR),
-    ("crystal_shatter", &crate::game::combat::effects::crystal_shatter::BEHAVIOR),
-    ("crystal_shatter_empowered", &crate::game::combat::effects::crystal_shatter_empowered::BEHAVIOR),
+    (
+        "confident_shot",
+        &crate::game::combat::effects::confident_shot::BEHAVIOR,
+    ),
+    (
+        "cooldown_focus",
+        &crate::game::combat::effects::cooldown_focus::BEHAVIOR,
+    ),
+    (
+        "counter_strike",
+        &crate::game::combat::effects::counter_strike::BEHAVIOR,
+    ),
+    (
+        "crystal_crack",
+        &crate::game::combat::effects::crystal_crack::BEHAVIOR,
+    ),
+    (
+        "crystal_shatter",
+        &crate::game::combat::effects::crystal_shatter::BEHAVIOR,
+    ),
+    (
+        "crystal_shatter_empowered",
+        &crate::game::combat::effects::crystal_shatter_empowered::BEHAVIOR,
+    ),
     ("curse_dot", &crate::game::combat::effects::dot::CURSE_DOT),
-    ("damage_weakened", &crate::game::combat::effects::damage_weakened::BEHAVIOR),
-    ("deep_wound", &crate::game::combat::effects::deep_wound::BEHAVIOR),
-    ("deepdelver", &crate::game::combat::effects::deepdelver::BEHAVIOR),
-    ("defiance_guard", &crate::game::combat::effects::defiance_guard::BEHAVIOR),
-    ("displacement_immune", &crate::game::combat::effects::displacement_immune::BEHAVIOR),
+    (
+        "damage_weakened",
+        &crate::game::combat::effects::damage_weakened::BEHAVIOR,
+    ),
+    (
+        "deep_wound",
+        &crate::game::combat::effects::deep_wound::BEHAVIOR,
+    ),
+    (
+        "deepdelver",
+        &crate::game::combat::effects::deepdelver::BEHAVIOR,
+    ),
+    (
+        "defiance_guard",
+        &crate::game::combat::effects::defiance_guard::BEHAVIOR,
+    ),
+    (
+        "displacement_immune",
+        &crate::game::combat::effects::displacement_immune::BEHAVIOR,
+    ),
     ("disrupt", &crate::game::combat::effects::disrupt::BEHAVIOR),
-    ("double_damage", &crate::game::combat::effects::double_damage::BEHAVIOR),
-    ("druid_regen", &crate::game::combat::effects::heal_tick::DRUID_REGEN),
-    ("embercoil_burn", &crate::game::combat::effects::dot::EMBERCOIL_BURN),
-    ("execution_window", &crate::game::combat::effects::execution_window::BEHAVIOR),
+    (
+        "double_damage",
+        &crate::game::combat::effects::double_damage::BEHAVIOR,
+    ),
+    (
+        "druid_regen",
+        &crate::game::combat::effects::heal_tick::DRUID_REGEN,
+    ),
+    (
+        "embercoil_burn",
+        &crate::game::combat::effects::dot::EMBERCOIL_BURN,
+    ),
+    (
+        "execution_window",
+        &crate::game::combat::effects::execution_window::BEHAVIOR,
+    ),
     ("exposed", &crate::game::combat::effects::exposed::BEHAVIOR),
-    ("extended_reach", &crate::game::combat::effects::extended_reach::BEHAVIOR),
-    ("firebrand", &crate::game::combat::effects::firebrand::BEHAVIOR),
+    (
+        "extended_reach",
+        &crate::game::combat::effects::extended_reach::BEHAVIOR,
+    ),
+    (
+        "firebrand",
+        &crate::game::combat::effects::firebrand::BEHAVIOR,
+    ),
     ("flow", &crate::game::combat::effects::flow::BEHAVIOR),
-    ("focus_attack_power", &crate::game::combat::effects::focus_attack_power::BEHAVIOR),
-    ("focus_skill_power", &crate::game::combat::effects::focus_skill_power::BEHAVIOR),
-    ("gilded_moth", &crate::game::combat::effects::gilded_moth::BEHAVIOR),
-    ("guard_cut", &crate::game::combat::effects::guard_cut::BEHAVIOR),
-    ("guarded_shield", &crate::game::combat::effects::guarded_shield::BEHAVIOR),
-    ("guardian_shield", &crate::game::combat::effects::guardian_shield::BEHAVIOR),
-    ("harvest_heal", &crate::game::combat::effects::harvest_heal::BEHAVIOR),
-    ("harvest_heal_empowered", &crate::game::combat::effects::harvest_heal_empowered::BEHAVIOR),
+    (
+        "focus_attack_power",
+        &crate::game::combat::effects::focus_attack_power::BEHAVIOR,
+    ),
+    (
+        "focus_skill_power",
+        &crate::game::combat::effects::focus_skill_power::BEHAVIOR,
+    ),
+    (
+        "gilded_moth",
+        &crate::game::combat::effects::gilded_moth::BEHAVIOR,
+    ),
+    (
+        "guard_cut",
+        &crate::game::combat::effects::guard_cut::BEHAVIOR,
+    ),
+    (
+        "guarded_shield",
+        &crate::game::combat::effects::guarded_shield::BEHAVIOR,
+    ),
+    (
+        "guardian_shield",
+        &crate::game::combat::effects::guardian_shield::BEHAVIOR,
+    ),
+    (
+        "harvest_heal",
+        &crate::game::combat::effects::harvest_heal::BEHAVIOR,
+    ),
+    (
+        "harvest_heal_empowered",
+        &crate::game::combat::effects::harvest_heal_empowered::BEHAVIOR,
+    ),
     ("haste", &crate::game::combat::effects::haste::BEHAVIOR),
-    ("heel_crush", &crate::game::combat::effects::heel_crush::BEHAVIOR),
-    ("hollow_moon", &crate::game::combat::effects::hollow_moon::BEHAVIOR),
-    ("hunters_sight", &crate::game::combat::effects::hunters_sight::BEHAVIOR),
-    ("hunters_speed", &crate::game::combat::effects::hunters_speed::BEHAVIOR),
-    ("ice_root", &crate::game::combat::effects::ice_root::BEHAVIOR),
-    ("impale_slow", &crate::game::combat::effects::impale_slow::BEHAVIOR),
-    ("interrupt_guard", &crate::game::combat::effects::interrupt_guard::BEHAVIOR),
-    ("iron_will", &crate::game::combat::effects::iron_will::BEHAVIOR),
-    ("iron_will_cc_guard", &crate::game::combat::effects::iron_will_cc_guard::BEHAVIOR),
-    ("ironroot_bind", &crate::game::combat::effects::ironroot_bind::BEHAVIOR),
-    ("kite_guard", &crate::game::combat::effects::kite_guard::BEHAVIOR),
-    ("knotbound", &crate::game::combat::effects::knotbound::BEHAVIOR),
-    ("leg_brace", &crate::game::combat::effects::leg_brace::BEHAVIOR),
-    ("life_decay", &crate::game::combat::effects::life_decay::BEHAVIOR),
-    ("lifesteal", &crate::game::combat::effects::lifesteal::BEHAVIOR),
-    ("lunge_recovery", &crate::game::combat::effects::lunge_recovery::BEHAVIOR),
-    ("lunge_slow", &crate::game::combat::effects::lunge_slow::BEHAVIOR),
-    ("measured_swing", &crate::game::combat::effects::measured_swing::BEHAVIOR),
-    ("mossbound_heal", &crate::game::combat::effects::heal_tick::MOSSBOUND_HEAL),
-    ("mossbound_ring", &crate::game::combat::effects::mossbound_ring::BEHAVIOR),
-    ("moving_shot", &crate::game::combat::effects::moving_shot::BEHAVIOR),
-    ("nature_root", &crate::game::combat::effects::nature_root::BEHAVIOR),
-    ("nullstone_amulet_t1", &crate::game::combat::effects::nullstone_amulet::BEHAVIOR),
-    ("nullstone_amulet_t2", &crate::game::combat::effects::nullstone_amulet::BEHAVIOR),
-    ("nullstone_amulet_t3", &crate::game::combat::effects::nullstone_amulet::BEHAVIOR),
-    ("nullstone_amulet_t4", &crate::game::combat::effects::nullstone_amulet::BEHAVIOR),
-    ("nullstone_amulet_t5", &crate::game::combat::effects::nullstone_amulet::BEHAVIOR),
-    ("nullstone_amulet_t6", &crate::game::combat::effects::nullstone_amulet::BEHAVIOR),
-    ("nullstone_skill_purge", &crate::game::combat::effects::nullstone_skill_purge::BEHAVIOR),
-    ("patch_up_shield", &crate::game::combat::effects::patch_up_shield::BEHAVIOR),
-    ("piercing_shot", &crate::game::combat::effects::piercing_shot::BEHAVIOR),
-    ("piercing_slow", &crate::game::combat::effects::piercing_slow::BEHAVIOR),
-    ("poison_stack", &crate::game::combat::effects::dot::POISON_STACK),
-    ("ramp_run", &crate::game::combat::effects::ramp_run::BEHAVIOR),
+    (
+        "heel_crush",
+        &crate::game::combat::effects::heel_crush::BEHAVIOR,
+    ),
+    (
+        "hollow_moon",
+        &crate::game::combat::effects::hollow_moon::BEHAVIOR,
+    ),
+    (
+        "hunters_sight",
+        &crate::game::combat::effects::hunters_sight::BEHAVIOR,
+    ),
+    (
+        "hunters_speed",
+        &crate::game::combat::effects::hunters_speed::BEHAVIOR,
+    ),
+    (
+        "ice_root",
+        &crate::game::combat::effects::ice_root::BEHAVIOR,
+    ),
+    (
+        "impale_slow",
+        &crate::game::combat::effects::impale_slow::BEHAVIOR,
+    ),
+    (
+        "interrupt_guard",
+        &crate::game::combat::effects::interrupt_guard::BEHAVIOR,
+    ),
+    (
+        "iron_will",
+        &crate::game::combat::effects::iron_will::BEHAVIOR,
+    ),
+    (
+        "iron_will_cc_guard",
+        &crate::game::combat::effects::iron_will_cc_guard::BEHAVIOR,
+    ),
+    (
+        "ironroot_bind",
+        &crate::game::combat::effects::ironroot_bind::BEHAVIOR,
+    ),
+    (
+        "kite_guard",
+        &crate::game::combat::effects::kite_guard::BEHAVIOR,
+    ),
+    (
+        "knotbound",
+        &crate::game::combat::effects::knotbound::BEHAVIOR,
+    ),
+    (
+        "leg_brace",
+        &crate::game::combat::effects::leg_brace::BEHAVIOR,
+    ),
+    (
+        "life_decay",
+        &crate::game::combat::effects::life_decay::BEHAVIOR,
+    ),
+    (
+        "lifesteal",
+        &crate::game::combat::effects::lifesteal::BEHAVIOR,
+    ),
+    (
+        "lunge_recovery",
+        &crate::game::combat::effects::lunge_recovery::BEHAVIOR,
+    ),
+    (
+        "lunge_slow",
+        &crate::game::combat::effects::lunge_slow::BEHAVIOR,
+    ),
+    (
+        "measured_swing",
+        &crate::game::combat::effects::measured_swing::BEHAVIOR,
+    ),
+    (
+        "mossbound_heal",
+        &crate::game::combat::effects::heal_tick::MOSSBOUND_HEAL,
+    ),
+    (
+        "mossbound_ring",
+        &crate::game::combat::effects::mossbound_ring::BEHAVIOR,
+    ),
+    (
+        "moving_shot",
+        &crate::game::combat::effects::moving_shot::BEHAVIOR,
+    ),
+    (
+        "nature_root",
+        &crate::game::combat::effects::nature_root::BEHAVIOR,
+    ),
+    (
+        "nullstone_amulet_t1",
+        &crate::game::combat::effects::nullstone_amulet::BEHAVIOR,
+    ),
+    (
+        "nullstone_amulet_t2",
+        &crate::game::combat::effects::nullstone_amulet::BEHAVIOR,
+    ),
+    (
+        "nullstone_amulet_t3",
+        &crate::game::combat::effects::nullstone_amulet::BEHAVIOR,
+    ),
+    (
+        "nullstone_amulet_t4",
+        &crate::game::combat::effects::nullstone_amulet::BEHAVIOR,
+    ),
+    (
+        "nullstone_amulet_t5",
+        &crate::game::combat::effects::nullstone_amulet::BEHAVIOR,
+    ),
+    (
+        "nullstone_amulet_t6",
+        &crate::game::combat::effects::nullstone_amulet::BEHAVIOR,
+    ),
+    (
+        "nullstone_skill_purge",
+        &crate::game::combat::effects::nullstone_skill_purge::BEHAVIOR,
+    ),
+    (
+        "patch_up_shield",
+        &crate::game::combat::effects::patch_up_shield::BEHAVIOR,
+    ),
+    (
+        "piercing_shot",
+        &crate::game::combat::effects::piercing_shot::BEHAVIOR,
+    ),
+    (
+        "piercing_slow",
+        &crate::game::combat::effects::piercing_slow::BEHAVIOR,
+    ),
+    (
+        "poison_stack",
+        &crate::game::combat::effects::dot::POISON_STACK,
+    ),
+    (
+        "ramp_run",
+        &crate::game::combat::effects::ramp_run::BEHAVIOR,
+    ),
     ("rapid", &crate::game::combat::effects::rapid::BEHAVIOR),
     ("rattled", &crate::game::combat::effects::rattled::BEHAVIOR),
-    ("reaper_lifesteal", &crate::game::combat::effects::reaper_lifesteal::BEHAVIOR),
-    ("reaping_edge", &crate::game::combat::effects::reaping_edge::BEHAVIOR),
-    ("recurve_rhythm", &crate::game::combat::effects::recurve_rhythm::BEHAVIOR),
-    ("regen_run", &crate::game::combat::effects::regen_run::BEHAVIOR),
-    ("rejuvenation", &crate::game::combat::effects::heal_tick::REJUVENATION),
-    ("rend_bonus", &crate::game::combat::effects::rend_bonus::BEHAVIOR),
-    ("revenge_stack", &crate::game::combat::effects::revenge_stack::BEHAVIOR),
-    ("roll_guard", &crate::game::combat::effects::roll_guard::BEHAVIOR),
-    ("roll_immunity", &crate::game::combat::effects::roll_immunity::BEHAVIOR),
-    ("roll_strike", &crate::game::combat::effects::roll_strike::BEHAVIOR),
-    ("run_away", &crate::game::combat::effects::run_away::BEHAVIOR),
-    ("second_wind", &crate::game::combat::effects::second_wind::BEHAVIOR),
-    ("shattered_defense", &crate::game::combat::effects::shattered_defense::BEHAVIOR),
-    ("shield_bash_stun", &crate::game::combat::effects::shield_bash_stun::BEHAVIOR),
-    ("silenced", &crate::game::combat::effects::silenced::BEHAVIOR),
-    ("small_heal", &crate::game::combat::effects::small_heal::BEHAVIOR),
-    ("small_shield", &crate::game::combat::effects::small_shield::BEHAVIOR),
-    ("spear_range", &crate::game::combat::effects::spear_range::BEHAVIOR),
-    ("spear_slow", &crate::game::combat::effects::spear_slow::BEHAVIOR),
-    ("spring_strike", &crate::game::combat::effects::spring_strike::BEHAVIOR),
-    ("starling_ring", &crate::game::combat::effects::starling_ring::BEHAVIOR),
-    ("starling_wind", &crate::game::combat::effects::starling_wind::BEHAVIOR),
-    ("steady_shot", &crate::game::combat::effects::steady_shot::BEHAVIOR),
+    (
+        "reaper_lifesteal",
+        &crate::game::combat::effects::reaper_lifesteal::BEHAVIOR,
+    ),
+    (
+        "reaping_edge",
+        &crate::game::combat::effects::reaping_edge::BEHAVIOR,
+    ),
+    (
+        "recurve_rhythm",
+        &crate::game::combat::effects::recurve_rhythm::BEHAVIOR,
+    ),
+    (
+        "regen_run",
+        &crate::game::combat::effects::regen_run::BEHAVIOR,
+    ),
+    (
+        "rejuvenation",
+        &crate::game::combat::effects::heal_tick::REJUVENATION,
+    ),
+    (
+        "rend_bonus",
+        &crate::game::combat::effects::rend_bonus::BEHAVIOR,
+    ),
+    (
+        "revenge_stack",
+        &crate::game::combat::effects::revenge_stack::BEHAVIOR,
+    ),
+    (
+        "roll_guard",
+        &crate::game::combat::effects::roll_guard::BEHAVIOR,
+    ),
+    (
+        "roll_immunity",
+        &crate::game::combat::effects::roll_immunity::BEHAVIOR,
+    ),
+    (
+        "roll_strike",
+        &crate::game::combat::effects::roll_strike::BEHAVIOR,
+    ),
+    (
+        "run_away",
+        &crate::game::combat::effects::run_away::BEHAVIOR,
+    ),
+    (
+        "second_wind",
+        &crate::game::combat::effects::second_wind::BEHAVIOR,
+    ),
+    (
+        "shattered_defense",
+        &crate::game::combat::effects::shattered_defense::BEHAVIOR,
+    ),
+    (
+        "shield_bash_stun",
+        &crate::game::combat::effects::shield_bash_stun::BEHAVIOR,
+    ),
+    (
+        "silenced",
+        &crate::game::combat::effects::silenced::BEHAVIOR,
+    ),
+    (
+        "small_heal",
+        &crate::game::combat::effects::small_heal::BEHAVIOR,
+    ),
+    (
+        "small_shield",
+        &crate::game::combat::effects::small_shield::BEHAVIOR,
+    ),
+    (
+        "spear_range",
+        &crate::game::combat::effects::spear_range::BEHAVIOR,
+    ),
+    (
+        "spear_slow",
+        &crate::game::combat::effects::spear_slow::BEHAVIOR,
+    ),
+    (
+        "spring_strike",
+        &crate::game::combat::effects::spring_strike::BEHAVIOR,
+    ),
+    (
+        "starling_ring",
+        &crate::game::combat::effects::starling_ring::BEHAVIOR,
+    ),
+    (
+        "starling_wind",
+        &crate::game::combat::effects::starling_wind::BEHAVIOR,
+    ),
+    (
+        "steady_shot",
+        &crate::game::combat::effects::steady_shot::BEHAVIOR,
+    ),
     ("stealth", &crate::game::combat::effects::stealth::BEHAVIOR),
-    ("stormglass_amulet_t1", &crate::game::combat::effects::stormglass_amulet::BEHAVIOR),
-    ("stormglass_amulet_t2", &crate::game::combat::effects::stormglass_amulet::BEHAVIOR),
-    ("stormglass_amulet_t3", &crate::game::combat::effects::stormglass_amulet::BEHAVIOR),
-    ("stormglass_amulet_t4", &crate::game::combat::effects::stormglass_amulet::BEHAVIOR),
-    ("stormglass_amulet_t5", &crate::game::combat::effects::stormglass_amulet::BEHAVIOR),
-    ("stormglass_amulet_t6", &crate::game::combat::effects::stormglass_amulet::BEHAVIOR),
-    ("sun_seal", &crate::game::combat::effects::sun_seal::BEHAVIOR),
-    ("sunward_amulet_t1", &crate::game::combat::effects::sunward_amulet::BEHAVIOR),
-    ("sunward_amulet_t2", &crate::game::combat::effects::sunward_amulet::BEHAVIOR),
-    ("sunward_amulet_t3", &crate::game::combat::effects::sunward_amulet::BEHAVIOR),
-    ("sunward_amulet_t4", &crate::game::combat::effects::sunward_amulet::BEHAVIOR),
-    ("sunward_amulet_t5", &crate::game::combat::effects::sunward_amulet::BEHAVIOR),
-    ("sunward_amulet_t6", &crate::game::combat::effects::sunward_amulet::BEHAVIOR),
-    ("thorn_reflect", &crate::game::combat::effects::thorn_reflect::BEHAVIOR),
-    ("timed_block", &crate::game::combat::effects::timed_block::BEHAVIOR),
-    ("torn_guard", &crate::game::combat::effects::torn_guard::BEHAVIOR),
-    ("touch_of_nature", &crate::game::combat::effects::heal_tick::TOUCH_OF_NATURE),
-    ("tower_bubble", &crate::game::combat::effects::tower_bubble::BEHAVIOR),
-    ("tower_wall", &crate::game::combat::effects::tower_wall::BEHAVIOR),
-    ("trained_shot", &crate::game::combat::effects::trained_shot::BEHAVIOR),
-    ("trident_slow", &crate::game::combat::effects::trident_slow::BEHAVIOR),
+    (
+        "stormglass_amulet_t1",
+        &crate::game::combat::effects::stormglass_amulet::BEHAVIOR,
+    ),
+    (
+        "stormglass_amulet_t2",
+        &crate::game::combat::effects::stormglass_amulet::BEHAVIOR,
+    ),
+    (
+        "stormglass_amulet_t3",
+        &crate::game::combat::effects::stormglass_amulet::BEHAVIOR,
+    ),
+    (
+        "stormglass_amulet_t4",
+        &crate::game::combat::effects::stormglass_amulet::BEHAVIOR,
+    ),
+    (
+        "stormglass_amulet_t5",
+        &crate::game::combat::effects::stormglass_amulet::BEHAVIOR,
+    ),
+    (
+        "stormglass_amulet_t6",
+        &crate::game::combat::effects::stormglass_amulet::BEHAVIOR,
+    ),
+    (
+        "sun_seal",
+        &crate::game::combat::effects::sun_seal::BEHAVIOR,
+    ),
+    (
+        "sunward_amulet_t1",
+        &crate::game::combat::effects::sunward_amulet::BEHAVIOR,
+    ),
+    (
+        "sunward_amulet_t2",
+        &crate::game::combat::effects::sunward_amulet::BEHAVIOR,
+    ),
+    (
+        "sunward_amulet_t3",
+        &crate::game::combat::effects::sunward_amulet::BEHAVIOR,
+    ),
+    (
+        "sunward_amulet_t4",
+        &crate::game::combat::effects::sunward_amulet::BEHAVIOR,
+    ),
+    (
+        "sunward_amulet_t5",
+        &crate::game::combat::effects::sunward_amulet::BEHAVIOR,
+    ),
+    (
+        "sunward_amulet_t6",
+        &crate::game::combat::effects::sunward_amulet::BEHAVIOR,
+    ),
+    (
+        "thorn_reflect",
+        &crate::game::combat::effects::thorn_reflect::BEHAVIOR,
+    ),
+    (
+        "timed_block",
+        &crate::game::combat::effects::timed_block::BEHAVIOR,
+    ),
+    (
+        "torn_guard",
+        &crate::game::combat::effects::torn_guard::BEHAVIOR,
+    ),
+    (
+        "touch_of_nature",
+        &crate::game::combat::effects::heal_tick::TOUCH_OF_NATURE,
+    ),
+    (
+        "tower_bubble",
+        &crate::game::combat::effects::tower_bubble::BEHAVIOR,
+    ),
+    (
+        "tower_wall",
+        &crate::game::combat::effects::tower_wall::BEHAVIOR,
+    ),
+    (
+        "trained_shot",
+        &crate::game::combat::effects::trained_shot::BEHAVIOR,
+    ),
+    (
+        "trident_slow",
+        &crate::game::combat::effects::trident_slow::BEHAVIOR,
+    ),
     ("vanish", &crate::game::combat::effects::vanish::BEHAVIOR),
-    ("veilstitch_amulet_t1", &crate::game::combat::effects::veilstitch_amulet::BEHAVIOR),
-    ("veilstitch_amulet_t2", &crate::game::combat::effects::veilstitch_amulet::BEHAVIOR),
-    ("veilstitch_amulet_t3", &crate::game::combat::effects::veilstitch_amulet::BEHAVIOR),
-    ("veilstitch_amulet_t4", &crate::game::combat::effects::veilstitch_amulet::BEHAVIOR),
-    ("veilstitch_amulet_t5", &crate::game::combat::effects::veilstitch_amulet::BEHAVIOR),
-    ("veilstitch_amulet_t6", &crate::game::combat::effects::veilstitch_amulet::BEHAVIOR),
-    ("veilstitch_skill_speed_t1", &crate::game::combat::effects::veilstitch_skill_speed_t1::BEHAVIOR),
-    ("veilstitch_skill_speed_t2", &crate::game::combat::effects::veilstitch_skill_speed_t2::BEHAVIOR),
-    ("veilstitch_skill_speed_t3", &crate::game::combat::effects::veilstitch_skill_speed_t3::BEHAVIOR),
-    ("veilstitch_skill_speed_t4", &crate::game::combat::effects::veilstitch_skill_speed_t4::BEHAVIOR),
-    ("veilstitch_skill_speed_t5", &crate::game::combat::effects::veilstitch_skill_speed_t5::BEHAVIOR),
-    ("veilstitch_skill_speed_t6", &crate::game::combat::effects::veilstitch_skill_speed_t6::BEHAVIOR),
-    ("verdant_amulet_t1", &crate::game::combat::effects::verdant_amulet::BEHAVIOR),
-    ("verdant_amulet_t2", &crate::game::combat::effects::verdant_amulet::BEHAVIOR),
-    ("verdant_amulet_t3", &crate::game::combat::effects::verdant_amulet::BEHAVIOR),
-    ("verdant_amulet_t4", &crate::game::combat::effects::verdant_amulet::BEHAVIOR),
-    ("verdant_amulet_t5", &crate::game::combat::effects::verdant_amulet::BEHAVIOR),
-    ("verdant_amulet_t6", &crate::game::combat::effects::verdant_amulet::BEHAVIOR),
-    ("verdant_skill_speed_t1", &crate::game::combat::effects::verdant_skill_speed_t1::BEHAVIOR),
-    ("verdant_skill_speed_t2", &crate::game::combat::effects::verdant_skill_speed_t2::BEHAVIOR),
-    ("verdant_skill_speed_t3", &crate::game::combat::effects::verdant_skill_speed_t3::BEHAVIOR),
-    ("verdant_skill_speed_t4", &crate::game::combat::effects::verdant_skill_speed_t4::BEHAVIOR),
-    ("verdant_skill_speed_t5", &crate::game::combat::effects::verdant_skill_speed_t5::BEHAVIOR),
-    ("verdant_skill_speed_t6", &crate::game::combat::effects::verdant_skill_speed_t6::BEHAVIOR),
-    ("verdant_speed", &crate::game::combat::effects::verdant_speed::BEHAVIOR),
-    ("wall_slow", &crate::game::combat::effects::wall_slow::BEHAVIOR),
-    ("yield_boost", &crate::game::combat::effects::yield_boost::BEHAVIOR),
+    (
+        "veilstitch_amulet_t1",
+        &crate::game::combat::effects::veilstitch_amulet::BEHAVIOR,
+    ),
+    (
+        "veilstitch_amulet_t2",
+        &crate::game::combat::effects::veilstitch_amulet::BEHAVIOR,
+    ),
+    (
+        "veilstitch_amulet_t3",
+        &crate::game::combat::effects::veilstitch_amulet::BEHAVIOR,
+    ),
+    (
+        "veilstitch_amulet_t4",
+        &crate::game::combat::effects::veilstitch_amulet::BEHAVIOR,
+    ),
+    (
+        "veilstitch_amulet_t5",
+        &crate::game::combat::effects::veilstitch_amulet::BEHAVIOR,
+    ),
+    (
+        "veilstitch_amulet_t6",
+        &crate::game::combat::effects::veilstitch_amulet::BEHAVIOR,
+    ),
+    (
+        "veilstitch_skill_speed_t1",
+        &crate::game::combat::effects::veilstitch_skill_speed_t1::BEHAVIOR,
+    ),
+    (
+        "veilstitch_skill_speed_t2",
+        &crate::game::combat::effects::veilstitch_skill_speed_t2::BEHAVIOR,
+    ),
+    (
+        "veilstitch_skill_speed_t3",
+        &crate::game::combat::effects::veilstitch_skill_speed_t3::BEHAVIOR,
+    ),
+    (
+        "veilstitch_skill_speed_t4",
+        &crate::game::combat::effects::veilstitch_skill_speed_t4::BEHAVIOR,
+    ),
+    (
+        "veilstitch_skill_speed_t5",
+        &crate::game::combat::effects::veilstitch_skill_speed_t5::BEHAVIOR,
+    ),
+    (
+        "veilstitch_skill_speed_t6",
+        &crate::game::combat::effects::veilstitch_skill_speed_t6::BEHAVIOR,
+    ),
+    (
+        "verdant_amulet_t1",
+        &crate::game::combat::effects::verdant_amulet::BEHAVIOR,
+    ),
+    (
+        "verdant_amulet_t2",
+        &crate::game::combat::effects::verdant_amulet::BEHAVIOR,
+    ),
+    (
+        "verdant_amulet_t3",
+        &crate::game::combat::effects::verdant_amulet::BEHAVIOR,
+    ),
+    (
+        "verdant_amulet_t4",
+        &crate::game::combat::effects::verdant_amulet::BEHAVIOR,
+    ),
+    (
+        "verdant_amulet_t5",
+        &crate::game::combat::effects::verdant_amulet::BEHAVIOR,
+    ),
+    (
+        "verdant_amulet_t6",
+        &crate::game::combat::effects::verdant_amulet::BEHAVIOR,
+    ),
+    (
+        "verdant_skill_speed_t1",
+        &crate::game::combat::effects::verdant_skill_speed_t1::BEHAVIOR,
+    ),
+    (
+        "verdant_skill_speed_t2",
+        &crate::game::combat::effects::verdant_skill_speed_t2::BEHAVIOR,
+    ),
+    (
+        "verdant_skill_speed_t3",
+        &crate::game::combat::effects::verdant_skill_speed_t3::BEHAVIOR,
+    ),
+    (
+        "verdant_skill_speed_t4",
+        &crate::game::combat::effects::verdant_skill_speed_t4::BEHAVIOR,
+    ),
+    (
+        "verdant_skill_speed_t5",
+        &crate::game::combat::effects::verdant_skill_speed_t5::BEHAVIOR,
+    ),
+    (
+        "verdant_skill_speed_t6",
+        &crate::game::combat::effects::verdant_skill_speed_t6::BEHAVIOR,
+    ),
+    (
+        "verdant_speed",
+        &crate::game::combat::effects::verdant_speed::BEHAVIOR,
+    ),
+    (
+        "wall_slow",
+        &crate::game::combat::effects::wall_slow::BEHAVIOR,
+    ),
+    (
+        "yield_boost",
+        &crate::game::combat::effects::yield_boost::BEHAVIOR,
+    ),
 ];
 
 pub fn get(effect_id: &str) -> Option<&'static dyn EffectBehavior> {
-    REGISTRY.iter().find(|(name, _)| *name == effect_id).map(|(_, behavior)| *behavior)
+    REGISTRY
+        .iter()
+        .find(|(name, _)| *name == effect_id)
+        .map(|(_, behavior)| *behavior)
 }
 
 pub fn keys() -> impl Iterator<Item = &'static str> {

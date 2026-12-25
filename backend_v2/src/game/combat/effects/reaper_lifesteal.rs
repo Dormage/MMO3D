@@ -8,7 +8,9 @@ use crate::game::combat::state::effect::EffectApply;
 pub struct ReaperLifesteal;
 
 impl EffectBehavior for ReaperLifesteal {
-    fn duration_ms(&self) -> i32 { 1 }
+    fn duration_ms(&self) -> i32 {
+        1
+    }
     fn default_values(&self) -> &'static [(&'static str, i32)] {
         &[("heal_percent_of_final_damage", 10)]
     }

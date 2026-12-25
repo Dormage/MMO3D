@@ -10,7 +10,9 @@ use crate::game::combat::state::effect::EffectInstance;
 pub struct DeepWound;
 
 impl EffectBehavior for DeepWound {
-    fn duration_ms(&self) -> i32 { 5000 }
+    fn duration_ms(&self) -> i32 {
+        5000
+    }
 }
 
 pub static BEHAVIOR: DeepWound = DeepWound;

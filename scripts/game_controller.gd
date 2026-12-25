@@ -299,6 +299,9 @@ func _ready() -> void:
 	if carrier and carrier.has_method("spawn_point"):
 		nav.set("spawn_anchor", carrier.spawn_point())
 	nav.call("build", map)
+	if RegionState.pending_arrival.is_finite():
+		player.global_position = RegionState.pending_arrival
+		RegionState.pending_arrival = Vector3.INF
 	if town_services and carrier:
 		preload("res://scripts/city_watch.gd").deploy(carrier)
 	RegionState.loading_stage("Entering", 93)

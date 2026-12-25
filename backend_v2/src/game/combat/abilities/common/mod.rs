@@ -111,9 +111,7 @@ pub fn cleanse_self(ctx: &AbilityCtx<'_>) -> Vec<Event> {
         .entries()
         .iter()
         .filter(|effect| {
-            !effect.carrier
-                && effect.has_tag("debuff")
-                && !effect.has_tag("hard_control")
+            !effect.carrier && effect.has_tag("debuff") && !effect.has_tag("hard_control")
         })
         .map(|effect| effect.id)
         .collect();

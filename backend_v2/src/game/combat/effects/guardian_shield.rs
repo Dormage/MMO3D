@@ -10,10 +10,18 @@ use crate::game::combat::state::effect::EffectApply;
 pub struct GuardianShield;
 
 impl EffectBehavior for GuardianShield {
-    fn duration_ms(&self) -> i32 { 7_000 }
-    fn stack_policy(&self) -> StackPolicy { StackPolicy::AddStack }
-    fn max_stacks(&self) -> i32 { 1_000 }
-    fn is_shield(&self) -> bool { true }
+    fn duration_ms(&self) -> i32 {
+        7_000
+    }
+    fn stack_policy(&self) -> StackPolicy {
+        StackPolicy::AddStack
+    }
+    fn max_stacks(&self) -> i32 {
+        1_000
+    }
+    fn is_shield(&self) -> bool {
+        true
+    }
     fn default_values(&self) -> &'static [(&'static str, i32)] {
         &[
             ("shield_base", 50),

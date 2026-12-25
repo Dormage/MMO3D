@@ -3,6 +3,7 @@ extends SceneTree
 const SITES := {"court":Vector2(0,-11),"west":Vector2(-24,0),"east":Vector2(24,0),
 	"north":Vector2(0,-26),"fountain":Vector2(-6,18),"market":Vector2(7,22),
 	"gate":Vector2(0,51),"stairs":Vector2(0,65),"camp":Vector2(0,90),"road":Vector2(0,137),
+	"west_road":Vector2(-62,0),"west_pad":Vector2(-70,0),
 	"dune_west":Vector2(-110,0),"dune_east":Vector2(110,0),
 	"dune_north":Vector2(0,-96),"dune_south":Vector2(80,120)}
 func _initialize() -> void:

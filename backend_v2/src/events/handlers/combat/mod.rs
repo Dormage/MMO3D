@@ -182,14 +182,7 @@ pub fn handle(sim: &mut Sim, event: CombatEvent) -> Result<Vec<Event>> {
             dot_source,
             ..
         } => damage_applied::handle(
-            sim,
-            source,
-            target,
-            amount,
-            absorbed,
-            hp_before,
-            hp_after,
-            dot_source,
+            sim, source, target, amount, absorbed, hp_before, hp_after, dot_source,
         ),
         CombatEvent::HealRequested {
             source,

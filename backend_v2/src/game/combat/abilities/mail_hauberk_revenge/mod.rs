@@ -26,16 +26,12 @@ pub fn resolve(ctx: &AbilityCtx<'_>, tier: i32) -> Vec<Event> {
         return Vec::new();
     };
     let apply = crate::game::combat::state::effect::EffectApply::from_definition(
-        definition,
-        ctx.actor,
-        ctx.actor,
-        tier,
-        stacks,
+        definition, ctx.actor, ctx.actor, tier, stacks,
     )
     .with_value("stacks_per_hit", stacks);
-    vec![Event::Combat(crate::events::CombatEvent::EffectApplyRequested {
-        apply,
-    })]
+    vec![Event::Combat(
+        crate::events::CombatEvent::EffectApplyRequested { apply },
+    )]
 }
 
 pub fn after_hit(_ctx: &AbilityCtx<'_>, _tier: i32, _hit: &HitReport) -> Vec<Event> {

@@ -10,9 +10,16 @@ use crate::game::combat::state::effect::EffectInstance;
 pub struct GildedMoth;
 
 impl EffectBehavior for GildedMoth {
-    fn duration_ms(&self) -> i32 { 5000 }
+    fn duration_ms(&self) -> i32 {
+        5000
+    }
     fn modify_stats(&self, _ctx: &EffectCtx<'_>, effect: &EffectInstance, out: &mut StatSheet) {
-        out.add(Stat::MoveSpeed, StatPhase::Flat, 5 * effect.stacks, ModifierSource::Effect(effect.id));
+        out.add(
+            Stat::MoveSpeed,
+            StatPhase::Flat,
+            5 * effect.stacks,
+            ModifierSource::Effect(effect.id),
+        );
     }
 }
 

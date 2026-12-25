@@ -60,6 +60,7 @@ pub struct World {
     #[allow(dead_code)] // Used by lazy arena loading in enter_court.
     maps_dir: PathBuf,
     gates: HashMap<String, Portal>,
+    roads: Vec<crate::content::road_portals::Link>,
     planners: HashMap<String, MovementPlanner>,
     /// Insertion order matches Java `LinkedHashMap` for deterministic drains.
     players: Vec<(i64, Player)>,
@@ -70,6 +71,7 @@ impl World {
     pub fn new(maps: HashMap<String, NavigationMap>, maps_dir: PathBuf) -> anyhow::Result<Self> {
         let mut planners = HashMap::new();
         let mut gates = HashMap::new();
+        let roads = crate::content::road_portals::load()?;
         for (id, map) in &maps {
             planners.insert(id.clone(), MovementPlanner::new(map));
             if map.services().contains_key(&108) {
@@ -83,6 +85,7 @@ impl World {
             maps,
             maps_dir,
             gates,
+            roads,
             planners,
             players: Vec::new(),
             npcs: HashMap::new(),
@@ -207,6 +210,25 @@ impl World {
         self.gates.get(region).map(|portal| portal.approach)
     }
 
+    fn road_endpoints(
+        &self,
+        origin: &str,
+        destination: &str,
+    ) -> Option<(
+        &crate::content::road_portals::Endpoint,
+        &crate::content::road_portals::Endpoint,
+    )> {
+        self.roads.iter().find_map(|link| {
+            if link.a.region == origin && link.b.region == destination {
+                Some((&link.a, &link.b))
+            } else if link.b.region == origin && link.a.region == destination {
+                Some((&link.b, &link.a))
+            } else {
+                None
+            }
+        })
+    }
+
     /// Validate and save on the simulation thread before exposing the new
     /// region to peers.
     pub(crate) fn teleport(
@@ -225,13 +247,26 @@ impl World {
         let Some(map) = self.maps.get(destination) else {
             return Ok(false);
         };
-        if (origin == "town") == (destination == "town")
-            || !self.near_service(id, 108)
-            || self.portal(destination).is_none()
-        {
+        let road = self.road_endpoints(origin, destination);
+        let road_allowed = road.is_some_and(|(from, _)| {
+            self.player(id).is_some_and(|player| {
+                distance_squared(player.movement.position(), from.position) <= 2450_i64 * 2450
+            })
+        });
+        // The debug teleporters keep the old town-spoke behavior. Road links
+        // are separate and may connect any two adjacent maps.
+        let debug_allowed = (origin == "town") != (destination == "town")
+            && self.near_service(id, 108)
+            && self.portal(destination).is_some();
+        if !road_allowed && !debug_allowed {
             return Ok(false);
         }
-        let cell = map.nearest(map.spawn(), 750, 500);
+        let arrival = if road_allowed {
+            road.expect("checked above").1.approach
+        } else {
+            map.spawn()
+        };
+        let cell = map.nearest(arrival, 750, 500);
         if cell < 0 {
             return Ok(false);
         }
@@ -789,6 +824,85 @@ mod tests {
         );
         assert_eq!(world.snapshot(1).unwrap().region, "wetlands");
         assert_ne!(world.snapshot(1).unwrap().position, target);
+    }
+
+    #[test]
+    fn road_portals_validate_pairwise_origins_and_land_at_the_paired_approach() {
+        let mut world = world();
+        assert_eq!(world.spawn(1, "pines"), WorldResult::Spawned);
+        // The pines north portal is the road link to Flying Islands.
+        let north = world
+            .roads
+            .iter()
+            .find(|link| link.id == "island-pines")
+            .expect("island-pines link")
+            .b
+            .position;
+        let point = {
+            let map = world.map("pines").unwrap();
+            let cell = map.nearest(north, 750, 500);
+            assert!(
+                cell >= 0,
+                "pines north road portal is not on the server nav"
+            );
+            map.point(cell)
+        };
+        world.replace_player(
+            1,
+            Player {
+                region: "pines".to_string(),
+                movement: MovementState::new(point, PLAYER_SPEED).unwrap(),
+            },
+        );
+        assert!(
+            world
+                .teleport(1, "pines", "island", |_, _, _| Ok(()))
+                .unwrap()
+        );
+        let arrival = world
+            .roads
+            .iter()
+            .find(|link| link.id == "island-pines")
+            .unwrap()
+            .a
+            .approach;
+        let landed = world.snapshot(1).unwrap();
+        assert_eq!(landed.region, "island");
+        assert!(
+            landed
+                .position
+                .horizontal()
+                .distance_squared(arrival.horizontal())
+                <= 1000 * 1000
+        );
+    }
+
+    #[test]
+    fn road_portal_rejects_a_player_only_near_a_different_teleporter() {
+        let mut world = world();
+        assert_eq!(world.spawn(1, "pines"), WorldResult::Spawned);
+        // The debug gate is not the pines north road portal.
+        let debug_approach = world.approach("pines").unwrap();
+        world.relocate(1, debug_approach);
+        assert!(
+            !world
+                .teleport(1, "pines", "island", |_, _, _| Ok(()))
+                .unwrap()
+        );
+    }
+
+    #[test]
+    fn debug_teleporters_still_allow_town_spoke_travel() {
+        let mut world = world();
+        assert_eq!(world.spawn(1, "town"), WorldResult::Spawned);
+        let debug_approach = world.approach("town").unwrap();
+        world.relocate(1, debug_approach);
+        assert!(
+            world
+                .teleport(1, "town", "wetlands", |_, _, _| Ok(()))
+                .unwrap()
+        );
+        assert_eq!(world.snapshot(1).unwrap().region, "wetlands");
     }
 
     #[test]

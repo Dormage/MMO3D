@@ -1,0 +1,304 @@
+{
+  "ruins2": {
+    "N": {
+      "target": "sobioor",
+      "x": 4,
+      "z": -84,
+      "y": 0.889,
+      "approach": [
+        4,
+        -81
+      ],
+      "approach_y": 1.503,
+      "portal_nav_d": 0.35,
+      "approach_nav_d": 0.35
+    },
+    "E": {
+      "target": "graveyard",
+      "x": 81,
+      "z": -20,
+      "y": 1.057,
+      "approach": [
+        78,
+        -20
+      ],
+      "approach_y": 2.03,
+      "portal_nav_d": 0.35,
+      "approach_nav_d": 0.35
+    },
+    "S": {
+      "target": "wetlands",
+      "x": 5.2,
+      "z": 34,
+      "y": 0.712,
+      "approach": [
+        5.2,
+        31
+      ],
+      "approach_y": 0.748,
+      "portal_nav_d": 0.25,
+      "approach_nav_d": 0.25
+    },
+    "W": {
+      "target": "pines",
+      "x": -73,
+      "z": -29,
+      "y": 0.882,
+      "approach": [
+        -70,
+        -28.5
+      ],
+      "approach_y": 0.9,
+      "portal_nav_d": 0.35,
+      "approach_nav_d": 0.35
+    }
+  },
+  "sobioor": {
+    "W": {
+      "target": "island",
+      "x": -110,
+      "z": 0,
+      "y": 0.741,
+      "approach": [
+        -107,
+        0
+      ],
+      "approach_y": 0.144,
+      "portal_nav_d": 0.35,
+      "approach_nav_d": 0.35
+    },
+    "E": {
+      "target": "desert",
+      "x": 107.2,
+      "z": -24,
+      "y": -0.713,
+      "approach": [
+        106.2,
+        -21.2
+      ],
+      "approach_y": -0.869,
+      "portal_nav_d": 0.25,
+      "approach_nav_d": 0.07
+    },
+    "S": {
+      "target": "ruins2",
+      "x": 27,
+      "z": 80,
+      "y": 1.958,
+      "approach": [
+        26.2,
+        77.1
+      ],
+      "approach_y": 1.667,
+      "portal_nav_d": 0.35,
+      "approach_nav_d": 0.16
+    }
+  },
+  "pines": {
+    "N": {
+      "target": "island",
+      "x": -82,
+      "z": -101,
+      "y": 3.61,
+      "approach": [
+        -79.2,
+        -99.9
+      ],
+      "approach_y": 3.294,
+      "portal_nav_d": 0.35,
+      "approach_nav_d": 0.16
+    },
+    "E": {
+      "target": "ruins2",
+      "x": 98,
+      "z": -30,
+      "y": 4.084,
+      "approach": [
+        96.9,
+        -27.3
+      ],
+      "approach_y": 3.923,
+      "portal_nav_d": 0.35,
+      "approach_nav_d": 0.16
+    },
+    "S": {
+      "target": "town",
+      "x": 4.5,
+      "z": 88,
+      "y": 0.0,
+      "approach": [
+        4.5,
+        85
+      ],
+      "approach_y": 0.0,
+      "portal_nav_d": 0.35,
+      "approach_nav_d": 0.35
+    }
+  },
+  "graveyard": {
+    "W": {
+      "target": "ruins2",
+      "x": -27,
+      "z": -22,
+      "y": 0.995,
+      "approach": [
+        -27,
+        -19
+      ],
+      "approach_y": 0.117,
+      "portal_nav_d": 0.35,
+      "approach_nav_d": 0.35
+    },
+    "N": {
+      "target": "desert",
+      "x": 0,
+      "z": -110,
+      "y": 3.783,
+      "approach": [
+        0,
+        -107
+      ],
+      "approach_y": 2.908,
+      "portal_nav_d": 0.35,
+      "approach_nav_d": 0.35
+    },
+    "S": {
+      "target": "cave2",
+      "x": 29,
+      "z": 63,
+      "y": 0.05,
+      "approach": [
+        28.5,
+        60
+      ],
+      "approach_y": 0.05,
+      "portal_nav_d": 0.35,
+      "approach_nav_d": 0.35
+    }
+  },
+  "town": {
+    "N": {
+      "target": "pines",
+      "x": 15,
+      "z": -84,
+      "y": 0.0,
+      "approach": [
+        15,
+        -81
+      ],
+      "approach_y": -0.292,
+      "portal_nav_d": 0.35,
+      "approach_nav_d": 0.35
+    },
+    "E": {
+      "target": "wetlands",
+      "x": 112,
+      "z": -16,
+      "y": 0.429,
+      "approach": [
+        109,
+        -16
+      ],
+      "approach_y": 0.323,
+      "portal_nav_d": 0.35,
+      "approach_nav_d": 0.35
+    }
+  },
+  "desert": {
+    "S": {
+      "target": "graveyard",
+      "x": 0,
+      "z": 67,
+      "y": -3.76,
+      "approach": [
+        0,
+        64
+      ],
+      "approach_y": -3.77,
+      "portal_nav_d": 0.35,
+      "approach_nav_d": 0.35
+    },
+    "W": {
+      "target": "sobioor",
+      "x": -72,
+      "z": 0,
+      "y": -5.974,
+      "approach": [
+        -69.5,
+        0
+      ],
+      "approach_y": -5.981,
+      "portal_nav_d": 0.35,
+      "approach_nav_d": 0.35
+    }
+  },
+  "wetlands": {
+    "N": {
+      "target": "ruins2",
+      "x": -20.73,
+      "z": -32.61,
+      "y": 0.193,
+      "approach": [
+        -19.85,
+        -29.6
+      ],
+      "approach_y": -0.194,
+      "portal_nav_d": 0.14,
+      "approach_nav_d": 0.18
+    },
+    "W": {
+      "target": "town",
+      "x": -29.09,
+      "z": 12.5,
+      "y": 0.78,
+      "approach": [
+        -26.7,
+        10.65
+      ],
+      "approach_y": 0.518,
+      "portal_nav_d": 0.3,
+      "approach_nav_d": 0.11
+    },
+    "E": {
+      "target": "cave2",
+      "x": 40.4,
+      "z": 12.38,
+      "y": 0.889,
+      "approach": [
+        37.5,
+        12.5
+      ],
+      "approach_y": 0.713,
+      "portal_nav_d": 0.2,
+      "approach_nav_d": 0.35
+    }
+  },
+  "island": {
+    "E": {
+      "target": "sobioor",
+      "x": 74.0936,
+      "z": -11.8243,
+      "y": 7.041,
+      "approach": [
+        71.2,
+        -11.82
+      ],
+      "approach_y": 6.265,
+      "portal_nav_d": 0.17,
+      "approach_nav_d": 0.09
+    },
+    "S": {
+      "target": "pines",
+      "x": 50.6543,
+      "z": 32.3447,
+      "y": 2.002,
+      "approach": [
+        46.4,
+        27.9
+      ],
+      "approach_y": 0.86,
+      "portal_nav_d": 0.13,
+      "approach_nav_d": 0.21
+    }
+  }
+}
