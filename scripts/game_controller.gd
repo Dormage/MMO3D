@@ -526,6 +526,7 @@ func _prepare_combat_materials() -> void:
 	for shader in [preload("res://shaders/stealth.gdshader"),
 			preload("res://shaders/vanish_cloud.gdshader"),
 			preload("res://shaders/target_floor.gdshader"),
+			preload("res://shaders/target_outline.gdshader"),
 			preload("res://scripts/monster_seal.gdshader"),
 			preload("res://shaders/loot_icon.gdshader")]:
 		var mat := ShaderMaterial.new()

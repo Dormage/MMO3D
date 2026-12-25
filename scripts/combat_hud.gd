@@ -470,15 +470,140 @@ func _frame(rect: Rect2, title: String, actor: Node, hp: int, maximum: int, figh
 		_text(at+Vector2(60,41),"Out of view",GOLD,11)
 
 var rings := {}
+var outlines := {}
+var _outline_serial := 0
+
+func _hostility_color(actor: Node) -> Color:
+	if actor is PopulationActor or actor.get_meta("hostile",false):
+		return RED
+	if actor.has_meta("peer_id"):
+		return Color("65caff")
+	return GOLD
+
+func _outline_root(actor: Node) -> Node3D:
+	if actor is PopulationActor or actor == combat.player or actor.has_meta("peer_id"):
+		var model = actor.get("_model")
+		if model is Node3D:
+			return model
+	if actor.has_meta("person"):
+		var person = actor.get_node_or_null(String(actor.get_meta("person")))
+		if person is Node3D:
+			return person
+	return actor as Node3D
+
+func _outline_parts(root: Node3D) -> Array:
+	var parts: Array = []
+	if root is MeshInstance3D:
+		parts.append(root)
+	parts.append_array(root.find_children("*","MeshInstance3D",true,false))
+	return parts
+
+func _wants_outline(part: MeshInstance3D) -> bool:
+	if part.has_meta("target_outline") or part.mesh == null:
+		return false
+	if part.layers == 0 or not part.is_visible_in_tree():
+		return false
+	if part.mesh is PlaneMesh or part.mesh is QuadMesh:
+		return false
+	return part.mesh.get_surface_count() > 0
+
+# Back-face shell per mesh. Shells hang off the actor, not its model, so the
+# player rim, weapon aura and stealth passes do not pick them up.
+func _sync_outline(actor: Node, tint: Color) -> void:
+	var root := _outline_root(actor)
+	if root == null:
+		_clear_outline(actor)
+		return
+	var state: Dictionary = outlines.get(actor,{})
+	var material: ShaderMaterial = state.get("material")
+	if material == null:
+		material = ShaderMaterial.new()
+		material.shader = preload("res://shaders/target_outline.gdshader")
+		state["material"] = material
+	material.set_shader_parameter("tint",tint)
+	var shells: Dictionary = state.get("shells",{})
+	var keep := {}
+	for part: MeshInstance3D in _outline_parts(root):
+		if not _wants_outline(part):
+			continue
+		var id: int = part.get_instance_id()
+		keep[id] = true
+		if not shells.has(id):
+			var shell := MeshInstance3D.new()
+			_outline_serial += 1
+			shell.name = "TargetOutline_%d" % _outline_serial
+			shell.mesh = part.mesh
+			shell.skin = part.skin
+			shell.material_override = material
+			shell.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			shell.set_meta("target_outline",true)
+			actor.add_child(shell)
+			if part.skeleton != NodePath():
+				var skel := part.get_node_or_null(part.skeleton)
+				if skel:
+					shell.skeleton = shell.get_path_to(skel)
+			shell.global_transform = part.global_transform
+			shell.layers = part.layers
+			shell.visibility_range_begin = part.visibility_range_begin
+			shell.visibility_range_begin_margin = part.visibility_range_begin_margin
+			shell.visibility_range_end = part.visibility_range_end
+			shell.visibility_range_end_margin = part.visibility_range_end_margin
+			shell.visibility_range_fade_mode = part.visibility_range_fade_mode
+			shells[id] = [shell,part]
+		var entry: Array = shells[id]
+		var shell: MeshInstance3D = entry[0]
+		var source: MeshInstance3D = entry[1]
+		if not is_instance_valid(shell) or not is_instance_valid(source):
+			if is_instance_valid(shell):
+				shell.visible = false
+				shell.queue_free()
+			shells.erase(id)
+			continue
+		if shell.mesh != source.mesh:
+			shell.mesh = source.mesh
+		if shell.skin != source.skin:
+			shell.skin = source.skin
+		shell.global_transform = source.global_transform
+		shell.layers = source.layers
+	for id in shells.keys():
+		if keep.has(id):
+			continue
+		var entry: Array = shells[id]
+		var shell: MeshInstance3D = entry[0]
+		if is_instance_valid(shell):
+			shell.visible = false
+			shell.queue_free()
+		shells.erase(id)
+	state["shells"] = shells
+	outlines[actor] = state
+
+func _clear_outline(actor: Node) -> void:
+	var state: Dictionary = outlines.get(actor,{})
+	var shells: Dictionary = state.get("shells",{})
+	for id in shells:
+		var entry: Array = shells[id]
+		var shell: MeshInstance3D = entry[0]
+		if is_instance_valid(shell):
+			shell.visible = false
+			shell.queue_free()
+	outlines.erase(actor)
+
+func _exit_tree() -> void:
+	for actor in outlines.keys():
+		_clear_outline(actor)
+
 func _physics_process(_delta: float) -> void:
 	var net = combat.player.network
 	var selected = combat.selection()
 	if not selected and is_instance_valid(combat.target) and combat.target.targetable():
 		selected = combat.target
 	var wanted := {}
-	if is_visible_in_tree() and not combat.player.inspection_freeze and not (net and net.arena and net.arena.watching):
+	var outlined := {}
+	var show: bool = is_visible_in_tree() and not combat.player.inspection_freeze and not (net and net.arena and net.arena.watching)
+	if show:
 		if selected and selected.is_visible_in_tree():
 			wanted[selected] = not net and selected==combat.target
+			outlined[selected] = _hostility_color(selected)
 		if net:
 			for id in foes:
 				var foe = net.peers.get(-id) if id<0 else net.monsters.actors.get(id)
@@ -507,10 +632,14 @@ func _physics_process(_delta: float) -> void:
 		if normal.y < .55: normal = Vector3.UP
 		var surface: Vector3 = floor_hit.get("position",feet)
 		marker.global_transform = Transform3D(Basis(Quaternion(Vector3.UP,normal)).scaled(Vector3.ONE*radius),surface+normal*.035)
-		var red: bool = wanted[actor] or actor is PopulationActor or actor.get_meta("hostile",false)
-		marker.material_override.set_shader_parameter("tint",RED if red else Color("65caff") if actor.has_meta("peer_id") else GOLD)
+		marker.material_override.set_shader_parameter("tint",RED if wanted[actor] else _hostility_color(actor))
 		marker.material_override.set_shader_parameter("fighting",wanted[actor])
 		marker.material_override.set_shader_parameter("selected",actor==selected)
+	for actor in outlines.keys():
+		if not outlined.has(actor):
+			_clear_outline(actor)
+	for actor in outlined:
+		_sync_outline(actor,outlined[actor])
 
 const Style := preload("res://scripts/hero_style.gd")
 
