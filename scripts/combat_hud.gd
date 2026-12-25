@@ -158,10 +158,27 @@ func _draw() -> void:
 			for pad in [4,8,12]:
 				draw_rect(frame.grow(pad),Color(1,.08,.04,.16),false,4.)
 		_frame(frame,title,enemy,hp,maximum,fighting)
-		if enemy.has_meta("peer_id") and enemy.is_visible_in_tree() and maximum > 0 and hp > 0:
-			_player_bar(camera,enemy,float(hp)/maximum,RED if fighting else GOLD,target_effects)
-	if combat.health > 0 and combat.health < combat.maximum:
-		_player_bar(camera,hero,float(combat.health)/combat.maximum,Color("52ce9b"),combat.skills.buffs)
+	var in_fight: bool = in_combat()
+	if combat.health > 0:
+		var self_name: bool = Nameplates.show_name(Nameplates.Category.SELF,false,in_fight)
+		var self_hp: bool = Nameplates.show_hp(Nameplates.Category.SELF,false,in_fight,combat.health,combat.maximum)
+		var self_effects: Dictionary = combat.skills.buffs
+		if self_name or self_hp or (Controls.options.bar_effects and not self_effects.is_empty()):
+			_player_bar(camera,hero,float(combat.health)/combat.maximum,Color("52ce9b"),self_effects,nameplate,self_name,self_hp)
+	if net:
+		for peer in net.peers.values():
+			if not peer.is_visible_in_tree():
+				continue
+			var peer_hp: int = peer.get_meta("inspect_hp",0)
+			var peer_max: int = peer.get_meta("inspect_max",0)
+			var peer_target: bool = peer == enemy
+			var peer_name: bool = Nameplates.show_name(Nameplates.Category.OTHER_PLAYER,peer_target,in_fight)
+			var peer_hp_bar: bool = Nameplates.show_hp(Nameplates.Category.OTHER_PLAYER,peer_target,in_fight,peer_hp,peer_max)
+			var peer_effects: Dictionary = combat.effects_for(peer)
+			if not peer_name and not peer_hp_bar and not (Controls.options.bar_effects and not peer_effects.is_empty()):
+				continue
+			var peer_fighting: bool = foes.has(-int(peer.get_meta("peer_id",0)))
+			_player_bar(camera,peer,float(peer_hp)/peer_max if peer_max>0 else 0.0,RED if peer_fighting else GOLD,peer_effects,peer.get_meta("inspect_name","Player"),peer_name,peer_hp_bar)
 	for actor: PopulationActor in get_tree().get_nodes_in_group("island_enemies"):
 		var bar_ratio := monster_bar_ratio(actor, enemy, origin)
 		if bar_ratio < 0:
@@ -170,14 +187,17 @@ func _draw() -> void:
 		if camera.is_position_behind(point):
 			continue
 		var screen := camera.unproject_position(point)
-		var title := actor.display_name
-		if Controls.options.enemies:
-			_text(screen - Vector2(0, 6), title, Color.WHITE, 13, true)
+		var target_mob: bool = actor == enemy
+		var show_name: bool = Nameplates.show_name(Nameplates.Category.MOB,target_mob,in_fight)
+		var show_bar: bool = Nameplates.show_hp(Nameplates.Category.MOB,target_mob,in_fight,actor.health,actor.max_health)
+		if show_name:
+			_text(screen - Vector2(0, 6), actor.display_name, Color.WHITE, 13, true)
 		var width := 80.0
-		_bar(screen - Vector2(width / 2.0, 0), width, bar_ratio, RED)
-		if Controls.options.bar_effects and (actor == enemy or bar_ratio < 1.0):
-			var effects: Dictionary = target_effects if actor == enemy else combat.effects_for(actor)
-			_overhead_effects(screen - Vector2(0,23 if Controls.options.enemies else 3),effects)
+		if show_bar:
+			_bar(screen - Vector2(width / 2.0, 0), width, bar_ratio, RED)
+		if Controls.options.bar_effects and (target_mob or bar_ratio < 1.0):
+			var effects: Dictionary = target_effects if target_mob else combat.effects_for(actor)
+			_overhead_effects(screen - Vector2(0,23 if show_name else 3),effects)
 	if combat.player.network:
 		_draw_warnings(camera,combat.player.network)
 	for drop: Node3D in combat.drops:
@@ -301,14 +321,23 @@ func _draw_hotbar(target_effects: Dictionary) -> void:
 				maxf(144, start.y - tooltip.size.y - 18) if mouse.y > size.y * 0.5 else mouse.y + 30)
 
 
-func _player_bar(camera: Camera3D, actor: Node3D, ratio: float, color: Color, effects: Dictionary) -> void:
+func in_combat() -> bool:
+	if combat.player.network:
+		return engagement > 0
+	return is_instance_valid(combat.target)
+
+
+func _player_bar(camera: Camera3D, actor: Node3D, ratio: float, color: Color, effects: Dictionary, caption := "", show_name := false, show_bar := true) -> void:
 	var head: Vector3 = actor.global_position + Vector3.UP * (actor.model_height + .2)
 	if camera.is_position_behind(head):
 		return
 	var screen := camera.unproject_position(head)
-	_bar(screen - Vector2(40,0),80,ratio,color)
-	if Controls.options.bar_effects:
-		_overhead_effects(screen - Vector2(0,3),effects)
+	if show_name:
+		_text(screen - Vector2(0, 6), caption, Color.WHITE, 13, true)
+	if show_bar:
+		_bar(screen - Vector2(40,0),80,ratio,color)
+	if Controls.options.bar_effects and not effects.is_empty():
+		_overhead_effects(screen - Vector2(0,23 if show_name else 3),effects)
 
 # Grow upward, keeping the name, HP and cast bar clear below the icons.
 func _overhead_effects(base: Vector2, group: Dictionary) -> void:

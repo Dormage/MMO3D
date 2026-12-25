@@ -57,7 +57,7 @@ func _run() -> void:
 	_check(root.get_visible_rect().size.x > original_width and controls.ui_scale == 75,"Smaller UI increases logical area")
 	scale_slider.value = initial_scale
 	await process_frame
-	for page in ["Game menu","Game settings","Graphics settings","Sound settings","Controls"]:
+	for page in ["Game menu","Game settings","Graphics settings","Sound settings","Controls","Nameplate settings"]:
 		menu._show(page)
 		await process_frame
 		_check(menu.window.get_global_rect().encloses(menu.pages[page].get_global_rect()),page+" fits")

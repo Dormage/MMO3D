@@ -382,10 +382,20 @@ func _process(_delta: float) -> void:
 	var blocked: bool = game.free_cam or get_tree().has_group("rpg_modal") or (game.equipment_panel and game.equipment_panel.panel.visible)
 	var nearest := _nearest()
 	var reserved := _hud_regions()
+	var in_fight := false
+	var picked: Node = null
+	var combat_target: Node = null
+	if game.combat:
+		picked = game.combat.selection()
+		combat_target = game.combat.target
+		if game.combat.hud:
+			in_fight = game.combat.hud.in_combat()
 	for id in bodies:
 		var tag: Label = labels[id]
 		var p: Vector3 = bodies[id].global_position + Vector3.UP*(float(roster[bodies[id].get_meta("person")].height)+.24 if id >= 1000 else 2.48 if id == Goods.ARENA else 3.75 if id >= Goods.SMELTER else 3.2 if id > Goods.MILL else 1.7 if id == Goods.BENCH else 2.25)
-		tag.visible = Controls.options.npcs and not blocked and game.player.global_position.distance_to(p) < 14 and not game.camera.is_position_behind(p)
+		var targeted: bool = nearest == id or picked == bodies[id] or combat_target == bodies[id]
+		var show: bool = Nameplates.show_name(Nameplates.Category.NPC,targeted,in_fight)
+		tag.visible = show and not blocked and game.player.global_position.distance_to(p) < 14 and not game.camera.is_position_behind(p)
 		if tag.visible:
 			var caption: String = hunter_title if id == Goods.HUNTER and not menu.client.remote else _caption(id)
 			if id == Goods.PORTAL and RegionState.current_id() != "town":

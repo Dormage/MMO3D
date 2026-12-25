@@ -7,6 +7,7 @@ var buttons := {}
 var note := Label.new()
 var page := ""
 var graphics := OptionButton.new()
+var nameplate_buttons := {}
 
 func _page(title: String) -> VBoxContainer:
 	var box := VBoxContainer.new()
@@ -36,6 +37,7 @@ func _ready() -> void:
 	super()
 	var main := _page("Game menu")
 	_button(main,"Resume",cancel,true)
+	_button(main,"Nameplates",_show.bind("Nameplate settings"))
 	add_to_group("game_menu")
 	for title in ["Game settings","Graphics settings","Sound settings","Controls"]:
 		_button(main,title,_show.bind(title))
@@ -46,10 +48,10 @@ func _ready() -> void:
 	_button(confirm,"Quit to desktop",GameAudio.shutdown)
 	var prefs := _page("Game settings")
 	_scale_setting(prefs)
-	_option(prefs,"NPC nameplates","npcs")
-	_option(prefs,"Enemy nameplates","enemies")
 	_option(prefs,"Effects above health bars","bar_effects")
 	_button(prefs,"Back",_show.bind("Game menu"))
+	var plates := _page("Nameplate settings")
+	_nameplate_page(plates)
 	var settings := _page("Sound settings")
 	for bus in Controls.volumes:
 		var row := HBoxContainer.new()
@@ -100,7 +102,7 @@ func _ready() -> void:
 	_layout()
 
 func _layout() -> void:
-	var dim := Vector2(560,610 if page=="Controls" else 470)
+	var dim := Vector2(720 if page=="Nameplate settings" else 560,610 if page=="Controls" else 470)
 	for title in pages:
 		pages[title].visible = title==page
 		pages[title].size.x = dim.x-64
@@ -116,6 +118,8 @@ func _show(title: String) -> void:
 	page = title
 	heading.text = title
 	graphics.select(graphics.get_item_index(Controls.quality))
+	if title == "Nameplate settings":
+		_sync_nameplate_buttons()
 	_layout()
 	show()
 
@@ -200,6 +204,60 @@ func _scale_setting(box: Control) -> void:
 		percent.text = "%d%%" % value
 		if not Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT): apply.call())
 	slider.drag_ended.connect(func(_changed): apply.call())
+
+func _nameplate_page(box: Control) -> void:
+	var grid := GridContainer.new()
+	grid.columns = 4
+	grid.add_theme_constant_override("h_separation", 10)
+	grid.add_theme_constant_override("v_separation", 8)
+	box.add_child(grid)
+	for title in ["Category","Name","Subtitle","Health bar"]:
+		var header := _label(grid,title,90 if title=="Category" else 160)
+		header.add_theme_color_override("font_color",RpgStyle.GOLD)
+	var names := ["Self","Players","Mobs","NPCs"]
+	for category in Nameplates.CATEGORIES:
+		_label(grid,names[category],90)
+		grid.add_child(_nameplate_dropdown(category,"name",Nameplates.VISIBILITY_LABELS))
+		if category == Nameplates.Category.MOB:
+			var unused := OptionButton.new()
+			RpgStyle.gild(unused)
+			unused.add_item("Not used")
+			unused.disabled = true
+			unused.custom_minimum_size.x = 160
+			grid.add_child(unused)
+		else:
+			grid.add_child(_nameplate_dropdown(category,"subtitle",Nameplates.VISIBILITY_LABELS))
+		grid.add_child(_nameplate_dropdown(category,"hp",Nameplates.HP_BAR_LABELS))
+	var bottom := HBoxContainer.new()
+	bottom.add_theme_constant_override("separation",10)
+	box.add_child(bottom)
+	_button(bottom,"Defaults",_reset_nameplates)
+	var spacer := Control.new()
+	spacer.size_flags_horizontal = SIZE_EXPAND_FILL
+	bottom.add_child(spacer)
+	_button(bottom,"Back",_show.bind("Game menu"))
+
+func _nameplate_dropdown(category: int, field: String, labels: Array) -> OptionButton:
+	var button := OptionButton.new()
+	RpgStyle.gild(button)
+	button.custom_minimum_size.x = 160
+	for title in labels:
+		button.add_item(title)
+	button.select(int(Nameplates.settings[category][field]))
+	button.item_selected.connect(func(index): Nameplates.change(category,field,index))
+	if not nameplate_buttons.has(category):
+		nameplate_buttons[category] = {}
+	nameplate_buttons[category][field] = button
+	return button
+
+func _sync_nameplate_buttons() -> void:
+	for category in nameplate_buttons:
+		for field in nameplate_buttons[category]:
+			nameplate_buttons[category][field].select(int(Nameplates.settings[category][field]))
+
+func _reset_nameplates() -> void:
+	Nameplates.reset_to_defaults()
+	_sync_nameplate_buttons()
 
 func _option(box: Control, title: String, option: String) -> void:
 	var check := CheckButton.new()
