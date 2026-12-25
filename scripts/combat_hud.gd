@@ -69,7 +69,23 @@ func notify(text: String, duration := 2.4) -> void:
 
 
 func number(where: Vector3, amount: int, incoming: bool) -> void:
-	numbers.append({"position": where, "amount": amount, "incoming": incoming, "age": 0.0})
+	var heavy := _damage_weight(amount)
+	numbers.append({
+		"position": where,
+		"amount": amount,
+		"incoming": incoming,
+		"age": 0.0,
+		"life": 0.95 + heavy * 0.22,
+		"stick": heavy * 0.15,
+	})
+
+
+func _damage_weight(amount: int) -> float:
+	return clampf((float(amount) - 80.0) / 120.0, 0.0, 1.0)
+
+
+func _damage_size(amount: int) -> int:
+	return int(round(22.0 + clampf(sqrt(float(maxi(amount, 0))) * 0.7, 0.0, 10.0)))
 
 
 func _process(delta: float) -> void:
@@ -80,7 +96,7 @@ func _process(delta: float) -> void:
 		breaks.pop_front()
 	for entry in numbers:
 		entry.age += delta
-	while not numbers.is_empty() and numbers.front().age > 0.95:
+	while not numbers.is_empty() and numbers.front().age > float(numbers.front().life):
 		numbers.pop_front()
 	queue_redraw()
 
@@ -493,10 +509,13 @@ func _reach_ring(camera: Camera3D, center: Vector3, radius: float, progress: flo
 
 func _draw_numbers(camera: Camera3D) -> void:
 	for entry in numbers:
-		var point: Vector3 = entry.position + Vector3.UP * entry.age
+		if entry.age > entry.life:
+			continue
+		var rise: float = maxf(0.0, entry.age - entry.stick)
+		var point: Vector3 = entry.position + Vector3.UP * rise
 		if not camera.is_position_behind(point):
 			_text(camera.unproject_position(point) - Vector2(0, 38), "−%d" % entry.amount,
-					RED if entry.incoming else GOLD, 24, true)
+					RED if entry.incoming else GOLD, _damage_size(entry.amount), true)
 
 func _slot(origin: Vector2, index: int) -> Vector2:
 	return origin+Vector2(index%4*44,floori(index/4.0)*56)
