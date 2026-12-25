@@ -1,0 +1,96 @@
+{
+  "case_id": "graveyard-016",
+  "map": "graveyard",
+  "class": "A",
+  "priority": "medium",
+  "origin_A": {
+    "x": 33.75,
+    "z": 46.25,
+    "y": -0.158
+  },
+  "destination_B": {
+    "x": 33.25,
+    "z": 46.75,
+    "y": -0.134
+  },
+  "server_path_length_m": 3.0,
+  "straight_line_m": 0.7071067811865476,
+  "client_walk_length_m": 0.4457546676076759,
+  "extra_vs_client_walk_m": 2.554245332392324,
+  "client_navmesh_gap_m": 0.0,
+  "track_patch_hits": 1,
+  "server_route_waypoints": [
+    [
+      33.75,
+      46.25,
+      -0.158
+    ],
+    [
+      34.25,
+      46.25,
+      -0.163
+    ],
+    [
+      34.25,
+      46.75,
+      -0.15
+    ],
+    [
+      34.25,
+      47.25,
+      -0.136
+    ],
+    [
+      33.75,
+      47.25,
+      -0.126
+    ],
+    [
+      33.25,
+      47.25,
+      -0.116
+    ],
+    [
+      33.25,
+      46.75,
+      -0.134
+    ]
+  ],
+  "client_direct_walk": {
+    "ok": true,
+    "frames": 7,
+    "track": [
+      [
+        33.75,
+        46.25,
+        -0.151620849967003
+      ],
+      [
+        33.6149520874023,
+        46.385009765625,
+        -0.146616026759148
+      ],
+      [
+        33.4799041748047,
+        46.5199813842773,
+        -0.140033289790154
+      ],
+      [
+        33.4348945617676,
+        46.5649757385254,
+        -0.13774935901165
+      ]
+    ]
+  },
+  "missing_client_nav_cells": [
+    [
+      67,
+      93,
+      0.00512790679931641
+    ]
+  ],
+  "likely_cause": [
+    "No exporter clearance blocker was found at these cells; this points at navmesh sampling, scanline connectivity, height selection, or a graph seam.",
+    "This map also contains a navigation link that the server ignores."
+  ]
+}

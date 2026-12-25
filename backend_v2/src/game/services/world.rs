@@ -8,9 +8,9 @@ use anyhow::{Context, bail};
 use crate::game::models::movement::{
     Location, MovementAdvanceResult, MovementOwner, MovementState, advance as advance_movement,
 };
-use crate::game::models::nav::{NavigationMap, Point, Portal};
+use crate::game::models::nav::{NavigationMap, Point, Portal, clear_segment};
 use crate::game::models::npc::{Draft, Editor, NpcLayout};
-use crate::game::models::position::{WorldPosition, java_round};
+use crate::game::models::position::WorldPosition;
 use crate::game::services::movement::MovementPlanner;
 
 pub const PLAYER_SPEED: i32 = 4;
@@ -726,30 +726,6 @@ fn monster_forbidden_point(region: &str, species: Option<&str>, point: Point) ->
 fn distance_squared(a: Point, b: Point) -> i64 {
     let rise = a.height as i64 - b.height as i64;
     a.horizontal().distance_squared(b.horizontal()) + rise * rise
-}
-
-fn clear_segment(map: &NavigationMap, start: Point, anchor: Point) -> bool {
-    let mut a = map.surface(start, 0);
-    let b = map.surface(anchor, 0);
-    if a < 0 || b < 0 {
-        return false;
-    }
-    // Walk the straight segment through the exported collision grid.
-    let steps = (anchor.x - start.x).abs().max((anchor.y - start.y).abs()) / 500;
-    for i in 1..=steps {
-        let t = i as f64 / steps as f64;
-        let sample = Point::new(
-            java_round(start.x as f64 + t * (anchor.x - start.x) as f64) as i32,
-            java_round(start.y as f64 + t * (anchor.y - start.y) as f64) as i32,
-            java_round(start.height as f64 + t * (anchor.height - start.height) as f64) as i32,
-        );
-        let next = map.surface(sample, 450);
-        if !map.can_step(a, next) {
-            return false;
-        }
-        a = next;
-    }
-    a == b
 }
 
 #[cfg(test)]

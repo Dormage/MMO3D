@@ -1,0 +1,90 @@
+{
+  "case_id": "desert-003",
+  "map": "desert",
+  "class": "A",
+  "priority": "minor",
+  "origin_A": {
+    "x": 15.75,
+    "z": 79.25,
+    "y": -3.8
+  },
+  "destination_B": {
+    "x": 16.75,
+    "z": 79.25,
+    "y": -3.8
+  },
+  "server_path_length_m": 2.0,
+  "straight_line_m": 1.0,
+  "client_walk_length_m": 0.7004833221436009,
+  "extra_vs_client_walk_m": 1.2995166778563991,
+  "client_navmesh_gap_m": 0.0,
+  "track_patch_hits": 1,
+  "server_route_waypoints": [
+    [
+      15.75,
+      79.25,
+      -3.8
+    ],
+    [
+      15.75,
+      78.75,
+      -3.8
+    ],
+    [
+      16.25,
+      78.75,
+      -3.8
+    ],
+    [
+      16.75,
+      78.75,
+      -3.8
+    ],
+    [
+      16.75,
+      79.25,
+      -3.8
+    ]
+  ],
+  "client_direct_walk": {
+    "ok": true,
+    "frames": 11,
+    "track": [
+      [
+        15.75,
+        79.25,
+        -3.79399991035461
+      ],
+      [
+        15.9410390853882,
+        79.25,
+        -3.79399991035461
+      ],
+      [
+        16.132080078125,
+        79.25,
+        -3.79399991035461
+      ],
+      [
+        16.3231220245361,
+        79.25,
+        -3.79399991035461
+      ],
+      [
+        16.4504833221436,
+        79.25,
+        -3.79399991035461
+      ]
+    ]
+  },
+  "missing_client_nav_cells": [
+    [
+      32,
+      158,
+      -3.075236819122052
+    ]
+  ],
+  "likely_cause": [
+    "No exporter clearance blocker was found at these cells; this points at navmesh sampling, scanline connectivity, height selection, or a graph seam."
+  ]
+}

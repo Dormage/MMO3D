@@ -1063,6 +1063,13 @@ func _classify(node: Node) -> void:
 			if _ground == null:
 				_ground = mi
 		elif nm in solid_meshes:
+			# The west alley was centred exactly between two half-metre
+			# rows. Recess the north facade, keeping the south wall fixed.
+			if region_id == "desert" and nm == "SM_bld_16_west_sw":
+				var bounds := mi.global_transform * mi.get_aabb()
+				var factor := 1.0 - .32 / bounds.size.z
+				var shrink := Transform3D(Basis.from_scale(Vector3(1,1,factor)), Vector3(0,0,bounds.end.z*(1-factor)))
+				mi.global_transform = shrink * mi.global_transform
 			_solids.append(mi)
 		elif _is_decor_mesh(nm):
 			_others.append(mi)
@@ -2658,6 +2665,13 @@ func _add_classified_bodies(mi: MeshInstance3D) -> void:
 			continue
 		if not _deck_boxes.is_empty():
 			faces = _strip_faces_on_decks(faces)
+		# Generated cottage walls face inward. Add the outside faces
+		# too. PineWalls also contains narrow tree trunks.
+		if region_id == "pines" and mi.name == &"PineWalls":
+			for j in range(0,faces.size(),3):
+				var triangle := AABB(faces[j],Vector3.ZERO).expand(faces[j+1]).expand(faces[j+2])
+				if maxf(triangle.size.x,triangle.size.z)>4.0:
+					faces.append_array([faces[j+2],faces[j+1],faces[j]])
 		# CitySteps supplies the continuous walking surface. Keep the stone
 		# parapets, excluding the arch, the paving and rubble under the deck.
 		if region_id == "ruins2" and mi.name == &"Bridge_GT":
@@ -3009,8 +3023,6 @@ func _chunk_faces(faces: PackedVector3Array) -> Dictionary:
 func _make_body(faces: PackedVector3Array, body_name: String, layer: int, source: MeshInstance3D = null) -> void:
 	var sh := ConcavePolygonShape3D.new()
 	sh.set_faces(faces)
-	# Authored meshes carry mixed winding, so a surface can face downward and
-	# ConcavePolygonShape3D ignores backfaces by default.
 	sh.backface_collision = false
 	var body := StaticBody3D.new()
 	body.name = body_name

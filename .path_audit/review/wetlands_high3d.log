@@ -1,0 +1,357 @@
+ERROR: Failed to open 'user://logs/godot2026-12-25T00.54.45.log'.
+   at: copy (core/io/dir_access.cpp:429)
+ERROR: Failed to open log file for writing: user://logs/godot.log
+   at: rotate_file (core/io/logger.cpp:169)
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+Xlib:  extension "GLX" missing on display ":99".
+Xlib:  extension "GLX" missing on display ":99".
+Xlib:  extension "GLX" missing on display ":99".
+Xlib:  extension "GLX" missing on display ":99".
+Xlib:  extension "GLX" missing on display ":99".
+Xlib:  extension "GLX" missing on display ":99".
+Xlib:  extension "GLX" missing on display ":99".
+Xlib:  extension "GLX" missing on display ":99".
+Xlib:  extension "GLX" missing on display ":99".
+Xlib:  extension "GLX" missing on display ":99".
+Xlib:  extension "GLX" missing on display ":99".
+Xlib:  extension "GLX" missing on display ":99".
+Xlib:  extension "GLX" missing on display ":99".
+Xlib:  extension "GLX" missing on display ":99".
+Xlib:  extension "GLX" missing on display ":99".
+Xlib:  extension "GLX" missing on display ":99".
+Vulkan 1.4.354 - Forward+ - Using Device #0: Unknown - llvmpipe (LLVM 22.1.2, 256 bits)
+
+ERROR: Condition "f.is_null()" is true.
+   at: _save_to_cache (servers/rendering/renderer_rd/shader_rd.cpp:696)
+   GDScript backtrace (most recent call first):
+       [0] _build (res://scripts/env.gd:204)
+       [1] _ready (res://scripts/env.gd:183)
+sky: cloud-sea shader active
+REGION_STATE regions=10 current=0(town)
+REGION_LIGHT using shared SkySun
+REGION_EXPOSURE id=town scale=1.00 exposure=1.22 ambient=1.00 ssao=true ssil=true
+ERROR: Condition "f.is_null()" is true.
+   at: _save_to_cache (servers/rendering/renderer_rd/shader_rd.cpp:696)
+   GDScript backtrace (most recent call first):
+       [0] _load_region (res://scripts/region_map.gd:901)
+       [1] _ready (res://scripts/region_map.gd:374)
+       [2] run (res://.path_audit/render_high3d.gd:88)
+ERROR: Condition "f.is_null()" is true.
+   at: _save_to_cache (servers/rendering/renderer_rd/shader_rd.cpp:696)
+   GDScript backtrace (most recent call first):
+       [0] _load_region (res://scripts/region_map.gd:901)
+       [1] _ready (res://scripts/region_map.gd:374)
+       [2] run (res://.path_audit/render_high3d.gd:88)
+REGION_CLASSIFY grounds=1 solids=2 others=155
+REGION_CACHE hit user://region_cache/wetlands.scn
+REGION_COLLISION GroundCollision layer=1 tris=431017 tiles=64
+REGION_COLLISION Solid_SM_Props layer=2 tris=69495 tiles=58
+REGION_COLLISION Solid_SM_Sluice layer=2 tris=6236 tiles=4
+REGION_COLLISION SM_Bridges skipped (non-solid)
+REGION_COLLISION SM_EyeFlower skipped (non-solid)
+REGION_COLLISION SM_RibCourt skipped (non-solid)
+REGION_COLLISION MarshPatch_3_-2 skipped (non-solid)
+REGION_COLLISION MarshPatch_2_-3 skipped (non-solid)
+REGION_COLLISION MarshPatch_2_-2 skipped (non-solid)
+REGION_COLLISION MarshPatch_3_-4 skipped (non-solid)
+REGION_COLLISION MarshPatch_4_-4 skipped (non-solid)
+REGION_COLLISION MarshPatch_4_-3 skipped (non-solid)
+REGION_COLLISION MarshPatch_4_-2 skipped (non-solid)
+REGION_COLLISION MarshPatch_2_-4 skipped (non-solid)
+REGION_COLLISION SM_Vegetation skipped (non-solid)
+REGION_COLLISION MarshPatch_-1_0 skipped (non-solid)
+REGION_COLLISION MarshPatch_0_0 skipped (non-solid)
+REGION_COLLISION MarshPatch_0_-1 skipped (non-solid)
+REGION_COLLISION MarshPatch_-1_-2 skipped (non-solid)
+REGION_COLLISION MarshPatch_-1_-1 skipped (non-solid)
+REGION_COLLISION MarshPatch_0_-2 skipped (non-solid)
+REGION_COLLISION MarshPatch_-2_0 skipped (non-solid)
+REGION_COLLISION MarshPatch_-2_-2 skipped (non-solid)
+REGION_COLLISION MarshPatch_-3_-5 skipped (non-solid)
+REGION_COLLISION MarshPatch_0_-5 skipped (non-solid)
+REGION_COLLISION MarshPatch_-5_-2 skipped (non-solid)
+REGION_COLLISION MarshPatch_4_2 skipped (non-solid)
+REGION_COLLISION MarshPatch_-5_-4 skipped (non-solid)
+REGION_COLLISION MarshPatch_-4_2 skipped (non-solid)
+REGION_COLLISION MarshPatch_1_4 skipped (non-solid)
+REGION_COLLISION MarshPatch_-3_2 skipped (non-solid)
+REGION_COLLISION MarshPatch_0_1 skipped (non-solid)
+REGION_COLLISION MarshPatch_2_-5 skipped (non-solid)
+REGION_COLLISION MarshPatch_-5_1 skipped (non-solid)
+REGION_COLLISION MarshPatch_1_1 skipped (non-solid)
+REGION_COLLISION MarshPatch_1_-1 skipped (non-solid)
+REGION_COLLISION MarshPatch_3_3 skipped (non-solid)
+REGION_COLLISION MarshPatch_-3_0 skipped (non-solid)
+REGION_COLLISION MarshPatch_1_-5 skipped (non-solid)
+REGION_COLLISION MarshPatch_5_4 skipped (non-solid)
+REGION_COLLISION MarshPatch_-3_-1 skipped (non-solid)
+REGION_COLLISION MarshPatch_-3_4 skipped (non-solid)
+REGION_COLLISION MarshPatch_5_2 skipped (non-solid)
+REGION_COLLISION MarshPatch_-4_-4 skipped (non-solid)
+REGION_COLLISION MarshPatch_-4_-5 skipped (non-solid)
+REGION_COLLISION MarshPatch_2_4 skipped (non-solid)
+REGION_COLLISION MarshPatch_-1_-5 skipped (non-solid)
+REGION_COLLISION MarshPatch_-5_2 skipped (non-solid)
+REGION_COLLISION MarshPatch_-3_-3 skipped (non-solid)
+REGION_COLLISION MarshPatch_2_2 skipped (non-solid)
+REGION_COLLISION MarshPatch_-4_1 skipped (non-solid)
+REGION_COLLISION MarshPatch_-4_4 skipped (non-solid)
+REGION_COLLISION MarshPatch_4_1 skipped (non-solid)
+REGION_COLLISION MarshPatch_-3_-2 skipped (non-solid)
+REGION_COLLISION MarshPatch_0_2 skipped (non-solid)
+REGION_COLLISION MarshPatch_0_4 skipped (non-solid)
+REGION_COLLISION MarshPatch_1_2 skipped (non-solid)
+REGION_COLLISION MarshPatch_-5_4 skipped (non-solid)
+REGION_COLLISION MarshPatch_-5_0 skipped (non-solid)
+REGION_COLLISION MarshPatch_0_3 skipped (non-solid)
+REGION_COLLISION MarshPatch_2_3 skipped (non-solid)
+REGION_COLLISION MarshPatch_-1_2 skipped (non-solid)
+REGION_COLLISION MarshPatch_3_2 skipped (non-solid)
+REGION_COLLISION MarshPatch_4_3 skipped (non-solid)
+REGION_COLLISION MarshPatch_-1_4 skipped (non-solid)
+REGION_COLLISION MarshPatch_-4_5 skipped (non-solid)
+REGION_COLLISION MarshPatch_5_3 skipped (non-solid)
+REGION_COLLISION MarshPatch_-6_2 skipped (non-solid)
+REGION_COLLISION MarshPatch_4_4 skipped (non-solid)
+REGION_COLLISION MarshPatch_0_-6 skipped (non-solid)
+REGION_COLLISION MarshPatch_-4_-2 skipped (non-solid)
+REGION_COLLISION MarshPatch_3_4 skipped (non-solid)
+REGION_COLLISION MarshPatch_2_-6 skipped (non-solid)
+REGION_COLLISION MarshPatch_-3_1 skipped (non-solid)
+REGION_COLLISION MarshPatch_-2_-5 skipped (non-solid)
+REGION_COLLISION MarshPatch_0_-4 skipped (non-solid)
+REGION_COLLISION MarshPatch_-4_3 skipped (non-solid)
+REGION_COLLISION MarshPatch_-2_1 skipped (non-solid)
+REGION_COLLISION MarshPatch_-4_-3 skipped (non-solid)
+REGION_COLLISION MarshPatch_-2_-4 skipped (non-solid)
+REGION_COLLISION MarshPatch_2_1 skipped (non-solid)
+REGION_COLLISION MarshPatch_-5_-3 skipped (non-solid)
+REGION_COLLISION MarshPatch_-6_-6 skipped (non-solid)
+REGION_COLLISION MarshPatch_-4_0 skipped (non-solid)
+REGION_COLLISION MarshPatch_-2_5 skipped (non-solid)
+REGION_COLLISION MarshPatch_1_-6 skipped (non-solid)
+REGION_COLLISION MarshPatch_-2_4 skipped (non-solid)
+REGION_COLLISION MarshPatch_1_3 skipped (non-solid)
+REGION_COLLISION MarshPatch_-5_-5 skipped (non-solid)
+REGION_COLLISION MarshPatch_-6_-5 skipped (non-solid)
+REGION_COLLISION MarshPatch_-2_-6 skipped (non-solid)
+REGION_COLLISION MarshPatch_-4_-6 skipped (non-solid)
+REGION_COLLISION MarshPatch_-3_-4 skipped (non-solid)
+REGION_COLLISION MarshPatch_3_1 skipped (non-solid)
+REGION_COLLISION MarshPatch_-6_0 skipped (non-solid)
+REGION_COLLISION MarshPatch_2_5 skipped (non-solid)
+REGION_COLLISION MarshPatch_3_-4 skipped (non-solid)
+REGION_COLLISION MarshPatch_1_-2 skipped (non-solid)
+REGION_COLLISION MarshPatch_4_-2 skipped (non-solid)
+REGION_COLLISION MarshPatch_2_-3 skipped (non-solid)
+REGION_COLLISION MarshPatch_-4_-1 skipped (non-solid)
+REGION_COLLISION MarshPatch_0_-3 skipped (non-solid)
+REGION_COLLISION MarshPatch_2_-1 skipped (non-solid)
+REGION_COLLISION MarshPatch_-1_-3 skipped (non-solid)
+REGION_COLLISION MarshPatch_1_-4 skipped (non-solid)
+REGION_COLLISION MarshPatch_-5_-1 skipped (non-solid)
+REGION_COLLISION MarshPatch_-2_-3 skipped (non-solid)
+REGION_COLLISION MarshPatch_1_-3 skipped (non-solid)
+REGION_COLLISION MarshPatch_4_-4 skipped (non-solid)
+REGION_COLLISION MarshPatch_3_-1 skipped (non-solid)
+REGION_COLLISION MarshPatch_4_0 skipped (non-solid)
+REGION_COLLISION MarshPatch_-1_-4 skipped (non-solid)
+REGION_COLLISION MarshPatch_-1_1 skipped (non-solid)
+REGION_COLLISION MarshPatch_-2_3 skipped (non-solid)
+REGION_COLLISION MarshPatch_-2_2 skipped (non-solid)
+REGION_COLLISION MarshPatch_2_0 skipped (non-solid)
+REGION_COLLISION MarshPatch_3_-2 skipped (non-solid)
+REGION_COLLISION MarshPatch_4_-3 skipped (non-solid)
+REGION_COLLISION MarshPatch_-3_3 skipped (non-solid)
+REGION_COLLISION MarshPatch_3_0 skipped (non-solid)
+REGION_COLLISION MarshPatch_2_-4 skipped (non-solid)
+REGION_COLLISION MarshPatch_-5_3 skipped (non-solid)
+REGION_COLLISION MarshPatch_4_-1 skipped (non-solid)
+REGION_COLLISION MarshPatch_2_-2 skipped (non-solid)
+REGION_COLLISION MarshPatch_1_0 skipped (non-solid)
+REGION_COLLISION MarshPatch_3_-3 skipped (non-solid)
+REGION_COLLISION MarshPatch_-6_1 skipped (non-solid)
+REGION_COLLISION MarshPatch_-6_-4 skipped (non-solid)
+REGION_COLLISION MarshPatch_-5_-6 skipped (non-solid)
+REGION_COLLISION MarshPatch_-1_5 skipped (non-solid)
+REGION_COLLISION MarshPatch_0_5 skipped (non-solid)
+REGION_COLLISION MarshPatch_1_5 skipped (non-solid)
+REGION_COLLISION MarshPatch_3_5 skipped (non-solid)
+REGION_COLLISION MarshPatch_4_5 skipped (non-solid)
+REGION_COLLISION MarshPatch_-6_4 skipped (non-solid)
+REGION_COLLISION MarshPatch_-6_3 skipped (non-solid)
+REGION_COLLISION MarshPatch_-6_-1 skipped (non-solid)
+REGION_COLLISION MarshPatch_-6_-3 skipped (non-solid)
+REGION_COLLISION MarshPatch_-6_5 skipped (non-solid)
+REGION_COLLISION MarshPatch_-5_5 skipped (non-solid)
+REGION_COLLISION MarshPatch_-6_-2 skipped (non-solid)
+REGION_COLLISION MarshPatch_-3_5 skipped (non-solid)
+REGION_COLLISION MarshPatch_-3_-6 skipped (non-solid)
+REGION_COLLISION MarshPatch_-1_3 skipped (non-solid)
+REGION_COLLISION MarshPatch_-1_-6 skipped (non-solid)
+REGION_COLLISION MarshPatch_3_-5 skipped (non-solid)
+REGION_COLLISION MarshPatch_3_-6 skipped (non-solid)
+REGION_COLLISION MarshPatch_4_-5 skipped (non-solid)
+REGION_COLLISION MarshPatch_4_-6 skipped (non-solid)
+REGION_COLLISION MarshPatch_5_-5 skipped (non-solid)
+REGION_COLLISION MarshPatch_5_1 skipped (non-solid)
+REGION_COLLISION MarshPatch_5_0 skipped (non-solid)
+REGION_COLLISION MarshPatch_5_-1 skipped (non-solid)
+REGION_COLLISION MarshPatch_5_-3 skipped (non-solid)
+REGION_COLLISION MarshPatch_5_-4 skipped (non-solid)
+REGION_COLLISION MarshPatch_5_-6 skipped (non-solid)
+REGION_COLLISION MarshPatch_5_-2 skipped (non-solid)
+REGION_COLLISION MarshPatch_5_5 skipped (non-solid)
+REGION_PROPS skipped=0
+ERROR: Condition "f.is_null()" is true.
+   at: _save_to_cache (servers/rendering/renderer_rd/shader_rd.cpp:696)
+   GDScript backtrace (most recent call first):
+       [0] instantiate (res://scripts/glb_util.gd:13)
+       [1] _load_model (res://scripts/population_actor.gd:184)
+       [2] _ready (res://scripts/population_actor.gd:155)
+       [3] _spawn (res://scripts/population_field.gd:331)
+       [4] _ready (res://scripts/population_field.gd:53)
+       [5] _wait_for_ground (res://scripts/population_field.gd:71)
+POPULATION region=wetlands actors=61 candidates=0 placement=pools anim_ok=61
+POP_ACTOR Ossivar, the Hollow King | walk=Walk run=Run idle=Idle attack=Attack hit=Hit die=Death
+POP_ACTOR Cinder Eye | walk=Motion/walk run=Motion/run idle=Motion/idle attack=Motion/attack hit=Hit die=Death
+POP_ACTOR Cinder Eye | walk=Motion/walk run=Motion/run idle=Motion/idle attack=Motion/attack hit=Hit die=Death
+POP_ACTOR Cinder Eye | walk=Motion/walk run=Motion/run idle=Motion/idle attack=Motion/attack hit=Hit die=Death
+POP_ACTOR Cinder Eye | walk=Motion/walk run=Motion/run idle=Motion/idle attack=Motion/attack hit=Hit die=Death
+POP_ACTOR Cinder Eye | walk=Motion/walk run=Motion/run idle=Motion/idle attack=Motion/attack hit=Hit die=Death
+POP_ACTOR Cinder Eye | walk=Motion/walk run=Motion/run idle=Motion/idle attack=Motion/attack hit=Hit die=Death
+POP_ACTOR Cinder Eye | walk=Motion/walk run=Motion/run idle=Motion/idle attack=Motion/attack hit=Hit die=Death
+POP_ACTOR Cinder Eye | walk=Motion/walk run=Motion/run idle=Motion/idle attack=Motion/attack hit=Hit die=Death
+POP_ACTOR Cinder Eye | walk=Motion/walk run=Motion/run idle=Motion/idle attack=Motion/attack hit=Hit die=Death
+POP_ACTOR Cinder Eye | walk=Motion/walk run=Motion/run idle=Motion/idle attack=Motion/attack hit=Hit die=Death
+POP_ACTOR Cinder Eye | walk=Motion/walk run=Motion/run idle=Motion/idle attack=Motion/attack hit=Hit die=Death
+POP_ACTOR Cinder Eye | walk=Motion/walk run=Motion/run idle=Motion/idle attack=Motion/attack hit=Hit die=Death
+POP_ACTOR Cinder Eye | walk=Motion/walk run=Motion/run idle=Motion/idle attack=Motion/attack hit=Hit die=Death
+POP_ACTOR Cinder Eye | walk=Motion/walk run=Motion/run idle=Motion/idle attack=Motion/attack hit=Hit die=Death
+POP_ACTOR Cinder Eye | walk=Motion/walk run=Motion/run idle=Motion/idle attack=Motion/attack hit=Hit die=Death
+POP_ACTOR Cinder Eye | walk=Motion/walk run=Motion/run idle=Motion/idle attack=Motion/attack hit=Hit die=Death
+POP_ACTOR Cinder Eye | walk=Motion/walk run=Motion/run idle=Motion/idle attack=Motion/attack hit=Hit die=Death
+POP_ACTOR Cinder Eye | walk=Motion/walk run=Motion/run idle=Motion/idle attack=Motion/attack hit=Hit die=Death
+POP_ACTOR Cinder Eye | walk=Motion/walk run=Motion/run idle=Motion/idle attack=Motion/attack hit=Hit die=Death
+POP_ACTOR Cinder Eye | walk=Motion/walk run=Motion/run idle=Motion/idle attack=Motion/attack hit=Hit die=Death
+POP_ACTOR Mire Harrower | walk=Motion/walk run=Motion/run idle=Motion/idle attack=Motion/attack hit=Hit die=Death
+POP_ACTOR Mire Harrower | walk=Motion/walk run=Motion/run idle=Motion/idle attack=Motion/attack hit=Hit die=Death
+POP_ACTOR Mire Harrower | walk=Motion/walk run=Motion/run idle=Motion/idle attack=Motion/attack hit=Hit die=Death
+POP_ACTOR Mire Harrower | walk=Motion/walk run=Motion/run idle=Motion/idle attack=Motion/attack hit=Hit die=Death
+POP_ACTOR Mire Harrower | walk=Motion/walk run=Motion/run idle=Motion/idle attack=Motion/attack hit=Hit die=Death
+POP_ACTOR Mire Harrower | walk=Motion/walk run=Motion/run idle=Motion/idle attack=Motion/attack hit=Hit die=Death
+POP_ACTOR Mire Harrower | walk=Motion/walk run=Motion/run idle=Motion/idle attack=Motion/attack hit=Hit die=Death
+POP_ACTOR Mire Harrower | walk=Motion/walk run=Motion/run idle=Motion/idle attack=Motion/attack hit=Hit die=Death
+POP_ACTOR Mire Harrower | walk=Motion/walk run=Motion/run idle=Motion/idle attack=Motion/attack hit=Hit die=Death
+POP_ACTOR Mire Harrower | walk=Motion/walk run=Motion/run idle=Motion/idle attack=Motion/attack hit=Hit die=Death
+POP_ACTOR Mire Harrower | walk=Motion/walk run=Motion/run idle=Motion/idle attack=Motion/attack hit=Hit die=Death
+POP_ACTOR Mire Harrower | walk=Motion/walk run=Motion/run idle=Motion/idle attack=Motion/attack hit=Hit die=Death
+POP_ACTOR Mire Harrower | walk=Motion/walk run=Motion/run idle=Motion/idle attack=Motion/attack hit=Hit die=Death
+POP_ACTOR Mire Harrower | walk=Motion/walk run=Motion/run idle=Motion/idle attack=Motion/attack hit=Hit die=Death
+POP_ACTOR Mire Harrower | walk=Motion/walk run=Motion/run idle=Motion/idle attack=Motion/attack hit=Hit die=Death
+POP_ACTOR Mire Harrower | walk=Motion/walk run=Motion/run idle=Motion/idle attack=Motion/attack hit=Hit die=Death
+POP_ACTOR Mire Harrower | walk=Motion/walk run=Motion/run idle=Motion/idle attack=Motion/attack hit=Hit die=Death
+POP_ACTOR Mire Harrower | walk=Motion/walk run=Motion/run idle=Motion/idle attack=Motion/attack hit=Hit die=Death
+POP_ACTOR Mire Harrower | walk=Motion/walk run=Motion/run idle=Motion/idle attack=Motion/attack hit=Hit die=Death
+POP_ACTOR Mire Harrower | walk=Motion/walk run=Motion/run idle=Motion/idle attack=Motion/attack hit=Hit die=Death
+POP_ACTOR Bilewraith | walk=Motion/walk run=Motion/run idle=Motion/idle attack=Motion/attack hit=Hit die=Death
+POP_ACTOR Bilewraith | walk=Motion/walk run=Motion/run idle=Motion/idle attack=Motion/attack hit=Hit die=Death
+POP_ACTOR Bilewraith | walk=Motion/walk run=Motion/run idle=Motion/idle attack=Motion/attack hit=Hit die=Death
+POP_ACTOR Bilewraith | walk=Motion/walk run=Motion/run idle=Motion/idle attack=Motion/attack hit=Hit die=Death
+POP_ACTOR Bilewraith | walk=Motion/walk run=Motion/run idle=Motion/idle attack=Motion/attack hit=Hit die=Death
+POP_ACTOR Bilewraith | walk=Motion/walk run=Motion/run idle=Motion/idle attack=Motion/attack hit=Hit die=Death
+POP_ACTOR Bilewraith | walk=Motion/walk run=Motion/run idle=Motion/idle attack=Motion/attack hit=Hit die=Death
+POP_ACTOR Bilewraith | walk=Motion/walk run=Motion/run idle=Motion/idle attack=Motion/attack hit=Hit die=Death
+POP_ACTOR Bilewraith | walk=Motion/walk run=Motion/run idle=Motion/idle attack=Motion/attack hit=Hit die=Death
+POP_ACTOR Bilewraith | walk=Motion/walk run=Motion/run idle=Motion/idle attack=Motion/attack hit=Hit die=Death
+POP_ACTOR Bilewraith | walk=Motion/walk run=Motion/run idle=Motion/idle attack=Motion/attack hit=Hit die=Death
+POP_ACTOR Bilewraith | walk=Motion/walk run=Motion/run idle=Motion/idle attack=Motion/attack hit=Hit die=Death
+POP_ACTOR Bilewraith | walk=Motion/walk run=Motion/run idle=Motion/idle attack=Motion/attack hit=Hit die=Death
+POP_ACTOR Bilewraith | walk=Motion/walk run=Motion/run idle=Motion/idle attack=Motion/attack hit=Hit die=Death
+POP_ACTOR Bilewraith | walk=Motion/walk run=Motion/run idle=Motion/idle attack=Motion/attack hit=Hit die=Death
+POP_ACTOR Bilewraith | walk=Motion/walk run=Motion/run idle=Motion/idle attack=Motion/attack hit=Hit die=Death
+POP_ACTOR Bilewraith | walk=Motion/walk run=Motion/run idle=Motion/idle attack=Motion/attack hit=Hit die=Death
+POP_ACTOR Bilewraith | walk=Motion/walk run=Motion/run idle=Motion/idle attack=Motion/attack hit=Hit die=Death
+POP_ACTOR Bilewraith | walk=Motion/walk run=Motion/run idle=Motion/idle attack=Motion/attack hit=Hit die=Death
+POP_ACTOR Bilewraith | walk=Motion/walk run=Motion/run idle=Motion/idle attack=Motion/attack hit=Hit die=Death
+REGION_WATER surfaces=0 apron=none
+REGION_SPAWN wetlands at (0.0, 0.0) ground=1.635 radius=0.0
+REGION_MAP id=wetlands meshes=158 polys~1561778 bounds=[P: (-130.8359, -4.5703, -131.7184), S: (264.2939, 19.04971, 263.4222)] spawn=(0.0, 1.635193, 0.0)
+ERROR: Condition "f.is_null()" is true.
+   at: _save_to_cache (servers/rendering/renderer_rd/shader_rd.cpp:696)
+ERROR: Condition "f.is_null()" is true.
+   at: _save_to_cache (servers/rendering/renderer_rd/shader_rd.cpp:696)
+ERROR: Condition "f.is_null()" is true.
+   at: _save_to_cache (servers/rendering/renderer_rd/shader_rd.cpp:696)
+ERROR: Condition "f.is_null()" is true.
+   at: _save_to_cache (servers/rendering/renderer_rd/shader_rd.cpp:696)
+ERROR: Condition "f.is_null()" is true.
+   at: _save_to_cache (servers/rendering/renderer_rd/shader_rd.cpp:696)
+ERROR: Condition "f.is_null()" is true.
+   at: _save_to_cache (servers/rendering/renderer_rd/shader_rd.cpp:696)
+ERROR: Condition "f.is_null()" is true.
+   at: _save_to_cache (servers/rendering/renderer_rd/shader_rd.cpp:696)
+ERROR: Condition "f.is_null()" is true.
+   at: _save_to_cache (servers/rendering/renderer_rd/shader_rd.cpp:696)
+ERROR: Condition "f.is_null()" is true.
+   at: _save_to_cache (servers/rendering/renderer_rd/shader_rd.cpp:696)
+ERROR: Condition "f.is_null()" is true.
+   at: _save_to_cache (servers/rendering/renderer_rd/shader_rd.cpp:696)
+ERROR: Condition "f.is_null()" is true.
+   at: _save_to_cache (servers/rendering/renderer_rd/shader_rd.cpp:696)
+ERROR: Condition "f.is_null()" is true.
+   at: _save_to_cache (servers/rendering/renderer_rd/shader_rd.cpp:696)
+ERROR: Condition "f.is_null()" is true.
+   at: _save_to_cache (servers/rendering/renderer_rd/shader_rd.cpp:696)
+ERROR: Condition "f.is_null()" is true.
+   at: _save_to_cache (servers/rendering/renderer_rd/shader_rd.cpp:696)
+ERROR: Condition "f.is_null()" is true.
+   at: _save_to_cache (servers/rendering/renderer_rd/shader_rd.cpp:696)
+ERROR: Condition "f.is_null()" is true.
+   at: _save_to_cache (servers/rendering/renderer_rd/shader_rd.cpp:696)
+ERROR: Condition "f.is_null()" is true.
+   at: _save_to_cache (servers/rendering/renderer_rd/shader_rd.cpp:696)
+ERROR: Condition "f.is_null()" is true.
+   at: _save_to_cache (servers/rendering/renderer_rd/shader_rd.cpp:696)
+ERROR: Condition "f.is_null()" is true.
+   at: _save_to_cache (servers/rendering/renderer_rd/shader_rd.cpp:696)
+ERROR: Condition "f.is_null()" is true.
+   at: _save_to_cache (servers/rendering/renderer_rd/shader_rd.cpp:696)
+ERROR: Condition "f.is_null()" is true.
+   at: _save_to_cache (servers/rendering/renderer_rd/shader_rd.cpp:696)
+ERROR: Condition "f.is_null()" is true.
+   at: _save_to_cache (servers/rendering/renderer_rd/shader_rd.cpp:696)
+ERROR: Condition "f.is_null()" is true.
+   at: _save_to_cache (servers/rendering/renderer_rd/shader_rd.cpp:696)
+ERROR: Condition "f.is_null()" is true.
+   at: _save_to_cache (servers/rendering/renderer_rd/shader_rd.cpp:696)
+ERROR: Condition "f.is_null()" is true.
+   at: _save_to_cache (servers/rendering/renderer_rd/shader_rd.cpp:696)
+ERROR: Condition "f.is_null()" is true.
+   at: _save_to_cache (servers/rendering/renderer_rd/shader_rd.cpp:696)
+ERROR: Condition "f.is_null()" is true.
+   at: _save_to_cache (servers/rendering/renderer_rd/shader_rd.cpp:696)
+ERROR: Condition "f.is_null()" is true.
+   at: _save_to_cache (servers/rendering/renderer_rd/shader_rd.cpp:696)
+ERROR: Condition "f.is_null()" is true.
+   at: _save_to_cache (servers/rendering/renderer_rd/shader_rd.cpp:696)
+ERROR: Condition "f.is_null()" is true.
+   at: _save_to_cache (servers/rendering/renderer_rd/shader_rd.cpp:696)
+ERROR: Condition "f.is_null()" is true.
+   at: _save_to_cache (servers/rendering/renderer_rd/shader_rd.cpp:696)
+ERROR: Condition "f.is_null()" is true.
+   at: _save_to_cache (servers/rendering/renderer_rd/shader_rd.cpp:696)
+ERROR: Condition "f.is_null()" is true.
+   at: _save_to_cache (servers/rendering/renderer_rd/shader_rd.cpp:696)
+ERROR: Condition "f.is_null()" is true.
+   at: _save_to_cache (servers/rendering/renderer_rd/shader_rd.cpp:696)
+ERROR: Condition "f.is_null()" is true.
+   at: _save_to_cache (servers/rendering/renderer_rd/shader_rd.cpp:696)
+CASE3D wetlands-001 /home/dormage/code/MMO3D2/.path_audit/review/3d/wetlands-001_3d_top.png
+CASE3D_DONE region=wetlands count=1
+ERROR: Condition "f.is_null()" is true.
+   at: _save_to_cache (servers/rendering/renderer_rd/shader_rd.cpp:696)
+ERROR: Condition "f.is_null()" is true.
+   at: _save_to_cache (servers/rendering/renderer_rd/shader_rd.cpp:696)
+ERROR: Condition "f.is_null()" is true.
+   at: _save_to_cache (servers/rendering/renderer_rd/shader_rd.cpp:696)

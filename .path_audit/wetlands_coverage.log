@@ -1,0 +1,6 @@
+rasterized 166306 cells in 0.40s
+region wetlands server nodes 166051 covered by navmesh 166051 server-only 0
+navmesh cells 166306 navmesh-only 258
+navmesh-only xz comps 154 top sizes [12, 7, 6, 6, 5, 5, 5, 4, 4, 4, 4, 4, 4, 4, 4, 3, 3, 3, 3, 3]
+largest bbox 15.0 18.0 10.5 11.5
+largest h range 1.0677808490405973 1.5402695023071789

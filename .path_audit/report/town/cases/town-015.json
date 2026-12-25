@@ -1,0 +1,107 @@
+{
+  "case_id": "town-015",
+  "map": "town",
+  "class": "A",
+  "priority": "minor",
+  "origin_A": {
+    "x": 119.25,
+    "z": 69.25,
+    "y": -2.13
+  },
+  "destination_B": {
+    "x": 120.25,
+    "z": 69.75,
+    "y": -2.354
+  },
+  "server_path_length_m": 2.5,
+  "straight_line_m": 1.118033988749895,
+  "client_walk_length_m": 0.9570119895240516,
+  "extra_vs_client_walk_m": 1.5429880104759484,
+  "client_navmesh_gap_m": 0.0,
+  "track_patch_hits": 1,
+  "server_route_waypoints": [
+    [
+      119.25,
+      69.25,
+      -2.13
+    ],
+    [
+      119.25,
+      68.75,
+      -2.045
+    ],
+    [
+      119.75,
+      68.75,
+      -2.121
+    ],
+    [
+      120.25,
+      68.75,
+      -2.194
+    ],
+    [
+      120.25,
+      69.25,
+      -2.276
+    ],
+    [
+      120.25,
+      69.75,
+      -2.354
+    ]
+  ],
+  "client_direct_walk": {
+    "ok": true,
+    "frames": 17,
+    "track": [
+      [
+        119.25,
+        69.25,
+        -2.12375926971436
+      ],
+      [
+        119.40062713623,
+        69.2288360595703,
+        -2.14313507080078
+      ],
+      [
+        119.539680480957,
+        69.2074966430664,
+        -2.16057777404785
+      ],
+      [
+        119.696876525879,
+        69.2363739013672,
+        -2.18853068351746
+      ],
+      [
+        119.856460571289,
+        69.3117370605469,
+        -2.22404718399048
+      ],
+      [
+        119.990882873535,
+        69.4424285888672,
+        -2.26403570175171
+      ],
+      [
+        120.071556091309,
+        69.5381469726562,
+        -2.29048013687134
+      ]
+    ]
+  },
+  "missing_client_nav_cells": [
+    [
+      239,
+      138,
+      -2.09748232071289
+    ]
+  ],
+  "likely_cause": [
+    "The production exporter's clearance capsule (radius 0.34 m, height 1.38 m) rejects all of these cells, while the real player capsule (radius 0.30 m, height 1.70 m) passes.",
+    "Blocking collider(s): @StaticBody3D@180.",
+    "This map also contains a navigation link that the server ignores."
+  ]
+}

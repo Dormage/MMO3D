@@ -1,0 +1,6 @@
+rasterized 201482 cells in 0.47s
+region town server nodes 199187 covered by navmesh 199187 server-only 0
+navmesh cells 201482 navmesh-only 2300
+navmesh-only xz comps 755 top sizes [608, 216, 202, 202, 145, 6, 6, 6, 6, 5, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4]
+largest bbox -33.5 32.0 34.5 50.0
+largest h range 0.17293596267700198 0.17293596267700204

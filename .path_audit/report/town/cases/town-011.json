@@ -1,0 +1,107 @@
+{
+  "case_id": "town-011",
+  "map": "town",
+  "class": "A",
+  "priority": "minor",
+  "origin_A": {
+    "x": -25.25,
+    "z": 108.25,
+    "y": -0.281
+  },
+  "destination_B": {
+    "x": -24.75,
+    "z": 109.25,
+    "y": -0.423
+  },
+  "server_path_length_m": 2.5,
+  "straight_line_m": 1.118033988749895,
+  "client_walk_length_m": 0.9359938087903419,
+  "extra_vs_client_walk_m": 1.5640061912096581,
+  "client_navmesh_gap_m": 0.0,
+  "track_patch_hits": 1,
+  "server_route_waypoints": [
+    [
+      -25.25,
+      108.25,
+      -0.281
+    ],
+    [
+      -24.75,
+      108.25,
+      -0.291
+    ],
+    [
+      -24.25,
+      108.25,
+      -0.301
+    ],
+    [
+      -24.25,
+      108.75,
+      -0.368
+    ],
+    [
+      -24.25,
+      109.25,
+      -0.437
+    ],
+    [
+      -24.75,
+      109.25,
+      -0.423
+    ]
+  ],
+  "client_direct_walk": {
+    "ok": true,
+    "frames": 17,
+    "track": [
+      [
+        -25.25,
+        108.25,
+        -0.275056511163712
+      ],
+      [
+        -25.1362686157227,
+        108.328475952148,
+        -0.287278681993484
+      ],
+      [
+        -25.0092391967773,
+        108.398262023926,
+        -0.298639684915543
+      ],
+      [
+        -24.8910808563232,
+        108.506652832031,
+        -0.31509867310524
+      ],
+      [
+        -24.8033714294434,
+        108.657943725586,
+        -0.33697184920311
+      ],
+      [
+        -24.7542018890381,
+        108.836395263672,
+        -0.361321210861206
+      ],
+      [
+        -24.7510185241699,
+        108.96305847168,
+        -0.377823829650879
+      ]
+    ]
+  },
+  "missing_client_nav_cells": [
+    [
+      -50,
+      217,
+      -0.20800219293502858
+    ]
+  ],
+  "likely_cause": [
+    "The production exporter's clearance capsule (radius 0.34 m, height 1.38 m) rejects all of these cells, while the real player capsule (radius 0.30 m, height 1.70 m) passes.",
+    "Blocking collider(s): @StaticBody3D@351.",
+    "This map also contains a navigation link that the server ignores."
+  ]
+}

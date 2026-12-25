@@ -1,0 +1,343 @@
+ERROR: Failed to open 'user://logs/godot2026-12-25T00.27.28.log'.
+   at: copy (core/io/dir_access.cpp:429)
+ERROR: Failed to open log file for writing: user://logs/godot.log
+   at: rotate_file (core/io/logger.cpp:169)
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+sky: cloud-sea shader active
+REGION_STATE regions=10 current=4(desert)
+REGION_LIGHT using shared SkySun
+REGION_EXPOSURE id=desert scale=0.26 exposure=0.32 ambient=1.00 ssao=true ssil=false
+REGION_NAVMARKERS hidden=1
+REGION_NAVGLB res://assets/worlds/desert_town/nav_desert.glb
+REGION_CLASSIFY grounds=2 solids=47 others=139
+REGION_CACHE hit user://region_cache/desert.scn
+REGION_COLLISION GroundCollision layer=1 tris=4640 tiles=22
+REGION_COLLISION GroundCollision1 layer=1 tris=100352 tiles=324
+REGION_COLLISION Walkable_SM_bld_00_tavern layer=1 tris=932 tiles=2
+REGION_COLLISION Solid_SM_bld_00_tavern layer=2 tris=3802 tiles=2
+REGION_COLLISION Walkable_SM_bld_01_tavern layer=1 tris=1088 tiles=4
+REGION_COLLISION Solid_SM_bld_01_tavern layer=2 tris=3856 tiles=4
+REGION_COLLISION Walkable_SM_bld_02_tavern layer=1 tris=956 tiles=2
+REGION_COLLISION Solid_SM_bld_02_tavern layer=2 tris=3776 tiles=2
+REGION_COLLISION Walkable_SM_bld_03_north_c layer=1 tris=916 tiles=2
+REGION_COLLISION Solid_SM_bld_03_north_c layer=2 tris=3954 tiles=2
+REGION_DECOR SM_bld_03_north_c no collision on ["M_cloth_cream", "M_sack_clay"]
+REGION_COLLISION Walkable_SM_bld_04_north_c layer=1 tris=716 tiles=4
+REGION_COLLISION Solid_SM_bld_04_north_c layer=2 tris=3955 tiles=4
+REGION_COLLISION Walkable_SM_bld_05_north_c layer=1 tris=852 tiles=2
+REGION_COLLISION Solid_SM_bld_05_north_c layer=2 tris=3050 tiles=2
+REGION_COLLISION Walkable_SM_bld_06_north_e layer=1 tris=1040 tiles=2
+REGION_COLLISION Solid_SM_bld_06_north_e layer=2 tris=3920 tiles=2
+REGION_COLLISION Walkable_SM_bld_07_north_e layer=1 tris=776 tiles=2
+REGION_COLLISION Solid_SM_bld_07_north_e layer=2 tris=2920 tiles=2
+REGION_COLLISION Walkable_SM_bld_08_north_e layer=1 tris=740 tiles=2
+REGION_COLLISION Solid_SM_bld_08_north_e layer=2 tris=3852 tiles=2
+REGION_DECOR SM_bld_08_north_e no collision on ["M_cloth_cream", "M_sack_clay"]
+REGION_COLLISION Walkable_SM_bld_09_north_e layer=1 tris=1028 tiles=4
+REGION_COLLISION Solid_SM_bld_09_north_e layer=2 tris=3800 tiles=4
+REGION_DECOR SM_bld_09_north_e no collision on ["M_cloth_cream"]
+REGION_COLLISION Walkable_SM_bld_10_west_m layer=1 tris=500 tiles=2
+REGION_COLLISION Solid_SM_bld_10_west_m layer=2 tris=2308 tiles=2
+REGION_COLLISION Walkable_SM_bld_11_west_m layer=1 tris=884 tiles=1
+REGION_COLLISION Solid_SM_bld_11_west_m layer=2 tris=3998 tiles=2
+REGION_DECOR SM_bld_11_west_m no collision on ["M_cloth_cream"]
+REGION_COLLISION Walkable_SM_bld_12_west_s layer=1 tris=740 tiles=1
+REGION_COLLISION Solid_SM_bld_12_west_s layer=2 tris=3500 tiles=1
+REGION_DECOR SM_bld_12_west_s no collision on ["M_sack_clay"]
+REGION_COLLISION Walkable_SM_bld_13_west_s layer=1 tris=816 tiles=1
+REGION_COLLISION Solid_SM_bld_13_west_s layer=2 tris=3074 tiles=2
+REGION_DECOR SM_bld_13_west_s no collision on ["M_cloth_cream"]
+REGION_COLLISION Walkable_SM_bld_14_west_s layer=1 tris=632 tiles=1
+REGION_COLLISION Solid_SM_bld_14_west_s layer=2 tris=2456 tiles=1
+REGION_COLLISION Walkable_SM_bld_15_west_sw layer=1 tris=500 tiles=1
+REGION_COLLISION Solid_SM_bld_15_west_sw layer=2 tris=2887 tiles=1
+REGION_DECOR SM_bld_15_west_sw no collision on ["M_cloth_cream"]
+REGION_COLLISION Walkable_SM_bld_16_west_sw layer=1 tris=476 tiles=2
+REGION_COLLISION Solid_SM_bld_16_west_sw layer=2 tris=2052 tiles=2
+REGION_COLLISION Walkable_SM_bld_17_east_n layer=1 tris=688 tiles=1
+REGION_COLLISION Solid_SM_bld_17_east_n layer=2 tris=3316 tiles=2
+REGION_DECOR SM_bld_17_east_n no collision on ["M_sack_sand", "M_cloth_cream"]
+REGION_COLLISION Walkable_SM_bld_18_east_n layer=1 tris=580 tiles=1
+REGION_COLLISION Solid_SM_bld_18_east_n layer=2 tris=2626 tiles=1
+REGION_COLLISION Walkable_SM_bld_19_east_m layer=1 tris=956 tiles=2
+REGION_COLLISION Solid_SM_bld_19_east_m layer=2 tris=3242 tiles=3
+REGION_COLLISION Walkable_SM_bld_20_east_m layer=1 tris=760 tiles=1
+REGION_COLLISION Solid_SM_bld_20_east_m layer=2 tris=3732 tiles=1
+REGION_DECOR SM_bld_20_east_m no collision on ["M_sack_sand", "M_cloth_cream"]
+REGION_COLLISION Walkable_SM_bld_21_east_se layer=1 tris=476 tiles=1
+REGION_COLLISION Solid_SM_bld_21_east_se layer=2 tris=3446 tiles=1
+REGION_DECOR SM_bld_21_east_se no collision on ["M_sack_clay", "M_cloth_cream"]
+REGION_COLLISION Walkable_SM_bld_22_east_se layer=1 tris=748 tiles=2
+REGION_COLLISION Solid_SM_bld_22_east_se layer=2 tris=3490 tiles=4
+REGION_DECOR SM_bld_22_east_se no collision on ["M_cloth_cream", "M_sack_clay"]
+REGION_COLLISION Walkable_SM_bld_23_south_w layer=1 tris=464 tiles=2
+REGION_COLLISION Solid_SM_bld_23_south_w layer=2 tris=2200 tiles=3
+REGION_COLLISION Walkable_SM_bld_24_south_w layer=1 tris=464 tiles=1
+REGION_COLLISION Solid_SM_bld_24_south_w layer=2 tris=2168 tiles=1
+REGION_COLLISION Walkable_SM_bld_25_south_w layer=1 tris=964 tiles=1
+REGION_COLLISION Solid_SM_bld_25_south_w layer=2 tris=3566 tiles=1
+REGION_COLLISION Walkable_SM_bld_26_south_w layer=1 tris=504 tiles=1
+REGION_COLLISION Solid_SM_bld_26_south_w layer=2 tris=1782 tiles=1
+REGION_COLLISION Walkable_SM_bld_27_south_e layer=1 tris=560 tiles=1
+REGION_COLLISION Solid_SM_bld_27_south_e layer=2 tris=2416 tiles=1
+REGION_COLLISION Walkable_SM_bld_28_south_e layer=1 tris=1036 tiles=1
+REGION_COLLISION Solid_SM_bld_28_south_e layer=2 tris=3374 tiles=1
+REGION_COLLISION Walkable_SM_bld_29_south_e layer=1 tris=388 tiles=1
+REGION_COLLISION Solid_SM_bld_29_south_e layer=2 tris=2258 tiles=1
+REGION_COLLISION Walkable_SM_bld_30_south_e layer=1 tris=352 tiles=2
+REGION_COLLISION Solid_SM_bld_30_south_e layer=2 tris=1970 tiles=2
+REGION_COLLISION Walkable_SM_bld_31_shop_w layer=1 tris=656 tiles=1
+REGION_COLLISION Solid_SM_bld_31_shop_w layer=2 tris=3595 tiles=1
+REGION_COLLISION Walkable_SM_bld_32_shop_e layer=1 tris=612 tiles=1
+REGION_COLLISION Solid_SM_bld_32_shop_e layer=2 tris=2414 tiles=1
+REGION_COLLISION Walkable_SM_bld_33_north_n2 layer=1 tris=996 tiles=1
+REGION_COLLISION Solid_SM_bld_33_north_n2 layer=2 tris=3951 tiles=1
+REGION_DECOR SM_bld_33_north_n2 no collision on ["M_cloth_cream"]
+REGION_COLLISION Walkable_SM_bld_34_north_ne layer=1 tris=928 tiles=1
+REGION_COLLISION Solid_SM_bld_34_north_ne layer=2 tris=3404 tiles=1
+REGION_DECOR SM_bld_34_north_ne no collision on ["M_sack_clay"]
+REGION_COLLISION Walkable_SM_bld_35_north_ne layer=1 tris=1204 tiles=1
+REGION_COLLISION Solid_SM_bld_35_north_ne layer=2 tris=4504 tiles=1
+REGION_DECOR SM_bld_35_north_ne no collision on ["M_sack_clay"]
+REGION_COLLISION Walkable_SM_bld_36_mid_w layer=1 tris=740 tiles=1
+REGION_COLLISION Solid_SM_bld_36_mid_w layer=2 tris=3492 tiles=1
+REGION_DECOR SM_bld_36_mid_w no collision on ["M_sack_sand"]
+REGION_COLLISION Walkable_SM_bld_37_mid_sw layer=1 tris=488 tiles=1
+REGION_COLLISION Solid_SM_bld_37_mid_sw layer=2 tris=2028 tiles=1
+REGION_COLLISION Walkable_SM_bld_38_mid_se layer=1 tris=524 tiles=1
+REGION_COLLISION Solid_SM_bld_38_mid_se layer=2 tris=2714 tiles=1
+REGION_DECOR SM_bld_38_mid_se no collision on ["M_sack_clay"]
+REGION_COLLISION Walkable_SM_bld_39_shed_n layer=1 tris=428 tiles=1
+REGION_COLLISION Solid_SM_bld_39_shed_n layer=2 tris=2530 tiles=1
+REGION_DECOR SM_bld_39_shed_n no collision on ["M_sack_clay"]
+REGION_COLLISION Walkable_SM_bld_40_shed_w layer=1 tris=452 tiles=1
+REGION_COLLISION Solid_SM_bld_40_shed_w layer=2 tris=2964 tiles=1
+REGION_DECOR SM_bld_40_shed_w no collision on ["M_sack_sand"]
+REGION_COLLISION Walkable_SM_bld_41_shed_e layer=1 tris=356 tiles=1
+REGION_COLLISION Solid_SM_bld_41_shed_e layer=2 tris=2666 tiles=1
+REGION_DECOR SM_bld_41_shed_e no collision on ["M_cloth_cream", "M_sack_clay"]
+REGION_COLLISION Walkable_SM_bld_42_shed_s layer=1 tris=380 tiles=2
+REGION_COLLISION Solid_SM_bld_42_shed_s layer=2 tris=2412 tiles=2
+REGION_DECOR SM_bld_42_shed_s no collision on ["M_cloth_cream", "M_sack_sand"]
+REGION_COLLISION Solid_SM_gate_stair layer=2 tris=1304 tiles=4
+REGION_COLLISION Walkable_SM_gate_stair layer=1 tris=2962 tiles=4
+REGION_COLLISION Walkable_SM_landmark_pavilion layer=1 tris=3740 tiles=4
+REGION_COLLISION Solid_SM_landmark_pavilion layer=2 tris=16207 tiles=4
+REGION_DECOR SM_landmark_pavilion no collision on ["M_cloth_cream", "M_cloth_purple", "M_cloth_orange"]
+REGION_COLLISION Walkable_SM_landmark_south layer=1 tris=2024 tiles=3
+REGION_COLLISION Solid_SM_landmark_south layer=2 tris=8661 tiles=3
+REGION_COLLISION Solid_SM_rampart layer=2 tris=33928 tiles=12
+REGION_COLLISION Walkable_SM_rampart layer=1 tris=19210 tiles=12
+REGION_DECOR SM_rampart no collision on ["M_cloth_cream"]
+REGION_COLLISION SunSilhouette skipped (non-solid)
+REGION_COLLISION SunSilhouette skipped (non-solid)
+REGION_COLLISION SunSilhouette skipped (non-solid)
+REGION_COLLISION SunSilhouette skipped (non-solid)
+REGION_COLLISION SunSilhouette skipped (non-solid)
+REGION_COLLISION SunSilhouette skipped (non-solid)
+REGION_COLLISION SunSilhouette skipped (non-solid)
+REGION_COLLISION SunSilhouette skipped (non-solid)
+REGION_COLLISION SunSilhouette skipped (non-solid)
+REGION_COLLISION SunSilhouette skipped (non-solid)
+REGION_COLLISION SunSilhouette skipped (non-solid)
+REGION_COLLISION SunSilhouette skipped (non-solid)
+REGION_COLLISION SunSilhouette skipped (non-solid)
+REGION_COLLISION SunSilhouette skipped (non-solid)
+REGION_COLLISION SunSilhouette skipped (non-solid)
+REGION_COLLISION SunSilhouette skipped (non-solid)
+REGION_COLLISION SunSilhouette skipped (non-solid)
+REGION_COLLISION SunSilhouette skipped (non-solid)
+REGION_COLLISION SunSilhouette skipped (non-solid)
+REGION_COLLISION SunSilhouette skipped (non-solid)
+REGION_COLLISION SunSilhouette skipped (non-solid)
+REGION_COLLISION SunSilhouette skipped (non-solid)
+REGION_COLLISION SunSilhouette skipped (non-solid)
+REGION_COLLISION SunSilhouette skipped (non-solid)
+REGION_COLLISION SunSilhouette skipped (non-solid)
+REGION_COLLISION SunSilhouette skipped (non-solid)
+REGION_COLLISION SunSilhouette skipped (non-solid)
+REGION_COLLISION SunSilhouette skipped (non-solid)
+REGION_COLLISION SunSilhouette skipped (non-solid)
+REGION_COLLISION SunSilhouette skipped (non-solid)
+REGION_COLLISION SunSilhouette skipped (non-solid)
+REGION_COLLISION SunSilhouette skipped (non-solid)
+REGION_COLLISION SunSilhouette skipped (non-solid)
+REGION_COLLISION SunSilhouette skipped (non-solid)
+REGION_COLLISION SunSilhouette skipped (non-solid)
+REGION_COLLISION SunSilhouette skipped (non-solid)
+REGION_COLLISION SunSilhouette skipped (non-solid)
+REGION_COLLISION SunSilhouette skipped (non-solid)
+REGION_COLLISION SunSilhouette skipped (non-solid)
+REGION_COLLISION SunSilhouette skipped (non-solid)
+REGION_COLLISION SunSilhouette skipped (non-solid)
+REGION_COLLISION SunSilhouette skipped (non-solid)
+REGION_COLLISION SunSilhouette skipped (non-solid)
+REGION_COLLISION SM_flora_desert skipped (non-solid)
+REGION_COLLISION DunePatch_-2_-1 skipped (non-solid)
+REGION_COLLISION DunePatch_1_0 skipped (non-solid)
+REGION_COLLISION DunePatch_1_-1 skipped (non-solid)
+REGION_COLLISION DunePatch_-1_1 skipped (non-solid)
+REGION_COLLISION DunePatch_0_1 skipped (non-solid)
+REGION_COLLISION DunePatch_-2_1 skipped (non-solid)
+REGION_COLLISION DunePatch_0_2 skipped (non-solid)
+REGION_COLLISION DunePatch_-1_2 skipped (non-solid)
+REGION_COLLISION DunePatch_1_1 skipped (non-solid)
+REGION_COLLISION DunePatch_0_-2 skipped (non-solid)
+REGION_COLLISION DunePatch_-2_-2 skipped (non-solid)
+REGION_COLLISION DunePatch_-1_3 skipped (non-solid)
+REGION_COLLISION DunePatch_-2_3 skipped (non-solid)
+REGION_COLLISION DunePatch_-1_-4 skipped (non-solid)
+REGION_COLLISION DunePatch_-1_-6 skipped (non-solid)
+REGION_COLLISION DunePatch_4_0 skipped (non-solid)
+REGION_COLLISION DunePatch_0_-4 skipped (non-solid)
+REGION_COLLISION DunePatch_-2_-4 skipped (non-solid)
+REGION_COLLISION DunePatch_3_0 skipped (non-solid)
+REGION_COLLISION DunePatch_-3_1 skipped (non-solid)
+REGION_COLLISION DunePatch_-6_0 skipped (non-solid)
+REGION_COLLISION DunePatch_4_-1 skipped (non-solid)
+REGION_COLLISION DunePatch_1_4 skipped (non-solid)
+REGION_COLLISION DunePatch_-5_-3 skipped (non-solid)
+REGION_COLLISION DunePatch_-1_4 skipped (non-solid)
+REGION_COLLISION DunePatch_-3_-1 skipped (non-solid)
+REGION_COLLISION DunePatch_-5_-1 skipped (non-solid)
+REGION_COLLISION DunePatch_0_3 skipped (non-solid)
+REGION_COLLISION DunePatch_1_-5 skipped (non-solid)
+REGION_COLLISION DunePatch_-2_-5 skipped (non-solid)
+REGION_COLLISION DunePatch_3_1 skipped (non-solid)
+REGION_COLLISION DunePatch_-4_-4 skipped (non-solid)
+REGION_COLLISION DunePatch_2_2 skipped (non-solid)
+REGION_COLLISION DunePatch_-5_-2 skipped (non-solid)
+REGION_COLLISION DunePatch_2_4 skipped (non-solid)
+REGION_COLLISION DunePatch_-2_2 skipped (non-solid)
+REGION_COLLISION DunePatch_-5_0 skipped (non-solid)
+REGION_COLLISION DunePatch_1_2 skipped (non-solid)
+REGION_COLLISION DunePatch_2_1 skipped (non-solid)
+REGION_COLLISION DunePatch_1_-3 skipped (non-solid)
+REGION_COLLISION DunePatch_0_-3 skipped (non-solid)
+REGION_COLLISION DunePatch_0_-5 skipped (non-solid)
+REGION_COLLISION DunePatch_-1_-2 skipped (non-solid)
+REGION_COLLISION DunePatch_-3_-3 skipped (non-solid)
+REGION_COLLISION DunePatch_2_3 skipped (non-solid)
+REGION_COLLISION DunePatch_-4_0 skipped (non-solid)
+REGION_COLLISION DunePatch_4_3 skipped (non-solid)
+REGION_COLLISION DunePatch_-2_-3 skipped (non-solid)
+REGION_COLLISION DunePatch_-1_0 skipped (non-solid)
+REGION_COLLISION DunePatch_-6_-1 skipped (non-solid)
+REGION_COLLISION DunePatch_-3_-5 skipped (non-solid)
+REGION_COLLISION DunePatch_3_3 skipped (non-solid)
+REGION_COLLISION DunePatch_-1_-3 skipped (non-solid)
+REGION_COLLISION DunePatch_-3_2 skipped (non-solid)
+REGION_COLLISION DunePatch_-4_3 skipped (non-solid)
+REGION_COLLISION DunePatch_1_-2 skipped (non-solid)
+REGION_COLLISION DunePatch_2_0 skipped (non-solid)
+REGION_COLLISION DunePatch_-4_-3 skipped (non-solid)
+REGION_COLLISION DunePatch_2_-1 skipped (non-solid)
+REGION_COLLISION DunePatch_-3_0 skipped (non-solid)
+REGION_COLLISION DunePatch_-1_-1 skipped (non-solid)
+REGION_COLLISION DunePatch_0_-1 skipped (non-solid)
+REGION_COLLISION DunePatch_2_-2 skipped (non-solid)
+REGION_COLLISION DunePatch_-3_-2 skipped (non-solid)
+REGION_COLLISION DunePatch_1_-4 skipped (non-solid)
+REGION_COLLISION DunePatch_2_-4 skipped (non-solid)
+REGION_COLLISION DunePatch_-4_-2 skipped (non-solid)
+REGION_COLLISION DunePatch_0_0 skipped (non-solid)
+REGION_COLLISION DunePatch_4_-3 skipped (non-solid)
+REGION_COLLISION DunePatch_2_-3 skipped (non-solid)
+REGION_COLLISION DunePatch_-5_-4 skipped (non-solid)
+REGION_COLLISION DunePatch_-4_1 skipped (non-solid)
+REGION_COLLISION DunePatch_-6_1 skipped (non-solid)
+REGION_COLLISION DunePatch_-5_1 skipped (non-solid)
+REGION_COLLISION DunePatch_-4_-1 skipped (non-solid)
+REGION_COLLISION DunePatch_0_4 skipped (non-solid)
+REGION_COLLISION DunePatch_-4_2 skipped (non-solid)
+REGION_COLLISION DunePatch_3_-4 skipped (non-solid)
+REGION_COLLISION DunePatch_3_-2 skipped (non-solid)
+REGION_COLLISION DunePatch_3_2 skipped (non-solid)
+REGION_COLLISION DunePatch_-1_5 skipped (non-solid)
+REGION_COLLISION DunePatch_-3_4 skipped (non-solid)
+REGION_COLLISION DunePatch_-3_3 skipped (non-solid)
+REGION_COLLISION DunePatch_2_-5 skipped (non-solid)
+REGION_COLLISION DunePatch_-1_-5 skipped (non-solid)
+REGION_COLLISION DunePatch_-2_4 skipped (non-solid)
+REGION_COLLISION DunePatch_3_-3 skipped (non-solid)
+REGION_COLLISION DunePatch_3_-1 skipped (non-solid)
+REGION_COLLISION DunePatch_4_-2 skipped (non-solid)
+REGION_COLLISION SunSilhouette skipped (non-solid)
+REGION_COLLISION SunSilhouette skipped (non-solid)
+REGION_COLLISION SM_palms_town skipped (non-solid)
+REGION_COLLISION SM_props_market skipped (non-solid)
+REGION_COLLISION SunSilhouette skipped (non-solid)
+REGION_COLLISION SM_shrubs_town skipped (non-solid)
+REGION_PROPS skipped=0
+REGION_HOST mounted region_desert.tscn
+WEAPON_EQUIPPED slot=0 id=sword weapon=weapon_arming_sword clip=1H_Slash duration=0.95 tip=0.84
+POPULATION region=desert actors=41 candidates=0 placement=pools anim_ok=41
+POP_ACTOR Kharoz, the Eclipse King | walk=Walk run=Run idle=Idle attack=Attack hit=Hit die=Death
+POP_ACTOR Dune Reaver | walk=Motion/walk run=Motion/run idle=Motion/idle attack=Motion/attack hit=Hit die=Death
+POP_ACTOR Dune Reaver | walk=Motion/walk run=Motion/run idle=Motion/idle attack=Motion/attack hit=Hit die=Death
+POP_ACTOR Dune Reaver | walk=Motion/walk run=Motion/run idle=Motion/idle attack=Motion/attack hit=Hit die=Death
+POP_ACTOR Dune Reaver | walk=Motion/walk run=Motion/run idle=Motion/idle attack=Motion/attack hit=Hit die=Death
+POP_ACTOR Dune Reaver | walk=Motion/walk run=Motion/run idle=Motion/idle attack=Motion/attack hit=Hit die=Death
+POP_ACTOR Dune Reaver | walk=Motion/walk run=Motion/run idle=Motion/idle attack=Motion/attack hit=Hit die=Death
+POP_ACTOR Dune Reaver | walk=Motion/walk run=Motion/run idle=Motion/idle attack=Motion/attack hit=Hit die=Death
+POP_ACTOR Dune Reaver | walk=Motion/walk run=Motion/run idle=Motion/idle attack=Motion/attack hit=Hit die=Death
+POP_ACTOR Dune Reaver | walk=Motion/walk run=Motion/run idle=Motion/idle attack=Motion/attack hit=Hit die=Death
+POP_ACTOR Dune Reaver | walk=Motion/walk run=Motion/run idle=Motion/idle attack=Motion/attack hit=Hit die=Death
+POP_ACTOR Dune Reaver | walk=Motion/walk run=Motion/run idle=Motion/idle attack=Motion/attack hit=Hit die=Death
+POP_ACTOR Dune Reaver | walk=Motion/walk run=Motion/run idle=Motion/idle attack=Motion/attack hit=Hit die=Death
+POP_ACTOR Dune Reaver | walk=Motion/walk run=Motion/run idle=Motion/idle attack=Motion/attack hit=Hit die=Death
+POP_ACTOR Dune Reaver | walk=Motion/walk run=Motion/run idle=Motion/idle attack=Motion/attack hit=Hit die=Death
+POP_ACTOR Dune Reaver | walk=Motion/walk run=Motion/run idle=Motion/idle attack=Motion/attack hit=Hit die=Death
+POP_ACTOR Dune Reaver | walk=Motion/walk run=Motion/run idle=Motion/idle attack=Motion/attack hit=Hit die=Death
+POP_ACTOR Dune Reaver | walk=Motion/walk run=Motion/run idle=Motion/idle attack=Motion/attack hit=Hit die=Death
+POP_ACTOR Dune Reaver | walk=Motion/walk run=Motion/run idle=Motion/idle attack=Motion/attack hit=Hit die=Death
+POP_ACTOR Dune Reaver | walk=Motion/walk run=Motion/run idle=Motion/idle attack=Motion/attack hit=Hit die=Death
+POP_ACTOR Dune Reaver | walk=Motion/walk run=Motion/run idle=Motion/idle attack=Motion/attack hit=Hit die=Death
+POP_ACTOR Sun Scarab | walk=Motion/walk run=Motion/run idle=Motion/idle attack=Motion/attack hit=Hit die=Death
+POP_ACTOR Sun Scarab | walk=Motion/walk run=Motion/run idle=Motion/idle attack=Motion/attack hit=Hit die=Death
+POP_ACTOR Sun Scarab | walk=Motion/walk run=Motion/run idle=Motion/idle attack=Motion/attack hit=Hit die=Death
+POP_ACTOR Sun Scarab | walk=Motion/walk run=Motion/run idle=Motion/idle attack=Motion/attack hit=Hit die=Death
+POP_ACTOR Opal Cobra | walk=Motion/walk run=Motion/run idle=Motion/idle attack=Motion/attack hit=Hit die=Death
+POP_ACTOR Opal Cobra | walk=Motion/walk run=Motion/run idle=Motion/idle attack=Motion/attack hit=Hit die=Death
+POP_ACTOR Opal Cobra | walk=Motion/walk run=Motion/run idle=Motion/idle attack=Motion/attack hit=Hit die=Death
+POP_ACTOR Opal Cobra | walk=Motion/walk run=Motion/run idle=Motion/idle attack=Motion/attack hit=Hit die=Death
+POP_ACTOR Sirocco | walk=Motion/walk run=Motion/run idle=Motion/idle attack=Motion/attack hit=Hit die=Death
+POP_ACTOR Sirocco | walk=Motion/walk run=Motion/run idle=Motion/idle attack=Motion/attack hit=Hit die=Death
+POP_ACTOR Sirocco | walk=Motion/walk run=Motion/run idle=Motion/idle attack=Motion/attack hit=Hit die=Death
+POP_ACTOR Sirocco | walk=Motion/walk run=Motion/run idle=Motion/idle attack=Motion/attack hit=Hit die=Death
+POP_ACTOR Glass Stinger | walk=Motion/walk run=Motion/run idle=Motion/idle attack=Motion/attack hit=Hit die=Death
+POP_ACTOR Glass Stinger | walk=Motion/walk run=Motion/run idle=Motion/idle attack=Motion/attack hit=Hit die=Death
+POP_ACTOR Glass Stinger | walk=Motion/walk run=Motion/run idle=Motion/idle attack=Motion/attack hit=Hit die=Death
+POP_ACTOR Glass Stinger | walk=Motion/walk run=Motion/run idle=Motion/idle attack=Motion/attack hit=Hit die=Death
+POP_ACTOR Maw Of Dust | walk=Motion/walk run=Motion/run idle=Motion/idle attack=Motion/attack hit=Hit die=Death
+POP_ACTOR Maw Of Dust | walk=Motion/walk run=Motion/run idle=Motion/idle attack=Motion/attack hit=Hit die=Death
+POP_ACTOR Maw Of Dust | walk=Motion/walk run=Motion/run idle=Motion/idle attack=Motion/attack hit=Hit die=Death
+POP_ACTOR Maw Of Dust | walk=Motion/walk run=Motion/run idle=Motion/idle attack=Motion/attack hit=Hit die=Death
+REGION_WATER surfaces=0 apron=none
+REGION_SPAWN desert at (1.5, 2.598076) ground=0.045 radius=3.0
+REGION_MAP id=desert meshes=187 polys~381297 bounds=[P: (-248.0773, -8.051813, -246.9182), S: (475.5926, 24.98181, 501.0156)] spawn=(1.5, 0.044891, 2.598076)
+PLAYER_SPAWN pos=(1.5, 0.050899, 2.598076) ground=0.0449 capsule_bottom=0.0509
+PLAYER_MODEL_FIT sole=0.1509 mesh_low=0.1292 capsule_bottom=0.0509 pivot_offset=0.3436
+PLAYER_MODEL_FIT sole=0.1509 mesh_low=0.1292 capsule_bottom=0.0509 pivot_offset=0.3436
+CARVEFLAG carrier=Region value=false
+WATER_LEVEL 0.80 from Region
+NAV_EDGE margin=1.00
+NAV_CACHE hit polygons=4352 vertices=2655
+NAV_STITCH_CACHE hit links=0
+NAV_STITCH parts=1 links=0 unreached=0
+NAV_MARKCACHE polygons=4352
+SHIPPED_INPUT node=/root/Game in_tree=true unhandled_enabled=true
+SHIPPED_NAV polygons=4352 vertices=2655 region_polys=4352 map_rid_ok=true
+SHIPPED_PLAYER pos=(1.5, 0.0509, 2.598076) in_tree=true
+SHIPPED_PATH a=(1.15073, 0.2, 2.656288) b=(6.508482, 0.358351, 2.744125) points=6 length=6.19
+DEEP_ISLANDS_HIDDEN
+GAME_CAM pitch=60 dist=18.0..26.0 focus_owner=<Object#null>
+NAV_LINKS links=0 tree_obstacles=0
+ISLAND_DETAIL skipped: authored world
+AUDIT_DYNAMIC disabled=43
+MISSING_PROBE region=desert cells=10 export_blocked=0 player_blocked=2
+WARNING: 2 ObjectDB instances were leaked at exit (run with `--verbose` for details).
+   at: cleanup (core/object/object.cpp:2536)
+ERROR: 1 resources still in use at exit (run with --verbose for details).
+   at: clear (core/io/resource.cpp:822)

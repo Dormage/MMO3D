@@ -1,0 +1,100 @@
+{
+  "case_id": "island-054",
+  "map": "island",
+  "class": "A",
+  "priority": "medium",
+  "origin_A": {
+    "x": -38.75,
+    "z": -13.75,
+    "y": 0.0
+  },
+  "destination_B": {
+    "x": -38.75,
+    "z": -12.75,
+    "y": 0.0
+  },
+  "server_path_length_m": 3.0,
+  "straight_line_m": 1.0,
+  "client_walk_length_m": 0.7004766464233008,
+  "extra_vs_client_walk_m": 2.2995233535766992,
+  "client_navmesh_gap_m": 0.0,
+  "track_patch_hits": 1,
+  "server_route_waypoints": [
+    [
+      -38.75,
+      -13.75,
+      0.0
+    ],
+    [
+      -39.25,
+      -13.75,
+      0.0
+    ],
+    [
+      -39.25,
+      -13.25,
+      0.0
+    ],
+    [
+      -39.25,
+      -12.75,
+      0.0
+    ],
+    [
+      -39.25,
+      -12.25,
+      0.0
+    ],
+    [
+      -38.75,
+      -12.25,
+      0.0
+    ],
+    [
+      -38.75,
+      -12.75,
+      0.0
+    ]
+  ],
+  "client_direct_walk": {
+    "ok": true,
+    "frames": 11,
+    "track": [
+      [
+        -38.75,
+        -13.75,
+        0.00599994044750929
+      ],
+      [
+        -38.75,
+        -13.5589609146118,
+        0.00599994044750929
+      ],
+      [
+        -38.75,
+        -13.3679218292236,
+        0.00599994044750929
+      ],
+      [
+        -38.75,
+        -13.1768827438354,
+        0.00599994044750929
+      ],
+      [
+        -38.75,
+        -13.0495233535767,
+        0.00599994044750929
+      ]
+    ]
+  },
+  "missing_client_nav_cells": [
+    [
+      -78,
+      -27,
+      0.10850000381469699
+    ]
+  ],
+  "likely_cause": [
+    "No exporter clearance blocker was found at these cells; this points at navmesh sampling, scanline connectivity, height selection, or a graph seam."
+  ]
+}

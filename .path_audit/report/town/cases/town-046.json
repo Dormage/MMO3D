@@ -1,0 +1,117 @@
+{
+  "case_id": "town-046",
+  "map": "town",
+  "class": "A",
+  "priority": "minor",
+  "origin_A": {
+    "x": 31.75,
+    "z": -123.75,
+    "y": 2.734
+  },
+  "destination_B": {
+    "x": 33.25,
+    "z": -123.75,
+    "y": 2.601
+  },
+  "server_path_length_m": 2.5,
+  "straight_line_m": 1.5,
+  "client_walk_length_m": 1.2124662269866169,
+  "extra_vs_client_walk_m": 1.2875337730133831,
+  "client_navmesh_gap_m": 0.0,
+  "track_patch_hits": 2,
+  "server_route_waypoints": [
+    [
+      31.75,
+      -123.75,
+      2.734
+    ],
+    [
+      31.75,
+      -123.25,
+      2.679
+    ],
+    [
+      32.25,
+      -123.25,
+      2.615
+    ],
+    [
+      32.75,
+      -123.25,
+      2.563
+    ],
+    [
+      33.25,
+      -123.25,
+      2.53
+    ],
+    [
+      33.25,
+      -123.75,
+      2.601
+    ]
+  ],
+  "client_direct_walk": {
+    "ok": true,
+    "frames": 20,
+    "track": [
+      [
+        31.75,
+        -123.75,
+        2.73999214172363
+      ],
+      [
+        31.9394798278809,
+        -123.75,
+        2.71564149856567
+      ],
+      [
+        32.1291618347168,
+        -123.748924255371,
+        2.69114708900452
+      ],
+      [
+        32.2954177856445,
+        -123.718162536621,
+        2.66640305519104
+      ],
+      [
+        32.4596061706543,
+        -123.677749633789,
+        2.64086484909058
+      ],
+      [
+        32.6252555847168,
+        -123.64461517334,
+        2.62281584739685
+      ],
+      [
+        32.8161010742188,
+        -123.646469116211,
+        2.61081719398499
+      ],
+      [
+        32.940788269043,
+        -123.6708984375,
+        2.60574221611023
+      ]
+    ]
+  },
+  "missing_client_nav_cells": [
+    [
+      64,
+      -248,
+      2.8184352266311374
+    ],
+    [
+      65,
+      -248,
+      2.7642388585361286
+    ]
+  ],
+  "likely_cause": [
+    "The production exporter's clearance capsule (radius 0.34 m, height 1.38 m) rejects all of these cells, while the real player capsule (radius 0.30 m, height 1.70 m) passes.",
+    "Blocking collider(s): @StaticBody3D@193.",
+    "This map also contains a navigation link that the server ignores."
+  ]
+}

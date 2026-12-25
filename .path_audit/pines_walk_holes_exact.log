@@ -1,0 +1,63 @@
+accepted 123 clean 38 hole-crossing 85
+clean top:
+  pines-001 extra 8.41 maxrun 0
+  pines-003 extra 7.41 maxrun 0
+  pines-004 extra 5.8 maxrun 0
+  pines-006 extra 5.38 maxrun 0.25
+  pines-009 extra 4.0 maxrun 0.15
+  pines-016 extra 3.0 maxrun 0
+  pines-059 extra 2.29 maxrun 0
+  pines-062 extra 2.29 maxrun 0
+  pines-063 extra 2.29 maxrun 0
+  pines-064 extra 2.29 maxrun 0
+  pines-066 extra 2.0 maxrun 0
+  pines-071 extra 2.0 maxrun 0
+  pines-072 extra 2.0 maxrun 0
+  pines-073 extra 2.0 maxrun 0
+  pines-074 extra 2.0 maxrun 0
+  pines-076 extra 2.0 maxrun 0
+  pines-078 extra 2.0 maxrun 0
+  pines-079 extra 2.0 maxrun 0
+  pines-080 extra 2.0 maxrun 0
+  pines-081 extra 2.0 maxrun 0
+dirty top:
+  pines-020 extra 2.49 maxrun 20.6 outside 412 / 413 cells 40
+  pines-017 extra 2.71 maxrun 12.5 outside 250 / 253 cells 3
+  pines-015 extra 3.0 maxrun 10.85 outside 217 / 226 cells 21
+  pines-014 extra 3.09 maxrun 8.85 outside 177 / 179 cells 4
+  pines-012 extra 3.4 maxrun 8.65 outside 173 / 174 cells 5
+  pines-068 extra 2.0 maxrun 7.95 outside 159 / 162 cells 5
+  pines-069 extra 2.0 maxrun 7.15 outside 143 / 147 cells 3
+  pines-021 extra 2.48 maxrun 6.75 outside 135 / 141 cells 14
+  pines-022 extra 2.48 maxrun 6.75 outside 135 / 141 cells 14
+  pines-087 extra 1.48 maxrun 6.75 outside 135 / 141 cells 14
+  pines-011 extra 3.42 maxrun 3.8 outside 90 / 253 cells 4
+  pines-024 extra 2.46 maxrun 2.9 outside 58 / 61 cells 7
+  pines-019 extra 2.51 maxrun 2.15 outside 43 / 49 cells 6
+  pines-023 extra 2.47 maxrun 2.1 outside 42 / 47 cells 5
+  pines-025 extra 2.45 maxrun 1.95 outside 39 / 49 cells 6
+  pines-027 extra 2.44 maxrun 1.8 outside 36 / 37 cells 5
+  pines-065 extra 2.16 maxrun 1.8 outside 48 / 57 cells 6
+  pines-101 extra 1.42 maxrun 1.8 outside 36 / 39 cells 4
+  pines-089 extra 1.44 maxrun 1.7 outside 34 / 46 cells 4
+  pines-010 extra 3.83 maxrun 1.6 outside 32 / 33 cells 4
+  pines-067 extra 2.0 maxrun 1.6 outside 32 / 38 cells 3
+  pines-070 extra 2.0 maxrun 1.55 outside 31 / 35 cells 6
+  pines-091 extra 1.44 maxrun 1.55 outside 31 / 37 cells 5
+  pines-026 extra 2.44 maxrun 1.5 outside 30 / 37 cells 4
+  pines-050 extra 2.4 maxrun 1.45 outside 29 / 41 cells 4
+  pines-018 extra 2.59 maxrun 1.4 outside 28 / 44 cells 5
+  pines-035 extra 2.42 maxrun 1.4 outside 28 / 29 cells 3
+  pines-042 extra 2.42 maxrun 1.4 outside 28 / 29 cells 4
+  pines-047 extra 2.42 maxrun 1.4 outside 28 / 29 cells 3
+  pines-086 extra 1.54 maxrun 1.35 outside 27 / 61 cells 3
+  pines-090 extra 1.44 maxrun 1.35 outside 27 / 37 cells 4
+  pines-048 extra 2.42 maxrun 1.25 outside 25 / 28 cells 4
+  pines-099 extra 1.42 maxrun 1.25 outside 25 / 29 cells 3
+  pines-007 extra 4.13 maxrun 1.2 outside 24 / 25 cells 4
+  pines-030 extra 2.42 maxrun 1.2 outside 24 / 25 cells 3
+  pines-032 extra 2.42 maxrun 1.2 outside 24 / 25 cells 3
+  pines-038 extra 2.42 maxrun 1.2 outside 24 / 25 cells 3
+  pines-043 extra 2.42 maxrun 1.2 outside 24 / 25 cells 3
+  pines-093 extra 1.42 maxrun 1.2 outside 24 / 29 cells 4
+  pines-095 extra 1.42 maxrun 1.2 outside 24 / 29 cells 4

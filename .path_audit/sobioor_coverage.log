@@ -1,0 +1,6 @@
+rasterized 180379 cells in 0.50s
+region sobioor server nodes 180354 covered by navmesh 180354 server-only 0
+navmesh cells 180379 navmesh-only 26
+navmesh-only xz comps 12 top sizes [8, 6, 2, 2, 1, 1, 1, 1, 1, 1, 1, 1]
+largest bbox 52.0 54.0 30.0 31.5
+largest h range 0.18978875875472997 0.18978875875473

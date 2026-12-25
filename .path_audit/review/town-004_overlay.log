@@ -1,0 +1,214 @@
+ERROR: Failed to open 'user://logs/godot2026-12-24T23.56.59.log'.
+   at: copy (core/io/dir_access.cpp:429)
+ERROR: Failed to open log file for writing: user://logs/godot.log
+   at: rotate_file (core/io/logger.cpp:169)
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+Xlib:  extension "GLX" missing on display ":99".
+Xlib:  extension "GLX" missing on display ":99".
+Xlib:  extension "GLX" missing on display ":99".
+Xlib:  extension "GLX" missing on display ":99".
+Xlib:  extension "GLX" missing on display ":99".
+Xlib:  extension "GLX" missing on display ":99".
+Xlib:  extension "GLX" missing on display ":99".
+Xlib:  extension "GLX" missing on display ":99".
+Xlib:  extension "GLX" missing on display ":99".
+Xlib:  extension "GLX" missing on display ":99".
+Xlib:  extension "GLX" missing on display ":99".
+Xlib:  extension "GLX" missing on display ":99".
+Xlib:  extension "GLX" missing on display ":99".
+Xlib:  extension "GLX" missing on display ":99".
+Xlib:  extension "GLX" missing on display ":99".
+Xlib:  extension "GLX" missing on display ":99".
+Vulkan 1.4.354 - Forward+ - Using Device #0: Unknown - llvmpipe (LLVM 22.1.2, 256 bits)
+
+ERROR: Condition "f.is_null()" is true.
+   at: _save_to_cache (servers/rendering/renderer_rd/shader_rd.cpp:696)
+   GDScript backtrace (most recent call first):
+       [0] _build (res://scripts/env.gd:204)
+       [1] _ready (res://scripts/env.gd:183)
+sky: cloud-sea shader active
+REGION_STATE regions=10 current=0(town)
+REGION_LIGHT using shared SkySun
+REGION_EXPOSURE id=town scale=1.00 exposure=1.22 ambient=1.00 ssao=true ssil=true
+ERROR: Condition "f.is_null()" is true.
+   at: _save_to_cache (servers/rendering/renderer_rd/shader_rd.cpp:696)
+   GDScript backtrace (most recent call first):
+       [0] _load_region (res://scripts/region_map.gd:901)
+       [1] _ready (res://scripts/region_map.gd:374)
+       [2] run (res://.path_audit/render_case_overlay.gd:61)
+REGION_NAVMARKERS hidden=1
+REGION_NAVGLB res://assets/worlds/town/greenmarch.glb
+REGION_NAVMARKERS hidden=1
+REGION_NAVGLB res://assets/worlds/town/nav_town.glb
+REGION_COLLISION MarketCounters layer=2 tris=56 tiles=3
+ERROR: Condition "f.is_null()" is true.
+   at: _save_to_cache (servers/rendering/renderer_rd/shader_rd.cpp:696)
+   GDScript backtrace (most recent call first):
+       [0] _load_nav_markers (res://scripts/town_outskirts.gd:26)
+       [1] _load_region (res://scripts/region_map.gd:921)
+       [2] _ready (res://scripts/region_map.gd:374)
+       [3] run (res://.path_audit/render_case_overlay.gd:61)
+ERROR: Condition "f.is_null()" is true.
+   at: _save_to_cache (servers/rendering/renderer_rd/shader_rd.cpp:696)
+   GDScript backtrace (most recent call first):
+       [0] _load_nav_markers (res://scripts/town_outskirts.gd:26)
+       [1] _load_region (res://scripts/region_map.gd:921)
+       [2] _ready (res://scripts/region_map.gd:374)
+       [3] run (res://.path_audit/render_case_overlay.gd:61)
+ERROR: Condition "f.is_null()" is true.
+   at: _save_to_cache (servers/rendering/renderer_rd/shader_rd.cpp:696)
+   GDScript backtrace (most recent call first):
+       [0] _load_nav_markers (res://scripts/town_outskirts.gd:26)
+       [1] _load_region (res://scripts/region_map.gd:921)
+       [2] _ready (res://scripts/region_map.gd:374)
+       [3] run (res://.path_audit/render_case_overlay.gd:61)
+REGION_CLASSIFY grounds=1 solids=3 others=1
+REGION_CACHE hit user://region_cache/town.scn
+REGION_COLLISION GroundCollision layer=1 tris=107312 tiles=16
+REGION_COLLISION Solid_SM_Town_Buildings layer=2 tris=84932 tiles=12
+REGION_COLLISION Solid_SM_Town_Rampart layer=2 tris=13528 tiles=14
+REGION_COLLISION SM_Town_Vegetation skipped (non-solid)
+REGION_PROPS skipped=1
+REGION_COLLISION Meadow layer=1 tris=78906 tiles=96
+ERROR: Condition "f.is_null()" is true.
+   at: _save_to_cache (servers/rendering/renderer_rd/shader_rd.cpp:696)
+   GDScript backtrace (most recent call first):
+       [0] _detail (res://scripts/town_outskirts.gd:246)
+       [1] _build_collision (res://scripts/town_outskirts.gd:80)
+       [2] _ready (res://scripts/region_map.gd:378)
+       [3] run (res://.path_audit/render_case_overlay.gd:61)
+ERROR: Condition "f.is_null()" is true.
+   at: _save_to_cache (servers/rendering/renderer_rd/shader_rd.cpp:696)
+   GDScript backtrace (most recent call first):
+       [0] _detail (res://scripts/town_outskirts.gd:246)
+       [1] _build_collision (res://scripts/town_outskirts.gd:80)
+       [2] _ready (res://scripts/region_map.gd:378)
+       [3] run (res://.path_audit/render_case_overlay.gd:61)
+ERROR: Condition "f.is_null()" is true.
+   at: _save_to_cache (servers/rendering/renderer_rd/shader_rd.cpp:696)
+   GDScript backtrace (most recent call first):
+       [0] _detail (res://scripts/town_outskirts.gd:246)
+       [1] _build_collision (res://scripts/town_outskirts.gd:80)
+       [2] _ready (res://scripts/region_map.gd:378)
+       [3] run (res://.path_audit/render_case_overlay.gd:61)
+ERROR: Condition "f.is_null()" is true.
+   at: _save_to_cache (servers/rendering/renderer_rd/shader_rd.cpp:696)
+   GDScript backtrace (most recent call first):
+       [0] _detail (res://scripts/town_outskirts.gd:246)
+       [1] _build_collision (res://scripts/town_outskirts.gd:80)
+       [2] _ready (res://scripts/region_map.gd:378)
+       [3] run (res://.path_audit/render_case_overlay.gd:61)
+ERROR: Condition "f.is_null()" is true.
+   at: _save_to_cache (servers/rendering/renderer_rd/shader_rd.cpp:696)
+   GDScript backtrace (most recent call first):
+       [0] _detail (res://scripts/town_outskirts.gd:246)
+       [1] _build_collision (res://scripts/town_outskirts.gd:80)
+       [2] _ready (res://scripts/region_map.gd:378)
+       [3] run (res://.path_audit/render_case_overlay.gd:61)
+ERROR: Condition "f.is_null()" is true.
+   at: _save_to_cache (servers/rendering/renderer_rd/shader_rd.cpp:696)
+   GDScript backtrace (most recent call first):
+       [0] _detail (res://scripts/town_outskirts.gd:246)
+       [1] _build_collision (res://scripts/town_outskirts.gd:80)
+       [2] _ready (res://scripts/region_map.gd:378)
+       [3] run (res://.path_audit/render_case_overlay.gd:61)
+ERROR: Condition "f.is_null()" is true.
+   at: _save_to_cache (servers/rendering/renderer_rd/shader_rd.cpp:696)
+   GDScript backtrace (most recent call first):
+       [0] _detail (res://scripts/town_outskirts.gd:246)
+       [1] _build_collision (res://scripts/town_outskirts.gd:80)
+       [2] _ready (res://scripts/region_map.gd:378)
+       [3] run (res://.path_audit/render_case_overlay.gd:61)
+ERROR: Condition "f.is_null()" is true.
+   at: _save_to_cache (servers/rendering/renderer_rd/shader_rd.cpp:696)
+   GDScript backtrace (most recent call first):
+       [0] _petals (res://scripts/town_outskirts.gd:225)
+       [1] _build_collision (res://scripts/town_outskirts.gd:135)
+       [2] _ready (res://scripts/region_map.gd:378)
+       [3] run (res://.path_audit/render_case_overlay.gd:61)
+ERROR: Condition "f.is_null()" is true.
+   at: _save_to_cache (servers/rendering/renderer_rd/shader_rd.cpp:696)
+   GDScript backtrace (most recent call first):
+       [0] _motes (res://scripts/town_outskirts.gd:196)
+       [1] _landmarks (res://scripts/town_outskirts.gd:175)
+       [2] _build_collision (res://scripts/town_outskirts.gd:136)
+       [3] _ready (res://scripts/region_map.gd:378)
+       [4] run (res://.path_audit/render_case_overlay.gd:61)
+SCRIPT ERROR: Invalid assignment of property or key 'no_depth_test' with value of type 'bool' on a base object of type 'MeshInstance3D'.
+          at: _sphere (res://.path_audit/render_case_overlay.gd:34)
+          GDScript backtrace (most recent call first):
+              [0] _sphere (res://.path_audit/render_case_overlay.gd:34)
+              [1] run (res://.path_audit/render_case_overlay.gd:78)
+SCRIPT ERROR: Invalid assignment of property or key 'no_depth_test' with value of type 'bool' on a base object of type 'MeshInstance3D'.
+          at: _sphere (res://.path_audit/render_case_overlay.gd:34)
+          GDScript backtrace (most recent call first):
+              [0] _sphere (res://.path_audit/render_case_overlay.gd:34)
+              [1] run (res://.path_audit/render_case_overlay.gd:79)
+REGION_WATER surfaces=0 apron=none
+REGION_SPAWN town at (1.25, 5.699038) ground=-0.002 radius=1.5
+REGION_MAP id=town meshes=5 polys~155762 bounds=[P: (-52.54429, -4.50426, -42.70851), S: (106.0177, 17.45426, 94.11855)] spawn=(1.25, -0.001617, 5.699038)
+ERROR: Condition "f.is_null()" is true.
+   at: _save_to_cache (servers/rendering/renderer_rd/shader_rd.cpp:696)
+ERROR: Condition "f.is_null()" is true.
+   at: _save_to_cache (servers/rendering/renderer_rd/shader_rd.cpp:696)
+ERROR: Condition "f.is_null()" is true.
+   at: _save_to_cache (servers/rendering/renderer_rd/shader_rd.cpp:696)
+ERROR: Condition "f.is_null()" is true.
+   at: _save_to_cache (servers/rendering/renderer_rd/shader_rd.cpp:696)
+ERROR: Condition "f.is_null()" is true.
+   at: _save_to_cache (servers/rendering/renderer_rd/shader_rd.cpp:696)
+ERROR: Condition "f.is_null()" is true.
+   at: _save_to_cache (servers/rendering/renderer_rd/shader_rd.cpp:696)
+ERROR: Condition "f.is_null()" is true.
+   at: _save_to_cache (servers/rendering/renderer_rd/shader_rd.cpp:696)
+ERROR: Condition "f.is_null()" is true.
+   at: _save_to_cache (servers/rendering/renderer_rd/shader_rd.cpp:696)
+ERROR: Condition "f.is_null()" is true.
+   at: _save_to_cache (servers/rendering/renderer_rd/shader_rd.cpp:696)
+ERROR: Condition "f.is_null()" is true.
+   at: _save_to_cache (servers/rendering/renderer_rd/shader_rd.cpp:696)
+ERROR: Condition "f.is_null()" is true.
+   at: _save_to_cache (servers/rendering/renderer_rd/shader_rd.cpp:696)
+ERROR: Condition "f.is_null()" is true.
+   at: _save_to_cache (servers/rendering/renderer_rd/shader_rd.cpp:696)
+ERROR: Condition "f.is_null()" is true.
+   at: _save_to_cache (servers/rendering/renderer_rd/shader_rd.cpp:696)
+ERROR: Condition "f.is_null()" is true.
+   at: _save_to_cache (servers/rendering/renderer_rd/shader_rd.cpp:696)
+ERROR: Condition "f.is_null()" is true.
+   at: _save_to_cache (servers/rendering/renderer_rd/shader_rd.cpp:696)
+ERROR: Condition "f.is_null()" is true.
+   at: _save_to_cache (servers/rendering/renderer_rd/shader_rd.cpp:696)
+ERROR: Condition "f.is_null()" is true.
+   at: _save_to_cache (servers/rendering/renderer_rd/shader_rd.cpp:696)
+ERROR: Condition "f.is_null()" is true.
+   at: _save_to_cache (servers/rendering/renderer_rd/shader_rd.cpp:696)
+CASE_OVERLAY /home/dormage/code/MMO3D2/.path_audit/review/town-004_overlay_top.png /home/dormage/code/MMO3D2/.path_audit/review/town-004_overlay_oblique.png
+ERROR: Pages in use exist at exit in PagedAllocator: N33RendererSceneRenderImplementation22RenderForwardClustered32GeometryInstanceSurfaceDataCacheE
+   at: ~PagedAllocator (./core/templates/paged_allocator.h:170)
+ERROR: Pages in use exist at exit in PagedAllocator: N33RendererSceneRenderImplementation22RenderForwardClustered32GeometryInstanceForwardClusteredE
+   at: ~PagedAllocator (./core/templates/paged_allocator.h:170)
+ERROR: 1 shaders of type SceneForwardClusteredShaderRD were never freed
+   at: ~ShaderRD (servers/rendering/renderer_rd/shader_rd.cpp:1236)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: 2 RIDs of type "UniformBuffer" were leaked.
+   at: _free_rids (servers/rendering/rendering_device.cpp:8686)
+WARNING: 2 RIDs of type "IndexArray" were leaked.
+   at: _free_rids (servers/rendering/rendering_device.cpp:8686)
+WARNING: 2 RIDs of type "IndexBuffer" were leaked.
+   at: _free_rids (servers/rendering/rendering_device.cpp:8686)
+WARNING: 4 RIDs of type "VertexBuffer" were leaked.
+   at: _free_rids (servers/rendering/rendering_device.cpp:8686)
+WARNING: 6 ObjectDB instances were leaked at exit (run with `--verbose` for details).
+   at: cleanup (core/object/object.cpp:2536)
+ERROR: 2 RID allocations of type 'N10RendererRD11MeshStorage4MeshE' were leaked at exit.
+ERROR: 2 RID allocations of type 'N10RendererRD15MaterialStorage8MaterialE' were leaked at exit.
+ERROR: 1 RID allocations of type 'N10RendererRD15MaterialStorage6ShaderE' were leaked at exit.
+ERROR: 2 RID allocations of type 'N17RendererSceneCull8InstanceE' were leaked at exit.

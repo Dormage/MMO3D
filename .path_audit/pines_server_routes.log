@@ -1,0 +1,1696 @@
+warning: unused import: `crate::game::combat::core::time`
+ --> src/events/handlers/combat/damage_requested.rs:5:5
+  |
+5 | use crate::game::combat::core::time;
+  |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  |
+  = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: unused import: `crate::content::combat::StackScope`
+ --> src/game/combat/abilities/common/mod.rs:3:5
+  |
+3 | use crate::content::combat::StackScope;
+  |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `crate::game::combat::state::effect::EffectInstance`
+ --> src/game/combat/effects/displacement_immune.rs:5:5
+  |
+5 | use crate::game::combat::state::effect::EffectInstance;
+  |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: unused imports: `ConsumeTrigger`, `StackScope`, and `Trigger`
+ --> src/game/combat/effects/guard_cut.rs:3:30
+  |
+3 | use crate::content::combat::{ConsumeTrigger, StackPolicy, StackScope, Trigger};
+  |                              ^^^^^^^^^^^^^^               ^^^^^^^^^^  ^^^^^^^
+
+warning: unused import: `crate::events::Event`
+ --> src/game/combat/effects/guard_cut.rs:4:5
+  |
+4 | use crate::events::Event;
+  |     ^^^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `crate::game::combat::state::effect::EffectInstance`
+ --> src/game/combat/effects/interrupt_guard.rs:4:5
+  |
+4 | use crate::game::combat::state::effect::EffectInstance;
+  |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: unused imports: `ConsumeTrigger`, `StackPolicy`, `StackScope`, and `Trigger`
+ --> src/game/combat/effects/aimed_slow.rs:3:30
+  |
+3 | use crate::content::combat::{ConsumeTrigger, StackPolicy, StackScope, Trigger};
+  |                              ^^^^^^^^^^^^^^  ^^^^^^^^^^^  ^^^^^^^^^^  ^^^^^^^
+
+warning: unused import: `crate::events::Event`
+ --> src/game/combat/effects/aimed_slow.rs:4:5
+  |
+4 | use crate::events::Event;
+  |     ^^^^^^^^^^^^^^^^^^^^
+
+warning: unused imports: `StackPolicy`, `StackScope`, and `Trigger`
+ --> src/game/combat/effects/ashen_charge.rs:3:46
+  |
+3 | use crate::content::combat::{ConsumeTrigger, StackPolicy, StackScope, Trigger};
+  |                                              ^^^^^^^^^^^  ^^^^^^^^^^  ^^^^^^^
+
+warning: unused import: `crate::events::Event`
+ --> src/game/combat/effects/ashen_charge.rs:4:5
+  |
+4 | use crate::events::Event;
+  |     ^^^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `crate::game::combat::core::context::EffectCtx`
+ --> src/game/combat/effects/ashen_charge.rs:5:5
+  |
+5 | use crate::game::combat::core::context::EffectCtx;
+  |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: unused imports: `ModifierSource`, `StatPhase`, `StatSheet`, and `Stat`
+ --> src/game/combat/effects/ashen_charge.rs:6:40
+  |
+6 | use crate::game::combat::core::stats::{ModifierSource, Stat, StatPhase, StatSheet};
+  |                                        ^^^^^^^^^^^^^^  ^^^^  ^^^^^^^^^  ^^^^^^^^^
+
+warning: unused import: `crate::game::combat::state::effect::EffectInstance`
+ --> src/game/combat/effects/ashen_charge.rs:8:5
+  |
+8 | use crate::game::combat::state::effect::EffectInstance;
+  |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: unused imports: `ConsumeTrigger`, `StackPolicy`, `StackScope`, and `Trigger`
+ --> src/game/combat/effects/aspis_stun.rs:3:30
+  |
+3 | use crate::content::combat::{ConsumeTrigger, StackPolicy, StackScope, Trigger};
+  |                              ^^^^^^^^^^^^^^  ^^^^^^^^^^^  ^^^^^^^^^^  ^^^^^^^
+
+warning: unused import: `crate::events::Event`
+ --> src/game/combat/effects/aspis_stun.rs:4:5
+  |
+4 | use crate::events::Event;
+  |     ^^^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `crate::game::combat::core::context::EffectCtx`
+ --> src/game/combat/effects/aspis_stun.rs:5:5
+  |
+5 | use crate::game::combat::core::context::EffectCtx;
+  |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: unused imports: `ModifierSource`, `StatPhase`, `StatSheet`, and `Stat`
+ --> src/game/combat/effects/aspis_stun.rs:6:40
+  |
+6 | use crate::game::combat::core::stats::{ModifierSource, Stat, StatPhase, StatSheet};
+  |                                        ^^^^^^^^^^^^^^  ^^^^  ^^^^^^^^^  ^^^^^^^^^
+
+warning: unused import: `crate::game::combat::state::effect::EffectInstance`
+ --> src/game/combat/effects/aspis_stun.rs:8:5
+  |
+8 | use crate::game::combat::state::effect::EffectInstance;
+  |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: unused imports: `ConsumeTrigger`, `StackPolicy`, `StackScope`, and `Trigger`
+ --> src/game/combat/effects/blood_rush.rs:3:30
+  |
+3 | use crate::content::combat::{ConsumeTrigger, StackPolicy, StackScope, Trigger};
+  |                              ^^^^^^^^^^^^^^  ^^^^^^^^^^^  ^^^^^^^^^^  ^^^^^^^
+
+warning: unused import: `crate::events::Event`
+ --> src/game/combat/effects/blood_rush.rs:4:5
+  |
+4 | use crate::events::Event;
+  |     ^^^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `crate::game::combat::core::context::EffectCtx`
+ --> src/game/combat/effects/blood_rush.rs:5:5
+  |
+5 | use crate::game::combat::core::context::EffectCtx;
+  |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: unused imports: `ModifierSource`, `StatPhase`, `StatSheet`, and `Stat`
+ --> src/game/combat/effects/blood_rush.rs:6:40
+  |
+6 | use crate::game::combat::core::stats::{ModifierSource, Stat, StatPhase, StatSheet};
+  |                                        ^^^^^^^^^^^^^^  ^^^^  ^^^^^^^^^  ^^^^^^^^^
+
+warning: unused import: `crate::game::combat::state::effect::EffectInstance`
+ --> src/game/combat/effects/blood_rush.rs:8:5
+  |
+8 | use crate::game::combat::state::effect::EffectInstance;
+  |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: unused imports: `ConsumeTrigger`, `StackPolicy`, `StackScope`, and `Trigger`
+ --> src/game/combat/effects/bonk_stun.rs:3:30
+  |
+3 | use crate::content::combat::{ConsumeTrigger, StackPolicy, StackScope, Trigger};
+  |                              ^^^^^^^^^^^^^^  ^^^^^^^^^^^  ^^^^^^^^^^  ^^^^^^^
+
+warning: unused import: `crate::events::Event`
+ --> src/game/combat/effects/bonk_stun.rs:4:5
+  |
+4 | use crate::events::Event;
+  |     ^^^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `crate::game::combat::core::context::EffectCtx`
+ --> src/game/combat/effects/bonk_stun.rs:5:5
+  |
+5 | use crate::game::combat::core::context::EffectCtx;
+  |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: unused imports: `ModifierSource`, `StatPhase`, `StatSheet`, and `Stat`
+ --> src/game/combat/effects/bonk_stun.rs:6:40
+  |
+6 | use crate::game::combat::core::stats::{ModifierSource, Stat, StatPhase, StatSheet};
+  |                                        ^^^^^^^^^^^^^^  ^^^^  ^^^^^^^^^  ^^^^^^^^^
+
+warning: unused import: `crate::game::combat::state::effect::EffectInstance`
+ --> src/game/combat/effects/bonk_stun.rs:8:5
+  |
+8 | use crate::game::combat::state::effect::EffectInstance;
+  |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: unused imports: `ConsumeTrigger`, `StackPolicy`, `StackScope`, and `Trigger`
+ --> src/game/combat/effects/boot_charge.rs:3:30
+  |
+3 | use crate::content::combat::{ConsumeTrigger, StackPolicy, StackScope, Trigger};
+  |                              ^^^^^^^^^^^^^^  ^^^^^^^^^^^  ^^^^^^^^^^  ^^^^^^^
+
+warning: unused import: `crate::events::Event`
+ --> src/game/combat/effects/boot_charge.rs:4:5
+  |
+4 | use crate::events::Event;
+  |     ^^^^^^^^^^^^^^^^^^^^
+
+warning: unused imports: `ConsumeTrigger`, `StackScope`, and `Trigger`
+ --> src/game/combat/effects/bow_slow_stack.rs:3:30
+  |
+3 | use crate::content::combat::{ConsumeTrigger, StackPolicy, StackScope, Trigger};
+  |                              ^^^^^^^^^^^^^^               ^^^^^^^^^^  ^^^^^^^
+
+warning: unused import: `crate::events::Event`
+ --> src/game/combat/effects/bow_slow_stack.rs:4:5
+  |
+4 | use crate::events::Event;
+  |     ^^^^^^^^^^^^^^^^^^^^
+
+warning: unused imports: `StackPolicy`, `StackScope`, and `Trigger`
+ --> src/game/combat/effects/braced_shot.rs:3:46
+  |
+3 | use crate::content::combat::{ConsumeTrigger, StackPolicy, StackScope, Trigger};
+  |                                              ^^^^^^^^^^^  ^^^^^^^^^^  ^^^^^^^
+
+warning: unused import: `crate::events::Event`
+ --> src/game/combat/effects/braced_shot.rs:4:5
+  |
+4 | use crate::events::Event;
+  |     ^^^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `crate::game::combat::core::context::EffectCtx`
+ --> src/game/combat/effects/braced_shot.rs:5:5
+  |
+5 | use crate::game::combat::core::context::EffectCtx;
+  |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: unused imports: `ModifierSource`, `StatPhase`, `StatSheet`, and `Stat`
+ --> src/game/combat/effects/braced_shot.rs:6:40
+  |
+6 | use crate::game::combat::core::stats::{ModifierSource, Stat, StatPhase, StatSheet};
+  |                                        ^^^^^^^^^^^^^^  ^^^^  ^^^^^^^^^  ^^^^^^^^^
+
+warning: unused import: `crate::game::combat::state::effect::EffectInstance`
+ --> src/game/combat/effects/braced_shot.rs:8:5
+  |
+8 | use crate::game::combat::state::effect::EffectInstance;
+  |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: unused imports: `ConsumeTrigger`, `StackPolicy`, `StackScope`, and `Trigger`
+ --> src/game/combat/effects/brookglass_step.rs:3:30
+  |
+3 | use crate::content::combat::{ConsumeTrigger, StackPolicy, StackScope, Trigger};
+  |                              ^^^^^^^^^^^^^^  ^^^^^^^^^^^  ^^^^^^^^^^  ^^^^^^^
+
+warning: unused import: `crate::events::Event`
+ --> src/game/combat/effects/brookglass_step.rs:4:5
+  |
+4 | use crate::events::Event;
+  |     ^^^^^^^^^^^^^^^^^^^^
+
+warning: unused imports: `ConsumeTrigger`, `StackPolicy`, `StackScope`, and `Trigger`
+ --> src/game/combat/effects/chilled.rs:3:30
+  |
+3 | use crate::content::combat::{ConsumeTrigger, StackPolicy, StackScope, Trigger};
+  |                              ^^^^^^^^^^^^^^  ^^^^^^^^^^^  ^^^^^^^^^^  ^^^^^^^
+
+warning: unused import: `crate::events::Event`
+ --> src/game/combat/effects/chilled.rs:4:5
+  |
+4 | use crate::events::Event;
+  |     ^^^^^^^^^^^^^^^^^^^^
+
+warning: unused imports: `ConsumeTrigger`, `StackScope`, and `Trigger`
+ --> src/game/combat/effects/confident_shot.rs:3:30
+  |
+3 | use crate::content::combat::{ConsumeTrigger, StackPolicy, StackScope, Trigger};
+  |                              ^^^^^^^^^^^^^^               ^^^^^^^^^^  ^^^^^^^
+
+warning: unused import: `crate::events::Event`
+ --> src/game/combat/effects/confident_shot.rs:4:5
+  |
+4 | use crate::events::Event;
+  |     ^^^^^^^^^^^^^^^^^^^^
+
+warning: unused imports: `ConsumeTrigger`, `StackScope`, and `Trigger`
+ --> src/game/combat/effects/cooldown_focus.rs:3:30
+  |
+3 | use crate::content::combat::{ConsumeTrigger, StackPolicy, StackScope, Trigger};
+  |                              ^^^^^^^^^^^^^^               ^^^^^^^^^^  ^^^^^^^
+
+warning: unused import: `crate::events::Event`
+ --> src/game/combat/effects/cooldown_focus.rs:4:5
+  |
+4 | use crate::events::Event;
+  |     ^^^^^^^^^^^^^^^^^^^^
+
+warning: unused imports: `ConsumeTrigger`, `StackPolicy`, `StackScope`, and `Trigger`
+ --> src/game/combat/effects/crystal_crack.rs:3:30
+  |
+3 | use crate::content::combat::{ConsumeTrigger, StackPolicy, StackScope, Trigger};
+  |                              ^^^^^^^^^^^^^^  ^^^^^^^^^^^  ^^^^^^^^^^  ^^^^^^^
+
+warning: unused import: `crate::events::Event`
+ --> src/game/combat/effects/crystal_crack.rs:4:5
+  |
+4 | use crate::events::Event;
+  |     ^^^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `crate::game::combat::core::context::EffectCtx`
+ --> src/game/combat/effects/crystal_crack.rs:5:5
+  |
+5 | use crate::game::combat::core::context::EffectCtx;
+  |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: unused imports: `ModifierSource`, `StatPhase`, `StatSheet`, and `Stat`
+ --> src/game/combat/effects/crystal_crack.rs:6:40
+  |
+6 | use crate::game::combat::core::stats::{ModifierSource, Stat, StatPhase, StatSheet};
+  |                                        ^^^^^^^^^^^^^^  ^^^^  ^^^^^^^^^  ^^^^^^^^^
+
+warning: unused import: `crate::game::combat::state::effect::EffectInstance`
+ --> src/game/combat/effects/crystal_crack.rs:8:5
+  |
+8 | use crate::game::combat::state::effect::EffectInstance;
+  |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: unused imports: `ConsumeTrigger`, `StackPolicy`, `StackScope`, and `Trigger`
+ --> src/game/combat/effects/crystal_shatter.rs:3:30
+  |
+3 | use crate::content::combat::{ConsumeTrigger, StackPolicy, StackScope, Trigger};
+  |                              ^^^^^^^^^^^^^^  ^^^^^^^^^^^  ^^^^^^^^^^  ^^^^^^^
+
+warning: unused import: `crate::events::Event`
+ --> src/game/combat/effects/crystal_shatter.rs:4:5
+  |
+4 | use crate::events::Event;
+  |     ^^^^^^^^^^^^^^^^^^^^
+
+warning: unused imports: `ConsumeTrigger`, `StackPolicy`, `StackScope`, and `Trigger`
+ --> src/game/combat/effects/crystal_shatter_empowered.rs:3:30
+  |
+3 | use crate::content::combat::{ConsumeTrigger, StackPolicy, StackScope, Trigger};
+  |                              ^^^^^^^^^^^^^^  ^^^^^^^^^^^  ^^^^^^^^^^  ^^^^^^^
+
+warning: unused import: `crate::events::Event`
+ --> src/game/combat/effects/crystal_shatter_empowered.rs:4:5
+  |
+4 | use crate::events::Event;
+  |     ^^^^^^^^^^^^^^^^^^^^
+
+warning: unused imports: `ConsumeTrigger`, `StackPolicy`, `StackScope`, and `Trigger`
+ --> src/game/combat/effects/damage_weakened.rs:3:30
+  |
+3 | use crate::content::combat::{ConsumeTrigger, StackPolicy, StackScope, Trigger};
+  |                              ^^^^^^^^^^^^^^  ^^^^^^^^^^^  ^^^^^^^^^^  ^^^^^^^
+
+warning: unused import: `crate::events::Event`
+ --> src/game/combat/effects/damage_weakened.rs:4:5
+  |
+4 | use crate::events::Event;
+  |     ^^^^^^^^^^^^^^^^^^^^
+
+warning: unused imports: `ConsumeTrigger`, `StackPolicy`, `StackScope`, and `Trigger`
+ --> src/game/combat/effects/deep_wound.rs:3:30
+  |
+3 | use crate::content::combat::{ConsumeTrigger, StackPolicy, StackScope, Trigger};
+  |                              ^^^^^^^^^^^^^^  ^^^^^^^^^^^  ^^^^^^^^^^  ^^^^^^^
+
+warning: unused import: `crate::events::Event`
+ --> src/game/combat/effects/deep_wound.rs:4:5
+  |
+4 | use crate::events::Event;
+  |     ^^^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `crate::game::combat::core::context::EffectCtx`
+ --> src/game/combat/effects/deep_wound.rs:5:5
+  |
+5 | use crate::game::combat::core::context::EffectCtx;
+  |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: unused imports: `ModifierSource`, `StatPhase`, `StatSheet`, and `Stat`
+ --> src/game/combat/effects/deep_wound.rs:6:40
+  |
+6 | use crate::game::combat::core::stats::{ModifierSource, Stat, StatPhase, StatSheet};
+  |                                        ^^^^^^^^^^^^^^  ^^^^  ^^^^^^^^^  ^^^^^^^^^
+
+warning: unused import: `crate::game::combat::state::effect::EffectInstance`
+ --> src/game/combat/effects/deep_wound.rs:8:5
+  |
+8 | use crate::game::combat::state::effect::EffectInstance;
+  |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: unused imports: `ConsumeTrigger`, `StackPolicy`, `StackScope`, and `Trigger`
+ --> src/game/combat/effects/deepdelver.rs:3:30
+  |
+3 | use crate::content::combat::{ConsumeTrigger, StackPolicy, StackScope, Trigger};
+  |                              ^^^^^^^^^^^^^^  ^^^^^^^^^^^  ^^^^^^^^^^  ^^^^^^^
+
+warning: unused import: `crate::events::Event`
+ --> src/game/combat/effects/deepdelver.rs:4:5
+  |
+4 | use crate::events::Event;
+  |     ^^^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `crate::game::combat::core::context::EffectCtx`
+ --> src/game/combat/effects/deepdelver.rs:5:5
+  |
+5 | use crate::game::combat::core::context::EffectCtx;
+  |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: unused imports: `ModifierSource`, `StatPhase`, `StatSheet`, and `Stat`
+ --> src/game/combat/effects/deepdelver.rs:6:40
+  |
+6 | use crate::game::combat::core::stats::{ModifierSource, Stat, StatPhase, StatSheet};
+  |                                        ^^^^^^^^^^^^^^  ^^^^  ^^^^^^^^^  ^^^^^^^^^
+
+warning: unused import: `crate::game::combat::state::effect::EffectInstance`
+ --> src/game/combat/effects/deepdelver.rs:8:5
+  |
+8 | use crate::game::combat::state::effect::EffectInstance;
+  |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: unused imports: `ConsumeTrigger`, `StackPolicy`, `StackScope`, and `Trigger`
+ --> src/game/combat/effects/defiance_guard.rs:3:30
+  |
+3 | use crate::content::combat::{ConsumeTrigger, StackPolicy, StackScope, Trigger};
+  |                              ^^^^^^^^^^^^^^  ^^^^^^^^^^^  ^^^^^^^^^^  ^^^^^^^
+
+warning: unused import: `crate::events::Event`
+ --> src/game/combat/effects/defiance_guard.rs:4:5
+  |
+4 | use crate::events::Event;
+  |     ^^^^^^^^^^^^^^^^^^^^
+
+warning: unused imports: `StackScope` and `Trigger`
+ --> src/game/combat/effects/disrupt.rs:3:59
+  |
+3 | use crate::content::combat::{ConsumeTrigger, StackPolicy, StackScope, Trigger};
+  |                                                           ^^^^^^^^^^  ^^^^^^^
+
+warning: unused import: `crate::events::Event`
+ --> src/game/combat/effects/disrupt.rs:4:5
+  |
+4 | use crate::events::Event;
+  |     ^^^^^^^^^^^^^^^^^^^^
+
+warning: unused imports: `StackPolicy`, `StackScope`, and `Trigger`
+ --> src/game/combat/effects/double_damage.rs:3:46
+  |
+3 | use crate::content::combat::{ConsumeTrigger, StackPolicy, StackScope, Trigger};
+  |                                              ^^^^^^^^^^^  ^^^^^^^^^^  ^^^^^^^
+
+warning: unused import: `crate::events::Event`
+ --> src/game/combat/effects/double_damage.rs:4:5
+  |
+4 | use crate::events::Event;
+  |     ^^^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `crate::game::combat::core::context::EffectCtx`
+ --> src/game/combat/effects/double_damage.rs:5:5
+  |
+5 | use crate::game::combat::core::context::EffectCtx;
+  |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: unused imports: `ModifierSource`, `StatPhase`, `StatSheet`, and `Stat`
+ --> src/game/combat/effects/double_damage.rs:6:40
+  |
+6 | use crate::game::combat::core::stats::{ModifierSource, Stat, StatPhase, StatSheet};
+  |                                        ^^^^^^^^^^^^^^  ^^^^  ^^^^^^^^^  ^^^^^^^^^
+
+warning: unused import: `crate::game::combat::state::effect::EffectInstance`
+ --> src/game/combat/effects/double_damage.rs:8:5
+  |
+8 | use crate::game::combat::state::effect::EffectInstance;
+  |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: unused imports: `StackPolicy`, `StackScope`, and `Trigger`
+ --> src/game/combat/effects/execution_window.rs:3:46
+  |
+3 | use crate::content::combat::{ConsumeTrigger, StackPolicy, StackScope, Trigger};
+  |                                              ^^^^^^^^^^^  ^^^^^^^^^^  ^^^^^^^
+
+warning: unused import: `crate::events::Event`
+ --> src/game/combat/effects/execution_window.rs:4:5
+  |
+4 | use crate::events::Event;
+  |     ^^^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `crate::game::combat::core::context::EffectCtx`
+ --> src/game/combat/effects/execution_window.rs:5:5
+  |
+5 | use crate::game::combat::core::context::EffectCtx;
+  |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: unused imports: `ModifierSource`, `StatPhase`, `StatSheet`, and `Stat`
+ --> src/game/combat/effects/execution_window.rs:6:40
+  |
+6 | use crate::game::combat::core::stats::{ModifierSource, Stat, StatPhase, StatSheet};
+  |                                        ^^^^^^^^^^^^^^  ^^^^  ^^^^^^^^^  ^^^^^^^^^
+
+warning: unused import: `crate::game::combat::state::effect::EffectInstance`
+ --> src/game/combat/effects/execution_window.rs:8:5
+  |
+8 | use crate::game::combat::state::effect::EffectInstance;
+  |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: unused imports: `StackPolicy`, `StackScope`, and `Trigger`
+ --> src/game/combat/effects/exposed.rs:3:46
+  |
+3 | use crate::content::combat::{ConsumeTrigger, StackPolicy, StackScope, Trigger};
+  |                                              ^^^^^^^^^^^  ^^^^^^^^^^  ^^^^^^^
+
+warning: unused import: `crate::events::Event`
+ --> src/game/combat/effects/exposed.rs:4:5
+  |
+4 | use crate::events::Event;
+  |     ^^^^^^^^^^^^^^^^^^^^
+
+warning: unused imports: `StackPolicy`, `StackScope`, and `Trigger`
+ --> src/game/combat/effects/extended_reach.rs:3:46
+  |
+3 | use crate::content::combat::{ConsumeTrigger, StackPolicy, StackScope, Trigger};
+  |                                              ^^^^^^^^^^^  ^^^^^^^^^^  ^^^^^^^
+
+warning: unused import: `crate::events::Event`
+ --> src/game/combat/effects/extended_reach.rs:4:5
+  |
+4 | use crate::events::Event;
+  |     ^^^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `crate::game::combat::core::context::EffectCtx`
+ --> src/game/combat/effects/extended_reach.rs:5:5
+  |
+5 | use crate::game::combat::core::context::EffectCtx;
+  |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: unused imports: `ModifierSource`, `StatPhase`, `StatSheet`, and `Stat`
+ --> src/game/combat/effects/extended_reach.rs:6:40
+  |
+6 | use crate::game::combat::core::stats::{ModifierSource, Stat, StatPhase, StatSheet};
+  |                                        ^^^^^^^^^^^^^^  ^^^^  ^^^^^^^^^  ^^^^^^^^^
+
+warning: unused import: `crate::game::combat::state::effect::EffectInstance`
+ --> src/game/combat/effects/extended_reach.rs:8:5
+  |
+8 | use crate::game::combat::state::effect::EffectInstance;
+  |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: unused imports: `ConsumeTrigger`, `StackPolicy`, `StackScope`, and `Trigger`
+ --> src/game/combat/effects/firebrand.rs:3:30
+  |
+3 | use crate::content::combat::{ConsumeTrigger, StackPolicy, StackScope, Trigger};
+  |                              ^^^^^^^^^^^^^^  ^^^^^^^^^^^  ^^^^^^^^^^  ^^^^^^^
+
+warning: unused import: `crate::events::Event`
+ --> src/game/combat/effects/firebrand.rs:4:5
+  |
+4 | use crate::events::Event;
+  |     ^^^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `crate::game::combat::core::context::EffectCtx`
+ --> src/game/combat/effects/firebrand.rs:5:5
+  |
+5 | use crate::game::combat::core::context::EffectCtx;
+  |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: unused imports: `ModifierSource`, `StatPhase`, `StatSheet`, and `Stat`
+ --> src/game/combat/effects/firebrand.rs:6:40
+  |
+6 | use crate::game::combat::core::stats::{ModifierSource, Stat, StatPhase, StatSheet};
+  |                                        ^^^^^^^^^^^^^^  ^^^^  ^^^^^^^^^  ^^^^^^^^^
+
+warning: unused import: `crate::game::combat::state::effect::EffectInstance`
+ --> src/game/combat/effects/firebrand.rs:8:5
+  |
+8 | use crate::game::combat::state::effect::EffectInstance;
+  |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: unused imports: `ConsumeTrigger`, `StackPolicy`, `StackScope`, and `Trigger`
+ --> src/game/combat/effects/flow.rs:3:30
+  |
+3 | use crate::content::combat::{ConsumeTrigger, StackPolicy, StackScope, Trigger};
+  |                              ^^^^^^^^^^^^^^  ^^^^^^^^^^^  ^^^^^^^^^^  ^^^^^^^
+
+warning: unused import: `crate::events::Event`
+ --> src/game/combat/effects/flow.rs:4:5
+  |
+4 | use crate::events::Event;
+  |     ^^^^^^^^^^^^^^^^^^^^
+
+warning: unused imports: `ConsumeTrigger`, `StackScope`, and `Trigger`
+ --> src/game/combat/effects/focus_attack_power.rs:3:30
+  |
+3 | use crate::content::combat::{ConsumeTrigger, StackPolicy, StackScope, Trigger};
+  |                              ^^^^^^^^^^^^^^               ^^^^^^^^^^  ^^^^^^^
+
+warning: unused import: `crate::events::Event`
+ --> src/game/combat/effects/focus_attack_power.rs:4:5
+  |
+4 | use crate::events::Event;
+  |     ^^^^^^^^^^^^^^^^^^^^
+
+warning: unused imports: `ConsumeTrigger`, `StackScope`, and `Trigger`
+ --> src/game/combat/effects/focus_skill_power.rs:3:30
+  |
+3 | use crate::content::combat::{ConsumeTrigger, StackPolicy, StackScope, Trigger};
+  |                              ^^^^^^^^^^^^^^               ^^^^^^^^^^  ^^^^^^^
+
+warning: unused import: `crate::events::Event`
+ --> src/game/combat/effects/focus_skill_power.rs:4:5
+  |
+4 | use crate::events::Event;
+  |     ^^^^^^^^^^^^^^^^^^^^
+
+warning: unused imports: `ConsumeTrigger`, `StackPolicy`, `StackScope`, and `Trigger`
+ --> src/game/combat/effects/gilded_moth.rs:3:30
+  |
+3 | use crate::content::combat::{ConsumeTrigger, StackPolicy, StackScope, Trigger};
+  |                              ^^^^^^^^^^^^^^  ^^^^^^^^^^^  ^^^^^^^^^^  ^^^^^^^
+
+warning: unused import: `crate::events::Event`
+ --> src/game/combat/effects/gilded_moth.rs:4:5
+  |
+4 | use crate::events::Event;
+  |     ^^^^^^^^^^^^^^^^^^^^
+
+warning: unused imports: `ConsumeTrigger`, `StackPolicy`, `StackScope`, and `Trigger`
+ --> src/game/combat/effects/haste.rs:3:30
+  |
+3 | use crate::content::combat::{ConsumeTrigger, StackPolicy, StackScope, Trigger};
+  |                              ^^^^^^^^^^^^^^  ^^^^^^^^^^^  ^^^^^^^^^^  ^^^^^^^
+
+warning: unused import: `crate::events::Event`
+ --> src/game/combat/effects/haste.rs:4:5
+  |
+4 | use crate::events::Event;
+  |     ^^^^^^^^^^^^^^^^^^^^
+
+warning: unused imports: `ConsumeTrigger`, `StackPolicy`, `StackScope`, and `Trigger`
+ --> src/game/combat/effects/heel_crush.rs:3:30
+  |
+3 | use crate::content::combat::{ConsumeTrigger, StackPolicy, StackScope, Trigger};
+  |                              ^^^^^^^^^^^^^^  ^^^^^^^^^^^  ^^^^^^^^^^  ^^^^^^^
+
+warning: unused import: `crate::events::Event`
+ --> src/game/combat/effects/heel_crush.rs:4:5
+  |
+4 | use crate::events::Event;
+  |     ^^^^^^^^^^^^^^^^^^^^
+
+warning: unused imports: `ConsumeTrigger`, `StackPolicy`, `StackScope`, and `Trigger`
+ --> src/game/combat/effects/hollow_moon.rs:3:30
+  |
+3 | use crate::content::combat::{ConsumeTrigger, StackPolicy, StackScope, Trigger};
+  |                              ^^^^^^^^^^^^^^  ^^^^^^^^^^^  ^^^^^^^^^^  ^^^^^^^
+
+warning: unused import: `crate::events::Event`
+ --> src/game/combat/effects/hollow_moon.rs:4:5
+  |
+4 | use crate::events::Event;
+  |     ^^^^^^^^^^^^^^^^^^^^
+
+warning: unused imports: `ConsumeTrigger`, `StackPolicy`, `StackScope`, and `Trigger`
+ --> src/game/combat/effects/hunters_sight.rs:3:30
+  |
+3 | use crate::content::combat::{ConsumeTrigger, StackPolicy, StackScope, Trigger};
+  |                              ^^^^^^^^^^^^^^  ^^^^^^^^^^^  ^^^^^^^^^^  ^^^^^^^
+
+warning: unused import: `crate::events::Event`
+ --> src/game/combat/effects/hunters_sight.rs:4:5
+  |
+4 | use crate::events::Event;
+  |     ^^^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `crate::game::combat::core::context::EffectCtx`
+ --> src/game/combat/effects/hunters_sight.rs:5:5
+  |
+5 | use crate::game::combat::core::context::EffectCtx;
+  |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: unused imports: `ModifierSource`, `StatPhase`, `StatSheet`, and `Stat`
+ --> src/game/combat/effects/hunters_sight.rs:6:40
+  |
+6 | use crate::game::combat::core::stats::{ModifierSource, Stat, StatPhase, StatSheet};
+  |                                        ^^^^^^^^^^^^^^  ^^^^  ^^^^^^^^^  ^^^^^^^^^
+
+warning: unused import: `crate::game::combat::state::effect::EffectInstance`
+ --> src/game/combat/effects/hunters_sight.rs:8:5
+  |
+8 | use crate::game::combat::state::effect::EffectInstance;
+  |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: unused imports: `ConsumeTrigger`, `StackScope`, and `Trigger`
+ --> src/game/combat/effects/hunters_speed.rs:3:30
+  |
+3 | use crate::content::combat::{ConsumeTrigger, StackPolicy, StackScope, Trigger};
+  |                              ^^^^^^^^^^^^^^               ^^^^^^^^^^  ^^^^^^^
+
+warning: unused import: `crate::events::Event`
+ --> src/game/combat/effects/hunters_speed.rs:4:5
+  |
+4 | use crate::events::Event;
+  |     ^^^^^^^^^^^^^^^^^^^^
+
+warning: unused imports: `ConsumeTrigger`, `StackPolicy`, `StackScope`, and `Trigger`
+ --> src/game/combat/effects/ice_root.rs:3:30
+  |
+3 | use crate::content::combat::{ConsumeTrigger, StackPolicy, StackScope, Trigger};
+  |                              ^^^^^^^^^^^^^^  ^^^^^^^^^^^  ^^^^^^^^^^  ^^^^^^^
+
+warning: unused import: `crate::events::Event`
+ --> src/game/combat/effects/ice_root.rs:4:5
+  |
+4 | use crate::events::Event;
+  |     ^^^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `crate::game::combat::core::context::EffectCtx`
+ --> src/game/combat/effects/ice_root.rs:5:5
+  |
+5 | use crate::game::combat::core::context::EffectCtx;
+  |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: unused imports: `ModifierSource`, `StatPhase`, `StatSheet`, and `Stat`
+ --> src/game/combat/effects/ice_root.rs:6:40
+  |
+6 | use crate::game::combat::core::stats::{ModifierSource, Stat, StatPhase, StatSheet};
+  |                                        ^^^^^^^^^^^^^^  ^^^^  ^^^^^^^^^  ^^^^^^^^^
+
+warning: unused import: `crate::game::combat::state::effect::EffectInstance`
+ --> src/game/combat/effects/ice_root.rs:8:5
+  |
+8 | use crate::game::combat::state::effect::EffectInstance;
+  |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: unused imports: `ConsumeTrigger`, `StackPolicy`, `StackScope`, and `Trigger`
+ --> src/game/combat/effects/impale_slow.rs:3:30
+  |
+3 | use crate::content::combat::{ConsumeTrigger, StackPolicy, StackScope, Trigger};
+  |                              ^^^^^^^^^^^^^^  ^^^^^^^^^^^  ^^^^^^^^^^  ^^^^^^^
+
+warning: unused import: `crate::events::Event`
+ --> src/game/combat/effects/impale_slow.rs:4:5
+  |
+4 | use crate::events::Event;
+  |     ^^^^^^^^^^^^^^^^^^^^
+
+warning: unused imports: `ConsumeTrigger`, `StackScope`, and `Trigger`
+ --> src/game/combat/effects/iron_will.rs:3:30
+  |
+3 | use crate::content::combat::{ConsumeTrigger, StackPolicy, StackScope, Trigger};
+  |                              ^^^^^^^^^^^^^^               ^^^^^^^^^^  ^^^^^^^
+
+warning: unused import: `crate::events::Event`
+ --> src/game/combat/effects/iron_will.rs:4:5
+  |
+4 | use crate::events::Event;
+  |     ^^^^^^^^^^^^^^^^^^^^
+
+warning: unused imports: `ConsumeTrigger`, `StackPolicy`, `StackScope`, and `Trigger`
+ --> src/game/combat/effects/ironroot_bind.rs:3:30
+  |
+3 | use crate::content::combat::{ConsumeTrigger, StackPolicy, StackScope, Trigger};
+  |                              ^^^^^^^^^^^^^^  ^^^^^^^^^^^  ^^^^^^^^^^  ^^^^^^^
+
+warning: unused import: `crate::events::Event`
+ --> src/game/combat/effects/ironroot_bind.rs:4:5
+  |
+4 | use crate::events::Event;
+  |     ^^^^^^^^^^^^^^^^^^^^
+
+warning: unused imports: `ConsumeTrigger`, `StackScope`, and `Trigger`
+ --> src/game/combat/effects/kite_guard.rs:3:30
+  |
+3 | use crate::content::combat::{ConsumeTrigger, StackPolicy, StackScope, Trigger};
+  |                              ^^^^^^^^^^^^^^               ^^^^^^^^^^  ^^^^^^^
+
+warning: unused import: `crate::events::Event`
+ --> src/game/combat/effects/kite_guard.rs:4:5
+  |
+4 | use crate::events::Event;
+  |     ^^^^^^^^^^^^^^^^^^^^
+
+warning: unused imports: `ConsumeTrigger`, `StackPolicy`, `StackScope`, and `Trigger`
+ --> src/game/combat/effects/knotbound.rs:3:30
+  |
+3 | use crate::content::combat::{ConsumeTrigger, StackPolicy, StackScope, Trigger};
+  |                              ^^^^^^^^^^^^^^  ^^^^^^^^^^^  ^^^^^^^^^^  ^^^^^^^
+
+warning: unused import: `crate::events::Event`
+ --> src/game/combat/effects/knotbound.rs:4:5
+  |
+4 | use crate::events::Event;
+  |     ^^^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `crate::game::combat::core::context::EffectCtx`
+ --> src/game/combat/effects/knotbound.rs:5:5
+  |
+5 | use crate::game::combat::core::context::EffectCtx;
+  |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: unused imports: `ModifierSource`, `StatPhase`, `StatSheet`, and `Stat`
+ --> src/game/combat/effects/knotbound.rs:6:40
+  |
+6 | use crate::game::combat::core::stats::{ModifierSource, Stat, StatPhase, StatSheet};
+  |                                        ^^^^^^^^^^^^^^  ^^^^  ^^^^^^^^^  ^^^^^^^^^
+
+warning: unused import: `crate::game::combat::state::effect::EffectInstance`
+ --> src/game/combat/effects/knotbound.rs:8:5
+  |
+8 | use crate::game::combat::state::effect::EffectInstance;
+  |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: unused imports: `ConsumeTrigger`, `StackPolicy`, `StackScope`, and `Trigger`
+ --> src/game/combat/effects/leg_brace.rs:3:30
+  |
+3 | use crate::content::combat::{ConsumeTrigger, StackPolicy, StackScope, Trigger};
+  |                              ^^^^^^^^^^^^^^  ^^^^^^^^^^^  ^^^^^^^^^^  ^^^^^^^
+
+warning: unused import: `crate::events::Event`
+ --> src/game/combat/effects/leg_brace.rs:4:5
+  |
+4 | use crate::events::Event;
+  |     ^^^^^^^^^^^^^^^^^^^^
+
+warning: unused imports: `ConsumeTrigger`, `StackScope`, and `Trigger`
+ --> src/game/combat/effects/life_decay.rs:3:30
+  |
+3 | use crate::content::combat::{ConsumeTrigger, StackPolicy, StackScope, Trigger};
+  |                              ^^^^^^^^^^^^^^               ^^^^^^^^^^  ^^^^^^^
+
+warning: unused import: `crate::events::Event`
+ --> src/game/combat/effects/life_decay.rs:4:5
+  |
+4 | use crate::events::Event;
+  |     ^^^^^^^^^^^^^^^^^^^^
+
+warning: unused imports: `ConsumeTrigger`, `StackPolicy`, `StackScope`, and `Trigger`
+ --> src/game/combat/effects/lunge_recovery.rs:3:30
+  |
+3 | use crate::content::combat::{ConsumeTrigger, StackPolicy, StackScope, Trigger};
+  |                              ^^^^^^^^^^^^^^  ^^^^^^^^^^^  ^^^^^^^^^^  ^^^^^^^
+
+warning: unused import: `crate::events::Event`
+ --> src/game/combat/effects/lunge_recovery.rs:4:5
+  |
+4 | use crate::events::Event;
+  |     ^^^^^^^^^^^^^^^^^^^^
+
+warning: unused imports: `ConsumeTrigger`, `StackPolicy`, `StackScope`, and `Trigger`
+ --> src/game/combat/effects/lunge_slow.rs:3:30
+  |
+3 | use crate::content::combat::{ConsumeTrigger, StackPolicy, StackScope, Trigger};
+  |                              ^^^^^^^^^^^^^^  ^^^^^^^^^^^  ^^^^^^^^^^  ^^^^^^^
+
+warning: unused import: `crate::events::Event`
+ --> src/game/combat/effects/lunge_slow.rs:4:5
+  |
+4 | use crate::events::Event;
+  |     ^^^^^^^^^^^^^^^^^^^^
+
+warning: unused imports: `ConsumeTrigger`, `StackScope`, and `Trigger`
+ --> src/game/combat/effects/measured_swing.rs:3:30
+  |
+3 | use crate::content::combat::{ConsumeTrigger, StackPolicy, StackScope, Trigger};
+  |                              ^^^^^^^^^^^^^^               ^^^^^^^^^^  ^^^^^^^
+
+warning: unused import: `crate::events::Event`
+ --> src/game/combat/effects/measured_swing.rs:4:5
+  |
+4 | use crate::events::Event;
+  |     ^^^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `crate::game::combat::core::context::EffectCtx`
+ --> src/game/combat/effects/measured_swing.rs:5:5
+  |
+5 | use crate::game::combat::core::context::EffectCtx;
+  |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: unused imports: `ModifierSource`, `StatPhase`, `StatSheet`, and `Stat`
+ --> src/game/combat/effects/measured_swing.rs:6:40
+  |
+6 | use crate::game::combat::core::stats::{ModifierSource, Stat, StatPhase, StatSheet};
+  |                                        ^^^^^^^^^^^^^^  ^^^^  ^^^^^^^^^  ^^^^^^^^^
+
+warning: unused import: `crate::game::combat::state::effect::EffectInstance`
+ --> src/game/combat/effects/measured_swing.rs:8:5
+  |
+8 | use crate::game::combat::state::effect::EffectInstance;
+  |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: unused imports: `StackPolicy`, `StackScope`, and `Trigger`
+ --> src/game/combat/effects/moving_shot.rs:3:46
+  |
+3 | use crate::content::combat::{ConsumeTrigger, StackPolicy, StackScope, Trigger};
+  |                                              ^^^^^^^^^^^  ^^^^^^^^^^  ^^^^^^^
+
+warning: unused import: `crate::events::Event`
+ --> src/game/combat/effects/moving_shot.rs:4:5
+  |
+4 | use crate::events::Event;
+  |     ^^^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `crate::game::combat::core::context::EffectCtx`
+ --> src/game/combat/effects/moving_shot.rs:5:5
+  |
+5 | use crate::game::combat::core::context::EffectCtx;
+  |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: unused imports: `ModifierSource`, `StatPhase`, `StatSheet`, and `Stat`
+ --> src/game/combat/effects/moving_shot.rs:6:40
+  |
+6 | use crate::game::combat::core::stats::{ModifierSource, Stat, StatPhase, StatSheet};
+  |                                        ^^^^^^^^^^^^^^  ^^^^  ^^^^^^^^^  ^^^^^^^^^
+
+warning: unused import: `crate::game::combat::state::effect::EffectInstance`
+ --> src/game/combat/effects/moving_shot.rs:8:5
+  |
+8 | use crate::game::combat::state::effect::EffectInstance;
+  |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: unused imports: `ConsumeTrigger`, `StackPolicy`, `StackScope`, and `Trigger`
+ --> src/game/combat/effects/nature_root.rs:3:30
+  |
+3 | use crate::content::combat::{ConsumeTrigger, StackPolicy, StackScope, Trigger};
+  |                              ^^^^^^^^^^^^^^  ^^^^^^^^^^^  ^^^^^^^^^^  ^^^^^^^
+
+warning: unused import: `crate::events::Event`
+ --> src/game/combat/effects/nature_root.rs:4:5
+  |
+4 | use crate::events::Event;
+  |     ^^^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `crate::game::combat::core::context::EffectCtx`
+ --> src/game/combat/effects/nature_root.rs:5:5
+  |
+5 | use crate::game::combat::core::context::EffectCtx;
+  |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: unused imports: `ModifierSource`, `StatPhase`, `StatSheet`, and `Stat`
+ --> src/game/combat/effects/nature_root.rs:6:40
+  |
+6 | use crate::game::combat::core::stats::{ModifierSource, Stat, StatPhase, StatSheet};
+  |                                        ^^^^^^^^^^^^^^  ^^^^  ^^^^^^^^^  ^^^^^^^^^
+
+warning: unused import: `crate::game::combat::state::effect::EffectInstance`
+ --> src/game/combat/effects/nature_root.rs:8:5
+  |
+8 | use crate::game::combat::state::effect::EffectInstance;
+  |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: unused imports: `StackPolicy`, `StackScope`, and `Trigger`
+ --> src/game/combat/effects/piercing_shot.rs:3:46
+  |
+3 | use crate::content::combat::{ConsumeTrigger, StackPolicy, StackScope, Trigger};
+  |                                              ^^^^^^^^^^^  ^^^^^^^^^^  ^^^^^^^
+
+warning: unused import: `crate::events::Event`
+ --> src/game/combat/effects/piercing_shot.rs:4:5
+  |
+4 | use crate::events::Event;
+  |     ^^^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `crate::game::combat::core::context::EffectCtx`
+ --> src/game/combat/effects/piercing_shot.rs:5:5
+  |
+5 | use crate::game::combat::core::context::EffectCtx;
+  |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: unused imports: `ModifierSource`, `StatPhase`, `StatSheet`, and `Stat`
+ --> src/game/combat/effects/piercing_shot.rs:6:40
+  |
+6 | use crate::game::combat::core::stats::{ModifierSource, Stat, StatPhase, StatSheet};
+  |                                        ^^^^^^^^^^^^^^  ^^^^  ^^^^^^^^^  ^^^^^^^^^
+
+warning: unused import: `crate::game::combat::state::effect::EffectInstance`
+ --> src/game/combat/effects/piercing_shot.rs:8:5
+  |
+8 | use crate::game::combat::state::effect::EffectInstance;
+  |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: unused imports: `ConsumeTrigger`, `StackPolicy`, `StackScope`, and `Trigger`
+ --> src/game/combat/effects/piercing_slow.rs:3:30
+  |
+3 | use crate::content::combat::{ConsumeTrigger, StackPolicy, StackScope, Trigger};
+  |                              ^^^^^^^^^^^^^^  ^^^^^^^^^^^  ^^^^^^^^^^  ^^^^^^^
+
+warning: unused import: `crate::events::Event`
+ --> src/game/combat/effects/piercing_slow.rs:4:5
+  |
+4 | use crate::events::Event;
+  |     ^^^^^^^^^^^^^^^^^^^^
+
+warning: unused imports: `ConsumeTrigger`, `StackPolicy`, `StackScope`, and `Trigger`
+ --> src/game/combat/effects/rapid.rs:3:30
+  |
+3 | use crate::content::combat::{ConsumeTrigger, StackPolicy, StackScope, Trigger};
+  |                              ^^^^^^^^^^^^^^  ^^^^^^^^^^^  ^^^^^^^^^^  ^^^^^^^
+
+warning: unused import: `crate::events::Event`
+ --> src/game/combat/effects/rapid.rs:4:5
+  |
+4 | use crate::events::Event;
+  |     ^^^^^^^^^^^^^^^^^^^^
+
+warning: unused imports: `ConsumeTrigger`, `StackPolicy`, `StackScope`, and `Trigger`
+ --> src/game/combat/effects/rattled.rs:3:30
+  |
+3 | use crate::content::combat::{ConsumeTrigger, StackPolicy, StackScope, Trigger};
+  |                              ^^^^^^^^^^^^^^  ^^^^^^^^^^^  ^^^^^^^^^^  ^^^^^^^
+
+warning: unused import: `crate::events::Event`
+ --> src/game/combat/effects/rattled.rs:4:5
+  |
+4 | use crate::events::Event;
+  |     ^^^^^^^^^^^^^^^^^^^^
+
+warning: unused imports: `StackPolicy`, `StackScope`, and `Trigger`
+ --> src/game/combat/effects/reaping_edge.rs:3:46
+  |
+3 | use crate::content::combat::{ConsumeTrigger, StackPolicy, StackScope, Trigger};
+  |                                              ^^^^^^^^^^^  ^^^^^^^^^^  ^^^^^^^
+
+warning: unused import: `crate::events::Event`
+ --> src/game/combat/effects/reaping_edge.rs:4:5
+  |
+4 | use crate::events::Event;
+  |     ^^^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `crate::game::combat::core::context::EffectCtx`
+ --> src/game/combat/effects/reaping_edge.rs:5:5
+  |
+5 | use crate::game::combat::core::context::EffectCtx;
+  |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: unused imports: `ModifierSource`, `StatPhase`, `StatSheet`, and `Stat`
+ --> src/game/combat/effects/reaping_edge.rs:6:40
+  |
+6 | use crate::game::combat::core::stats::{ModifierSource, Stat, StatPhase, StatSheet};
+  |                                        ^^^^^^^^^^^^^^  ^^^^  ^^^^^^^^^  ^^^^^^^^^
+
+warning: unused import: `crate::game::combat::state::effect::EffectInstance`
+ --> src/game/combat/effects/reaping_edge.rs:8:5
+  |
+8 | use crate::game::combat::state::effect::EffectInstance;
+  |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: unused imports: `ConsumeTrigger`, `StackScope`, and `Trigger`
+ --> src/game/combat/effects/recurve_rhythm.rs:3:30
+  |
+3 | use crate::content::combat::{ConsumeTrigger, StackPolicy, StackScope, Trigger};
+  |                              ^^^^^^^^^^^^^^               ^^^^^^^^^^  ^^^^^^^
+
+warning: unused import: `crate::events::Event`
+ --> src/game/combat/effects/recurve_rhythm.rs:4:5
+  |
+4 | use crate::events::Event;
+  |     ^^^^^^^^^^^^^^^^^^^^
+
+warning: unused imports: `ConsumeTrigger`, `StackPolicy`, `StackScope`, and `Trigger`
+ --> src/game/combat/effects/regen_run.rs:3:30
+  |
+3 | use crate::content::combat::{ConsumeTrigger, StackPolicy, StackScope, Trigger};
+  |                              ^^^^^^^^^^^^^^  ^^^^^^^^^^^  ^^^^^^^^^^  ^^^^^^^
+
+warning: unused import: `crate::events::Event`
+ --> src/game/combat/effects/regen_run.rs:4:5
+  |
+4 | use crate::events::Event;
+  |     ^^^^^^^^^^^^^^^^^^^^
+
+warning: unused imports: `StackPolicy`, `StackScope`, and `Trigger`
+ --> src/game/combat/effects/rend_bonus.rs:3:46
+  |
+3 | use crate::content::combat::{ConsumeTrigger, StackPolicy, StackScope, Trigger};
+  |                                              ^^^^^^^^^^^  ^^^^^^^^^^  ^^^^^^^
+
+warning: unused import: `crate::events::Event`
+ --> src/game/combat/effects/rend_bonus.rs:4:5
+  |
+4 | use crate::events::Event;
+  |     ^^^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `crate::game::combat::core::context::EffectCtx`
+ --> src/game/combat/effects/rend_bonus.rs:5:5
+  |
+5 | use crate::game::combat::core::context::EffectCtx;
+  |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: unused imports: `ModifierSource`, `StatPhase`, `StatSheet`, and `Stat`
+ --> src/game/combat/effects/rend_bonus.rs:6:40
+  |
+6 | use crate::game::combat::core::stats::{ModifierSource, Stat, StatPhase, StatSheet};
+  |                                        ^^^^^^^^^^^^^^  ^^^^  ^^^^^^^^^  ^^^^^^^^^
+
+warning: unused import: `crate::game::combat::state::effect::EffectInstance`
+ --> src/game/combat/effects/rend_bonus.rs:8:5
+  |
+8 | use crate::game::combat::state::effect::EffectInstance;
+  |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: unused imports: `StackPolicy`, `StackScope`, and `Trigger`
+ --> src/game/combat/effects/roll_guard.rs:3:46
+  |
+3 | use crate::content::combat::{ConsumeTrigger, StackPolicy, StackScope, Trigger};
+  |                                              ^^^^^^^^^^^  ^^^^^^^^^^  ^^^^^^^
+
+warning: unused import: `crate::events::Event`
+ --> src/game/combat/effects/roll_guard.rs:4:5
+  |
+4 | use crate::events::Event;
+  |     ^^^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `crate::game::combat::core::context::EffectCtx`
+ --> src/game/combat/effects/roll_guard.rs:5:5
+  |
+5 | use crate::game::combat::core::context::EffectCtx;
+  |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: unused imports: `ModifierSource`, `StatPhase`, `StatSheet`, and `Stat`
+ --> src/game/combat/effects/roll_guard.rs:6:40
+  |
+6 | use crate::game::combat::core::stats::{ModifierSource, Stat, StatPhase, StatSheet};
+  |                                        ^^^^^^^^^^^^^^  ^^^^  ^^^^^^^^^  ^^^^^^^^^
+
+warning: unused import: `crate::game::combat::state::effect::EffectInstance`
+ --> src/game/combat/effects/roll_guard.rs:8:5
+  |
+8 | use crate::game::combat::state::effect::EffectInstance;
+  |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: unused imports: `ConsumeTrigger`, `StackPolicy`, `StackScope`, and `Trigger`
+ --> src/game/combat/effects/roll_immunity.rs:3:30
+  |
+3 | use crate::content::combat::{ConsumeTrigger, StackPolicy, StackScope, Trigger};
+  |                              ^^^^^^^^^^^^^^  ^^^^^^^^^^^  ^^^^^^^^^^  ^^^^^^^
+
+warning: unused import: `crate::events::Event`
+ --> src/game/combat/effects/roll_immunity.rs:4:5
+  |
+4 | use crate::events::Event;
+  |     ^^^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `crate::game::combat::core::context::EffectCtx`
+ --> src/game/combat/effects/roll_immunity.rs:5:5
+  |
+5 | use crate::game::combat::core::context::EffectCtx;
+  |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: unused imports: `ModifierSource`, `StatPhase`, `StatSheet`, and `Stat`
+ --> src/game/combat/effects/roll_immunity.rs:6:40
+  |
+6 | use crate::game::combat::core::stats::{ModifierSource, Stat, StatPhase, StatSheet};
+  |                                        ^^^^^^^^^^^^^^  ^^^^  ^^^^^^^^^  ^^^^^^^^^
+
+warning: unused import: `crate::game::combat::state::effect::EffectInstance`
+ --> src/game/combat/effects/roll_immunity.rs:8:5
+  |
+8 | use crate::game::combat::state::effect::EffectInstance;
+  |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: unused imports: `StackPolicy`, `StackScope`, and `Trigger`
+ --> src/game/combat/effects/roll_strike.rs:3:46
+  |
+3 | use crate::content::combat::{ConsumeTrigger, StackPolicy, StackScope, Trigger};
+  |                                              ^^^^^^^^^^^  ^^^^^^^^^^  ^^^^^^^
+
+warning: unused import: `crate::events::Event`
+ --> src/game/combat/effects/roll_strike.rs:4:5
+  |
+4 | use crate::events::Event;
+  |     ^^^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `crate::game::combat::core::context::EffectCtx`
+ --> src/game/combat/effects/roll_strike.rs:5:5
+  |
+5 | use crate::game::combat::core::context::EffectCtx;
+  |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: unused imports: `ModifierSource`, `StatPhase`, `StatSheet`, and `Stat`
+ --> src/game/combat/effects/roll_strike.rs:6:40
+  |
+6 | use crate::game::combat::core::stats::{ModifierSource, Stat, StatPhase, StatSheet};
+  |                                        ^^^^^^^^^^^^^^  ^^^^  ^^^^^^^^^  ^^^^^^^^^
+
+warning: unused import: `crate::game::combat::state::effect::EffectInstance`
+ --> src/game/combat/effects/roll_strike.rs:8:5
+  |
+8 | use crate::game::combat::state::effect::EffectInstance;
+  |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: unused imports: `ConsumeTrigger`, `StackPolicy`, `StackScope`, and `Trigger`
+ --> src/game/combat/effects/run_away.rs:3:30
+  |
+3 | use crate::content::combat::{ConsumeTrigger, StackPolicy, StackScope, Trigger};
+  |                              ^^^^^^^^^^^^^^  ^^^^^^^^^^^  ^^^^^^^^^^  ^^^^^^^
+
+warning: unused import: `crate::events::Event`
+ --> src/game/combat/effects/run_away.rs:4:5
+  |
+4 | use crate::events::Event;
+  |     ^^^^^^^^^^^^^^^^^^^^
+
+warning: unused imports: `StackPolicy`, `StackScope`, and `Trigger`
+ --> src/game/combat/effects/second_wind.rs:3:46
+  |
+3 | use crate::content::combat::{ConsumeTrigger, StackPolicy, StackScope, Trigger};
+  |                                              ^^^^^^^^^^^  ^^^^^^^^^^  ^^^^^^^
+
+warning: unused import: `crate::events::Event`
+ --> src/game/combat/effects/second_wind.rs:4:5
+  |
+4 | use crate::events::Event;
+  |     ^^^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `crate::game::combat::core::context::EffectCtx`
+ --> src/game/combat/effects/second_wind.rs:5:5
+  |
+5 | use crate::game::combat::core::context::EffectCtx;
+  |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: unused imports: `ModifierSource`, `StatPhase`, `StatSheet`, and `Stat`
+ --> src/game/combat/effects/second_wind.rs:6:40
+  |
+6 | use crate::game::combat::core::stats::{ModifierSource, Stat, StatPhase, StatSheet};
+  |                                        ^^^^^^^^^^^^^^  ^^^^  ^^^^^^^^^  ^^^^^^^^^
+
+warning: unused import: `crate::game::combat::state::effect::EffectInstance`
+ --> src/game/combat/effects/second_wind.rs:8:5
+  |
+8 | use crate::game::combat::state::effect::EffectInstance;
+  |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: unused imports: `ConsumeTrigger`, `StackPolicy`, `StackScope`, and `Trigger`
+ --> src/game/combat/effects/shattered_defense.rs:3:30
+  |
+3 | use crate::content::combat::{ConsumeTrigger, StackPolicy, StackScope, Trigger};
+  |                              ^^^^^^^^^^^^^^  ^^^^^^^^^^^  ^^^^^^^^^^  ^^^^^^^
+
+warning: unused import: `crate::events::Event`
+ --> src/game/combat/effects/shattered_defense.rs:4:5
+  |
+4 | use crate::events::Event;
+  |     ^^^^^^^^^^^^^^^^^^^^
+
+warning: unused imports: `ConsumeTrigger`, `StackPolicy`, `StackScope`, and `Trigger`
+ --> src/game/combat/effects/shield_bash_stun.rs:3:30
+  |
+3 | use crate::content::combat::{ConsumeTrigger, StackPolicy, StackScope, Trigger};
+  |                              ^^^^^^^^^^^^^^  ^^^^^^^^^^^  ^^^^^^^^^^  ^^^^^^^
+
+warning: unused import: `crate::events::Event`
+ --> src/game/combat/effects/shield_bash_stun.rs:4:5
+  |
+4 | use crate::events::Event;
+  |     ^^^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `crate::game::combat::core::context::EffectCtx`
+ --> src/game/combat/effects/shield_bash_stun.rs:5:5
+  |
+5 | use crate::game::combat::core::context::EffectCtx;
+  |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: unused imports: `ModifierSource`, `StatPhase`, `StatSheet`, and `Stat`
+ --> src/game/combat/effects/shield_bash_stun.rs:6:40
+  |
+6 | use crate::game::combat::core::stats::{ModifierSource, Stat, StatPhase, StatSheet};
+  |                                        ^^^^^^^^^^^^^^  ^^^^  ^^^^^^^^^  ^^^^^^^^^
+
+warning: unused import: `crate::game::combat::state::effect::EffectInstance`
+ --> src/game/combat/effects/shield_bash_stun.rs:8:5
+  |
+8 | use crate::game::combat::state::effect::EffectInstance;
+  |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: unused imports: `ConsumeTrigger`, `StackPolicy`, `StackScope`, and `Trigger`
+ --> src/game/combat/effects/silenced.rs:3:30
+  |
+3 | use crate::content::combat::{ConsumeTrigger, StackPolicy, StackScope, Trigger};
+  |                              ^^^^^^^^^^^^^^  ^^^^^^^^^^^  ^^^^^^^^^^  ^^^^^^^
+
+warning: unused import: `crate::events::Event`
+ --> src/game/combat/effects/silenced.rs:4:5
+  |
+4 | use crate::events::Event;
+  |     ^^^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `crate::game::combat::core::context::EffectCtx`
+ --> src/game/combat/effects/silenced.rs:5:5
+  |
+5 | use crate::game::combat::core::context::EffectCtx;
+  |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: unused imports: `ModifierSource`, `StatPhase`, `StatSheet`, and `Stat`
+ --> src/game/combat/effects/silenced.rs:6:40
+  |
+6 | use crate::game::combat::core::stats::{ModifierSource, Stat, StatPhase, StatSheet};
+  |                                        ^^^^^^^^^^^^^^  ^^^^  ^^^^^^^^^  ^^^^^^^^^
+
+warning: unused import: `crate::game::combat::state::effect::EffectInstance`
+ --> src/game/combat/effects/silenced.rs:8:5
+  |
+8 | use crate::game::combat::state::effect::EffectInstance;
+  |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: unused imports: `StackPolicy`, `StackScope`, and `Trigger`
+ --> src/game/combat/effects/spear_range.rs:3:46
+  |
+3 | use crate::content::combat::{ConsumeTrigger, StackPolicy, StackScope, Trigger};
+  |                                              ^^^^^^^^^^^  ^^^^^^^^^^  ^^^^^^^
+
+warning: unused import: `crate::events::Event`
+ --> src/game/combat/effects/spear_range.rs:4:5
+  |
+4 | use crate::events::Event;
+  |     ^^^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `crate::game::combat::core::context::EffectCtx`
+ --> src/game/combat/effects/spear_range.rs:5:5
+  |
+5 | use crate::game::combat::core::context::EffectCtx;
+  |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: unused imports: `ModifierSource`, `StatPhase`, `StatSheet`, and `Stat`
+ --> src/game/combat/effects/spear_range.rs:6:40
+  |
+6 | use crate::game::combat::core::stats::{ModifierSource, Stat, StatPhase, StatSheet};
+  |                                        ^^^^^^^^^^^^^^  ^^^^  ^^^^^^^^^  ^^^^^^^^^
+
+warning: unused import: `crate::game::combat::state::effect::EffectInstance`
+ --> src/game/combat/effects/spear_range.rs:8:5
+  |
+8 | use crate::game::combat::state::effect::EffectInstance;
+  |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: unused imports: `ConsumeTrigger`, `StackPolicy`, `StackScope`, and `Trigger`
+ --> src/game/combat/effects/spear_slow.rs:3:30
+  |
+3 | use crate::content::combat::{ConsumeTrigger, StackPolicy, StackScope, Trigger};
+  |                              ^^^^^^^^^^^^^^  ^^^^^^^^^^^  ^^^^^^^^^^  ^^^^^^^
+
+warning: unused import: `crate::events::Event`
+ --> src/game/combat/effects/spear_slow.rs:4:5
+  |
+4 | use crate::events::Event;
+  |     ^^^^^^^^^^^^^^^^^^^^
+
+warning: unused imports: `StackPolicy`, `StackScope`, and `Trigger`
+ --> src/game/combat/effects/spring_strike.rs:3:46
+  |
+3 | use crate::content::combat::{ConsumeTrigger, StackPolicy, StackScope, Trigger};
+  |                                              ^^^^^^^^^^^  ^^^^^^^^^^  ^^^^^^^
+
+warning: unused import: `crate::events::Event`
+ --> src/game/combat/effects/spring_strike.rs:4:5
+  |
+4 | use crate::events::Event;
+  |     ^^^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `crate::game::combat::core::context::EffectCtx`
+ --> src/game/combat/effects/spring_strike.rs:5:5
+  |
+5 | use crate::game::combat::core::context::EffectCtx;
+  |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: unused imports: `ModifierSource`, `StatPhase`, `StatSheet`, and `Stat`
+ --> src/game/combat/effects/spring_strike.rs:6:40
+  |
+6 | use crate::game::combat::core::stats::{ModifierSource, Stat, StatPhase, StatSheet};
+  |                                        ^^^^^^^^^^^^^^  ^^^^  ^^^^^^^^^  ^^^^^^^^^
+
+warning: unused import: `crate::game::combat::state::effect::EffectInstance`
+ --> src/game/combat/effects/spring_strike.rs:8:5
+  |
+8 | use crate::game::combat::state::effect::EffectInstance;
+  |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: unused imports: `ConsumeTrigger`, `StackPolicy`, `StackScope`, and `Trigger`
+ --> src/game/combat/effects/starling_wind.rs:3:30
+  |
+3 | use crate::content::combat::{ConsumeTrigger, StackPolicy, StackScope, Trigger};
+  |                              ^^^^^^^^^^^^^^  ^^^^^^^^^^^  ^^^^^^^^^^  ^^^^^^^
+
+warning: unused import: `crate::events::Event`
+ --> src/game/combat/effects/starling_wind.rs:4:5
+  |
+4 | use crate::events::Event;
+  |     ^^^^^^^^^^^^^^^^^^^^
+
+warning: unused imports: `StackPolicy`, `StackScope`, and `Trigger`
+ --> src/game/combat/effects/steady_shot.rs:3:46
+  |
+3 | use crate::content::combat::{ConsumeTrigger, StackPolicy, StackScope, Trigger};
+  |                                              ^^^^^^^^^^^  ^^^^^^^^^^  ^^^^^^^
+
+warning: unused import: `crate::events::Event`
+ --> src/game/combat/effects/steady_shot.rs:4:5
+  |
+4 | use crate::events::Event;
+  |     ^^^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `crate::game::combat::core::context::EffectCtx`
+ --> src/game/combat/effects/steady_shot.rs:5:5
+  |
+5 | use crate::game::combat::core::context::EffectCtx;
+  |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: unused imports: `ModifierSource`, `StatPhase`, `StatSheet`, and `Stat`
+ --> src/game/combat/effects/steady_shot.rs:6:40
+  |
+6 | use crate::game::combat::core::stats::{ModifierSource, Stat, StatPhase, StatSheet};
+  |                                        ^^^^^^^^^^^^^^  ^^^^  ^^^^^^^^^  ^^^^^^^^^
+
+warning: unused import: `crate::game::combat::state::effect::EffectInstance`
+ --> src/game/combat/effects/steady_shot.rs:8:5
+  |
+8 | use crate::game::combat::state::effect::EffectInstance;
+  |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: unused imports: `StackPolicy`, `StackScope`, and `Trigger`
+ --> src/game/combat/effects/thorn_reflect.rs:3:46
+  |
+3 | use crate::content::combat::{ConsumeTrigger, StackPolicy, StackScope, Trigger};
+  |                                              ^^^^^^^^^^^  ^^^^^^^^^^  ^^^^^^^
+
+warning: unused import: `crate::events::Event`
+ --> src/game/combat/effects/thorn_reflect.rs:4:5
+  |
+4 | use crate::events::Event;
+  |     ^^^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `crate::game::combat::core::context::EffectCtx`
+ --> src/game/combat/effects/thorn_reflect.rs:5:5
+  |
+5 | use crate::game::combat::core::context::EffectCtx;
+  |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: unused imports: `ModifierSource`, `StatPhase`, `StatSheet`, and `Stat`
+ --> src/game/combat/effects/thorn_reflect.rs:6:40
+  |
+6 | use crate::game::combat::core::stats::{ModifierSource, Stat, StatPhase, StatSheet};
+  |                                        ^^^^^^^^^^^^^^  ^^^^  ^^^^^^^^^  ^^^^^^^^^
+
+warning: unused import: `crate::game::combat::state::effect::EffectInstance`
+ --> src/game/combat/effects/thorn_reflect.rs:8:5
+  |
+8 | use crate::game::combat::state::effect::EffectInstance;
+  |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: unused imports: `ConsumeTrigger`, `StackScope`, and `Trigger`
+ --> src/game/combat/effects/torn_guard.rs:3:30
+  |
+3 | use crate::content::combat::{ConsumeTrigger, StackPolicy, StackScope, Trigger};
+  |                              ^^^^^^^^^^^^^^               ^^^^^^^^^^  ^^^^^^^
+
+warning: unused import: `crate::events::Event`
+ --> src/game/combat/effects/torn_guard.rs:4:5
+  |
+4 | use crate::events::Event;
+  |     ^^^^^^^^^^^^^^^^^^^^
+
+warning: unused imports: `ConsumeTrigger`, `StackPolicy`, `StackScope`, and `Trigger`
+ --> src/game/combat/effects/tower_wall.rs:3:30
+  |
+3 | use crate::content::combat::{ConsumeTrigger, StackPolicy, StackScope, Trigger};
+  |                              ^^^^^^^^^^^^^^  ^^^^^^^^^^^  ^^^^^^^^^^  ^^^^^^^
+
+warning: unused import: `crate::events::Event`
+ --> src/game/combat/effects/tower_wall.rs:4:5
+  |
+4 | use crate::events::Event;
+  |     ^^^^^^^^^^^^^^^^^^^^
+
+warning: unused imports: `ConsumeTrigger`, `StackScope`, and `Trigger`
+ --> src/game/combat/effects/trained_shot.rs:3:30
+  |
+3 | use crate::content::combat::{ConsumeTrigger, StackPolicy, StackScope, Trigger};
+  |                              ^^^^^^^^^^^^^^               ^^^^^^^^^^  ^^^^^^^
+
+warning: unused import: `crate::events::Event`
+ --> src/game/combat/effects/trained_shot.rs:4:5
+  |
+4 | use crate::events::Event;
+  |     ^^^^^^^^^^^^^^^^^^^^
+
+warning: unused imports: `ConsumeTrigger`, `StackPolicy`, `StackScope`, and `Trigger`
+ --> src/game/combat/effects/trident_slow.rs:3:30
+  |
+3 | use crate::content::combat::{ConsumeTrigger, StackPolicy, StackScope, Trigger};
+  |                              ^^^^^^^^^^^^^^  ^^^^^^^^^^^  ^^^^^^^^^^  ^^^^^^^
+
+warning: unused import: `crate::events::Event`
+ --> src/game/combat/effects/trident_slow.rs:4:5
+  |
+4 | use crate::events::Event;
+  |     ^^^^^^^^^^^^^^^^^^^^
+
+warning: unused imports: `ConsumeTrigger`, `StackPolicy`, `StackScope`, and `Trigger`
+ --> src/game/combat/effects/vanish.rs:3:30
+  |
+3 | use crate::content::combat::{ConsumeTrigger, StackPolicy, StackScope, Trigger};
+  |                              ^^^^^^^^^^^^^^  ^^^^^^^^^^^  ^^^^^^^^^^  ^^^^^^^
+
+warning: unused import: `crate::events::Event`
+ --> src/game/combat/effects/vanish.rs:4:5
+  |
+4 | use crate::events::Event;
+  |     ^^^^^^^^^^^^^^^^^^^^
+
+warning: unused imports: `ConsumeTrigger` and `Trigger`
+ --> src/game/combat/effects/veilstitch_skill_speed_t1.rs:3:30
+  |
+3 | use crate::content::combat::{ConsumeTrigger, StackPolicy, StackScope, Trigger};
+  |                              ^^^^^^^^^^^^^^                           ^^^^^^^
+
+warning: unused import: `crate::events::Event`
+ --> src/game/combat/effects/veilstitch_skill_speed_t1.rs:4:5
+  |
+4 | use crate::events::Event;
+  |     ^^^^^^^^^^^^^^^^^^^^
+
+warning: unused imports: `ConsumeTrigger` and `Trigger`
+ --> src/game/combat/effects/veilstitch_skill_speed_t2.rs:3:30
+  |
+3 | use crate::content::combat::{ConsumeTrigger, StackPolicy, StackScope, Trigger};
+  |                              ^^^^^^^^^^^^^^                           ^^^^^^^
+
+warning: unused import: `crate::events::Event`
+ --> src/game/combat/effects/veilstitch_skill_speed_t2.rs:4:5
+  |
+4 | use crate::events::Event;
+  |     ^^^^^^^^^^^^^^^^^^^^
+
+warning: unused imports: `ConsumeTrigger` and `Trigger`
+ --> src/game/combat/effects/veilstitch_skill_speed_t3.rs:3:30
+  |
+3 | use crate::content::combat::{ConsumeTrigger, StackPolicy, StackScope, Trigger};
+  |                              ^^^^^^^^^^^^^^                           ^^^^^^^
+
+warning: unused import: `crate::events::Event`
+ --> src/game/combat/effects/veilstitch_skill_speed_t3.rs:4:5
+  |
+4 | use crate::events::Event;
+  |     ^^^^^^^^^^^^^^^^^^^^
+
+warning: unused imports: `ConsumeTrigger` and `Trigger`
+ --> src/game/combat/effects/veilstitch_skill_speed_t4.rs:3:30
+  |
+3 | use crate::content::combat::{ConsumeTrigger, StackPolicy, StackScope, Trigger};
+  |                              ^^^^^^^^^^^^^^                           ^^^^^^^
+
+warning: unused import: `crate::events::Event`
+ --> src/game/combat/effects/veilstitch_skill_speed_t4.rs:4:5
+  |
+4 | use crate::events::Event;
+  |     ^^^^^^^^^^^^^^^^^^^^
+
+warning: unused imports: `ConsumeTrigger` and `Trigger`
+ --> src/game/combat/effects/veilstitch_skill_speed_t5.rs:3:30
+  |
+3 | use crate::content::combat::{ConsumeTrigger, StackPolicy, StackScope, Trigger};
+  |                              ^^^^^^^^^^^^^^                           ^^^^^^^
+
+warning: unused import: `crate::events::Event`
+ --> src/game/combat/effects/veilstitch_skill_speed_t5.rs:4:5
+  |
+4 | use crate::events::Event;
+  |     ^^^^^^^^^^^^^^^^^^^^
+
+warning: unused imports: `ConsumeTrigger` and `Trigger`
+ --> src/game/combat/effects/veilstitch_skill_speed_t6.rs:3:30
+  |
+3 | use crate::content::combat::{ConsumeTrigger, StackPolicy, StackScope, Trigger};
+  |                              ^^^^^^^^^^^^^^                           ^^^^^^^
+
+warning: unused import: `crate::events::Event`
+ --> src/game/combat/effects/veilstitch_skill_speed_t6.rs:4:5
+  |
+4 | use crate::events::Event;
+  |     ^^^^^^^^^^^^^^^^^^^^
+
+warning: unused imports: `ConsumeTrigger` and `Trigger`
+ --> src/game/combat/effects/verdant_skill_speed_t1.rs:3:30
+  |
+3 | use crate::content::combat::{ConsumeTrigger, StackPolicy, StackScope, Trigger};
+  |                              ^^^^^^^^^^^^^^                           ^^^^^^^
+
+warning: unused import: `crate::events::Event`
+ --> src/game/combat/effects/verdant_skill_speed_t1.rs:4:5
+  |
+4 | use crate::events::Event;
+  |     ^^^^^^^^^^^^^^^^^^^^
+
+warning: unused imports: `ConsumeTrigger` and `Trigger`
+ --> src/game/combat/effects/verdant_skill_speed_t2.rs:3:30
+  |
+3 | use crate::content::combat::{ConsumeTrigger, StackPolicy, StackScope, Trigger};
+  |                              ^^^^^^^^^^^^^^                           ^^^^^^^
+
+warning: unused import: `crate::events::Event`
+ --> src/game/combat/effects/verdant_skill_speed_t2.rs:4:5
+  |
+4 | use crate::events::Event;
+  |     ^^^^^^^^^^^^^^^^^^^^
+
+warning: unused imports: `ConsumeTrigger` and `Trigger`
+ --> src/game/combat/effects/verdant_skill_speed_t3.rs:3:30
+  |
+3 | use crate::content::combat::{ConsumeTrigger, StackPolicy, StackScope, Trigger};
+  |                              ^^^^^^^^^^^^^^                           ^^^^^^^
+
+warning: unused import: `crate::events::Event`
+ --> src/game/combat/effects/verdant_skill_speed_t3.rs:4:5
+  |
+4 | use crate::events::Event;
+  |     ^^^^^^^^^^^^^^^^^^^^
+
+warning: unused imports: `ConsumeTrigger` and `Trigger`
+ --> src/game/combat/effects/verdant_skill_speed_t4.rs:3:30
+  |
+3 | use crate::content::combat::{ConsumeTrigger, StackPolicy, StackScope, Trigger};
+  |                              ^^^^^^^^^^^^^^                           ^^^^^^^
+
+warning: unused import: `crate::events::Event`
+ --> src/game/combat/effects/verdant_skill_speed_t4.rs:4:5
+  |
+4 | use crate::events::Event;
+  |     ^^^^^^^^^^^^^^^^^^^^
+
+warning: unused imports: `ConsumeTrigger` and `Trigger`
+ --> src/game/combat/effects/verdant_skill_speed_t5.rs:3:30
+  |
+3 | use crate::content::combat::{ConsumeTrigger, StackPolicy, StackScope, Trigger};
+  |                              ^^^^^^^^^^^^^^                           ^^^^^^^
+
+warning: unused import: `crate::events::Event`
+ --> src/game/combat/effects/verdant_skill_speed_t5.rs:4:5
+  |
+4 | use crate::events::Event;
+  |     ^^^^^^^^^^^^^^^^^^^^
+
+warning: unused imports: `ConsumeTrigger` and `Trigger`
+ --> src/game/combat/effects/verdant_skill_speed_t6.rs:3:30
+  |
+3 | use crate::content::combat::{ConsumeTrigger, StackPolicy, StackScope, Trigger};
+  |                              ^^^^^^^^^^^^^^                           ^^^^^^^
+
+warning: unused import: `crate::events::Event`
+ --> src/game/combat/effects/verdant_skill_speed_t6.rs:4:5
+  |
+4 | use crate::events::Event;
+  |     ^^^^^^^^^^^^^^^^^^^^
+
+warning: unused imports: `ConsumeTrigger`, `StackPolicy`, `StackScope`, and `Trigger`
+ --> src/game/combat/effects/verdant_speed.rs:3:30
+  |
+3 | use crate::content::combat::{ConsumeTrigger, StackPolicy, StackScope, Trigger};
+  |                              ^^^^^^^^^^^^^^  ^^^^^^^^^^^  ^^^^^^^^^^  ^^^^^^^
+
+warning: unused import: `crate::events::Event`
+ --> src/game/combat/effects/verdant_speed.rs:4:5
+  |
+4 | use crate::events::Event;
+  |     ^^^^^^^^^^^^^^^^^^^^
+
+warning: unused imports: `ConsumeTrigger`, `StackPolicy`, `StackScope`, and `Trigger`
+ --> src/game/combat/effects/wall_slow.rs:3:30
+  |
+3 | use crate::content::combat::{ConsumeTrigger, StackPolicy, StackScope, Trigger};
+  |                              ^^^^^^^^^^^^^^  ^^^^^^^^^^^  ^^^^^^^^^^  ^^^^^^^
+
+warning: unused import: `crate::events::Event`
+ --> src/game/combat/effects/wall_slow.rs:4:5
+  |
+4 | use crate::events::Event;
+  |     ^^^^^^^^^^^^^^^^^^^^
+
+warning: unused imports: `ConsumeTrigger`, `StackPolicy`, `StackScope`, and `Trigger`
+ --> src/game/combat/effects/yield_boost.rs:3:30
+  |
+3 | use crate::content::combat::{ConsumeTrigger, StackPolicy, StackScope, Trigger};
+  |                              ^^^^^^^^^^^^^^  ^^^^^^^^^^^  ^^^^^^^^^^  ^^^^^^^
+
+warning: unused import: `crate::events::Event`
+ --> src/game/combat/effects/yield_boost.rs:4:5
+  |
+4 | use crate::events::Event;
+  |     ^^^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `crate::game::combat::core::context::EffectCtx`
+ --> src/game/combat/effects/yield_boost.rs:5:5
+  |
+5 | use crate::game::combat::core::context::EffectCtx;
+  |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: unused imports: `ModifierSource`, `StatPhase`, `StatSheet`, and `Stat`
+ --> src/game/combat/effects/yield_boost.rs:6:40
+  |
+6 | use crate::game::combat::core::stats::{ModifierSource, Stat, StatPhase, StatSheet};
+  |                                        ^^^^^^^^^^^^^^  ^^^^  ^^^^^^^^^  ^^^^^^^^^
+
+warning: unused import: `crate::game::combat::state::effect::EffectInstance`
+ --> src/game/combat/effects/yield_boost.rs:8:5
+  |
+8 | use crate::game::combat::state::effect::EffectInstance;
+  |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: variable does not need to be mutable
+   --> src/game/combat/core/actions.rs:626:17
+    |
+626 |             let mut events = plugin.after_use(&ctx);
+    |                 ----^^^^^^
+    |                 |
+    |                 help: remove this `mut`
+    |
+    = note: `#[warn(unused_mut)]` (part of `#[warn(unused)]`) on by default
+
+warning: `backend_v2` (lib) generated 281 warnings (run `cargo fix --lib -p backend_v2` to apply 281 suggestions)
+    Finished `release` profile [optimized] target(s) in 0.11s
+     Running `target/release/examples/nav_audit pines /home/dormage/code/MMO3D2/.path_audit/pines_validate.json /home/dormage/code/MMO3D2/.path_audit/pines_server_routes.json`
+173 routes, region pines

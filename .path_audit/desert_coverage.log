@@ -1,0 +1,6 @@
+rasterized 216316 cells in 0.41s
+region desert server nodes 214337 covered by navmesh 214337 server-only 0
+navmesh cells 216316 navmesh-only 1983
+navmesh-only xz comps 54 top sizes [556, 244, 179, 178, 122, 110, 85, 66, 63, 38, 28, 27, 27, 25, 21, 20, 19, 15, 15, 15]
+largest bbox -6.0 6.5 -13.5 1.0
+largest h range 0.19999980926513697 1.10000038146973

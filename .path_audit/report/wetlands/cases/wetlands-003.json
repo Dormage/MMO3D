@@ -1,0 +1,92 @@
+{
+  "case_id": "wetlands-003",
+  "map": "wetlands",
+  "class": "A",
+  "priority": "minor",
+  "origin_A": {
+    "x": 27.25,
+    "z": 50.75,
+    "y": 0.201
+  },
+  "destination_B": {
+    "x": 28.25,
+    "z": 50.75,
+    "y": 0.159
+  },
+  "server_path_length_m": 2.0,
+  "straight_line_m": 1.0,
+  "client_walk_length_m": 0.7001715068577643,
+  "extra_vs_client_walk_m": 1.2998284931422357,
+  "client_navmesh_gap_m": 0.0,
+  "track_patch_hits": 1,
+  "server_route_waypoints": [
+    [
+      27.25,
+      50.75,
+      0.201
+    ],
+    [
+      27.25,
+      51.25,
+      0.312
+    ],
+    [
+      27.75,
+      51.25,
+      0.269
+    ],
+    [
+      28.25,
+      51.25,
+      0.264
+    ],
+    [
+      28.25,
+      50.75,
+      0.159
+    ]
+  ],
+  "client_direct_walk": {
+    "ok": true,
+    "frames": 11,
+    "track": [
+      [
+        27.25,
+        50.75,
+        0.206948474049568
+      ],
+      [
+        27.441047668457,
+        50.7496948242188,
+        0.201023176312447
+      ],
+      [
+        27.6310253143311,
+        50.7497634887695,
+        0.18471397459507
+      ],
+      [
+        27.8217182159424,
+        50.7498321533203,
+        0.173972561955452
+      ],
+      [
+        27.9490184783936,
+        50.7498817443848,
+        0.170069113373756
+      ]
+    ]
+  },
+  "missing_client_nav_cells": [
+    [
+      55,
+      101,
+      0.32238038530233754
+    ]
+  ],
+  "likely_cause": [
+    "The production exporter's clearance capsule (radius 0.34 m, height 1.38 m) rejects all of these cells, while the real player capsule (radius 0.30 m, height 1.70 m) passes.",
+    "Blocking collider(s): WaterBarrier.",
+    "This map also contains a navigation link that the server ignores."
+  ]
+}

@@ -1,0 +1,361 @@
+ERROR: Failed to open 'user://logs/godot2026-12-25T00.22.34.log'.
+   at: copy (core/io/dir_access.cpp:429)
+ERROR: Failed to open log file for writing: user://logs/godot.log
+   at: rotate_file (core/io/logger.cpp:169)
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+sky: cloud-sea shader active
+REGION_STATE regions=10 current=1(island)
+REGION_LIGHT using shared SkySun
+REGION_EXPOSURE id=island scale=0.38 exposure=0.46 ambient=1.00 ssao=true ssil=false
+REGION_CLASSIFY grounds=1 solids=0 others=271
+REGION_COLLISION GroundCollision layer=1 tris=14836 tiles=62
+REGION_COLLISION Aerie_Bark_0_0 skipped (non-solid)
+REGION_COLLISION Aerie_Bark_0_1 skipped (non-solid)
+REGION_COLLISION Aerie_Bark_0_-1 skipped (non-solid)
+REGION_COLLISION Aerie_Bark_0_-2 skipped (non-solid)
+REGION_COLLISION Aerie_Bark_1_0 skipped (non-solid)
+REGION_COLLISION Aerie_Bark_1_1 skipped (non-solid)
+REGION_COLLISION Aerie_Bark_1_-1 skipped (non-solid)
+REGION_COLLISION Aerie_Bark_1_-2 skipped (non-solid)
+REGION_COLLISION Aerie_Bark_1_-3 skipped (non-solid)
+REGION_COLLISION Aerie_Bark_-1_0 skipped (non-solid)
+REGION_COLLISION Aerie_Bark_-1_1 skipped (non-solid)
+REGION_COLLISION Aerie_Bark_-1_2 skipped (non-solid)
+REGION_COLLISION Aerie_Bark_-1_-1 skipped (non-solid)
+REGION_COLLISION Aerie_Bark_-1_-2 skipped (non-solid)
+REGION_COLLISION Aerie_Bark_-2_0 skipped (non-solid)
+REGION_COLLISION Aerie_Bark_-2_1 skipped (non-solid)
+REGION_COLLISION Aerie_Bark_-2_2 skipped (non-solid)
+REGION_COLLISION Aerie_Bark_-2_-1 skipped (non-solid)
+REGION_COLLISION Aerie_Bark_-2_-2 skipped (non-solid)
+REGION_COLLISION Aerie_Bark_-2_-3 skipped (non-solid)
+REGION_COLLISION Aerie_Bark_-3_1 skipped (non-solid)
+REGION_COLLISION Aerie_Bark_-3_-2 skipped (non-solid)
+REGION_COLLISION Aerie_Bluffs_0_0 skipped (non-solid)
+REGION_COLLISION Aerie_Bluffs_0_1 skipped (non-solid)
+REGION_COLLISION Aerie_Bluffs_0_2 skipped (non-solid)
+REGION_COLLISION Aerie_Bluffs_0_-1 skipped (non-solid)
+REGION_COLLISION Aerie_Bluffs_0_-2 skipped (non-solid)
+REGION_COLLISION Aerie_Bluffs_0_-3 skipped (non-solid)
+REGION_COLLISION Aerie_Bluffs_1_0 skipped (non-solid)
+REGION_COLLISION Aerie_Bluffs_1_1 skipped (non-solid)
+REGION_COLLISION Aerie_Bluffs_1_2 skipped (non-solid)
+REGION_COLLISION Aerie_Bluffs_1_-1 skipped (non-solid)
+REGION_COLLISION Aerie_Bluffs_1_-2 skipped (non-solid)
+REGION_COLLISION Aerie_Bluffs_1_-3 skipped (non-solid)
+REGION_COLLISION Aerie_Bluffs_2_0 skipped (non-solid)
+REGION_COLLISION Aerie_Bluffs_2_1 skipped (non-solid)
+REGION_COLLISION Aerie_Bluffs_2_2 skipped (non-solid)
+REGION_COLLISION Aerie_Bluffs_2_-2 skipped (non-solid)
+REGION_COLLISION Aerie_Bluffs_2_-3 skipped (non-solid)
+REGION_COLLISION Aerie_Bluffs_-1_0 skipped (non-solid)
+REGION_COLLISION Aerie_Bluffs_-1_1 skipped (non-solid)
+REGION_COLLISION Aerie_Bluffs_-1_2 skipped (non-solid)
+REGION_COLLISION Aerie_Bluffs_-1_-1 skipped (non-solid)
+REGION_COLLISION Aerie_Bluffs_-1_-2 skipped (non-solid)
+REGION_COLLISION Aerie_Bluffs_-2_0 skipped (non-solid)
+REGION_COLLISION Aerie_Bluffs_-2_1 skipped (non-solid)
+REGION_COLLISION Aerie_Bluffs_-2_2 skipped (non-solid)
+REGION_COLLISION Aerie_Bluffs_-2_-1 skipped (non-solid)
+REGION_COLLISION Aerie_Bluffs_-2_-2 skipped (non-solid)
+REGION_COLLISION Aerie_Bluffs_-2_-3 skipped (non-solid)
+REGION_COLLISION Aerie_Bluffs_-3_0 skipped (non-solid)
+REGION_COLLISION Aerie_Bluffs_-3_1 skipped (non-solid)
+REGION_COLLISION Aerie_Bluffs_-3_2 skipped (non-solid)
+REGION_COLLISION Aerie_Bluffs_-3_-2 skipped (non-solid)
+REGION_COLLISION Aerie_Bluffs_-3_-3 skipped (non-solid)
+REGION_COLLISION Aerie_Cascade skipped (non-solid)
+REGION_COLLISION Aerie_Dragon_0 skipped (non-solid)
+REGION_COLLISION Aerie_Dragon_1 skipped (non-solid)
+REGION_COLLISION Aerie_Dragon_2 skipped (non-solid)
+REGION_COLLISION Aerie_Dragon_3 skipped (non-solid)
+REGION_COLLISION Aerie_Dragon_4 skipped (non-solid)
+REGION_COLLISION Aerie_Dragon_5 skipped (non-solid)
+REGION_COLLISION Aerie_Dragon_6 skipped (non-solid)
+REGION_COLLISION Aerie_Dragon_7 skipped (non-solid)
+REGION_COLLISION Aerie_Escarpment skipped (non-solid)
+REGION_COLLISION Aerie_Foam skipped (non-solid)
+REGION_COLLISION Aerie_Ivy_0_0 skipped (non-solid)
+REGION_COLLISION Aerie_Ivy_0_1 skipped (non-solid)
+REGION_COLLISION Aerie_Ivy_0_2 skipped (non-solid)
+REGION_COLLISION Aerie_Ivy_0_-1 skipped (non-solid)
+REGION_COLLISION Aerie_Ivy_0_-2 skipped (non-solid)
+REGION_COLLISION Aerie_Ivy_0_-3 skipped (non-solid)
+REGION_COLLISION Aerie_Ivy_1_0 skipped (non-solid)
+REGION_COLLISION Aerie_Ivy_1_1 skipped (non-solid)
+REGION_COLLISION Aerie_Ivy_1_2 skipped (non-solid)
+REGION_COLLISION Aerie_Ivy_1_-1 skipped (non-solid)
+REGION_COLLISION Aerie_Ivy_1_-2 skipped (non-solid)
+REGION_COLLISION Aerie_Ivy_1_-3 skipped (non-solid)
+REGION_COLLISION Aerie_Ivy_2_0 skipped (non-solid)
+REGION_COLLISION Aerie_Ivy_2_1 skipped (non-solid)
+REGION_COLLISION Aerie_Ivy_2_2 skipped (non-solid)
+REGION_COLLISION Aerie_Ivy_2_-2 skipped (non-solid)
+REGION_COLLISION Aerie_Ivy_2_-3 skipped (non-solid)
+REGION_COLLISION Aerie_Ivy_-1_0 skipped (non-solid)
+REGION_COLLISION Aerie_Ivy_-1_1 skipped (non-solid)
+REGION_COLLISION Aerie_Ivy_-1_2 skipped (non-solid)
+REGION_COLLISION Aerie_Ivy_-1_-1 skipped (non-solid)
+REGION_COLLISION Aerie_Ivy_-1_-2 skipped (non-solid)
+REGION_COLLISION Aerie_Ivy_-2_0 skipped (non-solid)
+REGION_COLLISION Aerie_Ivy_-2_1 skipped (non-solid)
+REGION_COLLISION Aerie_Ivy_-2_2 skipped (non-solid)
+REGION_COLLISION Aerie_Ivy_-2_-1 skipped (non-solid)
+REGION_COLLISION Aerie_Ivy_-2_-2 skipped (non-solid)
+REGION_COLLISION Aerie_Ivy_-2_-3 skipped (non-solid)
+REGION_COLLISION Aerie_Ivy_-3_0 skipped (non-solid)
+REGION_COLLISION Aerie_Ivy_-3_1 skipped (non-solid)
+REGION_COLLISION Aerie_Ivy_-3_2 skipped (non-solid)
+REGION_COLLISION Aerie_Ivy_-3_-2 skipped (non-solid)
+REGION_COLLISION Aerie_Ivy_-3_-3 skipped (non-solid)
+REGION_COLLISION Aerie_Lagoon skipped (non-solid)
+REGION_COLLISION Aerie_Mandible_0 skipped (non-solid)
+REGION_COLLISION Aerie_Mandible_1 skipped (non-solid)
+REGION_COLLISION Aerie_Mandible_2 skipped (non-solid)
+REGION_COLLISION Aerie_Mandible_3 skipped (non-solid)
+REGION_COLLISION Aerie_Mandible_4 skipped (non-solid)
+REGION_COLLISION Aerie_Mandible_5 skipped (non-solid)
+REGION_COLLISION Aerie_Mandible_6 skipped (non-solid)
+REGION_COLLISION Aerie_Mandible_7 skipped (non-solid)
+REGION_COLLISION Aerie_Needles_0_0 skipped (non-solid)
+REGION_COLLISION Aerie_Needles_0_1 skipped (non-solid)
+REGION_COLLISION Aerie_Needles_0_2 skipped (non-solid)
+REGION_COLLISION Aerie_Needles_0_-1 skipped (non-solid)
+REGION_COLLISION Aerie_Needles_0_-2 skipped (non-solid)
+REGION_COLLISION Aerie_Needles_0_-3 skipped (non-solid)
+REGION_COLLISION Aerie_Needles_1_0 skipped (non-solid)
+REGION_COLLISION Aerie_Needles_1_1 skipped (non-solid)
+REGION_COLLISION Aerie_Needles_1_2 skipped (non-solid)
+REGION_COLLISION Aerie_Needles_1_-1 skipped (non-solid)
+REGION_COLLISION Aerie_Needles_1_-2 skipped (non-solid)
+REGION_COLLISION Aerie_Needles_1_-3 skipped (non-solid)
+REGION_COLLISION Aerie_Needles_2_0 skipped (non-solid)
+REGION_COLLISION Aerie_Needles_2_1 skipped (non-solid)
+REGION_COLLISION Aerie_Needles_2_2 skipped (non-solid)
+REGION_COLLISION Aerie_Needles_2_-2 skipped (non-solid)
+REGION_COLLISION Aerie_Needles_2_-3 skipped (non-solid)
+REGION_COLLISION Aerie_Needles_-1_0 skipped (non-solid)
+REGION_COLLISION Aerie_Needles_-1_1 skipped (non-solid)
+REGION_COLLISION Aerie_Needles_-1_2 skipped (non-solid)
+REGION_COLLISION Aerie_Needles_-1_-1 skipped (non-solid)
+REGION_COLLISION Aerie_Needles_-1_-2 skipped (non-solid)
+REGION_COLLISION Aerie_Needles_-2_0 skipped (non-solid)
+REGION_COLLISION Aerie_Needles_-2_1 skipped (non-solid)
+REGION_COLLISION Aerie_Needles_-2_2 skipped (non-solid)
+REGION_COLLISION Aerie_Needles_-2_-1 skipped (non-solid)
+REGION_COLLISION Aerie_Needles_-2_-2 skipped (non-solid)
+REGION_COLLISION Aerie_Needles_-2_-3 skipped (non-solid)
+REGION_COLLISION Aerie_Needles_-3_0 skipped (non-solid)
+REGION_COLLISION Aerie_Needles_-3_1 skipped (non-solid)
+REGION_COLLISION Aerie_Needles_-3_2 skipped (non-solid)
+REGION_COLLISION Aerie_Needles_-3_-2 skipped (non-solid)
+REGION_COLLISION Aerie_Needles_-3_-3 skipped (non-solid)
+REGION_COLLISION Aerie_Nimbus skipped (non-solid)
+REGION_COLLISION Aerie_Petals_0_0 skipped (non-solid)
+REGION_COLLISION Aerie_Petals_0_1 skipped (non-solid)
+REGION_COLLISION Aerie_Petals_0_2 skipped (non-solid)
+REGION_COLLISION Aerie_Petals_0_-1 skipped (non-solid)
+REGION_COLLISION Aerie_Petals_0_-2 skipped (non-solid)
+REGION_COLLISION Aerie_Petals_0_-3 skipped (non-solid)
+REGION_COLLISION Aerie_Petals_1_0 skipped (non-solid)
+REGION_COLLISION Aerie_Petals_1_1 skipped (non-solid)
+REGION_COLLISION Aerie_Petals_1_2 skipped (non-solid)
+REGION_COLLISION Aerie_Petals_1_-1 skipped (non-solid)
+REGION_COLLISION Aerie_Petals_1_-2 skipped (non-solid)
+REGION_COLLISION Aerie_Petals_1_-3 skipped (non-solid)
+REGION_COLLISION Aerie_Petals_2_0 skipped (non-solid)
+REGION_COLLISION Aerie_Petals_2_1 skipped (non-solid)
+REGION_COLLISION Aerie_Petals_2_-2 skipped (non-solid)
+REGION_COLLISION Aerie_Petals_2_-3 skipped (non-solid)
+REGION_COLLISION Aerie_Petals_-1_0 skipped (non-solid)
+REGION_COLLISION Aerie_Petals_-1_1 skipped (non-solid)
+REGION_COLLISION Aerie_Petals_-1_2 skipped (non-solid)
+REGION_COLLISION Aerie_Petals_-1_-1 skipped (non-solid)
+REGION_COLLISION Aerie_Petals_-1_-2 skipped (non-solid)
+REGION_COLLISION Aerie_Petals_-2_0 skipped (non-solid)
+REGION_COLLISION Aerie_Petals_-2_1 skipped (non-solid)
+REGION_COLLISION Aerie_Petals_-2_2 skipped (non-solid)
+REGION_COLLISION Aerie_Petals_-2_-1 skipped (non-solid)
+REGION_COLLISION Aerie_Petals_-2_-2 skipped (non-solid)
+REGION_COLLISION Aerie_Petals_-2_-3 skipped (non-solid)
+REGION_COLLISION Aerie_Petals_-3_0 skipped (non-solid)
+REGION_COLLISION Aerie_Petals_-3_1 skipped (non-solid)
+REGION_COLLISION Aerie_Petals_-3_2 skipped (non-solid)
+REGION_COLLISION Aerie_Petals_-3_-2 skipped (non-solid)
+REGION_COLLISION Aerie_Petals_-3_-3 skipped (non-solid)
+REGION_COLLISION Aerie_Planks skipped (non-solid)
+REGION_COLLISION Aerie_Prisms_0_0 skipped (non-solid)
+REGION_COLLISION Aerie_Prisms_0_1 skipped (non-solid)
+REGION_COLLISION Aerie_Prisms_0_2 skipped (non-solid)
+REGION_COLLISION Aerie_Prisms_0_-1 skipped (non-solid)
+REGION_COLLISION Aerie_Prisms_0_-2 skipped (non-solid)
+REGION_COLLISION Aerie_Prisms_0_-3 skipped (non-solid)
+REGION_COLLISION Aerie_Prisms_1_0 skipped (non-solid)
+REGION_COLLISION Aerie_Prisms_1_1 skipped (non-solid)
+REGION_COLLISION Aerie_Prisms_1_2 skipped (non-solid)
+REGION_COLLISION Aerie_Prisms_1_-1 skipped (non-solid)
+REGION_COLLISION Aerie_Prisms_1_-2 skipped (non-solid)
+REGION_COLLISION Aerie_Prisms_1_-3 skipped (non-solid)
+REGION_COLLISION Aerie_Prisms_2_0 skipped (non-solid)
+REGION_COLLISION Aerie_Prisms_2_1 skipped (non-solid)
+REGION_COLLISION Aerie_Prisms_2_2 skipped (non-solid)
+REGION_COLLISION Aerie_Prisms_2_-2 skipped (non-solid)
+REGION_COLLISION Aerie_Prisms_-1_0 skipped (non-solid)
+REGION_COLLISION Aerie_Prisms_-1_1 skipped (non-solid)
+REGION_COLLISION Aerie_Prisms_-1_2 skipped (non-solid)
+REGION_COLLISION Aerie_Prisms_-1_-1 skipped (non-solid)
+REGION_COLLISION Aerie_Prisms_-1_-2 skipped (non-solid)
+REGION_COLLISION Aerie_Prisms_-2_0 skipped (non-solid)
+REGION_COLLISION Aerie_Prisms_-2_1 skipped (non-solid)
+REGION_COLLISION Aerie_Prisms_-2_2 skipped (non-solid)
+REGION_COLLISION Aerie_Prisms_-2_-1 skipped (non-solid)
+REGION_COLLISION Aerie_Prisms_-2_-2 skipped (non-solid)
+REGION_COLLISION Aerie_Prisms_-2_-3 skipped (non-solid)
+REGION_COLLISION Aerie_Prisms_-3_0 skipped (non-solid)
+REGION_COLLISION Aerie_Prisms_-3_1 skipped (non-solid)
+REGION_COLLISION Aerie_Prisms_-3_2 skipped (non-solid)
+REGION_COLLISION Aerie_Prisms_-3_-2 skipped (non-solid)
+REGION_COLLISION Aerie_Prisms_-3_-3 skipped (non-solid)
+REGION_COLLISION Aerie_RootSoil_0_0 skipped (non-solid)
+REGION_COLLISION Aerie_RootSoil_0_1 skipped (non-solid)
+REGION_COLLISION Aerie_RootSoil_0_-1 skipped (non-solid)
+REGION_COLLISION Aerie_RootSoil_0_-2 skipped (non-solid)
+REGION_COLLISION Aerie_RootSoil_1_0 skipped (non-solid)
+REGION_COLLISION Aerie_RootSoil_1_1 skipped (non-solid)
+REGION_COLLISION Aerie_RootSoil_1_2 skipped (non-solid)
+REGION_COLLISION Aerie_RootSoil_1_-1 skipped (non-solid)
+REGION_COLLISION Aerie_RootSoil_1_-2 skipped (non-solid)
+REGION_COLLISION Aerie_RootSoil_1_-3 skipped (non-solid)
+REGION_COLLISION Aerie_RootSoil_2_0 skipped (non-solid)
+REGION_COLLISION Aerie_RootSoil_2_-2 skipped (non-solid)
+REGION_COLLISION Aerie_RootSoil_-1_0 skipped (non-solid)
+REGION_COLLISION Aerie_RootSoil_-1_1 skipped (non-solid)
+REGION_COLLISION Aerie_RootSoil_-1_2 skipped (non-solid)
+REGION_COLLISION Aerie_RootSoil_-1_-1 skipped (non-solid)
+REGION_COLLISION Aerie_RootSoil_-1_-2 skipped (non-solid)
+REGION_COLLISION Aerie_RootSoil_-2_0 skipped (non-solid)
+REGION_COLLISION Aerie_RootSoil_-2_1 skipped (non-solid)
+REGION_COLLISION Aerie_RootSoil_-2_2 skipped (non-solid)
+REGION_COLLISION Aerie_RootSoil_-2_-1 skipped (non-solid)
+REGION_COLLISION Aerie_RootSoil_-2_-2 skipped (non-solid)
+REGION_COLLISION Aerie_RootSoil_-2_-3 skipped (non-solid)
+REGION_COLLISION Aerie_RootSoil_-3_1 skipped (non-solid)
+REGION_COLLISION Aerie_RootSoil_-3_-2 skipped (non-solid)
+REGION_COLLISION Aerie_Slate_0_0 skipped (non-solid)
+REGION_COLLISION Aerie_Slate_0_1 skipped (non-solid)
+REGION_COLLISION Aerie_Slate_0_2 skipped (non-solid)
+REGION_COLLISION Aerie_Slate_0_-1 skipped (non-solid)
+REGION_COLLISION Aerie_Slate_0_-2 skipped (non-solid)
+REGION_COLLISION Aerie_Slate_0_-3 skipped (non-solid)
+REGION_COLLISION Aerie_Slate_1_0 skipped (non-solid)
+REGION_COLLISION Aerie_Slate_1_1 skipped (non-solid)
+REGION_COLLISION Aerie_Slate_1_2 skipped (non-solid)
+REGION_COLLISION Aerie_Slate_1_-1 skipped (non-solid)
+REGION_COLLISION Aerie_Slate_1_-2 skipped (non-solid)
+REGION_COLLISION Aerie_Slate_1_-3 skipped (non-solid)
+REGION_COLLISION Aerie_Slate_2_0 skipped (non-solid)
+REGION_COLLISION Aerie_Slate_2_-2 skipped (non-solid)
+REGION_COLLISION Aerie_Slate_-1_0 skipped (non-solid)
+REGION_COLLISION Aerie_Slate_-1_1 skipped (non-solid)
+REGION_COLLISION Aerie_Slate_-1_2 skipped (non-solid)
+REGION_COLLISION Aerie_Slate_-1_-1 skipped (non-solid)
+REGION_COLLISION Aerie_Slate_-1_-2 skipped (non-solid)
+REGION_COLLISION Aerie_Slate_-2_0 skipped (non-solid)
+REGION_COLLISION Aerie_Slate_-2_1 skipped (non-solid)
+REGION_COLLISION Aerie_Slate_-2_2 skipped (non-solid)
+REGION_COLLISION Aerie_Slate_-2_-1 skipped (non-solid)
+REGION_COLLISION Aerie_Slate_-2_-2 skipped (non-solid)
+REGION_COLLISION Aerie_Slate_-2_-3 skipped (non-solid)
+REGION_COLLISION Aerie_Slate_-3_1 skipped (non-solid)
+REGION_COLLISION Aerie_Slate_-3_2 skipped (non-solid)
+REGION_COLLISION Aerie_Slate_-3_-2 skipped (non-solid)
+REGION_COLLISION Aerie_Spray_0_1 skipped (non-solid)
+REGION_COLLISION Aerie_Spray_1_0 skipped (non-solid)
+REGION_COLLISION Aerie_Spray_1_1 skipped (non-solid)
+REGION_COLLISION Aerie_Spray_1_-1 skipped (non-solid)
+REGION_COLLISION Aerie_Spray_2_1 skipped (non-solid)
+REGION_COLLISION Aerie_Spray_-1_0 skipped (non-solid)
+REGION_COLLISION Aerie_Spray_-1_-2 skipped (non-solid)
+REGION_COLLISION Aerie_Spray_-2_0 skipped (non-solid)
+REGION_COLLISION Aerie_Spray_-2_2 skipped (non-solid)
+REGION_COLLISION Aerie_Spray_-3_-2 skipped (non-solid)
+REGION_COLLISION Aerie_Wyrms skipped (non-solid)
+REGION_PROPS skipped=0
+REGION_HOST mounted region_island.tscn
+WEAPON_EQUIPPED slot=0 id=sword weapon=weapon_arming_sword clip=1H_Slash duration=0.95 tip=0.84
+POPULATION region=island actors=45 candidates=0 placement=pools anim_ok=45
+POP_ACTOR Prismarch | walk=Walk run=Run idle=Idle attack=Prism/Cross hit=Hit die=Death
+POP_ACTOR Azure Dragon | walk=Walk run=Run idle=Idle attack=Attack hit=Hit die=Death
+POP_ACTOR Eclipse Seraph | walk=Walk run=Run idle=Idle attack=Attack hit=Hit die=Death
+POP_ACTOR Ice Queen | walk=Motion/walk run=Motion/run idle=Motion/idle attack=Motion/attack hit=Hit die=Death
+POP_ACTOR Ice Queen | walk=Motion/walk run=Motion/run idle=Motion/idle attack=Motion/attack hit=Hit die=Death
+POP_ACTOR Ice Queen | walk=Motion/walk run=Motion/run idle=Motion/idle attack=Motion/attack hit=Hit die=Death
+POP_ACTOR Ice Queen | walk=Motion/walk run=Motion/run idle=Motion/idle attack=Motion/attack hit=Hit die=Death
+POP_ACTOR Ice Queen | walk=Motion/walk run=Motion/run idle=Motion/idle attack=Motion/attack hit=Hit die=Death
+POP_ACTOR Aetherling | walk=Motion/walk run=Motion/run idle=Motion/idle attack=Motion/attack hit=Hit die=Death
+POP_ACTOR Aetherling | walk=Motion/walk run=Motion/run idle=Motion/idle attack=Motion/attack hit=Hit die=Death
+POP_ACTOR Aetherling | walk=Motion/walk run=Motion/run idle=Motion/idle attack=Motion/attack hit=Hit die=Death
+POP_ACTOR Aetherling | walk=Motion/walk run=Motion/run idle=Motion/idle attack=Motion/attack hit=Hit die=Death
+POP_ACTOR Aetherling | walk=Motion/walk run=Motion/run idle=Motion/idle attack=Motion/attack hit=Hit die=Death
+POP_ACTOR Aetherling | walk=Motion/walk run=Motion/run idle=Motion/idle attack=Motion/attack hit=Hit die=Death
+POP_ACTOR Aetherling | walk=Motion/walk run=Motion/run idle=Motion/idle attack=Motion/attack hit=Hit die=Death
+POP_ACTOR Aetherling | walk=Motion/walk run=Motion/run idle=Motion/idle attack=Motion/attack hit=Hit die=Death
+POP_ACTOR Golem 1 | walk=Motion/walk run=Motion/run idle=Motion/idle attack=Motion/attack hit=Hit die=Death
+POP_ACTOR Golem 1 | walk=Motion/walk run=Motion/run idle=Motion/idle attack=Motion/attack hit=Hit die=Death
+POP_ACTOR Golem 1 | walk=Motion/walk run=Motion/run idle=Motion/idle attack=Motion/attack hit=Hit die=Death
+POP_ACTOR Purple Golem | walk=Motion/walk run=Motion/run idle=Motion/idle attack=Motion/attack hit=Hit die=Death
+POP_ACTOR Purple Golem | walk=Motion/walk run=Motion/run idle=Motion/idle attack=Motion/attack hit=Hit die=Death
+POP_ACTOR Purple Golem | walk=Motion/walk run=Motion/run idle=Motion/idle attack=Motion/attack hit=Hit die=Death
+POP_ACTOR Golem 3 | walk=Motion/walk run=Motion/run idle=Motion/idle attack=Motion/attack hit=Hit die=Death
+POP_ACTOR Golem 3 | walk=Motion/walk run=Motion/run idle=Motion/idle attack=Motion/attack hit=Hit die=Death
+POP_ACTOR Golem 3 | walk=Motion/walk run=Motion/run idle=Motion/idle attack=Motion/attack hit=Hit die=Death
+POP_ACTOR Cloudhart | walk=Motion/walk run=Motion/run idle=Motion/idle attack=Motion/attack hit=Hit die=Death
+POP_ACTOR Cloudhart | walk=Motion/walk run=Motion/run idle=Motion/idle attack=Motion/attack hit=Hit die=Death
+POP_ACTOR Cloudhart | walk=Motion/walk run=Motion/run idle=Motion/idle attack=Motion/attack hit=Hit die=Death
+POP_ACTOR Cloudhart | walk=Motion/walk run=Motion/run idle=Motion/idle attack=Motion/attack hit=Hit die=Death
+POP_ACTOR Vesper Owl | walk=Motion/walk run=Motion/run idle=Motion/idle attack=Motion/attack hit=Hit die=Death
+POP_ACTOR Vesper Owl | walk=Motion/walk run=Motion/run idle=Motion/idle attack=Motion/attack hit=Hit die=Death
+POP_ACTOR Vesper Owl | walk=Motion/walk run=Motion/run idle=Motion/idle attack=Motion/attack hit=Hit die=Death
+POP_ACTOR Vesper Owl | walk=Motion/walk run=Motion/run idle=Motion/idle attack=Motion/attack hit=Hit die=Death
+POP_ACTOR Spire Drake | walk=Motion/walk run=Motion/run idle=Motion/idle attack=Motion/attack hit=Hit die=Death
+POP_ACTOR Spire Drake | walk=Motion/walk run=Motion/run idle=Motion/idle attack=Motion/attack hit=Hit die=Death
+POP_ACTOR Spire Drake | walk=Motion/walk run=Motion/run idle=Motion/idle attack=Motion/attack hit=Hit die=Death
+POP_ACTOR Spire Drake | walk=Motion/walk run=Motion/run idle=Motion/idle attack=Motion/attack hit=Hit die=Death
+POP_ACTOR Tideclaw | walk=Motion/walk run=Motion/run idle=Motion/idle attack=Motion/attack hit=Hit die=Death
+POP_ACTOR Tideclaw | walk=Motion/walk run=Motion/run idle=Motion/idle attack=Motion/attack hit=Hit die=Death
+POP_ACTOR Tideclaw | walk=Motion/walk run=Motion/run idle=Motion/idle attack=Motion/attack hit=Hit die=Death
+POP_ACTOR Tideclaw | walk=Motion/walk run=Motion/run idle=Motion/idle attack=Motion/attack hit=Hit die=Death
+POP_ACTOR Aurora Ray | walk=Motion/walk run=Motion/run idle=Motion/idle attack=Motion/attack hit=Hit die=Death
+POP_ACTOR Aurora Ray | walk=Motion/walk run=Motion/run idle=Motion/idle attack=Motion/attack hit=Hit die=Death
+POP_ACTOR Aurora Ray | walk=Motion/walk run=Motion/run idle=Motion/idle attack=Motion/attack hit=Hit die=Death
+POP_ACTOR Aurora Ray | walk=Motion/walk run=Motion/run idle=Motion/idle attack=Motion/attack hit=Hit die=Death
+REGION_WATER surfaces=0 apron=none
+REGION_SPAWN island at (0.0, 0.0) ground=0.000 radius=0.0
+REGION_MAP id=island meshes=272 polys~424402 bounds=[P: (-189.958, -38.9072, -183.1956), S: (376.0312, 61.5544, 369.08)] spawn=(0.0, 0.0, 0.0)
+PLAYER_SPAWN pos=(0.0, 0.006, 0.0) ground=0.0000 capsule_bottom=0.0060
+PLAYER_MODEL_FIT sole=0.1060 mesh_low=0.0843 capsule_bottom=0.0060 pivot_offset=0.3436
+PLAYER_MODEL_FIT sole=0.1060 mesh_low=0.0843 capsule_bottom=0.0060 pivot_offset=0.3436
+CARVEFLAG carrier=Region value=true
+NAV_EDGE margin=1.00
+NAV_CUTOUTS rects=0 trunk_circles=0
+NAV_BRIDGES decks=0 verts=0
+NAV_WATERMASK cells=0
+NAV_FILTER slope=0 blocked=0 low=0
+NAV_BAKE source_tris=14829 bake_ms=366 polygons=3771 vertices=3049 approx_cells=435520 cell=0.25
+NAV_STITCH parts=1 links=0
+ERROR: Cannot create file 'user://region_cache/island_nav.res'.
+   at: save (core/io/resource_format_binary.cpp:2117)
+   GDScript backtrace (most recent call first):
+       [0] _nav_cache_save (res://scripts/nav_world.gd:817)
+       [1] build (res://scripts/nav_world.gd:330)
+       [2] _ready (res://scripts/game_controller.gd:301)
+SHIPPED_INPUT node=/root/Game in_tree=true unhandled_enabled=true
+SHIPPED_NAV polygons=3771 vertices=3049 region_polys=3771 map_rid_ok=true
+SHIPPED_PLAYER pos=(0.0, 0.006, 0.0) in_tree=true
+SHIPPED_PATH a=(0.0, 0.1085, 0.0) b=(5.0, 0.1085, 0.0) points=3 length=5.00
+DEEP_ISLANDS_HIDDEN
+GAME_CAM pitch=60 dist=18.0..26.0 focus_owner=<Object#null>
+NAV_LINKS links=0 tree_obstacles=0
+ISLAND_DETAIL skipped: authored world
+EXPORTED_NAVMESH region=island polys=3771 verts=3049 path=/home/dormage/code/MMO3D2/.path_audit/navmesh/island_navmesh.json
