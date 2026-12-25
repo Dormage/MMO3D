@@ -256,10 +256,7 @@ fn handle_one(sim: &mut Sim, source: i64, target: i64, spec: DamageSpec) -> Resu
             }
         }
     }
-    if direct
-        && result.amount > 0
-        && result.hp_after > 0
-        && matches!(origin, DamageOrigin::Ability { .. })
+    if result.hp_after > 0
         && sim
             .combat
             .actor(source)
@@ -268,6 +265,7 @@ fn handle_one(sim: &mut Sim, source: i64, target: i64, spec: DamageSpec) -> Resu
             .combat
             .actor(target)
             .is_some_and(|actor| actor.is_monster())
+        && sim.combat.hostile(source, target)
     {
         events.push(Event::Combat(CombatEvent::MonsterAggro {
             actor: target,

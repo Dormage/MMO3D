@@ -2294,6 +2294,17 @@ fn direct_damage_pulls_an_idle_monster_onto_its_attacker() {
 }
 
 #[test]
+fn non_direct_damage_pulls_an_idle_monster_onto_its_attacker() {
+    let mut sim = sim();
+    sim.combat
+        .insert_actor(Combatant::new_hero(1, "Hero", Some(Point::new(0, 0, 0))));
+    spawn_monster(&mut sim, 2, "bee", Point::new(1000, 0, 0));
+    sim.combat.actor_mut(2).unwrap().target = None;
+    let _ = run(&mut sim, damage_without_direct(1, 2, 1));
+    assert_eq!(sim.combat.actor(2).unwrap().target, Some(1));
+}
+
+#[test]
 fn monster_aggro_ignores_stealth() {
     let mut sim = sim();
     sim.combat
