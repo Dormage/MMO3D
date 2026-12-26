@@ -47,6 +47,22 @@ func run() -> void:
 			return fail("Missing summoned bell or wrist socket")
 		if fx.used>fx.pieces.instance_count or spell.field.get_shader_parameter("age")!=-1.:
 			return fail("Requiem cast did not reset")
+		# The final modifier must see recoil without interrupting the attack.
+		var swords = spell.swords
+		boss.flinch.strike(Vector3.BACK,1.)
+		await process_frame
+		await process_frame
+		if not boss.flinch.conductor or not boss.flinch.bending or not swords.active:
+			return fail("Missing recoil layer")
+		if swords.palms.has(-1) or swords.blades.visible_instance_count!=6 or swords.grips[0].is_zero_approx():
+			return fail("Missing blade or unbound grip")
+		for i in 6:
+			for j in i:
+				if swords.grips[i].distance_to(swords.grips[j])<.25:
+					return fail("Overlapping grips")
+		if boss._player.current_animation!="Attack" or not is_equal_approx(boss._player.current_animation_position,64./30.*.82):
+			return fail("Recoil interrupted Requiem")
+		boss.flinch.reset()
 		hero.position = Vector3(-3.,.14,-1.)
 		fx.sample(10+wind*.89)
 		if not fx.seal.global_basis.x.is_equal_approx(Vector3.RIGHT*6.62):
@@ -57,6 +73,8 @@ func run() -> void:
 		fx.stop_cast()
 		if spell.is_visible_in_tree() or fx.bell.playing or boss._player.current_animation=="Attack":
 			return fail("Requiem cancellation")
+		if swords.active or swords.blades.visible_instance_count!=0 or spell.wake.visible:
+			return fail("Cancelled cast left a sword or crystals behind")
 		# A fresh observer may see the impact without a cast packet.
 		fx.release(700,hero,"vesperion")
 		fx.sample(700)
@@ -72,12 +90,27 @@ func run() -> void:
 				local_pos = spell.bells.get_instance_transform(i).origin
 			if (spell.global_basis*local_pos).distance_to(foot)>.001:
 				return fail("Bell missed its marked landing")
+		var wake = spell.wake
+		var placement: Transform3D = wake.global_transform
+		if not wake.visible or not placement.basis.z.is_equal_approx(hero.position.slide(Vector3.UP).normalized()):
+			return fail("Crystal wave missed the target direction")
+		if wake.terrain==null or wake.shards.visible_instance_count<1000:
+			return fail("Crystal field missing")
 		fx.sample(723)
 		if absf(spell.field.get_shader_parameter("age")-.23)>.001 or fx.used>fx.pieces.instance_count:
 			return fail("Requiem recovery")
 		fx.sample(769)
 		if fx.visible or boss._player.current_animation=="Attack":
 			return fail("Requiem did not settle")
+		boss.position.x += 1.
+		boss.rotation.y += .7
+		await process_frame
+		if not wake.visible or not placement.is_equal_approx(wake.global_transform) or wake.age<.23:
+			return fail("Crystal wake moved with caster or vanished during recovery")
+		boss.position = Vector3.ZERO
+		wake.sample(wake.LIFE)
+		if wake.visible or wake.is_processing():
+			return fail("Crystal wake did not expire")
 		print("VESPERION_OK six chimes, wind=",wind," downbeat=",64./30.)
 	slope.free()
 	boss.free()
