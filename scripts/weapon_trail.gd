@@ -4,9 +4,12 @@ extends Node3D
 var _local_tip := Vector3.ZERO
 var _last_frame := -1
 var _white: StandardMaterial3D
+var _paint := Color.TRANSPARENT
+## The soft glow around the edge. Only the player's own swing pays for it.
+var halo := true
 
-const MAX_AGE := 0.13
-const MAX_POINTS := 18
+const Tuning := preload("res://scripts/combat_tuning.gd")
+const MAX_POINTS := 24
 
 var _holder: Node3D
 var _tip_len := 0.9
@@ -115,69 +118,108 @@ func measure_tip(model: Node3D) -> void:
 					_local_tip = point
 
 
+## The skill's own colour, or transparent for a plain steel swing.
+func set_paint(color: Color) -> void:
+	_paint = color
+
+
 func sample_swing(progress: float, delta: float) -> void:
 	if not _active or not _holder.is_visible_in_tree() or _last_frame == Engine.get_process_frames():
 		return
 	_last_frame = Engine.get_process_frames()
 	_clock += delta
-	var tip := _holder.global_transform * _local_tip
-	if progress < 0.15 or progress > 0.88:
+	if progress < 0.12 or progress > 0.9:
 		_points.clear()
 		_mi.visible = false
 		return
 	_points.append({"pose":_holder.global_transform.orthonormalized(),"time":_clock})
-	while _points.size() > MAX_POINTS or (_points.size() > 2 and _clock - _points[1].time > MAX_AGE):
+	while _points.size() > MAX_POINTS or (_points.size() > 2 and _clock - _points[1].time > Tuning.trail_time):
 		_points.pop_front()
 	var camera := get_viewport().get_camera_3d()
 	if camera == null or _points.size() < 2:
 		return
 	# Interpolate rotation around the palm first. A straight chord between
 	# widely spaced frames would cut through the character on a fast turn.
-	var path := PackedVector3Array()
+	# Each row runs from inside the blade to slightly beyond its real tip.
+	var outer := _local_tip * Tuning.trail_reach
+	var inner := _local_tip * Tuning.trail_inner
+	var tips := PackedVector3Array()
+	var roots := PackedVector3Array()
 	for i in range(1,_points.size()):
 		var a: Transform3D = _points[i-1].pose
 		var b: Transform3D = _points[i].pose
-		var steps := clampi(ceili(a.basis.get_rotation_quaternion().angle_to(b.basis.get_rotation_quaternion()) / 0.25),1,8)
+		var steps := clampi(ceili(a.basis.get_rotation_quaternion().angle_to(b.basis.get_rotation_quaternion()) / 0.2),1,8)
 		for j in steps:
-			path.append(a.interpolate_with(b,float(j)/steps) * _local_tip)
-	path.append(tip)
-	# Cut corners at wrist reversals, keeping both endpoints fixed.
-	for pass_index in 2:
-		var smooth := PackedVector3Array([path[0]])
-		for i in range(1,path.size()):
-			smooth.append(path[i-1].lerp(path[i],0.25))
-			smooth.append(path[i-1].lerp(path[i],0.75))
-		smooth.append(tip)
-		path = smooth
+			var pose := a.interpolate_with(b,float(j)/steps)
+			tips.append(pose * outer)
+			roots.append(pose * inner)
+	var last: Transform3D = _points[-1].pose
+	tips.append(last * outer)
+	roots.append(last * inner)
+	# Round off wrist reversals without moving either end.
+	tips = _round(tips)
+	roots = _round(roots)
 	var length := 0.0
-	for i in range(1,path.size()):
-		length += path[i-1].distance_to(path[i])
-	var strength := smoothstep(0.19,0.68,length) * smoothstep(0.15,0.31,progress) * (1.0-smoothstep(0.70,0.88,progress))
+	for i in range(1,tips.size()):
+		length += tips[i-1].distance_to(tips[i])
+	var skill := _paint.a > 0.0
+	var strength := smoothstep(0.19,0.68,length) * smoothstep(0.12,0.27,progress) * (1.0-smoothstep(0.7,0.9,progress))
 	_mi.visible = strength > 0.01
 	if not _mi.visible:
 		return
-	var width := clampf(camera.global_position.distance_to(tip)*0.0019,0.021,0.05)
+	var body := _paint if skill else Tuning.trail_steel.lerp(_tint,0.18)
+	var edge := body.lerp(Color.WHITE,0.55 if skill else 0.85)
+	var width := clampf(camera.global_position.distance_to(tips[-1])*0.0042,0.045,0.1) * (1.3 if skill else 1.0)
 	_mesh.clear_surfaces()
 	_mesh.surface_begin(Mesh.PRIMITIVE_TRIANGLES,_white)
 	var view := camera.global_basis.z
 	var side := camera.global_basis.x
 	var previous := Vector3.ZERO
 	var distance := 0.0
-	for i in path.size():
-		var tangent := path[mini(i+1,path.size()-1)] - path[maxi(i-1,0)]
+	for i in tips.size():
+		var tangent := tips[mini(i+1,tips.size()-1)] - tips[maxi(i-1,0)]
 		var normal := view.cross(tangent).normalized()
 		if not normal.is_zero_approx():
 			side = normal if side.dot(normal) >= 0 else -normal
 		if i > 0:
-			var segment := path[i].distance_to(path[i-1])
-			var u := clampf(1.0-distance/maxf(length,0.01),0.0,1.0)
-			distance += segment
-			var v := clampf(1.0-distance/maxf(length,0.01),0.0,1.0)
-			_strip(path[i-1],path[i],previous,side,u,v,width*2.7,0.0,_tint,0.22*strength)
-			_strip(path[i-1],path[i],previous,side,u,v,width,0.0,Color.WHITE,strength)
-			_strip(path[i-1],path[i],previous,side,u,v,width*0.42,width*3.4,Color.WHITE,0.64*strength)
+			var u := distance/maxf(length,0.01)
+			distance += tips[i].distance_to(tips[i-1])
+			var v := distance/maxf(length,0.01)
+			# u and v are 0 at the oldest point and 1 at the blade.
+			var fade_a := pow(u,1.35)*strength
+			var fade_b := pow(v,1.35)*strength
+			_sheet(roots[i-1],tips[i-1],roots[i],tips[i],body,fade_a,fade_b)
+			if halo and Controls.quality != 1:
+				_strip(tips[i-1],tips[i],previous,side,1.0-u,1.0-v,width*2.4,0.0,body,0.34*strength)
+			_strip(tips[i-1],tips[i],previous,side,1.0-u,1.0-v,width,0.0,edge,strength)
 		previous = side
 	_mesh.surface_end()
+
+
+static func _round(path: PackedVector3Array) -> PackedVector3Array:
+	if path.size() < 3:
+		return path
+	var smooth := PackedVector3Array([path[0]])
+	for i in range(1,path.size()):
+		smooth.append(path[i-1].lerp(path[i],0.25))
+		smooth.append(path[i-1].lerp(path[i],0.75))
+	smooth.append(path[-1])
+	return smooth
+
+
+## The swept surface: clear at the hand, dense towards the cutting edge.
+func _sheet(r0: Vector3,t0: Vector3,r1: Vector3,t1: Vector3,color: Color,a: float,b: float) -> void:
+	var m0 := r0.lerp(t0,0.62)
+	var m1 := r1.lerp(t1,0.62)
+	var row := [[r0,m0,r1,m1,0.0,0.3],[m0,t0,m1,t1,0.3,0.72]]
+	for part: Array in row:
+		var near_a := Color(color,part[4]*a)
+		var far_a := Color(color,part[5]*a)
+		var near_b := Color(color,part[4]*b)
+		var far_b := Color(color,part[5]*b)
+		for corner: Array in [[part[0],near_a],[part[1],far_a],[part[3],far_b],[part[0],near_a],[part[3],far_b],[part[2],near_b]]:
+			_mesh.surface_set_color(corner[1])
+			_mesh.surface_add_vertex(corner[0])
 
 
 func _strip(a: Vector3,b: Vector3,na: Vector3,nb: Vector3,u: float,v: float,width: float,offset: float,color: Color,opacity: float) -> void:
@@ -205,7 +247,7 @@ func _draw_cast() -> void:
 	var tip := _holder.global_position + _holder.global_basis.y * _tip_len
 	var frame := _anchor.global_basis.orthonormalized()
 	var center := tip + frame.z * release * 0.35
-	var radius := 0.07 + _strength * 0.14 + release * 0.43
+	var radius := 0.1 + _strength * 0.24 + release * 0.55
 	_mi.visible = true
 	_mesh.clear_surfaces()
 	_mesh.surface_begin(Mesh.PRIMITIVE_TRIANGLES, _mat)
@@ -214,7 +256,7 @@ func _draw_cast() -> void:
 		var b := a + TAU / 48.0
 		var start := frame.x * cos(a) + frame.y * sin(a)
 		var end := frame.x * cos(b) + frame.y * sin(b)
-		var width := 0.042 if i % 6 == 0 else 0.013
+		var width := 0.075 if i % 6 == 0 else 0.026
 		_seg(center + start * (radius - width), center + start * radius,
 				center + end * radius, center + end * (radius - width), 1.5)
 	_mesh.surface_end()

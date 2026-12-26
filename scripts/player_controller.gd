@@ -33,6 +33,10 @@ const SelectionMarker := preload("res://scripts/selection_marker.gd")
 const GatherMotion := preload("res://scripts/gather_motion.gd")
 const WeaponHolder := preload("res://scripts/weapon_holder.gd")
 const WeaponTrail := preload("res://scripts/weapon_trail.gd")
+const Tuning := preload("res://scripts/combat_tuning.gd")
+const SkillFx := preload("res://scripts/skill_fx.gd")
+const HitFlinch := preload("res://scripts/boss_flinch.gd")
+var flinch: HitFlinch
 const SoleSampleCache := preload("res://scripts/sole_sample_cache.gd")
 signal equipment_changed
 
@@ -98,6 +102,11 @@ var melee_motion := preload("res://scripts/melee_motion.gd").new()
 var cast_motion := preload("res://scripts/cast_motion.gd").new()
 var _grip_pose: SkeletonModifier3D
 var _weapon: Node3D
+var _weapon_rest := Vector3.ONE
+var _swell := 0.0
+var _held_speed := 0.0
+var _hold := 0
+var _follow := 0.0
 var _shield: Node3D
 var _is_bow := false
 var _trail_style := "slash"
@@ -301,6 +310,12 @@ func _build_visual() -> void:
 	_sk.add_child(armor_motion)
 	shield_motion.actor = self
 	_sk.add_child(shield_motion)
+	# Before the grips, so weapon and shield follow a staggered body.
+	flinch = HitFlinch.new()
+	_sk.add_child(flinch)
+	flinch.setup("hero")
+	flinch.tall = model_height
+	flinch.fit_rig(_sk,model_height,_pivot.global_basis.orthonormalized())
 	_grip_pose = preload("res://scripts/grip_pose.gd").new()
 	_sk.add_child(_grip_pose)
 	# Right-hand weapon holder and left-hand shield holder.  Both are custom
@@ -420,6 +435,8 @@ func _equip_loadout(index: int, from_panel := false) -> void:
 		_weapon = Gear.tool(key)
 	else:
 		_weapon = preload("res://scripts/glb_util.gd").instantiate("res://assets/models/weapons/%s.glb" % String(data["weapon"]))
+	_weapon_rest = _weapon.scale
+	_swell = 0.0
 	_weapon.name = "Weapon_" + String(data["id"])
 	target_holder.add_child(_weapon)
 	Gear.Aura.apply(_weapon, equipment.main_hand[1])
@@ -1328,9 +1345,55 @@ func stop_skill() -> void:
 
 func scale_attack_to_impact(seconds: float, start_phase := 0.0) -> void:
 	_ap.speed_scale = _ap.get_animation(_attack_clip).length * (impact_phase() - start_phase) / seconds
+	_follow = seconds * {"1H_Slash":0.54,"2H_Slash":1.08,"BowShot":0.79,"Cast":0.79}.get(_attack_clip,1.0)
 
+## The cut lands earlier in some clips than half way. Fit the rest of the swing
+## into its usual time, so a hero is free again exactly when they used to be.
+func _finish_swing() -> void:
+	if _follow > 0.0 and _attacking and _ap.speed_scale > 0.0 and _ap.current_animation == _attack_clip and attack_progress() >= impact_phase():
+		_ap.speed_scale = _ap.current_animation_length * (1.0 - impact_phase()) / _follow
+		_follow = 0.0
+
+
+## Hit-stop. Hold the swing on the contact frame, then make up the lost time in
+## the follow-through, so the clip still ends when it would have.
+func hold_pose(seconds: float) -> void:
+	if not _attacking or defeated or _ap.speed_scale <= 0. or seconds <= 0. or not is_inside_tree():
+		return
+	_hold += 1
+	_finish_swing()
+	_held_speed = _ap.speed_scale
+	_ap.speed_scale = 0.
+	get_tree().create_timer(seconds).timeout.connect(_release_pose.bind(_hold,seconds))
+
+func _release_pose(serial: int, seconds: float) -> void:
+	# A new swing, a walk or a fall has already taken over the player's clip.
+	if serial != _hold or _held_speed <= 0. or _ap.speed_scale != 0.:
+		return
+	var rest := (_ap.current_animation_length-_ap.current_animation_position) if _attacking else 0.
+	var due := rest/_held_speed-seconds
+	_ap.speed_scale = rest/due if due > .05 else _held_speed
+	_held_speed = 0.
+
+## Weapons grow through the active frames so a swing reads from far above.
+func _grow_weapon() -> void:
+	var amount := 0.
+	if _attacking and not _ap.current_animation in GatherMotion.CLIPS:
+		var p := attack_progress()
+		var c := impact_phase()
+		var release := 1.-smoothstep(c+.10,c+.32,p)
+		if _attack_clip in ["Cast","BowShot"]:
+			amount = Tuning.charge_swell*smoothstep(.05,c*.85,p)*release
+		else:
+			amount = Tuning.weapon_swell*smoothstep(c*.3,c*.72,p)*release
+	if is_equal_approx(amount,_swell) or not is_instance_valid(_weapon):
+		return
+	_swell = amount
+	_weapon.scale = _weapon_rest*(1.+amount)
 
 func _sample_swing() -> void:
+	_finish_swing()
+	_grow_weapon()
 	if melee_motion.action in ["mine","chop"]:
 		return
 	if _attacking and _trail_style not in ["cast","bow"]:
@@ -1347,14 +1410,18 @@ func impact_phase() -> float:
 	if _ap and _ap.current_animation in GatherMotion.CLIPS:
 		return GatherMotion.CONTACT
 	match _attack_clip:
-		"2H_Slash": return 0.48
+		# Measured: where the blade crosses the target at full speed.
+		"2H_Slash": return 0.51
+		"Thrust": return 0.39
 		"BowShot", "Cast": return 0.56
-		"1H_Slash": return 0.65
+		"1H_Slash": return 0.44
 		_: return 0.5
 
 
 func fall_in_battle() -> void:
 	defeated = true
+	flinch.reset()
+	_held_speed = 0.0
 	cancel_path()
 	_attacking = false
 	_settle_timer = 0.0
@@ -1387,10 +1454,10 @@ func play_gather(kind: String, seconds: float, elapsed: float) -> void:
 	_ap.seek(elapsed/seconds,true)
 
 
-func play_attack(spell := "", seconds := 0.0, preview := false) -> void:
+func play_attack(spell := "", seconds := 0.0, mute_swing := false) -> void:
 	if _ap == null or _attacking or defeated:
 		return
-	if not preview:
+	if not mute_swing:
 		GameAudio.attack(self)
 	# Replaying an older server cast must never send STOP over a newer move.
 	if network == null:
@@ -1409,6 +1476,10 @@ func play_attack(spell := "", seconds := 0.0, preview := false) -> void:
 		_selection_marker.visible = false
 	if _trail != null:
 		_trail.set_style(_trail_style)
+		_trail.halo = not has_meta("peer_id")
+		_trail.set_paint(SkillFx.COLORS.get(spell,Color.TRANSPARENT))
+	_held_speed = 0.0
+	_follow = 0.0
 	_show_weapon(true, true)
 	_current_clip = ""
 	_play(_attack_clip)

@@ -13,6 +13,21 @@ var retreat := 0.
 var axes := Basis.IDENTITY
 var elapsed := 0.
 var side := 1.
+# Where the blow pushes, in the world, and how far the body still is from rest.
+# The shove lives in the skeleton only, so the actor, its collider and every
+# authored attack stay where they are and the engine restores the pose itself.
+const Tuning := preload("res://scripts/combat_tuning.gd")
+const STEERED := ["Chest","Mask","Head","Neck","Cranium","Coil4"]
+var shove := Vector3.ZERO
+var heading := Vector3.ZERO
+var force := 1.
+var hold := 0.
+var tall := 1.8
+var roots: Array[int] = []
+var held: Array[Transform3D] = []
+var steer := Basis.IDENTITY
+var bending := false
+var simple := false
 
 func setup(species: String) -> void:
 	wyrm = species == "vorrakh"
@@ -21,6 +36,10 @@ func setup(species: String) -> void:
 	beetle = species == "orivane"
 	heavy = species == "rimefang"
 	active = false
+	var rig := get_skeleton()
+	if rig:
+		for bone in rig.get_parentless_bones():
+			roots.append(bone)
 
 # Cache the movable upper body once. Select a whole-body impulse only
 # for creatures without a separate face or torso (rays, crabs, etc.).
@@ -44,30 +63,88 @@ func fit_rig(rig: Skeleton3D, height: float, facing: Basis) -> void:
 	retreat = clampf(height*.076,.105,.48)/maxf(.001,(basis*axes.z).length())
 	heavy = height>4.
 
+func fit_shove() -> void:
+	anchors.clear()
+	simple = true
+
 func reset() -> void:
 	active = false
+	bending = false
+	shove = Vector3.ZERO
+	hold = 0.
+	held.clear()
 	for mat in eyes:
 		mat.set_shader_parameter("blink",0.)
 
-func strike() -> void:
+## `direction` points away from the attacker. Rapid hits add up to a limit, and
+## a heavier blow takes over from a lighter one that is still playing.
+func strike(direction := Vector3.ZERO, strength := 1., distance := 0., stop := 0.) -> void:
+	direction = direction.slide(Vector3.UP).normalized()
+	if distance > 0. and not direction.is_zero_approx():
+		shove = (shove+direction*distance).limit_length(Tuning.push_limit)
+	freeze(stop)
 	# Several damage records in one frame should read as one clean impulse.
-	if active and elapsed < .14:
+	if simple:
+		active = active or not shove.is_zero_approx()
 		return
+	if bending and elapsed < .14 and strength <= force:
+		active = true
+		return
+	heading = direction
+	force = strength
+	bending = true
 	side = -side
 	elapsed = 0.
 	for mat in eyes:
 		mat.set_shader_parameter("blink",-1.)
 	active = true
 
+## Hold the current pose for a few frames. The clip underneath keeps its own
+## time, so a cast sampled from the server clock is never late.
+func freeze(seconds: float) -> void:
+	if seconds > 0.:
+		hold = maxf(hold,seconds)
+		active = true
+
 func _process_modification_with_delta(delta: float) -> void:
+	var rig := get_skeleton()
+	if hold > 0.:
+		if held.is_empty():
+			for i in rig.get_bone_count():
+				held.append(rig.get_bone_pose(i))
+		else:
+			for i in held.size():
+				rig.set_bone_pose(i,held[i])
+		hold -= delta
+	else:
+		held.clear()
+	if not shove.is_zero_approx():
+		_shift(rig)
+		if hold <= 0.:
+			shove *= exp(-delta/Tuning.push_return)
+			if shove.length_squared() < .000009:
+				shove = Vector3.ZERO
+	if not bending:
+		active = hold > 0. or not held.is_empty() or not shove.is_zero_approx()
+		return
 	elapsed += delta
 	var t := elapsed / (.32 if heavy else .26)
 	if t >= 1.:
-		reset()
+		bending = false
+		for mat in eyes:
+			mat.set_shader_parameter("blink",0.)
+		active = hold > 0. or not held.is_empty() or not shove.is_zero_approx()
 		return
+	steer = Basis.IDENTITY
+	if not heading.is_zero_approx():
+		var local := axes.transposed()*rig.global_basis.orthonormalized().inverse()*heading
+		steer = Basis(Vector3.UP,atan2(-local.x,-local.z))
 	var recoil := smoothstep(0.,.24,t)*(1.-smoothstep(.24,.79,t))
 	var follow := smoothstep(.10,.36,t)*(1.-smoothstep(.36,1.,t))
 	var kick := recoil-.33*follow
+	recoil *= force
+	follow *= force
+	kick *= force
 	# All rigs face +Z. Leave the root and all planted feet untouched.
 	if not anchors.is_empty():
 		if chest>=0:
@@ -109,18 +186,29 @@ func _process_modification_with_delta(delta: float) -> void:
 		_bend("Head",Vector3(-.15*kick,side*.16*follow,side*.14*follow))
 		_bend("Jaw",Vector3(.17*follow,0.,0.))
 
+## Move and lean the whole body about its feet, away from the blow.
+func _shift(rig: Skeleton3D) -> void:
+	var inverse := rig.global_basis.inverse()
+	var offset := inverse*shove
+	var axis := (inverse*Vector3.UP.cross(shove)).normalized()
+	var lean := Transform3D(Basis(axis,minf(.17,shove.length()/tall*1.1)),offset)
+	for root in roots:
+		rig.set_bone_global_pose(root,lean*rig.get_bone_global_pose(root))
+
 func _bend(bone: String, angles: Vector3, back := 0.) -> void:
 	var rig := get_skeleton()
 	var index := rig.find_bone(bone)
 	var pose := rig.get_bone_global_pose(index)
-	pose.basis = Basis.from_euler(angles)*pose.basis
-	pose.origin.z -= back
+	var turn := steer if bone in STEERED else Basis.IDENTITY
+	pose.basis = turn*Basis.from_euler(angles)*turn.transposed()*pose.basis
+	pose.origin -= turn.z*back
 	rig.set_bone_global_pose(index,pose)
 
 func _impulse(index: int, kick: float, twist: float, weight: float) -> void:
 	var rig := get_skeleton()
 	var pose := rig.get_bone_global_pose(index)
 	var turn := Vector3(-.21*kick,.128*twist,.087*twist)*weight
-	pose.basis = axes*Basis.from_euler(turn)*axes.transposed()*pose.basis
-	pose.origin -= axes.z*retreat*kick*weight
+	var frame := axes*steer
+	pose.basis = frame*Basis.from_euler(turn)*frame.transposed()*pose.basis
+	pose.origin -= frame.z*retreat*kick*weight
 	rig.set_bone_global_pose(index,pose)

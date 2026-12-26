@@ -11,6 +11,7 @@ var moved := {}
 var poses := {}
 var contacts := {}
 var damage := {}
+var recoils := {}
 var hitters := {}
 
 func record(frame: Dictionary) -> void:
@@ -25,10 +26,16 @@ func record(frame: Dictionary) -> void:
 		var victim_hp: int = frame.heroes.get(str(ev[2]),{}).get("hp",-1)
 		print("SYNC ",frame.tick," ",ev," ",hp," ",victim_hp)
 		if ev[0]=="hit" and ev[4]>0:
+			if hp > 0:
+				if not enemy.flinch or not enemy.flinch.active:
+					return fail("Missing recoil "+str(id))
+				print("RECOIL ",frame.tick," ",id)
 			hitters[Vector2i(id,ev[1])] = true
 		if ev[0]=="hurt" and ev[4]>0:
 			damage[id] = true
 		if ev[0]=="death":
+			if enemy and enemy.flinch and enemy.flinch.active:
+				return fail("Recoil continued into death")
 			deaths[id] = frame.tick
 			if enemy and enemy.strike.visible:
 				fail("Strike still visible at death")
@@ -88,6 +95,8 @@ func run() -> void:
 					print("RETURN ",old," ",id," ",first.clock-deaths[old]," ",actor.health)
 				continue
 			if actor._dead: continue
+			if actor.flinch and actor.flinch.active and actor.flinch.elapsed > 0:
+				recoils[id] = true
 			if previous.has(id) and previous[id].distance_to(actor.position)>.0001 and actor._player.current_animation in [actor._clips.walk, actor._clips.run]:
 				moved[id] = true
 			previous[id] = actor.position
@@ -119,6 +128,8 @@ func run() -> void:
 	for id in originals:
 		if not dying.has(id) or corpses[id].get_ref()!=null or not moved.has(id) or not contacts.has(id) or not damage.has(id) or not respawns.has(id):
 			return fail("Incomplete lifecycle "+str(id))
+	if recoils.size()!=3:
+		return fail("Recoil did not advance on every rig")
 	if hitters.size()!=6 or respawns.size()!=3:
 		return fail("Missing attacks or respawns")
 	first.socket.close()

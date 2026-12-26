@@ -423,7 +423,7 @@ func _load_model() -> void:
 	if BossMotion.FINISH.has(species):
 		boss_motion = BossMotion.new(species,node)
 	var monster := _island or is_in_group("server_monsters") or species in Strike.MOVES or dragon_fx != null
-	if monster and not chest and species not in Strike.WILDLIFE:
+	if monster and not chest:
 		var rigs := node.find_children("*","Skeleton3D",true,false)
 		if not rigs.is_empty():
 			_install_flinch(rigs[0])
@@ -442,7 +442,10 @@ func _install_flinch(rig: Skeleton3D) -> void:
 	flinch = BossFlinch.new()
 	rig.add_child(flinch)
 	flinch.setup(species)
-	if species=="ossivar":
+	flinch.tall = model_height
+	if species in Strike.WILDLIFE:
+		flinch.fit_shove() # They have an authored hit clip. Only add the push.
+	elif species=="ossivar":
 		flinch.eyes = boss_motion.eyes
 	elif species not in STRIDE_DRAGONS and species not in ["orivane","kharoz","veyl","vorrakh"]:
 		flinch.fit_rig(rig,model_height,global_basis.orthonormalized()*Basis(Vector3.UP,-yaw_offset))

@@ -21,6 +21,12 @@ const PLAYLISTS := {
 const COMBAT_TRACK := "sobioor/combat/Dune Skirmish Loop"
 const MUSIC_DB := -15.0
 const SFX_DB := -10.0
+var variation := RandomNumberGenerator.new()
+var impact_take := {}
+var charge := AudioStreamPlayer.new()
+var swing_threshold := -1.0
+var swing_cut := true
+
 var music := AudioStreamPlayer.new()
 var steps := AudioStreamPlayer.new()
 var speech := AudioStreamPlayer.new()
@@ -37,6 +43,7 @@ var focused := true
 var closing := false
 
 func _ready() -> void:
+	add_child(charge)
 	music.bus = &"Music"
 	add_child(music)
 	music.finished.connect(_advance)
@@ -52,10 +59,11 @@ func _ready() -> void:
 		get_window().close_requested.connect(shutdown)
 
 func _release_streams() -> void:
+	cancel_skill()
 	hero = null
 	combat_left = 0.0
 	tracks.clear()
-	for channel in [music, steps, speech] + voices:
+	for channel in [music, steps, speech, charge] + voices:
 		channel.stop()
 		channel.stream = null
 	sounds.clear()
@@ -70,7 +78,7 @@ func shutdown(exit_code := 0) -> void:
 	# stop() hands active playbacks to the audio thread for a final mix.
 	# Let the mixer release them before SceneTree shuts down, even when paused.
 	var pending: Array[WeakRef] = []
-	for channel in [music, steps, speech] + voices:
+	for channel in [music, steps, speech, charge] + voices:
 		if channel.has_stream_playback():
 			pending.append(weakref(channel.get_stream_playback()))
 	_release_streams()
@@ -82,6 +90,7 @@ func shutdown(exit_code := 0) -> void:
 func _hero_leaving(player: CharacterBody3D) -> void:
 	if hero != player:
 		return
+	cancel_skill()
 	hero = null
 	# Normal travel hands the soundtrack to the next scene. Unloading the
 	# game without a replacement must also release the autoload's players.
@@ -116,6 +125,7 @@ func _focus(value: bool) -> void:
 	music.stream_paused = not value
 	steps.stream_paused = not value
 	if not value:
+		cancel_skill()
 		for voice in voices:
 			voice.stop()
 		speech.stop()
@@ -187,21 +197,39 @@ func _input(event: InputEvent) -> void:
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and not event.pressed:
 		cue("ui/click",-9)
 
-func cue(key: String, trim := 0.0) -> void:
+func cue(key: String, trim := 0.0, varied := false) -> void:
 	if closing or not focused or voices.is_empty():
+		return
+	var voice := _available_voice()
+	if voice == null:
 		return
 	var now := Time.get_ticks_msec()
 	if now-int(last_played.get(key,-1000)) < 100:
 		return
 	last_played[key] = now
+	# All takes share the same multi-hit cooldown. Pick a different recording
+	# before applying the smaller per-voice pitch and gain variation.
+	if key.begins_with("impacts/"):
+		var take := variation.randi_range(0,2)
+		if impact_take.has(key):
+			take = (int(impact_take[key]) + variation.randi_range(1,2)) % 3
+		impact_take[key] = take
+		key += ["","_2","_3"][take]
 	if not sounds.has(key):
-		sounds[key] = load(ROOT+key+".wav")
+		var modern := key.begins_with("skill_") or key.begins_with("impacts/") or key.begins_with("skills/")
+		sounds[key] = load(("res://assets/audio/" if modern else ROOT)+key+".wav")
+	voice.stream = sounds[key]
+	voice.pitch_scale = variation.randf_range(.92,1.08) if varied else 1.0
+	voice.volume_db = SFX_DB+trim
+	if varied:
+		voice.volume_db += linear_to_db(variation.randf_range(.92,1.08))
+	voice.play()
+
+func _available_voice() -> AudioStreamPlayer:
 	for voice in voices:
 		if not voice.playing:
-			voice.stream = sounds[key]
-			voice.volume_db = SFX_DB+trim
-			voice.play()
-			return
+			return voice
+	return null
 
 func attack(actor: CharacterBody3D) -> void:
 	if actor != hero:
@@ -212,11 +240,139 @@ func attack(actor: CharacterBody3D) -> void:
 	combat()
 	var key := "weapons/%s_attack" % hand[0]
 	if ResourceLoader.exists(ROOT+key+".wav"):
-		cue(key)
+		cue(key,0,true)
+
+# The attacker supplies the weapon even on the receiving PvP client.
+func weapon_contact(attacker: CharacterBody3D, armor: bool, skill := "") -> void:
+	var hand: Array = attacker.equipment.get("main_hand",[]) if attacker else []
+	var weapon := String(hand[0]) if not hand.is_empty() else ""
+	var key := "impacts/%s_%s" % [weapon,"armor" if armor else "flesh"]
+	if weapon.is_empty() or not ResourceLoader.exists("res://assets/audio/"+key+".wav"):
+		impact(armor)
+		return
+	combat()
+	cue(key,0,true)
+	if not skill.is_empty():
+		# Keep the skill's weight underneath the distinct surface contact.
+		skill_impact(skill,-10.)
 
 func impact(own: bool) -> void:
 	combat()
-	cue("combat/player_hit" if own else "combat/enemy_hit")
+	cue("combat/player_hit" if own else "combat/enemy_hit",0,true)
+
+# One windup per caster. A separate release voice lets an instant skill
+# resolve without stealing the caster's ongoing charge.
+class PeerVoice extends AudioStreamPlayer3D:
+	var threshold := -1.
+	var cut := false
+
+	func _notification(what: int) -> void:
+		if what == NOTIFICATION_VISIBILITY_CHANGED and not is_visible_in_tree():
+			threshold = -1.
+			stop()
+
+func _audible(peer: CharacterBody3D) -> bool:
+	return focused and not closing and peer.is_visible_in_tree() and is_instance_valid(hero) and hero.global_position.distance_squared_to(peer.global_position) <= 24.*24.
+
+func _peer_voice(peer: CharacterBody3D, channel: String) -> PeerVoice:
+	var source := peer.get_node_or_null(channel) as PeerVoice
+	if not source:
+		source = PeerVoice.new()
+		source.name = channel
+		source.bus = &"Effects"
+		source.unit_size = 12.
+		source.max_distance = 36.
+		peer.add_child(source)
+	return source
+
+func _charge_stream(id: String) -> AudioStream:
+	match id:
+		"robe_time_skip": return preload("res://assets/audio/skills/eclipse_seraph_charge.wav")
+		"life_fracture","harvest": return preload("res://assets/audio/vorrakh_inhale.wav")
+		"firebolt","dstaff_entangling_roots": return preload("res://assets/audio/skills/orivane_charge.wav")
+	return preload("res://assets/audio/skill_charge.wav")
+
+func start_skill(seconds: float, id := "", peer: CharacterBody3D = null) -> void:
+	cancel_skill(peer)
+	if closing or not focused or seconds <= 0 or (peer and not _audible(peer)):
+		return
+	var threshold := minf(.13,seconds*.36)
+	var cut := id not in ["round_bash","robe_time_skip","leggings_kick"]
+	var source: Node = charge
+	if peer:
+		var spatial := _peer_voice(peer,"SkillCharge")
+		spatial.threshold = threshold
+		spatial.cut = cut
+		source = spatial
+	else:
+		swing_threshold = threshold
+		swing_cut = cut
+	var stream := _charge_stream(id)
+	source.stream = stream
+	source.volume_db = -22. if peer else SFX_DB - 9
+	source.pitch_scale = clampf(stream.get_length()/seconds,.5,2.)
+	source.play(maxf(0,stream.get_length()-seconds*source.pitch_scale))
+
+# Use the animation timeline, including any network buffering or stalls.
+func advance_skill(remaining: float, peer: CharacterBody3D = null) -> void:
+	var threshold := swing_threshold
+	if peer:
+		var source := peer.get_node_or_null("SkillCharge") as PeerVoice
+		if not source:
+			return
+		threshold = source.threshold
+	if threshold >= 0 and remaining <= threshold:
+		release_skill(peer)
+
+func cancel_skill(peer: CharacterBody3D = null) -> void:
+	if peer:
+		var source := peer.get_node_or_null("SkillCharge") as PeerVoice
+		if source:
+			source.threshold = -1.
+			source.stop()
+		return
+	swing_threshold = -1
+	charge.stop()
+
+func release_skill(peer: CharacterBody3D = null) -> void:
+	if peer:
+		var source := peer.get_node_or_null("SkillCharge") as PeerVoice
+		if not source or source.threshold < 0:
+			return
+		cancel_skill(peer)
+		if source.cut and _audible(peer):
+			source.stream = preload("res://assets/audio/skill_cut.wav")
+			source.volume_db = -20.
+			source.pitch_scale = variation.randf_range(.92,1.08)
+			source.play()
+		return
+	if swing_threshold >= 0 and swing_cut:
+		cue("skill_cut",-7,true)
+	cancel_skill()
+
+# Trigger once on confirmed resolution, including instant utility skills.
+# Only damage events play a weapon contact, so dodged skills still sound right.
+func resolve_skill(id: String, peer: CharacterBody3D = null) -> void:
+	if closing or not focused:
+		return
+	var path := "res://assets/audio/skills/"+id+".wav"
+	if not ResourceLoader.exists(path):
+		return
+	if peer == null:
+		cue("skills/"+id,-2,true)
+		return
+	if not _audible(peer):
+		return
+	var source := _peer_voice(peer,"SkillAudio")
+	source.volume_db = -15.
+	source.stream = load(path)
+	source.pitch_scale = variation.randf_range(.96,1.04)
+	source.play()
+
+func skill_impact(id: String, trim := -2.) -> void:
+	combat()
+	var shatter := id in ["firebolt","life_fracture","dstaff_entangling_roots","shatter"]
+	cue("skill_shatter" if shatter else "skill_crush",trim,true)
 
 func play_voice(quest: String, slot: String) -> bool:
 	stop_voice()

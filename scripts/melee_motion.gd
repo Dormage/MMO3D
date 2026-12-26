@@ -4,6 +4,7 @@ extends SkeletonModifier3D
 const Gathering := preload("res://scripts/gather_motion.gd")
 const ACTIONS := ["rend","flurry","execute","gouge","shatter","bonk",
 	"waraxe_blood_rush","impale","harvest","lunge"]
+const Tuning := preload("res://scripts/combat_tuning.gd")
 const Arrow := preload("res://scripts/bow_arrow.gd")
 var actor: CharacterBody3D
 var action := ""
@@ -15,7 +16,10 @@ func _turn(sk: Skeleton3D, bone: String, axis: Vector3, angle: float) -> void:
 	sk.set_bone_pose_rotation(index,sk.get_bone_pose_rotation(index) * Quaternion(local,angle))
 
 func _process_modification_with_delta(_delta: float) -> void:
-	if action.is_empty() or not actor._attacking:
+	if not actor._attacking:
+		return
+	# Basic cuts have no choreography of their own. Widen them into a flat arc.
+	if action.is_empty() and actor._attack_clip not in ["1H_Slash","SwordShield","2H_Slash"]:
 		return
 	var t: float = actor.attack_progress()
 	if action in ["mine","chop"]:
@@ -43,6 +47,10 @@ func _process_modification_with_delta(_delta: float) -> void:
 	var lift := 0.0
 	var elbow := 0.0
 	match action:
+		"":
+			twist = Tuning.swing_twist * sweep
+			lean = 0.16 * drive
+			roll = 0.1 * sweep
 		"rend": # rising diagonal rip
 			twist = 0.32 * sweep
 			roll = -0.24 * sweep
@@ -53,8 +61,10 @@ func _process_modification_with_delta(_delta: float) -> void:
 			lift = 0.26 * beat
 			elbow = 0.44 * beat
 		"execute": # overhead lift and heavy downward finish
-			lean = 0.37 * drive - 0.25 * draw
-			lift = 0.47 * draw - 0.16 * drive
+			# Mostly sideways: a straight chop is foreshortened from above.
+			twist = 0.46 * sweep
+			lean = 0.3 * drive - 0.2 * draw
+			lift = 0.38 * draw - 0.16 * drive
 		"gouge": # low hook across the body
 			twist = 0.52 * sweep
 			roll = 0.26 * drive
@@ -88,6 +98,9 @@ func _process_modification_with_delta(_delta: float) -> void:
 			elbow = 0.43 * draw
 	var sk := get_skeleton()
 	var frame: Basis = actor._pivot.global_basis.orthonormalized()
+	if not action.is_empty():
+		twist *= Tuning.skill_exaggeration
+		roll *= Tuning.skill_exaggeration
 	_turn(sk,"Spine2",frame.y,twist)
 	_turn(sk,"Spine2",frame.x,lean)
 	_turn(sk,"Spine2",frame.z,roll)

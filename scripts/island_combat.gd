@@ -1,6 +1,15 @@
 extends Node3D
 ## Single-player island encounter. World nodes and timers belong to this region.
 const Hud := preload("res://scripts/combat_hud.gd")
+const Feel := preload("res://scripts/combat_feel.gd")
+## Every visual reaction to a hit. Created on first use, also without a scene.
+var feel: Feel:
+	get:
+		if not feel:
+			feel = Feel.new()
+			feel.combat = self
+			add_child(feel)
+		return feel
 const LEASH := 30.0
 const BOSSES := ["orivane","prismarch","azure_dragon","eclipse_seraph","rimefang","vesperion","ossivar","kharoz","veyl","vorrakh"]
 const BOSS_LEASH := 36.0
@@ -50,6 +59,7 @@ func _ready() -> void:
 	RegionState.inventory.feedback.connect(hud.notify)
 	layer.add_child(hud)
 	add_child(gathering)
+	feel.show()
 	_refresh_stats()
 
 
@@ -514,7 +524,12 @@ func _approach(delta: float, here: Vector3, there: Vector3) -> void:
 
 
 func _receive_hit(damage: int, source: PopulationActor = null) -> void:
+	skills.fx.threat = source.global_position if source else Vector3.INF
+	var guard: Dictionary = {"timed":skills.buffs.has("timed_block"),"shield":_shielding()}
 	var loss: int = skills.incoming(damage)
+	var absorbed: bool = _shielding() < guard.shield
+	if guard.timed or absorbed:
+		feel.guarded(player,source,skills._block_tier,guard.timed,absorbed and _shielding() == 0)
 	if loss > 0:
 		GameAudio.impact(true)
 		if source and source.species=="orivane" and source.strike.local_nova:
@@ -522,12 +537,19 @@ func _receive_hit(damage: int, source: PopulationActor = null) -> void:
 	if source and source.species=="veyl" and not source.strike.local_nova and sun_left<=0:
 		source.health = mini(source.max_health,source.health+floori(mini(health,loss)*.5))
 	health = maxi(0, health - loss)
-	hud.number(player.global_position + Vector3.UP * 2.0, loss, true)
+	feel.landed(source,player,loss,"strike",true,0,guard.timed or absorbed)
 	if health == 0:
 		cancel()
 		player.fall_in_battle()
 		_revive = 3.0
 		hud.notify("Defeated  ·  Returning to the landing", 3.0)
+
+
+func _shielding() -> int:
+	var total := 0
+	for key in skills.SHIELDS:
+		total += skills.stacks(key)
+	return total
 
 
 func _pack_turn(delta: float, here: Vector3) -> void:
@@ -634,7 +656,7 @@ func _enemy_turn(delta: float, gap: float, clear: bool) -> void:
 		_retaliation = 3.05 if target.eclipsed() else target.attack_interval
 
 
-func _hit(damage: int, hit_index := 0) -> void:
+func _hit(damage: int, _index := 0, key := "attack") -> void:
 	if prison_left > 0 or target.chest:
 		return
 	if target.species in ["kharoz","veyl","vorrakh"] and target.health-damage<=target.base_health*2./3:
@@ -660,14 +682,10 @@ func _hit(damage: int, hit_index := 0) -> void:
 	target.health = maxi(0, target.health - damage)
 	if target.eclipsed() and not was_eclipsed:
 		hud.notify("Total eclipse  ·  The Seraph casts more frequently", 2.4)
-	hud.number(target.global_position + Vector3.UP * target.model_height + camera.global_basis.x * hit_index * 0.8, damage, false)
+	feel.landed(player,target,damage,key,true)
 	if target.health > 0:
-		if damage <= 0:
-			return
-		if target.flinch:
-			target.flinch.strike()
-		elif _windup <= 0.0:
-			target.combat_pose("hit", 0.5 if target.species == "eclipse_seraph" else 0.22)
+		if damage > 0 and not target.flinch and _windup <= 0.0:
+			target.combat_pose("hit",0.22)
 		return
 	var enemy := target
 	cancel()

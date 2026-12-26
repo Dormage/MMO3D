@@ -38,6 +38,9 @@ var windups := {}
 var stuns := {}
 var breaks := []
 var numbers: Array[Dictionary] = []
+const Tuning := preload("res://scripts/combat_tuning.gd")
+const MAX_NUMBERS := 60
+var fonts := {}
 
 
 func _ready() -> void:
@@ -69,24 +72,43 @@ func notify(text: String, duration := 2.4) -> void:
 	remaining = duration
 
 
-func number(where: Vector3, amount: int, incoming: bool) -> void:
+## `style` may hold kind (tick, basic, skill, crit or note), mine, direction,
+## text and gold. Everything has a plain default.
+func number(where: Vector3, amount: int, incoming: bool, style := {}) -> void:
 	var heavy := _damage_weight(amount)
+	var kind: String = style.get("kind","basic")
+	# Numbers that land together on one body fan out instead of stacking.
+	var lane := 0
+	for entry in numbers:
+		if kind != "note" and entry.kind != "note" and entry.age < .16 and entry.position.distance_squared_to(where) < 1.:
+			lane += 1
+		elif kind not in ["tick","note"] and entry.kind != "note" and entry.position.distance_squared_to(where) < 1.:
+			entry.lift += 58. # Make room: the newest hit is the one to read.
+	if numbers.size() >= MAX_NUMBERS:
+		numbers.pop_front()
 	numbers.append({
 		"position": where,
 		"amount": amount,
 		"incoming": incoming,
 		"age": 0.0,
-		"life": 0.95 + heavy * 0.22,
-		"stick": heavy * 0.15,
+		"life": (.65 if kind=="tick" else 1.1) + heavy * 0.25,
+		# Stay put for the burst, then fly.
+		"stick": (.04 if kind=="tick" else .13) + heavy * 0.15,
+		"scatter": Vector2.ZERO if kind=="note" else Vector2(randf_range(-1,1),randf_range(-1,1))*Tuning.number_scatter,
+		"vary": 1. if kind=="note" else randf_range(1.-Tuning.number_size_scatter,1.+Tuning.number_size_scatter),
+		"kind": kind,
+		"mine": style.get("mine",true),
+		"direction": style.get("direction",Vector3.ZERO),
+		"text": style.get("text",""),
+		"gold": style.get("gold",false),
+		"lane": lane,
+		"lift": 0.,
+		"raised": 0.,
 	})
 
 
 func _damage_weight(amount: int) -> float:
 	return clampf((float(amount) - 80.0) / 120.0, 0.0, 1.0)
-
-
-func _damage_size(amount: int) -> int:
-	return int(round(22.0 + clampf(sqrt(float(maxi(amount, 0))) * 0.7, 0.0, 10.0)))
 
 
 func _process(delta: float) -> void:
@@ -97,8 +119,9 @@ func _process(delta: float) -> void:
 		breaks.pop_front()
 	for entry in numbers:
 		entry.age += delta
-	while not numbers.is_empty() and numbers.front().age > float(numbers.front().life):
-		numbers.pop_front()
+		entry.raised = lerpf(entry.raised,entry.lift,1.-exp(-delta*22.))
+	# Lifetimes differ, so an old one can sit behind a younger one.
+	numbers = numbers.filter(func(entry: Dictionary): return entry.age <= entry.life)
 	queue_redraw()
 
 
@@ -515,15 +538,126 @@ func _reach_ring(camera: Camera3D, center: Vector3, radius: float, progress: flo
 		previous = point
 
 
+## Thrown up and away from the blow, slowing down and then sagging a little.
+static func number_path(entry: Dictionary, sideways: float) -> Vector2:
+	var t: float = maxf(0.0, entry.age - entry.stick)
+	var speed: float = Tuning.number_speed*(.55 if entry.kind in ["tick","note"] else 1.)
+	var travel := speed*.24*(1.-exp(-t/.24))
+	var fan: float = ceilf(entry.lane*.5)*(1. if entry.lane%2 else -1.)
+	return Vector2(sideways*travel*1.1+fan*(16.+travel*.7),-travel*1.5+42.*t*t-absf(fan)*6.)
+
+
+## Zooms in, bursts past full size, dips a touch and settles.
+static func number_scale(entry: Dictionary) -> float:
+	var kind: String = "hurt" if entry.incoming and entry.kind != "note" else entry.kind
+	var pop: float = Tuning.number_pop[kind]
+	if kind != "note":
+		pop += .25*smoothstep(80.,600.,entry.amount)
+	var t: float = entry.age
+	if t < Tuning.number_zoom:
+		return lerpf(.45,1.,t/Tuning.number_zoom)
+	if t < Tuning.number_burst:
+		return lerpf(1.,pop,smoothstep(Tuning.number_zoom,Tuning.number_burst,t))
+	if t < Tuning.number_settle:
+		var back := (t-Tuning.number_burst)/(Tuning.number_settle-Tuning.number_burst)
+		return lerpf(pop,1.,1.-pow(1.-back,2.))-.1*sin(back*PI)*back
+	if kind == "crit" and t < Tuning.number_settle+.2:
+		return 1.+Tuning.number_beat*sin((t-Tuning.number_settle)/.2*PI)
+	return 1.
+
+
+## 1 at the peak of the burst, 0 once settled.
+static func number_glow(entry: Dictionary) -> float:
+	var t: float = entry.age
+	var glow := smoothstep(0.,Tuning.number_burst,t)*(1.-smoothstep(Tuning.number_burst,Tuning.number_settle+.05,t))
+	if entry.kind == "crit" and t > Tuning.number_settle:
+		glow = maxf(glow,.7*sin(clampf((t-Tuning.number_settle)/.2,0.,1.)*PI))
+	return glow
+
+
+static func number_heat(kind: String, amount: int) -> Color:
+	var heat := maxi(amount,Tuning.number_heat_floor.get(kind,0))
+	var rows: Array = Tuning.number_heat
+	for i in range(1,rows.size()):
+		if heat < rows[i][0]:
+			return rows[i-1][1].lerp(rows[i][1],clampf(inverse_lerp(rows[i-1][0],rows[i][0],heat),0.,1.))
+	return rows[-1][1]
+
+
+static func number_points(entry: Dictionary) -> float:
+	if entry.kind == "note":
+		return Tuning.number_size.note
+	var points: float = Tuning.number_size[entry.kind]
+	if entry.incoming:
+		points = maxf(points,Tuning.number_size.hurt)
+	return (points+minf(sqrt(maxf(entry.amount,0.))*Tuning.number_growth,Tuning.number_growth_limit))*entry.vary
+
+
+func _number_font(kind: String) -> Font:
+	if fonts.is_empty():
+		for name in ["basic","skill","crit"]:
+			var face := FontVariation.new()
+			face.base_font = get_theme_default_font()
+			face.variation_embolden = {"basic":.25,"skill":.75,"crit":1.1}[name]
+			if name != "basic":
+				face.variation_transform = Transform2D(Vector2(1,0),Vector2(.2 if name=="crit" else .1,1),Vector2.ZERO)
+			fonts[name] = face
+	return fonts.get(kind,fonts.basic)
+
+
 func _draw_numbers(camera: Camera3D) -> void:
 	for entry in numbers:
-		if entry.age > entry.life:
+		if entry.age > entry.life or camera.is_position_behind(entry.position):
 			continue
-		var rise: float = maxf(0.0, entry.age - entry.stick)
-		var point: Vector3 = entry.position + Vector3.UP * rise
-		if not camera.is_position_behind(point):
-			_text(camera.unproject_position(point) - Vector2(0, 38), "−%d" % entry.amount,
-					RED if entry.incoming else GOLD, _damage_size(entry.amount), true)
+		var kind: String = entry.kind
+		var sideways := clampf(entry.direction.dot(camera.global_basis.x),-1.,1.)
+		var at: Vector2 = camera.unproject_position(entry.position)-Vector2(0,42)+entry.scatter-Vector2(0,entry.raised)+number_path(entry,sideways)
+		var hurt: bool = entry.incoming and kind != "note"
+		var color: Color = Tuning.number_color.hurt if hurt else (Tuning.number_color[kind] if Tuning.number_color.has(kind) else number_heat(kind,entry.amount))
+		if entry.gold:
+			color = Color("ffd45e")
+		var points := number_points(entry)
+		if entry.gold:
+			points *= 1.35
+		if not entry.mine:
+			points *= Tuning.bystander_number
+			color.a *= .72
+		# Whole steps keep the glyph cache small and the digits sharp.
+		var font_size := int(snappedf(points*number_scale(entry),2.))
+		color.a *= 1.-smoothstep(.65,1.,entry.age/entry.life)
+		var text: String = entry.text
+		if text.is_empty():
+			text = ("−%d" if hurt else ("%d!" if kind=="crit" else "%d"))%entry.amount
+		var font := _number_font(kind)
+		var wide := font.get_string_size(text,HORIZONTAL_ALIGNMENT_LEFT,-1,font_size).x
+		var middle: Vector2 = at-Vector2(0,points*.35)
+		at.x -= wide*.5
+		at.y += (font_size-points)*.35 # Grow from the middle, not the baseline.
+		if kind == "note":
+			at.y -= 34. # Above the number of the same hit.
+		var border := 9 if kind in ["crit","note"] else (7 if kind=="skill" else 6)
+		var glow := number_glow(entry) if entry.mine and kind not in ["tick","note"] else 0.
+		if glow > .02 and Controls.options.hit_flash:
+			if not hurt:
+				_number_burst(middle,maxf(wide*.62,points*.8),Color(number_heat("skill",entry.amount),color.a),glow,entry)
+			draw_string_outline(font,at,text,HORIZONTAL_ALIGNMENT_LEFT,-1,font_size,border+12,Color(color,.55*glow*color.a))
+			color = color.lerp(Color(1,1,1,color.a),.85*glow)
+		draw_string_outline(font,at,text,HORIZONTAL_ALIGNMENT_LEFT,-1,font_size,border,Color(.07,.03,.02,.9*color.a))
+		draw_string(font,at,text,HORIZONTAL_ALIGNMENT_LEFT,-1,font_size,color)
+
+## Rays thrown out behind a number at the peak of its burst.
+func _number_burst(center: Vector2, reach: float, color: Color, glow: float, entry: Dictionary) -> void:
+	var count: int = {"basic":6,"skill":9,"crit":13}.get(entry.kind,6)
+	var open := smoothstep(0.,Tuning.number_settle,entry.age)
+	for i in count:
+		# Uneven, but the same on every frame of one number.
+		var angle: float = TAU*(i+.35*sin(i*7.3+entry.vary*90.))/count+entry.vary*40.
+		var way := Vector2(cos(angle),sin(angle)*.62)
+		var side := Vector2(-way.y,way.x).normalized()*reach*.055
+		var from := center+way*reach*(.55+.4*open)
+		var to := center+way*reach*(1.05+.75*open+.22*sin(i*4.1))
+		draw_primitive(PackedVector2Array([from-side,from+side,to]),
+			PackedColorArray([Color(color,.85*glow*color.a),Color(color,.85*glow*color.a),Color(color.lerp(Color.WHITE,.5),0.)]),PackedVector2Array())
 
 func _slot(origin: Vector2, index: int) -> Vector2:
 	return origin+Vector2(index%4*44,floori(index/4.0)*56)
@@ -678,8 +812,8 @@ func _sync_outline(actor: Node, tint: Color) -> void:
 			shell.visibility_range_fade_mode = part.visibility_range_fade_mode
 			shells[id] = [shell,part]
 		var entry: Array = shells[id]
-		var shell: MeshInstance3D = entry[0]
-		var source: MeshInstance3D = entry[1]
+		var shell = entry[0]
+		var source = entry[1]
 		if not is_instance_valid(shell) or not is_instance_valid(source):
 			if is_instance_valid(shell):
 				shell.visible = false
@@ -696,7 +830,7 @@ func _sync_outline(actor: Node, tint: Color) -> void:
 		if keep.has(id):
 			continue
 		var entry: Array = shells[id]
-		var shell: MeshInstance3D = entry[0]
+		var shell = entry[0]
 		if is_instance_valid(shell):
 			shell.visible = false
 			shell.queue_free()
@@ -704,12 +838,14 @@ func _sync_outline(actor: Node, tint: Color) -> void:
 	state["shells"] = shells
 	outlines[actor] = state
 
-func _clear_outline(actor: Node) -> void:
+# Untyped on purpose: a target can be freed while outlined, taking its shells
+# with it, and a freed object cannot be passed or assigned to a typed name.
+func _clear_outline(actor) -> void:
 	var state: Dictionary = outlines.get(actor,{})
 	var shells: Dictionary = state.get("shells",{})
 	for id in shells:
 		var entry: Array = shells[id]
-		var shell: MeshInstance3D = entry[0]
+		var shell = entry[0]
 		if is_instance_valid(shell):
 			shell.visible = false
 			shell.queue_free()

@@ -9,6 +9,10 @@ const Melee := preload("res://scripts/melee_impact.gd")
 const Impact := preload("res://scripts/element_impact.gd")
 const FLIGHT := preload("res://scripts/cast_motion.gd").FLIGHT
 const Aura := preload("res://scripts/weapon_aura.gd")
+const Tuning := preload("res://scripts/combat_tuning.gd")
+## Where the blow a shield just took came from.
+var threat := Vector3.INF
+var focus: Node3D
 const WARD := Color("29cbff")
 const FURY := Color("ff4219")
 const LIFE := Color("32ff99")
@@ -36,6 +40,7 @@ const STATUS := {
 	"ward":{"tower_wall":"tower_wall",
 		"iron_will":"phelmet_iron_will","guardian_shield":"plate_chestplate_guardian",
 		"patch_up_shield":"leggings_kick","bulwark_shield":"pleggings_brace"},
+	"guard":{"timed_block":"round_bash","kite_guard":"kite_guarded_advance"},
 	"power":{"focus_attack_power":"chood_focus","revenge_stack":"mail_hauberk_revenge",
 		"lifesteal":"life_charge","blood_rush":"waraxe_blood_rush","confident_shot":"gbow_confident_shot",
 		"flow":"flurry","hunters_speed":"lhelmet_hunters_speed","counter_strike":"round_bash"},
@@ -67,6 +72,19 @@ func _surface(parent: Node3D, color: Color, tier: int, kind: String) -> MeshInst
 		shape = SphereMesh.new()
 		shape.radius = 1.0
 		shape.height = 2.0
+	elif kind == "rune":
+		mat.shader = preload("res://shaders/cast_rune.gdshader")
+		shape = PlaneMesh.new()
+	elif kind in ["runes","guard"]:
+		mat.shader = preload("res://shaders/ward_runes.gdshader")
+		mat.set_shader_parameter("front",kind == "guard")
+		shape = CylinderMesh.new()
+		shape.cap_top = false
+		shape.cap_bottom = false
+		shape.top_radius = 1.0
+		shape.bottom_radius = 1.0
+		shape.height = 1.0
+		shape.rings = 1
 	else:
 		mat.shader = preload("res://shaders/skill_seal.gdshader")
 		mat.set_shader_parameter("slash",kind == "slash")
@@ -103,6 +121,23 @@ func _sparks(parent: Node3D, color: Color, tier: int, burst: bool, radius: float
 		p.finished.connect(p.queue_free)
 	return p
 
+## Motes drawn inwards along the ground while a cast builds up.
+func _gather(parent: Node3D, color: Color, tier: int) -> void:
+	var p := _sparks(parent,color,tier,false,1.0)
+	p.emission_shape = CPUParticles3D.EMISSION_SHAPE_RING
+	p.emission_ring_axis = Vector3.UP
+	p.emission_ring_radius = 1.25
+	p.emission_ring_inner_radius = 1.0
+	p.emission_ring_height = 0.1
+	p.amount = 12 + tier * 4
+	p.lifetime = 0.5
+	p.direction = Vector3.UP
+	p.spread = 12.0
+	p.initial_velocity_min = 0.9
+	p.initial_velocity_max = 1.9
+	p.radial_accel_min = -6.5
+	p.radial_accel_max = -4.5
+
 func _flash(parent: Node3D, point: Vector3, color: Color, tier: int, kind: String, tilt := 0.0) -> void:
 	var ring := _surface(parent,color,tier,kind)
 	ring.position = point
@@ -129,11 +164,18 @@ func _tip() -> Vector3:
 
 func windup(id: String, tier: int, progress: float, remaining: float, enemy: Node3D) -> void:
 	if not charge:
-		charge = _surface(self,COLORS[id],tier,"power" if id in POWER else "seal")
-		_sparks(charge,COLORS[id],tier,false,0.48)
+		charge = _surface(self,COLORS[id],tier,"rune")
+		_gather(charge,COLORS[id],tier)
+		# The bolt already glows at the staff. Give every other weapon a light.
+		if id not in BOLTS and is_instance_valid(player._weapon):
+			focus = _flare(self,COLORS[id],1.1 + tier * 0.16)
+	# The outer ring marks the full charge. The inner disc grows out to meet it.
 	charge.global_position = player.global_position + Vector3.UP * 0.09
-	charge.scale = Vector3.ONE * (1.55 - progress * 0.6)
-	charge.rotation.y = -progress * TAU
+	charge.scale = Vector3.ONE * Tuning.rune_radius * (0.86 + 0.14 * smoothstep(0.0,0.2,progress))
+	charge.mesh.material.set_shader_parameter("progress",progress)
+	if focus:
+		focus.global_position = _tip()
+		focus.scale = Vector3.ONE * (0.25 + 1.05 * progress * progress)
 	if id in Arrow.SKILLS and enemy:
 		var launch_at := Arrow.release_phase(id)
 		shoot(id,tier,enemy,(progress-launch_at)/(1.0-launch_at))
@@ -171,11 +213,12 @@ func clear_arrow() -> void:
 
 func interrupt() -> void:
 	clear_arrow()
-	for node in [charge,bolt]:
+	for node in [charge,bolt,focus]:
 		if is_instance_valid(node):
 			node.queue_free()
 	charge = null
 	bolt = null
+	focus = null
 
 
 func _streak(a: Vector3, b: Vector3, color: Color, tier: int) -> void:
@@ -315,9 +358,49 @@ func _burst(point: Vector3, color: Color, tier: int) -> void:
 	t.tween_property(flash,"scale",Vector3.ONE * 0.01,0.32)
 	t.tween_callback(flash.queue_free)
 
-func blocked(tier: int) -> void:
-	_flash(self,player.global_position + Vector3.UP,WARD,tier,"slash",0.22)
-	_sparks(self,WARD,tier,true,0.8).global_position = player.global_position + Vector3.UP
+## A barrier absorbed a blow. Ripple the live shell from the point of contact.
+func blocked(tier: int, broken := false) -> void:
+	var layer: Dictionary = layers.get("ward",{})
+	var color: Color = COLORS[layer.id] if layer else WARD
+	if layer and not broken:
+		_ripple(layer.bubble,color)
+	else:
+		_shell(color,tier,1.42 if broken else 1.12)
+	if broken:
+		_sparks(self,color,tier,true,0.95).global_position = player.global_position + Vector3.UP
+		_flash(self,player.global_position + Vector3.UP * 0.09,color,tier,"seal")
+
+func _incoming() -> Vector3:
+	if not threat.is_finite():
+		return player._pivot.global_basis.z.normalized()
+	var side := (threat-player.global_position).slide(Vector3.UP).normalized()
+	return side if not side.is_zero_approx() else player._pivot.global_basis.z.normalized()
+
+func _ripple(bubble: MeshInstance3D, _color: Color) -> void:
+	var mat: ShaderMaterial = bubble.mesh.material
+	mat.set_shader_parameter("struck",_incoming())
+	if bubble.has_meta("ripple") and is_instance_valid(bubble.get_meta("ripple")):
+		bubble.get_meta("ripple").kill()
+	var tween := bubble.create_tween().set_parallel()
+	bubble.set_meta("ripple",tween)
+	tween.tween_method(func(t: float): mat.set_shader_parameter("shock",t),0.0,1.0,Tuning.barrier_ripple)
+	var extent: Vector3 = bubble.get_meta("extent")
+	tween.tween_property(bubble,"scale",extent,0.24).from(extent*1.1).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+## A free-standing shell for a barrier that has just gone: parry or shatter.
+func _shell(color: Color, tier: int, growth: float) -> void:
+	var bubble := _surface(self,color,tier,"ward")
+	bubble.global_position = player.global_position + Vector3.UP
+	bubble.scale = Vector3(1.0,1.18,1.0)
+	var mat: ShaderMaterial = bubble.mesh.material
+	mat.set_shader_parameter("gain",0.6)
+	mat.set_shader_parameter("struck",_incoming())
+	var life := Tuning.parry_time
+	var tween := bubble.create_tween().set_parallel()
+	tween.tween_method(func(t: float): mat.set_shader_parameter("shock",t),0.0,1.0,life)
+	tween.tween_property(bubble,"scale",Vector3(1.0,1.18,1.0)*growth,life).set_trans(Tween.TRANS_QUART).set_ease(Tween.EASE_OUT)
+	tween.tween_property(mat,"shader_parameter/gain",0.0,life*0.75).set_delay(life*0.25)
+	tween.chain().tween_callback(bubble.queue_free)
 
 func sync(buffs: Dictionary) -> void:
 	for kind in STATUS:
@@ -333,9 +416,12 @@ func sync(buffs: Dictionary) -> void:
 			var old: Dictionary = layers[kind]
 			if old.id == id and old.tier == tier:
 				old.node.global_position = player.global_position
+				if kind == "guard":
+					old.node.global_rotation.y = player._pivot.global_rotation.y
 				continue
 			if kind == "veil":
 				remove_child(old.node)
+				player.remove_meta("veiled")
 			old.node.queue_free()
 			layers.erase(kind)
 		if tier == 0:
@@ -347,15 +433,37 @@ func sync(buffs: Dictionary) -> void:
 		var color: Color = COLORS[id]
 		match kind:
 			"veil":
+				# The veil saves every material. Take the hit flash off first.
+				player.set_meta("veiled",true)
+				var feel = get_parent().get("feel")
+				if feel:
+					feel.settle(player)
 				node.apply(player._pivot)
 			"ward":
 				var bubble := _surface(node,color,tier,"ward")
 				bubble.position.y = 1.0
 				var extent := Vector3(0.94,1.14,0.94) * (1.0 + tier * 0.035)
+				bubble.set_meta("extent",extent)
+				layers[kind].bubble = bubble
 				bubble.scale = extent * 0.35
 				bubble.create_tween().tween_property(bubble,"scale",extent,0.28).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+				var band := _surface(node,color,tier,"runes")
+				band.position.y = 1.02
+				band.scale = Vector3(1.17,0.42,1.17)
+				var aura := _surface(node,color,tier,"seal")
+				aura.position.y = 0.1
+				aura.mesh.material.set_shader_parameter("gain",0.55)
+				aura.scale = Vector3.ONE * 0.4
+				aura.create_tween().tween_property(aura,"scale",Vector3.ONE*1.42,0.34).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 				if tier >= 3:
 					_sparks(node,color,tier,false,0.86).position.y = 0.4
+			"guard":
+				# A raised stance: a curved wall of light in front of the shield.
+				var wall := _surface(node,color,tier,"guard")
+				wall.position.y = 0.95
+				wall.scale = Vector3(1.05,0.2,1.05)
+				wall.create_tween().tween_property(wall,"scale",Vector3(1.05,1.55,1.05),0.16).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+				node.global_rotation.y = player._pivot.global_rotation.y
 			"power":
 				var seal := _surface(node,color,tier,"power")
 				seal.position.y = 0.08
@@ -480,8 +588,12 @@ func _guard_fx(id: String, tier: int, color: Color) -> void:
 				_streak(peak-frame.z*0.47+frame.x*side*0.73,peak,color,tier)
 
 func shield_block(id: String,tier: int) -> void:
+	if id == "round_bash":
+		_shell(GOLD,tier,1.3)
+		_flash(self,player.global_position + Vector3.UP * 1.05,GOLD,tier,"slash",0.3)
 	if player.shield_motion.action != id:
-		blocked(tier)
+		if id != "round_bash":
+			blocked(tier)
 		return
 	player.shield_motion.recoil = 1.0
 	var holder: Node3D = player._shield_holder

@@ -1,7 +1,7 @@
 extends "res://scripts/rpg_window.gd"
 
 const PAGE_HEIGHT := {
-	"Game menu":416, "Game settings":379, "Nameplate settings":470, "Graphics settings":280,
+	"Game menu":416, "Game settings":379, "Nameplate settings":470, "Graphics settings":364,
 	"Sound settings":354, "Controls":615, "Leave the game?":191
 }
 var game: Node
@@ -87,6 +87,8 @@ func _ready() -> void:
 	graphics.add_item("High",2)
 	graphics.item_selected.connect(func(i): game.set_quality(graphics.get_item_id(i)))
 	_option(settings,"Particle effects","particles")
+	_option(settings,"Camera shake","camera_shake")
+	_option(settings,"Hit flashes","hit_flash")
 	_button(settings,"Toggle fullscreen / windowed",game.toggle_fullscreen)
 	_button(settings,"Back",_show.bind("Game menu"))
 	var controls := _page("Controls")

@@ -20,7 +20,7 @@ var keys := {}
 var quality := 0
 const MOUSE_BASE := 0x400000
 const MOUSE := {2:"RMB",3:"MMB",8:"Mouse 4",9:"Mouse 5"}
-var options := {"bar_effects":true,"particles":true,"fullscreen":false}
+var options := {"bar_effects":true,"particles":true,"fullscreen":false,"camera_shake":true,"hit_flash":true}
 var ui_scale := 100
 var volumes := {"Master":100,"Ambient":100,"Music":100,"Effects":100}
 

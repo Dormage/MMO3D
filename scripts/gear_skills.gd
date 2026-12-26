@@ -51,6 +51,7 @@ func refresh(values: Dictionary) -> void:
 
 
 func interrupt() -> void:
+	GameAudio.cancel_skill()
 	fx.interrupt()
 	if not casting.is_empty():
 		player.armor_motion.action = ""
@@ -138,13 +139,14 @@ func use(index: int) -> void:
 	execution_seconds = row.execution_time_ms / (1000.0 * speed)
 	duration = row.cast_time_ms / (1000.0 * speed) + execution_seconds
 	left = duration
+	GameAudio.start_skill(duration,key.left(-3))
 	player.armor_motion.action = ""
 	if index >= 3:
 		player.armor_motion.begin(key.left(-3),duration)
 	elif index == 2:
 		player.shield_motion.begin(key.left(-3),duration,battle.target)
 	elif _needs_target(key):
-		player.play_attack(key.left(-3),duration)
+		player.play_attack(key.left(-3),duration,true)
 		if duration > 0.0:
 			player.scale_attack_to_impact(duration)
 	if row.cast_time_ms == 0:
@@ -174,6 +176,8 @@ func _commit(key: String) -> void:
 func _finish(overlay := false) -> void:
 	if not overlay or casting.begins_with("tunic_vanish"):
 		fx.interrupt()
+	if not overlay:
+		GameAudio.release_skill()
 	var key := casting
 	casting = ""
 	var row: Dictionary = definitions[key]
@@ -200,6 +204,7 @@ func _finish(overlay := false) -> void:
 			if not _in_range(2.0):
 				battle.hud.notify("Charge blocked")
 				return
+		GameAudio.resolve_skill(id)
 		if id not in ["firebolt","dstaff_entangling_roots"]:
 			fx.resolve(id,tier,start,victim)
 		accessories.cast(key == actions[1])
@@ -208,6 +213,7 @@ func _finish(overlay := false) -> void:
 		return
 	else:
 		_self_skill(id, tier)
+	GameAudio.resolve_skill(id)
 	accessories.cast(key == actions[1])
 	fx.resolve(id,tier,start,victim)
 	fx.sync(buffs)
@@ -336,6 +342,7 @@ func update(delta: float) -> void:
 	if not casting.is_empty():
 		var was_executing := executing()
 		left -= delta
+		GameAudio.advance_skill(left)
 		if not was_executing and executing():
 			_commit(casting)
 		if left <= 0.0:
@@ -370,7 +377,7 @@ func _tick(group: Dictionary, delta: float) -> void:
 				"druid_regen": _heal(6)
 				"ramp_run": state.count = mini(12, amount + 1)
 			if hit > 0 and battle.target != null:
-				battle._hit(hit)
+				battle._hit(hit,0,"")
 		if state.time <= 0.00001 or state.count <= 0:
 			if key == "life_decay" and battle.target != null:
 				battle.target.max_health = battle.target.base_health
@@ -530,7 +537,7 @@ func strike(key: String) -> void:
 		outgoing += 180 + 20 * _block_tier
 	if not basic and buffs.erase("blink_focus"):
 		outgoing += 20
-	GameAudio.impact(false)
+	GameAudio.weapon_contact(player,false,"" if basic else id)
 	var hits := 3 if id in ["impale", "auto_attack_trident"] else 1
 	for i in hits:
 		if battle.target == null:
@@ -540,9 +547,9 @@ func strike(key: String) -> void:
 			hit = floori(hit * 100.0 / (100 + armor))
 		var dealt := mini(enemy.health, maxi(1, hit))
 		_heal(floori(dealt * stacks("lifesteal") / 20.0))
-		battle._hit(dealt, i)
+		battle._hit(dealt, i, key)
 	if bonus>0 and battle.target==enemy:
-		battle._hit(bonus,hits)
+		battle._hit(bonus,hits,key)
 	if battle.target != enemy:
 		return
 	match id:
@@ -552,7 +559,7 @@ func strike(key: String) -> void:
 			for tick in range(poison, 0, -1):
 				if battle.target != enemy:
 					break
-				battle._hit(tick)
+				battle._hit(tick,0,"")
 		"reaping_edge":
 			if fraction < 0.5:
 				_heal(10)

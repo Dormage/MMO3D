@@ -77,6 +77,8 @@ func sun_seal(active: bool, restored := false, remaining := 1.) -> void:
 			seal_tween.parallel().tween_method(func(t:float): mat.set_shader_parameter("fracture",t),0.,1.,.37)
 		seal_tween.tween_callback(ward.hide)
 
+const BossAudio := preload("res://scripts/boss_skill_audio.gd")
+var skill_audio: BossAudio
 var bell: AudioStreamPlayer3D
 var tolled := false
 # Offline reach, interval and power. Online combat uses the server item builds.
@@ -198,6 +200,10 @@ static func shard_material() -> StandardMaterial3D:
 	return mat
 
 func _build() -> void:
+	if actor.species in BossAudio.STYLES:
+		skill_audio = BossAudio.new()
+		add_child(skill_audio)
+		skill_audio.setup(actor.species)
 	# Common motes and ground mark. Individual bosses may add other batches.
 	var shard := ArrayMesh.new()
 	var verts := PackedVector3Array()
@@ -315,6 +321,8 @@ func begin(first: float, last: float, target: Node3D, skill := "", radius := 0.)
 		bell.volume_db = -7
 		bell.position.y = .8
 		add_child(bell)
+	if skill_audio:
+		skill_audio.reset()
 	tolled = false
 	start = first
 	impact = last
@@ -366,11 +374,16 @@ func release(tick: float, target: Node3D, skill := "") -> void:
 		begin(tick-delay*100,tick,target,skill)
 	if visible and is_instance_valid(target):
 		_aim_at(target.global_position)
+		if skill_audio and not landed:
+			var center: bool = role=="nova" or actor.species=="vesperion"
+			skill_audio.impact(role,global_position if center else to_global(dest))
 		if spell_fx and not landed:
 			spell_fx.impact(role=="nova")
 		landed = true
 
 func stop_cast() -> void:
+	if skill_audio:
+		skill_audio.reset()
 	if actor.species in ["ossivar","veyl","vorrakh"] and spell_fx:
 		spell_fx.cancel()
 	elif actor.species in ["azure_dragon","kharoz"] and spell_fx:
@@ -398,6 +411,8 @@ func sample(now: float) -> void:
 		stop_cast()
 		return
 	var p := clampf((now-start)/maxf(1,impact-start),0,1)
+	if skill_audio and not landed:
+		skill_audio.windup(p,(impact-start)*.01)
 	if actor.species=="vesperion" and not tolled:
 		# Join the score on the current beat, even after a late windup.
 		bell.play(2.15*p+maxf(0.,t)*bell.pitch_scale)

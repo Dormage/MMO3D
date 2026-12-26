@@ -6,6 +6,9 @@ signal frame_applied(snapshot: Dictionary)
 
 var resume_generation := 0
 var last_frame := {}
+# The frame before, for outcomes the server only shows as a change of state.
+var _prior := {}
+var _guarded := {}
 var _effect_focus := 0
 var duel_label := Label.new()
 var challenge := preload("res://scripts/rpg_dialog.gd").new()
@@ -173,6 +176,7 @@ func _physics_process(delta: float) -> void:
 			_compare_effects(last_frame,next,net.self_id)
 		if last_frame.get("duel",false) and not next.duel and next.gcd == 0:
 			_basic_ready = 0
+		_prior = last_frame if resume_generation == net.resumed else {}
 		last_frame = next
 		_apply_frame(net,last_frame)
 		if _input_seq >= 0 and ((int(next.selection_ack) - _input_seq) & 65535) < 32768:
@@ -264,6 +268,8 @@ func _physics_process(delta: float) -> void:
 			skills.casting = cast.key
 			skills.duration = seconds
 			skills.left = left
+		if cast.slot != 0:
+			GameAudio.advance_skill(left,null if actor == player else actor)
 		if cast.slot != 0 and fx.COLORS.has(id):
 			fx.windup(id,int(cast.key.right(1)),1-left/seconds,left,enemy)
 		elif actor._is_bow and enemy:
@@ -417,6 +423,7 @@ func _apply_frame(net: Node, frame: Dictionary) -> void:
 			hud.notify("Total eclipse  ·  The Seraph casts more frequently",2.4)
 	# A fresh snapshot can arrive halfway through a cast, or after a missed cancel.
 	if resume_generation != net.resumed:
+		GameAudio.cancel_skill()
 		_cast_lead = 0.0
 		_clear_input()
 		resume_generation = net.resumed
@@ -425,6 +432,8 @@ func _apply_frame(net: Node, frame: Dictionary) -> void:
 			var actor := _hero(net,id)
 			if not actor:
 				continue
+			if actor != player:
+				GameAudio.cancel_skill(actor)
 			_fx(actor).interrupt()
 			actor.stop_skill()
 			actor.shield_motion.reset()
@@ -454,19 +463,74 @@ func _control_feedback(actor: Node3D, state: Dictionary) -> void:
 		visual.rotation.z = visual.get_meta("stun_rest")
 		visual.remove_meta("stun_rest")
 
-# Only tilt the visual mesh. A hit must never turn a collider or cancel an attack.
-func _recoil(actor: Node3D) -> void:
-	var model: Node3D = actor._model if actor is PopulationActor else actor._pivot
-	if not model or model.has_meta("recoiling"):
-		return
-	model.set_meta("recoiling",true)
-	var rest := model.rotation.x
-	var tween := model.create_tween()
-	tween.tween_property(model,"rotation:x",rest-.085,.055).set_trans(Tween.TRANS_QUAD)
-	tween.tween_property(model,"rotation:x",rest,.16).set_trans(Tween.TRANS_SINE)
-	tween.tween_callback(model.remove_meta.bind("recoiling"))
+# Damage carries no ability. A hit in the frame where its attacker resolved a
+# skill on that victim belongs to the skill. Earlier hits in a frame that also
+# has later ones, and hits without a resolution, are damage over time.
+func _hit_key(ev: Array) -> String:
+	if not ev[3].is_empty():
+		return ev[3]
+	var seen := false
+	var key := ""
+	var late := false
+	for other in last_frame.get("events",[]):
+		if other[0] == "resolve" and other[1] == ev[1] and absi(other[2]) == absi(ev[2]):
+			key = other[3]
+			late = seen
+		elif is_same(other,ev):
+			seen = true
+			if not key.is_empty():
+				return key
+		elif late and other[0] == ev[0] and other[1] == ev[1] and other[2] == ev[2]:
+			return ""
+	return key
+
+func _monster_key(ev: Array, victim: Node3D) -> String:
+	if _prior.get("monsters",{}).get(str(ev[1]),{}).has("windup"):
+		return "strike"
+	return "strike" if ev[4]*40 >= int(victim.get_meta("inspect_max",500)) else ""
+
+# The live server sends no block event, but each hero's shield totals and timed
+# block travel with the same frame as the damage. Compare them once per frame.
+func _defended(id: int, victim: CharacterBody3D, source: Node3D) -> bool:
+	if _guarded.get(id,[-1])[0] == last_frame.tick:
+		return _guarded[id][1]
+	var before: Dictionary = _prior.get("heroes",{}).get(str(id),{}).get("effects",{})
+	var after: Dictionary = last_frame.heroes.get(str(id),{}).get("effects",{})
+	var outcome := _guard_outcome(before,after,last_frame.tick)
+	_guarded[id] = [last_frame.tick,not outcome.is_empty()]
+	if outcome.is_empty():
+		return false
+	var fx := _fx(victim)
+	fx.threat = source.global_position if is_instance_valid(source) else Vector3.INF
+	if outcome.parry:
+		fx.shield_block("round_bash",outcome.tier)
+	else:
+		fx.blocked(outcome.tier,outcome.broken)
+	feel.guarded(victim,source,outcome.tier,outcome.parry,outcome.broken)
+	return true
+
+static func _guard_outcome(before: Dictionary, after: Dictionary, tick: int) -> Dictionary:
+	var counter: Dictionary = after.get("counter_strike",{})
+	var gained: bool = not counter.is_empty() and counter.end > before.get("counter_strike",{}).get("end",0)
+	if before.has("timed_block") and not after.has("timed_block") and (gained or before.timed_block.end > tick):
+		return {"parry":true,"broken":false,"tier":before.timed_block.tier}
+	if gained and not after.has("timed_block"):
+		return {"parry":true,"broken":false,"tier":counter.tier}
+	for key in ["tower_bubble","patch_up_shield","guardian_shield","bulwark_shield"]:
+		if not before.has(key):
+			continue
+		if not after.has(key):
+			if before[key].end > tick:
+				return {"parry":false,"broken":true,"tier":before[key].tier}
+		elif after[key].absorbed > before[key].absorbed:
+			return {"parry":false,"broken":false,"tier":after[key].tier}
+	return {}
 
 const PassiveFX := preload("res://scripts/accessory_passives.gd")
+
+func _weapon_contact(actor: CharacterBody3D, armor: bool, key: String) -> void:
+	var skill: bool = skills.definitions.get(key,{}).has("cooldown_ms")
+	GameAudio.weapon_contact(actor,armor,key.left(-3) if skill else "")
 
 func _event(net: Node, ev: Array) -> void:
 	var kind: String = ev[0]
@@ -498,11 +562,12 @@ func _event(net: Node, ev: Array) -> void:
 	if kind == "duel_hit":
 		var victim := _hero(net,ev[2])
 		if victim:
+			var ability := _hit_key(ev)
 			if amount > 0 and (victim == player or actor == player):
-				GameAudio.impact(victim == player)
+				_weapon_contact(actor,true,ability)
 			PassiveFX.playback(_fx(victim),"defend")
-			_recoil(victim)
-			hud.number(victim.global_position+Vector3.UP*2,amount,victim==player)
+			var held := _defended(ev[2],victim,actor)
+			feel.landed(actor,victim,amount,ability,victim==player or actor==player,ev[1],held)
 		return
 	if kind == "death" and enemy:
 		if selected == enemy:
@@ -518,16 +583,10 @@ func _event(net: Node, ev: Array) -> void:
 		hud.interruption(enemy)
 		return
 	if kind == "hit" and enemy:
+		var ability := _hit_key(ev)
 		if actor == player and amount > 0:
-			GameAudio.impact(false)
-		if amount > 0 and enemy.health > 0 and not enemy._dead:
-			if enemy.flinch:
-				enemy.flinch.strike()
-			elif not enemy.dragon_fx:
-				_recoil(enemy)
-				if enemy._emote_time <= 0:
-					enemy.combat_pose("hit",.22)
-		hud.number(enemy.global_position+Vector3.UP*enemy.model_height,amount,false)
+			_weapon_contact(actor,false,ability)
+		feel.landed(actor,enemy,amount,ability,actor==player,ev[1])
 		return
 	if not actor:
 		return
@@ -537,6 +596,9 @@ func _event(net: Node, ev: Array) -> void:
 	# Instant armor may resolve while a different weapon cast is still live.
 	var active: String = last_frame.heroes.get(str(ev[1]),{}).get("cast",{}).get("key","")
 	var overlay: bool = id in actor.armor_motion.POSES and active!="" and active!=key
+	var peer: CharacterBody3D = null if actor == player else actor
+	if kind in ["cancel","down","interrupted"] and not overlay:
+		GameAudio.cancel_skill(peer)
 	match kind:
 		"accessory","ring":
 			PassiveFX.playback(fx,key,enemy,amount)
@@ -553,10 +615,14 @@ func _event(net: Node, ev: Array) -> void:
 		"hurt":
 			if actor == player and amount > 0:
 				GameAudio.impact(true)
-			_recoil(actor)
-			hud.number(actor.global_position+Vector3.UP*2,amount,true)
+			var held := _defended(ev[2],actor,enemy)
+			feel.landed(enemy,actor,amount,_monster_key(ev,actor),actor==player,ev[1],held)
 			PassiveFX.playback(fx,"defend")
 		"block":
+			# Only the reference server reports a block. Don't play it twice.
+			_guarded[ev[1]] = [last_frame.tick,true]
+			fx.threat = enemy.global_position if enemy else Vector3.INF
+			feel.guarded(actor,enemy,amount,key == "round_bash")
 			if key == "round_bash":
 				fx.shield_block(key,amount)
 			else:
@@ -569,7 +635,12 @@ func _event(net: Node, ev: Array) -> void:
 		"cast":
 			if enemy:
 				actor.face_point(enemy.global_position)
+			var timed_skill: bool = skills.definitions.get(key,{}).has("cooldown_ms")
 			var seconds := maxf(.12,amount*.01)
+			if timed_skill and not overlay:
+				var cast: Dictionary = last_frame.heroes.get(str(ev[1]),{}).get("cast",{})
+				var remaining := float(cast.end - last_frame.tick) if cast.get("key","") == key else float(amount)
+				GameAudio.start_skill(remaining*.01,id,peer)
 			if actor == player and not overlay:
 				_cast_lead = 0.0
 				# Continue the same swing, blending from its current pose to
@@ -581,7 +652,8 @@ func _event(net: Node, ev: Array) -> void:
 					_cast_lead = player.attack_progress()
 					_windup_key = ""
 					_clear_input()
-					GameAudio.attack(player)
+					if not timed_skill:
+						GameAudio.attack(player)
 					# Advance only the remaining arc. Running the full clip rate
 					# would repeatedly seek backwards during the confirmed cast.
 					player.scale_attack_to_impact(seconds,_cast_lead)
@@ -594,12 +666,16 @@ func _event(net: Node, ev: Array) -> void:
 			elif id in actor.shield_motion.GUARDS or id == "aspis_shield_slam":
 				actor.shield_motion.begin(id,seconds,enemy)
 			else:
-				actor.play_attack(id,seconds)
+				actor.play_attack(id,seconds,timed_skill)
 				actor.scale_attack_to_impact(seconds)
 		"resolve":
 			if not overlay:
 				fx.interrupt()
 			var basic: bool = not skills.definitions[key].has("cooldown_ms")
+			if not basic:
+				if not overlay:
+					GameAudio.release_skill(peer)
+				GameAudio.resolve_skill(id,peer)
 			PassiveFX.playback(fx,"hit" if basic else "cast")
 			if enemy and id in ["kindle","firebolt","auto_attack_s_staff","dstaff_entangling_roots"]:
 				var element := "fire" if id in ["kindle","firebolt"] else "frost"

@@ -591,8 +591,16 @@ var _impact_elapsed := 0.0
 var _free_impact_strength := 0.0
 var _free_impact_elapsed := 0.0
 
-func impact_tremor(point: Vector3, strength: float) -> void:
+## A crisp nudge along a heavy blow. Rendering and picking share the camera,
+## so a click still lands on exactly what is on screen.
+var _kick := preload("res://scripts/camera_kick.gd").new()
+func impact_impulse(direction: Vector3, strength: float) -> void:
 	if free_cam or _free_return>0 or not camera.current or OS.get_cmdline_user_args().has("--no-shake"):
+		return
+	_kick.push(direction,strength)
+
+func impact_tremor(point: Vector3, strength: float) -> void:
+	if free_cam or _free_return>0 or not Controls.options.camera_shake or not camera.current or OS.get_cmdline_user_args().has("--no-shake"):
 		return
 	var amount := strength*(1.0-smoothstep(6.0,22.0,player.global_position.distance_to(point)))
 	if amount > _impact_strength:
@@ -604,7 +612,7 @@ func impact_tremor(point: Vector3, strength: float) -> void:
 ## inspection camera too, so the free-camera skill showcase can sell the weight
 ## of a ten-metre dragon hitting the floor. QA stills deliberately stay stable.
 func landing_tremor(point: Vector3, strength: float) -> void:
-	if _free_return > 0.0 or not camera.current or OS.get_cmdline_user_args().has("--no-shake"):
+	if _free_return > 0.0 or not Controls.options.camera_shake or not camera.current or OS.get_cmdline_user_args().has("--no-shake"):
 		return
 	if OS.get_cmdline_user_args().has("--screenshot"):
 		return
@@ -647,6 +655,9 @@ func _place_camera(immediate: bool = false) -> void:
 			0.0, 1.0)
 		look_target.y += lerpf(LAIR_LOOK_UP, LAIR_ROOM_LOOK_UP, room_blend)
 	camera.look_at(look_target, Vector3.UP)
+	if immediate:
+		_kick.offset = Vector3.ZERO
+	camera.global_position += _kick.advance(get_process_delta_time())
 	# Roll around the sight line so the follow target stays centered.
 	if immediate:
 		_impact_strength = 0

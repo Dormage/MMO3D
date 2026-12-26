@@ -121,7 +121,7 @@ def fight(tmp, port, boss):
             result = child.wait(timeout=90)
             lines = log.read_text().splitlines()
             assert result == 0 and 'DEEP_LIVE_OK' in lines and not any('ERROR:' in s for s in lines), log
-            events.append([s for s in lines if s.startswith(('SYNC ', 'POSE ', 'SPAWN '))])
+            events.append([s for s in lines if s.startswith(('SYNC ', 'RECOIL ', 'POSE ', 'SPAWN '))])
             positions.append(dict(s.split(' ',2)[1:] for s in lines if s.startswith('MOVE ')))
         assert events[0] == events[1], (events[0], events[1])
         common = positions[0].keys() & positions[1].keys()

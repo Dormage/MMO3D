@@ -6,7 +6,7 @@ class Network extends Node:
 	var monsters := {"actors":{}}
 
 class Numbers extends Control:
-	func number(_p:Vector3, _amount:int, _own:bool) -> void:
+	func number(_p:Vector3, _amount:int, _own:bool, _style := {}) -> void:
 		pass
 
 var failures := 0
@@ -89,7 +89,8 @@ func run() -> void:
 		root.add_child(mob)
 		mob.set_physics_process(false)
 		if species in PopulationActor.Strike.WILDLIFE or species.begins_with("chest_"):
-			check(mob.flinch==null,"Excluded actor "+species)
+			# Chests never react. Wildlife keeps its hit clip and only gains the push.
+			check((mob.flinch==null)==species.begins_with("chest_"),"Wrong reaction for "+species)
 			mob.free()
 			continue
 		net.monsters.actors[3] = mob

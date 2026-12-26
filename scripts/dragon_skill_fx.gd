@@ -63,6 +63,8 @@ const SKILL_DEFS := {
 	},
 }
 
+const BossAudio := preload("res://scripts/boss_skill_audio.gd")
+var skill_audio: BossAudio
 var economy := false
 var _raid_start := -1.0
 var _raid_origin_yaw := 0.0
@@ -149,6 +151,11 @@ func setup(owner_actor: Node3D, owner_player: AnimationPlayer, prefix: String, e
 	clip_prefix = prefix
 	element = element_name if PALETTES.has(element_name) else "Void"
 	adult = is_adult
+	if adult:
+		skill_audio = BossAudio.new()
+		add_child(skill_audio)
+		skill_audio.setup("black_dragon")
+		skill_audio.charge.top_level = true
 	palette = PALETTES[element]
 	height = 10.7 if adult else 2.14
 	skeleton = _first_of_type(actor, "Skeleton3D") as Skeleton3D
@@ -317,6 +324,9 @@ func sample_raid(clock: float, wind: Dictionary) -> void:
 		_warning.visible = age<before
 		_warning.global_rotation.y = wind.yaw
 		_warning.material_override.set_shader_parameter("progress",minf(age/before,1.0))
+	if skill_audio and age < before:
+		skill_audio.charge.global_position = _mouth_pos()
+		skill_audio.windup(age/before,before)
 	_advance(maxf(0.0,time-_elapsed))
 
 func stop_raid() -> void:
@@ -371,6 +381,9 @@ func _advance(delta: float) -> void:
 		actor.rotation.z = _rest_roll + air*.075*sin((_elapsed-1.6)*2.5)
 		actor.position.y = _rest_y + air*height*(.046+.016*sin((_elapsed-1.5)*5.38))
 	var contact := _landing_at if _landing_at>0 else _contact_at
+	if skill_audio and _raid_start < 0 and _elapsed < contact:
+		skill_audio.charge.global_position = _mouth_pos()
+		skill_audio.windup(_elapsed/contact,contact)
 	var bright := smoothstep(0.0,contact,_elapsed)*(1.0-smoothstep(contact,contact+.52,_elapsed))
 	for mat in _skin:
 		mat.set_shader_parameter("charge",bright)
@@ -430,6 +443,8 @@ func _resolve(skill: String) -> String:
 
 
 func _clear_fx() -> void:
+	if skill_audio:
+		skill_audio.reset()
 	_warning = null
 	if is_instance_valid(actor):
 		actor.position.y = _rest_y
@@ -1129,6 +1144,8 @@ func _update_wingstorm(p: float) -> void:
 # Contact pulse / particle helpers.
 # ---------------------------------------------------------------------------
 func _on_contact(p: float) -> void:
+	if skill_audio:
+		skill_audio.impact("call_brood" if _summoning else _skill,_mouth_pos())
 	var kind := String(_def["kind"])
 	var fwd := _fwd()
 	if kind == "rend":
@@ -1166,6 +1183,8 @@ func _tremor(point: Vector3, strength: float) -> void:
 
 func _on_landing() -> void:
 	var center := _landing_center()
+	if skill_audio:
+		skill_audio.impact("landing",center)
 	_spawn_landing_dust(center)
 	_spawn_shock(_floor_point(actor.global_position),_seal_radius,palette.primary,8.0,_landing_at-_contact_at,.68)
 	var strength := float(_def.get("landing_impact", 0.95))
