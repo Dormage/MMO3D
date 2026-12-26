@@ -70,6 +70,11 @@ func send_inventory(intent: Dictionary) -> String:
 	pending = connection.sequence
 	return "Waiting for server."
 
+## Closing changes no bag and gets no reply, so it must not wait for one.
+func leave_chest(id: int) -> void:
+	if is_instance_valid(connection) and connection.self_id:
+		connection._send(REQUEST, Wire.inventory_request({"action":"chest_close","id":id,"rev":revision}))
+
 func receive_inventory(seq: int, reply: Dictionary) -> void:
 	var bag: Dictionary = reply.state
 	if bag.rev < revision:

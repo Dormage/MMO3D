@@ -1,8 +1,8 @@
 extends Node3D
 ## Looks and opening of one tiered treasure chest.
 ##
-## A chest is an ordinary population actor. The server says when it opens (its
-## death event); this node owns the tier dressing, the lid clip and the light.
+## A chest is an ordinary population actor. The server says when it opens (the
+## `chest_open` state) and when it leaves (its death event); this node owns the tier dressing, the lid clip and the light.
 ## Everything after the click is a function of `age`, so a late snapshot joins
 ## the opening part way through and tests can sample any moment.
 
@@ -12,10 +12,13 @@ const Aura := preload("res://scripts/weapon_aura.gd")
 ## Seconds from the click to the lid bursting open. tools/build_chests.py bakes
 ## the same marks into the Open clips.
 const BURST := [.5,.6,.75,.9,1.05,1.35]
-## Time the open chest stays before it folds away.
+## Time an open chest stays on offline maps before it folds away. Online, the
+## server decides.
 const REST := 9.0
+## Shortest view of an open chest, for loot taken faster than the lid opens.
+const GLANCE := .9
 const FOLD := .5
-## Reach from the chest's edge, matching CHEST_REACH on the server.
+## Reach from the chest's edge, matching REACH in the chest handlers on the server.
 const REACH := 1.4
 const GROUP := "treasure_chests"
 # Mouth of the open body: width, depth, height. Same table as the build script.
@@ -26,6 +29,8 @@ var tier := 1
 var tint: Color
 var opening := false
 var age := 0.0
+# Seconds after the burst when the chest folds away.
+var leave_at := INF
 var actor: Node3D
 var model: Node3D
 var clips: AnimationPlayer
@@ -143,9 +148,15 @@ func open(from := 0.0) -> void:
 	opening = true
 	burst_done = false
 	age = maxf(0.,from)
+	leave_at = INF
 	_build_burst()
 	_cue("ui/menu_open",-4.)
 	sample(age)
+
+
+## Fold away `after` seconds past the burst, or now if that has passed.
+func leave(after := GLANCE) -> void:
+	leave_at = maxf(after,age-burst_at())
 
 
 ## Put the chest back together for the next spawn (offline maps reuse actors).
@@ -178,7 +189,7 @@ func _process(delta: float) -> void:
 		return
 	age += delta
 	sample(age)
-	if age >= burst_at()+REST:
+	if age >= burst_at()+leave_at+FOLD:
 		opening = false
 		gone.emit()
 
@@ -290,7 +301,7 @@ func sample(time: float) -> void:
 	var after := time-burst_at()
 	var power := (tier-1)/5.
 	var charge := pow(clampf(time/burst_at(),0.,1.),2.2) if after < 0. else exp(-after*2.6)
-	var leaving := smoothstep(REST-FOLD,REST,after)
+	var leaving := smoothstep(leave_at,leave_at+FOLD,after) if leave_at < INF else 0.
 	# Settle to a resting glow instead of cutting off, then fold with the chest.
 	var flash := smoothstep(-.03,.07,after)*exp(-maxf(0.,after)*2.4)
 	var steady := smoothstep(.0,.35,after)*lerpf(1.,.34,smoothstep(1.3,3.6,after))*(1.-leaving)

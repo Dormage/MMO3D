@@ -26,6 +26,10 @@ pub(super) fn handle(
     }
     if dead.is_hero() {
         let mut events = down(sim, actor, killer);
+        // Arena fights and survival runs are safe.
+        if dead.arena_match.is_none() {
+            events.push(Event::Inventory(InventoryEvent::DeathPenalty { id: actor }));
+        }
         if let Some(run) = dead.arena_match
             && sim.survival.runs.contains_key(&run)
         {

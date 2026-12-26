@@ -106,7 +106,7 @@ static func grade(key: String) -> int:
 	match key:
 		"prism_shard": return 4
 		"azure_scale": return 5
-		"solar_thread": return 6
+		"solar_thread", "primordial_shard": return 6
 	for station in [SAWMILL,FURNACE,ESSENCE]:
 		var index: int = station.outputs.find(key)
 		if index >= 0:

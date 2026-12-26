@@ -22,12 +22,12 @@ content["materials"] = {key: row[0] for key, row in constant("item_catalog", "MA
 # Keep the six-grade curve below the 28-slot limit even for primordial patterns.
 scale = (1, 3, 8, 22, 61, 171)
 families = [
-    ("Blades", (4, 6, 2), "arming_sword katana scimitar", "prism_shard"),
-    ("Blades", (4, 8, 2), "longsword", "prism_shard"),
-    ("Heavy weapons", (3, 7, 2), "mace flail waraxe", "prism_shard"),
-    ("Heavy weapons", (6, 5, 2), "long_spear trident scythe", "azure_scale"),
-    ("Bows & staves", (8, 2, 2), "great_bow recurve_bow", "azure_scale"),
-    ("Bows & staves", (6, 1, 5), "curse_staff loop_staff s_staff", "solar_thread"),
+    ("Blades", (4, 6, 2), "arming_sword katana scimitar", "primordial_shard"),
+    ("Blades", (4, 8, 2), "longsword", "primordial_shard"),
+    ("Heavy weapons", (3, 7, 2), "mace flail waraxe", "primordial_shard"),
+    ("Heavy weapons", (6, 5, 2), "long_spear trident scythe", "primordial_shard"),
+    ("Bows & staves", (8, 2, 2), "great_bow recurve_bow", "primordial_shard"),
+    ("Bows & staves", (6, 1, 5), "curse_staff loop_staff s_staff", "primordial_shard"),
     ("Shields", (5, 4, 2), "aspis round_shield kite_shield tower_shield", None),
     ("Cloth & leather", (2, 1, 2), "cloth_hood cloth_robe cloth_pants cloth_shoes", None),
     ("Cloth & leather", (2, 2, 2), "leather_helmet leather_tunic leather_pants leather_boots", None),

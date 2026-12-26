@@ -157,6 +157,10 @@ event_enum! {
             point: Point,
             anchor: Point,
         },
+        /// A hero died outside the arena: roll for each carried item.
+        DeathPenalty = "death_penalty" {
+            id: i64,
+        },
         Expire = "expire" {
             id: i64,
         },

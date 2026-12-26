@@ -13,6 +13,7 @@ use self::session::common as session_common;
 pub mod abilities;
 pub mod admin;
 pub mod arena;
+pub mod chest;
 pub mod combat;
 pub mod connection;
 pub mod gathering;
@@ -380,6 +381,7 @@ pub fn dispatch(sim: &mut Sim, event: Event) -> Result<Vec<Event>> {
         Event::Ability(event) => abilities::handle(sim, event),
         Event::Admin(event) => admin::handle(sim, event),
         Event::Arena(event) => arena::handle(sim, event),
+        Event::Chest(event) => chest::handle(sim, event),
         Event::Combat(event) => combat::handle(sim, event),
         Event::Connection(event) => connection::handle(sim, event),
         Event::Gathering(event) => gathering::handle(sim, event),

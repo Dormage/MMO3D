@@ -13,6 +13,7 @@ pub mod auction_history;
 pub mod auction_listings;
 pub mod character_list;
 pub mod chat_message;
+pub mod chest_update;
 pub mod combat_fragment;
 pub mod combat_update;
 pub mod enter_world_snapshot;

@@ -6,6 +6,7 @@ const INVENTORY_ACTIONS := [
 	"smelt_ore", "refine_essence", "buy", "sell", "craft", "refine", "drop",
 	"split", "move", "equip", "unequip", "market_quotes", "auction_edit",
 	"auction_create", "auction_cancel", "auction_fill",
+	"chest_take", "chest_take_all", "chest_close",
 ]
 const SOCIAL_ACTIONS := [
 	"inspect", "invite", "accept", "decline", "leave", "trade", "offer",
@@ -195,7 +196,23 @@ static func inventory_request(intent: Dictionary) -> Variant:
 		20:
 			buffer.put_32(int(intent.get("id", 0)))
 			buffer.put_32(int(intent.get("count", 0)))
+		21:
+			buffer.put_32(int(intent.get("id", 0)))
+			buffer.put_64(int(intent.get("uid", 0)))
+			_text(buffer, String(intent.get("dest", "")))
+		22, 23:
+			buffer.put_32(int(intent.get("id", 0)))
 	return buffer.data_array
+
+## Contents of an opened chest, or the notice that it is gone.
+static func chest(payload: PackedByteArray) -> Variant:
+	var reader := Cursor.new(payload)
+	if not reader.flag():
+		return _done(reader, {"closed": true, "id": reader.i32(), "message": reader.text()})
+	var data := {"closed": false, "id": reader.i32(), "tier": reader.u8(), "gold": reader.i32(), "items": []}
+	for i in reader.u16():
+		data.items.append(_item(reader))
+	return _done(reader, data)
 
 static func chat(payload: PackedByteArray) -> Variant:
 	var reader := Cursor.new(payload)

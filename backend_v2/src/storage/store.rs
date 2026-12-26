@@ -261,6 +261,22 @@ impl Store {
         Ok(true)
     }
 
+    /// Record that ownerless items left the game for good. Their history stays
+    /// readable, but nothing can hand them out again.
+    pub fn destroy_items(&self, instances: &[String], reason: &str) -> anyhow::Result<()> {
+        if instances.is_empty() {
+            return Ok(());
+        }
+        let mut connection = self.connect()?;
+        let transaction = connection.transaction()?;
+        let now = crate::clock::now_ms();
+        for instance in instances {
+            item_history::log(&transaction, instance, None, reason, now)?;
+        }
+        transaction.commit()?;
+        Ok(())
+    }
+
     /// Direct trade. Both crafted instances move first, then both bag
     /// revisions are checked in one transaction.
     pub fn exchange(&self, a: &TradeSide, b: &TradeSide) -> anyhow::Result<()> {

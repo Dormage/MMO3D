@@ -574,6 +574,11 @@ func _receive(bytes: PackedByteArray) -> bool:
 		if chat and social_update is Dictionary:
 			chat.social.receive(social_update)
 		return social_update is Dictionary
+	if kind == 0x8216:
+		var contents = Wire.chest(bytes.slice(8))
+		if chat and contents is Dictionary:
+			chat.social.chest(contents)
+		return contents is Dictionary
 	if kind == 0x8602:
 		var arena_update = Wire.arena(bytes.slice(8))
 		if arena and arena_update is Dictionary:
@@ -733,6 +738,8 @@ func _retry(now: int) -> void:
 	if not retry_until:
 		if chat and chat.social.exchange:
 			chat.social.exchange.finish()
+		if chat and chat.social.loot:
+			chat.social.loot.finish()
 		interrupt_preview.emit()
 		retry_until = now + 13000
 		status.text = "Connection lost · Reconnecting…"

@@ -241,7 +241,8 @@ fn include_monster(sim: &Sim, actor: &Combatant, viewer: i64, now: i64) -> bool 
         .entries()
         .iter()
         .any(|effect| effect.effect_id == "disrupt" && effect.source == viewer);
-    has_basic || impact || damaged || effects || viewer_disrupt
+    let opened = sim.chests.contains_key(&actor.id);
+    has_basic || impact || damaged || effects || viewer_disrupt || opened
 }
 
 fn wire_target(sim: &Sim, target: Option<i64>) -> i64 {
@@ -284,6 +285,19 @@ fn effect_views(
             MonsterMemory::Ward { owner, .. } if *owner != 0
         )
     });
+    // An opened chest keeps its lid up for everyone, also for late arrivals.
+    // The despawn tick stays on the server.
+    if let Some(chest) = sim.chests.get(&actor.id) {
+        return BTreeMap::from([(
+            "chest_open".to_string(),
+            EffectView {
+                count: chest.entries() as i32,
+                tier: chest.tier,
+                next: chest.opened as i64,
+                ..Default::default()
+            },
+        )]);
+    }
     if !visible_effects && !visible_ward {
         return BTreeMap::new();
     }

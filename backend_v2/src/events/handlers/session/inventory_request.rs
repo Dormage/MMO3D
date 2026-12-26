@@ -4,7 +4,7 @@ use crate::events::handlers::inventory::common as inventory_common;
 use crate::events::handlers::inventory::market;
 use crate::events::handlers::session::common as session_common;
 use crate::events::session::ClientReply;
-use crate::events::{Event, InventoryEvent, InventoryRequest};
+use crate::events::{ChestEvent, Event, InventoryEvent, InventoryRequest};
 use crate::game::services::inventory;
 use crate::ids::ConnId;
 use crate::sim::state::Sim;
@@ -70,6 +70,13 @@ pub(super) fn handle(
         inventory_common::respond_inventory(sim, id, reply, INVALID);
         return Ok(Vec::new());
     }
+    // Closing never touches the bag, so a stale revision must not block it.
+    if command.action.as_deref() == Some("chest_close") {
+        return Ok(vec![Event::Chest(ChestEvent::Close {
+            hero: id,
+            chest: i64::from(command.id),
+        })]);
+    }
     let current_revision = sim
         .inventories
         .get(&id)
@@ -108,6 +115,26 @@ pub(super) fn handle(
             drop_id: command.drop_id,
         },
         "pickup_nearby" => InventoryEvent::PickupNearby { request },
+        "chest_take" => {
+            return apply_inventory(
+                sim,
+                Event::Chest(ChestEvent::Take {
+                    request,
+                    chest: i64::from(command.id),
+                    uid: command.uid,
+                    dest: command.dest,
+                }),
+            );
+        }
+        "chest_take_all" => {
+            return apply_inventory(
+                sim,
+                Event::Chest(ChestEvent::TakeAll {
+                    request,
+                    chest: i64::from(command.id),
+                }),
+            );
+        }
         "bank_item" => InventoryEvent::BankItem {
             request,
             bank: command.bank.unwrap_or_default(),
@@ -138,7 +165,7 @@ pub(super) fn handle(
                     station: command.station,
                 },
             };
-            return apply_inventory(sim, event);
+            return apply_inventory(sim, Event::Inventory(event));
         }
         "buy" => InventoryEvent::Buy {
             request,
@@ -228,18 +255,18 @@ pub(super) fn handle(
             action: action.clone(),
         },
     };
-    apply_inventory(sim, event)
+    apply_inventory(sim, Event::Inventory(event))
 }
 
 /// Java packet commands commit the bag and apply the immediate gear effects
 /// before the next queued packet runs. Follow-up events that Java enqueues,
 /// such as crafted quest progress, stay on the main queue.
-fn apply_inventory(sim: &mut Sim, event: InventoryEvent) -> Result<Vec<Event>> {
+fn apply_inventory(sim: &mut Sim, event: Event) -> Result<Vec<Event>> {
     use crate::events::{CombatEvent, MovementEvent, QuestEvent};
 
     Ok(crate::events::handlers::dispatch_immediate(
         sim,
-        Event::Inventory(event),
+        event,
         |child| {
             matches!(
                 child,

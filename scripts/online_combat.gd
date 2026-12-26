@@ -321,6 +321,8 @@ func effects_for(actor: Node) -> Dictionary:
 func _statuses(state: Dictionary, now: float) -> Dictionary:
 	var result := {}
 	for key in state.get("effects",{}):
+		# Drives the lid of a chest. Players are not shown a timer.
+		if key == "chest_open": continue
 		var e: Dictionary = state.effects[key]
 		result[key] = {"count":e.count,"tier":e.tier,"time":maxf(0,(e.end-now)*.01),"absorbed":e.absorbed}
 	return result
@@ -403,6 +405,8 @@ func _apply_frame(net: Node, frame: Dictionary) -> void:
 		if enemy._dead:
 			continue
 		var status: Dictionary = frame.monsters.get(str(id),{})
+		if enemy.chest and status.get("effects",{}).has("chest_open"):
+			enemy.show_open(net,status.effects.chest_open.next)
 		if enemy.species in ["kharoz","veyl","vorrakh"] and enemy.strike:
 			var key := "blood_contract" if enemy.species=="veyl" else "sun_seal"
 			var seal:Dictionary = status.get("effects",{}).get(key,{})
@@ -576,7 +580,7 @@ func _event(net: Node, ev: Array) -> void:
 			target = null
 		enemy.kill(net,last_frame.tick)
 		if actor == player:
-			hud.notify(enemy.display_name+(" opened" if enemy.chest else " defeated")+"  ·  L to collect loot")
+			hud.notify(enemy.display_name+" defeated  ·  L to collect loot")
 		return
 	if kind == "broken" and enemy:
 		enemy.combat_pose("hit",.24)

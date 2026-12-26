@@ -11,7 +11,7 @@ use crate::protocol::messages::inventory_update::InventoryUpdate;
 use crate::sim::state::Sim;
 use crate::storage::market::Sale;
 
-pub(super) use crate::game::services::inventory::{at_market, commit, copy, load, nearby};
+pub(crate) use crate::game::services::inventory::{at_market, commit, copy, load, nearby};
 
 pub(super) struct OpOutcome {
     pub commit: bool,

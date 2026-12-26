@@ -2,7 +2,7 @@
 
 use anyhow::Result;
 
-use crate::events::Event;
+use crate::events::{ChestEvent, Event};
 use crate::sim::state::Sim;
 
 /// Drop a monster that the population no longer owns.
@@ -19,5 +19,8 @@ pub(super) fn handle(sim: &mut Sim, actor: i64) -> Result<Vec<Event>> {
         return Ok(Vec::new());
     }
     sim.combat.remove_actor(actor);
+    if sim.chests.contains_key(&actor) {
+        return Ok(vec![Event::Chest(ChestEvent::Despawn { chest: actor })]);
+    }
     Ok(Vec::new())
 }

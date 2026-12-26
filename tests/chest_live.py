@@ -1,5 +1,6 @@
 """Place all six chests through the admin API of a disposable world, then let a
-real client click them open and pick up the loot.
+real client loot them: collect all, drag, double-click, and one left behind to
+despawn after its minute. Runs for about 100 seconds.
 
     python3 tests/chest_live.py [--shots DIR] [--maps DIR] [--server BINARY]
 
@@ -83,18 +84,33 @@ def main():
     with sqlite3.connect(tmp/'players.sqlite') as db:
         db.execute("""UPDATE characters SET region='wetlands', x=?1,z=?2,height=?3,
                       end_x=?1,end_z=?2,end_height=?3,progress=0""", spot)
+        # One crafted sword per tier, sold to the black market earlier.
+        hero, = db.execute("SELECT id FROM characters WHERE name='Amber'").fetchone()
+        for tier in range(1, 7):
+            uuid = f'live-{tier}'
+            db.execute("""INSERT INTO item_instances(id,item_key,tier,creator_character_id,crafted_by,owner_id,created_ms)
+                          VALUES(?,'katana',?,?,'Amber',NULL,0)""", (uuid, tier, hero))
+            db.execute("INSERT INTO item_ownership(instance_id,reason,changed_ms) VALUES(?,'black_market_sale',0)", (uuid,))
+            db.execute("INSERT INTO market_pool VALUES(?,'katana',?,10,0)", (uuid, tier))
     with server(tmp, port):
         env = dict(os.environ, **{f'XDG_{s}_HOME': str(tmp/'client'/s) for s in ('DATA', 'CONFIG', 'CACHE')})
         cmd = [os.getenv('GODOT', 'godot'), *([] if shots else ['--headless']), '--resolution', '1600x900', '--max-fps', '60',
                '--script', 'tests/test_chest_live.gd', '--', f'--server=ws://127.0.0.1:{port}',
                '--region=wetlands', '--temporary-bag', *([f'--shots={shots}'] if shots else [])]
-        result = subprocess.run(cmd, cwd=ROOT, env=env, capture_output=True, text=True, timeout=110)
+        result = subprocess.run(cmd, cwd=ROOT, env=env, capture_output=True, text=True, timeout=170)
         (tmp/'client.log').write_text(result.stdout+result.stderr)
         for line in result.stdout.splitlines():
             if line.startswith('CHEST'):
                 print(line)
         assert result.returncode == 0 and 'CHEST_LIVE_OK' in result.stdout, tmp/'client.log'
         assert 'SCRIPT ERROR' not in result.stdout+result.stderr, tmp/'client.log'
+    with sqlite3.connect(tmp/'players.sqlite') as db:
+        assert not db.execute('SELECT * FROM market_pool').fetchall()
+        for tier in range(1, 7):
+            owner, reason = db.execute("""SELECT i.owner_id, o.reason FROM item_instances i JOIN item_ownership o
+                ON o.instance_id=i.id WHERE i.id=? ORDER BY o.sequence DESC LIMIT 1""", (f'live-{tier}',)).fetchone()
+            # The client leaves the sword of tier 2 in the chest.
+            assert (owner is None, reason) == ((True, 'chest_expired') if tier == 2 else (False, 'chest_loot')), (tier, owner, reason)
 
 
 if __name__ == '__main__':

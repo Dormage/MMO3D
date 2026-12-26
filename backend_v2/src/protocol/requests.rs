@@ -235,6 +235,16 @@ pub fn inventory(payload: &[u8]) -> Option<Command> {
             command.id = reader.read_i32().ok()?;
             command.count = reader.read_i32().ok()?;
         }
+        21 => {
+            command.action = Some("chest_take".to_string());
+            command.id = reader.read_i32().ok()?;
+            command.uid = reader.read_i64().ok()?;
+            command.dest = reader.read_string().ok()?;
+        }
+        22 | 23 => {
+            command.action = Some(if tag == 22 { "chest_take_all" } else { "chest_close" }.to_string());
+            command.id = reader.read_i32().ok()?;
+        }
         _ => return None,
     }
     reader.is_empty().then_some(command)
@@ -339,6 +349,9 @@ pub(crate) mod encode {
             "auction_create" => 18,
             "auction_cancel" => 19,
             "auction_fill" => 20,
+            "chest_take" => 21,
+            "chest_take_all" => 22,
+            "chest_close" => 23,
             action => panic!("unknown inventory action {action}"),
         };
         let mut writer = Writer::new();
@@ -407,7 +420,12 @@ pub(crate) mod encode {
                 writer.write_i32(command.count);
                 writer.write_i32(command.price);
             }
-            19 => writer.write_i32(command.id),
+            19 | 22 | 23 => writer.write_i32(command.id),
+            21 => {
+                writer.write_i32(command.id);
+                writer.write_i64(command.uid);
+                text(&mut writer, &command.dest);
+            }
             20 => {
                 writer.write_i32(command.id);
                 writer.write_i32(command.count);

@@ -807,7 +807,7 @@ func kill(net: Node = null, tick := 0) -> void:
 	velocity = Vector3.ZERO
 	collision_layer = 0
 	if chest:
-		_open_chest(net,tick)
+		_close_chest(net)
 		return
 	combat_pose("die", 0.0, net != null)
 	var linger := 2.45 if species in ["eclipse_seraph","kharoz","veyl","vorrakh","vesperion"] else 1.35
@@ -859,9 +859,19 @@ func kill(net: Node = null, tick := 0) -> void:
 	show()
 
 
-# A chest dies by opening. It shows its contents, then folds away.
-func _open_chest(net: Node, tick: int) -> void:
-	chest.open(maxf(0.,(net.clock-tick)*.01) if net else 0.)
+## The server opened this chest at `tick`. It stays open until it dies.
+func show_open(net: Node, tick: int) -> void:
+	if chest and not _dead and not chest.opening:
+		chest.open(maxf(0.,(net.clock-tick)*.01))
+
+
+# A chest dies when it despawns. Offline maps open it with the same call.
+func _close_chest(net: Node) -> void:
+	chest.open()
+	if net:
+		chest.leave()
+	else:
+		chest.leave(chest.REST-chest.FOLD)
 	await chest.gone
 	if is_in_group("server_monsters"):
 		queue_free()

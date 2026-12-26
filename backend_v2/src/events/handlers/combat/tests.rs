@@ -8,7 +8,7 @@ use crate::content::items::ItemCatalog;
 use crate::content::monsters::MonsterCatalog;
 use crate::content::quests::QuestCatalog;
 use crate::events::handlers::dispatch;
-use crate::events::{AbilityEvent, CombatEvent, DuelOutcome, Engine, Event, Metrics, TickEvent};
+use crate::events::{AbilityEvent, ChestEvent, CombatEvent, DuelOutcome, Engine, Event, Metrics, TickEvent};
 use crate::game::combat::core::stats::Stat;
 use crate::game::combat::core::{actions, effects};
 use crate::game::combat::raid;
@@ -32,7 +32,7 @@ use crate::sim::status::LiveStatus;
 use crate::storage::Store;
 use crate::storage::market::BlackMarket;
 
-fn sim() -> Sim {
+pub(crate) fn sim() -> Sim {
     sim_with_regions(&["town", "wetlands"])
 }
 
@@ -3012,11 +3012,7 @@ fn a_chest_opens_on_arrival_and_ignores_damage() {
             .any(|event| {
                 matches!(
                     event,
-                    Event::Combat(CombatEvent::Defeated {
-                        actor: 2,
-                        killer: Some(1),
-                        ..
-                    })
+                    Event::Chest(ChestEvent::Open { hero: 1, chest: 2 })
                 )
             })
     };

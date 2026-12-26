@@ -119,6 +119,7 @@ message_types! {
     AuctionMyOrders = 0x8213,
     GroundUpdate = 0x8214,
     AuctionHistory = 0x8215,
+    ChestUpdate = 0x8216,
 
     // Server to client: NPCs and quests.
     NpcDialog = 0x8301,

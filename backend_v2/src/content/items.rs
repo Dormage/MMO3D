@@ -408,7 +408,7 @@ pub fn ingredient_tier(key: &str, tier: i32) -> i32 {
     match key {
         "prism_shard" => 4,
         "azure_scale" => 5,
-        "solar_thread" => 6,
+        "solar_thread" | "primordial_shard" => 6,
         _ => tier,
     }
 }
@@ -439,7 +439,7 @@ mod tests {
     fn checked_in_catalogs_have_the_java_shapes() {
         let catalog = catalog();
         assert_eq!(catalog.starter().len(), 20);
-        assert_eq!(catalog.materials().len(), 28);
+        assert_eq!(catalog.materials().len(), 29);
         assert_eq!(catalog.offers(OfferGroup::Recipes).len(), 324);
         assert_eq!(catalog.offers(OfferGroup::Stock).len(), 18);
         assert_eq!(catalog.offers(OfferGroup::SmithStock).len(), 35);
@@ -461,8 +461,9 @@ mod tests {
         assert_eq!(ingredient_tier("prism_shard", 1), 4);
         assert_eq!(ingredient_tier("azure_scale", 1), 5);
         assert_eq!(ingredient_tier("solar_thread", 1), 6);
+        assert_eq!(ingredient_tier("primordial_shard", 1), 6);
         assert_eq!(ingredient_tier("wood_log", 3), 3);
-        assert_eq!(catalog.quest_item_keys().len(), 82);
+        assert_eq!(catalog.quest_item_keys().len(), 83);
         assert!(catalog.quest_item_keys().contains("gloves"));
         assert!(catalog.quest_item_keys().contains("arming_sword"));
         assert!(catalog.quest_item_keys().contains("straight_guard"));

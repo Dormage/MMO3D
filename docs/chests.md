@@ -1,6 +1,6 @@
 # Treasure chests
 
-Six tiers of chest, hidden around the maps. A player clicks one, the hero walks up, the lid flies open and the loot lands on the ground. The look, the animation, the click and the admin placement work today. **The tier loot rules are not built.** Until they are, every chest drops the default monster loot: 5 gold and one Knowledge Essence.
+Six tiers of chest, hidden around the maps. A player clicks one, the hero walks up, the lid flies open and a loot window opens next to the player's bag. Admins place chests in the world editor.
 
 ![All six tiers closed](images/chests/closed.jpg)
 ![The lids bursting open](images/chests/opening.jpg)
@@ -44,64 +44,57 @@ The times run from the moment the server opens the chest to the lid bursting ope
 - One click opens a chest. There is no inspect step.
 - The name shows within 9 m. Chests are not on the minimap, and Tab does not find them.
 - Attacks and area skills cannot open a chest. The hero has to walk up to it.
-- Loot stays hidden until the lid is up, then arcs out in front of the chest. Pickup is the normal one.
-- The open chest stays for about 9 seconds, then folds away.
+- Once the lid is up, the loot window opens. It looks and works like the trade window: "Collect all", drag to a bag slot, double-click or right-click. Escape closes it, and so does walking away.
+- Clicking an open chest again shows what is left. No timer is shown anywhere, and the server does not send one.
 
-## Loot rules to build
+## Loot rules
 
-These are the rules as given. Nothing below is implemented.
+| Rule | How it works |
+| --- | --- |
+| Contents | One crafted item, 5 gold and one Knowledge Essence |
+| Crafted item | From the black market's stock, with its ID and maker. The best tier in stock up to the chest's tier, random within that tier. No upgrades |
+| Nothing suitable in stock | Gold and essence only |
+| Who may loot | Everyone in reach. The contents are shared and the first to take an item gets it |
+| Despawn | One minute after the **first** opening. Closing or reopening does not change it |
+| Emptied | Despawns at once |
+| Left inside | Deleted for good. It does not return to the black market |
+| Respawn | The normal respawn time, counted from the despawn |
 
-1. A chest drops random items of its own tier, from the items that players sold to the black market and that are available as drops.
-2. There is a 30% chance of a weapon one tier higher, and a 1% chance of a weapon two tiers higher.
-3. A chest can drop at most its allowed tier.
-4. If the pool has nothing of the wanted tier, use the closest lower tier that has something.
-5. The lowest tier never runs out. It is basic gear, always available and basically useless. At the start, when nothing has been crafted, every chest including tier 6 drops tier 1 weapons.
+The item leaves the black market when the chest opens. If the server stops while a chest is open, its contents are lost.
 
-### What the server is missing
+### Other drops
 
-- **Where it goes:** `backend_v2/src/events/handlers/inventory/monster_loot.rs`. The handler already receives the species (`chest_t1` to `chest_t6`), the player and the position. Chests need a branch there, as bosses have.
-- **A draw by tier:** `BlackMarket::draw()` picks one random item of any tier. Chests need a draw limited to a tier, and probably to weapons.
-- **Several items at once:** `draw()` does not remove the item. It leaves the pool when the drop is saved, so two draws in one opening can return the same item. Draw distinct items, or claim each one before the next draw.
-- **Basic gear:** new tier 1 items must be created when the pool is empty. They must not come from the pool.
-- **History:** claimed items are recorded as `boss_loot`. Chests should have their own reason.
+- Monsters drop gold and one Knowledge Essence.
+- Bosses drop their gold and one **Primordial Shard**. They no longer draw from the black market. Tier 6 weapons cost one shard instead of the three old boss materials.
+- Monster and boss drops are deleted after 30 seconds. Gathered materials and items a player dropped keep 90 seconds.
 
-The client needs no change for this. It shows whatever drops the server creates.
+### Death
 
-## Open questions
+Each item in the bag and each worn item has a 50% chance to be destroyed for good. A stack counts as one item.
 
-### Tier rolls
+- Safe: gold, the bank, auction orders and the quest's venom extractor.
+- Safe deaths: arena matches, survival runs and duels both players agreed to.
+- A hero who loses the main weapon gets a plain tier 1 sword without an ID, because the bag rules need a weapon in that slot.
 
-1. **What do +1 and +2 mean for tier 5 and 6?** There is no tier 7. A tier 6 chest has no upgrade, and a tier 5 chest has no +2. Options: the roll is wasted, it becomes tier 6, or it gives something else, such as an extra item or more gold.
-2. **What is the "allowed tier"?** Rule 3 can mean the chest's own tier, which contradicts rule 2, or the tier after the roll. This report assumes the tier after the roll.
-3. **Are 30% and 1% separate?** One roll gives 69% / 30% / 1%. Two rolls give slightly different odds and need a rule for when both succeed.
-4. **Is the roll per chest or per item?**
-5. **Where does the fallback start after a lucky roll?** If a tier 3 chest rolls tier 4 and there is none, does it try tier 3 next? "Closest tier down" suggests yes.
-6. **Do the odds hold when the pool is nearly empty?** One tier 6 item in the pool could go to the first tier 4 chest that hits the 1%.
+## Server events
 
-### What drops
+`backend_v2/src/events/chest.rs` defines them, with one handler file each in `events/handlers/chest/`.
 
-7. **Weapons only, or all gear?** Rule 1 says items, rule 2 says weapons. The pool also holds armour and accessories.
-8. **How many items drop, and does the number grow with the tier?** The client places several drops side by side.
-9. **Is there gold as well?** Gold decides the winner, so any fixed amount becomes income for bots.
-10. **What exactly is basic gear?** It needs a list of items, and a decision on whether it can be sold. If the black market buys it, endless free gear is endless free gold, and it also refills the tier 1 pool.
-11. **What happens to a drop nobody picks up?** Drops expire after 90 seconds. A pool item is then gone. Should it go back to the pool?
-12. **Can players get back an item they sold themselves?**
+| Event | Effect |
+| --- | --- |
+| `open` | Fills the chest the first time, schedules `despawn` 6,000 ticks later, and sends the contents |
+| `take`, `take_all` | Checks reach and bag revision, saves the bag, then removes the items from the chest |
+| `changed` | Sends the new contents to everyone looking, or starts `despawn` when the chest is empty |
+| `close` | Stops sending updates to that player |
+| `despawn` | Destroys the leftovers and defeats the chest, so the population schedules the next one |
 
-### World rules
+Every step is in the item history: `chest_opened`, then `chest_loot` or `chest_expired`. An item can only be taken if its last entry is `chest_opened`, so a destroyed one cannot come back. Items lost in a death are recorded as `death`.
 
-13. **Who may loot?** As with every monster, only the player who opened the chest can see and take the drops. Should a party share them?
-14. **What if two players arrive together?** The server handles requests in order, so the first one in reach gets everything.
-15. **How fast do chests respawn, and does the time grow with the tier?** A chest already moves to another point when it has more than one, so camping depends on how many points each tier gets.
-16. **Should there be a limit per player or per day?** Bots are allowed and will walk a fixed route between known points. Without a limit, many spare spawn points or guards, chests become the best bot route and are gone before a person finds one.
-17. **Is opening a chest instant for everyone?** A short channel that damage interrupts would make guarded chests and PvP around them matter.
-18. **Should players hear about a find?** A tier 6 chest could be announced on the map.
-19. **Should chests count for quests?** A quest can already name `chest_t1` as a kill target. No quest does.
+**Wire protocol:** inventory requests 21 (`chest_take`), 22 (`chest_take_all`) and 23 (`chest_close`), and the new message `0x8216` with the contents. Server and client must be updated together.
 
-## What changed on the server
+## Chests as monsters
 
-The wire protocol and the database are unchanged.
-
-- `auto_attack_due.rs`: when the target is a chest and the hero is within 1.4 m of its edge, the chest is defeated at once and no swing starts. Loot and respawn then follow the normal monster path.
+- `auto_attack_due.rs`: when the target is a chest and the hero is within 1.4 m of its edge, the chest opens and no swing starts.
 - `damage_requested.rs`: damage to a chest is ignored.
 - `population.rs`: the six species may have an active count of 0, like the town animals. `is_chest()` names them.
 - `content/monsters.rs` loads `data/chest_monsters.json`.
@@ -115,7 +108,10 @@ The wire protocol and the database are unchanged.
 | Models | `assets/models/chests/chest_t1.glb` to `chest_t6.glb` |
 | Blender sources | `art/chests/chest_t1.blend` to `chest_t6.blend` |
 | Generator for both | `tools/build_chests.py` |
-| Opening, effects, loot toss | `scripts/treasure_chest.gd` |
+| Opening and effects | `scripts/treasure_chest.gd` |
+| Loot window | `scripts/chest_window.gd` |
+| Loot rules | `backend_v2/src/events/handlers/chest/` |
+| Monster drops, death | `monster_loot.rs` and `death_penalty.rs` in `backend_v2/src/events/handlers/inventory/` |
 | Shaders | `shaders/chest_*.gdshader` |
 | Names, sizes, defaults | `data/chest_monsters.json` |
 | Portraits | `assets/ui/portraits/`, `backend_v2/admin/monsters/` |
@@ -142,4 +138,8 @@ godot --headless --path . --fixed-fps 60 --script tests/test_chest_click.gd -- -
 python3 tests/chest_live.py --shots /tmp/chest-shots
 ```
 
-The last one starts a temporary server, places all six chests through the admin API and opens them with a real client. Build the release server first.
+The last one starts a temporary server, places all six chests through the admin API and loots them with a real client, including one that is left to despawn. It takes about two minutes. Build the release server first, and leave the mouse alone when using `--shots`.
+
+```bash
+cargo test --manifest-path backend_v2/Cargo.toml chest
+```

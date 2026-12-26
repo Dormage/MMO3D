@@ -62,7 +62,7 @@ mod target_requested;
 mod use_gear_skill;
 
 #[cfg(test)]
-mod tests;
+pub(crate) mod tests;
 
 pub fn handle(sim: &mut Sim, event: CombatEvent) -> Result<Vec<Event>> {
     match event {

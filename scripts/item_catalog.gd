@@ -34,7 +34,8 @@ const MATERIALS := {
 	"longblade_spine":[2003,"Longblade Spine","longblade_spine"],
 	"prism_shard":[-101,"Prismarch Crystal","delver_crystal"],
 	"azure_scale":[-102,"Azure Scale","razor_fang"],
-	"solar_thread":[-103,"Seraph's Sunthread","whisper_thread"]
+	"solar_thread":[-103,"Seraph's Sunthread","whisper_thread"],
+	"primordial_shard":[-104,"Primordial Shard","primordial_shard"]
 }
 const COLORS := preload("res://scripts/weapon_aura.gd").COLORS
 var rows: Dictionary

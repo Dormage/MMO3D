@@ -695,14 +695,14 @@ impl BlackMarket {
         let source = if all {
             "FROM item_instances i LEFT JOIN market_pool p ON p.instance_id=i.id
              WHERE (p.instance_id IS NOT NULL OR EXISTS(
-                 SELECT 1 FROM item_ownership h WHERE h.instance_id=i.id AND h.reason='boss_loot'))"
+                 SELECT 1 FROM item_ownership h WHERE h.instance_id=i.id AND h.reason IN ('boss_loot','chest_opened')))"
         } else {
             " FROM market_pool p JOIN item_instances i ON i.id=p.instance_id WHERE 1=1 "
         };
         let sql = format!(
             "SELECT i.id,i.item_key,i.tier,i.crafted_by,p.paid,
                     coalesce(p.sold_ms,(SELECT max(changed_ms) FROM item_ownership h
-                       WHERE h.instance_id=i.id AND h.reason='boss_loot')) AS changed
+                       WHERE h.instance_id=i.id AND h.reason IN ('boss_loot','chest_opened'))) AS changed
              {source}
              AND instr(lower(i.id||' '||replace(i.item_key,'_',' ')||' t'||i.tier||' '||i.crafted_by),lower(?1))>0
              ORDER BY changed DESC,i.id LIMIT 51 OFFSET ?2"
@@ -782,14 +782,19 @@ impl BlackMarket {
         }))
     }
 
-    pub fn draw(&self) -> anyhow::Result<Option<Prize>> {
-        let connection = self.store.connect()?;
-        let prize = connection
+    /// Take one item out of the pool for a chest: a random one of the chest's
+    /// tier, or of the closest lower tier in stock. The item belongs to nobody
+    /// until a player takes it from the chest.
+    pub fn take_for_chest(&self, tier: i64) -> anyhow::Result<Option<Prize>> {
+        let mut connection = self.store.connect()?;
+        let transaction = connection.transaction()?;
+        let prize = transaction
             .query_row(
-                "SELECT id,item_key,tier,crafted_by FROM item_instances WHERE id=(
-                     SELECT instance_id FROM market_pool ORDER BY random() LIMIT 1)
-                 AND owner_id IS NULL",
-                [],
+                "SELECT i.id,i.item_key,i.tier,i.crafted_by
+                 FROM market_pool p JOIN item_instances i ON i.id=p.instance_id
+                 WHERE p.tier<=?1 AND i.owner_id IS NULL
+                 ORDER BY p.tier DESC,random() LIMIT 1",
+                [tier],
                 |row| {
                     Ok(Prize {
                         uuid: row.get(0)?,
@@ -800,16 +805,17 @@ impl BlackMarket {
                 },
             )
             .optional()?;
+        if let Some(prize) = &prize {
+            let now = clock::now_ms();
+            Self::remove(&transaction, &prize.uuid, now)?;
+            item_history::log(&transaction, &prize.uuid, None, "chest_opened", now)?;
+        }
+        transaction.commit()?;
         Ok(prize)
     }
 
-    /// Remove an instance from the pool and give it to the looting character.
-    pub(crate) fn claim(
-        connection: &Connection,
-        uuid: &str,
-        character_id: i64,
-        now: i64,
-    ) -> anyhow::Result<()> {
+    /// Take an instance out of the pool and record the smaller stock.
+    fn remove(connection: &Connection, uuid: &str, now: i64) -> anyhow::Result<()> {
         connection.execute(
             "INSERT INTO market_series(item_key,tier,category,at_ms,stock,unmet,multiplier,updated_ms,policy,paid)
              SELECT s.item_key,s.tier,s.category,?1,s.stock-1,s.unmet,s.multiplier,s.updated_ms,s.policy,0
@@ -821,7 +827,7 @@ impl BlackMarket {
         if changed != 1 {
             bail!("Market item already claimed");
         }
-        item_history::transfer(connection, uuid, None, Some(character_id), "boss_loot", now)
+        Ok(())
     }
 }
 
@@ -1081,10 +1087,6 @@ mod tests {
         assert_eq!(history.events[1].reason, "black_market_sale");
         assert_eq!(history.events[1].character, None);
 
-        let prize = market.draw().unwrap().unwrap();
-        assert_eq!(prize.uuid, "sold-1");
-        assert_eq!(prize.maker, "Seller");
-
         let dashboard = market
             .dashboard(std::slice::from_ref(&weapon), resolve, false, "", 0)
             .unwrap();
@@ -1111,10 +1113,15 @@ mod tests {
         let buyer_account = account(&store, "Buyer");
         let buyer = hero(&store, buyer_account);
         store.inventory(buyer, r#"{"gold":0}"#).unwrap();
+        assert!(market.take_for_chest(0).unwrap().is_none());
+        let prize = market.take_for_chest(6).unwrap().unwrap();
+        assert_eq!(prize.uuid, "sold-1");
+        assert_eq!(prize.maker, "Seller");
+        assert!(market.take_for_chest(6).unwrap().is_none());
         let taken = json!({"gold":0,"slots":{"0":sold_item}}).to_string();
         assert!(
             store
-                .save_inventory(&market, buyer, 0, &taken, "boss_loot", None)
+                .save_inventory(&market, buyer, 0, &taken, "chest_loot", None)
                 .unwrap()
         );
         let connection = store.connect().unwrap();
@@ -1146,12 +1153,13 @@ mod tests {
         let history = market.history("sold-1").unwrap().unwrap();
         assert_eq!(history.owner, Some(buyer));
         assert!(!history.pooled);
-        assert_eq!(history.events.len(), 3);
-        assert_eq!(history.events[2].reason, "boss_loot");
-        assert_eq!(history.events[2].character, Some(buyer));
-        assert_eq!(history.events[2].username.as_deref(), Some("Buyer"));
+        assert_eq!(history.events.len(), 4);
+        assert_eq!(history.events[2].reason, "chest_opened");
+        assert_eq!(history.events[2].character, None);
+        assert_eq!(history.events[3].reason, "chest_loot");
+        assert_eq!(history.events[3].character, Some(buyer));
+        assert_eq!(history.events[3].username.as_deref(), Some("Buyer"));
 
-        assert!(market.draw().unwrap().is_none());
         let all = market
             .dashboard(std::slice::from_ref(&weapon), resolve, true, "weapon", 0)
             .unwrap();

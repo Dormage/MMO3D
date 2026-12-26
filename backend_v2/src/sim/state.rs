@@ -67,6 +67,8 @@ pub struct Sim {
     pub inventories: HashMap<i64, Inventory>,
     /// Quest progress and the client-visible stamp for entered characters.
     pub quests: HashMap<i64, crate::game::services::quest::QuestLog>,
+    /// Opened treasure chests keyed by actor id.
+    pub chests: HashMap<i64, crate::game::models::chest::Chest>,
     /// Party, invitation, and trade state for online characters.
     pub social: crate::game::services::social::Social,
     /// Per-region combat presentation events waiting for the next frame.
@@ -144,6 +146,7 @@ impl Sim {
             sessions: indexmap::IndexMap::new(),
             inventories: HashMap::new(),
             quests: HashMap::new(),
+            chests: HashMap::new(),
             social: crate::game::services::social::Social::default(),
             frame_events: HashMap::new(),
             combat_replies: HashSet::new(),

@@ -8,7 +8,6 @@ use anyhow::{Context, bail};
 use rusqlite::{Connection, OptionalExtension, params};
 use serde_json::Value;
 
-use crate::storage::market::BlackMarket;
 use crate::storage::store::username;
 
 const SECTIONS: [&str; 3] = ["slots", "vault", "drops"];
@@ -81,8 +80,8 @@ pub(crate) fn save(
                 )?;
                 log(connection, &uuid, Some(character_id), reason, now)?;
             } else {
-                if reason == "boss_loot" {
-                    BlackMarket::claim(connection, &uuid, character_id, now)?;
+                if reason == "chest_loot" {
+                    from_chest(connection, &uuid, character_id, now)?;
                 }
                 let exists = connection
                     .query_row(
@@ -155,7 +154,23 @@ pub(crate) fn transfer(
     log(connection, uuid, buyer, reason, now)
 }
 
-fn log(
+/// Hand an item to the player who took it from an opened chest. Its last entry
+/// must be the opening, so a destroyed item can never come back.
+fn from_chest(connection: &Connection, uuid: &str, id: i64, now: i64) -> anyhow::Result<()> {
+    let last: Option<String> = connection
+        .query_row(
+            "SELECT reason FROM item_ownership WHERE instance_id=?1 ORDER BY sequence DESC LIMIT 1",
+            [uuid],
+            |row| row.get(0),
+        )
+        .optional()?;
+    if last.as_deref() != Some("chest_opened") {
+        bail!("Item is not in a chest");
+    }
+    transfer(connection, uuid, None, Some(id), "chest_loot", now)
+}
+
+pub(crate) fn log(
     connection: &Connection,
     uuid: &str,
     owner: Option<i64>,

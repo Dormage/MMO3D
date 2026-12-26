@@ -1,5 +1,6 @@
 //! Stateful game entities and the value types they contain.
 
+pub mod chest;
 pub mod combat;
 pub mod gson;
 pub mod inventory;

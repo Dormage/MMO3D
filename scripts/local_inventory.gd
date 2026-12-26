@@ -8,11 +8,8 @@ const Catalog := preload("res://scripts/item_catalog.gd")
 const Gear := preload("res://scripts/equipment.gd")
 var region := ""
 const BOSSES := {
-	"orivane":["solar_thread",6,155],
-	"prismarch":["prism_shard",4,45], "azure_dragon":["azure_scale",5,70],
-	"eclipse_seraph":["solar_thread",6,120], "vorrakh":["solar_thread",6,155],
-	"kharoz":["solar_thread",6,155], "ossivar":["",0,160], "veyl":["",0,235],
-	"rimefang":["",0,5], "vesperion":["",0,5], "black_dragon":["",0,5]
+	"orivane":155,"prismarch":45,"azure_dragon":70,"eclipse_seraph":120,"vorrakh":155,
+	"kharoz":155,"ossivar":160,"veyl":235,"rimefang":5,"vesperion":5,"black_dragon":5
 }
 const START := [
 	["round_shield",2],["great_bow",3],["scythe",5],["longsword",2],
@@ -23,6 +20,7 @@ const START := [
 ]
 const RANGE_M := 3.0
 const LIFETIME := 90
+const MONSTER_LIFETIME := 30
 var catalog: RefCounted
 var path: String
 var state: Dictionary
@@ -186,36 +184,18 @@ func _commit(d: Dictionary) -> String:
 	state = d
 	return ""
 
-func _ground(items: Array, gold: int, pos: Vector3) -> int:
+func _ground(items: Array, gold: int, pos: Vector3, seconds := LIFETIME) -> int:
 	state.serial += 1
-	world[state.serial] = {"pos":pos,"items":items,"gold":gold,"expires":Time.get_ticks_msec()+LIFETIME*1000}
+	world[state.serial] = {"pos":pos,"items":items,"gold":gold,"expires":Time.get_ticks_msec()+seconds*1000}
 	return state.serial
 
 func gather(kind: String, amount: int, pos: Vector3) -> void:
 	_ground([_mint(state,"ore" if kind=="ore" else "wood_log",1,amount)],0,pos)
 
 func defeat(species: String, pos: Vector3) -> int:
-	var items := [_mint(state,Goods.ESSENCE.input,1)]
-	var gold := 5
-	if species in BOSSES:
-		var reward: Array = BOSSES[species]
-		gold = reward[2]
-		if reward[0] != "":
-			items.append(_mint(state,reward[0],reward[1]))
-		if not state.get("market_pool", []).is_empty():
-			var d := state.duplicate(true)
-			var gear: Dictionary = d.market_pool.pop_at(randi_range(0, d.market_pool.size()-1))
-			if _save(d):
-				state = d
-				items.append(gear)
-	elif species == "forest_wolf":
-		if randf() < .70:
-			items.append(_mint(state,"straight_guard",1,randi_range(1,2)))
-		if randf() < .02:
-			items.append(_mint(state,"longblade_spine",1))
-	elif species == "goblin" and randf() < .60:
-		items.append(_mint(state,"razor_fang",1,randi_range(1,3)))
-	return _ground(items,gold,pos)
+	# Same rule as the server: essence from monsters, one shard from bosses.
+	var item := _mint(state,"primordial_shard",6) if species in BOSSES else _mint(state,Goods.ESSENCE.input,1)
+	return _ground([item],BOSSES.get(species,5),pos,MONSTER_LIFETIME)
 
 func nearby() -> Array:
 	var result := []

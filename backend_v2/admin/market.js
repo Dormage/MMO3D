@@ -203,7 +203,7 @@
   const name=row=>label(row.key)+" · T"+row.tier;
   const time=ms=>new Date(ms).toLocaleString();
   const reasons={craft:"Crafted",auction:"Auction transfer",black_market_sale:"Sold to Black Market",
-    boss_loot:"Boss drop",expire_drops:"Drop expired",smith_sale:"Sold to blacksmith",trader_sale:"Sold to trader"};
+    boss_loot:"Boss drop",chest_opened:"Placed in a chest",chest_loot:"Taken from a chest",chest_expired:"Destroyed with a chest",death:"Destroyed by death",expire_drops:"Drop expired",smith_sale:"Sold to blacksmith",trader_sale:"Sold to trader"};
 
   async function inspect(id) {
     const request=++historyRequest;

@@ -15,6 +15,7 @@ mod changed;
 pub(crate) mod common;
 mod craft;
 mod crafted;
+mod death_penalty;
 mod drop;
 mod equip;
 mod equipment_changed;
@@ -151,6 +152,7 @@ pub fn handle(sim: &mut Sim, event: InventoryEvent) -> Result<Vec<Event>> {
             point,
             anchor,
         } => monster_loot::handle(sim, id, species, point, anchor),
+        InventoryEvent::DeathPenalty { id } => death_penalty::handle(sim, id),
         InventoryEvent::Expire { id } => expire::handle(sim, id),
         InventoryEvent::AdminGive {
             id,

@@ -11,6 +11,8 @@ var peer := 0
 var local_details := ""
 const TradeWindow := preload("res://scripts/trade_window.gd")
 var exchange: TradeWindow
+const ChestWindow := preload("res://scripts/chest_window.gd")
+var loot: ChestWindow
 var mode := ""
 var party := []
 var invited := 0
@@ -144,6 +146,15 @@ func receive(data: Dictionary) -> void:
 		"closed":
 			if exchange: exchange.finish()
 			chat.notice(data.message)
+
+func chest(data: Dictionary) -> void:
+	if not loot:
+		if data.closed: return
+		loot = ChestWindow.new()
+		loot.net = chat.net
+		loot.client = chat.net.state.inventory
+		get_parent().add_child(loot)
+	loot.receive(data)
 
 func equipment_changed(id: int) -> void:
 	# Ask for authoritative stats only when the inspected peer changes gear.
