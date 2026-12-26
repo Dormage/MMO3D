@@ -16,7 +16,7 @@ use crate::content::ContentError;
 
 /// Region files merged into `Battle.MODELS`. The pines file repeats island
 /// models, and Java does not include it in the model table.
-pub const MODEL_REGIONS: [&str; 8] = [
+pub const MODEL_REGIONS: [&str; 10] = [
     "town",
     "island",
     "graveyard",
@@ -25,6 +25,8 @@ pub const MODEL_REGIONS: [&str; 8] = [
     "ruins2",
     "sobioor",
     "dragon_lair",
+    "cave2",
+    "chest",
 ];
 
 #[derive(Debug, Clone, Deserialize)]
@@ -353,13 +355,13 @@ mod tests {
     #[test]
     fn checked_in_monster_catalogs_load_the_java_shapes() {
         let catalog = catalog();
-        assert_eq!(catalog.models().len(), 61);
-        assert_eq!(catalog.groups().len(), 9);
-        assert_eq!(catalog.groups().values().map(Vec::len).sum::<usize>(), 64);
-        assert_eq!(catalog.private_items().len(), 27);
-        assert_eq!(catalog.builds().len(), 66);
+        assert_eq!(catalog.models().len(), 71);
+        assert_eq!(catalog.groups().len(), 10);
+        assert_eq!(catalog.groups().values().map(Vec::len).sum::<usize>(), 74);
+        assert_eq!(catalog.private_items().len(), 28);
+        assert_eq!(catalog.builds().len(), 76);
         assert_eq!(catalog.abilities().len(), 406);
-        assert_eq!(catalog.sites().len(), 41);
+        assert_eq!(catalog.sites().len(), 45);
 
         let bee = catalog.model("bee").unwrap();
         assert_eq!(bee.name, "Meadow Bee");
@@ -374,7 +376,7 @@ mod tests {
         assert_eq!(dragon.element.as_deref(), Some("Void"));
 
         let town = catalog.groups_for("town").unwrap();
-        assert_eq!(town.len(), 13);
+        assert_eq!(town.len(), 19);
         assert_eq!(town[0].species, "bee");
         assert_eq!(town[0].count, 0);
         assert_eq!(town[0].leash, 14.0);

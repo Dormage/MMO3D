@@ -221,7 +221,7 @@ func connect_inventory(client: Node) -> void:
 	if client.remote or bodies.has(Goods.HUNTER):
 		client.snapshot_changed.connect(_refresh_hunter)
 		_refresh_hunter()
-	if RegionState.current_id() != "town":
+	if RegionState.current_id() not in ["town", "cave2"]:
 		var spawn: Vector3 = game.player.global_position
 		# Wait for the map to be mounted before adding the gate.
 		while not game.links_ready:

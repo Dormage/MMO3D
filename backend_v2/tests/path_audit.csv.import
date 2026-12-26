@@ -1,0 +1,19 @@
+[remap]
+
+importer="csv_translation"
+type="Translation"
+uid="uid://bqjir8m3e6v2j"
+
+[deps]
+
+files=["res://backend_v2/tests/path_audit.map.translation", "res://backend_v2/tests/path_audit.ax.translation", "res://backend_v2/tests/path_audit.az.translation", "res://backend_v2/tests/path_audit.bx.translation", "res://backend_v2/tests/path_audit.bz.translation", "res://backend_v2/tests/path_audit.before.translation", "res://backend_v2/tests/path_audit.client.translation", "res://backend_v2/tests/path_audit.octile.translation", "res://backend_v2/tests/path_audit.after.translation"]
+
+source_file="res://backend_v2/tests/path_audit.csv"
+dest_files=["res://backend_v2/tests/path_audit.map.translation", "res://backend_v2/tests/path_audit.ax.translation", "res://backend_v2/tests/path_audit.az.translation", "res://backend_v2/tests/path_audit.bx.translation", "res://backend_v2/tests/path_audit.bz.translation", "res://backend_v2/tests/path_audit.before.translation", "res://backend_v2/tests/path_audit.client.translation", "res://backend_v2/tests/path_audit.octile.translation", "res://backend_v2/tests/path_audit.after.translation"]
+
+[params]
+
+compress=1
+delimiter=0
+unescape_keys=false
+unescape_translations=true

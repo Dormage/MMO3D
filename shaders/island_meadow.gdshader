@@ -1,5 +1,6 @@
 shader_type spatial;
 render_mode cull_disabled, specular_disabled;
+#include "res://shaders/azure_current.gdshaderinc"
 uniform sampler2D fields : filter_linear_mipmap, repeat_disable;
 uniform sampler2D turf : source_color, filter_linear_mipmap, repeat_enable;
 uniform sampler2D dust : source_color, filter_linear_mipmap, repeat_enable;
@@ -43,4 +44,5 @@ void fragment() {
 	clay = mix(clay,vec3(0.53,0.45,0.34)*(0.72+soil.g),stone*0.54);
 	ALBEDO = mix(lawn,clay,path);
 	ROUGHNESS = 0.94;
+	EMISSION = ground_current(p);
 }

@@ -1,49 +1,51 @@
 class_name RpgDialog
 extends "res://scripts/rpg_window.gd"
 const ItemIcon := preload("res://scripts/item_icon.gd")
+const Option := preload("res://scripts/dialog_option.gd")
 ## Add to a CanvasLayer above the world. Options have id, text and optional disabled.
 ## Listeners decide whether to request an NPC action or open another page.
 signal chosen(id: Variant)
 var scroll := ScrollContainer.new()
 var stack := VBoxContainer.new()
 var body := Label.new()
-var paper: ColorRect
 var options: Array = []
 var popup_at := Vector2.INF
 var requested_width := 550.
+var custom_page := false
+var leather: ColorRect
 
 func _ready() -> void:
 	super()
-	paper = RpgStyle.surface(window,RpgStyle.Surface.PAPER,Rect2(21,65,20,20))
+	leather = RpgStyle.surface(window,RpgStyle.Surface.LEATHER,Rect2(19,53,20,20))
 	window.add_child(scroll)
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	scroll.position = Vector2(37,80)
 	scroll.add_child(stack)
 	stack.size_flags_horizontal = SIZE_EXPAND_FILL
-	stack.add_theme_constant_override("separation",10)
 	stack.add_child(body)
 	body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	body.add_theme_color_override("font_color",RpgStyle.INK)
-	body.add_theme_font_size_override("font_size",18)
-	body.add_theme_constant_override("line_spacing",4)
+	body.add_theme_color_override("font_color",RpgStyle.PALE)
+	body.add_theme_font_size_override("font_size",15)
+	body.add_theme_constant_override("line_spacing",2)
 	body.mouse_filter = MOUSE_FILTER_IGNORE
 	scroll.follow_focus = true
+	RpgStyle.scrollbar(scroll.get_v_scroll_bar())
 	stack.minimum_size_changed.connect(_fit_height,CONNECT_DEFERRED)
 
 func present(title: String, text: String, choices: Array, width := 550., at := Vector2.INF) -> void:
 	popup_at = at
 	var compact := at.is_finite()
-	get_child(0).visible = not compact
-	paper.visible = not compact
+	shade.visible = not compact
+	# Inspection and journal pages supply their own controls and dimensions.
+	custom_page = not compact and choices.is_empty() and text.is_empty()
+	leather.visible = not compact
 	close.visible = not compact
 	heading.visible = not compact
-	scroll.position = Vector2(12,12) if compact else Vector2(37,80)
-	stack.add_theme_constant_override("separation",1 if compact else 10)
-	dragging = false
+	scroll.position = Vector2(12,12) if compact else (Vector2(37,80) if custom_page else Vector2(31,65))
+	stack.add_theme_constant_override("separation",3 if compact else (10 if custom_page else 6))
 	heading.text = title
 	body.text = text
 	body.visible = not text.is_empty()
-	requested_width = maxf(width,330.)
+	requested_width = width if custom_page else clampf(roundf(width*.77),330.,510.)
 	options = choices.duplicate(true)
 	for child in stack.get_children():
 		if child != body:
@@ -51,25 +53,19 @@ func present(title: String, text: String, choices: Array, width := 550., at := V
 			child.queue_free()
 	for i in options.size():
 		var entry: Dictionary = options[i]
-		var button := Button.new()
+		var button := Option.new()
 		stack.add_child(button)
-		RpgStyle.gild(button,i==0)
-		button.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		button.custom_minimum_size.y = 46
-		button.text = ("  %s    " % get_node("/root/Controls").label(KEY_1+i) if i<9 else "       ")+entry.text
+		var key := "" if compact or i>=9 else String(get_node("/root/Controls").label(KEY_1+i))
+		button.setup(key,entry.get("icon") != null,compact)
+		button.text = entry.text
 		if entry.get("icon"):
 			button.icon_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 			if entry.has("item"):
-				ItemIcon.button(button,entry.icon,entry.item,36)
+				ItemIcon.button(button,entry.icon,entry.item,30)
 			else:
 				button.icon = entry.icon
-				button.add_theme_constant_override("icon_max_width",36)
+				button.add_theme_constant_override("icon_max_width",30)
 			button.texture_filter = TEXTURE_FILTER_NEAREST
-		if compact:
-			button.text = "  "+entry.text
-			button.custom_minimum_size.y = 31
-			button.add_theme_font_size_override("font_size",15)
 		button.disabled = entry.get("disabled",false)
 		button.pressed.connect(choose.bind(i))
 	move_to_front()
@@ -83,8 +79,8 @@ func _layout() -> void:
 	var k := minf(1.,minf(size.x/380.,size.y/300.))
 	window.scale = Vector2.ONE*k
 	var w := minf(requested_width,size.x/k-36.)
-	heading.size = Vector2(w-101,44)
-	close.position = Vector2(w-58,23)
+	heading.size = Vector2(w-60,64 if custom_page else 53)
+	close.position = Vector2(w-58,23) if custom_page else Vector2(w-53,19)
 	window.size.x = w
 	_fit_height()
 
@@ -92,23 +88,27 @@ func _fit_height() -> void:
 	if not visible or size.y < 1:
 		return
 	if popup_at.is_finite():
-		window.size = Vector2(226,24+options.size()*35)
+		window.size = Vector2(226,minf(size.y/window.scale.y-8.,24+options.size()*35))
 		scroll.size = window.size-Vector2(24,24)
 		window.position = popup_at.clamp(Vector2.ZERO,size-window.size*window.scale)
 		return
-	var max_h := size.y/window.scale.y-32.
-	var h := clampf(stack.get_combined_minimum_size().y+125.,188.,max_h)
+	var available := size.y/window.scale.y
+	var overhead := 125. if custom_page else 96.
+	var limit := available-32. if custom_page else minf(520.,available*.74)
+	var h := minf(limit,maxf(148.,stack.get_combined_minimum_size().y+overhead))
 	window.size.y = h
-	paper.size = Vector2(window.size.x-42,h-86)
-	scroll.size = Vector2(window.size.x-74,h-116)
-	window.position = ((size-window.size*window.scale)*.5).round()
+	leather.size = Vector2(window.size.x-38,h-72)
+	if custom_page:
+		scroll.size = Vector2(window.size.x-74,h-116)
+	else:
+		scroll.size = Vector2(window.size.x-62,h-95)
+	_center()
 
 func choose(index: int) -> void:
 	if not visible or index < 0 or index >= options.size() or options[index].get("disabled",false):
 		return
 	var id: Variant = options[index].id
 	hide()
-	dragging = false
 	chosen.emit(id)
 
 func _cycle_focus(step: int) -> void:
@@ -116,7 +116,10 @@ func _cycle_focus(step: int) -> void:
 	for child in stack.get_children():
 		if child is Button and not child.disabled:
 			buttons.append(child)
-	buttons.append(close)
+	if close.visible:
+		buttons.append(close)
+	if buttons.is_empty():
+		return
 	var current := buttons.find(get_viewport().gui_get_focus_owner())
 	if current < 0 and step < 0:
 		current = 0

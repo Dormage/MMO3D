@@ -335,9 +335,9 @@ mod tests {
     #[test]
     fn checked_in_combat_catalog_loads() {
         let catalog = catalog();
-        assert_eq!(catalog.abilities().len(), 328);
+        assert_eq!(catalog.abilities().len(), 329);
         assert_eq!(catalog.effects().len(), 156);
-        assert_eq!(catalog.monsters().len(), 61);
+        assert_eq!(catalog.monsters().len(), 71);
         assert!(catalog.ability("needle_dive_t1").is_some());
         assert!(catalog.ability("black_dragon_t6").is_some());
     }

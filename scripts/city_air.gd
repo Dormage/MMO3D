@@ -9,11 +9,15 @@ var _sound: AudioStreamPlayer
 
 
 func _ready() -> void:
+	var reckoning := preload("res://scripts/veyl_reckoning.gd").new()
+	add_child(reckoning)
 	if DisplayServer.get_name() == "headless":
+		reckoning.setup(get_parent(),null)
 		return
 	add_to_group(&"city_scenery")
 	_dusk()
 	_finishes()
+	reckoning.setup(get_parent(),_floor_mat)
 	_ruins()
 	preload("res://scripts/black_market.gd").new().build(self)
 	_sound = AudioStreamPlayer.new()

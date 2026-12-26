@@ -1,5 +1,6 @@
 shader_type spatial;
 render_mode cull_disabled, diffuse_lambert, specular_disabled;
+#include "res://shaders/azure_current.gdshaderinc"
 uniform int kind;
 uniform sampler2D grain : repeat_enable, filter_linear_mipmap;
 #include "res://shaders/aerie_garden.gdshaderinc"
@@ -36,5 +37,6 @@ void fragment(){
 	}
 	ALBEDO=c*.68;
 	EMISSION=c*(kind==1 ? .33+.08*sky : .345)+vec3(.025,.037,.059);
+	if(kind==4) EMISSION+=ground_current(p.xz);
 	ROUGHNESS=.8;
 }

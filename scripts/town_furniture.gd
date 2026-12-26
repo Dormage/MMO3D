@@ -302,6 +302,16 @@ func return_gate(parent: Node3D, point: Vector3, spawn: Vector3, visual := true)
 
 func _enchant() -> void:
 	_character("witch",.9,.12,0.)
+	var sigil := MeshInstance3D.new()
+	var disc := PlaneMesh.new()
+	disc.size = Vector2(2.3,2.3)
+	sigil.mesh = disc
+	var magic := ShaderMaterial.new()
+	magic.shader = preload("res://shaders/teleport_circle.gdshader")
+	sigil.material_override = magic
+	sigil.position.y = .08
+	sigil.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	body.add_child(sigil)
 	var glow := StandardMaterial3D.new()
 	glow.albedo_color = Color("7dfaff")
 	glow.emission_enabled = true

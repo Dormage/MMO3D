@@ -107,6 +107,7 @@ func receive(data: Dictionary) -> void:
 				{"id":"ranking","text":"Elo leaderboard"},
 				{"id":"survival","text":"Enter survival arena"}],590)
 			picker = OptionButton.new()
+			preload("res://scripts/rpg_skin.gd").gild(picker)
 			picker.custom_minimum_size.y = 42
 			dialog.stack.add_child(picker)
 			dialog.stack.move_child(picker,1)

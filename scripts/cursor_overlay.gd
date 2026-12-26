@@ -47,6 +47,15 @@ func _process(_delta: float) -> void:
 
 func _draw() -> void:
 	var black := Color(0.012, 0.010, 0.014)
+	# World picking is throttled during movement. Never carry its blocked or
+	# interactable state onto a UI control, even for the first frame of hover.
+	var hovered := get_viewport().gui_get_hovered_control()
+	var state := _state
+	if hovered and not _debug_lock:
+		state = STATE_NORMAL
+		if hovered.mouse_default_cursor_shape == CURSOR_MOVE:
+			_draw_move(black)
+			return
 	var pts := PackedVector2Array([
 		Vector2(0, 0), Vector2(0, 24), Vector2(5, 18), Vector2(9, 27),
 		Vector2(14, 24), Vector2(10, 15), Vector2(18, 15)
@@ -56,7 +65,7 @@ func _draw() -> void:
 		world.append(_pos + p)
 	# Every state gets the 3.5 px black keyline first, so it stays readable on
 	# sunlit grass and on the near-black void.
-	if _state == STATE_BLOCKED:
+	if state == STATE_BLOCKED:
 		var red := Color(0.86, 0.22, 0.18)
 		var grey := Color(0.62, 0.60, 0.58)
 		draw_polyline(world + PackedVector2Array([world[0]]), black, 4.2, true)
@@ -68,7 +77,7 @@ func _draw() -> void:
 		draw_arc(c, 9.0, 0.0, TAU, 28, red, 2.6, true)
 		draw_line(c + Vector2(-6, -6), c + Vector2(6, 6), red, 2.8, true)
 		draw_line(c + Vector2(6, -6), c + Vector2(-6, 6), red, 2.8, true)
-	elif _state == STATE_INTERACTIVE:
+	elif state == STATE_INTERACTIVE:
 		var cyan := Color(0.22, 1.0, 0.90)
 		draw_polyline(world + PackedVector2Array([world[0]]), black, 4.2, true)
 		draw_colored_polygon(world, cyan.darkened(0.45))
@@ -84,3 +93,13 @@ func _draw() -> void:
 		draw_colored_polygon(world, gold)
 		draw_polyline(world + PackedVector2Array([world[0]]), Color(1, 0.96, 0.70), 1.2, true)
 	draw_circle(_pos + Vector2(1, 1), 1.6, black)
+
+func _draw_move(outline: Color) -> void:
+	for width in [5.,2.]:
+		var color := outline if width == 5. else Color("ffda8c")
+		for axis in [Vector2.UP,Vector2.DOWN,Vector2.LEFT,Vector2.RIGHT]:
+			var tip: Vector2 = _pos+axis*11.
+			var base: Vector2 = tip-axis*4.
+			var wing: Vector2 = axis.orthogonal()*4.
+			draw_line(_pos,tip,color,width,true)
+			draw_polyline(PackedVector2Array([base-wing,tip,base+wing]),color,width,true)

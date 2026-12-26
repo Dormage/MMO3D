@@ -114,6 +114,12 @@ pub struct QuestRow {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct Wealth {
+    pub name: String,
+    pub gold: i64,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct Ranking {
     pub name: String,
     pub rating: i64,
@@ -563,6 +569,29 @@ impl Store {
                 wins: row.get(2)?,
                 losses: row.get(3)?,
                 draws: row.get(4)?,
+            })
+        })?;
+        Ok(rows.collect::<Result<Vec<_>, _>>()?)
+    }
+
+    /// Wealth ranking for the public website: gold carried, gold in the bank,
+    /// and gold reserved by open auction bids, so placing a bid costs no rank.
+    pub fn gold_ranking(&self) -> anyhow::Result<Vec<Wealth>> {
+        let connection = self.connect()?;
+        let mut statement = connection.prepare(
+            "SELECT c.name,
+                    CAST(coalesce(i.snapshot->>'gold',0) AS INTEGER)
+                    +CAST(coalesce(i.snapshot->>'bank_gold',0) AS INTEGER)
+                    +coalesce(b.reserved,0) total
+             FROM characters c JOIN character_inventory i ON i.character_id=c.id
+             LEFT JOIN (SELECT owner,sum(remaining*price) reserved FROM auction_orders
+                        WHERE status='OPEN' AND sell=0 GROUP BY owner) b ON b.owner=c.id
+             WHERE total>0 ORDER BY total DESC,c.id LIMIT 50",
+        )?;
+        let rows = statement.query_map([], |row| {
+            Ok(Wealth {
+                name: row.get(0)?,
+                gold: row.get(1)?,
             })
         })?;
         Ok(rows.collect::<Result<Vec<_>, _>>()?)
@@ -1390,6 +1419,39 @@ mod tests {
             }
         );
         assert_eq!(location.progress, 0);
+    }
+
+    #[test]
+    fn gold_ranking_counts_bag_bank_and_open_bids() {
+        let (_directory, store) = store();
+        let hero = |name: &str, bag: &str| {
+            let id = store.list(register(&store, name)).unwrap()[0].id;
+            store.inventory(id, bag).unwrap();
+            id
+        };
+        hero("Carrier", r#"{"gold":70}"#);
+        hero("Banker", r#"{"gold":5,"bank_gold":95}"#);
+        let bidder = hero("Bidder", r#"{"gold":1,"bank_gold":0}"#);
+        hero("Broke", r#"{"gold":0}"#);
+        let connection = store.connect().unwrap();
+        // Only the open bid holds gold. Listings and closed bids do not.
+        for (sell, remaining, status) in [(0, 3, "OPEN"), (1, 9, "OPEN"), (0, 9, "CANCELLED")] {
+            connection
+                .execute(
+                    "INSERT INTO auction_orders(owner,item_key,tier,sell,remaining,price,uid,definition,status)
+                     VALUES(?1,'wood',1,?2,?3,50,0,1,?4)",
+                    params![bidder, sell, remaining, status],
+                )
+                .unwrap();
+        }
+        let ranking: Vec<_> = store
+            .gold_ranking()
+            .unwrap()
+            .into_iter()
+            .map(|row| (row.name, row.gold))
+            .collect();
+        let expected = [("Bidder", 151), ("Banker", 100), ("Carrier", 70)];
+        assert_eq!(ranking, expected.map(|(name, gold)| (name.to_string(), gold)));
     }
 
     #[test]

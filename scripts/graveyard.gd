@@ -61,6 +61,7 @@ static func _open_roads(arrays: Array, key: String) -> void:
 static func condition(root: Node3D) -> void:
 	var roads := MOOR.get_image()
 	if roads.is_compressed(): roads.decompress()
+	var branches := PackedVector3Array()
 	var terrain := _surface(preload("res://shaders/graveyard_soil.gdshader"))
 	terrain.set_shader_parameter("moor",MOOR)
 	terrain.set_shader_parameter("soil",preload("res://assets/worlds/graveyard/textures/tile_dirt_ground.png"))
@@ -132,6 +133,11 @@ static func condition(root: Node3D) -> void:
 					shared["wall"+key] = brick
 				mat = shared["wall"+key]
 			elif key in RELICS:
+				# Cache sparse, real twig sockets before the tree mesh is tiled.
+				if key == "m_thorntwig":
+					var tips: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+					for j in range(0,tips.size(),173):
+						branches.append(mi.global_transform * tips[j])
 				if key=="m_bone" and mi.name==&"SM_Vegetation":
 					key = "m_barkbone"
 				if not shared.has(key):
@@ -154,6 +160,15 @@ static func condition(root: Node3D) -> void:
 		mi.mesh = mesh
 		if not split.is_empty():
 			preload("res://scripts/island_ground_cover.gd").bake(mi,split,true)
+
+	# Persist the same material references with the cached RegionWorld.
+	root.set_meta("winter_branches",branches)
+	var surfaces := [terrain]
+	for key in ["m_thorntwig","m_barkthorn","m_barkbone"]:
+		if shared.has(key):
+			surfaces.append(shared[key])
+	root.set_meta("winter_surfaces",surfaces)
+
 
 static func _grass(root: Node3D,vs: PackedVector3Array) -> void:
 	var image := MOOR.get_image()
@@ -206,6 +221,12 @@ static func _grass(root: Node3D,vs: PackedVector3Array) -> void:
 
 
 func _ready() -> void:
+	var world := get_parent().get_node("RegionWorld")
+	if world.has_meta("winter_surfaces"):
+		var winter := preload("res://scripts/graveyard_winter.gd").new()
+		winter.surfaces = world.get_meta("winter_surfaces")
+		winter.branches = world.get_meta("winter_branches")
+		add_child(winter)
 	if DisplayServer.get_name() == "headless":
 		return
 	var sound := AudioStreamPlayer.new()

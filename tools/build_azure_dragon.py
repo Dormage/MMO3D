@@ -327,17 +327,42 @@ for name,(p,parent) in joints.items():
     if parent: b.parent=arm.edit_bones[parent]
 bpy.ops.object.mode_set(mode='OBJECT')
 rig.animation_data_create()
-def pose(name,x=0,y=0,z=0,up=0,forward=0):
+def pose(name,x=0,y=0,z=0,up=0,forward=0,lateral=0):
     b=rig.pose.bones[name]
     b.rotation_mode='XYZ'
     b.rotation_euler=tuple(map(radians,(x,z,-y)))
-    b.location=(0,up,forward)
+    b.location=(lateral,up,forward)
     for field in ['rotation_euler','location']: b.keyframe_insert(field,frame=frame)
-def solve(dy,dz,side,l1,l2):
-    dist=max(.001,math.hypot(dy,dz))
-    cs=lambda v: math.acos(max(-1,min(1,v)))
-    return (math.atan2(dy,-dz)+side*cs((dist**2+l1*l1-l2*l2)/(2*dist*l1)),
-            -side*cs((dist**2-l1*l1-l2*l2)/(2*l1*l2)))
+
+def rotate(name,q):
+    b=rig.pose.bones[name]
+    b.rotation_mode='QUATERNION'
+    b.rotation_quaternion=q
+    b.keyframe_insert('rotation_quaternion',frame=frame)
+
+def local(v):
+    # All bones have the same upright rest basis (right, up, forward).
+    return V((v.x,v.z,-v.y))
+
+def plant(label,a,b,c,sweep,lift,curl):
+    # Pin each paw in ground space while the shoulders roll and the chest rears.
+    chest=rig.pose.bones['Body']
+    pivot=local(joints['Body'][0])
+    body=chest.rotation_euler.to_quaternion()
+    hip=pivot+chest.location+body@(local(a)-pivot)
+    upper,lower=local(b-a),local(c-b)
+    goal=local(c)+V((0,lift,-sweep))-hip
+    direction=goal.normalized()
+    d=min(goal.length,upper.length+lower.length-.0001)
+    along=(d*d+upper.length_squared-lower.length_squared)/(2*d)
+    pole=(upper-direction*upper.dot(direction)).normalized()
+    knee=direction*along+pole*math.sqrt(max(0,upper.length_squared-along*along))
+    thigh=upper.rotation_difference(knee)
+    shin=lower.rotation_difference(direction*d-knee)
+    rotate('Upper'+label,body.inverted()@thigh)
+    rotate('Lower'+label,thigh.inverted()@shin)
+    rotate('Foot'+label,shin.inverted()@Euler((radians(curl),0,0)).to_quaternion())
+
 def ease(a,b):
     u=min(1.,max(0.,(t-a)/(b-a)))
     return u*u*(3-2*u)
@@ -376,48 +401,68 @@ for name,length in [('Idle',120),('Walk',40),('Run',24),('Attack',54),('Nova',86
             beat=sin(2.5*tau*(t-.416))*window(.31,.445,.636,.758)
         idle=sin(w) if name=='Idle' else 0
         glance=sin(w)*.66+sin(2*w+.2)*.34 if name=='Idle' else 0
-        bob=(.088 if run else .036)*cos((2 if run else 4)*w) if gait else 0
-        dy=(.26 if breath else .155)*cast-.141*hit-.189*rear-.116*kick-.09*brace
-        dz=.055*idle+bob+(.263 if storm else .148)*rear-.81*fall-.16*brace-.053*hit
-        dz-=(.33 if storm else .16)*cast-.098*kick
-        pose('Body',up=dz,forward=dy)
-        pose('Neck',(-30 if storm else -17)*rear+8*cast-10*hit+24*fall-2*idle+9*brace-12*gasp+3*beat,
-             0,5*glance+9*hit+3*rear)
-        pose('Head',(-22 if storm else -10)*rear+4*cast-9*hit+7*fall+4*bob+2*idle-13*kick-12*gasp,
-             24*fall+5*glance-5*rear,5*glance-15*hit-4*rear)
-        pose('Jaw',4+3*idle+(24 if storm else 8)*rear+21*cast+10*hit-4*fall+18*gasp+3*beat)
+        # Shoulder roll is independent of the planted paws. The head leads the
+        # breath, while Tempest is a wing-assisted lift and a committed dive.
+        step=sin(w-.39) if gait else 0.
+        bob=cos(2*w-1.42) if gait else 0.
+        flight=window(.209,.46,.584,66/86) if storm else 0.
+        bank=sin(1.43*w-.91)*flight
+        twist=window(.02,.29,.327,.61) if breath else 0.
+        dy=(.43 if breath else .23)*cast-.16*hit-.26*rear-.14*kick-.14*brace
+        dz=.069*idle+(.093 if run else .056)*bob+1.53*flight+.13*rear-.81*fall-.265*brace-.053*hit
+        dz-=(.37 if storm else .19)*cast-.107*kick
+        pitch=(-16 if storm else -8)*rear+6*cast+2.25*bob+11*bank
+        pose('Body',pitch,4*step+13*bank-6*twist,4*step+13*twist-9*bank,dz,dy,.11*step+.23*bank)
+        pose('Neck',(-21 if storm else -16)*rear+7*cast-10*hit+24*fall-5*idle+10*brace-12*gasp+3*beat-4*bob,
+             -3*step,13*glance+9*hit+9*twist-9*step)
+        pose('Head',(-16 if storm else -9)*rear+3*cast-9*hit+7*fall+4*step+2*idle-13*kick-12*gasp,
+             24*fall+7*glance-15*twist+5*step,7*glance-15*hit-12*twist+2*step)
+        pose('Jaw',5+4*idle+(39 if storm else 18)*rear+28*cast+10*hit-4*fall+22*gasp+3*beat+3*bob)
         pose('Breath')
         for j,key in enumerate(tail):
-            phase=w-.55*j
-            sway=(2.7 if not gait else 5.2)*sin(phase)*(1.-fall)
-            twitch=sin(2*w-j*.66)*window(.08,.38,.77,1.) if storm or breath else 0.
-            pose(key,0,0,sway+4.4*twitch+2.7*hit*sin(j*.7),
-                 up=-dz*[0,.18,.35,.32,.15,0,0,0,0][j]+(.067*flare+.052*idle if j>=6 else 0.))
+            lag=j*.016
+            sway=sin(w-.39*j) if gait or name=='Idle' else 0.
+            lash=window(.23+lag,.44+lag,.55+lag,.864+lag) if storm or breath else 0.
+            # Uncoil the curled blade to the outside of the bank, then snap
+            # it back. The root cancels chest pitch so the tip clears the soil.
+            lift=(2.6+1.85*sway+3.1*lash)*(1-fall)
+            pose(key,(lift if j<3 else 0)-(pitch if j==0 else 0),
+                 -lift if 3<=j<=5 else 0,
+                 (5.6*sway+11*lash-3.1*cast+2.7*hit*sin(j*.7))*(1-fall))
         for s,suffix in [(-1,'.R'),(1,'.L')]:
-            spread=window(.15,.55,.665,.945) if storm else window(.24,.50,.60,.925) if breath else 0.
-            wave=sin(w-.53+s*.13) if name=='Idle' else sin(2*w-.53) if gait else 0.
-            # Sweep towards +X / -X, then drive the wrists down in recoil.
-            pose('Wing'+suffix,-8*rear+9*fall,s*(5*idle+55*bob-11*flare-7*beat+19*cast+17*fall),
-                 -s*(6+4*idle+(33 if storm else 16)*flare+10*cast+9*hit))
-            pose('Fan'+suffix,6*wave+4*brace+11*kick,
-                 s*(4*wave+11*beat+13*kick),-s*(9+6*wave+(22 if storm else 15)*spread-11*kick))
+            def pump(delay):
+                if gait or name=='Idle':
+                    a=w-delay+.17*s
+                    return (.5+.5*sin(a-.53*cos(a)))*(.73 if not gait else 1.)
+                if storm:
+                    d=delay*.059
+                    return (window(.01+d,.19+d,.20+d,.309+d)+
+                            .85*window(.31+d,.42+d,.43+d,.519+d)+
+                            window(.523+d,.641+d,.662+d,.763+d))
+                if breath:
+                    return window(.045+delay*.085,.31,.361,.53+delay*.083)*(.78+.18*s)
+                return 0.
+            fan=pump(0)
+            tip=pump(.74)
+            pose('Wing'+suffix,-8*rear+9*fall+6*fan,
+                 -s*(34*fan+7*kick+7*bank*s-12*fall),
+                 -s*(6+24*tip+(29 if storm else 21)*flare+12*cast+9*hit))
+            pose('Fan'+suffix,15*tip-8*fan+8*kick,
+                 -s*(22*tip-12*fan+10*kick),-s*(6+14*tip+15*flare-6*kick))
         for label,(a,b,c,front,s) in legs.items():
-            # A four-beat walk turns into a diagonal trot. The planted
-            # foot travels backwards at constant speed during the stance.
-            phase=(t+(.5 if s>0 else 0.)+(0 if front else (.5 if run else .73)))%1
+            phase=(t+(.5 if s>0 else 0.)+(0 if front else (.54 if run else .72)))%1
             stance=.47 if run else .62
             u=max(0,(phase-stance)/(1-stance))
-            stride=(.92 if run else .63)
-            sweep=stride*(phase/stance-.5 if phase<stance else .5-u+sin(tau*u)/tau) if gait else 0
-            lift=(.361 if run else .196)*sin(pi*u)**2 if gait else 0
-            reach=sweep+(-.54 if front else .16)*fall+dy
-            side=1 if front else -1
-            rest=solve(c.y-a.y,c.z-a.z,side,(a-b).length,(c-b).length)
-            bent=solve(c.y-a.y+reach,c.z-a.z+lift-dz,side,(a-b).length,(c-b).length)
-            u,v=[math.degrees(x-y) for x,y in zip(bent,rest)]
-            pose('Upper'+label,u)
-            pose('Lower'+label,v)
-            pose('Foot'+label,-u-v+lift*21)
+            stride=(2.8 if run else 1.1)*length/30
+            sweep=stride*(phase-stance*.5-u*u*(3-2*u)) if gait else 0
+            lift=(.41 if run else .28)*sin(pi*u)**2 if gait else 0
+            if storm:
+                lift+=(2.43+.13*s if front else 1.69)*flight
+                sweep+=(.48 if front else .59)*flight
+            if breath and front:
+                lift+=(.81 if s<0 else .19)*twist
+                sweep+=.41*twist
+            plant(label,a,b,c,sweep+(-.54 if front else .16)*fall,lift,18*lift)
     track=rig.animation_data.nla_tracks.new()
     track.name=name
     track.strips.new(name,0,act)

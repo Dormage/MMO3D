@@ -35,7 +35,7 @@ func _ready() -> void:
 	if OS.get_cmdline_user_args().has("--nopop"):
 		print("NOPOP skipped_spawner=%s" % name)
 		return
-	if roster_path in ["res://data/pines_monsters.json","res://data/island_monsters.json","res://data/desert_monsters.json","res://data/graveyard_monsters.json","res://data/wetlands_monsters.json","res://data/ruins2_monsters.json","res://data/sobioor_monsters.json"] and get_node("/root/RegionState").inventory.remote:
+	if roster_path in ["res://data/cave2_monsters.json","res://data/pines_monsters.json","res://data/island_monsters.json","res://data/desert_monsters.json","res://data/graveyard_monsters.json","res://data/wetlands_monsters.json","res://data/ruins2_monsters.json","res://data/sobioor_monsters.json"] and get_node("/root/RegionState").inventory.remote:
 		return
 	_rng.randomize()
 	_map = get_parent()
@@ -276,7 +276,7 @@ func _spawn(entries: Array) -> void:
 			if courts.has(entry.key) and _data.region in ["island","pines"]:
 				pool.append(courts[entry.key])
 			else:
-				for xz in authored[entry.key]:
+				for xz in authored.get(_data.region + "/" + entry.key, authored.get(entry.key, [])):
 					var ground := _ground_at(xz[0],xz[1])
 					if ground.is_empty():
 						push_error("Missing ground under %s at %s" % [entry.key,xz])
@@ -313,7 +313,7 @@ func _spawn(entries: Array) -> void:
 			var actor := PopulationActor.new()
 			var key := String(entry.get("key", "actor"))
 			actor.name = "%s_%d" % [key, i]
-			if _data.get("region") in ["island","pines","desert","graveyard","wetlands","ruins2","sobioor"]:
+			if _data.get("region") in ["island","pines","desert","graveyard","wetlands","ruins2","sobioor","cave2"]:
 				actor.add_to_group("island_enemies")
 			actor.configure(entry)
 			actor.ground_mask = ground_mask

@@ -2,6 +2,7 @@ shader_type spatial;
 render_mode cull_disabled, specular_disabled;
 uniform sampler2D field : filter_linear_mipmap,repeat_disable;
 uniform sampler2D grain : filter_linear_mipmap,repeat_enable;
+uniform vec4 sunfall; // world XZ, radius, cast phase or seconds after impact
 varying vec3 w;
 
 void vertex() {
@@ -49,4 +50,23 @@ void fragment() {
 	EMISSION=col*.22*shade+vec3(.039,.030,.039)
 		+vec3(.77,.15,.018)*crack*pow(heat,3.)*smoothstep(.34,.62,fine.r);
 	ROUGHNESS=.95;
+
+	vec2 delta=w.xz-sunfall.xy;
+	if(sunfall.z>0. && dot(delta,delta)<sunfall.z*sunfall.z*1.96){
+		float d=length(delta)/sunfall.z;
+		float t=sunfall.w;
+		float eclipse=smoothstep(-.88,-.22,t)*(1.-smoothstep(.0,.24,t));
+		float falloff=1.-smoothstep(.66,1.4,d);
+		ALBEDO*=mix(vec3(1.),vec3(.12,.13,.29),falloff*eclipse);
+		EMISSION*=1.-.7*falloff*eclipse;
+		float front=smoothstep(-.013,.064,t-.21*d);
+		float pool=front*(1.-smoothstep(.72,1.05,d+bank*.37))*(1.-smoothstep(1.44,3.11,t));
+		float seam=1.-smoothstep(.025,.13,abs(fine.r+.35*g.r-.665));
+		float lava=pool*(1.-smoothstep(.31,2.41,t+.64*fine.g));
+		ALBEDO=mix(ALBEDO,vec3(.044,.014,.047)*(.72+g.r),pool);
+		EMISSION=mix(EMISSION,vec3(.045,.018,.033)*g.r,pool);
+		EMISSION+=vec3(1.86,.19,.014)*lava*(.16+crack*.62+seam);
+		EMISSION+=vec3(1.,.72,.16)*lava*seam*crack;
+		ROUGHNESS-=pool*.65;
+	}
 }

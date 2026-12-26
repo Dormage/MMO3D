@@ -221,7 +221,7 @@
         60
       ],
       "link": "cave2-graveyard",
-      "future": true
+      "future": false
     },
     "town_N": {
       "region": "town",
@@ -330,17 +330,17 @@
       "side": "E",
       "to": "cave2",
       "position": [
-        40.4,
-        0.889,
-        12.38
+        40.25,
+        1.031,
+        12.25
       ],
       "approach": [
-        37.5,
-        0.713,
-        12.5
+        37.25,
+        1.44,
+        12.25
       ],
       "link": "cave2-wetlands",
-      "future": true
+      "future": false
     },
     "island_E": {
       "region": "island",
@@ -380,19 +380,35 @@
       "region": "cave2",
       "side": "N",
       "to": "graveyard",
-      "position": null,
-      "approach": null,
+      "position": [
+        0,
+        0,
+        -115
+      ],
+      "approach": [
+        0,
+        0,
+        -112
+      ],
       "link": "cave2-graveyard",
-      "future": true
+      "future": false
     },
     "cave2_W": {
       "region": "cave2",
       "side": "W",
       "to": "wetlands",
-      "position": null,
-      "approach": null,
+      "position": [
+        -115,
+        0,
+        0
+      ],
+      "approach": [
+        -112,
+        0,
+        0
+      ],
       "link": "cave2-wetlands",
-      "future": true
+      "future": false
     }
   },
   "links": [
@@ -445,9 +461,7 @@
       "id": "island-pines",
       "a": "island_S",
       "b": "pines_N"
-    }
-  ],
-  "future_links": [
+    },
     {
       "id": "cave2-graveyard",
       "a": "cave2_N",
@@ -458,5 +472,6 @@
       "a": "cave2_W",
       "b": "wetlands_E"
     }
-  ]
+  ],
+  "future_links": []
 }

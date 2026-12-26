@@ -387,7 +387,7 @@ func _ready() -> void:
 		RegionState.inventory.snapshot_changed.connect(_inventory_changed)
 		_inventory_changed()
 	var online_battle: bool = RegionState.inventory.remote != null
-	if (online_battle or RegionState.current_id() in ["town","island","pines","desert","graveyard","wetlands","ruins2","sobioor","dragon_lair","dragon_lair_review"]) and not OS.get_cmdline_user_args().has("--nopop") and not OS.get_cmdline_user_args().has("--minphys"):
+	if (online_battle or RegionState.current_id() in ["town","island","pines","desert","graveyard","wetlands","ruins2","sobioor","cave2","dragon_lair","dragon_lair_review"]) and not OS.get_cmdline_user_args().has("--nopop") and not OS.get_cmdline_user_args().has("--minphys"):
 		combat = preload("res://scripts/online_combat.gd").new() if online_battle else preload("res://scripts/island_combat.gd").new()
 		combat.name = "IslandCombat"
 		add_child(combat)
@@ -528,7 +528,12 @@ func _prepare_combat_materials() -> void:
 			preload("res://shaders/target_floor.gdshader"),
 			preload("res://shaders/target_outline.gdshader"),
 			preload("res://scripts/monster_seal.gdshader"),
-			preload("res://shaders/loot_icon.gdshader")]:
+			preload("res://shaders/loot_icon.gdshader"),
+			preload("res://shaders/chest_sheen.gdshader"),
+			preload("res://shaders/chest_sigil.gdshader"),
+			preload("res://shaders/chest_light.gdshader"),
+			preload("res://shaders/chest_well.gdshader"),
+			preload("res://shaders/chest_rays.gdshader")]:
 		var mat := ShaderMaterial.new()
 		mat.shader = shader
 		materials.append(mat)

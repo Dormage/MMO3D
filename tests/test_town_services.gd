@@ -81,6 +81,9 @@ func visit(id: int, via_label: bool) -> bool:
 	return ok
 
 func _run() -> void:
+	var settings := root.get_node("Controls")
+	var original_positions: Dictionary = settings.window_positions.duplicate()
+	settings.window_positions.clear()
 	if not OS.get_cmdline_user_args().has("--temporary-bag"):
 		quit(1)
 		return
@@ -123,6 +126,8 @@ func _run() -> void:
 		await process_frame
 		OS.delay_msec(5)
 	print("TOWN_SERVICES failures=",failures)
+	settings.window_positions = original_positions
+	settings.save()
 	quit(1 if failures else 0)
 
 func _click(control: Control) -> void:
@@ -221,14 +226,20 @@ func _services(client: Node) -> void:
 		check(client.local._commit(inputs) == "","Supply gloves recipe")
 		client.receive_snapshot(client.local.state)
 		choose("craft")
-		choose("grade/2")
-		choose("patterns/Amulets & apparel")
-		choose("gloves_t2")
-		choose("accept")
+		var bench = town.bench
+		bench.tier.select(2)
+		bench.tier.item_selected.emit(2)
+		bench.search.text = client.catalog.row(Goods.RECIPES.gloves_t2).name
+		bench.search.text_changed.emit(bench.search.text)
+		check(bench.visible and bench.selected=="gloves_t2","Filter gloves on the crafting bench")
+		await _click(bench.action)
 		var crafted: bool = client.snapshot.slots.values().any(func(item):
 			return item.key == "gloves" and item.tier == 2 and item.uid > serial)
 		check(Goods.count(client.snapshot.slots,"knowledge_fragment") == 0 and crafted,"Craft gloves")
-		choose("back")
+		await _click(bench.close)
+		check(not bench.visible,"Close the crafting window")
+		town.interact(Goods.BENCH)
+		check(menu.visible and menu.station == Goods.BENCH,"Reopen the same station for refining")
 		choose("refine")
 		choose("spine")
 		choose("accept")
@@ -238,7 +249,11 @@ func _services(client: Node) -> void:
 		choose("open_bank")
 		var bank = town.bank
 		await process_frame
-		check(bank.visible and bank.cells.size() == 73,"Bank and bag opened")
+		check(bank.visible and bank.cells.size() == Goods.BANK_CAPACITY+client.catalog.CAPACITY,"Bank and bag opened")
+		var title: Vector2 = bank.heading.get_global_rect().get_center()
+		var initial: Vector2 = bank.window.position
+		await _drag(title,title+Vector2(70,0))
+		check(bank.window.position.x == initial.x+70,"Move bank before transferring items")
 		var a: Vector2 = bank.cells["0"].get_global_rect().get_center()
 		var b: Vector2 = bank.cells["v0"].get_global_rect().get_center()
 		var c: Vector2 = bank.cells["v44"].get_global_rect().get_center()
@@ -300,8 +315,10 @@ func _quests(client: Node) -> void:
 		await _press(KEY_ESCAPE)
 		await _press(KEY_N)
 		check(menu.visible and menu.station == Goods.HUNTER,"Nearby Hunter")
+		var guards := Goods.count(client.snapshot.slots,"straight_guard")
+		var fangs := Goods.count(client.snapshot.slots,"razor_fang")
 		choose("quest_complete")
-		check(client.snapshot.gold == 25 and Goods.count(client.snapshot.slots,"straight_guard") == 6 and Goods.count(client.snapshot.slots,"razor_fang") == 6,"Turn in")
+		check(client.snapshot.gold == 25 and Goods.count(client.snapshot.slots,"straight_guard") == guards-5 and Goods.count(client.snapshot.slots,"razor_fang") == fangs+1,"Turn in")
 		check(town.hunter_title == "Hunter","Remove quest marker")
 		choose("leave")
 		await _press(KEY_Q)

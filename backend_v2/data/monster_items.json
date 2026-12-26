@@ -1,4 +1,18 @@
 {
+  "orivane_heart_t6": {
+    "name": "Orivane Heart",
+    "stats": {},
+    "attack": "orivane",
+    "nova_radius": 6,
+    "nova_power": 148,
+    "nova_windup_ms": 2200,
+    "reach": 2.0,
+    "windup_ms": 1000,
+    "enraged_windup_ms": 800,
+    "enraged_interval_ms": 2950,
+    "interval_ms": 3400,
+    "base_power": 58
+  },
   "needle_dive_t1": {"name": "Needle Dive", "stats": {}, "attack": "needle_dive", "reach": 1.55, "windup_ms": 450, "interval_ms": 1800, "base_power": 9},
   "timber_swipe_t1": {"name": "Timber Swipe", "stats": {}, "attack": "timber_swipe", "reach": 1.95, "windup_ms": 850, "interval_ms": 2600, "base_power": 25},
   "scramble_pounce_t1": {"name": "Scramble Pounce", "stats": {}, "attack": "scramble_pounce", "reach": 1.45, "windup_ms": 550, "interval_ms": 2100, "base_power": 8},

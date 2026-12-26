@@ -1,6 +1,6 @@
 //! Stable region names and wire codes. The Godot client relies on these codes.
 
-pub const ALL: [&str; 9] = [
+pub const ALL: [&str; 10] = [
     "town",
     "wetlands",
     "island",
@@ -10,6 +10,7 @@ pub const ALL: [&str; 9] = [
     "pines",
     "sobioor",
     "dragon_lair",
+    "cave2",
 ];
 
 /// 1-based wire code, or 0 when the name is unknown.
@@ -42,6 +43,6 @@ mod tests {
         }
         assert_eq!(code("unknown"), 0);
         assert_eq!(name(0), "");
-        assert_eq!(name(10), "");
+        assert_eq!(name(11), "");
     }
 }

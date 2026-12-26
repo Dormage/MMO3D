@@ -1,6 +1,6 @@
 """Blender 5. Build Ossivar, the Hollow King."""
 import bpy, bmesh, numpy as np
-from mathutils import Vector as V
+from mathutils import Vector as V, Quaternion
 from pathlib import Path
 from math import sin, cos, pi, tau, radians
 root = Path(globals().get("ROOT") or Path(__file__).resolve().parents[1])
@@ -66,6 +66,8 @@ night=mat('Ink','110d20',.16)
 gold=mat('Old gold','c8803b',.62,.31)
 rim=mat('Electrum','ffd788',.53,.24,.14)
 jade=mat('Spirit','20ffdd',glow=2.1)
+iris=mat('Witchlight','baff48',glow=3.)
+venom=mat('Venom','76ff16',glow=1.6)
 bone=mat('Weathered ivory','dec69b',.06,.53)
 shade=mat('Sepulchral ochre','875442',.12)
 wine=mat('Funeral silk','731c43',.12)
@@ -206,6 +208,20 @@ for s in (-1,1):
     setting((s*2.284,-.921,2.788),.115,.21)
     fang((s*2.39,-.41,2.74),(s*2.87,-.04,3.32),.16,bone)
     joint('Hand'+str(s),(s*2.28,-1.087,2.405),'Forearm'+str(s))
+    if s==1:
+        # A closed grip. The four knuckles wrap the haft, thumb opposes them.
+        for j in range(4):
+            z=2.41-j*.18
+            line([(2.28,-1.087,2.4),(2.09,-1.3,z),(2.095,-1.48,z)],.116,bone,6)
+            ball((2.095,-1.48,z),(.124,.107,.116),shade)
+        joint('Claws1',(2.09,-1.48,2.15),'Hand1')
+        for j in range(4):
+            z=2.41-j*.18
+            tube([(2.095,-1.48,z),(2.28,-1.615,z),(2.477,-1.51,z),(2.49,-1.33,z+.042)],
+                 [.098,.094,.077,.025],[bone,shade,rim],7)
+        tube([(2.35,-1.08,2.38),(2.52,-1.356,2.46),(2.432,-1.56,2.33),(2.24,-1.62,2.3)],
+             [.114,.123,.093,.027],[bone,bone,rim],7)
+        continue
     for i in range(5):
         d=(i-2)*.155
         x=s*(2.29+d)
@@ -223,6 +239,37 @@ for s in (-1,1):
              [.089,.085,.064,.08,.003],[bone,bone,shade,rim],6)
 
 
+# The Ossuary. A carved keel, paired rib edges and a luminous marrow seam.
+hilt=V((2.29,-1.4,2.15))
+def blade(x,y,z):
+    return hilt+V((x,y,z))
+joint('Sword',hilt,'Hand1')
+tube([blade(0,0,t) for t in (-1.09,-.87,-.68,.64,.76)],[.038,.226,.139,.129,.19],[gold,iron,wine,rim])
+for i in range(10):
+    z=-.67+i*.14
+    tube([blade(0,0,z),blade(0,0,z+.045)],[.15,.151],gold,8)
+gem(blade(0,-.17,-.87),.12,.196,venom)
+for s in (-1,1):
+    tube([blade(s*x,0,z) for x,z in [(0,.68),(.42,.73),(.73,.6),(.98,.76),(1.14,1.14)]],
+         [.263,.239,.17,.13,.006],[iron,gold,bone,rim],8)
+    fang(blade(.52*s,0,.78),blade(.79*s,0,1.46),.117,bone)
+skull(blade(0,-.24,.79),.445)
+tube([blade(0,0,z) for z in (.7,1.25,2.35,3.54,4.35,4.88)],
+     [(.37,.22),(.508,.178),(.423,.158),(.38,.132),(.19,.084),.002],[iron,iron,iron,shade,bone],8)
+for s in (-1,1):
+    # The ivory sections taper like vertebrae.
+    for i in range(7):
+        z=1.04+.428*i
+        w=.54-.032*i
+        tube([blade(s*x,0,z+h) for x,h in [(.036,0),(.58*w,.162),(w,.18),(w*1.27,.044)]],
+             [.099,.196-i*.011,.144-i*.009,.002],[shade,bone,bone],7,axis=(0,1,0))
+    tube([blade(s*x,0,z) for x,z in [(.38,.96),(.512,1.29),(.403,2.57),(.36,3.82),(.25,4.46),(0,4.96)]],
+         [(.114,.112),(.105,.092),(.082,.096),(.082,.11),(.071,.098),.002],[gold,bone,bone,bone,rim],6,axis=(0,1,0))
+    tube([blade(0,s*y,z) for y,z in [(.18,1.1),(.2,1.56),(.163,2.5),(.145,3.6),(.035,4.7)]],
+         [.02,(.12,.06),(.075,.052),(.066,.04),.002],venom,6)
+    for i in range(5):
+        gem(blade(0,s*(.21-.012*i),1.46+.548*i),.125-i*.009,.214,venom)
+joint('Edge',blade(0,0,4.96),'Sword')
 joint('Mask',(0,0,4.42),'Chest')
 tube([(0,-.49,4.69),(0,-.48,4.92),(0,-.42,5.09),(0,-.35,5.53),(0,-.23,5.94),(0,-.18,6.11)],
     [(.36,.34),(.47,.52),(.68,.56),(.7,.61),(.54,.51),.32],bone,12)
@@ -232,8 +279,8 @@ for s in (-1,1):
     ball((s*.329,-.919,5.273),(.281,.13,.243),night,10)
     # Deep sockets, angular eye slits and a lower orbital ridge.
     tube([(s*.11,-1.058,5.224),(s*.302,-1.058,5.264),(s*.509,-1.01,5.348)],
-         [.001,.101,.002],jade,6)
-    gem((s*.317,-1.151,5.269),.027,.073,night)
+         [.001,.134,.002],iris,6)
+    gem((s*.317,-1.151,5.269),.041,.092,iris)
     tube([(s*.041,-1.079,5.327),(s*.296,-1.102,5.436),(s*.538,-.969,5.563),(s*.76,-.654,5.637)],
          [.069,.113,.154,.016],[bone,bone,shade],7)
     line([(s*.148,-.991,5.104),(s*.345,-.982,5.027),(s*.61,-.819,5.182)],.063,shade,5)
@@ -330,6 +377,32 @@ def ease(a,b,t):
     t=max(0.,min(1.,(t-a)/(b-a)))
     return t*t*(3-2*t)
 
+# Blender bone +Y points up. Aim the shoulder and elbow in the rotating
+# body frame, and roll the wrist separately so the edge leads the cut.
+basis=Quaternion((1,0,0),pi/2)
+def align(name,q):
+    b=rig.pose.bones[name]
+    b.rotation_mode='QUATERNION'
+    b.rotation_quaternion=basis.inverted() @ q @ basis
+    b.keyframe_insert('rotation_quaternion',frame=frame)
+
+def sword_arm(lift,cut,spin):
+    shoulder=V((.69,-.08,-1.05))
+    fore=V((.28,-1.007,-.545))
+    a=V((.74+.12*sway+.52*spin,-.31-.16*pace,-1.))
+    b=V((.37+.53*spin,-.95,-.53+.12*wave))
+    a=a.lerp(V((.75,-.53,.96)),lift).lerp(V((.29,-1.,-.66)),cut)
+    b=b.lerp(V((.05,.17,1.)),lift).lerp(V((-.68,-.95,-.38)),cut)
+    qa=shoulder.rotation_difference(a)
+    qb=fore.rotation_difference(b)
+    align('Arm1',qa)
+    align('Forearm1',qa.inverted()@qb)
+    pitch=68+5*wave-88*lift+(37 if big else 36)*cut+16*spin+34*sink
+    yaw=42+6*sway-27*lift-(46 if big else 54)*cut+10*spin
+    roll=-23+41*lift+66*cut+91*spin
+    hand=Quaternion((0,0,1),radians(yaw)) @ Quaternion((1,0,0),radians(pitch)) @ Quaternion((0,0,1),radians(roll))
+    align('Hand1',qb.inverted()@hand)
+
 # A one-handed cast and a two-handed invocation. The client samples the
 # anticipation up to the contact frame at the server's chosen cast speed.
 for name,length in [('Idle',120),('Walk',54),('Run',36),('Attack',70),('Nova',89),('Hit',16),('Death',68)]:
@@ -354,23 +427,32 @@ for name,length in [('Idle',120),('Walk',54),('Run',36),('Attack',70),('Nova',89
         wave=sin(w)*(1-sink)
         sway=sin(w+.7)*(1-sink)
         breath=sin(w*2-.55)*(1-sink)
-        turn=0 if big else 21*lift-13*snap
-        pose('Root',3*pace-7*hit-4*lift+5*snap+45*sink,2*wave,turn*.24,
-             up=.12*wave+.15+.33*lift-.15*snap-2.85*sink,forward=.38*snap-.18*lift)
-        pose('Chest',2*sway+4*pace-12*hit-11*lift+(21 if big else 11)*snap+32*sink,
-             2*wave-6*snap,turn*.76+3*wave)
-        pose('Mask',5+3*breath+6*lift-8*snap-5*pace-13*hit+22*sink,4*wave,-.8*turn+8*sway)
+        slash=name=='Attack'
+        draw=ease(.01,.695,p)*(1-ease(.785,1.,p))
+        chop=ease(.792,1.,p)*(1-ease(1.015,end-.042,p))
+        spin=ease(49,56,frame)*(1-ease(59,69,frame)) if slash else 0
+        # Contact at frame 50. Only the rig turns. Targeting stays fixed.
+        twist=360*ease(49,68,frame) if slash else 0
+        turn=(13 if big else 36)*draw
+        pose('Root',3*pace-7*hit-5*draw+5*chop+45*sink,2*wave,turn*.26-twist,
+             up=.12*wave+.15+(.98 if big else .49)*draw-.17*chop+.235*spin-2.85*sink,
+             forward=.53*chop-.18*draw)
+        pose('Chest',2*sway+4*pace-12*hit-6*draw+(12 if big else 5)*chop+32*sink,
+             2*wave-4*draw+5*spin,turn*.74+3*wave-10*spin)
+        pose('Mask',5+3*breath+6*draw-8*chop-5*pace-13*hit+22*sink,4*wave,-.8*turn+8*sway+19*spin)
+        sword_arm(draw,chop,spin)
         pose('Jaw',-4+3*sway-20*trail-10*follow-13*hit-9*sink)
         pose('Mantle',6+4*wave+8*pace+6*trail-5*follow,2*sway,5*wave)
-        pose('Train',4+6*sway+5*pace+11*follow,3*wave,5*breath)
+        pose('Train',4+6*sway+5*pace+11*follow+32*spin,3*wave,5*breath+48*spin)
         pose('Tabard',-4+4*wave+4*pace-9*trail+14*follow,4*sway)
         pose('Phylactery',y=6*sway,z=14*wave+68*lift-12*snap,up=.034*wave)
         for d in (-1,1):
             side=str(d)
             ripple=sin(w-.72*d)
-            active=1. if d>0 or big else .27
+            active=1. if d>0 or big else .56
             raise_arm,strike=swing(.02 if d<0 else -.043)
-            pose('Sash'+side,3+6*ripple+11*pace+12*follow,-d*(4+5*wave+9*trail),5*sway)
+            pose('Sash'+side,3+6*ripple+11*pace+12*follow,-d*(4+5*wave+9*trail),5*sway+57*spin)
+            if d==1: continue
             pose('Arm'+side,6*ripple-4*pace+12*hit-57*raise_arm*active+(-13 if big else -61)*strike*active+21*sink,
                  -d*(4+3*sway+(27 if big else 18)*raise_arm-12*strike),-d*(7*wave+29*strike*active))
             pose('Forearm'+side,-6*sway-6*pace-39*lift*active+(39 if big else 4)*snap*active+12*sink,

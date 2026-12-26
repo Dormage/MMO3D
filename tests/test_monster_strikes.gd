@@ -30,7 +30,7 @@ func _check_area(mob: PopulationActor, hero: Node3D) -> bool:
 		var expected := "Attack" if chime else "Nova"
 		if mob._player.current_animation != expected:
 			return false
-		var surfaces := int({"kharoz":3,"veyl":3,"vorrakh":5,"vesperion":5}.get(mob.species,2))
+		var surfaces := int({"ossivar":5,"kharoz":3,"veyl":3,"vorrakh":5,"vesperion":5}.get(mob.species,2))
 		if mob.boss_motion.accents.size() != surfaces:
 			return false
 		for mat in mob.boss_motion.accents:

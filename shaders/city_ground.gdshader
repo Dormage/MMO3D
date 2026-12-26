@@ -7,6 +7,7 @@ uniform sampler2D cloud : filter_linear_mipmap,repeat_enable;
 uniform sampler2D shade : hint_default_black,filter_linear_mipmap,repeat_disable;
 uniform sampler2D stone : filter_linear_mipmap,repeat_enable;
 uniform bool simple = false;
+uniform vec4 reckoning; // XZ, radius, seconds from impact
 varying vec3 world;
 void vertex(){world=(MODEL_MATRIX*vec4(VERTEX,1.0)).xyz;}
 void fragment(){
@@ -54,4 +55,22 @@ void fragment(){
 	ALBEDO=soil*(1.-.76*ao);
 	EMISSION=(soil*vec3(.26,.296,.336)+vec3(.035,.042,.054)+damp*sky)*(1.-.72*ao);
 	ROUGHNESS=0.93;
+	// One pale ripple across the stone and a longer ink-black shadow.
+	vec2 q=p-reckoning.xy;
+	if(reckoning.z>0. && dot(q,q)<reckoning.z*reckoning.z){
+		float t=reckoning.w;
+		float r=length(q)/reckoning.z;
+		float a=atan(q.y,q.x+.0001);
+		float noise=textureLod(cloud,p*.174+f*.23-t*.041,1.).r;
+		float d=r+.15*(noise-.5);
+		float v=abs(sin(a*6.+1.78*noise+.34*sin(19.*r-t*5.)));
+		float fissure=exp(-19.*v);
+		float k=(1.-smoothstep(.65,1.,r+.19*(noise-.5)))*smoothstep(-.05,.08,t-.215*d);
+		float pulse=exp(-12.*abs(t-.215*d-.054));
+		float fading=k*(1.-smoothstep(.33,2.25,t));
+		float ash=dot(ALBEDO,vec3(.21,.72,.07));
+		ALBEDO=mix(ALBEDO,vec3(ash*.16),fading);
+		EMISSION=mix(EMISSION,vec3(.012,.012,.021)+(.18+.43*pulse)*fissure+(.027+.024*v)*noise,fading);
+		EMISSION+=vec3(.84,.88,1.)*k*pulse*(.24+.52*noise+.36*fissure);
+	}
 }

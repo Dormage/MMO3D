@@ -56,10 +56,16 @@
       "boss": true
     },
     {
+      "id": "cave2",
+      "name": "The Lantern Deep",
+      "scene": "res://scenes/region_cave2.tscn",
+      "index": 10
+    },
+    {
       "id": "dragon_lair_review",
       "name": "Black Dragon Lair — Review",
       "scene": "res://scenes/region_dragon_lair_review.tscn",
-      "index": 10,
+      "index": 11,
       "online": false,
       "review": true
     }

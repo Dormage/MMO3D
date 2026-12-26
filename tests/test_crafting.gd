@@ -19,17 +19,21 @@ func run() -> void:
 	var menu = load("res://scripts/town_menu.gd").new()
 	root.add_child(menu)
 	menu.client = client
+	var bench = load("res://scripts/crafting_panel.gd").new()
+	bench.client = client
+	root.add_child(bench)
+	menu.craft_requested.connect(bench.open)
 	menu.start(Goods.BENCH)
-	menu._choice("craft")
+	menu.choose(0)
+	assert(bench.visible)
 	var seen := {}
 	for grade in range(1,7):
-		menu._choice("grade/"+str(grade))
-		for group in menu.options.duplicate():
-			if not group.id.begins_with("patterns/"):
-				continue
-			menu._choice(group.id)
-			for key in menu.intents:
-				seen[key] = true
+		bench.tier.select(grade)
+		bench.tier.item_selected.emit(grade)
+		for index in bench.recipes.item_count:
+			var id: String = bench.recipes.get_item_metadata(index)
+			assert(Goods.RECIPES[id].tier==grade)
+			seen[id] = true
 		await process_frame
 	assert(seen.size() == 324)
 	for key in Goods.RECIPES:
@@ -49,11 +53,11 @@ func run() -> void:
 		assert(error.is_empty(),error)
 		client.receive_snapshot(client.local.state)
 		if key == "arming_sword_t6":
-			menu._choice("grade/6")
-			menu._choice("patterns/Blades")
-			assert(not menu.options[0].disabled)
-			menu._choice(key)
-			menu._choice("accept")
+			bench.search.text = client.catalog.row(recipe).name
+			bench.search.text_changed.emit(bench.search.text)
+			assert(bench.selected == key and not bench.action.disabled)
+			bench.action.pressed.emit()
+			assert(bench.status.text == "Crafted  ×1")
 		else:
 			error = client.trade({"action":"craft","offer":key,"rev":d.rev,"station":Goods.BENCH})
 			assert(error.is_empty(),key+" "+error)

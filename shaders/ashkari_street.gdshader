@@ -3,6 +3,8 @@ render_mode cull_disabled, diffuse_lambert, specular_disabled;
 uniform sampler2D sand : filter_linear_mipmap,repeat_enable;
 uniform sampler2D shade : filter_linear_mipmap,repeat_disable;
 uniform bool simple;
+// XZ origin, radius, seconds from contact. An inactive pulse has zero radius.
+uniform vec4 sunfire;
 varying vec3 w;
 
 void vertex() {
@@ -90,4 +92,23 @@ void fragment() {
 	ALBEDO=c*.769;
 	EMISSION=c*vec3(.445,.42,.438)+vec3(.132,.126,.159);
 	ROUGHNESS=.88;
+	vec2 offset=p-sunfire.xy;
+	if(sunfire.z>0. && dot(offset,offset)<sunfire.z*sunfire.z){
+		float r=length(offset)/sunfire.z;
+		float t=sunfire.w;
+		float a=atan(offset.y,offset.x+.0001);
+		float crust=textureLod(sand,p*.39,0.).r;
+		float rim=1.-smoothstep(.76,1.,r+.14*(crust-.5));
+		float front=exp(-19.*abs(r-t*1.94+.14*(g.g-.5)));
+		float swept=smoothstep(.0,.11,t-r*.45)*rim;
+		float split=abs(sin(a*6.+sin(24.*r)*.24+2.9*(crust-.5)));
+		float vein=exp(-split*9.);
+		float coal=smoothstep(.33,.79,.52*g.r+.48*crust+.3*vein);
+		float scorch=swept*(.23+.46*crust+.17*vein)*(1.-smoothstep(.88,3.8,t));
+		float heat=swept*(1.-smoothstep(.41,1.71,t));
+		ALBEDO*=1.-.62*scorch;
+		EMISSION*=1.-.65*scorch;
+		EMISSION+=vec3(2.4,.48,.034)*(front*rim+heat*(.17+.59*coal+vein));
+		EMISSION+=vec3(1.,.12,.006)*scorch*coal*(.41+.18*sin(11.*t+crust*46.));
+	}
 }

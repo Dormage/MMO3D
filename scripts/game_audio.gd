@@ -12,6 +12,7 @@ const PLAYLISTS := {
 	"graveyard":[GRAVES, RUINS, FOREST],
 	"pines":[FOREST, RUINS, GRAVES],
 	"wetlands":[FOREST, GRAVES],
+	"cave2":[GRAVES, RUINS],
 	"ruins2":[RUINS, GRAVES],
 	"desert":[CARAVAN, RUINS],
 	"sobioor":[CARAVAN],

@@ -108,7 +108,7 @@ func receive(data: Dictionary) -> void:
 				return
 			client = chat.net.state.inventory
 			present(data.name,"",[],866)
-			paper.hide()
+			leather.hide()
 			var row := Control.new()
 			stack.add_child(row)
 			var equipment := Panel.new()

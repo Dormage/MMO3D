@@ -14,12 +14,12 @@ func _label(text:String,x:int,y:int,width:int) -> Label:
 	label.text = text
 	label.add_theme_font_override("font",Style.font())
 	label.add_theme_font_size_override("font_size",18)
-	label.add_theme_color_override("font_color",Style.INK)
+	label.add_theme_color_override("font_color",Style.PALE)
 	label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	return label
 
 func _ready() -> void:
-	Style.surface(self,Style.Surface.PAPER)
+	Style.surface(self,Style.Surface.LEATHER)
 	heading = _label("",18,17,492)
 	var close := Button.new()
 	add_child(close)
@@ -31,11 +31,12 @@ func _ready() -> void:
 	for i in 2:
 		var x := 14+i*334
 		var title := _label("Sell orders" if i==0 else "Buy orders",x+5,57,300)
-		title.add_theme_color_override("font_color",Color("832f24" if i==0 else "28533d"))
+		title.add_theme_color_override("font_color",Color("ffad7d" if i==0 else "99d6d4"))
 		_label("Gold each",x+5,87,125)
 		_label("Qty",x+136,87,52)
 		var scroll := ScrollContainer.new()
 		add_child(scroll)
+		Style.scrollbar(scroll.get_v_scroll_bar())
 		scroll.position = Vector2(x,116)
 		scroll.size = Vector2(324,325)
 		scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
@@ -65,22 +66,19 @@ func refresh(orders: Dictionary, item: Dictionary, caption: String, reset: bool)
 		if ids.is_empty():
 			var note := Label.new()
 			note.text = "No open orders"
-			note.add_theme_color_override("font_color",Style.INK)
+			note.add_theme_color_override("font_color",Style.PALE)
 			rows.add_child(note)
 		for id in ids:
 			var order: Dictionary = orders[id]
 			var b := Button.new()
 			rows.add_child(b)
 			b.custom_minimum_size = Vector2(300,36)
-			b.mouse_default_cursor_shape = CURSOR_POINTING_HAND
-			b.add_theme_stylebox_override("normal",Style.box(Color("f9d793" if order.mine else "ffebc585"),Color("ba874b")))
-			b.add_theme_stylebox_override("hover",Style.box(Color("fff3d4"),Style.INK))
-			b.add_theme_stylebox_override("pressed",Style.box(Color("efc77d"),Style.INK))
+			Style.gild(b,order.mine)
 			for j in 3:
 				var label := Label.new()
 				b.add_child(label)
 				label.mouse_filter = MOUSE_FILTER_IGNORE
 				label.position = Vector2([8,136,211][j],6)
 				label.text = [str(order.price),str(order.count),"Mine" if order.mine else ""][j]
-				label.add_theme_color_override("font_color",Style.INK)
+				label.add_theme_color_override("font_color",Style.PALE)
 			b.pressed.connect(selected.emit.bind(id))

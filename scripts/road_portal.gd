@@ -145,11 +145,12 @@ func _build() -> void:
 		return
 	var visual := Node3D.new()
 	visual.name = "Visual"
-	visual.position = Vector3(0.0, 0.0, -PORTAL_Z)
+	visual.position = Vector3(0.0, 0.0, -PORTAL_Z * portal_scale)
 	visual.scale = Vector3.ONE * portal_scale
 	add_child(visual)
 	for part in _parts:
 		var mi := MeshInstance3D.new()
+		mi.name = part["kind"]
 		mi.mesh = part["mesh"]
 		mi.transform = part["transform"]
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

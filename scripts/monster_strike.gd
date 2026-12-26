@@ -3,17 +3,21 @@ extends Node3D
 ## Label, primary, highlight, authored contact fraction, offline windup, seal lobes.
 var motion: Array
 var spell_fx: Node3D
+const LanternStrike := preload("res://scripts/lantern_strike.gd")
+var lantern: LanternStrike
 var local_nova := false
 var role := "attack"
 var ward: MeshInstance3D
 # Only for offline play and impacts received without the corresponding windup.
 # Normal online casts supply the full reach, including the caster's radius.
 const NOVA_SKILL := {
+	"orivane":"lantern_corona",
 	"prismarch":"faultline_crown", "azure_dragon":"tempest_break",
 	"eclipse_seraph":"crown_of_totality", "ossivar":"bone_cathedral",
 	"kharoz":"eclipse_nova", "vorrakh":"eclipse_nova", "veyl":"shared_tithe",
 }
 const NOVA_REACH := {
+	"lantern_corona":6.,
 	"faultline_crown":5., "tempest_break":6., "crown_of_totality":6.,
 	"bone_cathedral":7., "eclipse_nova":6., "shared_tithe":6.,
 }
@@ -119,6 +123,9 @@ const MOVES := {
 	"road_knife": ["Crosscut","16debe","e5fff9",0.625,0.55,5],
 	"road_warden": ["Shield Rush","ffb334","fff2ab",0.625,0.85,5],
 	"vesperion": ["Requiem of Glass","42ffe3","ffce65",64./84.,2.15,12],
+	"cinderclasp": ["Amber Vice","ff7430","fff0a1",.625,.62,6],
+	"gloamstalker": ["Undertow","1fffe1","ff619a",.625,.72,4],
+	"veilbloom": ["Pollen Lance","de67ff","fff4a8",.82,1.30,8],
 	"knellwing": ["Last Toll","39f6e1","ffdd88",.85,1.30,8],
 	"bilewraith": ["Venom Surge","82df09","eeff65",.8,1.1,5],
 	"mire_harrower": ["Rending Grasp","d31546","ffe2bb",.625,.95,4],
@@ -145,6 +152,7 @@ const MOVES := {
 	"slagback": ["Scalding Bite","ff4906","ffcb67",.58,.65,6],
 	"cindermaw": ["Caldera Fist","ff3e06","ffcb43",.55,.79,7],
 	"golem3": ["Storm Hammer","2174ff","97ffff",.55,.79,4],
+	"orivane": ["Gilded Shear","ff8a24","65fff6",.625,1.,8],
 	"prismarch": ["Prism Break","40ffea","ff8aff",2./3.,1.2,7],
 	"azure_dragon": ["Thunder Breath","2985ff","c5ffff",30./54.,1.,6],
 	"eclipse_seraph": ["Eclipse Verdict","ffc768","fff4d6",48./68.,1.59,12]
@@ -224,7 +232,11 @@ func _build() -> void:
 	seal.material_override = ink
 	seal.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(seal)
-	if actor.species=="vesperion":
+	if actor.species in LanternStrike.STYLES:
+		lantern = LanternStrike.new()
+		add_child(lantern)
+		lantern.setup(self)
+	elif actor.species=="vesperion":
 		spell_fx = preload("res://scripts/vesperion_requiem.gd").new()
 		add_child(spell_fx)
 	elif actor.species=="vorrakh":
@@ -235,12 +247,15 @@ func _build() -> void:
 		spell_fx = preload("res://scripts/veyl_tithe.gd").new()
 		add_child(spell_fx)
 	elif actor.species=="kharoz":
-		pieces.instance_count = 108
+		pieces.instance_count = 132
 		spell_fx = preload("res://scripts/kharoz_sun.gd").new()
 		add_child(spell_fx)
 	elif actor.species=="ossivar":
 		pieces.instance_count = 152
 		spell_fx = preload("res://scripts/ossivar_requiem.gd").new()
+		add_child(spell_fx)
+	elif actor.species=="orivane":
+		spell_fx = preload("res://scripts/orivane_corona.gd").new()
 		add_child(spell_fx)
 	elif actor.species=="prismarch":
 		pieces.instance_count = 208
@@ -270,11 +285,17 @@ func begin(first: float, last: float, target: Node3D, skill := "", radius := 0.)
 		return
 	if NOVA_SKILL.has(actor.species):
 		role = "nova" if skill == NOVA_SKILL[actor.species] else "attack"
+		# Use the confirmed cast duration so crossing half HP mid-swing never
+		# swaps clips on one client. Reap hits at frame 24 of 40.
+		if actor.species=="orivane" and role=="attack" and last-first < 90.:
+			role = "reap"
 		if role == "nova":
 			nova_range = radius if radius > 0 else NOVA_REACH[skill] + actor.body_radius
 		actor.attack_duration = actor._player.get_animation(actor._clips[role]).length
 		contact = actor.attack_duration * move[3]
-		if actor.species=="azure_dragon" and role=="nova":
+		if role=="reap":
+			contact = 24./30.
+		if actor.species in ["azure_dragon","orivane"] and role=="nova":
 			contact = 66./30. # Tempest Break has its own 86-frame take.
 		if actor.species=="eclipse_seraph" and role=="nova":
 			contact = 72./30.
@@ -301,6 +322,8 @@ func begin(first: float, last: float, target: Node3D, skill := "", radius := 0.)
 	landed = false
 	primary = Color("ac3aff") if actor.eclipsed() else Color(move[1])
 	accent = Color("ff508e") if actor.eclipsed() else Color(move[2])
+	if role=="reap":
+		primary = Color("c560ff")
 	if actor.species == "vesperion":
 		if actor.health*2 <= actor.base_health:
 			primary = Color("ff2457")
@@ -321,14 +344,25 @@ func _physics_process(delta: float) -> void:
 	sample(local_clock)
 
 func release(tick: float, target: Node3D, skill := "") -> void:
+	if actor.species in ["azure_dragon","kharoz","ossivar","veyl","vorrakh"] and landed and impact==tick:
+		return
 	if not visible or impact != tick:
 		var delay:float = 2.4 if skill=="crown_of_totality" else actor.impact_delay
 		if actor.species=="vesperion":
 			delay = 1.65 if actor.health*2<=actor.base_health else 2.15
+		if actor.species=="orivane" and actor.health*2<=actor.base_health:
+			delay = .8
+		if skill in ["lantern_corona","tempest_break"]:
+			delay = 2.2
+		if actor.species=="ossivar":
+			delay = 1.25 if actor.health*2<=actor.base_health else 1.65
 		if skill=="bone_cathedral":
 			delay = 2.3
 		if actor.species in ["kharoz","veyl","vorrakh"]:
 			delay = (1.1 if actor.health*2<=actor.base_health else 1.55) + (.45 if skill==NOVA_SKILL[actor.species] else 0.)
+		if actor.species in ["ossivar","veyl","vorrakh"] and not actor._dead and is_instance_valid(target):
+			# A late observer must see the cut immediately, without an idle blend.
+			actor._player.stop(true)
 		begin(tick-delay*100,tick,target,skill)
 	if visible and is_instance_valid(target):
 		_aim_at(target.global_position)
@@ -337,6 +371,10 @@ func release(tick: float, target: Node3D, skill := "") -> void:
 		landed = true
 
 func stop_cast() -> void:
+	if actor.species in ["ossivar","veyl","vorrakh"] and spell_fx:
+		spell_fx.cancel()
+	elif actor.species in ["azure_dragon","kharoz"] and spell_fx:
+		spell_fx.silence_charge()
 	if actor.boss_motion:
 		actor.boss_motion.sample(0.,0.,false)
 	if actor.species in WILDLIFE:
@@ -392,6 +430,9 @@ func sample(now: float) -> void:
 		seal.position = Vector3.UP*.13
 		seal.scale = Vector3.ONE*nova_range/.89
 	ink.set_shader_parameter("phase",p+r)
+	if lantern:
+		seal.scale *= 1.55
+		lantern.sample(origin,dest,p,r,landed)
 	if spell_fx:
 		spell_fx.sample(p,r,role=="nova",ground)
 	else:
@@ -426,6 +467,35 @@ func _pattern(p: float,r: float,ground: Vector3) -> void:
 	var x := Vector3.RIGHT
 	var z := Vector3.BACK
 	match actor.species:
+		"cinderclasp":
+			# The pincers close from opposite sides on the contact tick.
+			for side: int in [-1,1]:
+				for i in 12:
+					var f := i/11.
+					var angle := f*1.6-.8
+					var jaw := dest+x*side*(.14+1.1*(1.-travel)+.36*cos(angle*2.))+z*sin(angle)*.84
+					jaw.y += .26*cos(f*PI)+r*.45
+					_line(jaw,jaw-x*side*(.13+.14*(i%2)),.065*p*fade,accent)
+					_line(jaw,jaw+z*.16,.046*p*fade,primary)
+		"gloamstalker":
+			# A staggered double trail traces the two saber teeth.
+			for side: int in [-1,1]:
+				for i in 16:
+					var f := maxf(0.,travel-i*.035)
+					var tooth := origin.lerp(dest,f)+x*side*(.21+.28*sin(PI*f))+up*.46*sin(PI*f)
+					_line(tooth,tooth-up*(.37-.018*i)-z*.16,(16-i)*.005*p*fade,accent if i<3 else primary)
+		"veilbloom":
+			# A whorl of pollen contracts into a single dart.
+			var flight := smoothstep(.71,1.,p)
+			for i in 8:
+				var previous := origin
+				for j in 9:
+					var f := j/8.
+					var a := i*TAU/8.+p*4.+f*1.8
+					var radius := (.14+.52*sin(PI*f))*(1.-.91*flight)+r*.56
+					var tip := origin.lerp(dest,flight*f)+(x*cos(a)+up*sin(a))*radius+up*.37*(1.-flight)
+					_line(previous,tip,.034*p*fade,accent if j==8 else primary)
+					previous = tip
 		"khepra":
 			# Two winding linen streamers close into a curse around the victim.
 			for side: int in [-1,1]:

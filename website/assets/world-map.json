@@ -1,0 +1,130 @@
+{
+  "width": 3200,
+  "height": 2000,
+  "anchor": [
+    96,
+    184
+  ],
+  "nodes": [
+    {
+      "id": "town",
+      "name": "First City",
+      "x": 484,
+      "y": 1620,
+      "marker": "marker-town.png"
+    },
+    {
+      "id": "island",
+      "name": "Flying Islands",
+      "x": 356,
+      "y": 260,
+      "marker": "marker-island.png"
+    },
+    {
+      "id": "pines",
+      "name": "Pines",
+      "x": 428,
+      "y": 880,
+      "marker": "marker-pines.png"
+    },
+    {
+      "id": "wetlands",
+      "name": "Living Wetlands",
+      "x": 1368,
+      "y": 1588,
+      "marker": "marker-wetlands.png"
+    },
+    {
+      "id": "sobioor",
+      "name": "Sobioor",
+      "x": 1408,
+      "y": 348,
+      "marker": "marker-sobioor.png"
+    },
+    {
+      "id": "desert",
+      "name": "Ashkari Bazaar",
+      "x": 2184,
+      "y": 392,
+      "marker": "marker-desert.png"
+    },
+    {
+      "id": "graveyard",
+      "name": "Gy Graveyard",
+      "x": 2152,
+      "y": 888,
+      "marker": "marker-graveyard.png"
+    },
+    {
+      "id": "ruins2",
+      "name": "Second City",
+      "x": 1296,
+      "y": 988,
+      "marker": "marker-ruins2.png"
+    },
+    {
+      "id": "cave2",
+      "name": "The Lantern Deep",
+      "x": 2144,
+      "y": 1500,
+      "marker": "marker-cave2.png"
+    },
+    {
+      "id": "dragon_lair",
+      "name": "Black Dragon Lair",
+      "x": 2928,
+      "y": 688,
+      "marker": "marker-dragon_lair.png"
+    }
+  ],
+  "links": [
+    [
+      "ruins2",
+      "sobioor"
+    ],
+    [
+      "ruins2",
+      "wetlands"
+    ],
+    [
+      "pines",
+      "ruins2"
+    ],
+    [
+      "pines",
+      "town"
+    ],
+    [
+      "graveyard",
+      "ruins2"
+    ],
+    [
+      "town",
+      "wetlands"
+    ],
+    [
+      "desert",
+      "graveyard"
+    ],
+    [
+      "desert",
+      "sobioor"
+    ],
+    [
+      "island",
+      "sobioor"
+    ],
+    [
+      "island",
+      "pines"
+    ],
+    [
+      "cave2",
+      "graveyard"
+    ],
+    [
+      "cave2",
+      "wetlands"
+    ]
+  ]
+}

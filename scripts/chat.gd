@@ -1,4 +1,6 @@
 extends CanvasLayer
+const RpgStyle := preload("res://scripts/rpg_skin.gd")
+var grip := preload("res://scripts/window_handle.gd").new()
 const Wire := preload("res://scripts/wire.gd")
 @onready var bindings := get_node("/root/Controls")
 
@@ -32,12 +34,13 @@ func _ready() -> void:
 	social.chat = self
 	overlay.add_child(social)
 	panel.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
-	panel.add_theme_stylebox_override("panel",preload("res://scripts/rpg_skin.gd").box(Color("000000af"),Color("ad845580"),5))
+	panel.add_theme_stylebox_override("panel",RpgStyle.box(Color("1d0d07ce"),Color("ad845580"),5))
 	var column := VBoxContainer.new()
 	panel.add_child(column)
 	var bar := HBoxContainer.new()
 	column.add_child(bar)
 	add_child(collapse)
+	RpgStyle.gild(collapse,false,3,3)
 	collapse.focus_mode = Control.FOCUS_NONE
 	collapse.size = Vector2(32,30)
 	collapse.pressed.connect(func(): _collapse(not collapsed))
@@ -49,12 +52,11 @@ func _ready() -> void:
 	dot.bg_color = Color("ff3349")
 	dot.set_corner_radius_all(6)
 	unread.add_theme_stylebox_override("panel",dot)
-	_collapse(collapsed)
 	for key in ["all","local","whisper","world","party","trade"]:
 		var button := Button.new()
 		tabs[key] = button
 		bar.add_child(button)
-		button.flat = true
+		RpgStyle.gild(button,false,3,3)
 		button.focus_mode = Control.FOCUS_NONE
 		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		button.add_theme_font_size_override("font_size",14)
@@ -65,6 +67,12 @@ func _ready() -> void:
 		else:
 			button.pressed.connect(_choose.bind(key,true))
 			button.gui_input.connect(_toggle.bind(key))
+	bar.add_child(grip)
+	grip.attach(panel,"chat","",true)
+	grip.custom_minimum_size.x = 16
+	grip.tooltip_text = "Move chat"
+	grip.moved.connect(_move_arrow)
+	_collapse(collapsed)
 	column.add_child(log_view)
 	log_view.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	log_view.scroll_following = true
@@ -72,6 +80,7 @@ func _ready() -> void:
 	log_view.meta_clicked.connect(_link)
 	log_view.add_theme_font_size_override("normal_font_size",15)
 	column.add_child(entry)
+	RpgStyle.field(entry)
 	entry.max_length = 276
 	entry.text_submitted.connect(_submit)
 	entry.focus_entered.connect(func(): entry.add_to_group("rpg_modal"))
@@ -123,8 +132,16 @@ func _layout() -> void:
 	var right_edge := 14 + width + 4 + collapse.size.x
 	var bottom := 102 if right_edge + 8 > size.x*.5 - 251 else 16
 	panel.size = Vector2(width,clampf(size.y*.24,156,244))
-	panel.position = Vector2(14,size.y-panel.size.y-bottom)
-	collapse.position = Vector2(14 if collapsed else panel.position.x+panel.size.x+4,size.y-bottom-collapse.size.y)
+	grip.place(size-Vector2(collapse.size.x+4,0),Vector2(14,size.y-panel.size.y-bottom))
+	_move_arrow(panel.position)
+
+func _move_arrow(point: Vector2) -> void:
+	# A saved corner may now fall over the centred skill bar after scaling.
+	var area := get_viewport().get_visible_rect().size
+	if point.x+panel.size.x+4+collapse.size.x+8 > area.x*.5-251 and point.x < area.x*.5+259:
+		point.y = clampf(point.y,0,maxf(0,area.y-panel.size.y-102))
+		panel.position = point
+	collapse.position = point+Vector2(0 if collapsed else panel.size.x+4,panel.size.y-collapse.size.y)
 
 func _toggle(event: InputEvent, key: String) -> void:
 	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_RIGHT:

@@ -69,6 +69,18 @@ func matrix(actor,chat,dialog) -> void:
 	var controls = root.get_node("Controls")
 	root.mode = Window.MODE_WINDOWED
 	await create_timer(.4).timeout
+	# Wait for the shared portrait viewport to photograph the entire party.
+	for i in 120:
+		if not hud.portraits.busy and hud.portraits.photos.has_all(dialog.party):
+			break
+		await process_frame
+	var members = first.peers.values()
+	members.append(game.player)
+	for member in members:
+		var title = member.get_meta("inspect_name","")
+		var photo = hud.portraits.photos.get(title,{})
+		check(photo.get("look")==member.look and photo.get("gear")==member.equipment,"Wrong portrait "+title)
+		check(photo.get("texture") is ImageTexture,"Missing portrait "+title)
 	process_frame.connect(populate_effects)
 	for resolution in [Vector2i(1024,600),Vector2i(1280,720),Vector2i(1366,768),Vector2i(1440,900)]:
 		root.size = resolution

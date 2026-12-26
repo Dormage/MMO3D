@@ -390,6 +390,8 @@ func _ready() -> void:
 	if region_id in ["island","pines"]:
 		add_child(preload("res://scripts/island_atmosphere.gd").new())
 	phase = _load_phase("region.water_apron", phase)
+	if region_id == "cave2":
+		add_child(preload("res://scripts/lantern_deep.gd").new())
 	if region_id == "graveyard":
 		add_child(preload("res://scripts/graveyard.gd").new())
 	if region_id == "wetlands":

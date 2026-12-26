@@ -185,6 +185,7 @@ pub fn run() -> anyhow::Result<()> {
         preview: Arc::new(std::sync::Mutex::new(
             crate::admin::preview::WorldPreview::default(),
         )),
+        leaderboard: Default::default(),
     };
     let net_task = runtime.spawn(net::serve(listener, sim_handle.clone(), registry));
     let admin_task = runtime.spawn(admin::serve(admin_listener, admin_state));

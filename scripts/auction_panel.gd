@@ -5,9 +5,6 @@ const Catalog := preload("res://scripts/item_catalog.gd")
 const Market := preload("res://scripts/local_auction.gd")
 const DIM := Vector2(1190,742)
 const PAGES := ["Listings","Sell order","Buy order","My orders"]
-const GREEN := "315839"
-const AMBER := "934319"
-const RED := "752721"
 var client: Node
 var page := 0
 var listing_offset := 0
@@ -30,7 +27,7 @@ var draft := {}
 var catalogue := []
 const PAGE_SIZE := 28
 
-func _label(parent: Control, rect: Rect2, text: String, pt := 17, paper := false) -> Label:
+func _label(parent: Control, rect: Rect2, text: String, pt := 17, plain := false) -> Label:
 	var label := Label.new()
 	parent.add_child(label)
 	label.position = rect.position
@@ -39,18 +36,16 @@ func _label(parent: Control, rect: Rect2, text: String, pt := 17, paper := false
 	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	label.mouse_filter = MOUSE_FILTER_IGNORE
 	label.add_theme_font_size_override("font_size",pt)
-	if paper:
-		label.add_theme_color_override("font_color",RpgStyle.INK)
+	if plain:
+		label.add_theme_color_override("font_color",RpgStyle.PALE)
 	else:
 		RpgStyle.heading(label)
 	return label
 
-func _button(parent: Control, rect: Rect2, text: String, fn: Callable, color := "") -> Button:
+func _button(parent: Control, rect: Rect2, text: String, fn: Callable, primary := false) -> Button:
 	var button := Button.new()
 	parent.add_child(button)
-	RpgStyle.gild(button)
-	if color:
-		button.add_theme_stylebox_override("normal",RpgStyle.box(Color(color),Color("c3914e"),5))
+	RpgStyle.gild(button,primary)
 	button.text = text
 	button.position = rect.position
 	button.size = rect.size
@@ -63,9 +58,7 @@ func _field(field: LineEdit, rect: Rect2, hint: String, length: int) -> void:
 	field.size = rect.size
 	field.placeholder_text = hint
 	field.max_length = length
-	field.add_theme_stylebox_override("normal",RpgStyle.box(RpgStyle.INK,RpgStyle.GOLD,7))
-	field.add_theme_color_override("font_color",RpgStyle.PALE)
-	field.add_theme_color_override("font_placeholder_color",RpgStyle.MUTED)
+	RpgStyle.field(field)
 
 func _list(rect: Rect2) -> VBoxContainer:
 	var scroll := ScrollContainer.new()
@@ -74,6 +67,7 @@ func _list(rect: Rect2) -> VBoxContainer:
 	scroll.size = rect.size
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	scroll.follow_focus = true
+	RpgStyle.scrollbar(scroll.get_v_scroll_bar())
 	var rows := VBoxContainer.new()
 	scroll.add_child(rows)
 	rows.size_flags_horizontal = SIZE_EXPAND_FILL
@@ -114,11 +108,11 @@ func _filter(field: OptionButton,x:int,width:int,options:Array) -> void:
 func _ready() -> void:
 	super()
 	window.size = DIM
-	heading.size = Vector2(700,42)
+	heading.size = Vector2(1120,62)
 	close.position = Vector2(1130,23)
-	purse = _label(window,Rect2(815,20,295,40),"",21)
+	purse = _label(window,Rect2(795,20,295,40),"",21)
 	purse.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	RpgStyle.surface(window,RpgStyle.Surface.PAPER,Rect2(24,166,686,499))
+	RpgStyle.surface(window,RpgStyle.Surface.LEATHER,Rect2(24,166,686,499))
 	RpgStyle.surface(window,RpgStyle.Surface.LEATHER,Rect2(723,68,442,307))
 	RpgStyle.surface(window,RpgStyle.Surface.NICHE,Rect2(723,385,442,280))
 	for i in PAGES.size():
@@ -165,6 +159,7 @@ func _ready() -> void:
 		button.add_theme_color_override("font_disabled_color",RpgStyle.PALE)
 		button.add_theme_color_override("icon_disabled_color",Color.WHITE)
 	window.add_child(slider)
+	RpgStyle.slider(slider)
 	slider.position = Vector2(744,245)
 	slider.size = Vector2(399,19)
 	slider.min_value = 1
@@ -174,7 +169,7 @@ func _ready() -> void:
 	depth = _label(window,Rect2(744,265,402,30),"",16)
 	total = _label(window,Rect2(743,298,231,65),"",16)
 	total.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	submit = _button(window,Rect2(980,309,165,44),"Confirm",_ask,GREEN)
+	submit = _button(window,Rect2(980,309,165,44),"Confirm",_ask,true)
 	section_label = _label(window,Rect2(745,391,242,32),"Inventory",17)
 	history_toggle = _button(window,Rect2(988,390,157,33),"Price history",_toggle_chart)
 	window.add_child(chart)
@@ -208,7 +203,7 @@ func _layout() -> void:
 	if not visible or minf(size.x,size.y) < 32:
 		return
 	window.scale = Vector2.ONE*minf(1.,minf((size.x-26)/DIM.x,(size.y-26)/DIM.y))
-	window.position = ((size-DIM*window.scale)*.5).round()
+	_center()
 
 func _input(event: InputEvent) -> void:
 	if visible and not confirm.visible and event is InputEventKey and event.pressed and event.keycode == KEY_ESCAPE:
@@ -318,13 +313,13 @@ func _clear(rows: VBoxContainer) -> void:
 		child.queue_free()
 	rows.get_parent().scroll_vertical = 0
 
-func _row(rows: VBoxContainer, item: Dictionary, note: String, action: String, color: String, fn: Callable) -> void:
+func _row(rows: VBoxContainer, item: Dictionary, note: String, action: String, fn: Callable) -> void:
 	var row := Control.new()
 	rows.add_child(row)
 	row.custom_minimum_size.y = 67
 	var stripe := ColorRect.new()
 	row.add_child(stripe)
-	stripe.color = Color("7a491c14") if row.get_index()%2 else Color("fff7de38")
+	stripe.color = Color("7a491c14") if row.get_index()%2 else Color("fff7de0e")
 	stripe.size = Vector2(642,66)
 	var icon := ItemIcon.new()
 	row.add_child(icon)
@@ -342,10 +337,10 @@ func _row(rows: VBoxContainer, item: Dictionary, note: String, action: String, c
 	_label(row,Rect2(341,0,85,62),str(item.get("count","—")),16,true)
 	_label(row,Rect2(436,0,114,62),str(item.get("price","—")),16,true)
 	if rows==own_rows:
-		_button(row,Rect2(542,12,62,38),"Edit",_edit.bind(item.order_id),GREEN)
-		_button(row,Rect2(606,12,36,38),"×",fn,color).tooltip_text = "Cancel order"
+		_button(row,Rect2(542,12,62,38),"Edit",_edit.bind(item.order_id),true)
+		_button(row,Rect2(606,12,36,38),"×",fn).tooltip_text = "Cancel order"
 	else:
-		_button(row,Rect2(550,12,91,38),action,fn,color)
+		_button(row,Rect2(550,12,91,38),action,fn)
 	if page == 1: icon.set_drag_forwarding(_drag_item.bind(item),Callable(),Callable())
 
 func _drag_item(_pos: Vector2, item: Dictionary) -> Variant:
@@ -427,15 +422,15 @@ func _browse(offset := 0, keep_book := false) -> void:
 	results.text = "%d results     ·     Page %d of %d" % [filtered.size(),1+floori(float(offset)/PAGE_SIZE),maxi(1,ceili(float(filtered.size())/PAGE_SIZE))]
 	for o in filtered.slice(offset,offset+PAGE_SIZE):
 		if dealer:
-			_row(rows,o,"Dealer offer","Sell",RED,_select.bind(o,true))
+			_row(rows,o,"Dealer offer","Sell",_select.bind(o,true))
 		elif page == 3:
-			_row(rows,o,"Sell order" if o.sell else "Buy order","Cancel",RED,_cancel_order.bind(o.order_id))
+			_row(rows,o,"Sell order" if o.sell else "Buy order","Cancel",_cancel_order.bind(o.order_id))
 		elif page == 0:
-			_row(rows,o,"For sale" if o.sell else "Wanted","Buy" if o.sell else "Sell",RED,_fill.bind(o.order_id))
+			_row(rows,o,"For sale" if o.sell else "Wanted","Buy" if o.sell else "Sell",_fill.bind(o.order_id))
 		else:
 			var note := "In your bag" if page==1 else "Place a bid"
 			if o.has("price"): note = "Lowest ask" if page==1 else "Highest bid"
-			_row(rows,o,note,"Select",AMBER,_select.bind(o,page==1))
+			_row(rows,o,note,"Select",_select.bind(o,page==1))
 	if filtered.is_empty():
 		_empty(rows,"No matching open orders." if page==3 else "No matching items. Try resetting the filters.")
 
@@ -446,6 +441,7 @@ func _mine() -> void:
 		old.queue_free()
 	for i in Catalog.CAPACITY:
 		var b := Button.new()
+		RpgStyle.highlight(b)
 		bag.add_child(b)
 		b.custom_minimum_size = Vector2(52,44)
 		b.expand_icon = true
@@ -548,7 +544,6 @@ func _form() -> void:
 	qty.editable = not dealer
 	side.text = "Sell" if draft.sell else "Buy"
 	side.disabled = fill or dealer or editing
-	side.add_theme_stylebox_override("normal",RpgStyle.box(Color(AMBER if draft.sell else GREEN),RpgStyle.GOLD,4))
 	item_button.disabled = dealer
 	item_button.text = _name(draft) if draft.has("key") else "Choose an item"
 	ItemIcon.button(item_button,client.catalog.icon(draft) if draft.has("key") else null,draft,38)
@@ -562,7 +557,6 @@ func _form() -> void:
 		price.text = str(draft.old_price)
 		qty.text = str(draft.old_count)
 		submit.text = "Save changes"
-	submit.add_theme_stylebox_override("normal",RpgStyle.box(Color(AMBER if draft.sell else GREEN),RpgStyle.GOLD,5))
 	_summary()
 
 func _available() -> int:

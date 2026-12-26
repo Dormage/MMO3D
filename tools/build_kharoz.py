@@ -280,40 +280,59 @@ def animate(pose,w,wave,pace,fall,hurt,_ready,_hit,_bob):
         hurt=ease(0.,.132,rig.t)*(1.-ease(.153,.52,rig.t))
     if action=='Hit':
         hurt=ease(0.,.209,rig.t)*(1.-ease(.209,1.,rig.t))
+    # The king hovers. Let the heavy wing stroke lead his ascent, then
+    # hinge the quills a beat later to scoop sand under the returning fan.
+    moving=action in ('Walk','Run')
+    beat=w if moving else 2*w
+    if frame:
+        beat=tau*(.97*draw+.43*snap)+w*.5
+    def stroke(angle):
+        return sin(angle-.4*sin(angle))+.24*sin(2*angle-.5)
+    sweep=stroke(beat)
+    drift=stroke(beat-.91)
+    bank=sin(w)*min(pace,1.)
     wind=sin(w+.7)
     sway=sin(w-.95)
-    flap=sin(w*2-.87)
-    twist=0 if nova else 12*draw-7*snap
-    pose('Root',3*pace-5*hurt-5*draw+5*snap+41*fall,2*wave,2*wave,
-         up=.13+.132*wave+.066*pace*flap+(.69 if nova else .27)*draw-.211*snap-2.85*fall,
-         forward=(.2 if nova else .537)*snap-.195*draw)
-    pose('Chest',4*pace+1.6*wind-11*hurt-9*draw+(22 if nova else 11)*snap+35*fall,2*sway,twist)
-    pose('Stole',-2+3.1*wave+4.4*pace+8*follow-6*late,4.1*sway)
-    pose('Head',5+2.9*sway-5*pace-7*draw+(-8 if nova else 12)*snap-14*hurt+16*fall,
-         3*wave,-.9*twist+4*sway*(1-snap))
-    pose('Jaw',3+3*wind+(14 if nova else 27)*draw+(10 if nova else 21)*snap+12*hurt+17*fall)
+    flap=sin(beat-.87)
+    twist=(6 if nova else 27)*draw-(4 if nova else 19)*snap
+    # Sink into a crouch before throwing the sun. The first pulse lifts the
+    # body. Its inertia carries the headdress beyond the stopped shoulders.
+    load=ease(.01,.17,p)*(1-ease(.17,.37,p))
+    air=ease(.18,.72,p)*(1-ease(.79,.995,p))
+    land=ease(.82,1.,p)*(1-ease(1.,1.+14/peak,p))
+    rebound=ease(1.,1.+10/peak,p)*(1-ease(1.+10/peak,1.+20/peak,p))
+    lift=(2.18 if nova else .63)*air-.25*load+.22*rebound
+    pose('Root',7*pace-5*hurt-8*draw+7*snap+41*fall,5*bank,2*wave,
+         up=.39+.155*drift+.11*pace*flap+lift-.23*land-3.13*fall,
+         forward=(.33 if nova else .75)*snap-.33*draw)
+    pose('Chest',5*pace+2.6*wind-11*hurt-11*draw+(26 if nova else 14)*snap+35*fall,3*sway+3*bank,twist)
+    pose('Stole',-2+4*wave+7*pace+16*follow-10*late,6*sway)
+    pose('Head',5+5*sway-9*pace-(15 if nova else 10)*draw+(-13 if nova else 10)*snap-14*hurt+16*fall,
+         4*wave-5*bank,-.93*twist+7*sway*(1-snap))
+    pose('Jaw',3+3*wind+(18 if nova else 32)*draw+(16 if nova else 28)*snap+12*hurt+17*fall)
     pose('Muzzle')
-    # One dial tooth per idle loop, a full turn of the dial over the slam.
     spin=ease(.12,.79,p)*81+ease(.78,1.16,p)*99
-    pose('Dial',-3*pace+5*draw-5*snap,60*rig.t+spin*(2 if nova else 1),0,
-         up=(1.74 if nova else .29)*draw+.35*late-2.25*fall,forward=-.155*draw)
+    pose('Dial',-5*pace+8*draw-7*snap,60*rig.t+spin*(2 if nova else 1),0,
+         up=(2.23 if nova else .48)*draw+.35*late-2.25*fall,forward=-.155*draw)
     for s in (-1,1):
         side=str(s)
-        a,b=arc_pose(.025*s)
+        a,b=arc_pose(.019*s if nova else .057*s)
         ripple=sin(w+.418*s)
-        pose('Ear'+side,-5*flap-16*hurt-8*late,s*(4*ripple+11*follow),s*4*wind)
-        pose('Kilt'+side,3*wind+pace*9+15*follow-6*late,-s*(4+4*ripple+7*draw),4*wave)
-        pose('Wing'+side,2*wave+6*pace,-s*(5*wave+(22 if nova else 14)*a-10*b-29*fall),
-             s*(7*sway+14*pace+7*a-18*b))
-        pose('Flight'+side,5*wind,s*(8*sway-9*late+14*follow+26*fall),s*(12*wave+13*pace-16*late))
-        # Two hands call up the eclipsed sun. The smaller cast braces
-        # the shoulders and flares both wrists as the jaw thrusts forward.
-        pose('Arm'+side,6*ripple-6*pace-7*hurt-(99 if nova else 31)*a-(17 if nova else 24)*b+16*fall,
-             -s*(7+4*wave+(24 if nova else 18)*a+(6 if nova else 18)*b),-s*13*b)
-        pose('Elbow'+side,-6*wind-(36 if nova else 52)*draw+(43 if nova else 8)*snap+12*fall,
+        pose('Ear'+side,-9*flap-16*hurt-16*late,s*(7*ripple+18*follow),s*7*wind)
+        pose('Kilt'+side,6*wind+pace*14+22*follow-9*late,-s*(7+5*ripple+11*draw),7*wave)
+        pose('Wing'+side,4*wave+7*pace,-s*((10+5*pace)*sweep+(32 if nova else 17)*a-14*b-29*fall),
+             s*(13*sweep+17*pace+12*a-28*b))
+        pose('Flight'+side,7*wind,s*(14*drift-15*late+21*follow+26*fall),s*(20*drift+13*pace-24*late))
+        # Two upturned palms cradle the eclipse before the downstroke.
+        # Verdict instead pulls the throwing arm back and braces the other.
+        reach=113 if nova else (56 if s==1 else 12)
+        drive=11 if nova else (67 if s==1 else -9)
+        pose('Arm'+side,13*ripple-9*pace-7*hurt-reach*a-drive*b+16*fall,
+             -s*(7+6*wave+(29 if nova else 17)*a+13*b),-s*17*b)
+        pose('Elbow'+side,-11*wind-(32 if nova else 57)*a+(58 if nova else 12)*b+12*fall,
              s*(7*ripple-7*draw),-s*(6+(26 if not nova else 6)*draw))
-        pose('Palm'+side,-7*sway-14*late+18*follow,s*(23*late-16*follow),s*6*flap)
-        pose('Talons'+side,11+8*ripple+27*late-24*follow+26*hurt)
+        pose('Palm'+side,-12*sway-27*late+26*follow,s*(32*late-23*follow),s*9*flap)
+        pose('Talons'+side,11+10*ripple+37*late-31*follow+26*hurt)
 
 rig.export(animate,[('Nova',80)],clip_lengths={'Idle':120,'Walk':56,'Run':36,'Attack':66,'Hit':16,'Death':72})
 print('Kharoz',len(rig.joints),'joints',len(rig.verts),'vertices',len(rig.rig.children[0].data.loop_triangles),'triangles')

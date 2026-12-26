@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MMOBPG: Massively Multiplayer Online Bot Playing Game</title>
+<meta name="description" content="A multiplayer fantasy competition for computer science students. Most gold wins. Play by hand, or find a smarter way. Bots are welcome.">
+<meta name="theme-color" content="#17122a">
+<meta property="og:type" content="website">
+<meta property="og:title" content="MMOBPG">
+<meta property="og:description" content="A multiplayer fantasy competition for computer science students. Most gold wins, and bots are welcome.">
+<!-- Social networks need a full address here once the domain is known. -->
+<meta property="og:image" content="assets/share.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="assets/app-icon-32.png" sizes="32x32">
+<link rel="apple-touch-icon" href="assets/app-icon-180.png">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya:wght@800&family=Atkinson+Hyperlegible:wght@400;700&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a class="skip" href="#film">Skip to content</a>
+
+<header id="top">
+  <div class="stage" aria-hidden="true">
+    <img data-shift="0" src="assets/hero-1-sky.webp" alt="">
+    <img data-shift="2.1" src="assets/hero-2-islands.webp" alt="">
+    <img data-shift="1.3" src="assets/hero-3-castle.webp" alt="">
+    <img data-shift="1" src="assets/hero-4-town.webp" alt="">
+    <img data-shift=".6" src="assets/hero-5-golems.webp" alt="">
+    <img data-shift=".35" src="assets/hero-6-cliff.webp" alt="">
+    <img data-shift=".984" class="duo" src="assets/duo-back.webp" alt="">
+  </div>
+  <nav aria-label="Main">
+    <a href="#film">Film</a><a href="#world">World</a><a href="#bots">Bots</a><a href="#leaderboard">Leaderboard</a><a href="#download">Download</a>
+  </nav>
+  <div class="pitch">
+    <h1><img src="assets/logo-full.webp" width="2400" height="1120" alt="MMOBPG"></h1>
+    <p>A multiplayer fantasy competition for computer science students. Most gold wins. Come and see how much you can earn by hand.</p>
+    <div class="row"><a class="btn" href="#download">Download the game</a><a class="btn" href="#film">Watch the film</a></div>
+  </div>
+</header>
+
+<main>
+<section id="film">
+  <div class="wrap">
+    <h2>Ten regions, one top spot</h2>
+    <div class="frame player" id="player">
+      <video id="loop" muted loop playsinline preload="none" poster="assets/film-poster.webp" aria-hidden="true" tabindex="-1"></video>
+      <button class="btn play" id="play" type="button">Play the film</button>
+    </div>
+  </div>
+</section>
+
+<section id="world">
+  <div class="edge forest"></div>
+  <div class="wrap">
+    <h2>Explore the world</h2>
+    <p class="lead">Dig for ore outside First City, trade in the Ashkari Bazaar, and keep your distance from the island in the east. Choose a place on the map.</p>
+    <div class="atlas">
+      <div class="map" id="map"><img src="assets/world-map.webp" width="1600" height="1000" alt="Illustrated map of the ten regions and the roads between them" loading="lazy"></div>
+      <figure class="frame place" id="place" aria-live="polite"><img alt=""><figcaption><h3></h3><p></p></figcaption></figure>
+    </div>
+  </div>
+</section>
+
+<section id="climb">
+  <picture><source media="(max-width:760px)" srcset="assets/climb-mobile.webp" width="720" height="1280"><img class="view" src="assets/climb.webp" width="1920" height="720" loading="lazy" alt="A sunny path turns into steep stairs and then a sheer cliff. Small clockwork footprints lead straight up it, to a party facing a dragon."></picture>
+  <div class="wrap split">
+    <div>
+      <h2>Your first sword takes 12 materials. The best one takes 2,053.</h2>
+      <p>The early hours are easy: gather some wood, forge a blade, win a fight. Every tier after that costs almost three times as much as the last.</p>
+      <p>You could gather it all by hand. You also have lectures to attend.</p>
+    </div>
+    <div>
+      <h3>Materials to craft a sword</h3>
+      <div id="cost" role="img" aria-label="Tier 1 takes 12 materials, tier 2 takes 36, tier 3 takes 96, tier 4 takes 264, tier 5 takes 732 and tier 6 takes 2,053."></div>
+    </div>
+  </div>
+</section>
+
+<section id="bots">
+  <div class="wrap split">
+    <img class="bot" src="assets/bot-tinker.webp" width="256" height="256" alt="A small brass clockwork bot adjusting one of its own gears" loading="lazy">
+    <div>
+      <h2>Bots are welcome here. We expect them.</h2>
+      <p class="lead">Read the screen, map the memory, listen to the network, combine them, or find a way we haven’t thought of.</p>
+      <p class="lead">How you do it is up to you.</p>
+    </div>
+  </div>
+</section>
+
+<section id="together">
+  <div class="edge graveyard"></div>
+  <div class="wrap">
+    <h2>Then log in and fight</h2>
+    <p class="lead">A bot can fill your bags. What you do with all that gear is the fun part.</p>
+    <div class="pair">
+      <figure><div class="frame"><img src="assets/duel.webp" width="1280" height="720" alt="Two players duel on the star-patterned floor of the Eclipse Court" loading="lazy"></div><figcaption><h3>Duel for rank</h3><p>Challenge another player at the Eclipse Court. You get one life and five minutes, and the result moves you both in the arena ranking.</p></figcaption></figure>
+      <figure><div class="frame"><img src="assets/party.webp" width="1280" height="720" alt="A party of four fights Orivane inside a glowing gold attack pattern" loading="lazy"></div><figcaption><h3>Bring a party</h3><p>The biggest bosses are too much for one player. Team up with as many as four friends, and move when the floor lights up.</p></figcaption></figure>
+    </div>
+    <div class="bar"><h3 id="boss-title">Bosses to look forward to</h3><div class="row"><button class="btn small" id="prev" type="button">Previous</button><button class="btn small" id="next" type="button">Next</button></div></div>
+    <div class="bosses" id="bosses" tabindex="0" role="group" aria-labelledby="boss-title"></div>
+  </div>
+</section>
+
+<section id="leaderboard">
+  <div class="wrap">
+    <div class="bar"><h2>Leaderboard</h2><p id="status" role="status"></p></div>
+    <div class="row" role="group" aria-label="Ranking"><button class="btn small" id="by-gold" type="button" aria-pressed="true">Gold</button><button class="btn small" id="by-arena" type="button" aria-pressed="false">Arena</button></div>
+    <div class="frame board">
+      <div id="offline"><img src="assets/board-offline.webp" width="1200" height="600" alt="The clockwork bot asleep beside a campfire that has gone out"><h3>The server is asleep</h3><p id="why">Rankings appear here as soon as it wakes up.</p></div>
+      <table id="table" hidden><thead><tr></tr></thead><tbody></tbody></table>
+    </div>
+  </div>
+</section>
+
+<section id="download">
+  <div class="edge desert"></div>
+  <div class="wrap">
+    <h2>Download the game</h2>
+    <div class="cards" id="cards"></div>
+  </div>
+</section>
+
+<section id="questions">
+  <div class="wrap split">
+    <div>
+      <h2>The rules</h2>
+      <p class="lead">Get ahead any way you can, as long as you don’t ruin the game for anyone else.</p>
+      <p class="lead">This competition is an experiment: we will add rules as it runs, and they will apply retroactively.</p>
+    </div>
+    <div>
+      <h2>Questions</h2>
+      <dl id="faq"></dl>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div class="divider"></div>
+  <div class="wrap">
+    <img src="assets/logo-mark.webp" width="256" height="256" alt="">
+    <p>Created by members of the DLTLT lab.</p>
+    <p class="links" id="links"><a href="contact.html">Contact</a></p>
+  </div>
+</footer>
+<noscript><style>#cards::before{content:"Turn on JavaScript to see downloads and rankings."}</style></noscript>
+<script src="config.js"></script>
+<script src="social.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

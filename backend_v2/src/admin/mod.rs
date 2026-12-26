@@ -44,6 +44,7 @@ pub struct AdminState {
     pub runtime: Arc<RuntimeInfo>,
     pub editor_regions: Vec<String>,
     pub preview: Arc<std::sync::Mutex<preview::WorldPreview>>,
+    pub leaderboard: Arc<tokio::sync::Mutex<Option<(i64, Value)>>>,
 }
 
 pub fn router(state: AdminState) -> Router {
@@ -54,6 +55,7 @@ pub fn router(state: AdminState) -> Router {
         .route("/api/status", any(api_status))
         .route("/api/metrics", any(api_metrics))
         .route("/api/network", any(api_network))
+        .route("/api/leaderboard", any(api::leaderboard))
         .route("/api/players", any(api::players))
         .route("/api/monsters", any(api::monsters))
         .route("/api/accounts", any(api::accounts))

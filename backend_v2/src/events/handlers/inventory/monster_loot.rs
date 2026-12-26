@@ -8,7 +8,8 @@ use crate::game::models::nav::Point;
 use crate::game::services::quest::Cause;
 use crate::sim::state::Sim;
 
-const BOSSES: [&str; 10] = [
+const BOSSES: [&str; 11] = [
+    "orivane",
     "veyl",
     "kharoz",
     "vorrakh",
@@ -40,7 +41,7 @@ pub(super) fn handle(
     let mut random = rand::rng();
     match species.as_str() {
         "veyl" => gold = 235,
-        "kharoz" | "vorrakh" => {
+        "kharoz" | "vorrakh" | "orivane" => {
             gold = 155;
             items.push(
                 next.mint("solar_thread", 6, 1, &sim.catalogs.items)

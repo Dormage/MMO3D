@@ -2,6 +2,7 @@ shader_type spatial;
 render_mode cull_disabled, specular_disabled;
 uniform sampler2D moor : filter_linear_mipmap,repeat_disable;
 uniform sampler2D soil : source_color,filter_linear_mipmap,repeat_enable;
+#include "res://shaders/winters_maw.gdshaderinc"
 uniform sampler2D field : filter_linear_mipmap,repeat_disable;
 uniform sampler2D grain : filter_linear_mipmap,repeat_enable;
 varying vec3 w;
@@ -61,4 +62,8 @@ void fragment() {
 	EMISSION=(c*.36+vec3(.031,.035,.047)+vec3(.014,.036,.053)*puddle+light.b*vec3(.33,.096,.018)
 		+vec3(.077,.235,.025)*wet*wet*(g.r+.52))*ao;
 	ROUGHNESS=mix(.88,.4,puddle);
+	float ice=rime(w,detail.r,false);
+	ALBEDO=mix(ALBEDO,vec3(.3,.59,.87)*(.46+c+g.g*.26)*ao,ice);
+	EMISSION+=vec3(.08,.22,.38)*ice*(.26+detail.r+g.g*.4)*ao;
+	ROUGHNESS=mix(ROUGHNESS,.21,ice);
 }

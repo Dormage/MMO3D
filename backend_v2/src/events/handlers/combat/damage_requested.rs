@@ -6,6 +6,7 @@ use crate::game::combat::core::time;
 use crate::game::combat::core::{damage, effects};
 use crate::game::combat::state::action::{AbilityPhase, DamageOrigin, DamageSpec, HitReport};
 use crate::game::combat::state::effect::EffectApply;
+use crate::game::services::population;
 use crate::sim::state::Sim;
 
 use super::action_common;
@@ -31,6 +32,15 @@ pub(super) fn handle(
 
 fn handle_one(sim: &mut Sim, source: i64, target: i64, spec: DamageSpec) -> Result<Vec<Event>> {
     if sim.combat.actor(target).is_none_or(|actor| actor.hp <= 0) {
+        return Ok(Vec::new());
+    }
+    // Chests are opened by hand. Stray area damage must not spill the loot.
+    if sim
+        .combat
+        .actor(target)
+        .and_then(|actor| actor.species())
+        .is_some_and(population::is_chest)
+    {
         return Ok(Vec::new());
     }
     let both_heroes = sim

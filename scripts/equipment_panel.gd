@@ -7,8 +7,10 @@ const SLOTS := {
 	"chest": "Body", "legs": "Legs", "boots": "Feet", "back": "Back",
 	"ring": "Ring I", "ring2": "Ring II", "neck": "Neck", "gloves": "Hands"
 }
-const GOLD := Color("#ebc78a")
-const INK := Color("#101a25")
+const RpgStyle := preload("res://scripts/rpg_skin.gd")
+const GOLD := RpgStyle.GOLD
+const INK := Color("311a10")
+var title := preload("res://scripts/window_handle.gd").new()
 var player: CharacterBody3D
 var catalog: Dictionary
 var slot := "main_hand"
@@ -33,6 +35,8 @@ func _ready() -> void:
 			rows[str(i)] = {"name": key.capitalize() + "  ·  Prototype", "stats": {}}
 		catalog[key] = {"slot": "back" if key == "cape" else "gloves", "tiers": rows}
 	add_child(toggle)
+	RpgStyle.gild(toggle)
+	RpgStyle.gild(clear)
 	toggle.set_anchors_preset(Control.PRESET_TOP_RIGHT)
 	toggle.offset_left = -296
 	toggle.offset_top = 22
@@ -50,10 +54,10 @@ func _ready() -> void:
 	var stack := VBoxContainer.new()
 	stack.add_theme_constant_override("separation", 10)
 	panel.add_child(stack)
-	var title := Label.new()
-	title.text = "EQUIPMENT"
-	title.add_theme_color_override("font_color", GOLD)
-	title.add_theme_font_size_override("font_size", 22)
+	title.attach(panel,"fitting_room","Equipment")
+	title.custom_minimum_size.y = 42
+	panel.resized.connect(_layout)
+	get_viewport().size_changed.connect(_layout)
 	stack.add_child(title)
 	slots.columns = 3
 	stack.add_child(slots)
@@ -84,6 +88,11 @@ func _ready() -> void:
 	_refresh()
 
 
+func _layout() -> void:
+	var area := get_viewport().get_visible_rect().size
+	panel.scale = Vector2.ONE*minf(1.,minf(area.x/panel.size.x,area.y/maxf(1,panel.size.y)))
+	title.place(area,Vector2(area.x-panel.size.x*panel.scale.x-22,80))
+
 func _box(fill: Color, edge: Color, padding: int) -> StyleBoxFlat:
 	var style := StyleBoxFlat.new()
 	style.bg_color = fill
@@ -96,13 +105,13 @@ func _box(fill: Color, edge: Color, padding: int) -> StyleBoxFlat:
 
 func _button(label: String, width: int) -> Button:
 	var button := Button.new()
+	RpgStyle.gild(button)
 	button.text = label
 	button.custom_minimum_size = Vector2(width, 44)
 	button.expand_icon = true
 	button.add_theme_constant_override("icon_max_width", 32)
 	button.add_theme_font_size_override("font_size", 14)
 	button.focus_mode = Control.FOCUS_NONE
-	button.add_theme_stylebox_override("hover", _box(Color("#34485b"), GOLD, 5))
 	return button
 
 
@@ -178,12 +187,12 @@ func _refresh() -> void:
 		var item := {} if equipped.is_empty() else {"key":equipped[0],"tier":equipped[1]}
 		ItemIcon.button(button,null if item.is_empty() else _icon(item.key),item,32)
 		button.text = SLOTS[id] + (" +" if not equipped.is_empty() and button.icon == null else "")
-		button.add_theme_stylebox_override("normal", _box(Color("#314254") if slot == id else Color("#1a2939"), GOLD if slot == id else Color("#425065"), 5))
+		button.add_theme_stylebox_override("normal", _box(Color("#77401c") if slot == id else Color("#522a17"), GOLD if slot == id else Color("#a2703d"), 5))
 	for button: Button in tiers.get_children():
 		var i := button.get_index()
 		var color: Color = Gear.Aura.COLORS[i]
 		button.add_theme_color_override("font_color", color)
-		button.add_theme_stylebox_override("normal", _box(color.darkened(0.7) if tier == i + 1 else INK, color if tier == i + 1 else Color("#425065"), 5))
+		button.add_theme_stylebox_override("normal", _box(color.darkened(0.7) if tier == i + 1 else INK, color if tier == i + 1 else Color("#a2703d"), 5))
 	for child in grid.get_children():
 		grid.remove_child(child)
 		child.queue_free()
@@ -199,7 +208,7 @@ func _refresh() -> void:
 		button.texture_filter = Control.TEXTURE_FILTER_NEAREST
 		ItemIcon.button(button,icon,{"key":key,"tier":tier},46)
 		var selected: bool = worn.get(slot, []) == [key, tier]
-		button.add_theme_stylebox_override("normal", _box(Color("#34485b") if selected else Color("#1a2939"), Gear.Aura.COLORS[tier - 1] if selected else Color("#425065"), 4))
+		button.add_theme_stylebox_override("normal", _box(Color("#77401c") if selected else Color("#522a17"), Gear.Aura.COLORS[tier - 1] if selected else Color("#a2703d"), 4))
 		button.disabled = blocked
 		button.pressed.connect(player.equip_item.bind(slot, key, tier))
 		grid.add_child(button)

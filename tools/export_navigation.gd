@@ -18,17 +18,20 @@ var ray := PhysicsRayQueryParameters3D.new()
 func _initialize() -> void:
 	run.call_deferred()
 
+func _services_ready() -> bool:
+	return game.town_services.bodies.has(108) or (game.nav.cache_id == "cave2" and game.town_services.road_portals != null)
+
 func run() -> void:
 	game = load("res://game.tscn").instantiate()
 	root.add_child(game)
 	current_scene = game
 	for i in 600:
 		await physics_frame
-		if game.links_ready and game.town_services != null and game.town_services.bodies.has(108) and NavigationServer3D.map_get_iteration_id(game.nav.map_rid())>0:
+		if game.links_ready and game.town_services != null and _services_ready() and NavigationServer3D.map_get_iteration_id(game.nav.map_rid())>0:
 			break
 		OS.delay_msec(3)
 	region = game.nav.cache_id
-	if not game.links_ready or region != root.get_node("RegionState").current_id() or game.town_services==null or not game.town_services.bodies.has(108):
+	if not game.links_ready or region != root.get_node("RegionState").current_id() or game.town_services==null or not _services_ready():
 		push_error("Missing playable map or service geometry")
 		quit(1)
 		return
@@ -82,7 +85,12 @@ func run() -> void:
 	# Only fixed services belong to the geometry. Villagers have a separate,
 	# editable server layout and never carve holes in the street.
 	var services: Array = game.town_services.bodies.keys().filter(func(id): return id < 1000)
-	file.store_32(services.size())
+	# The zone handshake expects a spawn-side anchor even in road-only
+	# regions. No debug teleporter or clickable NPC is placed here.
+	file.store_32(services.size()+int(region=="cave2"))
+	if region=="cave2":
+		file.store_32(108)
+		write_point(file,game.player.global_position)
 	for id in services:
 		file.store_32(id)
 		write_point(file,game.town_services.bodies[id].global_position)

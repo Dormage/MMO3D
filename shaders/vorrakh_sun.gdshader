@@ -26,7 +26,9 @@ void fragment() {
 	float hot = 1.-smoothstep(.02,.38,d);
 	vec3 flame = mix(vec3(1.,.092,.006),vec3(1.46,.75,.084),stream);
 	vec3 surface = flame+vec3(.67,.61,.41)*hot;
-	float black = eclipse ? 1.-smoothstep(.94,1.065,phase) : 0.;
+	// Occlude the star progressively as the wyrm emerges.
+	float black = eclipse ? (1.-smoothstep(.94,1.065,phase))*
+		(1.-smoothstep(.35,.404,length(x-vec2((1.-smoothstep(.22,.62,phase))*.78,0.)))) : 0.;
 	vec3 disk = mix(surface,vec3(.049,.012,.079)+.21*flame*stream*d,black);
 	float loops = 1.-smoothstep(.008,.025,abs(d-.54-.14*sin(7.*a+spin-4.*d)));
 	vec3 gas = flame*(1.16*plume+flares+.73*loops)+vec3(1.6,1.29,.49)*ring;

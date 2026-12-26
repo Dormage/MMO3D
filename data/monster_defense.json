@@ -1,4 +1,8 @@
 {
+  "orivane": 10,
+  "veilbloom": 10,
+  "gloamstalker": 10,
+  "cinderclasp": 10,
   "vorrakh": 36,
   "khepra": 10,
   "siltmaw": 10,
@@ -47,5 +51,11 @@
   "vampire_countess": 10,
   "vesper_owl": 10,
   "vesperion": 10,
-  "veyl": 36
+  "veyl": 36,
+  "chest_t1": 10,
+  "chest_t2": 10,
+  "chest_t3": 10,
+  "chest_t4": 10,
+  "chest_t5": 10,
+  "chest_t6": 10
 }

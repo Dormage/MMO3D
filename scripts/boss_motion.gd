@@ -4,12 +4,13 @@ const FINISH := {
 	"azure_dragon":[["Sapphire","Glacier"],"66cfff",Vector3(.32,.23,-.27)],
 	"rimefang":[["Lagoon","Moonstone"],"9bfff2",Vector3(0.,-.48,.16)],
 	"eclipse_seraph":[["Twilight","Pearl"]],
-	"ossivar":[["Weathered ivory","Spirit"]],
+	"ossivar":[["Weathered ivory","Spirit","Witchlight","Venom"]],
 	"veyl":[["Inlay","Glaze","Soul"]],
 	"kharoz":[["Inlay","Basalt","Occultation"]],
 	"vorrakh":[["Volcanic breccia","Fossil enamel","Hammered orichalcum","Solar plasma","Dyed linen"]],
 	"vesperion":[["Vestments","Filigree","Porcelain","Rose glass","Wick"]],
 }
+var eyes: Array[ShaderMaterial] = []
 var accents: Array[ShaderMaterial] = []
 
 func _init(species:String,model:Node) -> void:
@@ -43,7 +44,10 @@ func _init(species:String,model:Node) -> void:
 				continue
 			if species=="ossivar":
 				mat.shader = preload("res://shaders/ossivar_soul.gdshader")
-				mat.set_shader_parameter("spirit",base.resource_name.get_slice(".",0)=="Spirit")
+				var kind: int = finish[0].find(base.resource_name.get_slice(".",0))
+				mat.set_shader_parameter("kind",kind)
+				if kind==2:
+					eyes.append(mat)
 				part.set_surface_override_material(i,mat)
 				accents.append(mat)
 				continue
@@ -67,6 +71,27 @@ func _init(species:String,model:Node) -> void:
 			mat.set_shader_parameter("direction",finish[2])
 			part.set_surface_override_material(i,mat)
 			accents.append(mat)
+
+	if not eyes.is_empty():
+		_eye_light(model.find_children("*","Skeleton3D",true,false)[0])
+
+func _eye_light(rig: Skeleton3D) -> void:
+	var mask := rig.find_bone("Mask")
+	var mount := BoneAttachment3D.new()
+	rig.add_child(mount)
+	mount.bone_idx = mask
+	var mat := ShaderMaterial.new()
+	mat.shader = preload("res://shaders/ossivar_eyes.gdshader")
+	accents.append(mat)
+	eyes.append(mat)
+	var plane := QuadMesh.new()
+	plane.material = mat
+	for side in [-1,1]:
+		var halo := MeshInstance3D.new()
+		halo.mesh = plane
+		halo.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		halo.position = rig.get_bone_global_rest(mask).affine_inverse()*Vector3(.317*side,5.27,1.19)
+		mount.add_child(halo)
 
 func sample(wind:float,recovery:float,big:bool) -> void:
 	var power := smoothstep(.08,.98,wind)*(1.-smoothstep(.0,.68,recovery))

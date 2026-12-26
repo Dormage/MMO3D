@@ -6,6 +6,9 @@ const RING := .818
 const MARK := 1.24
 const FIRE := Color(1.,.165,.026)
 const GOLD := Color(1.,.66,.14)
+var intake := AudioStreamPlayer3D.new()
+var blast := AudioStreamPlayer3D.new()
+var charging := false
 var strike: Node3D
 var skeleton: Skeleton3D
 var socket := -1
@@ -20,10 +23,19 @@ var mark := PlaneMesh.new()
 var fangs := MultiMesh.new()
 var batch := MultiMeshInstance3D.new()
 var trail := MeshInstance3D.new()
+var streams := MeshInstance3D.new()
+var infall := ShaderMaterial.new()
 
 func _ready() -> void:
 	set_process(false)
 	strike = get_parent()
+	for sound in [intake,blast]:
+		sound.bus = &"Effects"
+		sound.unit_size = 17.
+		sound.max_distance = 55.
+		add_child(sound)
+	intake.volume_db = -6.
+	blast.top_level = true
 	skeleton = strike.actor._model.find_children("*","Skeleton3D",true,false)[0]
 	socket = skeleton.find_bone("Solar vortex")
 	sun.mesh = QuadMesh.new()
@@ -58,11 +70,32 @@ func _ready() -> void:
 	fangs.transform_format = MultiMesh.TRANSFORM_3D
 	fangs.instance_count = COUNT
 	batch.multimesh = fangs
-	for node:GeometryInstance3D in [batch,trail,sun]:
+	streams.mesh = _ribbons()
+	streams.extra_cull_margin = 16.
+	infall.shader = preload("res://shaders/vorrakh_infall.gdshader")
+	streams.material_override = infall
+	for node:GeometryInstance3D in [batch,trail,sun,streams]:
 		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		node.hide()
 		add_child(node)
 	light.hide()
+
+func _ribbons() -> ArrayMesh:
+	# All three strips share one draw. UV encodes the cross section and
+	# height, vertex color selects the starting angle around the burrow.
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i in 3:
+		st.set_color(Color(i*.5,0.,0.))
+		for j in 49:
+			for side in 2:
+				st.set_uv(Vector2(side,j/48.))
+				st.add_vertex(Vector3(side,j/48.,i))
+			if j:
+				var k := (i*49+j)*2
+				for index in [k-2,k-1,k,k,k-1,k+1]:
+					st.add_index(index)
+	return st.commit()
 
 func _tooth() -> ArrayMesh:
 	# A broken basalt cuff with a bright fracture and hooked enamel core.
@@ -87,7 +120,14 @@ func _tooth() -> ArrayMesh:
 	art.st.index()
 	return art.st.commit()
 
+func cancel() -> void:
+	intake.stop()
+	charging = false
+	get_tree().call_group("vorrakh_caldera","cancel",strike)
+
 func impact(big:bool) -> void:
+	intake.stop()
+	charging = false
 	var radius:float = strike.nova_range if big else MARK
 	if big:
 		circle.fit(strike,radius,COUNT,RING)
@@ -101,9 +141,17 @@ func impact(big:bool) -> void:
 	scar.show()
 	scar_age = 0.
 	set_process(true)
+	var point := center-Vector3.UP*(.13 if big else .08)
+	get_tree().call_group("vorrakh_caldera","erupt",point,radius if big else 2.85,big)
+	blast.global_position = point
+	blast.stream = preload("res://assets/audio/vorrakh_nova.wav") if big else preload("res://assets/audio/vorrakh_maw.wav")
+	blast.volume_db = -1. if big else -3.
+	blast.play()
 	var game := get_tree().current_scene
-	if game and game.has_method("impact_tremor"):
-		game.impact_tremor(center,1. if big else .48)
+	if big and game and game.has_method("landing_tremor"):
+		game.landing_tremor(point,1.32)
+	elif game and game.has_method("impact_tremor"):
+		game.impact_tremor(point,1. if big else .64)
 
 func _process(delta:float) -> void:
 	# Don't let local frame time overwrite the strike clock on impact.
@@ -117,6 +165,15 @@ func _process(delta:float) -> void:
 
 func sample(p:float,r:float,big:bool,ground:Vector3) -> void:
 	var radius:float = strike.nova_range if big else MARK
+	if not strike.landed:
+		if big:
+			get_tree().call_group("vorrakh_caldera","gather",strike,radius,p)
+		if not charging and p<.975:
+			charging = true
+			var duration := 2. if big else 1.55
+			intake.stream = preload("res://assets/audio/vorrakh_umbra.wav") if big else preload("res://assets/audio/vorrakh_inhale.wav")
+			intake.pitch_scale = clampf(duration*100./maxf(1.,strike.impact-strike.start),.5,2.)
+			intake.play(duration*p)
 	var center := Vector3.UP*.13 if big else ground
 	if big:
 		circle.fit(strike,radius,COUNT,RING)
@@ -133,25 +190,33 @@ func sample(p:float,r:float,big:bool,ground:Vector3) -> void:
 	var mouth := to_local(skeleton.to_global(skeleton.get_bone_global_pose(socket).origin))
 	var power := smoothstep(.02,.58,p)
 	var focus:Vector3
-	var flight := smoothstep(.62,1.,p)
+	var flight := smoothstep(.735,1.,p)
 	if big:
-		var rise := mouth+Vector3.UP*(.52+2.42*power)+Vector3.BACK*.43
-		var drop := smoothstep(.78,1.,p)
+		# The black sun breaks free of the jaws at the top of the rear.
+		# Hold it aloft as the head dives, then drive it into the burrow.
+		var rise := (mouth+Vector3.BACK*.75).lerp(Vector3(0,10.48,1.52),smoothstep(.29,.69,p))
+		var drop := smoothstep(.785,1.,p)
 		focus = rise.lerp(Vector3(0,.52,1.51),drop*drop)
 	else:
-		focus = mouth.lerp(strike.dest,flight*flight)
-		focus += Vector3.UP*.47*sin(flight*PI)
+		var launch := mouth+Vector3.BACK*.66
+		focus = launch.lerp(strike.dest,flight)
+		focus += Vector3(.43,.58,0.)*sin(flight*PI)
+	streams.visible = big and p>.22 and p<.92 and not strike.landed
+	if streams.visible:
+		infall.set_shader_parameter("charge",p)
+		infall.set_shader_parameter("focus",focus)
+		infall.set_shader_parameter("radius",radius)
 	sun.position = focus
-	var weight := power*(1.-smoothstep(.07,.53,r))
+	var weight := power*(1.-smoothstep(.045,.38,r))
 	sun.visible = weight>.001
-	sun.scale = Vector3.ONE*(6.55 if big else 3.17)*maxf(.001,weight)*(1.+r*2.)
+	sun.scale = Vector3.ONE*(8.65 if big else 3.43)*maxf(.001,weight)*(1.+r*2.)
 	corona.set_shader_parameter("phase",p+r)
 	corona.set_shader_parameter("eclipse",big)
-	light.visible = p>.69 and r<.52
+	light.visible = p>.19 and r<.52
 	if light.visible:
 		light.position = center+Vector3.UP*1.2 if strike.landed else focus
 		light.omni_range = 6. if big else 3.7
-		light.light_energy = (5.6*exp(-4.*r)*(1.-smoothstep(.27,.52,r)) if strike.landed else 2.4*smoothstep(.69,.98,p))
+		light.light_energy = (5.6*exp(-4.*r)*(1.-smoothstep(.27,.52,r)) if strike.landed else 3.1*smoothstep(.19,.62,p))
 	_flame(mouth,focus,p,r,big)
 	_erupt(center,p,r,big)
 	_embers(center,focus,radius,p,r,big)
@@ -159,7 +224,7 @@ func sample(p:float,r:float,big:bool,ground:Vector3) -> void:
 func _flame(mouth:Vector3,focus:Vector3,p:float,r:float,big:bool) -> void:
 	var axis := focus-mouth
 	var side := axis.cross(Vector3.UP).normalized()
-	var weight := smoothstep(.64,.9,p)*(1.-smoothstep(.0,.48,r))
+	var weight := (smoothstep(.34,.61,p) if big else smoothstep(.72,.86,p))*(1.-smoothstep(.0,.42,r))
 	trail.visible = weight>.001 and axis.length_squared()>.04 and not side.is_zero_approx()
 	if not trail.visible:
 		return

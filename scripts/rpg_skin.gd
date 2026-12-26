@@ -49,21 +49,127 @@ static func frame(panel: Panel) -> void:
 	panel.add_theme_stylebox_override("panel",shadow)
 	surface(panel,Surface.WOOD)
 
-static func gild(button: Button, primary := false) -> void:
-	var normal := box(Color("32523d") if primary else Color("542c15"),Color("c3914e"),6)
-	normal.border_width_bottom = 3
-	button.add_theme_stylebox_override("normal",normal)
-	button.add_theme_stylebox_override("hover",box(Color("46694c") if primary else Color("80491e"),GOLD,6))
-	button.add_theme_stylebox_override("pressed",box(Color("301708"),GOLD,6))
-	button.add_theme_stylebox_override("disabled",box(Color("382317"),Color("744b29"),6))
-	button.add_theme_stylebox_override("focus",box(Color.TRANSPARENT,GOLD))
-	button.add_theme_color_override("font_color",PALE)
-	button.add_theme_color_override("font_hover_color",GOLD)
-	button.add_theme_color_override("font_pressed_color",GOLD)
-	button.add_theme_color_override("font_disabled_color",Color("ac8c68"))
-	button.add_theme_font_override("font",font())
-	button.add_theme_font_size_override("font_size",18)
+# One animation per button, including controls that are re-styled on each refresh.
+class ButtonGlow:
+	extends RefCounted
+	var button: Button
+	var warmth := 0.
+	var transition: Tween
+
+	func _init(target: Button) -> void:
+		button = target
+		button.mouse_entered.connect(_highlight)
+		button.mouse_exited.connect(_highlight)
+		button.focus_entered.connect(_highlight)
+		button.focus_exited.connect(_highlight)
+		button.visibility_changed.connect(_reset)
+		button.draw.connect(_draw)
+
+	func _reset() -> void:
+		if transition:
+			transition.kill()
+		warmth = 0.
+
+	func _highlight() -> void:
+		if not button.is_visible_in_tree():
+			return
+		if transition:
+			transition.kill()
+		var lit := button.is_hovered() or button.has_focus()
+		transition = button.create_tween().set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+		transition.tween_method(_warm,warmth,1. if lit else 0.,.14 if lit else .2)
+
+	func _warm(value: float) -> void:
+		warmth = value
+		button.queue_redraw()
+
+	func intensity() -> float:
+		return 0. if button.disabled or button.get_draw_mode() == BaseButton.DRAW_PRESSED else warmth
+
+	func _draw() -> void:
+		var glow := intensity()
+		var size := button.size
+		var bounds := Rect2(Vector2.ZERO,size)
+		if glow > .001:
+			button.draw_rect(bounds,Color(1.,.52,.1,.13*glow))
+			for i in 4:
+				button.draw_rect(bounds.grow(i),Color(1.,.74,.34,glow*.83/(1.+i*i)),false,1.)
+		if not button.disabled and not button.button_pressed:
+			button.draw_line(Vector2(3,2),Vector2(size.x-3,2),Color("ffce7e35"))
+			button.draw_line(Vector2(3,size.y-2),size-Vector2(3,2),Color("230e08b0"))
+
+static func highlight(button: Button) -> ButtonGlow:
+	if not button.has_meta("rpg_glow"):
+		button.set_meta("rpg_glow",ButtonGlow.new(button))
+	return button.get_meta("rpg_glow")
+
+static func gild(button: Button, primary := false, left := 6., right := 6.) -> ButtonGlow:
 	button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	var face := box(Color("77401c") if primary else Color("522a17"), GOLD if primary else Color("a2703d"))
+	face.content_margin_left = left
+	face.content_margin_right = right
+	face.content_margin_top = 5
+	face.content_margin_bottom = 5
+	face.shadow_size = 3
+	face.shadow_offset = Vector2(0,2)
+	face.shadow_color = Color("0d0402bb")
+	for state in ["normal","hover","pressed","hover_pressed","disabled","focus"]:
+		var panel := face.duplicate() as StyleBoxFlat
+		match state:
+			"pressed","hover_pressed":
+				panel.bg_color = Color("32170d")
+				panel.border_color = GOLD
+				panel.shadow_size = 0
+			"disabled":
+				panel.bg_color = Color("321e16")
+				panel.border_color = Color("63442e")
+				panel.shadow_size = 0
+			"focus":
+				panel.bg_color = Color.TRANSPARENT
+				panel.border_color = GOLD
+				panel.shadow_size = 0
+		button.add_theme_stylebox_override(state,panel)
+	button.add_theme_font_override("font",font())
+	button.add_theme_font_size_override("font_size",15)
+	button.add_theme_color_override("font_color",PALE)
+	for state in ["hover","pressed","hover_pressed","focus"]:
+		button.add_theme_color_override("font_"+state+"_color",Color("fff1bf"))
+	button.add_theme_color_override("font_disabled_color",Color("b3997d"))
+	if button is OptionButton:
+		var popup: PopupMenu = button.get_popup()
+		popup.add_theme_stylebox_override("panel",box(Color("2f180e"),Color("b67c40"),5))
+		popup.add_theme_stylebox_override("hover",box(Color("77401c"),GOLD,4))
+		popup.add_theme_color_override("font_color",PALE)
+		popup.add_theme_color_override("font_hover_color",GOLD)
+		popup.add_theme_font_size_override("font_size",15)
+	return highlight(button)
+
+static func slider(control: HSlider) -> void:
+	control.add_theme_stylebox_override("slider",box(Color("211008"),Color("86522e"),4))
+	control.add_theme_stylebox_override("grabber_area",box(Color("ad672d"),Color("e6ad58"),4))
+	control.add_theme_stylebox_override("grabber_area_highlight",box(Color("d28b39"),GOLD,4))
+	control.add_theme_color_override("grabber_modulate",GOLD)
+
+static func scrollbar(bar: ScrollBar) -> void:
+	bar.add_theme_stylebox_override("scroll",box(Color("1d0d07"),Color("623b22"),4))
+	for state in ["grabber","grabber_highlight","grabber_pressed"]:
+		var thumb := box(Color("996335") if state=="grabber" else Color("c48c4d"),GOLD,4)
+		bar.add_theme_stylebox_override(state,thumb)
+
+static func catalogue(list: ItemList) -> void:
+	scrollbar(list.get_v_scroll_bar())
+	for state in ["selected","selected_focus","hovered_selected","hovered_selected_focus"]:
+		list.add_theme_stylebox_override(state,box(Color("77401c"),GOLD))
+	list.add_theme_stylebox_override("hovered",box(Color("522a17"),Color("c79049")))
+	list.add_theme_stylebox_override("focus",StyleBoxEmpty.new())
+	list.add_theme_color_override("font_selected_color",GOLD)
+	list.add_theme_font_size_override("font_size",15)
+
+static func field(edit: LineEdit) -> void:
+	edit.add_theme_color_override("font_color",PALE)
+	edit.add_theme_color_override("font_placeholder_color",MUTED)
+	edit.add_theme_stylebox_override("normal",box(Color("241108"),Color("986332"),7))
+	edit.add_theme_stylebox_override("focus",box(Color.TRANSPARENT,GOLD,7))
 
 static func heading(label: Label) -> Label:
 	label.add_theme_font_override("font",font())

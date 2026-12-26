@@ -230,7 +230,7 @@ func _run() -> void:
 	for j in 4:
 		await process_frame
 	print("INVENTORY_UI failures=",failures)
-	quit(1 if failures else 0)
+	audio.shutdown(1 if failures else 0)
 
 func _screen_matrix(game, panel, menu, controls) -> void:
 	var chat = load("res://scripts/chat.gd").new()

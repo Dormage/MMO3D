@@ -13,6 +13,9 @@ var rng := RandomNumberGenerator.new()
 
 func _ready() -> void:
 	name = "IslandAtmosphere"
+	var current := preload("res://scripts/azure_aftershock.gd").new()
+	add_child(current)
+	current.survey(get_parent().get_node("RegionWorld"))
 	var pines: bool = get_parent().region_id == "pines"
 	if pines:
 		homes = preload("res://scripts/island_sanctums.gd").HOMES

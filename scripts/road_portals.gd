@@ -73,7 +73,11 @@ func _spawn(id: String, portal_data: Dictionary, other: Dictionary, link_id: Str
 	portal.name = "RoadPortal_" + id
 	add_child(portal)
 	portal.global_position = site
-	portal.look_at(Vector3(approach.x, site.y, approach.z), Vector3.UP)
+	# Keep east and west gateways visible from the fixed southern camera.
+	var facing := Vector3(approach.x - site.x, 0, approach.z - site.z).normalized()
+	if absf(facing.x) > .95:
+		facing.z = .58
+	portal.look_at(site + facing, Vector3.UP)
 	portal.configure(id, link_id, to_region, to_name, site, approach, arrival)
 	portals.append(portal)
 	print("ROAD_PORTAL id=%s region=%s target=%s site=(%.2f,%.2f,%.2f)" % [
@@ -97,6 +101,8 @@ func _pick(screen: Vector2) -> Node3D:
 
 
 func handle(event: InputEvent) -> bool:
+	if not (event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT):
+		return false
 	if game == null or game.player == null or game.player.defeated:
 		return false
 	if not event is InputEventMouseButton:
@@ -108,12 +114,11 @@ func handle(event: InputEvent) -> bool:
 	if game.player.network != null and game.player.network.get("chat") != null \
 			and game.player.network.chat.covers(event.position):
 		return false
-	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
-		var portal := _pick(event.position)
-		if portal != null:
-			_activate(portal)
-			return true
-	return false
+	var portal := _pick(event.position)
+	if portal == null:
+		return false
+	_activate(portal)
+	return true
 
 
 func _activate(portal: Node3D) -> void:

@@ -53,6 +53,7 @@ void fragment() {
 	vec3 color = vec3(.017,.018,.052)+vec3(.039,1.19,.71)*jade;
 	color += vec3(1.33,.628,.081)*gold+vec3(1.45,.039,.096)*crimson;
 	color += wave*vec3(.047,.368,.221);
-	ALBEDO = color;
-	ALPHA = clamp(.24+.27*power+jade+crimson+gold+edge,0.,1.)*(1.-smoothstep(.991,1.,d))*(1.-smoothstep(.22,.65,t));
+	float spent = smoothstep(.0,.11,t);
+	ALBEDO = mix(color,vec3(dot(color,vec3(.21,.72,.07))),spent);
+	ALPHA = clamp(.24+.27*power+jade+crimson+gold+edge,0.,1.)*(1.-smoothstep(.991,1.,d))*(1.-smoothstep(.0,.38,t));
 }

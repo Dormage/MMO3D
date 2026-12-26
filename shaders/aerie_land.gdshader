@@ -1,5 +1,6 @@
 shader_type spatial;
 render_mode cull_disabled, diffuse_lambert, specular_disabled;
+#include "res://shaders/azure_current.gdshaderinc"
 uniform sampler2D paths : repeat_disable, filter_linear_mipmap;
 uniform sampler2D field : repeat_disable, filter_linear_mipmap;
 uniform sampler2D grain : repeat_enable, filter_linear_mipmap;
@@ -39,4 +40,5 @@ void fragment() {
 	ALBEDO=c*.73;
 	EMISSION=c*.355+vec3(.019,.032,.05)+vec3(.01,.189,.223)*baked.b*(.85+.15*sin(TIME*1.8+p.x));
 	ROUGHNESS=.94;
+	EMISSION += ground_current(p);
 }

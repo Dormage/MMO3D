@@ -3,7 +3,7 @@
   const panel=$("world"), canvas=$("terrain"), ctx=canvas.getContext("2d");
   const land=document.createElement("canvas"), heights=new Map();
   const titles={town:"First City",wetlands:"Living Wetlands",island:"Flying Islands",graveyard:"Graveyard",
-    desert:"Ashkari Bazaar",ruins2:"Second City",pines:"Pines",sobioor:"Sobioor",dragon_lair:"Black Dragon Lair"};
+    desert:"Ashkari Bazaar",ruins2:"Second City",pines:"Pines",sobioor:"Sobioor",dragon_lair:"Black Dragon Lair",cave2:"The Lantern Deep"};
   let region="wetlands",endpoint="/api/world/"+region,settings={},serial=0;
   const fields=["count","aggro","wander","respawnSeconds"];
   let step, left, top, sites=[], actors=[], visible=[], selection=null;

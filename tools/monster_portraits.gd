@@ -39,20 +39,29 @@ func render() -> void:
 		actor.rotation.y = actor.yaw_offset
 		view.add_child(actor)
 		actor.set_physics_process(false)
+		if actor.chest:
+			# Frame the chest itself, not the light around it.
+			for part in actor._model.find_children("*","GeometryInstance3D",true,false):
+				part.visible = part is MeshInstance3D and part.skin != null
 		var center: Vector3 = Vector3.UP*actor.model_height*.5
 		camera.size = actor.model_height*3.5
-		var angle := .62 if "elephant" in key else .34
+		var angle := .62 if "elephant" in key or key == "gloamstalker" else .34
 		camera.position = center+Vector3(angle,.23,1)*50
 		camera.look_at(center)
 		for frame in 4:
 			await RenderingServer.frame_post_draw
 		var image := view.get_texture().get_image()
 		var rect := image.get_used_rect()
+		if actor.chest:
+			# The HUD draws portraits into a square.
+			var side := maxi(rect.size.x,rect.size.y)
+			rect = Rect2i(rect.get_center()-Vector2i.ONE*(side/2),Vector2i.ONE*side)
 		if rect.has_area():
 			var icon := image.get_region(rect)
 			var scale := 192./maxi(rect.size.x,rect.size.y)
 			icon.resize(maxi(1,roundi(rect.size.x*scale)),maxi(1,roundi(rect.size.y*scale)),Image.INTERPOLATE_LANCZOS)
-			icon.save_webp("res://server/src/main/resources/admin/monsters/"+key+".webp",false,.94)
+			icon.save_webp("res://backend_v2/admin/monsters/"+key+".webp",false,.94)
+			icon.save_webp("res://assets/ui/portraits/"+key+".webp",false,.94)
 			print(key," ",rect)
 		actor.free()
 	quit()

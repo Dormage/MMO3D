@@ -42,6 +42,7 @@ var numbers: Array[Dictionary] = []
 
 func _ready() -> void:
 	add_to_group("item_huds")
+	add_child(portraits)
 	add_child(passive_icon)
 	passive_icon.size = Vector2(34,34)
 	passive_icon.hide()
@@ -166,19 +167,18 @@ func _draw() -> void:
 	var hero: Node = combat.player
 	var nameplate: String = hero.get_meta("inspect_name","Adventurer")
 	var home := Rect2(16,16,294,78)
-	_frame(home,nameplate,hero,combat.health,combat.maximum,engagement>0)
-	var work: String = combat.gathering.caption()
-	_text(Vector2(82,84),work if work else ("%s    ·    %d gold" % ["PvP" if combat.pvp else "Safe",RegionState.inventory.snapshot.gold]),GOLD,12)
+	_frame(home,nameplate,hero,combat.health,combat.maximum,engagement>0,combat.gathering.caption())
 	if net and net.chat:
 		var y := 128
+		var by_name := {}
+		for peer in net.peers.values():
+			by_name[peer.get_meta("inspect_name","")] = peer
 		for member in net.chat.social.party:
 			if member==nameplate: continue
-			var peer: Node
-			for candidate in net.peers.values():
-				if candidate.get_meta("inspect_name","")==member:
-					peer = candidate
-					break
-			_frame(Rect2(16,y,212,56),member,peer,peer.get_meta("inspect_hp",0) if peer else 0,peer.get_meta("inspect_max",0) if peer else 0,false)
+			var peer: Node = by_name.get(member)
+			_frame(Rect2(16,y,212,56),member,peer,
+				peer.get_meta("inspect_hp",0) if peer else 0,
+				peer.get_meta("inspect_max",0) if peer else 0,false)
 			y += 61
 	var enemy: Node3D = combat.selection()
 	if not enemy and is_instance_valid(combat.target) and combat.target.targetable():
@@ -188,7 +188,7 @@ func _draw() -> void:
 		var mob := enemy as PopulationActor
 		var title: String = mob.display_name if mob else enemy.get_meta("inspect_name","Player")
 		var hp: int = mob.health if mob else enemy.get_meta("inspect_hp",0)
-		var maximum: int = mob.max_health if mob else enemy.get_meta("inspect_max",0)
+		var maximum: int = (0 if mob.chest else mob.max_health) if mob else enemy.get_meta("inspect_max",0)
 		var frame := target_frame()
 		var key := -int(enemy.get_meta("peer_id",0)) if enemy.has_meta("peer_id") else int(enemy.get_meta("server_id",0))
 		var fighting: bool = foes.has(key) if net else enemy==combat.target
@@ -227,6 +227,11 @@ func _draw() -> void:
 			continue
 		var screen := camera.unproject_position(point)
 		var target_mob: bool = actor == enemy
+		if actor.chest:
+			# Named like an NPC, but only up close: finding one is the fun.
+			if target_mob or (actor.global_position.distance_to(origin) < 9.0 and Nameplates.show_name(Nameplates.Category.NPC,false,in_fight)):
+				_text(screen - Vector2(0,6),actor.display_name,actor.chest.tint.lerp(Color.WHITE,.45),14,true)
+			continue
 		var mob_category: int = Nameplates.Category.TARGET if target_mob else Nameplates.Category.MOB
 		var show_name: bool = Nameplates.show_name(mob_category,target_mob,in_fight)
 		var show_bar: bool = Nameplates.show_hp(mob_category,target_mob,in_fight,actor.health,actor.max_health)
@@ -242,7 +247,7 @@ func _draw() -> void:
 		_draw_warnings(camera,combat.player.network)
 	for drop: Node3D in combat.drops:
 		var dist := origin.distance_to(drop.global_position)
-		if dist < 18.0 and not camera.is_position_behind(drop.global_position):
+		if dist < 18.0 and drop.visible and not camera.is_position_behind(drop.global_position):
 			var at := camera.unproject_position(drop.global_position) - Vector2(0, 26)
 			if not drop.get_node("Caption").visible:
 				_text(at, "Loot", GOLD, 15, true)
@@ -429,7 +434,7 @@ func _draw_warnings(camera: Camera3D, net: Node) -> void:
 			continue
 		var cast: Dictionary = windups[actor]
 		var left: float = (cast.end-now)*.01
-		var mine: bool = cast.victim == net.self_id or cast.key in ["eclipse_nova","shared_tithe","tempest_break","crown_of_totality","bone_cathedral","faultline_crown","rimefang","winters_maw"]
+		var mine: bool = cast.victim == net.self_id or cast.key in ["eclipse_nova","shared_tithe","tempest_break","crown_of_totality","bone_cathedral","lantern_corona","faultline_crown","rimefang","winters_maw"]
 		if left <= 0 or (not mine and actor.global_position.distance_squared_to(combat.player.global_position)>324):
 			continue
 		var progress := clampf((now-cast.start)/maxf(1,cast.end-cast.start),0,1)
@@ -446,7 +451,7 @@ func _draw_warnings(camera: Camera3D, net: Node) -> void:
 			ability = {"call_brood":"Call the Brood", "rend":"Obsidian Rend", "nullfire":"Nullfire",
 				"wingstorm":"Wingstorm · Stun", "cataclysm":"Cataclysm · Stun"}.get(cast.key,actor.dragon_element+" "+str(cast.key).capitalize())
 		if actor.strike and cast.key == actor.species:
-			ability = actor.strike.move[0]
+			ability = "Dusk Reap" if actor.strike.role=="reap" else actor.strike.move[0]
 		if cast.key in ["rimefang","winters_maw"]:
 			ability = ("Winter’s Maw" if cast.key=="winters_maw" else "Frost Eruption") + " · Escape the ice"
 			mine = false
@@ -455,6 +460,9 @@ func _draw_warnings(camera: Camera3D, net: Node) -> void:
 			mine = false
 		if cast.key=="bone_cathedral":
 			ability = "Cathedral of Bones · Escape the ribs"
+			mine = false
+		if cast.key=="lantern_corona":
+			ability = "Lantern Corona · Leave the circle"
 			mine = false
 		if cast.key=="faultline_crown":
 			ability = "Faultline Crown · Escape the crystals"
@@ -520,32 +528,79 @@ func _draw_numbers(camera: Camera3D) -> void:
 func _slot(origin: Vector2, index: int) -> Vector2:
 	return origin+Vector2(index%4*44,floori(index/4.0)*56)
 
-func _frame(rect: Rect2, title: String, actor: Node, hp: int, maximum: int, fighting: bool) -> void:
+const HudSkin := preload("res://scripts/rpg_skin.gd")
+var portraits := preload("res://scripts/hud_portraits.gd").new()
+
+func _panel(rect: Rect2, cut: float, color: Color) -> void:
+	var a := rect.position
+	var b := rect.end
+	draw_colored_polygon(PackedVector2Array([
+		Vector2(a.x+cut,a.y),Vector2(b.x-cut,a.y),Vector2(b.x,a.y+cut),
+		Vector2(b.x,b.y-cut),Vector2(b.x-cut,b.y),Vector2(a.x+cut,b.y),
+		Vector2(a.x,b.y-cut),Vector2(a.x,a.y+cut)]),color)
+
+func _frame(rect: Rect2, title: String, actor: Node, hp: int, maximum: int, fighting: bool, caption := "") -> void:
 	occupied.append(rect.grow(12 if fighting else 2))
+	var small := rect.size.y < 70.
 	var at := rect.position
-	var center := at+Vector2(31,rect.size.y*.5)
-	draw_rect(rect,Color("241711f5"))
-	draw_rect(rect,RED if fighting else GOLD,false,2)
-	draw_rect(rect.grow(-5),Color("815836"),false,1)
-	draw_circle(center,22,GOLD)
-	draw_circle(center,20,Color("392228") if fighting else DARK)
-	_portrait(center,actor,title)
-	var width := rect.size.x-72
-	draw_string(get_theme_default_font(),at+Vector2(60,23),title,HORIZONTAL_ALIGNMENT_LEFT,width-26,14,GOLD)
-	if actor and "equipment" in actor:
+	var accent := RED if fighting else Color("daa65b")
+	var center := at+Vector2(rect.size.y*.5+1,rect.size.y*.5)
+	var radius := 22. if small else 32.
+	var left := at.x+rect.size.y+1
+	var right := rect.end.x-12.
+	_panel(rect.grow(1),9,Color("100c0bf2"))
+	_panel(rect,8,accent)
+	_panel(rect.grow(-2),7,Color("482719"))
+	_panel(rect.grow(-4),6,Color("835539"))
+	_panel(rect.grow(-5),5,Color("321c1b") if fighting else Color("20191afc"))
+	draw_line(at+Vector2(9,1),Vector2(rect.end.x-9,at.y+1),Color("ffe7a0"),1.)
+	draw_circle(center,radius+2,Color("0c0808"),true,-1,true)
+	draw_circle(center,radius+1,accent,true,-1,true)
+	draw_circle(center,radius-1,Color("17222e"),true,-1,true)
+	draw_circle(center+Vector2.DOWN*radius*.18,radius*.79,Color("384354"),true,-1,true)
+	_portrait(center,radius-1,actor,title)
+	draw_arc(center,radius,-2.9,-.35,40,Color("ffe7a0"),1.5,true)
+	var baseline := at.y+(21 if small else 25)
+	var has_tier := actor != null and "equipment" in actor
+	var title_width := right-left-(32 if has_tier else 0)
+	draw_string(HudSkin.font(),Vector2(left,baseline),title,HORIZONTAL_ALIGNMENT_LEFT,title_width,16 if small else 19,HudSkin.PALE)
+	if has_tier:
 		var tier: int = actor.equipment.get("main_hand",["",1])[1]
-		_text(at+Vector2(rect.size.x-33,23),"T%d"%tier,GOLD,12)
-	if maximum>0:
-		_bar(at+Vector2(60,32),width,float(hp)/maximum,RED if fighting else Color("52ce9b"))
-		_text(at+Vector2(60+width*.5,41),"%d / %d"%[hp,maximum],Color.WHITE,11,true)
-	elif not actor:
-		_text(at+Vector2(60,41),"Out of view",GOLD,11)
+		var badge := Vector2(right-13,baseline-6)
+		_panel(Rect2(badge-Vector2(14,9),Vector2(28,18)),4,accent)
+		_panel(Rect2(badge-Vector2(13,8),Vector2(26,16)),3,Color("432817"))
+		_text(badge+Vector2(0,4),"T%d"%tier,GOLD,11,true)
+	var bar := Rect2(left,baseline+5,right-left,19 if small else 21)
+	if maximum > 0:
+		_panel(bar,4,Color("936738"))
+		_panel(bar.grow(-1),3,Color("100d12"))
+		var fill := bar.grow(-3)
+		fill.size.x *= clampf(float(hp)/maximum,0.,1.)
+		var danger := hp*4 <= maximum
+		draw_rect(fill,Color("ae3333") if danger or fighting else Color("15825d"))
+		draw_rect(Rect2(fill.position,Vector2(fill.size.x,fill.size.y*.45)),Color("ea6050") if danger or fighting else Color("40b786"))
+		draw_line(fill.position,fill.position+Vector2(fill.size.x,0),Color("ffffff77"))
+		_text(bar.get_center()+Vector2(0,4),"%d / %d"%[hp,maximum],Color.WHITE,12,true)
+	elif not actor or small:
+		_text(bar.position+Vector2(0,14),"Out of view",HudSkin.MUTED,12)
+	if actor == combat.player:
+		var y := rect.end.y-11
+		if caption:
+			draw_string(get_theme_default_font(),Vector2(left,y),caption,HORIZONTAL_ALIGNMENT_LEFT,right-left,12,GOLD)
+		else:
+			var dot := Vector2(left+5,y-4)
+			draw_circle(dot,4,RED if combat.pvp else Color("63dcad"),true,-1,true)
+			_text(Vector2(left+15,y),"PvP" if combat.pvp else "Safe",HudSkin.MUTED,12)
+			var gold := "%d gold" % RegionState.inventory.snapshot.gold
+			draw_string(get_theme_default_font(),Vector2(left,y),gold,HORIZONTAL_ALIGNMENT_RIGHT,right-left,12,GOLD)
 
 var rings := {}
 var outlines := {}
 var _outline_serial := 0
 
 func _hostility_color(actor: Node) -> Color:
+	if actor is PopulationActor and actor.chest:
+		return actor.chest.tint
 	if actor is PopulationActor or actor.get_meta("hostile",false):
 		return RED
 	if actor.has_meta("peer_id"):
@@ -713,9 +768,7 @@ func _physics_process(_delta: float) -> void:
 	for actor in outlined:
 		_sync_outline(actor,outlined[actor])
 
-const Style := preload("res://scripts/hero_style.gd")
-
-func _portrait(center: Vector2, actor: Node, title: String) -> void:
+func _portrait(center: Vector2, radius: float, actor: Node, title: String) -> void:
 	if actor is PopulationActor:
 		var file: String = "res://assets/ui/portraits/"+actor.species+".webp"
 		if not icons.has(file):
@@ -725,19 +778,16 @@ func _portrait(center: Vector2, actor: Node, title: String) -> void:
 				if image.load_webp_from_buffer(FileAccess.get_file_as_bytes(file))==OK:
 					icons[file] = ImageTexture.create_from_image(image)
 		if icons[file]:
-			draw_texture_rect(icons[file],Rect2(center-Vector2.ONE*19,Vector2.ONE*38),false)
+			draw_texture_rect(icons[file],Rect2(center-Vector2.ONE*radius,Vector2.ONE*radius*2.),false)
 			return
-	if actor and "look" in actor:
-		var code: int = actor.look
-		var hair := Color(Style.COLORS[0][Style.value(code,Style.DYE)])
-		var skin := Color(Style.COLORS[1][Style.value(code,Style.SKIN)])
-		draw_circle(center+Vector2.UP*2,16,hair)
-		draw_circle(center+Vector2.DOWN*3,13,skin)
-		for side in [-1,1]:
-			var eye := center+Vector2(5*side,3)
-			draw_circle(eye,2.1,DARK)
-			draw_line(eye+Vector2(-3,-4),eye+Vector2(3,-4),hair,2)
-			draw_circle(center+Vector2(side*6,-10),7,hair)
-		draw_arc(center+Vector2(0,6),4,.45,2.69,10,Color("773936"),1.5,true)
+	var photo := portraits.get_photo(title,actor) if not actor or "look" in actor else null
+	if photo:
+		var points := PackedVector2Array()
+		var uv := PackedVector2Array()
+		for i in 48:
+			var v := Vector2.from_angle(i*TAU/48.)
+			points.append(center+v*radius)
+			uv.append((Vector2.ONE+v)*.5)
+		draw_colored_polygon(points,Color.WHITE,uv,photo)
 	else:
 		_text(center+Vector2(0,6),title.left(1).to_upper(),GOLD,18,true)

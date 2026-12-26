@@ -27,6 +27,18 @@ func run() -> void:
 		if boss._clips[role].is_empty():
 			quit(1)
 			return
+	boss._dragon_stride(1.1,.1)
+	if boss._player.current_animation != "Walk":
+		return fail("Wander should plant feet at walk speed")
+	boss._dragon_stride(2.8,.5)
+	if boss._player.current_animation != "Run" or absf(boss._player.speed_scale-1.)>.01:
+		return fail("Chase should use the running gait")
+	boss._dragon_stride(2.24,.5)
+	if absf(boss._player.speed_scale-.8)>.01:
+		return fail("Gait did not follow chase speed")
+	var winter := get_first_node_in_group("winter_surfaces")
+	if not winter or winter.branches.is_empty() or winter.surfaces.size()<2:
+		return fail("Missing Graveyard terrain or branch sockets")
 	# A late observer starts at the authoritative phase, including missed swing events.
 	var fx = boss.frost
 	var cast := {"start":25,"end":125,"reach":3.35}
@@ -48,12 +60,30 @@ func run() -> void:
 		quit(1)
 		return
 	var maw := {"start":240,"end":440,"reach":6.55,"key":"winters_maw"}
+	fx.sample(300,maw)
+	if not fx.howling or fx.currents.visible_instance_count != 18:
+		return fail("Wind and howl missing during charge")
+	fx.sample(310,{})
+	if fx.howl.playing or winter.winter.z != 0.:
+		return fail("Cancelled cast left audio or frost behind")
 	fx.sample(403,maw)
 	if boss._player.current_animation!="Nova" or absf(boss._player.current_animation_position-1.63)>.001:
 		return fail("Late Winter's Maw joined at the wrong pose")
 	if fx.blades.visible_instance_count or fx.mist.visible_instance_count!=36 or fx.field.get_shader_parameter("burst"):
 		return fail("Incorrect effects during howl")
 	fx.release(440,true)
+	if fx.howl.playing or winter.winter.z<=0. or fx.crash.bus!=&"Effects":
+		return fail("Impact did not switch from howl to local freeze")
+	winter._process(.91)
+	if not winter.multimesh.visible_instance_count or winter.surfaces[0].get_shader_parameter("winter") != winter.winter:
+		return fail("Missing icicles or frozen terrain")
+	fx.release(440,true)
+	if winter.winter.w<.9:
+		return fail("Duplicate impact restarted the freeze")
+	winter._process(4.)
+	if winter.is_processing() or winter.multimesh.visible_instance_count or winter.winter!=Vector4.ZERO:
+		return fail("Terrain and icicles did not thaw")
+	print("RIMEFANG_GAIT_AND_THAW_OK")
 	fx.sample(454,{})
 	var upright:Transform3D = fx._tooth_transform(3,.14)
 	fx.sample(473,{})
@@ -63,6 +93,7 @@ func run() -> void:
 	if absf(boss._player.current_animation_position-2.33)>.001 or not fx.field.get_shader_parameter("burst"):
 		return fail("Bite animation and burst must share the impact clock")
 	fx.sample(521,{})
+	fx.release(440,true) # A retransmitted impact after recovery must also be ignored.
 	if fx.visible or boss._player.current_animation=="Nova":
 		return fail("Winter's Maw did not settle")
 	print("RIMEFANG_LATE_SYNC_OK")

@@ -1,4 +1,54 @@
 {
+  "orivane": {
+    "build": {
+      "name": "orivane_kit",
+      "items": [
+        "orivane_heart_t6"
+      ]
+    },
+    "items_usable_in_combat": [
+      "orivane_heart_t6"
+    ]
+  },
+  "veilbloom": {
+    "build": {
+      "name": "veilbloom_kit",
+      "items": [
+        "great_bow_t3"
+      ]
+    },
+    "items_usable_in_combat": [
+      "great_bow_t3"
+    ],
+    "windup_ms": 1300,
+    "interval_ms": 3100
+  },
+  "gloamstalker": {
+    "build": {
+      "name": "gloamstalker_kit",
+      "items": [
+        "katana_t2"
+      ]
+    },
+    "items_usable_in_combat": [
+      "katana_t2"
+    ],
+    "windup_ms": 720,
+    "interval_ms": 1550
+  },
+  "cinderclasp": {
+    "build": {
+      "name": "cinderclasp_kit",
+      "items": [
+        "mace_t2"
+      ]
+    },
+    "items_usable_in_combat": [
+      "mace_t2"
+    ],
+    "windup_ms": 620,
+    "interval_ms": 1550
+  },
   "bee": {"build": {"name": "Meadow Bee", "items": ["needle_dive_t1"]}, "items_usable_in_combat": ["needle_dive_t1"]},
   "bear": {"build": {"name": "Woodland Bear", "items": ["timber_swipe_t1"]}, "items_usable_in_combat": ["timber_swipe_t1"]},
   "bear_cub": {"build": {"name": "Bear Cub", "items": ["scramble_pounce_t1"]}, "items_usable_in_combat": ["scramble_pounce_t1"]},
@@ -472,6 +522,72 @@
     },
     "items_usable_in_combat": [
       "eclipse_seraph_heart_t6"
+    ]
+  },
+  "chest_t1": {
+    "build": {
+      "name": "Chest tier 1",
+      "items": [
+        "mace_t1"
+      ]
+    },
+    "items_usable_in_combat": [
+      "mace_t1"
+    ]
+  },
+  "chest_t2": {
+    "build": {
+      "name": "Chest tier 2",
+      "items": [
+        "mace_t1"
+      ]
+    },
+    "items_usable_in_combat": [
+      "mace_t1"
+    ]
+  },
+  "chest_t3": {
+    "build": {
+      "name": "Chest tier 3",
+      "items": [
+        "mace_t1"
+      ]
+    },
+    "items_usable_in_combat": [
+      "mace_t1"
+    ]
+  },
+  "chest_t4": {
+    "build": {
+      "name": "Chest tier 4",
+      "items": [
+        "mace_t1"
+      ]
+    },
+    "items_usable_in_combat": [
+      "mace_t1"
+    ]
+  },
+  "chest_t5": {
+    "build": {
+      "name": "Chest tier 5",
+      "items": [
+        "mace_t1"
+      ]
+    },
+    "items_usable_in_combat": [
+      "mace_t1"
+    ]
+  },
+  "chest_t6": {
+    "build": {
+      "name": "Chest tier 6",
+      "items": [
+        "mace_t1"
+      ]
+    },
+    "items_usable_in_combat": [
+      "mace_t1"
     ]
   }
 }

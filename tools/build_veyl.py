@@ -1,7 +1,7 @@
 """Veyl, the Debt Collector. Blender 5 -b --factory-startup -P tools/build_veyl.py"""
 import sys
 from pathlib import Path
-from mathutils import Vector as V
+from mathutils import Vector as V, Quaternion
 sys.path.insert(0,str(Path(__file__).resolve().parent))
 import fauna_rig as rig
 from fauna_rig import joint, tube, oval, spike, jewel, sin, cos, tau, pi
@@ -125,6 +125,25 @@ for s in (-1,1):
         trim([(x,1.418,3.38+delta),(x-s*.19,1.418,3.543+delta)],.053)
 bezel((0,1.45,4.167),.457,.093)
 jewel((0,1.499,4.167),.291,.459,soul)
+
+# Two winding drums sit proud of the mantle. The ring at the end of each
+# drum is the actual anchor for the green weapon that unspools in game.
+for s in (-1,1):
+    x=s*1.52
+    trim([(s*.35,1.43,4.14),(s*.9,1.68,3.83),(x,1.72,3.37)],.119,ink,8)
+    trim([(s*.35,1.53,4.14),(s*.9,1.78,3.83),(x,1.82,3.37)],.044,gold)
+    joint('Lock'+str(s),(x,1.89,3.32),'Seal')
+    tube([(x,y,3.32) for y in (1.14,1.51,1.61,1.81,1.86)],
+         [.28,.536,.571,.493,.344],[ink,gold,plum,ink],12)
+    bezel((x,1.834,3.32),.429,.064)
+    bezel((x,1.87,3.32),.308,.028,soul)
+    jewel((x,1.9,3.32),.149,.261,soul)
+    for i in range(8):
+        a=i*pi/4
+        jewel((x+.48*cos(a),1.838,3.32+.48*sin(a)),.067,.099,ivory)
+    for i in range(6):
+        bezel((x+s*.094*sin(i*.69),1.78,2.88-i*.124),.113,.033,gold,8,.59 if i%2 else 1.16)
+    spike((x,1.78,2.262),(x,1.78,1.848),.124,gold)
 
 # Ivory raven mask, outlined sockets, a loupe with a fine chain.
 joint('Head',(0,0,5.032),'Chest')
@@ -280,6 +299,43 @@ def ease(a,b,v):
     t=min(1.,max(0.,(v-a)/(b-a)))
     return t*t*(3.-2.*t)
 
+# Positions are authored in chest space. Rotate each segment into place,
+# preserving its length. Carry roll through the bend at the back of the coat.
+bone_space=Quaternion((1,0,0),pi/2)
+def align(name,q):
+    b=rig.rig.pose.bones[name]
+    # The other clips use XYZ too. Keep consecutive keys on the same
+    # Euler branch when the wrist rolls through the back-facing pose.
+    rot=bone_space.inverted() @ q @ bone_space
+    b.rotation_mode='XYZ'
+    b.rotation_euler=rot.to_euler('XYZ',b.rotation_euler)
+    b.keyframe_insert('rotation_euler',frame=rig.frame)
+
+def lash(side,s,p):
+    # Shoulder-to-elbow and elbow-to-palm vectors. The staggered heights
+    # keep the hands apart as they pass across the breastplate.
+    upper=V((s*.775,-.604,-.833))
+    lower=V((-s*.07,-1.253,-.19))
+    elbow=upper.copy()
+    wrist=lower.copy()
+    for a,b,arm,fore in [
+        (0.,.16,(1.24,.08,-.32),(.97,.56,-.52)),
+        (.14,.32,(.99,.53,-.69),(-.29,1.13,.14)),
+        (.375,.555,(1.11,.57,-.16),(.92,.97,.31)),
+        (.52,.75,(1.21,-.19,.33),(1.,-.66,.49)),
+        (.735,.91,(.64,-.99,.08),(-.29,-1.22,.08)),
+        (.87,1.072,(-.63,-1.01,-.21+.32*s),(-1.18,-.43,-.41+.34*s)),
+        (1.115,1.31,(.17,-.87,-.91),(-.05,-1.21,-.46)),
+        (1.26,1.425,(.775,-.604,-.833),(-.07,-1.253,-.19))]:
+        weight=ease(a,b,p)
+        elbow=elbow.lerp(V((s*arm[0],arm[1],arm[2])),weight)
+        wrist=wrist.lerp(V((s*fore[0],fore[1],fore[2])),weight)
+    qa=upper.rotation_difference(elbow)
+    qb=wrist.to_track_quat('-Y','Z') @ lower.to_track_quat('-Y','Z').inverted()
+    align('Claw'+side,qa)
+    align('Reel'+side,qa.inverted() @ qb)
+    align('Hook'+side,Quaternion((0,1,0),s*.61*sin(p*pi*2.)))
+
 def animate(pose,w,wave,pace,fall,hurt,_ready,_hit,_bob):
     action=rig.act.name
     nova=action=='Nova'
@@ -302,8 +358,8 @@ def animate(pose,w,wave,pace,fall,hurt,_ready,_hit,_bob):
     sway=sin(w-1.61)
     twist=3*wave+(-11*draw+8*snap if not nova else 0.)
     pose('Root',3*pace-5*hurt-5*draw+7*snap+33*fall,2*sweep,twist*.42+21*fall,
-         up=.158*wave+.105*pace*sin(2*w)+(.613 if nova else .272)*draw-.17*snap-2.95*fall,
-         forward=.48*snap-.173*draw)
+         up=.158*wave+.105*pace*sin(2*w)+(1.13 if nova else .542)*draw-.27*snap-2.95*fall,
+         forward=.79*snap-.294*draw)
     pose('Watch',0,360*rig.t+360*ease(.124,.991,p))
     pose('Fob',-4+3*sway+6*pace-11*late+14*follow,6*wave)
     pose('Chest',2*pace+1.6*lift-11*hurt-9*draw+(18 if nova else 8)*snap+32*fall,1.3*wave,twist)
@@ -314,22 +370,27 @@ def animate(pose,w,wave,pace,fall,hurt,_ready,_hit,_bob):
     pose('Plume',6*sweep+13*pace+19*follow-9*late,7*sway,-8*lift)
     for s in (-1,1):
         side=str(s)
+        pose('Lock'+side,0,s*185*draw,0)
         a,b=drag(s*.048)
         ripple=sin(w+s*.77)
         pose('Train'+side,3*sweep+8*pace+13*follow-11*late-32*fall,
              -s*(4+5*ripple+11*late),8*wave)
-        pose('Mantle'+side,4*sway+9*pace+23*follow-8*late,
+        pose('Mantle'+side,4*sway+9*pace+32*follow-12*late,
              -s*(4+6*lift+16*late+25*fall),6*sweep)
         # Scale pans hang level, one sinks as the other rises. On Tithe
         # both lift to the brim before the arms drive them into the ground.
-        arm=6*s*wave+4*pace-7*hurt-(41 if nova else 14+s*10)*a+(42 if nova else 9)*b+27*fall
-        elbow=4*sweep-(21 if nova else 5)*draw+(23 if nova else 2)*snap
-        pose('Arm'+side,arm,-s*(4+4*ripple+17*a),s*(5*wave+14*b))
+        arm=6*s*wave+4*pace-7*hurt-(57 if nova else 37+s*7)*a+(48 if nova else -12)*b+27*fall
+        elbow=4*sweep-(24 if nova else 14)*draw+(23 if nova else 2)*snap
+        pose('Arm'+side,arm,-s*(4+4*ripple+24*a),s*(5*wave+14*b))
         pose('Elbow'+side,elbow,4*sway,-s*(3+7*late))
         pose('Hand'+side,-.58*(arm+elbow)+6*sway,s*9*late)
         pose('Scale'+side,-.42*(arm+elbow)-5*lift-22*b,
              s*(3*wave-6*late+9*follow),-s*13*sway,up=.121*ripple+.236*draw-.103*snap)
         pose('Wisp'+side,5*lift,9*sweep,s*12*ripple,up=.069*lift+.161*late)
+        if action=='Attack':
+            lash(side,s,p)
+            pose('Port'+side)
+            continue
         pose('Claw'+side,7*ripple+(17 if nova else 32)*a-(26 if nova else 63)*b,
              s*(4+15*a-8*b),s*(23*a-24*b))
         pose('Reel'+side,-7*sway-29*late+(44 if not nova else 24)*follow,s*7*lift)

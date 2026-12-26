@@ -8,6 +8,7 @@ const Catalog := preload("res://scripts/item_catalog.gd")
 const Gear := preload("res://scripts/equipment.gd")
 var region := ""
 const BOSSES := {
+	"orivane":["solar_thread",6,155],
 	"prismarch":["prism_shard",4,45], "azure_dragon":["azure_scale",5,70],
 	"eclipse_seraph":["solar_thread",6,120], "vorrakh":["solar_thread",6,155],
 	"kharoz":["solar_thread",6,155], "ossivar":["",0,160], "veyl":["",0,235],

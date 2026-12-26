@@ -1,11 +1,17 @@
 use anyhow::Result;
 
+use crate::events::CombatEvent;
 use crate::events::event::Event as RootEvent;
 use crate::game::combat::core::{actions, effects, time};
 use crate::game::models::movement::MovementOwner;
+use crate::game::services::population;
 use crate::sim::state::Sim;
 
 use super::{cancel_requested, common};
+
+/// Metres between a hero and the edge of a chest when it opens. The client uses
+/// the same reach in scripts/treasure_chest.gd.
+const CHEST_REACH: f64 = 1.4;
 
 /// Java's basic attack branch, moved out of the five tick hero turn. The
 /// handler validates the target before control checks, follows a chase request
@@ -75,7 +81,22 @@ pub(super) fn handle(
         .get(&0)
         .cloned()
         .unwrap_or_else(|| "melee_auto_attack".to_string());
-    let in_range = catalog.ability(&key).is_some_and(|ability| {
+    let chest = sim
+        .combat
+        .actor(target)
+        .and_then(|value| value.species())
+        .is_some_and(population::is_chest);
+    if chest && actions::target_in_range(sim, actor, target, CHEST_REACH) {
+        // Opening a chest is its death: the population schedules the next one
+        // and the opener receives the loot, as with any other monster.
+        sim.world.stop(actor, now as i64);
+        return Ok(vec![RootEvent::Combat(CombatEvent::Defeated {
+            actor: target,
+            killer: Some(actor),
+            from_effect: false,
+        })]);
+    }
+    let in_range = !chest && catalog.ability(&key).is_some_and(|ability| {
         actions::target_in_range(sim, actor, target, f64::from(ability.trigger_range))
     });
 

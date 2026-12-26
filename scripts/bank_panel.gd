@@ -20,9 +20,7 @@ func _ready() -> void:
 	amount.size = Vector2(230,44)
 	amount.placeholder_text = "Gold amount"
 	amount.max_length = 19
-	amount.add_theme_stylebox_override("normal",RpgStyle.box(RpgStyle.INK,RpgStyle.GOLD,7))
-	amount.add_theme_color_override("font_color",RpgStyle.PALE)
-	amount.add_theme_color_override("font_placeholder_color",RpgStyle.MUTED)
+	RpgStyle.field(amount)
 	_button(Rect2(284,473,129,44),"All carried",_all.bind(true))
 	_button(Rect2(422,473,132,44),"All stored",_all.bind(false))
 	deposit = _button(Rect2(44,529,250,46),"Deposit gold",_gold.bind(true),true)

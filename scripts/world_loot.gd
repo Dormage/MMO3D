@@ -30,6 +30,7 @@ func _refresh() -> void:
 			marker.set_meta("drop_id",id)
 			markers[id] = marker
 			drops.append(marker)
+			preload("res://scripts/treasure_chest.gd").present(marker)
 		markers[id].get_node("Caption").visible = id in client.nearby
 
 func _create(bundle: Dictionary) -> Node3D:

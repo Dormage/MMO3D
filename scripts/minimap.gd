@@ -95,6 +95,9 @@ func _draw() -> void:
 		for guard in get_tree().get_nodes_in_group("city_guards"):
 			_dot(guard.global_position,NPC)
 		for actor in get_tree().get_nodes_in_group("population"):
+			# Chests are hidden on purpose. Players have to spot them.
+			if actor.chest:
+				continue
 			if not actor._dead and actor.health>0 and not actor.is_queued_for_deletion():
 				_dot(actor.global_position,ENEMY if actor.is_in_group("island_enemies") else NPC)
 		if game.town_services:

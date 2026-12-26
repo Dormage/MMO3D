@@ -25,18 +25,21 @@ func _ready() -> void:
 	super()
 	window.size = DIM
 	heading.text = "Crafting Bench"
-	heading.size = Vector2(600,42)
+	heading.size = Vector2(952,57)
 	close.position = Vector2(960,20)
 	for x in [24,369,671]:
 		RpgStyle.surface(window,RpgStyle.Surface.NICHE,Rect2(x,74,292 if x==369 else 335 if x==24 else 325,487))
 	_put(search,Rect2(36,88,193,38))
+	RpgStyle.field(search)
 	search.placeholder_text = "Find a recipe"
 	search.clear_button_enabled = true
 	_put(tier,Rect2(236,88,112,38))
+	RpgStyle.gild(tier)
 	tier.add_item("All tiers")
 	for i in 6: tier.add_item("Tier %d"%(i+1))
 	_put(recipes,Rect2(36,136,312,412))
 	recipes.add_theme_stylebox_override("panel",StyleBoxEmpty.new())
+	RpgStyle.catalogue(recipes)
 	recipes.add_theme_constant_override("v_separation",7)
 	search.text_changed.connect(func(_value): _refresh())
 	tier.item_selected.connect(func(_index): _refresh())
@@ -79,7 +82,7 @@ func open() -> void:
 
 func _layout() -> void:
 	window.scale = Vector2.ONE*minf(1,minf(size.x/DIM.x,size.y/DIM.y)*.96)
-	window.position = (size-DIM*window.scale)*.5
+	_center()
 
 func _refresh() -> void:
 	if not visible: return

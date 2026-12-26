@@ -257,7 +257,8 @@ impl World {
         });
         // The debug teleporters keep the old town-spoke behavior. Road links
         // are separate and may connect any two adjacent maps.
-        let debug_allowed = (origin == "town") != (destination == "town")
+        let debug_allowed = origin != "cave2" && destination != "cave2"
+            && (origin == "town") != (destination == "town")
             && self.near_service(id, 108)
             && self.portal(destination).is_some();
         if !road_allowed && !debug_allowed {
@@ -845,6 +846,37 @@ mod tests {
         );
         assert_eq!(world.snapshot(1).unwrap().region, "wetlands");
         assert_ne!(world.snapshot(1).unwrap().position, target);
+    }
+
+    #[test]
+    fn lantern_deep_roads_work_in_both_directions() {
+        let mut world = world();
+        for (origin, destination) in [
+            ("graveyard", "cave2"),
+            ("cave2", "graveyard"),
+            ("wetlands", "cave2"),
+            ("cave2", "wetlands"),
+        ] {
+            let (a, b) = world.road_endpoints(origin, destination).unwrap();
+            let (site, arrival) = (a.position, b.approach);
+            let map = world.map(origin).unwrap();
+            let point = map.point(map.nearest(site, 750, 500));
+            world.replace_player(
+                1,
+                Player {
+                    region: origin.to_string(),
+                    movement: MovementState::new(point, PLAYER_SPEED).unwrap(),
+                },
+            );
+            assert!(
+                world
+                    .teleport(1, origin, destination, |_, _, _| Ok(()))
+                    .unwrap()
+            );
+            let landed = world.snapshot(1).unwrap();
+            assert_eq!(landed.region, destination);
+            assert!(distance_squared(landed.position, arrival) <= 750 * 750);
+        }
     }
 
     #[test]

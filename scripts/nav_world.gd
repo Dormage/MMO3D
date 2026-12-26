@@ -256,7 +256,7 @@ func build(map: Node3D) -> void:
 	navmesh.agent_max_slope = 42.0
 	navmesh.region_min_size = 1.0
 	navmesh.edge_max_error = 1.2
-	if cache_id in ["island","pines","wetlands"]:
+	if cache_id in ["island","pines","wetlands","cave2"]:
 		navmesh.agent_radius = 0.5
 	if cache_id=="ruins2":
 		navmesh.cell_size = 0.5
@@ -501,7 +501,7 @@ func _blocked(x: float, z: float) -> bool:
 	if _solid_cells.has(i * 4096 + j):
 		return true
 	# Sobioor has no water mask. Its sand mesh ends at the banks of the lava cut.
-	if cache_id == "sobioor":
+	if cache_id in ["sobioor","cave2"]:
 		return false
 	# Water keeps a wide berth: one cell was enough to graze the bank, which is
 	# how a path ended up beside a bridge instead of on its ramp.
@@ -718,6 +718,8 @@ func _nav_signature() -> String:
 ## untouched file loads as binary in milliseconds.
 func _marker_stamp() -> String:
 	var stamp := _file_stamp(marker_file)
+	if cache_id == "cave2":
+		stamp += _file_stamp("res://assets/worlds/cave2/lantern.glb") + _file_stamp("res://scripts/nav_world.gd")
 	if cache_id == "graveyard":
 		stamp += _file_stamp("res://scripts/nav_world.gd")+_file_stamp("res://scripts/graveyard.gd")
 		stamp += _file_stamp("res://assets/worlds/graveyard/moor.png")

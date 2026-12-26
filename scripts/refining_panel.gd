@@ -41,12 +41,15 @@ func _icon(key: String, tier: int, at: Vector2, width: float) -> void:
 	icon.follow_hover(icon)
 	icon.display(client.catalog.icon(item),item)
 
+func _position_key() -> String:
+	return "refiner_"+recipe.input
+
 func _ready() -> void:
 	super()
 	window.size = DIM
-	heading.size = Vector2(410,34)
+	heading.size = Vector2(712,55)
 	close.position = Vector2(727,18)
-	purse = _label("",Rect2(486,18,225,34),18,RpgStyle.GOLD)
+	purse = _label("",Rect2(476,18,215,34),18,RpgStyle.GOLD)
 	RpgStyle.surface(window,RpgStyle.Surface.LEATHER,Rect2(22,65,738,132))
 	_icon(recipe.input,1,Vector2(45,82),92)
 	_label(client.catalog.MATERIALS[recipe.input][1]+"  ×1",Rect2(150,83,225,32),17 if recipe==Goods.ESSENCE else 22,RpgStyle.GOLD)
@@ -137,7 +140,7 @@ func _layout() -> void:
 	if not visible:
 		return
 	window.scale = Vector2.ONE*minf(1.,minf(size.x/DIM.x,size.y/DIM.y)*.96)
-	window.position = ((size-DIM*window.scale)*.5).round()
+	_center()
 
 func _input(event: InputEvent) -> void:
 	if visible and event is InputEventKey and event.pressed and event.keycode == KEY_ESCAPE:

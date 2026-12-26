@@ -15,6 +15,7 @@ const KINDS := {"gold":1,"soul":2,"obsidian":3,"basalt":3,"bone":4,"silk":5,
 # casts shadows, with no collision or navigation on the visual layer.
 const TYPES := {"Scrub":1,"Cloth":2,"Glass":3,"Backdrop":4,"Eclipse":5,"Zenith":6,"Nadir":7}
 
+var caldera: Node3D
 var _grain: Texture2D
 var _field: Texture2D
 
@@ -36,6 +37,8 @@ func _dress() -> void:
 			continue
 		if id == "Sand" or id == "Molten":
 			mesh.material_override = _material(preload("res://shaders/sobioor_sand.gdshader") if id=="Sand" else preload("res://shaders/sobioor_melt.gdshader"))
+			if id=="Sand":
+				caldera.terrain.append(mesh.material_override)
 			mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			continue
 		for i in mesh.mesh.get_surface_count():
@@ -53,6 +56,7 @@ func _dress() -> void:
 				var c := Color(PALETTE[key])
 				mat.set_shader_parameter("pigment",Vector3(c.r,c.g,c.b))
 				mat.set_shader_parameter("kind",KINDS.get(key,0))
+				caldera.terrain.append(mat)
 				materials[key] = mat
 			mesh.set_surface_override_material(i,materials[key])
 
@@ -177,6 +181,9 @@ func _eruptions() -> void:
 
 
 func _ready() -> void:
+	caldera = preload("res://scripts/vorrakh_caldera.gd").new()
+	add_child(caldera)
+	caldera.setup(get_parent())
 	if DisplayServer.get_name() == "headless":
 		return
 	# RegionState preloads this script. Keep the two map textures scoped to this visit.

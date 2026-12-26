@@ -1,8 +1,4 @@
 //! Pairwise road links shared with the Godot client via `data/road_portals.json`.
-//!
-//! The existing links are active travel routes. The future Cave 2 links are
-//! stored separately in the JSON and are deliberately not loaded until that map
-//! and its sockets exist.
 
 use std::collections::HashMap;
 
@@ -71,8 +67,6 @@ pub fn load() -> anyhow::Result<Vec<Link>> {
             .portals
             .get(&link.b)
             .with_context(|| format!("{}: unknown portal {}", link.id, link.b))?;
-        // Future portals have no position until Cave 2 is authored. They are
-        // listed under future_links, not links, but keep this guard explicit.
         if a.future || b.future {
             continue;
         }
@@ -120,9 +114,9 @@ mod tests {
     use super::*;
 
     #[test]
-    fn loads_the_ten_existing_links_and_swapped_cave_pairings() {
+    fn loads_the_twelve_road_links() {
         let links = load().unwrap();
-        assert_eq!(links.len(), 10);
+        assert_eq!(links.len(), 12);
         let island_pines = links.iter().find(|link| link.id == "island-pines").unwrap();
         assert_eq!(island_pines.a.region, "island");
         assert_eq!(island_pines.b.region, "pines");

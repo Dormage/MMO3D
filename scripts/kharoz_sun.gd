@@ -21,12 +21,29 @@ var jet := MeshInstance3D.new()
 var mark := PlaneMesh.new()
 var sand := preload("res://scripts/ground_sigil.gd").new()
 var bases := PackedVector3Array()
+const Storm := preload("res://scripts/kharoz_storm.gd")
+var wind := Storm.batch(26)
+var charge := AudioStreamPlayer3D.new()
+var blast := AudioStreamPlayer3D.new()
+var charging := false
+var palms: Array[int]
 
 func _ready() -> void:
 	strike = get_parent()
 	rig = strike.actor._model.find_children("*","Skeleton3D",true,false)[0]
 	muzzle = rig.find_bone("Muzzle")
 	dial = rig.find_bone("Dial")
+	palms = [rig.find_bone("Palm1"),rig.find_bone("Palm-1")]
+	add_child(wind)
+	add_child(charge)
+	add_child(blast)
+	for sound in [charge,blast]:
+		sound.bus = &"Effects"
+		sound.max_distance = 56.
+		sound.unit_size = 18.
+	charge.stream = preload("res://assets/audio/kharoz_eclipse.wav")
+	charge.volume_db = -6.
+	blast.top_level = true
 	field.shader = preload("res://shaders/kharoz_sand.gdshader")
 	strike.seal.material_override = field
 	corona.shader = preload("res://shaders/kharoz_corona.gdshader")
@@ -84,12 +101,40 @@ func _obelisk() -> ArrayMesh:
 func joint(index:int) -> Vector3:
 	return to_local(rig.to_global(rig.get_bone_global_pose(index).origin))
 
+func silence_charge() -> void:
+	charging = false
+	charge.stop()
+	wind.multimesh.visible_instance_count = 0
+
 func impact(big:bool) -> void:
+	silence_charge()
+	var point := strike.global_position if big else strike.to_global(strike.dest)-Vector3.UP*.87
+	blast.global_position = point
+	blast.stream = preload("res://assets/audio/kharoz_nova.wav") if big else preload("res://assets/audio/kharoz_verdict.wav")
+	blast.volume_db = -1. if big else -4.
+	blast.play()
+	get_tree().call_group("kharoz_dunes","erupt",point,strike.nova_range*1.26 if big else 3.65,big)
 	var game := get_tree().current_scene
-	if game and game.has_method("impact_tremor"):
-		game.impact_tremor(strike.global_position if big else strike.to_global(strike.dest),1. if big else .4)
+	if big and game and game.has_method("landing_tremor"):
+		game.landing_tremor(point,1.26)
+	elif game and game.has_method("impact_tremor"):
+		game.impact_tremor(point,1. if big else .4)
+
+func _windup(p:float,big:bool) -> void:
+	if not charging and p<.975:
+		charging = true
+		var length := 2. if big else 1.55
+		charge.pitch_scale = clampf(length*100./maxf(1.,strike.impact-strike.start),.5,2.)
+		charge.play(2.-length*(1.-p))
+		var count := 26 if big else 16
+		for i in count:
+			Storm.place(wind,i,Vector3.ZERO,0,1.23 if big else .81)
+		wind.multimesh.visible_instance_count = count
+	wind.multimesh.mesh.material.set_shader_parameter("age",p)
 
 func sample(p:float,r:float,big:bool,ground:Vector3) -> void:
+	if not strike.landed:
+		_windup(p,big)
 	var center := Vector3.UP*.13 if big else ground
 	var radius:float = strike.nova_range if big else 1.15
 	if big:
@@ -113,6 +158,14 @@ func sample(p:float,r:float,big:bool,ground:Vector3) -> void:
 		var drop := smoothstep(.758,1.,p)
 		focus = crown.lerp(center+Vector3.UP*.41,drop*drop)
 		_obelisks(crown,p,r,fade)
+		if not strike.landed:
+			# Stream sparks from each palm into the eclipse as the arms rise.
+			for palm in palms:
+				var hand := joint(palm)
+				for i in 12:
+					var f := fposmod(i*.08333+p*2.7,1.)
+					var pos := hand.lerp(crown,f)+Vector3.UP*1.47*sin(f*PI)
+					strike._line(pos,pos.lerp(crown,.085),.075*p,GOLD if i%3 else FIRE)
 	else:
 		var mouth := joint(muzzle)
 		var flight := smoothstep(.64,1.,p)
@@ -121,13 +174,13 @@ func sample(p:float,r:float,big:bool,ground:Vector3) -> void:
 	sun.position = focus
 	var weight := power*(1.-smoothstep(.075,.52,r))
 	sun.visible = weight>.001
-	sun.scale = Vector3.ONE*(6.8 if big else 3.)*maxf(.001,weight)*(1.+r*2.)
+	sun.scale = Vector3.ONE*(7.9 if big else 3.5)*maxf(.001,weight)*(1.+r*2.)
 	corona.set_shader_parameter("strength",weight)
 	light.visible = p>.78 and r<.46
 	if light.visible:
 		light.position = center+Vector3.UP if strike.landed else focus
-		light.omni_range = 5. if big else 3.
-		light.light_energy = 5.*exp(-5.*r)*(1.-smoothstep(.31,.46,r)) if strike.landed else smoothstep(.78,.97,p)*2.
+		light.omni_range = 9. if big else 4.
+		light.light_energy = 7.*exp(-5.*r)*(1.-smoothstep(.31,.46,r)) if strike.landed else smoothstep(.78,.97,p)*2.
 	for i in 48:
 		var f := fposmod(i*.618+p,1.)
 		var axis:Vector3 = strike._rad(i*2.4+p*p*4.+r)
@@ -148,7 +201,7 @@ func _breath(mouth:Vector3,tip:Vector3,p:float,r:float,power:float) -> void:
 	var fade := 1.-smoothstep(.08,.51,r)
 	if mouth.distance_squared_to(tip)>.012 and fade>.001:
 		jet.visible = true
-		var size := .376*fade
+		var size := .55*fade
 		jet.transform = Transform3D(Basis(side*size,tip-mouth,normal*size),mouth.lerp(tip,.5))
 		fire.set_shader_parameter("phase",p+r)
 		strike._line(mouth,tip,.217*fade,Color("fff2b0"))

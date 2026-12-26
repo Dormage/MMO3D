@@ -3,6 +3,7 @@ render_mode cull_disabled, diffuse_lambert, specular_disabled;
 uniform int kind;
 uniform bool cutaway;
 uniform sampler2D grain : filter_linear_mipmap,repeat_enable;
+#include "res://shaders/ossivar_blight.gdshaderinc"
 varying vec3 w;
 varying float court_screen;
 
@@ -94,4 +95,7 @@ void fragment() {
 	ALBEDO=c*.82;
 	EMISSION=c*.193+vec3(.015,.026,.041)+light;
 	ROUGHNESS=.84;
+	if(kind==2 && w.y<3.12 && dot(n,up)>.61) {
+		poison(w.xz,ALBEDO,EMISSION,ROUGHNESS);
+	}
 }

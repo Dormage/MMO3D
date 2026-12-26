@@ -43,6 +43,10 @@ func run() -> void:
 			fx.begin(10,10+wind,hero,key,6.62)
 			fx.sample(10+wind*.82)
 			var spell = fx.spell_fx
+			if not spell.charging or spell.wind.multimesh.visible_instance_count<=0 or not spell.charge.playing:
+				return fail(key+" missing sand or charge")
+			if not is_equal_approx(spell.charge.pitch_scale,(200. if big else 155.)/wind):
+				return fail(key+" wrong charge duration")
 			if boss._player.current_animation!=clip or absf(boss._player.current_animation_position-peak*.82)>.001:
 				return fail(key+" late windup")
 			if not spell.sun.visible or spell.jet.visible==big or spell.pillars.visible_instance_count!=(12 if big else 0):
@@ -60,11 +64,15 @@ func run() -> void:
 					if absf(foot.y+tan(dune.rotation.x)*foot.z-.07)>.01:
 						return fail("Obelisk off slope")
 			fx.stop_cast()
+			if spell.charging or spell.wind.multimesh.visible_instance_count>0 or spell.charge.playing:
+				return fail(key+" windup persisted after cancellation")
 			if spell.is_visible_in_tree() or boss._player.current_animation==clip:
 				return fail(key+" cancelled cast")
 			# A fresh observer may see the impact without a cast packet.
 			fx.release(700,hero,key)
 			fx.sample(700)
+			if not spell.blast.playing or spell.charging:
+				return fail(key+" missing impact audio")
 			if not is_equal_approx(fx.start,700.-wind) or not is_equal_approx(boss._player.current_animation_position,peak):
 				return fail(key+" missed windup")
 			if big and not is_equal_approx(fx.seal.scale.x,7.68):
@@ -91,6 +99,10 @@ func run() -> void:
 			return fail("Sun Seal cleanup")
 	print("KHAROZ_OK seal broken and expired")
 	dune.free()
+	fx.spell_fx.blast.stop()
 	boss.free()
 	hero.free()
+	for i in 30:
+		await process_frame
+		OS.delay_msec(12)
 	quit()

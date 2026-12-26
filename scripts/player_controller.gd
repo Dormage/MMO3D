@@ -474,7 +474,7 @@ func _show_weapon(on: bool, trail := false) -> void:
 
 
 # The imported rig maps local X/Y to the ground plane and Z to height.
-# Pin every clip to the capsule so blending never translates the player.
+# Keep horizontal root motion on the capsule, including during the shield leap.
 func _center_clips() -> void:
 	for clip in ["Idle", "Walk", "StartWalk", "1H_Slash", "2H_Slash", "SwordShield", "Thrust", "BowShot"]:
 		if clip in ["Walk", "StartWalk"] and OS.get_environment("WALK_NO_FLAT") == "1":
@@ -489,6 +489,20 @@ func _center_clips() -> void:
 		var root: Vector3 = animation.track_get_key_value(track, 0)
 		root.x = 0.0
 		root.y = 0.0
+		if clip == "SwordShield":
+			# Shared clip. Keep the original anticipation, flight and landing
+			# compression once, even when more players enter the scene.
+			if not animation.has_meta("shield_leap"):
+				for i in count:
+					var z: float = animation.track_get_key_value(track,i).z
+					# Local -Z is up. Lower the fighting stance to plant the
+					# boots and shorten the airborne part of the running jump.
+					var phase := animation.track_get_key_time(track,i)/animation.length
+					var settle := .10*smoothstep(.67,.87,phase)
+					root.z = z + .235 + settle + .58*maxf(0.,-z-1.30)
+					animation.track_set_key_value(track,i,root)
+				animation.set_meta("shield_leap",true)
+			continue
 		if clip == "Idle":
 			for i in count:
 				var pos: Vector3 = animation.track_get_key_value(track, i)
@@ -656,12 +670,19 @@ func _sole_lowest_world() -> float:
 
 
 func _fit_model_sole_only() -> void:
+	# A movement correction or a dodge can arrive while both feet are in
+	# the air. Don't carry the leap into the walk as a negative pivot offset.
+	if _ap and _ap.current_animation == "SwordShield":
+		return
 	if _pivot == null or _sk == null:
 		return
 	var sole := _sole_lowest_world()
 	if sole > 1.0e19:
 		return
-	_pivot.position.y += global_position.y - sole + FEET_LIFT
+	var correction := global_position.y - sole + FEET_LIFT
+	if _attack_clip == "SwordShield" and absf(correction) > .25:
+		return
+	_pivot.position.y += correction
 
 
 func _glue_to_surface() -> void:

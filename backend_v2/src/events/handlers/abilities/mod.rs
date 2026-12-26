@@ -259,6 +259,7 @@ mod poisoned_cut_t4;
 mod poisoned_cut_t5;
 mod poisoned_cut_t6;
 mod prism_peck_t1;
+mod orivane_t6;
 mod prismarch_t4;
 mod rattle_t1;
 mod rattle_t2;
@@ -668,6 +669,7 @@ pub fn handle(sim: &mut Sim, event: AbilityEvent) -> Result<Vec<Event>> {
         AbilityEvent::PoisonedCutT5(action) => poisoned_cut_t5::handle(sim, action),
         AbilityEvent::PoisonedCutT6(action) => poisoned_cut_t6::handle(sim, action),
         AbilityEvent::PrismPeckT1(action) => prism_peck_t1::handle(sim, action),
+        AbilityEvent::OrivaneT6(action) => orivane_t6::handle(sim, action),
         AbilityEvent::PrismarchT4(action) => prismarch_t4::handle(sim, action),
         AbilityEvent::RattleT1(action) => rattle_t1::handle(sim, action),
         AbilityEvent::RattleT2(action) => rattle_t2::handle(sim, action),

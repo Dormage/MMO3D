@@ -17,6 +17,51 @@ use crate::events::{Event, InventoryEvent};
 use crate::game::models::inventory::{market_type, market_types};
 use crate::storage::market::{MarketType, Pricing};
 
+/// Rankings for the public website. This is the only route meant to be
+/// published through a reverse proxy, so it carries character names, gold
+/// totals, and arena results and nothing else about an account. The reply is
+/// shared for a few seconds because every open page polls it.
+pub(super) async fn leaderboard(State(state): State<AdminState>, method: Method) -> Response {
+    const FRESH_MS: i64 = 5_000;
+    if method != Method::GET {
+        return method_not_allowed();
+    }
+    let mut cached = state.leaderboard.lock().await;
+    let now = crate::clock::now_ms();
+    let body = match cached.as_ref() {
+        Some((at, body)) if (0..FRESH_MS).contains(&(now - at)) => body.clone(),
+        _ => {
+            super::demand_live(&state).await;
+            let rankings = state
+                .store
+                .gold_ranking()
+                .and_then(|gold| Ok((gold, state.store.arena_ranking()?)));
+            let (gold, arena) = match rankings {
+                Ok(rankings) => rankings,
+                Err(error) => {
+                    eprintln!("[admin] leaderboard: {error:#}");
+                    return dashboard_failed();
+                }
+            };
+            let body = json!({
+                "online": state.live.players().len(),
+                "gold": gold,
+                "arena": arena,
+                "updated_at": now,
+            });
+            *cached = Some((now, body.clone()));
+            body
+        }
+    };
+    drop(cached);
+    let mut response = json_response(StatusCode::OK, body);
+    response.headers_mut().insert(
+        axum::http::header::ACCESS_CONTROL_ALLOW_ORIGIN,
+        axum::http::HeaderValue::from_static("*"),
+    );
+    response
+}
+
 pub(super) async fn players(State(state): State<AdminState>, method: Method) -> Response {
     if method != Method::GET {
         return method_not_allowed();

@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 120">
+<defs>
+<linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff6cf"/><stop offset=".22" stop-color="#f7c65a"/><stop offset=".48" stop-color="#a8651a"/><stop offset=".66" stop-color="#ffdc85"/><stop offset="1" stop-color="#7d4310"/></linearGradient>
+<linearGradient id="rim" x1="1" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#ffe9a8"/><stop offset=".5" stop-color="#8a4d12"/><stop offset="1" stop-color="#4a2408"/></linearGradient>
+<radialGradient id="gem" cx=".5" cy=".9" r=".95"><stop offset="0" stop-color="#d9b3ff"/><stop offset=".45" stop-color="#7f46c6"/><stop offset="1" stop-color="#2b1356"/></radialGradient>
+<linearGradient id="ivory" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset=".55" stop-color="#fff0c4"/><stop offset="1" stop-color="#f3bf62"/></linearGradient>
+<radialGradient id="eye"><stop offset="0" stop-color="#fff27a"/><stop offset=".6" stop-color="#ff9a1f"/><stop offset="1" stop-color="#a81010"/></radialGradient>
+<linearGradient id="gloss" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".62"/><stop offset="1" stop-color="#fff" stop-opacity=".04"/></linearGradient>
+</defs>
+<style>.i{fill:url(#ivory)}.d{fill:#2b1356}.s{fill:#2b1356;opacity:.2}.e{fill:url(#eye)}.w{fill:none;stroke:url(#ivory);stroke-width:3.5;stroke-linecap:round}</style>
+<path fill="#1c0d18" d="M50 118 32 85h36z"/><path fill="url(#gold)" d="M50 115 34.5 84h31z"/><path fill="#5b2c0b" opacity=".45" d="M50 115V84h15.500z"/>
+<circle cx="50" cy="46" r="45.5" fill="#1c0d18"/><circle cx="50" cy="46" r="43.5" fill="url(#gold)"/><circle cx="50" cy="46" r="37" fill="url(#rim)"/><circle cx="50" cy="46" r="35" fill="url(#gem)"/>
+<g transform="translate(50 47) scale(.88) translate(-50 -46)"><g opacity=".45" transform="translate(0 2.5)" style="filter:brightness(0)"><path class="i" d="M33 66V38a17 17 0 0 1 34 0v28z"/><path class="s" d="M50 21a17 17 0 0 1 17 17v28H50z"/><path class="i" d="M26 66h48v6H26z"/><path class="d" d="M47.5 30h5v7h7v5h-7v14h-5V42h-7v-5h7z"/></g><path class="i" d="M33 66V38a17 17 0 0 1 34 0v28z"/><path class="s" d="M50 21a17 17 0 0 1 17 17v28H50z"/><path class="i" d="M26 66h48v6H26z"/><path class="d" d="M47.5 30h5v7h7v5h-7v14h-5V42h-7v-5h7z"/></g>
+<path fill="url(#gloss)" d="M50 12.500a33.5 33.5 0 0 1 33 28c-9-7-20-9-33-9s-24 2-33 9a33.5 33.5 0 0 1 33-28z" opacity=".75"/>
+<path d="M14 30a40.2 40.2 0 0 1 22-21.5" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" opacity=".9"/>
+</svg>

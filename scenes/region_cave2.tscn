@@ -1,0 +1,22 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/region_map.gd" id="1_region"]
+[ext_resource type="Script" path="res://scripts/population_field.gd" id="2_pop"]
+
+[node name="Map" type="Node3D"]
+script = ExtResource("1_region")
+region_id = "cave2"
+display_name = "The Lantern Deep"
+glb_path = "res://assets/worlds/cave2/lantern.glb"
+raw_glb = true
+ground_meshes = PackedStringArray("LanternFloor")
+solid_meshes = PackedStringArray("Rim")
+nav_carve_solids = false
+nav_stitch_gap = 0.1
+water_patterns = PackedStringArray()
+spawn_center = Vector2(0, 0)
+spawn_search_radius = 4.0
+
+[node name="Monsters" type="Node3D" parent="."]
+script = ExtResource("2_pop")
+roster_path = "res://data/cave2_monsters.json"

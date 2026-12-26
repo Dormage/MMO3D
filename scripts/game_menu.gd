@@ -1,7 +1,12 @@
 extends "res://scripts/rpg_window.gd"
 
+const PAGE_HEIGHT := {
+	"Game menu":416, "Game settings":379, "Nameplate settings":470, "Graphics settings":280,
+	"Sound settings":354, "Controls":615, "Leave the game?":191
+}
 var game: Node
 var pages := {}
+var leather: ColorRect
 var capture := 0
 var buttons := {}
 var note := Label.new()
@@ -20,6 +25,7 @@ func _page(title: String) -> VBoxContainer:
 func _button(box: Control, title: String, action: Callable, primary := false) -> Button:
 	var b := Button.new()
 	b.text = title
+	b.custom_minimum_size.y = 35
 	RpgStyle.gild(b,primary)
 	b.pressed.connect(action)
 	box.add_child(b)
@@ -35,6 +41,7 @@ func _label(box: Control, title: String, width := 0) -> Label:
 
 func _ready() -> void:
 	super()
+	leather = RpgStyle.surface(window,RpgStyle.Surface.LEATHER,Rect2(19,58,10,10))
 	var main := _page("Game menu")
 	_button(main,"Resume",cancel,true)
 	add_to_group("game_menu")
@@ -49,6 +56,7 @@ func _ready() -> void:
 	_scale_setting(prefs)
 	_option(prefs,"Effects above health bars","bar_effects")
 	_button(prefs,"Nameplates",_show.bind("Nameplate settings"))
+	_button(prefs,"Reset window positions",Controls.reset_window_positions)
 	_button(prefs,"Back",_show.bind("Game menu"))
 	var plates := _page("Nameplate settings")
 	_nameplate_page(plates)
@@ -59,6 +67,7 @@ func _ready() -> void:
 		_label(row,bus,150)
 		var slider := HSlider.new()
 		row.add_child(slider)
+		RpgStyle.slider(slider)
 		slider.size_flags_horizontal = SIZE_EXPAND_FILL
 		slider.custom_minimum_size.y = 42
 		slider.value = Controls.volumes[bus]
@@ -82,11 +91,15 @@ func _ready() -> void:
 	_button(settings,"Back",_show.bind("Game menu"))
 	var controls := _page("Controls")
 	controls.add_child(note)
+	note.add_theme_font_size_override("font_size",14)
+	note.custom_minimum_size.x = 436
+	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	note.add_theme_color_override("font_color",RpgStyle.PALE)
 	var scroll := ScrollContainer.new()
-	scroll.custom_minimum_size.y = 377
+	scroll.custom_minimum_size.y = 350
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	controls.add_child(scroll)
+	RpgStyle.scrollbar(scroll.get_v_scroll_bar())
 	var list := VBoxContainer.new()
 	list.size_flags_horizontal = SIZE_EXPAND_FILL
 	scroll.add_child(list)
@@ -102,15 +115,16 @@ func _ready() -> void:
 	_layout()
 
 func _layout() -> void:
-	var dim := Vector2(720 if page=="Nameplate settings" else 560,610 if page=="Controls" else 470)
+	var dim := Vector2(720 if page=="Nameplate settings" else 500,PAGE_HEIGHT.get(page,416))
+	leather.size = dim-Vector2(38,77)
 	for title in pages:
 		pages[title].visible = title==page
-		pages[title].size.x = dim.x-64
+		pages[title].size = Vector2(dim.x-64,dim.y-110)
 	window.size = dim
 	var factor := minf(1.0,minf(size.x/(dim.x+24),size.y/(dim.y+24)))
 	window.scale = Vector2.ONE*factor
-	window.position = (size-dim*factor)*.5
-	heading.size = Vector2(dim.x-100,40)
+	_center()
+	heading.size = Vector2(dim.x-63,58)
 	close.position = Vector2(dim.x-55,21)
 
 func _show(title: String) -> void:
@@ -188,6 +202,7 @@ func _scale_setting(box: Control) -> void:
 	_label(row,"UI scale",150)
 	var slider := HSlider.new()
 	row.add_child(slider)
+	RpgStyle.slider(slider)
 	slider.size_flags_horizontal = SIZE_EXPAND_FILL
 	slider.custom_minimum_size.y = 42
 	slider.min_value = 65
@@ -261,6 +276,10 @@ func _reset_nameplates() -> void:
 
 func _option(box: Control, title: String, option: String) -> void:
 	var check := CheckButton.new()
+	RpgStyle.gild(check,false,12.,12.)
+	check.custom_minimum_size.y = 35
+	check.add_theme_color_override("button_checked_color",RpgStyle.GOLD)
+	check.add_theme_color_override("button_unchecked_color",RpgStyle.MUTED)
 	check.text = title
 	check.button_pressed = Controls.options[option]
 	check.toggled.connect(func(on): Controls.change(option,on))

@@ -7,6 +7,7 @@ const GRAIN_PATH := "res://assets/worlds/wetlands/reedwater_grain.png"
 const DETAIL_PATH := "res://assets/worlds/wetlands/reedwater_detail.glb"
 
 var _patches: Array[MeshInstance3D] = []
+var _soil := ShaderMaterial.new()
 var _river: ShaderMaterial
 var _grain: Texture2D
 var _crown: ShaderMaterial
@@ -19,17 +20,16 @@ func _dress() -> void:
 	_grain = load(GRAIN_PATH)
 	var ground := world.find_child("SM_Ground",true,false) as MeshInstance3D
 	var water := world.find_child("WaterExtension",true,false) as MeshInstance3D
-	var soil := ShaderMaterial.new()
-	soil.shader = preload("res://shaders/reedwater_bank.gdshader")
+	_soil.shader = preload("res://shaders/reedwater_bank.gdshader")
 	_river = ShaderMaterial.new()
 	_river.shader = preload("res://shaders/reedwater_river.gdshader")
-	for mat: ShaderMaterial in [soil,_river]:
+	for mat: ShaderMaterial in [_soil,_river]:
 		mat.set_shader_parameter("grain",_grain)
 		mat.set_shader_parameter("banks",banks)
 	if water:
 		water.material_override = _river
 	if ground:
-		ground.material_override = soil
+		ground.material_override = _soil
 		ground.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	const KINDS := {"SM_Vegetation":0,"SM_EyeFlower":1,"SM_RibCourt":2,"SM_Sluice":3,"SM_Props":4}
 	for key in KINDS:
@@ -210,9 +210,13 @@ func _gliders() -> void:
 
 
 func _ready() -> void:
+	var blight := preload("res://scripts/ossivar_blight.gd").new()
+	add_child(blight)
 	if DisplayServer.get_name() == "headless":
+		blight.setup(get_parent(),_soil,null)
 		return
 	_dress()
+	blight.setup(get_parent(),_soil,_court)
 	_landmarks()
 	_horizon()
 	_gliders()

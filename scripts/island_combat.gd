@@ -2,7 +2,7 @@ extends Node3D
 ## Single-player island encounter. World nodes and timers belong to this region.
 const Hud := preload("res://scripts/combat_hud.gd")
 const LEASH := 30.0
-const BOSSES := ["prismarch","azure_dragon","eclipse_seraph","rimefang","vesperion","ossivar","kharoz","veyl","vorrakh"]
+const BOSSES := ["orivane","prismarch","azure_dragon","eclipse_seraph","rimefang","vesperion","ossivar","kharoz","veyl","vorrakh"]
 const BOSS_LEASH := 36.0
 var player: CharacterBody3D
 var camera: Camera3D
@@ -195,7 +195,9 @@ func click(point: Vector2, left_click := true) -> bool:
 	var id := -int(enemy.get_meta("peer_id")) if peer else int(enemy.get_meta("server_id",0))
 	var title: String = enemy.display_name if enemy is PopulationActor else enemy.get_meta("inspect_name","Player")
 	var first := inspect_node(enemy,title,id)
-	if selection()!=enemy or (first and not redirect):
+	# There is nothing to inspect on a chest, so one click opens it.
+	var chest: bool = enemy is PopulationActor and enemy.chest != null
+	if selection()!=enemy or (first and not redirect and not chest):
 		return true
 	if redirect and peer and not enemy.get_meta("hostile",false):
 		# Approach the clicked position without sending an attack against an ally.
@@ -233,7 +235,7 @@ func cycle_target() -> void:
 	var enemies: Array[Node3D] = []
 	var allies: Array[Node3D] = []
 	for mob in get_tree().get_nodes_in_group("island_enemies"):
-		if mob is PopulationActor and _on_screen(mob): enemies.append(mob)
+		if mob is PopulationActor and not mob.chest and _on_screen(mob): enemies.append(mob)
 	if net:
 		for peer in net.peers.values():
 			if not _on_screen(peer) or peer.defeated or not peer.has_meta("inspect_hp"): continue
@@ -267,7 +269,7 @@ func select_nearest() -> void:
 	var best := 18.0
 	for enemy: PopulationActor in get_tree().get_nodes_in_group("island_enemies"):
 		var distance := player.global_position.distance_to(enemy.global_position)
-		if enemy.targetable() and distance < best and _clear_sight(player.global_position, enemy.global_position):
+		if enemy.targetable() and not enemy.chest and distance < best and _clear_sight(player.global_position, enemy.global_position):
 			nearest = enemy
 			best = distance
 	if nearest != null:
@@ -391,7 +393,7 @@ func _physics_process(delta: float) -> void:
 			var nearest := 9.0
 			for enemy: PopulationActor in get_tree().get_nodes_in_group("island_enemies"):
 				var distance := player.global_position.distance_to(enemy.global_position)
-				if enemy.targetable() and distance < nearest and _clear_sight(player.global_position,enemy.global_position):
+				if enemy.targetable() and not enemy.chest and distance < nearest and _clear_sight(player.global_position,enemy.global_position):
 					target = enemy
 					nearest = distance
 			if target:
@@ -408,6 +410,9 @@ func _physics_process(delta: float) -> void:
 		return
 	var here := player.global_position
 	var there := target.global_position
+	if target.chest:
+		_chest_turn(delta,here,there)
+		return
 	var limit := 28.0 if target.species.begins_with("road_") or target.species in ["gloomfang","giltwatch"] else LEASH*2
 	if target.species in BOSSES:
 		limit = BOSS_LEASH*2
@@ -469,6 +474,22 @@ func _physics_process(delta: float) -> void:
 		_approach(delta, here, there)
 
 
+func _chest_turn(delta: float, here: Vector3, there: Vector3) -> void:
+	pending_skill = 0
+	if not _basic_requested:
+		return
+	if here.distance_to(there) > target.chest.REACH+target.body_radius or not _clear_sight(here,there):
+		_approach(delta,here,there)
+		return
+	var found := target
+	player.cancel_path()
+	player.face_point(there)
+	cancel()
+	found.kill()
+	_drop(found)
+	hud.notify("%s opened  ·  L to collect nearby loot" % found.display_name)
+
+
 func _approach(delta: float, here: Vector3, there: Vector3) -> void:
 	if here.distance_to(_last_position) > 0.65:
 		_last_position = here
@@ -496,6 +517,8 @@ func _receive_hit(damage: int, source: PopulationActor = null) -> void:
 	var loss: int = skills.incoming(damage)
 	if loss > 0:
 		GameAudio.impact(true)
+		if source and source.species=="orivane" and source.strike.local_nova:
+			source.strike.spell_fx.hit_at(player.global_position)
 	if source and source.species=="veyl" and not source.strike.local_nova and sun_left<=0:
 		source.health = mini(source.max_health,source.health+floori(mini(health,loss)*.5))
 	health = maxi(0, health - loss)
@@ -594,6 +617,12 @@ func _enemy_turn(delta: float, gap: float, clear: bool) -> void:
 				target.impact_delay = 2.3 if target.strike.local_nova else (1.25 if target.health*2<=target.base_health else 1.65)
 				target.attack_interval = 2.9 if target.health*2<=target.base_health else 3.8
 				target.attack_damage = 118 if target.strike.local_nova else 89
+			if target.species=="orivane":
+				target.strike.local_nova = not target.strike.local_nova and target.strike.start >= 0
+				var enraged: bool = target.health*2<=target.base_health
+				target.attack_interval = 2.95 if enraged else 3.4
+				target.impact_delay = 2.2 if target.strike.local_nova else (.8 if enraged else 1.)
+				target.attack_damage = 148 if target.strike.local_nova else 68
 			if target.species=="prismarch":
 				target.strike.local_nova = not target.strike.local_nova and target.strike.start >= 0
 				target.impact_delay = 2.1 if target.strike.local_nova else 1.2
@@ -606,7 +635,7 @@ func _enemy_turn(delta: float, gap: float, clear: bool) -> void:
 
 
 func _hit(damage: int, hit_index := 0) -> void:
-	if prison_left > 0:
+	if prison_left > 0 or target.chest:
 		return
 	if target.species in ["kharoz","veyl","vorrakh"] and target.health-damage<=target.base_health*2./3:
 		if sun_left<=0:
@@ -633,7 +662,11 @@ func _hit(damage: int, hit_index := 0) -> void:
 		hud.notify("Total eclipse  ·  The Seraph casts more frequently", 2.4)
 	hud.number(target.global_position + Vector3.UP * target.model_height + camera.global_basis.x * hit_index * 0.8, damage, false)
 	if target.health > 0:
-		if _windup <= 0.0:
+		if damage <= 0:
+			return
+		if target.flinch:
+			target.flinch.strike()
+		elif _windup <= 0.0:
 			target.combat_pose("hit", 0.5 if target.species == "eclipse_seraph" else 0.22)
 		return
 	var enemy := target

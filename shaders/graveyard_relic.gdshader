@@ -1,5 +1,6 @@
 shader_type spatial;
 render_mode cull_disabled, specular_disabled;
+#include "res://shaders/winters_maw.gdshaderinc"
 uniform sampler2D field : filter_linear_mipmap,repeat_disable;
 uniform sampler2D grain : filter_linear_mipmap,repeat_enable;
 uniform int kind; // slate, moss, bone, thorn, twig, weathered timber
@@ -48,4 +49,11 @@ void fragment() {
 		EMISSION=ALBEDO*.39;
 	}
 	ROUGHNESS = .87;
+	if (kind==3 || kind==4) {
+		float ice=rime(world,g.r,true);
+		float coat=ice*(.24+.42*edge+.36*g.r);
+		ALBEDO=mix(ALBEDO,vec3(.48,.84,1.),coat);
+		EMISSION+=vec3(.17,.48,.72)*coat;
+		ROUGHNESS=mix(ROUGHNESS,.32,ice);
+	}
 }

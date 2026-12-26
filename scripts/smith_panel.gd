@@ -12,7 +12,7 @@ var action: Button
 func _ready() -> void:
 	super()
 	heading.text = "Starter Blacksmith"
-	purse = _label(Rect2(615,20,272,40),20)
+	purse = _label(Rect2(615,20,256,40),20)
 	purse.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	_label(Rect2(610,72,303,34),20).text = "Blacksmith’s wares"
 	_grid("s",35,5,Vector2(610,112),62)

@@ -1,0 +1,12 @@
+set -eu
+node logo.js
+node bot.js
+node kit.js
+node edges.js
+node atlas.js
+node scene.js
+node layered.js
+node campaigns.js
+${PDF_PYTHON:-python3} print.py
+node verify.js
+node review.js

@@ -4,6 +4,7 @@ uniform sampler2D grain : filter_linear_mipmap,repeat_enable;
 uniform sampler2D field : filter_linear_mipmap,repeat_disable;
 uniform vec3 pigment;
 uniform int kind;
+uniform vec4 sunfall; // world XZ, radius, cast phase or seconds after impact
 varying vec3 w;
 void vertex() {
 	w=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
@@ -64,4 +65,17 @@ void fragment() {
 	EMISSION=c*.34+vec3(.052,.04,.055)+glow+
 		vec3(.254,.048,.005)*smoothstep(.31,.761,vent)*(1.-smoothstep(.15,2.4,w.y));
 	ROUGHNESS=.78;
+
+	vec2 delta=w.xz-sunfall.xy;
+	if(sunfall.z>0. && dot(delta,delta)<sunfall.z*sunfall.z*1.96){
+		float d=length(delta)/sunfall.z;
+		float t=sunfall.w;
+		float eclipse=smoothstep(-.88,-.22,t)*(1.-smoothstep(.0,.24,t));
+		float falloff=1.-smoothstep(.66,1.4,d);
+		ALBEDO*=mix(vec3(1.),vec3(.12,.13,.29),falloff*eclipse);
+		EMISSION*=1.-.7*falloff*eclipse;
+		float front=smoothstep(-.013,.064,t-.21*d);
+		float heatwave=front*falloff*(1.-smoothstep(.29,1.92,t));
+		EMISSION+=heatwave*vec3(1.47,.226,.017)*(.39+.91*fracture)*(.32+.68*abs(n.y));
+	}
 }

@@ -20,9 +20,9 @@ func open() -> void:
 		var quest: Dictionary = Quests.DEFINITIONS[key]
 		var complete: bool = states[key] == Quests.State.COMPLETED
 		var ready := Quests.ready_to_finish(client.snapshot,key)
-		_line(quest.title,23,true)
+		_line(quest.title,20,true)
 		var stage := "Completed" if complete else ("In progress   ·   Ready to turn in" if ready else "In progress")
-		_line(stage,17,true).add_theme_color_override("font_color",Color("315324") if complete or ready else Color("8c3d12"))
+		_line(stage,17,true).add_theme_color_override("font_color",Color("a4dc90") if complete or ready else Color("ffae68"))
 		_line(quest.complete_text if complete else quest.start_text)
 		for part in quest.required:
 			var required: int = quest.required[part]
@@ -57,9 +57,9 @@ func _present_online() -> void:
 		var state: Dictionary = states[quest]
 		var complete: bool = state.get("state", "") == "completed"
 		var ready: bool = state.get("ready", false)
-		_line(String(def.get("title", quest)), 23, true)
+		_line(String(def.get("title", quest)), 20, true)
 		var stage := "Completed" if complete else ("In progress   ·   Ready to turn in" if ready else "In progress")
-		_line(stage, 17, true).add_theme_color_override("font_color", Color("315324") if complete or ready else Color("8c3d12"))
+		_line(stage, 17, true).add_theme_color_override("font_color", Color("a4dc90") if complete or ready else Color("ffae68"))
 		_line(String(def.get("summary", "")))
 		for objective in def.get("objectives", []):
 			var row: Dictionary = state.get("objectives", {}).get(objective.get("id", ""), {})
@@ -102,12 +102,12 @@ func _name(key: String, tier: int) -> String:
 		return String(tiers.get(str(tier), tiers.get("1", {})).get("name", key.replace("_", " ").capitalize()))
 	return key.replace("_", " ").capitalize()
 
-func _line(text: String, pt := 17, bold := false, parent: Control = null) -> Label:
+func _line(text: String, pt := 15, bold := false, parent: Control = null) -> Label:
 	var label := Label.new()
 	label.text = text
 	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	label.add_theme_font_size_override("font_size",pt)
-	label.add_theme_color_override("font_color",RpgStyle.INK)
+	label.add_theme_color_override("font_color",RpgStyle.GOLD if bold else RpgStyle.PALE)
 	if bold:
 		label.add_theme_font_override("font",RpgStyle.font())
 	(parent if parent else stack).add_child(label)

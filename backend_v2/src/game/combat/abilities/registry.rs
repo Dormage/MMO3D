@@ -610,6 +610,8 @@ static POISONED_CUT_T6: crate::game::combat::abilities::poisoned_cut::t6::Poison
     crate::game::combat::abilities::poisoned_cut::t6::PoisonedCutT6;
 static PRISM_PECK_T1: crate::game::combat::abilities::prism_peck::t1::PrismPeckT1 =
     crate::game::combat::abilities::prism_peck::t1::PrismPeckT1;
+static ORIVANE_T6: crate::game::combat::abilities::orivane::t6::OrivaneT6 =
+    crate::game::combat::abilities::orivane::t6::OrivaneT6;
 static PRISMARCH_T4: crate::game::combat::abilities::prismarch::t4::PrismarchT4 =
     crate::game::combat::abilities::prismarch::t4::PrismarchT4;
 static RATTLE_T1: crate::game::combat::abilities::rattle::t1::RattleT1 =
@@ -1052,6 +1054,7 @@ static REGISTRY: &[(&str, &dyn AbilityBehavior)] = &[
     ("poisoned_cut_t5", &POISONED_CUT_T5),
     ("poisoned_cut_t6", &POISONED_CUT_T6),
     ("prism_peck_t1", &PRISM_PECK_T1),
+    ("orivane_t6", &ORIVANE_T6),
     ("prismarch_t4", &PRISMARCH_T4),
     ("rattle_t1", &RATTLE_T1),
     ("rattle_t2", &RATTLE_T2),

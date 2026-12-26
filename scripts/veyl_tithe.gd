@@ -3,9 +3,13 @@ extends Node3D
 const Chain := preload("res://scripts/veyl_chain.gd")
 const GOLD := Color("ec9520")
 const SOUL := Color("0bc48b")
-const DEBT := Color("ff2f47")
 const COUNT := 8
 const RING := .726
+var locks: Array[int]
+var charge := AudioStreamPlayer3D.new()
+var blast := AudioStreamPlayer3D.new()
+var charging := false
+var aura := MultiMeshInstance3D.new()
 var strike: Node3D
 var rig: Skeleton3D
 var pans: Array[int]
@@ -14,7 +18,7 @@ var field := ShaderMaterial.new()
 var mint := ShaderMaterial.new()
 var light := OmniLight3D.new()
 var coins := MultiMesh.new()
-var links := Chain.links(COUNT*8)
+var links := Chain.links(128)
 var circle := preload("res://scripts/ground_sigil.gd").new()
 var mark := PlaneMesh.new()
 var points := PackedVector3Array()
@@ -24,6 +28,21 @@ func _ready() -> void:
 	rig = strike.actor._model.find_children("*","Skeleton3D",true,false)[0]
 	pans = [rig.find_bone("Wisp-1"),rig.find_bone("Wisp1")]
 	ports = [rig.find_bone("Port-1"),rig.find_bone("Port1")]
+	locks = [rig.find_bone("Lock-1"),rig.find_bone("Lock1")]
+	for sound in [charge,blast]:
+		sound.bus = &"Effects"
+		sound.unit_size = 17.
+		sound.max_distance = 55.
+		add_child(sound)
+	charge.stream = preload("res://assets/audio/veyl_rattle.wav")
+	charge.volume_db = -6.
+	blast.top_level = true
+	var glow := ShaderMaterial.new()
+	glow.shader = preload("res://shaders/veyl_aura.gdshader")
+	aura.multimesh = links
+	aura.material_override = glow
+	aura.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(aura)
 	field.shader = preload("res://shaders/veyl_tithe.gdshader")
 	strike.seal.material_override = field
 	light.light_color = SOUL
@@ -49,12 +68,34 @@ func _ready() -> void:
 func joint(index:int) -> Vector3:
 	return to_local(rig.to_global(rig.get_bone_global_pose(index).origin))
 
+func cancel() -> void:
+	charge.stop()
+	charging = false
+	links.visible_instance_count = 0
+	coins.visible_instance_count = 0
+
 func impact(big:bool) -> void:
+	charge.stop()
+	charging = false
+	var point:Vector3 = strike.global_position if big else strike.to_global(strike.dest)-Vector3.UP*.87
+	blast.global_position = point
+	blast.volume_db = -1. if big else -3.
+	blast.stream = preload("res://assets/audio/veyl_tithe.wav") if big else preload("res://assets/audio/veyl_lash.wav")
+	blast.play()
+	get_tree().call_group("veyl_reckoning","reap",point,strike.nova_range if big else 3.5,big)
 	var game := get_tree().current_scene
-	if game and game.has_method("impact_tremor"):
-		game.impact_tremor(strike.global_position if big else strike.to_global(strike.dest),.94 if big else .38)
+	if big and game and game.has_method("landing_tremor"):
+		game.landing_tremor(point,1.2)
+	elif game and game.has_method("impact_tremor"):
+		game.impact_tremor(point,.94 if big else .54)
 
 func sample(p:float,r:float,big:bool,ground:Vector3) -> void:
+	aura.visible = not big
+	if not strike.landed and not charging and p<.975:
+		charging = true
+		var draw := 2. if big else 1.55
+		charge.pitch_scale = clampf(draw*100./maxf(1.,strike.impact-strike.start),.5,2.)
+		charge.play(2.-draw*(1.-p))
 	var radius:float = strike.nova_range if big else 1.24
 	if big:
 		circle.fit(strike,radius,COUNT,RING)
@@ -119,42 +160,48 @@ func _tithe(p:float,r:float,power:float) -> void:
 				.155*bind,p*2.+r*3.,GOLD,SOUL)
 
 func _collect(p:float,r:float,power:float) -> void:
-	# Hook the victim from opposite sides, pull taut and reel the stolen
-	# light back into the scales during recovery.
-	var flight := smoothstep(.535,1.,p)
-	var pull := smoothstep(.095,.921,r)
-	var travel := flight*flight*(1.-pull)
+	# The hand leaves the drum first. The slack uncoils into a high bend
+	# that stays on its own side as the weight flies across the target.
+	var draw := smoothstep(.29,.41,p)*(1.-smoothstep(.22,.69,r))
 	var count := 0
-	coins.visible_instance_count = 2
+	coins.visible_instance_count = 2 if draw>.001 else 0
+	if draw<=.001:
+		links.visible_instance_count = 0
+		return
+	var wind := smoothstep(.43,.71,p)
+	var cast := smoothstep(.66,.88,p)
+	var cut := smoothstep(.86,1.,p)
+	var follow := smoothstep(.0,.52,r)
+	var width := .181*draw
 	for side in 2:
 		var s := side*2.-1.
 		var port := joint(ports[side])
-		var pan := joint(pans[side])
-		var tip:Vector3 = port.lerp(strike.dest,travel)
-		var bow := Vector3(s*.43,-.29,0.)*sin(travel*PI)
-		tip += Vector3.RIGHT*s*sin(travel*PI)*.74
-		var spin := Basis(Vector3.FORWARD,s*(p*9.+r*13.))*Basis(Vector3.RIGHT,PI*.5)
-		coins.set_instance_transform(side,Transform3D(spin.scaled(Vector3.ONE*maxf(.001,power*.372)),tip))
-		var length := port.distance_to(tip)
-		if length>.08:
-			var n := clampi(ceili(length*3.),1,32)
-			Chain.strand(links,count,n,port,tip,bow,.158*power,p*2.-r*2.,GOLD,DEBT)
-			count += n
-		for i in 18:
-			var u := fposmod(i/18.+p*1.65+r,1.)
-			var offset:Vector3 = strike._rad(s*(u*TAU+p*6.+r*8.))*sin(u*PI)*.554
-			var soul := tip.lerp(pan,u)+offset if strike.landed else pan.lerp(port,u)+offset
-			strike._line(soul,soul.lerp(pan if strike.landed else port,.129),.059*power,SOUL if i%3 else GOLD)
-		for j in 3:
-			var a := j*TAU/3.+s*(p*7.+r*11.)
-			var prev := tip
-			for i in 6:
-				var u := (i+1)/6.
-				var hook := tip+Vector3(cos(a+u),sin(a+u),0.)*sin(u*2.61)*.736*power
-				hook.z += u*.49
-				strike._line(prev,hook,.114*(1.1-u)*power,SOUL if i<4 else DEBT)
-				prev = hook
+		var wide := Vector3(s*5.52,5.51,-.61)
+		var high:Vector3 = strike.dest+Vector3(s*2.82,2.38,-1.7)
+		var low:Vector3 = strike.dest+Vector3(-s*(2.82+follow),-.72+follow,1.7+.61*follow)
+		var tip := joint(locks[side]).lerp(wide,wind).lerp(high,cast).lerp(low,cut)
+		var bend := port.lerp(tip,.5).lerp(high,cast)
+		var spin := Basis(Vector3.FORWARD,s*(p*9.+r*13.))*Basis(Vector3.RIGHT,PI*.5-.53*cut)
+		coins.set_instance_transform(side,Transform3D(spin.scaled(Vector3.ONE*draw*.357),tip))
+		points[side] = tip
+		var bow := Vector3(s*.43,-.54,.12)*(1.-cast)+Vector3(s*.28,.48,.0)*cast
+		count += _links(count,port,bend,bow,width,p*3.+r)
+		count += _links(count,bend,tip,Vector3.UP*.13*cut,width,p*4.+r)
+		for i in 28:
+			var u := fposmod(i*.618+p*1.52,1.)
+			var pos := bend.lerp(tip,u) if i%2 else port.lerp(bend,u)+bow*sin(u*PI)
+			var drift := Vector3(s*cos(i*2.4),sin(i*1.7)+1.,cos(i*4.7))
+			pos += drift*(.13+r*r*3.1)
+			strike._line(pos,pos+drift*(.106+.21*r),.052*power,SOUL if i%3 else Color.WHITE)
 	links.visible_instance_count = count
+
+func _links(offset:int,a:Vector3,b:Vector3,bow:Vector3,width:float,phase:float) -> int:
+	var length := a.distance_to(b)
+	if length<.08:
+		return 0
+	var n := clampi(ceili((length+bow.length())*2.5),1,32)
+	Chain.strand(links,offset,n,a,b,bow,width,phase,Color(.018,1.1,.21),Color(.62,1.8,.91))
+	return n
 
 func _burst(p:float,r:float,power:float,big:bool) -> void:
 	for i in 32:

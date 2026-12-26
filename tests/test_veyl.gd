@@ -19,7 +19,7 @@ func run() -> void:
 	root.add_child(hero)
 	var fx = boss.strike
 	var rig:Skeleton3D = boss._model.find_children("*","Skeleton3D",true,false)[0]
-	for joint in ["Watch","Head","Plume","Wisp1","Port-1","Port1","Wisp-1","Fob","Train1","Cravat"]:
+	for joint in ["Lock1","Lock-1","Watch","Head","Plume","Wisp1","Port-1","Port1","Wisp-1","Fob","Train1","Cravat"]:
 		if rig.find_bone(joint)<0:
 			return fail("Missing "+joint)
 	for enraged in [false,true]:
@@ -31,8 +31,20 @@ func run() -> void:
 			var peak := 2. if big else 46./30.
 			hero.position = Vector3(1.,.02,6.)
 			fx.begin(10,10+wind,hero,key,6.62)
-			fx.sample(10+wind*.82)
 			var spell = fx.spell_fx
+			# Let the idle blend complete before sampling the back draw.
+			for step in 7:
+				boss._player.advance(.02)
+			fx.sample(10+wind*.32)
+			if not big:
+				for side in 2:
+					var grip:Vector3 = spell.joint(spell.ports[side])
+					if grip.distance_to(spell.joint(spell.locks[side]))>.6:
+						return fail("Hand missed back drum")
+			var pitch:float = (200. if big else 155.)/wind
+			if not spell.charging or not is_equal_approx(spell.charge.pitch_scale,pitch):
+				return fail("Charge sound out of step")
+			fx.sample(10+wind*.82)
 			if boss._player.current_animation!=clip or absf(boss._player.current_animation_position-peak*.82)>.001:
 				return fail(key+" late windup")
 			if spell.coins.visible_instance_count!=(8 if big else 2) or spell.links.visible_instance_count<=0:
@@ -42,6 +54,8 @@ func run() -> void:
 			if fx.used>fx.pieces.instance_count or spell.field.get_shader_parameter("age")!=-1.:
 				return fail(key+" cast did not reset")
 			fx.stop_cast()
+			if spell.charging or spell.links.visible_instance_count or spell.coins.visible_instance_count:
+				return fail("Cancelled cast left links or sound")
 			if spell.is_visible_in_tree() or boss._player.current_animation==clip:
 				return fail(key+" cancelled cast")
 			# Recovery from a missing windup must disregard the last custom radius.
@@ -59,9 +73,16 @@ func run() -> void:
 						return fail("Coin off its mark")
 			elif spell.links.visible_instance_count<2:
 				return fail("Missing strike chains")
+			elif spell.points[0].x<2. or spell.points[1].x> -2. or spell.points[0].z<=fx.dest.z:
+				return fail("Weights did not cross the target")
+			elif spell.joint(spell.ports[0]).x<=0 or spell.joint(spell.ports[1]).x>=0:
+				return fail("Lower arms did not cross on contact")
 			fx.sample(723)
 			if absf(spell.field.get_shader_parameter("age")-.23)>.001 or fx.used>fx.pieces.instance_count:
 				return fail(key+" recovery")
+			fx.sample(754)
+			if not big and (spell.links.visible_instance_count or spell.coins.visible_instance_count):
+				return fail("Weapons persisted after follow-through")
 			fx.sample(769)
 			if fx.visible or boss._player.current_animation==clip:
 				return fail(key+" did not settle")
@@ -83,6 +104,10 @@ func run() -> void:
 		if fx.ward.visible or fx.tether.visible or fx.tether.is_processing() or (mat.get_shader_parameter("fracture")>.99)==restored:
 			return fail("Contract cleanup")
 	print("VEYL_OK contract voided and expired")
+	fx.spell_fx.blast.stop()
 	boss.free()
 	hero.free()
+	for i in 30:
+		await process_frame
+		OS.delay_msec(12)
 	quit()

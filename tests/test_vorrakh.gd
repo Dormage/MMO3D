@@ -41,8 +41,21 @@ func run() -> void:
 			var peak := 2. if big else 46./30.
 			hero.position = Vector3(1.,-.42,3.)
 			fx.begin(10,10+wind,hero,key,6.62)
-			fx.sample(10+wind*.82)
 			var spell = fx.spell_fx
+			for i in 7:
+				boss._player.advance(.02)
+			fx.sample(10+wind*.24)
+			var low := rig.get_bone_global_pose(spell.socket).origin
+			fx.sample(10+wind*.58)
+			var high := rig.get_bone_global_pose(spell.socket).origin
+			if big and (high.y-low.y<4. or not spell.streams.visible):
+				return fail("Nova missing dive, rear or heat streams")
+			if not big and (absf(high.x)<1. or spell.streams.visible):
+				return fail("Solar Maw missing lateral draw")
+			var pitch:float = (200. if big else 155.)/wind
+			if not spell.charging or not is_equal_approx(spell.intake.pitch_scale,pitch):
+				return fail(key+" audio timing")
+			fx.sample(10+wind*.82)
 			if boss._player.current_animation!=clip or absf(boss._player.current_animation_position-peak*.82)>.001:
 				return fail(key+" late windup")
 			if not spell.sun.visible or spell.corona.get_shader_parameter("eclipse")!=big or spell.fangs.visible_instance_count!=(16 if big else 6):
@@ -60,7 +73,7 @@ func run() -> void:
 					if absf(foot.y+tan(dune.rotation.x)*foot.z-.07)>.01:
 						return fail("Fang off slope")
 			fx.stop_cast()
-			if spell.is_visible_in_tree() or boss._player.current_animation==clip:
+			if spell.charging or spell.is_visible_in_tree() or boss._player.current_animation==clip:
 				return fail(key+" cancelled cast")
 			# A fresh observer may see the impact without a cast packet.
 			fx.release(700,hero,key)
@@ -69,6 +82,9 @@ func run() -> void:
 				return fail(key+" missed windup")
 			if fx.seal.visible or not spell.scar.visible or not spell.batch.visible:
 				return fail("Missing impact")
+			var jaw := rig.get_bone_global_pose(spell.socket).origin
+			if jaw.z-high.z<2. or jaw.y>4. or spell.streams.visible:
+				return fail(key+" missing jaw strike")
 			var scar_position:Vector3 = spell.scar.global_position
 			if big and not is_equal_approx(fx.seal.scale.x,7.68):
 				return fail("Missed nova radius")
@@ -100,6 +116,10 @@ func run() -> void:
 		return fail("Scorch did not cool")
 	print("VORRAKH_OK seal broken and expired")
 	dune.free()
+	fx.spell_fx.blast.stop()
 	boss.free()
 	hero.free()
+	for i in 30:
+		await process_frame
+		OS.delay_msec(12)
 	quit()

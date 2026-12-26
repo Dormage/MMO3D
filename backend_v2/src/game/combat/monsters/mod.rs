@@ -366,6 +366,9 @@ mod golem3;
 mod ice_queen;
 mod kharoz;
 mod khepra;
+mod cinderclasp;
+mod gloamstalker;
+mod veilbloom;
 mod knellwing;
 mod lamb;
 mod mama_elephant;
@@ -377,6 +380,7 @@ mod ossivar;
 mod papa_elephant;
 mod peacock;
 mod piglet;
+mod orivane;
 mod prismarch;
 mod pyre_herald;
 mod rimefang;
@@ -446,6 +450,9 @@ static REGISTRY: &[(&str, &dyn MonsterBehavior)] = &[
     ("road_warden", &road_warden::BEHAVIOR),
     ("mire_harrower", &mire_harrower::BEHAVIOR),
     ("bilewraith", &bilewraith::BEHAVIOR),
+    ("cinderclasp", &cinderclasp::BEHAVIOR),
+    ("gloamstalker", &gloamstalker::BEHAVIOR),
+    ("veilbloom", &veilbloom::BEHAVIOR),
     ("knellwing", &knellwing::BEHAVIOR),
     ("cinder_eye", &cinder_eye::BEHAVIOR),
     ("cloudhart", &cloudhart::BEHAVIOR),
@@ -464,6 +471,7 @@ static REGISTRY: &[(&str, &dyn MonsterBehavior)] = &[
     ("glass_stinger", &glass_stinger::BEHAVIOR),
     ("maw_of_dust", &maw_of_dust::BEHAVIOR),
     ("dune_reaver", &dune_reaver::BEHAVIOR),
+    ("orivane", &orivane::BEHAVIOR),
     ("prismarch", &prismarch::BEHAVIOR),
     ("vesperion", &vesperion::BEHAVIOR),
     ("rimefang", &rimefang::BEHAVIOR),

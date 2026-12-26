@@ -11,7 +11,7 @@ var bag_title: Label
 var status: Label
 var detail: Label
 
-func _label(rect: Rect2, font_size: int, ink := false) -> Label:
+func _label(rect: Rect2, font_size: int, plain := false) -> Label:
 	var label := Label.new()
 	window.add_child(label)
 	label.position = rect.position
@@ -19,8 +19,8 @@ func _label(rect: Rect2, font_size: int, ink := false) -> Label:
 	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	label.mouse_filter = MOUSE_FILTER_IGNORE
 	label.add_theme_font_size_override("font_size",font_size)
-	if ink:
-		label.add_theme_color_override("font_color",RpgStyle.INK)
+	if plain:
+		label.add_theme_color_override("font_color",RpgStyle.PALE)
 	else:
 		RpgStyle.heading(label)
 	return label
@@ -37,12 +37,12 @@ func _button(rect: Rect2, text: String, fn: Callable, primary := false) -> Butto
 
 func _ready() -> void:
 	super()
-	heading.size = Vector2(830,44)
+	heading.size = Vector2(897,62)
 	close.position = Vector2(905,23)
 	window.size = DIM
 	RpgStyle.surface(window,RpgStyle.Surface.LEATHER,Rect2(24,66,550,350))
 	RpgStyle.surface(window,RpgStyle.Surface.NICHE,Rect2(586,66,354,615))
-	RpgStyle.surface(window,RpgStyle.Surface.PAPER,Rect2(24,425,550,169))
+	RpgStyle.surface(window,RpgStyle.Surface.LEATHER,Rect2(24,425,550,169))
 	bag_title = _label(Rect2(43,72,490,34),20)
 	_grid("",Catalog.CAPACITY,7,Vector2(88,112),60)
 	detail = _label(Rect2(34,601,535,32),18)
@@ -62,4 +62,4 @@ func _layout() -> void:
 	if not visible or size.x < 32 or size.y < 32:
 		return
 	window.scale = Vector2.ONE*minf(1.,minf((size.x-28)/DIM.x,(size.y-28)/DIM.y))
-	window.position = ((size-DIM*window.scale)*.5).round()
+	_center()

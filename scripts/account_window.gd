@@ -95,7 +95,7 @@ func _ready() -> void:
 	selection.add_child(roster)
 	roster.custom_minimum_size.y = 167
 	roster.add_theme_stylebox_override("panel",RpgStyle.box(Color("23140e"),Color("bc8e52"),8))
-	roster.add_theme_stylebox_override("selected",RpgStyle.box(Color("315048"),RpgStyle.GOLD))
+	RpgStyle.catalogue(roster)
 	roster.add_theme_color_override("font_color",RpgStyle.PALE)
 	roster.add_theme_constant_override("v_separation",7)
 	roster.item_activated.connect(enter)
@@ -123,20 +123,21 @@ func _layout() -> void:
 		zoom.position = Vector2(gallery.size.x*.75-67,gallery.size.y-51)
 	var factor := minf(1.0, minf(size.x / (window.size.x + 32), size.y / (window.size.y+32)))
 	window.scale = Vector2.ONE * factor
-	window.position = (size - window.size * factor) / 2.0
+	var initial := (size - window.size * factor) / 2.0
 	if size.x > 1250 and not creator.visible:
-		window.position.y = maxf(10, size.y * .96 - window.size.y * factor)
+		initial.y = maxf(10, size.y * .96 - window.size.y * factor)
 	if not gallery.visible and size.x > 1250:
-		window.position.x = size.x * .045
-		window.position.y = maxf(10, size.y * .94 - window.size.y * factor)
-	heading.size = Vector2(422, 40)
+		initial.x = size.x * .045
+		initial.y = maxf(10, size.y * .94 - window.size.y * factor)
+	heading.size = Vector2(445, 60)
+	heading.place(size,initial)
 
 func _field(parent: Control, field: LineEdit, hint: String, limit: int) -> void:
 	parent.add_child(field)
 	field.placeholder_text = hint
 	field.max_length = limit
 	field.custom_minimum_size.y = 40
-	field.add_theme_stylebox_override("normal", RpgStyle.box(Color("23140e"), Color("bc8e52"), 8))
+	RpgStyle.field(field)
 
 func _button(parent: Control, title: String, action: Callable, primary := false) -> void:
 	var button := Button.new()

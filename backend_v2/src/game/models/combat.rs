@@ -819,6 +819,8 @@ impl Mob {
             "crown_of_totality".to_string()
         } else if self.nova && self.species == "ossivar" {
             "bone_cathedral".to_string()
+        } else if self.nova && self.species == "orivane" {
+            "lantern_corona".to_string()
         } else if self.nova && self.species == "prismarch" {
             "faultline_crown".to_string()
         } else if self.nova && self.species == "rimefang" {

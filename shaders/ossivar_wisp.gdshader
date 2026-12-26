@@ -13,6 +13,6 @@ void fragment() {
 	float wall = abs(d-.47-wisps*.088);
 	float haze = 1.-smoothstep(.34,1.,d);
 	float fire = (1.-smoothstep(0.,.069,wall))*(.5+.5*wisps);
-	ALBEDO = vec3(.04,.94,.67)*haze + vec3(.31,1.,.95)*fire;
+	ALBEDO = vec3(.24,.94,.04)*haze + vec3(.57,1.,.16)*fire;
 	ALPHA = .39*haze+.45*fire;
 }

@@ -1,13 +1,13 @@
 extends Node3D
 ## Skin, membranes and Thunder Breath follow the imported clip, including seeks.
-const FROST := preload("res://shaders/azure_breath.gdshader")
+const BREATH := preload("res://shaders/azure_breath.gdshader")
 var anim: AnimationPlayer
 var skeleton: Skeleton3D
 var muzzle: int
 var jet := Node3D.new()
 var light := OmniLight3D.new()
-var frost := ShaderMaterial.new()
-var flakes := MultiMesh.new()
+var plasma := ShaderMaterial.new()
+var sparks := MultiMesh.new()
 var eyes: StandardMaterial3D
 var membrane := ShaderMaterial.new()
 var brass := ShaderMaterial.new()
@@ -40,10 +40,10 @@ func _ready() -> void:
 	light.omni_range = 2.45
 	light.light_energy = 0
 	add_child(jet)
-	frost.shader = FROST
+	plasma.shader = BREATH
 	# All three crossed sheets share one draw, including when viewed end-on.
 	var sheet := ImmediateMesh.new()
-	sheet.surface_begin(Mesh.PRIMITIVE_TRIANGLES, frost)
+	sheet.surface_begin(Mesh.PRIMITIVE_TRIANGLES, plasma)
 	for layer in 3:
 		var axis := Vector3.RIGHT.rotated(Vector3.BACK,layer*PI/3.)
 		for j in 12:
@@ -51,7 +51,7 @@ func _ready() -> void:
 				var u := (j+floorf(corner*.5))/12.
 				var side:int = corner%2
 				sheet.surface_set_uv(Vector2(u,side))
-				sheet.surface_add_vertex(axis*(side*2.-1.)*(.22+.56*u)+Vector3.BACK*u)
+				sheet.surface_add_vertex(axis*(side*2.-1.)*(.28+.71*u)+Vector3.BACK*u)
 	sheet.surface_end()
 	var plane := MeshInstance3D.new()
 	plane.mesh = sheet
@@ -61,15 +61,16 @@ func _ready() -> void:
 	var shard := SphereMesh.new()
 	shard.radial_segments = 5
 	shard.rings = 1
-	var ice := StandardMaterial3D.new()
-	ice.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	ice.vertex_color_use_as_albedo = true
-	shard.material = ice
-	flakes.transform_format = MultiMesh.TRANSFORM_3D
-	flakes.use_colors = true
-	flakes.mesh = shard
-	flakes.instance_count = 86
-	particles.multimesh = flakes
+	var filament := StandardMaterial3D.new()
+	filament.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	filament.vertex_color_use_as_albedo = true
+	shard.material = filament
+	sparks.transform_format = MultiMesh.TRANSFORM_3D
+	sparks.use_colors = true
+	sparks.mesh = shard
+	sparks.instance_count = 86
+	particles.add_to_group("particle_emitters")
+	particles.multimesh = sparks
 	particles.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	jet.add_child(particles)
 	jet.hide()
@@ -95,7 +96,7 @@ func _process(delta: float) -> void:
 	if eyes:
 		eyes.emission_energy_multiplier = (.82+power*1.41)*fade
 		eyes.albedo_color = Color("142441").lerp(Color("069fc9"),fade)
-	light.light_energy = power*.88 if attack else 0.
+	light.light_energy = power*1.44 if attack else 0.
 	jet.visible = attack and t > .365 and t < .817
 	if not attack:
 		return
@@ -112,13 +113,13 @@ func _process(delta: float) -> void:
 	jet.position = origin
 	var up := Vector3.UP if absf(direction.y)<.995 else Vector3.RIGHT
 	jet.basis = Basis.looking_at(direction,up,true).scaled_local(Vector3(width,width,maxf(.001,origin.distance_to(aim)*extent)))
-	frost.set_shader_parameter("phase",t)
-	for i in flakes.instance_count:
+	plasma.set_shader_parameter("phase",t)
+	for i in sparks.instance_count:
 		var a := i*2.399+t*7.
 		var u := fposmod(t*3.4+i*.413,1.)
 		var r := (.06+.86*u)*(.65+.32*sin(i*7.1))
 		var pos := Vector3(cos(a)*r,sin(a)*r,u)
 		var size := maxf(.001,(.024+.043*(i%4)/3.)*sin(u*PI))
 		var basis := Basis(Vector3.UP,sin(a)*.23).scaled(Vector3(size,size*.74,size*.71))
-		flakes.set_instance_transform(i,Transform3D(basis,pos))
-		flakes.set_instance_color(i,Color("65d9ff") if i%2 else Color("efffff"))
+		sparks.set_instance_transform(i,Transform3D(basis,pos))
+		sparks.set_instance_color(i,Color("65d9ff") if i%2 else Color("ffcf68"))

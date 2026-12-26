@@ -37,6 +37,6 @@ void fragment() {
 	}
 	float runes = script*(.41+.84*charge);
 	float jade = .86*rim + advance*(glass+vein*(.54+echo)+.14*(1.+cloud))+echo;
-	ALBEDO = vec3(.013,.012,.048)+vec3(.017,1.05,.81)*jade+vec3(1.,.61,.17)*runes+vec3(.6,.58,.4)*echo;
+	ALBEDO = vec3(.013,.012,.048)+vec3(.34,1.05,.036)*jade+vec3(1.,.61,.17)*runes+vec3(.6,.58,.4)*echo;
 	ALPHA = clamp(.22+advance*.34+jade+runes,0.,1.)*(1.-smoothstep(.986,1.,d))*(1.-smoothstep(.29,.66,t));
 }

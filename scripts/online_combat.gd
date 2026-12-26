@@ -108,6 +108,11 @@ func _anticipate(seq: int, slot: int, victim: int) -> void:
 		var limit: float = row.trigger_range + (enemy.body_radius if enemy is PopulationActor else .4)
 		if distance > 30:
 			return
+		if enemy is PopulationActor and enemy.chest:
+			# Walk up to a chest with empty hands. The server opens it.
+			if slot == 0:
+				player.network.approach(enemy.global_position,enemy.chest.REACH+enemy.body_radius)
+			return
 		if distance > limit:
 			player.network.approach(enemy.global_position,limit)
 			return
@@ -473,6 +478,14 @@ func _event(net: Node, ev: Array) -> void:
 			attacker.frost.release(amount,true)
 		elif attacker and attacker.strike:
 			attacker.strike.release(amount,_hero(net,ev[2]),key)
+			# Corona is an area cast. The primary target may have escaped,
+			# and the damage records can precede the impact in this frame.
+			if key == "lantern_corona" and attacker.strike.visible and attacker.strike.landed:
+				for hit in last_frame.events:
+					if hit[0]=="hurt" and hit[1]==ev[1] and hit[4]>0:
+						var victim := _hero(net,hit[2])
+						if victim and victim.visible:
+							attacker.strike.spell_fx.hit_at(victim.global_position)
 		return
 	if kind == "frost_wave":
 		var boss = net.monsters.actors.get(ev[1])
@@ -498,7 +511,7 @@ func _event(net: Node, ev: Array) -> void:
 			target = null
 		enemy.kill(net,last_frame.tick)
 		if actor == player:
-			hud.notify(enemy.display_name+" defeated  ·  L to collect loot")
+			hud.notify(enemy.display_name+(" opened" if enemy.chest else " defeated")+"  ·  L to collect loot")
 		return
 	if kind == "broken" and enemy:
 		enemy.combat_pose("hit",.24)
@@ -507,11 +520,14 @@ func _event(net: Node, ev: Array) -> void:
 	if kind == "hit" and enemy:
 		if actor == player and amount > 0:
 			GameAudio.impact(false)
-		if not enemy.dragon_fx:
-			_recoil(enemy)
+		if amount > 0 and enemy.health > 0 and not enemy._dead:
+			if enemy.flinch:
+				enemy.flinch.strike()
+			elif not enemy.dragon_fx:
+				_recoil(enemy)
+				if enemy._emote_time <= 0:
+					enemy.combat_pose("hit",.22)
 		hud.number(enemy.global_position+Vector3.UP*enemy.model_height,amount,false)
-		if enemy._emote_time <= 0:
-			enemy.combat_pose("hit",.22)
 		return
 	if not actor:
 		return

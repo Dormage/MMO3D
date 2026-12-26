@@ -41,7 +41,7 @@ func _home() -> void:
 			if (region.id == "town") != home:
 				# Review-only inspection maps launch from the command line; they
 				# must not leak into the player-facing teleporter list.
-				if region.get("review", false):
+				if region.get("review", false) or region.id == "cave2":
 					continue
 				if client.remote and region.get("online", true) == false:
 					continue

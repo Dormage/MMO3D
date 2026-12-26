@@ -1,0 +1,62 @@
+{
+  "region": "cave2",
+  "placement": "pools",
+  "actors": [
+    {
+      "key": "cinderclasp",
+      "name": "Cinderclasp",
+      "glb": "res://assets/models/monsters/cinderclasp.glb",
+      "scale": 0.82,
+      "height": 1.72,
+      "radius": 0.73,
+      "health": 60,
+      "speed": 1.35,
+      "wander": 4,
+      "count": 9,
+      "attack_chance": 0.0,
+      "respawnSeconds": 15
+    },
+    {
+      "key": "gloamstalker",
+      "name": "Gloamstalker",
+      "glb": "res://assets/models/monsters/gloamstalker.glb",
+      "scale": 0.86,
+      "height": 1.55,
+      "radius": 0.91,
+      "health": 60,
+      "speed": 1.35,
+      "wander": 4,
+      "count": 9,
+      "attack_chance": 0.0,
+      "respawnSeconds": 15
+    },
+    {
+      "key": "veilbloom",
+      "name": "Veilbloom",
+      "glb": "res://assets/models/monsters/veilbloom.glb",
+      "scale": 0.86,
+      "height": 2.4,
+      "radius": 0.49,
+      "health": 96,
+      "speed": 1.35,
+      "wander": 3,
+      "count": 9,
+      "attack_chance": 0,
+      "respawnSeconds": 15
+    },
+    {
+      "key": "orivane",
+      "name": "Orivane, the Lantern Sovereign",
+      "glb": "res://assets/models/monsters/orivane.glb",
+      "scale": 1.0,
+      "height": 3.78,
+      "radius": 1.52,
+      "health": 1850,
+      "speed": 1.35,
+      "wander": 1.5,
+      "count": 1,
+      "attack_chance": 0.0,
+      "respawnSeconds": 90
+    }
+  ]
+}

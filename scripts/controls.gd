@@ -1,6 +1,8 @@
 extends Node
 ## Default keys are stable action IDs. Swapping two bindings keeps every action reachable.
 signal bindings_changed
+signal window_positions_reset
+var window_positions := {}
 const FILE := "user://settings.cfg"
 const ACTIONS := {
 	KEY_1:"Attack", KEY_2:"Weapon skill", KEY_3:"Shield skill", KEY_4:"Helmet skill",
@@ -25,6 +27,11 @@ var volumes := {"Master":100,"Ambient":100,"Music":100,"Effects":100}
 func _ready() -> void:
 	var cfg := ConfigFile.new()
 	cfg.load(FILE)
+	if cfg.has_section("windows"):
+		for id in cfg.get_section_keys("windows"):
+			var point = cfg.get_value("windows",id)
+			if point is Vector2 and point.is_finite():
+				window_positions[id] = point
 	for id in ACTIONS:
 		var code = cfg.get_value("keys",str(id),id)
 		if typeof(code)!=TYPE_INT or not allowed(code) or keys.values().has(code):
@@ -45,7 +52,7 @@ func _ready() -> void:
 	get_tree().node_added.connect(_route)
 
 func _route(node: Node) -> void:
-	if node is GPUParticles3D or node is CPUParticles3D:
+	if node is GPUParticles3D or node is CPUParticles3D or node.is_in_group("particle_emitters"):
 		node.add_to_group("particle_emitters")
 		_particles(node)
 	if node is AudioStreamPlayer or node is AudioStreamPlayer3D or node is AudioStreamPlayer2D:
@@ -62,6 +69,11 @@ func set_ui_scale(percent: int) -> void:
 	ui_scale = clampi(percent,65,125)
 	get_window().content_scale_factor = ui_scale * .01
 
+func reset_window_positions() -> void:
+	window_positions.clear()
+	window_positions_reset.emit()
+	save()
+
 func save() -> void:
 	var cfg := ConfigFile.new()
 	for id in ACTIONS:
@@ -72,6 +84,8 @@ func save() -> void:
 		cfg.set_value("options",option,options[option])
 	cfg.set_value("graphics","level",quality)
 	cfg.set_value("graphics","ui_scale",ui_scale)
+	for id in window_positions:
+		cfg.set_value("windows",id,window_positions[id])
 	if cfg.save(FILE)!=OK:
 		push_warning("Unable to save settings")
 

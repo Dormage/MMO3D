@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>MMOBPG asset brief</title>
+<meta name="claude:search" content="Art brief for the landing page of MMOBPG, a multiplayer fantasy game for students where bots are allowed. Lists the 13 assets the designer needs to make, with sizes, file names, priorities and reference images, plus what already exists in the game. Dark violet and gold page in a pixel art style. Also called an asset list, design brief or shot list.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya:wght@800&family=Atkinson+Hyperlegible:wght@400;700&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#241c33;--deep:#19132a;--lift:#372b4e;--ink:#f3ecdf;--soft:#c9bdd6;--gold:#edae4b;--water:#8cc4d8}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:20px}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 "Atkinson Hyperlegible",Verdana,sans-serif;overflow-x:clip}
+section,header>div,footer{padding:clamp(32px,5vw,68px) max(5vw,16px)}
+section>*,header>div>*,footer>*{max-width:1240px;margin-inline:auto}
+h1,h2,h3{font-family:Alegreya,Georgia,serif;font-weight:800;line-height:1.08;margin-top:0;text-wrap:balance}
+h1{font-size:clamp(34px,5vw,52px);margin-bottom:14px}h2{font-size:clamp(28px,3.6vw,40px);margin-bottom:12px}h3{font-size:24px;margin-bottom:8px}
+p{margin-top:0}section>p,header p{max-width:1240px}section>p span,header p span{display:block;max-width:68ch}
+a{color:var(--water)}img{display:block;max-width:100%}
+header{background:var(--deep)}header>img{width:100%;height:min(56vw,520px);object-fit:cover;object-position:50% 25%;image-rendering:auto}
+nav{display:flex;gap:8px;overflow-x:auto;padding-top:6px}nav a{flex:none;padding:11px 16px;background:var(--lift);color:var(--ink);text-decoration:none}
+nav a:hover{background:var(--gold);color:#19132a}a:focus-visible{outline:3px solid var(--water);outline-offset:2px}
+.deep{background:var(--deep)}.lift{background:var(--lift)}
+.item{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:8px 48px;padding-block:28px;border-top:2px solid #54456f}
+.item p{max-width:66ch;margin-bottom:10px}
+dl{margin:0;font-size:16px}dt{color:var(--gold);font-weight:700}dd{margin:0 0 10px;overflow-wrap:anywhere}
+.pics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-block:24px}
+figure{margin:0}.pics img{width:100%;aspect-ratio:16/9;object-fit:cover}figcaption{font-size:15px;color:var(--soft);padding-top:6px}
+.boss{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:16px;align-items:end;margin-top:28px}.boss img{height:110px;width:100%;object-fit:contain}.boss figcaption{text-align:center}
+.sw{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));margin-block:20px}.sw div{padding:44px 10px 10px;font-size:14px;line-height:1.3}
+ul{padding-left:20px;margin:0}li{margin-bottom:8px;max-width:68ch}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:32px 56px}
+ol.flow{list-style:none;padding:0;margin-block:24px 0;display:grid;gap:4px}ol.flow li{max-width:none;margin:0;background:var(--lift);padding:12px 16px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr) minmax(0,1.4fr);gap:4px 24px}ol.flow b{color:var(--gold)}ol.flow i{font-style:normal;color:var(--soft)}
+@media(max-width:760px){.item,.two{grid-template-columns:minmax(0,1fr)}.pics{grid-template-columns:repeat(2,minmax(0,1fr))}.boss,.sw{grid-template-columns:repeat(4,minmax(0,1fr))}ol.flow li{grid-template-columns:minmax(0,1fr)}}
+#cost div{display:grid;grid-template-columns:52px minmax(0,1fr) 56px;gap:10px;align-items:center;margin-bottom:8px}#cost i{display:block;height:26px;background:var(--gold);min-width:2px}#cost span:last-child{text-align:right;font-weight:700}
+</style></head><body>
+<header><img src="img/splash.jpg" alt="Current MMOBPG splash art: a hero in a yellow scarf looks over a graveyard, floating islands and a desert, under the gold game logo">
+<div><h1>MMOBPG landing page: 13 assets for Astra</h1>
+<p><span>MMOBPG is a multiplayer fantasy game for computer science students. It is fun to play by hand at first, then progress gets exponentially harder, until the smart move is to build a bot. The page invites students to play, says openly that bots are allowed and expected, and leaves the how to them. The splash art above sets the style, but it exists only as one flat 1280 × 720 JPG with the logo baked in, so most of this list is about turning it into parts a website can use.</span></p>
+<p><span>Assets 1 to 8 are needed for launch. If time is short, start with 1, 2 and 3, because everything else takes its look from them.</span></p>
+<nav aria-label="Sections"><a href="#story">Story</a><a href="#page">Page plan</a><a href="#style">Style</a><a href="#launch">Needed for launch</a><a href="#later">Nice to have</a><a href="#have">Not needed from Astra</a><a href="#delivery">Delivery</a></nav></div></header>
+
+<section id="story" class="lift"><h2>Play first, then get clever</h2>
+<div class="two"><div><p>The page should feel like an invitation to a great game, with a wink. The bot is a discovery, so it appears small at the top and matters more further down. These real crafting costs tell the story: each better sword takes almost three times the materials of the one before.</p>
+<h3>Draft wording for the bot section</h3><p>“Bots are welcome here. We expect them. Read the screen, map the memory, listen to the network, combine them, or find a way we haven’t thought of. How you do it is up to you.”</p>
+<h3>Draft wording for the rules</h3><p>“Get ahead any way you can, as long as you don’t ruin the game for anyone else. This competition is an experiment: we will add rules as it runs, and they will apply retroactively.”</p>
+<h3>Why people come back</h3><p>Bots do the grind: gathering and earning gold. The players then return in person to gear up, duel others for rank, and form parties for bosses nobody can beat alone. The page should end on that high, not on the grind.</p></div>
+<div id="cost" role="img" aria-label="Materials for a sword by tier: 12, 36, 96, 264, 732 and 2,053"></div></div></section>
+
+<section id="page" class="deep"><h2>Where each asset goes on the page</h2>
+<p><span>One long page, top to bottom. Numbers refer to the assets below.</span></p>
+<ol class="flow" id="flow"></ol></section>
+
+<section id="style"><h2>Pixel art for the brand, real 3D for the game</h2>
+<p><span>The splash is pixel art, while the game itself is colourful low-poly 3D. The page uses both on purpose: Astra’s pixel art frames everything (logo, hero, panels, badges), and screenshots and video always show the actual game. Please don’t paint pictures that could be mistaken for gameplay.</span></p>
+<div class="pics" id="pics"></div>
+<div class="sw" id="sw"></div>
+<p><span>Colours are sampled from the splash, so treat them as a starting point. Violet and slate carry the backgrounds, and gold is kept for the logo and the main buttons.</span></p></section>
+
+<section id="launch" class="deep"><h2>Needed for launch</h2><div id="must"></div>
+<h2 id="clips">Notes on the clips for the film</h2><div class="two"><ul>
+<li>All 11 clips are silent, so the film needs music and sound. The game has its own soundtrack to draw from.</li>
+<li>The ten named clips are clean 1920 × 1080 at 30 fps. Export at that size rather than enlarging to 4K.</li>
+<li>The Black Dragon screen recording shows the Inventory and Quests buttons, the mouse pointer and a credit line. Record it again without them, since it is the biggest boss in the game.</li></ul><ul>
+<li>No clip shows several players together. For a multiplayer game, please add a party fighting a boss and two players duelling. Those are the moments the whole game builds towards.</li>
+<li>Pines and The Lantern Deep have no clip yet.</li>
+<li>Open with the world and the bosses. If the clockwork companion appears at all, save it for the last second.</li></ul></div></section>
+<section id="later"><h2>Nice to have</h2><div id="nice"></div></section>
+
+<section id="have" class="lift"><h2>Not needed from Astra</h2>
+<div class="two"><div><h3>Taken from the game</h3><ul>
+<li>Clean screenshots of the ten regions. Stills from the new clips cover some of them, and the rest need capturing.</li>
+<li>Large transparent renders of the bosses. Today’s portraits are only 192 px, but the 3D models can be rendered bigger.</li>
+<li>Inventory, auction house and combat screenshots.</li>
+<li>Item icons, which already exist at about 1254 px.</li>
+<li>Music and sound for the film.</li></ul></div>
+<div><h3>Built in code</h3><ul>
+<li>Leaderboard table, buttons, menus and layout, using the frames from asset 5.</li>
+<li>Windows, Linux and macOS symbols, and small interface icons.</li>
+<li>Drifting clouds, parallax and hover effects, using the layers from asset 2.</li></ul></div></div>
+<div class="boss" id="boss"></div></section>
+
+<section id="delivery"><h2>How to deliver</h2>
+<div class="two"><ul>
+<li>Transparent PNG, sRGB, unless the asset says otherwise. No JPG for anything with pixel edges.</li>
+<li>Draw on a small pixel grid and enlarge by whole numbers with nearest-neighbour scaling, so pixels stay square and sharp.</li>
+<li>Use the same pixel size within a scene. Don’t mix fine and chunky pixels.</li></ul><ul>
+<li>Keep the layered source file for assets 1, 2 and 3.</li>
+<li>Keep words out of the artwork, apart from the logo, the film and its stills. The page sets all other text.</li>
+<li>Use the file names given, in one folder. I convert and compress for the web.</li></ul></div></section>
+
+<footer class="deep"><p>Reference images are from the MMOBPG game project. Region and boss names match the current game data.</p></footer>
+<script>{
+const $=i=>document.getElementById(i);
+const cost=[12,36,96,264,732,2053];
+$('cost').innerHTML='<p>Materials to craft a sword</p>'+cost.map((n,i)=>`<div><span>Tier ${i+1}</span><i style="width:${n/20.53}%"></i><span>${n.toLocaleString('en')}</span></div>`).join('');
+const flow=[["Hero","Logo, an invitation to play, download and film buttons over the layered key art","1, 2, 3"],["Film","Astra’s cinematic, also on YouTube","4"],["The world","Ten regions in real screenshots","10, 11"],["Bosses","Line-up of 3D renders","5"],["The climb","Early progress is quick, then the costs explode","6"],["Bots are welcome","A short, open-ended statement that bots are allowed and expected","3"],["Better together","Ranked duels and party bosses, shown with real game footage","4, 5"],["Live leaderboard","Arena rating, wins, losses and draws","5, 7"],["Downloads","Windows, Linux and macOS","5, 8"],["Rules, questions, credits","Text","11"]];
+$('flow').innerHTML=flow.map(([a,b,c])=>`<li><b>${a}</b><span>${b}</span><i>Assets ${c}</i></li>`).join('').replace(/Assets (\d+)</g,'Asset $1<');
+const pics=[["town","First City"],["bazaar","Ashkari Bazaar"],["second","Second City"],["sobioor","Sobioor"],["azure","Azure Dragon, Flying Islands"],["ossivar","Ossivar, the Hollow King"]];
+$('pics').innerHTML=pics.map(([f,t])=>`<figure><img src="img/${f}.jpg" alt="${t}, in-game screenshot"><figcaption>${t}</figcaption></figure>`).join('');
+const sw=[["#edae4b","Logo gold",1],["#996514","Scarf",0],["#988e36","Grass",1],["#ac6f42","Desert",1],["#71a0b5","Water",1],["#60339d","Crystal",0],["#4e406a","Dusk sky",0],["#43454d","Slate",0]];
+$('sw').innerHTML=sw.map(([c,n,d])=>`<div style="background:${c};color:${d?'#19132a':'#fff'}">${n}<br>${c}</div>`).join('');
+const must=[
+["1. Logo set","Redraw the MMOBPG logo cleanly, without the background. Keep the gold letters, slate plate, winged sword and purple gem. The small mark is the winged sword and gem alone, and it must still read at 32 px.","Full logo 2400 px wide; logo without the plate 2400 px wide; mark 1024 × 1024; one-colour version of the logo and mark as SVG","logo-full.png, logo-plain.png, logo-mark.png, logo-mono.svg, mark-mono.svg"],
+["2. Hero key art in layers","The splash scene without the logo, rebuilt wider and sharper, so the page can move the layers slightly as people scroll. Keep the graveyard on the left, floating islands and town in the middle, desert on the right. Leave the upper middle calm: the logo, pitch and buttons go there. Paint each layer complete behind the ones in front of it.","3840 × 2160, six layers at the same canvas size: sky; far islands and dragon; castle and desert; town and river; golems and graves; cliff edge. Separate portrait composition for phones, 1440 × 2560, flattened","hero-1-sky.png to hero-6-cliff.png, hero-flat.png, hero-mobile.png"],
+["3. The hero and a clockwork companion","A small home-made clockwork creature that belongs to the yellow-scarf hero: brass, slate and a purple gem like the one on the logo. It is a hint, not an explanation, so it never carries screens, code or hacker symbols. In the key art it should be small enough to miss at first glance.","Hero and companion together, seen from behind, to stand on the cliff in asset 2. Companion alone in four poses: idle, running, tinkering with its own gears, celebrating. Each 1024 × 1024","duo-back.png, bot-idle.png, bot-run.png, bot-tinker.png, bot-win.png"],
+["4. Film and its stills","The cinematic Astra is already making from the game clips. The page needs a few extra pieces around it. Leave the centre of the poster clear for the play button, which I add in code. In the thumbnail, leave the bottom right corner clear, because YouTube prints the length there. See the notes on the clips below.","Film at 1920 × 1080, 30 fps, H.264 MP4, with subtitles if anything is spoken. Silent loop for the page, 10 to 15 seconds, no titles, under 8 MB. Page poster, 1920 × 1080. YouTube thumbnail, 1280 × 720, under 2 MB. End card with room for the web address and date","film.mp4, film.srt, film-loop.mp4, film-poster.png, film-thumbnail.png, film-end.png"],
+["5. Frame and button kit","Pixel frames that match the logo plate, for the leaderboard, download cards and boss line-up. The page stretches them, so corners must hold all the ornament and the edges must repeat.","Panel frame, small card frame, and one button in normal, hover and pressed states. Each on a 192 × 192 tile with 64 px corners. One horizontal divider, 1200 × 48, that repeats sideways","frame-panel.png, frame-card.png, button-normal.png, button-hover.png, button-pressed.png, divider.png"],
+["6. The climb","One wide picture that carries the turn in the story. On the left the hero strolls up a sunny, gentle path. In the middle it steepens and they are tired, lantern lit, still going. On the right it becomes a sheer wall that disappears into cloud, with a neat line of tiny clockwork footprints going straight up it. Above the cloud, a warm glow and the small silhouettes of a party facing something enormous. No explanation needed.","3840 × 1440, dark enough along the bottom edge for text. The same story stacked upwards for phones, 1440 × 2560","climb.png, climb-mobile.png"],
+["7. Leaderboard art","Crests for the top three places, and a small scene for when the server is offline. The page will launch before the server does, so many visitors will see that scene first. Idea: the companion asleep beside a cold campfire.","Three crests, 256 × 256. Offline scene, 1200 × 600, transparent","rank-1.png, rank-2.png, rank-3.png, board-offline.png"],
+["8. App icon and share image","The game has no icon of its own yet. This one serves the downloads, desktop shortcut and browser tab. The share image is what appears when someone posts the link in a chat.","App icon master, 1024 × 1024, filled to the edges with no rounded corners. A hand-tuned 32 × 32 and 16 × 16. Share image, 1200 × 630, with the logo and duo large enough to read as a thumbnail","app-icon-1024.png, app-icon-32.png, app-icon-16.png, share.png"]];
+const nice=[
+["9. Heading typeface","Suggest one or two free, web-licensed typefaces that sit well beside the logo. They must include č, š and ž. Without a suggestion, I will use Alegreya, the heading face on this page.","Name, link and licence only","No files"],
+["10. World map","An illustrated map of the regions and the roads between them. On the page each place opens its screenshot. The ten places are First City, Flying Islands, Gy Graveyard, Living Wetlands, Ashkari Bazaar, Second City, Pines, Sobioor, Black Dragon Lair and The Lantern Deep. I will supply the road connections.","3200 × 2000 without lettering, plus ten location markers, 192 × 192 each","world-map.png, marker-town.png and so on"],
+["11. Section edges","Long strips of ground that join one page section to the next, so the page feels like travelling through the world.","Three strips that repeat sideways, 3840 × 320, transparent above the ground line: graveyard, forest, desert","edge-graveyard.png, edge-forest.png, edge-desert.png"],
+["12. Companion animation","A short loop of the companion running, for loading moments and the offline scene.","8 frames in one row, 256 × 256 each","bot-run-sheet.png"],
+["13. Campus posters","For corridors, screens and social media, reusing assets 1 to 3. Leave space for a date, a web address and a QR code.","A3 portrait at 300 dpi with 3 mm bleed (PDF); square 1080 × 1080; story 1080 × 1920; screen 1920 × 1080","poster-a3.pdf, social-square.png, social-story.png, screen.png"]];
+const draw=a=>a.map(([t,d,s,f])=>`<div class="item"><div><h3>${t}</h3><p>${d}</p></div><dl><dt>Make</dt><dd>${s}</dd><dt>Files</dt><dd>${f}</dd></dl></div>`).join('');
+$('must').innerHTML=draw(must);$('nice').innerHTML=draw(nice);
+const boss=[["black_dragon","The Black Dragon"],["vorrakh","Vorrakh"],["veyl","Veyl"],["kharoz","Kharoz"],["vesperion","Vesperion"],["orivane","Orivane"],["prismarch","Prismarch"],["ice_queen","Ice Queen"]];
+$('boss').innerHTML=boss.map(([f,t])=>`<figure><img src="img/${f}.webp" alt=""><figcaption>${t}</figcaption></figure>`).join('');
+}</script></body></html>

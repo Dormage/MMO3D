@@ -25,7 +25,7 @@ use crate::ids::uuid_v4;
 pub const RESPAWN_TICK_SCALE: u64 = 100;
 
 /// Retaliate-only species. They stay in the catalog with zero active count.
-pub const PASSIVE: [&str; 13] = [
+pub const PASSIVE: [&str; 19] = [
     "bee",
     "bear",
     "bear_cub",
@@ -39,7 +39,19 @@ pub const PASSIVE: [&str; 13] = [
     "deer",
     "peacock",
     "wolf",
+    "chest_t1",
+    "chest_t2",
+    "chest_t3",
+    "chest_t4",
+    "chest_t5",
+    "chest_t6",
 ];
+
+/// Treasure chests are placed like monsters, but a hero opens them by walking
+/// up to them instead of fighting them.
+pub fn is_chest(species: &str) -> bool {
+    species.starts_with("chest_t")
+}
 
 #[derive(Debug, Clone)]
 pub struct MonsterSpawnSpec {
@@ -1039,10 +1051,14 @@ fn build_region(
     catalog: &MonsterCatalog,
     directory: Option<&Path>,
 ) -> RegionPopulation {
+    // A species can have different home chambers on different maps.
+    let sites_for = |species: &str| {
+        catalog
+            .sites_for(&format!("{region}/{species}"))
+            .or_else(|| catalog.sites_for(species))
+    };
     let mut ordered = groups.to_vec();
-    ordered.sort_by_key(|group| {
-        !(group.center.is_some() || catalog.sites_for(&group.species).is_some())
-    });
+    ordered.sort_by_key(|group| !(group.center.is_some() || sites_for(&group.species).is_some()));
     let mut ground = map.reachable_ground();
     ground.retain(|point| {
         !inside_bazaar(region, *point)
@@ -1089,7 +1105,7 @@ fn build_region(
             group
         );
         let mut sites: Vec<Point> = Vec::new();
-        if let Some(authored) = catalog.sites_for(&group.species) {
+        if let Some(authored) = sites_for(&group.species) {
             for xz in authored {
                 let requested = Point::new(
                     java_round(xz[0] * 1000.0) as i32,
@@ -1367,6 +1383,24 @@ mod tests {
     }
 
     #[test]
+    fn cave2_spawns_its_active_groups() {
+        let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("..");
+        let world = World::load_regions(&root.join("backend_v2/maps"), &["cave2"]).unwrap();
+        let monsters = catalog(&root);
+        let mut population = MonsterPopulation::new(&world, &monsters);
+        assert_eq!(population.slots_for("cave2"), 28);
+
+        let spawns = population.due("cave2", 0);
+        assert_eq!(spawns.len(), 28);
+        assert_eq!(spawns.iter().filter(|s| s.species == "orivane").count(), 1);
+        assert_eq!(population.alive_for("cave2"), 28);
+        for species in ["cinderclasp", "gloamstalker", "veilbloom"] {
+            assert_eq!(spawns.iter().filter(|s| s.species == species).count(), 9);
+            assert!(crate::game::combat::monsters::get(species).is_some());
+        }
+    }
+
+    #[test]
     fn wetlands_spawns_its_active_groups() {
         let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("..");
         let world = World::load_regions(&root.join("backend_v2/maps"), &["wetlands"]).unwrap();
@@ -1399,13 +1433,27 @@ mod tests {
         let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("..");
         let world = World::load_regions(
             &root.join("backend_v2/maps"),
-            &["wetlands", "desert", "town", "island"],
+            &["wetlands", "desert", "town", "island", "cave2"],
         )
         .unwrap();
         let monsters = catalog(&root);
         let mut population =
             MonsterPopulation::with_editor(&world, &monsters, &root.join("backend_v2/world-edits"))
                 .unwrap();
+        assert_eq!(population.slots_for("cave2"), 28);
+        let cave = population.editor_layout("cave2").unwrap();
+        let spawns = population.due("cave2", 0);
+        for species in ["cinderclasp", "gloamstalker", "veilbloom"] {
+            assert!(
+                cave["nativeSpecies"]
+                    .as_array()
+                    .unwrap()
+                    .iter()
+                    .any(|key| key == species)
+            );
+            assert_eq!(cave["settings"][species]["count"], 9);
+            assert_eq!(spawns.iter().filter(|s| s.species == species).count(), 9);
+        }
         assert_eq!(population.slots_for("wetlands"), 88);
         assert_eq!(population.slots_for("desert"), 41);
         assert_eq!(population.slots_for("town"), 0);
@@ -1413,7 +1461,7 @@ mod tests {
         let wetlands = population
             .editor_layout("wetlands")
             .expect("wetlands layout");
-        assert_eq!(wetlands["settings"].as_object().unwrap().len(), 61);
+        assert_eq!(wetlands["settings"].as_object().unwrap().len(), 71);
         let spawns = population.due("wetlands", 0);
         assert_eq!(spawns.len(), 88);
         assert_eq!(spawns[0].id, 2_000_001);

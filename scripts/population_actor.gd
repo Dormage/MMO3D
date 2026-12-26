@@ -7,6 +7,7 @@ extends CharacterBody3D
 ## a target is probed onto the ground collision inside the home radius, the
 ## actor walks there, idles/emotes, and repeats.
 
+const DEEP_FAUNA := ["cinderclasp","gloamstalker","veilbloom","orivane"]
 const GRAVITY := 24.0
 const ARRIVE_DISTANCE := 0.35
 const TURN_RATE := 5.5
@@ -76,6 +77,10 @@ var dragon_fx: DragonFX
 var dragon_element := ""
 const BossMotion := preload("res://scripts/boss_motion.gd")
 var boss_motion: BossMotion
+const BossFlinch := preload("res://scripts/boss_flinch.gd")
+var flinch: BossFlinch
+const Chest := preload("res://scripts/treasure_chest.gd")
+var chest: Chest
 var spawn_pool: Array[Vector3] = []
 var respawn_seconds := 15.0
 var base_health := 60
@@ -112,6 +117,8 @@ func display_motion(point: Vector3, target_id: int, delta: float) -> void:
 	set_meta("target_id",target_id)
 	var direction := (point-global_position).slide(Vector3.UP)
 	global_position = point
+	if chest:
+		return
 	if dragon_fx and dragon_fx.is_busy():
 		return
 	if _emote_time > 0:
@@ -125,7 +132,14 @@ func display_motion(point: Vector3, target_id: int, delta: float) -> void:
 		return
 	_stride_left = STRIDE_GRACE
 	rotation.y = lerp_angle(rotation.y, atan2(direction.x,direction.z)+yaw_offset, minf(1.0,TURN_RATE*delta))
-	_play(String(_clips.get("walk","")))
+	if species in STRIDE_DRAGONS and _player:
+		_dragon_stride(direction.length()/maxf(delta,.001),delta)
+	elif species in DEEP_FAUNA and _player:
+		# Hysteresis prevents minor snapshot jitter alternating between takes.
+		var threshold := 1.8 if _player.current_animation == _clips.run else 2.1
+		_play(_clips.run if direction.length() > delta*threshold else _clips.walk)
+	else:
+		_play(String(_clips.get("walk","")))
 
 
 func _ready() -> void:
@@ -178,7 +192,7 @@ func _build_body() -> void:
 
 func _load_model() -> void:
 	var node: Node
-	if species in Strike.WILDLIFE and not ResourceLoader.exists(model_path):
+	if (species in Strike.WILDLIFE or species in DEEP_FAUNA) and not ResourceLoader.exists(model_path):
 		node = preload("res://scripts/glb_util.gd").instantiate_raw(model_path)
 	elif dragon_element.is_empty():
 		node = preload("res://scripts/glb_util.gd").instantiate(model_path)
@@ -244,7 +258,9 @@ func _load_model() -> void:
 		"bilewraith":
 			attack_reach = 7.0
 			attack_interval = 2.8
-		"knellwing":
+		"cinderclasp","gloamstalker":
+			attack_reach = 2.0
+		"knellwing","veilbloom":
 			attack_reach = 7.0
 			attack_interval = 3.1
 		"khepra":
@@ -331,6 +347,10 @@ func _load_model() -> void:
 			attack_duration = 1.8
 			impact_delay = 1.0
 			attack_interval = 3.2
+		"orivane":
+			attack_reach = 2.
+			attack_interval = 3.4
+			attack_damage = 68
 		"prismarch":
 			node.add_child(preload("res://scripts/prismarch.gd").new())
 			attack_reach = 1.72
@@ -359,6 +379,13 @@ func _load_model() -> void:
 	if _player == null:
 		push_warning("PopulationActor: no AnimationPlayer in %s" % model_path)
 		return
+	if Chest.tier_of(species):
+		chest = Chest.new()
+		add_child(chest)
+		chest.setup(self,node,_player)
+		# The stream carries no facing. Derive it from the spot, so every
+		# client agrees, and keep the front towards the fixed camera.
+		rotation.y = sin(_home.x*12.9+_home.z*7.7)*.45
 
 	var names := _player.get_animation_list()
 	_clips = {
@@ -389,10 +416,18 @@ func _load_model() -> void:
 		preload("res://scripts/prismarch_motion.gd").install(_player,node.find_children("*","Skeleton3D",true,false)[0])
 		_clips.attack = "Prism/Cross"
 		_clips.nova = "Prism/Slam"
-	elif species in ["kharoz","veyl","vorrakh","azure_dragon","rimefang","eclipse_seraph","ossivar"]:
+	elif species in ["kharoz","veyl","vorrakh","azure_dragon","rimefang","eclipse_seraph","ossivar","orivane"]:
 		_clips.nova = _pick(names,["nova"])
+	if species=="orivane":
+		_clips.reap = _pick(names,["reap"])
 	if BossMotion.FINISH.has(species):
 		boss_motion = BossMotion.new(species,node)
+	var monster := _island or is_in_group("server_monsters") or species in Strike.MOVES or dragon_fx != null
+	if monster and not chest and species not in Strike.WILDLIFE:
+		var rigs := node.find_children("*","Skeleton3D",true,false)
+		if not rigs.is_empty():
+			_install_flinch(rigs[0])
+
 	if Strike.MOVES.has(species):
 		preload("res://scripts/creature_motion.gd").install(species,node,_player,_clips,Strike.MOVES[species][3])
 	_loop(_clips["walk"])
@@ -401,6 +436,16 @@ func _load_model() -> void:
 	if Strike.MOVES.has(species) and not _clips.attack.is_empty():
 		strike = Strike.new()
 		add_child(strike)
+
+
+func _install_flinch(rig: Skeleton3D) -> void:
+	flinch = BossFlinch.new()
+	rig.add_child(flinch)
+	flinch.setup(species)
+	if species=="ossivar":
+		flinch.eyes = boss_motion.eyes
+	elif species not in STRIDE_DRAGONS and species not in ["orivane","kharoz","veyl","vorrakh"]:
+		flinch.fit_rig(rig,model_height,global_basis.orthonormalized()*Basis(Vector3.UP,-yaw_offset))
 
 
 func _pick(names: PackedStringArray, wanted: Array) -> String:
@@ -419,10 +464,28 @@ func _loop(clip: String) -> void:
 		anim.loop_mode = Animation.LOOP_LINEAR
 
 
+# Match the distance baked into each of the dragons’ planted-foot cycles.
+# Filter replication jitter and leave a band between gait transitions.
+const STRIDE_DRAGONS := ["rimefang","azure_dragon"]
+var _stride_speed := 0.0
+
+func _dragon_stride(speed: float, delta: float) -> void:
+	var current := _player.current_animation
+	if current != _clips.walk and current != _clips.run:
+		_stride_speed = speed
+	else:
+		_stride_speed = lerpf(_stride_speed,speed,1.0-exp(-14.0*delta))
+	var running := _stride_speed > (1.72 if current == _clips.run else 1.94)
+	_play(_clips.run if running else _clips.walk,.16)
+	_player.speed_scale = clampf(_stride_speed/(2.8 if running else 1.1),.55,1.68)
+
+
 func _play(clip: String, blend: float = 0.12) -> void:
 	if _player == null or clip.is_empty():
 		return
 	if _player.current_animation != clip or not _player.is_playing():
+		if species in STRIDE_DRAGONS:
+			_player.speed_scale = 1.0
 		_player.play(clip, blend)
 
 
@@ -503,7 +566,7 @@ func _step_body(delta: float) -> void:
 
 
 func _physics_process(delta: float) -> void:
-	if _dead:
+	if _dead or chest:
 		return
 
 	if _model_sleeping and not engaged and global_position == _rest_position:
@@ -687,6 +750,8 @@ func combat_pose(role: String, duration: float, sampled := false) -> void:
 	var clip: String = _clips.get(role, "")
 	if not clip.is_empty():
 		# Strike and frost seek to the combat clock, including through recovery.
+		if species in STRIDE_DRAGONS:
+			_player.speed_scale = 1.0
 		_player.play(clip, 0.07, 0.0 if sampled else 1.0)
 	else:
 		_play_idle()
@@ -705,7 +770,11 @@ func pursue(point: Vector3, in_reach: bool, pace := 1.0) -> void:
 		return
 	velocity.x = direction.x * 2.8 * pace
 	velocity.z = direction.z * 2.8 * pace
-	_play(_clips.get("run" if species in ["prismarch", "azure_dragon", "eclipse_seraph"] else "walk", ""))
+	if species in STRIDE_DRAGONS:
+		_dragon_stride(2.8*pace,get_physics_process_delta_time())
+		return
+	var running := species in ["prismarch", "eclipse_seraph"] or (species in DEEP_FAUNA and 2.8*pace > 2.1)
+	_play(_clips.get("run" if running else "walk", ""))
 
 
 func eclipsed() -> bool:
@@ -725,12 +794,22 @@ func kill(net: Node = null, tick := 0) -> void:
 	if _dead:
 		return
 	_dead = true
+	if flinch:
+		flinch.reset()
+	# Death can be the last streamed frame. Cancel before the corpse lingers.
+	if strike and strike.visible:
+		strike.stop_cast()
 	health = 0
 	engaged = false
 	velocity = Vector3.ZERO
 	collision_layer = 0
+	if chest:
+		_open_chest(net,tick)
+		return
 	combat_pose("die", 0.0, net != null)
 	var linger := 2.45 if species in ["eclipse_seraph","kharoz","veyl","vorrakh","vesperion"] else 1.35
+	if species in DEEP_FAUNA and _player and not _clips.die.is_empty():
+		linger = maxf(linger,_player.get_animation(_clips.die).length + .15)
 	if is_in_group("server_monsters"):
 		linger = 2.5
 	if net:
@@ -774,4 +853,20 @@ func kill(net: Node = null, tick := 0) -> void:
 	_dead = false
 	collision_layer = 4
 	disengage()
+	show()
+
+
+# A chest dies by opening. It shows its contents, then folds away.
+func _open_chest(net: Node, tick: int) -> void:
+	chest.open(maxf(0.,(net.clock-tick)*.01) if net else 0.)
+	await chest.gone
+	if is_in_group("server_monsters"):
+		queue_free()
+		return
+	hide()
+	await get_tree().create_timer(maxf(.1,respawn_seconds-chest.age)).timeout
+	health = max_health
+	_dead = false
+	collision_layer = 4
+	chest.reset()
 	show()

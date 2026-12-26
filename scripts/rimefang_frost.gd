@@ -15,6 +15,12 @@ var field := ShaderMaterial.new()
 var rig: Skeleton3D
 var muzzle: int
 var mist := MultiMesh.new()
+var gale := ShaderMaterial.new()
+var currents := MultiMesh.new()
+var stars := MultiMesh.new()
+var howl := AudioStreamPlayer3D.new()
+var crash := AudioStreamPlayer3D.new()
+var howling := false
 
 func _ready() -> void:
 	boss = get_parent()
@@ -28,27 +34,50 @@ func _ready() -> void:
 	disc.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(disc)
 	_batch(blades,24,_fang_mesh())
-	_batch(splinters,108,_flake_mesh())
+	_batch(splinters,192,_flake_mesh(),true)
+	var ribbon := PlaneMesh.new()
+	ribbon.subdivide_depth = 32
+	ribbon.subdivide_width = 2
+	gale.shader = preload("res://shaders/rimefang_gale.gdshader")
+	ribbon.material = gale
+	_batch(currents,18,ribbon,true)
+	for i in currents.instance_count:
+		currents.set_instance_transform(i,Transform3D.IDENTITY)
+	var star := QuadMesh.new()
+	var shine := ShaderMaterial.new()
+	shine.shader = preload("res://shaders/prismarch_glare.gdshader")
+	star.material = shine
+	stars.use_colors = true
+	_batch(stars,25,star,true)
+	for source in [howl,crash]:
+		source.bus = &"Effects"
+		source.unit_size = 18.
+		source.max_distance = 55.
+		add_child(source)
+	howl.stream = preload("res://assets/audio/rimefang_howl.wav")
+	howl.volume_db = -6.
 	var puff := QuadMesh.new()
 	var vapor := ShaderMaterial.new()
 	vapor.shader = preload("res://shaders/rimefang_mist.gdshader")
 	puff.material = vapor
 	mist.use_custom_data = true
-	_batch(mist,36,puff)
+	_batch(mist,36,puff,true)
 	rig = boss._model.find_children("*","Skeleton3D",true,false)[0]
 	muzzle = rig.find_bone("Breath")
 	light.light_color = Color("71dcff")
 	add_child(light)
 	light.position.y = 1.4
 
-func _batch(batch: MultiMesh, count: int, shape: Mesh) -> void:
+func _batch(batch: MultiMesh, count: int, shape: Mesh, decorative := false) -> void:
 	batch.mesh = shape
 	batch.transform_format = MultiMesh.TRANSFORM_3D
 	batch.instance_count = count
 	batch.visible_instance_count = 0
 	var node := MultiMeshInstance3D.new()
 	node.multimesh = batch
-	node.extra_cull_margin = 1.
+	node.extra_cull_margin = 10. if batch == currents else 1.
+	if decorative:
+		node.add_to_group("particle_emitters")
 	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(node)
 
@@ -102,6 +131,11 @@ func _physics_process(delta: float) -> void:
 	_draw_phase(local_time)
 
 func _begin(first: float, last: float, reach: float, big := false) -> void:
+	howl.stop()
+	howling = false
+	currents.visible_instance_count = 0
+	stars.visible_instance_count = 0
+	gale.set_shader_parameter("reach",reach)
 	maw = big
 	field.set_shader_parameter("maw",maw)
 	light.omni_range = reach+1.
@@ -122,20 +156,29 @@ func _begin(first: float, last: float, reach: float, big := false) -> void:
 	show()
 
 func release(tick: float, big := false) -> void:
-	if boss._dead:
+	if boss._dead or (released and impact == tick):
 		return
 	if not visible or impact != tick:
 		_begin(tick-(200 if big else 100),tick,(5. if big else boss.attack_reach)+boss.body_radius,big)
-	if released:
-		return
+	howl.stop()
+	howling = false
+	crash.stream = preload("res://assets/audio/rimefang_maw.wav") if maw else preload("res://assets/audio/rimefang_paw.wav")
+	crash.volume_db = -1. if maw else -4.
+	crash.play()
+	if maw:
+		get_tree().call_group("winter_surfaces","freeze_at",global_position,radius)
 	var game := get_tree().current_scene
-	if game and game.has_method("impact_tremor"):
+	if maw and game and game.has_method("landing_tremor"):
+		game.landing_tremor(global_position,1.23)
+	elif game and game.has_method("impact_tremor"):
 		game.impact_tremor(global_position,.95 if maw else .37)
 	released = true
 
 func stop_cast() -> void:
 	if not visible:
 		return
+	howl.stop()
+	howling = false
 	hide()
 	set_physics_process(false)
 	boss.boss_motion.sample(0.,0.,false)
@@ -166,12 +209,16 @@ func _draw_phase(now: float) -> void:
 		global_position = boss.global_position + Vector3.UP*.12
 		rotation.y = boss.rotation.y
 	var p := clampf((now-start)/maxf(1,impact-start),0,1)
+	if maw and not released and not howling and p < .975:
+		howling = true
+		howl.pitch_scale = clampf(200./maxf(1.,impact-start),.5,2.)
+		howl.play(2.*p)
 	# The forepaw plants at frame 30, the bite closes at frame 60.
 	# Both take another 24 frames to settle. Easing is authored in the rig.
 	var contact := 2. if maw else 1.
 	var pose := contact+clampf(t,0.,.799) if released else contact*p
 	# One short flash catches the stone under each eruption, without shadows.
-	light.light_energy = (2.9 if maw else 1.65)*exp(-6.*t) if released else p*p*.96
+	light.light_energy = (5.1 if maw else 2.2)*exp(-5.*t) if released else p*p*1.6
 	boss.boss_motion.sample(p,clampf(t/.8,0.,1.),maw)
 	if boss._player.current_animation == (boss._clips.nova if maw else boss._clips.attack):
 		boss._emote_time = maxf(.04,.8-t)
@@ -193,7 +240,13 @@ func _teeth(t:float) -> void:
 	if not released:
 		return
 	for i in 24:
-		blades.set_instance_transform(i,_tooth_transform(i,t))
+		var tooth := _tooth_transform(i,t)
+		blades.set_instance_transform(i,tooth)
+		_glint(i+1,tooth*Vector3(0,1,-.51),.43*tooth.basis.y.length())
+
+func _glint(i: int, pos: Vector3, size: float) -> void:
+	stars.set_instance_transform(i,Transform3D(Basis.from_scale(Vector3.ONE*maxf(.001,size)),pos))
+	stars.set_instance_color(i,Color(.13,.74,1.,minf(1.,size)))
 
 func _tooth_transform(i:int,t:float) -> Transform3D:
 	var a := i*TAU/24.
@@ -211,8 +264,9 @@ func _tooth_transform(i:int,t:float) -> Transform3D:
 		tilt = .057-.796*smoothstep(.062,.345,t-delay*.63)
 		height = 1.73+1.57*sin(PI*u)+.33*cos(i*4.)
 		if i%12 in [3,8]:
-			height += 1.79
-		width = .84+.17*sin(PI*u)
+			height += 2.34
+		height *= 1.22
+		width = .94+.23*sin(PI*u)
 	var rise := 1.-pow(1.-clampf((t-delay)/.154,0.,1.),3.)
 	var shatter := smoothstep(.33+delay,.76,t)
 	var radial := Basis(Vector3.UP,a)
@@ -232,7 +286,7 @@ func _snow(p:float,t:float) -> void:
 		var f := fposmod(i*.75487766,1.)
 		var h := fposmod(i*.41357,1.)
 		var pos := axis*radius*(.26+.7*f)
-		var size := .056
+		var size := .076 if maw else .056
 		if not released:
 			pos = pos.rotated(Vector3.UP,p*p*3.)*(1.-.7*p)
 			pos.y = fposmod(h+p,1)*(4. if maw else 2.)
@@ -264,6 +318,13 @@ func _fog(p:float,t:float) -> void:
 	var jaw := rig.get_bone_global_pose(muzzle)
 	var origin := to_local(rig.to_global(jaw*Vector3(0,-.156,-.091)))
 	var forward := global_basis.inverse()*rig.global_basis*jaw.basis*Vector3.BACK
+	gale.set_shader_parameter("mouth",origin)
+	gale.set_shader_parameter("wind",p)
+	gale.set_shader_parameter("age",t)
+	currents.visible_instance_count = 18 if maw else 7
+	var power := smoothstep(.18,.94,p)*(1.-smoothstep(.0,.42,t))
+	stars.visible_instance_count = 25 if released else 1
+	_glint(0,origin,(3.4 if maw else 1.42)*power)
 	var time := (impact-start)*p*.01+maxf(0.,t)
 	var breath := smoothstep(.125,.57,p)*(1.-smoothstep(.0,.32,t))
 	# Twelve eddies from the muzzle and 24 banks of low, cold vapour
@@ -282,6 +343,6 @@ func _fog(p:float,t:float) -> void:
 		var wave := sin(time*5.+i)
 		var pos := Vector3(sin(angle),0,cos(angle))*radius*(d+step*(-.67 if maw else .56))
 		pos.y = .24+.13*wave+step*.67
-		var w := (2.7 if maw else 1.67)+.44*wave
+		var w := (3.7 if maw else 2.1)+.44*wave
 		_cloud(i+12,pos,w,w*(.31+.46*step),strength*(.15+.18*smoothstep(0.,.1,t)),i+time*3.)
 	mist.visible_instance_count = mist.instance_count if strength>.001 else 12

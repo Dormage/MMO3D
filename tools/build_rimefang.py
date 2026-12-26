@@ -333,17 +333,42 @@ for name,(p,parent) in joints.items():
     if parent: b.parent=arm.edit_bones[parent]
 bpy.ops.object.mode_set(mode='OBJECT')
 rig.animation_data_create()
-def pose(name,x=0,y=0,z=0,up=0,forward=0):
+def pose(name,x=0,y=0,z=0,up=0,forward=0,lateral=0):
     b=rig.pose.bones[name]
     b.rotation_mode='XYZ'
     b.rotation_euler=tuple(map(radians,(x,z,-y)))
-    b.location=(0,up,forward)
+    b.location=(lateral,up,forward)
     for field in ['rotation_euler','location']: b.keyframe_insert(field,frame=frame)
-def solve(dy,dz,side,l1,l2):
-    dist=max(.001,math.hypot(dy,dz))
-    cs=lambda v: math.acos(max(-1,min(1,v)))
-    return (math.atan2(dy,-dz)+side*cs((dist**2+l1*l1-l2*l2)/(2*dist*l1)),
-            -side*cs((dist**2-l1*l1-l2*l2)/(2*l1*l2)))
+
+def rotate(name,q):
+    b=rig.pose.bones[name]
+    b.rotation_mode='QUATERNION'
+    b.rotation_quaternion=q
+    b.keyframe_insert('rotation_quaternion',frame=frame)
+
+def local(v):
+    # All bones have the same upright rest basis (right, up, forward).
+    return V((v.x,v.z,-v.y))
+
+def plant(label,a,b,c,sweep,lift,curl):
+    # Pin each paw in ground space while the shoulders roll and the chest rears.
+    chest=rig.pose.bones['Body']
+    pivot=local(joints['Body'][0])
+    body=chest.rotation_euler.to_quaternion()
+    hip=pivot+chest.location+body@(local(a)-pivot)
+    upper,lower=local(b-a),local(c-b)
+    goal=local(c)+V((0,lift,-sweep))-hip
+    direction=goal.normalized()
+    d=min(goal.length,upper.length+lower.length-.0001)
+    along=(d*d+upper.length_squared-lower.length_squared)/(2*d)
+    pole=(upper-direction*upper.dot(direction)).normalized()
+    knee=direction*along+pole*math.sqrt(max(0,upper.length_squared-along*along))
+    thigh=upper.rotation_difference(knee)
+    shin=lower.rotation_difference(direction*d-knee)
+    rotate('Upper'+label,body.inverted()@thigh)
+    rotate('Lower'+label,thigh.inverted()@shin)
+    rotate('Foot'+label,shin.inverted()@Euler((radians(curl),0,0)).to_quaternion())
+
 def ease(a,b):
     f=max(0,min(1,(t-a)/(b-a)))
     return f*f*(3-2*f)
@@ -387,49 +412,64 @@ for name,length in [('Idle',120),('Walk',40),('Run',24),('Attack',54),('Nova',84
             gape=window(.172,.477,.593,60/84)
         idle=sin(w) if name=='Idle' else 0.
         glance=.7*sin(w)+.3*sin(2*w) if name=='Idle' else 0.
-        bob=(.082 if run else .039)*cos((2 if run else 4)*w) if gait else 0.
-        dy=(.317 if maw else .209)*slam-.138*hit-.164*rise-.11*compress-.131*shock
-        dz=.067*idle+bob+(.242 if maw else .148)*rise-.76*fall-.16*compress-.062*hit
-        dz-=(.254 if maw else .164)*slam-.107*shock
-        pose('Body',up=dz,forward=dy)
-        pose('Neck',(-33 if maw else -19)*rise+6*slam-12*hit+21*fall-3*idle+6*compress-16*gasp,
-             0,7*glance+13*hit+9*coil)
-        pose('Head',(-22 if maw else -9)*rise+5*slam-8*hit+8*fall+4*bob+2*idle-13*shock-16*gasp,
-             28*fall+3*glance-17*coil,3*glance-19*hit-5*coil)
-        pose('Jaw',5+3*idle+(44 if maw else 23)*gape-4*slam+9*shock+10*hit+30*gasp-3*fall)
+        # Two weight transfers per cycle. The skull counters the chest roll.
+        step=sin(w-.46) if gait else 0.
+        bob=cos(2*w-1.6) if gait else 0.
+        sway=.113*step+.21*stomp
+        dy=.36*slam-.138*hit-.29*rise-.14*compress-.09*shock
+        dz=.067*idle+(.098 if run else .059)*bob+(.27 if maw else .14)*rise-.76*fall-.23*compress-.062*hit
+        dz-=(.32 if maw else .23)*slam-.14*shock
+        pitch=(-21 if maw else -7)*rise+5*slam+2.6*bob
+        pose('Body',pitch,3.8*step+8*stomp-4*shock,4*step+6*coil,dz,dy,sway)
+        pose('Neck',(-23 if maw else -19)*rise+8*slam-12*hit+21*fall-5*idle+10*compress-16*gasp-5*bob,
+             -3*step,13*glance+13*hit+13*coil-8*step)
+        pose('Head',(-16 if maw else -9)*rise+4*slam-8*hit+8*fall+4*step+2*idle-15*shock-16*gasp,
+             28*fall+6*glance-17*coil+4*step,6*glance-19*hit-9*coil+2*step)
+        pose('Jaw',6+4*idle+(48 if maw else 29)*gape-5*slam+10*shock+10*hit+30*gasp-3*fall+3*bob)
         pose('Breath')
         for j,key in enumerate(tail):
-            wave=sin(w-.53*j)
-            lag=j*.013
-            whip=window(.31+lag,.5+lag,.618+lag,.872+lag) if maw or eruption else 0.
-            pose(key,(.68*wave+1.6*whip)*(1-fall),0,
-                 (3.4 if not gait else 4.6)*wave*(1-fall)+5.82*whip-2.27*coil,
-                 up=-dz*[0,.18,.35,.32,.15,0,0,0,0][j])
+            wave=sin(w-.43*j) if gait or name=='Idle' else 0.
+            lag=j*.018
+            whip=window(.23+lag,.44+lag,.53+lag,.84+lag) if maw or eruption else 0.
+            # Counter the chest pitch at the root, then ripple out to the barb.
+            lift=(1.8+1.25*wave+3*whip)*(1-fall)
+            pose(key,(lift if j<4 else 0)-(pitch if j==0 else 0),
+                 -lift if j>=4 else 0,
+                 (7.2*wave+9*whip-6*slam-2.27*coil)*(1-fall))
         for s,suffix in [(-1,'.R'),(1,'.L')]:
-            trail=sin(w-.91)*.83 if name=='Idle' or gait else 0.
-            fan=window(.244,.48,.656,.922) if maw else window(.265,.533,.566,.952) if eruption else 0.
-            pose('Wing'+suffix,-9*rise+7*fall,s*(5*idle+53*bob-(32 if maw else 15)*flare+16*slam+14*fall),
-                 -s*(9+3*idle+(39 if maw else 17)*flare+10*slam+12*hit-14*compress))
-            pose('Wrist'+suffix,8*trail-9*fan+13*shock,s*(4*trail-16*fan+12*shock),
-                 -s*(7+4*trail+(28 if maw else 11)*fan-9*shock))
+            def beat(delay):
+                if gait or name=='Idle':
+                    # Slow unfolding upstroke, much faster sweep down.
+                    phase=w-delay+s*.12
+                    return (.5+.5*sin(phase-.48*cos(phase)))*(1 if gait else .74)
+                if maw:
+                    d=delay*.07
+                    return window(.08+d,.27+d,.29+d,.39+d)*.64+window(.36+d,.57+d,.599+d,.711+d)
+                if eruption:
+                    return window(.09+delay*.048,.34,.37,.548+delay*.064)*(.74-.19*s)
+                return 0.
+            fan=beat(0)
+            tip=beat(.78)
+            pose('Wing'+suffix,-8*rise+7*fall+7*fan,
+                 -s*(7+36*fan+8*shock-10*fall),
+                 -s*(8+20*tip+28*flare+10*slam+12*hit-9*compress))
+            pose('Wrist'+suffix,11*tip-8*fan+10*shock,-s*(19*tip-10*fan+8*shock),
+                 -s*(6+15*tip+13*flare-7*shock))
         for label,(a,b,c,front,s) in legs.items():
-            phase=(t+(.5 if s>0 else 0.)+(0 if front else (.5 if run else .749)))%1
+            phase=(t+(.5 if s>0 else 0.)+(0 if front else (.54 if run else .71)))%1
             stance=.47 if run else .624
             u=max(0,(phase-stance)/(1-stance))
-            stride=1.01 if run else .72
-            sweep=stride*(phase/stance-.5 if phase<stance else .5-u+sin(tau*u)/tau) if gait else 0
-            lift=(.348 if run else .205)*sin(pi*u)**2 if gait else 0
-            if front and s<0:
-                lift+=.79*stomp
-                sweep+=.232*stomp-.146*flare*stomp
-            reach=sweep+(-.54 if front else .16)*fall+dy
-            side=1 if front else -1
-            rest=solve(c.y-a.y,c.z-a.z,side,(a-b).length,(c-b).length)
-            bent=solve(c.y-a.y+reach,c.z-a.z+lift-dz,side,(a-b).length,(c-b).length)
-            u,v=[math.degrees(x-y) for x,y in zip(bent,rest)]
-            pose('Upper'+label,u)
-            pose('Lower'+label,v)
-            pose('Foot'+label,-u-v+lift*21)
+            # The stance speed exactly cancels translation. Swing returns with
+            # matching velocity at both ends, including across the loop seam.
+            stride=(2.8 if run else 1.1)*length/30
+            sweep=stride*(phase-stance*.5-u*u*(3-2*u)) if gait else 0
+            lift=(.43 if run else .29)*sin(pi*u)**2 if gait else 0
+            if front:
+                paw=stomp if s<0 else 0
+                rear=rise if maw else 0
+                lift+=1.17*paw+(1.28+.18*s)*rear
+                sweep+=.41*paw-.43*rear-.32*flare*(paw+rear)
+            plant(label,a,b,c,sweep+(-.54 if front else .16)*fall,lift,lift*23)
     track=rig.animation_data.nla_tracks.new()
     track.name=name
     track.strips.new(name,0,act)

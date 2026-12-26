@@ -2063,6 +2063,39 @@ fn dead_monster_does_not_resolve_its_pending_action() {
 }
 
 #[test]
+fn orivane_telegraphs_the_second_hit_and_allows_escape() {
+    let mut sim = sim();
+    for (id, x) in [(1, 0), (3, 5000), (4, 10000)] {
+        sim.combat.insert_actor(Combatant::new_hero(id, "Scout", Some(Point::new(x, 0, 0))));
+    }
+    spawn_monster(&mut sim, 2, "orivane", Point::new(1000, 0, 0));
+    let now = sim.tick;
+    let (first, mut engine) = start_monster_action(&mut sim, 2, 0, "orivane_t6");
+    assert_eq!(first.resolve_tick, now + 100);
+    sim.tick = first.resolve_tick;
+    engine.drain(sim.tick, &mut |event| dispatch(&mut sim, event));
+    let after_snap = sim.combat.actor(1).unwrap().hp;
+    assert!(after_snap < 500);
+    assert_eq!(sim.combat.actor(3).unwrap().hp, 500);
+
+    sim.tick = now + 340;
+    let (second, mut engine) = start_monster_action(&mut sim, 2, 0, "orivane_t6");
+    assert!(sim.combat.actor(2).unwrap().nova_active());
+    assert_eq!(second.resolve_tick, sim.tick + 220);
+    sim.tick = second.resolve_tick;
+    engine.drain(sim.tick, &mut |event| dispatch(&mut sim, event));
+    assert!(sim.combat.actor(1).unwrap().hp < after_snap);
+    assert!(sim.combat.actor(3).unwrap().hp < 500);
+    assert_eq!(sim.combat.actor(4).unwrap().hp, 500);
+
+    sim.tick = now + 680;
+    sim.combat.actor_mut(2).unwrap().hp = 925;
+    let (third, _) = start_monster_action(&mut sim, 2, 0, "orivane_t6");
+    assert!(!sim.combat.actor(2).unwrap().nova_active());
+    assert_eq!(third.resolve_tick, sim.tick + 80);
+}
+
+#[test]
 fn monster_second_attack_uses_nova_power() {
     let mut sim = sim();
     sim.combat
@@ -2955,6 +2988,41 @@ fn monster_movement_events_advance_in_five_tick_batches_while_idle() {
         })
         .expect("following movement event");
     assert_eq!(next, first_move + 6, "combat movement runs every tick");
+}
+
+#[test]
+fn a_chest_opens_on_arrival_and_ignores_damage() {
+    let mut sim = sim();
+    let mut hero = Combatant::new_hero(1, "Scout", Some(Point::new(5000, 0, 0)));
+    hero.abilities
+        .insert(0, "auto_attack_longsword_t1".to_string());
+    sim.combat.insert_actor(hero);
+    spawn_monster(&mut sim, 2, "chest_t3", Point::new(0, 0, 0));
+    run(&mut sim, direct_damage(1, 2, 900));
+    assert_eq!(sim.combat.actor(2).unwrap().hp, 1);
+
+    let opens = |sim: &mut Sim, distance: i32| {
+        let hero = sim.combat.actor_mut(1).unwrap();
+        hero.point = Some(Point::new(distance, 0, 0));
+        hero.target = Some(2);
+        let generation = hero.target_generation;
+        super::auto_attack_due::handle(sim, 1, 2, generation)
+            .unwrap()
+            .iter()
+            .any(|event| {
+                matches!(
+                    event,
+                    Event::Combat(CombatEvent::Defeated {
+                        actor: 2,
+                        killer: Some(1),
+                        ..
+                    })
+                )
+            })
+    };
+    assert!(!opens(&mut sim, 5000), "too far away");
+    assert!(opens(&mut sim, 1500));
+    assert!(sim.combat.actor(1).unwrap().action.is_none(), "no swing");
 }
 
 #[test]

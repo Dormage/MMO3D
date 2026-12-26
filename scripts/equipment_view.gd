@@ -23,10 +23,10 @@ static func _label(parent: Node, text: String, rect: Rect2, font := 16, color :=
 	return label
 
 static func build_stats(panel: Control, drawer: Panel, figures: Dictionary, toggle: Callable) -> Button:
-	_put(panel,drawer,Rect2(-292,0,292,534))
+	_put(panel,drawer,Rect2(-292,0,292,panel.size.y))
 	RpgStyle.frame(drawer)
 	drawer.hide()
-	RpgStyle.heading(_label(drawer,"Character stats",Rect2(26,24,240,40),23))
+	RpgStyle.heading(_label(drawer,"Character stats",Rect2(26,24,200,40),20))
 	for i in METRICS.size():
 		var y := 76+i*38
 		_label(drawer,METRICS[i],Rect2(26,y,172,34),16,PALE)

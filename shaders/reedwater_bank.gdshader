@@ -2,6 +2,7 @@ shader_type spatial;
 render_mode cull_disabled, specular_disabled;
 uniform sampler2D banks : filter_linear_mipmap,repeat_disable;
 uniform sampler2D grain : filter_linear_mipmap,repeat_enable;
+#include "res://shaders/ossivar_blight.gdshaderinc"
 varying vec3 w;
 
 void vertex() {
@@ -34,4 +35,5 @@ void fragment() {
 	ALBEDO=col*occlusion*(.69+.38*wind);
 	EMISSION=col*occlusion*.16+vec3(.018,.035,.049);
 	ROUGHNESS=.94-.26*wet;
+	poison(p,ALBEDO,EMISSION,ROUGHNESS);
 }

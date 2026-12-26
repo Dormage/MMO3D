@@ -44,13 +44,13 @@ func _ready() -> void:
 	_label("Name",Rect2(0,1,86,40))
 	character.placeholder_text = "Character name"
 	character.max_length = 24
-	character.add_theme_stylebox_override("normal", Style.box(Color("1d100b"), Color("bc8e52"), 9))
+	Style.field(character)
 	character.text_submitted.connect(func(_t): create_requested.emit())
 	_put(character,Rect2(88,1,376,40))
 	for i in 3:
 		var b := _button(Look.OPTIONS[0][i],Rect2(157*i,55,150,43),_preset.bind(i))
 		b.toggle_mode = true
-		var active := Style.box(Color("315048"),Style.GOLD,6)
+		var active := Style.box(Color("77401c"),Style.GOLD,6)
 		active.set_border_width_all(2)
 		for state in ["pressed","hover_pressed"]:
 			b.add_theme_stylebox_override(state,active)
@@ -71,6 +71,7 @@ func _ready() -> void:
 		var swatches: Array[Button] = []
 		for i in Look.OPTIONS[field].size():
 			var b := Button.new()
+			Style.highlight(b)
 			b.toggle_mode = true
 			b.mouse_default_cursor_shape = CURSOR_POINTING_HAND
 			b.tooltip_text = Look.OPTIONS[field][i]

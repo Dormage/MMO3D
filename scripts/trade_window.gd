@@ -17,6 +17,7 @@ var confirm := Button.new()
 var swap := Button.new()
 var picker := ColorRect.new()
 var quantity := SpinBox.new()
+var quantity_heading := Handle.new()
 var source := ""
 var debounce := Timer.new()
 var pending := false
@@ -55,7 +56,7 @@ func _ready() -> void:
 	super()
 	window.size = DIM
 	heading.text = "Inventory"
-	heading.size = Vector2(275,42)
+	heading.size = Vector2(1072,60)
 	close.position = Vector2(1082,22)
 	balance = _label(window,"",Rect2(312,20,280,40))
 	balance.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
@@ -63,7 +64,7 @@ func _ready() -> void:
 	_grid("bag",Vector2(34,104),Catalog.CAPACITY,80)
 	_label(window,"Drag items to your offer or right-click to move them.",Rect2(36,523,560,36),17)
 	status = _label(window,"",Rect2(36,577,760,42))
-	peer_title = _label(window,"",Rect2(628,20,442,40),22)
+	peer_title = _label(window,"",Rect2(628,20,420,40),20)
 	_label(window,"Your offer",Rect2(628,298,440,40),22)
 	for side in 2:
 		var y := 66+side*276
@@ -76,10 +77,9 @@ func _ready() -> void:
 		field.size = Vector2(312,42)
 		field.alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		field.add_theme_font_size_override("font_size",19)
-		field.add_theme_color_override("font_color",RpgStyle.PALE)
+		RpgStyle.field(field)
 		field.add_theme_color_override("font_uneditable_color",RpgStyle.GOLD)
-		for state in ["normal","read_only"]:
-			field.add_theme_stylebox_override(state,RpgStyle.box(Color("241108"),Color("986332"),8))
+		field.add_theme_stylebox_override("read_only",RpgStyle.box(Color("241108"),Color("986332"),7))
 		field.editable = side == 1
 		field.max_length = 19
 		field.placeholder_text = "0"
@@ -95,8 +95,12 @@ func _ready() -> void:
 	RpgStyle.frame(box)
 	box.position = Vector2(383,215)
 	box.size = Vector2(374,212)
-	_label(box,"How many to offer?",Rect2(36,18,310,44),22)
+	box.add_child(quantity_heading)
+	quantity_heading.attach(box,"trade_quantity","How many to offer?")
+	quantity_heading.size = Vector2(339,60)
+	quantity_heading.place(DIM,box.position)
 	box.add_child(quantity)
+	RpgStyle.field(quantity.get_line_edit())
 	quantity.position = Vector2(36,74)
 	quantity.size = Vector2(302,44)
 	quantity.min_value = 1
@@ -113,7 +117,7 @@ func _layout() -> void:
 	if not visible: return
 	var k := minf(1.,minf((size.x-24)/DIM.x,(size.y-24)/DIM.y))
 	window.scale = Vector2.ONE*k
-	window.position = (size-DIM*k)*.5
+	_center()
 
 func receive(data: Dictionary) -> void:
 	if closing: return
@@ -138,7 +142,6 @@ func finish() -> void:
 	debounce.stop()
 	trade = {}
 	pending = false
-	dragging = false
 
 func cancel() -> void:
 	if picker.visible:

@@ -20,9 +20,13 @@ func _exit_tree() -> void:
 		sound.stream = null
 
 func _ready() -> void:
+	var storm := preload("res://scripts/kharoz_storm.gd").new()
+	add_child(storm)
 	if DisplayServer.get_name() == "headless":
+		storm.survey(get_parent(),ShaderMaterial.new(),get_parent().find_children("DunePatch_*","MeshInstance3D",true,false))
 		return
 	_dress()
+	storm.survey(get_parent(),_street,_patches)
 	_landmarks()
 	_horizon()
 	add_to_group(&"bazaar_scenery")

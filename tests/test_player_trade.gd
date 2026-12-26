@@ -96,7 +96,6 @@ func run() -> void:
 	unload_current_scene()
 	await create_timer(.3).timeout
 	root.get_node("GameAudio").shutdown(0)
-	quit()
 
 func drag(from: Control, to: Control) -> void:
 	var start := from.get_global_rect().get_center()

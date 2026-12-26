@@ -7,13 +7,17 @@ const RpgStyle := preload("res://scripts/rpg_skin.gd")
 const GOLD := RpgStyle.GOLD
 const PALE := RpgStyle.PALE
 const MUTED := RpgStyle.MUTED
-const DIM := Vector2(1096,534)
+const DIM := Vector2(1096,576)
 var player: CharacterBody3D
 var client: Node
 var dock := HBoxContainer.new()
 var toggle: Button
 var journal_button: Button
 var journal := preload("res://scripts/quest_log.gd").new()
+const Handle := preload("res://scripts/window_handle.gd")
+var heading := Handle.new()
+var nearby := Handle.new()
+var loot_surface: ColorRect
 var panel := Panel.new()
 var loot := Panel.new()
 var cells := {}
@@ -79,21 +83,31 @@ func _ready() -> void:
 	add_child(panel)
 	panel.size = DIM
 	RpgStyle.frame(panel)
-	RpgStyle.surface(panel,RpgStyle.Surface.LEATHER,Rect2(489,87,580,421))
+	panel.add_child(heading)
+	heading.attach(panel,"inventory","Inventory")
+	heading.size = Vector2(1022,65)
+	RpgStyle.surface(panel,RpgStyle.Surface.LEATHER,Rect2(489,118,580,421))
 	tab = EquipmentView.build_stats(panel,drawer,figures,_toggle_stats)
-	capacity = _label(panel,"",Rect2(503,25,180,36),17,PALE)
+	capacity = RpgStyle.heading(_label(panel,"",Rect2(503,74,280,36),18))
 	coins = RpgStyle.heading(_label(panel,"",Rect2(808,25,160,36),19,GOLD))
 	coins.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	var coin := TextureRect.new()
+	coin.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	coin.texture = RpgStyle.atlas(preload("res://assets/ui/rpg/Icons.png"),Rect2(16,144,16,16))
 	coin.texture_filter = Control.TEXTURE_FILTER_NEAREST
 	_put(panel,coin,Rect2(973,27,30,30))
 	_button(panel,"×",Rect2(1032,24,36,36),_toggle)
-	EquipmentView.build(panel,self,portrait,cells,false)
+	var equipment := Control.new()
+	equipment.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_put(panel,equipment,Rect2(0,42,500,534))
+	EquipmentView.build(equipment,self,portrait,cells,false)
 	_add_cells()
 	panel.hide()
-	loot.add_theme_stylebox_override("panel",RpgStyle.box(Color("351d10"),Color("c68a49"),3))
+	loot_surface = RpgStyle.surface(loot,RpgStyle.Surface.LEATHER)
 	add_child(loot)
+	loot.add_child(nearby)
+	nearby.attach(loot,"loot","Nearby",true)
+	nearby.size = Vector2(145,48)
 	loot.hide()
 	journal.client = client
 	add_child(journal)
@@ -119,22 +133,24 @@ func _add_cells() -> void:
 	for i in Catalog.CAPACITY:
 		var cell := Cell.new()
 		panel.add_child(cell)
-		cell.position = Vector2(501+80*(i%7),99+80*floori(i/7.))
+		cell.position = Vector2(501+80*(i%7),130+80*floori(i/7.))
 		cell.setup(self,str(i),Vector2(76,76))
 		cells[str(i)] = cell
 
 func _layout() -> void:
 	var area := get_viewport().get_visible_rect().size
-	var extra := 292.0 if drawer.visible else 86.0
+	var extra := drawer.size.x if drawer.visible else -tab.position.x
 	var k := minf(1.,minf((area.x-32)/(DIM.x+extra),(area.y-44)/DIM.y))
 	panel.scale = Vector2.ONE*k
-	panel.position = ((area-DIM*k+Vector2(extra*k,0))*.5).round()
+	heading.place(area,(area-DIM*k+Vector2(extra*k,0))*.5,extra*k)
 	_place_dock()
 	dock.visible = not panel.visible
 	toggle.visible = not panel.visible
 	journal_button.visible = toggle.visible
 	toast.position.x = (area.x-toast.size.x)*.5
-	loot.position = Vector2(22,area.y-loot.size.y-105)
+	if loot.visible:
+		loot.scale = Vector2.ONE*minf(1.,minf(area.x/loot.size.x,area.y/loot.size.y))
+		nearby.place(area,Vector2(22,area.y-loot.size.y-105))
 
 func covers(point: Vector2) -> bool:
 	return (panel.visible and (tab.get_global_rect().has_point(point) or (drawer.visible and drawer.get_global_rect().has_point(point)))) or (dock.visible and dock.get_global_rect().has_point(point)) or journal.visible or (journal_button.visible and journal_button.get_global_rect().has_point(point)) or confirm.visible or (toggle.visible and toggle.get_global_rect().has_point(point)) or (panel.visible and panel.get_global_rect().has_point(point)) or (loot.visible and loot.get_global_rect().has_point(point))
@@ -170,6 +186,7 @@ func _toggle() -> void:
 		mannequin.process_mode = Node.PROCESS_MODE_INHERIT if panel.visible else Node.PROCESS_MODE_DISABLED
 		preview.render_target_update_mode = SubViewport.UPDATE_ALWAYS if panel.visible else SubViewport.UPDATE_DISABLED
 	_loot()
+	_layout()
 	_refresh()
 	if client.load_error != "":
 		_message(client.load_error)
@@ -224,7 +241,7 @@ func _refresh() -> void:
 				active += 1
 	journal_button.tooltip_text = Controls.label(KEY_Q)+"     Quests" + ("     %d" % active if active else "")
 	coins.text = "%s gold" % client.snapshot.gold
-	capacity.text = "%d / %d" % [used,Catalog.CAPACITY]
+	capacity.text = "Bag    %d / %d" % [used,Catalog.CAPACITY]
 	if not panel.visible:
 		return
 	if mannequin:
@@ -284,6 +301,7 @@ func _ask_drop(intent := {}) -> void:
 
 func _loot() -> void:
 	for child in loot.get_children():
+		if child == nearby or child == loot_surface: continue
 		loot.remove_child(child)
 		child.queue_free()
 	loot.visible = not panel.visible and not client.nearby.is_empty()
@@ -293,7 +311,7 @@ func _loot() -> void:
 	loot_page = clampi(loot_page,0,floori((n-1)/3.))
 	var ids: Array = client.nearby.slice(loot_page*3,loot_page*3+3)
 	loot.size = Vector2(365,57+ids.size()*62)
-	_label(loot,"NEARBY   ·   %d" % n,Rect2(14,7,128,36),15,GOLD)
+	nearby.text = "Nearby  ·  %d" % n
 	if n>3:
 		_button(loot,"›",Rect2(148,7,38,33),func():
 			loot_page = (loot_page+1)%ceili(n/3.)

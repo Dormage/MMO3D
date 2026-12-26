@@ -69,6 +69,7 @@ pub mod plate_chestplate_guardian;
 pub mod pleggings_brace;
 pub mod poisoned_cut;
 pub mod prism_peck;
+pub mod orivane;
 pub mod prismarch;
 pub mod rattle;
 pub mod rbow_silencing_arrow;
