@@ -9,6 +9,7 @@ var impacts := {}
 var nova := -1.
 const BossAudio := preload("res://scripts/boss_skill_audio.gd")
 var monitors := {}
+var drift := 0.
 var peaks := {}
 var pending := {}
 
@@ -139,7 +140,15 @@ func run() -> void:
 			var fx = boss.strike
 			if not fx or not fx.visible: continue
 			var key := str(fx.impact,"/",fx.landed)
-			if seen_casts.has(key): continue
+			if seen_casts.has(key):
+				if not fx.landed and first.clock < fx.impact-12:
+					var wind = fx.skill_audio.charge
+					var pos: float = wind.get_playback_position()
+					if pos > 0.:
+						var rate := clampf(wind.stream.get_length()*100./(fx.impact-fx.start),.65,1.55)
+						var left: float = (wind.stream.get_length()-pos)/rate
+						drift = maxf(drift,absf(left-(fx.impact-first.clock)*.01))
+				continue
 			seen_casts[key] = true
 			var source = fx.skill_audio.blast if fx.landed else fx.skill_audio.charge
 			print("POSE ",fx.role," ",boss._player.current_animation," ",fx.start," ",fx.impact," ",fx.landed," ",boss._player.current_animation_position-fx.contact)
@@ -155,6 +164,8 @@ func run() -> void:
 			trace_event(int(fx.impact if fx.landed else fx.start),fx.role,source.stream.resource_path.get_file())
 			if fx.role=="nova" and fx.landed: nova = fx.impact
 		if nova>=0. and first.clock>nova+150. and hits.size()==2: break
+	print("DRIFT ",drift)
+	if drift > .16: return fail("Charge drifted from animation")
 	print("MIX ",peaks)
 	if nova<0. or hits.size()!=2 or peaks.values().min()<.0001:
 		return fail("Incomplete encounter or silent channel")

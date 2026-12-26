@@ -542,7 +542,9 @@ func _event(net: Node, ev: Array) -> void:
 	var amount: int = ev[4]
 	if kind == "monster_impact":
 		var attacker = net.monsters.actors.get(ev[1])
-		if attacker and attacker.frost and key=="winters_maw":
+		if attacker and not attacker.strike and not attacker.dragon_fx and not attacker.frost:
+			preload("res://scripts/monster_attack_audio.gd").contact(attacker,attacker.species)
+		elif attacker and attacker.frost and key=="winters_maw":
 			attacker.frost.release(amount,true)
 		elif attacker and attacker.strike:
 			attacker.strike.release(amount,_hero(net,ev[2]),key)
@@ -643,7 +645,7 @@ func _event(net: Node, ev: Array) -> void:
 			var seconds := maxf(.12,amount*.01)
 			if timed_skill and not overlay:
 				var cast: Dictionary = last_frame.heroes.get(str(ev[1]),{}).get("cast",{})
-				var remaining := float(cast.end - last_frame.tick) if cast.get("key","") == key else float(amount)
+				var remaining := float(cast.end - maxf(last_frame.tick,net.clock)) if cast.get("key","") == key else float(amount)
 				GameAudio.start_skill(remaining*.01,id,peer)
 			if actor == player and not overlay:
 				_cast_lead = 0.0

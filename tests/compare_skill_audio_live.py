@@ -1,6 +1,6 @@
 """Two real Godot clients, one disposable Rust server and three shared fights.
 
-Run with GODOT=/path/to/godot python3 tests/compare_skill_audio_live.py
+Run with GODOT=/path/to/godot python3 tests/compare_skill_audio_live.py [--latency]
 """
 from contextlib import ExitStack
 import os
@@ -11,6 +11,8 @@ import sqlite3
 import tempfile
 
 import compare_deep_live as live
+
+IMPAIRED = "--latency" in sys.argv
 
 
 def encounter(folder, port, species):
@@ -36,7 +38,9 @@ def compare(logs, species):
         for line in log.read_text().splitlines():
             if line.startswith('SOUND '):
                 _, tick, phase, clip, ms, offset = line.split()
-                assert -17 <= int(offset) <= 10, line
+                # A joining client can enter an existing attack mid-charge.
+                joining = IMPAIRED and phase == 'attack' and clip.endswith('_charge.wav')
+                assert -17 <= int(offset) <= (50 if joining else 10), line
                 key = (int(tick), phase, clip)
                 assert key not in cues, line
                 cues[key] = int(ms)
@@ -51,13 +55,19 @@ def compare(logs, species):
     left, right = timings
     assert left.keys() == right.keys(), timings
     skew = max(abs(left[k]-right[k]) for k in left)
-    assert skew <= 100, (skew, timings)
+    impacts = max(abs(left[k]-right[k]) for k in left if k[1].startswith('resolve')
+                  or k[2].endswith(('_attack.wav', '_nova.wav')))
+    # Two distinct TCP delays plus a 110 ms retransmission and render frame.
+    assert impacts <= (230 if IMPAIRED else 100), (impacts, timings)
+    if not IMPAIRED:
+        assert skew <= 100, (skew, timings)
+    print(f'Maximum impact skew {impacts} ms')
     print(f'PASS {species}: {len(left)} matching cues, maximum playback request skew {skew} ms')
 
 
 def fight(folder, port, species):
     with live.server(folder, port), ExitStack() as stack:
-        if '--latency' in sys.argv:
+        if IMPAIRED:
             relay = live.free_port()
             trace = folder/f'{species}-link.log'
             proxy = stack.enter_context(live.process(

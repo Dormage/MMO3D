@@ -263,6 +263,7 @@ func impact(own: bool) -> void:
 # One windup per caster. A separate release voice lets an instant skill
 # resolve without stealing the caster's ongoing charge.
 class PeerVoice extends AudioStreamPlayer3D:
+	var clock := ChargeClock.new()
 	var threshold := -1.
 	var cut := false
 
@@ -292,15 +293,20 @@ func _charge_stream(id: String) -> AudioStream:
 		"firebolt","dstaff_entangling_roots": return preload("res://assets/audio/skills/orivane_charge.wav")
 	return preload("res://assets/audio/skill_charge.wav")
 
+const ChargeClock := preload("res://scripts/charge_clock.gd")
+var local_charge := ChargeClock.new()
+
 func start_skill(seconds: float, id := "", peer: CharacterBody3D = null) -> void:
 	cancel_skill(peer)
 	if closing or not focused or seconds <= 0 or (peer and not _audible(peer)):
 		return
 	var threshold := minf(.13,seconds*.36)
 	var cut := id not in ["round_bash","robe_time_skip","leggings_kick"]
+	var timing := local_charge
 	var source: Node = charge
 	if peer:
 		var spatial := _peer_voice(peer,"SkillCharge")
+		timing = spatial.clock
 		spatial.threshold = threshold
 		spatial.cut = cut
 		source = spatial
@@ -310,8 +316,7 @@ func start_skill(seconds: float, id := "", peer: CharacterBody3D = null) -> void
 	var stream := _charge_stream(id)
 	source.stream = stream
 	source.volume_db = -22. if peer else SFX_DB - 9
-	source.pitch_scale = clampf(stream.get_length()/seconds,.5,2.)
-	source.play(maxf(0,stream.get_length()-seconds*source.pitch_scale))
+	timing.begin(source,seconds,clampf(stream.get_length()/seconds,.5,2.))
 
 # Use the animation timeline, including any network buffering or stalls.
 func advance_skill(remaining: float, peer: CharacterBody3D = null) -> void:
@@ -321,6 +326,10 @@ func advance_skill(remaining: float, peer: CharacterBody3D = null) -> void:
 		if not source:
 			return
 		threshold = source.threshold
+		if threshold >= 0 and remaining > threshold:
+			source.clock.follow(source,remaining)
+	elif threshold >= 0 and remaining > threshold:
+		local_charge.follow(charge,remaining)
 	if threshold >= 0 and remaining <= threshold:
 		release_skill(peer)
 
@@ -328,6 +337,7 @@ func cancel_skill(peer: CharacterBody3D = null) -> void:
 	if peer:
 		var source := peer.get_node_or_null("SkillCharge") as PeerVoice
 		if source:
+			source.stream_paused = false
 			source.threshold = -1.
 			source.stop()
 		return

@@ -72,7 +72,8 @@ func _initialize() -> void:
 	run.call_deferred()
 
 func run() -> void:
-	var hero := Node3D.new()
+	var hero := CharacterBody3D.new()
+	root.get_node("GameAudio").hero = hero
 	root.add_child(hero)
 	hero.position = Vector3(1,0,2)
 	preload("res://scripts/bone_prison.gd").show_on(hero,true)
@@ -123,6 +124,15 @@ func run() -> void:
 			fx.sample(295)
 			var before: int = fx.used
 			fx.release(300,hero)
+			if preload("res://scripts/monster_attack_audio.gd").PAIRS.has(entry.key):
+				for layer in ["Contact","Accent"]:
+					var voice = mob.get_node_or_null(layer)
+					if not voice or not voice.playing:
+						return fail(entry.key+" missing contact layer "+layer)
+					voice.stop()
+				fx.release(300,hero)
+				if mob.get_node("Contact").playing:
+					return fail(entry.key+" repeated contact")
 			fx.sample(300)
 			if not fx.landed or absf(mob._player.current_animation_position-fx.contact)>.01:
 				fail(entry.key+" contact")

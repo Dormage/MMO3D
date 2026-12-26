@@ -352,7 +352,7 @@ func _physics_process(delta: float) -> void:
 	sample(local_clock)
 
 func release(tick: float, target: Node3D, skill := "") -> void:
-	if actor.species in ["azure_dragon","kharoz","ossivar","veyl","vorrakh"] and landed and impact==tick:
+	if landed and impact==tick:
 		return
 	if not visible or impact != tick:
 		var delay:float = 2.4 if skill=="crown_of_totality" else actor.impact_delay
@@ -374,6 +374,8 @@ func release(tick: float, target: Node3D, skill := "") -> void:
 		begin(tick-delay*100,tick,target,skill)
 	if visible and is_instance_valid(target):
 		_aim_at(target.global_position)
+		if not landed and role == "attack":
+			preload("res://scripts/monster_attack_audio.gd").contact(actor,actor.species)
 		if skill_audio and not landed:
 			var center: bool = role=="nova" or actor.species=="vesperion"
 			skill_audio.impact(role,global_position if center else to_global(dest))

@@ -1147,6 +1147,8 @@ func _on_contact(p: float) -> void:
 	if skill_audio:
 		skill_audio.impact("call_brood" if _summoning else _skill,_mouth_pos())
 	var kind := String(_def["kind"])
+	if not adult and kind == "breath":
+		preload("res://scripts/monster_attack_audio.gd").contact(actor,"black_dragon_brood_"+element.to_lower())
 	var fwd := _fwd()
 	if kind == "rend":
 		var point := actor.global_position + fwd * height * 0.64 + Vector3.UP * height * 0.34
