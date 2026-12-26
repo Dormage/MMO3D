@@ -19,6 +19,8 @@ use crate::sim::state::Sim;
 const HOME_EPSILON: f64 = 0.5;
 const WANDER_PERIOD: u64 = 100;
 const DECISION_PERIOD: u64 = 30;
+// Allow a moving target to cross a temporarily unroutable surface.
+const CHASE_GRACE: u64 = 7 * DECISION_PERIOD;
 
 fn scheduled(sim: &Sim, actor: i64, delay: u64) -> Event {
     Event::Scheduled {
@@ -37,10 +39,10 @@ pub(super) fn wake(sim: &mut Sim, actor: i64, delay: u64) -> Event {
     scheduled(sim, actor, delay)
 }
 
-fn decision_due(sim: &Sim, actor: i64) -> Option<u64> {
+fn timer_due(sim: &Sim, actor: i64, name: &str) -> Option<u64> {
     sim.combat.actor(actor).and_then(|monster| {
         monster.memory.iter().find_map(|memory| match memory {
-            MonsterMemory::Timer { key, due_tick } if key == "decision" => Some(*due_tick),
+            MonsterMemory::Timer { key, due_tick } if key == name => Some(*due_tick),
             _ => None,
         })
     })
@@ -69,7 +71,7 @@ fn set_decision_due(sim: &mut Sim, actor: i64, due: u64) {
 }
 
 pub(super) fn handle(sim: &mut Sim, actor: i64) -> Result<Vec<Event>> {
-    let due = decision_due(sim, actor).unwrap_or(sim.tick);
+    let due = timer_due(sim, actor, "decision").unwrap_or(sim.tick);
     if sim.tick < due {
         return Ok(Vec::new());
     }
@@ -137,6 +139,7 @@ pub(super) fn handle(sim: &mut Sim, actor: i64) -> Result<Vec<Event>> {
                 .filter(|candidate| *candidate != target_id)
             {
                 Some(replacement) => {
+                    clear_chase_retry(sim, actor);
                     adopt_target(sim, actor, replacement);
                     target = Some(replacement);
                 }
@@ -191,20 +194,14 @@ pub(super) fn handle(sim: &mut Sim, actor: i64) -> Result<Vec<Event>> {
                 events.extend(idle(sim, actor)?);
                 return Ok(events);
             }
+            clear_chase_retry(sim, actor);
             stop_movement(sim, actor);
             events.extend(schedule_decision(sim, actor, DECISION_PERIOD));
             Ok(events)
         }
         MonsterStep::Chase => {
-            let chase_events = chase(sim, actor, target)?;
-            if actor_moving(sim, actor) {
-                events.extend(chase_events);
-                Ok(events)
-            } else {
-                events.extend(disengage(sim, actor));
-                events.extend(return_home(sim, actor)?);
-                Ok(events)
-            }
+            events.extend(chase(sim, actor, target)?);
+            Ok(events)
         }
         MonsterStep::Target { target } => {
             if sim
@@ -225,6 +222,14 @@ pub(super) fn handle(sim: &mut Sim, actor: i64) -> Result<Vec<Event>> {
             events.extend(schedule_decision(sim, actor, DECISION_PERIOD));
             Ok(events)
         }
+    }
+}
+
+fn clear_chase_retry(sim: &mut Sim, actor: i64) {
+    if let Some(monster) = sim.combat.actor_mut(actor) {
+        monster.memory.retain(
+            |entry| !matches!(entry, MonsterMemory::Timer { key, .. } if key == "chase_retry"),
+        );
     }
 }
 
@@ -261,7 +266,21 @@ fn next_target(sim: &Sim, actor: i64, catalog: &CombatCatalog, lair_asleep: bool
 /// the monster is full again.
 fn disengage(sim: &mut Sim, actor: i64) -> Vec<Event> {
     let catalog = sim.catalogs.combat.clone();
+    let casting = sim
+        .combat
+        .actor(actor)
+        .is_some_and(|monster| monster.action.is_some());
     let mut events = cleanup::cancel(sim, actor);
+    // Cancelling a windup also removes the unlock that schedules the next turn.
+    if casting {
+        events.push(crate::events::schedule_monster_think(
+            sim,
+            actor,
+            sim.tick + 1,
+            None,
+        ));
+    }
+    clear_chase_retry(sim, actor);
     stop_movement(sim, actor);
     events.extend(effects::clear_effects(&mut sim.combat, &catalog, actor));
     if sim
@@ -453,7 +472,28 @@ fn chase(sim: &mut Sim, actor: i64, target: Option<i64>) -> Result<Vec<Event>> {
         .combat
         .actor(actor)
         .map_or(0.0, |monster| monster.leash * 2.0);
-    move_to_point(sim, actor, target_point, leash)
+    let events = move_to_point(sim, actor, target_point, leash)?;
+    if actor_moving(sim, actor) {
+        clear_chase_retry(sim, actor);
+        return Ok(events);
+    }
+
+    // Only failed routes get a grace period. Dead, forbidden and out-of-leash
+    // targets have already been handled before this decision.
+    match timer_due(sim, actor, "chase_retry") {
+        None => {
+            if let Some(monster) = sim.combat.actor_mut(actor) {
+                super::monster_turn::set_timer(monster, "chase_retry", sim.tick + CHASE_GRACE);
+            }
+            Ok(events)
+        }
+        Some(deadline) if sim.tick < deadline => Ok(events),
+        Some(_) => {
+            let mut reset = disengage(sim, actor);
+            reset.extend(return_home(sim, actor)?);
+            Ok(reset)
+        }
+    }
 }
 
 fn move_to_point(sim: &mut Sim, actor: i64, point: Point, limit: f64) -> Result<Vec<Event>> {

@@ -44,5 +44,23 @@ func run() -> void:
 	check(shells(actors[1])==0,"Previous target kept its outline")
 	check(shells(actors[2])>0,"New target has no outline")
 	check(hud.outlines.size()==1,"More than one outlined target")
+	# Everyone fights back, yet only the target wears the marker.
+	hud.foes = ids.slice(1)
+	stage.foes = ids.slice(1)
+	for i in 30: await physics_frame
+	var glow: Color = hud.Tuning.target_glow
+	var marked: Array = hud.rings.keys().filter(func(actor): return hud.rings[actor].material_override.get_shader_parameter("marked"))
+	check(hud.rings.size()==2,"A fighting monster lost its ring")
+	check(marked==[actors[2]],"The marker is not on the target alone")
+	check(hud.outlines[actors[2]].material.get_shader_parameter("tint")==glow,"Target outline has the wrong colour")
+	check(hud.rings[actors[1]].material_override.get_shader_parameter("tint")!=glow,"A bystander wears the target colour")
+	check(hud.mark_pop()==0.,"The marker never settles")
+	stage.heroes[1].target = ids[1]
+	var popped := 0.
+	for i in 20:
+		await physics_frame
+		popped = maxf(popped,hud.mark_pop())
+	check(popped>.5,"Changing target does not flash the marker")
+	check(hud.marks(actors[1]) and not hud.marks(null) and not hud.marks(stage.player),"Wrong actors are marked")
 	print("TARGET_OUTLINE_","PASS" if failures==0 else "FAIL")
 	quit(mini(failures,1))

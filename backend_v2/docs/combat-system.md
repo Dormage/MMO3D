@@ -598,7 +598,11 @@ Carrier sync runs after the equipment is updated. The passive effect files never
 
 The generic monster code handles scheduling and action lifecycle. A species file handles decisions.
 
-Each monster has a `MonsterThinkDue` event at its next decision tick. The handler calls the species file, applies the chosen next step, and schedules the next think. The species file returns an attack, a skill, a chase, or a wait.
+`MonsterDecideDue` handles pursuit every 30 ticks. Initial aggro determines when a monster notices a hero. Once engaged, it follows a valid target up to twice its configured leash from home. If a route fails, it retries for 210 ticks (2.1 seconds) before disengaging. A successful route or return to attack distance clears the retry deadline. Death, region changes, forbidden areas and leash violations still trigger normal target replacement or reset.
+
+Damage or any effect from a hostile hero, including a resisted one, makes an idle monster target that hero. A monster that already has a target keeps it.
+
+`MonsterThinkDue` selects attacks on the five-tick combat cadence. Selection, attack start and direct impact all measure distance using live positions and the monster’s body radius. Line of sight uses navigation anchors because a monster can stop between grid nodes. A missed impact leaves pursuit active. If disengaging cancels a windup, the server schedules a new turn because the canceled action will never unlock.
 
 A monster has a `MonsterMemory` value for species state. The base `Mob` model has HP, defense, reach, attack interval, target, and position. Timers for the black dragon ward, seal, prison, collector debt, enrage phase, and similar mechanics live in the typed memory enum. The species file reads and writes its own variant.
 

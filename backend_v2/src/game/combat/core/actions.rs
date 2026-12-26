@@ -942,6 +942,11 @@ pub fn target_in_range(sim: &Sim, actor: i64, target: i64, range: f64) -> bool {
     if target_ref.is_hero() && !sim.combat.hostile(actor, target) {
         return false;
     }
+    // A monster can stop between grid nodes. Match its AI and impact checks:
+    // measure from its body edge, but trace sight between navigation anchors.
+    if actor_ref.is_monster() {
+        return monsters::within_reach(&sim.world, actor_ref, target_ref, range);
+    }
     let actor_point = combat_position(sim, actor);
     let target_point = combat_position(sim, target);
     if !geometry::in_range_of(actor_point, target_point, target_ref.radius, range) {

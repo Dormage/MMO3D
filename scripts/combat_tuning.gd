@@ -79,6 +79,21 @@ static var camera_return := .07
 ## attacker's recent average with the same ability is shown as one.
 static var crit_ratio := 1.45
 
+# --- Who am I attacking ----------------------------------------------------
+## Only the hostile target ever wears this colour: ring, outline and arrow.
+static var target_color := Color("ffd21a")
+## The same colour for the ring and outline. Scene lighting washes it out.
+static var target_glow := Color("ffc010")
+## Outline thickness as a share of the screen height (.0035 is 4 px at 1080p).
+static var target_outline := .0035
+static var quiet_outline := .0015
+## Arrow over the target's head, in pixels.
+static var target_arrow := 30.
+## Seconds the marker flashes large when the target changes.
+static var target_pop := .32
+## Strength left in the red rings of the other monsters fighting you.
+static var bystander_ring := .55
+
 # --- 4. Defence ------------------------------------------------------------
 static var parry_time := .5
 static var barrier_ripple := .42

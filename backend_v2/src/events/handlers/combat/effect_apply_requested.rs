@@ -20,11 +20,28 @@ pub(super) fn handle(sim: &mut Sim, apply: EffectApply) -> Result<Vec<Event>> {
     }
     let catalog = sim.catalogs.combat.clone();
     let target = apply.target;
+    let source = apply.source;
     let effect_id = apply.effect_id.clone();
     let Some(applied) = effects::apply(&mut sim.combat, &catalog, sim.tick, apply) else {
         return Ok(Vec::new());
     };
     let mut events = applied.events;
+    // A debuff provokes a monster like damage does, even when it is resisted.
+    if sim
+        .combat
+        .actor(source)
+        .is_some_and(|actor| actor.is_hero())
+        && sim
+            .combat
+            .actor(target)
+            .is_some_and(|actor| actor.is_monster())
+        && sim.combat.hostile(source, target)
+    {
+        events.push(Event::Combat(CombatEvent::MonsterAggro {
+            actor: target,
+            source,
+        }));
+    }
     if matches!(applied.outcome, ApplyOutcome::Ignored(_)) {
         return Ok(events);
     }

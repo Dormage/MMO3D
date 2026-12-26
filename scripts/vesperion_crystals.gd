@@ -5,14 +5,21 @@ extends Node3D
 const LIFE := 3.32
 const TOTAL := 6144
 var age := 0.
+var glow := MeshInstance3D.new()
+var pool := ShaderMaterial.new()
 var glass := ShaderMaterial.new()
 var shards := MultiMesh.new()
 var lights: Array[OmniLight3D] = []
 var radius := 0.
 var terrain: ImageTexture
+var floor_map: Image
 
 func _ready() -> void:
 	top_level = true
+	pool.shader = preload("res://shaders/vesperion_afterglow.gdshader")
+	glow.material_override = pool
+	glow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(glow)
 	var node := MultiMeshInstance3D.new()
 	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	node.add_to_group("particle_emitters")
@@ -47,11 +54,15 @@ func _ready() -> void:
 func erupt(strike: Node3D, circle: ArrayMesh) -> void:
 	global_transform = strike.global_transform
 	radius = strike.nova_range
+	glow.mesh = circle.duplicate()
+	glow.global_basis = Basis.from_scale(Vector3(radius,1.,radius))
+	glow.position = Vector3.UP*.081
+	pool.set_shader_parameter("yaw",global_rotation.y)
 	# Rasterize once at contact. Index by vertex position so the texture
 	# is aligned to world X/Z regardless of the imported plane's UV order.
 	var vertices: PackedVector3Array = circle.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
 	var span := roundi(sqrt(vertices.size()))
-	var floor_map := Image.create_empty(span,span,false,Image.FORMAT_RF)
+	floor_map = Image.create_empty(span,span,false,Image.FORMAT_RF)
 	for v in vertices:
 		floor_map.set_pixel(roundi((v.x+1.)*.5*(span-1)),roundi((v.z+1.)*.5*(span-1)),Color(v.y,0.,0.))
 	if not terrain:
@@ -74,6 +85,7 @@ func sample(seconds: float) -> void:
 		hide()
 		set_process(false)
 		return
+	pool.set_shader_parameter("age",age)
 	glass.set_shader_parameter("age",age)
 	for i in 2:
 		var wave := clampf((age-.12*i)/.63,0.,1.)
@@ -81,7 +93,12 @@ func sample(seconds: float) -> void:
 		var a := side*(.25+.16*sin(6.*wave))
 		var d := radius*(.12+wave*(.51+.16*i))
 		var light := lights[i]
-		light.position = Vector3(sin(a)*d,.87,cos(a)*d)
+		# Keep the two moving lights just above the sampled terrain.
+		var loc := Vector3(sin(a)*d,0.,cos(a)*d)
+		var offset := global_basis*loc
+		var half := (floor_map.get_width()-1)*.5
+		loc.y = .87+floor_map.get_pixel(roundi(half*(1.+offset.x/radius)),roundi(half*(1.+offset.z/radius))).r
+		light.position = loc
 		light.light_energy = (2.1+.36*sin(18.*age+i))*(1.-smoothstep(1.63,LIFE,age))
 
 func _process(delta: float) -> void:

@@ -42,7 +42,7 @@ void vertex() {
 	VERTEX = pos;
 	float flash = pow(.5+.5*sin(age*12.+n),18.);
 	vec3 tint = mix(vec3(.39,.047,1.),vec3(.022,.44,1.),smoothstep(.19,.78,b));
-	gleam = (tint*(.55+arc*.95+flash*1.4)+vec3(.26,.66,1.)*flash*.73)*COLOR.r;
+	gleam = (tint*(.85+arc*.88+flash*1.4)+vec3(.26,.66,1.)*flash*.73)*(.38+.74*COLOR.r);
 }
 void fragment() {
 	ALBEDO = gleam;

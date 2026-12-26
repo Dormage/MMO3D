@@ -241,7 +241,11 @@ func _draw() -> void:
 				continue
 			var peer_fighting: bool = foes.has(-int(peer.get_meta("peer_id",0)))
 			_player_bar(camera,peer,float(peer_hp)/peer_max if peer_max>0 else 0.0,RED if peer_fighting else GOLD,peer_effects,peer.get_meta("inspect_name","Player"),peer_name,peer_hp_bar,peer_target)
-	for actor: PopulationActor in get_tree().get_nodes_in_group("island_enemies"):
+	var mobs := get_tree().get_nodes_in_group("island_enemies")
+	if enemy is PopulationActor and enemy in mobs:
+		mobs.erase(enemy) # Last, so no other bar or name covers the target's.
+		mobs.append(enemy)
+	for actor: PopulationActor in mobs:
 		var bar_ratio := monster_bar_ratio(actor, enemy, origin)
 		if bar_ratio < 0:
 			continue
@@ -266,6 +270,13 @@ func _draw() -> void:
 		if Controls.options.bar_effects and (target_mob or bar_ratio < 1.0):
 			var effects: Dictionary = target_effects if target_mob else combat.effects_for(actor)
 			_overhead_effects(screen - Vector2(0,23 if show_name else 3),effects)
+	if enemy and marks(enemy) and enemy.is_visible_in_tree():
+		var above: Vector3 = enemy.global_position+Vector3.UP*(enemy.model_height+.2)
+		if not camera.is_position_behind(above):
+			# Clear of the name and of every row of effect icons.
+			var shown := target_effects.size() if Controls.options.bar_effects else 0
+			var rise := 23.+(16.+42.*ceilf(shown/5.) if shown else 0.)
+			_target_arrow(camera.unproject_position(above)-Vector2(0,rise))
 	if combat.player.network:
 		_draw_warnings(camera,combat.player.network)
 	for drop: Node3D in combat.drops:
@@ -731,6 +742,30 @@ func _frame(rect: Rect2, title: String, actor: Node, hp: int, maximum: int, figh
 var rings := {}
 var outlines := {}
 var _outline_serial := 0
+var _marked: Node
+var _marked_age := 1.0
+
+## The one hostile actor the player is attacking or has selected. Friendly
+## players, NPCs and chests keep their quiet ring.
+func marks(actor: Node) -> bool:
+	if actor is PopulationActor:
+		return actor.chest == null
+	return actor != null and actor.get_meta("hostile",false)
+
+## 1 the moment a target is picked, then quickly 0.
+func mark_pop() -> float:
+	return pow(1.-clampf(_marked_age/Tuning.target_pop,0.,1.),2.)
+
+# An arrow over the head. It stays readable when bodies cover the ring.
+func _target_arrow(tip: Vector2) -> void:
+	var pop := mark_pop()
+	var reach := Tuning.target_arrow*(1.+pop*.9)
+	tip.y -= 3.+absf(sin(Time.get_ticks_msec()*.0045))*5.+pop*26.
+	var shape := PackedVector2Array([tip,tip+Vector2(-.72,-.78)*reach,tip+Vector2(0,-.5)*reach,tip+Vector2(.72,-.78)*reach])
+	var edge := shape.duplicate()
+	edge.append(tip)
+	draw_polyline(edge,Color(.05,.025,.01,.95),7.,true)
+	draw_colored_polygon(shape,Tuning.target_color.lerp(Color.WHITE,pop*.7))
 
 func _hostility_color(actor: Node) -> Color:
 	if actor is PopulationActor and actor.chest:
@@ -781,7 +816,23 @@ func _sync_outline(actor: Node, tint: Color) -> void:
 		material = ShaderMaterial.new()
 		material.shader = preload("res://shaders/target_outline.gdshader")
 		state["material"] = material
-	material.set_shader_parameter("tint",tint)
+	var strong := marks(actor)
+	var pop := mark_pop() if strong else 0.
+	material.set_shader_parameter("tint",tint.lerp(Color.WHITE,pop*.8))
+	material.set_shader_parameter("width",Tuning.target_outline*(1.+pop) if strong else Tuning.quiet_outline)
+	if strong and not material.next_pass:
+		var edge := ShaderMaterial.new()
+		edge.shader = material.shader
+		edge.set_shader_parameter("tint",Color("140a05"))
+		material.next_pass = edge
+	elif not strong:
+		material.next_pass = null
+	if strong:
+		material.next_pass.set_shader_parameter("width",Tuning.target_outline*(1.6+pop))
+	# Sunk into the body, only the silhouette is left and not every fold.
+	var sunk: float = clampf(actor.body_radius,.3,1.6) if strong and actor is PopulationActor else .35 if strong else 0.
+	material.set_shader_parameter("behind",sunk)
+	if strong: material.next_pass.set_shader_parameter("behind",sunk+.06)
 	var shells: Dictionary = state.get("shells",{})
 	var keep := {}
 	for part: MeshInstance3D in _outline_parts(root):
@@ -855,7 +906,7 @@ func _exit_tree() -> void:
 	for actor in outlines.keys():
 		_clear_outline(actor)
 
-func _physics_process(_delta: float) -> void:
+func _physics_process(delta: float) -> void:
 	var net = combat.player.network
 	var selected = combat.selection()
 	if not selected and is_instance_valid(combat.target) and combat.target.targetable():
@@ -866,12 +917,17 @@ func _physics_process(_delta: float) -> void:
 	if show:
 		if selected and selected.is_visible_in_tree():
 			wanted[selected] = not net and selected==combat.target
-			outlined[selected] = _hostility_color(selected)
+			outlined[selected] = Tuning.target_glow if marks(selected) else _hostility_color(selected)
 		if net:
 			for id in foes:
 				var foe = net.peers.get(-id) if id<0 else net.monsters.actors.get(id)
 				if is_instance_valid(foe) and foe.is_visible_in_tree() and (foe.targetable() if foe is PopulationActor else not foe.defeated):
 					wanted[foe] = true
+	var marked: Node = selected if outlined.has(selected) and marks(selected) else null
+	_marked_age += delta
+	if not is_instance_valid(_marked) or marked != _marked:
+		_marked = marked
+		_marked_age = 0.
 	for actor in rings.keys():
 		if not wanted.has(actor):
 			if is_instance_valid(rings[actor]): rings[actor].queue_free()
@@ -894,8 +950,14 @@ func _physics_process(_delta: float) -> void:
 		var normal: Vector3 = floor_hit.get("normal",Vector3.UP)
 		if normal.y < .55: normal = Vector3.UP
 		var surface: Vector3 = floor_hit.get("position",feet)
-		marker.global_transform = Transform3D(Basis(Quaternion(Vector3.UP,normal)).scaled(Vector3.ONE*radius),surface+normal*.035)
-		marker.material_override.set_shader_parameter("tint",RED if wanted[actor] else _hostility_color(actor))
+		var strong: bool = actor == marked
+		if strong: radius = (radius+.1)*1.5*(1.+mark_pop()*.6)
+		marker.global_transform = Transform3D(Basis(Quaternion(Vector3.UP,normal)).scaled(Vector3.ONE*radius),surface+normal*(.05 if strong else .035))
+		marker.material_override.render_priority = 1 if strong else 0
+		marker.material_override.set_shader_parameter("tint",Tuning.target_glow if strong else RED if wanted[actor] else _hostility_color(actor))
+		marker.material_override.set_shader_parameter("marked",strong)
+		marker.material_override.set_shader_parameter("pop",mark_pop() if strong else 0.)
+		marker.material_override.set_shader_parameter("fade",Tuning.bystander_ring if marked else 1.)
 		marker.material_override.set_shader_parameter("fighting",wanted[actor])
 		marker.material_override.set_shader_parameter("selected",actor==selected)
 	for actor in outlines.keys():

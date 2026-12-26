@@ -7,6 +7,7 @@ extends Node3D
 ## 1 basic hit   2 heavy skill   3 staff cast    4 bow skill     5 crushing hit
 ## Q timed block parried         W barrier hit   E dash/heal     R monster hits you
 ## F everyone fights (crowd)     Space auto-attack on/off        T slow motion
+## S swarm around you, then Tab moves the target like in the game
 ## Tab next monster   G next weapon   P duel a player   wheel zoom
 ## Strengths and durations: scripts/combat_tuning.gd
 ##
@@ -59,6 +60,7 @@ var mob_kind := 0
 var arm := 0
 var clean := false
 var manual := false
+var foes: Array = []
 
 func spawn_point() -> Vector3:
 	return Vector3.ZERO
@@ -85,7 +87,7 @@ func _ready() -> void:
 		_bench()
 	else:
 		var help := Label.new()
-		help.text = "1 hit  2 heavy  3 cast  4 bow  5 crush  |  Q parry  W barrier  E heal  R get hit  |  F crowd  Space auto  T slow  Tab monster  G weapon  P duel  N numbers"
+		help.text = "1 hit  2 heavy  3 cast  4 bow  5 crush  |  Q parry  W barrier  E heal  R get hit  |  F crowd  S swarm  Space auto  T slow  Tab monster  G weapon  P duel  N numbers"
 		help.position = Vector2(20,860)
 		combat.hud.add_child(help)
 
@@ -167,6 +169,8 @@ func clear() -> void:
 		if is_instance_valid(net.monsters.actors[id]): net.monsters.actors[id].queue_free()
 	net.monsters.actors.clear()
 	monsters.clear()
+	foes.clear()
+	heroes[ME].target = 0
 	for id in net.peers.keys():
 		net.peers[id].queue_free()
 		heroes.erase(id)
@@ -251,7 +255,7 @@ func _frame() -> void:
 			if heroes[id].effects[key].end <= next_tick: heroes[id].effects.erase(key)
 	net.combat_frames.append({"tick":next_tick,"resources":[],"heroes":_text(heroes),"monsters":_text(monsters),
 		"events":events.duplicate(true),"cooldowns":{},"gcd":0,"message":"","opponent":0,"invited":false,
-		"duel":false,"duelReady":0,"opponentName":"","pvp":false,"inspected":0,"engagement":0,"foes":[],"selection_ack":0})
+		"duel":false,"duelReady":0,"opponentName":"","pvp":false,"inspected":0,"engagement":0,"foes":foes.duplicate(),"selection_ack":0})
 	events.clear()
 	next_tick += 5
 
@@ -347,6 +351,22 @@ func crowd(count: int) -> void:
 		body(id).face_point(at*1.32)
 	auto_left = 0
 
+## Monsters packed around the hero, all of them fighting back.
+func swarm() -> void:
+	clear()
+	auto = false
+	zoom = 22.
+	focus = Vector3.ZERO
+	var kinds := ["wolf","road_breaker","cloudhart","golem1"]
+	for i in 14:
+		var ring := 1.7 if i<5 else 3.5
+		var angle := TAU*(i/5. if i<5 else (i-5)/9.)+.35
+		foes.append(spawn(kinds[i%4],Vector3(cos(angle),0,sin(angle))*ring+Vector3(0,0,1)))
+	heroes[ME].target = foes[0]
+
+func next_target() -> void:
+	heroes[ME].target = foes[(foes.find(heroes[ME].target)+1)%foes.size()]
+
 func crowd_round() -> void:
 	for id in heroes.keys():
 		if id == ME: continue
@@ -385,6 +405,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		KEY_G:
 			arm = (arm+1)%ARMS.size()
 			arms(ME,ARMS[arm])
+		KEY_S: swarm()
+		KEY_TAB when not foes.is_empty(): next_target()
 		KEY_TAB:
 			mob_kind = (mob_kind+1)%MOBS.size()
 			clear()
@@ -483,6 +505,16 @@ func _shots(folder: String) -> void:
 			for j in 17: await get_tree().process_frame
 			await RenderingServer.frame_post_draw
 			get_viewport().get_texture().get_image().save_png(folder.path_join("crowd_%02d.png"%i))
+	if only.is_empty() or "swarm" in only:
+		swarm()
+		for i in 40: await get_tree().process_frame
+		for pick in [1,3,7,10]:
+			heroes[ME].target = foes[pick]
+			if pick==7: monsters[foes[pick]].effects = {"chilled":{"count":1,"tier":1,"source":ME,"absorbed":0,"end":next_tick+900,"next":0}}
+			for step in 2:
+				for i in (9 if step==0 else 50): await get_tree().process_frame
+				await RenderingServer.frame_post_draw
+				get_viewport().get_texture().get_image().save_png(folder.path_join("swarm_%02d_%d.png"%[pick,step]))
 	print("SHOTS_DONE")
 	get_tree().quit()
 

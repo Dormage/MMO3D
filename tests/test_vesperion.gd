@@ -115,4 +115,7 @@ func run() -> void:
 	slope.free()
 	boss.free()
 	hero.free()
+	# Give the audio thread time to retire the final impact voices.
+	await create_timer(.2).timeout
+	OS.delay_msec(150)
 	quit()

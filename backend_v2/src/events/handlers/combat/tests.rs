@@ -944,9 +944,10 @@ fn effect_ticks_and_expiry_wait_for_the_next_battle_step() {
     assert_eq!(effect.expires_tick, 22);
 
     sim.tick = 17;
+    // The burn also provokes the monster, so its own turns may run here.
     let names = drain(&mut sim, &mut engine, 17);
     assert!(
-        names.is_empty(),
+        names.iter().all(|name| name.starts_with("combat.monster_")),
         "effect ticked before the battle step: {names:?}"
     );
     assert_eq!(sim.combat.actor(2).unwrap().hp, 500);
@@ -2338,6 +2339,41 @@ fn non_direct_damage_pulls_an_idle_monster_onto_its_attacker() {
 }
 
 #[test]
+fn a_debuff_pulls_an_idle_monster_onto_its_caster() {
+    for effect in ["chilled", "silenced", "poison_stack"] {
+        let mut sim = sim();
+        for id in [1, 3] {
+            sim.combat.insert_actor(Combatant::new_hero(
+                id,
+                "Hero",
+                Some(Point::new(0, 0, 0)),
+            ));
+        }
+        spawn_monster(&mut sim, 2, "bee", Point::new(1000, 0, 0));
+        sim.combat.actor_mut(2).unwrap().target = None;
+        let definition = sim.catalogs.combat.effect(effect).unwrap().clone();
+        let debuff = |source, target| {
+            Event::Combat(CombatEvent::EffectApplyRequested {
+                apply: EffectApply::from_definition(&definition, source, target, 1, 1)
+                    .with_duration_ticks(500),
+            })
+        };
+        // Effects a monster puts on itself do not provoke it.
+        let _ = run(&mut sim, debuff(2, 2));
+        assert_eq!(sim.combat.actor(2).unwrap().target, None, "{effect}");
+
+        let hp = sim.combat.actor(2).unwrap().hp;
+        let _ = run(&mut sim, debuff(1, 2));
+        assert_eq!(sim.combat.actor(2).unwrap().target, Some(1), "{effect}");
+        assert_eq!(sim.combat.actor(2).unwrap().hp, hp, "{effect}");
+
+        // Another hero's debuff does not steal a monster that is fighting.
+        let _ = run(&mut sim, debuff(3, 2));
+        assert_eq!(sim.combat.actor(2).unwrap().target, Some(1), "{effect}");
+    }
+}
+
+#[test]
 fn monster_aggro_ignores_stealth() {
     let mut sim = sim();
     sim.combat
@@ -2611,6 +2647,165 @@ fn monster_chases_a_visible_target_through_the_event_loop() {
     }
     let after = sim.combat.actor(50).unwrap().point;
     assert_ne!(before, after);
+}
+
+#[test]
+fn bosses_resume_attacking_after_retreat() {
+    for species in [
+        "vesperion",
+        "prismarch",
+        "rimefang",
+        "azure_dragon",
+        "eclipse_seraph",
+        "orivane",
+        "kharoz",
+        "ossivar",
+        "veyl",
+        "vorrakh",
+        "black_dragon",
+    ] {
+        for long in [false, true] {
+            check_boss_pursuit(species, long);
+        }
+    }
+}
+
+fn check_boss_pursuit(species: &str, long: bool) {
+    // Use the same clear lane for every boss so that timing and reach are
+    // isolated from spawn layout. Move during the first windup.
+    let mut sim = sim_with_regions(&["town"]);
+    add_active_hero(&mut sim, 1, "town");
+    let map = sim.world.map("town").unwrap();
+    let home = map
+        .reachable_ground()
+        .into_iter()
+        .find(|p| (0..=28).all(|i| map.surface(Point::new(p.x + i * 500, p.y, p.height), 0) >= 0))
+        .unwrap();
+    let start = Point::new(home.x + 1000, home.y, home.height);
+    let reach = sim.catalogs.combat.monster(species).unwrap().reach;
+    // The short case strands Vesperion 1.18m into his chase on the old
+    // server. The long case takes the hero well outside initial aggro.
+    let offset = if long {
+        14_000
+    } else {
+        ((reach * 2.0).floor() as i32) * 500 + 1000
+    };
+    let goal = Point::new(home.x + offset, home.y, home.height);
+    assert!(sim.world.teleport_point(1, start, 0));
+    let mut hero = Combatant::new_hero(1, "Hero", Some(start));
+    hero.region = Some("town".to_string());
+    sim.combat.insert_actor(hero);
+    let mut engine = Engine::new(Arc::new(Metrics::disabled()));
+    engine.enqueue(Event::Combat(CombatEvent::MonsterSpawn {
+        actor: 50,
+        species: species.to_string(),
+        region: "town".to_string(),
+        point: home,
+        aggro: 6.0,
+        leash: 22.0,
+        wander: 0.0,
+        arena_match: None,
+    }));
+    let mut first_cooldown = 0;
+    for tick in 0..=1600 {
+        sim.tick = tick;
+        sim.now_ms += 10;
+        if tick == 30 {
+            first_cooldown = sim.combat.actor(50).unwrap().next_attack;
+            assert!(first_cooldown > tick, "{species} never opened");
+            assert_eq!(
+                sim.world.move_to(1, goal.horizontal(), tick as i64),
+                WorldResult::Accepted
+            );
+        }
+        sim.world.advance(1, tick as i64);
+        let hp = sim.combat.actor(1).unwrap().hp;
+        drain(&mut sim, &mut engine, tick);
+        let boss = sim.combat.actor(50).unwrap();
+        if tick >= 30 {
+            assert_eq!(boss.target, Some(1), "{species} lost target at {tick}");
+        }
+        if tick > first_cooldown
+            && boss.point != Some(home)
+            && sim.world.snapshot(1).unwrap().position == goal
+            && sim.combat.actor(1).unwrap().hp < hp
+        {
+            return;
+        }
+    }
+    panic!("{species} failed to follow and deal fresh damage at {offset} mm");
+}
+
+#[test]
+fn boss_reacquires_after_disengaging_mid_windup() {
+    let mut sim = sim();
+    let home = Point::new(0, 0, 0);
+    sim.combat
+        .insert_actor(Combatant::new_hero(1, "Hero", Some(Point::new(1000, 0, 0))));
+    spawn_monster(&mut sim, 2, "vesperion", home);
+    let boss = sim.combat.actor_mut(2).unwrap();
+    boss.home = Some(home);
+    boss.leash = 22.0;
+    boss.aggro_radius = 8.0;
+    let (_, mut engine) = start_monster_action(&mut sim, 2, 0, "vesperion_t6");
+
+    // Lose the first target before the hold tick. Another hero walks up
+    // without hitting the boss, so retaliation cannot restart its turns.
+    sim.combat.actor_mut(1).unwrap().hp = 0;
+    engine.enqueue(Event::Combat(CombatEvent::MonsterDecideDue { actor: 2 }));
+    drain(&mut sim, &mut engine, 0);
+    assert!(sim.combat.actor(2).unwrap().action.is_none());
+    sim.combat
+        .insert_actor(Combatant::new_hero(3, "Second", Some(Point::new(1000, 0, 0))));
+    for tick in 1..=800 {
+        sim.tick = tick;
+        drain(&mut sim, &mut engine, tick);
+    }
+    assert_eq!(sim.combat.actor(2).unwrap().target, Some(3));
+    assert!(sim.combat.actor(3).unwrap().hp < 500);
+}
+
+#[test]
+fn boss_retries_a_missing_route_but_resets_if_it_stays_unreachable() {
+    let mut sim = sim();
+    let home = home_point(&sim);
+    let goal = point_between(&mut sim, home, 7.0, 10.0);
+    let missing = Point::new(goal.x, goal.y, goal.height + 3000);
+    let mut hero = Combatant::new_hero(1, "Hero", Some(missing));
+    hero.region = Some("town".to_string());
+    sim.combat.insert_actor(hero);
+    spawn_monster(&mut sim, 50, "vesperion", home);
+    let boss = sim.combat.actor_mut(50).unwrap();
+    boss.home = Some(home);
+    boss.region = Some("town".to_string());
+    boss.leash = 22.0;
+    boss.hp -= 100;
+
+    let decide = |sim: &mut Sim, tick| {
+        sim.tick = tick;
+        run(
+            sim,
+            Event::Combat(CombatEvent::MonsterDecideDue { actor: 50 }),
+        );
+    };
+    decide(&mut sim, 0);
+    let boss = sim.combat.actor(50).unwrap();
+    assert_eq!(boss.target, Some(1));
+    assert!(!boss.recovering());
+    sim.combat.actor_mut(1).unwrap().point = Some(goal);
+    decide(&mut sim, 30);
+    let boss = sim.combat.actor_mut(50).unwrap();
+    assert!(boss.movement.as_ref().unwrap().is_moving());
+    boss.movement.as_mut().unwrap().stop_moving(31);
+    sim.combat.actor_mut(1).unwrap().point = Some(missing);
+    for tick in (60..=240).step_by(30) {
+        decide(&mut sim, tick);
+        assert_eq!(sim.combat.actor(50).unwrap().target, Some(1));
+    }
+    decide(&mut sim, 270);
+    let boss = sim.combat.actor(50).unwrap();
+    assert_eq!(boss.target, None);
+    assert!(boss.recovering());
 }
 
 #[test]

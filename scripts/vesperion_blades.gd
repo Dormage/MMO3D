@@ -114,9 +114,8 @@ func _process_modification_with_delta(_delta: float) -> void:
 	_rotate(rig.find_bone("Root"),Vector3(0.,.22*charge*sin(beat*TAU),0.))
 	var local := holder.global_transform.affine_inverse()*rig.global_transform
 	trails.clear_surfaces()
-	var drawing := false
 	for i in 6:
-		var tier := i/2
+		var tier := i >> 1
 		var side := -1. if i%2==0 else 1.
 		var size := smoothstep(.045+.12*tier,.28+.12*tier,beat)*(1.-smoothstep(.17,.72,recovery))
 		var cut := _stroke(tier,beat)
@@ -127,16 +126,16 @@ func _process_modification_with_delta(_delta: float) -> void:
 		var grip := local*rig.get_bone_global_pose(palms[i])*Vector3(side*.12,.149-tier*.143,.244)
 		grips[i] = grip
 		var axis := _axis(side,tier,cut)
-		var width := axis.cross(Vector3.BACK if absf(axis.z)<.95 else Vector3.UP).normalized()
+		var width := axis.cross(Vector3.UP).normalized().rotated(axis,side*1.03)
 		var basis := Basis(width,axis,width.cross(axis))
 		var hue := Color(HUES[i])
 		blades.set_instance_custom_data(i,Color(hue,beat))
 		blades.set_instance_transform(i,Transform3D(basis.scaled(Vector3.ONE*maxf(.001,size)),grip))
 		if cut<=.001 or _stroke(tier,beat-.086)>=.999:
 			continue
-		if not drawing:
-			trails.surface_begin(Mesh.PRIMITIVE_TRIANGLE_STRIP,silk)
-			drawing = true
+		# Each sword gets its own strip. Joining strips would draw a
+		# triangle across the boss between successive hands.
+		trails.surface_begin(Mesh.PRIMITIVE_TRIANGLE_STRIP,silk)
 		for j in STEPS+1:
 			var f := float(j)/STEPS
 			var dir := _axis(side,tier,_stroke(tier,beat-.086*f))
@@ -144,6 +143,5 @@ func _process_modification_with_delta(_delta: float) -> void:
 			trails.surface_add_vertex(grip+dir*.42)
 			trails.surface_set_color(Color(hue,.56*(1.-f)))
 			trails.surface_add_vertex(grip+dir*(2.88-.56*f))
-	if drawing:
 		trails.surface_end()
 	blades.visible_instance_count = 6
