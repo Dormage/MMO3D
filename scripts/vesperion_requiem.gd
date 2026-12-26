@@ -5,6 +5,10 @@ const COUNT := 6
 const SHARDS := 15
 const RING := .79
 const GOLD := Color(.95,.56,.14)
+var swords := preload("res://scripts/vesperion_blades.gd").new()
+var wake := preload("res://scripts/vesperion_crystals.gd").new()
+var sweep := AudioStreamPlayer3D.new()
+var last_cut := -1
 var strike: Node3D
 var rig: Skeleton3D
 var sockets := PackedInt32Array()
@@ -17,6 +21,17 @@ var circle := preload("res://scripts/ground_sigil.gd").new()
 func _ready() -> void:
 	strike = get_parent()
 	rig = strike.actor._model.find_children("*","Skeleton3D",true,false)[0]
+	rig.add_child(swords)
+	swords.setup(self)
+	strike.actor.add_child(wake)
+	sweep.stream = preload("res://assets/audio/skill_cut.wav")
+	sweep.bus = &"Effects"
+	sweep.unit_size = 12.
+	sweep.max_distance = 39.
+	sweep.volume_db = -12.
+	sweep.max_polyphony = 3
+	sweep.position.y = 3.5
+	add_child(sweep)
 	for tag:String in ["-1_1","-1_2","1_2","1_1","1_0","-1_0"]:
 		sockets.append(rig.find_bone("Chime"+tag))
 	for i in COUNT:
@@ -67,11 +82,32 @@ func _bell() -> ArrayMesh:
 	return art.st.commit()
 
 func impact(_big:bool) -> void:
+	# A late observer can enter directly on the downbeat.
+	circle.fit(strike,strike.nova_range,COUNT,RING)
+	wake.erupt(strike,circle)
 	var game := get_tree().current_scene
-	if game and game.has_method("impact_tremor"):
+	if game and game.has_method("landing_tremor"):
+		game.landing_tremor(strike.global_position,1.15)
+	elif game and game.has_method("impact_tremor"):
 		game.impact_tremor(strike.global_position,.81)
 
+func cancel() -> void:
+	swords.cancel()
+	last_cut = -1
+	sweep.stop()
+
 func sample(p:float,r:float,_big:bool,_ground:Vector3) -> void:
+	swords.conduct(p,r)
+	if strike.landed:
+		wake.sample(r*strike.recovery)
+	else:
+		var cut := floori((p-.68)/.113)
+		if cut>last_cut:
+			last_cut = cut
+			var audio := get_node("/root/GameAudio")
+			if not audio.closing and audio.focused and p<.97:
+				sweep.pitch_scale = 1.32-.19*cut
+				sweep.play()
 	var radius:float = strike.nova_range
 	circle.fit(strike,radius,COUNT,RING)
 	strike.seal.position = Vector3.UP*.13

@@ -7,6 +7,7 @@ var collector := false
 var king := false
 var beetle := false
 var heavy := false
+var conductor := false
 var black_dragon := false
 var anchors: Array[int] = []
 var chest := -1
@@ -35,6 +36,7 @@ func setup(species: String) -> void:
 	collector = species == "veyl"
 	king = species == "kharoz"
 	beetle = species == "orivane"
+	conductor = species == "vesperion"
 	black_dragon = species == "black_dragon" or species.begins_with("black_dragon_brood_")
 	heavy = species in ["rimefang","black_dragon"]
 	active = false
@@ -148,7 +150,18 @@ func _process_modification_with_delta(delta: float) -> void:
 	follow *= force
 	kick *= force
 	# All rigs face +Z. Leave the root and all planted feet untouched.
-	if black_dragon:
+	if conductor:
+		# The mask recoils first, then the counter-rotating glass wheels
+		# and three pairs of elbows catch up. Keep the attack clock running.
+		_bend("Root",Vector3(-.105*kick,.12*side*recoil,.045*side*kick),.12*recoil)
+		_bend("Mask",Vector3(-.33*kick,.31*side*recoil,-.23*side*follow),.09*kick)
+		_bend("Wheel0",Vector3(.1*follow,0.,.32*side*follow))
+		_bend("Wheel1",Vector3(-.07*follow,0.,-.18*side*follow))
+		for tier in 3:
+			var lag := lerpf(kick,follow,tier*.5)
+			_bend("Elbow1_"+str(tier),Vector3(-.17*lag,.14*recoil,.18*lag))
+			_bend("Elbow-1_"+str(tier),Vector3(-.17*lag,-.14*recoil,-.18*lag))
+	elif black_dragon:
 		# Ripple up the long neck and snap the jaw back on the return.
 		_bend("Chest",Vector3(-.052*kick,.056*side*recoil,0.),.052*recoil)
 		_bend("Neck1",Vector3(-.095*kick,side*.116*recoil,-.06*side*kick))

@@ -368,7 +368,7 @@ func release(tick: float, target: Node3D, skill := "") -> void:
 			delay = 2.3
 		if actor.species in ["kharoz","veyl","vorrakh"]:
 			delay = (1.1 if actor.health*2<=actor.base_health else 1.55) + (.45 if skill==NOVA_SKILL[actor.species] else 0.)
-		if actor.species in ["ossivar","veyl","vorrakh"] and not actor._dead and is_instance_valid(target):
+		if actor.species in ["ossivar","veyl","vorrakh","vesperion"] and not actor._dead and is_instance_valid(target):
 			# A late observer must see the cut immediately, without an idle blend.
 			actor._player.stop(true)
 		begin(tick-delay*100,tick,target,skill)
@@ -386,7 +386,7 @@ func release(tick: float, target: Node3D, skill := "") -> void:
 func stop_cast() -> void:
 	if skill_audio:
 		skill_audio.reset()
-	if actor.species in ["ossivar","veyl","vorrakh"] and spell_fx:
+	if actor.species in ["ossivar","veyl","vorrakh","vesperion"] and spell_fx:
 		spell_fx.cancel()
 	elif actor.species in ["azure_dragon","kharoz"] and spell_fx:
 		spell_fx.silence_charge()
