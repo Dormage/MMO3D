@@ -7,6 +7,7 @@ var collector := false
 var king := false
 var beetle := false
 var heavy := false
+var black_dragon := false
 var anchors: Array[int] = []
 var chest := -1
 var retreat := 0.
@@ -34,7 +35,8 @@ func setup(species: String) -> void:
 	collector = species == "veyl"
 	king = species == "kharoz"
 	beetle = species == "orivane"
-	heavy = species == "rimefang"
+	black_dragon = species == "black_dragon" or species.begins_with("black_dragon_brood_")
+	heavy = species in ["rimefang","black_dragon"]
 	active = false
 	var rig := get_skeleton()
 	if rig:
@@ -146,7 +148,16 @@ func _process_modification_with_delta(delta: float) -> void:
 	follow *= force
 	kick *= force
 	# All rigs face +Z. Leave the root and all planted feet untouched.
-	if not anchors.is_empty():
+	if black_dragon:
+		# Ripple up the long neck and snap the jaw back on the return.
+		_bend("Chest",Vector3(-.052*kick,.056*side*recoil,0.),.052*recoil)
+		_bend("Neck1",Vector3(-.095*kick,side*.116*recoil,-.06*side*kick))
+		_bend("Neck3",Vector3(-.14*kick,side*.11*follow,0.))
+		_bend("Head",Vector3(-.21*kick,.12*side*follow,.13*side*recoil),.066*kick)
+		_bend("Jaw",Vector3(.28*follow,0.,0.))
+		_bend("Wing_Arm_L",Vector3(0.,0.,-.11*follow))
+		_bend("Wing_Arm_R",Vector3(0.,0.,.11*follow))
+	elif not anchors.is_empty():
 		if chest>=0:
 			_impulse(chest,kick,side*recoil,.48)
 		for index in anchors:

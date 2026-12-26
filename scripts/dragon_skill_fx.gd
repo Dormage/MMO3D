@@ -52,8 +52,8 @@ const PALETTES := {
 }
 
 const SKILL_DEFS := {
-	"rend": {"clip": "Attack", "duration": 1.35, "contact": 0.50, "kind": "rend", "impact": 0.16},
-	"breath": {"clip": "Breath", "duration": 2.40, "contact": 0.53, "kind": "breath", "impact": 0.31},
+	"rend": {"clip": "Attack", "duration": 1.35, "contact": 0.50, "kind": "rend", "impact": 0.58},
+	"breath": {"clip": "Breath", "duration": 2.40, "contact": 0.53, "kind": "breath", "impact": 0.66},
 	"nova": {"clip": "Roar", "duration": 2.85, "contact": 0.61, "kind": "nova", "impact": 0.98},
 	"wingstorm": {
 		"clip": "Fly", "duration": 5.2, "contact": 0.4738, "kind": "wingstorm", "impact": 0.42,
@@ -64,6 +64,15 @@ const SKILL_DEFS := {
 }
 
 const BossAudio := preload("res://scripts/boss_skill_audio.gd")
+const DragonMotion := preload("res://scripts/black_dragon_motion.gd")
+const Rupture := preload("res://scripts/dragon_rupture.gd")
+var motion: DragonMotion
+var _wave: Rupture
+var _reach := 0.
+var _tail_done := false
+var _death_phase := 0.
+var _death_lift := 0.
+var _death_bank := 0.
 var skill_audio: BossAudio
 var economy := false
 var _raid_start := -1.0
@@ -160,6 +169,7 @@ func setup(owner_actor: Node3D, owner_player: AnimationPlayer, prefix: String, e
 	height = 10.7 if adult else 2.14
 	skeleton = _first_of_type(actor, "Skeleton3D") as Skeleton3D
 	if skeleton:
+		motion = DragonMotion.new(skeleton,element)
 		head_idx = skeleton.find_bone("Head")
 		chest_idx = skeleton.find_bone("Chest")
 		wing_l_idx = skeleton.find_bone("Wing_Hand_L")
@@ -227,6 +237,8 @@ func play(skill: String) -> bool:
 	_summoning = skill.to_lower()=="call_brood"
 	_ground_y = actor.global_position.y
 	_skill = key
+	_tail_done = false
+	_reach = 0.
 	_def = SKILL_DEFS[key]
 	_elapsed = 0.0
 	_contact_done = false
@@ -267,7 +279,9 @@ func play(skill: String) -> bool:
 			return false
 		_clip_len = player.get_animation(clip_name).length
 		player.speed_scale = 1.0
+		# Speed zero alone still re-applies the pose during idle processing.
 		player.play(clip_name,0.0,0.0)
+		player.pause()
 		player.seek(0.0, true)
 	_build_effect(key)
 	_active = true
@@ -281,6 +295,7 @@ func _enter_sequence_segment(index: int, local_time: float = 0.0) -> void:
 		_sequence_index = index
 		player.speed_scale = 1.0
 		player.play(_sequence_clips[index],0.0,0.0)
+		player.pause()
 	player.seek(local_time, true)
 
 
@@ -312,6 +327,9 @@ func sample_raid(clock: float, wind: Dictionary) -> void:
 		if not play(wind.key):
 			return
 		if wind.reach > 0:
+			_reach = wind.reach
+			if _skill=="breath":
+				_breath_len = _reach
 			_build_warning(wind)
 	if not _active:
 		return
@@ -370,17 +388,26 @@ func _advance(delta: float) -> void:
 	if freeze_at >= 0.0:
 		p = minf(p, clampf(freeze_at, 0.0, 0.999))
 		_elapsed = p * float(_def["duration"])
+	motion.restore()
 	if not _sequence_clips.is_empty():
 		if is_instance_valid(player):
 			_update_sequence_animation(_elapsed)
 	elif is_instance_valid(player) and _clip_len > 0.0:
-		player.seek(p * _clip_len, true)
+		var contact_phase := float(_def.contact)
+		var u := minf(1.,p/contact_phase)
+		var pose := contact_phase*(.38*u+.62*pow(u,2.55)) if p<contact_phase else p
+		player.seek(pose * _clip_len, true)
 	# Ease into the upstroke, bank on the apex and straighten before contact.
 	if _landing_at>0:
 		var air := smoothstep(.8,2.1,_elapsed)*(1.0-smoothstep(3.0,_landing_at,_elapsed))
-		actor.rotation.z = _rest_roll + air*.075*sin((_elapsed-1.6)*2.5)
-		actor.position.y = _rest_y + air*height*(.046+.016*sin((_elapsed-1.5)*5.38))
+		actor.rotation.z = _rest_roll + air*.26*sin((_elapsed-1.6)*2.5)
+		actor.position.y = _rest_y + air*height*(.18+.061*sin((_elapsed-1.5)*5.38))
 	var contact := _landing_at if _landing_at>0 else _contact_at
+	motion.cast(_skill,_elapsed,contact,_def.duration)
+	if not _tail_done and _elapsed >= lerpf(contact,_def.duration,.2):
+		_tail_done = true
+		if not _summoning:
+			_tail_strike()
 	if skill_audio and _raid_start < 0 and _elapsed < contact:
 		skill_audio.charge.global_position = _mouth_pos()
 		skill_audio.windup(_elapsed/contact,contact)
@@ -394,8 +421,10 @@ func _advance(delta: float) -> void:
 	if _landing_at >= 0.0 and not _landing_done and _elapsed >= _landing_at:
 		_landing_done = true
 		_on_landing()
-	if _landing_done:
-		_update_landing_dust(_elapsed - _landing_at)
+	if is_instance_valid(_wave):
+		_wave.sample(_elapsed-contact)
+	if _landing_done or _tail_done:
+		_update_landing_dust(_elapsed - contact)
 	_update_shocks()
 	if p >= 1.0:
 		_finish()
@@ -403,9 +432,9 @@ func _advance(delta: float) -> void:
 
 func _finish() -> void:
 	var done := _skill
-	if _landing_done and (_dust_root != null):
+	if (_landing_done or _tail_done) and _dust_root != null:
 		_dust_tail_active = true
-		_dust_tail_base = _elapsed - _landing_at
+		_dust_tail_base = _elapsed - (_landing_at if _landing_done else _contact_at)
 		_dust_tail_time = 0.0
 	else:
 		_dust_tail_active = false
@@ -443,6 +472,12 @@ func _resolve(skill: String) -> String:
 
 
 func _clear_fx() -> void:
+	if is_instance_valid(_wave):
+		# Let the last spires decay independently through recovery.
+		_wave.set_process(true)
+		_wave = null
+	if motion and is_instance_valid(skeleton):
+		motion.restore()
 	if skill_audio:
 		skill_audio.reset()
 	_warning = null
@@ -598,7 +633,7 @@ func _update_rend(p: float) -> void:
 		var node := entry["node"] as MeshInstance3D
 		var mat := entry["mat"] as ShaderMaterial
 		var i := int(entry["index"])
-		var t := (p - (0.15 + 0.04 * i)) / 0.55
+		var t := (p - (0.32 + 0.024 * i)) / 0.36
 		if t <= 0.0 or t >= 1.0:
 			node.visible = false
 			continue
@@ -607,7 +642,7 @@ func _update_rend(p: float) -> void:
 		var side_sign := float(i - 1)
 		var start := (actor.global_position + Vector3.UP * height * 0.42 + _fwd() * height * 0.12
 			+ _side() * side_sign * height * 0.13)
-		var end := (actor.global_position + Vector3.UP * height * (0.30 + 0.04 * i)
+		var end := (actor.global_position + Vector3.UP * height * (0.24 + 0.04 * i)
 			+ _fwd() * height * (0.55 + 0.13 * i) + _side() * side_sign * height * 0.22)
 		var mid := (start.lerp(end, 0.5) + Vector3.UP * height * (0.16 + 0.03 * i)
 			+ _side() * side_sign * height * 0.13)
@@ -651,13 +686,15 @@ func _build_breath() -> void:
 	_impact_core = _new_mesh(QuadMesh.new(), struct_mat)
 	_impact_core.scale = Vector3.ONE * (_breath_width * 1.25)
 	_impact_core.visible = false
-	if element == "Thunder":
+	if adult or element == "Thunder":
 		_ensure_bolt_node()
 
 
 func _update_breath(p: float) -> void:
 	var mouth := _mouth_pos()
-	var target := _floor_point(actor.global_position + _fwd() * (_breath_len * 0.88))
+	var sweep := smoothstep(.53,.87,p)
+	var axis := _fwd().rotated(Vector3.UP,sin(sweep*TAU)*.27)
+	var target := _floor_point(actor.global_position + axis * (_breath_len * .88))
 	_breath_target = target
 	var dir := target - mouth
 	var dist := dir.length()
@@ -665,10 +702,11 @@ func _update_breath(p: float) -> void:
 		dir /= dist
 	else:
 		dir = _fwd()
-	var power := smoothstep(0.20, 0.36, p) * (1.0 - smoothstep(0.79, 0.985, p))
+	var extension := maxf(.001,pow(smoothstep(.376,.53,p),1.6))
+	var power := smoothstep(.375,.49,p) * (1.0 - smoothstep(0.79, 0.985, p))
 	_breath_node.visible = power > 0.012
 	_breath_node.global_transform = Transform3D(
-		_basis_z(dir).scaled_local(Vector3(_breath_width, _breath_width, dist)),
+		_basis_z(dir).scaled_local(Vector3(_breath_width, _breath_width, dist*extension)),
 		mouth)
 	_breath_mat.set_shader_parameter("power", power)
 	_breath_mat.set_shader_parameter("phase", _elapsed * 2.8 + 0.35)
@@ -680,7 +718,7 @@ func _update_breath(p: float) -> void:
 		_breath_motes.emitting = p > 0.22 and p < 0.80
 
 	if _bolt_node != null:
-		_refresh_breath_bolts(p, mouth, target, power)
+		_refresh_breath_bolts(p, mouth, mouth.lerp(target,extension), power)
 	if _contact_done:
 		_impact_core.visible = p < 0.94
 		_impact_core.global_position = target + Vector3.UP * _breath_width * 0.35
@@ -690,7 +728,12 @@ func _update_breath(p: float) -> void:
 		_impact_core_mat.set_shader_parameter("force", 1.0 - smoothstep(0.35, 1.0, after))
 		_impact_core_mat.set_shader_parameter("phase", _elapsed * 3.0)
 	else:
-		_impact_core.visible = false
+		var charge := smoothstep(.04,.36,p)*(1.-smoothstep(.38,.51,p))
+		_impact_core.visible = charge>.001
+		_impact_core.global_position = mouth
+		_impact_core.scale = Vector3.ONE*_breath_width*(.33+.67*charge)
+		_impact_core_mat.set_shader_parameter("force",charge)
+		_impact_core_mat.set_shader_parameter("phase",_elapsed*2.7)
 
 
 func _refresh_breath_bolts(p: float, mouth: Vector3, target: Vector3, power: float) -> void:
@@ -1149,9 +1192,12 @@ func _on_contact(p: float) -> void:
 	var kind := String(_def["kind"])
 	if not adult and kind == "breath":
 		preload("res://scripts/monster_attack_audio.gd").contact(actor,"black_dragon_brood_"+element.to_lower())
-	var fwd := _fwd()
+	if kind=="breath" or (kind=="nova" and not _summoning):
+		_erupt(kind=="breath",_elapsed-_contact_at)
+		if not adult and kind=="nova":
+			_sound({"Fire":"kharoz_nova","Thunder":"azure_bolt","Frost":"skill_shatter"}[element],actor.global_position,1.32,-10.)
 	if kind == "rend":
-		var point := actor.global_position + fwd * height * 0.64 + Vector3.UP * height * 0.34
+		var point := _mouth_pos()
 		_spawn_burst(point, 34 if adult else 18, 5.0 if adult else 2.4, 1.0, height * 0.045)
 		_tremor(point, float(_def["impact"]))
 	elif kind == "breath":
@@ -1179,11 +1225,14 @@ func _on_contact(p: float) -> void:
 
 func _tremor(point: Vector3, strength: float) -> void:
 	var game := get_tree().current_scene
-	if game and game.has_method("impact_tremor"):
+	if adult and strength>=.55 and game and game.has_method("landing_tremor"):
+		game.landing_tremor(point,strength)
+	elif game and game.has_method("impact_tremor"):
 		game.impact_tremor(point, strength if adult else strength * 0.45)
 
 
 func _on_landing() -> void:
+	_erupt(false,_elapsed-_landing_at)
 	var center := _landing_center()
 	if skill_audio:
 		skill_audio.impact("landing",center)
@@ -1480,3 +1529,128 @@ func _spawn_burst(origin: Vector3, count: int, speed: float, randomness: float, 
 	particles.global_position = origin
 	particles.finished.connect(particles.queue_free)
 	particles.emitting = true
+
+
+func _erupt(cone: bool, late: float) -> void:
+	if not _fx_visible or late > .85:
+		return
+	var radius := _reach if _reach>0. else (_breath_len if cone else _seal_radius)
+	var wave := Rupture.new()
+	add_child(wave)
+	wave.top_level = true
+	wave.global_position = _floor_point(actor.global_position)
+	wave.global_rotation.y = _yaw()
+	_wave = wave
+	wave.set_process(false)
+	wave.build(element,int(_raid_start) if _raid_start>=0. else randi(),radius,cone,economy)
+
+
+func _sound(clip: String, point: Vector3, pitch: float, db: float) -> void:
+	var audio := get_node("/root/GameAudio")
+	if audio.closing or not audio.focused:
+		return
+	var cue := AudioStreamPlayer3D.new()
+	cue.bus = &"Effects"
+	cue.max_distance = 56.
+	cue.unit_size = 16.
+	cue.stream = load("res://assets/audio/"+clip+".wav")
+	cue.volume_db = db
+	cue.pitch_scale = pitch
+	add_child(cue)
+	cue.top_level = true
+	cue.global_position = point
+	cue.finished.connect(cue.queue_free)
+	cue.play()
+
+
+func _ground_hit(bone: String, birth: float, weight: float, heavy := false) -> void:
+	var point := _floor_point(_bone_world(skeleton.find_bone(bone),actor.global_position))
+	var scale_factor := weight*(1. if adult else .36)
+	var game := get_tree().current_scene
+	if heavy and adult and game and game.has_method("landing_tremor"):
+		game.landing_tremor(point,weight)
+	else:
+		_tremor(point,weight*.68)
+	_sound("skills/black_dragon_landing",point,(.91 if adult else 1.67)/sqrt(weight),-9. if heavy else -16.)
+	var count := 6 if economy else (16 if adult else 8)
+	_spawn_dust_ring(point,4.7*scale_factor,palette.dust,.89,.52,birth)
+	for i in count:
+		var dir := Vector3.BACK.rotated(Vector3.UP,i*TAU/count)
+		_spawn_dust_puff(point,dir,(2.75+sin(i*4.))*scale_factor,(.85+.48*cos(i))*scale_factor,
+			1.28+.17*sin(i),.52*scale_factor,2.52*scale_factor,birth,palette.dust,.68*cos(i))
+
+
+func _tail_strike() -> void:
+	var hit := _landing_at if _landing_at>0. else _contact_at
+	var birth := lerpf(hit,_def.duration,.2)-hit
+	_ground_hit("Tail7",birth,.84 if adult else .65)
+
+
+func death_length() -> float:
+	return 7.6 if adult else 3.2
+
+
+func begin_death() -> void:
+	motion.dying_from = motion.capture()
+	_death_lift = actor.position.y-_rest_y
+	_death_bank = actor.rotation.z-_rest_roll
+	stop_raid()
+	_ground_y = actor.global_position.y
+	_death_phase = 0.
+	# Discard the return-to-idle crossfade so the final body pose does
+	# not depend on which clip was interrupted.
+	player.stop(true)
+	skeleton.reset_bone_poses()
+	player.play(clip_prefix+"Idle",0.,0.)
+	player.pause()
+	player.seek(0.,true)
+	sample_death(0.)
+
+
+func sample_death(p: float) -> void:
+	# Tween arguments are single precision. Snap to the cue boundaries
+	# before testing crossings, even when the next snapshot arrives late.
+	p = roundf(p*1000000.)/1000000.
+	motion.restore()
+	motion.collapse(p)
+	var start := 1.-smoothstep(0.,.12,p)
+	actor.position.y = _rest_y+_death_lift*start
+	actor.rotation.z = _rest_roll+_death_bank*start
+	var flare := smoothstep(0.,.15,p)*(1.-smoothstep(.17,.61,p))
+	for mat in _skin:
+		mat.set_shader_parameter("charge",flare*(.82+.18*sin(48.*p)))
+		mat.set_shader_parameter("extinguish",smoothstep(.42,.79,p))
+		mat.set_shader_parameter("ash",smoothstep(.82,1.,p))
+	# Only play impacts that are still current when catching up after a stall.
+	if _death_phase<.06 and p>=.06 and p<.17:
+		_sound("rimefang_howl",_mouth_pos(),.61 if adult else 1.46,-5. if adult else -13.)
+	if _death_phase<.84 and p>=.84 and p<.91:
+		for bone in ["Wing_Hand_L","Wing_Hand_R","Chest","Head","Tail4"]:
+			var point := _bone_world(skeleton.find_bone(bone),actor.global_position)
+			var motes := _new_mote_field(22 if adult else 7,0,height*.022,death_length()*.14)
+			motes.one_shot = true
+			motes.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
+			motes.emission_sphere_radius = height*.11
+			motes.global_position = point
+			motes.direction = Vector3.UP
+			motes.gravity = Vector3.UP*1.6
+			motes.emitting = true
+	if _death_phase<.32 and p>=.32 and p<.43:
+		_ground_hit("Fore_Foot_L",.32*death_length(),.72)
+	if _death_phase<.53 and p>=.53 and p<.64:
+		_ground_hit("Chest",.53*death_length(),1.42,true)
+	if _death_phase<.61 and p>=.61 and p<.66:
+		_ground_hit("Tail7",.61*death_length(),.76)
+	if _death_phase<.66 and p>=.66 and p<.77:
+		_ground_hit("Head",.66*death_length(),1.02,true)
+	_update_landing_dust(p*death_length())
+	_death_phase = p
+
+
+func reset_death() -> void:
+	motion.restore()
+	motion.dying_from.clear()
+	for mat in _skin:
+		mat.set_shader_parameter("extinguish",0.)
+		mat.set_shader_parameter("ash",0.)
+	stop_raid()

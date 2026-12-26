@@ -4,6 +4,7 @@ extends SceneTree
 ## -- --region=dragon_lair --temporary-bag --frames=/path/to/empty/directory
 ## --proof samples each camera setup. --from-shot=9 resumes at the flight cut.
 
+const DragonRupture := preload("res://scripts/dragon_rupture.gd")
 const FPS := 30
 const LAIR := "res://data/dragon_lair_monsters.json"
 const SPELLS := {
@@ -20,11 +21,12 @@ const SHOTS := [
 	[94,1,"nova",Vector3(-2,1.35,3.8),Vector3(2.9,4.1,7.3),Vector3(0,1.1,.12)],
 	[94,2,"nova",Vector3(2.6,1.4,3.3),Vector3(-3.1,4.1,6.5),Vector3(0,1.04,.28)],
 	[94,3,"nova",Vector3(-1.3,1.26,3.75),Vector3(3,4.1,6.85),Vector3(0,1.04,.1)],
-	[56,0,"rend",Vector3(-10.8,6.8,12.1),Vector3(-6,5.2,13.4),Vector3(0,5.25,3)],
+	[56,0,"rend",Vector3(-13,6.8,15),Vector3(-12,5.2,14),Vector3(0,5.25,3)],
 	[86,0,"nullfire",Vector3(14,7,11),Vector3(6,13,17),Vector3(0,4.1,5)],
 	[177,0,"wingstorm",Vector3(-11,5.8,19.5),Vector3(9,12.4,22),Vector3(0,4,0)],
 	[99,0,"cataclysm",Vector3(10,7,17),Vector3(-2,18,22),Vector3(0,4.6,0)],
-	[72,0,"",Vector3(2,4.9,23),Vector3(-2,5,28),Vector3(0,4.3,1)],
+	[44,0,"",Vector3(2,4.9,16),Vector3(-2,5,18),Vector3(0,5.6,3)],
+	[228,0,"death",Vector3(-11,6.8,18),Vector3(11,10,18),Vector3(0,3.8,0)],
 ]
 var game
 var actors: Array[PopulationActor] = []
@@ -83,14 +85,20 @@ func run():
 			continue
 		var center: Vector3 = actors[shot[1]].position
 		for i in actors.size():
-			actors[i].visible = i==0 or k in [2,3,11] or (k in [4,5,6] and shot[1]==i)
+			actors[i].visible = i==0 or k in [2,3] or (k in [4,5,6] and shot[1]==i)
 		var spell: String = shot[2]
 		for j in count:
-			if proof and j not in [0,20,40,58,77,132,147,count-1]:
+			if proof and j not in [0,20,32,40,53,64,77,103,124,141,155,182,count-1]:
 				continue
 			var u := float(j)/(count-1)
 			var time := (j-5)*100./FPS
-			if not spell.is_empty() and time >= 0:
+			if k==11 and j in [5,24]:
+				actors[0].flinch.strike(Vector3.RIGHT,1.)
+			if spell=="death":
+				if j==0:
+					actors[0].dragon_fx.begin_death()
+				actors[0].dragon_fx.sample_death(u)
+			elif not spell.is_empty() and time >= 0:
 				if k==3:
 					for i in range(1,4):
 						cast(i,offset,time,spell,[-.14,.14,0.][i-1])
@@ -102,11 +110,17 @@ func run():
 					actors[i].scale = Vector3.ONE*maxf(.001,smoothstep(175.,219.,time))
 			var focus: Vector3 = center+shot[5]
 			var cam: Vector3 = center+shot[3].lerp(shot[4],u)
+			if k==7 and j>=24:
+				# Cut across the arena as the tail snaps past the rear camera.
+				cam = center+Vector3(-13,6,-14).lerp(Vector3(-5,4,-18),u)
+				focus = center+Vector3(-3,2.4,-5)
 			if k==9:
 				var flying := smoothstep(.08,.38,u)*(1.-smoothstep(.54,.81,u))
-				focus.y += 4.25*flying
+				focus.y += 5.85*flying
 				cam.y += 1.8*flying
 				cam.z += 2.4*flying
+			if spell=="death":
+				focus.y += 1.65*(1.-smoothstep(.2,.6,u))-1.4*smoothstep(.55,.72,u)
 			game.debug_free_pose(cam,focus)
 			await RenderingServer.frame_post_draw
 			var img := root.get_texture().get_image()
@@ -116,6 +130,10 @@ func run():
 			await process_frame
 		for actor in actors:
 			actor.dragon_fx.stop_raid()
+			if proof:
+				for node in actor.dragon_fx.get_children():
+					if node is DragonRupture:
+						node.queue_free()
 			actor.scale = Vector3.ONE
 			actor.rotation.y = 0.
 		offset += count

@@ -9,6 +9,8 @@ uniform sampler2D polish : hint_default_white, filter_linear_mipmap;
 uniform vec3 ember;
 uniform vec3 crest;
 uniform float charge;
+uniform float extinguish;
+uniform float ash;
 uniform float plate;
 uniform int element;
 uniform int section; // scale, breastplate, membrane, horn
@@ -61,5 +63,12 @@ void fragment() {
 		EMISSION = obsidian*.52 + tint*light;
 		ROUGHNESS = .46+.29*gloss;
 		SPECULAR = .17;
+	}
+	EMISSION *= 1.0-.89*extinguish;
+	ALBEDO *= 1.0-.38*extinguish;
+	if (ash>0.) {
+		float edge = .48 + .22*sin(UV.y*33.+detail.g*2.) + .22*sin(UV.x*41.+grain*3.) - ash*1.1;
+		if (edge<0.) { discard; }
+		EMISSION += crest*(1.-smoothstep(0.,.065,edge))*1.4;
 	}
 }

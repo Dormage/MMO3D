@@ -742,12 +742,9 @@ func combat_pose(role: String, duration: float, sampled := false) -> void:
 	velocity.z = 0.0
 	if dragon_fx:
 		if role == "die":
-			dragon_fx.stop_raid()
-			var fade := _model.create_tween()
-			_death_motion = fade
-			fade.set_parallel().set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
-			fade.tween_property(_model,"rotation:z",1.3,1.2)
-			fade.tween_property(_model,"position:y",-model_height,2.4)
+			dragon_fx.begin_death()
+			_death_motion = _model.create_tween()
+			_death_motion.tween_method(dragon_fx.sample_death,0.,1.,dragon_fx.death_length())
 		return
 	_emote_time = duration
 	var clip: String = _clips.get(role, "")
@@ -815,6 +812,8 @@ func kill(net: Node = null, tick := 0) -> void:
 		linger = maxf(linger,_player.get_animation(_clips.die).length + .15)
 	if is_in_group("server_monsters"):
 		linger = 2.5
+	if dragon_fx:
+		linger = dragon_fx.death_length()+.05
 	if net:
 		set_meta("death_tick",tick)
 		# Advance the death pose on snapshot time, including catch-up after stalls.
@@ -840,7 +839,9 @@ func kill(net: Node = null, tick := 0) -> void:
 		queue_free()
 		return
 	hide()
-	await get_tree().create_timer(respawn_seconds - linger).timeout
+	await get_tree().create_timer(maxf(.01,respawn_seconds - linger)).timeout
+	if dragon_fx:
+		dragon_fx.reset_death()
 	if spawn_pool.size()>1:
 		var available := spawn_pool.duplicate()
 		for other: PopulationActor in get_tree().get_nodes_in_group("island_enemies"):
