@@ -270,13 +270,6 @@ func _draw() -> void:
 		if Controls.options.bar_effects and (target_mob or bar_ratio < 1.0):
 			var effects: Dictionary = target_effects if target_mob else combat.effects_for(actor)
 			_overhead_effects(screen - Vector2(0,23 if show_name else 3),effects)
-	if enemy and marks(enemy) and enemy.is_visible_in_tree():
-		var above: Vector3 = enemy.global_position+Vector3.UP*(enemy.model_height+.2)
-		if not camera.is_position_behind(above):
-			# Clear of the name and of every row of effect icons.
-			var shown := target_effects.size() if Controls.options.bar_effects else 0
-			var rise := 23.+(16.+42.*ceilf(shown/5.) if shown else 0.)
-			_target_arrow(camera.unproject_position(above)-Vector2(0,rise))
 	if combat.player.network:
 		_draw_warnings(camera,combat.player.network)
 	for drop: Node3D in combat.drops:
@@ -755,17 +748,6 @@ func marks(actor: Node) -> bool:
 ## 1 the moment a target is picked, then quickly 0.
 func mark_pop() -> float:
 	return pow(1.-clampf(_marked_age/Tuning.target_pop,0.,1.),2.)
-
-# An arrow over the head. It stays readable when bodies cover the ring.
-func _target_arrow(tip: Vector2) -> void:
-	var pop := mark_pop()
-	var reach := Tuning.target_arrow*(1.+pop*.9)
-	tip.y -= 3.+absf(sin(Time.get_ticks_msec()*.0045))*5.+pop*26.
-	var shape := PackedVector2Array([tip,tip+Vector2(-.72,-.78)*reach,tip+Vector2(0,-.5)*reach,tip+Vector2(.72,-.78)*reach])
-	var edge := shape.duplicate()
-	edge.append(tip)
-	draw_polyline(edge,Color(.05,.025,.01,.95),7.,true)
-	draw_colored_polygon(shape,Tuning.target_color.lerp(Color.WHITE,pop*.7))
 
 func _hostility_color(actor: Node) -> Color:
 	if actor is PopulationActor and actor.chest:
