@@ -1,9 +1,10 @@
 extends RefCounted
 
 const CAPACITY := 35
+const ICON_DIR := "res://assets/ui/equipment/"
 const SLOTS := {
 	"main_hand":"Main hand", "off_hand":"Off hand", "helmet":"Head", "chest":"Body",
-	"legs":"Legs", "boots":"Feet", "back":"Back", "gloves":"Hands", "neck":"Neck",
+	"legs":"Legs", "boots":"Feet", "back":"Back", "neck":"Neck",
 	"ring":"Ring I", "ring2":"Ring II"
 }
 const MATERIALS := {
@@ -33,25 +34,23 @@ const MATERIALS := {
 	"razor_fang":[2002,"Razor Fang","razor_fang"],
 	"longblade_spine":[2003,"Longblade Spine","longblade_spine"],
 	"prism_shard":[-101,"Prismarch Crystal","delver_crystal"],
-	"azure_scale":[-102,"Azure Scale","razor_fang"],
+	"azure_scale":[-102,"Azure Scale","azure_scale"],
 	"solar_thread":[-103,"Seraph's Sunthread","whisper_thread"],
 	"primordial_shard":[-104,"Primordial Shard","primordial_shard"]
 }
 const COLORS := preload("res://scripts/weapon_aura.gd").COLORS
 var rows: Dictionary
-var extractor_icon: Texture2D
 
 func _init() -> void:
 	rows = JSON.parse_string(FileAccess.get_file_as_string("res://data/equipment.json"))
 	for key in MATERIALS:
 		var data: Array = MATERIALS[key]
-		rows[key] = {"slot":"", "icon":data[2]+(".svg" if key == "venom_extractor" else ".png"), "tiers":{}}
+		rows[key] = {"slot":"", "icon":data[2]+".png", "tiers":{}}
 		for t in range(1,7):
 			rows[key].tiers[str(t)] = {"id":data[0],"name":data[1],"stats":{}}
-	for key in ["cape","gloves"]:
-		rows[key] = {"icon":key+".svg", "slot":"back" if key == "cape" else "gloves","tiers":{}}
-		for t in range(1,7):
-			rows[key].tiers[str(t)] = {"id":(-200 if key == "cape" else -210)-t,"name":key.capitalize(),"stats":{}}
+	rows["cape"] = {"icon":"cape.png","slot":"back","tiers":{}}
+	for t in range(1,7):
+		rows["cape"].tiers[str(t)] = {"id":-200-t,"name":"Cape","stats":{}}
 
 func row(item: Dictionary) -> Dictionary:
 	return rows[item.key].tiers[str(item.tier)]
@@ -59,15 +58,7 @@ func row(item: Dictionary) -> Dictionary:
 func icon(item: Dictionary) -> Texture2D:
 	if item.is_empty() or not rows[item.key].has("icon"):
 		return null
-	var path: String = "res://assets/ui/equipment/"+rows[item.key].icon
-	if item.key == "venom_extractor" and not ResourceLoader.exists(path):
-		if not extractor_icon:
-			var image := Image.new()
-			if image.load_svg_from_string(FileAccess.get_file_as_string(path)) != OK:
-				return null
-			extractor_icon = ImageTexture.create_from_image(image)
-		return extractor_icon
-	return load(path)
+	return load(ICON_DIR+rows[item.key].icon)
 
 func title(item: Dictionary) -> String:
 	return row(item).name + ("  ×%d" % item.count if item.count > 1 else "")

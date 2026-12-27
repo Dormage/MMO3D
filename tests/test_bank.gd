@@ -65,8 +65,8 @@ func _run() -> void:
 	var shield: int = client.snapshot.slots["0"].uid
 	check(client.bank(move("0","44",0,1)) == "" and client.snapshot.vault["44"].uid == shield,"Deposit shield")
 	check(client.bank(move("1","44",0,1)) == "" and client.snapshot.slots["1"].uid == shield,"Swap")
-	client.split(client.item_intent("18"),4)
-	check(client.bank(move("18","0",0,1)) == "" and client.bank(move("0","0",0,1)) == "" and client.snapshot.vault["0"].count == 9,"Merge")
+	client.split(client.item_intent("17"),4)
+	check(client.bank(move("17","0",0,1)) == "" and client.bank(move("0","0",0,1)) == "" and client.snapshot.vault["0"].count == 9,"Merge")
 	check(client.bank(move("0","",1,0)) == "" and client.snapshot.slots["0"].count == 9,"Quick withdraw")
 	var saved := Client.Local.new(client.catalog,path)
 	check(saved.state == client.snapshot,"Vault, bag and balances survive reload")
@@ -77,7 +77,7 @@ func _run() -> void:
 	check(not client.local._valid(full),"Duplicate instance rejected")
 	full.vault.erase("0")
 	for i in 44:
-		full.vault[str(i)] = client.local._mint(full,"gloves",2)
+		full.vault[str(i)] = client.local._mint(full,"leather_boots",2)
 	check(client.local._commit(full) == "","Full vault fixture")
 	client.receive_snapshot(client.local.state)
 	reject(move("1","",0,1),"Full vault rollback")

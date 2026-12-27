@@ -7,6 +7,7 @@ use anyhow::Result;
 use crate::events::handlers::inventory::market;
 use crate::events::handlers::session::common as session_common;
 use crate::events::{Event, InventoryEvent, MovementEvent};
+use crate::game::combat::frame;
 use crate::game::models::combat::CombatEvent;
 use crate::game::services::gathering::GatheringState;
 use crate::game::services::inventory as inventory_service;
@@ -20,6 +21,7 @@ use crate::protocol::messages::enter_world_snapshot::{
 };
 use crate::protocol::messages::monster_snapshot::{MonsterEntry, MonsterSnapshot};
 use crate::protocol::messages::npc_layout::NpcLayoutMessage;
+use crate::protocol::messages::roster::Roster;
 use crate::sim::state::Sim;
 
 /// Safety-net resend for a session whose combat state has not changed. The
@@ -58,6 +60,7 @@ pub(super) fn handle(sim: &mut Sim, tick: u64, moving: Vec<i64>) -> Result<Vec<E
     let mut npc_payloads: HashMap<String, crate::protocol::EncodedPayload> = HashMap::new();
     let mut resource_views: HashMap<String, Arc<Vec<GatheringState>>> = HashMap::new();
     let mut resource_signatures: HashMap<String, u64> = HashMap::new();
+    let mut rosters: HashMap<String, Option<Arc<Roster>>> = HashMap::new();
     let no_resources: Arc<Vec<GatheringState>> = Arc::new(Vec::new());
     let keys: Vec<ConnId> = sim.sessions.keys().copied().collect();
     let mut frame_regions: Vec<String> = Vec::new();
@@ -68,7 +71,7 @@ pub(super) fn handle(sim: &mut Sim, tick: u64, moving: Vec<i64>) -> Result<Vec<E
         if session.transferring || session.expires != 0 {
             continue;
         }
-        let region = crate::game::combat::frame::region_key(&session.region);
+        let region = frame::region_key(&session.region);
         if !frame_regions.iter().any(|needed| needed == region) {
             frame_regions.push(region.to_string());
         }
@@ -199,7 +202,7 @@ pub(super) fn handle(sim: &mut Sim, tick: u64, moving: Vec<i64>) -> Result<Vec<E
         let has_events = !events_for_viewer.is_empty();
         let replied = sim.combat_replies.contains(&conn);
         if tick.is_multiple_of(10) || initial || replied || has_events {
-            let combat_region = crate::game::combat::frame::region_key(&region);
+            let combat_region = frame::region_key(&region);
             let resources = resource_views
                 .entry(combat_region.to_owned())
                 .or_insert_with(|| Arc::new(sim.gathering.snapshot(combat_region)))
@@ -217,14 +220,37 @@ pub(super) fn handle(sim: &mut Sim, tick: u64, moving: Vec<i64>) -> Result<Vec<E
                 .get(combat_region)
                 .map(Vec::as_slice)
                 .unwrap_or(&[]);
-            let frame = crate::game::combat::frame::build_with(
-                sim,
-                &region,
-                character_id,
-                events_for_viewer,
-                frame_resources,
-                frame_actors,
-            );
+            // Arena maps hold several matches at once, so those stay per viewer.
+            let roster = if combat_region == "arena" {
+                None
+            } else {
+                rosters
+                    .entry(combat_region.to_owned())
+                    .or_insert_with(|| {
+                        frame::roster(sim, combat_region, frame_actors)
+                            .map(Arc::new)
+                            .ok()
+                    })
+                    .clone()
+            };
+            let frame = match roster {
+                Some(roster) => frame::build_shared(
+                    sim,
+                    &region,
+                    character_id,
+                    events_for_viewer,
+                    frame_resources,
+                    roster,
+                ),
+                None => frame::build_with(
+                    sim,
+                    &region,
+                    character_id,
+                    events_for_viewer,
+                    frame_resources,
+                    frame_actors,
+                ),
+            };
             let has_message = !frame.message.is_empty();
             let signature = match combat_signature(&frame) {
                 Ok(value) => Some(value),

@@ -44,6 +44,25 @@ pub(crate) fn from_client_packet(conn: ConnId, packet: Packet) -> Event {
                 password,
             }
         }
+        MessageType::BotLogin => {
+            let (Ok(key), Ok(username), Ok(look)) = (
+                reader.read_string(),
+                reader.read_string(),
+                reader.read_i32(),
+            ) else {
+                return invalid();
+            };
+            if !reader.is_empty() {
+                return invalid();
+            }
+            SessionEvent::BotLoginRequested {
+                conn,
+                sequence,
+                key,
+                username,
+                look,
+            }
+        }
         MessageType::RegisterRequest => {
             let username = match reader.read_string() {
                 Ok(value) => value,

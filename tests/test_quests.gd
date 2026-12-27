@@ -51,19 +51,19 @@ func _run() -> void:
 	reject("Duplicate accept",true)
 	reject("Stale revision",false,Goods.HUNTER,Quests.HUNT,0)
 	check(Quests.ready_to_finish(client.snapshot,Quests.HUNT),"Owned materials count")
-	client.split(client.item_intent("18"),6)
-	var deposit: Dictionary = client.item_intent("20").merged({"action":"bank_item","bank":Goods.BANK_ID,"from":0,"to":1,"dest":"0"})
+	client.split(client.item_intent("17"),6)
+	var deposit: Dictionary = client.item_intent("19").merged({"action":"bank_item","bank":Goods.BANK_ID,"from":0,"to":1,"dest":"0"})
 	check(client.bank(deposit) == "" and not Quests.ready_to_finish(client.snapshot,Quests.HUNT),"Exclude banked items")
 	reject("Missing items")
 	check(Client.Local.new(client.catalog,path).state == client.snapshot,"Active quest survives reload")
-	var withdraw := {"action":"bank_item","bank":Goods.BANK_ID,"from":1,"to":0,"src":"0","dest":"20","uid":deposit.uid,"rev":client.snapshot.rev}
+	var withdraw := {"action":"bank_item","bank":Goods.BANK_ID,"from":1,"to":0,"src":"0","dest":"19","uid":deposit.uid,"rev":client.snapshot.rev}
 	check(client.bank(withdraw) == "" and Quests.ready_to_finish(client.snapshot,Quests.HUNT),"Ready again")
 	# Ensure consumption leaves no free slot and the fang cannot merge.
 	var packed: Dictionary = client.snapshot.duplicate(true)
-	packed.slots["18"].count = 9
-	packed.slots["19"].count = 99
+	packed.slots["17"].count = 9
+	packed.slots["18"].count = 99
 	while client.local._free(packed.slots) != "":
-		client.local._store(packed.slots,client.local._mint(packed,"gloves",2))
+		client.local._store(packed.slots,client.local._mint(packed,"leather_boots",2))
 	var normal: Dictionary = client.snapshot.duplicate(true)
 	check(client.local._commit(packed) == "","Prepare full bag")
 	client.receive_snapshot(client.local.state)

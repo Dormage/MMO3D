@@ -2,6 +2,7 @@ shader_type spatial;
 render_mode unshaded, cull_disabled;
 uniform float flash;
 uniform bool suspended;
+uniform bool luminous = false;
 void fragment() {
 	float h=UV.y;
 	float v=abs(UV.x-.5);
@@ -14,4 +15,8 @@ void fragment() {
 	vec3 stone=body*(.63+.34*NORMAL.y+.25*NORMAL.x);
 	if (suspended) stone+=COLOR.rgb*(.62+.3*NORMAL.x);
 	ALBEDO=stone+tip*(bevel*.42+.21*gleam+light*.23+smoothstep(.78,.97,h)*.69+flash*.72);
+	if (luminous) {
+		vec3 flux=COLOR.rgb*(.63+.42*h+.41*NORMAL.x);
+		ALBEDO+=flux+tip*(bevel+.19*light);
+	}
 }

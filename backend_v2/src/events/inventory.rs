@@ -157,9 +157,10 @@ event_enum! {
             point: Point,
             anchor: Point,
         },
-        /// A hero died outside the arena: roll for each carried item.
+        /// A hero died outside the arena and loses their gear.
         DeathPenalty = "death_penalty" {
             id: i64,
+            killer: Option<i64>,
         },
         Expire = "expire" {
             id: i64,
@@ -175,6 +176,11 @@ event_enum! {
             id: i64,
             amount: i64,
             reply: Option<AdminReply>,
+        },
+        AdminEdit = "admin_edit" {
+            id: i64,
+            edit: crate::game::models::inventory::AdminEdit,
+            reply: AdminReply,
         },
         Changed = "changed" {
             id: i64,

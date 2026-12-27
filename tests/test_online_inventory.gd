@@ -44,7 +44,7 @@ func run() -> void:
 	bag.equip(bag.item_intent("0"))
 	if await bag.remote.completed != "":
 		return fail("Equip failed")
-	var stale: Dictionary = bag.item_intent("18")
+	var stale: Dictionary = bag.item_intent("17")
 	bag.split(stale,3)
 	if await bag.remote.completed != "":
 		return fail("Split failed")
@@ -64,7 +64,7 @@ func run() -> void:
 		return fail("Bank dialog unavailable")
 	services.menu.hide()
 	services.bank.open()
-	await services.bank.transfer(services.bank.drag_intent("18"),"v2")
+	await services.bank.transfer(services.bank.drag_intent("17"),"v2")
 	if not bag.snapshot.vault.has("2") or bag.snapshot.vault["2"].count != 6:
 		return fail("Bank transfer failed")
 	services.bank.hide()

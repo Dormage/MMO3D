@@ -101,19 +101,64 @@ if (!calm) {
   $("cost").append(make("div", {}, make("span", { textContent: `Tier ${i + 1}` }), bar, make("b", { textContent: n.toLocaleString("en") })));
 });
 
-// Bosses
+// Bosses: a silent loop of the one you pick, and its full clip on request.
+// To add one, run boss-clip.sh for its files and add a line here.
 {
-  const row = $("bosses");
-  for (const [id, name, place] of [
-    ["black_dragon", "The Black Dragon", "Black Dragon Lair"], ["kharoz", "Kharoz, the Eclipse King", "Ashkari Bazaar"],
-    ["veyl", "Veyl, the Debt Collector", "Second City"], ["ossivar", "Ossivar, the Hollow King", "Living Wetlands"],
-    ["orivane", "Orivane, the Lantern Sovereign", "The Lantern Deep"], ["rimefang", "Rimefang", "Gy Graveyard"],
-    ["azure_dragon", "Azure Dragon", "Flying Islands"], ["prismarch", "Prismarch", "Flying Islands"]
-  ]) row.append(make("figure", {}, make("img", { src: `assets/boss-${id}.webp`, alt: "", loading: "lazy", width: 720, height: 608 }),
-    make("figcaption", {}, make("h4", { textContent: name }), make("p", { textContent: place }))));
-  const step = way => row.scrollBy({ left: way * (row.firstChild.offsetWidth + 20), behavior: calm ? "auto" : "smooth" });
-  $("prev").onclick = () => step(-1);
-  $("next").onclick = () => step(1);
+  const bosses = [
+    ["kharoz", "Kharoz, the Eclipse King", "Ashkari Bazaar", "He rules the sand outside the bazaar and brings his own sunset.", "Sunfire Verdict, Eclipse Nova"],
+    ["azure_dragon", "Azure Dragon", "Flying Islands", "The meadow is lovely. The weather is personal.", "Thunder Breath, Tempest Break"],
+    ["prismarch", "Prismarch", "Flying Islands", "Part mountain, part jewellery, no sense of humour about either.", "Prism Break, Faultline Crown"],
+    ["ossivar", "Ossivar, the Hollow King", "Living Wetlands", "All crown and bones, and still convinced the swamp is a kingdom.", "Marrow Requiem, Cathedral of Bones"],
+    ["rimefang", "Rimefang", "Gy Graveyard", "Asleep among the headstones, until you walk past.", "Frost Eruption, Winter’s Maw"],
+    ["veyl", "Veyl, the Debt Collector", "Second City", "You owe Veyl. You just don’t remember signing.", "Usurer’s Chain, Shared Tithe"],
+    ["vorrakh", "Vorrakh, the Sun Eater", "Sobioor", "It has already eaten one sun, and it is still hungry.", "Solar Maw, Eclipse Nova"],
+    ["orivane", "Orivane, the Lantern Sovereign", "The Lantern Deep", "The prettiest light in the caves has jaws.", "Gilded Shear, Lantern Corona"],
+    ["black_dragon", "The Black Dragon", "Black Dragon Lair", "It does not fight alone. Neither should you.", "Call the Brood, Cataclysm"]
+  ];
+  const video = $("boss-video"), full = $("boss-full"), roster = $("roster");
+  const saving = navigator.connection && navigator.connection.saveData;
+  const loops = !calm && !saving;
+  let current, whole = false, visible = false;
+  // Nothing is fetched until the section is on screen.
+  const play = () => {
+    if (!visible || !(whole || loops)) return video.pause();
+    const src = `assets/boss-${current}-${whole ? "full" : "loop"}.mp4`;
+    if (video.getAttribute("src") !== src) video.src = src;
+    video.play().catch(() => {});
+  };
+  const mode = value => {
+    whole = value;
+    video.muted = video.loop = !whole;
+    video.controls = whole;
+    full.textContent = !whole ? "Watch the full clip" : loops ? "Back to the short loop" : "Close the clip";
+    if (!whole) { video.removeAttribute("src"); video.load(); }
+    play();
+  };
+  const show = ([id, name, place, text, moves]) => {
+    current = id;
+    video.poster = `assets/boss-${id}.webp`;
+    video.setAttribute("aria-label", `${name}, in the game`);
+    $("boss-name").textContent = name;
+    $("boss-text").textContent = text;
+    $("boss-moves").replaceChildren(make("b", { textContent: "Known for: " }), moves);
+    for (const button of roster.children) button.setAttribute("aria-pressed", button.dataset.id === id);
+    mode(false);
+  };
+  for (const boss of bosses) {
+    const button = make("button", { type: "button", onclick: () => show(boss) },
+      make("img", { src: `assets/boss-${boss[0]}.webp`, alt: "", loading: "lazy", width: 1280, height: 720 }),
+      make("span", {}, make("b", { textContent: boss[1] }), make("small", { textContent: boss[2] })));
+    button.dataset.id = boss[0];
+    roster.append(button);
+  }
+  show(bosses[0]);
+  full.onclick = () => mode(!whole);
+  new IntersectionObserver(([entry]) => {
+    visible = entry.isIntersecting;
+    // A clip someone paused stays paused when they scroll back.
+    if (!visible) video.pause();
+    else if (!whole) play();
+  }, { threshold: .25 }).observe(video);
 }
 
 // Live leaderboard. Names come from players, so they are only ever set as text.

@@ -14,7 +14,8 @@ const ACTIONS := {
 	KEY_ENTER:"Chat", KEY_KP_ENTER:"Chat alternate", KEY_SLASH:"Chat command",
 	KEY_F11:"Fullscreen", KEY_F9:"Cycle graphics", KEY_F:"Free camera", KEY_G:"Toggle gate",
 	KEY_TAB:"Cycle targets", KEY_F8:"Cycle region", KEY_8:"First region", KEY_9:"Second region",
-	KEY_UP:"Camera forward", KEY_DOWN:"Camera back", KEY_LEFT:"Camera left", KEY_RIGHT:"Camera right"
+	KEY_UP:"Camera forward", KEY_DOWN:"Camera back", KEY_LEFT:"Camera left", KEY_RIGHT:"Camera right",
+	KEY_ALT:"Show loot contents (hold)"
 }
 var keys := {}
 var quality := 0
@@ -34,6 +35,12 @@ func _ready() -> void:
 				window_positions[id] = point
 	for id in ACTIONS:
 		var code = cfg.get_value("keys",str(id),id)
+		# Older profiles may already use Alt. Keep their custom bindings.
+		if id == KEY_ALT and not cfg.has_section_key("keys",str(id)) and keys.values().has(code):
+			for candidate in range(KEY_Z, KEY_A-1, -1):
+				if not keys.values().has(candidate):
+					code = candidate
+					break
 		if typeof(code)!=TYPE_INT or not allowed(code) or keys.values().has(code):
 			keys.clear()
 			break

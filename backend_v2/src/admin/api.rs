@@ -95,6 +95,7 @@ pub(super) async fn accounts(State(state): State<AdminState>, method: Method) ->
         .iter()
         .filter_map(|row| Some((row.get("character_id")?.as_i64()?, row)))
         .collect();
+    let bots = super::bots::activity(&state);
     let rows: Vec<Value> = rows
         .into_iter()
         .map(|mut row| {
@@ -102,8 +103,16 @@ pub(super) async fn accounts(State(state): State<AdminState>, method: Method) ->
             let online = by_id.contains_key(&id);
             if let Some(object) = row.as_object_mut() {
                 object.insert("online".to_string(), json!(online));
+                let plan = object
+                    .get("username")
+                    .and_then(Value::as_str)
+                    .and_then(|name| bots.get(name))
+                    .filter(|_| online);
+                if let Some(plan) = plan {
+                    object.insert("plan".to_string(), json!(plan));
+                }
                 if let Some(live) = by_id.get(&id) {
-                    for key in ["region", "x", "z", "height", "gold", "bank_gold"] {
+                    for key in ["region", "x", "z", "height", "gold", "bank_gold", "doing"] {
                         if let Some(value) = live.get(key) {
                             object.insert(key.to_string(), value.clone());
                         }
@@ -144,7 +153,11 @@ pub(super) async fn character(
         .cloned()
         .unwrap_or_default();
     if let Some(live) = &live {
-        if let Some(inventory) = live.get("inventory").and_then(Value::as_object) {
+        // Right after a change the saved bag is a moment ahead of the live one.
+        let rev = |bag: &Map<String, Value>| bag.get("rev").and_then(Value::as_i64);
+        if let Some(inventory) = live.get("inventory").and_then(Value::as_object)
+            && rev(inventory) >= rev(&root)
+        {
             root = inventory.clone();
         }
         row.insert("online".to_string(), json!(true));
@@ -159,6 +172,9 @@ pub(super) async fn character(
                 "height": live.get("height").cloned().unwrap_or(Value::Null),
             }),
         );
+        if let Some(doing) = live.get("doing") {
+            row.insert("doing".to_string(), doing.clone());
+        }
         if let Some(hp) = live.get("hp") {
             row.insert("hp".to_string(), hp.clone());
         }
@@ -200,6 +216,15 @@ pub(super) async fn character(
         "vault".to_string(),
         root.get("vault").cloned().unwrap_or_else(|| json!({})),
     );
+    match state.store.open_orders(id) {
+        Ok(orders) => {
+            row.insert("orders".to_string(), json!(orders));
+        }
+        Err(error) => {
+            eprintln!("[admin] reading orders of character {id}: {error}");
+            return dashboard_failed();
+        }
+    }
     match state.store.quests(id) {
         Ok(quests) => {
             row.insert("quests".to_string(), json!(quests));
@@ -245,18 +270,16 @@ pub(super) async fn items(State(state): State<AdminState>, method: Method) -> Re
             "editable": false,
         }));
     }
-    for (special, slot, base_id) in [("cape", "back", -200), ("gloves", "gloves", -210)] {
-        for tier in 1..=6 {
-            rows.push(json!({
-                "key": special,
-                "slot": slot,
-                "tier": tier,
-                "id": base_id - tier,
-                "name": format!("{} T{tier}", label_snake(special)),
-                "stats": {},
-                "editable": false,
-            }));
-        }
+    for tier in 1..=6 {
+        rows.push(json!({
+            "key": "cape",
+            "slot": "back",
+            "tier": tier,
+            "id": -200 - tier,
+            "name": format!("Cape T{tier}"),
+            "stats": {},
+            "editable": false,
+        }));
     }
     json_response(StatusCode::OK, Value::Array(rows))
 }
@@ -778,6 +801,34 @@ pub(super) async fn create_account(
     .await
 }
 
+pub(super) async fn set_role(
+    State(state): State<AdminState>,
+    method: Method,
+    body: Bytes,
+) -> Response {
+    if method != Method::POST {
+        return method_not_allowed();
+    }
+    let body = match request_body(&body) {
+        Ok(body) => body,
+        Err(response) => return response,
+    };
+    let account = match long_field(&body, "accountId") {
+        Ok(value) => value,
+        Err(error) => return field_failed(error),
+    };
+    let role = match string_field(&body, "role") {
+        Ok(value) => value,
+        Err(error) => return field_failed(error),
+    };
+    await_admin(&state, |reply| AdminEvent::SetRole {
+        account,
+        role,
+        reply,
+    })
+    .await
+}
+
 pub(super) async fn give_item(
     State(state): State<AdminState>,
     method: Method,
@@ -1163,7 +1214,7 @@ fn pricing_from(body: &Map<String, Value>, group: String) -> Result<Pricing, Str
     })
 }
 
-async fn await_inventory<F>(state: &AdminState, build: F) -> Result<(), Response>
+pub(crate) async fn await_inventory<F>(state: &AdminState, build: F) -> Result<(), Response>
 where
     F: FnOnce(InventoryAdminReply) -> InventoryEvent,
 {

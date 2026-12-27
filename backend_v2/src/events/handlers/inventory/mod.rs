@@ -6,6 +6,7 @@ use crate::events::{Event, InventoryEvent};
 use crate::sim::state::Sim;
 
 mod admin_adjust_gold;
+mod admin_edit;
 mod admin_give;
 mod auction;
 mod bank_gold;
@@ -152,7 +153,7 @@ pub fn handle(sim: &mut Sim, event: InventoryEvent) -> Result<Vec<Event>> {
             point,
             anchor,
         } => monster_loot::handle(sim, id, species, point, anchor),
-        InventoryEvent::DeathPenalty { id } => death_penalty::handle(sim, id),
+        InventoryEvent::DeathPenalty { id, killer } => death_penalty::handle(sim, id, killer),
         InventoryEvent::Expire { id } => expire::handle(sim, id),
         InventoryEvent::AdminGive {
             id,
@@ -161,6 +162,7 @@ pub fn handle(sim: &mut Sim, event: InventoryEvent) -> Result<Vec<Event>> {
             count,
             reply,
         } => admin_give::handle(sim, id, key, tier, count, reply),
+        InventoryEvent::AdminEdit { id, edit, reply } => admin_edit::handle(sim, id, edit, reply),
         InventoryEvent::AdminAdjustGold { id, amount, reply } => {
             admin_adjust_gold::handle(sim, id, amount, reply)
         }

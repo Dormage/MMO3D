@@ -39,6 +39,7 @@ void fragment() {
 		vec3 inner = hue*(.47+light*.82+facet*.45);
 		inner += glint*edge*1.14+sheen*(.37+.66*edge)*mix(tint,vec3(.82,.98,1.),.55);
 		inner += pow(max(0.,dot(reflected,normalize(vec3(-.2,.64,.84)))),12.)*.55;
+		inner = mix(inner,glint*1.48+vec3(.36,.57,.97)*(edge+sheen),charge*charge*.68);
 		if (star) inner = vec3(.64,1.35,1.8);
 		EMISSION = (inner*(.88+charge*.32)+charge*vec3(.012,.036,.091))*life;
 	}

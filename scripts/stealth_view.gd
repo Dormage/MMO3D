@@ -70,6 +70,9 @@ func _exit_tree() -> void:
 		mat.shader = painted[mat]
 	for fx in hidden_fx:
 		if is_instance_valid(fx):
+			# Discard the world-space trail left while the wearer was veiled.
+			if fx is CPUParticles3D and fx.name == "Stardust":
+				fx.restart()
 			fx.layers = hidden_fx[fx]
 	for part in original:
 		if not is_instance_valid(part):

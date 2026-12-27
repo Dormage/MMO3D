@@ -2,6 +2,8 @@ extends Node3D
 ## Sample after the skeleton modifiers have aligned both hands. The latest
 ## point is the actual weapon tip, including off-axis heads such as the scythe.
 var _local_tip := Vector3.ZERO
+var _light_tip := Vector3.ZERO
+var _weapon: Node3D
 var _last_frame := -1
 var _white: StandardMaterial3D
 var _paint := Color.TRANSPARENT
@@ -13,6 +15,7 @@ const MAX_POINTS := 24
 
 var _holder: Node3D
 var _tip_len := 0.9
+var _tier := 1
 var _tint := Color(1.0, 0.68, 0.22)
 var _active := false
 var _progress := 0.0
@@ -48,10 +51,12 @@ func _ready() -> void:
 	add_child(_mi)
 
 
-func setup(holder: Node3D, tip_len: float, tint: Color = Color(1.0, 0.56, 0.10)) -> void:
+func setup(holder: Node3D, tip_len: float, tint: Color = Color(1.0, 0.56, 0.10), tier := 1) -> void:
+	_tier = tier
 	_holder = holder
 	_tip_len = tip_len
 	_local_tip = Vector3.UP * tip_len
+	_weapon = null
 	_tint = tint
 	_active = false
 	_points.clear()
@@ -64,6 +69,7 @@ func setup(holder: Node3D, tip_len: float, tint: Color = Color(1.0, 0.56, 0.10))
 func set_tip(tip_len: float, tint: Color = Color(1.0, 0.56, 0.10)) -> void:
 	_tip_len = tip_len
 	_local_tip = Vector3.UP * tip_len
+	_weapon = null
 	_tint = tint
 
 
@@ -105,6 +111,9 @@ func _process(delta: float) -> void:
 
 
 func measure_tip(model: Node3D) -> void:
+	if model.has_meta("aura_ends"):
+		_weapon = model
+		_light_tip = model.get_meta("aura_ends")[0]
 	var longest := 0.0
 	for part: MeshInstance3D in model.find_children("*","MeshInstance3D",true,false):
 		if not part.mesh is ArrayMesh:
@@ -132,8 +141,16 @@ func sample_swing(progress: float, delta: float) -> void:
 		_points.clear()
 		_mi.visible = false
 		return
-	_points.append({"pose":_holder.global_transform.orthonormalized(),"time":_clock})
-	while _points.size() > MAX_POINTS or (_points.size() > 2 and _clock - _points[1].time > Tuning.trail_time):
+	# Record the animated tip at each sample. The weapon swells during impact,
+	# and the older part of the cut must stay where the light actually passed.
+	var outer := _local_tip * Tuning.trail_reach
+	if is_instance_valid(_weapon):
+		var light := _weapon.transform * _light_tip
+		if light.length_squared() > outer.length_squared():
+			outer = light
+	_points.append({"pose":_holder.global_transform.orthonormalized(), "time":_clock, "tip":outer})
+	var lifetime := Tuning.trail_time + 0.016 * maxi(0, _tier - 3)
+	while _points.size() > MAX_POINTS or (_points.size() > 2 and _clock - _points[1].time > lifetime):
 		_points.pop_front()
 	var camera := get_viewport().get_camera_3d()
 	if camera == null or _points.size() < 2:
@@ -141,7 +158,6 @@ func sample_swing(progress: float, delta: float) -> void:
 	# Interpolate rotation around the palm first. A straight chord between
 	# widely spaced frames would cut through the character on a fast turn.
 	# Each row runs from inside the blade to slightly beyond its real tip.
-	var outer := _local_tip * Tuning.trail_reach
 	var inner := _local_tip * Tuning.trail_inner
 	var tips := PackedVector3Array()
 	var roots := PackedVector3Array()
@@ -150,8 +166,10 @@ func sample_swing(progress: float, delta: float) -> void:
 		var b: Transform3D = _points[i].pose
 		var steps := clampi(ceili(a.basis.get_rotation_quaternion().angle_to(b.basis.get_rotation_quaternion()) / 0.2),1,8)
 		for j in steps:
-			var pose := a.interpolate_with(b,float(j)/steps)
-			tips.append(pose * outer)
+			var u := float(j)/steps
+			var pose := a.interpolate_with(b,u)
+			var from_tip: Vector3 = _points[i-1].tip
+			tips.append(pose * from_tip.lerp(_points[i].tip,u))
 			roots.append(pose * inner)
 	var last: Transform3D = _points[-1].pose
 	tips.append(last * outer)
@@ -167,8 +185,9 @@ func sample_swing(progress: float, delta: float) -> void:
 	_mi.visible = strength > 0.01
 	if not _mi.visible:
 		return
-	var body := _paint if skill else Tuning.trail_steel.lerp(_tint,0.18)
+	var body := _paint if skill else Tuning.trail_steel.lerp(_tint,0.18 + 0.152 * (_tier-1))
 	var edge := body.lerp(Color.WHITE,0.55 if skill else 0.85)
+	var accent := Color("#8563ff") if _tier == 6 and not skill else body.lightened(0.32)
 	var width := clampf(camera.global_position.distance_to(tips[-1])*0.0042,0.045,0.1) * (1.3 if skill else 1.0)
 	_mesh.clear_surfaces()
 	_mesh.surface_begin(Mesh.PRIMITIVE_TRIANGLES,_white)
@@ -176,6 +195,8 @@ func sample_swing(progress: float, delta: float) -> void:
 	var side := camera.global_basis.x
 	var previous := Vector3.ZERO
 	var distance := 0.0
+	# Keep long cuts translucent across the player while retaining a bright edge.
+	var fill := lerpf(1.0, 0.55, smoothstep(1.4, 2.6, outer.length()))
 	for i in tips.size():
 		var tangent := tips[mini(i+1,tips.size()-1)] - tips[maxi(i-1,0)]
 		var normal := view.cross(tangent).normalized()
@@ -188,9 +209,14 @@ func sample_swing(progress: float, delta: float) -> void:
 			# u and v are 0 at the oldest point and 1 at the blade.
 			var fade_a := pow(u,1.35)*strength
 			var fade_b := pow(v,1.35)*strength
-			_sheet(roots[i-1],tips[i-1],roots[i],tips[i],body,fade_a,fade_b)
+			_sheet(roots[i-1],tips[i-1],roots[i],tips[i],body,fade_a*fill,fade_b*fill)
 			if halo and Controls.quality != 1:
 				_strip(tips[i-1],tips[i],previous,side,1.0-u,1.0-v,width*2.4,0.0,body,0.34*strength)
+			if _tier >= 4:
+				# A second, finer cut converges with the tip at the leading edge.
+				var a := tips[i-1].lerp(roots[i-1],0.46*(1.0-u))
+				var b := tips[i].lerp(roots[i],0.46*(1.0-v))
+				_strip(a,b,previous,side,1.0-u,1.0-v,width*0.68,0.0,accent,strength)
 			_strip(tips[i-1],tips[i],previous,side,1.0-u,1.0-v,width,0.0,edge,strength)
 		previous = side
 	_mesh.surface_end()

@@ -138,6 +138,18 @@ impl Bag {
         Ok(seed)
     }
 
+    /// A bot starts with the plain sword and some gold for tools. Without the
+    /// starter gear, killing a new bot is worth nothing.
+    pub fn bot(gold: i64, items: &ItemCatalog) -> Result<Self, String> {
+        let mut bag = Self {
+            gold,
+            ..Self::default()
+        };
+        let sword = bag.mint("arming_sword", 1, 1, items)?;
+        bag.slots.insert("main_hand".to_string(), sword);
+        Ok(bag)
+    }
+
     pub fn equipment(&self) -> BTreeMap<String, BagItem> {
         let mut gear = BTreeMap::new();
         for (slot, item) in &self.slots {
@@ -197,20 +209,35 @@ impl Bag {
             !in_reach.is_empty() && (action != "pickup" || in_reach.contains(&drop_id)),
             "Drop unavailable or out of reach.",
         )?;
+        let mut full = None;
+        let mut taken = false;
         for key in in_reach {
             if action == "pickup" && *key != drop_id {
                 continue;
             }
             let drop = self
                 .drops
-                .shift_remove(key)
+                .get(key)
+                .cloned()
                 .ok_or_else(|| "Drop unavailable or out of reach.".to_string())?;
             if let Some(item) = drop.item {
-                store_item(&mut self.slots, item, BAG, items)?;
+                // `store_item` fills stacks before it notices a full bag.
+                let mut slots = self.slots.clone();
+                if let Err(message) = store_item(&mut slots, item, BAG, items) {
+                    full = Some(message);
+                    continue;
+                }
+                self.slots = slots;
             }
+            self.drops.shift_remove(key);
             self.gold += i64::from(drop.gold);
+            taken = true;
         }
-        Ok(())
+        // Items without room stay on the ground.
+        match full {
+            Some(message) if !taken => Err(message),
+            _ => Ok(()),
+        }
     }
 
     pub fn bank(
@@ -619,6 +646,110 @@ impl Bag {
         store_item(&mut self.slots, item, BAG, items)
     }
 
+    /// One change from the dashboard, with the rules that keep a bag valid.
+    pub fn admin_edit(&mut self, edit: &AdminEdit, items: &ItemCatalog) -> Result<(), String> {
+        match edit {
+            AdminEdit::Add {
+                bank,
+                slot,
+                key,
+                tier,
+                count,
+            } => {
+                let item = self.mint(key, *tier, *count, items)?;
+                let (slots, capacity) = if *bank {
+                    (&mut self.vault, BANK)
+                } else {
+                    (&mut self.slots, BAG)
+                };
+                if slot.is_empty() {
+                    return store_item(slots, item, capacity, items);
+                }
+                if numbered(slot, capacity) {
+                    require(!slots.contains_key(slot), "That slot is taken.")?;
+                    slots.insert(slot.clone(), item);
+                    return Ok(());
+                }
+                require(
+                    !bank && fits(slot, &item, items),
+                    "Choose a compatible slot.",
+                )?;
+                if slot == "off_hand" {
+                    let main = self.slots.get("main_hand");
+                    require(
+                        main.is_some_and(|main| items::is_one_hand(&main.key)),
+                        "Equip a one-handed weapon first.",
+                    )?;
+                }
+                let two_handed = slot == "main_hand" && !items::is_one_hand(key);
+                // What was worn there goes to the bag.
+                for (worn, leaves) in [(slot.as_str(), true), ("off_hand", two_handed)] {
+                    if leaves && let Some(old) = self.slots.shift_remove(worn) {
+                        let place = free(&self.slots, BAG)?;
+                        self.slots.insert(place, old);
+                    }
+                }
+                self.slots.insert(slot.clone(), item);
+                Ok(())
+            }
+            AdminEdit::Remove {
+                bank,
+                slot,
+                uid,
+                count,
+            } => {
+                let slots = if *bank {
+                    &mut self.vault
+                } else {
+                    &mut self.slots
+                };
+                let command = Command {
+                    src: slot.clone(),
+                    uid: *uid,
+                    ..Command::default()
+                };
+                let item = owned(slots, &command)?.clone();
+                take(slots, slot, *count)?;
+                if !bank && slot == "main_hand" {
+                    require(
+                        item.key != "arming_sword" || item.tier != 1 || item.instance_id.is_some(),
+                        "The plain sword stays: every character needs a weapon.",
+                    )?;
+                    let sword = self.mint("arming_sword", 1, 1, items)?;
+                    self.slots.insert(slot.clone(), sword);
+                }
+                Ok(())
+            }
+            AdminEdit::Move {
+                bank,
+                slot,
+                uid,
+                to_bank,
+                to,
+            } => {
+                let mut command = Command {
+                    src: slot.clone(),
+                    dest: to.clone(),
+                    uid: *uid,
+                    ..Command::default()
+                };
+                if *bank || *to_bank {
+                    command.bank = Some("BANK_CITY_1".to_string());
+                    command.from = i32::from(*bank);
+                    command.to = i32::from(*to_bank);
+                    return self.bank(&command, true, items);
+                }
+                let action = match (numbered(slot, BAG), numbered(to, BAG)) {
+                    (true, true) => "move",
+                    (true, false) => "equip",
+                    _ => "unequip",
+                };
+                command.action = Some(action.to_string());
+                self.move_item(&command, items)
+            }
+        }
+    }
+
     pub fn admin_adjust_gold(&mut self, amount: i64) -> Result<(), String> {
         require(
             amount != 0 && (-1_000_000_000..=1_000_000_000).contains(&amount),
@@ -631,6 +762,57 @@ impl Bag {
         )?;
         self.gold = next.expect("checked above");
         Ok(())
+    }
+}
+
+/// A change to one item from the dashboard. `bank` tells the bank from the bag
+/// and worn gear. The uid makes sure the admin still sees what is there.
+#[derive(Debug, Clone, Deserialize)]
+#[serde(
+    tag = "action",
+    rename_all = "camelCase",
+    rename_all_fields = "camelCase"
+)]
+pub enum AdminEdit {
+    /// An empty slot means the first free one. Worn gear in the way moves to
+    /// the bag.
+    Add {
+        #[serde(default)]
+        bank: bool,
+        #[serde(default)]
+        slot: String,
+        key: String,
+        tier: i32,
+        count: i32,
+    },
+    Remove {
+        #[serde(default)]
+        bank: bool,
+        slot: String,
+        uid: i64,
+        count: i32,
+    },
+    /// An empty target puts the item on or takes it off.
+    Move {
+        #[serde(default)]
+        bank: bool,
+        slot: String,
+        uid: i64,
+        #[serde(default)]
+        to_bank: bool,
+        #[serde(default)]
+        to: String,
+    },
+}
+
+impl AdminEdit {
+    /// The label in the action log.
+    pub fn reason(&self) -> &'static str {
+        match self {
+            Self::Add { .. } => "admin_give_item",
+            Self::Remove { .. } => "admin_remove_item",
+            Self::Move { .. } => "admin_move_item",
+        }
     }
 }
 
@@ -959,13 +1141,103 @@ mod tests {
     }
 
     #[test]
+    fn admins_edit_a_bag_without_breaking_it() {
+        let items = catalog();
+        let mut bag = Bag::bot(0, &items).unwrap();
+        let add = |bank, slot: &str, key: &str, tier, count| AdminEdit::Add {
+            bank,
+            slot: slot.to_string(),
+            key: key.to_string(),
+            tier,
+            count,
+        };
+        let shield = add(false, "off_hand", "kite_shield", 2, 1);
+        bag.admin_edit(&shield, &items).unwrap();
+        assert!(
+            bag.admin_edit(&add(false, "helmet", "kite_shield", 2, 1), &items)
+                .is_err()
+        );
+        assert!(
+            bag.admin_edit(&add(false, "nowhere", "kite_shield", 2, 1), &items)
+                .is_err()
+        );
+        // A two-handed weapon sends the old weapon and the shield to the bag.
+        bag.admin_edit(&add(false, "main_hand", "woodcutting_axe", 3, 1), &items)
+            .unwrap();
+        assert_eq!(bag.slots["main_hand"].key, "woodcutting_axe");
+        assert_eq!(bag.slots["0"].key, "arming_sword");
+        assert_eq!(bag.slots["1"].key, "kite_shield");
+        assert!(bag.clone().admin_edit(&shield, &items).is_err());
+
+        bag.admin_edit(&add(true, "44", "slag_metal", 1, 30), &items)
+            .unwrap();
+        assert!(
+            bag.admin_edit(&add(true, "44", "slag_metal", 1, 1), &items)
+                .is_err()
+        );
+        assert!(
+            bag.admin_edit(&add(true, "45", "slag_metal", 1, 1), &items)
+                .is_err()
+        );
+        let uid = bag.vault["44"].uid;
+        let remove = |bank, slot: &str, uid, count| AdminEdit::Remove {
+            bank,
+            slot: slot.to_string(),
+            uid,
+            count,
+        };
+        assert!(
+            bag.clone()
+                .admin_edit(&remove(true, "44", uid + 1, 1), &items)
+                .is_err()
+        );
+        assert!(
+            bag.clone()
+                .admin_edit(&remove(true, "44", uid, 31), &items)
+                .is_err()
+        );
+        bag.admin_edit(&remove(true, "44", uid, 10), &items)
+            .unwrap();
+        let bank_to_bag = AdminEdit::Move {
+            bank: true,
+            slot: "44".to_string(),
+            uid,
+            to_bank: false,
+            to: String::new(),
+        };
+        bag.admin_edit(&bank_to_bag, &items).unwrap();
+        assert_eq!(bag.slots["2"].count, 20);
+
+        // Nobody ends up without a weapon.
+        let bow = bag.slots["main_hand"].uid;
+        bag.admin_edit(&remove(false, "main_hand", bow, 1), &items)
+            .unwrap();
+        let sword = bag.slots["main_hand"].clone();
+        assert_eq!(sword.key, "arming_sword");
+        assert!(
+            bag.clone()
+                .admin_edit(&remove(false, "main_hand", sword.uid, 1), &items)
+                .is_err()
+        );
+        let equip = AdminEdit::Move {
+            bank: false,
+            slot: "1".to_string(),
+            uid: bag.slots["1"].uid,
+            to_bank: false,
+            to: String::new(),
+        };
+        bag.admin_edit(&equip, &items).unwrap();
+        assert_eq!(bag.slots["off_hand"].key, "kite_shield");
+    }
+
+    #[test]
     fn starter_matches_the_java_json_shape() {
         let items = catalog();
         let bag = Bag::starter(&items).unwrap();
         let encoded = serde_json::to_string(&bag).unwrap();
         let value: serde_json::Value = serde_json::from_str(&encoded).unwrap();
         assert_eq!(value["rev"], 0);
-        assert_eq!(value["serial"], 21);
+        assert_eq!(value["serial"], 20);
         assert_eq!(value["gold"], 0);
         assert_eq!(value["bank_gold"], 0);
         assert_eq!(value["milledAt"], 0);

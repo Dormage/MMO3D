@@ -14,6 +14,7 @@ rand, pick = rng.uniform, rng.choice
 faces = defaultdict(list)
 sockets = []
 owner = 'Street'
+hinge = None
 up = Vector((0,1,0))
 
 
@@ -27,7 +28,7 @@ def frame(x,z,angle):
 def face(points, c, mat='Wood'):
     x,_,z = points[0]
     key = f'{owner}__{mat}_{int((x+60)//24)}_{int((z+60)//24)}'
-    faces[key].append((points,c))
+    faces[key].append((points,c,hinge))
 
 
 def rod(a,b,r,c,tip=None,n=6,mat='Wood'):
@@ -148,6 +149,7 @@ def tree(x,z,s,palette):
 
 
 def garland(a,b,sag):
+    global hinge
     n=max(4,round((b-a).length/.8))
     def point(t):
         return a.lerp(b,t)-up*4*t*(1-t)*sag
@@ -155,9 +157,12 @@ def garland(a,b,sag):
     for i in range(n):
         left,right=point((i+.096)/n),point((i+.904)/n)
         mid=left.lerp(right,.5)
+        hinge=mid
         if i%6==2:
             lantern(mid-up*.341,.8)
             continue
+        # Both top corners of a pennant stay on the cord.
+        hinge=mid-up*abs(left.y-right.y)*.5
         tip=mid-up*(.66 if i%2 else .85)
         seam=mid.lerp(tip,.69)
         c=[blue,red,teal,teal,gold,blue][i%6]
@@ -166,6 +171,7 @@ def garland(a,b,sag):
             face([u,u.lerp(v,.09),tip],gold if c!=gold else linen,'Thread')
         w=(right-left)*.133
         face([mid-up*.126,mid-up*.28+w,seam,mid-up*.28-w],linen,'Thread')
+    hinge=None
 
 
 def post(x,h,z):
@@ -376,12 +382,22 @@ def export():
     for key,rows in faces.items():
         mesh=bpy.data.meshes.new(key)
         verts,polys,colors={},[],[]
-        for pts,c in rows:
+        # Store drop from the cord and the wind phase at its attachment.
+        # All parts of one lamp (housing, glass, filigree) move together.
+        hinged=any(anchor is not None for _,_,anchor in rows)
+        uv=[]
+        for pts,c,anchor in rows:
+            if hinged:
+                uv.extend([(max(0.,anchor.y-q.y),1.-anchor.x*.31-anchor.z*.142)
+                           if anchor is not None else (0.,1.) for q in pts])
             ids=[verts.setdefault((q.x,-q.z,q.y),len(verts)) for q in pts]
             if c not in palette: palette[c]=[*((v/255.)**2.2 for v in bytes.fromhex(c)),1.]
             colors.extend([palette[c]]*len(ids))
             polys.append(ids)
         mesh.from_pydata(list(verts),[],polys)
+        if hinged:
+            layer=mesh.uv_layers.new(name='Sway')
+            layer.data.foreach_set('uv',np.asarray(uv,dtype=np.float32).ravel())
         mesh.materials.append(mat)
         pigment=mesh.color_attributes.new(name='Paint',type='BYTE_COLOR',domain='CORNER')
         pigment.data.foreach_set('color',np.asarray(colors,dtype=np.float32).ravel())

@@ -262,7 +262,11 @@ func _physics_process(delta: float) -> void:
 		# Follow the same buffered timeline as projectiles when delivery stalls.
 		if cast.slot in [0,1] and actor._attacking and actor._ap.current_animation == actor._attack_clip:
 			var phase := lerpf(_cast_lead if actor == player else 0.0, actor.impact_phase(), clampf(1.0-left/seconds,0,1))
-			if absf(actor.attack_progress()-phase) > .02:
+			if cast.victim < 0 and actor._attack_clip not in ["BowShot","Cast"]:
+				# At the end of a swing TCP may still be waiting for the
+				# resolution. Never run through contact on the render clock.
+				actor.buffer_contact(phase,left)
+			elif absf(actor.attack_progress()-phase) > .02:
 				actor._ap.seek(actor._ap.current_animation_length * phase,true)
 		var id: String = cast.key.left(-3)
 		var enemy: Node = _victim(net,cast.victim)
@@ -361,6 +365,7 @@ func _mark_duel_area(frame: Dictionary) -> void:
 	boundary.present(area)
 
 func _apply_frame(net: Node, frame: Dictionary) -> void:
+	_guarded.clear()
 	var me: Dictionary = frame.heroes.get(str(net.self_id),{})
 	if me.is_empty():
 		return
@@ -403,6 +408,8 @@ func _apply_frame(net: Node, frame: Dictionary) -> void:
 		if not hero:
 			continue
 		var state: Dictionary = frame.heroes[key]
+		if not state.has("cast"):
+			hero.release_contact()
 		hero.set_meta("inspect_name",state.get("name","Player"))
 		hero.set_meta("hostile",state.get("hostile",false))
 		hero.set_meta("inspect_hp",state.hp)
@@ -507,22 +514,24 @@ func _monster_key(ev: Array, victim: Node3D) -> String:
 
 # The live server sends no block event, but each hero's shield totals and timed
 # block travel with the same frame as the damage. Compare them once per frame.
-func _defended(id: int, victim: CharacterBody3D, source: Node3D) -> bool:
-	if _guarded.get(id,[-1])[0] == last_frame.tick:
-		return _guarded[id][1]
+func _defended(id: int, victim: CharacterBody3D, source: Node3D, ability := "") -> bool:
+	# A timed parry consumes one contact. Don't hide another player's
+	# armor hit just because it arrived in the same combat frame.
+	if _guarded.has(id):
+		return _guarded[id] == source
 	var before: Dictionary = _prior.get("heroes",{}).get(str(id),{}).get("effects",{})
 	var after: Dictionary = last_frame.heroes.get(str(id),{}).get("effects",{})
 	var outcome := _guard_outcome(before,after,last_frame.tick)
-	_guarded[id] = [last_frame.tick,not outcome.is_empty()]
 	if outcome.is_empty():
 		return false
+	_guarded[id] = source
 	var fx := _fx(victim)
 	fx.threat = source.global_position if is_instance_valid(source) else Vector3.INF
 	if outcome.parry:
 		fx.shield_block("round_bash",outcome.tier)
 	else:
 		fx.blocked(outcome.tier,outcome.broken)
-	feel.guarded(victim,source,outcome.tier,outcome.parry,outcome.broken)
+	feel.guarded(victim,source,outcome.tier,outcome.parry,outcome.broken,ability)
 	return true
 
 static func _guard_outcome(before: Dictionary, after: Dictionary, tick: int) -> Dictionary:
@@ -544,9 +553,9 @@ static func _guard_outcome(before: Dictionary, after: Dictionary, tick: int) -> 
 
 const PassiveFX := preload("res://scripts/accessory_passives.gd")
 
-func _weapon_contact(actor: CharacterBody3D, armor: bool, key: String) -> void:
+func _weapon_contact(actor: CharacterBody3D, armor: bool, key: String, observer_at: CharacterBody3D = null) -> void:
 	var skill: bool = skills.definitions.get(key,{}).has("cooldown_ms")
-	GameAudio.weapon_contact(actor,armor,key.left(-3) if skill else "")
+	GameAudio.weapon_contact(actor,armor,key.left(-3) if skill else "",feel.weapon_names.get(key,""),observer_at)
 
 func _event(net: Node, ev: Array) -> void:
 	var kind: String = ev[0]
@@ -581,11 +590,14 @@ func _event(net: Node, ev: Array) -> void:
 		var victim := _hero(net,ev[2])
 		if victim:
 			var ability := _hit_key(ev)
-			if amount > 0 and (victim == player or actor == player):
-				_weapon_contact(actor,true,ability)
 			PassiveFX.playback(_fx(victim),"defend")
-			var held := _defended(ev[2],victim,actor)
-			feel.landed(actor,victim,amount,ability,victim==player or actor==player,ev[1],held)
+			var held := _defended(ev[2],victim,actor,ability)
+			if not held and amount > 0 and not ability.is_empty():
+				if victim == player or actor == player:
+					_weapon_contact(actor,true,ability)
+				elif actor:
+					_weapon_contact(actor,true,ability,victim)
+			feel.landed(actor,victim,amount,ability,victim==player or actor==player,ev[1],held,last_frame.tick)
 		return
 	if kind == "death" and enemy:
 		if selected == enemy:
@@ -604,7 +616,7 @@ func _event(net: Node, ev: Array) -> void:
 		var ability := _hit_key(ev)
 		if actor == player and amount > 0:
 			_weapon_contact(actor,false,ability)
-		feel.landed(actor,enemy,amount,ability,actor==player,ev[1])
+		feel.landed(actor,enemy,amount,ability,actor==player,ev[1],false,last_frame.tick)
 		return
 	if not actor:
 		return
@@ -638,7 +650,7 @@ func _event(net: Node, ev: Array) -> void:
 			PassiveFX.playback(fx,"defend")
 		"block":
 			# Only the reference server reports a block. Don't play it twice.
-			_guarded[ev[1]] = [last_frame.tick,true]
+			_guarded[ev[1]] = enemy
 			fx.threat = enemy.global_position if enemy else Vector3.INF
 			feel.guarded(actor,enemy,amount,key == "round_bash")
 			if key == "round_bash":
@@ -655,6 +667,10 @@ func _event(net: Node, ev: Array) -> void:
 				actor.face_point(enemy.global_position)
 			var timed_skill: bool = skills.definitions.get(key,{}).has("cooldown_ms")
 			var seconds := maxf(.12,amount*.01)
+			if peer and ev[2] < 0 and not timed_skill and feel.weapon_names.has(key):
+				var swing := "weapons/%s_attack" % feel.weapon_names[key]
+				if ResourceLoader.exists(GameAudio.ROOT+swing+".wav"):
+					GameAudio.peer_contact(peer,"WeaponSwing",swing)
 			if timed_skill and not overlay:
 				var cast: Dictionary = last_frame.heroes.get(str(ev[1]),{}).get("cast",{})
 				var remaining := float(cast.end - maxf(last_frame.tick,net.clock)) if cast.get("key","") == key else float(amount)
@@ -687,6 +703,8 @@ func _event(net: Node, ev: Array) -> void:
 				actor.play_attack(id,seconds,timed_skill)
 				actor.scale_attack_to_impact(seconds)
 		"resolve":
+			if ev[2] < 0 and feel.weapon_names.has(key) and not overlay:
+				actor.confirm_contact()
 			if not overlay:
 				fx.interrupt()
 			var basic: bool = not skills.definitions[key].has("cooldown_ms")

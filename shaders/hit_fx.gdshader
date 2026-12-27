@@ -18,6 +18,30 @@ void vertex() {
 	info = vec4(more.x,t,COLOR.a,more.y);
 	if (t < 0.0 || t >= 1.0) {
 		VERTEX = vec3(0.0);
+	} else if (more.x > 6.5) {
+		// Enchanted hits. Keep a tapered light trail behind each flying mote.
+		bool shield = more.x > 9.5;
+		bool metal = more.x > 8.5 && !shield;
+		bool wave = more.x > 7.5 && more.x < 8.5;
+		float friction = metal ? 7.0 : 5.3;
+		float gravity = metal ? 14.0 : 5.6;
+		float drag = exp(-friction * age);
+		vec3 at = (wave || shield) ? p : p + v * ((1.0-drag)/friction) - vec3(0.,.5*gravity*age*age,0.);
+		vec3 c = (VIEW_MATRIX * vec4(at,1.)).xyz;
+		c *= max(0.5, 1.-more.y/max(length(c),1.));
+		info.w = more.z;
+		if (shield) {
+			float snap = .74 + .26*smoothstep(0.,.16,t) + .11*sin(6.28*t)*(1.-t);
+			VERTEX = c + vec3(q*time.z*snap,0.);
+		} else if (wave) {
+			VERTEX = c + vec3(q*time.z, 0.);
+		} else {
+			vec2 speed = (VIEW_MATRIX * vec4(v*drag-vec3(0.,gravity*age,0.),0.)).xy;
+			vec2 dir = normalize(speed+vec2(.00001,0.));
+			float width = time.z*(1.-.52*t);
+			float tail = min(metal ? .86 : .55,length(speed)*(metal ? .067 : .043))*(1.-t);
+			VERTEX = c + vec3(dir*(q.y*(width+.5*tail)-.5*tail) + vec2(-dir.y,dir.x)*q.x*width,0.);
+		}
 	} else if (more.x < 1.5) {
 		// Streaks and droplets fly with drag and gravity.
 		bool drop = more.x > 0.5;
@@ -58,7 +82,61 @@ void fragment() {
 	float r = length(p);
 	vec3 light = vec3(0.0);
 	float cover = 0.0;
-	if (kind < 0.5) {
+	if (kind > 9.5) {
+		// A pointed shield with a raised rim. Split it along a jagged seam on break.
+		float split = info.w < -.5 ? smoothstep(.16,.88,t) : 0.;
+		vec2 h = p;
+		h.y += split*.28;
+		float seam = .075*sin(h.y*13.) + .045*sin(h.y*22.);
+		float gap = abs(h.x-seam)-split*.38;
+		h.x -= sign(h.x-seam)*split*.38;
+		float x = abs(h.x);
+		float edge = max(x-.54, max(h.y-.7+x*.36, .62*x+.97*x*x-h.y-.75));
+		float fade = (1.-smoothstep(.46,1.,t))*(1.-smoothstep(.88,1.,r));
+		float rim = exp(-abs(edge)*38.) + .42*exp(-abs(edge+.105)*65.);
+		float crack = split*exp(-abs(gap)*26.);
+		float inside = 1.-smoothstep(-.018,.018,edge);
+		float crest = exp(-abs(x+abs(h.y-.05)*.65-.19)*34.);
+		float sweep = exp(-abs(h.y+.42*h.x+1.-3.*t)*7.);
+		float flare = info.w > .5 ? exp(-abs(r-.28-.94*t)*28.) : 0.;
+		fade *= smoothstep(-.025,.0,gap+.026*(1.-split));
+		cover = inside*.75*fade;
+		light = (paint.rgb*(.25*inside+rim+exp(-abs(edge)*8.)*.55+flare)
+			+ vec3(1.,.98,.88)*(.8*rim+inside*(crest+crack+sweep*.75)))*fade;
+	} else if (kind > 8.5) {
+		// A narrow white-hot edge surrounded by the weapon's colored plasma.
+		float y = smoothstep(-1.,.55,p.y)*(1.-smoothstep(.56,1.,p.y));
+		float line = abs(p.x)/max(.08,y);
+		float core = exp(-line*8.)*y;
+		float glow = exp(-line*2.7)*y;
+		float fade = 1.-smoothstep(.32,1.,t);
+		cover = glow*fade*.76;
+		light = (paint.rgb*(glow*1.9+core) + vec3(1.,.94,.76)*core*2.5*(1.-t))*fade;
+	} else if (kind > 7.5) {
+		// A broken, spinning front that dissolves as the sparks overtake it.
+		float angle = atan(p.y,p.x) + info.z*6.28 + t*1.6;
+		float d = r - (.08+.79*(1.-pow(1.-t,3.)));
+		float bands = .5+.5*sin(angle*5.+r*7.);
+		float edge = exp(-abs(d)*41.) * (.14+bands*bands);
+		float haze = exp(-abs(d)*8.) * .34;
+		vec3 hue = paint.rgb;
+		if (info.w > 5.5) {
+			hue = mix(hue,vec3(.04,.44,1.),smoothstep(-.8,.8,cos(angle*3.)));
+			edge += exp(-abs(d+.14)*64.)*(1.-bands)*.8;
+		}
+		light = hue*(edge+haze)*(1.-t*t)*(1.-smoothstep(.85,1.,r));
+	} else if (kind > 6.5) {
+		float flash = 1.-smoothstep(.05,.46,t);
+		vec2 local = vec2(p.x,p.y-.50*flash);
+		float halo = pow(max(0.,1.-length(local)),2.5);
+		float cut = max(0.,1.-sqrt(abs(local.x))-sqrt(abs(local.y)));
+		float trail = exp(-abs(p.x)*6.)*smoothstep(-1.,.45,p.y)*(1.-smoothstep(.45,1.,p.y));
+		float glint = info.w >= 5. ? pow(max(0.,sin(t*12.+info.z*6.28)),4.) : 0.;
+		// Hold the hue over sunlit terrain while keeping the outer glow additive.
+		cover = min(.7, halo + .45*trail*flash)*(1.-smoothstep(.45,1.,t));
+		light = (paint.rgb*(halo*1.45+trail*flash) + vec3(1.,.96,1.)*cut*(.64+glint*1.7))
+			*(1.-smoothstep(.45,1.,t));
+	} else if (kind < 0.5) {
 		float body = max(0.0,1.0 - abs(p.x)) * smoothstep(-1.0,0.75,p.y) * (1.0 - smoothstep(0.75,1.0,p.y));
 		light = mix(paint.rgb,vec3(1.0),body * 0.65) * body * (1.0 - t * t) * 1.7;
 	} else if (kind < 1.5) {

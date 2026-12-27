@@ -75,11 +75,18 @@ section:has(+section>.edge){padding-bottom:calc(clamp(56px,8vw,112px) + clamp(60
 .bot{width:100%;max-width:340px;margin-inline:auto;image-rendering:pixelated}
 
 #together{background:var(--grave)}
-.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:32px;margin-block:28px 56px}
+.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:32px;margin-top:28px}
 .pair figcaption{padding-top:16px}.pair p{color:var(--soft)}
-.bosses{display:flex;gap:20px;overflow-x:auto;scroll-snap-type:x mandatory;padding-block:8px 16px;scrollbar-color:var(--gold) transparent}
-.bosses figure{flex:0 0 min(300px,78%);scroll-snap-align:start}
-.bosses img{width:100%;aspect-ratio:1280/1080;object-fit:cover}.bosses h4{font:800 22px/1.15 Alegreya,Georgia,serif;margin:12px 0 2px}.bosses p{color:var(--soft);font-size:16px;margin:0}
+#bosses{background:var(--cliff)}
+.lair{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:24px;margin-top:28px;align-items:start}
+.screen{aspect-ratio:16/9;background:#000}.screen video{width:100%;height:100%;object-fit:cover}
+.boss figcaption{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:end;justify-content:space-between;padding:18px 16px 8px}
+.boss figcaption>div{flex:1 1 300px}.boss h3{font-size:clamp(26px,2.6vw,34px)}.boss p{margin:0;color:var(--soft)}.boss p b{color:var(--gold)}
+.roster{display:grid;gap:8px}
+.roster button{display:grid;grid-template-columns:112px minmax(0,1fr);gap:14px;align-items:center;padding:0;border:2px solid #263453;background:#101c36;color:var(--ink);font:inherit;text-align:left;cursor:pointer}
+.roster img{width:100%;aspect-ratio:16/9;object-fit:cover}
+.roster b,.roster small{display:block;line-height:1.25}.roster b{font-size:17px}.roster small{font-size:14px;color:var(--soft);margin-top:2px}
+.roster button:hover{border-color:#ffe09a}.roster button[aria-pressed=true]{border-color:var(--gold);background:var(--plum)}
 
 #leaderboard{background:var(--night)}
 #status{margin:0 0 14px;color:var(--soft)}
@@ -115,8 +122,10 @@ footer img{image-rendering:pixelated}footer p{margin:0}.links{display:flex;flex-
  .stage{display:none}
  nav{gap:0;justify-content:space-between;padding-inline:6px}nav a{padding:12px 6px;font-size:14px}
  .pitch{width:min(330px,82vw)}.pitch h1{width:100%}.pitch p{font-size:16px}.pitch .btn{font-size:16px;padding:0 2px}
- .split,.atlas,.pair,.cards,#bots .split{grid-template-columns:minmax(0,1fr)}
+ .split,.atlas,.lair,.pair,.cards,#bots .split{grid-template-columns:minmax(0,1fr)}
  .bot{max-width:200px}
+ .roster{display:flex;overflow-x:auto;gap:10px;padding:4px 4px 14px;scroll-snap-type:x proximity;scrollbar-color:var(--gold) transparent}
+ .roster button{display:flex;flex-direction:column;align-items:stretch;gap:0;flex:0 0 150px;scroll-snap-align:start}.roster span{display:block;padding:8px 10px 10px}
  .player{margin-inline:-10px}.play{bottom:10px}
  #climb .view{width:100%}
  th,td{padding:10px 6px}th:nth-child(n+4),td:nth-child(n+4){padding-inline:4px}th{font-size:13px}td:first-child{width:52px}td:first-child img{width:40px}

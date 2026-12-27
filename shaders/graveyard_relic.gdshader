@@ -1,5 +1,6 @@
 shader_type spatial;
 render_mode cull_disabled, specular_disabled;
+#include "res://shaders/ambient_wind.gdshaderinc"
 #include "res://shaders/winters_maw.gdshaderinc"
 uniform sampler2D field : filter_linear_mipmap,repeat_disable;
 uniform sampler2D grain : filter_linear_mipmap,repeat_enable;
@@ -9,7 +10,7 @@ varying vec3 world;
 void vertex() {
 	world = (MODEL_MATRIX * vec4(VERTEX,1.)).xyz;
 	if (kind == 4) {
-		VERTEX.x += .048 * sin(TIME * 1.7 + world.z * .37 + world.x * .31) * smoothstep(2.,6.,world.y);
+		VERTEX.x += .048 * breeze(world.xz,TIME) * smoothstep(2.,6.,world.y);
 	}
 }
 

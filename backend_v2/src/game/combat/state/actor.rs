@@ -442,6 +442,11 @@ impl Combatant {
         }
     }
 
+    /// Every map is open PvP outside its safe zones.
+    pub fn in_open_pvp(&self) -> bool {
+        self.region.is_some() && !self.safe && self.hp > 0 && !self.spectating
+    }
+
     pub fn max_hp(&self) -> i32 {
         self.stats.resolve(Stat::MaxHp).max(1)
     }

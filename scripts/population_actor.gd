@@ -132,7 +132,7 @@ func display_motion(point: Vector3, target_id: int, delta: float) -> void:
 		return
 	_stride_left = STRIDE_GRACE
 	rotation.y = lerp_angle(rotation.y, atan2(direction.x,direction.z)+yaw_offset, minf(1.0,TURN_RATE*delta))
-	if species in STRIDE_DRAGONS and _player:
+	if species in PACED_STRIDE and _player:
 		_dragon_stride(direction.length()/maxf(delta,.001),delta)
 	elif species in DEEP_FAUNA and _player:
 		# Hysteresis prevents minor snapshot jitter alternating between takes.
@@ -414,6 +414,8 @@ func _load_model() -> void:
 		_clips["walk"] = _clips["run"]
 	if species=="prismarch":
 		preload("res://scripts/prismarch_motion.gd").install(_player,node.find_children("*","Skeleton3D",true,false)[0])
+		_clips.walk = "Prism/Walk"
+		_clips.run = "Prism/Run"
 		_clips.attack = "Prism/Cross"
 		_clips.nova = "Prism/Slam"
 	elif species in ["kharoz","veyl","vorrakh","azure_dragon","rimefang","eclipse_seraph","ossivar","orivane"]:
@@ -467,9 +469,10 @@ func _loop(clip: String) -> void:
 		anim.loop_mode = Animation.LOOP_LINEAR
 
 
-# Match the distance baked into each of the dragons’ planted-foot cycles.
+# Match the distance baked into the dragons’ and Prismarch’s planted-foot cycles.
 # Filter replication jitter and leave a band between gait transitions.
 const STRIDE_DRAGONS := ["rimefang","azure_dragon"]
+const PACED_STRIDE := STRIDE_DRAGONS + ["prismarch"]
 var _stride_speed := 0.0
 
 func _dragon_stride(speed: float, delta: float) -> void:
@@ -487,7 +490,7 @@ func _play(clip: String, blend: float = 0.12) -> void:
 	if _player == null or clip.is_empty():
 		return
 	if _player.current_animation != clip or not _player.is_playing():
-		if species in STRIDE_DRAGONS:
+		if species in PACED_STRIDE:
 			_player.speed_scale = 1.0
 		_player.play(clip, blend)
 
@@ -750,7 +753,7 @@ func combat_pose(role: String, duration: float, sampled := false) -> void:
 	var clip: String = _clips.get(role, "")
 	if not clip.is_empty():
 		# Strike and frost seek to the combat clock, including through recovery.
-		if species in STRIDE_DRAGONS:
+		if species in PACED_STRIDE:
 			_player.speed_scale = 1.0
 		_player.play(clip, 0.07, 0.0 if sampled else 1.0)
 	else:
@@ -770,10 +773,10 @@ func pursue(point: Vector3, in_reach: bool, pace := 1.0) -> void:
 		return
 	velocity.x = direction.x * 2.8 * pace
 	velocity.z = direction.z * 2.8 * pace
-	if species in STRIDE_DRAGONS:
+	if species in PACED_STRIDE:
 		_dragon_stride(2.8*pace,get_physics_process_delta_time())
 		return
-	var running := species in ["prismarch", "eclipse_seraph"] or (species in DEEP_FAUNA and 2.8*pace > 2.1)
+	var running := species == "eclipse_seraph" or (species in DEEP_FAUNA and 2.8*pace > 2.1)
 	_play(_clips.get("run" if running else "walk", ""))
 
 

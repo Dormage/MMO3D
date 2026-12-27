@@ -165,6 +165,12 @@ pub fn run() -> anyhow::Result<()> {
             market: market.clone(),
         },
     );
+    let mut bot_key = None;
+    if let Some(file) = &config.bot_key_file {
+        bot_key = Some(crate::security::bot_key::load(file).context("loading the bot key")?);
+        sim.bot_key = bot_key.clone();
+        println!("Bots may sign in with the key in {}", file.display());
+    }
     sim.combat.raid.ready_ms = brood_ready;
     sim.monsters = crate::game::services::population::MonsterPopulation::with_editor(
         &sim.world,
@@ -209,6 +215,8 @@ pub fn run() -> anyhow::Result<()> {
             crate::admin::preview::WorldPreview::default(),
         )),
         leaderboard: Default::default(),
+        bot_key: bot_key.clone(),
+        bot_program: Default::default(),
     };
     let net_task = runtime.spawn(net::serve(listener, sim_handle.clone(), registry));
     let admin_task = runtime.spawn(admin::serve(admin_listener, admin_state));

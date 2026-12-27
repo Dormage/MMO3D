@@ -1,5 +1,6 @@
 shader_type spatial;
 render_mode cull_disabled, diffuse_lambert, specular_disabled;
+#include "res://shaders/ambient_wind.gdshaderinc"
 uniform int kind;
 uniform sampler2D grain : repeat_enable, filter_linear_mipmap;
 varying vec3 w;
@@ -8,10 +9,10 @@ void vertex() {
 	w=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
 	if (kind==1) {
 		float base=w.x>16. && w.z < -29. ? 3. : 0.;
-		float wind=.035*min(1.,max(0.,w.y-base))*sin(w.x*.96+w.z*.6+TIME*2.7);
+		float wind=.035*min(1.,max(0.,w.y-base))*breeze(w.xz,TIME);
 		VERTEX.xz+=vec2(wind,wind*.72);
 	} else if (kind==2) {
-		VERTEX.z+=.076*sin(w.x*2.41+w.y*3.1+TIME*2.5);
+		VERTEX.z+=.068*breeze(w.xz,TIME)+.042*sin(w.x*2.41+w.y*3.1+TIME*2.5);
 	} else if (kind>=5) {
 		vec3 pivot=vec3(-41.5,4.,-44.);
 		float angle=kind==6 ? TIME*.37 : -TIME*.28;

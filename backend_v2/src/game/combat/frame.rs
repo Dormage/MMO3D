@@ -12,9 +12,17 @@ use crate::game::combat::core::cleanup::DUEL_RADIUS;
 use crate::game::combat::state::actor::Combatant;
 use crate::game::combat::state::effect::EffectInstance;
 use crate::game::combat::state::monster::MonsterMemory;
-use crate::game::models::combat::{CastView, CombatEvent, DuelArea, EffectView, Frame, Status, Windup};
+use crate::game::combat::state::world::same_party;
+use crate::game::models::combat::{
+    CastView, CombatEvent, DuelArea, EffectView, Frame, Status, Windup,
+};
 use crate::game::services::gathering::GatheringState;
+use crate::protocol::ProtocolError;
+use crate::protocol::messages::roster::{Roster, SharedRoster, StatusBlock};
 use crate::sim::state::Sim;
+
+/// Not a character id: the viewer of statuses that everyone sees alike.
+const NOBODY: i64 = 0;
 
 pub fn build(sim: &mut Sim, region: &str, viewer: i64, events: Arc<Vec<CombatEvent>>) -> Frame {
     let resources = Arc::new(sim.gathering.snapshot(region_key(region)));
@@ -37,10 +45,190 @@ pub fn build_with(
     resources: Arc<Vec<GatheringState>>,
     actors: &[i64],
 ) -> Frame {
+    let combat_region = region_key(region);
+    let viewer_match = sim.combat.actor(viewer).and_then(|actor| actor.arena_match);
+    let mut frame = Frame::empty();
+    for id in actors {
+        let Some(actor) = sim.combat.actor(*id) else {
+            continue;
+        };
+        if (viewer_match.is_some() || combat_region == "arena") && actor.arena_match != viewer_match
+        {
+            continue;
+        }
+        add_status(sim, &mut frame, *id, viewer, combat_region);
+    }
+    finish(sim, region, viewer, events, resources, frame)
+}
+
+/// Encode the statuses that look the same to everyone on a world map.
+pub fn roster(sim: &Sim, region: &str, actors: &[i64]) -> Result<Roster, ProtocolError> {
+    let mut shared = Frame::empty();
+    let mut personal = Vec::new();
+    let mut open = Vec::new();
+    for id in actors {
+        let Some(actor) = sim.combat.actor(*id) else {
+            continue;
+        };
+        if actor.is_hero() && actor.in_open_pvp() {
+            open.push((*id, actor.party));
+        }
+        // Players only see their own disrupt marks on somebody else.
+        if actor
+            .effects
+            .entries()
+            .iter()
+            .any(|effect| effect.effect_id == "disrupt")
+        {
+            personal.push(*id);
+        } else {
+            add_status(sim, &mut shared, *id, NOBODY, region);
+        }
+    }
+    open.sort_unstable();
+    Ok(Roster {
+        heroes: StatusBlock::encode(&shared.heroes)?,
+        monsters: StatusBlock::encode(&shared.monsters)?,
+        personal,
+        open,
+    })
+}
+
+/// The same frame as `build_with`, from the roster of a world map.
+pub fn build_shared(
+    sim: &mut Sim,
+    region: &str,
+    viewer: i64,
+    events: Arc<Vec<CombatEvent>>,
+    resources: Arc<Vec<GatheringState>>,
+    roster: Arc<Roster>,
+) -> Frame {
+    let mut frame = Frame::empty();
+    for id in &roster.personal {
+        add_status(sim, &mut frame, *id, viewer, region);
+    }
+    let mut hostile = Vec::new();
+    if let Some(view) = sim.combat.actor(viewer) {
+        if view.in_open_pvp() {
+            hostile.extend(
+                roster
+                    .open
+                    .iter()
+                    .filter(|(id, party)| *id != viewer && !same_party(view.party, *party))
+                    .map(|(id, _)| *id),
+            );
+        }
+        hostile.extend(view.opponent.filter(|id| sim.combat.hostile(viewer, *id)));
+        hostile.sort_unstable();
+        hostile.dedup();
+    }
+    frame.shared = Some(SharedRoster { roster, hostile });
+    finish(sim, region, viewer, events, resources, frame)
+}
+
+/// Add one actor's status to the frame, as this viewer sees it.
+fn add_status(sim: &Sim, frame: &mut Frame, id: i64, viewer: i64, combat_region: &str) {
+    let now = sim.tick as i64;
+    let Some(actor) = sim.combat.actor(id) else {
+        return;
+    };
+    if actor.region.as_deref() != Some(combat_region) || actor.spectating {
+        return;
+    }
+    if actor.is_hero() {
+        frame.heroes.insert(
+            id,
+            Status {
+                hp: actor.hp,
+                max: actor.max_hp(),
+                target: wire_target(sim, actor.target),
+                name: Some(actor.name.clone()),
+                effects: effect_views(sim, actor, viewer, combat_region),
+                cast: actions::cast_action(actor).map(|action| CastView {
+                    slot: action.slot as usize,
+                    key: action.ability_key.clone(),
+                    victim: wire_target(sim, action.target),
+                    start: action.started_tick as i64,
+                    end: action.end_tick as i64,
+                }),
+                windup: None,
+                hostile: Some(sim.combat.hostile(viewer, id)),
+            },
+        );
+    } else if include_monster(sim, actor, viewer, now) {
+        let raid = actor
+            .species()
+            .is_some_and(crate::game::combat::raid::DragonRaid::handles);
+        let windup = if raid {
+            sim.combat.raid.casts.get(&id).map(|cast| Windup {
+                key: cast.key.clone(),
+                victim: cast.victim,
+                start: cast.start as i64,
+                end: cast.end as i64,
+                reach: cast.reach,
+                yaw: Some(cast.yaw),
+            })
+        } else {
+            actions::cast_action(actor)
+                .filter(|action| actor.hp > 0 && now < action.commit_tick as i64)
+                .map(|action| {
+                    let definition = actor
+                        .species()
+                        .and_then(|species| sim.catalogs.combat.monster(species));
+                    let reach = definition
+                        .map(|definition| {
+                            if actor.nova_active() {
+                                f64::from(definition.nova_radius)
+                            } else {
+                                definition.reach
+                            }
+                        })
+                        .unwrap_or(0.0)
+                        + actor.radius;
+                    Windup {
+                        key: crate::game::combat::monsters::cast_key(
+                            actor.species().unwrap_or_default(),
+                            definition,
+                            &action.ability_key,
+                            action.slot,
+                            actor.nova_active(),
+                        ),
+                        victim: action.target.unwrap_or(0),
+                        start: action.started_tick as i64,
+                        end: action.commit_tick as i64,
+                        reach,
+                        yaw: None,
+                    }
+                })
+        };
+        frame.monsters.insert(
+            id,
+            Status {
+                hp: actor.hp,
+                max: actor.max_hp(),
+                target: actor.target.unwrap_or(0),
+                name: None,
+                effects: effect_views(sim, actor, viewer, combat_region),
+                cast: None,
+                windup,
+                hostile: None,
+            },
+        );
+    }
+}
+
+/// Fill in the part of the frame that belongs to the viewer alone.
+fn finish(
+    sim: &mut Sim,
+    region: &str,
+    viewer: i64,
+    events: Arc<Vec<CombatEvent>>,
+    resources: Arc<Vec<GatheringState>>,
+    frame: Frame,
+) -> Frame {
     let now = sim.tick as i64;
     let now_u = sim.tick;
     let combat_region = region_key(region);
-    let viewer_match = sim.combat.actor(viewer).and_then(|actor| actor.arena_match);
     let message = sim
         .combat
         .actor_mut(viewer)
@@ -49,105 +237,12 @@ pub fn build_with(
             std::mem::take(&mut actor.message)
         })
         .unwrap_or_default();
-    let mut heroes: BTreeMap<i64, Status> = BTreeMap::new();
-    let mut monsters: BTreeMap<i64, Status> = BTreeMap::new();
-    for id in actors {
-        let Some(actor) = sim.combat.actor(*id) else {
-            continue;
-        };
-        if actor.region.as_deref() != Some(combat_region) || actor.spectating {
-            continue;
-        }
-        if (viewer_match.is_some() || combat_region == "arena") && actor.arena_match != viewer_match
-        {
-            continue;
-        }
-        if actor.is_hero() {
-            let hostile = if *id == viewer {
-                false
-            } else {
-                sim.combat.hostile(viewer, *id)
-            };
-            heroes.insert(
-                *id,
-                Status {
-                    hp: actor.hp,
-                    max: actor.max_hp(),
-                    target: wire_target(sim, actor.target),
-                    name: Some(actor.name.clone()),
-                    effects: effect_views(sim, actor, viewer, combat_region),
-                    cast: actions::cast_action(actor).map(|action| CastView {
-                        slot: action.slot as usize,
-                        key: action.ability_key.clone(),
-                        victim: wire_target(sim, action.target),
-                        start: action.started_tick as i64,
-                        end: action.end_tick as i64,
-                    }),
-                    windup: None,
-                    hostile: Some(hostile),
-                },
-            );
-        } else if include_monster(sim, actor, viewer, now) {
-            let raid = actor
-                .species()
-                .is_some_and(crate::game::combat::raid::DragonRaid::handles);
-            let windup = if raid {
-                sim.combat.raid.casts.get(id).map(|cast| Windup {
-                    key: cast.key.clone(),
-                    victim: cast.victim,
-                    start: cast.start as i64,
-                    end: cast.end as i64,
-                    reach: cast.reach,
-                    yaw: Some(cast.yaw),
-                })
-            } else {
-                actions::cast_action(actor)
-                    .filter(|action| actor.hp > 0 && now < action.commit_tick as i64)
-                    .map(|action| {
-                        let definition = actor
-                            .species()
-                            .and_then(|species| sim.catalogs.combat.monster(species));
-                        let reach = definition
-                            .map(|definition| {
-                                if actor.nova_active() {
-                                    f64::from(definition.nova_radius)
-                                } else {
-                                    definition.reach
-                                }
-                            })
-                            .unwrap_or(0.0)
-                            + actor.radius;
-                        Windup {
-                            key: crate::game::combat::monsters::cast_key(
-                                actor.species().unwrap_or_default(),
-                                definition,
-                                &action.ability_key,
-                                action.slot,
-                                actor.nova_active(),
-                            ),
-                            victim: action.target.unwrap_or(0),
-                            start: action.started_tick as i64,
-                            end: action.commit_tick as i64,
-                            reach,
-                            yaw: None,
-                        }
-                    })
-            };
-            monsters.insert(
-                *id,
-                Status {
-                    hp: actor.hp,
-                    max: actor.max_hp(),
-                    target: actor.target.unwrap_or(0),
-                    name: None,
-                    effects: effect_views(sim, actor, viewer, combat_region),
-                    cast: None,
-                    windup,
-                    hostile: None,
-                },
-            );
-        }
-    }
+    let Frame {
+        mut heroes,
+        monsters,
+        shared,
+        ..
+    } = frame;
     let Some(view) = sim.combat.actor(viewer) else {
         return Frame::empty();
     };
@@ -218,6 +313,7 @@ pub fn build_with(
         engagement,
         foes: view.foes.keys().copied().collect::<BTreeSet<i64>>(),
         duel_area,
+        shared,
     }
 }
 

@@ -1,5 +1,6 @@
 shader_type spatial;
 render_mode cull_disabled, diffuse_lambert, specular_disabled;
+#include "res://shaders/ambient_wind.gdshaderinc"
 uniform int kind;
 uniform bool cutaway;
 uniform sampler2D grain : filter_linear_mipmap,repeat_enable;
@@ -23,7 +24,7 @@ void vertex() {
 			float offset=dot(w.xz-vec2(-14.33,.95),vec2(.616,.787));
 			VERTEX.xz+=vec2(.616,.787)*sign(offset)*max(0.,2.04-abs(offset));
 		}
-		float sway=sin(w.x*.52+w.z*.69+TIME*1.6)+.43*sin(TIME*3.+w.z*1.4);
+		float sway=breeze(w.xz,TIME)+.43*sin(TIME*3.+w.z*1.4);
 		VERTEX.xz+=sway*vec2(.094,.057)*smoothstep(.2,4.2,w.y);
 	} else if(kind==1) {
 		float open=smoothstep(2.94,5.9,length(w.xz-vec2(-13.33,-11.05)));

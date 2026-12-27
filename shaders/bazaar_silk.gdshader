@@ -1,10 +1,16 @@
 shader_type spatial;
 render_mode cull_disabled, specular_disabled;
+#include "res://shaders/ambient_wind.gdshaderinc"
 uniform sampler2D atlas : source_color, filter_linear_mipmap, repeat_enable;
 uniform vec4 tint : source_color;
 uniform bool painted;
 varying vec3 world;
-void vertex(){ world = (MODEL_MATRIX*vec4(VERTEX,1.0)).xyz; }
+void vertex(){
+	world = (MODEL_MATRIX*vec4(VERTEX,1.0)).xyz;
+	// Keep the pattern in rest coordinates and leave rugs fixed on the floor.
+	float billow = .056*breeze(world.xz,TIME) + .022*sin(world.z*3.1+world.x*1.7-TIME*3.6);
+	VERTEX.y += billow*smoothstep(1.35,2.9,world.y);
+}
 void fragment(){
 	if (!FRONT_FACING) NORMAL=-NORMAL;
 	vec3 cloth=texture(atlas,UV).rgb*tint.rgb*(painted?COLOR.rgb:vec3(1.0));

@@ -10,7 +10,7 @@ use crate::events::{
 };
 use crate::game::combat::state::actor::Combatant;
 use crate::game::models::chest::LIFETIME;
-use crate::game::models::inventory::{Bag, market_type};
+use crate::game::models::inventory::{Bag, Drop, market_type};
 use crate::game::models::nav::Point;
 use crate::game::services::inventory;
 use crate::sim::state::Sim;
@@ -323,50 +323,206 @@ fn removing_the_actor_destroys_the_contents() {
     assert_eq!(record(&sim, "blade").2, "chest_expired");
 }
 
+/// Give `id` 18 crafted items in the bag, a crafted weapon, a stack, an item
+/// on the ground, the quest tool, and some gold.
+fn load_up(sim: &mut Sim, id: i64, owner: &str) {
+    let catalog = sim.catalogs.items.clone();
+    let (mut bag, mut next) = inventory::copy(sim, id).unwrap();
+    let mut crafted = |next: &mut Bag, uuid: String| {
+        let mut item = next.mint("katana", 2, 1, &catalog).unwrap();
+        item.instance_id = Some(uuid);
+        item.crafted_by = Some(owner.to_string());
+        item
+    };
+    next.slots.clear();
+    for slot in 0..18 {
+        let item = crafted(&mut next, format!("{owner}-{slot}"));
+        next.slots.insert(slot.to_string(), item);
+    }
+    let weapon = crafted(&mut next, format!("{owner}-18"));
+    next.slots.insert("main_hand".to_string(), weapon);
+    let ground = crafted(&mut next, format!("{owner}-19"));
+    next.serial += 1;
+    next.drops.insert(
+        next.serial,
+        Drop {
+            item: Some(ground),
+            region: "wetlands".to_string(),
+            point: Point::new(0, 0, 0),
+            anchor: Point::new(0, 0, 0),
+            expires: sim.now_ms + 90_000,
+            gold: 0,
+        },
+    );
+    let essence = next.mint("knowledge_essence", 1, 7, &catalog).unwrap();
+    next.slots.insert("20".to_string(), essence);
+    let tool = next.mint("venom_extractor", 1, 1, &catalog).unwrap();
+    next.slots.insert("30".to_string(), tool);
+    let banked = next.mint("katana", 3, 1, &catalog).unwrap();
+    next.vault.insert("0".to_string(), banked);
+    next.gold = 70;
+    inventory::commit(sim, &mut bag, next, "craft", None).unwrap();
+}
+
+fn die(sim: &mut Sim, id: i64, killer: Option<i64>) {
+    run(
+        sim,
+        &mut engine(),
+        vec![Event::Inventory(InventoryEvent::DeathPenalty {
+            id,
+            killer,
+        })],
+    );
+}
+
+fn assert_naked(sim: &Sim, id: i64) {
+    let bag = &sim.inventories[&id].bag;
+    let mut slots: Vec<_> = bag
+        .slots
+        .iter()
+        .map(|(s, i)| (&s[..], &i.key[..]))
+        .collect();
+    slots.sort_unstable();
+    assert_eq!(
+        slots,
+        [("30", "venom_extractor"), ("main_hand", "arming_sword")]
+    );
+    assert!(bag.slots["main_hand"].instance_id.is_none());
+    assert!(bag.drops.is_empty());
+    assert_eq!((bag.gold, bag.vault.len()), (70, 1));
+}
+
 #[test]
-fn death_destroys_about_half_of_the_items() {
+fn a_monster_kill_destroys_everything_but_gold_and_the_bank() {
     let mut sim = empty_sim();
     let scout = hero(&mut sim, "Scout");
-    let catalog = sim.catalogs.items.clone();
-    let mut lost = 0;
-    let mut swords = 0;
-    for round in 0..40 {
-        let (mut bag, mut next) = inventory::copy(&mut sim, scout).unwrap();
-        next.slots.clear();
-        next.gold = 70;
-        for slot in 0..19 {
-            let mut item = next.mint("katana", 1, 1, &catalog).unwrap();
-            item.instance_id = Some(format!("{round}-{slot}"));
-            item.crafted_by = Some("Scout".to_string());
-            let slot = if slot == 18 {
-                "main_hand".to_string()
-            } else {
-                slot.to_string()
-            };
-            next.slots.insert(slot, item);
+    load_up(&mut sim, scout, "Scout");
+    place(&mut sim, 1);
+    die(&mut sim, scout, Some(CHEST));
+    assert_naked(&sim, scout);
+    for index in 0..20 {
+        let uuid = format!("Scout-{index}");
+        assert_eq!(record(&sim, &uuid), (None, false, "death".to_string()));
+    }
+    // Dying again with only the plain sword costs nothing.
+    let rev = sim.inventories[&scout].bag.rev;
+    die(&mut sim, scout, None);
+    assert_eq!(sim.inventories[&scout].bag.rev, rev);
+}
+
+#[test]
+fn a_player_kill_leaves_a_random_half_for_the_killer_alone() {
+    let mut picks = std::collections::BTreeSet::new();
+    let mut sizes = std::collections::BTreeSet::new();
+    for _ in 0..12 {
+        let mut sim = empty_sim();
+        let scout = hero(&mut sim, "Scout");
+        let rogue = hero(&mut sim, "Rogue");
+        load_up(&mut sim, scout, "Scout");
+        let _ = sim.world.spawn(scout, "wetlands");
+        let _ = sim.world.spawn(rogue, "wetlands");
+        die(&mut sim, scout, Some(rogue));
+        assert_naked(&sim, scout);
+
+        // 20 crafted items and one stack: 21 in all, so 10 or 11 are left.
+        let bag = &sim.inventories[&rogue].bag;
+        let count = bag.drops.len();
+        sizes.insert(count);
+        let mut uids = std::collections::BTreeSet::new();
+        for drop in bag.drops.values() {
+            assert_eq!(drop.expires, sim.now_ms + 60_000);
+            assert!(uids.insert(drop.item.as_ref().unwrap().uid));
         }
-        let tool = next.mint("venom_extractor", 1, 1, &catalog).unwrap();
-        next.slots.insert("30".to_string(), tool);
-        inventory::commit(&mut sim, &mut bag, next, "craft", None).unwrap();
+        let looted: Vec<bool> = (0..20)
+            .map(|index| {
+                let uuid = format!("Scout-{index}");
+                let there = bag.drops.values().any(|drop| {
+                    drop.item.as_ref().unwrap().instance_id.as_deref() == Some(&uuid[..])
+                });
+                let expected = if there {
+                    (Some(rogue), false, "player_kill".to_string())
+                } else {
+                    (None, false, "death".to_string())
+                };
+                assert_eq!(record(&sim, &uuid), expected);
+                there
+            })
+            .collect();
+        picks.insert(looted);
+
+        // Everything is in reach from where the body fell.
+        let request = request(&sim, rogue);
         run(
             &mut sim,
             &mut engine(),
-            vec![Event::Inventory(InventoryEvent::DeathPenalty { id: scout })],
+            vec![Event::Inventory(InventoryEvent::PickupNearby { request })],
         );
-        let bag = &sim.inventories[&scout].bag;
-        assert!(bag.slots.contains_key("30") && bag.gold == 70);
-        swords += i32::from(bag.slots["main_hand"].instance_id.is_none());
-        for slot in 0..19 {
-            let uuid = format!("{round}-{slot}");
-            if !holds(&sim, scout, &uuid) {
-                lost += 1;
-                assert_eq!(record(&sim, &uuid), (None, false, "death".to_string()));
-            }
-        }
+        let bag = &sim.inventories[&rogue].bag;
+        assert!(bag.drops.is_empty());
+        assert_eq!(bag.slots.len(), 1 + count);
     }
-    // 760 rolls: five standard deviations around one half.
-    assert!((311..=449).contains(&lost), "{lost} of 760 lost");
-    assert!(swords > 0, "a lost weapon is replaced by a plain sword");
+    assert!(picks.len() > 1, "the half is random");
+    assert!(
+        sizes.iter().all(|size| [10, 11].contains(size)),
+        "{sizes:?}"
+    );
+}
+
+#[test]
+fn take_all_leaves_what_does_not_fit() {
+    let mut sim = empty_sim();
+    let scout = hero(&mut sim, "Scout");
+    let rogue = hero(&mut sim, "Rogue");
+    load_up(&mut sim, scout, "Scout");
+    let catalog = sim.catalogs.items.clone();
+    let (mut bag, mut next) = inventory::copy(&mut sim, rogue).unwrap();
+    for slot in 0..32 {
+        let item = next.mint("katana", 1, 1, &catalog).unwrap();
+        next.slots.insert(slot.to_string(), item);
+    }
+    inventory::commit(&mut sim, &mut bag, next, "gift", None).unwrap();
+    let _ = sim.world.spawn(scout, "wetlands");
+    let _ = sim.world.spawn(rogue, "wetlands");
+    die(&mut sim, scout, Some(rogue));
+    let before = sim.inventories[&rogue].bag.drops.len();
+    let request = request(&sim, rogue);
+    run(
+        &mut sim,
+        &mut engine(),
+        vec![Event::Inventory(InventoryEvent::PickupNearby { request })],
+    );
+    let bag = &sim.inventories[&rogue].bag;
+    assert_eq!((bag.slots.len(), bag.drops.len()), (36, before - 3));
+}
+
+#[test]
+fn a_game_master_keeps_everything() {
+    let mut sim = empty_sim();
+    let scout = hero(&mut sim, "Scout");
+    let rogue = hero(&mut sim, "Rogue");
+    load_up(&mut sim, scout, "Scout");
+    let account: i64 = sim
+        .store
+        .connect()
+        .unwrap()
+        .query_row(
+            "SELECT account_id FROM characters WHERE id=?1",
+            [scout],
+            |row| row.get(0),
+        )
+        .unwrap();
+    assert_eq!(sim.store.set_role(account, "king").unwrap(), None);
+    assert_eq!(sim.store.set_role(9_999, "gm").unwrap(), None);
+    let name = sim.store.set_role(account, "gm").unwrap();
+    assert_eq!(name.as_deref(), Some("Scout"));
+    let rev = sim.inventories[&scout].bag.rev;
+    die(&mut sim, scout, Some(rogue));
+    assert_eq!(sim.inventories[&scout].bag.rev, rev);
+    assert!(sim.inventories[&rogue].bag.drops.is_empty());
+
+    sim.store.set_role(account, "player").unwrap();
+    die(&mut sim, scout, Some(rogue));
+    assert_naked(&sim, scout);
 }
 
 #[test]

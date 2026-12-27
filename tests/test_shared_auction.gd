@@ -28,7 +28,7 @@ func run() -> void:
 	var panel: Node = game.town_services.auction
 	panel.open("browse")
 	if seller:
-		var item: Dictionary = bag.snapshot.slots["18"].merged({"src":"18"})
+		var item: Dictionary = bag.snapshot.slots["17"].merged({"src":"17"})
 		panel._select(item,true)
 		panel.price.text = "5"
 		panel.qty.text = "3"
@@ -48,7 +48,7 @@ func run() -> void:
 		panel._cancel_order(id)
 		panel.confirm.hide()
 		await panel._execute()
-		if bag.snapshot.auction.orders.has(id) or bag.snapshot.slots["18"].count != 7:
+		if bag.snapshot.auction.orders.has(id) or bag.snapshot.slots["17"].count != 7:
 			return fail("Remainder not returned")
 	else:
 		for i in 2400:
@@ -64,7 +64,7 @@ func run() -> void:
 		panel._ask()
 		panel.confirm.hide()
 		await panel._execute()
-		if bag.snapshot.gold != 15 or bag.snapshot.slots["18"].count != 6:
+		if bag.snapshot.gold != 15 or bag.snapshot.slots["17"].count != 6:
 			return fail("Buyer delivery failed "+panel.status.text)
 		for i in 600:
 			if not bag.snapshot.auction.orders.has(id):

@@ -1,11 +1,10 @@
 extends Node3D
 ## Presentation only. p follows the advertised windup, r the confirmed recovery.
+const Crystal := preload("res://scripts/prismarch_crystals.gd")
 const Motion := preload("res://scripts/prismarch_motion.gd")
 const CYAN := Color("40edff")
 const LILAC := Color("ae70ff")
-const ROSE := Color("ff65da")
 const GOLD := Color("ffcc55")
-const COLORS := [CYAN,LILAC,ROSE,CYAN,GOLD,LILAC,ROSE]
 var strike: Node3D
 var rig: Skeleton3D
 var torso: int
@@ -18,10 +17,12 @@ var crystal := ShaderMaterial.new()
 var sweep := MeshInstance3D.new()
 var silk := ShaderMaterial.new()
 var paths: Array[Mesh] = []
+var echo := preload("res://scripts/prismarch_echo.gd").new()
 var next_star := 0
 
 func _ready() -> void:
 	strike = get_parent()
+	strike.actor.add_child(echo)
 	rig = strike.actor._model.find_children("*","Skeleton3D",true,false)[0]
 	hands = [rig.find_bone("Fist.R"),rig.find_bone("Fist.L")]
 	torso = rig.find_bone("Mantle")
@@ -35,7 +36,7 @@ func _ready() -> void:
 	for big in [false,true]:
 		paths.append(Motion.sweep(rig,big))
 	crystal.shader = preload("res://shaders/prismarch_spire.gdshader")
-	_batch(gems,_spire(),28)
+	_batch(gems,Crystal.mesh(crystal),28)
 	var flare := QuadMesh.new()
 	flare.size = Vector2.ONE
 	var glass := ShaderMaterial.new()
@@ -56,30 +57,21 @@ func _batch(batch: MultiMesh, mesh: Mesh, count: int) -> void:
 	add_child(node)
 
 
-func _spire() -> Mesh:
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	st.set_material(crystal)
-	for i in 6:
-		var a: Vector3 = strike._rad(i*TAU/6.)
-		var b: Vector3 = strike._rad((i+1)*TAU/6.)
-		var vertices := [a*.32,b*.32,a*.226+Vector3.UP*.71,b*.226+Vector3.UP*.71,Vector3.UP,Vector3.DOWN*.43]
-		var uv := [Vector2.ZERO,Vector2.RIGHT,Vector2(0,.71),Vector2(1,.71),Vector2(.5,1),Vector2(.5,1)]
-		for j in [0,1,2,2,1,3,2,3,4,0,5,1]:
-			st.set_uv(uv[j])
-			st.add_vertex(vertices[j])
-	st.generate_normals()
-	return st.commit()
-
-
 func joint(index:int) -> Vector3:
 	return to_local(rig.to_global(rig.get_bone_global_pose(index).origin))
 
 
 func impact(big:bool) -> void:
 	var game := get_tree().current_scene
-	if game and game.has_method("impact_tremor"):
-		game.impact_tremor(to_global(_center(big)),1. if big else .4)
+	if game and game.has_method("landing_tremor"):
+		game.landing_tremor(to_global(_center(big)),1.42 if big else .86)
+	if big:
+		get_tree().call_group("prism_surfaces","energize",strike.global_position,strike.nova_range*1.94)
+	# A release can arrive between two sampled poses. Launch from the
+	# contact pose even if the previous frame was still winding up.
+	strike.actor._player.seek(strike.contact,true)
+	var back := global_transform.affine_inverse()*rig.global_transform*rig.get_bone_global_pose(torso)
+	echo.fire(global_transform,strike.nova_range if big else 0.,back)
 
 
 func _center(big: bool) -> Vector3:
@@ -106,7 +98,7 @@ func sample(p:float,r:float,big:bool,ground:Vector3) -> void:
 	field.set_shader_parameter("age",r*strike.recovery if strike.landed else -1.)
 	var fist := joint(hands[0])
 	var other := joint(hands[1])
-	light.position = center+Vector3.UP if strike.landed else fist.lerp(other,.5 if big else 0.)
+	light.position = center+Vector3.UP if strike.landed else fist.lerp(other,.5)
 	light.light_color = LILAC if big else CYAN
 	light.omni_range = radius+1.6
 	light.light_energy = 4.*flash if strike.landed else p*p*1.35
@@ -121,8 +113,7 @@ func sample(p:float,r:float,big:bool,ground:Vector3) -> void:
 		var core := to_local(rig.to_global(rig.get_bone_global_pose(torso)*Vector3(0,.77,1.48)))
 		_star(core,1.45,CYAN,p)
 		_charge(core,fist,p,CYAN,1.)
-		if big:
-			_charge(core,other,p,ROSE,-1.)
+		_charge(core,other,p,Crystal.ICE,-1.)
 	else:
 		_burst(center,r,radius,big)
 		_star(center+Vector3.UP*.87,5.8 if big else 3.7,CYAN,flash)
@@ -170,7 +161,7 @@ func _grow(center: Vector3,p: float,r: float,radius: float,big: bool,fade: float
 	for i in count:
 		var a := TAU*i/count
 		var dir: Vector3 = strike._rad(a)
-		var tint: Color = COLORS[i] if big else (CYAN if i%2 else LILAC)
+		var tint: Color = (Crystal.ICE if i%2 else Crystal.BLUE) if big else (CYAN if i%2 else LILAC)
 		var tilt := Basis(Vector3.UP,PI/2.-a)
 		var point := center+dir*radius*.82
 		# Seven keystones hang in an arch, then spear down into their marks.
@@ -198,9 +189,9 @@ func _grow(center: Vector3,p: float,r: float,radius: float,big: bool,fade: float
 			index+=1
 			continue
 		for j in (4 if big else 3):
-			var delay := .035*j+.025*(i%2)
+			var delay := .035*j+.025*(i%2)+(.35 if big else 0.)
 			var grow := 1.-pow(1.-smoothstep(delay,.32+delay,r),2.)
-			var scale := fade*(.07*p+grow*.93)
+			var scale := fade*(.07*p+grow*.93)*(.54 if big else 1.)
 			var offset: float = [0.,-.39,.33,.13][j]
 			var h: float = [3.18,1.77,1.33,1.16][j] if big else [1.73,.91,.72][j]
 			var width: float = [1.36,.84,.68,.59][j] if big else [.69,.44,.42][j]
@@ -208,7 +199,7 @@ func _grow(center: Vector3,p: float,r: float,radius: float,big: bool,fade: float
 			var basis := tilt*Basis(Vector3.RIGHT,.15+.09*j)*Basis(Vector3.BACK,-offset*1.49)
 			var size := Vector3(width,h,width)*maxf(.002,scale)
 			gems.set_instance_transform(index,Transform3D(basis.scaled_local(size),foot))
-			gems.set_instance_color(index,tint.lerp(ROSE,.28*j) if j%2 else tint)
+			gems.set_instance_color(index,tint.lerp(LILAC,.16*j) if j%2 else tint)
 			if j==0:
 				_star(foot+basis.y*size.y,1.48 if big else .86,tint,scale)
 			index+=1
@@ -218,21 +209,21 @@ func _grow(center: Vector3,p: float,r: float,radius: float,big: bool,fade: float
 func _burst(center: Vector3,r: float,radius: float,big: bool) -> void:
 	var fade := 1.-smoothstep(.49,1.,r)
 	var span := 1.-pow(1.-r,3.)
-	for i in (84 if big else 48):
+	for i in (36 if big else 40):
 		var dir: Vector3 = strike._rad(i*2.4)
-		var tint: Color = COLORS[i%7] if big else (LILAC if i%2 else CYAN)
+		var tint: Color = (Crystal.BLUE if i%2 else Crystal.ICE) if big else (LILAC if i%2 else CYAN)
 		var speed := fposmod(i*.615,.99)
 		var v := dir*(.31+.64*speed)*radius
 		var loft := 5.+(i%5)*1.9
 		var pt := center+v*span+Vector3.UP*(.27+r*(1.-r)*loft)
 		var tail := v*(1.-r)*.14+Vector3.UP*(.5-r)*loft*.15
-		strike._line(pt,pt+tail,(.029+.056*speed)*fade,tint if i%5 else GOLD)
+		strike._line(pt,pt+tail,(.029+.056*speed)*fade,tint if i%5 else Crystal.ICE)
 	# Flash of light escaping through the seven planes of the breaking stone.
 	var count := 7 if big else 4
 	for i in count:
 		var v: Vector3 = strike._rad(TAU*i/count)
 		var pt := center+v*span*radius*.85
 		var top := pt+Vector3.UP*(1.-r)*(3.1 if big else 1.86)
-		strike._line(pt,top,.16*fade,CYAN if i%2 else ROSE)
+		strike._line(pt,top,.16*fade,CYAN if i%2 else LILAC)
 		strike._line(pt,top,.08*fade,Color.WHITE)
-		strike._line(center+Vector3.UP*.24,pt+Vector3.UP*.18,.12*fade,COLORS[i])
+		strike._line(center+Vector3.UP*.24,pt+Vector3.UP*.18,.12*fade,LILAC)

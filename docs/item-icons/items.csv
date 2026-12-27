@@ -1,0 +1,348 @@
+definition_id,name,key,tier_or_material_grade,slot,group,batch,source,width,height,sha256
+11000,Common Arming Sword,arming_sword,1,main_hand,Weapons,1,res://assets/ui/equipment/arming_sword.png,512,512,df3d585686e755d601fb8b9363408f753b386db7a1648bc13dc04d25774411cf
+11001,Uncommon Arming Sword,arming_sword,2,main_hand,Weapons,1,res://assets/ui/equipment/arming_sword.png,512,512,df3d585686e755d601fb8b9363408f753b386db7a1648bc13dc04d25774411cf
+11002,Rare Arming Sword,arming_sword,3,main_hand,Weapons,1,res://assets/ui/equipment/arming_sword.png,512,512,df3d585686e755d601fb8b9363408f753b386db7a1648bc13dc04d25774411cf
+11003,Epic Arming Sword,arming_sword,4,main_hand,Weapons,1,res://assets/ui/equipment/arming_sword.png,512,512,df3d585686e755d601fb8b9363408f753b386db7a1648bc13dc04d25774411cf
+11004,Legendary Arming Sword,arming_sword,5,main_hand,Weapons,1,res://assets/ui/equipment/arming_sword.png,512,512,df3d585686e755d601fb8b9363408f753b386db7a1648bc13dc04d25774411cf
+11005,Primordial Arming Sword,arming_sword,6,main_hand,Weapons,1,res://assets/ui/equipment/arming_sword.png,512,512,df3d585686e755d601fb8b9363408f753b386db7a1648bc13dc04d25774411cf
+11020,Common Katana,katana,1,main_hand,Weapons,3,res://assets/ui/equipment/katana.png,512,512,bd30c49eea77ec8c8cc1da3b417848f5d741b1febbad8ba7f5ad5894043619b2
+11021,Uncommon Katana,katana,2,main_hand,Weapons,3,res://assets/ui/equipment/katana.png,512,512,bd30c49eea77ec8c8cc1da3b417848f5d741b1febbad8ba7f5ad5894043619b2
+11022,Rare Katana,katana,3,main_hand,Weapons,3,res://assets/ui/equipment/katana.png,512,512,bd30c49eea77ec8c8cc1da3b417848f5d741b1febbad8ba7f5ad5894043619b2
+11023,Epic Katana,katana,4,main_hand,Weapons,3,res://assets/ui/equipment/katana.png,512,512,bd30c49eea77ec8c8cc1da3b417848f5d741b1febbad8ba7f5ad5894043619b2
+11024,Legendary Katana,katana,5,main_hand,Weapons,3,res://assets/ui/equipment/katana.png,512,512,bd30c49eea77ec8c8cc1da3b417848f5d741b1febbad8ba7f5ad5894043619b2
+11025,Primordial Katana,katana,6,main_hand,Weapons,3,res://assets/ui/equipment/katana.png,512,512,bd30c49eea77ec8c8cc1da3b417848f5d741b1febbad8ba7f5ad5894043619b2
+11030,Common Longsword,longsword,1,main_hand,Weapons,3,res://assets/ui/equipment/longsword.png,512,512,a6a052429533311ed5b0ceaaa14e7eeaf6817c1ba40ea4b41fc9e520da61322f
+11031,Uncommon Longsword,longsword,2,main_hand,Weapons,3,res://assets/ui/equipment/longsword.png,512,512,a6a052429533311ed5b0ceaaa14e7eeaf6817c1ba40ea4b41fc9e520da61322f
+11032,Rare Longsword,longsword,3,main_hand,Weapons,3,res://assets/ui/equipment/longsword.png,512,512,a6a052429533311ed5b0ceaaa14e7eeaf6817c1ba40ea4b41fc9e520da61322f
+11033,Epic Longsword,longsword,4,main_hand,Weapons,3,res://assets/ui/equipment/longsword.png,512,512,a6a052429533311ed5b0ceaaa14e7eeaf6817c1ba40ea4b41fc9e520da61322f
+11034,Legendary Longsword,longsword,5,main_hand,Weapons,3,res://assets/ui/equipment/longsword.png,512,512,a6a052429533311ed5b0ceaaa14e7eeaf6817c1ba40ea4b41fc9e520da61322f
+11035,Primordial Longsword,longsword,6,main_hand,Weapons,3,res://assets/ui/equipment/longsword.png,512,512,a6a052429533311ed5b0ceaaa14e7eeaf6817c1ba40ea4b41fc9e520da61322f
+11090,Common Scimitar,scimitar,1,main_hand,Weapons,3,res://assets/ui/equipment/scimitar.png,512,512,c54e48bd00a96c2d718e570caa9752facbae47d6d342b9501b0e78e014548601
+11091,Uncommon Scimitar,scimitar,2,main_hand,Weapons,3,res://assets/ui/equipment/scimitar.png,512,512,c54e48bd00a96c2d718e570caa9752facbae47d6d342b9501b0e78e014548601
+11092,Rare Scimitar,scimitar,3,main_hand,Weapons,3,res://assets/ui/equipment/scimitar.png,512,512,c54e48bd00a96c2d718e570caa9752facbae47d6d342b9501b0e78e014548601
+11093,Epic Scimitar,scimitar,4,main_hand,Weapons,3,res://assets/ui/equipment/scimitar.png,512,512,c54e48bd00a96c2d718e570caa9752facbae47d6d342b9501b0e78e014548601
+11094,Legendary Scimitar,scimitar,5,main_hand,Weapons,3,res://assets/ui/equipment/scimitar.png,512,512,c54e48bd00a96c2d718e570caa9752facbae47d6d342b9501b0e78e014548601
+11095,Primordial Scimitar,scimitar,6,main_hand,Weapons,3,res://assets/ui/equipment/scimitar.png,512,512,c54e48bd00a96c2d718e570caa9752facbae47d6d342b9501b0e78e014548601
+11130,Common Flail,flail,1,main_hand,Weapons,3,res://assets/ui/equipment/flail.png,512,512,3a0b40e402d55df48df3d5db80f87a1dc1b815ea8e744c17c440a7ce76285e86
+11131,Uncommon Flail,flail,2,main_hand,Weapons,3,res://assets/ui/equipment/flail.png,512,512,3a0b40e402d55df48df3d5db80f87a1dc1b815ea8e744c17c440a7ce76285e86
+11132,Rare Flail,flail,3,main_hand,Weapons,3,res://assets/ui/equipment/flail.png,512,512,3a0b40e402d55df48df3d5db80f87a1dc1b815ea8e744c17c440a7ce76285e86
+11133,Epic Flail,flail,4,main_hand,Weapons,3,res://assets/ui/equipment/flail.png,512,512,3a0b40e402d55df48df3d5db80f87a1dc1b815ea8e744c17c440a7ce76285e86
+11134,Legendary Flail,flail,5,main_hand,Weapons,3,res://assets/ui/equipment/flail.png,512,512,3a0b40e402d55df48df3d5db80f87a1dc1b815ea8e744c17c440a7ce76285e86
+11135,Primordial Flail,flail,6,main_hand,Weapons,3,res://assets/ui/equipment/flail.png,512,512,3a0b40e402d55df48df3d5db80f87a1dc1b815ea8e744c17c440a7ce76285e86
+11140,Common Mace,mace,1,main_hand,Weapons,3,res://assets/ui/equipment/mace.png,512,512,a7ac53678c25c1ce54b985287b97ad01c7eab48d67e1c1bcbc09da285ee60f77
+11141,Uncommon Mace,mace,2,main_hand,Weapons,3,res://assets/ui/equipment/mace.png,512,512,a7ac53678c25c1ce54b985287b97ad01c7eab48d67e1c1bcbc09da285ee60f77
+11142,Rare Mace,mace,3,main_hand,Weapons,3,res://assets/ui/equipment/mace.png,512,512,a7ac53678c25c1ce54b985287b97ad01c7eab48d67e1c1bcbc09da285ee60f77
+11143,Epic Mace,mace,4,main_hand,Weapons,3,res://assets/ui/equipment/mace.png,512,512,a7ac53678c25c1ce54b985287b97ad01c7eab48d67e1c1bcbc09da285ee60f77
+11144,Legendary Mace,mace,5,main_hand,Weapons,3,res://assets/ui/equipment/mace.png,512,512,a7ac53678c25c1ce54b985287b97ad01c7eab48d67e1c1bcbc09da285ee60f77
+11145,Primordial Mace,mace,6,main_hand,Weapons,3,res://assets/ui/equipment/mace.png,512,512,a7ac53678c25c1ce54b985287b97ad01c7eab48d67e1c1bcbc09da285ee60f77
+11150,Common Waraxe,waraxe,1,main_hand,Weapons,3,res://assets/ui/equipment/waraxe.png,512,512,d9ffc80b61ff265d0b100d4e6ce3664e8ba004cd2dbfc1ed440d7301b8c58536
+11151,Uncommon Waraxe,waraxe,2,main_hand,Weapons,3,res://assets/ui/equipment/waraxe.png,512,512,d9ffc80b61ff265d0b100d4e6ce3664e8ba004cd2dbfc1ed440d7301b8c58536
+11152,Rare Waraxe,waraxe,3,main_hand,Weapons,3,res://assets/ui/equipment/waraxe.png,512,512,d9ffc80b61ff265d0b100d4e6ce3664e8ba004cd2dbfc1ed440d7301b8c58536
+11153,Epic Waraxe,waraxe,4,main_hand,Weapons,3,res://assets/ui/equipment/waraxe.png,512,512,d9ffc80b61ff265d0b100d4e6ce3664e8ba004cd2dbfc1ed440d7301b8c58536
+11154,Legendary Waraxe,waraxe,5,main_hand,Weapons,3,res://assets/ui/equipment/waraxe.png,512,512,d9ffc80b61ff265d0b100d4e6ce3664e8ba004cd2dbfc1ed440d7301b8c58536
+11155,Primordial Waraxe,waraxe,6,main_hand,Weapons,3,res://assets/ui/equipment/waraxe.png,512,512,d9ffc80b61ff265d0b100d4e6ce3664e8ba004cd2dbfc1ed440d7301b8c58536
+11160,Common Trident,trident,1,main_hand,Weapons,3,res://assets/ui/equipment/trident.png,512,512,566205f3afd942c5433c13951ba6ee1914fc91a59dd7a42f40227db48e3dc6f5
+11161,Uncommon Trident,trident,2,main_hand,Weapons,3,res://assets/ui/equipment/trident.png,512,512,566205f3afd942c5433c13951ba6ee1914fc91a59dd7a42f40227db48e3dc6f5
+11162,Rare Trident,trident,3,main_hand,Weapons,3,res://assets/ui/equipment/trident.png,512,512,566205f3afd942c5433c13951ba6ee1914fc91a59dd7a42f40227db48e3dc6f5
+11163,Epic Trident,trident,4,main_hand,Weapons,3,res://assets/ui/equipment/trident.png,512,512,566205f3afd942c5433c13951ba6ee1914fc91a59dd7a42f40227db48e3dc6f5
+11164,Legendary Trident,trident,5,main_hand,Weapons,3,res://assets/ui/equipment/trident.png,512,512,566205f3afd942c5433c13951ba6ee1914fc91a59dd7a42f40227db48e3dc6f5
+11165,Primordial Trident,trident,6,main_hand,Weapons,3,res://assets/ui/equipment/trident.png,512,512,566205f3afd942c5433c13951ba6ee1914fc91a59dd7a42f40227db48e3dc6f5
+11170,Common Scythe,scythe,1,main_hand,Weapons,3,res://assets/ui/equipment/scythe.png,512,512,a8ab49ea60c1c1a1516e03d79c21ce47b37ebad92a19221502c6ccfcd562a884
+11171,Uncommon Scythe,scythe,2,main_hand,Weapons,3,res://assets/ui/equipment/scythe.png,512,512,a8ab49ea60c1c1a1516e03d79c21ce47b37ebad92a19221502c6ccfcd562a884
+11172,Rare Scythe,scythe,3,main_hand,Weapons,3,res://assets/ui/equipment/scythe.png,512,512,a8ab49ea60c1c1a1516e03d79c21ce47b37ebad92a19221502c6ccfcd562a884
+11173,Epic Scythe,scythe,4,main_hand,Weapons,3,res://assets/ui/equipment/scythe.png,512,512,a8ab49ea60c1c1a1516e03d79c21ce47b37ebad92a19221502c6ccfcd562a884
+11174,Legendary Scythe,scythe,5,main_hand,Weapons,3,res://assets/ui/equipment/scythe.png,512,512,a8ab49ea60c1c1a1516e03d79c21ce47b37ebad92a19221502c6ccfcd562a884
+11175,Primordial Scythe,scythe,6,main_hand,Weapons,3,res://assets/ui/equipment/scythe.png,512,512,a8ab49ea60c1c1a1516e03d79c21ce47b37ebad92a19221502c6ccfcd562a884
+11180,Common Long Spear,long_spear,1,main_hand,Weapons,3,res://assets/ui/equipment/long_spear.png,512,512,d5cd040cbf1e9a0424326c45e8ef9d7bd6d295424699f8bfd55ce1891af85274
+11181,Uncommon Long Spear,long_spear,2,main_hand,Weapons,3,res://assets/ui/equipment/long_spear.png,512,512,d5cd040cbf1e9a0424326c45e8ef9d7bd6d295424699f8bfd55ce1891af85274
+11182,Rare Long Spear,long_spear,3,main_hand,Weapons,3,res://assets/ui/equipment/long_spear.png,512,512,d5cd040cbf1e9a0424326c45e8ef9d7bd6d295424699f8bfd55ce1891af85274
+11183,Epic Long Spear,long_spear,4,main_hand,Weapons,3,res://assets/ui/equipment/long_spear.png,512,512,d5cd040cbf1e9a0424326c45e8ef9d7bd6d295424699f8bfd55ce1891af85274
+11184,Legendary Long Spear,long_spear,5,main_hand,Weapons,3,res://assets/ui/equipment/long_spear.png,512,512,d5cd040cbf1e9a0424326c45e8ef9d7bd6d295424699f8bfd55ce1891af85274
+11185,Primordial Long Spear,long_spear,6,main_hand,Weapons,3,res://assets/ui/equipment/long_spear.png,512,512,d5cd040cbf1e9a0424326c45e8ef9d7bd6d295424699f8bfd55ce1891af85274
+11190,Common Curse Staff,curse_staff,1,main_hand,Weapons,3,res://assets/ui/equipment/diamon_staff.png,512,512,5ee55a7aa4efc5c9289a09a601b49c3f84fd1e0dea668ea231c29497f62e5a25
+11191,Uncommon Curse Staff,curse_staff,2,main_hand,Weapons,3,res://assets/ui/equipment/diamon_staff.png,512,512,5ee55a7aa4efc5c9289a09a601b49c3f84fd1e0dea668ea231c29497f62e5a25
+11192,Rare Curse Staff,curse_staff,3,main_hand,Weapons,3,res://assets/ui/equipment/diamon_staff.png,512,512,5ee55a7aa4efc5c9289a09a601b49c3f84fd1e0dea668ea231c29497f62e5a25
+11193,Epic Curse Staff,curse_staff,4,main_hand,Weapons,3,res://assets/ui/equipment/diamon_staff.png,512,512,5ee55a7aa4efc5c9289a09a601b49c3f84fd1e0dea668ea231c29497f62e5a25
+11194,Legendary Curse Staff,curse_staff,5,main_hand,Weapons,3,res://assets/ui/equipment/diamon_staff.png,512,512,5ee55a7aa4efc5c9289a09a601b49c3f84fd1e0dea668ea231c29497f62e5a25
+11195,Primordial Curse Staff,curse_staff,6,main_hand,Weapons,3,res://assets/ui/equipment/diamon_staff.png,512,512,5ee55a7aa4efc5c9289a09a601b49c3f84fd1e0dea668ea231c29497f62e5a25
+11210,Common Fire Staff,loop_staff,1,main_hand,Weapons,3,res://assets/ui/equipment/loop_staff.png,512,512,ee5d256f6c8e8963b70ab7b599de74a3928090826436b6881dccf19083c0b73e
+11211,Uncommon Fire Staff,loop_staff,2,main_hand,Weapons,3,res://assets/ui/equipment/loop_staff.png,512,512,ee5d256f6c8e8963b70ab7b599de74a3928090826436b6881dccf19083c0b73e
+11212,Rare Fire Staff,loop_staff,3,main_hand,Weapons,3,res://assets/ui/equipment/loop_staff.png,512,512,ee5d256f6c8e8963b70ab7b599de74a3928090826436b6881dccf19083c0b73e
+11213,Epic Fire Staff,loop_staff,4,main_hand,Weapons,3,res://assets/ui/equipment/loop_staff.png,512,512,ee5d256f6c8e8963b70ab7b599de74a3928090826436b6881dccf19083c0b73e
+11214,Legendary Fire Staff,loop_staff,5,main_hand,Weapons,3,res://assets/ui/equipment/loop_staff.png,512,512,ee5d256f6c8e8963b70ab7b599de74a3928090826436b6881dccf19083c0b73e
+11215,Primordial Fire Staff,loop_staff,6,main_hand,Weapons,3,res://assets/ui/equipment/loop_staff.png,512,512,ee5d256f6c8e8963b70ab7b599de74a3928090826436b6881dccf19083c0b73e
+11220,Common Druid Staff,s_staff,1,main_hand,Weapons,3,res://assets/ui/equipment/s_staff.png,512,512,4d45b2da55e405ae265ac5d8074b2cfdb0daf1911441350c018fd2aa76bd31ab
+11221,Uncommon Druid Staff,s_staff,2,main_hand,Weapons,3,res://assets/ui/equipment/s_staff.png,512,512,4d45b2da55e405ae265ac5d8074b2cfdb0daf1911441350c018fd2aa76bd31ab
+11222,Rare Druid Staff,s_staff,3,main_hand,Weapons,3,res://assets/ui/equipment/s_staff.png,512,512,4d45b2da55e405ae265ac5d8074b2cfdb0daf1911441350c018fd2aa76bd31ab
+11223,Epic Druid Staff,s_staff,4,main_hand,Weapons,3,res://assets/ui/equipment/s_staff.png,512,512,4d45b2da55e405ae265ac5d8074b2cfdb0daf1911441350c018fd2aa76bd31ab
+11224,Legendary Druid Staff,s_staff,5,main_hand,Weapons,3,res://assets/ui/equipment/s_staff.png,512,512,4d45b2da55e405ae265ac5d8074b2cfdb0daf1911441350c018fd2aa76bd31ab
+11225,Primordial Druid Staff,s_staff,6,main_hand,Weapons,3,res://assets/ui/equipment/s_staff.png,512,512,4d45b2da55e405ae265ac5d8074b2cfdb0daf1911441350c018fd2aa76bd31ab
+11230,Common Great Bow,great_bow,1,main_hand,Weapons,3,res://assets/ui/equipment/great_bow.png,512,512,733e8bc4ab165f12e65cf396e3625b499f7626e1ad376816b37bfe1033720d0d
+11231,Uncommon Great Bow,great_bow,2,main_hand,Weapons,3,res://assets/ui/equipment/great_bow.png,512,512,733e8bc4ab165f12e65cf396e3625b499f7626e1ad376816b37bfe1033720d0d
+11232,Rare Great Bow,great_bow,3,main_hand,Weapons,3,res://assets/ui/equipment/great_bow.png,512,512,733e8bc4ab165f12e65cf396e3625b499f7626e1ad376816b37bfe1033720d0d
+11233,Epic Great Bow,great_bow,4,main_hand,Weapons,3,res://assets/ui/equipment/great_bow.png,512,512,733e8bc4ab165f12e65cf396e3625b499f7626e1ad376816b37bfe1033720d0d
+11234,Legendary Great Bow,great_bow,5,main_hand,Weapons,3,res://assets/ui/equipment/great_bow.png,512,512,733e8bc4ab165f12e65cf396e3625b499f7626e1ad376816b37bfe1033720d0d
+11235,Primordial Great Bow,great_bow,6,main_hand,Weapons,3,res://assets/ui/equipment/great_bow.png,512,512,733e8bc4ab165f12e65cf396e3625b499f7626e1ad376816b37bfe1033720d0d
+11240,Common Recurve Bow,recurve_bow,1,main_hand,Weapons,3,res://assets/ui/equipment/recurve_bow.png,512,512,e733cbae10ea0350aa02ffe224c0f19d31ecd05f03e3d8238c3ee639065fb275
+11241,Uncommon Recurve Bow,recurve_bow,2,main_hand,Weapons,3,res://assets/ui/equipment/recurve_bow.png,512,512,e733cbae10ea0350aa02ffe224c0f19d31ecd05f03e3d8238c3ee639065fb275
+11242,Rare Recurve Bow,recurve_bow,3,main_hand,Weapons,3,res://assets/ui/equipment/recurve_bow.png,512,512,e733cbae10ea0350aa02ffe224c0f19d31ecd05f03e3d8238c3ee639065fb275
+11243,Epic Recurve Bow,recurve_bow,4,main_hand,Weapons,3,res://assets/ui/equipment/recurve_bow.png,512,512,e733cbae10ea0350aa02ffe224c0f19d31ecd05f03e3d8238c3ee639065fb275
+11244,Legendary Recurve Bow,recurve_bow,5,main_hand,Weapons,3,res://assets/ui/equipment/recurve_bow.png,512,512,e733cbae10ea0350aa02ffe224c0f19d31ecd05f03e3d8238c3ee639065fb275
+11245,Primordial Recurve Bow,recurve_bow,6,main_hand,Weapons,3,res://assets/ui/equipment/recurve_bow.png,512,512,e733cbae10ea0350aa02ffe224c0f19d31ecd05f03e3d8238c3ee639065fb275
+16000,Common Aspis,aspis,1,off_hand,Shields,3,res://assets/ui/equipment/aspis.png,512,512,b0007eb38e5e0643967e5596e6ade9e7d620ed92ff6a35c9dd0bdd4426fcd044
+16001,Uncommon Aspis,aspis,2,off_hand,Shields,3,res://assets/ui/equipment/aspis.png,512,512,b0007eb38e5e0643967e5596e6ade9e7d620ed92ff6a35c9dd0bdd4426fcd044
+16002,Rare Aspis,aspis,3,off_hand,Shields,3,res://assets/ui/equipment/aspis.png,512,512,b0007eb38e5e0643967e5596e6ade9e7d620ed92ff6a35c9dd0bdd4426fcd044
+16003,Epic Aspis,aspis,4,off_hand,Shields,3,res://assets/ui/equipment/aspis.png,512,512,b0007eb38e5e0643967e5596e6ade9e7d620ed92ff6a35c9dd0bdd4426fcd044
+16004,Legendary Aspis,aspis,5,off_hand,Shields,3,res://assets/ui/equipment/aspis.png,512,512,b0007eb38e5e0643967e5596e6ade9e7d620ed92ff6a35c9dd0bdd4426fcd044
+16005,Primordial Aspis,aspis,6,off_hand,Shields,3,res://assets/ui/equipment/aspis.png,512,512,b0007eb38e5e0643967e5596e6ade9e7d620ed92ff6a35c9dd0bdd4426fcd044
+16006,Common Round Shield,round_shield,1,off_hand,Shields,3,res://assets/ui/equipment/round_shield.png,512,512,ad6a054ad2b70719019c150e3c260ea6cacec6140a37811ccf18976fd3bd15a2
+16007,Uncommon Round Shield,round_shield,2,off_hand,Shields,3,res://assets/ui/equipment/round_shield.png,512,512,ad6a054ad2b70719019c150e3c260ea6cacec6140a37811ccf18976fd3bd15a2
+16008,Rare Round Shield,round_shield,3,off_hand,Shields,3,res://assets/ui/equipment/round_shield.png,512,512,ad6a054ad2b70719019c150e3c260ea6cacec6140a37811ccf18976fd3bd15a2
+16009,Epic Round Shield,round_shield,4,off_hand,Shields,3,res://assets/ui/equipment/round_shield.png,512,512,ad6a054ad2b70719019c150e3c260ea6cacec6140a37811ccf18976fd3bd15a2
+16010,Legendary Round Shield,round_shield,5,off_hand,Shields,3,res://assets/ui/equipment/round_shield.png,512,512,ad6a054ad2b70719019c150e3c260ea6cacec6140a37811ccf18976fd3bd15a2
+16011,Primordial Round Shield,round_shield,6,off_hand,Shields,3,res://assets/ui/equipment/round_shield.png,512,512,ad6a054ad2b70719019c150e3c260ea6cacec6140a37811ccf18976fd3bd15a2
+16012,Common Kite Shield,kite_shield,1,off_hand,Shields,3,res://assets/ui/equipment/kite_shield.png,512,512,80a5847f6d88c68634fddf8de4911101dd35730da0f281c38c459977f98028d4
+16013,Uncommon Kite Shield,kite_shield,2,off_hand,Shields,3,res://assets/ui/equipment/kite_shield.png,512,512,80a5847f6d88c68634fddf8de4911101dd35730da0f281c38c459977f98028d4
+16014,Rare Kite Shield,kite_shield,3,off_hand,Shields,3,res://assets/ui/equipment/kite_shield.png,512,512,80a5847f6d88c68634fddf8de4911101dd35730da0f281c38c459977f98028d4
+16015,Epic Kite Shield,kite_shield,4,off_hand,Shields,3,res://assets/ui/equipment/kite_shield.png,512,512,80a5847f6d88c68634fddf8de4911101dd35730da0f281c38c459977f98028d4
+16016,Legendary Kite Shield,kite_shield,5,off_hand,Shields,3,res://assets/ui/equipment/kite_shield.png,512,512,80a5847f6d88c68634fddf8de4911101dd35730da0f281c38c459977f98028d4
+16017,Primordial Kite Shield,kite_shield,6,off_hand,Shields,3,res://assets/ui/equipment/kite_shield.png,512,512,80a5847f6d88c68634fddf8de4911101dd35730da0f281c38c459977f98028d4
+16018,Common Tower Shield,tower_shield,1,off_hand,Shields,3,res://assets/ui/equipment/tower_shield.png,512,512,92dbb574ca5fcef480c249575902e86ea9e0f486b4f26bb442fac65214fcb581
+16019,Uncommon Tower Shield,tower_shield,2,off_hand,Shields,3,res://assets/ui/equipment/tower_shield.png,512,512,92dbb574ca5fcef480c249575902e86ea9e0f486b4f26bb442fac65214fcb581
+16020,Rare Tower Shield,tower_shield,3,off_hand,Shields,3,res://assets/ui/equipment/tower_shield.png,512,512,92dbb574ca5fcef480c249575902e86ea9e0f486b4f26bb442fac65214fcb581
+16021,Epic Tower Shield,tower_shield,4,off_hand,Shields,3,res://assets/ui/equipment/tower_shield.png,512,512,92dbb574ca5fcef480c249575902e86ea9e0f486b4f26bb442fac65214fcb581
+16022,Legendary Tower Shield,tower_shield,5,off_hand,Shields,3,res://assets/ui/equipment/tower_shield.png,512,512,92dbb574ca5fcef480c249575902e86ea9e0f486b4f26bb442fac65214fcb581
+16023,Primordial Tower Shield,tower_shield,6,off_hand,Shields,3,res://assets/ui/equipment/tower_shield.png,512,512,92dbb574ca5fcef480c249575902e86ea9e0f486b4f26bb442fac65214fcb581
+13000,Common Cloth Hood,cloth_hood,1,helmet,Armor,2,res://assets/ui/equipment/cloth_hood.png,512,512,a536e902fd05744543fb2cd47f73a832948073ba16e7e2a45367b733258aaee6
+13001,Uncommon Cloth Hood,cloth_hood,2,helmet,Armor,2,res://assets/ui/equipment/cloth_hood.png,512,512,a536e902fd05744543fb2cd47f73a832948073ba16e7e2a45367b733258aaee6
+13002,Rare Cloth Hood,cloth_hood,3,helmet,Armor,2,res://assets/ui/equipment/cloth_hood.png,512,512,a536e902fd05744543fb2cd47f73a832948073ba16e7e2a45367b733258aaee6
+13003,Epic Cloth Hood,cloth_hood,4,helmet,Armor,2,res://assets/ui/equipment/cloth_hood.png,512,512,a536e902fd05744543fb2cd47f73a832948073ba16e7e2a45367b733258aaee6
+13004,Legendary Cloth Hood,cloth_hood,5,helmet,Armor,2,res://assets/ui/equipment/cloth_hood.png,512,512,a536e902fd05744543fb2cd47f73a832948073ba16e7e2a45367b733258aaee6
+13005,Primordial Cloth Hood,cloth_hood,6,helmet,Armor,2,res://assets/ui/equipment/cloth_hood.png,512,512,a536e902fd05744543fb2cd47f73a832948073ba16e7e2a45367b733258aaee6
+13010,Common Leather Hood,leather_helmet,1,helmet,Armor,2,res://assets/ui/equipment/leather_helmet.png,512,512,b6a92b05d716d4539d676950c916ec8d210e3f648899afdf0fc6521653795fe9
+13011,Uncommon Leather Hood,leather_helmet,2,helmet,Armor,2,res://assets/ui/equipment/leather_helmet.png,512,512,b6a92b05d716d4539d676950c916ec8d210e3f648899afdf0fc6521653795fe9
+13012,Rare Leather Hood,leather_helmet,3,helmet,Armor,2,res://assets/ui/equipment/leather_helmet.png,512,512,b6a92b05d716d4539d676950c916ec8d210e3f648899afdf0fc6521653795fe9
+13013,Epic Leather Hood,leather_helmet,4,helmet,Armor,2,res://assets/ui/equipment/leather_helmet.png,512,512,b6a92b05d716d4539d676950c916ec8d210e3f648899afdf0fc6521653795fe9
+13014,Legendary Leather Hood,leather_helmet,5,helmet,Armor,2,res://assets/ui/equipment/leather_helmet.png,512,512,b6a92b05d716d4539d676950c916ec8d210e3f648899afdf0fc6521653795fe9
+13015,Primordial Leather Hood,leather_helmet,6,helmet,Armor,2,res://assets/ui/equipment/leather_helmet.png,512,512,b6a92b05d716d4539d676950c916ec8d210e3f648899afdf0fc6521653795fe9
+13020,Common Mail Coif,mail_coif,1,helmet,Armor,2,res://assets/ui/equipment/mail_coif.png,512,512,9bf78296b9e4bfb483ce2bfd82c5ec291e2766468152723c89f3d594ccfa49b4
+13021,Uncommon Mail Coif,mail_coif,2,helmet,Armor,2,res://assets/ui/equipment/mail_coif.png,512,512,9bf78296b9e4bfb483ce2bfd82c5ec291e2766468152723c89f3d594ccfa49b4
+13022,Rare Mail Coif,mail_coif,3,helmet,Armor,2,res://assets/ui/equipment/mail_coif.png,512,512,9bf78296b9e4bfb483ce2bfd82c5ec291e2766468152723c89f3d594ccfa49b4
+13023,Epic Mail Coif,mail_coif,4,helmet,Armor,2,res://assets/ui/equipment/mail_coif.png,512,512,9bf78296b9e4bfb483ce2bfd82c5ec291e2766468152723c89f3d594ccfa49b4
+13024,Legendary Mail Coif,mail_coif,5,helmet,Armor,2,res://assets/ui/equipment/mail_coif.png,512,512,9bf78296b9e4bfb483ce2bfd82c5ec291e2766468152723c89f3d594ccfa49b4
+13025,Primordial Mail Coif,mail_coif,6,helmet,Armor,2,res://assets/ui/equipment/mail_coif.png,512,512,9bf78296b9e4bfb483ce2bfd82c5ec291e2766468152723c89f3d594ccfa49b4
+13030,Common Plate Helmet,plate_helmet,1,helmet,Armor,1,res://assets/ui/equipment/plate_helmet.png,512,512,c7fe27022a78e995ca4a8b5304fd1bbed6756557053a3dcca5c74833350505f4
+13031,Uncommon Plate Helmet,plate_helmet,2,helmet,Armor,1,res://assets/ui/equipment/plate_helmet.png,512,512,c7fe27022a78e995ca4a8b5304fd1bbed6756557053a3dcca5c74833350505f4
+13032,Rare Plate Helmet,plate_helmet,3,helmet,Armor,1,res://assets/ui/equipment/plate_helmet.png,512,512,c7fe27022a78e995ca4a8b5304fd1bbed6756557053a3dcca5c74833350505f4
+13033,Epic Plate Helmet,plate_helmet,4,helmet,Armor,1,res://assets/ui/equipment/plate_helmet.png,512,512,c7fe27022a78e995ca4a8b5304fd1bbed6756557053a3dcca5c74833350505f4
+13034,Legendary Plate Helmet,plate_helmet,5,helmet,Armor,1,res://assets/ui/equipment/plate_helmet.png,512,512,c7fe27022a78e995ca4a8b5304fd1bbed6756557053a3dcca5c74833350505f4
+13035,Primordial Plate Helmet,plate_helmet,6,helmet,Armor,1,res://assets/ui/equipment/plate_helmet.png,512,512,c7fe27022a78e995ca4a8b5304fd1bbed6756557053a3dcca5c74833350505f4
+13040,Common Cloth Robe,cloth_robe,1,chest,Armor,1,res://assets/ui/equipment/cloth_robe.png,512,512,1b240b7f99f0e0cd85312383af24d469947cc07c2a033c18e502cb3b870e5525
+13041,Uncommon Cloth Robe,cloth_robe,2,chest,Armor,1,res://assets/ui/equipment/cloth_robe.png,512,512,1b240b7f99f0e0cd85312383af24d469947cc07c2a033c18e502cb3b870e5525
+13042,Rare Cloth Robe,cloth_robe,3,chest,Armor,1,res://assets/ui/equipment/cloth_robe.png,512,512,1b240b7f99f0e0cd85312383af24d469947cc07c2a033c18e502cb3b870e5525
+13043,Epic Cloth Robe,cloth_robe,4,chest,Armor,1,res://assets/ui/equipment/cloth_robe.png,512,512,1b240b7f99f0e0cd85312383af24d469947cc07c2a033c18e502cb3b870e5525
+13044,Legendary Cloth Robe,cloth_robe,5,chest,Armor,1,res://assets/ui/equipment/cloth_robe.png,512,512,1b240b7f99f0e0cd85312383af24d469947cc07c2a033c18e502cb3b870e5525
+13045,Primordial Cloth Robe,cloth_robe,6,chest,Armor,1,res://assets/ui/equipment/cloth_robe.png,512,512,1b240b7f99f0e0cd85312383af24d469947cc07c2a033c18e502cb3b870e5525
+13050,Common Leather Tunic,leather_tunic,1,chest,Armor,2,res://assets/ui/equipment/leather_tunic.png,512,512,5bd725632f6d02c61d757dce9b47220942581f6592ce80171ab42bda57730bec
+13051,Uncommon Leather Tunic,leather_tunic,2,chest,Armor,2,res://assets/ui/equipment/leather_tunic.png,512,512,5bd725632f6d02c61d757dce9b47220942581f6592ce80171ab42bda57730bec
+13052,Rare Leather Tunic,leather_tunic,3,chest,Armor,2,res://assets/ui/equipment/leather_tunic.png,512,512,5bd725632f6d02c61d757dce9b47220942581f6592ce80171ab42bda57730bec
+13053,Epic Leather Tunic,leather_tunic,4,chest,Armor,2,res://assets/ui/equipment/leather_tunic.png,512,512,5bd725632f6d02c61d757dce9b47220942581f6592ce80171ab42bda57730bec
+13054,Legendary Leather Tunic,leather_tunic,5,chest,Armor,2,res://assets/ui/equipment/leather_tunic.png,512,512,5bd725632f6d02c61d757dce9b47220942581f6592ce80171ab42bda57730bec
+13055,Primordial Leather Tunic,leather_tunic,6,chest,Armor,2,res://assets/ui/equipment/leather_tunic.png,512,512,5bd725632f6d02c61d757dce9b47220942581f6592ce80171ab42bda57730bec
+13060,Common Mail Hauberk,mail_hauberk,1,chest,Armor,2,res://assets/ui/equipment/mail_hauberk.png,512,512,4f6deea902b1aa7422502dbda22133c8d2fd956ec1515f0d045253a6d1979aad
+13061,Uncommon Mail Hauberk,mail_hauberk,2,chest,Armor,2,res://assets/ui/equipment/mail_hauberk.png,512,512,4f6deea902b1aa7422502dbda22133c8d2fd956ec1515f0d045253a6d1979aad
+13062,Rare Mail Hauberk,mail_hauberk,3,chest,Armor,2,res://assets/ui/equipment/mail_hauberk.png,512,512,4f6deea902b1aa7422502dbda22133c8d2fd956ec1515f0d045253a6d1979aad
+13063,Epic Mail Hauberk,mail_hauberk,4,chest,Armor,2,res://assets/ui/equipment/mail_hauberk.png,512,512,4f6deea902b1aa7422502dbda22133c8d2fd956ec1515f0d045253a6d1979aad
+13064,Legendary Mail Hauberk,mail_hauberk,5,chest,Armor,2,res://assets/ui/equipment/mail_hauberk.png,512,512,4f6deea902b1aa7422502dbda22133c8d2fd956ec1515f0d045253a6d1979aad
+13065,Primordial Mail Hauberk,mail_hauberk,6,chest,Armor,2,res://assets/ui/equipment/mail_hauberk.png,512,512,4f6deea902b1aa7422502dbda22133c8d2fd956ec1515f0d045253a6d1979aad
+13070,Common Plate Chestplate,plate_chestplate,1,chest,Armor,2,res://assets/ui/equipment/plate_chestplate.png,512,512,be60660d2b944aa2078a418ec97f37c30d3208016ee11d8c08b7ac837ad65a1f
+13071,Uncommon Plate Chestplate,plate_chestplate,2,chest,Armor,2,res://assets/ui/equipment/plate_chestplate.png,512,512,be60660d2b944aa2078a418ec97f37c30d3208016ee11d8c08b7ac837ad65a1f
+13072,Rare Plate Chestplate,plate_chestplate,3,chest,Armor,2,res://assets/ui/equipment/plate_chestplate.png,512,512,be60660d2b944aa2078a418ec97f37c30d3208016ee11d8c08b7ac837ad65a1f
+13073,Epic Plate Chestplate,plate_chestplate,4,chest,Armor,2,res://assets/ui/equipment/plate_chestplate.png,512,512,be60660d2b944aa2078a418ec97f37c30d3208016ee11d8c08b7ac837ad65a1f
+13074,Legendary Plate Chestplate,plate_chestplate,5,chest,Armor,2,res://assets/ui/equipment/plate_chestplate.png,512,512,be60660d2b944aa2078a418ec97f37c30d3208016ee11d8c08b7ac837ad65a1f
+13075,Primordial Plate Chestplate,plate_chestplate,6,chest,Armor,2,res://assets/ui/equipment/plate_chestplate.png,512,512,be60660d2b944aa2078a418ec97f37c30d3208016ee11d8c08b7ac837ad65a1f
+13080,Common Cloth Pants,cloth_pants,1,legs,Armor,2,res://assets/ui/equipment/cloth_pants.png,512,512,a25057b823597488e01f9f5b4b0ea786a574f92484fbb80ed8f423dc0620e4c6
+13081,Uncommon Cloth Pants,cloth_pants,2,legs,Armor,2,res://assets/ui/equipment/cloth_pants.png,512,512,a25057b823597488e01f9f5b4b0ea786a574f92484fbb80ed8f423dc0620e4c6
+13082,Rare Cloth Pants,cloth_pants,3,legs,Armor,2,res://assets/ui/equipment/cloth_pants.png,512,512,a25057b823597488e01f9f5b4b0ea786a574f92484fbb80ed8f423dc0620e4c6
+13083,Epic Cloth Pants,cloth_pants,4,legs,Armor,2,res://assets/ui/equipment/cloth_pants.png,512,512,a25057b823597488e01f9f5b4b0ea786a574f92484fbb80ed8f423dc0620e4c6
+13084,Legendary Cloth Pants,cloth_pants,5,legs,Armor,2,res://assets/ui/equipment/cloth_pants.png,512,512,a25057b823597488e01f9f5b4b0ea786a574f92484fbb80ed8f423dc0620e4c6
+13085,Primordial Cloth Pants,cloth_pants,6,legs,Armor,2,res://assets/ui/equipment/cloth_pants.png,512,512,a25057b823597488e01f9f5b4b0ea786a574f92484fbb80ed8f423dc0620e4c6
+13090,Common Leather Pants,leather_pants,1,legs,Armor,2,res://assets/ui/equipment/leather_pants.png,512,512,4618aabc8343b6b5ccc38ae2129d54dd0a5d0f3839059852e221fe1666249f39
+13091,Uncommon Leather Pants,leather_pants,2,legs,Armor,2,res://assets/ui/equipment/leather_pants.png,512,512,4618aabc8343b6b5ccc38ae2129d54dd0a5d0f3839059852e221fe1666249f39
+13092,Rare Leather Pants,leather_pants,3,legs,Armor,2,res://assets/ui/equipment/leather_pants.png,512,512,4618aabc8343b6b5ccc38ae2129d54dd0a5d0f3839059852e221fe1666249f39
+13093,Epic Leather Pants,leather_pants,4,legs,Armor,2,res://assets/ui/equipment/leather_pants.png,512,512,4618aabc8343b6b5ccc38ae2129d54dd0a5d0f3839059852e221fe1666249f39
+13094,Legendary Leather Pants,leather_pants,5,legs,Armor,2,res://assets/ui/equipment/leather_pants.png,512,512,4618aabc8343b6b5ccc38ae2129d54dd0a5d0f3839059852e221fe1666249f39
+13095,Primordial Leather Pants,leather_pants,6,legs,Armor,2,res://assets/ui/equipment/leather_pants.png,512,512,4618aabc8343b6b5ccc38ae2129d54dd0a5d0f3839059852e221fe1666249f39
+13100,Common Mail Leggings,mail_leggings,1,legs,Armor,2,res://assets/ui/equipment/mail_leggings.png,512,512,1dca203b4ac9c689fa54536ede1b75e34cb7b246c52eb3f8b0f392a04082ff78
+13101,Uncommon Mail Leggings,mail_leggings,2,legs,Armor,2,res://assets/ui/equipment/mail_leggings.png,512,512,1dca203b4ac9c689fa54536ede1b75e34cb7b246c52eb3f8b0f392a04082ff78
+13102,Rare Mail Leggings,mail_leggings,3,legs,Armor,2,res://assets/ui/equipment/mail_leggings.png,512,512,1dca203b4ac9c689fa54536ede1b75e34cb7b246c52eb3f8b0f392a04082ff78
+13103,Epic Mail Leggings,mail_leggings,4,legs,Armor,2,res://assets/ui/equipment/mail_leggings.png,512,512,1dca203b4ac9c689fa54536ede1b75e34cb7b246c52eb3f8b0f392a04082ff78
+13104,Legendary Mail Leggings,mail_leggings,5,legs,Armor,2,res://assets/ui/equipment/mail_leggings.png,512,512,1dca203b4ac9c689fa54536ede1b75e34cb7b246c52eb3f8b0f392a04082ff78
+13105,Primordial Mail Leggings,mail_leggings,6,legs,Armor,2,res://assets/ui/equipment/mail_leggings.png,512,512,1dca203b4ac9c689fa54536ede1b75e34cb7b246c52eb3f8b0f392a04082ff78
+13110,Common Plate Leggings,plate_leggings,1,legs,Armor,2,res://assets/ui/equipment/plate_leggings.png,512,512,b7af492588b0e84c4415f928d9372bb250ac2c0fa2dba04b3082bbea6c474a32
+13111,Uncommon Plate Leggings,plate_leggings,2,legs,Armor,2,res://assets/ui/equipment/plate_leggings.png,512,512,b7af492588b0e84c4415f928d9372bb250ac2c0fa2dba04b3082bbea6c474a32
+13112,Rare Plate Leggings,plate_leggings,3,legs,Armor,2,res://assets/ui/equipment/plate_leggings.png,512,512,b7af492588b0e84c4415f928d9372bb250ac2c0fa2dba04b3082bbea6c474a32
+13113,Epic Plate Leggings,plate_leggings,4,legs,Armor,2,res://assets/ui/equipment/plate_leggings.png,512,512,b7af492588b0e84c4415f928d9372bb250ac2c0fa2dba04b3082bbea6c474a32
+13114,Legendary Plate Leggings,plate_leggings,5,legs,Armor,2,res://assets/ui/equipment/plate_leggings.png,512,512,b7af492588b0e84c4415f928d9372bb250ac2c0fa2dba04b3082bbea6c474a32
+13115,Primordial Plate Leggings,plate_leggings,6,legs,Armor,2,res://assets/ui/equipment/plate_leggings.png,512,512,b7af492588b0e84c4415f928d9372bb250ac2c0fa2dba04b3082bbea6c474a32
+13120,Common Cloth Shoes,cloth_shoes,1,boots,Armor,2,res://assets/ui/equipment/cloth_shoes.png,512,512,9763b23e79818313c04601dc129d28dda425bf001e6b775d313352d040cbd825
+13121,Uncommon Cloth Shoes,cloth_shoes,2,boots,Armor,2,res://assets/ui/equipment/cloth_shoes.png,512,512,9763b23e79818313c04601dc129d28dda425bf001e6b775d313352d040cbd825
+13122,Rare Cloth Shoes,cloth_shoes,3,boots,Armor,2,res://assets/ui/equipment/cloth_shoes.png,512,512,9763b23e79818313c04601dc129d28dda425bf001e6b775d313352d040cbd825
+13123,Epic Cloth Shoes,cloth_shoes,4,boots,Armor,2,res://assets/ui/equipment/cloth_shoes.png,512,512,9763b23e79818313c04601dc129d28dda425bf001e6b775d313352d040cbd825
+13124,Legendary Cloth Shoes,cloth_shoes,5,boots,Armor,2,res://assets/ui/equipment/cloth_shoes.png,512,512,9763b23e79818313c04601dc129d28dda425bf001e6b775d313352d040cbd825
+13125,Primordial Cloth Shoes,cloth_shoes,6,boots,Armor,2,res://assets/ui/equipment/cloth_shoes.png,512,512,9763b23e79818313c04601dc129d28dda425bf001e6b775d313352d040cbd825
+13130,Common Leather Boots,leather_boots,1,boots,Armor,2,res://assets/ui/equipment/leather_boots.png,512,512,155e2d917a3a48a9e29a91d22baae950f25da3fa4605e48dbb2181c9ed8106e6
+13131,Uncommon Leather Boots,leather_boots,2,boots,Armor,2,res://assets/ui/equipment/leather_boots.png,512,512,155e2d917a3a48a9e29a91d22baae950f25da3fa4605e48dbb2181c9ed8106e6
+13132,Rare Leather Boots,leather_boots,3,boots,Armor,2,res://assets/ui/equipment/leather_boots.png,512,512,155e2d917a3a48a9e29a91d22baae950f25da3fa4605e48dbb2181c9ed8106e6
+13133,Epic Leather Boots,leather_boots,4,boots,Armor,2,res://assets/ui/equipment/leather_boots.png,512,512,155e2d917a3a48a9e29a91d22baae950f25da3fa4605e48dbb2181c9ed8106e6
+13134,Legendary Leather Boots,leather_boots,5,boots,Armor,2,res://assets/ui/equipment/leather_boots.png,512,512,155e2d917a3a48a9e29a91d22baae950f25da3fa4605e48dbb2181c9ed8106e6
+13135,Primordial Leather Boots,leather_boots,6,boots,Armor,2,res://assets/ui/equipment/leather_boots.png,512,512,155e2d917a3a48a9e29a91d22baae950f25da3fa4605e48dbb2181c9ed8106e6
+13140,Common Mail Boots,mail_boots,1,boots,Armor,2,res://assets/ui/equipment/mail_boots.png,512,512,790442fa1f63473fe1b025ed29f2d4bc39fd8bcb665de1ad50c3889fc5471b93
+13141,Uncommon Mail Boots,mail_boots,2,boots,Armor,2,res://assets/ui/equipment/mail_boots.png,512,512,790442fa1f63473fe1b025ed29f2d4bc39fd8bcb665de1ad50c3889fc5471b93
+13142,Rare Mail Boots,mail_boots,3,boots,Armor,2,res://assets/ui/equipment/mail_boots.png,512,512,790442fa1f63473fe1b025ed29f2d4bc39fd8bcb665de1ad50c3889fc5471b93
+13143,Epic Mail Boots,mail_boots,4,boots,Armor,2,res://assets/ui/equipment/mail_boots.png,512,512,790442fa1f63473fe1b025ed29f2d4bc39fd8bcb665de1ad50c3889fc5471b93
+13144,Legendary Mail Boots,mail_boots,5,boots,Armor,2,res://assets/ui/equipment/mail_boots.png,512,512,790442fa1f63473fe1b025ed29f2d4bc39fd8bcb665de1ad50c3889fc5471b93
+13145,Primordial Mail Boots,mail_boots,6,boots,Armor,2,res://assets/ui/equipment/mail_boots.png,512,512,790442fa1f63473fe1b025ed29f2d4bc39fd8bcb665de1ad50c3889fc5471b93
+13150,Common Plate Boots,plate_boots,1,boots,Armor,2,res://assets/ui/equipment/plate_boots.png,512,512,3878dbc9bc3f0e04af18fe20446bb229728713662ea8d6999382577c03fe4318
+13151,Uncommon Plate Boots,plate_boots,2,boots,Armor,2,res://assets/ui/equipment/plate_boots.png,512,512,3878dbc9bc3f0e04af18fe20446bb229728713662ea8d6999382577c03fe4318
+13152,Rare Plate Boots,plate_boots,3,boots,Armor,2,res://assets/ui/equipment/plate_boots.png,512,512,3878dbc9bc3f0e04af18fe20446bb229728713662ea8d6999382577c03fe4318
+13153,Epic Plate Boots,plate_boots,4,boots,Armor,2,res://assets/ui/equipment/plate_boots.png,512,512,3878dbc9bc3f0e04af18fe20446bb229728713662ea8d6999382577c03fe4318
+13154,Legendary Plate Boots,plate_boots,5,boots,Armor,2,res://assets/ui/equipment/plate_boots.png,512,512,3878dbc9bc3f0e04af18fe20446bb229728713662ea8d6999382577c03fe4318
+13155,Primordial Plate Boots,plate_boots,6,boots,Armor,2,res://assets/ui/equipment/plate_boots.png,512,512,3878dbc9bc3f0e04af18fe20446bb229728713662ea8d6999382577c03fe4318
+-201,Cape,cape,1,back,Armor,2,res://assets/ui/equipment/cape.png,512,512,cb95b29a554c8d7753146a9bf40f939efef9fbdc4287dec2378a2ee80d00fbbc
+-202,Cape,cape,2,back,Armor,2,res://assets/ui/equipment/cape.png,512,512,cb95b29a554c8d7753146a9bf40f939efef9fbdc4287dec2378a2ee80d00fbbc
+-203,Cape,cape,3,back,Armor,2,res://assets/ui/equipment/cape.png,512,512,cb95b29a554c8d7753146a9bf40f939efef9fbdc4287dec2378a2ee80d00fbbc
+-204,Cape,cape,4,back,Armor,2,res://assets/ui/equipment/cape.png,512,512,cb95b29a554c8d7753146a9bf40f939efef9fbdc4287dec2378a2ee80d00fbbc
+-205,Cape,cape,5,back,Armor,2,res://assets/ui/equipment/cape.png,512,512,cb95b29a554c8d7753146a9bf40f939efef9fbdc4287dec2378a2ee80d00fbbc
+-206,Cape,cape,6,back,Armor,2,res://assets/ui/equipment/cape.png,512,512,cb95b29a554c8d7753146a9bf40f939efef9fbdc4287dec2378a2ee80d00fbbc
+15000,Common Ashen Oath Ring,ashen_oath_ring,1,ring,Rings,4,res://assets/ui/equipment/ashen_oath_ring.png,512,512,00ac427331a793063ae2cb557cc8dc4b17d4a635f9bbeefb5878131d69489ed6
+15001,Uncommon Ashen Oath Ring,ashen_oath_ring,2,ring,Rings,4,res://assets/ui/equipment/ashen_oath_ring.png,512,512,00ac427331a793063ae2cb557cc8dc4b17d4a635f9bbeefb5878131d69489ed6
+15002,Rare Ashen Oath Ring,ashen_oath_ring,3,ring,Rings,4,res://assets/ui/equipment/ashen_oath_ring.png,512,512,00ac427331a793063ae2cb557cc8dc4b17d4a635f9bbeefb5878131d69489ed6
+15003,Epic Ashen Oath Ring,ashen_oath_ring,4,ring,Rings,4,res://assets/ui/equipment/ashen_oath_ring.png,512,512,00ac427331a793063ae2cb557cc8dc4b17d4a635f9bbeefb5878131d69489ed6
+15004,Legendary Ashen Oath Ring,ashen_oath_ring,5,ring,Rings,4,res://assets/ui/equipment/ashen_oath_ring.png,512,512,00ac427331a793063ae2cb557cc8dc4b17d4a635f9bbeefb5878131d69489ed6
+15005,Primordial Ashen Oath Ring,ashen_oath_ring,6,ring,Rings,4,res://assets/ui/equipment/ashen_oath_ring.png,512,512,00ac427331a793063ae2cb557cc8dc4b17d4a635f9bbeefb5878131d69489ed6
+15006,Common Brookglass Ring,brookglass_ring,1,ring,Rings,1,res://assets/ui/equipment/brookglass_ring.png,512,512,eca1551f0b9c5bb71e1e4696eec1722ba5a49d8117a3bc4336ac2a70b4146b29
+15007,Uncommon Brookglass Ring,brookglass_ring,2,ring,Rings,1,res://assets/ui/equipment/brookglass_ring.png,512,512,eca1551f0b9c5bb71e1e4696eec1722ba5a49d8117a3bc4336ac2a70b4146b29
+15008,Rare Brookglass Ring,brookglass_ring,3,ring,Rings,1,res://assets/ui/equipment/brookglass_ring.png,512,512,eca1551f0b9c5bb71e1e4696eec1722ba5a49d8117a3bc4336ac2a70b4146b29
+15009,Epic Brookglass Ring,brookglass_ring,4,ring,Rings,1,res://assets/ui/equipment/brookglass_ring.png,512,512,eca1551f0b9c5bb71e1e4696eec1722ba5a49d8117a3bc4336ac2a70b4146b29
+15010,Legendary Brookglass Ring,brookglass_ring,5,ring,Rings,1,res://assets/ui/equipment/brookglass_ring.png,512,512,eca1551f0b9c5bb71e1e4696eec1722ba5a49d8117a3bc4336ac2a70b4146b29
+15011,Primordial Brookglass Ring,brookglass_ring,6,ring,Rings,1,res://assets/ui/equipment/brookglass_ring.png,512,512,eca1551f0b9c5bb71e1e4696eec1722ba5a49d8117a3bc4336ac2a70b4146b29
+15012,Common Embercoil Ring,embercoil_ring,1,ring,Rings,4,res://assets/ui/equipment/embercoin_ring.png,512,512,fa5949a4d842b2433809cb8017d2680674e0cbcc4be1be68c08afaf2aaaf521f
+15013,Uncommon Embercoil Ring,embercoil_ring,2,ring,Rings,4,res://assets/ui/equipment/embercoin_ring.png,512,512,fa5949a4d842b2433809cb8017d2680674e0cbcc4be1be68c08afaf2aaaf521f
+15014,Rare Embercoil Ring,embercoil_ring,3,ring,Rings,4,res://assets/ui/equipment/embercoin_ring.png,512,512,fa5949a4d842b2433809cb8017d2680674e0cbcc4be1be68c08afaf2aaaf521f
+15015,Epic Embercoil Ring,embercoil_ring,4,ring,Rings,4,res://assets/ui/equipment/embercoin_ring.png,512,512,fa5949a4d842b2433809cb8017d2680674e0cbcc4be1be68c08afaf2aaaf521f
+15016,Legendary Embercoil Ring,embercoil_ring,5,ring,Rings,4,res://assets/ui/equipment/embercoin_ring.png,512,512,fa5949a4d842b2433809cb8017d2680674e0cbcc4be1be68c08afaf2aaaf521f
+15017,Primordial Embercoil Ring,embercoil_ring,6,ring,Rings,4,res://assets/ui/equipment/embercoin_ring.png,512,512,fa5949a4d842b2433809cb8017d2680674e0cbcc4be1be68c08afaf2aaaf521f
+15018,Common Mossbound Ring,mossbound_ring,1,ring,Rings,4,res://assets/ui/equipment/mossbound_ring.png,512,512,65599add66c639ea6e4b06db43509d5a30a1e31b76abcbbd835edfd6a7bbb9c8
+15019,Uncommon Mossbound Ring,mossbound_ring,2,ring,Rings,4,res://assets/ui/equipment/mossbound_ring.png,512,512,65599add66c639ea6e4b06db43509d5a30a1e31b76abcbbd835edfd6a7bbb9c8
+15020,Rare Mossbound Ring,mossbound_ring,3,ring,Rings,4,res://assets/ui/equipment/mossbound_ring.png,512,512,65599add66c639ea6e4b06db43509d5a30a1e31b76abcbbd835edfd6a7bbb9c8
+15021,Epic Mossbound Ring,mossbound_ring,4,ring,Rings,4,res://assets/ui/equipment/mossbound_ring.png,512,512,65599add66c639ea6e4b06db43509d5a30a1e31b76abcbbd835edfd6a7bbb9c8
+15022,Legendary Mossbound Ring,mossbound_ring,5,ring,Rings,4,res://assets/ui/equipment/mossbound_ring.png,512,512,65599add66c639ea6e4b06db43509d5a30a1e31b76abcbbd835edfd6a7bbb9c8
+15023,Primordial Mossbound Ring,mossbound_ring,6,ring,Rings,4,res://assets/ui/equipment/mossbound_ring.png,512,512,65599add66c639ea6e4b06db43509d5a30a1e31b76abcbbd835edfd6a7bbb9c8
+15024,Common Starling Ring,starling_ring,1,ring,Rings,4,res://assets/ui/equipment/starling_ring.png,512,512,91add78d833d4fb568ec0f9d18b779331de66852512aba6eed5defc8958b23b3
+15025,Uncommon Starling Ring,starling_ring,2,ring,Rings,4,res://assets/ui/equipment/starling_ring.png,512,512,91add78d833d4fb568ec0f9d18b779331de66852512aba6eed5defc8958b23b3
+15026,Rare Starling Ring,starling_ring,3,ring,Rings,4,res://assets/ui/equipment/starling_ring.png,512,512,91add78d833d4fb568ec0f9d18b779331de66852512aba6eed5defc8958b23b3
+15027,Epic Starling Ring,starling_ring,4,ring,Rings,4,res://assets/ui/equipment/starling_ring.png,512,512,91add78d833d4fb568ec0f9d18b779331de66852512aba6eed5defc8958b23b3
+15028,Legendary Starling Ring,starling_ring,5,ring,Rings,4,res://assets/ui/equipment/starling_ring.png,512,512,91add78d833d4fb568ec0f9d18b779331de66852512aba6eed5defc8958b23b3
+15029,Primordial Starling Ring,starling_ring,6,ring,Rings,4,res://assets/ui/equipment/starling_ring.png,512,512,91add78d833d4fb568ec0f9d18b779331de66852512aba6eed5defc8958b23b3
+15030,Common Ironroot Ring,ironroot_ring,1,ring,Rings,4,res://assets/ui/equipment/ironroot_ring.png,512,512,c6ec2b830620c705d0a3b667420bacb01196240efe3ca2bf77f11aee25139de4
+15031,Uncommon Ironroot Ring,ironroot_ring,2,ring,Rings,4,res://assets/ui/equipment/ironroot_ring.png,512,512,c6ec2b830620c705d0a3b667420bacb01196240efe3ca2bf77f11aee25139de4
+15032,Rare Ironroot Ring,ironroot_ring,3,ring,Rings,4,res://assets/ui/equipment/ironroot_ring.png,512,512,c6ec2b830620c705d0a3b667420bacb01196240efe3ca2bf77f11aee25139de4
+15033,Epic Ironroot Ring,ironroot_ring,4,ring,Rings,4,res://assets/ui/equipment/ironroot_ring.png,512,512,c6ec2b830620c705d0a3b667420bacb01196240efe3ca2bf77f11aee25139de4
+15034,Legendary Ironroot Ring,ironroot_ring,5,ring,Rings,4,res://assets/ui/equipment/ironroot_ring.png,512,512,c6ec2b830620c705d0a3b667420bacb01196240efe3ca2bf77f11aee25139de4
+15035,Primordial Ironroot Ring,ironroot_ring,6,ring,Rings,4,res://assets/ui/equipment/ironroot_ring.png,512,512,c6ec2b830620c705d0a3b667420bacb01196240efe3ca2bf77f11aee25139de4
+15036,Common Gilded Moth Ring,gilded_moth_ring,1,ring,Rings,4,res://assets/ui/equipment/gilded_moth_ring.png,512,512,91455be8a45769aa9cd6eb8cc84c16bb87f6ded3863294be78e2a4d95b40c0cc
+15037,Uncommon Gilded Moth Ring,gilded_moth_ring,2,ring,Rings,4,res://assets/ui/equipment/gilded_moth_ring.png,512,512,91455be8a45769aa9cd6eb8cc84c16bb87f6ded3863294be78e2a4d95b40c0cc
+15038,Rare Gilded Moth Ring,gilded_moth_ring,3,ring,Rings,4,res://assets/ui/equipment/gilded_moth_ring.png,512,512,91455be8a45769aa9cd6eb8cc84c16bb87f6ded3863294be78e2a4d95b40c0cc
+15039,Epic Gilded Moth Ring,gilded_moth_ring,4,ring,Rings,4,res://assets/ui/equipment/gilded_moth_ring.png,512,512,91455be8a45769aa9cd6eb8cc84c16bb87f6ded3863294be78e2a4d95b40c0cc
+15040,Legendary Gilded Moth Ring,gilded_moth_ring,5,ring,Rings,4,res://assets/ui/equipment/gilded_moth_ring.png,512,512,91455be8a45769aa9cd6eb8cc84c16bb87f6ded3863294be78e2a4d95b40c0cc
+15041,Primordial Gilded Moth Ring,gilded_moth_ring,6,ring,Rings,4,res://assets/ui/equipment/gilded_moth_ring.png,512,512,91455be8a45769aa9cd6eb8cc84c16bb87f6ded3863294be78e2a4d95b40c0cc
+15042,Common Hollow Moon Ring,hollow_moon_ring,1,ring,Rings,4,res://assets/ui/equipment/hollow_moon_ring.png,512,512,fa4134c573047313e79d28f8cb9300ae95adcfb3ea6d79bdcb4996d92079fc9b
+15043,Uncommon Hollow Moon Ring,hollow_moon_ring,2,ring,Rings,4,res://assets/ui/equipment/hollow_moon_ring.png,512,512,fa4134c573047313e79d28f8cb9300ae95adcfb3ea6d79bdcb4996d92079fc9b
+15044,Rare Hollow Moon Ring,hollow_moon_ring,3,ring,Rings,4,res://assets/ui/equipment/hollow_moon_ring.png,512,512,fa4134c573047313e79d28f8cb9300ae95adcfb3ea6d79bdcb4996d92079fc9b
+15045,Epic Hollow Moon Ring,hollow_moon_ring,4,ring,Rings,4,res://assets/ui/equipment/hollow_moon_ring.png,512,512,fa4134c573047313e79d28f8cb9300ae95adcfb3ea6d79bdcb4996d92079fc9b
+15046,Legendary Hollow Moon Ring,hollow_moon_ring,5,ring,Rings,4,res://assets/ui/equipment/hollow_moon_ring.png,512,512,fa4134c573047313e79d28f8cb9300ae95adcfb3ea6d79bdcb4996d92079fc9b
+15047,Primordial Hollow Moon Ring,hollow_moon_ring,6,ring,Rings,4,res://assets/ui/equipment/hollow_moon_ring.png,512,512,fa4134c573047313e79d28f8cb9300ae95adcfb3ea6d79bdcb4996d92079fc9b
+15048,Common Thornsignet Ring,thornsignet_ring,1,ring,Rings,4,res://assets/ui/equipment/thornsignet_ring.png,512,512,4d19dec3b2e70af0fdb3c42cdaa4b9ecc91943d01d89ce760c6352b87d30e55f
+15049,Uncommon Thornsignet Ring,thornsignet_ring,2,ring,Rings,4,res://assets/ui/equipment/thornsignet_ring.png,512,512,4d19dec3b2e70af0fdb3c42cdaa4b9ecc91943d01d89ce760c6352b87d30e55f
+15050,Rare Thornsignet Ring,thornsignet_ring,3,ring,Rings,4,res://assets/ui/equipment/thornsignet_ring.png,512,512,4d19dec3b2e70af0fdb3c42cdaa4b9ecc91943d01d89ce760c6352b87d30e55f
+15051,Epic Thornsignet Ring,thornsignet_ring,4,ring,Rings,4,res://assets/ui/equipment/thornsignet_ring.png,512,512,4d19dec3b2e70af0fdb3c42cdaa4b9ecc91943d01d89ce760c6352b87d30e55f
+15052,Legendary Thornsignet Ring,thornsignet_ring,5,ring,Rings,4,res://assets/ui/equipment/thornsignet_ring.png,512,512,4d19dec3b2e70af0fdb3c42cdaa4b9ecc91943d01d89ce760c6352b87d30e55f
+15053,Primordial Thornsignet Ring,thornsignet_ring,6,ring,Rings,4,res://assets/ui/equipment/thornsignet_ring.png,512,512,4d19dec3b2e70af0fdb3c42cdaa4b9ecc91943d01d89ce760c6352b87d30e55f
+15054,Common Deepdelver Ring,deepdelver_ring,1,ring,Rings,4,res://assets/ui/equipment/deepdveler_ring.png,512,512,8e60ea7636a165a02c77e203659495c70cd1b313ddb0210f369ee442db903acb
+15055,Uncommon Deepdelver Ring,deepdelver_ring,2,ring,Rings,4,res://assets/ui/equipment/deepdveler_ring.png,512,512,8e60ea7636a165a02c77e203659495c70cd1b313ddb0210f369ee442db903acb
+15056,Rare Deepdelver Ring,deepdelver_ring,3,ring,Rings,4,res://assets/ui/equipment/deepdveler_ring.png,512,512,8e60ea7636a165a02c77e203659495c70cd1b313ddb0210f369ee442db903acb
+15057,Epic Deepdelver Ring,deepdelver_ring,4,ring,Rings,4,res://assets/ui/equipment/deepdveler_ring.png,512,512,8e60ea7636a165a02c77e203659495c70cd1b313ddb0210f369ee442db903acb
+15058,Legendary Deepdelver Ring,deepdelver_ring,5,ring,Rings,4,res://assets/ui/equipment/deepdveler_ring.png,512,512,8e60ea7636a165a02c77e203659495c70cd1b313ddb0210f369ee442db903acb
+15059,Primordial Deepdelver Ring,deepdelver_ring,6,ring,Rings,4,res://assets/ui/equipment/deepdveler_ring.png,512,512,8e60ea7636a165a02c77e203659495c70cd1b313ddb0210f369ee442db903acb
+15060,Common Sunward Amulet,sunward_amulet,1,neck,Amulets,4,res://assets/ui/equipment/sunward_amulet.png,512,512,508b76f9565d780e4f97b59d785d79e9ab2d86a850f1868946a3d314992b8532
+15061,Uncommon Sunward Amulet,sunward_amulet,2,neck,Amulets,4,res://assets/ui/equipment/sunward_amulet.png,512,512,508b76f9565d780e4f97b59d785d79e9ab2d86a850f1868946a3d314992b8532
+15062,Rare Sunward Amulet,sunward_amulet,3,neck,Amulets,4,res://assets/ui/equipment/sunward_amulet.png,512,512,508b76f9565d780e4f97b59d785d79e9ab2d86a850f1868946a3d314992b8532
+15063,Epic Sunward Amulet,sunward_amulet,4,neck,Amulets,4,res://assets/ui/equipment/sunward_amulet.png,512,512,508b76f9565d780e4f97b59d785d79e9ab2d86a850f1868946a3d314992b8532
+15064,Legendary Sunward Amulet,sunward_amulet,5,neck,Amulets,4,res://assets/ui/equipment/sunward_amulet.png,512,512,508b76f9565d780e4f97b59d785d79e9ab2d86a850f1868946a3d314992b8532
+15065,Primordial Sunward Amulet,sunward_amulet,6,neck,Amulets,4,res://assets/ui/equipment/sunward_amulet.png,512,512,508b76f9565d780e4f97b59d785d79e9ab2d86a850f1868946a3d314992b8532
+15066,Common Veilstitch Amulet,veilstitch_amulet,1,neck,Amulets,4,res://assets/ui/equipment/veilstitch_amulet.png,512,512,35698f40b26b471a550eb70138f8792bd851579e2012788e50c363d81cc4d3af
+15067,Uncommon Veilstitch Amulet,veilstitch_amulet,2,neck,Amulets,4,res://assets/ui/equipment/veilstitch_amulet.png,512,512,35698f40b26b471a550eb70138f8792bd851579e2012788e50c363d81cc4d3af
+15068,Rare Veilstitch Amulet,veilstitch_amulet,3,neck,Amulets,4,res://assets/ui/equipment/veilstitch_amulet.png,512,512,35698f40b26b471a550eb70138f8792bd851579e2012788e50c363d81cc4d3af
+15069,Epic Veilstitch Amulet,veilstitch_amulet,4,neck,Amulets,4,res://assets/ui/equipment/veilstitch_amulet.png,512,512,35698f40b26b471a550eb70138f8792bd851579e2012788e50c363d81cc4d3af
+15070,Legendary Veilstitch Amulet,veilstitch_amulet,5,neck,Amulets,4,res://assets/ui/equipment/veilstitch_amulet.png,512,512,35698f40b26b471a550eb70138f8792bd851579e2012788e50c363d81cc4d3af
+15071,Primordial Veilstitch Amulet,veilstitch_amulet,6,neck,Amulets,4,res://assets/ui/equipment/veilstitch_amulet.png,512,512,35698f40b26b471a550eb70138f8792bd851579e2012788e50c363d81cc4d3af
+15072,Common Stormglass Amulet,stormglass_amulet,1,neck,Amulets,4,res://assets/ui/equipment/stormglass_amulet.png,512,512,d4662ab049209b2872c4a5c0bff520380851ca20c16b508a432ae9f2db1e9677
+15073,Uncommon Stormglass Amulet,stormglass_amulet,2,neck,Amulets,4,res://assets/ui/equipment/stormglass_amulet.png,512,512,d4662ab049209b2872c4a5c0bff520380851ca20c16b508a432ae9f2db1e9677
+15074,Rare Stormglass Amulet,stormglass_amulet,3,neck,Amulets,4,res://assets/ui/equipment/stormglass_amulet.png,512,512,d4662ab049209b2872c4a5c0bff520380851ca20c16b508a432ae9f2db1e9677
+15075,Epic Stormglass Amulet,stormglass_amulet,4,neck,Amulets,4,res://assets/ui/equipment/stormglass_amulet.png,512,512,d4662ab049209b2872c4a5c0bff520380851ca20c16b508a432ae9f2db1e9677
+15076,Legendary Stormglass Amulet,stormglass_amulet,5,neck,Amulets,4,res://assets/ui/equipment/stormglass_amulet.png,512,512,d4662ab049209b2872c4a5c0bff520380851ca20c16b508a432ae9f2db1e9677
+15077,Primordial Stormglass Amulet,stormglass_amulet,6,neck,Amulets,4,res://assets/ui/equipment/stormglass_amulet.png,512,512,d4662ab049209b2872c4a5c0bff520380851ca20c16b508a432ae9f2db1e9677
+15078,Common Verdant Amulet,verdant_amulet,1,neck,Amulets,4,res://assets/ui/equipment/verdant_amulet.png,512,512,80df642f642f0e36840144e9c991842d1a0edd1d67c8817f1b8b0b88d61acd18
+15079,Uncommon Verdant Amulet,verdant_amulet,2,neck,Amulets,4,res://assets/ui/equipment/verdant_amulet.png,512,512,80df642f642f0e36840144e9c991842d1a0edd1d67c8817f1b8b0b88d61acd18
+15080,Rare Verdant Amulet,verdant_amulet,3,neck,Amulets,4,res://assets/ui/equipment/verdant_amulet.png,512,512,80df642f642f0e36840144e9c991842d1a0edd1d67c8817f1b8b0b88d61acd18
+15081,Epic Verdant Amulet,verdant_amulet,4,neck,Amulets,4,res://assets/ui/equipment/verdant_amulet.png,512,512,80df642f642f0e36840144e9c991842d1a0edd1d67c8817f1b8b0b88d61acd18
+15082,Legendary Verdant Amulet,verdant_amulet,5,neck,Amulets,4,res://assets/ui/equipment/verdant_amulet.png,512,512,80df642f642f0e36840144e9c991842d1a0edd1d67c8817f1b8b0b88d61acd18
+15083,Primordial Verdant Amulet,verdant_amulet,6,neck,Amulets,4,res://assets/ui/equipment/verdant_amulet.png,512,512,80df642f642f0e36840144e9c991842d1a0edd1d67c8817f1b8b0b88d61acd18
+15084,Common Nullstone Amulet,nullstone_amulet,1,neck,Amulets,4,res://assets/ui/equipment/nullstone_amulet.png,512,512,c8119b10dbc93d5be091f6e3fdc1074b820afe3afe6b3aaeb61f5bf137876c85
+15085,Uncommon Nullstone Amulet,nullstone_amulet,2,neck,Amulets,4,res://assets/ui/equipment/nullstone_amulet.png,512,512,c8119b10dbc93d5be091f6e3fdc1074b820afe3afe6b3aaeb61f5bf137876c85
+15086,Rare Nullstone Amulet,nullstone_amulet,3,neck,Amulets,4,res://assets/ui/equipment/nullstone_amulet.png,512,512,c8119b10dbc93d5be091f6e3fdc1074b820afe3afe6b3aaeb61f5bf137876c85
+15087,Epic Nullstone Amulet,nullstone_amulet,4,neck,Amulets,4,res://assets/ui/equipment/nullstone_amulet.png,512,512,c8119b10dbc93d5be091f6e3fdc1074b820afe3afe6b3aaeb61f5bf137876c85
+15088,Legendary Nullstone Amulet,nullstone_amulet,5,neck,Amulets,4,res://assets/ui/equipment/nullstone_amulet.png,512,512,c8119b10dbc93d5be091f6e3fdc1074b820afe3afe6b3aaeb61f5bf137876c85
+15089,Primordial Nullstone Amulet,nullstone_amulet,6,neck,Amulets,4,res://assets/ui/equipment/nullstone_amulet.png,512,512,c8119b10dbc93d5be091f6e3fdc1074b820afe3afe6b3aaeb61f5bf137876c85
+14000,Common Pickaxe,pickaxe,1,main_hand,Tools,2,res://assets/ui/equipment/pickaxe.png,512,512,aedf95e9cd2a51c228ea1c6321ea885d3474c2d3e1251173370094324fd8cf85
+14001,Uncommon Pickaxe,pickaxe,2,main_hand,Tools,2,res://assets/ui/equipment/pickaxe.png,512,512,aedf95e9cd2a51c228ea1c6321ea885d3474c2d3e1251173370094324fd8cf85
+14002,Rare Pickaxe,pickaxe,3,main_hand,Tools,2,res://assets/ui/equipment/pickaxe.png,512,512,aedf95e9cd2a51c228ea1c6321ea885d3474c2d3e1251173370094324fd8cf85
+14003,Epic Pickaxe,pickaxe,4,main_hand,Tools,2,res://assets/ui/equipment/pickaxe.png,512,512,aedf95e9cd2a51c228ea1c6321ea885d3474c2d3e1251173370094324fd8cf85
+14004,Legendary Pickaxe,pickaxe,5,main_hand,Tools,2,res://assets/ui/equipment/pickaxe.png,512,512,aedf95e9cd2a51c228ea1c6321ea885d3474c2d3e1251173370094324fd8cf85
+14005,Unique Pickaxe,pickaxe,6,main_hand,Tools,2,res://assets/ui/equipment/pickaxe.png,512,512,aedf95e9cd2a51c228ea1c6321ea885d3474c2d3e1251173370094324fd8cf85
+14010,Common Woodcutting Axe,woodcutting_axe,1,main_hand,Tools,2,res://assets/ui/equipment/woodcutting_axe.png,512,512,83fcafd98460e881cff962f8d0b9f7f480441d7110ed3b24125cd165b0cea448
+14011,Uncommon Woodcutting Axe,woodcutting_axe,2,main_hand,Tools,2,res://assets/ui/equipment/woodcutting_axe.png,512,512,83fcafd98460e881cff962f8d0b9f7f480441d7110ed3b24125cd165b0cea448
+14012,Rare Woodcutting Axe,woodcutting_axe,3,main_hand,Tools,2,res://assets/ui/equipment/woodcutting_axe.png,512,512,83fcafd98460e881cff962f8d0b9f7f480441d7110ed3b24125cd165b0cea448
+14013,Epic Woodcutting Axe,woodcutting_axe,4,main_hand,Tools,2,res://assets/ui/equipment/woodcutting_axe.png,512,512,83fcafd98460e881cff962f8d0b9f7f480441d7110ed3b24125cd165b0cea448
+14014,Legendary Woodcutting Axe,woodcutting_axe,5,main_hand,Tools,2,res://assets/ui/equipment/woodcutting_axe.png,512,512,83fcafd98460e881cff962f8d0b9f7f480441d7110ed3b24125cd165b0cea448
+14015,Unique Woodcutting Axe,woodcutting_axe,6,main_hand,Tools,2,res://assets/ui/equipment/woodcutting_axe.png,512,512,83fcafd98460e881cff962f8d0b9f7f480441d7110ed3b24125cd165b0cea448
+2401,Venom Extractor,venom_extractor,1,,Tools,2,res://assets/ui/equipment/venom_extractor.png,512,512,033da8cab2be76932246388d778c4827c7f6cb674ca7af7d018c8b13293d241e
+2101,Wood Log,wood_log,1,,Timber,1,res://assets/ui/equipment/logs.png,512,512,63b8ea47f4e57888c0ba0a1d2ade9660ef182c5a38d1db2308e9d8409c99f57d
+2102,Scavenged Wood,scavenged_wood,1,,Timber,5,res://assets/ui/equipment/wood_t1.png,512,512,ca4a3142ad27e301979486ba575ed32d21d65df3e35993f8415c813f483dec32
+2103,Seasoned Wood,seasoned_wood,2,,Timber,5,res://assets/ui/equipment/wood_t2.png,512,512,4406d5909a41987951c47ab1377479e67f97aac5782539ecd1b1946a31cacb75
+2104,Treated Wood,treated_wood,3,,Timber,5,res://assets/ui/equipment/wood_t3.png,512,512,0dc9b81012cfc09c2984788126cde3f467aa7fae025a371b16b71b00ad9e428d
+2105,Densified Wood,densified_wood,4,,Timber,5,res://assets/ui/equipment/wood_t4.png,512,512,f5e768e152e8a805b1f958d3695cf309e341b055ac0028a5ee3d501038196993
+2106,Tempered Wood,tempered_wood,5,,Timber,5,res://assets/ui/equipment/wood_t5.png,512,512,894bfa1535cc21724299b57d25fed1d7b5fe296a3ea2b1061419118941e34f4d
+2107,Primordial Wood,primordial_wood,6,,Timber,5,res://assets/ui/equipment/wood_t6.png,512,512,18d027e12b73dee9e65c9a52d4f31aface42cfbe3e9dd63567617f5fcbbd777c
+2201,Iron Ore,ore,1,,Metals,5,res://assets/ui/equipment/ore.png,512,512,b494408a26da7f7309f882a1e1e4c41f95ba34e2dd4a150ac4d818c175299698
+2202,Slag Metal,slag_metal,1,,Metals,5,res://assets/ui/equipment/metal_t1.png,512,512,438f1e89b07b97ca3dd53224eafed1787101df76d64e468a1e53de62bf2af2c6
+2203,Smelted Metal,smelted_metal,2,,Metals,5,res://assets/ui/equipment/metal_t2.png,512,512,3ffed5e18298ac3df7745930f9b5f8542fc9626e99e321b3ca283b3b28034596
+2204,Purified Metal,purified_metal,3,,Metals,5,res://assets/ui/equipment/metal_t3.png,512,512,8406d77a7be3ec58fd0226683286d0e82b2fe2ebfe3a1aab60c7ec7b25347792
+2205,Annealed Metal,annealed_metal,4,,Metals,5,res://assets/ui/equipment/metal_t4.png,512,512,79020164868105378ad1f319eac173ab50bbe197b653a64b72600f27a5395a4d
+2206,Tempered Metal,tempered_metal,5,,Metals,5,res://assets/ui/equipment/metal_t5.png,512,512,9929040f4eb0e8a8eb826b3ab545b2c20928d84655f15ef92a85d894a95fb85b
+2207,Primordial Metal,primordial_metal,6,,Metals,5,res://assets/ui/equipment/metal_t6.png,512,512,a10a795100e88282ac88f9aba96de2d777a3a575645440573a9133b1f541ec82
+2301,Knowledge Essence,knowledge_essence,1,,Knowledge,1,res://assets/ui/equipment/essence.png,512,512,8f394e0023f1ba2441ff67f56bc37148ac3dae2887d4e6d8c967fe7057b37a16
+2302,Knowledge Dust,knowledge_dust,1,,Knowledge,6,res://assets/ui/equipment/knowledge_t1.png,512,512,08f43b4cb00994f1baf6868fb5b4794cb86b23e74ba06a5feb1c25c82acb1a1d
+2303,Knowledge Fragment,knowledge_fragment,2,,Knowledge,6,res://assets/ui/equipment/knowledge_t2.png,512,512,36adc0e818f8d857c4b9f0e2b2be67a17de6b115cf6b330199add5ec574fa3a1
+2304,Knowledge Shard,knowledge_shard,3,,Knowledge,6,res://assets/ui/equipment/knowledge_t3.png,512,512,23d805c24e370831e0b50dda8f728e39a20005060eb82ab17817704dccd5c1a3
+2305,Knowledge Core,knowledge_core,4,,Knowledge,6,res://assets/ui/equipment/knowledge_t4.png,512,512,951543313ad35a1097a268d2e18beed504fd0f3af7aa8dbbb2ffe2e714447d92
+2306,Ancient Knowledge,ancient_knowledge,5,,Knowledge,6,res://assets/ui/equipment/knowledge_t5.png,512,512,5d300746ea629f02424f110fadd4a56b02329a4266e1981f2a81ca6e330d23ec
+2307,Primordial Knowledge,primordial_knowledge,6,,Knowledge,6,res://assets/ui/equipment/knowledge_t6.png,512,512,10ef46b2b9a1741b62ee1bce0b55dfb9abe2d904f272941738962fb59719d762
+2001,Straight Guard,straight_guard,1,,Components,6,res://assets/ui/equipment/straight_guard.png,512,512,d2cbf50979eddff9d08904484e2667b8d33e18faaa317aa568f15e5b7bfb2da5
+2002,Razor Fang,razor_fang,1,,Components,6,res://assets/ui/equipment/razor_fang.png,512,512,5e84bdc30c01c28678464a00ed7457fa8c6d29f2ce722f902bcc1e49f7e8e268
+2003,Longblade Spine,longblade_spine,1,,Components,6,res://assets/ui/equipment/longblade_spine.png,512,512,2991ea354db5c89b7a9a2edea5dda0e54ebf397cd5ab771a026164dd107594ab
+-101,Prismarch Crystal,prism_shard,4,,Components,6,res://assets/ui/equipment/delver_crystal.png,512,512,2095bac5d6d1b88e262a18f1ce10e1a1a3475128aab5b893a32f468600769ec2
+-102,Azure Scale,azure_scale,5,,Components,6,res://assets/ui/equipment/azure_scale.png,512,512,40de2edd529ad00a680c51bbbc952fb5533a5597d535e2882f3b01bcbfdecde5
+-103,Seraph's Sunthread,solar_thread,6,,Components,6,res://assets/ui/equipment/whisper_thread.png,512,512,c42f5bb7e46e6644fd761ce2623c07b0501af8caea4efbf1c5456090320cef9a
+-104,Primordial Shard,primordial_shard,6,,Components,6,res://assets/ui/equipment/primordial_shard.png,512,512,8cacf67cd2421befdad0ec5c8381728588fca64ef6233251ab7a66595a6f8f60

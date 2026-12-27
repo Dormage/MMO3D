@@ -207,6 +207,14 @@ func cue(key: String, trim := 0.0, varied := false) -> void:
 	if now-int(last_played.get(key,-1000)) < 100:
 		return
 	last_played[key] = now
+	voice.stream = _sample(key)
+	voice.pitch_scale = variation.randf_range(.92,1.08) if varied else 1.0
+	voice.volume_db = SFX_DB+trim
+	if varied:
+		voice.volume_db += linear_to_db(variation.randf_range(.92,1.08))
+	voice.play()
+
+func _sample(key: String) -> AudioStream:
 	# All takes share the same multi-hit cooldown. Pick a different recording
 	# before applying the smaller per-voice pitch and gain variation.
 	if key.begins_with("impacts/"):
@@ -216,14 +224,9 @@ func cue(key: String, trim := 0.0, varied := false) -> void:
 		impact_take[key] = take
 		key += ["","_2","_3"][take]
 	if not sounds.has(key):
-		var modern := key.begins_with("skill_") or key.begins_with("impacts/") or key.begins_with("skills/")
+		var modern := key == "shield_clang" or key.begins_with("skill_") or key.begins_with("impacts/") or key.begins_with("skills/")
 		sounds[key] = load(("res://assets/audio/" if modern else ROOT)+key+".wav")
-	voice.stream = sounds[key]
-	voice.pitch_scale = variation.randf_range(.92,1.08) if varied else 1.0
-	voice.volume_db = SFX_DB+trim
-	if varied:
-		voice.volume_db += linear_to_db(variation.randf_range(.92,1.08))
-	voice.play()
+	return sounds[key]
 
 func _available_voice() -> AudioStreamPlayer:
 	for voice in voices:
@@ -243,11 +246,16 @@ func attack(actor: CharacterBody3D) -> void:
 		cue(key,0,true)
 
 # The attacker supplies the weapon even on the receiving PvP client.
-func weapon_contact(attacker: CharacterBody3D, armor: bool, skill := "") -> void:
+func weapon_contact(attacker: CharacterBody3D, armor: bool, skill := "", weapon := "", observer_at: CharacterBody3D = null) -> void:
 	var hand: Array = attacker.equipment.get("main_hand",[]) if attacker else []
-	var weapon := String(hand[0]) if not hand.is_empty() else ""
+	if weapon.is_empty() and not hand.is_empty(): weapon = hand[0]
 	var key := "impacts/%s_%s" % [weapon,"armor" if armor else "flesh"]
-	if weapon.is_empty() or not ResourceLoader.exists("res://assets/audio/"+key+".wav"):
+	var has_clip := not weapon.is_empty() and ResourceLoader.exists("res://assets/audio/"+key+".wav")
+	if observer_at:
+		if _audible(attacker):
+			peer_contact(observer_at,"ArmorImpact",key if has_clip else "combat/player_hit")
+		return
+	if not has_clip:
 		impact(armor)
 		return
 	combat()
@@ -285,6 +293,16 @@ func _peer_voice(peer: CharacterBody3D, channel: String) -> PeerVoice:
 		source.max_distance = 36.
 		peer.add_child(source)
 	return source
+
+# Nearby duels use positional voices and never put spectators in combat.
+func peer_contact(actor: CharacterBody3D, channel: String, key: String, pitch := 1., gain := -17.) -> void:
+	if not _audible(actor):
+		return
+	var source := _peer_voice(actor,channel)
+	source.stream = _sample(key)
+	source.pitch_scale = pitch*variation.randf_range(.94,1.06)
+	source.volume_db = gain+linear_to_db(variation.randf_range(.94,1.06))
+	source.play()
 
 func _charge_stream(id: String) -> AudioStream:
 	match id:

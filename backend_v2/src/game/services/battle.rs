@@ -2643,6 +2643,7 @@ impl Ctx<'_> {
             engagement: viewer.combat(now),
             foes: viewer.foes.keys().copied().collect(),
             duel_area: None,
+            shared: None,
         };
         self.heroes.insert(viewer.id, viewer);
         frame
@@ -2684,24 +2685,15 @@ pub fn move_hero(
     with(sim, region, |ctx| ctx.move_hero(hero, goal, tick)).unwrap_or(false)
 }
 
-pub fn region_members(sim: &Sim, region: &str) -> Vec<i64> {
-    let transferring: Vec<i64> = sim
-        .sessions
-        .values()
-        .filter(|session| session.transferring)
-        .map(|session| session.character_id)
-        .collect();
-    sim.heroes
-        .keys()
-        .copied()
-        .filter(|id| {
-            !transferring.contains(id)
-                && sim
-                    .world
-                    .snapshot(*id)
-                    .is_some_and(|snapshot| snapshot.region == region)
-        })
-        .collect()
+/// True while a hero is on this map and not travelling. Every monster asks this
+/// several times a second, so it stops at the first one.
+pub fn region_occupied(sim: &Sim, region: &str) -> bool {
+    sim.world.players_in(region).any(|id| {
+        sim.heroes.contains_key(&id)
+            && sim
+                .session_for_character(id)
+                .is_none_or(|session| !session.transferring)
+    })
 }
 
 pub fn frame_for(

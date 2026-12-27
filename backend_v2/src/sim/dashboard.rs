@@ -30,6 +30,8 @@ pub struct PlayerInput {
     pub z: f64,
     pub height: f64,
     pub moving: bool,
+    /// What the player is busy with, in plain words.
+    pub doing: String,
     pub network: Map<String, Value>,
     pub movement_owner: &'static str,
     pub connection_state: &'static str,
@@ -97,6 +99,7 @@ impl DashboardInput {
                 z,
                 height,
                 moving,
+                doing,
                 network,
                 movement_owner,
                 connection_state,
@@ -116,6 +119,7 @@ impl DashboardInput {
             row.insert("z".to_string(), json!(z));
             row.insert("height".to_string(), json!(height));
             row.insert("moving".to_string(), json!(moving));
+            row.insert("doing".to_string(), json!(doing));
             row.extend(network);
             row.insert("movement_owner".to_string(), json!(movement_owner));
             row.insert("connection_state".to_string(), json!(connection_state));
@@ -235,6 +239,7 @@ mod tests {
             z: 2.5,
             height: 0.0,
             moving: false,
+            doing: "standing".to_string(),
             network: Map::new(),
             movement_owner: "MANUAL",
             connection_state: "in world",

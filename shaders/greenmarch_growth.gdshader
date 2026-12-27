@@ -1,5 +1,6 @@
 shader_type spatial;
 render_mode cull_disabled, diffuse_lambert, specular_disabled;
+#include "res://shaders/ambient_wind.gdshaderinc"
 uniform sampler2D grain : filter_linear_mipmap, repeat_enable;
 uniform bool cutaway;
 uniform bool simple;
@@ -14,12 +15,14 @@ void vertex() {
 	tint = fract(dot(root.xz,vec2(.3184,.7527)));
 	crown = smoothstep(.25,.97,VERTEX.y);
 	if (kind!=0) {
-		float push = sin(TIME*1.63+w.x*.62+w.z*.39)+.31*sin(TIME*3.15+w.z*2.6+w.y*2.);
+		float push = .85*breeze(w.xz,TIME)+.31*sin(TIME*3.15+w.z*2.6+w.y*2.);
 		float sway = kind==1 ? .113*crown : .083*smoothstep(.02,.52,VERTEX.y);
 		if (kind==3) {
 			VERTEX.y += .011*push;
 		} else {
-			VERTEX.xz += push*vec2(1.,.51)*sway/max(.48,length(MODEL_MATRIX[0].xyz));
+			// Instances have random yaw. Bend them along the same world direction.
+			vec3 downwind = transpose(mat3(MODEL_MATRIX))*vec3(1.,0.,.46);
+			VERTEX += normalize(downwind)*push*sway/max(.48,length(MODEL_MATRIX[0].xyz));
 		}
 	}
 }

@@ -69,12 +69,12 @@ pub(super) fn handle(sim: &mut Sim, actor: i64) -> Result<Vec<Event>> {
     let elapsed = (sim.tick as i64 - movement.last_movement_update_tick()).max(1);
     let elapsed = u32::try_from(elapsed).unwrap_or(u32::MAX);
     sim.combat.ensure_monster_cells();
+    let mut events = Vec::new();
 
     if let Some(next) = movement.next_step()
         && blocked_by_monster(sim, actor, movement.position(), next)
     {
         let path = detour_route(sim, actor, &movement);
-        let mut events = Vec::new();
         match path {
             Some(path) => {
                 movement.start_moving_along(MovementOwner::MonsterAi, &path, sim.tick as i64)
@@ -101,20 +101,20 @@ pub(super) fn handle(sim: &mut Sim, actor: i64) -> Result<Vec<Event>> {
     if result.arrived {
         let idle = sim.tick + 120 + actor.unsigned_abs() % 330;
         super::monster_decide_due::set_wander_due(sim, actor, idle);
-        return Ok(vec![crate::events::schedule_monster_think(
+        events.push(crate::events::schedule_monster_think(
             sim, actor, sim.tick, target,
-        )]);
+        ));
+        return Ok(events);
     }
     let delay = if target.is_some_and(|target| target != 0) {
         1
     } else {
         MOVE_TICKS
     };
-    Ok(vec![scheduled(
-        sim,
-        CombatEvent::MonsterMoveDue { actor },
-        delay,
-    )])
+    // Keep the decision a detour scheduled. Without it the monster would
+    // finish this route and never move again.
+    events.push(scheduled(sim, CombatEvent::MonsterMoveDue { actor }, delay));
+    Ok(events)
 }
 
 fn detour_route(sim: &mut Sim, actor: i64, movement: &MovementState) -> Option<Vec<Point>> {

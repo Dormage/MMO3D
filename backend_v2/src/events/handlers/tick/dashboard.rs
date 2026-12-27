@@ -10,6 +10,7 @@ use serde_json::Map;
 
 use crate::content::regions;
 use crate::game::models::nav::Point;
+use crate::game::models::session::Session;
 use crate::sim::dashboard::{
     DashboardInput, MonsterInput, NpcInput, PlayerDetail, PlayerInput, RegionInput,
 };
@@ -63,6 +64,7 @@ pub(crate) fn publish(sim: &Sim, tick: u64) {
             z: f64::from(y) / 1000.0,
             height: f64::from(height) / 1000.0,
             moving: snapshot.moving,
+            doing: doing(sim, session, snapshot.moving),
             network,
             movement_owner: snapshot.owner.name(),
             connection_state: if session.transferring {
@@ -147,4 +149,46 @@ pub(crate) fn publish(sim: &Sim, tick: u64) {
             rows.editor_live,
         );
     }
+}
+
+/// What a player is busy with, in plain words.
+fn doing(sim: &Sim, session: &Session, moving: bool) -> String {
+    let id = session.character_id;
+    if session.expires != 0 {
+        return "lost the connection".to_string();
+    }
+    if session.transferring {
+        return "travelling".to_string();
+    }
+    let actor = sim.combat.actor(id);
+    if actor.is_some_and(|actor| actor.dead) {
+        return "dead".to_string();
+    }
+    if session.viewing {
+        return "watching the arena".to_string();
+    }
+    if let Some(actor) = actor
+        && actor.engaged_until > sim.tick
+    {
+        let opponent = actor.target.and_then(|target| sim.combat.actor(target));
+        return match opponent {
+            Some(opponent) => format!("fighting {}", opponent.name),
+            None => "in combat".to_string(),
+        };
+    }
+    if session.in_arena() {
+        return "in the arena".to_string();
+    }
+    let node = sim
+        .gathering
+        .snapshot(&session.region)
+        .into_iter()
+        .find(|node| node.worker == id && node.hp > 0);
+    match node {
+        Some(node) if node.kind == "wood" => "felling a tree",
+        Some(_) => "mining a rock",
+        None if moving => "walking",
+        None => "standing",
+    }
+    .to_string()
 }

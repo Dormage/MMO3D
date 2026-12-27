@@ -16,6 +16,14 @@ func _ready() -> void:
 	var current := preload("res://scripts/azure_aftershock.gd").new()
 	add_child(current)
 	current.survey(get_parent().get_node("RegionWorld"))
+	# Both discharges share one terrain survey and one tree pass.
+	var prism := preload("res://scripts/azure_aftershock.gd").new()
+	prism.violet = true
+	prism.terrain = current.terrain
+	prism.trees = current.trees
+	prism.bark = current.bark
+	prism.coating = current.coating
+	add_child(prism)
 	var pines: bool = get_parent().region_id == "pines"
 	if pines:
 		homes = preload("res://scripts/island_sanctums.gd").HOMES

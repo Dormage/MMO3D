@@ -22,18 +22,24 @@ func _init() -> void:
 		layer.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		layer.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	frame.texture_filter = TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-	art.texture_filter = TEXTURE_FILTER_NEAREST
+	art.texture_filter = TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	# Reserve space for the gems at the edges of the rarity frame.
+	art.anchor_left = .04
+	art.anchor_top = .04
+	art.anchor_right = .96
+	art.anchor_bottom = .96
 	art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	rim.shader = FRAME_SHADER
 	shine.shader = ICON_SHADER
 	frame.material = rim
 	art.material = shine
 	resized.connect(_resize_layers)
+	art.resized.connect(_resize_layers)
 
 func _resize_layers() -> void:
 	frame.pivot_offset = size*.5
-	art.pivot_offset = size*.5
-	shine.set_shader_parameter("icon_size",size*.9)
+	art.pivot_offset = art.size*.5
+	shine.set_shader_parameter("icon_size",art.size*.9)
 
 func display(texture: Texture2D, item: Dictionary, state := 1, selected := false) -> void:
 	var tier := clampi(item.get("tier",1),1,6)

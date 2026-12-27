@@ -531,17 +531,10 @@ fn move_to_point(sim: &mut Sim, actor: i64, point: Point, limit: f64) -> Result<
     };
     let Some(path) = sim
         .world
-        .monster_route_for(&region, species.as_deref(), from, point)
+        .monster_route_within(&region, species.as_deref(), from, point, home, limit)
     else {
         return Ok(schedule_decision(sim, actor, DECISION_PERIOD));
     };
-    if let Some(home) = home
-        && path
-            .iter()
-            .any(|waypoint| distance(home, *waypoint) > limit)
-    {
-        return Ok(schedule_decision(sim, actor, DECISION_PERIOD));
-    }
     let Some(actor_mut) = sim.combat.actor_mut(actor) else {
         return Ok(Vec::new());
     };

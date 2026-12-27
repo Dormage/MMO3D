@@ -10,7 +10,7 @@ mod opened;
 
 pub fn handle(sim: &mut Sim, event: ConnectionEvent) -> Result<Vec<Event>> {
     match event {
-        ConnectionEvent::Opened { conn } => opened::handle(sim, conn),
+        ConnectionEvent::Opened { conn, local } => opened::handle(sim, conn, local),
         ConnectionEvent::Closed { conn } => closed::handle(sim, conn),
     }
 }

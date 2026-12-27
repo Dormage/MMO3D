@@ -33,6 +33,11 @@ impl Default for CombatWorld {
     }
 }
 
+/// Party members never fight each other in the open.
+pub fn same_party(left: Option<u64>, right: Option<u64>) -> bool {
+    left.is_some() && left == right
+}
+
 impl CombatWorld {
     pub fn new() -> Self {
         Self {
@@ -231,12 +236,8 @@ impl CombatWorld {
         if self.dueling(source.id, target.id) {
             return true;
         }
-        // Every map is open PvP outside its safe zones. A duel gives no cover
-        // from other players there.
-        source.region.is_some()
-            && !source.safe
-            && !target.safe
-            && (source.party.is_none() || source.party != target.party)
+        // A duel gives no cover from other players in open PvP.
+        source.in_open_pvp() && target.in_open_pvp() && !same_party(source.party, target.party)
     }
 
     /// True when these two heroes are in an accepted duel with each other.
@@ -254,9 +255,7 @@ impl CombatWorld {
         let (Some(from), Some(to)) = (self.actor(source), self.actor(target)) else {
             return false;
         };
-        source != target
-            && (from.safe || to.safe)
-            && !self.dueling(source, target)
+        source != target && (from.safe || to.safe) && !self.dueling(source, target)
     }
 
     /// The signed source id Java stores on an effect. Internal effect sources

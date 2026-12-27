@@ -141,6 +141,14 @@ pub struct ChatRow {
     pub message: String,
 }
 
+/// Game masters keep their gear when they die.
+pub const GM: &str = "gm";
+/// Accounts of admin-run bots. They sign in with the bot key, never with a
+/// password, and stay off the leaderboards.
+pub const BOT: &str = "bot";
+/// Every role the dashboard can assign. New accounts are players.
+pub const ROLES: [&str; 2] = ["player", GM];
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct TradeSide {
     pub id: i64,
@@ -275,6 +283,69 @@ impl Store {
         }
         transaction.commit()?;
         Ok(())
+    }
+
+    /// Save a death. The victim's items are first recorded as lost, then the
+    /// looted ones move on to the killer, all in one transaction.
+    pub fn settle_death(
+        &self,
+        victim: &TradeSide,
+        killer: Option<&TradeSide>,
+    ) -> anyhow::Result<()> {
+        let mut connection = self.connect()?;
+        let transaction = connection.transaction()?;
+        let save = |side: &TradeSide, reason: &str| -> anyhow::Result<()> {
+            if !save_inventory_tx(&transaction, side.id, side.revision, &side.snapshot, reason)? {
+                bail!("Inventory of character {} changed", side.id);
+            }
+            Ok(())
+        };
+        save(victim, "death")?;
+        if let Some(killer) = killer {
+            let now = crate::clock::now_ms();
+            for instance in &killer.instances {
+                item_history::transfer(
+                    &transaction,
+                    instance,
+                    None,
+                    Some(killer.id),
+                    "player_kill",
+                    now,
+                )?;
+            }
+            save(killer, "player_kill")?;
+        }
+        transaction.commit()?;
+        Ok(())
+    }
+
+    /// The role of the account that owns a character.
+    pub fn role(&self, character: i64) -> anyhow::Result<String> {
+        let role = self
+            .connect()?
+            .query_row(
+                "SELECT a.role FROM accounts a JOIN characters c ON c.account_id=a.id WHERE c.id=?1",
+                [character],
+                |row| row.get(0),
+            )
+            .optional()?;
+        Ok(role.unwrap_or_else(|| ROLES[0].to_string()))
+    }
+
+    /// Give an account a role. Returns its username, or `None` when the account
+    /// or the role does not exist.
+    pub fn set_role(&self, account: i64, role: &str) -> anyhow::Result<Option<String>> {
+        if !ROLES.contains(&role) {
+            return Ok(None);
+        }
+        Ok(self
+            .connect()?
+            .query_row(
+                "UPDATE accounts SET role=?1 WHERE id=?2 AND role<>'bot' RETURNING username",
+                params![role, account],
+                |row| row.get(0),
+            )
+            .optional()?)
     }
 
     /// Direct trade. Both crafted instances move first, then both bag
@@ -439,7 +510,7 @@ impl Store {
         let connection = self.connect()?;
         let mut statement = connection.prepare(
             "SELECT c.id,c.account_id,a.username,c.name,c.region,c.x,c.z,c.height,c.end_x,c.end_z,c.end_height,c.progress,
-                    i.snapshot inventory
+                    i.snapshot inventory,a.role
              FROM characters c JOIN accounts a ON a.id=c.account_id
              LEFT JOIN character_inventory i ON i.character_id=c.id ORDER BY c.id",
         )?;
@@ -455,12 +526,14 @@ impl Store {
             let z: Option<i64> = row.get(6)?;
             let height: Option<i64> = row.get(7)?;
             let snapshot: Option<String> = row.get(12)?;
+            let role: String = row.get(13)?;
             let bag = parse_bag(snapshot.as_deref())?;
             let mut item = Map::new();
             item.insert("character_id".to_string(), json!(id));
             item.insert("account_id".to_string(), json!(account_id));
             item.insert("username".to_string(), json!(username));
             item.insert("name".to_string(), json!(name));
+            item.insert("role".to_string(), json!(role));
             item.insert("region".to_string(), json!(region));
             item.insert(
                 "x".to_string(),
@@ -483,6 +556,26 @@ impl Store {
             result.push(Value::Object(item));
         }
         Ok(result)
+    }
+
+    /// Open auction orders of a character, for the dashboard.
+    pub fn open_orders(&self, character: i64) -> anyhow::Result<Vec<Value>> {
+        let connection = self.connect()?;
+        let mut statement = connection.prepare(
+            "SELECT id,item_key,tier,sell,remaining,price FROM auction_orders
+             WHERE status='OPEN' AND owner=?1 ORDER BY id",
+        )?;
+        let rows = statement.query_map([character], |row| {
+            Ok(json!({
+                "id": row.get::<_, i64>(0)?,
+                "key": row.get::<_, String>(1)?,
+                "tier": row.get::<_, i64>(2)?,
+                "sell": row.get::<_, bool>(3)?,
+                "count": row.get::<_, i64>(4)?,
+                "price": row.get::<_, i64>(5)?,
+            }))
+        })?;
+        Ok(rows.collect::<Result<Vec<_>, _>>()?)
     }
 
     /// One character for `/api/character`. Returns null when the id is unknown.
@@ -576,7 +669,8 @@ impl Store {
         let connection = self.connect()?;
         let mut statement = connection.prepare(
             "SELECT c.name,r.rating,r.wins,r.losses,r.draws FROM arena_rank r
-             JOIN characters c ON c.id=r.character_id ORDER BY rating DESC,wins DESC,c.id LIMIT 50",
+             JOIN characters c ON c.id=r.character_id JOIN accounts a ON a.id=c.account_id
+             WHERE a.role<>'bot' ORDER BY rating DESC,wins DESC,c.id LIMIT 50",
         )?;
         let rows = statement.query_map([], |row| {
             Ok(Ranking {
@@ -600,6 +694,7 @@ impl Store {
                     +CAST(coalesce(i.snapshot->>'bank_gold',0) AS INTEGER)
                     +coalesce(b.reserved,0) total
              FROM characters c JOIN character_inventory i ON i.character_id=c.id
+             JOIN accounts a ON a.id=c.account_id AND a.role<>'bot'
              LEFT JOIN (SELECT owner,sum(remaining*price) reserved FROM auction_orders
                         WHERE status='OPEN' AND sell=0 GROUP BY owner) b ON b.owner=c.id
              WHERE total>0 ORDER BY total DESC,c.id LIMIT 50",
@@ -762,6 +857,39 @@ impl Store {
             .optional()?
             .ok_or_else(|| anyhow::anyhow!("Created account missing"))?;
         insert_character(&transaction, id, name, "town", 0)?;
+        transaction.commit()?;
+        Ok(id)
+    }
+
+    /// Find or create the account and only character of a bot, with `bag` as its
+    /// first inventory. Returns 0 when the name is invalid or a person has it.
+    pub fn bot_account(&self, name: &str, look: i32, bag: &str) -> anyhow::Result<i64> {
+        if !valid_name(name) || !valid_look(look) {
+            return Ok(0);
+        }
+        let mut connection = self.connect()?;
+        let transaction = connection.transaction()?;
+        let known: Option<(i64, String)> = transaction
+            .query_row(
+                "SELECT id,role FROM accounts WHERE username=?1",
+                [name],
+                |row| Ok((row.get(0)?, row.get(1)?)),
+            )
+            .optional()?;
+        if let Some((id, role)) = known {
+            return Ok(if role == BOT { id } else { 0 });
+        }
+        // An empty hash never verifies, so no password opens this account.
+        let id: i64 = transaction.query_row(
+            "INSERT INTO accounts(username,password,role) VALUES(?1,'',?2) RETURNING id",
+            params![name, BOT],
+            |row| row.get(0),
+        )?;
+        insert_character(&transaction, id, name, "town", look)?;
+        transaction.execute(
+            "INSERT INTO character_inventory SELECT id,0,?1 FROM characters WHERE account_id=?2",
+            params![bag, id],
+        )?;
         transaction.commit()?;
         Ok(id)
     }
@@ -1467,7 +1595,10 @@ mod tests {
             .map(|row| (row.name, row.gold))
             .collect();
         let expected = [("Bidder", 151), ("Banker", 100), ("Carrier", 70)];
-        assert_eq!(ranking, expected.map(|(name, gold)| (name.to_string(), gold)));
+        assert_eq!(
+            ranking,
+            expected.map(|(name, gold)| (name.to_string(), gold))
+        );
     }
 
     #[test]

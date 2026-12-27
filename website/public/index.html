@@ -32,7 +32,7 @@
     <img data-shift=".984" class="duo" src="assets/duo-back.webp" alt="">
   </div>
   <nav aria-label="Main">
-    <a href="#film">Film</a><a href="#world">World</a><a href="#bots">Bots</a><a href="#leaderboard">Leaderboard</a><a href="#download">Download</a>
+    <a href="#film">Film</a><a href="#world">World</a><a href="#bots">Bots</a><a href="#bosses">Bosses</a><a href="#leaderboard">Leaderboard</a><a href="#download">Download</a>
   </nav>
   <div class="pitch">
     <h1><img src="assets/logo-full.webp" width="2400" height="1120" alt="MMOBPG"></h1>
@@ -99,8 +99,23 @@
       <figure><div class="frame"><img src="assets/duel.webp" width="1280" height="720" alt="Two players duel on the star-patterned floor of the Eclipse Court" loading="lazy"></div><figcaption><h3>Duel for rank</h3><p>Challenge another player at the Eclipse Court. You get one life and five minutes, and the result moves you both in the arena ranking.</p></figcaption></figure>
       <figure><div class="frame"><img src="assets/party.webp" width="1280" height="720" alt="A party of four fights Orivane inside a glowing gold attack pattern" loading="lazy"></div><figcaption><h3>Bring a party</h3><p>The biggest bosses are too much for one player. Team up with as many as four friends, and move when the floor lights up.</p></figcaption></figure>
     </div>
-    <div class="bar"><h3 id="boss-title">Bosses to look forward to</h3><div class="row"><button class="btn small" id="prev" type="button">Previous</button><button class="btn small" id="next" type="button">Next</button></div></div>
-    <div class="bosses" id="bosses" tabindex="0" role="group" aria-labelledby="boss-title"></div>
+  </div>
+</section>
+
+<section id="bosses">
+  <div class="wrap">
+    <h2>Meet the bosses</h2>
+    <p class="lead">They have all been practising. Choose one to see what it does to visitors.</p>
+    <div class="lair">
+      <figure class="frame boss">
+        <div class="screen"><video id="boss-video" muted loop playsinline preload="none"></video></div>
+        <figcaption>
+          <div aria-live="polite"><h3 id="boss-name"></h3><p id="boss-text"></p><p id="boss-moves"></p></div>
+          <button class="btn small" id="boss-full" type="button"></button>
+        </figcaption>
+      </figure>
+      <div class="roster" id="roster" role="group" aria-label="Choose a boss"></div>
+    </div>
   </div>
 </section>
 

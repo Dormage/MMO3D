@@ -1,5 +1,6 @@
 shader_type spatial;
 render_mode cull_disabled, diffuse_lambert, specular_disabled;
+#include "res://shaders/ambient_wind.gdshaderinc"
 uniform sampler2D stone : repeat_enable,filter_linear_mipmap;
 uniform int kind;
 varying vec3 w;
@@ -7,7 +8,7 @@ varying vec3 w;
 void vertex() {
 	w=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
 	if(kind==1) {
-		float wave=sin(w.x*2.6+w.z+w.y*1.83-TIME*3.1)+.33*sin(w.z*3.+TIME*6.23);
+		float wave=.65*breeze(w.xz,TIME)+.6*sin(w.x*2.6+w.z+w.y*1.83-TIME*3.1)+.33*sin(w.z*3.+TIME*6.23);
 		VERTEX.xz+=vec2(.055,.107)*wave;
 	}
 }

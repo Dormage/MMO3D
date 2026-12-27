@@ -35,7 +35,6 @@ families = [
     ("Mail & plate", (2, 7, 3), "plate_helmet plate_chestplate plate_leggings plate_boots", None),
     ("Rings", (1, 3, 5), "ashen_oath_ring brookglass_ring embercoil_ring mossbound_ring starling_ring ironroot_ring gilded_moth_ring hollow_moon_ring thornsignet_ring deepdelver_ring", None),
     ("Amulets & apparel", (2, 2, 6), "sunward_amulet veilstitch_amulet stormglass_amulet verdant_amulet nullstone_amulet", None),
-    ("Amulets & apparel", (2, 2, 2), "gloves", None),
     ("Amulets & apparel", (3, 1, 4), "cape", None),
     ("Gathering tools", (3, 5, 1), "pickaxe", None),
     ("Gathering tools", (5, 3, 1), "woodcutting_axe", None),
@@ -51,6 +50,6 @@ for group, ratios, keys, catalyst in families:
             assert sum(ceil(n / 99) for n in cost.values()) <= 28, (key, tier)
             recipes[f"{key}_t{tier}"] = dict(key=key, tier=tier, group=group, cost=cost)
 equipment = json.loads((root / "data/equipment.json").read_text())
-assert set(recipes) == {f"{key}_t{t}" for key in [*equipment, "gloves", "cape"] for t in range(1,7)}
+assert set(recipes) == {f"{key}_t{t}" for key in [*equipment, "cape"] for t in range(1,7)}
 (root / "data/crafting.json").write_text("{\n" + ",\n".join(
     f'  "{key}": {json.dumps(value)}' for key, value in recipes.items()) + "\n}\n")

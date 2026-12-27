@@ -1,5 +1,6 @@
 shader_type spatial;
 render_mode cull_disabled, diffuse_lambert, specular_disabled;
+#include "res://shaders/ambient_wind.gdshaderinc"
 uniform int kind;
 uniform bool clear_player = false;
 uniform sampler2D flecks : repeat_enable, filter_linear_mipmap;
@@ -7,8 +8,16 @@ varying vec3 w;
 
 void vertex() {
 	w=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
-	float wind=sin(TIME*1.82+w.x*.87+w.z*.69)+.38*sin(TIME*3.7+w.x*3.08+w.y);
-	if(kind==1) {
+	float wind=breeze(w.xz,TIME)+.38*sin(TIME*3.7+w.x*3.08+w.y);
+	// UV stores distance below the market cord and the phase of its knot.
+	// Use a single pendulum angle across glass, frame and trim.
+	if(UV.x>0. || abs(UV.y)>.001) {
+		float push=.16*sin(TIME*1.41-UV.y)+.07*sin(TIME*2.39-UV.y*1.69);
+		if(kind==2 || kind==3) push=1.48*push+.066*sin(TIME*4.4-UV.y*2.);
+		VERTEX.xz+=UV.x*sin(push)*vec2(.908,.418);
+		VERTEX.y+=UV.x*(1.-cos(push));
+		if(kind==3) VERTEX+=normalize(INV_VIEW_MATRIX[3].xyz-w)*.013;
+	} else if(kind==1) {
 		VERTEX.xz+=wind*vec2(.047,.021)*smoothstep(.0,1.3,w.y);
 	} else if(kind==2 || kind==3) {
 		VERTEX.z+=.158*wind;
@@ -18,7 +27,7 @@ void vertex() {
 	} else if(kind==7) {
 		VERTEX.xz+=wind*vec2(.11,.066)*smoothstep(.4,1.27,w.y);
 	} else if(kind==5) {
-		float a=TIME*.59;
+		float a=TIME*.59+.075*sin(TIME*1.41);
 		mat2 turn=mat2(vec2(cos(a),sin(a)),vec2(-sin(a),cos(a)));
 		vec2 pivot=vec2(3.72,4.36);
 		VERTEX.xy=pivot+turn*(VERTEX.xy-pivot);

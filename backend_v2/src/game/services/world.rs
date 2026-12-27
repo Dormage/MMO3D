@@ -4,6 +4,7 @@ use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 
 use anyhow::{Context, bail};
+use indexmap::IndexMap;
 
 use crate::game::models::movement::{
     Location, MovementAdvanceResult, MovementOwner, MovementState, advance as advance_movement,
@@ -66,8 +67,8 @@ pub struct World {
     gates: HashMap<String, Portal>,
     roads: Vec<crate::content::road_portals::Link>,
     planners: HashMap<String, MovementPlanner>,
-    /// Insertion order matches Java `LinkedHashMap` for deterministic drains.
-    players: Vec<(i64, Player)>,
+    /// In the order they joined, so every tick handles them the same way.
+    players: IndexMap<i64, Player>,
     npcs: HashMap<String, NpcLayout>,
     safe: HashMap<String, SafeLayout>,
 }
@@ -92,7 +93,7 @@ impl World {
             gates,
             roads,
             planners,
-            players: Vec::new(),
+            players: IndexMap::new(),
             npcs: HashMap::new(),
             safe: HashMap::new(),
         })
@@ -261,7 +262,8 @@ impl World {
         });
         // The debug teleporters keep the old town-spoke behavior. Road links
         // are separate and may connect any two adjacent maps.
-        let debug_allowed = origin != "cave2" && destination != "cave2"
+        let debug_allowed = origin != "cave2"
+            && destination != "cave2"
             && (origin == "town") != (destination == "town")
             && self.near_service(id, 108)
             && self.portal(destination).is_some();
@@ -458,12 +460,7 @@ impl World {
     }
 
     pub(crate) fn approach_resource(&mut self, id: i64, target: Point, tick: i64) -> bool {
-        let Some(player) = self
-            .players
-            .iter_mut()
-            .find(|(key, _)| *key == id)
-            .map(|(_, player)| player)
-        else {
+        let Some(player) = self.players.get_mut(&id) else {
             return false;
         };
         let region = player.region.clone();
@@ -519,6 +516,49 @@ impl World {
             return None;
         }
         planner.filtered_route(map, from, goal, 2500, Some(&forbidden), None)
+    }
+
+    /// A route that stays within `limit` metres of home. The short search
+    /// covers open ground. Behind a large building or rock it runs out of
+    /// steps, or its route leaves the area, so search the whole area then.
+    pub fn monster_route_within(
+        &mut self,
+        region: &str,
+        species: Option<&str>,
+        from: Point,
+        destination: Point,
+        home: Option<Point>,
+        limit: f64,
+    ) -> Option<Vec<Point>> {
+        // A monster knocked past its limit may still walk back.
+        let limit = home.map_or(i64::MAX, |home| {
+            ((limit * limit * 1_000_000.0) as i64).max(distance_squared(home, from))
+        });
+        let outside =
+            |point: &Point| home.is_some_and(|home| distance_squared(home, *point) > limit);
+        if let Some(path) = self.monster_route_for(region, species, from, destination)
+            && !path.iter().any(outside)
+        {
+            return Some(path);
+        }
+        let map = self.maps.get(region)?;
+        let planner = self.planners.get_mut(region)?;
+        let safe = self.safe.get(region);
+        let blocked = |point: &Point| {
+            outside(point) || monster_forbidden_point(safe, region, species, *point)
+        };
+        let goal = map.nearest(destination, 750, 500);
+        if goal < 0 || blocked(&map.point(goal)) {
+            return None;
+        }
+        planner.filtered_route(
+            map,
+            from,
+            map.point(goal),
+            PURSUIT_BUDGET,
+            Some(&blocked),
+            None,
+        )
     }
 
     /// A filtered route used when another monster blocks the next step.
@@ -586,12 +626,7 @@ impl World {
     }
 
     pub(crate) fn chase(&mut self, id: i64, target: Point, tick: i64) -> bool {
-        let Some(player) = self
-            .players
-            .iter_mut()
-            .find(|(key, _)| *key == id)
-            .map(|(_, player)| player)
-        else {
+        let Some(player) = self.players.get_mut(&id) else {
             return false;
         };
         let region = player.region.clone();
@@ -611,12 +646,7 @@ impl World {
     }
 
     pub(crate) fn push(&mut self, id: i64, source: Point, tick: i64, tiles: i32) -> bool {
-        let Some(player) = self
-            .players
-            .iter_mut()
-            .find(|(key, _)| *key == id)
-            .map(|(_, player)| player)
-        else {
+        let Some(player) = self.players.get_mut(&id) else {
             return false;
         };
         let Some(map) = self.maps.get(&player.region) else {
@@ -629,12 +659,7 @@ impl World {
         if path.is_empty() {
             return false;
         }
-        let Some(player) = self
-            .players
-            .iter_mut()
-            .find(|(key, _)| *key == id)
-            .map(|(_, player)| player)
-        else {
+        let Some(player) = self.players.get_mut(&id) else {
             return false;
         };
         player
@@ -644,12 +669,7 @@ impl World {
     }
 
     pub(crate) fn stop_any(&mut self, id: i64, tick: i64) -> bool {
-        let Some(player) = self
-            .players
-            .iter_mut()
-            .find(|(key, _)| *key == id)
-            .map(|(_, player)| player)
-        else {
+        let Some(player) = self.players.get_mut(&id) else {
             return false;
         };
         player.movement.stop_moving(tick);
@@ -657,12 +677,7 @@ impl World {
     }
 
     pub(crate) fn teleport_point(&mut self, id: i64, destination: Point, tick: i64) -> bool {
-        let Some(player) = self
-            .players
-            .iter_mut()
-            .find(|(key, _)| *key == id)
-            .map(|(_, player)| player)
-        else {
+        let Some(player) = self.players.get_mut(&id) else {
             return false;
         };
         let Some(map) = self.maps.get(&player.region) else {
@@ -686,8 +701,7 @@ impl World {
     ) -> Option<Vec<Point>> {
         let map = self.maps.get(region)?;
         let planner = self.planners.get_mut(region)?;
-        let mut path =
-            planner.filtered_route_cost(map, from, destination, budget, None, None)?;
+        let mut path = planner.filtered_route_cost(map, from, destination, budget, None, None)?;
         if path.len() <= 1 {
             return None;
         }
@@ -732,12 +746,7 @@ impl World {
     }
 
     pub(crate) fn speed(&mut self, id: i64, percent: i32) {
-        if let Some(player) = self
-            .players
-            .iter_mut()
-            .find(|(key, _)| *key == id)
-            .map(|(_, player)| player)
-        {
+        if let Some(player) = self.players.get_mut(&id) {
             player.movement.set_speed_percent(percent);
         }
     }
@@ -748,12 +757,7 @@ impl World {
         destination: WorldPosition,
         tick: i64,
     ) -> WorldResult {
-        let Some(player) = self
-            .players
-            .iter_mut()
-            .find(|(key, _)| *key == id)
-            .map(|(_, player)| player)
-        else {
+        let Some(player) = self.players.get_mut(&id) else {
             return WorldResult::UnknownPlayer;
         };
         let region = player.region.clone();
@@ -783,12 +787,7 @@ impl World {
     }
 
     pub(crate) fn stop(&mut self, id: i64, tick: i64) -> WorldResult {
-        let Some(player) = self
-            .players
-            .iter_mut()
-            .find(|(key, _)| *key == id)
-            .map(|(_, player)| player)
-        else {
+        let Some(player) = self.players.get_mut(&id) else {
             return WorldResult::UnknownPlayer;
         };
         if !MovementOwner::can_override(MovementOwner::Manual, player.movement.owner()) {
@@ -806,6 +805,14 @@ impl World {
         self.player(id).map(|player| player.snapshot(id))
     }
 
+    /// The players on one map, in the order they joined.
+    pub fn players_in(&self, region: &str) -> impl Iterator<Item = i64> {
+        self.players
+            .iter()
+            .filter(move |(_, player)| player.region == region)
+            .map(|(id, _)| *id)
+    }
+
     pub fn moving_players(&self) -> Vec<i64> {
         self.players
             .iter()
@@ -815,11 +822,7 @@ impl World {
     }
 
     pub(crate) fn advance(&mut self, id: i64, tick: i64) -> Option<MovementAdvanceResult> {
-        let player = self
-            .players
-            .iter_mut()
-            .find(|(key, _)| *key == id)
-            .map(|(_, player)| player)?;
+        let player = self.players.get_mut(&id)?;
         if !player.movement.is_moving() || !player.movement.begin_advance(tick) {
             return None;
         }
@@ -827,26 +830,21 @@ impl World {
     }
 
     fn player(&self, id: i64) -> Option<&Player> {
-        self.players
-            .iter()
-            .find(|(key, _)| *key == id)
-            .map(|(_, player)| player)
+        self.players.get(&id)
     }
 
     fn replace_player(&mut self, id: i64, player: Player) {
-        if let Some((_, existing)) = self.players.iter_mut().find(|(key, _)| *key == id) {
-            *existing = player;
-        } else {
-            self.players.push((id, player));
-        }
+        self.players.insert(id, player);
     }
 
     fn remove_player(&mut self, id: i64) {
-        if let Some(index) = self.players.iter().position(|(key, _)| *key == id) {
-            self.players.remove(index);
-        }
+        self.players.shift_remove(&id);
     }
 }
+
+/// Cells one thorough monster route search may visit. A leash of 22 m covers
+/// about 24,000 cells of open ground.
+const PURSUIT_BUDGET: i32 = 30_000;
 
 fn inside_monster_sanctuary(region: &str, point: Point) -> bool {
     region == "desert" && point.x.abs() <= 52_250 && (-52_250..=55_250).contains(&point.y)

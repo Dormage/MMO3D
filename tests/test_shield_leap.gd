@@ -17,7 +17,11 @@ func run() -> void:
 		actor.preview_only = true
 		root.add_child(actor)
 		actor.apply_inventory({"main_hand":["arming_sword",5],"off_hand":["kite_shield",5]})
+		if i==0: actor._build_selection()
 		actor.play_attack("",.6,true)
+		if i==0:
+			check(actor._marker._light.is_visible_in_tree(),"Swing turned off the player light")
+			check(not actor._marker._ring.visible and not actor._marker._indicator.visible,"Swing left markers visible")
 		var ap: AnimationPlayer = actor._ap
 		ap.advance(.15)
 		var rig: Skeleton3D = actor._sk
@@ -41,6 +45,12 @@ func run() -> void:
 		var before: float = actor._pivot.position.y
 		actor.apply_server_position(Vector3(.04,0,0),.016,true)
 		check(not actor._attacking and absf(actor._pivot.position.y-before)<.001,"Dodge displaced airborne model pivot")
+		if i==0:
+			check(actor._marker._ring.visible and actor._marker._indicator.visible,"Dodge did not restore markers")
+			actor.set_selection_enabled(false)
+			actor.play_attack("",.6,true)
+			actor.stop_skill()
+			check(not actor._marker.is_visible_in_tree(),"Swing enabled a disabled marker")
 		actor.free()
 	print("SHIELD_LEAP failures=",failures)
 	quit(int(failures>0))

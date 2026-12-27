@@ -273,11 +273,13 @@ func _draw() -> void:
 	if combat.player.network:
 		_draw_warnings(camera,combat.player.network)
 	for drop: Node3D in combat.drops:
-		var dist := origin.distance_to(drop.global_position)
-		if dist < 18.0 and drop.visible and not camera.is_position_behind(drop.global_position):
-			var at := camera.unproject_position(drop.global_position) - Vector2(0, 26)
-			if not drop.get_node("Caption").visible:
-				_text(at, "Loot", GOLD, 15, true)
+		if not drop.is_visible_in_tree() or not camera.is_position_in_frustum(drop.global_position):
+			continue
+		var at := camera.unproject_position(drop.global_position)
+		if Controls.held(KEY_ALT):
+			_draw_loot(at, drop.get_meta("loot_lines"))
+		elif origin.distance_to(drop.global_position) < 18.0 and not drop.get_node("Caption").visible:
+			_text(at - Vector2(0, 40), "Loot", GOLD, 15, true)
 	_draw_numbers(camera)
 	_draw_hotbar(target_effects)
 	if net and combat.last_frame.get("duel",false):
@@ -290,6 +292,38 @@ func _draw() -> void:
 
 
 ## Three seconds to come back after leaving the duel area.
+func _draw_loot(anchor: Vector2, lines: Array) -> void:
+	var font := get_theme_default_font()
+	var width := 0.0
+	for line in lines:
+		width = maxf(width, font.get_string_size(line[0], HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x)
+	var extent := Vector2(ceilf(width)+20, lines.size()*21+8)
+	var limit := (size-extent-Vector2.ONE*4).max(Vector2.ONE*4)
+	var pos := Vector2(anchor.x-extent.x*0.5, anchor.y-46-extent.y)
+	var box := Rect2(pos.clamp(Vector2.ONE*4, limit), extent)
+	# Try above, below, then either side of another pouch or unit frame.
+	var best := INF
+	for offset in [Vector2.ZERO, Vector2.DOWN, Vector2.LEFT, Vector2.RIGHT]:
+		var start: Vector2 = pos + offset * (extent+Vector2(5,92))
+		for step in range(6):
+			var dir := 1 if offset == Vector2.DOWN else -1
+			var trial := Rect2((start+Vector2(0,dir*step*(extent.y+4))).clamp(Vector2.ONE*4,limit).round(),extent)
+			var overlap := 0.0
+			for other in occupied:
+				overlap += trial.intersection(other).get_area()
+			if overlap < best:
+				best = overlap
+				box = trial
+			if best == 0.: break
+		if best == 0.: break
+	occupied.append(box.grow(2))
+	draw_line(anchor, anchor.clamp(box.position,box.end),Color(GOLD,.65),1.5,true)
+	draw_rect(box,DARK)
+	draw_rect(box,Color(GOLD,.62),false)
+	for i in lines.size():
+		_text(box.position + Vector2(10,20+i*21),lines[i][0],lines[i][1],15)
+
+
 func _draw_duel_exit(clock: int) -> void:
 	var area: Dictionary = combat.last_frame.get("duelArea",{})
 	if area.is_empty():

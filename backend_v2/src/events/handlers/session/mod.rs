@@ -7,6 +7,7 @@ use crate::sim::state::Sim;
 
 mod arena;
 mod auction_history;
+mod bot_login;
 mod chat;
 pub(crate) mod common;
 mod create_character;
@@ -40,6 +41,13 @@ pub fn handle(sim: &mut Sim, event: SessionEvent) -> Result<Vec<Event>> {
             username,
             password,
         } => login::handle(sim, conn, sequence, username, password),
+        SessionEvent::BotLoginRequested {
+            conn,
+            sequence,
+            key,
+            username,
+            look,
+        } => bot_login::handle(sim, conn, sequence, key, username, look),
         SessionEvent::RegisterRequested {
             conn,
             sequence,
@@ -168,6 +176,8 @@ pub fn handle(sim: &mut Sim, event: SessionEvent) -> Result<Vec<Event>> {
 
 #[cfg(test)]
 mod tests {
+    use crate::events::handlers::session::bot_login;
+    use crate::events::{Event, SessionEvent};
     use std::path::Path;
     use std::sync::Arc;
 
@@ -270,6 +280,7 @@ mod tests {
                 username: "tester".to_string(),
                 character_name: String::new(),
                 state: ConnectionState::Authenticated,
+                ..ConnectionInfo::default()
             },
         );
         sim
@@ -284,6 +295,50 @@ mod tests {
         assert_eq!(packet.message_type, MessageType::CharacterList);
         let length = u16::from_be_bytes([packet.payload[0], packet.payload[1]]) as usize;
         String::from_utf8(packet.payload[2..2 + length].to_vec()).unwrap()
+    }
+
+    fn bot_login(sim: &mut Sim, conn: ConnId, local: bool, key: &str, name: &str) -> i64 {
+        sim.connections.insert(
+            conn,
+            ConnectionInfo {
+                local,
+                ..ConnectionInfo::default()
+            },
+        );
+        let events = bot_login::handle(sim, conn, 1, key.to_string(), name.to_string(), 0).unwrap();
+        match events.first() {
+            Some(Event::Session(SessionEvent::LoginChecked { account_id, .. })) => *account_id,
+            _ => 0,
+        }
+    }
+
+    #[test]
+    fn bots_need_the_key_a_local_connection_and_their_own_name() {
+        let mut sim = sim();
+        let key = "k".repeat(32);
+        assert_eq!(bot_login(&mut sim, ConnId(50), true, &key, "Alder"), 0);
+        assert_eq!(bot_login(&mut sim, ConnId(51), true, "", "Alder"), 0);
+        sim.bot_key = Some(key.clone());
+        assert_eq!(bot_login(&mut sim, ConnId(52), true, "wrong", "Alder"), 0);
+        assert_eq!(bot_login(&mut sim, ConnId(53), false, &key, "Alder"), 0);
+        assert_eq!(bot_login(&mut sim, ConnId(54), true, &key, "tester"), 0);
+        let account = bot_login(&mut sim, ConnId(55), true, &key, "Alder");
+        assert!(account > 1);
+        assert_eq!(
+            bot_login(&mut sim, ConnId(56), true, &key, "Alder"),
+            account
+        );
+
+        let hero = sim.store.list(account).unwrap()[0].id;
+        assert_eq!(sim.store.role(hero).unwrap(), crate::storage::store::BOT);
+        assert!(sim.store.set_role(account, "player").unwrap().is_none());
+        let bag: serde_json::Value =
+            serde_json::from_str(&sim.store.inventory(hero, "{}").unwrap()).unwrap();
+        assert_eq!(bag["gold"], 100);
+        assert_eq!(bag["slots"].as_object().unwrap().len(), 1);
+        assert_eq!(bag["slots"]["main_hand"]["key"], "arming_sword");
+        let ranking = serde_json::to_string(&sim.store.gold_ranking().unwrap()).unwrap();
+        assert!(!ranking.contains("Alder"));
     }
 
     #[test]
@@ -317,7 +372,7 @@ mod tests {
     #[test]
     fn full_server_reports_the_java_message() {
         let mut sim = sim();
-        for index in 0..128i64 {
+        for index in 0..enter_world::MAX_PLAYERS as i64 {
             sim.sessions.insert(
                 ConnId(10_000 + index as u64),
                 Session::new(
@@ -336,8 +391,25 @@ mod tests {
         enter_world::handle(&mut sim, CONN, 1, 1).unwrap();
         let packet = packets.try_recv().unwrap().into_packet();
         assert_eq!(roster_message(&packet), "Server full. Try again shortly.");
-        assert_eq!(sim.sessions.len(), 128);
+        assert_eq!(sim.sessions.len(), enter_world::MAX_PLAYERS);
         assert_eq!(sim.denied_entry.get(&CONN), Some(&0));
+    }
+
+    #[test]
+    fn a_map_is_occupied_while_a_hero_is_there_and_not_travelling() {
+        use crate::game::services::battle::region_occupied;
+        let mut sim = sim();
+        assert!(!region_occupied(&sim, "town"));
+        enter(&mut sim);
+        let character = sim.sessions[&CONN].character_id;
+        sim.sessions[&CONN].transferring = false;
+        assert!(region_occupied(&sim, "town"));
+        assert!(!region_occupied(&sim, "wetlands"));
+        sim.sessions[&CONN].transferring = true;
+        assert!(!region_occupied(&sim, "town"));
+        sim.sessions[&CONN].transferring = false;
+        sim.world.despawn(character);
+        assert!(!region_occupied(&sim, "town"));
     }
 
     #[test]

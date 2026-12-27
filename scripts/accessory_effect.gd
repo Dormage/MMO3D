@@ -22,8 +22,6 @@ func pulse(source: Node3D, id: String, rank: int, joint: Node3D, victim: Node3D 
 	global_basis = fx.player._pivot.global_basis.orthonormalized()
 	global_position = anchor.global_position
 	var hue := Color(Gear.GEMS.get(id,"ffb65c")).lightened(0.13)
-	if id == "gloves":
-		hue = Gear.Aura.COLORS[rank-1]
 	pigment = _ink(hue)
 	accent = _ink(hue.lerp(Color.WHITE,0.68))
 	pigment.emission_energy_multiplier = 0.32 + rank * 0.13
@@ -50,9 +48,6 @@ func pulse(source: Node3D, id: String, rank: int, joint: Node3D, victim: Node3D 
 				var shard := _bar(self,dir*0.25,dir*0.54,0.07,pigment,true)
 				create_tween().tween_property(shard,"position",dir*1.03,0.47).set_trans(Tween.TRANS_CUBIC)
 			_orbit(0.0,0.38,PI/2,0.0)
-		"gloves":
-			for i in 1 + int(rank/2.0):
-				_orbit(i*0.046,0.16+i*0.012,0.55,i*0.46)
 		"ashen_oath_ring":
 			_star(0.11,0.35)
 		"brookglass_ring":

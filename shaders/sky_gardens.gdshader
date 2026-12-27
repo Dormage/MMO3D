@@ -1,5 +1,6 @@
 shader_type spatial;
 render_mode cull_disabled, diffuse_lambert, specular_disabled;
+#include "res://shaders/ambient_wind.gdshaderinc"
 uniform sampler2D grain : repeat_enable, filter_linear_mipmap;
 #include "res://shaders/aerie_garden.gdshaderinc"
 uniform int layer = 0;
@@ -24,7 +25,7 @@ void vertex(){
 	}
 	if(layer==1){
 		if(on_paving(world)) VERTEX.y-=1.;
-		float wind=sin(world.x*.67+TIME*1.35+world.z*.53);
+		float wind=breeze(world.xz,TIME);
 		float bend=smoothstep(.04,.45,fract(world.y+.03));
 		VERTEX.x += .088*wind*bend;
 		VERTEX.z += .036*sin(TIME*2.2+world.z)*bend;

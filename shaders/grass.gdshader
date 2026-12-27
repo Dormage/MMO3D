@@ -1,6 +1,8 @@
 shader_type spatial;
 render_mode cull_disabled, depth_draw_opaque, diffuse_burley, specular_schlick_ggx;
 
+#include "res://shaders/ambient_wind.gdshaderinc"
+
 // Grass cards.
 //
 // One MultiMesh per island, two crossed quads per clump. The card is a
@@ -75,18 +77,18 @@ void vertex() {
 
 	float phase = INSTANCE_CUSTOM.x * 6.2831853;
 	float gain = 0.65 + INSTANCE_CUSTOM.z * 0.7;
-	float gust = sin(TIME * wind_speed * 0.37 + origin.x * wind_scale * 0.42
-			+ origin.z * wind_scale * 0.31);
+	float gust = breeze(origin.xz, TIME);
 	float sway = sin(TIME * wind_speed + phase + origin.x * wind_scale
 			+ origin.z * wind_scale * 0.7);
 	float chop = sin(TIME * wind_speed * 2.3 + phase * 1.7
 			+ origin.x * wind_scale * 2.1);
 
-	// local axes: the instance basis already has a random yaw and a slope tilt
-	VERTEX.x += (sway * 0.65 + gust * 0.55 + chop * 0.18)
+	// Keep the large gust in world space even on randomly rotated grass cards.
+	vec3 dir = normalize(transpose(mat3(MODEL_MATRIX))*vec3(1.,0.,.46));
+	VERTEX.x += (sway * 0.65 + dir.x * gust * 0.62 + chop * 0.18)
 			* wind_strength * bend * gain;
 	VERTEX.z += (cos(TIME * wind_speed * 0.83 + phase + origin.z * wind_scale)
-			* 0.35 + gust * 0.2) * wind_strength * bend * gain;
+			* 0.35 + dir.z * gust * 0.62) * wind_strength * bend * gain;
 
 	// shrink the card toward the ground as it fades: cheaper than dithering and
 	// it stops a whole island's silhouette from vanishing on one frame

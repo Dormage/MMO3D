@@ -25,6 +25,8 @@ pub async fn run(
     registry: Arc<ConnectionRegistry>,
 ) -> anyhow::Result<()> {
     let _ = stream.set_nodelay(true);
+    let peer = stream.peer_addr()?.ip();
+    let local = peer.is_loopback() || peer == stream.local_addr()?.ip();
     let mut ws_config = WebSocketConfig::default();
     ws_config.max_message_size = Some(crate::protocol::packet::MAX_LENGTH);
     ws_config.max_frame_size = Some(crate::protocol::packet::MAX_LENGTH);
@@ -34,7 +36,7 @@ pub async fn run(
     let conn = ConnId(NEXT_CONNECTION_ID.fetch_add(1, Ordering::Relaxed));
     let (out, mut outbound) = tokio::sync::mpsc::unbounded_channel();
     let outbound_queue = registry.register(conn, out);
-    sim.send(Event::Connection(ConnectionEvent::Opened { conn }));
+    sim.send(Event::Connection(ConnectionEvent::Opened { conn, local }));
 
     loop {
         tokio::select! {

@@ -118,7 +118,9 @@ pub(crate) fn save(
             .map(|drops| drops.values().collect::<Vec<_>>());
         for (uuid, item) in &old {
             let mut end = reason;
-            if let Some(drops) = &drops {
+            if reason != "death"
+                && let Some(drops) = &drops
+            {
                 for drop in drops {
                     let drop_item = drop
                         .as_object()

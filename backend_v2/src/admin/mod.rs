@@ -28,6 +28,8 @@ use crate::storage::Store;
 use crate::storage::market::BlackMarket;
 
 mod api;
+pub(crate) mod bots;
+mod players;
 pub(crate) mod preview;
 mod world;
 
@@ -45,6 +47,8 @@ pub struct AdminState {
     pub editor_regions: Vec<String>,
     pub preview: Arc<std::sync::Mutex<preview::WorldPreview>>,
     pub leaderboard: Arc<tokio::sync::Mutex<Option<(i64, Value)>>>,
+    pub bot_key: Option<String>,
+    pub bot_program: bots::SharedProgram,
 }
 
 pub fn router(state: AdminState) -> Router {
@@ -72,10 +76,16 @@ pub fn router(state: AdminState) -> Router {
         .route("/api/quests/save", any(api::quests_save))
         .route("/api/quest-voice", any(api::quest_voice))
         .route("/api/create-account", any(api::create_account))
+        .route("/api/set-role", any(api::set_role))
+        .route("/api/rename", any(players::rename))
+        .route("/api/edit-bag", any(players::edit_bag))
         .route("/api/give-item", any(api::give_item))
         .route("/api/give-gold", any(api::give_gold))
         .route("/api/edit-item", any(api::edit_item))
         .route("/api/market/pricing", any(api::market_pricing))
+        .route("/api/bots", any(bots::overview))
+        .route("/api/bots/change", any(bots::change))
+        .route("/api/bots/sync", any(bots::sync))
         .route("/api/world/", any(world::route_empty))
         .route("/api/world/{*path}", any(world::route))
         .fallback(not_found)
@@ -207,18 +217,21 @@ async fn admin_asset(
         return method_not_allowed();
     }
     let file = match path.as_str() {
-        "admin.css" | "world.js" | "market.js" | "admin.js" | "quests.js" | "monsters.js" => {
-            path.as_str()
-        }
-        other if is_monster_asset(other) => other,
+        "admin.css" | "world.js" | "market.js" | "admin.js" | "quests.js" | "monsters.js"
+        | "bots.js" | "players.js" => path.as_str(),
+        other if is_picture(other) => other,
         other if is_item_icon(other) => return serve_item_icon(&state, other).await,
         _ => return json_response(StatusCode::NOT_FOUND, json!({"error": "not found"})),
     };
     serve_asset(&state, file).await
 }
 
-fn is_monster_asset(path: &str) -> bool {
-    let Some(name) = path.strip_prefix("monsters/") else {
+/// Pictures that belong to the dashboard itself.
+fn is_picture(path: &str) -> bool {
+    let Some(name) = path
+        .strip_prefix("monsters/")
+        .or_else(|| path.strip_prefix("inventory/"))
+    else {
         return false;
     };
     let Some(stem) = name.strip_suffix(".webp") else {
@@ -305,14 +318,15 @@ mod tests {
     use super::*;
 
     #[test]
-    fn monster_assets_are_restricted_to_flat_webp_names() {
-        assert!(is_monster_asset("monsters/goblin.webp"));
-        assert!(is_monster_asset("monsters/red_dragon_2.webp"));
-        assert!(!is_monster_asset("monsters/../admin.js"));
-        assert!(!is_monster_asset("monsters/Goblin.webp"));
-        assert!(!is_monster_asset("monsters/.webp"));
-        assert!(!is_monster_asset("monsters/goblin.png"));
-        assert!(!is_monster_asset("admin.js"));
+    fn pictures_are_restricted_to_flat_webp_names() {
+        assert!(is_picture("monsters/goblin.webp"));
+        assert!(is_picture("monsters/red_dragon_2.webp"));
+        assert!(is_picture("inventory/frame_1.webp"));
+        assert!(!is_picture("monsters/../admin.js"));
+        assert!(!is_picture("monsters/Goblin.webp"));
+        assert!(!is_picture("monsters/.webp"));
+        assert!(!is_picture("monsters/goblin.png"));
+        assert!(!is_picture("admin.js"));
         assert!(is_item_icon("items/arming_sword.png"));
         assert!(!is_item_icon("items/../secret.png"));
         assert!(!is_item_icon("items/.png"));

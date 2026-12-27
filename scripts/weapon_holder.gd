@@ -21,11 +21,11 @@ extends SkeletonModifier3D
 ## Optional explicit AnimationPlayer; empty = the first one above the skeleton.
 @export var animation_player_path: NodePath
 
-const Gathering := preload("res://scripts/gather_motion.gd")
 const PALM := Vector3(0, 0.066, 0.035)
 var pivot: Node3D
 var shield_motion: SkeletonModifier3D
 var melee_motion: SkeletonModifier3D
+var gather_rig: SkeletonModifier3D
 var cast_motion: RefCounted
 var motion := ""
 var design := ""
@@ -122,8 +122,8 @@ func _update() -> void:
 		var progress := 0.0
 		if _ap != null and not _ap.current_animation.is_empty():
 			progress = _ap.current_animation_position / maxf(_ap.current_animation_length, 0.001)
-		if clip in Gathering.CLIPS and bone=="RightHand" and visible:
-			_gather_pose(frame,progress,clip=="MineOre")
+		if gather_rig and gather_rig.weight > 0. and visible:
+			_gather_pose(frame)
 			return
 		var action_weight := 0.0
 		if clip == motion:
@@ -189,22 +189,19 @@ func _update() -> void:
 	global_transform = pose
 
 
-func _gather_pose(frame: Basis, progress: float, mining: bool) -> void:
-	var weight := Gathering.weight(progress)
-	var handle := Transform3D(frame,pivot.global_position)*Gathering.handle(progress,mining)
+func _gather_pose(frame: Basis) -> void:
+	var weight: float = gather_rig.weight
+	var handle: Transform3D = gather_rig.tool
+	var slide: float = gather_rig.slide
 	var carry := frame*Basis(Vector3.BACK,.22)*Basis(Vector3.RIGHT,.63)
 	var basis := carry.slerp(handle.basis,weight)
-	for side: int in [-1,1]:
-		var wrist := _idx if side<0 else _sk.find_bone("LeftHand")
-		var hand := _sk.global_transform*_sk.get_bone_global_pose(wrist)
-		var axis := basis.y
-		var shift := .092 if mining else .085
-		var goal := handle.origin-axis*side*shift
-		_align_wrist(wrist,hand,axis,1. if side<0 else weight)
-		_fit_support_arm(wrist,goal,Vector3.ZERO,weight,frame*Vector3(side,-.75,-.38))
-	# Slide both hands toward the butt as the tool descends.
-	var slide := smoothstep(.34,.59,progress)*(1.-smoothstep(.68,.86,progress))
-	global_transform = Transform3D(basis,bone_world_transform()*PALM+basis.y*.065*slide)
+	# The upper hand guides and slides down the shaft, the lower one holds the butt.
+	_align_wrist(_idx,bone_world_transform(),basis.y,1.)
+	_fit_support_arm(_idx,handle.origin+basis.y*slide,Vector3.ZERO,weight,frame*Vector3(-1,-.75,-.38))
+	global_transform = Transform3D(basis,bone_world_transform()*PALM-basis.y*slide*weight)
+	var lower := _sk.find_bone("LeftHand")
+	_align_wrist(lower,_sk.global_transform*_sk.get_bone_global_pose(lower),basis.y,weight)
+	_fit_support_arm(lower,global_position-basis.y*.15,Vector3.ZERO,weight,frame*Vector3(1,-.75,-.38))
 
 
 func _aligned_hand(hand: Transform3D, axis: Vector3) -> Transform3D:

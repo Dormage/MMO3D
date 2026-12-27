@@ -13,6 +13,9 @@ use crate::sim::state::{ConnectionState, Sim};
 
 use super::common;
 
+/// Players and bots in the world at the same time.
+pub(super) const MAX_PLAYERS: usize = 512;
+
 pub(super) fn handle(
     sim: &mut Sim,
     conn: ConnId,
@@ -43,7 +46,7 @@ pub(super) fn handle(
         sim.disconnect(conn);
         return Ok(Vec::new());
     }
-    if sim.sessions.len() >= 128 {
+    if sim.sessions.len() >= MAX_PLAYERS {
         deny_error(
             sim,
             conn,

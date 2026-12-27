@@ -37,6 +37,17 @@ event_enum! {
             character_name: Option<String>,
             reply: AdminReply,
         },
+        SetRole = "set_role" {
+            account: i64,
+            role: String,
+            reply: AdminReply,
+        },
+        Rename = "rename" {
+            character: i64,
+            name: String,
+            username: String,
+            reply: AdminReply,
+        },
         EditGear = "edit_gear" {
             key: String,
             tier: i32,

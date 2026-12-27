@@ -4,6 +4,7 @@ render_mode unshaded, cull_disabled, depth_draw_never;
 uniform sampler2D depth_map : hint_depth_texture,filter_nearest;
 uniform sampler2D banks : filter_linear_mipmap,repeat_disable;
 uniform sampler2D grain : filter_linear_mipmap,repeat_enable;
+#include "res://shaders/shoal.gdshaderinc"
 uniform bool simple;
 varying vec3 w;
 void vertex() {
@@ -34,6 +35,7 @@ void fragment() {
 		float a=texture(grain,q*.053+TIME*vec2(.001,.007)).b;
 		float b=texture(grain,q.yx*.057+TIME*vec2(.004,-.006)).b;
 		float net=(1.-smoothstep(.05,.46,a))*(1.-smoothstep(.02,.58,b));
+		col = shoal(col,p+warp*.13,depth,TIME);
 		col+=vec3(.26,.71,.55)*net*(1.-smoothstep(.55,2.,depth));
 		// Expanding rings where insects skim the water.
 		vec2 cell=floor(p*.226);

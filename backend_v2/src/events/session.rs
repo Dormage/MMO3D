@@ -22,6 +22,14 @@ event_enum! {
             username: String,
             password: String,
         },
+        /// An admin-run bot signs in with the shared key instead of a password.
+        BotLoginRequested = "bot_login_requested" {
+            conn: ConnId,
+            sequence: u16,
+            key: String,
+            username: String,
+            look: i32,
+        },
         /// A registration request. `creator` asks the client to make its own
         /// first hero instead of the server creating one.
         RegisterRequested = "register_requested" {

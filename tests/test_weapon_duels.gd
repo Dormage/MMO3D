@@ -321,7 +321,7 @@ func accessory_duel(row: PackedStringArray, a: View, b: View) -> String:
 			if joint.has_meta("gear_slot") and joint.get_child_count():
 				var slot: String = joint.get_meta("gear_slot")
 				slots[slot] = slots.get(slot,0)+1
-		if slots.get("back")!=1 or slots.get("gloves")!=2:
+		if slots.get("back")!=1:
 			return "missing attachments"
 	for i in 900:
 		await physics_frame
@@ -375,7 +375,7 @@ func accessory_duel(row: PackedStringArray, a: View, b: View) -> String:
 				return "speed duration"
 	if not proc or samples<20:
 		return "missing passive "+str(a.combat.pulses)
-	for item in [row[0],row[2],row[3],"gloves"]:
+	for item in [row[0],row[2],row[3]]:
 		var left: Array = a.combat.pulses.get(item,[]).filter(func(p): return p[0]<=cutoff)
 		var right: Array = b.combat.pulses.get(item,[]).filter(func(p): return p[0]<=cutoff)
 		if left.is_empty() or left!=right or left[0][1]!=tier:
@@ -479,7 +479,7 @@ func build_duel(row: PackedStringArray, a: View, b: View) -> String:
 		var action: Dictionary = a.combat.actions[keys[slot]]
 		if action!=b.combat.actions.get(keys[slot]) or not action.active or not action.fx:
 			return "presentation "+str([keys[slot],action,b.combat.actions.get(keys[slot])])
-	for item in [row[8],row[9],row[10],"gloves"]:
+	for item in [row[8],row[9],row[10]]:
 		var left: Array = a.combat.pulses.get(item,[]).filter(func(p): return p[0]<=end+110)
 		var right: Array = b.combat.pulses.get(item,[]).filter(func(p): return p[0]<=end+110)
 		if left.is_empty() or left!=right:

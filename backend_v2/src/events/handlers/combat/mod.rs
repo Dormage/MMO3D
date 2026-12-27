@@ -64,6 +64,8 @@ mod use_gear_skill;
 #[cfg(test)]
 mod balance;
 #[cfg(test)]
+mod pursuit;
+#[cfg(test)]
 pub(crate) mod tests;
 
 pub fn handle(sim: &mut Sim, event: CombatEvent) -> Result<Vec<Event>> {

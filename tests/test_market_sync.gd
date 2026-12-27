@@ -32,7 +32,7 @@ func barrier(step:int) -> bool:
 func matches(s:Array) -> bool:
 	var snap:Dictionary = bag.snapshot
 	var orders:Dictionary = snap.auction.orders
-	if snap.gold!=s[5][role] or snap.slots["18"].count!=s[6][role] or orders.size()!=s[7].size(): return false
+	if snap.gold!=s[5][role] or snap.slots["17"].count!=s[6][role] or orders.size()!=s[7].size(): return false
 	var sizes := [0,0]
 	for o in s[7]:
 		if not orders.has(o[0]): return false
@@ -88,7 +88,7 @@ func run() -> void:
 		if impaired and i==10 and not await barrier(14):return fail("Observer sync")
 		if role==s[0]:
 			match s[1]:
-				"sell":panel._select(bag.snapshot.slots["18"].merged({"src":"18"}),true)
+				"sell":panel._select(bag.snapshot.slots["17"].merged({"src":"17"}),true)
 				"buy":panel._select(product,false)
 				"edit":panel._edit(s[2])
 				"fill":panel._fill(s[2])
@@ -127,7 +127,7 @@ func run() -> void:
 		for j in 480:
 			if matches(s): break
 			await physics_frame
-		if not matches(s):return fail("Mismatch "+str(i)+" "+str([bag.snapshot.gold,bag.snapshot.slots["18"],bag.snapshot.auction,panel.chart.data]))
+		if not matches(s):return fail("Mismatch "+str(i)+" "+str([bag.snapshot.gold,bag.snapshot.slots["17"],bag.snapshot.auction,panel.chart.data]))
 		if i==2 and role==1:
 			# Leave a separate bid awaiting confirmation while our sale fills.
 			panel.price.text="2"
@@ -150,7 +150,7 @@ func run() -> void:
 		if not await barrier(i):return fail("Peer failed at "+str(i))
 	# Both buyers commit the same last unit from a previously observed book.
 	if role==0:
-		var sale=bag.item_intent("18").merged({"action":"auction_create","key":"straight_guard","tier":1,"count":1,"price":7,"sell":true})
+		var sale=bag.item_intent("17").merged({"action":"auction_create","key":"straight_guard","tier":1,"count":1,"price":7,"sell":true})
 		if bag.auction(sale)!="Waiting for server." or await bag.remote.completed!="":return fail("Race listing")
 	for j in 480:
 		if bag.snapshot.auction.orders.has(10):break

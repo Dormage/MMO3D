@@ -8,6 +8,7 @@ var king := false
 var beetle := false
 var heavy := false
 var conductor := false
+var prism := false
 var black_dragon := false
 var anchors: Array[int] = []
 var chest := -1
@@ -19,7 +20,7 @@ var side := 1.
 # The shove lives in the skeleton only, so the actor, its collider and every
 # authored attack stay where they are and the engine restores the pose itself.
 const Tuning := preload("res://scripts/combat_tuning.gd")
-const STEERED := ["Chest","Mask","Head","Neck","Cranium","Coil4"]
+const STEERED := ["Chest","Mask","Head","Neck","Cranium","Coil4","Mantle","Crown"]
 var shove := Vector3.ZERO
 var heading := Vector3.ZERO
 var force := 1.
@@ -37,6 +38,7 @@ func setup(species: String) -> void:
 	king = species == "kharoz"
 	beetle = species == "orivane"
 	conductor = species == "vesperion"
+	prism = species == "prismarch"
 	black_dragon = species == "black_dragon" or species.begins_with("black_dragon_brood_")
 	heavy = species in ["rimefang","black_dragon"]
 	active = false
@@ -150,7 +152,15 @@ func _process_modification_with_delta(delta: float) -> void:
 	follow *= force
 	kick *= force
 	# All rigs face +Z. Leave the root and all planted feet untouched.
-	if conductor:
+	if prism:
+		# A sharp crown snap, followed by the heavy mantle and loose gauntlets.
+		_bend("Mantle",Vector3(-.12*kick,.105*side*recoil,.054*side*kick),.084*recoil)
+		_bend("Crown",Vector3(-.25*kick,.24*side*recoil,-.14*side*follow),.05*kick)
+		for s in [-1,1]:
+			var suffix := ".R" if s<0 else ".L"
+			_bend("Shoulder"+suffix,Vector3(.09*follow,0.,s*.11*follow))
+			_bend("Fist"+suffix,Vector3(-.19*kick,.09*s*follow,0.))
+	elif conductor:
 		# The mask recoils first, then the counter-rotating glass wheels
 		# and three pairs of elbows catch up. Keep the attack clock running.
 		_bend("Root",Vector3(-.105*kick,.12*side*recoil,.045*side*kick),.12*recoil)

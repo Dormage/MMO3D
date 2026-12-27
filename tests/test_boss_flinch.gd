@@ -28,7 +28,7 @@ func run() -> void:
 	root.add_child(combat.challenge)
 	combat.camera = Camera3D.new()
 	root.add_child(combat.camera)
-	for species in ["azure_dragon","rimefang","orivane","kharoz","ossivar","veyl","vorrakh"]:
+	for species in ["azure_dragon","rimefang","orivane","kharoz","ossivar","veyl","vorrakh","prismarch"]:
 		var boss := PopulationActor.new()
 		boss.configure({"key":species,"glb":"res://assets/models/monsters/"+species+".glb"})
 		boss.add_to_group("server_monsters")
@@ -41,7 +41,7 @@ func run() -> void:
 		boss._player.advance(.15)
 		boss._player.seek(.55,true)
 		var rig := boss.flinch.get_skeleton()
-		var marker := rig.find_bone({"orivane":"Sickle1","kharoz":"Muzzle","ossivar":"Mask","veyl":"Head","vorrakh":"Cranium"}.get(species,"Breath"))
+		var marker := rig.find_bone({"orivane":"Sickle1","kharoz":"Muzzle","ossivar":"Mask","veyl":"Head","vorrakh":"Cranium","prismarch":"Crown"}.get(species,"Breath"))
 		var points: Array[Vector3] = []
 		rig.skeleton_updated.connect(func(): points.append(rig.get_bone_global_pose(marker).origin))
 		await process_frame
@@ -77,7 +77,7 @@ func run() -> void:
 	var roster: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/combat/monsters.json"))
 	var tested := 0
 	for species in roster:
-		if species in ["azure_dragon","rimefang","orivane","kharoz","ossivar","veyl","vorrakh"]:
+		if species in ["azure_dragon","rimefang","orivane","kharoz","ossivar","veyl","vorrakh","prismarch"]:
 			continue
 		var mob := PopulationActor.new()
 		var entry: Dictionary = roster[species]
@@ -126,6 +126,11 @@ func run() -> void:
 	combat.hud.free()
 	combat.challenge.free()
 	combat.duel_label.free()
+	# This harness never enters the tree with combat, so these normally
+	# parented effects never received _ready().
+	combat.gathering.sparks.free()
+	combat.feel.fx.free()
+	combat.feel.clang.free()
 	combat.gathering.free()
 	combat.free()
 	net.free()

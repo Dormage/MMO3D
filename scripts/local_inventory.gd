@@ -14,7 +14,7 @@ const BOSSES := {
 const START := [
 	["round_shield",2],["great_bow",3],["scythe",5],["longsword",2],
 	["curse_staff",4],["recurve_bow",1],["long_spear",2],["leather_helmet",2],
-	["leather_tunic",2],["mail_leggings",3],["leather_boots",2],["gloves",3],
+	["leather_tunic",2],["mail_leggings",3],["leather_boots",2],
 	["cape",4],["ashen_oath_ring",3],["mossbound_ring",2],["sunward_amulet",3],
 	["pickaxe",1],["woodcutting_axe",1],["straight_guard",1,9],["razor_fang",1,4]
 ]
@@ -49,10 +49,29 @@ func _init(definitions: RefCounted, save_path: String) -> void:
 		if loaded is Dictionary and loaded.get("version") == 3 and not loaded.has("quests"):
 			loaded.quests = {}
 			loaded.version = 4
+		if loaded is Dictionary:
+			_drop_gloves(loaded)
 		if loaded is Dictionary and _valid(loaded):
 			state = loaded
 		else:
 			read_error = "Could not read the local bag. Save preserved, changes disabled."
+
+## The game has no hand slot. Older saves still carry the sample gloves.
+func _drop_gloves(d: Dictionary) -> void:
+	for section in ["slots","vault"]:
+		if d.get(section) is Dictionary:
+			for id in d[section].keys():
+				if d[section][id] is Dictionary and d[section][id].get("key") == "gloves":
+					d[section].erase(id)
+	var orders: Variant = d.auction.get("orders") if d.get("auction") is Dictionary else null
+	if not orders is Dictionary:
+		return
+	for id in orders.keys():
+		var o: Variant = orders[id]
+		if o is Dictionary and o.get("key") == "gloves":
+			if o.get("mine") == true and o.get("sell") == false and d.get("gold") is int and o.get("price") is int and o.get("count") is int:
+				d.gold += o.price*o.count
+			orders.erase(id)
 
 func _mint(d: Dictionary, key: String, tier: int, count := 1) -> Dictionary:
 	d.serial += 1

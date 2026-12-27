@@ -82,6 +82,9 @@ pub struct Sim {
     pub dirty_locations: HashMap<i64, crate::storage::store::Location>,
     /// Failed or pending combat writes, kept for the next checkpoint.
     pub dirty_combat: HashMap<i64, String>,
+    /// Key that lets a local bot sign in without a password. `None` refuses
+    /// every bot.
+    pub bot_key: Option<String>,
 }
 
 /// Logical connection state. In-world sessions arrive with the session port.
@@ -91,6 +94,8 @@ pub struct ConnectionInfo {
     pub username: String,
     pub character_name: String,
     pub state: ConnectionState,
+    /// The peer runs on the server's own machine. Bots must.
+    pub local: bool,
 }
 
 impl Default for ConnectionInfo {
@@ -100,6 +105,7 @@ impl Default for ConnectionInfo {
             username: String::new(),
             character_name: String::new(),
             state: ConnectionState::Connected,
+            local: false,
         }
     }
 }
@@ -153,6 +159,7 @@ impl Sim {
             denied_entry: HashMap::new(),
             dirty_locations: HashMap::new(),
             dirty_combat: HashMap::new(),
+            bot_key: None,
         }
     }
 

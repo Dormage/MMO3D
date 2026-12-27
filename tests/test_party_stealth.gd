@@ -34,7 +34,7 @@ func run() -> void:
 	var social = net.chat.social
 	if role == 0:
 		var bag = root.get_node("RegionState").inventory
-		for slot in ["2","8","12"]:
+		for slot in ["2","8","11"]:
 			bag.equip(bag.item_intent(slot))
 			await create_timer(.3).timeout
 		print("TEST equipped ",game.player.equipment)

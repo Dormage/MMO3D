@@ -8,7 +8,7 @@ const SAMPLE := [
 	["mossbound_ring",3,1,29,true], ["straight_guard",1,6,3,false],
 	["leather_boots",2,1,16,true], ["longblade_spine",1,9,10,true],
 	["cape",4,1,42,false], ["stormglass_amulet",5,1,88,true],
-	["prism_shard",4,5,21,false], ["gloves",3,1,24,true],
+	["prism_shard",4,5,21,false],
 	["razor_fang",1,12,9,true], ["sunward_amulet",3,1,23,false]
 ]
 

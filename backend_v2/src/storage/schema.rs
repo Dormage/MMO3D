@@ -9,6 +9,9 @@ use std::time::Duration;
 
 use anyhow::Context;
 use rusqlite::{Connection, OptionalExtension, params};
+use serde_json::Value;
+
+use crate::storage::item_history;
 
 /// The Java sqlite-jdbc driver waits 3000 ms for a locked database by default.
 const BUSY_TIMEOUT: Duration = Duration::from_millis(3000);
@@ -43,9 +46,21 @@ pub fn initialize(path: &Path) -> anyhow::Result<Connection> {
             .execute_batch("ALTER TABLE characters ADD COLUMN look INTEGER NOT NULL DEFAULT 0;")?;
     }
 
+    if !has_column(&connection, "accounts", "role")? {
+        connection.execute_batch(
+            "ALTER TABLE accounts ADD COLUMN role TEXT NOT NULL DEFAULT 'player';",
+        )?;
+    }
+
+    if !has_column(&connection, "bots", "kind")? {
+        connection
+            .execute_batch("ALTER TABLE bots ADD COLUMN kind TEXT NOT NULL DEFAULT 'wood';")?;
+    }
+
     connection.execute_batch(CHARACTER_SCHEMA)?;
     migrate_legacy_quests(&mut connection)?;
     initialize_auction(&mut connection)?;
+    remove_gloves(&mut connection)?;
     Ok(connection)
 }
 
@@ -67,7 +82,19 @@ CREATE TABLE IF NOT EXISTS chat_log(
 );
 CREATE INDEX IF NOT EXISTS chat_sender ON chat_log(account_id,channel,sent_ms);
 CREATE TABLE IF NOT EXISTS accounts(
-  id INTEGER PRIMARY KEY, username TEXT UNIQUE COLLATE NOCASE, password TEXT NOT NULL
+  id INTEGER PRIMARY KEY, username TEXT UNIQUE COLLATE NOCASE, password TEXT NOT NULL,
+  role TEXT NOT NULL DEFAULT 'player'
+);
+CREATE TABLE IF NOT EXISTS bot_groups(
+  id INTEGER PRIMARY KEY, kind TEXT NOT NULL, region TEXT NOT NULL, home TEXT NOT NULL,
+  gold INTEGER NOT NULL, running INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS bots(
+  name TEXT PRIMARY KEY COLLATE NOCASE, group_id INTEGER REFERENCES bot_groups(id),
+  kind TEXT NOT NULL DEFAULT 'wood'
+);
+CREATE TABLE IF NOT EXISTS bot_limit(
+  id INTEGER PRIMARY KEY CHECK(id=1), per_map INTEGER NOT NULL
 );
 CREATE TABLE IF NOT EXISTS characters(
   id INTEGER PRIMARY KEY, account_id INTEGER NOT NULL REFERENCES accounts(id),
@@ -280,9 +307,164 @@ fn initialize_auction(connection: &mut Connection) -> anyhow::Result<()> {
     Ok(())
 }
 
+/// The game has no hand slot. Early builds gave every character sample gloves,
+/// which nothing can equip, trade, or price any more. Take them out of bags,
+/// vaults, drops, orders, and the black market, and return gold reserved for
+/// them. Runs on every start and does nothing once they are gone.
+fn remove_gloves(connection: &mut Connection) -> anyhow::Result<()> {
+    let transaction = connection.transaction()?;
+    let snapshots: Vec<(i64, String)> = {
+        let mut statement = transaction.prepare(
+            "SELECT character_id,snapshot FROM character_inventory
+             WHERE instr(snapshot,'\"gloves\"')>0
+                OR character_id IN (SELECT owner FROM auction_orders
+                                    WHERE item_key='gloves' AND status='OPEN' AND sell=0)",
+        )?;
+        let rows = statement.query_map([], |row| Ok((row.get(0)?, row.get(1)?)))?;
+        rows.collect::<Result<Vec<_>, _>>()?
+    };
+    let is_glove =
+        |item: Option<&Value>| item.and_then(|item| item.get("key")) == Some(&"gloves".into());
+    let mut cleaned = 0;
+    for (character, snapshot) in snapshots {
+        // Unreadable snapshots stay untouched, as in the quest migration.
+        let Ok(mut root) = serde_json::from_str::<Value>(&snapshot) else {
+            continue;
+        };
+        let refund: i64 = transaction.query_row(
+            "SELECT coalesce(sum(remaining*price),0) FROM auction_orders
+             WHERE owner=?1 AND item_key='gloves' AND status='OPEN' AND sell=0",
+            [character],
+            |row| row.get(0),
+        )?;
+        for section in ["slots", "vault"] {
+            if let Some(items) = root.get_mut(section).and_then(Value::as_object_mut) {
+                items.retain(|_, item| !is_glove(Some(item)));
+            }
+        }
+        if let Some(drops) = root.get_mut("drops").and_then(Value::as_object_mut) {
+            drops.retain(|_, drop| !is_glove(drop.get("item")));
+        }
+        if refund > 0
+            && let Some(bag) = root.as_object_mut()
+        {
+            let gold = bag.get("gold").and_then(Value::as_i64).unwrap_or(0);
+            bag.insert("gold".to_string(), (gold + refund).into());
+        }
+        let text = root.to_string();
+        if text != snapshot {
+            transaction.execute(
+                "UPDATE character_inventory SET snapshot=?1 WHERE character_id=?2",
+                params![text, character],
+            )?;
+            // A refund must not repeat if the order stays open for any reason.
+            transaction.execute(
+                "UPDATE auction_orders SET status='CANCELLED',remaining=0
+                 WHERE owner=?1 AND item_key='gloves' AND status='OPEN' AND sell=0",
+                [character],
+            )?;
+            cleaned += 1;
+        }
+    }
+    transaction.execute(
+        "UPDATE auction_orders SET status='CANCELLED',remaining=0
+         WHERE item_key='gloves' AND status='OPEN' AND sell=1",
+        [],
+    )?;
+    transaction.execute("DELETE FROM market_pool WHERE item_key='gloves'", [])?;
+    transaction.execute("DELETE FROM market_demand WHERE item_key='gloves'", [])?;
+    // Rows with a payment are part of the gold statistics.
+    transaction.execute(
+        "DELETE FROM market_series WHERE item_key='gloves' AND paid=0",
+        [],
+    )?;
+    let owned: Vec<String> = {
+        let mut statement = transaction.prepare(
+            "SELECT id FROM item_instances WHERE item_key='gloves' AND owner_id IS NOT NULL",
+        )?;
+        let rows = statement.query_map([], |row| row.get(0))?;
+        rows.collect::<Result<Vec<_>, _>>()?
+    };
+    let now = crate::clock::now_ms();
+    for instance in owned {
+        transaction.execute(
+            "UPDATE item_instances SET owner_id=NULL WHERE id=?1",
+            [&instance],
+        )?;
+        item_history::log(&transaction, &instance, None, "item_removed", now)?;
+    }
+    transaction.commit()?;
+    if cleaned > 0 {
+        println!("[inventory] removed sample gloves from {cleaned} characters");
+    }
+    Ok(())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn old_saves_lose_their_gloves_and_nothing_else() {
+        let directory = tempfile::tempdir().unwrap();
+        let path = directory.path().join("mmo.sqlite");
+        let connection = initialize(&path).unwrap();
+        let old = r#"{"rev":7,"serial":9,"gold":10,"bank_gold":0,"milledAt":0,"slots":{"main_hand":{"uid":1,"key":"mace","tier":1,"count":1,"definition":1},"gloves":{"uid":2,"key":"gloves","tier":3,"count":1,"definition":-213},"4":{"uid":3,"key":"cape","tier":4,"count":1,"definition":-204},"5":{"uid":4,"key":"gloves","tier":1,"count":1,"definition":-211,"instanceId":"g1","craftedBy":"a"}},"vault":{"0":{"uid":5,"key":"gloves","tier":2,"count":1,"definition":-212}},"drops":{"8":{"item":{"uid":8,"key":"gloves","tier":2,"count":1,"definition":-212},"gold":0},"9":{"gold":5}}}"#;
+        let plain = r#"{"rev":1, "gold":3,"slots":{}}"#;
+        connection
+            .execute_batch(
+                "INSERT INTO accounts(id,username,password) VALUES(1,'a','x');
+                 INSERT INTO characters(id,account_id,name,region) VALUES(1,1,'a','town'),(2,1,'b','town');
+                 INSERT INTO item_instances VALUES('g1','gloves',1,1,'a',1,0);
+                 INSERT INTO auction_orders(owner,item_key,tier,sell,remaining,price,uid,definition)
+                 VALUES(1,'gloves',2,0,1,40,0,-212),(2,'gloves',2,1,1,50,6,-212),(2,'mace',1,1,1,5,7,1);
+                 INSERT INTO market_demand VALUES('gloves',1,0,1,0,0);
+                 INSERT INTO market_series(item_key,tier,category,at_ms,stock,unmet,multiplier,policy,paid)
+                 VALUES('gloves',1,'armor',0,0,0,1,'{}',0),('gloves',1,'armor',0,0,0,1,'{}',9);",
+            )
+            .unwrap();
+        for (id, text) in [(1, old), (2, plain)] {
+            connection
+                .execute(
+                    "INSERT INTO character_inventory VALUES(?1,1,?2)",
+                    params![id, text],
+                )
+                .unwrap();
+        }
+        drop(connection);
+
+        // The second start must find nothing left to refund.
+        initialize(&path).unwrap();
+        let connection = initialize(&path).unwrap();
+        let read = |id: i64| -> String {
+            connection
+                .query_row(
+                    "SELECT snapshot FROM character_inventory WHERE character_id=?1",
+                    [id],
+                    |row| row.get(0),
+                )
+                .unwrap()
+        };
+        let bag: Value = serde_json::from_str(&read(1)).unwrap();
+        let slots: Vec<&String> = bag["slots"].as_object().unwrap().keys().collect();
+        assert_eq!(slots, ["main_hand", "4"]);
+        assert!(bag["vault"].as_object().unwrap().is_empty());
+        assert_eq!(bag["drops"], serde_json::json!({"9":{"gold":5}}));
+        assert_eq!(bag["gold"], 50);
+        assert_eq!(read(2), plain);
+        let count = |sql: &str| -> i64 { connection.query_row(sql, [], |row| row.get(0)).unwrap() };
+        assert_eq!(
+            count("SELECT count(*) FROM auction_orders WHERE status='OPEN'"),
+            1
+        );
+        assert_eq!(count("SELECT count(*) FROM market_demand"), 0);
+        assert_eq!(count("SELECT count(*) FROM market_series"), 1);
+        assert_eq!(
+            count("SELECT count(*) FROM item_instances WHERE owner_id IS NOT NULL"),
+            0
+        );
+        assert_eq!(count("SELECT count(*) FROM item_ownership"), 1);
+    }
 
     type LegacyQuestRows = Vec<(String, String, String, i64, i64, Option<i64>, i64)>;
 
@@ -312,6 +494,9 @@ mod tests {
             "arena_rank",
             "auction_fills",
             "auction_orders",
+            "bot_groups",
+            "bot_limit",
+            "bots",
             "character_action_log",
             "character_combat",
             "character_inventory",
@@ -349,6 +534,26 @@ mod tests {
         assert!(!has_column(&connection, "characters", "missing").unwrap());
         assert!(has_column(&connection, "characters", "look").unwrap());
         assert!(has_column(&connection, "auction_orders", "instance_id").unwrap());
+    }
+
+    #[test]
+    fn accounts_from_older_databases_become_players() {
+        let directory = tempfile::tempdir().unwrap();
+        let path = directory.path().join("mmo.sqlite");
+        open_connection(&path)
+            .unwrap()
+            .execute_batch(
+                "CREATE TABLE accounts(
+                   id INTEGER PRIMARY KEY, username TEXT UNIQUE COLLATE NOCASE, password TEXT NOT NULL
+                 );
+                 INSERT INTO accounts VALUES(1,'Old','hash');",
+            )
+            .unwrap();
+        let connection = initialize(&path).unwrap();
+        let role: String = connection
+            .query_row("SELECT role FROM accounts", [], |row| row.get(0))
+            .unwrap();
+        assert_eq!(role, "player");
     }
 
     #[test]

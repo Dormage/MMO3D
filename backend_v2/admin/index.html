@@ -16,6 +16,7 @@
     <button data-view="overview">Overview</button>
     <button data-view="maps">Map editor</button>
     <button data-view="players">Players</button>
+    <button data-view="bots">Bots</button>
     <button data-view="monsters">Monsters</button>
     <button data-view="items">Items</button>
     <button data-view="market">Black Market</button>
@@ -24,6 +25,24 @@
     <button data-view="network">Network</button>
     <button data-view="server">Server configuration</button>
   </nav>
+  <section class="panel" data-page="bots" id="botPage">
+    <div class="toolbar"><h2>Bots</h2><span id="botStatus" role="status">Loading…</span><button id="botStop" disabled>Stop all bots</button></div>
+    <p>Bots play by the same rules as players and sell only on the auction house. A map has 10 trees and 10 rocks at a time, so 3 or 4 bots of one type already use most of them. Every bot starts in simple gear, so dangerous maps earn little. Crafters buy materials from other players and stop when nobody buys their gear.</p>
+    <form id="botForm">
+      <h3>New group</h3>
+      <div class="botFields">
+        <label>Type<select name="kind"></select></label>
+        <label>Works on<select name="region"></select></label>
+        <label>Home town<select name="home"></select></label>
+        <label>Bots<input name="size" type="number" min="1" step="1" value="3" required></label>
+        <label>Starting gold (new characters only)<input name="gold" type="number" min="0" step="1" value="100" required></label>
+        <button>Start group</button>
+      </div>
+    </form>
+    <label class="botLimit">Most bots of one type per map<input id="botLimit" type="number" min="0" max="100" step="1"></label>
+    <p id="botNone" hidden>There are no bot groups yet.</p>
+    <div id="botGroups"></div>
+  </section>
   <section class="panel" data-page="monsters" id="mg">
     <h2>Monsters</h2>
     <p>Every monster fights with the items it wears. Players never see them. Changes apply to all maps at once.</p>
@@ -228,7 +247,6 @@
     </div>
   </details>
   <section data-page="overview" class="panel"><h2>Event performance · last five minutes</h2><div id="metricSummary" class="cards"></div><canvas id="events" height="170"></canvas><div class="table-wrap"><table><thead><tr><th>Event type</th><th>Count</th><th>Handler avg (ms)</th><th>Handler max (ms)</th><th>Errors</th></tr></thead><tbody id="eventRows"></tbody></table></div></section>
-  <section data-page="players" class="panel"><h2>Online players</h2><div class="table-wrap"><table><thead><tr><th>Character</th><th>Account</th><th>Region</th><th>Position X / Z / H</th><th>Gold</th><th>Health</th><th>Movement</th><th title="WebSocket ping round trip, including client polling">RTT (ms)</th><th title="Smoothed change between successive round trips">Jitter (ms)</th><th title="Data waiting in the WebSocket library when sampled">WS queue</th></tr></thead><tbody id="players"></tbody></table></div></section>
   <details class="panel" id="chatPanel" data-page="activity">
     <summary>Chat history · includes whispers</summary>
     <div class="toolbar">
@@ -240,14 +258,76 @@
     <div class="table-wrap"><table><thead><tr><th>Time</th><th>Region</th><th>Channel</th>
       <th>Sender</th><th>Recipient</th><th>Message</th></tr></thead><tbody id="chatRows"></tbody></table></div>
   </details>
-  <section data-page="players" class="panel"><h2>Accounts and characters</h2><div class="table-wrap"><table><thead><tr><th>ID</th><th>Account</th><th>Character</th><th>Region</th><th>Position X / Z / H</th><th>Gold</th><th>Bank gold</th><th>Online</th></tr></thead><tbody id="characters"></tbody></table></div></section>
-  <section data-page="players" class="panel split"><div><h2>Selected character</h2><p id="selectionHint">Select a character above to inspect saved state.</p><div id="characterSummary" class="cards"></div><h3>Equipment</h3><div id="equipment" class="chips"></div><h3>Combat stats</h3><div id="stats" class="cards"></div><h3>Inventory and bank</h3><div class="table-wrap"><table><thead><tr><th>Container</th><th>Slot</th><th>Item</th><th>Tier</th><th>Count</th></tr></thead><tbody id="inventory"></tbody></table></div><h3>Quests</h3><div id="quests" class="chips"></div></div>
-    <aside><h2>Player database tools</h2>
-      <form id="giveItem"><h3>Grant item</h3><label>Character ID<input name="characterId" type="number" required></label><label>Item<select name="key" id="grantKey"></select></label><label>Tier<select name="tier" id="grantTier"></select></label><label>Count<input name="count" type="number" min="1" max="99" value="1"></label><button>Grant item</button></form>
-      <form id="giveGold"><h3>Adjust gold</h3><label>Character ID<input name="characterId" type="number" required></label><label>Amount (+ or −)<input name="amount" type="number" min="-1000000000" max="1000000000" required></label><button>Apply</button></form>
-      <form id="createAccount"><h3>Create test account</h3><label>Username<input name="username" autocomplete="off" required></label><label>Password<input name="password" type="password" autocomplete="new-password" required></label><label>Character name<input name="characterName" autocomplete="off" placeholder="Defaults to username"></label><button>Create account</button></form>
-    </aside>
+  <section class="panel" data-page="players" id="pl">
+    <h2>Players</h2>
+    <div class="plLayout">
+      <div class="plSide">
+        <input type="search" id="plSearch" aria-label="Find a player" placeholder="Find a name">
+        <select id="plFilter" aria-label="Show">
+          <option value="all">Everyone</option><option value="online">Online now</option>
+          <option value="player">Players</option><option value="bot">Bots</option><option value="gm">Game masters</option>
+        </select>
+        <p id="plCount"></p>
+        <div id="plList"></div>
+      </div>
+      <p id="plEmpty">Choose a player to see what they carry and what they do.</p>
+      <div id="plSheet" hidden>
+        <div class="toolbar">
+          <h3 id="plName"></h3>
+          <button id="plRename">Rename</button>
+          <label id="plRoleLabel" title="Game masters keep all their gear when they die. The role belongs to the account.">Role<select id="plRole"><option value="player">Player</option><option value="gm">Game master</option></select></label>
+        </div>
+        <p id="plWhere"></p>
+        <form id="plNames" hidden>
+          <h3>Change name</h3>
+          <label>Character name<input name="name" autocomplete="off" minlength="3" maxlength="24" required></label>
+          <label id="plAccount">Account name<input name="username" autocomplete="off" minlength="3" maxlength="24" required></label>
+          <p id="plNamesHelp"></p>
+          <button>Save name</button> <button type="button" id="plNamesCancel">Cancel</button>
+        </form>
+        <div class="invWindow">
+          <div class="invHead"><h3>Inventory</h3><span id="invGold"></span></div>
+          <div class="invDoll">
+            <img src="/admin/inventory/hero.webp" alt="">
+            <div id="invLeft"></div><div id="invRight"></div><div id="invMain"></div>
+          </div>
+          <div class="invBag">
+            <div class="invTabs"><button id="invBagTab" type="button">Bag</button><button id="invBankTab" type="button">Bank</button></div>
+            <div id="invGrid"></div>
+          </div>
+        </div>
+        <p class="invHelp">Click an empty slot to add an item. Right-click an item to put it on or take it off. Drag it to move it.</p>
+        <div id="invItem" class="toolbar" hidden>
+          <b id="invItemName"></b>
+          <button id="invUse"></button><button id="invShift"></button>
+          <label id="invCountLabel">Amount<input id="invCount" type="number" min="1" step="1"></label>
+          <button id="invRemove">Remove</button>
+        </div>
+        <div id="invPicker" hidden>
+          <div class="toolbar"><h3 id="invPickerTitle"></h3><button id="invPickerClose">Close</button></div>
+          <div class="invPickerBar">
+            <input type="search" id="invFind" aria-label="Find an item" placeholder="Find an item">
+            <select id="invTier" aria-label="Tier"><option value="0">All tiers</option><option value="1">T1</option><option value="2">T2</option><option value="3">T3</option><option value="4">T4</option><option value="5">T5</option><option value="6">T6</option></select>
+            <label>Amount of a material<input id="invAmount" type="number" min="1" max="99" value="1"></label>
+          </div>
+          <div id="invChoices"></div>
+        </div>
+        <h3>Character stats</h3><div id="stats" class="cards"></div>
+        <div class="plRecords">
+          <div><h3>What they did</h3><div id="plActions" class="log"></div></div>
+          <div><h3>Gold</h3>
+            <form id="giveGold"><label>Add gold, or take it with a minus<input name="amount" type="number" min="-1000000000" max="1000000000" required></label><button>Change gold</button></form>
+            <div id="plLedger" class="log"></div></div>
+          <div><h3>On the auction house</h3><div id="plOrders" class="log"></div><h3>Quests</h3><div id="quests" class="chips"></div></div>
+        </div>
+      </div>
+    </div>
+    <div id="invCard" hidden></div>
   </section>
+  <section class="panel" data-page="players"><details><summary>Connections of online players</summary><div class="table-wrap"><table><thead><tr><th>Character</th><th>Account</th><th>Region</th><th>Position X / Z / H</th><th>Gold</th><th>Health</th><th>Movement</th><th title="WebSocket ping round trip, including client polling">RTT (ms)</th><th title="Smoothed change between successive round trips">Jitter (ms)</th><th title="Data waiting in the WebSocket library when sampled">WS queue</th></tr></thead><tbody id="players"></tbody></table></div></details></section>
+  <section class="panel" data-page="players"><details><summary>Create a test account</summary>
+      <form id="createAccount"><label>Username<input name="username" autocomplete="off" required></label><label>Password<input name="password" type="password" autocomplete="new-password" required></label><label>Character name<input name="characterName" autocomplete="off" placeholder="Defaults to username"></label><button>Create account</button></form>
+  </details></section>
   <section data-page="items" class="panel"><div><h2>Equipment database editor</h2><p>Edit an item tier's display name and combat stats. Changes save to <code>data/equipment.json</code> and take effect on the server immediately.</p><label>Item and tier<select id="editTier"></select></label><label>Display name<input id="editName" maxlength="100"></label><div id="statEditor" class="stats"></div><button id="saveItem">Save item tier</button></div></section>
   <section data-page="quests" class="panel">
     <h2>Quest authoring</h2>
@@ -361,5 +441,7 @@
 <script src="/admin/quests.js"></script>
 <script src="/admin/world.js"></script>
 <script src="/admin/monsters.js"></script>
+<script src="/admin/bots.js"></script>
+<script src="/admin/players.js"></script>
 </body>
 </html>

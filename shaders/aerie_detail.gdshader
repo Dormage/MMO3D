@@ -1,5 +1,6 @@
 shader_type spatial;
 render_mode cull_disabled, diffuse_lambert, specular_disabled;
+#include "res://shaders/ambient_wind.gdshaderinc"
 #include "res://shaders/azure_current.gdshaderinc"
 uniform int kind;
 uniform sampler2D grain : repeat_enable, filter_linear_mipmap;
@@ -8,7 +9,7 @@ varying vec3 p;
 
 void vertex(){
 	p=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
-	float wind=sin(p.x*.67+TIME*1.35+p.z*.53);
+	float wind=breeze(p.xz,TIME);
 	if(kind==1){
 		if(on_paving(p)) VERTEX.y-=1.;
 		VERTEX.x+=.052*wind*sin(p.y*1.2);

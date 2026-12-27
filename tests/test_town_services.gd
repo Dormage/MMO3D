@@ -149,11 +149,11 @@ func _auction(client: Node) -> void:
 		await _click(ah.submit)
 		for i in 5: await process_frame
 		await _click(ah.confirm.stack.get_child(-1))
-		check(client.snapshot.gold == 14 and client.snapshot.slots["19"].count == 2,"Fill buyer")
+		check(client.snapshot.gold == 14 and client.snapshot.slots["18"].count == 2,"Fill buyer")
 		ah._fill(2)
 		ah._ask()
 		ah.confirm.choose(1)
-		check(client.snapshot.gold == 10 and client.snapshot.slots["18"].count == 10,"Buy a guard")
+		check(client.snapshot.gold == 10 and client.snapshot.slots["17"].count == 10,"Buy a guard")
 		ah._new(true)
 		await process_frame
 		var icon = ah.public_rows.get_child(0).get_child(1)
@@ -196,20 +196,20 @@ func _auction(client: Node) -> void:
 func _services(client: Node) -> void:
 	if await visit(Goods.MARKET,false):
 		choose("sell")
-		choose("19")
+		choose("18")
 		choose("cancel")
 		check(client.snapshot.gold == 0,"Cancelled sale")
-		choose("19")
+		choose("18")
 		choose("accept")
-		check(client.snapshot.gold == 4 and client.snapshot.slots["19"].count == 3,"Sell one fang")
+		check(client.snapshot.gold == 4 and client.snapshot.slots["18"].count == 3,"Sell one fang")
 		choose("back")
 		choose("buy")
 		choose("guard")
 		choose("accept")
-		check(client.snapshot.gold == 0 and client.snapshot.slots["18"].count == 10,"Buy one guard")
+		check(client.snapshot.gold == 0 and client.snapshot.slots["17"].count == 10,"Buy one guard")
 		choose("back")
 		choose("sell")
-		choose("17")
+		choose("16")
 		choose("accept")
 		menu.cancel()
 		var key := InputEventKey.new()
@@ -221,21 +221,21 @@ func _services(client: Node) -> void:
 	if await visit(Goods.BENCH,true):
 		var serial: int = client.snapshot.serial
 		var inputs: Dictionary = client.local.state.duplicate(true)
-		for material in Goods.RECIPES.gloves_t2.cost:
+		for material in Goods.RECIPES.leather_boots_t2.cost:
 			client.local._store(inputs.slots,client.local._mint(inputs,material,2,6))
-		check(client.local._commit(inputs) == "","Supply gloves recipe")
+		check(client.local._commit(inputs) == "","Supply boots recipe")
 		client.receive_snapshot(client.local.state)
 		choose("craft")
 		var bench = town.bench
 		bench.tier.select(2)
 		bench.tier.item_selected.emit(2)
-		bench.search.text = client.catalog.row(Goods.RECIPES.gloves_t2).name
+		bench.search.text = client.catalog.row(Goods.RECIPES.leather_boots_t2).name
 		bench.search.text_changed.emit(bench.search.text)
-		check(bench.visible and bench.selected=="gloves_t2","Filter gloves on the crafting bench")
+		check(bench.visible and bench.selected=="leather_boots_t2","Filter boots on the crafting bench")
 		await _click(bench.action)
 		var crafted: bool = client.snapshot.slots.values().any(func(item):
-			return item.key == "gloves" and item.tier == 2 and item.uid > serial)
-		check(Goods.count(client.snapshot.slots,"knowledge_fragment") == 0 and crafted,"Craft gloves")
+			return item.key == "leather_boots" and item.tier == 2 and item.uid > serial)
+		check(Goods.count(client.snapshot.slots,"knowledge_fragment") == 0 and crafted,"Craft boots")
 		await _click(bench.close)
 		check(not bench.visible,"Close the crafting window")
 		town.interact(Goods.BENCH)

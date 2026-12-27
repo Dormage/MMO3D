@@ -2,6 +2,7 @@ shader_type spatial;
 render_mode cull_disabled, specular_disabled;
 uniform sampler2D grain : filter_linear_mipmap,repeat_enable;
 uniform sampler2D field_map : filter_linear_mipmap,repeat_disable;
+#include "res://shaders/shoal.gdshaderinc"
 uniform bool simple;
 varying vec2 p;
 void vertex() {
@@ -27,6 +28,7 @@ void fragment() {
 		glint += smoothstep(.75,.86,fine.r+.56*slope)*.61;
 		shallow *= .7+.56*fine.g;
 		lake = mix(lake,shallow,.32*(1.-depth));
+		lake = shoal(lake,p+vec2(.13,-.09)*slope,metres,TIME);
 		// Occasional double rings like fish surfacing near the lily beds.
 		vec2 cell = floor(p/7.);
 		float seed = fract(dot(cell,vec2(.371,.793)));

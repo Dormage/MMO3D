@@ -34,6 +34,9 @@ func run() -> void:
 	hero = stage.player
 	rules(load("res://scripts/online_combat.gd"),load("res://scripts/combat_tuning.gd"))
 	numbers()
+	await weapon_impacts()
+	await pvp_impacts()
+	await stalled_pvp_swing()
 	await reactions()
 	await crowding()
 	await despawns()
@@ -96,6 +99,108 @@ func numbers() -> void:
 	check(hud.number_heat("basic",5) != hud.number_heat("basic",60) and hud.number_heat("basic",60) != hud.number_heat("basic",300),"Colour ignores the damage")
 	check(hud.number_heat("basic",99999) == hud.number_heat("basic",900),"Colour runs off the scale")
 	hud.numbers.clear()
+
+func weapon_impacts() -> void:
+	var mob := await fresh("ossivar")
+	var peer = stage._hero(2,Vector3(1,0,1),"great_bow")
+	var controls = root.get_node("Controls")
+	var enabled: bool = controls.options.particles
+	controls.options.particles = true
+	for item in combat.catalog.values():
+		for tier in item.tiers:
+			var row: Dictionary = item.tiers[tier]
+			for action in ["attack","skill"]:
+				if row.has(action):
+					var expected := int(tier) if item.slot=="main_hand" else 0
+					check(feel.weapon_tiers.get(row[action],0)==expected,"Wrong impact for "+row[action])
+	# Both current loadouts are T3. Delayed reports use the actual cast tiers.
+	var fx = feel.fx
+	feel.landed(hero,mob,0,"guard_cut_t2",true,1,false,100)
+	check(fx.used==0,"Absorbed hit emitted sparks")
+	feel.landed(hero,mob,20,"guard_cut_t2",true,1,false,100)
+	var count: int = fx.used
+	check(count>2,"Missing weapon burst")
+	feel.landed(hero,mob,8,"guard_cut_t2",true,1,false,100)
+	check(fx.used==count,"Duplicate same-contact burst")
+	feel.landed(peer,mob,20,"auto_attack_great_bow_t6",false,2,false,100)
+	check(fx.used>count,"Peer impact suppressed by own hit")
+	count=fx.used
+	feel.landed(peer,mob,20,"auto_attack_great_bow_t6",false,2,false,105)
+	check(fx.used>count,"Batched snapshots lost a hit")
+	controls.options.particles = false
+	count=fx.used
+	feel.landed(peer,mob,20,"auto_attack_great_bow_t6",false,2,false,110)
+	check(fx.used-count==2,"Particle toggle should leave only the star and thrust")
+	controls.options.particles = enabled
+	await frames(105)
+	check(not fx.visible and fx.used==0,"Weapon effects did not expire")
+
+func pvp_impacts() -> void:
+	await fresh()
+	var peer = stage._hero(2,Vector3(1,0,1),"arming_sword")
+	var second = stage._hero(3,Vector3(-1,0,1),"arming_sword")
+	await frames(5)
+	var original = feel.fx
+	var probe = load("res://tests/impact_probe.gd").new()
+	feel.add_child(probe)
+	feel.fx = probe
+	var controls = root.get_node("Controls")
+	var enabled: bool = controls.options.particles
+	controls.options.particles = true
+	var pieces: Dictionary = probe.pieces
+	for tier in range(1,7):
+		pieces.clear()
+		feel.landed(hero,peer,14,"guard_cut_t"+str(tier),true,ME,false,tier)
+		check([probe.weapon_color(tier),tier] in pieces.get(probe.Kind.METAL,[]),"Missing armor color T%d"%tier)
+		check(not pieces.has(probe.Kind.DROP),"Armor emitted droplets")
+		check(pieces.has(probe.Kind.WAVE)==(tier>=4),"Wrong armor wave T%d"%tier)
+		if tier==6:
+			check([probe.BLUE,6] in pieces.get(probe.Kind.METAL,[]),"Missing blue T6 sparks")
+	pieces.clear()
+	feel.landed(peer,hero,3,"",true,2)
+	check(not pieces.has(probe.Kind.METAL),"DoT emitted metal")
+	pieces.clear()
+	# Feed the regular duel event path. A partial parry and a separate
+	# attack against the same player share this frame.
+	stage.effect(ME,"timed_block",3,1,1.2)
+	await frames(6)
+	stage.heroes[ME].effects.erase("timed_block")
+	stage.effect(ME,"counter_strike",3,1,1.)
+	stage.events.append_array([["resolve",2,-ME,"guard_cut_t2",0],["duel_hit",2,ME,"",8],
+		["resolve",3,-ME,"guard_cut_t6",0],["duel_hit",3,ME,"",24]])
+	await frames(6)
+	check(pieces.get(probe.Kind.SHIELD,[]).size()==1,"Parry crest missing or duplicated")
+	check(pieces.get(probe.Kind.STAR,[]).size()==1,"Parry masked a second attacker or doubled its own hit")
+	check([probe.BLUE,6] in pieces.get(probe.Kind.METAL,[]),"Second weapon lost its color")
+	pieces.clear()
+	controls.options.particles = false
+	feel.guarded(hero,second,3,false,false,"guard_cut_t6")
+	feel.guarded(hero,second,3,false,true,"guard_cut_t6")
+	check(pieces.size()==1 and pieces.get(probe.Kind.SHIELD,[]).size()==2,"Block feedback with particles disabled")
+	if pieces.has(probe.Kind.SHIELD) and pieces[probe.Kind.SHIELD].size()==2:
+		check(pieces[probe.Kind.SHIELD][0][1]==0 and pieces[probe.Kind.SHIELD][1][1]==-1,"Break used intact shield")
+	controls.options.particles = enabled
+	feel.fx = original
+	probe.queue_free()
+	await frames(90)
+
+# TCP can stall after the windup while Godot keeps advancing animations.
+func stalled_pvp_swing() -> void:
+	await fresh()
+	var peer = stage._hero(2,Vector3(1,0,1),"arming_sword")
+	await frames(5)
+	stage.cast(2,-ME,"guard_cut_t3",0,[26],.35)
+	for i in 35:
+		await physics_frame
+		if peer._buffered_rate > 0.: break
+	check(peer._buffered_rate > 0.,"Melee did not buffer before contact")
+	stage.set_physics_process(false)
+	var paused: float = peer.attack_progress()
+	await frames(16)
+	check(is_equal_approx(peer.attack_progress(),paused) and paused < peer.impact_phase(),"Sword ran through a stalled impact")
+	stage.set_physics_process(true)
+	await frames(50)
+	check(not peer._attacking and peer._ap.speed_scale > 0.,"Follow-through stuck after stalled contact")
 
 # ---- one hit -------------------------------------------------------------
 func reactions() -> void:

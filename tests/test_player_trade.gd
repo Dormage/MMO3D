@@ -89,7 +89,7 @@ func run() -> void:
 		await physics_frame
 		if not ui.visible and bag.snapshot.rev>rev: break
 	if ui.visible or bag.snapshot.rev!=rev+1 or bag.snapshot.slots.size()!=(20 if role==0 else 22): return fail("Settlement")
-	if bag.snapshot.slots["18"].count!=(7 if role==0 else 11): return fail("Stack settlement")
+	if bag.snapshot.slots["17"].count!=(7 if role==0 else 11): return fail("Stack settlement")
 	print("PASS trade role ",role)
 	await create_timer(.6).timeout
 	net.socket.close()

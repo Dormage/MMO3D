@@ -301,6 +301,13 @@ fn consume(receiver: Receiver<Sample>, shared: Arc<Shared>) {
 
 impl Shared {
     fn publish(&self, aggregator: &Aggregator) {
+        // Copying five minutes of buckets after every batch costs more CPU than
+        // the whole simulation, and they only change once per interval.
+        if self.published_snapshot_count.load(Ordering::Relaxed)
+            == aggregator.published_snapshot_count
+        {
+            return;
+        }
         *self.published.lock().unwrap() = aggregator.published_snapshot.clone();
         self.published_snapshot_count
             .store(aggregator.published_snapshot_count, Ordering::Relaxed);

@@ -1,7 +1,6 @@
 extends SkeletonModifier3D
 ## Additive choreography over the character's planted attack clips. Runs before
 ## wrist alignment so the two-handed grips follow both palms through the turn.
-const Gathering := preload("res://scripts/gather_motion.gd")
 const ACTIONS := ["rend","flurry","execute","gouge","shatter","bonk",
 	"waraxe_blood_rush","impale","harvest","lunge"]
 const Tuning := preload("res://scripts/combat_tuning.gd")
@@ -23,16 +22,7 @@ func _process_modification_with_delta(_delta: float) -> void:
 		return
 	var t: float = actor.attack_progress()
 	if action in ["mine","chop"]:
-		var pose := Gathering.torso(t,action=="mine")
-		var body := get_skeleton()
-		var facing: Basis = actor._pivot.global_basis.orthonormalized()
-		for bone in ["Spine","Spine2"]:
-			_turn(body,bone,facing.y,pose.y*.5)
-			_turn(body,bone,facing.x,pose.x*.5)
-			_turn(body,bone,facing.z,pose.z*.5)
-		_turn(body,"Head",facing.y,-pose.y*.72)
-		_turn(body,"Head",facing.x,-pose.x*.46)
-		return
+		return # gather_rig.gd
 	var contact: float = actor.impact_phase()
 	if action in Arrow.SKILLS:
 		_draw_bow(t,contact)

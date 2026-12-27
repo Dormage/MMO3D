@@ -50,6 +50,13 @@ void fragment() {
 	float glyph = (mark+rune*1.6)*power;
 	float rim = edge + .44*cut(d-.93,.004);
 	float shine = rim+split*(.46+.47*charge)+flare+clock*.61;
+	if (crown && age>=0.) {
+		float path=abs(sin(1.5*(a-5.24*d/.95)));
+		float front=age-.31*d/.95;
+		float spiral=exp(-path*9.)*smoothstep(-.04,.01,front)*(1.-smoothstep(.06,.32,front));
+		shine+=spiral;
+		hue=mix(vec3(.06,.36,1.),violet,smoothstep(.04,.31,front));
+	}
 	ALBEDO=ink+hue*shine*1.53+gilt*glyph*1.47+.61*shine*shine;
 	ALPHA=clamp(.24+.27*power+shine+glyph,0.,1.)*(1.-smoothstep(.989,1.,d))*(1.-smoothstep(.22,.6,t));
 }

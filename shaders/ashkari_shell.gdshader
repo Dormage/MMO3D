@@ -1,5 +1,6 @@
 shader_type spatial;
 render_mode cull_disabled, diffuse_lambert, specular_disabled;
+#include "res://shaders/ambient_wind.gdshaderinc"
 uniform sampler2D tiles : source_color, filter_linear_mipmap,repeat_disable;
 uniform sampler2D sand : filter_linear_mipmap,repeat_enable;
 uniform float west_gate = 0.0;
@@ -10,7 +11,7 @@ void vertex() {
 	w=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
 	tag=round(UV2);
 	if(tag.y==2.) {
-		float sway=sin(w.x*.94+w.z*.78+TIME*1.41)+.37*sin(w.y*1.37+TIME*2.52);
+		float sway=breeze(w.xz,TIME)+.37*sin(w.y*1.37+TIME*2.52);
 		VERTEX.xz+=sway*vec2(.13,.05)*smoothstep(.2,7.,w.y);
 	}
 }

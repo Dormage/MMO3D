@@ -99,6 +99,7 @@ var _bow_holder: Node3D
 var armor_motion := preload("res://scripts/armor_motion.gd").new()
 var shield_motion := preload("res://scripts/shield_motion.gd").new()
 var melee_motion := preload("res://scripts/melee_motion.gd").new()
+var gather_rig := preload("res://scripts/gather_rig.gd").new()
 var cast_motion := preload("res://scripts/cast_motion.gd").new()
 var _grip_pose: SkeletonModifier3D
 var _weapon: Node3D
@@ -107,11 +108,11 @@ var _swell := 0.0
 var _held_speed := 0.0
 var _hold := 0
 var _follow := 0.0
+var _buffered_rate := 0.0
 var _shield: Node3D
 var _is_bow := false
 var _trail_style := "slash"
 var _trail: Node3D
-var _selection_marker: Node3D
 var inspection_freeze := false
 var defeated := false
 var gear_speed := 1.0
@@ -142,7 +143,7 @@ var _jump_glue_skip := 0.0
 var _model_low := 0.0
 var _foot_bones: Array[int] = []
 var _sole_cache := SoleSampleCache.new()
-var _marker: Node3D
+var _marker: SelectionMarker
 var _rim_meshes: Array[MeshInstance3D] = []
 var _rim_material: ShaderMaterial
 ## Click-to-move.  The agent owns the path; the controller still performs the
@@ -193,7 +194,7 @@ func apply_inventory(worn: Dictionary) -> void:
 		return
 	var before := equipment
 	equipment = worn.duplicate(true)
-	for slot in ["helmet","chest","legs","boots","back","gloves","neck","ring","ring2"]:
+	for slot in ["helmet","chest","legs","boots","back","neck","ring","ring2"]:
 		if before.get(slot) != equipment.get(slot):
 			var pair: Array = equipment.get(slot,["",1])
 			Gear.wear(_sk,slot,pair[0],pair[1])
@@ -306,6 +307,8 @@ func _build_visual() -> void:
 	_sk.add_child(fix)
 	melee_motion.actor = self
 	_sk.add_child(melee_motion)
+	gather_rig.actor = self
+	_sk.add_child(gather_rig)
 	armor_motion.actor = self
 	_sk.add_child(armor_motion)
 	shield_motion.actor = self
@@ -323,6 +326,7 @@ func _build_visual() -> void:
 	# and after the skeleton modifiers, so the grip is never one frame late.
 	_holder = WeaponHolder.new()
 	_holder.melee_motion = melee_motion
+	_holder.gather_rig = gather_rig
 	_holder.cast_motion = cast_motion
 	_holder.name = "WeaponHolder"
 	_holder.set("bone", "RightHand")
@@ -347,7 +351,6 @@ func _build_visual() -> void:
 	_trail.measure_tip(_weapon)
 	_sk.skeleton_updated.connect(_sample_swing)
 	_trail.set_anchor(_pivot)
-	_selection_marker = _marker
 	if _ap != null:
 		for nm: String in ["Idle", "Walk"]:
 			var a := _ap.get_animation(nm)
@@ -391,8 +394,8 @@ func _equip_loadout(index: int, from_panel := false) -> void:
 	if _attacking or _settle_timer > 0.0:
 		_settle_timer = 0.0
 		_attacking = false
-		if _selection_marker != null:
-			_selection_marker.visible = true
+		if _marker:
+			_marker.show_symbols(true)
 		_show_weapon(false)
 		_current_clip = ""
 		if _ap != null:
@@ -469,7 +472,7 @@ func _equip_loadout(index: int, from_panel := false) -> void:
 	if _trail != null:
 		var level: int = equipment.main_hand[1]
 		var tint: Color = Gear.Aura.COLORS[level - 1] if level > 1 else Color(1, 0.56, 0.1)
-		_trail.setup(target_holder, _weapon_tip, tint)
+		_trail.setup(target_holder, _weapon_tip, tint, level)
 		if _trail_style not in ["cast","bow"]:
 			_trail.measure_tip(_weapon)
 		_trail.set_anchor(_pivot)
@@ -608,7 +611,6 @@ func _build_selection() -> void:
 	_marker = SelectionMarker.new()
 	_marker.name = "SelectionMarker"
 	add_child(_marker)
-	_selection_marker = _marker
 	var rim := ShaderMaterial.new()
 	rim.shader = load("res://shaders/player_rim.gdshader")
 	_rim_material = rim
@@ -1152,8 +1154,8 @@ func _on_anim_finished(name: StringName) -> void:
 		# Hold the authored follow-through pose before blending back to Idle.
 		# Without this the character snaps to Idle on the last attack frame.
 		_settle_timer = ATTACK_SETTLE
-		if _selection_marker != null:
-			_selection_marker.visible = true
+		if _marker:
+			_marker.show_symbols(true)
 		_show_weapon(true, false)
 
 
@@ -1333,19 +1335,42 @@ func face_point(point: Vector3) -> void:
 
 
 func stop_skill() -> void:
+	_buffered_rate = 0.
 	if _attacking or _settle_timer > 0.0:
 		_attacking = false
 		_settle_timer = 0.0
 		_grip_pose.left = _is_bow or _shield != null
-		if _selection_marker:
-			_selection_marker.visible = true
+		if _marker:
+			_marker.show_symbols(true)
 		_show_weapon(true, false)
 		_play("Idle")
 
 
 func scale_attack_to_impact(seconds: float, start_phase := 0.0) -> void:
+	_buffered_rate = 0.
 	_ap.speed_scale = _ap.get_animation(_attack_clip).length * (impact_phase() - start_phase) / seconds
 	_follow = seconds * {"1H_Slash":0.54,"2H_Slash":1.08,"BowShot":0.79,"Cast":0.79}.get(_attack_clip,1.0)
+
+# Keep the last frames of PvP melee on the buffered combat clock. This
+# preserves the normal clip blend during windup, even on a stalled link.
+func buffer_contact(phase: float, left: float) -> void:
+	if left <= .08 and _buffered_rate == 0. and _ap.speed_scale > 0.:
+		_buffered_rate = _ap.speed_scale
+		_ap.speed_scale = 0.
+	if _buffered_rate > 0. or absf(attack_progress()-phase) > .02:
+		_ap.seek(_ap.current_animation_length*phase,true)
+
+func release_contact() -> void:
+	if _buffered_rate > 0. and _attacking and _ap.current_animation == _attack_clip:
+		_ap.speed_scale = _buffered_rate
+	_buffered_rate = 0.
+
+func confirm_contact() -> void:
+	if not _attacking or _ap.current_animation != _attack_clip or _attack_clip in ["BowShot","Cast"]:
+		return
+	release_contact()
+	_ap.seek(_ap.current_animation_length*impact_phase(),true)
+	_finish_swing()
 
 ## The cut lands earlier in some clips than half way. Fit the rest of the swing
 ## into its usual time, so a hero is free again exactly when they used to be.
@@ -1437,7 +1462,9 @@ func revive_at(point: Vector3) -> void:
 	_play("Idle")
 
 
-func play_gather(kind: String, seconds: float, elapsed: float) -> void:
+## `seed` picks this swing's small variations. `offset` is how much farther and
+## higher than usual the resource stands.
+func play_gather(kind: String, seconds: float, elapsed: float, seed := 0, offset := Vector2.ZERO) -> void:
 	if defeated or not _ap or seconds <= 0. or elapsed >= seconds:
 		return
 	_scripted = Vector2.ZERO
@@ -1452,6 +1479,7 @@ func play_gather(kind: String, seconds: float, elapsed: float) -> void:
 	_ap.play(_current_clip,0.)
 	_ap.speed_scale = 1./seconds
 	_ap.seek(elapsed/seconds,true)
+	gather_rig.begin(kind=="ore",seed,offset,seconds)
 
 
 func play_attack(spell := "", seconds := 0.0, mute_swing := false) -> void:
@@ -1472,8 +1500,8 @@ func play_attack(spell := "", seconds := 0.0, mute_swing := false) -> void:
 	if _attack_clip in ["Thrust", "2H_Slash"]:
 		_grip_pose.left = true
 	_settle_timer = 0.0
-	if _selection_marker != null:
-		_selection_marker.visible = false
+	if _marker:
+		_marker.show_symbols(false)
 	if _trail != null:
 		_trail.set_style(_trail_style)
 		_trail.halo = not has_meta("peer_id")

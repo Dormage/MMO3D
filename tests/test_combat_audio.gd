@@ -118,6 +118,22 @@ func run() -> void:
 				audio.weapon_contact(attacker,surface=="armor")
 				check(not first.playing,"Repeated sound in cooldown")
 			check(played.size()==3,key+" takes")
+	var target := Fighter.new()
+	root.add_child(target)
+	audio.combat_left = 0.
+	attacker.hide()
+	audio.weapon_contact(attacker,true,"","arming_sword",target)
+	check(not target.has_node("ArmorImpact"),"Hidden fighter disclosed through armor sound")
+	attacker.show()
+	target.position.x = 35
+	audio.weapon_contact(attacker,true,"","arming_sword",target)
+	check(not target.has_node("ArmorImpact"),"Distant fight audible")
+	target.position.x = 1
+	audio.weapon_contact(attacker,true,"","arming_sword",target)
+	var contact = target.get_node_or_null("ArmorImpact")
+	check(contact and contact.playing and "arming_sword_armor" in contact.stream.resource_path,"Delayed hit lost its resolved weapon")
+	check(audio.combat_left==0.,"Observing PvP put player in combat")
+	target.free()
 	attacker.free()
 	print("WEAPON_PAIRS ",weapons)
 	check(weapons >= 15,"missing weapons")

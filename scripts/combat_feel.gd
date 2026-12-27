@@ -13,14 +13,68 @@ var combat: Node3D
 var fx := HitFx.new()
 var flashes := {}
 var averages := {}
+var weapon_tiers := {}
+var weapon_names := {}
+var _burst_tick := -1
+var _contacts := {}
 var clang := AudioStreamPlayer.new()
 var last_clang := -1000
 
 func _ready() -> void:
+	# Use the resolved ability, not the equipment snapshot at render time.
+	# This also works for a distant attacker or a swap during a delayed hit.
+	for weapon in combat.catalog:
+		var gear: Dictionary = combat.catalog[weapon]
+		if gear.slot != "main_hand": continue
+		for tier in gear.tiers:
+			var row: Dictionary = gear.tiers[tier]
+			for action in ["attack","skill"]:
+				if row.has(action):
+					weapon_tiers[row[action]] = int(tier)
+					weapon_names[row[action]] = weapon
 	add_child(fx)
 	clang.stream = preload("res://assets/audio/shield_clang.wav")
 	clang.volume_db = -9.
 	add_child(clang)
+	if DisplayServer.get_name() != "headless" and get_viewport().get_camera_3d():
+		_prepare_impacts(get_viewport().get_camera_3d())
+
+# Compatibility compiles on first draw, including separate instanced variants.
+# Draw subpixel samples during scene setup rather than on the first contact.
+func _prepare_impacts(camera: Camera3D) -> void:
+	var samples := Node3D.new()
+	camera.add_child(samples)
+	samples.position = Vector3(0,0,-1)
+	var quad := QuadMesh.new()
+	quad.size = Vector2.ONE * .00001
+	for shader in [preload("res://shaders/hit_flash.gdshader"),
+			preload("res://shaders/skill_ward.gdshader"),
+			preload("res://shaders/ward_runes.gdshader"),
+			preload("res://shaders/skill_seal.gdshader"),
+			preload("res://shaders/skill_edge.gdshader"),
+			preload("res://shaders/aura_mote.gdshader"),
+			preload("res://shaders/weapon_spiral.gdshader")]:
+		var mat := ShaderMaterial.new()
+		mat.shader = shader
+		var sample := MeshInstance3D.new()
+		sample.mesh = quad
+		sample.material_override = mat
+		sample.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		samples.add_child(sample)
+	# Expired instances collapse to zero area in the actual spark shader.
+	var sparks := MultiMeshInstance3D.new()
+	sparks.multimesh = fx.multimesh
+	sparks.material_override = fx.ink
+	sparks.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	samples.add_child(sparks)
+	var mote := CPUParticles3D.new()
+	mote.amount = 1
+	mote.mesh = SkillFx.Aura._mote(Color.WHITE,true,.00001,0.)
+	mote.local_coords = true
+	mote.gravity = Vector3.ZERO
+	mote.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	samples.add_child(mote)
+	RenderingServer.frame_post_draw.connect(samples.queue_free, CONNECT_ONE_SHOT)
 
 func _exit_tree() -> void:
 	for actor in flashes.keys():
@@ -39,7 +93,7 @@ func _process(delta: float) -> void:
 # ---- entry points --------------------------------------------------------
 ## `source` may be gone. `key` is the ability with its tier, or empty for
 ## damage over time. `prefix` separates attackers in the running averages.
-func landed(source: Node3D, victim: Node3D, amount: int, key: String, mine: bool, who := 0, blocked := false) -> void:
+func landed(source: Node3D, victim: Node3D, amount: int, key: String, mine: bool, who := 0, blocked := false, tick := -1) -> void:
 	if not is_instance_valid(victim) or (victim is PopulationActor and victim.chest):
 		return
 	var hero := victim is CharacterBody3D and not victim is PopulationActor
@@ -72,6 +126,12 @@ func landed(source: Node3D, victim: Node3D, amount: int, key: String, mine: bool
 			source.hold_pose(stop)
 	if far > Tuning.detail_range or (victim is PopulationActor and victim._model_sleeping):
 		return
+	if mine and stop > 0:
+		_camera(direction,1. if kind=="crit" else .7)
+	# A parry may still deal damage. Keep the numbers and flinch, but
+	# don't put a second impact behind the shield.
+	if hero and blocked:
+		return
 	var shape := shape_of(source,id)
 	var color := color_of(source,id,kind,hero)
 	var detail := 1. if mine else .45
@@ -79,14 +139,25 @@ func landed(source: Node3D, victim: Node3D, amount: int, key: String, mine: bool
 		detail *= .5
 	var width: float = victim.body_radius
 	var at: Vector3 = victim.global_position-direction*width*.8+Vector3.UP*minf(victim.model_height*.55,1.9)
-	fx.burst(at,direction,shape,color,ichor(victim),kind,1.+clampf(width-.5,0.,1.5)*.35,detail)
+	var tier: int = 0 if source is PopulationActor else weapon_tiers.get(key,0)
+	if tier >= 2 or (hero and tier == 1):
+		# Flurry and accessory procs can send several damage records for one
+		# contact. Keep each number and reaction, but only one flash of sparks.
+		if tick < 0: tick = Engine.get_physics_frames()
+		if tick != _burst_tick:
+			_contacts.clear()
+			_burst_tick = tick
+		var pair := [who,victim.get_instance_id()]
+		if _contacts.has(pair): return
+		_contacts[pair] = true
+		color = HitFx.weapon_color(tier)
+	var scale_up := 1.+clampf(width-.5,0.,1.5)*.35
+	fx.burst(at,direction,shape,color,ichor(victim),kind,scale_up,detail,tier,hero and tier > 0)
 	if kind != "tick" and (mine or kind != "basic"):
 		_mark(victim,direction,shape,color,(.62 if kind=="basic" else .95)+width*.45)
-	if mine and stop > 0:
-		_camera(direction,1. if kind=="crit" else .7)
 
 ## A shield took the blow. `parry` is a timed block caught just in time.
-func guarded(victim: Node3D, source: Node3D, tier: int, parry: bool, broken := false) -> void:
+func guarded(victim: Node3D, source: Node3D, tier: int, parry: bool, broken := false, ability := "") -> void:
 	if not is_instance_valid(victim) or not is_inside_tree() or not victim.is_visible_in_tree():
 		return
 	var direction := away(source,victim)
@@ -94,7 +165,13 @@ func guarded(victim: Node3D, source: Node3D, tier: int, parry: bool, broken := f
 	if near:
 		var at: Vector3 = victim.global_position-direction*.72+Vector3.UP*1.15
 		var color := SkillFx.GOLD if parry else SkillFx.WARD
-		fx.burst(at,-direction,"blunt",color,color,"crit" if parry or broken else "skill",.8,.8)
+		# Follow the raised shield. Magic barriers have no physical holder.
+		if victim.shield_motion.raised > .1 and is_instance_valid(victim._shield_holder) and victim._shield_holder.is_visible_in_tree():
+			var holder: Node3D = victim._shield_holder
+			at = holder.global_position - holder.global_basis.z*.18
+		var detail := 1. if victim == combat.player or source == combat.player else .45
+		if Controls.quality == 1: detail *= .5
+		fx.shield(at,direction,color,tier,parry,broken,weapon_tiers.get(ability,0),detail)
 		if is_instance_valid(source) and parry:
 			if source is PopulationActor and source.flinch and not source._dead:
 				source.flinch.strike(-direction,Tuning.flinch.skill,Tuning.push.skill,Tuning.stop_crit)
@@ -105,6 +182,10 @@ func guarded(victim: Node3D, source: Node3D, tier: int, parry: bool, broken := f
 		if parry: _camera(direction,.6)
 	if victim == combat.player or (is_instance_valid(source) and source == combat.player):
 		_clang(parry)
+		if broken: GameAudio.cue("skill_shatter",-5.,true)
+	elif near and is_instance_valid(source) and not source is PopulationActor and source.is_visible_in_tree():
+		GameAudio.peer_contact(victim,"ShieldImpact","shield_clang",1.06 if parry else .76,-14. if parry else -19.)
+		if broken: GameAudio.peer_contact(victim,"ShieldBreak","skill_shatter")
 
 func _clang(parry: bool) -> void:
 	var now := Time.get_ticks_msec()

@@ -5,7 +5,7 @@ const Gear := preload("res://scripts/equipment.gd")
 const SLOTS := {
 	"main_hand": "Main hand", "off_hand": "Off hand", "helmet": "Head",
 	"chest": "Body", "legs": "Legs", "boots": "Feet", "back": "Back",
-	"ring": "Ring I", "ring2": "Ring II", "neck": "Neck", "gloves": "Hands"
+	"ring": "Ring I", "ring2": "Ring II", "neck": "Neck"
 }
 const RpgStyle := preload("res://scripts/rpg_skin.gd")
 const GOLD := RpgStyle.GOLD
@@ -29,11 +29,10 @@ func _ready() -> void:
 	Controls.bindings_changed.connect(_refresh)
 	layer = 90
 	catalog = JSON.parse_string(FileAccess.get_file_as_string("res://data/equipment.json"))
-	for key in ["cape", "gloves"]:
-		var rows := {}
-		for i in range(1, 7):
-			rows[str(i)] = {"name": key.capitalize() + "  ·  Prototype", "stats": {}}
-		catalog[key] = {"slot": "back" if key == "cape" else "gloves", "tiers": rows}
+	var capes := {}
+	for i in range(1, 7):
+		capes[str(i)] = {"name": "Cape  ·  Prototype", "stats": {}}
+	catalog["cape"] = {"slot": "back", "tiers": capes}
 	add_child(toggle)
 	RpgStyle.gild(toggle)
 	RpgStyle.gild(clear)

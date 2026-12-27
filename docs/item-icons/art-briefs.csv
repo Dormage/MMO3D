@@ -1,0 +1,83 @@
+key,batch,group,identity_and_art_direction
+arming_sword,1,Weapons,"Straight compact steel blade rising right, narrow center ridge, short plain iron crossguard, brown wrapped grip and round disk pommel."
+katana,3,Weapons,"Slender silver single edge rising right with slight upsweep, small disk guard and long dark grip wrapped in rusty red diamonds."
+longsword,3,Weapons,"Broad straight blade pointing upper right, double fuller, bright orange-gold crossguard with round tips, brown leather grip."
+scimitar,3,Weapons,"Reverse diagonal, hilt at upper right. Short gold guard and a broad silver belly curving into the lower-left point."
+flail,3,Weapons,"Brown diagonal handle at left, iron chain arching over to a single heavy spiked ball hanging at the lower right. Leave air inside the arch."
+mace,3,Weapons,"Straight leather-bound haft rising right, small gold collars and one rigid steel star head with long pyramidal spikes."
+waraxe,3,Weapons,Long brown pole rising right with a pair of opposed silver crescent blades. Preserve the slim bronze mounting bands.
+trident,3,Weapons,"Three silver barbed tines, tallest at center, on a diagonal brown shaft with a gold fork collar. Keep daylight between tines."
+scythe,3,Weapons,Slender shaft rising right to a steel hook that sweeps down the right side. Keep the gold fastenings and wrapped foot.
+long_spear,3,Weapons,"Long warm wood shaft from lower left to a small silver leaf point at upper right, with a pair of short side lugs."
+curse_staff,3,Weapons,"Tall upright copper shaft, wrapped neck and angular open fork around a dark diamond focus. Preserve the antler-like tips."
+loop_staff,3,Weapons,Upright gold staff with a large empty polygonal loop and a small pointed foot. Keep the opening clear.
+s_staff,3,Weapons,"Upright amber branch with a double S curl, twig offshoot and tiny bands at its base. Keep its curved profile distinct from the loop staff."
+great_bow,3,Weapons,Bow leans right with string on the left. Long smooth golden wood limbs and a simple bound center grip.
+recurve_bow,3,Weapons,"Narrow ornate amber bow with hooked tips, dark hand wrap and string on the right. Maintain its asymmetry."
+aspis,3,Shields,Circular shield of vertical honey oak planks with a riveted gold rim and raised gold lambda at center.
+round_shield,3,Shields,Round chestnut wood shield with an iron rim and a single domed steel boss. Leave broad planks visible around the boss.
+kite_shield,3,Shields,"Cool dark steel teardrop, high peaked crown, riveted edge, central vertical rib and round boss above the taper."
+tower_shield,3,Shields,"Tall, pale rectangular shield with rounded ends, dark horizontal steel bands and a small central boss. Keep it distinctly taller than the kite."
+cloth_hood,2,Armor,"Ivory hood with uneven angular folds, a deep empty face opening and shoulder flaps. Show soft stitched cloth around the opening."
+leather_helmet,2,Armor,"Chestnut leather hood with a peaked brow, gold stitching, layered cowl and diamond brass clasp."
+mail_coif,2,Armor,"Rounded chain hood with dark face aperture, bright alternating metal links and narrow chin band."
+plate_helmet,1,Armor,"Frontal steel great helm, raised nasal strip, thin black eye slits and rows of cheek vents. Keep the pale crown highlight."
+cloth_robe,1,Armor,"Front-facing dove-gray cloth with angular light sleeves, V neck, dark waistband and split draped skirt."
+leather_tunic,2,Armor,"Warm chestnut sleeveless jerkin with wide angular shoulders, a dark belt and a square silver buckle."
+mail_hauberk,2,Armor,Short-sleeved silver mail shirt with dark collar and hem. Cluster interlocking links into readable bands of light.
+plate_chestplate,2,Armor,"Rounded lavender-gray steel breastplate, pale curved neckline, raised shoulders and broad central planes."
+cloth_pants,2,Armor,Cream fabric pair with a taupe waistband and dark central gap. Use gathered folds and softly sewn hems to read as cloth.
+leather_pants,2,Armor,"Paired leggings with a dark waistband in warm tan hide with reinforced seams and brown cuffs."
+mail_leggings,2,Armor,Pale paired legs with narrow waist and an open inner gap. Add small linked steel rows and darker edging to distinguish mail from cloth.
+plate_leggings,2,Armor,Paired steel thigh and knee plates joined by a dark belt. Preserve the silver caps and gaps between articulated sections.
+cloth_shoes,2,Armor,"Two low chestnut cloth slippers in front view, softly creased uppers and dark flat soles. Keep the pair separated."
+leather_boots,2,Armor,Pair of tall brown boots with wide flared cuffs and slightly outward toes. Highlight stitched edges and warm worn hide.
+mail_boots,2,Armor,"Two short dark gunmetal boots with separate ankle cuffs, steel links and a muted violet reflection on the toes."
+plate_boots,2,Armor,"Two compact steel sabatons, bright overlapping toe plates and dark gray edges. Keep the small gap between the pair."
+cape,2,Armor,"Wine-red cape with angular gold-trimmed folds, high dark collar and turquoise diamond clasp. Preserve the asymmetrical sweep to the right."
+ashen_oath_ring,4,Rings,"Thick charcoal signet, ash-gray oval seal with a black branching rune and tiny ember-orange cracks at the edges."
+brookglass_ring,1,Rings,Silver band swept into a curling cyan wave. Keep the bright blue glass center and open lower ellipse.
+embercoil_ring,4,Rings,Dark bronze band wrapping around a red-orange incandescent bead in a flowing flame spiral. Keep the pointed flame at upper right.
+mossbound_ring,4,Rings,"Bronze vine shank with moss, oval leaf-green face and black branching rune. Show the green inset at thumbnail size."
+starling_ring,4,Rings,Silver feather-like shoulders flanking a deep navy oval. Preserve the single large white four-point star.
+ironroot_ring,4,Rings,Black iron signet with bronze root carving on a dark round face. Keep the brown roots crossing the broad shoulders.
+gilded_moth_ring,4,Rings,"Warm yellow-gold band with a pale moth in relief, two spread pairs of wings and an oval honey-colored body."
+hollow_moon_ring,4,Rings,Cool indigo-silver ring with a luminous crescent around a bright lunar disk and scattered tiny white stars.
+thornsignet_ring,4,Rings,"Blackened metal ring, knotted thorn tracery over a dark oval and restrained crimson slivers on the shank."
+deepdelver_ring,4,Rings,Heavy dark carved band with a large faceted sapphire and matching small blue shard clusters projecting at both sides.
+sunward_amulet,4,Amulets,"Gold pendant shaped like a many-rayed sun, glowing honey center, concentric circular rim and small square bail."
+veilstitch_amulet,4,Amulets,"Pale oval lilac gemstone in silver threadwork. Preserve the loop, stitched lattice and two loose lavender ends at lower right."
+stormglass_amulet,4,Amulets,Electric-blue diamond with a lightning vein framed by symmetrical curling silver prongs. Keep the top ring and pointed base.
+verdant_amulet,4,Amulets,"Upright green oval leaf gem inside a gold teardrop frame with sprouting green vines, gold loop and tiny green drop."
+nullstone_amulet,4,Amulets,"Dark diamond-shaped pendant with a curled black bail, four small violet accents and a near-black circular core. Edge-light the outer metal."
+pickaxe,2,Tools,"Head at upper left, wooden handle descending right. Slim double-ended blue-gray pick on a dark brown shaft."
+woodcutting_axe,2,Tools,"Head at upper left, wooden haft descending right. One broad steel chopping edge and squared poll, visibly heavier than the pick."
+venom_extractor,2,Tools,"Brass-banded glass vial leaning right with luminous green liquid, a downward-left needle and a cyan lightning spark on top."
+wood_log,1,Timber,Three short uncut brown logs angled up right with ringed cut ends facing lower left and one small green shoot.
+scavenged_wood,5,Timber,"Loose crossed pile of broken planks with warm exposed grain, a knot hole, splintered ends and a few small chips."
+seasoned_wood,5,Timber,"Compact flush stack of golden olive boards, squared ends at lower left and long parallel dark grain lines."
+treated_wood,5,Timber,"Pale honey-colored planks with polished edges and offset, staggered layers. Keep this the lightest lumber."
+densified_wood,5,Timber,"Four thick walnut-brown beams stacked two by two. Dark grain, squared ends and visible growth rings."
+tempered_wood,5,Timber,"Stack of reddish, heat-darkened planks, irregular staggered ends with amber grain streaks along their length."
+primordial_wood,5,Timber,"Dark rich planks enlivened by luminous green spiral grain, small leaves and glowing growth rings on the ends."
+ore,5,Metals,"Three irregular charcoal rocks in a triangular pile, bright iron veins and thin amber fissures. Keep the edges rough."
+slag_metal,5,Metals,"Loose heap of dark broken metal lumps, rectangular chunks, dull brown oxidation and scattered crumbs."
+smelted_metal,5,Metals,"Three rough cast gray ingots stacked two underneath one, imperfect edges, pitted faces and a warm gray underside."
+purified_metal,5,Metals,"Three clean, bright silver-white ingots with pale icy highlights and crisp beveled ends. Preserve the pyramid."
+annealed_metal,5,Metals,Three rose-copper ingots with bright peach bevels and long smooth upper faces.
+tempered_metal,5,Metals,Tight bundle of blue-black steel ingots bound by two crossing brown straps. Top bar edges catch cool light.
+primordial_metal,5,Metals,Magma-black pile of metal with blazing orange cracks and one upright rune-stamped bar leaning against the right side.
+knowledge_essence,1,Knowledge,Curling cyan-white vortex in a violet cloud with a narrow rising wisp and small orbiting sparks. Keep the swirl open.
+knowledge_dust,6,Knowledge,"Small triangular mound of glittering violet and cyan grains, with loose sparkling motes around the base."
+knowledge_fragment,6,Knowledge,"Several separated angular amethyst and blue crystal chips, lit edges and open gaps. Keep the broken cluster distinct from dust."
+knowledge_shard,6,Knowledge,"Floating blue-violet splinters surrounding a larger spiral-marked fragment, with tiny diamond sparks."
+knowledge_core,6,Knowledge,One elongated blue and violet faceted prism rising right with two small side crystals and a bright central seam.
+ancient_knowledge,6,Knowledge,"Circular crystalline rosette with pointed violet petals, intensely blue-white center and a thin horizontal ray."
+primordial_knowledge,6,Knowledge,Intricate violet cosmic orb held in dark interlocking metal orbits with a tiny hanging jewel and stellar pinpoints.
+straight_guard,6,Components,Horizontal silver sword crossguard with small end caps and a dark central vertical tang socket. No blade attached.
+razor_fang,6,Components,"Single curved ivory fang with a wide chipped root at upper right tapering to a sharp leftward tip, warm bone shading."
+longblade_spine,6,Components,"Long steel blade blank pointing upper right, with a strong center ridge, forked ends and serrated projections. No grip."
+prism_shard,6,Components,"Upright cobalt crystal cluster rooted in dark stones. Preserve the large central point, flanking blue spires and bright cyan facets."
+azure_scale,6,Components,"Broad azure dragon scale with scalloped silver edges, turquoise ridges and a point at lower left."
+solar_thread,6,Components,Upright wooden spool wound with fine pearly lilac thread and one loose curling end falling to the right.
+primordial_shard,6,Components,Tall central ruby crystal and two smaller red points growing from dark stones. Match the blue cluster composition in deep crimson.

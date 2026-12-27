@@ -235,6 +235,10 @@ func _ready() -> void:
 	if carrier != null:
 		nav.set("carve_solids", carrier.get("nav_carve_solids"))
 		_scenery_region = str(carrier.get("region_id"))
+		if DisplayServer.get_name() != "headless" and _scenery_region != "dragon_lair_review":
+			var life := preload("res://scripts/ambient_life.gd").new()
+			life.setup(_scenery_region,player,player.network.peers if player.network else {})
+			carrier.add_child(life)
 		if _scenery_region in ["town","island","pines","graveyard","sobioor","wetlands","desert","ruins2","dragon_lair"] and DisplayServer.get_name() != "headless":
 			if _scenery_region == "town":
 				carrier.add_child(preload("res://scripts/town_square.gd").new())
@@ -519,7 +523,7 @@ func _build_links_and_obstacles() -> void:
 func _prepare_combat_materials() -> void:
 	if DisplayServer.get_name() == "headless":
 		return
-	var materials: Array[Material] = [loot_view.gem_material, loot_view.beam_material,
+	var materials: Array[Material] = [loot_view.beam_material,
 			_route_material(Color.WHITE), _route_material(Color.WHITE, true)]
 	if player._trail:
 		materials.append_array([player._trail._mat, player._trail._white])
@@ -529,6 +533,8 @@ func _prepare_combat_materials() -> void:
 			preload("res://shaders/target_outline.gdshader"),
 			preload("res://scripts/monster_seal.gdshader"),
 			preload("res://shaders/loot_icon.gdshader"),
+			preload("res://shaders/loot_pouch.gdshader"),
+			preload("res://shaders/loot_halo.gdshader"),
 			preload("res://shaders/chest_sheen.gdshader"),
 			preload("res://shaders/chest_sigil.gdshader"),
 			preload("res://shaders/chest_light.gdshader"),

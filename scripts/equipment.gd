@@ -73,12 +73,13 @@ const GEMS := {
 static var pieces := {}
 
 
-static func _ornament(joint: Node3D, design: String, fabric: Color, metal: float, stone: Color) -> void:
+static func _ornament(joint: Node3D, design: String, fabric: Color, metal: float, stone: Color, tier: int) -> void:
 	if pieces.is_empty():
 		var library := REGALIA.instantiate()
 		for piece: MeshInstance3D in library.find_children("*", "MeshInstance3D", true, false):
 			pieces[String(piece.name)] = piece.mesh
 		library.free()
+		pieces["helm_leather"] = preload("res://assets/models/player/leather_hood.res")
 	var mesh: MeshInstance3D = preload("res://scripts/cape.gd").new() if design == "cape" else MeshInstance3D.new()
 	mesh.mesh = pieces[design].duplicate()
 	joint.add_child(mesh)
@@ -94,13 +95,15 @@ static func _ornament(joint: Node3D, design: String, fabric: Color, metal: float
 					mat.albedo_color = Color("#554e63")
 				mat.metallic = 0.58
 			"RegaliaFabric":
-				mat.albedo_color = fabric
+				mat.albedo_color = fabric.darkened(0.18) if design == "helm_leather" else fabric
 				mat.metallic = metal
+			"RegaliaLining":
+				mat.albedo_color = Color("#391e23")
 			"RegaliaStone":
 				mat.albedo_color = stone
 				mat.emission_enabled = true
 				mat.emission = stone
-				mat.emission_energy_multiplier = 0.48
+				mat.emission_energy_multiplier = 0.48 + 0.35 * maxi(0, tier - 3)
 			_:
 				mat.albedo_color = Color("#402537")
 		mat.roughness = 0.67 - mat.metallic * 0.55
@@ -113,6 +116,13 @@ static func _ornament(joint: Node3D, design: String, fabric: Color, metal: float
 			mesh.mesh.surface_set_material(i, cloth)
 		else:
 			mesh.mesh.surface_set_material(i, mat)
+	if design.begins_with("helm_") or design.begins_with("mantle_"):
+		Aura.armor(mesh, tier, design.begins_with("helm_"))
+	elif design == "cape" and tier >= 5:
+		var hem := PackedVector3Array()
+		for i in 9:
+			hem.append(Vector3(0.073 * (i-4), -0.78, -0.39))
+		mesh.embers = Aura.sparks(mesh, hem, tier, 5 if tier == 5 else 10)
 
 
 const Style := preload("res://scripts/hero_style.gd")
@@ -141,26 +151,24 @@ static func wear(sk: Skeleton3D, slot: String, key: String, tier: int) -> void:
 		if slot != "helmet":
 			shader.set_shader_parameter("torso" if slot == "chest" else slot, Color.TRANSPARENT if key.is_empty() else color)
 			shader.set_shader_parameter(slot + "_metal", metal)
+			shader.set_shader_parameter(slot + "_tier", 0.0 if key.is_empty() else float(tier))
 			shader.set_shader_parameter("trim_top" if slot == "chest" else "trim_" + slot, trim.lerp(Color("#ffd28a"), 0.45))
 	if key.is_empty():
 		return
 	match slot:
 		"helmet":
-			_ornament(_attach(sk, slot, "Head"), "helm_" + family, color, metal, trim)
+			_ornament(_attach(sk, slot, "Head"), "helm_" + family, color, metal, trim, tier)
 		"chest":
 			for side in ["Left", "Right"]:
-				_ornament(_attach(sk, slot, side + "Arm"), "mantle_" + family, color, metal, trim)
-		"gloves":
-			for side in ["Left", "Right"]:
-				_ornament(_attach(sk, slot, side + "Hand"), "bracer", color, metal, trim)
+				_ornament(_attach(sk, slot, side + "Arm"), "mantle_" + family, color, metal, trim, tier)
 		"ring", "ring2", "neck":
 			var stone := Color(GEMS[key])
 			var bone := ("Left" if slot == "ring" else "Right") + "HandRing1"
 			var pendant := slot == "neck"
-			_ornament(_attach(sk, slot, "Spine2" if pendant else bone), key, color, metal, stone.lerp(trim, 0.10))
+			_ornament(_attach(sk, slot, "Spine2" if pendant else bone), key, color, metal, stone.lerp(trim, 0.10), tier)
 		"back":
 			var clasp := _attach(sk,slot,"Spine2")
-			_ornament(clasp,"cape",color,metal,trim)
+			_ornament(clasp,"cape",color,metal,trim,tier)
 			var cape: MeshInstance3D = clasp.get_child(0)
 			for i in cape.mesh.get_surface_count():
 				var shader := cape.mesh.surface_get_material(i) as ShaderMaterial

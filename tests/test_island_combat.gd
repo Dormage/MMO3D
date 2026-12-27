@@ -509,11 +509,6 @@ func _check_accessories(player: CharacterBody3D, combat: Node3D, spirit_target: 
 			_check(skills.fx.get_child_count() == before+1,"Hand effect "+id)
 			player.equip_item(slot,"",1)
 		player.equip_item("back","cape",tier)
-		player.equip_item("gloves","gloves",tier)
-		var count: int = skills.fx.get_child_count()
-		proc.attack(spirit_target)
-		_check(skills.fx.get_child_count() == count+2,"Both glove effects")
-		player.equip_item("gloves","",1)
 	player.equip_item("ring","ashen_oath_ring",3)
 	player.equip_item("ring2","hollow_moon_ring",6)
 	var base: int = skills.stats.attack_power

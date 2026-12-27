@@ -71,7 +71,7 @@ static func build(panel: Control, host: Node, portrait: Control, cells: Dictiona
 	hint.add_theme_font_size_override("font_size",13)
 	hint.add_theme_color_override("font_color",RpgStyle.MUTED)
 	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	var left := ["helmet","chest","gloves","legs","boots"]
+	var left := ["helmet","chest","legs","boots"]
 	var right := ["neck","back","ring","ring2","off_hand"]
 	for id in Catalog.SLOTS:
 		var side := left if id in left else right

@@ -34,6 +34,7 @@ message_types! {
     SessionTicket = 0x0007,
     Resume = 0x0008,
     SignOut = 0x0009,
+    BotLogin = 0x000A,
 
     // Movement.
     MoveToRequest = 0x0101,

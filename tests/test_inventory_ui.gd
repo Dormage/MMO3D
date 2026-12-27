@@ -180,15 +180,15 @@ func _run() -> void:
 	await _pointer(b,MOUSE_BUTTON_RIGHT,true)
 	await _pointer(b,MOUSE_BUTTON_RIGHT,false)
 	_check(c.snapshot.slots.get("off_hand",{}).get("uid") == uid,"Right-click equip")
-	for id in ["7","8","9","10","11","12","13","14","15"]:
+	for id in ["7","8","9","10","11","12","13","14"]:
 		panel.activate(id)
-	_check(game.player.equipment.size() == 11 and panel.mannequin.equipment == game.player.equipment,"Character preview matches")
+	_check(game.player.equipment.size() == 10 and panel.mannequin.equipment == game.player.equipment,"Character preview matches")
 	_check(panel.cells["off_hand"].state == panel.cells["off_hand"].State.OCCUPIED,"Shield frame")
 	_check(panel.cells["34"].state == panel.cells["34"].State.FREE,"Free bag frame")
 	panel.activate("2")
 	_check(panel.cells["off_hand"].state == panel.cells["off_hand"].State.OCCUPIED,"Occupied frame")
 	_check(game.player.equipment.has("off_hand") and c.snapshot.slots.off_hand.uid == uid,"Scythe retains shield")
-	var stack: Vector2 = panel.cells["18"].get_global_rect().get_center()
+	var stack: Vector2 = panel.cells["17"].get_global_rect().get_center()
 	var click := InputEventMouseButton.new()
 	click.button_index = MOUSE_BUTTON_LEFT
 	click.shift_pressed = true
@@ -196,7 +196,7 @@ func _run() -> void:
 	click.pressed = true
 	root.push_input(click,true)
 	await _pointer(stack,MOUSE_BUTTON_LEFT,false)
-	_check(c.snapshot.slots["18"].count==5,"Shift-click split")
+	_check(c.snapshot.slots["17"].count==5,"Shift-click split")
 	await _move(stack,0)
 	await _pointer(stack,MOUSE_BUTTON_LEFT,true)
 	await _move(stack+Vector2(23,0),MOUSE_BUTTON_MASK_LEFT)

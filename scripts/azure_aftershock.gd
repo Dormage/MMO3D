@@ -6,16 +6,21 @@ var trees: Array[Material] = []
 var bark := PackedVector3Array()
 var conductors := PackedVector3Array()
 var coating := ShaderMaterial.new()
+var violet := false
+var channel := "discharge"
 var discharge := Vector4.ZERO
 var forks := Arcs.new()
 
 func _ready() -> void:
-	add_to_group("azure_surfaces")
+	if violet:
+		channel = "prism_discharge"
+	add_to_group("prism_surfaces" if violet else "azure_surfaces")
 	set_process(false)
 	top_level = true
 	global_transform = Transform3D.IDENTITY
 	coating.shader = preload("res://shaders/azure_tree.gdshader")
 	forks.setup(36)
+	forks.electricity.set_shader_parameter("violet",violet)
 	forks.add_to_group("particle_emitters")
 	add_child(forks)
 
@@ -46,7 +51,7 @@ func survey(world: Node3D) -> void:
 func energize(center: Vector3, radius: float) -> void:
 	discharge = Vector4(center.x,center.z,radius,0.)
 	global_position = center
-	coating.set_shader_parameter("height",center.y)
+	coating.set_shader_parameter("prism_height" if violet else "height",center.y)
 	for tree in trees:
 		tree.next_pass = coating
 	conductors.clear()
@@ -72,8 +77,8 @@ func _process(delta: float) -> void:
 		_clear()
 		return
 	for mat in terrain:
-		mat.set_shader_parameter("discharge",discharge)
-	coating.set_shader_parameter("discharge",discharge)
+		mat.set_shader_parameter(channel,discharge)
+	coating.set_shader_parameter(channel,discharge)
 	forks.begin(floorf(t*11.))
 	for i in conductors.size():
 		var top := conductors[i]
@@ -90,10 +95,13 @@ func _clear() -> void:
 	set_process(false)
 	discharge = Vector4.ZERO
 	for mat in terrain:
-		mat.set_shader_parameter("discharge",discharge)
-	for tree in trees:
-		if tree.next_pass == coating:
-			tree.next_pass = null
+		mat.set_shader_parameter(channel,discharge)
+	coating.set_shader_parameter(channel,discharge)
+	var other = coating.get_shader_parameter("discharge" if violet else "prism_discharge")
+	if not other or other.z<=0.:
+		for tree in trees:
+			if tree.next_pass == coating:
+				tree.next_pass = null
 	forks.multimesh.visible_instance_count = 0
 
 func _exit_tree() -> void:

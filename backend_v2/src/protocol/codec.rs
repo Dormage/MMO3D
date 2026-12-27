@@ -9,10 +9,7 @@ use crate::protocol::message_type::MessageType;
 use crate::protocol::packet::{HEADER_SIZE, MAX_LENGTH, Packet};
 
 pub fn checksum(payload: &[u8], message_type: u16, sequence: u16) -> u16 {
-    let mut checksum: u16 = 0;
-    for byte in payload {
-        checksum ^= u16::from(*byte);
-    }
+    let mut checksum = u16::from(payload.iter().fold(0u8, |sum, byte| sum ^ byte));
     checksum ^= message_type & 0xFF;
     checksum ^= sequence & 0xFF;
     // Java masks the wider int with 0xFFFF here. The value already fits in u16.

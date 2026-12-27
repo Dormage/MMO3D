@@ -589,15 +589,18 @@ func _guard_fx(id: String, tier: int, color: Color) -> void:
 
 func shield_block(id: String,tier: int) -> void:
 	if id == "round_bash":
+		# CombatFeel supplies the gold crest and the incoming weapon sparks.
+		# Leave room for those by keeping only the shell and physical recoil.
 		_shell(GOLD,tier,1.3)
-		_flash(self,player.global_position + Vector3.UP * 1.05,GOLD,tier,"slash",0.3)
+		if player.shield_motion.action == id:
+			player.shield_motion.recoil = 1.0
+		return
 	if player.shield_motion.action != id:
-		if id != "round_bash":
-			blocked(tier)
+		blocked(tier)
 		return
 	player.shield_motion.recoil = 1.0
 	var holder: Node3D = player._shield_holder
 	var point := holder.global_position - holder.global_basis.z*0.18
-	var color: Color = GOLD if id == "round_bash" else COLORS[id]
+	var color: Color = COLORS[id]
 	_shield_rings(self,point,holder.global_basis,color,tier,1.0)
 	_burst(point,color,tier)

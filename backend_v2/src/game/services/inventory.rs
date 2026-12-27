@@ -6,6 +6,7 @@ use indexmap::IndexMap;
 use crate::game::models::inventory::{Bag, Drop, Inventory, require};
 use crate::sim::state::Sim;
 use crate::storage::market::Sale;
+use crate::storage::store::TradeSide;
 
 /// Load a character bag into the simulation cache, creating the starter bag on
 /// first access like Java `PlayerStore.inventory`.
@@ -90,6 +91,50 @@ pub(crate) fn commit(
     }
     inventory.bag = next;
     sim.inventories.insert(inventory.id, inventory.clone());
+    Ok(())
+}
+
+/// Save a death in one step: the victim's stripped bag and, after a player
+/// kill, the killer's bag with the loot in `drops`. Either both are saved or
+/// neither, so an item can never be lost twice or duplicated.
+pub(crate) fn settle_death(
+    sim: &mut Sim,
+    victim: &mut Inventory,
+    mut stripped: Bag,
+    looter: Option<(Inventory, Bag)>,
+) -> Result<(), String> {
+    let side = |inventory: &Inventory, bag: &Bag| -> Result<TradeSide, String> {
+        Ok(TradeSide {
+            id: inventory.id,
+            revision: inventory.bag.rev,
+            snapshot: serde_json::to_string(bag).map_err(|error| error.to_string())?,
+            instances: Vec::new(),
+        })
+    };
+    stripped.rev += 1;
+    let fallen = side(victim, &stripped)?;
+    let mut winner = None;
+    let mut looter = looter;
+    if let Some((inventory, bag)) = &mut looter {
+        bag.rev += 1;
+        let mut saved = side(inventory, bag)?;
+        saved.instances = bag
+            .drops
+            .iter()
+            .filter(|(id, _)| !inventory.bag.drops.contains_key(*id))
+            .filter_map(|(_, drop)| drop.item.as_ref()?.instance_id.clone())
+            .collect();
+        winner = Some(saved);
+    }
+    sim.store
+        .settle_death(&fallen, winner.as_ref())
+        .map_err(|error| format!("saving the death of character {}: {error:#}", victim.id))?;
+    victim.bag = stripped;
+    sim.inventories.insert(victim.id, victim.clone());
+    if let Some((mut inventory, bag)) = looter {
+        inventory.bag = bag;
+        sim.inventories.insert(inventory.id, inventory);
+    }
     Ok(())
 }
 

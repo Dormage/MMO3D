@@ -35,7 +35,7 @@ func run() -> void:
 			assert(Goods.RECIPES[id].tier==grade)
 			seen[id] = true
 		await process_frame
-	assert(seen.size() == 324)
+	assert(seen.size() == 318)
 	for key in Goods.RECIPES:
 		assert(seen.has(key))
 		var recipe: Dictionary = Goods.RECIPES[key]

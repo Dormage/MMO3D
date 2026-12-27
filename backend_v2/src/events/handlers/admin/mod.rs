@@ -10,7 +10,9 @@ mod configure_market;
 mod create_account;
 mod edit_gear;
 mod monster_gear;
+mod rename;
 mod save_quest;
+mod set_role;
 mod world;
 
 pub(super) fn handle(sim: &mut Sim, event: AdminEvent) -> Result<Vec<Event>> {
@@ -21,6 +23,17 @@ pub(super) fn handle(sim: &mut Sim, event: AdminEvent) -> Result<Vec<Event>> {
             character_name,
             reply,
         } => create_account::handle(sim, username, password, character_name, reply),
+        AdminEvent::SetRole {
+            account,
+            role,
+            reply,
+        } => set_role::handle(sim, account, role, reply),
+        AdminEvent::Rename {
+            character,
+            name,
+            username,
+            reply,
+        } => rename::handle(sim, character, name, username, reply),
         AdminEvent::EditGear {
             key,
             tier,

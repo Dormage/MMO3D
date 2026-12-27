@@ -9,7 +9,7 @@ extends Node3D
 ##
 ## -- --shots DIR writes frame sequences and quits (add --fixed-fps 60 before
 ## the --). Options: --kind=ore|wood --cam=game|close|side --bare --tier=3
-## --hp=10 --from=0.0 --to=1.2 --step=0.1 --stop=SECONDS --peer
+## --hp=10 --heading=0 --from=0.0 --to=1.2 --step=0.1 --stop=SECONDS --peer
 
 const Gathering := preload("res://scripts/gathering.gd")
 const TOOLS := {"ore":"pickaxe","wood":"woodcutting_axe"}
@@ -186,6 +186,10 @@ static func option(name: String, fallback: String) -> String:
 
 func _shots(folder: String) -> void:
 	DirAccess.make_dir_recursive_absolute(folder)
+	# Stay out of the way of whoever is using this desktop.
+	set_process_unhandled_input(false)
+	get_window().set_flag(Window.FLAG_NO_FOCUS,true)
+	get_window().set_flag(Window.FLAG_MOUSE_PASSTHROUGH,true)
 	get_window().mode = Window.MODE_WINDOWED
 	get_window().content_scale_mode = Window.CONTENT_SCALE_MODE_DISABLED
 	get_window().size = Vector2i.ONE*int(option("size","420"))
@@ -199,7 +203,7 @@ func _shots(folder: String) -> void:
 		player.position.x = 30
 		hero(2,Vector3.ZERO)
 		worker = 2
-	var id := work(worker,option("kind","wood"),int(option("hp","10")))
+	var id := work(worker,option("kind","wood"),int(option("hp","10")),Vector3.FORWARD.rotated(Vector3.UP,deg_to_rad(float(option("heading","0")))))
 	while rows[id].start == 0 or net.clock < rows[id].start: await get_tree().process_frame
 	var from := float(option("from","0"))
 	var to := float(option("to","1.2"))

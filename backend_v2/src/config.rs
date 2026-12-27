@@ -24,6 +24,8 @@ pub struct Config {
     pub db_path: PathBuf,
     pub listen: SocketAddr,
     pub dashboard_port: u16,
+    /// File with the key admin-run bots sign in with. Without it bots are off.
+    pub bot_key_file: Option<PathBuf>,
 }
 
 impl Config {
@@ -35,6 +37,7 @@ impl Config {
         let mut port: Option<u16> = None;
         let mut bind: Option<Ipv4Addr> = None;
         let mut dashboard_port: u16 = 9090;
+        let mut bot_key_file: Option<PathBuf> = None;
         let mut index = 0;
         while index < args.len() {
             match args[index].as_str() {
@@ -70,6 +73,12 @@ impl Config {
                     dashboard_port = value
                         .parse()
                         .with_context(|| format!("invalid dashboard port: {value}"))?;
+                }
+                "--bot-key-file" => {
+                    index += 1;
+                    bot_key_file = Some(PathBuf::from(
+                        args.get(index).context("--bot-key-file needs a path")?,
+                    ));
                 }
                 // run.sh passes --online before the Java entry point. The Rust
                 // binary is always the online server, so accept and ignore it.
@@ -121,6 +130,7 @@ impl Config {
             content_dir,
             root,
             dashboard_port,
+            bot_key_file,
         })
     }
 

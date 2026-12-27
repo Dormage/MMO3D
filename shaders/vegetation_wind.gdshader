@@ -17,6 +17,7 @@ shader_type spatial;
 // without needing a weight painted into the mesh.
 
 render_mode cull_disabled, diffuse_burley, specular_schlick_ggx;
+#include "res://shaders/ambient_wind.gdshaderinc"
 
 uniform sampler2D albedo_tex : source_color, filter_linear_mipmap, repeat_enable;
 uniform vec4 tint : source_color = vec4(1.0, 1.0, 1.0, 1.0);
@@ -86,7 +87,7 @@ void vertex() {
 	float gust = sin(TIME * gust_speed + wp.x * 0.031 + wp.z * 0.017) * 0.5 + 0.5;
 
 	vec2 dir = normalize(wind_dir);
-	float amount = sway * sway_strength * bend * (1.0 + gust * gust_strength);
+	float amount = (.52 * sway + .66 * breeze(wp.xz, TIME)) * sway_strength * bend * (1.0 + gust * gust_strength);
 	vec3 offset = vec3(dir.x, 0.0, dir.y) * amount;
 
 	// Fine flutter, strongest at the tips, breaking up the rigid silhouette.

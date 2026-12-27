@@ -8,7 +8,9 @@ use crate::content::items::ItemCatalog;
 use crate::content::monsters::MonsterCatalog;
 use crate::content::quests::QuestCatalog;
 use crate::events::handlers::dispatch;
-use crate::events::{AbilityEvent, ChestEvent, CombatEvent, DuelOutcome, Engine, Event, Metrics, TickEvent};
+use crate::events::{
+    AbilityEvent, ChestEvent, CombatEvent, DuelOutcome, Engine, Event, Metrics, TickEvent,
+};
 use crate::game::combat::core::stats::Stat;
 use crate::game::combat::core::{actions, effects};
 use crate::game::combat::raid;
@@ -2067,7 +2069,8 @@ fn dead_monster_does_not_resolve_its_pending_action() {
 fn orivane_telegraphs_the_second_hit_and_allows_escape() {
     let mut sim = sim();
     for (id, x) in [(1, 0), (3, 5000), (4, 10000)] {
-        sim.combat.insert_actor(Combatant::new_hero(id, "Scout", Some(Point::new(x, 0, 0))));
+        sim.combat
+            .insert_actor(Combatant::new_hero(id, "Scout", Some(Point::new(x, 0, 0))));
     }
     spawn_monster(&mut sim, 2, "orivane", Point::new(1000, 0, 0));
     let now = sim.tick;
@@ -2343,11 +2346,8 @@ fn a_debuff_pulls_an_idle_monster_onto_its_caster() {
     for effect in ["chilled", "silenced", "poison_stack"] {
         let mut sim = sim();
         for id in [1, 3] {
-            sim.combat.insert_actor(Combatant::new_hero(
-                id,
-                "Hero",
-                Some(Point::new(0, 0, 0)),
-            ));
+            sim.combat
+                .insert_actor(Combatant::new_hero(id, "Hero", Some(Point::new(0, 0, 0))));
         }
         spawn_monster(&mut sim, 2, "bee", Point::new(1000, 0, 0));
         sim.combat.actor_mut(2).unwrap().target = None;
@@ -2755,8 +2755,11 @@ fn boss_reacquires_after_disengaging_mid_windup() {
     engine.enqueue(Event::Combat(CombatEvent::MonsterDecideDue { actor: 2 }));
     drain(&mut sim, &mut engine, 0);
     assert!(sim.combat.actor(2).unwrap().action.is_none());
-    sim.combat
-        .insert_actor(Combatant::new_hero(3, "Second", Some(Point::new(1000, 0, 0))));
+    sim.combat.insert_actor(Combatant::new_hero(
+        3,
+        "Second",
+        Some(Point::new(1000, 0, 0)),
+    ));
     for tick in 1..=800 {
         sim.tick = tick;
         drain(&mut sim, &mut engine, tick);
@@ -3204,12 +3207,7 @@ fn a_chest_opens_on_arrival_and_ignores_damage() {
         super::auto_attack_due::handle(sim, 1, 2, generation)
             .unwrap()
             .iter()
-            .any(|event| {
-                matches!(
-                    event,
-                    Event::Chest(ChestEvent::Open { hero: 1, chest: 2 })
-                )
-            })
+            .any(|event| matches!(event, Event::Chest(ChestEvent::Open { hero: 1, chest: 2 })))
     };
     assert!(!opens(&mut sim, 5000), "too far away");
     assert!(opens(&mut sim, 1500));
@@ -3391,6 +3389,127 @@ fn frame_shows_disrupt_marks_by_viewer_rules() {
         .unwrap();
     assert_eq!(mark.source, 0);
     assert_eq!(mark.count, 2);
+}
+
+#[test]
+fn arena_opponents_are_hostile_and_other_matches_are_not() {
+    let mut sim = sim();
+    for (id, arena, party) in [
+        (1, 5, None),
+        (2, 5, None),
+        (3, 6, None),
+        (4, 5, Some(7)),
+        (5, 5, Some(7)),
+    ] {
+        let mut hero = Combatant::new_hero(id, "Hero", Some(Point::new(0, 0, 0)));
+        hero.region = Some("arena".to_string());
+        hero.arena_match = Some(arena);
+        hero.party = party;
+        sim.combat.insert_actor(hero);
+    }
+    assert!(sim.combat.hostile(1, 2));
+    assert!(sim.combat.hostile(1, 4));
+    assert!(!sim.combat.hostile(1, 3));
+    assert!(!sim.combat.hostile(4, 5));
+}
+
+/// Sharing one roster must not change a single byte for any viewer.
+#[test]
+fn shared_roster_sends_every_viewer_the_same_bytes() {
+    use crate::game::combat::frame;
+    use crate::protocol::messages::combat_update::{combat_signature, encode_combat_frames_with};
+    let mut sim = sim();
+    for id in 1..=12 {
+        let mut hero = Combatant::new_hero(id, format!("Hero {id}"), Some(Point::new(0, 0, 0)));
+        hero.region = Some("town".to_string());
+        hero.safe = id % 3 == 0;
+        hero.party = (id > 8).then_some(7);
+        hero.spectating = id == 11;
+        sim.combat.insert_actor(hero);
+    }
+    for (one, other) in [(1, 2), (3, 6)] {
+        for (id, rival) in [(one, other), (other, one)] {
+            let hero = sim.combat.actor_mut(id).unwrap();
+            hero.opponent = Some(rival);
+            hero.duel_start = Some(Point::new(0, 0, 0));
+        }
+    }
+    sim.combat.actor_mut(4).unwrap().hp = 0;
+    for id in [100, 101, 102, 103] {
+        let definition = sim.catalogs.combat.monster("bee").unwrap().clone();
+        let mut monster = Combatant::from_monster(id, &definition, Some(Point::new(1000, 0, 0)));
+        monster.region = Some("town".to_string());
+        sim.combat.insert_actor(monster);
+    }
+    sim.combat.actor_mut(103).unwrap().hp -= 1;
+    for (effect, source, target) in [
+        ("disrupt", 1, 5),
+        ("disrupt", 2, 5),
+        ("disrupt", 5, 101),
+        ("disrupt", 6, 1),
+        ("bleed", 100, 5),
+        ("bleed", 100, 7),
+        ("bleed", 101, 12),
+        ("silenced", 3, 102),
+    ] {
+        let definition = sim.catalogs.combat.effect(effect).unwrap().clone();
+        let apply =
+            EffectApply::from_definition(&definition, source, target, 1, 1).with_duration_ticks(0);
+        effects::apply(&mut sim.combat, &sim.catalogs.combat, sim.tick, apply).unwrap();
+    }
+    let actors: Vec<i64> = sim.combat.actors.keys().copied().collect();
+    let roster = |sim: &Sim| Arc::new(frame::roster(sim, "town", &actors).unwrap());
+    let town = roster(&sim);
+    assert_eq!(town.personal, [1, 5, 101]);
+    let none = Arc::new(Vec::new());
+    let mut signatures = Vec::new();
+    // 99 is not on the map.
+    for viewer in (1..=12).chain([99]) {
+        let whole = frame::build(&mut sim, "town", viewer, none.clone());
+        let resources = whole.resources.clone();
+        let shared = frame::build_shared(
+            &mut sim,
+            "town",
+            viewer,
+            none.clone(),
+            resources,
+            town.clone(),
+        );
+        for resources in [true, false] {
+            let bytes = |frame| {
+                encode_combat_frames_with(frame, 7, resources)
+                    .unwrap()
+                    .into_iter()
+                    .map(|message| message.bytes)
+                    .collect::<Vec<_>>()
+            };
+            assert_eq!(bytes(&whole), bytes(&shared), "viewer {viewer}");
+        }
+        signatures.push((viewer, combat_signature(&shared).unwrap()));
+    }
+    let signature = |sim: &mut Sim, viewer| {
+        let town = roster(sim);
+        let frame = frame::build_shared(
+            sim,
+            "town",
+            viewer,
+            none.clone(),
+            Arc::new(Vec::new()),
+            town,
+        );
+        combat_signature(&frame).unwrap()
+    };
+    // Nothing changed, so nobody needs a new frame.
+    sim.tick += 10;
+    for (viewer, before) in &signatures {
+        assert_eq!(signature(&mut sim, *viewer), *before, "viewer {viewer}");
+    }
+    // Health is news for everyone; a safe zone changes who is hostile.
+    sim.combat.actor_mut(7).unwrap().hp -= 1;
+    assert_ne!(signature(&mut sim, 1), signatures[0].1);
+    sim.combat.actor_mut(7).unwrap().hp += 1;
+    sim.combat.actor_mut(8).unwrap().safe = true;
+    assert_ne!(signature(&mut sim, 1), signatures[0].1);
 }
 
 #[test]
@@ -6422,7 +6541,10 @@ fn monsters_walk_around_safe_zones_and_out_of_them() {
         .expect("open ground in town");
     town_safe_zone(&mut sim, directory.path(), middle, 1.5);
     let path = sim.world.monster_route("town", from, to).unwrap();
-    assert!(path.iter().all(|point| !sim.world.in_safe_zone("town", *point)));
+    assert!(
+        path.iter()
+            .all(|point| !sim.world.in_safe_zone("town", *point))
+    );
     assert!(sim.world.monster_route("town", from, middle).is_none());
     assert!(sim.world.monster_route("town", middle, to).is_some());
 }
@@ -6473,7 +6595,11 @@ fn safe_zones_and_monster_spawns_never_overlap() {
     // A layout may not put a spawn point into a saved zone.
     town_safe_zone(&mut sim, directory.path(), site, 3.0);
     let second = draft(&sim);
-    assert!(sim.monsters.save_layout(&sim.world, "town", second).is_err());
+    assert!(
+        sim.monsters
+            .save_layout(&sim.world, "town", second)
+            .is_err()
+    );
 
     // Areas collide when they cross, or when one holds the other.
     let zone = square(3.0);
@@ -6610,7 +6736,10 @@ fn the_duel_area_forfeits_whoever_stays_out_longest() {
     duel_turn(&mut sim, 400, [1, 2]);
     let message = |sim: &Sim, id| sim.combat.actor(id).unwrap().message.clone();
     assert_eq!(message(&sim, 2), "Duel lost: you left the duel area");
-    assert_eq!(message(&sim, 1), "Duel won: your opponent left the duel area");
+    assert_eq!(
+        message(&sim, 1),
+        "Duel won: your opponent left the duel area"
+    );
 
     // Leaving together has no loser.
     let mut sim = duel_pair();

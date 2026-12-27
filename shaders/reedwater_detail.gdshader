@@ -1,5 +1,6 @@
 shader_type spatial;
 render_mode cull_disabled, diffuse_lambert, specular_disabled;
+#include "res://shaders/ambient_wind.gdshaderinc"
 uniform sampler2D grain : filter_linear_mipmap,repeat_enable;
 uniform int kind;
 uniform bool cutaway;
@@ -8,7 +9,7 @@ varying vec3 w;
 void vertex() {
 	w=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
 	if (kind==2 || kind==3 || kind==4) {
-		float wind=sin(w.x*.94+w.z*.6+TIME*1.72)+.32*sin(TIME*3.13+w.x*3.6);
+		float wind=breeze(w.xz,TIME)+.32*sin(TIME*3.13+w.x*3.6);
 		VERTEX.xz+=wind*vec2(.033,.048)*(kind==4?2.36:1.);
 	} else if (kind==5 && w.y<.65) {
 		VERTEX.y+=.018*sin(TIME*1.51+w.z*1.2+w.x*.87);

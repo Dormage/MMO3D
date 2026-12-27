@@ -70,11 +70,14 @@ The item leaves the black market when the chest opens. If the server stops while
 
 ### Death
 
-Each item in the bag and each worn item has a 50% chance to be destroyed for good. A stack counts as one item.
+A player who dies loses everything worn, everything in the bag, and their own items still lying on the ground.
 
+- Killed by a player: a random half stays at the body, and only the killer can see and take it, for one minute. The rest is destroyed. A stack counts as one item. With an odd number, the last item goes either way.
+- Killed by a monster: everything is destroyed. The last hit decides who made the kill.
 - Safe: gold, the bank, auction orders and the quest's venom extractor.
+- Game masters lose nothing. The role belongs to the account and is set on the character's sheet on the dashboard's Players page. It applies at once.
 - Safe deaths: arena matches, survival runs and duels both players agreed to.
-- A hero who loses the main weapon gets a plain tier 1 sword without an ID, because the bag rules need a weapon in that slot.
+- The player comes back with only a plain tier 1 sword without an ID, because the bag rules need a weapon in that slot. That sword is never loot.
 
 ## Server events
 
@@ -88,7 +91,7 @@ Each item in the bag and each worn item has a 50% chance to be destroyed for goo
 | `close` | Stops sending updates to that player |
 | `despawn` | Destroys the leftovers and defeats the chest, so the population schedules the next one |
 
-Every step is in the item history: `chest_opened`, then `chest_loot` or `chest_expired`. An item can only be taken if its last entry is `chest_opened`, so a destroyed one cannot come back. Items lost in a death are recorded as `death`.
+Every step is in the item history: `chest_opened`, then `chest_loot` or `chest_expired`. An item can only be taken if its last entry is `chest_opened`, so a destroyed one cannot come back. Items lost in a death are recorded as `death`; looted ones then as `player_kill` with the new owner.
 
 **Wire protocol:** inventory requests 21 (`chest_take`), 22 (`chest_take_all`) and 23 (`chest_close`), and the new message `0x8216` with the contents. Server and client must be updated together.
 

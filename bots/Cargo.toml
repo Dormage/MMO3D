@@ -1,0 +1,17 @@
+[package]
+name = "bots"
+version = "0.1.0"
+edition = "2024"
+description = "Admin-run players for MMOBPG. Talks to the server only over the public game protocol."
+
+[dependencies]
+anyhow = "1"
+futures-util = "0.3"
+rand = "0.9"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tokio = { version = "1", features = ["io-util", "macros", "net", "rt-multi-thread", "signal", "time"] }
+tokio-tungstenite = "0.30"
+
+[dev-dependencies]
+tokio = { version = "1", features = ["test-util"] }

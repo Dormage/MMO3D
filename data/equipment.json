@@ -1295,7 +1295,7 @@
     "tiers": {
       "1": {
         "id": 13010,
-        "name": "Common Leather Helmet",
+        "name": "Common Leather Hood",
         "stats": {
           "attack_power": 3,
           "combat_speed_percent": 2
@@ -1304,7 +1304,7 @@
       },
       "2": {
         "id": 13011,
-        "name": "Uncommon Leather Helmet",
+        "name": "Uncommon Leather Hood",
         "stats": {
           "attack_power": 4,
           "combat_speed_percent": 3
@@ -1313,7 +1313,7 @@
       },
       "3": {
         "id": 13012,
-        "name": "Rare Leather Helmet",
+        "name": "Rare Leather Hood",
         "stats": {
           "attack_power": 5,
           "combat_speed_percent": 3
@@ -1322,7 +1322,7 @@
       },
       "4": {
         "id": 13013,
-        "name": "Epic Leather Helmet",
+        "name": "Epic Leather Hood",
         "stats": {
           "attack_power": 6,
           "combat_speed_percent": 4
@@ -1331,7 +1331,7 @@
       },
       "5": {
         "id": 13014,
-        "name": "Legendary Leather Helmet",
+        "name": "Legendary Leather Hood",
         "stats": {
           "attack_power": 7,
           "combat_speed_percent": 4
@@ -1340,7 +1340,7 @@
       },
       "6": {
         "id": 13015,
-        "name": "Primordial Leather Helmet",
+        "name": "Primordial Leather Hood",
         "stats": {
           "attack_power": 8,
           "combat_speed_percent": 5

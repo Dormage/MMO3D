@@ -537,7 +537,7 @@ func _open(id: int) -> void:
 		_open_service(id)
 
 func _open_quest(id: int) -> void:
-	GameAudio.cue("ui/bell00")
+	GameAudio.cue("ui/menu_open")
 	target = 0
 	if game.combat:
 		game.combat.cancel()
@@ -552,7 +552,7 @@ func _open_quest(id: int) -> void:
 	quest_menu.start(id,_caption(id),_has_service(id))
 
 func _open_service(id: int) -> void:
-	GameAudio.cue("ui/bell00")
+	GameAudio.cue("ui/menu_open")
 	target = 0
 	if game.combat:
 		game.combat.cancel()

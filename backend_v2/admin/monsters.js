@@ -15,7 +15,7 @@
   const mapName=key=>data.maps[key]?.name||label(key);
   const split=name=>{const at=name.lastIndexOf("_t");return {key:name.slice(0,at),tier:Number(name.slice(at+2))}};
   const itemOf=name=>{const {key,tier}=split(name);return itemIndex.get(key+":"+tier)};
-  const icon=item=>"/admin/items/"+encodeURIComponent(item.icon);
+  const icon=item=>"/admin/items/"+encodeURIComponent(item.icon)+"?v=2";
   const node=(tag,className,text)=>{const e=document.createElement(tag);if(className)e.className=className;if(text!=null)e.textContent=text;return e};
   const badge=tier=>node("b","tier tier"+tier,"T"+tier);
 

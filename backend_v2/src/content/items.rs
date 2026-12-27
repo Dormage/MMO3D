@@ -255,9 +255,6 @@ impl ItemCatalog {
         if key == "cape" {
             return Ok(-200 - tier);
         }
-        if key == "gloves" {
-            return Ok(-210 - tier);
-        }
         let equipment = self.equipment.lock().unwrap();
         equipment
             .get(key)
@@ -269,7 +266,6 @@ impl ItemCatalog {
     pub fn slot_for_key(&self, key: &str) -> Result<String, String> {
         match key {
             "cape" => Ok("back".to_string()),
-            "gloves" => Ok("gloves".to_string()),
             _ if self.limit(key) > 1 => Ok(String::new()),
             _ => {
                 let equipment = self.equipment.lock().unwrap();
@@ -288,7 +284,6 @@ impl ItemCatalog {
             keys.extend(equipment.keys().cloned());
         }
         keys.extend(self.data.materials.keys().cloned());
-        keys.insert("gloves".to_string());
         keys.insert("cape".to_string());
         keys
     }
@@ -438,9 +433,9 @@ mod tests {
     #[test]
     fn checked_in_catalogs_have_the_java_shapes() {
         let catalog = catalog();
-        assert_eq!(catalog.starter().len(), 20);
+        assert_eq!(catalog.starter().len(), 19);
         assert_eq!(catalog.materials().len(), 29);
-        assert_eq!(catalog.offers(OfferGroup::Recipes).len(), 324);
+        assert_eq!(catalog.offers(OfferGroup::Recipes).len(), 318);
         assert_eq!(catalog.offers(OfferGroup::Stock).len(), 18);
         assert_eq!(catalog.offers(OfferGroup::SmithStock).len(), 35);
         assert_eq!(catalog.offers(OfferGroup::Refine).len(), 1);
@@ -449,10 +444,10 @@ mod tests {
         assert_eq!(catalog.definition("arming_sword", 1), Ok(11000));
         assert_eq!(catalog.definition("straight_guard", 1), Ok(2001));
         assert_eq!(catalog.definition("cape", 2), Ok(-202));
-        assert_eq!(catalog.definition("gloves", 3), Ok(-213));
+        assert!(catalog.definition("gloves", 3).is_err());
         assert_eq!(catalog.slot_for_key("arming_sword").unwrap(), "main_hand");
         assert_eq!(catalog.slot_for_key("cape").unwrap(), "back");
-        assert_eq!(catalog.slot_for_key("gloves").unwrap(), "gloves");
+        assert!(catalog.slot_for_key("gloves").is_err());
         assert_eq!(catalog.slot_for_key("straight_guard").unwrap(), "");
         assert!(is_one_hand("katana"));
         assert!(is_one_hand("great_bow"));
@@ -463,16 +458,16 @@ mod tests {
         assert_eq!(ingredient_tier("solar_thread", 1), 6);
         assert_eq!(ingredient_tier("primordial_shard", 1), 6);
         assert_eq!(ingredient_tier("wood_log", 3), 3);
-        assert_eq!(catalog.quest_item_keys().len(), 83);
-        assert!(catalog.quest_item_keys().contains("gloves"));
+        assert_eq!(catalog.quest_item_keys().len(), 82);
+        assert!(!catalog.quest_item_keys().contains("gloves"));
         assert!(catalog.quest_item_keys().contains("arming_sword"));
         assert!(catalog.quest_item_keys().contains("straight_guard"));
 
         assert_eq!(catalog.starter()[0].key, "round_shield");
         assert_eq!(catalog.starter()[0].tier, 2);
         assert_eq!(catalog.starter()[0].count, 1);
-        assert_eq!(catalog.starter()[18].key, "straight_guard");
-        assert_eq!(catalog.starter()[18].count, 9);
+        assert_eq!(catalog.starter()[17].key, "straight_guard");
+        assert_eq!(catalog.starter()[17].count, 9);
 
         let recipe = catalog
             .offer(OfferGroup::Recipes, "arming_sword_t1")

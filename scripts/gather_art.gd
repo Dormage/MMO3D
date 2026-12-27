@@ -9,7 +9,7 @@ func model(ore: bool, biome: String) -> ArrayMesh:
 	else:
 		_tree(biome)
 	var mat := ShaderMaterial.new()
-	mat.shader = preload("res://shaders/sanctum.gdshader")
+	mat.shader = preload("res://shaders/gather_prop.gdshader")
 	st.set_material(mat)
 	st.index()
 	return st.commit()
@@ -108,34 +108,117 @@ func _tuft(center: Vector3, color: Color, size: float) -> void:
 		var a := rim+ray(i*.897)*size*.9
 		shaft(a,a+UP*.23+ray(i*.897)*.14,.13,.01,color.lightened(.22),0,4)
 
-static func burst(parent: Node3D, at: Vector3, ore: bool, final: bool) -> void:
+const LEAVES := {"wetlands":"98bd37","graveyard":"a83a46","sobioor":"d8742a"}
+
+## Solid bits thrown off by a blow: rock, wood or leaves.
+static func chips(parent: Node3D, at: Vector3, toward: Vector3, kind: String, count: int, color: Color, force := 1.) -> void:
+	if not Controls.options.particles or count <= 0:
+		return
 	var fx := CPUParticles3D.new()
 	fx.one_shot = true
-	fx.amount = 32 if final else 14
-	fx.lifetime = .56
-	fx.explosiveness = 1
-	fx.direction = Vector3.UP
-	fx.spread = 69
-	fx.initial_velocity_min = 1.6
-	fx.initial_velocity_max = 4.5
-	fx.gravity = Vector3.DOWN*10
-	fx.angular_velocity_max = 520
-	fx.angular_velocity_min = -520
-	fx.scale_amount_min = .55
-	var chip := BoxMesh.new()
-	chip.size = Vector3(.026,.13,.025) if ore else Vector3(.06,.12,.037)
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = Color("ffdb68") if ore else Color("d69548")
-	mat.emission_enabled = ore
-	mat.emission = Color("ff7824")
-	mat.emission_energy_multiplier = 2.4
-	chip.material = mat
-	fx.mesh = chip
+	fx.explosiveness = 1.
+	fx.amount = count
+	fx.randomness = 1.
+	fx.particle_flag_align_y = kind in ["rock","wood"]
+	fx.angle_min = -180
+	fx.angle_max = 180
+	fx.scale_amount_min = .45
+	fx.scale_amount_max = 1.25
 	fx.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	fx.direction = (toward+Vector3.UP*.75).normalized()
+	fx.gravity = Vector3.DOWN*11.
+	var shape: PrimitiveMesh
+	match kind:
+		"rock":
+			shape = PrismMesh.new()
+			shape.size = Vector3(.075,.06,.05)
+			fx.lifetime = .6
+			fx.spread = 42
+			fx.initial_velocity_min = 1.4*force
+			fx.initial_velocity_max = 3.8*force
+			fx.angular_velocity_min = -620
+			fx.angular_velocity_max = 620
+		"wood":
+			shape = BoxMesh.new()
+			shape.size = Vector3(.055,.125,.024)
+			fx.lifetime = .72
+			fx.spread = 36
+			fx.initial_velocity_min = 1.5*force
+			fx.initial_velocity_max = 3.6*force
+			fx.damping_min = .4
+			fx.damping_max = 1.6
+			fx.angular_velocity_min = -760
+			fx.angular_velocity_max = 760
+		"leaf":
+			shape = QuadMesh.new()
+			shape.size = Vector2(.11,.075)
+			fx.lifetime = 1.7
+			fx.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
+			fx.emission_sphere_radius = 1.*force
+			fx.explosiveness = .72
+			fx.direction = Vector3.DOWN
+			fx.spread = 80
+			fx.gravity = Vector3.DOWN*1.5
+			fx.initial_velocity_min = .2
+			fx.initial_velocity_max = .9*force
+			fx.angular_velocity_min = -230
+			fx.angular_velocity_max = 230
+		"dust":
+			shape = QuadMesh.new()
+			shape.size = Vector2(.8,.8)
+			fx.lifetime = .85
+			fx.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
+			fx.emission_sphere_radius = .55*force
+			fx.direction = Vector3.UP
+			fx.spread = 88
+			fx.gravity = Vector3.UP*.3
+			fx.initial_velocity_min = .5
+			fx.initial_velocity_max = 1.7
+			fx.damping_min = 1.6
+			fx.damping_max = 2.6
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = color
+	mat.vertex_color_use_as_albedo = true
+	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	if kind == "dust":
+		mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		mat.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+		mat.particles_anim_h_frames = 1
+		mat.particles_anim_v_frames = 1
+		mat.albedo_texture = _soft()
+	shape.material = mat
+	fx.mesh = shape
+	var shades := Gradient.new()
+	shades.set_color(0,Color.WHITE)
+	shades.set_color(1,Color(.62,.6,.66))
+	fx.color_initial_ramp = shades
+	if kind == "dust":
+		var fading := Gradient.new()
+		fading.set_color(0,Color(1,1,1,.5))
+		fading.set_color(1,Color(1,1,1,0))
+		fx.color_ramp = fading
+	else:
+		var size := Curve.new()
+		size.add_point(Vector2(0,1))
+		size.add_point(Vector2(.75,1))
+		size.add_point(Vector2(1,0))
+		fx.scale_amount_curve = size
 	parent.add_child(fx)
 	fx.global_position = at
 	fx.finished.connect(fx.queue_free)
 	fx.restart()
+
+static var _puff: GradientTexture2D
+static func _soft() -> GradientTexture2D:
+	if not _puff:
+		_puff = GradientTexture2D.new()
+		_puff.fill = GradientTexture2D.FILL_RADIAL
+		_puff.fill_from = Vector2(.5,.5)
+		_puff.fill_to = Vector2(1,.5)
+		_puff.gradient = Gradient.new()
+		_puff.gradient.set_color(0,Color.WHITE)
+		_puff.gradient.set_color(1,Color(1,1,1,0))
+	return _puff
 
 # Wind-bent ash acacia, with a flat crown and luminous resin pods.
 func _ash_acacia() -> void:

@@ -31,7 +31,7 @@ Run `godot --headless --script tests/test_rpg_dialog.gd` to check menu navigatio
 From the [town spawn](images/town-plaza.png), click the Black Market by the blue stall on the left or the Crafting Bench by the workshop on the right. Their nameplates also accept clicks. The character approaches automatically. **E** or **N** opens the nearby service. **Esc** cancels an approach or closes the window.
 
 - [Sell one](images/town-sell.png) spare Razor Fang for 4 gold. [Buy](images/town-buy.png) a Straight Guard for 4 gold. Equipped items stay out of the sell list.
-- [Craft](images/town-craft.png) T2 gloves or a T3 Mossbound Ring from starter parts. Refine three Straight Guards into a Longblade Spine. Two spines and three fangs make a T5 cape.
+- [Craft](images/town-craft.png) T2 Leather Boots or a T3 Mossbound Ring from starter parts. Refine three Straight Guards into a Longblade Spine. Two spines and three fangs make a T5 cape.
 
 Offers in `scripts/town_goods.gd` are temporary. Each confirmed action affects one item and persists with the offline bag. The online path only requests interactions and transactions via the server port. Server-side menus, price checks, recipe resolution and inventory responses are still pending.
 
@@ -90,9 +90,9 @@ The original 15 weapon and four shield GLBs live in `assets/models/weapons`. Run
 | armor.yml | 16 | 96 | Cloth, leather, mail and plate across head, body, legs and feet |
 | accessories.yml | 15 | 90 | Ten rings across two slots and five necklaces |
 | tools.yml | 2 | 12 | Pickaxe and woodcutting axe |
-| Local additions | 2 | — | Gloves and cape with temporary negative IDs |
+| Local additions | 1 | — | Cape with temporary negative IDs |
 
-The 2D InventoryPanel and EquippedItemsPanel define ten slots including back. Hands is an eleventh preview slot. The skinned costume carries the body, leg and boot materials. Blender meshes in `assets/models/player/regalia.glb` supply the helmets, shoulders, folded cape, bracers, five pendants and ten rings. Green adds shine, blue starts the halo, purple adds sparks, and gold and red add one and two spirals. Run `tests/test_equipment_grip.gd` headlessly to measure both palms during animation.
+The 2D InventoryPanel and EquippedItemsPanel define ten slots including back. The skinned costume carries the body, leg and boot materials. Blender meshes in `assets/models/player/regalia.glb` supply the helmets, shoulders, folded cape, five pendants and ten rings. Green adds shine, blue starts the halo, purple adds sparks, and gold and red add one and two spirals. Run `tests/test_equipment_grip.gd` headlessly to measure both palms during animation.
 
 ## Play the local encounter
 
@@ -100,9 +100,9 @@ Press **8** to reach Floating Island. Left-click or right-click a monster to app
 
 Press **1** to select the nearest enemy when you have no target. Use **2** for the main hand, **3** for the off hand, **4** for the helmet, **5** for the chest, **6** for the legs and **7** for the boots. You can also click a slot. Hover over skills and effects for details. Completed abilities start a half-second global cooldown alongside their own cooldown. Early inputs are rejected. For a first combo, equip an arming sword, let a basic attack apply Guard Cut and use Rend to convert it to Torn Guard.
 
-[Compare accessory effects at tiers 1 and 6](images/accessories.mp4). This scripted close-up triggers each visual separately. Buy the ten rings and five amulets at the offline Black Market. Gloves and capes are in the starter bag and can also be crafted. On Floating Island all accessory effects trigger automatically.
+[Compare accessory effects at tiers 1 and 6](images/accessories.mp4). This scripted close-up triggers each visual separately. Buy the ten rings and five amulets at the offline Black Market. Capes are in the starter bag and can also be crafted. On Floating Island all accessory effects trigger automatically.
 
-The 2D client loads accessories.yml and skills.yml. Rings provide continuous stats. Hand flashes mark relevant events such as defending, casting, running, hitting or regenerating outside combat. Both slots contribute. The 3D-only gloves pulse on basic hits and the cape has animated embroidery that brightens with motion. Neither adds a combat bonus.
+The 2D client loads accessories.yml and skills.yml. Rings provide continuous stats. Hand flashes mark relevant events such as defending, casting, running, hitting or regenerating outside combat. Both slots contribute. The 3D-only cape has animated embroidery that brightens with motion. It adds no combat bonus.
 
 | Necklace | Trigger | Result |
 | --- | --- | --- |

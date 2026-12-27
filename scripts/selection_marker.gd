@@ -19,6 +19,12 @@ func _ready() -> void:
 	_light.shadow_enabled = false
 	add_child(_light)
 
+# Hide the aim indicators during a swing without changing the lighting.
+# Toggling SelectionFill forces new light variants on all nearby materials.
+func show_symbols(enabled: bool) -> void:
+	_ring.visible = enabled
+	_indicator.visible = enabled
+
 func _ring_texture() -> ImageTexture:
 	var n := 256
 	var im := Image.create(n, n, false, Image.FORMAT_RGBA8)

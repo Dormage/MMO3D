@@ -26,6 +26,7 @@ pub mod login_response;
 pub mod monster_snapshot;
 pub mod npc_layout;
 pub mod quest_update;
+pub mod roster;
 pub mod session_ticket;
 pub mod social_update;
 #[cfg(test)]

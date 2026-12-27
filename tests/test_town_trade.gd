@@ -27,7 +27,7 @@ func _run() -> void:
 	client.start(path)
 	client.enter_region(actor,"town")
 	var buy := {"station":Goods.MARKET,"action":"buy","offer":"guard","rev":0}
-	var sell := client.item_intent("19").merged({"station":Goods.MARKET,"action":"sell"})
+	var sell := client.item_intent("18").merged({"station":Goods.MARKET,"action":"sell"})
 	var remote := Client.new()
 	root.add_child(remote)
 	var port := Client.ServerPort.new()
@@ -43,7 +43,7 @@ func _run() -> void:
 	reject(buy,"Missing funds")
 	reject(client.item_intent("main_hand").merged({"action":"sell","station":Goods.MARKET}),"No equipped sales")
 	reject({"action":"craft","station":Goods.BENCH,"offer":"cape_t5","rev":0},"Missing ingredient")
-	reject({"action":"craft","station":Goods.MARKET,"offer":"gloves_t2","rev":0},"Wrong station")
+	reject({"action":"craft","station":Goods.MARKET,"offer":"leather_boots_t2","rev":0},"Wrong station")
 	reject({"action":"buy","station":Goods.MARKET,"offer":"bogus","rev":0},"Unknown offer")
 	check(client.trade(sell) == "" and client.snapshot.gold == 4,"Sell one")
 	reject(sell,"Stale sale")
@@ -51,7 +51,7 @@ func _run() -> void:
 	buy.price = -500
 	check(client.trade(buy) == "" and client.snapshot.gold == 0,"Ignore supplied price")
 	var inputs: Dictionary = client.local.state.duplicate(true)
-	for key in Goods.RECIPES.gloves_t2.cost:
+	for key in Goods.RECIPES.leather_boots_t2.cost:
 		client.local._store(inputs.slots,client.local._mint(inputs,key,2,6))
 	check(client.local._commit(inputs) == "","Supply grade two materials")
 	client.receive_snapshot(client.local.state)
@@ -59,11 +59,11 @@ func _run() -> void:
 		if client.snapshot.slots[src].key == "seasoned_wood":
 			client.split(client.item_intent(src),3)
 			break
-	var craft := {"action":"craft","station":Goods.BENCH,"offer":"gloves_t2","rev":client.snapshot.rev}
+	var craft := {"action":"craft","station":Goods.BENCH,"offer":"leather_boots_t2","rev":client.snapshot.rev}
 	var bench = load("res://scripts/crafting_panel.gd").new()
 	root.add_child(bench)
 	bench.client = client
-	bench.selected = "gloves_t2"
+	bench.selected = "leather_boots_t2"
 	bench.open()
 	check(bench.recipes.item_count==Goods.RECIPES.size() and not bench.action.disabled,"Bench availability")
 	if DisplayServer.get_name()!="headless" and OS.get_environment("HUD_CAPTURE"):
@@ -76,7 +76,7 @@ func _run() -> void:
 	var saved := Client.Local.new(client.catalog,path)
 	check(saved.state == client.snapshot,"Trade persisted")
 	check(saved.state.slots.values().filter(func(item):
-		return item.get("craftedBy")=="You" and item.has("instanceId") and item.key=="gloves"
+		return item.get("craftedBy")=="You" and item.has("instanceId") and item.key=="leather_boots"
 	).size()==1,"Only newly crafted gear gets a maker")
 	saved.player = actor
 	saved.region = "ruins2"
@@ -90,9 +90,10 @@ func _run() -> void:
 		check(saved.state.gold == amount+60, "Local armor offer")
 		var restored := Client.Local.new(client.catalog,path)
 		var drop := restored.defeat("prismarch",Vector3.ZERO)
-		check(restored.world[drop].items.has(gear), "Local market returned the original gloves")
+		check(restored.world[drop].items.all(func(item): return not item.has("instanceId")), "Bosses do not drop market gear")
+		check(restored.world[drop].items.any(func(item): return item.key == "primordial_shard"), "Bosses drop a shard")
 		var again := Client.Local.new(client.catalog,path)
-		check(again.state.market_pool.is_empty(), "Consumed local gear stayed consumed")
+		check(again.state.market_pool.size() == 1, "Sold gear stays in the market pool after a boss kill")
 		break
 	# A fresh offer is a read at the same inventory revision.
 	var quotes := client.snapshot.duplicate(true)
@@ -121,11 +122,11 @@ func _run() -> void:
 	DirAccess.remove_absolute(path)
 	client.local.path = ""
 	var d: Dictionary = client.local.state.duplicate(true)
-	for key in Goods.RECIPES.gloves_t2.cost:
+	for key in Goods.RECIPES.leather_boots_t2.cost:
 		client.local._store(d.slots,client.local._mint(d,key,2,7))
 	d.gold = 200
 	while client.local._free(d.slots) != "":
-		client.local._store(d.slots,client.local._mint(d,"gloves",2))
+		client.local._store(d.slots,client.local._mint(d,"leather_boots",2))
 	check(client.local._commit(d) == "","Full bag fixture")
 	client.receive_snapshot(client.local.state)
 	buy.rev = client.snapshot.rev

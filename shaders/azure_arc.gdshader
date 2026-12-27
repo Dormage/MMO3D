@@ -3,6 +3,7 @@ render_mode unshaded, cull_disabled, blend_add, depth_draw_never, shadows_disabl
 // A whole lightning fork is one instanced ribbon. Deflect the centre line
 // in the two axes perpendicular to the bolt, then expand in camera space.
 uniform float step_id;
+uniform bool violet = false;
 varying float energy;
 float hash(float n) {
 	return fract(sin(n)*4397.63)-.5;
@@ -28,5 +29,6 @@ void fragment() {
 	float core=1.-smoothstep(.01,.13+.4*fwidth(v),v);
 	float halo=pow(1.-v,3.);
 	ALBEDO=vec3(.11,.44,1.)*halo+vec3(.56,1.15,1.36)*core;
+	if (violet) ALBEDO=vec3(.63,.04,1.61)*halo+vec3(1.,.51,1.5)*core;
 	ALPHA=energy;
 }

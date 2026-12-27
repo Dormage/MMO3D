@@ -36,7 +36,7 @@ func refresh(skills: RefCounted) -> void:
 	joints.clear()
 	for joint in player._sk.get_children():
 		var slot: String = joint.get_meta("gear_slot","")
-		if slot in ["neck","ring","ring2","gloves"]:
+		if slot in ["neck","ring","ring2"]:
 			if not joints.has(slot):
 				joints[slot] = []
 			joints[slot].append(joint)
@@ -61,15 +61,12 @@ func tick(delta: float) -> void:
 
 static func playback(fx: Node3D, event: String, victim: Node3D = null, rank := 0) -> void:
 	var actor: Node = fx.player
-	for slot in ["ring","ring2","gloves","neck"]:
+	for slot in ["ring","ring2","neck"]:
 		var pair: Array = actor.equipment.get(slot,[])
 		if pair.is_empty():
 			continue
 		if slot == "neck":
 			if pair[0]!=event or pair[1]!=rank:
-				continue
-		elif slot == "gloves":
-			if event!="hit":
 				continue
 		elif TRIGGER.get(pair[0])!=event:
 			continue
@@ -98,7 +95,6 @@ func rings(event: String) -> void:
 
 func attack(enemy: Node3D) -> float:
 	rings("hit")
-	_show("gloves")
 	if neck.is_empty() or neck[0] != "stormglass_amulet":
 		return 0.0
 	_show("neck",enemy)

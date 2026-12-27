@@ -58,4 +58,21 @@ support range requests so people can skip ahead. Keep both out of git: GitHub
 refuses files over 100 MB. Setting `youtubeId` plays YouTube instead, and both
 files can then be left off the host.
 
+## Bosses
+
+"Meet the bosses" shows a silent loop per boss and loads the full clip on request.
+To add or replace one, run `boss-clip.sh` with an id, the recording, and the
+parts of it (in seconds) that make up the loop:
+
+```sh
+website/boss-clip.sh prismarch ~/Videos/MMOBPG/Prismarch.mp4 1-3 7-11
+```
+
+Put `END=36` in front to stop the full clip after 36 seconds. The Black Dragon
+uses `END=36.1`, because its recording ends with its death.
+
+The script writes the loop, the full clip and the still into `public/assets/`. For a new
+boss, also add its line to the list in `public/app.js`. The full clips are kept
+out of git, like the film, and must be uploaded to the host.
+
 `asset-brief/` holds the design brief and is not part of the site.

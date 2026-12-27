@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Item atlas · MMOBPG</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--base:#10141c;--panel:#191f2a;--edge:#323b4a;--gold:#ffcf80;--text:#f5f0e5;--muted:#a7b3c5}
+body{margin:0 auto;max-width:1750px;background:var(--base);color:var(--text);font:15px/1.48 system-ui,sans-serif}
+header,main{padding:0 clamp(16px,3.8vw,64px)}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-block:28px;border-bottom:1px solid var(--edge);background:linear-gradient(110deg,#1d2735,#10141c)}
+h1,h2,p{margin:0}
+h1,h2{font:normal clamp(30px,3vw,48px)/1.15 Georgia,serif}
+h2{font-size:27px}
+small,.tag{font:bold 11px/1.55 system-ui;letter-spacing:1.55px;text-transform:uppercase;color:var(--gold)}
+h1{margin-top:5px}
+.stats{display:flex;gap:clamp(20px,3vw,54px);color:var(--muted);font-size:13px}
+.stats b{display:block;color:var(--text);font:30px Georgia,serif}
+main{display:grid;grid-template-columns:minmax(0,1fr) clamp(340px,31%,440px);gap:clamp(18px,2.4vw,48px);align-items:start;padding-block:26px}
+input,select,button{font:inherit;color:inherit;background:var(--panel);border:1px solid var(--edge);border-radius:8px;cursor:pointer;padding:9px 13px;min-width:0}
+button:hover,select:hover{border-color:#b99564;background-color:#252e3c}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.filters{display:grid;grid-template-columns:1fr auto auto;gap:9px}
+input{cursor:text}
+input::placeholder{color:var(--muted)}
+.status{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:15px 0 5px;color:var(--muted);font-size:13px}
+.status button{padding:5px 10px;background:transparent}
+#summary{margin-right:auto}
+#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(125px,1fr));gap:10px}
+h3{grid-column:1/-1;display:flex;align-items:center;gap:12px;margin:17px 0 3px;font-size:13px;font-weight:600;letter-spacing:1.7px;text-transform:uppercase;color:#c5ccda}
+h3:after{content:'';flex:1;height:1px;background:var(--edge)}
+h3 span{color:#8692a3;font-size:12px}
+.tile{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:7px;position:relative;min-height:145px;font-size:13px;font-weight:500;line-height:1.3;text-wrap:balance;padding:10px 6px 12px;background:radial-gradient(ellipse at 50% 35%,#283142,#191f2a 76%)}
+.tile:hover{background:#242d3c}
+.tile img{width:91px;height:91px;object-fit:contain}
+.tile[aria-pressed=true],button.on{border-color:var(--gold);box-shadow:inset 0 0 0 1px #ffcf8038;background:#322c29;color:var(--gold)}
+.dot{position:absolute;top:10px;right:10px;width:7px;height:7px;border-radius:50%;background:#ffad6e}
+aside{position:sticky;top:14px;max-height:calc(100vh - 28px);overflow:auto;border:1px solid #494644;border-radius:13px;background:var(--panel);scrollbar-width:thin}
+#detail{padding:19px}
+#detail h2{margin:5px 0 13px}
+.art{display:flex;align-items:center;justify-content:center;position:relative;height:clamp(164px,24vh,274px);background:radial-gradient(#303b51,#111722 77%);border:1px solid var(--edge);border-radius:7px}
+.art.light{background:#ebd9b4}
+.art img{height:92%;width:92%;object-fit:contain}
+.art button{position:absolute;right:9px;bottom:9px;padding:4px 8px;font-size:12px;background:#141a26;color:#f6eedc}
+.files,code{overflow-wrap:anywhere;font:12px/1.6 ui-monospace,monospace;color:#c3cede}
+.files{margin:8px 0 14px;display:flex;flex-wrap:wrap;justify-content:space-between}
+a{color:inherit;text-underline-offset:3px}
+#detail p{font-size:14px;line-height:1.55;margin:5px 0 12px}
+.warning{color:#ffbe87;background:#372d27;padding:8px 11px;border-radius:6px}
+#copy{width:100%;margin-bottom:12px;color:var(--gold);background:#292825;border-color:#716047;font-size:14px}
+table{width:100%;border-collapse:collapse;font-size:13px;margin:7px 0 0}
+td{border-top:1px solid var(--edge);padding:5px 0}
+td:first-child{width:30px;color:var(--muted)}
+td:last-child{text-align:right;font-family:monospace;color:#d1d9e8}
+#close{display:none}
+#none{margin:35px 0;color:var(--muted)}
+@media(max-width:980px){.filters{grid-template-columns:1fr 1fr}input{grid-column:1/-1}}
+@media(max-width:760px){header{align-items:flex-start;flex-direction:column;padding-block:18px}.stats b{font-size:23px}main{display:block;padding-block:16px}#grid{grid-template-columns:repeat(auto-fill,minmax(108px,1fr))}aside{display:none}aside.open{display:block;position:fixed;inset:0;max-height:100dvh;border-radius:0;z-index:5}body:has(aside.open){overflow:hidden}#close{display:block;position:sticky;float:right;top:9px;margin:9px;z-index:1}.art{height:225px}}
+</style>
+<header>
+ <div><small>MMOBPG &nbsp; / &nbsp; Art direction</small><h1>Item icon atlas</h1></div>
+ <div class="stats" id="stats"></div>
+</header>
+<main>
+<section>
+ <div class="filters">
+  <input id="query" type="search" placeholder="Search name, key, file or ID" aria-label="Search item names, keys, files and IDs">
+  <select id="group" aria-label="Category"><option value="">All categories</option></select>
+  <select id="batch" aria-label="Production batch"><option value="">All batches</option></select>
+ </div>
+ <div class="status"><span id="summary" aria-live="polite"></span><button id="shared" aria-pressed="false">Shared artwork</button><button id="reset">Reset</button></div>
+ <div id="grid"></div>
+ <p hidden id="none">No matching items. Reset the filters to see the full atlas.</p>
+</section>
+<aside aria-label="Item details" id="inspector"><button id="close">Close</button><div id="detail"></div></aside>
+</main>
+<script src="catalog.js"></script>
+<script src="prompts.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+const esc=value=>String(value).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
+const source=item=>'../../assets/ui/equipment/'+encodeURIComponent(item.file);
+const peer=item=>items.find(x=>x.key!==item.key && x.sha256===item.sha256);
+$('shared').hidden=!items.some(peer);
+const groups=[...new Set(items.map(x=>x.group))];
+const count=list=>list.reduce((sum,x)=>sum+x.variants.length,0);
+const onPhone=()=>matchMedia('(max-width:760px)').matches;
+const promptFor=x=>prompts[x.key].prompt;
+let chosen=items[0], matches=items, light=false;
+$('stats').innerHTML=[[items.length,'Item keys'],[count(items),'Item IDs'],[new Set(items.map(i=>i.file)).size,'Source files'],[new Set(items.map(i=>i.sha256)).size,'Unique images']].map(([n,s])=>'<div><b>'+n+'</b>'+s+'</div>').join('');
+for(const name of groups) $('group').add(new Option(name,name));
+for(const n of [...new Set(items.map(x=>x.batch))].sort()) $('batch').add(new Option(n==='1'?'1 · Pilot':'Batch '+n,n));
+function detail(x,open=false){
+ chosen=x;
+ for(const btn of $('grid').querySelectorAll('button')) btn.setAttribute('aria-pressed',String(btn.dataset.key===x.key));
+ const twin=peer(x);
+ const note=twin?'<p class="warning">'+(twin.file===x.file?'Same file as ':'Identical image to ')+esc(twin.name)+'. Plan separate art.</p>':'';
+ $('detail').innerHTML='<small>'+esc(x.group)+' &nbsp; / &nbsp; '+(x.batch==='1'?'Pilot':'Batch '+esc(x.batch))+'</small><h2>'+esc(x.name)+'</h2>'+
+ '<div class="art'+(light?' light':'')+'"><img alt="'+esc(x.name)+' reference" src="'+source(x)+'"><button id="bg">'+(light?'Dark':'Light')+' backdrop</button></div>'+
+ '<div class="files"><a href="'+source(x)+'" target="_blank" rel="noopener">'+esc(x.file)+'</a><span>'+x.width+' × '+x.height+'</span></div>'+note+
+ '<small>Design</small><p>'+esc(x.brief)+'</p><small>References in the masters archive</small><p>'+prompts[x.key].references.map(esc).join('<br>')+'</p><button id="copy">Copy generation prompt</button><textarea id="manual" hidden readonly aria-label="Generation prompt"></textarea>'+
+ '<div><code>'+esc(x.key)+'</code></div><table aria-label="Tier, display name and definition ID"><tbody>'+x.variants.map(v=>'<tr><td>T'+v.tier+'</td><td>'+esc(v.name)+'</td><td>'+v.id+'</td></tr>').join('')+'</tbody></table>';
+ $('bg').onclick=()=>{light=!light;$('bg').parentElement.classList.toggle('light',light);$('bg').textContent=(light?'Dark':'Light')+' backdrop'};
+ const copy=$('copy'),manual=$('manual');
+ copy.onclick=async()=>{try{await navigator.clipboard.writeText(promptFor(x));copy.textContent='Copied · attach the listed references'}catch{manual.value=promptFor(x);manual.hidden=false;manual.style='width:100%;height:130px';manual.select();copy.textContent='Select and copy the prompt below'}};
+ $('inspector').scrollTop=0;
+ if(open && onPhone()){$('inspector').classList.add('open');$('close').focus()}
+}
+function filter(){
+ const q=$('query').value.toLowerCase().trim();
+ matches=items.filter(x=>(!$('group').value||$('group').value===x.group)&&(!$('batch').value||$('batch').value===x.batch)&&(!$('shared').classList.contains('on')||peer(x))&&
+ [x.name,x.key,x.file,...x.variants.flatMap(v=>[v.name,v.id])].some(s=>String(s).toLowerCase().includes(q)));
+ $('summary').textContent=matches.length+' of '+items.length+' keys · '+count(matches)+' IDs';
+ $('none').hidden=!!matches.length;
+ $('inspector').hidden=!matches.length;
+ $('grid').replaceChildren();
+ for(const group of groups){
+  const list=matches.filter(x=>x.group===group);
+  if(!list.length)continue;
+  const h=document.createElement('h3');
+  h.innerHTML=esc(group)+' <span>'+list.length+'</span>';
+  $('grid').append(h);
+  for(const x of list){
+   const b=document.createElement('button');
+   b.dataset.key=x.key;b.className='tile';
+   b.innerHTML='<img loading="lazy" src="'+source(x)+'" alt="">'+esc(x.name)+(peer(x)?'<span class="dot" title="Shared artwork"></span>':'');
+   b.onclick=()=>detail(x,true);
+   $('grid').append(b);
+  }
+ }
+ if(matches.length)detail(matches.includes(chosen)?chosen:matches[0]);
+}
+function closeDetail(){
+ $('inspector').classList.remove('open');
+ $('grid').querySelector('[aria-pressed=true]')?.focus();
+}
+$('close').onclick=closeDetail;
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('inspector').classList.contains('open'))closeDetail()});
+for(const k of ['query','group','batch'])$(k).oninput=filter;
+$('shared').onclick=()=>{$('shared').setAttribute('aria-pressed',String($('shared').classList.toggle('on')));filter()};
+$('reset').onclick=()=>{for(const k of ['query','group','batch'])$(k).value='';$('shared').classList.remove('on');$('shared').setAttribute('aria-pressed','false');chosen=items[0];filter()};
+filter();
+</script>
+</html>

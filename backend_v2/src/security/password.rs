@@ -61,7 +61,7 @@ pub fn verify(password: &str, stored: &str) -> bool {
     constant_time_equals(&expected, &actual)
 }
 
-fn constant_time_equals(a: &[u8], b: &[u8]) -> bool {
+pub fn constant_time_equals(a: &[u8], b: &[u8]) -> bool {
     if a.len() != b.len() {
         return false;
     }

@@ -63,6 +63,9 @@ fn inbound(event: &Event) -> Option<Inbound> {
                 SessionEvent::LoginRequested { conn, sequence, .. } => {
                     (*conn, *sequence, MessageType::LoginRequest)
                 }
+                SessionEvent::BotLoginRequested { conn, sequence, .. } => {
+                    (*conn, *sequence, MessageType::BotLogin)
+                }
                 SessionEvent::RegisterRequested { conn, sequence, .. } => {
                     (*conn, *sequence, MessageType::RegisterRequest)
                 }

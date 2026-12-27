@@ -2,6 +2,9 @@ extends Node3D
 ## Sample the imported clip directly so cancellation and playback speed also drive the spell.
 const SPELL := preload("res://shaders/prismarch.gdshader")
 const COLORS := [Color("46ecff"), Color("ff44f8"), Color("ffbf43")]
+const Crystal := preload("res://scripts/prismarch_crystals.gd")
+var fan := MultiMesh.new()
+var quartz := ShaderMaterial.new()
 var animation: AnimationPlayer
 var spell := Node3D.new()
 var layers: Array[ShaderMaterial] = []
@@ -28,6 +31,18 @@ func _ready() -> void:
 			gem.set_shader_parameter("star",kind=="Star")
 			body.set_surface_override_material(i,gem)
 			gems.append(gem)
+	var rig: Skeleton3D = model.find_children("*","Skeleton3D",true,false)[0]
+	var back := BoneAttachment3D.new()
+	rig.add_child(back)
+	back.bone_name = "Mantle"
+	var spines := MultiMeshInstance3D.new()
+	quartz.shader = preload("res://shaders/prismarch_spire.gdshader")
+	fan.transform_format = MultiMesh.TRANSFORM_3D
+	fan.use_colors = true
+	fan.mesh = Crystal.mesh(quartz)
+	fan.instance_count = Crystal.COUNT
+	spines.multimesh = fan
+	back.add_child(spines)
 	add_child(glow)
 	glow.position = Vector3(0,2.2,1.63)
 	glow.light_color = COLORS[0]
@@ -79,7 +94,14 @@ func _process(delta: float) -> void:
 		pulse *= 1.0-smoothstep(.15,.83,t)
 	if clip == "Hit":
 		pulse += 1.6*sin(t*PI)
-	glow.light_energy = pulse*(.22+energy*.71)
+	var shine := energy*energy
+	quartz.set_shader_parameter("flash",shine*.82)
+	for i in Crystal.COUNT:
+		var tint := Color("7734ee") if i%2 else Color("c15aff")
+		fan.set_instance_transform(i,Crystal.fan(i,energy))
+		fan.set_instance_color(i,tint.lerp(Crystal.BLUE if i%2 else Crystal.ICE,shine))
+	glow.light_color = Color("ae60ff").lerp(Crystal.ICE,shine)
+	glow.light_energy = pulse*(.22+energy*1.1)
 	for gem in gems:
 		gem.set_shader_parameter("phase",t*2.45 if casting else clock*.27)
 		gem.set_shader_parameter("charge",energy)

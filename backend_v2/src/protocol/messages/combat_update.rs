@@ -25,6 +25,9 @@ impl NetEncodable for Frame {
     }
 }
 
+/// A signature leaves out what does not count as a change: resources, one-shot
+/// events, and messages (`include_transient` is false). Its bytes are only
+/// hashed, never sent.
 fn write_frame_payload(
     frame: &Frame,
     out: &mut Vec<u8>,
@@ -41,8 +44,18 @@ fn write_frame_payload(
         } else {
             writer.write_u16(RESOURCES_UNCHANGED);
         }
-        write_statuses(writer, &frame.heroes)?;
-        write_statuses(writer, &frame.monsters)?;
+        match &frame.shared {
+            Some(shared) if include_transient => {
+                shared.write(writer, &frame.heroes, &frame.monsters)?;
+            }
+            shared => {
+                if let Some(shared) = shared {
+                    shared.write_signature(writer);
+                }
+                write_statuses(writer, &frame.heroes)?;
+                write_statuses(writer, &frame.monsters)?;
+            }
+        }
         if include_transient {
             writer.write_u16_list_len(frame.events.len())?;
             for event in frame.events.iter() {
@@ -123,7 +136,7 @@ fn write_statuses(
     Ok(())
 }
 
-fn write_status(writer: &mut Writer, status: &Status) -> Result<(), ProtocolError> {
+pub(super) fn write_status(writer: &mut Writer, status: &Status) -> Result<(), ProtocolError> {
     writer.write_i32(status.hp);
     writer.write_i32(status.max);
     writer.write_i64(status.target);
@@ -221,7 +234,8 @@ pub fn encode_combat_frames_with(
     sequence: u16,
     include_resources: bool,
 ) -> Result<Vec<EncodedMessage>, ProtocolError> {
-    let mut bytes = Vec::with_capacity(HEADER_SIZE + 256);
+    let shared = frame.shared.as_ref().map_or(0, |shared| shared.len());
+    let mut bytes = Vec::with_capacity(HEADER_SIZE + 256 + shared);
     bytes.resize(HEADER_SIZE, 0);
     write_frame_payload(frame, &mut bytes, include_resources, true)?;
     let payload_len = bytes.len() - HEADER_SIZE;

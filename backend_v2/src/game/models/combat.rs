@@ -15,6 +15,7 @@ use crate::content::monsters::MonsterCatalog;
 use crate::game::models::inventory::{Bag, BagItem, Inventory};
 use crate::game::models::nav::Point;
 use crate::game::services::gathering::GatheringState;
+use crate::protocol::messages::roster::SharedRoster;
 
 pub const STEP_TICKS: i64 = 5;
 pub const SLOTS: [&str; 7] = [
@@ -1033,6 +1034,10 @@ pub struct Frame {
     pub foes: BTreeSet<i64>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub duel_area: Option<DuelArea>,
+    /// Statuses shared by the whole map. `heroes` and `monsters` then only
+    /// hold the ones that are particular to this viewer.
+    #[serde(skip)]
+    pub shared: Option<SharedRoster>,
 }
 
 impl Frame {
@@ -1056,6 +1061,7 @@ impl Frame {
             engagement: 0,
             foes: BTreeSet::new(),
             duel_area: None,
+            shared: None,
         }
     }
 }

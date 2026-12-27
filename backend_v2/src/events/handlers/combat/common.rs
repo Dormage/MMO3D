@@ -19,8 +19,7 @@ pub(super) fn battle_active(
     let Some(region) = actor.region.as_deref() else {
         return true;
     };
-    region == "dragon_lair"
-        || !crate::game::services::battle::region_members(sim, region).is_empty()
+    region == "dragon_lair" || crate::game::services::battle::region_occupied(sim, region)
 }
 
 /// Java's `DragonRaid.turn` resets a sleeping lair actor before it calls
