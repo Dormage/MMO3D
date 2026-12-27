@@ -23,6 +23,8 @@
   const extraGround=new Map();
   const names={wood:"Heartwood · Woodcutting",ore:"Iron ore · Mining"};
   const npcMode=()=>category==="npcs";
+  const safeMode=()=>category==="safe";
+  let teleports=[];
   // Combine the editable layer with the other two saved layouts. The preview
   // has its own lifecycle and never calls any of the save endpoints.
   let preview=null;
@@ -33,6 +35,7 @@
     const point=p=>({x:p.x,z:p.z,height:p.height??heights.get(keyOf(p))?.[0]??0});
     const rows=[];
     for(const [layer,layout] of Object.entries(layers)){
+      if(layer==="safe")continue;
       const zones=layer===category?areas:layout.areas||[];
       const list=layer===category?sites:tagSites(layout.sites.map(p=>({...p})),zones);
       const groups=layer===category?settings:layout.settings;
@@ -108,6 +111,22 @@
   window.addEventListener("pagehide",stopPreview);
   let monsterNames={};
   const titleOf=name=>saved?.catalog?.[name]||monsterNames[name]||names[name]||label(name);
+  /* Expected map and gear tier, set on the Monsters page. */
+  let roster={maps:{},monsters:{}};
+  window.addEventListener("rosterchange",event=>{
+    const {maps,monsters}=event.detail;
+    roster={maps,monsters:Object.fromEntries(monsters.map(m=>[m.species,
+      {map:m.row.map,mapName:maps[m.row.map]?.name||m.row.map,tier:m.row.tier,boss:m.row.rank==="boss"}]))};
+    if(!saved||category!=="layout")return;
+    const chosen=$("species").value,open=!$("mobGallery").hidden;
+    populateTypes();$("species").value=chosen;gallery(open);
+    for(const option of $("zoneType").options)if(option.value)option.text=typeText(option.value);
+  });
+  const homeOf=key=>category==="layout"?roster.monsters[key]:null;
+  function typeText(key){
+    const home=homeOf(key);
+    return titleOf(key)+(home?` · ${home.mapName} · T${home.tier}${home.boss?" boss":""}`:"");
+  }
   const iconPath=key=>"/admin/monsters/"+encodeURIComponent(key)+".webp";
   function gallery(open){
     $("mobGallery").hidden=!open;
@@ -125,21 +144,28 @@
       for(const key of keys) filter.add(new Option(titleOf(key),key));
       return;
     }
-    const local=new Set(saved.nativeSpecies);
-    for(const native of [true,false]){
-      const group=keys.filter(key=>local.has(key)===native);
+    /* Monsters made for this map first, then the others by closest tier. */
+    const mapTier=roster.maps[region]?.tier||1;
+    const rank=key=>{const home=homeOf(key);return home?[home.boss?1:0,home.tier]:[2,9]};
+    const order=(a,b)=>rank(a)[0]-rank(b)[0]||rank(a)[1]-rank(b)[1]||titleOf(a).localeCompare(titleOf(b));
+    const gap=key=>{const tier=homeOf(key)?.tier??99;return tier<mapTier?mapTier-tier+2:tier-mapTier};
+    const native=keys.filter(key=>homeOf(key)?.map===region).sort(order);
+    const others=keys.filter(key=>homeOf(key)?.map!==region).sort((a,b)=>gap(a)-gap(b)||order(a,b));
+    for(const group of [native,others]){
       if(!group.length)continue;
       const options=document.createElement("optgroup");
-      options.label=native?titles[region]+" · Native":local.size?"Other biomes":"All monsters";
+      options.label=group===native?`Belongs on ${titles[region]||label(region)} (T${mapTier} map)`:"Belongs on other maps";
       filter.append(options);
       const heading=document.createElement("h3");
       heading.textContent=options.label;
       $("mobGallery").append(heading);
       for(const key of group){
-        options.append(new Option(titleOf(key),key));
+        options.append(new Option(typeText(key),key));
         const button=document.createElement("button"), image=document.createElement("img");
         image.loading="lazy";image.alt="";image.src=iconPath(key);
-        button.append(image,titleOf(key));
+        const home=homeOf(key),note=document.createElement("small");
+        note.textContent=home?`${home.mapName} · T${home.tier}${home.boss?" boss":""}`:"";
+        button.append(image,titleOf(key),note);
         button.onclick=()=>{
           if(saving||drag)return;
           filter.value=key;selection=null;if(tool!=="polygon")showArea(null);gallery(false);
@@ -161,8 +187,9 @@
   let tool="pan";
   for(const button of tools) button.onclick=()=>{
     if(!step||saving||drag)return;
-    showArea(null);
     tool=button.dataset.tool;
+    if(!safeMode()||tool==="polygon")showArea(null);
+    if(areaToggles[category])$(areaToggles[category]).checked=true;
     if(tool==="polygon")selection=null;
     $("showSites").checked=true;
     if((tool==="add"||tool==="paint")&&!species()&&picked()) $("species").value=picked().species;
@@ -211,7 +238,10 @@
   const close=(p,q)=>npcMode()?Math.hypot(p.x-q.x,p.z-q.z)<1&&Math.abs(p.height-q.height)<2:Math.hypot(p.x-q.x,p.z-q.z,p.height-q.height)<=2;
   // Polygon membership is explicit so overlapping areas never steal each other's sites.
   let areas=[], outline=[], activeArea=null, nextArea=1;
-  const zoneColor=id=>"hsl("+((id*137.508+48)%360)+" 88% 65%)";
+  // Red ground spawns monsters, green ground is safe. Resources keep mixed hues.
+  const zoneColor=(id,layer=category)=>layer==="layout"?"#ff4b40":layer==="safe"?"#3ddc6f":"hsl("+((id*137.508+48)%360)+" 88% 65%)";
+  const areaToggles={safe:"showSafe",layout:"showMonsterAreas",resources:"showResourceAreas"};
+  const areasShown=()=>!areaToggles[category]||$(areaToggles[category]).checked;
   const areaSites=id=>sites.filter(p=>p.area===id);
   function tagSites(list,zones){
     const grouped={};
@@ -220,6 +250,7 @@
     return list;
   }
   function encodeAreas(){
+    if(safeMode())return areas.map(({id,vertices})=>({id,vertices}));
     return areas.map(a=>{
       const indices=[];
       let i=0;
@@ -238,10 +269,28 @@
     }
     return hit;
   }
-  function simple(vertices){
-    const n=vertices.length;
+  function edgesMeet(a,b,c,d){
     const cross=([x,y],[u,v],[s,t])=>(u-x)*(t-y)-(v-y)*(s-x);
     const overlap=(a,b,c,d)=>Math.max(a,b)>=Math.min(c,d)&&Math.max(c,d)>=Math.min(a,b);
+    return overlap(a[0],b[0],c[0],d[0])&&overlap(a[1],b[1],c[1],d[1])&&
+      cross(a,b,c)*cross(a,b,d)<=0&&cross(c,d,a)*cross(c,d,b)<=0;
+  }
+  function polygonsMeet(p,q){
+    return p.some((a,i)=>q.some((c,j)=>edgesMeet(a,p[(i+1)%p.length],c,q[(j+1)%q.length])))||
+      contains(p,{x:q[0][0],z:q[0][1]})||contains(q,{x:p[0][0],z:p[0][1]});
+  }
+  /* The server repeats this check when either layer is saved. */
+  function safeConflict(zones,monsterAreas,spawns){
+    for(const zone of zones){
+      const area=monsterAreas.find(a=>polygonsMeet(zone.vertices,a.vertices));
+      if(area)return "Safe zone "+zone.id+" touches monster area #"+area.id+" ("+titleOf(area.species)+").";
+      const spawn=spawns.find(p=>contains(zone.vertices,p));
+      if(spawn)return "Safe zone "+zone.id+" covers a "+titleOf(spawn.species)+" spawn point at "+position(spawn)+".";
+    }
+    return "";
+  }
+  function simple(vertices){
+    const n=vertices.length;
     let area=0;
     for(let i=0;i<n;i++){
       const a=vertices[i],b=vertices[(i+1)%n];
@@ -250,8 +299,7 @@
       for(let j=i+2;j<n;j++){
         if(!i&&j===n-1)continue;
         const c=vertices[j],d=vertices[(j+1)%n];
-        if(overlap(a[0],b[0],c[0],d[0])&&overlap(a[1],b[1],c[1],d[1])&&
-          cross(a,b,c)*cross(a,b,d)<=0&&cross(c,d,a)*cross(c,d,b)<=0)return false;
+        if(edgesMeet(a,b,c,d))return false;
       }
     }
     return Math.abs(area)>.001;
@@ -260,7 +308,16 @@
     activeArea=a;
     outline=[];
     $("zonePanel").hidden=!a;
+    $("zoneSpawn").hidden=$("applyZone").hidden=safeMode();
     if(!a)return;
+    if(safeMode()){
+      $("rerollZone").hidden=true;
+      $("zoneTitle").textContent="Safe zone "+a.id;
+      $("deleteZone").textContent="Delete zone";
+      $("zoneHint").className="";
+      $("zoneHint").textContent="Choose Move to drag the zone or its corners.";
+      return;
+    }
     const fresh=!a.id;
     $("zoneTitle").textContent=fresh?"New polygon":"Polygon "+a.id;
     $("zoneType").value=a.species;
@@ -273,12 +330,14 @@
     $("zoneHint").textContent=fresh?"Generate points on clear ground inside the outline.":"Apply changes before saving. Re-roll replaces only this polygon’s points.";
   }
   function refreshAreas(){
-    const other=resources()?layers.layout:layers.resources;
-    $("otherAreaToggle").hidden=npcMode()||!step||!other?.areas?.length;
-    $("otherAreaLabel").textContent=resources()?"Monster polygons (dashed)":"Resource polygons (dashed)";
+    const shown=key=>key===category?areas:layers[key]?.areas||[];
+    $("resourceAreaToggle").hidden=!step||!resources()&&!shown("resources").length;
+    $("numSafe").textContent=step?shown("safe").length:"–";
+    $("numMonsterAreas").textContent=step?shown("layout").length:"–";
     $("zonePicker").hidden=!areas.length;
     $("zoneList").replaceChildren(new Option("Select polygon…",""));
-    for(const a of areas)$("zoneList").add(new Option("#"+a.id+" · "+titleOf(a.species)+" · "+a.count+"/"+areaSites(a.id).length,a.id));
+    if(safeMode())for(const a of areas)$("zoneList").add(new Option("Safe zone "+a.id,a.id));
+    else for(const a of areas)$("zoneList").add(new Option("#"+a.id+" · "+titleOf(a.species)+" · "+a.count+"/"+areaSites(a.id).length,a.id));
     $("zoneList").value=activeArea?.id||"";
     for(const id of ["applyZone","rerollZone","deleteZone","zoneList","zoneType","zoneSize","zoneMax"])$(id).disabled=saving;
   }
@@ -290,6 +349,13 @@
   function polygonClick(p){
     if(outline.length&&Math.hypot(outline[0][0]-p.x,outline[0][1]-p.z)*scale<=12){
       if(outline.length<3||!simple(outline))return controls("Use at least three corners without crossing edges. Backspace removes the last corner.");
+      if(safeMode()){
+        if(areas.length>=128)return controls("128 safe zones per map.");
+        checkpoint();
+        const zone={id:nextArea++,vertices:outline};
+        areas.push(zone);tool="move";showArea(zone);controls();draw();
+        return;
+      }
       tool="pan";
       showArea({id:0,vertices:outline,species:species()});
       controls();draw();
@@ -309,6 +375,8 @@
     if(!Number.isInteger(n)||n<1||n>1024||!Number.isInteger(count)||count<0||count>n)
       return fail("Use 1–1024 points and a whole maximum from 0 to the point count.");
     if(!a.id&&areas.length>=128)return fail("128 polygons per layer.");
+    const blocked=category==="layout"&&(layers.safe?.areas||[]).find(z=>polygonsMeet(z.vertices,a.vertices));
+    if(blocked)return fail("This area touches safe zone "+blocked.id+". Draw it elsewhere or move the zone.");
     const remaining=saved.maxCount[key]-settings[key].count-areas.filter(b=>b!==a&&b.species===key).reduce((s,b)=>s+b.count,0);
     if(count>remaining)return fail("Only "+Math.max(0,remaining)+" active slots remain for "+titleOf(key)+".");
     const others=sites.filter(p=>p.area!==a.id);
@@ -367,21 +435,43 @@
     }
     showArea(null);selection=null;controls();draw();
   };
+  /* Handles of the selected safe zone: corners, then the middle of each edge. */
+  const middles=vertices=>vertices.map(([x,z],i)=>{const [u,v]=vertices[(i+1)%vertices.length];return [(x+u)/2,(z+v)/2]});
+  const nearest=(list,p,reach)=>{
+    const gap=([x,z])=>Math.hypot(x-p.x,z-p.z)*scale;
+    const best=list.reduce((b,v,i)=>b<0||gap(v)<gap(list[b])?i:b,-1);
+    return best>=0&&gap(list[best])<=reach?best:-1;
+  };
+  /* Handles of a zone that looks tiny would hide it, so it only moves whole. */
+  const roomy=a=>[0,1].some(i=>{const list=a.vertices.map(v=>v[i]);return (Math.max(...list)-Math.min(...list))*scale>=60});
   function drawAreas(){
-    if(npcMode())return;
     ctx.save();
-    if($("showOtherAreas").checked){
-      const other=resources()?layers.layout:layers.resources;
+    for(const layer of ["resources","layout","safe"]){
+      if(layer===category||!$(areaToggles[layer]).checked)continue;
       ctx.setLineDash([6,5]);
-      for(const a of other?.areas||[]){
+      for(const a of layers[layer]?.areas||[]){
         ctx.beginPath();
         for(const [x,z] of a.vertices)ctx.lineTo(xScreen(x),yScreen(z));
-        ctx.closePath();ctx.fillStyle=zoneColor(a.id+.5);ctx.globalAlpha=.16;ctx.fill();
+        ctx.closePath();ctx.fillStyle=zoneColor(a.id+.5,layer);ctx.globalAlpha=.2;ctx.fill();
         ctx.strokeStyle=ctx.fillStyle;ctx.globalAlpha=.9;ctx.lineWidth=2;ctx.stroke();
       }
-      ctx.setLineDash([]);ctx.globalAlpha=1;
+      ctx.setLineDash([]);
+      if(layer==="layout"&&safeMode()){
+        ctx.strokeStyle=zoneColor(0,layer);ctx.lineWidth=1.5;
+        for(const p of layers.layout?.sites||[]){
+          ctx.beginPath();ctx.arc(xScreen(p.x),yScreen(p.z),4,0,Math.PI*2);ctx.stroke();
+        }
+      }
+      ctx.globalAlpha=1;
     }
-    for(const a of areas){
+    if(safeMode())for(const gate of teleports){
+      const [x,z]=gate.points[0],u=xScreen(x),v=yScreen(z);
+      ctx.save();ctx.translate(u,v);ctx.rotate(Math.PI/4);
+      ctx.fillStyle="#b79bff";ctx.strokeStyle="#1b1428";ctx.lineWidth=2;
+      ctx.fillRect(-5,-5,10,10);ctx.strokeRect(-5,-5,10,10);ctx.restore();
+      ctx.fillStyle="#e6dcff";ctx.fillText(titles[gate.name]||gate.name,u+10,v+4);
+    }
+    if(areasShown())for(const a of areas){
       const selected=a===activeArea;
       ctx.beginPath();
       for(const [x,z] of a.vertices)ctx.lineTo(xScreen(x),yScreen(z));
@@ -389,8 +479,13 @@
       ctx.fillStyle=zoneColor(a.id);ctx.globalAlpha=selected ? .36 : .23;ctx.fill();
       ctx.globalAlpha=1;ctx.strokeStyle=selected?"white":zoneColor(a.id);ctx.lineWidth=selected?3:2;ctx.stroke();
       const [x,z]=a.vertices[0],label="#"+a.id;
-      ctx.fillStyle="#211610";ctx.fillRect(xScreen(x)-3,yScreen(z)-14,ctx.measureText(label).width+8,18);
-      ctx.fillStyle=zoneColor(a.id);ctx.fillText(label,xScreen(x),yScreen(z));
+      const lift=safeMode()?(z-Math.min(...a.vertices.map(v=>v[1])))*scale+10:0;
+      ctx.fillStyle="#211610";ctx.fillRect(xScreen(x)-3,yScreen(z)-14-lift,ctx.measureText(label).width+8,18);
+      ctx.fillStyle=zoneColor(a.id);ctx.fillText(label,xScreen(x),yScreen(z)-lift);
+      if(safeMode()&&selected&&roomy(a))for(const [list,size] of [[middles(a.vertices),3],[a.vertices,5]])for(const [x,z] of list){
+        ctx.beginPath();ctx.arc(xScreen(x),yScreen(z),size,0,Math.PI*2);
+        ctx.fillStyle="white";ctx.fill();ctx.strokeStyle="#0d3a1c";ctx.lineWidth=1.5;ctx.stroke();
+      }
     }
     const path=activeArea?.id===0?activeArea.vertices:outline;
     if(path.length){
@@ -411,8 +506,8 @@
     showArea(null);
     areas=structuredClone(layout.areas||[]);
     nextArea=1+Math.max(0,...areas.map(a=>a.id));
-    sites=layout.sites.map((s,i)=>({...s,kind:"site",species:s.key||s.species,id:s.id??i+1}));
-    tagSites(sites,areas);
+    sites=(layout.sites||[]).map((s,i)=>({...s,kind:"site",species:s.key||s.species,id:s.id??i+1}));
+    if(!safeMode())tagSites(sites,areas);
     serial=npcMode()?Math.max(999,...sites.map(p=>p.id)):sites.length;
     settings=structuredClone(layout.settings||{});
     paint=structuredClone(layout.paint||{});
@@ -425,9 +520,10 @@
   }
   function editFields(){
     const name=activeArea?$("zoneType").value:tuningType(), g=settings[name];
+    $("deletePicked").hidden=safeMode();
     $("deletePicked").disabled=!picked()||saving||!!drag;
     $("deletePicked").textContent=npcMode()?"Delete selected NPC":"Delete selected spawn point";
-    $("typeHelp").hidden=npcMode()||!!g||!!activeArea;
+    $("typeHelp").hidden=npcMode()||safeMode()||!!g||!!activeArea;
     $("typeHelp").textContent="Choose a type or select a gold ring to set the maximum and cooldown.";
     $("populationControls").hidden=!g;
     const icon=$("monsterIcon");
@@ -439,7 +535,7 @@
       choice.src=icon.src=iconPath(name);
     }
     if(!g) return;
-    $("groupName").textContent=titleOf(name)+(activeArea?" · Shared settings":" · Manual points");
+    $("groupName").textContent=typeText(name)+(activeArea?" · Shared settings":" · Manual points");
     const count=sites.filter(p=>p.species===name&&!p.area).length;
     $("limits").textContent=count+" manual points · "+(g.count??"–")+" max active. "+
       (region==="dragon_lair"&&name.startsWith("black_dragon_brood_")?"Summoned by the dragon only.":
@@ -468,6 +564,15 @@
   }
   function problem(){
     if(npcMode()) return sites.length>160?"At most 160 NPCs per region.":"";
+    if(safeMode()){
+      const bad=areas.find(a=>!simple(a.vertices));
+      if(bad)return "The edges of safe zone "+bad.id+" cross.";
+      return safeConflict(areas,layers.layout?.areas||[],layers.layout?.sites||[]);
+    }
+    if(category==="layout"){
+      const clash=safeConflict(layers.safe?.areas||[],areas,sites);
+      if(clash)return clash;
+    }
     let total=areas.reduce((sum,a)=>sum+a.count,0);
     for(const [name,g] of Object.entries(settings)){
       const n=sites.filter(p=>p.species===name&&!p.area).length;
@@ -499,12 +604,14 @@
     for(const button of tools){
       button.disabled=!step||saving;
       button.setAttribute("aria-pressed",String(button.dataset.tool===tool));
-      button.hidden=button.dataset.tool==="polygon"?npcMode():button.dataset.tool==="paint"&&(resources()||npcMode());
+      button.hidden=button.dataset.tool==="polygon"?npcMode():button.dataset.tool==="paint"?category!=="layout":button.dataset.tool==="add"&&safeMode();
+      if(button.dataset.tool==="polygon") button.textContent=safeMode()?"Draw safe zone":"Draw polygon";
       if(button.dataset.tool==="add") button.textContent=npcMode()?"Place NPC":"Add spawn point";
     }
     $("category").disabled=saving||!step;
     $("regionChoice").disabled=saving||!$("regionChoice").length;
-    const pending=activeArea&&(activeArea.id===0||activeArea.species!==$("zoneType").value||
+    $("safeGates").disabled=saving||!step||!teleports.length;
+    const pending=activeArea&&!safeMode()&&(activeArea.id===0||activeArea.species!==$("zoneType").value||
       activeArea.count!==$("zoneMax").valueAsNumber||areaSites(activeArea.id).length!==$("zoneSize").valueAsNumber);
     const error=problem(), area=paint[species()]?.length;
     const editing=mode()==="paint";
@@ -517,11 +624,12 @@
     $("feedback").className=error?"invalid":"";
     const hint=tool==="polygon"?"Click corners, then click the gold starting point to close · Backspace undoes a corner · Esc cancels":
       pending?"Apply the polygon in the right panel before saving.":npcMode()?(mode()==="add"?"Choose an NPC and click walkable ground to place it.":mode()==="move"?"Drag a gold marker to reposition.":mode()==="remove"?"Click a marker to remove the NPC.":"Click to select · Drag to pan · Scroll to zoom"):
+      safeMode()?(mode()==="move"?"Drag a zone to move it, a corner to reshape it, or a small dot to add a corner.":mode()==="remove"?"Click a corner to remove it, or a zone to delete it.":""):
       mode()==="add"?(species()?"Click clear ground to add a possible spawn point.":"Choose a type above, then click to add possible spawn points."):
       mode()==="remove"?"Click a gold ring to remove that site.":"";
     $("feedback").textContent=note||(!step?"Loading navigation…":error)||hint||(saving?"Saving…":editing&&!species()?"Select a species to paint.":
       (history.length?"Unsaved · Valid placement":"Saved layout")+" · "+
-      (editing?"Drag to paint · Brush radius "+$("radius").value+" m":mode()==="move"?"Drag a gold ring to move its spawn.":"Drag to pan · Scroll to zoom"));
+      (safeMode()?"Click a zone to select it · Drag to pan · Scroll to zoom":editing?"Drag to paint · Brush radius "+$("radius").value+" m":mode()==="move"?"Drag a gold ring to move its spawn.":"Drag to pan · Scroll to zoom"));
   }
   function stamp(p){
     const area=paint[drag.name]??=[];
@@ -580,9 +688,9 @@
     if(!npcMode()) for(const p of sites) (byName[p.species]??=[]).push([p.x,p.z]);
     saving=true;controls();
     try{
-      saved=await api(endpoint+(npcMode()?"/npcs":resources()?"/resources":"/save"),{method:"POST",headers:{"Content-Type":"application/json"},
-        body:JSON.stringify(npcMode()?{revision:saved.revision,sites:sites.map(({id,species,x,z,height,yaw})=>({id,key:species,x,z,height,yaw}))}:{revision:saved.revision,sites:byName,paint,settings,areas:encodeAreas()})});
-      layers[category]=saved;restore(saved);draw();message(npcMode()?"NPCs saved.":resources()?"Resources saved.":"Saved. Population updated.");
+      saved=await api(endpoint+(npcMode()?"/npcs":safeMode()?"/safe":resources()?"/resources":"/save"),{method:"POST",headers:{"Content-Type":"application/json"},
+        body:JSON.stringify(npcMode()?{revision:saved.revision,sites:sites.map(({id,species,x,z,height,yaw})=>({id,key:species,x,z,height,yaw}))}:safeMode()?{revision:saved.revision,areas:encodeAreas()}:{revision:saved.revision,sites:byName,paint,settings,areas:encodeAreas()})});
+      layers[category]=saved;restore(saved);draw();message(npcMode()?"NPCs saved.":safeMode()?"Safe zones saved. They are active now.":resources()?"Resources saved.":"Saved. Population updated.");
     }catch(e){message(e.message,true);}
     finally{saving=false;controls();}
   };
@@ -612,7 +720,9 @@
       brush.fillRect(x-left,z-top,1,1);
     }
     monsterNames=map.monsterNames||{};
-    layers={layout:map.layout,resources:map.resources,npcs:map.npcs};
+    roster=map.roster||{maps:{},monsters:{}};
+    layers={layout:map.layout,safe:map.safe||{areas:[],sites:[]},resources:map.resources,npcs:map.npcs};
+    teleports=map.teleports||[];
     chooseLayer();
     fit();
   }
@@ -624,16 +734,20 @@
     }
     tool="pan";
     $("npcTools").hidden=!npcMode();
+    $("safeTools").hidden=$("safeHelp").hidden=!safeMode();
+    $("species").hidden=$("typeLabel").hidden=$("siteToggle").hidden=safeMode();
+    if(areaToggles[category])$(areaToggles[category]).checked=true;
     $("siteLabel").textContent=npcMode()?"NPCs":"Possible spawn points";
     $("typeLabel").textContent=npcMode()?"NPC":resources()?"Resource type":"Monster type";
     $("showSites").checked=true;
-    $("scatter").hidden=$("clearArea").hidden=$("monsterHelp").hidden=resources()||npcMode();
+    $("scatter").hidden=$("clearArea").hidden=$("monsterHelp").hidden=category!=="layout";
     $("resourceHelp").hidden=!resources();
     $("inspect").textContent="Select a marker or a patch of ground.";
+    if(!layers[category])return;
     saved=layers[category];restore(saved);
     populateTypes();
     $("zoneType").replaceChildren(new Option("Choose a type…",""));
-    if(!npcMode())for(const option of $("species").options)if(option.value)$("zoneType").add(new Option(option.text,option.value));
+    if(!npcMode()&&!safeMode())for(const option of $("species").options)if(option.value)$("zoneType").add(new Option(option.text,option.value));
     controls();
     draw();
   }
@@ -710,7 +824,7 @@
       }
     }
     if(npcMode()&&picked()&&document.activeElement!==$("yaw")) $("yaw").value=Math.round(picked().yaw);
-    if(!selection) $("inspect").textContent=npcMode()?"Select a gold NPC to move, rotate or delete it.":"Select a gold ring to edit or delete a spawn point.";
+    if(!selection) $("inspect").textContent=safeMode()?"Click a green zone to edit or delete it.":npcMode()?"Select a gold NPC to move, rotate or delete it.":"Select a gold ring to edit or delete a spawn point.";
     if(selection){
       const p=selection.kind?visible.find(v=>v.kind===selection.kind&&v.id===selection.id):selection;
       $("inspect").textContent=p?describe(p):"Selection hidden or no longer active.";
@@ -742,6 +856,10 @@
     drag={x:e.clientX,y:e.clientY,cx,cz,moved:false};
     const p=world(...pointer(e));
     if(mode()==="polygon"){drag=null;polygonClick(p);return;}
+    if(safeMode()){
+      if((mode()==="move"||mode()==="remove")&&areasShown())grabZone(p);
+      return;
+    }
     if(mode()==="add"||mode()==="remove"){
       drag=null;
       if(mode()==="add"){
@@ -774,6 +892,19 @@
     if(!step) return;
     hover=world(...pointer(e));
     if(drag?.name){stamp(hover);draw();return;}
+    if(drag?.zone){
+      if(!drag.moved){
+        if(Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<=3)return;
+        checkpoint();drag.moved=true;
+        // A new corner starts at the small dot between two corners.
+        if(drag.insert!==undefined){
+          drag.shape.splice(drag.insert,0,[drag.from.x,drag.from.z]);drag.corner=drag.insert;
+        }
+      }
+      const dx=hover.x-drag.from.x,dz=hover.z-drag.from.z;
+      drag.zone.vertices=drag.shape.map(([x,z],i)=>drag.corner===undefined||drag.corner===i?[+(x+dx).toFixed(3),+(z+dz).toFixed(3)]:[x,z]);
+      controls();draw();return;
+    }
     if(drag?.site){
       if(!drag.moved){checkpoint();drag.moved=true;}
       Object.assign(drag.site,groundCell(hover)||hover);
@@ -788,7 +919,65 @@
     const p=world(...pointer(e));
     $("coords").textContent=position(p)+" · "+ground(p);
   };
+  /* Move: take a corner, a new corner or the whole zone. Delete: drop one. */
+  function grabZone(p){
+    const order=activeArea?[activeArea,...areas.filter(a=>a!==activeArea)]:areas;
+    let zone,corner=-1,insert=-1;
+    for(const a of order){
+      corner=roomy(a)?nearest(a.vertices,p,10):-1;
+      if(corner<0&&a===activeArea&&roomy(a)&&mode()==="move"&&a.vertices.length<128)insert=nearest(middles(a.vertices),p,8);
+      if(corner>=0||insert>=0||contains(a.vertices,p)){zone=a;break;}
+    }
+    if(!zone)return;
+    if(mode()==="remove"){
+      drag=null;checkpoint();
+      if(corner>=0&&zone.vertices.length>3){zone.vertices=zone.vertices.filter((_,i)=>i!==corner);showArea(zone);}
+      else{areas=areas.filter(a=>a!==zone);showArea(null);}
+      controls();draw();return;
+    }
+    showArea(zone);
+    Object.assign(drag,{zone,from:p,shape:structuredClone(zone.vertices)});
+    if(corner>=0)drag.corner=corner;
+    else if(insert>=0)drag.insert=insert+1;
+    controls();draw();
+  }
+  /* The outline around the gate and arrival point of one teleport. */
+  function gateOutline(points,radius){
+    const sides=16,reach=radius/Math.cos(Math.PI/sides);
+    const ring=points.flatMap(([x,z])=>Array.from({length:sides},(_,i)=>{
+      const t=(i+.5)*2*Math.PI/sides;return [+(x+reach*Math.cos(t)).toFixed(3),+(z+reach*Math.sin(t)).toFixed(3)];
+    })).sort((a,b)=>a[0]-b[0]||a[1]-b[1]);
+    const half=list=>{
+      const hull=[];
+      for(const p of list){
+        while(hull.length>1){
+          const [a,b]=hull.slice(-2);
+          if((b[0]-a[0])*(p[1]-a[1])-(b[1]-a[1])*(p[0]-a[0])>1e-9)break;
+          hull.pop();
+        }
+        hull.push(p);
+      }
+      return hull.slice(0,-1);
+    };
+    return [...half(ring),...half([...ring].reverse())];
+  }
+  $("safeGates").onclick=()=>{
+    const radius=$("gateRadius").valueAsNumber;
+    if(saving||drag||outline.length)return;
+    if(!Number.isFinite(radius)||radius<1||radius>50)return controls("Use a distance from 1 to 50 m.");
+    const added=[];
+    for(const gate of teleports){
+      const covered=gate.points.every(([x,z])=>[...areas,...added].some(a=>contains(a.vertices,{x,z})));
+      if(!covered)added.push({id:nextArea+added.length,vertices:gateOutline(gate.points,radius)});
+    }
+    if(!added.length)return controls("Every teleport on this map is already inside a safe zone.");
+    if(areas.length+added.length>128)return controls("128 safe zones per map.");
+    checkpoint();
+    areas.push(...added);nextArea+=added.length;tool="move";$("showSafe").checked=true;
+    showArea(added[0]);controls();draw();
+  };
   canvas.onpointerup=e=>{
+    if(drag?.zone){drag=null;controls();draw();return;}
     if(drag?.name||drag?.site){
       const reject=drag.site&&drag.moved&&(!groundCell(drag.site)||
         !allowed(drag.site)||sites.some(q=>q!==drag.site&&close(drag.site,q)));
@@ -803,7 +992,7 @@
         Number(b.kind==="site")-Number(a.kind==="site")||distance(a)-distance(b));
       const prev=near.findIndex(p=>p.kind===selection?.kind&&p.id===selection.id);
       selection=near.length?near[(prev+1)%near.length]:world(x,y);
-      const hits=areas.filter(a=>contains(a.vertices,world(x,y)));
+      const hits=!areasShown()?[]:areas.filter(a=>contains(a.vertices,world(x,y)));
       if(selection.kind==="site"&&selection.area)showArea(areas.find(a=>a.id===selection.area));
       else if(hits.length&&selection.kind!=="site")showArea(hits[(hits.indexOf(activeArea)+1)%hits.length]);
       else showArea(null);
@@ -812,14 +1001,14 @@
     drag=null;
   };
   canvas.onlostpointercapture=()=>{
-    if(drag?.name||(drag?.site&&drag.moved)) ({sites,paint,settings,areas}=history.pop());
+    if(drag?.name||((drag?.site||drag?.zone)&&drag.moved)){({sites,paint,settings,areas}=history.pop());showArea(null);}
     if(drag){drag=null;controls();draw();}
   };
   canvas.onpointerleave=()=>{hover=null;draw();};
   canvas.onkeydown=e=>{
     if(!step) return;
     switch(e.key){
-      case "Delete":deletePlacement(picked());break;
+      case "Delete":safeMode()?$("deleteZone").onclick():deletePlacement(picked());break;
       case "Backspace":if(tool!=="polygon")return;outline.pop();controls();break;
       case "Escape":showArea(null);tool="pan";selection=null;controls();break;
       case "Home":fit();break;

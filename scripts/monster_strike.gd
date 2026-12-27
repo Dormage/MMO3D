@@ -335,7 +335,8 @@ func begin(first: float, last: float, target: Node3D, skill := "", radius := 0.)
 	if actor.species == "vesperion":
 		if actor.health*2 <= actor.base_health:
 			primary = Color("ff2457")
-		bell.pitch_scale = 215.0 / maxf(1,last-first)
+		# Quick weapon skills must not turn the toll into a squeal.
+		bell.pitch_scale = clampf(215.0 / maxf(1,last-first),.7,1.6)
 		bell.max_distance = 36
 	ink.set_shader_parameter("tone",primary)
 	_aim_at(aim.global_position)

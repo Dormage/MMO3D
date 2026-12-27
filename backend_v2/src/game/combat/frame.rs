@@ -8,10 +8,11 @@ use std::sync::Arc;
 
 use crate::content::combat::StackScope;
 use crate::game::combat::core::actions;
+use crate::game::combat::core::cleanup::DUEL_RADIUS;
 use crate::game::combat::state::actor::Combatant;
 use crate::game::combat::state::effect::EffectInstance;
 use crate::game::combat::state::monster::MonsterMemory;
-use crate::game::models::combat::{CastView, CombatEvent, EffectView, Frame, Status, Windup};
+use crate::game::models::combat::{CastView, CombatEvent, DuelArea, EffectView, Frame, Status, Windup};
 use crate::game::services::gathering::GatheringState;
 use crate::sim::state::Sim;
 
@@ -188,7 +189,16 @@ pub fn build_with(
     } else {
         1
     };
-    let pvp = combat_region == "graveyard" || combat_region == "arena";
+    let pvp = !view.safe;
+    let duel_area = view.duel_start.map(|center| DuelArea {
+        center: [center.x, center.height, center.y],
+        radius: (DUEL_RADIUS * 1000.0) as i32,
+        leave: view.duel_leave as i64,
+        rival_leave: view
+            .opponent
+            .and_then(|id| sim.combat.actor(id))
+            .map_or(0, |rival| rival.duel_leave as i64),
+    });
     Frame {
         tick: now,
         resources,
@@ -207,6 +217,7 @@ pub fn build_with(
         inspected: wire_target(sim, view.inspected),
         engagement,
         foes: view.foes.keys().copied().collect::<BTreeSet<i64>>(),
+        duel_area,
     }
 }
 

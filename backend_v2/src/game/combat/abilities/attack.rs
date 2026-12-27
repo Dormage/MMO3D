@@ -215,7 +215,18 @@ fn resolve_monster_target<B: AttackBehavior>(
         hits = behavior.hits(ctx, tier).max(1);
         mitigation = behavior.mitigation(tier);
     } else {
-        raw = definition.base_power + actor.stats.get_base(Stat::SkillPower);
+        // A natural attack has no weapon type, so it uses whichever of the
+        // two power stats the gear raises more.
+        let base = if monster.innate_power > 0 {
+            monster.innate_power
+        } else {
+            definition.base_power
+        };
+        raw = base
+            + actor
+                .stats
+                .get_base(Stat::SkillPower)
+                .max(actor.stats.get_base(Stat::AttackPower));
         hits = 1;
         mitigation = Mitigation::Normal;
         skip_after_hit = false;

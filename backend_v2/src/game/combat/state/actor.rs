@@ -47,6 +47,8 @@ pub struct Combatant {
     /// True for arena spectators. They have a world actor for frames but do
     /// not enter the match battle roster.
     pub spectating: bool,
+    /// A hero standing in a safe zone. Refreshed every tick.
+    pub safe: bool,
     /// True while an arena match is settled. Turns, damage, and effect timers
     /// leave the final pose intact until both sides restore.
     pub frozen: bool,
@@ -80,8 +82,15 @@ pub struct Combatant {
     pub aggressive: bool,
     pub manual: bool,
     pub foes: BTreeMap<i64, u64>,
+    /// Centre of the duel area while a duel runs.
     pub duel_start: Option<Point>,
     pub duel_ready: u64,
+    /// Tick at which this hero forfeits for standing outside the duel area.
+    /// Zero while inside.
+    pub duel_leave: u64,
+    /// Health to give back when the duel ends: the amount before it started,
+    /// less what anyone but the opponent took since.
+    pub duel_hp: Option<i32>,
     pub revive_at: u64,
     pub next_regen: u64,
     pub next_stride: u64,
@@ -129,6 +138,7 @@ impl Combatant {
             region: None,
             arena_match: None,
             spectating: false,
+            safe: false,
             frozen: false,
             home: None,
             leash: 0.0,
@@ -154,6 +164,8 @@ impl Combatant {
             foes: BTreeMap::new(),
             duel_start: None,
             duel_ready: 0,
+            duel_leave: 0,
+            duel_hp: None,
             revive_at: 0,
             next_regen: 0,
             next_stride: 0,
@@ -212,6 +224,7 @@ impl Combatant {
             region: None,
             arena_match: None,
             spectating: false,
+            safe: false,
             frozen: false,
             home: None,
             leash: 0.0,
@@ -237,6 +250,8 @@ impl Combatant {
             foes: BTreeMap::new(),
             duel_start: None,
             duel_ready: 0,
+            duel_leave: 0,
+            duel_hp: None,
             revive_at: 0,
             next_regen: 0,
             next_stride: 0,

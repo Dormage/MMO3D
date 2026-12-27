@@ -8,10 +8,12 @@ use serde_json::{Value, json};
 use crate::events::admin::{AdminFailure, AdminReply};
 use crate::events::event::Phase;
 use crate::events::{CombatEvent, Event, GatheringEvent};
+use crate::game::models::nav::Point;
 use crate::game::models::npc::Draft as NpcDraft;
+use crate::game::models::safe_zone::{SafeDraft, SafeLayout};
 use crate::game::models::world_edit::WorldEditError;
 use crate::game::services::gathering::GatheringLayoutDraft;
-use crate::game::services::population::MonsterLayoutDraft;
+use crate::game::services::population::{self, MonsterLayoutDraft};
 use crate::sim::state::Sim;
 
 fn finish(reply: AdminReply, result: Result<Value, WorldEditError>) {
@@ -66,14 +68,26 @@ pub(super) fn map(sim: &mut Sim, region: String, reply: AdminReply) -> Result<Ve
         .npcs(&region)
         .map(|layout| serde_json::to_value(layout.editor()).unwrap_or(Value::Null))
         .unwrap_or(Value::Null);
+    let metres = |point: Point| [f64::from(point.x) / 1000.0, f64::from(point.y) / 1000.0];
+    let teleports: Vec<Value> = sim
+        .world
+        .teleports(&region)
+        .into_iter()
+        .map(|(name, gate, arrival)| {
+            json!({ "name": name, "points": [metres(gate), metres(arrival)] })
+        })
+        .collect();
     let value = json!({
         "monsterNames": monster_names,
+        "roster": crate::game::services::monster_gear::labels(sim),
         "region": region,
         "step": map.cell_millimetres(),
         "cells": cells,
         "layout": layout,
         "resources": resources,
         "npcs": npcs,
+        "safe": sim.world.safe_layout(&region).map(SafeLayout::editor),
+        "teleports": teleports,
     });
     let _ = reply.send(Ok(value));
     Ok(Vec::new())
@@ -94,6 +108,59 @@ pub(super) fn save(
         })]);
     }
     Ok(Vec::new())
+}
+
+pub(super) fn safe(
+    sim: &mut Sim,
+    region: String,
+    draft: SafeDraft,
+    reply: AdminReply,
+) -> Result<Vec<Event>> {
+    let outcome = save_safe(sim, &region, draft);
+    let ok = outcome.is_ok();
+    finish(reply, outcome);
+    if !ok {
+        return Ok(Vec::new());
+    }
+    // A wandering monster may stand on ground that just became safe.
+    let caught: Vec<i64> = sim
+        .combat
+        .actors
+        .values()
+        .filter(|actor| {
+            actor.is_monster()
+                && actor.arena_match.is_none()
+                && actor.region.as_deref() == Some(region.as_str())
+                && !actor.species().is_some_and(population::is_chest)
+                && actor
+                    .point
+                    .is_some_and(|point| sim.world.in_safe_zone(&region, point))
+        })
+        .map(|actor| actor.id)
+        .collect();
+    let mut events = Vec::new();
+    for actor in caught {
+        sim.monsters.evict(&region, actor);
+        events.push(Event::Combat(CombatEvent::MonsterRemove { actor }));
+    }
+    if !events.is_empty() {
+        events.push(Event::Combat(CombatEvent::MonsterPopulationDue { region }));
+    }
+    Ok(events)
+}
+
+fn save_safe(sim: &mut Sim, region: &str, draft: SafeDraft) -> Result<Value, WorldEditError> {
+    if let Some(layout) = sim.world.safe_layout(region) {
+        layout.validate(&draft)?;
+    }
+    if let Some(message) = sim.monsters.safe_conflict(region, &draft.areas) {
+        return Err(WorldEditError::invalid(message));
+    }
+    sim.world.save_safe_zones(region, draft)?;
+    Ok(sim
+        .world
+        .safe_layout(region)
+        .map_or(Value::Null, SafeLayout::editor))
 }
 
 pub(super) fn resources(

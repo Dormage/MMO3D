@@ -8,6 +8,7 @@ pub mod combat;
 pub mod bootstrap;
 pub mod gathering;
 pub mod inventory;
+pub mod monster_gear;
 pub mod movement;
 pub mod pathfinder;
 pub mod population;

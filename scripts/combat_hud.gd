@@ -284,9 +284,22 @@ func _draw() -> void:
 		var seconds := ceili((combat.last_frame.get("duelReady",0)-net.clock)*.01)
 		if seconds>0:
 			_text(size*Vector2(.5,.4),str(mini(3,seconds)),GOLD,78,true)
+		_draw_duel_exit(net.clock)
 	if remaining > 0.0 and combat.skills.casting.is_empty():
 		_text(Vector2(size.x * 0.5, size.y - 112), message, GOLD, 18, true)
 
+
+## Three seconds to come back after leaving the duel area.
+func _draw_duel_exit(clock: int) -> void:
+	var area: Dictionary = combat.last_frame.get("duelArea",{})
+	if area.is_empty():
+		return
+	if area.leave:
+		_text(size*Vector2(.5,.27),"Go back to the duel area or you lose",RED,22,true)
+		_text(size*Vector2(.5,.36),str(clampi(ceili((area.leave-clock)*.01),0,3)),RED,64,true)
+	elif area.rivalLeave:
+		_text(size*Vector2(.5,.27),"%s left the duel area: %d" % [combat.last_frame.opponentName,
+			clampi(ceili((area.rivalLeave-clock)*.01),0,3)],GOLD,20,true)
 
 const SLOT_NAMES := ["Attack", "Weapon", "Shield", "Head", "Body", "Legs", "Boots"]
 const STEP := 70.0

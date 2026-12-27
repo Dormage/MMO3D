@@ -50,16 +50,25 @@ pub(super) fn handle(
     if target_is_hero && !hostile {
         let party = actor_ref.party.is_some()
             && actor_ref.party == target_ref.and_then(|value| value.party);
-        let region = actor_ref.region.as_deref().unwrap_or_default();
-        let open_pvp = region == "graveyard" || region == "arena";
         let text = if party {
             "Party member"
-        } else if open_pvp || actor_ref.duel_start.is_some() {
+        } else if actor_ref.duel_start.is_some()
+            || target_ref.is_some_and(|value| value.duel_start.is_some())
+        {
             "Player unavailable during a duel"
+        } else if !actor_ref.safe && target_ref.is_some_and(|value| value.safe) {
+            "This player is in a safe zone"
         } else {
             "Safe zone: press J to challenge this player"
         };
         common::message(sim, actor, text);
+        return Ok(Vec::new());
+    }
+    let chest = target_ref
+        .and_then(|value| value.species())
+        .is_some_and(crate::game::services::population::is_chest);
+    if actor_ref.safe && !target_is_hero && !chest {
+        common::message(sim, actor, "Leave the safe zone to fight");
         return Ok(Vec::new());
     }
     if actor_ref.controlled(&sim.catalogs.combat) {

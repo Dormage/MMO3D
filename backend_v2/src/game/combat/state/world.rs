@@ -226,19 +226,37 @@ impl CombatWorld {
             return false;
         }
         if source.is_hero() != target.is_hero() {
+            return !source.safe && !target.safe;
+        }
+        if self.dueling(source.id, target.id) {
             return true;
         }
-        let source_active = source.duel_start.is_some();
-        let target_active = target.duel_start.is_some();
-        if source_active || target_active {
-            return source_active
-                && target_active
-                && source.opponent == Some(target.id)
-                && target.opponent == Some(source.id);
-        }
-        let open_pvp = source.region.as_deref() == Some("graveyard")
-            || (source.arena_match.is_some() && source.region.as_deref() == Some("arena"));
-        open_pvp && (source.party.is_none() || source.party != target.party)
+        // Every map is open PvP outside its safe zones. A duel gives no cover
+        // from other players there.
+        source.region.is_some()
+            && !source.safe
+            && !target.safe
+            && (source.party.is_none() || source.party != target.party)
+    }
+
+    /// True when these two heroes are in an accepted duel with each other.
+    pub fn dueling(&self, left: i64, right: i64) -> bool {
+        let fights = |id: i64, other: i64| {
+            self.actor(id)
+                .is_some_and(|actor| actor.duel_start.is_some() && actor.opponent == Some(other))
+        };
+        fights(left, right) && fights(right, left)
+    }
+
+    /// True when a safe zone stops these two from hurting each other. Two
+    /// heroes in a duel agreed to fight, so a zone does not stop them.
+    pub fn sheltered(&self, source: i64, target: i64) -> bool {
+        let (Some(from), Some(to)) = (self.actor(source), self.actor(target)) else {
+            return false;
+        };
+        source != target
+            && (from.safe || to.safe)
+            && !self.dueling(source, target)
     }
 
     /// The signed source id Java stores on an effect. Internal effect sources

@@ -49,6 +49,8 @@ pub(super) fn handle(sim: &mut Sim, id: i64) -> Result<Vec<Event>> {
         actor.expires = old.expires;
         actor.duel_start = old.duel_start;
         actor.duel_ready = old.duel_ready;
+        actor.duel_leave = old.duel_leave;
+        actor.duel_hp = old.duel_hp;
         actor.revive_at = old.revive_at;
         actor.next_regen = old.next_regen;
         actor.next_stride = old.next_stride;
@@ -77,6 +79,7 @@ pub(super) fn handle(sim: &mut Sim, id: i64) -> Result<Vec<Event>> {
     if !inspected_ok {
         actor.inspected = None;
     }
+    actor.safe = sim.world.player_safe(id);
     sim.combat.insert_actor(actor);
 
     let mut events = crate::game::services::combat::sync_carriers(sim, id);

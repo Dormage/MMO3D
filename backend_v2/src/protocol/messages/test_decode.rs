@@ -65,6 +65,16 @@ pub fn combat_frame(payload: &[u8]) -> Result<Value, ProtocolError> {
     let inspected = reader.read_i32()?;
     let engagement = reader.read_u8()?;
     let foes = read_array(&mut reader, |reader| Ok(Value::from(reader.read_i32()?)))?;
+    let duel_area = if duel && !reader.is_empty() {
+        json!({
+            "center": [reader.read_i32()?, reader.read_i32()?, reader.read_i32()?],
+            "radius": reader.read_i32()?,
+            "leave": reader.read_i64()?,
+            "rivalLeave": reader.read_i64()?,
+        })
+    } else {
+        Value::Null
+    };
     Ok(json!({
         "tick": tick,
         "resourcesPresent": resources_present,
@@ -84,6 +94,7 @@ pub fn combat_frame(payload: &[u8]) -> Result<Value, ProtocolError> {
         "inspected": inspected,
         "engagement": engagement,
         "foes": foes,
+        "duelArea": duel_area,
     }))
 }
 

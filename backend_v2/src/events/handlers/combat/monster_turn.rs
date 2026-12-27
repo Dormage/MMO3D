@@ -18,6 +18,9 @@ use crate::sim::state::Sim;
 /// after losing its target. Most monster definitions have `regen: 0`.
 const RECOVERY_HEAL_PERCENT: i32 = 20;
 
+/// Most movement speed percent a boss gains from fury. Movement caps at 250.
+const FURY_SPEED: i32 = 150;
+
 fn recovery_heal(max_hp: i32) -> i32 {
     if max_hp <= 0 {
         return 0;
@@ -70,6 +73,37 @@ pub(super) fn set_regen_timer(
         key: "regen".to_string(),
         due_tick,
     });
+}
+
+/// Extra percent of damage a boss has gained from a long fight.
+pub(super) fn fury(sim: &Sim, actor: i64) -> i32 {
+    let Some(monster) = sim.combat.actor(actor) else {
+        return 0;
+    };
+    let Some(definition) = monster
+        .species()
+        .and_then(|species| sim.catalogs.combat.monster(species))
+        .filter(|definition| definition.fury_after_ms > 0)
+    else {
+        return 0;
+    };
+    let started = monster.memory.iter().find_map(|memory| match memory {
+        MonsterMemory::Timer { key, due_tick } if key == "fury" => Some(*due_tick),
+        _ => None,
+    });
+    let Some(started) = started else {
+        return 0;
+    };
+    let fought_ms = sim.tick.saturating_sub(started) as i64 * 10;
+    let over_ms = (fought_ms - i64::from(definition.fury_after_ms)).max(0);
+    (over_ms * i64::from(definition.fury_percent) / 1000).min(5000) as i32
+}
+
+/// Forget how long the fight lasted once the boss gives up on everyone.
+pub(super) fn calm(actor: &mut crate::game::combat::state::actor::Combatant) {
+    actor
+        .memory
+        .retain(|memory| !matches!(memory, MonsterMemory::Timer { key, .. } if key == "fury"));
 }
 
 fn set_ward(
@@ -318,7 +352,18 @@ pub(super) fn regenerate(sim: &mut Sim, actor: i64, now: u64) -> Vec<Event> {
             + 18 * monster.count("trident_slow")
             + 6 * monster.count("spear_slow")
     });
-    let speed_percent = 100 + definition.move_bonus - slow;
+    if definition.fury_after_ms > 0
+        && let Some(monster) = sim.combat.actor_mut(actor)
+        && monster.target.is_some()
+        && !monster
+            .memory
+            .iter()
+            .any(|memory| matches!(memory, MonsterMemory::Timer { key, .. } if key == "fury"))
+    {
+        set_timer(monster, "fury", now);
+    }
+    // A furious boss ends up slightly faster than a running player.
+    let speed_percent = 100 + definition.move_bonus - slow + fury(sim, actor).min(FURY_SPEED);
     if let Some(monster) = sim.combat.actor_mut(actor)
         && let Some(movement) = monster.movement.as_mut()
     {

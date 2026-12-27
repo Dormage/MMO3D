@@ -296,6 +296,7 @@ fn disengage(sim: &mut Sim, actor: i64) -> Vec<Event> {
         monster.set_retaliating(false);
         monster.set_returning(true);
         monster.set_recovering(true);
+        super::monster_turn::calm(monster);
         super::monster_turn::set_timer(monster, "hold", 0);
         super::monster_turn::set_regen_timer(monster, sim.tick);
     }

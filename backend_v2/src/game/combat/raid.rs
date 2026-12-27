@@ -207,6 +207,9 @@ pub fn power(
     definition: &crate::content::combat::MonsterDef,
     monsters: &crate::content::monsters::MonsterCatalog,
 ) -> i32 {
+    if definition.innate_power > 0 {
+        return definition.innate_power + definition.skill_power;
+    }
     let base = monsters
         .build(species)
         .and_then(|build| {

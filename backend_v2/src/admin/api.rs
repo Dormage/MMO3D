@@ -225,6 +225,7 @@ pub(super) async fn items(State(state): State<AdminState>, method: Method) -> Re
             rows.push(json!({
                 "key": key,
                 "slot": item.slot,
+                "icon": item.icon,
                 "tier": tier,
                 "id": grade.id,
                 "name": grade.name,
@@ -893,6 +894,30 @@ pub(super) async fn edit_item(
         reply,
     })
     .await
+}
+
+/// GET lists every monster with its map, tier, gear and stats. POST previews
+/// or saves one monster.
+pub(super) async fn monster_gear(
+    State(state): State<AdminState>,
+    method: Method,
+    headers: HeaderMap,
+    body: Bytes,
+) -> Response {
+    if method == Method::GET {
+        return await_admin(&state, |reply| AdminEvent::MonsterGear { reply }).await;
+    }
+    if method != Method::POST {
+        return method_not_allowed();
+    }
+    if let Err(response) = require_json(&headers) {
+        return response;
+    }
+    let draft = match serde_json::from_slice(&body) {
+        Ok(draft) => draft,
+        Err(_) => return bad_request("Invalid monster settings. Use whole numbers for health."),
+    };
+    await_admin(&state, |reply| AdminEvent::SaveMonster { draft, reply }).await
 }
 
 pub(super) async fn market_pricing(

@@ -1,10 +1,13 @@
 //! Combat cleanup shared by event handlers and arena transitions.
 
-use crate::events::{DuelOutcome, Event, presentation};
+use crate::events::{CombatEvent, DuelOutcome, Event, presentation};
 use crate::game::combat::core::{actions, effects};
 use crate::game::models::movement::MovementOwner;
 use crate::game::services::gathering;
 use crate::sim::state::Sim;
+
+/// Radius of the duel area in metres, around the midpoint of the two heroes.
+pub const DUEL_RADIUS: f64 = 50.0;
 
 /// Java `Battle.cancel`: drop the cast, pending skill, target, and inspection,
 /// and stop automatic pursuit. The actor stays committed to a manual move.
@@ -70,8 +73,8 @@ pub fn cancel_selection(sim: &mut Sim, actor: i64) -> Vec<Event> {
 }
 
 /// Java `Battle.endDuel`: end the duel for both sides, clear their combat
-/// effects, and restore the duel fields. A defeat also heals both sides and
-/// resets their cooldowns, matching the legacy duel victory rule.
+/// effects, and restore the duel fields. Both sides return to the health they
+/// had before the duel. Cooldowns keep running, so a duel cannot refresh skills.
 pub fn end_duel(sim: &mut Sim, actor: i64, outcome: DuelOutcome) -> Vec<Event> {
     let Some(actor_ref) = sim.combat.actor(actor) else {
         return Vec::new();
@@ -96,18 +99,27 @@ pub fn end_duel(sim: &mut Sim, actor: i64, outcome: DuelOutcome) -> Vec<Event> {
                 actor_ref.foes.clear();
             }
             let catalog = sim.catalogs.combat.clone();
-            events.extend(effects::clear_effects(&mut sim.combat, &catalog, *player));
+            let mut cleared = effects::clear_effects(&mut sim.combat, &catalog, *player);
+            let restored = sim.combat.actor(*player).and_then(|actor| actor.duel_hp);
+            if restored.is_some() {
+                // An effect that heals as it ends must not add to the old health.
+                cleared.retain(|event| {
+                    !matches!(event, Event::Combat(CombatEvent::HealRequested { .. }))
+                });
+            }
+            events.extend(cleared);
             if outcome == DuelOutcome::Defeat {
                 // Java calls world.stop directly inside the active duel branch.
                 sim.world.stop(*player, sim.tick as i64);
                 if let Some(actor_ref) = sim.combat.actor_mut(*player) {
                     actor_ref.dead = false;
-                    actor_ref.hp = actor_ref.max_hp();
-                    actor_ref.cooldowns.clear();
-                    actor_ref.item_cooldowns.clear();
-                    actor_ref.gcd_until = 0;
-                    actor_ref.next_attack = 0;
                 }
+            }
+            if let Some(hp) = restored
+                && let Some(actor_ref) = sim.combat.actor_mut(*player)
+                && !actor_ref.dead
+            {
+                actor_ref.hp = hp.clamp(1, actor_ref.max_hp().max(1));
             }
         }
         if let Some(actor_ref) = sim.combat.actor_mut(*player) {
@@ -115,12 +127,15 @@ pub fn end_duel(sim: &mut Sim, actor: i64, outcome: DuelOutcome) -> Vec<Event> {
             actor_ref.opponent = None;
             actor_ref.duel_start = None;
             actor_ref.duel_ready = 0;
+            actor_ref.duel_leave = 0;
+            actor_ref.duel_hp = None;
         }
     }
     let opponent_present = sim.combat.actor(opponent).is_some();
     if let Some(actor_ref) = sim.combat.actor_mut(actor) {
         actor_ref.message = match outcome {
             DuelOutcome::Defeat => "Duel lost",
+            DuelOutcome::Forfeit => "Duel lost: you left the duel area",
             DuelOutcome::InvitationExpired if opponent_present => "Duel invitation expired",
             _ => "Duel ended",
         }
@@ -129,6 +144,7 @@ pub fn end_duel(sim: &mut Sim, actor: i64, outcome: DuelOutcome) -> Vec<Event> {
     if let Some(actor_ref) = sim.combat.actor_mut(opponent) {
         actor_ref.message = match outcome {
             DuelOutcome::Defeat => "Duel won",
+            DuelOutcome::Forfeit => "Duel won: your opponent left the duel area",
             DuelOutcome::Declined => "Duel invitation declined",
             DuelOutcome::Unavailable => "Duel unavailable",
             DuelOutcome::InvitationExpired => "Duel invitation expired",
@@ -146,7 +162,17 @@ pub fn leave_battle(sim: &mut Sim, actor: i64) -> Vec<Event> {
     if sim.combat.actor(actor).is_none() {
         return Vec::new();
     }
-    let mut events = end_duel(sim, actor, DuelOutcome::Ended);
+    // Travelling away or logging out forfeits a running duel.
+    let outcome = if sim
+        .combat
+        .actor(actor)
+        .is_some_and(|actor| actor.duel_start.is_some())
+    {
+        DuelOutcome::Forfeit
+    } else {
+        DuelOutcome::Ended
+    };
+    let mut events = end_duel(sim, actor, outcome);
     events.extend(cancel(sim, actor));
     let catalog = sim.catalogs.combat.clone();
     events.extend(effects::clear_effects(&mut sim.combat, &catalog, actor));

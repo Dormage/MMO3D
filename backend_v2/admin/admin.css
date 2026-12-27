@@ -18,6 +18,9 @@
 @media(max-width:850px){.atlas{grid-template-columns:minmax(0,1fr)}#terrain{height:65vh}}
 .mapKey input[type=checkbox]{width:16px;height:16px;margin:0;accent-color:var(--gold)}
 .mapKey i{flex:none}
+.mapKey .safeArea{background:#3ddc6f77;border:2px solid #3ddc6f;border-radius:2px}
+.mapKey .monsterArea{background:#ff4b4077;border:2px solid #ff4b40;border-radius:2px}
+.mapKey .resourceArea{background:#e0c24a77;border:2px solid #e0c24a;border-radius:2px}
 #world{scroll-margin-top:110px;min-width:0}
 [hidden]{display:none!important}
 #tabs,.editBar{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
@@ -138,3 +141,28 @@
 .netDir.in{color:#8ebee6}
 .netDir.out{color:#dda95a}
 @media(max-width:850px){.networkGrid{grid-template-columns:1fr}}
+
+.mgLayout{display:grid;grid-template-columns:260px minmax(340px,1fr) minmax(280px,380px);gap:22px;align-items:start}
+.mgSide{min-width:0}#mgList,#mgItems{max-height:72vh;overflow:auto;margin-top:8px;padding-right:4px}
+#mgList h3 small{color:var(--muted);font:12px system-ui}
+#mg .mgRow,#mg .itemPick{display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:5px 9px;margin:0 0 5px;background:#1d1410;border-color:#4d3826;color:var(--ink);font-weight:500}
+#mg .mgRow span,#mg .itemPick span{flex:1;min-width:0}
+#mg .mgRow img{width:38px;height:38px;object-fit:contain;filter:brightness(1.33)}
+#mg button[aria-pressed=true]{border-color:var(--gold);background:#533722}
+#mg small.boss{margin-left:7px;color:#ff9f7d}
+.tier{font:700 12px system-ui;padding:2px 6px;border-radius:4px;background:#5b5148;color:#fff}
+.tier2{background:#3f6b3a}.tier3{background:#2f5f94}.tier4{background:#6a4197}.tier5{background:#9a5a14}.tier6{background:#9c2f2f}
+.gearDoll{display:grid;grid-template-columns:76px minmax(0,1fr) 76px;gap:12px;padding:14px;border:1px solid var(--edge);border-radius:9px;background:radial-gradient(ellipse at 50% 45%,#6b4a30,#2a1c14 70%)}
+#gearLeft,#gearRight{display:grid;gap:9px;align-content:center}#gearBottom{grid-column:2;display:flex;justify-content:center}
+#mgPortrait{width:100%;height:300px;object-fit:contain;filter:brightness(1.33) drop-shadow(0 5px 5px #100905)}
+#mg .gearSlot{position:relative;width:76px;height:76px;padding:4px;display:grid;place-items:center;background:#17110d;border:1px solid var(--edge);color:var(--muted);font-size:12px;font-weight:500}
+#mg .gearSlot[aria-pressed=true]{outline:2px solid var(--gold)}
+.gearSlot img{width:62px;height:62px;object-fit:contain}.gearSlot .tier{position:absolute;right:3px;bottom:3px}
+.mgFields{display:grid;grid-template-columns:1.4fr .8fr 1fr;gap:10px}
+#mgNotes,#mgSkills{margin:8px 0;padding-left:20px;color:var(--muted);font-size:14px}#mgNotes{color:#e5bd7c}
+#mgFeedback.invalid{color:#ff9985}#mgStats small{color:var(--muted);font-size:12px}
+#mgItems h3.expected{color:var(--gold)}#mg .itemPick img{width:40px;height:40px;object-fit:contain}
+#mg .itemPick small{display:block;color:var(--muted);font-weight:400}#mgPicker .toolbar{justify-content:space-between}
+@media(max-width:1150px){.mgLayout{grid-template-columns:220px minmax(0,1fr)}#mgPicker{grid-column:1/-1}}
+@media(max-width:720px){.mgLayout{grid-template-columns:minmax(0,1fr)}#mgList{max-height:35vh}}
+#mobGallery small{color:var(--muted);font-weight:400;font-size:12px}

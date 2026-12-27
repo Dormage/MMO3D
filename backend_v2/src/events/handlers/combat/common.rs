@@ -38,28 +38,52 @@ pub(super) fn sleeping_lair_raid(
         && !sim.monsters.awakened("dragon_lair")
 }
 
+pub(super) use crate::game::combat::core::cleanup::DUEL_RADIUS;
+/// Ticks a hero may stay outside the duel area before losing the duel.
+pub(super) const DUEL_RETURN: u64 = 300;
+
+/// Track one duelist against the duel area. The hero whose countdown runs out
+/// first forfeits. Leaving in the same tick ends the duel without a loser.
+fn duel_area(sim: &mut Sim, id: i64) -> Option<DuelOutcome> {
+    let now = sim.tick;
+    let position = sim.world.snapshot(id).map(|value| value.position);
+    let actor = sim.combat.actor(id)?;
+    let center = actor.duel_start?;
+    let point = position.or(actor.point)?;
+    let rival = actor
+        .opponent
+        .and_then(|rival| sim.combat.actor(rival))
+        .map_or(0, |rival| rival.duel_leave);
+    let actor = sim.combat.actor_mut(id)?;
+    if crate::game::combat::core::geometry::horizontal_distance(center, point) <= DUEL_RADIUS {
+        actor.duel_leave = 0;
+        return None;
+    }
+    if actor.duel_leave == 0 {
+        actor.duel_leave = now + DUEL_RETURN;
+    }
+    (now >= actor.duel_leave).then_some(if rival == actor.duel_leave {
+        DuelOutcome::Ended
+    } else {
+        DuelOutcome::Forfeit
+    })
+}
+
 /// Java `Battle.turn(Hero)` checks duel distance and invitation expiry before
 /// it runs the hero's effects. Effect handlers call this first so a duel that
 /// ends at a battle step clears effects before their tick events run.
 pub(super) fn resolve_duel(sim: &mut Sim, id: i64) -> Vec<Event> {
     let now = sim.tick;
-    let snapshot = sim.world.snapshot(id);
-    let outcome = sim.combat.actor(id).and_then(|actor| {
-        if !actor.is_hero() {
-            return None;
+    let outcome = match sim.combat.actor(id) {
+        Some(actor) if actor.is_hero() && actor.opponent.is_some() => {
+            if actor.duel_start.is_some() {
+                duel_area(sim, id)
+            } else {
+                (now >= actor.expires).then_some(DuelOutcome::InvitationExpired)
+            }
         }
-        actor.opponent?;
-        if let Some(start) = actor.duel_start {
-            let point = snapshot
-                .as_ref()
-                .map(|value| value.position)
-                .or(actor.point)?;
-            (crate::game::combat::core::geometry::distance(start, point) > 30.0)
-                .then_some(DuelOutcome::Ended)
-        } else {
-            (now >= actor.expires).then_some(DuelOutcome::InvitationExpired)
-        }
-    });
+        _ => None,
+    };
     outcome
         .map(|outcome| super::duel_end::end(sim, id, outcome))
         .unwrap_or_default()

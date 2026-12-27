@@ -16,6 +16,7 @@
     <button data-view="overview">Overview</button>
     <button data-view="maps">Map editor</button>
     <button data-view="players">Players</button>
+    <button data-view="monsters">Monsters</button>
     <button data-view="items">Items</button>
     <button data-view="market">Black Market</button>
     <button data-view="quests">Quests</button>
@@ -23,6 +24,46 @@
     <button data-view="network">Network</button>
     <button data-view="server">Server configuration</button>
   </nav>
+  <section class="panel" data-page="monsters" id="mg">
+    <h2>Monsters</h2>
+    <p>Every monster fights with the items it wears. Players never see them. Changes apply to all maps at once.</p>
+    <div class="mgLayout">
+      <div class="mgSide">
+        <select id="mgMap" aria-label="Map"><option value="">All maps</option></select>
+        <input type="search" id="mgSearch" aria-label="Find a monster" placeholder="Find a monster">
+        <div id="mgList"></div>
+      </div>
+      <p id="mgEmpty">Choose a monster to see its equipment.</p>
+      <div id="mgSheet" hidden>
+        <h3 id="mgName"></h3>
+        <p id="mgWhere"></p>
+        <div class="gearDoll">
+          <div id="gearLeft"></div>
+          <img id="mgPortrait" alt="">
+          <div id="gearRight"></div>
+          <div id="gearBottom"></div>
+        </div>
+        <div class="mgFields">
+          <label>Belongs on<select id="mgHome"></select></label>
+          <label>Expected tier<select id="mgTier"><option value="1">T1</option><option value="2">T2</option><option value="3">T3</option><option value="4">T4</option><option value="5">T5</option><option value="6">T6</option></select></label>
+          <label>Health<input id="mgHealth" type="number" min="1" step="1"></label>
+        </div>
+        <ul id="mgNotes"></ul>
+        <p id="mgFury">Balance a boss with its health. After 90 seconds of fighting it hits harder every second, so more health means more players are needed.</p>
+        <div class="toolbar"><button id="mgSave" disabled>Save monster</button><button id="mgUndo" disabled>Undo changes</button><span id="mgFeedback" role="status"></span></div>
+        <h3>Resulting strength</h3>
+        <div id="mgStats" class="cards"></div>
+        <p id="mgNatural"></p>
+        <ul id="mgSkills"></ul>
+      </div>
+      <div id="mgPicker" hidden>
+        <div class="toolbar"><h3 id="mgSlot"></h3><button id="mgRemove">Remove</button></div>
+        <input type="search" id="mgFind" aria-label="Find an item" placeholder="Find an item">
+        <div id="mgItems"></div>
+        <p>Armour adds stats only; its health bonus and button skills are for players. Weapon and shield skills are used in combat.</p>
+      </div>
+    </div>
+  </section>
   <section class="panel" data-page="market" id="bm">
     <h2>Black Market</h2>
     <div id="bmCards" class="cards"></div>
@@ -90,7 +131,7 @@
     <summary>World editor </summary>
     <div class="editBar">
       <select id="regionChoice" aria-label="Map" disabled></select>
-      <select id="category" aria-label="Edit layer" disabled><option value="layout">Monsters</option><option value="resources">Resources</option><option value="npcs">NPCs</option></select>
+      <select id="category" aria-label="Edit layer" disabled><option value="layout">Monsters</option><option value="safe">Safe zones</option><option value="resources">Resources</option><option value="npcs">NPCs</option></select>
       <label id="typeLabel" for="species">Monster type</label>
       <select id="species"><option value="">All species</option></select>
       <img id="choiceIcon" alt="" hidden>
@@ -121,10 +162,12 @@
         <p id="mapTime" role="status">Loading…</p>
         <section id="zonePanel" hidden>
           <h3 id="zoneTitle">Spawn polygon</h3>
-          <label for="zoneType">Spawn type</label><select id="zoneType"></select>
-          <div class="tuning">
-            <label>Spawn points<input id="zoneSize" type="number" min="1" max="1024"></label>
-            <label>Max active<input id="zoneMax" type="number" min="0" max="128"></label>
+          <div id="zoneSpawn">
+            <label for="zoneType">Spawn type</label><select id="zoneType"></select>
+            <div class="tuning">
+              <label>Spawn points<input id="zoneSize" type="number" min="1" max="1024"></label>
+              <label>Max active<input id="zoneMax" type="number" min="0" max="128"></label>
+            </div>
           </div>
           <p id="zoneHint" role="status"></p>
           <div class="editBar"><button id="applyZone">Apply</button><button id="rerollZone">Re-roll</button><button id="deleteZone">Delete area</button></div>
@@ -152,6 +195,12 @@
           <button id="turnLeft">↶ 45°</button> <button id="turnRight">↷ 45°</button>
           <p>Click a marker to rotate it. Facing arrows point forward. Each service can appear once per map. Travel gates stay fixed.</p>
         </div>
+        <section id="safeTools" hidden>
+          <h3>Teleports</h3>
+          <div class="tuning"><label>Distance (m)<input id="gateRadius" type="number" min="1" max="50" step="0.5" value="3"></label></div>
+          <button id="safeGates">Add zones around teleports</button>
+          <p>Covers the gate and the spot where players arrive. Teleports already inside a zone are skipped.</p>
+        </section>
         <section id="draftView" hidden>
           <h3>3D draft</h3>
           <img id="draftFrame" hidden alt="Godot view of draft placements">
@@ -162,13 +211,16 @@
         </section>
         <h3>Layers</h3>
         <label><input id="showGround" type="checkbox" checked><i class="ground"></i> Walkable terrain</label>
-        <label id="otherAreaToggle" hidden><input id="showOtherAreas" type="checkbox" checked> <span id="otherAreaLabel"></span></label>
-        <label><input id="showSites" type="checkbox" checked><i class="site"></i> <span id="siteLabel">Spawn sites</span> <b id="numSites"></b></label>
+        <label><input id="showSafe" type="checkbox" checked><i class="safeArea"></i> Safe zones <b id="numSafe"></b></label>
+        <label><input id="showMonsterAreas" type="checkbox" checked><i class="monsterArea"></i> Monster areas <b id="numMonsterAreas"></b></label>
+        <label id="resourceAreaToggle" hidden><input id="showResourceAreas" type="checkbox" checked><i class="resourceArea"></i> Resource areas</label>
+        <label id="siteToggle"><input id="showSites" type="checkbox" checked><i class="site"></i> <span id="siteLabel">Spawn sites</span> <b id="numSites"></b></label>
         <label><input id="showMobs" type="checkbox" checked><i class="monster"></i> Monsters <b id="numMobs"></b></label>
         <label><input id="showWood" type="checkbox" checked><i class="wood"></i> Heartwood <b id="numWood"></b></label>
         <label><input id="showOre" type="checkbox" checked><i class="ore"></i> Iron ore <b id="numOre"></b></label>
         <label><input id="showPlayers" type="checkbox" checked><i class="player"></i> Players <b id="numPlayers"></b></label>
         <h3>Placement</h3>
+        <p id="safeHelp" hidden>Players in a green zone cannot attack or be attacked, and monsters cannot enter. Everywhere else is open PvP. A zone cannot touch a red monster area or spawn point. With Move, drag a zone, a corner, or a small dot between corners to add one. With Delete, click a corner or a zone.</p>
         <p id="resourceHelp" hidden>Gold rings are possible spawn points. Green and orange dots show live resources. Keep resources over 2 m apart. Removing an occupied site cancels gathering there.</p>
         <p id="monsterHelp">Gold rings are possible spawn points. Red dots are live monsters. Keep points over 2 m apart. Painting is optional. Surviving monsters keep their homes until respawn.</p>
         <p>Drag to pan · Scroll to zoom<br>Higher ground is lighter. Dark gaps are outside the connected walking surface.</p>
@@ -308,5 +360,6 @@
 <script src="/admin/market.js"></script>
 <script src="/admin/quests.js"></script>
 <script src="/admin/world.js"></script>
+<script src="/admin/monsters.js"></script>
 </body>
 </html>

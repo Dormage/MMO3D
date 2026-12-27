@@ -496,6 +496,15 @@ static func combat(payload: PackedByteArray) -> Variant:
 	var foes: Array = []
 	for i in reader.u16():
 		foes.append(reader.i32())
+	# Sent during a duel only, and only to its two players.
+	var duel_area := {}
+	if duel and reader.left() > 0:
+		duel_area = {
+			"center": [reader.i32(), reader.i32(), reader.i32()],
+			"radius": reader.i32(),
+			"leave": reader.i64(),
+			"rivalLeave": reader.i64(),
+		}
 	return _done(reader, {
 		"tick": tick,
 		"resourcesPresent": resources_present,
@@ -515,6 +524,7 @@ static func combat(payload: PackedByteArray) -> Variant:
 		"inspected": inspected,
 		"engagement": engagement,
 		"foes": foes,
+		"duelArea": duel_area,
 	})
 
 static func _offer(reader: Cursor) -> Dictionary:

@@ -1,0 +1,711 @@
+{
+  "maps": {
+    "town": {
+      "name": "First City",
+      "tier": 1
+    },
+    "desert": {
+      "name": "Ashkari Bazaar",
+      "tier": 1
+    },
+    "pines": {
+      "name": "Pines",
+      "tier": 2
+    },
+    "wetlands": {
+      "name": "Living Wetlands",
+      "tier": 2
+    },
+    "sobioor": {
+      "name": "Sobioor",
+      "tier": 2
+    },
+    "graveyard": {
+      "name": "Graveyard",
+      "tier": 2
+    },
+    "ruins2": {
+      "name": "Second City",
+      "tier": 3
+    },
+    "island": {
+      "name": "Flying Islands",
+      "tier": 4
+    },
+    "cave2": {
+      "name": "The Lantern Deep",
+      "tier": 4
+    },
+    "dragon_lair": {
+      "name": "Black Dragon Lair",
+      "tier": 6
+    }
+  },
+  "monsters": {
+    "bee": {
+      "map": "town",
+      "tier": 1,
+      "rank": "normal",
+      "health": 32,
+      "gear": {}
+    },
+    "bear_cub": {
+      "map": "town",
+      "tier": 1,
+      "rank": "normal",
+      "health": 43,
+      "gear": {}
+    },
+    "piglet": {
+      "map": "town",
+      "tier": 1,
+      "rank": "normal",
+      "health": 49,
+      "gear": {}
+    },
+    "mole": {
+      "map": "town",
+      "tier": 1,
+      "rank": "normal",
+      "health": 61,
+      "gear": {}
+    },
+    "elephant_calf": {
+      "map": "town",
+      "tier": 1,
+      "rank": "normal",
+      "health": 77,
+      "gear": {}
+    },
+    "duck": {
+      "map": "town",
+      "tier": 1,
+      "rank": "normal",
+      "health": 38,
+      "gear": {}
+    },
+    "lamb": {
+      "map": "town",
+      "tier": 1,
+      "rank": "normal",
+      "health": 56,
+      "gear": {}
+    },
+    "peacock": {
+      "map": "town",
+      "tier": 1,
+      "rank": "normal",
+      "health": 70,
+      "gear": {}
+    },
+    "bear": {
+      "map": "town",
+      "tier": 2,
+      "rank": "normal",
+      "health": 125,
+      "gear": {}
+    },
+    "mama_elephant": {
+      "map": "town",
+      "tier": 2,
+      "rank": "normal",
+      "health": 148,
+      "gear": {}
+    },
+    "papa_elephant": {
+      "map": "town",
+      "tier": 3,
+      "rank": "normal",
+      "health": 185,
+      "gear": {}
+    },
+    "kharoz": {
+      "map": "desert",
+      "tier": 3,
+      "rank": "boss",
+      "health": 8250,
+      "gear": {
+        "main_hand": "loop_staff_t3",
+        "off_hand": "aspis_t3",
+        "helmet": "mail_coif_t3",
+        "neck": "sunward_amulet_t3",
+        "chest": "mail_hauberk_t3",
+        "legs": "mail_leggings_t3",
+        "boots": "mail_boots_t3",
+        "ring": "brookglass_ring_t3",
+        "ring2": "ironroot_ring_t3"
+      }
+    },
+    "sun_scarab": {
+      "map": "desert",
+      "tier": 1,
+      "rank": "normal",
+      "health": 105,
+      "gear": {
+        "main_hand": "mace_t2"
+      }
+    },
+    "opal_cobra": {
+      "map": "desert",
+      "tier": 1,
+      "rank": "normal",
+      "health": 90,
+      "gear": {
+        "main_hand": "katana_t2"
+      }
+    },
+    "glass_stinger": {
+      "map": "desert",
+      "tier": 2,
+      "rank": "normal",
+      "health": 135,
+      "gear": {
+        "main_hand": "scimitar_t2"
+      }
+    },
+    "sirocco": {
+      "map": "desert",
+      "tier": 2,
+      "rank": "normal",
+      "health": 125,
+      "gear": {
+        "main_hand": "curse_staff_t2"
+      }
+    },
+    "dune_reaver": {
+      "map": "desert",
+      "tier": 2,
+      "rank": "normal",
+      "health": 80,
+      "gear": {
+        "main_hand": "trident_t3"
+      }
+    },
+    "maw_of_dust": {
+      "map": "desert",
+      "tier": 3,
+      "rank": "normal",
+      "health": 140,
+      "gear": {
+        "main_hand": "mace_t3"
+      }
+    },
+    "prismarch": {
+      "map": "pines",
+      "tier": 4,
+      "rank": "boss",
+      "health": 15500,
+      "gear": {
+        "main_hand": "s_staff_t4",
+        "off_hand": "round_shield_t4",
+        "helmet": "cloth_hood_t4",
+        "neck": "stormglass_amulet_t4",
+        "chest": "cloth_robe_t4",
+        "legs": "mail_leggings_t4",
+        "boots": "mail_boots_t4",
+        "ring": "brookglass_ring_t4",
+        "ring2": "ironroot_ring_t4"
+      }
+    },
+    "deer": {
+      "map": "pines",
+      "tier": 2,
+      "rank": "normal",
+      "health": 99,
+      "gear": {}
+    },
+    "wolf": {
+      "map": "pines",
+      "tier": 2,
+      "rank": "normal",
+      "health": 112,
+      "gear": {}
+    },
+    "vesper_owl": {
+      "map": "pines",
+      "tier": 3,
+      "rank": "normal",
+      "health": 95,
+      "gear": {
+        "main_hand": "scimitar_t2"
+      }
+    },
+    "golem1": {
+      "map": "pines",
+      "tier": 3,
+      "rank": "normal",
+      "health": 180,
+      "gear": {
+        "main_hand": "mace_t5",
+        "off_hand": "tower_shield_t5",
+        "helmet": "plate_helmet_t5",
+        "neck": "sunward_amulet_t5",
+        "legs": "plate_leggings_t5",
+        "boots": "plate_boots_t5",
+        "ring": "ashen_oath_ring_t5",
+        "ring2": "ironroot_ring_t5"
+      }
+    },
+    "ossivar": {
+      "map": "wetlands",
+      "tier": 4,
+      "rank": "boss",
+      "health": 9000,
+      "gear": {
+        "main_hand": "scythe_t4",
+        "off_hand": "tower_shield_t4",
+        "helmet": "plate_helmet_t4",
+        "neck": "nullstone_amulet_t4",
+        "chest": "plate_chestplate_t4",
+        "legs": "plate_leggings_t4",
+        "boots": "plate_boots_t4",
+        "ring": "ashen_oath_ring_t4",
+        "ring2": "ironroot_ring_t4"
+      }
+    },
+    "cinder_eye": {
+      "map": "wetlands",
+      "tier": 2,
+      "rank": "normal",
+      "health": 80,
+      "gear": {
+        "main_hand": "loop_staff_t1"
+      }
+    },
+    "mire_harrower": {
+      "map": "wetlands",
+      "tier": 2,
+      "rank": "normal",
+      "health": 110,
+      "gear": {
+        "main_hand": "scimitar_t2"
+      }
+    },
+    "bilewraith": {
+      "map": "wetlands",
+      "tier": 3,
+      "rank": "normal",
+      "health": 90,
+      "gear": {}
+    },
+    "vorrakh": {
+      "map": "sobioor",
+      "tier": 4,
+      "rank": "boss",
+      "health": 8750,
+      "gear": {
+        "main_hand": "loop_staff_t4",
+        "off_hand": "tower_shield_t4",
+        "helmet": "plate_helmet_t4",
+        "neck": "sunward_amulet_t4",
+        "chest": "plate_chestplate_t4",
+        "legs": "plate_leggings_t4",
+        "boots": "plate_boots_t4",
+        "ring": "brookglass_ring_t4",
+        "ring2": "ironroot_ring_t4"
+      }
+    },
+    "slagback": {
+      "map": "sobioor",
+      "tier": 2,
+      "rank": "normal",
+      "health": 175,
+      "gear": {
+        "main_hand": "katana_t4"
+      }
+    },
+    "siltmaw": {
+      "map": "sobioor",
+      "tier": 2,
+      "rank": "normal",
+      "health": 220,
+      "gear": {
+        "main_hand": "trident_t5"
+      }
+    },
+    "pyre_herald": {
+      "map": "sobioor",
+      "tier": 3,
+      "rank": "normal",
+      "health": 155,
+      "gear": {
+        "main_hand": "loop_staff_t4"
+      }
+    },
+    "khepra": {
+      "map": "sobioor",
+      "tier": 3,
+      "rank": "normal",
+      "health": 180,
+      "gear": {
+        "main_hand": "curse_staff_t5"
+      }
+    },
+    "cindermaw": {
+      "map": "sobioor",
+      "tier": 4,
+      "rank": "normal",
+      "health": 260,
+      "gear": {
+        "main_hand": "mace_t5",
+        "off_hand": "tower_shield_t5",
+        "helmet": "plate_helmet_t5",
+        "neck": "sunward_amulet_t5",
+        "legs": "plate_leggings_t5",
+        "boots": "plate_boots_t5",
+        "ring": "ashen_oath_ring_t5",
+        "ring2": "ironroot_ring_t5"
+      }
+    },
+    "vesperion": {
+      "map": "graveyard",
+      "tier": 4,
+      "rank": "boss",
+      "health": 11500,
+      "gear": {
+        "main_hand": "curse_staff_t4",
+        "off_hand": "kite_shield_t4",
+        "helmet": "leather_helmet_t4",
+        "neck": "veilstitch_amulet_t4",
+        "chest": "mail_hauberk_t4",
+        "legs": "mail_leggings_t4",
+        "boots": "leather_boots_t4",
+        "ring": "brookglass_ring_t4",
+        "ring2": "ironroot_ring_t4"
+      }
+    },
+    "rimefang": {
+      "map": "graveyard",
+      "tier": 4,
+      "rank": "boss",
+      "health": 18000,
+      "gear": {
+        "main_hand": "katana_t4",
+        "off_hand": "round_shield_t4",
+        "helmet": "leather_helmet_t4",
+        "neck": "veilstitch_amulet_t4",
+        "chest": "leather_tunic_t4",
+        "legs": "mail_leggings_t4",
+        "boots": "leather_boots_t4",
+        "ring": "ashen_oath_ring_t4",
+        "ring2": "ironroot_ring_t4"
+      }
+    },
+    "crystal_crocodile": {
+      "map": "graveyard",
+      "tier": 2,
+      "rank": "normal",
+      "health": 60,
+      "gear": {
+        "main_hand": "mace_t2"
+      }
+    },
+    "crystal_serpent": {
+      "map": "graveyard",
+      "tier": 2,
+      "rank": "normal",
+      "health": 60,
+      "gear": {
+        "main_hand": "katana_t2"
+      }
+    },
+    "knellwing": {
+      "map": "graveyard",
+      "tier": 3,
+      "rank": "normal",
+      "health": 96,
+      "gear": {
+        "main_hand": "great_bow_t3"
+      }
+    },
+    "vampire_countess": {
+      "map": "graveyard",
+      "tier": 4,
+      "rank": "normal",
+      "health": 140,
+      "gear": {
+        "main_hand": "scythe_t4"
+      }
+    },
+    "veyl": {
+      "map": "ruins2",
+      "tier": 5,
+      "rank": "boss",
+      "health": 9000,
+      "gear": {
+        "main_hand": "flail_t5",
+        "off_hand": "aspis_t5",
+        "helmet": "plate_helmet_t5",
+        "neck": "stormglass_amulet_t5",
+        "chest": "plate_chestplate_t5",
+        "legs": "plate_leggings_t5",
+        "boots": "plate_boots_t5",
+        "ring": "ashen_oath_ring_t5",
+        "ring2": "thornsignet_ring_t5"
+      }
+    },
+    "road_knife": {
+      "map": "ruins2",
+      "tier": 3,
+      "rank": "normal",
+      "health": 76,
+      "gear": {
+        "main_hand": "scimitar_t1",
+        "helmet": "leather_helmet_t1"
+      }
+    },
+    "road_bowyer": {
+      "map": "ruins2",
+      "tier": 3,
+      "rank": "normal",
+      "health": 82,
+      "gear": {
+        "main_hand": "recurve_bow_t2",
+        "boots": "leather_boots_t2"
+      }
+    },
+    "road_breaker": {
+      "map": "ruins2",
+      "tier": 3,
+      "rank": "normal",
+      "health": 175,
+      "gear": {
+        "main_hand": "flail_t2",
+        "helmet": "plate_helmet_t2"
+      }
+    },
+    "gloomfang": {
+      "map": "ruins2",
+      "tier": 3,
+      "rank": "normal",
+      "health": 90,
+      "gear": {
+        "main_hand": "katana_t1"
+      }
+    },
+    "road_hexer": {
+      "map": "ruins2",
+      "tier": 4,
+      "rank": "normal",
+      "health": 94,
+      "gear": {
+        "main_hand": "curse_staff_t2",
+        "helmet": "cloth_hood_t2"
+      }
+    },
+    "road_warden": {
+      "map": "ruins2",
+      "tier": 4,
+      "rank": "normal",
+      "health": 145,
+      "gear": {
+        "main_hand": "arming_sword_t2",
+        "off_hand": "aspis_t2",
+        "helmet": "plate_helmet_t2"
+      }
+    },
+    "giltwatch": {
+      "map": "ruins2",
+      "tier": 5,
+      "rank": "normal",
+      "health": 155,
+      "gear": {
+        "main_hand": "great_bow_t3",
+        "ring": "brookglass_ring_t3"
+      }
+    },
+    "azure_dragon": {
+      "map": "island",
+      "tier": 6,
+      "rank": "boss",
+      "health": 14000,
+      "gear": {
+        "main_hand": "trident_t6",
+        "off_hand": "kite_shield_t6",
+        "helmet": "mail_coif_t6",
+        "neck": "stormglass_amulet_t6",
+        "chest": "mail_hauberk_t6",
+        "legs": "mail_leggings_t6",
+        "boots": "mail_boots_t6",
+        "ring": "ashen_oath_ring_t6",
+        "ring2": "ironroot_ring_t6"
+      }
+    },
+    "eclipse_seraph": {
+      "map": "island",
+      "tier": 6,
+      "rank": "boss",
+      "health": 22000,
+      "gear": {
+        "main_hand": "longsword_t6",
+        "off_hand": "aspis_t6",
+        "helmet": "mail_coif_t6",
+        "neck": "veilstitch_amulet_t6",
+        "chest": "mail_hauberk_t6",
+        "legs": "mail_leggings_t6",
+        "boots": "mail_boots_t6",
+        "ring": "ashen_oath_ring_t6",
+        "ring2": "ironroot_ring_t6"
+      }
+    },
+    "aetherling": {
+      "map": "island",
+      "tier": 4,
+      "rank": "normal",
+      "health": 60,
+      "gear": {
+        "main_hand": "katana_t2"
+      }
+    },
+    "cloudhart": {
+      "map": "island",
+      "tier": 4,
+      "rank": "normal",
+      "health": 105,
+      "gear": {
+        "main_hand": "katana_t2"
+      }
+    },
+    "tideclaw": {
+      "map": "island",
+      "tier": 4,
+      "rank": "normal",
+      "health": 135,
+      "gear": {
+        "main_hand": "mace_t2"
+      }
+    },
+    "aurora_ray": {
+      "map": "island",
+      "tier": 4,
+      "rank": "normal",
+      "health": 110,
+      "gear": {
+        "main_hand": "katana_t3"
+      }
+    },
+    "golem2": {
+      "map": "island",
+      "tier": 4,
+      "rank": "normal",
+      "health": 180,
+      "gear": {
+        "main_hand": "mace_t5",
+        "off_hand": "tower_shield_t5",
+        "helmet": "plate_helmet_t5",
+        "neck": "sunward_amulet_t5",
+        "legs": "plate_leggings_t5",
+        "boots": "plate_boots_t5",
+        "ring": "ashen_oath_ring_t5",
+        "ring2": "ironroot_ring_t5"
+      }
+    },
+    "golem3": {
+      "map": "island",
+      "tier": 5,
+      "rank": "normal",
+      "health": 180,
+      "gear": {
+        "main_hand": "mace_t5",
+        "off_hand": "tower_shield_t5",
+        "helmet": "plate_helmet_t5",
+        "neck": "sunward_amulet_t5",
+        "legs": "plate_leggings_t5",
+        "boots": "plate_boots_t5",
+        "ring": "ashen_oath_ring_t5",
+        "ring2": "ironroot_ring_t5"
+      }
+    },
+    "spire_drake": {
+      "map": "island",
+      "tier": 5,
+      "rank": "normal",
+      "health": 155,
+      "gear": {
+        "main_hand": "mace_t3"
+      }
+    },
+    "ice_queen": {
+      "map": "island",
+      "tier": 5,
+      "rank": "normal",
+      "health": 160,
+      "gear": {
+        "main_hand": "s_staff_t4",
+        "ring": "brookglass_ring_t3"
+      }
+    },
+    "orivane": {
+      "map": "cave2",
+      "tier": 6,
+      "rank": "boss",
+      "health": 46000,
+      "gear": {
+        "main_hand": "loop_staff_t6",
+        "off_hand": "aspis_t6",
+        "helmet": "cloth_hood_t6",
+        "neck": "sunward_amulet_t6",
+        "chest": "cloth_robe_t6",
+        "legs": "mail_leggings_t6",
+        "boots": "cloth_shoes_t6",
+        "ring": "brookglass_ring_t6",
+        "ring2": "ironroot_ring_t6"
+      }
+    },
+    "cinderclasp": {
+      "map": "cave2",
+      "tier": 4,
+      "rank": "normal",
+      "health": 60,
+      "gear": {
+        "main_hand": "mace_t2"
+      }
+    },
+    "gloamstalker": {
+      "map": "cave2",
+      "tier": 4,
+      "rank": "normal",
+      "health": 60,
+      "gear": {
+        "main_hand": "katana_t2"
+      }
+    },
+    "veilbloom": {
+      "map": "cave2",
+      "tier": 5,
+      "rank": "normal",
+      "health": 96,
+      "gear": {
+        "main_hand": "great_bow_t3"
+      }
+    },
+    "black_dragon": {
+      "map": "dragon_lair",
+      "tier": 6,
+      "rank": "boss",
+      "health": 48000,
+      "gear": {}
+    },
+    "black_dragon_brood_fire": {
+      "map": "dragon_lair",
+      "tier": 6,
+      "rank": "normal",
+      "health": 1350,
+      "gear": {}
+    },
+    "black_dragon_brood_frost": {
+      "map": "dragon_lair",
+      "tier": 6,
+      "rank": "normal",
+      "health": 1350,
+      "gear": {}
+    },
+    "black_dragon_brood_thunder": {
+      "map": "dragon_lair",
+      "tier": 6,
+      "rank": "normal",
+      "health": 1350,
+      "gear": {}
+    }
+  }
+}

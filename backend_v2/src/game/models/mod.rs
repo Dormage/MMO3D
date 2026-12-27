@@ -8,6 +8,7 @@ pub mod movement;
 pub mod nav;
 pub mod npc;
 pub mod position;
+pub mod safe_zone;
 pub mod session;
 pub mod spawn_area;
 pub mod world_edit;

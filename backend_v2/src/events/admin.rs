@@ -54,6 +54,13 @@ event_enum! {
             revision: i32,
             reply: AdminReply,
         },
+        MonsterGear = "monster_gear" {
+            reply: AdminReply,
+        },
+        SaveMonster = "save_monster" {
+            draft: crate::game::services::monster_gear::MonsterDraft,
+            reply: AdminReply,
+        },
         WorldRegions = "world_regions" {
             reply: AdminReply,
         },
@@ -69,6 +76,11 @@ event_enum! {
         WorldResources = "world_resources" {
             region: String,
             draft: crate::game::services::gathering::GatheringLayoutDraft,
+            reply: AdminReply,
+        },
+        WorldSafe = "world_safe" {
+            region: String,
+            draft: crate::game::models::safe_zone::SafeDraft,
             reply: AdminReply,
         },
         WorldNpcs = "world_npcs" {

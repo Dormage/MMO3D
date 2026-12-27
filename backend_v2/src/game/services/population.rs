@@ -16,6 +16,7 @@ use crate::content::monsters::{MonsterCatalog, MonsterGroup};
 use crate::content::regions;
 use crate::game::models::nav::{NavigationMap, Point};
 use crate::game::models::position::{WorldPosition, java_round};
+use crate::game::models::safe_zone::SafeZone;
 use crate::game::models::spawn_area::SpawnArea;
 use crate::game::models::world_edit::WorldEditError;
 use crate::game::services::world::World;
@@ -367,12 +368,51 @@ impl MonsterPopulation {
             .map(RegionPopulation::editor_layout)
     }
 
+    /// Spawn point counts by species, then by region.
+    pub fn placements(&self) -> BTreeMap<String, BTreeMap<String, usize>> {
+        let mut result: BTreeMap<String, BTreeMap<String, usize>> = BTreeMap::new();
+        for (region, population) in &self.regions {
+            for pool in population.layout.values() {
+                if !pool.sites.is_empty() {
+                    *result
+                        .entry(pool.group.species.clone())
+                        .or_default()
+                        .entry(region.clone())
+                        .or_default() += pool.sites.len();
+                }
+            }
+        }
+        result
+    }
+
     /// Apply pending allocation changes and report actor removals and updates.
     pub fn apply_pending(&mut self, region: &str, targeted: &HashSet<i64>) -> LayoutChanges {
         let Some(population) = self.regions.get_mut(region) else {
             return LayoutChanges::default();
         };
         population.apply_pending(targeted)
+    }
+
+    /// Why these safe zones cannot sit next to the saved monster layout.
+    pub fn safe_conflict(&self, region: &str, zones: &[SafeZone]) -> Option<String> {
+        let population = self.regions.get(region)?;
+        safe_conflict(zones, population.layout.values(), population.areas.iter())
+    }
+
+    /// Take a living monster off the map. Its slot spawns again at once.
+    pub fn evict(&mut self, region: &str, id: i64) {
+        let Some(slot) = self
+            .regions
+            .get_mut(region)
+            .and_then(|population| population.slots.iter_mut().find(|slot| slot.id == Some(id)))
+        else {
+            return;
+        };
+        slot.id = None;
+        slot.alive = false;
+        // Only the dragon calls its brood back.
+        slot.dormant = region == "dragon_lair" && slot.species.starts_with("black_dragon_brood_");
+        slot.due = if slot.dormant { u64::MAX } else { 0 };
     }
 
     /// Whether a point is in a place the editor may spawn monsters.
@@ -401,6 +441,12 @@ impl MonsterPopulation {
             ));
         }
         let validated = population.validate(&mut draft, map)?;
+        let areas = draft.areas.iter().flatten().flatten();
+        if let Some(message) =
+            safe_conflict(world.safe_zones(region), validated.next.values(), areas)
+        {
+            return Err(WorldEditError::invalid(message));
+        }
         let Some(override_file) = population.override_file.as_ref() else {
             return Err(WorldEditError::Io(std::io::Error::new(
                 std::io::ErrorKind::NotFound,
@@ -1029,6 +1075,40 @@ impl RegionPopulation {
             .collect();
         LayoutChanges { removed, survivors }
     }
+}
+
+/// Safe zones and monster spawns never share ground.
+fn safe_conflict<'a>(
+    zones: &[SafeZone],
+    pools: impl Iterator<Item = &'a Pool>,
+    areas: impl Iterator<Item = &'a SpawnArea>,
+) -> Option<String> {
+    if zones.is_empty() {
+        return None;
+    }
+    for area in areas {
+        let Ok(outline) = area.shape() else { continue };
+        if let Some(zone) = zones.iter().find(|zone| zone.overlaps(&outline)) {
+            return Some(format!(
+                "Safe zone {} overlaps monster area {} ({}).",
+                zone.id,
+                area.id,
+                area.species.as_deref().unwrap_or("monster"),
+            ));
+        }
+    }
+    for pool in pools {
+        for site in &pool.sites {
+            let (x, z) = (f64::from(site.x) / 1000.0, f64::from(site.y) / 1000.0);
+            if let Some(zone) = zones.iter().find(|zone| zone.contains(x, z)) {
+                return Some(format!(
+                    "Safe zone {} covers a {} spawn point at X {x:.1}, Z {z:.1}.",
+                    zone.id, pool.group.species,
+                ));
+            }
+        }
+    }
+    None
 }
 
 fn global_catalog(catalog: &MonsterCatalog) -> Vec<MonsterGroup> {

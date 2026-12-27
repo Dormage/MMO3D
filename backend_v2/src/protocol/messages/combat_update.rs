@@ -74,6 +74,15 @@ fn write_frame_payload(
         for foe in &frame.foes {
             writer.write_i32(*foe as i32);
         }
+        // Present only during a duel, as the last bytes of the frame.
+        if let Some(area) = &frame.duel_area {
+            for value in area.center {
+                writer.write_i32(value);
+            }
+            writer.write_i32(area.radius);
+            writer.write_i64(area.leave);
+            writer.write_i64(area.rival_leave);
+        }
         Ok(())
     })
 }

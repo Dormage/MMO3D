@@ -18,6 +18,7 @@ use crate::content::items::ItemCatalog;
 use crate::content::monsters::MonsterCatalog;
 use crate::content::quests::{QuestCatalog, Refs};
 use crate::content::regions;
+use crate::content::roster::{self, Roster};
 use crate::events::{Engine, Metrics};
 use crate::game::models::inventory;
 use crate::game::services::bootstrap;
@@ -51,23 +52,36 @@ pub fn run() -> anyhow::Result<()> {
                 &config.content_dir,
             )
             .with_context(|| format!("loading NPCs for {region}"))?;
+        world
+            .enable_safe_zones(region, &config.world_edits_dir)
+            .with_context(|| format!("loading safe zones for {region}"))?;
     }
     let store =
         Arc::new(Store::open(config.db_path.clone()).context("opening the SQLite database")?);
+    let items = Arc::new(
+        ItemCatalog::load(
+            config.content_file("inventory.json"),
+            config.data_dir.join("crafting.json"),
+            config.data_dir.join("equipment.json"),
+        )
+        .context("loading item catalogs")?,
+    );
+    let monsters = Arc::new(
+        MonsterCatalog::load(&config.data_dir, &config.content_dir)
+            .context("loading monster catalogs")?,
+    );
+    let roster = Roster::load(roster::default_path(&config.content_dir))
+        .context("loading monster maps, tiers and gear")?;
+    let combat = Arc::new(
+        CombatCatalog::load(&config.data_dir)
+            .context("loading combat catalogs")?
+            .with_roster(roster, &monsters, &items)
+            .context("dressing monsters")?,
+    );
     let catalogs = Arc::new(Catalogs {
-        combat: Arc::new(CombatCatalog::load(&config.data_dir).context("loading combat catalogs")?),
-        items: Arc::new(
-            ItemCatalog::load(
-                config.content_file("inventory.json"),
-                config.data_dir.join("crafting.json"),
-                config.data_dir.join("equipment.json"),
-            )
-            .context("loading item catalogs")?,
-        ),
-        monsters: Arc::new(
-            MonsterCatalog::load(&config.data_dir, &config.content_dir)
-                .context("loading monster catalogs")?,
-        ),
+        combat,
+        items,
+        monsters,
         quests: Arc::new(
             QuestCatalog::load(
                 config.quests_file.clone(),
@@ -158,6 +172,15 @@ pub fn run() -> anyhow::Result<()> {
         &config.world_edits_dir,
     )
     .context("loading monster populations")?;
+    for region in regions::ALL {
+        // Both editors refuse this, so only a hand-edited file gets here.
+        if let Some(message) = sim
+            .monsters
+            .safe_conflict(region, sim.world.safe_zones(region))
+        {
+            eprintln!("[world] {region}: {message}");
+        }
+    }
     gathering
         .enable_editor(&config.world_edits_dir, &sim.world, &sim.monsters)
         .context("loading resource layouts")?;

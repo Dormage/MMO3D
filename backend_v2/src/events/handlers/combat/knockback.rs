@@ -44,6 +44,7 @@ pub(super) fn handle(
         let occupied = travel::occupied_tiles(&sim.combat, &sim.world, actor, Some(actor));
         step::step_points(map, current, direction, tiles, |point| {
             occupied.contains(&step::tile_key(*point))
+                || (is_monster && sim.world.in_safe_zone(region, *point))
         })
     };
     if path.is_empty() {

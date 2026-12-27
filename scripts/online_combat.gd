@@ -11,6 +11,7 @@ var _prior := {}
 var _guarded := {}
 var _effect_focus := 0
 var duel_label := Label.new()
+var boundary: Node3D
 var challenge := preload("res://scripts/rpg_dialog.gd").new()
 
 # Only anticipate the wind-up. Damage, audio, projectiles, cooldowns and
@@ -37,8 +38,11 @@ func _ready() -> void:
 			player.network.duel_request(id))
 	hud.add_child(duel_label)
 	duel_label.set_anchors_preset(Control.PRESET_CENTER_TOP)
-	duel_label.position = Vector2(-210,104)
-	duel_label.size = Vector2(420,38)
+	# Offsets stay centred when the HUD gets its size later.
+	duel_label.offset_left = -210
+	duel_label.offset_right = 210
+	duel_label.offset_top = 104
+	duel_label.offset_bottom = 142
 	duel_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	duel_label.add_theme_color_override("font_color",Color("#f0ce8b"))
 	duel_label.add_theme_constant_override("outline_size",6)
@@ -174,8 +178,6 @@ func _physics_process(delta: float) -> void:
 		var next: Dictionary = net.combat_frames.pop_front()
 		if not last_frame.is_empty() and resume_generation == net.resumed:
 			_compare_effects(last_frame,next,net.self_id)
-		if last_frame.get("duel",false) and not next.duel and next.gcd == 0:
-			_basic_ready = 0
 		_prior = last_frame if resume_generation == net.resumed else {}
 		last_frame = next
 		_apply_frame(net,last_frame)
@@ -349,6 +351,15 @@ func _fx(actor: CharacterBody3D) -> Node:
 		actor.tree_exiting.connect(fx.queue_free)
 	return actor.get_meta("combat_fx")
 
+func _mark_duel_area(frame: Dictionary) -> void:
+	var area: Dictionary = frame.get("duelArea",{})
+	if boundary == null:
+		if area.is_empty():
+			return
+		boundary = preload("res://scripts/duel_boundary.gd").new()
+		add_child(boundary)
+	boundary.present(area)
+
 func _apply_frame(net: Node, frame: Dictionary) -> void:
 	var me: Dictionary = frame.heroes.get(str(net.self_id),{})
 	if me.is_empty():
@@ -366,6 +377,7 @@ func _apply_frame(net: Node, frame: Dictionary) -> void:
 		var rival: Dictionary = frame.heroes.get(str(frame.opponent),{})
 		if rival:
 			duel_label.text = "%s   %d / %d HP   ·   J to target" % [frame.opponentName,rival.hp,rival.max]
+	_mark_duel_area(frame)
 	pvp = frame.get("pvp",false)
 	health = me.hp
 	maximum = me.max

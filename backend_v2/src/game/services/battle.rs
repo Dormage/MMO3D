@@ -2642,6 +2642,7 @@ impl Ctx<'_> {
             inspected: viewer.inspected,
             engagement: viewer.combat(now),
             foes: viewer.foes.keys().copied().collect(),
+            duel_area: None,
         };
         self.heroes.insert(viewer.id, viewer);
         frame

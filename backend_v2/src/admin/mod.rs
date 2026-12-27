@@ -58,6 +58,7 @@ pub fn router(state: AdminState) -> Router {
         .route("/api/leaderboard", any(api::leaderboard))
         .route("/api/players", any(api::players))
         .route("/api/monsters", any(api::monsters))
+        .route("/api/monster-gear", any(api::monster_gear))
         .route("/api/accounts", any(api::accounts))
         .route("/api/character", any(api::character))
         .route("/api/items", any(api::items))
@@ -206,8 +207,11 @@ async fn admin_asset(
         return method_not_allowed();
     }
     let file = match path.as_str() {
-        "admin.css" | "world.js" | "market.js" | "admin.js" | "quests.js" => path.as_str(),
+        "admin.css" | "world.js" | "market.js" | "admin.js" | "quests.js" | "monsters.js" => {
+            path.as_str()
+        }
         other if is_monster_asset(other) => other,
+        other if is_item_icon(other) => return serve_item_icon(&state, other).await,
         _ => return json_response(StatusCode::NOT_FOUND, json!({"error": "not found"})),
     };
     serve_asset(&state, file).await
@@ -224,6 +228,38 @@ fn is_monster_asset(path: &str) -> bool {
         && stem
             .bytes()
             .all(|byte| byte.is_ascii_lowercase() || byte.is_ascii_digit() || byte == b'_')
+}
+
+/// Item icons are the same files the game client uses.
+fn is_item_icon(path: &str) -> bool {
+    path.strip_prefix("items/")
+        .and_then(|name| name.strip_suffix(".png"))
+        .is_some_and(|stem| {
+            !stem.is_empty()
+                && stem
+                    .bytes()
+                    .all(|byte| byte.is_ascii_lowercase() || byte.is_ascii_digit() || byte == b'_')
+        })
+}
+
+async fn serve_item_icon(state: &AdminState, path: &str) -> Response {
+    let name = path.trim_start_matches("items/");
+    let file = state.config.root.join("assets/ui/equipment").join(name);
+    let Ok(bytes) = tokio::fs::read(&file).await else {
+        return json_response(StatusCode::NOT_FOUND, json!({"error": "no such icon"}));
+    };
+    let mut response = Response::new(Body::from(bytes));
+    let headers = response.headers_mut();
+    headers.insert(header::CONTENT_TYPE, HeaderValue::from_static("image/png"));
+    headers.insert(
+        header::CACHE_CONTROL,
+        HeaderValue::from_static("max-age=3600"),
+    );
+    headers.insert(
+        "X-Content-Type-Options",
+        HeaderValue::from_static("nosniff"),
+    );
+    response
 }
 
 async fn serve_asset(state: &AdminState, file: &str) -> Response {
@@ -277,5 +313,8 @@ mod tests {
         assert!(!is_monster_asset("monsters/.webp"));
         assert!(!is_monster_asset("monsters/goblin.png"));
         assert!(!is_monster_asset("admin.js"));
+        assert!(is_item_icon("items/arming_sword.png"));
+        assert!(!is_item_icon("items/../secret.png"));
+        assert!(!is_item_icon("items/.png"));
     }
 }

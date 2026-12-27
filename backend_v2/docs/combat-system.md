@@ -630,7 +630,7 @@ The client stays untouched. Frame shapes and field order stay exactly as they ar
 
 `Windup` carries key, victim, start, end, reach, and yaw.
 
-`Frame` order is tick, resources, heroes, monuments, monsters, events, cooldowns, gcd, message, opponent, invited, duel, opponentName, pvp, inspected, engagement, foes.
+`Frame` order is tick, resources, heroes, monuments, monsters, events, cooldowns, gcd, message, opponent, invited, duel, opponentName, pvp, inspected, engagement, foes. During a duel the frame ends with duelArea: center x, y, z and radius in millimetres, then the leave ticks of the viewer and the rival.
 
 Plugins never build packets and never write to a session. They emit typed presentation records. The frame builder filters hidden effects, collects windup and cast state, orders the records, and writes the frozen binary layout. Animation ids and colors come from the combat catalog or from a named constant in the effect file. The helper that writes the current `event` entries keeps its field order and deduplication rules.
 
@@ -770,3 +770,61 @@ The design recommends five choices before implementation.
 5. Generate normalized JSON under `data/combat` from the MMO YAML. Keep `equipment.json` for item data and admin editing. Do not read the MMO repository at runtime.
 
 The first implementation step after approval is Phase 0 and the guard cut vertical slice. No item or effect port starts before that slice matches the Java output.
+
+## Monster gear, tiers and boss balance
+
+`data/monster_roster.json` gives every monster a home map, an expected tier,
+its health and the player items it fights with. The dashboard's Monsters page
+edits it and changes living monsters at once. `content/roster.rs` turns a row
+into combat stats:
+
+- Health is the number in the file. Armour never adds to it.
+- Weapons, armour and jewellery add their player stats. Main hand and off hand
+  skills are used in combat; armour skills and jewellery passives are not.
+- A natural attack stays the basic attack. It grows with the main hand tier.
+
+A map of tier N holds monsters of tier N and N+1 and few of N+2. Its bosses are
+N+2. The home map is a label for the editor; spawn points decide where a
+monster appears.
+
+Bosses, except the Black Dragon, follow one more rule (constants in
+`content/roster.rs`):
+
+- Fury: after 90 seconds of fighting, damage grows 5% per second and movement
+  up to 150%. It resets when the boss loses every target. Without it a careful
+  ranged hero can solo any amount of health.
+
+Balance bosses with health alone. Items grow too little per tier for two players
+at +2 to win reliably, while solo wins never happen.
+
+After changing a boss, check it with simulated teams:
+
+```sh
+BOSS=kharoz cargo test --release boss_balance_table -- --ignored --nocapture
+BOSS=kharoz STEPS=9000,11000 cargo test --release boss_balance_grid -- --ignored --nocapture
+```
+
+Leave out `BOSS` to check them all, which takes about a minute.
+
+## Safe zones
+
+Every map is open PvP. Party members cannot hurt each other. The exceptions are
+safe zones, green polygons drawn in the map editor (layer "Safe zones") and
+stored in `world-edits/<region>-safe.json`.
+
+- A hero in a zone cannot attack or be attacked, by players or monsters. Damage
+  over time and debuffs from outside stop too. Two heroes in a duel may fight.
+- Outside a zone a duel gives no cover: others can attack and kill a duelist,
+  which ends the duel and counts as a normal death.
+- A duel area is a circle of 50 m around the midpoint of the two heroes when the
+  duel is accepted. Only those two receive it. Leaving starts a 3 s countdown and
+  returning clears it. The first countdown to run out forfeits; if both run out in
+  the same tick nobody loses. Travelling away or logging out also forfeits.
+- When a duel ends, both heroes get back the health they had when it was accepted,
+  less any damage others did to them meanwhile. A hero killed by an outsider stays
+  dead. Cooldowns are not reset.
+- Monsters cannot enter. They drop a target that steps in and walk around the
+  zone. Saving a zone sends monsters standing on it back to a spawn point.
+- A zone never touches a monster area or spawn point. Both saves check this.
+- `Combatant::safe` is refreshed every tick; `CombatWorld::hostile` and
+  `sheltered` read it. The client shows it as "Safe" or "PvP".

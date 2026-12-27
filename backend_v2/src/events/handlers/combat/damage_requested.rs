@@ -53,9 +53,13 @@ fn handle_one(sim: &mut Sim, source: i64, target: i64, spec: DamageSpec) -> Resu
             .is_some_and(|actor| actor.is_hero());
     if both_heroes
         && (sim.tick < sim.combat.actor(source).map_or(0, |actor| actor.duel_ready)
-            || sim.tick < sim.combat.actor(target).map_or(0, |actor| actor.duel_ready)
+            || (sim.combat.dueling(source, target)
+                && sim.tick < sim.combat.actor(target).map_or(0, |actor| actor.duel_ready))
             || !sim.combat.hostile(source, target))
     {
+        return Ok(Vec::new());
+    }
+    if sim.combat.sheltered(source, target) {
         return Ok(Vec::new());
     }
     if sim.combat.actor(target).is_some_and(|actor| actor.frozen)
@@ -81,15 +85,7 @@ fn handle_one(sim: &mut Sim, source: i64, target: i64, spec: DamageSpec) -> Resu
             .filter(|state| state.id == *action_id && state.ability_key == *key),
         _ => None,
     };
-    let duel_target = sim
-        .combat
-        .actor(source)
-        .is_some_and(|actor| actor.is_hero())
-        && sim
-            .combat
-            .actor(target)
-            .is_some_and(|actor| actor.is_hero() && actor.duel_start.is_some())
-        && sim.combat.hostile(source, target);
+    let duel_target = sim.combat.dueling(source, target) && sim.combat.hostile(source, target);
     let catalog = sim.catalogs.combat.clone();
     let direct = monster_defense::is_direct(&spec);
     let gate = monster_defense::before_damage(sim, source, target, sim.tick, direct);
@@ -99,6 +95,7 @@ fn handle_one(sim: &mut Sim, source: i64, target: i64, spec: DamageSpec) -> Resu
     let mut spec = spec;
     spec.hp_floor = gate.floor;
     spec.discard_at_floor = gate.discard;
+    spec.outgoing_bonus_percent += super::monster_turn::fury(sim, source);
     let mut events = gate.events;
     let has_attack = spec.tags.iter().any(|tag| tag == "attack");
     let has_skill = spec.tags.iter().any(|tag| tag == "skill");
@@ -281,6 +278,13 @@ fn handle_one(sim: &mut Sim, source: i64, target: i64, spec: DamageSpec) -> Resu
             actor: target,
             source,
         }));
+    }
+    // Only the duel's own damage is given back when the duel ends.
+    if !duel_target
+        && let Some(actor) = sim.combat.actor_mut(target)
+        && let Some(hp) = actor.duel_hp.as_mut()
+    {
+        *hp = (*hp - (result.hp_before - result.hp_after).max(0)).max(1);
     }
     if result.lethal && duel_target {
         events.push(Event::Combat(CombatEvent::DuelEndRequested {

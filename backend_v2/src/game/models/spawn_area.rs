@@ -76,7 +76,7 @@ impl SpawnArea {
         Ok(result)
     }
 
-    fn shape(&self) -> Result<Vec<[f64; 2]>, String> {
+    pub(crate) fn shape(&self) -> Result<Vec<[f64; 2]>, String> {
         let vertices = self
             .vertices
             .as_ref()
@@ -91,24 +91,7 @@ impl SpawnArea {
             }
             points.push([vertex[0], vertex[1]]);
         }
-        let n = points.len();
-        for i in 0..n {
-            let a = points[i];
-            let b = points[(i + 1) % n];
-            if a[0] == b[0] && a[1] == b[1] {
-                return Err("Duplicate polygon vertex.".to_string());
-            }
-            for j in (i + 2)..n {
-                if i == 0 && j == n - 1 {
-                    continue;
-                }
-                let c = points[j];
-                let d = points[(j + 1) % n];
-                if lines_intersect(a, b, c, d) {
-                    return Err("Polygon edges cannot cross.".to_string());
-                }
-            }
-        }
+        check_outline(&points)?;
         Ok(points)
     }
 
@@ -183,6 +166,35 @@ impl SpawnArea {
     }
 }
 
+/// Reject outlines with repeated corners, crossing edges or far-off corners.
+pub(crate) fn check_outline(points: &[[f64; 2]]) -> Result<(), String> {
+    if points
+        .iter()
+        .any(|[x, z]| !(x.abs() <= 500.0 && z.abs() <= 500.0))
+    {
+        return Err("Invalid polygon vertex.".to_string());
+    }
+    let n = points.len();
+    for i in 0..n {
+        let a = points[i];
+        let b = points[(i + 1) % n];
+        if a[0] == b[0] && a[1] == b[1] {
+            return Err("Duplicate polygon vertex.".to_string());
+        }
+        for j in (i + 2)..n {
+            if i == 0 && j == n - 1 {
+                continue;
+            }
+            let c = points[j];
+            let d = points[(j + 1) % n];
+            if lines_intersect(a, b, c, d) {
+                return Err("Polygon edges cannot cross.".to_string());
+            }
+        }
+    }
+    Ok(())
+}
+
 fn orientation(a: [f64; 2], b: [f64; 2], c: [f64; 2]) -> f64 {
     (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])
 }
@@ -194,7 +206,7 @@ fn on_segment(a: [f64; 2], b: [f64; 2], p: [f64; 2]) -> bool {
         && p[1] <= a[1].max(b[1])
 }
 
-fn lines_intersect(a: [f64; 2], b: [f64; 2], c: [f64; 2], d: [f64; 2]) -> bool {
+pub(crate) fn lines_intersect(a: [f64; 2], b: [f64; 2], c: [f64; 2], d: [f64; 2]) -> bool {
     let ab_c = orientation(a, b, c);
     let ab_d = orientation(a, b, d);
     let cd_a = orientation(c, d, a);
@@ -214,7 +226,7 @@ fn lines_intersect(a: [f64; 2], b: [f64; 2], c: [f64; 2], d: [f64; 2]) -> bool {
     (ab_c > 0.0) != (ab_d > 0.0) && (cd_a > 0.0) != (cd_b > 0.0)
 }
 
-fn polygon_contains(vertices: &[[f64; 2]], x: f64, y: f64) -> bool {
+pub(crate) fn polygon_contains(vertices: &[[f64; 2]], x: f64, y: f64) -> bool {
     let mut winding = 0;
     let n = vertices.len();
     for i in 0..n {

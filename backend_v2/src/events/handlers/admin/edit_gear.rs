@@ -27,6 +27,10 @@ pub(super) fn handle(
                     hero.equip(&inventory.bag, &items, tick);
                 }
             }
+            // Monsters wear the same items.
+            if let Err(error) = crate::game::services::monster_gear::rebuild(sim) {
+                eprintln!("[admin] rebuilding monsters after an item edit: {error}");
+            }
             Ok(json!({
                 "ok": true,
                 "message": "Saved item definition to data/equipment.json. Restart clients to refresh their local item names and stats.",

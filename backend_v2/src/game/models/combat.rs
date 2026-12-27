@@ -1000,6 +1000,17 @@ impl Serialize for CombatEvent {
     }
 }
 
+/// The boundary only the two duelists see. Distances are in millimetres.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct DuelArea {
+    pub center: [i32; 3],
+    pub radius: i32,
+    /// Tick at which the viewer forfeits, or zero while inside.
+    pub leave: i64,
+    pub rival_leave: i64,
+}
+
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Frame {
@@ -1020,6 +1031,8 @@ pub struct Frame {
     pub inspected: i64,
     pub engagement: u8,
     pub foes: BTreeSet<i64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub duel_area: Option<DuelArea>,
 }
 
 impl Frame {
@@ -1042,6 +1055,7 @@ impl Frame {
             inspected: 0,
             engagement: 0,
             foes: BTreeSet::new(),
+            duel_area: None,
         }
     }
 }

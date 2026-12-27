@@ -8,10 +8,33 @@ use crate::game::services::session as session_service;
 use crate::ids::ConnId;
 use crate::sim::state::Sim;
 
+/// Mark the heroes who stand in a safe zone and tell them when that changes.
+pub(crate) fn refresh_safety(sim: &mut Sim) {
+    for actor in sim.combat.actors.values_mut() {
+        if !actor.is_hero() {
+            continue;
+        }
+        let safe = sim.world.player_safe(actor.id);
+        if safe == actor.safe {
+            continue;
+        }
+        actor.safe = safe;
+        if actor.arena_match.is_none() {
+            actor.message = if safe {
+                "Safe zone: nobody can attack you here"
+            } else {
+                "You left the safe zone. Other players can attack you."
+            }
+            .to_string();
+        }
+    }
+}
+
 pub(super) fn handle(sim: &mut Sim, tick: u64) -> Result<Vec<Event>> {
     // Java's tick listener gets the one-based onTick count. Each expired
     // session is fully retired, including battle cleanup, before the next
     // session and before social tick.
+    refresh_safety(sim);
     let on_tick = tick + 1;
     let expired: Vec<ConnId> = sim
         .sessions

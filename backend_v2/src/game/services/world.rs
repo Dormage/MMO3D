@@ -11,6 +11,8 @@ use crate::game::models::movement::{
 use crate::game::models::nav::{NavigationMap, Point, Portal, clear_segment};
 use crate::game::models::npc::{Draft, Editor, NpcLayout};
 use crate::game::models::position::WorldPosition;
+use crate::game::models::safe_zone::{SafeDraft, SafeLayout, SafeZone};
+use crate::game::models::world_edit::WorldEditError;
 use crate::game::services::movement::MovementPlanner;
 
 pub const PLAYER_SPEED: i32 = 4;
@@ -67,6 +69,7 @@ pub struct World {
     /// Insertion order matches Java `LinkedHashMap` for deterministic drains.
     players: Vec<(i64, Player)>,
     npcs: HashMap<String, NpcLayout>,
+    safe: HashMap<String, SafeLayout>,
 }
 
 impl World {
@@ -91,6 +94,7 @@ impl World {
             planners,
             players: Vec::new(),
             npcs: HashMap::new(),
+            safe: HashMap::new(),
         })
     }
 
@@ -345,6 +349,58 @@ impl World {
         layout.save(map, draft)
     }
 
+    pub fn enable_safe_zones(&mut self, region: &str, directory: &Path) -> anyhow::Result<()> {
+        self.safe
+            .insert(region.to_string(), SafeLayout::load(directory, region)?);
+        Ok(())
+    }
+
+    pub fn safe_layout(&self, region: &str) -> Option<&SafeLayout> {
+        self.safe.get(region)
+    }
+
+    pub fn safe_zones(&self, region: &str) -> &[SafeZone] {
+        self.safe.get(region).map_or(&[], SafeLayout::zones)
+    }
+
+    pub(crate) fn save_safe_zones(
+        &mut self,
+        region: &str,
+        draft: SafeDraft,
+    ) -> Result<(), WorldEditError> {
+        self.safe
+            .get_mut(region)
+            .ok_or_else(|| WorldEditError::invalid(format!("Unknown map: {region}")))?
+            .save(draft)
+    }
+
+    pub fn in_safe_zone(&self, region: &str, point: Point) -> bool {
+        self.safe
+            .get(region)
+            .is_some_and(|layout| layout.contains(point))
+    }
+
+    /// Whether a player stands in a safe zone now.
+    pub fn player_safe(&self, id: i64) -> bool {
+        self.player(id)
+            .is_some_and(|player| self.in_safe_zone(&player.region, player.movement.position()))
+    }
+
+    /// Every travel point of a region: destination, gate and arrival point.
+    pub fn teleports(&self, region: &str) -> Vec<(String, Point, Point)> {
+        let gate = self
+            .gates
+            .get(region)
+            .map(|gate| ("Travel gate".to_string(), gate.position, gate.approach));
+        let roads = self.roads.iter().flat_map(|link| {
+            [(&link.a, &link.b), (&link.b, &link.a)]
+                .into_iter()
+                .filter(|(here, _)| here.region == region)
+                .map(|(here, there)| (there.region.clone(), here.position, here.approach))
+        });
+        gate.into_iter().chain(roads).collect()
+    }
+
     pub fn near_service(&self, id: i64, service: i32) -> bool {
         let Some(player) = self.player(id) else {
             return false;
@@ -439,18 +495,30 @@ impl World {
         from: Point,
         destination: Point,
     ) -> Option<Vec<Point>> {
-        let path = {
-            let map = self.maps.get(region)?;
-            let planner = self.planners.get_mut(region)?;
-            planner.route_near(map, from, destination, 750, 500)
-        }?;
-        if path
-            .iter()
-            .any(|point| monster_forbidden_point(region, species, *point))
-        {
+        let map = self.maps.get(region)?;
+        let planner = self.planners.get_mut(region)?;
+        let safe = self.safe.get(region);
+        let path = planner.route_near(map, from, destination, 750, 500)?;
+        let forbidden = |point: &Point| monster_forbidden_point(safe, region, species, *point);
+        if !path.iter().any(forbidden) {
+            return Some(path);
+        }
+        if safe.is_none_or(|safe| safe.zones().is_empty()) {
             return None;
         }
-        Some(path)
+        // A monster that ended up inside a zone may walk straight out of it.
+        if safe.is_some_and(|safe| safe.contains(from)) {
+            let inside = |point: &&Point| safe.is_some_and(|safe| safe.contains(**point));
+            return (!path.iter().skip_while(inside).any(forbidden)
+                && path.last().is_some_and(|end| !forbidden(end)))
+            .then_some(path);
+        }
+        // Walk around a zone that lies on the direct route.
+        let goal = *path.last()?;
+        if forbidden(&goal) {
+            return None;
+        }
+        planner.filtered_route(map, from, goal, 2500, Some(&forbidden), None)
     }
 
     /// A filtered route used when another monster blocks the next step.
@@ -484,8 +552,9 @@ impl World {
         {
             let map = self.maps.get(region)?;
             let planner = self.planners.get_mut(region)?;
+            let safe = self.safe.get(region);
             let blocked_all = |point: &Point| {
-                monster_forbidden_point(region, species, *point)
+                monster_forbidden_point(safe, region, species, *point)
                     || home.is_some_and(|home| {
                         distance_squared(home, *point) as f64 > limit * limit * 1_000_000.0
                     })
@@ -510,9 +579,10 @@ impl World {
     }
 
     /// Java's `MonsterPopulation.forbidden`: rampart for all species and the
-    /// ruins2 raised-bridge rectangle for `road_*` monsters.
+    /// ruins2 raised-bridge rectangle for `road_*` monsters. Safe zones are
+    /// closed to every monster.
     pub fn monster_forbidden(&self, region: &str, species: Option<&str>, point: Point) -> bool {
-        monster_forbidden_point(region, species, point)
+        monster_forbidden_point(self.safe.get(region), region, species, point)
     }
 
     pub(crate) fn chase(&mut self, id: i64, target: Point, tick: i64) -> bool {
@@ -637,6 +707,16 @@ impl World {
         };
         if map.surface(destination, 0) >= 0
             && clear_segment(map, anchor, destination)
+            && let Ok(movement) = MovementState::new(destination, PLAYER_SPEED)
+        {
+            self.replace_player(id, Player { region, movement });
+        }
+    }
+
+    /// Put a player on a walkable point without checking the way there.
+    #[cfg(test)]
+    pub(crate) fn place_for_test(&mut self, id: i64, destination: Point) {
+        if let Some(region) = self.player(id).map(|player| player.region.clone())
             && let Ok(movement) = MovementState::new(destination, PLAYER_SPEED)
         {
             self.replace_player(id, Player { region, movement });
@@ -772,8 +852,14 @@ fn inside_monster_sanctuary(region: &str, point: Point) -> bool {
     region == "desert" && point.x.abs() <= 52_250 && (-52_250..=55_250).contains(&point.y)
 }
 
-fn monster_forbidden_point(region: &str, species: Option<&str>, point: Point) -> bool {
+fn monster_forbidden_point(
+    safe: Option<&SafeLayout>,
+    region: &str,
+    species: Option<&str>,
+    point: Point,
+) -> bool {
     inside_monster_sanctuary(region, point)
+        || safe.is_some_and(|safe| safe.contains(point))
         || (region == "ruins2"
             && species.is_some_and(|species| species.starts_with("road_"))
             && (-73_000..=81_000).contains(&point.x)

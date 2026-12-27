@@ -10,6 +10,7 @@ pub mod monsters;
 pub mod quests;
 pub mod regions;
 pub mod road_portals;
+pub mod roster;
 
 /// Shared static content. Gameplay reads it on the simulation thread; the
 /// dashboard reads the same handles without crossing the event loop.

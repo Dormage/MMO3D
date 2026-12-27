@@ -9,6 +9,7 @@ use crate::sim::state::Sim;
 mod configure_market;
 mod create_account;
 mod edit_gear;
+mod monster_gear;
 mod save_quest;
 mod world;
 
@@ -36,6 +37,8 @@ pub(super) fn handle(sim: &mut Sim, event: AdminEvent) -> Result<Vec<Event>> {
             revision,
             reply,
         } => save_quest::handle(sim, id, quest, revision, reply),
+        AdminEvent::MonsterGear { reply } => monster_gear::view(sim, reply),
+        AdminEvent::SaveMonster { draft, reply } => monster_gear::save(sim, draft, reply),
         AdminEvent::WorldRegions { reply } => world::regions(sim, reply),
         AdminEvent::WorldMap { region, reply } => world::map(sim, region, reply),
         AdminEvent::WorldSave {
@@ -53,5 +56,10 @@ pub(super) fn handle(sim: &mut Sim, event: AdminEvent) -> Result<Vec<Event>> {
             draft,
             reply,
         } => world::npcs(sim, region, draft, reply),
+        AdminEvent::WorldSafe {
+            region,
+            draft,
+            reply,
+        } => world::safe(sim, region, draft, reply),
     }
 }

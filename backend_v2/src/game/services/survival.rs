@@ -36,7 +36,7 @@ const TITLE: &str = "Survival Arena";
 /// still waiting for removal.
 const ACTOR_BASE: i64 = 20_000_000;
 /// A mixed low-tier roster. Each spawn picks one species at random.
-const ROSTER: [&str; 4] = [
+pub(crate) const ROSTER: [&str; 4] = [
     "gloomfang",
     "road_knife",
     "mire_harrower",

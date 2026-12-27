@@ -11,6 +11,9 @@ use indexmap::IndexMap;
 use serde::Deserialize;
 
 use crate::content::ContentError;
+use crate::content::items::ItemCatalog;
+use crate::content::monsters::MonsterCatalog;
+use crate::content::roster::{self, Roster};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -181,6 +184,12 @@ pub struct MonsterDef {
     pub enraged_interval_ms: i32,
     #[serde(default)]
     pub ward_ms: i32,
+    /// Fighting time before a boss starts to grow stronger. Zero is never.
+    #[serde(default)]
+    pub fury_after_ms: i32,
+    /// Extra damage percent gained for each second past `fury_after_ms`.
+    #[serde(default)]
+    pub fury_percent: i32,
     #[serde(default)]
     pub nova_radius: i32,
     #[serde(default)]
@@ -209,6 +218,9 @@ pub struct MonsterDef {
     pub innate_ability: String,
     #[serde(default)]
     pub innate_tier: i32,
+    /// Natural attack power after gear scaling. Zero uses the ability row.
+    #[serde(default)]
+    pub innate_power: i32,
     #[serde(default)]
     pub area_event: String,
     #[serde(default)]
@@ -270,6 +282,7 @@ pub struct CombatCatalog {
     abilities: IndexMap<String, AbilityDef>,
     effects: IndexMap<String, EffectDef>,
     monsters: IndexMap<String, MonsterDef>,
+    roster: Roster,
 }
 
 impl CombatCatalog {
@@ -285,7 +298,52 @@ impl CombatCatalog {
             abilities,
             effects,
             monsters,
+            roster: Roster::default(),
         })
+    }
+
+    /// Copy this catalog with every rostered monster rebuilt from its health
+    /// and gear. The rest of a row (model, timings, tags) stays as generated.
+    pub fn with_roster(
+        &self,
+        roster: Roster,
+        builds: &MonsterCatalog,
+        items: &ItemCatalog,
+    ) -> Result<Self, ContentError> {
+        let mut next = self.clone();
+        for (species, row) in roster.monsters() {
+            let checked = roster.check(row).and_then(|()| {
+                let base = self
+                    .monsters
+                    .get(species)
+                    .ok_or_else(|| "No such monster.".to_string())?;
+                let mut def =
+                    roster::derive(base, row.health, &row.gear, builds, items, &self.abilities)?;
+                roster::add_boss_rules(&mut def, row);
+                Ok(def)
+            });
+            match checked {
+                Ok(def) => next.monsters.insert(species.clone(), def),
+                Err(message) => {
+                    return ContentError::invalid(format!("{species}: {message}"));
+                }
+            };
+        }
+        next.roster = roster;
+        Ok(next)
+    }
+
+    /// Copy this catalog with one monster row replaced.
+    #[cfg(test)]
+    pub fn with_monster(&self, definition: MonsterDef) -> Self {
+        let mut next = self.clone();
+        next.monsters.insert(definition.id.clone(), definition);
+        next
+    }
+
+    /// Map, tier, health and gear assignments made in the dashboard.
+    pub fn roster(&self) -> &Roster {
+        &self.roster
     }
 
     pub fn abilities(&self) -> &IndexMap<String, AbilityDef> {

@@ -22,6 +22,16 @@ pub(super) fn handle(sim: &mut Sim, apply: EffectApply) -> Result<Vec<Event>> {
     let target = apply.target;
     let source = apply.source;
     let effect_id = apply.effect_id.clone();
+    // A buff may cross the edge of a safe zone. Nothing harmful does.
+    if sim.combat.sheltered(source, target)
+        && catalog.effect(&effect_id).is_some_and(|effect| {
+            ["debuff", "dot", "hard_control"]
+                .iter()
+                .any(|tag| effect.has_tag(tag))
+        })
+    {
+        return Ok(Vec::new());
+    }
     let Some(applied) = effects::apply(&mut sim.combat, &catalog, sim.tick, apply) else {
         return Ok(Vec::new());
     };

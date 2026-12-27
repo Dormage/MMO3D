@@ -36,7 +36,7 @@ pub(crate) fn sim() -> Sim {
     sim_with_regions(&["town", "wetlands"])
 }
 
-fn sim_with_regions(regions: &[&str]) -> Sim {
+pub(super) fn sim_with_regions(regions: &[&str]) -> Sim {
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("..");
     let directory = tempfile::tempdir().unwrap();
     let db = directory.path().join("combat.sqlite");
@@ -282,7 +282,7 @@ fn start(sim: &mut Sim, key: &str, tier: i32, slot: u8, end_tick: u64) {
     sim.combat.actor_mut(1).unwrap().action = Some(action);
 }
 
-fn drain(sim: &mut Sim, engine: &mut Engine, at: u64) -> Vec<&'static str> {
+pub(super) fn drain(sim: &mut Sim, engine: &mut Engine, at: u64) -> Vec<&'static str> {
     let mut names = Vec::new();
     engine.drain(at, &mut |event| {
         names.push(event.name());
@@ -3637,12 +3637,22 @@ fn duel_ends_when_an_active_player_walks_away() {
         &mut sim,
         Event::Combat(CombatEvent::HeroUpdateDue { actor: 1 }),
     );
+    assert_eq!(sim.combat.actor(1).unwrap().duel_leave, 300);
+    assert!(sim.combat.actor(1).unwrap().duel_start.is_some());
+    sim.tick = 300;
+    run(
+        &mut sim,
+        Event::Combat(CombatEvent::HeroUpdateDue { actor: 1 }),
+    );
     for actor in [1, 2] {
         let actor_ref = sim.combat.actor(actor).unwrap();
         assert_eq!(actor_ref.opponent, None);
         assert!(actor_ref.duel_start.is_none());
-        assert_eq!(actor_ref.message, "Duel ended");
+        assert_eq!(actor_ref.duel_leave, 0);
     }
+    let messages = [1, 2].map(|id| sim.combat.actor(id).unwrap().message.clone());
+    assert_eq!(messages[0], "Duel lost: you left the duel area");
+    assert_eq!(messages[1], "Duel won: your opponent left the duel area");
 }
 
 #[test]
@@ -3669,6 +3679,9 @@ fn active_duel_ends_before_a_due_effect_ticks() {
     let burn = apply_effect(&mut sim, 2, 1, "burn", 1, 1);
     sim.combat.actor_mut(1).unwrap().point = Some(Point::new(100_000, 0, 0));
 
+    // The time to come back is over.
+    sim.combat.actor_mut(1).unwrap().duel_leave = 1;
+    sim.tick = 100;
     tick(&mut sim, 1, burn, 100);
 
     let hero = sim.combat.actor(1).unwrap();
@@ -3821,7 +3834,7 @@ fn leaving_battle_ends_duel_cancels_and_clears_effects() {
     assert!(actor.action.is_none());
     assert!(actor.target.is_none());
     assert_eq!(actor.opponent, None);
-    assert_eq!(actor.message, "Duel ended");
+    assert_eq!(actor.message, "Duel lost: you left the duel area");
     assert!(actor.effects.find_by_key("sunward_amulet_t1").is_some());
     assert!(actor.effects.find_by_key("stealth").is_none());
     assert!(sim.combat.actor(2).unwrap().duel_start.is_none());
@@ -6298,4 +6311,320 @@ fn decision_due(sim: &Sim, actor: i64) -> Option<u64> {
             _ => None,
         })
     })
+}
+
+/// Give the town one safe zone: a square around `center`.
+fn town_safe_zone(sim: &mut Sim, directory: &Path, center: Point, half: f64) {
+    let (x, z) = (f64::from(center.x) / 1000.0, f64::from(center.y) / 1000.0);
+    let corners = [
+        [x - half, z - half],
+        [x + half, z - half],
+        [x + half, z + half],
+        [x - half, z + half],
+    ];
+    std::fs::write(
+        directory.join("town-safe.json"),
+        serde_json::json!({ "areas": [{ "id": 1, "vertices": corners }] }).to_string(),
+    )
+    .unwrap();
+    sim.world.enable_safe_zones("town", directory).unwrap();
+}
+
+/// Two heroes in town, the first in a safe zone, and a monster beside them.
+fn town_with_safe_hero(directory: &Path) -> Sim {
+    let mut sim = sim();
+    let home = home_point(&sim);
+    let direction = town_direction_with_room(&sim, home, 6);
+    let outside = town_point_in_tile(&sim, home, direction, 6);
+    town_safe_zone(&mut sim, directory, home, 2.0);
+    for (id, name, point) in [(1, "Inside", home), (2, "Outside", outside)] {
+        let mut hero = Combatant::new_hero(id, name, Some(point));
+        hero.region = Some("town".to_string());
+        hero.hp = 500;
+        hero.original_max_hp = 500;
+        sim.combat.insert_actor(hero);
+        assert_eq!(sim.world.spawn(id, "town"), WorldResult::Spawned);
+        sim.world.place_for_test(id, point);
+    }
+    town_monster_target(&mut sim, 50, outside);
+    run(&mut sim, Event::Tick(TickEvent::Tick { tick: 1 }));
+    sim
+}
+
+#[test]
+fn safe_zones_stop_players_and_monsters() {
+    let directory = tempfile::tempdir().unwrap();
+    let mut sim = town_with_safe_hero(directory.path());
+    assert!(sim.combat.actor(1).unwrap().safe);
+    assert!(!sim.combat.actor(2).unwrap().safe);
+    for (source, target) in [(1, 2), (2, 1), (1, 50), (50, 1)] {
+        assert!(!sim.combat.hostile(source, target), "{source} to {target}");
+        let before = sim.combat.actor(target).unwrap().hp;
+        run(&mut sim, direct_damage(source, target, 20));
+        run(&mut sim, damage_without_direct(source, target, 20));
+        assert_eq!(sim.combat.actor(target).unwrap().hp, before);
+    }
+
+    // The same people may fight once the hero walks out.
+    let outside = sim.world.snapshot(2).unwrap().position;
+    sim.world.place_for_test(1, outside);
+    run(&mut sim, Event::Tick(TickEvent::Tick { tick: 2 }));
+    assert!(!sim.combat.actor(1).unwrap().safe);
+    for (source, target) in [(1, 2), (2, 1), (1, 50), (50, 1)] {
+        assert!(sim.combat.hostile(source, target), "{source} to {target}");
+    }
+    run(&mut sim, direct_damage(2, 1, 20));
+    assert!(sim.combat.actor(1).unwrap().hp < 500);
+
+    // Party members stay friendly on open ground.
+    for id in [1, 2] {
+        sim.combat.actor_mut(id).unwrap().party = Some(7);
+    }
+    assert!(!sim.combat.hostile(1, 2));
+}
+
+#[test]
+fn a_duel_still_works_inside_a_safe_zone() {
+    let directory = tempfile::tempdir().unwrap();
+    let mut sim = town_with_safe_hero(directory.path());
+    let point = sim.world.snapshot(1).unwrap().position;
+    for (id, other) in [(1, 2), (2, 1)] {
+        let hero = sim.combat.actor_mut(id).unwrap();
+        hero.safe = true;
+        hero.opponent = Some(other);
+        hero.duel_start = Some(point);
+    }
+    assert!(sim.combat.hostile(1, 2));
+    run(&mut sim, direct_damage(1, 2, 20));
+    assert!(sim.combat.actor(2).unwrap().hp < 500);
+}
+
+#[test]
+fn monsters_walk_around_safe_zones_and_out_of_them() {
+    let directory = tempfile::tempdir().unwrap();
+    let mut sim = sim();
+    let home = home_point(&sim);
+    // Find a straight walk through the middle of a small zone.
+    let map = sim.world.map("town").unwrap();
+    let (from, middle, to) = map
+        .walkable_surfaces()
+        .into_iter()
+        .filter(|point| home.horizontal().distance_squared(point.horizontal()) < 40_000_i64.pow(2))
+        .find_map(|middle| {
+            let clear = |dx, dy| {
+                let path = step::step_points(map, middle, (dx, dy), 6, |_| false);
+                (path.len() == 6).then(|| path[5])
+            };
+            let (west, east) = (clear(-1, 0)?, clear(1, 0)?);
+            let sides = clear(0, 1).is_some() && clear(0, -1).is_some();
+            sides.then_some((west, middle, east))
+        })
+        .expect("open ground in town");
+    town_safe_zone(&mut sim, directory.path(), middle, 1.5);
+    let path = sim.world.monster_route("town", from, to).unwrap();
+    assert!(path.iter().all(|point| !sim.world.in_safe_zone("town", *point)));
+    assert!(sim.world.monster_route("town", from, middle).is_none());
+    assert!(sim.world.monster_route("town", middle, to).is_some());
+}
+
+#[test]
+fn safe_zones_and_monster_spawns_never_overlap() {
+    use crate::game::models::safe_zone::SafeZone;
+    use crate::game::services::population::{MonsterLayoutDraft, MonsterPopulation};
+
+    let directory = tempfile::tempdir().unwrap();
+    let mut sim = sim();
+    let edits = directory.path().join("edits");
+    std::fs::create_dir_all(&edits).unwrap();
+    let catalog = sim.catalogs.monsters.clone();
+    sim.monsters = MonsterPopulation::with_editor(&sim.world, &catalog, &edits).unwrap();
+    let map = sim.world.map("town").unwrap();
+    let site = map
+        .walkable_surfaces()
+        .into_iter()
+        .find(|point| {
+            sim.monsters.permits_spawn("town", map, *point)
+                && map.unique_surface(point.horizontal()) >= 0
+        })
+        .unwrap();
+    let (x, z) = (f64::from(site.x) / 1000.0, f64::from(site.y) / 1000.0);
+    let draft = |sim: &Sim| -> MonsterLayoutDraft {
+        let mut value = sim.monsters.editor_layout("town").unwrap();
+        value["sites"] = serde_json::json!({ "bee": [[x, z]] });
+        value["settings"]["bee"]["count"] = serde_json::json!(1);
+        serde_json::from_value(value).unwrap()
+    };
+
+    // A zone may not cover a saved spawn point.
+    let first = draft(&sim);
+    sim.monsters.save_layout(&sim.world, "town", first).unwrap();
+    let square = |half: f64| SafeZone {
+        id: 1,
+        vertices: vec![
+            [x - half, z - half],
+            [x + half, z - half],
+            [x + half, z + half],
+            [x - half, z + half],
+        ],
+    };
+    let message = sim.monsters.safe_conflict("town", &[square(3.0)]);
+    assert!(message.unwrap().contains("covers a bee spawn point"));
+
+    // A layout may not put a spawn point into a saved zone.
+    town_safe_zone(&mut sim, directory.path(), site, 3.0);
+    let second = draft(&sim);
+    assert!(sim.monsters.save_layout(&sim.world, "town", second).is_err());
+
+    // Areas collide when they cross, or when one holds the other.
+    let zone = square(3.0);
+    assert!(zone.overlaps(&square(1.0).vertices));
+    assert!(square(1.0).overlaps(&zone.vertices));
+    let shifted: Vec<[f64; 2]> = zone.vertices.iter().map(|[x, z]| [x + 4.0, *z]).collect();
+    assert!(zone.overlaps(&shifted));
+    let far: Vec<[f64; 2]> = zone.vertices.iter().map(|[x, z]| [x + 7.0, *z]).collect();
+    assert!(!zone.overlaps(&far));
+}
+
+#[test]
+fn outsiders_can_kill_a_duelist_only_on_open_ground() {
+    let directory = tempfile::tempdir().unwrap();
+    let mut sim = town_with_safe_hero(directory.path());
+    let outside = sim.world.snapshot(2).unwrap().position;
+    let mut third = Combatant::new_hero(3, "Outsider", Some(outside));
+    third.region = Some("town".to_string());
+    third.hp = 500;
+    third.original_max_hp = 500;
+    sim.combat.insert_actor(third);
+    for (id, other) in [(1, 2), (2, 1)] {
+        let hero = sim.combat.actor_mut(id).unwrap();
+        hero.opponent = Some(other);
+        hero.duel_start = Some(outside);
+        hero.duel_ready = sim.tick + 300;
+    }
+    // Hero 1 stands in the safe zone, hero 2 does not.
+    assert!(!sim.combat.hostile(3, 1));
+    run(&mut sim, direct_damage(3, 1, 20));
+    assert_eq!(sim.combat.actor(1).unwrap().hp, 500);
+    assert!(sim.combat.hostile(3, 2) && sim.combat.hostile(2, 3));
+
+    // The countdown holds back the opponent, not the outsider.
+    run(&mut sim, direct_damage(1, 2, 20));
+    assert_eq!(sim.combat.actor(2).unwrap().hp, 500);
+    let names = run(&mut sim, direct_damage(3, 2, 5_000));
+    assert!(names.contains(&"inventory.death_penalty"), "{names:?}");
+    assert!(sim.combat.actor(2).unwrap().dead);
+    assert!(sim.combat.actor(1).unwrap().duel_start.is_none());
+    assert_eq!(sim.combat.actor(1).unwrap().opponent, None);
+}
+
+fn accept_duel(sim: &mut Sim) {
+    run(
+        sim,
+        Event::Combat(CombatEvent::DuelRequested {
+            conn: ConnId(1),
+            sequence: 1,
+            target: 2,
+        }),
+    );
+    run(
+        sim,
+        Event::Combat(CombatEvent::DuelResponded {
+            conn: ConnId(2),
+            sequence: 2,
+            target: 1,
+            accept: true,
+        }),
+    );
+}
+
+fn duel_turn(sim: &mut Sim, tick: u64, order: [i64; 2]) {
+    sim.tick = tick;
+    for actor in order {
+        run(sim, Event::Combat(CombatEvent::HeroUpdateDue { actor }));
+    }
+}
+
+#[test]
+fn a_duel_gives_back_the_health_from_before_it_started() {
+    let mut sim = duel_pair();
+    sim.combat.actor_mut(1).unwrap().hp = 320;
+    sim.combat.actor_mut(2).unwrap().hp = 150;
+    accept_duel(&mut sim);
+    sim.tick = 300;
+    for id in [1, 2] {
+        let actor = sim.combat.actor_mut(id).unwrap();
+        actor.gcd_until = 900;
+        actor.next_attack = 950;
+        actor.item_cooldowns.insert(7, 5000);
+    }
+    run(&mut sim, direct_damage(2, 1, 100));
+    // A monster's damage is not part of the duel, so it stays.
+    spawn_monster(&mut sim, 50, "bee", Point::new(500, 0, 0));
+    let before = sim.combat.actor(1).unwrap().hp;
+    run(&mut sim, direct_damage(50, 1, 40));
+    let lost = before - sim.combat.actor(1).unwrap().hp;
+    assert!(lost > 0);
+    run(&mut sim, direct_damage(1, 2, 10_000));
+    assert_eq!(sim.combat.actor(1).unwrap().hp, 320 - lost);
+    assert_eq!(sim.combat.actor(2).unwrap().hp, 150);
+    assert!(!sim.combat.actor(2).unwrap().dead);
+    assert_eq!(sim.combat.actor(2).unwrap().duel_hp, None);
+    // Cooldowns are not refreshed by the duel.
+    for id in [1, 2] {
+        let actor = sim.combat.actor(id).unwrap();
+        assert_eq!(actor.gcd_until, 900);
+        assert_eq!(actor.next_attack, 950);
+        assert_eq!(actor.item_cooldowns.get(&7), Some(&5000));
+    }
+}
+
+#[test]
+fn the_duel_area_forfeits_whoever_stays_out_longest() {
+    let inside = Some(Point::new(500, 0, 0));
+    let outside = Some(Point::new(60_000, 0, 0));
+    let place = |sim: &mut Sim, id: i64, point: Option<Point>| {
+        sim.combat.actor_mut(id).unwrap().point = point;
+    };
+    let mut sim = duel_pair();
+    accept_duel(&mut sim);
+    // The area is centred between the two, and both see the same one.
+    assert_eq!(sim.combat.actor(1).unwrap().duel_start, inside);
+    assert_eq!(sim.combat.actor(2).unwrap().duel_start, inside);
+    place(&mut sim, 1, Some(Point::new(50_400, 0, 0)));
+    duel_turn(&mut sim, 5, [1, 2]);
+    assert_eq!(sim.combat.actor(1).unwrap().duel_leave, 0);
+
+    // Coming back in time resets the countdown.
+    place(&mut sim, 1, outside);
+    duel_turn(&mut sim, 10, [1, 2]);
+    assert_eq!(sim.combat.actor(1).unwrap().duel_leave, 310);
+    place(&mut sim, 2, outside);
+    duel_turn(&mut sim, 100, [1, 2]);
+    place(&mut sim, 1, inside);
+    duel_turn(&mut sim, 305, [1, 2]);
+    assert_eq!(sim.combat.actor(1).unwrap().duel_leave, 0);
+    // Hero 1 left first but returned, so hero 2 is now the first to run out.
+    place(&mut sim, 1, outside);
+    duel_turn(&mut sim, 310, [1, 2]);
+    assert!(sim.combat.actor(2).unwrap().duel_start.is_some());
+    duel_turn(&mut sim, 400, [1, 2]);
+    let message = |sim: &Sim, id| sim.combat.actor(id).unwrap().message.clone();
+    assert_eq!(message(&sim, 2), "Duel lost: you left the duel area");
+    assert_eq!(message(&sim, 1), "Duel won: your opponent left the duel area");
+
+    // Leaving together has no loser.
+    let mut sim = duel_pair();
+    accept_duel(&mut sim);
+    place(&mut sim, 1, outside);
+    place(&mut sim, 2, outside);
+    duel_turn(&mut sim, 5, [1, 2]);
+    duel_turn(&mut sim, 305, [1, 2]);
+    assert_eq!(message(&sim, 1), "Duel ended");
+    assert_eq!(message(&sim, 2), "Duel ended");
+
+    // Too far apart to share one area.
+    let mut sim = duel_pair();
+    place(&mut sim, 1, Some(Point::new(150_000, 0, 0)));
+    accept_duel(&mut sim);
+    assert!(sim.combat.actor(1).unwrap().duel_start.is_none());
 }

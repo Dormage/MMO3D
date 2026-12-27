@@ -12,6 +12,7 @@ use crate::admin::preview::PreviewError;
 use crate::admin::{AdminState, json_response, method_not_allowed};
 use crate::events::admin::AdminEvent;
 use crate::game::models::npc::{Draft as NpcDraft, Row};
+use crate::game::models::safe_zone::SafeDraft;
 use crate::game::services::gathering::GatheringLayoutDraft;
 use crate::game::services::population::MonsterLayoutDraft;
 
@@ -89,7 +90,7 @@ async fn handle(state: AdminState, path: String, request: Request) -> Response {
             super::demand_live(&state).await;
             json_response(StatusCode::OK, state.live.editor_live(region))
         }
-        "save" | "resources" | "npcs" => {
+        "save" | "resources" | "npcs" | "safe" => {
             if method != Method::POST {
                 return method_not_allowed();
             }
@@ -113,6 +114,18 @@ async fn handle(state: AdminState, path: String, request: Request) -> Response {
                         Err(()) => return bad_request("Invalid layout."),
                     };
                     await_admin(&state, move |reply| AdminEvent::WorldNpcs {
+                        region,
+                        draft,
+                        reply,
+                    })
+                    .await
+                }
+                "safe" => {
+                    let draft: SafeDraft = match serde_json::from_value(Value::Object(body)) {
+                        Ok(draft) => draft,
+                        Err(_) => return bad_request("Invalid layout."),
+                    };
+                    await_admin(&state, move |reply| AdminEvent::WorldSafe {
                         region,
                         draft,
                         reply,

@@ -8,6 +8,8 @@ use crate::ids::ConnId;
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum DuelOutcome {
     Defeat,
+    /// The named hero left the duel area and did not come back.
+    Forfeit,
     Ended,
     Declined,
     Unavailable,
