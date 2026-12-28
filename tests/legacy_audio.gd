@@ -8,6 +8,12 @@ class Walker extends CharacterBody3D:
 func _initialize() -> void:
 	call_deferred("_test")
 
+
+func _mute_voices(sound) -> void:
+	for voice in sound.voices:
+		voice.stop()
+
+
 func _test() -> void:
 	var sound = root.get_node("GameAudio")
 	var player := Walker.new()
@@ -39,7 +45,7 @@ func _test() -> void:
 			unique[track] = true
 			sound._advance()
 		assert(sound.index==0)
-	assert(unique.size()==14)
+	assert(unique.size()==16)
 	player._current_clip = "Walk"
 	sound._process(.01)
 	assert(sound.steps.playing and sound.steps.stream.loop)
@@ -65,13 +71,17 @@ func _test() -> void:
 		player.equipment.main_hand = [id,1]
 		sound.attack(player)
 		assert(sound.sounds.has("weapons/"+id+"_attack"))
+		_mute_voices(sound)
 	assert(sound.music.stream == town)
 	for own in [false,true]:
 		sound.impact(own)
+		_mute_voices(sound)
 		for harmful in [false,true]:
 			sound.effect(own,harmful)
+			_mute_voices(sound)
 	for key in ["menu_open","bell00","item_move","click"]:
 		sound.cue("ui/"+key)
+		_mute_voices(sound)
 	assert(sound.sounds.size()==26)
 	for stream in sound.sounds.values():
 		assert(stream.get_length()>0)

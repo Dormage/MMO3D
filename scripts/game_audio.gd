@@ -7,8 +7,9 @@ const RUINS := "starter_town/Echoes of the Ruins"
 const FOREST := "starter_town/Emerald Watchpath"
 const GRAVES := "starter_town/Graveyard of the Fallen"
 const CARAVAN := "sobioor/Caravan of Salt Wind"
+const BRISK := "starter_town/The Town's Brisk Loop"
 const PLAYLISTS := {
-	"town":[RUINS, FOREST, GRAVES],
+	"town":[BRISK, RUINS, FOREST, GRAVES],
 	"graveyard":[GRAVES, RUINS, FOREST],
 	"pines":[FOREST, RUINS, GRAVES],
 	"wetlands":[FOREST, GRAVES],
