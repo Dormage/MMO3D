@@ -13,12 +13,14 @@ const SHIFTING := "desert/Shifting Tonal Centers"
 const DRIFTING := "desert/Drifting Caravans"
 const DORIAN := "flying_islands/The Dorian Descent"
 const HIGH_ALTITUDE := "flying_islands/High-Altitude Majesty"
+const CAVERN_PULSE := "cave2/Cavern Pulse"
+const DEEP_CAVERN := "cave2/Deep Cavern Drones"
 const PLAYLISTS := {
 	"town":[BRISK, RUINS, FOREST, GRAVES],
 	"graveyard":[GRAVES, RUINS, FOREST],
 	"pines":[FOREST, RUINS, GRAVES],
 	"wetlands":[FOREST, GRAVES],
-	"cave2":[GRAVES, RUINS],
+	"cave2":[CAVERN_PULSE, DEEP_CAVERN, GRAVES, RUINS],
 	"ruins2":[RUINS, GRAVES],
 	"desert":[DRIFTING, SHIFTING, CARAVAN_RHYTHM, CARAVAN, RUINS],
 	"sobioor":[CARAVAN],

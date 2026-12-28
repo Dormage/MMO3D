@@ -1,0 +1,19 @@
+[remap]
+
+importer="mp3"
+type="AudioStreamMP3"
+uid="uid://ctr847mddhwvf"
+path="res://.godot/imported/Deep Cavern Drones.mp3-9f9084cbd1a481bcc39a6a9edfab3def.mp3str"
+
+[deps]
+
+source_file="res://assets/audio/legacy/cave2/Deep Cavern Drones.mp3"
+dest_files=["res://.godot/imported/Deep Cavern Drones.mp3-9f9084cbd1a481bcc39a6a9edfab3def.mp3str"]
+
+[params]
+
+loop=false
+loop_offset=0
+bpm=0
+beat_count=0
+bar_beats=4
