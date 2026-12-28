@@ -9,6 +9,7 @@ const GRAVES := "starter_town/Graveyard of the Fallen"
 const CARAVAN := "sobioor/Caravan of Salt Wind"
 const BRISK := "starter_town/The Town's Brisk Loop"
 const CARAVAN_RHYTHM := "desert/Caravan Rhythm"
+const SHIFTING := "desert/Shifting Tonal Centers"
 const PLAYLISTS := {
 	"town":[BRISK, RUINS, FOREST, GRAVES],
 	"graveyard":[GRAVES, RUINS, FOREST],
@@ -16,10 +17,14 @@ const PLAYLISTS := {
 	"wetlands":[FOREST, GRAVES],
 	"cave2":[GRAVES, RUINS],
 	"ruins2":[RUINS, GRAVES],
-	"desert":[CARAVAN_RHYTHM, CARAVAN, RUINS],
+	"desert":[SHIFTING, CARAVAN_RHYTHM, CARAVAN, RUINS],
 	"sobioor":[CARAVAN],
 	"island":["flying_islands/Cloudborne Ruins","flying_islands/Cloudstep Sanctum","flying_islands/Skybridge Drift"]
 }
+# Newer recordings that have one take instead of the older two-take pairs.
+const SINGLE_TRACKS := [
+	SHIFTING
+]
 const COMBAT_TRACK := "sobioor/combat/Dune Skirmish Loop"
 const MUSIC_DB := -15.0
 const SFX_DB := -10.0
@@ -149,8 +154,11 @@ func enter(id: String, player: CharacterBody3D = null) -> void:
 		tracks.append("lobby/The Realm Awakens")
 	else:
 		for title in PLAYLISTS.get(id,[]):
-			tracks.append(title+"(1)")
-			tracks.append(title)
+			if title in SINGLE_TRACKS:
+				tracks.append(title)
+			else:
+				tracks.append(title+"(1)")
+				tracks.append(title)
 	music.stop()
 	if tracks.is_empty():
 		music.stream = null
