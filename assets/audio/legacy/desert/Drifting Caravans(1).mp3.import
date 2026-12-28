@@ -1,0 +1,19 @@
+[remap]
+
+importer="mp3"
+type="AudioStreamMP3"
+uid="uid://8t1cnrl2suv"
+path="res://.godot/imported/Drifting Caravans(1).mp3-a84b66610c2a06e308ce0fe0a9fdc05b.mp3str"
+
+[deps]
+
+source_file="res://assets/audio/legacy/desert/Drifting Caravans(1).mp3"
+dest_files=["res://.godot/imported/Drifting Caravans(1).mp3-a84b66610c2a06e308ce0fe0a9fdc05b.mp3str"]
+
+[params]
+
+loop=false
+loop_offset=0
+bpm=0
+beat_count=0
+bar_beats=4
