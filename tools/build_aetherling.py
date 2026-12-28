@@ -2,7 +2,7 @@
 import bpy, bmesh, random, numpy as np
 from mathutils import Vector as V, Euler
 from pathlib import Path
-from math import sin, cos, pi, tau, radians
+from math import sin, cos, pi, tau, radians, exp
 root = Path(globals().get("ROOT") or Path(__file__).resolve().parents[1])
 art = root/'art/aetherling'
 art.mkdir(exist_ok=True)
@@ -152,6 +152,21 @@ for s,suf in [(-1,'.R'),(1,'.L')]:
         tube([(x,-.167,.72),(x+.015*s*k,-.243,.671),(x+.023*s*k,-.269,.584),
               (x,-.244,.515+.018*abs(k))],[.048,.053,.035,.002],[shell,dark,night],6)
     tube([(.36*s,-.262,.739),(.36*s,-.291,.681),(.36*s,-.305,.635)],[.004,.016,.002],cyan,5)
+# A jaw under the slit. Closed it reads as his chin; open it bares a glowing maw.
+part='Crown'
+maw=mat('Maw','a81cff',0,.4,2.2)
+orb((0,-.262,.848),(.142,.052,.052),maw)
+for s in (-1,1):
+    tube([(.082*s,-.318,.874),(.078*s,-.327,.84),(.07*s,-.322,.8)],[.02,.015,.002],shine,5,soft=False)
+joint('Jaw',(0,-.11,.862),'Crown')
+for s in (-1,1):
+    # Two halves of the chin plate, meeting in a point at the front.
+    q=[vert(v) for v in [(0,-.374,.866),(.176*s,-.238,.884),(.137*s,-.205,.787),(0,-.318,.757),(0,-.13,.80)]]
+    lip=vert((0,-.29,.846)); inner=vert((.13*s,-.2,.85))
+    face([q[0],q[1],q[2]],rim); face([q[0],q[2],q[3]],shell)
+    face([q[3],q[2],q[4]],dark); face([q[2],q[1],q[4]],dark)
+    face([q[0],lip,inner,q[1]],night); face([lip,q[4],inner],night); face([q[1],inner,q[4]],night)
+    tube([(.05*s,-.335,.85),(.052*s,-.338,.885),(.05*s,-.33,.915)],[.016,.012,.002],shine,5,soft=False)
 part='Hover'
 path=[(0,0,.61),(.041,.032,.517),(.107,.085,.425),(.114,.139,.337),
       (.051,.169,.261),(-.064,.152,.222),(-.115,.096,.173),(-.094,.032,.121),(-.034,.021,.092)]
@@ -205,29 +220,67 @@ def pose(name,x=0,y=0,z=0,up=0,forward=0):
     b.rotation_euler=tuple(map(radians,(x,z,-y)))
     b.location=(0,up,forward)
     for field in ['rotation_euler','location']: b.keyframe_insert(field,frame=frame)
+def ease(a,b,x):
+    x=min(1,max(0,(x-a)/(b-a)))
+    return x*x*(3-2*x)
+# Undo creature_motion.gd's timing remap, as fauna_rig.windup_clock does.
+grid=np.linspace(0,1,801); held=np.clip(grid/.5,0,1)
+phase=.52*held*held*(3-2*held)+.48*np.clip((grid-.5)/.5,0,1)**1.3
+# Windup fractions at which the energy leaves his mouth, shared with scripts/psychic_howl.gd.
+SPIT,SHOT=.70,.78
+def howl(charge):
+    """Draw breath with the head thrown back and the jaw wide, then scream it out."""
+    p=float(np.interp(min(1,2*t),phase,grid)); k=max(0,2*t-1)
+    leave=SHOT if charge else SPIT
+    draw=ease(.02,.42 if charge else .5,p)
+    snap=ease(leave-.10,leave,p)
+    out=1-ease(.18,.85,k)
+    hold=draw*(1-snap); thrust=snap*out
+    # He shakes harder and harder until it breaks loose.
+    fit=hold*ease(.15,leave-.1,p)*(1 if charge else .55)
+    shake=fit*(sin(p*97)+.6*sin(p*61+1)); jolt=fit*sin(p*79+2)
+    calm=1-max(draw*(1-ease(.5,1,k)),0)
+    wave=sin(t*tau)*calm
+    big=.8 if charge else 1
+    kick=exp(-((p-leave)/.07)**2)*(p>leave)
+    pose('Hover',-17*big*hold+21*thrust-9*kick+1.5*jolt,4*wave+2.2*shake,3*jolt,
+         up=.044*wave+(.24 if charge else .10)*hold+.05*thrust,forward=-.17*big*hold+.20*thrust-.07*kick)
+    pose('Crown',-20*big*hold+9*thrust+2.5*jolt,5*shake,5*wave+4*jolt)
+    pose('Jaw',(27 if charge else 20)*hold+(44 if charge else 38)*snap*(1-ease(.12,.6,k)))
+    for s,suf in [(-1,'.R'),(1,'.L')]:
+        flare=hold if charge else .5*hold
+        pose('Fin'+suf,0,s*(6*wave+22*hold-20*thrust+5*shake),s*(5*wave+16*hold))
+        # Claws cup the growing energy, then are flung wide by the shot.
+        pose('Arm'+suf,-34*flare+26*thrust-9*wave,s*(9*wave+20*flare-34*thrust),s*(-16*flare+20*thrust))
+        pose('Claw'+suf,-9*wave-24*flare+20*thrust+4*shake,0,s*(12*flare+24*thrust))
+    for i,bone in enumerate(bones):
+        pose(bone,2*sin(t*tau-.52*i)*calm+(5+1.5*i)*hold*(1 if i else -1)-7*thrust,5*sin(t*tau-.51*i)*calm+2.5*shake*(-1)**i,2*wave)
+
 def curve(*samples):
     return float(np.interp(t,np.linspace(0,1,len(samples)),samples))
-for name,length in [('Idle',48),('Walk',32),('Run',20),('Attack',29),('Hit',11),('Death',36)]:
+for name,length in [('Idle',48),('Walk',32),('Run',20),('Attack',48),('Charge',48),('Hit',11),('Death',36)]:
     act=bpy.data.actions.new(name)
     rig.animation_data.action=act
     for frame in range(length+1):
         t=frame/length
+        if name in ('Attack','Charge'):
+            howl(name=='Charge')
+            continue
         w=t*tau
         speed={'Walk':1,'Run':1.65}.get(name,0)
         recoil=curve(0,1,.65,.16,0) if name=='Hit' else 0
         sink=curve(0,0,.08,.51,.89,1) if name=='Death' else 0
-        ready=curve(0,.43,1,1,.2,0,0,0,0) if name=='Attack' else 0
-        strike=curve(0,0,0,.05,.79,1,.55,.13,0) if name=='Attack' else 0
         wave=sin(w)*(1-sink)
-        pose('Hover',-12*speed+13*ready-17*strike+19*recoil+84*sink,4*wave,5*recoil,
-             up=.044*wave+.095*ready-.032*strike-.522*sink,forward=.33*strike-.112*ready-.125*recoil)
-        pose('Crown',6*speed-6*ready+7*strike-4*wave-17*sink,0,5*wave)
+        pose('Hover',-12*speed+19*recoil+84*sink,4*wave,5*recoil,
+             up=.044*wave-.522*sink,forward=-.125*recoil)
+        pose('Crown',6*speed-4*wave-17*sink,0,5*wave)
+        pose('Jaw')
         for s,suf in [(-1,'.R'),(1,'.L')]:
-            pose('Fin'+suf,0,s*(6*wave+14*ready-16*strike),s*(5*wave+7*speed))
-            pose('Arm'+suf,16*speed+22*ready-54*strike-9*wave, s*(9*wave+36*ready-20*strike+15*sink))
-            pose('Claw'+suf,-9*wave-17*strike+14*recoil,0,s*21*strike)
+            pose('Fin'+suf,0,s*6*wave,s*(5*wave+7*speed))
+            pose('Arm'+suf,16*speed-9*wave, s*(9*wave+15*sink))
+            pose('Claw'+suf,-9*wave+14*recoil)
         for i,k in enumerate(bones):
-            pose(k,2*sin(w-.52*i)+(.5 if i else 15)*speed-3*strike,5*sin(w-.51*i),2*wave)
+            pose(k,2*sin(w-.52*i)+(.5 if i else 15)*speed,5*sin(w-.51*i),2*wave)
     track=rig.animation_data.nla_tracks.new()
     track.name=name
     track.strips.new(name,0,act)

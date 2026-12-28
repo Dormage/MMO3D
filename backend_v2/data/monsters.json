@@ -39,7 +39,7 @@
     {"species": "vesper_owl", "count": 4, "wander": 3, "aggro": 5, "leash": 12, "respawnSeconds": 14},
     {"species": "spire_drake", "count": 4, "wander": 3, "aggro": 5, "leash": 12, "respawnSeconds": 14},
     {"species": "tideclaw", "count": 4, "wander": 3, "aggro": 4, "leash": 12, "respawnSeconds": 14},
-    {"species": "aurora_ray", "count": 4, "wander": 3, "aggro": 4, "leash": 12, "respawnSeconds": 14},
+    {"species": "aurora_ray", "count": 4, "wander": 3, "aggro": 6, "leash": 14, "respawnSeconds": 14},
     {"species": "aetherling", "count": 8, "wander": 4, "aggro": 0, "leash": 14, "respawnSeconds": 10},
     {"species": "golem1", "count": 3, "wander": 4, "aggro": 0, "leash": 14, "respawnSeconds": 15},
     {"species": "golem2", "count": 3, "wander": 4, "aggro": 0, "leash": 14, "respawnSeconds": 15},
@@ -58,7 +58,7 @@
     {"species": "sun_scarab", "count": 4, "wander": 3, "aggro": 0, "leash": 10, "respawnSeconds": 14},
     {"species": "opal_cobra", "count": 4, "wander": 3, "aggro": 4, "leash": 10, "respawnSeconds": 14},
     {"species": "sirocco", "count": 4, "wander": 3, "aggro": 6, "leash": 10, "respawnSeconds": 14},
-    {"species": "glass_stinger", "count": 4, "wander": 3, "aggro": 5, "leash": 10, "respawnSeconds": 14},
+    {"species": "glass_stinger", "count": 4, "wander": 3, "aggro": 6, "leash": 14, "respawnSeconds": 14},
     {"species": "maw_of_dust", "count": 4, "wander": 3, "aggro": 4, "leash": 10, "respawnSeconds": 14},
     {"species": "dune_reaver", "count": 20, "wander": 3, "aggro": 0, "leash": 14, "respawnSeconds": 15}
   ],

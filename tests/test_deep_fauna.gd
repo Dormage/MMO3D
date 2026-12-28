@@ -52,7 +52,10 @@ func run() -> void:
 		actor.strike.begin(0,impact,target)
 		for j in 11:
 			actor.strike.sample(impact*.1*j)
-		if actor.strike.used <= 0 or absf(actor._player.current_animation_position-actor.strike.contact) > .01:
+		# Veilbloom's pollen has cleared by contact; its eight comets are arriving.
+		var drawn: int = actor.strike.spell_fx.comets.visible_instance_count if actor.species == "veilbloom" else actor.strike.used
+		if drawn <= 0 or absf(actor._player.current_animation_position-actor.strike.contact) > .01:
+			push_error("Missed contact on "+actor.species)
 			failed = true
 		actor.strike.release(impact,target)
 		actor.strike.sample(impact+10)
@@ -76,7 +79,7 @@ func run() -> void:
 		else:
 			actor.strike.begin(200,200+impact,target)
 		actor.strike.sample(200+impact*.65)
-		var effect = actor.strike.spell_fx if actor.species == "orivane" else actor.strike.lantern
+		var effect = actor.strike.spell_fx if actor.strike.spell_fx else actor.strike.lantern
 		if not effect.is_visible_in_tree():
 			failed = true
 		actor.kill()

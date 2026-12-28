@@ -15,42 +15,46 @@ const PROFILES := {
 	"bee":[.61,2.7,"",[]],
 	"bear":[.72,2.3,"",[]],
 	"bear_cub":[.49,1.8,"",[]],
-	"slagback":[.68,2.4,"ember",["Mantle"]],
-	"pyre_herald":[.56,1.6,"ember",["Garnet","Sulphur"]],
-	"cindermaw":[.73,2.8,"ember",["Mantle","Sulphur"]],
-	"siltmaw":[.64,2.3,"ember",["Embers"]],
-	"khepra":[.51,1.8,"gem",["Citrine"]],
-	"golem1":[.69,2.7,"ember",["Soul"]],
-	"golem2":[.61,2.1,"gem",["Amethyst","Orchid"]],
-	"golem3":[.74,2.5,"gem",["Ice"]],
-	"ice_queen":[.59,1.6,"gem",["Glacier","Heart of ice"]],
-	"aetherling":[.43,1.5,"spirit",["Heart","Aether"]],
-	"cloudhart":[.62,2.1,"spirit",["Soul"]],
-	"spire_drake":[.68,2.6,"gem",["Soul"]],
-	"aurora_ray":[.48,1.6,"spirit",["Soul"]],
-	"tideclaw":[.73,2.7,"gem",["Soul"]],
-	"vesper_owl":[.54,2.1,"spirit",["Soul"]],
-	"crystal_crocodile":[.69,2.8,"gem",["Garnet","Vermilion"]],
-	"crystal_serpent":[.57,2.3,"gem",["Orchid","Fuchsia"]],
-	"vampire_countess":[.53,1.7,"gem",["Ruby","Garnet"]],
-	"knellwing":[.57,2.2,"spirit",["Ghost wick"]],
-	"sun_scarab":[.63,2.5,"gem",["Inlay"]],
-	"glass_stinger":[.72,2.9,"gem",["Glaze"]],
-	"opal_cobra":[.71,2.8,"gem",["Inlay","Soul"]],
-	"maw_of_dust":[.58,2.4,"ember",["Soul"]],
-	"sirocco":[.47,1.5,"spirit",["Soul"]],
-	"dune_reaver":[.65,2.3,"gem",["Amethyst","Orchid"]],
-	"cinder_eye":[.58,1.8,"ember",["Corona","Ember"]],
-	"mire_harrower":[.68,2.2,"gem",["Scarlet"]],
-	"bilewraith":[.56,1.7,"spirit",["Phosphor","Vitriol"]],
-	"gloomfang":[.55,2.3,"spirit",["Blight","Gaze"]],
-	"giltwatch":[.63,2.0,"gem",["Sun"]],
-	"road_breaker":[.71,2.7,"",[]],
-	"road_warden":[.64,2.4,"",[]],
-	"road_hexer":[.57,1.7,"spirit",["Witchlight"]],
-	"road_bowyer":[.66,2.2,"",[]],
-	"road_knife":[.48,1.9,"",[]],
+	"slagback":[.5,1.3,"ember",["Mantle"]],
+	"pyre_herald":[.5,1.3,"ember",["Garnet","Sulphur"]],
+	"cindermaw":[.5,1.3,"ember",["Mantle","Sulphur"]],
+	"siltmaw":[.5,1.3,"ember",["Embers"]],
+	"khepra":[.5,1.3,"gem",["Citrine"]],
+	"golem1":[.5,1.3,"ember",["Soul"]],
+	"golem2":[.5,1.3,"gem",["Amethyst","Orchid"]],
+	"golem3":[.5,1.3,"gem",["Ice"]],
+	"ice_queen":[.5,1.3,"gem",["Glacier","Heart of ice"]],
+	"aetherling":[.5,1.3,"spirit",["Heart","Aether"]],
+	"cloudhart":[.5,1.3,"spirit",["Soul"]],
+	"spire_drake":[.5,1.3,"gem",["Soul"]],
+	"aurora_ray":[.5,1.3,"spirit",["Soul"]],
+	"tideclaw":[.5,1.3,"gem",["Soul"]],
+	"vesper_owl":[.5,1.3,"spirit",["Soul"]],
+	"crystal_crocodile":[.5,1.3,"gem",["Garnet","Vermilion"]],
+	"crystal_serpent":[.5,1.3,"gem",["Orchid","Fuchsia"]],
+	"vampire_countess":[.5,1.3,"gem",["Ruby","Garnet"]],
+	"knellwing":[.5,1.3,"spirit",["Ghost wick"]],
+	"sun_scarab":[.5,1.3,"gem",["Inlay"]],
+	"glass_stinger":[.5,1.3,"gem",["Glaze"]],
+	"opal_cobra":[.5,1.3,"gem",["Inlay","Soul"]],
+	"maw_of_dust":[.52,1.3,"ember",["Soul"]],
+	"sirocco":[.5,1.3,"spirit",["Soul"]],
+	"dune_reaver":[.5,1.3,"gem",["Amethyst","Orchid"]],
+	"cinder_eye":[.5,1.3,"ember",["Corona","Ember"]],
+	"mire_harrower":[.5,1.3,"gem",["Scarlet"]],
+	"bilewraith":[.5,1.3,"spirit",["Phosphor","Vitriol"]],
+	"gloomfang":[.5,1.3,"spirit",["Blight","Gaze"]],
+	"giltwatch":[.5,1.3,"gem",["Sun"]],
+	"road_breaker":[.5,1.3,"",[]],
+	"road_warden":[.5,1.3,"",[]],
+	"road_hexer":[.5,1.3,"spirit",["Witchlight"]],
+	"road_bowyer":[.5,1.3,"",[]],
+	"road_knife":[.5,1.3,"",[]],
 }
+
+const Strike := preload("res://scripts/monster_strike.gd")
+# Their attack clips already carry the whole body.
+const AUTHORED := ["cindermaw","golem1","golem2","golem3","aurora_ray","glass_stinger","vampire_countess","opal_cobra","aetherling"]
 
 static var libraries := {}
 static var surfaces := {}
@@ -62,7 +66,7 @@ static func install(species:String,model:Node,player:AnimationPlayer,clips:Dicti
 		var library := AnimationLibrary.new()
 		var motions := _motions(species)
 		for role in ["idle","walk","run","attack"]:
-			var clip := layered_clip(species,model,player,clips[role],motions,role,contact,_offset)
+			var clip := layered_clip(species,model,player,clips[role],{} if role!="idle" and Strike.PACE.has(species) or species in AUTHORED and role=="attack" else motions,role,contact,_offset)
 			library.add_animation(role,clip)
 		libraries[species] = library
 	player.add_animation_library("Motion",libraries[species])
@@ -257,7 +261,7 @@ static func _motions(key:String) -> Dictionary:
 				m["Fist"+suffix] = [z*s*6.,1.2,1,y*s*11.]
 			if style==3: m.Cinders = [y*14.,1.,1,y*25.]
 		"cloudhart":
-			m.Head = [x*6.+y*4.,.68,2,x*14.]
+			m.Head = [x*2.+y*4.,.68,2,x*0.]
 		"vesper_owl","knellwing","mire_harrower":
 			var owl := key=="vesper_owl"
 			var bell := key=="knellwing"
@@ -290,7 +294,7 @@ static func _motions(key:String) -> Dictionary:
 						m.Mandible = [x*6.,.56,2,x*13.]
 		"maw_of_dust":
 			for i in 8: m["Petal"+str(i)] = [x*6.,TAU*i/8.,2,x*9.]
-			m.Neck = [y*8.,.2,1,-x*10.]
+			m.Neck = [y*3.,.2,1,x*0.]
 		"sirocco":
 			m.Orbit = [y*24.,.2,1,y*35.]
 			m.Mask = [z*5.+y*8.,1.,1,-z*14.]
@@ -300,7 +304,7 @@ static func _motions(key:String) -> Dictionary:
 			for i in 9: m["Wisp"+str(i)] = [x*8.+z*5.,i*.62,2,z*13.]
 		"bilewraith":
 			for i in 10: m["Bubble"+str(i)] = [z*13.,i*.76,1,y*18.]
-			for s in [-1,1]: m["Arm"+str(s)] = [z*s*9.,s*.7,1,x*-17.]
+			for s in [-1,1]: m["Arm"+str(s)] = [z*s*3.,s*.7,1,x*0.]
 		"pyre_herald","khepra":
 			var fire := key=="pyre_herald"
 			m.Chest = [y*6.+x*3.,.29,1,-x*11.]

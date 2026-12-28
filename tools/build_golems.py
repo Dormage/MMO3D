@@ -1,9 +1,12 @@
 """Build the three Graveyard guardians in separate Blender 5 scenes."""
-import bpy, bmesh, random, numpy as np
+import bpy, bmesh, random, sys, numpy as np
 from mathutils import Vector as V, Euler
 from pathlib import Path
-from math import sin, cos, pi, tau, radians
+from math import sin, cos, exp, pi, tau, radians
 root = Path(globals().get("ROOT") or Path(__file__).resolve().parents[1])
+sys.path.insert(0,str(root/'tools'))
+from brawl_rig import Brawler,about,ease,rush,windup,recovery,FRAMES
+SMASH=1.05 # Length of the smash's recovery in monster_strike.gd, in seconds.
 art = root / 'art/golems'
 art.mkdir(exist_ok=True)
 (art/'.gdignore').touch()
@@ -248,43 +251,78 @@ for variant in (1,2,3):
         if parent: b.parent=arm.edit_bones[parent]
     bpy.ops.object.mode_set(mode='OBJECT')
     rig.animation_data_create()
-    def pose(name,x=0,y=0,z=0,up=0,forward=0):
-        b=rig.pose.bones[name]
-        b.rotation_mode='XYZ'
-        b.rotation_euler=tuple(map(radians,(x,z,-y)))
-        b.location=(0,up,forward)
-        for field in ['rotation_euler','location']: b.keyframe_insert(field,frame=frame)
+    body=Brawler(rig,joints,(1.58,-.49,.745))
+    pose=body.pose
     def curve(*samples):
         return float(np.interp(t,np.linspace(0,1,len(samples)),samples))
-    for name,length in [('Idle',96),('Walk',42),('Run',26),('Attack',43),('Hit',12),('Death',48)]:
+    def stand(moved,feet):
+        """Feet stay where they were put while the body moves over them."""
+        for s,(x,y,z) in feet.items():
+            body.leg(s,joints['Boot'+('.R' if s<0 else '.L')][0]+V((x*s,y,z))-moved)
+    def punches():
+        p,k=windup(frame),recovery(frame)*.9
+        step=ease(.45,.95,p)*(1-ease(.48,.8,k))
+        hop=.13*(sin(pi*ease(.45,.95,p))+sin(pi*ease(.48,.8,k)))
+        moved,_=body.punches(ribs=(1.42,.5,1.45),low=(1.35,-.05,.9),guard=(.85,-1.0,1.6),blow=(.1,-3.3,1.5),drive=.7)
+        # Left foot leads, right foot pushes.
+        stand(moved,{1:(.05*step,-.55*step,hop),-1:(.1*step,.12*step,0)})
+    def smash():
+        """Both fists overhead, then straight down into the ground on the damage tick."""
+        p,k=windup(frame),recovery(frame)*SMASH
+        home=ease(.42,SMASH-.05,k)
+        dip=ease(0,.14,p)*(1-ease(.12,.34,p))
+        lift=ease(.06,.48,p)
+        fall=rush((p-.5)/.5)
+        jolt=sin(k*70)*exp(-k*16)*(k>0)
+        lean=(7*dip-20*lift*(1-fall)+49*fall+3*jolt)*(1-home)
+        chest=about('X',lean)
+        up=(-.12*dip+.02*lift*(1-fall)-.34*fall+.03*jolt)*(1-home)
+        forward=(-.12*lift*(1-fall)+.42*fall)*(1-home)
+        pose('Root',up=up,forward=forward)
+        body.turn('Chest',chest)
+        body.turn('Head',about('X',lean*.45),chest)
+        moved=V((0,-forward,up))
+        for s in (-1,1):
+            rest,pole=body.hang(s,chest)
+            high=V((.47*s,.30,3.62))
+            down=V((.46*s,-2.62,.36))-moved
+            at=rest.lerp(high,lift)+V((.25*s,-1.0,0))*sin(pi*lift)
+            at=at.lerp(down,fall)+V((0,-.85,.5))*sin(pi*fall)
+            at=at.lerp(rest,home)+V((.2*s,-.2,.25))*sin(pi*home)
+            wide=V((s,.25,.1)).lerp(V((s,.1,.7)),fall)
+            body.arm(s,at,pole.lerp(wide,lift*(1-home)),chest)
+        brace=lift*(1-home)
+        stand(moved,{s:(.12*brace,(-.22 if s>0 else .10)*brace,.10*sin(pi*lift)*(s>0)+.08*sin(pi*home)*(s>0)) for s in (-1,1)})
+    for name,length in [('Idle',96),('Walk',42),('Run',26),('Attack',FRAMES),('Smash',FRAMES),('Hit',12),('Death',48)]:
         act=bpy.data.actions.new(name)
         rig.animation_data.action=act
         for frame in range(length+1):
+            body.frame=frame
+            if name in ('Attack','Smash'):
+                punches() if name=='Attack' else smash()
+                continue
             t=frame/length
             w=t*tau
             stride=(1 if name=='Walk' else 1.52 if name=='Run' else 0)
             idle=sin(w) if name=='Idle' else 0
-            lift=curve(0,.27,.87,1,.97,.23,0,0,0,0,0) if name=='Attack' else 0
-            slam=curve(0,0,0,0,.09,.92,1,.67,.34,.08,0) if name=='Attack' else 0
             fall=curve(0,.09,.27,.24,.63,1,.92,1) if name=='Death' else 0
             hit=curve(0,.99,.73,.32,0) if name=='Hit' else 0
             bob=-.074*stride*sin(w)**2
-            pose('Root',up=bob-.49*fall-.2*slam,forward=.27*slam-.1*hit)
-            pose('Chest',-4+idle*2+12*lift-22*slam+12*hit-61*fall,3*stride*sin(w),9*stride*sin(w)+9*hit,up=.045*idle)
-            pose('Head',-6*lift+7*slam+7*hit-12*fall,0,5*idle-6*stride*sin(w))
+            pose('Root',up=bob-.49*fall,forward=-.1*hit)
+            pose('Chest',-4+idle*2+12*hit-61*fall,3*stride*sin(w),9*stride*sin(w)+9*hit,up=.045*idle)
+            pose('Head',7*hit-12*fall,0,5*idle-6*stride*sin(w))
             for s in (-1,1):
                 suffix='.R' if s<0 else '.L'
                 swing=s*stride*sin(w)
                 step=max(0,s*cos(w))*stride
-                bend=23*step+48*fall+21*slam
+                bend=23*step+48*fall
                 pose('Thigh'+suffix,18*swing-bend)
                 pose('Shin'+suffix,2*bend)
                 pose('Boot'+suffix,-18*swing-bend+7*step)
-                power=1 if variant==3 or s==(-1 if variant==1 else 1) else .26
-                pose('Bicep'+suffix,-21*swing-power*(122*lift+29*slam)+17*hit+39*fall,
-                     s*(3*idle-12*lift-11*fall),-s*15*slam)
-                pose('Forearm'+suffix,-6-4*idle-power*(23*lift+8*slam)-13*step+21*fall)
-                pose('Fist'+suffix,5+9*lift-15*slam)
+                pose('Bicep'+suffix,-21*swing+17*hit+39*fall,
+                     s*(3*idle-11*fall))
+                pose('Forearm'+suffix,-6-4*idle-13*step+21*fall)
+                pose('Fist'+suffix,5)
         track=rig.animation_data.nla_tracks.new()
         track.name=name
         track.strips.new(name,0,act)

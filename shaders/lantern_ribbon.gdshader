@@ -1,7 +1,7 @@
 shader_type spatial;
 render_mode unshaded, blend_add, cull_disabled, depth_draw_never, shadows_disabled;
 
-// Paired curved blades or four helical filaments. UV.x follows the cutting edge.
+// Paired curved blades. UV.x follows the cutting edge.
 uniform vec3 source;
 uniform vec3 target;
 uniform vec3 tone : source_color;
@@ -24,20 +24,13 @@ void vertex() {
 		float arc = (1.0+.26*w+.36*t);
 		vec3 claw = vec3(side*(arc*cos(a)-.94*cut+.32),.58*sin(a)+.21*w-.32*cut,arc*sin(a)*1.24);
 		VERTEX = mix(source,target,.21+.79*cut)+claw;
-	} else if (style == 1) {
+	} else {
 		float reach = .26+.74*cut;
 		vec3 line = mix(source,target,reach*u);
 		line.x += side*(.32+.34*taper+.18*w-.5*cut*u);
 		line.y += .82*taper-.72*u*cut+.29*w+.45*t;
 		line.z += .54*u*cut;
 		VERTEX = line;
-	} else {
-		float flight = smoothstep(.71,1.0,p);
-		float a = strand*PI*.5+phase*6.28+u*5.4;
-		float radius = (.14+.46*taper)*(1.0-.76*flight)+.14*w+t*.54;
-		vec3 line = mix(source,target,flight*u);
-		line.z += (1.0-flight)*u*.65;
-		VERTEX = line + vec3(cos(a)*radius,sin(a)*radius,0.0);
 	}
 }
 

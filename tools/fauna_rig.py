@@ -1,6 +1,6 @@
 """Shared faceted mesh, skinning, action and glTF writer for Blender. One rig per process."""
 import bpy, bmesh, numpy as np
-from mathutils import Vector as V, Euler
+from mathutils import Vector as V, Euler, Matrix
 from pathlib import Path
 from math import sin, cos, pi, tau, radians
 root = Path(globals().get("ROOT") or Path(__file__).resolve().parents[1])
@@ -100,7 +100,8 @@ def feather(p,q,w,c):
     tube([a,a.lerp(b,.38),a.lerp(b,.77),b],[(w*.4,.04),(w,.085),(w*.65,.05),(.005,.005)],c,5,(0,1,0))
 
 
-def export(animate, extra_clips=(), *, clip_lengths=None, export_tangents=False):
+def export(animate, extra_clips=(), *, clip_lengths=None, export_tangents=False, flow=None):
+    """`flow(index, point)` adds a second UV layer: how far along the body each vertex is, 0..1."""
     global rig,frame,t,act,clip
     mesh=bpy.data.meshes.new(key.title())
     mesh.from_pydata(verts,[],faces)
@@ -126,6 +127,11 @@ def export(animate, extra_clips=(), *, clip_lengths=None, export_tangents=False)
         for i in p.loop_indices:
             point=mesh.vertices[mesh.loops[i].vertex_index].co
             uv.data[i].uv=(point[(idx+1)%3]*.35,point[(idx+2)%3]*.35)
+    if flow:
+        second=mesh.uv_layers.new(name='Flow')
+        for loop in mesh.loops:
+            second.data[loop.index].uv=(flow(loop.vertex_index,mesh.vertices[loop.vertex_index].co),0)
+        mesh.uv_layers.active_index=0
     arm=bpy.data.armatures.new(key.title())
     rig=bpy.data.objects.new(key.title(),arm)
     link(rig)
@@ -185,3 +191,39 @@ def pose(name,x=0,y=0,z=0,up=0,forward=0):
     for field in ['rotation_euler','location']: b.keyframe_insert(field,frame=frame)
 def curve(*samples):
     return float(np.interp(t,np.linspace(0,1,len(samples)),samples))
+
+def windup_clock(hold,power):
+    """Undo creature_motion.gd's [hold, power] remap so a clip can be keyed on the 0..1 windup."""
+    p=np.linspace(0,1,801)
+    x=np.clip(p/hold,0,1)
+    phase=.52*x*x*(3-2*x)+.48*np.clip((p-hold)/(1-hold),0,1)**power
+    return lambda f: float(np.interp(f,phase,p))
+
+def _frame(a,b):
+    a=a.normalized(); c=a.cross(b).normalized()
+    return Matrix((a,c,a.cross(c))).transposed()
+
+def turn(name,rotation,parent=None):
+    """Key an armature-space rotation, relative to an already turned parent."""
+    b=rig.pose.bones[name]
+    rest=b.bone.matrix_local.to_3x3()
+    b.rotation_mode='QUATERNION'
+    q=(rest.inverted()@((parent.inverted() if parent else Matrix.Identity(3))@rotation)@rest).to_quaternion()
+    if frame and q.dot(b.rotation_quaternion)<0: q.negate()
+    b.rotation_quaternion=q
+    b.keyframe_insert('rotation_quaternion',frame=frame)
+
+def limb(upper,lower,end,target,pole):
+    """Two-bone IK. `end` rests at the tip of `lower`; the middle joint bends towards `pole`."""
+    a,b,c=joints[upper][0],joints[lower][0],V(end)
+    d=V(target)-a
+    u,v=(b-a).length,(c-b).length
+    l=min(max(d.length,abs(u-v)+.02),(u+v)*.998); d.normalize()
+    along=(u*u+l*l-v*v)/(2*l)
+    side=V(pole); side=(side-d*side.dot(d)).normalized()
+    e=a+d*along+side*max(0,u*u-along*along)**.5
+    h=a+d*l
+    n,m=(c-a).cross(b-a),(h-a).cross(e-a)
+    first=_frame(e-a,m)@_frame(b-a,n).transposed()
+    turn(upper,first)
+    turn(lower,_frame(h-e,m)@_frame(c-b,n).transposed(),first)

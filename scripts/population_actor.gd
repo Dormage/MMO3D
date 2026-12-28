@@ -263,6 +263,8 @@ func _load_model() -> void:
 		"knellwing","veilbloom":
 			attack_reach = 7.0
 			attack_interval = 3.1
+			if species=="veilbloom":
+				node.add_child(preload("res://scripts/veilbloom_aura.gd").new(self))
 		"khepra":
 			attack_reach = 6.0
 			attack_interval = 2.85
@@ -295,8 +297,8 @@ func _load_model() -> void:
 			attack_interval = 2.05
 			attack_damage = 33
 		"aurora_ray":
-			attack_reach = 2.1
-			attack_interval = 1.85
+			attack_reach = 7.
+			attack_interval = 3.1
 			attack_damage = 27
 		"sun_scarab":
 			attack_reach = 1.84
@@ -311,16 +313,16 @@ func _load_model() -> void:
 			attack_interval = 2.53
 			attack_damage = 31
 		"glass_stinger":
-			attack_reach = 1.97
-			attack_interval = 2.14
+			attack_reach = 7.
+			attack_interval = 3.1
 			attack_damage = 33
 		"maw_of_dust":
 			attack_reach = 1.86
 			attack_interval = 2.26
 			attack_damage = 35
 		"aetherling":
-			attack_duration = 29.0/30
-			impact_delay = .55
+			attack_reach = 7.
+			attack_interval = 3.1
 		"slagback":
 			attack_reach = 2.1
 			attack_interval = 1.85
@@ -422,6 +424,14 @@ func _load_model() -> void:
 		_clips.nova = _pick(names,["nova"])
 	if species=="orivane":
 		_clips.reap = _pick(names,["reap"])
+	if species=="cindermaw":
+		_clips.spin = _pick(names,["spin"])
+	elif species in ["golem1","golem2","golem3","vampire_countess"]:
+		_clips.smash = _pick(names,["smash"])
+	elif species in ["aurora_ray","glass_stinger","opal_cobra","aetherling"]:
+		_clips.charge = _pick(names,["charge"])
+	if Strike.PACE.has(species):
+		_clips.charge = _pick(names,["charge"])
 	if BossMotion.FINISH.has(species):
 		boss_motion = BossMotion.new(species,node)
 	var monster := _island or is_in_group("server_monsters") or species in Strike.MOVES or dragon_fx != null
@@ -429,6 +439,12 @@ func _load_model() -> void:
 		var rigs := node.find_children("*","Skeleton3D",true,false)
 		if not rigs.is_empty():
 			_install_flinch(rigs[0])
+
+	if species=="veilbloom":
+		var veil: Skeleton3D = node.find_children("*","Skeleton3D",true,false)[0]
+		var drift := preload("res://scripts/veilbloom_drift.gd").new()
+		veil.add_child(drift)
+		drift.setup(self,veil)
 
 	if Strike.MOVES.has(species):
 		preload("res://scripts/creature_motion.gd").install(species,node,_player,_clips,Strike.MOVES[species][3])
@@ -811,7 +827,7 @@ func kill(net: Node = null, tick := 0) -> void:
 		return
 	combat_pose("die", 0.0, net != null)
 	var linger := 2.45 if species in ["eclipse_seraph","kharoz","veyl","vorrakh","vesperion"] else 1.35
-	if species in DEEP_FAUNA and _player and not _clips.die.is_empty():
+	if (species in DEEP_FAUNA or Strike.PACE.has(species)) and _player and not _clips.die.is_empty():
 		linger = maxf(linger,_player.get_animation(_clips.die).length + .15)
 	if is_in_group("server_monsters"):
 		linger = 2.5

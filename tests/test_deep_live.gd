@@ -102,7 +102,8 @@ func run() -> void:
 			previous[id] = actor.position
 			var fx = actor.strike
 			if fx.visible and fx.used and actor._player.current_animation == actor._clips.attack:
-				if not fx.lantern or not fx.lantern.is_visible_in_tree() or fx.lantern.ribbons.is_empty():
+				var spell = fx.spell_fx if fx.spell_fx else fx.lantern
+				if not spell or not spell.is_visible_in_tree() or (spell == fx.lantern and spell.ribbons.is_empty()):
 					return fail("Attack shaders unavailable")
 				if not fx.landed and last_cast.get(id)!=fx.start:
 					poses[id] = true

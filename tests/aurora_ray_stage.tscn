@@ -1,0 +1,6 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://tests/aurora_ray_stage.gd" id="1"]
+
+[node name="AuroraRayStage" type="Node3D"]
+script = ExtResource("1")

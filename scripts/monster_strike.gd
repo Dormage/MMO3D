@@ -97,6 +97,17 @@ const WILDLIFE := {
 	"peacock":[1.65,2.1,13],
 	"wolf":[1.85,1.9,20]
 }
+## Monsters whose attacks live in scripts/moves and whose clips come from
+## tools/monster_moves.py, which reads this table: seconds from the hit to rest.
+const PACE := {
+	"sun_scarab":.95,"sirocco":.95,"dune_reaver":.75,
+	"gloamstalker":.8,"cinderclasp":.9,"khepra":.95,"siltmaw":.95,"pyre_herald":.95,"slagback":.95,
+	"giltwatch":.95,"gloomfang":.95,"road_breaker":.95,"road_bowyer":.95,"road_hexer":.95,"road_knife":.9,"road_warden":.95,
+	"mire_harrower":.95,"knellwing":.95,"cinder_eye":.95,"vesper_owl":.95,"spire_drake":.95,"tideclaw":.95,
+	"ice_queen":.56,"crystal_crocodile":.88,"crystal_serpent":.8,
+}
+## Skills that use the second, stronger attack.
+const STRONG := ["flurry","bonk","life_fracture","impale","firebolt","gbow_confident_shot","shatter","rbow_silencing_arrow","gouge","rend","dstaff_entangling_roots"]
 const MOVES := {
 	"duck": ["Paddle Splash","49bbdf","dcffff",.5,0.45,5],
 	"lamb": ["Woolly Ram","e4b058","fff2c9",.5,0.65,5],
@@ -108,52 +119,52 @@ const MOVES := {
 	"elephant_calf": ["Trunk Flick","62cbe3","d2fffa",.5,0.6,5],
 	"mama_elephant": ["Ivory Sweep","d9b786","fff7dc",.5,0.85,5],
 	"papa_elephant": ["Earth Stamp","b27740","ffe5ae",.5,1.0,5],
-	"khepra": ["Funeral Shroud","c868ff","ffe1a4",.6,1.2,6],
-	"siltmaw": ["Dune Breach","41dec9","ffe1a4",.6,.9,6],
+	"khepra": ["Funeral Shroud","c868ff","ffe1a4",.5,1.2,6],
+	"siltmaw": ["Dune Breach","41dec9","ffe1a4",.5,.9,6],
 	"vorrakh": ["Solar Maw","ff4406","ffda54",46./66.,1.55,12],
 	"veyl": ["Usurer’s Chain","19ffc4","ffad38",46./66.,1.55,8],
 	"kharoz": ["Sunfire Verdict","ff4a0a","ffdf54",46./66.,1.55,12],
 	"ossivar": ["Marrow Requiem","16dabf","fff2c4",50./70.,1.65,12],
-	"giltwatch": ["Midnight Chime","ffaf31","39ffde",.625,1.45,12],
+	"giltwatch": ["Midnight Chime","ffaf31","39ffde",.5,1.45,12],
 	"bee": ["Needle Dive","ffac18","fff5a2",.5,.45,6],
 	"bear": ["Timber Swipe","d97936","fff4d8",.5,.85,3],
 	"bear_cub": ["Scramble Pounce","bb873d","f6d884",.5,.55,4],
-	"gloomfang": ["Feral Pounce","a52afa","ff69bc",.625,.85,6],
-	"road_breaker": ["Roadquake","ff692a","ffd581",0.625,1.05,5],
-	"road_bowyer": ["Split Feather","87ec85","ffedbf",0.82,1.15,5],
-	"road_hexer": ["Violet Spiral","b33afe","ffbaf8",0.82,1.4,5],
-	"road_knife": ["Crosscut","16debe","e5fff9",0.625,0.55,5],
-	"road_warden": ["Shield Rush","ffb334","fff2ab",0.625,0.85,5],
+	"gloomfang": ["Feral Pounce","a52afa","ff69bc",.5,.85,6],
+	"road_breaker": ["Roadquake","ff692a","ffd581",.5,1.05,5],
+	"road_bowyer": ["Split Feather","87ec85","ffedbf",.5,1.15,5],
+	"road_hexer": ["Violet Spiral","b33afe","ffbaf8",.5,1.4,5],
+	"road_knife": ["Crosscut","16debe","e5fff9",.5,0.55,5],
+	"road_warden": ["Shield Rush","ffb334","fff2ab",.5,0.85,5],
 	"vesperion": ["Requiem of Glass","42ffe3","ffce65",64./84.,2.15,12],
-	"cinderclasp": ["Amber Vice","ff7430","fff0a1",.625,.62,6],
-	"gloamstalker": ["Undertow","1fffe1","ff619a",.625,.72,4],
-	"veilbloom": ["Pollen Lance","de67ff","fff4a8",.82,1.30,8],
-	"knellwing": ["Last Toll","39f6e1","ffdd88",.85,1.30,8],
-	"bilewraith": ["Venom Surge","82df09","eeff65",.8,1.1,5],
-	"mire_harrower": ["Rending Grasp","d31546","ffe2bb",.625,.95,4],
-	"pyre_herald": ["Furnace Spiral","ff3809","ffdc6b",.75,1.35,8],
-	"cinder_eye": ["Cinder Gaze","ff3609","ffe785",.75,1.15,7],
-	"ice_queen": ["Winter's Crown","58caff","edffff",.625,.95,6],
-	"vampire_countess": ["Scarlet Swarm","e71359","ffacd4",.625,.85,3],
-	"crystal_crocodile": ["Ruby Snap","ff3028","ffd599",.625,.62,8],
-	"crystal_serpent": ["Triple Fang","b637ff","ffc761",.56,.72,3],
-	"sun_scarab": ["Solar Ram","ffc223","43ffd6",.625,.75,3],
-	"opal_cobra": ["Opal Fang","18ffd1","da70fc",.625,.75,3],
-	"sirocco": ["Mirage Vortex","ff9837","59ffff",.625,.75,3],
-	"glass_stinger": ["Glass Needle","eb5cff","ff9522",.625,.75,3],
-	"maw_of_dust": ["Sand Bloom","f87c19","ffdb78",.625,.75,3],
-	"dune_reaver": ["Scissor Sands","ff982d","ff47f5",.625,.76,4],
-	"cloudhart": ["Briar Rush","3affce","ffd359",.625,.75,3],
-	"vesper_owl": ["Twilight Dive","d672ff","ffcc47",.625,.75,3],
-	"spire_drake": ["Spire Snap","4ccfff","fff5cf",.625,.75,3],
-	"tideclaw": ["Reef Crusher","ff7247","ffde70",.625,.75,3],
-	"aurora_ray": ["Aurora Sweep","8d67ff","39faff",.625,.75,3],
-	"aetherling": ["Aether Spiral","21dcff","e492ff",.57,.55,5],
-	"golem1": ["Fault Line","ff6822","ffdf83",.55,.79,5],
-	"golem2": ["Amethyst Bloom","ae42ff","ffcbfa",.55,.79,8],
-	"slagback": ["Scalding Bite","ff4906","ffcb67",.58,.65,6],
-	"cindermaw": ["Caldera Fist","ff3e06","ffcb43",.55,.79,7],
-	"golem3": ["Storm Hammer","2174ff","97ffff",.55,.79,4],
+	"cinderclasp": ["Amber Vice","ff7430","fff0a1",.5,.62,6],
+	"gloamstalker": ["Undertow","1fffe1","ff619a",.5,.72,4],
+	"veilbloom": ["Pollen Lance","de67ff","fff4a8",.65,1.30,8],
+	"knellwing": ["Last Toll","39f6e1","ffdd88",.5,1.30,8],
+	"bilewraith": ["Crossed Venom","6fe00c","e6ff6a",33./54.,1.1,5],
+	"mire_harrower": ["Rending Grasp","d31546","ffe2bb",.5,.95,4],
+	"pyre_herald": ["Furnace Spiral","ff3809","ffdc6b",.5,1.35,8],
+	"cinder_eye": ["Cinder Gaze","ff3609","ffe785",.5,1.15,7],
+	"ice_queen": ["Winter's Crown","58caff","edffff",.5,.95,6],
+	"vampire_countess": ["Crimson Edge","f0142f","ff8f86",.5,.85,3],
+	"crystal_crocodile": ["Ruby Snap","ff3028","ffd599",.5,.62,8],
+	"crystal_serpent": ["Triple Fang","b637ff","ffc761",.5,.72,3],
+	"sun_scarab": ["Solar Ram","ffc223","43ffd6",.5,.75,3],
+	"opal_cobra": ["Opal Fang","12e6c0","b06bff",.5,.75,3],
+	"sirocco": ["Mirage Vortex","ff9837","59ffff",.5,.75,3],
+	"glass_stinger": ["Glass Needle","a43cff","4d9dff",.5,1.3,3],
+	"maw_of_dust": ["Golden Maw","f59a12","ffe27a",.5,.75,8],
+	"dune_reaver": ["Scissor Sands","ff982d","ff47f5",.5,.76,4],
+	"cloudhart": ["Skyfall Antlers","ff1a12","ff5040",.5,.75,8],
+	"vesper_owl": ["Twilight Dive","d672ff","ffcc47",.5,.75,3],
+	"spire_drake": ["Spire Snap","4ccfff","fff5cf",.5,.75,3],
+	"tideclaw": ["Reef Crusher","ff7247","ffde70",.5,.75,3],
+	"aurora_ray": ["Aurora Volley","8d67ff","39faff",.5,1.3,3],
+	"aetherling": ["Psychic Howl","8a14ff","e02cff",.5,1.3,5],
+	"golem1": ["Fault Line","ff6822","ffdf83",.5,.79,5],
+	"golem2": ["Amethyst Bloom","ae42ff","ffcbfa",.5,.79,8],
+	"slagback": ["Scalding Bite","ff4906","ffcb67",.5,.65,6],
+	"cindermaw": ["Caldera Fist","ff3e06","ffcb43",.5,.79,7],
+	"golem3": ["Storm Hammer","2174ff","97ffff",.5,.79,4],
 	"orivane": ["Gilded Shear","ff8a24","65fff6",.625,1.,8],
 	"prismarch": ["Prism Break","40ffea","ff8aff",2./3.,1.2,7],
 	"azure_dragon": ["Thunder Breath","2985ff","c5ffff",30./54.,1.,6],
@@ -183,7 +194,7 @@ var fireball_center := Vector3.ZERO
 func _ready() -> void:
 	actor = get_parent()
 	move = MOVES[actor.species]
-	motion = preload("res://scripts/creature_motion.gd").PROFILES.get(actor.species,[])
+	motion = preload("res://scripts/creature_motion.gd").PROFILES.get(actor.species,[.5,1.3] if PACE.has(actor.species) else [])
 	actor.impact_delay = move[4]
 	actor.attack_duration = actor._player.get_animation(actor._clips.attack).length
 	contact = actor.attack_duration * move[3]
@@ -238,10 +249,46 @@ func _build() -> void:
 	seal.material_override = ink
 	seal.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(seal)
-	if actor.species in LanternStrike.STYLES:
+	if ResourceLoader.exists("res://scripts/moves/"+actor.species+".gd"):
+		spell_fx = load("res://scripts/moves/"+actor.species+".gd").new()
+		add_child(spell_fx)
+	elif actor.species in LanternStrike.STYLES:
 		lantern = LanternStrike.new()
 		add_child(lantern)
 		lantern.setup(self)
+	elif actor.species=="veilbloom":
+		spell_fx = preload("res://scripts/veilbloom_whirl.gd").new()
+		add_child(spell_fx)
+	elif actor.species=="maw_of_dust":
+		spell_fx = preload("res://scripts/maw_charge.gd").new()
+		add_child(spell_fx)
+	elif actor.species=="bilewraith":
+		spell_fx = preload("res://scripts/bile_blades.gd").new()
+		add_child(spell_fx)
+	elif actor.species=="cloudhart":
+		spell_fx = preload("res://scripts/antler_slam.gd").new()
+		add_child(spell_fx)
+	elif actor.species=="cindermaw":
+		spell_fx = preload("res://scripts/cindermaw_brawl.gd").new()
+		add_child(spell_fx)
+	elif actor.species in ["golem1","golem2","golem3"]:
+		spell_fx = preload("res://scripts/golem_brawl.gd").new()
+		add_child(spell_fx)
+	elif actor.species=="vampire_countess":
+		spell_fx = preload("res://scripts/crimson_blades.gd").new()
+		add_child(spell_fx)
+	elif actor.species=="opal_cobra":
+		spell_fx = preload("res://scripts/cobra_strike.gd").new()
+		add_child(spell_fx)
+	elif actor.species=="glass_stinger":
+		spell_fx = preload("res://scripts/glass_sting.gd").new()
+		add_child(spell_fx)
+	elif actor.species=="aetherling":
+		spell_fx = preload("res://scripts/psychic_howl.gd").new()
+		add_child(spell_fx)
+	elif actor.species=="aurora_ray":
+		spell_fx = preload("res://scripts/aurora_volley.gd").new()
+		add_child(spell_fx)
 	elif actor.species=="vesperion":
 		spell_fx = preload("res://scripts/vesperion_requiem.gd").new()
 		add_child(spell_fx)
@@ -310,6 +357,32 @@ func begin(first: float, last: float, target: Node3D, skill := "", radius := 0.)
 		if actor.species in ["kharoz","veyl","vorrakh"] and role=="nova":
 			contact = 60./30.
 		recovery = minf(.68,actor.attack_duration-contact)
+	elif actor.species in ["cindermaw","golem1","golem2","golem3"]:
+		role = "attack"
+		if skill == "bonk_t5":
+			role = "spin" if actor.species == "cindermaw" else "smash"
+		# They rest 1.15 s after a punch and longer after the skill, so both can play out.
+		recovery = .9 if role == "attack" else 1.05
+	elif actor.species in ["aurora_ray","glass_stinger","aetherling"]:
+		role = "charge" if skill.begins_with("gbow_confident_shot") else "attack"
+		recovery = 1.
+	elif PACE.has(actor.species):
+		role = "attack"
+		for word: String in STRONG:
+			if skill.begins_with(word):
+				role = "charge"
+		actor.attack_duration = actor._player.get_animation(actor._clips[role]).length
+		contact = actor.attack_duration*move[3]
+		recovery = PACE[actor.species]
+	elif actor.species == "opal_cobra":
+		role = "charge" if skill.begins_with("flurry") else "attack"
+		# The charge is a longer clip, keyed finely enough to rattle.
+		actor.attack_duration = actor._player.get_animation(actor._clips[role]).length
+		contact = actor.attack_duration*move[3]
+		recovery = .95
+	elif actor.species == "vampire_countess":
+		role = "smash" if skill.begins_with("harvest") else "attack"
+		recovery = .7 # Her next swing can start this soon.
 	elif actor.species == "vesperion":
 		nova_range = radius if radius > 0 else actor.attack_reach + actor.body_radius
 	if not pieces:
@@ -375,8 +448,10 @@ func release(tick: float, target: Node3D, skill := "") -> void:
 		begin(tick-delay*100,tick,target,skill)
 	if visible and is_instance_valid(target):
 		_aim_at(target.global_position)
-		if not landed and role == "attack":
-			preload("res://scripts/monster_attack_audio.gd").contact(actor,actor.species)
+		if not landed and role in ["attack","spin","smash","charge"]:
+			var sound: String = actor.species+"_"+role
+			const Sounds := preload("res://scripts/monster_attack_audio.gd")
+			Sounds.contact(actor,sound if Sounds.PAIRS.has(sound) else actor.species)
 		if skill_audio and not landed:
 			var center: bool = role=="nova" or actor.species=="vesperion"
 			skill_audio.impact(role,global_position if center else to_global(dest))
@@ -391,11 +466,15 @@ func stop_cast() -> void:
 		spell_fx.cancel()
 	elif actor.species in ["azure_dragon","kharoz"] and spell_fx:
 		spell_fx.silence_charge()
+	elif PACE.has(actor.species) and spell_fx:
+		spell_fx.rest()
+	elif actor.species in ["cloudhart","cindermaw","golem1","golem2","golem3","aurora_ray","glass_stinger","vampire_countess","opal_cobra","aetherling"] and spell_fx:
+		spell_fx.rest()
 	if actor.boss_motion:
 		actor.boss_motion.sample(0.,0.,false)
 	if actor.species in WILDLIFE:
 		actor._model.rotation = Vector3.ZERO
-	if actor.species in WILDLIFE or actor.species == "gloomfang":
+	if actor.species in WILDLIFE or actor.species in ["gloomfang","maw_of_dust"]:
 		actor._model.position = Vector3.UP*actor.foot_offset
 	if bell and not landed:
 		bell.stop()
@@ -459,6 +538,9 @@ func sample(now: float) -> void:
 		_burst(r)
 	pieces.visible_instance_count = used
 
+func impact_seconds() -> float:
+	return (impact-start)*.01
+
 func _line(a: Vector3,b: Vector3,width: float,color: Color) -> void:
 	var axis := b-a
 	if axis.length_squared()<.000001 or width<.0001:
@@ -485,141 +567,6 @@ func _pattern(p: float,r: float,ground: Vector3) -> void:
 	var x := Vector3.RIGHT
 	var z := Vector3.BACK
 	match actor.species:
-		"cinderclasp":
-			# The pincers close from opposite sides on the contact tick.
-			for side: int in [-1,1]:
-				for i in 12:
-					var f := i/11.
-					var angle := f*1.6-.8
-					var jaw := dest+x*side*(.14+1.1*(1.-travel)+.36*cos(angle*2.))+z*sin(angle)*.84
-					jaw.y += .26*cos(f*PI)+r*.45
-					_line(jaw,jaw-x*side*(.13+.14*(i%2)),.065*p*fade,accent)
-					_line(jaw,jaw+z*.16,.046*p*fade,primary)
-		"gloamstalker":
-			# A staggered double trail traces the two saber teeth.
-			for side: int in [-1,1]:
-				for i in 16:
-					var f := maxf(0.,travel-i*.035)
-					var tooth := origin.lerp(dest,f)+x*side*(.21+.28*sin(PI*f))+up*.46*sin(PI*f)
-					_line(tooth,tooth-up*(.37-.018*i)-z*.16,(16-i)*.005*p*fade,accent if i<3 else primary)
-		"veilbloom":
-			# A whorl of pollen contracts into a single dart.
-			var flight := smoothstep(.71,1.,p)
-			for i in 8:
-				var previous := origin
-				for j in 9:
-					var f := j/8.
-					var a := i*TAU/8.+p*4.+f*1.8
-					var radius := (.14+.52*sin(PI*f))*(1.-.91*flight)+r*.56
-					var tip := origin.lerp(dest,flight*f)+(x*cos(a)+up*sin(a))*radius+up*.37*(1.-flight)
-					_line(previous,tip,.034*p*fade,accent if j==8 else primary)
-					previous = tip
-		"khepra":
-			# Two winding linen streamers close into a curse around the victim.
-			for side: int in [-1,1]:
-				var palm := x*.51*side+up*1.35+z*.55
-				var last := palm
-				for i in range(1,27):
-					var f := i/26.0
-					var a := f*TAU*1.6+p*4
-					var spiral := _rad(a)*side*.55+up*(f-.5)*1.6
-					var tip := palm.lerp(dest+spiral*travel,f*travel)
-					tip += up*sin(f*PI)*.36+z*sin(a)*.12
-					_line(last,tip,(.055+.064*f)*fade,primary if i%5 else accent)
-					last = tip
-				for i in 12:
-					var v := _rad(i*TAU/12+side*p*2)
-					var spark := ground+v*(.83-.38*travel+r)+up*(1.+side*.66)
-					_line(spark,spark+up*.21,.074*p*fade,accent)
-		"siltmaw":
-			var wake := ground*smoothstep(.18,.61,p)
-			for i in 30:
-				var spoke := _rad(i*2.4)
-				var age := fposmod(p*2+i*.371,1.)
-				var sand := wake+spoke*(.28+age*.88+r)+up*sin(age*PI)*(.28+.1*(i%4))
-				_line(sand,sand+spoke*.37,.21*fade*p,Color("d59352"))
-			for i in 12:
-				var spoke := _rad(i*TAU/12)
-				var tooth := ground+spoke*(.94+.34*r)
-				var rise := smoothstep(.72,1,p)*fade
-				_line(tooth,tooth+(up*1.32-spoke*.69)*rise,.22*rise,accent if i%3 else primary)
-		"sun_scarab":
-			var sun := origin.lerp(dest,travel)
-			for i in 16:
-				var a := i*TAU/16+p*2.
-				var spoke := x*cos(a)+up*sin(a)
-				_line(sun+spoke*.23,sun+spoke*(.44+.25*(i%2)+r),.063*p*fade,primary if i%2 else accent)
-		"opal_cobra":
-			for side: int in [-1,1]:
-				for j in 10:
-					var f := clampf(travel-j*.038,0,1)
-					var tooth := origin.lerp(dest,f)+up*(.67-.72*f*f)+x*side*(.35-.21*f)
-					_line(tooth,tooth+up*.17-z*.09,.063*p*fade*(1.-j*.09),primary if j<4 else accent)
-		"sirocco":
-			var center := origin.lerp(dest,travel)
-			for i in 30:
-				var a := i*.57+p*9.+r*5.
-				var mote := center+_rad(a)*(.16+.015*i)+up*(i*.046-.6)
-				_line(mote,mote+_rad(a+PI*.5)*.24,.058*p*fade,accent if i%4==0 else primary)
-		"glass_stinger":
-			for j in 16:
-				var f := clampf(travel-j*.029,0,1)
-				var barb := origin.lerp(dest,f)+up*(1.15*(1.-f*f))
-				_line(barb,barb+up*(.09+.22*f)-z*.16,.088*p*fade*(1.-j*.055),primary if j>2 else accent)
-		"maw_of_dust":
-			for i in 14:
-				var spoke := _rad(i*TAU/14)
-				var base := ground+spoke*(1.06-.51*travel+r)
-				_line(base,base+up*(.28+travel*.74)-spoke*.42,.12*p*fade,accent if i%2 else primary)
-		"cloudhart":
-			for side: int in [-1,1]:
-				var root := origin.lerp(dest,travel)+x*side*.17
-				for i in 4:
-					var tip := root+x*side*.16+up*.17+z*.13
-					_line(root,tip,.06*p*fade,primary)
-					_line(tip,tip+up*.31-z*.09,.046*p*fade,accent)
-					root = tip
-		"vesper_owl":
-			for side: int in [-1,1]:
-				for i in 7:
-					var a := i*.27
-					var feather := origin.lerp(dest,travel)+x*side*sin(a)*(.95-.75*travel)+up*(cos(a)*.35+.64*(1-travel))
-					_line(feather,feather-z*.36+up*.26,.057*p*fade,primary if i%2 else accent)
-		"spire_drake":
-			for i in 8:
-				var spoke := x*cos(i*PI*.25)+up*sin(i*PI*.25)
-				var fang := origin.lerp(dest,travel)+spoke*(.59-.44*travel+r)
-				_line(fang,fang-spoke*.18+z*.19,.074*p*fade,accent if i%2 else primary)
-		"tideclaw":
-			for side: int in [-1,1]:
-				for i in 12:
-					var theta := (i-6)*.23
-					var center := dest+x*side*(1.-travel+r)
-					var tip := center+x*side*(.66-.51*cos(theta))+up*.57*sin(theta)
-					_line(tip,tip+x*side*.12*sin(theta)+up*.14*cos(theta),.075*p*fade,accent if i%3==0 else primary)
-		"aurora_ray":
-			for i in 25:
-				var a := i*.24+travel*PI
-				var crest := origin.lerp(dest,travel)+x*cos(a)*.84+up*sin(2*a)*.28+z*sin(a)*.46
-				_line(crest,crest+up*.41*p,.055*p*fade,accent if i%2 else primary)
-		"giltwatch":
-			# Twelve gold hour marks converge on the chest before the pulse.
-			var flight := smoothstep(.62,1,p)
-			var dial := (up*1.25+z*.56).lerp(dest,flight)
-			var radius := .92-.64*travel+.22*flight+r*1.15
-			for i in 12:
-				var a := i*TAU/12+p*TAU*.5
-				var spoke := x*cos(a)+up*sin(a)
-				var tangent := up*cos(a)-x*sin(a)
-				var edge := dial+spoke*radius
-				_line(edge,edge+spoke*(.12 if i%3 else .25),.048*fade,primary)
-				_line(edge,edge+tangent*radius*.26,.025*fade,accent)
-				_line(edge,edge-tangent*radius*.26,.025*fade,accent)
-				if flight>0:
-					_line(edge,edge-z*.82*sin(PI*flight),.034*fade,primary)
-			var hand := x*sin(p*TAU)+up*cos(p*TAU)
-			_line(dial,dial+hand*radius,.052*fade,primary)
-			_line(dial,dial+up*radius*.64,.034*fade,accent)
 		"duck":
 			# Wings scoop water into two crossing sprays.
 			actor._model.rotation.z = .29*sin(TAU*p)*fade
@@ -742,213 +689,3 @@ func _pattern(p: float,r: float,ground: Vector3) -> void:
 				var side := -1. if i%2 else 1.
 				var dust := ground+x*side*(.14+.66*r)+up*sin(PI*r)*(.12+.06*(i%5))+z*(i%7-3)*.07
 				_line(dust,dust+x*side*.12+up*.06,.047*hop*fade,primary if i%3 else accent)
-		"gloomfang":
-			var extension := travel*(1-smoothstep(0,.94,r))
-			var leap := maxf(0,minf(length_m,4.0)-1.18)*extension
-			actor._model.position = z*leap+up*(actor.foot_offset+height*extension)
-			var spine: Vector3 = actor._model.position+up*(.94+.54*sin(PI*travel))
-			for side in [-1.0,1.0]:
-				for i in 4:
-					var streak := spine+x*float(side)*(.24+.065*i)+up*.08*i
-					_line(streak,streak-z*(.22+.9*travel-.08*i),.024*p*fade,primary)
-				for i in 9:
-					var a := PI*i/9
-					var tip := dest+x*float(side)*(.16+.48*sin(a))*(1+r)+up*.57*cos(a)
-					_line(tip,tip-up*.19+x*float(side)*.15*cos(a),.045*travel*fade,accent)
-			for i in 10:
-				var tail := spine-z*(1.15+.084*i)+up*(.25+.12*sin(p*9+i*.54))
-				_line(tail,tail-z*.11,.061*(1-i*.09)*fade,primary if i>3 else accent)
-		"road_breaker":
-			var slam := smoothstep(.49,1,p)
-			var head := (up*2.7+z*.27).lerp(ground+up*.14,slam)
-			for i in 12:
-				var spoke := _rad(i*TAU/12)
-				var tip := head+spoke*(.16+r*1.35)
-				_line(tip,tip+spoke*(.08+r*.48)+up*(.43+.75*sin(r*PI)),.055*fade,primary if i%2 else accent)
-		"road_bowyer":
-			var flight := smoothstep(.46,1,p)
-			var hand := up*1.34+z*.48
-			var tip := hand.lerp(dest,flight)+up*.33*sin(PI*flight)
-			var axis := (dest-hand+up*cos(flight*PI)).normalized()
-			_line(tip-axis*.74,tip,.027*fade,accent)
-			_line(tip-axis*.16,tip,.064*fade,primary)
-			_line(tip-axis*.74,tip-axis*(.75+flight),.022*fade,primary)
-		"road_hexer":
-			var flight := smoothstep(.41,1,p)
-			var orb := (up*2.03+z*.3).lerp(dest,flight)+up*.35*sin(PI*flight)
-			_line(orb-up*.21,orb+up*.21,.19*fade,accent)
-			for i in 24:
-				var a := i*TAU/12+p*11
-				var ring := .29+.13*sin(i*3.1+p*7)+r
-				var v := x*cos(a)+up*sin(a) if i<12 else _rad(a)
-				_line(orb+v*ring,orb+v*.14-z*.24,.046*fade,primary)
-		"road_knife":
-			for side: int in [-1,1]:
-				var axis := (x*side+up).normalized()
-				var tip := dest+axis*(1.55*smoothstep(.42,1,p)-.76)
-				_line(tip,tip-axis*.96,.061*fade*p,accent)
-				_line(tip-axis*.5,tip-axis*1.46,.035*fade*p,primary)
-		"road_warden":
-			var center := (up+z*.35).lerp(dest,smoothstep(.51,1,p))
-			for i in 12:
-				var a := i*TAU/12
-				var v := x*cos(a)+up*sin(a)
-				var b := a+TAU/12
-				var radius := .39+.75*r
-				_line(center+v*radius,center+(x*cos(b)+up*sin(b))*radius,.056*fade,accent)
-				_line(center+v*radius,center+v*radius-z*.48*p,.032*fade,primary)
-		"mire_harrower":
-			var grip := smoothstep(.54,1,p)
-			for side: int in [-1,1]:
-				for finger in 4:
-					var offset: Vector3 = x*side*(1.12-.96*grip+.34*r)+up*(.32-.107*finger-.38*r)
-					var tip: Vector3 = dest+offset-z*(1-grip)*.78
-					var trail: Vector3 = x*side*(.14+.24*grip)+up*.14-z*.28
-					_line(tip,tip+trail,.024*grip*fade,accent)
-					_line(tip+trail,tip+trail*1.6-z*.12,.016*grip*fade,primary)
-		"knellwing":
-			if p >= .69 and not tolled:
-				tolled = true
-				bell.play()
-			for ring in 3:
-				var phase := clampf((p-.69-.045*ring)/.31+r,0,1)
-				var center := (up*.82).lerp(dest,phase)
-				var radius := (.11+.29*p+.085*ring+.33*sin(PI*phase)+r)*fade
-				for i in 24:
-					var a := TAU*i/24+p*2
-					var b := a+TAU/24
-					var v := x*cos(a)+up*sin(a)
-					var w := x*cos(b)+up*sin(b)
-					_line(center+v*radius,center+w*radius,.024*fade,primary if ring!=1 else accent)
-		"bilewraith":
-			var flight := clampf((p-.57)/.43,0,1)
-			var mouth := up*(2.08-.24*flight)+z*(.36+.32*flight)
-			var glob := mouth.lerp(dest,flight)+up*.83*sin(PI*flight)
-			var size := (.04+.19*smoothstep(.15,.55,p))*fade
-			_line(glob-up*size,glob+up*size,size,primary)
-			for i in 16:
-				var spread := _rad(i*2.4+p*4)
-				var lag := maxf(0,flight-.023*i)
-				var bead := mouth.lerp(dest,lag)+up*.83*sin(PI*lag)
-				bead += spread*(.08+.16*sin(PI*lag))*(1-flight)
-				bead = bead.lerp(ground+spread*(.7+.05*i),r)+up*sin(r*PI)*.5
-				_line(bead-up*size*.35,bead+up*size*.46,size*.31,accent if i%3 else primary)
-		"pyre_herald":
-			var muzzle := up*1.52+z*.5
-			var flight := clampf((p-.49)/.51,0,1)
-			var charge := smoothstep(0,.49,p)
-			fireball_center = muzzle.lerp(dest,flight)+up*.32*sin(PI*flight)
-			var size := (.065+.24*charge)*fade
-			_line(fireball_center-up*size,fireball_center+up*size,size,accent)
-			# Three helices contract from the horn tips, then trail the shot.
-			for i in 3:
-				var previous := fireball_center
-				for j in range(1,16):
-					var f := j/15.0
-					var a := i*TAU/3+p*11-f*4.5
-					var spoke := x*cos(a)+up*sin(a)
-					var lag := maxf(0,flight-f*.22)
-					var radius := (.18+f*(.93-.76*charge))*(1-.64*flight)+r*.83
-					var point := muzzle.lerp(dest,lag)+up*.32*sin(PI*lag)+spoke*radius
-					_line(previous,point,(.118-.085*f)*fade,primary if j>4 else accent)
-					previous = point
-		"cinder_eye":
-			var muzzle := up*1.56+z*.84
-			var flight := clampf((p-.46)/.54,0,1)
-			fireball_center = muzzle.lerp(dest,flight)+up*.48*sin(PI*flight)
-			var size := (.06+.19*smoothstep(0,.46,p))*fade
-			_line(fireball_center-up*size,fireball_center+up*size,size,accent)
-			for i in 14:
-				var a := TAU*i/14+p*9
-				var spoke := x*cos(a)+up*sin(a)
-				var tail := fireball_center+spoke*size
-				var lag := minf(flight,.09+.025*(i%5))
-				var wake := muzzle.lerp(dest,flight-lag)+up*.48*sin(PI*(flight-lag))
-				_line(tail,wake+spoke*(.49*(1-travel)+size*.42)-z*.16,size*.35,primary if i%3 else accent)
-		"ice_queen":
-			for i in 6:
-				var spoke := _rad(TAU*i/6+1-p)
-				var tip := ground+spoke*(.87-.26*p+.33*r)+up*(2.5*(1-travel)+.25)
-				_line(tip,tip+(up+spoke*.38)*p*1.35*fade,.145*fade,primary)
-				_line(tip,tip+up*.59*p*fade,.068*fade,accent)
-		"vampire_countess":
-			for i in 9:
-				var f := clampf(travel*1.35-i*.04,0,1)
-				var a := i*2.4+p*5+r*4
-				var bat := origin.lerp(dest,f-r*.85)+_rad(a)*(.18+.64*sin(f*PI)+r*.45)+up*sin(a*2)*.34
-				for sign_x in [-1,1]:
-					var elbow: Vector3 = bat+(x*sign_x+up*sin(26*p+21*r+i))*.19*fade
-					_line(bat,elbow,.07*fade,primary)
-					_line(elbow,elbow+(x*sign_x-up)*.12*fade,.04*fade,Color("641448"))
-		"crystal_crocodile":
-			for side in [-1,1]:
-				for i in 9:
-					var bite: Vector3 = origin.lerp(dest,travel)+x*(i-4)*.16+up*side*(.83*(1-travel)+.15+r*.42)-z*absf(i-4)*.08
-					_line(bite,bite-up*side*(.2+.22*(i%3))*fade,.085*p*fade,accent)
-					_line(bite,bite+x*.21,.074*p*fade,primary)
-		"dune_reaver":
-			for side in [-1,1]:
-				for i in 13:
-					var a := (i/12.0-.5)*2.1
-					var claw: Vector3 = origin+x*side*.78-up*.35
-					var slash: Vector3 = claw.lerp(dest,travel)+x*side*(a+.58*(1-travel))+up*(a*.69-r)+z*(.14-.46*a*a)
-					_line(slash,slash+(x*side+up*.69-z*.92*a)*.28,.074*sin((i+1)*PI/14)*p*fade,accent if i%4==0 else primary)
-		"crystal_serpent","aetherling":
-			var snake: bool = actor.species == "crystal_serpent"
-			for i in (3 if snake else 2):
-				var last := origin
-				# The three necks lunge in sequence in the source clip.
-				var lead := (i-1)*.12 if snake else 0.0
-				for j in 12:
-					var f := clampf(travel-lead*sin(travel*PI)-j*.052,0,1)
-					var a := f*TAU*1.4+p*3+i*PI
-					var offset := x*(i-1)*(1.04+.72*sin(f*PI))+up*(.76-absf(i-1)*.86+sin(f*PI)*.65) if snake else (x*cos(a)+up*sin(a))*.39
-					var point := origin.lerp(dest,f)+offset*(1-f*f)
-					if j>0:
-						_line(last,point,.095*(1-j/13.)*fade,accent if j<3 else primary)
-					last = point
-				_line(last,last+up*.28,.115*fade*(1-travel),accent)
-		"slagback":
-			var bite := ground + up*.52
-			for side: float in [-1.0,1.0]:
-				var fang := bite + x*side*(.78-.57*travel+.18*r) - z*.27
-				_line(fang+up*.48,fang,.106*p*fade,accent)
-				_line(fang,fang+z*.44-x*side*.17,.081*p*fade,primary)
-			for i in 16:
-				var spoke := _rad(i*TAU/16)
-				var puff := ground+spoke*(.42+.98*r)+up*sin(r*PI)*(.23+.09*(i%4))
-				_line(puff,puff+spoke*.38,.21*sin(r*PI),Color("bf7847"))
-		"cindermaw":
-			for i in 9:
-				var spoke := _rad(i*TAU/9.0)
-				var knee := ground + spoke*(.28+.58*r) + _rad(i*2.7)*.14
-				var tip := ground + spoke*(.52+1.23*r)
-				_line(ground,knee,.075*p*fade,accent)
-				_line(knee,tip,.06*p*fade,primary)
-				if landed:
-					var lift := sin(PI*r)
-					_line(tip,tip+(up+spoke*.4)*lift*(.5+.23*(i%3)),.19*fade,primary)
-					var dust := tip + up*.22*lift
-					_line(dust,dust+spoke*.54,.34*lift,Color("ae6843"))
-		"golem1","golem2","golem3":
-			for i in 10:
-				var spoke := _rad(i*TAU/10)
-				var seed := ground+spoke*(.75+.3*(1-p)+r*.55)
-				var rise := p*.21+sin(r*PI)
-				if actor.species == "golem1":
-					_line(ground,seed,.048*p*fade,accent)
-					_line(seed,seed+(up+spoke)*rise*.62,.18*fade,primary)
-				elif actor.species == "golem2":
-					_line(seed,seed+(up+spoke*.43)*rise*(1.1+.48*(i%2)),.13*fade,primary)
-					_line(seed,seed+up*rise*.85,.066*fade,accent)
-				else:
-					_bolt(origin+spoke*.4,seed.lerp(dest,travel),i,p,r)
-
-func _bolt(a: Vector3,b: Vector3,index: int,p: float,r: float) -> void:
-	var last := a
-	for i in range(1,9):
-		var point := a.lerp(b,i/8.)
-		if i<8:
-			point += _rad(i*12.7+index*4.3+floor((p+r)*19))*.24
-		_line(last,point,.046*p*(1-r),accent if i%2 else primary)
-		last = point

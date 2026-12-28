@@ -32,11 +32,11 @@ func run() -> void:
 		mob._model_sleeping = false
 		mob.strike.begin(0,75,target)
 		mob.strike.sample(60)
-		assert(mob.strike.used>0)
+		assert((mob.strike.spell_fx.drawn() if mob.strike.PACE.has(mob.species) else mob.strike.used)>0)
 		mob.strike.release(75,target)
 		mob.strike.sample(75)
-		assert(mob.strike.landed and absf(mob._player.current_animation_position-.75)<.02)
-		mob.strike.sample(130)
+		assert(mob.strike.landed and absf(mob._player.current_animation_position-mob.strike.contact)<.02)
+		mob.strike.sample(76.+mob.strike.recovery*100.)
 		assert(not mob.strike.visible)
 	print("Fauna ",counts)
 	var ok := true

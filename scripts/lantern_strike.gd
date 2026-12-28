@@ -1,6 +1,6 @@
 extends Node3D
 ## Additional light and blades on the shared MonsterStrike timeline.
-const STYLES := {"cinderclasp":0,"gloamstalker":1,"veilbloom":2}
+const STYLES := {"cinderclasp":0,"gloamstalker":1}
 var ribbons: Array[ShaderMaterial] = []
 var flare: MeshInstance3D
 var style: int
@@ -26,9 +26,9 @@ func setup(strike: Node3D) -> void:
 	strike.ink.set_shader_parameter("lobes",float(strike.move[5]))
 	var strip := PlaneMesh.new()
 	strip.subdivide_width = 40
-	for i in (4 if style == 2 else 2):
+	for i in 2:
 		var blade := layer(strip,preload("res://shaders/lantern_ribbon.gdshader"),tone)
-		# Vertex displacement follows the victim out to Veilbloom's full range.
+		# Vertex displacement follows the victim.
 		blade.custom_aabb = AABB(Vector3(-2,-3,-2),Vector3(4,8,14))
 		var mat := blade.material_override as ShaderMaterial
 		mat.set_shader_parameter("strand",float(i))
@@ -44,7 +44,7 @@ func sample(origin: Vector3, dest: Vector3, p: float, recovery: float, landed: b
 		mat.set_shader_parameter("source",origin)
 		mat.set_shader_parameter("target",dest)
 		mat.set_shader_parameter("phase",p+recovery)
-	var flight := smoothstep(.71 if style == 2 else .44,1.,p)
+	var flight := smoothstep(.44,1.,p)
 	flare.position = origin.lerp(dest,flight)
 	var heat := 2.4*(1.-smoothstep(.0,.72,recovery)) if landed else .82*p
 	flare.material_override.set_shader_parameter("heat",heat)

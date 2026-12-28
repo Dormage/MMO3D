@@ -160,7 +160,7 @@
       "rank": "normal",
       "health": 135,
       "gear": {
-        "main_hand": "scimitar_t2"
+        "main_hand": "great_bow_t2"
       }
     },
     "sirocco": {
@@ -554,7 +554,7 @@
       "rank": "normal",
       "health": 60,
       "gear": {
-        "main_hand": "katana_t2"
+        "main_hand": "great_bow_t2"
       }
     },
     "cloudhart": {
@@ -581,7 +581,7 @@
       "rank": "normal",
       "health": 110,
       "gear": {
-        "main_hand": "katana_t3"
+        "main_hand": "great_bow_t3"
       }
     },
     "golem2": {

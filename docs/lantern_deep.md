@@ -14,7 +14,9 @@ The offline roster uses `data/cave2_monsters.json` and the `cave2/<species>` ent
 
 ## Cave creatures
 
-Cinderclasp closes both pincers with Amber Vice. Gloamstalker crouches and bites with Undertow. Veilbloom opens its petals to fire Pollen Lance. The combat kits and spawn sites retain the original encounter balance. All three have idle, walk, run, attack, hit and death clips. Godot samples attacks against the impact tick in `scripts/monster_strike.gd`.
+Cinderclasp closes both pincers with Amber Vice. Gloamstalker sweeps his tail with Undertow. Veilbloom coils, whirls once around and flings eight pollen comets from the tips of its raised tentacles. The target is hit on the same tick as before. The ring around the caster is decoration, not an area attack. The combat kits and spawn sites retain the original encounter balance. All three have idle, walk, run, attack, hit and death clips. Godot samples attacks against the impact tick in `scripts/monster_strike.gd`.
+
+Veilbloom's spin is one curve, `WHIRL` in `tools/build_deep_fauna.py`. Tentacle lift and lag are computed from its speed, so change the curve rather than individual joints. `scripts/veilbloom_whirl.gd` places the light trails on the animated tips. Preview it with `godot --path . res://tests/veilbloom_stage.tscn`.
 
 The editable rigs are in `art/lantern_deep`. To regenerate the Blender files and GLBs from scratch, run the following from the repository root with Blender 5. This overwrites manual edits to these three rigs. Import the models in Godot before rendering portraits.
 
