@@ -1,8 +1,11 @@
-"""Blender 5. Build the Bilewraith."""
+"""Blender 5. Build the Bilewraith.
+
+blender -b --factory-startup -P tools/build_bilewraith.py
+"""
 import bpy, bmesh, numpy as np
-from mathutils import Vector as V, Euler
+from mathutils import Vector as V, Matrix
 from pathlib import Path
-from math import sin, cos, pi, tau, radians
+from math import sin, cos, pi, tau, radians, exp
 root = Path(globals().get("ROOT") or Path(__file__).resolve().parents[1])
 art = root/'art/bilewraith'
 art.mkdir(exist_ok=True)
@@ -128,8 +131,12 @@ for sign in (-1,1):
              [.031,.193,.173,.07,.002],[deep,green,green,acid],8)
         drip(b,'Root')
     joint('Arm'+tag,p(.496,0,2.441),'Root')
+    joint('Fore'+tag,p(.653,-.023,1.976),'Arm'+tag)
+    joint('Grip'+tag,p(1.2,-.39,1.5),'Fore'+tag) # Summoned weapons are held here.
     tube([p(.29,0,2.52),p(.541,0,2.391),p(.653,-.023,1.976),p(.76,-.218,1.908),p(1.19,-.367,1.549)],
-         [.126,.169,.069,.113,.057],[green,deep,green,acid],8)
+         [.126,.169,.069,.113,.057],[green,deep,green,acid],8,
+         bones=['Arm'+tag,'Arm'+tag,{'Arm'+tag:.5,'Fore'+tag:.5},'Fore'+tag,'Fore'+tag])
+    part='Fore'+tag
     spike(p(.733,-.246,1.944),p(1.148,-.4,1.606),.047,ivory)
     a=p(.65,-.033,1.987)
     spike(a,a+p(0,0,-.378),.058,green)
@@ -197,7 +204,50 @@ def pose(name,x=0,y=0,z=0,up=0,forward=0):
     for field in ['rotation_euler','location']: b.keyframe_insert(field,frame=frame)
 def curve(*samples):
     return float(np.interp(t,np.linspace(0,1,len(samples)),samples))
-for name,length in [('Idle',96),('Walk',40),('Run',26),('Attack',46),('Hit',14),('Death',54)]:
+def ease(a,b,x):
+    x=min(1,max(0,(x-a)/(b-a)))
+    return x*x*(3-2*x)
+# The game plays the windup through creature_motion.gd's [hold, power] profile.
+# Undo it here so the clip can be written on the same 0..1 clock as the effects.
+HOLD,POWER,CONTACT=.5,1.3,33
+CROSS=.8 # The blades meet and the beam leaves. Shared with scripts/bile_blades.gd.
+clock=np.linspace(0,1,801)
+phase=[.52*ease(0,HOLD,c)+.48*max(0,(c-HOLD)/(1-HOLD))**POWER for c in clock]
+def swing(p):
+    """Blades fall with growing speed and stop dead where they cross."""
+    x=min(1,max(0,(p-.6)/(CROSS-.6)))
+    return (exp(3*x)-1)/(exp(3)-1)
+def turn(name,rotation,parent=None):
+    b=rig.pose.bones[name]
+    rest=b.bone.matrix_local.to_3x3()
+    b.rotation_mode='QUATERNION'
+    m=(parent.inverted() if parent else Matrix.Identity(3))@rotation
+    q=(rest.inverted()@m@rest).to_quaternion()
+    if frame and q.dot(b.rotation_quaternion)<0: q.negate()
+    b.rotation_quaternion=q
+    b.keyframe_insert('rotation_quaternion',frame=frame)
+def frame_of(a,b):
+    a=a.normalized(); c=a.cross(b).normalized()
+    return Matrix((a,c,a.cross(c))).transposed()
+def reach(sign,hand,elbow):
+    """Two-bone arm: put the claw on `hand`, bending the elbow towards `elbow`."""
+    tag=str(sign)
+    a,b,c=(joints[n+tag][0] for n in ('Arm','Fore','Grip'))
+    hand,elbow=V((hand[0]*sign,*hand[1:])),V((elbow[0]*sign,*elbow[1:]))
+    u,v=(b-a).length,(c-b).length
+    d=hand-a
+    l=min(d.length,(u+v)*.995); d.normalize()
+    along=(u*u+l*l-v*v)/(2*l)
+    side=(elbow-d*elbow.dot(d)).normalized()
+    e=a+d*along+side*max(0,u*u-along*along)**.5
+    h=a+d*l
+    n=(c-a).cross(b-a)
+    m=(h-a).cross(e-a)
+    upper=frame_of(e-a,m)@frame_of(b-a,n).transposed()
+    lower=frame_of(h-e,m)@frame_of(c-b,n).transposed()
+    turn('Arm'+tag,upper)
+    turn('Fore'+tag,lower,upper)
+for name,length in [('Idle',96),('Walk',40),('Run',26),('Attack',54),('Hit',14),('Death',54)]:
     act=bpy.data.actions.new(name)
     rig.animation_data.action=act
     for frame in range(length+1):
@@ -206,16 +256,31 @@ for name,length in [('Idle',96),('Walk',40),('Run',26),('Attack',46),('Hit',14),
         pace=1 if name=='Walk' else 1.65 if name=='Run' else 0
         sink=curve(0,.01,.03,.095,.19,.42,.76,.98,1) if name=='Death' else 0
         hit=curve(0,1,.59,.19,0) if name=='Hit' else 0
-        lift=curve(0,.59,1,.93,.12,0,0,0,0) if name=='Attack' else 0
-        snap=curve(0,0,0,0,.63,1,.56,.14,0) if name=='Attack' else 0
+        p=k=0
+        if name=='Attack':
+            p=float(np.interp(min(1,frame/CONTACT),phase,clock))
+            k=max(0,(frame-CONTACT)/(length-CONTACT))
+        back=1-ease(.3,1,k)
+        smash=swing(p)*back
+        lift=ease(.02,.36,p)*back
+        draw=ease(.36,.58,p)*(1-smash)*back
+        jolt=(max(0,1-abs(p-CROSS-.04)/.06)+.35*sin(p*90)*(p>CROSS))*back
 
         wave=sin(w)*(1-sink)
 
-        spit=curve(0,0,0,.2,1,.6,.2,0,0) if name=='Attack' else 0
-        pose('Root',11*lift-19*spit+13*hit-6*pace,up=.09*wave+.15*lift-3.5*sink,forward=.23*spit)
-        pose('Head',4*wave+14*lift-11*spit)
-        pose('Jaw',6*wave-17*lift+26*spit)
-        for sign in (-1,1): pose('Arm'+str(sign),6*wave-24*lift+8*spit,sign*(6*cos(w)+27*lift-18*spit))
+        rise=lift-smash
+        pose('Root',-10*rise-7*draw+17*smash+13*hit-6*pace+2*jolt,up=.09*wave*(1-lift)+.3*rise+.08*draw-.12*smash-3.5*sink,forward=-.2*rise-.12*draw+.42*smash)
+        pose('Head',4*wave-12*rise-6*draw-9*smash+1.5*jolt)
+        pose('Jaw',6*wave+20*draw+24*smash)
+        for sign in (-1,1):
+            sway=V((.05*cos(w),0,.09*wave*(1-lift)))
+            rest=V((1.2,-.39,1.5))+sway+V((.1,.18*pace,.05*pace))*min(1,pace)-V((0,.1,-.3))*hit
+            high=V((1.02,-.1,3.2))+V((-.2,.32,.08))*draw
+            low=V((.5,-.85,2.08))+V((.02*jolt,-.09*ease(CROSS,1,p),.03*jolt))
+            hand=rest.lerp(high,lift/max(.001,back) if back else 0) if p<.6 else high.lerp(low,swing(p))
+            hand+=V((.12,-.42,.3))*sin(pi*swing(p))
+            hand=hand.lerp(rest,1-back)
+            reach(sign,hand,V((1,.35,-.7)).lerp(V((1,.1,-.15)),lift))
         for i in range(len(drops)):
             u=(t+i*.618)%1
             name_d='Drop'+str(i)
@@ -240,3 +305,4 @@ bpy.ops.export_scene.gltf(filepath=str(out),export_format='GLB',use_active_scene
     export_frame_range=False,export_optimize_animation_size=True)
 result=dict(triangles=len(mesh.loop_triangles),bones=len(joints),size=out.stat().st_size)
 bpy.data.libraries.write(str(art/'Bilewraith.blend'),{scene},fake_user=True,compress=True)
+print('bilewraith',result)

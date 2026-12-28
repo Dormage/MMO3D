@@ -80,6 +80,7 @@ ivory=mat('Opal','fff1cd',.27)
 gold=mat('Electrum','efac50',.48)
 night=mat('Indigo','302555')
 legs=[]
+STRAND=('Silk','Mid','Thread','Tip')
 def spine(p,q,r,m,n=7):
     tube([p,q],[r,.004],m,n)
 def limb(label,a,b,c,r,armor,accent):
@@ -203,24 +204,26 @@ def bloom():
     pink=mat('Orchid silk','f778cf',glow=.55)
     lumen=mat('Moon nectar','fff19d',glow=2.)
     mint=mat('Dew','41ffe5',glow=1.6)
+    # Body leans and drifts. Whirl turns everything around the upright axis.
     joint('Body',(0,0,1.58))
+    joint('Whirl',(0,0,1.58),'Body')
     tube([(0,0,.91),(0,0,1.42),(0,0,1.85),(0,0,2.1),(0,0,2.27)],
          [.05,.46,.58,.46,.04],[iris,night,plum,iris],16)
     for i in range(3):
         h=1.5+i*.14
         tube([(0,0,h),(0,0,h+.033)],[.51+i*.047,.51+i*.047],gold,16)
-    joint('Eye',(0,-.42,1.72),'Body')
+    joint('Eye',(0,-.42,1.72),'Whirl')
     for y,r,m in [(-.47,.304,gold),(-.54,.267,ink),(-.58,.223,lumen),(-.65,.123,plum)]:
         ball((0,y,1.71),(r,.076,r),m)
     star(V((0,-.735,1.71)),.047,.113,mint)
-    joint('Bud',(0,0,2.),'Body')
+    joint('Bud',(0,0,2.),'Whirl')
     crystal((0,0,2.),(0,0,.61),.22,pink,lumen)
     for i in range(8):
         a=tau*i/8
         u=V((cos(a),sin(a),0))
         v=V((-sin(a),cos(a),0))
         up=V((0,0,1))
-        joint('Petal'+str(i),u*.31+1.91*up,'Body')
+        joint('Petal'+str(i),u*.31+1.91*up,'Whirl')
         # Folded lobes with raised central veins and pearl edges.
         for sign in (-1,1):
             last=None
@@ -233,17 +236,41 @@ def bloom():
                     if sign==1:tube([verts[last[0]],p],[.024,.016],pink,5)
                 last=row
         ball(p,(.062,.062,.083),lumen)
-        # Each trailing filament has two flexible joints and a lantern seed.
-        q=u*.39+1.44*up
-        tip=u*.65+v*.11+.9*up
-        end=u*.52+v*.21+(.28+.18*(i%2))*up
-        joint('Silk'+str(i),q,'Body')
-        tube([q,(q+tip)*.5+u*.06,tip],[.088,.054,.04],[plum,pink],7)
-        joint('Thread'+str(i),tip,'Silk'+str(i))
-        tube([tip,(tip+end)*.5+v*.09,end],[.04,.033,.016],iris,6)
-        star(end,.086,.164,mint if i%2 else lumen)
+        # Long and short tentacles alternate. Four joints share each skin ring.
+        reach=1.12 if i%2 else .92
+        path=[V((0,0,1.44))+u*.39]
+        for out,side,down in [(.2,.02,.31),(.1,.08,.35),(-.08,.1,.34),(-.1,.07,.28)]:
+            path.append(path[-1]+(u*out+v*side-up*down)*reach)
+        names=[f'{bone}{i}' for bone in STRAND]
+        for j,name in enumerate(names):
+            joint(name,path[j],names[j-1] if j else 'Whirl')
+        points,radii,bones,colors=[],[],[],[]
+        for k in range(13):
+            f=k/12*4
+            j=min(3,int(f))
+            q=f-j
+            before=path[max(0,j-1)]; after=path[min(4,j+2)]
+            c0,c1=path[j],path[j+1]
+            points.append(.5*(2*c0+(c1-before)*q+(2*before-5*c0+4*c1-after)*q*q+(3*c0-before-3*c1+after)*q**3))
+            radii.append(.098*(1-k/12)**.8+.02)
+            # Blend half a segment either side of a joint to bend without creases.
+            near=round(f)
+            w=f-near+.5
+            bones.append({names[j]:1.} if near in (0,4) else {names[near-1]:1-w,names[near]:w} if 0<w<1 else {names[j]:1.})
+            colors.append([plum,plum,iris,iris,iris,pink,pink][min(6,k//2)])
+        tube(points,radii,colors,7,bones=bones,soft=True)
+        for k in (3,5,7):
+            globals()['part']=names[k//3]
+            ball(points[k],(radii[k]*1.3,)*2+(.02,),gold)
+        globals()['part']=names[3]
+        end=points[-1]
+        # A forked fin and lantern seed carry the light on the outside of the spin.
+        for sign in (-1,1):
+            fin=[vert(points[-3]),vert(points[-2]+v*.12*sign+u*.02),vert(end+v*.05*sign-up*.13),vert(end)]
+            face(fin,pink)
+        star(end-up*.05,.09,.17,mint if i%2 else lumen)
         ball(end,(.094,.094,.035),gold)
-        joint('Sepal'+str(i),u*.22+2.06*up,'Body')
+        joint('Sepal'+str(i),u*.22+2.06*up,'Whirl')
         tube([u*.22+2.06*up,u*.405+2.32*up,u*.52+2.53*up],[.063,(.13,.052),.005],[iris,pink],7,axis=v)
 
 def sovereign():
@@ -498,7 +525,140 @@ def radial(bone,i,angle,twist=0):
     a=tau*i/8
     pose(bone,angle*sin(a),-angle*cos(a),twist)
 
-attack={'orivane':48,'cinderclasp':32,'gloamstalker':36,'veilbloom':54}[key]
+# Veilbloom whirls once around before contact on frame 39. Every tentacle angle
+# follows from the turn: speed lifts the whole arm, each joint lags the last.
+WHIRL=[(0,0),(4,-12),(12,-52),(15,-55),(35,396),(40,388),(47,356),(54,361),(60,360)]
+CAST=39
+def track(keys,at):
+    at=min(max(at,keys[0][0]),keys[-1][0])
+    for (a,x),(b,y) in zip(keys,keys[1:]):
+        if at<=b:
+            u=(at-a)/(b-a)
+            return x+(y-x)*u*u*(3-2*u)
+def sprung(goal,stiff,damp,length):
+    # Quarter-frame steps of a damped spring, sampled once per frame.
+    x=goal(0); speed=0; out=[]
+    for n in range(length*8+1):
+        if n%8==0: out.append(x)
+        speed+=(stiff*(goal(n/8)-x)-damp*speed)/8
+        x+=speed/8
+    return out
+def sample(values,at):
+    at=min(max(at,0),len(values)-1)
+    n=int(at)
+    return values[n]+(values[min(n+1,len(values)-1)]-values[n])*(at-n)
+def turning(at):
+    return abs(track(WHIRL,at+.5)-track(WHIRL,at-.5))
+LIFT=sprung(lambda at: min(1.,(turning(at)/24)**1.4) if at>14 else -.17*track([(0,0),(12,1),(15,1)],at),.34,.52,60)
+SWEEP=sprung(lambda at: track(WHIRL,at),1.1,1.35,60)
+
+def swing(bone,i,lift=0,side=0,turn=0,back=0):
+    """Lift outwards, bend along the circle, turn upright, and stream back."""
+    from mathutils import Quaternion
+    a=tau*i/8
+    b=rig.pose.bones[bone]
+    b.rotation_mode='QUATERNION'
+    b.rotation_quaternion=(Quaternion((1,0,0),radians(back)) @ Quaternion((0,1,0),radians(turn))
+        @ Quaternion((cos(a),0,-sin(a)),radians(side)) @ Quaternion((sin(a),0,cos(a)),radians(lift)))
+    b.keyframe_insert('rotation_quaternion',frame=frame)
+
+def squash(amount):
+    b=rig.pose.bones['Whirl']
+    b.scale=(1+amount*.55,1-amount,1+amount*.55)
+    b.keyframe_insert('scale',frame=frame)
+
+def veil_motion():
+    f=frame
+    stream=0
+    lift=[0,0,0,0]; side=[0,0,0,0]
+    wilt=tremble=0
+    if name in ('Idle','Walk','Run'):
+        # A jellyfish stroke: quick squeeze, slow glide. Idle holds two of them.
+        beat=w*2 if name=='Idle' else w
+        stroke=lambda lag: sin(beat-lag+.55*sin(beat-lag))
+        size={'Idle':1.,'Walk':1.25,'Run':1.6}[name]
+        s=stroke(0)
+        drift=sin(w)
+        pose('Body',{'Idle':2.5*sin(w+1.),'Walk':13+4*s,'Run':25+5*s}[name],4.5*drift if not pace else 3*drift,0,
+             .075*size*stroke(.9),0)
+        pose('Whirl',0,0,7*drift if not pace else 5*drift)
+        squash(.05*size*s)
+        pose('Eye',4*sin(w+.6),0,8*sin(2*w+.4))
+        pose('Bud',0,0,14*drift,up=.045*size*stroke(1.6))
+        stream={'Idle':0,'Walk':17,'Run':31}[name]
+        for i in range(8):
+            q=i*pi/4
+            ripple=sin(w*2+q) if not pace else sin(w+q)
+            radial('Petal'+str(i),i,13*size*s+3.5*ripple,3*drift)
+            radial('Sepal'+str(i),i,9*size*stroke(.5)+3*ripple)
+            for j,bone in enumerate(STRAND):
+                lag=.75*(j+1)
+                swing(bone+str(i),i,(9+2*j)*size*stroke(lag)+(5 if j==0 else 2)*sin(w+q-lag),
+                      (4+3*j)*sin(w+q*2-lag),4*sin(w-lag) if j==0 else 0,stream*(.7 if j==0 else .34))
+        return
+    if name=='Attack':
+        turn=track(WHIRL,f)
+        gather=track([(0,0),(12,1),(15,1),(21,0),(60,0)],f)
+        spin=min(1.,LIFT[f]) if LIFT[f]>0 else 0
+        fling=track([(0,0),(24,0),(30,.55),(CAST,1),(47,.25),(60,0)],f)
+        pose('Body',-13*gather+track([(0,0),(28,0),(CAST,17),(50,-4),(60,0)],f),0,0,
+             track([(0,0),(12,-.2),(15,-.21),(27,.46),(34,.44),(46,-.09),(54,.03),(60,0)],f),
+             track([(0,0),(14,-.2),(30,-.06),(CAST,.24),(50,-.03),(60,0)],f))
+        pose('Whirl',0,0,turn)
+        squash(.13*gather-.11*spin+.1*track([(0,0),(36,0),(43,1),(51,-.3),(60,0)],f))
+        pose('Eye',0,0,0,up=.03*spin,forward=.07*fling-.05*gather)
+        pose('Bud',0,0,-60*gather,up=-.1*gather+.24*spin)
+        petal=track([(0,0),(12,66),(16,68),(21,-14),(30,-20),(CAST,-34),(47,14),(54,-3),(60,0)],f)
+        for i in range(8):
+            behind=sample(SWEEP,f-.4)-turn
+            radial('Petal'+str(i),i,petal+5*spin*(i%2),max(-26,min(26,.55*behind)))
+            radial('Sepal'+str(i),i,-.55*petal+22*spin)
+            for j,bone in enumerate(STRAND):
+                late=1.7*j+.35*(i%2)
+                here=sample(LIFT,f-late)
+                before=sample(LIFT,f-late+1.7) if j else 0
+                arm=(84 if i%2 else 74)*(here-before)
+                curl=[0,7,9,13][j]*spin
+                inward=[-16,-20,-24,-28][j]*gather
+                trail=sample(SWEEP,f-.42*(j+1))-sample(SWEEP,f-.42*j)
+                trail=max(-30,min(30,trail))
+                swing(bone+str(i),i,arm+curl+(inward if LIFT[f]<=.02 else inward*(1-spin)),
+                      0 if j==0 else trail*.9,trail*.9 if j==0 else 0)
+        return
+    if name=='Hit':
+        blow=curve(0,1,.45,-.24,.08,0)
+        late=curve(0,.3,1,.35,-.3,0)
+        pose('Body',-19*blow,8*blow,0,.05*blow,-.13*blow)
+        pose('Whirl',0,0,-26*late)
+        squash(.14*blow)
+        pose('Eye',9*blow,0,0,forward=-.06*blow)
+        pose('Bud',0,12*late,30*late,up=-.07*blow)
+        for i in range(8):
+            radial('Petal'+str(i),i,38*blow-9*late,-14*late)
+            radial('Sepal'+str(i),i,18*late)
+            for j,bone in enumerate(STRAND):
+                swing(bone+str(i),i,(34 if j==0 else 12)*(late if j else blow)-(9*j*blow),
+                      (-6*j)*late,-18*late if j==0 else 0,-10*blow)
+        return
+    # Death: one last gasp, a slow unwinding fall, then the veil spreads out.
+    gasp=curve(0,1,.8,.12,0,0,0,0,0,0,0)
+    sink=curve(0,-.05,-.04,.16,.5,.86,1.,.955,1,1,1)
+    spread=curve(0,0,.02,.1,.28,.62,.93,1.05,1,1,1)
+    droop=curve(0,0,0,.12,.3,.52,.78,.95,1.03,1,1)
+    shiver=sin(t*46)*max(0,1-t)**2*.8
+    pose('Body',-9*gasp+7*droop,6*droop,0,.2*gasp-1.02*sink,0)
+    pose('Whirl',0,0,190*curve(0,-.06,-.02,.18,.48,.77,.94,1,1,1,1)+2*shiver)
+    squash(-.09*gasp+.12*curve(0,0,0,0,0,.2,1,.45,.62,.6,.6))
+    pose('Eye',24*droop,0,0,forward=-.05*droop)
+    pose('Bud',0,24*droop,0,up=.18*gasp-.2*droop)
+    for i in range(8):
+        radial('Petal'+str(i),i,34*gasp-(44+9*(i%3))*droop+5*shiver,10*droop)
+        radial('Sepal'+str(i),i,20*gasp-52*droop)
+        for j,bone in enumerate(STRAND):
+            swing(bone+str(i),i,[80,2,6,7][j]*spread+[24,14,10,8][j]*gasp-[0,16,18,16][j]*sin(pi*min(1,droop))*.6+4*shiver,
+                  [0,7,9,11][j]*(1 if i%2 else -1)*spread,(-24 if j==0 else 0)*(droop*(1-droop))*3)
+
+attack={'orivane':48,'cinderclasp':32,'gloamstalker':36,'veilbloom':60}[key]
 clips=[('Idle',96),('Walk',24),('Run',18),('Attack',attack),('Hit',14),('Death',54)]
 if key=='orivane':
     clips[-1:]=[('Reap',40),('Nova',86),('Death',69)]
@@ -547,22 +707,11 @@ for name,length in clips:
             for j,leg in enumerate(legs):
                 stride(*leg,w+pi*(j//2+j%2),spring,fall,up)
         else:
-            pulse=sin(w*2) if pace else wave
-            burst=curve(0,0,0,0,0,.14,1,.4,0) if name=='Attack' else 0
-            pose('Body',pace*11-18*wind+23*burst+14*hit+20*fall,7*wave+15*fall,9*wave+132*fall,
-                 .13*pulse+.26*wind-.2*burst-1.10*fall,.21*burst-.24*wind)
-            pose('Eye',-8*wave+9*wind,0,9*sin(2*w))
-            pose('Bud',0,8*hit,34*wave+50*wind,up=.09*wave+.24*wind-.15*fall+.23*recoil)
-            for i in range(8):
-                flutter=sin(w*2+i*pi/4)
-                radial('Petal'+str(i),i,10*pulse+4*flutter+63*wind-26*burst-37*fall+32*recoil+8*tremor,6*wave)
-                radial('Sepal'+str(i),i,8*flutter+10*wind-41*burst-36*fall)
-                radial('Silk'+str(i),i,13*flutter+36*wind+66*fall,12*wave)
-                radial('Thread'+str(i),i,19*cos(w*2+i*pi/4)-37*burst+32*fall,9*wave)
-    track=rig.animation_data.nla_tracks.new()
-    track.name=name
-    track.strips.new(name,0,act)
-    track.mute=name!='Idle'
+            veil_motion()
+    strip=rig.animation_data.nla_tracks.new()
+    strip.name=name
+    strip.strips.new(name,0,act)
+    strip.mute=name!='Idle'
     act.use_fake_user=True
     rig.animation_data.action=None
 scene.frame_start=0

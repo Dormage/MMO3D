@@ -193,6 +193,35 @@ Open `tests/kharoz.tscn` and press **F6**. Drag to orbit and scroll to zoom. Key
 
 Sunfire Verdict leaves the jackal's muzzle and reaches its target at frame 46. Eclipse Nova drops twelve obelisks at frame 60. The server sets the windup for each attack, including the faster casts at half health. The nova warning follows the dunes and stays fixed when Kharoz turns. Its usual radius is 7.68 m. The turquoise eyes on Sun Seal go dark as the rescue window closes.
 
+Maw of Dust slides back, then charges with exponential acceleration. Only his model moves; the actor stays at its server position. `rush()` in `tools/build_desert_fauna.py` and `GROWTH` in `scripts/maw_charge.gd` must use the same curve. Rebuild him with `blender -b --factory-startup -P tools/build_desert_fauna.py -- maw_of_dust` and preview him with `godot --path . res://tests/maw_of_dust_stage.tscn`.
+
+Bilewraith summons two swords for each attack and crosses them to fire a beam. `scripts/summoned_blade.gd` is the reusable sword: give it two colours, then pass a hilt position, directions, `form` (growing) and `melt` (dissolving) every sample. His clip and `scripts/bile_blades.gd` share the `SWING` and `CROSS` times. Rebuild him with `blender -b --factory-startup -P tools/build_bilewraith.py` and preview him with `godot --path . res://tests/bilewraith_stage.tscn`.
+
+Cloudhart rears up while his antlers charge red, then slams them down and pushes out a wall of air. The push is visual only. The antlers use their own `Antler0`-`Antler2` materials, which `scripts/antler_slam.gd` recolours per animal. It shares the `SLAM` time with `hart()` in `tools/build_sky_fauna.py`. Rebuild him with `blender -b --factory-startup -P tools/build_sky_fauna.py -- cloudhart` and preview him with `godot --path . res://tests/cloudhart_stage.tscn`.
+
+Cindermaw has two attack clips. `Attack` is a right punch on the damage tick followed by a left, and `Spin` plays for his skill (`bonk_t5`). The clip only opens the arms: `scripts/cindermaw_brawl.gd` turns the model twice and draws the tornado, so the turn stays smooth at any frame rate. Both files share the `LEFT` and `WHIRL` times. Each attack still deals its damage once. Rebuild him with `blender -b --factory-startup -P tools/build_cindermaw.py` and preview him with `godot --path . res://tests/cindermaw_stage.tscn`.
+
+The three golems share Cindermaw's double punch: `tools/brawl_rig.py` poses it and `scripts/brawler_fx.gd` draws it, so change it there for all four. Their skill (`bonk_t5`) plays the `Smash` clip. `scripts/golem_impact.gd` then draws what it leaves behind on its own clock: a crack that follows the terrain for golem 1, and stones and crystals for golems 2 and 3 (colours in `LOOKS`). Rebuild them with `blender -b --factory-startup -P tools/build_golems.py` and preview them with `godot --path . res://tests/golem_stage.tscn`.
+
+Aurora Ray is a ranged attacker: he carries `great_bow_t3` with Veilbloom's timing, reach and awareness. `scripts/aurora_volley.gd` draws both attacks: five crystal arrows for the basic shot, and a charged ball with a comet tail for `gbow_confident_shot` (the `Charge` clip). The damage tick is when the first arrow or the ball arrives. `SPIT` and `SHOT` are shared with `tools/build_sky_fauna.py`. Preview with `godot --path . res://tests/aurora_ray_stage.tscn`.
+
+Glass Stinger is ranged too, with `great_bow_t2` and the same timing, reach and awareness as Aurora Ray. He attacks from the tip of his tail (`scripts/glass_sting.gd`): a leap that fires one shattering crystal, and the `Charge` clip for `gbow_confident_shot`, which fires an energy bolt. The ball, comet tail and currents live in `scripts/energy_fx.gd` and are shared with Aurora Ray. `FIRE` and `SHOT` are shared with `tools/build_desert_fauna.py`. Preview with `godot --path . res://tests/glass_stinger_stage.tscn`.
+
+The Vampire Countess fights with summoned crystal swords (`scripts/crimson_blades.gd`, `scripts/crystal_sword.gd`): a one-handed cut for the basic attack, with the players' own `weapon_trail.gd` sweep and fading silhouettes, and the `Smash` clip for `harvest`, a two-handed greatsword blow that leaves crystals behind (`scripts/golem_impact.gd`). Both clips move an empty `Blade` joint that the hands follow and the sword is drawn on. `SWING`, `FALL` and `GREAT` are shared with `tools/build_vampire_countess.py`. Preview with `godot --path . res://tests/vampire_countess_stage.tscn`.
+
+Aetherling is a ranged attacker too: `great_bow_t2` with the same timing and reach. His aggro is 0, so he only fights back. `scripts/psychic_howl.gd` draws both attacks from his mouth (the `Jaw` joint). `scripts/psychic_aura.gd` clings to the victim after either hit; after `gbow_confident_shot` it drains into the ground and leaves curling fractals (`scripts/cobra_discharge.gd` with `curl`). `SPIT` and `SHOT` are shared with `tools/build_aetherling.py`. Preview with `godot --path . res://tests/aetherling_stage.tscn`.
+
+Opal Cobra springs to bite (`scripts/cobra_strike.gd`). Her skill, `flurry`, uses the `Charge` clip: light climbs from tail to head along the model's second UV layer (`shaders/body_charge.gdshader`), the hood rattles, and the bite leaves forked lightning on the ground (`scripts/cobra_discharge.gd`). Preview with `godot --path . res://tests/opal_cobra_stage.tscn`.
+
+The other 25 regular monsters share one system. Each has a basic attack (`Attack`) and a stronger one for its skill (`Charge`), and both land in the middle of their clip.
+
+- **Movement:** `tools/monster_moves.py KEY` (or `all`) writes `Attack`, `Charge`, `Walk`, `Run` and `Death` straight into the monster's GLB. It leaves the mesh, `Idle` and `Hit` alone. The poses are in `tools/moves/`, one file per area. The `.blend` files don't contain these clips, so run it again after any `tools/build_*.py` that exports one of these monsters, then reimport.
+- **Effects:** `scripts/moves/KEY.gd` draws the two attacks with the shapes in `scripts/fx_kit.gd`. They are visual only.
+- **Timing:** `PACE` in `scripts/monster_strike.gd` lists the monsters and how long each takes to recover, which must fit between two attacks. `STRONG` lists the skills that play `Charge`. The movement clips are keyed for the `[.5,1.3]` timing in `scripts/creature_motion.gd`.
+- **Sound:** `KEY` and `KEY_charge` in `scripts/monster_attack_audio.gd`.
+
+Preview any of them with `godot --path . res://tests/monster_stage.tscn -- --species=KEY`, adding `--second` for the skill. **N** and **B** switch monster.
+
 The rig and seven animation tracks are in `art/desert_fauna/kharoz.blend`. Unhide the rig to inspect its NLA tracks. Save manual edits separately before running `tools/build_kharoz.py` in Blender 5, which rebuilds the source and GLB. After reimporting, run `godot --headless --fixed-fps 60 --script tests/test_kharoz.gd` to check cast timing, interruptions, missed windups, terrain alignment and both seal outcomes.
 
 ## Inspect Veyl, the Debt Collector

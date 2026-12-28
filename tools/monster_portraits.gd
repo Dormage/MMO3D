@@ -43,6 +43,15 @@ func render() -> void:
 			# Frame the chest itself, not the light around it.
 			for part in actor._model.find_children("*","GeometryInstance3D",true,false):
 				part.visible = part is MeshInstance3D and part.skin != null
+		if key == "veilbloom":
+			# Loose pollen turns into dark specks on a transparent background.
+			for part in actor.find_children("*","MultiMeshInstance3D",true,false):
+				part.visible = false
+		if key == "maw_of_dust":
+			# His tail is buried in the game, so keep it out of the picture.
+			var spine: Skeleton3D = actor._model.find_children("*","Skeleton3D",true,false)[0]
+			actor._player.pause()
+			spine.set_bone_pose_scale(spine.find_bone("Tail0"),Vector3.ONE*.001)
 		var center: Vector3 = Vector3.UP*actor.model_height*.5
 		camera.size = actor.model_height*3.5
 		var angle := .62 if "elephant" in key or key == "gloamstalker" else .34

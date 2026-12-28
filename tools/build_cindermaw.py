@@ -148,6 +148,7 @@ crust((0,0,2.77),(1.31,.76,.8),12,6)
 tube([(0,-.77,3.14),(0,-.85,2.95),(0,-.94,2.71),(0,-1.07,2.38),(0,-1.13,2.02)], [.03,.115,.07,.155,.01],[lava,hot,lava,hot],7,soft=False)
 mask(0,-.93,1.46,.75)
 for s in (-1,1):
+    part='Chest' # The other side's hand must not carry these ribs.
     tube([(0,-.84,1.47),(.59*s,-.72,1.51),(.85*s,0,1.55),(.45*s,.68,1.48),(0,.7,1.44)],[.085]*5,shadow,7,soft=False)
     for j in range(3):
         z=3.03-.285*j
@@ -169,7 +170,10 @@ for s in (-1,1):
     stone((1.83*s,-.45,1.23),(.39,.38,.31))
     for j in range(3):
         x=(1.61+j*.23)*s
-        tube([(x,-.55,1.25),(x,-.75,.96),(x,-.7,.74),(x-.13*s,-.54,.6)],[.143,.136,.092,.008],[rock,seam,rock],6,soft=False)
+        joint('Finger%d'%j+suffix,(x,-.6,1.14),'Fist'+suffix)
+        tube([(x,-.55,1.25),(x,-.75,.96),(x,-.7,.74),(x-.13*s,-.54,.6)],[.143,.136,.092,.008],[rock,seam,rock],6,soft=False,
+             bones=['Fist'+suffix]+['Finger%d'%j+suffix]*3)
+    joint('Thumb'+suffix,(1.55*s,-.46,1.28),'Fist'+suffix)
     spike((1.6*s,-.43,1.32),(1.23*s,-.74,.94),.16)
 joint('Head',(0,-.4,3.31),'Chest')
 stone((0,-.48,3.48),(.47,.37,.45))
@@ -217,36 +221,71 @@ for name,(p,parent) in joints.items():
     if parent: b.parent=arm.edit_bones[parent]
 bpy.ops.object.mode_set(mode='OBJECT')
 rig.animation_data_create()
-def pose(name,x=0,y=0,z=0,up=0,forward=0):
-    b=rig.pose.bones[name]
-    b.rotation_mode='XYZ'
-    b.rotation_euler=tuple(map(radians,(x,z,-y)))
-    b.location=(0,up,forward)
-    for field in ['rotation_euler','location']: b.keyframe_insert(field,frame=frame)
+import sys
+sys.path.insert(0,str(Path(__file__).resolve().parent))
+from brawl_rig import Brawler,about,ease,windup,recovery,FRAMES
+body=Brawler(rig,joints,(1.83,-.45,1.15))
+pose,turn,HUB=body.pose,body.turn,body.hub
 def curve(*samples):
     return float(np.interp(t,np.linspace(0,1,len(samples)),samples))
-for name,length in [('Idle',96),('Walk',42),('Run',26),('Attack',43),('Hit',12),('Death',48)]:
+# Seconds after the damage tick. Shared with scripts/cindermaw_brawl.gd.
+SPIN,WHIRL=1.05,.68
+def hand(s,curl,splay):
+    """curl 1 is a closed fist, 0 the resting claw, -1 a flat open hand."""
+    suffix='.R' if s<0 else '.L'
+    for j in range(3): pose('Finger%d'%j+suffix,88*curl if curl>0 else 30*curl,-s*(j-1)*17*splay)
+    pose('Thumb'+suffix,20*max(0,curl),s*38*splay)
+def punches():
+    _,fists=body.punches(ribs=(1.62,.55,2.0),low=(1.5,.05,1.35),guard=(1.0,-1.25,2.05),blow=(.12,-3.9,1.72),lift=.12)
+    pose('Cinders',z=360*frame/FRAMES)
+    for s,closed in fists.items(): hand(s,closed,0)
+
+def whirl():
+    """Arms thrown wide, hands open. The game turns the whole model twice on top of this."""
+    p,k=windup(frame),recovery(frame)*SPIN
+    coil=ease(0,.32,p)*(1-ease(.34,.8,p))
+    wide=ease(.22,.72,p)*(1-ease(WHIRL-.06,SPIN-.06,k))
+    speed=ease(.4,1,p)*(1-ease(.35,WHIRL,k))
+    settle=sin(pi*ease(WHIRL-.12,SPIN-.02,k))
+    chest=about('X',9*coil+7*wide+4*settle)@about('Z',-26*coil+16*settle)
+    pose('Root',up=.12-.2*coil+.3*wide-.08*settle)
+    turn('Chest',chest)
+    turn('Head',about('X',4*coil+3*wide)@about('Z',18*speed-10*coil),chest)
+    pose('Cinders',z=720*frame/FRAMES)
+    for s in (-1,1):
+        rest,pole=body.hang(s,chest)
+        tuck=HUB+chest@(V((.75*s,-1.15,1.75))-HUB)
+        # The hands trail a little behind the shoulders.
+        out=HUB+chest@(V((3.3*s,-.55*s*speed,2.5))-HUB)
+        at=rest.lerp(tuck,coil).lerp(out,wide)
+        body.arm(s,at,pole.lerp(chest@V((0,-.5*s,1)),wide),chest,150*wide if s<0 else 0)
+        hand(s,-wide+.6*coil*(1-wide),wide)
+
+for name,length in [('Idle',96),('Walk',42),('Run',26),('Attack',FRAMES),('Spin',FRAMES),('Hit',12),('Death',48)]:
     act=bpy.data.actions.new(name)
     rig.animation_data.action=act
     for frame in range(length+1):
+        body.frame=frame
+        if name in ('Attack','Spin'):
+            punches() if name=='Attack' else whirl()
+            continue
         t=frame/length
         w=t*tau
         stride=(1 if name=='Walk' else 1.52 if name=='Run' else 0)
         idle=sin(w) if name=='Idle' else 0
-        lift=curve(0,.27,.87,1,.97,.23,0,0,0,0,0) if name=='Attack' else 0
-        slam=curve(0,0,0,0,.09,.92,1,.67,.34,.08,0) if name=='Attack' else 0
         fall=curve(0,.09,.27,.24,.63,1,.92,1) if name=='Death' else 0
         hit=curve(0,.99,.73,.32,0) if name=='Hit' else 0
         bob=-.074*stride*sin(w)**2
-        pose('Root',up=.12+.08*sin(w)-.58*fall-.2*slam,forward=.27*slam-.1*hit)
-        pose('Chest',-4+idle*2+12*lift-22*slam+12*hit-61*fall,3*stride*sin(w),9*stride*sin(w)+9*hit,up=.045*idle)
-        pose('Head',-6*lift+7*slam+7*hit-12*fall,0,5*idle-6*stride*sin(w))
+        pose('Root',up=.12+.08*sin(w)-.58*fall,forward=-.1*hit)
+        pose('Chest',-4+idle*2+12*hit-61*fall,3*stride*sin(w),9*stride*sin(w)+9*hit,up=.045*idle)
+        pose('Head',7*hit-12*fall,0,5*idle-6*stride*sin(w))
         pose('Cinders',z=360*t,up=.09*sin(w*2))
         for s in [-1,1]:
             side='.R' if s<0 else '.L'
-            pose('Bicep'+side,9*stride*s*sin(w)-135*lift-43*slam+32*fall,s*(5*idle-13*lift),-s*24*slam)
-            pose('Forearm'+side,-7-5*sin(w)-24*lift-13*slam)
-            pose('Fist'+side,6+12*lift-21*slam)
+            pose('Bicep'+side,9*stride*s*sin(w)+32*fall,s*5*idle)
+            pose('Forearm'+side,-7-5*sin(w))
+            pose('Fist'+side,6)
+            hand(s,0,0)
     track=rig.animation_data.nla_tracks.new()
     track.name=name
     track.strips.new(name,0,act)

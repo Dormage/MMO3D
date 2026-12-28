@@ -12,16 +12,21 @@ palette={
 from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parent))
 import fauna_rig as rig
-from fauna_rig import joint, tube, eye, jewel, oval, spike, feather, V, sin, cos, tau, pi
+from math import exp, radians
+from fauna_rig import limb, joint, tube, eye, jewel, oval, spike, feather, V, sin, cos, tau, pi
 ink,dark,stone,edge,ivory,light=rig.setup(key,palette[key],'sky_fauna')
-def legs(length,hip,drake=False):
+def legs(length,hip,drake=False,knees=False):
     for d in (-1,1):
         for f in (-1,1):
             x,y=d*(.37 if drake else .29),length*f
             joint('Leg%d%d'%(d,f),(x,y,hip),'Root')
             h=hip*.44
+            name=rig.part
+            if knees: joint(name.replace('Leg','Shin'),(x*1.21,y+.15,h),name)
+            shin=rig.part
             tube([(x,y,hip+.09),(x*1.14,y-.12,hip*.8),(x*1.21,y+.15,h),
-                  (x*1.28,y,.23),(x*1.28,y,.12)],[.16,.21,.115,.076,.114],[stone,dark,ink,edge],7)
+                  (x*1.28,y,.23),(x*1.28,y,.12)],[.16,.21,.115,.076,.114],[stone,dark,ink,edge],7,
+                 bones=[name,name,{name:.5,shin:.5} if knees else name,shin,shin])
             oval((x*1.28,y-.04,.119),(.138,.18,.115),dark)
             if drake:
                 for k in (-1,0,1):
@@ -30,17 +35,24 @@ def legs(length,hip,drake=False):
                 jewel((x*1.21,y+.04,h),.055,.128)
 
 def cloudhart():
+    # Antlers have their own materials so the game can charge them from root to tip.
+    horn=[rig.mat('Antler0',palette[key][2],.35),rig.mat('Antler1','fff0cd'),rig.mat('Antler2',palette[key][3],glow=1.65)]
     joint('Root',(0,0,1.26))
     oval((0,0,1.3),(.45,.86,.49),dark,10)
     oval((0,.49,1.36),(.44,.49,.43),stone)
     spike((0,.76,1.4),(0,1.19,1.92),.205,ivory)
-    tube([(0,-.46,1.3),(0,-.64,1.7),(0,-.95,2.1)],[.41,.335,.245],[stone,ivory])
+    joint('Neck',(0,-.5,1.42),'Root')
+    tube([(0,-.46,1.3),(0,-.64,1.7),(0,-.95,2.1)],[.41,.335,.245],[stone,ivory],
+         bones=[{'Root':.7,'Neck':.3},'Neck','Neck'])
+    rig.part='Root'
     for d in [-1,1]:
         for i in range(6):
             spike((d*.31,-.57+i*.164,1.53),(d*.48,-.36+i*.16,1.11+.088*i),.135,[edge,stone,ivory][i%3])
+        rig.part='Neck'
         for i in range(3):
             spike((d*.17,-.43,1.52+i*.18),(d*.29,.16-i*.1,1.65+i*.23),.137,light if i==1 else edge)
-    joint('Head',(0,-.91,2),'Root')
+        rig.part='Root'
+    joint('Head',(0,-.91,2),'Neck')
     oval((0,-1.04,2.1),(.318,.36,.33),ivory)
     tube([(0,-1.14,2.08),(0,-1.45,1.91),(0,-1.54,1.9)],[.23,.154,.126],[stone,ink],7)
     jewel((0,-1.34,2.24),.108,.2)
@@ -48,12 +60,12 @@ def cloudhart():
         eye((d*.22,-1.25,2.105),.091)
         spike((d*.23,-1,2.17),(d*.64,-.83,2.44),.12,stone)
         tube([(d*.16,-1,2.31),(d*.37,-.95,2.58),(d*.62,-.82,2.82),
-              (d*.7,-.59,3.16),(d*.61,-.4,3.45)],[.105,.097,.079,.049,.004],[edge,edge,ivory,light],6)
+              (d*.7,-.59,3.16),(d*.61,-.4,3.45)],[.105,.097,.079,.049,.004],[horn[0],horn[0],horn[1],horn[2]],6)
         for k in range(3):
             x=.32+k*.16
-            spike((d*x,-1+k*.13,2.5+.2*k),(d*(x+.13),-1.28+k*.09,2.93+.22*k),.065,ivory)
-        jewel((d*.82,-.67,2.82),.076,.164)
-    legs(.49,1.28)
+            spike((d*x,-1+k*.13,2.5+.2*k),(d*(x+.13),-1.28+k*.09,2.93+.22*k),.065,horn[1])
+        jewel((d*.82,-.67,2.82),.076,.164,horn[2])
+    legs(.49,1.28,knees=True)
 
 def wings(z,span):
     for d in [-1,1]:
@@ -146,17 +158,31 @@ def aurora_ray():
     oval((0,-.22,1.69),(.542,.81,.29),stone)
     for i in range(5):jewel((0,-.71+i*.32,1.92-.07*abs(2-i)),.15-.018*i,.21,edge)
     for d in [-1,1]:
+        rig.part='Root'
         eye((d*.313,-.825,1.66),.119)
+        # The horns open around the ball of energy he charges between them.
+        joint('Horn'+str(d),(d*.29,-.71,1.49),'Root')
         tube([(d*.29,-.71,1.49),(d*.53,-1.09,1.41),(d*.581,-1.42,1.46),(d*.42,-1.66,1.73)],[.174,.116,.076,.002],[stone,edge,light])
         joint('Wing'+str(d),(d*.31,0,1.55),'Root')
+        joint('Fin'+str(d),(d*1.2,.05,1.6),'Wing'+str(d))
         tube([(d*.28,-.04,1.54),(d*.72,0,1.56),(d*1.39,.14,1.64),(d*2.35,.61,1.94)],
-            [(.86,.206),(.87,.194),(.525,.13),(.008,.009)],[stone,dark,stone],8,(0,1,0))
+            [(.86,.206),(.87,.194),(.525,.13),(.008,.009)],[stone,dark,stone],8,(0,1,0),
+            bones=['Wing'+str(d),'Wing'+str(d),{'Wing'+str(d):.5,'Fin'+str(d):.5},'Fin'+str(d)])
         for i in range(6):
+            rig.part=('Wing' if i<3 else 'Fin')+str(d)
             x=.48+i*.265
             z=1.66+i*.028
             spike((d*x,-.76+i*.17,z),(d*(x+.48),.43+i*.06,z+.15),.104,edge if i%2 else ivory)
             feather((d*x,.36,z-.11),(d*(x+.4),1.58-i*.144,z-.35),.199,stone if i%2 else dark)
             jewel((d*x,-.75+i*.17,z),.075,.117)
+    rig.part='Root'
+    oval((0,-.98,1.47),(.17,.15,.075),light) # Glow inside the mouth.
+    for d in [-1,1]:
+        for k in range(3):spike((d*(.06+.09*k),-1.13+.07*k,1.48),(d*(.055+.09*k),-1.17+.07*k,1.32),.036,ivory)
+    joint('Jaw',(0,-.52,1.39),'Root')
+    tube([(0,-.48,1.36),(0,-.85,1.31),(0,-1.17,1.36)],[(.34,.10),(.29,.085),(.10,.035)],[stone,edge],8,(1,0,0))
+    for d in [-1,1]:
+        for k in range(2):spike((d*(.09+.1*k),-1.08+.1*k,1.36),(d*(.09+.1*k),-1.12+.1*k,1.49),.032,ivory)
     parent='Root'
     for i in range(3):
         y=.7+i*.615
@@ -166,10 +192,135 @@ def aurora_ray():
         jewel((0,y+.42,1.5),.09,.148)
     spike((0,2.52,1.51),(0,3.21,1.57),.172,light)
 
+def ease(a,b,x):
+    x=min(1,max(0,(x-a)/(b-a)))
+    return x*x*(3-2*x)
+def rush(x,k=3.5):
+    x=min(1,max(0,x))
+    return (exp(k*x)-1)/(exp(k)-1)
+windup=rig.windup_clock(.5,1.3)
+SLAM=.64 # Shared with scripts/antler_slam.gd.
+
+def hart(pose,w,wave,pace,fall,hurt):
+    p=k=0
+    if rig.clip=='Attack':
+        p,k=windup(min(1,2*rig.t)),max(0,2*rig.t-1)
+    back=1-ease(.22,.95,k)
+    slam=rush((p-SLAM)/(1-SLAM))
+    crouch=ease(0,.13,p)*(1-ease(.12,.34,p))
+    rear=ease(.1,.46,p)*(1-slam)
+    hang=ease(.4,.64,p)*(1-slam)
+    down=slam*back
+    # The body turns about the hind hips, so those hooves carry all his weight.
+    pitch=-60*rear-7*hang+6*crouch+17*down-10*hurt+2*pace*sin(2*w)
+    lunge=.62*down
+    hip=V((0,.49-.05*rear-lunge+.12*crouch,1.28-.16*crouch+.02*hang-.10*down-.05*hurt+.034*wave*(pace==0)*.5+.05*pace*sin(2*w+.8)))
+    if fall:
+        pose('Root',8*fall,86*fall,0,up=-.8*fall)
+        turned=None
+    else:
+        a=radians(pitch)
+        def turned(v): return V((v[0],v[1]*cos(a)-v[2]*sin(a),v[1]*sin(a)+v[2]*cos(a)))
+        base=V((0,0,1.26))
+        move=hip-turned(V((0,.49,1.28))-base)-base
+        pose('Root',pitch,0,0,up=move.z,forward=-move.y)
+        def inside(q):
+            v=V(q)-base-move
+            return V((v[0],v[1]*cos(a)+v[2]*sin(a),-v[1]*sin(a)+v[2]*cos(a)))+base
+    pose('Neck',16*rear+10*hang+44*down-14*hurt-3*wave*(1+pace)*back+12*fall,0,4*wave*(1-min(1,p*6)))
+    pose('Head',26*rear-12*hang+50*down+10*hurt-3*wave,0,6*wave*(1-min(1,p*6)))
+    for d in [-1,1]:
+        for f in [-1,1]:
+            tag='%d%d'%(d,f)
+            x,y=d*.29*1.28,.49*f
+            rest=V((x,y,.12))
+            if fall:
+                target=rest+V((0,-.16*f*fall,.2*fall*(1 if d>0 else .4)))
+            else:
+                step=d*f*(1 if pace<1.2 else 1)
+                foot=rest+V((0,.36*pace*step*wave,.22*pace*max(0,-step*cos(w))))
+                if f>0:
+                    # Hind hooves hop forward with the slam and step back after it.
+                    foot+=V((0,-lunge,.16*sin(pi*slam)+.10*sin(pi*(1-back))*(k>0)))
+                    target=inside(foot)
+                else:
+                    foot+=V((0,-lunge*1.15,.10*sin(pi*(1-back))*(k>0)))
+                    paw=.22*sin(p*26+d*1.4)*hang
+                    tuck=V((x*.9,y-.5-.10*d*hang+paw*.4,.74+.10*d+paw))
+                    target=inside(foot).lerp(tuck,rear if p<SLAM else 1-ease(.35,.98,slam))
+            limb('Leg'+tag,'Shin'+tag,(x,y,.12),target,(0,1 if f<0 or rear<.5 else -.2,0) if f<0 else (0,1,0))
+
+# Windup fractions, shared with scripts/aurora_volley.gd.
+SPIT,SHOT=.68,.78
+def ray(pose,w,wave,pace,fall,hurt):
+    p=k=0
+    attack,charge=rig.clip=='Attack',rig.clip=='Charge'
+    if attack or charge:
+        p,k=windup(min(1,2*rig.t)),max(0,2*rig.t-1)
+    pitch=7*pace-17*hurt+75*fall
+    roll=9*wave
+    up=.15*wave-1.09*fall
+    forward=0
+    jaw=3+2*wave+20*hurt+14*fall
+    flap=(13+12*pace)*sin(w*(2 if pace else 1))+63*fall
+    lag=(9+9*pace)*sin(w*(2 if pace else 1)-.9)+20*fall
+    fold=curl=horn=0
+    tail,sweep=0,17
+    calm=ease(.35,1,k)
+    if attack or charge:
+        roll,sweep=5*wave*calm,9*(1-p)+17*calm
+        flap=13*sin(w)*max(1-ease(0,.2,p),calm)
+        lag=9*sin(w-.9)*max(1-ease(0,.2,p),calm)
+        up*=max(1-ease(0,.2,p),calm)
+    if attack:
+        # Breathe in with the wings high, then whip the head forward and spit.
+        draw=ease(0,.46,p)
+        snap=rush((p-.5)/(SPIT-.5))
+        out=1-ease(.12,.8,k)
+        kick=sum(exp(-(p-SPIT-i*.05)*26) for i in range(5) if p>SPIT+i*.05)
+        pitch+=-30*draw*(1-snap)+15*snap*out-5.5*kick*out
+        up+=.30*draw*(1-snap)-.05*snap*out
+        forward=-.42*draw*(1-snap)+(.5*snap-.09*kick)*out
+        jaw+=12*draw*(1-snap)+34*snap*(1-ease(0,.45,k))
+        flap+=-44*draw*(1-snap)+27*snap*out
+        lag+=-30*draw*(1-rush((p-.56)/.2))+16*snap*out
+        fold=-22*draw*(1-snap)+20*snap*out
+        tail=-30*draw*(1-snap)+16*snap*out
+        horn=-10*draw*(1-snap)+8*snap*out
+    elif charge:
+        # Cup both wings around the growing ball, sink back under its weight, then throw them open.
+        cup=ease(.02,.30,p)
+        load=ease(.2,.72,p)
+        burst=rush((p-.68)/(SHOT-.68))
+        held=1-burst
+        out=1-ease(.15,.85,k)
+        shake=sin(p*170)*load*held
+        pitch+=-15*cup*held-9*load*held+17*burst*out+.9*shake
+        up+=(.16*cup+.12*load)*held+.02*burst*out+.012*shake
+        forward=-(.25*cup+.42*load)*held+.72*burst*out
+        jaw+=9*cup*held+33*burst*out
+        flap+=(-14*cup-8*load)*held+30*burst*out+2.2*shake
+        lag+=-6*cup*held+25*burst*out
+        fold=(58*cup+7*load)*held-34*burst*out
+        curl=(44*cup+13*load)*held-30*burst*out
+        horn=(20*cup+7*load)*held-9*burst*out
+        tail=(-24*cup-15*load)*held+25*burst*out
+    pose('Root',pitch,roll,0,up=up,forward=forward)
+    pose('Jaw',jaw)
+    for d in [-1,1]:
+        # Positive fold brings a wing tip forward.
+        pose('Wing'+str(d),0,d*flap,-d*fold)
+        pose('Fin'+str(d),0,d*lag,-d*curl)
+        pose('Horn'+str(d),0,0,d*horn)
+    for i in range(3):
+        idle=max(1-p,calm)
+        pose('Tail'+str(i),11*sin(w-i*.79)*idle+tail,0,sweep*cos(w-i*.69))
+
 def animate(pose,w,wave,pace,fall,hurt,ready,hit,bob):
     if key=='cloudhart':
-        pose('Root',-19*ready+12*hit+68*fall-11*hurt,up=bob+.271*ready-.14*hit-.88*fall,forward=.51*hit)
-        pose('Head',-6*wave+14*ready+46*hit,0,10*wave)
+        hart(pose,w,wave,pace,fall,hurt)
+    elif key=='aurora_ray':
+        ray(pose,w,wave,pace,fall,hurt)
     elif key=='spire_drake':
         pose('Root',-10*ready+8*hit+65*fall-12*hurt,up=bob+.14*ready-.11*hit-.45*fall,forward=.41*hit)
         pose('Head',-4*wave-22*ready+10*hit,0,8*wave+19*ready-11*hit)
@@ -184,18 +335,16 @@ def animate(pose,w,wave,pace,fall,hurt,ready,hit,bob):
                 step=wave*d*(-1)**k*pace
                 pose('Leg%d%d'%(d,k),0,-d*max(step,0)*15,18*step)
     else:
-        owl=key=='vesper_owl'
-        pose('Root',7*pace-19*ready+(34 if owl else 18)*hit-17*hurt+75*fall,9*wave+23*hit*(not owl),up=.15*wave+.374*ready-.48*hit-1.09*fall,forward=hit*(1.07 if owl else .77))
-        if owl:pose('Head',-6*wave-22*hit,0,29*wave)
+        pose('Root',7*pace-19*ready+34*hit-17*hurt+75*fall,9*wave,up=.15*wave+.374*ready-.48*hit-1.09*fall,forward=1.07*hit)
+        pose('Head',-6*wave-22*hit,0,29*wave)
         for d in [-1,1]:
-            pose('Wing'+str(d),0,d*((13+12*pace)*sin(w*(2 if pace else 1))-39*ready+48*hit+63*fall),-d*(47 if owl else 26)*hit)
-        if not owl:
-            for i in range(3):pose('Tail'+str(i),11*sin(w-i*.79)-28*ready+19*hit,0,17*cos(w-i*.69))
-    if key in ['cloudhart','spire_drake']:
+            pose('Wing'+str(d),0,d*((13+12*pace)*sin(w*(2 if pace else 1))-39*ready+48*hit+63*fall),-d*47*hit)
+    if key=='spire_drake':
         for d in [-1,1]:
             for f in [-1,1]:
                 step=d*f*pace
                 pose('Leg%d%d'%(d,f),23*wave*step+(-26*ready if f<0 else 15*ready),up=.164*max(step*cos(w),0))
 
 globals()[key]()
-rig.export(animate)
+rig.export(animate,(('Charge',60),) if key=='aurora_ray' else (),
+    clip_lengths={'cloudhart':{'Attack':45},'aurora_ray':{'Attack':60}}.get(key))

@@ -384,19 +384,19 @@
   "vesper_owl": {"build": {"name": "vesper_owl_kit", "items": ["scimitar_t2"]}, "items_usable_in_combat": ["scimitar_t2"], "windup_ms": 750, "interval_ms": 1900, "reach": 2.15},
   "spire_drake": {"build": {"name": "spire_drake_kit", "items": ["mace_t3"]}, "items_usable_in_combat": ["mace_t3"], "windup_ms": 750, "interval_ms": 2000, "reach": 1.9},
   "tideclaw": {"build": {"name": "tideclaw_kit", "items": ["mace_t2"]}, "items_usable_in_combat": ["mace_t2"], "windup_ms": 750, "interval_ms": 2050, "reach": 1.8},
-  "aurora_ray": {"build": {"name": "aurora_ray_kit", "items": ["katana_t3"]}, "items_usable_in_combat": ["katana_t3"], "windup_ms": 750, "interval_ms": 1850, "reach": 2.1},
+  "aurora_ray": {"build": {"name": "aurora_ray_kit", "items": ["great_bow_t3"]}, "items_usable_in_combat": ["great_bow_t3"], "windup_ms": 1300, "interval_ms": 3100},
   "aetherling": {
     "build": {
       "name": "aetherling_kit",
       "items": [
-        "katana_t2"
+        "great_bow_t2"
       ]
     },
     "items_usable_in_combat": [
-      "katana_t2"
+      "great_bow_t2"
     ],
-    "windup_ms": 550,
-    "interval_ms": 1550
+    "windup_ms": 1300,
+    "interval_ms": 3100
   },
   "ice_queen": {
     "build": {
@@ -454,7 +454,7 @@
   "sun_scarab": {"build": {"name": "sun_scarab_kit", "items": ["mace_t2"]}, "items_usable_in_combat": ["mace_t2"], "windup_ms": 750, "interval_ms": 1950, "reach": 1.84},
   "opal_cobra": {"build": {"name": "opal_cobra_kit", "items": ["katana_t2"]}, "items_usable_in_combat": ["katana_t2"], "windup_ms": 750, "interval_ms": 1770, "reach": 1.78},
   "sirocco": {"build": {"name": "sirocco_kit", "items": ["curse_staff_t2"]}, "items_usable_in_combat": ["curse_staff_t2"], "windup_ms": 750, "interval_ms": 2530, "reach": 5.8},
-  "glass_stinger": {"build": {"name": "glass_stinger_kit", "items": ["scimitar_t2"]}, "items_usable_in_combat": ["scimitar_t2"], "windup_ms": 750, "interval_ms": 2140, "reach": 1.97},
+  "glass_stinger": {"build": {"name": "glass_stinger_kit", "items": ["great_bow_t2"]}, "items_usable_in_combat": ["great_bow_t2"], "windup_ms": 1300, "interval_ms": 3100},
   "maw_of_dust": {"build": {"name": "maw_of_dust_kit", "items": ["mace_t3"]}, "items_usable_in_combat": ["mace_t3"], "windup_ms": 750, "interval_ms": 2260, "reach": 1.86},
   "dune_reaver": {
     "build": {
