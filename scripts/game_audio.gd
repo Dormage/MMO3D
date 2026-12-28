@@ -8,6 +8,7 @@ const FOREST := "starter_town/Emerald Watchpath"
 const GRAVES := "starter_town/Graveyard of the Fallen"
 const CARAVAN := "sobioor/Caravan of Salt Wind"
 const BRISK := "starter_town/The Town's Brisk Loop"
+const CARAVAN_RHYTHM := "desert/Caravan Rhythm"
 const PLAYLISTS := {
 	"town":[BRISK, RUINS, FOREST, GRAVES],
 	"graveyard":[GRAVES, RUINS, FOREST],
@@ -15,7 +16,7 @@ const PLAYLISTS := {
 	"wetlands":[FOREST, GRAVES],
 	"cave2":[GRAVES, RUINS],
 	"ruins2":[RUINS, GRAVES],
-	"desert":[CARAVAN, RUINS],
+	"desert":[CARAVAN_RHYTHM, CARAVAN, RUINS],
 	"sobioor":[CARAVAN],
 	"island":["flying_islands/Cloudborne Ruins","flying_islands/Cloudstep Sanctum","flying_islands/Skybridge Drift"]
 }

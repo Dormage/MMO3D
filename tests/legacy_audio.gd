@@ -45,7 +45,7 @@ func _test() -> void:
 			unique[track] = true
 			sound._advance()
 		assert(sound.index==0)
-	assert(unique.size()==16)
+	assert(unique.size()==18)
 	player._current_clip = "Walk"
 	sound._process(.01)
 	assert(sound.steps.playing and sound.steps.stream.loop)
