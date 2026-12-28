@@ -62,7 +62,7 @@ def main():
     print('Logs in', tmp, flush=True)
     base = tmp/'backend_v2'
     (base/'world-edits').mkdir(parents=True)
-    shutil.copy(live.BACKEND/'world-edits/wetlands.json', base/'world-edits')
+    shutil.copy(live.BACKEND/'tests/world-edits/wetlands.json', base/'world-edits')
     maps = args.maps or base/'maps'
     if not maps.exists():
         shutil.copytree(live.BACKEND/'maps', maps)

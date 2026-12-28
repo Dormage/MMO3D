@@ -4288,6 +4288,78 @@ fn monster_roster_ticks_at_five_hertz() {
 }
 
 #[test]
+fn clients_learn_their_account_type_on_joining_and_when_it_changes() {
+    use crate::protocol::MessageType;
+    use crate::protocol::net::registry::Outbound;
+    let mut sim = sim();
+    add_active_hero(&mut sim, 1, "town");
+    sim.store
+        .connect()
+        .unwrap()
+        .execute(
+            "INSERT OR IGNORE INTO accounts(id,username,password) VALUES(1,'user','x')",
+            [],
+        )
+        .unwrap();
+    sim.inventories
+        .insert(1, Inventory::new(1, Bag::default()));
+    let mut session = Session::new(
+        ConnId(1),
+        1,
+        "user".to_string(),
+        1,
+        "Left".to_string(),
+        "town".to_string(),
+        0,
+    );
+    session.initial = true;
+    sim.sessions.insert(ConnId(1), session);
+    let (out, mut packets) = tokio::sync::mpsc::unbounded_channel();
+    sim.registry.register(ConnId(1), out);
+    let mut roles = || {
+        let mut result = Vec::new();
+        while let Ok(out) = packets.try_recv() {
+            if let Outbound::Message { .. } = &out {
+                let packet = out.into_packet();
+                if packet.message_type == MessageType::SocialUpdate {
+                    let update =
+                        crate::protocol::messages::test_decode::social_update(&packet.payload)
+                            .unwrap();
+                    if update["type"] == "account" {
+                        result.push(update["gm"].as_bool().unwrap());
+                    }
+                }
+            }
+        }
+        result
+    };
+    for tick in [5, 10] {
+        crate::events::handlers::tick::handle(
+            &mut sim,
+            TickEvent::CombatFrames {
+                tick,
+                moving: Vec::new(),
+            },
+        )
+        .unwrap();
+    }
+    assert_eq!(roles(), vec![false], "told once, on joining");
+    for (account, role) in [(1, "gm"), (1, "player"), (1, "king"), (9_999, "gm")] {
+        let (reply, _answer) = tokio::sync::oneshot::channel();
+        crate::events::handlers::admin::handle(
+            &mut sim,
+            crate::events::admin::AdminEvent::SetRole {
+                account,
+                role: role.to_string(),
+                reply,
+            },
+        )
+        .unwrap();
+    }
+    assert_eq!(roles(), vec![true, false]);
+}
+
+#[test]
 fn initial_frames_update_sessions_in_place_and_announce_peers() {
     let mut sim = sim();
     for (conn, id, name) in [(1, 1, "Left"), (2, 2, "Right")] {

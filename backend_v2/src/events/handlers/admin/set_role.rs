@@ -3,6 +3,7 @@ use serde_json::json;
 
 use crate::events::Event;
 use crate::events::admin::{AdminFailure, AdminReply};
+use crate::protocol::messages::social_update::SocialUpdate;
 use crate::sim::state::Sim;
 use crate::storage::store::GM;
 
@@ -15,14 +16,22 @@ pub(super) fn handle(
     reply: AdminReply,
 ) -> Result<Vec<Event>> {
     let result = match sim.store.set_role(account, &role) {
-        Ok(Some(name)) => Ok(json!({
-            "ok": true,
-            "message": if role == GM {
-                format!("{name} is now a game master and keeps all gear on death.")
-            } else {
-                format!("{name} is now a normal player.")
-            },
-        })),
+        Ok(Some(name)) => {
+            let gm = role == GM;
+            for session in sim.sessions.values() {
+                if session.account_id == account {
+                    sim.send(session.conn, session.ack, &SocialUpdate::Account { gm });
+                }
+            }
+            Ok(json!({
+                "ok": true,
+                "message": if gm {
+                    format!("{name} is now a game master: free camera, key walking, and no gear loss on death.")
+                } else {
+                    format!("{name} is now a normal player.")
+                },
+            }))
+        }
         Ok(None) => Err(AdminFailure::invalid("Unknown account or role.")),
         Err(error) => {
             eprintln!("[admin] setting a role: {error:#}");

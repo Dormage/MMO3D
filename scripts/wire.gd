@@ -567,6 +567,12 @@ static func social(payload: PackedByteArray) -> Variant:
 			var id := reader.i32()
 			var name := reader.text()
 			return _done(reader, {"type": "invite", "id": id, "name": name})
+		5:
+			var id := reader.i32()
+			var name := reader.text()
+			return _done(reader, {"type": "trade_ask", "id": id, "name": name})
+		6:
+			return _done(reader, {"type": "account", "gm": reader.flag()})
 		4:
 			var inspect := {"type": "inspect"}
 			if reader.flag():

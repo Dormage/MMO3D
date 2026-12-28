@@ -134,14 +134,14 @@ func _process(delta: float) -> void:
 	if waiting < 0.:
 		return
 	var lid: bool = actor.chest.opening and actor.chest.age >= actor.chest.burst_at()+.25
-	if (lid or waiting > 2.5) and not get_tree().has_group("rpg_modal"):
+	if (lid or waiting > 2.5) and not window_open(get_tree()):
 		waiting = -1.
 		show()
 		_layout()
 		_refresh()
 
 func _input(event: InputEvent) -> void:
-	if not visible or not event is InputEventKey: return
+	if not visible or not event is InputEventKey or _chatting(): return
 	if event.pressed and event.keycode == KEY_ESCAPE:
 		cancel()
 	get_viewport().set_input_as_handled()

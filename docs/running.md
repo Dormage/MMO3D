@@ -10,6 +10,13 @@ Normal online play uses the Rust backend by default. Start it from the project r
 
 The Java server under `server/` is kept as the reference implementation. Launch it explicitly with `./server/run-java.sh` for parity checks. `./server/run.sh` delegates to the Rust backend. The fixture harnesses under `server/test_*.sh` still start the Java reference for parity checks.
 
+## Clients for players
+
+`tools/build_windows.sh` and `tools/build_linux.sh` make `build/windows/MMOBPG-Windows.zip` and
+`build/linux/MMOBPG-Linux.tar.gz`. A built client connects to `wss://mmobpg.invoid.si:4242`. Start it with
+`-- --server=<address>` for another server, for example a LAN test on `192.168.1.10:8088`, or with
+`-- --offline` to walk around alone. Server and clients must be updated together.
+
 ## The game
 
 ```bash
@@ -63,6 +70,7 @@ fast path.
 | flag | effect |
 |---|---|
 | `--region=<id>` | start in a region (town, island, graveyard, wetlands, desert, ruins2, dragon_lair, dragon_lair_review) |
+| `--gm` | offline only: allow the free camera (F) and walking with keys, as game master accounts have online. `--free-camera` implies it |
 | `--free-camera` | enter the free camera after the map loads (the review map opens on its high arena overview) |
 | `--naptest` | walk a navmesh route automatically |
 | `--switchtest` | switch region 90 frames after start (reproduces reload bugs) |
@@ -103,3 +111,13 @@ for attack in basic peer mob; do
 done
 LINK_PORT=19382 bash server/test_cities.sh combat
 ```
+
+## World map
+
+**M** opens the world map. Its pictures (`assets/world_map/`) are taken from the
+real maps by `tools/build_world_map.py`. The game, server and build scripts run it
+first, so a map whose scene, models, textures or shaders changed gets a new
+picture. Without a display the old pictures stay, with a warning. Run it with
+`--check` to list what is out of date, or with region names to force them. Boss
+lairs and mazes are left out: `TILES` in `scripts/world_chart.gd` and `DRESSING`
+in the build script list what is shown.

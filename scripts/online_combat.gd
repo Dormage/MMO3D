@@ -181,6 +181,7 @@ func _physics_process(delta: float) -> void:
 		_prior = last_frame if resume_generation == net.resumed else {}
 		last_frame = next
 		_apply_frame(net,last_frame)
+		_show_healing(net)
 		if _input_seq >= 0 and ((int(next.selection_ack) - _input_seq) & 65535) < 32768:
 			# The command acknowledgement can precede the basic cast by
 			# one 50 ms combat step. Don't abort and restart the same swing.
@@ -280,6 +281,30 @@ func _physics_process(delta: float) -> void:
 			fx.windup(id,int(cast.key.right(1)),1-left/seconds,left,enemy)
 		elif actor._is_bow and enemy:
 			fx.shoot("basic",int(cast.key.right(1)),enemy,(1-left/seconds-.31)/.69)
+
+## The server sends no healing event. What health gained beyond the damage of
+## the same frame is healing. Nothing for a revival or a new maximum.
+static func healing(before: Dictionary, after: Dictionary, events: Array, id: int, hero: bool) -> int:
+	if before.is_empty() or before.hp <= 0 or after.hp <= 0 or before.max != after.max:
+		return 0
+	var gained: int = int(after.hp)-int(before.hp)
+	for ev in events:
+		if ev[2] == id and ev[0] in (["hurt","duel_hit"] if hero else ["hit"]):
+			gained += int(ev[4])
+	return maxi(0,gained)
+
+func _show_healing(net: Node) -> void:
+	var events: Array = last_frame.get("events",[])
+	for group in ["heroes","monsters"]:
+		var hero: bool = group == "heroes"
+		var before: Dictionary = _prior.get(group,{})
+		for key in last_frame[group]:
+			var amount := healing(before.get(key,{}),last_frame[group][key],events,int(key),hero)
+			if amount <= 0:
+				continue
+			var actor: Node3D = _hero(net,int(key)) if hero else net.monsters.actors.get(int(key))
+			if is_instance_valid(actor) and not (actor is PopulationActor and actor.chest):
+				feel.healed(actor,amount,actor==player or actor==selected)
 
 # Compare buffered frames, never rendered frames. Initial snapshots, retargets
 # and reconnects must not retrigger every previously active effect.

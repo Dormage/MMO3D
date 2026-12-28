@@ -508,6 +508,12 @@ pub fn social_update(payload: &[u8]) -> Result<Value, ProtocolError> {
             let name = reader.read_string()?;
             Ok(json!({"type": "invite", "id": id, "name": name}))
         }
+        5 => {
+            let id = reader.read_i32()?;
+            let name = reader.read_string()?;
+            Ok(json!({"type": "trade_ask", "id": id, "name": name}))
+        }
+        6 => Ok(json!({"type": "account", "gm": reader.read_u8()? != 0})),
         4 => {
             let mut inspect = Map::new();
             inspect.insert("type".to_string(), Value::from("inspect"));

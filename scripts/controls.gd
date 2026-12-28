@@ -2,6 +2,15 @@ extends Node
 ## Default keys are stable action IDs. Swapping two bindings keeps every action reachable.
 signal bindings_changed
 signal window_positions_reset
+signal gm_changed
+## Set by the server for game master accounts. Offline: start with -- --gm.
+var gm := false:
+	set(value):
+		if gm != value:
+			gm = value
+			gm_changed.emit()
+## Walking with keys and the free camera belong to game masters.
+const GM_ONLY := [KEY_W,KEY_A,KEY_S,KEY_D,KEY_F,KEY_UP,KEY_DOWN,KEY_LEFT,KEY_RIGHT]
 var window_positions := {}
 const FILE := "user://settings.cfg"
 const ACTIONS := {
@@ -9,7 +18,7 @@ const ACTIONS := {
 	KEY_5:"Chest skill", KEY_6:"Leg skill", KEY_7:"Boot skill", KEY_X:"Clear target / stop",
 	KEY_W:"Forward", KEY_A:"Left", KEY_S:"Back", KEY_D:"Right", KEY_SPACE:"Jump",
 	KEY_SHIFT:"Sprint", KEY_CTRL:"Sprint alternate", KEY_E:"Interact", KEY_N:"Interact alternate",
-	KEY_L:"Collect loot", KEY_I:"Inventory", KEY_O:"Inventory alternate", KEY_Q:"Quest log",
+	KEY_L:"Collect loot", KEY_I:"Inventory", KEY_O:"Inventory alternate", KEY_Q:"Quest log", KEY_M:"World map",
 	KEY_J:"Challenge to duel", KEY_F6:"Accept duel", KEY_F7:"Decline duel",
 	KEY_ENTER:"Chat", KEY_KP_ENTER:"Chat alternate", KEY_SLASH:"Chat command",
 	KEY_F11:"Fullscreen", KEY_F9:"Cycle graphics", KEY_F:"Free camera", KEY_G:"Toggle gate",
@@ -19,13 +28,18 @@ const ACTIONS := {
 }
 var keys := {}
 var quality := 0
-const MOUSE_BASE := 0x400000
+## Clear of Godot's key codes. Its special keys start at 0x400000, so with that
+## base the right button was the same number as Tab.
+const MOUSE_BASE := 0x410000
+const OLD_MOUSE_BASE := 0x400000
 const MOUSE := {2:"RMB",3:"MMB",8:"Mouse 4",9:"Mouse 5"}
 var options := {"bar_effects":true,"particles":true,"fullscreen":false,"camera_shake":true,"hit_flash":true}
 var ui_scale := 100
 var volumes := {"Master":100,"Ambient":100,"Music":100,"Effects":100}
 
 func _ready() -> void:
+	var args := OS.get_cmdline_user_args()
+	gm = args.has("--gm") or args.has("--free-camera")
 	var cfg := ConfigFile.new()
 	cfg.load(FILE)
 	if cfg.has_section("windows"):
@@ -35,6 +49,8 @@ func _ready() -> void:
 				window_positions[id] = point
 	for id in ACTIONS:
 		var code = cfg.get_value("keys",str(id),id)
+		if not cfg.has_section_key("keys","mouse_base") and typeof(code)==TYPE_INT and code!=id and MOUSE.has(code-OLD_MOUSE_BASE):
+			code += MOUSE_BASE-OLD_MOUSE_BASE
 		# Older profiles may already use Alt. Keep their custom bindings.
 		if id == KEY_ALT and not cfg.has_section_key("keys",str(id)) and keys.values().has(code):
 			for candidate in range(KEY_Z, KEY_A-1, -1):
@@ -85,6 +101,7 @@ func save() -> void:
 	var cfg := ConfigFile.new()
 	for id in ACTIONS:
 		cfg.set_value("keys",str(id),key(id))
+	cfg.set_value("keys","mouse_base",MOUSE_BASE)
 	for bus in volumes:
 		cfg.set_value("audio",bus,volumes[bus])
 	for option in options:
@@ -103,6 +120,8 @@ func label(id: int) -> String:
 	return binding_name(key(id))
 
 func held(id: int) -> bool:
+	if not gm and id in GM_ONLY:
+		return false
 	return not get_tree().has_group("rpg_modal") and (Input.is_mouse_button_pressed(key(id)-MOUSE_BASE) if MOUSE.has(key(id)-MOUSE_BASE) else Input.is_key_pressed(key(id)))
 
 func original(code: int) -> int:

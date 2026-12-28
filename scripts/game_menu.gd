@@ -112,6 +112,8 @@ func _ready() -> void:
 		var b := _button(row,Controls.label(id),_capture.bind(id))
 		b.custom_minimum_size.x = 190
 		buttons[id] = b
+		row.visible = Controls.gm or id not in Controls.GM_ONLY
+		Controls.gm_changed.connect(func() -> void: row.visible = Controls.gm or id not in Controls.GM_ONLY)
 	_button(controls,"Restore default keys",_reset)
 	_button(controls,"Back",_show.bind("Game menu"))
 	_layout()
@@ -177,7 +179,7 @@ func _input(e: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 			get_viewport().push_input(key)
 		return
-	if not e is InputEventKey or not e.pressed or e.echo:
+	if not e is InputEventKey or not e.pressed or e.echo or _chatting():
 		return
 	if visible and capture:
 		var id := capture

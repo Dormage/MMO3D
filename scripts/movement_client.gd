@@ -67,7 +67,9 @@ var allow_resume := false
 var waiting_for_address := false
 
 # Cleartext connections are for loopback and private IPv4 playtests only.
-const LAST_SERVER := "user://last_server.cfg"
+const DEFAULT_SERVER := "wss://mmobpg.invoid.si:4242"
+# A new name: last_server.cfg holds addresses from before the public server.
+const LAST_SERVER := "user://server.cfg"
 
 static func _rememberable(url: String) -> bool:
 	# Never persist credentials, tokens or private paths embedded in a URL.
@@ -82,7 +84,7 @@ static func last_server() -> String:
 		var url = config.get_value("connection","address","")
 		if url is String and _rememberable(url):
 			return url.trim_prefix("ws://")
-	return "127.0.0.1:8088"
+	return DEFAULT_SERVER
 
 static func remember_server(url: String) -> void:
 	if not _rememberable(url):
@@ -170,6 +172,7 @@ func start(actor: CharacterBody3D, url: String, region: String) -> void:
 				_send(Port.REQUEST)
 			return
 		state.portal_position = Vector3.INF
+		get_node("/root/Controls").gm = false # The server says so after every sign in.
 	lobby = preload("res://scripts/account_window.gd").new()
 	lobby.client = self
 	hud.add_child(lobby)
@@ -571,6 +574,10 @@ func _receive(bytes: PackedByteArray) -> bool:
 		return true
 	if kind == 0x8603:
 		var social_update = Wire.social(bytes.slice(8))
+		if social_update is Dictionary and social_update.type == "account":
+			if primary:
+				get_node("/root/Controls").gm = social_update.gm
+			return true
 		if chat and social_update is Dictionary:
 			chat.social.receive(social_update)
 		return social_update is Dictionary

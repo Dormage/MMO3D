@@ -124,12 +124,19 @@ func activate_selection() -> bool:
 		return false
 	return true
 
-func enemy_at(point: Vector2) -> Node3D:
+## The player whose body is right under the pointer, in front of everything else.
+func player_at(point: Vector2) -> Node3D:
+	var actor := _body_at(point)
+	return actor if actor and actor.has_meta("peer_id") and actor.is_visible_in_tree() and not actor.defeated else null
+
+func _body_at(point: Vector2) -> Node3D:
 	var origin := camera.project_ray_origin(point)
 	var ray := PhysicsRayQueryParameters3D.create(origin, origin + camera.project_ray_normal(point) * 800.0, 7 | (1 << 19))
 	ray.exclude = [player.get_rid()]
-	var hit: Dictionary = get_parent().pick_world(ray)
-	var actor := hit.get("collider") as Node3D
+	return get_parent().pick_world(ray).get("collider") as Node3D
+
+func enemy_at(point: Vector2) -> Node3D:
+	var actor := _body_at(point)
 	if actor and actor.has_meta("drop_id"):
 		return actor
 	if actor and actor.has_meta("peer_id") and actor.is_visible_in_tree() and not actor.defeated:

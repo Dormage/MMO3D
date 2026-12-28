@@ -22,7 +22,9 @@ use crate::protocol::messages::enter_world_snapshot::{
 use crate::protocol::messages::monster_snapshot::{MonsterEntry, MonsterSnapshot};
 use crate::protocol::messages::npc_layout::NpcLayoutMessage;
 use crate::protocol::messages::roster::Roster;
+use crate::protocol::messages::social_update::SocialUpdate;
 use crate::sim::state::Sim;
+use crate::storage::store::GM;
 
 /// Safety-net resend for a session whose combat state has not changed. The
 /// ten-tick state build still catches timers and duration-based changes.
@@ -153,6 +155,11 @@ pub(super) fn handle(sim: &mut Sim, tick: u64, moving: Vec<i64>) -> Result<Vec<E
             sim.send(conn, ack, &snapshot);
         } else {
             sim.send(conn, ack, &EntityPositionCorrection { snapshot });
+        }
+        if initial {
+            // The client keeps free camera and key walking to game masters.
+            let gm = sim.store.role(character_id)? == GM;
+            sim.send(conn, ack, &SocialUpdate::Account { gm });
         }
         if initial && social_service::party_of(sim, character_id).is_some() {
             let update = social_service::roster_update(sim, character_id);

@@ -93,6 +93,12 @@ func _process(delta: float) -> void:
 # ---- entry points --------------------------------------------------------
 ## `source` may be gone. `key` is the ability with its tier, or empty for
 ## damage over time. `prefix` separates attackers in the running averages.
+func healed(actor: Node3D, amount: int, mine: bool) -> void:
+	if not actor.is_visible_in_tree() or actor.global_position.distance_to(combat.player.global_position) > Tuning.view_range:
+		return
+	var top: Vector3 = actor.global_position+Vector3.UP*(actor.model_height if actor is PopulationActor else 2.)
+	combat.hud.number(top,amount,false,{"kind":"heal","mine":mine})
+
 func landed(source: Node3D, victim: Node3D, amount: int, key: String, mine: bool, who := 0, blocked := false, tick := -1) -> void:
 	if not is_instance_valid(victim) or (victim is PopulationActor and victim.chest):
 		return

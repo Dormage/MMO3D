@@ -128,7 +128,7 @@ func _item(key: String, quantity: String) -> void:
 	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 
 func _input(event: InputEvent) -> void:
-	if visible and event is InputEventKey and event.pressed and not event.echo and event.keycode == Controls.key(KEY_Q):
+	if visible and not _chatting() and event is InputEventKey and event.pressed and not event.echo and event.keycode == Controls.key(KEY_Q):
 		get_viewport().set_input_as_handled()
 		cancel()
 		return

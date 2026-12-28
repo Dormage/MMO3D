@@ -74,7 +74,7 @@ func _run() -> void:
 			"auction_panel": ui.open("browse")
 			"trade_window":
 				ui.receive({"id":1,"version":1,"name":"Scout","ready":false,"peerReady":false,
-					"mine":{"items":[],"gold":0,"frozen":false},"theirs":{"items":[],"gold":12}})
+					"mine":{"items":[],"gold":0,"frozen":false},"theirs":{"items":[],"gold":12,"frozen":false}})
 			_: ui.open()
 		await _exercise(ui)
 		if kind=="game_menu":

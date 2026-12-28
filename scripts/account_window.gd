@@ -43,7 +43,7 @@ func _ready() -> void:
 	label.text = "Server"
 	label.add_theme_color_override("font_color",RpgStyle.PALE)
 	address_row.add_child(label)
-	_field(address_row, server, "LAN IP or host:port", 256)
+	_field(address_row, server, "Server address", 256)
 	server.size_flags_horizontal = SIZE_EXPAND_FILL
 	server.text_changed.connect(func(_value): pending_login = -1)
 	server.text_submitted.connect(func(_value): _connect_server())
@@ -164,7 +164,7 @@ func connection_error(message: String) -> void:
 	notice.text = message
 
 func server_ready() -> void:
-	notice.text = "Connected. Sign in or create a test account."
+	notice.text = "Connected. Sign in or create an account."
 	if not client.endpoint.begins_with("wss://"):
 		notice.text += " Use a test password. Traffic is unencrypted."
 	if pending_login >= 0:

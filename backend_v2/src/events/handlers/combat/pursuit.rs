@@ -139,7 +139,7 @@ fn survey(region: &str, step: usize, crowd: bool) -> (usize, Vec<String>) {
     let catalogs = sim.catalogs.clone();
     // Copy the saved layouts so the test can never write to them.
     let edits = tempfile::tempdir().unwrap();
-    for file in std::fs::read_dir(root.join("world-edits")).unwrap() {
+    for file in std::fs::read_dir(root.join("tests/world-edits")).unwrap() {
         let file = file.unwrap();
         std::fs::copy(file.path(), edits.path().join(file.file_name())).unwrap();
     }

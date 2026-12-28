@@ -69,7 +69,7 @@ def prepare(tmp, port, boss):
     base = tmp/'backend_v2'
     (base/'world-edits').mkdir(parents=True)
     shutil.copytree(BACKEND/'maps', base/'maps')
-    shutil.copy(BACKEND/'world-edits/cave2.json', base/'world-edits')
+    shutil.copy(BACKEND/'tests/world-edits/cave2.json', base/'world-edits')
     for part in ['project.godot','.godot','game.tscn','map.tscn','shaders','scenes','scripts','tools','player.tscn','data','assets','voice_source',
                  'backend_v2/admin','backend_v2/data']:
         (tmp/part).symlink_to(ROOT/part)

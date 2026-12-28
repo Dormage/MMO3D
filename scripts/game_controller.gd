@@ -58,6 +58,7 @@ var _water: PackedByteArray
 var _building_rects: Array = []
 var _last_click := {}
 var links_ready := false
+var world_map: Control
 var _paths := 0
 var _rejected := 0
 var real_clicks := 0
@@ -428,6 +429,9 @@ func _ready() -> void:
 		menu.name = "GameMenu"
 		menu.game = self
 		menu_layer.add_child(menu)
+		world_map = preload("res://scripts/world_map.gd").new()
+		world_map.game = self
+		menu_layer.add_child(world_map)
 		# Click diagnostics are opt-in only.  CLICK_DEBUG=1 shows the stage-by-
 		# stage line; the shipped game owns no permanent debug HUD.
 		if OS.get_environment("CLICK_DEBUG") == "1":
@@ -449,7 +453,10 @@ func _ready() -> void:
 		Input.mouse_mode = Input.MOUSE_MODE_HIDDEN
 	print("GAME_CAM pitch=%.0f dist=%.1f..%.1f focus_owner=%s" % [
 		CAM_PITCH_DEG, CAM_MIN_DIST, CAM_MAX_DIST, str(get_viewport().gui_get_focus_owner())])
-	if OS.get_cmdline_user_args().has("--free-camera") and not OS.get_cmdline_user_args().has("--screenshot"):
+	Controls.gm_changed.connect(func() -> void:
+		if free_cam and not Controls.gm:
+			_exit_free_camera())
+	if Controls.gm and OS.get_cmdline_user_args().has("--free-camera") and not OS.get_cmdline_user_args().has("--screenshot"):
 		call_deferred("_enter_free_camera_view")
 	if OS.get_cmdline_user_args().has("--screenshot"):
 		await _screenshot_mode()
@@ -863,6 +870,10 @@ func _input(event: InputEvent) -> void:
 			_jump_region(1 if ke.keycode == Controls.key(KEY_8) else 2)
 			get_viewport().set_input_as_handled()
 			return
+		if ke.keycode == Controls.key(KEY_M) and world_map and not free_cam:
+			world_map.open()
+			get_viewport().set_input_as_handled()
+			return
 		if ke.keycode == Controls.key(KEY_F9):
 			set_quality((_quality+1)%QUALITY_NAMES.size())
 			if combat and combat.hud:
@@ -875,7 +886,7 @@ func _input(event: InputEvent) -> void:
 			return
 	if event is InputEventKey and (event as InputEventKey).pressed \
 			and not (event as InputEventKey).echo \
-			and (event as InputEventKey).keycode == Controls.key(KEY_F):
+			and (event as InputEventKey).keycode == Controls.key(KEY_F) and (Controls.gm or free_cam):
 		toggle_free_camera()
 		get_viewport().set_input_as_handled()
 		return
@@ -900,6 +911,10 @@ func _input(event: InputEvent) -> void:
 			_free_pitch = clampf(_free_pitch - rel.y * 0.0030, -1.50, 1.50)
 			get_viewport().set_input_as_handled()
 		return
+	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_RIGHT and combat != null \
+			and combat.hud.slot_at(event.position) < 0 and _player_menu(combat.player_at(event.position),event.position):
+		get_viewport().set_input_as_handled()
+		return
 	if town_services and town_services.handle(event):
 		get_viewport().set_input_as_handled()
 		return
@@ -922,9 +937,7 @@ func _input(event: InputEvent) -> void:
 		if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_RIGHT:
 			if equipment_panel == null or not equipment_panel.covers(event.position):
 				var actor: Node3D = combat.enemy_at(event.position)
-				if actor and actor.has_meta("peer_id") and player.network and player.network.chat:
-					combat.inspect_node(actor,actor.get_meta("inspect_name","Player"),-int(actor.get_meta("peer_id")))
-					player.network.chat.social.context(actor,event.position)
+				if _player_menu(actor,event.position):
 					get_viewport().set_input_as_handled()
 					return
 				if combat.click(event.position, false) or combat.target != null:
@@ -938,6 +951,14 @@ func _input(event: InputEvent) -> void:
 		if mb.button_index == MOUSE_BUTTON_LEFT and mb.pressed:
 			_input_clicks += 1
 			_handle_left_click(mb)
+
+
+func _player_menu(actor: Node3D, at: Vector2) -> bool:
+	if actor == null or not actor.has_meta("peer_id") or not player.network or not player.network.chat:
+		return false
+	combat.inspect_node(actor,actor.get_meta("inspect_name","Player"),-int(actor.get_meta("peer_id")))
+	player.network.chat.social.context(actor,at)
+	return true
 
 
 ## Cycle to the next (or previous) region.  A reload is used rather than an

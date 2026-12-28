@@ -869,7 +869,7 @@ mod tests {
         world
             .enable_npcs_with_defaults(
                 "town",
-                &root.join("backend_v2/world-edits"),
+                &root.join("backend_v2/tests/world-edits"),
                 &root.join("data"),
                 &root.join("backend_v2/data"),
             )

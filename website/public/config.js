@@ -3,13 +3,13 @@
 window.SITE = {
   // Address of the leaderboard API, for example
   // "https://play.example.org/api/leaderboard". Empty shows the sleeping bot.
-  leaderboardUrl: "",
+  leaderboardUrl: "/api/leaderboard",
   leaderboardSeconds: 10,
 
   // Direct links to the client downloads, with an optional size label.
   downloads: {
-    windows: { url: "", size: "" },
-    linux: { url: "", size: "" },
+    windows: { url: "downloads/MMOBPG-Windows.zip", size: "1.3 GB" },
+    linux: { url: "downloads/MMOBPG-Linux.tar.gz", size: "1.3 GB" },
     macos: { url: "", size: "" }
   },
 

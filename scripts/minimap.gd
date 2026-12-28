@@ -75,6 +75,24 @@ func _dot(point: Vector3, color: Color, radius := 3.5) -> void:
 static func shows_peer(peer: Node3D) -> bool:
 	return peer.is_visible_in_tree() and not peer.defeated
 
+static func _alive(actor: Node) -> bool:
+	return not actor.chest and not actor._dead and actor.health>0 and not actor.is_queued_for_deletion()
+
+## Everyone friendly in the current region. The world map shows them too.
+static func folk(controller: Node) -> Array[Node3D]:
+	var people: Array[Node3D] = []
+	for group in ["smugglers","city_guards"]:
+		for person in controller.get_tree().get_nodes_in_group(group):
+			people.append(person)
+	for actor in controller.get_tree().get_nodes_in_group("population"):
+		if not actor.is_in_group("island_enemies") and _alive(actor):
+			people.append(actor)
+	if controller.town_services:
+		for id in controller.town_services.bodies:
+			if id != Goods.BENCH and (id < Goods.MILL or id == Goods.ARENA or id >= 1000):
+				people.append(controller.town_services.bodies[id])
+	return people
+
 func _draw() -> void:
 	var area := Rect2(Vector2.ZERO,Vector2.ONE*EDGE)
 	draw_rect(Rect2(Vector2.ZERO,size).grow(4),Color("20140fee"))
@@ -90,20 +108,12 @@ func _draw() -> void:
 		draw_line(Vector2(d,0),Vector2(d,EDGE),Color("ffe5b519"))
 		draw_line(Vector2(0,d),Vector2(EDGE,d),Color("ffe5b519"))
 	if region != "arena":
-		for smuggler in get_tree().get_nodes_in_group("smugglers"):
-			_dot(smuggler.global_position,NPC)
-		for guard in get_tree().get_nodes_in_group("city_guards"):
-			_dot(guard.global_position,NPC)
 		for actor in get_tree().get_nodes_in_group("population"):
 			# Chests are hidden on purpose. Players have to spot them.
-			if actor.chest:
-				continue
-			if not actor._dead and actor.health>0 and not actor.is_queued_for_deletion():
-				_dot(actor.global_position,ENEMY if actor.is_in_group("island_enemies") else NPC)
-		if game.town_services:
-			for id in game.town_services.bodies:
-				if id != Goods.BENCH and (id < Goods.MILL or id == Goods.ARENA or id >= 1000):
-					_dot(game.town_services.bodies[id].global_position,NPC)
+			if actor.is_in_group("island_enemies") and _alive(actor):
+				_dot(actor.global_position,ENEMY)
+		for person in folk(game):
+			_dot(person.global_position,NPC)
 	var net: Node = game.player.network
 	if net and not net.frames.is_empty():
 		var points: Dictionary = net.frames.back().points

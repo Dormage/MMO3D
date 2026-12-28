@@ -102,6 +102,9 @@ func run() -> void:
 	# Trade update with an item offer, then cancel.
 	if not client.social_request({"action": "trade", "id": observer.self_id}):
 		return fail("Trade request failed")
+	await create_timer(.5).timeout
+	if not observer.social_request({"action": "trade", "id": client.self_id}):
+		return fail("Trade accept failed")
 	for i in 300:
 		if social.exchange and not social.exchange.trade.is_empty():
 			break

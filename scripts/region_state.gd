@@ -259,6 +259,9 @@ func server_address() -> String:
 	if session_server:
 		return session_server
 	var endpoint := ""
+	# The published game plays online. From the project, or with --offline, it does not.
+	if OS.has_feature("template_release") and not "--offline" in OS.get_cmdline_user_args():
+		endpoint = load("res://scripts/movement_client.gd").last_server()
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--server="):
 			return arg.trim_prefix("--server=")

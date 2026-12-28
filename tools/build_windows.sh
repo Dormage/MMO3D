@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Build a standalone Windows test client.
+# Build a standalone Windows client.
 #
 # Requires Godot 4.7.2 and its matching export templates. Set GODOT to the
 # Godot 4.7.2 executable if it is not in ~/Downloads.
@@ -22,23 +22,12 @@ fi
 
 . ./tools/prepare_godot.sh
 
-mkdir -p build/windows
-"$GODOT" --headless --path . --export-release "Windows Desktop" build/windows/DragonInspection.exe
-
-cat > "build/windows/Play Offline.bat" <<'EOF'
-@echo off
-start "" "%~dp0DragonInspection.exe"
-EOF
-sed -i 's/$/\r/' "build/windows/Play Offline.bat"
-
-cat > "build/windows/Play Online.bat" <<'EOF'
-@echo off
-if "%~1"=="" (
-  start "" "%~dp0DragonInspection.exe" -- --online
-) else (
-  start "" "%~dp0DragonInspection.exe" -- --online --server=%~1
-)
-EOF
-sed -i 's/$/\r/' "build/windows/Play Online.bat"
-
-echo "Built build/windows/DragonInspection.exe and DragonInspection.pck"
+out=build/windows/MMOBPG
+rm -rf "$out"
+mkdir -p "$out"
+"$GODOT" --headless --path . --export-release "Windows Desktop" "$out/MMOBPG.exe"
+[ -s "$out/MMOBPG.exe" ] && [ -s "$out/MMOBPG.pck" ]
+sed 's/@PROGRAM@/MMOBPG.exe/; s/$/\r/' tools/client-readme.txt > "$out/README.txt"
+rm -f build/windows/MMOBPG-Windows.zip
+(cd build/windows && python3 -m zipfile -c MMOBPG-Windows.zip MMOBPG)
+echo "Built build/windows/MMOBPG-Windows.zip"

@@ -39,3 +39,17 @@ prepare_godot() {
     touch "$stamp"
 }
 prepare_godot
+
+# The world map (M) shows pictures of the maps. Take new ones of maps that
+# changed. An old picture must never stop the game or the server.
+prepare_world_map() {
+    command -v python3 >/dev/null 2>&1 || return 0
+    world_map=0
+    python3 tools/build_world_map.py || world_map=$?
+    if [ "$world_map" = 10 ]; then
+        "$GODOT" --headless --path . --import >/dev/null 2>&1 || echo "Importing the new world map failed." >&2
+        touch .godot/mmo-import-complete
+    fi
+    return 0
+}
+prepare_world_map

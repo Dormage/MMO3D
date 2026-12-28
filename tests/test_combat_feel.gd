@@ -98,7 +98,23 @@ func numbers() -> void:
 		check(peak > 1.4 and is_equal_approx(hud.number_scale(entry),1.) and hud.number_glow(entry) < .001,"No burst, or it never settles")
 	check(hud.number_heat("basic",5) != hud.number_heat("basic",60) and hud.number_heat("basic",60) != hud.number_heat("basic",300),"Colour ignores the damage")
 	check(hud.number_heat("basic",99999) == hud.number_heat("basic",900),"Colour runs off the scale")
+	last = 0.
+	for amount in [5,40,150,400]:
+		feel.healed(hero,amount,true)
+		var entry: Dictionary = hud.numbers.back()
+		entry.vary = 1.
+		check(entry.kind == "heal" and not entry.incoming and hud.number_points(entry) > last,"Bigger healing is not bigger")
+		last = hud.number_points(entry)
 	hud.numbers.clear()
+	var healing: Callable = combat.healing
+	var full := {"hp":100,"max":200}
+	check(healing.call(full,{"hp":130,"max":200},[],7,true) == 30,"Healing missed")
+	check(healing.call(full,{"hp":90,"max":200},[["hurt",3,7,"",25]],7,true) == 15,"Healing hidden by damage in the same frame")
+	check(healing.call(full,{"hp":75,"max":200},[["hurt",3,7,"",25]],7,true) == 0,"Damage read as healing")
+	check(healing.call(full,{"hp":100,"max":200},[["hit",3,7,"",25]],7,true) == 0,"Damage to a monster with the same number counted")
+	check(healing.call({"hp":0,"max":200},{"hp":200,"max":200},[],7,true) == 0,"Revival shown as healing")
+	check(healing.call(full,{"hp":150,"max":300},[],7,true) == 0,"New gear shown as healing")
+	check(healing.call({},full,[],7,true) == 0,"First sight shown as healing")
 
 func weapon_impacts() -> void:
 	var mob := await fresh("ossivar")

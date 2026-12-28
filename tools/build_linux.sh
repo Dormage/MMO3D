@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Build a standalone Linux x86_64 test client.
+# Build a standalone Linux x86_64 client.
 #
 # Requires Godot 4.7.2 and its matching export templates. Set GODOT to the
 # Godot 4.7.2 executable if it is not in ~/Downloads.
@@ -22,25 +22,14 @@ fi
 
 . ./tools/prepare_godot.sh
 
-mkdir -p build/linux
-"$GODOT" --headless --path . --export-release "Linux" build/linux/DragonInspection.x86_64
-
-cat > build/linux/Play\ Offline.sh <<'EOF'
-#!/bin/sh
-cd "$(dirname "$0")"
-exec ./DragonInspection.x86_64 "$@"
-EOF
-
-cat > build/linux/Play\ Online.sh <<'EOF'
-#!/bin/sh
-cd "$(dirname "$0")"
-if [ "$#" -gt 0 ]; then
-    exec ./DragonInspection.x86_64 -- --online --server="$1"
-fi
-exec ./DragonInspection.x86_64 -- --online
-EOF
-
-chmod 755 build/linux/Play\ Offline.sh build/linux/Play\ Online.sh
-cp tools/linux-client-readme.txt build/linux/README.txt
-chmod 644 build/linux/README.txt
-echo "Built build/linux/DragonInspection.x86_64 and DragonInspection.pck"
+out=build/linux/MMOBPG
+rm -rf "$out"
+mkdir -p "$out"
+"$GODOT" --headless --path . --export-release "Linux" "$out/MMOBPG.x86_64"
+[ -s "$out/MMOBPG.x86_64" ] && [ -s "$out/MMOBPG.pck" ]
+chmod 755 "$out/MMOBPG.x86_64"
+sed 's/@PROGRAM@/MMOBPG.x86_64/; /^Windows may/,/^$/d' tools/client-readme.txt > "$out/README.txt"
+pack=gzip
+command -v pigz >/dev/null && pack=pigz
+tar -C build/linux --owner=0 --group=0 -I "$pack" -cf build/linux/MMOBPG-Linux.tar.gz MMOBPG
+echo "Built build/linux/MMOBPG-Linux.tar.gz"

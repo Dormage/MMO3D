@@ -48,7 +48,7 @@ func duel(id: int, title: String) -> void:
 	if not id:
 		if mode=="duel": hide()
 		invited = 0
-	elif id!=invited and not visible and not get_tree().has_group("rpg_modal"):
+	elif id!=invited and not visible and not window_open(get_tree()):
 		invited = id
 		mode = "duel"
 		present("Duel challenge",title+" challenges you to a duel.",
@@ -57,6 +57,7 @@ func duel(id: int, title: String) -> void:
 func _dismiss() -> void:
 	match mode:
 		"invite": _send("decline")
+		"trade_ask": _send("cancel")
 		"duel": chat.net.duel_request(invited,0)
 
 func _choice(action: Variant) -> void:
@@ -75,7 +76,7 @@ func _choice(action: Variant) -> void:
 				return
 			chat.target(peer)
 			chat._choose("whisper",true)
-		"accept","decline","invite","trade","leave": _send(action)
+		"accept","decline","invite","trade","leave","cancel": _send(action)
 
 func receive(data: Dictionary) -> void:
 	match data.type:
@@ -83,7 +84,7 @@ func receive(data: Dictionary) -> void:
 			party = data.members
 			chat.notice("Party disbanded or left." if party.is_empty() else "Party  ·  "+", ".join(party)+"   /leaveparty")
 		"invite":
-			if visible or get_tree().has_group("rpg_modal"):
+			if visible or window_open(get_tree()):
 				chat.net.social_request({"action":"decline","id":data.id})
 				return
 			mode = "invite"
@@ -93,6 +94,19 @@ func receive(data: Dictionary) -> void:
 			var inviter := peer
 			get_tree().create_timer(30).timeout.connect(func():
 				if mode=="invite" and peer==inviter: hide())
+		"trade_ask":
+			if visible or window_open(get_tree()):
+				chat.net.social_request({"action":"cancel","id":data.id})
+				chat.notice(data.name+" wanted to trade, but you had a window open.")
+				return
+			mode = "trade_ask"
+			peer = data.id
+			# Asking back is how the server knows the request was accepted.
+			present("Trade request",data.name+" wants to trade with you.",
+				[{"id":"trade","text":"Accept"},{"id":"cancel","text":"Decline"}],430)
+			var asker := peer
+			get_tree().create_timer(30).timeout.connect(func():
+				if mode=="trade_ask" and peer==asker: hide())
 		"inspect":
 			if visible:
 				if profile_id and data.get("player",0)==profile_id:
@@ -139,8 +153,9 @@ func receive(data: Dictionary) -> void:
 				exchange.net = chat.net
 				exchange.client = chat.net.state.inventory
 				get_parent().add_child(exchange)
-			if exchange.trade.is_empty() and (visible or get_tree().has_group("rpg_modal")):
+			if exchange.trade.is_empty() and (visible or window_open(get_tree())):
 				chat.net.social_request({"action":"cancel","id":data.id})
+				chat.notice("Close your other window to trade.")
 				return
 			exchange.receive(data)
 		"closed":

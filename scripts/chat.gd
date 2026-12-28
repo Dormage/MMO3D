@@ -2,11 +2,21 @@ extends CanvasLayer
 const RpgStyle := preload("res://scripts/rpg_skin.gd")
 var grip := preload("res://scripts/window_handle.gd").new()
 const Wire := preload("res://scripts/wire.gd")
+const RpgWindow := preload("res://scripts/rpg_window.gd")
 @onready var bindings := get_node("/root/Controls")
 
 const COLORS := {"local":Color.WHITE,"whisper":Color("ff93cb"),"world":Color("eacb99"),"party":Color("77baff"),"trade":Color("ffc35e"),"system":Color("ff9486")}
 var social := preload("res://scripts/social_dialog.gd").new()
+## Above every window, below item tooltips. Otherwise chat sits behind the windows.
+const FRONT := 121
+const BACK := 8
+const PEEK := 8.0
 var net: Node
+var air := CanvasLayer.new()
+var column := VBoxContainer.new()
+var bar := HBoxContainer.new()
+var held_up := false
+var peek := 0.0
 var panel := PanelContainer.new()
 var log_view := RichTextLabel.new()
 var entry := LineEdit.new()
@@ -26,7 +36,17 @@ var handles := {}
 
 func _ready() -> void:
 	bindings.bindings_changed.connect(_style)
-	layer = 8
+	layer = BACK
+	add_child(air)
+	air.layer = BACK
+	# Open windows take every key and click. Chat has to hear them first, so it
+	# listens from the end of the tree.
+	set_process_input(false)
+	var ears := Ears.new()
+	ears.chat = self
+	get_tree().root.add_child.call_deferred(ears)
+	tree_exiting.connect(ears.queue_free)
+	entry.add_to_group("chat_entry")
 	add_child(panel)
 	var overlay := CanvasLayer.new()
 	overlay.layer = 115
@@ -35,9 +55,7 @@ func _ready() -> void:
 	overlay.add_child(social)
 	panel.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
 	panel.add_theme_stylebox_override("panel",RpgStyle.box(Color("1d0d07ce"),Color("ad845580"),5))
-	var column := VBoxContainer.new()
 	panel.add_child(column)
-	var bar := HBoxContainer.new()
 	column.add_child(bar)
 	add_child(collapse)
 	RpgStyle.gild(collapse,false,3,3)
@@ -83,8 +101,12 @@ func _ready() -> void:
 	RpgStyle.field(entry)
 	entry.max_length = 276
 	entry.text_submitted.connect(_submit)
-	entry.focus_entered.connect(func(): entry.add_to_group("rpg_modal"))
-	entry.focus_exited.connect(func(): entry.remove_from_group("rpg_modal"))
+	entry.focus_entered.connect(func():
+		entry.add_to_group("rpg_modal")
+		_lift())
+	entry.focus_exited.connect(func():
+		entry.remove_from_group("rpg_modal")
+		_lift())
 	get_viewport().size_changed.connect(_layout)
 	_layout()
 	_choose(channel,false,true)
@@ -182,10 +204,10 @@ func target(id: int) -> void:
 		_choose("whisper",false,feed=="all")
 
 func _input(event: InputEvent) -> void:
-	if not visible or not net.self_id:
+	if not visible or net == null or not net.self_id:
 		return
-	if event is InputEventMouseButton and event.pressed and entry.has_focus() and not panel.get_global_rect().has_point(event.position):
-		entry.release_focus()
+	if event is InputEventMouseButton and event.pressed:
+		_press(event.position)
 	if not event is InputEventKey or not event.pressed or event.echo:
 		return
 	if entry.has_focus():
@@ -193,7 +215,11 @@ func _input(event: InputEvent) -> void:
 			entry.release_focus()
 			get_viewport().set_input_as_handled()
 		return
-	if get_tree().has_group("rpg_modal") or get_viewport().gui_get_focus_owner() is LineEdit:
+	var focused := get_viewport().gui_get_focus_owner()
+	if focused is LineEdit or focused is TextEdit or (focused is BaseButton and focused.has_focus(true)):
+		return
+	# The settings may be waiting for a key to bind.
+	if get_tree().get_nodes_in_group("rpg_modal").any(func(node: Node) -> bool: return true if node.get("capture") else false):
 		return
 	if event.keycode in [bindings.key(KEY_ENTER),bindings.key(KEY_KP_ENTER),bindings.key(KEY_SLASH)]:
 		_choose(channel,true,true)
@@ -201,6 +227,42 @@ func _input(event: InputEvent) -> void:
 			entry.text = "/"
 		entry.caret_column = entry.text.length()
 		get_viewport().set_input_as_handled()
+
+class Ears extends Node:
+	var chat: Node
+	func _input(event: InputEvent) -> void:
+		if is_instance_valid(chat) and chat.is_inside_tree():
+			chat._input(event)
+
+func _under_window(point: Vector2) -> bool:
+	for node in get_tree().get_nodes_in_group("rpg_modal"):
+		var window: Variant = node.get("window")
+		if window is Control and window.is_visible_in_tree() and window.get_global_rect().has_point(point):
+			return true
+	return false
+
+func _press(point: Vector2) -> void:
+	var mine := covers(point)
+	if mine and not held_up and not entry.has_focus() and _under_window(point):
+		# A chat that only shows a new line keeps out of the way of the window.
+		mine = layer==FRONT and [entry,bar,collapse].any(func(part: Control) -> bool: return part.get_global_rect().has_point(point))
+	if not mine and entry.has_focus():
+		entry.release_focus()
+	held_up = mine
+	_lift()
+
+## Bring chat in front of open windows while it is used or has something new.
+func _lift() -> void:
+	var window := RpgWindow.window_open(get_tree())
+	if not window:
+		held_up = false
+		peek = 0
+	var used := entry.has_focus() or held_up
+	layer = FRONT if used or peek>0 else BACK
+	var passing := layer==FRONT and not used
+	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE if passing else Control.MOUSE_FILTER_STOP
+	column.mouse_filter = Control.MOUSE_FILTER_IGNORE if passing else Control.MOUSE_FILTER_PASS
+	log_view.mouse_filter = Control.MOUSE_FILTER_IGNORE if passing else Control.MOUSE_FILTER_STOP
 
 func _submit(line: String) -> void:
 	var text := line.strip_edges()
@@ -263,6 +325,7 @@ func receive(item: Dictionary) -> void:
 		if _included(old):
 			log_view.remove_paragraph(1)
 	_print(item)
+	peek = PEEK
 	if item.channel=="local":
 		var id := int(item.id)
 		var actor: Node3D = net.player if id==net.self_id else net.peers.get(id)
@@ -298,7 +361,7 @@ func _bubble(actor: Node3D, text: String) -> void:
 	if bubbles.has(actor):
 		bubbles[actor].queue_free()
 	bubbles[actor] = label
-	add_child(label)
+	air.add_child(label)
 	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	label.custom_minimum_size.x = clampf(text.length()*9+28,78,280)
@@ -312,7 +375,9 @@ func _bubble(actor: Node3D, text: String) -> void:
 		bubbles.erase(actor)
 		label.queue_free())
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
+	peek -= delta
+	_lift()
 	var camera := get_viewport().get_camera_3d()
 	for actor in bubbles.keys():
 		var label: Label = bubbles[actor]

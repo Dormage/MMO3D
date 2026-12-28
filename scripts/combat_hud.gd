@@ -72,7 +72,7 @@ func notify(text: String, duration := 2.4) -> void:
 	remaining = duration
 
 
-## `style` may hold kind (tick, basic, skill, crit or note), mine, direction,
+## `style` may hold kind (tick, basic, skill, crit, heal or note), mine, direction,
 ## text and gold. Everything has a plain default.
 func number(where: Vector3, amount: int, incoming: bool, style := {}) -> void:
 	var heavy := _damage_weight(amount)
@@ -82,7 +82,7 @@ func number(where: Vector3, amount: int, incoming: bool, style := {}) -> void:
 	for entry in numbers:
 		if kind != "note" and entry.kind != "note" and entry.age < .16 and entry.position.distance_squared_to(where) < 1.:
 			lane += 1
-		elif kind not in ["tick","note"] and entry.kind != "note" and entry.position.distance_squared_to(where) < 1.:
+		elif kind not in ["tick","note","heal"] and entry.kind != "note" and entry.position.distance_squared_to(where) < 1.:
 			entry.lift += 58. # Make room: the newest hit is the one to read.
 	if numbers.size() >= MAX_NUMBERS:
 		numbers.pop_front()
@@ -678,7 +678,7 @@ func _draw_numbers(camera: Camera3D) -> void:
 		color.a *= 1.-smoothstep(.65,1.,entry.age/entry.life)
 		var text: String = entry.text
 		if text.is_empty():
-			text = ("−%d" if hurt else ("%d!" if kind=="crit" else "%d"))%entry.amount
+			text = ("−%d" if hurt else ("%d!" if kind=="crit" else ("+%d" if kind=="heal" else "%d")))%entry.amount
 		var font := _number_font(kind)
 		var wide := font.get_string_size(text,HORIZONTAL_ALIGNMENT_LEFT,-1,font_size).x
 		var middle: Vector2 = at-Vector2(0,points*.35)
@@ -688,9 +688,11 @@ func _draw_numbers(camera: Camera3D) -> void:
 			at.y -= 34. # Above the number of the same hit.
 		var border := 9 if kind in ["crit","note"] else (7 if kind=="skill" else 6)
 		var glow := number_glow(entry) if entry.mine and kind not in ["tick","note"] else 0.
+		if kind == "heal":
+			glow *= smoothstep(8.,60.,entry.amount) # Resting ticks stay quiet.
 		if glow > .02 and Controls.options.hit_flash:
 			if not hurt:
-				_number_burst(middle,maxf(wide*.62,points*.8),Color(number_heat("skill",entry.amount),color.a),glow,entry)
+				_number_burst(middle,maxf(wide*.62,points*.8),Color(color if kind=="heal" else number_heat("skill",entry.amount),color.a),glow,entry)
 			draw_string_outline(font,at,text,HORIZONTAL_ALIGNMENT_LEFT,-1,font_size,border+12,Color(color,.55*glow*color.a))
 			color = color.lerp(Color(1,1,1,color.a),.85*glow)
 		draw_string_outline(font,at,text,HORIZONTAL_ALIGNMENT_LEFT,-1,font_size,border,Color(.07,.03,.02,.9*color.a))

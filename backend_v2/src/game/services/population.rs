@@ -1518,7 +1518,7 @@ mod tests {
         .unwrap();
         let monsters = catalog(&root);
         let mut population =
-            MonsterPopulation::with_editor(&world, &monsters, &root.join("backend_v2/world-edits"))
+            MonsterPopulation::with_editor(&world, &monsters, &root.join("backend_v2/tests/world-edits"))
                 .unwrap();
         assert_eq!(population.slots_for("cave2"), 28);
         let cave = population.editor_layout("cave2").unwrap();

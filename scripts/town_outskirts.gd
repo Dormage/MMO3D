@@ -128,8 +128,6 @@ func _build_collision() -> void:
 		outskirts.add_child(batch)
 
 	# Tame observation animals are scenery, independent of combat spawns.
-	_detail("monsters/deer",Vector3(-101,0,-1),1.9)
-	_detail("monsters/bear_cub",Vector3(-95,0,-2),-2.1)
 
 	if DisplayServer.get_name()!="headless":
 		_petals()

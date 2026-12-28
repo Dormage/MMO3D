@@ -163,7 +163,8 @@ after the advances.
 | `src/runtime.rs` | Bind, spawn, signal handling, shutdown |
 | `data/` | Inventory, monster, NPC post, and SQLite files |
 | `maps/` | Navigation maps and their digest files |
-| `world-edits/` | Saved monster and NPC layouts |
+| `world-edits/` | Monster, NPC, resource and safe zone layouts saved by the admin panel. Empty by default |
+| `tests/world-edits/` | Layouts the tests use |
 | `admin/` | Dashboard HTML, JavaScript, CSS, and monster portraits |
 | `build/` | Navigation export stages, logs, and preview output |
 
@@ -189,17 +190,21 @@ encodes each offer as a frozen flag (u8), last edit version (i64), item count
 (u8), up to 14 pairs of bag slot string and inventory item, gold (i64) and
 bag revision (i64). Only the two participants receive these offers.
 
+- Trade (5) asks the other player, who gets social update 5 with the asker's
+  id and name. The window opens when they send Trade back within 30 seconds.
+  Cancel (8) declines.
 - Offer (6) updates gold and optionally a single source slot and UID. An
   optional trailing i32 sets the total offered quantity from that slot.
   Zero removes it. Omission selects the entire stack.
-- Confirm (7) freezes both offers at the displayed version and publishes
-  a new version. Either participant can lock. Concurrent edits from opposite
-  sides can coexist while editing. A stale confirmation fails.
-- Exchange (9) approves the frozen version. Both participants must approve.
+- Confirm (7) freezes the sender's own offer and publishes a new version. The
+  other side can keep editing until they confirm too. A confirmation of an
+  outdated own offer fails.
+- Exchange (9) approves the frozen version. It is refused until both offers
+  are frozen, and both participants must approve.
   Cancel (8) releases the reservation before settlement.
 
-Reservations live in memory. The server blocks inventory requests during
-the lock and cancels if either bag revision changes, a participant leaves,
+Reservations live in memory. The server blocks a player's inventory requests
+while their offer is locked and cancels if either bag revision changes, a participant leaves,
 combat begins, or the trade times out. Gold and items stay in their original
 bags until both revised bags and all crafted item transfers commit in one
 SQLite transaction. A server restart drops pending reservations.

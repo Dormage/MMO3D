@@ -31,6 +31,14 @@ pub enum SocialUpdate<'a> {
         id: i64,
         name: String,
     },
+    /// What the account may do. Sent on every join and when the role changes.
+    Account {
+        gm: bool,
+    },
+    TradeAsk {
+        id: i64,
+        name: String,
+    },
     Inspect {
         player: Option<i64>,
         name: String,
@@ -78,6 +86,15 @@ impl NetEncodable for SocialUpdate<'_> {
                 }
                 Self::Invite { id, name } => {
                     writer.write_u8(3);
+                    writer.write_i32(*id as i32);
+                    writer.write_string(name)?;
+                }
+                Self::Account { gm } => {
+                    writer.write_u8(6);
+                    writer.write_u8(u8::from(*gm));
+                }
+                Self::TradeAsk { id, name } => {
+                    writer.write_u8(5);
                     writer.write_i32(*id as i32);
                     writer.write_string(name)?;
                 }

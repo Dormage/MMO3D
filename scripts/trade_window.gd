@@ -4,6 +4,7 @@ const Cell := preload("res://scripts/inventory_slot.gd")
 const Catalog := preload("res://scripts/item_catalog.gd")
 const LIMIT := 14
 const DIM := Vector2(1140,646)
+const LOCKED := Color("7fcf62")
 var net: Node
 var client: Node
 var trade := {}
@@ -15,6 +16,7 @@ var gold := LineEdit.new()
 var peer_gold := LineEdit.new()
 var confirm := Button.new()
 var swap := Button.new()
+var plates := {}
 var picker := ColorRect.new()
 var quantity := SpinBox.new()
 var quantity_heading := Handle.new()
@@ -52,6 +54,44 @@ func _grid(prefix: String, at: Vector2, total: int, step: int) -> void:
 		cell.setup(self,key,Vector2.ONE*(step-4),prefix=="peer")
 		cells[key] = cell
 
+## The state of one offer: a pill in its header and a frame around it.
+func _plate(prefix: String, header: float, area: Rect2) -> void:
+	var frame := Panel.new()
+	frame.mouse_filter = MOUSE_FILTER_IGNORE
+	window.add_child(frame)
+	frame.position = area.position
+	frame.size = area.size
+	var pill := Label.new()
+	window.add_child(pill)
+	RpgStyle.heading(pill)
+	pill.add_theme_font_size_override("font_size",16)
+	pill.add_theme_constant_override("outline_size",0)
+	pill.add_theme_color_override("font_shadow_color",Color.TRANSPARENT)
+	pill.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	pill.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	pill.position = Vector2(886,header)
+	pill.size = Vector2(184,32)
+	plates[prefix] = {"frame":frame,"pill":pill,"stage":-1}
+
+func _show_stage(prefix: String, offer: Dictionary, approved: bool) -> void:
+	var plate: Dictionary = plates[prefix]
+	var stage := 2 if approved else (1 if offer.frozen else 0)
+	if plate.stage == stage: return
+	var changed: bool = plate.stage >= 0 and stage > plate.stage
+	plate.stage = stage
+	var edge: Color = [Color("986332"),LOCKED,RpgStyle.GOLD][stage]
+	plate.pill.text = ["Choosing…","CONFIRMED","WANTS TO TRADE" if prefix=="peer" else "TRADE PRESSED"][stage]
+	plate.pill.add_theme_color_override("font_color",RpgStyle.MUTED if stage==0 else Color("1c1006"))
+	plate.pill.add_theme_stylebox_override("normal",RpgStyle.box(Color("241108") if stage==0 else edge,edge))
+	var border := RpgStyle.box(Color.TRANSPARENT if stage==0 else Color(edge,.1),edge)
+	border.set_border_width_all(1 if stage==0 else 4)
+	border.draw_center = stage > 0
+	plate.frame.add_theme_stylebox_override("panel",border)
+	if changed:
+		for node in [plate.frame,plate.pill]:
+			node.modulate = Color(2.2,2.2,2.2)
+			create_tween().tween_property(node,"modulate",Color.WHITE,.7)
+
 func _ready() -> void:
 	super()
 	window.size = DIM
@@ -64,8 +104,8 @@ func _ready() -> void:
 	_grid("bag",Vector2(34,104),Catalog.CAPACITY,80)
 	_label(window,"Drag items to your offer or right-click to move them.",Rect2(36,523,560,36),17)
 	status = _label(window,"",Rect2(36,577,760,42))
-	peer_title = _label(window,"",Rect2(628,20,420,40),20)
-	_label(window,"Your offer",Rect2(628,298,440,40),22)
+	peer_title = _label(window,"",Rect2(628,20,250,40),20)
+	_label(window,"Your offer",Rect2(628,298,250,40),22)
 	for side in 2:
 		var y := 66+side*276
 		RpgStyle.surface(window,RpgStyle.Surface.LEATHER,Rect2(618,y,498,222))
@@ -83,10 +123,12 @@ func _ready() -> void:
 		field.editable = side == 1
 		field.max_length = 19
 		field.placeholder_text = "0"
+	_plate("peer",24,Rect2(618,66,498,222))
+	_plate("mine",302,Rect2(618,342,498,222))
 	_button(window,confirm,"Confirm",Vector2(810,576),_send.bind("confirm"))
 	_button(window,swap,"Trade",Vector2(962,576),_send.bind("exchange"),true)
-	confirm.tooltip_text = "Lock both offers for review"
-	swap.tooltip_text = "Approve the locked exchange. Both players must approve."
+	confirm.tooltip_text = "Lock your offer. You cannot change it afterwards."
+	swap.tooltip_text = "Available once both players have confirmed. Both must press it."
 	window.add_child(picker)
 	picker.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	picker.color = Color("100804aa")
@@ -142,6 +184,8 @@ func finish() -> void:
 	debounce.stop()
 	trade = {}
 	pending = false
+	for plate in plates.values():
+		plate.stage = -1
 
 func cancel() -> void:
 	if picker.visible:
@@ -155,7 +199,7 @@ func cancel() -> void:
 			finish()
 
 func _input(event: InputEvent) -> void:
-	if not visible or not event is InputEventKey: return
+	if not visible or not event is InputEventKey or _chatting(): return
 	if event.pressed and event.keycode == KEY_ESCAPE:
 		get_viewport().set_input_as_handled()
 		cancel()
@@ -180,10 +224,22 @@ func _refresh() -> void:
 		var mine: Array = trade.mine.items
 		var peer: Array = trade.theirs.items
 		_display("mine"+str(i),mine[i].item if i<mine.size() else {},locked)
-		_display("peer"+str(i),peer[i].item if i<peer.size() else {},true,not locked and i<peer.size())
-	status.text = "Confirm locks both offers for review."
-	if locked:
-		status.text = "Waiting for "+trade.name+"…" if trade.ready else ("Partner approved. Review and trade." if trade.peerReady else "Offers locked. Both players must approve.")
+		_display("peer"+str(i),peer[i].item if i<peer.size() else {},true,not trade.theirs.frozen and i<peer.size())
+	_show_stage("mine",trade.mine,trade.ready)
+	_show_stage("peer",trade.theirs,trade.peerReady)
+	if locked and trade.theirs.frozen:
+		if trade.ready:
+			status.text = "Waiting for "+trade.name+" to press Trade…"
+		elif trade.peerReady:
+			status.text = trade.name+" pressed Trade. Check both offers, then press Trade."
+		else:
+			status.text = "Both offers are locked. Press Trade to finish."
+	elif locked:
+		status.text = "Your offer is locked. Waiting for "+trade.name+" to confirm…"
+	elif trade.theirs.frozen:
+		status.text = trade.name+" confirmed and can’t change their offer. Confirm yours."
+	else:
+		status.text = "Confirm locks your offer. Trade opens once both confirm."
 	_buttons()
 
 func _display(key: String, item: Dictionary, locked: bool, gray := false) -> void:
@@ -199,7 +255,8 @@ func _display(key: String, item: Dictionary, locked: bool, gray := false) -> voi
 func _buttons() -> void:
 	var empty: bool = trade.mine.items.is_empty() and trade.theirs.items.is_empty() and trade.mine.gold+trade.theirs.gold == 0
 	confirm.disabled = empty or pending or trade.mine.frozen or not debounce.is_stopped()
-	swap.disabled = not trade.mine.frozen or trade.ready or pending
+	confirm.text = "Confirmed" if trade.mine.frozen else "Confirm"
+	swap.disabled = not (trade.mine.frozen and trade.theirs.frozen) or trade.ready or pending
 
 func _gold_changed(text: String) -> void:
 	if not text.is_empty() and (not text.is_valid_int() or text.to_int()<0 or text.to_int()>client.snapshot.gold):

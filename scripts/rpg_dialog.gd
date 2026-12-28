@@ -130,7 +130,7 @@ func _input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 		cancel()
 		return
-	if not is_visible_in_tree() or not event is InputEventKey:
+	if not is_visible_in_tree() or not event is InputEventKey or _chatting():
 		return
 	get_viewport().set_input_as_handled()
 	if not event.pressed or event.echo:

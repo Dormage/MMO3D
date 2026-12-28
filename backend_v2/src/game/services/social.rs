@@ -20,6 +20,7 @@ use crate::storage::store::TradeSide;
 
 const PARTY_LIMIT: usize = 5;
 const INVITE_MS: u64 = 3000;
+/// An open trade closes this long after its last change.
 const TRADE_MS: u64 = 6000;
 const OFFER_LIMIT: usize = 14;
 
@@ -66,6 +67,8 @@ pub struct Social {
     parties: HashMap<u64, Vec<i64>>,
     next_party: u64,
     invites: HashMap<i64, Invite>,
+    /// Trade requests waiting for an answer, by the character asked.
+    asks: HashMap<i64, Invite>,
     trades: HashMap<i64, Trade>,
     serial: i64,
 }
@@ -536,6 +539,33 @@ fn inspect(sim: &mut Sim, id: i64, request: &Request) -> Result<(), String> {
     Ok(())
 }
 
+fn open_trade(sim: &mut Sim, id: i64, other: i64, tick: u64) -> Result<Vec<i64>, String> {
+    sim.social.serial += 1;
+    let mut offers = HashMap::new();
+    for who in [id, other] {
+        let inventory = sim.inventories.get(&who).ok_or("Inventory unavailable.")?;
+        offers.insert(
+            who,
+            Offer {
+                edited: sim.social.serial,
+                revision: inventory.bag.rev,
+                ..Offer::default()
+            },
+        );
+    }
+    let trade = Trade {
+        a: id,
+        b: other,
+        version: sim.social.serial,
+        until: tick + TRADE_MS,
+        offers,
+        agreed: HashSet::new(),
+    };
+    save_trade(sim, &trade);
+    update_trade(sim, &trade);
+    Ok(Vec::new())
+}
+
 fn request_inner(sim: &mut Sim, id: i64, request: Request, tick: u64) -> Result<Vec<i64>, String> {
     let Some(action) = request.action.as_deref() else {
         return Err("Action unavailable.".to_string());
@@ -572,29 +602,48 @@ fn request_inner(sim: &mut Sim, id: i64, request: Request, tick: u64) -> Result<
                 !sim.social.trades.contains_key(&id) && !sim.social.trades.contains_key(&other),
                 "Already trading.",
             )?;
-            sim.social.serial += 1;
-            let mut offers = HashMap::new();
-            for who in [id, other] {
-                let inventory = sim.inventories.get(&who).ok_or("Inventory unavailable.")?;
-                offers.insert(
-                    who,
-                    Offer {
-                        edited: sim.social.serial,
-                        revision: inventory.bag.rev,
-                        ..Offer::default()
-                    },
-                );
+            // The window opens once both sides asked; accepting is asking back.
+            if sim
+                .social
+                .asks
+                .get(&id)
+                .is_some_and(|ask| ask.from == other && tick < ask.until)
+            {
+                sim.social.asks.remove(&id);
+                sim.social.asks.remove(&other);
+                return open_trade(sim, other, id, tick);
             }
-            let trade = Trade {
-                a: id,
-                b: other,
-                version: sim.social.serial,
-                until: tick + TRADE_MS,
-                offers,
-                agreed: HashSet::new(),
+            require(
+                !sim.social.asks.contains_key(&other),
+                "They already have a trade request waiting.",
+            )?;
+            sim.social.asks.insert(
+                other,
+                Invite {
+                    from: id,
+                    until: tick + INVITE_MS,
+                },
+            );
+            let message = SocialUpdate::TradeAsk {
+                id,
+                name: hero_name(sim, id),
             };
-            save_trade(sim, &trade);
-            update_trade(sim, &trade);
+            social_send(sim, other, &message);
+            let text = format!("Trade request sent to {}.", hero_name(sim, other));
+            notice(sim, id, &text);
+            Ok(Vec::new())
+        }
+        "cancel"
+            if !sim.social.trades.contains_key(&id)
+                && sim
+                    .social
+                    .asks
+                    .get(&id)
+                    .is_some_and(|ask| ask.from == other) =>
+        {
+            sim.social.asks.remove(&id);
+            let text = format!("{} declined your trade request.", hero_name(sim, id));
+            notice(sim, other, &text);
             Ok(Vec::new())
         }
         "offer" | "confirm" | "exchange" | "cancel" => {
@@ -606,11 +655,12 @@ fn request_inner(sim: &mut Sim, id: i64, request: Request, tick: u64) -> Result<
                 cancel_trade(sim, &trade, "Trade cancelled.");
                 return Ok(Vec::new());
             }
-            // Concurrent edits affect independent offers. Lock and settlement
-            // always require the exact pair of offers shown to the sender.
+            // Editing or locking an offer only concerns its owner, so the other
+            // side may have moved on. Settlement requires the exact pair of
+            // offers shown to the sender.
             require(
                 trade.version == request.version
-                    || (action == "offer"
+                    || (action != "exchange"
                         && (trade.offers[&id].edited..trade.version).contains(&request.version)),
                 "Offer changed. Review it again.",
             )?;
@@ -619,13 +669,16 @@ fn request_inner(sim: &mut Sim, id: i64, request: Request, tick: u64) -> Result<
                 return Ok(Vec::new());
             }
             if action == "exchange" {
-                require(trade.offers[&id].frozen, "Confirm the offers first.")?;
+                require(
+                    trade.offers.values().all(|offer| offer.frozen),
+                    "Both players must confirm first.",
+                )?;
                 trade.agreed.insert(id);
                 if trade.agreed.len() == 2 {
                     return Ok(settle(sim, &trade));
                 }
             } else {
-                require(!trade.offers[&id].frozen, "Offers are locked.")?;
+                require(!trade.offers[&id].frozen, "Your offer is locked.")?;
                 if action == "offer" {
                     let bag = &sim.inventories.get(&id).ok_or("Offer changed.")?.bag;
                     require(
@@ -670,19 +723,19 @@ fn request_inner(sim: &mut Sim, id: i64, request: Request, tick: u64) -> Result<
                             .any(|o| o.gold > 0 || !o.items.is_empty()),
                         "Offer an item or gold first.",
                     )?;
-                    // Reserve both snapshots without debiting either durable bag.
-                    for (who, offer) in &mut trade.offers {
-                        require(
-                            sim.inventories
-                                .get(who)
-                                .is_some_and(|v| v.bag.rev == offer.revision),
-                            "Inventory changed.",
-                        )?;
-                        offer.frozen = true;
-                    }
+                    // Lock only this side, without debiting the durable bag.
+                    let offer = trade.offers.get_mut(&id).unwrap();
+                    require(
+                        sim.inventories
+                            .get(&id)
+                            .is_some_and(|v| v.bag.rev == offer.revision),
+                        "Inventory changed.",
+                    )?;
+                    offer.frozen = true;
                 }
                 sim.social.serial += 1;
                 trade.version = sim.social.serial;
+                trade.until = tick + TRADE_MS;
             }
             save_trade(sim, &trade);
             update_trade(sim, &trade);
@@ -723,6 +776,7 @@ pub(crate) fn request(sim: &mut Sim, id: i64, payload: &[u8], tick: u64) -> Vec<
 /// passed or whose pair no longer stands near each other out of combat.
 pub(crate) fn tick(sim: &mut Sim, tick: u64) {
     sim.social.invites.retain(|_, invite| tick < invite.until);
+    sim.social.asks.retain(|_, ask| tick < ask.until);
     let mut seen = HashSet::new();
     let trades: Vec<Trade> = sim
         .social
@@ -750,6 +804,8 @@ pub(crate) fn retire(sim: &mut Sim, id: i64) {
     leave_party(sim, id);
     sim.social.invites.remove(&id);
     sim.social.invites.retain(|_, invite| invite.from != id);
+    sim.social.asks.remove(&id);
+    sim.social.asks.retain(|_, ask| ask.from != id);
     if let Some(trade) = sim.social.trades.get(&id).cloned() {
         cancel_trade(sim, &trade, "Trade cancelled.");
     }
@@ -909,6 +965,14 @@ mod tests {
 
     fn place(sim: &mut Sim, id: i64, x: i32) {
         sim.combat.actor_mut(id).unwrap().point = Some(Point::new(x, 0, 0));
+    }
+
+    /// Character 1 asks, character 2 accepts.
+    fn start_trade(sim: &mut Sim, tick: u64) {
+        for (id, other) in [(1, 2), (2, 1)] {
+            let body = requests::encode::social("trade", other, None, 0, 0, 0);
+            assert!(request(sim, id, &body, tick).is_empty());
+        }
     }
 
     fn drain(input: &mut UnboundedReceiver<Outbound>) -> Vec<Packet> {
@@ -1097,15 +1161,7 @@ mod tests {
         let mut b = player(&mut fixture, 12, 2, "Beta", bag_b);
         place(&mut fixture.sim, 2, 1000);
 
-        assert!(
-            request(
-                &mut fixture.sim,
-                1,
-                &requests::encode::social("trade", 2, None, 0, 0, 0),
-                10
-            )
-            .is_empty()
-        );
+        start_trade(&mut fixture.sim, 10);
         let update = last_social(&mut a);
         assert_eq!(update["type"], "trade");
         assert_eq!(update["id"], 2);
@@ -1165,20 +1221,40 @@ mod tests {
         );
         let update = last_social(&mut b);
         assert_eq!(update["ready"], false);
-        assert_eq!(update["mine"]["frozen"], true);
+        assert_eq!(update["theirs"]["frozen"], true);
+        assert_eq!(update["mine"]["frozen"], false);
         assert_eq!(update["peerReady"], false);
-        assert!(reserved(&fixture.sim, 1) && reserved(&fixture.sim, 2));
+        assert!(reserved(&fixture.sim, 1) && !reserved(&fixture.sim, 2));
         request(
             &mut fixture.sim,
             1,
             &requests::encode::social("offer", 2, None, 0, 0, 4),
             14,
         );
-        assert_eq!(last_notice(&mut a), "Offers are locked.");
+        assert_eq!(last_notice(&mut a), "Your offer is locked.");
+        for (id, other) in [(1, 2), (2, 1)] {
+            request(
+                &mut fixture.sim,
+                id,
+                &requests::encode::social("exchange", other, None, 0, 0, 4),
+                14,
+            );
+        }
+        assert_eq!(last_notice(&mut a), "Both players must confirm first.");
+        assert_eq!(last_notice(&mut b), "Both players must confirm first.");
+        // An older version still locks: only this side's offer matters.
+        request(
+            &mut fixture.sim,
+            2,
+            &requests::encode::social("confirm", 1, None, 0, 0, 3),
+            14,
+        );
+        assert_eq!(last_social(&mut a)["theirs"]["frozen"], true);
+        assert!(reserved(&fixture.sim, 1) && reserved(&fixture.sim, 2));
         request(
             &mut fixture.sim,
             1,
-            &requests::encode::social("exchange", 2, None, 0, 0, 4),
+            &requests::encode::social("exchange", 2, None, 0, 0, 5),
             15,
         );
         assert_eq!(last_social(&mut b)["peerReady"], true);
@@ -1189,7 +1265,7 @@ mod tests {
             SessionEvent::SocialRequested {
                 conn: ConnId(12),
                 sequence: 99,
-                payload: requests::encode::social("exchange", 1, None, 0, 0, 4),
+                payload: requests::encode::social("exchange", 1, None, 0, 0, 5),
             },
         )
         .unwrap();
@@ -1242,12 +1318,7 @@ mod tests {
         place(&mut f.sim, 2, 1000);
         let sim = &mut f.sim;
         for cancel in [true, false] {
-            request(
-                sim,
-                1,
-                &requests::encode::social("trade", 2, None, 0, 0, 0),
-                0,
-            );
+            start_trade(sim, 0);
             let version = sim.social.serial;
             let offer = |n: i32| {
                 let mut body = requests::encode::social("offer", 2, Some("0"), uid, 7, version);
@@ -1257,24 +1328,20 @@ mod tests {
             request(sim, 1, &offer(11), 1);
             assert_eq!(last_notice(&mut a), "Invalid quantity.");
             request(sim, 1, &offer(4), 2);
-            request(
-                sim,
-                2,
-                &requests::encode::social("confirm", 1, None, 0, 0, version),
-                3,
-            );
-            assert!(!reserved(sim, 1));
-            request(
-                sim,
-                2,
-                &requests::encode::social("confirm", 1, None, 0, 0, version + 1),
-                4,
-            );
-            assert!(reserved(sim, 1));
+            for (id, other, seen) in [(2, 1, version), (1, 2, version + 2)] {
+                assert!(!reserved(sim, id));
+                request(
+                    sim,
+                    id,
+                    &requests::encode::social("confirm", other, None, 0, 0, seen),
+                    4,
+                );
+                assert!(reserved(sim, id));
+            }
             request(
                 sim,
                 1,
-                &requests::encode::social("exchange", 2, None, 0, 0, version + 2),
+                &requests::encode::social("exchange", 2, None, 0, 0, version + 3),
                 5,
             );
             let last = requests::encode::social(
@@ -1283,7 +1350,7 @@ mod tests {
                 None,
                 0,
                 0,
-                version + 2,
+                version + 3,
             );
             request(sim, 2, &last, 6);
             request(sim, 2, &last, 7);
@@ -1301,18 +1368,61 @@ mod tests {
     }
 
     #[test]
+    fn trade_opens_only_after_the_other_player_accepts() {
+        let mut fixture = fixture();
+        let mut a = player(&mut fixture, 11, 1, "Alpha", Bag::default());
+        let mut b = player(&mut fixture, 12, 2, "Beta", Bag::default());
+        place(&mut fixture.sim, 2, 1000);
+        let sim = &mut fixture.sim;
+        let ask = |other| requests::encode::social("trade", other, None, 0, 0, 0);
+
+        request(sim, 1, &ask(2), 0);
+        assert!(sim.social.trades.is_empty());
+        assert_eq!(last_notice(&mut a), "Trade request sent to Beta.");
+        assert_eq!(
+            last_social(&mut b),
+            json!({"type":"trade_ask","id":1,"name":"Alpha"})
+        );
+        request(sim, 1, &ask(2), 1);
+        assert_eq!(
+            last_notice(&mut a),
+            "They already have a trade request waiting."
+        );
+        assert!(sim.social.trades.is_empty() && drain(&mut b).is_empty());
+
+        request(
+            sim,
+            2,
+            &requests::encode::social("cancel", 1, None, 0, 0, 0),
+            2,
+        );
+        assert_eq!(last_notice(&mut a), "Beta declined your trade request.");
+        assert!(sim.social.asks.is_empty() && sim.social.trades.is_empty());
+
+        // An expired request can no longer be accepted.
+        request(sim, 1, &ask(2), 3);
+        tick(sim, 3 + INVITE_MS);
+        assert!(sim.social.asks.is_empty());
+
+        start_trade(sim, 4000);
+        assert!(sim.social.asks.is_empty());
+        assert_eq!(last_social(&mut a)["type"], "trade");
+        assert_eq!(last_social(&mut b)["type"], "trade");
+        retire(sim, 2);
+        assert!(sim.social.trades.is_empty());
+        request(sim, 1, &ask(2), 4001);
+        retire(sim, 1);
+        assert!(sim.social.asks.is_empty());
+    }
+
+    #[test]
     fn trade_errors_keep_offers_and_cancel_closes_both() {
         let mut fixture = fixture();
         let mut a = player(&mut fixture, 11, 1, "Alpha", Bag::default());
         let mut b = player(&mut fixture, 12, 2, "Beta", Bag::default());
         place(&mut fixture.sim, 2, 1000);
 
-        request(
-            &mut fixture.sim,
-            1,
-            &requests::encode::social("trade", 2, None, 0, 0, 0),
-            0,
-        );
+        start_trade(&mut fixture.sim, 0);
         let _ = last_social(&mut a);
         let _ = last_social(&mut b);
 
@@ -1398,12 +1508,7 @@ mod tests {
         assert!(fixture.sim.social.invites.is_empty());
         assert!(drain(&mut b).is_empty());
 
-        request(
-            &mut fixture.sim,
-            1,
-            &requests::encode::social("trade", 2, None, 0, 0, 0),
-            3000,
-        );
+        start_trade(&mut fixture.sim, 3000);
         let _ = last_social(&mut a);
         let _ = last_social(&mut b);
         fixture.sim.combat.actor_mut(2).unwrap().opponent = Some(999);
@@ -1459,12 +1564,7 @@ mod tests {
         );
         let _ = drain(&mut c);
         let _ = drain(&mut a);
-        request(
-            &mut fixture.sim,
-            1,
-            &requests::encode::social("trade", 2, None, 0, 0, 0),
-            3,
-        );
+        start_trade(&mut fixture.sim, 3);
         let _ = drain(&mut a);
         let _ = drain(&mut b);
 
@@ -1658,12 +1758,7 @@ mod tests {
         );
         let _ = drain(&mut a);
         let _ = drain(&mut b);
-        request(
-            &mut fixture.sim,
-            1,
-            &requests::encode::social("trade", 2, None, 0, 0, 0),
-            2,
-        );
+        start_trade(&mut fixture.sim, 2);
         let _ = drain(&mut a);
         let _ = drain(&mut b);
         fixture.sim.sessions.get_mut(&ConnId(11)).unwrap().expires = 2;

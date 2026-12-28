@@ -63,6 +63,12 @@ func run() -> void:
 		await create_timer(.7).timeout
 		dialog.context(actor)
 		dialog.choose(3)
+	else:
+		for i in 900:
+			if dialog.mode=="trade_ask" and dialog.visible: break
+			await physics_frame
+		if dialog.mode!="trade_ask": return fail("No trade request")
+		dialog.choose(0)
 	for i in 400:
 		if dialog.exchange and dialog.exchange.visible: break
 		await physics_frame
@@ -74,7 +80,7 @@ func run() -> void:
 		ui.activate("bag"+slot)
 	for i in 300:
 		await physics_frame
-		if not observer and not ui.confirm.disabled: ui.confirm.pressed.emit()
+		if not ui.confirm.disabled: ui.confirm.pressed.emit()
 		if not ui.swap.disabled: break
 	if ui.swap.disabled: return fail("No locked offer")
 	ui.swap.pressed.emit()

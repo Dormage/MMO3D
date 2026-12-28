@@ -44,7 +44,7 @@ static var rune_radius := 1.12
 
 # --- 3. Numbers, hit-stop, camera -----------------------------------------
 ## Points before the damage is counted. Skills and crushing blows start larger.
-static var number_size := {"tick":22,"basic":34,"skill":38,"crit":43,"hurt":34,"note":27}
+static var number_size := {"tick":22,"basic":34,"skill":38,"crit":43,"hurt":34,"note":27,"heal":28}
 ## Extra points per square root of the damage, up to a limit:
 ## 25 damage adds 8, 150 adds 20, 500 adds 36.
 static var number_growth := 1.6
@@ -53,13 +53,13 @@ static var number_growth_limit := 40.
 static var number_heat := [[10,Color("fffaf0")],[45,Color("ffee9c")],[110,Color("ffcf2e")],[230,Color("ff8d1f")],[450,Color("ff4d22")],[900,Color("ff3fa4")]]
 ## The least heat for a kind of hit, as if it had dealt this much.
 static var number_heat_floor := {"basic":0,"skill":100,"crit":230}
-static var number_color := {"tick":Color("f0ab62"),"hurt":Color("ff5a4c"),"note":Color("8fdcff")}
+static var number_color := {"tick":Color("f0ab62"),"hurt":Color("ff5a4c"),"heal":Color("4dfa6e"),"note":Color("8fdcff")}
 ## Zoom in, burst past full size, settle. Seconds at the end of each step.
 static var number_zoom := .05
 static var number_burst := .12
 static var number_settle := .25
 ## How far past full size the burst goes. Bigger damage adds up to a quarter.
-static var number_pop := {"tick":1.1,"basic":1.55,"skill":1.7,"crit":1.95,"hurt":1.4,"note":1.2}
+static var number_pop := {"tick":1.1,"basic":1.55,"skill":1.7,"crit":1.95,"hurt":1.4,"note":1.2,"heal":1.5}
 ## A crushing blow beats a second time.
 static var number_beat := .28
 ## Random spread: pixels sideways and up, and a share of the size.
