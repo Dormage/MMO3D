@@ -11,6 +11,7 @@ const BRISK := "starter_town/The Town's Brisk Loop"
 const CARAVAN_RHYTHM := "desert/Caravan Rhythm"
 const SHIFTING := "desert/Shifting Tonal Centers"
 const DRIFTING := "desert/Drifting Caravans"
+const DORIAN := "flying_islands/The Dorian Descent"
 const PLAYLISTS := {
 	"town":[BRISK, RUINS, FOREST, GRAVES],
 	"graveyard":[GRAVES, RUINS, FOREST],
@@ -20,11 +21,12 @@ const PLAYLISTS := {
 	"ruins2":[RUINS, GRAVES],
 	"desert":[DRIFTING, SHIFTING, CARAVAN_RHYTHM, CARAVAN, RUINS],
 	"sobioor":[CARAVAN],
-	"island":["flying_islands/Cloudborne Ruins","flying_islands/Cloudstep Sanctum","flying_islands/Skybridge Drift"]
+	"island":[DORIAN,"flying_islands/Cloudborne Ruins","flying_islands/Cloudstep Sanctum","flying_islands/Skybridge Drift"]
 }
 # Newer recordings that have one take instead of the older two-take pairs.
 const SINGLE_TRACKS := [
-	SHIFTING
+	SHIFTING,
+	DORIAN
 ]
 const COMBAT_TRACK := "sobioor/combat/Dune Skirmish Loop"
 const MUSIC_DB := -15.0
