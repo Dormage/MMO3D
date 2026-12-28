@@ -1,0 +1,13 @@
+{
+ "digests": {
+  "town": "c3e346a5732fa88ace05c405960e190d6637ce814a693f785743d938f7f9cffc",
+  "island": "827bede54097cff8f8c7de03e79ae9a41ea570d38120d8f010341ced8ad81c6d",
+  "pines": "cda29a99795a2a1bdafdb94346e71706adb3ab7dc902c73ad57fe6141f9ed79f",
+  "graveyard": "d48eb1746abd2e93ef377c56d0f99ee82bc0a8e76af8cf5c93b8db85238b0d7f",
+  "wetlands": "f5ee7445d5281007af8e7a8c5a9a731f0c4dc2bd5f5fe14cb48258a320875930",
+  "desert": "425ef87e6ef77c2bcc876f3e15ba0bbb9297a40e092dcec8f217a8445cf74e92",
+  "ruins2": "7e2ab17c0c86431684270a38635c65c60e3f4e2cc5bb598cc0e0bec562517390",
+  "sobioor": "fcce6ca49e7972e3f586373f1d5e8f68aefa8d3b07b889cf9653edfcadc8ca98"
+ },
+ "npcs": {}
+}

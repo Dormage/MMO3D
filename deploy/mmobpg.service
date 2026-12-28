@@ -1,0 +1,23 @@
+[Unit]
+Description=MMOBPG game server
+After=network.target
+
+[Service]
+User=mmobpg
+Group=mmobpg
+WorkingDirectory=/opt/mmobpg/game
+# Players reach it through Apache on port 4242, which adds the encryption.
+ExecStart=/opt/mmobpg/game/bin/mmobpg-server 8088 --bind 127.0.0.1 --root /opt/mmobpg/game --db /var/lib/mmobpg/mmo3d.sqlite --dashboard-port 9090
+Restart=on-failure
+RestartSec=3
+StateDirectory=mmobpg
+StateDirectoryMode=0750
+UMask=0027
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectHome=yes
+ProtectSystem=strict
+ReadWritePaths=/opt/mmobpg/game/data /opt/mmobpg/game/backend_v2
+
+[Install]
+WantedBy=multi-user.target
