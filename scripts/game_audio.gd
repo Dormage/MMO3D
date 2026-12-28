@@ -15,11 +15,13 @@ const DORIAN := "flying_islands/The Dorian Descent"
 const HIGH_ALTITUDE := "flying_islands/High-Altitude Majesty"
 const CAVERN_PULSE := "cave2/Cavern Pulse"
 const DEEP_CAVERN := "cave2/Deep Cavern Drones"
+const MARSHLAND_DRIFT := "wetlands/Marshland Drift"
+const REEDS := "wetlands/Reeds in the Mist"
 const PLAYLISTS := {
 	"town":[BRISK, RUINS, FOREST, GRAVES],
 	"graveyard":[GRAVES, RUINS, FOREST],
 	"pines":[FOREST, RUINS, GRAVES],
-	"wetlands":[FOREST, GRAVES],
+	"wetlands":[MARSHLAND_DRIFT, REEDS, FOREST, GRAVES],
 	"cave2":[CAVERN_PULSE, DEEP_CAVERN, GRAVES, RUINS],
 	"ruins2":[RUINS, GRAVES],
 	"desert":[DRIFTING, SHIFTING, CARAVAN_RHYTHM, CARAVAN, RUINS],
