@@ -236,3 +236,11 @@ main details>summary{cursor:pointer}
 [data-page=resources] td{font-variant-numeric:tabular-nums}[data-page=resources] td small{display:block;color:var(--muted)}
 [data-page=resources] tbody tr{cursor:default}
 [data-page=resources] meter{display:block;width:120px;height:10px}
+
+/* Monster counts and spawn areas */
+#mgEmpty{grid-column:2/-1;min-width:0}#mgOverview td,#mgSpawns td{font-variant-numeric:tabular-nums}
+#mgOverview tbody tr,#mgSpawns tbody tr{cursor:default}#mgOverview tbody tr:last-child td{font-weight:650}
+#mg button.link{padding:0;border:0;background:none;color:var(--gold);text-align:left}#mg button.link:hover{text-decoration:underline}
+#mgSpawns input{width:84px;margin:0;padding:6px}#mgSpawns button{padding:6px 11px}#mgSpawns td{padding:5px 8px}
+@media(max-width:720px){#mgEmpty{grid-column:1}}
+#mgBack{margin-bottom:6px;padding:5px 11px}#mgSpawnFeedback{min-height:1.4em}#mgSpawnFeedback.invalid{color:#ff9985}

@@ -972,7 +972,12 @@ pub(super) async fn item_rules(
         no_trade,
         no_sell,
     };
-    await_admin(&state, |reply| AdminEvent::EditItemRules { key, rules, reply }).await
+    await_admin(&state, |reply| AdminEvent::EditItemRules {
+        key,
+        rules,
+        reply,
+    })
+    .await
 }
 
 /// GET lists every monster with its map, tier, gear and stats. POST previews
@@ -997,6 +1002,29 @@ pub(super) async fn monster_gear(
         Err(_) => return bad_request("Invalid monster settings. Use whole numbers for health."),
     };
     await_admin(&state, |reply| AdminEvent::SaveMonster { draft, reply }).await
+}
+
+/// GET lists the spawn polygons of all monsters. POST changes one of them.
+pub(super) async fn spawns(
+    State(state): State<AdminState>,
+    method: Method,
+    headers: HeaderMap,
+    body: Bytes,
+) -> Response {
+    if method == Method::GET {
+        return await_admin(&state, |reply| AdminEvent::SpawnSummary { reply }).await;
+    }
+    if method != Method::POST {
+        return method_not_allowed();
+    }
+    if let Err(response) = require_json(&headers) {
+        return response;
+    }
+    let change = match serde_json::from_slice(&body) {
+        Ok(change) => change,
+        Err(_) => return bad_request("Use whole numbers for points and maximum."),
+    };
+    await_admin(&state, |reply| AdminEvent::SpawnChange { change, reply }).await
 }
 
 pub(super) async fn market_pricing(

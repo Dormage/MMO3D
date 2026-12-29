@@ -835,6 +835,10 @@ impl World {
         self.remove_player(id);
     }
 
+    pub fn position(&self, id: i64) -> Option<Point> {
+        self.player(id).map(|player| player.movement.position())
+    }
+
     pub fn snapshot(&self, id: i64) -> Option<Snapshot> {
         self.player(id).map(|player| player.snapshot(id))
     }

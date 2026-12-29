@@ -95,6 +95,10 @@ impl SafeLayout {
         &self.zones
     }
 
+    pub fn rings(&self) -> &[[f64; 2]] {
+        &self.rings
+    }
+
     pub fn set_rings(&mut self, rings: Vec<[f64; 2]>) {
         self.rings = rings;
     }
@@ -143,9 +147,7 @@ impl SafeLayout {
             fs::create_dir_all(parent)?;
         }
         let text = json!({ "areas": draft.areas }).to_string();
-        let temp = self
-            .file
-            .with_extension(format!("{}.tmp", uuid_v4()));
+        let temp = self.file.with_extension(format!("{}.tmp", uuid_v4()));
         fs::write(&temp, &text)?;
         if let Err(error) = fs::rename(&temp, &self.file) {
             let _ = fs::remove_file(&temp);
@@ -225,6 +227,9 @@ mod tests {
         let again = SafeLayout::load(directory.path(), "town").unwrap();
         assert!(again.contains(Point::new(2_000, 2_000, 0)));
         std::fs::write(directory.path().join("town-safe.json"), "{}").unwrap();
-        assert!(layout.save(draft(&layout, &triangle)).is_err(), "edited by hand");
+        assert!(
+            layout.save(draft(&layout, &triangle)).is_err(),
+            "edited by hand"
+        );
     }
 }

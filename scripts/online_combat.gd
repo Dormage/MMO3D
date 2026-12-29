@@ -12,6 +12,7 @@ var _guarded := {}
 var _effect_focus := 0
 var duel_label := Label.new()
 var boundary: Node3D
+var safe_border: Node3D
 var challenge := preload("res://scripts/rpg_dialog.gd").new()
 
 # Only anticipate the wind-up. Damage, audio, projectiles, cooldowns and
@@ -392,6 +393,20 @@ func _mark_duel_area(frame: Dictionary) -> void:
 		add_child(boundary)
 	boundary.present(area)
 
+func _mark_safe_zones(net: Node) -> void:
+	var here: bool = net.safe_zones.get("region","") == RegionState.current_id() and not (net.arena and net.arena.active)
+	if not here:
+		if safe_border:
+			safe_border.hide()
+		return
+	# The ground has to be there to lay the border on it.
+	if not get_parent().links_ready:
+		return
+	if safe_border == null:
+		safe_border = preload("res://scripts/safe_zone_border.gd").new()
+		add_child(safe_border)
+	safe_border.present(net.safe_zones,player.global_position)
+
 ## Tell the player about crossing the edge of a safe zone. The first frame on a
 ## map only sets the state, and arena matches have their own rules.
 var _zone := -1
@@ -424,6 +439,7 @@ func _apply_frame(net: Node, frame: Dictionary) -> void:
 		if rival:
 			duel_label.text = "%s   %d / %d HP   ·   %s to target" % [frame.opponentName,rival.hp,rival.max,Controls.tag(KEY_J)]
 	_mark_duel_area(frame)
+	_mark_safe_zones(net)
 	pvp = frame.get("pvp",false)
 	var crossed := _note_zone(net)
 	health = me.hp

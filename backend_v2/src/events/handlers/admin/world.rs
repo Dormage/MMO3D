@@ -14,7 +14,7 @@ use crate::game::models::safe_zone::{SafeDraft, SafeLayout};
 use crate::game::models::teleport::TeleportDraft;
 use crate::game::models::world_edit::WorldEditError;
 use crate::game::services::gathering::GatheringLayoutDraft;
-use crate::game::services::population::{self, MonsterLayoutDraft};
+use crate::game::services::population::{self, MonsterLayoutDraft, SpawnChange};
 use crate::sim::state::Sim;
 
 fn finish(reply: AdminReply, result: Result<Value, WorldEditError>) {
@@ -102,6 +102,31 @@ pub(super) fn save(
     Ok(Vec::new())
 }
 
+pub(super) fn spawns(sim: &mut Sim, reply: AdminReply) -> Result<Vec<Event>> {
+    finish(reply, Ok(sim.monsters.spawn_summary()));
+    Ok(Vec::new())
+}
+
+/// New numbers for one spawn polygon, from the Monsters page.
+pub(super) fn change_spawns(
+    sim: &mut Sim,
+    change: SpawnChange,
+    reply: AdminReply,
+) -> Result<Vec<Event>> {
+    let saved = sim
+        .monsters
+        .resized(&sim.world, &change)
+        .and_then(|draft| sim.monsters.save_layout(&sim.world, &change.region, draft));
+    let ok = saved.is_ok();
+    finish(reply, saved.map(|_| sim.monsters.spawn_summary()));
+    if !ok {
+        return Ok(Vec::new());
+    }
+    Ok(vec![Event::Combat(CombatEvent::MonsterPopulationDue {
+        region: change.region,
+    })])
+}
+
 pub(super) fn safe(
     sim: &mut Sim,
     region: String,
@@ -119,9 +144,8 @@ pub(super) fn safe(
 
 /// Take monsters off ground that just became safe. They come back elsewhere.
 fn clear_safe_ground(sim: &mut Sim, region: String) -> Vec<Event> {
-    let safe = |point: Option<Point>| {
-        point.is_some_and(|point| sim.world.in_safe_zone(&region, point))
-    };
+    let safe =
+        |point: Option<Point>| point.is_some_and(|point| sim.world.in_safe_zone(&region, point));
     let caught: Vec<i64> = sim
         .combat
         .actors

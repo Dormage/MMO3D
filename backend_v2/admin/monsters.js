@@ -6,6 +6,7 @@
   const kind=slot=>slot==="ring2"?"ring":slot;
   const drafts=new Map();
   let data=null,current="",slot="main_hand",stats=null,ticket=0,saving=false,problem="";
+  let spawns={},placing=false;
 
   const monster=()=>data?.monsters.find(m=>m.species===current);
   const copy=row=>({...row,gear:{...row.gear}});
@@ -59,10 +60,101 @@
     if(!box.children.length)box.append(node("p","","No monster matches."));
   }
 
+  /* Every map has its spawn areas by species. Area 0 is the loose points. */
+  const totals=entry=>({alive:entry.alive,max:entry.areas.reduce((n,a)=>n+a.count,0),points:entry.areas.reduce((n,a)=>n+a.points,0)});
+  const placed=species=>Object.entries(spawns).flatMap(([map,info])=>info.species[species]?[[map,info.species[species]]]:[]);
+  const cells=(tag,values)=>{const row=node("tr");row.append(...values.map(v=>{const c=node(tag);c.append(v);return c}));return row};
+
+  function overview(){
+    const map=$("mgMap").value,head=$("mgOverview").tHead,body=$("mgOverview").tBodies[0];
+    const known=new Map(data.monsters.map(m=>[m.species,m]));
+    const rowsOf=key=>Object.entries(spawns[key]?.species||{}).filter(([s])=>known.has(s)).map(([s,entry])=>({m:known.get(s),...totals(entry)}));
+    const amount=rows=>rows.length?rows.reduce((n,r)=>n+r.alive,0)+" / "+rows.reduce((n,r)=>n+r.max,0):"–";
+    const count=rows=>rows.length===1?"1 type":rows.length+" types";
+    if(map){
+      const rows=rowsOf(map).sort((a,b)=>a.m.row.tier-b.m.row.tier||a.m.name.localeCompare(b.m.name));
+      $("mgOverviewName").textContent=mapName(map)+" · "+count(rows)+" · "+amount(rows);
+      head.replaceChildren(cells("th",["Monster","Tier","Alive now","Max alive","Points"]));
+      body.replaceChildren(...rows.map(r=>{
+        const open=node("button","link",r.m.name);open.type="button";open.onclick=()=>choose(r.m.species);
+        return cells("td",[open,badge(r.m.row.tier),r.alive,r.max,r.points]);
+      }));
+      if(!rows.length)body.append(cells("td",["No monsters on this map.","","","",""]));
+      return;
+    }
+    const tiers=[1,2,3,4,5,6];
+    $("mgOverviewName").textContent="Monsters per map";
+    head.replaceChildren(cells("th",["Map",...tiers.map(badge),"Total"]));
+    const line=(first,rows)=>cells("td",[first,...tiers.map(t=>amount(rows.filter(r=>r.m.row.tier===t))),amount(rows)]);
+    const maps=Object.keys(spawns);
+    body.replaceChildren(...maps.map(key=>{
+      const open=node("button","link",mapName(key));open.type="button";
+      open.onclick=()=>{$("mgMap").value=key;list();sheet()};
+      return line(open,rowsOf(key));
+    }),line("All maps",maps.flatMap(rowsOf)));
+  }
+
+  function spawnTable(){
+    const rows=placed(current),body=$("mgSpawns").tBodies[0];
+    $("mgNoSpawns").hidden=rows.length>0;$("mgSpawns").hidden=!rows.length;
+    body.replaceChildren(...rows.flatMap(([map,entry])=>entry.areas.map(area=>{
+      const field=(value,min,max,name)=>{
+        const input=node("input");input.type="number";input.min=min;input.step=1;input.value=value;
+        if(max!=null)input.max=max;
+        input.setAttribute("aria-label",name+", "+mapName(map)+(area.id?" area "+area.id:" single points"));return input;
+      };
+      const points=field(area.points,1,null,"Points"),max=field(area.count,0,entry.single?1:null,"Max alive");
+      points.disabled=!area.id;
+      if(!area.id)points.title="Points placed by hand are changed in the map editor.";
+      const apply=node("button","","Apply");apply.type="button";apply.disabled=true;
+      points.oninput=max.oninput=()=>{
+        const p=points.valueAsNumber,c=max.valueAsNumber;
+        const wrong=!Number.isInteger(p)||p<1?"Use at least 1 point.":!Number.isInteger(c)||c<0?"The maximum must be a whole number."
+          :c>p?"The maximum cannot be higher than the points.":entry.single&&c>1?"Only one of these can live per map.":"";
+        spawnNote(wrong,true);
+        apply.disabled=placing||!!wrong||(p===area.points&&c===area.count);
+      };
+      apply.onclick=()=>place(map,area.id,points.valueAsNumber,max.valueAsNumber);
+      points.onkeydown=max.onkeydown=event=>{if(event.key==="Enter"&&!apply.disabled)apply.click()};
+      return cells("td",[mapName(map),area.id?"Area "+area.id:"Single points",points,max,apply]);
+    })));
+  }
+  const spawnNote=(text,bad=false)=>{const e=$("mgSpawnFeedback");e.textContent=text;e.classList.toggle("invalid",bad)};
+  async function place(region,area,points,count){
+    const species=current;placing=true;
+    for(const b of $("mgSpawns").querySelectorAll("button"))b.disabled=true;
+    spawnNote("Saving…");
+    try{
+      spawns=await api("/api/spawns",{method:"POST",headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({region,revision:spawns[region].revision,species,area,points,count})});
+      window.dispatchEvent(new CustomEvent("spawnchange",{detail:region}));
+      placing=false;
+      if(species===current){spawnTable();where();spawnNote("Saved. Monsters follow within a few seconds.")}
+      setTimeout(recount,3000);
+    }catch(error){
+      placing=false;
+      if(species===current){spawnNote(error.message,true);for(const b of $("mgSpawns").querySelectorAll("button"))b.disabled=false}
+    }
+  }
+  /* Living monsters only. The table keeps what is being typed. */
+  async function recount(){
+    try{
+      const fresh=await api("/api/spawns");
+      for(const [map,info] of Object.entries(fresh))for(const [species,entry] of Object.entries(info.species))
+        if(spawns[map]?.species[species])spawns[map].species[species].alive=entry.alive;
+      if(monster())where();else overview();
+    }catch{}
+  }
+  function where(){
+    const m=monster(),rows=placed(current).map(([map,entry])=>{const t=totals(entry);return `${t.alive} of ${t.max} on ${mapName(map)}`});
+    $("mgWhere").textContent=(m.row.rank==="boss"?"Boss of ":"Belongs on ")+mapName(draft().map)+" · "+(rows.length?"alive now: "+rows.join(", "):"not placed on any map");
+  }
+
   function choose(species){
     current=species;slot="main_hand";problem="";
     stats=monster().stats;
-    list();sheet();
+    spawnNote("");
+    list();sheet();spawnTable();
     if(drafts.has(species))preview();
   }
 
@@ -74,10 +166,10 @@
 
   function sheet(){
     const m=monster();$("mgSheet").hidden=!m;$("mgPicker").hidden=!m;$("mgEmpty").hidden=!!m;
-    if(!m)return;
+    if(!m)return overview();
     const row=draft();
     $("mgName").replaceChildren(m.name+" ",badge(row.tier));
-    $("mgWhere").textContent=(m.row.rank==="boss"?"Boss of ":"Belongs on ")+mapName(row.map)+` · ${m.live} alive now`;
+    where();
     $("mgPortrait").src="/admin/monsters/"+encodeURIComponent(m.species)+".webp";
     for(const [id,slots] of Object.entries(columns)){
       $(id).replaceChildren(...slots.map(name=>{
@@ -174,17 +266,20 @@
     try{
       if(!items.length)items=await api("/api/items");
       for(const i of items)itemIndex.set(i.key+":"+i.tier,i);
-      data=await api("/api/monster-gear");
+      [data,spawns]=await Promise.all([api("/api/monster-gear"),api("/api/spawns")]);
       const maps=Object.entries(data.maps),chosen=$("mgMap").value;
       $("mgMap").replaceChildren(new Option("All maps",""),...maps.map(([key,m])=>new Option(`${m.name} (T${m.tier})`,key)));
       $("mgMap").value=chosen;
       $("mgHome").replaceChildren(...maps.map(([key,m])=>new Option(`${m.name} (T${m.tier})`,key)));
       if(monster()&&!drafts.has(current))stats=monster().stats;
       list();sheet();
+      if(monster()&&!placing)spawnTable();
     }catch(error){message(error.message,true)}
   }
 
-  $("mgSearch").oninput=$("mgMap").onchange=()=>{if(data)list()};
+  $("mgSearch").oninput=()=>{if(data)list()};
+  $("mgMap").onchange=()=>{if(!data)return;list();if(!monster())overview()};
+  $("mgBack").onclick=()=>{current="";list();sheet()};
   $("mgFind").oninput=()=>picker();
   $("mgHome").onchange=e=>change(row=>row.map=e.target.value);
   $("mgTier").onchange=e=>change(row=>row.tier=Number(e.target.value));

@@ -504,6 +504,20 @@ static func teleports(payload: PackedByteArray) -> Variant:
 		gates[id].to = gates.get(gates[id].partner,{}).get("region","")
 	return _done(reader,gates)
 
+static func safe_zones(payload: PackedByteArray) -> Variant:
+	var reader := Cursor.new(payload)
+	var place := func() -> Vector2:
+		return Vector2(reader.i32(),reader.i32())*.001
+	var area := {"region":reader.text(),"radius":reader.i32()*.001,"rings":[],"zones":[]}
+	for i in reader.u16():
+		area.rings.append(place.call())
+	for i in reader.u16():
+		var corners := PackedVector2Array()
+		for n in reader.u16():
+			corners.append(place.call())
+		area.zones.append(corners)
+	return _done(reader,area)
+
 static func _effect(reader: Cursor) -> Dictionary:
 	return {
 		"count": reader.i32(),

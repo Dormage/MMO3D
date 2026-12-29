@@ -4,9 +4,10 @@
 //! each slot. It never creates combat actors itself. A population due event
 //! asks for ready spawns and the event loop turns them into spawn events.
 
-use std::collections::{BTreeMap, HashSet};
+use std::collections::{BTreeMap, HashMap, HashSet};
 use std::fs;
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
 
 use indexmap::IndexMap;
 use serde::{Deserialize, Serialize};
@@ -17,7 +18,7 @@ use crate::content::regions;
 use crate::game::models::nav::{NavigationMap, Point};
 use crate::game::models::position::{WorldPosition, java_round};
 use crate::game::models::safe_zone::SafeZone;
-use crate::game::models::spawn_area::{Spacing, SpawnArea};
+use crate::game::models::spawn_area::{Spacing, SpawnArea, polygon_contains};
 use crate::game::models::teleport::in_ring;
 use crate::game::models::world_edit::WorldEditError;
 use crate::game::services::world::World;
@@ -99,7 +100,7 @@ struct Slot {
     area_id: i32,
     home: Point,
     has_home: bool,
-    sites: Vec<Point>,
+    sites: Arc<Vec<Point>>,
     aggro: f64,
     leash: f64,
     wander: f64,
@@ -150,6 +151,41 @@ pub struct ChestPool {
     pub sites: Vec<Point>,
     pub count: i32,
     pub respawn_seconds: i32,
+}
+
+/// Homes of living monsters in cells of 1 m, to find close ones quickly.
+#[derive(Default)]
+struct Homes(HashMap<(i32, i32), Vec<Point>>);
+
+impl Homes {
+    fn cell(point: Point) -> (i32, i32) {
+        (point.x.div_euclid(1000), point.y.div_euclid(1000))
+    }
+
+    fn add(&mut self, point: Point) {
+        self.0.entry(Self::cell(point)).or_default().push(point);
+    }
+
+    fn near(&self, point: Point) -> bool {
+        let (x, y) = Self::cell(point);
+        (x - 1..=x + 1)
+            .flat_map(|x| (y - 1..=y + 1).map(move |y| (x, y)))
+            .filter_map(|cell| self.0.get(&cell))
+            .flatten()
+            .any(|home| crate::game::combat::core::geometry::distance(*home, point) <= 1.0)
+    }
+}
+
+/// New numbers for one spawn polygon, or for the loose points of a species
+/// when `area` is 0.
+#[derive(Debug, Clone, Deserialize)]
+pub struct SpawnChange {
+    pub region: String,
+    pub revision: String,
+    pub species: String,
+    pub area: i32,
+    pub points: usize,
+    pub count: i32,
 }
 
 struct RegionPopulation {
@@ -467,6 +503,34 @@ impl MonsterPopulation {
         result
     }
 
+    /// Points, limits and living monsters of every species on every map.
+    pub fn spawn_summary(&self) -> Value {
+        let regions = self.regions.iter();
+        let maps: serde_json::Map<String, Value> = regions
+            .map(|(region, population)| (region.clone(), population.spawn_summary()))
+            .collect();
+        Value::Object(maps)
+    }
+
+    /// The layout of a map with other numbers for one polygon. New points are
+    /// scattered over free ground inside it. Save it with `save_layout`.
+    pub fn resized(
+        &self,
+        world: &World,
+        change: &SpawnChange,
+    ) -> Result<MonsterLayoutDraft, WorldEditError> {
+        let region = change.region.as_str();
+        let (Some(population), Some(map)) = (self.regions.get(region), world.map(region)) else {
+            return Err(WorldEditError::invalid(format!("Unknown map: {region}")));
+        };
+        if change.revision != population.revision {
+            return Err(WorldEditError::invalid(
+                "Map changed. Reload before saving.",
+            ));
+        }
+        population.resized(world, map, change)
+    }
+
     /// Apply pending allocation changes and report actor removals and updates.
     pub fn apply_pending(&mut self, region: &str, targeted: &HashSet<i64>) -> LayoutChanges {
         let Some(population) = self.regions.get_mut(region) else {
@@ -601,13 +665,13 @@ impl RegionPopulation {
     /// ignores due times and touches only lair brood slots.
     fn spawn_ready(&mut self, tick: u64, brood_only: bool) -> Vec<MonsterSpawnSpec> {
         let region = self.region.clone();
-        let mut occupied: Vec<Point> = self
-            .slots
-            .iter()
-            .filter(|slot| slot.alive)
-            .map(|slot| slot.home)
-            .collect();
+        let mut occupied = Homes::default();
+        for slot in self.slots.iter().filter(|slot| slot.alive) {
+            occupied.add(slot.home);
+        }
         let mut spawns = Vec::new();
+        let mut free: Vec<Point> = Vec::new();
+        let mut free_for: Option<Arc<Vec<Point>>> = None;
         for slot in self.slots.iter_mut() {
             let brood = slot.species.starts_with("black_dragon_brood_") && region == "dragon_lair";
             if brood_only {
@@ -619,38 +683,40 @@ impl RegionPopulation {
                 continue;
             }
             let chest = is_chest(&slot.species);
-            let mut free: Vec<Point> = slot
-                .sites
-                .iter()
-                .copied()
-                .filter(|site| chest || !in_ring(&self.rings, *site))
-                .filter(|site| {
-                    !occupied.iter().any(|home| {
-                        *home == *site
-                            || crate::game::combat::core::geometry::distance(*home, *site) <= 1.0
-                    })
-                })
-                .collect();
-            if free.is_empty() {
-                slot.due = tick.saturating_add(100);
-                continue;
-            }
-            if free.len() > 1 && slot.has_home {
-                free.retain(|site| *site != slot.home);
+            // Monsters of one area share their points, which lie more than 2 m
+            // apart, so a new home only takes itself off the list.
+            if !free_for
+                .as_ref()
+                .is_some_and(|sites| Arc::ptr_eq(sites, &slot.sites))
+            {
+                free = slot.sites.to_vec();
+                free.retain(|site| {
+                    (chest || !in_ring(&self.rings, *site)) && !occupied.near(*site)
+                });
+                free_for = Some(slot.sites.clone());
             }
             if free.is_empty() {
                 slot.due = tick.saturating_add(100);
                 continue;
             }
+            // The last home is only used again when nothing else is free.
+            let last = if free.len() > 1 && slot.has_home {
+                free.iter().position(|site| *site == slot.home)
+            } else {
+                None
+            };
             self.next_id += 1;
             let next_id = self.next_id;
-            let index = (tick
+            let choices = free.len() - usize::from(last.is_some());
+            let mut index = (tick
                 .wrapping_mul(6_364_136_223_846_793_005)
-                .wrapping_add(next_id.unsigned_abs()))
-                % free.len() as u64;
-            slot.home = free[index as usize];
-            slot.has_home = true;
-            occupied.push(slot.home);
+                .wrapping_add(next_id.unsigned_abs())
+                % choices as u64) as usize;
+            if last.is_some_and(|last| index >= last) {
+                index += 1;
+            }
+            slot.home = free.remove(index);
+            occupied.add(slot.home);
             slot.id = Some(next_id);
             slot.alive = true;
             slot.dormant = false;
@@ -676,6 +742,210 @@ impl RegionPopulation {
         id >= 0
             && self.placement_ground.contains(&id)
             && (self.region != "dragon_lair" || in_lair_chamber(point))
+    }
+
+    /// Only one of these can live at a time, such as a boss.
+    fn single(&self, species: &str) -> bool {
+        self.defaults
+            .get(species)
+            .is_some_and(|base| base.count == 1)
+    }
+
+    fn spawn_summary(&self) -> Value {
+        let mut alive: HashMap<&str, usize> = HashMap::new();
+        for slot in self.slots.iter().filter(|slot| slot.alive) {
+            *alive.entry(slot.species.as_str()).or_default() += 1;
+        }
+        let mut species = serde_json::Map::new();
+        for (name, pool) in &self.layout {
+            let living = alive.get(name.as_str()).copied().unwrap_or(0);
+            if pool.sites.is_empty() && living == 0 {
+                continue;
+            }
+            let mut loose = pool.sites.len();
+            let mut areas = Vec::new();
+            for area in &self.areas {
+                if area.species.as_deref() == Some(name) {
+                    let points = area.indices.as_ref().map_or(0, Vec::len);
+                    loose = loose.saturating_sub(points);
+                    areas.push(json!({ "id": area.id, "points": points, "count": area.count }));
+                }
+            }
+            if loose > 0 {
+                areas.push(json!({ "id": 0, "points": loose, "count": pool.group.count }));
+            }
+            species.insert(
+                name.clone(),
+                json!({ "alive": living, "areas": areas, "single": self.single(name) }),
+            );
+        }
+        json!({ "revision": self.revision, "species": species })
+    }
+
+    fn resized(
+        &self,
+        world: &World,
+        map: &NavigationMap,
+        change: &SpawnChange,
+    ) -> Result<MonsterLayoutDraft, WorldEditError> {
+        let species = change.species.as_str();
+        let Some(pool) = self.layout.get(species) else {
+            return Err(WorldEditError::invalid(format!(
+                "Unknown monster: {species}"
+            )));
+        };
+        if change.count < 0 || change.count as usize > change.points {
+            return Err(WorldEditError::invalid(
+                "The maximum must be from 0 to the number of points.",
+            ));
+        }
+        if self.single(species) && change.count > 1 {
+            return Err(WorldEditError::invalid(format!(
+                "Only one {species} per encounter."
+            )));
+        }
+        let mut points = pool.sites.clone();
+        let mut areas = self.areas.clone();
+        let mut manual = pool.group.count;
+        if change.area == 0 {
+            let claimed: usize = areas
+                .iter()
+                .filter(|area| area.species.as_deref() == Some(species))
+                .map(|area| area.indices.as_ref().map_or(0, Vec::len))
+                .sum();
+            if change.points != points.len() - claimed {
+                return Err(WorldEditError::invalid(
+                    "Points placed by hand can only be changed in the map editor.",
+                ));
+            }
+            manual = change.count;
+        } else {
+            let Some(at) = areas.iter().position(|area| {
+                area.id == change.area && area.species.as_deref() == Some(species)
+            }) else {
+                return Err(WorldEditError::invalid("This polygon no longer exists."));
+            };
+            if change.points == 0 {
+                return Err(WorldEditError::invalid(
+                    "A polygon needs at least 1 point. Delete it in the map editor.",
+                ));
+            }
+            areas[at].count = change.count;
+            let mut indices = areas[at].indices.clone().unwrap_or_default();
+            if change.points < indices.len() {
+                let gone: HashSet<i32> = indices.drain(change.points..).collect();
+                areas[at].indices = Some(indices);
+                // The lists of all polygons count from the start of the points.
+                let mut place = Vec::with_capacity(points.len());
+                let mut kept = Vec::with_capacity(points.len());
+                for (index, point) in points.iter().enumerate() {
+                    place.push(kept.len() as i32);
+                    if !gone.contains(&(index as i32)) {
+                        kept.push(*point);
+                    }
+                }
+                for area in &mut areas {
+                    if area.species.as_deref() == Some(species) {
+                        for index in area.indices.iter_mut().flatten() {
+                            *index = place[*index as usize];
+                        }
+                    }
+                }
+                points = kept;
+            } else {
+                let missing = change.points - indices.len();
+                let added = self.scatter(world, map, &areas[at], missing)?;
+                for point in added {
+                    indices.push(points.len() as i32);
+                    points.push(point);
+                }
+                areas[at].indices = Some(indices);
+            }
+        }
+        let sites = self.layout.iter().map(|(name, pool)| {
+            let list = if name == species {
+                &points
+            } else {
+                &pool.sites
+            };
+            let list = list.iter().map(|point| {
+                Some(vec![
+                    f64::from(point.x) / 1000.0,
+                    f64::from(point.y) / 1000.0,
+                ])
+            });
+            (name.clone(), Some(list.collect()))
+        });
+        let settings = self.layout.iter().map(|(name, pool)| {
+            let settings = MonsterSettings {
+                count: if name == species {
+                    manual
+                } else {
+                    pool.group.count
+                },
+                aggro: pool.group.aggro,
+                wander: pool.group.wander,
+                respawn_seconds: pool.group.respawn_seconds,
+            };
+            (name.clone(), Some(settings))
+        });
+        let paint = self.territories.iter().map(|(name, circles)| {
+            let circles = circles.iter().cloned().map(Some).collect();
+            (name.clone(), Some(circles))
+        });
+        Ok(MonsterLayoutDraft {
+            revision: Some(self.revision.clone()),
+            sites: Some(sites.collect()),
+            paint: Some(paint.collect()),
+            settings: Some(settings.collect()),
+            areas: Some(areas.into_iter().map(Some).collect()),
+        })
+    }
+
+    /// Free spawn points inside a polygon, spread like in the map editor.
+    fn scatter(
+        &self,
+        world: &World,
+        map: &NavigationMap,
+        area: &SpawnArea,
+        many: usize,
+    ) -> Result<Vec<Point>, WorldEditError> {
+        if many == 0 {
+            return Ok(Vec::new());
+        }
+        let outline = area.shape().map_err(WorldEditError::invalid)?;
+        let mut used = Spacing::default();
+        for point in self.layout.values().flat_map(|pool| &pool.sites) {
+            used.take(*point);
+        }
+        let mut cells: Vec<i32> = self.placement_ground.iter().copied().collect();
+        cells.sort_unstable();
+        let mut ground: Vec<Point> = cells
+            .into_iter()
+            .map(|cell| map.point(cell))
+            .filter(|point| {
+                polygon_contains(
+                    &outline,
+                    f64::from(point.x) / 1000.0,
+                    f64::from(point.y) / 1000.0,
+                ) && map.unique_surface(point.horizontal()) >= 0
+                    && self.permits_spawn(map, *point)
+                    && !world.in_safe_zone(&self.region, *point)
+            })
+            .collect();
+        shuffle_ground(&mut ground, &self.revision);
+        let found: Vec<Point> = ground
+            .into_iter()
+            .filter(|point| used.take(*point))
+            .take(many)
+            .collect();
+        if found.len() < many {
+            let total = area.indices.as_ref().map_or(0, Vec::len) + found.len();
+            return Err(WorldEditError::invalid(format!(
+                "This polygon has room for about {total} points with 2 m between them."
+            )));
+        }
+        Ok(found)
     }
 
     fn editor_layout(&self) -> Value {
@@ -708,18 +978,9 @@ impl RegionPopulation {
                 },
             );
             leash.insert(group.species.clone(), group.leash);
-            maximum.insert(
-                group.species.clone(),
-                if self
-                    .defaults
-                    .get(&group.species)
-                    .is_some_and(|base| base.count == 1)
-                {
-                    1
-                } else {
-                    128
-                },
-            );
+            if self.single(&group.species) {
+                maximum.insert(group.species.clone(), 1);
+            }
         }
         json!({
             "revision": self.revision,
@@ -868,7 +1129,6 @@ impl RegionPopulation {
         }
         let polygons =
             SpawnArea::validate(areas.as_deref(), &name_set).map_err(WorldEditError::invalid)?;
-        let mut total: i32 = polygons.iter().map(|area| area.count).sum();
         let mut next = IndexMap::new();
         let mut used = Spacing::default();
         let mut territories: BTreeMap<String, Vec<Vec<f64>>> = BTreeMap::new();
@@ -889,7 +1149,6 @@ impl RegionPopulation {
                 None => &mut empty,
             };
             if cfg.count < 0
-                || cfg.count > 128
                 || cfg.aggro < 0.0
                 || cfg.aggro > base.leash
                 || cfg.wander < 0.0
@@ -916,12 +1175,6 @@ impl RegionPopulation {
                 return Err(WorldEditError::invalid(format!(
                     "{name} needs a spawn point for each active monster."
                 )));
-            }
-            total += cfg.count;
-            if total > 512 {
-                return Err(WorldEditError::invalid(
-                    "Limit per map is 512 active monsters.",
-                ));
             }
             let mut empty_paint = Vec::new();
             let mut paint_present = false;
@@ -994,7 +1247,7 @@ impl RegionPopulation {
                 name,
                 &points,
                 cfg.count,
-                if base.count == 1 { 1 } else { 128 },
+                if base.count == 1 { 1 } else { i32::MAX },
             )
             .map_err(WorldEditError::invalid)?;
             if !clean_circles.is_empty() {
@@ -1071,7 +1324,7 @@ impl RegionPopulation {
         let mut allocations = Vec::new();
         for (pool, areas) in monsters.chain(chests) {
             let group = &pool.group;
-            let parts = SpawnArea::split(areas, &group.species, &pool.sites, group.count, 128)
+            let parts = SpawnArea::split(areas, &group.species, &pool.sites, group.count, i32::MAX)
                 .unwrap_or_default();
             for part in parts {
                 if part.count == 0 {
@@ -1100,6 +1353,7 @@ impl RegionPopulation {
         for allocation in allocations {
             let pool = allocation.pool;
             let group = pool.group;
+            let all = Arc::new(pool.sites);
             let mut old: Vec<Slot> = self
                 .slots
                 .iter()
@@ -1125,13 +1379,13 @@ impl RegionPopulation {
             let mut index = 0i32;
             for i in 0..packs {
                 let n = (group.count - index).min(if packs == 1 { group.count } else { 4 });
-                let extra = pool.sites.len() as i32 - group.count;
+                let extra = all.len() as i32 - group.count;
                 let start = index + i * extra / packs;
                 let end = index + n + (i + 1) * extra / packs;
                 let den_sites = if packs == 1 {
-                    pool.sites.clone()
+                    all.clone()
                 } else {
-                    pool.sites[start as usize..end as usize].to_vec()
+                    Arc::new(all[start as usize..end as usize].to_vec())
                 };
                 for _ in 0..n {
                     let brood = self.region == "dragon_lair"
@@ -1146,7 +1400,7 @@ impl RegionPopulation {
                             area_id: allocation.id,
                             home: den_sites.first().copied().unwrap_or(Point::new(0, 0, 0)),
                             has_home: false,
-                            sites: Vec::new(),
+                            sites: Arc::default(),
                             aggro: group.aggro,
                             leash: group.leash,
                             wander: group.wander,
@@ -1469,7 +1723,7 @@ fn new_slot(region: &str, group: &MonsterGroup, area_id: i32, sites: Vec<Point>)
         area_id,
         home: sites.first().copied().unwrap_or(Point::new(0, 0, 0)),
         has_home: false,
-        sites,
+        sites: Arc::new(sites),
         aggro: group.aggro,
         leash: group.leash,
         wander: group.wander,
@@ -1920,5 +2174,89 @@ mod tests {
         // The point works again once the teleport is gone.
         population.set_rings("pines", Vec::new());
         assert_eq!(population.due("pines", 1000).len(), 1);
+    }
+
+    #[test]
+    fn a_map_holds_any_number_of_living_monsters() {
+        let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("..");
+        let world = World::load_regions(&root.join("backend_v2/maps"), &["pines"]).unwrap();
+        let edits = tempfile::tempdir().unwrap();
+        let mut population =
+            MonsterPopulation::with_editor(&world, &catalog(&root), edits.path()).unwrap();
+        let ground = clear_ground(&world, &population, "pines", 3000);
+        let mut draft = population.editor_layout("pines").unwrap();
+        assert!(draft["maxCount"].get("bee").is_none());
+        draft["sites"] = json!({ "bee": ground });
+        draft["settings"]["bee"]["count"] = json!(3000);
+        let draft = serde_json::from_value(draft).unwrap();
+        population.save_layout(&world, "pines", draft).unwrap();
+        population.apply_pending("pines", &HashSet::new());
+        let spawned = population.due("pines", 0);
+        assert_eq!(spawned.len(), 3000);
+        let homes: HashSet<Point> = spawned.iter().map(|spawn| spawn.point).collect();
+        assert_eq!(homes.len(), 3000);
+    }
+
+    #[test]
+    fn polygons_take_new_numbers_from_the_monsters_page() {
+        let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("..");
+        let world = World::load_regions(&root.join("backend_v2/maps"), &["pines"]).unwrap();
+        let edits = tempfile::tempdir().unwrap();
+        let mut population =
+            MonsterPopulation::with_editor(&world, &catalog(&root), edits.path()).unwrap();
+        let ground = clear_ground(&world, &population, "pines", 3000);
+        let half = |west: bool| -> Vec<[f64; 2]> {
+            let side = ground.iter().filter(|p| (p[0] < 0.0) == west);
+            side.take(10).copied().collect()
+        };
+        let sites: Vec<[f64; 2]> = [half(true), half(false), vec![ground[2999]]].concat();
+        let mut draft = population.editor_layout("pines").unwrap();
+        draft["sites"] = json!({ "bee": sites });
+        draft["settings"]["bee"]["count"] = json!(1);
+        draft["areas"] = json!([
+            {"id": 1, "species": "bee", "count": 4, "indices": (0..10).collect::<Vec<i32>>(),
+             "vertices": [[-200.0, -200.0], [-0.1, -200.0], [-0.1, 200.0], [-200.0, 200.0]]},
+            {"id": 2, "species": "bee", "count": 5, "indices": (10..20).collect::<Vec<i32>>(),
+             "vertices": [[-0.05, -200.0], [200.0, -200.0], [200.0, 200.0], [-0.05, 200.0]]},
+        ]);
+        let draft = serde_json::from_value(draft).unwrap();
+        population.save_layout(&world, "pines", draft).unwrap();
+
+        let mut set = |area: i32, points: usize, count: i32| {
+            let change = SpawnChange {
+                region: "pines".into(),
+                revision: population.spawn_summary()["pines"]["revision"]
+                    .as_str()
+                    .unwrap()
+                    .into(),
+                species: "bee".into(),
+                area,
+                points,
+                count,
+            };
+            let draft = population.resized(&world, &change)?;
+            population.save_layout(&world, "pines", draft)?;
+            Ok::<Value, WorldEditError>(
+                population.spawn_summary()["pines"]["species"]["bee"]["areas"].clone(),
+            )
+        };
+        // Fewer points in the first polygon must not mix up the second one.
+        let row = |id: i32, points: usize, count: i32| json!({"id": id, "points": points, "count": count});
+        assert_eq!(
+            set(1, 3, 2).unwrap(),
+            json!([row(1, 3, 2), row(2, 10, 5), row(0, 1, 1)])
+        );
+        assert_eq!(
+            set(2, 60, 55).unwrap(),
+            json!([row(1, 3, 2), row(2, 60, 55), row(0, 1, 1)])
+        );
+        assert_eq!(
+            set(0, 1, 0).unwrap(),
+            json!([row(1, 3, 2), row(2, 60, 55), row(0, 1, 0)])
+        );
+        assert!(set(0, 5, 1).is_err());
+        assert!(set(1, 3, 4).is_err());
+        assert!(set(2, 1_000_000, 4).is_err());
+        assert!(set(9, 3, 1).is_err());
     }
 }

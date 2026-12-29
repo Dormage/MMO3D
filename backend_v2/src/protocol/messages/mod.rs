@@ -32,6 +32,7 @@ pub mod quest_update;
 pub mod roster;
 pub mod session_ticket;
 pub mod social_update;
+pub mod safe_zones;
 pub mod teleport_layout;
 #[cfg(test)]
 pub mod test_decode;

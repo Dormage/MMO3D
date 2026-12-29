@@ -133,6 +133,7 @@ message_types! {
     QuestUpdate = 0x8302,
     NpcLayout = 0x8303,
     TeleportLayout = 0x8304,
+    SafeZones = 0x8305,
 
     // Server to client: combat.
     CombatUpdate = 0x8401,

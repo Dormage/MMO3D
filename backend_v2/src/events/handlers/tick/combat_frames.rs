@@ -9,6 +9,8 @@ use crate::events::handlers::session::common as session_common;
 use crate::events::{Event, InventoryEvent, MovementEvent};
 use crate::game::combat::frame;
 use crate::game::models::combat::CombatEvent;
+use crate::game::models::nav::Point;
+use crate::game::models::session::Session;
 use crate::game::services::gathering::GatheringState;
 use crate::game::services::inventory as inventory_service;
 use crate::game::services::quest as quest_service;
@@ -19,11 +21,12 @@ use crate::protocol::messages::combat_update::{combat_signature, encode_combat_f
 use crate::protocol::messages::enter_world_snapshot::{
     EnterWorldSnapshot, EntityPositionCorrection, SnapshotPeers,
 };
-use crate::protocol::messages::monster_snapshot::{MonsterEntry, MonsterSnapshot};
 use crate::protocol::messages::item_rules::ItemRules;
+use crate::protocol::messages::monster_snapshot::{MonsterEntry, MonsterSnapshot};
 use crate::protocol::messages::monster_tiers::MonsterTiers;
 use crate::protocol::messages::npc_layout::NpcLayoutMessage;
 use crate::protocol::messages::roster::Roster;
+use crate::protocol::messages::safe_zones::{self, SafeZones};
 use crate::protocol::messages::social_update::SocialUpdate;
 use crate::protocol::messages::teleport_layout::TeleportLayout;
 use crate::sim::state::Sim;
@@ -36,6 +39,10 @@ const COMBAT_HEARTBEAT_TICKS: u64 = 500;
 /// Full regional monster roster cadence. The client interpolates between
 /// snapshots and its stride grace covers the short hold at five hertz.
 const MONSTER_SNAPSHOT_TICKS: u64 = 20;
+
+/// On maps with more living monsters, every player gets the closest ones only.
+/// One message has room for about 2,000.
+const MONSTERS_SENT: usize = 512;
 
 pub(super) fn handle(sim: &mut Sim, tick: u64, moving: Vec<i64>) -> Result<Vec<Event>> {
     super::publish_dashboard(sim, tick);
@@ -62,6 +69,8 @@ pub(super) fn handle(sim: &mut Sim, tick: u64, moving: Vec<i64>) -> Result<Vec<E
         }
     }
     let mut monster_snapshots: HashMap<String, crate::protocol::EncodedPayload> = HashMap::new();
+    let mut safe_payloads: HashMap<String, crate::protocol::EncodedPayload> = HashMap::new();
+    let mut crowds: HashMap<String, Vec<MonsterEntry>> = HashMap::new();
     let mut npc_payloads: HashMap<String, crate::protocol::EncodedPayload> = HashMap::new();
     let mut resource_views: HashMap<String, Arc<Vec<GatheringState>>> = HashMap::new();
     let mut resource_signatures: HashMap<String, u64> = HashMap::new();
@@ -203,6 +212,26 @@ pub(super) fn handle(sim: &mut Sim, tick: u64, moving: Vec<i64>) -> Result<Vec<E
                 session.teleports = version;
             }
         }
+        let build = sim.connections.get(&conn).map_or(0, |info| info.build);
+        if build >= safe_zones::SINCE_BUILD
+            && let Some(layout) = sim.world.safe_layout(&region)
+        {
+            if !safe_payloads.contains_key(&region) {
+                let message = SafeZones {
+                    region: &region,
+                    layout,
+                };
+                safe_payloads.insert(region.clone(), message.encoded_payload()?);
+            }
+            let payload = &safe_payloads[&region];
+            let sent = |session: &Session| !initial && session.safe_packet == payload.payload;
+            if !sim.sessions.get(&key).is_some_and(sent) {
+                sim.send_payload(conn, ack, payload);
+                if let Some(session) = sim.sessions.get_mut(&key) {
+                    session.safe_packet = payload.payload.clone();
+                }
+            }
+        }
         if let Some(layout) = sim.world.npcs(&region) {
             if !npc_payloads.contains_key(&region) {
                 let message = NpcLayoutMessage {
@@ -230,11 +259,19 @@ pub(super) fn handle(sim: &mut Sim, tick: u64, moving: Vec<i64>) -> Result<Vec<E
             let payload = if let Some(payload) = monster_snapshots.get(&region) {
                 Some(payload.clone())
             } else {
-                let payload = monster_snapshot(sim, &region, tick);
-                if let Some(payload) = &payload {
-                    monster_snapshots.insert(region.clone(), payload.clone());
+                let entries = crowds
+                    .entry(region.clone())
+                    .or_insert_with(|| monster_entries(sim, &region));
+                if entries.len() > MONSTERS_SENT {
+                    let around = sim.world.position(character_id);
+                    monster_snapshot(closest(entries, around), &region, tick)
+                } else {
+                    let payload = monster_snapshot(entries.clone(), &region, tick);
+                    if let Some(payload) = &payload {
+                        monster_snapshots.insert(region.clone(), payload.clone());
+                    }
+                    payload
                 }
-                payload
             };
             if let Some(payload) = payload {
                 sim.send_payload(conn, ack, &payload);
@@ -524,7 +561,20 @@ pub(crate) fn arena_monster_entries(sim: &Sim, match_id: i64) -> Vec<MonsterEntr
     entries
 }
 
-fn monster_snapshot(sim: &Sim, region: &str, tick: u64) -> Option<crate::protocol::EncodedPayload> {
+fn closest(entries: &[MonsterEntry], around: Option<Point>) -> Vec<MonsterEntry> {
+    let mut near: Vec<&MonsterEntry> = entries.iter().collect();
+    if let Some(around) = around {
+        let gap = |entry: &&MonsterEntry| {
+            around
+                .horizontal()
+                .distance_squared(entry.point.horizontal())
+        };
+        near.select_nth_unstable_by_key(MONSTERS_SENT - 1, gap);
+    }
+    near.into_iter().take(MONSTERS_SENT).cloned().collect()
+}
+
+fn monster_entries(sim: &Sim, region: &str) -> Vec<MonsterEntry> {
     let mut entries = Vec::new();
     for (id, species) in sim.monsters.spawned(region) {
         let Some(actor) = sim.combat.actor(id) else {
@@ -546,6 +596,14 @@ fn monster_snapshot(sim: &Sim, region: &str, tick: u64) -> Option<crate::protoco
     {
         entries.extend(arena_monster_entries(sim, match_id));
     }
+    entries
+}
+
+fn monster_snapshot(
+    entries: Vec<MonsterEntry>,
+    region: &str,
+    tick: u64,
+) -> Option<crate::protocol::EncodedPayload> {
     let message = MonsterSnapshot { tick, entries };
     match message.encoded_payload() {
         Ok(payload) => Some(payload),

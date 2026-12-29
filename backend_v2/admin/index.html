@@ -53,10 +53,19 @@
         <input type="search" id="mgSearch" aria-label="Find a monster" placeholder="Find a monster">
         <div id="mgList"></div>
       </div>
-      <p id="mgEmpty">Choose a monster to see its equipment.</p>
+      <div id="mgEmpty">
+        <h3 id="mgOverviewName"></h3>
+        <p>Alive now / maximum. Choose a map for its monsters, or a monster to change its spawn areas and equipment.</p>
+        <div class="table-wrap"><table id="mgOverview"><thead></thead><tbody></tbody></table></div>
+      </div>
       <div id="mgSheet" hidden>
+        <button id="mgBack">← All monsters</button>
         <h3 id="mgName"></h3>
         <p id="mgWhere"></p>
+        <h3>Spawn areas</h3>
+        <p id="mgNoSpawns">This monster has no spawn points. Add them in the map editor.</p>
+        <div class="table-wrap"><table id="mgSpawns"><thead><tr><th>Map</th><th>Area</th><th>Points</th><th>Max alive</th><th></th></tr></thead><tbody></tbody></table></div>
+        <p id="mgSpawnFeedback" role="status"></p>
         <div class="gearDoll">
           <div id="gearLeft"></div>
           <img id="mgPortrait" alt="">
@@ -186,7 +195,7 @@
             <label for="zoneType">Spawn type</label><select id="zoneType"></select>
             <div class="tuning">
               <label>Spawn points<input id="zoneSize" type="number" min="1"></label>
-              <label>Max active<input id="zoneMax" type="number" min="0" max="128"></label>
+              <label>Max active<input id="zoneMax" type="number" min="0"></label>
             </div>
           </div>
           <p id="zoneHint" role="status"></p>
@@ -201,7 +210,7 @@
           <img id="monsterIcon" hidden alt="">
           <h3 id="groupName"></h3>
           <div class="tuning">
-            <label>Max active<input id="count" type="number" min="0" max="128"></label>
+            <label>Max active<input id="count" type="number" min="0"></label>
             <label>Cooldown (s)<input id="respawnSeconds" type="number" min="1" max="86400"></label>
             <label>Aggro (m)<input id="aggro" type="number" min="0" step="any"></label>
             <label>Wander (m)<input id="wander" type="number" min="0" step="any"></label>

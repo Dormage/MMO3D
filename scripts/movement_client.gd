@@ -28,6 +28,8 @@ var npc_layout: Dictionary = {}
 var teleports: Dictionary = {}
 ## Species to [tier, is a boss], from the server's live monster list.
 var monster_tiers: Dictionary = {}
+## The safe ground of the current map, from Wire.safe_zones.
+var safe_zones: Dictionary = {}
 var combat_buffer := PackedByteArray()
 var combat_frames: Array[Dictionary] = []
 var monsters := preload("res://scripts/monster_stream.gd").new()
@@ -644,6 +646,12 @@ func _receive(bytes: PackedByteArray) -> bool:
 		if not gates is Dictionary:
 			return false
 		teleports = gates
+		return true
+	if kind == 0x8305:
+		var area = Wire.safe_zones(bytes.slice(8))
+		if not area is Dictionary:
+			return false
+		safe_zones = area
 		return true
 	if kind == TIERS:
 		var tiers = Wire.monster_tiers(bytes.slice(8))

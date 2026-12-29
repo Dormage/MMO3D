@@ -7,8 +7,7 @@ use crate::game::combat::state::actor::Combatant;
 use crate::game::models::movement::Location;
 use crate::ids::ConnId;
 
-pub const DEFAULT_CHANNELS: [&str; 6] =
-    ["local", "world", "trade", "whisper", "party", "guild"];
+pub const DEFAULT_CHANNELS: [&str; 6] = ["local", "world", "trade", "whisper", "party", "guild"];
 
 #[derive(Debug, Clone)]
 pub struct Session {
@@ -38,6 +37,8 @@ pub struct Session {
     pub quest_stamp: String,
     pub bag_rev: i64,
     pub npc_packet: Vec<u8>,
+    /// The safe zones this client draws, as last sent.
+    pub safe_packet: Vec<u8>,
     /// Version of the teleport layout the client has.
     pub teleports: u64,
     /// Monster roster revision last sent. `None` until the client asks.
@@ -108,6 +109,7 @@ impl Session {
             quest_stamp: String::new(),
             bag_rev: -1,
             npc_packet: Vec::new(),
+            safe_packet: Vec::new(),
             teleports: 0,
             tier_revision: None,
             rules_revision: None,

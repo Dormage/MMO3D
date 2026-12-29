@@ -408,6 +408,8 @@
     outline.push([+p.x.toFixed(3),+p.z.toFixed(3)]);
     controls();draw();
   }
+  /* Bosses live one at a time, and resources have a limit. Monsters have none. */
+  const most=key=>saved.maxCount[key]??Infinity;
   function generateArea(reroll){
     const a=activeArea;
     if(!a||saving)return;
@@ -419,7 +421,7 @@
     if(!a.id&&areas.length>=128)return fail("128 polygons per layer.");
     const blocked=category==="layout"&&(layers.safe?.areas||[]).find(z=>polygonsMeet(z.vertices,a.vertices));
     if(blocked)return fail("This area touches safe zone "+blocked.id+". Draw it elsewhere or move the zone.");
-    const remaining=saved.maxCount[key]-settings[key].count-areas.filter(b=>b!==a&&b.species===key).reduce((s,b)=>s+b.count,0);
+    const remaining=most(key)-settings[key].count-areas.filter(b=>b!==a&&b.species===key).reduce((s,b)=>s+b.count,0);
     if(count>remaining)return fail("Only "+Math.max(0,remaining)+" active slots remain for "+titleOf(key)+".");
     const others=sites.filter(p=>p.area!==a.id);
     const keep=reroll?[]:areaSites(a.id).slice(0,n);
@@ -593,7 +595,7 @@
     const passive=saved.passiveSpecies?.includes(name);
     if(passive) $("limits").textContent+=" Only retaliates when attacked.";
     if(!resources()) $("aggro").max=$("wander").max=saved.leash[name];
-    $("count").max=saved.maxCount[name];
+    $("count").max=Number.isFinite(most(name))?most(name):"";
     for(const id of fields){
       $(id).parentElement.hidden=(id==="count"&&!!activeArea)||(resources()&&["aggro","wander"].includes(id));
       $(id).disabled=saving||(id==="aggro"&&passive);
@@ -623,21 +625,17 @@
       const clash=safeConflict(layers.safe?.areas||[],areas,sites);
       if(clash)return clash;
     }
-    let total=areas.reduce((sum,a)=>sum+a.count,0);
     for(const [name,g] of Object.entries(settings)){
       const n=sites.filter(p=>p.species===name&&!p.area).length;
       const reserved=areas.filter(a=>a.species===name).reduce((sum,a)=>sum+a.count,0);
-      if(g.count+reserved>saved.maxCount[name])return titleOf(name)+" exceeds its combined active limit.";
-      if(!Number.isInteger(g.count)||g.count<0||g.count>saved.maxCount[name])
-        return titleOf(name)+" · Active count must be 0–"+saved.maxCount[name]+".";
+      if(g.count+reserved>most(name))return titleOf(name)+" exceeds its combined active limit.";
+      if(!Number.isInteger(g.count)||g.count<0)return titleOf(name)+" · Active count must be a whole number.";
       if(g.count>n) return titleOf(name)+" needs "+(g.count-n)+" more spawn point(s) or a lower maximum.";
       if(!Number.isInteger(g.respawnSeconds)||g.respawnSeconds<1||g.respawnSeconds>86400)
         return titleOf(name)+" · Respawn must be 1–86400 whole seconds.";
       if(!resources()&&[g.aggro,g.wander].some(x=>!Number.isFinite(x)||x<0||x>saved.leash[name]))
         return titleOf(name)+" · Radii must be 0–"+saved.leash[name]+" m.";
-      total+=g.count;
     }
-    if(total>512) return "Map limit reached · 512 active in total.";
     const tight=crowded();
 
     for(const p of sites){
@@ -1370,6 +1368,12 @@
       else if(panel.open&&!document.hidden&&$("auto").checked) timer=setTimeout(update,500);
     }
   }
+  /* The Monsters page changed spawn areas of a map. */
+  window.addEventListener("spawnchange",event=>{
+    if(event.detail!==region||!step)return;
+    if(history.length||saving)return controls("Spawn areas of this map changed on the Monsters page. Discard your changes and reload before saving.");
+    step=null;update();
+  });
   panel.ontoggle=()=>{resize();update();};
   if(panel.open){resize();update();}
   $("refresh").addEventListener("click",update);

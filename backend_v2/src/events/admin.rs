@@ -88,6 +88,13 @@ event_enum! {
             draft: crate::game::services::monster_gear::MonsterDraft,
             reply: AdminReply,
         },
+        SpawnSummary = "spawn_summary" {
+            reply: AdminReply,
+        },
+        SpawnChange = "spawn_change" {
+            change: crate::game::services::population::SpawnChange,
+            reply: AdminReply,
+        },
         ResourceCapacity = "resource_capacity" {
             reply: AdminReply,
         },
