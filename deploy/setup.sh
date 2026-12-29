@@ -54,9 +54,9 @@ fi
 install -d $game/backend_v2/build
 chown -R mmobpg:mmobpg $game/data $game/backend_v2
 chmod -R u=rwX,go=rX $game
-install -m 644 "$from/deploy/mmobpg.service" /etc/systemd/system/mmobpg.service
+install -m 644 "$from/deploy/mmobpg.service" "$from/deploy/mmobpg-bots.service" /etc/systemd/system/
 systemctl daemon-reload
-systemctl enable -q mmobpg
+systemctl enable -q mmobpg mmobpg-bots
 systemctl restart mmobpg
 
 echo "== Website"
@@ -119,7 +119,10 @@ fi
 
 echo "== Status"
 for i in $(seq 40); do curl -fs -o /dev/null http://127.0.0.1:9090/api/leaderboard && break; sleep .5; done
+# The server writes the bot key when it starts for the first time.
+systemctl restart mmobpg-bots || true
 systemctl --no-pager --lines=5 status mmobpg | head -20 || true
 ss -ltn | awk '$4 ~ /:(80|443|4242|8088|9090)$/{print $4}'
+echo "Bots: $(systemctl is-active mmobpg-bots || true)"
 command -v ufw >/dev/null && ufw status || true
 echo "Version $(cat $game/VERSION). Admin allowed from:"; grep ^Require /etc/apache2/mmobpg-admin-allow.inc

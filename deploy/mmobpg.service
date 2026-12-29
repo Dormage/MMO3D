@@ -7,7 +7,7 @@ User=mmobpg
 Group=mmobpg
 WorkingDirectory=/opt/mmobpg/game
 # Players reach it through Apache on port 4242, which adds the encryption.
-ExecStart=/opt/mmobpg/game/bin/mmobpg-server 8088 --bind 127.0.0.1 --root /opt/mmobpg/game --db /var/lib/mmobpg/mmo3d.sqlite --dashboard-port 9090
+ExecStart=/opt/mmobpg/game/bin/mmobpg-server 8088 --bind 127.0.0.1 --root /opt/mmobpg/game --db /var/lib/mmobpg/mmo3d.sqlite --dashboard-port 9090 --bot-key-file /var/lib/mmobpg/bot.key
 Restart=on-failure
 RestartSec=3
 StateDirectory=mmobpg

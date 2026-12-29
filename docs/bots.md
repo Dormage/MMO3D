@@ -36,6 +36,9 @@ the dashboard:
 ./bots/run.sh ~/.mmo-bot.key
 ```
 
+On the public server `deploy/setup.sh` does both: the key is
+`/var/lib/mmobpg/bot.key`, and the service `mmobpg-bots` runs the bots.
+
 `docker logs -f mmo-bots` shows what the bots do, `docker stop mmo-bots` ends
 them all. The container starts again by itself after a reboot unless it was
 stopped. If the server is bound to a LAN address, add

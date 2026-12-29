@@ -1,0 +1,28 @@
+[Unit]
+Description=MMOBPG bots, managed on the Bots page of the admin panel
+After=mmobpg.service
+PartOf=mmobpg.service
+StartLimitIntervalSec=0
+
+[Service]
+# A throwaway user that sees nothing but the key.
+DynamicUser=yes
+LoadCredential=bot.key:/var/lib/mmobpg/bot.key
+ExecStart=/opt/mmobpg/game/bin/mmobpg-bots --key-file ${CREDENTIALS_DIRECTORY}/bot.key --server ws://127.0.0.1:8088 --dashboard 127.0.0.1:9090
+Restart=always
+RestartSec=5
+MemoryMax=256M
+TasksMax=64
+UMask=0077
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectHome=yes
+ProtectSystem=strict
+InaccessiblePaths=/var/lib/mmobpg
+IPAddressDeny=any
+IPAddressAllow=localhost
+
+[Install]
+WantedBy=multi-user.target

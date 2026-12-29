@@ -85,7 +85,14 @@ fn has_resource(layout: &std::path::Path, kind: &str) -> bool {
     std::fs::read_to_string(layout)
         .ok()
         .and_then(|text| serde_json::from_str::<Value>(&text).ok())
-        .is_some_and(|layout| layout["settings"][kind]["count"].as_i64() > Some(0))
+        .is_some_and(|layout| {
+            let areas = layout["areas"].as_array().map_or(&[][..], Vec::as_slice);
+            let drawn = areas.iter().filter(|area| area["species"] == kind);
+            drawn
+                .map(|area| &area["count"])
+                .chain([&layout["settings"][kind]["count"]])
+                .any(|count| count.as_i64() > Some(0))
+        })
 }
 
 /// Maps with monsters on them right now, not counting treasure chests.
@@ -368,5 +375,10 @@ mod tests {
         std::fs::write(&file, layout.to_string()).unwrap();
         assert!(has_resource(&file, "wood"));
         assert!(!has_resource(&file, "ore"));
+        let areas = json!([{"species": "ore", "count": 30}, {"species": "wood", "count": 0}]);
+        let layout = json!({"settings": {"ore": {"count": 0}}, "areas": areas});
+        std::fs::write(&file, layout.to_string()).unwrap();
+        assert!(has_resource(&file, "ore"));
+        assert!(!has_resource(&file, "wood"));
     }
 }

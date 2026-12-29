@@ -11,8 +11,10 @@ stage=${XDG_CACHE_HOME:-$HOME/.cache}/mmobpg-stage
     [ -s "$f" ] || { echo "Missing $f. Run tools/build_windows.sh and tools/build_linux.sh first." >&2; exit 1; }
 done
 "${CARGO:-$HOME/.cargo/bin/cargo}" build --release --manifest-path backend_v2/Cargo.toml
+RUSTFLAGS="-C target-feature=+crt-static" "${CARGO:-$HOME/.cargo/bin/cargo}" build --release --target x86_64-unknown-linux-gnu --manifest-path bots/Cargo.toml
 rm -rf "$stage"
 python3 deploy/stage.py "$stage/game"
+install -m 755 bots/target/x86_64-unknown-linux-gnu/release/bots "$stage/game/bin/mmobpg-bots"
 echo "$(sed -n 's/^version = "\(.*\)"/\1/p' backend_v2/Cargo.toml | head -1) ($(git rev-parse --short HEAD), client $(python3 -c 'import json; print(json.load(open("data/client_version.json"))["build"])'))" > "$stage/game/VERSION"
 # Without Godot, like on the server: map data that does not fit the game files stops here.
 GODOT=/nonexistent python3 deploy/check_start.py "$stage/game"
