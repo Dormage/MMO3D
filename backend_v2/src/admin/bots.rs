@@ -27,8 +27,10 @@ const HUNTER: &str = "essence";
 const CRAFTER: &str = "craft";
 /// Maps without a travel gate to town.
 const CUT_OFF: [&str; 2] = ["dragon_lair", "cave2"];
-/// Towns with the shops, refineries and auction house a bot needs.
-const HOMES: [&str; 1] = ["town"];
+/// The town every player starts in. Always offered as a home.
+const FIRST_TOWN: &str = "town";
+const AUCTIONEER: (i64, &str) = (104, "auctioneer");
+const BLACKSMITH: (i64, &str) = (107, "blacksmith");
 
 /// What the bot program said last.
 #[derive(Default)]
@@ -67,8 +69,8 @@ fn maps(state: &AdminState, kind: &str) -> anyhow::Result<Vec<String>> {
         return Ok(hunting_grounds(&state.live.monsters()));
     }
     if kind == CRAFTER {
-        // The bench and the auction house are in town.
-        return Ok(HOMES.map(str::to_string).to_vec());
+        // Crafters work at home.
+        return Ok(homes(&state.live.npcs(), kind));
     }
     Ok(crate::content::regions::ALL
         .iter()
@@ -78,6 +80,62 @@ fn maps(state: &AdminState, kind: &str) -> anyhow::Result<Vec<String>> {
         })
         .map(|region| region.to_string())
         .collect())
+}
+
+/// The services a bot of this kind visits at home. Any one of each group of
+/// refineries would do, but every bot has its own favourite.
+fn needs(kind: &str) -> Vec<(i64, &'static str)> {
+    let refineries: [(i64, &str); 3] = match kind {
+        "wood" => [
+            (109, "sawmill I"),
+            (110, "sawmill II"),
+            (111, "sawmill III"),
+        ],
+        "ore" => [
+            (112, "smelter I"),
+            (113, "smelter II"),
+            (114, "smelter III"),
+        ],
+        HUNTER => [
+            (115, "essence refiner I"),
+            (116, "essence refiner II"),
+            (117, "essence refiner III"),
+        ],
+        _ => return vec![AUCTIONEER, (102, "crafting bench")],
+    };
+    [BLACKSMITH, AUCTIONEER]
+        .into_iter()
+        .chain(refineries)
+        .collect()
+}
+
+fn placed(npcs: &[Value], region: &str, service: i64) -> bool {
+    npcs.iter()
+        .any(|npc| npc["region"] == region && npc["id"] == service)
+}
+
+/// Services this kind of bot would look for in vain.
+fn missing(npcs: &[Value], region: &str, kind: &str) -> Vec<&'static str> {
+    needs(kind)
+        .into_iter()
+        .filter(|(service, _)| !placed(npcs, region, *service))
+        .map(|(_, name)| name)
+        .collect()
+}
+
+/// Maps that have some of the services. The page tells which ones are missing.
+fn homes(npcs: &[Value], kind: &str) -> Vec<String> {
+    crate::content::regions::ALL
+        .iter()
+        .filter(|region| !CUT_OFF.contains(region))
+        .filter(|region| {
+            **region == FIRST_TOWN
+                || needs(kind)
+                    .iter()
+                    .any(|(service, _)| placed(npcs, region, *service))
+        })
+        .map(|region| region.to_string())
+        .collect()
 }
 
 /// Maps start without trees and ore. What the panel placed is in this file.
@@ -140,6 +198,7 @@ fn describe(state: &AdminState) -> anyhow::Result<Response> {
             ))
         })
         .collect();
+    let npcs = state.live.npcs();
     let program = state.bot_program.lock().unwrap();
     let connected = clock::now_ms() - program.seen_ms < SILENCE_MS;
     let groups: Vec<Value> = state
@@ -168,13 +227,20 @@ fn describe(state: &AdminState) -> anyhow::Result<Response> {
                 "region": group.region,
                 "home": group.home,
                 "running": group.running,
+                "missing": missing(&npcs, &group.home, &group.kind),
                 "bots": bots,
             })
         })
         .collect();
     let kinds = KINDS
         .iter()
-        .map(|(kind, name)| Ok(json!({"key": kind, "name": name, "maps": maps(state, kind)?})))
+        .map(|(kind, name)| {
+            let homes: Vec<Value> = homes(&npcs, kind)
+                .into_iter()
+                .map(|home| json!({"map": home, "missing": missing(&npcs, &home, kind)}))
+                .collect();
+            Ok(json!({"key": kind, "name": name, "maps": maps(state, kind)?, "homes": homes}))
+        })
         .collect::<anyhow::Result<Vec<_>>>()?;
     Ok(json_response(
         StatusCode::OK,
@@ -185,7 +251,6 @@ fn describe(state: &AdminState) -> anyhow::Result<Response> {
             "total": TOTAL,
             "maxGold": MAX_GOLD,
             "kinds": kinds,
-            "homes": HOMES,
             "groups": groups,
         }),
     ))
@@ -245,11 +310,23 @@ fn apply(state: &AdminState, change: Change) -> anyhow::Result<Result<String, St
             size,
             gold,
         } => {
+            let npcs = state.live.npcs();
             if !KINDS.iter().any(|(known, _)| *known == kind)
-                || !HOMES.contains(&home.as_str())
+                || !homes(&npcs, &kind).contains(&home)
                 || !maps(state, &kind)?.contains(&region)
             {
-                Err("Choose a type, map and home town from the lists.".to_string())
+                return Ok(Err(
+                    "Choose a type, map and home town from the lists.".to_string()
+                ));
+            }
+            let missing = missing(&npcs, &home, &kind);
+            if kind == CRAFTER && region != home {
+                Err("Crafters work in their home town.".to_string())
+            } else if !missing.is_empty() {
+                Err(format!(
+                    "The home town has no {}. Place them in the Map editor first.",
+                    missing.join(", ")
+                ))
             } else if !(1..=TOTAL).contains(&size) {
                 Err(format!("Choose 1 to {TOTAL} bots."))
             } else if !(0..=MAX_GOLD).contains(&gold) {
@@ -364,6 +441,26 @@ mod tests {
             monster("wetlands", "bilewraith"),
         ]);
         assert_eq!(found, ["wetlands"]);
+    }
+
+    #[test]
+    fn homes_need_their_services() {
+        let npc = |region: &str, id: i64| json!({"region": region, "id": id});
+        let mut npcs: Vec<Value> = [102, 104, 109, 110, 111]
+            .map(|id| npc("desert", id))
+            .to_vec();
+        npcs.push(npc("town", 118));
+        // The first town is offered to explain what it lacks.
+        assert_eq!(homes(&npcs, "wood"), ["town", "desert"]);
+        assert_eq!(missing(&npcs, "desert", "wood"), ["blacksmith"]);
+        assert_eq!(
+            missing(&npcs, "town", CRAFTER),
+            ["auctioneer", "crafting bench"]
+        );
+        assert!(missing(&npcs, "desert", CRAFTER).is_empty());
+        npcs.push(npc("desert", 107));
+        assert!(missing(&npcs, "desert", "wood").is_empty());
+        assert_eq!(missing(&npcs, "desert", "ore").len(), 3);
     }
 
     #[test]

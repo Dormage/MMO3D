@@ -20,15 +20,37 @@
   const fill = (select, options) => {
     // An open list would close if it were rebuilt.
     if (select.options.length === options.length
-      && options.every(([value], index) => select.options[index].value === value)) return;
+      && options.every(([value, text], index) =>
+        select.options[index].value === value && select.options[index].text === text)) return;
     const before = select.value;
     select.replaceChildren(...options.map(([value, text]) => new Option(text, value)));
     if (options.some(([value]) => value === before)) select.value = before;
   };
 
+  const lacks = missing => `no ${missing.join(", ")}`;
+
   const fillMaps = () => {
     const kind = data.kinds.find(kind => kind.key === form.elements.kind.value);
-    fill(form.elements.region, kind.maps.map(map => [map, label(map)]));
+    const {region, home} = form.elements;
+    fill(region, kind.maps.map(map => [map, label(map)]));
+    const fresh = home.dataset.kind !== kind.key;
+    fill(home, kind.homes.map(({map, missing}) =>
+      [map, missing.length ? `${label(map)} (incomplete)` : label(map)]));
+    // Offer a town that has everything first.
+    if (fresh) {
+      home.dataset.kind = kind.key;
+      home.value = (kind.homes.find(({missing}) => !missing.length) ?? kind.homes[0]).map;
+    }
+    // Crafters work at home.
+    if (kind.key === "craft") region.value = home.value;
+    region.disabled = kind.key === "craft";
+    const chosen = kind.homes.find(({map}) => map === home.value);
+    const hint = $("botHomeHint");
+    hint.hidden = !chosen?.missing.length;
+    if (!hint.hidden) {
+      hint.textContent = `${label(chosen.map)} has ${lacks(chosen.missing)}. `
+        + "These bots need them. Place them in the Map editor first.";
+    }
   };
 
   const button = (text, click) => {
@@ -56,6 +78,9 @@
     title.textContent = `${kind?.name ?? label(group.kind)} · ${label(group.region)}`;
     const facts = document.createElement("span");
     facts.textContent = `Home: ${label(group.home)} · ${online} of ${group.bots.length} online`;
+    if (group.missing.length) {
+      facts.textContent += ` · ${label(group.home)} has ${lacks(group.missing)}`;
+    }
     bar.append(title, facts,
       button(group.running ? "Stop" : "Start",
         () => post({action: "run", group: group.id, running: !group.running})),
@@ -89,7 +114,6 @@
     $("botStop").disabled = !running;
 
     fill(form.elements.kind, data.kinds.map(kind => [kind.key, kind.name]));
-    fill(form.elements.home, data.homes.map(home => [home, label(home)]));
     fillMaps();
     form.elements.size.max = data.total;
     form.elements.gold.max = data.maxGold;
@@ -115,6 +139,7 @@
     // Crafters have to buy materials before they can sell anything.
     form.elements.gold.value = form.elements.kind.value === "craft" ? 1000 : 100;
   };
+  form.elements.home.onchange = fillMaps;
   form.onsubmit = event => {
     event.preventDefault();
     const fields = form.elements;

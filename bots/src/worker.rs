@@ -38,6 +38,27 @@ const ARM: f64 = 2.3;
 /// How long a place where the bot died stays off its list.
 const FEAR: Duration = Duration::from_secs(600);
 
+/// The first town, where the gates of all maps meet.
+const CROSSROADS: u8 = 1;
+
+/// Every other gate only leads to the first town.
+fn next_stop(here: u8, goal: u8) -> u8 {
+    if here == CROSSROADS { goal } else { CROSSROADS }
+}
+
+/// What people call a service, for the dashboard.
+fn service_name(service: i32) -> &'static str {
+    match service {
+        102 => "crafting bench",
+        AUCTIONEER => "auctioneer",
+        BLACKSMITH => "blacksmith",
+        109..=111 => "sawmill",
+        112..=114 => "smelter",
+        115..=117 => "essence refiner",
+        _ => "service",
+    }
+}
+
 /// Treasure chests are monsters to the server.
 pub fn is_chest(species: &str) -> bool {
     species.starts_with("chest_")
@@ -318,8 +339,9 @@ impl<'a> Worker<'a> {
         Ok(false)
     }
 
-    /// Take the gate to another map.
+    /// Take the gate to another map, or to where that gate can be taken.
     async fn travel(&mut self, region: u8) -> Act<()> {
+        let region = next_stop(self.client.view.region, region);
         let name = crate::REGIONS[usize::from(region) - 1];
         self.say(format!("travelling to {name}"));
         let gate = self.client.view.gate;
@@ -398,12 +420,13 @@ impl<'a> Worker<'a> {
     /// Walk to a service and hesitate as if opening its window.
     pub async fn visit(&mut self, service: i32) -> Act<bool> {
         let Some(spot) = self.client.view.services.get(&service).copied() else {
-            self.say(format!("service {service} is not on this map"));
+            let map = crate::REGIONS[usize::from(self.client.view.region) - 1];
+            self.say(format!("there is no {} in {map}", service_name(service)));
             self.rest(30.0).await?;
             return Ok(false);
         };
         if !self.stand_at(spot).await? {
-            self.say(format!("could not reach service {service}"));
+            self.say(format!("could not reach the {}", service_name(service)));
             self.hesitate(5.0).await?;
             return Ok(false);
         }
@@ -720,6 +743,14 @@ mod tests {
             bag.slots.insert((*slot).to_string(), item);
         }
         bag
+    }
+
+    #[test]
+    fn gates_meet_in_the_first_town() {
+        assert_eq!(crate::REGIONS[usize::from(CROSSROADS) - 1], "town");
+        assert_eq!(next_stop(5, 7), CROSSROADS);
+        assert_eq!(next_stop(5, CROSSROADS), CROSSROADS);
+        assert_eq!(next_stop(CROSSROADS, 7), 7);
     }
 
     #[test]

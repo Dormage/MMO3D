@@ -10,17 +10,21 @@ They can be seen, fought, killed and looted.
 | Woodcutter | Fells trees with an axe | Refined wood |
 | Miner | Mines rocks with a pickaxe | Metal |
 | Essence hunter | Fights monsters and picks up their essence and gold | Knowledge materials |
-| Crafter | Buys materials on the auction house and makes gear at the bench in town | Rings, amulets, weapons, armour and tools |
+| Crafter | Buys materials on the auction house and makes gear at the bench at home | Rings, amulets, weapons, armour and tools |
 
 The first three live the same way: buy gear in the home town, take the travel gate
 to the map they work on, bring the goods home, refine them and sell them on the
-auction house. After a death they buy new gear and go again. Crafters stay in
-town.
+auction house. After a death they buy new gear and go again. Crafters stay at
+home.
 
 ## Running
 
-Town needs its services (auctioneer, blacksmith, sawmills, crafting bench). A new server has
-none until they are placed in the dashboard's NPC editor.
+The home town needs its services: a blacksmith, an auctioneer and all three
+refineries of the trade, or an auctioneer and a crafting bench for crafters. A new
+server has none until they are placed in the dashboard's NPC editor. Any map
+with these services can be a home. The Bots page names the missing ones and
+does not start a group without them. The travel gates only lead to and from the
+first town, so bots that live elsewhere change there.
 
 Start the server with a key file. The server creates the file, readable only
 by its owner, if it does not exist. Without this option no bot can sign in.

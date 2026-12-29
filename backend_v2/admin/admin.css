@@ -180,7 +180,7 @@
 #mobGallery small{color:var(--muted);font-weight:400;font-size:12px}
 #botPage .toolbar h2,#botPage .toolbar h3{margin:0}
 #botPage .toolbar button:first-of-type{margin-left:auto}
-#botStatus.warning{color:#ffc1b7}
+#botStatus.warning,#botHomeHint{color:#ffc1b7}
 .botFields{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;align-items:end}
 .botFields label{margin:0}
 .botLimit{max-width:260px}
