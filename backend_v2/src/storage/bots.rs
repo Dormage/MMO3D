@@ -9,7 +9,7 @@ use rusqlite::{Connection, OptionalExtension, params};
 use crate::storage::Store;
 
 /// The server takes 512 connections. The rest stays free for players.
-pub const TOTAL: i64 = 100;
+pub const TOTAL: i64 = 400;
 const PER_MAP: i64 = 4;
 const STARTING_GOLD: i64 = 100;
 pub const MAX_GOLD: i64 = 10_000;
@@ -219,8 +219,9 @@ mod tests {
             .create_bot_group(&group("island", 4))
             .unwrap()
             .unwrap();
-        store.set_bot_limit(200).unwrap();
-        assert!(store.create_bot_group(&group("town", 94)).unwrap().is_err());
+        store.set_bot_limit(TOTAL).unwrap();
+        let crowd = group("town", TOTAL - 6);
+        assert!(store.create_bot_group(&crowd).unwrap().is_err());
 
         let groups = store.bot_groups().unwrap();
         assert_eq!((groups[0].names.len(), groups[1].names.len()), (3, 4));

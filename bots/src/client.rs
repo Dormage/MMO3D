@@ -51,6 +51,8 @@ pub struct View {
     pub prey: BTreeMap<i64, Prey>,
     pub nodes: BTreeMap<i64, Node>,
     pub bag: Bag,
+    /// Whether the bag has arrived. It may well be empty.
+    pub packed: bool,
     pub book: BTreeMap<i64, Order>,
     /// Whether the auction house has sent its offers yet.
     pub informed: bool,
@@ -60,6 +62,11 @@ pub struct View {
 }
 
 impl View {
+    /// Whether the server has sent what a bot needs to start.
+    fn complete(&self) -> bool {
+        self.packed && self.heroes.contains_key(&self.id)
+    }
+
     pub fn health(&self) -> Status {
         self.heroes.get(&self.id).copied().unwrap_or_default()
     }
@@ -148,17 +155,12 @@ impl Client {
         client
             .send(request::ENTER_WORLD, &Body::default().i32(character).done())
             .await?;
-        let ready = |client: &Self| {
-            client.entered
-                && client.view.bag.rev >= 0
-                && !client.view.bag.slots.is_empty()
-                && client.view.heroes.contains_key(&client.view.id)
-        };
+        let ready = |client: &Self| client.entered && client.view.complete();
         if !client.settle(limit, ready).await? {
             bail!(
                 "could not enter the world: position {}, bag {}, health {}",
                 client.entered,
-                client.view.bag.slots.len(),
+                client.view.packed,
                 client.view.heroes.contains_key(&client.view.id)
             );
         }
@@ -219,6 +221,7 @@ impl Client {
             reply::INVENTORY => {
                 let (bag, message) = wire::inventory(payload)?;
                 self.view.bag = bag;
+                self.view.packed = true;
                 self.answered = Some((sequence, message));
             }
             reply::AUCTION => {
@@ -444,6 +447,20 @@ impl Client {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_bot_with_an_empty_bag_can_start() {
+        let mut view = View {
+            id: 7,
+            ..View::default()
+        };
+        view.heroes.insert(7, Status::default());
+        assert!(!view.complete());
+        view.packed = true;
+        assert!(view.bag.slots.is_empty() && view.complete());
+        view.heroes.clear();
+        assert!(!view.complete());
+    }
 
     #[test]
     fn the_trail_leads_back_without_loops() {

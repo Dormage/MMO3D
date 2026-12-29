@@ -64,8 +64,8 @@ cargo run --release --manifest-path bots/Cargo.toml -- --key-file ~/.mmo-bot.key
   gold. Only new characters get the gold. The page suggests 100, and 1000 for
   crafters, who must buy materials before they can sell anything. The bots join spread over half a minute.
 - **Limit:** the most bots of one type on one map, 4 by default. A new group
-  that does not fit is refused. All groups together hold at most 100 bots, which
-  leaves 412 connections for players.
+  that does not fit is refused. All groups together hold at most 400 bots, which
+  leaves 112 connections for players.
 - **Stop** and **Stop all bots** take effect within about 3 seconds.
 - **Remove** frees the characters. They keep their gold and orders, and the next
   new group of the same type uses them first.

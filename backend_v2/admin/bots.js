@@ -117,6 +117,7 @@
     fill(form.elements.kind, data.kinds.map(kind => [kind.key, kind.name]));
     fillMaps();
     form.elements.size.max = data.total;
+    $("botLimit").max = data.total;
     form.elements.gold.max = data.maxGold;
     if (document.activeElement !== $("botLimit")) $("botLimit").value = data.perMap;
 
@@ -143,6 +144,12 @@
   form.elements.home.onchange = fillMaps;
   form.onsubmit = event => {
     event.preventDefault();
+    const hint = $("botHomeHint");
+    if (!hint.hidden) {
+      // Names the town, unlike the server.
+      message(hint.textContent, true);
+      return;
+    }
     const fields = form.elements;
     post({
       action: "create",
