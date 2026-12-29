@@ -219,6 +219,11 @@
           </div>
           <p id="limits"></p>
         </div>
+        <div id="chestControls" hidden>
+          <h3>Treasure chests · All tiers</h3>
+          <table><thead><tr><th scope="col">Tier</th><th scope="col">Max active</th><th scope="col">Cooldown (s)</th></tr></thead><tbody id="chestTiers"></tbody></table>
+          <p id="chestLimits"></p>
+        </div>
         <div id="npcTools" hidden>
           <button id="cityServices" hidden>Add missing city services</button>
           <h3>NPC facing</h3>
@@ -264,7 +269,7 @@
         <h3>Placement</h3>
         <p id="safeHelp" hidden>Players in a green zone cannot attack or be attacked, and monsters cannot enter. Every teleport and arrival spot always has its own safe ring of 3 m, which moves along and cannot be removed. Everywhere else is open PvP. A zone cannot touch a red monster area or spawn point. With Move, drag a zone, a corner, or a small dot between corners to add one. With Delete, click a corner or a zone.</p>
         <p id="gateHelp" hidden>Purple diamonds are teleports and small circles are where players arrive. Each teleport leads to one on another map and back. The green ring of 3 m around both spots is always safe. To add a pair, place one here, switch the map, place the other, choose where it leads, then save once. Travel gates open the list of maps, so they can only be moved. Those of Greenmarch and Black Dragon Lair are part of the scenery.</p>
-        <p id="resourceHelp" hidden>Gold rings are possible spawn points for trees, iron ore and chests. Green and orange dots show live resources, white dots show chests. Keep them over 2 m apart. The cooldown of a chest starts when it is opened. Removing an occupied site cancels gathering there.</p>
+        <p id="resourceHelp" hidden>Gold rings are possible spawn points for trees, iron ore and chests. Green and orange dots show live resources, white dots show chests. Keep them over 2 m apart. All chest tiers share the chest points, and the cooldown of a chest starts when it is opened. Removing an occupied site cancels gathering there.</p>
         <p id="monsterHelp">Gold rings are possible spawn points. Red dots are live monsters. Keep points over 2 m apart. Painting is optional. Surviving monsters keep their homes until respawn.</p>
         <p>Drag to pan · Scroll to zoom<br>Walkable terrain shows where players can go. Higher ground is lighter.</p>
       </div>

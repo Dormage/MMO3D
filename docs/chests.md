@@ -9,12 +9,15 @@ Six tiers of chest, hidden around the maps. A player clicks one, the hero walks 
 ## Place chests
 
 1. Restart the server on this version. The chest types load at startup.
-2. Open the admin panel's world editor and pick a map. "Chest tier 1" to "Chest tier 6" are in the **monster** list of every map, with an active count of 0.
-3. Add spawn points for a tier, set its active count and respawn time, and save.
+2. Open the admin panel's world editor, pick a map and the **Resources** layer, and choose "Treasure chests · All tiers".
+3. Add spawn points, by hand or with a polygon. All six tiers share them.
+4. Set how many chests of each tier are out at a time and their cooldown, and save. The counts are for the whole map.
 
-With more spawn points than active chests, the server picks which points are used, and a chest that respawns moves to another free point. That is an easy way to hide one chest among ten possible spots.
+There must be at least as many points as active chests of all tiers together. With more points, the server picks which are used, and a chest that respawns moves to another free point, where a chest of another tier may have been before. That is an easy way to hide one chest among ten possible spots.
 
-Chests are in the monster layer, not the NPC layer, because only monsters have spawn points, active counts, respawn times and drops. Players still see them as NPCs: a name above the chest, no health bar and nothing to fight. The default respawn time of 600 seconds is a placeholder.
+In `<map>-resources.json` the points are the `chest` list, and `chest_t1` to `chest_t6` are in `settings`. Files with a list for each tier still load: the points are joined.
+
+The server spawns chests like monsters. Players still see them as NPCs: a name above the chest, no health bar and nothing to fight. The default respawn time of 600 seconds is a placeholder.
 
 The editor has no facing control for monsters. Each chest turns up to about 26 degrees from the camera, based on its position, so its front is always visible and every player sees the same angle.
 

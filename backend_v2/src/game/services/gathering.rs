@@ -17,7 +17,7 @@ use serde_json::{Value, json};
 use crate::content::regions;
 use crate::game::models::nav::Point;
 use crate::game::models::position::{WorldPosition, java_round};
-use crate::game::models::spawn_area::{Spacing, SpawnArea, settle};
+use crate::game::models::spawn_area::{SiteList, Spacing, SpawnArea, settle};
 use crate::game::models::world_edit::WorldEditError;
 use crate::game::services::population::{
     self, CHESTS, ChestLayout, ChestPool, MonsterLayoutDraft, MonsterPopulation,
@@ -33,6 +33,9 @@ pub const HEALTH_DEFAULT: i32 = 10;
 pub const REACH: f64 = 1.85;
 pub const MAX_REACH: f64 = 45.0;
 pub const KINDS: [&str; 2] = ["wood", "ore"];
+/// Spawn points of the treasure chests. All tiers share them, and each tier has
+/// its own count and cooldown for the whole map.
+const CHEST: &str = "chest";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Settings {
@@ -418,11 +421,11 @@ impl RegionGathering {
         let (Some(sites), Some(settings)) = (&draft.sites, &draft.settings) else {
             return Err(WorldEditError::invalid("Expected wood, ore and chests."));
         };
-        let names: HashSet<String> = KINDS.iter().chain(&CHESTS).map(|s| s.to_string()).collect();
-        if sites
-            .keys()
-            .chain(settings.keys())
-            .any(|key| !names.contains(key))
+        let names = HashSet::from([KINDS[0], KINDS[1], CHEST].map(String::from));
+        if sites.keys().any(|key| !names.contains(key))
+            || settings
+                .keys()
+                .any(|key| !KINDS.iter().chain(&CHESTS).any(|kind| kind == key))
         {
             return Err(WorldEditError::invalid("Expected wood, ore and chests."));
         }
@@ -433,36 +436,48 @@ impl RegionGathering {
             SpawnArea::validate(draft.areas.as_deref(), &names).map_err(WorldEditError::invalid)?;
         let mut used = Spacing::default();
         let mut next = IndexMap::new();
-        for kind in KINDS.into_iter().chain(CHESTS) {
-            let chest = population::is_chest(kind);
-            // Files from before chests moved here do not name them.
-            if chest && !settings.contains_key(kind) && !sites.contains_key(kind) {
-                let respawn_seconds = terrain.chest_respawn(&self.region, kind).into();
-                let settings = Settings {
-                    count: 0,
-                    respawn_seconds,
-                };
-                next.insert(kind.to_string(), Pool::new(Vec::new(), settings));
-                continue;
-            }
-            let cfg = settings
+        let checked = |kind: &str| {
+            settings
                 .get(kind)
                 .and_then(Option::as_ref)
-                .ok_or_else(|| WorldEditError::invalid(format!("Invalid {kind} settings.")))?;
+                .filter(|cfg| {
+                    (0..=128).contains(&cfg.count) && (1..=86400).contains(&cfg.respawn_seconds)
+                })
+                .ok_or_else(|| WorldEditError::invalid(format!("Invalid {kind} settings.")))
+        };
+        let mut tiers = Vec::new();
+        for kind in CHESTS {
+            // Files from before chests moved here do not name them.
+            tiers.push(if settings.contains_key(kind) {
+                checked(kind)?.clone()
+            } else {
+                GatheringSettingsDraft {
+                    count: 0,
+                    respawn_seconds: terrain.chest_respawn(&self.region, kind),
+                }
+            });
+        }
+        let no_chests = Some(Vec::new());
+        for kind in [KINDS[0], KINDS[1], CHEST] {
+            let chest = kind == CHEST;
             let coords = sites
                 .get(kind)
+                .or(chest.then_some(&no_chests))
                 .and_then(Option::as_ref)
                 .ok_or_else(|| WorldEditError::invalid(format!("Invalid {kind} settings.")))?;
-            if cfg.count < 0
-                || cfg.count > 128
-                || cfg.respawn_seconds < 1
-                || cfg.respawn_seconds > 86400
-            {
-                return Err(WorldEditError::invalid(format!("Invalid {kind} settings.")));
-            }
-            if coords.len() < cfg.count as usize {
+            let active: i32 = if chest {
+                tiers.iter().map(|tier| tier.count).sum()
+            } else {
+                checked(kind)?.count
+            };
+            if coords.len() < active as usize {
                 return Err(WorldEditError::invalid(format!(
-                    "{kind} needs a spawn point for each active resource."
+                    "{kind} needs a spawn point for each active {}.",
+                    if chest {
+                        "chest of any tier"
+                    } else {
+                        "resource"
+                    }
                 )));
             }
             let mut points = Vec::with_capacity(coords.len());
@@ -497,8 +512,25 @@ impl RegionGathering {
                 }
                 points.push(point);
             }
-            SpawnArea::split(&polygons, kind, &points, cfg.count, 128)
-                .map_err(WorldEditError::invalid)?;
+            SpawnArea::split(
+                &polygons,
+                kind,
+                &points,
+                if chest { 0 } else { active },
+                128,
+            )
+            .map_err(WorldEditError::invalid)?;
+            if chest {
+                for (tier, cfg) in CHESTS.iter().zip(&tiers) {
+                    let settings = Settings {
+                        count: cfg.count as usize,
+                        respawn_seconds: cfg.respawn_seconds.into(),
+                    };
+                    next.insert(tier.to_string(), Pool::new(points.clone(), settings));
+                }
+                continue;
+            }
+            let cfg = checked(kind)?;
             next.insert(
                 kind.to_string(),
                 Pool {
@@ -513,10 +545,29 @@ impl RegionGathering {
         Ok(next)
     }
 
+    /// Spawn points by kind. The chest tiers share one list.
+    fn site_lists(&self) -> impl Iterator<Item = (&str, &Vec<Point>)> {
+        let resources = self.layout.iter().map(|(kind, pool)| (kind.as_str(), pool));
+        let chests = self.chests.values().take(1).map(|pool| (CHEST, pool));
+        resources
+            .chain(chests)
+            .map(|(kind, pool)| (kind, &pool.sites))
+    }
+
     fn editor_layout(&self) -> Value {
         let mut settings = IndexMap::new();
         let mut sites = Vec::new();
         let mut maximum = IndexMap::new();
+        for (kind, points) in self.site_lists() {
+            for point in points {
+                sites.push(json!({
+                    "species": kind,
+                    "x": f64::from(point.x) / 1000.0,
+                    "z": f64::from(point.y) / 1000.0,
+                    "height": f64::from(point.height) / 1000.0,
+                }));
+            }
+        }
         for (kind, pool) in self.layout.iter().chain(&self.chests) {
             maximum.insert(kind.clone(), 128);
             settings.insert(
@@ -526,14 +577,6 @@ impl RegionGathering {
                     respawn_seconds: pool.settings.respawn_seconds as i32,
                 },
             );
-            for point in &pool.sites {
-                sites.push(json!({
-                    "species": kind,
-                    "x": f64::from(point.x) / 1000.0,
-                    "z": f64::from(point.y) / 1000.0,
-                    "height": f64::from(point.height) / 1000.0,
-                }));
-            }
         }
         json!({
             "revision": self.revision,
@@ -563,10 +606,11 @@ impl RegionGathering {
             draft = parsed.unwrap_or_default();
             self.previous_file = Some(previous);
         }
+        share_chests(&mut draft);
         if let (Some(sites), Some(map)) = (draft.sites.as_mut(), world.map(&self.region)) {
             let moved = settle(sites, draft.areas.as_deref(), map, |kind, point| {
                 terrain.permits_spawn(&self.region, map, point)
-                    || (!population::is_chest(kind) && self.original_sites.contains(&point))
+                    || (kind != CHEST && self.original_sites.contains(&point))
             });
             if moved > 0 {
                 println!(
@@ -576,8 +620,9 @@ impl RegionGathering {
             }
         }
         if let Some(old) = terrain.old_chests(&self.region)
-            && let Some(merged) = with_chests(&draft, old)
+            && let Some(mut merged) = with_chests(&draft, old)
         {
+            share_chests(&mut merged);
             match self.validate(&merged, world, terrain) {
                 Ok(_) => {
                     self.previous_file = Some(write_layout(&file, &merged)?);
@@ -601,10 +646,11 @@ impl RegionGathering {
 
     fn save_layout(
         &mut self,
-        draft: GatheringLayoutDraft,
+        mut draft: GatheringLayoutDraft,
         world: &World,
         terrain: &MonsterPopulation,
     ) -> Result<Value, WorldEditError> {
+        share_chests(&mut draft);
         if draft.revision.as_deref() != Some(self.revision.as_str()) {
             return Err(WorldEditError::invalid(
                 "Resources changed. Reload before saving.",
@@ -704,6 +750,45 @@ impl RegionGathering {
             })
             .collect()
     }
+}
+
+/// Give all chest tiers the same spawn points. Layouts saved before had a list
+/// and polygons for each tier; their active counts now apply to the whole map.
+fn share_chests(draft: &mut GatheringLayoutDraft) {
+    let Some(sites) = draft.sites.as_mut() else {
+        return;
+    };
+    let mut shared: Vec<Option<Vec<f64>>> = sites.get(CHEST).cloned().flatten().unwrap_or_default();
+    let (rest, lists): (SiteList, SiteList) = std::mem::take(sites)
+        .into_iter()
+        .partition(|(kind, _)| !population::is_chest(kind));
+    *sites = rest;
+    let mut old_areas: Vec<&mut SpawnArea> = Vec::new();
+    for area in draft.areas.iter_mut().flatten().flatten() {
+        match area.species.as_deref() {
+            Some(CHEST) => area.count = 0,
+            Some(species) if population::is_chest(species) => old_areas.push(area),
+            _ => {}
+        }
+    }
+    for (kind, spots) in lists {
+        let first = shared.len() as i32;
+        shared.extend(spots.into_iter().flatten());
+        for area in &mut old_areas {
+            if area.species.as_deref() != Some(kind.as_str()) {
+                continue;
+            }
+            for index in area.indices.iter_mut().flatten() {
+                *index = index.saturating_add(first);
+            }
+            if let Some(Some(tier)) = draft.settings.as_mut().and_then(|all| all.get_mut(&kind)) {
+                tier.count = tier.count.saturating_add(area.count);
+            }
+            area.species = Some(CHEST.to_string());
+            area.count = 0;
+        }
+    }
+    sites.insert(CHEST.to_string(), Some(shared));
 }
 
 /// Add the chests of an old monster layout, unless this layout has its own.
@@ -823,7 +908,6 @@ impl GatheringWorld {
         });
         ChestLayout {
             pools: pools.collect(),
-            areas: state.areas.clone(),
         }
     }
 

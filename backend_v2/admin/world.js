@@ -21,9 +21,13 @@
   let layers={},category="layout";
   const resources=()=>category==="resources";
   const extraGround=new Map();
-  const names={wood:"Heartwood · Woodcutting",ore:"Iron ore · Mining"};
+  const names={wood:"Heartwood · Woodcutting",ore:"Iron ore · Mining",chest:"Treasure chests · All tiers"};
   /* Chests are placed with the resources, but the server spawns them like monsters. */
   const isChest=key=>/^chest_t\d$/.test(key||"");
+  /* All tiers share the points of "chest". Each has its own count and cooldown. */
+  const chestTiers=(groups=settings)=>Object.keys(groups||{}).filter(isChest).sort();
+  const chestTotal=(groups=settings)=>chestTiers(groups).reduce((sum,key)=>sum+(groups[key].count||0),0);
+  const spawnTypes=()=>chestTiers().length?[...Object.keys(settings).filter(key=>!isChest(key)),"chest"]:Object.keys(settings);
   const npcMode=()=>category==="npcs";
   const safeMode=()=>category==="safe";
   /* Teleports are one layout for all maps. Each leads to one on another map. */
@@ -69,12 +73,16 @@
       if(layer===category&&selected?.kind==="site") indices.unshift(...indices.splice(list.indexOf(selected),1));
       for(const index of indices){
         const p=list[index],key=p.key||p.species;
-        const pool=p.area?key+"#"+p.area:key;
-        const limit=p.area?zones.find(a=>a.id===p.area).count:groups?.[key]?.count;
+        const chest=key==="chest",pool=p.area&&!chest?key+"#"+p.area:key;
+        const limit=chest?chestTotal(groups):p.area?zones.find(a=>a.id===p.area).count:groups?.[key]?.count;
         const n=taken.get(pool)||0;
         if(layer!=="npcs"&&!$("all3d").checked&&n>=limit)continue;
         taken.set(pool,n+1);
-        rows.push({layer:isChest(key)?"layout":layer,key,index,point:point(p),yaw:p.yaw||0});
+        if(chest){
+          /* Show the active tiers, on points the server could pick. */
+          const active=chestTiers(groups).flatMap(tier=>Array(groups[tier].count||0).fill(tier));
+          rows.push({layer:"layout",key:active[n%active.length]||"chest_t1",index,point:point(p),yaw:p.yaw||0});
+        }else rows.push({layer,key,index,point:point(p),yaw:p.yaw||0});
       }
     }
     return {focus:point(target),sites:rows,angle:view.angle,pitch:view.pitch,distance:view.distance};
@@ -163,7 +171,7 @@
     gallery(false);
     $("mobGallery").replaceChildren();
     $("browseMobs").hidden=category!=="layout";
-    const keys=Object.keys(saved.catalog||settings).sort((a,b)=>titleOf(a).localeCompare(titleOf(b)));
+    const keys=(saved.catalog?Object.keys(saved.catalog):spawnTypes()).sort((a,b)=>titleOf(a).localeCompare(titleOf(b)));
     if(category!=="layout"){
       for(const key of keys) filter.add(new Option(titleOf(key),key));
       return;
@@ -379,7 +387,7 @@
     $("zonePicker").hidden=!areas.length;
     $("zoneList").replaceChildren(new Option("Select polygon…",""));
     if(safeMode())for(const a of areas)$("zoneList").add(new Option("Safe zone "+a.id,a.id));
-    else for(const a of areas)$("zoneList").add(new Option("#"+a.id+" · "+titleOf(a.species)+" · "+a.count+"/"+areaSites(a.id).length,a.id));
+    else for(const a of areas)$("zoneList").add(new Option("#"+a.id+" · "+titleOf(a.species)+" · "+(a.species==="chest"?"":a.count+"/")+areaSites(a.id).length,a.id));
     $("zoneList").value=activeArea?.id||"";
     for(const id of ["applyZone","rerollZone","deleteZone","zoneList","zoneType","zoneSize","zoneMax"])$(id).disabled=saving;
   }
@@ -413,15 +421,15 @@
   function generateArea(reroll){
     const a=activeArea;
     if(!a||saving)return;
-    const key=$("zoneType").value,n=$("zoneSize").valueAsNumber,count=$("zoneMax").valueAsNumber;
+    const key=$("zoneType").value,n=$("zoneSize").valueAsNumber,chest=key==="chest",count=chest?0:$("zoneMax").valueAsNumber;
     const fail=text=>{ $("zoneHint").className="invalid";$("zoneHint").textContent=text; };
-    if(!settings[key])return fail("Choose a spawn type.");
+    if(!spawnTypes().includes(key))return fail("Choose a spawn type.");
     if(!Number.isInteger(n)||n<1||!Number.isInteger(count)||count<0||count>n)
       return fail("Use at least 1 point and a whole maximum from 0 to the point count.");
     if(!a.id&&areas.length>=128)return fail("128 polygons per layer.");
     const blocked=category==="layout"&&(layers.safe?.areas||[]).find(z=>polygonsMeet(z.vertices,a.vertices));
     if(blocked)return fail("This area touches safe zone "+blocked.id+". Draw it elsewhere or move the zone.");
-    const remaining=most(key)-settings[key].count-areas.filter(b=>b!==a&&b.species===key).reduce((s,b)=>s+b.count,0);
+    const remaining=chest?0:most(key)-settings[key].count-areas.filter(b=>b!==a&&b.species===key).reduce((s,b)=>s+b.count,0);
     if(count>remaining)return fail("Only "+Math.max(0,remaining)+" active slots remain for "+titleOf(key)+".");
     const others=sites.filter(p=>p.area!==a.id);
     const keep=reroll?[]:areaSites(a.id).slice(0,n);
@@ -464,7 +472,7 @@
     if(a.id)areas[areas.indexOf(a)]=zone;else areas.push(zone);
     sites=others.concat(chosen.map(p=>({...p,kind:"site",species:key,area:id,id:p.id??++serial})));
     selection=null;$("species").value="";$("showSites").checked=true;
-    showArea(zone);controls("Polygon "+id+" · "+n+" points · "+count+" max active · Unsaved");draw();
+    showArea(zone);controls("Polygon "+id+" · "+n+" points · "+(chest?"":count+" max active · ")+"Unsaved");draw();
   }
   for(const id of ["zoneSize","zoneMax","zoneType"])$(id).oninput=()=>controls();
   $("applyZone").onclick=()=>generateArea(false);
@@ -570,10 +578,14 @@
   function rollback(){({sites,paint,settings,areas,gates,links}=history.pop());}
   function editFields(){
     const name=activeArea?$("zoneType").value:tuningType(), g=settings[name];
+    const chest=name==="chest";
+    $("zoneMax").parentElement.hidden=chest;
+    $("chestControls").hidden=!chest;
+    if(chest)chestFields();
     $("deletePicked").hidden=safeMode()||gateMode();
     $("deletePicked").disabled=!picked()||saving||!!drag;
     $("deletePicked").textContent=npcMode()?"Delete selected NPC":"Delete selected spawn point";
-    $("typeHelp").hidden=npcMode()||safeMode()||gateMode()||!!g||!!activeArea;
+    $("typeHelp").hidden=npcMode()||safeMode()||gateMode()||!!g||chest||!!activeArea;
     $("typeHelp").textContent="Choose a type or select a gold ring to set the maximum and cooldown.";
     $("populationControls").hidden=!g;
     const icon=$("monsterIcon");
@@ -602,6 +614,34 @@
       if(document.activeElement!==$(id)) $(id).value=g[id]??"";
     }
   }
+  /* One row per tier: how many are out at a time, and how fast they return. */
+  function chestFields(){
+    const tiers=chestTiers(),rows=$("chestTiers");
+    if(rows.children.length!==tiers.length)rows.replaceChildren(...tiers.map(key=>{
+      const row=document.createElement("tr"),head=document.createElement("th");
+      head.scope="row";head.textContent=titleOf(key);
+      row.append(head,...[["count",0,128,"max active"],["respawnSeconds",1,86400,"cooldown in seconds"]].map(([id,min,max,text])=>{
+        const cell=document.createElement("td"),input=document.createElement("input");
+        Object.assign(input,{type:"number",min,max});
+        input.dataset.key=key;input.dataset.field=id;
+        input.setAttribute("aria-label",titleOf(key)+" "+text);
+        input.oninput=()=>{
+          if(saving||!settings[key])return;
+          checkpoint();
+          settings[key][id]=input.value===""?null:Number(input.value);
+          controls();draw();
+        };
+        cell.append(input);return cell;
+      }));
+      return row;
+    }));
+    for(const input of rows.querySelectorAll("input")){
+      input.disabled=saving;
+      if(document.activeElement!==input)input.value=settings[input.dataset.key][input.dataset.field]??"";
+    }
+    $("chestLimits").textContent=sites.filter(p=>p.species==="chest").length+" spawn points for all tiers · "+chestTotal()+" chests at a time. "+
+      "After its cooldown, a chest of any tier appears on a random free point. Set max to 0 to leave a tier out.";
+  }
   for(const id of fields) $(id).oninput=()=>{
     const name=activeArea?$("zoneType").value:tuningType();
     if(!settings[name]||saving) return;
@@ -625,8 +665,10 @@
       const clash=safeConflict(layers.safe?.areas||[],areas,sites);
       if(clash)return clash;
     }
+    const spots=sites.filter(p=>p.species==="chest").length;
+    if(chestTotal()>spots)return "Chests need "+(chestTotal()-spots)+" more spawn point(s) or lower maximums.";
     for(const [name,g] of Object.entries(settings)){
-      const n=sites.filter(p=>p.species===name&&!p.area).length;
+      const n=isChest(name)?Infinity:sites.filter(p=>p.species===name&&!p.area).length;
       const reserved=areas.filter(a=>a.species===name).reduce((sum,a)=>sum+a.count,0);
       if(g.count+reserved>most(name))return titleOf(name)+" exceeds its combined active limit.";
       if(!Number.isInteger(g.count)||g.count<0)return titleOf(name)+" · Active count must be a whole number.";
@@ -681,7 +723,7 @@
     $("regionChoice").disabled=saving||!$("regionChoice").length;
     $("safeGates").disabled=saving||!step||!teleports().length;
     const pending=activeArea&&!safeMode()&&(activeArea.id===0||activeArea.species!==$("zoneType").value||
-      activeArea.count!==$("zoneMax").valueAsNumber||areaSites(activeArea.id).length!==$("zoneSize").valueAsNumber);
+      activeArea.species!=="chest"&&activeArea.count!==$("zoneMax").valueAsNumber||areaSites(activeArea.id).length!==$("zoneSize").valueAsNumber);
     const error=problem(), area=paint[species()]?.length;
     const editing=mode()==="paint";
     $("radius").hidden=!editing;
@@ -769,7 +811,7 @@
       return;
     }
     if(!history.length) return;
-    const byName=Object.fromEntries(Object.keys(settings).map(name=>[name,[]]));
+    const byName=Object.fromEntries(spawnTypes().map(name=>[name,[]]));
     if(!npcMode()) for(const p of sites) (byName[p.species]??=[]).push([p.x,p.z]);
     saving=true;controls();
     try{
@@ -911,7 +953,7 @@
       ["ore","showOre","numOre","#ff9833",5],
       ["chest","showChests","numChests","#ffffff",5],
       ["player","showPlayers","numPlayers","#56baff",6]]){
-      const list=(kind==="site"?sites:actors).filter(p=>(p.kind==="resource"?p.species:p.kind)===kind&&(!filter||!p.species||p.species===filter));
+      const list=(kind==="site"?sites:actors).filter(p=>(p.kind==="resource"?p.species:p.kind)===kind&&(!filter||!p.species||p.species===filter||filter==="chest"&&isChest(p.species)));
       $(count).textContent=list.length;
       if(!$(toggle).checked) continue;
       for(const p of list){

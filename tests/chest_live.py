@@ -46,7 +46,7 @@ def place(api, world):
     # Shipped spawn points stand on open ground.
     for site in monsters['sites']:
         x, z = site['x'], site['z']
-        sites = {key: [[x+dx, z+dz]] for key, (dx, dz) in zip(KEYS, OFFSETS)}
+        sites = dict(chest=[[x+dx, z+dz] for dx, dz in OFFSETS])
         try:
             api('api/world/wetlands/resources', dict(settings=settings, revision=resources['revision'],
                                                     sites=dict(sites, wood=[], ore=[]), areas=[]))

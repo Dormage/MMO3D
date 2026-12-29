@@ -139,11 +139,11 @@ pub struct LayoutChanges {
     pub survivors: Vec<SlotChange>,
 }
 
-/// Treasure chests of one map, from its resource layout.
+/// Treasure chests of one map, from its resource layout. All tiers have the
+/// same spawn points.
 #[derive(Debug, Clone, Default)]
 pub struct ChestLayout {
     pub pools: IndexMap<String, ChestPool>,
-    pub areas: Vec<SpawnArea>,
 }
 
 #[derive(Debug, Clone)]
@@ -491,6 +491,7 @@ impl MonsterPopulation {
                 .chests
                 .pools
                 .iter()
+                .filter(|(_, pool)| pool.count > 0)
                 .map(|(species, pool)| (species, pool.sites.len()));
             for (species, sites) in monsters.chain(chests).filter(|(_, sites)| *sites > 0) {
                 *result
@@ -1341,8 +1342,12 @@ impl RegionPopulation {
                 Some(Pool { group, sites })
             })
             .collect();
-        let monsters = self.layout.values().map(|pool| (pool, &self.areas));
-        let chests = chests.iter().map(|pool| (pool, &self.chests.areas));
+        let monsters = self
+            .layout
+            .values()
+            .map(|pool| (pool, self.areas.as_slice()));
+        // Polygons only place the points of chests. Each tier may use them all.
+        let chests = chests.iter().map(|pool| (pool, &[][..]));
         let mut allocations = Vec::new();
         for (pool, areas) in monsters.chain(chests) {
             let group = &pool.group;
@@ -2093,11 +2098,17 @@ mod tests {
         assert_eq!(draft["settings"]["chest_t3"]["respawnSeconds"], 600);
         assert_eq!(draft["maxCount"]["chest_t6"], 128);
         draft["sites"] = json!({"wood": [spots[0]], "ore": []});
-        for species in CHESTS {
-            draft["sites"][species] = json!([]);
-        }
-        draft["sites"]["chest_t3"] = json!(spots[1..4]);
+        draft["sites"]["chest"] = json!(spots[1..4]);
         draft["settings"]["chest_t3"] = json!({"count": 2, "respawnSeconds": 30});
+        draft["settings"]["chest_t5"] = json!({"count": 2, "respawnSeconds": 30});
+        // Three points cannot hold four chests.
+        let crowded = serde_json::from_value(draft.clone()).unwrap();
+        assert!(
+            gathering
+                .save_layout("pines", crowded, &world, &population)
+                .is_err()
+        );
+        draft["settings"]["chest_t5"]["count"] = json!(1);
         let draft = serde_json::from_value(draft).unwrap();
         gathering
             .save_layout("pines", draft, &world, &population)
@@ -2105,9 +2116,15 @@ mod tests {
         population.place_chests("pines", gathering.chests("pines"));
         population.apply_pending("pines", &HashSet::new());
         let spawned = population.due("pines", 5);
-        assert_eq!(spawned.len(), 2);
-        assert!(spawned.iter().all(|spawn| spawn.species == "chest_t3"));
-        assert_eq!(population.placements()["chest_t3"]["pines"], 3);
+        // Tiers share the points, and no two chests take the same one.
+        let points: HashSet<Point> = spawned.iter().map(|spawn| spawn.point).collect();
+        assert_eq!((spawned.len(), points.len()), (3, 3));
+        assert_eq!(spawned[0].species, "chest_t3");
+        assert_eq!(spawned[2].species, "chest_t5");
+        assert_eq!(population.placements()["chest_t5"]["pines"], 3);
+        assert!(!population.placements().contains_key("chest_t1"));
+        let sites = &gathering.editor_layout("pines").unwrap()["sites"];
+        assert_eq!(sites.as_array().unwrap().len(), 4);
         let (_, due) = population.died(spawned[0].id, 5).unwrap();
         assert_eq!(due, 5 + 30 * RESPAWN_TICK_SCALE);
 
@@ -2130,7 +2147,7 @@ mod tests {
             .map(|spawn| spawn.species)
             .collect();
         species.sort();
-        assert_eq!(species, ["bee", "chest_t3", "chest_t3"]);
+        assert_eq!(species, ["bee", "chest_t3", "chest_t3", "chest_t5"]);
     }
 
     #[test]
@@ -2170,7 +2187,9 @@ mod tests {
             assert_eq!(layout["sites"].as_array().unwrap().len(), 1);
             let resources = gathering.editor_layout("pines").unwrap();
             assert_eq!(resources["sites"].as_array().unwrap().len(), 2);
-            assert_eq!(resources["areas"].as_array().unwrap().len(), 1);
+            assert_eq!(resources["areas"][0]["species"], "chest");
+            assert_eq!(resources["areas"][0]["indices"], json!([1]));
+            assert_eq!(resources["settings"]["chest_t2"]["count"], 2);
         }
     }
 
