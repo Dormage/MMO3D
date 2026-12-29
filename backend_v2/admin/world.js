@@ -206,8 +206,13 @@
       }
     }
   }
-  function groundCell(p){
-    return npcMode()?flatCell(p):candidates.get(keyOf(p));
+  function groundCell(p,kind){
+    return npcMode()?originalSpot(p,kind)||flatCell(p):candidates.get(keyOf(p));
+  }
+  /* A service has furniture where it belongs, so that ground counts as blocked. Close by, it snaps there. */
+  function originalSpot(p,kind){
+    const spot=(saved?.cityServices||[]).find(row=>row.key===kind&&Math.hypot(row.x-p.x,row.z-p.z)<1);
+    return spot&&{x:spot.x,z:spot.z,height:spot.height};
   }
   /* Walkable ground with nothing above or below it. */
   function flatCell(p){
@@ -1010,7 +1015,7 @@
     if(mode()==="add"||mode()==="remove"){
       drag=null;
       if(mode()==="add"){
-        const cell=groundCell(p);
+        const cell=groundCell(p,species());
         if(!species()) return controls("Select a type first.");
         const service=npcMode()&&species().startsWith("service_");
         if(service&&sites.some(p=>p.species===species())) return controls("That service is already here. Use Move NPC.");
@@ -1056,7 +1061,7 @@
     }
     if(drag?.site){
       if(!drag.moved){checkpoint();drag.moved=true;}
-      Object.assign(drag.site,groundCell(hover)||hover);
+      Object.assign(drag.site,groundCell(hover,drag.site.species)||hover);
       controls();draw();return;
     }
     if(mode()==="paint"||mode()==="polygon") draw();
@@ -1303,7 +1308,7 @@
       controls();draw();return;
     }
     if(drag?.name||drag?.site){
-      const reject=drag.site&&drag.moved&&(!groundCell(drag.site)||
+      const reject=drag.site&&drag.moved&&(!groundCell(drag.site,drag.site.species)||
         !allowed(drag.site)||sites.some(q=>q!==drag.site&&close(drag.site,q)));
       drag=null;
       if(reject){rollback();message(npcMode()?"Choose walkable ground at least 1 m from other NPCs.":"Invalid drop. Choose clear ground inside the territory, over 2 m from other sites.",true);}
