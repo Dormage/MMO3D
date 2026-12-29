@@ -56,7 +56,7 @@ static func result(dialog: Control, data: Dictionary) -> void:
 		line.add_child(name)
 		line.add_child(_label(row[1],17,Style.GOLD,HORIZONTAL_ALIGNMENT_RIGHT))
 		dialog.stack.add_child(line)
-	dialog.stack.add_child(_label("Enter, Esc or click to return to town",14,Color("c9ad85"),HORIZONTAL_ALIGNMENT_CENTER))
+	_button(dialog,"Return to world",dialog.cancel)
 	dialog.hold(SETTLE_MS)
 
 static func ranking(dialog: Control, rows: Array, catalog: RefCounted, back: Callable) -> void:
@@ -91,11 +91,14 @@ static func ranking(dialog: Control, rows: Array, catalog: RefCounted, back: Cal
 		cells[1].text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		cells.append(gear)
 		dialog.stack.add_child(_row(cells))
+	_button(dialog,"Back",back)
+
+static func _button(dialog: Control, text: String, fn: Callable) -> void:
 	var button := Button.new()
-	button.text = "Back"
+	button.text = text
 	button.custom_minimum_size.y = 40
 	Style.gild(button)
-	button.pressed.connect(back)
+	button.pressed.connect(fn)
 	dialog.stack.add_child(button)
 
 static func _row(cells: Array) -> HBoxContainer:

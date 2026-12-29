@@ -32,6 +32,7 @@ with tempfile.TemporaryDirectory() as folder:
             for line in text.splitlines():
                 if line.startswith("GOLD ") and not paid:
                     paid = True
+                    fetch("api/give-item", {"characterId": int(line.split()[1]), "key": "arming_sword", "tier": 1, "count": 1})
                     print("gold", fetch("api/give-gold", {"characterId": int(line.split()[1]), "amount": 100})["message"])
             time.sleep(.2)
         code = client.poll() if client.poll() is not None else 1

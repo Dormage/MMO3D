@@ -13,7 +13,7 @@ var popup_at := Vector2.INF
 var requested_width := 550.
 var custom_page := false
 var leather: ColorRect
-## Above zero the page only closes on Enter, Escape or a click, and not before this time.
+## Above zero the only keys are Enter and Escape, which close the page, and nothing works before this time.
 var held_until := 0
 ## A page that opens by itself ignores keys and clicks meant for the game until this time.
 var quiet_until := 0
@@ -117,17 +117,19 @@ func choose(index: int) -> void:
 	hide()
 	chosen.emit(id)
 
-## Keep the current page open until a deliberate Enter, Escape or click.
+## Keep the current page open until a deliberate Enter, Escape or click on a button.
 func hold(settle_ms: int) -> void:
 	held_until = Time.get_ticks_msec()+settle_ms
 
 func _held_input(event: InputEvent) -> void:
-	var click := event is InputEventMouseButton
-	if not click and (not event is InputEventKey or _chatting()):
+	var early := Time.get_ticks_msec() < held_until
+	if event is InputEventMouseButton:
+		if early: get_viewport().set_input_as_handled()
+		return
+	if not event is InputEventKey or _chatting():
 		return
 	get_viewport().set_input_as_handled()
-	var meant: bool = event.button_index in [MOUSE_BUTTON_LEFT,MOUSE_BUTTON_RIGHT] if click else not event.echo and event.keycode in [KEY_ENTER,KEY_KP_ENTER,KEY_ESCAPE]
-	if meant and event.pressed and Time.get_ticks_msec() >= held_until:
+	if not early and event.pressed and not event.echo and event.keycode in [KEY_ENTER,KEY_KP_ENTER,KEY_ESCAPE]:
 		cancel()
 
 func _cycle_focus(step: int) -> void:

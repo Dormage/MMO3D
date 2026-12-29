@@ -1,4 +1,6 @@
 extends "res://scripts/container_window.gd"
+## The banker's window: bag, personal vault and, for guild members, the guild bank.
+const GuildVault := preload("res://scripts/guild_vault.gd")
 const HINT := "Drag to move or swap. Right-click a stack to transfer it."
 var amount := LineEdit.new()
 var balance: Label
@@ -6,6 +8,7 @@ var stored: Label
 var vault_title: Label
 var deposit: Button
 var withdraw: Button
+var shared: Control
 
 func _ready() -> void:
 	super()
@@ -30,10 +33,53 @@ func open() -> void:
 	selected = ""
 	amount.clear()
 	status.text = HINT
+	if not client.snapshot_changed.is_connected(_changed):
+		client.snapshot_changed.connect(_changed)
 	move_to_front()
 	show()
+	_join(get_tree().get_first_node_in_group("guild_window"))
 	_layout()
 	_refresh()
+
+func _changed() -> void:
+	if visible: _refresh()
+
+## Show the guild bank next to the vault while the player is in a guild.
+func _join(guild: Control) -> void:
+	var member: bool = guild != null and guild.member()
+	if member:
+		if not shared:
+			shared = GuildVault.new()
+			shared.desk = self
+			shared.guild = guild
+			shared.position = Vector2(DIM.x-12,66)
+			window.add_child(shared)
+		guild.desk = self
+		guild.bank = {}
+		guild.net.guild_request("bank")
+		status.text = GuildVault.HINT
+	if shared: shared.visible = member
+	window.size.x = DIM.x+(GuildVault.WIDTH if member else 0.)
+	close.position.x = window.size.x-59
+	heading.size.x = window.size.x-67
+
+## The guild window passes on what the server says about the guild.
+func guild_changed() -> void:
+	if not visible: return
+	if shared.visible != shared.guild.member():
+		_join(shared.guild)
+		_layout()
+	_refresh()
+
+func cancel() -> void:
+	if shared and shared.visible: shared.guild.net.guild_request("bank_close")
+	super()
+
+func _layout() -> void:
+	if not visible or size.x < 32 or size.y < 32:
+		return
+	window.scale = Vector2.ONE*minf(1.,minf((size.x-28)/window.size.x,(size.y-28)/DIM.y))
+	_center()
 
 func _input(event: InputEvent) -> void:
 	if visible and event is InputEventKey and event.pressed and event.keycode == KEY_ESCAPE:
@@ -43,7 +89,10 @@ func _input(event: InputEvent) -> void:
 func _refresh() -> void:
 	var snap: Dictionary = client.snapshot
 	var used := 0
+	if selected.begins_with("g") and shared.row(selected).is_empty():
+		selected = ""
 	for id in cells:
+		if id.begins_with("g"): continue
 		var vault: bool = id.begins_with("v")
 		var item: Dictionary = snap.vault.get(id.substr(1),{}) if vault else snap.slots.get(id,{})
 		if not vault and not item.is_empty():
@@ -53,9 +102,11 @@ func _refresh() -> void:
 	vault_title.text = "Vault    %d / %d" % [snap.vault.size(),Goods.BANK_CAPACITY]
 	balance.text = "Carried    %d gold" % snap.gold
 	stored.text = "Stored    %d gold" % snap.bank_gold
+	if shared and shared.visible: shared.refresh()
 	inspect(selected)
 
 func inspect(id: String) -> void:
+	if shared: shared.inspect(id)
 	if not cells.has(id) or cells[id].item.is_empty():
 		detail.text = "Select an item to inspect it"
 	else:
@@ -67,6 +118,8 @@ func select_slot(id: String) -> void:
 	_refresh()
 
 func drag_intent(id: String) -> Dictionary:
+	if id.begins_with("g"):
+		return {"origin":id,"src":id.trim_prefix("g"),"uid":cells[id].item.uid}
 	return {"bank":Goods.BANK_ID,"action":"bank_item","from":int(id.begins_with("v")),
 		"origin":id,"src":id.trim_prefix("v"),"uid":cells[id].item.uid,"rev":client.snapshot.rev}
 
@@ -74,6 +127,9 @@ func activate(id: String) -> void:
 	transfer(drag_intent(id),"")
 
 func transfer(intent: Dictionary, dest: String) -> void:
+	if intent.origin.begins_with("g") or dest.begins_with("g"):
+		status.text = shared.move(intent,dest)
+		return
 	var target: int = 1-intent.from if dest == "" else int(dest.begins_with("v"))
 	var error: String = client.bank(intent.merged({"to":target,"dest":dest.trim_prefix("v")}))
 	if client.remote and error == "Waiting for server.":

@@ -94,21 +94,45 @@ func run() -> void:
 	if not await until(func(): return town._near(103),25.): return bad("Banker unreachable")
 	if not await until(func(): return bag.snapshot.gold>0,8.): return bad("No gold")
 	window.open()
-	window._show("bank")
-	if not await until(func(): return not window.bank.is_empty() and window.bank.near,3.): return bad("Bank not reachable")
+	if "bank" in window._pages(): return bad("Bank still in the guild window")
+	window.cancel()
+	town._open_service(103)
+	var desk_window = town.bank
+	if not await until(func(): return not window.bank.is_empty(),3.): return bad("No guild bank at the banker")
+	var vault = desk_window.shared
+	if not vault.is_visible_in_tree() or not desk_window.get_global_rect().encloses(desk_window.window.get_global_rect()): return bad("Bank window does not fit")
 	var first := ""
 	for id in 28:
 		if bag.snapshot.slots.has(str(id)): first = str(id); break
 	if first=="": return bad("Empty bag")
+	if vault.put.disabled or vault.take.disabled: return bad("Owner without access")
 	var key_name: String = bag.snapshot.slots[first].key
-	window.activate(first)
-	if not await until(func(): return window.bank.items.size()==1 and not bag.snapshot.slots.has(first),3.): return bad("Item: "+window.status.text)
+	# Right-click still uses the personal vault, in both directions
+	desk_window.activate(first)
+	if not await until(func(): return bag.snapshot.vault.size()==1,3.): return bad("Personal vault: "+desk_window.status.text)
+	var stored: String = "v"+bag.snapshot.vault.keys()[0]
+	desk_window.transfer(desk_window.drag_intent(stored),"g0")
+	if not "bag first" in desk_window.status.text: return bad("Vault to guild")
+	desk_window.activate(stored)
+	if not await until(func(): return bag.snapshot.vault.is_empty(),3.): return bad("Vault to bag")
+	for id in 28:
+		if bag.snapshot.slots.has(str(id)): first = str(id); break
+	var drop: Dictionary = desk_window.drag_intent(first)
+	if not desk_window.cells.g5._can_drop_data(Vector2.ZERO,drop): return bad("No drop on the guild bank")
+	desk_window.cells.g5._drop_data(Vector2.ZERO,drop)
+	if not await until(func(): return window.bank.items.size()==1 and not bag.snapshot.slots.has(first),3.): return bad("Item: "+desk_window.status.text)
+	desk_window.activate("g0")
+	if not await until(func(): return window.bank.items.is_empty() and bag.snapshot.slots.size()>0,3.): return bad("Take: "+desk_window.status.text)
+	for id in 28:
+		if bag.snapshot.slots.has(str(id)): first = str(id); break
+	desk_window.transfer(desk_window.drag_intent(first),"g0")
+	if not await until(func(): return window.bank.items.size()==1,3.): return bad("Item again: "+desk_window.status.text)
 	var gold: int = bag.snapshot.gold
-	window.amount.text = "60"
-	window._gold("deposit_gold")
-	if not await until(func(): return window.bank.gold==60 and bag.snapshot.gold==gold-60,3.): return bad("Gold: "+window.status.text)
-	window.select_slot("g0")
-	window._lock()
+	vault.amount.text = "60"
+	vault.put.pressed.emit()
+	if not await until(func(): return window.bank.gold==60 and bag.snapshot.gold==gold-60,3.): return bad("Gold: "+desk_window.status.text)
+	desk_window.select_slot("g0")
+	vault.lock.pressed.emit()
 	if not await until(func(): return window.bank.items[0].locked,3.): return bad("Lock")
 	await shot("5_bank")
 	ok("items and gold moved, item locked")
@@ -127,8 +151,11 @@ func run() -> void:
 	mate.guild_request("withdraw_gold",0,5)
 	if not await until(func(): return window.bank.gold==55,3.): return bad("Member gold %s" % [mate.guild.said])
 	ok("access and lock are respected")
+	if not vault.gold.text.ends_with("55 gold"): return bad("Bank window not refreshed: "+vault.gold.text)
+	desk_window.cancel()
+	window.open()
 	window._show("log")
-	if not await until(func(): return window.history.size()==3,3.): return bad("Log %s" % [window.history])
+	if not await until(func(): return window.history.size()==5,3.): return bad("Log %s" % [window.history])
 	await shot("6_log")
 	window._show("directory")
 	if not await until(func(): return window.directory.size()==1,3.): return bad("Directory")

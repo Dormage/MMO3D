@@ -1,6 +1,6 @@
 extends "res://tests/test_network_movement.gd"
 ## One real survival run: monsters on the minimap, the held result page, and the leaderboard.
-## Needs a server with the arena manager placed. Set OUT to a folder to save pictures (needs a window).
+## Run with tests/test_online_survival.py. Set OUT to a folder to save pictures (needs a window).
 func shot(name: String) -> void:
 	var out := OS.get_environment("OUT")
 	if out:
@@ -15,10 +15,10 @@ func key(code: Key) -> void:
 		root.push_input(event,true)
 	await process_frame
 
-func click(button: MouseButton) -> void:
+func click(button: MouseButton, at := Vector2(500,300)) -> void:
 	for down in [true,false]:
 		var event := InputEventMouseButton.new()
-		event.position = Vector2(500,300)
+		event.position = at
 		event.button_index = button
 		event.pressed = down
 		root.push_input(event,true)
@@ -77,7 +77,12 @@ func run() -> void:
 	if not arena.dialog.visible: return fail("Closed by the wheel")
 	if not result.has_all(["highest_hit","damage_taken","place"]): return fail("Short statistics")
 	if result.damage<=0 or result.highest_hit<=0 or result.highest_hit>result.damage or result.damage_taken<=0: return fail("Implausible statistics")
-	if OS.get_environment("CLOSE")=="click": await click(MOUSE_BUTTON_LEFT)
+	await click(MOUSE_BUTTON_LEFT)
+	if not arena.dialog.visible: return fail("Closed by a click beside the button")
+	if OS.get_environment("CLOSE")=="click":
+		var button: Button = arena.dialog.stack.get_child(-1)
+		if button.text!="Return to world" or not arena.dialog.scroll.get_global_rect().encloses(button.get_global_rect()): return fail("Return button")
+		await click(MOUSE_BUTTON_LEFT,button.get_global_rect().get_center())
 	else: await key(KEY_ESCAPE if OS.get_environment("CLOSE")=="escape" else KEY_ENTER)
 	if arena.dialog.visible: return fail("Not closed")
 	if not await until(func(): return not arena.active,3.): return fail("No return to town")
@@ -87,7 +92,7 @@ func run() -> void:
 	await create_timer(.3).timeout
 	await shot("ranking")
 	var icons = arena.dialog.stack.find_children("*","TextureRect",true,false).size()
-	if icons==0: return fail("No gear shown")
+	if icons==0 and not game.player.equipment.is_empty(): return fail("No gear shown")
 	var frame: Rect2 = arena.dialog.window.get_global_rect()
 	for part in arena.dialog.stack.get_children():
 		if part.get_global_rect().end.x>frame.end.x: return fail("Leaderboard wider than its window")

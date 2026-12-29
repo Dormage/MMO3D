@@ -1,30 +1,26 @@
 extends "res://scripts/rpg_window.gd"
-## The guild: members, shared bank, requests and settings. Without a guild, the
+## The guild: members, requests, bank log and settings. The bank itself is at the
+## bankers (guild_vault.gd). Without a guild, the
 ## directory and everything needed to join or found one. The server decides
 ## what is allowed; this window only hides what would be refused.
-const Goods := preload("res://scripts/town_goods.gd")
-const Catalog := preload("res://scripts/item_catalog.gd")
-const Cell := preload("res://scripts/inventory_slot.gd")
 const DIM := Vector2(1010,706)
 const ROLES := ["Member","Manager","Owner"]
-const SLOTS := 200
 const LIMIT := 50
 const COLUMNS := {"name":260,"role":110,"tier":70,"seen":150}
-const AMOUNT_HINT := "Amount · blank is the whole stack"
 var net: Node
 var client: Node
 var game: Node
 ## The answers of the server, kept while the window is closed.
 var home := {"me":{},"members":[],"invites":[],"applications":[],"mail":0}
 var bank := {}
+## The bank window that shows the guild bank.
+var desk: Variant = null
 var history := []
 var directory := []
 var page := ""
 var asked := 0
 var sorting := "role"
 var backwards := false
-var selected := ""
-var cells := {}
 var tabs := HBoxContainer.new()
 var content := Control.new()
 var status := Label.new()
@@ -33,13 +29,6 @@ var pending := Callable()
 var search := ""
 var typed := {}
 var fields := {}
-var bank_page: Control
-var bank_info: Label
-var bank_gold: Label
-var bag_gold: Label
-var amount := LineEdit.new()
-var lock := Button.new()
-var bank_buttons := {}
 
 func _ready() -> void:
 	super()
@@ -66,9 +55,6 @@ func _ready() -> void:
 	add_child(confirm)
 	confirm.chosen.connect(func(id: Variant):
 		if id=="yes": pending.call())
-	client.snapshot_changed.connect(func():
-		if visible and page=="bank": _fill_bank())
-	_build_bank()
 
 func _process(_delta: float) -> void:
 	if net.self_id != asked:
@@ -99,9 +85,8 @@ func open() -> void:
 	_layout()
 	_show(page if page in _pages() else _pages()[0])
 
-func cancel() -> void:
-	if page=="bank": net.guild_request("bank_close")
-	super()
+func _at_desk() -> bool:
+	return is_instance_valid(desk) and desk.visible
 
 func member() -> bool:
 	return not home.me.is_empty()
@@ -127,11 +112,11 @@ func receive(data: Dictionary) -> void:
 				if was!=member() or page not in known:
 					typed.clear()
 					_show(known[0])
-				elif page!="bank": _show(page,true)
-				else: _tabs()
+				else: _show(page,true)
+			if _at_desk(): desk.guild_changed()
 		"bank":
 			bank = data
-			if visible and page=="bank": _fill_bank()
+			if _at_desk(): desk.guild_changed()
 		"log":
 			history = data.rows
 			if visible and page=="log": _show(page,true)
@@ -140,6 +125,7 @@ func receive(data: Dictionary) -> void:
 			if visible and page=="directory": _list_directory()
 		"notice":
 			if visible: _say(data.text,data.ok)
+			elif _at_desk(): desk.status.text = data.text
 			elif net.chat: net.chat.notice(data.text)
 			if data.ok:
 				typed.clear()
@@ -172,14 +158,14 @@ func _badge() -> void:
 
 func _pages() -> Array:
 	if not member(): return ["join","directory","found"]
-	if manages(): return ["members","bank","requests","log","directory","settings"]
-	return ["members","bank","directory"]
+	if manages(): return ["members","requests","log","directory","settings"]
+	return ["members","directory"]
 
 func _tabs() -> void:
 	heading.text = "%s   [%s]" % [home.me.name,home.me.tag] if member() else "Guild"
 	for child in tabs.get_children(): child.queue_free()
 	var names := {"join":"Invitations","directory":"Find a guild" if not member() else "Guilds","found":"Found a guild","members":"Members",
-		"bank":"Guild bank","requests":"Requests","log":"Bank log","settings":"Settings"}
+		"requests":"Requests","log":"Bank log","settings":"Settings"}
 	for id in _pages():
 		var title: String = names[id]
 		if id=="join" and home.invites: title += "  (%d)" % home.invites.size()
@@ -190,7 +176,6 @@ func _tabs() -> void:
 		_button(tabs,"Collect returned things  (%d)" % home.mail,net.guild_request.bind("collect"),true)
 
 func _show(id: String, again := false) -> void:
-	if page=="bank" and id!="bank": net.guild_request("bank_close")
 	if not again:
 		typed.clear()
 		status.text = ""
@@ -202,18 +187,13 @@ func _show(id: String, again := false) -> void:
 		if is_instance_valid(fields[key]) and fields[key].has_focus(): focus = key
 	page = id
 	_tabs()
-	bank_page.visible = id=="bank"
 	var place := _scrolled()
 	for child in content.get_children():
-		if child!=bank_page:
-			content.remove_child(child)
-			child.queue_free()
+		content.remove_child(child)
+		child.queue_free()
 	fields = {}
 	match id:
 		"members": _members()
-		"bank":
-			if not again: net.guild_request("bank")
-			_fill_bank()
 		"requests": _requests()
 		"log":
 			if not again: net.guild_request("log")
@@ -529,7 +509,7 @@ func _settings() -> void:
 	_text(rows,"Items go back to whoever put them into the bank. The gold is shared equally.",0,RpgStyle.MUTED)
 	_button(_row(rows),"Disband guild",func(): _ask("Disband %s?" % home.me.name,"This cannot be undone. Items go back to whoever put them into the bank, or to you if they left. The gold is shared equally between all members.","Disband",net.guild_request.bind("disband")))
 
-# --- Bank
+# --- Bank log
 
 func _log() -> void:
 	var rows := _list(Rect2(Vector2.ZERO,content.size))
@@ -545,126 +525,3 @@ func _log() -> void:
 			what = client.catalog.title({"key":entry.key,"tier":entry.tier,"count":entry.amount}) if client.catalog.rows.has(entry.key) else entry.key
 			what = "T%d  %s" % [entry.tier,what]
 		_text(line,what,380,RpgStyle.PALE if entry.key else RpgStyle.GOLD)
-
-func _build_bank() -> void:
-	bank_page = Control.new()
-	content.add_child(bank_page)
-	bank_page.size = content.size
-	bank_page.hide()
-	var place := func(node: Control, rect: Rect2) -> void:
-		node.position = rect.position
-		node.custom_minimum_size = rect.size
-		node.size = rect.size
-	place.call(_heading(bank_page,"Your bag"),Rect2(0,0,200,28))
-	place.call(_heading(bank_page,"Guild bank"),Rect2(440,0,200,28))
-	bank_info = _text(bank_page,"",0,RpgStyle.MUTED,14)
-	place.call(bank_info,Rect2(560,0,370,28))
-	bank_info.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	for i in Catalog.CAPACITY:
-		_cell(bank_page,str(i),Vector2(i%7,i/7)*59+Vector2(0,34))
-	var scroll := ScrollContainer.new()
-	bank_page.add_child(scroll)
-	scroll.position = Vector2(440,34)
-	scroll.size = Vector2(490,474)
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	RpgStyle.scrollbar(scroll.get_v_scroll_bar())
-	var grid := Control.new()
-	scroll.add_child(grid)
-	grid.custom_minimum_size = Vector2(472,59*ceili(SLOTS/8.))
-	for i in SLOTS:
-		_cell(grid,"g"+str(i),Vector2(i%8,i/8)*59)
-	bag_gold = _text(bank_page,"",0)
-	place.call(bag_gold,Rect2(0,336,205,30))
-	bank_gold = _text(bank_page,"",0)
-	place.call(bank_gold,Rect2(205,336,205,30))
-	bank_gold.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	bank_page.add_child(amount)
-	RpgStyle.field(amount)
-	amount.max_length = 15
-	amount.placeholder_text = AMOUNT_HINT
-	place.call(amount,Rect2(0,370,410,38))
-	for entry in [["deposit_gold","Deposit gold",Rect2(0,416,200,40)],["withdraw_gold","Take gold",Rect2(210,416,200,40)]]:
-		var button := _button(bank_page,entry[1],_gold.bind(entry[0]))
-		place.call(button,entry[2])
-		bank_buttons[entry[0]] = button
-	bank_page.add_child(lock)
-	RpgStyle.gild(lock)
-	lock.focus_mode = FOCUS_NONE
-	lock.pressed.connect(_lock)
-	place.call(lock,Rect2(0,464,410,40))
-
-func _cell(parent: Node, id: String, at: Vector2) -> void:
-	var cell := Cell.new()
-	parent.add_child(cell)
-	cell.position = at
-	cell.setup(self,id,Vector2.ONE*55)
-	cells[id] = cell
-
-func _fill_bank() -> void:
-	if bank.is_empty() or client.snapshot.is_empty(): return
-	if selected.begins_with("g") and not bank.items.has(selected.substr(1).to_int()): selected = ""
-	for id: String in cells:
-		var shared := id.begins_with("g")
-		var row: Dictionary = bank.items.get(id.substr(1).to_int(),{}) if shared else {}
-		var item: Dictionary = row.get("item",{}) if shared else client.snapshot.slots.get(id,{})
-		cells[id].display(item,id==selected,false)
-		if shared and row.get("locked",false):
-			var mark: Control = cells[id].lock_icon
-			mark.scale = Vector2.ONE*.55
-			mark.position = Vector2(14,-14)
-			mark.show()
-	bag_gold.text = "You carry  %d gold" % client.snapshot.gold
-	bank_gold.text = "Guild has  %d gold" % bank.gold
-	bank_buttons.deposit_gold.disabled = not bank.near or not bank.me.deposit
-	bank_buttons.withdraw_gold.disabled = not bank.near or not bank.me.withdraw
-	inspect(selected)
-	lock.visible = bank.me.role>0
-	var chosen: Dictionary = bank.items.get(selected.substr(1).to_int(),{}) if selected.begins_with("g") else {}
-	lock.disabled = chosen.is_empty()
-	lock.text = "Unlock item" if chosen.get("locked",false) else "Lock item for members"
-	if not bank.near: _say("Stand next to a banker to move items and gold.")
-	elif not bank.me.deposit and not bank.me.withdraw: _say("Your guild has not given you access to move things.")
-	elif not status.text or status.text.begins_with("Stand next"): _say("Right-click or drag to move an item.")
-
-func inspect(id: String) -> void:
-	var row: Dictionary = bank.get("items",{}).get(id.substr(1).to_int(),{}) if id.begins_with("g") else {}
-	bank_info.text = "from %s%s" % [row.owner,"   ·   locked" if row.locked else ""] if row else "%d / %d" % [bank.get("items",{}).size(),SLOTS]
-
-func select_slot(id: String) -> void:
-	selected = "" if cells[id].item.is_empty() else id
-	_fill_bank()
-
-func drag_intent(id: String) -> Dictionary:
-	return {"origin":id,"src":id.trim_prefix("g"),"uid":cells[id].item.uid}
-
-func activate(id: String) -> void:
-	transfer(drag_intent(id),"" if id.begins_with("g") else "g")
-
-func transfer(intent: Dictionary, dest: String) -> void:
-	var inward: bool = not intent.origin.begins_with("g")
-	if inward != dest.begins_with("g"): return
-	if inward and client.catalog.forbids(cells[intent.origin].item.get("key",""),"no_trade"):
-		_say("This item cannot be traded. Use your personal bank.",false)
-		return
-	var stack: int = cells[intent.origin].item.get("count",0)
-	var count := stack
-	if amount.text.strip_edges():
-		count = _number()
-		if count<1: return
-	if net.guild_request("deposit_item" if inward else "withdraw_item",intent.uid,mini(count,stack),intent.src):
-		amount.clear()
-
-func _number() -> int:
-	var line := amount.text.strip_edges()
-	if not line.is_valid_int() or line.to_int()<=0:
-		_say("Enter a positive whole number.",false)
-		return 0
-	return line.to_int()
-
-func _gold(action: String) -> void:
-	var gold := _number()
-	if gold and net.guild_request(action,0,gold): amount.clear()
-
-func _lock() -> void:
-	var row: Dictionary = bank.items.get(selected.substr(1).to_int(),{})
-	if row: net.guild_request("lock",row.item.uid,int(not row.locked),selected.substr(1))
