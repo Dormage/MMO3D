@@ -177,6 +177,7 @@ pub(crate) fn source_digest(root: &Path, id: &str) -> anyhow::Result<String> {
         "graveyard" => {
             files.push("scripts/graveyard.gd".to_string());
             files.push("assets/worlds/graveyard/moor.png".to_string());
+            files.push("assets/worlds/graveyard/obstacles.json".to_string());
         }
         "desert" => files.push("scripts/bazaar.gd".to_string()),
         "ruins2" => {

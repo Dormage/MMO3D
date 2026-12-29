@@ -5,9 +5,14 @@
 
 use std::collections::{HashMap, HashSet};
 
+use indexmap::IndexMap;
 use serde::{Deserialize, Serialize};
 
-use crate::game::models::nav::Point;
+use crate::game::models::nav::{NavigationMap, Point};
+use crate::game::models::position::{WorldPosition, java_round};
+
+/// Saved spots by species, as `[x, z]` in metres.
+pub type SiteList = IndexMap<String, Option<Vec<Option<Vec<f64>>>>>;
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct SpawnArea {
@@ -66,6 +71,83 @@ impl Spacing {
         self.cells.entry((x, y)).or_default().push(point);
         true
     }
+}
+
+/// How far a saved spot may move when the ground under it is gone.
+const SETTLE_CELLS: i32 = 10;
+
+/// A newer map can have a tree where a spot was saved. Move such spots to the
+/// nearest free ground in the same polygon, so the saved layout still loads.
+/// Returns how many moved. The saved file is left alone.
+pub fn settle(
+    sites: &mut SiteList,
+    areas: Option<&[Option<SpawnArea>]>,
+    map: &NavigationMap,
+    clear: impl Fn(&str, Point) -> bool,
+) -> usize {
+    let ground = |kind: &str, x: f64, z: f64| {
+        let cell = map.unique_surface(WorldPosition::new(
+            java_round(x * 1000.0) as i32,
+            java_round(z * 1000.0) as i32,
+        ));
+        (cell >= 0)
+            .then(|| map.point(cell))
+            .filter(|point| clear(kind, *point))
+    };
+    let mut used = Spacing::default();
+    let mut lost = Vec::new();
+    for (kind, spots) in sites.iter() {
+        for (index, spot) in spots.iter().flatten().enumerate() {
+            // Malformed spots are reported by the validation that follows.
+            let Some([x, z]) = spot.as_deref() else {
+                continue;
+            };
+            if !(x.abs() <= 500.0 && z.abs() <= 500.0) {
+                continue;
+            }
+            match ground(kind, *x, *z) {
+                Some(point) => {
+                    used.take(point);
+                }
+                None => lost.push((kind.clone(), index, *x, *z)),
+            }
+        }
+    }
+    let mut steps: Vec<(i32, i32)> = (-SETTLE_CELLS..=SETTLE_CELLS)
+        .flat_map(|x| (-SETTLE_CELLS..=SETTLE_CELLS).map(move |z| (x, z)))
+        .collect();
+    steps.sort_by_key(|(x, z)| x * x + z * z);
+    let cell = f64::from(map.cell_millimetres()) / 1000.0;
+    let mut moved = 0;
+    for (kind, index, x, z) in lost {
+        let outline = areas
+            .into_iter()
+            .flatten()
+            .flatten()
+            .find(|area| {
+                area.species.as_deref() == Some(&kind)
+                    && area
+                        .indices
+                        .as_ref()
+                        .is_some_and(|indices| indices.contains(&(index as i32)))
+            })
+            .and_then(|area| area.shape().ok());
+        let free = steps.iter().find_map(|(dx, dz)| {
+            let point = ground(&kind, x + f64::from(*dx) * cell, z + f64::from(*dz) * cell)?;
+            let spot = [f64::from(point.x) / 1000.0, f64::from(point.y) / 1000.0];
+            let inside = outline
+                .as_ref()
+                .is_none_or(|path| polygon_contains(path, spot[0], spot[1]));
+            (inside && used.take(point)).then_some(spot)
+        });
+        if let Some(free) = free
+            && let Some(Some(spots)) = sites.get_mut(&kind)
+        {
+            spots[index] = Some(free.to_vec());
+            moved += 1;
+        }
+    }
+    moved
 }
 
 impl SpawnArea {
@@ -366,6 +448,38 @@ mod tests {
             SpawnArea::split(&areas, "wood", &points, 3, 128).unwrap_err(),
             "Check manual and polygon limits for wood."
         );
+    }
+
+    #[test]
+    fn settle_moves_spots_off_blocked_ground() {
+        let root = env!("CARGO_MANIFEST_DIR");
+        let map = NavigationMap::load(format!("{root}/maps/graveyard.nav").as_ref()).unwrap();
+        let home = map.spawn();
+        let at = |dx: f64| {
+            Some(vec![
+                f64::from(home.x) / 1000.0 + dx,
+                f64::from(home.y) / 1000.0,
+            ])
+        };
+        let first = map.point(map.unique_surface(home.horizontal()));
+        let mut sites: SiteList =
+            IndexMap::from([("wolf".to_string(), Some(vec![at(0.0), at(4.0)]))]);
+        let before = sites.clone();
+        assert_eq!(settle(&mut sites, None, &map, |_, _| true), 0);
+        assert_eq!(sites, before);
+
+        // The first spot is lost. Its replacement keeps the 2 m spacing.
+        assert_eq!(settle(&mut sites, None, &map, |_, p| p != first), 1);
+        let spots = sites["wolf"].as_ref().unwrap();
+        assert_eq!(spots[1], at(4.0));
+        let (a, b) = (spots[0].as_ref().unwrap(), spots[1].as_ref().unwrap());
+        assert_ne!(spots[0], at(0.0));
+        assert!((a[0] - b[0]).hypot(a[1] - b[1]) > 2.0);
+
+        // Nothing free nearby: leave it for the validation to report.
+        let mut stuck = before.clone();
+        assert_eq!(settle(&mut stuck, None, &map, |_, _| false), 0);
+        assert_eq!(stuck, before);
     }
 
     #[test]

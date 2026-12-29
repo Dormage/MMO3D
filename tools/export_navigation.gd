@@ -11,6 +11,7 @@ var neighbors := PackedInt32Array()
 var locations := {}
 var floors := PackedInt32Array()
 var region: String
+var scenery := {} # Cells inside trunks, boulders and gravestones without collision.
 var space: PhysicsDirectSpaceState3D
 var clearance := PhysicsShapeQueryParameters3D.new()
 var ray := PhysicsRayQueryParameters3D.new()
@@ -48,6 +49,8 @@ func run() -> void:
 			var a := faces[i]
 			var b := faces[i+1]
 			rails.append(PackedVector2Array([Vector2(a.x,a.z),Vector2(b.x,b.z)]))
+	if region=="graveyard":
+		_mark_scenery()
 	ray.collision_mask = 1
 	# Recast can simplify the edge of a deck across a rail. Probe the actual
 	# player footprint against solids, including narrow passages.
@@ -123,6 +126,25 @@ func run() -> void:
 		await process_frame
 		OS.delay_msec(5)
 	quit()
+
+# Drawn trunks and gravestones have no collision. Without this the seam
+# repair would fill them in again.
+func _mark_scenery() -> void:
+	var path: String = game.nav.GRAVE_OBSTACLES
+	var shapes: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(path))
+	for kind in shapes:
+		for flat: Array in shapes[kind]:
+			var outline := PackedVector2Array()
+			for i in range(0,flat.size(),2):
+				outline.append(Vector2(flat[i],flat[i+1]))
+			for part in Geometry2D.offset_polygon(outline,.3) if kind=="solid" else [outline]:
+				var box := Rect2(part[0],Vector2.ZERO)
+				for corner in part:
+					box = box.expand(corner)
+				for x in range(floori(box.position.x/STEP),ceili(box.end.x/STEP)):
+					for z in range(floori(box.position.y/STEP),ceili(box.end.y/STEP)):
+						if Geometry2D.is_point_in_polygon(Vector2(x+.5,z+.5)*STEP,part):
+							scenery[Vector2i(x,z)] = true
 
 func write_point(file: FileAccess,p: Vector3) -> void:
 	for v in [p.x,p.z,p.y]:
@@ -368,6 +390,9 @@ func _register(floor_point: Vector3) -> int:
 	key.y = roundi(floor_point.y*1000)
 	if locations.has(key):
 		return locations[key]
+	if scenery.has(Vector2i(key.x,key.z)):
+		locations[key] = -1
+		return -1
 	if region=="wetlands" and preload("res://scripts/wetland_spans.gd").on_span(floor_point,2.7):
 		var spot := Vector2(floor_point.x,floor_point.z)
 		for rail in rails:

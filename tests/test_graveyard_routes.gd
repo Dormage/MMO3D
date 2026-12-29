@@ -14,6 +14,12 @@ func run() -> void:
 	var game: Node3D = load("res://game.tscn").instantiate()
 	root.add_child(game)
 	current_scene = game
+	# The first load bakes the map. Wait until the navigation server has it.
+	for i in 900:
+		await physics_frame
+		if game.links_ready and NavigationServer3D.map_get_iteration_id(game.nav.map_rid())>0:
+			break
+		OS.delay_msec(3)
 	for i in 100:
 		await physics_frame
 	var spawn: Vector3 = game.player.global_position

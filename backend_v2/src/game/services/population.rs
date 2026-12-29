@@ -18,7 +18,7 @@ use crate::content::regions;
 use crate::game::models::nav::{NavigationMap, Point};
 use crate::game::models::position::{WorldPosition, java_round};
 use crate::game::models::safe_zone::SafeZone;
-use crate::game::models::spawn_area::{Spacing, SpawnArea, polygon_contains};
+use crate::game::models::spawn_area::{Spacing, SpawnArea, polygon_contains, settle};
 use crate::game::models::teleport::in_ring;
 use crate::game::models::world_edit::WorldEditError;
 use crate::game::services::world::World;
@@ -1099,6 +1099,17 @@ impl RegionPopulation {
                     }),
                 );
                 sites.insert(species.clone(), Some(Vec::new()));
+            }
+        }
+        if let Some(sites) = draft.sites.as_mut() {
+            let moved = settle(sites, draft.areas.as_deref(), map, |_, point| {
+                self.permits_spawn(map, point)
+            });
+            if moved > 0 {
+                println!(
+                    "[world] {}: moved {moved} monster spots off blocked ground",
+                    self.region
+                );
             }
         }
         let validated = self.validate(&mut draft, map)?;

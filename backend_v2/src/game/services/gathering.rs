@@ -17,7 +17,7 @@ use serde_json::{Value, json};
 use crate::content::regions;
 use crate::game::models::nav::Point;
 use crate::game::models::position::{WorldPosition, java_round};
-use crate::game::models::spawn_area::{Spacing, SpawnArea};
+use crate::game::models::spawn_area::{Spacing, SpawnArea, settle};
 use crate::game::models::world_edit::WorldEditError;
 use crate::game::services::population::{
     self, CHESTS, ChestLayout, ChestPool, MonsterLayoutDraft, MonsterPopulation,
@@ -562,6 +562,18 @@ impl RegionGathering {
                 })?;
             draft = parsed.unwrap_or_default();
             self.previous_file = Some(previous);
+        }
+        if let (Some(sites), Some(map)) = (draft.sites.as_mut(), world.map(&self.region)) {
+            let moved = settle(sites, draft.areas.as_deref(), map, |kind, point| {
+                terrain.permits_spawn(&self.region, map, point)
+                    || (!population::is_chest(kind) && self.original_sites.contains(&point))
+            });
+            if moved > 0 {
+                println!(
+                    "[world] {}: moved {moved} resource spots off blocked ground",
+                    self.region
+                );
+            }
         }
         if let Some(old) = terrain.old_chests(&self.region)
             && let Some(merged) = with_chests(&draft, old)

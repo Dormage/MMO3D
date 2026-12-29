@@ -21,6 +21,8 @@ const WATER_PAD := 1
 ## to whole cells, so request the same single cell explicitly when baking.
 const AGENT_RADIUS := 0.10
 const BAKE_RADIUS := CELL
+## Trunks, boulders, walls and gravestones. See tools/build_graveyard_obstacles.py.
+const GRAVE_OBSTACLES := "res://assets/worlds/graveyard/obstacles.json"
 const NAV_CACHE_VERSION := 2
 const STITCH_CACHE_META := "_mmo3d_stitch_cache"
 const STITCH_CACHE_VERSION := 1
@@ -729,6 +731,7 @@ func _marker_stamp() -> String:
 	if cache_id == "graveyard":
 		stamp += _file_stamp("res://scripts/nav_world.gd")+_file_stamp("res://scripts/graveyard.gd")
 		stamp += _file_stamp("res://assets/worlds/graveyard/moor.png")
+		stamp += _file_stamp(GRAVE_OBSTACLES)
 		stamp += _file_stamp("res://assets/worlds/graveyard/gy_graveyard_250_textured.glb")
 	if cache_id == "town":
 		# marker_file is Greenmarch. The streets are a second, independent mesh.
@@ -970,12 +973,9 @@ func _build_from_markers(markers: Array, map: Node3D, t0: int) -> void:
 	# The original survey ends inside the 250 m moor. Exclude backdrop
 	# hills, paving overlays and the submerged riverbed from the extension.
 	var moor: MeshInstance3D
-	var roads: Image
 	if cache_id == "graveyard":
-		# Use the same road field as the soil shader. The old survey contains
-		# lakes where the new causeways run and misses raised ground.
-		roads = preload("res://assets/worlds/graveyard/moor.png").get_image()
-		if roads.is_compressed(): roads.decompress()
+		# The old survey has holes in open ground and none under the trees that
+		# stand now. Take all drawn soil and cut out the real obstacles below.
 		moor = map.find_child("SM_Ground",true,false) as MeshInstance3D
 		markers = markers.duplicate()
 		markers.append(moor)
@@ -1036,13 +1036,7 @@ func _build_from_markers(markers: Array, map: Node3D, t0: int) -> void:
 						continue
 					if p.z>82 and p.z<99 and (absf(p.x-46)<1.1 or (absf(p.x-10)<1.1 and absf(p.z-93)>1)):
 						continue
-					var pixel := Vector2i((Vector2(p.x,p.z)+Vector2(128,128))*roads.get_width()/256.)
-					var road := roads.get_pixelv(pixel.clamp(Vector2i.ZERO,roads.get_size()-Vector2i.ONE)).r > .12
-					if mi != moor and road and p.z>25 and p.z<73 and p.x>15 and p.x<35:
-						continue
 					if mi == moor:
-						if not road and p.x > -84 and p.x < 96 and p.z > -98 and p.z < 83:
-							continue
 						if p.y < -0.44 or (p.x < 118 and p.x > 93 and absf(p.z+8)<3.8):
 							continue
 					elif p.y < -0.44 or _grave_roof(p):
@@ -1101,6 +1095,8 @@ func _build_from_markers(markers: Array, map: Node3D, t0: int) -> void:
 	# Runtime furniture is absent from the artist's walkable surfaces.
 	for footprint in marker_obstacles:
 		src.add_projected_obstruction(footprint,-.25,2.5,false)
+	if cache_id == "graveyard":
+		_add_grave_obstacles(src)
 	phase = _load_phase("nav.source_geometry", phase)
 	NavigationServer3D.bake_from_source_geometry_data(navmesh, src)
 	if cache_id in ["town","desert","graveyard"]:
@@ -1121,6 +1117,18 @@ func _build_from_markers(markers: Array, map: Node3D, t0: int) -> void:
 	phase = _load_stamp()
 	_nav_cache_save()
 	_load_phase("nav.cache_write", phase)
+
+
+## Solid shapes keep a body's width free around them. The outlines of the
+## gravestones already include their small margin, so rows of graves stay open.
+func _add_grave_obstacles(src: NavigationMeshSourceGeometryData3D) -> void:
+	var shapes: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(GRAVE_OBSTACLES))
+	for kind in ["solid","stones"]:
+		for flat: Array in shapes[kind]:
+			var outline := PackedVector3Array()
+			for i in range(0,flat.size(),2):
+				outline.append(Vector3(flat[i],0,flat[i+1]))
+			src.add_projected_obstruction(outline,-3.,20.,kind == "stones")
 
 
 ## Recast can leave a redundant triangle ABC over a pair ABD, ADC on
