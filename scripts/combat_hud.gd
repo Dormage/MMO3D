@@ -300,7 +300,7 @@ func _draw() -> void:
 			_text(screen - Vector2(0, 6), actor.display_name, monster_color(actor,Color.WHITE), 13, true)
 		var width := 80.0
 		if show_bar:
-			_health_bar(screen - Vector2(width / 2.0, 0), width, bar_ratio, RED, target_mob)
+			_health_bar(screen - Vector2(width / 2.0, 0), width, bar_ratio, Tuning.calm_glow if calm(actor) else RED, target_mob)
 		if Controls.options.bar_effects and (target_mob or bar_ratio < 1.0):
 			var effects: Dictionary = target_effects if target_mob else combat.effects_for(actor)
 			_overhead_effects(screen - Vector2(0,23 if show_name else 3),effects)
@@ -851,6 +851,17 @@ func marks(actor: Node) -> bool:
 		return actor.chest == null
 	return actor != null and actor.get_meta("hostile",false)
 
+## A monster that never attacks first.
+func calm(actor: Node) -> bool:
+	var net = combat.player.network
+	return net != null and actor is PopulationActor and actor.chest == null \
+		and net.calm_monsters.get("region","") == RegionState.current_id() and net.calm_monsters.species.has(actor.species)
+
+func _target_color(actor: Node) -> Color:
+	if marks(actor):
+		return Tuning.calm_glow if calm(actor) else Tuning.target_glow
+	return _hostility_color(actor)
+
 ## 1 the moment a target is picked, then quickly 0.
 func mark_pop() -> float:
 	return pow(1.-clampf(_marked_age/Tuning.target_pop,0.,1.),2.)
@@ -858,6 +869,8 @@ func mark_pop() -> float:
 func _hostility_color(actor: Node) -> Color:
 	if actor is PopulationActor and actor.chest:
 		return actor.chest.tint
+	if calm(actor):
+		return Tuning.calm_glow
 	if actor is PopulationActor or actor.get_meta("hostile",false):
 		return RED
 	if actor.has_meta("peer_id"):
@@ -1005,7 +1018,7 @@ func _physics_process(delta: float) -> void:
 	if show:
 		if selected and selected.is_visible_in_tree():
 			wanted[selected] = not net and selected==combat.target
-			outlined[selected] = Tuning.target_glow if marks(selected) else _hostility_color(selected)
+			outlined[selected] = _target_color(selected)
 		if net:
 			for id in foes:
 				var foe = net.peers.get(-id) if id<0 else net.monsters.actors.get(id)
@@ -1042,7 +1055,7 @@ func _physics_process(delta: float) -> void:
 		if strong: radius = (radius+.1)*1.5*(1.+mark_pop()*.6)
 		marker.global_transform = Transform3D(Basis(Quaternion(Vector3.UP,normal)).scaled(Vector3.ONE*radius),surface+normal*(.05 if strong else .035))
 		marker.material_override.render_priority = 1 if strong else 0
-		marker.material_override.set_shader_parameter("tint",Tuning.target_glow if strong else RED if wanted[actor] else _hostility_color(actor))
+		marker.material_override.set_shader_parameter("tint",_target_color(actor) if strong else Tuning.calm_glow if calm(actor) else RED if wanted[actor] else _hostility_color(actor))
 		marker.material_override.set_shader_parameter("marked",strong)
 		marker.material_override.set_shader_parameter("pop",mark_pop() if strong else 0.)
 		marker.material_override.set_shader_parameter("fade",Tuning.bystander_ring if marked else 1.)

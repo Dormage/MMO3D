@@ -80,8 +80,10 @@ static var camera_return := .07
 static var crit_ratio := 1.45
 
 # --- Who am I attacking ----------------------------------------------------
-## Only the hostile target ever wears this colour: ring and outline.
-static var target_glow := Color("ffc010")
+## Ring and outline of the target: one that attacks on sight, or one that
+## only fights back.
+static var target_glow := Color("ff4a32")
+static var calm_glow := Color("ffdc2e")
 ## Outline thickness as a share of the screen height (.0035 is 4 px at 1080p).
 static var target_outline := .0035
 static var quiet_outline := .0015

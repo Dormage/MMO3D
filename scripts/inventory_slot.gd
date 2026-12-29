@@ -117,8 +117,8 @@ func _draw() -> void:
 
 func _gui_input(event: InputEvent) -> void:
 	if not read_only and event is InputEventMouseButton and event.pressed and not item.is_empty():
-		if event.button_index == MOUSE_BUTTON_LEFT and event.shift_pressed and panel.has_method("split_slot"):
-			panel.split_slot(slot)
+		if event.button_index == MOUSE_BUTTON_LEFT and event.shift_pressed and panel.has_method("quick_slot"):
+			panel.quick_slot(slot)
 			accept_event()
 		elif event.button_index == MOUSE_BUTTON_RIGHT or (event.button_index == MOUSE_BUTTON_LEFT and event.double_click):
 			panel.activate(slot)

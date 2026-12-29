@@ -65,11 +65,11 @@ func _run() -> void:
 	bench.client = client
 	bench.selected = "leather_boots_t2"
 	bench.open()
-	check(bench.recipes.item_count==Goods.RECIPES.size() and not bench.action.disabled,"Bench availability")
+	check(bench.lines.has("leather_boots_t2") and bench.lines.size()<Goods.RECIPES.size() and not bench.action.disabled,"Bench availability")
 	if DisplayServer.get_name()!="headless" and OS.get_environment("HUD_CAPTURE"):
 		await RenderingServer.frame_post_draw
 		root.get_texture().get_image().save_png("/tmp/bench-preview.png")
-	bench._craft()
+	await bench._craft()
 	check(bench.output.modulate.a==1 and bench.action.disabled,"Output revealed and inputs consumed")
 	bench.queue_free()
 	check(Goods.count(client.snapshot.slots,"seasoned_wood") == 0,"Consume across stacks")

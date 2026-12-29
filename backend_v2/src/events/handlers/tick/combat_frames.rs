@@ -17,6 +17,7 @@ use crate::game::services::quest as quest_service;
 use crate::game::services::social as social_service;
 use crate::ids::ConnId;
 use crate::protocol::NetEncodable;
+use crate::protocol::messages::calm_monsters::{self, CalmMonsters};
 use crate::protocol::messages::combat_update::{combat_signature, encode_combat_frames_with};
 use crate::protocol::messages::enter_world_snapshot::{
     EnterWorldSnapshot, EntityPositionCorrection, SnapshotPeers,
@@ -231,6 +232,19 @@ pub(super) fn handle(sim: &mut Sim, tick: u64, moving: Vec<i64>) -> Result<Vec<E
                     session.safe_packet = payload.payload.clone();
                 }
             }
+        }
+        if build >= calm_monsters::SINCE_BUILD
+            && let Some((revision, species)) = sim.monsters.calm(&region)
+            && let Some(session) = sim.sessions.get_mut(&key)
+            && (initial || session.calm.0 != region || session.calm.1 != revision)
+        {
+            session.calm = (region.clone(), revision.to_string());
+            let message = CalmMonsters {
+                region: &region,
+                species,
+            };
+            let payload = message.encoded_payload()?;
+            sim.send_payload(conn, ack, &payload);
         }
         if let Some(layout) = sim.world.npcs(&region) {
             if !npc_payloads.contains_key(&region) {

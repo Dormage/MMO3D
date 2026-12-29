@@ -152,8 +152,16 @@ struct GoodsData {
     essence: RefineStation,
     #[serde(rename = "REFINING")]
     refining: RefinementRules,
+    #[serde(rename = "CRAFTING")]
+    crafting: CraftingRules,
     starter: Vec<StarterEntry>,
     materials: IndexMap<String, i32>,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+struct CraftingRules {
+    /// Seconds of work at the bench, by tier.
+    seconds: Vec<i64>,
 }
 
 /// What must not happen to an item, whatever its tier. Set per item in
@@ -209,8 +217,9 @@ impl ItemCatalog {
 
         let equipment: IndexMap<String, GearItem> =
             serde_json::from_str(&fs::read_to_string(&equipment_file)?)?;
-        let rules =
-            serde_json::from_str(&fs::read_to_string(equipment_file.with_file_name(RULES_FILE))?)?;
+        let rules = serde_json::from_str(&fs::read_to_string(
+            equipment_file.with_file_name(RULES_FILE),
+        )?)?;
         Ok(Self {
             data,
             starter,
@@ -255,6 +264,13 @@ impl ItemCatalog {
         fs::rename(&temp, &file)?;
         *current = (next, current.1 + 1);
         Ok(())
+    }
+
+    /// Milliseconds of work a piece of this tier takes at the bench.
+    pub fn craft_ms(&self, tier: i32) -> i64 {
+        let seconds = &self.data.crafting.seconds;
+        let index = usize::try_from(tier - 1).unwrap_or(0);
+        1000 * seconds.get(index).or(seconds.last()).copied().unwrap_or(0)
     }
 
     pub fn starter(&self) -> &[StarterItem] {

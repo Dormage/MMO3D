@@ -518,6 +518,13 @@ static func safe_zones(payload: PackedByteArray) -> Variant:
 		area.zones.append(corners)
 	return _done(reader,area)
 
+static func calm_monsters(payload: PackedByteArray) -> Variant:
+	var reader := Cursor.new(payload)
+	var calm := {"region":reader.text(),"species":{}}
+	for i in reader.u16():
+		calm.species[reader.text()] = true
+	return _done(reader,calm)
+
 static func _effect(reader: Cursor) -> Dictionary:
 	return {
 		"count": reader.i32(),

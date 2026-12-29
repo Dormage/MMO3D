@@ -165,6 +165,21 @@ static func catalogue(list: ItemList) -> void:
 	list.add_theme_color_override("font_selected_color",GOLD)
 	list.add_theme_font_size_override("font_size",15)
 
+static func tree(list: Tree) -> void:
+	for part in list.get_children(true):
+		if part is VScrollBar: scrollbar(part)
+	list.add_theme_stylebox_override("panel",StyleBoxEmpty.new())
+	for state in ["selected","selected_focus","hovered_selected","hovered_selected_focus"]:
+		list.add_theme_stylebox_override(state,box(Color("77401c"),GOLD))
+	list.add_theme_stylebox_override("hovered",box(Color("522a17"),Color("c79049")))
+	list.add_theme_stylebox_override("focus",StyleBoxEmpty.new())
+	for state in ["font_selected_color","font_hovered_color","font_hovered_selected_color"]:
+		list.add_theme_color_override(state,GOLD)
+	list.add_theme_font_size_override("font_size",15)
+	list.add_theme_constant_override("v_separation",6)
+	list.add_theme_constant_override("item_margin",14)
+	list.add_theme_constant_override("draw_guides",0)
+
 static func field(edit: LineEdit) -> void:
 	edit.add_theme_color_override("font_color",PALE)
 	edit.add_theme_color_override("font_placeholder_color",MUTED)

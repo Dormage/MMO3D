@@ -491,10 +491,29 @@ func _select(item: Dictionary, sell: bool) -> void:
 	if sell:
 		draft.merge({"uid":item.uid,"src":item.src})
 	_form()
-	if item.has("price"):
+	if sell:
+		qty.text = str(_available())
+		var asking := _asking(item)
+		if asking: price.text = str(asking)
+		_summary()
+	elif item.has("price"):
 		price.text = str(item.price)
 		_summary()
 	status.text = "Matching listings trade first. The remainder stays open until cancelled."
+
+## One gold below the cheapest offer, or the same when that one is yours.
+## Zero when nobody sells the item.
+func _asking(item: Dictionary) -> int:
+	var lowest := 0
+	var mine := false
+	for order in client.snapshot.auction.orders.values():
+		if not order.sell or order.key != item.key or order.tier != item.tier: continue
+		if lowest == 0 or order.price < lowest:
+			lowest = order.price
+			mine = order.mine
+		elif order.price == lowest:
+			mine = mine or order.mine
+	return lowest if mine or lowest == 0 else maxi(1,lowest-1)
 
 func _fill(id: int) -> void:
 	var o: Dictionary = client.snapshot.auction.orders[id]

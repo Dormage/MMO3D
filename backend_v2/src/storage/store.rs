@@ -848,8 +848,7 @@ impl Store {
             }
         }
         let gap = gap as f64 / size as f64;
-        let delta = (32.0
-            * (((1 + result) as f64) * 0.5 - 1.0 / (1.0 + 10f64.powf(gap / 400.0)))
+        let delta = (32.0 * (((1 + result) as f64) * 0.5 - 1.0 / (1.0 + 10f64.powf(gap / 400.0)))
             + 0.5)
             .floor() as i64;
         for (team, sign) in [(a, 1), (b, -1)] {
@@ -1024,32 +1023,8 @@ impl Store {
         Ok(id)
     }
 
-    /// Persist a chat line and enforce the world and trade channel cooldowns.
-    /// Returns the remaining cooldown in milliseconds, or 0 after a write.
-    pub fn record_chat(&self, entry: &ChatEntry<'_>) -> anyhow::Result<i64> {
-        let delay: i64 = match entry.channel {
-            "world" => 10_000,
-            "trade" => 30_000,
-            _ => 0,
-        };
-        let connection = self.connect()?;
-        if delay > 0 {
-            let last: Option<i64> = connection
-                .query_row(
-                    "SELECT max(sent_ms) FROM chat_log WHERE account_id=?1 AND channel=?2",
-                    params![entry.account, entry.channel],
-                    |row| row.get(0),
-                )
-                .optional()?
-                .flatten();
-            if let Some(last) = last {
-                let remaining = last + delay - entry.now;
-                if remaining > 0 {
-                    return Ok(remaining);
-                }
-            }
-        }
-        connection.execute(
+    pub fn record_chat(&self, entry: &ChatEntry<'_>) -> anyhow::Result<()> {
+        self.connect()?.execute(
             "INSERT INTO chat_log(sent_ms,account_id,character_id,sender,region,channel,recipient,message)
              VALUES(?1,?2,?3,?4,?5,?6,?7,?8)",
             params![
@@ -1063,7 +1038,7 @@ impl Store {
                 entry.message
             ],
         )?;
-        Ok(0)
+        Ok(())
     }
 
     /// Create an account, returning 0 for every rejected registration just as
@@ -1818,7 +1793,7 @@ mod tests {
     }
 
     #[test]
-    fn chat_cooldowns_and_history_filters() {
+    fn chat_is_logged_and_filtered() {
         let (_directory, store) = store();
         let account = register(&store, "Talker");
         let hero = store.list(account).unwrap()[0].id;
@@ -1835,36 +1810,21 @@ mod tests {
             message,
             now,
         };
-        assert_eq!(
-            store
-                .record_chat(&entry("local", None, "hi", 1_000))
-                .unwrap(),
-            0
-        );
-        assert_eq!(
-            store
-                .record_chat(&entry("world", None, "hello", 1_000))
-                .unwrap(),
-            0
-        );
-        assert_eq!(
-            store
-                .record_chat(&entry("world", None, "again", 5_000))
-                .unwrap(),
-            6_000
-        );
-        assert_eq!(
-            store
-                .record_chat(&entry("world", Some("Bob"), "whisper", 11_000))
-                .unwrap(),
-            0
-        );
+        // Messages may follow each other as fast as someone types.
+        for line in [
+            entry("local", None, "hi", 1_000),
+            entry("world", None, "hello", 1_000),
+            entry("world", None, "again", 1_001),
+            entry("world", Some("Bob"), "whisper", 11_000),
+        ] {
+            store.record_chat(&line).unwrap();
+        }
 
         let history = store.chat_history("world", "", 0).unwrap();
-        assert_eq!(history.len(), 2);
+        assert_eq!(history.len(), 3);
         assert_eq!(history[0].message, "whisper");
         assert_eq!(history[0].recipient.as_deref(), Some("Bob"));
-        assert_eq!(history[1].message, "hello");
+        assert_eq!(history[1].message, "again");
         assert_eq!(store.chat_history("local", "talker", 0).unwrap().len(), 1);
         assert_eq!(store.chat_history("world", "bob", 0).unwrap().len(), 1);
         assert_eq!(store.chat_history("world", "nobody", 0).unwrap().len(), 0);

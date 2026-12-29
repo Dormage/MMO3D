@@ -235,18 +235,12 @@ func _services(client: Node) -> void:
 		bench.search.text_changed.emit(bench.search.text)
 		check(bench.visible and bench.selected=="leather_boots_t2","Filter boots on the crafting bench")
 		await _click(bench.action)
+		while bench.busy: await process_frame
 		var crafted: bool = client.snapshot.slots.values().any(func(item):
 			return item.key == "leather_boots" and item.tier == 2 and item.uid > serial)
 		check(Goods.count(client.snapshot.slots,"knowledge_fragment") == 0 and crafted,"Craft boots")
 		await _click(bench.close)
 		check(not bench.visible,"Close the crafting window")
-		town.interact(Goods.BENCH)
-		check(menu.visible and menu.station == Goods.BENCH,"Reopen the same station for refining")
-		choose("refine")
-		choose("spine")
-		choose("accept")
-		check(Goods.count(client.snapshot.slots,"longblade_spine") == 1,"Refine")
-		menu.cancel()
 	if await visit(Goods.BANKER,false):
 		var bank = town.bank
 		await process_frame

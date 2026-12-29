@@ -120,7 +120,9 @@ pub(super) fn handle(
     }
     if text.trim().is_empty()
         || text.chars().count() > 240
-        || text.chars().any(crate::protocol::requests::forbidden_character)
+        || text
+            .chars()
+            .any(crate::protocol::requests::forbidden_character)
     {
         notice_sim(sim, conn, sequence, "Enter 1–240 characters on one line.");
         return Ok(Vec::new());
@@ -135,25 +137,10 @@ pub(super) fn handle(
         message: &text,
         now: sim.now_ms,
     };
-    match sim.store.record_chat(&entry) {
-        Ok(remaining) if remaining > 0 => {
-            notice_sim(
-                sim,
-                conn,
-                sequence,
-                &format!(
-                    "Wait {}s before posting in {channel}.",
-                    (remaining + 999) / 1000
-                ),
-            );
-            return Ok(Vec::new());
-        }
-        Ok(_) => {}
-        Err(error) => {
-            eprintln!("[chat] saving message for character {id}: {error:#}");
-            notice_sim(sim, conn, sequence, "Chat unavailable. Message not sent.");
-            return Ok(Vec::new());
-        }
+    if let Err(error) = sim.store.record_chat(&entry) {
+        eprintln!("[chat] saving message for character {id}: {error:#}");
+        notice_sim(sim, conn, sequence, "Chat unavailable. Message not sent.");
+        return Ok(Vec::new());
     }
     let peers: Vec<_> = sim
         .sessions
@@ -186,7 +173,9 @@ pub(super) fn handle(
         message: Box::new(message.clone()),
     });
     let encoded = message.encoded_payload().and_then(|plain| {
-        let tagged = tagged.map(|message| message.encoded_payload()).transpose()?;
+        let tagged = tagged
+            .map(|message| message.encoded_payload())
+            .transpose()?;
         Ok((tagged.unwrap_or_else(|| plain.clone()), plain))
     });
     let (tagged, plain) = match encoded {

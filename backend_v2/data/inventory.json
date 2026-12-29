@@ -362,6 +362,16 @@
       ]
     ]
   },
+  "CRAFTING": {
+    "seconds": [
+      2,
+      3,
+      4,
+      6,
+      8,
+      10
+    ]
+  },
   "starter": [
     [
       "round_shield",

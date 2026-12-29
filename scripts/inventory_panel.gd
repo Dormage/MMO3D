@@ -284,15 +284,19 @@ func _refresh() -> void:
 		if item.is_empty(): continue
 		var hints := PackedStringArray()
 		if id.is_valid_int():
-			if client.catalog.rows[item.key].slot: hints.append("Right-click to equip")
+			if client.catalog.rows[item.key].slot: hints.append("Shift-click to equip")
 			if item.count>1: hints.append("Shift-click to split")
 			if not client.catalog.forbids(item.key,"no_destroy"): hints.append("Drag outside to drop")
 		elif id!="main_hand":
 			hints.append("Right-click to remove")
 		cells[id].set_meta("inventory_hint","  ·  ".join(hints))
 
-func split_slot(id: String) -> void:
-	if client.snapshot.slots.get(id,{}).get("count",0)>1:
+## Shift-click puts gear on and splits a stack.
+func quick_slot(id: String) -> void:
+	if not id.is_valid_int(): return
+	if client.catalog.rows[client.snapshot.slots[id].key].slot:
+		activate(id)
+	elif client.snapshot.slots.get(id,{}).get("count",0)>1:
 		selected = id
 		_split()
 

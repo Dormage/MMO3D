@@ -134,6 +134,7 @@ message_types! {
     NpcLayout = 0x8303,
     TeleportLayout = 0x8304,
     SafeZones = 0x8305,
+    CalmMonsters = 0x8306,
 
     // Server to client: combat.
     CombatUpdate = 0x8401,

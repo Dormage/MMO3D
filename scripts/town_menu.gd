@@ -87,8 +87,8 @@ func _home() -> void:
 		present("Town Trader","Buying or selling, traveler?"+"\nYour purse holds %d gold." % client.snapshot.gold,[
 			{"id":"buy","text":"Browse wares"},{"id":"sell","text":"Sell items"},{"id":"leave","text":"Leave"}])
 	else:
-		present("Crafting Bench","An open pattern book rests beside the vise. Choose a pattern or refine spare parts into new materials.",[
-			{"id":"craft","text":"Craft equipment"},{"id":"refine","text":"Refine materials"},{"id":"leave","text":"Leave"}])
+		present("Crafting Bench","An open pattern book rests beside the vise. Choose a pattern to work on.",[
+			{"id":"craft","text":"Craft equipment"},{"id":"leave","text":"Leave"}])
 
 func _title(item: Dictionary) -> String:
 	var name_text: String = client.catalog.row(item).name
@@ -99,7 +99,7 @@ func _list() -> void:
 	var state: Dictionary = client.snapshot
 	intents.clear()
 	details.clear()
-	var titles := {"buy":"Browse wares","sell":"Sell items","craft":"Craft equipment","refine":"Refine materials"}
+	var titles := {"buy":"Browse wares","sell":"Sell items","craft":"Craft equipment"}
 	var info := "Your purse holds %d gold." % state.gold
 	if page == "sell":
 		info += "  Choose one item to sell."
@@ -132,7 +132,7 @@ func _list() -> void:
 		if entries.is_empty():
 			info = "Your bag is empty. Equipped items stay with you."
 	else:
-		var list: Dictionary = {"buy":Goods.STOCK,"craft":Goods.RECIPES,"refine":Goods.REFINE}[page]
+		var list: Dictionary = {"buy":Goods.STOCK,"craft":Goods.RECIPES}[page]
 		if page != "buy":
 			info = "Materials shown as owned / required."
 		for key in list:
@@ -183,7 +183,7 @@ func _choice(id: String) -> void:
 		"open_bank": bank_requested.emit()
 		"submit","browse","orders": auction_requested.emit(id)
 		"back": _home()
-		"buy","sell","refine":
+		"buy","sell":
 			page = id
 			if id in ["buy","sell"] and RegionState.current_id() == "ruins2":
 				auction_requested.emit("market_"+id)
@@ -199,8 +199,8 @@ func _choice(id: String) -> void:
 		_:
 			pending = intents[id]
 			var detail: Dictionary = details[id]
-			var verb: String = {"buy":"Buy","sell":"Sell one","craft":"Craft","refine":"Refine"}[page]
-			var result: String = {"buy":"Bought","sell":"Sold one","craft":"Crafted","refine":"Refined"}[page]
+			var verb: String = {"buy":"Buy","sell":"Sell one","craft":"Craft"}[page]
+			var result: String = {"buy":"Bought","sell":"Sold one","craft":"Crafted"}[page]
 			receipt = result+" "+detail.title+"."
 			present(verb+"?",detail.title+"   ·   "+detail.cost,[
 				{"id":"cancel","text":"Cancel"},

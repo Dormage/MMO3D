@@ -282,6 +282,14 @@ func weapon_contact(attacker: CharacterBody3D, armor: bool, skill := "", weapon 
 		# Keep the skill's weight underneath the distinct surface contact.
 		skill_impact(skill,-10.)
 
+## A tool meets a rock or a trunk. Work is no fight, so the music stays.
+func gather(actor: CharacterBody3D, key: String) -> void:
+	key = "impacts/"+key
+	if actor == hero:
+		cue(key,-4.,true)
+	else:
+		peer_contact(actor,"GatherImpact",key,1.,-19.)
+
 func impact(own: bool) -> void:
 	combat()
 	cue("combat/player_hit" if own else "combat/enemy_hit",0,true)

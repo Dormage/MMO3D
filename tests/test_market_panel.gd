@@ -54,6 +54,22 @@ func run() -> void:
 	assert(panel.draft.key=="straight_guard" and panel.price.text=="4")
 	panel.slider.value=5
 	assert(panel.qty.text=="5" and panel.submit.disabled)
+	# Selling starts with the whole stack, one gold below the cheapest offer.
+	var stack := {}
+	for i in 28:
+		stack = panel._bag_item(str(i))
+		if stack and client.snapshot.slots[str(i)].count>1: break
+	var orders: Dictionary = client.snapshot.auction.orders
+	var kept := orders.duplicate(true)
+	for case in [[[],""],[[[9,false],[12,true]],"8"],[[[9,true],[12,false]],"9"],[[[9,true],[9,false]],"9"],[[[1,false]],"1"]]:
+		orders.clear()
+		for offer in case[0]:
+			orders[90+orders.size()] = {"key":stack.key,"tier":stack.tier,"sell":true,"price":offer[0],"mine":offer[1],"count":3}
+		orders[80] = {"key":stack.key,"tier":stack.tier,"sell":false,"price":2,"mine":false,"count":3}
+		panel._select(stack,true)
+		assert(panel.price.text==case[1] and int(panel.qty.text)==client.snapshot.slots[stack.src].count,str(case)+panel.price.text)
+	orders.clear()
+	orders.merge(kept)
 	panel._reset()
 	panel._new(false)
 	panel.tier.select(6)

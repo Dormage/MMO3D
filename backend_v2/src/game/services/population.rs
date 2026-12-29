@@ -503,6 +503,17 @@ impl MonsterPopulation {
         result
     }
 
+    /// The layout revision of a map, and its monsters that never attack first.
+    pub fn calm(&self, region: &str) -> Option<(&str, Vec<&str>)> {
+        let population = self.regions.get(region)?;
+        let calm = population
+            .layout
+            .iter()
+            .filter(|(name, pool)| pool.group.aggro == 0.0 && !is_chest(name))
+            .map(|(name, _)| name.as_str());
+        Some((&population.revision, calm.collect()))
+    }
+
     /// Points, limits and living monsters of every species on every map.
     pub fn spawn_summary(&self) -> Value {
         let regions = self.regions.iter();

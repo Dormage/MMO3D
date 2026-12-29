@@ -30,6 +30,10 @@ const REFINING := {
 	"amounts":[2,1,1,1,1,1],
 	"chances":[[70,45,25,12,5,1.5],[53,48,31,16,7,2.5],[34,51,38,22,10,4]]
 }
+# Seconds of work at the bench, by tier. The server holds players to it.
+const CRAFTING := {
+	"seconds":[2,3,4,6,8,10]
+}
 const SHOP_ID := "starter_blacksmith"
 # First entry from content/shops.yml (definition 2001). Remaining stock is offline sample gear.
 const SMITH_STOCK := {

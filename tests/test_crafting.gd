@@ -26,12 +26,13 @@ func run() -> void:
 	menu.start(Goods.BENCH)
 	menu.choose(0)
 	assert(bench.visible)
+	assert(bench.lines.is_empty() and bench.empty.visible,"Hide recipes without materials")
+	bench.show_all.button_pressed = true
 	var seen := {}
 	for grade in range(1,7):
 		bench.tier.select(grade)
 		bench.tier.item_selected.emit(grade)
-		for index in bench.recipes.item_count:
-			var id: String = bench.recipes.get_item_metadata(index)
+		for id: String in bench.lines:
 			assert(Goods.RECIPES[id].tier==grade)
 			seen[id] = true
 		await process_frame
@@ -56,8 +57,26 @@ func run() -> void:
 			bench.search.text = client.catalog.row(recipe).name
 			bench.search.text_changed.emit(bench.search.text)
 			assert(bench.selected == key and not bench.action.disabled)
+			assert(bench.lines[key].get_text(0).ends_with("(1)"))
+			var parts: Array = [bench.lines[key].get_parent().get_text(0),bench.lines[key].get_parent().get_parent().get_text(0)]
+			assert(parts==["Arming Sword","Weapons & tools"],str(parts))
+			# Closing the window stops the work and keeps the materials.
+			var gold_rev: int = client.snapshot.rev
 			bench.action.pressed.emit()
-			assert(bench.status.text == "Crafted  ×1")
+			for i in 30: await process_frame
+			assert(bench.busy and bench.progress.visible and bench.action.disabled)
+			bench.cancel()
+			for i in 5: await process_frame
+			assert(not bench.busy and client.snapshot.rev==gold_rev)
+			bench.open()
+			bench.show_all.button_pressed = false
+			assert(bench.lines.keys()==[key])
+			var began := Time.get_ticks_msec()
+			bench.action.pressed.emit()
+			while bench.busy: await process_frame
+			assert(Time.get_ticks_msec()-began >= 9900,"Ten seconds of work")
+			assert(bench.lines.has(key) and bench.status.text == "Crafted  ×1","The finished recipe stays")
+			bench.show_all.button_pressed = true
 		else:
 			error = client.trade({"action":"craft","offer":key,"rev":d.rev,"station":Goods.BENCH})
 			assert(error.is_empty(),key+" "+error)

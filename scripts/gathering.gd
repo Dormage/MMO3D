@@ -116,6 +116,7 @@ func _impact(node: Dictionary) -> void:
 			point = edge
 	node.point = point
 	node.age = 0.
+	if actor: GameAudio.gather(actor,"pickaxe_ore" if ore else "axe_wood")
 	if ore:
 		# The tooth bites in. Sparks leave from where it entered.
 		point += Vector3.UP*.16-dir*.10
@@ -152,6 +153,7 @@ func _hit(node: Dictionary, hp: int) -> void:
 	active.erase(node.id)
 	node.ring.queue_free()
 	if node.kind == "ore":
+		if is_instance_valid(node.get("actor")): GameAudio.gather(node.actor,"ore_break")
 		_crumble(node)
 	else:
 		_fell(node)
