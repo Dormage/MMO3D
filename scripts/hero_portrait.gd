@@ -3,6 +3,7 @@ extends TextureRect
 var preview: SubViewport
 var mannequin: CharacterBody3D
 var facing := -.37
+var on_dais := false
 var _fit_pending := false
 var _face_only := false
 var _base_fov := 34.0
@@ -46,7 +47,8 @@ func _spin(e: InputEvent) -> void:
 	if e is InputEventMouseMotion and e.button_mask & MOUSE_BUTTON_MASK_LEFT:
 		facing += e.relative.x*.015
 		mannequin.rotation.y = facing
-		_fit_pending = not _face_only
+		if not on_dais:
+			_fit_pending = not _face_only
 
 func focus_face(close_up: bool) -> void:
 	_face_only = close_up
@@ -55,6 +57,7 @@ func focus_face(close_up: bool) -> void:
 	if close_up:
 		_fit_pending = false
 		cam.h_offset = 0.0
+		cam.projection = Camera3D.PROJECTION_PERSPECTIVE
 		cam.fov = 33
 		cam.look_at_from_position(Vector3(0,2.13,1.96),Vector3(0,1.91,0))
 	else:
@@ -68,9 +71,45 @@ func dress(worn: Dictionary) -> void:
 	if not _face_only:
 		_frame_weapon()
 
+# The selection dais stays at the same screen point even with an asymmetric
+# grip. An orthographic turntable also keeps the near end of a long weapon
+# from growing as it swings towards the camera.
+const DAIS_PITCH := deg_to_rad(13.)
+const DAIS_BASE := .79
+const DAIS_HEIGHT := 3.95
+
+func _frame_dais(height: float) -> void:
+	var cam := preview.get_camera_3d()
+	cam.projection = Camera3D.PROJECTION_ORTHOGONAL
+	cam.rotation.x = -DAIS_PITCH
+	cam.size = height
+	cam.position = cam.basis * Vector3(0,(DAIS_BASE-.5)*height,7.)
+
+func _fit_dais() -> void:
+	# Fit the entire circle traced by each glow point once, after equipping.
+	# The viewport is wide enough for a shield even with empty hands.
+	var height := DAIS_HEIGHT
+	var weapon: Node3D = mannequin._weapon
+	if weapon and weapon.visible:
+		for key in ["aura_ends","aura_arc"]:
+			for point in weapon.get_meta(key,PackedVector3Array()):
+				var p := weapon.to_global(point)
+				var radius := Vector2(p.x,p.z).length()
+				var rise := radius*sin(DAIS_PITCH)
+				var y := p.y*cos(DAIS_PITCH)
+				height = maxf(height,(y+rise+.2)/DAIS_BASE)
+				height = maxf(height,(rise-y+.12)/(1.-DAIS_BASE))
+	# Leave headroom for animated wing tips, even on an unarmed hero.
+	if mannequin._sk.find_child("BossRelic",true,false):
+		height = maxf(height,6.1 if mannequin._levitating() else 5.2)
+	_frame_dais(height)
+
 func _frame_weapon() -> void:
 	_fit_pending = true
 	preview.get_camera_3d().h_offset = 0.0
+	if on_dais:
+		_frame_dais(DAIS_HEIGHT)
+		return
 	_base_fov = 39.0 if mannequin.weapon_key() in ["scythe","long_spear","trident","great_bow"] else 34.0
 	preview.get_camera_3d().fov = _base_fov
 
@@ -80,6 +119,9 @@ func _fit_glow() -> void:
 	if not _fit_pending:
 		return
 	_fit_pending = false
+	if on_dais:
+		_fit_dais()
+		return
 	var cam := preview.get_camera_3d()
 	var weapon: Node3D = mannequin._weapon
 	if not weapon or not weapon.visible:

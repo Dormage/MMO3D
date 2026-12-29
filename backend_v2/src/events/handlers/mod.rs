@@ -46,6 +46,7 @@ fn inbound(event: &Event) -> Option<Inbound> {
     match event {
         Event::Session(SessionEvent::ClientHello { .. })
         | Event::Session(SessionEvent::SignOutRequested { .. })
+        | Event::Session(SessionEvent::SwitchCharacterRequested { .. })
         | Event::Session(SessionEvent::SessionTicketRequested { .. })
         | Event::Session(SessionEvent::MonsterTiersRequested { .. })
         | Event::Session(SessionEvent::ItemRulesRequested { .. }) => Some(Inbound::Bypass),
@@ -135,6 +136,7 @@ fn inbound(event: &Event) -> Option<Inbound> {
                 | SessionEvent::LoginChecked { .. }
                 | SessionEvent::ClientHello { .. }
                 | SessionEvent::SignOutRequested { .. }
+                | SessionEvent::SwitchCharacterRequested { .. }
                 | SessionEvent::SessionTicketRequested { .. }
                 | SessionEvent::MonsterTiersRequested { .. }
                 | SessionEvent::ItemRulesRequested { .. }
@@ -367,7 +369,8 @@ fn match_gate(sim: &mut Sim, conn: ConnId, sequence: u16, kind: MessageType) -> 
 
 fn trigger_connection(event: &Event) -> Option<ConnId> {
     match event {
-        Event::Session(SessionEvent::SignOutRequested { conn, .. })
+        Event::Session(SessionEvent::SwitchCharacterRequested { conn, .. })
+        | Event::Session(SessionEvent::SignOutRequested { conn, .. })
         | Event::Session(SessionEvent::SessionTicketRequested { conn, .. })
         | Event::Session(SessionEvent::MonsterTiersRequested { conn, .. })
         | Event::Session(SessionEvent::ItemRulesRequested { conn, .. }) => Some(*conn),

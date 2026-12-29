@@ -744,6 +744,7 @@ func _marker_stamp() -> String:
 			stamp += _file_stamp("res://assets/worlds/ruins2/ruins2_"+part+".glb")
 	if cache_id == "desert":
 		stamp += _file_stamp("res://assets/worlds/desert_town/mmo_desert_town.glb")
+		stamp += _file_stamp("res://scripts/bazaar_west_gate.gd")
 	if cache_id in ["desert","ruins2"]:
 		stamp += _file_stamp("res://scripts/nav_world.gd")
 	if cache_id == "wetlands":
@@ -1010,6 +1011,9 @@ func _build_from_markers(markers: Array, map: Node3D, t0: int) -> void:
 					# Centre 20 m south to include the end of the caravan road.
 					if absf(p.x)>125 or absf(p.z-20)>125:
 						continue
+					# Replace the old survey under the raised caravan stair.
+					if p.x < -44 and p.x > -64.0 and absf(p.z)<3.15:
+						continue
 					# Leave capsule clearance at the four tower foundations
 					# and the two raised edges of the caravan camp.
 					if absf(absf(p.x)-47)<7 and absf(absf(p.z)-47)<7:
@@ -1064,10 +1068,10 @@ func _build_from_markers(markers: Array, map: Node3D, t0: int) -> void:
 		_marker_lane(faces,Vector3(0,0.09,41),Vector3(0,0.24,54.6),3.1)
 		_marker_lane(faces,Vector3(0,0.24,54.6),Vector3(0,-3.77,60.6),3.1)
 		_marker_lane(faces,Vector3(0,-3.77,60.6),Vector3(0,-3.77,63),3.1)
-		# West gate road: the existing west street reaches x=-50; the arch
-		# then opens through the wall and the ramp reaches the portal pad.
-		_marker_lane(faces,Vector3(-50,-3.8,0),Vector3(-52,-3.8,0),3.0)
-		_marker_lane(faces,Vector3(-52,-3.8,0),Vector3(-72,-5.97,0),3.0)
+		const Gate := preload("res://scripts/bazaar_west_gate.gd")
+		faces.append_array(Gate.ramp_faces())
+		# Newly exposed paving beside the former infill house.
+		_marker_lane(faces,Vector3(-42.9,.04,3.8),Vector3(-32,.04,3.8),1.9)
 	phase = _load_phase("nav.marker_faces", phase)
 	navmesh = NavigationMesh.new()
 	navmesh.cell_size = CELL

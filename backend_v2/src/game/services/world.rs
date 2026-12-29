@@ -328,7 +328,12 @@ impl World {
         } else {
             NpcLayout::new(map, directory, data_dir, content_dir)?
         };
+        let blocked = layout.blocked().to_vec();
         self.npcs.insert(region.to_string(), layout);
+        self.maps
+            .get_mut(region)
+            .expect("checked map")
+            .set_blocked(blocked);
         Ok(())
     }
 
@@ -340,13 +345,15 @@ impl World {
     pub(crate) fn save_npcs(&mut self, region: &str, draft: Draft) -> anyhow::Result<Editor> {
         let map = self
             .maps
-            .get(region)
+            .get_mut(region)
             .ok_or_else(|| anyhow::anyhow!("Unknown region: {region}"))?;
         let layout = self
             .npcs
             .get_mut(region)
             .ok_or_else(|| anyhow::anyhow!("Unknown region: {region}"))?;
-        layout.save(map, draft)
+        let editor = layout.save(map, draft)?;
+        map.set_blocked(layout.blocked().to_vec());
+        Ok(editor)
     }
 
     pub fn enable_safe_zones(&mut self, region: &str, directory: &Path) -> anyhow::Result<()> {
@@ -928,7 +935,7 @@ mod tests {
         let target = WorldPosition::new(-11250, -4750);
         assert_eq!(world.move_to(1, target, 0), WorldResult::Accepted);
         assert_eq!(
-            world.move_to(2, WorldPosition::new(-3750, 6450), 0),
+            world.move_to(2, WorldPosition::new(5850, 12850), 0),
             WorldResult::Rejected
         );
         assert_eq!(world.move_to(3, target, 0), WorldResult::UnknownPlayer);

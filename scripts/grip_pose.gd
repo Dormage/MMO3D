@@ -1,5 +1,6 @@
 extends SkeletonModifier3D
 ## Aim each phalanx in palm coordinates. Local +Z points into both palms.
+var actor: CharacterBody3D
 var right := false
 var left := false
 var chains := {}
@@ -18,14 +19,16 @@ func _ready() -> void:
 		chains[side] = [hand, fingers]
 
 
-func _process_modification_with_delta(_delta: float) -> void:
-	if right:
-		_close("Right", 1.0)
-	if left:
-		_close("Left", -1.0)
+func _process_modification_with_delta(delta: float) -> void:
+	var carry = actor.carry
+	carry.advance(actor,delta)
+	if right and carry.weapon < .84:
+		_close("Right", 1.0, 1.-smoothstep(.67,.84,carry.weapon))
+	if left and carry.shield < .84:
+		_close("Left", -1.0, 1.-smoothstep(.67,.84,carry.shield))
 
 
-func _close(side: String, sign_x: float) -> void:
+func _close(side: String, sign_x: float, weight: float) -> void:
 	var sk := get_skeleton()
 	var palm := sk.get_bone_global_pose(chains[side][0]).basis
 	var fingers: Array = chains[side][1]
@@ -38,4 +41,6 @@ func _close(side: String, sign_x: float) -> void:
 			var basis := sk.get_bone_global_pose(idx).basis
 			var target: Vector3 = palm * directions[j]
 			var delta := Quaternion(Vector3.UP, (basis.inverse() * target).normalized())
+			if weight < 1.:
+				delta = Quaternion.IDENTITY.slerp(delta,weight)
 			sk.set_bone_pose_rotation(idx, sk.get_bone_pose_rotation(idx) * delta)

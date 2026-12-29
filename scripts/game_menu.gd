@@ -51,6 +51,8 @@ func _ready() -> void:
 	for title in ["Game settings","Graphics settings","Sound settings","Controls"]:
 		_button(main,title,_show.bind(title))
 	if game:
+		if RegionState.inventory.remote:
+			_button(main,"Switch character",_switch_character)
 		_button(main,"Exit to menu",_exit_menu)
 	_button(main,"Quit game",_show.bind("Leave the game?"))
 	var confirm := _page("Leave the game?")
@@ -139,6 +141,8 @@ func _layout() -> void:
 	var dim := Vector2(720 if page=="Nameplate settings" else 500,PAGE_HEIGHT.get(page,416))
 	if page=="Game menu" and not game:
 		dim.y -= 45 # No "Exit to menu" there.
+	elif page=="Game menu" and RegionState.inventory.remote:
+		dim.y += 45
 	leather.size = dim-Vector2(38,77)
 	for title in pages:
 		pages[title].visible = title==page
@@ -326,6 +330,10 @@ func _option(box: Control, title: String, option: String) -> void:
 	check.button_pressed = Controls.options[option]
 	check.toggled.connect(func(on): Controls.change(option,on))
 	box.add_child(check)
+
+func _switch_character() -> void:
+	if game.player.network and game.player.network.switch_character():
+		cancel()
 
 func _exit_menu() -> void:
 	cancel()

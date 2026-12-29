@@ -83,9 +83,8 @@ static func _alive(actor: Node) -> bool:
 ## Everyone friendly in the current region. The world map shows them too.
 static func folk(controller: Node) -> Array[Node3D]:
 	var people: Array[Node3D] = []
-	for group in ["smugglers","city_guards"]:
-		for person in controller.get_tree().get_nodes_in_group(group):
-			people.append(person)
+	for person in controller.get_tree().get_nodes_in_group("city_guards"):
+		people.append(person)
 	for actor in controller.get_tree().get_nodes_in_group("population"):
 		if not actor.is_in_group("island_enemies") and _alive(actor):
 			people.append(actor)

@@ -4,6 +4,9 @@ use crate::protocol::{MessageType, ProtocolError};
 
 use super::{NetEncodable, write_binary};
 
+/// The first client with the models of the scenery characters.
+pub const SCENERY_SINCE_BUILD: i32 = 19;
+
 #[derive(Debug, Clone)]
 pub struct NpcActor {
     pub id: i32,

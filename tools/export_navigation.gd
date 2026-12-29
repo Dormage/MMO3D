@@ -36,10 +36,16 @@ func run() -> void:
 		push_error("Missing playable map or service geometry")
 		quit(1)
 		return
-	if region=="town" and game.nav.marker_obstacles.size()!=18:
-		push_error("Town furniture was not baked")
+	if region=="town" and game.nav.marker_obstacles.size()!=1:
+		push_error("Only the teleporter belongs to the baked ground")
 		quit(1)
 		return
+	# Stations move with the server's layout, so their boxes block nothing here.
+	for id in game.town_services.bodies:
+		if id != 108:
+			game.town_services.bodies[id].collision_layer = 0
+	await physics_frame
+	await physics_frame
 	space = root.world_3d.direct_space_state
 	if region=="wetlands":
 		# The rail triangles face inward. A capsule probe on the other side
@@ -224,6 +230,8 @@ func _close_edges(mesh: NavigationMesh) -> void:
 	# Recast erodes the ground between the west market stalls and the
 	# cemetery clearing. Probe only these locally surveyed floor bands.
 	if region=="desert":
+		# Recover the seam between the market survey and the new west paving.
+		_probe_ground(Rect2(-35,-1.5,4,3),.11)
 		_probe_ground(Rect2(-43.5,18,1.5,9),.1)
 		_probe_ground(Rect2(-42,26,8.5,1),.05)
 	if region=="graveyard":

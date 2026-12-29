@@ -332,8 +332,12 @@ func _ready() -> void:
 		town_services = preload("res://scripts/town_services.gd").new()
 		add_child(town_services)
 		town_services.build(self)
-		for body in town_services.bodies.values():
-			nav.marker_obstacles.append(body.get_meta("nav_footprint"))
+		# The exported map leaves the ground under movable stations open. The
+		# server blocks it where they stand now.
+		var open_ground := OS.get_cmdline_user_args().has("--open-ground")
+		for id in town_services.bodies:
+			if not open_ground or id == 108:
+				nav.marker_obstacles.append(town_services.bodies[id].get_meta("nav_footprint"))
 	if RegionState.splash:
 		RegionState.loading_stage("Charting paths through", 82)
 		await get_tree().process_frame

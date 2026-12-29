@@ -90,7 +90,7 @@ func check_render(game: Node, region: Node, gate: MeshInstance3D) -> void:
 			for i in 32:
 				await process_frame
 			if point.z==20:
-				check(gate.layers!=1,"Gate failed to fade")
+				check(gate.layers==1 and game.cutaway.patch.visible,"Missing local gate cutaway")
 				for part in trim:
 					check(part.layers==gate.layers,"Detached gate trim")
 			var times := PackedFloat64Array()

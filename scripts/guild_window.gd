@@ -6,7 +6,9 @@ extends "res://scripts/rpg_window.gd"
 const DIM := Vector2(1010,706)
 const ROLES := ["Member","Manager","Owner"]
 const LIMIT := 50
-const COLUMNS := {"name":260,"role":110,"tier":70,"seen":150}
+const COLUMNS := {"name":240,"role":110,"tier":88,"seen":144}
+const PERMISSIONS := {"deposit":96,"withdraw":50}
+const COLUMN_INSET := 10
 var net: Node
 var client: Node
 var game: Node
@@ -223,7 +225,7 @@ func _scroll_to(place: int) -> void:
 func _button(parent: Node, text: String, fn: Callable, primary := false) -> Button:
 	var button := Button.new()
 	parent.add_child(button)
-	RpgStyle.gild(button,primary,10,10)
+	RpgStyle.gild(button,primary,COLUMN_INSET,COLUMN_INSET)
 	button.text = text
 	button.focus_mode = FOCUS_NONE
 	button.pressed.connect(fn)
@@ -322,15 +324,17 @@ func _members() -> void:
 	var note := _text(content,home.motd if home.motd else "No message of the day.",0,RpgStyle.GOLD if home.motd else RpgStyle.MUTED)
 	note.size = Vector2(content.size.x,44)
 	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	var head := _row(content,Vector2(12,50))
+	var head := _row(content,Vector2(12,46))
+	head.size.x -= head.position.x
 	for key in COLUMNS:
 		var title: String = {"name":"Name","role":"Role","tier":"Gear","seen":"Last online"}[key]
 		var arrow := ("  ▲" if backwards else "  ▼") if sorting==key else ""
 		var button := _button(head,title+arrow,_sort.bind(key))
 		button.custom_minimum_size = Vector2(COLUMNS[key],30)
 		button.alignment = HORIZONTAL_ALIGNMENT_LEFT
-	_text(head,"Add to bank",96,RpgStyle.MUTED,14)
-	_text(head,"Take",50,RpgStyle.MUTED,14)
+	for key in PERMISSIONS:
+		var label := _text(head,"Add to bank" if key=="deposit" else "Take",PERMISSIONS[key],RpgStyle.MUTED,14)
+		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	var rows := _list(Rect2(0,88,content.size.x,366))
 	for row in _sorted():
 		_member(_line(rows),row)
@@ -358,16 +362,23 @@ func _sorted() -> Array:
 		return left>right if backwards else left<right)
 	return rows
 
+func _member_text(line: HBoxContainer, key: String, value: String, tint := RpgStyle.PALE) -> void:
+	var label := _text(line,value,COLUMNS[key],tint)
+	var inset := StyleBoxEmpty.new()
+	inset.content_margin_left = COLUMN_INSET
+	label.add_theme_stylebox_override("normal",inset)
+	label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+
 func _member(line: HBoxContainer, row: Dictionary) -> void:
-	_text(line,row.name,COLUMNS.name-12,RpgStyle.PALE if row.online else RpgStyle.MUTED)
-	_text(line,ROLES[row.role],COLUMNS.role,RpgStyle.GOLD if row.role else RpgStyle.PALE)
-	_text(line,"T%d" % row.tier if row.tier else "–",COLUMNS.tier)
-	_text(line,"Online" if row.online else _ago(row.seen),COLUMNS.seen,Color("8fe388") if row.online else RpgStyle.MUTED)
+	_member_text(line,"name",row.name,RpgStyle.PALE if row.online else RpgStyle.MUTED)
+	_member_text(line,"role",ROLES[row.role],RpgStyle.GOLD if row.role else RpgStyle.PALE)
+	_member_text(line,"tier","T%d" % row.tier if row.tier else "–")
+	_member_text(line,"seen","Online" if row.online else _ago(row.seen),Color("8fe388") if row.online else RpgStyle.MUTED)
 	var below: bool = manages() and row.role<home.me.role
-	for key in ["deposit","withdraw"]:
-		var holder := Control.new()
+	for key in PERMISSIONS:
+		var holder := CenterContainer.new()
 		line.add_child(holder)
-		holder.custom_minimum_size.x = 96 if key=="deposit" else 50
+		holder.custom_minimum_size.x = PERMISSIONS[key]
 		var box := Button.new()
 		holder.add_child(box)
 		RpgStyle.gild(box)
@@ -375,8 +386,7 @@ func _member(line: HBoxContainer, row: Dictionary) -> void:
 		box.button_pressed = row[key]
 		box.disabled = not below
 		box.focus_mode = FOCUS_NONE
-		box.position = Vector2(20 if key=="deposit" else 4,3)
-		box.size = Vector2(25,25)
+		box.custom_minimum_size = Vector2(25,25)
 		box.draw.connect(func():
 			if box.button_pressed:
 				box.draw_polyline(PackedVector2Array([Vector2(6,13),Vector2(11,18),Vector2(19,7)]),RpgStyle.GOLD if below else RpgStyle.MUTED,3,true))

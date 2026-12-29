@@ -191,6 +191,8 @@ func _physics_process(delta: float) -> void:
 			elif _basic_ack_tick < 0 or next.tick >= _basic_ack_tick + 5:
 				_clear_input()
 		frame_applied.emit(last_frame)
+	# Positions and the safe layout can arrive between combat snapshots.
+	_sync_stances(net,last_frame)
 	if last_frame.is_empty():
 		return
 	var me: Dictionary = last_frame.heroes.get(str(net.self_id),{})
@@ -419,6 +421,26 @@ func _note_zone(net: Node) -> bool:
 		hud.announce_zone(not pvp)
 	_zone = int(pvp)
 	return crossed
+
+# Follow the same server safety flag as the HUD for our own hero. Other
+# players can be on the opposite side of the border from this client.
+func _sync_stances(net: Node, frame: Dictionary) -> void:
+	var arena: bool = net.arena != null and net.arena.active
+	var duel: bool = frame.get("duel",false)
+	var area: Dictionary = net.safe_zones
+	var mapped: bool = area.get("region","") == RegionState.current_id()
+	if arena or duel:
+		player.carry.set_safe(false)
+	elif not frame.is_empty():
+		player.carry.set_safe(not pvp)
+	elif mapped:
+		player.carry.follow_zone(area,player.global_position)
+	for id in net.peers:
+		var peer: CharacterBody3D = net.peers[id]
+		if arena or (duel and id == frame.opponent):
+			peer.carry.set_safe(false)
+		elif mapped:
+			peer.carry.follow_zone(area,peer.global_position)
 
 func _apply_frame(net: Node, frame: Dictionary) -> void:
 	_guarded.clear()

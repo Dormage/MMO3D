@@ -1,7 +1,7 @@
 //! One versioned NPC layer per region. Service numbers are protocol IDs,
 //! never row indices.
 
-use std::collections::{BTreeMap, HashMap};
+use std::collections::{BTreeMap, HashMap, HashSet};
 use std::path::{Path, PathBuf};
 
 use anyhow::{Context, bail};
@@ -76,6 +76,7 @@ pub struct Editor {
     pub revision: String,
     pub sites: Vec<Row>,
     pub catalog: BTreeMap<String, String>,
+    pub scenery: Vec<String>,
     #[serde(rename = "cityServices", skip_serializing_if = "Vec::is_empty")]
     pub city_services: Vec<Row>,
 }
@@ -94,11 +95,13 @@ struct Version {
     services: HashMap<i32, Point>,
     actors: HashMap<i32, Point>,
     packet_actors: Vec<NpcActor>,
+    blocked: Vec<bool>,
 }
 
 pub struct NpcLayout {
     catalog: BTreeMap<String, String>,
     defaults: HashMap<i32, Row>,
+    ambient: HashSet<String>,
     map_connected: Vec<bool>,
     file: PathBuf,
     version: Version,
@@ -156,13 +159,21 @@ impl NpcLayout {
             .with_context(|| format!("reading {}", data_dir.join("townsfolk.json").display()))?;
         let roster: Map<String, Value> =
             serde_json::from_str(&roster_text).context("parsing data/townsfolk.json")?;
+        let mut ambient = HashSet::new();
         for (key, value) in roster {
             let data = value
                 .as_object()
                 .ok_or_else(|| invalid("Invalid townsfolk catalog"))?;
             let name = data.get("name").and_then(Value::as_str).unwrap_or("");
             let role = data.get("role").and_then(Value::as_str).unwrap_or("");
-            catalog.insert(key, format!("{name} · {role}"));
+            if data.get("ambient").and_then(Value::as_bool) == Some(true)
+                || data.get("ambient_region").and_then(Value::as_str) == Some(map.region())
+            {
+                ambient.insert(key.clone());
+                catalog.insert(key, format!("{name} · {role} (scenery)"));
+            } else {
+                catalog.insert(key, format!("{name} · {role}"));
+            }
         }
         let mut defaults: HashMap<i32, Row> = HashMap::new();
         let mut order = Vec::new();
@@ -224,11 +235,34 @@ impl NpcLayout {
                 }
             }
         }
-        // A fresh city ships with its two counters and nine workshops.
-        // Other actors still require editor placement. Saved layers take priority.
+        let mut market = Vec::new();
+        let market_file = match map.region() {
+            "ruins2" => Some("black_market_posts.json"),
+            "desert" => Some("bazaar_posts.json"),
+            _ => None,
+        };
+        if let Some(filename) = market_file {
+            let path = data_dir.join(filename);
+            market = serde_json::from_str::<Vec<Row>>(
+                &std::fs::read_to_string(&path).with_context(|| format!("reading {filename}"))?,
+            )
+            .with_context(|| format!("parsing {filename}"))?;
+            for post in &market {
+                if !ambient.contains(&post.key) || defaults.insert(post.id, post.clone()).is_some()
+                {
+                    bail!("Invalid market post {}", post.id);
+                }
+                order.push(post.id);
+            }
+        }
         let mut rows: Vec<Row> = order
             .into_iter()
-            .filter(|&id| use_defaults || city_service(map.region(), id))
+            .filter(|&id| {
+                use_defaults
+                    || city_service(map.region(), id)
+                    || (map.region() == "ruins2" && id == 101)
+                    || (market_file.is_some() && ambient.contains(&defaults[&id].key))
+            })
             .map(|id| defaults[&id].clone())
             .collect();
         let mut previous = None;
@@ -236,11 +270,12 @@ impl NpcLayout {
             let text = std::fs::read_to_string(&file)
                 .with_context(|| format!("reading {}", file.display()))?;
             previous = Some(text.clone());
-            rows = validate_rows(&text, &catalog, &defaults, &map_connected, map)?;
+            rows = validate_rows(&text, &catalog, &defaults, &map_connected, map, &market)?;
         }
-        let version = build(map, rows, &defaults, &map_connected, &catalog)?;
+        let version = build(map, rows, &map_connected, &ambient)?;
         Ok(Self {
             catalog,
+            ambient,
             defaults,
             map_connected,
             file,
@@ -249,7 +284,7 @@ impl NpcLayout {
         })
     }
 
-    fn approach(map: &NavigationMap, map_connected: &[bool], row: &Row) -> Point {
+    fn approach(map: &NavigationMap, map_connected: &[bool], blocked: &[bool], row: &Row) -> Point {
         let point = row.point();
         for offset in [0, 45, -45, 90, -90, 135, -135, 180] {
             let angle = (row.yaw + offset as f64).to_radians();
@@ -258,16 +293,22 @@ impl NpcLayout {
                 point.y + mm(1.65 * angle.cos()),
                 point.height,
             );
-            let cell = map.nearest(goal, 550, 450);
-            if cell >= 0
-                && map_connected[cell as usize]
-                && map.unique_surface(map.point(cell).horizontal()) == cell
-            {
+            let cell = map.nearest_where(goal, 550, 450, |id| {
+                map_connected[id as usize]
+                    && !blocked[id as usize]
+                    && map.unique_surface(map.point(id).horizontal()) == id
+            });
+            if cell >= 0 {
                 return map.point(cell);
             }
         }
-        let cell = map.nearest(point, 2100, 750);
+        let cell = map.nearest_where(point, 2100, 750, |id| !blocked[id as usize]);
         if cell < 0 { point } else { map.point(cell) }
+    }
+
+    /// The cells of the map that the stations of this layout stand on.
+    pub fn blocked(&self) -> &[bool] {
+        &self.version.blocked
     }
 
     pub fn service(&self, id: i32) -> Option<Point> {
@@ -285,9 +326,18 @@ impl NpcLayout {
     /// NPC identities known to the region, including catalog entries that
     /// are not currently placed. Quest validation uses this set.
     pub fn known_ids(&self) -> Vec<i32> {
-        let mut ids: std::collections::BTreeSet<i32> = self.defaults.keys().copied().collect();
+        let mut ids: std::collections::BTreeSet<i32> = self
+            .defaults
+            .values()
+            .filter(|row| !self.ambient.contains(&row.key))
+            .map(|row| row.id)
+            .collect();
         for row in &self.version.sites {
-            ids.insert(row.id);
+            if self.ambient.contains(&row.key) {
+                ids.remove(&row.id);
+            } else {
+                ids.insert(row.id);
+            }
         }
         ids.into_iter().collect()
     }
@@ -326,6 +376,12 @@ impl NpcLayout {
             revision: self.version.revision.clone(),
             sites: self.version.sites.clone(),
             catalog: self.catalog.clone(),
+            scenery: self
+                .catalog
+                .keys()
+                .filter(|k| self.ambient.contains(*k))
+                .cloned()
+                .collect(),
         }
     }
 
@@ -346,13 +402,7 @@ impl NpcLayout {
             &self.map_connected,
             map,
         )?;
-        let next = build(
-            map,
-            rows,
-            &self.defaults,
-            &self.map_connected,
-            &self.catalog,
-        )?;
+        let next = build(map, rows, &self.map_connected, &self.ambient)?;
         if let Some(parent) = self.file.parent() {
             std::fs::create_dir_all(parent)
                 .with_context(|| format!("creating {}", parent.display()))?;
@@ -365,7 +415,19 @@ impl NpcLayout {
         if self.previous != current {
             bail!("NPC file changed externally. Restart and reload.");
         }
-        let json = serde_json::to_string(&next.sites)?;
+        // Keep the existing array format. Remember explicit removals, even
+        // when an editor deletes every last guard and bystander.
+        let mut saved = serde_json::to_value(&next.sites)?;
+        if self.region() == "ruins2"
+            && let Some(i) = next.sites.iter().position(|row| row.id == 101)
+        {
+            saved[i]["marketStaffed"] = Value::Bool(true);
+            saved[i]["marketActivities"] = Value::Bool(true);
+        }
+        if self.region() == "desert" && !next.sites.is_empty() {
+            saved[0]["bazaarStaffed"] = Value::Bool(true);
+        }
+        let json = serde_json::to_string(&saved)?;
         let parent = self.file.parent().expect("NPC file has a parent");
         let temp = parent.join(format!("npcs-{}.tmp", uuid_v4()));
         std::fs::write(&temp, &json)?;
@@ -380,14 +442,161 @@ impl NpcLayout {
     }
 }
 
+// Upgrade a legacy staffed square in memory. Leave custom placements and
+// IDs intact, skip occupied posts, and flank the actual dealer if moved.
+fn staff_market(
+    map: &NavigationMap,
+    connected: &[bool],
+    rows: &mut Vec<Row>,
+    market: &[Row],
+    dealer: Option<&Row>,
+) {
+    for post in market {
+        if rows.len() >= 160
+            || rows
+                .iter()
+                .any(|r| r.id == post.id || (r.key == post.key && post.key != "ninekeys_guard"))
+        {
+            continue;
+        }
+        let mut row = post.clone();
+        if let Some(dealer) = dealer
+            && matches!(post.id, 1110 | 1111)
+            && (dealer.x != 4. || dealer.z != -21. || dealer.yaw != 0.)
+        {
+            let (sin, cos) = dealer.yaw.to_radians().sin_cos();
+            let x = dealer.x + (post.x - 4.) * cos + (post.z + 21.) * sin;
+            let z = dealer.z - (post.x - 4.) * sin + (post.z + 21.) * cos;
+            let cell = map.nearest(Point::new(mm(x), mm(z), mm(dealer.height)), 550, 750);
+            if cell < 0 {
+                continue;
+            }
+            let point = map.point(cell);
+            if !connected[cell as usize] || map.unique_surface(point.horizontal()) != cell {
+                continue;
+            }
+            row.x = point.x as f64 / 1000.;
+            row.z = point.y as f64 / 1000.;
+            row.height = point.height as f64 / 1000.;
+            row.yaw = (dealer.yaw + row.yaw) % 360.;
+        }
+        // Leave room around workshops an operator may have moved into the plaza.
+        if map.region() == "desert"
+            && rows.iter().any(|r| {
+                station_box(map.region(), r.id)
+                    .is_some_and(|size| station_distance(r, size, row.point()) < 0.65)
+            })
+        {
+            continue;
+        }
+        if !rows.iter().any(|other| too_close(&row, other)) {
+            rows.push(row);
+        }
+    }
+}
+
+/// The radius of the body in player.tscn, in metres.
+const PLAYER_RADIUS: f64 = 0.3;
+
+/// Half the width and depth of a station, with its turning margin and the
+/// offset of its box, in metres. Matches the collision boxes that
+/// scripts/town_furniture.gd and `_dealer()` in scripts/town_services.gd build.
+/// Villagers never block the way.
+fn station_box(region: &str, id: i32) -> Option<(f64, f64, f64)> {
+    let level = f64::from((id - 109).rem_euclid(3) + 1);
+    let (width, depth, offset) = match id {
+        101 if region == "ruins2" => (1., 0.8, 0.),
+        101 | 107 => (1.48, 1.22, 0.),
+        102 => (2.2, 1.05, 0.),
+        103 => (1.58, 1.36, 0.),
+        104 => (3.46, 1.45, 0.),
+        105 => (0.84, 0.78, 0.),
+        106 => (1.18, 0.78, 0.15),
+        109..=111 => (1.7 + 0.38 * level, 1.36, 0.),
+        112..=117 => (1.48 + 0.45 * level, 1.78, 0.),
+        118 => (1.25, 0.72, 0.),
+        _ => return None,
+    };
+    let margin = match id {
+        103 | 107 => 0.18,
+        109..=117 if region == "desert" => 0.28,
+        _ => 0.,
+    };
+    Some((width / 2. + margin, depth / 2. + margin, offset))
+}
+
+/// Horizontal clearance to the edge of a rotated station on the same floor.
+fn station_distance(row: &Row, size: (f64, f64, f64), point: Point) -> f64 {
+    if (f64::from(point.height) / 1000. - row.height).abs() >= 1.8 {
+        return f64::INFINITY;
+    }
+    let (half_x, half_z, offset) = size;
+    let dx = f64::from(point.x) / 1000. - row.x;
+    let dz = f64::from(point.y) / 1000. - row.z;
+    let (sin, cos) = row.yaw.to_radians().sin_cos();
+    let x = ((dx * cos - dz * sin) - offset).abs() - half_x;
+    let z = (dx * sin + dz * cos).abs() - half_z;
+    x.max(0.).hypot(z.max(0.))
+}
+
+/// Every cell where a player's body would touch a station.
+fn blocked_cells(map: &NavigationMap, rows: &[Row]) -> Vec<bool> {
+    let boxes: Vec<_> = rows
+        .iter()
+        .filter_map(|row| station_box(map.region(), row.id).map(|size| (row, size)))
+        .collect();
+    (0..map.size() as i32)
+        .map(|id| {
+            let point = map.point(id);
+            boxes
+                .iter()
+                .any(|(row, size)| station_distance(row, *size, point) < PLAYER_RADIUS)
+        })
+        .collect()
+}
+
+fn too_close(a: &Row, b: &Row) -> bool {
+    let a = a.point();
+    let b = b.point();
+    a.horizontal().distance_squared(b.horizontal()) < 1_000_000
+        && (a.height - b.height).abs() < 2000
+}
+
 fn validate_rows(
     text: &str,
     catalog: &BTreeMap<String, String>,
     defaults: &HashMap<i32, Row>,
     connected: &[bool],
     map: &NavigationMap,
+    market: &[Row],
 ) -> anyhow::Result<Vec<Row>> {
-    let mut rows: Vec<Row> = serde_json::from_str(text).context("Invalid NPC file")?;
+    let saved: Vec<Value> = serde_json::from_str(text).context("Invalid NPC file")?;
+    let staffed = saved
+        .iter()
+        .any(|r| r["id"] == 101 && r["marketStaffed"] == true);
+    let with_activities = saved
+        .iter()
+        .any(|r| r["id"] == 101 && r["marketActivities"] == true);
+    let bazaar_staffed = saved.iter().any(|r| r["bazaarStaffed"] == true);
+    let mut rows: Vec<Row> = serde_json::from_value(Value::Array(saved))?;
+    if map.region() == "desert" && !bazaar_staffed && rows.iter().any(|r| matches!(r.id, 103 | 104))
+    {
+        staff_market(map, connected, &mut rows, market, None);
+    }
+    if map.region() == "ruins2"
+        && !with_activities
+        && !market.is_empty()
+        && let Some(dealer) = rows.iter().find(|row| row.id == 101).cloned()
+    {
+        rows = validate_rows_value(rows, catalog, defaults, connected, map)?;
+        // Preserve deletions in the first version of the staffed market.
+        let additions: Vec<_> = market
+            .iter()
+            .filter(|post| !staffed || post.id >= 1114)
+            .cloned()
+            .collect();
+        staff_market(map, connected, &mut rows, &additions, Some(&dealer));
+    }
     // Only migrate exact pre-renovation counter and watch posts. Old
     // furniture positions cannot be validated as editor ground.
     if map.region() == "town" {
@@ -410,6 +619,30 @@ fn validate_rows(
         }
     }
     validate_rows_value(rows, catalog, defaults, connected, map)
+}
+
+// The previous authored crew stood between editor grid cells. Those exact
+// posts must still round-trip when an operator saves a different market edit.
+fn original_market_post(region: &str, row: &Row, original: Option<&Row>) -> bool {
+    const POSTS: [(i32, i32); 10] = [
+        (7, -8),
+        (-2, -18),
+        (18, -31),
+        (9, -19),
+        (-2, -16),
+        (-5, -31),
+        (16, -31),
+        (8, -37),
+        (-3, -31),
+        (9, -21),
+    ];
+    region == "ruins2"
+        && (1100..=1109).contains(&row.id)
+        && original.is_some_and(|r| r.key == row.key)
+        && {
+            let (x, z) = POSTS[(row.id - 1100) as usize];
+            row.point() == Point::new(x * 1000, z * 1000, 2450)
+        }
 }
 
 fn validate_rows_value(
@@ -447,7 +680,7 @@ fn validate_rows_value(
         let original = defaults.get(&row.id);
         let unchanged =
             original.is_some_and(|value| value.key == row.key && value.point() == point);
-        if !unchanged {
+        if !unchanged && !original_market_post(map.region(), &row, original) {
             let cell = map.surface(point, 0);
             if cell < 0
                 || connected.get(cell as usize).copied() != Some(true)
@@ -457,16 +690,8 @@ fn validate_rows_value(
                 bail!("Place NPCs on unambiguous walkable ground.");
             }
         }
-        for other in &out {
-            let other_point = other.point();
-            if point
-                .horizontal()
-                .distance_squared(other_point.horizontal())
-                < 1_000_000
-                && (point.height - other_point.height).abs() < 2000
-            {
-                bail!("Keep NPCs at least 1 m apart.");
-            }
+        if out.iter().any(|other| too_close(&row, other)) {
+            bail!("Keep NPCs at least 1 m apart.");
         }
         out.push(row);
     }
@@ -476,20 +701,22 @@ fn validate_rows_value(
 fn build(
     map: &NavigationMap,
     rows: Vec<Row>,
-    _defaults: &HashMap<i32, Row>,
     connected: &[bool],
-    _catalog: &BTreeMap<String, String>,
+    ambient: &HashSet<String>,
 ) -> anyhow::Result<Version> {
     let mut services = HashMap::new();
     let mut actors = HashMap::new();
     let mut packet_actors = Vec::with_capacity(rows.len());
+    let blocked = blocked_cells(map, &rows);
     for row in &rows {
         let point = row.point();
         if row.id < 1000 {
             services.insert(row.id, point);
         }
-        actors.insert(row.id, point);
-        let target = NpcLayout::approach(map, connected, row);
+        if !ambient.contains(&row.key) {
+            actors.insert(row.id, point);
+        }
+        let target = NpcLayout::approach(map, connected, &blocked, row);
         packet_actors.push(NpcActor {
             id: row.id,
             key: row.key.clone(),
@@ -505,6 +732,7 @@ fn build(
         services,
         actors,
         packet_actors,
+        blocked,
     })
 }
 
@@ -513,6 +741,7 @@ mod tests {
     use std::path::Path;
 
     use super::*;
+    use crate::game::models::position::WorldPosition;
     use crate::protocol::NetEncodable;
 
     fn paths() -> (NavigationMap, std::path::PathBuf, std::path::PathBuf) {
@@ -556,6 +785,239 @@ mod tests {
         .unwrap();
         assert_eq!(layout.label(101), "Marra Ninekeys · Black Market");
         assert_eq!(layout.service(101), Some(Point::new(4000, -21000, 2450)));
+    }
+
+    #[test]
+    fn only_the_ground_under_a_station_is_blocked_and_it_moves_along() {
+        use crate::game::models::movement::MovementOwner::Manual;
+        use crate::game::services::movement::MovementPlanner;
+        let (mut map, data, content) = paths();
+        let directory = tempfile::tempdir().unwrap();
+        let mut layout = NpcLayout::new(&map, directory.path(), &data, &content).unwrap();
+        map.set_blocked(layout.blocked().to_vec());
+        let mut planner = MovementPlanner::new(&map);
+        let from = map.point(map.nearest(map.spawn(), 750, 500));
+        let mut sites = layout.editor().sites;
+        let smelter = sites.iter_mut().find(|row| row.id == 114).unwrap();
+        let old = map.point(map.surface(smelter.point(), 750)).horizontal();
+        assert!(planner.route(&map, Manual, from, old).is_none());
+        // Move it right onto the spawn. Whoever stands there can still leave.
+        let spot = map
+            .walkable_surfaces()
+            .into_iter()
+            .filter(|p| map.unique_surface(p.horizontal()) >= 0)
+            .filter(|p| {
+                sites.iter().all(|r| {
+                    r.point().horizontal().distance_squared(p.horizontal()) > 6_000 * 6_000
+                })
+            })
+            .min_by_key(|p| p.horizontal().distance_squared(from.horizontal()))
+            .unwrap();
+        let smelter = sites.iter_mut().find(|row| row.id == 114).unwrap();
+        smelter.x = f64::from(spot.x) / 1000.;
+        smelter.z = f64::from(spot.y) / 1000.;
+        smelter.height = f64::from(spot.height) / 1000.;
+        assert!(
+            planner
+                .route(&map, Manual, from, spot.horizontal())
+                .is_some()
+        );
+        let revision = Some(layout.editor().revision);
+        layout
+            .save(
+                &map,
+                Draft {
+                    revision,
+                    sites: Some(sites),
+                },
+            )
+            .unwrap();
+        map.set_blocked(layout.blocked().to_vec());
+        assert!(planner.route(&map, Manual, from, old).is_some());
+        assert!(
+            planner
+                .route(&map, Manual, from, spot.horizontal())
+                .is_none()
+        );
+        // Every counter keeps a free, reachable place in front of it.
+        for actor in layout.packet_actors() {
+            let front = WorldPosition::new(actor.approach[0], actor.approach[2]);
+            assert!(
+                planner.route(&map, Manual, from, front).is_some(),
+                "{}",
+                actor.id
+            );
+        }
+    }
+
+    #[test]
+    fn bazaar_residents_are_scenery_and_saved_edits_survive_reload() {
+        let root = Path::new(env!("CARGO_MANIFEST_DIR"));
+        let map = NavigationMap::load(&root.join("maps/desert.nav")).unwrap();
+        let dir = tempfile::tempdir().unwrap();
+        let file = dir.path().join("desert-npcs.json");
+        let load =
+            || NpcLayout::new(&map, dir.path(), &root.join("../data"), &root.join("data")).unwrap();
+        let layout = load();
+        let editor = layout.editor();
+        let mut services = editor.sites.clone();
+        services.retain(|row| row.id < 1000);
+        assert_eq!(editor.sites.len(), services.len() + 12);
+        for id in 1300..=1311 {
+            let row = editor.sites.iter().find(|r| r.id == id).unwrap();
+            assert!(editor.scenery.contains(&row.key) && editor.catalog.contains_key(&row.key));
+            assert!(layout.actor(id).is_none() && !layout.known_ids().contains(&id));
+            assert!(layout.packet_actors().iter().any(|r| r.id == id));
+            let cell = map.nearest(row.point(), 500, 500);
+            assert!(cell >= 0 && layout.map_connected[cell as usize], "{row:?}");
+            assert!(!layout.blocked()[cell as usize], "{row:?}");
+        }
+        std::fs::write(&file, serde_json::to_string(&services).unwrap()).unwrap();
+        let mut upgraded = load();
+        assert_eq!(upgraded.rows(), editor.sites);
+        let mut sites = upgraded.editor().sites;
+        sites.retain(|r| r.id != 1311);
+        sites.iter_mut().find(|r| r.id == 1308).unwrap().yaw = 67.;
+        upgraded
+            .save(
+                &map,
+                Draft {
+                    revision: Some(upgraded.editor().revision),
+                    sites: Some(sites.clone()),
+                },
+            )
+            .unwrap();
+        assert_eq!(load().rows(), sites);
+        std::fs::write(&file, "[]").unwrap();
+        assert!(load().rows().is_empty());
+    }
+
+    #[test]
+    fn market_crowd_is_editable_without_granting_interaction() {
+        let root = Path::new(env!("CARGO_MANIFEST_DIR"));
+        let map = NavigationMap::load(&root.join("maps/ruins2.nav")).unwrap();
+        let directory = tempfile::tempdir().unwrap();
+        let load = || {
+            NpcLayout::new(
+                &map,
+                directory.path(),
+                &root.join("../data"),
+                &root.join("data"),
+            )
+            .unwrap()
+        };
+        let mut layout = load();
+        let mut sites = layout.editor().sites;
+        assert_eq!(sites.len(), 23);
+        let editor = layout.editor();
+        for row in sites.iter().filter(|r| r.id >= 1114) {
+            let key = &row.key;
+            assert!(editor.scenery.contains(key));
+            assert!(editor.catalog.contains_key(key));
+        }
+        assert_eq!(
+            sites.iter().filter(|r| r.key == "ninekeys_guard").count(),
+            4
+        );
+        assert_eq!(layout.actor(101), layout.service(101));
+        let known = layout.known_ids();
+        for row in sites.iter().filter(|r| r.id >= 1000) {
+            assert!(layout.actor(row.id).is_none());
+            assert!(!known.contains(&row.id));
+            let cell = map.nearest(row.point(), 500, 500);
+            assert!(cell >= 0 && layout.map_connected[cell as usize], "{row:?}");
+        }
+        let guard = sites.iter_mut().find(|r| r.id == 1110).unwrap();
+        let point = map.point(map.nearest(Point::new(1250, -20250, 2450), 550, 750));
+        guard.x = point.x as f64 / 1000.;
+        guard.z = point.y as f64 / 1000.;
+        guard.height = point.height as f64 / 1000.;
+        guard.yaw = 47.;
+        sites.retain(|r| r.id != 1113 && r.id != 1115);
+        layout
+            .save(
+                &map,
+                Draft {
+                    revision: Some(layout.editor().revision),
+                    sites: Some(sites.clone()),
+                },
+            )
+            .unwrap();
+        let loaded = load();
+        assert_eq!(loaded.rows(), sites);
+        let wire = loaded
+            .packet_actors()
+            .iter()
+            .find(|a| a.id == 1110)
+            .unwrap();
+        assert_eq!(wire.pos, [point.x, point.height, point.y]);
+        assert_eq!(wire.yaw, 47000);
+        assert!(loaded.packet_actors().iter().all(|a| a.id != 1113));
+    }
+
+    #[test]
+    fn saved_market_follows_the_dealer_once_and_respects_user_edits() {
+        let root = Path::new(env!("CARGO_MANIFEST_DIR"));
+        let map = NavigationMap::load(&root.join("maps/ruins2.nav")).unwrap();
+        let directory = tempfile::tempdir().unwrap();
+        let file = directory.path().join("ruins2-npcs.json");
+        let load = || {
+            NpcLayout::new(
+                &map,
+                directory.path(),
+                &root.join("../data"),
+                &root.join("data"),
+            )
+            .unwrap()
+        };
+        let p = map.point(map.nearest(Point::new(4250, -24250, 2450), 550, 750));
+        let dealer = Row {
+            id: 101,
+            key: "service_101".into(),
+            x: p.x as f64 / 1000.,
+            z: p.y as f64 / 1000.,
+            height: p.height as f64 / 1000.,
+            yaw: 90.,
+        };
+        let saved = vec![
+            dealer.clone(),
+            Row {
+                id: 1100,
+                key: "kest".into(),
+                x: 7.,
+                z: -8.,
+                height: 2.45,
+                yaw: -21.,
+            },
+        ];
+        std::fs::write(&file, serde_json::to_string(&saved).unwrap()).unwrap();
+        let mut layout = load();
+        assert_eq!(layout.service(101), Some(p));
+        assert_eq!(layout.rows()[1], saved[1]);
+        for id in [1110, 1111] {
+            let post = layout.rows().iter().find(|r| r.id == id).unwrap();
+            assert!((post.x - dealer.x).abs() < 0.6 && (post.z - dealer.z).abs() > 1.);
+        }
+        layout
+            .save(
+                &map,
+                Draft {
+                    revision: Some(layout.editor().revision),
+                    sites: Some(saved.clone()),
+                },
+            )
+            .unwrap();
+        assert_eq!(load().rows(), saved);
+        // An older save with the sentries deliberately removed keeps them
+        // removed but gains the new activities. Later removals persist.
+        let mut old = serde_json::to_value(&saved).unwrap();
+        old[0]["marketStaffed"] = Value::Bool(true);
+        std::fs::write(&file, old.to_string()).unwrap();
+        let upgraded = load();
+        assert!(upgraded.rows().iter().all(|r| r.id != 1110));
+        assert!(upgraded.rows().iter().any(|r| r.id == 1114));
+        std::fs::write(&file, "[]").unwrap();
+        assert!(load().rows().is_empty());
     }
 
     #[test]

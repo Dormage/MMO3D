@@ -123,6 +123,9 @@ pub(crate) fn publish(sim: &Sim, tick: u64) {
             continue;
         };
         for row in layout.rows() {
+            if layout.actor(row.id).is_none() {
+                continue;
+            }
             npcs.push(NpcInput {
                 region,
                 id: row.id,

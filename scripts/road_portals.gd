@@ -4,7 +4,6 @@ extends Node3D
 
 const DATA_PATH := "res://data/road_portals.json"
 const PORTAL_SCENE := preload("res://scenes/road_portal.tscn")
-const SCALE := .4
 const Goods := preload("res://scripts/town_goods.gd")
 
 var game: Node
@@ -67,7 +66,6 @@ func _spawn(id: String, gate: Dictionary, other: Dictionary, current_region: Str
 	var index := RegionState.index_of(to_region)
 	var to_name := String(RegionState.regions[index].get("name", to_region)) if index >= 0 else to_region
 	var portal := PORTAL_SCENE.instantiate()
-	portal.portal_scale = SCALE
 	portal.name = "RoadPortal_" + id
 	add_child(portal)
 	portal.global_position = site
@@ -75,8 +73,8 @@ func _spawn(id: String, gate: Dictionary, other: Dictionary, current_region: Str
 	var facing := Vector3(approach.x - site.x, 0, approach.z - site.z).normalized()
 	if facing.is_zero_approx():
 		facing = Vector3.BACK
-	if absf(facing.x) > .95:
-		facing.z = .58
+	if absf(facing.z) < .78:
+		facing.z = 1.08 if facing.z >= 0. else -1.08
 	portal.look_at(site + facing, Vector3.UP)
 	portal.configure(id, gate.link, to_region, to_name, site, approach, _metres(other.approach))
 	portals.append(portal)

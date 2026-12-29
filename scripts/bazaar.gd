@@ -5,6 +5,8 @@ static func condition(root: Node3D) -> void:
 	shadow.cull_mode = BaseMaterial3D.CULL_DISABLED
 	for node in root.find_children("SM_*","MeshInstance3D",true,false):
 		var mi := node as MeshInstance3D
+		if mi.name == &"SM_rampart":
+			mi.mesh = preload("res://scripts/bazaar_west_gate.gd").open_wall(mi.mesh)
 		if mi.name == &"SM_flora_desert":
 			var surfaces: Array[int] = []
 			for i in mi.mesh.get_surface_count():

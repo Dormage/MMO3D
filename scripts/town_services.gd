@@ -32,6 +32,15 @@ var last_layout: Dictionary = {}
 var last_gates := {}
 var chatter := 2.0
 var speaker := 0
+const Camp = preload("res://scripts/smuggler_camp.gd")
+var camp: Camp
+
+func _market_crew() -> Camp:
+	if not camp:
+		camp = Camp.new()
+		game.map.add_child(camp)
+	return camp
+
 
 func _villager(key: String) -> StaticBody3D:
 	var actor := Cast.create(key)
@@ -79,6 +88,9 @@ func _apply_gate(gates: Dictionary) -> void:
 	bodies[Goods.PORTAL].global_position = RegionState.portal_position
 
 func _apply_layout(layout: Dictionary) -> void:
+	# The list of the next region can arrive while this map is still up.
+	if RegionState.transition_in_progress:
+		return
 	if layout.is_empty() or layout.region != RegionState.current_id() or is_same(layout,last_layout):
 		return
 	var first_sync := last_layout.is_empty()
@@ -89,12 +101,16 @@ func _apply_layout(layout: Dictionary) -> void:
 		# Offline decorations have no interaction body. Replace them only on first sync.
 		for guard in get_tree().get_nodes_in_group("city_guards"):
 			guard.queue_free()
-		for member in get_tree().get_nodes_in_group("smugglers"):
-			member.get_parent().set_process(false)
-			member.queue_free()
+	var ambient := {}
 	var keep := {Goods.PORTAL:true}
 	for row in layout.actors:
 		var id := int(row.id)
+		var point := Vector3(row.pos[0],row.pos[1],row.pos[2])*.001
+		var person: Dictionary = roster.get(row.key,{})
+		if person.get("ambient",false) or person.get("ambient_region","") == layout.region:
+			ambient[id] = true
+			_market_crew().place(id,row.key,point,float(row.yaw)*.001)
+			continue
 		keep[id] = true
 		if id >= 1000 and bodies.has(id) and bodies[id].get_meta("person","") != row.key:
 			_remove_actor(id)
@@ -102,18 +118,47 @@ func _apply_layout(layout: Dictionary) -> void:
 			if id >= 1000:
 				_register(id,_villager(row.key))
 			elif id == Goods.MARKET and RegionState.current_id()=="ruins2":
-				_register(id,_villager("marra"))
+				_register(id,_dealer())
 			else:
 				_register(id,Furniture.new().build(game.map,id))
 		var body: StaticBody3D = bodies[id]
-		body.global_position = Vector3(row.pos[0],row.pos[1],row.pos[2])*.001
+		body.global_position = point
+		if id == Goods.MARKET and layout.region == "ruins2":
+			var lift := Camp.floor_offset(point)
+			body.get_node("marra").position.y = lift
+			var hit := body.get_node("DealerPick") as CollisionShape3D
+			hit.position.y = lift + (hit.shape as BoxShape3D).size.y*.5
 		body.global_rotation = Vector3(0,deg_to_rad(float(row.yaw)*.001),0)
 		approaches[id] = Vector3(row.approach[0],row.approach[1],row.approach[2])*.001
+	if camp:
+		camp.retain(ambient)
 	for id in bodies.keys():
 		if not keep.has(id):
 			_remove_actor(id)
 	if bodies.has(Goods.HUNTER):
 		_refresh_hunter()
+
+func _dealer() -> StaticBody3D:
+	var chief := StaticBody3D.new()
+	chief.name = "MarraNinekeys"
+	chief.collision_layer = 2
+	game.map.add_child(chief)
+	chief.global_position = Vector3(4,2.45,-21)
+	var hit := CollisionShape3D.new()
+	var shape := BoxShape3D.new()
+	shape.size = Vector3(1.12,2.56,.8)
+	hit.shape = shape
+	hit.name = "DealerPick"
+	hit.position.y = shape.size.y*.5
+	chief.add_child(hit)
+	var footprint := PackedVector3Array()
+	for corner in [Vector2(-1,-1),Vector2(1,-1),Vector2(1,1),Vector2(-1,1)]:
+		footprint.append(chief.to_global(Vector3(corner.x*.5,0,corner.y*.4)))
+	chief.set_meta("nav_footprint",footprint)
+	var model := Camp.model("marra")
+	model.name = "marra"
+	chief.add_child(model)
+	return chief
 
 func build(controller: Node) -> void:
 	game = controller
@@ -126,25 +171,10 @@ func build(controller: Node) -> void:
 	actions.chosen.connect(interact)
 	menu.travel_requested.connect(_travel)
 	if RegionState.current_id() == "ruins2":
-		var chief := StaticBody3D.new()
-		chief.name = "MarraNinekeys"
-		chief.collision_layer = 2
-		game.map.add_child(chief)
-		chief.global_position = Vector3(4,2.45,-21)
-		var hit := CollisionShape3D.new()
-		var shape := BoxShape3D.new()
-		shape.size = Vector3(1,2.05,.8)
-		hit.shape = shape
-		hit.position.y = 1.025
-		chief.add_child(hit)
-		var footprint := PackedVector3Array()
-		for corner in [Vector2(-1,-1),Vector2(1,-1),Vector2(1,1),Vector2(-1,1)]:
-			footprint.append(chief.to_global(Vector3(corner.x*.5,0,corner.y*.4)))
-		chief.set_meta("nav_footprint",footprint)
-		_register(Goods.MARKET,chief)
-		var camp := preload("res://scripts/smuggler_camp.gd").new()
-		game.map.add_child(camp)
-		camp.populate(chief)
+		_register(Goods.MARKET,_dealer())
+		_setup_panels()
+		if not game.player.network:
+			_market_crew().populate()
 		return
 	if RegionState.current_id() not in ["town","desert"]:
 		return
@@ -152,6 +182,8 @@ func build(controller: Node) -> void:
 		if RegionState.current_id()=="desert" and id not in [Goods.BANKER,Goods.AUCTIONEER] and not (Goods.MILL <= id and id < Goods.ARENA):
 			continue
 		_register(id,Furniture.new().build(game.map,id))
+	if RegionState.current_id() == "desert" and not game.player.network:
+		_market_crew().populate(Camp.BAZAAR_POSTS)
 	_setup_panels()
 
 func _setup_panels() -> void:
@@ -391,6 +423,8 @@ func _hud_regions() -> Array[Rect2]:
 	return regions
 
 func _process(_delta: float) -> void:
+	if RegionState.transition_in_progress:
+		return
 	if not menu.client:
 		return
 	if menu.client.remote and game.player.network:
@@ -417,6 +451,8 @@ func _process(_delta: float) -> void:
 	for id in bodies:
 		var tag: Label = labels[id]
 		var p: Vector3 = bodies[id].global_position + Vector3.UP*(float(roster[bodies[id].get_meta("person")].height)+.24 if id >= 1000 else 2.48 if id == Goods.ARENA else 3.75 if id >= Goods.SMELTER else 3.2 if id > Goods.MILL else 1.7 if id == Goods.BENCH else 2.25)
+		if id == Goods.MARKET and RegionState.current_id()=="ruins2":
+			p.y = bodies[id].get_node("marra").global_position.y + 2.85
 		var targeted: bool = nearest == id or picked == bodies[id] or combat_target == bodies[id]
 		var plate_category: int = Nameplates.Category.TARGET if targeted else Nameplates.Category.NPC
 		var show: bool = Nameplates.show_name(plate_category,targeted,in_fight)

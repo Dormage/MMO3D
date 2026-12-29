@@ -3,15 +3,15 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://7t8b7wtisljs"
-path="res://.godot/imported/splash.jpg-256d6a870c984dcb824b757d405efc2a.ctex"
+path="res://.godot/imported/splash.png-a944da15111e165b7d150f9bebb5d567.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/ui/splash.jpg"
-dest_files=["res://.godot/imported/splash.jpg-256d6a870c984dcb824b757d405efc2a.ctex"]
+source_file="res://assets/ui/splash.png"
+dest_files=["res://.godot/imported/splash.png-a944da15111e165b7d150f9bebb5d567.ctex"]
 
 [params]
 

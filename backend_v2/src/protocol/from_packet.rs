@@ -386,6 +386,9 @@ pub(crate) fn from_client_packet(conn: ConnId, packet: Packet) -> Event {
                 resource,
             }
         }
+        MessageType::SwitchCharacter if reader.remaining() == 0 => {
+            SessionEvent::SwitchCharacterRequested { conn, sequence }
+        }
         MessageType::SignOut => SessionEvent::SignOutRequested { conn },
         MessageType::ZoneReady => {
             if reader.remaining() != 1 {

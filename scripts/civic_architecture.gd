@@ -45,6 +45,7 @@ func _spire(p: Vector3, r: float, desert: bool) -> void:
 func bank(parent: Node3D, source: MeshInstance3D, desert: bool) -> void:
 	var facade := _bazaar_bank(parent) if desert else _crown_vault(parent)
 	if source:
+		facade.layers = source.layers
 		if not source.has_meta(&"obstruction_trim"):
 			source.set_meta(&"obstruction_trim",[])
 		source.get_meta(&"obstruction_trim").append(facade)

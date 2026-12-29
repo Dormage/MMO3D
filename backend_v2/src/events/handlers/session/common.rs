@@ -8,7 +8,9 @@ use crate::game::models::inventory::Bag;
 use crate::game::models::session::Session;
 use crate::game::services::inventory as inventory_service;
 use crate::ids::ConnId;
-use crate::protocol::messages::character_list::{CharacterList, CharacterListHero, GearPiece};
+use crate::protocol::messages::character_list::{
+    CharacterList, CharacterListHero, GOLD_SINCE_BUILD, GearPiece,
+};
 use crate::protocol::messages::equipment_update::EquipmentUpdate;
 use crate::protocol::messages::ground_update::GroundUpdate;
 use crate::protocol::messages::login_response::LoginResponse;
@@ -104,7 +106,7 @@ pub(super) fn roster(
     let heroes = sim.store.roster(account_id)?;
     let mut entries = Vec::with_capacity(heroes.len());
     for hero in &heroes {
-        let gear = Bag::preview(hero.inventory.as_deref())
+        let (gear, gold) = Bag::preview(hero.inventory.as_deref())
             .map_err(anyhow::Error::msg)
             .with_context(|| format!("previewing inventory for character {}", hero.id))?;
         entries.push(CharacterListHero {
@@ -120,11 +122,16 @@ pub(super) fn roster(
                 })
                 .collect(),
             look: hero.look,
+            gold,
         });
     }
     let message = CharacterList {
         message: message.to_string(),
         heroes: entries,
+        include_gold: sim
+            .connections
+            .get(&conn)
+            .is_some_and(|info| info.build >= GOLD_SINCE_BUILD),
     };
     sim.send(conn, sequence, &message);
     Ok(())

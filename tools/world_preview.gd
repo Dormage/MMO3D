@@ -1,5 +1,6 @@
 extends SceneTree
 ## Offline dashboard viewport. Only the editor supplies populations and camera poses.
+const Camp = preload("res://scripts/smuggler_camp.gd")
 var folder := OS.get_environment("MMO_PREVIEW_DIR")
 var game
 var stream
@@ -14,6 +15,8 @@ var pitch := 45.0
 var distance := 14.0
 var revision := 0
 var dirty := 0
+var activity_points: Array[Vector3] = []
+var activity_refresh := 0.
 var previous := Vector2.ZERO
 var orbiting := false
 var poll := 0.0
@@ -52,6 +55,7 @@ func _point(p: Dictionary) -> Vector3:
 
 func _apply(draft: Dictionary) -> void:
 	revision = int(draft.get("revision",0))
+	activity_points.clear()
 	var entries := {}
 	var keep := {}
 	var region = root.get_node("RegionState").current_id()
@@ -74,19 +78,26 @@ func _apply(draft: Dictionary) -> void:
 			props[tag].model.position = point
 			props[tag].ring.position = point+Vector3.UP*.105
 		elif site.layer=="npcs":
+			var service := int(key.trim_prefix("service_")) if key.begins_with("service_") else 0
+			var dealer: bool = region=="ruins2" and service==101
+			if dealer:
+				key = "marra"
+			var person: Dictionary = villagers.get(key,{})
+			var crew: bool = dealer or person.get("ambient",false) or person.get("ambient_region","")==region
+			if person.has("activity"):
+				activity_points.append(point + Vector3.UP)
+			if crew and region=="ruins2":
+				point.y += Camp.floor_offset(point)
 			if not props.has(tag):
-				var service := int(key.trim_prefix("service_")) if key.begins_with("service_") else 0
-				if region=="ruins2" and service==101:
-					key = "marra"
 				if villagers.has(key):
-					props[tag] = cast.create(key)
+					props[tag] = Camp.model(key) if crew else cast.create(key)
 					game.map.add_child(props[tag])
 				elif service>=101 and service<=118 and service!=108:
 					props[tag] = load("res://scripts/town_furniture.gd").new().build(game.map,service)
 				else:
 					continue
 			props[tag].global_position = point
-			props[tag].global_rotation_degrees = Vector3(0,site.yaw,0)
+			props[tag].rotation_degrees = Vector3(0,site.yaw,0)
 	for tag in props.keys():
 		if not keep.has(tag):
 			var item = props[tag]
@@ -144,11 +155,21 @@ func _process(delta: float) -> bool:
 			_pose()
 	orbiting = root.has_focus() and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT)
 	previous = mouse
+	# The dashboard polls for changed JPEGs. Only refresh idle views when
+	# inspecting a nearby activity, leaving other camera views static.
+	activity_refresh -= delta
+	if dirty == 0 and activity_refresh <= 0 and DisplayServer.get_name()!="headless":
+		activity_refresh = .55
+		for point in activity_points:
+			if focus.distance_squared_to(point) < 36. and game.camera.is_position_in_frustum(point):
+				dirty = 1
+				break
 	if dirty>0:
 		dirty -= 1
 		if dirty==0 and DisplayServer.get_name()=="headless":
 			print("PREVIEW_READY monsters=",stream.actors.size()," props=",props.size()," visible=",get_nodes_in_group("population").filter(func(n): return n.visible).size())
 		if dirty==0 and DisplayServer.get_name()!="headless":
+			activity_refresh = .55
 			var image := root.get_texture().get_image()
 			if image.get_width()>1200:
 				image.resize(1200,roundi(1200.*image.get_height()/image.get_width()))

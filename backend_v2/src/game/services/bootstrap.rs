@@ -15,7 +15,7 @@ use crate::config::Config;
 use crate::game::models::nav::NavigationMap;
 use crate::ids::uuid_v4;
 
-const SOURCE_FILES: [&str; 13] = [
+const SOURCE_FILES: [&str; 12] = [
     "scripts/region_map.gd",
     "scripts/game_controller.gd",
     "scripts/nav_world.gd",
@@ -28,7 +28,6 @@ const SOURCE_FILES: [&str; 13] = [
     "scripts/town_terrain_collision.gd",
     "scripts/deck_box_index.gd",
     "data/regions.json",
-    "scripts/bazaar_west_gate.gd",
 ];
 
 pub fn start(config: &Config) -> anyhow::Result<HashMap<String, NavigationMap>> {
@@ -128,12 +127,7 @@ fn cached(cache: &Path, id: &str, source: &str) -> Option<NavigationMap> {
 pub(crate) fn source_digest(root: &Path, id: &str) -> anyhow::Result<String> {
     let mut files: Vec<String> = Vec::new();
     files.push(format!("scenes/region_{id}.tscn"));
-    for file in SOURCE_FILES.iter().take(7) {
-        files.push((*file).to_string());
-    }
-    for file in SOURCE_FILES.iter().skip(7).take(5) {
-        files.push((*file).to_string());
-    }
+    files.extend(SOURCE_FILES.map(String::from));
     let scene_path = root.join(&files[0]);
     let scene = std::fs::read_to_string(&scene_path)
         .with_context(|| format!("reading {}", scene_path.display()))?;
@@ -179,7 +173,10 @@ pub(crate) fn source_digest(root: &Path, id: &str) -> anyhow::Result<String> {
             files.push("assets/worlds/graveyard/moor.png".to_string());
             files.push("assets/worlds/graveyard/obstacles.json".to_string());
         }
-        "desert" => files.push("scripts/bazaar.gd".to_string()),
+        "desert" => {
+            files.push("scripts/bazaar.gd".to_string());
+            files.push("scripts/bazaar_west_gate.gd".to_string());
+        }
         "ruins2" => {
             files.push("scripts/second_city.gd".to_string());
             files.push("scripts/city_gates.gd".to_string());
@@ -220,7 +217,8 @@ fn export(config: &Config, id: &str, stage: &Path) -> anyhow::Result<()> {
         .arg("--script")
         .arg("tools/export_navigation.gd")
         .arg("--")
-        .arg("--temporary-bag");
+        .arg("--temporary-bag")
+        .arg("--open-ground");
     if id != "town" {
         command.arg(format!("--region={id}"));
     }

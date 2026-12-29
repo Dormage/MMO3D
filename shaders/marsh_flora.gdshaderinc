@@ -2,8 +2,6 @@
 // 0 bark, 1 leaf, 2 flesh, 3 glow, 4 eye, 5 stone, 6 bone, 7 grass.
 #include "res://shaders/ambient_wind.gdshaderinc"
 uniform sampler2D grain : filter_linear_mipmap,repeat_enable;
-// Set by scripts/wetland_flora.gd; far below while the camera flies free.
-uniform vec3 focus = vec3(0.,-900.,0.);
 varying vec3 w;
 varying vec3 foot;
 varying vec3 local;
@@ -24,15 +22,6 @@ void vertex() {
 }
 
 void fragment() {
-#ifdef TALL
-	{
-		// Thin out tall parts standing between the camera and the player.
-		vec3 eye=(VIEW_MATRIX*vec4(focus+vec3(0.,1.,0.),1.)).xyz;
-		vec2 at=VERTEX.xy/VERTEX.z*eye.z-eye.xy;
-		float fade=(1.-smoothstep(.75,1.9,length(at)))*smoothstep(.1,.9,VERTEX.z-eye.z)*.8*step(-800.,focus.y);
-		if(fract(dot(floor(FRAGCOORD.xy),vec2(.75488,.56984)))<fade) discard;
-	}
-#endif
 	int k=int(kind+.5);
 	vec3 up=VIEW_MATRIX[1].xyz;
 	vec3 n=normalize(NORMAL);

@@ -9,6 +9,7 @@ const Style := preload("res://scripts/rpg_skin.gd")
 const Icon := preload("res://scripts/item_icon.gd")
 const Catalog := preload("res://scripts/item_catalog.gd")
 const LIMIT := 8
+const STAGE_ASPECT := 1.8
 const CARD := Vector2(330,70)
 const PLACES := {
 	"town":preload("res://assets/ui/origins/region-town.webp"),
@@ -42,6 +43,7 @@ var zoom := Button.new()
 var details := Panel.new()
 var gear := GridContainer.new()
 var figures := {}
+var balance := Label.new()
 var film := VideoStreamPlayer.new()
 var _film_path := ""
 var _fade: Tween
@@ -63,6 +65,9 @@ func _ready() -> void:
 	film.position = Vector2(-2,-2)
 	film.size = Vector2.ONE
 	visibility_changed.connect(_play_film)
+	# The full sweep can extend under the cards. Keep the viewport before
+	# all interactive UI in both drawing and input order.
+	portrait.on_dais = true
 	add_child(portrait)
 	portrait.material = ShaderMaterial.new()
 	portrait.material.shader = preload("res://shaders/hero_cutout.gdshader")
@@ -111,7 +116,7 @@ func _action(button: Button, text: String, size_px: int, primary := false) -> vo
 
 func _build_details() -> void:
 	ui.add_child(details)
-	var back := Style.box(Color("1a1018e0"),Color("a2703d"),0)
+	var back := Style.box(Color("1a1018fa"),Color("a2703d"),0)
 	back.set_corner_radius_all(8)
 	back.shadow_size = 14
 	back.shadow_color = Color("0b060a90")
@@ -137,6 +142,25 @@ func _build_details() -> void:
 			if side:
 				figures[row[0]] = label
 		y += 31
+	var coin := TextureRect.new()
+	details.add_child(coin)
+	coin.texture = Style.atlas(preload("res://assets/ui/rpg/Icons.png"),Rect2(16,144,16,16))
+	coin.texture_filter = TEXTURE_FILTER_NEAREST
+	coin.position = Vector2(22,y+3)
+	coin.size = Vector2(22,22)
+	var caption := Label.new()
+	details.add_child(caption)
+	caption.text = "Gold"
+	caption.position = Vector2(49,y)
+	caption.size = Vector2(48,28)
+	caption.add_theme_font_size_override("font_size",18)
+	caption.add_theme_color_override("font_color",Style.PALE)
+	details.add_child(balance)
+	balance.position = Vector2(99,y)
+	balance.size = Vector2(209,28)
+	balance.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	balance.mouse_filter = Control.MOUSE_FILTER_STOP
+	balance.add_theme_color_override("font_color",Style.GOLD)
 
 func _section(text: String, y: int) -> void:
 	var label := Style.heading(Label.new())
@@ -175,14 +199,16 @@ func _layout() -> void:
 	hero_name.position = Vector2(middle-280,hero_place.position.y-46)
 	message.size = Vector2(620,56)
 	message.position = Vector2(middle-310,hero_name.position.y-58)
-	details.size = Vector2(330,376)
+	details.size = Vector2(330,407)
 	details.position = Vector2(room.x-edge-details.size.x,128)
 	zoom.size = Vector2(130,38)
 	zoom.position = Vector2(details.position.x+100,details.position.y+details.size.y+20)
-	# Feet a little above the name, head clear of the top edge.
-	var tall := hero_name.position.y+34.
-	portrait.size = Vector2(minf(tall*1.05,room.x-2.*(edge+CARD.x+30)),tall)*unit
-	portrait.position = Vector2((size.x-portrait.size.x)*.5,0)
+	# Keep space on both sides for sweeping weapons. On tall screens,
+	# centre the stage above the name without enlarging it into the panels.
+	var available := hero_name.position.y+34.
+	var tall := minf(available,room.x/2.)
+	portrait.size = Vector2(tall*STAGE_ASPECT,tall)*unit
+	portrait.position = Vector2((size.x-portrait.size.x)*.5,(available-tall)*.5*unit)
 	stage.set_shader_parameter("extent",size)
 	_sharpen()
 
@@ -190,9 +216,8 @@ func _layout() -> void:
 func _sharpen() -> void:
 	if portrait.preview:
 		var pixels := portrait.size*get_viewport().get_screen_transform().get_scale()
-		portrait.preview.size = Vector2i(pixels*minf(1.,1400./maxf(1.,pixels.y))).max(Vector2i(64,64))
-		if not zoom.button_pressed:
-			portrait._frame_weapon()
+		var height := clampi(roundi(pixels.y),64,1067)
+		portrait.preview.size = Vector2i(roundi(height*STAGE_ASPECT),height)
 
 func open(entries: Array, text := "") -> void:
 	heroes = entries
@@ -229,7 +254,7 @@ func _place(hero: Dictionary) -> Array:
 
 func _card_face(card: Button, lit: bool) -> void:
 	for state in ["normal","hover","pressed","hover_pressed","focus"]:
-		var face := Style.box(Color("6b3a1cf2") if lit else Color("1d1218d8"),Style.GOLD if lit else Color("8a6038"))
+		var face := Style.box(Color("6b3a1cfa") if lit else Color("1d1218fa"),Style.GOLD if lit else Color("8a6038"))
 		face.set_corner_radius_all(6)
 		face.shadow_size = 12 if lit else 5
 		face.shadow_color = Color("f3a33260") if lit else Color("0b060a90")
@@ -337,6 +362,7 @@ func pick(index: int, animate := true) -> void:
 	_zoom(false)
 	_turn(animate)
 	_show_gear(hero.worn)
+	_show_gold(hero)
 	if animate:
 		_say("")
 
@@ -434,6 +460,15 @@ func _show_gear(worn: Dictionary) -> void:
 	var totals: Dictionary = Catalog.stats(worn,catalog.rows)
 	for key in figures:
 		figures[key].text = str(totals[key])
+
+func _show_gold(hero: Dictionary) -> void:
+	# Servers predating roster balances cannot distinguish zero from unknown.
+	var amount := str(hero.get("gold","—"))
+	for i in range(amount.length()-3,0,-3):
+		amount = amount.insert(i,",")
+	balance.text = amount
+	balance.add_theme_font_size_override("font_size",15 if amount.length()>20 else 18)
+	balance.tooltip_text = "Carried gold" if hero.has("gold") else "Balance unavailable on this server"
 
 func _zoom(close_up: bool) -> void:
 	zoom.text = "Full view" if close_up else "Face view"

@@ -29,6 +29,9 @@ void fragment() {
 	float flare = lit * exp(-abs(tip)*.08);
 	col += inside * flare * vec3(.85,.95,1.);
 	float aura = exp(-.19*max(0.,y-9.)) * (.43*front+.6*flare);
+	// Taper the light before the edges of the quad, including at full progress.
+	aura *= 1. - smoothstep(0., 16., abs(p.x) - half_span);
+	aura *= 1. - smoothstep(15., bar_size.y * .5, y);
 	col = mix(mana, col, rim);
 	float alpha = max(rim, aura);
 	// Faceted amethyst end caps with gold bezels.

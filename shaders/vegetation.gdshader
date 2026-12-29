@@ -40,25 +40,7 @@ uniform float distance_fade = 25.0;
 
 varying vec2 v_uv;
 varying vec3 v_card;
-varying float v_view_depth;
 varying float v_card_code;
-
-// Updated every frame by vegetation.gd: player head projected into the RPG
-// camera.  Cards/canopy surfaces closer to the camera than the player and in
-// his screen-space silhouette are ordered-dithered out; trunks never are.
-uniform vec2 player_screen = vec2(-1.0, -1.0);
-uniform float player_depth = 0.0;
-uniform float player_active = 0.0;
-
-float bayer4(vec2 p) {
-	int x = int(mod(p.x, 4.0));
-	int y = int(mod(p.y, 4.0));
-	float m[16] = float[16](0.0, 8.0, 2.0, 10.0,
-			12.0, 4.0, 14.0, 6.0,
-			3.0, 11.0, 1.0, 9.0,
-			15.0, 7.0, 13.0, 5.0);
-	return (m[y * 4 + x] + 0.5) / 16.0;
-}
 
 void vertex() {
 	// One phase per instance/position so neighbouring trees never move together.
@@ -127,7 +109,6 @@ void vertex() {
 			vec4(n, 0.0),
 			vec4(MODEL_MATRIX[3].xyz, 1.0));
 	}
-	v_view_depth = -(MODELVIEW_MATRIX * vec4(VERTEX, 1.0)).z;
 }
 
 void fragment() {
@@ -136,29 +117,6 @@ void fragment() {
 		alb = texture(albedo_tex, v_uv);
 		ALPHA = alb.a;
 		ALPHA_SCISSOR_THRESHOLD = alpha_cut;
-	}
-	// Depth/screen-space foliage fade.  Only leaf surfaces (sway_weight high)
-	// and cards fade; the trunk keeps sway_weight 0.28 and stays solid.
-	if (player_active > 0.5 && sway_weight > 0.45) {
-		float closer = smoothstep(0.04, 0.55, player_depth - v_view_depth);
-		vec2 d = SCREEN_UV - player_screen;
-		d.x *= 1.7777;
-		float radial = 1.0 - smoothstep(0.018, 0.095, length(d));
-		// Remove the leaves in the player's screen disc outright.  A 4x4
-		// ordered dither only punched pin-holes through 160 overlapping cards;
-		// the nearest card still covered him.  The radial term is smooth, so
-		// the cut edge expands continuously as he walks in.
-		float cut = closer * radial;
-		if (cut > 0.18) {
-			discard;
-		} else if (cut > 0.05) {
-			// Ordered-dither annulus at the cut edge: fully clear in the centre,
-			// progressively leafier outward.  No binary edge to pop.
-			float edge = smoothstep(0.05, 0.18, cut);
-			if (bayer4(FRAGCOORD.xy) < edge) {
-				discard;
-			}
-		}
 	}
 	vec3 col = alb.rgb * albedo_color.rgb;
 	if (is_card) {

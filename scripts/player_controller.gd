@@ -102,6 +102,7 @@ var shield_motion := preload("res://scripts/shield_motion.gd").new()
 var melee_motion := preload("res://scripts/melee_motion.gd").new()
 var gather_rig := preload("res://scripts/gather_rig.gd").new()
 var cast_motion := preload("res://scripts/cast_motion.gd").new()
+var carry := preload("res://scripts/back_carry.gd").new()
 var _grip_pose: SkeletonModifier3D
 var _weapon: Node3D
 var _weapon_rest := Vector3.ONE
@@ -321,6 +322,7 @@ func _build_visual() -> void:
 	flinch.tall = model_height
 	flinch.fit_rig(_sk,model_height,_pivot.global_basis.orthonormalized())
 	_grip_pose = preload("res://scripts/grip_pose.gd").new()
+	_grip_pose.actor = self
 	_sk.add_child(_grip_pose)
 	# Right-hand weapon holder and left-hand shield holder.  Both are custom
 	# pose followers, not BoneAttachment3D: the holder runs after the animation
@@ -331,16 +333,19 @@ func _build_visual() -> void:
 	_holder.cast_motion = cast_motion
 	_holder.name = "WeaponHolder"
 	_holder.set("bone", "RightHand")
+	_holder.actor = self
 	_sk.add_child(_holder)
 	_shield_holder = WeaponHolder.new()
 	_shield_holder.shield_motion = shield_motion
 	_shield_holder.name = "ShieldHolder"
 	_shield_holder.set("bone", "LeftHand")
+	_shield_holder.actor = self
 	_sk.add_child(_shield_holder)
 	_bow_holder = WeaponHolder.new()
 	_bow_holder.melee_motion = melee_motion
 	_bow_holder.name = "BowHolder"
 	_bow_holder.set("bone", "RightHand")
+	_bow_holder.actor = self
 	_sk.add_child(_bow_holder)
 	for gi in _model.find_children("*", "MeshInstance3D", true, false):
 		(gi as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
@@ -474,6 +479,7 @@ func _equip_loadout(index: int, from_panel := false) -> void:
 		_shield_holder.add_child(_shield)
 		_shield_holder.pivot = _pivot
 		_shield_holder.motion = "Shield"
+		_shield_holder.design = shield_key
 		Gear.Aura.apply(_shield, equipment.off_hand[1])
 	_rest_hands()
 	equipment_changed.emit()

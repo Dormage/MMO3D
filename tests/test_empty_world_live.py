@@ -11,9 +11,9 @@ with tempfile.TemporaryDirectory() as folder:
     tmp = pathlib.Path(folder)
     base = tmp / "backend_v2"
     (base / "world-edits").mkdir(parents=True)
-    # Both cities now ship services. Explicit empty layers exercise the
+    # All three cities now ship services. Explicit empty layers exercise the
     # server override and ensure the client removes even the baked counters.
-    for city in ("town", "desert"):
+    for city in ("town", "desert", "ruins2"):
         (base / "world-edits" / f"{city}-npcs.json").write_text("[]")
     shutil.copytree(BACKEND / "maps", base / "maps")
     for part in ["project.godot", ".godot", "game.tscn", "map.tscn", "shaders", "scenes", "scripts", "tools",

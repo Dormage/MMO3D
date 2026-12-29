@@ -356,12 +356,14 @@ func _print(item: Dictionary) -> void:
 		log_view.push_meta({"user":who} if item.channel=="whisper" else {"channel":item.channel},RichTextLabel.META_UNDERLINE_ON_HOVER)
 		log_view.add_text("["+prefix+"]")
 		log_view.pop()
-		if outgoing or int(item.id)!=net.self_id:
-			log_view.push_meta({"user":who},RichTextLabel.META_UNDERLINE_ON_HOVER)
-		var tag: String = item.get("tag","")
-		log_view.add_text(("["+tag+"] " if tag and not outgoing else "")+"["+who+"]")
-		if outgoing or int(item.id)!=net.self_id:
-			log_view.pop()
+		# Guild announcements have no player to whisper to.
+		if item.channel!="guild" or int(item.id)!=0:
+			if outgoing or int(item.id)!=net.self_id:
+				log_view.push_meta({"user":who},RichTextLabel.META_UNDERLINE_ON_HOVER)
+			var tag: String = item.get("tag","")
+			log_view.add_text(("["+tag+"] " if tag and not outgoing else "")+"["+who+"]")
+			if outgoing or int(item.id)!=net.self_id:
+				log_view.pop()
 	log_view.add_text((": → " if outgoing else ": ")+item.text+"\n")
 	log_view.pop()
 

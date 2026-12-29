@@ -4,22 +4,23 @@ signal chosen(city: String)
 signal cancelled
 
 const Style := preload("res://scripts/rpg_skin.gd")
+const Chart := preload("res://scripts/world_chart.gd")
 const CITIES := {
 	"town": {
-		"title":"Greenmarch", "point":Vector2(484,1620),
+		"title":"Greenmarch", "point":Chart.TOWN,
 		"pin":preload("res://assets/ui/origins/pin-town.svg"),
 		"scene":preload("res://assets/ui/origins/region-town.webp"),
 		"description":"Green meadows, orchards and woodland paths surround Greenmarch."
 	},
 	"desert": {
-		"title":"Ashkari Bazaar", "point":Vector2(2184,392),
+		"title":"Ashkari Bazaar", "point":Chart.DESERT,
 		"pin":preload("res://assets/ui/origins/pin-desert.svg"),
 		"scene":preload("res://assets/ui/origins/region-desert.webp"),
 		"description":"Beyond the shaded stalls of Ashkari Bazaar lie sunlit dunes and palms."
 	}
 }
 const GUIDE := "Choose your home city. You’ll return here if you fall."
-const ATLAS_SIZE := Vector2(3200,2000)
+const ATLAS_SIZE := Chart.WORLD.size
 var backdrop := ShaderMaterial.new()
 var orbit := VideoStreamPlayer.new()
 var overlay := Control.new()
@@ -40,7 +41,7 @@ func _ready() -> void:
 	art.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	art.material = backdrop
 	backdrop.shader = preload("res://shaders/origin_map.gdshader")
-	backdrop.set_shader_parameter("atlas",preload("res://assets/ui/origins/world-map.webp"))
+	backdrop.set_shader_parameter("atlas",Chart.ATLAS)
 	backdrop.set_shader_parameter("city",CITIES.town.scene)
 	# Sample the decoded texture in the same shader as the atlas, so the
 	# transition and the moving background share one aspect-correct crop.

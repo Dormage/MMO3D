@@ -4,15 +4,12 @@ extends Node3D
 const Kit := "res://assets/worlds/wetlands/marsh_flora.glb"
 const Places := "res://assets/worlds/wetlands/marsh_flora.json"
 const TILE := 40.0
-# These cast shadows and thin out in front of the player. The others only have
+# These cast shadows. The others only have
 # the shade painted on the ground by tools/reedwater_fields.py.
 const TALL := ["watcher","fangleaf","anemone","heartlotus","lanternpod","eyebulb","boulder"]
 
 var _paint := ShaderMaterial.new()
-var _tall := ShaderMaterial.new()
-var _free := false
 var _batches: Array[MultiMeshInstance3D] = []
-var _player: Node3D
 
 
 func _ready() -> void:
@@ -23,9 +20,7 @@ func _ready() -> void:
 		push_error("Marsh plants missing")
 		return
 	_paint.shader = preload("res://shaders/marsh_flora.gdshader")
-	_tall.shader = preload("res://shaders/marsh_flora_tall.gdshader")
-	for paint in [_paint,_tall]:
-		paint.set_shader_parameter("grain",load("res://assets/worlds/wetlands/reedwater_grain.png"))
+	_paint.set_shader_parameter("grain",load("res://assets/worlds/wetlands/reedwater_grain.png"))
 	for plant: MeshInstance3D in model.find_children("*","MeshInstance3D",true,false):
 		var tiles := {}
 		for row: Array in places.get(String(plant.name),[]):
@@ -57,7 +52,7 @@ func _batch(plant: MeshInstance3D, key: Vector2i, rows: Array) -> void:
 	var kind := String(plant.name).get_slice("_",0)
 	node.name = "%s_%d_%d" % [plant.name,key.x,key.y]
 	node.multimesh = batch
-	node.material_override = _tall if kind in TALL else _paint
+	node.material_override = _paint
 	node.position = center
 	node.extra_cull_margin = .5
 	if kind not in TALL:
@@ -69,14 +64,6 @@ func _batch(plant: MeshInstance3D, key: Vector2i, rows: Array) -> void:
 
 
 func set_quality(mode: int, free_camera: bool) -> void:
-	_free = free_camera
 	for node in _batches:
 		# Measured to the middle of a tile, so a tile's half diagonal is added.
 		node.visibility_range_end = 0.0 if free_camera else [62.0,50.0,84.0][mode]+TILE*.71
-
-
-func _process(_delta: float) -> void:
-	if not is_instance_valid(_player):
-		_player = get_tree().get_first_node_in_group("player")
-	if _player:
-		_tall.set_shader_parameter("focus",Vector3(0,-900,0) if _free else _player.global_position)

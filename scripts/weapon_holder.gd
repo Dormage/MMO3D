@@ -22,6 +22,9 @@ extends SkeletonModifier3D
 @export var animation_player_path: NodePath
 
 const PALM := Vector3(0, 0.066, 0.035)
+var actor: CharacterBody3D
+var _spine := -1
+var _mount: Transform3D
 var pivot: Node3D
 var shield_motion: SkeletonModifier3D
 var melee_motion: SkeletonModifier3D
@@ -44,6 +47,8 @@ func _ready() -> void:
 		push_warning("weapon_holder: no Skeleton3D ancestor")
 		set_process(false)
 		return
+	_spine = _sk.find_bone("Spine2")
+	actor.equipment_changed.connect(_refresh_mount)
 	_idx = _sk.find_bone(bone)
 	if _idx < 0:
 		push_warning("weapon_holder: bone %s not found" % bone)
@@ -189,10 +194,52 @@ func _update() -> void:
 				pose.basis = carry.slerp(pose.basis.orthonormalized(), action_weight)
 		if design == "scythe":
 			pose.basis *= Basis(Vector3.UP, PI)
+		var stow: float = actor.carry.shield if motion == "Shield" else actor.carry.weapon
+		if visible and stow > 0.:
+			_back_pose(pose,stow)
+			return
 		if visible and motion != "Shield":
 			_align_wrist(_idx, hand, pose.basis.y.normalized(), 1.0)
 			pose.origin = bone_world_transform() * PALM + hand.basis * grip_offset
 	global_transform = pose
+
+
+func _refresh_mount() -> void:
+	if pivot:
+		_mount = preload("res://scripts/back_carry.gd").mount(actor.equipment,design,motion == "Shield")
+
+
+# Reach around the outside of the shoulder, release the grip, then let
+# the arm relax. Reversing mid-draw follows the exact same path back.
+func _back_pose(held: Transform3D, t: float) -> void:
+	var chest := _sk.global_transform * _sk.get_bone_global_pose(_spine)
+	var guard := motion == "Shield"
+	var mount := chest * _mount
+	if t >= 1.:
+		global_transform = mount
+		return
+	var side := 1. if guard else -1.
+	var reach := smoothstep(.0,.56,t)*(1.-smoothstep(.68,1.,t))
+	var sweep := smoothstep(.0,.72,t)
+	var around := sin(PI*sweep)
+	var socket := chest * Vector3(side*.24,.08 if not guard else -.13,-.235)
+	var outward := chest.basis * Vector3(side*.32,.16,.03)*around
+	var basis := held.basis.slerp(mount.basis,sweep)
+	var pole := chest.basis * Vector3(side,-.28,.32)
+	if not guard:
+		# Keep the thumb on the same end of the handle as the blade swings
+		# past perpendicular. Picking the nearest axis mid-arc flips the wrist.
+		var hand := bone_world_transform()
+		var grip := _aligned_hand(hand,held.basis.y)
+		var target := (basis * held.basis.inverse() * grip.basis).orthonormalized()
+		var turn := (hand.basis.inverse()*target).orthonormalized().get_rotation_quaternion()
+		var relax := smoothstep(.67,.90,t)
+		_sk.set_bone_pose_rotation(_idx,_sk.get_bone_pose_rotation(_idx)*turn.slerp(Quaternion.IDENTITY,relax))
+	_fit_support_arm(_idx,socket+outward,Vector3.ZERO,reach,pole)
+	var palm := bone_world_transform()*PALM
+	if guard:
+		palm -= basis.z*.065
+	global_transform = Transform3D(basis,palm.lerp(mount.origin,smoothstep(.43,.78,t)))
 
 
 func _gather_pose(frame: Basis) -> void:

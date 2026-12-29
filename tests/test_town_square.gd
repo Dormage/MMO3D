@@ -2,7 +2,7 @@ extends SceneTree
 ## --script tests/test_town_square.gd -- --region=town --temporary-bag
 ## Headless checks service access. A window also tests rendering and F9.
 const Goods := preload("res://scripts/town_goods.gd")
-const FADED := preload("res://scripts/view_cutaway.gd").LAYER
+const SHELL := preload("res://scripts/view_cutaway.gd").SHELL_LAYER
 var failures := 0
 
 func _initialize() -> void:
@@ -79,7 +79,7 @@ func run() -> void:
 func check_render(game: Node, town: Node) -> void:
 	var source := game.map.find_child("SM_Town_Buildings",true,false) as MeshInstance3D
 	var houses: Dictionary = town._houses
-	check(houses.size()==38 and source.layers==0,"Buildings were not separated")
+	check(houses.size()==34 and source.layers==0,"Buildings were not separated")
 	var total := 0
 	for block: MeshInstance3D in houses.values():
 		total += block.mesh.surface_get_array_index_len(0)
@@ -104,13 +104,13 @@ func check_render(game: Node, town: Node) -> void:
 			for i in 32:
 				await process_frame
 			if point.x==.5:
-				check(houses[22].layers==FADED and houses[27].layers==1,"Market roof cutaway failed")
+				check(houses[22].layers==SHELL and houses[27].layers==SHELL,"Market roofs changed layers")
 			if point==mill:
-				check(houses[37].layers==FADED,"Mill failed to fade")
-				var trim: Array = houses[37].get_meta(&"obstruction_trim",[])
+				check(houses[33].layers==SHELL and game.cutaway.patch.visible,"Mill cutaway missing")
+				var trim: Array = houses[33].get_meta(&"obstruction_trim",[])
 				check(not trim.is_empty(),"Missing mill trim")
 				for part in trim:
-					check(part.layers==houses[37].layers,"Detached mill trim")
+					check(part.layers==houses[33].layers,"Detached mill trim")
 			var times := PackedFloat64Array()
 			var previous := Time.get_ticks_usec()
 			for i in 90:
@@ -131,7 +131,8 @@ func check_render(game: Node, town: Node) -> void:
 	for i in 3:
 		await process_frame
 	for house in houses.values():
-		check(house.layers==1,"House still faded in free camera")
-	check(not town._tree_material.get_shader_parameter("clear_player"),"Trees still fading in free camera")
+		check((house.layers & game.camera.cull_mask)!=0,"Missing house in free camera")
+	check(not game.cutaway.patch.visible,"Scenery still fading in free camera")
 	game._exit_free_camera()
-	check(town._tree_material.get_shader_parameter("clear_player"),"Tree cutaway did not resume")
+	await create_timer(.45).timeout
+	check(game.cutaway.patch.visible,"Scenery cutaway did not resume")

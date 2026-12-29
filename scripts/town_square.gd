@@ -7,7 +7,6 @@ const CLOUD := preload("res://assets/worlds/island/vapor.png")
 var _blocks: Image
 var _houses := {}
 var _ground: ShaderMaterial
-var _tree_material: ShaderMaterial
 
 func _ready() -> void:
 	add_to_group(&"town_scenery")
@@ -140,21 +139,17 @@ func _streets(source: MeshInstance3D) -> void:
 		block.mesh = ArrayMesh.new()
 		block.mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays)
 		block.name = "House%d" % key
+		block.layers = preload("res://scripts/view_cutaway.gd").SHELL_LAYER
 		block.material_override = finishes[key%finishes.size()]
 		_houses[key] = block
 		add_child(block)
 		block.global_transform = source.global_transform
-	# The original physics body points to the merged mesh. Resolve a hit to
-	# the individual house in both the cutaway and click-through paths.
-	source.set_meta(&"obstruction_resolver", _wall_at)
 	source.layers = 0
 
 
-func set_quality(mode: int, free_camera: bool) -> void:
+func set_quality(mode: int, _free_camera: bool) -> void:
 	if _ground:
 		_ground.set_shader_parameter("simple",mode==1)
-	if _tree_material:
-		_tree_material.set_shader_parameter("clear_player",not free_camera)
 	get_tree().set_group(&"town_extra",&"visible",mode!=1)
 
 
@@ -172,6 +167,7 @@ func _festival() -> void:
 		if block.begins_with("House"):
 			var wall: MeshInstance3D = _houses.get(int(block.trim_prefix("House")))
 			if wall:
+				mesh.layers = wall.layers
 				if not wall.has_meta(&"obstruction_trim"):
 					wall.set_meta(&"obstruction_trim",[])
 				wall.get_meta(&"obstruction_trim").append(mesh)
@@ -180,8 +176,6 @@ func _festival() -> void:
 			mat.shader = preload("res://shaders/hearth_detail.gdshader")
 			mat.set_shader_parameter("flecks",CLOUD)
 			mat.set_shader_parameter("kind",kind)
-			if kind==1:
-				_tree_material = mat
 			finishes[kind] = mat
 		mesh.material_override = finishes[kind]
 		mesh.extra_cull_margin = 7.4 if kind==5 else .39

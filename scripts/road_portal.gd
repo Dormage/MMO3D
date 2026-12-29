@@ -1,47 +1,22 @@
 extends Node3D
-## Reusable 0.4x Black Dragon Lair portal for the road network.
-##
-## The lair portal is four meshes embedded in the lair GLB, not a standalone
-## scene.  This prefab extracts those meshes and their Godot material shaders
-## once, then every road portal shares the same geometry.  The portal is
-## vertical, its local front is -Z, and the click proxy is on physics layer 5
-## (bit 16) so the ordinary ground/service pick rays never see it.
-
-const GLB_UTIL := preload("res://scripts/glb_util.gd")
-const PORTAL_SHADER := preload("res://shaders/dragon_lair_portal.gdshader")
-const CRYSTAL_SHADER := preload("res://shaders/lair_crystal.gdshader")
-const RUNE_SHADER := preload("res://shaders/lair_rune.gdshader")
-const LAIR_PATH := "res://assets/worlds/dragon_lair/dragon_lair.glb"
-const PORTAL_Z := 43.0
+## Road gates share a double-sided carved frame and a spinning veil. Terrain
+## fitting affects only the presentation and pick proxy, never travel coordinates.
+const Frame := preload("res://scripts/road_portal_frame.gd")
 const CLICK_LAYER := 16
-
-const CRYSTAL_DEFS := {
-	"Lair_ShardViolet": {
-		"body": Vector3(0.20, 0.072, 0.48), "deep": Vector3(0.020, 0.006, 0.060),
-		"rim": Vector3(0.72, 0.50, 1.00), "glow": Vector3(0.36, 0.080, 1.00),
-		"base": 0.32, "edge": 0.88,
-	},
-	"Lair_ShardBlue": {
-		"body": Vector3(0.060, 0.16, 0.42), "deep": Vector3(0.006, 0.020, 0.075),
-		"rim": Vector3(0.45, 0.80, 1.00), "glow": Vector3(0.07, 0.36, 1.00),
-		"base": 0.30, "edge": 0.82,
-	},
-	"Lair_ShardPale": {
-		"body": Vector3(0.38, 0.30, 0.58), "deep": Vector3(0.085, 0.060, 0.18),
-		"rim": Vector3(0.88, 0.80, 1.00), "glow": Vector3(0.58, 0.44, 1.00),
-		"base": 0.36, "edge": 0.94,
-	},
-}
-const RUNE_DEFS := {
-	"Lair_GlyphViolet": {"tint": Vector3(0.34, 0.08, 1.00), "energy": 0.64},
-	"Lair_GlyphCyan": {"tint": Vector3(0.06, 0.38, 1.00), "energy": 0.58},
+const PALETTE := {
+	"town": ["a99882","69eacb"],
+	"pines": ["827d71","89ead1"],
+	"graveyard": ["675d73","bc94ff"],
+	"desert": ["d8a775","34e0ed"],
+	"sobioor": ["705157","ffa269"],
+	"ruins2": ["96836f","82ddfb"],
+	"wetlands": ["6b796b","81f1ba"],
+	"island": ["c7c1bd","66cdff"],
+	"cave2": ["514269","dc90ff"],
 }
 
-static var _parts: Array = []
-static var _cache_built := false
-static var _shader_materials: Dictionary = {}
-
-var portal_scale := 0.4
+static var _frame: ArrayMesh
+static var _disc: ArrayMesh
 var portal_id := ""
 var link_id := ""
 var target := ""
@@ -51,114 +26,43 @@ var approach := Vector3.ZERO
 var arrival := Vector3.INF
 var body: StaticBody3D
 var label: Label3D
-
+var visual: Node3D
 
 func _ready() -> void:
-	_build_cache()
-	_build()
-
-
-func _build_cache() -> void:
-	if _cache_built:
-		return
-	_cache_built = true
-	var lair := GLB_UTIL.instantiate_raw(LAIR_PATH)
-	if lair == null:
-		push_error("road_portal: cannot load %s" % LAIR_PATH)
-		return
-	for spec in [["SM_Portal", "portal"], ["SM_PortalSurface", "surface"], ["SM_PortalProps", "props"]]:
-		var src := lair.find_child(spec[0], true, false) as MeshInstance3D
-		if src == null or src.mesh == null:
-			push_warning("road_portal: lair node %s missing" % spec[0])
-			continue
-		var materials: Array = []
-		for i in src.mesh.get_surface_count():
-			var base := src.mesh.surface_get_material(i) as StandardMaterial3D
-			materials.append(_material_for(base, spec[1]))
-		# The raw lair scene is not in the tree, so global_transform is not
-		# available.  Compose the node chain's local transforms instead.
-		var xf := Transform3D.IDENTITY
-		var node: Node = src
-		while node != null and node != lair:
-			if node is Node3D:
-				xf = (node as Node3D).transform * xf
-			node = node.get_parent()
-		_parts.append({
-			"mesh": src.mesh,
-			"transform": xf,
-			"materials": materials,
-			"kind": spec[1],
-		})
-	lair.queue_free()
-
-
-func _material_for(base: StandardMaterial3D, kind: String) -> Material:
-	if base == null:
-		return null
-	var nm := String(base.resource_name)
-	if kind == "surface" or nm.contains("PortalSurface"):
-		var tex: Texture2D = base.emission_texture if base.emission_texture != null else base.albedo_texture
-		if tex != null:
-			var mat := ShaderMaterial.new()
-			mat.shader = PORTAL_SHADER
-			mat.set_shader_parameter("portal_texture", tex)
-			mat.set_shader_parameter("tint", Color(0.70, 0.58, 1.0))
-			mat.set_shader_parameter("energy", 1.80)
-			mat.set_shader_parameter("spin_speed", 0.20)
-			return mat
-	if nm in ["Lair_Floor", "Lair_FloorRoom", "Lair_Rock", "Lair_Obsidian"]:
-		var stone := base.duplicate() as StandardMaterial3D
-		if nm != "Lair_Floor" and nm != "Lair_FloorRoom":
-			stone.emission_enabled = true
-			stone.emission_texture = stone.albedo_texture
-			stone.emission = Color(.22, .23, .37)
-			stone.emission_energy_multiplier = .36
-		return stone
-	if CRYSTAL_DEFS.has(nm):
-		if not _shader_materials.has(nm):
-			var def: Dictionary = CRYSTAL_DEFS[nm]
-			var mat := ShaderMaterial.new()
-			mat.shader = CRYSTAL_SHADER
-			mat.set_shader_parameter("body_color", def["body"])
-			mat.set_shader_parameter("deep_color", def["deep"])
-			mat.set_shader_parameter("rim_color", def["rim"])
-			mat.set_shader_parameter("glow_color", def["glow"])
-			mat.set_shader_parameter("emission_base", float(def["base"]) * 1.8)
-			mat.set_shader_parameter("emission_edge", float(def["edge"]))
-			mat.set_shader_parameter("height_max", 15.0)
-			_shader_materials[nm] = mat
-		return _shader_materials[nm]
-	if RUNE_DEFS.has(nm):
-		if not _shader_materials.has(nm):
-			var rdef: Dictionary = RUNE_DEFS[nm]
-			var rmat := ShaderMaterial.new()
-			rmat.shader = RUNE_SHADER
-			rmat.set_shader_parameter("tint", rdef["tint"])
-			rmat.set_shader_parameter("energy", float(rdef["energy"]) * 1.85)
-			_shader_materials[nm] = rmat
-		return _shader_materials[nm]
-	return base
-
-
-func _build() -> void:
-	if _parts.is_empty():
-		return
-	var visual := Node3D.new()
+	if not _frame:
+		var builder := Frame.new()
+		_frame = builder.frame()
+		_disc = builder.disc()
+	var palette: Array = PALETTE.get(RegionState.current_id(),["837a90","b88aff"])
+	var jewel := Color(palette[1])
+	visual = Node3D.new()
 	visual.name = "Visual"
-	visual.position = Vector3(0.0, 0.0, -PORTAL_Z * portal_scale)
-	visual.scale = Vector3.ONE * portal_scale
 	add_child(visual)
-	for part in _parts:
-		var mi := MeshInstance3D.new()
-		mi.name = part["kind"]
-		mi.mesh = part["mesh"]
-		mi.transform = part["transform"]
-		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		var materials: Array = part["materials"]
-		for i in materials.size():
-			if materials[i] != null:
-				mi.set_surface_override_material(i, materials[i])
-		visual.add_child(mi)
+
+	var stone := ShaderMaterial.new()
+	stone.shader = preload("res://shaders/road_portal_frame.gdshader")
+	stone.set_shader_parameter("masonry",preload("res://assets/worlds/graveyard/textures/rock_granite_light.png"))
+	stone.set_shader_parameter("stone",Color(palette[0]))
+	stone.set_shader_parameter("jewel",jewel)
+	var frame := MeshInstance3D.new()
+	frame.name = "portal"
+	frame.mesh = _frame
+	frame.material_override = stone
+	visual.add_child(frame)
+
+	var veil := ShaderMaterial.new()
+	veil.shader = preload("res://shaders/dragon_lair_portal.gdshader")
+	veil.set_shader_parameter("portal_texture",preload("res://assets/worlds/dragon_lair/dragon_lair_lair_portal.png"))
+	veil.set_shader_parameter("tint",jewel.lerp(Color.WHITE,.43))
+	var surface := MeshInstance3D.new()
+	surface.name = "surface"
+	surface.mesh = _disc
+	surface.position = Frame.CENTER
+	surface.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	surface.material_override = veil
+	visual.add_child(surface)
+	if DisplayServer.get_name() != "headless":
+		_add_sparks(jewel)
 
 	body = StaticBody3D.new()
 	body.name = "ClickProxy"
@@ -170,12 +74,12 @@ func _build() -> void:
 	var shape := BoxShape3D.new()
 	shape.size = Vector3(3.6, 3.6, 0.9)
 	hit.shape = shape
-	hit.position = Vector3(0.0, 1.75, 0.0)
+	hit.position = Frame.CENTER
 	body.add_child(hit)
 
 	label = Label3D.new()
 	label.name = "RoadLabel"
-	label.position = Vector3(0.0, 4.15, -0.15)
+	label.position = Vector3(0, 4.85, 0)
 	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	label.no_depth_test = true
 	label.font_size = 40
@@ -184,17 +88,59 @@ func _build() -> void:
 	label.outline_modulate = Color(0.05, 0.03, 0.09, 0.9)
 	label.modulate = Color(0.86, 0.76, 1.0)
 	label.text = ""
-	add_child(label)
+	visual.add_child(label)
 
 	var light := OmniLight3D.new()
 	light.name = "PortalGlow"
-	light.position = Vector3(0.0, 1.7, -0.9)
-	light.light_color = Color(0.66, 0.46, 1.0)
-	light.light_energy = 1.8
+	light.position = Vector3(0, 1.5, 0)
+	light.light_color = jewel
+	light.light_energy = 0.66
 	light.omni_range = 5.5
 	light.shadow_enabled = false
-	add_child(light)
+	visual.add_child(light)
 
+
+func _add_sparks(tint: Color) -> void:
+	var dust := ShaderMaterial.new()
+	dust.shader = preload("res://shaders/sanctum_motes.gdshader")
+	dust.set_shader_parameter("tint",tint)
+	dust.set_shader_parameter("style",1.)
+	var quad := QuadMesh.new()
+	quad.size = Vector2.ONE*.62
+	quad.material = dust
+	var batch := MultiMesh.new()
+	batch.transform_format = MultiMesh.TRANSFORM_3D
+	batch.use_custom_data = true
+	batch.mesh = quad
+	batch.instance_count = 28
+	for i in batch.instance_count:
+		batch.set_instance_transform(i,Transform3D(Basis.IDENTITY,Vector3.UP*.4))
+		batch.set_instance_custom_data(i,Color(i/28.,fmod(i*.618,1.),fmod(i*.413,1.)))
+	batch.custom_aabb = AABB(Vector3(-2.2,0,-1.4),Vector3(4.4,4.,2.8))
+	var sparks := MultiMeshInstance3D.new()
+	sparks.multimesh = batch
+	sparks.visibility_range_end = 35
+	sparks.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	visual.add_child(sparks)
+
+# Wait until the map bodies and the final yaw are in the physics space. A
+# level foundation sinks into the uphill side and extends down on the low side.
+func _physics_process(_delta: float) -> void:
+	set_physics_process(false)
+	var space := get_world_3d().direct_space_state
+	var floor_y := -INF
+	# Sample the elliptical rim as well as the road centre. On a stair the
+	# uphill lip can be a whole tread above the centre of the portal.
+	for i in 17:
+		var angle := TAU*i/16
+		var p := global_position if i == 16 else to_global(Vector3(2*cos(angle),0,sin(angle)))
+		var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(p+Vector3.UP*1.35,p-Vector3.UP*2.5,1))
+		if not hit.is_empty():
+			floor_y = maxf(floor_y,hit.position.y - global_position.y)
+	if not is_finite(floor_y):
+		return
+	visual.position.y = floor_y-.09
+	body.position.y = visual.position.y
 
 func configure(id: String, link: String, to_region: String, to_name: String,
 		portal_site: Vector3, portal_approach: Vector3, portal_arrival: Vector3) -> void:

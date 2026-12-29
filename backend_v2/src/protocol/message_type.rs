@@ -36,6 +36,7 @@ message_types! {
     SignOut = 0x0009,
     BotLogin = 0x000A,
     ClientHello = 0x000B,
+    SwitchCharacter = 0x000C,
 
     // Movement.
     MoveToRequest = 0x0101,

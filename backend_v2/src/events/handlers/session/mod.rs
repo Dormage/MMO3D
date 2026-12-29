@@ -105,6 +105,9 @@ pub fn handle(sim: &mut Sim, event: SessionEvent) -> Result<Vec<Event>> {
             sequence,
             ticket,
         } => resume::handle(sim, conn, sequence, ticket),
+        SessionEvent::SwitchCharacterRequested { conn, sequence } => {
+            sign_out::switch_character(sim, conn, sequence)
+        }
         SessionEvent::SignOutRequested { conn } => sign_out::handle(sim, conn),
         SessionEvent::ZoneReady {
             conn,
@@ -461,6 +464,34 @@ mod tests {
         String::from_utf8(packet.payload[2..2 + length].to_vec()).unwrap()
     }
 
+    #[test]
+    fn roster_includes_only_carried_gold_for_supporting_clients() {
+        let mut sim = sim();
+        let (out, mut packets) = tokio::sync::mpsc::unbounded_channel();
+        sim.registry.register(CONN, out);
+        sim.store
+            .inventory(1, r#"{"gold":4294967297,"bank_gold":90}"#)
+            .unwrap();
+        sim.store
+            .connect()
+            .unwrap()
+            .execute(
+                "INSERT INTO characters(account_id,name,region,look) VALUES(1,'Second','town',0)",
+                [],
+            )
+            .unwrap();
+        let mut roster = |build| {
+            sim.connections.get_mut(&CONN).unwrap().build = build;
+            super::common::roster(&sim, CONN, 1, 1, "").unwrap();
+            packets.try_recv().unwrap().into_packet().payload
+        };
+        let mut expected = roster(18);
+        expected.extend_from_slice(&[0; 8]); // Both default looks.
+        expected.extend_from_slice(&4_294_967_297_i64.to_be_bytes());
+        expected.extend_from_slice(&0_i64.to_be_bytes()); // No inventory snapshot yet.
+        assert_eq!(roster(19), expected);
+    }
+
     fn bot_login(sim: &mut Sim, conn: ConnId, local: bool, key: &str, name: &str) -> i64 {
         sim.connections.insert(
             conn,
@@ -747,6 +778,22 @@ mod tests {
         assert!(sim.combat.actor(1).is_none());
         assert!(!sim.sessions.contains_key(&CONN));
         assert!(events.iter().any(|event| event.name() == "social.tick"));
+    }
+
+    #[test]
+    fn switching_retires_the_character_and_keeps_the_account() {
+        let mut sim = sim();
+        enter(&mut sim);
+        let (out, mut packets) = tokio::sync::mpsc::unbounded_channel();
+        sim.registry.register(CONN, out);
+        let events = sign_out::switch_character(&mut sim, CONN, 2).unwrap();
+        settle(&mut sim, events);
+        assert!(sim.combat.actor(1).is_none());
+        assert!(!sim.sessions.contains_key(&CONN));
+        assert_eq!(sim.connections[&CONN].state, ConnectionState::Authenticated);
+        assert!(sim.connections[&CONN].character_name.is_empty());
+        assert_eq!(roster_message(&packets.try_recv().unwrap().into_packet()), "");
+        enter(&mut sim);
     }
 
     #[test]

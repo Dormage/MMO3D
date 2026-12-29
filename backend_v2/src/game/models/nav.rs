@@ -92,6 +92,8 @@ pub struct NavigationMap {
     bottom: i32,
     width: i32,
     rows: i32,
+    /// Cells under the stations of the current NPC layout. Empty when none.
+    blocked: Vec<bool>,
 }
 
 struct Reader<'a> {
@@ -271,6 +273,7 @@ impl NavigationMap {
             bottom,
             width,
             rows,
+            blocked: Vec::new(),
         };
         let links = reader.i32().ok_or_else(invalid)?;
         require(
@@ -319,6 +322,17 @@ impl NavigationMap {
 
     pub fn services(&self) -> &BTreeMap<i32, Point> {
         &self.services
+    }
+
+    /// Stations can move at any time, so they block cells here and are not
+    /// part of the baked geometry.
+    pub fn set_blocked(&mut self, blocked: Vec<bool>) {
+        assert!(blocked.is_empty() || blocked.len() == self.size());
+        self.blocked = blocked;
+    }
+
+    pub fn is_blocked(&self, id: i32) -> bool {
+        self.blocked.get(id as usize).copied().unwrap_or(false)
     }
 
     pub fn size(&self) -> usize {
@@ -388,7 +402,8 @@ impl NavigationMap {
         let cy = point.y.div_euclid(STEP);
         let exact = self.first(cx, cy);
         if exact >= 0 || self.region != "island" {
-            return self.unique_surface(point);
+            let id = self.unique_surface(point);
+            return if self.is_blocked(id) { -1 } else { id };
         }
         let mut best = 700_i64 * 700;
         let mut goal = -1;
@@ -412,7 +427,8 @@ impl NavigationMap {
     pub fn terrain_click(&self, point: Point) -> i32 {
         let cx = point.x.div_euclid(STEP);
         let cy = point.y.div_euclid(STEP);
-        if self.first(cx, cy) >= 0 {
+        let exact = self.first(cx, cy);
+        if exact >= 0 && !self.is_blocked(exact) {
             return self.unique_surface(point.horizontal());
         }
         let candidate = self.nearest(point, 700, 600);
@@ -424,6 +440,16 @@ impl NavigationMap {
 
     /// Bounded projection for known spawn and interaction anchors.
     pub fn nearest(&self, point: Point, radius: i32, tolerance: i32) -> i32 {
+        self.nearest_where(point, radius, tolerance, |id| !self.is_blocked(id))
+    }
+
+    pub fn nearest_where(
+        &self,
+        point: Point,
+        radius: i32,
+        tolerance: i32,
+        accept: impl Fn(i32) -> bool,
+    ) -> i32 {
         assert!((0..=5000).contains(&radius));
         assert!(tolerance >= 0);
         let cx = point.x.div_euclid(STEP);
@@ -441,7 +467,10 @@ impl NavigationMap {
                         let distance = point
                             .horizontal()
                             .distance_squared(self.point(i).horizontal());
-                        if distance <= radius as i64 * radius as i64 && distance + dh * dh < best {
+                        if distance <= radius as i64 * radius as i64
+                            && distance + dh * dh < best
+                            && accept(i)
+                        {
                             best = distance + dh * dh;
                             result = i;
                         }
@@ -500,7 +529,29 @@ impl NavigationMap {
     }
 
     /// Diagonals need either a baked capsule sweep or two orthogonal routes to the same layer.
+    /// Someone already standing where a station was placed can still walk out.
     pub(crate) fn neighbor(&self, id: i32, direction: i32) -> i32 {
+        let next = self.baked_neighbor(id, direction);
+        if next < 0 || self.blocked.is_empty() || self.is_blocked(id) {
+            return next;
+        }
+        let corner = direction >= 4 && {
+            let (a, b) = (self.point(id), self.point(next));
+            [
+                Point::new(a.x, b.y, a.height),
+                Point::new(b.x, a.y, a.height),
+            ]
+            .into_iter()
+            .any(|side| self.is_blocked(self.surface(side, 500)))
+        };
+        if corner || self.is_blocked(next) {
+            -1
+        } else {
+            next
+        }
+    }
+
+    fn baked_neighbor(&self, id: i32, direction: i32) -> i32 {
         let Some(node) = self.nodes.get(id as usize) else {
             return -1;
         };
@@ -538,6 +589,7 @@ impl NavigationMap {
     }
 
     /// Include narrow paths and every reachable bridge level for the map inspector.
+    /// Ground under a station counts too, so the station can be moved a little.
     pub fn walkable_surfaces(&self) -> Vec<Point> {
         self.connected_ground(false)
     }
@@ -556,7 +608,11 @@ impl NavigationMap {
             let point = self.point(id);
             let mut clear = true;
             for d in 0..4 {
-                let next = self.neighbor(id, d);
+                let next = if require_spawn_clearance {
+                    self.neighbor(id, d)
+                } else {
+                    self.baked_neighbor(id, d)
+                };
                 if next < 0 {
                     clear = false;
                 } else if !seen[next as usize] {

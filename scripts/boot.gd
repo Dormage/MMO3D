@@ -15,6 +15,9 @@ func _ready() -> void:
 	var splash := preload("res://scripts/splash.gd").new()
 	RegionState.add_child(splash)
 	RegionState.splash = splash
+	if RegionState.pending_online.has("roster"):
+		_open_lobby(splash)
+		return
 	var check := preload("res://scripts/update_check.gd").new()
 	add_child(check)
 	if not await check.run(splash):
@@ -54,6 +57,9 @@ func _ready() -> void:
 	if RegionState.inventory.remote == null:
 		RegionState.reload_game_scene()
 		return
+	_open_lobby(splash)
+
+func _open_lobby(splash: CanvasLayer) -> void:
 	splash.layer = 90
 	splash.tray.hide()
 	var client := preload("res://scripts/movement_client.gd").new()

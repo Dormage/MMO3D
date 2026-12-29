@@ -10,6 +10,7 @@ func capture() -> Image:
 	return root.get_texture().get_image()
 
 func run() -> void:
+	root.mode = Window.MODE_WINDOWED
 	root.size = Vector2i(1280,720)
 	root.content_scale_size = root.size
 	var game = load("res://game.tscn").instantiate()
@@ -21,7 +22,7 @@ func run() -> void:
 	game.set_process(false)
 	var ok := true
 	var triggered := false
-	for pos in [Vector2(-3.75,26.25),Vector2(-5.75,28.25),Vector2(-3.75,26.25)]:
+	for pos in [Vector2(-3.75,26.25),Vector2(-5.75,28.25),Vector2(-8,26.5),Vector2(-3.75,26.25)]:
 		var y: float = game.map.region._ground_height(pos.x,pos.y)
 		game.debug_teleport(Vector3(pos.x,y+.01,pos.y))
 		game.debug_camera_to(game.player.global_position,24.)
@@ -31,16 +32,23 @@ func run() -> void:
 		var after := await capture()
 		var diffs := PackedFloat32Array()
 		# Sample the plaza above the player, away from the southern roof and HUD.
-		for x in range(430,950,4):
-			for row in range(110,285,4):
+		for x in range(before.get_width()/3,before.get_width()*2/3,4):
+			for row in range(before.get_height()/6,before.get_height()/3,4):
 				var pixel := before.get_pixel(x,row)
 				if pixel.get_luminance()>.12:
 					diffs.append(absf(pixel.get_luminance()-after.get_pixel(x,row).get_luminance()))
 		diffs.sort()
 		var median := diffs[diffs.size()/2]
-		print("PROBE ",pos," ground=",y," faded=",cut.faded.size()," merged=",cut.merged," median=",median)
-		triggered = triggered or not cut.faded.is_empty()
-		ok = ok and median<.02
+		var center := before.get_size()/2
+		var change := 0.
+		for dx in range(-10,11):
+			for dy in range(-10,11):
+				var point := center+Vector2i(dx,dy)
+				change += absf(before.get_pixelv(point).get_luminance()-after.get_pixelv(point).get_luminance())
+		change /= 441.
+		print("PROBE ",pos," centre change=",change," plaza median=",median)
+		triggered = triggered or change>.06
+		ok = ok and median<.02 and cut.patch.visible
 	unload_current_scene()
 	await create_timer(.4).timeout
 	quit(0 if ok and triggered else 1)

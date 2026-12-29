@@ -18,12 +18,17 @@ pub struct CharacterListHero {
     pub region: u8,
     pub gear: Vec<GearPiece>,
     pub look: i32,
+    pub gold: i64,
 }
+
+/// The first client that reads the gold of each character.
+pub const GOLD_SINCE_BUILD: i32 = 19;
 
 #[derive(Debug, Clone)]
 pub struct CharacterList {
     pub message: String,
     pub heroes: Vec<CharacterListHero>,
+    pub include_gold: bool,
 }
 
 impl NetEncodable for CharacterList {
@@ -46,9 +51,16 @@ impl NetEncodable for CharacterList {
                     writer.write_u8(gear.tier);
                 }
             }
-            if self.heroes.iter().any(|hero| hero.look != 0) {
+            // Older clients accept only an optional block of appearance values.
+            // With balances, always include that block, even for default looks.
+            if self.include_gold || self.heroes.iter().any(|hero| hero.look != 0) {
                 for hero in &self.heroes {
                     writer.write_i32(hero.look);
+                }
+            }
+            if self.include_gold {
+                for hero in &self.heroes {
+                    writer.write_i64(hero.gold);
                 }
             }
             Ok(())

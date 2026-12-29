@@ -2,7 +2,6 @@ shader_type spatial;
 render_mode cull_disabled, diffuse_lambert, specular_disabled;
 #include "res://shaders/ambient_wind.gdshaderinc"
 uniform sampler2D grain : filter_linear_mipmap, repeat_enable;
-uniform bool cutaway;
 uniform bool simple;
 uniform int kind; // 0 stone, 1 canopy, 2 undergrowth, 3 lily, 4 reed
 varying vec3 w;
@@ -28,10 +27,6 @@ void vertex() {
 }
 
 void fragment() {
-	if (kind==1 && cutaway && crown>.04 && PROJECTION_MATRIX[3].w==0.) {
-		float gap = smoothstep(.68,1.64,length(VERTEX.xy));
-		if (gap<fract(dot(FRAGCOORD.xy,vec2(.75487766,.56984029)))) discard;
-	}
 	if (!FRONT_FACING) NORMAL=-NORMAL;
 	vec3 c = COLOR.rgb;
 	vec3 fill = vec3(.0);

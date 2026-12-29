@@ -25,11 +25,11 @@ use crate::protocol::messages::enter_world_snapshot::{
 use crate::protocol::messages::item_rules::ItemRules;
 use crate::protocol::messages::monster_snapshot::{MonsterEntry, MonsterSnapshot};
 use crate::protocol::messages::monster_tiers::MonsterTiers;
-use crate::protocol::messages::npc_layout::NpcLayoutMessage;
+use crate::protocol::messages::music_layout::{self, MusicLayout};
+use crate::protocol::messages::npc_layout::{NpcLayoutMessage, SCENERY_SINCE_BUILD};
 use crate::protocol::messages::roster::Roster;
 use crate::protocol::messages::safe_zones::{self, SafeZones};
 use crate::protocol::messages::social_update::SocialUpdate;
-use crate::protocol::messages::music_layout::{self, MusicLayout};
 use crate::protocol::messages::teleport_layout::TeleportLayout;
 use crate::sim::state::Sim;
 use crate::storage::store::GM;
@@ -73,7 +73,7 @@ pub(super) fn handle(sim: &mut Sim, tick: u64, moving: Vec<i64>) -> Result<Vec<E
     let mut monster_snapshots: HashMap<String, crate::protocol::EncodedPayload> = HashMap::new();
     let mut safe_payloads: HashMap<String, crate::protocol::EncodedPayload> = HashMap::new();
     let mut crowds: HashMap<String, Vec<MonsterEntry>> = HashMap::new();
-    let mut npc_payloads: HashMap<String, crate::protocol::EncodedPayload> = HashMap::new();
+    let mut npc_payloads: HashMap<(String, bool), crate::protocol::EncodedPayload> = HashMap::new();
     let mut resource_views: HashMap<String, Arc<Vec<GatheringState>>> = HashMap::new();
     let mut resource_signatures: HashMap<String, u64> = HashMap::new();
     let mut rosters: HashMap<String, Option<Arc<Roster>>> = HashMap::new();
@@ -256,16 +256,28 @@ pub(super) fn handle(sim: &mut Sim, tick: u64, moving: Vec<i64>) -> Result<Vec<E
             sim.send_payload(conn, ack, &payload);
         }
         if let Some(layout) = sim.world.npcs(&region) {
-            if !npc_payloads.contains_key(&region) {
+            // Older clients lack the models of the scenery.
+            let cache_key = (region.clone(), build >= SCENERY_SINCE_BUILD);
+            if !npc_payloads.contains_key(&cache_key) {
+                let legacy;
+                let actors = if build >= SCENERY_SINCE_BUILD {
+                    layout.packet_actors()
+                } else {
+                    legacy = layout
+                        .packet_actors()
+                        .iter()
+                        .filter(|actor| layout.actor(actor.id).is_some())
+                        .cloned()
+                        .collect::<Vec<_>>();
+                    &legacy
+                };
                 let message = NpcLayoutMessage {
                     region: layout.region(),
-                    actors: layout.packet_actors(),
+                    actors,
                 };
-                npc_payloads.insert(region.clone(), message.encoded_payload()?);
+                npc_payloads.insert(cache_key.clone(), message.encoded_payload()?);
             }
-            let payload = npc_payloads
-                .get(&region)
-                .expect("npc layout payload inserted");
+            let payload = &npc_payloads[&cache_key];
             let layout_changed = initial
                 || sim
                     .sessions

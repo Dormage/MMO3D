@@ -29,6 +29,29 @@ func _start() -> void:
 	if not props.is_empty() or not gathering.active.is_empty() or not stream.actors.is_empty():
 		quit(1)
 		return
+	# Ambient scenery follows the dashboard draft, including the attached dice.
+	var posts = JSON.parse_string(FileAccess.get_file_as_string(Camp.POSTS))
+	posts.append_array(JSON.parse_string(FileAccess.get_file_as_string(Camp.BAZAAR_POSTS)))
+	for row in posts:
+		if villagers[row.key].has("activity"):
+			draft.sites.append({"layer":"npcs","key":row.key,"point":row,"index":int(row.id)-1,"yaw":row.yaw})
+	_apply(draft)
+	var roller = props["npcs/rattle/1114"]
+	var anim = roller.find_child("AnimationPlayer",true,false)
+	if activity_points.size()!=20 or not anim.is_playing() or not roller.find_child("IvoryDie*",true,false):
+		quit(1)
+		return
+	draft.sites[0].point.x = 2.
+	draft.sites[0].yaw = -90
+	_apply(draft)
+	if not is_equal_approx(roller.position.x,2.) or not is_equal_approx(roller.rotation_degrees.y,-90.):
+		quit(1)
+		return
+	draft.sites.clear()
+	_apply(draft)
+	if not props.is_empty() or not activity_points.is_empty():
+		quit(1)
+		return
 	print("World preview load, move, rotate, replace and remove passed")
 	quit()
 

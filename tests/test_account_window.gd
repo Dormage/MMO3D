@@ -109,6 +109,8 @@ func run() -> void:
 	var model = select.portrait.mannequin
 	if model.equipment.main_hand != ["scythe",6] or model.equipment.back != ["cape",4] or model.equipment.helmet != ["mail_coif",3]:
 		return fail("Saved equipment")
+	if not await _turntable(select):
+		return fail("Character preview moved, clipped or covered the UI during rotation")
 	for icon in select.gear.get_children():
 		if icon.get_meta("inspect_item").is_empty() == icon.tooltip_text.is_empty():
 			return fail("Worn items show their card, empty slots a hint")
@@ -194,6 +196,41 @@ func run() -> void:
 	await process_frame
 	print("ACCOUNT_UI_OK")
 	quit()
+
+func _turntable(select: Control) -> bool:
+	var portrait: TextureRect = select.portrait
+	if portrait.get_index() >= select.ui.get_index():
+		return false
+	var cam: Camera3D = portrait.preview.get_camera_3d()
+	var bounds := Rect2(Vector2.ZERO,portrait.preview.size)
+	var base := cam.unproject_position(Vector3.ZERO)
+	var rim := cam.unproject_position(Vector3.RIGHT*.875)
+	var start: float = portrait.mannequin.rotation.y
+	if absf(base.x-bounds.get_center().x) > 1.:
+		return false
+	var drag := InputEventMouseMotion.new()
+	drag.button_mask = MOUSE_BUTTON_MASK_LEFT
+	drag.relative.x = TAU/24./.015
+	var scythe: Node3D = portrait.mannequin._weapon
+	for step in 24:
+		portrait.gui_input.emit(drag)
+		await process_frame
+		var expected := start + TAU*(step+1)/24.
+		if absf(angle_difference(expected,portrait.mannequin.rotation.y)) > .001:
+			return false
+		if not base.is_equal_approx(cam.unproject_position(Vector3.ZERO)):
+			return false
+		if not rim.is_equal_approx(cam.unproject_position(Vector3.RIGHT*.875)):
+			return false
+		for point in scythe.get_meta("aura_arc"):
+			if not bounds.has_point(cam.unproject_position(scythe.to_global(point))):
+				return false
+	select.zoom.button_pressed = true
+	if cam.unproject_position(Vector3.ZERO).is_equal_approx(base):
+		return false
+	select.zoom.button_pressed = false
+	await process_frame
+	return base.is_equal_approx(cam.unproject_position(Vector3.ZERO)) and rim.is_equal_approx(cam.unproject_position(Vector3.RIGHT*.875))
 
 func _escape() -> void:
 	var key := InputEventKey.new()

@@ -42,8 +42,9 @@ func run() -> void:
 	for key in ["LanternGlow","AmberHorizon"]:
 		check(region.find_child(key,true,false) != null,"Missing " + key)
 	var buildings = region.find_children("SM_bld_*","MeshInstance3D",true,false)
-	check(buildings.size()==43,"Unexpected building count")
+	check(buildings.size()==42 and not region.find_child("SM_bld_10_west_m",true,false),"Unexpected building count or blocked west gate")
 	for house in buildings:
+		check((house.layers & game.camera.cull_mask)!=0 and (house.layers & game.cutaway.slice.cull_mask)==0,"Incorrect cutaway layer on "+house.name)
 		check(house.mesh.get_surface_count()==1 and house.material_override is ShaderMaterial,"Missing atlas on "+house.name)
 	var gate = region.find_child("SM_rampart",true,false)
 	var trim: Array = gate.get_meta(&"obstruction_trim",[])
@@ -63,7 +64,7 @@ func run() -> void:
 			for i in 32:
 				await process_frame
 			if point.z==51:
-				check(gate.layers!=1,"Gate stayed in the reveal viewport")
+				check(gate.layers==1 and game.cutaway.patch.visible,"Missing local gate cutaway")
 				for part in trim:
 					check(part.layers==gate.layers,"Detached gate trim")
 			var times := PackedFloat64Array()

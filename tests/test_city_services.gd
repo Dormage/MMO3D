@@ -21,6 +21,8 @@ func _run() -> void:
 	var town = game.town_services
 	var spawn: Vector3 = game.player.global_position
 	var failed := 0
+	if city == "desert":
+		failed += _check_bazaar(game)
 	var stations := [Goods.BANKER,Goods.AUCTIONEER] + range(Goods.MILL,Goods.ARENA)
 	if city == "town":
 		stations.append(Goods.BENCH)
@@ -66,3 +68,30 @@ func _run() -> void:
 		OS.delay_msec(5)
 	print("CITY_SERVICES ",city," failures=",failed)
 	quit(1 if failed else 0)
+
+func _check_bazaar(game) -> int:
+	var actors := get_nodes_in_group("bazaar_crowd")
+	if actors.size() != 12:
+		push_error("Expected 12 Bazaar residents, got %d" % actors.size())
+		return 1
+	var space: PhysicsDirectSpaceState3D = game.get_world_3d().direct_space_state
+	var query := PhysicsShapeQueryParameters3D.new()
+	query.shape = CylinderShape3D.new()
+	query.shape.height = 2.3
+	query.shape.radius = 0.55
+	query.collision_mask = 2
+	var failures := 0
+	for actor in actors:
+		var pos: Vector3 = actor.global_position
+		var anim := actor.find_child("AnimationPlayer",true,false) as AnimationPlayer
+		query.transform.origin = pos + Vector3.UP * 1.3
+		var ground := space.intersect_ray(PhysicsRayQueryParameters3D.create(pos + Vector3.UP * 0.65, pos - Vector3.UP * 0.6, 3))
+		if (not anim or not anim.is_playing() or anim.current_animation_length < 10.
+				or not actor.find_children("*","CollisionObject3D",true,false).is_empty()
+				or game.nav.closest(pos).distance_to(pos) > 0.5
+				or not space.intersect_shape(query,1).is_empty()
+				or not ground or absf(ground.position.y - pos.y) > 0.04):
+			push_error("Check Bazaar resident %s at %s" % [actor.name,pos])
+			failures += 1
+	print("BAZAAR residents=",actors.size()," failures=",failures)
+	return failures

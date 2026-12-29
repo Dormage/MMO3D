@@ -54,11 +54,28 @@ and waits for the client's zone-ready response. A client resuming after missing
 this transfer receives the zone update again. Deploy client and server together
 so the client recognizes unsolicited home transfers.
 
+## Returning to character selection
+
+An in-world client can send an empty `SwitchCharacter` request (`0x000C`).
+The server saves and retires the hero, invalidates the resume ticket and
+returns a fresh `CharacterList` (`0x8002`) on the same authenticated socket.
+The next enter request goes through the usual character ownership checks.
+`SignOut` still closes the connection. Deploy the server before enabling
+the new menu option on clients.
+
+For clients reporting build 19 or later, the roster ends with one i32 appearance
+per character followed by one i64 carried gold balance per character, both in
+roster order. Earlier clients retain the optional appearance block alone.
+Bank deposits are excluded.
+
+The guild greeting uses the existing guild chat payload with sender ID zero
+and an empty name. Only the joining member receives this announcement.
+
 ## Current state
 
 The Rust backend is the default server. Ported and covered by tests:
 
-- Protocol framing, the 100-value message type table, and fixed binary message
+- Protocol framing, the message type table, and fixed binary message
   payloads for all client and server messages.
 - Event queue ordering, the engine drain loop, panic and error isolation, and
   the event metrics service.

@@ -2,7 +2,6 @@ shader_type spatial;
 render_mode cull_disabled, diffuse_lambert, specular_disabled;
 #include "res://shaders/ambient_wind.gdshaderinc"
 uniform int kind;
-uniform bool clear_player = false;
 uniform sampler2D flecks : repeat_enable, filter_linear_mipmap;
 varying vec3 w;
 
@@ -36,11 +35,6 @@ void vertex() {
 }
 
 void fragment() {
-	// The follow camera looks at the player. Keep full crowns in the sun shadow map.
-	if (kind==1 && clear_player && w.y>1.65 && PROJECTION_MATRIX[3].w==0.) {
-		float gap=smoothstep(.72,1.52,length(VERTEX.xy));
-		if (gap<fract(dot(FRAGCOORD.xy,vec2(.75487766,.56984029)))) discard;
-	}
 	if(!FRONT_FACING) NORMAL=-NORMAL;
 	vec3 c=COLOR.rgb;
 	float g=texture(flecks,(w.xz+vec2(.38,.93)*w.y)*.511).r;

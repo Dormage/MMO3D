@@ -47,33 +47,25 @@ func _run() -> void:
 		quit(1)
 		return
 	var expected: Vector3 = portal.arrival
-	var start := Vector3(-50.0, -3.8, 0.0)
-	current_scene.player.global_position = start
-	await physics_frame
-	await physics_frame
-	if current_scene.player.global_position.distance_to(start) > 2.0:
-		push_error("West gate test start is not on the Bazaar floor")
-		quit(1)
-		return
-	var path: PackedVector3Array = current_scene.nav.path(
-		current_scene.player.global_position, current_scene.nav.closest(portal.site))
+	var start: Vector3 = current_scene.player.global_position
+	var path: PackedVector3Array = current_scene.nav.path(start, current_scene.nav.closest(portal.site))
 	if path.size() < 2:
 		push_error("No walkable route from the Bazaar to the west portal")
 		quit(1)
 		return
 	print("WEST_PATH from=%s site=%s points=%d" % [str(start), str(portal.site), path.size()])
+	for point in path:
+		if absf(point.z) > 12:
+			push_error("West route detours away from the gate at " + str(point))
+			failures += 1
+			break
 	var space: PhysicsDirectSpaceState3D = current_scene.get_world_3d().direct_space_state
-	var probe := PhysicsRayQueryParameters3D.create(Vector3(-50.0, -2.5, 0.0), Vector3(-58.0, -4.8, 0.0), 2)
-	var hit: Dictionary = space.intersect_ray(probe)
-	print("WEST_WALL_PROBE hit=%s" % str(hit.get("position", "none")))
-	for probe_y in [-2.0, -2.5, -3.0, -3.4, -3.7, -3.85]:
-		var p_hit: Dictionary = space.intersect_ray(PhysicsRayQueryParameters3D.create(
-			Vector3(-50.0, probe_y, 0.0), Vector3(-54.0, probe_y, 0.0), 2))
-		print("WEST_RAY y=%.2f hit=%s" % [probe_y, str(p_hit.get("position", "none"))])
-	for probe_x in [-50.2, -50.5, -50.8, -51.0]:
-		var p_hit2: Dictionary = space.intersect_ray(PhysicsRayQueryParameters3D.create(
-			Vector3(probe_x, -3.8, 0.0), Vector3(probe_x, -1.5, 0.0), 2))
-		print("WEST_RAY_UP x=%.2f hit=%s" % [probe_x, str(p_hit2.get("position", "none"))])
+	for z in [-4.0, -1.5, 0.0, 1.5, 4.0]:
+		var probe := PhysicsRayQueryParameters3D.create(Vector3(-42, 1.3, z), Vector3(-52, 1.3, z), 2)
+		if space.intersect_ray(probe).is_empty() != (absf(z) < 2.45):
+			push_error("Unexpected west wall collision at z=" + str(z))
+			failures += 1
+	var crossed := false
 	if not current_scene.player.move_along(path):
 		push_error("Could not start the west gate walk")
 		quit(1)
@@ -86,8 +78,14 @@ func _run() -> void:
 			break
 		if current_scene == null or current_scene.player == null or current_scene.player.defeated:
 			break
+		var pos: Vector3 = current_scene.player.global_position
+		if pos.x < -46 and pos.x > -48 and absf(pos.z) < 2.45 and absf(pos.y - 0.11) < 0.35:
+			crossed = true
 		if current_scene.player.global_position.distance_to(portal.site) <= Goods.REACH:
 			current_scene.town_services.road_portals._activate(portal)
+	if not crossed:
+		push_error("Player never crossed the arch at street level")
+		failures += 1
 	if not walked or not await _ready_at("sobioor"):
 		if current_scene != null and current_scene.player != null:
 			print("WEST_STUCK pos=%s near=%.2f path=%s pending=%s" % [
@@ -108,4 +106,4 @@ func _run() -> void:
 			push_error("Offline arrival pending flag was not consumed")
 			failures += 1
 	print("WEST_TEST failures=", failures)
-	quit(1 if failures else 0)
+	root.get_node("GameAudio").shutdown(1 if failures else 0)

@@ -32,7 +32,7 @@ func _ready() -> void:
 				music.volume_db = -15.0 + linear_to_db(2.0) # No master gain in the import viewer.
 				music.play()
 	else:
-		art.texture = load("res://assets/ui/splash.jpg")
+		art.texture = load("res://assets/ui/splash.png")
 		set_process(false)
 	art.add_child(tray)
 	# Pin both vertical anchors to the bottom. Let the container grow upward

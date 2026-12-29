@@ -100,6 +100,10 @@ event_enum! {
             id: i64,
             region: String,
         },
+        SwitchCharacterRequested = "switch_character_requested" {
+            conn: ConnId,
+            sequence: u16,
+        },
         SignOutRequested = "sign_out_requested" {
             conn: ConnId,
         },

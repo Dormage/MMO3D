@@ -73,14 +73,16 @@ func run() -> void:
 		await process_frame
 	check(game._quality == start_mode, "Failed to return to the initial preset")
 	var court = region.find_child("SM_RibCourt",true,false)
-	var crown = region.find_child("Crown_*",true,false)
 	game._enter_free_camera()
-	for mesh in [court,crown]:
-		check(not mesh.material_override.get_shader_parameter("cutaway"),"Free camera should see full scenery")
+	await process_frame
+	await process_frame
+	check(not game.cutaway.patch.visible,"Free camera should see full scenery")
+	check(not court.material_override.get_shader_parameter("cutaway"),"Court still open in free camera")
 	check(cover.visibility_range_end==0., "Missing distant plants in free camera")
 	game._exit_free_camera()
-	for mesh in [court,crown]:
-		check(mesh.material_override.get_shader_parameter("cutaway"),"Obstruction fading did not resume")
+	await create_timer(.45).timeout
+	check(game.cutaway.patch.visible,"Scenery cutaway did not resume")
+	check(court.material_override.get_shader_parameter("cutaway"),"Court opening did not resume")
 	check(is_equal_approx(cover.visibility_range_end,[62.,50.,84.][start_mode]+28.4), "Vegetation range did not resume")
 	root.get_node("GameAudio").music.stop()
 	game.queue_free()

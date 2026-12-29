@@ -25,7 +25,7 @@ DIE9hNdBcnW2piuEV4x7JfVk9mYCcjVoupy9UsfKY7etAgMBAAE=
 -----END PUBLIC KEY-----"""
 var feed := FEED
 var splash: CanvasLayer
-var row := HBoxContainer.new()
+var row: HBoxContainer
 var skipped := false
 var retry := false
 signal pressed(choice: String)
@@ -44,6 +44,7 @@ func run(over: CanvasLayer) -> bool:
 	if latest.is_empty() or int(latest.build) <= updater.build:
 		return true
 	var required: bool = updater.build < int(latest.oldest)
+	row = HBoxContainer.new()
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
 	row.add_theme_constant_override("separation",16)
 	splash.tray.add_child(row)

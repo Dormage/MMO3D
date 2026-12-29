@@ -28,6 +28,8 @@
   const chestTotal=(groups=settings)=>chestTiers(groups).reduce((sum,key)=>sum+(groups[key].count||0),0);
   const spawnTypes=()=>chestTiers().length?[...Object.keys(settings).filter(key=>!isChest(key)),"chest"]:Object.keys(settings);
   const npcMode=()=>category==="npcs";
+  const scenery=key=>npcMode()&&saved?.scenery?.includes(key);
+  const sceneryPosts=()=>npcMode()&&sites?sites.filter(p=>scenery(p.species)&&(!species()||p.species===species())):[];
   const safeMode=()=>category==="safe";
   /* Teleports are one layout for all maps. Each leads to one on another map. */
   let gates=[],links=[],chosen=null,carried=null;
@@ -171,6 +173,15 @@
     $("mobGallery").replaceChildren();
     $("browseMobs").hidden=category!=="layout";
     const keys=(saved.catalog?Object.keys(saved.catalog):spawnTypes()).sort((a,b)=>titleOf(a).localeCompare(titleOf(b)));
+    if(npcMode()){
+      for(const ambient of [false,true]){
+        const group=document.createElement("optgroup");
+        group.label=ambient?"Scenery NPCs":"Interactive NPCs";
+        for(const key of keys)if(!!scenery(key)===ambient)group.append(new Option(titleOf(key),key));
+        if(group.children.length)filter.append(group);
+      }
+      return;
+    }
     if(category!=="layout"){
       for(const key of keys) filter.add(new Option(titleOf(key),key));
       return;
@@ -709,7 +720,21 @@
     controls("Added "+additions.length+" missing services. Review the markers, then save the map.");
     draw();
   };
+  $("findScenery").onclick=()=>{
+    if(saving||drag||!step)return;
+    const posts=sceneryPosts();
+    if(!posts.length)return;
+    selection=posts[(posts.indexOf(picked())+1)%posts.length];
+    $("showSites").checked=true;
+    tool="pan";
+    cx=selection.x;cz=selection.z;
+    zoom=Math.max(zoom,10);
+    controls();draw();
+  };
   function controls(note=""){
+    const extras=sceneryPosts();
+    $("findScenery").disabled=saving||!step||!!drag||!extras.length;
+    $("findScenery").textContent="Find scenery NPC ("+extras.length+")";
     $("cityServices").hidden=!missingServices().length;
     $("cityServices").disabled=saving||!step||!!drag;
     $("preview3d").disabled=!step;
@@ -744,7 +769,7 @@
     $("saveMap").title=waiting?blocker:"Nothing to save.";
     $("feedback").className=error?"invalid":"";
     const hint=tool==="polygon"?"Click corners, then click the gold starting point to close · Backspace undoes a corner · Esc cancels":
-      pending?"Apply the polygon in the right panel before saving.":npcMode()?(mode()==="add"?"Choose an NPC and click walkable ground to place it.":mode()==="move"?"Drag a gold marker to reposition.":mode()==="remove"?"Click a marker to remove the NPC.":"Click to select · Drag to pan · Scroll to zoom"):
+      pending?"Apply the polygon in the right panel before saving.":npcMode()?(mode()==="add"?"Choose an NPC and click walkable ground to place it.":mode()==="move"?"Drag an NPC marker to reposition.":mode()==="remove"?"Click a marker to remove the NPC.":"Click to select · Drag to pan · Scroll to zoom"):
       gateMode()?(mode()==="add"?"Click walkable ground to place a teleport.":mode()==="move"?"Drag a diamond to move a teleport, or its small circle to move the arrival spot.":mode()==="remove"?"Click a diamond to delete the teleport.":""):
       safeMode()?(mode()==="move"?"Drag a zone to move it, a corner to reshape it, or a small dot to add a corner.":mode()==="remove"?"Click a corner to remove it, or a zone to delete it.":""):
       mode()==="add"?(species()?"Click clear ground to add a possible spawn point.":"Choose a type above, then click to add possible spawn points."):
@@ -966,7 +991,7 @@
         ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);
         ctx.strokeStyle="#101521";ctx.lineWidth=kind==="site"?3.5:2;ctx.stroke();
         if(kind==="site"&&npcMode()){
-          ctx.fillStyle=color;ctx.fill();
+          ctx.fillStyle=scenery(p.species)?"#54e1cd":color;ctx.fill();
           ctx.save();ctx.translate(x,y);ctx.rotate(-p.yaw*Math.PI/180);
           ctx.beginPath();ctx.moveTo(-5,7);ctx.lineTo(0,17);ctx.lineTo(5,7);ctx.closePath();
           ctx.strokeStyle="#291509";ctx.lineWidth=2;ctx.stroke();ctx.fill();ctx.restore();
@@ -975,7 +1000,7 @@
       }
     }
     if(npcMode()&&picked()&&document.activeElement!==$("yaw")) $("yaw").value=Math.round(picked().yaw);
-    if(!selection) $("inspect").textContent=gateMode()?(gateOf(chosen)?describeGate(gateOf(chosen)):"Select a diamond to connect, move or delete a teleport."):safeMode()?"Click a green zone to edit or delete it.":npcMode()?"Select a gold NPC to move, rotate or delete it.":"Select a gold ring to edit or delete a spawn point.";
+    if(!selection) $("inspect").textContent=gateMode()?(gateOf(chosen)?describeGate(gateOf(chosen)):"Select a diamond to connect, move or delete a teleport."):safeMode()?"Click a green zone to edit or delete it.":npcMode()?"Select an NPC to move, rotate or delete it.":"Select a gold ring to edit or delete a spawn point.";
     if(selection){
       const p=selection.kind?visible.find(v=>v.kind===selection.kind&&v.id===selection.id):selection;
       $("inspect").textContent=p?describe(p):"Selection hidden or no longer active.";

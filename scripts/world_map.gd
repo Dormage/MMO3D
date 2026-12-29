@@ -1,20 +1,20 @@
 extends "res://scripts/rpg_window.gd"
 ## The world on one sheet: the open regions, its roads, portals and people.
-## Pictures come from tools/build_world_map.py.
+## The roads are painted into the character creation atlas.
 const Chart := preload("res://scripts/world_chart.gd")
 const Minimap := preload("res://scripts/minimap.gd")
 const PORTAL := Color("c58bff")
-const CLOSEST := 12.
+const CLOSEST := 3.
 var game: Node
 var view := Control.new()
 var legend := Control.new()
-var pictures := {}
 var portals: Dictionary = {}
 var people: Dictionary = {}
 var names := {}
 var zoom := 1.
 var corner := Vector2.ZERO
 var hover := ""
+var hovered_gate := ""
 var dragging := false
 
 func _ready() -> void:
@@ -28,9 +28,14 @@ func _ready() -> void:
 	window.add_child(legend)
 	legend.mouse_filter = MOUSE_FILTER_IGNORE # The title bar behind it drags the window.
 	legend.draw.connect(_draw_legend)
-	view.mouse_exited.connect(func() -> void: hover = "")
+	view.mouse_exited.connect(_clear_hover)
 	for region in RegionState.regions:
 		names[region.id] = region.name
+
+func _clear_hover() -> void:
+	hover = ""
+	hovered_gate = ""
+	dragging = false
 
 func open() -> void:
 	# The server may have moved them since the map was last open.
@@ -41,21 +46,13 @@ func open() -> void:
 			portals[id] = gates[id]
 	if people.is_empty():
 		people = JSON.parse_string(FileAccess.get_file_as_string("res://data/world_map.json")).npcs
-		for id in Chart.TILES:
-			var path := "res://assets/world_map/%s.jpg" % id
-			if ResourceLoader.exists(path):
-				# Shrunk to a tile the pictures shimmer without mipmaps.
-				var image: Image = load(path).get_image()
-				image.generate_mipmaps()
-				pictures[id] = ImageTexture.create_from_image(image)
 	GameAudio.cue("ui/menu_open")
-	dragging = false
+	_clear_hover()
 	show()
 	_layout()
-	_fit()
 
 func _layout() -> void:
-	window.size = Vector2(minf(size.x-32,1180),minf(size.y-32,1000)).max(Vector2(420,320))
+	window.size = Vector2(minf(size.x-32,1480),minf(size.y-32,1000)).max(Vector2(420,320))
 	# Keep the frame close to the shape of the world.
 	var inner := window.size-Vector2(44,104)
 	var shape := Chart.WORLD.size
@@ -113,6 +110,7 @@ func zoom_at(point: Vector2, factor: float) -> void:
 	zoom = clampf(zoom*factor,_least(),CLOSEST)
 	corner = point-spot*zoom
 	_bound()
+	hover = _name_at(point)
 
 func _to_view(id: String, x: float, z: float) -> Vector2:
 	return corner+Chart.place(id,x,z)*zoom
@@ -130,7 +128,7 @@ func folk() -> Array:
 		if id != current:
 			for row in people[id]:
 				rows.append([id,row.x,row.z,_person(row.key,int(row.id))])
-	if not current.is_empty():
+	if Chart.TILES.has(current):
 		var services: Dictionary = game.town_services.bodies if game.town_services else {}
 		for person in Minimap.folk(game):
 			var id = services.find_key(person)
@@ -146,14 +144,25 @@ func _person(key: String, id: int) -> String:
 var roster := {}
 
 func _name_at(point: Vector2) -> String:
+	hovered_gate = ""
+	var nearest := 10.
 	for id in portals:
 		var gate: Dictionary = portals[id]
-		if _to_view(gate.region,gate.position[0],gate.position[2]).distance_to(point) < 10:
-			return "Portal to "+String(names.get(gate.to,gate.to))
+		var distance := _to_view(gate.region,gate.position[0],gate.position[2]).distance_to(point)
+		if distance < nearest:
+			nearest = distance
+			hovered_gate = id
+	if hovered_gate:
+		var to: String = portals[hovered_gate].to
+		return "Portal to "+String(names.get(to,to))
+	nearest = 7.
+	var person := ""
 	for row in folk():
-		if not row[3].is_empty() and _to_view(row[0],row[1],row[2]).distance_to(point) < 7:
-			return row[3]
-	return ""
+		var distance := _to_view(row[0],row[1],row[2]).distance_to(point)
+		if distance < nearest and not row[3].is_empty():
+			nearest = distance
+			person = row[3]
+	return person
 
 func _mark(at: Vector2, color: Color, radius: float, sheet: Control = view) -> void:
 	sheet.draw_circle(at,radius+1.25,Color("100c09"),true,-1,true)
@@ -163,18 +172,15 @@ func _draw_world() -> void:
 	var font := RpgStyle.font()
 	view.draw_rect(Rect2(Vector2.ZERO,view.size),Color("141c22"))
 	var current := here()
-	for id in Chart.TILES:
-		var tile := Chart.tile(id)
-		var frame := Rect2(corner+tile.position*zoom,tile.size*zoom)
-		if pictures.has(id):
-			view.draw_texture_rect(pictures[id],frame,false)
-		view.draw_rect(frame,Color("ffdb8a") if id == current else Color("885d32"),false,2.5 if id == current else 1.5)
-	_draw_roads()
+	view.draw_texture_rect(Chart.ATLAS,Rect2(corner,Chart.WORLD.size*zoom),false)
 	for row in folk():
 		_mark(_to_view(row[0],row[1],row[2]),Minimap.NPC,3.2)
 	for id in portals:
 		var gate: Dictionary = portals[id]
-		_draw_portal(_to_view(gate.region,gate.position[0],gate.position[2]))
+		var at := _to_view(gate.region,gate.position[0],gate.position[2])
+		if hovered_gate and (id == hovered_gate or gate.partner == hovered_gate):
+			view.draw_arc(at,10.,0,TAU,32,Color("ffe4af"),2.,true)
+		_draw_portal(at)
 	for id in Chart.TILES:
 		_draw_name(font,id,id == current)
 	_draw_players(font,current)
@@ -183,22 +189,6 @@ func _draw_world() -> void:
 		_plate(font,Vector2(16,view.size.y-16),note,15,Color("ffe4af"))
 	if not hover.is_empty():
 		_plate(font,view.get_local_mouse_position()+Vector2(14,-8),hover,14,Color("ffe4af"))
-
-## A dashed line joins the two ends of each pair of portals.
-func _draw_roads() -> void:
-	var done := {}
-	for id in portals:
-		var gate: Dictionary = portals[id]
-		if done.has(gate.link):
-			continue
-		for other in portals:
-			if other != id and portals[other].link == gate.link:
-				var end: Dictionary = portals[other]
-				var a := _to_view(gate.region,gate.position[0],gate.position[2])
-				var b := _to_view(end.region,end.position[0],end.position[2])
-				view.draw_dashed_line(a,b,Color("100c0999"),4.,7.,true,true)
-				view.draw_dashed_line(a,b,Color(PORTAL,.8),1.8,7.,true,true)
-				done[gate.link] = true
 
 func _draw_portal(at: Vector2, sheet: Control = view) -> void:
 	sheet.draw_circle(at,7.5,Color("100c09"),true,-1,true)
@@ -210,13 +200,14 @@ func _draw_name(font: Font, id: String, current: bool) -> void:
 	var text: String = names.get(id,id)
 	var wide := font.get_string_size(text,HORIZONTAL_ALIGNMENT_LEFT,-1,15).x
 	var top := corner+Vector2(tile.get_center().x,tile.position.y)*zoom
-	# At the foot, clear of the gates to the north. Stays readable while a region fills the view.
-	var foot := maxf(top.y+30,minf(view.size.y,top.y+tile.size.y*zoom))
+	var foot := top.y+tile.size.y*zoom
 	_plate(font,Vector2(top.x-wide*.5,foot-10),text,15,Color("ffdb8a") if current else Color("f3e2c3"))
 
 func _plate(font: Font, at: Vector2, text: String, points: int, color: Color) -> void:
 	var wide := font.get_string_size(text,HORIZONTAL_ALIGNMENT_LEFT,-1,points).x
-	at.x = clampf(at.x,8,maxf(8,view.size.x-wide-8)) if text == hover else at.x
+	if text == hover:
+		at.x = clampf(at.x,8,maxf(8,view.size.x-wide-8))
+		at.y = clampf(at.y,points+1,view.size.y-8)
 	view.draw_rect(Rect2(at-Vector2(7,points),Vector2(wide+14,points+7)),Color("160f0bd8"))
 	view.draw_string(font,at,text,HORIZONTAL_ALIGNMENT_LEFT,-1,points,color)
 

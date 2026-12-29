@@ -136,7 +136,6 @@ func _build_collision() -> void:
 func set_quality(mode: int, free_camera: bool) -> void:
 	for mat in _finishes + _groves:
 		mat.set_shader_parameter("simple",mode==1)
-	_groves[1].set_shader_parameter("cutaway",not free_camera)
 	for mm in _thin_cover:
 		# The generator already shuffles the positions within each habitat.
 		mm.visible_instance_count = ceili(mm.instance_count*.54) if mode==1 else -1

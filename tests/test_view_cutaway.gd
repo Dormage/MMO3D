@@ -65,13 +65,13 @@ func run() -> void:
 		var outside := error_at(blocked,revealed,center+Vector2i(125,0))
 		print("CUTAWAY distance=",dist," blocked=",before," revealed=",after," edge=",outside)
 		ok = ok and before>.1 and after<before*.6 and outside<.02 and error_at(clear,restored,center)<.08
-	# Stack two map objects. A click outside the original spotlight must reach
-	# the same destination as before, while raw physics still hits the roof.
+	# Stacked roofs and joined streets must behave like the non-colliding
+	# canopy. Only the centre opens, and picking follows the visible scene.
 	game.debug_camera_to(game.player.global_position,20.)
-	var point: Vector2 = game.camera.unproject_position(game.player.global_position)+Vector2(152,0)
-	var origin: Vector3 = game.camera.project_ray_origin(point)
-	var ray := PhysicsRayQueryParameters3D.create(origin,origin+game.camera.project_ray_normal(point)*800.,3)
-	ray.exclude = [game.player.get_rid()]
+	var center: Vector2 = game.camera.unproject_position(game.player.global_position+Vector3.UP*1.04)
+	var edge := center+Vector2(152,0)
+	var ray := _ray(game,center)
+	var edge_ray := _ray(game,edge)
 	var space: PhysicsDirectSpaceState3D = game.player.get_world_3d().direct_space_state
 	var original := space.intersect_ray(ray)
 	var clear_view := await capture()
@@ -89,31 +89,37 @@ func run() -> void:
 		shape.shape = BoxShape3D.new()
 		shape.shape.size = roof.mesh.size
 		body.add_child(shape)
-	await create_timer(.2).timeout
-	var open_view := await capture()
-	var picked: Dictionary = game.pick_world(ray)
-	var delta := error_at(clear_view,open_view,Vector2i(point))
-	print("STACK faded=",cut.faded.size()," edge error=",delta," picked=",picked.get("collider"))
-	ok = ok and cut.faded.size()==2 and delta<.09 and not original.is_empty()
-	ok = ok and picked.get("collider")==original.get("collider") and space.intersect_ray(ray).collider!=picked.collider
-	game.free_cam = true
-	await capture()
-	ok = ok and cut.faded.is_empty() and box.layers==1 and roofs[1].layers==1
-	# Reuse one roof as a joined mesh with a wide footprint.
-	roofs[1].hide()
-	roofs[1].get_child(0).collision_layer = 0
-	box.mesh.size = Vector3(34,1,9)
-	game.free_cam = false
-	await create_timer(.2).timeout
-	var joined := await capture()
-	var joined_error := error_at(clear_view,joined,Vector2i(point))
-	print("JOINED merged=",cut.merged," error=",joined_error)
-	ok = ok and cut.merged and not cut.patch.visible and joined_error<.09
-	game.free_cam = true
-	await capture()
-	ok = ok and box.material_overlay == null and box.layers == 1
+	await physics_frame
+	for width in [12.,34.]:
+		box.mesh.size = Vector3(width,1,9)
+		var open_view := await capture()
+		var picked: Dictionary = game.pick_world(ray)
+		var raw := space.intersect_ray(ray)
+		var outside := space.intersect_ray(edge_ray)
+		var scale := Vector2(open_view.get_size())/root.get_visible_rect().size
+		var inner := error_at(clear_view,open_view,Vector2i(center*scale))
+		game.free_cam = true
+		var blocked := await capture()
+		var outer := error_at(blocked,open_view,Vector2i(edge*scale))
+		print("STACK width=",width," centre error=",inner," edge error=",outer," picked=",picked.get("collider"))
+		ok = ok and inner<.09 and outer<.02 and not original.is_empty() and not outside.is_empty()
+		ok = ok and picked.get("collider")==original.get("collider") and raw.collider!=picked.collider
+		ok = ok and game.pick_world(ray).collider==raw.collider and not cut.patch.visible
+		game.free_cam = false
+		await process_frame
+		await process_frame
+		ok = ok and game.pick_world(edge_ray).collider==outside.collider
+		ok = ok and cut.patch.visible and cut.view.size==Vector2i(256,256)
+		for roof in roofs:
+			ok = ok and roof.layers==1 and roof.material_overlay==null and roof.visible
 	unload_current_scene()
 	await create_timer(.4).timeout
 	if not ok:
 		push_error("Obstruction fade regression")
 	quit(0 if ok else 1)
+
+func _ray(game: Node, point: Vector2) -> PhysicsRayQueryParameters3D:
+	var origin: Vector3 = game.camera.project_ray_origin(point)
+	var ray := PhysicsRayQueryParameters3D.create(origin,origin+game.camera.project_ray_normal(point)*800.,3)
+	ray.exclude = [game.player.get_rid()]
+	return ray

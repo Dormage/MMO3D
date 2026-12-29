@@ -11,7 +11,6 @@ var _flora: Node3D
 var _soil := ShaderMaterial.new()
 var _river: ShaderMaterial
 var _grain: Texture2D
-var _crown: ShaderMaterial
 var _court: ShaderMaterial
 
 
@@ -103,8 +102,6 @@ func _landmark(path: String, label: String) -> void:
 			mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		if kind in [2,3,5]:
 			mesh.visibility_range_end = 63
-		if kind==4:
-			_crown = materials[kind]
 		if kind==1:
 			decks = true
 	var old := get_parent().find_child("SM_Bridges",true,false) as MeshInstance3D
@@ -144,8 +141,6 @@ func _lamp_glow(model: Node3D, label: String, tint: Vector3) -> void:
 
 func set_quality(mode: int, free_camera: bool) -> void:
 	_river.set_shader_parameter("simple",mode==1)
-	if _crown:
-		_crown.set_shader_parameter("cutaway",not free_camera)
 	if _court:
 		_court.set_shader_parameter("cutaway",not free_camera)
 	get_tree().set_group(&"wetland_extra",&"visible",mode!=1)

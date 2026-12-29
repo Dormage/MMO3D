@@ -195,13 +195,13 @@
       "to": "desert",
       "position": [
         0,
-        3.783,
-        -110
+        2.908,
+        -106.75
       ],
       "approach": [
         0,
-        2.908,
-        -107
+        2.84,
+        -104.25
       ],
       "link": "desert-graveyard",
       "future": false
@@ -211,14 +211,14 @@
       "side": "S",
       "to": "cave2",
       "position": [
-        29,
+        33.25,
         0.05,
-        63
+        62.25
       ],
       "approach": [
-        28.5,
+        33.25,
         0.05,
-        60
+        59.25
       ],
       "link": "cave2-graveyard",
       "future": false

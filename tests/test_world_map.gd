@@ -35,12 +35,16 @@ func run() -> void:
 	print("WORLD_MAP_OPEN ms=",Time.get_ticks_msec()-began)
 	await process_frame
 	check(map.visible and map.is_in_group("rpg_modal"),"M did not open the map")
-	check(map.pictures.size() == 9,"Pictures missing: %d" % map.pictures.size())
+	check(chart.ATLAS == load("res://assets/ui/origins/world-map.webp"),"Wrong atlas")
+	check(is_equal_approx(chart.ATLAS.get_size().aspect(),chart.WORLD.size.aspect()),"Stretched atlas")
+	var picker = load("res://scripts/origin_picker.gd")
+	for city in picker.CITIES:
+		check(chart.place(city,0,0) == picker.CITIES[city].point,"City pin drifted: "+city)
 	for region in root.get_node("RegionState").regions:
 		if region.id == "dragon_lair" or region.get("review",false):
-			check(not chart.tile(region.id).has_area() and not map.pictures.has(region.id),"On the map: "+region.id)
+			check(not chart.tile(region.id).has_area(),"On the map: "+region.id)
 		else:
-			check(chart.tile(region.id).has_area() and map.pictures.has(region.id),"Not on the map: "+region.id)
+			check(chart.tile(region.id).has_area() and chart.WORLD.encloses(chart.tile(region.id)),"Not on the map: "+region.id)
 	for id in map.portals:
 		var gate: Dictionary = map.portals[id]
 		if not chart.TILES.has(gate.region):

@@ -74,6 +74,9 @@ static func outlines(area: Dictionary) -> Array:
 		result.append({"line":line,"outer":outer})
 	return result
 
+static func contains(area: Dictionary, point: Vector2) -> bool:
+	return _covered(area,point,-1)
+
 static func _covered(area: Dictionary, point: Vector2, own: int) -> bool:
 	for i in area.zones.size():
 		if i != own and Geometry2D.is_point_in_polygon(point,area.zones[i]):
@@ -82,7 +85,9 @@ static func _covered(area: Dictionary, point: Vector2, own: int) -> bool:
 		# Two rings at the same spot are one ring.
 		if i+area.zones.size() < own and area.rings[i].distance_to(area.rings[own-area.zones.size()]) < .05:
 			return true
-		if i+area.zones.size() != own and point.distance_to(area.rings[i]) < area.radius-.05:
+		# Only inset the outline test, never a player's position.
+		var radius: float = area.radius if own < 0 else area.radius-.05
+		if i+area.zones.size() != own and point.distance_to(area.rings[i]) <= radius:
 			return true
 	return false
 

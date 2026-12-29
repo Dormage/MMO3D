@@ -142,7 +142,7 @@ impl MovementPlanner {
         } else {
             map.unique_surface(destination)
         };
-        if goal < 0 {
+        if goal < 0 || map.is_blocked(goal) {
             return None;
         }
         let start = map.surface(from, 0);

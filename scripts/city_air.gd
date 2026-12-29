@@ -188,6 +188,8 @@ func _finishes() -> void:
 		if mesh.has_meta(&"cinder_masonry"):
 			mesh.mesh = mesh.get_meta(&"cinder_masonry")
 			mesh.material_override = wall
+			if String(mesh.name).begins_with("Inner_Ruins_RuinedHall_"):
+				mesh.layers = preload("res://scripts/view_cutaway.gd").SHELL_LAYER
 		elif mesh.name == &"Terrain_GT":
 			for i in mesh.mesh.get_surface_count():
 				var source := mesh.mesh.surface_get_material(i) as ShaderMaterial
@@ -236,6 +238,7 @@ func _ruins() -> void:
 		if owner_name != "Street":
 			var wall := region.find_child(owner_name,true,false) as MeshInstance3D
 			if wall:
+				mesh.layers = wall.layers
 				if not wall.has_meta(&"obstruction_trim"):
 					wall.set_meta(&"obstruction_trim",[])
 				wall.get_meta(&"obstruction_trim").append(mesh)

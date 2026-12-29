@@ -3,7 +3,6 @@ render_mode cull_disabled, diffuse_lambert, specular_disabled;
 #include "res://shaders/ambient_wind.gdshaderinc"
 uniform sampler2D grain : filter_linear_mipmap,repeat_enable;
 uniform int kind;
-uniform bool cutaway;
 varying vec3 w;
 
 void vertex() {
@@ -41,12 +40,6 @@ void fragment() {
 		c=mix(c,vec3(.061,.154,.135),.59*(1.-smoothstep(.07,.82,w.y)));
 	}
 	if(kind==4) {
-		// Do not let the highest fronds fill the follow camera on approach.
-		if(cutaway) {
-			float fringe=smoothstep(.04,.31,length(SCREEN_UV-.5));
-			float fade=(1.-fringe)*smoothstep(4.,7.,w.y);
-			if(fract(dot(floor(FRAGCOORD.xy),vec2(.75488,.56984))) < fade) discard;
-		}
 		c*=.77+.36*g.r+.22*g.g;
 	}
 	ALBEDO=c*.73*(.83+.29*g.r);

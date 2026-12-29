@@ -81,42 +81,7 @@ func _process(_delta: float) -> void:
 	if _frames % 30 == 1:
 		for mat in _materials:
 			_set_wind(mat)
-	_update_player_occlusion()
 
-
-func _update_player_occlusion() -> void:
-	var scene := get_tree().current_scene
-	var p: Node3D = null
-	if scene != null:
-		p = scene.get_node_or_null("Player") as Node3D
-	if p == null:
-		p = get_tree().root.get_node_or_null("Game/Player") as Node3D
-	var cam: Camera3D = null
-	if p != null and p.get_parent() != null:
-		cam = p.get_parent().get("camera") as Camera3D
-	if cam == null:
-		cam = get_viewport().get_camera_3d()
-	if p == null or cam == null:
-		_apply_player_params(Vector2(-1, -1), 0.0, 0.0)
-		return
-	var head := p.global_position + Vector3.UP * 0.92
-	if cam.is_position_behind(head):
-		_apply_player_params(Vector2(-1, -1), 0.0, 0.0)
-		return
-	var vp := get_viewport().get_texture().get_size()
-	if vp.x < 1.0:
-		vp = get_viewport().get_visible_rect().size
-	var sp := cam.unproject_position(head)
-	_apply_player_params(Vector2(sp.x / maxf(1.0, vp.x), sp.y / maxf(1.0, vp.y)),
-			cam.global_position.distance_to(head), 1.0)
-
-func _apply_player_params(screen: Vector2, depth: float, active: float) -> void:
-	for mat in _materials:
-		if mat == null:
-			continue
-		mat.set_shader_parameter("player_screen", screen)
-		mat.set_shader_parameter("player_depth", depth)
-		mat.set_shader_parameter("player_active", active)
 
 func _on_node_added(node: Node) -> void:
 	if node is MeshInstance3D:

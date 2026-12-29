@@ -11,6 +11,7 @@ use crate::game::models::inventory::{
 use crate::game::models::session::Session;
 use crate::game::services::{inventory, social};
 use crate::ids::ConnId;
+use crate::protocol::messages::chat_message::ChatMessage;
 use crate::protocol::messages::guild_update::GuildUpdate;
 use crate::protocol::requests::GuildRequest;
 use crate::sim::state::Sim;
@@ -672,7 +673,17 @@ fn greet(sim: &mut Sim, id: i64) {
     };
     match &me {
         Some(place) if !home.motd.is_empty() => {
-            tell(sim, id, &format!("{}: {}", place.name, home.motd));
+            if let Some(session) = sim.session_for_character(id) {
+                // A senderless guild announcement, private to the joining member.
+                let message = ChatMessage::Player {
+                    channel: "guild".into(),
+                    sender: String::new(),
+                    id: 0,
+                    recipient: String::new(),
+                    text: format!("{}: {}", place.name, home.motd),
+                };
+                sim.send(session.conn, session.ack, &message);
+            }
         }
         None if !home.invites.is_empty() => {
             tell(
