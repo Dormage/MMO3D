@@ -12,6 +12,34 @@ func _stack(x: float, base: float, height: float, width: float, trim: String) ->
 		_piece(Vector3(x,h,-.28),Vector3(width+.1,.12,width+.1),trim,Vector3.ZERO,true)
 	_piece(Vector3(x,base+height,-.28),Vector3(width*.79,.01,width*.79),"201619",Vector3.ZERO,true)
 
+## Rises from the main stack, wherever the smelter stands.
+func _smoke(body: StaticBody3D, level: int) -> void:
+	var mat := ShaderMaterial.new()
+	mat.shader = preload("res://shaders/hearth_air.gdshader")
+	mat.set_shader_parameter("vapor",preload("res://assets/worlds/island/vapor.png"))
+	mat.set_shader_parameter("smoke",true)
+	var quad := QuadMesh.new()
+	quad.material = mat
+	var plume := MultiMesh.new()
+	plume.mesh = quad
+	plume.transform_format = MultiMesh.TRANSFORM_3D
+	plume.use_custom_data = true
+	plume.instance_count = 7
+	for i in 7:
+		plume.set_instance_transform(i,Transform3D.IDENTITY)
+		plume.set_instance_custom_data(i,Color(randf(),i/7.,randf(),[.86,1.09,1.14][level-1]))
+	var smoke := MultiMeshInstance3D.new()
+	smoke.name = "Smoke"
+	smoke.multimesh = plume
+	smoke.extra_cull_margin = 8.
+	smoke.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	smoke.position = Vector3(0,[2.07,2.61,2.91][level-1],-.28)
+	# Low quality hides this group, also for a smelter that arrives later.
+	var scenery := body.get_tree().get_first_node_in_group(&"town_extra")
+	smoke.visible = scenery == null or scenery.visible
+	smoke.add_to_group(&"town_extra")
+	body.add_child(smoke)
+
 func build(body: StaticBody3D, level: int) -> void:
 	var rich := level==3
 	var width := 1.44+.45*level
@@ -86,3 +114,5 @@ func build(body: StaticBody3D, level: int) -> void:
 	var pulse := light.create_tween().set_loops()
 	pulse.tween_property(light,"light_energy",1.17,.23+.04*level)
 	pulse.tween_property(light,"light_energy",.66,.35)
+	if RegionState.current_id() == "town":
+		_smoke(body,level)

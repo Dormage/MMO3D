@@ -145,15 +145,7 @@ def bake():
     shade = np.maximum(foot, props).astype('float32')
     for key in ('Vegetation', 'Rampart'):
         shade = np.maximum(shade, raster(models[key], .25, 1.5))
-    # Contact shade beneath the separately placed workbenches.
-    mask = Image.new('L', (SIDE, SIDE))
-    draw = ImageDraw.Draw(mask)
-    for x, z in [(-3.75, 6.45), (-22.75, 4.25), (-14.85, -.6), (24.25, -1.5), (-22.75, 8.75)]:
-        draw.ellipse([xy_at(x-.68, z-.48), xy_at(x+.68, z+.48)], 1)
-    for i in range(3):
-        for x, z in [([-3.55,-7.4,-13.1][i],14.06), (-18.6,4+3.8*i), (18.6,4+3.8*i)]:
-            draw.ellipse([xy_at(x-1.08,z-.84),xy_at(x+1.08,z+.84)], 1)
-    shade = np.maximum(shade, np.asarray(mask))
+    # Workshops and counters can move in the map editor. Bake no shade for them.
     ao = .45*nd.gaussian_filter(shade, 2.5) + .39*nd.gaussian_filter(shade, 8) + .32*nd.gaussian_filter(shade, 23)
     data = np.dstack((paving, wear, ao))
     Image.fromarray((np.clip(data, 0, 1)*255).astype('uint8')).save(ROOT/'hearth_paths.png')

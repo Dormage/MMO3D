@@ -190,6 +190,9 @@ func _festival() -> void:
 			mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	for smoke in [false,true]:
 		var sources := model.find_children("Smoke_*" if smoke else "Petal_*","Node3D",true,false)
+		if smoke:
+			# Three plumes stand where the smelters once were. Smelters bring their own.
+			sources = sources.filter(func(source: Node3D): return absf(source.position.x+18.88) > .01)
 		var mat := ShaderMaterial.new()
 		mat.shader = preload("res://shaders/hearth_air.gdshader")
 		mat.set_shader_parameter("vapor",CLOUD)
