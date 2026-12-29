@@ -28,8 +28,8 @@ log as `admin_give_item`, `admin_remove_item`, `admin_move_item` and
 
 ## Names
 
-There are two names. The character name is above the head. The account name is
-in chat, whispers and on crafted items, and it is the sign-in name. An
+There are two names. The character name is above the head and on
+crafted items. The account name is in chat and whispers, and it is the sign-in name. An
 insulting student may need both changed, and has to be told the new account
 name.
 

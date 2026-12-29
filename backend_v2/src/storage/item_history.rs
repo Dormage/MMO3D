@@ -8,7 +8,7 @@ use anyhow::{Context, bail};
 use rusqlite::{Connection, OptionalExtension, params};
 use serde_json::Value;
 
-use crate::storage::store::username;
+use crate::storage::store::{character_name, username};
 
 const SECTIONS: [&str; 3] = ["slots", "vault", "drops"];
 
@@ -68,7 +68,7 @@ pub(crate) fn save(
             if reason == "craft" {
                 let key = gson_string(field(&item, "key")?)?;
                 let tier = gson_int(field(&item, "tier")?)?;
-                let creator = username(connection, character_id)?;
+                let creator = character_name(connection, character_id)?;
                 if creator != gson_string(field(&item, "craftedBy")?)? {
                     bail!("Crafted item creator mismatch");
                 }

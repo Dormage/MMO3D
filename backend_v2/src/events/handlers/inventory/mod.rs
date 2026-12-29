@@ -853,7 +853,7 @@ mod tests {
         let mut item = next.mint("arming_sword", 1, 1, &items).unwrap();
         let uuid = crate::ids::uuid_v4();
         item.instance_id = Some(uuid.clone());
-        item.crafted_by = Some("tester".to_string());
+        item.crafted_by = Some("Tester".to_string());
         let slot =
             crate::game::models::inventory::free(&next.slots, crate::content::items::BAG).unwrap();
         next.slots.insert(slot.clone(), item.clone());

@@ -220,9 +220,9 @@ impl Store {
         })
     }
 
-    pub fn username(&self, id: i64) -> anyhow::Result<String> {
+    pub fn character_name(&self, id: i64) -> anyhow::Result<String> {
         let connection = self.connect()?;
-        username(&connection, id)
+        character_name(&connection, id)
     }
 
     pub fn brood_ready(&self) -> anyhow::Result<i64> {
@@ -1292,6 +1292,16 @@ pub(crate) fn username(connection: &Connection, id: i64) -> anyhow::Result<Strin
         )
         .optional()?
         .ok_or_else(|| anyhow::anyhow!("Missing owner"))
+}
+
+/// The name that crafted items carry.
+pub(crate) fn character_name(connection: &Connection, id: i64) -> anyhow::Result<String> {
+    connection
+        .query_row("SELECT name FROM characters WHERE id=?1", [id], |row| {
+            row.get(0)
+        })
+        .optional()?
+        .ok_or_else(|| anyhow::anyhow!("Missing character"))
 }
 
 /// The conditional inventory write from Java. The caller owns the transaction.

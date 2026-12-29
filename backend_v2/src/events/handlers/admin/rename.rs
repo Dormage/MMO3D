@@ -4,6 +4,7 @@ use serde_json::json;
 use crate::events::Event;
 use crate::events::admin::{AdminFailure, AdminReply};
 use crate::events::handlers::session::common;
+use crate::game::models::inventory::BagItem;
 use crate::sim::state::Sim;
 use crate::storage::rename::Renamed;
 
@@ -49,7 +50,7 @@ fn apply(sim: &mut Sim, character: i64, new: &Renamed) {
         }
     }
     crate::game::services::guild::refresh(sim, character);
-    if new.username != new.before {
+    if !new.crafted.is_empty() {
         relabel(sim, new);
     }
     // This message carries the account name that chat uses.
@@ -69,6 +70,10 @@ fn apply(sim: &mut Sim, character: i64, new: &Renamed) {
 
 /// The same change as in the saved bags, for the ones in memory.
 fn relabel(sim: &mut Sim, new: &Renamed) {
+    let theirs = |item: &BagItem| {
+        let id = item.instance_id.as_ref();
+        id.is_some_and(|id| new.crafted.contains(id))
+    };
     let mut touched = Vec::new();
     for (id, inventory) in &mut sim.inventories {
         let bag = &mut inventory.bag;
@@ -79,15 +84,15 @@ fn relabel(sim: &mut Sim, new: &Renamed) {
             .chain(bag.vault.values_mut())
             .chain(dropped)
         {
-            if item.crafted_by.as_deref() == Some(new.before.as_str()) {
-                item.crafted_by = Some(new.username.clone());
+            if theirs(item) {
+                item.crafted_by = Some(new.name.clone());
                 touched.push(*id);
             }
         }
     }
     for item in sim.chests.values_mut().flat_map(|chest| &mut chest.items) {
-        if item.crafted_by.as_deref() == Some(new.before.as_str()) {
-            item.crafted_by = Some(new.username.clone());
+        if theirs(item) {
+            item.crafted_by = Some(new.name.clone());
         }
     }
     for session in sim.sessions.values_mut() {

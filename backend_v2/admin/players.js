@@ -404,7 +404,7 @@
     $("plAccount").hidden = bot;
     $("plNamesHelp").textContent = bot
       ? "The bot leaves for up to a minute and comes back with its new name."
-      : "The character name is above the head. The account name is in chat and on crafted items, and it is what they sign in with, so tell them if you change it.";
+      : "The character name is above the head and on crafted items. The account name is in chat, and it is what they sign in with, so tell them if you change it.";
     form.hidden = !form.hidden;
     if (!form.hidden) form.elements.name.select();
   };

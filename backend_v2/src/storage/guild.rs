@@ -1634,8 +1634,8 @@ mod tests {
                 .collect()
         };
         assert_eq!(history(), [(None, "guild_deposit".to_string())]);
-        // The crafter gets a new account name while the sword is stored.
-        store.rename(2, "Hero2", "Smith").unwrap().unwrap();
+        // The crafter gets a new name while the sword is stored.
+        store.rename(2, "Smith", "Hero2").unwrap().unwrap();
 
         let mut members = store.guild_disband(1, NOW).unwrap();
         members.sort_unstable();

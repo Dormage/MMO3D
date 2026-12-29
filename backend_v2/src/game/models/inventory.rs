@@ -397,7 +397,7 @@ impl Bag {
         command: &Command,
         near_station: bool,
         at_market: bool,
-        username: F,
+        maker: F,
         items: &ItemCatalog,
     ) -> Result<TradeOutcome, String>
     where
@@ -505,7 +505,7 @@ impl Bag {
                 "Crafted gear must be unique.",
             )?;
             product.instance_id = Some(crate::ids::uuid_v4());
-            product.crafted_by = Some(username()?);
+            product.crafted_by = Some(maker()?);
         }
         if smith && !command.dest.is_empty() {
             let old = self.slots.get(&command.dest).cloned();

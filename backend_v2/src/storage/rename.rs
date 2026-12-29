@@ -1,7 +1,8 @@
 //! Renaming a character and its account from the dashboard.
 
-use anyhow::Context;
-use rusqlite::{Connection, OptionalExtension, params};
+use std::collections::{HashMap, HashSet};
+
+use rusqlite::{Connection, OptionalExtension, Transaction, params};
 use serde_json::Value;
 
 use crate::storage::Store;
@@ -13,16 +14,16 @@ pub struct Renamed {
     pub account: i64,
     pub name: String,
     pub username: String,
-    /// The account name before, which crafted items carried.
-    pub before: String,
+    /// IDs of the items this character crafted. They now carry the new name.
+    pub crafted: HashSet<String>,
 }
 
 const RULE: &str = "Names have 3 to 24 letters, digits or underscores.";
 
 impl Store {
     /// Give a character and its account new names. `username` signs in and is
-    /// shown in chat and on crafted items. A bot has one name for both. The
-    /// inner error says why the names are refused.
+    /// shown in chat, `name` is shown on crafted items. A bot has one name for
+    /// both. The inner error says why the names are refused.
     pub fn rename(
         &self,
         character: i64,
@@ -92,7 +93,14 @@ impl Store {
                     params![username, before],
                 )?;
             }
-            rename_maker(&transaction, account, &before, username)?;
+        }
+        let mut crafted = HashSet::new();
+        if name != old_name {
+            crafted = transaction
+                .prepare("SELECT id FROM item_instances WHERE creator_character_id=?1")?
+                .query_map([character], |row| row.get(0))?
+                .collect::<rusqlite::Result<_>>()?;
+            sign_items(&transaction)?;
         }
         transaction.execute(
             "INSERT INTO character_action_log(character_id,action,details,created_at)
@@ -108,7 +116,7 @@ impl Store {
             account,
             name: name.to_string(),
             username: username.to_string(),
-            before,
+            crafted,
         }))
     }
 }
@@ -117,63 +125,92 @@ fn exists(connection: &Connection, query: &str, name: &str, id: i64) -> anyhow::
     Ok(connection.query_row(query, params![name, id], |row| row.get(0))?)
 }
 
-/// Crafted items name their maker, both in their own table and in every bag
-/// that holds one. The two must agree or the bag can no longer be saved.
-fn rename_maker(
-    connection: &Connection,
-    account: i64,
-    before: &str,
-    after: &str,
-) -> anyhow::Result<()> {
-    connection.execute(
-        "UPDATE item_instances SET crafted_by=?1 WHERE crafted_by=?2 AND creator_character_id IN
-         (SELECT id FROM characters WHERE account_id=?3)",
-        params![after, before, account],
-    )?;
-    let rows: Vec<(i64, String)> = connection
+/// Crafted items name their maker, both in their own table and in every bag,
+/// guild bank and letter that holds one. The two must agree or the bag can no
+/// longer be saved. Put the present character name in all of them.
+fn sign_items(transaction: &Transaction) -> anyhow::Result<usize> {
+    let makers: HashMap<String, String> = transaction
         .prepare(
-            "SELECT character_id,snapshot FROM character_inventory
-             WHERE instr(snapshot,'\"craftedBy\":\"'||?1||'\"')>0",
+            "SELECT i.id,c.name FROM item_instances i
+             JOIN characters c ON c.id=i.creator_character_id WHERE i.crafted_by<>c.name",
         )?
-        .query_map([before], |row| Ok((row.get(0)?, row.get(1)?)))?
+        .query_map([], |row| Ok((row.get(0)?, row.get(1)?)))?
         .collect::<rusqlite::Result<_>>()?;
-    for (id, text) in rows {
-        let mut bag: Value = serde_json::from_str(&text)
-            .with_context(|| format!("reading inventory JSON for character {id}"))?;
-        replace(&mut bag, before, after);
-        connection.execute(
-            "UPDATE character_inventory SET snapshot=?1 WHERE character_id=?2",
-            params![serde_json::to_string(&bag)?, id],
+    if makers.is_empty() {
+        return Ok(0);
+    }
+    for (id, name) in &makers {
+        transaction.execute(
+            "UPDATE item_instances SET crafted_by=?1 WHERE id=?2",
+            params![name, id],
         )?;
     }
-    for table in ["guild_items", "mail"] {
-        connection.execute(
-            &format!(
-                "UPDATE {table} SET item=json_set(item,'$.craftedBy',?1)
-                 WHERE item->>'craftedBy'=?2"
-            ),
-            params![after, before],
-        )?;
+    for (table, row_id, column) in [
+        ("character_inventory", "character_id", "snapshot"),
+        ("guild_items", "rowid", "item"),
+        ("mail", "rowid", "item"),
+    ] {
+        let rows: Vec<(i64, String)> = transaction
+            .prepare(&format!(
+                "SELECT {row_id},{column} FROM {table} WHERE instr({column},'\"instanceId\"')>0"
+            ))?
+            .query_map([], |row| Ok((row.get(0)?, row.get(1)?)))?
+            .collect::<rusqlite::Result<_>>()?;
+        for (id, text) in rows {
+            // Unreadable rows stay untouched, as in the other migrations.
+            let Ok(mut value) = serde_json::from_str::<Value>(&text) else {
+                continue;
+            };
+            if sign(&mut value, &makers) {
+                transaction.execute(
+                    &format!("UPDATE {table} SET {column}=?1 WHERE {row_id}=?2"),
+                    params![serde_json::to_string(&value)?, id],
+                )?;
+            }
+        }
     }
-    Ok(())
+    Ok(makers.len())
 }
 
-fn replace(value: &mut Value, before: &str, after: &str) {
+/// Returns whether anything changed.
+fn sign(value: &mut Value, makers: &HashMap<String, String>) -> bool {
     match value {
         Value::Object(fields) => {
-            for (key, value) in fields {
-                if key == "craftedBy" && value == before {
-                    *value = Value::String(after.to_string());
-                } else {
-                    replace(value, before, after);
-                }
+            let maker = fields
+                .get("instanceId")
+                .and_then(Value::as_str)
+                .and_then(|id| makers.get(id));
+            if let Some(maker) = maker {
+                fields.insert("craftedBy".to_string(), Value::from(maker.as_str()));
+                return true;
             }
+            fields
+                .values_mut()
+                .fold(false, |changed, value| sign(value, makers) || changed)
         }
         Value::Array(rows) => rows
             .iter_mut()
-            .for_each(|value| replace(value, before, after)),
-        _ => {}
+            .fold(false, |changed, value| sign(value, makers) || changed),
+        _ => false,
     }
+}
+
+/// Items made before 30 December 2026 carry the account name of their maker,
+/// which is what the player signs in with. Runs once.
+pub(crate) fn sign_old_items(connection: &mut Connection) -> anyhow::Result<()> {
+    let transaction = connection.transaction()?;
+    let first = transaction.execute(
+        "INSERT OR IGNORE INTO schema_migration(name) VALUES('character_makers')",
+        [],
+    )?;
+    if first > 0 {
+        let count = sign_items(&transaction)?;
+        if count > 0 {
+            println!("[inventory] {count} crafted items now name the character");
+        }
+    }
+    transaction.commit()?;
+    Ok(())
 }
 
 #[cfg(test)]
@@ -200,16 +237,32 @@ mod tests {
             .create_admin_account("Other", Some("secret"), None)
             .unwrap();
         let (id, holder) = (character(&store, rude), character(&store, other));
-        let bag = r#"{"rev":0,"slots":{"0":{"uid":1,"key":"cape","craftedBy":"Rude"},"1":{"uid":2,"key":"cape","craftedBy":"Other"}}}"#;
+        let bag = r#"{"rev":0,"slots":{"0":{"uid":1,"key":"cape","instanceId":"a","craftedBy":"Rude"},"1":{"uid":2,"key":"cape","instanceId":"b","craftedBy":"Other"}}}"#;
         store.inventory(holder, bag).unwrap();
-        store
-            .connect()
-            .unwrap()
+        for (item, maker, name) in [("a", id, "Rude"), ("b", holder, "Other")] {
+            store
+                .connect()
+                .unwrap()
+                .execute(
+                    "INSERT INTO item_instances VALUES(?1,'cape',1,?2,?3,?4,0)",
+                    params![item, maker, name, holder],
+                )
+                .unwrap();
+        }
+        // Old items get the character name once, when the server starts.
+        let connection = store.connect().unwrap();
+        connection
             .execute(
-                "INSERT INTO item_instances VALUES('a','cape',1,?1,'Rude',?2,0)",
-                params![id, holder],
+                "DELETE FROM schema_migration WHERE name='character_makers'",
+                [],
             )
             .unwrap();
+        drop(connection);
+        for _ in 0..2 {
+            sign_old_items(&mut store.connect().unwrap()).unwrap();
+            let saved = store.inventory(holder, "{}").unwrap();
+            assert!(saved.contains(r#""craftedBy":"Ruder""#) && !saved.contains(r#""Rude""#));
+        }
 
         assert!(store.rename(id, "Other", "Rude").unwrap().is_err());
         assert!(store.rename(id, "Kind", "other").unwrap().is_err());
@@ -218,7 +271,7 @@ mod tests {
         assert!(store.rename(999, "Kind", "Kind").unwrap().is_err());
 
         let renamed = store.rename(id, "Kind", "Kinder").unwrap().unwrap();
-        assert_eq!(renamed.before, "Rude");
+        assert_eq!(renamed.crafted, HashSet::from(["a".to_string()]));
         assert!(store.authenticate("Rude", "secret", false, false).unwrap() <= 0);
         assert_eq!(
             store
@@ -227,16 +280,18 @@ mod tests {
             rude
         );
         let saved = store.inventory(holder, "{}").unwrap();
-        assert!(saved.contains(r#""craftedBy":"Kinder""#) && saved.contains("Other"));
+        assert!(saved.contains(r#""craftedBy":"Kind""#) && saved.contains("Other"));
         assert!(!saved.contains("Rude"));
         let maker: String = store
             .connect()
             .unwrap()
-            .query_row("SELECT crafted_by FROM item_instances", [], |row| {
-                row.get(0)
-            })
+            .query_row(
+                "SELECT crafted_by FROM item_instances WHERE id='a'",
+                [],
+                |row| row.get(0),
+            )
             .unwrap();
-        assert_eq!(maker, "Kinder");
+        assert_eq!(maker, "Kind");
     }
 
     #[test]

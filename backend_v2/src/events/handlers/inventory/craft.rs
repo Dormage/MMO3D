@@ -46,9 +46,9 @@ pub(super) fn handle(
             near_station,
             at_market,
             || {
-                store.username(request.id).map_err(|error| {
+                store.character_name(request.id).map_err(|error| {
                     eprintln!(
-                        "[inventory] username for character {}: {error:#}",
+                        "[inventory] name of character {}: {error:#}",
                         request.id
                     );
                     "Inventory save failed.".to_string()

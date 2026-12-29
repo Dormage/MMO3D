@@ -77,6 +77,7 @@ pub fn initialize(path: &Path) -> anyhow::Result<Connection> {
     migrate_legacy_quests(&mut connection)?;
     initialize_auction(&mut connection)?;
     remove_gloves(&mut connection)?;
+    crate::storage::rename::sign_old_items(&mut connection)?;
     Ok(connection)
 }
 
