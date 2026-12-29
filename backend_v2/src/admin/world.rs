@@ -17,6 +17,9 @@ use crate::game::models::teleport::TeleportDraft;
 use crate::game::services::gathering::GatheringLayoutDraft;
 use crate::game::services::population::MonsterLayoutDraft;
 
+/// Room for every spawn point that fits on a map 2 m apart.
+const LAYOUT_BYTES: usize = 8 << 20;
+
 pub(super) async fn route(
     State(state): State<AdminState>,
     Path(path): Path<String>,
@@ -60,11 +63,11 @@ async fn handle(state: AdminState, path: String, request: Request) -> Response {
             if let Err(response) = require_json(&headers) {
                 return response;
             }
-            let body = match read_body(request, 524_288).await {
+            let body = match read_body(request, LAYOUT_BYTES).await {
                 Ok(body) => body,
                 Err(response) => return response,
             };
-            let body = match body_object(body, 524_288) {
+            let body = match body_object(body, LAYOUT_BYTES) {
                 Ok(body) => body,
                 Err(response) => return response,
             };
@@ -98,7 +101,11 @@ async fn handle(state: AdminState, path: String, request: Request) -> Response {
             if let Err(response) = require_json(&headers) {
                 return response;
             }
-            let limit = if operation == "npcs" { 65_536 } else { 262_144 };
+            let limit = if operation == "npcs" {
+                65_536
+            } else {
+                LAYOUT_BYTES
+            };
             let body = match read_body(request, limit).await {
                 Ok(body) => body,
                 Err(response) => return response,

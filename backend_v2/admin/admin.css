@@ -39,7 +39,7 @@
 .tuning label{display:grid;gap:3px;margin:0;font-size:13px;color:var(--muted)}
 .tuning input{width:100%;margin:0;min-width:0}
 #regionChoice{color:var(--gold);font-weight:bold}
-.mapKey .wood{background:#53edac}.mapKey .ore{background:#ff9833}
+.mapKey .wood{background:#53edac}.mapKey .ore{background:#ff9833}.mapKey .chest{background:#fff}
 #yaw{width:7em}#species{max-width:22em}
 #draftFrame{display:block;width:100%;border-radius:6px;border:1px solid var(--edge);cursor:zoom-in}#draftFrame:fullscreen{object-fit:contain;background:#130f0a;cursor:zoom-out}#draftView{border-bottom:1px solid var(--edge);margin-bottom:16px;padding-bottom:8px}#draftView button{padding:5px 8px}
 #placementTools button[aria-pressed=true]{background:var(--gold);border-color:#ffdc98;color:#201208}

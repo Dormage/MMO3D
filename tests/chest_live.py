@@ -33,18 +33,23 @@ def server(tmp, port):
         live.BACKEND = build
 
 
-def place(api, layout):
-    settings = {key: dict(row, count=0) for key, row in layout['settings'].items()}
+def place(api, world):
+    monsters, resources = world['layout'], world['resources']
+    assert not any(key in monsters['settings'] for key in KEYS)
+    settings = {key: dict(row, count=0) for key, row in monsters['settings'].items()}
+    api('api/world/wetlands/save', dict(settings=settings, revision=monsters['revision'],
+                                       sites={}, paint={}, areas=[]))
+    settings = {key: dict(row, count=0) for key, row in resources['settings'].items()}
     for key in KEYS:
         settings[key].update(count=1, respawnSeconds=16)
     error = None
     # Shipped spawn points stand on open ground.
-    for site in layout['sites']:
+    for site in monsters['sites']:
         x, z = site['x'], site['z']
         sites = {key: [[x+dx, z+dz]] for key, (dx, dz) in zip(KEYS, OFFSETS)}
         try:
-            api('api/world/wetlands/save', dict(settings=settings, revision=layout['revision'],
-                                               sites=sites, paint={}, areas=[]))
+            api('api/world/wetlands/resources', dict(settings=settings, revision=resources['revision'],
+                                                    sites=dict(sites, wood=[], ore=[]), areas=[]))
             return [round(site[axis]*1000) for axis in ('x', 'z', 'height')]
         except RuntimeError as exc:
             error = exc
@@ -79,7 +84,7 @@ def main():
         for tier, key in enumerate(KEYS, 1):
             assert world['monsterNames'][key] == f'Chest tier {tier}'
             assert api(f'admin/monsters/{key}.webp')[8:12] == b'WEBP'
-        spot = place(api, world['layout'])
+        spot = place(api, world)
         assert api('api/create-account', dict(username='DeepScout0', password='arena_test', characterName='Amber'))['ok']
     with sqlite3.connect(tmp/'players.sqlite') as db:
         db.execute("""UPDATE characters SET region='wetlands', x=?1,z=?2,height=?3,

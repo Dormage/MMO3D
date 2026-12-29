@@ -280,10 +280,7 @@ impl WorldPreview {
                     && (3.0..=90.0).contains(&draft.distance)
                     && (10.0..=89.0).contains(&draft.pitch)
                     && draft.angle.is_finite()
-                    && draft
-                        .sites
-                        .as_ref()
-                        .is_some_and(|sites| sites.len() <= 2208)
+                    && draft.sites.is_some()
             });
             if !valid_camera {
                 return Err(PreviewError::Invalid(

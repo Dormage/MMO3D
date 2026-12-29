@@ -1,8 +1,8 @@
 //! Resource node pools driven by the gathering packet and the five tick clock.
 //!
 //! Node handles identify one life of a resource, never a fixed site. The
-//! layout edit and polygon editor are added with the world editor port; this
-//! module currently loads the checked-in sites and respawns them.
+//! resource layout of the map editor also holds the treasure chests. Those are
+//! checked and saved here, but the monster population spawns them.
 
 use std::collections::{BTreeMap, HashSet};
 use std::fs;
@@ -15,12 +15,13 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
 use crate::content::regions;
-use crate::game::combat::core::geometry::distance;
 use crate::game::models::nav::Point;
 use crate::game::models::position::{WorldPosition, java_round};
-use crate::game::models::spawn_area::SpawnArea;
+use crate::game::models::spawn_area::{Spacing, SpawnArea};
 use crate::game::models::world_edit::WorldEditError;
-use crate::game::services::population::MonsterPopulation;
+use crate::game::services::population::{
+    self, CHESTS, ChestLayout, ChestPool, MonsterLayoutDraft, MonsterPopulation,
+};
 use crate::game::services::world::World;
 use crate::ids::uuid_v4;
 use crate::sim::state::Sim;
@@ -146,8 +147,8 @@ pub struct GatheringState {
 #[derive(Debug)]
 struct RegionGathering {
     region: String,
-    defaults: IndexMap<String, Pool>,
     layout: IndexMap<String, Pool>,
+    chests: IndexMap<String, Pool>,
     nodes: Vec<Node>,
     health: i32,
     original_sites: HashSet<Point>,
@@ -225,7 +226,7 @@ impl RegionGathering {
             .with_context(|| format!("missing navigation map for {region}"))?;
         let rows = config.regions.get(region);
         let configured = rows.is_some();
-        let mut defaults = IndexMap::new();
+        let mut layout = IndexMap::new();
         let mut nodes = Vec::new();
         let mut original_sites = HashSet::new();
         for kind in KINDS {
@@ -248,7 +249,7 @@ impl RegionGathering {
                 bail!("Need enough sites for {kind}");
             }
             let cooldown = config.respawn_seconds * TICKS_PER_SECOND;
-            defaults.insert(
+            layout.insert(
                 kind.to_string(),
                 Pool::new(
                     sites.clone(),
@@ -262,11 +263,10 @@ impl RegionGathering {
                 nodes.push(Node::new(kind, sites.clone(), cooldown));
             }
         }
-        let layout = defaults.clone();
         Ok(Self {
             region: region.to_string(),
-            defaults,
             layout,
+            chests: IndexMap::new(),
             nodes,
             health: config.health,
             original_sites,
@@ -344,6 +344,38 @@ impl RegionGathering {
         self.nodes = updated;
     }
 
+    /// Take over checked pools: resources grow here, chests spawn elsewhere.
+    fn keep(&mut self, pools: IndexMap<String, Pool>) {
+        (self.chests, self.layout) = pools
+            .into_iter()
+            .partition(|(kind, _)| population::is_chest(kind));
+    }
+
+    /// The resources in use, the way the editor sends them.
+    fn saved_draft(&self) -> GatheringLayoutDraft {
+        let metres = |value: i32| f64::from(value) / 1000.0;
+        let mut draft = GatheringLayoutDraft::default();
+        for (kind, pool) in &self.layout {
+            let sites = pool.sites.iter();
+            draft.sites.get_or_insert_default().insert(
+                kind.clone(),
+                Some(
+                    sites
+                        .map(|p| Some(vec![metres(p.x), metres(p.y)]))
+                        .collect(),
+                ),
+            );
+            draft.settings.get_or_insert_default().insert(
+                kind.clone(),
+                Some(GatheringSettingsDraft {
+                    count: pool.settings.count as i32,
+                    respawn_seconds: pool.settings.respawn_seconds as i32,
+                }),
+            );
+        }
+        draft
+    }
+
     fn install(&mut self, draft: &GatheringLayoutDraft) {
         self.areas = draft
             .areas
@@ -384,39 +416,49 @@ impl RegionGathering {
         terrain: &MonsterPopulation,
     ) -> Result<IndexMap<String, Pool>, WorldEditError> {
         let (Some(sites), Some(settings)) = (&draft.sites, &draft.settings) else {
-            return Err(WorldEditError::invalid("Expected wood and ore."));
+            return Err(WorldEditError::invalid("Expected wood, ore and chests."));
         };
-        let default_names: HashSet<String> = self.defaults.keys().cloned().collect();
-        if sites.len() != default_names.len()
-            || settings.len() != default_names.len()
-            || sites.keys().any(|key| !default_names.contains(key))
-            || settings.keys().any(|key| !default_names.contains(key))
+        let names: HashSet<String> = KINDS.iter().chain(&CHESTS).map(|s| s.to_string()).collect();
+        if sites
+            .keys()
+            .chain(settings.keys())
+            .any(|key| !names.contains(key))
         {
-            return Err(WorldEditError::invalid("Expected wood and ore."));
+            return Err(WorldEditError::invalid("Expected wood, ore and chests."));
         }
         let map = world
             .map(&self.region)
             .ok_or_else(|| WorldEditError::invalid(format!("Unknown map: {}", self.region)))?;
-        let polygons = SpawnArea::validate(draft.areas.as_deref(), &default_names)
-            .map_err(WorldEditError::invalid)?;
-        let mut used: Vec<Point> = Vec::new();
+        let polygons =
+            SpawnArea::validate(draft.areas.as_deref(), &names).map_err(WorldEditError::invalid)?;
+        let mut used = Spacing::default();
         let mut next = IndexMap::new();
-        for kind in KINDS {
-            let cfg = settings.get(kind).and_then(Option::as_ref).ok_or_else(|| {
-                WorldEditError::invalid(format!("Invalid {kind} settings or too many sites."))
-            })?;
-            let coords = sites.get(kind).and_then(Option::as_ref).ok_or_else(|| {
-                WorldEditError::invalid(format!("Invalid {kind} settings or too many sites."))
-            })?;
+        for kind in KINDS.into_iter().chain(CHESTS) {
+            let chest = population::is_chest(kind);
+            // Files from before chests moved here do not name them.
+            if chest && !settings.contains_key(kind) && !sites.contains_key(kind) {
+                let respawn_seconds = terrain.chest_respawn(&self.region, kind).into();
+                let settings = Settings {
+                    count: 0,
+                    respawn_seconds,
+                };
+                next.insert(kind.to_string(), Pool::new(Vec::new(), settings));
+                continue;
+            }
+            let cfg = settings
+                .get(kind)
+                .and_then(Option::as_ref)
+                .ok_or_else(|| WorldEditError::invalid(format!("Invalid {kind} settings.")))?;
+            let coords = sites
+                .get(kind)
+                .and_then(Option::as_ref)
+                .ok_or_else(|| WorldEditError::invalid(format!("Invalid {kind} settings.")))?;
             if cfg.count < 0
                 || cfg.count > 128
                 || cfg.respawn_seconds < 1
                 || cfg.respawn_seconds > 86400
-                || coords.len() + used.len() > 1024
             {
-                return Err(WorldEditError::invalid(format!(
-                    "Invalid {kind} settings or too many sites."
-                )));
+                return Err(WorldEditError::invalid(format!("Invalid {kind} settings.")));
             }
             if coords.len() < cfg.count as usize {
                 return Err(WorldEditError::invalid(format!(
@@ -446,15 +488,14 @@ impl RegionGathering {
                 };
                 if cell < 0
                     || (!terrain.permits_spawn(&self.region, map, point)
-                        && !self.original_sites.contains(&point))
+                        && (chest || !self.original_sites.contains(&point)))
                 {
                     return Err(WorldEditError::invalid("Choose clear resource ground."));
                 }
-                if used.iter().any(|other| distance(point, *other) <= 2.0) {
+                if !used.take(point) {
                     return Err(WorldEditError::invalid("Keep resources over 2 m apart."));
                 }
                 points.push(point);
-                used.push(point);
             }
             SpawnArea::split(&polygons, kind, &points, cfg.count, 128)
                 .map_err(WorldEditError::invalid)?;
@@ -475,7 +516,9 @@ impl RegionGathering {
     fn editor_layout(&self) -> Value {
         let mut settings = IndexMap::new();
         let mut sites = Vec::new();
-        for (kind, pool) in &self.layout {
+        let mut maximum = IndexMap::new();
+        for (kind, pool) in self.layout.iter().chain(&self.chests) {
+            maximum.insert(kind.clone(), 128);
             settings.insert(
                 kind.clone(),
                 GatheringSettingsDraft {
@@ -498,7 +541,7 @@ impl RegionGathering {
             "areas": self.areas,
             "settings": settings,
             "paint": {},
-            "maxCount": {"wood": 128, "ore": 128},
+            "maxCount": maximum,
         })
     }
 
@@ -510,18 +553,35 @@ impl RegionGathering {
     ) -> Result<bool, WorldEditError> {
         let file = directory.join(format!("{}-resources.json", self.region));
         self.file = Some(file.clone());
-        if !file.exists() {
+        let mut draft = self.saved_draft();
+        if file.exists() {
+            let previous = fs::read_to_string(&file)?;
+            let parsed: Option<GatheringLayoutDraft> =
+                serde_json::from_str(&previous).map_err(|error| {
+                    WorldEditError::Io(std::io::Error::new(std::io::ErrorKind::InvalidData, error))
+                })?;
+            draft = parsed.unwrap_or_default();
+            self.previous_file = Some(previous);
+        }
+        if let Some(old) = terrain.old_chests(&self.region)
+            && let Some(merged) = with_chests(&draft, old)
+        {
+            match self.validate(&merged, world, terrain) {
+                Ok(_) => {
+                    self.previous_file = Some(write_layout(&file, &merged)?);
+                    draft = merged;
+                }
+                Err(error) => eprintln!(
+                    "[world] {}: chests stay out of the resource layout: {error:?}",
+                    self.region
+                ),
+            }
+        }
+        let next = self.validate(&draft, world, terrain)?;
+        self.keep(next);
+        if self.previous_file.is_none() {
             return Ok(false);
         }
-        let previous = fs::read_to_string(&file)?;
-        let parsed: Option<GatheringLayoutDraft> =
-            serde_json::from_str(&previous).map_err(|error| {
-                WorldEditError::Io(std::io::Error::new(std::io::ErrorKind::InvalidData, error))
-            })?;
-        let draft = parsed.unwrap_or_default();
-        let next = self.validate(&draft, world, terrain)?;
-        self.layout = next;
-        self.previous_file = Some(previous);
         self.nodes.clear();
         self.install(&draft);
         Ok(true)
@@ -558,21 +618,8 @@ impl RegionGathering {
                 "Resource file changed externally. Restart and reload.",
             ));
         }
-        let json = serde_json::to_string(&draft).map_err(|error| {
-            WorldEditError::Io(std::io::Error::new(std::io::ErrorKind::InvalidData, error))
-        })?;
-        let parent = file
-            .parent()
-            .ok_or_else(|| WorldEditError::Io(std::io::Error::other("no resource parent")))?;
-        let temp = parent.join(format!("resources-{}.tmp", uuid_v4()));
-        fs::write(&temp, &json)?;
-        let result = fs::rename(&temp, file);
-        if result.is_err() {
-            let _ = fs::remove_file(&temp);
-        }
-        result?;
-        self.previous_file = Some(json);
-        self.layout = next;
+        self.previous_file = Some(write_layout(file, &draft)?);
+        self.keep(next);
         self.install(&draft);
         self.revision = uuid_v4();
         Ok(self.editor_layout())
@@ -647,6 +694,60 @@ impl RegionGathering {
     }
 }
 
+/// Add the chests of an old monster layout, unless this layout has its own.
+fn with_chests(
+    draft: &GatheringLayoutDraft,
+    old: &MonsterLayoutDraft,
+) -> Option<GatheringLayoutDraft> {
+    let mut merged = draft.clone();
+    let settings = merged.settings.as_mut()?;
+    if settings.keys().any(|kind| population::is_chest(kind)) {
+        return None;
+    }
+    for (kind, group) in old.settings.iter().flatten() {
+        let group = group.as_ref().map(|group| GatheringSettingsDraft {
+            count: group.count,
+            respawn_seconds: group.respawn_seconds,
+        });
+        settings.insert(kind.clone(), group);
+    }
+    let sites = merged.sites.as_mut()?;
+    for kind in old.settings.iter().flat_map(IndexMap::keys) {
+        let points = old.sites.as_ref().and_then(|sites| sites.get(kind));
+        sites.insert(kind.clone(), points.cloned().flatten().or(Some(Vec::new())));
+    }
+    let areas = merged.areas.get_or_insert_default();
+    let mut id = areas
+        .iter()
+        .flatten()
+        .map(|area| area.id)
+        .max()
+        .unwrap_or(0);
+    for area in old.areas.iter().flatten().flatten() {
+        id += 1;
+        areas.push(Some(SpawnArea { id, ..area.clone() }));
+    }
+    Some(merged)
+}
+
+/// Replace a layout file in one step. Returns what it holds now.
+fn write_layout(file: &Path, draft: &GatheringLayoutDraft) -> Result<String, WorldEditError> {
+    let json = serde_json::to_string(draft).map_err(|error| {
+        WorldEditError::Io(std::io::Error::new(std::io::ErrorKind::InvalidData, error))
+    })?;
+    let parent = file
+        .parent()
+        .ok_or_else(|| WorldEditError::Io(std::io::Error::other("no resource parent")))?;
+    let temp = parent.join(format!("resources-{}.tmp", uuid_v4()));
+    fs::write(&temp, &json)?;
+    let result = fs::rename(&temp, file);
+    if result.is_err() {
+        let _ = fs::remove_file(&temp);
+    }
+    result?;
+    Ok(json)
+}
+
 impl GatheringWorld {
     /// Load every region with a navigation map. Regions without configured
     /// sites still exist so the editor can add resources later.
@@ -693,6 +794,25 @@ impl GatheringWorld {
 
     pub fn editor_layout(&self, region: &str) -> Option<Value> {
         self.regions.get(region).map(RegionGathering::editor_layout)
+    }
+
+    /// The treasure chests of a map, for the monster population to spawn.
+    pub fn chests(&self, region: &str) -> ChestLayout {
+        let Some(state) = self.regions.get(region) else {
+            return ChestLayout::default();
+        };
+        let pools = state.chests.iter().map(|(species, pool)| {
+            let chests = ChestPool {
+                sites: pool.sites.clone(),
+                count: pool.settings.count as i32,
+                respawn_seconds: pool.settings.respawn_seconds as i32,
+            };
+            (species.clone(), chests)
+        });
+        ChestLayout {
+            pools: pools.collect(),
+            areas: state.areas.clone(),
+        }
     }
 
     /// The authored sites remain valid even after a layout edit removes or

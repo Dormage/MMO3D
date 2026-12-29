@@ -394,6 +394,7 @@ impl World {
     pub fn enable_teleports(&mut self, directory: &Path) -> anyhow::Result<()> {
         self.teleports.load(directory)?;
         self.place_hubs();
+        self.place_rings();
         Ok(())
     }
 
@@ -414,7 +415,15 @@ impl World {
         };
         self.teleports.save(draft, reachable)?;
         self.place_hubs();
+        self.place_rings();
         Ok(())
+    }
+
+    /// Keep the ground around every teleport safe.
+    fn place_rings(&mut self) {
+        for (region, layout) in &mut self.safe {
+            layout.set_rings(self.teleports.ring_spots(region));
+        }
     }
 
     fn place_hubs(&mut self) {
@@ -1087,6 +1096,47 @@ mod tests {
         let arrival = Point::new(15_000, -81_000, -292);
         let landed = world.snapshot(1).unwrap().position;
         assert_eq!(landed, town.point(town.nearest(arrival, 750, 500)));
+    }
+
+    #[test]
+    fn every_teleport_has_a_safe_ring_that_moves_along() {
+        use crate::game::models::teleport::{TeleportDraft, point};
+        let directory = tempfile::tempdir().unwrap();
+        let mut world = world();
+        for region in regions::ALL {
+            world.enable_safe_zones(region, directory.path()).unwrap();
+        }
+        world.enable_teleports(directory.path()).unwrap();
+        let mut draft: TeleportDraft = serde_json::from_value(world.teleports().editor()).unwrap();
+        for gate in &draft.gates {
+            assert!(world.in_safe_zone(&gate.region, gate.site()), "{}", gate.id);
+            assert!(world.in_safe_zone(&gate.region, gate.arrival()));
+        }
+        let gate = draft.gates.iter_mut().find(|g| g.id == "pines_N").unwrap();
+        let old = gate.site();
+        // Away from the arrival spot the ring ends after 3 m.
+        let away = (gate.position[2] - gate.approach[2]).signum();
+        let beside = |metres: f64| {
+            let mut spot = gate.position;
+            spot[2] += away * metres;
+            point(spot)
+        };
+        assert!(world.in_safe_zone("pines", beside(2.9)));
+        assert!(!world.in_safe_zone("pines", beside(3.1)));
+
+        let spot = world.approach("pines").unwrap();
+        gate.position = [spot.x + 10_000, spot.height, spot.y].map(|v| f64::from(v) / 1000.0);
+        gate.approach = gate.position;
+        let new = gate.site();
+        world.save_teleports(draft).unwrap();
+        assert!(world.in_safe_zone("pines", new));
+        assert!(!world.in_safe_zone("pines", old));
+        // Saving the drawn zones cannot remove a ring.
+        let mut zones = world.safe_layout("pines").unwrap().editor();
+        zones["areas"] = serde_json::json!([]);
+        let zones = serde_json::from_value(zones).unwrap();
+        world.save_safe_zones("pines", zones).unwrap();
+        assert!(world.in_safe_zone("pines", new));
     }
 
     #[test]

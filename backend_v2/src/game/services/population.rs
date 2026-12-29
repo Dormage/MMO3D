@@ -17,7 +17,8 @@ use crate::content::regions;
 use crate::game::models::nav::{NavigationMap, Point};
 use crate::game::models::position::{WorldPosition, java_round};
 use crate::game::models::safe_zone::SafeZone;
-use crate::game::models::spawn_area::SpawnArea;
+use crate::game::models::spawn_area::{Spacing, SpawnArea};
+use crate::game::models::teleport::in_ring;
 use crate::game::models::world_edit::WorldEditError;
 use crate::game::services::world::World;
 use crate::ids::uuid_v4;
@@ -48,8 +49,6 @@ pub const PASSIVE: [&str; 19] = [
     "chest_t6",
 ];
 
-/// Treasure chests are placed like monsters, but a hero opens them by walking
-/// up to them instead of fighting them.
 /// Bosses drop a Primordial Shard instead.
 pub(crate) const BOSSES: [&str; 11] = [
     "orivane",
@@ -69,6 +68,13 @@ pub(crate) const BOSSES: [&str; 11] = [
 pub fn drops_essence(species: &str) -> bool {
     !BOSSES.contains(&species)
 }
+
+/// Treasure chests, lowest tier first. They spawn like monsters, but a hero
+/// opens them by walking up to them instead of fighting them. The map editor
+/// places them with the resources.
+pub const CHESTS: [&str; 6] = [
+    "chest_t1", "chest_t2", "chest_t3", "chest_t4", "chest_t5", "chest_t6",
+];
 
 pub fn is_chest(species: &str) -> bool {
     species.starts_with("chest_t")
@@ -132,6 +138,20 @@ pub struct LayoutChanges {
     pub survivors: Vec<SlotChange>,
 }
 
+/// Treasure chests of one map, from its resource layout.
+#[derive(Debug, Clone, Default)]
+pub struct ChestLayout {
+    pub pools: IndexMap<String, ChestPool>,
+    pub areas: Vec<SpawnArea>,
+}
+
+#[derive(Debug, Clone)]
+pub struct ChestPool {
+    pub sites: Vec<Point>,
+    pub count: i32,
+    pub respawn_seconds: i32,
+}
+
 struct RegionPopulation {
     region: String,
     slots: Vec<Slot>,
@@ -139,6 +159,15 @@ struct RegionPopulation {
     respawned: i64,
     next_id: i64,
     awakened: bool,
+    /// Middles of the safe rings around teleports. Monsters skip spawn points
+    /// there.
+    rings: Vec<[f64; 2]>,
+    /// Catalog values of the treasure chests, and where the resource layout
+    /// put them.
+    chest_groups: IndexMap<String, MonsterGroup>,
+    chests: ChestLayout,
+    /// Chests from a file saved before they moved to the resource layout.
+    old_chests: Option<MonsterLayoutDraft>,
     defaults: IndexMap<String, MonsterGroup>,
     layout: IndexMap<String, Pool>,
     native_species: Vec<String>,
@@ -418,14 +447,21 @@ impl MonsterPopulation {
     pub fn placements(&self) -> BTreeMap<String, BTreeMap<String, usize>> {
         let mut result: BTreeMap<String, BTreeMap<String, usize>> = BTreeMap::new();
         for (region, population) in &self.regions {
-            for pool in population.layout.values() {
-                if !pool.sites.is_empty() {
-                    *result
-                        .entry(pool.group.species.clone())
-                        .or_default()
-                        .entry(region.clone())
-                        .or_default() += pool.sites.len();
-                }
+            let monsters = population
+                .layout
+                .iter()
+                .map(|(species, pool)| (species, pool.sites.len()));
+            let chests = population
+                .chests
+                .pools
+                .iter()
+                .map(|(species, pool)| (species, pool.sites.len()));
+            for (species, sites) in monsters.chain(chests).filter(|(_, sites)| *sites > 0) {
+                *result
+                    .entry(species.clone())
+                    .or_default()
+                    .entry(region.clone())
+                    .or_default() += sites;
             }
         }
         result
@@ -461,11 +497,40 @@ impl MonsterPopulation {
         slot.due = if slot.dormant { u64::MAX } else { 0 };
     }
 
+    /// Keep new monsters out of the rings around teleports.
+    pub fn set_rings(&mut self, region: &str, rings: Vec<[f64; 2]>) {
+        if let Some(population) = self.regions.get_mut(region) {
+            population.rings = rings;
+        }
+    }
+
     /// Whether a point is in a place the editor may spawn monsters.
     pub fn permits_spawn(&self, region: &str, map: &NavigationMap, point: Point) -> bool {
         self.regions
             .get(region)
             .is_some_and(|population| population.permits_spawn(map, point))
+    }
+
+    /// Seconds until an opened chest comes back, unless the editor changed it.
+    pub fn chest_respawn(&self, region: &str, species: &str) -> i32 {
+        self.regions
+            .get(region)
+            .and_then(|population| population.chest_groups.get(species))
+            .map_or(600, |group| group.respawn_seconds)
+    }
+
+    /// Chests that an older monster layout file of this map still holds.
+    pub fn old_chests(&self, region: &str) -> Option<&MonsterLayoutDraft> {
+        self.regions.get(region)?.old_chests.as_ref()
+    }
+
+    /// Use the chests of a checked resource layout. They appear with the next
+    /// population event of the map.
+    pub fn place_chests(&mut self, region: &str, chests: ChestLayout) {
+        if let Some(population) = self.regions.get_mut(region) {
+            population.chests = chests;
+            population.allocate();
+        }
     }
 
     /// Save an editor layout after validating it against the current state.
@@ -553,10 +618,12 @@ impl RegionPopulation {
             } else if slot.alive || slot.dormant || slot.due > tick {
                 continue;
             }
+            let chest = is_chest(&slot.species);
             let mut free: Vec<Point> = slot
                 .sites
                 .iter()
                 .copied()
+                .filter(|site| chest || !in_ring(&self.rings, *site))
                 .filter(|site| {
                     !occupied.iter().any(|home| {
                         *home == *site
@@ -669,7 +736,7 @@ impl RegionPopulation {
 
     fn seed_catalog(&mut self, groups: &[MonsterGroup]) {
         for group in groups {
-            if self.defaults.contains_key(&group.species) {
+            if self.defaults.contains_key(&group.species) || is_chest(&group.species) {
                 continue;
             }
             let disabled = MonsterGroup {
@@ -697,6 +764,11 @@ impl RegionPopulation {
 
     fn expand_catalog(&mut self, catalog: &[MonsterGroup]) {
         for group in catalog {
+            if is_chest(&group.species) {
+                self.chest_groups
+                    .insert(group.species.clone(), group.clone());
+                continue;
+            }
             if self.defaults.contains_key(&group.species) {
                 continue;
             }
@@ -736,6 +808,7 @@ impl RegionPopulation {
         let mut draft: MonsterLayoutDraft = serde_json::from_str(&previous).map_err(|error| {
             WorldEditError::Io(std::io::Error::new(std::io::ErrorKind::InvalidData, error))
         })?;
+        self.old_chests = take_chests(&mut draft);
         if let (Some(settings), Some(sites)) = (draft.settings.as_mut(), draft.sites.as_mut()) {
             for (species, base) in &self.defaults {
                 if (self.native_species.contains(species) && base.count > 0)
@@ -797,7 +870,7 @@ impl RegionPopulation {
             SpawnArea::validate(areas.as_deref(), &name_set).map_err(WorldEditError::invalid)?;
         let mut total: i32 = polygons.iter().map(|area| area.count).sum();
         let mut next = IndexMap::new();
-        let mut used: Vec<Point> = Vec::new();
+        let mut used = Spacing::default();
         let mut territories: BTreeMap<String, Vec<Vec<f64>>> = BTreeMap::new();
         for name in &names {
             let base = self.defaults.get(name).expect("name came from defaults");
@@ -845,9 +918,9 @@ impl RegionPopulation {
                 )));
             }
             total += cfg.count;
-            if total > 512 || used.len() + coords.len() > 1024 {
+            if total > 512 {
                 return Err(WorldEditError::invalid(
-                    "Limit per map is 512 actors and 1024 sites.",
+                    "Limit per map is 512 active monsters.",
                 ));
             }
             let mut empty_paint = Vec::new();
@@ -909,12 +982,11 @@ impl RegionPopulation {
                 let point = map.point(cell);
                 pair[0] = f64::from(point.x) / 1000.0;
                 pair[1] = f64::from(point.y) / 1000.0;
-                if used.iter().any(|other| within(point, *other, 2.0)) {
+                if !used.take(point) {
                     return Err(WorldEditError::invalid(format!(
                         "{name} needs more than 2 m spacing."
                     )));
                 }
-                used.push(point);
                 points.push(point);
             }
             let split = SpawnArea::split(
@@ -976,12 +1048,31 @@ impl RegionPopulation {
                     .collect::<Vec<_>>()
             })
             .unwrap_or_default();
+        self.allocate();
+        self.revision = uuid_v4();
+    }
+
+    /// Hand the points of the monster and the chest layout to their polygons.
+    fn allocate(&mut self) {
+        let chests: Vec<Pool> = self
+            .chests
+            .pools
+            .iter()
+            .filter_map(|(species, pool)| {
+                let mut group = self.chest_groups.get(species)?.clone();
+                group.count = pool.count;
+                group.respawn_seconds = pool.respawn_seconds;
+                let sites = pool.sites.clone();
+                Some(Pool { group, sites })
+            })
+            .collect();
+        let monsters = self.layout.values().map(|pool| (pool, &self.areas));
+        let chests = chests.iter().map(|pool| (pool, &self.chests.areas));
         let mut allocations = Vec::new();
-        for pool in self.layout.values() {
+        for (pool, areas) in monsters.chain(chests) {
             let group = &pool.group;
-            let parts =
-                SpawnArea::split(&self.areas, &group.species, &pool.sites, group.count, 128)
-                    .unwrap_or_default();
+            let parts = SpawnArea::split(areas, &group.species, &pool.sites, group.count, 128)
+                .unwrap_or_default();
             for part in parts {
                 if part.count == 0 {
                     continue;
@@ -998,7 +1089,6 @@ impl RegionPopulation {
             }
         }
         self.pending = Some(allocations);
-        self.revision = uuid_v4();
     }
 
     fn apply_pending(&mut self, targeted: &HashSet<i64>) -> LayoutChanges {
@@ -1124,6 +1214,36 @@ impl RegionPopulation {
             .collect();
         LayoutChanges { removed, survivors }
     }
+}
+
+/// Split the chests off a layout that was saved while they counted as monsters.
+fn take_chests(draft: &mut MonsterLayoutDraft) -> Option<MonsterLayoutDraft> {
+    fn split<T>(rows: &mut Option<IndexMap<String, T>>) -> Option<IndexMap<String, T>> {
+        let (chests, rest) = rows.take()?.into_iter().partition(|(key, _)| is_chest(key));
+        *rows = Some(rest);
+        Some(chests)
+    }
+    let of_chest = |area: &Option<SpawnArea>| {
+        area.as_ref()
+            .and_then(|area| area.species.as_deref())
+            .is_some_and(is_chest)
+    };
+    split(&mut draft.paint);
+    let (areas, rest) = draft
+        .areas
+        .take()
+        .unwrap_or_default()
+        .into_iter()
+        .partition(of_chest);
+    draft.areas = Some(rest);
+    let chests = MonsterLayoutDraft {
+        sites: split(&mut draft.sites),
+        settings: split(&mut draft.settings),
+        areas: Some(areas),
+        ..Default::default()
+    };
+    let placed = chests.sites.iter().flat_map(IndexMap::values).flatten();
+    (placed.map(Vec::len).sum::<usize>() > 0).then_some(chests)
 }
 
 /// Safe zones and monster spawns never share ground.
@@ -1323,6 +1443,10 @@ fn build_region(
         respawned: 0,
         next_id: i64::from(regions::code(region)) * 1_000_000,
         awakened: false,
+        rings: Vec::new(),
+        chest_groups: IndexMap::new(),
+        chests: ChestLayout::default(),
+        old_chests: None,
         defaults,
         layout,
         native_species,
@@ -1615,10 +1739,186 @@ mod tests {
         let wetlands = population
             .editor_layout("wetlands")
             .expect("wetlands layout");
-        assert_eq!(wetlands["settings"].as_object().unwrap().len(), 71);
+        assert_eq!(wetlands["settings"].as_object().unwrap().len(), 65);
         let spawns = population.due("wetlands", 0);
         assert_eq!(spawns.len(), 88);
         assert_eq!(spawns[0].id, 2_000_001);
         assert_eq!(population.due("desert", 0)[0].id, 5_000_001);
+    }
+
+    /// Clear ground on a map, more than 2 m apart.
+    fn clear_ground(
+        world: &World,
+        monsters: &MonsterPopulation,
+        region: &str,
+        many: usize,
+    ) -> Vec<[f64; 2]> {
+        let map = world.map(region).unwrap();
+        let mut spacing = Spacing::default();
+        map.walkable_surfaces()
+            .into_iter()
+            .filter(|point| {
+                monsters.permits_spawn(region, map, *point)
+                    && map.unique_surface(point.horizontal()) >= 0
+                    && spacing.take(*point)
+            })
+            .map(|point| [f64::from(point.x) / 1000.0, f64::from(point.y) / 1000.0])
+            .take(many)
+            .collect()
+    }
+
+    #[test]
+    fn a_layer_holds_thousands_of_spawn_points() {
+        let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("..");
+        let world = World::load_regions(&root.join("backend_v2/maps"), &["pines"]).unwrap();
+        let edits = tempfile::tempdir().unwrap();
+        let load =
+            || MonsterPopulation::with_editor(&world, &catalog(&root), edits.path()).unwrap();
+        let mut population = load();
+        let ground = clear_ground(&world, &population, "pines", 3000);
+        assert_eq!(ground.len(), 3000);
+
+        let mut draft = population.editor_layout("pines").unwrap();
+        draft["sites"] = json!({ "bee": ground });
+        draft["settings"]["bee"]["count"] = json!(40);
+        let draft = serde_json::from_value(draft).unwrap();
+        population.save_layout(&world, "pines", draft).unwrap();
+
+        let mut again = load();
+        let sites = &again.editor_layout("pines").unwrap()["sites"];
+        assert_eq!(sites.as_array().unwrap().len(), 3000);
+        assert_eq!(again.due("pines", 0).len(), 40);
+    }
+
+    #[test]
+    fn chests_are_placed_with_the_resources() {
+        use crate::game::services::gathering::GatheringWorld;
+
+        let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("..");
+        let world = World::load_regions(&root.join("backend_v2/maps"), &["pines"]).unwrap();
+        let edits = tempfile::tempdir().unwrap();
+        let load = || {
+            let mut population =
+                MonsterPopulation::with_editor(&world, &catalog(&root), edits.path()).unwrap();
+            let mut gathering = GatheringWorld::load(&root.join("data"), &world).unwrap();
+            gathering
+                .enable_editor(edits.path(), &world, &population)
+                .unwrap();
+            population.place_chests("pines", gathering.chests("pines"));
+            population.apply_pending("pines", &HashSet::new());
+            (population, gathering)
+        };
+        let (mut population, mut gathering) = load();
+        let layout = population.editor_layout("pines").unwrap();
+        assert!(layout["settings"].get("chest_t1").is_none());
+        let spots = clear_ground(&world, &population, "pines", 6);
+
+        let mut draft = gathering.editor_layout("pines").unwrap();
+        assert_eq!(draft["settings"]["chest_t3"]["respawnSeconds"], 600);
+        assert_eq!(draft["maxCount"]["chest_t6"], 128);
+        draft["sites"] = json!({"wood": [spots[0]], "ore": []});
+        for species in CHESTS {
+            draft["sites"][species] = json!([]);
+        }
+        draft["sites"]["chest_t3"] = json!(spots[1..4]);
+        draft["settings"]["chest_t3"] = json!({"count": 2, "respawnSeconds": 30});
+        let draft = serde_json::from_value(draft).unwrap();
+        gathering
+            .save_layout("pines", draft, &world, &population)
+            .unwrap();
+        population.place_chests("pines", gathering.chests("pines"));
+        population.apply_pending("pines", &HashSet::new());
+        let spawned = population.due("pines", 5);
+        assert_eq!(spawned.len(), 2);
+        assert!(spawned.iter().all(|spawn| spawn.species == "chest_t3"));
+        assert_eq!(population.placements()["chest_t3"]["pines"], 3);
+        let (_, due) = population.died(spawned[0].id, 5).unwrap();
+        assert_eq!(due, 5 + 30 * RESPAWN_TICK_SCALE);
+
+        // Saving monsters leaves the chests alone, also after a restart.
+        let mut draft = population.editor_layout("pines").unwrap();
+        draft["sites"] = json!({ "bee": [spots[5]] });
+        draft["settings"]["bee"]["count"] = json!(1);
+        let draft = serde_json::from_value(draft).unwrap();
+        population.save_layout(&world, "pines", draft).unwrap();
+        assert!(
+            population
+                .apply_pending("pines", &HashSet::new())
+                .removed
+                .is_empty()
+        );
+        let (mut population, _) = load();
+        let mut species: Vec<String> = population
+            .due("pines", 0)
+            .into_iter()
+            .map(|spawn| spawn.species)
+            .collect();
+        species.sort();
+        assert_eq!(species, ["bee", "chest_t3", "chest_t3"]);
+    }
+
+    #[test]
+    fn chests_from_an_old_monster_layout_move_to_the_resources() {
+        use crate::game::services::gathering::GatheringWorld;
+
+        let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("..");
+        let world = World::load_regions(&root.join("backend_v2/maps"), &["pines"]).unwrap();
+        let edits = tempfile::tempdir().unwrap();
+        let monsters = catalog(&root);
+        let file = edits.path().join("pines.json");
+        let empty = MonsterPopulation::with_editor(&world, &monsters, edits.path()).unwrap();
+        let spots = clear_ground(&world, &empty, "pines", 3);
+        let mut old = empty.editor_layout("pines").unwrap();
+        for species in CHESTS {
+            old["settings"][species] = json!({"count": 0, "respawnSeconds": 600});
+        }
+        old["settings"]["chest_t2"]["count"] = json!(1);
+        old["sites"] = json!({ "bee": [spots[0]], "chest_t2": spots[1..] });
+        let [x, z] = spots[2];
+        old["areas"] = json!([{"id": 1, "species": "chest_t2", "count": 1, "indices": [1],
+            "vertices": [[x - 1.0, z - 1.0], [x + 1.0, z - 1.0], [x, z + 1.0]]}]);
+        fs::write(&file, old.to_string()).unwrap();
+
+        // The second start reads what the first one moved.
+        for _ in 0..2 {
+            let mut population =
+                MonsterPopulation::with_editor(&world, &monsters, edits.path()).unwrap();
+            let mut gathering = GatheringWorld::load(&root.join("data"), &world).unwrap();
+            gathering
+                .enable_editor(edits.path(), &world, &population)
+                .unwrap();
+            population.place_chests("pines", gathering.chests("pines"));
+            population.apply_pending("pines", &HashSet::new());
+            assert_eq!(population.due("pines", 0).len(), 2);
+            let layout = population.editor_layout("pines").unwrap();
+            assert_eq!(layout["sites"].as_array().unwrap().len(), 1);
+            let resources = gathering.editor_layout("pines").unwrap();
+            assert_eq!(resources["sites"].as_array().unwrap().len(), 2);
+            assert_eq!(resources["areas"].as_array().unwrap().len(), 1);
+        }
+    }
+
+    #[test]
+    fn monsters_skip_spawn_points_beside_a_teleport() {
+        let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("..");
+        let world = World::load_regions(&root.join("backend_v2/maps"), &["pines"]).unwrap();
+        let edits = tempfile::tempdir().unwrap();
+        let mut population =
+            MonsterPopulation::with_editor(&world, &catalog(&root), edits.path()).unwrap();
+        let ground = clear_ground(&world, &population, "pines", 2000);
+        let (gate, far) = (ground[0], ground[1999]);
+        let mut draft = population.editor_layout("pines").unwrap();
+        draft["sites"] = json!({ "bee": [gate, far] });
+        draft["settings"]["bee"]["count"] = json!(2);
+        let draft = serde_json::from_value(draft).unwrap();
+        population.save_layout(&world, "pines", draft).unwrap();
+        population.apply_pending("pines", &HashSet::new());
+        population.set_rings("pines", vec![gate]);
+        let spawned = population.due("pines", 0);
+        assert_eq!(spawned.len(), 1);
+        assert_eq!(f64::from(spawned[0].point.x) / 1000.0, far[0]);
+        // The point works again once the teleport is gone.
+        population.set_rings("pines", Vec::new());
+        assert_eq!(population.due("pines", 1000).len(), 1);
     }
 }

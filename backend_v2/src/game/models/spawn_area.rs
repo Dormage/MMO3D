@@ -3,7 +3,7 @@
 //! Indices refer to the ordered site list for a species, never to live actor
 //! IDs. Validation messages and the JSON shape match the Java dashboard.
 
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 
 use serde::{Deserialize, Serialize};
 
@@ -28,6 +28,44 @@ pub struct Pool {
     pub id: i32,
     pub points: Vec<Point>,
     pub count: i32,
+}
+
+/// Spawn points of one layer, which stay more than 2 m apart. Points are
+/// filed in 2 m cells, so a map can hold any number of them.
+#[derive(Debug, Default)]
+pub struct Spacing {
+    cells: HashMap<(i32, i32), Vec<Point>>,
+}
+
+impl Spacing {
+    const GAP: i32 = 2000;
+
+    /// Add a point. False when another one is too close.
+    pub fn take(&mut self, point: Point) -> bool {
+        let (x, y) = (point.x.div_euclid(Self::GAP), point.y.div_euclid(Self::GAP));
+        let close = |other: &Point| {
+            let apart = [
+                point.x - other.x,
+                point.y - other.y,
+                point.height - other.height,
+            ];
+            let squared: i64 = apart.iter().map(|side| i64::from(*side).pow(2)).sum();
+            squared <= i64::from(Self::GAP).pow(2)
+        };
+        for i in x - 1..=x + 1 {
+            for j in y - 1..=y + 1 {
+                if self
+                    .cells
+                    .get(&(i, j))
+                    .is_some_and(|points| points.iter().any(close))
+                {
+                    return false;
+                }
+            }
+        }
+        self.cells.entry((x, y)).or_default().push(point);
+        true
+    }
 }
 
 impl SpawnArea {
@@ -328,6 +366,16 @@ mod tests {
             SpawnArea::split(&areas, "wood", &points, 3, 128).unwrap_err(),
             "Check manual and polygon limits for wood."
         );
+    }
+
+    #[test]
+    fn spacing_finds_neighbours_across_cells() {
+        let mut spacing = Spacing::default();
+        assert!(spacing.take(Point::new(-100, 1_900, 0)));
+        assert!(!spacing.take(Point::new(100, 2_100, 0)));
+        assert!(!spacing.take(Point::new(-2_100, 1_900, 0)));
+        assert!(spacing.take(Point::new(-2_101, 1_900, 0)));
+        assert!(spacing.take(Point::new(-100, 1_900, 2_001)));
     }
 
     #[test]

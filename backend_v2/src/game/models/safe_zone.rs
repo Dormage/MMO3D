@@ -2,6 +2,7 @@
 //!
 //! Heroes inside a zone cannot fight anyone, and monsters cannot enter it.
 //! One file per region, `world-edits/<region>-safe.json`, holds the zones.
+//! The rings around teleports are safe as well, but follow the teleports.
 
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -11,6 +12,7 @@ use serde_json::{Value, json};
 
 use crate::game::models::nav::Point;
 use crate::game::models::spawn_area::{check_outline, lines_intersect, polygon_contains};
+use crate::game::models::teleport::in_ring;
 use crate::game::models::world_edit::WorldEditError;
 use crate::ids::uuid_v4;
 
@@ -61,6 +63,8 @@ pub struct SafeLayout {
     zones: Vec<SafeZone>,
     /// Box around each zone in metres: left, top, right, bottom.
     bounds: Vec<[f64; 4]>,
+    /// Middles of the rings around teleports and arrival spots.
+    rings: Vec<[f64; 2]>,
     revision: String,
     file: PathBuf,
     previous: Option<String>,
@@ -72,6 +76,7 @@ impl SafeLayout {
         let mut layout = Self {
             zones: Vec::new(),
             bounds: Vec::new(),
+            rings: Vec::new(),
             revision: uuid_v4(),
             previous: None,
             file,
@@ -90,7 +95,14 @@ impl SafeLayout {
         &self.zones
     }
 
+    pub fn set_rings(&mut self, rings: Vec<[f64; 2]>) {
+        self.rings = rings;
+    }
+
     pub fn contains(&self, point: Point) -> bool {
+        if in_ring(&self.rings, point) {
+            return true;
+        }
         let (x, z) = (f64::from(point.x) / 1000.0, f64::from(point.y) / 1000.0);
         self.zones.iter().zip(&self.bounds).any(|(zone, bounds)| {
             x >= bounds[0]

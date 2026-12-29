@@ -8,6 +8,7 @@ use serde_json::{Value, json};
 use crate::events::admin::{AdminFailure, AdminReply};
 use crate::events::event::Phase;
 use crate::events::{CombatEvent, Event, GatheringEvent};
+use crate::game::models::nav::Point;
 use crate::game::models::npc::Draft as NpcDraft;
 use crate::game::models::safe_zone::{SafeDraft, SafeLayout};
 use crate::game::models::teleport::TeleportDraft;
@@ -113,7 +114,14 @@ pub(super) fn safe(
     if !ok {
         return Ok(Vec::new());
     }
-    // A wandering monster may stand on ground that just became safe.
+    Ok(clear_safe_ground(sim, region))
+}
+
+/// Take monsters off ground that just became safe. They come back elsewhere.
+fn clear_safe_ground(sim: &mut Sim, region: String) -> Vec<Event> {
+    let safe = |point: Option<Point>| {
+        point.is_some_and(|point| sim.world.in_safe_zone(&region, point))
+    };
     let caught: Vec<i64> = sim
         .combat
         .actors
@@ -123,9 +131,7 @@ pub(super) fn safe(
                 && actor.arena_match.is_none()
                 && actor.region.as_deref() == Some(region.as_str())
                 && !actor.species().is_some_and(population::is_chest)
-                && actor
-                    .point
-                    .is_some_and(|point| sim.world.in_safe_zone(&region, point))
+                && (safe(actor.point) || safe(actor.home))
         })
         .map(|actor| actor.id)
         .collect();
@@ -137,7 +143,7 @@ pub(super) fn safe(
     if !events.is_empty() {
         events.push(Event::Combat(CombatEvent::MonsterPopulationDue { region }));
     }
-    Ok(events)
+    events
 }
 
 fn save_safe(sim: &mut Sim, region: &str, draft: SafeDraft) -> Result<Value, WorldEditError> {
@@ -161,8 +167,17 @@ pub(super) fn teleports(
     reply: AdminReply,
 ) -> Result<Vec<Event>> {
     let outcome = sim.world.save_teleports(draft);
+    let ok = outcome.is_ok();
     finish(reply, outcome.map(|()| sim.world.teleports().editor()));
-    Ok(Vec::new())
+    let mut events = Vec::new();
+    if ok {
+        for region in sim.monsters.regions() {
+            let rings = sim.world.teleports().ring_spots(&region);
+            sim.monsters.set_rings(&region, rings);
+            events.extend(clear_safe_ground(sim, region));
+        }
+    }
+    Ok(events)
 }
 
 pub(super) fn resources(
@@ -178,11 +193,16 @@ pub(super) fn resources(
     finish(reply, outcome);
     if ok {
         let tick = sim.tick;
-        return Ok(vec![Event::Scheduled {
-            at: tick,
-            phase: Phase::Simulation,
-            event: Box::new(Event::Gathering(GatheringEvent::Respawn { tick: tick + 1 })),
-        }]);
+        let chests = sim.gathering.chests(&region);
+        sim.monsters.place_chests(&region, chests);
+        return Ok(vec![
+            Event::Combat(CombatEvent::MonsterPopulationDue { region }),
+            Event::Scheduled {
+                at: tick,
+                phase: Phase::Simulation,
+                event: Box::new(Event::Gathering(GatheringEvent::Respawn { tick: tick + 1 })),
+            },
+        ]);
     }
     Ok(Vec::new())
 }

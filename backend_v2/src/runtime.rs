@@ -193,6 +193,12 @@ pub fn run() -> anyhow::Result<()> {
     gathering
         .enable_editor(&config.world_edits_dir, &sim.world, &sim.monsters)
         .context("loading resource layouts")?;
+    for region in regions::ALL {
+        sim.monsters
+            .place_chests(region, gathering.chests(region));
+        sim.monsters
+            .set_rings(region, sim.world.teleports().ring_spots(region));
+    }
     sim.gathering = gathering;
     let editor_regions = sim.monsters.editor_regions();
     let engine = Engine::new(metrics.clone());

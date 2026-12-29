@@ -185,7 +185,7 @@
           <div id="zoneSpawn">
             <label for="zoneType">Spawn type</label><select id="zoneType"></select>
             <div class="tuning">
-              <label>Spawn points<input id="zoneSize" type="number" min="1" max="1024"></label>
+              <label>Spawn points<input id="zoneSize" type="number" min="1"></label>
               <label>Max active<input id="zoneMax" type="number" min="0" max="128"></label>
             </div>
           </div>
@@ -218,8 +218,8 @@
         </div>
         <section id="safeTools" hidden>
           <h3>Teleports</h3>
-          <div class="tuning"><label>Distance (m)<input id="gateRadius" type="number" min="1" max="50" step="0.5" value="3"></label></div>
-          <button id="safeGates">Add zones around teleports</button>
+          <div class="tuning"><label>Distance (m)<input id="gateRadius" type="number" min="1" max="50" step="0.5" value="6"></label></div>
+          <button id="safeGates">Add larger zones around teleports</button>
           <p>Covers the gate and the spot where players arrive. Teleports already inside a zone are skipped.</p>
         </section>
         <section id="gateTools" hidden>
@@ -249,11 +249,12 @@
         <label><input id="showMobs" type="checkbox" checked><i class="monster"></i> Monsters <b id="numMobs"></b></label>
         <label><input id="showWood" type="checkbox" checked><i class="wood"></i> Heartwood <b id="numWood"></b></label>
         <label><input id="showOre" type="checkbox" checked><i class="ore"></i> Iron ore <b id="numOre"></b></label>
+        <label><input id="showChests" type="checkbox" checked><i class="chest"></i> Chests <b id="numChests"></b></label>
         <label><input id="showPlayers" type="checkbox" checked><i class="player"></i> Players <b id="numPlayers"></b></label>
         <h3>Placement</h3>
-        <p id="safeHelp" hidden>Players in a green zone cannot attack or be attacked, and monsters cannot enter. Everywhere else is open PvP. A zone cannot touch a red monster area or spawn point. With Move, drag a zone, a corner, or a small dot between corners to add one. With Delete, click a corner or a zone.</p>
-        <p id="gateHelp" hidden>Purple diamonds are teleports and small circles are where players arrive. Each teleport leads to one on another map and back. To add a pair, place one here, switch the map, place the other, choose where it leads, then save once. Travel gates open the list of maps, so they can only be moved. Those of Greenmarch and Black Dragon Lair are part of the scenery.</p>
-        <p id="resourceHelp" hidden>Gold rings are possible spawn points. Green and orange dots show live resources. Keep resources over 2 m apart. Removing an occupied site cancels gathering there.</p>
+        <p id="safeHelp" hidden>Players in a green zone cannot attack or be attacked, and monsters cannot enter. Every teleport and arrival spot always has its own safe ring of 3 m, which moves along and cannot be removed. Everywhere else is open PvP. A zone cannot touch a red monster area or spawn point. With Move, drag a zone, a corner, or a small dot between corners to add one. With Delete, click a corner or a zone.</p>
+        <p id="gateHelp" hidden>Purple diamonds are teleports and small circles are where players arrive. Each teleport leads to one on another map and back. The green ring of 3 m around both spots is always safe. To add a pair, place one here, switch the map, place the other, choose where it leads, then save once. Travel gates open the list of maps, so they can only be moved. Those of Greenmarch and Black Dragon Lair are part of the scenery.</p>
+        <p id="resourceHelp" hidden>Gold rings are possible spawn points for trees, iron ore and chests. Green and orange dots show live resources, white dots show chests. Keep them over 2 m apart. The cooldown of a chest starts when it is opened. Removing an occupied site cancels gathering there.</p>
         <p id="monsterHelp">Gold rings are possible spawn points. Red dots are live monsters. Keep points over 2 m apart. Painting is optional. Surviving monsters keep their homes until respawn.</p>
         <p>Drag to pan · Scroll to zoom<br>Walkable terrain shows where players can go. Higher ground is lighter.</p>
       </div>
@@ -410,7 +411,6 @@
       </aside>
     </div>
   </section>
-  <section data-page="overview" class="panel"><h2>Live monsters</h2><div class="table-wrap"><table><thead><tr><th>Region</th><th>Species</th><th>Position</th><th>Target</th></tr></thead><tbody id="monsters"></tbody></table></div></section>
   <section data-page="activity" class="panel split"><div><h2>Gold ledger</h2><div id="ledger" class="log"></div></div><div><h2>Recent actions</h2><div id="actions" class="log"></div></div></section>
   <section class="panel" data-page="resources">
     <div class="toolbar netHead">

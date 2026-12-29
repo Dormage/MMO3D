@@ -22,6 +22,8 @@
   const resources=()=>category==="resources";
   const extraGround=new Map();
   const names={wood:"Heartwood · Woodcutting",ore:"Iron ore · Mining"};
+  /* Chests are placed with the resources, but the server spawns them like monsters. */
+  const isChest=key=>/^chest_t\d$/.test(key||"");
   const npcMode=()=>category==="npcs";
   const safeMode=()=>category==="safe";
   /* Teleports are one layout for all maps. Each leads to one on another map. */
@@ -32,6 +34,19 @@
   const gatesHere=()=>gates.filter(g=>g.region===region);
   const gateGap=(a,b)=>Math.hypot(a[0]-b[0],a[2]-b[2]);
   const gateText=g=>g.hub?"Travel gate":partnerOf(g)?"To "+titles[partnerOf(g).region]:"Not connected";
+  /* The server keeps this ring around every gate and arrival spot safe. */
+  const ringSize=()=>layers.teleports?.safeRadius||0;
+  const ringSpots=()=>gatesHere().flatMap(g=>[g.position,g.approach]).map(p=>[p[0],p[2]]);
+  const inRing=p=>ringSpots().some(([x,z])=>Math.hypot(x-p.x,z-p.z)<=ringSize());
+  /* Monsters never spawn inside a ring. */
+  const ringed=p=>category==="layout"&&inRing(p);
+  function drawRings(){
+    if(!$("showSafe").checked||!ringSize())return;
+    const spots=ringSpots(),circle=([x,z])=>{ctx.moveTo(xScreen(x)+ringSize()*scale,yScreen(z));ctx.arc(xScreen(x),yScreen(z),ringSize()*scale,0,Math.PI*2);};
+    ctx.save();ctx.beginPath();spots.forEach(circle);
+    ctx.fillStyle=ctx.strokeStyle=zoneColor(0,"safe");ctx.globalAlpha=.9;ctx.lineWidth=2;ctx.stroke();
+    ctx.globalAlpha=.3;ctx.fill();ctx.restore();
+  }
   /* Gate and arrival spot of everything players can travel through here. */
   const teleports=()=>gatesHere().filter(g=>g.hub||partnerOf(g)).map(g=>({points:[g.position,g.approach].map(p=>[p[0],p[2]])}));
   // Combine the editable layer with the other two saved layouts. The preview
@@ -59,7 +74,7 @@
         const n=taken.get(pool)||0;
         if(layer!=="npcs"&&!$("all3d").checked&&n>=limit)continue;
         taken.set(pool,n+1);
-        rows.push({layer,key,index,point:point(p),yaw:p.yaw||0});
+        rows.push({layer:isChest(key)?"layout":layer,key,index,point:point(p),yaw:p.yaw||0});
       }
     }
     return {focus:point(target),sites:rows,angle:view.angle,pitch:view.pitch,distance:view.distance};
@@ -248,6 +263,19 @@
   const keyOf=p=>Math.floor(p.x/step)+","+Math.floor(p.z/step);
   const inside=(p,area)=>!area?.length||area.some(([x,z,r])=>Math.hypot(x-p.x,z-p.z)<=r);
   const close=(p,q)=>npcMode()?Math.hypot(p.x-q.x,p.z-q.z)<1&&Math.abs(p.height-q.height)<2:Math.hypot(p.x-q.x,p.z-q.z,p.height-q.height)<=2;
+  /* Sites too close to another one. The 2 m grid keeps this quick on maps with thousands. */
+  function crowded(){
+    const cells=new Map(),result=new Set();
+    for(const p of sites){
+      const x=Math.floor(p.x/2),z=Math.floor(p.z/2);
+      for(let i=x-1;i<=x+1;i++)for(let j=z-1;j<=z+1;j++)
+        for(const q of cells.get(i+","+j)||[])if(close(p,q)){result.add(p);result.add(q);}
+      const cell=x+","+z;
+      if(!cells.has(cell))cells.set(cell,[]);
+      cells.get(cell).push(p);
+    }
+    return result;
+  }
   // Polygon membership is explicit so overlapping areas never steal each other's sites.
   let areas=[], outline=[], activeArea=null, nextArea=1;
   // Red ground spawns monsters, green ground is safe. Resources keep mixed hues.
@@ -386,15 +414,14 @@
     const key=$("zoneType").value,n=$("zoneSize").valueAsNumber,count=$("zoneMax").valueAsNumber;
     const fail=text=>{ $("zoneHint").className="invalid";$("zoneHint").textContent=text; };
     if(!settings[key])return fail("Choose a spawn type.");
-    if(!Number.isInteger(n)||n<1||n>1024||!Number.isInteger(count)||count<0||count>n)
-      return fail("Use 1–1024 points and a whole maximum from 0 to the point count.");
+    if(!Number.isInteger(n)||n<1||!Number.isInteger(count)||count<0||count>n)
+      return fail("Use at least 1 point and a whole maximum from 0 to the point count.");
     if(!a.id&&areas.length>=128)return fail("128 polygons per layer.");
     const blocked=category==="layout"&&(layers.safe?.areas||[]).find(z=>polygonsMeet(z.vertices,a.vertices));
     if(blocked)return fail("This area touches safe zone "+blocked.id+". Draw it elsewhere or move the zone.");
     const remaining=saved.maxCount[key]-settings[key].count-areas.filter(b=>b!==a&&b.species===key).reduce((s,b)=>s+b.count,0);
     if(count>remaining)return fail("Only "+Math.max(0,remaining)+" active slots remain for "+titleOf(key)+".");
     const others=sites.filter(p=>p.area!==a.id);
-    if(others.length+n>1024)return fail("This layer allows 1024 points.");
     const keep=reroll?[]:areaSites(a.id).slice(0,n);
     const chosen=[...keep];
     if(chosen.length<n){
@@ -402,7 +429,7 @@
       const xs=a.vertices.map(v=>v[0]),zs=a.vertices.map(v=>v[1]);
       const left=Math.min(...xs),right=Math.max(...xs),top=Math.min(...zs),bottom=Math.max(...zs);
       for(const p of candidates.values())
-        if(p.x>=left&&p.x<=right&&p.z>=top&&p.z<=bottom&&contains(a.vertices,p))pool.push(p);
+        if(p.x>=left&&p.x<=right&&p.z>=top&&p.z<=bottom&&contains(a.vertices,p)&&!ringed(p))pool.push(p);
       if(pool.length<n)return fail("Only "+pool.length+" clear cells inside. Reduce the count or draw a larger area.");
       let best=0;
       for(let attempt=0;attempt<5&&chosen.length<n;attempt++){
@@ -495,6 +522,7 @@
         ctx.fillStyle="white";ctx.fill();ctx.strokeStyle="#0d3a1c";ctx.lineWidth=1.5;ctx.stroke();
       }
     }
+    drawRings();
     if(clash){
       ctx.strokeStyle="#ff63ac";ctx.lineWidth=4;
       for(const a of [clash.zone,clash.area])if(a){
@@ -609,12 +637,13 @@
         return titleOf(name)+" · Radii must be 0–"+saved.leash[name]+" m.";
       total+=g.count;
     }
-    if(total>512||sites.length>1024) return "Map limit reached · 512 actors and 1024 sites.";
+    if(total>512) return "Map limit reached · 512 active in total.";
+    const tight=crowded();
 
-    for(const [i,p] of sites.entries()){
+    for(const p of sites){
       if(!candidates.has(keyOf(p))) return "Choose clear ground away from entrances and narrow paths.";
       if(!allowed(p)) return label(p.species)+" has sites outside its territory. Distribute or extend the area.";
-      if(sites.some((q,j)=>j<i&&close(p,q))) return "Sites must be more than 2 m apart.";
+      if(tight.has(p)) return "Sites must be more than 2 m apart.";
     }
     return "";
   }
@@ -712,7 +741,7 @@
       for(let a=Math.floor((x-r)/step);a<=(x+r)/step;a++)
         for(let b=Math.floor((z-r)/step);b<=(z+r)/step;b++){
           const p=candidates.get(a+","+b);
-          if(p&&Math.hypot(p.x-x,p.z-z)<=r) options.add(p);
+          if(p&&Math.hypot(p.x-x,p.z-z)<=r&&!ringed(p)) options.add(p);
         }
     }
     const pool=[...options], chosen=[];
@@ -840,6 +869,7 @@
     const title=p.name||titleOf(p.species);
     const target=actors.find(a=>a.kind==="player" && a.id===p.target);
     return title+"\n"+(p.kind==="site"?(npcMode()?"NPC":"Spawn site"):label(p.kind))+" #"+p.id+
+      (p.kind==="site"&&ringed(p)?"\nUnused: in the safe ring of a teleport":"")+
       "\n"+position(p)+"\nHeight "+fixed(p.height)+" m"+
       (p.kind==="resource"?"\nHealth "+p.hp:"")+
       (p.target?"\nTarget "+(target?.name||"#"+p.target):"");
@@ -875,11 +905,13 @@
     const filter=$("species").value;
     territory();drawAreas();
     visible=[];
+    const tight=crowded();
     for(const [kind,toggle,count,color,r] of [
       ["site","showSites","numSites","#ffd076",6],
       ["monster","showMobs","numMobs","#ff655e",4],
       ["wood","showWood","numWood","#53edac",5],
       ["ore","showOre","numOre","#ff9833",5],
+      ["chest","showChests","numChests","#ffffff",5],
       ["player","showPlayers","numPlayers","#56baff",6]]){
       const list=(kind==="site"?sites:actors).filter(p=>(p.kind==="resource"?p.species:p.kind)===kind&&(!filter||!p.species||p.species===filter));
       $(count).textContent=list.length;
@@ -894,7 +926,7 @@
           ctx.save();ctx.translate(x,y);ctx.rotate(-p.yaw*Math.PI/180);
           ctx.beginPath();ctx.moveTo(-5,7);ctx.lineTo(0,17);ctx.lineTo(5,7);ctx.closePath();
           ctx.strokeStyle="#291509";ctx.lineWidth=2;ctx.stroke();ctx.fill();ctx.restore();
-        }else if(kind==="site"){ctx.strokeStyle=(!allowed(p)||!candidates.has(keyOf(p))||sites.some(q=>p!==q&&close(p,q)))?"#ff63ac":p.area?zoneColor(p.area):color;ctx.lineWidth=1.8;ctx.stroke();}
+        }else if(kind==="site"){ctx.strokeStyle=(!allowed(p)||!candidates.has(keyOf(p))||tight.has(p))?"#ff63ac":ringed(p)?"#8d8579":p.area?zoneColor(p.area):color;ctx.lineWidth=1.8;ctx.stroke();}
         else{ctx.fillStyle=color;ctx.fill();}
       }
     }
@@ -945,6 +977,7 @@
         if(service&&sites.some(p=>p.species===species())) return controls("That service is already here. Use Move NPC.");
         if(!cell||!inside(cell,paint[species()])||sites.some(q=>close(cell,q)))
           return controls(npcMode()?"Choose walkable ground at least 1 m from other NPCs.":"Choose clear ground inside the territory, over 2 m from other sites.");
+        if(ringed(cell))return controls("Monsters cannot spawn in the safe ring of a teleport.");
         checkpoint();
         selection={...cell,species:species(),kind:"site",id:service?Number(species().slice(8)):++serial,yaw:Number($("yaw").value)};
         sites.push(selection);
@@ -1300,7 +1333,7 @@
     $("species").length=1;tool="pan";
     $("inspect").textContent="Select a marker or a patch of ground.";
     $("coords").textContent="Move over the map to inspect terrain";
-    for(const id of ["numMobs","numSites","numPlayers","numWood","numOre"]) $(id).textContent="–";
+    for(const id of ["numMobs","numSites","numPlayers","numWood","numOre","numChests"]) $(id).textContent="–";
     ctx.clearRect(0,0,width,height);
     controls();update();
   };
@@ -1326,7 +1359,7 @@
         prepare(map);
       }
       lastTick=data.tick;
-      actors=data.actors;
+      actors=data.actors.map(a=>a.kind==="monster"&&isChest(a.species)?{...a,kind:"chest"}:a);
       draw();
       $("mapTime").textContent=($("auto").checked?"Live":"Paused")+" · Tick "+lastTick;
     }catch(error){

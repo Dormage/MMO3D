@@ -64,7 +64,6 @@ pub fn router(state: AdminState) -> Router {
         .route("/api/network/history", any(api_network_history))
         .route("/api/leaderboard", any(api::leaderboard))
         .route("/api/players", any(api::players))
-        .route("/api/monsters", any(api::monsters))
         .route("/api/monster-gear", any(api::monster_gear))
         .route("/api/accounts", any(api::accounts))
         .route("/api/character", any(api::character))

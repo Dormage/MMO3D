@@ -20,6 +20,9 @@ const LIMIT: usize = 200;
 /// Travel works within 2.45 m of a gate, so closer gates would be ambiguous.
 const SPACING: f64 = 5.0;
 const ARRIVAL_REACH: f64 = 8.0;
+/// Every gate brings a safe ring of this radius in metres, and so does the
+/// spot where players arrive. Nobody can remove it in the editor.
+const SAFE_RADIUS: f64 = 3.0;
 /// Travel gates that are part of the scenery.
 const FIXED: [&str; 2] = ["town", "dragon_lair"];
 
@@ -100,6 +103,14 @@ pub fn point(metres: [f64; 3]) -> Point {
 
 fn gap(a: [f64; 3], b: [f64; 3]) -> f64 {
     (a[0] - b[0]).hypot(a[2] - b[2])
+}
+
+/// Whether a point is in the safe ring around one of these spots.
+pub fn in_ring(spots: &[[f64; 2]], point: Point) -> bool {
+    let (x, z) = (f64::from(point.x) / 1000.0, f64::from(point.y) / 1000.0);
+    spots
+        .iter()
+        .any(|spot| (spot[0] - x).hypot(spot[1] - z) <= SAFE_RADIUS)
 }
 
 impl Teleports {
@@ -204,6 +215,16 @@ impl Teleports {
             })
     }
 
+    /// The middles of the safe rings on a map, X then Z.
+    pub fn ring_spots(&self, region: &str) -> Vec<[f64; 2]> {
+        self.gates
+            .iter()
+            .filter(|gate| gate.region == region)
+            .flat_map(|gate| [gate.position, gate.approach])
+            .map(|[x, _, z]| [x, z])
+            .collect()
+    }
+
     pub fn hubs(&self) -> impl Iterator<Item = &Gate> {
         self.gates.iter().filter(|gate| gate.hub)
     }
@@ -220,6 +241,7 @@ impl Teleports {
             "gates": self.gates,
             "links": self.links,
             "fixed": fixed,
+            "safeRadius": SAFE_RADIUS,
         })
     }
 

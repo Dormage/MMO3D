@@ -71,14 +71,6 @@ pub(super) async fn players(State(state): State<AdminState>, method: Method) -> 
     json_response(StatusCode::OK, Value::Array(state.live.players()))
 }
 
-pub(super) async fn monsters(State(state): State<AdminState>, method: Method) -> Response {
-    if method != Method::GET {
-        return method_not_allowed();
-    }
-    super::demand_live(&state).await;
-    json_response(StatusCode::OK, Value::Array(state.live.monsters()))
-}
-
 pub(super) async fn accounts(State(state): State<AdminState>, method: Method) -> Response {
     if method != Method::GET {
         return method_not_allowed();
