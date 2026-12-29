@@ -49,6 +49,42 @@ func pick_world(ray: PhysicsRayQueryParameters3D) -> Dictionary:
 		return cutaway.pick(ray)
 	return player.get_world_3d().direct_space_state.intersect_ray(ray)
 
+## How far from the navmesh a floor may be and still take a click.
+const CLICK_REACH := 0.9
+
+## Ground under the cursor. Walls, roofs and wall tops nobody can stand on let
+## the click through to the first walkable spot behind them. Returns the first
+## thing hit when there is no such spot, and "blocked" when it takes no click.
+func pick_ground(screen: Vector2) -> Dictionary:
+	var from := camera.project_ray_origin(screen)
+	var dir := camera.project_ray_normal(screen)
+	var ray := PhysicsRayQueryParameters3D.create(from, from + dir * 800.0, 3)
+	ray.exclude = [player.get_rid()]
+	var first := {}
+	for step in 16:
+		var hit := pick_world(ray)
+		if hit.is_empty():
+			break
+		var body := hit["collider"] as CollisionObject3D
+		var solid := body != null and (body.collision_layer & 2) != 0
+		# Buildings come as solid parts and level "Walkable" parts, which
+		# include their roofs. All other ground hides what is below it.
+		var ground := not solid and not String(hit["collider"].name).begins_with("Walkable_")
+		if first.is_empty():
+			first = hit
+			first["blocked"] = solid
+			if ground:
+				return first
+		var p: Vector3 = hit["position"]
+		if (not solid or hit["normal"].y >= 0.6) and p.distance_to(nav.call("closest", p)) <= CLICK_REACH:
+			hit["blocked"] = false
+			return hit
+		if ground:
+			break
+		# Keep the body: a deck can be part of the same mesh as the wall.
+		ray.from = p + dir * 0.05
+	return first
+
 var nav: Node3D
 var camera: Camera3D
 var focus := Vector3.ZERO
@@ -795,18 +831,14 @@ func _update_hover() -> void:
 		cursor_overlay.set_state(2)
 		hover_ring.hide_ring()
 		return
-	var from := camera.project_ray_origin(screen)
-	var to := from + camera.project_ray_normal(screen) * 800.0
-	var q := PhysicsRayQueryParameters3D.create(from, to, 3)
-	q.exclude = [player.get_rid()]
-	var hit := pick_world(q)
+	var hit := pick_ground(screen)
 	if hit.is_empty():
 		cursor_overlay.set_state(1)
 		hover_ring.hide_ring()
 		return
 	var p: Vector3 = hit["position"]
 	var col := hit["collider"] as CollisionObject3D
-	if col != null and (col.collision_layer & 2) != 0:
+	if hit["blocked"]:
 		if _is_interactive_node(col):
 			cursor_overlay.set_state(2)
 			hover_ring.show_at(p, true)
@@ -1324,8 +1356,7 @@ func _add_pin_instances(label: String, mesh: Mesh, material: Material) -> void:
 	_route_root.add_child(instance)
 
 
-## Ray from the camera through the cursor.  Layer 2 is a wall/building/prop:
-## reject rather than pathing through it.  Water and off-nav clicks snap to the
+## Ray from the camera through the cursor, see pick_ground.  Water and off-nav clicks snap to the
 ## nearest navmesh point only when it is within 1.5 m; otherwise reject.
 func attempt_click(screen: Vector2) -> Dictionary:
 	var res := {"clicked": false, "found": false, "reason": "no_camera", "point": Vector3.ZERO,
@@ -1335,10 +1366,7 @@ func attempt_click(screen: Vector2) -> Dictionary:
 		return res
 	res["clicked"] = true
 	var from := camera.project_ray_origin(screen)
-	var to := from + camera.project_ray_normal(screen) * 800.0
-	var q := PhysicsRayQueryParameters3D.create(from, to, 3)
-	q.exclude = [player.get_rid()]
-	var hit := pick_world(q)
+	var hit := pick_ground(screen)
 	if OS.get_environment("CLICK_DEBUG") == "1":
 		print("CLICK_DBG screen=%s from=%s dir=%s hit=%s col=%s layer=%d" % [
 			str(screen),str(from),str(camera.project_ray_normal(screen)),str(not hit.is_empty()),
@@ -1349,14 +1377,11 @@ func attempt_click(screen: Vector2) -> Dictionary:
 		_rejected += 1
 		_last_click = res
 		return res
-	var col := hit["collider"] as CollisionObject3D
-	# Judge a solid body by the face that was hit, not by its layer.  A bridge
-	# deck belongs to a solid mesh, so rejecting every layer-2 hit made the deck
-	# unclickable even though the capsule walks it fine -- the surface is level,
-	# so it is a destination, not a wall.  Steep faces stay rejected.
+	# A bridge deck belongs to a solid mesh and still takes clicks.  A wall with
+	# nothing walkable behind it does not.
 	var hit_n: Vector3 = hit.get("normal", Vector3.UP)
 	var flat_hit := hit_n.y >= 0.6
-	if col != null and (col.collision_layer & 2) != 0 and not flat_hit:
+	if hit["blocked"]:
 		res["hit"] = "building"
 		res["reason"] = "blocked_building"
 		_rejected += 1
