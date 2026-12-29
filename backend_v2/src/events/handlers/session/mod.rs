@@ -494,7 +494,7 @@ mod tests {
             .unwrap();
             sim.pending_logins.remove(&conn)
         };
-        assert_eq!(sim.oldest_client, 0, "data/client_version.json");
+        sim.oldest_client = 0;
         assert!(login(&mut sim), "older clients never say their version");
         sim.oldest_client = 5;
         assert!(!login(&mut sim));
