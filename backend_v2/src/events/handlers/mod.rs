@@ -44,8 +44,11 @@ enum Inbound {
 
 fn inbound(event: &Event) -> Option<Inbound> {
     match event {
-        Event::Session(SessionEvent::SignOutRequested { .. })
-        | Event::Session(SessionEvent::SessionTicketRequested { .. }) => Some(Inbound::Bypass),
+        Event::Session(SessionEvent::ClientHello { .. })
+        | Event::Session(SessionEvent::SignOutRequested { .. })
+        | Event::Session(SessionEvent::SessionTicketRequested { .. })
+        | Event::Session(SessionEvent::MonsterTiersRequested { .. })
+        | Event::Session(SessionEvent::ItemRulesRequested { .. }) => Some(Inbound::Bypass),
         Event::Session(SessionEvent::ArenaRequested { conn, .. }) => {
             Some(Inbound::Arena { conn: *conn })
         }
@@ -109,6 +112,9 @@ fn inbound(event: &Event) -> Option<Inbound> {
                 SessionEvent::SocialRequested { conn, sequence, .. } => {
                     (*conn, *sequence, MessageType::SocialRequest)
                 }
+                SessionEvent::GuildRequested { conn, sequence, .. } => {
+                    (*conn, *sequence, MessageType::GuildRequest)
+                }
                 SessionEvent::GatherResourceRequested { conn, sequence, .. } => {
                     (*conn, *sequence, MessageType::GatherResourceRequest)
                 }
@@ -127,8 +133,11 @@ fn inbound(event: &Event) -> Option<Inbound> {
                 | SessionEvent::Tick { .. }
                 | SessionEvent::RegisterHashed { .. }
                 | SessionEvent::LoginChecked { .. }
+                | SessionEvent::ClientHello { .. }
                 | SessionEvent::SignOutRequested { .. }
                 | SessionEvent::SessionTicketRequested { .. }
+                | SessionEvent::MonsterTiersRequested { .. }
+                | SessionEvent::ItemRulesRequested { .. }
                 | SessionEvent::ZoneReady { .. }
                 | SessionEvent::ArenaRequested { .. } => return None,
             };
@@ -359,7 +368,9 @@ fn match_gate(sim: &mut Sim, conn: ConnId, sequence: u16, kind: MessageType) -> 
 fn trigger_connection(event: &Event) -> Option<ConnId> {
     match event {
         Event::Session(SessionEvent::SignOutRequested { conn, .. })
-        | Event::Session(SessionEvent::SessionTicketRequested { conn, .. }) => Some(*conn),
+        | Event::Session(SessionEvent::SessionTicketRequested { conn, .. })
+        | Event::Session(SessionEvent::MonsterTiersRequested { conn, .. })
+        | Event::Session(SessionEvent::ItemRulesRequested { conn, .. }) => Some(*conn),
         _ => match inbound(event)? {
             Inbound::Bypass => None,
             Inbound::Arena { conn }

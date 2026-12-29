@@ -6,6 +6,8 @@ _runtime/
 build/windows/
 # Local Linux test builds
 build/linux/
+# Released client packs and updates (tools/release_clients.py)
+build/releases/
 # Local Blender/Python dependency folders (not game content)
 koper-blender/
 .deps/

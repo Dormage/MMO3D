@@ -258,13 +258,22 @@ func _reload_two_step(next_scene: PackedScene) -> void:
 func server_address() -> String:
 	if session_server:
 		return session_server
-	var endpoint := ""
-	# The published game plays online. From the project, or with --offline, it does not.
-	if OS.has_feature("template_release") and not "--offline" in OS.get_cmdline_user_args():
-		endpoint = load("res://scripts/movement_client.gd").last_server()
-	for arg in OS.get_cmdline_user_args():
-		if arg.begins_with("--server="):
-			return arg.trim_prefix("--server=")
-		if arg == "--online":
-			endpoint = load("res://scripts/movement_client.gd").last_server()
-	return endpoint
+	var args := OS.get_cmdline_user_args() + OS.get_cmdline_args()
+	if "--offline" in args:
+		return ""
+	# Keep scripted multiplayer fixtures on their isolated servers. A normal
+	# client must never silently use the address from a previous playtest.
+	var scripted := OS.has_feature("editor") and "--script" in OS.get_cmdline_args()
+	if developer_mode() or scripted:
+		for arg in args:
+			if arg.begins_with("--server="):
+				return arg.trim_prefix("--server=")
+	if developer_mode():
+		return load("res://scripts/movement_client.gd").last_server()
+	if OS.has_feature("template_release") or "--online" in args:
+		return load("res://scripts/movement_client.gd").DEFAULT_SERVER
+	return ""
+
+
+func developer_mode() -> bool:
+	return "--dev" in OS.get_cmdline_user_args() or "--dev" in OS.get_cmdline_args()

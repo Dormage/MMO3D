@@ -23,8 +23,8 @@ func register(client: Node) -> bool:
 	if client.lobby.heroes.is_empty():
 		print(client.lobby.notice.text)
 		return false
-	if client.region_code == 2:
-		client.create_character("Marsh", 2)
+	if client.region_code == 5:
+		client.create_character("Dune", 5)
 		for i in 120:
 			if not client.busy:
 				break
@@ -83,7 +83,7 @@ func run() -> void:
 	if bag.snapshot.rev != 3 or not bag.ground.is_empty():
 		return fail("Drop recovery")
 	var origin: Vector3 = game.player.global_position
-	var goal := Vector3(-11.25, 1.846, -4.75) if client.region_code == 2 else Vector3(3.25, -0.002, 6.25)
+	var goal := Vector3(1.25, 0.090, 6.25) if client.region_code == 5 else Vector3(3.25, -0.002, 6.25)
 	game.player.move_to(Vector3(goal.x, 888, goal.z))
 	await create_timer(0.35).timeout
 	var restarts := []
@@ -137,7 +137,7 @@ func run() -> void:
 		return fail("Disconnected peer still visible")
 	var isolated := preload("res://scripts/movement_client.gd").new()
 	game.add_child(isolated)
-	isolated.start(other, server_url(), "town" if client.region_code == 2 else "wetlands")
+	isolated.start(other, server_url(), "town" if client.region_code == 5 else "desert")
 	if not await register(isolated):
 		return fail("Secondary account failed")
 	await create_timer(0.45).timeout

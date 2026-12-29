@@ -35,9 +35,9 @@ func run() -> void:
 	print("WORLD_MAP_OPEN ms=",Time.get_ticks_msec()-began)
 	await process_frame
 	check(map.visible and map.is_in_group("rpg_modal"),"M did not open the map")
-	check(map.pictures.size() == 8,"Pictures missing: %d" % map.pictures.size())
+	check(map.pictures.size() == 9,"Pictures missing: %d" % map.pictures.size())
 	for region in root.get_node("RegionState").regions:
-		if region.id in ["dragon_lair","cave2"] or region.get("review",false):
+		if region.id == "dragon_lair" or region.get("review",false):
 			check(not chart.tile(region.id).has_area() and not map.pictures.has(region.id),"On the map: "+region.id)
 		else:
 			check(chart.tile(region.id).has_area() and map.pictures.has(region.id),"Not on the map: "+region.id)
@@ -53,7 +53,9 @@ func run() -> void:
 		var side: Vector2 = {"N":Vector2.UP,"S":Vector2.DOWN,"E":Vector2.RIGHT,"W":Vector2.LEFT}[gate.side]
 		if way.normalized().dot(side) < .5:
 			print("PORTAL_BENDS ",id)
-	check(map._name_at(map._to_view("pines",4.5,88)) == "Portal to First City","Portal name")
+	check(map._name_at(map._to_view("pines",4.5,88)) == "Portal to Greenmarch","Portal name")
+	for id in ["cave2_N","cave2_W","graveyard_S","wetlands_E"]:
+		check(map.portals.has(id),"Lantern Deep road missing: "+id)
 	var folk: Array = map.folk()
 	check(folk.any(func(row): return row[0] == "town"),"No people in the current region")
 	var view: Control = map.view

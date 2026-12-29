@@ -120,4 +120,6 @@ pub(crate) fn retire(sim: &mut Sim, session: &mut Session) {
     sim.inventories.remove(&session.character_id);
     sim.quests.remove(&session.character_id);
     sim.heroes.shift_remove(&session.character_id);
+    crate::game::services::guild::seen(sim, session.character_id);
+    crate::game::services::guild::announce(sim, session.guild.as_ref());
 }

@@ -168,6 +168,19 @@ static func wear(sk: Skeleton3D, slot: String, key: String, tier: int) -> void:
 			_ornament(_attach(sk, slot, "Spine2" if pendant else bone), key, color, metal, stone.lerp(trim, 0.10), tier)
 		"back":
 			var clasp := _attach(sk,slot,"Spine2")
+			if key.begins_with("relic_"):
+				var actor := sk.find_parent("ModelPivot").get_parent()
+				var wings := preload("res://scripts/boss_relic.gd").new()
+				wings.build(key.trim_prefix("relic_"),actor)
+				clasp.add_child(wings)
+				if key == "relic_black_dragon":
+					var flight := preload("res://scripts/relic_flight.gd").new()
+					flight.actor = actor
+					flight.wings = wings
+					flight.set_meta("gear_slot",slot)
+					sk.add_child(flight)
+					sk.move_child(flight,actor._grip_pose.get_index())
+				return
 			_ornament(clasp,"cape",color,metal,trim,tier)
 			var cape: MeshInstance3D = clasp.get_child(0)
 			for i in cape.mesh.get_surface_count():

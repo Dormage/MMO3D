@@ -19,6 +19,7 @@ use crate::game::models::session::Session;
 use crate::game::services::arena;
 use crate::protocol::messages::arena_update::ArenaUpdate;
 use crate::sim::state::Sim;
+use crate::storage::store::WornItem;
 
 /// One minute at the fixed 100 tick server rate.
 const DURATION_TICKS: u64 = 6_000;
@@ -65,6 +66,14 @@ pub(crate) struct Run {
     pub outcome: Option<SurvivalOutcome>,
     pub kills: u32,
     pub damage: u64,
+    pub highest_hit: u32,
+    pub taken: u64,
+    /// What the player wore when the run began.
+    pub gear: Vec<WornItem>,
+    /// Place on the leaderboard once finished, or zero.
+    pub place: u8,
+    /// The client understands `SurvivalStats`.
+    pub detailed: bool,
     pub slots: Vec<Slot>,
 }
 
@@ -75,7 +84,7 @@ pub struct Survival {
 }
 
 /// Start a run from the Varric desk. The arena request handler emits the event.
-pub(crate) fn start(sim: &mut Sim, player: i64) -> Vec<Event> {
+pub(crate) fn start(sim: &mut Sim, player: i64, detailed: bool) -> Vec<Event> {
     let Some(session) = sim.session_for_character(player).cloned() else {
         return Vec::new();
     };
@@ -99,18 +108,30 @@ pub(crate) fn start(sim: &mut Sim, player: i64) -> Vec<Event> {
     };
     sim.arena.serial = sim.arena.serial.saturating_add(1);
     let run_id = sim.arena.serial;
-    let events = enter(sim, &mut taken, run_id);
+    let events = enter(sim, &mut taken, run_id, detailed);
     sim.sessions.shift_insert(index, key, taken);
     events
 }
 
-fn enter(sim: &mut Sim, session: &mut Session, run_id: i64) -> Vec<Event> {
+fn enter(sim: &mut Sim, session: &mut Session, run_id: i64, detailed: bool) -> Vec<Event> {
     let key = format!("arena-{run_id}");
-    let mut events = arena::enter_arena(sim, session, 0, key.clone(), run_id, false);
+    let mut events = arena::enter_arena(sim, session, (0, 0), key.clone(), run_id, false);
     if session.arena_original.is_none() {
         return events;
     }
     let started = sim.tick;
+    let gear = sim
+        .inventories
+        .get(&session.character_id)
+        .map(|inventory| inventory.bag.equipment())
+        .unwrap_or_default()
+        .into_iter()
+        .map(|(slot, item)| WornItem {
+            slot,
+            key: item.key,
+            tier: item.tier,
+        })
+        .collect();
     let slots = (0..MOBS).map(|_| Slot { actor: None }).collect();
     sim.survival.runs.insert(
         run_id,
@@ -124,6 +145,11 @@ fn enter(sim: &mut Sim, session: &mut Session, run_id: i64) -> Vec<Event> {
             outcome: None,
             kills: 0,
             damage: 0,
+            highest_hit: 0,
+            taken: 0,
+            gear,
+            place: 0,
+            detailed,
             slots,
         },
     );
@@ -162,32 +188,38 @@ pub(crate) fn after(sim: &Sim, now: u64) -> Vec<Event> {
     events
 }
 
-/// Count final damage dealt by the run's player to a monster in the same run.
+/// Count final damage between the run's player and the monsters of that run.
 pub(crate) fn record_damage(sim: &mut Sim, source: i64, target: i64, amount: i32) -> Vec<Event> {
     if amount <= 0 {
         return Vec::new();
     }
-    let Some(source_actor) = sim.combat.actor(source) else {
-        return Vec::new();
+    let scope = |id: i64, hero: bool| {
+        sim.combat
+            .actor(id)
+            .filter(|actor| {
+                if hero {
+                    actor.is_hero()
+                } else {
+                    actor.is_monster()
+                }
+            })
+            .and_then(|actor| actor.arena_match)
     };
-    if !source_actor.is_hero() {
-        return Vec::new();
-    }
-    let Some(run_id) = source_actor.arena_match else {
-        return Vec::new();
-    };
-    if sim
-        .combat
-        .actor(target)
-        .is_none_or(|actor| !actor.is_monster() || actor.arena_match != Some(run_id))
-    {
-        return Vec::new();
-    }
-    if let Some(run) = sim.survival.runs.get_mut(&run_id)
+    let dealt = scope(source, true).filter(|run| scope(target, false) == Some(*run));
+    // The attacker may already be gone when a lingering effect ticks.
+    let taken = scope(target, true);
+    if let Some(run) = dealt.and_then(|id| sim.survival.runs.get_mut(&id))
         && run.status == Status::Active
         && run.player == source
     {
         run.damage = run.damage.saturating_add(amount as u64);
+        run.highest_hit = run.highest_hit.max(amount as u32);
+    }
+    if let Some(run) = taken.and_then(|id| sim.survival.runs.get_mut(&id))
+        && run.status == Status::Active
+        && run.player == target
+    {
+        run.taken = run.taken.saturating_add(amount as u64);
     }
     Vec::new()
 }
@@ -323,6 +355,7 @@ pub(crate) fn finish(sim: &mut Sim, run_id: i64, outcome: SurvivalOutcome) -> Ve
         events.push(Event::Combat(CombatEvent::MonsterRemove { actor }));
     }
 
+    submit(sim, run_id);
     if let Some(run) = sim.survival.runs.get(&run_id)
         && let Some(session) = sim.session_for_character(player).cloned()
     {
@@ -389,21 +422,69 @@ fn cleanup_run(sim: &mut Sim, run: &Run) {
     }
 }
 
+fn survival_ms(run: &Run) -> u32 {
+    run.finished
+        .saturating_sub(run.started)
+        .saturating_mul(TICK_MS)
+        .min(u64::from(u32::MAX)) as u32
+}
+
+/// Save a finished run and remember the place it took.
+fn submit(sim: &mut Sim, run_id: i64) {
+    let Some(run) = sim.survival.runs.get(&run_id) else {
+        return;
+    };
+    let place = sim.store.submit_survival(
+        run.player,
+        run.damage as i64,
+        i64::from(survival_ms(run)),
+        i64::from(run.kills),
+        &run.gear,
+        sim.now_ms,
+    );
+    let place = place.unwrap_or_else(|error| {
+        eprintln!("[survival] saving run: {error:#}");
+        None
+    });
+    if let Some(run) = sim.survival.runs.get_mut(&run_id) {
+        run.place = place.unwrap_or(0);
+    }
+}
+
+/// The best attempts, for the leaderboard at the Varric desk.
+pub(crate) fn ranking(sim: &Sim, session: &Session) {
+    match sim.store.survival_ranking() {
+        Ok(rows) => arena::send(sim, session, &ArenaUpdate::SurvivalRanking { rows }),
+        Err(error) => {
+            eprintln!("[survival] ranking: {error:#}");
+            arena::tell(sim, session, "Rankings unavailable.");
+        }
+    }
+}
+
 fn send_result(sim: &Sim, session: &Session, run: &Run) {
     let Some(outcome) = run.outcome else {
         return;
     };
-    let survival_ms = run
-        .finished
-        .saturating_sub(run.started)
-        .saturating_mul(TICK_MS)
-        .min(u64::from(u32::MAX)) as u32;
-    let message = ArenaUpdate::SurvivalResult {
-        run_id: run.id as u64,
-        result: outcome.code(),
-        survival_ms,
-        kills: run.kills,
-        damage: run.damage,
+    let message = if run.detailed {
+        ArenaUpdate::SurvivalStats {
+            run_id: run.id as u64,
+            result: outcome.code(),
+            survival_ms: survival_ms(run),
+            kills: run.kills,
+            damage: run.damage,
+            highest_hit: run.highest_hit,
+            damage_taken: run.taken,
+            place: run.place,
+        }
+    } else {
+        ArenaUpdate::SurvivalResult {
+            run_id: run.id as u64,
+            result: outcome.code(),
+            survival_ms: survival_ms(run),
+            kills: run.kills,
+            damage: run.damage,
+        }
     };
     arena::send(sim, session, &message);
 }
@@ -425,6 +506,7 @@ pub(crate) fn sync_session(sim: &Sim, session: &Session) {
                 watch: false,
                 a: run.player,
                 b: 0,
+                teams: None,
             };
             arena::send(sim, session, &message);
         }

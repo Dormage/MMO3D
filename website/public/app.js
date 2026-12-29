@@ -60,15 +60,15 @@ if (!calm) {
 // World map
 {
   const places = [
-    ["town", "First City", 484, 1620, "Where everyone starts. Bank, forge, auction house, and a beekeeper with a problem."],
+    ["town", "Greenmarch", 484, 1620, "Where everyone starts. Bank, forge, auction house, and a beekeeper with a problem."],
     ["island", "Flying Islands", 356, 260, "Meadows above the clouds, guarded by the Azure Dragon and Prismarch."],
-    ["pines", "Pines", 428, 880, "Forest roads and river crossings between First City and the wider world."],
-    ["wetlands", "Living Wetlands", 1368, 1588, "Lantern-lit bridges over dark water. Ossivar, the Hollow King, is home."],
+    ["pines", "Riverpine", 428, 880, "Forest roads and river crossings between Greenmarch and the wider world."],
+    ["wetlands", "The Hollow Mire", 1368, 1588, "Lantern-lit bridges over dark water. Ossivar, the Hollow King, is home."],
     ["sobioor", "Sobioor", 1408, 348, "Lava rivers and jackal statues. Vorrakh, the Sun Eater, waits past the gate."],
     ["desert", "Ashkari Bazaar", 2184, 392, "A walled market in the sand. Kharoz, the Eclipse King, rules outside it."],
-    ["graveyard", "Gy Graveyard", 2152, 888, "Poison lakes, crooked trees, and Rimefang asleep among the headstones."],
-    ["ruins2", "Second City", 1296, 988, "Everyone here pays a toll. Veyl, the Debt Collector, makes sure of it."],
-    ["cave2", "The Lantern Deep", 2144, 1500, "Glowing caves under the wetlands. Follow the light to Orivane, if you must."],
+    ["graveyard", "Palegrave", 2152, 888, "Poison lakes, crooked trees, and Rimefang asleep among the headstones."],
+    ["ruins2", "Tollhaven", 1296, 988, "Everyone here pays a toll. Veyl, the Debt Collector, makes sure of it."],
+    ["cave2", "The Lantern Deep", 2144, 1500, "Glowing caves under the mire. Follow the light to Orivane, if you must."],
     ["dragon_lair", "Black Dragon Lair", 2928, 688, "No road leads here. Bring friends."]
   ];
   const map = $("map"), card = $("place");
@@ -108,9 +108,9 @@ if (!calm) {
     ["kharoz", "Kharoz, the Eclipse King", "Ashkari Bazaar", "He rules the sand outside the bazaar and brings his own sunset.", "Sunfire Verdict, Eclipse Nova"],
     ["azure_dragon", "Azure Dragon", "Flying Islands", "The meadow is lovely. The weather is personal.", "Thunder Breath, Tempest Break"],
     ["prismarch", "Prismarch", "Flying Islands", "Part mountain, part jewellery, no sense of humour about either.", "Prism Break, Faultline Crown"],
-    ["ossivar", "Ossivar, the Hollow King", "Living Wetlands", "All crown and bones, and still convinced the swamp is a kingdom.", "Marrow Requiem, Cathedral of Bones"],
-    ["rimefang", "Rimefang", "Gy Graveyard", "Asleep among the headstones, until you walk past.", "Frost Eruption, Winter’s Maw"],
-    ["veyl", "Veyl, the Debt Collector", "Second City", "You owe Veyl. You just don’t remember signing.", "Usurer’s Chain, Shared Tithe"],
+    ["ossivar", "Ossivar, the Hollow King", "The Hollow Mire", "All crown and bones, and still convinced the swamp is a kingdom.", "Marrow Requiem, Cathedral of Bones"],
+    ["rimefang", "Rimefang", "Palegrave", "Asleep among the headstones, until you walk past.", "Frost Eruption, Winter’s Maw"],
+    ["veyl", "Veyl, the Debt Collector", "Tollhaven", "You owe Veyl. You just don’t remember signing.", "Usurer’s Chain, Shared Tithe"],
     ["vorrakh", "Vorrakh, the Sun Eater", "Sobioor", "It has already eaten one sun, and it is still hungry.", "Solar Maw, Eclipse Nova"],
     ["orivane", "Orivane, the Lantern Sovereign", "The Lantern Deep", "The prettiest light in the caves has jaws.", "Gilded Shear, Lantern Corona"],
     ["black_dragon", "The Black Dragon", "Black Dragon Lair", "It does not fight alone. Neither should you.", "Call the Brood, Cataclysm"]

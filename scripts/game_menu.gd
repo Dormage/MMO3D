@@ -1,16 +1,19 @@
 extends "res://scripts/rpg_window.gd"
 
 const PAGE_HEIGHT := {
-	"Game menu":416, "Game settings":379, "Nameplate settings":470, "Graphics settings":364,
+	"Game menu":416, "Game settings":379, "Nameplate settings":470, "Graphics settings":414,
 	"Sound settings":354, "Controls":615, "Leave the game?":191
 }
+## The running world, or nothing on the login screens, where lobby is set.
 var game: Node
+var lobby: Control
 var pages := {}
 var leather: ColorRect
 var capture := 0
 var buttons := {}
 var note := Label.new()
 var page := ""
+var fps := LineEdit.new()
 var graphics := OptionButton.new()
 var nameplate_buttons := {}
 
@@ -43,14 +46,15 @@ func _ready() -> void:
 	super()
 	leather = RpgStyle.surface(window,RpgStyle.Surface.LEATHER,Rect2(19,58,10,10))
 	var main := _page("Game menu")
-	_button(main,"Resume",cancel,true)
+	_button(main,"Resume" if game else "Close",cancel,true)
 	add_to_group("game_menu")
 	for title in ["Game settings","Graphics settings","Sound settings","Controls"]:
 		_button(main,title,_show.bind(title))
-	_button(main,"Exit to menu",_exit_menu)
+	if game:
+		_button(main,"Exit to menu",_exit_menu)
 	_button(main,"Quit game",_show.bind("Leave the game?"))
 	var confirm := _page("Leave the game?")
-	_button(confirm,"Return to game",cancel,true)
+	_button(confirm,"Return to game" if game else "Stay",cancel,true)
 	_button(confirm,"Quit to desktop",GameAudio.shutdown)
 	var prefs := _page("Game settings")
 	_scale_setting(prefs)
@@ -85,11 +89,24 @@ func _ready() -> void:
 	graphics.add_item("Low",1)
 	graphics.add_item("Medium",0)
 	graphics.add_item("High",2)
-	graphics.item_selected.connect(func(i): game.set_quality(graphics.get_item_id(i)))
+	graphics.item_selected.connect(func(i): _set_quality(graphics.get_item_id(i)))
+	var limit := HBoxContainer.new()
+	settings.add_child(limit)
+	_label(limit,"Max FPS",150)
+	limit.add_child(fps)
+	RpgStyle.field(fps)
+	fps.accessibility_name = "Max FPS"
+	fps.text = str(Controls.max_fps)
+	fps.virtual_keyboard_type = LineEdit.KEYBOARD_TYPE_NUMBER
+	fps.select_all_on_focus = true
+	fps.custom_minimum_size = Vector2(92,36)
+	fps.text_submitted.connect(func(_value): fps.release_focus())
+	fps.focus_exited.connect(_apply_fps)
+	_label(limit,"   10–1000 or 0 for no cap").add_theme_font_size_override("font_size",14)
 	_option(settings,"Particle effects","particles")
 	_option(settings,"Camera shake","camera_shake")
 	_option(settings,"Hit flashes","hit_flash")
-	_button(settings,"Toggle fullscreen / windowed",game.toggle_fullscreen)
+	_button(settings,"Toggle fullscreen / windowed",Controls.toggle_fullscreen)
 	_button(settings,"Back",_show.bind("Game menu"))
 	var controls := _page("Controls")
 	controls.add_child(note)
@@ -120,6 +137,8 @@ func _ready() -> void:
 
 func _layout() -> void:
 	var dim := Vector2(720 if page=="Nameplate settings" else 500,PAGE_HEIGHT.get(page,416))
+	if page=="Game menu" and not game:
+		dim.y -= 45 # No "Exit to menu" there.
 	leather.size = dim-Vector2(38,77)
 	for title in pages:
 		pages[title].visible = title==page
@@ -140,6 +159,19 @@ func _show(title: String) -> void:
 		_sync_nameplate_buttons()
 	_layout()
 	show()
+
+func _set_quality(level: int) -> void:
+	if game:
+		game.set_quality(level)
+	else:
+		Controls.quality = level
+		Controls.save()
+
+func _apply_fps() -> void:
+	var value := fps.text.strip_edges()
+	if value.is_valid_int() and value.length() <= 4:
+		Controls.set_max_fps(value.to_int())
+	fps.text = str(Controls.max_fps)
 
 func _volume(value: float,bus: String,percent: Label) -> void:
 	Controls.volume(bus,int(value))
@@ -192,13 +224,19 @@ func _input(e: InputEvent) -> void:
 				cancel()
 			else:
 				_show("Game menu")
-		elif get_tree().has_group("rpg_modal") or (game.equipment_panel and game.equipment_panel.panel.visible):
+		elif _escape_taken():
 			return
 		else:
 			_show("Game menu")
 	else:
 		return
 	get_viewport().set_input_as_handled()
+
+## Escape closes whatever else is open first.
+func _escape_taken() -> bool:
+	if not game:
+		return not lobby.is_visible_in_tree() or lobby.origins.visible
+	return get_tree().has_group("rpg_modal") or (game.equipment_panel and game.equipment_panel.panel.visible)
 
 func _scale_setting(box: Control) -> void:
 	var row := HBoxContainer.new()

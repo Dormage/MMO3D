@@ -147,6 +147,12 @@ pub fn handle(sim: &mut Sim, event: InventoryEvent) -> Result<Vec<Event>> {
             amount,
             point,
         } => gather::handle(sim, id, key, amount, point),
+        InventoryEvent::BossRelic {
+            id,
+            species,
+            point,
+            anchor,
+        } => monster_loot::relic(sim, id, species, point, anchor),
         InventoryEvent::MonsterLoot {
             id,
             species,
@@ -1014,6 +1020,50 @@ mod tests {
     }
 
     #[test]
+    fn auctions_follow_the_item_rules() {
+        use crate::content::items::ItemRules;
+        let (mut sim, mut rx, _peer) = auction_fixture();
+        let (mut inventory, mut next) = inventory_service::copy(&mut sim, 1).unwrap();
+        next.gold = 10;
+        inventory_service::commit(&mut sim, &mut inventory, next, "test", None).unwrap();
+        let mut bid = |sim: &mut Sim, key: &str, tier| {
+            let rev = inventory_of(sim, 1).revision();
+            send(
+                sim,
+                InventoryEvent::AuctionCreate {
+                    request: auction_request(AUCTION_A, 1, 10, rev),
+                    src: String::new(),
+                    uid: 0,
+                    key: key.to_string(),
+                    tier,
+                    sell: Some(false),
+                    count: 1,
+                    price: 1,
+                },
+            );
+            let _ = outbound(&mut rx);
+            AuctionRepository::new(sim.store.clone())
+                .open_orders()
+                .unwrap()
+                .len()
+        };
+        assert_eq!(bid(&mut sim, "venom_extractor", 1), 0);
+        assert_eq!(bid(&mut sim, "relic_kharoz", 6), 0);
+        let free = ItemRules::default();
+        sim.catalogs.items.set_test_rules("relic_kharoz", free);
+        assert_eq!(bid(&mut sim, "relic_kharoz", 6), 1);
+        for (no_trade, no_sell) in [(true, false), (false, true)] {
+            let rules = ItemRules {
+                no_trade,
+                no_sell,
+                ..ItemRules::default()
+            };
+            sim.catalogs.items.set_test_rules("relic_kharoz", rules);
+            assert_eq!(bid(&mut sim, "relic_kharoz", 6), 1);
+        }
+    }
+
+    #[test]
     fn market_sync_sends_one_empty_reset_page_and_respects_expiry() {
         let (mut sim, mut a_rx, _) = auction_fixture();
         sim.sessions.get_mut(&AUCTION_A).unwrap().ack = 33;
@@ -1036,6 +1086,114 @@ mod tests {
     fn stored(sim: &mut Sim) -> crate::game::models::inventory::Bag {
         let text = sim.store.inventory(1, "{}").unwrap();
         serde_json::from_str(&text).unwrap()
+    }
+
+    #[test]
+    fn boss_trophies_are_unique_statless_back_pieces() {
+        let mut sim = sim();
+        let point = crate::game::models::nav::Point::new(0, 0, 0);
+        for species in crate::game::services::population::BOSSES {
+            for _ in 0..2 {
+                send(
+                    &mut sim,
+                    InventoryEvent::BossRelic {
+                        id: 1,
+                        species: species.into(),
+                        point,
+                        anchor: point,
+                    },
+                );
+            }
+            let key = format!("relic_{species}");
+            let bag = stored(&mut sim);
+            assert_eq!(bag.slots.values().filter(|item| item.key == key).count(), 1);
+            assert_eq!(sim.catalogs.items.slot_for_key(&key).unwrap(), "back");
+            assert!(
+                sim.catalogs
+                    .items
+                    .gear_tier(&key, 6)
+                    .unwrap()
+                    .stats
+                    .is_empty()
+            );
+        }
+    }
+
+    #[test]
+    fn boss_trophy_survives_death_and_full_bag_uses_personal_bank() {
+        let mut sim = sim();
+        let point = crate::game::models::nav::Point::new(0, 0, 0);
+        let award = |species: &str| InventoryEvent::BossRelic {
+            id: 1,
+            species: species.into(),
+            point,
+            anchor: point,
+        };
+        send(&mut sim, award("black_dragon"));
+        let bag = stored(&mut sim);
+        let (src, item) = bag
+            .slots
+            .iter()
+            .find(|(_, i)| i.key == "relic_black_dragon")
+            .unwrap();
+        send(
+            &mut sim,
+            InventoryEvent::Drop {
+                request: request(bag.rev),
+                src: src.clone(),
+                uid: item.uid,
+            },
+        );
+        assert_eq!(stored(&mut sim), bag);
+        send(
+            &mut sim,
+            InventoryEvent::Equip {
+                request: request(bag.rev),
+                src: src.clone(),
+                dest: String::new(),
+                uid: item.uid,
+            },
+        );
+        assert_eq!(stored(&mut sim).slots["back"], *item);
+        send(
+            &mut sim,
+            InventoryEvent::DeathPenalty {
+                id: 1,
+                killer: None,
+            },
+        );
+        assert_eq!(stored(&mut sim).slots["back"], *item);
+
+        let (mut inventory, mut next) = inventory_service::copy(&mut sim, 1).unwrap();
+        for index in 0..crate::content::items::BAG {
+            let item = next.mint("wood_log", 1, 99, &sim.catalogs.items).unwrap();
+            next.slots.insert(index.to_string(), item);
+        }
+        inventory_service::commit(&mut sim, &mut inventory, next, "test", None).unwrap();
+        send(&mut sim, award("orivane"));
+        assert_eq!(stored(&mut sim).vault["0"].key, "relic_orivane");
+
+        // With no room anywhere it waits on the ground, also through a death.
+        let (mut inventory, mut next) = inventory_service::copy(&mut sim, 1).unwrap();
+        for index in 1..crate::content::items::BANK {
+            let item = next.mint("wood_log", 1, 99, &sim.catalogs.items).unwrap();
+            next.vault.insert(index.to_string(), item);
+        }
+        inventory_service::commit(&mut sim, &mut inventory, next, "test", None).unwrap();
+        send(&mut sim, award("veyl"));
+        sim.now_ms += 30 * 86_400_000;
+        send(&mut sim, InventoryEvent::Expire { id: 1 });
+        send(
+            &mut sim,
+            InventoryEvent::DeathPenalty {
+                id: 1,
+                killer: None,
+            },
+        );
+        let bag = stored(&mut sim);
+        assert_eq!(bag.slots.len(), 2, "sword and wings");
+        assert_eq!(bag.drops.len(), 1);
+        assert_eq!(bag.drops[0].item.as_ref().unwrap().key, "relic_veyl");
     }
 
     #[test]

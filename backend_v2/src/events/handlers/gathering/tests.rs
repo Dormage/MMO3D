@@ -42,7 +42,7 @@ fn fixture() -> Fixture {
         .unwrap(),
     );
     let world = World::load_regions(&root.join("backend_v2/maps"), &["town"]).unwrap();
-    let gathering = GatheringWorld::load(&config.data_dir, &world).unwrap();
+    let gathering = GatheringWorld::load(&root.join("backend_v2/tests/data"), &world).unwrap();
     let store = Arc::new(Store::open(config.db_path.clone()).unwrap());
     let market =
         Arc::new(BlackMarket::load(store.clone(), &root.join("data/black_market.json")).unwrap());
@@ -284,6 +284,7 @@ fn completed_wood_cycle_drops_logs_and_depletes_the_node() {
     let item = drop.item.as_ref().unwrap();
     assert_eq!(item.key, "wood_log");
     assert!((1..=3).contains(&item.count));
+    let item_count = item.count;
 
     let node_ref = fixture.sim.gathering.node_mut("town", node).unwrap();
     assert_eq!(node_ref.hp, 0);
@@ -302,6 +303,21 @@ fn completed_wood_cycle_drops_logs_and_depletes_the_node() {
         .find(|row| row.id > node && row.hp == 10)
         .expect("depleted node was refilled under a new id");
     assert_eq!(refilled.worker, 0);
+    crate::game::services::resource_flow::flush(&mut fixture.sim);
+    let flow = fixture.sim.store.resource_flow(0).unwrap();
+    assert_eq!(flow.len(), 1);
+    assert_eq!(
+        (flow[0].resource.as_str(), flow[0].region.as_str()),
+        ("wood", "town")
+    );
+    assert_eq!(
+        (
+            flow[0].flow.spawned,
+            flow[0].flow.finished,
+            flow[0].flow.farmed
+        ),
+        (1, 1, i64::from(item_count))
+    );
 }
 
 #[test]

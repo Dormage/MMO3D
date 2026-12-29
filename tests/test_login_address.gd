@@ -1,5 +1,5 @@
 extends "res://tests/test_online_inventory.gd"
-## Start with --server=ws://127.0.0.1:1 and a disposable --test-port=... server.
+## Start with --dev --server=ws://127.0.0.1:1 and a disposable --test-port=... server.
 const Client := preload("res://scripts/movement_client.gd")
 
 func run() -> void:
@@ -29,7 +29,25 @@ func run() -> void:
 	if current_scene.has_node("Map") or Input.mouse_mode != Input.MOUSE_MODE_VISIBLE:
 		return fail("Login should precede world creation and show the pointer")
 	var lobby: Control = client.lobby
+	if not lobby.server.is_visible_in_tree() or not lobby.unavailable:
+		return fail("Missing developer server field or retry state")
 	lobby.server.text = "127.0.0.1:"+port
+	lobby.proceed.pressed.emit()
+	for tick in 360:
+		await physics_frame
+		if client.connected:
+			break
+	if not client.connected or lobby.unavailable or lobby.proceed.text != "Sign in":
+		return fail("Retry did not restore sign-in")
+	lobby.user.text = username
+	lobby.password.text = password
+	lobby.proceed.pressed.emit()
+	for tick in 360:
+		await physics_frame
+		if not client.busy:
+			break
+	if client.busy or lobby.proceed.disabled or lobby.unavailable or not lobby.notice.text.contains("Invalid"):
+		return fail("Login rejection should leave the form ready for another attempt")
 	lobby.user.text = username
 	lobby.password.text = password
 	lobby.submit(true)
@@ -39,7 +57,7 @@ func run() -> void:
 			break
 	if lobby.heroes.is_empty() or client.endpoint != "ws://127.0.0.1:"+port:
 		return fail("New address failed: "+lobby.notice.text)
-	if not lobby.gallery.visible or not lobby.portrait.mannequin:
+	if not lobby.select.visible or not lobby.select.portrait.mannequin:
 		return fail("No character preview")
 	var endpoint: String = client.endpoint
 	lobby.enter(0)
@@ -57,7 +75,17 @@ func run() -> void:
 	await scene_changed
 	if current_scene.scene_file_path != "res://boot.tscn":
 		return fail("Logout did not restore lobby")
+	# Let boot finish its threaded resource loads before teardown.
+	for tick in 600:
+		await physics_frame
+		if not is_instance_valid(state.inventory.remote.connection):
+			continue
+		client = state.inventory.remote.connection
+		if is_instance_valid(client) and client.connected and client.lobby:
+			break
+	if not is_instance_valid(client) or not client.connected or not client.lobby:
+		return fail("Logout did not reconnect to the selected server")
 	print("LOGIN_ADDRESS_OK")
 	unload_current_scene()
 	await process_frame
-	quit()
+	root.get_node("GameAudio").shutdown()

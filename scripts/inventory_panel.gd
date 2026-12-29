@@ -8,6 +8,11 @@ const GOLD := RpgStyle.GOLD
 const PALE := RpgStyle.PALE
 const MUTED := RpgStyle.MUTED
 const DIM := Vector2(1096,576)
+const MENU := {
+	"Guild":preload("res://assets/ui/menu/guild.svg"), "Quests":preload("res://assets/ui/menu/quests.svg"),
+	"Bag":preload("res://assets/ui/menu/bag.svg"), "Wiki":preload("res://assets/ui/menu/wiki.svg"),
+	"Menu":preload("res://assets/ui/menu/menu.svg")
+}
 var player: CharacterBody3D
 var client: Node
 var dock := HBoxContainer.new()
@@ -68,11 +73,17 @@ func _ready() -> void:
 	Controls.bindings_changed.connect(_refresh)
 	add_child(dock)
 	dock.add_theme_constant_override("separation",4)
-	for title in ["Guild","Quests","Bag","Wiki","Menu"]:
+	for title in MENU:
 		var button := _button(dock,title,Rect2(0,0,58,42),_shortcut.bind(title))
 		button.custom_minimum_size = Vector2(58,42)
 		button.add_theme_font_size_override("font_size",13)
-		button.disabled = title in ["Guild","Wiki"]
+		button.icon = MENU[title]
+		button.add_theme_constant_override("icon_max_width",20)
+		button.add_theme_constant_override("h_separation",4)
+		button.add_theme_color_override("icon_disabled_color",Color(.72,.66,.6,.55))
+		button.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		button.disabled = title == "Wiki"
+		if title=="Guild": button.add_to_group("guild_button")
 		if title=="Quests": journal_button = button
 		if title=="Bag": toggle = button
 	dock.resized.connect(_place_dock)
@@ -160,9 +171,22 @@ func _input(e: InputEvent) -> void:
 		if e.keycode == Controls.key(KEY_Q) and not get_parent().free_cam:
 			_open_journal()
 			get_viewport().set_input_as_handled()
+		elif e.keycode == Controls.key(KEY_U):
+			_open_guild()
+			get_viewport().set_input_as_handled()
 		elif e.keycode in [Controls.key(KEY_I),Controls.key(KEY_O)] or (panel.visible and e.keycode == KEY_ESCAPE):
 			_toggle()
 			get_viewport().set_input_as_handled()
+
+func _open_guild() -> void:
+	var window := get_tree().get_first_node_in_group("guild_window")
+	if not window:
+		client.feedback.emit("Guilds need an online character.")
+		return
+	if panel.visible:
+		_toggle()
+	GameAudio.cue("ui/menu_open")
+	window.open()
 
 func _open_journal() -> void:
 	if panel.visible:
@@ -219,7 +243,7 @@ func _notification(what: int) -> void:
 		outside.hide()
 
 func _can_discard(point: Vector2, data: Variant) -> bool:
-	return panel.visible and not covers(point) and data is Dictionary and data.has("uid") and str(data.get("src","")).is_valid_int() and client.snapshot.slots.get(data.src,{}).get("uid")==data.uid
+	return panel.visible and not covers(point) and data is Dictionary and data.has("uid") and str(data.get("src","")).is_valid_int() and client.snapshot.slots.get(data.src,{}).get("uid")==data.uid and not client.catalog.forbids(client.snapshot.slots[data.src].key,"no_destroy")
 
 func _discard_drag(_point: Vector2, data: Dictionary) -> void:
 	selected = data.src
@@ -259,7 +283,7 @@ func _refresh() -> void:
 		if id.is_valid_int():
 			if client.catalog.rows[item.key].slot: hints.append("Right-click to equip")
 			if item.count>1: hints.append("Shift-click to split")
-			hints.append("Drag outside to drop")
+			if not client.catalog.forbids(item.key,"no_destroy"): hints.append("Drag outside to drop")
 		elif id!="main_hand":
 			hints.append("Right-click to remove")
 		cells[id].set_meta("inventory_hint","  ·  ".join(hints))
@@ -295,6 +319,9 @@ func _split() -> void:
 	client.split(client.item_intent(selected),floori(client.snapshot.slots[selected].count/2.0))
 
 func _ask_drop(intent := {}) -> void:
+	if client.catalog.forbids(client.snapshot.slots[selected].key,"no_destroy"):
+		client.feedback.emit("This item cannot be destroyed, so it cannot be dropped.")
+		return
 	pending = client.item_intent(selected) if intent.is_empty() else intent
 	confirm.present("Drop item", "Drop %s? You have 90 seconds to retrieve it. Stay nearby to pick it back up." % client.catalog.title(client.snapshot.slots[selected]),
 		[{"id":"keep","text":"Keep item"},{"id":"drop","text":"Drop on the ground"}],490)
@@ -343,6 +370,7 @@ func _place_dock() -> void:
 func _shortcut(title: String) -> void:
 	match title:
 		"Quests": _open_journal()
+		"Guild": _open_guild()
 		"Bag": _toggle()
 		"Menu":
 			var menu := get_tree().get_first_node_in_group("game_menu")

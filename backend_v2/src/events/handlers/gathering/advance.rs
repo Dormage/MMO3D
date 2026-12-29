@@ -133,6 +133,7 @@ pub(super) fn handle(sim: &mut Sim, actor: i64) -> Vec<Event> {
                 return combat::cancel_actor(sim, actor);
             }
         };
+        sim.resource_flow.farmed(&node.kind, &region, amount);
         if let Some(hero) = sim.heroes.get_mut(&actor) {
             hero.loot = true;
         }

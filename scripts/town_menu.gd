@@ -51,13 +51,13 @@ func _home() -> void:
 					has_boss_route = true
 				choices.append({"id":"travel/"+region.id,"text":label})
 		choices.append({"id":"leave","text":"Stay here"})
-		var prompt := "Where would you like to go?" if home else "Return to First City?"
+		var prompt := "Where would you like to go?" if home else "Return to Greenmarch?"
 		if not client.ground.is_empty():
 			prompt += "\nDrops stay here until they expire." if client.remote else "\nUncollected drops disappear when you leave."
 		if home and has_boss_route:
 			prompt += "\n\nThe Black Dragon’s ward requires 10 living attackers. Once the fight begins, even the portal room is dangerous." if client.remote else "\n\nVisit the Black Dragon Lair online to fight the final boss."
 		if here in ["dragon_lair", "dragon_lair_review"]:
-			prompt = "The portal hums with cold light. Return to First City?"
+			prompt = "The portal hums with cold light. Return to Greenmarch?"
 		var speaker := "Teleporter" if home else "Fairy Brenda"
 		if here in ["dragon_lair", "dragon_lair_review"]:
 			speaker = "Obsidian Portal"
@@ -115,6 +115,8 @@ func _list() -> void:
 				sources.append(src)
 		for src in sources:
 			var item: Dictionary = state.slots[src]
+			if client.catalog.forbids(item.key,"no_sell"):
+				continue
 			var qty := "  ×%d" % item.count if item.count > 1 else ""
 			var price: int = Goods.value(item) if client.remote else client.local.local_offer(item)
 			var market: bool = client.remote != null and RegionState.current_id() == "ruins2" and item.has("instanceId")
@@ -165,7 +167,7 @@ func _choice(id: String) -> void:
 		"leave": return
 		"newbie_guide_page_2":
 			page = id
-			present("Newbie Guide","Look for the Hunter by the round keep on the west road. Press Q to check your quests.\n\nAsk the First City Teleporter for Pines to find Eclipse Seraph, or Flying Islands for the crystal golems. Fairy Brenda can bring you home.",[
+			present("Newbie Guide","Look for the Hunter by the round keep on the west road. Press Q to check your quests.\n\nAsk the Greenmarch Teleporter for Riverpine to find Eclipse Seraph, or Flying Islands for the crystal golems. Fairy Brenda can bring you home.",[
 				{"id":"leave","text":"Thanks!"}])
 		"quest_accept","quest_complete":
 			var accepting := id == "quest_accept"

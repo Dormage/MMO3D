@@ -27,6 +27,7 @@ rm -rf "$out"
 mkdir -p "$out"
 "$GODOT" --headless --path . --export-release "Windows Desktop" "$out/MMOBPG.exe"
 [ -s "$out/MMOBPG.exe" ] && [ -s "$out/MMOBPG.pck" ]
+sh tools/check_pack.sh "$out/MMOBPG.pck"
 sed 's/@PROGRAM@/MMOBPG.exe/; s/$/\r/' tools/client-readme.txt > "$out/README.txt"
 rm -f build/windows/MMOBPG-Windows.zip
 (cd build/windows && python3 -m zipfile -c MMOBPG-Windows.zip MMOBPG)

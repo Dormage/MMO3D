@@ -29,7 +29,12 @@ pub(super) fn handle(
     let Some(old_key) = sim
         .sessions
         .iter()
-        .find(|(_, session)| !session.transferring && session.accepts(&ticket))
+        .find(|(_, session)| {
+            // A disconnected hero may have died and changed maps while
+            // the client was retrying. That client never received the zone.
+            (!session.transferring || (!session.connected() && session.ack == 0))
+                && session.accepts(&ticket)
+        })
         .map(|(key, _)| *key)
     else {
         sim.disconnect(conn);
@@ -41,7 +46,9 @@ pub(super) fn handle(
     };
     session.conn = conn;
     session.expires = 0;
-    session.ack = sequence;
+    if !session.transferring {
+        session.ack = sequence;
+    }
     session.rejected = false;
     session.initial = true;
     session.quest_stamp.clear();
@@ -55,6 +62,10 @@ pub(super) fn handle(
     sim.sessions.insert(conn, session);
     sim.connections.remove(&old_key);
     sim.disconnect(old_key);
-    crate::game::services::arena::sync_conn(sim, conn);
+    if sim.sessions[&conn].transferring {
+        super::common::zone(sim, &sim.sessions[&conn])?;
+    } else {
+        crate::game::services::arena::sync_conn(sim, conn);
+    }
     Ok(Vec::new())
 }

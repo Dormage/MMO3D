@@ -109,7 +109,8 @@ func advance(delta: float) -> void:
 		if clock > 3.1:
 			start()
 	elif clip in ["walk","run"]:
-		actor.position.z = fposmod(clock*(1.35 if clip=="walk" else 2.8)+4.,8.)-4.
+		var pace: Array = actor.PACED_STRIDE.get(species,[1.35,2.8])
+		actor.position.z = fposmod(clock*pace[0 if clip=="walk" else 1]+4.,8.)-4.
 	elif clock > actor._player.current_animation_length+1. and clip in ["hit","die"]:
 		start()
 

@@ -32,7 +32,8 @@
 .editBar button:not(#saveMap){background:var(--wood2);color:var(--ink)}
 #saveMap{margin-left:auto}
 #feedback{color:var(--gold);font-size:14px}
-#feedback.invalid{color:#ff9985}
+#feedback.invalid{color:#ffc1b7;background:#4a1c17;border:1px solid #d26759;border-radius:6px;padding:9px 12px;font-size:15px}
+#saveMap.blocked{background:#4a2a24;border-color:#d26759;color:#ffc1b7}
 #config .card{overflow-wrap:anywhere}
 .tuning{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .tuning label{display:grid;gap:3px;margin:0;font-size:13px;color:var(--muted)}
@@ -122,6 +123,17 @@
 #bmPeriod{font-size:13px}
 .networkGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px}
 .networkTable{min-width:0}
+.netHead{justify-content:space-between;flex-wrap:wrap}.netHead h2{margin:0}
+.netHead label{display:flex;align-items:center;gap:8px;margin:0;white-space:nowrap}.netHead select{width:auto;margin:0}
+:is(#netCharts,#resCharts){margin-top:14px}:is(#netCharts,#resCharts) figure{position:relative;min-width:0;margin:0;padding:10px 12px 6px;background:#17120f;border:1px solid #5b432b;border-radius:7px}
+:is(#netCharts,#resCharts) figcaption{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:4px 16px;margin-bottom:6px}:is(#netCharts,#resCharts) h3{margin:0}
+.netLegend{display:flex;gap:16px;font-size:13px;color:var(--muted)}.netLegend b,.netTip b{color:var(--ink);font-variant-numeric:tabular-nums}
+.netLegend i,.netTip i{display:inline-block;width:12px;height:3px;border-radius:2px;margin-right:6px;vertical-align:middle}
+.netLegend .in,.netTip .in{background:#8ebee6}.netLegend .out,.netTip .out{background:#dda95a}
+:is(#netCharts,#resCharts) svg{display:block;width:100%;touch-action:pan-y}:is(#netCharts,#resCharts) text{fill:var(--muted);font:11px system-ui}
+:is(#netCharts,#resCharts) .grid{stroke:#3a2b20}:is(#netCharts,#resCharts) .axis{stroke:#6b5138}:is(#netCharts,#resCharts) .cross{stroke:#bcae98;stroke-dasharray:3 3}
+:is(#netCharts,#resCharts) .line{fill:none;stroke-width:2;stroke-linejoin:round}:is(#netCharts,#resCharts) .dot{stroke:#17120f;stroke-width:2}
+.netTip{position:absolute;top:52px;margin-left:12px;padding:7px 10px;background:#2c1e16;border:1px solid var(--edge);border-radius:6px;font-size:13px;white-space:nowrap;pointer-events:none}.netTip small{color:var(--muted)}
 .networkTable h3,.networkLogTitle{display:flex;align-items:baseline;gap:10px}
 .networkTable h3 span,.networkLogTitle span{margin-left:auto;color:var(--muted);font:13px system-ui}
 .networkTable tbody tr,.networkLogWrap tbody tr{cursor:default}
@@ -180,7 +192,7 @@
 #pl .plRow{display:flex;align-items:center;gap:8px;width:100%;text-align:left;padding:7px 9px;margin:0 0 5px;background:#1d1410;border-color:#4d3826;color:var(--ink);font-weight:600}
 #pl .plRow span{flex:1;min-width:0;overflow-wrap:anywhere}#pl .plRow small{display:block;color:var(--muted);font-weight:400}
 #pl .plRow small.on{color:#a6cf95}#pl .plRow b{color:var(--gold);font-weight:600}#pl .plRow[aria-pressed=true]{border-color:var(--gold);background:#533722}
-.role{margin-left:7px;padding:1px 7px;border-radius:9px;background:#3b4a5c;color:#d5e6fa;font:600 11px system-ui}.role.gm{background:#6b4a16;color:#ffe0a0}
+.role{margin-left:7px;padding:1px 7px;border-radius:9px;background:#3b4a5c;color:#d5e6fa;font:600 11px system-ui}.role.gm{background:#6b4a16;color:#ffe0a0}.role.out{background:#7a2620;color:#ffd6cf}
 #plSheet .toolbar{flex-wrap:wrap}#plSheet .toolbar label{display:flex;align-items:center;gap:8px;margin:0}#plSheet .toolbar select,#plSheet .toolbar input{width:auto;margin:0}#invCount{max-width:90px}
 #plName{margin:0;font-size:22px}#plWhere{margin-top:8px}#plNames{max-width:460px}
 .invWindow{display:grid;grid-template-columns:452px 566px;gap:12px 14px;width:max-content;max-width:100%;overflow:auto;padding:16px 20px 20px;border:3px solid #1c0c06;border-radius:15px;outline:1px solid #8b5a2c;outline-offset:-6px;background:repeating-linear-gradient(178deg,#5b3018 0 9px,#532b15 9px 12px,#603419 12px 25px,#4b2512 25px 27px);box-shadow:0 10px 26px #000a}
@@ -209,3 +221,18 @@
 main details>summary{cursor:pointer}
 @media(max-width:1330px){.invWindow{grid-template-columns:452px}.invBag{width:452px}#invGrid{grid-template-columns:repeat(5,76px)}}
 @media(max-width:850px){.plLayout{grid-template-columns:minmax(0,1fr)}#plList{max-height:35vh}}
+.mapKey .picture{background:linear-gradient(135deg,#6f8f4c 50%,#4c7f8f 50%);border-radius:2px}.mapKey .gate{background:#b79bff;border-radius:1px;transform:rotate(45deg) scale(.8)}
+#gateList{list-style:none;margin:0 0 10px;padding:0;display:grid;gap:5px}#gateList button{width:100%;text-align:left;padding:6px 10px;background:var(--wood2);color:var(--ink)}#gateList button[aria-pressed=true]{background:var(--gold);color:#201208}
+#gateEdit label{margin:8px 0 0}#gateEdit .editBar{margin:8px 0}#gateEdit .editBar button{padding:6px 9px}#gateEdit #deleteGate{color:#ffa48c}
+#resCharts .target{stroke-width:2;stroke-dasharray:7 5;opacity:.75}
+#resCharts :is(.wood,.wood i){stroke:#c98500}#resCharts :is(.ore,.ore i){stroke:#3987e5}#resCharts :is(.essence,.essence i){stroke:#d55181}
+#resCharts circle.wood{fill:#c98500}#resCharts circle.ore{fill:#3987e5}#resCharts circle.essence{fill:#d55181}#resCharts circle.dot{stroke:#17120f}
+.resLegend{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:8px 0 6px;color:var(--muted);font-size:13px}
+.resLegend b{display:block;color:var(--ink);font-size:18px;font-variant-numeric:tabular-nums}
+.resLegend i,#resCharts .netTip i{display:inline-block;width:12px;height:3px;margin-right:6px;border-radius:2px;vertical-align:middle}
+#resCharts i.wood{background:#c98500}#resCharts i.ore{background:#3987e5}#resCharts i.essence{background:#d55181}
+[data-page=resources] h3{margin-top:22px}[data-page=resources] figure h3{margin:0}
+[data-page=resources] p{color:var(--muted);margin:6px 0 10px}
+[data-page=resources] td{font-variant-numeric:tabular-nums}[data-page=resources] td small{display:block;color:var(--muted)}
+[data-page=resources] tbody tr{cursor:default}
+[data-page=resources] meter{display:block;width:120px;height:10px}

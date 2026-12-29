@@ -8,7 +8,7 @@ const Style := preload("res://scripts/rpg_skin.gd")
 const Look := preload("res://scripts/hero_style.gd")
 const PRESETS := [0,0x10301101,0x20604202]
 var character := LineEdit.new()
-var region := OptionButton.new()
+var home: Label
 var feedback := Label.new()
 var frames: Array[Button] = []
 var choices := {}
@@ -89,11 +89,9 @@ func _ready() -> void:
 			_put(b,Rect2(134+40*i,y,32,32))
 			swatches.append(b)
 		palettes[field] = swatches
-	_label("Start in",Rect2(0,461,100,39))
-	region.add_item("First City",1)
-	region.add_item("Living Wetlands",2)
-	Style.gild(region)
-	_put(region,Rect2(107,461,357,39))
+	_label("Home city",Rect2(0,461,116,39))
+	home = _label("",Rect2(124,461,340,39))
+	home.add_theme_color_override("font_color",Style.PALE)
 	feedback.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	feedback.add_theme_font_size_override("font_size",15)
 	feedback.add_theme_color_override("font_color",Style.PALE)
@@ -103,10 +101,8 @@ func _ready() -> void:
 	create = _button("Create character",Rect2(247,539,217,44),create_requested.emit)
 	Style.gild(create,true)
 
-func begin(first: bool, start: int, suggestion: String) -> void:
-	back.text = "Sign out" if first else "Back"
+func begin(suggestion: String) -> void:
 	character.text = suggestion
-	region.select(1 if start==2 else 0)
 	feedback.text = "Choose a name with 3–24 letters, numbers or underscores."
 	create.disabled = false
 	back.disabled = false

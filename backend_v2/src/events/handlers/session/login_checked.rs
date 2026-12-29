@@ -4,6 +4,7 @@ use crate::events::Event;
 use crate::ids::ConnId;
 use crate::protocol::messages::login_response::LoginResponse;
 use crate::sim::state::{ConnectionState, Sim};
+use crate::storage::suspend::ACCOUNT_SUSPENDED;
 
 use super::common;
 
@@ -18,7 +19,15 @@ pub(super) fn handle(
     if !sim.pending_logins.remove(&conn) {
         return Ok(Vec::new());
     }
-    let message = if account_id > 0 {
+    let suspended = account_id > 0
+        && sim.store.account_suspended(account_id).unwrap_or_else(|error| {
+            eprintln!("[session] reading account {account_id}: {error:#}");
+            false
+        });
+    let account_id = if suspended { 0 } else { account_id };
+    let message = if suspended {
+        ACCOUNT_SUSPENDED.to_string()
+    } else if account_id > 0 {
         format!("Welcome, {username}")
     } else if account_id < 0 {
         "Login service unavailable.".to_string()

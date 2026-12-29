@@ -9,6 +9,7 @@ use std::sync::{Arc, Mutex, OnceLock};
 use std::time::{Duration, Instant};
 
 use serde_json::{Map, Value};
+use tokio::sync::Notify;
 use tokio::sync::mpsc::UnboundedSender;
 
 use crate::ids::ConnId;
@@ -103,6 +104,7 @@ struct ConnectionHandle {
     out: UnboundedSender<Outbound>,
     network: Arc<Mutex<NetworkStats>>,
     queue: Arc<AtomicUsize>,
+    closing: Arc<Notify>,
 }
 
 pub struct ConnectionRegistry {
@@ -124,17 +126,24 @@ impl ConnectionRegistry {
         }
     }
 
-    pub fn register(&self, conn: ConnId, out: UnboundedSender<Outbound>) -> Arc<AtomicUsize> {
+    /// Returns the outbound queue length and the signal that a close was asked for.
+    pub fn register(
+        &self,
+        conn: ConnId,
+        out: UnboundedSender<Outbound>,
+    ) -> (Arc<AtomicUsize>, Arc<Notify>) {
         let queue = Arc::new(AtomicUsize::new(0));
+        let closing = Arc::new(Notify::new());
         self.connections.lock().unwrap().insert(
             conn,
             ConnectionHandle {
                 out,
                 network: Arc::new(Mutex::new(NetworkStats::default())),
                 queue: queue.clone(),
+                closing: closing.clone(),
             },
         );
-        queue
+        (queue, closing)
     }
 
     pub fn remove(&self, conn: ConnId) {
@@ -191,6 +200,11 @@ impl ConnectionRegistry {
     /// Take a snapshot of message counts and the rolling message log.
     pub fn network_snapshot(&self) -> Value {
         self.telemetry.snapshot()
+    }
+
+    /// Traffic per second over the last `seconds`, for the activity charts.
+    pub fn network_history(&self, seconds: i64) -> Value {
+        self.telemetry.history(seconds)
     }
 
     /// Record a client Pong for the outstanding navigation probe.
@@ -306,6 +320,7 @@ impl ConnectionRegistry {
             if handle.out.send(Outbound::Close).is_err() {
                 handle.queue.fetch_sub(1, Ordering::Relaxed);
             }
+            handle.closing.notify_one();
         }
     }
 
@@ -341,7 +356,7 @@ mod tests {
         let registry = ConnectionRegistry::new();
         let (out, mut input) = tokio::sync::mpsc::unbounded_channel();
         let conn = ConnId(7);
-        let queue = registry.register(conn, out);
+        let (queue, _) = registry.register(conn, out);
         assert!(registry.send(conn, message(MessageType::Pong)));
         assert_eq!(queue.load(std::sync::atomic::Ordering::Relaxed), 1);
         assert!(matches!(
@@ -367,7 +382,7 @@ mod tests {
         let registry = ConnectionRegistry::new();
         let (out, mut input) = tokio::sync::mpsc::unbounded_channel();
         let conn = ConnId(9);
-        let queue = registry.register(conn, out);
+        let (queue, _) = registry.register(conn, out);
         let mut row = Map::new();
         registry.sample_network(conn, &mut row);
         assert_eq!(row.get("ws_buffered"), Some(&Value::Bool(false)));
@@ -402,7 +417,7 @@ mod tests {
         let registry = ConnectionRegistry::new();
         let (out, mut input) = tokio::sync::mpsc::unbounded_channel();
         let conn = ConnId(11);
-        let queue = registry.register(conn, out);
+        let (queue, _) = registry.register(conn, out);
         assert!(registry.send(conn, message(MessageType::Pong)));
         let mut row = Map::new();
         registry.sample_network(conn, &mut row);

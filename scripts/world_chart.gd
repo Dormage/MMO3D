@@ -4,7 +4,7 @@ extends RefCounted
 const TILES := {
 	"island":Vector2i(0,0),"sobioor":Vector2i(1,0),"desert":Vector2i(2,0),
 	"pines":Vector2i(0,1),"ruins2":Vector2i(1,1),"graveyard":Vector2i(2,1),
-	"town":Vector2i(0,2),"wetlands":Vector2i(1,2),
+	"town":Vector2i(0,2),"wetlands":Vector2i(1,2),"cave2":Vector2i(2,2),
 }
 ## Metres of ground in one tile, centred on the region's origin.
 const SPAN := 252.0

@@ -360,6 +360,34 @@ fn life_fracture_applies_life_decay_and_clamps_health() {
 }
 
 #[test]
+fn relic_rolls_count_each_recent_living_boss_attacker_once() {
+    let mut sim = duel();
+    let point = Point::new(1000, 0, 0);
+    spawn_monster(&mut sim, 2, "vorrakh", point);
+    sim.combat.actor_mut(2).unwrap().region = Some("town".into());
+    for id in [1, 3, 4, 5, 6, 7] {
+        add_damage_source(&mut sim, id, "town");
+    }
+    run(&mut sim, direct_damage(3, 2, 60));
+    sim.tick = 6_001;
+    for id in [1, 4, 5, 6, 1] {
+        run(&mut sim, direct_damage(id, 2, 60));
+    }
+    sim.combat.actor_mut(4).unwrap().hp = 0;
+    sim.combat.actor_mut(5).unwrap().region = Some("desert".into());
+    let boss = sim.combat.actor(2).unwrap();
+    let mut rolls = 0;
+    let drops = super::defeated::relic_drops(&sim, boss, point, point, || {
+        rolls += 1;
+        rolls == 2
+    });
+    assert_eq!(rolls, 2);
+    assert!(matches!(drops.as_slice(), [Event::Inventory(
+        crate::events::InventoryEvent::BossRelic { id: 6, species, .. }
+    )] if species == "vorrakh"));
+}
+
+#[test]
 fn life_fracture_skips_warded_bosses() {
     let mut sim = duel();
     spawn_monster(&mut sim, 2, "vorrakh", Point::new(1000, 0, 0));
@@ -4220,6 +4248,141 @@ fn region_snapshots_are_shared_between_sessions() {
         let value = crate::protocol::messages::test_decode::combat_frame(&frame.payload).unwrap();
         assert_eq!(value["events"], serde_json::json!([event]));
     }
+}
+
+#[test]
+fn monster_tiers_go_only_to_clients_that_ask_and_again_after_an_edit() {
+    use crate::content::roster::{Roster, default_path};
+    let mut sim = duel_pair();
+    let data = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("data");
+    let combat = sim
+        .catalogs
+        .combat
+        .with_roster(
+            Roster::load(default_path(&data)).unwrap(),
+            &sim.catalogs.monsters,
+            &sim.catalogs.items,
+        )
+        .unwrap();
+    sim.catalogs = std::sync::Arc::new(crate::content::Catalogs {
+        combat: std::sync::Arc::new(combat),
+        items: sim.catalogs.items.clone(),
+        monsters: sim.catalogs.monsters.clone(),
+        quests: sim.catalogs.quests.clone(),
+    });
+    for session in sim.sessions.values_mut() {
+        session.initial = false;
+    }
+    let frames = |sim: &mut Sim, tick| {
+        let mut outs = Vec::new();
+        for conn in [ConnId(1), ConnId(2)] {
+            let (out, packets) = tokio::sync::mpsc::unbounded_channel();
+            sim.registry.register(conn, out);
+            outs.push(packets);
+        }
+        crate::events::handlers::tick::handle(
+            sim,
+            TickEvent::CombatFrames {
+                tick,
+                moving: Vec::new(),
+            },
+        )
+        .unwrap();
+        outs.into_iter()
+            .map(|mut packets| {
+                let mut result = Vec::new();
+                while let Ok(out) = packets.try_recv() {
+                    if let crate::protocol::net::registry::Outbound::Message { .. } = &out {
+                        let packet = out.into_packet();
+                        if packet.message_type == crate::protocol::MessageType::MonsterTiers {
+                            result.push(packet.payload);
+                        }
+                    }
+                }
+                result
+            })
+            .collect::<Vec<_>>()
+    };
+    assert!(frames(&mut sim, 5).iter().all(Vec::is_empty));
+    dispatch(
+        &mut sim,
+        Event::Session(crate::events::SessionEvent::MonsterTiersRequested {
+            conn: ConnId(1),
+            sequence: 9,
+        }),
+    )
+    .unwrap();
+    assert_eq!(sim.sessions[&ConnId(1)].ack, 9);
+    let sent = frames(&mut sim, 10);
+    assert_eq!((sent[0].len(), sent[1].len()), (1, 0));
+    let rows = crate::protocol::messages::test_decode::monster_tiers(&sent[0][0]).unwrap();
+    let roster = sim.catalogs.combat.roster();
+    assert_eq!(rows.len(), roster.monsters().len());
+    assert_eq!(
+        rows["kharoz"],
+        (roster.row("kharoz").unwrap().tier as u8, 1)
+    );
+    assert_eq!(rows["bee"].1, 0);
+    assert!(frames(&mut sim, 15).iter().all(Vec::is_empty));
+    // A panel edit raises the revision, which looks like a stale one here.
+    sim.sessions.get_mut(&ConnId(1)).unwrap().tier_revision = Some(0);
+    assert_eq!(frames(&mut sim, 20)[0].len(), 1);
+}
+
+#[test]
+fn item_rules_go_only_to_clients_that_ask_and_again_after_an_edit() {
+    let mut sim = duel_pair();
+    for session in sim.sessions.values_mut() {
+        session.initial = false;
+    }
+    let frames = |sim: &mut Sim, tick| {
+        let queues = [ConnId(1), ConnId(2)].map(|conn| {
+            let (out, packets) = tokio::sync::mpsc::unbounded_channel();
+            sim.registry.register(conn, out);
+            packets
+        });
+        let moving = Vec::new();
+        crate::events::handlers::tick::handle(sim, TickEvent::CombatFrames { tick, moving })
+            .unwrap();
+        queues
+            .into_iter()
+            .map(|mut packets| {
+                let mut found = Vec::new();
+                while let Ok(out) = packets.try_recv() {
+                    if let crate::protocol::net::registry::Outbound::Message { .. } = &out {
+                        let packet = out.into_packet();
+                        if packet.message_type == crate::protocol::MessageType::ItemRules {
+                            found.push(packet.payload);
+                        }
+                    }
+                }
+                found
+            })
+            .collect::<Vec<_>>()
+    };
+    assert!(frames(&mut sim, 5).iter().all(Vec::is_empty));
+    dispatch(
+        &mut sim,
+        Event::Session(crate::events::SessionEvent::ItemRulesRequested {
+            conn: ConnId(1),
+            sequence: 9,
+        }),
+    )
+    .unwrap();
+    let sent = frames(&mut sim, 10);
+    assert_eq!((sent[0].len(), sent[1].len()), (1, 0));
+    let wings = b"relic_kharoz\x05";
+    assert!(sent[0][0].windows(wings.len()).any(|part| part == wings));
+    assert!(frames(&mut sim, 15).iter().all(Vec::is_empty));
+    let rules = crate::content::items::ItemRules {
+        no_destroy: true,
+        no_trade: true,
+        no_sell: true,
+    };
+    sim.catalogs.items.set_test_rules("relic_kharoz", rules);
+    let sent = frames(&mut sim, 20);
+    let wings = b"relic_kharoz\x07";
+    assert!(sent[0][0].windows(wings.len()).any(|part| part == wings));
 }
 
 #[test]

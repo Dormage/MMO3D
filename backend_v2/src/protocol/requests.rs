@@ -112,6 +112,96 @@ pub fn social(payload: &[u8]) -> Result<Option<SocialRequest>, ()> {
     }))
 }
 
+/// One guild request. The fields mean something different for each action.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct GuildRequest {
+    pub action: &'static str,
+    /// A character, guild or item number.
+    pub id: i64,
+    pub amount: i64,
+    pub a: String,
+    pub b: String,
+}
+
+/// The position is the tag. New actions go to the end.
+const GUILD_ACTIONS: [&str; 29] = [
+    "home",
+    "create",
+    "invite",
+    "cancel_invite",
+    "accept",
+    "decline",
+    "apply",
+    "withdraw_application",
+    "admit",
+    "reject",
+    "kick",
+    "leave",
+    "promote",
+    "demote",
+    "transfer",
+    "permissions",
+    "motd",
+    "rename",
+    "disband",
+    "directory",
+    "bank",
+    "bank_close",
+    "deposit_item",
+    "withdraw_item",
+    "deposit_gold",
+    "withdraw_gold",
+    "lock",
+    "log",
+    "collect",
+];
+
+pub fn guild(payload: &[u8]) -> Option<GuildRequest> {
+    if payload.len() > 2048 {
+        return None;
+    }
+    let mut reader = Reader::new(payload);
+    let tag = reader.read_u8().ok()?;
+    let request = GuildRequest {
+        action: GUILD_ACTIONS.get(usize::from(tag)).copied()?,
+        id: reader.read_i64().ok()?,
+        amount: reader.read_i64().ok()?,
+        a: reader.read_string().ok()?,
+        b: reader.read_string().ok()?,
+    };
+    reader.is_empty().then_some(request)
+}
+
+/// Control characters and invisible marks that could disguise a line.
+pub fn forbidden_character(character: char) -> bool {
+    character.is_control()
+        || matches!(character, '\u{2028}' | '\u{2029}' | '\u{fffd}')
+        || matches!(
+            character,
+            '\u{00ad}'
+                | '\u{0600}'..='\u{0605}'
+                | '\u{061c}'
+                | '\u{06dd}'
+                | '\u{070f}'
+                | '\u{0890}'..='\u{0891}'
+                | '\u{08e2}'
+                | '\u{180e}'
+                | '\u{200b}'..='\u{200f}'
+                | '\u{202a}'..='\u{202e}'
+                | '\u{2060}'..='\u{2064}'
+                | '\u{2066}'..='\u{206f}'
+                | '\u{feff}'
+                | '\u{fff9}'..='\u{fffb}'
+                | '\u{110bd}'
+                | '\u{110cd}'
+                | '\u{13430}'..='\u{1343f}'
+                | '\u{1bca0}'..='\u{1bca3}'
+                | '\u{1d173}'..='\u{1d17a}'
+                | '\u{e0001}'
+                | '\u{e0020}'..='\u{e007f}'
+        )
+}
+
 /// Decode an inventory command body. The client sends an empty body to ask
 /// for a fresh snapshot, so an empty input is not a command.
 pub fn inventory(payload: &[u8]) -> Option<Command> {
@@ -322,6 +412,17 @@ pub(crate) mod encode {
         writer.write_i64(uid);
         writer.write_i64(gold);
         writer.write_i64(version);
+        writer.into_bytes()
+    }
+
+    pub(crate) fn guild(action: &str, id: i64, amount: i64, a: &str, b: &str) -> Vec<u8> {
+        let tag = GUILD_ACTIONS.iter().position(|name| *name == action);
+        let mut writer = Writer::new();
+        writer.write_u8(tag.expect("guild action") as u8);
+        writer.write_i64(id);
+        writer.write_i64(amount);
+        text(&mut writer, a);
+        text(&mut writer, b);
         writer.into_bytes()
     }
 

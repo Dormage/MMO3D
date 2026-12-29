@@ -56,6 +56,9 @@ pub fn run() -> anyhow::Result<()> {
             .enable_safe_zones(region, &config.world_edits_dir)
             .with_context(|| format!("loading safe zones for {region}"))?;
     }
+    world
+        .enable_teleports(&config.world_edits_dir)
+        .context("loading teleports")?;
     let store =
         Arc::new(Store::open(config.db_path.clone()).context("opening the SQLite database")?);
     let items = Arc::new(
@@ -218,6 +221,10 @@ pub fn run() -> anyhow::Result<()> {
         bot_key: bot_key.clone(),
         bot_program: Default::default(),
     };
+    let stock_task = runtime.spawn(admin::resources::keep_stock(
+        store.clone(),
+        catalogs.items.clone(),
+    ));
     let net_task = runtime.spawn(net::serve(listener, sim_handle.clone(), registry));
     let admin_task = runtime.spawn(admin::serve(admin_listener, admin_state));
 
@@ -229,6 +236,7 @@ pub fn run() -> anyhow::Result<()> {
     println!("Shutting down");
     net_task.abort();
     admin_task.abort();
+    stock_task.abort();
     sim_handle.shutdown();
     if sim_thread.join().is_err() {
         eprintln!("[sim] simulation thread panicked");

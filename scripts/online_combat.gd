@@ -362,6 +362,9 @@ func _statuses(state: Dictionary, now: float) -> Dictionary:
 static func _sync_peer_visibility(net: Node, actor: CharacterBody3D, fx: Node3D, state: Dictionary, buffs: Dictionary) -> void:
 	var member: String = state.get("name","")
 	var ally: bool = not member.is_empty() and net.chat != null and net.chat.social.party.has(member)
+	# In a ranked match only the team counts.
+	if net.arena and net.arena.active:
+		ally = net.arena.is_mate(int(actor.get_meta("peer_id",0)))
 	actor.visible = not buffs.has("stealth") or ally
 	actor.collision_layer = (1 << 19) if actor.visible and state.hp > 0 else 0
 	fx.visible = actor.visible

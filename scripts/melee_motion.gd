@@ -110,12 +110,12 @@ func _draw_bow(t: float, contact: float) -> void:
 	var snap := smoothstep(release-0.045,release+0.09,t) * (1.0-smoothstep(contact,0.94,t))
 	var frame: Basis = actor._pivot.global_basis.orthonormalized()
 	var sk := get_skeleton()
-	var roll := -0.07*draw if great else 0.32*draw - 0.17*snap
+	var roll := 0.07*draw if great else -0.32*draw + 0.17*snap
 	var lean := -0.15*draw + 0.07*snap if great else 0.19*draw
 	_turn(sk,"Spine2",frame.z,roll)
 	_turn(sk,"Spine2",frame.x,lean)
 	_turn(sk,"Head",frame.z,-roll*0.8)
 	_turn(sk,"Head",frame.x,-lean*0.7)
-	_turn(sk,"RightArm",frame.y,0.25*draw - (0.41 if great else 0.62)*snap)
-	_turn(sk,"RightForeArm",frame.x,-0.23*draw + 0.32*snap)
-	_turn(sk,"LeftArm",frame.x,lean * -0.86)
+	_turn(sk,"LeftArm",frame.y,-0.25*draw + (0.41 if great else 0.62)*snap)
+	_turn(sk,"LeftForeArm",frame.x,-0.23*draw + 0.32*snap)
+	_turn(sk,"RightArm",frame.x,lean * -0.86)

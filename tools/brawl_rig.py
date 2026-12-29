@@ -3,7 +3,7 @@
 Used by build_cindermaw.py, build_golems.py and, for its arms, build_vampire_countess.py. Forward is -Y, `s` is -1 for the
 right side, and targets are in root space, so subtract the root's own movement.
 """
-from math import exp, pi, radians, sin
+from math import cos, exp, pi, radians, sin, tau
 import numpy as np
 from mathutils import Euler, Matrix, Vector as V
 
@@ -83,11 +83,50 @@ class Brawler:
         """Resting hand position and elbow direction."""
         return self.on_chest((self.knuckles[0]*s,*self.knuckles[1:]),chest),chest@V((.7*s,.85,.1))
 
-    def leg(self,s,ankle):
-        """Sole stays level; the knee points forward."""
+    def leg(self,s,ankle,pitch=0,pelvis=None):
+        """The knee points forward. The sole is level unless `pitch` lifts the heel (or, below 0, the toes)."""
         a0,b0,c0=(self.joints[n+side(s)][0] for n in ('Thigh','Shin','Boot'))
-        lower,_=self._limb('Thigh'+side(s),'Shin'+side(s),a0,b0,c0,a0,ankle,V((.15*s,-1,0)),None)
-        self.turn('Boot'+side(s),Matrix.Identity(3),lower)
+        root=self.joints['Root'][0]
+        hip=root+pelvis@(a0-root) if pelvis else a0
+        lower,_=self._limb('Thigh'+side(s),'Shin'+side(s),a0,b0,c0,hip,ankle,V((.15*s,-1,0)),pelvis)
+        self.turn('Boot'+side(s),about('X',pitch),lower)
+
+    def stride(self,t,length,duty,lift,drop,bob,yaw,sway,toe,heel):
+        """One moment of a gait cycle: a planted foot travels `length` straight back at a
+        constant speed for `duty` of the cycle, so the ground speed is exact. Feet pivot on
+        the `toe` and `heel` edges (distances from the ankle). Returns each side's phase."""
+        phase={1:t%1,-1:(t+.5)%1}
+        reach=cos(tau*phase[1])
+        pelvis=about('Z',-yaw*reach)
+        lean=cos(tau*(phase[1]-duty/2))
+        # Weight sinks onto each foot as it lands.
+        sink=sum(ease(0,.12,phase[s])*(1-ease(.12,.4,phase[s])) for s in (-1,1))
+        moved=V((sway*lean,0,-drop+bob*cos(2*tau*(phase[1]-duty/2))-.045*sink))
+        self.pose('Root')
+        self.turn('Root',pelvis)
+        b=self.rig.pose.bones['Root']
+        b.location=(moved.x,moved.z,-moved.y)
+        b.keyframe_insert('location',frame=self.frame)
+        for s,p in phase.items():
+            rest=self.joints['Boot'+side(s)][0]
+            front,back=-length/2,length/2
+            if p<duty:
+                u=p/duty
+                y=front+length*u
+                pitch=-13*(1-ease(0,.2,u))+27*ease(.62,1,u)
+                up=0
+            else:
+                u=(p-duty)/(1-duty)
+                speed=length/duty*(1-duty)
+                # Leaves and meets the ground at the ground's own speed.
+                y=(2*u**3-3*u*u+1)*back+(u**3-2*u*u+u)*speed+(3*u*u-2*u**3)*front+(u**3-u*u)*speed
+                pitch=27+20*sin(pi*min(1,u*1.6))*(u<.625)
+                pitch=pitch*(1-ease(.2,.9,u))-13*ease(.45,1,u)
+                up=lift*sin(pi*u)**1.2
+            edge=V((0,-toe if pitch>0 else heel,-rest.z))
+            ankle=rest+V((-.06*s,y,up))+edge-about('X',pitch)@edge
+            self.leg(s,ankle-moved,pitch,pelvis)
+        return phase,pelvis,lean
 
     def punches(self,ribs,low,guard,blow,lift=0,drive=1):
         """Right fist on the damage tick, left fist LEFT seconds later, with the

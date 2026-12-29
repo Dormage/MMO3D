@@ -22,6 +22,12 @@ event_enum! {
             username: String,
             password: String,
         },
+        /// The client names its version right after it connects. Clients from
+        /// before the version check never do.
+        ClientHello = "client_hello" {
+            conn: ConnId,
+            build: i32,
+        },
         /// An admin-run bot signs in with the shared key instead of a password.
         BotLoginRequested = "bot_login_requested" {
             conn: ConnId,
@@ -70,6 +76,16 @@ event_enum! {
             character_id: i64,
         },
         SessionTicketRequested = "session_ticket_requested" {
+            conn: ConnId,
+            sequence: u16,
+        },
+        /// The client wants monster tiers for name colours and boss badges.
+        MonsterTiersRequested = "monster_tiers_requested" {
+            conn: ConnId,
+            sequence: u16,
+        },
+        /// The client wants to know what cannot be destroyed, traded, or sold.
+        ItemRulesRequested = "item_rules_requested" {
             conn: ConnId,
             sequence: u16,
         },
@@ -167,6 +183,12 @@ event_enum! {
         },
         /// Party, inspect, or trade request. The payload is the fixed binary layout.
         SocialRequested = "social_requested" {
+            conn: ConnId,
+            sequence: u16,
+            payload: Vec<u8>,
+        },
+        /// Guild request. The payload is validated by the handler.
+        GuildRequested = "guild_requested" {
             conn: ConnId,
             sequence: u16,
             payload: Vec<u8>,

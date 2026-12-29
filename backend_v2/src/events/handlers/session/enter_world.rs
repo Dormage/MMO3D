@@ -37,6 +37,22 @@ pub(super) fn handle(
             return Ok(Vec::new());
         }
     };
+    // The player is back while the old connection still holds the character, for
+    // example after the network dropped. The new connection takes over.
+    let held = sim
+        .sessions
+        .values()
+        .find(|session| session.character_id == character_id && session.account_id == account_id)
+        .map(|session| session.conn);
+    if let Some(old) = held {
+        let mut events = super::sign_out::handle(sim, old)?;
+        events.push(Event::Session(SessionEvent::EnterWorldRequested {
+            conn,
+            sequence,
+            character_id,
+        }));
+        return Ok(events);
+    }
     let now = sim.tick;
     if sim
         .denied_entry
@@ -45,6 +61,18 @@ pub(super) fn handle(
     {
         sim.disconnect(conn);
         return Ok(Vec::new());
+    }
+    match sim.store.entry_refusal(character_id) {
+        Ok(None) => {}
+        Ok(Some(reason)) => {
+            deny_error(sim, conn, sequence, account_id, reason);
+            return Ok(Vec::new());
+        }
+        Err(error) => {
+            eprintln!("[session] reading character {character_id}: {error:#}");
+            sim.disconnect(conn);
+            return Ok(Vec::new());
+        }
     }
     if sim.sessions.len() >= MAX_PLAYERS {
         deny_error(
@@ -141,7 +169,9 @@ pub(super) fn handle(
         return Ok(Vec::new());
     };
     let mut combat_hero = CombatHero::new(hero.id, inventory, &sim.catalogs.items);
-    combat_hero.name = hero.name.clone();
+    let badge = crate::game::services::guild::badge(sim, hero.id);
+    combat_hero.name =
+        crate::game::services::guild::shown_name(&hero.name, badge.as_ref());
     if let Err(message) = combat_hero.restore(saved.as_deref(), sim.tick as i64) {
         eprintln!(
             "[session] loading combat for character {}: {message}",
@@ -163,8 +193,10 @@ pub(super) fn handle(
         hero.region.clone(),
         hero.look,
     );
+    session.home_city = hero.home_city;
     session.ack = sequence;
     session.saved_combat = saved;
+    session.guild = badge.clone();
     sim.denied_entry.remove(&conn);
     sim.sessions.insert(conn, session);
     if let Some(info) = sim.connections.get_mut(&conn) {
@@ -184,6 +216,8 @@ pub(super) fn handle(
         sim.disconnect(conn);
         return Ok(Vec::new());
     }
+    crate::game::services::guild::seen(sim, hero.id);
+    crate::game::services::guild::announce(sim, badge.as_ref());
     let mut queued = crate::events::handlers::dispatch_immediate(
         sim,
         Event::Movement(MovementEvent::Spawned {

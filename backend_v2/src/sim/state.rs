@@ -49,6 +49,7 @@ pub struct Sim {
     pub monsters: MonsterPopulation,
     /// Resource node lifecycles and respawn timers.
     pub gathering: crate::game::services::gathering::GatheringWorld,
+    pub resource_flow: crate::game::services::resource_flow::ResourceFlow,
     /// Static content shared with the dashboard.
     pub catalogs: Arc<Catalogs>,
     /// Channel back to this same loop for callbacks from worker threads.
@@ -85,6 +86,9 @@ pub struct Sim {
     /// Key that lets a local bot sign in without a password. `None` refuses
     /// every bot.
     pub bot_key: Option<String>,
+    /// The oldest client version that still works with this server, from
+    /// `data/client_version.json`. Zero admits clients that do not say.
+    pub oldest_client: i32,
 }
 
 /// Logical connection state. In-world sessions arrive with the session port.
@@ -96,6 +100,8 @@ pub struct ConnectionInfo {
     pub state: ConnectionState,
     /// The peer runs on the server's own machine. Bots must.
     pub local: bool,
+    /// The client's version, or zero when it did not say.
+    pub build: i32,
 }
 
 impl Default for ConnectionInfo {
@@ -106,6 +112,7 @@ impl Default for ConnectionInfo {
             character_name: String::new(),
             state: ConnectionState::Connected,
             local: false,
+            build: 0,
         }
     }
 }
@@ -129,6 +136,11 @@ impl Sim {
         services: SimServices,
     ) -> Self {
         let monsters = MonsterPopulation::new(&world, &catalogs.monsters);
+        let oldest_client = std::fs::read_to_string(config.root.join("data/client_version.json"))
+            .ok()
+            .and_then(|text| serde_json::from_str::<serde_json::Value>(&text).ok())
+            .and_then(|version| version["oldest"].as_i64())
+            .unwrap_or(0) as i32;
         Self {
             config,
             registry,
@@ -143,12 +155,14 @@ impl Sim {
             survival: crate::game::services::survival::Survival::default(),
             monsters,
             gathering: crate::game::services::gathering::GatheringWorld::default(),
+            resource_flow: Default::default(),
             catalogs,
             events,
             tick: 0,
             now_ms: 0,
             connections: HashMap::new(),
             pending_logins: HashSet::new(),
+            oldest_client,
             sessions: indexmap::IndexMap::new(),
             inventories: HashMap::new(),
             quests: HashMap::new(),
@@ -239,5 +253,6 @@ impl Sim {
             .map(|session| session.character_id)
             .collect();
         crate::game::services::session::save_positions(self, ids);
+        crate::game::services::resource_flow::flush(self);
     }
 }

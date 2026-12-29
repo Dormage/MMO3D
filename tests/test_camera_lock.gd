@@ -1,4 +1,5 @@
 extends SceneTree
+## Run with --headless --fixed-fps 60 --script tests/test_camera_lock.gd -- --offline --gm
 
 func _initialize() -> void:
 	run.call_deferred()
@@ -34,9 +35,15 @@ func run() -> void:
 		for i in 20:
 			game.player.global_position += Vector3(.04,.01,.03)
 			await create_timer(0.0).timeout
-			var center: Vector3 = game.player.global_position + Vector3.UP*game.player.model_height*.5
+			# Framing follows the spring while the player moves, then recenters.
+			if game.focus.distance_to(game.player.global_position) > .35:
+				return fail("Excessive follow lag")
+			var center: Vector3 = game.focus + Vector3.UP*game.player.model_height*.5
 			if camera.unproject_position(center).distance_to(root.get_visible_rect().get_center())>.1 or not camera.global_basis.is_equal_approx(basis):
 				return fail("Camera drift")
+		await create_timer(.5).timeout
+		if game.focus.distance_to(game.player.global_position) > .001:
+			return fail("Camera did not recenter")
 	game.impact_tremor(game.player.global_position + Vector3.RIGHT * 30, 1.0)
 	if game._impact_strength != 0:
 		return fail("Distant tremor")
@@ -61,6 +68,7 @@ func run() -> void:
 	if game.free_cam or game.player.inspection_freeze:
 		return fail("Camera return")
 	print("CAMERA LOCK PASS")
+	root.get_node("GameAudio").music.stop()
 	unload_current_scene()
 	await create_timer(0.0).timeout
 	quit()

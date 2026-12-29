@@ -8,9 +8,9 @@ use serde_json::{Value, json};
 use crate::events::admin::{AdminFailure, AdminReply};
 use crate::events::event::Phase;
 use crate::events::{CombatEvent, Event, GatheringEvent};
-use crate::game::models::nav::Point;
 use crate::game::models::npc::Draft as NpcDraft;
 use crate::game::models::safe_zone::{SafeDraft, SafeLayout};
+use crate::game::models::teleport::TeleportDraft;
 use crate::game::models::world_edit::WorldEditError;
 use crate::game::services::gathering::GatheringLayoutDraft;
 use crate::game::services::population::{self, MonsterLayoutDraft};
@@ -68,15 +68,6 @@ pub(super) fn map(sim: &mut Sim, region: String, reply: AdminReply) -> Result<Ve
         .npcs(&region)
         .map(|layout| serde_json::to_value(layout.editor()).unwrap_or(Value::Null))
         .unwrap_or(Value::Null);
-    let metres = |point: Point| [f64::from(point.x) / 1000.0, f64::from(point.y) / 1000.0];
-    let teleports: Vec<Value> = sim
-        .world
-        .teleports(&region)
-        .into_iter()
-        .map(|(name, gate, arrival)| {
-            json!({ "name": name, "points": [metres(gate), metres(arrival)] })
-        })
-        .collect();
     let value = json!({
         "monsterNames": monster_names,
         "roster": crate::game::services::monster_gear::labels(sim),
@@ -87,7 +78,7 @@ pub(super) fn map(sim: &mut Sim, region: String, reply: AdminReply) -> Result<Ve
         "resources": resources,
         "npcs": npcs,
         "safe": sim.world.safe_layout(&region).map(SafeLayout::editor),
-        "teleports": teleports,
+        "teleports": sim.world.teleports().editor(),
     });
     let _ = reply.send(Ok(value));
     Ok(Vec::new())
@@ -161,6 +152,17 @@ fn save_safe(sim: &mut Sim, region: &str, draft: SafeDraft) -> Result<Value, Wor
         .world
         .safe_layout(region)
         .map_or(Value::Null, SafeLayout::editor))
+}
+
+/// Connected clients get the new layout with their next frame.
+pub(super) fn teleports(
+    sim: &mut Sim,
+    draft: TeleportDraft,
+    reply: AdminReply,
+) -> Result<Vec<Event>> {
+    let outcome = sim.world.save_teleports(draft);
+    finish(reply, outcome.map(|()| sim.world.teleports().editor()));
+    Ok(Vec::new())
 }
 
 pub(super) fn resources(

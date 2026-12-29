@@ -260,7 +260,7 @@ func open(mode: String) -> void:
 	if catalogue.is_empty():
 		for key in client.catalog.rows:
 			for t in client.catalog.rows[key].tiers:
-				if key == "venom_extractor" or (Catalog.MATERIALS.has(key) and int(t) != Goods.grade(key)):
+				if Catalog.MATERIALS.has(key) and int(t) != Goods.grade(key):
 					continue
 				catalogue.append({"key":key,"tier":int(t)})
 	move_to_front()
@@ -363,7 +363,7 @@ func _empty(rows: VBoxContainer, message: String) -> void:
 
 func _bag_item(src: String) -> Dictionary:
 	var item: Dictionary = client.snapshot.slots.get(src,{})
-	if item.is_empty() or item.key == "venom_extractor": return {}
+	if item.is_empty() or (client.catalog.forbids(item.key,"no_sell") if dealer else not client.catalog.auctionable(item.key)): return {}
 	var ref := item.merged({"src":src})
 	if dealer:
 		if client.catalog.rows[item.key].slot == "": return {}
@@ -383,7 +383,7 @@ func _browse(offset := 0, keep_book := false) -> void:
 			var item := _bag_item(str(i))
 			if item: entries.append(item)
 	elif page == 2:
-		entries = catalogue.duplicate()
+		entries = catalogue.filter(func(entry): return client.catalog.auctionable(entry.key))
 	else:
 		var book: Dictionary = client.snapshot.auction.orders
 		for id in book:

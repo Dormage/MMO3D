@@ -427,8 +427,8 @@ impl Bag {
         if action == "sell" {
             let item = owned(&self.slots, command)?.clone();
             require(
-                item.key != "venom_extractor",
-                "Jernej needs this extractor.",
+                !items.rules(&item.key).no_sell,
+                "This item cannot be sold.",
             )?;
             require(numbered(&command.src, BAG), "Choose a bag slot.")?;
             require(
@@ -536,11 +536,13 @@ impl Bag {
         position: Point,
         anchor: Point,
         now: i64,
+        items: &ItemCatalog,
     ) -> Result<(), String> {
         let item = owned(&self.slots, command)?.clone();
+        // What lies on the ground too long is gone.
         require(
-            item.key != "venom_extractor",
-            "Jernej needs this extractor.",
+            !items.rules(&item.key).no_destroy,
+            "This item cannot be destroyed, so it cannot be dropped.",
         )?;
         require(numbered(&command.src, BAG), "Unequip that item first.")?;
         self.slots.shift_remove(&command.src);
@@ -1305,6 +1307,35 @@ mod tests {
         assert_eq!(bag.slots.len(), 2);
         assert_eq!(bag.slots["0"].count, 99);
         assert_eq!(bag.slots["1"].count, 21);
+    }
+
+    #[test]
+    fn wings_can_be_neither_sold_nor_dropped() {
+        let items = catalog();
+        let mut bag = Bag::starter(&items).unwrap();
+        let shop = |bag: &Bag, src: &str| Command {
+            action: Some("sell".to_string()),
+            station: 101,
+            src: src.to_string(),
+            uid: bag.slots[src].uid,
+            ..Command::default()
+        };
+        for (slot, key, tier) in [("33", "relic_veyl", 6), ("34", "venom_extractor", 1)] {
+            let item = bag.mint(key, tier, 1, &items).unwrap();
+            bag.slots.insert(slot.to_string(), item);
+            let point = Point::new(0, 0, 0);
+            let command = shop(&bag, slot);
+            let refused = bag.drop_item(&command, "town", point, point, 0, &items);
+            assert!(refused.unwrap_err().contains("cannot be destroyed"));
+        }
+        let sell = |bag: &mut Bag, src: &str| {
+            let command = shop(bag, src);
+            bag.trade(&command, true, false, || Ok(String::new()), &items)
+        };
+        for slot in ["33", "34"] {
+            assert!(sell(&mut bag, slot).unwrap_err().contains("cannot be sold"));
+            assert!(bag.slots.contains_key(slot));
+        }
     }
 
     #[test]

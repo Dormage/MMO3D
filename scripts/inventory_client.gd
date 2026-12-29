@@ -147,6 +147,9 @@ func enemy_defeated(actor: PopulationActor) -> void:
 	if remote:
 		return
 	local.defeat(actor.species,actor.global_position)
+	if local.state.rev > snapshot.rev:
+		receive_snapshot(local.state)
+		feedback.emit("Boss relic earned! Check your bag or bank.")
 	_sync_ground()
 
 func _physics_process(delta: float) -> void:

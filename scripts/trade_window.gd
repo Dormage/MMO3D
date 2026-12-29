@@ -306,7 +306,7 @@ func activate(key: String) -> void:
 		return
 	source = key.trim_prefix("bag")
 	var item: Dictionary = cells[key].item
-	if item.key=="venom_extractor":
+	if client.catalog.forbids(item.key,"no_trade"):
 		status.text = "This item cannot be traded."
 		return
 	if trade.mine.items.size()>=LIMIT and not trade.mine.items.any(func(row): return row.slot==source):

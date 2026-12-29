@@ -469,6 +469,42 @@ fn a_player_kill_leaves_a_random_half_for_the_killer_alone() {
 }
 
 #[test]
+fn a_killer_never_loots_what_cannot_be_traded_or_destroyed() {
+    for _ in 0..8 {
+        let mut sim = empty_sim();
+        let scout = hero(&mut sim, "Scout");
+        let rogue = hero(&mut sim, "Rogue");
+        load_up(&mut sim, scout, "Scout");
+        let catalog = sim.catalogs.items.clone();
+        let rules = crate::content::items::ItemRules {
+            no_trade: true,
+            ..Default::default()
+        };
+        catalog.set_test_rules("knowledge_essence", rules);
+        let (mut bag, mut next) = inventory::copy(&mut sim, scout).unwrap();
+        for (slot, key) in [("back", "relic_kharoz"), ("31", "relic_veyl")] {
+            let wings = next.mint(key, 6, 1, &catalog).unwrap();
+            next.slots.insert(slot.to_string(), wings);
+        }
+        inventory::commit(&mut sim, &mut bag, next, "gift", None).unwrap();
+        let _ = sim.world.spawn(scout, "wetlands");
+        let _ = sim.world.spawn(rogue, "wetlands");
+        die(&mut sim, scout, Some(rogue));
+        let slots = &sim.inventories[&scout].bag.slots;
+        assert_eq!(slots["back"].key, "relic_kharoz");
+        assert_eq!(slots["31"].key, "relic_veyl");
+        assert_eq!(slots.len(), 4, "the wings, the quest tool and a sword");
+        let drops = &sim.inventories[&rogue].bag.drops;
+        assert_eq!(drops.len(), 10);
+        assert!(
+            drops
+                .values()
+                .all(|drop| drop.item.as_ref().unwrap().key == "katana")
+        );
+    }
+}
+
+#[test]
 fn take_all_leaves_what_does_not_fit() {
     let mut sim = empty_sim();
     let scout = hero(&mut sim, "Scout");
@@ -590,4 +626,11 @@ fn monsters_drop_essence_and_bosses_a_shard_for_thirty_seconds() {
     assert_eq!(keys, ["primordial_shard", "knowledge_essence"]);
     assert!(drops.iter().all(|drop| drop.expires == sim.now_ms + 30_000));
     assert!(record(&sim, "blade").1, "bosses leave the stock alone");
+    crate::game::services::resource_flow::flush(&mut sim);
+    let flow = sim.store.resource_flow(0).unwrap();
+    assert_eq!(flow.len(), 1);
+    assert_eq!(
+        (flow[0].resource.as_str(), flow[0].flow.farmed),
+        ("essence", 1)
+    );
 }

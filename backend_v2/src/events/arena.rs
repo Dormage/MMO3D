@@ -2,16 +2,16 @@ use crate::events::macros::event_enum;
 use crate::ids::ConnId;
 
 event_enum! {
-    /// Ranked arena offers, matches, and their periodic timers.
+    /// The ranked arena queue, matches, and their periodic timers.
     pub enum ArenaEvent ["arena"] {
-        /// A decoded `ARENA_REQUEST`: list, invite, accept, decline, watch, or
+        /// A decoded `ARENA_REQUEST`: list, queue, confirm, decline, watch, or
         /// leave the spectator camera.
         Requested = "requested" {
             conn: ConnId,
             op: u8,
             id: i64,
         },
-        /// Offer expiry at the start of a tick.
+        /// Pairing and confirmation at the start of a tick.
         Before = "before" {
             tick: u64,
         },

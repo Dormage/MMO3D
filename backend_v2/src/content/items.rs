@@ -16,6 +16,7 @@ use serde_json::{Map, Value};
 
 pub const BAG: usize = 35;
 pub const BANK: usize = 45;
+const RULES_FILE: &str = "item_rules.json";
 pub const ONE_HAND: [&str; 15] = [
     "arming_sword",
     "katana",
@@ -155,6 +156,19 @@ struct GoodsData {
     materials: IndexMap<String, i32>,
 }
 
+/// What must not happen to an item, whatever its tier. Set per item in
+/// `data/item_rules.json` or from the dashboard; items without a row are free.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct ItemRules {
+    /// Kept on death, never looted by a killer, and cannot be dropped.
+    pub no_destroy: bool,
+    /// Never changes hands: no trades, guild bank, auctions, or loot on death.
+    pub no_trade: bool,
+    /// No shop, Black Market, or auction sale.
+    pub no_sell: bool,
+}
+
 /// Shared item catalog. Goods are immutable after load. Equipment can be
 /// replaced one tier at a time by the dashboard, matching Java's static GEAR.
 pub struct ItemCatalog {
@@ -162,6 +176,8 @@ pub struct ItemCatalog {
     starter: Vec<StarterItem>,
     equipment: Mutex<IndexMap<String, GearItem>>,
     equipment_file: PathBuf,
+    /// The rules and a revision that grows with every edit.
+    rules: Mutex<(IndexMap<String, ItemRules>, u64)>,
 }
 
 impl ItemCatalog {
@@ -193,12 +209,52 @@ impl ItemCatalog {
 
         let equipment: IndexMap<String, GearItem> =
             serde_json::from_str(&fs::read_to_string(&equipment_file)?)?;
+        let rules =
+            serde_json::from_str(&fs::read_to_string(equipment_file.with_file_name(RULES_FILE))?)?;
         Ok(Self {
             data,
             starter,
             equipment: Mutex::new(equipment),
             equipment_file,
+            rules: Mutex::new((rules, 1)),
         })
+    }
+
+    pub fn rules(&self, key: &str) -> ItemRules {
+        let rules = self.rules.lock().unwrap();
+        rules.0.get(key).copied().unwrap_or_default()
+    }
+
+    pub fn all_rules(&self) -> IndexMap<String, ItemRules> {
+        self.rules.lock().unwrap().0.clone()
+    }
+
+    pub fn rules_revision(&self) -> u64 {
+        self.rules.lock().unwrap().1
+    }
+
+    /// Change rules without touching the shipped file.
+    #[cfg(test)]
+    pub fn set_test_rules(&self, key: &str, rules: ItemRules) {
+        let mut current = self.rules.lock().unwrap();
+        current.0.insert(key.to_string(), rules);
+        current.1 += 1;
+    }
+
+    /// Save one item's rules to disk, then use them.
+    pub fn edit_rules(&self, key: &str, rules: ItemRules) -> Result<(), ContentError> {
+        if self.slot_for_key(key).is_err() && !self.data.materials.contains_key(key) {
+            return invalid("Choose a valid item.");
+        }
+        let mut current = self.rules.lock().unwrap();
+        let mut next = current.0.clone();
+        next.insert(key.to_string(), rules);
+        let file = self.equipment_file.with_file_name(RULES_FILE);
+        let temp = file.with_extension("json.tmp");
+        fs::write(&temp, format!("{}\n", serde_json::to_string_pretty(&next)?))?;
+        fs::rename(&temp, &file)?;
+        *current = (next, current.1 + 1);
+        Ok(())
     }
 
     pub fn starter(&self) -> &[StarterItem] {
@@ -281,7 +337,12 @@ impl ItemCatalog {
         let mut keys = BTreeSet::new();
         {
             let equipment = self.equipment.lock().unwrap();
-            keys.extend(equipment.keys().cloned());
+            keys.extend(
+                equipment
+                    .keys()
+                    .filter(|key| !key.starts_with("relic_"))
+                    .cloned(),
+            );
         }
         keys.extend(self.data.materials.keys().cloned());
         keys.insert("cape".to_string());
@@ -323,6 +384,9 @@ impl ItemCatalog {
         name: Option<&str>,
         stats: &Map<String, Value>,
     ) -> Result<(), ContentError> {
+        if key.starts_with("relic_") {
+            return invalid("Boss relics are cosmetic and cannot be edited.");
+        }
         let Some(name) = name else {
             return invalid("Choose a valid item, tier and name.");
         };
@@ -510,10 +574,53 @@ mod tests {
     }
 
     #[test]
+    fn wings_are_kept_and_unsold_and_rules_can_be_edited() {
+        let shipped = catalog();
+        for key in shipped.equipment_snapshot().keys() {
+            let wings = key.starts_with("relic_");
+            let expected = ItemRules {
+                no_destroy: wings,
+                no_sell: wings,
+                ..ItemRules::default()
+            };
+            assert_eq!(shipped.rules(key), expected, "{key}");
+        }
+
+        let directory = tempfile::tempdir().unwrap();
+        let equipment_file = directory.path().join("equipment.json");
+        for name in ["equipment.json", RULES_FILE] {
+            fs::copy(root().join("data").join(name), directory.path().join(name)).unwrap();
+        }
+        let load = || {
+            ItemCatalog::load(
+                root().join("backend_v2/data/inventory.json"),
+                root().join("data/crafting.json"),
+                &equipment_file,
+            )
+            .unwrap()
+        };
+        let catalog = load();
+        let revision = catalog.rules_revision();
+        let rules = ItemRules {
+            no_sell: true,
+            ..ItemRules::default()
+        };
+        for key in ["relic_kharoz", "razor_fang", "cape"] {
+            catalog.edit_rules(key, rules).unwrap();
+            assert_eq!(catalog.rules(key), rules);
+            assert_eq!(load().rules(key), rules);
+        }
+        assert_eq!(catalog.rules_revision(), revision + 3);
+        assert!(catalog.edit_rules("missing", rules).is_err());
+        assert!(load().rules("relic_orivane").no_destroy);
+    }
+
+    #[test]
     fn edits_one_gear_tier_and_preserves_unknown_external_changes() {
         let directory = tempfile::tempdir().unwrap();
         let equipment_file = directory.path().join("equipment.json");
         fs::copy(root().join("data/equipment.json"), &equipment_file).unwrap();
+        fs::write(directory.path().join(RULES_FILE), "{}").unwrap();
         let catalog = ItemCatalog::load(
             root().join("backend_v2/data/inventory.json"),
             root().join("data/crafting.json"),

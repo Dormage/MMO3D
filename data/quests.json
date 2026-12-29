@@ -55,7 +55,7 @@
     },
     "joining_the_world": {
       "title": "Joining the World",
-      "summary": "Meet Elara, the Newbie Guide in First City.",
+      "summary": "Meet Elara, the Newbie Guide in Greenmarch.",
       "active": true,
       "giver": {
         "region": "town",
@@ -99,7 +99,7 @@
     },
     "first_savings": {
       "title": "A Little Set Aside",
-      "summary": "Meet the banker on the north side of the long hall, between the two guards.",
+      "summary": "Meet Aurelia Vale at the Crown Vault, just west of the market well.",
       "active": true,
       "giver": {
         "region": "town",
@@ -133,10 +133,10 @@
       },
       "dialogue": {
         "offer": {
-          "text": "Heavy pockets? Take my introduction to the banker. Look northwest of the square, between two guards."
+          "text": "Heavy pockets? Take my introduction to Aurelia at the Crown Vault. Look for the marble steps northwest of the square."
         },
         "progress": {
-          "text": "Go around the long hall by the west well. The banker’s on the north side."
+          "text": "Head west from the square. See the gold keyhole above the doors? Aurelia keeps her ledger out front."
         },
         "turnin": {
           "text": "Elara sent you? Here’s five gold to start your savings."

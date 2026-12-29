@@ -43,14 +43,16 @@ func run() -> void:
 		check(region.find_child(key,true,false) != null,"Missing " + key)
 	check(not region.find_child("SM_Bridges",true,false).visible,"Double bridge")
 	var river = region.find_child("WaterExtension",true,false)
-	var cover = region.find_child("SM_Vegetation",true,false)
-	check(cover.cast_shadow==GeometryInstance3D.SHADOW_CASTING_SETTING_OFF,"Dense plant shadow pass")
+	check(region.find_child("SM_Vegetation",true,false)==null,"The old tangle is back")
+	var cover = region.find_child("broadleaf_0_*",true,false)
+	var tufts = region.find_child("grass_0_*",true,false)
+	check(tufts.cast_shadow==GeometryInstance3D.SHADOW_CASTING_SETTING_OFF,"Grass shadow pass")
 	var start_mode: int = game._quality
 	for step in 3:
 		var mode := (start_mode + step) % 3
 		check(game._quality == mode, "F9 did not cycle the preset")
 		check(river.material_override.get_shader_parameter("simple") == (mode==1),"Wrong water quality")
-		check((cover.visibility_range_end==0.)==(mode==2),"Wrong vegetation range")
+		check(is_equal_approx(cover.visibility_range_end,[62.,50.,84.][mode]+28.4),"Wrong vegetation range")
 		for node in fixtures:
 			check(node.visible == (mode != 1), "Unexpected visibility of " + node.name)
 		for point in [Vector3(0,1,0),Vector3(-11,1,-5),Vector3(27,2,12.7),Vector3(-18,1,-27),Vector3(81,2,-57)]:
@@ -79,7 +81,7 @@ func run() -> void:
 	game._exit_free_camera()
 	for mesh in [court,crown]:
 		check(mesh.material_override.get_shader_parameter("cutaway"),"Obstruction fading did not resume")
-	check((cover.visibility_range_end==0.)==(start_mode==2), "Vegetation range did not resume")
+	check(is_equal_approx(cover.visibility_range_end,[62.,50.,84.][start_mode]+28.4), "Vegetation range did not resume")
 	root.get_node("GameAudio").music.stop()
 	game.queue_free()
 	for i in 12:

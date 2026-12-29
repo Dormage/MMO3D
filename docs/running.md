@@ -13,14 +13,15 @@ The Java server under `server/` is kept as the reference implementation. Launch 
 ## Clients for players
 
 `tools/build_windows.sh` and `tools/build_linux.sh` make `build/windows/MMOBPG-Windows.zip` and
-`build/linux/MMOBPG-Linux.tar.gz`. A built client connects to `wss://mmobpg.invoid.si:4242`. Start it with
-`-- --server=<address>` for another server, for example a LAN test on `192.168.1.10:8088`, or with
-`-- --offline` to walk around alone. Server and clients must be updated together.
+`build/linux/MMOBPG-Linux.tar.gz`. A built client connects to `wss://mmobpg.invoid.si:4242`. Only `--dev` shows the server field and remembers the last test server. For example, use
+`-- --dev --server=192.168.1.10:8088` for a LAN test or `-- --offline` to walk around alone. Server and clients must be updated together.
 
 ## The game
 
 ```bash
-./run_game.sh                     # town, Compatibility renderer
+./run_game.sh                     # offline town, Compatibility renderer
+./run_game.sh --online            # public sign-in
+./run_game.sh --dev               # sign-in with editable test server
 ./run_game.sh --region=ruins2     # jump straight to a map
 ./run_game.sh --region=dragon_lair # Black Dragon Lair (offline final boss)
 ./run_game.sh --region=dragon_lair_review --free-camera # v2 adult + 3 walking whelps, 70 m lair

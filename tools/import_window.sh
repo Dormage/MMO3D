@@ -10,7 +10,7 @@ cleanup() {
 trap cleanup EXIT
 cp scripts/splash.gd "$tmp/"
 mkdir -p "$tmp/shaders"
-cp shaders/loading_magic.gdshader "$tmp/shaders/"
+cp shaders/loading_magic.gdshader shaders/splash_backdrop.gdshader "$tmp/shaders/"
 cat > "$tmp/project.godot" <<'PROJECT'
 config_version=5
 [application]
@@ -19,6 +19,7 @@ run/main_scene="res://cache.tscn"
 window/size/viewport_width=1280
 window/size/viewport_height=720
 window/stretch/mode="canvas_items"
+window/stretch/aspect="expand"
 PROJECT
 cat > "$tmp/cache.tscn" <<'SCENE'
 [gd_scene format=3]

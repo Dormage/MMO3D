@@ -50,6 +50,26 @@ pub const PASSIVE: [&str; 19] = [
 
 /// Treasure chests are placed like monsters, but a hero opens them by walking
 /// up to them instead of fighting them.
+/// Bosses drop a Primordial Shard instead.
+pub(crate) const BOSSES: [&str; 11] = [
+    "orivane",
+    "veyl",
+    "kharoz",
+    "vorrakh",
+    "ossivar",
+    "prismarch",
+    "azure_dragon",
+    "eclipse_seraph",
+    "rimefang",
+    "vesperion",
+    "black_dragon",
+];
+
+/// Whether a looted creature or chest gives Knowledge Essence.
+pub fn drops_essence(species: &str) -> bool {
+    !BOSSES.contains(&species)
+}
+
 pub fn is_chest(species: &str) -> bool {
     species.starts_with("chest_t")
 }
@@ -115,6 +135,8 @@ pub struct LayoutChanges {
 struct RegionPopulation {
     region: String,
     slots: Vec<Slot>,
+    /// Creatures with essence that came back since the last count.
+    respawned: i64,
     next_id: i64,
     awakened: bool,
     defaults: IndexMap<String, MonsterGroup>,
@@ -234,6 +256,30 @@ impl MonsterPopulation {
         if let Some(population) = self.regions.get_mut(region) {
             population.awakened = awake;
         }
+    }
+
+    /// Creatures with essence that came back since the last call, per map.
+    pub fn take_respawned(&mut self) -> Vec<(String, i64)> {
+        self.regions
+            .iter_mut()
+            .map(|(region, population)| (region.clone(), std::mem::take(&mut population.respawned)))
+            .collect()
+    }
+
+    /// Creatures that drop essence on a map, and how many could be looted per
+    /// hour. The brood only comes when the dragon calls.
+    pub fn essence_capacity(&self, region: &str) -> (usize, f64) {
+        let Some(population) = self.regions.get(region) else {
+            return (0, 0.0);
+        };
+        let rates: Vec<f64> = population
+            .slots
+            .iter()
+            .filter(|slot| drops_essence(&slot.species))
+            .filter(|slot| !slot.species.starts_with("black_dragon_brood_"))
+            .map(|slot| 360_000.0 / slot.respawn_ticks.max(1) as f64)
+            .collect();
+        (rates.len(), rates.iter().fold(0.0, |all, rate| all + rate))
     }
 
     /// Slots that are dead and due at the given tick.
@@ -541,6 +587,9 @@ impl RegionPopulation {
             slot.id = Some(next_id);
             slot.alive = true;
             slot.dormant = false;
+            if slot.due > 0 && drops_essence(&slot.species) {
+                self.respawned += 1;
+            }
             slot.due = 0;
             spawns.push(MonsterSpawnSpec {
                 id: next_id,
@@ -1271,6 +1320,7 @@ fn build_region(
     RegionPopulation {
         region: region.to_string(),
         slots,
+        respawned: 0,
         next_id: i64::from(regions::code(region)) * 1_000_000,
         awakened: false,
         defaults,
@@ -1435,6 +1485,27 @@ mod tests {
     }
 
     #[test]
+    fn returning_creatures_and_the_hourly_limit_are_counted() {
+        let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("..");
+        let world = World::load_regions(&root.join("backend_v2/maps"), &["wetlands"]).unwrap();
+        let mut population = MonsterPopulation::new(&world, &catalog(&root));
+        let first = population.due("wetlands", 0);
+        assert_eq!(population.take_respawned(), [("wetlands".to_string(), 0)]);
+
+        let normal = first.iter().filter(|spawn| drops_essence(&spawn.species));
+        let (count, per_hour) = population.essence_capacity("wetlands");
+        assert_eq!(count, normal.clone().count());
+        assert!(count > 0 && per_hour > 0.0);
+        assert_eq!(population.essence_capacity("town"), (0, 0.0));
+
+        let id = normal.clone().next().unwrap().id;
+        let (_, due) = population.died(id, 5).unwrap();
+        population.due("wetlands", due);
+        assert_eq!(population.take_respawned(), [("wetlands".to_string(), 1)]);
+        assert_eq!(population.take_respawned(), [("wetlands".to_string(), 0)]);
+    }
+
+    #[test]
     fn summon_brood_does_not_spawn_other_due_monsters() {
         let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("..");
         let world = World::load_regions(&root.join("backend_v2/maps"), &["dragon_lair"]).unwrap();
@@ -1517,9 +1588,12 @@ mod tests {
         )
         .unwrap();
         let monsters = catalog(&root);
-        let mut population =
-            MonsterPopulation::with_editor(&world, &monsters, &root.join("backend_v2/tests/world-edits"))
-                .unwrap();
+        let mut population = MonsterPopulation::with_editor(
+            &world,
+            &monsters,
+            &root.join("backend_v2/tests/world-edits"),
+        )
+        .unwrap();
         assert_eq!(population.slots_for("cave2"), 28);
         let cave = population.editor_layout("cave2").unwrap();
         let spawns = population.due("cave2", 0);

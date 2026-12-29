@@ -186,12 +186,12 @@ func _ready() -> void:
 	if DisplayServer.get_name() != "headless":
 		if not _quality_initialized:
 			_quality_initialized = true
-			_quality = Controls.quality
 			if OS.get_cmdline_user_args().has("--native-3d"):
-				_quality = 2
+				Controls.quality = 2
 			elif OS.get_cmdline_user_args().has("--performance-3d"):
-				_quality = 1
-		Controls.quality = _quality
+				Controls.quality = 1
+		# The login screens may have changed it since the last world.
+		_quality = Controls.quality
 		get_viewport().size_changed.connect(_update_resolution)
 		_update_resolution()
 	process_physics_priority = 100
@@ -382,6 +382,8 @@ func _ready() -> void:
 		plen += pp[i - 1].distance_to(pp[i])
 	print("SHIPPED_PATH a=%s b=%s points=%d length=%.2f" % [str(pa), str(pb), pp.size(), plen])
 	_build_camera()
+	if _route_root == null:
+		_build_route_visuals()
 	RegionState.inventory.enter_region(player,RegionState.current_id())
 	if town_services:
 		town_services.connect_inventory(RegionState.inventory)
@@ -697,6 +699,13 @@ func _pull_camera_in(center: Vector3, desired: Vector3) -> Vector3:
 	return center + direction.normalized() * safe
 
 
+# Priority 100 runs after both local movement and network playback. Capture
+# every stride once, even if a render frame covers several physics steps.
+func _physics_process(delta: float) -> void:
+	if player != null and camera != null and not free_cam and _free_return <= 0.0:
+		_follow.step(player.global_position, delta)
+
+
 func _process(delta: float) -> void:
 	_perf_sample(delta)
 	_throttle_actors(delta)
@@ -721,7 +730,7 @@ func _process(delta: float) -> void:
 	if _free_return > 0.0:
 		_process_camera_return(delta)
 		return
-	focus = _follow.advance(player.global_position,delta,1.0/Engine.physics_ticks_per_second)
+	focus = _follow.sample(Engine.get_physics_interpolation_fraction())
 	_place_camera()
 	# Hover is decoration: while the camera is travelling the cursor target moves
 	# every frame anyway, so a raycast 22 times a second buys nothing and costs
@@ -818,18 +827,7 @@ func _update_hover() -> void:
 ## Borderless fullscreen toggle.  MODE_FULLSCREEN rather than exclusive: it
 ## survives alt-tab and multi-monitor changes far more gracefully.
 func toggle_fullscreen() -> void:
-	var win := get_window()
-	# An embedded game window is a child of the editor and cannot go fullscreen,
-	# so say so instead of silently doing nothing.
-	if win.has_method("is_embedded") and win.is_embedded():
-		print("FULLSCREEN refused: game is embedded in the editor. "
-				+ "Editor Settings > Run > Window Placement > Game Embed Mode = Disabled")
-		return
-	var is_full := win.mode == Window.MODE_FULLSCREEN \
-			or win.mode == Window.MODE_EXCLUSIVE_FULLSCREEN
-	win.mode = Window.MODE_WINDOWED if is_full else Window.MODE_FULLSCREEN
-	Controls.change("fullscreen",not is_full)
-	print("FULLSCREEN %s mode=%d" % ["off" if is_full else "on", int(win.mode)])
+	Controls.toggle_fullscreen()
 
 
 func _inventory_changed() -> void:
@@ -1099,17 +1097,8 @@ func _clear_route() -> void:
 	_route_request = -1
 	_route_actor = null
 	if _route_root != null:
-		# Remove immediately so a new click can reuse the ClickRoute name in
-		# the same frame; queue_free alone leaves the old name reserved and
-		# Godot silently renames the replacement to ClickRoute2.
-		if _route_root.get_parent() != null:
-			_route_root.get_parent().remove_child(_route_root)
-		_route_root.queue_free()
-		_route_root = null
+		_route_root.hide()
 	_route_active = false
-	_route_batches.clear()
-	_route_line = null
-	_route_ink = null
 	_route_path = PackedVector3Array()
 	_route_lengths.clear()
 
@@ -1157,7 +1146,7 @@ func _trim_route(pos: Vector3) -> void:
 		_route_segment += 1
 	var passed := _route_distance + .2
 	for batch in _route_batches:
-		var count := floori(passed / DOT_STEP) if batch == _route_batches[0] else floori((passed-PIN_START)/PIN_STEP)+1
+		var count := floori(passed / DOT_STEP) if batch == _route_batches[Marker.DOTS] else floori((passed-PIN_START)/PIN_STEP)+1
 		batch.visible_instance_count = maxi(0, batch.instance_count-count)
 	_draw_remaining_line(pos)
 
@@ -1177,30 +1166,14 @@ func _show_route(path: PackedVector3Array, target: Vector3) -> void:
 	_clear_route()
 	if path.size() < 2:
 		return
-	_route_root = Node3D.new()
-	_route_root.name = "ClickRoute"
-	add_child(_route_root)
+	if _route_root == null:
+		_build_route_visuals()
 	_route_previous = path[0]
 	_route_segment = 0
 	_route_distance = 0.
 	_route_path = path
-	_route_line = ImmediateMesh.new()
-	_route_ink = _route_material(Color(0.10, 0.55, 1.0), false)
 	_draw_remaining_line(path[0])
-	var lmi := MeshInstance3D.new()
-	lmi.name = "RouteLine"
-	lmi.mesh = _route_line
-	lmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_route_root.add_child(lmi)
-	# Dots make the corridor readable at the 60-degree camera even where a
-	# 1-pixel line aliases into the grass.
-	var dot_mesh := SphereMesh.new()
-	dot_mesh.radius = 0.055
-	dot_mesh.height = 0.11
-	dot_mesh.radial_segments = 8
-	dot_mesh.rings = 4
-	var dm := _route_material(Color(0.25, 0.72, 1.0), false)
-	var dots := []
+	var dots := PackedVector3Array()
 	var pin_points := PackedVector3Array()
 	var next_pin := PIN_START
 	var total := 0.0
@@ -1216,20 +1189,62 @@ func _show_route(path: PackedVector3Array, target: Vector3) -> void:
 			continue
 		while (dots.size()+1)*DOT_STEP <= total:
 			var p := a.lerp(b, ((dots.size()+1)*DOT_STEP-start)/seg)
-			dots.append(Transform3D(Basis.IDENTITY, p + Vector3.UP*.085))
+			dots.append(p)
 		while next_pin <= total and pin_points.size() < 36:
 			pin_points.append(a.lerp(b, (next_pin-start)/seg))
 			next_pin += PIN_STEP
-	_add_pin_instances("RouteDots", dot_mesh, dm, dots)
 	if not pin_points.is_empty() and next_pin-PIN_STEP > total-1.1:
 		pin_points.resize(pin_points.size()-1)
-	if not pin_points.is_empty():
-		_add_waypoint_pins(pin_points)
+	_update_markers(_route_batches[Marker.DOTS], dots, .085)
+	_update_markers(_route_batches[Marker.RINGS], pin_points, .035)
+	_update_markers(_route_batches[Marker.SHAFTS], pin_points, .295)
+	_update_markers(_route_batches[Marker.GEMS], pin_points, .645)
+	_route_root.get_node("DestinationPin").global_position = target + Vector3.UP * .02
+	_route_root.show()
+	_route_active = true
+	_route_grace = 0.30
+
+
+enum Marker { DOTS, RINGS, SHAFTS, GEMS }
+
+
+func _update_markers(batch: MultiMesh, points: PackedVector3Array, height: float) -> void:
+	# Restore the full prefix after trimming the previous path.
+	batch.visible_instance_count = -1
+	if batch.instance_count != points.size():
+		batch.instance_count = points.size()
+	# Destination first so shrinking the visible prefix removes passed markers.
+	for i in points.size():
+		batch.set_instance_transform(i, Transform3D(Basis.IDENTITY, points[-1-i] + Vector3.UP * height))
+
+
+# Reuse the meshes, materials and light across clicks and server route updates.
+func _build_route_visuals() -> void:
+	_route_root = Node3D.new()
+	_route_root.name = "ClickRoute"
+	_route_root.hide()
+	add_child(_route_root)
+	_route_line = ImmediateMesh.new()
+	_route_ink = _route_material(Color(0.10, 0.55, 1.0), false)
+	var lmi := MeshInstance3D.new()
+	lmi.name = "RouteLine"
+	lmi.mesh = _route_line
+	lmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_route_root.add_child(lmi)
+	# Dots make the corridor readable at the 60-degree camera even where a
+	# 1-pixel line aliases into the grass.
+	var dot_mesh := SphereMesh.new()
+	dot_mesh.radius = 0.055
+	dot_mesh.height = 0.11
+	dot_mesh.radial_segments = 8
+	dot_mesh.rings = 4
+	var dm := _route_material(Color(0.25, 0.72, 1.0), false)
+	_add_pin_instances("RouteDots", dot_mesh, dm)
+	_build_waypoint_pins()
 	# Destination: blue vertical beam + octahedral head + base ring.
 	var pin := Node3D.new()
 	pin.name = "DestinationPin"
 	_route_root.add_child(pin)
-	pin.global_position = target + Vector3(0, 0.02, 0)
 	var beam := MeshInstance3D.new()
 	var cyl := CylinderMesh.new()
 	cyl.top_radius = 0.035
@@ -1267,11 +1282,9 @@ func _show_route(path: PackedVector3Array, target: Vector3) -> void:
 	light.omni_range = 4.5
 	light.shadow_enabled = false
 	pin.add_child(light)
-	_route_active = true
-	_route_grace = 0.30
 
 
-func _add_waypoint_pins(points: PackedVector3Array) -> void:
+func _build_waypoint_pins() -> void:
 	var gem := SphereMesh.new()
 	gem.radius = 0.14
 	gem.height = 0.28
@@ -1293,29 +1306,17 @@ func _add_waypoint_pins(points: PackedVector3Array) -> void:
 	gem_mat.emission_energy_multiplier = 1.4
 	var shaft_mat := _route_material(Color("147bcb"), false)
 	var ring_mat := _route_material(Color("56cfff"), false)
-	var gems := []
-	var shafts := []
-	var rings := []
-	for p in points:
-		var ground := p + Vector3(0, 0.035, 0)
-		rings.append(Transform3D(Basis.IDENTITY, ground))
-		shafts.append(Transform3D(Basis.IDENTITY, ground + Vector3(0, 0.26, 0)))
-		gems.append(Transform3D(Basis.IDENTITY, ground + Vector3(0, 0.61, 0)))
-	_add_pin_instances("WaypointRings", ring, ring_mat, rings)
-	_add_pin_instances("WaypointShafts", shaft, shaft_mat, shafts)
-	_add_pin_instances("WaypointGems", gem, gem_mat, gems)
+	_add_pin_instances("WaypointRings", ring, ring_mat)
+	_add_pin_instances("WaypointShafts", shaft, shaft_mat)
+	_add_pin_instances("WaypointGems", gem, gem_mat)
 
 
-func _add_pin_instances(label: String, mesh: Mesh, material: Material, transforms: Array) -> void:
+func _add_pin_instances(label: String, mesh: Mesh, material: Material) -> void:
 	var instance := MultiMeshInstance3D.new()
 	instance.name = label
 	var multi := MultiMesh.new()
 	multi.transform_format = MultiMesh.TRANSFORM_3D
 	multi.mesh = mesh
-	multi.instance_count = transforms.size()
-	for i in transforms.size():
-		multi.set_instance_transform(i, transforms[-1-i])
-	# Destination first so shrinking the visible prefix removes passed markers.
 	_route_batches.append(multi)
 	instance.multimesh = multi
 	instance.material_override = material

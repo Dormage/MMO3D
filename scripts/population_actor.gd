@@ -132,7 +132,7 @@ func display_motion(point: Vector3, target_id: int, delta: float) -> void:
 		return
 	_stride_left = STRIDE_GRACE
 	rotation.y = lerp_angle(rotation.y, atan2(direction.x,direction.z)+yaw_offset, minf(1.0,TURN_RATE*delta))
-	if species in PACED_STRIDE and _player:
+	if _paced() and _player:
 		_dragon_stride(direction.length()/maxf(delta,.001),delta)
 	elif species in DEEP_FAUNA and _player:
 		# Hysteresis prevents minor snapshot jitter alternating between takes.
@@ -485,11 +485,21 @@ func _loop(clip: String) -> void:
 		anim.loop_mode = Animation.LOOP_LINEAR
 
 
-# Match the distance baked into the dragons’ and Prismarch’s planted-foot cycles.
+# Match the distance baked into the planted-foot cycles: ground speed of the walk
+# and run clips in m/s, and where the gait changes going up and coming down.
+# The golems' speeds are set in tools/build_golems.py (march).
 # Filter replication jitter and leave a band between gait transitions.
 const STRIDE_DRAGONS := ["rimefang","azure_dragon"]
-const PACED_STRIDE := STRIDE_DRAGONS + ["prismarch"]
+const DRAGON_STRIDE := [1.1,2.8,1.94,1.72]
+const GOLEM_STRIDE := [1.3,2.08,1.75,1.55]
+const PACED_STRIDE := {"rimefang":DRAGON_STRIDE,"azure_dragon":DRAGON_STRIDE,"prismarch":[1.44,4.1,2.7,2.4],
+	"cinderclasp":[.99,2.6,1.7,1.5],"gloamstalker":[1.12,2.8,1.8,1.6],"orivane":[1.35,2.8,1.8,1.6],
+	"golem1":GOLEM_STRIDE,"golem2":GOLEM_STRIDE,"golem3":GOLEM_STRIDE}
+const Gait := preload("res://scripts/creature_gait.gd")
 var _stride_speed := 0.0
+
+func _paced() -> bool:
+	return species in PACED_STRIDE or Gait.LEGS.has(species)
 
 func _dragon_stride(speed: float, delta: float) -> void:
 	var current := _player.current_animation
@@ -497,16 +507,22 @@ func _dragon_stride(speed: float, delta: float) -> void:
 		_stride_speed = speed
 	else:
 		_stride_speed = lerpf(_stride_speed,speed,1.0-exp(-14.0*delta))
-	var running := _stride_speed > (1.72 if current == _clips.run else 1.94)
-	_play(_clips.run if running else _clips.walk,.16)
-	_player.speed_scale = clampf(_stride_speed/(2.8 if running else 1.1),.55,1.68)
+	var pace: Array = PACED_STRIDE.get(species,DRAGON_STRIDE) if not Gait.LEGS.has(species) else Gait.pace(species)
+	var running: bool = _stride_speed > pace[3 if current == _clips.run else 2]
+	var next: String = _clips.run if running else _clips.walk
+	var turning: bool = current != next and current in [_clips.walk,_clips.run]
+	var phase := _player.current_animation_position/_player.current_animation_length if turning else 0.
+	_play(next,.16)
+	if turning: # The same foot stays forward when the gait changes.
+		_player.seek(phase*_player.current_animation_length)
+	_player.speed_scale = clampf(_stride_speed/pace[1 if running else 0],.55 if pace == DRAGON_STRIDE else .3,1.68)
 
 
 func _play(clip: String, blend: float = 0.12) -> void:
 	if _player == null or clip.is_empty():
 		return
 	if _player.current_animation != clip or not _player.is_playing():
-		if species in PACED_STRIDE:
+		if _paced():
 			_player.speed_scale = 1.0
 		_player.play(clip, blend)
 
@@ -769,7 +785,7 @@ func combat_pose(role: String, duration: float, sampled := false) -> void:
 	var clip: String = _clips.get(role, "")
 	if not clip.is_empty():
 		# Strike and frost seek to the combat clock, including through recovery.
-		if species in PACED_STRIDE:
+		if _paced():
 			_player.speed_scale = 1.0
 		_player.play(clip, 0.07, 0.0 if sampled else 1.0)
 	else:
@@ -789,7 +805,7 @@ func pursue(point: Vector3, in_reach: bool, pace := 1.0) -> void:
 		return
 	velocity.x = direction.x * 2.8 * pace
 	velocity.z = direction.z * 2.8 * pace
-	if species in PACED_STRIDE:
+	if _paced():
 		_dragon_stride(2.8*pace,get_physics_process_delta_time())
 		return
 	var running := species == "eclipse_seraph" or (species in DEEP_FAUNA and 2.8*pace > 2.1)

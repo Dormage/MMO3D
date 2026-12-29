@@ -156,6 +156,19 @@ pub fn apply(
     let dealt = amount.min(hp_before);
     let hp_after = hp_before - dealt;
     if let Some(actor) = world.actor_mut(target) {
+        if dealt > 0
+            && actor.arena_match.is_none()
+            && actor
+                .species()
+                .is_some_and(|s| !crate::game::services::population::drops_essence(s))
+        {
+            if hp_before >= actor.max_hp() {
+                actor.relic_hits.clear();
+            }
+            if source_actor.is_hero() {
+                actor.relic_hits.insert(source, now);
+            }
+        }
         actor.hp = hp_after;
     }
     let lethal = hp_after <= 0;

@@ -1,5 +1,6 @@
 extends RefCounted
 
+const RELIC_TINT := Color("bd89ff")
 const CAPACITY := 35
 const ICON_DIR := "res://assets/ui/equipment/"
 const SLOTS := {
@@ -40,9 +41,12 @@ const MATERIALS := {
 }
 const COLORS := preload("res://scripts/weapon_aura.gd").COLORS
 var rows: Dictionary
+## What must not happen to an item. The server sends its own list on entering the world.
+var rules: Dictionary
 
 func _init() -> void:
 	rows = JSON.parse_string(FileAccess.get_file_as_string("res://data/equipment.json"))
+	rules = JSON.parse_string(FileAccess.get_file_as_string("res://data/item_rules.json"))
 	for key in MATERIALS:
 		var data: Array = MATERIALS[key]
 		rows[key] = {"slot":"", "icon":data[2]+".png", "tiers":{}}
@@ -51,6 +55,14 @@ func _init() -> void:
 	rows["cape"] = {"icon":"cape.png","slot":"back","tiers":{}}
 	for t in range(1,7):
 		rows["cape"].tiers[str(t)] = {"id":-200-t,"name":"Cape","stats":{}}
+
+## `rule` is no_destroy, no_trade or no_sell.
+func forbids(key: String, rule: String) -> bool:
+	return rules.get(key,{}).get(rule,false)
+
+## An auction is both a sale and a trade.
+func auctionable(key: String) -> bool:
+	return not forbids(key,"no_trade") and not forbids(key,"no_sell")
 
 func row(item: Dictionary) -> Dictionary:
 	return rows[item.key].tiers[str(item.tier)]

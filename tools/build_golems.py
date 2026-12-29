@@ -293,7 +293,25 @@ for variant in (1,2,3):
             body.arm(s,at,pole.lerp(wide,lift*(1-home)),chest)
         brace=lift*(1-home)
         stand(moved,{s:(.12*brace,(-.22 if s>0 else .10)*brace,.10*sin(pi*lift)*(s>0)+.08*sin(pi*home)*(s>0)) for s in (-1,1)})
-    for name,length in [('Idle',96),('Walk',42),('Run',26),('Attack',FRAMES),('Smash',FRAMES),('Hit',12),('Death',48)]:
+    def march(t,run):
+        """Speeds over ground, in game: 1.3 m/s and 2.08 m/s. They are repeated in
+        population_actor.gd (STRIDES), where playback follows the real speed."""
+        duty=.46 if run else .6
+        seconds=(22 if run else 24)/30
+        phase,pelvis,lean=body.stride(t,(2.08 if run else 1.3)/.7*seconds*duty,duty,lift=.3 if run else .2,
+            drop=.15 if run else .1,bob=-.035 if run else .025,yaw=13 if run else 10,sway=.05 if run else .09,toe=.57,heel=.3)
+        reach=cos(tau*phase[1])
+        chest=about('X',13 if run else 7)@about('Z',(15 if run else 11)*reach)@about('Y',(4 if run else 6)*lean)
+        body.turn('Chest',chest,pelvis)
+        b=rig.pose.bones['Chest']; b.location=(0,0,0); b.keyframe_insert('location',frame=frame)
+        body.turn('Head',about('X',4 if run else 2)@about('Z',3*reach),chest)
+        for s in (-1,1):
+            suffix='.R' if s<0 else '.L'
+            swing=cos(tau*(phase[s]-.04))
+            pose('Bicep'+suffix,(25 if run else 22)*swing,s*-4)
+            pose('Forearm'+suffix,-(24 if run else 14)+8*swing)
+            pose('Fist'+suffix,5)
+    for name,length in [('Idle',96),('Walk',24),('Run',22),('Attack',FRAMES),('Smash',FRAMES),('Hit',12),('Death',48)]:
         act=bpy.data.actions.new(name)
         rig.animation_data.action=act
         for frame in range(length+1):
@@ -301,27 +319,26 @@ for variant in (1,2,3):
             if name in ('Attack','Smash'):
                 punches() if name=='Attack' else smash()
                 continue
+            if name in ('Walk','Run'):
+                march(frame/length,name=='Run')
+                continue
             t=frame/length
             w=t*tau
-            stride=(1 if name=='Walk' else 1.52 if name=='Run' else 0)
             idle=sin(w) if name=='Idle' else 0
             fall=curve(0,.09,.27,.24,.63,1,.92,1) if name=='Death' else 0
             hit=curve(0,.99,.73,.32,0) if name=='Hit' else 0
-            bob=-.074*stride*sin(w)**2
-            pose('Root',up=bob-.49*fall,forward=-.1*hit)
-            pose('Chest',-4+idle*2+12*hit-61*fall,3*stride*sin(w),9*stride*sin(w)+9*hit,up=.045*idle)
-            pose('Head',7*hit-12*fall,0,5*idle-6*stride*sin(w))
+            pose('Root',up=-.49*fall,forward=-.1*hit)
+            pose('Chest',-4+idle*2+12*hit-61*fall,0,9*hit,up=.045*idle)
+            pose('Head',7*hit-12*fall,0,5*idle)
             for s in (-1,1):
                 suffix='.R' if s<0 else '.L'
-                swing=s*stride*sin(w)
-                step=max(0,s*cos(w))*stride
-                bend=23*step+48*fall
-                pose('Thigh'+suffix,18*swing-bend)
+                bend=48*fall
+                pose('Thigh'+suffix,-bend)
                 pose('Shin'+suffix,2*bend)
-                pose('Boot'+suffix,-18*swing-bend+7*step)
-                pose('Bicep'+suffix,-21*swing+17*hit+39*fall,
+                pose('Boot'+suffix,-bend)
+                pose('Bicep'+suffix,17*hit+39*fall,
                      s*(3*idle-11*fall))
-                pose('Forearm'+suffix,-6-4*idle-13*step+21*fall)
+                pose('Forearm'+suffix,-6-4*idle+21*fall)
                 pose('Fist'+suffix,5)
         track=rig.animation_data.nla_tracks.new()
         track.name=name

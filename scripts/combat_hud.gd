@@ -10,6 +10,25 @@ var engagement := 0
 var foes: Array = []
 var message := ""
 
+## Name colours by how many tiers a monster is above the player's weapon.
+const TIER_GAP := {-2:Color("#74d66b"),-1:Color("#a3a7ad"),0:Color("#ffe066"),1:Color("#ff9d3c"),2:Color("#ff5548")}
+
+## [tier, is a boss] from the server, or empty while it is not known.
+func monster_tier(actor: Node) -> Array:
+	var net = combat.player.network
+	if not net or not actor is PopulationActor or not "monster_tiers" in net:
+		return []
+	return net.monster_tiers.get(actor.species,[])
+
+func monster_color(actor: Node, unknown: Color) -> Color:
+	var row := monster_tier(actor)
+	if row.is_empty():
+		return unknown
+	return TIER_GAP[clampi(row[0]-weapon_tier(combat.player),-2,2)]
+
+func weapon_tier(actor: Node) -> int:
+	return actor.equipment.get("main_hand",["",1])[1]
+
 func target_frame() -> Rect2:
 	return Rect2(size.x*.5-155,16 if size.x>=1000 else 112,310,78)
 
@@ -52,17 +71,11 @@ func _ready() -> void:
 	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	mouse_filter = MOUSE_FILTER_IGNORE
 	add_child(preload("res://scripts/minimap.gd").new())
-	texture_filter = TEXTURE_FILTER_NEAREST
-	tooltip.mouse_filter = MOUSE_FILTER_IGNORE
-	tooltip.custom_minimum_size.x = 328
-	tooltip.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	tooltip.add_theme_font_size_override("font_size", 15)
-	var style := StyleBoxFlat.new()
-	style.bg_color = DARK
-	style.border_color = GOLD
-	style.set_border_width_all(1)
-	style.set_content_margin_all(12)
-	tooltip.add_theme_stylebox_override("normal", style)
+	var hidden_monsters := preload("res://scripts/hidden_monsters.gd").new()
+	hidden_monsters.name = "HiddenMonsters"
+	hidden_monsters.combat = combat
+	add_child(hidden_monsters)
+	texture_filter = TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	tooltip.hide()
 	add_child(tooltip)
 
@@ -196,7 +209,10 @@ func _draw() -> void:
 		var by_name := {}
 		for peer in net.peers.values():
 			by_name[peer.get_meta("inspect_name","")] = peer
-		for member in net.chat.social.party:
+		var members: Array = net.chat.social.party
+		if net.arena and net.arena.active:
+			members = net.arena.mates().map(func(row): return row.name)
+		for member in members:
 			if member==nameplate: continue
 			var peer: Node = by_name.get(member)
 			_frame(Rect2(16,y,212,56),member,peer,
@@ -237,10 +253,16 @@ func _draw() -> void:
 			var peer_name: bool = Nameplates.show_name(peer_category,peer_target,in_fight)
 			var peer_hp_bar: bool = Nameplates.show_hp(peer_category,peer_target,in_fight,peer_hp,peer_max)
 			var peer_effects: Dictionary = combat.effects_for(peer)
+			var peer_fighting: bool = foes.has(-int(peer.get_meta("peer_id",0)))
+			var tone := RED if peer_fighting else GOLD
+			if net.arena and net.arena.active:
+				# Tell the teams apart at a glance.
+				var mate: bool = net.arena.is_mate(int(peer.get_meta("peer_id",0)))
+				tone = Color("52ce9b") if mate else RED
+				peer_hp_bar = peer_hp > 0
 			if not peer_name and not peer_hp_bar and not (Controls.options.bar_effects and not peer_effects.is_empty()):
 				continue
-			var peer_fighting: bool = foes.has(-int(peer.get_meta("peer_id",0)))
-			_player_bar(camera,peer,float(peer_hp)/peer_max if peer_max>0 else 0.0,RED if peer_fighting else GOLD,peer_effects,peer.get_meta("inspect_name","Player"),peer_name,peer_hp_bar,peer_target)
+			_player_bar(camera,peer,float(peer_hp)/peer_max if peer_max>0 else 0.0,tone,peer_effects,peer.get_meta("inspect_name","Player"),peer_name,peer_hp_bar,peer_target)
 	var mobs := get_tree().get_nodes_in_group("island_enemies")
 	if enemy is PopulationActor and enemy in mobs:
 		mobs.erase(enemy) # Last, so no other bar or name covers the target's.
@@ -263,7 +285,7 @@ func _draw() -> void:
 		var show_name: bool = Nameplates.show_name(mob_category,target_mob,in_fight)
 		var show_bar: bool = Nameplates.show_hp(mob_category,target_mob,in_fight,actor.health,actor.max_health)
 		if show_name:
-			_text(screen - Vector2(0, 6), actor.display_name, Color.WHITE, 13, true)
+			_text(screen - Vector2(0, 6), actor.display_name, monster_color(actor,Color.WHITE), 13, true)
 		var width := 80.0
 		if show_bar:
 			_health_bar(screen - Vector2(width / 2.0, 0), width, bar_ratio, RED, target_mob)
@@ -339,8 +361,19 @@ const SLOT_NAMES := ["Attack", "Weapon", "Shield", "Head", "Body", "Legs", "Boot
 const STEP := 70.0
 var icons := {}
 const AbilityText := preload("res://scripts/ability_text.gd")
-var tooltip := AbilityText.label(328)
-var hover_text := ""
+var tooltip := preload("res://scripts/effect_cards.gd").new()
+## The card under the pointer (title, facts, icon, text), and its skill or effect.
+var hover := {}
+var hover_key := ""
+
+func _hover(key: String, basic := false, about := "") -> void:
+	var definitions: Dictionary = combat.skills.definitions
+	hover_key = key
+	var row: Dictionary = definitions.get(key,{})
+	var facts := AbilityText.facts(row,basic)
+	hover = {"title":row.get("name",key.capitalize()),"icon":row.get("icon",""),
+		"facts":"  ·  ".join([about,facts].filter(func(part): return part != "")),
+		"text":AbilityText.format(key,definitions) if row else ""}
 
 
 func _hotbar_origin() -> Vector2:
@@ -370,7 +403,8 @@ func _draw_hotbar(target_effects: Dictionary) -> void:
 	var mouse := pointer
 	if has_meta("inspect_passive"):
 		remove_meta("inspect_passive")
-	hover_text = ""
+	hover = {}
+	hover_key = ""
 	var bar := Rect2(start - Vector2(6, 6), Vector2(STEP * 7 + 12, 80))
 	occupied.append(bar)
 	draw_rect(bar, DARK)
@@ -397,13 +431,9 @@ func _draw_hotbar(target_effects: Dictionary) -> void:
 				var tint := Color("#ff5048") if remaining < 3 else (Color.YELLOW if remaining < 5 else Color.WHITE)
 				_text(at + Vector2(33, 40), "%.1f" % maxf(.1,remaining), tint, 18, true)
 			if hovered:
-				hover_text = row.name
-				if i > 0:
-					hover_text += "   ·   %.1fs cooldown" % (row.cooldown_ms * 0.001)
-				if row.description != "":
-					hover_text += "\n" + AbilityText.format(key,skills.definitions)
+				_hover(key,i==0,SLOT_NAMES[i] if i==0 else SLOT_NAMES[i]+" skill")
 		elif hovered:
-			hover_text = "Equip " + SLOT_NAMES[i].to_lower() + " gear to unlock"
+			hover = {"title":SLOT_NAMES[i],"text":"Equip " + ("a weapon" if i < 2 else "a shield" if i == 2 else SLOT_NAMES[i].to_lower() + " gear") + " to unlock this slot."}
 		if i == skills.pressed_slot:
 			draw_rect(box.grow(-2), Color("#ffdb7033"))
 			edge = GOLD
@@ -432,12 +462,18 @@ func _draw_hotbar(target_effects: Dictionary) -> void:
 		if box.has_point(mouse):
 			set_meta("inspect_passive",{"key":id,"tier":passives.neck[1]})
 	_effects(target_effects, target_frame().position+Vector2(0,96))
-	tooltip.visible = not hover_text.is_empty() and not get_tree().has_group("open_inventory")
+	tooltip.visible = not hover.is_empty() and not get_tree().has_group("open_inventory")
 	if tooltip.visible:
-		if tooltip.text != hover_text: tooltip.text = hover_text
-		tooltip.reset_size()
-		tooltip.position = Vector2(clampf(mouse.x - 156, 16, size.x - 350),
-				maxf(144, start.y - tooltip.size.y - 18) if mouse.y > size.y * 0.5 else mouse.y + 30)
+		# The skill sits next to the pointer. Its effects go above it at the hotbar and below it elsewhere.
+		var above := mouse.y > size.y*.5
+		var definitions: Dictionary = skills.definitions
+		tooltip.present(hover,AbilityText.references([hover_key],definitions) if hover_key else [],definitions,above)
+		var room := start.y-26.0 if above else size.y-mouse.y-46.0
+		tooltip.scale = Vector2.ONE*minf(1,room/tooltip.size.y)
+		var span: Vector2 = tooltip.size*tooltip.scale
+		tooltip.position = Vector2(clampf(mouse.x-span.x*.5,16,size.x-span.x-16),
+				start.y-18-span.y if above else mouse.y+30).round()
+		occupied.append(tooltip.get_global_rect())
 
 
 func in_combat() -> bool:
@@ -491,9 +527,7 @@ func _effects(group: Dictionary, at: Vector2) -> void:
 		if state.count > 1:
 			_text(box.position + Vector2(4, 35), str(state.count), GOLD, 14)
 		if box.has_point(pointer):
-			hover_text = row.name
-			if combat.skills.definitions.has(key):
-				hover_text += "\n" + AbilityText.format(key,combat.skills.definitions)
+			_hover(key,false,"Active effect")
 		index += 1
 
 
@@ -748,11 +782,15 @@ func _frame(rect: Rect2, title: String, actor: Node, hp: int, maximum: int, figh
 	_portrait(center,radius-1,actor,title)
 	draw_arc(center,radius,-2.9,-.35,40,Color("ffe7a0"),1.5,true)
 	var baseline := at.y+(21 if small else 25)
-	var has_tier := actor != null and "equipment" in actor
+	var row := monster_tier(actor)
+	var tier: int = weapon_tier(actor) if actor != null and "equipment" in actor else row[0] if row and row[1] else 0
+	var has_tier := tier > 0
 	var title_width := right-left-(32 if has_tier else 0)
-	draw_string(HudSkin.font(),Vector2(left,baseline),title,HORIZONTAL_ALIGNMENT_LEFT,title_width,16 if small else 19,HudSkin.PALE)
+	var points := 16 if small else 19
+	while points > 12 and HudSkin.font().get_string_size(title,HORIZONTAL_ALIGNMENT_LEFT,-1,points).x > title_width:
+		points -= 1
+	draw_string(HudSkin.font(),Vector2(left,baseline),title,HORIZONTAL_ALIGNMENT_LEFT,title_width,points,monster_color(actor,HudSkin.PALE))
 	if has_tier:
-		var tier: int = actor.equipment.get("main_hand",["",1])[1]
 		var badge := Vector2(right-13,baseline-6)
 		_panel(Rect2(badge-Vector2(14,9),Vector2(28,18)),4,accent)
 		_panel(Rect2(badge-Vector2(13,8),Vector2(26,16)),3,Color("432817"))
@@ -826,7 +864,7 @@ func _outline_parts(root: Node3D) -> Array:
 	return parts
 
 func _wants_outline(part: MeshInstance3D) -> bool:
-	if part.has_meta("target_outline") or part.mesh == null:
+	if part.has_meta("target_outline") or part.name == "BossRelic" or part.mesh == null:
 		return false
 	if part.layers == 0 or not part.is_visible_in_tree():
 		return false

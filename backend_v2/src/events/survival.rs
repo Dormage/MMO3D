@@ -26,14 +26,16 @@ event_enum! {
     /// Timed PvE arena timers, scores, and lifecycle requests.
     pub enum SurvivalEvent ["survival"] {
         /// A player at the desk asked to enter a run.
+        /// `detailed` clients understand the full statistics.
         Start = "start" {
             player: i64,
+            detailed: bool,
         },
         /// Deadline check at cleanup.
         After = "after" {
             tick: u64,
         },
-        /// Final damage reported after a hit lands on a monster.
+        /// Final damage reported after a hit lands on or by an arena hero.
         Damage = "damage" {
             source: i64,
             target: i64,

@@ -161,6 +161,10 @@ func build(map: Node3D) -> void:
 				continue
 			if cache_id == "wetlands" and _under_marsh_deck(cen):
 				continue
+			# The shore wall stands where the ground crosses this height
+			# (wetland_landscape.gd _shore), so keep a body's width from it.
+			if cache_id == "wetlands" and minf(a.y,minf(b.y,c.y)) <= 0.065 and not Marsh.on_span(cen,2.4):
+				continue
 			# Keep routes on graded trails instead of cutting across the steep
 			# plateau shoulders where a player capsule slides back downhill.
 			if cache_id in ["island","pines"] and (absf(n.y) < 0.85 or (cache_id=="pines" and _under_rail(cen))):
@@ -301,6 +305,8 @@ func build(map: Node3D) -> void:
 							obstacles.append_array([a,b,c])
 					if not obstacles.is_empty():
 						src.add_faces(obstacles,cs.global_transform)
+	if cache_id=="wetlands":
+		src.add_faces(Marsh.faces(false,true),Transform3D.IDENTITY)
 	if cache_id=="ruins2":
 		# The cistern rim is classified as a low step by the general collision pass.
 		var rim := PackedVector3Array()

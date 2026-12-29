@@ -22,6 +22,7 @@
     <button data-view="market">Black Market</button>
     <button data-view="quests">Quests</button>
     <button data-view="activity">Chat &amp; logs</button>
+    <button data-view="resources">Farmed resources</button>
     <button data-view="network">Network</button>
     <button data-view="server">Server configuration</button>
   </nav>
@@ -150,7 +151,7 @@
     <summary>World editor </summary>
     <div class="editBar">
       <select id="regionChoice" aria-label="Map" disabled></select>
-      <select id="category" aria-label="Edit layer" disabled><option value="layout">Monsters</option><option value="safe">Safe zones</option><option value="resources">Resources</option><option value="npcs">NPCs</option></select>
+      <select id="category" aria-label="Edit layer" disabled><option value="layout">Monsters</option><option value="safe">Safe zones</option><option value="resources">Resources</option><option value="npcs">NPCs</option><option value="teleports">Teleports</option></select>
       <label id="typeLabel" for="species">Monster type</label>
       <select id="species"><option value="">All species</option></select>
       <img id="choiceIcon" alt="" hidden>
@@ -172,12 +173,12 @@
     <p id="feedback" role="status">Loading navigation…</p>
     <div class="atlas">
       <div class="mapFrame">
-        <canvas id="terrain" tabindex="0" aria-label="Living Wetlands navigation map. Arrow keys pan, plus and minus zoom, Home resets."></canvas>
+        <canvas id="terrain" tabindex="0" aria-label="The Hollow Mire navigation map. Arrow keys pan, plus and minus zoom, Home resets."></canvas>
         <div class="mapTools"><button id="closer" aria-label="Zoom in">+</button><button id="farther" aria-label="Zoom out">−</button><button id="fit">Fit map</button></div>
         <output id="coords">Move over the map to inspect terrain</output>
       </div>
       <div class="mapKey">
-        <h2 id="regionName">Living Wetlands</h2>
+        <h2 id="regionName">The Hollow Mire</h2>
         <p id="mapTime" role="status">Loading…</p>
         <section id="zonePanel" hidden>
           <h3 id="zoneTitle">Spawn polygon</h3>
@@ -209,6 +210,7 @@
           <p id="limits"></p>
         </div>
         <div id="npcTools" hidden>
+          <button id="cityServices" hidden>Add missing city services</button>
           <h3>NPC facing</h3>
           <label>Degrees<input id="yaw" type="number" step="1" min="-360" max="360" value="0"></label>
           <button id="turnLeft">↶ 45°</button> <button id="turnRight">↷ 45°</button>
@@ -220,6 +222,14 @@
           <button id="safeGates">Add zones around teleports</button>
           <p>Covers the gate and the spot where players arrive. Teleports already inside a zone are skipped.</p>
         </section>
+        <section id="gateTools" hidden>
+          <h3>Teleports on this map</h3>
+          <ul id="gateList"></ul>
+          <div id="gateEdit" hidden>
+            <label for="gateTarget">Leads to</label><select id="gateTarget"></select>
+            <div class="editBar"><button id="followGate">Go to the other end</button><button id="deleteGate">Delete teleport</button></div>
+          </div>
+        </section>
         <section id="draftView" hidden>
           <h3>3D draft</h3>
           <img id="draftFrame" hidden alt="Godot view of draft placements">
@@ -229,7 +239,9 @@
           <p>Select a point on the map to focus. In Godot, drag to orbit, scroll to zoom and use WASD to move. Uncheck for a sample at active counts.</p>
         </section>
         <h3>Layers</h3>
-        <label><input id="showGround" type="checkbox" checked><i class="ground"></i> Walkable terrain</label>
+        <label><input id="showPicture" type="checkbox" checked><i class="picture"></i> Map picture</label>
+        <label><input id="showGround" type="checkbox"><i class="ground"></i> Walkable terrain</label>
+        <label><input id="showGates" type="checkbox" checked><i class="gate"></i> Teleports <b id="numGates"></b></label>
         <label><input id="showSafe" type="checkbox" checked><i class="safeArea"></i> Safe zones <b id="numSafe"></b></label>
         <label><input id="showMonsterAreas" type="checkbox" checked><i class="monsterArea"></i> Monster areas <b id="numMonsterAreas"></b></label>
         <label id="resourceAreaToggle" hidden><input id="showResourceAreas" type="checkbox" checked><i class="resourceArea"></i> Resource areas</label>
@@ -240,9 +252,10 @@
         <label><input id="showPlayers" type="checkbox" checked><i class="player"></i> Players <b id="numPlayers"></b></label>
         <h3>Placement</h3>
         <p id="safeHelp" hidden>Players in a green zone cannot attack or be attacked, and monsters cannot enter. Everywhere else is open PvP. A zone cannot touch a red monster area or spawn point. With Move, drag a zone, a corner, or a small dot between corners to add one. With Delete, click a corner or a zone.</p>
+        <p id="gateHelp" hidden>Purple diamonds are teleports and small circles are where players arrive. Each teleport leads to one on another map and back. To add a pair, place one here, switch the map, place the other, choose where it leads, then save once. Travel gates open the list of maps, so they can only be moved. Those of Greenmarch and Black Dragon Lair are part of the scenery.</p>
         <p id="resourceHelp" hidden>Gold rings are possible spawn points. Green and orange dots show live resources. Keep resources over 2 m apart. Removing an occupied site cancels gathering there.</p>
         <p id="monsterHelp">Gold rings are possible spawn points. Red dots are live monsters. Keep points over 2 m apart. Painting is optional. Surviving monsters keep their homes until respawn.</p>
-        <p>Drag to pan · Scroll to zoom<br>Higher ground is lighter. Dark gaps are outside the connected walking surface.</p>
+        <p>Drag to pan · Scroll to zoom<br>Walkable terrain shows where players can go. Higher ground is lighter.</p>
       </div>
     </div>
   </details>
@@ -266,6 +279,7 @@
         <select id="plFilter" aria-label="Show">
           <option value="all">Everyone</option><option value="online">Online now</option>
           <option value="player">Players</option><option value="bot">Bots</option><option value="gm">Game masters</option>
+          <option value="suspended">Suspended</option>
         </select>
         <p id="plCount"></p>
         <div id="plList"></div>
@@ -275,6 +289,9 @@
         <div class="toolbar">
           <h3 id="plName"></h3>
           <button id="plRename">Rename</button>
+          <button id="plKick" title="Takes the character out of the world, also when the connection is stuck. They can sign in again." hidden>Kick</button>
+          <button id="plSuspend" title="Only this character. The player can still use other characters of the account."></button>
+          <button id="plSuspendAccount" title="All characters of the account. The player cannot sign in."></button>
           <label id="plRoleLabel" title="Game masters keep all their gear when they die. The role belongs to the account.">Role<select id="plRole"><option value="player">Player</option><option value="gm">Game master</option></select></label>
         </div>
         <p id="plWhere"></p>
@@ -329,6 +346,10 @@
       <form id="createAccount"><label>Username<input name="username" autocomplete="off" required></label><label>Password<input name="password" type="password" autocomplete="new-password" required></label><label>Character name<input name="characterName" autocomplete="off" placeholder="Defaults to username"></label><button>Create account</button></form>
   </details></section>
   <section data-page="items" class="panel"><div><h2>Equipment database editor</h2><p>Edit an item tier's display name and combat stats. Changes save to <code>data/equipment.json</code> and take effect on the server immediately.</p><label>Item and tier<select id="editTier"></select></label><label>Display name<input id="editName" maxlength="100"></label><div id="statEditor" class="stats"></div><button id="saveItem">Save item tier</button></div></section>
+  <section data-page="items" class="panel"><h2>Item protection</h2><p>What must not happen to an item. It covers every tier, works for gear, materials and quest items, and applies right away.</p>
+    <ul><li><b>Can't be destroyed</b>: stays with the player on death, a killer can't loot it, and it can't be dropped.</li><li><b>Can't be traded</b>: no player trades, guild bank or auction house.</li><li><b>Can't be sold</b>: no shops, Black Market or auction house.</li></ul>
+    <div class="table-wrap"><table><thead><tr><th>Item</th><th>Can't be destroyed</th><th>Can't be traded</th><th>Can't be sold</th></tr></thead><tbody id="ruleRows"></tbody></table></div>
+    <label>Add an item<select id="ruleAdd"></select></label></section>
   <section data-page="quests" class="panel">
     <h2>Quest authoring</h2>
     <p>Fixed quest shapes: collect, kill, deliver, craft, gather, talk and prerequisite quests. Pick references from the lists; the server validates and saves the whole quest at once.</p>
@@ -391,8 +412,53 @@
   </section>
   <section data-page="overview" class="panel"><h2>Live monsters</h2><div class="table-wrap"><table><thead><tr><th>Region</th><th>Species</th><th>Position</th><th>Target</th></tr></thead><tbody id="monsters"></tbody></table></div></section>
   <section data-page="activity" class="panel split"><div><h2>Gold ledger</h2><div id="ledger" class="log"></div></div><div><h2>Recent actions</h2><div id="actions" class="log"></div></div></section>
+  <section class="panel" data-page="resources">
+    <div class="toolbar netHead">
+      <h2>Farmed resources</h2>
+      <label>Show the last <select id="resWindow"><option value="1">hour</option><option value="6">6 hours</option><option value="24" selected>24 hours</option><option value="168">7 days</option><option value="720">30 days</option></select></label>
+    </div>
+    <p id="resNote" role="status">Loading…</p>
+    <div id="resCharts" class="networkGrid">
+      <figure id="resFarmed">
+        <figcaption><h3>Collected in this time</h3></figcaption>
+        <svg role="img" aria-label="Wood, metal and essence collected, added up over the chosen time, with a line for the perfect ratio of each"></svg>
+        <div class="netTip" hidden></div>
+        <div class="resLegend"></div>
+      </figure>
+      <figure id="resHeld">
+        <figcaption><h3>In circulation</h3></figcaption>
+        <svg role="img" aria-label="Wood, metal and essence that players hold over the chosen time, with a line for the perfect ratio of each"></svg>
+        <div class="netTip" hidden></div>
+        <div class="resLegend"></div>
+      </figure>
+    </div>
+    <p id="resRatio"></p>
+    <h3>How close to the maximum</h3>
+    <p>The maximum is what the maps can give if every tree, rock and creature is used up the moment it comes back.</p>
+    <div class="table-wrap"><table><thead><tr><th scope="col">Resource</th><th scope="col">Of maximum</th><th scope="col">Used up per hour</th><th scope="col">Maximum per hour</th><th scope="col">Came back per hour</th><th scope="col">Places on the maps</th><th scope="col">Collected per hour</th></tr></thead><tbody id="resYield"></tbody></table></div>
+    <h3>Where it is now</h3>
+    <div class="table-wrap"><table><thead><tr><th scope="col">Resource</th><th scope="col">Bags</th><th scope="col">Banks</th><th scope="col">Auction house</th><th scope="col">On the ground</th><th scope="col">Total</th></tr></thead><tbody id="resPlaces"></tbody></table></div>
+    <h3>Collected per map</h3>
+    <p>Below each number: share of that map's maximum.</p>
+    <div class="table-wrap"><table><thead><tr><th scope="col">Map</th><th scope="col">Wood</th><th scope="col">Metal</th><th scope="col">Essence</th></tr></thead><tbody id="resMaps"></tbody></table></div>
+  </section>
   <section class="panel" data-page="network">
-    <h2>Network overview</h2>
+    <div class="toolbar netHead">
+      <h2>Network overview</h2>
+      <label>Charts show the last <select id="netWindow"><option value="60">1 minute</option><option value="300" selected>5 minutes</option><option value="900">15 minutes</option><option value="3600">1 hour</option></select></label>
+    </div>
+    <div id="netCharts" class="networkGrid">
+      <figure id="netMessages">
+        <figcaption><h3>Messages per second</h3><span class="netLegend"></span></figcaption>
+        <svg role="img" aria-label="Messages per second, incoming and outgoing, over the chosen time window"></svg>
+        <div class="netTip" hidden></div>
+      </figure>
+      <figure id="netBytes">
+        <figcaption><h3>Traffic per second</h3><span class="netLegend"></span></figcaption>
+        <svg role="img" aria-label="Traffic per second, incoming and outgoing, over the chosen time window"></svg>
+        <div class="netTip" hidden></div>
+      </figure>
+    </div>
     <div class="networkGrid">
       <div class="networkTable">
         <h3>Incoming <span id="networkInSummary"></span></h3>
@@ -443,5 +509,7 @@
 <script src="/admin/monsters.js"></script>
 <script src="/admin/bots.js"></script>
 <script src="/admin/players.js"></script>
+<script src="/admin/network.js"></script>
+<script src="/admin/resources.js"></script>
 </body>
 </html>

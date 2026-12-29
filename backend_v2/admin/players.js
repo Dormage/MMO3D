@@ -93,11 +93,12 @@
 
   /* ---- List ---- */
 
+  const suspended = row => row.account_suspended ? "Account suspended" : row.suspended ? "Suspended" : "";
   const doing = row => row.online ? row.plan || row.doing || "online" : "offline";
   function list() {
     const text = $("plSearch").value.trim().toLowerCase(), filter = $("plFilter").value;
     const rows = roster.filter(row =>
-      (filter === "all" || (filter === "online" ? row.online : row.role === filter)) &&
+      (filter === "all" || (filter === "online" ? row.online : filter === "suspended" ? suspended(row) : row.role === filter)) &&
       (row.name.toLowerCase().includes(text) || row.username.toLowerCase().includes(text)))
       .sort((a, b) => b.online - a.online || a.name.localeCompare(b.name));
     $("plCount").textContent = `${rows.length} shown · ${roster.filter(row => row.online).length} online`;
@@ -109,6 +110,7 @@
       button.setAttribute("aria-pressed", String(row.character_id === selectedCharacter));
       const words = node("span", "", row.name);
       if (roles[row.role]) words.append(node("em", "role " + row.role, roles[row.role]));
+      if (suspended(row)) words.append(node("em", "role out", suspended(row)));
       if (row.username !== row.name) words.append(node("small", "", "@" + row.username));
       words.append(node("small", row.online ? "on" : "", doing(row)));
       button.append(words, node("b", "", Number(row.gold).toLocaleString()));
@@ -279,9 +281,14 @@
     $("plEmpty").hidden = true;
     $("plName").textContent = person.name;
     if (roles[role]) $("plName").append(node("em", "role " + role, roles[role]));
+    if (row && suspended(row)) $("plName").append(node("em", "role out", suspended(row)));
     const health = person.hp == null ? "" : ` · ${person.hp} / ${person.max_hp} health`;
     $("plWhere").textContent = `@${person.username} · ${label(person.region)}${health} · ` +
       (person.online ? row?.plan || person.doing || "online" : "offline");
+    $("plKick").hidden = !person.online;
+    $("plSuspend").hidden = $("plSuspendAccount").hidden = !row || role === "bot";
+    $("plSuspend").textContent = row?.suspended ? "Lift character suspension" : "Suspend character";
+    $("plSuspendAccount").textContent = row?.account_suspended ? "Lift account suspension" : "Suspend account";
     $("plRoleLabel").hidden = role === "bot";
     if (document.activeElement !== $("plRole")) $("plRole").value = role;
     $("stats").innerHTML = Object.entries(person.stats || {}).map(([key, value]) => card2(key, value)).join("");
@@ -308,7 +315,7 @@
       sheet();
       const time = row => new Date(row.created_at).toLocaleTimeString();
       renderLog("plActions", actions, row => `${time(row)} · ${label(row.action)}` +
-        (row.action === "admin_rename" ? ` · ${row.details}` : ""));
+        (["admin_rename", "admin_suspend", "admin_unsuspend"].includes(row.action) ? ` · ${row.details}` : ""));
       renderLog("plLedger", gold, row => `${time(row)} · ${row.delta > 0 ? "+" : ""}${row.delta} · ${label(row.reason)}` +
         (row.currency === "bank_gold" ? " (bank)" : ""));
       /* Redrawing would drop a drag or the pointer's item card. */
@@ -378,6 +385,18 @@
     $("plRole").blur();
     refresh();
   };
+  $("plKick").onclick = async () => {
+    if (confirm(`Kick ${person.name}? They can sign in again.`) && await send("/api/disconnect", {})) refresh();
+  };
+  const suspend = async wholeAccount => {
+    const row = roster.find(row => row.character_id === person.character_id);
+    const now = !(wholeAccount ? row.account_suspended : row.suspended);
+    const who = wholeAccount ? `the account @${person.username} with all its characters` : person.name;
+    if (now && !confirm(`Suspend ${who}? They leave the game at once and cannot come back until you lift it.`)) return;
+    if (await send("/api/suspend", {wholeAccount, suspended: now})) refresh();
+  };
+  $("plSuspend").onclick = () => suspend(false);
+  $("plSuspendAccount").onclick = () => suspend(true);
   $("plRename").onclick = () => {
     const form = $("plNames"), bot = roster.find(row => row.character_id === person.character_id)?.role === "bot";
     form.elements.name.value = person.name;

@@ -50,7 +50,9 @@ pub(super) fn handle(
     if target_is_hero && !hostile {
         let party = actor_ref.party.is_some()
             && actor_ref.party == target_ref.and_then(|value| value.party);
-        let text = if party {
+        let text = if actor_ref.arena_match.is_some() {
+            "Team mate"
+        } else if party {
             "Party member"
         } else if actor_ref.duel_start.is_some()
             || target_ref.is_some_and(|value| value.duel_start.is_some())

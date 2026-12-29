@@ -29,11 +29,8 @@ static func bake(plant: MeshInstance3D, surfaces: Array[int], graveyard := false
 		var faces: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
 		var positions: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
 		var cells := {}
-		var clear_spawn := marsh and plant.name == &"SM_Vegetation"
 		for i in range(0,faces.size(),3):
 			var point := plant.global_transform * positions[faces[i]]
-			if clear_spawn and point.x*point.x + point.z*point.z < 36.0:
-				continue
 			var key := Vector2i(floori(point.x/step),floori(point.z/step))
 			if not cells.has(key):
 				cells[key] = Cell.new()

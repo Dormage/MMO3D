@@ -1,7 +1,8 @@
 //! `ARENA_UPDATE`: ranked arena lists, invites, match state, and notices.
 
+use crate::protocol::binary::Writer;
 use crate::protocol::{MessageType, ProtocolError};
-use crate::storage::store::Ranking;
+use crate::storage::store::{Ranking, SurvivalScore};
 
 use super::{NetEncodable, write_binary};
 
@@ -42,6 +43,8 @@ pub enum ArenaUpdate {
         watch: bool,
         a: i64,
         b: i64,
+        /// Both teams, only for clients that asked for team sizes.
+        teams: Option<[Vec<ArenaPlayer>; 2]>,
     },
     Notice {
         text: String,
@@ -52,6 +55,38 @@ pub enum ArenaUpdate {
         survival_ms: u32,
         kills: u32,
         damage: u64,
+    },
+    /// Replaces `SurvivalResult` for clients that asked for the statistics.
+    SurvivalStats {
+        run_id: u64,
+        result: u8,
+        survival_ms: u32,
+        kills: u32,
+        damage: u64,
+        highest_hit: u32,
+        damage_taken: u64,
+        /// Place on the leaderboard, or zero.
+        place: u8,
+    },
+    SurvivalRanking {
+        rows: Vec<SurvivalScore>,
+    },
+    /// Only for clients that used the queue requests.
+    QueueState {
+        queued: bool,
+        waiting: u16,
+    },
+    /// Replaces `QueueState` for clients that asked for team sizes.
+    TeamQueue {
+        /// Team size of the queue the player is in, or zero.
+        size: u8,
+        party: bool,
+        /// Players waiting for 1v1, 2v2 and 3v3.
+        waiting: [u16; 3],
+    },
+    Ranking {
+        size: u8,
+        rows: Vec<Ranking>,
     },
 }
 
@@ -75,24 +110,13 @@ impl NetEncodable for ArenaUpdate {
                     ranking,
                 } => {
                     writer.write_u8(1);
-                    writer.write_u16_list_len(players.len())?;
-                    for player in players {
-                        writer.write_i32(player.id as i32);
-                        writer.write_string(&player.name)?;
-                    }
+                    write_players(writer, players)?;
                     writer.write_u16_list_len(matches.len())?;
                     for arena_match in matches {
                         writer.write_i64(arena_match.id);
                         writer.write_string(&arena_match.title)?;
                     }
-                    writer.write_u16_list_len(ranking.len())?;
-                    for row in ranking {
-                        writer.write_string(&row.name)?;
-                        writer.write_i64(row.rating);
-                        writer.write_i64(row.wins);
-                        writer.write_i64(row.losses);
-                        writer.write_i64(row.draws);
-                    }
+                    write_ranking(writer, ranking)?;
                 }
                 Self::Expired { id } => {
                     writer.write_u8(2);
@@ -109,14 +133,18 @@ impl NetEncodable for ArenaUpdate {
                     watch,
                     a,
                     b,
+                    teams,
                 } => {
-                    writer.write_u8(4);
+                    writer.write_u8(if teams.is_some() { 11 } else { 4 });
                     writer.write_string(title)?;
                     writer.write_u64(*start);
                     writer.write_u64(*end);
                     writer.write_u8(u8::from(*watch));
                     writer.write_i32(*a as i32);
                     writer.write_i32(*b as i32);
+                    for team in teams.iter().flatten() {
+                        write_players(writer, team)?;
+                    }
                 }
                 Self::Notice { text } => {
                     writer.write_u8(5);
@@ -136,8 +164,87 @@ impl NetEncodable for ArenaUpdate {
                     writer.write_i32(*kills as i32);
                     writer.write_u64(*damage);
                 }
+                Self::SurvivalStats {
+                    run_id,
+                    result,
+                    survival_ms,
+                    kills,
+                    damage,
+                    highest_hit,
+                    damage_taken,
+                    place,
+                } => {
+                    writer.write_u8(7);
+                    writer.write_u64(*run_id);
+                    writer.write_u8(*result);
+                    writer.write_i32(*survival_ms as i32);
+                    writer.write_i32(*kills as i32);
+                    writer.write_u64(*damage);
+                    writer.write_i32(*highest_hit as i32);
+                    writer.write_u64(*damage_taken);
+                    writer.write_u8(*place);
+                }
+                Self::QueueState { queued, waiting } => {
+                    writer.write_u8(9);
+                    writer.write_u8(u8::from(*queued));
+                    writer.write_u16(*waiting);
+                }
+                Self::TeamQueue {
+                    size,
+                    party,
+                    waiting,
+                } => {
+                    writer.write_u8(10);
+                    writer.write_u8(*size);
+                    writer.write_u8(u8::from(*party));
+                    for count in waiting {
+                        writer.write_u16(*count);
+                    }
+                }
+                Self::Ranking { size, rows } => {
+                    writer.write_u8(12);
+                    writer.write_u8(*size);
+                    write_ranking(writer, rows)?;
+                }
+                Self::SurvivalRanking { rows } => {
+                    writer.write_u8(8);
+                    writer.write_u16_list_len(rows.len())?;
+                    for row in rows {
+                        writer.write_string(&row.name)?;
+                        writer.write_i64(row.damage);
+                        writer.write_i32(row.survival_ms as i32);
+                        writer.write_i32(row.kills as i32);
+                        writer.write_u16_list_len(row.gear.len())?;
+                        for item in &row.gear {
+                            writer.write_string(&item.slot)?;
+                            writer.write_string(&item.key)?;
+                            writer.write_u8(item.tier as u8);
+                        }
+                    }
+                }
             }
             Ok(())
         })
     }
+}
+
+fn write_players(writer: &mut Writer, players: &[ArenaPlayer]) -> Result<(), ProtocolError> {
+    writer.write_u16_list_len(players.len())?;
+    for player in players {
+        writer.write_i32(player.id as i32);
+        writer.write_string(&player.name)?;
+    }
+    Ok(())
+}
+
+fn write_ranking(writer: &mut Writer, rows: &[Ranking]) -> Result<(), ProtocolError> {
+    writer.write_u16_list_len(rows.len())?;
+    for row in rows {
+        writer.write_string(&row.name)?;
+        writer.write_i64(row.rating);
+        writer.write_i64(row.wins);
+        writer.write_i64(row.losses);
+        writer.write_i64(row.draws);
+    }
+    Ok(())
 }

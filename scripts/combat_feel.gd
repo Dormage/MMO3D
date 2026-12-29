@@ -298,7 +298,7 @@ func flash(actor: Node3D, kind: String, hurt := false) -> void:
 
 ## Glow cards, trails and see-through parts would flash as solid rectangles.
 static func _solid(part: MeshInstance3D) -> bool:
-	if not part.mesh or part.mesh is PrimitiveMesh or not part.is_visible_in_tree() or part.layers == 0:
+	if part.name == "BossRelic" or not part.mesh or part.mesh is PrimitiveMesh or not part.is_visible_in_tree() or part.layers == 0:
 		return false
 	var mat := part.get_active_material(0) if part.mesh.get_surface_count() else null
 	if mat is BaseMaterial3D:

@@ -1,6 +1,7 @@
 shader_type spatial;
 render_mode unshaded, blend_add, depth_draw_never, shadows_disabled;
 
+#include "res://shaders/glow_coverage.gdshaderinc"
 uniform vec4 tint : source_color;
 uniform float tier;
 uniform bool armor;
@@ -27,4 +28,9 @@ void fragment() {
 	ALBEDO = hue * (0.25 + power * (rim + 0.38) * pulse) + mix(hue, vec3(1.0), 0.55) * hot;
 	float mask = armor ? 0.12 + power*(0.24+rim*0.4) : mix(0.18, 0.82, smoothstep(0.06, 0.32, length(point)));
 	ALPHA = mask * (0.32 + power * 0.68);
+	vec3 light_out = ALBEDO;
+	float alpha_out = ALPHA;
+	cover(light_out,alpha_out);
+	ALBEDO = light_out;
+	ALPHA = alpha_out;
 }

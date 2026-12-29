@@ -52,13 +52,11 @@ def banks():
     # contact at the plant bases. No need for millions of tiny shadow casters.
     shade = np.zeros_like(height)
     canopy = np.zeros_like(height)
-    for i in [7,4,3,1]:
+    for i in [4,3,1]:
         v = positions(i)
         u,t = (np.clip((v[:,::2]+128)*scale,0,size-1).astype(int)).T
         h = v[:,1]-height[t,u]
         ok = (h>.22)&(h<14)
-        if i==7:
-            ok &= (v[:,0]**2+v[:,2]**2>36)
         if i==4:
             ok &= (h>1.3)
         shade[t[ok],u[ok]] = 1
@@ -66,8 +64,24 @@ def banks():
         dz = np.clip(t[high]-np.int32(h[high]*4.6),0,size-1)
         dx = np.clip(u[high]-np.int32(h[high]*3.6),0,size-1)
         canopy[dz,dx] = 1
+    # Undergrowth: dark soil under each thicket with a ragged rim, and a
+    # little contact shade at every plant.
+    art = folder.parents[2]/'art/wetlands'
+    soil = np.zeros_like(height)
+    if (art/'thickets.json').exists():
+        near = np.full((size,size),-9.,'f')
+        for cx,cz,r,_ in json.loads((art/'thickets.json').read_text()):
+            near = np.maximum(near,r-np.hypot(pts[...,0]-cx,pts[...,1]-cz))
+        rag = ndimage.gaussian_filter(np.random.default_rng(77).normal(size=near.shape),5)
+        soil = np.clip((near+.55+rag/rag.std()*.55)/.9,0,1)
+        for name,spots in json.loads((folder/'marsh_flora.json').read_text()).items():
+            if name[:5] in ('grass','sprig','reeds','rootw'):
+                continue
+            for s in spots:
+                a,b,c = int((s[0]+128)*scale),int((s[2]+128)*scale),int(s[4]*3)
+                shade[max(0,b-c):b+c+1,max(0,a-c):a+c+1] = 1
     blur = ndimage.gaussian_filter
-    ao = .51*blur(shade,1.3)+.86*blur(shade,5.1)+.46*blur(canopy,4.7)
+    ao = .51*blur(shade,1.3)+.86*blur(shade,5.1)+.46*blur(canopy,4.7)+.42*blur(soil,1.2)
     # R trail, G vegetation contact, B signed distance to water, A old peat variation.
     save('reedwater_banks',field[:,:,0],ao,.5+blur(shore,1.5)/13,field[:,:,2])
     np.savez_compressed(folder.parents[2]/'art/wetlands/banks.npz',

@@ -35,6 +35,7 @@ message_types! {
     Resume = 0x0008,
     SignOut = 0x0009,
     BotLogin = 0x000A,
+    ClientHello = 0x000B,
 
     // Movement.
     MoveToRequest = 0x0101,
@@ -77,11 +78,14 @@ message_types! {
     TargetEntityRequest = 0x0406,
     DuelRequest = 0x0407,
     DuelResponse = 0x0408,
+    MonsterTiersRequest = 0x0409,
+    ItemRulesRequest = 0x040A,
 
     // Chat, arena, and social.
     ChatRequest = 0x0601,
     ArenaRequest = 0x0602,
     SocialRequest = 0x0603,
+    GuildRequest = 0x0604,
 
     // Server to client: errors and authentication.
     Error = 0x7F01,
@@ -97,6 +101,8 @@ message_types! {
     EntityStopMovement = 0x8106,
     EntityPositionCorrection = 0x8107,
     MonsterSnapshot = 0x8108,
+    MonsterTiers = 0x8109,
+    ItemRules = 0x810A,
 
     // Server to client: inventory and market.
     InventoryUpdate = 0x8201,
@@ -126,6 +132,7 @@ message_types! {
     NpcDialog = 0x8301,
     QuestUpdate = 0x8302,
     NpcLayout = 0x8303,
+    TeleportLayout = 0x8304,
 
     // Server to client: combat.
     CombatUpdate = 0x8401,
@@ -149,6 +156,7 @@ message_types! {
     ChatMessage = 0x8601,
     ArenaUpdate = 0x8602,
     SocialUpdate = 0x8603,
+    GuildUpdate = 0x8604,
 }
 
 #[cfg(test)]

@@ -70,17 +70,22 @@ fn maps(state: &AdminState, kind: &str) -> anyhow::Result<Vec<String>> {
         // The bench and the auction house are in town.
         return Ok(HOMES.map(str::to_string).to_vec());
     }
-    let text = std::fs::read_to_string(state.config.data_dir.join("gathering.json"))?;
-    let data: Value = serde_json::from_str(&text)?;
     Ok(crate::content::regions::ALL
         .iter()
         .filter(|region| {
-            data["regions"][**region][kind]
-                .as_array()
-                .is_some_and(|sites| !sites.is_empty())
+            let name = format!("{region}-resources.json");
+            has_resource(&state.config.world_edits_dir.join(name), kind)
         })
         .map(|region| region.to_string())
         .collect())
+}
+
+/// Maps start without trees and ore. What the panel placed is in this file.
+fn has_resource(layout: &std::path::Path, kind: &str) -> bool {
+    std::fs::read_to_string(layout)
+        .ok()
+        .and_then(|text| serde_json::from_str::<Value>(&text).ok())
+        .is_some_and(|layout| layout["settings"][kind]["count"].as_i64() > Some(0))
 }
 
 /// Maps with monsters on them right now, not counting treasure chests.
@@ -352,5 +357,16 @@ mod tests {
             monster("wetlands", "bilewraith"),
         ]);
         assert_eq!(found, ["wetlands"]);
+    }
+
+    #[test]
+    fn gatherers_go_where_the_panel_placed_resources() {
+        let folder = tempfile::tempdir().unwrap();
+        let file = folder.path().join("town-resources.json");
+        assert!(!has_resource(&file, "wood"));
+        let layout = json!({"settings": {"wood": {"count": 3}, "ore": {"count": 0}}});
+        std::fs::write(&file, layout.to_string()).unwrap();
+        assert!(has_resource(&file, "wood"));
+        assert!(!has_resource(&file, "ore"));
     }
 }

@@ -1,6 +1,7 @@
 shader_type spatial;
 render_mode unshaded, blend_add, depth_draw_never, cull_disabled, shadows_disabled;
 
+#include "res://shaders/glow_coverage.gdshaderinc"
 uniform vec4 tint : source_color;
 uniform float tier;
 
@@ -41,4 +42,9 @@ void fragment() {
 	}
 	ALBEDO = light;
 	ALPHA = (0.43 + 0.56*rank) * (1.-smoothstep(0.92,1.,r));
+	vec3 light_out = ALBEDO;
+	float alpha_out = ALPHA;
+	cover(light_out,alpha_out);
+	ALBEDO = light_out;
+	ALPHA = alpha_out;
 }

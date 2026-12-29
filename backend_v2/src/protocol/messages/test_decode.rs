@@ -274,6 +274,20 @@ pub fn equipment_update(payload: &[u8]) -> Result<Value, ProtocolError> {
     }))
 }
 
+/// Species to tier and boss flag.
+pub fn monster_tiers(
+    payload: &[u8],
+) -> Result<std::collections::HashMap<String, (u8, u8)>, ProtocolError> {
+    let mut reader = Reader::new(payload);
+    let mut rows = std::collections::HashMap::new();
+    for _ in 0..reader.read_u16()? {
+        let species = reader.read_string()?;
+        rows.insert(species, (reader.read_u8()?, reader.read_u8()?));
+    }
+    assert!(reader.is_empty());
+    Ok(rows)
+}
+
 pub fn npc_layout(payload: &[u8]) -> Result<Value, ProtocolError> {
     let mut reader = Reader::new(payload);
     let region = reader.read_string()?;
@@ -600,14 +614,21 @@ pub fn arena_update(payload: &[u8]) -> Result<Value, ProtocolError> {
             let text = reader.read_string()?;
             Ok(json!({"type": "return", "text": text}))
         }
-        4 => {
+        tag @ (4 | 11) => {
             let title = reader.read_string()?;
             let start = reader.read_u64()?;
             let end = reader.read_u64()?;
             let watch = reader.read_u8()? != 0;
             let a = reader.read_i32()?;
             let b = reader.read_i32()?;
+            let mut teams = Vec::new();
+            for _ in 0..if tag == 11 { 2 } else { 0 } {
+                teams.push(read_array(&mut reader, |reader| {
+                    Ok(json!([reader.read_i32()?, reader.read_string()?]))
+                })?);
+            }
             Ok(json!({
+                "teams": teams,
                 "type": "enter",
                 "title": title,
                 "start": start,
@@ -635,6 +656,63 @@ pub fn arena_update(payload: &[u8]) -> Result<Value, ProtocolError> {
                 "kills": kills,
                 "damage": damage,
             }))
+        }
+        7 => Ok(json!({
+            "type": "survival_stats",
+            "run_id": reader.read_u64()?,
+            "result": reader.read_u8()?,
+            "survival_ms": reader.read_i32()?,
+            "kills": reader.read_i32()?,
+            "damage": reader.read_u64()?,
+            "highest_hit": reader.read_i32()?,
+            "damage_taken": reader.read_u64()?,
+            "place": reader.read_u8()?,
+        })),
+        8 => {
+            let mut rows = Vec::new();
+            for _ in 0..reader.read_u16()? {
+                let name = reader.read_string()?;
+                let damage = reader.read_i64()?;
+                let survival_ms = reader.read_i32()?;
+                let kills = reader.read_i32()?;
+                let mut gear = Vec::new();
+                for _ in 0..reader.read_u16()? {
+                    gear.push(json!([
+                        reader.read_string()?,
+                        reader.read_string()?,
+                        reader.read_u8()?
+                    ]));
+                }
+                rows.push(json!({
+                    "name": name, "damage": damage, "survival_ms": survival_ms,
+                    "kills": kills, "gear": gear,
+                }));
+            }
+            Ok(json!({"type": "survival_ranking", "rows": rows}))
+        }
+        9 => Ok(json!({
+            "type": "queue",
+            "queued": reader.read_u8()? == 1,
+            "waiting": reader.read_u16()?,
+        })),
+        10 => Ok(json!({
+            "type": "team_queue",
+            "size": reader.read_u8()?,
+            "party": reader.read_u8()? == 1,
+            "waiting": [reader.read_u16()?, reader.read_u16()?, reader.read_u16()?],
+        })),
+        12 => {
+            let size = reader.read_u8()?;
+            let rows = read_array(&mut reader, |reader| {
+                Ok(json!([
+                    reader.read_string()?,
+                    reader.read_i64()?,
+                    reader.read_i64()?,
+                    reader.read_i64()?,
+                    reader.read_i64()?
+                ]))
+            })?;
+            Ok(json!({"type": "ranking", "size": size, "rows": rows}))
         }
         tag => panic!("unknown arena tag {tag}"),
     }

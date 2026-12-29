@@ -32,6 +32,7 @@ pub(super) fn handle(
             player.position,
             anchor,
             sim.now_ms,
+            &sim.catalogs.items,
         )?;
         Ok(OpOutcome::committed())
     })();

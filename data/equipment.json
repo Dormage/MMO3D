@@ -3184,5 +3184,126 @@
         }
       }
     }
+  },
+  "relic_kharoz": {
+    "slot": "back",
+    "icon": "relic_kharoz.png",
+    "tiers": {
+      "6": {
+        "id": 29001,
+        "name": "Sunplumes of Kharoz",
+        "stats": {}
+      }
+    }
+  },
+  "relic_vorrakh": {
+    "slot": "back",
+    "icon": "relic_vorrakh.png",
+    "tiers": {
+      "6": {
+        "id": 29002,
+        "name": "Iron Pinions of Vorrakh",
+        "stats": {}
+      }
+    }
+  },
+  "relic_ossivar": {
+    "slot": "back",
+    "icon": "relic_ossivar.png",
+    "tiers": {
+      "6": {
+        "id": 29003,
+        "name": "Bonewings of Ossivar",
+        "stats": {}
+      }
+    }
+  },
+  "relic_prismarch": {
+    "slot": "back",
+    "icon": "relic_prismarch.png",
+    "tiers": {
+      "6": {
+        "id": 29004,
+        "name": "Crown of the Prismarch",
+        "stats": {}
+      }
+    }
+  },
+  "relic_vesperion": {
+    "slot": "back",
+    "icon": "relic_vesperion.png",
+    "tiers": {
+      "6": {
+        "id": 29005,
+        "name": "Six Blades of Vesperion",
+        "stats": {}
+      }
+    }
+  },
+  "relic_rimefang": {
+    "slot": "back",
+    "icon": "relic_rimefang.png",
+    "tiers": {
+      "6": {
+        "id": 29006,
+        "name": "Wings of Rimefang",
+        "stats": {}
+      }
+    }
+  },
+  "relic_veyl": {
+    "slot": "back",
+    "icon": "relic_veyl.png",
+    "tiers": {
+      "6": {
+        "id": 29007,
+        "name": "Chains of Veyl",
+        "stats": {}
+      }
+    }
+  },
+  "relic_azure_dragon": {
+    "slot": "back",
+    "icon": "relic_azure_dragon.png",
+    "tiers": {
+      "6": {
+        "id": 29008,
+        "name": "Wings of the Azure Dragon",
+        "stats": {}
+      }
+    }
+  },
+  "relic_eclipse_seraph": {
+    "slot": "back",
+    "icon": "relic_eclipse_seraph.png",
+    "tiers": {
+      "6": {
+        "id": 29009,
+        "name": "Eclipse Seraph’s Coronation",
+        "stats": {}
+      }
+    }
+  },
+  "relic_orivane": {
+    "slot": "back",
+    "icon": "relic_orivane.png",
+    "tiers": {
+      "6": {
+        "id": 29010,
+        "name": "Wings of Orivane",
+        "stats": {}
+      }
+    }
+  },
+  "relic_black_dragon": {
+    "slot": "back",
+    "icon": "relic_black_dragon.png",
+    "tiers": {
+      "6": {
+        "id": 29011,
+        "name": "Wings of the Black Dragon",
+        "stats": {}
+      }
+    }
   }
 }

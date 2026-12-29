@@ -2,6 +2,7 @@ use anyhow::Result;
 use rand::Rng;
 use rand::seq::SliceRandom;
 
+use crate::content::items::ItemCatalog;
 use crate::events::handlers::inventory::common;
 use crate::events::session::ClientReply;
 use crate::events::{Event, InventoryEvent};
@@ -19,14 +20,14 @@ const ROOM: usize = 55_000;
 
 /// The fallen hero loses everything worn, carried, or lying on the ground in
 /// their name. A player who made the kill may loot a random half; the rest is
-/// destroyed. Gold, the bank, auctions, and quest tools are safe, and game
-/// masters lose nothing.
+/// destroyed. Gold, the bank, auctions, and items that cannot be destroyed are
+/// safe, and game masters lose nothing.
 pub(super) fn handle(sim: &mut Sim, id: i64, killer: Option<i64>) -> Result<Vec<Event>> {
     if sim.store.role(id)? == GM {
         return Ok(Vec::new());
     }
     let (mut victim, mut next) = common::copy(sim, id).map_err(anyhow::Error::msg)?;
-    let mut lost = strip(&mut next);
+    let mut lost = strip(&mut next, &sim.catalogs.items);
     if lost.is_empty() {
         return Ok(Vec::new());
     }
@@ -52,6 +53,9 @@ pub(super) fn handle(sim: &mut Sim, id: i64, killer: Option<i64>) -> Result<Vec<
         && let Some(place) = sim.world.snapshot(id)
     {
         let mut random = rand::rng();
+        // What cannot be traded never reaches another player.
+        lost.retain(|item| !sim.catalogs.items.rules(&item.key).no_trade);
+        let total = lost.len();
         lost.shuffle(&mut random);
         // An odd item goes either way.
         let half = total / 2 + random.random_range(0..=total % 2);
@@ -106,14 +110,14 @@ pub(super) fn handle(sim: &mut Sim, id: i64, killer: Option<i64>) -> Result<Vec<
 
 /// Remove every item that death takes. The plain sword everyone gets back
 /// stays in the hand, so it is neither lost nor worth killing for.
-fn strip(bag: &mut Bag) -> Vec<BagItem> {
+fn strip(bag: &mut Bag, items: &ItemCatalog) -> Vec<BagItem> {
     let mut lost = Vec::new();
     bag.slots.retain(|slot, item| {
         let plain = slot == "main_hand"
             && item.key == "arming_sword"
             && item.tier == 1
             && item.instance_id.is_none();
-        let keep = plain || item.key == "venom_extractor";
+        let keep = plain || items.rules(&item.key).no_destroy;
         if !keep {
             lost.push(item.clone());
         }
@@ -121,6 +125,13 @@ fn strip(bag: &mut Bag) -> Vec<BagItem> {
     });
     // Items dropped just before dying are lost too. Gold on the ground is not.
     bag.drops.retain(|_, drop| {
+        if drop
+            .item
+            .as_ref()
+            .is_some_and(|item| items.rules(&item.key).no_destroy)
+        {
+            return true;
+        }
         lost.extend(drop.item.take());
         drop.gold > 0
     });
@@ -144,7 +155,7 @@ fn items(count: usize) -> String {
     format!("{count} item{}", if count == 1 { "" } else { "s" })
 }
 
-fn tell(sim: &mut Sim, id: i64, message: &str) {
+pub(super) fn tell(sim: &mut Sim, id: i64, message: &str) {
     if let Some(session) = sim.session_for_character(id) {
         let reply = ClientReply {
             conn: session.conn,

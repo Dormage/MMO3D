@@ -1,0 +1,14 @@
+{
+  "relic_kharoz": {"no_destroy": true, "no_trade": false, "no_sell": true},
+  "relic_vorrakh": {"no_destroy": true, "no_trade": false, "no_sell": true},
+  "relic_ossivar": {"no_destroy": true, "no_trade": false, "no_sell": true},
+  "relic_prismarch": {"no_destroy": true, "no_trade": false, "no_sell": true},
+  "relic_vesperion": {"no_destroy": true, "no_trade": false, "no_sell": true},
+  "relic_rimefang": {"no_destroy": true, "no_trade": false, "no_sell": true},
+  "relic_veyl": {"no_destroy": true, "no_trade": false, "no_sell": true},
+  "relic_azure_dragon": {"no_destroy": true, "no_trade": false, "no_sell": true},
+  "relic_eclipse_seraph": {"no_destroy": true, "no_trade": false, "no_sell": true},
+  "relic_orivane": {"no_destroy": true, "no_trade": false, "no_sell": true},
+  "relic_black_dragon": {"no_destroy": true, "no_trade": false, "no_sell": true},
+  "venom_extractor": {"no_destroy": true, "no_trade": true, "no_sell": true}
+}

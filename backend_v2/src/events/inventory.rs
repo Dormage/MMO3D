@@ -151,6 +151,12 @@ event_enum! {
             amount: i32,
             point: Point,
         },
+        BossRelic = "boss_relic" {
+            id: i64,
+            species: String,
+            point: Point,
+            anchor: Point,
+        },
         MonsterLoot = "monster_loot" {
             id: i64,
             species: String,

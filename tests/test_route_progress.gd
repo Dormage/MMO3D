@@ -22,6 +22,17 @@ func run() -> void:
 	ok = ok and dots.visible_instance_count == 0 and pins.visible_instance_count == 0 and game._route_root.has_node("DestinationPin")
 	game._show_route(path,path[-1])
 	ok = ok and game._route_distance == 0 and game._route_batches.size() == 4
+	ok = ok and dots.visible_instance_count == -1 and pins.visible_instance_count == -1
+	# A short redirect must not inherit pins, dots or a destination from the long path.
+	var short := PackedVector3Array([Vector3.ZERO, Vector3.LEFT])
+	game._show_route(short, short[-1])
+	ok = ok and pins.instance_count == 0 and dots.instance_count == 2
+	ok = ok and game._route_root.get_node("DestinationPin").global_position.x == -1.0
+	game._clear_route()
+	ok = ok and not game._route_root.visible
+	game._show_route(path,path[-1])
+	ok = ok and game._route_root.visible and game._route_root.get_node("RouteDots").multimesh == dots
+	ok = ok and pins.instance_count > 0 and dots.instance_count > 2
 	game._clear_route()
 	print("Route trimming passed: ",ok)
 	game.free()

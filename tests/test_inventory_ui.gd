@@ -61,6 +61,22 @@ func _run() -> void:
 		menu._show(page)
 		await process_frame
 		_check(menu.window.get_global_rect().encloses(menu.pages[page].get_global_rect()),page+" fits")
+	menu._show("Graphics settings")
+	var saved_fps: int = controls.max_fps
+	var engine_limit := Engine.max_fps
+	menu.fps.grab_focus()
+	menu.fps.text = "144"
+	menu.fps.text_submitted.emit(menu.fps.text)
+	_check(Engine.max_fps == 144 and controls.max_fps == 144,"FPS cap applied")
+	menu.fps.grab_focus()
+	menu.fps.text = "oops"
+	menu.fps.release_focus()
+	_check(menu.fps.text == "144" and Engine.max_fps == 144,"Invalid FPS ignored")
+	menu.fps.grab_focus()
+	menu.fps.text = str(saved_fps)
+	menu.fps.release_focus()
+	Engine.max_fps = engine_limit
+	menu._show("Controls")
 	menu._capture(KEY_I)
 	await _pointer(Vector2(640,360),MOUSE_BUTTON_XBUTTON1,true)
 	_check(controls.label(KEY_I)=="Mouse 4","Mouse capture")
@@ -89,7 +105,7 @@ func _run() -> void:
 	_check(combat.hud.rings.has(mob),"World selection ring")
 	await _move(combat.hud._hotbar_origin()+Vector2(104,32),0)
 	await process_frame
-	_check("[img=" in combat.hud.hover_text,"Inline effect art")
+	_check("[img=" in combat.hud.hover.get("text",""),"Inline effect art")
 	if OS.get_environment("HUD_CAPTURE"):
 		await RenderingServer.frame_post_draw
 		root.get_texture().get_image().save_png("/tmp/hud-test.png")

@@ -24,10 +24,11 @@ const ACTIONS := {
 	KEY_F11:"Fullscreen", KEY_F9:"Cycle graphics", KEY_F:"Free camera", KEY_G:"Toggle gate",
 	KEY_TAB:"Cycle targets", KEY_F8:"Cycle region", KEY_8:"First region", KEY_9:"Second region",
 	KEY_UP:"Camera forward", KEY_DOWN:"Camera back", KEY_LEFT:"Camera left", KEY_RIGHT:"Camera right",
-	KEY_ALT:"Show loot contents (hold)"
+	KEY_ALT:"Show loot contents (hold)", KEY_U:"Guild"
 }
 var keys := {}
 var quality := 0
+var max_fps := 60
 ## Clear of Godot's key codes. Its special keys start at 0x400000, so with that
 ## base the right button was the same number as Tab.
 const MOUSE_BASE := 0x410000
@@ -51,8 +52,8 @@ func _ready() -> void:
 		var code = cfg.get_value("keys",str(id),id)
 		if not cfg.has_section_key("keys","mouse_base") and typeof(code)==TYPE_INT and code!=id and MOUSE.has(code-OLD_MOUSE_BASE):
 			code += MOUSE_BASE-OLD_MOUSE_BASE
-		# Older profiles may already use Alt. Keep their custom bindings.
-		if id == KEY_ALT and not cfg.has_section_key("keys",str(id)) and keys.values().has(code):
+		# Older profiles may already use Alt or U. Keep their custom bindings.
+		if id in [KEY_ALT,KEY_U] and not cfg.has_section_key("keys",str(id)) and keys.values().has(code):
 			for candidate in range(KEY_Z, KEY_A-1, -1):
 				if not keys.values().has(candidate):
 					code = candidate
@@ -62,11 +63,22 @@ func _ready() -> void:
 			break
 		keys[id] = code
 	set_ui_scale(int(cfg.get_value("graphics","ui_scale",100)))
+	var saved_fps := int(cfg.get_value("graphics","max_fps",60))
+	if valid_fps(saved_fps):
+		max_fps = saved_fps
+	# Explicit engine limits take precedence for captures and benchmarks.
+	if not OS.get_cmdline_args().has("--max-fps"):
+		Engine.max_fps = max_fps
 	quality = clampi(int(cfg.get_value("graphics","level",0)),0,2)
 	for option in options:
 		options[option] = cfg.get_value("options",option,options[option])
 	if options.fullscreen:
 		get_window().mode = Window.MODE_FULLSCREEN
+	# Boost the combined mix once. Catch peaks from overlapping effects before
+	# the master fader, so the volume sliders and mute keep their usual range.
+	var limiter := AudioEffectHardLimiter.new()
+	limiter.pre_gain_db = linear_to_db(2.0)
+	AudioServer.add_bus_effect(AudioServer.get_bus_index(&"Master"), limiter)
 	for bus in volumes:
 		if AudioServer.get_bus_index(bus)<0:
 			AudioServer.add_bus()
@@ -88,6 +100,15 @@ func volume(bus: String, percent: int) -> void:
 	AudioServer.set_bus_mute(index,volumes[bus]==0)
 	AudioServer.set_bus_volume_db(index,linear_to_db(maxf(.001,volumes[bus]*.01)))
 
+func valid_fps(value: int) -> bool:
+	return value == 0 or (value >= 10 and value <= 1000)
+
+func set_max_fps(value: int) -> void:
+	if valid_fps(value):
+		max_fps = value
+		Engine.max_fps = value
+		save()
+
 func set_ui_scale(percent: int) -> void:
 	ui_scale = clampi(percent,65,125)
 	get_window().content_scale_factor = ui_scale * .01
@@ -107,6 +128,7 @@ func save() -> void:
 	for option in options:
 		cfg.set_value("options",option,options[option])
 	cfg.set_value("graphics","level",quality)
+	cfg.set_value("graphics","max_fps",max_fps)
 	cfg.set_value("graphics","ui_scale",ui_scale)
 	for id in window_positions:
 		cfg.set_value("windows",id,window_positions[id])
@@ -165,6 +187,20 @@ func _particles(node: Node) -> void:
 	elif options.particles and node.has_meta("hidden_by_settings"):
 		node.remove_meta("hidden_by_settings")
 		node.show()
+
+func toggle_fullscreen() -> void:
+	var win := get_window()
+	# An embedded game window is a child of the editor and cannot go fullscreen,
+	# so say so instead of silently doing nothing.
+	if win.has_method("is_embedded") and win.is_embedded():
+		print("FULLSCREEN refused: game is embedded in the editor. "
+				+ "Editor Settings > Run > Window Placement > Game Embed Mode = Disabled")
+		return
+	var is_full := win.mode == Window.MODE_FULLSCREEN \
+			or win.mode == Window.MODE_EXCLUSIVE_FULLSCREEN
+	win.mode = Window.MODE_WINDOWED if is_full else Window.MODE_FULLSCREEN
+	change("fullscreen",not is_full)
+	print("FULLSCREEN %s mode=%d" % ["off" if is_full else "on", int(win.mode)])
 
 func change(option: String, enabled: bool) -> void:
 	options[option] = enabled

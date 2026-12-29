@@ -12,6 +12,13 @@ const SOCIAL_ACTIONS := [
 	"inspect", "invite", "accept", "decline", "leave", "trade", "offer",
 	"confirm", "cancel", "exchange",
 ]
+const GUILD_ACTIONS := [
+	"home", "create", "invite", "cancel_invite", "accept", "decline", "apply",
+	"withdraw_application", "admit", "reject", "kick", "leave", "promote", "demote",
+	"transfer", "permissions", "motd", "rename", "disband", "directory", "bank",
+	"bank_close", "deposit_item", "withdraw_item", "deposit_gold", "withdraw_gold",
+	"lock", "log", "collect",
+]
 const RESOURCES_UNCHANGED := 65535
 
 class Cursor:
@@ -127,6 +134,66 @@ static func social_request(data: Dictionary) -> Variant:
 		buffer.put_32(data.count)
 	return buffer.data_array
 
+static func guild_request(action: String, id := 0, amount := 0, a := "", b := "") -> PackedByteArray:
+	var buffer := _out()
+	buffer.put_u8(GUILD_ACTIONS.find(action))
+	buffer.put_64(id)
+	buffer.put_64(amount)
+	_text(buffer, a)
+	_text(buffer, b)
+	return buffer.data_array
+
+static func _guild_place(reader: Cursor) -> Dictionary:
+	return {"id": reader.i64(), "name": reader.text(), "tag": reader.text(), "role": reader.u8(),
+		"deposit": reader.flag(), "withdraw": reader.flag()}
+
+static func _guild_pending(reader: Cursor) -> Array:
+	var rows: Array = []
+	for i in reader.u16():
+		rows.append({"id": reader.i64(), "name": reader.text(), "note": reader.text(), "until": reader.i64()})
+	return rows
+
+static func guild(payload: PackedByteArray) -> Variant:
+	var reader := Cursor.new(payload)
+	match reader.u8():
+		0:
+			var data := {"type": "home", "now": reader.i64()}
+			data.me = _guild_place(reader) if reader.flag() else {}
+			data.motd = reader.text()
+			data.rename_at = reader.i64()
+			data.members = []
+			for i in reader.u16():
+				data.members.append({"id": reader.i32(), "name": reader.text(), "role": reader.u8(),
+					"deposit": reader.flag(), "withdraw": reader.flag(), "tier": reader.u8(),
+					"online": reader.flag(), "seen": reader.i64(), "joined": reader.i64()})
+			data.invites = _guild_pending(reader)
+			data.applications = _guild_pending(reader)
+			data.mail = reader.i32()
+			return _done(reader, data)
+		1:
+			var data := {"type": "bank", "me": _guild_place(reader), "gold": reader.i64(), "near": reader.flag(), "items": {}}
+			for i in reader.u16():
+				var slot := reader.u8()
+				var locked := reader.flag()
+				var owner := reader.text()
+				data.items[slot] = {"locked": locked, "owner": owner, "item": _item(reader)}
+			return _done(reader, data)
+		2:
+			var rows: Array = []
+			for i in reader.u16():
+				rows.append({"name": reader.text(), "deposit": reader.flag(), "key": reader.text(),
+					"tier": reader.u8(), "amount": reader.i64(), "at": reader.i64()})
+			return _done(reader, {"type": "log", "rows": rows})
+		3:
+			var rows: Array = []
+			for i in reader.u16():
+				rows.append({"id": reader.i64(), "name": reader.text(), "tag": reader.text(),
+					"members": reader.u8(), "applied": reader.flag()})
+			return _done(reader, {"type": "directory", "rows": rows})
+		4:
+			return _done(reader, {"type": "notice", "ok": reader.flag(), "text": reader.text()})
+	return null
+
 static func inventory_request(intent: Dictionary) -> Variant:
 	var action := String(intent.get("action", ""))
 	var tag: int = INVENTORY_ACTIONS.find(action)
@@ -216,15 +283,20 @@ static func chest(payload: PackedByteArray) -> Variant:
 
 static func chat(payload: PackedByteArray) -> Variant:
 	var reader := Cursor.new(payload)
-	if reader.flag():
+	var kind := reader.u8()
+	if kind == 1:
 		var notice := {"channel": "system", "text": reader.text()}
 		return _done(reader, notice)
+	var tag := ""
+	if kind == 2:
+		tag = reader.text()
+		reader.u8()
 	var channel := reader.text()
 	var sender := reader.text()
 	var id := reader.i32()
 	var recipient := reader.text()
 	var text := reader.text()
-	return _done(reader, {"channel": channel, "sender": sender, "id": id, "recipient": recipient, "text": text})
+	return _done(reader, {"channel": channel, "sender": sender, "id": id, "recipient": recipient, "text": text, "tag": tag})
 
 static func ground(payload: PackedByteArray) -> Variant:
 	var reader := Cursor.new(payload)
@@ -377,6 +449,23 @@ static func auction_history(payload: PackedByteArray) -> Variant:
 		})
 	return _done(reader, {"key": key, "tier": tier, "days": days, "start": start, "step": step, "points": points})
 
+static func monster_tiers(payload: PackedByteArray) -> Variant:
+	var reader := Cursor.new(payload)
+	var tiers := {}
+	for i in reader.u16():
+		var species := reader.text()
+		tiers[species] = [reader.u8(), reader.flag()]
+	return _done(reader, tiers)
+
+static func item_rules(payload: PackedByteArray) -> Variant:
+	var reader := Cursor.new(payload)
+	var rules := {}
+	for i in reader.u16():
+		var key := reader.text()
+		var bits := reader.u8()
+		rules[key] = {"no_destroy":bits&1 != 0,"no_trade":bits&2 != 0,"no_sell":bits&4 != 0}
+	return _done(reader, rules)
+
 static func npc_layout(payload: PackedByteArray) -> Variant:
 	var reader := Cursor.new(payload)
 	var region := reader.text()
@@ -395,6 +484,25 @@ static func npc_layout(payload: PackedByteArray) -> Variant:
 			"approach": approach,
 		})
 	return _done(reader, {"region": region, "actors": actors})
+
+## The teleports of every map by id, shaped like data/road_portals.json. The
+## travel gate of a map has no partner and an empty link.
+static func teleports(payload: PackedByteArray) -> Variant:
+	var reader := Cursor.new(payload)
+	var gates := {}
+	for i in reader.u16():
+		var id := reader.text()
+		var region := reader.text()
+		var partner := reader.text()
+		var place := func() -> Array:
+			return [reader.i32()*.001,reader.i32()*.001,reader.i32()*.001]
+		var ends := [id,partner]
+		ends.sort()
+		gates[id] = {"region":region,"partner":partner,"to":"","link":"" if partner.is_empty() else "+".join(ends),
+			"position":place.call(),"approach":place.call()}
+	for id in gates:
+		gates[id].to = gates.get(gates[id].partner,{}).get("region","")
+	return _done(reader,gates)
 
 static func _effect(reader: Cursor) -> Dictionary:
 	return {
@@ -782,14 +890,23 @@ static func arena(payload: PackedByteArray) -> Variant:
 			return _done(reader, {"type": "expired", "id": reader.i32()})
 		3:
 			return _done(reader, {"type": "return", "text": reader.text()})
-		4:
+		var tag when tag in [4,11]:
 			var title := reader.text()
 			var start := reader.i64()
 			var end := reader.i64()
 			var watch := reader.flag()
 			var a := reader.i32()
 			var b := reader.i32()
+			# Both teams, each a list of id and name
+			var teams: Array = []
+			for i in 2 if tag==11 else 0:
+				var team: Array = []
+				for k in reader.u16():
+					var id := reader.i32()
+					team.append({"id": id, "name": reader.text()})
+				teams.append(team)
 			return _done(reader, {
+				"teams": teams,
 				"type": "enter",
 				"title": title,
 				"start": start,
@@ -814,5 +931,36 @@ static func arena(payload: PackedByteArray) -> Variant:
 				"kills": kills,
 				"damage": damage,
 			})
+		7:
+			return _done(reader, {
+				"type": "survival_result",
+				"run_id": reader.i64(),
+				"result": reader.u8(),
+				"survival_ms": reader.i32(),
+				"kills": reader.i32(),
+				"damage": reader.i64(),
+				"highest_hit": reader.i32(),
+				"damage_taken": reader.i64(),
+				"place": reader.u8(),
+			})
+		8:
+			var rows: Array = []
+			for i in reader.u16():
+				var row := {"name": reader.text(), "damage": reader.i64(), "survival_ms": reader.i32(), "kills": reader.i32(), "gear": []}
+				for k in reader.u16():
+					row.gear.append({"slot": reader.text(), "key": reader.text(), "tier": reader.u8()})
+				rows.append(row)
+			return _done(reader, {"type": "survival_ranking", "rows": rows})
+		9:
+			return _done(reader, {"type": "queue", "queued": reader.flag(), "waiting": reader.u16()})
+		10:
+			return _done(reader, {"type": "team_queue", "size": reader.u8(), "party": reader.flag(),
+				"waiting": [reader.u16(), reader.u16(), reader.u16()]})
+		12:
+			var size := reader.u8()
+			var rows: Array = []
+			for i in reader.u16():
+				rows.append({"name": reader.text(), "rating": reader.i64(), "wins": reader.i64(), "losses": reader.i64(), "draws": reader.i64()})
+			return _done(reader, {"type": "ranking", "size": size, "rows": rows})
 		_:
 			return null

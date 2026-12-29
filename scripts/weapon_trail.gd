@@ -146,7 +146,9 @@ func sample_swing(progress: float, delta: float) -> void:
 	var outer := _local_tip * Tuning.trail_reach
 	if is_instance_valid(_weapon):
 		var light := _weapon.transform * _light_tip
-		if light.length_squared() > outer.length_squared():
+		# A hooked blade turns back toward the hand. Its point can be closer
+		# than the staff cap even though it leads the cut.
+		if _weapon.has_meta("aura_arc") or light.length_squared() > outer.length_squared():
 			outer = light
 	_points.append({"pose":_holder.global_transform.orthonormalized(), "time":_clock, "tip":outer})
 	var lifetime := Tuning.trail_time + 0.016 * maxi(0, _tier - 3)

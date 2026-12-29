@@ -5,6 +5,7 @@ import struct
 import numpy as np
 from PIL import Image, ImageDraw
 from scipy import ndimage as nd
+from hearth_market import TREE_BEDS
 
 ROOT = Path(__file__).resolve().parents[1] / 'assets/worlds/town'
 SIDE = 1536
@@ -82,6 +83,8 @@ def bake():
     lane([(1, 7.3), (3.4, 10.1), (6.6, 13.5), (15.8, 13.5), (17.3, 10), (17.3, 0)], 3.35)
     lane([(1, 7.3), (7.5, 4), (14, 1.5), (27, .7)], 3.6)
     lane([(14, 4), (14, 11)], 2.1)
+    lane([(2, -8), (2, 6)], 5.4)
+    lane([(-7, 0), (11, 0)], 5.6)
     # Forge lane, the bank arcade and the east auction court.
     lane([(-29, -1), (-25, -1), (-20.7, 1.5), (-20.7, 11), (-17, 13)], 2.35)
     lane([(-24.6, 0), (-24.6, -8.7), (-17.9, -9.3), (-11, -9.3), (-4, -8.3), (-4, 0)], 2.2)
@@ -90,13 +93,35 @@ def bake():
     # The stone apron narrows between the houses and gives way to soil.
     for x in [-10.35, 0, 10.1]:
         lane([(x, 11.6), (x, 16.9), (x, 20.8)], 1.7)
-    paving = np.maximum(road, nd.gaussian_filter(np.asarray(plaza, 'f')/255, 3))
+    # Join the west arcade, central lanes and auction court into one
+    # continuous apron. Its edge follows the frontages, not the old tracks
+    # through the former pens. Leave the farm trails beyond the south row.
+    border = [(-21,-2), (-18,-4), (-11,-4), (-8,-9), (9,-10),
+              (15,-10), (34,-10), (35,5), (31,10), (21,12), (16,15),
+              (-16,15), (-20,12)]
+    draw.polygon([xy_at(*p) for p in border], 255)
+    paved = (road > .5) | (np.asarray(plaza) > 0)
+    # Close hairline gaps, then keep only verges wide enough to read as
+    # grass. A round kernel avoids the spikes left by rectangular dilation.
+    radius = SCALE*1.25
+    expanded = nd.distance_transform_edt(~paved) <= radius
+    paved = nd.distance_transform_edt(expanded) > radius
+    labels, _ = nd.label(~paved)
+    paved |= np.bincount(labels.ravel())[labels] < 12*SCALE**2
+    # Inset beds around the flowering trees keep their roots off the stone.
+    beds = Image.new('L', (SIDE, SIDE))
+    draw = ImageDraw.Draw(beds)
+    for x, z, r in TREE_BEDS:
+        draw.ellipse([xy_at(x-r, z-r), xy_at(x+r, z+r)], 1)
+    paved &= np.asarray(beds) == 0
+    paving = nd.gaussian_filter(paved.astype('float32'), 4)
+
     # Worn paths to the farms and houses. Keep straw under the animals.
     trail = Image.new('L', (SIDE, SIDE))
     draw = ImageDraw.Draw(trail)
     for path in [
         [(-10.35, 20), (-10.35, 23.6), (-9.3, 29), (-9, 33), (-3, 33), (9, 32), (12, 39)],
-        [(0, 20), (-.6, 25), (-.6, 31.7), (-2.4, 35.6)],
+        [(0, 20), (-.45, 25), (-.45, 31.7), (-2.4, 35.6)],
         [(10.1, 20), (10.1, 23), (8.5, 25), (8.5, 32)],
         [(-10, 24), (-15, 25), (-20, 24), (-27, 24), (-32, 31)],
         [(9, 23), (20, 23), (25, 22), (33, 24), (37, 22)],
@@ -107,12 +132,12 @@ def bake():
         [(-46, 0), (-40, 3.1), (-34.8, 3.1), (-32.4, -.35), (-26, 0)],
         [(-43, 2), (-42, 6), (-37, 8), (-33, 11.8)],
         [(-18, -9), (-18, -18), (-21, -25), (-21, -30), (-16, -32)],
-        [(14.4, -16), (15.8, -22), (14.7, -23.2)],
+        [(16.4, -16), (16.6, -22), (14.7, -23.2)],
         [(10, -16.7), (11.4, -22), (9.1, -26), (9.1, -30), (5, -30)],
         [(36, 6), (37, 10), (42, 14), (40, 22), (35, 23)],
     ]:
         lane(path, 1.6, 227)
-    for box in [(-15.4, 7.1, -11.6, 11.1), (22.5, 3.5, 26.4, 7.5), (-.4, -24.4, 5.7, -16.3)]:
+    for box in [(11.1, -22.3, 14.9, -18.5), (-.4, -24.4, 5.7, -16.3)]:
         draw.rectangle([xy_at(*box[:2]), xy_at(*box[2:])], 255)
     wear = nd.gaussian_filter(np.asarray(trail, 'f')/255, 7)
     foot = raster(models['Buildings'], .08, .68)
@@ -123,7 +148,7 @@ def bake():
     # Contact shade beneath the separately placed workbenches.
     mask = Image.new('L', (SIDE, SIDE))
     draw = ImageDraw.Draw(mask)
-    for x, z in [(-3.75, 6.45), (-22.75, 4.25), (-13.25, -8.55), (32.25, 4.25), (-22.75, 8.75)]:
+    for x, z in [(-3.75, 6.45), (-22.75, 4.25), (-14.85, -.6), (24.25, -1.5), (-22.75, 8.75)]:
         draw.ellipse([xy_at(x-.68, z-.48), xy_at(x+.68, z+.48)], 1)
     for i in range(3):
         for x, z in [([-3.55,-7.4,-13.1][i],14.06), (-18.6,4+3.8*i), (18.6,4+3.8*i)]:

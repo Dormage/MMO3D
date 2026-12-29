@@ -1,7 +1,7 @@
 {
   "maps": {
     "town": {
-      "name": "First City",
+      "name": "Greenmarch",
       "tier": 1
     },
     "desert": {
@@ -9,11 +9,11 @@
       "tier": 1
     },
     "pines": {
-      "name": "Pines",
+      "name": "Riverpine",
       "tier": 2
     },
     "wetlands": {
-      "name": "Living Wetlands",
+      "name": "The Hollow Mire",
       "tier": 2
     },
     "sobioor": {
@@ -21,11 +21,11 @@
       "tier": 2
     },
     "graveyard": {
-      "name": "Graveyard",
+      "name": "Palegrave",
       "tier": 2
     },
     "ruins2": {
-      "name": "Second City",
+      "name": "Tollhaven",
       "tier": 3
     },
     "island": {

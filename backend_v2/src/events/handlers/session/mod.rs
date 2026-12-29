@@ -14,22 +14,25 @@ mod create_character;
 mod enter_world;
 mod entered;
 mod gather_request;
+mod guild_request;
 mod invalid_packet;
 mod inventory_request;
 mod login;
 mod login_checked;
+mod item_rules;
+mod monster_tiers;
 mod move_request;
 mod quest_request;
 mod register;
 mod register_hashed;
 mod resume;
-mod sign_out;
+pub(super) mod sign_out;
 mod social_request;
 mod stop;
 mod terrain_click;
 mod tick;
 mod ticket;
-mod travel;
+pub(crate) mod travel;
 mod unhandled_packet;
 mod zone_ready;
 
@@ -41,6 +44,12 @@ pub fn handle(sim: &mut Sim, event: SessionEvent) -> Result<Vec<Event>> {
             username,
             password,
         } => login::handle(sim, conn, sequence, username, password),
+        SessionEvent::ClientHello { conn, build } => {
+            if let Some(info) = sim.connections.get_mut(&conn) {
+                info.build = build;
+            }
+            Ok(Vec::new())
+        }
         SessionEvent::BotLoginRequested {
             conn,
             sequence,
@@ -85,6 +94,12 @@ pub fn handle(sim: &mut Sim, event: SessionEvent) -> Result<Vec<Event>> {
         SessionEvent::SessionTicketRequested { conn, sequence } => {
             ticket::handle(sim, conn, sequence)
         }
+        SessionEvent::ItemRulesRequested { conn, sequence } => {
+            item_rules::handle(sim, conn, sequence)
+        }
+        SessionEvent::MonsterTiersRequested { conn, sequence } => {
+            monster_tiers::handle(sim, conn, sequence)
+        }
         SessionEvent::ResumeRequested {
             conn,
             sequence,
@@ -121,6 +136,11 @@ pub fn handle(sim: &mut Sim, event: SessionEvent) -> Result<Vec<Event>> {
             sequence,
             payload,
         } => social_request::handle(sim, conn, sequence, &payload),
+        SessionEvent::GuildRequested {
+            conn,
+            sequence,
+            payload,
+        } => guild_request::handle(sim, conn, sequence, &payload),
         SessionEvent::GatherResourceRequested {
             conn,
             sequence,
@@ -216,8 +236,11 @@ mod tests {
             ])
             .unwrap(),
         );
-        let world =
-            World::load_regions(&root.join("backend_v2/maps"), &["town", "wetlands"]).unwrap();
+        let world = World::load_regions(
+            &root.join("backend_v2/maps"),
+            &["town", "wetlands", "desert"],
+        )
+        .unwrap();
         let store = Arc::new(Store::open(config.db_path.clone()).unwrap());
         {
             let connection = store.connect().unwrap();
@@ -291,6 +314,147 @@ mod tests {
         assert!(sim.sessions.contains_key(&CONN));
     }
 
+    const NEXT: ConnId = ConnId(901);
+
+    /// Run everything a request sets off, the way the queue does.
+    fn settle(sim: &mut Sim, events: Vec<Event>) {
+        let mut events = std::collections::VecDeque::from(events);
+        while let Some(event) = events.pop_front() {
+            if !matches!(event, Event::Scheduled { .. }) {
+                events.extend(crate::events::handlers::dispatch(sim, event).unwrap());
+            }
+        }
+    }
+
+    fn suspend(sim: &mut Sim, whole_account: bool, suspended: bool) -> bool {
+        let (reply, mut answer) = tokio::sync::oneshot::channel();
+        let event = Event::Admin(crate::events::admin::AdminEvent::Suspend {
+            character: 1,
+            whole_account,
+            suspended,
+            reply,
+        });
+        settle(sim, vec![event]);
+        answer.try_recv().unwrap().is_ok()
+    }
+
+    /// A new connection that signed in and asks for the character.
+    fn comes_back(sim: &mut Sim) -> bool {
+        sim.connections.insert(
+            NEXT,
+            ConnectionInfo {
+                account_id: 1,
+                username: "tester".to_string(),
+                state: ConnectionState::Authenticated,
+                ..ConnectionInfo::default()
+            },
+        );
+        sim.denied_entry.clear();
+        enter_world::handle(sim, NEXT, 1, 1).unwrap();
+        sim.sessions.contains_key(&NEXT)
+    }
+
+    #[test]
+    fn a_suspended_character_leaves_and_stays_out_until_it_is_lifted() {
+        let mut sim = sim();
+        enter(&mut sim);
+        assert!(suspend(&mut sim, false, true));
+        assert!(sim.sessions.is_empty());
+        assert!(!suspend(&mut sim, false, true), "suspended twice");
+        assert!(!comes_back(&mut sim));
+        assert!(!sim.store.account_suspended(1).unwrap());
+        // The account may be suspended on its own as well.
+        assert!(!suspend(&mut sim, true, false));
+        assert!(suspend(&mut sim, false, false));
+        assert!(comes_back(&mut sim));
+    }
+
+    #[test]
+    fn a_suspended_account_cannot_sign_in() {
+        let mut sim = sim();
+        enter(&mut sim);
+        assert!(suspend(&mut sim, true, true));
+        assert!(sim.sessions.is_empty());
+        assert!(!comes_back(&mut sim));
+        let mut sign_in = |sim: &mut Sim| {
+            sim.connections.insert(NEXT, ConnectionInfo::default());
+            sim.pending_logins.insert(NEXT);
+            super::login_checked::handle(sim, NEXT, 1, "tester".to_string(), 1, false).unwrap();
+            sim.connections[&NEXT].state == ConnectionState::Authenticated
+        };
+        assert!(!sign_in(&mut sim));
+        assert!(suspend(&mut sim, true, false));
+        assert!(sign_in(&mut sim));
+        assert!(comes_back(&mut sim));
+    }
+
+    #[test]
+    fn signing_in_again_takes_over_from_a_dead_connection() {
+        let mut sim = sim();
+        let (out, mut old) = tokio::sync::mpsc::unbounded_channel();
+        sim.registry.register(CONN, out);
+        enter(&mut sim);
+        sim.sessions.get_mut(&CONN).unwrap().ticket = Some([7; 32]);
+        let info = |account_id: i64| ConnectionInfo {
+            account_id,
+            username: "tester".to_string(),
+            state: ConnectionState::Authenticated,
+            ..ConnectionInfo::default()
+        };
+
+        // Somebody else's account cannot do it.
+        sim.connections.insert(ConnId(902), info(2));
+        let events = enter_world::handle(&mut sim, ConnId(902), 1, 1).unwrap();
+        settle(&mut sim, events);
+        assert!(sim.sessions.contains_key(&CONN) && sim.sessions.len() == 1);
+
+        sim.connections.insert(NEXT, info(1));
+        let events = enter_world::handle(&mut sim, NEXT, 1, 1).unwrap();
+        settle(&mut sim, events);
+        assert_eq!(sim.sessions.keys().copied().collect::<Vec<_>>(), [NEXT]);
+        assert!(sim.heroes.contains_key(&1) && sim.inventories.contains_key(&1));
+        let mut closed = false;
+        while let Ok(packet) = old.try_recv() {
+            closed |= matches!(packet, Outbound::Close);
+        }
+        assert!(closed);
+
+        // The late close of the old link and its ticket do not disturb the new one.
+        settle(
+            &mut sim,
+            vec![Event::Connection(crate::events::ConnectionEvent::Closed {
+                conn: CONN,
+            })],
+        );
+        sim.connections
+            .insert(ConnId(903), ConnectionInfo::default());
+        super::resume::handle(&mut sim, ConnId(903), 1, vec![7; 32]).unwrap();
+        assert_eq!(sim.sessions.keys().copied().collect::<Vec<_>>(), [NEXT]);
+    }
+
+    #[test]
+    fn the_admin_can_disconnect_a_player_for_good() {
+        let mut sim = sim();
+        enter(&mut sim);
+        sim.sessions.get_mut(&CONN).unwrap().ticket = Some([7; 32]);
+        let mut kick = |sim: &mut Sim| {
+            let (reply, mut answer) = tokio::sync::oneshot::channel();
+            let events = crate::events::handlers::admin::handle(
+                sim,
+                crate::events::admin::AdminEvent::Disconnect {
+                    character: 1,
+                    reply,
+                },
+            )
+            .unwrap();
+            settle(sim, events);
+            answer.try_recv().unwrap().is_ok()
+        };
+        assert!(kick(&mut sim));
+        assert!(sim.sessions.is_empty() && !sim.heroes.contains_key(&1));
+        assert!(!kick(&mut sim), "already offline");
+    }
+
     fn roster_message(packet: &crate::protocol::Packet) -> String {
         assert_eq!(packet.message_type, MessageType::CharacterList);
         let length = u16::from_be_bytes([packet.payload[0], packet.payload[1]]) as usize;
@@ -309,6 +473,34 @@ mod tests {
         match events.first() {
             Some(Event::Session(SessionEvent::LoginChecked { account_id, .. })) => *account_id,
             _ => 0,
+        }
+    }
+
+    #[test]
+    fn outdated_clients_are_told_before_their_password_is_checked() {
+        let mut sim = sim();
+        let conn = ConnId(60);
+        let login = |sim: &mut Sim| {
+            sim.connections.entry(conn).or_default();
+            super::handle(
+                sim,
+                SessionEvent::LoginRequested {
+                    conn,
+                    sequence: 1,
+                    username: "x".to_string(),
+                    password: String::new(),
+                },
+            )
+            .unwrap();
+            sim.pending_logins.remove(&conn)
+        };
+        assert_eq!(sim.oldest_client, 0, "data/client_version.json");
+        assert!(login(&mut sim), "older clients never say their version");
+        sim.oldest_client = 5;
+        assert!(!login(&mut sim));
+        for (build, admitted) in [(4, false), (5, true), (6, true)] {
+            super::handle(&mut sim, SessionEvent::ClientHello { conn, build }).unwrap();
+            assert_eq!(login(&mut sim), admitted, "version {build}");
         }
     }
 
@@ -419,6 +611,97 @@ mod tests {
         let actor = sim.combat.actor(1).expect("combat actor after enter");
         assert_eq!(actor.region.as_deref(), Some("town"));
         assert_eq!(actor.hp, actor.max_hp());
+    }
+
+    #[test]
+    fn new_character_returns_to_the_chosen_city_after_travel_and_death() {
+        for (code, city) in [(1, "town"), (5, "desert")] {
+            let mut sim = sim();
+            super::create_character::handle(&mut sim, CONN, 1, "NewHero".into(), code, 0, false)
+                .unwrap();
+            let id = sim.store.list(1).unwrap()[1].id;
+            enter_world::handle(&mut sim, CONN, 2, id).unwrap();
+            let start = sim.world.snapshot(id).unwrap();
+            assert_eq!(start.region, city);
+            assert_eq!(sim.sessions[&CONN].home_city, city);
+            sign_out::handle(&mut sim, CONN).unwrap();
+            // The next sign-in must use the last checkpoint, not the home city.
+            sim.store
+                .travel(
+                    id,
+                    city,
+                    "wetlands",
+                    crate::storage::store::Point {
+                        x: 0,
+                        y: 0,
+                        height: 0,
+                    },
+                )
+                .unwrap();
+            sim.connections.insert(
+                NEXT,
+                ConnectionInfo {
+                    account_id: 1,
+                    username: "tester".into(),
+                    state: ConnectionState::Authenticated,
+                    ..ConnectionInfo::default()
+                },
+            );
+            enter_world::handle(&mut sim, NEXT, 3, id).unwrap();
+            assert_eq!(sim.sessions[&NEXT].region, "wetlands");
+            let actor = sim.combat.actor_mut(id).unwrap();
+            actor.hp = 0;
+            actor.dead = true;
+            actor.revive_at = 0;
+            settle(
+                &mut sim,
+                vec![Event::Combat(crate::events::CombatEvent::HeroUpdateDue {
+                    actor: id,
+                })],
+            );
+            let actor = sim.combat.actor(id).unwrap();
+            assert_eq!(actor.region.as_deref(), Some(city));
+            assert_eq!(actor.hp, actor.max_hp());
+            assert_eq!(actor.point, Some(start.position));
+            assert!(sim.sessions[&NEXT].transferring);
+            super::ticket::handle(&mut sim, NEXT, 3).unwrap();
+            assert!(sim.sessions[&NEXT].ticket.is_none());
+            assert_eq!(sim.sessions[&NEXT].ack, 0);
+            super::zone_ready::handle(&mut sim, NEXT, 4, code).unwrap();
+            assert!(!sim.sessions[&NEXT].transferring);
+            let saved = &sim.store.list(1).unwrap()[1];
+            assert_eq!(saved.region, city);
+            assert_eq!(saved.home_city, city);
+            assert_eq!(saved.location.as_ref().unwrap().start.x, start.position.x);
+        }
+    }
+
+    #[test]
+    fn resume_replays_a_home_transfer_missed_while_disconnected() {
+        let mut sim = sim();
+        enter(&mut sim);
+        let approach = sim.world.approach("town").unwrap();
+        sim.world.relocate(1, approach);
+        travel::handle(&mut sim, CONN, 2, Some(1), Some(2)).unwrap();
+        super::zone_ready::handle(&mut sim, CONN, 3, 2).unwrap();
+        sim.sessions[&CONN].ticket = Some([7; 32]);
+        sim.sessions[&CONN].expires = 1500;
+        settle(
+            &mut sim,
+            vec![Event::Movement(crate::events::MovementEvent::Revive {
+                id: 1,
+            })],
+        );
+        sim.connections.insert(NEXT, ConnectionInfo::default());
+        let (out, mut packets) = tokio::sync::mpsc::unbounded_channel();
+        sim.registry.register(NEXT, out);
+        super::resume::handle(&mut sim, NEXT, 5, vec![7; 32]).unwrap();
+        assert_eq!(sim.sessions[&NEXT].region, "town");
+        assert!(sim.sessions[&NEXT].transferring);
+        let zone = packets.try_recv().unwrap().into_packet();
+        assert_eq!(zone.sequence, 0);
+        super::zone_ready::handle(&mut sim, NEXT, 6, 1).unwrap();
+        assert!(!sim.sessions[&NEXT].transferring);
     }
 
     #[test]

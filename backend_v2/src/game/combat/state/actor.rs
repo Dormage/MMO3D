@@ -44,6 +44,8 @@ pub struct Combatant {
     /// Arena match this actor belongs to. The region stays `"arena"` for map
     /// navigation and presentation, while this id isolates matches.
     pub arena_match: Option<i64>,
+    /// The team in a ranked match, minus one or one. Zero has no team mates.
+    pub arena_team: i8,
     /// True for arena spectators. They have a world actor for frames but do
     /// not enter the match battle roster.
     pub spectating: bool,
@@ -81,6 +83,8 @@ pub struct Combatant {
     pub expires: u64,
     pub aggressive: bool,
     pub manual: bool,
+    /// Recent damaging participants, independent of aggro and target switching.
+    pub relic_hits: BTreeMap<i64, u64>,
     pub foes: BTreeMap<i64, u64>,
     /// Centre of the duel area while a duel runs.
     pub duel_start: Option<Point>,
@@ -137,6 +141,7 @@ impl Combatant {
             aggro_radius: 0.0,
             region: None,
             arena_match: None,
+            arena_team: 0,
             spectating: false,
             safe: false,
             frozen: false,
@@ -161,6 +166,7 @@ impl Combatant {
             expires: 0,
             aggressive: false,
             manual: false,
+            relic_hits: BTreeMap::new(),
             foes: BTreeMap::new(),
             duel_start: None,
             duel_ready: 0,
@@ -223,6 +229,7 @@ impl Combatant {
             aggro_radius: 0.0,
             region: None,
             arena_match: None,
+            arena_team: 0,
             spectating: false,
             safe: false,
             frozen: false,
@@ -247,6 +254,7 @@ impl Combatant {
             expires: 0,
             aggressive: false,
             manual: false,
+            relic_hits: BTreeMap::new(),
             foes: BTreeMap::new(),
             duel_start: None,
             duel_ready: 0,

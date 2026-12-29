@@ -40,6 +40,20 @@ Options:
 `run.sh` builds a release binary with `cargo run`. The dashboard is at
 `http://localhost:<dashboard-port>/admin`.
 
+## Character homes
+
+The existing character creation region byte selects First City (`town`, 1)
+or Ashkari Bazaar (`desert`, 5). Registration without the customization flag
+still creates a First City hero. The server stores `characters.home_city`
+separately from the region and coordinates used when logging back in. Schema
+initialization assigns First City to pre-existing characters without moving them.
+
+On death outside an arena, the character returns to the home map's walkable
+spawn. A cross-map revive uses the existing zone update with sequence zero
+and waits for the client's zone-ready response. A client resuming after missing
+this transfer receives the zone update again. Deploy client and server together
+so the client recognizes unsolicited home transfers.
+
 ## Current state
 
 The Rust backend is the default server. Ported and covered by tests:

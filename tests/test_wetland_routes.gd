@@ -2,7 +2,11 @@ extends SceneTree
 ## --headless --fixed-fps 60 --script tests/test_wetland_routes.gd -- --region=wetlands --temporary-bag --nopop
 const SITES := {"west":Vector2(-81.28,-45.03),"crossing":Vector2(-30.35,13.49),
 	"north":Vector2(-21.3,-34.1),"east":Vector2(42,12.34),
-	"sluice":Vector2(72,10),"ribs":Vector2(81,-57),"flower":Vector2(-11,-5)}
+	"sluice":Vector2(72,10),"ribs":Vector2(81,-57),"flower":Vector2(-11,-5),
+	"north clearing":Vector2(-24,-92),"north-east clearing":Vector2(75,-88),"west clearing":Vector2(-88,-14),
+	"south field":Vector2(-45,92),"round the pond":Vector2(-100,42),"south-east shore":Vector2(94,66),
+	"sluice island":Vector2(66,39),"islet":Vector2(62,46.5),"peninsula":Vector2(49,82),
+	"south-east island":Vector2(79,90),"south island":Vector2(38,111),"north-west island":Vector2(-96.8,-93.5)}
 
 func _initialize() -> void:
 	run.call_deferred()

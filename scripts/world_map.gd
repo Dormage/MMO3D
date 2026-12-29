@@ -7,6 +7,7 @@ const PORTAL := Color("c58bff")
 const CLOSEST := 12.
 var game: Node
 var view := Control.new()
+var legend := Control.new()
 var pictures := {}
 var portals: Dictionary = {}
 var people: Dictionary = {}
@@ -24,16 +25,21 @@ func _ready() -> void:
 	view.texture_filter = TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	view.draw.connect(_draw_world)
 	view.gui_input.connect(_view_input)
+	window.add_child(legend)
+	legend.mouse_filter = MOUSE_FILTER_IGNORE # The title bar behind it drags the window.
+	legend.draw.connect(_draw_legend)
 	view.mouse_exited.connect(func() -> void: hover = "")
 	for region in RegionState.regions:
 		names[region.id] = region.name
 
 func open() -> void:
-	if portals.is_empty():
-		portals = JSON.parse_string(FileAccess.get_file_as_string("res://data/road_portals.json")).portals
-		for id in portals.keys():
-			if portals[id].future or not Chart.TILES.has(portals[id].region):
-				portals.erase(id)
+	# The server may have moved them since the map was last open.
+	portals = {}
+	var gates := preload("res://scripts/road_portals.gd").layout(game)
+	for id in gates:
+		if gates.has(gates[id].partner) and Chart.TILES.has(gates[id].region):
+			portals[id] = gates[id]
+	if people.is_empty():
 		people = JSON.parse_string(FileAccess.get_file_as_string("res://data/world_map.json")).npcs
 		for id in Chart.TILES:
 			var path := "res://assets/world_map/%s.jpg" % id
@@ -58,6 +64,9 @@ func _layout() -> void:
 	window.scale = Vector2.ONE
 	view.position = Vector2(22,60)
 	view.size = window.size-Vector2(44,104)
+	legend.size = Vector2(310,24)
+	legend.position = Vector2(window.size.x-400,22)
+	legend.visible = window.size.x >= 580 # Room for it beside the title.
 	heading.size = Vector2(window.size.x-63,58)
 	close.position = Vector2(window.size.x-55,21)
 	_center()
@@ -146,9 +155,9 @@ func _name_at(point: Vector2) -> String:
 			return row[3]
 	return ""
 
-func _mark(at: Vector2, color: Color, radius: float) -> void:
-	view.draw_circle(at,radius+1.25,Color("100c09"),true,-1,true)
-	view.draw_circle(at,radius,color,true,-1,true)
+func _mark(at: Vector2, color: Color, radius: float, sheet: Control = view) -> void:
+	sheet.draw_circle(at,radius+1.25,Color("100c09"),true,-1,true)
+	sheet.draw_circle(at,radius,color,true,-1,true)
 
 func _draw_world() -> void:
 	var font := RpgStyle.font()
@@ -174,7 +183,6 @@ func _draw_world() -> void:
 		_plate(font,Vector2(16,view.size.y-16),note,15,Color("ffe4af"))
 	if not hover.is_empty():
 		_plate(font,view.get_local_mouse_position()+Vector2(14,-8),hover,14,Color("ffe4af"))
-	_draw_legend(font)
 
 ## A dashed line joins the two ends of each pair of portals.
 func _draw_roads() -> void:
@@ -192,18 +200,19 @@ func _draw_roads() -> void:
 				view.draw_dashed_line(a,b,Color(PORTAL,.8),1.8,7.,true,true)
 				done[gate.link] = true
 
-func _draw_portal(at: Vector2) -> void:
-	view.draw_circle(at,7.5,Color("100c09"),true,-1,true)
-	view.draw_circle(at,6.,Color("3b1d5c"),true,-1,true)
-	view.draw_arc(at,5.,0,TAU,24,PORTAL,2.2,true)
+func _draw_portal(at: Vector2, sheet: Control = view) -> void:
+	sheet.draw_circle(at,7.5,Color("100c09"),true,-1,true)
+	sheet.draw_circle(at,6.,Color("3b1d5c"),true,-1,true)
+	sheet.draw_arc(at,5.,0,TAU,24,PORTAL,2.2,true)
 
 func _draw_name(font: Font, id: String, current: bool) -> void:
 	var tile := Chart.tile(id)
 	var text: String = names.get(id,id)
 	var wide := font.get_string_size(text,HORIZONTAL_ALIGNMENT_LEFT,-1,15).x
 	var top := corner+Vector2(tile.get_center().x,tile.position.y)*zoom
-	# Stay readable while a region fills the view.
-	_plate(font,Vector2(top.x-wide*.5,maxf(top.y,minf(0.,top.y+tile.size.y*zoom-30))+20),text,15,Color("ffdb8a") if current else Color("f3e2c3"))
+	# At the foot, clear of the gates to the north. Stays readable while a region fills the view.
+	var foot := maxf(top.y+30,minf(view.size.y,top.y+tile.size.y*zoom))
+	_plate(font,Vector2(top.x-wide*.5,foot-10),text,15,Color("ffdb8a") if current else Color("f3e2c3"))
 
 func _plate(font: Font, at: Vector2, text: String, points: int, color: Color) -> void:
 	var wide := font.get_string_size(text,HORIZONTAL_ALIGNMENT_LEFT,-1,points).x
@@ -232,13 +241,13 @@ func _draw_players(font: Font, current: String) -> void:
 		view.draw_colored_polygon(PackedVector2Array([head+Vector2(-layer[0]*.88,layer[0]*.45),head+Vector2(layer[0]*.88,layer[0]*.45),at+Vector2(0,layer[2])]),layer[1])
 	view.draw_circle(at-Vector2(0,20),3.2,Color("0f3d1c"),true,-1,true)
 
-func _draw_legend(font: Font) -> void:
-	var at := Vector2(view.size.x-112,view.size.y-82)
-	view.draw_rect(Rect2(at-Vector2(10,14),Vector2(112,86)),Color("160f0bd8"))
+func _draw_legend() -> void:
+	var font := RpgStyle.font()
+	var at := Vector2(10,12)
 	for row in [["You",Minimap.PLAYER],["Players",Minimap.PEER],["People",Minimap.NPC],["Portals",PORTAL]]:
 		if row[0] == "Portals":
-			_draw_portal(at+Vector2(4,0))
+			_draw_portal(at,legend)
 		else:
-			_mark(at+Vector2(4,0),row[1],4.)
-		view.draw_string(font,at+Vector2(18,5),row[0],HORIZONTAL_ALIGNMENT_LEFT,-1,13,Color("f3e2c3"))
-		at.y += 19
+			_mark(at,row[1],4.,legend)
+		legend.draw_string(font,at+Vector2(13,5),row[0],HORIZONTAL_ALIGNMENT_LEFT,-1,13,Color("f3e2c3"))
+		at.x += 33+font.get_string_size(row[0],HORIZONTAL_ALIGNMENT_LEFT,-1,13).x

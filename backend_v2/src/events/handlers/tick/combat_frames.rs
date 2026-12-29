@@ -20,9 +20,12 @@ use crate::protocol::messages::enter_world_snapshot::{
     EnterWorldSnapshot, EntityPositionCorrection, SnapshotPeers,
 };
 use crate::protocol::messages::monster_snapshot::{MonsterEntry, MonsterSnapshot};
+use crate::protocol::messages::item_rules::ItemRules;
+use crate::protocol::messages::monster_tiers::MonsterTiers;
 use crate::protocol::messages::npc_layout::NpcLayoutMessage;
 use crate::protocol::messages::roster::Roster;
 use crate::protocol::messages::social_update::SocialUpdate;
+use crate::protocol::messages::teleport_layout::TeleportLayout;
 use crate::sim::state::Sim;
 use crate::storage::store::GM;
 
@@ -164,6 +167,41 @@ pub(super) fn handle(sim: &mut Sim, tick: u64, moving: Vec<i64>) -> Result<Vec<E
         if initial && social_service::party_of(sim, character_id).is_some() {
             let update = social_service::roster_update(sim, character_id);
             sim.send(conn, ack, &update);
+        }
+        let tiers = sim.catalogs.combat.roster().revision();
+        if sim
+            .sessions
+            .get(&key)
+            .and_then(|session| session.tier_revision)
+            .is_some_and(|sent| sent != tiers)
+        {
+            sim.send(conn, ack, &MonsterTiers(sim.catalogs.combat.roster()));
+            if let Some(session) = sim.sessions.get_mut(&key) {
+                session.tier_revision = Some(tiers);
+            }
+        }
+        let rules = sim.catalogs.items.rules_revision();
+        if let Some(session) = sim.sessions.get_mut(&key)
+            && session.rules_revision.is_some_and(|sent| sent != rules)
+        {
+            session.rules_revision = Some(rules);
+            sim.send(conn, ack, &ItemRules(&sim.catalogs.items));
+        }
+        let version = sim.world.teleports().version();
+        let knows_teleports = sim
+            .connections
+            .get(&conn)
+            .is_some_and(|info| info.build > 0);
+        if knows_teleports
+            && sim
+                .sessions
+                .get(&key)
+                .is_some_and(|session| initial || session.teleports != version)
+        {
+            sim.send(conn, ack, &TeleportLayout(sim.world.teleports()));
+            if let Some(session) = sim.sessions.get_mut(&key) {
+                session.teleports = version;
+            }
         }
         if let Some(layout) = sim.world.npcs(&region) {
             if !npc_payloads.contains_key(&region) {

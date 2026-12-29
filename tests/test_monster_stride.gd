@@ -21,13 +21,14 @@ func run() -> void:
 			root.add_child(actor)
 			actor.set_physics_process(false)
 			var animation := actor._player
-			actor.display_motion(Vector3.RIGHT,1,.016)
+			actor.display_motion(Vector3.RIGHT*.032,1,.016)
+			var stride := animation.current_animation
 			animation.advance(.18)
 			var phase := animation.current_animation_position
 			for i in 6:
-				actor.display_motion(Vector3.RIGHT,1,.016)
-			actor.display_motion(Vector3.RIGHT+Vector3.FORWARD*.05,1,.016)
-			check(animation.current_animation==actor._clips.walk and phase>0 and animation.current_animation_position>=phase,"Stride restarted "+row.key)
+				actor.display_motion(Vector3.RIGHT*.032,1,.016)
+			actor.display_motion(Vector3.RIGHT*.032+Vector3.FORWARD*.032,1,.016)
+			check(stride in [actor._clips.walk,actor._clips.run] and animation.current_animation==stride and phase>0 and animation.current_animation_position>=phase,"Stride restarted "+row.key)
 			actor.display_motion(actor.position,0,.2)
 			check(animation.current_animation==actor._clips.idle,"Failed to stop "+row.key)
 			actor.free()

@@ -106,7 +106,7 @@ func _valid_items(items: Dictionary, seen: Dictionary, serial: int, vault: bool)
 		for field in ["tier","uid","count","definition"]:
 			if not item.get(field) is int:
 				return false
-		if item.tier < 1 or item.tier > 6 or not (_bag(id,Goods.BANK_CAPACITY) if vault else _fits(id,item)) or item.get("definition") != int(catalog.row(item).id):
+		if item.tier < 1 or item.tier > 6 or not catalog.rows[item.key].tiers.has(str(item.tier)) or not (_bag(id,Goods.BANK_CAPACITY) if vault else _fits(id,item)) or item.get("definition") != int(catalog.row(item).id):
 			return false
 		if seen.has(item.uid) or item.uid <= 0 or item.uid > serial or item.count < 1 or item.count > _limit(item):
 			return false
@@ -212,6 +212,19 @@ func gather(kind: String, amount: int, pos: Vector3) -> void:
 	_ground([_mint(state,"ore" if kind=="ore" else "wood_log",1,amount)],0,pos)
 
 func defeat(species: String, pos: Vector3) -> int:
+	if species in BOSSES and randi_range(1,200) == 1:
+		var key := "relic_"+species
+		var owned: Array = state.slots.values()+state.vault.values()
+		for drop in world.values():
+			owned.append_array(drop.items)
+		if not owned.any(func(entry): return entry.key == key):
+			var next := state.duplicate(true)
+			var trophy := _mint(next,key,6)
+			if _store(next.slots,trophy) or _store(next.vault,trophy,Goods.BANK_CAPACITY):
+				if _commit(next) != "":
+					_ground([_mint(state,key,6)],0,pos,300)
+			else:
+				_ground([_mint(state,key,6)],0,pos,300)
 	# Same rule as the server: essence from monsters, one shard from bosses.
 	var item := _mint(state,"primordial_shard",6) if species in BOSSES else _mint(state,Goods.ESSENCE.input,1)
 	return _ground([item],BOSSES.get(species,5),pos,MONSTER_LIFETIME)
@@ -286,6 +299,8 @@ func request(cmd: Dictionary) -> String:
 		return "That item moved."
 	var item: Dictionary = d.slots[src]
 	if cmd.action == "drop":
+		if catalog.forbids(item.key,"no_destroy"):
+			return "This item cannot be destroyed, so it cannot be dropped."
 		if not _bag(src) or not is_instance_valid(player) or player.defeated:
 			return "Cannot drop that item here."
 		d.slots.erase(src)
@@ -381,6 +396,8 @@ func _trade(cmd: Dictionary) -> String:
 		if not _bag(src) or not d.slots.has(src) or d.slots[src].uid != cmd.get("uid"):
 			return "Choose an item from your bag."
 		var item: Dictionary = d.slots[src]
+		if catalog.forbids(item.key,"no_sell"):
+			return "This item cannot be sold."
 		if dealer and catalog.rows[item.key].slot == "":
 			return "The Black Market only buys gear."
 		if dealer and item.has("instanceId"):

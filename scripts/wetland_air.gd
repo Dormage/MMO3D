@@ -5,8 +5,9 @@ const Spans := preload("res://scripts/wetland_spans.gd")
 const BANKS_PATH := "res://assets/worlds/wetlands/reedwater_banks.png"
 const GRAIN_PATH := "res://assets/worlds/wetlands/reedwater_grain.png"
 const DETAIL_PATH := "res://assets/worlds/wetlands/reedwater_detail.glb"
+const CROSSINGS_PATH := "res://assets/worlds/wetlands/reedwater_crossings.glb"
 
-var _patches: Array[MeshInstance3D] = []
+var _flora: Node3D
 var _soil := ShaderMaterial.new()
 var _river: ShaderMaterial
 var _grain: Texture2D
@@ -31,7 +32,7 @@ func _dress() -> void:
 	if ground:
 		ground.material_override = _soil
 		ground.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	const KINDS := {"SM_Vegetation":0,"SM_EyeFlower":1,"SM_RibCourt":2,"SM_Sluice":3,"SM_Props":4}
+	const KINDS := {"SM_EyeFlower":1,"SM_RibCourt":2,"SM_Sluice":3,"SM_Props":4}
 	for key in KINDS:
 		var parent := world.find_child(key,true,false) as MeshInstance3D
 		if not parent:
@@ -46,9 +47,6 @@ func _dress() -> void:
 		group.append(parent)
 		for mesh: MeshInstance3D in group:
 			mesh.material_override = wild
-			if key == "SM_Vegetation":
-				mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-				_patches.append(mesh)
 	var env := get_viewport().world_3d.environment
 	if env:
 		var old := {}
@@ -76,10 +74,15 @@ func _dress() -> void:
 # The deck geometry follows the separate walkable proxies in wetland_spans.gd.
 # Keep the original visible until the new render-only layer has loaded.
 func _landmarks() -> void:
-	var model := preload("res://scripts/glb_util.gd").instantiate(DETAIL_PATH)
+	_landmark(DETAIL_PATH,"Reedwater")
+	_landmark(CROSSINGS_PATH,"Crossings")
+
+
+func _landmark(path: String, label: String) -> void:
+	var model := preload("res://scripts/glb_util.gd").instantiate(path)
 	if not model:
 		return
-	model.name = "Reedwater"
+	model.name = label
 	add_child(model)
 	const TYPES := {"Board":1,"Ribbon":2,"Weed":3,"Crown":4,"Petal":5,"Wheel":6,
 		"Light":7,"Iris":8,"Skyline":9,"Tree":10}
@@ -146,9 +149,7 @@ func set_quality(mode: int, free_camera: bool) -> void:
 	if _court:
 		_court.set_shader_parameter("cutaway",not free_camera)
 	get_tree().set_group(&"wetland_extra",&"visible",mode!=1)
-	for patch in _patches:
-		patch.lod_bias = [.34,.22,.59][mode]
-		patch.visibility_range_end = 0.0 if free_camera or mode==2 else (59.0 if mode==0 else 47.0)
+	_flora.set_quality(mode,free_camera)
 
 
 func _horizon() -> void:
@@ -217,6 +218,8 @@ func _ready() -> void:
 		return
 	_dress()
 	blight.setup(get_parent(),_soil,_court)
+	_flora = preload("res://scripts/wetland_flora.gd").new()
+	add_child(_flora)
 	_landmarks()
 	_horizon()
 	_gliders()

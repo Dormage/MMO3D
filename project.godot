@@ -20,6 +20,7 @@ config/windows_native_icon="res://assets/ui/icon.ico"
 
 [autoload]
 
+Updater="*res://scripts/updater.gd"
 Atmosphere="*res://scripts/env.gd"
 Controls="*res://scripts/controls.gd"
 Nameplates="*res://scripts/nameplates.gd"
@@ -33,6 +34,7 @@ window/size/viewport_width=1600
 window/size/viewport_height=900
 window/size/mode=3
 window/stretch/mode="canvas_items"
+window/stretch/aspect="expand"
 
 [physics]
 

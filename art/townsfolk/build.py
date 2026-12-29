@@ -91,7 +91,19 @@ def slab(x,y,z,w,d,h,c,tilt=0):
     rings([(0,0,t,w*1.414,d*1.414) for t in [-h,h]],c,4,(0,tilt,0),(x,y,z),pi/4)
 
 def accessories(key,x,y,z):
-    if key=='vesna':
+    if key in ('nadira','aurelia'):
+        # Keys hang from a gold ring held in the right hand.
+        wheel(x,y-.05,z+.076,.066,gold)
+        for t in [-.34,.34]:
+            tip=x+.148*sin(t)
+            rod((x,y-.05,z+.013),(tip,y-.05,z-.134),.014,gold)
+            slab(tip+.016,y-.05,z-.117,.03,.012,.024,gold)
+    elif key in ('loren','rafiq'):
+        rod((x,y,z-.11),(x+.065,y,z+.242),.018,leather)
+        rod((x-.033,y,z+.243),(x+.156,y,z+.243),.058,ink)
+        for dx in [-.036,.123]:
+            rod((x+dx,y,z+.243),(x+dx+.035,y,z+.243),.066,gold)
+    elif key=='vesna':
         rod((x,y,z+.04),(x,y,z+.113),.054,gold,.129,16)
         ball((x,y,z+.212),(.14,)*3,'624bdb',n=20)
         ball((x,y-.054,z+.226),(.109,.092,.098),'48bedd')
@@ -290,6 +302,9 @@ def build(key,d):
     plate,edge,border=('302c40','665567','e07b37') if ash else ('6987ad','c6e4f2',gold)
     child=d['height']<1.5
     stock=1.19 if key in ['bruna','orrin','zavnik','oswin','davor'] else (.88 if key in ['sable','linn','fenn','elara','poppy','isola'] else 1.)
+    banker=key in ('aurelia','nadira')
+    trader=key in ('loren','rafiq')
+    if trader:stock=1.27
     if key=='kara':stock=1.08
     if key in ['barge','flintlock','marra']:stock=1.23
     if key in ['moth','lace','wren','glint']:stock=.84
@@ -305,12 +320,30 @@ def build(key,d):
         rod((x,0,.292),(x,0,.34),.104,brass)
         rod((x,0,.135),(x,0,.165),.09,brass)
         jewel(x,-.098,.305,.017,gold)
-    skirt=key in ['sable','linn','bruna','vesna','fenn','elara','poppy','isola']
-    hem=.19 if key in ['sable','vesna','isola','elara'] else (.42 if skirt else (.51 if key in ['ivo','oren'] else .67))
+    skirt=banker or key in ['sable','linn','bruna','vesna','fenn','elara','poppy','isola']
+    hem=.19 if banker or key in ['sable','vesna','isola','elara'] else (.42 if skirt else (.51 if key in ['ivo','oren'] else .67))
     wide=w+(.14 if skirt else .034)
     rings([(0,0,hem,wide,wide*.81),(0,0,.79,w+.02,.17),(0,0,.88,w,.142),(0,0,1.08,w+.042,.177),(0,0,1.19,w+.038,.139),(0,0,1.25,.09,.09)],coat,20)
     band(hem,wide+.003,wide*.81+.004,.034,trim)
     band(hem+.05,wide-.005,wide*.81,.008,gold)
+    if banker or trader:
+        # Fur-lined mantle and a two-tier chain of office.
+        band(1.165,w+.083,.2,.04,gold)
+        for sign in (-1,1):
+            ball((sign*w,-.03,1.176),(.15,.16,.085),cream if key=='aurelia' else trim,sign*.15)
+            for i in range(7):
+                t=i/6
+                ball((sign*(.19-.19*t),-.159-.053*t,1.2-.225*t),(.024,)*3,gold if i%2 else cream)
+                ball((sign*(.212-.212*t),-.151-.054*t,1.16-.24*t),(.014,)*3,gold)
+            rod((sign*.21,-.105,1.17),(sign*.085,-.171,.868),.024,trim)
+        jewel(0,-.224,.966,.051,trim)
+        if banker:
+            for i in range(16):
+                a=tau*i/16
+                ball((wide*sin(a),wide*.812*cos(a),hem+.084),(.024,.024,.036),gold)
+        else:
+            band(.765,w+.038,.197,.082,trim)
+            for i in range(-2,3): jewel(i*.067,-.21,.812,.025,gold)
     if key in ['bruna','hobb']:
         rings([(0,-.013,.48,.245,.238),(0,-.02,.85,w,.162),(0,-.032,1.175,.156,.152)],cream if key=='bruna' else brass,16)
         ball((0,-.217,.686),(.117,.023,.083),trim)
@@ -732,6 +765,39 @@ def build(key,d):
             else:
                 for sign in [-1,1]:wheel(sign*.079,-.206,1.462,.057,brass)
         wheel(.215,-.097,1.38,.034,gold)
+    if banker or trader:
+        if banker:
+            for sign in [-1,1]:
+                for j in range(5):
+                    ball((sign*.187,.067,1.55-j*.071),(.064,.091,.091),hair)
+                wheel(sign*.214,-.054,1.395,.044,gold)
+                jewel(sign*.214,-.061,1.32,.024,trim)
+            if key=='aurelia':
+                ball((0,.112,1.738),(.177,.159,.154),hair)
+                band(1.628,.216,.204,.044,gold)
+                for i in range(-2,3):
+                    jewel(.079*i,-.204+.017*i*i,1.654,.045-.009*abs(i),jade)
+                wheel(.079,-.208,1.46,.061,gold)
+                for j in range(8):ball((.142,-.164,1.45-.023*j),(.009,)*3,gold)
+        else:
+            for sign in [-1,1]:
+                ball((sign*.067,-.187,1.389),(.091,.035,.038),hair,sign*.25)
+                ball((sign*.146,-.171,1.399),(.027,.025,.048),hair,sign*.57)
+            if key=='loren':
+                ball((-.052,0,1.699),(.32,.273,.129),coat,-.18)
+                band(1.612,.254,.229,.074,trim)
+                band(1.614,.259,.234,.016,gold)
+                for j in range(3):leaf((-.186,-.15,1.682),-.31-j*.28,[cream,gold,trim][j],.195)
+                jewel(-.171,-.186,1.67,.048,teal)
+            else:
+                ball((0,-.095,1.308),(.158,.103,.105),hair)
+                jewel(0,-.198,1.287,.025,gold)
+        if key in ('nadira','rafiq'):
+            for j in range(5):
+                ball((0,.008,1.643+j*.048),(.276-j*.018,.245-j*.016,.092),coat if j%2 else trim,(-1)**j*.18)
+            band(1.656,.273,.252,.023,gold)
+            jewel(0,-.244,1.721,.068,cream if banker else 'fa356c')
+            for j in range(2):leaf((.035,-.133,1.802),.38+j*.43,gold if j else cream,.128)
     finish(head)
     arms=[]
     for s in [-1,1]:

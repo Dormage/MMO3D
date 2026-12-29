@@ -3,11 +3,14 @@ const ItemIcon := preload("res://scripts/item_icon.gd")
 ## One pointer-transparent card shared by item controls and projected loot.
 const RpgStyle := preload("res://scripts/rpg_skin.gd")
 const Catalog := preload("res://scripts/item_catalog.gd")
+const RULES := {"no_destroy":"Cannot be destroyed or lost on death","no_trade":"Cannot be traded","no_sell":"Cannot be sold"}
 const WIDTH := 366.0
 const BODY := WIDTH - 32.0
 const INK := Color("e6e1d9")
 const GOLD := Color("f5cd89")
 const AbilityText := preload("res://scripts/ability_text.gd")
+## One card per effect that the skills of the item mention.
+var effects := preload("res://scripts/effect_cards.gd").new()
 var badge := ItemIcon.new()
 var panel := Control.new()
 var item := {}
@@ -30,9 +33,11 @@ func _icon(texture: Texture2D, rect: Rect2) -> void:
 func _ready() -> void:
 	layer = 124
 	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	panel.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	panel.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	panel.draw.connect(_paint)
 	add_child(panel)
+	add_child(effects)
+	effects.hide()
 	panel.add_child(badge)
 	badge.position = Vector2(14,14)
 	badge.size = Vector2(54,54)
@@ -77,6 +82,7 @@ func _track(node: Node, data: Dictionary) -> void:
 			source = 0
 			item = {}
 			panel.hide()
+			effects.hide()
 		return
 	if (source != node.get_instance_id() or data.key != item.key
 			or data.get("uid",0) != item.get("uid",0)
@@ -85,10 +91,12 @@ func _track(node: Node, data: Dictionary) -> void:
 			or data.get("tier",1) != item.tier or data.get("count",1) != item.get("count",1)):
 		gesture = node.get_meta("inventory_hint","")
 		if source != node.get_instance_id():
-			since = Time.get_ticks_msec()
+			# The amulet beside the buffs answers at once, like the buffs do.
+			since = Time.get_ticks_msec()-(500 if node.is_in_group("item_huds") else 0)
 		source = node.get_instance_id()
 		item = data.merged({"tier":1})
 		panel.hide()
+		effects.hide()
 	if Time.get_ticks_msec()-since < 500:
 		return
 	if not panel.visible:
@@ -106,15 +114,43 @@ func _track(node: Node, data: Dictionary) -> void:
 				child.queue_free()
 		panel.size = Vector2(WIDTH,_layout(false))
 		badge.display(catalog.icon(item),item)
+		var row: Dictionary = catalog.row(item)
+		var skills := [row.get("attack",""),row.get("skill","")].filter(func(key): return abilities.has(key))
+		effects.present({},AbilityText.references(skills,abilities),abilities)
+		effects.visible = effects.size.y > 0
 		panel.show()
 		panel.queue_redraw()
-	var bounds := get_viewport().get_visible_rect().size - Vector2.ONE*16
-	panel.scale = Vector2.ONE * minf(1,minf(bounds.x/WIDTH,bounds.y/panel.size.y))
-	var span := panel.size*panel.scale
-	var x := anchor.end.x+10
-	if x+span.x>bounds.x+8:
-		x = anchor.position.x-span.x-10
-	panel.position = Vector2(x,anchor.position.y-12).clamp(Vector2.ONE*8,bounds+Vector2.ONE*8-span).round()
+	_place()
+
+## The item goes next to the slot and its effects below it. Without room for that
+## the effects go beside the item, or to the other side of the slot.
+func _place() -> void:
+	const EDGE := 8.0
+	const GAP := 6.0
+	var screen := get_viewport().get_visible_rect().size
+	var extra := effects.size.y if effects.visible else 0.0
+	var tall := panel.size.y+(GAP+extra if extra else 0.0)
+	var below := tall <= screen.y-EDGE*2
+	if not below:
+		tall = maxf(panel.size.y,extra)
+	var fit := minf(1,minf((screen.x-EDGE*2)/WIDTH,(screen.y-EDGE*2)/tall))
+	var wide := WIDTH*fit
+	var right := anchor.end.x+10
+	var left := anchor.position.x-wide-10
+	var x := right if right+wide <= screen.x-EDGE else left
+	var at := Vector2(x,anchor.position.y-12).clamp(Vector2.ONE*EDGE,screen-Vector2.ONE*EDGE-Vector2(wide,tall*fit)).round()
+	panel.scale = Vector2.ONE*fit
+	effects.scale = panel.scale
+	panel.position = at
+	if below:
+		effects.position = at+Vector2(0,(panel.size.y+GAP)*fit)
+		return
+	var spots := [at.x+wide+GAP,left,right,at.x-wide-GAP] if x == right else [at.x-wide-GAP,right,left,at.x+wide+GAP]
+	for spot: float in spots:
+		if spot >= EDGE and spot+wide <= screen.x-EDGE and absf(spot-at.x) >= wide:
+			effects.position = Vector2(spot,at.y).round()
+			return
+	effects.position = Vector2(EDGE if at.x > screen.x*.5 else screen.x-EDGE-wide,at.y)
 
 func _paint() -> void:
 	textures.clear()
@@ -136,7 +172,7 @@ func _rule(paint: bool,y: float,tint: Color) -> float:
 func _layout(paint: bool) -> float:
 	var row: Dictionary = catalog.row(item)
 	var tier := int(item.tier)
-	var tint: Color = Catalog.COLORS[tier-1]
+	var tint: Color = Catalog.RELIC_TINT if str(item.get("key","")).begins_with("relic_") else Catalog.COLORS[tier-1]
 	var slot: String = catalog.rows[item.key].slot
 	var kind: String = Catalog.SLOTS.get(slot,"Material")
 	if slot=="main_hand":
@@ -154,10 +190,13 @@ func _layout(paint: bool) -> float:
 		for i in 6:
 			var c := Vector2(260+i*16,y+10)
 			panel.draw_colored_polygon(PackedVector2Array([c+Vector2.UP*5,c+Vector2.RIGHT*4,c+Vector2.DOWN*5,c+Vector2.LEFT*4]),tint if i<tier else Color("423832"))
-	var sub := "T%d  ·  %s"%[tier,kind]
+	var sub := "Relic  ·  Back" if item.key.begins_with("relic_") else "T%d  ·  %s"%[tier,kind]
 	if item.get("count",1)>1:
 		sub += "  ×%d"%item.count
 	y = maxf(72,_line(paint,sub,y,GOLD,14,80,172))
+	for rule: String in RULES:
+		if catalog.forbids(item.key,rule):
+			y = _line(paint,RULES[rule],y,Color("e8c58a"),14)
 	if row.stats:
 		y = _rule(paint,y,tint)
 		for stat: String in row.stats:
@@ -174,45 +213,27 @@ func _layout(paint: bool) -> float:
 	if item.get("craftedBy","") != "":
 		y = _rule(paint,y,tint)
 		y = _line(paint,"First crafted by: "+item.craftedBy,y,GOLD,14)
-	var effects := {}
+	var passive := preload("res://scripts/accessory_passives.gd").summary(row,tier)
+	if passive:
+		y = _rule(paint,y,tint)
+		y = _line(paint,"Passive",y,GOLD)
+		y = _line(paint,passive,y)
 	for action in ["attack","skill"]:
 		var key: String = row.get(action,"")
 		if key.is_empty():
 			continue
 		y = _rule(paint,y,tint)
-		var passive := preload("res://scripts/accessory_passives.gd").description(key.left(-3),tier)
-		if passive:
-			y = _line(paint,"Passive",y,GOLD)
-			y = _line(paint,passive,y)
-			continue
 		var ability: Dictionary = abilities.get(key,{})
 		var start := y
 		if paint and ability.get("icon",""):
 			_icon(load("res://assets/ui/abilities/"+ability.icon),Rect2(16,y,34,34))
 		y = _line(paint,action.capitalize()+"  ·  "+ability.get("name",key.capitalize()),y,GOLD,15,60,290)
-		var details := PackedStringArray()
-		if ability.get("base_power",0)>0:
-			details.append("%d power"%ability.base_power)
-		if ability.get("trigger_range",0)>0:
-			details.append("%d m"%ability.trigger_range)
-		var duration := int(ability.get("cast_time_ms",0))+int(ability.get("execution_time_ms",0))
-		if duration>0 and action=="attack":
-			details.append("%.2f s attack"%(duration*.001))
-		elif ability.get("cast_time_ms",0)>0:
-			details.append(String.num(ability.cast_time_ms*.001,2)+"s cast")
-		if ability.get("cooldown_ms",0)>0:
-			details.append(String.num(ability.cooldown_ms*.001,2)+"s cooldown")
-		if details.size():
-			y = _line(paint,"  ·  ".join(details),y,Color("a7c7df"),13,60,290)
+		var facts := AbilityText.facts(ability,action=="attack")
+		if facts:
+			y = _line(paint,facts,y,Color("a7c7df"),13,60,290)
 		y = maxf(start+39,y)
 		if ability.get("description",""):
 			y = _ability(paint,key,y)
-		for effect in text.effects.get(key,[]):
-			effects[effect] = abilities[effect]
-	for id in effects:
-		var effect: Dictionary = effects[id]
-		if effect.get("description",""):
-			y = _ability(paint,id,y,"[color=#efcc88]"+effect.name+"[/color]  ·  ")
 	var lore: String = text.lore.get(item.key+"_t"+str(tier),text.lore.get(item.key,""))
 	if lore:
 		y = _rule(paint,y,tint)
@@ -222,7 +243,7 @@ func _layout(paint: bool) -> float:
 		y = _line(paint,gesture,y,GOLD,14)
 	return y+12
 
-func _ability(paint: bool, key: String, y: float, prefix := "") -> float:
+func _ability(paint: bool, key: String, y: float) -> float:
 	var view: RichTextLabel
 
 	if paint:
@@ -230,7 +251,7 @@ func _ability(paint: bool, key: String, y: float, prefix := "") -> float:
 	view = AbilityText.label(BODY)
 	panel.add_child(view)
 	view.position = Vector2(16,y)
-	view.text = prefix+AbilityText.format(key,abilities)
+	view.text = AbilityText.format(key,abilities)
 	var height := view.get_content_height()
 	heights[y] = height
 	return y+height+5

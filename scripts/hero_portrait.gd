@@ -51,6 +51,7 @@ func _spin(e: InputEvent) -> void:
 func focus_face(close_up: bool) -> void:
 	_face_only = close_up
 	var cam := preview.get_camera_3d()
+	cam.v_offset = .45 if close_up and mannequin._levitating() else 0.
 	if close_up:
 		_fit_pending = false
 		cam.h_offset = 0.0
@@ -61,7 +62,13 @@ func focus_face(close_up: bool) -> void:
 		_frame_weapon()
 
 func dress(worn: Dictionary) -> void:
-	mannequin.apply_inventory(worn)
+	# The rig always holds something. Hide it for a hero with empty hands.
+	var armed := worn.has("main_hand")
+	mannequin.apply_inventory(worn if armed else worn.merged({"main_hand":["arming_sword",1]}))
+	if mannequin._weapon:
+		mannequin._weapon.visible = armed
+	if _face_only:
+		preview.get_camera_3d().v_offset = .45 if mannequin._levitating() else 0.
 	if not _face_only:
 		_frame_weapon()
 
@@ -79,18 +86,31 @@ func _fit_glow() -> void:
 	_fit_pending = false
 	var cam := preview.get_camera_3d()
 	var weapon: Node3D = mannequin._weapon
-	if not weapon:
+	if not weapon or not weapon.visible:
 		return
 	var aspect := float(preview.size.x) / preview.size.y
 	var slope := tan(deg_to_rad(_base_fov) * 0.5)
 	var offset := 0.0
-	for point: Vector3 in weapon.get_meta("aura_ends", PackedVector3Array()):
+	var ends: PackedVector3Array = weapon.get_meta("aura_ends", PackedVector3Array())
+	# On a hook the widest part is before the tip. Leave room for the
+	# moving strands around it as the character rotates.
+	var margin := 0.13
+	if weapon.has_meta("aura_arc"):
+		margin = 0.27
+		ends = ends.duplicate()
+		ends.append_array(weapon.get_meta("aura_arc"))
+	if not mannequin._is_bow:
+		for i in ends.size():
+			if i == 1: # Pommel
+				continue
+			var front := cam.to_local(weapon.to_global(ends[i]))
+			var overhang := absf(front.x) + margin - slope * aspect * -front.z
+			if overhang > absf(offset):
+				offset = signf(front.x) * minf(overhang, 0.38)
+	for point in ends:
 		var p := cam.to_local(weapon.to_global(point))
-		var overhang := absf(p.x) + 0.13 - slope * aspect * -p.z
-		if not mannequin._is_bow:
-			offset = signf(p.x) * clampf(overhang, 0.0, 0.38)
-		slope = maxf(slope, (absf(p.x-offset) + 0.13) / (-p.z * aspect))
-		slope = maxf(slope, (absf(p.y) + 0.13) / -p.z)
+		slope = maxf(slope, (absf(p.x-offset) + margin) / (-p.z * aspect))
+		slope = maxf(slope, (absf(p.y) + margin) / -p.z)
 	# A long sword shifts the crop toward the weapon. Keep the opposite
 	# edge wide enough for a round ward, even with an unenchanted main hand.
 	var shield: Node3D = mannequin._shield
@@ -102,5 +122,15 @@ func _fit_glow() -> void:
 			var p := cam.to_local(disc.to_global(rim))
 			slope = maxf(slope, (absf(p.x-offset) + 0.04) / (-p.z * aspect))
 			slope = maxf(slope, (absf(p.y) + 0.04) / -p.z)
+	var relic := mannequin._sk.find_child("BossRelic",true,false) as MeshInstance3D
+	if relic:
+		# Project the actual outline including the downstroke and the outer tips.
+		offset = 0.
+		var bounds := relic.mesh.get_aabb().grow(.13)
+		for i in 8:
+			var corner := bounds.get_endpoint(i)
+			var p := cam.to_local(relic.to_global(corner))
+			slope = maxf(slope,(absf(p.x)+.16)/(aspect*maxf(1.0,-p.z)))
+			slope = maxf(slope,(absf(p.y)+.41)/maxf(1.0,-p.z))
 	cam.h_offset = offset
 	cam.fov = rad_to_deg(2.0 * atan(slope))

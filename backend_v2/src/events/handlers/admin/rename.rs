@@ -46,17 +46,9 @@ fn apply(sim: &mut Sim, character: i64, new: &Renamed) {
         }
         if session.character_id == character {
             session.character_name = new.name.clone();
-            if let Some(original) = &mut session.arena_original {
-                original.name = new.name.clone();
-            }
         }
     }
-    if let Some(hero) = sim.heroes.get_mut(&character) {
-        hero.name = new.name.clone();
-    }
-    if let Some(actor) = sim.combat.actor_mut(character) {
-        actor.name = new.name.clone();
-    }
+    crate::game::services::guild::refresh(sim, character);
     if new.username != new.before {
         relabel(sim, new);
     }

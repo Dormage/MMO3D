@@ -28,16 +28,15 @@ static func condition(root: Node3D, map: Node3D) -> void:
 	ground.surface_set_material(0,mat)
 	land.mesh = ground
 	_shore(map,vs,index)
-	for key in ["SM_Vegetation","SM_EyeFlower","SM_Bridges","SM_Props","SM_Sluice","SM_RibCourt"]:
+	for key in ["SM_EyeFlower","SM_Bridges","SM_Props","SM_Sluice","SM_RibCourt"]:
 		var mi: MeshInstance3D = root.find_child(key,true,false)
 		var paint := ShaderMaterial.new()
 		paint.shader = preload("res://shaders/marsh_color.gdshader")
-		paint.set_shader_parameter("leaves",key=="SM_Vegetation")
 		paint.set_shader_parameter("wood",key=="SM_Bridges" or key=="SM_Sluice")
 		paint.set_shader_parameter("detail",preload("res://assets/worlds/wetlands/textures/terrain_detail.png"))
 		paint.resource_name = mi.mesh.surface_get_material(0).resource_name
 		mi.mesh.surface_set_material(0,paint)
-		if key in ["SM_Vegetation","SM_RibCourt"]:
+		if key=="SM_RibCourt":
 			var surfaces: Array[int]=[0]
 			preload("res://scripts/island_ground_cover.gd").bake(mi,surfaces,false,true)
 	# The extension replaces the entire water sheet. Retain the measured mask.

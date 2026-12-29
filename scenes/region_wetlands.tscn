@@ -7,7 +7,7 @@
 [node name="Map" type="Node3D"]
 script = ExtResource("1_region")
 region_id = "wetlands"
-display_name = "Living Wetlands"
+display_name = "The Hollow Mire"
 glb_path = "res://assets/worlds/wetlands/living_wetlands.glb"
 ground_meshes = PackedStringArray("SM_Ground")
 solid_meshes = PackedStringArray("SM_Sluice", "SM_Props")

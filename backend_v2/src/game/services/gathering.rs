@@ -163,6 +163,7 @@ struct RegionGathering {
 pub struct GatheringWorld {
     regions: IndexMap<String, RegionGathering>,
     serial: i64,
+    respawned: Vec<(String, String)>,
 }
 
 impl Default for GatheringWorld {
@@ -170,6 +171,7 @@ impl Default for GatheringWorld {
         Self {
             regions: IndexMap::new(),
             serial: SERIAL_START,
+            respawned: Vec::new(),
         }
     }
 }
@@ -576,8 +578,10 @@ impl RegionGathering {
         Ok(self.editor_layout())
     }
 
-    fn respawn(&mut self, now: i64, serial: &mut i64) {
+    /// Refill due nodes. Returns the kind of each one that came back.
+    fn respawn(&mut self, now: i64, serial: &mut i64) -> Vec<String> {
         self.apply_layout();
+        let mut returned = Vec::new();
         for index in 0..self.nodes.len() {
             let (hp, due, kind, area_id, site, site_count) = {
                 let node = &self.nodes[index];
@@ -613,9 +617,13 @@ impl RegionGathering {
             let node = &mut self.nodes[index];
             node.site = free[choice] as i32;
             *serial = serial.saturating_add(1);
+            if node.id != 0 {
+                returned.push(node.kind.clone());
+            }
             node.id = *serial;
             node.hp = self.health;
         }
+        returned
     }
 
     fn snapshot(&self) -> Vec<GatheringState> {
@@ -726,10 +734,35 @@ impl GatheringWorld {
 
     pub fn respawn_all(&mut self, now: i64) {
         let mut serial = self.serial;
-        for state in self.regions.values_mut() {
-            state.respawn(now, &mut serial);
+        for (region, state) in &mut self.regions {
+            for kind in state.respawn(now, &mut serial) {
+                self.respawned.push((region.clone(), kind));
+            }
         }
         self.serial = serial;
+    }
+
+    /// Map and kind of every node that came back since the last call.
+    pub fn take_respawned(&mut self) -> Vec<(String, String)> {
+        std::mem::take(&mut self.respawned)
+    }
+
+    /// Nodes of one kind on a map, and how many could be used up per hour with
+    /// `swing` milliseconds between hits.
+    pub fn capacity(&self, region: &str, kind: &str, swing: i64) -> (usize, f64) {
+        let Some(state) = self.regions.get(region) else {
+            return (0, 0.0);
+        };
+        let nodes = state.nodes.iter().filter(|node| node.kind == kind);
+        let work = i64::from(state.health) * swing;
+        let per_hour = nodes
+            .clone()
+            .map(|node| {
+                let round = node.cooldown * 1000 / TICKS_PER_SECOND + work;
+                3_600_000.0 / round.max(1) as f64
+            })
+            .fold(0.0, |all, rate: f64| all + rate);
+        (nodes.count(), per_hour)
     }
 
     pub fn snapshot(&self, region: &str) -> Vec<GatheringState> {

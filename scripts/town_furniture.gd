@@ -8,6 +8,12 @@ const IRON := "394053"
 const BRASS := "eba948"
 const LINEN := "ffe0a2"
 const WINE := "58122a"
+const Cast := preload("res://scripts/townsfolk.gd")
+const Civic := preload("res://scripts/civic_architecture.gd")
+const OFFICERS := {
+	"town": {Goods.BANKER:"aurelia", Goods.AUCTIONEER:"loren"},
+	"desert": {Goods.BANKER:"nadira", Goods.AUCTIONEER:"rafiq"},
+}
 var materials := {}
 var body: StaticBody3D
 
@@ -18,17 +24,17 @@ func build(parent: Node3D, id: int) -> StaticBody3D:
 	parent.add_child(body)
 	body.collision_layer = 2
 	# The trader and guide greet arrivals. Crafts share the western forge
-	# lane, the bank backs onto the long hall and auctions face the east well.
+	# lane, the bank faces the square and auctions face the east well.
 	body.global_position = Vector3(-3.75,0,6.45) if counter else Vector3(-22.75,0,4.25)
 	body.rotation.y = 1.15 if counter else PI/2
 	if id == Goods.BANKER:
 		body.name = "Banker"
-		body.global_position = Vector3(-13.25,0,-8.55)
-		body.rotation.y = PI
+		body.global_position = Vector3(-14.85,0,-.6)
+		body.rotation.y = 0
 	elif id == Goods.AUCTIONEER:
 		body.name = "Auctioneer"
-		body.global_position = Vector3(32.25,0,4.25)
-		body.rotation.y = -1.02
+		body.global_position = Vector3(24.25,0,-1.5)
+		body.rotation.y = 0
 	elif id == Goods.GUIDE:
 		body.name = "NewbieGuide"
 		body.global_position = Vector3(-1.6,0,4.14)
@@ -66,10 +72,32 @@ func build(parent: Node3D, id: int) -> StaticBody3D:
 			# Leave the approach to the western farm alley between mills II and III.
 			body.global_position = Vector3([-3.55,-7.4,-13.1][level-1],0,14.06)
 			body.rotation.y = PI
+	if RegionState.current_id() == "desert":
+		# Three work yards. All face the open side of their street.
+		if id == Goods.BANKER:
+			body.global_position = Vector3(-23.6,.025,-6.45)
+			body.rotation.y = -PI/2
+		elif id == Goods.AUCTIONEER:
+			body.global_position = Vector3(-6.2,.025,23.45)
+		elif level in [1,2,3]:
+			body.rotation.y = 0
+			if extractor:
+				body.global_position = Vector3(29.95,.025,3.98+3.28*(level-1))
+				body.rotation.y = PI/2
+			elif smelter:
+				body.global_position = Vector3(36.0,.025,10.6+3.5*(level-1))
+				body.rotation.y = -PI/2
+			else:
+				body.global_position = Vector3(31.4,.025,15.85+3.16*(level-1))
+				body.rotation.y = PI/2
 	var hit := CollisionShape3D.new()
 	var shape := BoxShape3D.new()
 	shape.size = Vector3(1.48,1.85,1.22) if counter else Vector3(2.2,1.14,1.05)
-	if id in [Goods.GUIDE,Goods.HUNTER]:
+	if id == Goods.AUCTIONEER:
+		shape.size = Vector3(3.46,2.38,1.45)
+	elif id == Goods.BANKER:
+		shape.size = Vector3(1.58,2.12,1.36)
+	elif id in [Goods.GUIDE,Goods.HUNTER]:
 		shape.size = Vector3(.84,1.8,.78)
 		if id == Goods.HUNTER:
 			shape.size.x = 1.18
@@ -86,6 +114,9 @@ func build(parent: Node3D, id: int) -> StaticBody3D:
 	var corners := PackedVector3Array()
 	# Leave turning room around the angled smith counter on the cross-market route.
 	var margin := .18 if id in [Goods.SMITH,Goods.BANKER] else 0.0
+	# Leave room for the player capsule at the turns between the Bazaar workshops.
+	if RegionState.current_id() == "desert" and Goods.MILL <= id and id < Goods.ARENA:
+		margin = .28
 	for sign_pair in [Vector2(-1,-1),Vector2(1,-1),Vector2(1,1),Vector2(-1,1)]:
 		corners.append(body.to_global(Vector3(hit.position.x+sign_pair.x*(shape.size.x*.5+margin),0,sign_pair.y*(shape.size.z*.5+margin))))
 	body.set_meta("nav_footprint",corners)
@@ -175,11 +206,18 @@ func _piece(pos: Vector3, size: Vector3, color: String, round_piece := false) ->
 func _vendor(id: int) -> void:
 	var banker := id == Goods.BANKER
 	var cloth := "144036" if banker else WINE
-	var role := "animated_wizard" if banker else "pirate_captain"
-	if id == Goods.AUCTIONEER:
-		cloth = "442355"
-		role = "king"
-	_character(role,.64 if banker else (1.0 if id == Goods.AUCTIONEER else 1.11),.09 if banker else .03,-.28)
+	if id in [Goods.AUCTIONEER,Goods.BANKER]:
+		var city := RegionState.current_id()
+		var key: String = OFFICERS.get(city,OFFICERS.town)[id]
+		var officer := Cast.create(key)
+		body.add_child(officer)
+		officer.name = "Officer"
+		officer.position.z = -.14
+		if id == Goods.AUCTIONEER:
+			cloth = "9e164c" if city=="desert" else "462069"
+			Civic.new().stall(body,city=="desert")
+	else:
+		_character("pirate_captain",1.11,.03,-.28)
 	_piece(Vector3(0,.39,.39),Vector3(1.38,.78,.45),DARK)
 	_piece(Vector3(0,.8,.39),Vector3(1.5,.1,.59),OAK)
 	_piece(Vector3(0,.86,.4),Vector3(1.22,.025,.62),cloth)

@@ -123,6 +123,8 @@ static func apply(inv: RefCounted, d: Dictionary, cmd: Dictionary) -> String:
 static func _create(inv: RefCounted, d: Dictionary, cmd: Dictionary) -> String:
 	if not cmd.get("sell") is bool or not inv.catalog.rows.has(cmd.get("key")) or not cmd.get("tier") is int:
 		return "Select an item."
+	if not inv.catalog.auctionable(cmd.key):
+		return "This item cannot be traded."
 	if not inv.catalog.rows[cmd.key].tiers.has(str(cmd.tier)):
 		return "Invalid tier."
 	if not cmd.get("price") is int or cmd.price < 1 or cmd.price > MAX_PRICE:

@@ -1,4 +1,5 @@
 use anyhow::Result;
+use rand::Rng;
 
 use crate::events::event::Phase;
 use crate::events::{
@@ -55,6 +56,11 @@ pub(super) fn handle(
 fn down(sim: &mut Sim, actor: i64, killer: Option<i64>) -> Vec<Event> {
     let now = sim.tick;
     let mut events = Vec::new();
+    let ranked = sim
+        .combat
+        .actor(actor)
+        .and_then(|fallen| fallen.arena_match)
+        .is_some_and(|id| sim.arena.matches.contains_key(&id));
 
     // `duelHit` disengages the surviving hero before it calls down for a
     // non-active duel. Active duels end through DuelEndRequested instead.
@@ -82,7 +88,12 @@ fn down(sim: &mut Sim, actor: i64, killer: Option<i64>) -> Vec<Event> {
     events.extend(effects::clear_effects(&mut sim.combat, &catalog, actor));
     events.extend(duel_end::end(sim, actor, DuelOutcome::Ended));
     if let Some(fallen) = sim.combat.actor_mut(actor) {
-        fallen.revive_at = now.saturating_add(300);
+        fallen.revive_at = if ranked {
+            // Whoever falls in a ranked match stays down until it ends.
+            u64::MAX
+        } else {
+            now.saturating_add(300)
+        };
     }
     sim.world.stop(actor, now as i64);
 
@@ -191,6 +202,12 @@ fn monster_death(sim: &mut Sim, actor: i64, killer: Option<i64>, from_effect: bo
     }
     events.extend(announce_death(sim, actor, killer, &species, now));
 
+    if let Some(dead) = &dead {
+        events.extend(relic_drops(sim, dead, point, anchor, || {
+            rand::rng().random_ratio(1, 200)
+        }));
+    }
+
     events.push(Event::Scheduled {
         at: due,
         phase: Phase::Simulation,
@@ -219,6 +236,40 @@ fn monster_death(sim: &mut Sim, actor: i64, killer: Option<i64>, from_effect: bo
         event: Box::new(Event::Combat(CombatEvent::MonsterRemove { actor })),
     });
     events
+}
+
+/// One independent roll per recent contributor, after the population has
+/// confirmed a world death. Keep this independent of the last-hit reward.
+pub(super) fn relic_drops(
+    sim: &Sim,
+    boss: &crate::game::combat::state::actor::Combatant,
+    point: Point,
+    anchor: Point,
+    mut won: impl FnMut() -> bool,
+) -> Vec<Event> {
+    let Some(species) = boss.species() else {
+        return Vec::new();
+    };
+    let mut drops = Vec::new();
+    for (&id, &last_hit) in &boss.relic_hits {
+        if sim.tick.saturating_sub(last_hit) <= 6_000
+            && sim.combat.actor(id).is_some_and(|hero| {
+                hero.is_hero()
+                    && hero.alive()
+                    && hero.region == boss.region
+                    && hero.arena_match.is_none()
+            })
+            && won()
+        {
+            drops.push(Event::Inventory(InventoryEvent::BossRelic {
+                id,
+                species: species.to_owned(),
+                point,
+                anchor,
+            }));
+        }
+    }
+    drops
 }
 
 fn announce_death(

@@ -8,8 +8,8 @@ window.SITE = {
 
   // Direct links to the client downloads, with an optional size label.
   downloads: {
-    windows: { url: "downloads/MMOBPG-Windows.zip", size: "1.3 GB" },
-    linux: { url: "downloads/MMOBPG-Linux.tar.gz", size: "1.3 GB" },
+    windows: { url: "downloads/MMOBPG-Windows.zip", size: "Version 11, 1.2 GB" },
+    linux: { url: "downloads/MMOBPG-Linux.tar.gz", size: "Version 11, 1.2 GB" },
     macos: { url: "", size: "" }
   },
 

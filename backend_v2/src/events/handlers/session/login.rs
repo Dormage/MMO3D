@@ -16,6 +16,9 @@ pub(super) fn handle(
     if common::ignore_transferring(sim, conn) {
         return Ok(Vec::new());
     }
+    if common::outdated(sim, conn, sequence) {
+        return Ok(Vec::new());
+    }
     if !common::admit_credentials(sim, conn) {
         return Ok(Vec::new());
     }

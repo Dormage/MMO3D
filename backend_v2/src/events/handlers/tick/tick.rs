@@ -35,6 +35,7 @@ pub(super) fn handle(sim: &mut Sim, tick: u64) -> Result<Vec<Event>> {
     // session is fully retired, including battle cleanup, before the next
     // session and before social tick.
     refresh_safety(sim);
+    crate::game::services::resource_flow::tick(sim);
     let on_tick = tick + 1;
     let expired: Vec<ConnId> = sim
         .sessions

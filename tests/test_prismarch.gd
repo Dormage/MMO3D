@@ -26,7 +26,7 @@ func run() -> void:
 	hero.global_position = boss.global_position+Vector3.BACK*2.7
 	boss._dragon_stride(1.1,.1)
 	check(boss._player.current_animation=="Prism/Walk","Missing walk")
-	boss._dragon_stride(2.24,.5)
+	boss._dragon_stride(3.28,.5)
 	check(boss._player.current_animation=="Prism/Run" and absf(boss._player.speed_scale-.8)<.01,"Unpaced run")
 	var strike = boss.strike
 	strike.begin(100,310,hero,"faultline_crown",6.28)

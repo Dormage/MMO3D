@@ -1,4 +1,4 @@
-"""Refresh local hotbar data and icons from the sibling MMO client with PyYAML."""
+"""Refresh local hotbar data and seed missing icons from the sibling MMO client with PyYAML."""
 import json
 import re
 import shutil
@@ -11,6 +11,9 @@ source = root.parent / "MMO"
 icons = root / "assets/ui/abilities"
 icons.mkdir(exist_ok=True)
 equipment = json.loads((root / "data/equipment.json").read_text())
+# Keep local artwork assignments for abilities with no matching 2D sprite.
+book = root / "data/abilities.json"
+existing = json.loads(book.read_text()) if book.exists() else {}
 actions = {"melee_auto_attack"}
 for item in equipment.values():
     if item["slot"] not in ("neck", "ring"):
@@ -59,8 +62,13 @@ for group in ("attacks", "skills", "effects"):
                 path = source / "client/assets" / folder / "icons" / entry["icon"]
                 if path.is_file():
                     row["icon"] = folder + "_" + path.name
-                    shutil.copyfile(path, icons / row["icon"])
+                    # Never overwrite the high-resolution client artwork.
+                    destination = icons / row["icon"]
+                    if not destination.exists():
+                        shutil.copyfile(path, destination)
                     break
+        if "icon" not in row and existing.get(key, {}).get("icon"):
+            row["icon"] = existing[key]["icon"]
         catalog[key] = row
 # Runtime effect classes in the 2D server override several legacy summaries.
 catalog["spear_slow"]["target"] = "enemy"
@@ -90,12 +98,12 @@ for tier in range(1, 7):
 
 if actions - catalog.keys():
     raise ValueError(actions - catalog.keys())
-(root / "data/abilities.json").write_text(json.dumps(catalog, indent=2) + "\n")
+book.write_text(json.dumps(catalog, indent=2) + "\n")
 
 # Offline combat needs mitigation values, without embedding the server's item builds.
 defenses = {}
-private = json.loads((root / "server/monster_items.json").read_text())
-builds = json.loads((root / "server/monster_builds.json").read_text())
+private = json.loads((root / "backend_v2/data/monster_items.json").read_text())
+builds = json.loads((root / "backend_v2/data/monster_builds.json").read_text())
 for species, spec in builds.items():
     defense, percent = 10, 100
     for name in spec["build"]["items"]:

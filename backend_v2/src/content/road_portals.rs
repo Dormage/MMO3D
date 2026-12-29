@@ -11,6 +11,7 @@ const FILE: &str = include_str!("../../../data/road_portals.json");
 
 #[derive(Debug, Clone)]
 pub struct Endpoint {
+    pub id: String,
     pub region: String,
     pub position: Point,
     pub approach: Point,
@@ -91,11 +92,13 @@ pub fn load() -> anyhow::Result<Vec<Link>> {
         links.push(Link {
             id: link.id,
             a: Endpoint {
+                id: link.a,
                 region: a.region.clone(),
                 position: point(a_position),
                 approach: point(a_approach),
             },
             b: Endpoint {
+                id: link.b,
                 region: b.region.clone(),
                 position: point(b_position),
                 approach: point(b_approach),

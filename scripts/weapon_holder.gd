@@ -133,12 +133,18 @@ func _update() -> void:
 				var carry := frame * Basis(Vector3.RIGHT, 1.95) * Basis(Vector3.BACK, 0.33)
 				pose.basis = carry.slerp(pose.basis.orthonormalized(), action_weight)
 			"BowShot":
-				# The bow's long axis is local Y. The extended wrist points forward.
+				# Carry the bow alongside the leg. Follow the animated grip in the
+				# forward/up plane so the thumb stays on the same limb throughout
+				# the stride. Ignore tiny breathing tilts to keep it level at rest.
+				var grip := hand.basis.x.normalized()
+				var lift := atan2(grip.dot(frame.y), grip.dot(frame.z))
+				lift *= smoothstep(0.05, 0.20, absf(lift))
+				var pitch := PI * 0.5 - lift
 				var draw := smoothstep(0.0, 0.22, progress) * (1.0 - smoothstep(0.76, 1.0, progress)) if clip == motion else 0.0
 				var cant := 0.0
 				if melee_motion and melee_motion.action == "rbow_silencing_arrow":
-					cant = 0.79 * smoothstep(0.0,0.2,progress) * (1.0-smoothstep(0.32,0.76,progress))
-				pose.basis = frame * Basis(Vector3.BACK, lerpf(-0.45, cant, draw))
+					cant = -0.79 * smoothstep(0.0,0.2,progress) * (1.0-smoothstep(0.32,0.76,progress))
+				pose.basis = frame * Basis(Vector3.RIGHT, pitch * (1.0 - draw)) * Basis(Vector3.BACK, cant * draw)
 			"Shield":
 				var weight: float = shield_motion.raised if shield_motion else 0.0
 				if weight > 0.0:

@@ -40,6 +40,7 @@ func _run() -> void:
 	root.add_child(battle.challenge)
 	battle.challenge.free()
 	battle.duel_label.free()
+	battle.gathering.sparks.free()
 	battle.gathering.free()
 	battle.free()
 	hero.free()

@@ -29,7 +29,8 @@
     "base_power": 5,
     "skill_power_multiplier": 0.0,
     "attack_power_multiplier": 1.0,
-    "description": ""
+    "description": "Hit the target with your bare hands for 5 base damage.",
+    "icon": "items_interrupt_guard.png"
   },
   "guard_cut_t1": {
     "name": "Guard Cut T1",
@@ -2447,7 +2448,7 @@
     "base_power": 0,
     "skill_power_multiplier": 0.0,
     "attack_power_multiplier": 0.0,
-    "description": "Enter Tower Wall, gain Tower Bubble, and gain Displacement Immune.",
+    "description": "Gain Tower Wall, Tower Bubble and Displacement Immune, but also Wall Slow.",
     "icon": "skills_tower_wall.png"
   },
   "tower_wall_t2": {
@@ -2460,7 +2461,7 @@
     "base_power": 0,
     "skill_power_multiplier": 0.0,
     "attack_power_multiplier": 0.0,
-    "description": "Enter Tower Wall, gain Tower Bubble, and gain Displacement Immune.",
+    "description": "Gain Tower Wall, Tower Bubble and Displacement Immune, but also Wall Slow.",
     "icon": "skills_tower_wall.png"
   },
   "tower_wall_t3": {
@@ -2473,7 +2474,7 @@
     "base_power": 0,
     "skill_power_multiplier": 0.0,
     "attack_power_multiplier": 0.0,
-    "description": "Enter Tower Wall, gain Tower Bubble, and gain Displacement Immune.",
+    "description": "Gain Tower Wall, Tower Bubble and Displacement Immune, but also Wall Slow.",
     "icon": "skills_tower_wall.png"
   },
   "tower_wall_t4": {
@@ -2486,7 +2487,7 @@
     "base_power": 0,
     "skill_power_multiplier": 0.0,
     "attack_power_multiplier": 0.0,
-    "description": "Enter Tower Wall, gain Tower Bubble, and gain Displacement Immune.",
+    "description": "Gain Tower Wall, Tower Bubble and Displacement Immune, but also Wall Slow.",
     "icon": "skills_tower_wall.png"
   },
   "tower_wall_t5": {
@@ -2499,7 +2500,7 @@
     "base_power": 0,
     "skill_power_multiplier": 0.0,
     "attack_power_multiplier": 0.0,
-    "description": "Enter Tower Wall, gain Tower Bubble, and gain Displacement Immune.",
+    "description": "Gain Tower Wall, Tower Bubble and Displacement Immune, but also Wall Slow.",
     "icon": "skills_tower_wall.png"
   },
   "tower_wall_t6": {
@@ -2512,7 +2513,7 @@
     "base_power": 0,
     "skill_power_multiplier": 0.0,
     "attack_power_multiplier": 0.0,
-    "description": "Enter Tower Wall, gain Tower Bubble, and gain Displacement Immune.",
+    "description": "Gain Tower Wall, Tower Bubble and Displacement Immune, but also Wall Slow.",
     "icon": "skills_tower_wall.png"
   },
   "round_bash_t1": {
@@ -3149,7 +3150,7 @@
     "base_power": 0,
     "skill_power_multiplier": 0.0,
     "attack_power_multiplier": 0.0,
-    "description": "Blink up to 4 tiles in your movement direction, then gain Blink Focus for 4s. Cannot be used while rooted.",
+    "description": "Blink up to 4 tiles in your movement direction, then gain Blink Focus for 5s. Cannot be used while rooted.",
     "icon": "skills_blink.png"
   },
   "shoes_blink_t2": {
@@ -3162,7 +3163,7 @@
     "base_power": 0,
     "skill_power_multiplier": 0.0,
     "attack_power_multiplier": 0.0,
-    "description": "Blink up to 4 tiles in your movement direction, then gain Blink Focus for 4s. Cannot be used while rooted.",
+    "description": "Blink up to 4 tiles in your movement direction, then gain Blink Focus for 5s. Cannot be used while rooted.",
     "icon": "skills_blink.png"
   },
   "shoes_blink_t3": {
@@ -3175,7 +3176,7 @@
     "base_power": 0,
     "skill_power_multiplier": 0.0,
     "attack_power_multiplier": 0.0,
-    "description": "Blink up to 4 tiles in your movement direction, then gain Blink Focus for 4s. Cannot be used while rooted.",
+    "description": "Blink up to 4 tiles in your movement direction, then gain Blink Focus for 5s. Cannot be used while rooted.",
     "icon": "skills_blink.png"
   },
   "shoes_blink_t4": {
@@ -3188,7 +3189,7 @@
     "base_power": 0,
     "skill_power_multiplier": 0.0,
     "attack_power_multiplier": 0.0,
-    "description": "Blink up to 4 tiles in your movement direction, then gain Blink Focus for 4s. Cannot be used while rooted.",
+    "description": "Blink up to 4 tiles in your movement direction, then gain Blink Focus for 5s. Cannot be used while rooted.",
     "icon": "skills_blink.png"
   },
   "shoes_blink_t5": {
@@ -3201,7 +3202,7 @@
     "base_power": 0,
     "skill_power_multiplier": 0.0,
     "attack_power_multiplier": 0.0,
-    "description": "Blink up to 4 tiles in your movement direction, then gain Blink Focus for 4s. Cannot be used while rooted.",
+    "description": "Blink up to 4 tiles in your movement direction, then gain Blink Focus for 5s. Cannot be used while rooted.",
     "icon": "skills_blink.png"
   },
   "shoes_blink_t6": {
@@ -3214,7 +3215,7 @@
     "base_power": 0,
     "skill_power_multiplier": 0.0,
     "attack_power_multiplier": 0.0,
-    "description": "Blink up to 4 tiles in your movement direction, then gain Blink Focus for 4s. Cannot be used while rooted.",
+    "description": "Blink up to 4 tiles in your movement direction, then gain Blink Focus for 5s. Cannot be used while rooted.",
     "icon": "skills_blink.png"
   },
   "lboots_dash_t1": {
@@ -3923,7 +3924,7 @@
     "name": "Harvest Heal",
     "duration_ms": 1,
     "target": "self",
-    "description": "Heal for 30 HP after dealing damage.",
+    "description": "Heal for 30 HP after dealing damage, or 50 HP if the target was below 40% HP.",
     "icon": "items_harvest_heal.png"
   },
   "harvest_heal_empowered": {
@@ -3937,25 +3938,29 @@
     "name": "Lunge Slow",
     "duration_ms": 2000,
     "target": "self",
-    "description": "Lowers target 25% move speed for 2s at ideal range."
+    "description": "Lowers target 25% move speed for 2s at ideal range.",
+    "icon": "items_spd_down.png"
   },
   "lunge_recovery": {
     "name": "Lunge Recovery",
     "duration_ms": 1000,
     "target": "self",
-    "description": "Lowers your 20% move speed for 1s."
+    "description": "Lowers your 20% move speed for 1s.",
+    "icon": "skills_lunge.png"
   },
   "crystal_crack": {
     "name": "Crystal Crack",
     "duration_ms": 5000,
     "target": "self",
-    "description": "Legacy Curse Staff marker kept for compatibility; current Curse Staff uses Curse."
+    "description": "Legacy Curse Staff marker kept for compatibility; current Curse Staff uses Curse.",
+    "icon": "skills_life_fracture.png"
   },
   "knotbound": {
     "name": "Knotbound",
     "duration_ms": 5000,
     "target": "self",
-    "description": "Legacy loop-staff marker kept for compatibility. Current Fire Staff uses Kindle and Firebolt."
+    "description": "Legacy loop-staff marker kept for compatibility. Current Fire Staff uses Kindle and Firebolt.",
+    "icon": "items_root.png"
   },
   "chilled": {
     "name": "Chilled",
@@ -3968,25 +3973,29 @@
     "name": "Ice Root",
     "duration_ms": 1200,
     "target": "enemy",
-    "description": "Roots the target for 1.2s, preventing all movement."
+    "description": "Roots the target for 1.2s, preventing all movement.",
+    "icon": "items_chilled.png"
   },
   "aimed_slow": {
     "name": "Aimed Slow",
     "duration_ms": 2000,
     "target": "self",
-    "description": "Lowers 25% move speed for 2s after standing still."
+    "description": "Lowers 25% move speed for 2s after standing still.",
+    "icon": "items_spd_down.png"
   },
   "rapid": {
     "name": "Rapid",
     "duration_ms": 5000,
     "target": "self",
-    "description": "Removes the moving penalty for 5s."
+    "description": "Removes the moving penalty for 5s.",
+    "icon": "items_spd_up.png"
   },
   "piercing_slow": {
     "name": "Piercing Slow",
     "duration_ms": 2000,
     "target": "self",
-    "description": "Lowers target 20% move speed for 2s against low-health targets."
+    "description": "Lowers target 20% move speed for 2s against low-health targets.",
+    "icon": "items_impale_slow.png"
   },
   "timed_block": {
     "name": "Timed Block",
@@ -4055,13 +4064,15 @@
     "name": "Hunter's Sight",
     "duration_ms": 5000,
     "target": "self",
-    "description": "Ignore -5 defense on your next direct hit within 5s."
+    "description": "Ignore -5 defense on your next direct hit within 5s.",
+    "icon": "skills_confident_shot.png"
   },
   "defiance_guard": {
     "name": "Defiance Guard",
     "duration_ms": 5000,
     "target": "self",
-    "description": "Gain +8 defense for 5s after cleansing movement control."
+    "description": "Gain +8 defense for 5s after cleansing movement control.",
+    "icon": "items_def_up.png"
   },
   "iron_will": {
     "name": "Iron Will",
@@ -4082,25 +4093,29 @@
     "duration_ms": 5000,
     "target": "self",
     "tick_interval_ms": 1000,
-    "description": "Heals 5 HP every 1s for 5s."
+    "description": "Heals 5 HP every 1s for 5s.",
+    "icon": "items_druid_regen.png"
   },
   "vanish": {
     "name": "Vanish (legacy)",
     "duration_ms": 1500,
     "target": "self",
-    "description": "Legacy movement effect. New stealth skills use stealth."
+    "description": "Legacy movement effect. New stealth skills use stealth.",
+    "icon": "skills_vanish.png"
   },
   "exposed": {
     "name": "Exposed",
     "duration_ms": 5000,
     "target": "self",
-    "description": "Next hit against the target ignores -5 defense for 5s."
+    "description": "Next hit against the target ignores -5 defense for 5s.",
+    "icon": "items_shattered_defense.png"
   },
   "second_wind": {
     "name": "Second Wind",
     "duration_ms": 5000,
     "target": "self",
-    "description": "Stores 20% of incoming damage, then heals 50% of stored damage after 5s."
+    "description": "Stores 20% of incoming damage, then heals 50% of stored damage after 5s.",
+    "icon": "skills_life_charge.png"
   },
   "guardian_shield": {
     "name": "Guardian Shield",
@@ -4113,87 +4128,100 @@
     "name": "Interrupt Guard",
     "duration_ms": 5000,
     "target": "self",
-    "description": "Prevents incoming stun and root effects for 4s.",
+    "description": "Prevents incoming stun and root effects for 5s.",
     "icon": "items_interrupt_guard.png"
   },
   "haste": {
     "name": "Haste",
     "duration_ms": 5000,
     "target": "self",
-    "description": "Gain +20% move speed and +15% cast speed for 5s."
+    "description": "Gain +20% move speed and +15% cast speed for 5s.",
+    "icon": "skills_meditate.png"
   },
   "spring_strike": {
     "name": "Spring Strike",
     "duration_ms": 2000,
     "target": "self",
-    "description": "After a dash, next attack deals +3 bonus damage within 2s."
+    "description": "After a dash, next attack deals +3 bonus damage within 2s.",
+    "icon": "skills_dash.png"
   },
   "leg_brace": {
     "name": "Leg Brace",
     "duration_ms": 5000,
     "target": "self",
-    "description": "Gain +8 defense but lose 15% move speed for 5s."
+    "description": "Gain +8 defense but lose 15% move speed for 5s.",
+    "icon": "skills_bulwark.png"
   },
   "heel_crush": {
     "name": "Heel Crush",
     "duration_ms": 2000,
     "target": "self",
-    "description": "Lowers target 25% move speed for 2s."
+    "description": "Lowers target 25% move speed for 2s.",
+    "icon": "items_spd_down.png"
   },
   "boot_charge": {
     "name": "Boot Charge",
     "duration_ms": 2000,
     "target": "self",
-    "description": "Slows target by 30% for 2s on impact."
+    "description": "Slows target by 30% for 2s on impact.",
+    "icon": "items_march.png"
   },
   "brookglass_step": {
     "name": "Brookglass Step",
     "duration_ms": 2000,
     "target": "self",
-    "description": "After moving enough distance, next attack slows the target 20% for 2s."
+    "description": "After moving enough distance, next attack slows the target 20% for 2s.",
+    "icon": "items_chilled.png"
   },
   "embercoil_burn": {
     "name": "Embercoil Burn",
     "duration_ms": 5000,
     "target": "self",
     "tick_interval_ms": 1000,
-    "description": "After using a skill, next attack burns the target for 2 damage per tick for 5s."
+    "description": "After using a skill, next attack burns the target for 2 damage per tick for 5s.",
+    "icon": "items_burn.png"
   },
   "mossbound_heal": {
     "name": "Mossbound Heal",
     "duration_ms": 5000,
     "target": "enemy",
-    "description": "Heals 10% max HP over 5s after killing a target."
+    "description": "Heals 10% max HP over 5s after killing a target.",
+    "icon": "items_druid_regen.png"
   },
   "ironroot_bind": {
     "name": "Ironroot Bind",
     "duration_ms": 5000,
     "target": "self",
-    "description": "Periodically, next attack lowers -4 defense for 5s."
+    "description": "Periodically, next attack lowers -4 defense for 5s.",
+    "icon": "items_root.png"
   },
   "gilded_moth": {
     "name": "Gilded Moth",
     "duration_ms": 5000,
     "target": "self",
-    "description": "Gain 1.5x gold and +20% move speed for 5s after gold pickup."
+    "description": "Gain 1.5x gold and +20% move speed for 5s after gold pickup.",
+    "icon": "items_veilstitch.png"
   },
   "hollow_moon": {
     "name": "Hollow Moon",
     "duration_ms": 5000,
     "target": "self",
-    "description": "Gain +5 attack power for 5s after killing a target."
+    "description": "Gain +5 attack power for 5s after killing a target.",
+    "icon": "items_atk_up.png"
   },
   "verdant_speed": {
     "name": "Verdant Speed",
     "duration_ms": 5000,
     "target": "self",
-    "description": "Gain +20% move speed for 5s after killing a target."
+    "description": "Gain +20% move speed for 5s after killing a target.",
+    "icon": "items_spd_up.png"
   },
   "yield_boost": {
     "name": "Yield Boost",
     "duration_ms": 15000,
     "target": "self",
-    "description": "Double the next successful gather."
+    "description": "Double the next successful gather.",
+    "icon": "items_verdant.png"
   },
   "poison_stack": {
     "name": "Poison Stack",
@@ -4228,13 +4256,15 @@
     "name": "Spear Slow",
     "duration_ms": 1500,
     "target": "enemy",
-    "description": "Reduces movement speed by 6% for 1.5s."
+    "description": "Reduces movement speed by 6% for 1.5s.",
+    "icon": "items_impale_slow.png"
   },
   "damage_weakened": {
     "name": "Damage Weakened",
     "duration_ms": 5000,
     "target": "enemy",
-    "description": "Lowers -5% attack power per stack for 5s."
+    "description": "Lowers -5% attack power per stack for 5s.",
+    "icon": "items_sk_power_down.png"
   },
   "curse_dot": {
     "name": "Curse",
@@ -4278,7 +4308,8 @@
     "name": "Bow Slow Stack",
     "duration_ms": 5000,
     "target": "self",
-    "description": "Stacks -8% move speed per stack for 5s."
+    "description": "Stacks -8% move speed per stack for 5s.",
+    "icon": "items_spd_down.png"
   },
   "silenced": {
     "name": "Silenced",
@@ -4298,13 +4329,15 @@
     "name": "Recurve Rhythm",
     "duration_ms": 5000,
     "target": "self",
-    "description": "Builds +5% attack speed per stack for 5s."
+    "description": "Builds +5% attack speed per stack for 5s.",
+    "icon": "items_atk_speed_up.png"
   },
   "double_damage": {
     "name": "Double Damage",
     "duration_ms": 5000,
     "target": "self",
-    "description": "Doubles attack damage for 5s."
+    "description": "Doubles attack damage for 5s.",
+    "icon": "items_atk_up.png"
   },
   "aspis_stun": {
     "name": "Aspis Stun",
@@ -4367,7 +4400,7 @@
     "name": "Lifesteal",
     "duration_ms": 5000,
     "target": "self",
-    "description": "Each stack grants 5% lifesteal for 4s. Reapplication adds stacks up to 8 and refreshes the duration.",
+    "description": "Each stack grants 5% lifesteal for 5s. Reapplication adds stacks up to 8 and refreshes the duration.",
     "icon": "items_lifesteal.png"
   },
   "small_shield": {
@@ -4409,13 +4442,15 @@
     "name": "Roll Strike",
     "duration_ms": 5000,
     "target": "self",
-    "description": "After a dash, next attack deals +20% more damage within 5s."
+    "description": "After a dash, next attack deals +20% more damage within 5s.",
+    "icon": "items_counter_strike.png"
   },
   "regen_run": {
     "name": "Regen Run",
     "duration_ms": 5000,
     "target": "self",
-    "description": "Gain 4 HP regeneration every 1s for 5s while running."
+    "description": "Gain 4 HP regeneration every 1s for 5s while running.",
+    "icon": "items_touch_of_nature.png"
   },
   "ramp_run": {
     "name": "Ramp Run",
@@ -4429,7 +4464,8 @@
     "name": "Veilstitch Skill Speed T1",
     "duration_ms": 2000,
     "target": "self",
-    "description": "Grants 3 stacks of 5% attack speed for 2s after casting a skill."
+    "description": "Grants 3 stacks of 5% attack speed for 2s after casting a skill.",
+    "icon": "items_veilstitch.png"
   },
   "veilstitch_skill_speed_t2": {
     "name": "Veilstitch Skill Speed T2",

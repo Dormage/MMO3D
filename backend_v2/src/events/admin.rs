@@ -4,6 +4,7 @@ use std::collections::BTreeMap;
 
 use serde_json::{Map, Value};
 
+use crate::content::items::ItemRules;
 use crate::events::macros::event_enum;
 use crate::storage::market::Pricing;
 
@@ -42,6 +43,16 @@ event_enum! {
             role: String,
             reply: AdminReply,
         },
+        Disconnect = "disconnect" {
+            character: i64,
+            reply: AdminReply,
+        },
+        Suspend = "suspend" {
+            character: i64,
+            whole_account: bool,
+            suspended: bool,
+            reply: AdminReply,
+        },
         Rename = "rename" {
             character: i64,
             name: String,
@@ -53,6 +64,11 @@ event_enum! {
             tier: i32,
             name: Option<String>,
             stats: Map<String, Value>,
+            reply: AdminReply,
+        },
+        EditItemRules = "edit_item_rules" {
+            key: String,
+            rules: ItemRules,
             reply: AdminReply,
         },
         ConfigureMarket = "configure_market" {
@@ -70,6 +86,9 @@ event_enum! {
         },
         SaveMonster = "save_monster" {
             draft: crate::game::services::monster_gear::MonsterDraft,
+            reply: AdminReply,
+        },
+        ResourceCapacity = "resource_capacity" {
             reply: AdminReply,
         },
         WorldRegions = "world_regions" {
@@ -92,6 +111,10 @@ event_enum! {
         WorldSafe = "world_safe" {
             region: String,
             draft: crate::game::models::safe_zone::SafeDraft,
+            reply: AdminReply,
+        },
+        WorldTeleports = "world_teleports" {
+            draft: crate::game::models::teleport::TeleportDraft,
             reply: AdminReply,
         },
         WorldNpcs = "world_npcs" {

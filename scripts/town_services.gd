@@ -29,6 +29,7 @@ const Cast = preload("res://scripts/townsfolk.gd")
 var roster: Dictionary = {}
 var approaches := {}
 var last_layout: Dictionary = {}
+var last_gates := {}
 var chatter := 2.0
 var speaker := 0
 
@@ -64,12 +65,27 @@ func _remove_actor(id: int) -> void:
 	bodies.erase(id)
 	approaches.erase(id)
 
+## The travel gate moved in the map editor. Some gates are built into the map.
+func _apply_gate(gates: Dictionary) -> void:
+	if is_same(gates,last_gates) or not bodies.has(Goods.PORTAL):
+		return
+	last_gates = gates
+	var region := RegionState.current_id()
+	var gate: Dictionary = gates.get("travel_"+region,{})
+	if gate.is_empty() or region in ["town","dragon_lair","dragon_lair_review"]:
+		return
+	RegionState.portal_position = Vector3(gate.position[0],gate.position[1],gate.position[2])
+	RegionState.portal_approach = Vector3(gate.approach[0],gate.approach[1],gate.approach[2])
+	bodies[Goods.PORTAL].global_position = RegionState.portal_position
+
 func _apply_layout(layout: Dictionary) -> void:
 	if layout.is_empty() or layout.region != RegionState.current_id() or is_same(layout,last_layout):
 		return
+	var first_sync := last_layout.is_empty()
 	last_layout = layout
 	if roster.is_empty():
 		roster = JSON.parse_string(FileAccess.get_file_as_string(Cast.ROSTER))
+	if first_sync:
 		# Offline decorations have no interaction body. Replace them only on first sync.
 		for guard in get_tree().get_nodes_in_group("city_guards"):
 			guard.queue_free()
@@ -130,9 +146,11 @@ func build(controller: Node) -> void:
 		game.map.add_child(camp)
 		camp.populate(chief)
 		return
-	if RegionState.current_id() != "town":
+	if RegionState.current_id() not in ["town","desert"]:
 		return
 	for id in NAMES:
+		if RegionState.current_id()=="desert" and id not in [Goods.BANKER,Goods.AUCTIONEER] and not (Goods.MILL <= id and id < Goods.ARENA):
+			continue
 		_register(id,Furniture.new().build(game.map,id))
 	_setup_panels()
 
@@ -197,7 +215,7 @@ func connect_inventory(client: Node) -> void:
 	menu.client = client
 	bench.client = client
 	client.snapshot_changed.connect(bench._refresh)
-	if client.remote or RegionState.current_id() == "town":
+	if client.remote or bank:
 		if not auction:
 			_setup_panels()
 		mill = preload("res://scripts/refining_panel.gd").new()
@@ -345,6 +363,11 @@ func _near(id: int) -> bool:
 	return _service_position().distance_to(bodies[id].global_position) <= Goods.REACH
 
 func _caption(id: int) -> String:
+	if id in [Goods.BANKER,Goods.AUCTIONEER] and RegionState.current_id() in Furniture.OFFICERS:
+		if roster.is_empty():
+			roster = JSON.parse_string(FileAccess.get_file_as_string(Cast.ROSTER))
+		var key: String = Furniture.OFFICERS[RegionState.current_id()][id]
+		return roster[key].name+" · "+("Banker" if id == Goods.BANKER else "Auction House")
 	if id == Goods.MARKET and RegionState.current_id()=="ruins2":
 		return "Marra Ninekeys · Black Market"
 	if id == Goods.PORTAL and RegionState.current_id() in ["dragon_lair", "dragon_lair_review"]:
@@ -372,6 +395,7 @@ func _process(_delta: float) -> void:
 		return
 	if menu.client.remote and game.player.network:
 		_apply_layout(game.player.network.npc_layout)
+		_apply_gate(game.player.network.teleports)
 		chatter -= _delta
 		if chatter <= 0 and not bodies.is_empty():
 			chatter = 2.3
@@ -501,7 +525,7 @@ func interact(id: int) -> void:
 		var goal: Vector3 = body.global_position
 		# Walk directly toward spectral gates. Their decorative facing may point off a deck.
 		if target != Goods.PORTAL or RegionState.current_id() == "town":
-			goal += body.global_basis.z*(1.30 if target >= Goods.EXTRACTOR else 1.72)
+			goal += body.global_basis.z*(1.30 if target >= Goods.EXTRACTOR and RegionState.current_id() == "town" else 1.72)
 		goal = game.nav.closest(goal)
 		var path: PackedVector3Array = game.nav.path(game.player.global_position,goal)
 		if path.size() < 2 or path[-1].distance_to(goal) > .8:
@@ -558,15 +582,21 @@ func _open_service(id: int) -> void:
 		game.combat.cancel()
 	game.player.cancel_path()
 	game._clear_route()
-	# Dialogs are presentation. Java validates service ID and range for every transaction.
+	# Dialogs are presentation. The server validates service ID and range for every transaction.
 	if id >= 1000:
 		var key: String = bodies[id].get_meta("person")
 		Cast.gesture(bodies[id].get_node(key),"Talk")
 		menu.station = id
 		menu.present(roster[key].name,roster[key].line,[{"id":"leave","text":"Farewell."}])
+	elif id in [Goods.BANKER,Goods.AUCTIONEER]:
+		Cast.gesture(bodies[id].get_node("Officer"),"Talk")
+		if id == Goods.BANKER:
+			bank.open()
+		else:
+			auction.open("browse")
 	elif id == Goods.ARENA:
 		if game.player.network:
-			game.player.network.arena.request("list")
+			game.player.network.arena.open()
 		else:
 			menu.client.feedback.emit("Arena matches require an online character.")
 	elif id >= Goods.EXTRACTOR:

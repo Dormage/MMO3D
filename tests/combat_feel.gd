@@ -29,6 +29,7 @@ class Net extends Node:
 	var frames: Array = []
 	var peers := {}
 	var monsters := {"actors":{}}
+	var monster_tiers := {}
 	var selection_sequence := -1
 	var pending_move := -1
 	var steering := false

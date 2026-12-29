@@ -5,6 +5,7 @@
 set -euo pipefail
 [ "$(id -u)" = 0 ] || { echo "Run this with sudo." >&2; exit 1; }
 from=$(cd "$(dirname "$0")/.." && pwd)
+[ ! -e "$from/uploading" ] || { echo "The upload has not finished. Nothing was changed. Run deploy/push.sh again, then this." >&2; exit 1; }
 name=mmobpg.invoid.si
 game=/opt/mmobpg/game
 
@@ -25,8 +26,21 @@ if [ -d $game ]; then
     echo "Backup: $save"
 fi
 install -d /opt/mmobpg $game
+# Quests, items and monsters can also be edited on the server. Those edits win too.
+shipped=/opt/mmobpg/shipped
+keep="data/quests.json data/equipment.json data/item_rules.json backend_v2/data/monster_roster.json"
+if [ ! -d $shipped ] && [ -d $game/data ]; then
+    # Updates before this one replaced the files, so take edits from the backups made that day.
+    for f in $keep; do [ ! -e "$game/$f" ] || install -m 644 -D "$game/$f" "$shipped/$f"; done
+    for old in /var/backups/mmobpg/20261228-1[3-9]*; do
+        [ ! -d "$old$game" ] || python3 "$from/deploy/keep_edits.py" $shipped "$old$game" $game $game
+    done
+fi
 # World layouts saved on this server win over the ones in the repository.
-rsync -a --delete --chown=root:root --exclude=/backend_v2/world-edits --exclude=/backend_v2/build "$from/game/" $game/
+rsync -a --delete --chown=root:root --exclude=/backend_v2/world-edits --exclude=/backend_v2/build \
+    $(printf -- '--exclude=/%s ' $keep) "$from/game/" $game/
+python3 "$from/deploy/keep_edits.py" $shipped $game "$from/game" $game
+for f in $keep; do install -m 644 -D "$from/game/$f" "$shipped/$f"; done
 install -d $game/backend_v2/world-edits
 if [ ! -f /opt/mmobpg/maps-emptied ]; then
     # Once: take every monster and NPC off the maps, to be placed again from the
@@ -55,6 +69,15 @@ for f in MMOBPG-Windows.zip MMOBPG-Linux.tar.gz; do
     chown root:root "/var/www/mmobpg/downloads/$f"
     chmod 644 "/var/www/mmobpg/downloads/$f"
 done
+if [ -d "$from/downloads/updates" ]; then
+    # Hard links, so the updates take the space once. The list goes last: it names the others.
+    new=/var/www/mmobpg/downloads/updates
+    install -d $new
+    rsync -a --exclude=/latest.json --exclude=/.partial --link-dest="$from/downloads/updates/" "$from/downloads/updates/" $new/
+    install -m 644 "$from/downloads/updates/latest.json" $new/latest.json.new
+    mv -f $new/latest.json.new $new/latest.json
+    rsync -a --delete --exclude=/latest.json --exclude=/.partial --link-dest="$from/downloads/updates/" "$from/downloads/updates/" $new/
+fi
 install -m 644 "$from/deploy/apache/mmobpg-site.inc" /etc/apache2/mmobpg-site.inc
 install -m 644 "$from/deploy/apache/mmobpg-tuning.conf" /etc/apache2/conf-available/mmobpg-tuning.conf
 if [ ! -f /etc/apache2/mmobpg-admin-allow.inc ]; then

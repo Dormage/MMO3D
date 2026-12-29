@@ -1,6 +1,7 @@
 //! In-memory players, owned by the simulation loop.
 
-use std::collections::HashMap;
+use std::cell::RefCell;
+use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 
 use anyhow::{Context, bail};
@@ -13,6 +14,7 @@ use crate::game::models::nav::{NavigationMap, Point, Portal, clear_segment};
 use crate::game::models::npc::{Draft, Editor, NpcLayout};
 use crate::game::models::position::WorldPosition;
 use crate::game::models::safe_zone::{SafeDraft, SafeLayout, SafeZone};
+use crate::game::models::teleport::{Gate, TeleportDraft, Teleports};
 use crate::game::models::world_edit::WorldEditError;
 use crate::game::services::movement::MovementPlanner;
 
@@ -65,7 +67,7 @@ pub struct World {
     #[allow(dead_code)] // Used by lazy arena loading in enter_court.
     maps_dir: PathBuf,
     gates: HashMap<String, Portal>,
-    roads: Vec<crate::content::road_portals::Link>,
+    teleports: Teleports,
     planners: HashMap<String, MovementPlanner>,
     /// In the order they joined, so every tick handles them the same way.
     players: IndexMap<i64, Player>,
@@ -77,7 +79,6 @@ impl World {
     pub fn new(maps: HashMap<String, NavigationMap>, maps_dir: PathBuf) -> anyhow::Result<Self> {
         let mut planners = HashMap::new();
         let mut gates = HashMap::new();
-        let roads = crate::content::road_portals::load()?;
         for (id, map) in &maps {
             planners.insert(id.clone(), MovementPlanner::new(map));
             if map.services().contains_key(&108) {
@@ -87,11 +88,12 @@ impl World {
                 gates.insert(id.clone(), portal);
             }
         }
+        let teleports = Teleports::new(&gates, crate::content::road_portals::load()?);
         Ok(Self {
             maps,
             maps_dir,
             gates,
-            roads,
+            teleports,
             planners,
             players: IndexMap::new(),
             npcs: HashMap::new(),
@@ -122,10 +124,12 @@ impl World {
         Ok(())
     }
 
-    pub(crate) fn enter_court(&mut self, id: i64, side: i32) -> anyhow::Result<()> {
+    pub(crate) fn enter_court(&mut self, id: i64, place: (i32, i32)) -> anyhow::Result<()> {
         self.ensure_arena()?;
         let grid = self.maps.get("arena").expect("arena loaded above");
-        let cell = grid.nearest(Point::new(side * 250, side * 20_250, 0), 750, 500);
+        let (side, aside) = place;
+        let spot = Point::new(side * 250 + aside, side * 20_250, 0);
+        let cell = grid.nearest(spot, 750, 500);
         if cell < 0 {
             bail!("No arena spawn");
         }
@@ -217,22 +221,12 @@ impl World {
         self.gates.get(region).map(|portal| portal.approach)
     }
 
-    fn road_endpoints(
-        &self,
-        origin: &str,
-        destination: &str,
-    ) -> Option<(
-        &crate::content::road_portals::Endpoint,
-        &crate::content::road_portals::Endpoint,
-    )> {
-        self.roads.iter().find_map(|link| {
-            if link.a.region == origin && link.b.region == destination {
-                Some((&link.a, &link.b))
-            } else if link.b.region == origin && link.a.region == destination {
-                Some((&link.b, &link.a))
-            } else {
-                None
-            }
+    /// The teleport within reach that leads to `destination`, and its other end.
+    fn road_at(&self, origin: &str, destination: &str, from: Point) -> Option<(&Gate, &Gate)> {
+        self.teleports.routes().find(|(gate, end)| {
+            gate.region == origin
+                && end.region == destination
+                && distance_squared(from, gate.site()) <= 2450_i64 * 2450
         })
     }
 
@@ -251,15 +245,9 @@ impl World {
         if player.region != origin {
             return Ok(false);
         }
-        let Some(map) = self.maps.get(destination) else {
-            return Ok(false);
-        };
-        let road = self.road_endpoints(origin, destination);
-        let road_allowed = road.is_some_and(|(from, _)| {
-            self.player(id).is_some_and(|player| {
-                distance_squared(player.movement.position(), from.position) <= 2450_i64 * 2450
-            })
-        });
+        let road = self
+            .road_at(origin, destination, player.movement.position())
+            .map(|(_, end)| end.arrival());
         // The debug teleporters keep the old town-spoke behavior. Road links
         // are separate and may connect any two adjacent maps.
         let debug_allowed = origin != "cave2"
@@ -267,26 +255,36 @@ impl World {
             && (origin == "town") != (destination == "town")
             && self.near_service(id, 108)
             && self.portal(destination).is_some();
-        if !road_allowed && !debug_allowed {
+        if road.is_none() && !debug_allowed {
             return Ok(false);
         }
-        let arrival = if road_allowed {
-            road.expect("checked above").1.approach
-        } else {
-            map.spawn()
+        self.transfer(id, destination, road, save)
+    }
+
+    /// Internal movement only. A missing arrival uses the same spawn as first login.
+    pub(crate) fn transfer(
+        &mut self,
+        id: i64,
+        destination: &str,
+        arrival: Option<Point>,
+        save: impl FnOnce(String, String, Point) -> anyhow::Result<()>,
+    ) -> anyhow::Result<bool> {
+        let (Some(player), Some(map)) = (self.player(id), self.maps.get(destination)) else {
+            return Ok(false);
         };
-        let cell = map.nearest(arrival, 750, 500);
+        let cell = map.nearest(arrival.unwrap_or_else(|| map.spawn()), 750, 500);
         if cell < 0 {
             return Ok(false);
         }
         let point = map.point(cell);
         let from = player.region.clone();
+        let movement = MovementState::new(point, PLAYER_SPEED)?;
         save(from, destination.to_string(), point)?;
         self.replace_player(
             id,
             Player {
                 region: destination.to_string(),
-                movement: MovementState::new(point, PLAYER_SPEED)?,
+                movement,
             },
         );
         Ok(true)
@@ -388,19 +386,46 @@ impl World {
             .is_some_and(|player| self.in_safe_zone(&player.region, player.movement.position()))
     }
 
-    /// Every travel point of a region: destination, gate and arrival point.
-    pub fn teleports(&self, region: &str) -> Vec<(String, Point, Point)> {
-        let gate = self
-            .gates
-            .get(region)
-            .map(|gate| ("Travel gate".to_string(), gate.position, gate.approach));
-        let roads = self.roads.iter().flat_map(|link| {
-            [(&link.a, &link.b), (&link.b, &link.a)]
-                .into_iter()
-                .filter(|(here, _)| here.region == region)
-                .map(|(here, there)| (there.region.clone(), here.position, here.approach))
-        });
-        gate.into_iter().chain(roads).collect()
+    pub fn teleports(&self) -> &Teleports {
+        &self.teleports
+    }
+
+    /// Use the layout saved in the dashboard instead of the shipped one.
+    pub fn enable_teleports(&mut self, directory: &Path) -> anyhow::Result<()> {
+        self.teleports.load(directory)?;
+        self.place_hubs();
+        Ok(())
+    }
+
+    pub(crate) fn save_teleports(&mut self, draft: TeleportDraft) -> Result<(), WorldEditError> {
+        // Listing the ground of a map takes a while. Only changed maps need it.
+        let ground: RefCell<HashMap<String, HashSet<Point>>> = RefCell::default();
+        let maps = &self.maps;
+        let reachable = |region: &str, point: Point| {
+            maps.get(region).is_some_and(|map| {
+                let cell = map.nearest(point, 750, 500);
+                cell >= 0
+                    && ground
+                        .borrow_mut()
+                        .entry(region.to_string())
+                        .or_insert_with(|| map.walkable_surfaces().into_iter().collect())
+                        .contains(&map.point(cell))
+            })
+        };
+        self.teleports.save(draft, reachable)?;
+        self.place_hubs();
+        Ok(())
+    }
+
+    fn place_hubs(&mut self) {
+        for (region, portal) in &mut self.gates {
+            if let Some(gate) = self.teleports.hub(region) {
+                *portal = Portal {
+                    position: gate.site(),
+                    approach: gate.arrival(),
+                };
+            }
+        }
     }
 
     pub fn near_service(&self, id: i64, service: i32) -> bool {
@@ -941,8 +966,12 @@ mod tests {
             ("wetlands", "cave2"),
             ("cave2", "wetlands"),
         ] {
-            let (a, b) = world.road_endpoints(origin, destination).unwrap();
-            let (site, arrival) = (a.position, b.approach);
+            let (site, arrival) = world
+                .teleports
+                .routes()
+                .find(|(from, to)| from.region == origin && to.region == destination)
+                .map(|(from, to)| (from.site(), to.arrival()))
+                .unwrap();
             let map = world.map(origin).unwrap();
             let point = map.point(map.nearest(site, 750, 500));
             world.replace_player(
@@ -968,13 +997,12 @@ mod tests {
         let mut world = world();
         assert_eq!(world.spawn(1, "pines"), WorldResult::Spawned);
         // The pines north portal is the road link to Flying Islands.
-        let north = world
-            .roads
-            .iter()
-            .find(|link| link.id == "island-pines")
-            .expect("island-pines link")
-            .b
-            .position;
+        let (north, arrival) = world
+            .teleports
+            .routes()
+            .find(|(from, _)| from.id == "pines_N")
+            .map(|(from, to)| (from.site(), to.arrival()))
+            .expect("island-pines link");
         let point = {
             let map = world.map("pines").unwrap();
             let cell = map.nearest(north, 750, 500);
@@ -996,13 +1024,6 @@ mod tests {
                 .teleport(1, "pines", "island", |_, _, _| Ok(()))
                 .unwrap()
         );
-        let arrival = world
-            .roads
-            .iter()
-            .find(|link| link.id == "island-pines")
-            .unwrap()
-            .a
-            .approach;
         let landed = world.snapshot(1).unwrap();
         assert_eq!(landed.region, "island");
         assert!(
@@ -1026,6 +1047,46 @@ mod tests {
                 .teleport(1, "pines", "island", |_, _, _| Ok(()))
                 .unwrap()
         );
+    }
+
+    #[test]
+    fn saved_teleports_move_and_lead_elsewhere() {
+        use crate::game::models::teleport::TeleportDraft;
+        let directory = tempfile::tempdir().unwrap();
+        let mut world = world();
+        world.enable_teleports(directory.path()).unwrap();
+        let mut draft: TeleportDraft = serde_json::from_value(world.teleports().editor()).unwrap();
+        // Pines north used to lead to the islands and town north to the pines.
+        let spot = world.approach("pines").unwrap();
+        for gate in &mut draft.gates {
+            if gate.id == "pines_N" {
+                gate.position = [spot.x, spot.height, spot.y].map(|v| f64::from(v) / 1000.0);
+                gate.position[0] += 10.0;
+                gate.approach = gate.position;
+            }
+        }
+        draft
+            .links
+            .retain(|link| !link.iter().any(|id| id == "pines_N" || id == "town_N"));
+        draft.links.push(["pines_N".into(), "town_N".into()]);
+        let site = crate::game::models::teleport::point(
+            draft
+                .gates
+                .iter()
+                .find(|gate| gate.id == "pines_N")
+                .unwrap()
+                .position,
+        );
+        world.save_teleports(draft).unwrap();
+        world.spawn(1, "pines");
+        world.relocate(1, site);
+        let mut go = |to| world.teleport(1, "pines", to, |_, _, _| Ok(())).unwrap();
+        assert!(!go("island"), "the old route is gone");
+        assert!(go("town"));
+        let town = world.map("town").unwrap();
+        let arrival = Point::new(15_000, -81_000, -292);
+        let landed = world.snapshot(1).unwrap().position;
+        assert_eq!(landed, town.point(town.nearest(arrival, 750, 500)));
     }
 
     #[test]

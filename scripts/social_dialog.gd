@@ -37,6 +37,7 @@ func context(actor: Node3D, at := get_global_mouse_position()) -> void:
 		choices[0].text = "View profile"
 		choices.append_array([{"id":"duel","text":"Challenge to duel"},{"id":"whisper","text":"Whisper"},
 			{"id":"trade","text":"Trade"},{"id":"invite","text":"Invite to party"}])
+		if chat.net.guild and chat.net.guild.can_invite(title): choices.append({"id":"guild","text":"Invite to guild"})
 		if not party.is_empty(): choices.append({"id":"leave","text":"Leave party"})
 	else:
 		peer = -int(actor.get_meta("server_id",0))
@@ -76,6 +77,7 @@ func _choice(action: Variant) -> void:
 				return
 			chat.target(peer)
 			chat._choose("whisper",true)
+		"guild": chat.net.guild_request("invite",peer)
 		"accept","decline","invite","trade","leave","cancel": _send(action)
 
 func receive(data: Dictionary) -> void:

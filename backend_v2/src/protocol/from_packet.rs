@@ -44,6 +44,13 @@ pub(crate) fn from_client_packet(conn: ConnId, packet: Packet) -> Event {
                 password,
             }
         }
+        // Later clients may add fields, so extra bytes are fine here.
+        MessageType::ClientHello => {
+            let Ok(build) = reader.read_i32() else {
+                return invalid();
+            };
+            SessionEvent::ClientHello { conn, build }
+        }
         MessageType::BotLogin => {
             let (Ok(key), Ok(username), Ok(look)) = (
                 reader.read_string(),
@@ -135,6 +142,18 @@ pub(crate) fn from_client_packet(conn: ConnId, packet: Packet) -> Event {
                 return invalid();
             }
             SessionEvent::SessionTicketRequested { conn, sequence }
+        }
+        MessageType::MonsterTiersRequest => {
+            if !reader.is_empty() {
+                return invalid();
+            }
+            SessionEvent::MonsterTiersRequested { conn, sequence }
+        }
+        MessageType::ItemRulesRequest => {
+            if !reader.is_empty() {
+                return invalid();
+            }
+            SessionEvent::ItemRulesRequested { conn, sequence }
         }
         MessageType::Resume => {
             if reader.remaining() != 32 {
@@ -344,6 +363,11 @@ pub(crate) fn from_client_packet(conn: ConnId, packet: Packet) -> Event {
             payload: packet.payload.clone(),
         },
         MessageType::SocialRequest => SessionEvent::SocialRequested {
+            conn,
+            sequence,
+            payload: packet.payload.clone(),
+        },
+        MessageType::GuildRequest => SessionEvent::GuildRequested {
             conn,
             sequence,
             payload: packet.payload.clone(),

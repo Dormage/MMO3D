@@ -109,9 +109,9 @@ pub(crate) fn save(
         }
     }
 
-    // Escrow keeps the seller as owner. Auction settlement and direct trades
-    // record the actual handoff themselves.
-    if reason != "auction_settlement" && reason != "direct_trade" {
+    // Escrow keeps the seller as owner. Auction settlement, direct trades
+    // and the guild bank record the actual handoff themselves.
+    if !["auction_settlement", "direct_trade", "guild_bank"].contains(&reason) {
         let drops = before
             .get("drops")
             .and_then(Value::as_object)

@@ -16,6 +16,11 @@ pub enum ChatMessage {
     Notice {
         text: String,
     },
+    /// A player message with the guild tag of its sender.
+    Tagged {
+        tag: String,
+        message: Box<ChatMessage>,
+    },
 }
 
 impl NetEncodable for ChatMessage {
@@ -24,6 +29,13 @@ impl NetEncodable for ChatMessage {
     }
 
     fn write_payload(&self, out: &mut Vec<u8>) -> Result<(), ProtocolError> {
+        if let Self::Tagged { tag, message } = self {
+            write_binary(out, |writer| {
+                writer.write_u8(2);
+                writer.write_string(tag)
+            })?;
+            return message.write_payload(out);
+        }
         write_binary(out, |writer| match self {
             Self::Player {
                 channel,
@@ -43,6 +55,7 @@ impl NetEncodable for ChatMessage {
                 writer.write_u8(1);
                 writer.write_string(text)
             }
+            Self::Tagged { .. } => Ok(()),
         })
     }
 }

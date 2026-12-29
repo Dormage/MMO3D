@@ -14,7 +14,11 @@ func _create_hero(net: Node, title: String, frame: int) -> int:
 	w.password.text = "creator-test"
 	w.submit(true,true)
 	await _settled(net)
-	if not w.creator.visible or not w.heroes.is_empty():
+	if not w.origins.visible or not w.heroes.is_empty():
+		return -1
+	w.origins.pins.town.button.pressed.emit()
+	await w.origins.transition.finished
+	if not w.creator.visible:
 		return -1
 	var c: Control = w.creator
 	c._choose(Style.HAIR,5)
@@ -22,7 +26,6 @@ func _create_hero(net: Node, title: String, frame: int) -> int:
 	c._choose(Style.EXTRA,1)
 	c._step(Style.BUILD,1)
 	c.palettes[Style.SKIN][frame].pressed.emit()
-	c.region.select(0)
 	var code: int = c.code
 	if Style.value(code,Style.HAIR)!=5 or w.portrait.mannequin.look!=code:
 		return -1
@@ -31,6 +34,8 @@ func _create_hero(net: Node, title: String, frame: int) -> int:
 	if w.heroes.size()!=1 or w.heroes[0].look!=code or c.visible:
 		return -1
 	w._begin()
+	w.origins.pins.desert.button.pressed.emit()
+	await w.origins.transition.finished
 	c.character.text = title
 	c._preset(2)
 	var draft: int = c.code
@@ -39,7 +44,8 @@ func _create_hero(net: Node, title: String, frame: int) -> int:
 	if not c.visible or c.create.disabled or c.code!=draft or w.heroes.size()!=1:
 		return -1
 	w._back()
-	if w.portrait.mannequin.look!=code:
+	w.origins.back.pressed.emit()
+	if not w.select.visible or w.select.portrait.mannequin.look!=code:
 		return -1
 	w.enter(0)
 	return code
@@ -123,13 +129,15 @@ func run() -> void:
 	w.password.text = "creator-test"
 	w.submit(false)
 	await _settled(again.net)
-	if w.heroes.size()!=1 or w.portrait.mannequin.look!=second:
+	if w.heroes.size()!=1 or w.select.portrait.mannequin.look!=second:
 		return fail("Appearance lost on logout")
 	w._begin()
+	w.origins.pins.desert.button.pressed.emit()
+	await w.origins.transition.finished
 	w.creator.character.text = "Classic"
 	w._create()
 	await _settled(again.net)
-	if w.heroes.size()!=2 or w.heroes[0].look!=second or w.heroes[1].look!=0 or w.portrait.mannequin.look!=0:
+	if w.heroes.size()!=2 or w.heroes[0].look!=second or w.heroes[1].region!=5 or w.heroes[1].look!=0 or w.select.portrait.mannequin.look!=0:
 		return fail("Mixed roster")
 	print("CREATOR_OK boot, registration, duplicates, inventory, two players, equipment, relogin, classic")
 	again.queue_free()

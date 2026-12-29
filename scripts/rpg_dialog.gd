@@ -13,6 +13,10 @@ var popup_at := Vector2.INF
 var requested_width := 550.
 var custom_page := false
 var leather: ColorRect
+## Above zero the page only closes on Enter, Escape or a click, and not before this time.
+var held_until := 0
+## A page that opens by itself ignores keys and clicks meant for the game until this time.
+var quiet_until := 0
 
 func _ready() -> void:
 	super()
@@ -33,6 +37,8 @@ func _ready() -> void:
 
 func present(title: String, text: String, choices: Array, width := 550., at := Vector2.INF) -> void:
 	popup_at = at
+	held_until = 0
+	quiet_until = 0
 	var compact := at.is_finite()
 	shade.visible = not compact
 	# Inspection and journal pages supply their own controls and dimensions.
@@ -111,6 +117,19 @@ func choose(index: int) -> void:
 	hide()
 	chosen.emit(id)
 
+## Keep the current page open until a deliberate Enter, Escape or click.
+func hold(settle_ms: int) -> void:
+	held_until = Time.get_ticks_msec()+settle_ms
+
+func _held_input(event: InputEvent) -> void:
+	var click := event is InputEventMouseButton
+	if not click and (not event is InputEventKey or _chatting()):
+		return
+	get_viewport().set_input_as_handled()
+	var meant: bool = event.button_index in [MOUSE_BUTTON_LEFT,MOUSE_BUTTON_RIGHT] if click else not event.echo and event.keycode in [KEY_ENTER,KEY_KP_ENTER,KEY_ESCAPE]
+	if meant and event.pressed and Time.get_ticks_msec() >= held_until:
+		cancel()
+
 func _cycle_focus(step: int) -> void:
 	var buttons: Array[Button] = []
 	for child in stack.get_children():
@@ -126,6 +145,12 @@ func _cycle_focus(step: int) -> void:
 	buttons[posmod(current+step,buttons.size())].grab_focus()
 
 func _input(event: InputEvent) -> void:
+	if Time.get_ticks_msec() < quiet_until and is_visible_in_tree() and (event is InputEventMouseButton or event is InputEventKey) and not _chatting():
+		get_viewport().set_input_as_handled()
+		return
+	if held_until > 0 and is_visible_in_tree():
+		_held_input(event)
+		return
 	if visible and popup_at.is_finite() and event is InputEventMouseButton and event.pressed and not window.get_global_rect().has_point(event.position):
 		get_viewport().set_input_as_handled()
 		cancel()

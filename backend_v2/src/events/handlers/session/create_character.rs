@@ -30,11 +30,7 @@ pub(super) fn handle(
             return Ok(Vec::new());
         }
     };
-    let region = match region_code {
-        1 => "town",
-        2 => "wetlands",
-        _ => "",
-    };
+    let region = crate::content::regions::name(region_code);
     let created = if trailing {
         false
     } else {
@@ -49,8 +45,10 @@ pub(super) fn handle(
     };
     let message = if created {
         "Character created"
+    } else if !matches!(region, "town" | "desert") {
+        "Choose Greenmarch or Ashkari Bazaar."
     } else {
-        "Choose another name. Maximum 8 characters."
+        "Choose another name. Each account can have up to 8 characters."
     };
     if let Err(error) = common::roster(sim, conn, sequence, account_id, message) {
         eprintln!("[session] roster for account {account_id}: {error:#}");

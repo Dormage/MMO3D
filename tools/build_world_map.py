@@ -26,10 +26,11 @@ DRESSING = {
     "island": ["island_landscape", "island_crossings", "island_sanctums", "island_rim", "sky_gardens"],
     "pines": ["island_landscape", "island_crossings", "island_sanctums", "island_rim"],
     "graveyard": ["graveyard"],
-    "wetlands": ["wetland_landscape", "wetland_spans"],
+    "wetlands": ["wetland_landscape", "wetland_spans", "wetland_air", "wetland_flora"],
     "desert": ["bazaar", "bazaar_west_gate"],
     "ruins2": ["second_city", "city_gates"],
     "sobioor": [],
+    "cave2": ["lantern_deep"],
 }
 COMMON = ["scripts/region_map.gd", "scripts/world_chart.gd", "tools/render_world_map.gd"]
 REFERENCE = re.compile(r'res://([\w./-]+\.(?:glb|png|jpg|gdshader|gdshaderinc|tres|res|json|bin))')

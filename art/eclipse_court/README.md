@@ -15,3 +15,5 @@ Ratings start at 1000 per character with K = 32. Varric shows the top 50 from th
 ## Verification
 
 Run sh server/test.sh for navigation, instance isolation, server combat, expiry and ratings. Run tests/test_arena.gd from Godot with --server=ws://127.0.0.1:19142 and --temporary-bag against a disposable CombatEncounter server. The test creates four test accounts and exercises the menus and camera.
+
+`textures.py` paints the tileable stone in `assets/worlds/arena`. In the game `scripts/court_setting.gd` dresses the one model in one of three settings (moonlit, overgrown, sunken in sand), picked from the match start and fighters so everyone in a match sees the same one.

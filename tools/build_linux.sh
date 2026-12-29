@@ -27,6 +27,7 @@ rm -rf "$out"
 mkdir -p "$out"
 "$GODOT" --headless --path . --export-release "Linux" "$out/MMOBPG.x86_64"
 [ -s "$out/MMOBPG.x86_64" ] && [ -s "$out/MMOBPG.pck" ]
+sh tools/check_pack.sh "$out/MMOBPG.pck"
 chmod 755 "$out/MMOBPG.x86_64"
 sed 's/@PROGRAM@/MMOBPG.x86_64/; /^Windows may/,/^$/d' tools/client-readme.txt > "$out/README.txt"
 pack=gzip

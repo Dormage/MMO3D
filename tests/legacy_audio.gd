@@ -19,6 +19,9 @@ func _test() -> void:
 	var player := Walker.new()
 	root.add_child(player)
 	sound._focus(true)
+	var limiter := AudioServer.get_bus_effect(0,0) as AudioEffectHardLimiter
+	assert(limiter and is_equal_approx(db_to_linear(limiter.pre_gain_db), 2.0))
+	assert(limiter.ceiling_db < 0.0)
 	var capture := AudioEffectCapture.new()
 	capture.buffer_length = 2.0
 	AudioServer.add_bus_effect(0,capture)
@@ -101,6 +104,7 @@ func _test() -> void:
 	assert(sound.last_played.keys()==["combat/enemy_debuff"])
 	combat.duel_label.free()
 	combat.challenge.free()
+	combat.gathering.sparks.free()
 	combat.gathering.free()
 	combat.free()
 	# The autoload survives scene changes, so freeing the hero should

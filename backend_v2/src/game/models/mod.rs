@@ -11,4 +11,5 @@ pub mod position;
 pub mod safe_zone;
 pub mod session;
 pub mod spawn_area;
+pub mod teleport;
 pub mod world_edit;

@@ -339,7 +339,7 @@ func _build_visual() -> void:
 	_bow_holder = WeaponHolder.new()
 	_bow_holder.melee_motion = melee_motion
 	_bow_holder.name = "BowHolder"
-	_bow_holder.set("bone", "LeftHand")
+	_bow_holder.set("bone", "RightHand")
 	_sk.add_child(_bow_holder)
 	for gi in _model.find_children("*", "MeshInstance3D", true, false):
 		(gi as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
@@ -432,8 +432,8 @@ func _equip_loadout(index: int, from_panel := false) -> void:
 	target_holder.pivot = _pivot
 	target_holder.motion = _attack_clip
 	target_holder.design = key
-	_grip_pose.right = not _is_bow
-	_grip_pose.left = _is_bow or equipment.has("off_hand")
+	_grip_pose.right = true
+	_grip_pose.left = equipment.has("off_hand")
 	if key in ["pickaxe", "woodcutting_axe"]:
 		_weapon = Gear.tool(key)
 	else:
@@ -493,6 +493,29 @@ func _show_weapon(on: bool, trail := false) -> void:
 		_trail.set_active(on and trail)
 
 
+# The imported shot leads with the left arm. Reflect the full pose in the
+# rig's sagittal plane, once per shared clip, so the left hand draws instead.
+func _mirror_bow_shot(clip: Animation) -> void:
+	if clip.has_meta("right_hand_bow"):
+		return
+	for track in clip.get_track_count():
+		var path := str(clip.track_get_path(track))
+		if ":Left" in path:
+			clip.track_set_path(track, NodePath(path.replace(":Left", ":Right")))
+		elif ":Right" in path:
+			clip.track_set_path(track, NodePath(path.replace(":Right", ":Left")))
+		for key in clip.track_get_key_count(track):
+			match clip.track_get_type(track):
+				Animation.TYPE_ROTATION_3D:
+					var q: Quaternion = clip.track_get_key_value(track, key)
+					clip.track_set_key_value(track, key, Quaternion(q.x, -q.y, -q.z, q.w))
+				Animation.TYPE_POSITION_3D:
+					var pos: Vector3 = clip.track_get_key_value(track, key)
+					pos.x = -pos.x
+					clip.track_set_key_value(track, key, pos)
+	clip.set_meta("right_hand_bow", true)
+
+
 # The imported rig maps local X/Y to the ground plane and Z to height.
 # Keep horizontal root motion on the capsule, including during the shield leap.
 func _center_clips() -> void:
@@ -502,6 +525,8 @@ func _center_clips() -> void:
 		if not _ap.has_animation(clip):
 			continue
 		var animation := _ap.get_animation(clip)
+		if clip == "BowShot":
+			_mirror_bow_shot(animation)
 		var track := animation.find_track(^"Armature/Skeleton3D:Hips", Animation.TYPE_POSITION_3D)
 		if track < 0 or animation.track_get_key_count(track) == 0:
 			continue
@@ -688,7 +713,12 @@ func _sole_lowest_world() -> float:
 	return low
 
 
+func _levitating() -> bool:
+	return equipment.has("back") and equipment.back[0] == "relic_black_dragon"
+
 func _fit_model_sole_only() -> void:
+	if _levitating():
+		return
 	# A movement correction or a dodge can arrive while both feet are in
 	# the air. Don't carry the leap into the walk as a negative pivot offset.
 	if _ap and _ap.current_animation == "SwordShield":
@@ -1122,7 +1152,7 @@ func _update_animation(input: Vector2, pace: float) -> void:
 		_walk_latch = 0.18
 	else:
 		_walk_latch = maxf(0.0, _walk_latch - get_physics_process_delta_time())
-	if _walk_latch > 0.0:
+	if _walk_latch > 0.0 and not _levitating():
 		_play("Walk")
 		# Two planted steps per cycle. A repeated snapshot holds the current
 		# pose; it must not advance feet on the spot or restart the clip.
@@ -1150,7 +1180,7 @@ func _play(clip: String) -> void:
 func _on_anim_finished(name: StringName) -> void:
 	if String(name) == _attack_clip or String(name) in GatherMotion.CLIPS:
 		_attacking = false
-		_grip_pose.left = _is_bow or _shield != null
+		_grip_pose.left = _shield != null
 		# Hold the authored follow-through pose before blending back to Idle.
 		# Without this the character snaps to Idle on the last attack frame.
 		_settle_timer = ATTACK_SETTLE
@@ -1339,7 +1369,7 @@ func stop_skill() -> void:
 	if _attacking or _settle_timer > 0.0:
 		_attacking = false
 		_settle_timer = 0.0
-		_grip_pose.left = _is_bow or _shield != null
+		_grip_pose.left = _shield != null
 		if _marker:
 			_marker.show_symbols(true)
 		_show_weapon(true, false)

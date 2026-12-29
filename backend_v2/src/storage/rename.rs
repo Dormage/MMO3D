@@ -146,6 +146,15 @@ fn rename_maker(
             params![serde_json::to_string(&bag)?, id],
         )?;
     }
+    for table in ["guild_items", "mail"] {
+        connection.execute(
+            &format!(
+                "UPDATE {table} SET item=json_set(item,'$.craftedBy',?1)
+                 WHERE item->>'craftedBy'=?2"
+            ),
+            params![after, before],
+        )?;
+    }
     Ok(())
 }
 

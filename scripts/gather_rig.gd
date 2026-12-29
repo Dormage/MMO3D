@@ -92,7 +92,7 @@ func _fingers() -> void:
 	if on:
 		actor._grip_pose.left = true
 	elif _gripping:
-		actor._grip_pose.left = actor._is_bow or actor._shield != null
+		actor._grip_pose.left = actor._shield != null
 	_gripping = on
 
 func _apply(p: PackedFloat32Array) -> void:

@@ -7,7 +7,7 @@
 [node name="Map" type="Node3D"]
 script = ExtResource("1_region")
 region_id = "ruins2"
-display_name = "Second City"
+display_name = "Tollhaven"
 glb_path = "res://assets/worlds/ruins2/ruins2_terrain.glb"
 extra_glb_paths = PackedStringArray("res://assets/worlds/ruins2/ruins2_keep.glb", "res://assets/worlds/ruins2/ruins2_landmarks.glb", "res://assets/worlds/ruins2/ruins2_flora.glb")
 ground_meshes = PackedStringArray("Terrain_GT")

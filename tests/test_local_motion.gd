@@ -75,23 +75,50 @@ func _check_camera(fps: int) -> void:
 	var point := Vector3.ZERO
 	var eye := point
 	follow.reset(point)
-	var dt := 1.0 / fps
-	for direction in [1.0,-1.0,1.0]:
-		for frame in fps:
-			if fps <= 60 or frame % 2 == 0:
-				point.x += direction * 4.0 * maxf(dt,STEP)
-			var next := follow.advance(point,dt,STEP)
-			assert((next.x-eye.x)*direction > 0.25*4.0*dt)
-			eye = next
-	for frame in fps:
-		eye = follow.advance(point,dt,STEP)
+	var tick := 0
+	var velocity := 0.0
+	var heading := 1.0
+	# A steady 60 Hz walk followed by five reversals per second. Sample the
+	# actual physics phase, including monitors with a fractional frame ratio.
+	for frame in range(1, fps * 3 + 1):
+		var time := frame * 60
+		while (tick + 1) * fps <= time:
+			tick += 1
+			if tick > 60 and (tick - 61) % 12 == 0:
+				heading = -heading
+			point.x += heading * 4.0 * STEP
+			follow.step(point, STEP)
+		var next := follow.sample(float(time % fps) / fps)
+		var speed := (next.x - eye.x) * fps
+		if frame > fps / 2 and frame <= fps:
+			assert(absf(speed - 4.0) < .01, "Uneven stride at %d Hz" % fps)
+		if tick > 60:
+			assert(absf(speed - velocity) < (2.7 if fps == 30 else 1.5), "Camera snapped on reversal")
+			var phase := (tick - 61) % 12
+			if phase >= 6:
+				assert(speed * heading > 0, "Slow reversal")
+		assert(absf(next.x - point.x) < .35, "Camera lagged behind")
+		velocity = speed
+		eye = next
+	# Stopping must converge without bouncing. Teleports discard both
+	# velocity and interpolation history, even between render frames.
+	for i in 60:
+		follow.step(point, STEP)
+		var next := follow.sample(1.0)
+		assert(next.distance_to(point) <= eye.distance_to(point) + .00001)
+		eye = next
 	assert(eye.is_equal_approx(point))
-	assert(follow.advance(Vector3.BACK*10,dt,STEP) == Vector3.BACK*10)
+	follow.step(point + Vector3.RIGHT * .1, STEP)
+	follow.step(Vector3.BACK * 10, STEP)
+	for fraction in [0.0, .5, 1.0]:
+		assert(follow.sample(fraction) == Vector3.BACK * 10)
+	follow.reset(point)
+	assert(follow.sample(.5) == point)
 
 func _run() -> void:
 	_check_speed_change()
 	_check_animation()
-	for fps in [30,60,120]:
+	for fps in [30,60,75,120,144,240]:
 		_check_camera(fps)
 		_check_handoff(fps,false)
 		_check_handoff(fps,true)

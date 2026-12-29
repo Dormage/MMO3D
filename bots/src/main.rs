@@ -46,13 +46,13 @@ const REGIONS: [&str; 10] = [
 ];
 /// What the bots call those places when they talk.
 const PLACES: [&str; 10] = [
-    "First City",
-    "the Living Wetlands",
+    "Greenmarch",
+    "the Hollow Mire",
     "the Flying Islands",
-    "the graveyard",
+    "Palegrave",
     "the Ashkari Bazaar",
-    "Second City",
-    "the Pines",
+    "Tollhaven",
+    "Riverpine",
     "Sobioor",
     "the dragon's lair",
     "the Lantern Deep",

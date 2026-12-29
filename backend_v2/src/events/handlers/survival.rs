@@ -6,7 +6,7 @@ use crate::sim::state::Sim;
 
 pub(super) fn handle(sim: &mut Sim, event: SurvivalEvent) -> Result<Vec<Event>> {
     match event {
-        SurvivalEvent::Start { player } => Ok(survival::start(sim, player)),
+        SurvivalEvent::Start { player, detailed } => Ok(survival::start(sim, player, detailed)),
         SurvivalEvent::After { tick } => Ok(survival::after(sim, tick)),
         SurvivalEvent::Damage {
             source,

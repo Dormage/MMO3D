@@ -179,6 +179,13 @@ struct Context<'a> {
 }
 
 impl Context<'_> {
+    /// An auction is both a sale and a trade. Cancelling stays possible.
+    fn allowed(&self, key: &str) -> Result<()> {
+        let rules = self.items.rules(key);
+        require(!rules.no_trade, "This item cannot be traded.").map_err(invalid)?;
+        require(!rules.no_sell, "This item cannot be sold.").map_err(invalid)
+    }
+
     fn create(
         &mut self,
         bag: &mut Bag,
@@ -191,11 +198,7 @@ impl Context<'_> {
         count: i32,
         price: i32,
     ) -> Result<i32> {
-        require(
-            key != "venom_extractor",
-            "Quest equipment cannot be traded.",
-        )
-        .map_err(invalid)?;
+        self.allowed(key)?;
         let sell = sell.ok_or_else(|| invalid("Invalid order."))?;
         require(
             price > 0 && count > 0 && count <= self.items.limit(key),
@@ -260,6 +263,7 @@ impl Context<'_> {
             "You can only edit your own orders.",
         )
         .map_err(invalid)?;
+        self.allowed(&old.key)?;
         require(
             price > 0 && count > 0 && count <= self.items.limit(&old.key),
             "Invalid order.",
@@ -354,6 +358,7 @@ impl Context<'_> {
             "Invalid fill.",
         )
         .map_err(invalid)?;
+        self.allowed(&maker.key)?;
         let mut offered = None;
         if maker.sell {
             let cost = i64::from(count) * maker.price;

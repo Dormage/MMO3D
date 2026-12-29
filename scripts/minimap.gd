@@ -107,7 +107,12 @@ func _draw() -> void:
 		var d: float = EDGE*.5 + offset*25*pixels
 		draw_line(Vector2(d,0),Vector2(d,EDGE),Color("ffe5b519"))
 		draw_line(Vector2(0,d),Vector2(EDGE,d),Color("ffe5b519"))
-	if region != "arena":
+	if region == "arena":
+		# The town stays loaded behind the court, so only the server's own monsters belong here.
+		for actor in get_tree().get_nodes_in_group("server_monsters"):
+			if _alive(actor):
+				_dot(actor.global_position,ENEMY)
+	else:
 		for actor in get_tree().get_nodes_in_group("population"):
 			# Chests are hidden on purpose. Players have to spot them.
 			if actor.is_in_group("island_enemies") and _alive(actor):
@@ -120,7 +125,8 @@ func _draw() -> void:
 		for id in net.peers:
 			var peer: Node3D = net.peers[id]
 			if points.has(id) and shows_peer(peer):
-				_dot(points[id],PEER,4.0)
+				var foe: bool = region=="arena" and net.arena and not net.arena.is_mate(id)
+				_dot(points[id],ENEMY if foe else PEER,4.0)
 	_dot(Vector3(origin.x,0,origin.y),PLAYER,4.75)
 	draw_arc(CENTER,7.5,0,TAU,32,Color("dcffcf"),1.2,true)
 	draw_rect(area.grow(1),GOLD,false,1.5)

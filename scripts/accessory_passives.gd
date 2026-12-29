@@ -16,14 +16,23 @@ var run_bonus := 0.0
 var stride := 0.0
 var joints := {}
 
+## What the passives of an item tier do. Empty when there is nothing beyond its stats.
+static func summary(row: Dictionary, tier: int) -> String:
+	var lines := PackedStringArray()
+	for id: String in row.get("passives",[]):
+		var text := description(id.trim_suffix("_t%d"%tier),tier)
+		if text:
+			lines.append(text)
+	return "\n".join(lines)
+
 static func description(id: String, tier: int) -> String:
 	var pct := str(10+5*tier)+"%"
 	match id:
-		"sunward_amulet": return "Weapon skill heals "+pct+" of skill power"
-		"veilstitch_amulet": return "Weapon skill grants +"+pct+" combat speed for 2s"
-		"stormglass_amulet": return "Basic attacks deal +"+pct+" raw damage"
-		"verdant_amulet": return "Weapon skill grants +"+pct+" move speed for 2s"
-		"nullstone_amulet": return "Weapon skill clears one non-CC debuff"
+		"sunward_amulet": return "Your weapon skill also heals you for "+pct+" of your skill power."
+		"veilstitch_amulet": return "Your weapon skill also gives +"+pct+" combat speed for 2s."
+		"stormglass_amulet": return "Your basic attacks deal "+pct+" extra damage."
+		"verdant_amulet": return "Your weapon skill also gives +"+pct+" move speed for 2s."
+		"nullstone_amulet": return "Your skills also remove one harmful effect from you. Stuns, roots and silences stay."
 	return ""
 
 func refresh(skills: RefCounted) -> void:

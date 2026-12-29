@@ -3,7 +3,7 @@ extends Node3D
 const PAINT := [
 	preload("res://shaders/outfit.gdshader"), preload("res://shaders/hero_skin.gdshader"),
 	preload("res://shaders/hero_eyes.gdshader"), preload("res://shaders/hero_locks.gdshader"),
-	preload("res://shaders/cape.gdshader")
+	preload("res://shaders/cape.gdshader"), preload("res://shaders/boss_relic.gdshader"), preload("res://shaders/relic_bloom.gdshader")
 ]
 static var variants := {}
 var original := {}

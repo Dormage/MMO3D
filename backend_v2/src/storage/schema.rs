@@ -41,6 +41,13 @@ pub fn initialize(path: &Path) -> anyhow::Result<Connection> {
     connection.execute_batch("PRAGMA journal_mode=WAL;")?;
     connection.execute_batch(INITIAL_SCHEMA)?;
 
+    // A saved region is a travel checkpoint, not evidence of a hometown.
+    if !has_column(&connection, "characters", "home_city")? {
+        connection.execute_batch(
+            "ALTER TABLE characters ADD COLUMN home_city TEXT NOT NULL DEFAULT 'town'
+             CHECK(home_city IN ('town','desert'));",
+        )?;
+    }
     if !has_column(&connection, "characters", "look")? {
         connection
             .execute_batch("ALTER TABLE characters ADD COLUMN look INTEGER NOT NULL DEFAULT 0;")?;
@@ -52,12 +59,21 @@ pub fn initialize(path: &Path) -> anyhow::Result<Connection> {
         )?;
     }
 
+    for table in ["accounts", "characters"] {
+        if !has_column(&connection, table, "suspended")? {
+            connection.execute_batch(&format!(
+                "ALTER TABLE {table} ADD COLUMN suspended INTEGER NOT NULL DEFAULT 0;"
+            ))?;
+        }
+    }
+
     if !has_column(&connection, "bots", "kind")? {
         connection
             .execute_batch("ALTER TABLE bots ADD COLUMN kind TEXT NOT NULL DEFAULT 'wood';")?;
     }
 
     connection.execute_batch(CHARACTER_SCHEMA)?;
+    connection.execute_batch(crate::storage::guild::SCHEMA)?;
     migrate_legacy_quests(&mut connection)?;
     initialize_auction(&mut connection)?;
     remove_gloves(&mut connection)?;
@@ -75,6 +91,28 @@ CREATE TABLE IF NOT EXISTS arena_rank(
   losses INTEGER NOT NULL DEFAULT 0,
   draws INTEGER NOT NULL DEFAULT 0
 );
+CREATE TABLE IF NOT EXISTS arena_team_rank(
+  size INTEGER NOT NULL, character_id INTEGER NOT NULL REFERENCES characters(id),
+  rating INTEGER NOT NULL DEFAULT 1000,
+  wins INTEGER NOT NULL DEFAULT 0,
+  losses INTEGER NOT NULL DEFAULT 0,
+  draws INTEGER NOT NULL DEFAULT 0,
+  PRIMARY KEY(size,character_id)
+);
+CREATE TABLE IF NOT EXISTS survival_runs(
+  id INTEGER PRIMARY KEY, character_id INTEGER NOT NULL REFERENCES characters(id),
+  damage INTEGER NOT NULL, survival_ms INTEGER NOT NULL, kills INTEGER NOT NULL,
+  gear TEXT NOT NULL, finished_ms INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS resource_flow(
+  at_ms INTEGER NOT NULL, resource TEXT NOT NULL, region TEXT NOT NULL,
+  spawned INTEGER NOT NULL, finished INTEGER NOT NULL, farmed INTEGER NOT NULL,
+  PRIMARY KEY(at_ms,resource,region)
+) WITHOUT ROWID;
+CREATE TABLE IF NOT EXISTS resource_stock(
+  at_ms INTEGER NOT NULL, resource TEXT NOT NULL, amount REAL NOT NULL,
+  PRIMARY KEY(at_ms,resource)
+) WITHOUT ROWID;
 CREATE TABLE IF NOT EXISTS chat_log(
   id INTEGER PRIMARY KEY, sent_ms INTEGER NOT NULL, account_id INTEGER NOT NULL,
   character_id INTEGER NOT NULL, sender TEXT NOT NULL, region TEXT NOT NULL,
@@ -99,6 +137,7 @@ CREATE TABLE IF NOT EXISTS bot_limit(
 CREATE TABLE IF NOT EXISTS characters(
   id INTEGER PRIMARY KEY, account_id INTEGER NOT NULL REFERENCES accounts(id),
   name TEXT NOT NULL COLLATE NOCASE, region TEXT NOT NULL,
+  home_city TEXT NOT NULL DEFAULT 'town' CHECK(home_city IN ('town','desert')),
   x INTEGER, z INTEGER, height INTEGER, end_x INTEGER, end_z INTEGER, end_height INTEGER,
   progress INTEGER, look INTEGER NOT NULL DEFAULT 0, UNIQUE(account_id,name)
 );
@@ -492,6 +531,7 @@ mod tests {
         let mut expected_tables = vec![
             "accounts",
             "arena_rank",
+            "arena_team_rank",
             "auction_fills",
             "auction_orders",
             "bot_groups",
@@ -501,9 +541,17 @@ mod tests {
             "character_combat",
             "character_inventory",
             "character_quests",
+            "character_seen",
             "characters",
             "chat_log",
             "gold_ledger",
+            "guild_applications",
+            "guild_invites",
+            "guild_items",
+            "guild_log",
+            "guild_members",
+            "guilds",
+            "mail",
             "item_instances",
             "item_ownership",
             "market_demand",
@@ -511,7 +559,10 @@ mod tests {
             "market_pricing",
             "market_series",
             "raid_clock",
+            "resource_flow",
+            "resource_stock",
             "schema_migration",
+            "survival_runs",
         ];
         expected_tables.sort_unstable();
         assert_eq!(names(&connection, "table"), expected_tables);
@@ -523,6 +574,10 @@ mod tests {
                 "auction_owner",
                 "auction_product",
                 "chat_sender",
+                "guild_history",
+                "guild_owner",
+                "guild_roster",
+                "mail_box",
                 "market_payments",
                 "market_series_type",
                 "market_type",
@@ -534,6 +589,28 @@ mod tests {
         assert!(!has_column(&connection, "characters", "missing").unwrap());
         assert!(has_column(&connection, "characters", "look").unwrap());
         assert!(has_column(&connection, "auction_orders", "instance_id").unwrap());
+    }
+
+    #[test]
+    fn old_travel_checkpoints_are_not_overwritten_by_the_home_migration() {
+        let directory = tempfile::tempdir().unwrap();
+        let path = directory.path().join("mmo.sqlite");
+        let connection = initialize(&path).unwrap();
+        connection
+            .execute_batch(
+                "ALTER TABLE characters DROP COLUMN home_city;
+             INSERT INTO accounts(id,username,password) VALUES(1,'old','x');
+             INSERT INTO characters(account_id,name,region,x,z) VALUES(1,'Old','pines',100,200);",
+            )
+            .unwrap();
+        drop(connection);
+        let connection = initialize(&path).unwrap();
+        let saved: (String, String, i32, i32) = connection
+            .query_row("SELECT region,home_city,x,z FROM characters", [], |row| {
+                Ok((row.get(0)?, row.get(1)?, row.get(2)?, row.get(3)?))
+            })
+            .unwrap();
+        assert_eq!(saved, ("pines".to_owned(), "town".to_owned(), 100, 200));
     }
 
     #[test]
@@ -554,6 +631,10 @@ mod tests {
             .query_row("SELECT role FROM accounts", [], |row| row.get(0))
             .unwrap();
         assert_eq!(role, "player");
+        let suspended: bool = connection
+            .query_row("SELECT suspended FROM accounts", [], |row| row.get(0))
+            .unwrap();
+        assert!(!suspended);
     }
 
     #[test]

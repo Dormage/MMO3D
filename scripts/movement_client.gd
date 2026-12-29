@@ -12,6 +12,11 @@ const POSITION_CORRECTION := 0x8107
 const REGIONS := {"town":1, "wetlands":2, "island":3, "graveyard":4, "desert":5, "ruins2":6, "pines":7, "sobioor":8, "dragon_lair":9, "cave2":10}
 const TELEPORT := 0x0305
 const ZONE_READY := 0x0308
+const HELLO := 0x000B
+const TIERS_REQUEST := 0x0409
+const TIERS := 0x8109
+const RULES_REQUEST := 0x040A
+const RULES := 0x810A
 const ZONE_UPDATE := 0x8501
 var travel_sequence := -1
 const DELAY := 8.0
@@ -19,12 +24,17 @@ const DELAY := 8.0
 var socket := WebSocketPeer.new()
 var player: CharacterBody3D
 var npc_layout: Dictionary = {}
+## Where the server has its teleports. Empty until it says so.
+var teleports: Dictionary = {}
+## Species to [tier, is a boss], from the server's live monster list.
+var monster_tiers: Dictionary = {}
 var combat_buffer := PackedByteArray()
 var combat_frames: Array[Dictionary] = []
 var monsters := preload("res://scripts/monster_stream.gd").new()
 var peers := {}
 var chat = null
 var arena = null
+var guild = null
 var appearances := {}
 const Port := preload("res://scripts/server_port.gd")
 const Wire := preload("res://scripts/wire.gd")
@@ -148,6 +158,12 @@ func start(actor: CharacterBody3D, url: String, region: String) -> void:
 			arena = preload("res://scripts/arena.gd").new()
 			arena.net = self
 			add_child(arena)
+			guild = preload("res://scripts/guild_window.gd").new()
+			guild.net = self
+			var guild_layer := CanvasLayer.new()
+			guild_layer.layer = 100
+			add_child(guild_layer)
+			guild_layer.add_child(guild)
 		allow_resume = true
 		endpoint = state.session_server
 		state.inventory.reset_online()
@@ -196,7 +212,7 @@ func connect_server(address: String) -> void:
 	pending_move = -1
 	ack = 0
 	status.text = ""
-	lobby.notice.text = "Connecting to %s…" % url.trim_prefix("ws://")
+	lobby.connecting()
 	if socket.connect_to_url(url) != OK:
 		_fail("Unable to connect. Check the server address.")
 
@@ -258,7 +274,7 @@ func _lobby_response(kind: int, stream: StreamPeerBuffer) -> bool:
 		return false
 	if kind == 0x8001:
 		busy = stream.get_u8() == 1
-		lobby.notice.text = stream.get_utf8_string(stream.get_u16())
+		lobby.auth_response(stream.get_utf8_string(stream.get_u16()), busy)
 		return stream.get_available_bytes() == 8
 	if kind != 0x8002:
 		return false
@@ -286,8 +302,6 @@ func _lobby_response(kind: int, stream: StreamPeerBuffer) -> bool:
 			if row.slot != ("ring" if slot == "ring2" else slot) or not row.tiers.has(str(tier)):
 				return false
 			worn[slot] = [key, tier]
-		if not worn.has("main_hand"):
-			return false
 		heroes.append({"id": id, "name": title, "region": region, "worn": worn, "look": 0})
 	if count > 0 and stream.get_available_bytes() == count * 4:
 		for hero in heroes:
@@ -340,8 +354,11 @@ func _zone(seq: int, stream: StreamPeerBuffer) -> bool:
 	var approach := Vector3(stream.get_32(),stream.get_32(),stream.get_32()) / 1000.0
 	if not primary:
 		return true
-	var travelling := self_id != 0
-	if travelling and (seq != travel_sequence or code == region_code):
+	# Death can send us home without a preceding portal request.
+	var homecoming := seq == 0 and code in [REGIONS.town, REGIONS.desert]
+	# A saved death timer can expire before the first movement snapshot.
+	var travelling := self_id != 0 or (homecoming and player != null and lobby == null)
+	if travelling and (code == region_code or (seq != travel_sequence and not homecoming)):
 		return false
 	state.portal_position = gate
 	state.portal_approach = approach
@@ -374,7 +391,7 @@ func _fail(reason: String) -> void:
 		socket.close()
 		waiting_for_address = true
 		status.text = ""
-		lobby.connection_error("Cannot reach %s. Check the address and retry." % endpoint.trim_prefix("ws://"))
+		lobby.connection_error("Server unavailable. Check your connection or try again later.")
 		return
 	if lobby != null:
 		lobby.queue_free()
@@ -436,6 +453,9 @@ func social_request(data: Dictionary) -> bool:
 	if body == null:
 		return false
 	return _send(0x0603,body)
+
+func guild_request(action: String, id := 0, amount := 0, a := "", b := "") -> bool:
+	return _send(0x0604,Wire.guild_request(action,id,amount,a,b))
 
 func request_history(key: String, tier: int, days: int) -> bool:
 	return _send(0x0210,Wire.auction_history_request(key,tier,days))
@@ -586,6 +606,11 @@ func _receive(bytes: PackedByteArray) -> bool:
 		if chat and contents is Dictionary:
 			chat.social.chest(contents)
 		return contents is Dictionary
+	if kind == 0x8604:
+		var guild_update = Wire.guild(bytes.slice(8))
+		if guild and guild_update is Dictionary:
+			guild.receive(guild_update)
+		return guild_update is Dictionary
 	if kind == 0x8602:
 		var arena_update = Wire.arena(bytes.slice(8))
 		if arena and arena_update is Dictionary:
@@ -613,6 +638,24 @@ func _receive(bytes: PackedByteArray) -> bool:
 		if not (layout is Dictionary) or not layout.get("actors") is Array:
 			return false
 		npc_layout = layout
+		return true
+	if kind == 0x8304:
+		var gates = Wire.teleports(bytes.slice(8))
+		if not gates is Dictionary:
+			return false
+		teleports = gates
+		return true
+	if kind == TIERS:
+		var tiers = Wire.monster_tiers(bytes.slice(8))
+		if not tiers is Dictionary:
+			return false
+		monster_tiers = tiers
+		return true
+	if kind == RULES:
+		var rules = Wire.item_rules(bytes.slice(8))
+		if not rules is Dictionary:
+			return false
+		get_node("/root/RegionState").inventory.catalog.rules = rules
 		return true
 	if kind == 0x840f:
 		combat_buffer.append_array(bytes.slice(8))
@@ -703,6 +746,9 @@ func _receive(bytes: PackedByteArray) -> bool:
 		_entered()
 		if allow_resume:
 			_send(TICKET)
+		if primary:
+			_send(TIERS_REQUEST)
+			_send(RULES_REQUEST)
 	if retry_until:
 		resumed += 1
 		retry_until = 0
@@ -792,9 +838,14 @@ func _physics_process(delta: float) -> void:
 				_retry(Time.get_ticks_msec())
 			return
 		if lobby:
+			# The server turns away versions that no longer work with it
+			var hello := StreamPeerBuffer.new()
+			hello.big_endian = true
+			hello.put_32(get_node("/root/Updater").build)
+			_send(HELLO,hello.data_array)
 			if primary:
 				state.session_server = endpoint
-				if not OS.get_cmdline_user_args().has("--temporary-bag"):
+				if state.developer_mode() and not OS.get_cmdline_user_args().has("--temporary-bag"):
 					remember_server(endpoint)
 			lobby.server_ready()
 		status.text = ""
@@ -835,6 +886,7 @@ func _physics_process(delta: float) -> void:
 			remote.preview_only = true
 			remote.collision_layer = 1 << 19 # selection rays only
 			remote.set_meta("peer_id",id)
+			remote.set_meta("presentation_clock",self)
 			remote.collision_mask = 0
 			get_parent().add_child(remote)
 			remote.global_position = pos

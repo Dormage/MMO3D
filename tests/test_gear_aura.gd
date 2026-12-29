@@ -24,6 +24,7 @@ func _run() -> void:
 	root.add_child(peer)
 	var physical_tip: Vector3 = peer._trail._local_tip
 	var last := 0.0
+	var last_rear := -0.105 # Arming sword pommel
 	for tier in range(1, 7):
 		var worn := {"main_hand":["arming_sword", tier], "off_hand":["round_shield", tier],
 				"chest":["plate_chest", tier], "helmet":["plate_helmet", tier],
@@ -43,7 +44,15 @@ func _run() -> void:
 				var count: int = actor._weapon.get_node("Filaments").multimesh.instance_count
 				_check(count == [0,1,1,2,3,3][tier-1], "Strand count")
 		if tier > 1:
-			var tip: float = peer._weapon.get_meta("aura_ends")[0].y
+			var ends: PackedVector3Array = peer._weapon.get_meta("aura_ends")
+			var tip := ends[0].y
+			_check(ends[1].y < last_rear, "Rear glow must grow past the pommel with each tier")
+			_check(is_equal_approx(-ends[1].y - 0.105, (tip - 0.815) * 0.65), "Arming sword rear ratio")
+			last_rear = ends[1].y
+			_check(peer._trail._light_tip.is_equal_approx(ends[0]), "Swing trail must follow the front")
+			if tier >= 4:
+				var dust: CPUParticles3D = peer._weapon.get_node("Stardust")
+				_check(dust.emission_points.has(ends[1]), "Missing rear sparks")
 			_check(tip > last, "Blade extension must increase")
 			last = tip
 			if tier >= 4:
@@ -78,12 +87,91 @@ func _run() -> void:
 			_check(aura.multimesh.instance_count == 64, kind)
 		_check(not peer._weapon.has_node("Stardust"), "Shield tier leaked into sword")
 
+	var span := 0.0
+	for tier in range(1, 7):
+		peer.apply_inventory({"main_hand":["scythe", tier]})
+		await process_frame
+		var weapon: Node3D = peer._weapon
+		if tier == 1:
+			physical_tip = peer._trail._local_tip
+			_check(not weapon.has_node("Filaments"), "Unenchanted scythe has glow")
+			continue
+		_check(peer._trail._local_tip.is_equal_approx(physical_tip), "Scythe steel changed")
+		var arc: PackedVector3Array = weapon.get_meta("aura_arc", PackedVector3Array())
+		_check(not arc.is_empty(), "Missing scythe curve")
+		if arc.is_empty():
+			continue
+		var light: MultiMeshInstance3D = weapon.get_node("Filaments")
+		var vertices: PackedVector3Array = light.multimesh.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+		_check(arc[-1].y < arc[0].y and -arc[-1].z > span, "Scythe must curl back and grow")
+		span = -arc[-1].z
+		for point in arc:
+			_check(light.custom_aabb.has_point(point), "Hook outside culling bounds")
+			var nearest := INF
+			for vertex in vertices:
+				nearest = minf(nearest, vertex.distance_to(point))
+			_check(nearest < 0.04, "Blade light leaves the scythe arc")
+			if tier >= 4:
+				_check(weapon.get_node("Stardust").emission_points.has(point), "Missing hook sparks")
+		peer._trail.set_active(true)
+		peer._trail.sample_swing(0.5, 0.016)
+		_check(not peer._trail._points.is_empty() and peer._trail._points[-1].tip.is_equal_approx(
+				weapon.transform * arc[-1]), "Scythe trail must lead with the curved tip")
+		peer._trail.set_active(false)
+
+	for bow: String in ["great_bow", "recurve_bow"]:
+		var recurve := bow == "recurve_bow"
+		var nock := Vector3(0, 0.725, -0.085) if recurve else Vector3(0, 0.85, -0.055)
+		var shoulder := Vector3(0, 0.39, 0.085) if recurve else Vector3(0, 0.36, 0.04)
+		var previous := nock.y
+		for tier in range(1, 7):
+			peer.apply_inventory({"main_hand":[bow, tier]})
+			await process_frame
+			var weapon: Node3D = peer._weapon
+			if tier == 1:
+				_check(not weapon.has_node("Filaments"), bow + " unenchanted glow")
+				continue
+			var ends: PackedVector3Array = weapon.get_meta("aura_ends")
+			var arc: PackedVector3Array = weapon.get_meta("aura_arc", PackedVector3Array())
+			var light: MultiMeshInstance3D = weapon.get_node("Filaments")
+			var vertices: PackedVector3Array = light.multimesh.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+			_check(ends[0].y > previous, bow + " glow must grow with tier")
+			previous = ends[0].y
+			_check((ends[0].z > nock.z) == recurve, bow + " tips curve the wrong way")
+			_check(not arc.is_empty() and arc[0] == ends[1] and arc[-1] == ends[0], bow + " limb tips")
+			for point in arc:
+				_check(light.custom_aabb.has_point(point), bow + " limb outside culling bounds")
+				if tier >= 4:
+					_check(weapon.get_node("Stardust").emission_points.has(point), bow + " missing sparks")
+			for marker in [shoulder, nock, ends[0]]:
+				for side in [-1, 1]:
+					var expected := Vector3(0, marker.y * side, marker.z)
+					var nearest := INF
+					for vertex in vertices:
+						nearest = minf(nearest, vertex.distance_to(expected))
+					_check(nearest < 0.035, "%s T%d glow misses %s" % [bow, tier, expected])
+
 	var cam := portrait.preview.get_camera_3d()
 	var bounds := Rect2(Vector2.ZERO, portrait.preview.size)
 	for item in player.LOADOUTS:
 		var key: String = item.weapon.trim_prefix("weapon_")
 		portrait.dress({"main_hand":[key,6], "off_hand":["aspis_shield",6]})
 		await process_frame
+		var ends: PackedVector3Array = player._weapon.get_meta("aura_ends")
+		var filaments: MultiMeshInstance3D = player._weapon.get_node("Filaments")
+		var material: ShaderMaterial = filaments.multimesh.mesh.surface_get_material(0)
+		_check(ends.size() == 2, key + " needs two glow ends")
+		_check(filaments.custom_aabb.has_point(ends[1]), key + " rear glow outside culling bounds")
+		if player._is_bow:
+			_check(is_equal_approx(ends[1].y, -ends[0].y), key + " asymmetric bow")
+		else:
+			_check(is_equal_approx(ends[1].y, material.get_shader_parameter("rear_tip")), key + " rear tip")
+			var rear: float = material.get_shader_parameter("rear_extension")
+			var front: float = material.get_shader_parameter("extension")
+			_check(rear >= front * 0.5 and rear < front, key + " invalid rear length")
+		var outline := ends.duplicate()
+		if key == "scythe" or player._is_bow:
+			outline.append_array(player._weapon.get_meta("aura_arc"))
 		for i in 12:
 			var spin := InputEventMouseMotion.new()
 			spin.button_mask = MOUSE_BUTTON_MASK_LEFT
@@ -96,7 +184,7 @@ func _run() -> void:
 				var point := Vector3.RIGHT.rotated(Vector3.BACK, TAU*j/16.0) * radius
 				var screen := cam.unproject_position(disc.to_global(point))
 				_check(bounds.has_point(screen), "%s shield clips at %s" % [key, screen])
-			for endpoint: Vector3 in player._weapon.get_meta("aura_ends"):
+			for endpoint in outline:
 				var pos := cam.unproject_position(player._weapon.to_global(endpoint))
 				_check(bounds.has_point(pos), "%s clips at %s" % [key, pos])
 	print("Gear aura: 6 tiers, 4 shields, %d loadouts x 12 angles, %d failures" % [player.LOADOUTS.size(), failures])

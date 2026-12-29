@@ -9,6 +9,11 @@ func _ready() -> void:
 	var splash := preload("res://scripts/splash.gd").new()
 	RegionState.add_child(splash)
 	RegionState.splash = splash
+	var check := preload("res://scripts/update_check.gd").new()
+	add_child(check)
+	if not await check.run(splash):
+		return
+	check.queue_free()
 	var paths := ["res://assets/models/player/player_animated.glb", preload("res://scripts/hero_style.gd").LIBRARY]
 	for i in paths.size():
 		var path: String = paths[i]
@@ -39,6 +44,7 @@ func _ready() -> void:
 			return
 		warmed.append(resource)
 	splash.update_stage("Ready", 100)
+	Updater.proven()
 	if RegionState.inventory.remote == null:
 		RegionState.reload_game_scene()
 		return

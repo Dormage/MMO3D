@@ -56,45 +56,7 @@ pub(super) fn handle(
                 )
             }) {
             Ok(true) => {
-                sim.dirty_locations.remove(&id);
-                let saved_location = sim
-                    .world
-                    .location(id)
-                    .map(crate::storage::store::Location::from);
-                crate::game::services::battle::leave_battle(sim, &origin, id);
-                // Java calls leaveBattle before it updates the session's region
-                // and sends the zone packet.
-                let mut queued = crate::events::handlers::dispatch_immediate(
-                    sim,
-                    Event::Combat(CombatEvent::LeaveBattleRequested { actor: id }),
-                    |_| false,
-                );
-                let region = sim
-                    .world
-                    .snapshot(id)
-                    .map(|snapshot| snapshot.region)
-                    .unwrap_or_else(|| target.to_string());
-                if let Some(session) = sim.sessions.get_mut(&conn) {
-                    session.ack = sequence;
-                    session.saved = saved_location;
-                    session.region = region;
-                    session.rejected = false;
-                    session.initial = true;
-                    session.transferring = true;
-                    session.nearby.clear();
-                }
-                if let Some(session) = sim.sessions.get(&conn)
-                    && let Err(error) = common::zone(sim, session)
-                {
-                    eprintln!("[session] zone for character {id}: {error:#}");
-                    sim.disconnect(conn);
-                }
-                queued.extend(crate::events::handlers::dispatch_immediate(
-                    sim,
-                    Event::Combat(CombatEvent::ActorMoved { actor: id }),
-                    |_| false,
-                ));
-                return Ok(queued);
+                return Ok(finish_transfer(sim, conn, id, sequence, origin, target));
             }
             Ok(false) => {}
             Err(failure) => {
@@ -108,4 +70,46 @@ pub(super) fn handle(
     }
     common::zone_error(sim, conn, sequence, error);
     Ok(Vec::new())
+}
+
+pub(crate) fn finish_transfer(
+    sim: &mut Sim,
+    conn: ConnId,
+    id: i64,
+    sequence: u16,
+    origin: &str,
+    target: &str,
+) -> Vec<Event> {
+    sim.dirty_locations.remove(&id);
+    let saved_location = sim
+        .world
+        .location(id)
+        .map(crate::storage::store::Location::from);
+    crate::game::services::battle::leave_battle(sim, origin, id);
+    let mut queued = crate::events::handlers::dispatch_immediate(
+        sim,
+        Event::Combat(CombatEvent::LeaveBattleRequested { actor: id }),
+        |_| false,
+    );
+    if let Some(session) = sim.sessions.get_mut(&conn) {
+        session.ack = sequence;
+        session.saved = saved_location;
+        session.region = target.to_owned();
+        session.rejected = false;
+        session.initial = true;
+        session.transferring = true;
+        session.nearby.clear();
+    }
+    if let Some(session) = sim.sessions.get(&conn)
+        && let Err(error) = common::zone(sim, session)
+    {
+        eprintln!("[session] zone for character {id}: {error:#}");
+        sim.disconnect(conn);
+    }
+    queued.extend(crate::events::handlers::dispatch_immediate(
+        sim,
+        Event::Combat(CombatEvent::ActorMoved { actor: id }),
+        |_| false,
+    ));
+    queued
 }

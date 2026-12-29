@@ -8,7 +8,7 @@
   "nodes": [
     {
       "id": "town",
-      "name": "First City",
+      "name": "Greenmarch",
       "x": 484,
       "y": 1620,
       "marker": "marker-town.png"
@@ -22,14 +22,14 @@
     },
     {
       "id": "pines",
-      "name": "Pines",
+      "name": "Riverpine",
       "x": 428,
       "y": 880,
       "marker": "marker-pines.png"
     },
     {
       "id": "wetlands",
-      "name": "Living Wetlands",
+      "name": "The Hollow Mire",
       "x": 1368,
       "y": 1588,
       "marker": "marker-wetlands.png"
@@ -50,14 +50,14 @@
     },
     {
       "id": "graveyard",
-      "name": "Gy Graveyard",
+      "name": "Palegrave",
       "x": 2152,
       "y": 888,
       "marker": "marker-graveyard.png"
     },
     {
       "id": "ruins2",
-      "name": "Second City",
+      "name": "Tollhaven",
       "x": 1296,
       "y": 988,
       "marker": "marker-ruins2.png"

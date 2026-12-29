@@ -55,6 +55,68 @@ pub(super) async fn edit_bag(
 
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
+struct Who {
+    character_id: i64,
+}
+
+/// `POST /api/disconnect`: take a character out of the world.
+pub(super) async fn disconnect(
+    State(state): State<AdminState>,
+    method: Method,
+    headers: HeaderMap,
+    body: Bytes,
+) -> Response {
+    if method != Method::POST {
+        return method_not_allowed();
+    }
+    if let Err(response) = require_json(&headers) {
+        return response;
+    }
+    let Ok(who) = serde_json::from_slice::<Who>(&body) else {
+        return bad_request("Invalid JSON request.");
+    };
+    await_admin(&state, |reply| AdminEvent::Disconnect {
+        character: who.character_id,
+        reply,
+    })
+    .await
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct Suspension {
+    character_id: i64,
+    whole_account: bool,
+    suspended: bool,
+}
+
+/// `POST /api/suspend`: keep a character or its account out, or let it back in.
+pub(super) async fn suspend(
+    State(state): State<AdminState>,
+    method: Method,
+    headers: HeaderMap,
+    body: Bytes,
+) -> Response {
+    if method != Method::POST {
+        return method_not_allowed();
+    }
+    if let Err(response) = require_json(&headers) {
+        return response;
+    }
+    let Ok(change) = serde_json::from_slice::<Suspension>(&body) else {
+        return bad_request("Invalid JSON request.");
+    };
+    await_admin(&state, |reply| AdminEvent::Suspend {
+        character: change.character_id,
+        whole_account: change.whole_account,
+        suspended: change.suspended,
+        reply,
+    })
+    .await
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
 struct Names {
     character_id: i64,
     name: String,

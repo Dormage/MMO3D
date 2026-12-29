@@ -5,6 +5,7 @@ use anyhow::Result;
 use crate::events::{ChestEvent, CombatEvent, Event, Phase};
 use crate::game::models::chest::{Chest, LIFETIME, tier_of};
 use crate::game::models::inventory::{Bag, BagItem};
+use crate::game::services::resource_flow::ESSENCE;
 use crate::protocol::messages::chest_update::ChestUpdate;
 use crate::sim::state::Sim;
 
@@ -31,6 +32,14 @@ pub(super) fn handle(sim: &mut Sim, hero: i64, id: i64) -> Result<Vec<Event>> {
             phase: Phase::Cleanup,
             event: Box::new(Event::Chest(ChestEvent::Despawn { chest: id })),
         });
+        if chest
+            .items
+            .iter()
+            .any(|item| item.key == "knowledge_essence")
+            && let Some(region) = sim.combat.actor(id).and_then(|actor| actor.region.clone())
+        {
+            sim.resource_flow.farmed(ESSENCE, &region, 1);
+        }
         sim.chests.insert(id, chest);
     }
     if let Some(chest) = sim.chests.get_mut(&id) {

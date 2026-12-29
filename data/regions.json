@@ -2,7 +2,7 @@
   "regions": [
     {
       "id": "town",
-      "name": "First City",
+      "name": "Greenmarch",
       "scene": "res://scenes/region_town.tscn",
       "index": 1
     },
@@ -14,13 +14,13 @@
     },
     {
       "id": "graveyard",
-      "name": "Gy Graveyard",
+      "name": "Palegrave",
       "scene": "res://scenes/region_graveyard.tscn",
       "index": 3
     },
     {
       "id": "wetlands",
-      "name": "Living Wetlands",
+      "name": "The Hollow Mire",
       "scene": "res://scenes/region_wetlands.tscn",
       "index": 4
     },
@@ -32,13 +32,13 @@
     },
     {
       "id": "ruins2",
-      "name": "Second City",
+      "name": "Tollhaven",
       "scene": "res://scenes/region_ruins2.tscn",
       "index": 6
     },
     {
       "id": "pines",
-      "name": "Pines",
+      "name": "Riverpine",
       "scene": "res://scenes/region_pines.tscn",
       "index": 7
     },

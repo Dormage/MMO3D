@@ -11,7 +11,9 @@ use serde::Serialize;
 use crate::game::combat::core::actions::{combat_position, inspectable};
 use crate::game::combat::core::geometry::distance;
 use crate::game::combat::core::stats::Stat;
-use crate::game::models::inventory::{BAG, Bag, BagItem, numbered, require, store_item};
+use crate::game::models::inventory::{
+    BAG, Bag, BagItem, numbered, require, store_item,
+};
 use crate::protocol::messages::chat_message::ChatMessage;
 use crate::protocol::messages::social_update::SocialUpdate;
 use crate::protocol::requests::{SocialRequest as Request, social as parse_request};
@@ -82,12 +84,29 @@ pub(crate) fn party_of(sim: &Sim, id: i64) -> Option<u64> {
         .or_else(|| sim.combat.actor(id).and_then(|actor| actor.party))
 }
 
+/// Everyone in this character's party, or nobody.
+pub(crate) fn members(sim: &Sim, id: i64) -> Vec<i64> {
+    party_of(sim, id)
+        .and_then(|party| sim.social.parties.get(&party).cloned())
+        .unwrap_or_default()
+}
+
 fn set_party(sim: &mut Sim, id: i64, party: Option<u64>) {
     if let Some(hero) = sim.heroes.get_mut(&id) {
         hero.party = party;
     }
     if let Some(actor) = sim.combat.actor_mut(id) {
         actor.party = party;
+    }
+}
+
+#[cfg(test)]
+pub(crate) fn form_party(sim: &mut Sim, members: &[i64]) {
+    sim.social.next_party += 1;
+    let party = sim.social.next_party;
+    sim.social.parties.insert(party, members.to_vec());
+    for id in members {
+        set_party(sim, *id, Some(party));
     }
 }
 
@@ -184,7 +203,7 @@ pub(crate) fn roster_update(sim: &Sim, id: i64) -> SocialUpdate<'static> {
     }
 }
 
-fn send_roster(sim: &mut Sim, id: i64) {
+pub(crate) fn send_roster(sim: &mut Sim, id: i64) {
     let message = roster_update(sim, id);
     social_send(sim, id, &message);
 }
@@ -694,10 +713,13 @@ fn request_inner(sim: &mut Sim, id: i64, request: Request, tick: u64) -> Result<
                             .filter(|entry| {
                                 numbered(slot, BAG)
                                     && entry.uid == request.uid
-                                    && entry.key != "venom_extractor"
                             })
                             .cloned()
                             .ok_or("Invalid item.")?;
+                        require(
+                            !sim.catalogs.items.rules(&item.key).no_trade,
+                            "This item cannot be traded.",
+                        )?;
                         let count = request.count.unwrap_or(item.count);
                         require(
                             (0..=item.count).contains(&count)
@@ -812,7 +834,7 @@ pub(crate) fn retire(sim: &mut Sim, id: i64) {
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use std::path::Path;
     use std::sync::Arc;
 
@@ -847,13 +869,13 @@ mod tests {
     use crate::storage::Store;
     use crate::storage::market::BlackMarket;
 
-    struct Fixture {
-        sim: Sim,
+    pub(crate) struct Fixture {
+        pub(crate) sim: Sim,
         registry: Arc<ConnectionRegistry>,
         _directory: tempfile::TempDir,
     }
 
-    fn fixture() -> Fixture {
+    pub(crate) fn fixture() -> Fixture {
         let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("..");
         let directory = tempfile::tempdir().unwrap();
         let db = directory.path().join("social.sqlite");
@@ -866,7 +888,15 @@ mod tests {
             ])
             .unwrap(),
         );
-        let world = World::load_regions(&root.join("backend_v2/maps"), &["town"]).unwrap();
+        let mut world = World::load_regions(&root.join("backend_v2/maps"), &["town"]).unwrap();
+        world
+            .enable_npcs_with_defaults(
+                "town",
+                &root.join("backend_v2/tests/world-edits"),
+                &root.join("data"),
+                &root.join("backend_v2/data"),
+            )
+            .unwrap();
         let store = Arc::new(Store::open(config.db_path.clone()).unwrap());
         let market = Arc::new(
             BlackMarket::load(store.clone(), &root.join("data/black_market.json")).unwrap(),
@@ -914,7 +944,7 @@ mod tests {
         }
     }
 
-    fn player(
+    pub(crate) fn player(
         fixture: &mut Fixture,
         conn: u64,
         id: i64,
@@ -975,7 +1005,7 @@ mod tests {
         }
     }
 
-    fn drain(input: &mut UnboundedReceiver<Outbound>) -> Vec<Packet> {
+    pub(crate) fn drain(input: &mut UnboundedReceiver<Outbound>) -> Vec<Packet> {
         let mut packets = Vec::new();
         while let Ok(outbound) = input.try_recv() {
             if let Outbound::Message { .. } = &outbound {
@@ -1413,6 +1443,32 @@ mod tests {
         request(sim, 1, &ask(2), 4001);
         retire(sim, 1);
         assert!(sim.social.asks.is_empty());
+    }
+
+    #[test]
+    fn wings_can_be_offered_but_untradeable_items_cannot() {
+        let mut fixture = fixture();
+        let mut bag = Bag::default();
+        for (slot, key, tier) in [("0", "relic_kharoz", 6), ("1", "venom_extractor", 1)] {
+            let item = bag
+                .mint(key, tier, 1, &fixture.sim.catalogs.items)
+                .unwrap();
+            bag.slots.insert(slot.to_string(), item);
+        }
+        let mut a = player(&mut fixture, 11, 1, "Alpha", bag);
+        let _b = player(&mut fixture, 12, 2, "Beta", Bag::default());
+        place(&mut fixture.sim, 2, 1000);
+        start_trade(&mut fixture.sim, 0);
+        let _ = last_social(&mut a);
+        let refused = requests::encode::social("offer", 2, Some("1"), 2, 0, 1);
+        request(&mut fixture.sim, 1, &refused, 1);
+        let (update, notice) = last_social_and_notice(&mut a);
+        assert_eq!(notice, "This item cannot be traded.");
+        assert_eq!(update["mine"]["items"], json!([]));
+        let wings = requests::encode::social("offer", 2, Some("0"), 1, 0, 1);
+        request(&mut fixture.sim, 1, &wings, 2);
+        let update = last_social(&mut a);
+        assert_eq!(update["mine"]["items"][0]["item"]["key"], "relic_kharoz");
     }
 
     #[test]

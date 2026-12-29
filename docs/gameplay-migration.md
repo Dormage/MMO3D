@@ -218,6 +218,7 @@ The other 25 regular monsters share one system. Each has a basic attack (`Attack
 - **Movement:** `tools/monster_moves.py KEY` (or `all`) writes `Attack`, `Charge`, `Walk`, `Run` and `Death` straight into the monster's GLB. It leaves the mesh, `Idle` and `Hit` alone. The poses are in `tools/moves/`, one file per area. The `.blend` files don't contain these clips, so run it again after any `tools/build_*.py` that exports one of these monsters, then reimport.
 - **Effects:** `scripts/moves/KEY.gd` draws the two attacks with the shapes in `scripts/fx_kit.gd`. They are visual only.
 - **Timing:** `PACE` in `scripts/monster_strike.gd` lists the monsters and how long each takes to recover, which must fit between two attacks. `STRONG` lists the skills that play `Charge`. The movement clips are keyed for the `[.5,1.3]` timing in `scripts/creature_motion.gd`.
+- Walking monsters keep their feet planted: `scripts/creature_gait.gd` rebuilds the leg tracks of the walk and run clips from leg length and ground speed, golems get theirs from `march()` in `tools/build_golems.py`, and `PopulationActor` plays both at the real speed. A new walking species needs a row in `creature_gait.gd` `LEGS`, or a measured one in `PACED_STRIDE`. `tests/test_creature_stride.gd` and `tests/test_golem_stride.gd` check for sliding.
 - **Sound:** `KEY` and `KEY_charge` in `scripts/monster_attack_audio.gd`.
 
 Preview any of them with `godot --path . res://tests/monster_stage.tscn -- --species=KEY`, adding `--second` for the skill. **N** and **B** switch monster.

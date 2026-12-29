@@ -28,6 +28,7 @@ func _ready() -> void:
 	_dress()
 	storm.survey(get_parent(),_street,_patches)
 	_landmarks()
+	preload("res://scripts/civic_architecture.gd").new().bank(self,get_parent().find_child("SM_bld_36_mid_w",true,false),true)
 	_horizon()
 	add_to_group(&"bazaar_scenery")
 	sound = AudioStreamPlayer.new()

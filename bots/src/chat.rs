@@ -125,7 +125,7 @@ mod tests {
             name: "x".repeat(24),
             job: "an essence hunter",
             craft: "I hunt monsters for their essence and sell what I learn",
-            place: "the Living Wetlands",
+            place: "the Hollow Mire",
         };
         for _ in 0..50 {
             assert!(voice.answer(false).chars().count() < 240);

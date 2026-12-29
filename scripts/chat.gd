@@ -5,7 +5,7 @@ const Wire := preload("res://scripts/wire.gd")
 const RpgWindow := preload("res://scripts/rpg_window.gd")
 @onready var bindings := get_node("/root/Controls")
 
-const COLORS := {"local":Color.WHITE,"whisper":Color("ff93cb"),"world":Color("eacb99"),"party":Color("77baff"),"trade":Color("ffc35e"),"system":Color("ff9486")}
+const COLORS := {"local":Color.WHITE,"whisper":Color("ff93cb"),"world":Color("eacb99"),"party":Color("77baff"),"trade":Color("ffc35e"),"guild":Color("8fe388"),"system":Color("ff9486")}
 var social := preload("res://scripts/social_dialog.gd").new()
 ## Above every window, below item tooltips. Otherwise chat sits behind the windows.
 const FRONT := 121
@@ -70,7 +70,7 @@ func _ready() -> void:
 	dot.bg_color = Color("ff3349")
 	dot.set_corner_radius_all(6)
 	unread.add_theme_stylebox_override("panel",dot)
-	for key in ["all","local","whisper","world","party","trade"]:
+	for key in ["all","local","whisper","world","party","guild","trade"]:
 		var button := Button.new()
 		tabs[key] = button
 		bar.add_child(button)
@@ -85,6 +85,7 @@ func _ready() -> void:
 		else:
 			button.pressed.connect(_choose.bind(key,true))
 			button.gui_input.connect(_toggle.bind(key))
+	guild_tab(false)
 	bar.add_child(grip)
 	grip.attach(panel,"chat","",true)
 	grip.custom_minimum_size.x = 16
@@ -113,6 +114,12 @@ func _ready() -> void:
 
 func covers(point: Vector2) -> bool:
 	return visible and (collapse.get_global_rect().has_point(point) or (panel.visible and panel.get_global_rect().has_point(point)))
+
+## Only members see the guild channel.
+func guild_tab(shown: bool) -> void:
+	tabs.guild.visible = shown
+	if not shown and channel=="guild":
+		_choose("local",false)
 
 func _collapse(value: bool) -> void:
 	collapsed = value
@@ -218,8 +225,8 @@ func _input(event: InputEvent) -> void:
 	var focused := get_viewport().gui_get_focus_owner()
 	if focused is LineEdit or focused is TextEdit or (focused is BaseButton and focused.has_focus(true)):
 		return
-	# The settings may be waiting for a key to bind.
-	if get_tree().get_nodes_in_group("rpg_modal").any(func(node: Node) -> bool: return true if node.get("capture") else false):
+	# The settings may be waiting for a key to bind, or a result page for Enter to close it.
+	if get_tree().get_nodes_in_group("rpg_modal").any(func(node: Node) -> bool: return true if node.get("capture") or node.get("held_until") else false):
 		return
 	if event.keycode in [bindings.key(KEY_ENTER),bindings.key(KEY_KP_ENTER),bindings.key(KEY_SLASH)]:
 		_choose(channel,true,true)
@@ -276,6 +283,7 @@ func _submit(line: String) -> void:
 			entry.release_focus()
 			return
 		if key=="global": key="world"
+		if key=="g": key = "guild"
 		if key == "wisper":
 			key = "whisper"
 		if key=="all":
@@ -283,7 +291,7 @@ func _submit(line: String) -> void:
 			_choose(channel,true,true)
 			return
 		if not tabs.has(key):
-			notice("Use /local, /global, /party, /leaveparty, /trade or /whisper name")
+			notice("Use /local, /global, /party, /leaveparty, /guild, /trade or /whisper name")
 			return
 		if not text:
 			_choose(key,true)
@@ -350,7 +358,8 @@ func _print(item: Dictionary) -> void:
 		log_view.pop()
 		if outgoing or int(item.id)!=net.self_id:
 			log_view.push_meta({"user":who},RichTextLabel.META_UNDERLINE_ON_HOVER)
-		log_view.add_text("["+who+"]")
+		var tag: String = item.get("tag","")
+		log_view.add_text(("["+tag+"] " if tag and not outgoing else "")+"["+who+"]")
 		if outgoing or int(item.id)!=net.self_id:
 			log_view.pop()
 	log_view.add_text((": → " if outgoing else ": ")+item.text+"\n")

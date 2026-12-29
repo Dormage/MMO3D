@@ -8,11 +8,14 @@ use crate::sim::state::Sim;
 
 mod configure_market;
 mod create_account;
+mod disconnect;
 mod edit_gear;
+mod edit_item_rules;
 mod monster_gear;
 mod rename;
 mod save_quest;
 mod set_role;
+mod suspend;
 mod world;
 
 pub(super) fn handle(sim: &mut Sim, event: AdminEvent) -> Result<Vec<Event>> {
@@ -28,6 +31,13 @@ pub(super) fn handle(sim: &mut Sim, event: AdminEvent) -> Result<Vec<Event>> {
             role,
             reply,
         } => set_role::handle(sim, account, role, reply),
+        AdminEvent::Disconnect { character, reply } => disconnect::handle(sim, character, reply),
+        AdminEvent::Suspend {
+            character,
+            whole_account,
+            suspended,
+            reply,
+        } => suspend::handle(sim, character, whole_account, suspended, reply),
         AdminEvent::Rename {
             character,
             name,
@@ -41,6 +51,9 @@ pub(super) fn handle(sim: &mut Sim, event: AdminEvent) -> Result<Vec<Event>> {
             stats,
             reply,
         } => edit_gear::handle(sim, key, tier, name, stats, reply),
+        AdminEvent::EditItemRules { key, rules, reply } => {
+            edit_item_rules::handle(sim, key, rules, reply)
+        }
         AdminEvent::ConfigureMarket { pricing, reply } => {
             configure_market::handle(sim, pricing, reply)
         }
@@ -52,6 +65,10 @@ pub(super) fn handle(sim: &mut Sim, event: AdminEvent) -> Result<Vec<Event>> {
         } => save_quest::handle(sim, id, quest, revision, reply),
         AdminEvent::MonsterGear { reply } => monster_gear::view(sim, reply),
         AdminEvent::SaveMonster { draft, reply } => monster_gear::save(sim, draft, reply),
+        AdminEvent::ResourceCapacity { reply } => {
+            let _ = reply.send(Ok(crate::game::services::resource_flow::capacity(sim)));
+            Ok(Vec::new())
+        }
         AdminEvent::WorldRegions { reply } => world::regions(sim, reply),
         AdminEvent::WorldMap { region, reply } => world::map(sim, region, reply),
         AdminEvent::WorldSave {
@@ -69,6 +86,7 @@ pub(super) fn handle(sim: &mut Sim, event: AdminEvent) -> Result<Vec<Event>> {
             draft,
             reply,
         } => world::npcs(sim, region, draft, reply),
+        AdminEvent::WorldTeleports { draft, reply } => world::teleports(sim, draft, reply),
         AdminEvent::WorldSafe {
             region,
             draft,

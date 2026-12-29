@@ -24,6 +24,7 @@ func _ready() -> void:
 		terrain.set_surface_override_material(0,_ground)
 	_streets(world.find_child("SM_Town_Buildings",true,false))
 	_festival()
+	preload("res://scripts/civic_architecture.gd").new().bank(self,_wall_at(Vector3(-14.85,0,-4.7)),false)
 	_swifts()
 	for mesh in world.find_children("SM_Town_*","MeshInstance3D",true,false):
 		mesh.lod_bias = .54

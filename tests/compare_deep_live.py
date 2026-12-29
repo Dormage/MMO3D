@@ -37,10 +37,10 @@ def process(cmd, log, **kwargs):
 
 
 @contextmanager
-def server(tmp, port):
+def server(tmp, port, profile='release'):
     dashboard = free_port()
     log = tmp/'server.log'
-    cmd = [BACKEND/'target/release/backend_v2', str(port), '--bind', '127.0.0.1',
+    cmd = [BACKEND/'target'/profile/'backend_v2', str(port), '--bind', '127.0.0.1',
            '--root', tmp, '--db', tmp/'players.sqlite', '--dashboard-port', str(dashboard)]
     with process(cmd, log) as proc:
         for _ in range(3000):

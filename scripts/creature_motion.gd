@@ -53,6 +53,7 @@ const PROFILES := {
 }
 
 const Strike := preload("res://scripts/monster_strike.gd")
+const Gait := preload("res://scripts/creature_gait.gd")
 # Their attack clips already carry the whole body.
 const AUTHORED := ["cindermaw","golem1","golem2","golem3","aurora_ray","glass_stinger","vampire_countess","opal_cobra","aetherling"]
 
@@ -66,7 +67,10 @@ static func install(species:String,model:Node,player:AnimationPlayer,clips:Dicti
 		var library := AnimationLibrary.new()
 		var motions := _motions(species)
 		for role in ["idle","walk","run","attack"]:
-			var clip := layered_clip(species,model,player,clips[role],{} if role!="idle" and Strike.PACE.has(species) or species in AUTHORED and role=="attack" else motions,role,contact,_offset)
+			var source: String = clips.walk if role=="run" and Gait.LEGS.has(species) and not Gait.LEGS[species].has("run") else clips[role]
+			var clip := layered_clip(species,model,player,source,{} if role!="idle" and Strike.PACE.has(species) or species in AUTHORED and role=="attack" else motions,role,contact,_offset)
+			if role in ["walk","run"] and Gait.LEGS.has(species):
+				clip = Gait.bake(species,model,player,clip,role)
 			library.add_animation(role,clip)
 		libraries[species] = library
 	player.add_animation_library("Motion",libraries[species])

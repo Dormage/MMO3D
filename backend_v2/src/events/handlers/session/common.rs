@@ -11,6 +11,7 @@ use crate::ids::ConnId;
 use crate::protocol::messages::character_list::{CharacterList, CharacterListHero, GearPiece};
 use crate::protocol::messages::equipment_update::EquipmentUpdate;
 use crate::protocol::messages::ground_update::GroundUpdate;
+use crate::protocol::messages::login_response::LoginResponse;
 use crate::protocol::messages::zone_update::ZoneUpdate;
 use crate::sim::state::{ConnectionState, Sim};
 
@@ -30,6 +31,27 @@ pub(super) fn admit_credentials(sim: &mut Sim, conn: ConnId) -> bool {
         sim.disconnect(conn);
         return false;
     }
+    true
+}
+
+/// Refuse a login or registration from a client that no longer works with this
+/// server. Every client shows this message, also those from before versions.
+pub(super) fn outdated(sim: &mut Sim, conn: ConnId, sequence: u16) -> bool {
+    let build = sim.connections.get(&conn).map_or(0, |info| info.build);
+    if build >= sim.oldest_client {
+        return false;
+    }
+    let message = if build > 0 {
+        "This version is too old. Restart the game to update."
+    } else {
+        "This version is too old. Download the game again at mmobpg.invoid.si"
+    };
+    let response = LoginResponse {
+        success: false,
+        message: message.to_string(),
+        tick: sim.tick,
+    };
+    sim.send(conn, sequence, &response);
     true
 }
 

@@ -11,6 +11,7 @@ use axum::response::Response;
 use serde_json::{Map, Value, json};
 
 use super::{AdminState, json_response, method_not_allowed};
+use crate::content::items::ItemRules;
 use crate::events::admin::{AdminEvent, AdminFailure, AdminReply};
 use crate::events::inventory::AdminReply as InventoryAdminReply;
 use crate::events::{Event, InventoryEvent};
@@ -255,7 +256,7 @@ pub(super) async fn items(State(state): State<AdminState>, method: Method) -> Re
                 "id": grade.id,
                 "name": grade.name,
                 "stats": Value::Object(grade.stats),
-                "editable": true,
+                "editable": !key.starts_with("relic_"),
             }));
         }
     }
@@ -945,6 +946,41 @@ pub(super) async fn edit_item(
         reply,
     })
     .await
+}
+
+/// GET lists the items with rules. POST `{key, no_destroy, no_trade, no_sell}`
+/// sets them for one item.
+pub(super) async fn item_rules(
+    State(state): State<AdminState>,
+    method: Method,
+    body: Bytes,
+) -> Response {
+    if method == Method::GET {
+        return json_response(StatusCode::OK, json!(state.catalogs.items.all_rules()));
+    }
+    if method != Method::POST {
+        return method_not_allowed();
+    }
+    let body = match request_body(&body) {
+        Ok(body) => body,
+        Err(response) => return response,
+    };
+    let key = match string_field(&body, "key") {
+        Ok(value) => value,
+        Err(error) => return field_failed(error),
+    };
+    let set = |name: &str| body.get(name).and_then(Value::as_bool);
+    let (Some(no_destroy), Some(no_trade), Some(no_sell)) =
+        (set("no_destroy"), set("no_trade"), set("no_sell"))
+    else {
+        return bad_request("Choose yes or no for every rule.");
+    };
+    let rules = ItemRules {
+        no_destroy,
+        no_trade,
+        no_sell,
+    };
+    await_admin(&state, |reply| AdminEvent::EditItemRules { key, rules, reply }).await
 }
 
 /// GET lists every monster with its map, tier, gear and stats. POST previews

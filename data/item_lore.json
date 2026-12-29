@@ -1,5 +1,16 @@
 {
   "lore": {
+    "relic_kharoz": "The last sunlight of a buried empire.",
+    "relic_vorrakh": "Each blade still remembers the forge.",
+    "relic_ossivar": "A ghost flame burns between the ribs.",
+    "relic_prismarch": "A shattered halo held together by violet lightning.",
+    "relic_vesperion": "Six swords for six vanished hands.",
+    "relic_rimefang": "Frost flowers open under every silver scale.",
+    "relic_veyl": "These broken shackles still pull at the veil.",
+    "relic_azure_dragon": "Thunder sleeps beneath the blue scales.",
+    "relic_eclipse_seraph": "A dark sun rises between the gilded feathers.",
+    "relic_orivane": "The light of an underground sky caught in opal.",
+    "relic_black_dragon": "The last heartbeat of the Black Dragon holds you aloft. Cosmetic flight.",
     "straight_guard": "Defines a simple one-handed sword silhouette.",
     "razor_fang": "A curved sharp monster fang that maps cleanly to a katana.",
     "longblade_spine": "Longer heavier blade identity for weapons that need reach.",

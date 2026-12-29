@@ -1,4 +1,5 @@
 """Run python3 tools/reedwater_fields.py, then blender -b --factory-startup -P tools/build_reedwater.py.
+Add "-- crossings" to build only the bridges after the first four: the big model stays as it is.
 Render-only, spatially batched Living Wetlands scenery. Coordinates use Godot Y up.
 """
 from collections import defaultdict
@@ -7,6 +8,7 @@ from pathlib import Path
 import random
 import re
 import ast
+import sys
 
 import bpy
 import numpy as np
@@ -111,15 +113,15 @@ def spans():
     return ast.literal_eval(re.sub(r'Vector2', '', table.strip()))
 
 
-def bridge(idx,start,end,h):
+def bridge(idx,start,end,h,width=None):
     x,z = start
     dx,dz = end[0]-x,end[1]-z
     length = (dx**2+dz**2)**.5
-    width = 2.15 if x>0 else 1.38
+    width = width or (2.15 if x>0 else 1.38)
     def p(t,u=0,y=0):
         v = float(np.interp(t,np.linspace(0,1,len(h)),h))
         return x+t*dx-dz*u/length,v+y,z+t*dz+dx*u/length
-    pitch = [teal,claret,'386294','146059'][idx]
+    pitch = [teal,claret,'386294','146059'][idx%4]
     count = int(round(length/.43))
     for j in range(count):
         u = width+rand(.07,.19)
@@ -385,7 +387,7 @@ def groves():
                                (-25,-20),(81,22),(66,34),(5,-24),(40,-7),(90,-71)]):
         willow(x,z,rand(7.6,10.77),i%3==0)
     # Patches of flowering reeds on the approach to each of the four crossings.
-    for start,end,_ in spans():
+    for start,end,_ in spans()[:4]:
         for point in (start,end):
             for i in range(32):
                 u,_,v = ring((point[0],0,point[1]),rand(2.8,6.45),rand(0,tau))
@@ -408,7 +410,7 @@ def groves():
             lathe(ring(p,r*.56,a+j*2,h+j*2),[(-4,.85,'324662'),(0,r,'1f454d'),
                   (r*.44,r*.73,'366566'),(.75*r,.12*r,'548073')],7,'Skyline')
 
-def export():
+def export(name):
     scene = bpy.data.scenes.new('Reedwater')
     bpy.context.window.scene = scene
     for i,((x,y,z),spirit) in enumerate(lamps):
@@ -435,14 +437,19 @@ def export():
         pigment.data.foreach_set('color',np.asarray(colors,dtype=np.float32).ravel())
         mesh.update()
         scene.collection.objects.link(bpy.data.objects.new(key,mesh))
-    bpy.ops.export_scene.gltf(filepath=str(root/'assets/worlds/wetlands/reedwater_detail.glb'),
+    bpy.ops.export_scene.gltf(filepath=str(root/'assets/worlds/wetlands'/name),
         export_format='GLB',use_active_scene=True,export_animations=False,export_vertex_color='ACTIVE')
 
-for idx,span in enumerate(spans()):
+if 'crossings' in sys.argv:
+    for idx,span in enumerate(spans()[4:]):
+        bridge(idx+4,*span)
+    export('reedwater_crossings.glb')
+    raise SystemExit
+for idx,span in enumerate(spans()[:4]):
     bridge(idx,*span)
 sluice()
 watching_flower()
 hollow_court()
 channels()
 groves()
-export()
+export('reedwater_detail.glb')

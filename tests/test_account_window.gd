@@ -31,6 +31,7 @@ func run() -> void:
 	client.set_physics_process(false)
 	client.process_mode = Node.PROCESS_MODE_ALWAYS
 	client.connected = true
+	client.endpoint = client.DEFAULT_SERVER
 	client.region_code = 2
 	client.add_child(client.hud)
 	client.hud.add_child(client.status)
@@ -40,9 +41,32 @@ func run() -> void:
 	client.hud.add_child(window)
 	paused = true
 	await process_frame
+	window.server.text = client.endpoint
+	window.server_ready()
+	if window.server.is_visible_in_tree() or window.notice.text.contains("wss://"):
+		return fail("Public login exposed connection details")
+	if not await _settings(window):
+		return fail("Settings on the login screen")
+	window.switch_mode.pressed.emit()
+	window.user.text = "x"
+	window.password.text = "sample"
+	window.proceed.pressed.emit()
+	if client.sent or not window.notice.text.contains("3–24"):
+		return fail("Registration validation")
+	window.reveal.button_pressed = true
+	if window.password.secret:
+		return fail("Reveal password")
+	window.switch_mode.pressed.emit()
+	if not window.password.secret or window.proceed.text != "Sign in":
+		return fail("Return to sign in")
+	client._fail("Connection lost")
+	if not window.unavailable or window.proceed.text != "Retry connection" or window.notice.text.contains("invoid.si"):
+		return fail("Missing public retry or leaked endpoint")
+	client.connected = true
+	window.server_ready()
 	window.user.text = "Ranger"
 	window.password.text = "sample"
-	window.submit(false)
+	window.password.text_submitted.emit(window.password.text)
 	if client.sent != 1 or not window.password.secret or not window.password.text.is_empty():
 		return fail("Login submission")
 	var reply := StreamPeerBuffer.new()
@@ -72,17 +96,21 @@ func run() -> void:
 			client._put_text(reply, slot)
 			client._put_text(reply, worn[slot][0])
 			reply.put_u8(worn[slot][1])
-	if not client.feed(0x8002, reply) or window.roster.item_count != 2:
+	if not client.feed(0x8002, reply) or window.select.cards.size() != 2 or window.window.visible:
 		return fail("Character list")
 	await process_frame
 	await process_frame
-	if window.column.position.y + window.column.size.y > window.window.size.y or not window.can_process():
-		return fail("Roster outside panel or paused")
-	var model = window.portrait.mannequin
+	var select = window.select
+	for part in [select.cards[1],select.enter,select.details,select.switch_account]:
+		if not select.get_global_rect().encloses(part.get_global_rect()):
+			return fail("Character selection does not fit")
+	if select.chosen != 1 or not window.can_process():
+		return fail("No hero chosen or paused")
+	var model = select.portrait.mannequin
 	if model.equipment.main_hand != ["scythe",6] or model.equipment.back != ["cape",4] or model.equipment.helmet != ["mail_coif",3]:
 		return fail("Saved equipment")
 	var old_weapon = model._weapon
-	window.roster.item_selected.emit(0)
+	select.cards[0].pressed.emit()
 	if is_instance_valid(old_weapon) or model.equipment != {"main_hand":["arming_sword",1]}:
 		return fail("Stale gear after switching characters")
 	reply.put_32(0)
@@ -90,8 +118,18 @@ func run() -> void:
 	if not client.feed(0x8002,reply) or model.look!=0x44745432 or model._sk.get_node("Hair").visible:
 		return fail("Custom appearance with gear")
 	window._begin()
+	var hero = model
 	var c := window.creator
-	if not c.visible or model.look!=0 or not model._sk.get_node("Hair").visible:
+	if c.visible or not window.origins.visible:
+		return fail("Missing home selection")
+	window.origins.pins.desert.button.pressed.emit()
+	await window.origins.transition.finished
+	if c.home.text != "Ashkari Bazaar":
+		return fail("Wrong home city")
+	model = window.portrait.mannequin
+	if model._weapon.visible or select.visible:
+		return fail("New hero holds a weapon or the selection stayed open")
+	if not c.visible or model.look!=0 or model.equipment.has("helmet"):
 		return fail("Draft inherited another hero's equipment or appearance")
 	c.character.text = "Bad name"
 	c.create.pressed.emit()
@@ -106,6 +144,8 @@ func run() -> void:
 				c._choose(field,i%Style.OPTIONS[field].size())
 			if not Style.valid(c.code) or model.look!=c.code or Style.value(c.code,0)!=frame:
 				return fail("Appearance selection")
+			if not skeleton.has_node("Face"):
+				continue # The classic look is one mesh until something changes.
 			for key in ["Body","Face","Hair","Extra"]:
 				if key=="Extra" and Style.value(c.code,Style.EXTRA)==0:
 					continue
@@ -117,21 +157,72 @@ func run() -> void:
 	c._randomize()
 	if not Style.valid(c.code) or model.look!=c.code:
 		return fail("Random appearance")
+	c.character.text = "Ranger"
+	var draft := c.code
 	window._back()
-	if c.visible or model.look!=0x44745432:
+	window.origins.pins.town.button.pressed.emit()
+	await window.origins.transition.finished
+	if c.character.text != "Ranger" or c.code != draft or c.home.text != "Greenmarch":
+		return fail("Lost draft while changing cities")
+	window._create()
+	if client.sent != 6 or client.payload[-5] != 1:
+		return fail("Wrong home in character creation request")
+	client.busy = false
+	window.show_roster("Duplicate",window.heroes)
+	window._back()
+	window.origins.back.pressed.emit()
+	model = hero
+	skeleton = model._sk
+	if c.visible or not select.visible or model.look!=0x44745432:
 		return fail("Cancelled draft replaced hero")
-	window.roster.item_selected.emit(0)
+	select.cards[0].pressed.emit()
 	if model.look!=0 or skeleton.get_node("Extra").mesh or skeleton.get_node("Eyes").material_override:
 		return fail("Custom features leaked onto classic hero")
-	window.roster.item_selected.emit(1)
-	window._choose()
+	select.cards[1].pressed.emit()
+	select.enter.pressed.emit()
 	if client.sent != 2 or client.payload != PackedByteArray([0, 0, 0, 2]):
 		return fail("Character selection payload")
+	client.busy = false
+	window.show_roster("Choose",[{"id":3,"name":"Bare","region":1,"look":0,"worn":{}}])
+	if model._weapon.visible:
+		return fail("Empty hands")
 	paused = false
 	client.queue_free()
 	await process_frame
 	print("ACCOUNT_UI_OK")
 	quit()
+
+func _escape() -> void:
+	var key := InputEventKey.new()
+	key.keycode = KEY_ESCAPE
+	key.pressed = true
+	root.push_input(key)
+	await process_frame
+
+func _settings(window: Control) -> bool:
+	var controls := root.get_node("Controls")
+	var menu: Control = window.menu
+	var before: int = controls.quality
+	window.user.grab_focus()
+	await _escape()
+	if not menu.visible or menu.page != "Game menu" or window.user.has_focus():
+		return false
+	for button in menu.pages["Game menu"].get_children():
+		if button.text == "Exit to menu":
+			return false
+	for page in menu.pages:
+		menu._show(page)
+		await process_frame
+		if not menu.window.get_global_rect().encloses(menu.pages[page].get_global_rect()):
+			return false
+	menu._show("Graphics settings")
+	menu.graphics.item_selected.emit(menu.graphics.get_item_index((before+1)%3))
+	var changed: bool = controls.quality == (before+1)%3
+	controls.quality = before
+	controls.save()
+	await _escape()
+	await _escape()
+	return changed and not menu.visible and window.user.has_focus()
 
 func fail(reason: String) -> void:
 	push_error(reason)

@@ -21,14 +21,18 @@ pub mod entity_move_plan;
 pub mod equipment_update;
 mod fields;
 pub mod ground_update;
+pub mod guild_update;
 pub mod inventory_update;
 pub mod login_response;
 pub mod monster_snapshot;
+pub mod item_rules;
+pub mod monster_tiers;
 pub mod npc_layout;
 pub mod quest_update;
 pub mod roster;
 pub mod session_ticket;
 pub mod social_update;
+pub mod teleport_layout;
 #[cfg(test)]
 pub mod test_decode;
 pub mod zone_update;

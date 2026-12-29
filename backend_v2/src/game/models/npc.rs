@@ -37,8 +37,8 @@ const NAMES: [&str; 18] = [
 const ANGLES: [f64; 18] = [
     1.15,
     std::f64::consts::FRAC_PI_2,
-    std::f64::consts::PI,
-    -1.02,
+    0.0,
+    0.0,
     0.87,
     2.0,
     std::f64::consts::FRAC_PI_2,
@@ -76,6 +76,8 @@ pub struct Editor {
     pub revision: String,
     pub sites: Vec<Row>,
     pub catalog: BTreeMap<String, String>,
+    #[serde(rename = "cityServices", skip_serializing_if = "Vec::is_empty")]
+    pub city_services: Vec<Row>,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -109,6 +111,10 @@ fn mm(n: f64) -> i32 {
 
 fn invalid(message: &str) -> anyhow::Error {
     anyhow::anyhow!("{message}")
+}
+
+fn city_service(region: &str, id: i32) -> bool {
+    matches!(region, "town" | "desert") && matches!(id, 103 | 104 | 109..=117)
 }
 
 impl NpcLayout {
@@ -165,14 +171,22 @@ impl NpcLayout {
             if id == 108 {
                 continue;
             }
-            catalog.insert(
-                format!("service_{id}"),
-                if id == 101 && map.region() == "ruins2" {
-                    "Marra Ninekeys · Black Market".to_string()
-                } else {
-                    (*name).to_string()
-                },
-            );
+            let officer = match (map.region(), id) {
+                ("town", 103) => Some("aurelia"),
+                ("town", 104) => Some("loren"),
+                ("desert", 103) => Some("nadira"),
+                ("desert", 104) => Some("rafiq"),
+                _ => None,
+            };
+            let label = if id == 101 && map.region() == "ruins2" {
+                "Marra Ninekeys · Black Market".to_string()
+            } else {
+                officer
+                    .and_then(|key| catalog.get(key))
+                    .cloned()
+                    .unwrap_or_else(|| (*name).to_string())
+            };
+            catalog.insert(format!("service_{id}"), label);
             let mut point = map.services().get(&id).copied();
             if id == 101 && map.region() == "ruins2" {
                 point = Some(Point::new(4000, -21000, 2450));
@@ -184,10 +198,11 @@ impl NpcLayout {
                     x: point.x as f64 / 1000.0,
                     z: point.y as f64 / 1000.0,
                     height: point.height as f64 / 1000.0,
-                    yaw: if id == 101 && map.region() == "ruins2" {
-                        0.0
-                    } else {
-                        ANGLES[index].to_degrees()
+                    yaw: match (map.region(), id) {
+                        ("ruins2", 101) => 0.0,
+                        ("desert", 103 | 112..=114) => -90.0,
+                        ("desert", 109..=111 | 115..=117) => 90.0,
+                        _ => ANGLES[index].to_degrees(),
                     },
                 };
                 if defaults.insert(id, row).is_none() {
@@ -209,14 +224,13 @@ impl NpcLayout {
                 }
             }
         }
-        let mut rows: Vec<Row> = if use_defaults {
-            order
-                .into_iter()
-                .map(|id| defaults.get(&id).expect("inserted default").clone())
-                .collect()
-        } else {
-            Vec::new()
-        };
+        // A fresh city ships with its two counters and nine workshops.
+        // Other actors still require editor placement. Saved layers take priority.
+        let mut rows: Vec<Row> = order
+            .into_iter()
+            .filter(|&id| use_defaults || city_service(map.region(), id))
+            .map(|id| defaults[&id].clone())
+            .collect();
         let mut previous = None;
         if file.exists() {
             let text = std::fs::read_to_string(&file)
@@ -300,7 +314,15 @@ impl NpcLayout {
     }
 
     pub fn editor(&self) -> Editor {
+        let mut city_services: Vec<_> = self
+            .defaults
+            .values()
+            .filter(|row| city_service(self.region(), row.id))
+            .cloned()
+            .collect();
+        city_services.sort_by_key(|row| row.id);
         Editor {
+            city_services,
             revision: self.version.revision.clone(),
             sites: self.version.sites.clone(),
             catalog: self.catalog.clone(),
@@ -365,7 +387,28 @@ fn validate_rows(
     connected: &[bool],
     map: &NavigationMap,
 ) -> anyhow::Result<Vec<Row>> {
-    let rows: Vec<Row> = serde_json::from_str(text).context("Invalid NPC file")?;
+    let mut rows: Vec<Row> = serde_json::from_str(text).context("Invalid NPC file")?;
+    // Only migrate exact pre-renovation counter and watch posts. Old
+    // furniture positions cannot be validated as editor ground.
+    if map.region() == "town" {
+        for row in &mut rows {
+            let point = row.point();
+            let legacy = matches!(
+                (row.id, point.x, point.y, point.height),
+                (103, -13250, -8550, 0)
+                    | (104, 32250, 4250, 0)
+                    | (104, 24300, 5250, 0)
+                    | (1006, -16750, -8250, 0)
+                    | (1007, -8250, -8250, 0)
+            );
+            if legacy
+                && let Some(new) = defaults.get(&row.id)
+                && row.key == new.key
+            {
+                *row = new.clone();
+            }
+        }
+    }
     validate_rows_value(rows, catalog, defaults, connected, map)
 }
 
@@ -539,11 +582,11 @@ mod tests {
     }
 
     #[test]
-    fn editor_only_layout_keeps_known_ids_without_placing_them() {
+    fn fresh_city_keeps_non_civic_actors_in_the_editor() {
         let (map, data, content) = paths();
         let directory = tempfile::tempdir().unwrap();
         let layout = NpcLayout::new(&map, directory.path(), &data, &content).unwrap();
-        assert!(layout.rows().is_empty());
+        assert_eq!(layout.rows().len(), 11);
         assert!(layout.service(101).is_none());
         assert!(layout.actor(1000).is_none());
         assert!(layout.known_ids().contains(&101));
@@ -551,7 +594,68 @@ mod tests {
     }
 
     #[test]
-    fn saved_npc_file_supplies_the_only_active_rows() {
+    fn both_cities_have_reachable_counters_and_workshops() {
+        use crate::game::services::pathfinder::MovementPathfinder;
+        let root = Path::new(env!("CARGO_MANIFEST_DIR"));
+        let directory = tempfile::tempdir().unwrap();
+        for city in ["town", "desert"] {
+            let map = NavigationMap::load(&root.join(format!("maps/{city}.nav"))).unwrap();
+            let layout = NpcLayout::new(
+                &map,
+                directory.path(),
+                &root.join("../data"),
+                &root.join("data"),
+            )
+            .unwrap();
+            let start = map.nearest(map.spawn(), 750, 500);
+            let mut finder = MovementPathfinder::new(&map);
+            for id in [103, 104].into_iter().chain(109..=117) {
+                let actor = layout.packet_actors().iter().find(|a| a.id == id).unwrap();
+                let [x, height, z] = actor.approach;
+                let goal = Point::new(x, z, height);
+                let station = layout.service(id).unwrap();
+                assert!(goal.horizontal().distance_squared(station.horizontal()) <= 2450 * 2450);
+                let cell = map.surface(goal, 0);
+                assert!(cell >= 0, "{city} {id} {goal:?}");
+                let path = finder.find_path(&map, start, cell, 100_000);
+                assert_eq!(path.last(), Some(&goal), "{city} {id}");
+            }
+        }
+    }
+
+    #[test]
+    fn legacy_bank_and_market_follow_the_new_buildings() {
+        let (map, data, content) = paths();
+        let directory = tempfile::tempdir().unwrap();
+        std::fs::write(
+            directory.path().join("town-npcs.json"),
+            r#"[
+            {"id":103,"key":"service_103","x":-13.25,"z":-8.55,"height":0,"yaw":180},
+            {"id":104,"key":"service_104","x":32.25,"z":4.25,"height":0,"yaw":-58}
+        ]"#,
+        )
+        .unwrap();
+        let layout = NpcLayout::new(&map, directory.path(), &data, &content).unwrap();
+        for id in [103, 104] {
+            assert_eq!(layout.service(id), Some(map.services()[&id]));
+        }
+    }
+
+    #[test]
+    fn auctioneer_moves_from_the_old_south_stall_to_the_west_of_the_well() {
+        let (map, data, content) = paths();
+        let directory = tempfile::tempdir().unwrap();
+        std::fs::write(
+            directory.path().join("town-npcs.json"),
+            r#"[{"id":104,"key":"service_104","x":24.3,"z":5.25,"height":0,"yaw":0}]"#,
+        )
+        .unwrap();
+        let layout = NpcLayout::new(&map, directory.path(), &data, &content).unwrap();
+        assert_eq!(layout.service(104), Some(Point::new(24250, -1500, 0)));
+    }
+
+    #[test]
+    fn saved_layout_can_opt_into_missing_services_without_losing_edits() {
         let (map, data, content) = paths();
         let directory = tempfile::tempdir().unwrap();
         let mut layout = NpcLayout::with_defaults(&map, directory.path(), &data, &content).unwrap();
@@ -567,6 +671,22 @@ mod tests {
             .unwrap();
         let loaded = NpcLayout::new(&map, directory.path(), &data, &content).unwrap();
         assert_eq!(loaded.rows().len(), 1);
+        let mut draft = loaded.editor();
+        assert_eq!(draft.city_services.len(), 11);
+        draft.sites.extend(draft.city_services);
+        let mut loaded = loaded;
+        loaded
+            .save(
+                &map,
+                Draft {
+                    revision: Some(draft.revision),
+                    sites: Some(draft.sites),
+                },
+            )
+            .unwrap();
+        let loaded = NpcLayout::new(&map, directory.path(), &data, &content).unwrap();
+        assert_eq!(loaded.rows().len(), 12);
+        assert_eq!(loaded.service(103), Some(map.services()[&103]));
         assert!(loaded.service(101).is_some());
         assert!(loaded.known_ids().contains(&1000));
     }

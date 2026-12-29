@@ -164,10 +164,11 @@ fn handle_one(sim: &mut Sim, source: i64, target: i64, spec: DamageSpec) -> Resu
         dot_source,
     }));
     if result.damage > 0
-        && sim
-            .combat
-            .actor(source)
-            .is_some_and(|actor| actor.is_hero() && actor.arena_match.is_some())
+        && [source, target].iter().any(|id| {
+            sim.combat
+                .actor(*id)
+                .is_some_and(|actor| actor.is_hero() && actor.arena_match.is_some())
+        })
     {
         events.push(Event::Survival(SurvivalEvent::Damage {
             source,

@@ -43,7 +43,7 @@ func _resize_layers() -> void:
 
 func display(texture: Texture2D, item: Dictionary, state := 1, selected := false) -> void:
 	var tier := clampi(item.get("tier",1),1,6)
-	var tint: Color = Catalog.COLORS[tier-1]
+	var tint: Color = Catalog.RELIC_TINT if str(item.get("key","")).begins_with("relic_") else Catalog.COLORS[tier-1]
 	frame.texture = FRAMES[tier-1]
 	rim.set_shader_parameter("state",state)
 	rim.set_shader_parameter("selected",selected)

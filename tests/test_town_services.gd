@@ -51,8 +51,11 @@ func visit(id: int, via_label: bool) -> bool:
 	# Counters now occupy different districts. Approach the storefront until
 	# it is in view, then exercise the actual click and walk-to interaction.
 	var body: StaticBody3D = town.bodies[id]
+	var panel: Control = town.bank if id == Goods.BANKER else (town.auction if id == Goods.AUCTIONEER else menu)
 	if game.player.global_position.distance_to(body.global_position)>7:
-		var start: Vector3 = game.nav.closest(body.global_position + body.global_basis.z*4.25)
+		# Start in the lane, clear of the smelter directly opposite the bench.
+		var offset: Vector3 = Vector3(1.95,0,2.85) if id == Goods.BENCH else body.global_basis.z*4.25
+		var start: Vector3 = game.nav.closest(body.global_position + offset)
 		game.debug_teleport(start)
 		for i in 6:
 			await physics_frame
@@ -73,10 +76,10 @@ func visit(id: int, via_label: bool) -> bool:
 		root.push_input(click,true)
 		await process_frame
 	for i in 210:
-		if menu.visible:
+		if panel.visible:
 			break
 		await physics_frame
-	var ok: bool = menu.visible and menu.station == id and town._near(id)
+	var ok: bool = panel.visible and (panel != menu or menu.station == id) and town._near(id)
 	check(ok,"Walk to %d at %s from %s" % [id,point,game.player.global_position])
 	return ok
 
@@ -139,7 +142,6 @@ func _click(control: Control) -> void:
 
 func _auction(client: Node) -> void:
 	if await visit(Goods.AUCTIONEER,false):
-		choose("browse")
 		var ah = town.auction
 		await process_frame
 		check(ah.visible and ah.public_rows.get_child_count() > 5,"Auction listings opened")
@@ -189,7 +191,7 @@ func _auction(client: Node) -> void:
 		check(client.snapshot.gold == 10 and client.snapshot.slots.has("0"),"Cancel sale and bid")
 		ah.cancel()
 		if await visit(Goods.AUCTIONEER,true):
-			choose("submit")
+			await _click(ah.tabs[1])
 			check(ah.page == 1 and ah.visible,"Submit opens bag selector")
 			ah.cancel()
 
@@ -246,7 +248,6 @@ func _services(client: Node) -> void:
 		check(Goods.count(client.snapshot.slots,"longblade_spine") == 1,"Refine")
 		menu.cancel()
 	if await visit(Goods.BANKER,false):
-		choose("open_bank")
 		var bank = town.bank
 		await process_frame
 		check(bank.visible and bank.cells.size() == Goods.BANK_CAPACITY+client.catalog.CAPACITY,"Bank and bag opened")

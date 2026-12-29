@@ -8,6 +8,9 @@ var support_samples := 0
 var grip_error := 0.0
 var support_error := 0.0
 var shield_error := 0.0
+var bow_samples := 0
+var bow_flips := 0
+var idle_tilt := 0.0
 
 
 func _initialize() -> void:
@@ -24,6 +27,16 @@ func _capture() -> void:
 		var grip: Vector3 = shield.global_position + shield.global_basis.z * 0.065
 		shield_error = maxf(shield_error,grip.distance_to(shield.bone_world_transform()*shield.PALM))
 	var animator: AnimationPlayer = player._ap
+	if player._is_bow and animator.current_animation in ["Idle", "StartWalk", "Walk"]:
+		# A 180-degree wrist flip still passes the palm position check.
+		var wrist: Basis = holder.bone_world_transform().basis.orthonormalized()
+		var frame: Basis = player._pivot.global_basis.orthonormalized()
+		var limb := holder.global_basis.y.normalized()
+		bow_samples += 1
+		if wrist.x.dot(limb) < 0.99 or wrist.z.dot(frame.x) < 0.5:
+			bow_flips += 1
+		if animator.current_animation == "Idle":
+			idle_tilt = maxf(idle_tilt, absf(limb.dot(frame.y)))
 	if animator.current_animation not in ["Thrust", "2H_Slash"]:
 		return
 	var t := animator.current_animation_position / animator.current_animation_length
@@ -52,7 +65,10 @@ func _run() -> void:
 	player._ap.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
 	for i in player.LOADOUTS.size():
 		player.debug_equip(i)
-		for clip in ["Idle", "Walk", player._attack_clip]:
+		var clips := ["Idle", "Walk", player._attack_clip]
+		if player._is_bow:
+			clips.insert(1, "StartWalk")
+		for clip in clips:
 			player._ap.play(clip, 0.0)
 			for k in 12:
 				player._ap.seek(player._ap.get_animation(clip).length * k / 12.0, true)
@@ -76,6 +92,25 @@ func _run() -> void:
 			trails += 1
 		else:
 			push_error("Missing or lingering trail for "+key)
+	for bow in ["great_bow", "recurve_bow"]:
+		player.equip_item("main_hand", bow, 1)
+		player.equip_item("off_hand", "round_shield", 1)
+		var skill: String = catalog[bow].tiers["1"].skill.trim_suffix("_t1")
+		for action in ["", skill]:
+			player.play_attack(action, 0.0, true)
+			player._ap.play("BowShot", 0.0)
+			player._ap.seek(player._ap.get_animation("BowShot").length * 0.5, true)
+			await process_frame
+			var lead: Vector3 = player._bow_holder.global_position - player._shield_holder.global_position
+			if action == "" and player._bow_holder.global_basis.y.dot(player._pivot.global_basis.y) < 0.999:
+				push_error(bow + " must be upright at full draw")
+				quit(1)
+				return
+			if player._bow_holder.bone != "RightHand" or player._shield_holder.bone != "LeftHand" or lead.dot(player._pivot.global_basis.z) < .35:
+				push_error(bow + " " + action + " should lead with the right hand and draw with the left")
+				quit(1)
+				return
+			player.stop_skill()
 	var shields := 0
 	var dummy := PopulationActor.new()
 	for key in ["round_shield","tower_shield","kite_shield","aspis"]:
@@ -103,6 +138,11 @@ func _run() -> void:
 		motion.tick(1.0,{},"")
 		await process_frame
 	dummy.free()
+	print("Bow carry samples ", bow_samples, ", wrist flips ", bow_flips, ", idle tilt sine ", idle_tilt)
+	if bow_samples < 2 * 3 * 12 or bow_flips > 0 or idle_tilt > 0.001:
+		push_error("Bow carry must stay level at rest with the palm facing inward throughout the stride")
+		quit(1)
+		return
 	print("Shield poses ",shields," grip error ",shield_error)
 	print("Melee skill trails ",trails)
 	print("Grip samples %d, support samples %d, maximum errors %.6f m and %.6f m" % [

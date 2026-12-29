@@ -88,6 +88,7 @@ pub struct Hero {
     pub id: i64,
     pub name: String,
     pub region: String,
+    pub home_city: String,
     pub location: Option<Location>,
     pub look: i32,
 }
@@ -117,6 +118,24 @@ pub struct QuestRow {
 pub struct Wealth {
     pub name: String,
     pub gold: i64,
+}
+
+/// One worn piece remembered with a survival run.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, serde::Deserialize)]
+pub struct WornItem {
+    pub slot: String,
+    pub key: String,
+    pub tier: i32,
+}
+
+/// One entry of the survival arena leaderboard.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SurvivalScore {
+    pub name: String,
+    pub damage: i64,
+    pub survival_ms: i64,
+    pub kills: i64,
+    pub gear: Vec<WornItem>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
@@ -510,7 +529,7 @@ impl Store {
         let connection = self.connect()?;
         let mut statement = connection.prepare(
             "SELECT c.id,c.account_id,a.username,c.name,c.region,c.x,c.z,c.height,c.end_x,c.end_z,c.end_height,c.progress,
-                    i.snapshot inventory,a.role
+                    i.snapshot inventory,a.role,c.suspended,a.suspended
              FROM characters c JOIN accounts a ON a.id=c.account_id
              LEFT JOIN character_inventory i ON i.character_id=c.id ORDER BY c.id",
         )?;
@@ -534,6 +553,11 @@ impl Store {
             item.insert("username".to_string(), json!(username));
             item.insert("name".to_string(), json!(name));
             item.insert("role".to_string(), json!(role));
+            item.insert("suspended".to_string(), json!(row.get::<_, bool>(14)?));
+            item.insert(
+                "account_suspended".to_string(),
+                json!(row.get::<_, bool>(15)?),
+            );
             item.insert("region".to_string(), json!(region));
             item.insert(
                 "x".to_string(),
@@ -665,14 +689,25 @@ impl Store {
         Ok(Value::Object(result))
     }
 
+    /// The 1v1 ladder.
     pub fn arena_ranking(&self) -> anyhow::Result<Vec<Ranking>> {
+        self.arena_team_ranking(1)
+    }
+
+    /// The ladder for one team size. 1v1 has a table of its own.
+    pub fn arena_team_ranking(&self, size: usize) -> anyhow::Result<Vec<Ranking>> {
         let connection = self.connect()?;
-        let mut statement = connection.prepare(
-            "SELECT c.name,r.rating,r.wins,r.losses,r.draws FROM arena_rank r
+        let table = if size == 1 {
+            "(SELECT 1 size,* FROM arena_rank)"
+        } else {
+            "arena_team_rank"
+        };
+        let mut statement = connection.prepare(&format!(
+            "SELECT c.name,r.rating,r.wins,r.losses,r.draws FROM {table} r
              JOIN characters c ON c.id=r.character_id JOIN accounts a ON a.id=c.account_id
-             WHERE a.role<>'bot' ORDER BY rating DESC,wins DESC,c.id LIMIT 50",
-        )?;
-        let rows = statement.query_map([], |row| {
+             WHERE a.role<>'bot' AND r.size=?1 ORDER BY rating DESC,wins DESC,c.id LIMIT 50"
+        ))?;
+        let rows = statement.query_map([size as i64], |row| {
             Ok(Ranking {
                 name: row.get(0)?,
                 rating: row.get(1)?,
@@ -682,6 +717,77 @@ impl Store {
             })
         })?;
         Ok(rows.collect::<Result<Vec<_>, _>>()?)
+    }
+
+    /// The best survival attempts: most damage, then longest alive, then most
+    /// kills. An older attempt keeps its place against an equal newer one.
+    pub fn survival_ranking(&self) -> anyhow::Result<Vec<SurvivalScore>> {
+        let connection = self.connect()?;
+        let mut statement = connection.prepare(
+            "SELECT c.name,s.damage,s.survival_ms,s.kills,s.gear FROM survival_runs s
+             JOIN characters c ON c.id=s.character_id
+             ORDER BY s.damage DESC,s.survival_ms DESC,s.kills DESC,s.id LIMIT 50",
+        )?;
+        let rows = statement.query_map([], |row| {
+            Ok(SurvivalScore {
+                name: row.get(0)?,
+                damage: row.get(1)?,
+                survival_ms: row.get(2)?,
+                kills: row.get(3)?,
+                gear: serde_json::from_str(&row.get::<_, String>(4)?).unwrap_or_default(),
+            })
+        })?;
+        Ok(rows.collect::<Result<Vec<_>, _>>()?)
+    }
+
+    /// Submit a finished survival run and keep the best 50. Returns its place,
+    /// or nothing when it did not make the list. Bots never enter it.
+    pub fn submit_survival(
+        &self,
+        character: i64,
+        damage: i64,
+        survival_ms: i64,
+        kills: i64,
+        gear: &[WornItem],
+        now_ms: i64,
+    ) -> anyhow::Result<Option<u8>> {
+        let mut connection = self.connect()?;
+        let transaction = connection.transaction()?;
+        let added = transaction.execute(
+            "INSERT INTO survival_runs(character_id,damage,survival_ms,kills,gear,finished_ms)
+             SELECT c.id,?2,?3,?4,?5,?6 FROM characters c JOIN accounts a ON a.id=c.account_id
+             WHERE c.id=?1 AND a.role<>'bot'",
+            params![
+                character,
+                damage,
+                survival_ms,
+                kills,
+                serde_json::to_string(gear)?,
+                now_ms
+            ],
+        )?;
+        if added == 0 {
+            return Ok(None);
+        }
+        let run = transaction.last_insert_rowid();
+        let best: Vec<i64> = transaction
+            .prepare(
+                "SELECT id FROM survival_runs
+                 ORDER BY damage DESC,survival_ms DESC,kills DESC,id LIMIT 50",
+            )?
+            .query_map([], |row| row.get(0))?
+            .collect::<Result<_, _>>()?;
+        transaction.execute(
+            "DELETE FROM survival_runs WHERE id NOT IN (
+                SELECT id FROM survival_runs
+                ORDER BY damage DESC,survival_ms DESC,kills DESC,id LIMIT 50)",
+            [],
+        )?;
+        transaction.commit()?;
+        Ok(best
+            .iter()
+            .position(|id| *id == run)
+            .map(|index| index as u8 + 1))
     }
 
     /// Wealth ranking for the public website: gold carried, gold in the bank,
@@ -708,38 +814,62 @@ impl Store {
         Ok(rows.collect::<Result<Vec<_>, _>>()?)
     }
 
-    pub fn rate_arena(&self, a: i64, b: i64, result: i64) -> anyhow::Result<()> {
+    /// Rate a match between two teams of the same size. Each size has its own
+    /// ratings. The average of a team counts, and its members gain or lose alike.
+    pub fn rate_arena(&self, a: &[i64], b: &[i64], result: i64) -> anyhow::Result<()> {
+        let size = a.len();
+        let (table, only) = if size == 1 {
+            ("arena_rank", "")
+        } else {
+            ("arena_team_rank", " AND size=?2")
+        };
         let mut connection = self.connect()?;
         let transaction = connection.transaction()?;
         let mut gap: i64 = 0;
-        for id in [a, b] {
-            transaction.execute(
-                "INSERT OR IGNORE INTO arena_rank(character_id) VALUES(?1)",
-                [id],
-            )?;
-            let rating: i64 = transaction.query_row(
-                "SELECT rating FROM arena_rank WHERE character_id=?1",
-                [id],
-                |row| row.get(0),
-            )?;
-            gap += if id == a { -rating } else { rating };
+        for (team, sign) in [(a, -1), (b, 1)] {
+            for id in team {
+                if size == 1 {
+                    transaction.execute(
+                        "INSERT OR IGNORE INTO arena_rank(character_id) VALUES(?1)",
+                        [id],
+                    )?;
+                } else {
+                    transaction.execute(
+                        "INSERT OR IGNORE INTO arena_team_rank(character_id,size) VALUES(?1,?2)",
+                        params![id, size as i64],
+                    )?;
+                }
+                let rating: i64 = transaction.query_row(
+                    &format!("SELECT rating FROM {table} WHERE character_id=?1 AND ?2=?2{only}"),
+                    params![id, size as i64],
+                    |row| row.get(0),
+                )?;
+                gap += sign * rating;
+            }
         }
+        let gap = gap as f64 / size as f64;
         let delta = (32.0
-            * (((1 + result) as f64) * 0.5 - 1.0 / (1.0 + 10f64.powf(gap as f64 / 400.0)))
+            * (((1 + result) as f64) * 0.5 - 1.0 / (1.0 + 10f64.powf(gap / 400.0)))
             + 0.5)
             .floor() as i64;
-        for id in [a, b] {
-            let score = if id == a { result } else { -result };
-            transaction.execute(
-                "UPDATE arena_rank SET rating=rating+?1, wins=wins+?2, losses=losses+?3, draws=draws+?4 WHERE character_id=?5",
-                params![
-                    if id == a { delta } else { -delta },
-                    i64::from(score > 0),
-                    i64::from(score < 0),
-                    i64::from(score == 0),
-                    id,
-                ],
-            )?;
+        for (team, sign) in [(a, 1), (b, -1)] {
+            let score = sign * result;
+            for id in team {
+                transaction.execute(
+                    &format!(
+                        "UPDATE {table} SET rating=rating+?3, wins=wins+?4, losses=losses+?5, draws=draws+?6
+                         WHERE character_id=?1 AND ?2=?2{only}"
+                    ),
+                    params![
+                        id,
+                        size as i64,
+                        sign * delta,
+                        i64::from(score > 0),
+                        i64::from(score < 0),
+                        i64::from(score == 0),
+                    ],
+                )?;
+            }
         }
         transaction.commit()?;
         Ok(())
@@ -1013,7 +1143,7 @@ impl Store {
         }
     }
 
-    /// Create a character. Only town and wetlands are starting regions.
+    /// Create a character. Only town and desert are starting regions.
     pub fn create(
         &self,
         account: i64,
@@ -1023,7 +1153,7 @@ impl Store {
     ) -> anyhow::Result<bool> {
         if !valid_look(look)
             || !valid_name(name)
-            || !matches!(region, "town" | "wetlands")
+            || !matches!(region, "town" | "desert")
             || self.list(account)?.len() >= 8
         {
             return Ok(false);
@@ -1083,6 +1213,7 @@ impl Store {
                 }
             });
             Ok(Hero {
+                home_city: row.get("home_city")?,
                 id,
                 name,
                 region,
@@ -1298,7 +1429,7 @@ fn insert_character(
     look: i32,
 ) -> anyhow::Result<bool> {
     let changed = connection.execute(
-        "INSERT OR IGNORE INTO characters(account_id,name,region,look) VALUES(?1,?2,?3,?4)",
+        "INSERT OR IGNORE INTO characters(account_id,name,region,home_city,look) VALUES(?1,?2,?3,?3,?4)",
         params![account, name, region, look],
     )?;
     Ok(changed == 1)
@@ -1393,9 +1524,9 @@ mod tests {
         assert_eq!(heroes[0].region, "town");
         assert!(heroes[0].location.is_none());
 
-        assert!(store.create(account, "Second", "wetlands", 0).unwrap());
+        assert!(store.create(account, "Second", "desert", 0).unwrap());
         assert!(!store.create(account, "Second", "town", 0).unwrap());
-        assert!(!store.create(account, "Third", "desert", 0).unwrap());
+        assert!(!store.create(account, "Third", "wetlands", 0).unwrap());
         assert!(!store.create(account, "x", "town", 0).unwrap());
         assert!(store.create(account, "Looked", "town", 0x32).unwrap());
         assert!(!store.create(account, "BadLook", "town", 5).unwrap());
@@ -1609,7 +1740,7 @@ mod tests {
         let a = store.list(first).unwrap()[0].id;
         let b = store.list(second).unwrap()[0].id;
 
-        store.rate_arena(a, b, 1).unwrap();
+        store.rate_arena(&[a], &[b], 1).unwrap();
         let ranking = store.arena_ranking().unwrap();
         assert_eq!(ranking.len(), 2);
         assert_eq!(ranking[0].name, "Fighter");
@@ -1620,12 +1751,70 @@ mod tests {
         assert_eq!(ranking[1].rating, 984);
         assert_eq!(ranking[1].losses, 1);
 
-        store.rate_arena(a, b, 0).unwrap();
+        store.rate_arena(&[a], &[b], 0).unwrap();
         let ranking = store.arena_ranking().unwrap();
         assert_eq!(ranking[0].rating, 1015);
         assert_eq!(ranking[0].draws, 1);
         assert_eq!(ranking[1].rating, 985);
         assert_eq!(ranking[1].draws, 1);
+    }
+
+    #[test]
+    fn survival_ranking_keeps_the_best_fifty_attempts() {
+        let (_directory, store) = store();
+        let account = register(&store, "Runner");
+        let hero = store.list(account).unwrap()[0].id;
+        let gear = vec![WornItem {
+            slot: "main_hand".to_string(),
+            key: "katana".to_string(),
+            tier: 3,
+        }];
+        let submit = |damage, ms, kills| {
+            store
+                .submit_survival(hero, damage, ms, kills, &gear, 5)
+                .unwrap()
+        };
+        assert_eq!(submit(500, 60_000, 3), Some(1));
+        assert_eq!(
+            submit(500, 60_000, 4),
+            Some(1),
+            "kills break the second tie"
+        );
+        assert_eq!(submit(500, 50_000, 9), Some(3), "time breaks the first tie");
+        assert_eq!(submit(500, 60_000, 4), Some(2), "the older run stays ahead");
+        assert_eq!(submit(900, 10, 0), Some(1));
+        let ranking = store.survival_ranking().unwrap();
+        assert_eq!(ranking.len(), 5);
+        assert_eq!(ranking[0].name, "Runner");
+        assert_eq!(ranking[0].damage, 900);
+        assert_eq!(ranking[0].gear, gear);
+
+        for damage in 1_000..1_045 {
+            assert_eq!(submit(damage, 60_000, 1), Some(1));
+        }
+        assert_eq!(submit(499, 60_000, 1), None);
+        assert_eq!(submit(2_000, 60_000, 1), Some(1));
+        let ranking = store.survival_ranking().unwrap();
+        assert_eq!(ranking.len(), 50);
+        assert_eq!(
+            ranking[49].survival_ms, 60_000,
+            "the lowest score dropped off"
+        );
+        assert_eq!(ranking[49].damage, 500);
+        let kept: i64 = store
+            .connect()
+            .unwrap()
+            .query_row("SELECT count(*) FROM survival_runs", [], |row| row.get(0))
+            .unwrap();
+        assert_eq!(kept, 50);
+
+        store
+            .connect()
+            .unwrap()
+            .execute("UPDATE accounts SET role='bot'", [])
+            .unwrap();
+        assert_eq!(submit(9_000, 60_000, 50), None);
+        assert_eq!(store.survival_ranking().unwrap()[0].damage, 2_000);
     }
 
     #[test]

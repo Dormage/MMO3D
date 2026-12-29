@@ -13,6 +13,11 @@ pub(super) fn handle(
         sim.disconnect(conn);
         return Ok(Vec::new());
     };
+    // A revive can move the hero between the first snapshot and this
+    // request. The new scene will request its ticket after its own snapshot.
+    if session.transferring {
+        return Ok(Vec::new());
+    }
     session.ack = sequence;
     if session.ticket.is_none() {
         let mut ticket = [0u8; 32];

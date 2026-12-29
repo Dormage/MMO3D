@@ -10,16 +10,13 @@ var progress_file := ""
 func _ready() -> void:
 	layer = 120
 	process_mode = Node.PROCESS_MODE_ALWAYS
-	# Avoid letterboxing the splash on ultrawide and tall windows.
-	var window := get_window()
-	var previous := window.content_scale_aspect
-	window.content_scale_aspect = Window.CONTENT_SCALE_ASPECT_EXPAND
-	tree_exiting.connect(func(): window.content_scale_aspect = previous, CONNECT_ONE_SHOT)
 	var art := TextureRect.new()
 	add_child(art)
 	art.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	# Fit the logo and the foreground hero together, even on ultrawide displays.
+	art.material = ShaderMaterial.new()
+	art.material.shader = preload("res://shaders/splash_backdrop.gdshader")
 	var args := OS.get_cmdline_user_args()
 	if args.size() >= 3 and args[0] == "--import-display":
 		art.texture = ImageTexture.create_from_image(Image.load_from_file(args[1]))
@@ -32,7 +29,7 @@ func _ready() -> void:
 				var music := AudioStreamPlayer.new()
 				add_child(music)
 				music.stream = track
-				music.volume_db = -15.0
+				music.volume_db = -15.0 + linear_to_db(2.0) # No master gain in the import viewer.
 				music.play()
 	else:
 		art.texture = load("res://assets/ui/splash.jpg")

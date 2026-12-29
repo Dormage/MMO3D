@@ -11,7 +11,7 @@ func open() -> void:
 		return
 	var states: Dictionary = client.snapshot.get("quests",{})
 	if states.is_empty():
-		present("Quests","No quests yet. Visit the Hunter in First City, south of the square between the bank and crafting bench.",[{"id":"close","text":"Close"}])
+		present("Quests","No quests yet. Visit the Hunter in Greenmarch, south of the square between the bank and crafting bench.",[{"id":"close","text":"Close"}])
 		return
 	present("Quests","",[],570)
 	for key in states:
@@ -37,7 +37,7 @@ func open() -> void:
 			bar.add_theme_stylebox_override("fill",RpgStyle.box(Color("456732"),Color("eac47a")))
 			stack.add_child(bar)
 		if not complete:
-			_line("Return to the %s in First City." % quest.contact if ready else quest.hint)
+			_line("Return to the %s in Greenmarch." % quest.contact if ready else quest.hint)
 		_line(("Received" if complete else "Reward")+"    "+Quests.rewards(client.catalog,quest),18,true)
 
 func _online(_view: Dictionary = {}) -> void:

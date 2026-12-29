@@ -163,7 +163,7 @@ func _description(key: String, level: int) -> String:
 			display = str(int(value))
 		lines.append(stat.capitalize() + " " + display)
 	var summary := String(row.name) + "\n" + "   ·   ".join(lines)
-	var passive := preload("res://scripts/accessory_passives.gd").description(str(row.get("skill","")).left(-3),level)
+	var passive := preload("res://scripts/accessory_passives.gd").summary(row,level)
 	if not passive.is_empty():
 		summary += "\nPassive   " + passive
 	elif row.has("skill"):
@@ -197,6 +197,8 @@ func _refresh() -> void:
 		child.queue_free()
 	var blocked := slot == "off_hand" and not Gear.can_shield(main[0])
 	for key: String in catalog:
+		if not catalog[key].tiers.has(str(tier)):
+			continue
 		if catalog[key].slot != ("ring" if slot == "ring2" else slot):
 			continue
 		var icon := _icon(key)

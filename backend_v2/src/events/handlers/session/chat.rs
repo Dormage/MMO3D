@@ -77,6 +77,11 @@ pub(super) fn handle(
     let Some(from) = sim.sessions.get(&conn).cloned() else {
         return Ok(Vec::new());
     };
+    let guild = from.guild.as_ref().map(|badge| badge.guild);
+    if channel == "guild" && guild.is_none() {
+        notice(sim, conn, sequence, "Join a guild first.");
+        return Ok(Vec::new());
+    }
     let mut recipient = None;
     let mut recipient_conn = None;
     if channel == "whisper" {
@@ -115,7 +120,7 @@ pub(super) fn handle(
     }
     if text.trim().is_empty()
         || text.chars().count() > 240
-        || text.chars().any(forbidden_chat_character)
+        || text.chars().any(crate::protocol::requests::forbidden_character)
     {
         notice_sim(sim, conn, sequence, "Enter 1–240 characters on one line.");
         return Ok(Vec::new());
@@ -160,6 +165,8 @@ pub(super) fn handle(
                 && (channel != "local" || peer.region == from.region)
                 && (channel != "party"
                     || crate::game::services::social::party_of(sim, peer.character_id) == party)
+                && (channel != "guild"
+                    || (peer.guilds && peer.guild.as_ref().map(|badge| badge.guild) == guild))
                 && (recipient_conn.is_none()
                     || peer.conn == conn
                     || Some(peer.conn) == recipient_conn)
@@ -173,15 +180,25 @@ pub(super) fn handle(
         recipient: recipient.unwrap_or_default(),
         text,
     };
-    let payload = match message.encoded_payload() {
-        Ok(payload) => payload,
+    // Older clients do not know the message with a guild tag.
+    let tagged = from.guild.map(|badge| ChatMessage::Tagged {
+        tag: badge.tag,
+        message: Box::new(message.clone()),
+    });
+    let encoded = message.encoded_payload().and_then(|plain| {
+        let tagged = tagged.map(|message| message.encoded_payload()).transpose()?;
+        Ok((tagged.unwrap_or_else(|| plain.clone()), plain))
+    });
+    let (tagged, plain) = match encoded {
+        Ok(payloads) => payloads,
         Err(error) => {
             eprintln!("[chat] encoding message for character {id}: {error}");
             return Ok(Vec::new());
         }
     };
     for peer in peers {
-        sim.send_payload(peer.conn, peer.ack, &payload);
+        let payload = if peer.guilds { &tagged } else { &plain };
+        sim.send_payload(peer.conn, peer.ack, payload);
     }
     Ok(Vec::new())
 }
@@ -206,33 +223,4 @@ fn split_spaces(text: &str) -> (&str, &str) {
         }
         None => (text, ""),
     }
-}
-
-fn forbidden_chat_character(character: char) -> bool {
-    character.is_control()
-        || matches!(character, '\u{2028}' | '\u{2029}' | '\u{fffd}')
-        || matches!(
-            character,
-            '\u{00ad}'
-                | '\u{0600}'..='\u{0605}'
-                | '\u{061c}'
-                | '\u{06dd}'
-                | '\u{070f}'
-                | '\u{0890}'..='\u{0891}'
-                | '\u{08e2}'
-                | '\u{180e}'
-                | '\u{200b}'..='\u{200f}'
-                | '\u{202a}'..='\u{202e}'
-                | '\u{2060}'..='\u{2064}'
-                | '\u{2066}'..='\u{206f}'
-                | '\u{feff}'
-                | '\u{fff9}'..='\u{fffb}'
-                | '\u{110bd}'
-                | '\u{110cd}'
-                | '\u{13430}'..='\u{1343f}'
-                | '\u{1bca0}'..='\u{1bca3}'
-                | '\u{1d173}'..='\u{1d17a}'
-                | '\u{e0001}'
-                | '\u{e0020}'..='\u{e007f}'
-        )
 }

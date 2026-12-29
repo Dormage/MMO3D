@@ -5,11 +5,12 @@
 //! Java `LocalAdminServer`. Reads go straight to shared state; writes will go
 //! through the simulation loop.
 
+use std::collections::HashMap;
 use std::sync::Arc;
 
 use axum::Router;
 use axum::body::Body;
-use axum::extract::{Path, State};
+use axum::extract::{Path, Query, State};
 use axum::http::{HeaderValue, Method, StatusCode, header};
 use axum::response::Response;
 use axum::routing::any;
@@ -31,6 +32,7 @@ mod api;
 pub(crate) mod bots;
 mod players;
 pub(crate) mod preview;
+pub(crate) mod resources;
 mod world;
 
 #[derive(Clone)]
@@ -59,6 +61,7 @@ pub fn router(state: AdminState) -> Router {
         .route("/api/status", any(api_status))
         .route("/api/metrics", any(api_metrics))
         .route("/api/network", any(api_network))
+        .route("/api/network/history", any(api_network_history))
         .route("/api/leaderboard", any(api::leaderboard))
         .route("/api/players", any(api::players))
         .route("/api/monsters", any(api::monsters))
@@ -77,12 +80,16 @@ pub fn router(state: AdminState) -> Router {
         .route("/api/quest-voice", any(api::quest_voice))
         .route("/api/create-account", any(api::create_account))
         .route("/api/set-role", any(api::set_role))
+        .route("/api/disconnect", any(players::disconnect))
+        .route("/api/suspend", any(players::suspend))
         .route("/api/rename", any(players::rename))
         .route("/api/edit-bag", any(players::edit_bag))
         .route("/api/give-item", any(api::give_item))
         .route("/api/give-gold", any(api::give_gold))
         .route("/api/edit-item", any(api::edit_item))
+        .route("/api/item-rules", any(api::item_rules))
         .route("/api/market/pricing", any(api::market_pricing))
+        .route("/api/resources", any(resources::overview))
         .route("/api/bots", any(bots::overview))
         .route("/api/bots/change", any(bots::change))
         .route("/api/bots/sync", any(bots::sync))
@@ -157,6 +164,7 @@ fn status_value(state: &AdminState) -> Value {
         .collect();
     json!({
         "summary": {
+            "version": env!("CARGO_PKG_VERSION"),
             "uptime_seconds": state.runtime.started.elapsed().as_secs(),
             "simulation_tick": state.live.tick(),
             "online_players": players.len(),
@@ -184,6 +192,22 @@ async fn api_network(State(state): State<AdminState>, method: Method) -> Respons
         return method_not_allowed();
     }
     json_response(StatusCode::OK, state.registry.network_snapshot())
+}
+
+/// `GET /api/network/history?seconds=300`: traffic rates of the last seconds.
+async fn api_network_history(
+    State(state): State<AdminState>,
+    Query(params): Query<HashMap<String, String>>,
+    method: Method,
+) -> Response {
+    if method != Method::GET {
+        return method_not_allowed();
+    }
+    let seconds = params
+        .get("seconds")
+        .and_then(|value| value.parse().ok())
+        .unwrap_or(300);
+    json_response(StatusCode::OK, state.registry.network_history(seconds))
 }
 
 async fn admin_index(State(state): State<AdminState>, method: Method) -> Response {
@@ -218,8 +242,9 @@ async fn admin_asset(
     }
     let file = match path.as_str() {
         "admin.css" | "world.js" | "market.js" | "admin.js" | "quests.js" | "monsters.js"
-        | "bots.js" | "players.js" => path.as_str(),
+        | "bots.js" | "players.js" | "network.js" | "resources.js" => path.as_str(),
         other if is_picture(other) => other,
+        other if map_picture(other).is_some() => return serve_map(&state, other).await,
         other if is_item_icon(other) => return serve_item_icon(&state, other).await,
         _ => return json_response(StatusCode::NOT_FOUND, json!({"error": "not found"})),
     };
@@ -243,6 +268,29 @@ fn is_picture(path: &str) -> bool {
             .all(|byte| byte.is_ascii_lowercase() || byte.is_ascii_digit() || byte == b'_')
 }
 
+/// The map seen from straight above, named after its region.
+fn map_picture(path: &str) -> Option<&str> {
+    path.strip_prefix("maps/")?
+        .strip_suffix(".jpg")
+        .filter(|region| regions::code(region) != 0)
+}
+
+/// The world map of the game brings most pictures. The dashboard has its own
+/// for the maps that are left out there.
+async fn serve_map(state: &AdminState, path: &str) -> Response {
+    let name = path.trim_start_matches("maps/");
+    let shared = state.config.root.join("assets/world_map").join(name);
+    let own = state.config.admin_dir.join(path);
+    let bytes = match tokio::fs::read(&shared).await {
+        Ok(bytes) => Ok(bytes),
+        Err(_) => tokio::fs::read(&own).await,
+    };
+    let Ok(bytes) = bytes else {
+        return json_response(StatusCode::NOT_FOUND, json!({"error": "no such picture"}));
+    };
+    picture_response(bytes, "image/jpeg")
+}
+
 /// Item icons are the same files the game client uses.
 fn is_item_icon(path: &str) -> bool {
     path.strip_prefix("items/")
@@ -261,9 +309,13 @@ async fn serve_item_icon(state: &AdminState, path: &str) -> Response {
     let Ok(bytes) = tokio::fs::read(&file).await else {
         return json_response(StatusCode::NOT_FOUND, json!({"error": "no such icon"}));
     };
+    picture_response(bytes, "image/png")
+}
+
+fn picture_response(bytes: Vec<u8>, kind: &'static str) -> Response {
     let mut response = Response::new(Body::from(bytes));
     let headers = response.headers_mut();
-    headers.insert(header::CONTENT_TYPE, HeaderValue::from_static("image/png"));
+    headers.insert(header::CONTENT_TYPE, HeaderValue::from_static(kind));
     headers.insert(
         header::CACHE_CONTROL,
         HeaderValue::from_static("max-age=3600"),
@@ -330,5 +382,8 @@ mod tests {
         assert!(is_item_icon("items/arming_sword.png"));
         assert!(!is_item_icon("items/../secret.png"));
         assert!(!is_item_icon("items/.png"));
+        assert_eq!(map_picture("maps/town.jpg"), Some("town"));
+        assert!(map_picture("maps/../admin.js").is_none());
+        assert!(map_picture("maps/atlantis.jpg").is_none());
     }
 }

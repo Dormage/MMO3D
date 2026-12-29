@@ -236,6 +236,10 @@ impl CombatWorld {
         if self.dueling(source.id, target.id) {
             return true;
         }
+        if source.arena_team != 0 && target.arena_team != 0 {
+            // A ranked match decides who fights together, not the party.
+            return source.arena_team != target.arena_team;
+        }
         // A duel gives no cover from other players in open PvP.
         source.in_open_pvp() && target.in_open_pvp() && !same_party(source.party, target.party)
     }
