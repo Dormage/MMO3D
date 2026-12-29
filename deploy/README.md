@@ -30,7 +30,7 @@ Installed games look at `/downloads/updates/latest.json` when they start, downlo
 player's data folder and restart. `release_clients.py --oldest N` makes the update required for versions below N.
 When Godot, `project.godot` or `scripts/updater.gd` changed, the game also updates its installed files, and goes
 back by itself if the new ones do not start. Players who keep the game in a write-protected folder, and versions
-older than the updates we keep online, get the download page. Updates are signed with `~/.config/mmobpg/update-key.pem`. Keep a copy of that file somewhere
+older than the updates we keep online, get the download page. An update that does not reach the login screen in three starts is taken off again, and the player can try it once more from the start screen. Updates are signed with `~/.config/mmobpg/update-key.pem`. Keep a copy of that file somewhere
 safe: without it, installed games refuse every update.
 
 The players are in `/var/lib/mmobpg/mmo3d.sqlite`. Logs: `journalctl -u mmobpg -f`. Terrain previews in the

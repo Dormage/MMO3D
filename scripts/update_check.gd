@@ -27,6 +27,7 @@ var feed := FEED
 var splash: CanvasLayer
 var row := HBoxContainer.new()
 var skipped := false
+var retry := false
 signal pressed(choice: String)
 
 ## False when the game must not go on: it restarts, or is too old to play.
@@ -43,9 +44,18 @@ func run(over: CanvasLayer) -> bool:
 	if latest.is_empty() or int(latest.build) <= updater.build:
 		return true
 	var required: bool = updater.build < int(latest.oldest)
-	# "--updated": we just restarted for this and still run the old game.
-	if int(latest.build) == int(updater.state.bad) or "--updated" in OS.get_cmdline_user_args() or updater.build < int(latest.from):
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_theme_constant_override("separation",16)
+	splash.tray.add_child(row)
+	if updater.build < int(latest.from):
 		return await _full(required)
+	# "--updated": we just restarted for this and still run the old game.
+	if int(latest.build) == int(updater.state.bad) or "--updated" in OS.get_cmdline_user_args():
+		var go_on := await _full(required,true)
+		if not retry:
+			return go_on
+		updater.state.bad = 0
+		updater.save()
 	var downloads := []
 	var target := 0
 	for entry in latest.patches:
@@ -65,9 +75,6 @@ func run(over: CanvasLayer) -> bool:
 			return await _full(required)
 		else:
 			downloads.append({"from":program.file,"to":updater.FOLDER+"program","size":program.size,"sha256":program.packed})
-	row.alignment = BoxContainer.ALIGNMENT_CENTER
-	row.add_theme_constant_override("separation",16)
-	splash.tray.add_child(row)
 	while true:
 		if not required:
 			_button("Skip","skip")
@@ -277,16 +284,20 @@ func _download(patches: Array) -> String:
 		done += entry.size
 	return ""
 
-## For versions too old for the updates we keep, and for games we cannot change.
-func _full(required: bool) -> bool:
-	splash.tray.add_child(row)
-	row.alignment = BoxContainer.ALIGNMENT_CENTER
-	row.add_theme_constant_override("separation",16)
-	var choices := {"page":"Open the download page"}
+## For versions too old for the updates we keep, for games we cannot change, and
+## for an update that failed. That one can be tried again: `retry` is set then.
+func _full(required: bool, failed := false) -> bool:
+	var choices := {"retry":"Update again"} if failed else {}
+	choices["page"] = "Open the download page"
 	choices["quit" if required else "play"] = "Quit" if required else "Play this version"
 	var text := "This version is too old to play. Please download the game again. Your settings stay." if required else "There is a new version to download. Your settings stay."
+	if failed:
+		text = "The last update did not start properly. Your settings stay."
 	while true:
 		match await _ask(text,choices):
+			"retry":
+				retry = true
+				return true
 			"page":
 				OS.shell_open(SITE+"/#download")
 			"play":

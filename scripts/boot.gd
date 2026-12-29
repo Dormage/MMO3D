@@ -3,6 +3,12 @@ extends Node
 # Keep warmed resources alive through character selection.
 var warmed: Array[Resource] = []
 
+## Closing the game while it loads does not mean that a new update is broken.
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_CLOSE_REQUEST and Updater.enabled and int(Updater.state.tries) > 0:
+		Updater.state.tries = int(Updater.state.tries)-1
+		Updater.save()
+
 func _ready() -> void:
 	GameAudio.enter("lobby")
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
