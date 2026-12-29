@@ -504,7 +504,7 @@ func _chest_turn(delta: float, here: Vector3, there: Vector3) -> void:
 	cancel()
 	found.kill()
 	_drop(found)
-	hud.notify("%s opened  ·  L to collect nearby loot" % found.display_name)
+	hud.notify("%s opened  ·  %s to collect nearby loot" % [found.display_name,Controls.tag(KEY_L)])
 
 
 func _approach(delta: float, here: Vector3, there: Vector3) -> void:
@@ -698,7 +698,7 @@ func _hit(damage: int, _index := 0, key := "attack") -> void:
 	cancel()
 	enemy.kill()
 	_drop(enemy)
-	hud.notify("%s defeated  ·  L to collect nearby loot" % enemy.display_name)
+	hud.notify("%s defeated  ·  %s to collect nearby loot" % [enemy.display_name,Controls.tag(KEY_L)])
 
 
 func _drop(enemy: PopulationActor) -> void:

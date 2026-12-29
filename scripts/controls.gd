@@ -141,6 +141,10 @@ func key(id: int) -> int:
 func label(id: int) -> String:
 	return binding_name(key(id))
 
+## The key as shown to players, such as [I].
+func tag(id: int) -> String:
+	return "[%s]" % label(id)
+
 func held(id: int) -> bool:
 	if not gm and id in GM_ONLY:
 		return false

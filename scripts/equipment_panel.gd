@@ -174,7 +174,7 @@ func _description(key: String, level: int) -> String:
 func _refresh() -> void:
 	var worn: Dictionary = player.equipment
 	var main: Array = worn.main_hand
-	toggle.text = Controls.label(KEY_I)+"    " + String(catalog[main[0]].tiers[str(main[1])].name)
+	toggle.text = Controls.tag(KEY_I)+"    " + String(catalog[main[0]].tiers[str(main[1])].name)
 	ItemIcon.button(toggle,_icon(main[0]),{"key":main[0],"tier":main[1]},32)
 	toggle.expand_icon = true
 	toggle.add_theme_constant_override("icon_max_width", 32)

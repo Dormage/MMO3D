@@ -61,7 +61,7 @@ func present(title: String, text: String, choices: Array, width := 550., at := V
 		var entry: Dictionary = options[i]
 		var button := Option.new()
 		stack.add_child(button)
-		var key := "" if compact or i>=9 else String(get_node("/root/Controls").label(KEY_1+i))
+		var key := "" if compact or i>=9 else String(get_node("/root/Controls").tag(KEY_1+i))
 		button.setup(key,entry.get("icon") != null,compact)
 		button.text = entry.text
 		if entry.get("icon"):

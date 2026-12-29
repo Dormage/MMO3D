@@ -83,6 +83,7 @@ func _ready() -> void:
 		button.add_theme_color_override("icon_disabled_color",Color(.72,.66,.6,.55))
 		button.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 		button.disabled = title == "Wiki"
+		_key_line(button,title)
 		if title=="Guild": button.add_to_group("guild_button")
 		if title=="Quests": journal_button = button
 		if title=="Bag": toggle = button
@@ -253,7 +254,9 @@ func _refresh() -> void:
 	var slots: Dictionary = client.snapshot.slots
 	var worn: Dictionary = client.catalog.look(slots)
 	var used := slots.size()-worn.size()
-	toggle.tooltip_text = "%s     Inventory     %d / %d" % [Controls.label(KEY_I),used,Catalog.CAPACITY]
+	for i in dock.get_child_count():
+		_key_line(dock.get_child(i),MENU.keys()[i])
+	toggle.tooltip_text = "%s     Inventory     %d / %d" % [Controls.tag(KEY_I),used,Catalog.CAPACITY]
 	var active := 0
 	if client.remote:
 		for state in client.quest_data.get("states", {}).values():
@@ -263,7 +266,7 @@ func _refresh() -> void:
 		for state in client.snapshot.get("quests",{}).values():
 			if state == preload("res://scripts/quests.gd").State.IN_PROGRESS:
 				active += 1
-	journal_button.tooltip_text = Controls.label(KEY_Q)+"     Quests" + ("     %d" % active if active else "")
+	journal_button.tooltip_text = Controls.tag(KEY_Q)+"     Quests" + ("     %d" % active if active else "")
 	coins.text = "%s gold" % client.snapshot.gold
 	capacity.text = "Bag    %d / %d" % [used,Catalog.CAPACITY]
 	if not panel.visible:
@@ -343,7 +346,7 @@ func _loot() -> void:
 		_button(loot,"›",Rect2(148,7,38,33),func():
 			loot_page = (loot_page+1)%ceili(n/3.)
 			_loot())
-	_button(loot,Controls.label(KEY_L)+"   Take all",Rect2(214,7,139,34),client.collect)
+	_button(loot,Controls.tag(KEY_L)+"   Take all",Rect2(214,7,139,34),client.collect)
 	for i in ids.size():
 		var id: int = ids[i]
 		var drop: Dictionary = client.ground[id]
@@ -362,6 +365,12 @@ func _loot() -> void:
 
 func drag_intent(id: String) -> Dictionary:
 	return client.item_intent(id)
+
+## The key that opens the window, on a second line. The wiki has none yet.
+func _key_line(button: Button, title: String) -> void:
+	var keys := {"Guild":KEY_U,"Quests":KEY_Q,"Bag":KEY_I}
+	var tag := "[Esc]" if title=="Menu" else Controls.tag(keys[title]) if keys.has(title) else ""
+	button.text = title+"\n"+tag if tag else title
 
 func _place_dock() -> void:
 	var area := get_viewport().get_visible_rect().size

@@ -431,7 +431,7 @@ func _process(_delta: float) -> void:
 				badge.visible = tint.a > 0
 				if badge.visible:
 					badge.modulate = tint
-			tag.text = (("[%s]  " % Controls.label(KEY_E)) if nearest == id else "") + caption
+			tag.text = ((Controls.tag(KEY_E)+"  ") if nearest == id else "") + caption
 			tag.reset_size()
 			var mark: Label = tag.get_node("QuestMark")
 			if mark.visible:

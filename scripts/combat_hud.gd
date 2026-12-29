@@ -53,6 +53,10 @@ func _input(event: InputEvent) -> void:
 		net.chat.social.context(actor,event.position)
 
 var remaining := 0.0
+var zone_text := ""
+var zone_color := GOLD
+var zone_left := 0.0
+const ZONE_TIME := 2.6
 var windups := {}
 var stuns := {}
 var breaks := []
@@ -83,6 +87,13 @@ func _ready() -> void:
 func notify(text: String, duration := 2.4) -> void:
 	message = text
 	remaining = duration
+
+
+## A large line above the hero, for crossing the edge of a safe zone.
+func announce_zone(safe: bool) -> void:
+	zone_text = "Entered safe zone" if safe else "Left safe zone  ·  PvP"
+	zone_color = Color("63dcad") if safe else RED
+	zone_left = ZONE_TIME
 
 
 ## `style` may hold kind (tick, basic, skill, crit, heal or note), mine, direction,
@@ -125,6 +136,7 @@ func _damage_weight(amount: int) -> float:
 
 
 func _process(delta: float) -> void:
+	zone_left = maxf(0.0,zone_left-delta)
 	remaining -= delta
 	for entry in breaks:
 		entry.age += delta
@@ -309,6 +321,9 @@ func _draw() -> void:
 		if seconds>0:
 			_text(size*Vector2(.5,.4),str(mini(3,seconds)),GOLD,78,true)
 		_draw_duel_exit(net.clock)
+	if zone_left > 0.0:
+		var shown := Color(zone_color,minf(1.0,zone_left/.6))
+		_text(Vector2(size.x*.5,size.y*.3),zone_text,shown,30,true)
 	if remaining > 0.0 and combat.skills.casting.is_empty():
 		_text(Vector2(size.x * 0.5, size.y - 112), message, GOLD, 18, true)
 
@@ -438,7 +453,11 @@ func _draw_hotbar(target_effects: Dictionary) -> void:
 			draw_rect(box.grow(-2), Color("#ffdb7033"))
 			edge = GOLD
 		draw_rect(box, edge, false, 2.0)
-		_text(at + Vector2(6, 17), Controls.label(KEY_1+i).left(7), GOLD, 15)
+		var key_text := Controls.tag(KEY_1+i)
+		var points := 15
+		while points > 9 and get_theme_default_font().get_string_size(key_text,HORIZONTAL_ALIGNMENT_LEFT,-1,points).x > 58:
+			points -= 1
+		_text(at + Vector2(4, 17), key_text, GOLD, points)
 	if not skills.casting.is_empty():
 		var progress := 1.0 - float(skills.left) / maxf(skills.duration, 0.001)
 		_bar(start+Vector2(0,70),STEP*7,progress,GOLD)
@@ -783,7 +802,7 @@ func _frame(rect: Rect2, title: String, actor: Node, hp: int, maximum: int, figh
 	draw_arc(center,radius,-2.9,-.35,40,Color("ffe7a0"),1.5,true)
 	var baseline := at.y+(21 if small else 25)
 	var row := monster_tier(actor)
-	var tier: int = weapon_tier(actor) if actor != null and "equipment" in actor else row[0] if row and row[1] else 0
+	var tier: int = weapon_tier(actor) if actor != null and "equipment" in actor else row[0] if row else 0
 	var has_tier := tier > 0
 	var title_width := right-left-(32 if has_tier else 0)
 	var points := 16 if small else 19

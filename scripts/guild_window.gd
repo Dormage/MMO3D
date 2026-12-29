@@ -168,7 +168,7 @@ func _badge() -> void:
 			button.add_child(dot)
 			dot.position = Vector2(-3,-3)
 		dot.visible = _waiting()>0
-		button.tooltip_text = get_node("/root/Controls").label(KEY_U)+"     "+(home.me.name if member() else "Guild")
+		button.tooltip_text = get_node("/root/Controls").tag(KEY_U)+"     "+(home.me.name if member() else "Guild")
 
 func _pages() -> Array:
 	if not member(): return ["join","directory","found"]

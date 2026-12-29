@@ -167,7 +167,7 @@ func _choice(id: String) -> void:
 		"leave": return
 		"newbie_guide_page_2":
 			page = id
-			present("Newbie Guide","Look for the Hunter by the round keep on the west road. Press Q to check your quests.\n\nAsk the Greenmarch Teleporter for Riverpine to find Eclipse Seraph, or Flying Islands for the crystal golems. Fairy Brenda can bring you home.",[
+			present("Newbie Guide","Look for the Hunter by the round keep on the west road. Press "+Controls.tag(KEY_Q)+" to check your quests.\n\nAsk the Greenmarch Teleporter for Riverpine to find Eclipse Seraph, or Flying Islands for the crystal golems. Fairy Brenda can bring you home.",[
 				{"id":"leave","text":"Thanks!"}])
 		"quest_accept","quest_complete":
 			var accepting := id == "quest_accept"
@@ -223,7 +223,7 @@ func _hunter(accepted := false) -> void:
 		var ready := Quests.ready_to_finish(snap,Quests.HUNT)
 		text = "You have the parts I need." if ready else quest.incomplete_text+" "+quest.hint
 		if accepted:
-			text = "Quest accepted. Press Q to check your progress.\n\n"+text
+			text = "Quest accepted. Press "+Controls.tag(KEY_Q)+" to check your progress.\n\n"+text
 		text += "\n\nStraight Guards in your bag   %d / %d" % [Goods.count(snap.slots,"straight_guard"),quest.required.straight_guard]
 		choices.append({"id":"quest_complete","text":"Turn in 5 Straight Guards","disabled":not ready})
 	else:

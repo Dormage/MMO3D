@@ -18,6 +18,7 @@ var chart_step := 0.5
 var pixels := PIXELS
 var origin := Vector2.ZERO
 var coordinates := ""
+var place := ""
 var elapsed := 1.0
 
 func _ready() -> void:
@@ -25,7 +26,7 @@ func _ready() -> void:
 	game = get_parent().combat.get_parent()
 	set_anchors_preset(PRESET_TOP_RIGHT)
 	position = Vector2(get_parent().size.x-EDGE-18,16)
-	size = Vector2(EDGE,EDGE+24)
+	size = Vector2(EDGE,EDGE+44)
 	mouse_filter = MOUSE_FILTER_IGNORE
 	texture_filter = TEXTURE_FILTER_LINEAR
 
@@ -61,6 +62,7 @@ func _process(delta: float) -> void:
 	if net:
 		point = net.frames.back().points[net.self_id]
 	origin = Vector2(point.x,point.z)
+	place = "Arena" if id == "arena" else RegionState.current_name()
 	coordinates = "X  %.2f     Y  %.2f" % [origin.x,origin.y]
 	queue_redraw()
 
@@ -133,4 +135,5 @@ func _draw() -> void:
 	draw_rect(Rect2(Vector2.ZERO,size).grow(4),Color("885d32"),false,1.5)
 	for corner in [area.position,area.end,Vector2(EDGE,0),Vector2(0,EDGE)]:
 		draw_circle(corner,3,GOLD)
-	draw_string(get_theme_default_font(),Vector2(0,EDGE+19),coordinates,HORIZONTAL_ALIGNMENT_CENTER,EDGE,14,Color("ffe4af"))
+	draw_string(get_theme_default_font(),Vector2(0,EDGE+19),place,HORIZONTAL_ALIGNMENT_CENTER,EDGE,16,GOLD)
+	draw_string(get_theme_default_font(),Vector2(0,EDGE+38),coordinates,HORIZONTAL_ALIGNMENT_CENTER,EDGE,14,Color("ffe4af"))

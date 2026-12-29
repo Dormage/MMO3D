@@ -126,7 +126,7 @@ func _ready() -> void:
 		var row := HBoxContainer.new()
 		list.add_child(row)
 		_label(row,Controls.ACTIONS[id]).size_flags_horizontal = SIZE_EXPAND_FILL
-		var b := _button(row,Controls.label(id),_capture.bind(id))
+		var b := _button(row,Controls.tag(id),_capture.bind(id))
 		b.custom_minimum_size.x = 190
 		buttons[id] = b
 		row.visible = Controls.gm or id not in Controls.GM_ONLY
@@ -182,7 +182,7 @@ func _refresh_keys() -> void:
 	capture = 0
 	note.text = "Click a key to change it. Keys in use will swap."
 	for id in buttons:
-		buttons[id].text = Controls.label(id)
+		buttons[id].text = Controls.tag(id)
 
 func _capture(id: int) -> void:
 	_refresh_keys()

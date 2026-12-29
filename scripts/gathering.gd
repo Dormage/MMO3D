@@ -285,7 +285,7 @@ func caption() -> String:
 	if not active.has(id):
 		return ""
 	var target: Dictionary = active[id]
-	return "%s   %d / %d   ·   Esc to stop" % ["Iron ore" if target.kind=="ore" else "Heartwood",target.hp,config.health]
+	return "%s   %d / %d   ·   [Esc] to stop" % ["Iron ore" if target.kind=="ore" else "Heartwood",target.hp,config.health]
 
 func pick(screen: Vector2) -> int:
 	if active.is_empty():
@@ -388,7 +388,7 @@ func _physics_process(delta: float) -> void:
 			focus=0
 			respawns.append({"kind":n.kind,"site":n.site,"due":local_tick+config.respawn_seconds*100})
 			RegionState.inventory.gather_drop(n.kind,randi_range(1,2+int(stats.gather_power)),point)
-			battle.hud.notify("Gathered   ·   L to collect loot")
+			battle.hud.notify("Gathered   ·   %s to collect loot" % Controls.tag(KEY_L))
 
 func _sync(rows: Array) -> void:
 	var live := {}

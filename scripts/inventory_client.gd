@@ -238,7 +238,7 @@ func _submit(cmd: Dictionary) -> String:
 	if error != "":
 		feedback.emit(error)
 	elif cmd.action == "drop":
-		feedback.emit("Dropped nearby  ·  L to recover")
+		feedback.emit("Dropped nearby  ·  %s to recover" % get_node("/root/Controls").tag(KEY_L))
 	return error
 
 func shortcut(index: int, weapon: String) -> void:

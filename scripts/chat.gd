@@ -188,7 +188,7 @@ func _style() -> void:
 		tab.text = ("× " if muted.has(key) else "› " if feed==key else "")+("Global" if key=="world" else key.capitalize())
 		tab.add_theme_color_override("font_color",Color.GRAY if muted.has(key) else COLORS.get(key,Color("ffe2aa")))
 	entry.add_theme_color_override("font_color",COLORS[channel])
-	entry.placeholder_text = bindings.label(KEY_ENTER)+" to chat  ·  /"+("global" if channel=="world" else channel)
+	entry.placeholder_text = bindings.tag(KEY_ENTER)+" to chat  ·  /"+("global" if channel=="world" else channel)
 
 func _choose(key: String, focus: bool, keep_feed := false) -> void:
 	if focus and collapsed:

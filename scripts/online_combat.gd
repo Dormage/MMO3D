@@ -392,6 +392,19 @@ func _mark_duel_area(frame: Dictionary) -> void:
 		add_child(boundary)
 	boundary.present(area)
 
+## Tell the player about crossing the edge of a safe zone. The first frame on a
+## map only sets the state, and arena matches have their own rules.
+var _zone := -1
+func _note_zone(net: Node) -> bool:
+	if net.arena and net.arena.active:
+		_zone = -1
+		return false
+	var crossed := _zone >= 0 and _zone != int(pvp)
+	if crossed:
+		hud.announce_zone(not pvp)
+	_zone = int(pvp)
+	return crossed
+
 func _apply_frame(net: Node, frame: Dictionary) -> void:
 	_guarded.clear()
 	var me: Dictionary = frame.heroes.get(str(net.self_id),{})
@@ -405,13 +418,14 @@ func _apply_frame(net: Node, frame: Dictionary) -> void:
 		net.chat.social.duel(frame.opponent if frame.invited else 0,frame.opponentName)
 	duel_label.text = ""
 	if frame.invited:
-		duel_label.text = "%s challenges you   ·   %s accept   %s decline" % [frame.opponentName,Controls.label(KEY_F6),Controls.label(KEY_F7)]
+		duel_label.text = "%s challenges you   ·   %s accept   %s decline" % [frame.opponentName,Controls.tag(KEY_F6),Controls.tag(KEY_F7)]
 	elif frame.duel:
 		var rival: Dictionary = frame.heroes.get(str(frame.opponent),{})
 		if rival:
-			duel_label.text = "%s   %d / %d HP   ·   J to target" % [frame.opponentName,rival.hp,rival.max]
+			duel_label.text = "%s   %d / %d HP   ·   %s to target" % [frame.opponentName,rival.hp,rival.max,Controls.tag(KEY_J)]
 	_mark_duel_area(frame)
 	pvp = frame.get("pvp",false)
+	var crossed := _note_zone(net)
 	health = me.hp
 	maximum = me.max
 	# Ignore buffered frames predating the click, including across sequence wrap.
@@ -427,7 +441,8 @@ func _apply_frame(net: Node, frame: Dictionary) -> void:
 				target = null
 		elif is_instance_valid(selected) and (selected is PopulationActor or selected.has_meta("peer_id")):
 			selected = null
-	if frame.message != "":
+	# The server sends its own line about the same crossing.
+	if frame.message != "" and not (crossed and "safe zone" in frame.message.to_lower()):
 		hud.notify(frame.message)
 	hud.windups.clear()
 	hud.stuns.clear()
@@ -634,7 +649,7 @@ func _event(net: Node, ev: Array) -> void:
 			target = null
 		enemy.kill(net,last_frame.tick)
 		if actor == player:
-			hud.notify(enemy.display_name+" defeated  ·  L to collect loot")
+			hud.notify(enemy.display_name+" defeated  ·  %s to collect loot" % Controls.tag(KEY_L))
 		return
 	if kind == "broken" and enemy:
 		enemy.combat_pose("hit",.24)
