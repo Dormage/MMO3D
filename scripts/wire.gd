@@ -518,6 +518,16 @@ static func safe_zones(payload: PackedByteArray) -> Variant:
 		area.zones.append(corners)
 	return _done(reader,area)
 
+## Black Market prices by "key/tier".
+static func market_offers(payload: PackedByteArray) -> Variant:
+	var reader := Cursor.new(payload)
+	var offers := {}
+	for i in reader.u16():
+		var key := reader.text()
+		var tier := reader.i32()
+		offers["%s/%d" % [key,tier]] = reader.i64()
+	return _done(reader,{"offers":offers})
+
 static func calm_monsters(payload: PackedByteArray) -> Variant:
 	var reader := Cursor.new(payload)
 	var calm := {"region":reader.text(),"species":{}}

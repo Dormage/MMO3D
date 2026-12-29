@@ -14,6 +14,7 @@ pub(super) fn handle(
     uid: i64,
     price: i32,
 ) -> Result<Vec<Event>> {
+    let (id, reply) = (request.id, request.reply);
     let Some(mut prepared) = common::prepare(sim, request, "sell")? else {
         return Ok(Vec::new());
     };
@@ -42,5 +43,8 @@ pub(super) fn handle(
                 .sale(outcome.sale)
                 .audit_opt(outcome.audit_reason)
         });
-    common::finish(sim, prepared, result)
+    let events = common::finish(sim, prepared, result)?;
+    // The sale lowered the price of this item.
+    common::send_offers(sim, id, reply);
+    Ok(events)
 }

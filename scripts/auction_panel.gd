@@ -249,6 +249,9 @@ func open(mode: String) -> void:
 		tabs[i].visible = not dealer or i == 1
 		tabs[i].text = PAGES[i]
 		tabs[i].position.x = 25 if dealer else 25+i*122
+	var sides := ["All offers","In your bag"] if dealer else ["All sides","Sellers","Buyers"]
+	direction.clear()
+	for side_name in sides: direction.add_item(side_name)
 	if dealer and category.item_count == categories.size():
 		category.remove_item(category.item_count-1)
 	elif not dealer and category.item_count < categories.size():
@@ -257,6 +260,7 @@ func open(mode: String) -> void:
 		client.remote.market_restored.connect(_restored)
 		client.market_changed.connect(_changed)
 		client.snapshot_changed.connect(_changed)
+		client.remote.offers_changed.connect(_changed)
 	if catalogue.is_empty():
 		for key in client.catalog.rows:
 			for t in client.catalog.rows[key].tiers:
@@ -296,11 +300,11 @@ func _page(index: int) -> void:
 	_form()
 	for i in tabs.size():
 		RpgStyle.gild(tabs[i],i == page)
-	direction.disabled = dealer or page in [1,2]
+	direction.disabled = not dealer and page in [1,2]
 	if direction.disabled: direction.select(0)
 	public_rows.get_parent().visible = page != 3
 	own_rows.get_parent().visible = page == 3
-	status.text = ("Select gear to review the dealer’s offer." if dealer else [
+	status.text = ("What the dealer pays right now. You can sell the gear in your bag." if dealer else [
 		"Buy from sellers or sell to buyers. Select a listing to review the total.",
 		"Choose an item from your bag and set your asking price.",
 		"Choose an item to place a bid. Gold is reserved until the order fills or you cancel.",
@@ -339,9 +343,9 @@ func _row(rows: VBoxContainer, item: Dictionary, note: String, action: String, f
 	if rows==own_rows:
 		_button(row,Rect2(542,12,62,38),"Edit",_edit.bind(item.order_id),true)
 		_button(row,Rect2(606,12,36,38),"×",fn).tooltip_text = "Cancel order"
-	else:
+	elif action:
 		_button(row,Rect2(550,12,91,38),action,fn)
-	if page == 1: icon.set_drag_forwarding(_drag_item.bind(item),Callable(),Callable())
+	if page == 1 and item.has("src"): icon.set_drag_forwarding(_drag_item.bind(item),Callable(),Callable())
 
 func _drag_item(_pos: Vector2, item: Dictionary) -> Variant:
 	var ghost := ItemIcon.new()
@@ -373,12 +377,33 @@ func _bag_item(src: String) -> Dictionary:
 			if ref.price <= 0: return {}
 	return ref
 
+## Everything the dealer buys, with your own gear ready to sell. Prices of
+## gear you do not carry come from the server.
+func _dealer_entries() -> Array:
+	var entries := {}
+	for i in Catalog.CAPACITY:
+		var item := _bag_item(str(i))
+		if item.is_empty(): continue
+		var id := "%s/%d/%d" % [item.key,item.tier,item.price]
+		if entries.has(id): entries[id].count += item.count
+		else: entries[id] = item
+	if direction.selected == 1 or not client.remote: return entries.values()
+	for kind: String in client.remote.offers:
+		var price_now: int = client.remote.offers[kind]
+		var key := kind.get_slice("/",0)
+		if price_now <= 0 or entries.has("%s/%d" % [kind,price_now]): continue
+		if client.catalog.rows.has(key) and not client.catalog.forbids(key,"no_sell"):
+			entries[kind] = {"key":key,"tier":int(kind.get_slice("/",1)),"price":price_now}
+	return entries.values()
+
 func _browse(offset := 0, keep_book := false) -> void:
 	if not keep_book: order_book.hide()
 	var rows := own_rows if page == 3 else public_rows
 	_clear(rows)
 	var entries := []
-	if page == 1:
+	if dealer:
+		entries = _dealer_entries()
+	elif page == 1:
 		for i in Catalog.CAPACITY:
 			var item := _bag_item(str(i))
 			if item: entries.append(item)
@@ -412,6 +437,7 @@ func _browse(offset := 0, keep_book := false) -> void:
 		if query and not _name(item).to_lower().contains(query): continue
 		filtered.append(item)
 	match sort_by.selected:
+		0 when dealer: filtered.sort_custom(func(a,b): return a.price>b.price if a.price!=b.price else _name(a)<_name(b))
 		1: filtered.sort_custom(func(a,b): return a.get("price",INF)<b.get("price",INF))
 		2: filtered.sort_custom(func(a,b): return a.get("price",0)>b.get("price",0))
 		3: filtered.sort_custom(func(a,b): return client.catalog.row(a).name<client.catalog.row(b).name)
@@ -422,7 +448,8 @@ func _browse(offset := 0, keep_book := false) -> void:
 	results.text = "%d results     ·     Page %d of %d" % [filtered.size(),1+floori(float(offset)/PAGE_SIZE),maxi(1,ceili(float(filtered.size())/PAGE_SIZE))]
 	for o in filtered.slice(offset,offset+PAGE_SIZE):
 		if dealer:
-			_row(rows,o,"Dealer offer","Sell",_select.bind(o,true))
+			var owned: bool = o.has("src")
+			_row(rows,o,"In your bag" if owned else "Dealer offer","Sell" if owned else "",_select.bind(o,true))
 		elif page == 3:
 			_row(rows,o,"Sell order" if o.sell else "Buy order","Cancel",_cancel_order.bind(o.order_id))
 		elif page == 0:

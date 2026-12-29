@@ -608,6 +608,18 @@ impl BlackMarket {
         Ok(result)
     }
 
+    /// What the dealer pays for each of these right now.
+    pub fn offers(&self, types: Vec<MarketType>) -> anyhow::Result<Vec<(MarketType, i64)>> {
+        // Slots are only labels here, so their order can carry the list.
+        let slots = types
+            .iter()
+            .enumerate()
+            .map(|(index, gear)| (format!("{index:05}"), gear.clone()))
+            .collect();
+        let prices = self.quotes(&slots)?;
+        Ok(types.into_iter().zip(prices.into_values()).collect())
+    }
+
     pub fn accept(&self, connection: &Connection, sale: &Sale) -> anyhow::Result<()> {
         let now = clock::now_ms();
         let market_type = &sale.market_type;
@@ -955,6 +967,22 @@ mod tests {
             "count": 1,
             "craftedBy": maker,
         })
+    }
+
+    #[test]
+    fn offers_match_the_quote_of_each_type() {
+        let (_directory, _store, market) = fixture();
+        let types: Vec<MarketType> = (1..=3)
+            .flat_map(|tier| ["weapon1", "accessory1", "armor1"].map(|key| resolve(key, tier)))
+            .collect();
+        let offers = market.offers(types.clone()).unwrap();
+        assert_eq!(offers.len(), types.len());
+        for (gear, (offered, price)) in types.into_iter().zip(offers) {
+            assert_eq!(offered, gear);
+            let slot = BTreeMap::from([("0".to_string(), gear)]);
+            assert_eq!(market.quotes(&slot).unwrap()["0"], price);
+            assert!(price > 0);
+        }
     }
 
     #[test]

@@ -44,8 +44,42 @@ func run() -> void:
 		await create_timer(.5).timeout
 		assert(panel.category.get_popup().visible and audio.focused and audio.music.get_playback_position()>start)
 		panel.category.get_popup().hide()
+	# The dealer lists every price, the best first. Only your own gear can be sold.
+	var port := preload("res://scripts/server_port.gd").new()
+	client.remote = port
+	var held: Dictionary = {}
+	for i in 28:
+		held = client.snapshot.slots.get(str(i),{})
+		if held and client.catalog.rows[held.key].slot != "" and not held.has("instanceId"): break
+	var bytes := StreamPeerBuffer.new()
+	bytes.big_endian = true
+	bytes.put_u16(3)
+	for offer in [["arming_sword",6,900],["plate_boots",2,35],["cloth_hood",1,0]]:
+		bytes.put_u16(offer[0].length())
+		bytes.put_data(offer[0].to_utf8_buffer())
+		bytes.put_32(offer[1])
+		bytes.put_64(offer[2])
+	port.receive_offers(preload("res://scripts/wire.gd").market_offers(bytes.data_array).offers)
+	assert(port.offers=={"arming_sword/6":900,"plate_boots/2":35,"cloth_hood/1":0})
+	port.offers["%s/%d" % [held.key,held.tier]] = Goods.value(held)
+	panel._reset()
+	var listed := []
+	var sellable := 0
+	for row in panel.public_rows.get_children():
+		listed.append(row.get_child(1).get_meta("inspect_item"))
+		sellable += int(row.get_child(-1) is Button)
+	assert(listed[0].key=="arming_sword" and listed[0].tier==6 and listed[0].price==900)
+	assert(listed.filter(func(item): return item.key=="plate_boots" and item.tier==2 and not item.has("src")).size()==1)
+	assert(listed.filter(func(item): return item.key==held.key and item.tier==held.tier).size()==1)
+	assert(not listed.any(func(item): return item.price<=0))
+	assert(sellable==listed.filter(func(item): return item.has("src")).size() and sellable>0 and sellable==listed.size()-2)
+	panel.direction.select(1)
+	panel._browse()
+	assert(panel.public_rows.get_child_count()==sellable)
+	client.remote = null
 	panel.cancel()
 	panel.open("browse")
+	assert(panel.direction.item_count==3)
 	panel.direction.select(1)
 	panel.tier.select(1)
 	panel.sort_by.select(1)

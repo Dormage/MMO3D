@@ -5,9 +5,10 @@ use std::collections::BTreeMap;
 use crate::events::Event;
 use crate::events::inventory::{InventoryEvent, InventoryRequest};
 use crate::events::session::ClientReply;
-use crate::game::models::inventory::{Bag, BagItem, Inventory, require};
+use crate::game::models::inventory::{Bag, BagItem, Inventory, market_types, require};
 use crate::protocol::messages::ground_update::GroundUpdate;
 use crate::protocol::messages::inventory_update::InventoryUpdate;
+use crate::protocol::messages::market_offers::{self, MarketOffers};
 use crate::sim::state::Sim;
 use crate::storage::market::Sale;
 
@@ -251,6 +252,27 @@ pub(crate) fn respond_receipt(sim: &mut Sim, id: i64, reply: ClientReply, left: 
         if send_ground {
             sim.send(reply.conn, reply.sequence, &GroundUpdate(ids));
         }
+    }
+}
+
+/// Tell a player at the Black Market what it pays for every kind of gear.
+pub(super) fn send_offers(sim: &Sim, id: i64, reply: Option<ClientReply>) {
+    let Some(reply) = reply else { return };
+    let build = sim
+        .connections
+        .get(&reply.conn)
+        .map_or(0, |info| info.build);
+    if build < market_offers::SINCE_BUILD || !at_market(sim, id) {
+        return;
+    }
+    let offers = market_types(&sim.catalogs.items)
+        .map_err(anyhow::Error::msg)
+        .and_then(|types| sim.market.offers(types));
+    match offers {
+        Ok(offers) => {
+            sim.send(reply.conn, reply.sequence, &MarketOffers(offers));
+        }
+        Err(error) => eprintln!("[inventory] market offers for character {id}: {error:#}"),
     }
 }
 

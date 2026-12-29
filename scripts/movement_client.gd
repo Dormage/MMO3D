@@ -630,6 +630,11 @@ func _receive(bytes: PackedByteArray) -> bool:
 			return false
 		ticket = bytes.slice(8)
 		return true
+	if kind == 0x8217:
+		var market = Wire.market_offers(bytes.slice(8))
+		if primary and market is Dictionary:
+			state.inventory.remote.receive_offers(market.offers)
+		return market is Dictionary
 	if kind == 0x8302:
 		if transferring:
 			return true

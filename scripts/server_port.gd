@@ -7,6 +7,7 @@ signal completed(message: String)
 signal auction_traded(key: String,tier: int)
 signal history_received(history: Dictionary)
 signal market_restored
+signal offers_changed
 signal market_changed(book: Dictionary)
 signal quests_received(view: Dictionary)
 
@@ -21,6 +22,8 @@ var revision := -1
 var drops := {}
 var market := {"last":0,"orders":{}}
 var receipt := {}
+## What the Black Market pays right now, by "key/tier". Sent at the market.
+var offers := {}
 var restoring_market := false
 const INTERRUPTED := "Connection interrupted. Check your inventory and orders before trying again."
 
@@ -34,6 +37,7 @@ func bind(client: Node) -> void:
 	drops.clear()
 	market = {"last":0,"orders":{}}
 	receipt.clear()
+	offers = {}
 	if interrupted:
 		completed.emit(INTERRUPTED)
 
@@ -53,6 +57,10 @@ func accept_quest(quest: String, npc: int, revision: int) -> bool:
 
 func complete_quest(quest: String, npc: int, revision: int) -> bool:
 	return is_instance_valid(connection) and bool(connection.self_id) and connection._send(QUEST_COMPLETE, Wire.quest(quest,npc,revision))
+
+func receive_offers(prices: Dictionary) -> void:
+	offers = prices
+	offers_changed.emit()
 
 func receive_quests(view: Dictionary) -> void:
 	quests_received.emit(view)

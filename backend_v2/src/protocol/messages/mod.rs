@@ -12,6 +12,7 @@ pub mod arena_update;
 pub mod auction_history;
 pub mod auction_listings;
 pub mod calm_monsters;
+pub mod market_offers;
 pub mod character_list;
 pub mod chat_message;
 pub mod chest_update;
