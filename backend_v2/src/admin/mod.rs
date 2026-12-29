@@ -145,23 +145,30 @@ async fn api_status(State(state): State<AdminState>, method: Method) -> Response
 }
 
 fn status_value(state: &AdminState) -> Value {
-    let players = state.live.players();
+    let bot_accounts = state.store.bot_accounts().unwrap_or_else(|error| {
+        eprintln!("[admin] bot accounts: {error:#}");
+        Default::default()
+    });
+    let (bots, players): (Vec<_>, Vec<_>) = state.live.players().into_iter().partition(|player| {
+        player
+            .get("account_id")
+            .and_then(Value::as_i64)
+            .is_some_and(|id| bot_accounts.contains(&id))
+    });
     let monsters = state.live.monsters();
     let region_rows: Vec<Value> = regions::ALL
         .iter()
         .map(|region| {
-            let player_count = players
-                .iter()
-                .filter(|player| player.get("region").and_then(Value::as_str) == Some(*region))
-                .count();
-            let monster_count = monsters
-                .iter()
-                .filter(|monster| monster.get("region").and_then(Value::as_str) == Some(*region))
-                .count();
+            let here = |rows: &[Value]| {
+                rows.iter()
+                    .filter(|row| row.get("region").and_then(Value::as_str) == Some(*region))
+                    .count()
+            };
             json!({
                 "region": region,
-                "players": player_count,
-                "monsters": monster_count,
+                "players": here(&players),
+                "bots": here(&bots),
+                "monsters": here(&monsters),
             })
         })
         .collect();
@@ -171,6 +178,7 @@ fn status_value(state: &AdminState) -> Value {
             "uptime_seconds": state.runtime.started.elapsed().as_secs(),
             "simulation_tick": state.live.tick(),
             "online_players": players.len(),
+            "online_bots": bots.len(),
             "active_monsters": monsters.len(),
             "regions": regions::ALL.len(),
             "websocket_port": state.runtime.websocket_port.to_string(),

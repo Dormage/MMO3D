@@ -73,6 +73,10 @@ impl Worker<'_> {
             self.rest(20.0).await?;
         }
         let Some(node) = self.pick_node(kind) else {
+            self.say(match kind {
+                "wood" => "waiting for a free tree",
+                _ => "waiting for a free rock",
+            });
             return self.rest(10.0).await;
         };
         let (id, me) = (node.id, self.client.view.id);

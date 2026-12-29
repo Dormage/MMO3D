@@ -25,6 +25,7 @@ const BLACKSMITH: i32 = 107;
 /// Bag request numbers, as in `scripts/wire.gd`.
 const PICKUP_NEARBY: u8 = 1;
 const BUY: u8 = 7;
+const DROP: u8 = 11;
 const EQUIP: u8 = 14;
 pub const AUCTION_EDIT: u8 = 17;
 pub const AUCTION_CREATE: u8 = 18;
@@ -76,10 +77,22 @@ enum Task {
     Broke,
 }
 
-/// `home` tells whether the shops are on this map.
-fn next_task(bag: &Bag, trade: &Trade, outfit: &Outfit, load: i32, home: bool) -> Task {
+/// `home` tells whether the shops are on this map. `offered` tells that the
+/// goods in the bag are what the auction house had no room for.
+fn next_task(
+    bag: &Bag,
+    trade: &Trade,
+    outfit: &Outfit,
+    load: i32,
+    home: bool,
+    offered: bool,
+) -> Task {
     let raw = bag.count(trade.raw);
-    let goods: i32 = trade.goods.iter().map(|key| bag.count(key)).sum();
+    let goods: i32 = if offered {
+        0
+    } else {
+        trade.goods.iter().map(|key| bag.count(key)).sum()
+    };
     if raw >= load || (raw > 0 && goods > 0) {
         return Task::Refine;
     }
@@ -128,6 +141,9 @@ pub struct Worker<'a> {
     settings: Settings,
     activity: Activity,
     prices: Prices,
+    /// It was at the auctioneer since it last made something. Without this a
+    /// bot with a full order and some left over went on selling forever.
+    offered: bool,
     /// Region, place and time of recent trouble.
     feared: Vec<(u8, Point, Instant)>,
     /// Nodes and monsters that did not work out, until they may be tried again.
@@ -156,6 +172,7 @@ impl<'a> Worker<'a> {
             settings,
             activity,
             prices: Prices::default(),
+            offered: false,
             feared: Vec::new(),
             skipped: BTreeMap::new(),
             respect: BTreeMap::new(),
@@ -226,7 +243,14 @@ impl<'a> Worker<'a> {
         if home && self.merchandise().is_some() {
             return self.craft().await;
         }
-        let task = next_task(&view.bag, self.trade, &self.outfit, self.load, home);
+        let task = next_task(
+            &view.bag,
+            self.trade,
+            &self.outfit,
+            self.load,
+            home,
+            self.offered,
+        );
         let place = match task {
             Task::Buy(_) | Task::Refine | Task::Sell => self.settings.home,
             Task::Work => self.settings.map,
@@ -563,6 +587,7 @@ impl<'a> Worker<'a> {
             let refined = self.client.bag(action, |body| body.i32(station)).await?;
             match refined {
                 Ok(()) => {
+                    self.offered = false;
                     let extra = self.persona.hesitate(&mut self.random, 0.4);
                     self.client.pause(Duration::from_secs(2) + extra).await?;
                 }
@@ -593,10 +618,43 @@ impl<'a> Worker<'a> {
             .iter()
             .map(|key| self.client.view.bag.count(key))
             .sum();
-        // The rest stays in the bag, so this repeats until something sells.
+        self.offered = true;
+        // The rest comes along until the next visit.
         if unsold >= GLUT {
             self.say(format!("nothing sells, {unsold} materials left over"));
-            self.rest(240.0).await?;
+            self.rest(60.0).await?;
+            return self.discard().await;
+        }
+        Ok(())
+    }
+
+    /// Throw away what fills the bag: more than one stack of a material, with
+    /// another one on sale already.
+    async fn discard(&mut self) -> Act<()> {
+        for key in self.trade.goods {
+            while self.client.view.bag.count(key) > STACK {
+                let stack = self
+                    .client
+                    .view
+                    .bag
+                    .carried()
+                    .filter(|(_, item)| item.key == *key)
+                    .min_by_key(|(_, item)| item.count)
+                    .map(|(slot, item)| (slot.clone(), item.uid, item.count));
+                let Some((slot, uid, count)) = stack else {
+                    break;
+                };
+                let dropped = self
+                    .client
+                    .bag(DROP, |body| body.text(&slot).i64(uid))
+                    .await?;
+                if let Err(message) = dropped {
+                    self.say(format!("could not throw away {key}: {message}"));
+                    break;
+                }
+                self.say(format!("threw away {count} {key} nobody buys"));
+                self.hesitate(1.0).await?;
+            }
         }
         Ok(())
     }
@@ -762,7 +820,7 @@ mod tests {
     fn works_through_the_whole_cycle() {
         for trade in TRADES.iter().filter(|trade| trade.source != Source::Bench) {
             let outfit = Outfit::new(trade, 0);
-            let next = |bag: &Bag, home: bool| next_task(bag, trade, &outfit, 20, home);
+            let next = |bag: &Bag, home: bool| next_task(bag, trade, &outfit, 20, home, false);
             let sword = ("main_hand", "arming_sword", 1);
             // Shops at home, works elsewhere with what it has.
             let mut kit = vec![sword];
@@ -797,11 +855,32 @@ mod tests {
     }
 
     #[test]
+    fn goes_back_to_work_with_what_the_auction_house_had_no_room_for() {
+        let trade = &TRADES[0];
+        let outfit = Outfit::new(trade, 0);
+        let next = |raw: i32, offered: bool| {
+            let mut items = vec![
+                ("main_hand", outfit.main_key(), 1),
+                ("chest", "robe", 1),
+                ("0", trade.goods[0], 40),
+            ];
+            if raw > 0 {
+                items.push(("1", trade.raw, raw));
+            }
+            next_task(&bag(15, &items), trade, &outfit, 20, false, offered)
+        };
+        assert_eq!(next(0, false), Task::Sell);
+        assert_eq!(next(0, true), Task::Work);
+        assert_eq!(next(3, true), Task::Work);
+        assert_eq!(next(20, true), Task::Refine);
+    }
+
+    #[test]
     fn without_gold_it_uses_up_its_logs_then_waits() {
         let trade = &TRADES[0];
         let outfit = Outfit::new(trade, 0);
         let sword = ("main_hand", "arming_sword", 1);
-        let next = |bag: &Bag| next_task(bag, trade, &outfit, 20, true);
+        let next = |bag: &Bag| next_task(bag, trade, &outfit, 20, true, false);
         assert_eq!(next(&bag(9, &[sword])), Task::Broke);
         assert_eq!(next(&bag(9, &[sword, ("0", trade.raw, 2)])), Task::Refine);
     }

@@ -1,6 +1,8 @@
 //! Groups of admin-run bots: what they do, where, and which characters belong
 //! to them.
 
+use std::collections::HashSet;
+
 use anyhow::Result;
 use rand::Rng;
 use rand::seq::IndexedRandom;
@@ -77,6 +79,14 @@ fn fresh_name(connection: &Connection, random: &mut impl Rng) -> Result<String> 
 }
 
 impl Store {
+    /// Accounts that sign in with the bot key.
+    pub fn bot_accounts(&self) -> Result<HashSet<i64>> {
+        let connection = self.connect()?;
+        let mut statement = connection.prepare("SELECT id FROM accounts WHERE role=?1")?;
+        let ids = statement.query_map([crate::storage::store::BOT], |row| row.get(0))?;
+        Ok(ids.collect::<rusqlite::Result<_>>()?)
+    }
+
     pub fn bot_groups(&self) -> Result<Vec<BotGroup>> {
         let connection = self.connect()?;
         let mut statement = connection
