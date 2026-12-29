@@ -512,15 +512,618 @@ def contraband(activity,trim):
     elif activity=='whisper':
         knife(0,0,0,trim)
 
+# Ashkari. Use the same hand rig and scale as Tollhaven. Motifs are painted
+# into the meshes so the folds, braids and rug edges survive at map scale.
+def woven_ring(z,w,depth,n,trim,field):
+    for i in range(n):
+        t=tau*i/n
+        p=(w*sin(t),-depth*cos(t),z)
+        for width,c in [(.063,trim),(.035,field)]:
+            # Thin diamonds tangent to the hem.
+            rings([(0,0,-width,.001,.005),(0,0,0,width*.77,.006),
+                   (0,0,width,.001,.005)],c,4,(0,0,t),p)
+            p=(p[0]+.007*sin(t),p[1]-.007*cos(t),z)
+
+def textile(x,y,z,coat,trim):
+    # A fringed two-tone kilim held up to the light.
+    slab(x,y,z,.281,.012,.293,coat)
+    for s in [-1,1]:
+        slab(x+s*.254,y-.012,z,.012,.008,.286,trim)
+        slab(x,y-.012,z+s*.257,.269,.008,.013,cream)
+        for i in range(-4,5):
+            slab(x+.052*i,y-.021,z+s*.211,.019,.006,.019,gold if i%2 else trim,pi/4)
+    for size,c in [(.137,trim),(.112,cream),(.092,teal),(.06,coat),(.03,gold)]:
+        slab(x,y-.046+size*.16,z,size,.005,size,c,pi/4)
+    for i in range(-6,7):
+        rod((x+i*.042,y,z-.28),(x+i*.043,y,z-.355+.018*(i%2)),.008,cream,.014,n=5)
+
+def tea_corner(act,coat,trim):
+    # Stacked cushions on a carpet and a hammered brass tray on carved legs.
+    slab(0,-.091,.012,.395,.545,.01,coat)
+    for s in [-1,1]:
+        slab(s*.35,-.091,.024,.017,.527,.003,trim)
+        for i in range(10):
+            slab(s*.302,-.54+.1*i,.024,.024,.024,.004,cream)
+    for z,col in [(.128,teal),(.333,coat)]:
+        ball((0,.026,z),(.367,.306,.144),col,n=16)
+        band(z-.016,.372,.311,.032,trim,.026)
+        woven_ring(z,.369,.305,12,gold,coat)
+    if act!='tea':return
+    y=-.975
+    for s in [-1,1]:
+        for t in [-1,1]:rod((s*.193,y+t*.181,0),(s*.133,y+t*.13,.5),.03,leather,.05)
+    for h,r,col in [(.462,.334,bronze),(.49,.324,gold),(.505,.29,'9c572c')]:
+        rod((0,y,h),(0,y,h+.028),r,col,n=20)
+    for i in range(6):
+        ball((.182*cos(i),y+.173*sin(i),.556),(.034,.026,.021),'73341d',n=7)
+    rings([(0,y,h,r,r) for h,r in [(.53,.093),(.59,.128),(.674,.111),(.75,.053),(.777,.078),(.816,.016)]],gold,16)
+    for z in [.57,.697,.765]:rod((0,y,z),(0,y,z+.016),.096 if z>.6 else .119,teal)
+    ball((0,y,.843),(.029,)*3,teal)
+    line([(-.087,y,.603),(-.157,y,.638),(-.214,y,.739),(-.25,y,.755)],.023,gold)
+    line([(.064,y,.734),(.16,y,.744),(.179,y,.684),(.116,y,.606)],.015,gold)
+
+def bazaar_face(skin,hair,coat,trim,style,act):
+    ball((0,-.017,1.467),(.193,.183,.212),skin,n=16)
+    ball((0,.052,1.564),(.203,.172,.208),hair,n=16)
+    for s in (-1,1):
+        x=.078*s
+        ball((.185*s,-.013,1.432),(.038,.037,.052),skin)
+        ball((x,-.185,1.463),(.045,.013,.043),white)
+        ball((x,-.196,1.461),(.023,.011,.035),ink)
+        ball((x-.006,-.206,1.475),(.008,.006,.011),white,n=6)
+        ball((x,-.18,1.529),(.055,.014,.013),hair,.14*s)
+        if style=='veil':
+            wheel(.198*s,-.062,1.379,.035,gold)
+            jewel(.198*s,-.074,1.336,.018,trim)
+    ball((0,-.198,1.411),(.022,.022,.027),skin)
+    line([(-.058,-.178,1.386),(0,-.191,1.363),(.058,-.178,1.386)],.009,'692337')
+    if style=='veil':
+        rings([(0,.128,1.06,.215,.132),(0,.105,1.525,.235,.164),
+               (0,.021,1.686,.202,.187),(0,.02,1.758,.075,.078)],coat,16)
+        for s in (-1,1):
+            line([(0,-.18,1.594),(.16*s,-.14,1.646),(.203*s,-.061,1.556),(.22*s,.004,1.27)],.023,trim)
+            for i in range(5):
+                ball((s*(.026+i*.029),-.192+.008*i,1.583+.011*i),(.017,.013,.023),gold,n=7)
+            for i in range(6):
+                ball((s*(.166+.013*(i%2)),.018,1.485-.053*i),(.052,.073,.06),hair,n=8)
+        jewel(0,-.203,1.588,.032,trim)
+        ball((0,.032,1.689),(.226,.206,.103),trim)
+        band(1.657,.23,.223,.022,gold)
+    else:
+        helm=style=='helm'
+        color=steel if helm else trim
+        ball((0,.02,1.644),(.232,.211,.175),color,n=16)
+        if helm:
+            rings([(0,.023,1.668,.231,.212),(0,.024,1.775,.169,.161),(0,.024,1.921,.008,.008)],steel,12)
+            for i in range(6):
+                a=tau*i/6
+                line([(.231*cos(a),.023+.216*sin(a),1.68),(.172*cos(a),.024+.164*sin(a),1.775),(0,.024,1.921)],.01,gold)
+            for s in (-1,1):
+                slab(s*.196,-.042,1.421,.028,.107,.136,steel,-s*.13)
+                jewel(s*.193,-.157,1.426,.032,gold)
+        else:
+            for i in range(3):
+                ball((0,.014,1.614+.053*i),(.283-i*.021,.264-i*.014,.093),[coat,cream,trim][i],(-1)**i*.26,16)
+            rings([(-.213,.154,1.014,.078,.034),(-.185,.169,1.372,.062,.047),
+                   (-.137,.148,1.664,.073,.061)],trim)
+            if act in ('tea','scales','weave'):
+                for s in (-1,1):
+                    ball((.053*s,-.185,1.398),(.069,.024,.023),hair,.16*s)
+                ball((0,-.106,1.312),(.11,.063,.071),hair)
+            if act in ('saber','hawk'):
+                leaf((-.122,-.166,1.717),-.49,cream,.162)
+        band(1.566,.236,.227,.034,gold)
+        jewel(0,-.247,1.623,.046,coat if helm else teal)
+
+def bazaar_robe(act,w,coat,trim,seated):
+    hem=.697 if seated else (.45 if act in ('spear','saber') else .201)
+    base=w+.086
+    rings([(0,0,hem,base,.253),(0,0,.794,w+.038,.188),
+           (0,0,.908,w,.152),(0,0,1.14,w+.04,.167),(0,0,1.252,.117,.121)],coat,20)
+    if not seated:
+        band(hem,base+.008,.26,.035,gold)
+        band(hem+.046,base+.005,.255,.128,trim)
+        woven_ring(hem+.113,base+.008,.259,16,coat,cream)
+        for s in (-1,1):
+            rod((.063*s,-.246,hem+.17),(.035*s,-.188,.79),.014,gold)
+    for z,r,c in [(.785,.193,trim),(.831,.195,trim),(.805,.196,gold),(.875,.196,bronze)]:
+        band(z,w+.05,r,.045 if c==trim else .012,c)
+    jewel(0,-.204,.833,.039,teal)
+    for s in (-1,1):
+        for j in range(6):
+            t=j/5
+            ball((s*.199*t,-.178+.077*t*t,1.038+.141*t),(.018,.021,.024),gold,n=6)
+        for i in range(3):
+            rod((s*.162,.057,1.216),(s*(.19+.017*i),.08,1.026),.019,trim)
+    jewel(0,-.193,1.039,.039,trim)
+    for i,c in enumerate([trim,cream,coat]):
+        band(1.162+.036*i,.274-.014*i,.192,.041,c)
+    if act in ('spear','saber'):
+        for s in (-1,1):
+            ball((s*w,.0,1.143),(.145,.141,.116),steel)
+            rod((s*w,0,1.12),(s*w,0,1.151),.154,gold,n=12)
+        for i in range(3):
+            band(.916+.062*i,w+.053,.194,.049,steel)
+            band(.95+.062*i,w+.056,.196,.012,bronze)
+        # Scabbard curves away from the embroidered coat.
+        line([(.264,-.076,.889),(.312,.086,.667),(.35,.29,.492),(.359,.476,.422)],.046,black)
+        rod((.264,-.076,.889),(.24,-.191,1.051),.021,gold)
+        rod((.192,-.068,.915),(.334,-.076,.899),.016,gold)
+        ball((.361,.479,.422),(.048,)*3,gold,n=8)
+    if act=='drum':
+        rings([(0,-.28,h,r,r) for h,r in [(.627,.116),(.772,.067),(.92,.165),(.973,.174)]],teal,14)
+        for h,r in [(.63,.12),(.77,.075),(.93,.168),(.973,.178)]:
+            rod((0,-.28,h),(0,-.28,h+.023),r,gold,n=14)
+        rod((0,-.28,.994),(0,-.28,1.),.163,cream,n=14)
+    if act=='oud':
+        ball((-.108,-.265,.982),(.224,.105,.198),'b76327',n=16)
+        ball((-.108,-.332,.982),(.2,.046,.179),'ffcf84')
+        rod((-.084,-.32,.964),(.422,-.328,1.339),.043,leather)
+        for i in [-1,0,1]:
+            rod((-.212,-.384,.878+i*.012),(.408,-.369,1.337+i*.012),.003,cream,n=5)
+            rod((.38+i*.034,-.32,1.32+i*.021),(.38+i*.034,-.32,1.393+i*.021),.012,bronze)
+        ball((-.114,-.375,.977),(.053,.01,.054),ink)
+        wheel(-.114,-.385,.977,.057,gold)
+
+def bazaar_prop(act,coat,trim):
+    if act in ('tea','story'):
+        rings([(0,0,z,r,r) for z,r in [(-.041,.033),(.012,.065),(.094,.049),(.136,.068)]],teal,12)
+        for z,r in [(-.042,.044),(.023,.07),(.129,.071)]:
+            rod((0,0,z),(0,0,z+.012),r,gold)
+        rod((0,0,.135),(0,0,.143),.056,'9b4726')
+        leaf((.02,.012,.137),.72,'56b75d',.045)
+    elif act=='weave':
+        textile(.275,-.06,-.247,coat,trim)
+    elif act=='fan':
+        for i in range(-4,5):
+            t=.235*i
+            leaf((0,-.041,0),t,cream if i%2 else coat,.188)
+            rod((0,-.065,0),(.319*sin(t),-.065,.319*cos(t)),.008,gold,n=5)
+            jewel(.281*sin(t),-.062,.281*cos(t),.022,trim)
+    elif act=='spear':
+        rod((0,0,-.964),(0,0,.967),.024,leather)
+        for z in [-.956,-.157,.092,.742,.901]:
+            rod((0,0,z),(0,0,z+.066),.031,gold)
+        rings([(0,0,.934,.023,.019),(0,0,1.023,.074,.035),(0,0,1.29,.002,.003)],silver,4)
+        jewel(0,-.033,1.024,.026,teal)
+        line([(0,0,.848),(-.081,.01,.806),(-.149,.028,.626)],.031,coat)
+    elif act=='saber':
+        for radius,y,c in [(.294,-.093,gold),(.271,-.124,coat),(.192,-.138,steel),(.154,-.148,teal)]:
+            rod((0,y+.031,0),(0,y,0),radius,c,n=20)
+        for i in range(10):
+            t=i*tau/10
+            ball((.231*sin(t),-.137,.231*cos(t)),(.02,)*3,gold,n=6)
+        for i in range(8):leaf((0,-.164,0),i*pi/4,gold,.087)
+        ball((0,-.178,0),(.077,.058,.077),bronze)
+    elif act=='oranges':
+        rings([(0,0,.031,.139,.118),(0,0,.139,.234,.186)],'bb6a2d',16)
+        for i in range(4):
+            r=.153+.024*i
+            rings([(0,0,.053+.028*i,r,r*.81),(0,0,.062+.028*i,r+.008,r*.81+.008)],gold,16)
+        for i in range(8):
+            ball((.145*cos(i*pi/4),.103*sin(i*pi/4),.149),(.062,)*3,'ff821b' if i%2 else 'ffb12b',n=9)
+        ball((0,0,.19),(.084,)*3,'fb5c16')
+        leaf((.014,0,.244),1.13,'5eac39',.072)
+    elif act=='scales':
+        rod((-.201,0,0),(.201,0,0),.013,gold)
+        for s in [-1,1]:
+            x=s*.175
+            for j in [-1,1]:
+                rod((x,0,0),(x+j*.084,0,-.193),.005,bronze)
+            ball((x,0,-.201),(.095,.092,.033),gold)
+            ball((x,0,-.18),(.067,.068,.04),red if s==1 else 'ffb32a')
+    elif act=='scent':
+        ball((0,0,.069),(.088,.084,.085),teal,n=9)
+        rod((0,0,.132),(0,0,.174),.039,gold)
+        ball((0,0,.196),(.045,)*3,trim,n=6)
+        jewel(0,-.085,.077,.03,gold)
+    elif act=='hawk':
+        rod((0,0,-.031),(0,0,.063),.08,leather)
+        for s in [-1,1]:
+            rod((s*.038,0,.04),(s*.047,0,.134),.016,bronze)
+            leaf((s*.041,.076,.162),pi-.16*s,leather,.118)
+        ball((0,0,.21),(.102,.12,.143),cream)
+        for s in [-1,1]:
+            ball((.078*s,.042,.201),(.051,.114,.139),'734027',-.12*s)
+            for i in range(3):leaf((s*.104,-.004,.243-.041*i),pi+.41*s,bronze,.031)
+        ball((0,-.06,.361),(.092,.098,.091),leather)
+        ball((0,-.117,.344),(.084,.051,.056),cream)
+        for s in [-1,1]:ball((s*.046,-.158,.36),(.019,)*3,ink)
+        rod((0,-.154,.342),(0,-.216,.308),.033,gold,.005)
+
+def bazaar_pose(act,a,lift,glance,nod,turn,lean):
+    # Local wrist targets for the shared two-segment arm solver.
+    main=Vector((-.288,-.257,.936))
+    off=Vector((.274,-.252,.921))
+    tilt=roll=0.
+    sway=sin(3*a)
+    if act in ('tea','story'):
+        sip=lift if act=='tea' else glance
+        main+=Vector((.255,-.071,.348))*sip
+        tilt=-.88*sip
+        nod=.109*sip
+        lean+=.057*sip
+        turn*=1-sip
+        if act=='story':
+            off+=Vector((.107*sway,-.124,.301+.061*sin(4*a)))*lift
+            nod-=.128*lift*sway
+    elif act=='weave':
+        main=Vector((-.275,-.364,1.029+.214*lift+.034*sway))
+        off=main+Vector((.55,0,0))
+        nod-=.126*glance
+    elif act=='fan':
+        main=Vector((-.246,-.298,.976+.163*lift))
+        tilt=.29*sin(5*a)*lift
+        roll=-.28+.17*sway
+        off+=Vector((-.107,-.113,.207))*glance
+    elif act in ('spear','saber'):
+        turn=.46*sin(a)
+        main=Vector((-.369,-.246,.985 if act=='spear' else .928+.045*sway))
+        off+=Vector((.098,-.034,.627))*glance
+        nod=.075*sin(2*a)
+        lean*=.3
+    elif act=='oud':
+        main=Vector((-.139+.04*sin(8*a),-.419,.955-.067*sin(8*a)))
+        off=Vector((.25,-.361,1.222))+Vector((.077,0,.054))*sway
+        nod=.093*sin(4*a)
+    elif act=='drum':
+        main=Vector((-.093,-.31,1.14+.073*sin(6*a)))
+        off=Vector((.087,-.294,1.14-.073*sin(6*a)))
+        nod=.081*sway
+    elif act=='oranges':
+        main=Vector((-.072,-.358,.806+.098*lift))
+        off+=Vector((-.23,-.097,.161))*glance
+        nod-=.083*glance
+    elif act=='scales':
+        main=Vector((-.223,-.356,1.046+.264*lift))
+        roll=.134*sin(3*a)*lift
+        off+=Vector((-.166,-.084,.146))*glance
+        nod-=.162*lift
+    elif act=='scent':
+        main+=Vector((.19,-.061,.256))*lift
+        off+=Vector((-.207,-.064,.259))*glance
+        nod-=.116*lift
+    elif act=='hawk':
+        main=Vector((-.424,-.295,1.009+.25*lift))
+        off+=Vector((-.315,-.118,.277))*glance
+        turn=-.41*lift+.109*sin(a)
+    return main,off,tilt,roll,nod,turn,lean
+
+
+# Greenmarch. Each miniature workshop belongs to one movable scenery post.
+GREEN_LOOPS = dict(fork=16,water=14,hen=13,crook=17,bread=13,cheese=15,
+                   posy=14,book=16,bell=15,pennon=17,salute=16,forge=12,fiddle=12,cider=14)
+
+def rosette(x,y,z,r,c):
+    for i in range(5):
+        a=tau*i/5
+        ball((x+r*.62*cos(a),y,z+r*.62*sin(a)),(.51*r,.33*r,.51*r),c,n=6)
+    ball((x,y-r*.33,z),(.39*r,)*3,gold,n=6)
+
+def green_face(skin,hair,coat,trim,style,act):
+    ball((0,-.013,1.465),(.199,.186,.218),skin,n=16)
+    ball((0,.055,1.522),(.212,.186,.211),hair,n=16)
+    for s in (-1,1):
+        x=.078*s
+        ball((s*.19,-.02,1.44),(.043,.047,.061),skin)
+        ball((x,-.192,1.469),(.043,.015,.045),white)
+        ball((x,-.201,1.467),(.025,.013,.036),ink)
+        ball((x-.008,-.212,1.484),(.009,)*3,white,n=6)
+        rod((s*.034,-.195,1.524),(s*.117,-.176,1.536),.014,hair,.01)
+        ball((s*.113,-.151,1.417),(.032,.009,.014),'c46453',n=8)
+    ball((0,-.201,1.425),(.026,.023,.025),skin)
+    line([(-.06,-.181,1.389),(-.012,-.19,1.371),(.023,-.187,1.373),(.057,-.181,1.395)],.009,'702837')
+    if style=='helm':
+        # Bright steel bascinet with lifted visor and a swept two-tone crest.
+        rings([(0,.014,1.544,.249,.23),(0,.017,1.71,.211,.207),
+               (0,.021,1.797,.09,.127),(0,.046,1.817,.021,.022)],'7192ae',16)
+        band(1.548,.258,.238,.027,trim,.014)
+        slab(0,-.21,1.638,.166,.021,.065,silver)
+        for i in range(-3,4):slab(i*.044,-.234,1.638,.01,.006,.04,steel)
+        for s in (-1,1):
+            slab(s*.208,-.008,1.447,.036,.154,.123,steel,-s*.105)
+            rod((s*.199,-.163,1.331),(s*.221,-.165,1.56),.017,silver)
+            ball((s*.246,-.05,1.543),(.026,.042,.042),trim)
+            rings([(s*.157,.008,1.565,.046,.183),(s*.14,.005,1.702,.043,.156)],silver,8)
+        for i,col in enumerate((coat,trim,coat)):
+            x=.048*(i-1)
+            rings([(x,.35,1.683,.021,.024),(x,.249,1.859,.057,.127),
+                   (x,.112,1.912,.053,.131),(x,.06,1.955,.018,.032)],col,8)
+        band(1.77,.102,.107,.068,gold,.04)
+        return
+    for s in (-1,1):
+        for i in range(4):
+            ball((s*(.026+i*.046),-.154+.008*i,1.625-.011*i),(.062,.065,.081),hair,s*.44,n=8)
+        if style in ('braid','bonnet'):
+            for i in range(7):
+                ball((s*(.19+.016*(i%2)),-.042,1.486-.057*i),(.055,.058,.056),hair,n=8)
+            ball((s*.203,-.048,1.109),(.055,.06,.025),trim,n=8)
+            ball((s*.203,-.102,1.44),(.015,.018,.026),gold,n=6)
+        if style in ('beard','straw','scribe') or act=='cider':
+            ball((s*.052,-.188,1.399),(.067,.029,.021),hair,s*.24,n=8)
+            for i in range(4):
+                ball((s*(.019+.039*i),-.13+.011*i,1.3+.029*i),
+                     (.054,.066,.094 if style=='beard' else .06),hair,s*.28,n=8)
+    if style=='scribe':
+        for s in (-1,1):wheel(.079*s,-.224,1.467,.064,bronze)
+        rod((-.023,-.224,1.47),(.023,-.224,1.47),.009,gold)
+    if style=='braid':
+        ball((0,.036,1.637),(.229,.213,.137),hair,n=16)
+        ball((0,.194,1.702),(.141,.138,.136),hair)
+        band(1.643,.237,.226,.03,coat,.032)
+        for i in range(-3,4):
+            a=i*.36
+            rosette(.229*sin(a),.024-.228*cos(a),1.656,.041,trim if i%2 else cream)
+    elif style=='straw':
+        rings([(0,0,1.567,.386,.36),(0,0,1.593,.381,.36),
+               (0,0,1.66,.237,.224),(0,0,1.789,.19,.175),(0,0,1.816,.141,.122)],'e7a443',20)
+        band(1.659,.241,.227,.046,coat)
+        band(1.596,.365,.346,.012,'ffe084')
+        leaf((-.215,-.097,1.68),-.66,'90ac2b',.117)
+    elif style in ('cap','bonnet'):
+        band(1.574,.237,.215,.064,trim,.021)
+        for i in range(8):
+            a=i*tau/8
+            ball((.139*cos(a),.04+.126*sin(a),1.701),(.129,.123,.114 if act=='bread' else .085),cream if act!='cider' else coat,n=9)
+        ball((0,.05,1.713),(.152,.163,.108),cream if act!='cider' else coat)
+        if style=='bonnet':rosette(.186,-.144,1.621,.06,coat)
+    elif style in ('beret','scribe'):
+        ball((.045,.033,1.688),(.276,.241,.116),coat,.19,n=16)
+        band(1.623,.241,.249,.036,trim,-.001)
+        leaf((-.187,-.139,1.635),-.48,cream,.21)
+        jewel(-.185,-.153,1.632,.035,red)
+    else:
+        ball((0,.021,1.63),(.217,.219,.142),hair)
+        band(1.58,.233,.229,.045,trim,.018)
+
+def green_coat(act,w,coat,trim):
+    knight=act in ('pennon','salute')
+    long=act in ('water','posy','hen','book','fiddle')
+    hem=.22 if long else (.685 if act=='cider' else .5)
+    width=w+(.118 if long else .064)
+    rings([(0,0,hem,width,.242),(0,0,.794,w+.038,.181),(0,0,.92,w,.152),
+           (0,0,1.14,w+.044,.176),(0,0,1.236,.12,.125)],coat,16)
+    band(hem,width+.004,.246,.035,trim)
+    band(hem+.055,width,.243,.012,cream)
+    if knight:
+        mail(.56,w+.068,.249,6)
+        rings([(0,0,.858,w+.03,.184),(0,0,1.045,w+.075,.213),
+               (0,0,1.185,w+.06,.199),(0,0,1.248,.149,.148)],'809fbd',16)
+        rings([(0,.219,.348,.291,.04),(0,.173,1.124,.253,.057),(0,.07,1.227,.202,.04)],coat,12)
+        slab(0,-.224,1.043,.089,.012,.159,coat)
+        slab(0,-.253,.643,.092,.012,.166,coat)
+        for s in (-1,1):
+            for i in range(3):
+                x=s*(.247+.011*i)
+                rod((x,0,1.037+.06*i),(x,0,1.095+.06*i),.145-i*.008,steel if i==0 else silver,.114-i*.008)
+                rod((x,0,1.037+.06*i),(x,0,1.052+.06*i),.147-i*.008,trim)
+            ball((s*.115,-.088,.452),(.096,.061,.092),silver,n=8)
+        rosette(0,-.246,1.055,.065,trim)
+        line([(.234,-.07,.845),(.28,.183,.532),(.327,.37,.294)],.05,leather)
+        rod((.234,-.07,.845),(.191,-.192,.967),.025,gold)
+        rod((.155,-.074,.832),(.32,-.07,.867),.016,trim)
+    elif act in ('bread','cheese','forge','water','hen'):
+        apron='6d3628' if act=='forge' else 'fff0cc'
+        for s in (-1,1):
+            rod((s*.159,-.103,1.175),(s*.093,-.186,1.036),.023,apron)
+        slab(0,-.18,.979,.131,.013,.118,apron)
+        low=.34 if long else .48
+        rings([(0,-.247,low,.181,.019),(0,-.18,.81,.157,.022)],apron,10)
+        slab(0,-.268,low+.046,.146,.008,.012,trim)
+        slab(0,-.268,low+.074,.146,.008,.006,trim)
+    else:
+        for i in range(4):
+            ball((0,-.18,.935+i*.056),(.016,)*3,bronze,n=7)
+        for s in (-1,1):rod((s*.157,-.13,1.193),(0,-.196,1.072),.02,trim)
+    band(.792,w+.048,.19,.084,leather)
+    slab(0,-.205,.832,.052,.016,.034,bronze)
+    slab(0,-.224,.832,.031,.008,.018,leather)
+    ball((w,-.129,.756),(.081,.064,.083),'935533')
+    ball((w,-.19,.782),(.016,)*3,gold)
+    band(1.167,.211,.187,.075,coat if knight else trim)
+    band(1.167,.216,.19,.015,gold if knight else cream)
+    if act=='crook':
+        for i in range(12):
+            t=tau*i/12
+            ball((.208*cos(t),.17*sin(t),1.17),(.093,.084,.093),cream,n=7)
+
+def green_prop(act,coat,trim,left):
+    wood='9f562d'
+    if left:
+        if act=='salute':
+            # Kite shield, enamel field and a silver rose.
+            for k,c in enumerate([trim,coat]):
+                y=-.094-.027*k
+                rings([(0,y,-.398+.046*k,.01,.025),(0,y,-.145,.226-.029*k,.035),
+                       (0,y,.229-.027*k,.256-.028*k,.035),(0,y,.283-.026*k,.14,.035)],c,8)
+            slab(0,-.165,.019,.012,.008,.221,trim)
+            rosette(0,-.177,.042,.135,cream)
+        if act=='bell':
+            slab(.112,0,.03,.146,.025,.166,cream)
+            for h in [-.136,.196]:rod((-.054,0,h),(.278,0,h),.03,'e39f57')
+            for j in range(4):slab(.118,-.028,.137-.038*j,.064+.013*(j%3),.004,.006,leather)
+            rosette(.182,-.031,-.072,.045,red)
+        if act=='fiddle':
+            # Pegbox, neck, soundboard and four strings run back to the shoulder.
+            for x,r in [(-.29,.138),(-.137,.098)]:
+                ball((x,0,.023),(r,.061,r*.82),wood)
+                ball((x,-.029,.023),(r*.96,.05,r*.774),'dd8933')
+            rod((-.298,-.061,.012),(.136,-.061,.012),.027,leather)
+            for i in [-1,0,1]:
+                rod((-.371,-.093,.012+i*.01),(.091,-.093,.012+i*.01),.003,cream,n=5)
+                rod((.049+.034*i,-.058,-.04),(.049+.034*i,-.058,.064),.011,bronze)
+        return
+    if act in ('fork','crook','pennon'):
+        rod((0,0,-.945),(0,0,.834),.023,wood)
+        for h in (-.94,.562,.811):rod((0,0,h),(0,0,h+.033),.031,bronze)
+        if act=='fork':
+            rod((-.148,0,.837),(.148,0,.837),.027,steel)
+            for x in [-.148,0,.148]:rod((x,0,.83),(x,-.03,1.105),.023,silver,.004)
+        elif act=='crook':
+            line([(-.107+.107*cos(.184*i),0,.831+.107*sin(.184*i)) for i in range(22)],.024,'cf8045')
+        else:
+            rod((0,0,.832),(0,0,1.23),.022,bronze)
+            ball((0,0,1.171),(.057,)*3,trim,n=7)
+            rod((0,0,1.215),(0,0,1.427),.064,silver,.002,4)
+            for i in range(10):
+                x=-.028-i*.044
+                h=.126*(1-i*.064)
+                slab(x,.04*sin(i*.68),.966,.024,.016,h,coat)
+                for s in (-1,1):slab(x,.04*sin(i*.68),.966+s*h,.024,.016,.009,trim)
+            rosette(-.128,-.003,.971,.067,cream)
+    elif act=='water':
+        for h in (-.29,-.117):rod((0,0,h),(0,0,h+.024),.148,bronze)
+        rod((0,0,-.28),(0,0,-.11),.144,'38847a',.121)
+        line([(-.104,0,-.133),(-.104,0,0),(.103,0,0),(.103,0,-.133)],.017,bronze)
+        rod((0,-.07,-.224),(0,-.339,-.068),.035,'38847a',.019)
+        rod((0,-.319,-.079),(0,-.375,-.049),.022,bronze,.058)
+    elif act=='hen':
+        ball((.049,0,.161),(.191,.126,.136),cream)
+        for j in range(4):leaf((.179,0,.172),.58+.29*j,('ca925a',cream)[j%2],.109)
+        ball((.066,-.108,.164),(.121,.034,.073),'f4cd94',.33)
+        ball((-.079,0,.257),(.102,.102,.107),cream)
+        for j in range(3):ball((-.111+.032*j,0,.351),(.022,.032,.043),red,n=7)
+        ball((-.104,-.098,.279),(.017,)*3,ink)
+        rod((-.149,-.048,.247),(-.232,-.091,.23),.037,gold,.004)
+        ball((-.153,-.044,.202),(.024,.024,.036),red)
+    elif act in ('bread','cheese'):
+        rod((.191,0,.034),(.191,0,.062),.254,wood,n=18)
+        rod((.191,0,.058),(.191,0,.079),.257,bronze,n=18)
+        if act=='bread':
+            for j in range(-1,2):
+                y=j*.124
+                ball((.191,y,.135),(.182,.06,.073),'c57525' if j else 'eb9d36')
+                for i in [-1,0,1]:
+                    ball((.191+.073*i,y,.198-.006*abs(i)),(.016,.043,.008),cream,n=6)
+        else:
+            for x,y,z,r in [(.149,0,.078,.152),(.171,0,.174,.113),(.361,-.052,.078,.062)]:
+                rod((x,y,z),(x,y,z+.092),r,'ffbc30')
+                rod((x,y,z+.022),(x,y,z+.049),r+.004,red)
+                rod((x,y,z+.09),(x,y,z+.099),r,'fff09a')
+    elif act=='posy':
+        for i in range(9):
+            a=tau*i/9
+            p=(.151*cos(a),.076*sin(a),.29+.09*sin(2*a))
+            rod((-.041*cos(a),0,-.13),p,.008,'438832',n=5)
+            leaf((p[0]*.63,0,.14),.98*cos(a),'74a932',.094)
+            rosette(*p,.076,[cream,'de2554','9271ea','f6961b'][i%4])
+        ball((0,0,.08),(.072,.046,.026),red)
+    elif act=='book':
+        for x in (.09,.27):
+            slab(x,0,.02,.094,.116,.032,leather)
+            slab(x,0,.061,.084,.108,.023,cream)
+            for i in range(6):slab(x,.065-.023*i,.087,.057,.003,.003,ink)
+        slab(.191,0,.089,.009,.124,.004,red)
+    elif act=='bell':
+        rod((0,0,-.108),(0,0,.108),.019,wood)
+        rings([(0,0,z,r,r) for z,r in [(-.264,.124),(-.239,.116),(-.191,.072),(-.104,.061),(-.079,.024)]],gold,14)
+        ball((0,0,-.266),(.034,)*3,bronze,n=8)
+    elif act=='forge':
+        rod((0,.091,0),(0,-.26,0),.026,wood)
+        slab(0,-.253,0,.076,.061,.123,steel)
+        for s in [-1,1]:slab(0,-.253,.115*s,.08,.066,.016,silver)
+    elif act=='fiddle':
+        rod((0,0,-.106),(0,0,.643),.011,leather)
+        rod((0,.022,-.079),(0,.022,.625),.005,cream)
+        for z in (-.076,.623):slab(0,.01,z,.015,.022,.016,bronze)
+    elif act=='cider':
+        rod((0,0,-.072),(0,0,.113),.081,wood,.09)
+        for z in [-.069,.082]:rod((0,0,z),(0,0,z+.022),.093,bronze)
+        for i in range(7):
+            a=tau*i/7
+            ball((.053*cos(a),.051*sin(a),.117),(.045,.037,.026),cream,n=7)
+        rod((0,0,.11),(0,0,.138),.049,cream)
+
+def green_anvil():
+    cask(-.12,-.564,.465,.196)
+    slab(-.12,-.564,.493,.199,.131,.028,steel)
+    slab(-.12,-.564,.562,.099,.085,.081,steel)
+    slab(-.12,-.564,.657,.224,.117,.048,steel)
+    rod((.074,-.56,.663),(.299,-.56,.678),.079,silver,.004)
+    slab(-.12,-.564,.701,.221,.112,.01,silver)
+    slab(-.09,-.564,.726,.15,.043,.016,'ff6321')
+    slab(-.14,-.564,.744,.077,.034,.005,'ffc33d')
+
+def green_pose(act,a,lift,glance,nod,turn,lean):
+    hand=Vector((-.288,-.257,.936))
+    other=Vector((.274,-.252,.921))
+    tilt=roll=0.
+    sway=sin(3*a)
+    if act in ('fork','crook','pennon'):
+        hand=Vector((-.375,-.183-.164*lift if act=='fork' else -.183,.956))
+        hand.z+=.174*lift if act=='fork' else 0
+        roll=-.34*lift if act=='fork' else -.063*sin(a)
+        other+=Vector((.048,-.07,.637))*glance
+        turn=.41*sin(a)
+        lean*=.28
+    elif act=='salute':
+        hand+=Vector((.183,-.028,.203))*lift
+        other=Vector((.302,-.336,.915+.043*lift))
+        nod+=.208*lift
+        turn=.48*sin(a)*(1-lift)
+    elif act=='water':
+        hand+=Vector((-.037,-.316,.064))*lift
+        tilt=.99*lift
+        nod+=.267*lift
+        lean+=.127*lift
+        other+=Vector((-.105,-.095,.055))*lift
+    elif act=='hen':
+        hand=Vector((-.057,-.327,.893+.082*lift))
+        other=Vector((.143-.164*glance,-.326,1.036+.172*glance+.037*sway))
+        nod+=.17*glance
+    elif act in ('bread','cheese','book'):
+        hand=Vector((-.19,-.389,.872+.129*lift))
+        other=hand+Vector((.38,0,0))
+        tilt=-.29 if act=='book' else -.044*lift
+        nod+=.32 if act=='book' else .143*glance
+        turn*=.33 if act=='book' else 1
+    elif act=='posy':
+        hand+=Vector((.082,-.103,.14))*lift
+        other+=Vector((-.217,-.113,.216))*glance
+        nod-=.126*lift
+    elif act=='bell':
+        hand+=Vector((-.088,-.099,.382+.084*sin(10*a)))*lift
+        tilt=.54*sin(10*a)*lift
+        other.z+=.231*glance
+        nod+=.18*glance
+    elif act=='forge':
+        # Follow a short backswing with a faster strike, then rest on the billet.
+        beat=(3*a/tau)%1
+        windup=min(1.,beat/.32)
+        strike=windup*windup*(3-2*windup)*(1-min(1.,max(0.,(beat-.32)/.12))**2)
+        hand=Vector((-.154,-.307,.878+.313*strike))
+        tilt=-.854*strike
+        nod=.21-.176*strike
+        lean=0
+        turn=.08*sway
+    elif act=='fiddle':
+        other=Vector((.294,-.321,1.193))
+        hand=Vector((-.019,-.453,1.02+.138*sin(9*a)))
+        roll=.241+.07*sin(3*a)
+        nod=.109+.055*sin(6*a)
+    elif act=='cider':
+        hand+=Vector((.234,-.107,.369))*lift
+        tilt=-.97*lift
+        turn*=1-lift
+        other+=Vector((.109,-.081,.416+.062*sway))*glance
+        nod-=.126*lift+.103*sway*glance
+    return hand,other,tilt,roll,nod,turn,lean
+
+
 def market_actor(key,d):
     act=d['activity']
-    seated=act in ('roll','cards','sip','toast')
+    ash=d.get('ashkari')
+    green=d.get('greenmarch')
+    seated=act in ('roll','cards','sip','toast','tea','story','cider')
     bow=act in ('watch','spy')
     skin,hair,coat,trim=d['colors']
-    w=.222 if act in ('sip','plot') else .187
+    w=.222 if act in ('sip','plot','spear','saber','tea','salute','pennon','forge','cider') else .187
     dz=-.205 if seated else 0
     base=group("Doublet")
-    if seated:
+    if act=='forge':green_anvil()
+    if seated and ash:
+        tea_corner(act,coat,trim)
+    elif seated:
         cask(0,.023,.452,.191)
         if act=='roll':
             cask(0,-.81,.704,.304)
@@ -548,45 +1151,52 @@ def market_actor(key,d):
         ball((x,y-.056,.036),(.098,.159,.036),ink)
     finish(base)
     body=group("Mantle",(0,0,.751),base)
-    rings([(0,0,.681,w+.046,.181),(0,0,.901,w,.142),(0,0,1.133,w+.038,.176),
-           (0,0,1.248,.126,.112)],coat,16)
-    band(.792,w+.048,.19,.093,'562c28')
-    band(.803,w+.052,.194,.015,bronze)
-    slab(0,-.201,.84,.054,.018,.039,bronze)
-    slab(0,-.222,.84,.035,.01,.024,ink)
-    for s in [-1,1]:
-        ball((s*w*.87,-.117,.81),(.067,.071,.091),leather)
-        jewel(s*w*.87,-.188,.828,.016,bronze)
-        rod((s*w,-.108,1.168),(-s*.141,-.162,.866),.029,'90432c')
-        rod((s*w,-.138,1.168),(-s*.141,-.192,.866),.006,bronze)
-    # A belted dirk in a dark sheath, with bright metal throat and chape.
-    for a,b,r,c in [(0,.38,.037,black),(.32,.36,.044,bronze),(.36,.52,.025,'90432c')]:
-        rod((w+.082,.224-a*.56,.462+a),(w+.082,.224-b*.56,.462+b),r,c)
-    rod((w+.082,-.071,.79),(w+.082,.085,.881),.018,bronze)
-    ball((w+.082,-.071,.982),(.034,)*3,trim,n=8)
-    for z,r,c in [(1.13,.263,trim),(1.159,.27,coat),(1.217,.241,trim)]:
-        band(z,r,.203,.049,c)
-    jewel(0,-.205,1.163,.044,trim)
-    hem=.628 if seated else .29
-    rings([(0,.202,hem,.289,.081),(0,.176,1.132,.298,.137),(0,.017,1.252,.158,.14)],coat,12)
-    rings([(0,.202,hem,.294,.086),(0,.202,hem+.037,.294,.086)],trim)
-    # The same watchful eye as the red banners on the market stairs.
-    for s in (-1,1):
-        line([(-.145,.294,.948),(0,.32,.948+.083*s),(.145,.294,.948)],.012,trim)
-        line([(s*.218,.254,hem+.01),(s*.232,.266,1.12)],.009,trim)
-    ball((0,.318,.948),(.032,.016,.052),bronze,n=6)
-    if bow:
-        rod((.092,.236,.782),(-.261,.243,1.32),.086,leather,.105)
-        rod((-.243,.243,1.286),(-.269,.243,1.332),.11,bronze)
-        for i in range(4):
-            x=-.211-.034*i
-            tip=(x-.133,.255,1.532+.04*sin(i*2))
-            rod((x,.248,1.27),tip,.009,'bc8543')
-            leaf(tip,-.53,trim if i%2 else cream,.075)
-        if act=='spy':recurved_bow(.321,.272,.907,trim)
+    if green:
+        green_coat(act,w,coat,trim)
+    elif ash:
+        bazaar_robe(act,w,coat,trim,seated)
+    else:
+        rings([(0,0,.681,w+.046,.181),(0,0,.901,w,.142),(0,0,1.133,w+.038,.176),
+               (0,0,1.248,.126,.112)],coat,16)
+        band(.792,w+.048,.19,.093,'562c28')
+        band(.803,w+.052,.194,.015,bronze)
+        slab(0,-.201,.84,.054,.018,.039,bronze)
+        slab(0,-.222,.84,.035,.01,.024,ink)
+        for s in [-1,1]:
+            ball((s*w*.87,-.117,.81),(.067,.071,.091),leather)
+            jewel(s*w*.87,-.188,.828,.016,bronze)
+            rod((s*w,-.108,1.168),(-s*.141,-.162,.866),.029,'90432c')
+            rod((s*w,-.138,1.168),(-s*.141,-.192,.866),.006,bronze)
+        # A belted dirk in a dark sheath, with bright metal throat and chape.
+        for a,b,r,c in [(0,.38,.037,black),(.32,.36,.044,bronze),(.36,.52,.025,'90432c')]:
+            rod((w+.082,.224-a*.56,.462+a),(w+.082,.224-b*.56,.462+b),r,c)
+        rod((w+.082,-.071,.79),(w+.082,.085,.881),.018,bronze)
+        ball((w+.082,-.071,.982),(.034,)*3,trim,n=8)
+        for z,r,c in [(1.13,.263,trim),(1.159,.27,coat),(1.217,.241,trim)]:
+            band(z,r,.203,.049,c)
+        jewel(0,-.205,1.163,.044,trim)
+        hem=.628 if seated else .29
+        rings([(0,.202,hem,.289,.081),(0,.176,1.132,.298,.137),(0,.017,1.252,.158,.14)],coat,12)
+        rings([(0,.202,hem,.294,.086),(0,.202,hem+.037,.294,.086)],trim)
+        # The same watchful eye as the red banners on the market stairs.
+        for s in (-1,1):
+            line([(-.145,.294,.948),(0,.32,.948+.083*s),(.145,.294,.948)],.012,trim)
+            line([(s*.218,.254,hem+.01),(s*.232,.266,1.12)],.009,trim)
+        ball((0,.318,.948),(.032,.016,.052),bronze,n=6)
+        if bow:
+            rod((.092,.236,.782),(-.261,.243,1.32),.086,leather,.105)
+            rod((-.243,.243,1.286),(-.269,.243,1.332),.11,bronze)
+            for i in range(4):
+                x=-.211-.034*i
+                tip=(x-.133,.255,1.532+.04*sin(i*2))
+                rod((x,.248,1.27),tip,.009,'bc8543')
+                leaf(tip,-.53,trim if i%2 else cream,.075)
+            if act=='spy':recurved_bow(.321,.272,.907,trim)
     finish(body)
     head=group("Face",(0,0,1.26),body)
-    outlaw_head(skin,hair,coat,trim,act not in ('sip','toast','whisper'))
+    if green:green_face(skin,hair,coat,trim,green,act)
+    elif ash:bazaar_face(skin,hair,coat,trim,ash,act)
+    else:outlaw_head(skin,hair,coat,trim,act not in ('sip','toast','whisper'))
     finish(head)
     arms=[]
     for s in [-1,1]:
@@ -598,16 +1208,19 @@ def market_actor(key,d):
         sleeve.location=Vector((s*w,0,1.145-.751))
         cuff=group("Bracer",(0,0,0),body)
         ball((0,0,0),(.072,)*3,black)
-        rod((0,0,0),(0,0,.249),.078,leather,.057)
+        rod((0,0,0),(0,0,.249),.078,coat if ash or green else leather,.057)
         for z in [.052,.177,.214]:rod((0,0,z),(0,0,z+.016),.081-z*.075,bronze)
         finish(cuff)
         hand=group("Greeting" if s<0 else "Tool",(0,0,0),body)
-        ball((0,0,0),(.063,.06,.068),black)
+        ball((0,0,0),(.063,.06,.068),skin if ash or green else black)
         for j in [-1,0,1]:ball((0,-.051,.028*j),(.045,.018,.016),skin,n=7)
-        if s<0:contraband(act,trim)
+        if green:green_prop(act,coat,trim,s>0)
+        elif s<0:
+            if ash:bazaar_prop(act,coat,trim)
+            else:contraband(act,trim)
         finish(hand)
         arms.append((s,sleeve,cuff,hand))
-    dice=[]
+    extras=[]
     if act=='roll':
         for i in range(2):
             die=group("IvoryDie",(0,0,0),base)
@@ -618,20 +1231,32 @@ def market_actor(key,d):
                     ball((.039*s,.021*j,-.021*j),(.009,)*3,red,n=6)
                 ball((0,.039*s,0),(.011,)*3,ink,n=6)
             finish(die)
-            dice.append(die)
+            extras.append(die)
+    # A few baked sprays stay attached when an editor moves the whole post.
+    if act in ('water','forge'):
+        water=act=='water'
+        for i in range(5):
+            spray=group('WaterDrop' if water else 'Ember',(0,0,0),base)
+            for x in (-1,1):
+                ball((x*.019,.008*x,.014*x),(.011,.011,.029 if water else .015),
+                     ('70ccef' if x<0 else 'beefff') if water else ('ff8e25' if x<0 else 'ffde65'),n=5)
+            finish(spray)
+            extras.append(spray)
     body.location.z+=dz
-    animate_market(act,body,head,arms,dice)
+    animate_market(act,body,head,arms,extras)
 
-def animate_market(act,body,head,arms,dice):
+def animate_market(act,body,head,arms,extras):
     # Bake hand targets to simple mesh transforms. No runtime IK or scripts.
-    length={'roll':168,'cards':168,'sip':216,'toast':192,'spy':240,
-            'watch':204,'plot':192,'whisper':192}[act]
+    length=GREEN_LOOPS[act]*24 if act in GREEN_LOOPS else {'roll':168,'cards':168,'sip':216,'toast':192,'spy':240,
+            'watch':204,'plot':192,'whisper':192,
+            'tea':336,'story':336,'weave':288,'fan':312,'spear':384,'saber':360,
+            'oud':264,'drum':288,'oranges':312,'scales':312,'scent':348,'hawk':372}[act]
     def smooth(a,b,u):
         t=min(1.,max(0.,(u-a)/(b-a)))
         return t*t*(3-2*t)
     def reach(start,end):
         return (end-start).to_track_quat('Z','Y')
-    nodes=[head,body]+[part for _,*pieces in arms for part in pieces]+dice
+    nodes=[head,body]+[part for _,*pieces in arms for part in pieces]+extras
     for f in range(0,length+1,3):
         u=f/length
         a=tau*u
@@ -645,7 +1270,7 @@ def animate_market(act,body,head,arms,dice):
         lean=.04*sin(2*a)
         main=Vector((-.288,-.272,.918))
         off=Vector((.296,-.246,.886))
-        tilt=0.
+        tilt=roll=0.
         if act in ('sip','toast'):
             to_lips=lift if act=='sip' else pulse(.66,.76,.82,.96)
             cheer=lift if act=='toast' else 0
@@ -662,7 +1287,7 @@ def animate_market(act,body,head,arms,dice):
             main.z+=.052*shake*sin(14*a)
             lean-=.223*toss
             nod-=.205*glance
-            for i,die in enumerate(dice):
+            for i,die in enumerate(extras):
                 # Small dice disappear into the closed fist on the pickup.
                 t=smooth(.294,.455+.012*i,u)
                 hop=abs(sin(t*pi*1.6))*(1-t)*.33
@@ -695,12 +1320,34 @@ def animate_market(act,body,head,arms,dice):
             off+=Vector((-.146,-.053,.449))*glance
             lean-=.17*glance
             turn+=.276*lift
+        elif act in GREEN_LOOPS:
+            main,off,tilt,roll,nod,turn,lean=green_pose(act,a,lift,glance,nod,turn,lean)
+        else:
+            main,off,tilt,roll,nod,turn,lean=bazaar_pose(act,a,lift,glance,nod,turn,lean)
         body.rotation_euler=(lean,.028*sin(a),.33*sin(2*a) if act=='spy' else .057*sin(a))
+        if act=='forge':
+            body.rotation_euler=(0,0,0)
+            t=((3*u)%1-.44)/.125
+            for i,spark in enumerate(extras):
+                angle=i*tau/5
+                q=min(1.,max(0.,t))
+                spark.location=(-.143+.32*q*cos(angle),-.565+.26*q*sin(angle),.752+.94*q*(1-q)-.194*q)
+                spark.scale=(max(.001,sin(pi*q)**.5),)*3
+        if act=='water':
+            # Start at the transformed spout, following the torso lean.
+            spout=main+Euler((tilt,0,0)).to_matrix()@Vector((0,-.375,-.049))
+            joint=Vector((0,0,.751))
+            start=joint+body.rotation_euler.to_matrix()@(spout-joint)
+            for i,drop in enumerate(extras):
+                t=(f/12.+i*.2)%1
+                drop.location=start+Vector((.038*t*sin(i*3),-.29*t,-(start.z-.026)*t*t))
+                drop.scale=(max(.001,pulse(.239,.298,.491,.553)*sin(pi*t)**.5),)*3
         head.rotation_euler=(nod,.052*sin(a),turn)
         for s,sleeve,cuff,hand in arms:
             shoulder=sleeve.location
             target=(main if s<0 else off)-Vector((0,0,.751))
-            target.z+=.017*sin(2*a+s)
+            if act not in ('weave','drum') and act not in GREEN_LOOPS and not (s<0 and act=='spear'):
+                target.z+=.017*sin(2*a+s)
             # Bend down and out so neither elbow pops through the cloak.
             delta=target-shoulder
             bend=Vector((s*.48,.18,-1))
@@ -708,7 +1355,12 @@ def animate_market(act,body,head,arms,dice):
             elbow=shoulder.lerp(target,.5)+bend*max(0,.271**2-.25*delta.length_squared)**.5
             cuff.location=elbow
             hand.location=target
-            hand.rotation_euler=(tilt if s<0 else 0,.087*sin(a)*s,.065*sin(2*a))
+            if act in GREEN_LOOPS:
+                hand.rotation_euler=(tilt if s<0 else 0,roll if s<0 else 0,0)
+            elif act in ('weave','spear','scales'):
+                hand.rotation_euler=(0,roll,0)
+            else:
+                hand.rotation_euler=(tilt if s<0 else 0,roll+.087*sin(a)*s,.065*sin(2*a))
             for part,start,end,size in [(sleeve,shoulder,elbow,.26),(cuff,elbow,target,.249)]:
                 part.rotation_mode='QUATERNION'
                 part.rotation_quaternion=reach(start,end)

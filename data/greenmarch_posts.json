@@ -1,0 +1,16 @@
+[
+  {"id": 1400, "key": "hew", "x": -9.25, "z": 27.75, "height": 0, "yaw": 27},
+  {"id": 1401, "key": "rosie", "x": 9.75, "z": 27.75, "height": 0, "yaw": 78},
+  {"id": 1402, "key": "merrin", "x": -16.25, "z": 25.25, "height": 0, "yaw": 62},
+  {"id": 1403, "key": "duncan", "x": 14.75, "z": -17.25, "height": 0, "yaw": -35},
+  {"id": 1404, "key": "bunty", "x": 26.25, "z": 6.25, "height": 0, "yaw": 29},
+  {"id": 1405, "key": "kit", "x": 28.75, "z": 6.25, "height": 0, "yaw": -37},
+  {"id": 1406, "key": "viola", "x": 26.25, "z": -5.75, "height": 0, "yaw": -24},
+  {"id": 1407, "key": "quill", "x": -7.25, "z": -3.75, "height": 0, "yaw": 28},
+  {"id": 1408, "key": "hugh", "x": 1.25, "z": -4.75, "height": 0, "yaw": -28},
+  {"id": 1409, "key": "alric", "x": 41.75, "z": -1.75, "height": 0, "yaw": -18},
+  {"id": 1410, "key": "rowena", "x": -28.25, "z": 3.25, "height": 0, "yaw": 68},
+  {"id": 1411, "key": "coal", "x": -24.75, "z": 8.75, "height": 0, "yaw": 24},
+  {"id": 1412, "key": "fiddle", "x": -1.25, "z": 9.75, "height": 0, "yaw": -25},
+  {"id": 1413, "key": "toasty", "x": -3.75, "z": 10.25, "height": 0, "yaw": 74}
+]

@@ -182,8 +182,8 @@ func build(controller: Node) -> void:
 		if RegionState.current_id()=="desert" and id not in [Goods.BANKER,Goods.AUCTIONEER] and not (Goods.MILL <= id and id < Goods.ARENA):
 			continue
 		_register(id,Furniture.new().build(game.map,id))
-	if RegionState.current_id() == "desert" and not game.player.network:
-		_market_crew().populate(Camp.BAZAAR_POSTS)
+	if not game.player.network:
+		_market_crew().populate(Camp.TOWN_POSTS if RegionState.current_id() == "town" else Camp.BAZAAR_POSTS)
 	_setup_panels()
 
 func _setup_panels() -> void:

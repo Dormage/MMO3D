@@ -32,13 +32,14 @@ func _start() -> void:
 	# Ambient scenery follows the dashboard draft, including the attached dice.
 	var posts = JSON.parse_string(FileAccess.get_file_as_string(Camp.POSTS))
 	posts.append_array(JSON.parse_string(FileAccess.get_file_as_string(Camp.BAZAAR_POSTS)))
+	posts.append_array(JSON.parse_string(FileAccess.get_file_as_string(Camp.TOWN_POSTS)))
 	for row in posts:
 		if villagers[row.key].has("activity"):
 			draft.sites.append({"layer":"npcs","key":row.key,"point":row,"index":int(row.id)-1,"yaw":row.yaw})
 	_apply(draft)
 	var roller = props["npcs/rattle/1114"]
 	var anim = roller.find_child("AnimationPlayer",true,false)
-	if activity_points.size()!=20 or not anim.is_playing() or not roller.find_child("IvoryDie*",true,false):
+	if activity_points.size()!=34 or not anim.is_playing() or not roller.find_child("IvoryDie*",true,false):
 		quit(1)
 		return
 	draft.sites[0].point.x = 2.

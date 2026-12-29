@@ -21,8 +21,10 @@ func _run() -> void:
 	var town = game.town_services
 	var spawn: Vector3 = game.player.global_position
 	var failed := 0
-	if city == "desert":
-		failed += _check_bazaar(game)
+	if city == "town":
+		failed += _check_residents(game,"greenmarch_crowd",14)
+	elif city == "desert":
+		failed += _check_residents(game,"bazaar_crowd",12)
 	var stations := [Goods.BANKER,Goods.AUCTIONEER] + range(Goods.MILL,Goods.ARENA)
 	if city == "town":
 		stations.append(Goods.BENCH)
@@ -69,10 +71,10 @@ func _run() -> void:
 	print("CITY_SERVICES ",city," failures=",failed)
 	quit(1 if failed else 0)
 
-func _check_bazaar(game) -> int:
-	var actors := get_nodes_in_group("bazaar_crowd")
-	if actors.size() != 12:
-		push_error("Expected 12 Bazaar residents, got %d" % actors.size())
+func _check_residents(game, group: String, expected: int) -> int:
+	var actors := get_nodes_in_group(group)
+	if actors.size() != expected:
+		push_error("Expected %d in %s, got %d" % [expected,group,actors.size()])
 		return 1
 	var space: PhysicsDirectSpaceState3D = game.get_world_3d().direct_space_state
 	var query := PhysicsShapeQueryParameters3D.new()
@@ -91,7 +93,7 @@ func _check_bazaar(game) -> int:
 				or game.nav.closest(pos).distance_to(pos) > 0.5
 				or not space.intersect_shape(query,1).is_empty()
 				or not ground or absf(ground.position.y - pos.y) > 0.04):
-			push_error("Check Bazaar resident %s at %s" % [actor.name,pos])
+			push_error("Check resident %s at %s" % [actor.name,pos])
 			failures += 1
-	print("BAZAAR residents=",actors.size()," failures=",failures)
+	print(group," residents=",actors.size()," failures=",failures)
 	return failures

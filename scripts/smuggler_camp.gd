@@ -2,6 +2,7 @@ extends Node3D
 ## Decorative posts use the same IDs and transforms as the world editor.
 ## They have no collision shapes, service labels or interaction targets.
 const Cast = preload("res://scripts/townsfolk.gd")
+const TOWN_POSTS := "res://data/greenmarch_posts.json"
 const BAZAAR_POSTS := "res://data/bazaar_posts.json"
 const POSTS := "res://data/black_market_posts.json"
 # Deformed player Idle measures 2.316 m from sole to crown. These rigs use
@@ -44,7 +45,12 @@ func place(id: int, key: String, point: Vector3, yaw: float) -> void:
 		actor.name = "%s_%d" % [key,id]
 		actor.set_meta("person",key)
 		add_child(actor)
-		actor.add_to_group("bazaar_crowd" if roster[key].has("ashkari") else "smugglers")
+		if roster[key].has("greenmarch"):
+			actor.add_to_group("greenmarch_crowd")
+		elif roster[key].has("ashkari"):
+			actor.add_to_group("bazaar_crowd")
+		else:
+			actor.add_to_group("smugglers")
 		var anim := actor.find_child("AnimationPlayer",true,false) as AnimationPlayer
 		if not roster[key].has("activity"):
 			anim.seek(fmod(id*1.618,anim.current_animation_length),true)
