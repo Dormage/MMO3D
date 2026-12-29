@@ -88,6 +88,8 @@ pub struct Sim {
     pub bot_key: Option<String>,
     /// When each character last finished a piece at the crafting bench.
     pub crafted_at: HashMap<i64, i64>,
+    /// Which songs play on which map.
+    pub music: crate::game::models::music::Music,
     /// The oldest client version that still works with this server, from
     /// `data/client_version.json`. Zero admits clients that do not say.
     pub oldest_client: i32,
@@ -177,6 +179,7 @@ impl Sim {
             dirty_combat: HashMap::new(),
             bot_key: None,
             crafted_at: HashMap::new(),
+            music: Default::default(),
         }
     }
 

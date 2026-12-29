@@ -175,6 +175,11 @@ pub fn run() -> anyhow::Result<()> {
         println!("Bots may sign in with the key in {}", file.display());
     }
     sim.combat.raid.ready_ms = brood_ready;
+    sim.music = crate::game::models::music::Music::load(
+        &config.data_dir.join("music.json"),
+        &config.world_edits_dir,
+    )
+    .context("loading the music of the maps")?;
     sim.monsters = crate::game::services::population::MonsterPopulation::with_editor(
         &sim.world,
         &sim.catalogs.monsters,

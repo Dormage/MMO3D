@@ -44,6 +44,8 @@ args=argparse.ArgumentParser(description=__doc__,formatter_class=argparse.RawDes
 args.add_argument('--oldest',type=int)
 oldest=args.parse_args().oldest
 if not key.is_file(): sys.exit(f'Missing {key}. Players only accept updates signed with it.')
+if subprocess.run([sys.executable,'tools/build_minimaps.py','--check'],cwd=root).returncode:
+    sys.exit('Run tools/build_minimaps.py and commit data/minimaps.json first.')
 feed.mkdir(parents=True,exist_ok=True)
 last=json.loads(record.read_text()) if record.exists() and last_pack.exists() else None
 before=version.read_text(); now=json.loads(before)

@@ -535,6 +535,18 @@ static func calm_monsters(payload: PackedByteArray) -> Variant:
 		calm.species[reader.text()] = true
 	return _done(reader,calm)
 
+## The songs of every map, in playing order.
+static func music(payload: PackedByteArray) -> Variant:
+	var reader := Cursor.new(payload)
+	var regions := {}
+	for i in reader.u16():
+		var region := reader.text()
+		var songs := []
+		for j in reader.u16():
+			songs.append(reader.text())
+		regions[region] = songs
+	return _done(reader,{"regions":regions})
+
 static func _effect(reader: Cursor) -> Dictionary:
 	return {
 		"count": reader.i32(),

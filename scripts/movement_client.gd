@@ -666,6 +666,12 @@ func _receive(bytes: PackedByteArray) -> bool:
 			return false
 		calm_monsters = calm
 		return true
+	if kind == 0x8307:
+		var music = Wire.music(bytes.slice(8))
+		if not music is Dictionary:
+			return false
+		get_node("/root/GameAudio").arrange(music.regions)
+		return true
 	if kind == TIERS:
 		var tiers = Wire.monster_tiers(bytes.slice(8))
 		if not tiers is Dictionary:

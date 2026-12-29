@@ -3,36 +3,6 @@ extends Node
 ## The legacy forest, town and cemetery folders had identical recordings.
 const ROOT := "res://assets/audio/legacy/"
 const VOICE_ROOT := "res://assets/audio/quests/"
-const RUINS := "starter_town/Echoes of the Ruins"
-const FOREST := "starter_town/Emerald Watchpath"
-const GRAVES := "starter_town/Graveyard of the Fallen"
-const CARAVAN := "sobioor/Caravan of Salt Wind"
-const BRISK := "starter_town/The Town's Brisk Loop"
-const CARAVAN_RHYTHM := "desert/Caravan Rhythm"
-const SHIFTING := "desert/Shifting Tonal Centers"
-const DRIFTING := "desert/Drifting Caravans"
-const DORIAN := "flying_islands/The Dorian Descent"
-const HIGH_ALTITUDE := "flying_islands/High-Altitude Majesty"
-const CAVERN_PULSE := "cave2/Cavern Pulse"
-const DEEP_CAVERN := "cave2/Deep Cavern Drones"
-const MARSHLAND_DRIFT := "wetlands/Marshland Drift"
-const REEDS := "wetlands/Reeds in the Mist"
-const PLAYLISTS := {
-	"town":[BRISK, RUINS, FOREST, GRAVES],
-	"graveyard":[GRAVES, RUINS, FOREST],
-	"pines":[FOREST, RUINS, GRAVES],
-	"wetlands":[MARSHLAND_DRIFT, REEDS, FOREST, GRAVES],
-	"cave2":[CAVERN_PULSE, DEEP_CAVERN, GRAVES, RUINS],
-	"ruins2":[RUINS, GRAVES],
-	"desert":[DRIFTING, SHIFTING, CARAVAN_RHYTHM, CARAVAN, RUINS],
-	"sobioor":[CARAVAN],
-	"island":[HIGH_ALTITUDE,DORIAN,"flying_islands/Cloudborne Ruins","flying_islands/Cloudstep Sanctum","flying_islands/Skybridge Drift"]
-}
-# Newer recordings that have one take instead of the older two-take pairs.
-const SINGLE_TRACKS := [
-	SHIFTING,
-	DORIAN
-]
 const COMBAT_TRACK := "sobioor/combat/Dune Skirmish Loop"
 const MUSIC_DB := -15.0
 const SFX_DB := -10.0
@@ -50,6 +20,8 @@ var sounds := {}
 var last_played := {}
 var region := ""
 var tracks: Array[String] = []
+## Songs by map, in playing order. The server sends its own order.
+var playlists: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/music.json")).regions
 var index := 0
 var hero: CharacterBody3D
 var combat_left := 0.0
@@ -158,19 +130,36 @@ func enter(id: String, player: CharacterBody3D = null) -> void:
 	combat_left = 0
 	tracks.clear()
 	index = 0
-	if id == "lobby":
-		tracks.append("lobby/The Realm Awakens")
-	else:
-		for title in PLAYLISTS.get(id,[]):
-			if title in SINGLE_TRACKS:
-				tracks.append(title)
-			else:
-				tracks.append(title+"(1)")
-				tracks.append(title)
+	_queue()
 	music.stop()
 	if tracks.is_empty():
 		music.stream = null
 	else:
+		_music(tracks[index])
+
+func _queue() -> void:
+	tracks.clear()
+	var titles: Array = ["lobby/The Realm Awakens"] if region == "lobby" else playlists.get(region,[])
+	for title: String in titles:
+		if ResourceLoader.exists(ROOT+title+".mp3"):
+			tracks.append(title)
+
+## Use the order from the server. A song that stays on the list plays on.
+func arrange(lists: Dictionary) -> void:
+	playlists = lists
+	if closing or region.is_empty() or region == "lobby":
+		return
+	var current := tracks[index] if index < tracks.size() else ""
+	_queue()
+	index = maxi(tracks.find(current),0)
+	if current in tracks:
+		return
+	resume_at = 0.0
+	if combat_left > 0 and region == "sobioor":
+		return
+	music.stop()
+	music.stream = null
+	if not tracks.is_empty():
 		_music(tracks[index])
 
 func _music(title: String, offset := 0.0) -> void:
@@ -200,7 +189,10 @@ func _process(delta: float) -> void:
 	if combat_left > 0:
 		combat_left = maxf(0,combat_left-delta)
 		if combat_left == 0 and region == "sobioor":
-			_music(tracks[index],resume_at)
+			if tracks.is_empty():
+				music.stop()
+			else:
+				_music(tracks[index],resume_at)
 	if not focused:
 		return
 	var moving: bool = is_instance_valid(hero) and hero.is_inside_tree() and hero.get("_current_clip") == "Walk" and not hero.get("defeated")

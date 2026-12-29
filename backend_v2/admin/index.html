@@ -18,6 +18,7 @@
     <button data-view="players">Players</button>
     <button data-view="bots">Bots</button>
     <button data-view="monsters">Monsters</button>
+    <button data-view="music">Music</button>
     <button data-view="items">Items</button>
     <button data-view="market">Black Market</button>
     <button data-view="quests">Quests</button>
@@ -93,6 +94,12 @@
         <p>Armour adds stats only; its health bonus and button skills are for players. Weapon and shield skills are used in combat.</p>
       </div>
     </div>
+  </section>
+  <section class="panel" data-page="music">
+    <h2>Music</h2>
+    <p>The songs of every map, played from top to bottom and then again. Drag a song to another place or map, and untick it to silence it there. Saving reaches everybody online at once; clients older than version 19 keep the order they came with.</p>
+    <div class="toolbar"><button id="musicSave" disabled>Save music</button><button id="musicUndo" disabled>Undo changes</button><span id="musicNote" role="status"></span></div>
+    <div id="musicMaps"></div>
   </section>
   <section class="panel" data-page="market" id="bm">
     <h2>Black Market</h2>
@@ -526,5 +533,6 @@
 <script src="/admin/players.js"></script>
 <script src="/admin/network.js"></script>
 <script src="/admin/resources.js"></script>
+<script src="/admin/music.js"></script>
 </body>
 </html>

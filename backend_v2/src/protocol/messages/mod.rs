@@ -29,6 +29,7 @@ pub mod item_rules;
 pub mod login_response;
 pub mod monster_snapshot;
 pub mod monster_tiers;
+pub mod music_layout;
 pub mod npc_layout;
 pub mod quest_update;
 pub mod roster;

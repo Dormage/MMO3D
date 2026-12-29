@@ -30,6 +30,7 @@ use crate::storage::market::BlackMarket;
 
 mod api;
 pub(crate) mod bots;
+mod music;
 mod players;
 pub(crate) mod preview;
 pub(crate) mod resources;
@@ -90,6 +91,8 @@ pub fn router(state: AdminState) -> Router {
         .route("/api/item-rules", any(api::item_rules))
         .route("/api/market/pricing", any(api::market_pricing))
         .route("/api/resources", any(resources::overview))
+        .route("/api/music", any(music::overview))
+        .route("/api/music/save", any(music::save))
         .route("/api/bots", any(bots::overview))
         .route("/api/bots/change", any(bots::change))
         .route("/api/bots/sync", any(bots::sync))
@@ -242,7 +245,7 @@ async fn admin_asset(
     }
     let file = match path.as_str() {
         "admin.css" | "world.js" | "market.js" | "admin.js" | "quests.js" | "monsters.js"
-        | "bots.js" | "players.js" | "network.js" | "resources.js" => path.as_str(),
+        | "bots.js" | "players.js" | "network.js" | "resources.js" | "music.js" => path.as_str(),
         other if is_picture(other) => other,
         other if map_picture(other).is_some() => return serve_map(&state, other).await,
         other if is_item_icon(other) => return serve_item_icon(&state, other).await,

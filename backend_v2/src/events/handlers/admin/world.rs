@@ -8,6 +8,7 @@ use serde_json::{Value, json};
 use crate::events::admin::{AdminFailure, AdminReply};
 use crate::events::event::Phase;
 use crate::events::{CombatEvent, Event, GatheringEvent};
+use crate::game::models::music::MusicDraft;
 use crate::game::models::nav::Point;
 use crate::game::models::npc::Draft as NpcDraft;
 use crate::game::models::safe_zone::{SafeDraft, SafeLayout};
@@ -182,6 +183,22 @@ fn save_safe(sim: &mut Sim, region: &str, draft: SafeDraft) -> Result<Value, Wor
         .world
         .safe_layout(region)
         .map_or(Value::Null, SafeLayout::editor))
+}
+
+pub(super) fn music(sim: &mut Sim, reply: AdminReply) -> Result<Vec<Event>> {
+    let _ = reply.send(Ok(sim.music.editor()));
+    Ok(Vec::new())
+}
+
+/// Connected clients get the new order with their next frame.
+pub(super) fn save_music(
+    sim: &mut Sim,
+    draft: MusicDraft,
+    reply: AdminReply,
+) -> Result<Vec<Event>> {
+    let outcome = sim.music.save(draft);
+    finish(reply, outcome.map(|()| sim.music.editor()));
+    Ok(Vec::new())
 }
 
 /// Connected clients get the new layout with their next frame.

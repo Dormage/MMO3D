@@ -246,3 +246,13 @@ main details>summary{cursor:pointer}
 #mgSpawns input{width:84px;margin:0;padding:6px}#mgSpawns button{padding:6px 11px}#mgSpawns td{padding:5px 8px}
 @media(max-width:720px){#mgEmpty{grid-column:1}}
 #mgBack{margin-bottom:6px;padding:5px 11px}#mgSpawnFeedback{min-height:1.4em}#mgSpawnFeedback.invalid{color:#ff9985}
+#musicMaps{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:14px;margin-top:16px}
+.musicMap{background:#1b1410;border:1px solid #57412c;border-radius:8px;padding:13px;display:flex;flex-direction:column}
+.musicMap h3{margin:0}.musicMap p{font-size:13px;margin:2px 0 8px}
+.musicMap ol{list-style:none;margin:0 0 10px;padding:0 0 6px;flex:1;border-bottom:2px solid transparent}
+.musicMap li{display:flex;align-items:center;gap:5px;padding:4px 0;border-top:2px solid transparent;cursor:grab}
+.musicMap li label{flex:1;min-width:0;display:flex;align-items:center;gap:8px;margin:0;font-size:14px;color:var(--ink);cursor:inherit}
+.musicMap li input{width:auto;margin:0;flex:none;cursor:pointer}
+.musicMap li button{padding:2px 8px}
+.musicMap li.off span{color:var(--muted);text-decoration:line-through}
+.musicMap li.drop{border-top-color:var(--gold)}.musicMap ol.dropEnd{border-bottom-color:var(--gold)}

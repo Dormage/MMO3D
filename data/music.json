@@ -1,0 +1,118 @@
+{
+  "songs": [
+    "desert/Caravan Rhythm(1)",
+    "desert/Caravan Rhythm",
+    "sobioor/Caravan of Salt Wind(1)",
+    "sobioor/Caravan of Salt Wind",
+    "cave2/Cavern Pulse(1)",
+    "cave2/Cavern Pulse",
+    "flying_islands/Cloudborne Ruins(1)",
+    "flying_islands/Cloudborne Ruins",
+    "flying_islands/Cloudstep Sanctum(1)",
+    "flying_islands/Cloudstep Sanctum",
+    "cave2/Deep Cavern Drones(1)",
+    "cave2/Deep Cavern Drones",
+    "desert/Drifting Caravans(1)",
+    "desert/Drifting Caravans",
+    "sobioor/combat/Dune Skirmish Loop",
+    "starter_town/Echoes of the Ruins(1)",
+    "starter_town/Echoes of the Ruins",
+    "starter_town/Emerald Watchpath(1)",
+    "starter_town/Emerald Watchpath",
+    "starter_town/Graveyard of the Fallen(1)",
+    "starter_town/Graveyard of the Fallen",
+    "flying_islands/High-Altitude Majesty(1)",
+    "flying_islands/High-Altitude Majesty",
+    "wetlands/Marshland Drift(1)",
+    "wetlands/Marshland Drift",
+    "wetlands/Reeds in the Mist(1)",
+    "wetlands/Reeds in the Mist",
+    "desert/Shifting Tonal Centers",
+    "flying_islands/Skybridge Drift(1)",
+    "flying_islands/Skybridge Drift",
+    "flying_islands/The Dorian Descent",
+    "lobby/The Realm Awakens",
+    "starter_town/The Town's Brisk Loop(1)",
+    "starter_town/The Town's Brisk Loop"
+  ],
+  "regions": {
+    "town": [
+      "starter_town/The Town's Brisk Loop(1)",
+      "starter_town/The Town's Brisk Loop",
+      "starter_town/Echoes of the Ruins(1)",
+      "starter_town/Echoes of the Ruins",
+      "starter_town/Emerald Watchpath(1)",
+      "starter_town/Emerald Watchpath",
+      "starter_town/Graveyard of the Fallen(1)",
+      "starter_town/Graveyard of the Fallen"
+    ],
+    "graveyard": [
+      "starter_town/Graveyard of the Fallen(1)",
+      "starter_town/Graveyard of the Fallen",
+      "starter_town/Echoes of the Ruins(1)",
+      "starter_town/Echoes of the Ruins",
+      "starter_town/Emerald Watchpath(1)",
+      "starter_town/Emerald Watchpath"
+    ],
+    "pines": [
+      "starter_town/Emerald Watchpath(1)",
+      "starter_town/Emerald Watchpath",
+      "starter_town/Echoes of the Ruins(1)",
+      "starter_town/Echoes of the Ruins",
+      "starter_town/Graveyard of the Fallen(1)",
+      "starter_town/Graveyard of the Fallen"
+    ],
+    "wetlands": [
+      "wetlands/Marshland Drift(1)",
+      "wetlands/Marshland Drift",
+      "wetlands/Reeds in the Mist(1)",
+      "wetlands/Reeds in the Mist",
+      "starter_town/Emerald Watchpath(1)",
+      "starter_town/Emerald Watchpath",
+      "starter_town/Graveyard of the Fallen(1)",
+      "starter_town/Graveyard of the Fallen"
+    ],
+    "cave2": [
+      "cave2/Cavern Pulse(1)",
+      "cave2/Cavern Pulse",
+      "cave2/Deep Cavern Drones(1)",
+      "cave2/Deep Cavern Drones",
+      "starter_town/Graveyard of the Fallen(1)",
+      "starter_town/Graveyard of the Fallen",
+      "starter_town/Echoes of the Ruins(1)",
+      "starter_town/Echoes of the Ruins"
+    ],
+    "ruins2": [
+      "starter_town/Echoes of the Ruins(1)",
+      "starter_town/Echoes of the Ruins",
+      "starter_town/Graveyard of the Fallen(1)",
+      "starter_town/Graveyard of the Fallen"
+    ],
+    "desert": [
+      "desert/Drifting Caravans(1)",
+      "desert/Drifting Caravans",
+      "desert/Shifting Tonal Centers",
+      "desert/Caravan Rhythm(1)",
+      "desert/Caravan Rhythm",
+      "sobioor/Caravan of Salt Wind(1)",
+      "sobioor/Caravan of Salt Wind",
+      "starter_town/Echoes of the Ruins(1)",
+      "starter_town/Echoes of the Ruins"
+    ],
+    "sobioor": [
+      "sobioor/Caravan of Salt Wind(1)",
+      "sobioor/Caravan of Salt Wind"
+    ],
+    "island": [
+      "flying_islands/High-Altitude Majesty(1)",
+      "flying_islands/High-Altitude Majesty",
+      "flying_islands/The Dorian Descent",
+      "flying_islands/Cloudborne Ruins(1)",
+      "flying_islands/Cloudborne Ruins",
+      "flying_islands/Cloudstep Sanctum(1)",
+      "flying_islands/Cloudstep Sanctum",
+      "flying_islands/Skybridge Drift(1)",
+      "flying_islands/Skybridge Drift"
+    ]
+  }
+}

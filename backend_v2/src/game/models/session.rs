@@ -43,6 +43,8 @@ pub struct Session {
     pub calm: (String, String),
     /// Version of the teleport layout the client has.
     pub teleports: u64,
+    /// Version of the music layout the client has.
+    pub music: u64,
     /// Monster roster revision last sent. `None` until the client asks.
     pub tier_revision: Option<u64>,
     /// Item rules revision last sent. `None` until the client asks.
@@ -114,6 +116,7 @@ impl Session {
             safe_packet: Vec::new(),
             calm: Default::default(),
             teleports: 0,
+            music: 0,
             tier_revision: None,
             rules_revision: None,
             next_history: 0,

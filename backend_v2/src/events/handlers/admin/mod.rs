@@ -88,6 +88,8 @@ pub(super) fn handle(sim: &mut Sim, event: AdminEvent) -> Result<Vec<Event>> {
             draft,
             reply,
         } => world::npcs(sim, region, draft, reply),
+        AdminEvent::Music { reply } => world::music(sim, reply),
+        AdminEvent::MusicSave { draft, reply } => world::save_music(sim, draft, reply),
         AdminEvent::WorldTeleports { draft, reply } => world::teleports(sim, draft, reply),
         AdminEvent::WorldSafe {
             region,

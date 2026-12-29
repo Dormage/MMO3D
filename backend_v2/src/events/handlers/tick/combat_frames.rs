@@ -29,6 +29,7 @@ use crate::protocol::messages::npc_layout::NpcLayoutMessage;
 use crate::protocol::messages::roster::Roster;
 use crate::protocol::messages::safe_zones::{self, SafeZones};
 use crate::protocol::messages::social_update::SocialUpdate;
+use crate::protocol::messages::music_layout::{self, MusicLayout};
 use crate::protocol::messages::teleport_layout::TeleportLayout;
 use crate::sim::state::Sim;
 use crate::storage::store::GM;
@@ -214,6 +215,14 @@ pub(super) fn handle(sim: &mut Sim, tick: u64, moving: Vec<i64>) -> Result<Vec<E
             }
         }
         let build = sim.connections.get(&conn).map_or(0, |info| info.build);
+        let songs = sim.music.version();
+        if build >= music_layout::SINCE_BUILD
+            && let Some(session) = sim.sessions.get_mut(&key)
+            && (initial || session.music != songs)
+        {
+            session.music = songs;
+            sim.send(conn, ack, &MusicLayout(&sim.music));
+        }
         if build >= safe_zones::SINCE_BUILD
             && let Some(layout) = sim.world.safe_layout(&region)
         {

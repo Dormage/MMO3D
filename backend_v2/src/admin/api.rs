@@ -1114,7 +1114,7 @@ pub(crate) fn require_json(headers: &HeaderMap) -> Result<(), Response> {
     Ok(())
 }
 
-fn request_body(body: &[u8]) -> Result<Map<String, Value>, Response> {
+pub(super) fn request_body(body: &[u8]) -> Result<Map<String, Value>, Response> {
     if body.len() > 65_536 {
         return Err(bad_request("Request is too large."));
     }

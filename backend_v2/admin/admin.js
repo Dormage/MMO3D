@@ -75,6 +75,7 @@ function switchPage(){
   }
   if(page==="network")refreshNetwork();
   if(page==="resources")window.refreshResources?.();
+  if(page==="music")window.refreshMusic?.();
 }
 for(const button of $("tabs").children) button.onclick=()=>location.hash=button.dataset.view;
 window.addEventListener("hashchange",switchPage);

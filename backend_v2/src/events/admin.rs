@@ -124,6 +124,13 @@ event_enum! {
             draft: crate::game::models::teleport::TeleportDraft,
             reply: AdminReply,
         },
+        Music = "music" {
+            reply: AdminReply,
+        },
+        MusicSave = "music_save" {
+            draft: crate::game::models::music::MusicDraft,
+            reply: AdminReply,
+        },
         WorldNpcs = "world_npcs" {
             region: String,
             draft: crate::game::models::npc::Draft,
