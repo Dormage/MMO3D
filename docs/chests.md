@@ -80,7 +80,7 @@ A player who dies loses everything worn, everything in the bag, and their own it
 - Safe: gold, the bank, auction orders and the quest's venom extractor.
 - Game masters lose nothing. The role belongs to the account and is set on the character's sheet on the dashboard's Players page. It applies at once.
 - Safe deaths: arena matches, survival runs and duels both players agreed to.
-- The player comes back with only a plain tier 1 sword without an ID, because the bag rules need a weapon in that slot. That sword is never loot.
+- The weapon is lost too. Without one, a player fights with bare hands until they find or buy another.
 
 ## Server events
 

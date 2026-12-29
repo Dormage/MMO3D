@@ -383,11 +383,7 @@ fn assert_naked(sim: &Sim, id: i64) {
         .map(|(s, i)| (&s[..], &i.key[..]))
         .collect();
     slots.sort_unstable();
-    assert_eq!(
-        slots,
-        [("30", "venom_extractor"), ("main_hand", "arming_sword")]
-    );
-    assert!(bag.slots["main_hand"].instance_id.is_none());
+    assert_eq!(slots, [("30", "venom_extractor")]);
     assert!(bag.drops.is_empty());
     assert_eq!((bag.gold, bag.vault.len()), (70, 1));
 }
@@ -404,7 +400,7 @@ fn a_monster_kill_destroys_everything_but_gold_and_the_bank() {
         let uuid = format!("Scout-{index}");
         assert_eq!(record(&sim, &uuid), (None, false, "death".to_string()));
     }
-    // Dying again with only the plain sword costs nothing.
+    // Dying again with nothing left costs nothing.
     let rev = sim.inventories[&scout].bag.rev;
     die(&mut sim, scout, None);
     assert_eq!(sim.inventories[&scout].bag.rev, rev);
@@ -493,7 +489,7 @@ fn a_killer_never_loots_what_cannot_be_traded_or_destroyed() {
         let slots = &sim.inventories[&scout].bag.slots;
         assert_eq!(slots["back"].key, "relic_kharoz");
         assert_eq!(slots["31"].key, "relic_veyl");
-        assert_eq!(slots.len(), 4, "the wings, the quest tool and a sword");
+        assert_eq!(slots.len(), 3, "the wings and the quest tool");
         let drops = &sim.inventories[&rogue].bag.drops;
         assert_eq!(drops.len(), 10);
         assert!(

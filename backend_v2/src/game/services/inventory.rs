@@ -8,15 +8,14 @@ use crate::sim::state::Sim;
 use crate::storage::market::Sale;
 use crate::storage::store::TradeSide;
 
-/// Load a character bag into the simulation cache, creating the starter bag on
+/// Load a character bag into the simulation cache, creating an empty bag on
 /// first access like Java `PlayerStore.inventory`.
 pub(crate) fn load(sim: &mut Sim, id: i64) -> Result<Inventory, String> {
     if let Some(inventory) = sim.inventories.get(&id) {
         return Ok(inventory.clone());
     }
-    let starter = serde_json::to_string(&Bag::starter(&sim.catalogs.items)?)
-        .map_err(|error| error.to_string())?;
-    let text = sim.store.inventory(id, &starter).map_err(|error| {
+    let empty = serde_json::to_string(&Bag::default()).map_err(|error| error.to_string())?;
+    let text = sim.store.inventory(id, &empty).map_err(|error| {
         eprintln!("[inventory] loading character {id}: {error:#}");
         "Inventory save failed.".to_string()
     })?;
@@ -32,9 +31,8 @@ pub(crate) fn load(sim: &mut Sim, id: i64) -> Result<Inventory, String> {
 /// Read the newest committed bag and replace the live mirror. Used when a
 /// compare-and-swap loses, matching Java `InventoryService.reload`.
 pub(crate) fn reload(sim: &mut Sim, id: i64) -> Result<Inventory, String> {
-    let starter = serde_json::to_string(&Bag::starter(&sim.catalogs.items)?)
-        .map_err(|error| error.to_string())?;
-    let text = sim.store.inventory(id, &starter).map_err(|error| {
+    let empty = serde_json::to_string(&Bag::default()).map_err(|error| error.to_string())?;
+    let text = sim.store.inventory(id, &empty).map_err(|error| {
         eprintln!("[inventory] reloading character {id}: {error:#}");
         "Inventory save failed.".to_string()
     })?;

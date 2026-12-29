@@ -107,33 +107,6 @@ pub struct RefinementRules {
     pub chances: Vec<Vec<f64>>,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct StarterItem {
-    pub key: String,
-    pub tier: i32,
-    pub count: i32,
-}
-
-#[derive(Debug, Clone, Deserialize)]
-#[serde(untagged)]
-enum StarterEntry {
-    Pair(String, i32),
-    Triple(String, i32, i32),
-}
-
-impl From<StarterEntry> for StarterItem {
-    fn from(entry: StarterEntry) -> Self {
-        match entry {
-            StarterEntry::Pair(key, tier) => Self {
-                key,
-                tier,
-                count: 1,
-            },
-            StarterEntry::Triple(key, tier, count) => Self { key, tier, count },
-        }
-    }
-}
-
 #[derive(Debug, Clone, Deserialize)]
 struct GoodsData {
     #[serde(rename = "STOCK")]
@@ -154,7 +127,6 @@ struct GoodsData {
     refining: RefinementRules,
     #[serde(rename = "CRAFTING")]
     crafting: CraftingRules,
-    starter: Vec<StarterEntry>,
     materials: IndexMap<String, i32>,
 }
 
@@ -181,7 +153,6 @@ pub struct ItemRules {
 /// replaced one tier at a time by the dashboard, matching Java's static GEAR.
 pub struct ItemCatalog {
     data: GoodsData,
-    starter: Vec<StarterItem>,
     equipment: Mutex<IndexMap<String, GearItem>>,
     equipment_file: PathBuf,
     /// The rules and a revision that grows with every edit.
@@ -208,12 +179,6 @@ impl ItemCatalog {
         })?;
         goods.insert("RECIPES".to_string(), Value::Object(recipes));
         let data: GoodsData = serde_json::from_value(Value::Object(goods))?;
-        let starter = data
-            .starter
-            .iter()
-            .cloned()
-            .map(StarterItem::from)
-            .collect();
 
         let equipment: IndexMap<String, GearItem> =
             serde_json::from_str(&fs::read_to_string(&equipment_file)?)?;
@@ -222,7 +187,6 @@ impl ItemCatalog {
         )?)?;
         Ok(Self {
             data,
-            starter,
             equipment: Mutex::new(equipment),
             equipment_file,
             rules: Mutex::new((rules, 1)),
@@ -271,10 +235,6 @@ impl ItemCatalog {
         let seconds = &self.data.crafting.seconds;
         let index = usize::try_from(tier - 1).unwrap_or(0);
         1000 * seconds.get(index).or(seconds.last()).copied().unwrap_or(0)
-    }
-
-    pub fn starter(&self) -> &[StarterItem] {
-        &self.starter
     }
 
     pub fn materials(&self) -> &IndexMap<String, i32> {
@@ -513,7 +473,6 @@ mod tests {
     #[test]
     fn checked_in_catalogs_have_the_java_shapes() {
         let catalog = catalog();
-        assert_eq!(catalog.starter().len(), 19);
         assert_eq!(catalog.materials().len(), 29);
         assert_eq!(catalog.offers(OfferGroup::Recipes).len(), 318);
         assert_eq!(catalog.offers(OfferGroup::Stock).len(), 18);
@@ -542,12 +501,6 @@ mod tests {
         assert!(!catalog.quest_item_keys().contains("gloves"));
         assert!(catalog.quest_item_keys().contains("arming_sword"));
         assert!(catalog.quest_item_keys().contains("straight_guard"));
-
-        assert_eq!(catalog.starter()[0].key, "round_shield");
-        assert_eq!(catalog.starter()[0].tier, 2);
-        assert_eq!(catalog.starter()[0].count, 1);
-        assert_eq!(catalog.starter()[17].key, "straight_guard");
-        assert_eq!(catalog.starter()[17].count, 9);
 
         let recipe = catalog
             .offer(OfferGroup::Recipes, "arming_sword_t1")

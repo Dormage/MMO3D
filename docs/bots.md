@@ -91,7 +91,7 @@ Keep the key secret and out of git. To change it, delete the file and restart.
 - `BotLogin` (`0x000A`) carries the key, a name and a look. The server accepts
   it only from its own machine.
 - The first sign-in creates the account with the role `bot`, the group's
-  starting gold and a plain sword. There is no starter gear, so a new bot is not worth farming.
+  starting gold and an empty bag, so a new bot is not worth farming.
 - A bot account has no password, and a name that belongs to a person is refused.
 - Bots are left off the gold and arena leaderboards. The dashboard shows their
   role and does not let it be changed.
@@ -108,10 +108,10 @@ exactly to stand.
 
 **Gear.** Everything comes from the blacksmith. A bot first buys its tool or
 weapon, then one piece of armour after another. Woodcutters and miners keep 25
-gold back for a new tool. Hunters also carry a shield. After a death a bot goes
+gold back for a new tool. Hunters keep 12 for a plain sword and also carry a shield. After a death a bot goes
 shopping before it returns to work. A hunter who cannot pay for its favourite
-weapon fights with the plain sword the game gives after a death. A bot with less than the price of a tool (10 gold) waits
-until something sells. If it has nothing on sale either, it stays
+weapon buys the plain sword, and with less than 12 gold it fights with bare
+hands. Any other bot with less than the price of a tool (10 gold) waits until something sells. If it has nothing on sale either, it stays
 stuck. A new group does not help, because it reuses the characters of that type.
 
 **Fights.** Every swing is a click, as for players, with a weapon, shield or leg

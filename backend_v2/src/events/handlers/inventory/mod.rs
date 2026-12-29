@@ -291,6 +291,8 @@ mod tests {
             SimServices { store, market },
         );
         sim.now_ms = 1_000_000;
+        let bag = serde_json::to_string(&crate::game::models::inventory::Bag::sample(&sim.catalogs.items)).unwrap();
+        sim.store.inventory(1, &bag).unwrap();
         let mut engine = Engine::new(Arc::new(Metrics::disabled()));
         engine.enqueue(Event::Movement(MovementEvent::Spawn {
             id: 1,
@@ -1191,7 +1193,7 @@ mod tests {
             },
         );
         let bag = stored(&mut sim);
-        assert_eq!(bag.slots.len(), 2, "sword and wings");
+        assert_eq!(bag.slots.len(), 1, "only the wings");
         assert_eq!(bag.drops.len(), 1);
         assert_eq!(bag.drops[0].item.as_ref().unwrap().key, "relic_veyl");
     }

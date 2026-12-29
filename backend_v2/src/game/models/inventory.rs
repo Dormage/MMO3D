@@ -125,29 +125,52 @@ pub struct Bag {
     pub drops: IndexMap<i64, Drop>,
 }
 
-impl Bag {
-    pub fn starter(items: &ItemCatalog) -> Result<Self, String> {
-        let mut seed = Self::default();
-        let sword = seed.mint("arming_sword", 1, 1, items)?;
-        seed.slots.insert("main_hand".to_string(), sword);
-        for row in items.starter() {
-            let slot = free(&seed.slots, BAG)?;
-            let item = seed.mint(&row.key, row.tier, row.count, items)?;
-            seed.slots.insert(slot, item);
-        }
-        Ok(seed)
-    }
+/// What `Bag::sample` holds.
+#[cfg(test)]
+const SAMPLE: [(&str, i32, i32); 19] = [
+    ("round_shield", 2, 1),
+    ("great_bow", 3, 1),
+    ("scythe", 5, 1),
+    ("longsword", 2, 1),
+    ("curse_staff", 4, 1),
+    ("recurve_bow", 1, 1),
+    ("long_spear", 2, 1),
+    ("leather_helmet", 2, 1),
+    ("leather_tunic", 2, 1),
+    ("mail_leggings", 3, 1),
+    ("leather_boots", 2, 1),
+    ("cape", 4, 1),
+    ("ashen_oath_ring", 3, 1),
+    ("mossbound_ring", 2, 1),
+    ("sunward_amulet", 3, 1),
+    ("pickaxe", 1, 1),
+    ("woodcutting_axe", 1, 1),
+    ("straight_guard", 1, 9),
+    ("razor_fang", 1, 4),
+];
 
-    /// A bot starts with the plain sword and some gold for tools. Without the
-    /// starter gear, killing a new bot is worth nothing.
-    pub fn bot(gold: i64, items: &ItemCatalog) -> Result<Self, String> {
-        let mut bag = Self {
+impl Bag {
+    /// A bot starts with nothing but some gold for tools, so killing a new bot
+    /// is worth nothing.
+    pub fn bot(gold: i64) -> Self {
+        Self {
             gold,
             ..Self::default()
-        };
-        let sword = bag.mint("arming_sword", 1, 1, items)?;
+        }
+    }
+
+    /// A sword in the hand and a few things in the bag, for tests.
+    #[cfg(test)]
+    pub fn sample(items: &ItemCatalog) -> Self {
+        let mut bag = Self::default();
+        let sword = bag.mint("arming_sword", 1, 1, items).unwrap();
         bag.slots.insert("main_hand".to_string(), sword);
-        Ok(bag)
+        for (key, tier, count) in SAMPLE {
+            let slot = free(&bag.slots, BAG).unwrap();
+            let item = bag.mint(key, tier, count, items).unwrap();
+            bag.slots.insert(slot, item);
+        }
+        bag
     }
 
     pub fn equipment(&self) -> BTreeMap<String, BagItem> {
@@ -160,16 +183,13 @@ impl Bag {
         gear
     }
 
-    pub fn preview(
-        snapshot: Option<&str>,
-        items: &ItemCatalog,
-    ) -> Result<BTreeMap<String, BagItem>, String> {
+    pub fn preview(snapshot: Option<&str>) -> Result<BTreeMap<String, BagItem>, String> {
         match snapshot {
             Some(snapshot) => {
                 let bag: Bag = serde_json::from_str(snapshot).map_err(|error| error.to_string())?;
                 Ok(bag.equipment())
             }
-            None => Ok(Self::starter(items)?.equipment()),
+            None => Ok(BTreeMap::new()),
         }
     }
 
@@ -614,10 +634,6 @@ impl Bag {
             "Choose a compatible slot.",
         )?;
         transfer_within(&mut self.slots, &command.src, &dest, items)?;
-        require(
-            self.slots.contains_key("main_hand"),
-            "Swap in another main hand first.",
-        )?;
         if let Some(main) = self.slots.get("main_hand")
             && self.slots.contains_key("off_hand")
             && !items::is_one_hand(&main.key)
@@ -679,7 +695,7 @@ impl Bag {
                 if slot == "off_hand" {
                     let main = self.slots.get("main_hand");
                     require(
-                        main.is_some_and(|main| items::is_one_hand(&main.key)),
+                        main.is_none_or(|main| items::is_one_hand(&main.key)),
                         "Equip a one-handed weapon first.",
                     )?;
                 }
@@ -710,16 +726,8 @@ impl Bag {
                     uid: *uid,
                     ..Command::default()
                 };
-                let item = owned(slots, &command)?.clone();
+                owned(slots, &command)?;
                 take(slots, slot, *count)?;
-                if !bank && slot == "main_hand" {
-                    require(
-                        item.key != "arming_sword" || item.tier != 1 || item.instance_id.is_some(),
-                        "The plain sword stays: every character needs a weapon.",
-                    )?;
-                    let sword = self.mint("arming_sword", 1, 1, items)?;
-                    self.slots.insert(slot.clone(), sword);
-                }
                 Ok(())
             }
             AdminEdit::Move {
@@ -1145,7 +1153,9 @@ mod tests {
     #[test]
     fn admins_edit_a_bag_without_breaking_it() {
         let items = catalog();
-        let mut bag = Bag::bot(0, &items).unwrap();
+        let mut bag = Bag::default();
+        let sword = bag.mint("arming_sword", 1, 1, &items).unwrap();
+        bag.slots.insert("main_hand".to_string(), sword);
         let add = |bank, slot: &str, key: &str, tier, count| AdminEdit::Add {
             bank,
             slot: slot.to_string(),
@@ -1210,17 +1220,11 @@ mod tests {
         bag.admin_edit(&bank_to_bag, &items).unwrap();
         assert_eq!(bag.slots["2"].count, 20);
 
-        // Nobody ends up without a weapon.
+        // A hand can be left empty, and still carries a shield on the other arm.
         let bow = bag.slots["main_hand"].uid;
         bag.admin_edit(&remove(false, "main_hand", bow, 1), &items)
             .unwrap();
-        let sword = bag.slots["main_hand"].clone();
-        assert_eq!(sword.key, "arming_sword");
-        assert!(
-            bag.clone()
-                .admin_edit(&remove(false, "main_hand", sword.uid, 1), &items)
-                .is_err()
-        );
+        assert!(!bag.slots.contains_key("main_hand"));
         let equip = AdminEdit::Move {
             bank: false,
             slot: "1".to_string(),
@@ -1233,9 +1237,9 @@ mod tests {
     }
 
     #[test]
-    fn starter_matches_the_java_json_shape() {
+    fn a_bag_matches_the_java_json_shape() {
         let items = catalog();
-        let bag = Bag::starter(&items).unwrap();
+        let bag = Bag::sample(&items);
         let encoded = serde_json::to_string(&bag).unwrap();
         let value: serde_json::Value = serde_json::from_str(&encoded).unwrap();
         assert_eq!(value["rev"], 0);
@@ -1253,6 +1257,36 @@ mod tests {
         assert_eq!(value["slots"]["0"]["uid"], 2);
         assert!(value["vault"].as_object().unwrap().is_empty());
         assert!(value["drops"].as_object().unwrap().is_empty());
+    }
+
+    #[test]
+    fn a_weapon_can_be_taken_off() {
+        let items = catalog();
+        let mut bag = Bag::sample(&items);
+        let order = |bag: &Bag, action: &str, src: &str| Command {
+            action: Some(action.to_string()),
+            src: src.to_string(),
+            uid: bag.slots[src].uid,
+            ..Command::default()
+        };
+        // The bag already holds a shield in slot 0.
+        bag.move_item(&order(&bag, "equip", "0"), &items).unwrap();
+        bag.move_item(&order(&bag, "unequip", "main_hand"), &items)
+            .unwrap();
+        assert!(!bag.slots.contains_key("main_hand"));
+        assert_eq!(bag.slots["off_hand"].key, "round_shield");
+        assert_eq!(bag.slots["0"].key, "arming_sword");
+        bag.move_item(&order(&bag, "unequip", "off_hand"), &items)
+            .unwrap();
+        bag.move_item(&order(&bag, "equip", "0"), &items).unwrap();
+        assert_eq!(bag.slots["main_hand"].key, "arming_sword");
+        // A full bag has no room for the weapon.
+        while let Ok(slot) = free(&bag.slots, BAG) {
+            let item = bag.mint("round_shield", 1, 1, &items).unwrap();
+            bag.slots.insert(slot, item);
+        }
+        let full = order(&bag, "unequip", "main_hand");
+        assert!(bag.move_item(&full, &items).is_err());
     }
 
     #[test]
@@ -1312,7 +1346,7 @@ mod tests {
     #[test]
     fn wings_can_be_neither_sold_nor_dropped() {
         let items = catalog();
-        let mut bag = Bag::starter(&items).unwrap();
+        let mut bag = Bag::sample(&items);
         let shop = |bag: &Bag, src: &str| Command {
             action: Some("sell".to_string()),
             station: 101,
@@ -1372,7 +1406,7 @@ mod tests {
     #[test]
     fn equipment_uses_sorted_slots_and_excludes_the_bag() {
         let items = catalog();
-        let bag = Bag::starter(&items).unwrap();
+        let bag = Bag::sample(&items);
         let equipment = bag.equipment();
         let slots: Vec<&String> = equipment.keys().collect();
         let mut sorted = slots.clone();

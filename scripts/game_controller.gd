@@ -864,8 +864,7 @@ func toggle_fullscreen() -> void:
 
 func _inventory_changed() -> void:
 	var bag := RegionState.inventory
-	if bag.snapshot.slots.has("main_hand"):
-		player.apply_inventory(bag.catalog.look(bag.snapshot.slots))
+	player.apply_inventory(bag.catalog.look(bag.snapshot.slots))
 
 
 func _input(event: InputEvent) -> void:

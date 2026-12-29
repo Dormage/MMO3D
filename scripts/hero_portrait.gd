@@ -62,11 +62,7 @@ func focus_face(close_up: bool) -> void:
 		_frame_weapon()
 
 func dress(worn: Dictionary) -> void:
-	# The rig always holds something. Hide it for a hero with empty hands.
-	var armed := worn.has("main_hand")
-	mannequin.apply_inventory(worn if armed else worn.merged({"main_hand":["arming_sword",1]}))
-	if mannequin._weapon:
-		mannequin._weapon.visible = armed
+	mannequin.apply_inventory(worn)
 	if _face_only:
 		preview.get_camera_3d().v_offset = .45 if mannequin._levitating() else 0.
 	if not _face_only:
@@ -75,7 +71,7 @@ func dress(worn: Dictionary) -> void:
 func _frame_weapon() -> void:
 	_fit_pending = true
 	preview.get_camera_3d().h_offset = 0.0
-	_base_fov = 39.0 if mannequin.equipment.main_hand[0] in ["scythe","long_spear","trident","great_bow"] else 34.0
+	_base_fov = 39.0 if mannequin.weapon_key() in ["scythe","long_spear","trident","great_bow"] else 34.0
 	preview.get_camera_3d().fov = _base_fov
 
 # Wait for the new grip to settle. Fit only on dress/rotation so idle breathing

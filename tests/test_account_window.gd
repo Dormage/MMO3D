@@ -127,7 +127,7 @@ func run() -> void:
 	if c.home.text != "Ashkari Bazaar":
 		return fail("Wrong home city")
 	model = window.portrait.mannequin
-	if model._weapon.visible or select.visible:
+	if model._weapon != null or select.visible:
 		return fail("New hero holds a weapon or the selection stayed open")
 	if not c.visible or model.look!=0 or model.equipment.has("helmet"):
 		return fail("Draft inherited another hero's equipment or appearance")
@@ -184,7 +184,7 @@ func run() -> void:
 		return fail("Character selection payload")
 	client.busy = false
 	window.show_roster("Choose",[{"id":3,"name":"Bare","region":1,"look":0,"worn":{}}])
-	if model._weapon.visible:
+	if model._weapon != null:
 		return fail("Empty hands")
 	paused = false
 	client.queue_free()

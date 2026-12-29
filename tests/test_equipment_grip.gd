@@ -64,6 +64,8 @@ func _run() -> void:
 	player._sk.skeleton_updated.connect(_capture)
 	player._ap.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
 	for i in player.LOADOUTS.size():
+		if player.LOADOUTS[i].id == "unarmed":
+			continue
 		player.debug_equip(i)
 		var clips := ["Idle", "Walk", player._attack_clip]
 		if player._is_bow:
@@ -76,6 +78,8 @@ func _run() -> void:
 	var catalog: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/equipment.json"))
 	for i in player.LOADOUTS.size():
 		var key: String = player.LOADOUTS[i].weapon.trim_prefix("weapon_")
+		if key.is_empty(): # Bare hands.
+			continue
 		var action: String = catalog[key].tiers["1"].get("skill","").trim_suffix("_t1")
 		if action not in player.melee_motion.ACTIONS:
 			continue

@@ -173,9 +173,10 @@ func _description(key: String, level: int) -> String:
 
 func _refresh() -> void:
 	var worn: Dictionary = player.equipment
-	var main: Array = worn.main_hand
-	toggle.text = Controls.tag(KEY_I)+"    " + String(catalog[main[0]].tiers[str(main[1])].name)
-	ItemIcon.button(toggle,_icon(main[0]),{"key":main[0],"tier":main[1]},32)
+	var main: Array = worn.get("main_hand",["",1])
+	var armed := worn.has("main_hand")
+	toggle.text = Controls.tag(KEY_I)+"    " + (String(catalog[main[0]].tiers[str(main[1])].name) if armed else "Bare hands")
+	ItemIcon.button(toggle,_icon(main[0]) if armed else null,{"key":main[0],"tier":main[1]} if armed else {},32)
 	toggle.expand_icon = true
 	toggle.add_theme_constant_override("icon_max_width", 32)
 	toggle.add_theme_font_size_override("font_size", 14)
@@ -213,7 +214,7 @@ func _refresh() -> void:
 		button.disabled = blocked
 		button.pressed.connect(player.equip_item.bind(slot, key, tier))
 		grid.add_child(button)
-	clear.visible = slot != "main_hand" and worn.has(slot)
+	clear.visible = worn.has(slot)
 	detail.text = "Choose an item to equip"
 	if blocked:
 		detail.text = "Equip a one-handed weapon to carry a shield."

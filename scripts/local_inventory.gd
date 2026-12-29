@@ -86,7 +86,7 @@ func _fits(id: String, item: Dictionary) -> bool:
 	return _bag(id) or (Catalog.SLOTS.has(id) and catalog.rows[item.key].slot == ("ring" if id == "ring2" else id))
 
 func _valid(d: Dictionary) -> bool:
-	if d.get("version") != 4 or not Quests.valid(d.get("quests")) or not d.get("vault") is Dictionary or not d.get("slots") is Dictionary or not d.slots.has("main_hand"):
+	if d.get("version") != 4 or not Quests.valid(d.get("quests")) or not d.get("vault") is Dictionary or not d.get("slots") is Dictionary:
 		return false
 	for field in ["rev","serial","gold","bank_gold"]:
 		if not d.get(field) is int or d[field] < 0:
@@ -96,7 +96,7 @@ func _valid(d: Dictionary) -> bool:
 		return false
 	if not Auction.valid(self,d,seen):
 		return false
-	return not d.slots.has("off_hand") or Gear.can_shield(d.slots.main_hand.key)
+	return not d.slots.has("off_hand") or not d.slots.has("main_hand") or Gear.can_shield(d.slots.main_hand.key)
 
 func _valid_items(items: Dictionary, seen: Dictionary, serial: int, vault: bool) -> bool:
 	for id in items:
@@ -170,9 +170,7 @@ func _move(d: Dictionary, src: String, dest: String, amount: int) -> String:
 	else:
 		slots[src] = b
 	slots[dest] = a
-	if not slots.has("main_hand"):
-		return "Swap in another main hand first."
-	if slots.has("off_hand") and not Gear.can_shield(slots.main_hand.key):
+	if slots.has("off_hand") and slots.has("main_hand") and not Gear.can_shield(slots.main_hand.key):
 		if src != "main_hand" and dest != "main_hand":
 			return "Equip a one-handed weapon first."
 		var free := _free(slots)

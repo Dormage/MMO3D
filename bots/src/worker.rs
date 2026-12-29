@@ -93,7 +93,12 @@ fn next_task(bag: &Bag, trade: &Trade, outfit: &Outfit, load: i32, home: bool) -
         return Task::Buy(piece);
     }
     if !outfit.ready(bag) {
-        return if raw > 0 { Task::Refine } else { Task::Broke };
+        return match trade.source {
+            _ if raw > 0 => Task::Refine,
+            // Bare fists will do for a monster.
+            Source::Monsters => Task::Work,
+            _ => Task::Broke,
+        };
     }
     match outfit.upgrade(bag) {
         Some(piece) if raw == 0 && (home || outfit.exposed(bag)) => Task::Buy(piece),
@@ -772,6 +777,9 @@ mod tests {
             // Without armour it goes home for some first.
             assert!(matches!(next(&bag(90, &kit), false), Task::Buy(_)));
             assert_eq!(next(&bag(15, &kit), false), Task::Work);
+            let robbed = next(&bag(5, &[]), false);
+            let fists = trade.source == Source::Monsters;
+            assert_eq!(robbed, if fists { Task::Work } else { Task::Broke });
             let kit = [("main_hand", outfit.main_key(), 1), ("chest", "robe", 1)];
             let with = |more: &[(&'static str, &'static str, i32)]| {
                 let mut items = kit.to_vec();

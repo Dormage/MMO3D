@@ -59,7 +59,7 @@ func _process_modification_with_delta(delta: float) -> void:
 		else:
 			_hold = 0.
 			_amount = maxf(0.,_amount-delta/.26)
-	if _amount > 0. and actor.equipment.main_hand[0] != TOOLS["mine" if mining else "chop"]:
+	if _amount > 0. and actor.weapon_key() != TOOLS["mine" if mining else "chop"]:
 		_amount = 0.
 	weight = smoothstep(0.,1.,_amount)
 	_fingers()

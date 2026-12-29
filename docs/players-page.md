@@ -12,8 +12,7 @@ once.
   bag and bank. A removed item cannot be brought back.
 - It works online and offline, also during a fight.
 - Gear added to a taken equipment slot sends the old piece to the bag.
-- A character always holds a weapon. Removing it puts back the plain sword,
-  which itself cannot be removed.
+- A character does not need a weapon. Without one it fights with bare hands.
 
 The figure is a fixed picture. It does not show the worn gear.
 

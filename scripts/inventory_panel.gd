@@ -277,7 +277,7 @@ func _refresh() -> void:
 	if not slots.has(selected):
 		selected = "main_hand"
 	EquipmentView.show_stats(figures,worn,client.catalog.rows)
-	var blocked := not preload("res://scripts/equipment.gd").can_shield(worn.main_hand[0])
+	var blocked := not preload("res://scripts/equipment.gd").can_shield(worn.get("main_hand",[""])[0])
 	for id in cells:
 		var item: Dictionary = slots.get(id,{})
 		cells[id].display(item,selected==id,blocked and id=="off_hand")
@@ -287,7 +287,7 @@ func _refresh() -> void:
 			if client.catalog.rows[item.key].slot: hints.append("Shift-click to equip")
 			if item.count>1: hints.append("Shift-click to split")
 			if not client.catalog.forbids(item.key,"no_destroy"): hints.append("Drag outside to drop")
-		elif id!="main_hand":
+		else:
 			hints.append("Right-click to remove")
 		cells[id].set_meta("inventory_hint","  ·  ".join(hints))
 

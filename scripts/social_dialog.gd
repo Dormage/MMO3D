@@ -182,7 +182,7 @@ func _refresh_profile(data: Dictionary) -> void:
 	var worn: Dictionary = client.catalog.look(data.gear)
 	profile_portrait.mannequin.set_look(chat.net.appearances.get(profile_id,{}).get("look",0))
 	profile_portrait.dress(worn)
-	var locked := not preload("res://scripts/equipment.gd").can_shield(worn.main_hand[0])
+	var locked := not preload("res://scripts/equipment.gd").can_shield(worn.get("main_hand",[""])[0])
 	for slot in profile_cells:
 		profile_cells[slot].display(data.gear.get(slot,{}),false,locked and slot=="off_hand")
 	EquipmentView.show_stats(profile_figures,worn,client.catalog.rows,data.stats)

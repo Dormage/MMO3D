@@ -31,13 +31,6 @@ pub(super) fn handle(sim: &mut Sim, id: i64, killer: Option<i64>) -> Result<Vec<
     if lost.is_empty() {
         return Ok(Vec::new());
     }
-    // Every bag operation expects a main hand, so nobody is left without one.
-    if !next.slots.contains_key("main_hand") {
-        let sword = next
-            .mint("arming_sword", 1, 1, &sim.catalogs.items)
-            .map_err(anyhow::Error::msg)?;
-        next.slots.insert("main_hand".to_string(), sword);
-    }
 
     let total = lost.len();
     let killer = killer.filter(|killer| {
@@ -108,16 +101,11 @@ pub(super) fn handle(sim: &mut Sim, id: i64, killer: Option<i64>) -> Result<Vec<
     Ok(events)
 }
 
-/// Remove every item that death takes. The plain sword everyone gets back
-/// stays in the hand, so it is neither lost nor worth killing for.
+/// Remove every item that death takes.
 fn strip(bag: &mut Bag, items: &ItemCatalog) -> Vec<BagItem> {
     let mut lost = Vec::new();
-    bag.slots.retain(|slot, item| {
-        let plain = slot == "main_hand"
-            && item.key == "arming_sword"
-            && item.tier == 1
-            && item.instance_id.is_none();
-        let keep = plain || items.rules(&item.key).no_destroy;
+    bag.slots.retain(|_, item| {
+        let keep = items.rules(&item.key).no_destroy;
         if !keep {
             lost.push(item.clone());
         }

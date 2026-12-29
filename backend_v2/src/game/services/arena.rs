@@ -2294,7 +2294,7 @@ mod tests {
     fn survival_stats_reach_the_player_and_the_leaderboard() {
         let mut fixture = fixture();
         let items = fixture.sim.catalogs.items.clone();
-        fixture.sim.inventories.get_mut(&HERO).unwrap().bag = Bag::starter(&items).unwrap();
+        fixture.sim.inventories.get_mut(&HERO).unwrap().bag = Bag::sample(&items);
         fixture.request(A, 1, 6, 1);
         assert_eq!(fixture.next_arena(A)["type"], "enter");
         let run_id = fixture.sim.sessions[&A].survival_id.unwrap();

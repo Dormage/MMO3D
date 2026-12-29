@@ -104,7 +104,7 @@ pub(super) fn roster(
     let heroes = sim.store.roster(account_id)?;
     let mut entries = Vec::with_capacity(heroes.len());
     for hero in &heroes {
-        let gear = Bag::preview(hero.inventory.as_deref(), &sim.catalogs.items)
+        let gear = Bag::preview(hero.inventory.as_deref())
             .map_err(anyhow::Error::msg)
             .with_context(|| format!("previewing inventory for character {}", hero.id))?;
         entries.push(CharacterListHero {

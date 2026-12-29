@@ -527,8 +527,7 @@ mod tests {
         let bag: serde_json::Value =
             serde_json::from_str(&sim.store.inventory(hero, "{}").unwrap()).unwrap();
         assert_eq!(bag["gold"], 100);
-        assert_eq!(bag["slots"].as_object().unwrap().len(), 1);
-        assert_eq!(bag["slots"]["main_hand"]["key"], "arming_sword");
+        assert!(bag["slots"].as_object().unwrap().is_empty());
         let ranking = serde_json::to_string(&sim.store.gold_ranking().unwrap()).unwrap();
         assert!(!ranking.contains("Alder"));
     }

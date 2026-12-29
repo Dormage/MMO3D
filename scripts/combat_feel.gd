@@ -234,7 +234,8 @@ static func shape_of(source: Node3D, id: String) -> String:
 	match source.get("_attack_clip"):
 		"Cast": return "magic"
 		"Thrust","BowShot": return "thrust"
-	return "blunt" if source.equipment.main_hand[0] in BLUNT else "slash"
+		"Punch": return "blunt"
+	return "blunt" if source.weapon_key() in BLUNT else "slash"
 
 static func color_of(source: Node3D, id: String, kind: String, hurt: bool) -> Color:
 	if ELEMENT.has(id):

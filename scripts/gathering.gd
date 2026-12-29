@@ -339,7 +339,7 @@ func click(screen: Vector2, left_click := true) -> bool:
 	return true
 
 func _tool(n: Dictionary) -> bool:
-	return player.equipment.get("main_hand",[""])[0]==TOOLS[n.kind]
+	return player.weapon_key()==TOOLS[n.kind]
 
 func stop_local() -> void:
 	if focus and active.has(focus):

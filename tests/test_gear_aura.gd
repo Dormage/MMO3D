@@ -154,6 +154,8 @@ func _run() -> void:
 	var cam := portrait.preview.get_camera_3d()
 	var bounds := Rect2(Vector2.ZERO, portrait.preview.size)
 	for item in player.LOADOUTS:
+		if item.id == "unarmed":
+			continue
 		var key: String = item.weapon.trim_prefix("weapon_")
 		portrait.dress({"main_hand":[key,6], "off_hand":["aspis_shield",6]})
 		await process_frame

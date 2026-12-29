@@ -110,8 +110,8 @@ impl Outfit {
             main: WEAPONS[pick(16, WEAPONS.len())],
             spare: Some(SWORD),
             rest: vec![suit[0], shield, suit[1], suit[2], suit[3]],
-            // The game gives a plain sword after a death.
-            savings: 0,
+            // Enough for a plain sword after a death.
+            savings: SWORD.price,
         }
     }
 

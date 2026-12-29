@@ -89,6 +89,7 @@ const LOADOUTS := [
 	{"id": "s_staff", "weapon": "weapon_s_staff", "clip": "Cast", "duration": 1.1, "tip": 1.23},
 	{"id": "pickaxe", "weapon": "weapon_pickaxe", "clip": "2H_Slash", "duration": 1.25, "tip": 0.90},
 	{"id": "woodcutting_axe", "weapon": "weapon_woodcutting_axe", "clip": "2H_Slash", "duration": 1.2, "tip": 1.10},
+	{"id": "unarmed", "weapon": "weapon_", "clip": "Punch", "duration": 0.8, "tip": 0.1},
 ]
 
 var _pivot: Node3D
@@ -198,9 +199,9 @@ func apply_inventory(worn: Dictionary) -> void:
 		if before.get(slot) != equipment.get(slot):
 			var pair: Array = equipment.get(slot,["",1])
 			Gear.wear(_sk,slot,pair[0],pair[1])
-	if before.get("main_hand") != equipment.main_hand or before.get("off_hand") != equipment.get("off_hand"):
+	if before.get("main_hand") != equipment.get("main_hand") or before.get("off_hand") != equipment.get("off_hand"):
 		for i in LOADOUTS.size():
-			if LOADOUTS[i].weapon == "weapon_" + equipment.main_hand[0]:
+			if LOADOUTS[i].weapon == "weapon_" + weapon_key():
 				_equip_loadout(i,true)
 				return
 	equipment_changed.emit()
@@ -301,7 +302,7 @@ func _build_visual() -> void:
 		# the capsule.  Root motion was a candidate for the slow drift.
 		_ap.root_motion_track = NodePath()
 	var fix: Node = load("res://scripts/idle_pose_fix.gd").new()
-	fix.set("clips", PackedStringArray(["Idle", "Cast"]))
+	fix.set("clips", PackedStringArray(["Idle", "Cast", "Punch"]))
 	fix.set("enabled", true)
 	fix.cast_motion = cast_motion
 	_sk.add_child(fix)
@@ -359,6 +360,7 @@ func _build_visual() -> void:
 		_center_clips()
 		var library := _ap.get_animation_library("")
 		GatherMotion.install(library)
+		melee_motion.install(library)
 		if not library.has_animation("Cast"):
 			var cast := _ap.get_animation("Idle").duplicate() as Animation
 			cast.length = 1.1
@@ -368,15 +370,18 @@ func _build_visual() -> void:
 	_sole_cache.build(_model, _sk, _foot_bones, _is_weapon_part)
 
 
+## The main hand's item, or "" for bare hands.
+func weapon_key() -> String:
+	return equipment.get("main_hand",["",1])[0]
+
+
 func equip_item(slot: String, key: String, tier: int) -> void:
-	if slot == "main_hand" and key.is_empty():
-		return
 	if key.is_empty():
 		equipment.erase(slot)
 	else:
 		equipment[slot] = [key, tier]
 	if slot == "main_hand" or slot == "off_hand":
-		var main: String = equipment.main_hand[0]
+		var main := weapon_key()
 		if not Gear.can_shield(main):
 			equipment.erase("off_hand")
 		for i in LOADOUTS.size():
@@ -405,11 +410,14 @@ func _equip_loadout(index: int, from_panel := false) -> void:
 	var data: Dictionary = LOADOUTS[index]
 	var key: String = data.weapon.trim_prefix("weapon_")
 	if not from_panel:
-		equipment.main_hand = [key, 1]
+		if key.is_empty():
+			equipment.erase("main_hand")
+		else:
+			equipment.main_hand = [key, 1]
 		equipment.erase("off_hand")
 		if index == 4:
 			equipment.off_hand = ["round_shield", 1]
-	_attack_clip = "SwordShield" if equipment.has("off_hand") and data.clip not in ["Cast","Thrust","2H_Slash"] and not data.get("bow",false) else String(data["clip"])
+	_attack_clip = "SwordShield" if equipment.has("off_hand") and data.clip not in ["Cast","Thrust","2H_Slash","Punch"] and not data.get("bow",false) else String(data["clip"])
 	_attack_duration = float(data["duration"])
 	_weapon_tip = float(data["tip"])
 	if _holder == null:
@@ -432,17 +440,19 @@ func _equip_loadout(index: int, from_panel := false) -> void:
 	target_holder.pivot = _pivot
 	target_holder.motion = _attack_clip
 	target_holder.design = key
-	_grip_pose.right = true
-	_grip_pose.left = equipment.has("off_hand")
-	if key in ["pickaxe", "woodcutting_axe"]:
+	_weapon = null
+	_swell = 0.0
+	if key.is_empty():
+		pass
+	elif key in ["pickaxe", "woodcutting_axe"]:
 		_weapon = Gear.tool(key)
 	else:
 		_weapon = preload("res://scripts/glb_util.gd").instantiate("res://assets/models/weapons/%s.glb" % String(data["weapon"]))
-	_weapon_rest = _weapon.scale
-	_swell = 0.0
-	_weapon.name = "Weapon_" + String(data["id"])
-	target_holder.add_child(_weapon)
-	Gear.Aura.apply(_weapon, equipment.main_hand[1])
+	if _weapon != null:
+		_weapon_rest = _weapon.scale
+		_weapon.name = "Weapon_" + String(data["id"])
+		target_holder.add_child(_weapon)
+		Gear.Aura.apply(_weapon, equipment.main_hand[1])
 	var idle_grip: Vector3 = data.get("idle_grip", data.get("grip", Vector3.ZERO) if _is_bow else Vector3(0, 0, 90))
 	target_holder.grip_rotation_by_clip = {
 		"default": data.get("grip", Vector3.ZERO), "Idle": idle_grip, "Walk": idle_grip,
@@ -452,7 +462,7 @@ func _equip_loadout(index: int, from_panel := false) -> void:
 		target_holder.grip_rotation_by_clip[_attack_clip] = data["attack_grip"]
 	if _is_bow:
 		target_holder.grip_rotation_by_clip[_attack_clip] = data.get("grip", Vector3.ZERO)
-	_holder.visible = not _is_bow
+	_holder.visible = _weapon != null and not _is_bow
 	_bow_holder.visible = _is_bow
 	shield_motion.reset()
 	_shield = null
@@ -465,15 +475,17 @@ func _equip_loadout(index: int, from_panel := false) -> void:
 		_shield_holder.pivot = _pivot
 		_shield_holder.motion = "Shield"
 		Gear.Aura.apply(_shield, equipment.off_hand[1])
+	_rest_hands()
 	equipment_changed.emit()
 	_shield_holder.visible = _shield != null
-	for gi in _weapon.find_children("*", "MeshInstance3D", true, false):
-		(gi as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	if _weapon != null:
+		for gi in _weapon.find_children("*", "MeshInstance3D", true, false):
+			(gi as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 	if _trail != null:
-		var level: int = equipment.main_hand[1]
+		var level: int = equipment.get("main_hand",["",1])[1]
 		var tint: Color = Gear.Aura.COLORS[level - 1] if level > 1 else Color(1, 0.56, 0.1)
 		_trail.setup(target_holder, _weapon_tip, tint, level)
-		if _trail_style not in ["cast","bow"]:
+		if _weapon != null and _trail_style not in ["cast","bow"]:
 			_trail.measure_tip(_weapon)
 		_trail.set_anchor(_pivot)
 		_trail.set_active(false)
@@ -482,9 +494,15 @@ func _equip_loadout(index: int, from_panel := false) -> void:
 		_attack_duration, _weapon_tip])
 
 
+## Fingers close around what is held. An empty hand stays open.
+func _rest_hands() -> void:
+	_grip_pose.right = _weapon != null
+	_grip_pose.left = equipment.has("off_hand")
+
+
 func _show_weapon(on: bool, trail := false) -> void:
 	if _holder != null:
-		_holder.visible = on and not _is_bow
+		_holder.visible = on and _weapon != null and not _is_bow
 	if _bow_holder != null:
 		_bow_holder.visible = on and _is_bow
 	if _shield_holder != null:
@@ -1180,7 +1198,7 @@ func _play(clip: String) -> void:
 func _on_anim_finished(name: StringName) -> void:
 	if String(name) == _attack_clip or String(name) in GatherMotion.CLIPS:
 		_attacking = false
-		_grip_pose.left = _shield != null
+		_rest_hands()
 		# Hold the authored follow-through pose before blending back to Idle.
 		# Without this the character snaps to Idle on the last attack frame.
 		_settle_timer = ATTACK_SETTLE
@@ -1369,7 +1387,7 @@ func stop_skill() -> void:
 	if _attacking or _settle_timer > 0.0:
 		_attacking = false
 		_settle_timer = 0.0
-		_grip_pose.left = _shield != null
+		_rest_hands()
 		if _marker:
 			_marker.show_symbols(true)
 		_show_weapon(true, false)
@@ -1379,7 +1397,7 @@ func stop_skill() -> void:
 func scale_attack_to_impact(seconds: float, start_phase := 0.0) -> void:
 	_buffered_rate = 0.
 	_ap.speed_scale = _ap.get_animation(_attack_clip).length * (impact_phase() - start_phase) / seconds
-	_follow = seconds * {"1H_Slash":0.54,"2H_Slash":1.08,"BowShot":0.79,"Cast":0.79}.get(_attack_clip,1.0)
+	_follow = seconds * {"1H_Slash":0.54,"2H_Slash":1.08,"BowShot":0.79,"Cast":0.79,"Punch":0.4}.get(_attack_clip,1.0)
 
 # Keep the last frames of PvP melee on the buffered combat clock. This
 # preserves the normal clip blend during windup, even on a stalled link.
@@ -1528,6 +1546,10 @@ func play_attack(spell := "", seconds := 0.0, mute_swing := false) -> void:
 	if _attack_clip == "Cast":
 		cast_motion.start(spell,seconds)
 	if _attack_clip in ["Thrust", "2H_Slash"]:
+		_grip_pose.left = true
+	elif _attack_clip == "Punch":
+		melee_motion.left = not melee_motion.left and _shield == null
+		_grip_pose.right = true
 		_grip_pose.left = true
 	_settle_timer = 0.0
 	if _marker:
