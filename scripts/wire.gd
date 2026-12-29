@@ -526,7 +526,12 @@ static func market_offers(payload: PackedByteArray) -> Variant:
 		var key := reader.text()
 		var tier := reader.i32()
 		offers["%s/%d" % [key,tier]] = reader.i64()
-	return _done(reader,{"offers":offers})
+	# Older servers do not say how many more the dealer wants today.
+	var wanted := {}
+	if reader.left() > 0:
+		for kind in offers:
+			wanted[kind] = reader.i32()
+	return _done(reader,{"offers":offers,"wanted":wanted})
 
 static func calm_monsters(payload: PackedByteArray) -> Variant:
 	var reader := Cursor.new(payload)

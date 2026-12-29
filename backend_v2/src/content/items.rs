@@ -250,6 +250,13 @@ impl ItemCatalog {
         }
     }
 
+    pub fn sold_in_shops(&self, key: &str, tier: i32) -> bool {
+        [OfferGroup::Stock, OfferGroup::SmithStock]
+            .into_iter()
+            .flat_map(|group| self.offers(group).values())
+            .any(|offer| offer.key == key && offer.tier == tier)
+    }
+
     pub fn offer(&self, group: OfferGroup, name: &str) -> Option<&Offer> {
         self.offers(group).get(name)
     }

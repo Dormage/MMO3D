@@ -1,6 +1,9 @@
-//! Port of `BlackMarket`. One global pool of player-crafted items. Demand
-//! evolves from the last recorded state, so no polling task or periodic writes
-//! are needed.
+//! The Black Market buys any amount of every piece of gear. Each item has a
+//! daily demand it pays the going price for. Every further one pays a little
+//! less, down to a floor. At midnight UTC the demand starts anew: the price
+//! then rises when too little was brought, and falls back towards the standard
+//! price when the demand was met. All of that follows from the last recorded
+//! state, so no polling task or periodic writes are needed.
 
 use std::collections::{BTreeMap, HashSet};
 use std::path::Path;
@@ -20,12 +23,11 @@ struct Rule {
     min_price: i64,
     max_price: i64,
     daily_target_quantity: i64,
-    max_unmet_demand: i64,
+    /// How much the price rises per hour, as a share of the base price, while
+    /// nobody sells the item.
     hourly_growth_rate: f64,
+    /// What each item beyond the daily demand leaves of the price.
     oversupply_decay: f64,
-    velocity_decay: f64,
-    ladder: Vec<i64>,
-    fallback_quantity: i64,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
@@ -41,6 +43,16 @@ pub struct Sale {
     pub market_type: MarketType,
     pub uuid: String,
     pub price: i64,
+    /// Monster loot and gifts from an admin have no item history yet. The sale
+    /// starts one.
+    pub unrecorded: bool,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct Offer {
+    pub market_type: MarketType,
+    pub price: i64,
+    pub wanted: i32,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
@@ -53,9 +65,10 @@ pub struct Prize {
 
 #[derive(Debug, Clone, Copy, PartialEq)]
 struct Demand {
+    /// What is left of today's demand. Below zero once more was sold.
     unmet: f64,
+    /// Today's price as a share of the base price.
     multiplier: f64,
-    velocity: f64,
     stock: i64,
 }
 
@@ -309,6 +322,11 @@ impl BlackMarket {
             let pricing = prices
                 .get(&key)
                 .ok_or_else(|| anyhow::anyhow!("Unknown equipment group or tier."))?;
+            // Without this row an item nobody ever sold could not get dearer.
+            transaction.execute(
+                "INSERT OR IGNORE INTO market_demand VALUES(?1,?2,?3,1,0,?4)",
+                params![market_type.key, market_type.tier, pricing.daily_target, now],
+            )?;
             let policy = serde_json::to_string(&Policy {
                 pricing: pricing.clone(),
                 rule: self.rule(market_type)?.clone(),
@@ -485,15 +503,14 @@ impl BlackMarket {
                     .collect::<Vec<_>>()
             };
             let mut update = transaction.prepare(
-                "UPDATE market_demand SET unmet=?1,multiplier=?2,velocity=?3,updated_ms=?4
-                 WHERE item_key=?5 AND tier=?6",
+                "UPDATE market_demand SET unmet=?1,multiplier=?2,updated_ms=?3
+                 WHERE item_key=?4 AND tier=?5",
             )?;
             for market_type in &types {
                 let demand = self.demand(&transaction, market_type, now, old)?;
                 update.execute(params![
-                    demand.unmet,
+                    demand.unmet + (pricing.daily_target - old.daily_target) as f64,
                     demand.multiplier,
-                    demand.velocity,
                     now,
                     market_type.key,
                     market_type.tier
@@ -548,79 +565,55 @@ impl BlackMarket {
         now: i64,
         pricing: &Pricing,
     ) -> anyhow::Result<Demand> {
-        let rule = self.rule(market_type)?;
-        let row: Option<(f64, f64, f64, i64, i64)> = connection
-            .query_row(
-                "SELECT unmet,multiplier,velocity,updated_ms,
+        let row: Option<(f64, f64, i64, i64)> = connection
+            .prepare_cached(
+                "SELECT unmet,multiplier,updated_ms,
                         (SELECT count(*) FROM market_pool WHERE item_key=?1 AND tier=?2)
                  FROM market_demand WHERE item_key=?1 AND tier=?2",
-                params![market_type.key, market_type.tier],
-                |row| {
-                    Ok((
-                        row.get(0)?,
-                        row.get(1)?,
-                        row.get(2)?,
-                        row.get(3)?,
-                        row.get(4)?,
-                    ))
-                },
-            )
+            )?
+            .query_row(params![market_type.key, market_type.tier], |row| {
+                Ok((row.get(0)?, row.get(1)?, row.get(2)?, row.get(3)?))
+            })
             .optional()?;
-        let Some((unmet, multiplier, velocity, updated, stock)) = row else {
-            return Ok(Demand {
-                unmet: 0.0,
-                multiplier: 1.0,
-                velocity: 0.0,
-                stock: 0,
-            });
-        };
-        Ok(evolve(
-            unmet,
-            multiplier,
-            velocity,
-            stock,
-            now - updated,
-            pricing,
-            rule,
-        ))
+        let (unmet, multiplier, updated, stock) =
+            row.unwrap_or((pricing.daily_target as f64, 1.0, now, 0));
+        Ok(evolve(unmet, multiplier, stock, updated, now, pricing))
     }
 
     pub fn quotes(
         &self,
         slots: &BTreeMap<String, MarketType>,
     ) -> anyhow::Result<BTreeMap<String, i64>> {
+        let offers = self.offers(slots.values().cloned().collect())?;
+        let prices = offers.into_iter().map(|offer| offer.price);
+        Ok(slots.keys().cloned().zip(prices).collect())
+    }
+
+    /// What the dealer pays for each of these right now, and how many more it
+    /// takes today before the price drops.
+    pub fn offers(&self, types: Vec<MarketType>) -> anyhow::Result<Vec<Offer>> {
         let mut connection = self.store.connect()?;
         let transaction = connection.transaction()?;
         let now = clock::now_ms();
         let settings = self.settings(&transaction)?;
-        let mut result = BTreeMap::new();
-        for (slot, market_type) in slots {
-            let key = format!("{}{}", market_type.group, market_type.tier);
-            let pricing = settings
-                .get(&key)
-                .ok_or_else(|| anyhow::anyhow!("Unknown equipment group or tier."))?;
-            let demand = self.demand(&transaction, market_type, now, pricing)?;
-            result.insert(
-                slot.clone(),
-                price(self.rule(market_type)?, &demand, pricing),
-            );
-        }
-        Ok(result)
+        types
+            .into_iter()
+            .map(|market_type| {
+                let key = format!("{}{}", market_type.group, market_type.tier);
+                let pricing = settings
+                    .get(&key)
+                    .ok_or_else(|| anyhow::anyhow!("Unknown equipment group or tier."))?;
+                let demand = self.demand(&transaction, &market_type, now, pricing)?;
+                Ok(Offer {
+                    price: price(self.rule(&market_type)?, &demand, pricing),
+                    wanted: demand.unmet.max(0.0).floor() as i32,
+                    market_type,
+                })
+            })
+            .collect()
     }
 
-    /// What the dealer pays for each of these right now.
-    pub fn offers(&self, types: Vec<MarketType>) -> anyhow::Result<Vec<(MarketType, i64)>> {
-        // Slots are only labels here, so their order can carry the list.
-        let slots = types
-            .iter()
-            .enumerate()
-            .map(|(index, gear)| (format!("{index:05}"), gear.clone()))
-            .collect();
-        let prices = self.quotes(&slots)?;
-        Ok(types.into_iter().zip(prices.into_values()).collect())
-    }
-
-    pub fn accept(&self, connection: &Connection, sale: &Sale) -> anyhow::Result<()> {
+    pub fn accept(&self, connection: &Connection, sale: &Sale, seller: i64) -> anyhow::Result<()> {
         let now = clock::now_ms();
         let market_type = &sale.market_type;
         let rule = self.rule(market_type)?;
@@ -632,6 +625,15 @@ impl BlackMarket {
         let demand = self.demand(connection, market_type, now, pricing)?;
         if price(rule, &demand, pricing) != sale.price {
             bail!("Offer changed. Review the new price.");
+        }
+        if sale.unrecorded {
+            connection.execute(
+                "INSERT INTO item_instances
+                 (id,item_key,tier,creator_character_id,crafted_by,owner_id,created_ms)
+                 VALUES(?1,?2,?3,?4,'Unknown',NULL,?5)",
+                params![sale.uuid, market_type.key, market_type.tier, seller, now],
+            )?;
+            item_history::log(connection, &sale.uuid, None, "black_market_sale", now)?;
         }
         let changed = connection.execute(
             "INSERT INTO market_pool SELECT id,item_key,tier,?1,?2 FROM item_instances
@@ -652,9 +654,9 @@ impl BlackMarket {
             params![
                 market_type.key,
                 market_type.tier,
-                (demand.unmet - 1.0).max(0.0),
-                demand.multiplier * rule.oversupply_decay.powf((1.0 - demand.unmet).max(0.0)),
-                0.7 * demand.velocity + 0.3,
+                demand.unmet - 1.0,
+                demand.multiplier,
+                0.0,
                 now
             ],
         )?;
@@ -693,8 +695,8 @@ impl BlackMarket {
                 market_type: market_type.clone(),
                 offer: price(rule, &demand, pricing),
                 stock: demand.stock,
-                demand: demand.unmet,
-                cap: rule.max_unmet_demand,
+                demand: demand.unmet.max(0.0),
+                cap: pricing.daily_target,
                 daily_target: pricing.daily_target,
                 floor: pricing.min,
                 ceiling: pricing.max,
@@ -858,59 +860,58 @@ fn push_unique(
     }
 }
 
+const DAY_MS: i64 = 86_400_000;
+
 fn evolve(
     unmet: f64,
     multiplier: f64,
-    velocity: f64,
     stock: i64,
-    elapsed: i64,
+    updated: i64,
+    now: i64,
     pricing: &Pricing,
-    rule: &Rule,
 ) -> Demand {
-    let hours = elapsed.max(0) as f64 / 3_600_000.0;
-    let growth = hours * pricing.daily_target as f64 / 24.0 * pricing.growth;
-    let decay = rule.velocity_decay.powf(hours);
-    let cap = rule.max_unmet_demand as f64;
-    Demand {
-        unmet: cap.min(unmet + growth),
-        multiplier: 1.0 - (1.0 - multiplier) * decay,
-        velocity: velocity * decay,
+    let target = pricing.daily_target as f64;
+    let ceiling = pricing.max as f64 / pricing.base as f64;
+    let mut demand = Demand {
+        unmet: unmet.min(target),
+        multiplier,
         stock,
+    };
+    // Nothing moves any more once an item was at its limit for a while.
+    let days = (now.div_euclid(DAY_MS) - updated.div_euclid(DAY_MS)).clamp(0, 1000);
+    for _ in 0..days {
+        let missing = if target > 0.0 {
+            (demand.unmet / target).clamp(0.0, 1.0)
+        } else {
+            0.0
+        };
+        let kept = (demand.multiplier - 1.0) * (0.5 + 0.5 * missing);
+        demand.multiplier = (1.0 + kept + 24.0 * pricing.growth * missing).min(ceiling);
+        demand.unmet = target;
     }
+    demand
 }
 
 fn price(rule: &Rule, demand: &Demand, pricing: &Pricing) -> i64 {
-    let mut stock = demand.stock;
-    let mut step = 0;
-    while step < rule.ladder.len() && stock >= rule.ladder[step] {
-        stock -= rule.ladder[step];
-        step += 1;
-    }
-    let factor = if step == rule.ladder.len() {
-        0.1
-    } else {
-        1.0 - 0.2 * step as f64
-    };
-    let pressure = 0.5 + 0.5 * demand.unmet / rule.max_unmet_demand as f64;
-    let offer = (pricing.base as f64 * demand.multiplier.max(0.1) * pressure * factor) as i64;
-    offer.clamp(pricing.min, pricing.max)
+    let beyond = (1.0 - demand.unmet).max(0.0);
+    let offer = pricing.base as f64 * demand.multiplier * rule.oversupply_decay.powf(beyond);
+    (offer.round() as i64).clamp(pricing.min, pricing.max)
 }
 
 fn sample(state: &State, at: i64) -> Sample {
     let demand = evolve(
         state.unmet,
         state.multiplier,
-        0.0,
         state.stock,
-        state.updated.map_or(0, |updated| at - updated),
+        state.updated.unwrap_or(at),
+        at,
         &state.policy.pricing,
-        &state.policy.rule,
     );
     Sample {
         at,
         offer: price(&state.policy.rule, &demand, &state.policy.pricing),
         stock: state.stock,
-        demand: demand.unmet,
+        demand: demand.unmet.max(0.0),
     }
 }
 
@@ -977,12 +978,75 @@ mod tests {
             .collect();
         let offers = market.offers(types.clone()).unwrap();
         assert_eq!(offers.len(), types.len());
-        for (gear, (offered, price)) in types.into_iter().zip(offers) {
-            assert_eq!(offered, gear);
+        for (gear, offer) in types.into_iter().zip(offers) {
+            assert_eq!(offer.market_type, gear);
             let slot = BTreeMap::from([("0".to_string(), gear)]);
-            assert_eq!(market.quotes(&slot).unwrap()["0"], price);
-            assert!(price > 0);
+            assert_eq!(market.quotes(&slot).unwrap()["0"], offer.price);
+            assert!(offer.price > 0 && offer.wanted > 0);
         }
+    }
+
+    /// The four promises of the Black Market, one item at a time.
+    #[test]
+    fn prices_follow_supply_and_the_daily_demand() {
+        let (_directory, store, market) = fixture();
+        let rule = &market.rules["weapon3"];
+        let pricing = market.settings(&store.connect().unwrap()).unwrap()["weapon3"].clone();
+        let noon = 100 * DAY_MS + DAY_MS / 2;
+        let next_day = noon + DAY_MS;
+        let quote = |d: &Demand| price(rule, d, &pricing);
+        let start = evolve(10.0, 1.0, 0, noon, noon, &pricing);
+        // It pays the standard price until the demand of ten is met, then a
+        // little less for each further one. It never stops buying.
+        let mut prices = Vec::new();
+        for sold in 0..80 {
+            prices.push(quote(&Demand {
+                unmet: start.unmet - f64::from(sold),
+                ..start
+            }));
+        }
+        assert!(prices[..10].iter().all(|&paid| paid == 800));
+        assert_eq!(prices[10..13], [760, 722, 686]);
+        assert!(prices[10..].windows(2).all(|pair| pair[1] <= pair[0]));
+        assert_eq!(*prices.last().unwrap(), 150);
+        // The next day starts with fresh demand at the standard price.
+        let flooded = evolve(-70.0, 1.0, 80, noon, next_day, &pricing);
+        assert_eq!((flooded.unmet, quote(&flooded)), (10.0, 800));
+        // Nothing changes before the day is over.
+        assert_eq!(
+            evolve(3.0, 1.0, 0, noon, noon + 3_600_000, &pricing).unmet,
+            3.0
+        );
+        // Without supply the price rises every day, up to the maximum.
+        let after = |days: i64| quote(&evolve(10.0, 1.0, 0, noon, noon + days * DAY_MS, &pricing));
+        assert_eq!([after(1), after(2), after(3)], [896, 992, 1088]);
+        assert_eq!(after(400), 2500);
+        // Once the demand is met again, it falls back towards the standard.
+        let met = evolve(0.0, 2.0, 0, noon, next_day, &pricing);
+        assert_eq!(quote(&met), 1200);
+    }
+
+    #[test]
+    fn unrecorded_gear_joins_the_pool_when_sold() {
+        let (_directory, store, market) = fixture();
+        let weapon = resolve("weapon1", 6);
+        let seller_account = account(&store, "Finder");
+        let seller = hero(&store, seller_account);
+        store.inventory(seller, r#"{"gold":0}"#).unwrap();
+        let sale = Sale {
+            market_type: weapon,
+            uuid: "found-1".to_string(),
+            price: 50_000,
+            unrecorded: true,
+        };
+        let sold = json!({"gold": 50_000}).to_string();
+        assert!(
+            store
+                .save_inventory(&market, seller, 0, &sold, "black_market_sale", Some(&sale))
+                .unwrap()
+        );
+        let prize = market.take_for_chest(6).unwrap().unwrap();
+        assert_eq!((prize.uuid.as_str(), prize.tier), ("found-1", 6));
     }
 
     #[test]
@@ -1025,11 +1089,11 @@ mod tests {
             )
             .unwrap();
         assert_eq!(stock, 0);
-        assert_eq!(unmet, 0.0);
+        assert_eq!(unmet, 40.0);
         assert_eq!(multiplier, 1.0);
         assert_eq!(paid, 0);
         assert!(policy.starts_with(
-            "{\"pricing\":{\"group\":\"weapon\",\"tier\":1,\"base\":50,\"min\":10,\"max\":150,\"dailyTarget\":40,\"growth\":0.02,\"revision\":0},\"rule\":{\"base_price\":50"
+            "{\"pricing\":{\"group\":\"weapon\",\"tier\":1,\"base\":50,\"min\":10,\"max\":150,\"dailyTarget\":40,\"growth\":0.005,\"revision\":0},\"rule\":{\"base_price\":50"
         ));
     }
 
@@ -1054,13 +1118,14 @@ mod tests {
 
         let slots = BTreeMap::from([("slots.0".to_string(), weapon.clone())]);
         let price = market.quotes(&slots).unwrap()["slots.0"];
-        assert_eq!(price, 25);
+        assert_eq!(price, 50);
 
         let sold = json!({"gold": price}).to_string();
         let sale = Sale {
             market_type: weapon.clone(),
             uuid: "sold-1".to_string(),
             price,
+            unrecorded: false,
         };
         assert!(
             store
@@ -1101,9 +1166,9 @@ mod tests {
                     |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)),
                 )
                 .unwrap();
-            assert_eq!(unmet, 0.0);
-            assert_eq!(multiplier, 0.5);
-            assert_eq!(velocity, 0.3);
+            assert_eq!(unmet, 39.0);
+            assert_eq!(multiplier, 1.0);
+            assert_eq!(velocity, 0.0);
         }
 
         let history = market.history("sold-1").unwrap().unwrap();
@@ -1119,9 +1184,9 @@ mod tests {
             .dashboard(std::slice::from_ref(&weapon), resolve, false, "", 0)
             .unwrap();
         assert_eq!(dashboard.prices.len(), 1);
-        assert_eq!(dashboard.prices[0].offer, 12);
+        assert_eq!(dashboard.prices[0].offer, 50);
         assert_eq!(dashboard.prices[0].stock, 1);
-        assert!((0.0..1e-6).contains(&dashboard.prices[0].demand));
+        assert_eq!(dashboard.prices[0].demand, 39.0);
         assert_eq!(dashboard.prices[0].daily_target, 40);
         assert_eq!(dashboard.prices[0].floor, 10);
         assert_eq!(dashboard.prices[0].ceiling, 150);
@@ -1174,8 +1239,8 @@ mod tests {
             )
             .unwrap();
         assert_eq!(stock, 0);
-        assert_eq!(unmet, 0.0);
-        assert_eq!(multiplier, 0.5);
+        assert_eq!(unmet, 39.0);
+        assert_eq!(multiplier, 1.0);
         assert_eq!(paid, 0);
 
         let history = market.history("sold-1").unwrap().unwrap();

@@ -59,6 +59,7 @@ var hud := CanvasLayer.new()
 var state: Node
 var primary := false
 var transferring := false
+var switching := false
 var sign_out: Button
 var region_code := 0
 var last_packet := 0
@@ -73,6 +74,8 @@ var endpoint := ""
 const TICKET := 7
 const RESUME := 8
 const SIGN_OUT := 9
+const SWITCH_CHARACTER := 0x000C
+const CHARACTER_LIST := 0x8002
 var ticket := PackedByteArray()
 var retry_until := 0
 var retry_at := 0
@@ -179,7 +182,7 @@ func start(actor: CharacterBody3D, url: String, region: String) -> void:
 		sign_out.position = Vector2(238, 152)
 		preload("res://scripts/rpg_skin.gd").gild(sign_out)
 		sign_out.pressed.connect(logout)
-		if not state.pending_online.is_empty():
+		if state.pending_online.has("arrival"):
 			socket = state.pending_online.socket
 			sequence = state.pending_online.sequence
 			selected_region = region_code
@@ -197,6 +200,17 @@ func start(actor: CharacterBody3D, url: String, region: String) -> void:
 	lobby.client = self
 	hud.add_child(lobby)
 	lobby.server.text = url.trim_prefix("ws://")
+	if primary and state.pending_online.has("roster"):
+		var pending: Dictionary = state.pending_online
+		state.pending_online = {}
+		socket = pending.socket
+		sequence = pending.sequence
+		connected = true
+		status.text = ""
+		lobby.server_ready()
+		if not _receive(pending.roster):
+			_fail("Invalid character list")
+		return
 	connect_server(url)
 
 func connect_server(address: String) -> void:
@@ -219,6 +233,17 @@ func connect_server(address: String) -> void:
 	lobby.connecting()
 	if socket.connect_to_url(url) != OK:
 		_fail("Unable to connect. Check the server address.")
+
+func switch_character() -> bool:
+	if not primary or not self_id or not connected or state.transition_in_progress:
+		return false
+	if not _send(SWITCH_CHARACTER):
+		return false
+	switching = true
+	ticket.clear() # The server retires this character, so it cannot resume.
+	last_packet = Time.get_ticks_msec()
+	status.text = "Returning to character selection…"
+	return true
 
 func logout() -> void:
 	if self_id and connected:
@@ -280,7 +305,7 @@ func _lobby_response(kind: int, stream: StreamPeerBuffer) -> bool:
 		busy = stream.get_u8() == 1
 		lobby.auth_response(stream.get_utf8_string(stream.get_u16()), busy)
 		return stream.get_available_bytes() == 8
-	if kind != 0x8002:
+	if kind != CHARACTER_LIST:
 		return false
 	var message := stream.get_utf8_string(stream.get_u16())
 	var heroes := []
@@ -307,13 +332,18 @@ func _lobby_response(kind: int, stream: StreamPeerBuffer) -> bool:
 				return false
 			worn[slot] = [key, tier]
 		heroes.append({"id": id, "name": title, "region": region, "worn": worn, "look": 0})
-	if count > 0 and stream.get_available_bytes() == count * 4:
+	# Older servers omit balances and may omit default appearances.
+	var tail := stream.get_available_bytes()
+	if tail != 0 and tail != count * 4 and tail != count * 12:
+		return false
+	if tail > 0:
 		for hero in heroes:
 			hero.look = stream.get_32()
 			if not HeroStyle.valid(hero.look):
 				return false
-	if stream.get_available_bytes() != 0:
-		return false
+	if tail == count * 12:
+		for hero in heroes:
+			hero.gold = stream.get_64()
 	busy = false
 	lobby.show_roster(message, heroes)
 	return true
@@ -433,7 +463,7 @@ func _checksum(body: PackedByteArray, kind: int, seq: int) -> int:
 	return value
 
 func _send(kind: int, body := PackedByteArray()) -> bool:
-	if (retry_until and kind != RESUME) or transferring or travel_sequence >= 0 or socket.get_ready_state() != WebSocketPeer.STATE_OPEN:
+	if switching or (retry_until and kind not in [RESUME, HELLO]) or transferring or travel_sequence >= 0 or socket.get_ready_state() != WebSocketPeer.STATE_OPEN:
 		return false
 	var packet := StreamPeerBuffer.new()
 	packet.big_endian = true
@@ -583,6 +613,15 @@ func _receive(bytes: PackedByteArray) -> bool:
 	var kind := stream.get_u16()
 	if stream.get_u16() != _checksum(bytes.slice(8), kind, seq):
 		return false
+	if switching:
+		# Drain the last world updates before handing the signed-in socket to the lobby.
+		if kind != CHARACTER_LIST:
+			return true
+		state.pending_online = {"socket":socket,"sequence":sequence,"roster":bytes}
+		transferring = state.reload_game_scene("res://boot.tscn")
+		if not transferring:
+			state.pending_online = {}
+		return transferring
 	if kind == MOVE_PLAN:
 		if stream.get_available_bytes()<1 or (stream.get_available_bytes()-1)%12!=0:
 			return false
@@ -633,7 +672,7 @@ func _receive(bytes: PackedByteArray) -> bool:
 	if kind == 0x8217:
 		var market = Wire.market_offers(bytes.slice(8))
 		if primary and market is Dictionary:
-			state.inventory.remote.receive_offers(market.offers)
+			state.inventory.remote.receive_offers(market.offers,market.wanted)
 		return market is Dictionary
 	if kind == 0x8302:
 		if transferring:
@@ -860,16 +899,18 @@ func _physics_process(delta: float) -> void:
 	if not connected:
 		connected = true
 		socket.set_no_delay(true)
+		# The roster format depends on the build on this socket, including
+		# when returning to character selection after a reconnect.
+		if lobby or retry_until:
+			var hello := StreamPeerBuffer.new()
+			hello.big_endian = true
+			hello.put_32(get_node("/root/Updater").build)
+			_send(HELLO,hello.data_array)
 		if retry_until:
 			if not _send(RESUME,ticket):
 				_retry(Time.get_ticks_msec())
 			return
 		if lobby:
-			# The server turns away versions that no longer work with it
-			var hello := StreamPeerBuffer.new()
-			hello.big_endian = true
-			hello.put_32(get_node("/root/Updater").build)
-			_send(HELLO,hello.data_array)
 			if primary:
 				state.session_server = endpoint
 				if state.developer_mode() and not OS.get_cmdline_user_args().has("--temporary-bag"):

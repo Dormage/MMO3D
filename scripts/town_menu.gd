@@ -119,7 +119,8 @@ func _list() -> void:
 				continue
 			var qty := "  ×%d" % item.count if item.count > 1 else ""
 			var price: int = Goods.value(item) if client.remote else client.local.local_offer(item)
-			var market: bool = client.remote != null and RegionState.current_id() == "ruins2" and item.has("instanceId")
+			var market: bool = client.remote != null and RegionState.current_id() == "ruins2" and (
+				item.has("instanceId") or state.get("marketQuotes", {}).has(src))
 			if market:
 				price = int(state.get("marketQuotes", {}).get(src, 0))
 				if price <= 0:

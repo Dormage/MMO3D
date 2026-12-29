@@ -89,6 +89,10 @@ var section_label: Label
 var depth: Label
 var results: Label
 var refreshing := false
+var stale := false
+## What only a player order needs. The dealer sets the price itself.
+var order_fields: Array[Control] = []
+var amount_label: Label
 var refresh: Button
 var previous: Button
 var next_page: Button
@@ -136,6 +140,7 @@ func _ready() -> void:
 	for col in [[42,300,"Item"],[374,90,"Quantity"],[474,120,"Unit price"],[600,90,"Action"]]:
 		var label := _label(window,Rect2(col[0],172,col[1],32),col[2],16,true)
 		label.add_theme_font_override("font",RpgStyle.font())
+		if col[2] == "Quantity": amount_label = label
 	public_rows = _list(Rect2(36,207,665,410))
 	own_rows = _list(Rect2(36,207,665,410))
 	results = _label(window,Rect2(44,621,408,35),"",16,true)
@@ -147,7 +152,7 @@ func _ready() -> void:
 	item_button.add_theme_constant_override("icon_max_width",38)
 	item_button.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	for i in 3:
-		_label(window,Rect2(743+i*132,172,140,26),["Action","Quantity","Gold per item"][i],15)
+		order_fields.append(_label(window,Rect2(743+i*132,172,140,26),["Action","Quantity","Gold per item"][i],15))
 	side = _button(window,Rect2(742,200,125,37),"Sell",_toggle)
 	_field(qty,Rect2(875,200,122,37),"Amount",2)
 	_field(price,Rect2(1006,200,139,37),"Unit price",10)
@@ -169,6 +174,7 @@ func _ready() -> void:
 	depth = _label(window,Rect2(744,265,402,30),"",16)
 	total = _label(window,Rect2(743,298,231,65),"",16)
 	total.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	order_fields.append_array([side,qty,price,slider])
 	submit = _button(window,Rect2(980,309,165,44),"Confirm",_ask,true)
 	section_label = _label(window,Rect2(745,391,242,32),"Inventory",17)
 	history_toggle = _button(window,Rect2(988,390,157,33),"Price history",_toggle_chart)
@@ -211,6 +217,15 @@ func _input(event: InputEvent) -> void:
 		if order_book.visible: order_book.hide()
 		else: cancel()
 
+## Players and shops change orders all the time. Draw them a few times a second
+## at most, and not at all for the dealer, who has nothing to do with them.
+func _orders_changed() -> void:
+	if dealer or stale or not visible: return
+	stale = true
+	await get_tree().create_timer(.2).timeout
+	stale = false
+	if not dealer: _changed()
+
 func _changed() -> void:
 	if not visible:
 		return
@@ -219,6 +234,9 @@ func _changed() -> void:
 	_browse(listing_offset,true)
 	scroller.scroll_vertical = scroll
 	_mine()
+	if dealer:
+		_requote()
+		return
 	if draft.get("action") in ["auction_fill","auction_edit"] and (not client.snapshot.auction.orders.has(draft.id) or
 			(draft.action=="auction_edit" and client.snapshot.auction.orders[draft.id].count!=draft.old_count)):
 		confirm.hide()
@@ -228,13 +246,44 @@ func _changed() -> void:
 	else:
 		# A passive fill of another order can change the bag while composing.
 		# Keep the draft, but never silently approve a different inventory revision.
-		if not dealer and draft.has("rev") and draft.rev!=client.snapshot.rev:
+		if draft.has("rev") and draft.rev!=client.snapshot.rev:
 			draft.rev = client.snapshot.rev
 			if confirm.visible:
 				confirm.hide()
 				status.text = "Your inventory changed. Review the order again."
 		if order_book.visible: _book(false)
 		_summary()
+
+## Keep the chosen item when the bag or its price changes.
+func _requote() -> void:
+	if not draft.has("uid"): return
+	var item := _bag_item(draft.src)
+	if item.get("uid") != draft.uid:
+		confirm.hide()
+		draft = {"sell":true}
+		_form()
+		return
+	draft.rev = client.snapshot.rev
+	if confirm.visible: pending.rev = draft.rev
+	if item.price != draft.price:
+		draft.price = item.price
+		status.text = "The price changed to %s gold." % _gold(item.price)
+		if confirm.visible: confirm.hide()
+	_form()
+
+static func _gold(amount: int) -> String:
+	var text := str(amount)
+	var at := text.length()-3
+	while at > 0:
+		text = text.insert(at," ")
+		at -= 3
+	return text
+
+## How many more of this the dealer takes today before the price drops.
+## Below zero when the server did not say.
+func _wanted(item: Dictionary) -> int:
+	if not client.remote: return -1
+	return client.remote.wanted.get("%s/%d" % [item.key,item.tier],-1)
 
 func _restored() -> void:
 	if not visible or dealer: return
@@ -245,9 +294,15 @@ func open(mode: String) -> void:
 	dealer = mode.begins_with("market_")
 	refresh.visible = dealer and client.remote != null
 	heading.text = "Black Market" if dealer else "Auction House"
+	client.catalog.warm_icons()
+	for control in order_fields: control.visible = not dealer
+	amount_label.text = "Wanted" if dealer else "Quantity"
+	depth.position.y = 178 if dealer else 265
+	total.position.y = 214 if dealer else 298
+	total.size = Vector2(402,88) if dealer else Vector2(231,65)
 	for i in tabs.size():
 		tabs[i].visible = not dealer or i == 1
-		tabs[i].text = PAGES[i]
+		tabs[i].text = "Sell gear" if dealer else PAGES[i]
 		tabs[i].position.x = 25 if dealer else 25+i*122
 	var sides := ["All offers","In your bag"] if dealer else ["All sides","Sellers","Buyers"]
 	direction.clear()
@@ -256,9 +311,9 @@ func open(mode: String) -> void:
 		category.remove_item(category.item_count-1)
 	elif not dealer and category.item_count < categories.size():
 		category.add_item("Materials")
-	if client.remote and not client.market_changed.is_connected(_changed):
+	if client.remote and not client.market_changed.is_connected(_orders_changed):
 		client.remote.market_restored.connect(_restored)
-		client.market_changed.connect(_changed)
+		client.market_changed.connect(_orders_changed)
 		client.snapshot_changed.connect(_changed)
 		client.remote.offers_changed.connect(_changed)
 	if catalogue.is_empty():
@@ -285,9 +340,6 @@ func _quotes() -> void:
 	refresh.disabled = false
 	refreshing = false
 	if visible and dealer:
-		if draft.get("action")=="sell":
-			draft = {"sell":true}
-			_form()
 		_changed()
 		if error: status.text = error
 
@@ -304,7 +356,7 @@ func _page(index: int) -> void:
 	if direction.disabled: direction.select(0)
 	public_rows.get_parent().visible = page != 3
 	own_rows.get_parent().visible = page == 3
-	status.text = ("What the dealer pays right now. You can sell the gear in your bag." if dealer else [
+	status.text = ("The dealer buys all gear and sets the price. It wants a number of each item every day. After that the price drops a little with every sale. What nobody sells gets dearer every day." if dealer else [
 		"Buy from sellers or sell to buyers. Select a listing to review the total.",
 		"Choose an item from your bag and set your asking price.",
 		"Choose an item to place a bid. Gold is reserved until the order fills or you cancel.",
@@ -316,6 +368,7 @@ func _clear(rows: VBoxContainer) -> void:
 		rows.remove_child(child)
 		child.queue_free()
 	rows.get_parent().scroll_vertical = 0
+	rows.remove_meta("shown")
 
 func _row(rows: VBoxContainer, item: Dictionary, note: String, action: String, fn: Callable) -> void:
 	var row := Control.new()
@@ -338,8 +391,12 @@ func _row(rows: VBoxContainer, item: Dictionary, note: String, action: String, f
 	name_label.set_meta("inspect_item",item)
 	name_label.mouse_filter = MOUSE_FILTER_PASS
 	_label(row,Rect2(68,31,264,24),note,14,true)
-	_label(row,Rect2(341,0,85,62),str(item.get("count","—")),16,true)
-	_label(row,Rect2(436,0,114,62),str(item.get("price","—")),16,true)
+	var amount := str(item.get("count","—"))
+	if dealer:
+		var left := _wanted(item)
+		amount = str(left) if left >= 0 else "—"
+	_label(row,Rect2(341,0,85,62),amount,16,true)
+	_label(row,Rect2(436,0,114,62),_gold(item.price) if item.has("price") else "—",16,true)
 	if rows==own_rows:
 		_button(row,Rect2(542,12,62,38),"Edit",_edit.bind(item.order_id),true)
 		_button(row,Rect2(606,12,36,38),"×",fn).tooltip_text = "Cancel order"
@@ -372,9 +429,10 @@ func _bag_item(src: String) -> Dictionary:
 	if dealer:
 		if client.catalog.rows[item.key].slot == "": return {}
 		ref.price = Goods.value(item) if client.remote else client.local.local_offer(item)
-		if client.remote and item.has("instanceId"):
-			ref.price = client.snapshot.get("marketQuotes",{}).get(src,0)
-			if ref.price <= 0: return {}
+		if client.remote:
+			var quote: int = client.snapshot.get("marketQuotes",{}).get(src,0)
+			if quote > 0: ref.price = quote
+			elif item.has("instanceId"): return {}
 	return ref
 
 ## Everything the dealer buys, with your own gear ready to sell. Prices of
@@ -399,7 +457,6 @@ func _dealer_entries() -> Array:
 func _browse(offset := 0, keep_book := false) -> void:
 	if not keep_book: order_book.hide()
 	var rows := own_rows if page == 3 else public_rows
-	_clear(rows)
 	var entries := []
 	if dealer:
 		entries = _dealer_entries()
@@ -446,10 +503,20 @@ func _browse(offset := 0, keep_book := false) -> void:
 	next_page.disabled = offset+PAGE_SIZE >= filtered.size()
 	listing_offset = offset
 	results.text = "%d results     ·     Page %d of %d" % [filtered.size(),1+floori(float(offset)/PAGE_SIZE),maxi(1,ceili(float(filtered.size())/PAGE_SIZE))]
-	for o in filtered.slice(offset,offset+PAGE_SIZE):
+	var visible_rows := filtered.slice(offset,offset+PAGE_SIZE)
+	# Leave the list alone when nothing in it changed. A rebuilt button also
+	# loses the click that is on it.
+	var shown := [dealer,page,visible_rows]
+	if dealer: shown.append(visible_rows.map(_wanted))
+	if rows.has_meta("shown") and rows.get_meta("shown") == shown:
+		if not keep_book: rows.get_parent().scroll_vertical = 0
+		return
+	_clear(rows)
+	rows.set_meta("shown",shown.duplicate(true))
+	for o in visible_rows:
 		if dealer:
 			var owned: bool = o.has("src")
-			_row(rows,o,"In your bag" if owned else "Dealer offer","Sell" if owned else "",_select.bind(o,true))
+			_row(rows,o,("In your bag   ·   %d" % o.count) if owned else "Dealer offer","Sell" if owned else "",_select.bind(o,true))
 		elif page == 3:
 			_row(rows,o,"Sell order" if o.sell else "Buy order","Cancel",_cancel_order.bind(o.order_id))
 		elif page == 0:
@@ -462,7 +529,10 @@ func _browse(offset := 0, keep_book := false) -> void:
 		_empty(rows,"No matching open orders." if page==3 else "No matching items. Try resetting the filters.")
 
 func _mine() -> void:
-	purse.text = "%d gold" % client.snapshot.gold
+	purse.text = "%s gold" % _gold(client.snapshot.gold)
+	var shown := [dealer,client.snapshot.slots,client.snapshot.get("marketQuotes",{}) if dealer else {}]
+	if bag.has_meta("shown") and bag.get_meta("shown") == shown: return
+	bag.set_meta("shown",shown.duplicate(true))
 	for old in bag.get_children():
 		bag.remove_child(old)
 		old.queue_free()
@@ -512,7 +582,7 @@ func _select(item: Dictionary, sell: bool) -> void:
 			"key":item.key,"tier":item.tier,"price":item.price,"rev":client.snapshot.rev}
 		draft.merge(client.item_intent(item.src))
 		_form()
-		status.text = "Review the price. Each transaction transfers one item."
+		status.text = "Press Sell to trade one item for this price."
 		return
 	draft = {"action":"auction_create","key":item.key,"tier":item.tier,"sell":sell,"rev":client.snapshot.rev}
 	if sell:
@@ -586,7 +656,7 @@ func _form() -> void:
 	history_toggle.visible = not dealer and client.remote != null and draft.has("key")
 	_show_chart(history_toggle.visible)
 	var fill: bool = draft.get("action") == "auction_fill"
-	title.text = "Dealer quote" if dealer else ("Instant trade" if fill else "Place an order")
+	title.text = "Sell to the dealer" if dealer else ("Instant trade" if fill else "Place an order")
 	qty.editable = not dealer
 	side.text = "Sell" if draft.sell else "Buy"
 	side.disabled = fill or dealer or editing
@@ -634,10 +704,24 @@ func _summary() -> void:
 	slider.max_value = maxi(1,available)
 	slider.editable = available>1
 	slider.set_value_no_signal(qty.text.to_int())
-	depth.text = "One item per transaction" if dealer else "Select a listing or an inventory item"
+	depth.text = "The dealer pays" if dealer else "Select a listing or an inventory item"
 	if not draft.has("key"):
-		total.text = "Choose an item first."
+		total.text = "Choose gear from your bag, or press Sell in the list." if dealer else "Choose an item first."
 		return
+	if dealer:
+		if not available: return
+		var left := _wanted(draft)
+		total.add_theme_font_size_override("font_size",19)
+		total.text = "%s gold" % _gold(draft.price)
+		if client.remote and not client.snapshot.get("marketQuotes",{}).has(draft.src):
+			total.text += "\nThis comes from a shop. The full price is only for crafted or found gear."
+		elif left > 0:
+			total.text += "\nWants %d more today at this price." % left
+		elif left == 0:
+			total.text += "\nHas enough for today, so the price drops with every sale."
+		submit.disabled = false
+		return
+	total.add_theme_font_size_override("font_size",16)
 	if not dealer:
 		var bid := 0
 		var ask := 0
@@ -671,13 +755,21 @@ func _ask() -> void:
 	if submit.disabled:
 		return
 	pending = draft.merged({"count":qty.text.to_int(),"price":price.text.to_int()})
-	var message := "%s %d × %s for %d gold?" % [side.text,pending.count,_name(draft),pending.count*pending.price]
+	var message := "%s %d × %s for %s gold?" % [side.text,pending.count,_name(draft),_gold(pending.count*pending.price)]
 	if draft.action == "auction_create":
 		message += "\nOpen orders reserve your items or gold."
 	if draft.action == "auction_edit":
 		message = "%s   ·   %s\n%d at %d gold → %d at %d gold\n%s\nNew queue position. Matching orders may fill immediately." % [
 			side.text,_name(draft),draft.old_count,draft.old_price,pending.count,pending.price,total.text]
 	confirm.present("Confirm trade",message,[{"id":"no","text":"Go back"},{"id":"yes","text":"Confirm"}])
+
+## Offer the next one of a kind right after a sale.
+func _next_alike(sold: Dictionary) -> void:
+	for i in Catalog.CAPACITY:
+		var item := _bag_item(str(i))
+		if item and item.key == sold.key and item.tier == sold.tier:
+			_select(item,true)
+			return
 
 func _cancel_order(id: int) -> void:
 	var o: Dictionary = client.snapshot.auction.orders[id]
@@ -689,15 +781,18 @@ func _execute() -> void:
 	var old: Dictionary = client.snapshot
 	var submitted := pending.duplicate()
 	if dealer:
+		# The first prices may still be on their way.
+		if refreshing: await client.remote.completed
 		var cmd := {"station":Goods.MARKET,"rev":submitted.rev,"action":"sell",
 			"src":submitted.src,"uid":submitted.uid,"price":submitted.price}
 		var result: String = client.trade(cmd)
 		if client.remote and result == "Waiting for server.": result = await client.remote.completed
 		if not visible or not dealer: return
-		draft = {"sell":page==1}
+		draft = {"sell":true}
 		_form()
 		_changed()
-		status.text = result if result else "Sold %s for %d gold." % [_name(submitted),submitted.price]
+		if not result: _next_alike(submitted)
+		status.text = result if result else "Sold %s for %s gold." % [_name(submitted),_gold(submitted.price)]
 		if result: await _quotes()
 		return
 	var error: String = client.auction(submitted)

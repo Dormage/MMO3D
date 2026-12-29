@@ -117,7 +117,7 @@
       <div class="bmPlots">
         <figure><figcaption>Buy offer · gold</figcaption><canvas id="bmOffer"></canvas></figure>
         <figure><figcaption>Supply · items in pool</figcaption><canvas id="bmSupply"></canvas></figure>
-        <figure><figcaption>Unmet demand · units</figcaption><canvas id="bmDemand"></canvas></figure>
+        <figure><figcaption>Wanted today · units</figcaption><canvas id="bmDemand"></canvas></figure>
         <figure><figcaption>Gold paid out <span>All items</span><strong>Selected item</strong></figcaption><canvas id="bmPaid"></canvas></figure>
       </div>
       <p id="bmPeriod"></p>
@@ -128,11 +128,11 @@
         <div class="bmFields">
           <label>Equipment type<select id="bmGroup"><option value="weapon">Weapons &amp; tools</option><option value="armor">Armor &amp; shields</option><option value="accessory">Accessories &amp; capes</option></select></label>
           <label>Tier<select id="bmTier"><option value="1">T1</option><option value="2">T2</option><option value="3">T3</option><option value="4">T4</option><option value="5">T5</option><option value="6">T6</option></select></label>
-          <label>Base gold<input name="base" required type="number" min="1" max="2147483647"></label>
+          <label>Standard gold<input name="base" required type="number" min="1" max="2147483647"></label>
           <label>Min gold<input name="min" required type="number" min="1" max="2147483647"></label>
           <label>Max gold<input name="max" required type="number" min="1" max="2147483647"></label>
           <label>Daily target<input name="dailyTarget" required type="number" min="0" max="2147483647"></label>
-          <label>Growth multiplier<input name="growth" required type="number" min="0" max="1000000" step="any"></label>
+          <label>Rise per hour without sales<input name="growth" required type="number" min="0" max="1000000" step="any"></label>
         </div>
         <p id="bmEstimate"></p>
         <div class="toolbar">
@@ -161,7 +161,7 @@
     </div>
     <h3>Current buy offers</h3>
     <p>Offers are in gold per item. Supply counts items in the pool. Demand grows over time and falls with each sale.</p>
-    <div class="table-wrap"><table><thead><tr><th>Equipment</th><th>Group</th><th>Offer</th><th>Supply</th><th>Unmet demand / cap</th><th>Daily target</th><th>Price limits</th></tr></thead><tbody id="bmPrices"></tbody></table></div>
+    <div class="table-wrap"><table><thead><tr><th>Equipment</th><th>Group</th><th>Offer</th><th>Supply</th><th>Wanted today</th><th>Price limits</th></tr></thead><tbody id="bmPrices"></tbody></table></div>
   </section>
   <section data-page="overview" class="panel"><h2>Server state</h2><div id="status" class="cards"></div><div id="regions" class="chips"></div></section>
   <details class="panel" id="world" data-page="maps">
@@ -233,6 +233,8 @@
         </div>
         <div id="npcTools" hidden>
           <button id="cityServices" hidden>Add missing city services</button>
+          <button id="findScenery" disabled>Find scenery NPC</button>
+          <p>Teal markers show non-interactive characters. Cycle through them here or choose a name in the NPC list. Preview in 3D to see their animations.</p>
           <h3>NPC facing</h3>
           <label>Degrees<input id="yaw" type="number" step="1" min="-360" max="360" value="0"></label>
           <button id="turnLeft">↶ 45°</button> <button id="turnRight">↷ 45°</button>

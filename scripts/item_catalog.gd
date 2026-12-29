@@ -67,10 +67,25 @@ func auctionable(key: String) -> bool:
 func row(item: Dictionary) -> Dictionary:
 	return rows[item.key].tiers[str(item.tier)]
 
+## Every texture shown so far. Without this each new page of a list read and
+## unpacked its icons again.
+static var icons := {}
+
 func icon(item: Dictionary) -> Texture2D:
 	if item.is_empty() or not rows[item.key].has("icon"):
 		return null
-	return load(ICON_DIR+rows[item.key].icon)
+	var path: String = ICON_DIR+rows[item.key].icon
+	if not icons.has(path):
+		icons[path] = load(path)
+	return icons[path]
+
+## Read all icons in the background, so that no page has to wait for them.
+func warm_icons() -> void:
+	for key in rows:
+		if not rows[key].has("icon"): continue
+		var path: String = ICON_DIR+rows[key].icon
+		if not icons.has(path):
+			ResourceLoader.load_threaded_request(path)
 
 func title(item: Dictionary) -> String:
 	return row(item).name + ("  ×%d" % item.count if item.count > 1 else "")

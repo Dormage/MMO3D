@@ -134,10 +134,11 @@
       $("bmEstimate").textContent="Use positive whole gold amounts with minimum ≤ base ≤ maximum. Targets and growth must be nonnegative.";
       return;
     }
-    const daily=read("dailyTarget")*read("growth");
-    const initial=Math.max(read("min"),Math.floor(read("base")/2));
-    $("bmEstimate").textContent="Starting offer at zero demand and stock · "+initial+
-      " gold. Unmet demand grows by "+Number(daily.toPrecision(6))+" units per day, up to the item cap.";
+    const daily=read("growth")*24*100;
+    $("bmEstimate").textContent="Pays "+read("base")+" gold for the first "+read("dailyTarget")+
+      " of each item per day, then a little less for every further one, down to "+read("min")+
+      " gold. Demand starts anew at midnight UTC. An item nobody sells gets "+Number(daily.toPrecision(3))+
+      "% of the standard price dearer per day, up to "+read("max")+" gold.";
   }
 
   function edit(rule) {
@@ -256,7 +257,7 @@
       $("bmPrices").innerHTML=data.prices.map(p=>'<tr><td>'+esc(name(p.type))+'</td><td>'+
         esc(label(p.type.group))+'</td><td>'+p.offer+'</td><td>'+p.stock+
         '</td><td><meter min="0" max="'+p.cap+'" value="'+p.demand+'"></meter>'+
-        Number(p.demand.toFixed(3))+' / '+p.cap+'</td><td>'+p.dailyTarget+'</td><td>'+
+        Number(p.demand.toFixed(3))+' / '+p.cap+'</td><td>'+
         p.floor+' – '+p.ceiling+'</td></tr>').join("");
       await Promise.all([showTrends(data.prices),selected ? inspect(selected) : null]);
     } catch(error) {

@@ -61,6 +61,11 @@ func run() -> void:
 		bytes.put_64(offer[2])
 	port.receive_offers(preload("res://scripts/wire.gd").market_offers(bytes.data_array).offers)
 	assert(port.offers=={"arming_sword/6":900,"plate_boots/2":35,"cloth_hood/1":0})
+	# Newer servers add how many more the dealer wants today.
+	for left in [4,0,2]: bytes.put_32(left)
+	var known: Dictionary = preload("res://scripts/wire.gd").market_offers(bytes.data_array)
+	port.receive_offers(known.offers,known.wanted)
+	assert(port.wanted=={"arming_sword/6":4,"plate_boots/2":0,"cloth_hood/1":2})
 	port.offers["%s/%d" % [held.key,held.tier]] = Goods.value(held)
 	panel._reset()
 	var listed := []
@@ -73,6 +78,19 @@ func run() -> void:
 	assert(listed.filter(func(item): return item.key==held.key and item.tier==held.tier).size()==1)
 	assert(not listed.any(func(item): return item.price<=0))
 	assert(sellable==listed.filter(func(item): return item.has("src")).size() and sellable>0 and sellable==listed.size()-2)
+	# There is nothing to type at the dealer, and orders of others change nothing.
+	assert(not panel.price.visible and not panel.qty.visible and not panel.slider.visible)
+	var first = panel.public_rows.get_child(0)
+	panel._orders_changed()
+	panel._browse(0,true)
+	assert(panel.public_rows.get_child(0)==first)
+	# Gear without a history sells for the quote of the server.
+	var src := ""
+	for i in 28:
+		if panel._bag_item(str(i)): src = str(i)
+	client.snapshot.marketQuotes = {src:50000}
+	assert(panel._bag_item(src).price==50000)
+	client.snapshot.erase("marketQuotes")
 	panel.direction.select(1)
 	panel._browse()
 	assert(panel.public_rows.get_child_count()==sellable)

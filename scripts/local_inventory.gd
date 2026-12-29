@@ -372,7 +372,8 @@ func local_offer(item: Dictionary) -> int:
 	for other in state.get("market_pool", []):
 		if other.key == item.key and other.tier == item.tier:
 			stock += 1
-	return maxi(int(rule.min_price),int(rule.base_price*0.5*pow(rule.oversupply_decay,stock)))
+	var beyond := maxi(0,stock+1-int(rule.daily_target_quantity))
+	return maxi(int(rule.min_price),roundi(rule.base_price*pow(rule.oversupply_decay,beyond)))
 
 func _trade(cmd: Dictionary) -> String:
 	var smith: bool = cmd.get("station") == Goods.SMITH

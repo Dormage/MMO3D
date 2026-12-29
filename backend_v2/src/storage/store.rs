@@ -282,7 +282,7 @@ impl Store {
             return Ok(false);
         }
         if let Some(sale) = sale {
-            market.accept(&transaction, sale)?;
+            market.accept(&transaction, sale, id)?;
         }
         transaction.commit()?;
         Ok(true)

@@ -270,7 +270,11 @@ pub(super) fn send_offers(sim: &Sim, id: i64, reply: Option<ClientReply>) {
         .and_then(|types| sim.market.offers(types));
     match offers {
         Ok(offers) => {
-            sim.send(reply.conn, reply.sequence, &MarketOffers(offers));
+            let message = MarketOffers {
+                offers,
+                include_wanted: build >= market_offers::WANTED_SINCE_BUILD,
+            };
+            sim.send(reply.conn, reply.sequence, &message);
         }
         Err(error) => eprintln!("[inventory] market offers for character {id}: {error:#}"),
     }

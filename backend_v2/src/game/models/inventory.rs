@@ -45,12 +45,21 @@ impl Inventory {
     ) -> Result<BTreeMap<String, MarketType>, String> {
         let mut slots = BTreeMap::new();
         for (slot, item) in &self.bag.slots {
-            if numbered(slot, BAG) && item.instance_id.is_some() {
+            if numbered(slot, BAG) && at_market_price(item, items) {
                 slots.insert(slot.clone(), market_type(items, &item.key, item.tier)?);
             }
         }
         Ok(slots)
     }
+}
+
+/// Everything but the cheap gear from the shops, which would be free gold.
+fn at_market_price(item: &BagItem, items: &ItemCatalog) -> bool {
+    item.instance_id.is_some()
+        || (!items.sold_in_shops(&item.key, item.tier)
+            && items
+                .slot_for_key(&item.key)
+                .is_ok_and(|slot| !slot.is_empty()))
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -183,13 +192,13 @@ impl Bag {
         gear
     }
 
-    pub fn preview(snapshot: Option<&str>) -> Result<BTreeMap<String, BagItem>, String> {
+    pub fn preview(snapshot: Option<&str>) -> Result<(BTreeMap<String, BagItem>, i64), String> {
         match snapshot {
             Some(snapshot) => {
                 let bag: Bag = serde_json::from_str(snapshot).map_err(|error| error.to_string())?;
-                Ok(bag.equipment())
+                Ok((bag.equipment(), bag.gold))
             }
-            None => Ok(BTreeMap::new()),
+            None => Ok((BTreeMap::new(), 0)),
         }
     }
 
@@ -446,24 +455,22 @@ impl Bag {
         )?;
         if action == "sell" {
             let item = owned(&self.slots, command)?.clone();
-            require(
-                !items.rules(&item.key).no_sell,
-                "This item cannot be sold.",
-            )?;
+            require(!items.rules(&item.key).no_sell, "This item cannot be sold.")?;
             require(numbered(&command.src, BAG), "Choose a bag slot.")?;
             require(
                 !dealer || !items.slot_for_key(&item.key)?.is_empty(),
                 "The Black Market only buys gear.",
             )?;
-            if dealer && item.instance_id.is_some() {
+            if dealer && at_market_price(&item, items) {
                 require(
                     item.count == 1 && command.price > 0,
                     "Refresh the Black Market offer.",
                 )?;
                 let sale = Sale {
                     market_type: market_type(items, &item.key, item.tier)?,
-                    uuid: item.instance_id.clone().expect("checked above"),
+                    uuid: item.instance_id.clone().unwrap_or_else(crate::ids::uuid_v4),
                     price: i64::from(command.price),
+                    unrecorded: item.instance_id.is_none(),
                 };
                 take(&mut self.slots, &command.src, 1)?;
                 self.gold += i64::from(command.price);

@@ -74,6 +74,7 @@ fn stock(sim: &mut Sim, id: i64, uuid: &str, key: &str, tier: i32) {
         market_type,
         uuid: uuid.to_string(),
         price,
+        unrecorded: false,
     };
     inventory::commit(sim, &mut bag, next, "black_market_sale", Some(sale)).unwrap();
 }
