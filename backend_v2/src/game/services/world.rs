@@ -249,9 +249,9 @@ impl World {
             .road_at(origin, destination, player.movement.position())
             .map(|(_, end)| end.arrival());
         // The debug teleporters keep the old town-spoke behavior. Road links
-        // are separate and may connect any two adjacent maps.
+        // are separate and may connect any two adjacent maps. The Lantern Deep
+        // has no gate of its own back to town, only its two roads.
         let debug_allowed = origin != "cave2"
-            && destination != "cave2"
             && (origin == "town") != (destination == "town")
             && self.near_service(id, 108)
             && self.portal(destination).is_some();
@@ -1162,6 +1162,24 @@ mod tests {
                 .unwrap()
         );
         assert_eq!(world.snapshot(1).unwrap().region, "wetlands");
+    }
+
+    #[test]
+    fn the_teleporter_leads_into_the_lantern_deep_but_not_back() {
+        let mut world = world();
+        assert_eq!(world.spawn(1, "town"), WorldResult::Spawned);
+        world.relocate(1, world.approach("town").unwrap());
+        assert!(
+            world
+                .teleport(1, "town", "cave2", |_, _, _| Ok(()))
+                .unwrap()
+        );
+        assert_eq!(world.snapshot(1).unwrap().region, "cave2");
+        assert!(
+            !world
+                .teleport(1, "cave2", "town", |_, _, _| Ok(()))
+                .unwrap()
+        );
     }
 
     #[test]

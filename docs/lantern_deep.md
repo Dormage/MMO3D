@@ -8,7 +8,7 @@ The floor spans 250 × 250 m. A compass marks the central chamber. Two southern 
 
 ## Client and server
 
-Godot and Rust use region code 10. Existing online codes are unchanged. The region has a spawn anchor for the server handshake. Only the two road links allow travel. The population is nine each of Cinderclasp, Gloamstalker and Veilbloom, plus one Orivane. The live Rust server loads placements and active counts from `backend_v2/world-edits/cave2.json`. Edit them in **Map editor → The Lantern Deep → Monsters**. Select a species from **Browse portraits**, choose **Add spawn point**, click clear ground, adjust the active count if required and save. Adding a possible spawn point alone leaves the active count unchanged.
+Godot and Rust use region code 10. Existing online codes are unchanged. The region has a spawn anchor for the server handshake. The Greenmarch teleporter also leads here. Only the two road links lead out. The population is nine each of Cinderclasp, Gloamstalker and Veilbloom, plus one Orivane. The live Rust server loads placements and active counts from `backend_v2/world-edits/cave2.json`. Edit them in **Map editor → The Lantern Deep → Monsters**. Select a species from **Browse portraits**, choose **Add spawn point**, click clear ground, adjust the active count if required and save. Adding a possible spawn point alone leaves the active count unchanged.
 
 The offline roster uses `data/cave2_monsters.json` and the `cave2/<species>` entries in `data/monster_sites.json`. The Rust monster catalog in `backend_v2/data/monsters.json` supplies native species and defaults.
 

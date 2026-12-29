@@ -100,7 +100,7 @@ func _fit_height() -> void:
 		return
 	var available := size.y/window.scale.y
 	var overhead := 125. if custom_page else 96.
-	var limit := available-32. if custom_page else minf(520.,available*.74)
+	var limit := available-32. if custom_page else minf(640.,available*.74)
 	var h := minf(limit,maxf(148.,stack.get_combined_minimum_size().y+overhead))
 	window.size.y = h
 	leather.size = Vector2(window.size.x-38,h-72)
