@@ -109,6 +109,9 @@ func run() -> void:
 	var model = select.portrait.mannequin
 	if model.equipment.main_hand != ["scythe",6] or model.equipment.back != ["cape",4] or model.equipment.helmet != ["mail_coif",3]:
 		return fail("Saved equipment")
+	for icon in select.gear.get_children():
+		if icon.get_meta("inspect_item").is_empty() == icon.tooltip_text.is_empty():
+			return fail("Worn items show their card, empty slots a hint")
 	var old_weapon = model._weapon
 	select.cards[0].pressed.emit()
 	if is_instance_valid(old_weapon) or model.equipment != {"main_hand":["arming_sword",1]}:

@@ -297,11 +297,16 @@ func _new_card() -> void:
 	var card := _card()
 	_card_face(card,false)
 	card.accessibility_name = "New character"
-	var plus := _card_label(card,"+",2,40,Style.MUTED)
+	var plus := _card_label(card,"+",0,40,Style.MUTED)
 	plus.position.x = 12
 	plus.size.x = 52
 	plus.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_card_label(card,"New character",21,19,Style.PALE)
+	var title := _card_label(card,"New character",0,19,Style.PALE)
+	for label in [plus,title]:
+		label.size.y = CARD.y
+		label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	# The font draws the sign below the middle of its line.
+	plus.position.y = -3
 	card.pressed.connect(create_requested.emit)
 
 func _show_item(icon: Control, item: Array) -> void:
@@ -426,7 +431,6 @@ func _show_gear(worn: Dictionary) -> void:
 			icon.tooltip_text = Catalog.SLOTS[slot]+"  ·  empty"
 			continue
 		_show_item(icon,worn[slot])
-		icon.tooltip_text = "%s  ·  T%d\n%s" % [catalog.rows[worn[slot][0]].tiers[str(worn[slot][1])].name,worn[slot][1],Catalog.SLOTS[slot]]
 	var totals: Dictionary = Catalog.stats(worn,catalog.rows)
 	for key in figures:
 		figures[key].text = str(totals[key])

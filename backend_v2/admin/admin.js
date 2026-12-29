@@ -4,6 +4,10 @@ function message(text,error=false){const e=$("message");e.textContent=text;e.cla
 function card(k,v){return `<div class="card"><b>${esc(label(k))}</b><span>${esc(v??"—")}</span></div>`}
 function esc(s){return String(s??"").replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;").replaceAll('"',"&quot;")}
 function label(s){return String(s??"").replaceAll("_"," ").replace(/\b\w/g,c=>c.toUpperCase())}
+// The names players see. The map ids are older.
+const mapTitles={town:"Greenmarch",wetlands:"The Hollow Mire",island:"Flying Islands",graveyard:"Palegrave",
+  desert:"Ashkari Bazaar",ruins2:"Tollhaven",pines:"Riverpine",sobioor:"Sobioor",dragon_lair:"Black Dragon Lair",cave2:"The Lantern Deep"};
+function mapName(id){return mapTitles[id]??label(id)}
 function pos(r){return r&&r.x!=null?`${Number(r.x).toFixed(2)} / ${Number(r.z).toFixed(2)} / ${Number(r.height).toFixed(2)}`:"—"}
 function addRow(body,values,click){const tr=document.createElement("tr");for(const v of values){const td=document.createElement("td");td.append(v??"");tr.appendChild(td)}if(click)tr.addEventListener("click",click);body.appendChild(tr)}
 async function refresh(){try{const [status,metrics,players,chars]=await Promise.all([api("/api/status"),api("/api/metrics"),api("/api/players"),api("/api/accounts")]);renderStatus(status);renderMetrics(metrics);renderPlayers(players);window.renderRoster?.(chars);await renderLogs();if(location.hash==="#network")await refreshNetwork();if(location.hash==="#market")await window.refreshMarket();$("updated").textContent=`Updated ${new Date().toLocaleTimeString()}`}catch(e){message(e.message,true)}}

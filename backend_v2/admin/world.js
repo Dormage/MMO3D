@@ -2,8 +2,7 @@
 (() => {
   const panel=$("world"), canvas=$("terrain"), ctx=canvas.getContext("2d");
   const land=document.createElement("canvas"), heights=new Map();
-  const titles={town:"Greenmarch",wetlands:"The Hollow Mire",island:"Flying Islands",graveyard:"Palegrave",
-    desert:"Ashkari Bazaar",ruins2:"Tollhaven",pines:"Riverpine",sobioor:"Sobioor",dragon_lair:"Black Dragon Lair",cave2:"The Lantern Deep"};
+  const titles=mapTitles;
   let region="wetlands",endpoint="/api/world/"+region,settings={},serial=0;
   const fields=["count","aggro","wander","respawnSeconds"];
   let step, left, top, sites=[], actors=[], visible=[], selection=null;

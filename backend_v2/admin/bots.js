@@ -32,14 +32,15 @@
   const fillMaps = () => {
     const kind = data.kinds.find(kind => kind.key === form.elements.kind.value);
     const {region, home} = form.elements;
-    fill(region, kind.maps.map(map => [map, label(map)]));
+    fill(region, kind.maps.map(map => [map, mapName(map)]));
     const fresh = home.dataset.kind !== kind.key;
     fill(home, kind.homes.map(({map, missing}) =>
-      [map, missing.length ? `${label(map)} (incomplete)` : label(map)]));
-    // Offer a town that has everything first.
+      [map, missing.length ? `${mapName(map)} (incomplete)` : mapName(map)]));
+    // Offer the town that lacks the least first.
     if (fresh) {
       home.dataset.kind = kind.key;
-      home.value = (kind.homes.find(({missing}) => !missing.length) ?? kind.homes[0]).map;
+      home.value = kind.homes.reduce((best, town) =>
+        town.missing.length < best.missing.length ? town : best).map;
     }
     // Crafters work at home.
     if (kind.key === "craft") region.value = home.value;
@@ -48,7 +49,7 @@
     const hint = $("botHomeHint");
     hint.hidden = !chosen?.missing.length;
     if (!hint.hidden) {
-      hint.textContent = `${label(chosen.map)} has ${lacks(chosen.missing)}. `
+      hint.textContent = `${mapName(chosen.map)} has ${lacks(chosen.missing)}. `
         + "These bots need them. Place them in the Map editor first.";
     }
   };
@@ -75,11 +76,11 @@
     const bar = document.createElement("div");
     bar.className = "toolbar";
     const title = document.createElement("h3");
-    title.textContent = `${kind?.name ?? label(group.kind)} · ${label(group.region)}`;
+    title.textContent = `${kind?.name ?? label(group.kind)} · ${mapName(group.region)}`;
     const facts = document.createElement("span");
-    facts.textContent = `Home: ${label(group.home)} · ${online} of ${group.bots.length} online`;
+    facts.textContent = `Home: ${mapName(group.home)} · ${online} of ${group.bots.length} online`;
     if (group.missing.length) {
-      facts.textContent += ` · ${label(group.home)} has ${lacks(group.missing)}`;
+      facts.textContent += ` · ${mapName(group.home)} has ${lacks(group.missing)}`;
     }
     bar.append(title, facts,
       button(group.running ? "Stop" : "Start",
@@ -92,7 +93,7 @@
       "<tr><th>Name</th><th>Doing</th><th>Map</th><th>Gold</th></tr>";
     const body = table.createTBody();
     for (const bot of group.bots) {
-      addRow(body, [bot.name, state(group, bot), bot.region ? label(bot.region) : "—",
+      addRow(body, [bot.name, state(group, bot), bot.region ? mapName(bot.region) : "—",
         bot.gold ?? "—"], () => window.openPlayer(bot.name));
     }
     wrap.append(table);
