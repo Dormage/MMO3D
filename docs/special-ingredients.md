@@ -18,8 +18,15 @@ Every piece of gear except the pickaxe and the woodcutting axe needs one ingredi
 | `items` | Lines with `item`, `chance` in percent, `min` and `max`. Each one is rolled on its own |
 | `tier` | Optional tier of a special ingredient. Without it, it has the tier of the monster, at most 5 |
 
-The item `any_special` is a random special ingredient. A monster without a table gives 5 gold, one essence and has a 15% chance of `any_special`.
+The item `any_special` is a random special ingredient. A monster without a table gives 5 gold, one essence and has a 0.5% chance of `any_special`.
 
 ## Defaults
 
-`tools/build_drops.py` made the first tables. Each ingredient has one monster per tier that is on a map, chosen to suit it. Monsters on no map are extra sources. The chance per kill of getting a special ingredient is about 30, 24, 18, 14 and 12 percent for tiers 1 to 5, shared between the ingredients of that monster. Do not run the tool again after editing drops, because it replaces the file.
+`tools/build_drops.py` made the first tables.
+
+- Every monster drops two ingredients of its own tier. The chance for each is 0.5, 0.4, 0.3, 0.2 and 0.1 percent for tiers 1 to 5.
+- An ingredient that no placed monster of its tier drops is a rare find on a monster one tier stronger, at a tenth of its normal chance. For tier 5 those are the bosses Veyl, Azure Dragon and Orivane, at 0.1 percent, and the dragon whelps at 0.01 percent.
+- Animals drop no ingredients.
+- A chest has a 10% chance of a random ingredient of its tier. A tier 6 chest has two such chances for tier 5.
+
+Do not run the tool again after editing drops, because it replaces the file.

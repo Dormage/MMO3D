@@ -65,7 +65,7 @@ impl DropTable {
         Self {
             gold: 5,
             gear: None,
-            items: vec![row("knowledge_essence", 100.0), row(ANY_SPECIAL, 15.0)],
+            items: vec![row("knowledge_essence", 100.0), row(ANY_SPECIAL, 0.5)],
         }
     }
 
@@ -254,12 +254,20 @@ mod tests {
             for key in items.specials() {
                 let found = roster.monsters().iter().any(|(species, info)| {
                     let table = drops.table(species);
-                    info.tier == tier
-                        && info.rank == Rank::Normal
-                        && table.items.iter().any(|row| row.item == *key)
+                    let mut rows = table.items.iter();
+                    rows.any(|row| row.item == *key && row.tier.unwrap_or(info.tier) == tier)
                 });
                 assert!(found, "nothing drops a tier {tier} {key}");
             }
+        }
+        // Ingredients stay rare. A flood of them would flood the market with gear.
+        for (species, info) in roster.monsters() {
+            let table = drops.table(species);
+            let special = table.items.iter().filter(|row| items.is_special(&row.item));
+            let total: f64 = special.map(|row| row.chance).sum();
+            assert!(total <= 1.2, "{species} gives {total} percent");
+            assert!(species != "bear_cub" || total == 0.0);
+            assert!(info.tier <= SPECIAL_TIERS || info.rank == Rank::Boss || total < 0.2);
         }
     }
 

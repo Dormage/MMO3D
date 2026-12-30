@@ -54,7 +54,7 @@ The times run from the moment the server opens the chest to the lid bursting ope
 
 | Rule | How it works |
 | --- | --- |
-| Contents | One crafted item, 5 gold, one Knowledge Essence and one random special ingredient of the chest's tier (tier 6: two of tier 5) |
+| Contents | One crafted item, 5 gold, one Knowledge Essence and a 10% chance of a random special ingredient of the chest's tier (tier 6: two chances for tier 5) |
 | Crafted item | From the black market's stock, with its ID and maker. The best tier in stock up to the chest's tier, random within that tier. No upgrades |
 | Nothing suitable in stock | Everything but the crafted item |
 | Who may loot | Everyone in reach. The contents are shared and the first to take an item gets it |

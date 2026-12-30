@@ -1,3 +1,4 @@
+use crate::content::drops::DropTable;
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
@@ -80,6 +81,10 @@ fn stock(sim: &mut Sim, id: i64, uuid: &str, key: &str, tier: i32) {
 }
 
 fn place(sim: &mut Sim, tier: i32) {
+    // Leave nothing to luck.
+    drop_only(sim, &format!("chest_t{tier}"), |table| {
+        table.items.iter_mut().for_each(|row| row.chance = 100.0);
+    });
     let species = format!("chest_t{tier}");
     let definition = sim.catalogs.combat.monster(&species).unwrap().clone();
     sim.combat.insert_actor(Combatant::from_monster(
@@ -148,6 +153,21 @@ fn prize(sim: &Sim) -> Option<String> {
         .items
         .iter()
         .find_map(|item| item.instance_id.clone())
+}
+
+/// Change what a monster or chest drops.
+fn drop_only(sim: &mut Sim, species: &str, change: impl Fn(&mut DropTable)) {
+    let old = sim.catalogs.clone();
+    let mut drops = old.monsters.drops().clone();
+    let mut table = drops.table(species);
+    change(&mut table);
+    drops.set(species, table);
+    sim.catalogs = std::sync::Arc::new(crate::content::Catalogs {
+        combat: old.combat.clone(),
+        items: old.items.clone(),
+        monsters: std::sync::Arc::new(old.monsters.with_drops(drops)),
+        quests: old.quests.clone(),
+    });
 }
 
 #[test]
@@ -641,17 +661,7 @@ fn monsters_drop_essence_and_bosses_a_shard_for_thirty_seconds() {
     stock(&mut sim, scout, "blade", "katana", 3);
     let _ = sim.world.spawn(scout, "wetlands");
     let point = Point::new(0, 0, 0);
-    let mut table = sim.catalogs.monsters.drops().table("bear_cub");
-    table.items.truncate(1);
-    let mut drops = sim.catalogs.monsters.drops().clone();
-    drops.set("bear_cub", table);
-    let old = sim.catalogs.clone();
-    sim.catalogs = std::sync::Arc::new(crate::content::Catalogs {
-        combat: old.combat.clone(),
-        items: old.items.clone(),
-        monsters: std::sync::Arc::new(old.monsters.with_drops(drops)),
-        quests: old.quests.clone(),
-    });
+    drop_only(&mut sim, "bear_cub", |table| table.items.truncate(1));
     for species in ["rimefang", "bear_cub"] {
         run(
             &mut sim,
