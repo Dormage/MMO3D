@@ -991,11 +991,13 @@ impl Store {
     }
 
     /// Find or create the account and only character of a bot, with `bag` as its
-    /// first inventory. Returns 0 when the name is invalid or a person has it.
+    /// first inventory. A bot starts, and comes back to life, in the home town
+    /// of its group. Returns 0 when the name is invalid or a person has it.
     pub fn bot_account(&self, name: &str, look: i32, bag: &str) -> anyhow::Result<i64> {
         if !valid_name(name) || !valid_look(look) {
             return Ok(0);
         }
+        let home = self.bot_home(name)?;
         let mut connection = self.connect()?;
         let transaction = connection.transaction()?;
         let known: Option<(i64, String)> = transaction
@@ -1006,7 +1008,16 @@ impl Store {
             )
             .optional()?;
         if let Some((id, role)) = known {
-            return Ok(if role == BOT { id } else { 0 });
+            if role != BOT {
+                return Ok(0);
+            }
+            // Its group may live elsewhere than the one it was in before.
+            transaction.execute(
+                "UPDATE characters SET home_city=?1 WHERE account_id=?2 AND home_city<>?1",
+                params![home, id],
+            )?;
+            transaction.commit()?;
+            return Ok(id);
         }
         // An empty hash never verifies, so no password opens this account.
         let id: i64 = transaction.query_row(
@@ -1014,7 +1025,7 @@ impl Store {
             params![name, BOT],
             |row| row.get(0),
         )?;
-        insert_character(&transaction, id, name, "town", look)?;
+        insert_character(&transaction, id, name, &home, look)?;
         transaction.execute(
             "INSERT INTO character_inventory SELECT id,0,?1 FROM characters WHERE account_id=?2",
             params![bag, id],

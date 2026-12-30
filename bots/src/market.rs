@@ -4,8 +4,9 @@ use std::collections::BTreeMap;
 
 use crate::wire::Order;
 
-/// Opening price per tier.
-const START: [f64; 6] = [12.0, 20.0, 35.0, 75.0, 180.0, 600.0];
+/// Opening price per tier. The Black Market pays about half more for gear than
+/// its materials cost at these prices; see "Prices" in `docs/bots.md`.
+const START: [f64; 6] = [8.0, 14.0, 22.0, 34.0, 55.0, 100.0];
 /// Largest stack one order can hold.
 pub const STACK: i32 = 99;
 
@@ -14,7 +15,7 @@ pub fn usual(tier: i32) -> f64 {
     START[(tier.clamp(1, 6) - 1) as usize]
 }
 
-/// Below this the trader would pay more than the bot asks, and buying from
+/// Below this the blacksmith would pay more than the bot asks, and buying from
 /// bots to resell there would create gold.
 pub fn floor(tier: i32) -> i64 {
     let start = usual(tier);
@@ -71,7 +72,7 @@ mod tests {
     fn unsold_goods_get_cheaper_down_to_the_floor() {
         let mut prices = Prices::default();
         let first = prices.ask("scavenged_wood", 1, 0, 1.0);
-        assert_eq!(first, 12);
+        assert_eq!(first, 8);
         prices.listed("scavenged_wood", 40);
         let mut last = first;
         for _ in 0..40 {

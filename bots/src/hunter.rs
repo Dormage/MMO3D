@@ -48,7 +48,8 @@ fn company(view: &View, place: Point, prey: i64) -> usize {
 }
 
 impl Worker<'_> {
-    fn pick_prey(&mut self) -> Option<i64> {
+    /// `harmless` leaves only monsters that do not hit back.
+    fn pick_prey(&mut self, harmless: bool) -> Option<i64> {
         self.forget_old_trouble();
         let view = &self.client.view;
         let feared = self.feared_here();
@@ -56,10 +57,10 @@ impl Worker<'_> {
             .prey
             .iter()
             .filter_map(|(id, prey)| {
-                let status = view.monsters.get(id)?;
+                let status = view.monster(*id)?;
                 // Leave other people's fights alone.
                 let free = status.target == 0 || status.target == view.id;
-                let suitable = status.hp > 0
+                let suitable = (!harmless || !view.monsters.contains_key(id))
                     && status.max <= BOSS_HEALTH
                     && !is_chest(&prey.species)
                     && !self.skipped.contains_key(id)
@@ -89,10 +90,24 @@ impl Worker<'_> {
     }
 
     pub async fn hunt(&mut self) -> Act<()> {
+        self.hunt_for(false).await
+    }
+
+    /// Without gold for a tool or a weapon: every monster carries a few coins,
+    /// and the harmless ones can be beaten with bare hands.
+    pub async fn earn_coins(&mut self) -> Act<()> {
+        if self.pick_prey(true).is_none() {
+            self.say("out of gold, waiting for a sale");
+            return self.rest(60.0).await;
+        }
+        self.hunt_for(true).await
+    }
+
+    async fn hunt_for(&mut self, harmless: bool) -> Act<()> {
         if self.random.random_bool(self.persona.idleness) {
             self.rest(15.0).await?;
         }
-        let Some(target) = self.pick_prey() else {
+        let Some(target) = self.pick_prey(harmless) else {
             self.say("looking for monsters");
             return self.rest(10.0).await;
         };
@@ -126,6 +141,9 @@ impl Worker<'_> {
             }
             Fight::Won => {
                 self.judge(&prey.species, 1.1);
+                if harmless {
+                    self.collect(true).await?;
+                }
                 self.after_fight().await
             }
         }
@@ -141,7 +159,7 @@ impl Worker<'_> {
             }
         }
         if self.trade.source == crate::trade::Source::Monsters {
-            self.collect().await?;
+            self.collect(false).await?;
             let (have, raw) = (
                 self.client.view.bag.count(self.trade.raw),
                 self.trade.plural,
@@ -165,7 +183,7 @@ impl Worker<'_> {
         self.client.view.notice.clear();
         loop {
             let view = &self.client.view;
-            let Some(status) = view.monsters.get(&target).filter(|status| status.hp > 0) else {
+            let Some(status) = view.monster(target) else {
                 return Ok(Fight::Won);
             };
             if status.hp < health {

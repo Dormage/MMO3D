@@ -11,7 +11,7 @@ use tokio_tungstenite::tungstenite::Message;
 use tokio_tungstenite::{MaybeTlsStream, WebSocketStream, connect_async};
 
 use crate::chat::Chat;
-use crate::wire::{self, Bag, Body, Node, Order, Point, Prey, Spot, Status, reply, request};
+use crate::wire::{self, Bag, Body, Node, Order, Point, Prey, Road, Spot, Status, reply, request};
 
 /// Why a bot had to drop what it was doing.
 #[derive(Debug)]
@@ -38,7 +38,10 @@ pub struct View {
     pub id: i64,
     /// Code of the map it is on.
     pub region: u8,
-    pub gate: Spot,
+    /// The road portals of all maps.
+    pub roads: Vec<Road>,
+    /// What the Black Market said it pays, the last time it was asked.
+    pub offers: BTreeMap<String, (i64, i32)>,
     pub position: Point,
     /// The way it came on this map, without loops.
     pub trail: Vec<Point>,
@@ -82,6 +85,32 @@ impl View {
             .is_some_and(|status| status.max > 0 && status.hp <= 0)
     }
 
+    /// How a living monster is doing. The server says nothing about harmless
+    /// ones until somebody hurts them.
+    pub fn monster(&self, id: i64) -> Option<Status> {
+        let unhurt = Status {
+            hp: 1,
+            max: 1,
+            target: 0,
+        };
+        self.prey.get(&id)?;
+        let status = self.monsters.get(&id).copied().unwrap_or(unhurt);
+        (status.hp > 0).then_some(status)
+    }
+
+    /// The nearest place monsters and robbers cannot follow to.
+    pub fn refuge(&self, auctioneer: i32) -> Option<Point> {
+        self.roads
+            .iter()
+            .filter(|road| road.from == self.region)
+            .map(|road| road.spot.stand)
+            .chain(self.services.get(&auctioneer).map(|spot| spot.stand))
+            .min_by(|a, b| {
+                let far = |point: &Point| self.position.distance(*point);
+                far(a).total_cmp(&far(b))
+            })
+    }
+
     /// Monsters coming for this bot.
     pub fn attackers(&self) -> Vec<i64> {
         self.monsters
@@ -116,6 +145,9 @@ pub struct Client {
     refused: Option<String>,
     entered: bool,
     hurt: bool,
+    /// It was moved to another map and has not told the server that it is
+    /// ready there. Until then the server ignores everything it does.
+    moved: bool,
     pub chat: Chat,
     /// Whether an injury interrupts the current action.
     pub alert: bool,
@@ -136,10 +168,13 @@ impl Client {
             refused: None,
             entered: false,
             hurt: false,
+            moved: false,
             chat: Chat::default(),
             alert: false,
         };
         let limit = Duration::from_secs(20);
+        let hello = Body::default().i32(wire::BUILD).done();
+        client.send(request::HELLO, &hello).await?;
         let body = Body::default().text(key).text(name).i32(look).done();
         client.send(request::BOT_LOGIN, &body).await?;
         client
@@ -186,6 +221,11 @@ impl Client {
                 Message::Ping(_) => self.socket.flush().await?,
                 Message::Close(_) => bail!("the server closed the connection"),
                 _ => {}
+            }
+            // Also after a death: that brings a character home by itself.
+            if std::mem::take(&mut self.moved) {
+                let region = self.view.region;
+                self.send(request::ZONE_READY, &[region]).await?;
             }
         }
         Ok(true)
@@ -239,6 +279,8 @@ impl Client {
                 }
             }
             reply::NPCS => self.view.services = wire::npcs(payload)?,
+            reply::TELEPORTS => self.view.roads = wire::roads(payload)?,
+            reply::MARKET_OFFERS => self.view.offers = wire::offers(payload)?,
             reply::COMBAT_PART => self.partial.extend_from_slice(payload),
             reply::COMBAT => {
                 let mut whole = std::mem::take(&mut self.partial);
@@ -263,8 +305,10 @@ impl Client {
                 }
             }
             reply::ZONE => match wire::zone(payload)? {
-                Ok((region, gate)) => {
+                Ok((region, _)) => {
                     if region != self.view.region {
+                        // The first map comes with entering the world.
+                        self.moved = self.view.region != 0;
                         // Nothing seen on the old map holds here.
                         self.view.others.clear();
                         self.view.heroes.clear();
@@ -275,7 +319,6 @@ impl Client {
                         self.view.services.clear();
                     }
                     self.view.region = region;
-                    self.view.gate = gate;
                 }
                 Err(message) => self.view.notice = message,
             },
@@ -327,7 +370,10 @@ impl Client {
     /// Wait for the server to bring a killed character back.
     pub async fn revive(&mut self) -> Result<bool> {
         let alive = self
-            .settle(Duration::from_secs(30), |client| !client.view.dead())
+            .settle(Duration::from_secs(30), |client| {
+                // On the way home it knows nothing about itself.
+                client.view.heroes.contains_key(&client.view.id) && !client.view.dead()
+            })
             .await?;
         self.hurt = false;
         Ok(alive)
@@ -354,7 +400,7 @@ impl Client {
         Ok(self.planned == Some((sequence, true)))
     }
 
-    /// Use the gate the bot stands at. The inner error is the server's reason
+    /// Use the road portal the bot stands at. The inner error is the server's reason
     /// for refusing.
     pub async fn travel(&mut self, region: u8) -> Act<std::result::Result<(), String>> {
         let origin = self.view.region;
@@ -370,7 +416,6 @@ impl Client {
             }
             return Ok(Err(std::mem::take(&mut self.view.notice)));
         }
-        self.send(request::ZONE_READY, &[region]).await?;
         let seen = |client: &Self| client.view.heroes.contains_key(&client.view.id);
         if !self.settle(Duration::from_secs(20), seen).await? {
             return Err(anyhow!("the new map did not load").into());
@@ -460,6 +505,26 @@ mod tests {
         assert!(view.bag.slots.is_empty() && view.complete());
         view.heroes.clear();
         assert!(!view.complete());
+    }
+
+    #[test]
+    fn harmless_monsters_count_as_unhurt() {
+        let mut view = View::default();
+        let bee = |x: i32| Prey {
+            species: "bee".to_string(),
+            point: Point { x, y: 0, z: 0 },
+        };
+        view.prey.insert(1, bee(0));
+        view.prey.insert(2, bee(5000));
+        let dead = Status {
+            hp: 0,
+            max: 30,
+            target: 0,
+        };
+        view.monsters.insert(2, dead);
+        assert_eq!(view.monster(1).map(Status::share), Some(1.0));
+        assert_eq!(view.monster(2), None);
+        assert_eq!(view.monster(3), None);
     }
 
     #[test]

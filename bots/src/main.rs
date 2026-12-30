@@ -120,7 +120,7 @@ fn options(args: impl Iterator<Item = String>) -> Result<Options> {
     })
 }
 
-fn region_code(name: &str) -> Option<u8> {
+pub fn region_code(name: &str) -> Option<u8> {
     let index = REGIONS.iter().position(|region| *region == name)?;
     Some(index as u8 + 1)
 }

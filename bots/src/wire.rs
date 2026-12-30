@@ -11,6 +11,7 @@ const HEADER: usize = 8;
 pub mod request {
     pub const ENTER_WORLD: u16 = 0x0002;
     pub const BOT_LOGIN: u16 = 0x000A;
+    pub const HELLO: u16 = 0x000B;
     pub const MOVE_TO: u16 = 0x0101;
     pub const INVENTORY: u16 = 0x020F;
     pub const ATTACK: u16 = 0x0401;
@@ -31,12 +32,18 @@ pub mod reply {
     pub const MONSTERS: u16 = 0x8108;
     pub const INVENTORY: u16 = 0x8201;
     pub const AUCTION: u16 = 0x820F;
+    pub const MARKET_OFFERS: u16 = 0x8217;
     pub const NPCS: u16 = 0x8303;
+    pub const TELEPORTS: u16 = 0x8304;
     pub const COMBAT: u16 = 0x8401;
     pub const COMBAT_PART: u16 = 0x840F;
     pub const ZONE: u16 = 0x8501;
     pub const CHAT: u16 = 0x8601;
 }
+
+/// The client version whose messages this program reads. The server sends the
+/// teleports and the Black Market's offers only to clients that name theirs.
+pub const BUILD: i32 = 19;
 
 /// Ground position in millimetres. `z` is the second ground axis, `y` is up.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -65,6 +72,13 @@ pub struct Item {
     pub crafted: bool,
 }
 
+impl Item {
+    /// The bench's name for this piece.
+    pub fn name(&self) -> String {
+        format!("{}_t{}", self.key, self.tier)
+    }
+}
+
 #[derive(Debug, Clone, PartialEq)]
 pub struct Drop {
     pub item: Option<Item>,
@@ -88,9 +102,11 @@ impl Bag {
             .filter(|(slot, _)| slot.bytes().all(|byte| byte.is_ascii_digit()))
     }
 
+    /// Materials and shop gear. What a crafter made is merchandise, never
+    /// something to wear.
     pub fn count(&self, key: &str) -> i32 {
         self.carried()
-            .filter(|(_, item)| item.key == key)
+            .filter(|(_, item)| item.key == key && !item.crafted)
             .map(|(_, item)| item.count)
             .sum()
     }
@@ -482,6 +498,62 @@ pub fn inventory(payload: &[u8]) -> Result<(Bag, String)> {
     Ok((bag, message))
 }
 
+/// A road portal: one map's end of a road, and where the other end is.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Road {
+    /// Region codes.
+    pub from: u8,
+    pub to: u8,
+    pub spot: Spot,
+}
+
+/// Every road portal of the world. Travel gates have no other end and are left
+/// out: bots walk.
+pub fn roads(payload: &[u8]) -> Result<Vec<Road>> {
+    let mut reader = Reader(payload);
+    let gates = (0..reader.u16()?)
+        .map(|_| {
+            let (id, region, partner) = (reader.text()?, reader.text()?, reader.text()?);
+            let (site, arrival) = (reader.point()?, reader.point()?);
+            // Players arrive too far away to go back at once.
+            let part = 1.7 / site.distance(arrival).max(1.7);
+            let stand = Point {
+                x: site.x + (f64::from(arrival.x - site.x) * part) as i32,
+                z: site.z + (f64::from(arrival.z - site.z) * part) as i32,
+                ..arrival
+            };
+            Ok((id, region, partner, Spot { site, stand }))
+        })
+        .collect::<Result<Vec<_>>>()?;
+    let code = |name: &str| crate::region_code(name);
+    Ok(gates
+        .iter()
+        .filter_map(|(_, region, partner, spot)| {
+            let (_, other, _, _) = gates.iter().find(|(id, ..)| id == partner)?;
+            Some(Road {
+                from: code(region)?,
+                to: code(other)?,
+                spot: *spot,
+            })
+        })
+        .collect())
+}
+
+/// What the Black Market pays, by recipe name, and how many it still wants
+/// today at that price.
+pub fn offers(payload: &[u8]) -> Result<BTreeMap<String, (i64, i32)>> {
+    let mut reader = Reader(payload);
+    let rows = (0..reader.u16()?)
+        .map(|_| {
+            let (key, tier) = (reader.text()?, reader.i32()?);
+            Ok((format!("{key}_t{tier}"), reader.i64()?))
+        })
+        .collect::<Result<Vec<_>>>()?;
+    rows.into_iter()
+        .map(|(name, price)| Ok((name, (price, reader.i32()?))))
+        .collect()
+}
+
 pub fn auction(payload: &[u8]) -> Result<AuctionUpdate> {
     let mut reader = Reader(payload);
     let reset = reader.u8()? & 1 != 0;
@@ -571,6 +643,39 @@ mod tests {
         assert_eq!(zone(&body.done()).unwrap(), Ok((3, gate)));
         let refused = Body::default().u8(0).text("Defeated").done();
         assert_eq!(zone(&refused).unwrap(), Err("Defeated".to_string()));
+    }
+
+    #[test]
+    fn roads_have_two_ends_and_gates_to_everywhere_are_ignored() {
+        let mut body = Body::default().i16(3);
+        for (id, region, partner) in [
+            ("travel_town", "town", ""),
+            ("town_N", "town", "pines_S"),
+            ("pines_S", "pines", "town_N"),
+        ] {
+            body = body.text(id).text(region).text(partner);
+            for value in [1000, 0, 4000, 1000, 5, 7400] {
+                body = body.i32(value);
+            }
+        }
+        let seen = roads(&body.done()).unwrap();
+        let ends: Vec<_> = seen.iter().map(|road| (road.from, road.to)).collect();
+        assert_eq!(ends, [(1, 7), (7, 1)]);
+        let stand = Point {
+            x: 1000,
+            y: 5,
+            z: 5700,
+        };
+        assert_eq!(seen[0].spot.stand, stand);
+    }
+
+    #[test]
+    fn reads_what_the_black_market_pays() {
+        let body = Body::default().i16(2);
+        let body = body.text("katana").i32(3).i64(3200).text("cape").i32(1);
+        let seen = offers(&body.i64(110).i32(9).i32(0).done()).unwrap();
+        assert_eq!(seen["katana_t3"], (3200, 9));
+        assert_eq!(seen["cape_t1"], (110, 0));
     }
 
     #[test]

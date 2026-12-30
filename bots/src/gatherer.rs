@@ -113,7 +113,7 @@ impl Worker<'_> {
             self.skip(id);
             return Ok(());
         }
-        self.collect().await?;
+        self.collect(false).await?;
         let have = self.client.view.bag.count(self.trade.raw);
         let done = if kind == "wood" {
             "felled a tree"

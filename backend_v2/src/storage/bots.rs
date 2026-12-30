@@ -203,6 +203,20 @@ impl Store {
             .optional()?
             .unwrap_or(STARTING_GOLD))
     }
+
+    /// The town a bot lives in. Only the two cities can be a home.
+    pub fn bot_home(&self, name: &str) -> Result<String> {
+        Ok(self
+            .connect()?
+            .query_row(
+                "SELECT g.home FROM bots b JOIN bot_groups g ON g.id=b.group_id
+                 WHERE b.name=? AND g.home IN ('town','desert')",
+                [name],
+                |row| row.get(0),
+            )
+            .optional()?
+            .unwrap_or_else(|| "town".to_string()))
+    }
 }
 
 #[cfg(test)]
@@ -250,6 +264,27 @@ mod tests {
         );
 
         let old = groups[0].names.clone();
+        let homes = |name: &str| -> (String, String) {
+            let account = store.bot_account(name, 0, "{}").unwrap();
+            let connection = store.connect().unwrap();
+            let row = "SELECT region,home_city FROM characters WHERE account_id=?";
+            connection
+                .query_row(row, [account], |row| Ok((row.get(0)?, row.get(1)?)))
+                .unwrap()
+        };
+        let both = |city: &str| (city.to_string(), city.to_string());
+        assert_eq!(homes(&old[0]), both("town"));
+        let desert = NewGroup {
+            kind: "craft",
+            home: "desert",
+            ..group("desert", 1)
+        };
+        let desert = store.create_bot_group(&desert).unwrap().unwrap();
+        let crafter = store.bot_groups().unwrap()[2].names[0].clone();
+        assert_eq!(homes(&crafter), both("desert"));
+        assert!(store.remove_bot_group(desert).unwrap());
+        // Without a group it lives in the first town, but stays where it is.
+        assert_eq!(homes(&crafter), ("desert".to_string(), "town".to_string()));
         assert!(store.remove_bot_group(first).unwrap());
         assert!(!store.remove_bot_group(first).unwrap());
         // Another trade gets its own characters.

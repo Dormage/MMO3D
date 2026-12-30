@@ -931,7 +931,17 @@ mod tests {
     fn fixture() -> (tempfile::TempDir, Arc<Store>, BlackMarket) {
         let directory = tempfile::tempdir().unwrap();
         let store = Arc::new(Store::open(directory.path().join("mmo.sqlite")).unwrap());
-        let market = BlackMarket::load(store.clone(), rules_path()).unwrap();
+        let mut market = BlackMarket::load(store.clone(), rules_path()).unwrap();
+        // These tests are about the rules. The prices in the file change
+        // whenever the economy is balanced.
+        for (key, base, min, max) in [
+            ("weapon1", 50, 10, 150),
+            ("weapon3", 800, 150, 2500),
+            ("weapon6", 50_000, 5000, 100_000),
+        ] {
+            let rule = market.rules.get_mut(key).unwrap();
+            (rule.base_price, rule.min_price, rule.max_price) = (base, min, max);
+        }
         (directory, store, market)
     }
 

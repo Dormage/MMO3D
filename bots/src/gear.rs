@@ -4,8 +4,6 @@
 use crate::trade::{Source, Trade};
 use crate::wire::Bag;
 
-/// Gold a bot with a tool keeps back, so it can replace the tool.
-const SAVINGS: i64 = 25;
 const SWORD: Offer = offer("sword", "arming_sword", "main_hand", 12);
 
 /// One line in the blacksmith's shop.
@@ -79,7 +77,6 @@ pub struct Outfit {
     /// A cheaper start when gold is short.
     spare: Option<Offer>,
     rest: Vec<Offer>,
-    savings: i64,
 }
 
 impl Outfit {
@@ -94,7 +91,6 @@ impl Outfit {
                 spare: None,
                 // Tools take both hands, so no shield.
                 rest: vec![suit[0], suit[1], suit[3], suit[2]],
-                savings: SAVINGS,
             };
         }
         if trade.source == Source::Bench {
@@ -102,16 +98,12 @@ impl Outfit {
                 main: SWORD,
                 spare: None,
                 rest: suit.to_vec(),
-                // The rest of the gold is for materials.
-                savings: 150,
             };
         }
         Self {
             main: WEAPONS[pick(16, WEAPONS.len())],
             spare: Some(SWORD),
             rest: vec![suit[0], shield, suit[1], suit[2], suit[3]],
-            // Enough for a plain sword after a death.
-            savings: SWORD.price,
         }
     }
 
@@ -169,7 +161,25 @@ impl Outfit {
             || !bag.slots.contains_key("chest")
     }
 
-    /// The next improvement that still leaves some savings.
+    /// Price of the whole outfit.
+    pub fn cost(&self) -> i64 {
+        self.main.price + self.rest.iter().map(|piece| piece.price).sum::<i64>()
+    }
+
+    /// Gold to keep after buying `piece`: enough to buy everything again after
+    /// a death. The first armour only has to leave the price of a tool.
+    fn savings(&self, bag: &Bag, piece: Offer) -> i64 {
+        let first = piece == self.main || Some(&piece) == self.rest.first();
+        let owned = |it: &&Offer| {
+            **it == piece
+                || Self::worn(bag, it.slot).as_deref() == Some(it.key)
+                || bag.count(it.key) > 0
+        };
+        let armour: i64 = self.rest.iter().filter(owned).map(|it| it.price).sum();
+        self.main.price + if first { 0 } else { armour }
+    }
+
+    /// The next improvement that still leaves enough to replace it all.
     pub fn upgrade(&self, bag: &Bag) -> Option<Offer> {
         let main = Self::worn(bag, self.main.slot).as_deref() != Some(self.main.key)
             && bag.count(self.main.key) == 0;
@@ -181,7 +191,7 @@ impl Outfit {
                 }),
             )
             .next()
-            .filter(|piece| bag.gold - piece.price >= self.savings)
+            .filter(|piece| bag.gold - piece.price >= self.savings(bag, *piece))
     }
 }
 
@@ -229,13 +239,15 @@ mod tests {
                 };
                 put(&mut bag, "main_hand", "arming_sword");
                 dress(&outfit, &mut bag);
-                assert!(bag.gold >= outfit.savings);
+                assert!(bag.gold >= outfit.main.price);
                 assert!(outfit.ready(&bag) && !outfit.exposed(&bag));
                 assert!(bag.slots.contains_key("chest"));
                 bag.gold = 500;
                 dress(&outfit, &mut bag);
                 let shield = usize::from(kind == "essence");
                 assert_eq!(bag.slots.len(), 5 + shield);
+                // Killed and robbed of everything, it can dress again.
+                assert!(bag.gold >= outfit.cost());
             }
         }
     }

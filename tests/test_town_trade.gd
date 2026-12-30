@@ -87,7 +87,9 @@ func _run() -> void:
 			continue
 		var amount: int = saved.state.gold
 		check(saved.request({"action":"sell","station":Goods.MARKET,"src":slot,"uid":gear.uid,"rev":saved.state.rev}) == "", "Local pool sale")
-		check(saved.state.gold == amount+60, "Local armor offer")
+		var rules: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/black_market.json"))
+		var standard := int(rules["armor%d" % int(gear.tier)].base_price)
+		check(saved.state.gold == amount+standard, "Local armor offer")
 		var restored := Client.Local.new(client.catalog,path)
 		var drop := restored.defeat("prismarch",Vector3.ZERO)
 		check(restored.world[drop].items.all(func(item): return not item.has("instanceId")), "Bosses do not drop market gear")

@@ -16,10 +16,11 @@ use crate::hunter::Fight;
 use crate::market::{self, Prices, STACK};
 use crate::persona::Persona;
 use crate::trade::{Source, Trade};
-use crate::wire::{Bag, Point, Spot};
+use crate::wire::{Bag, Point, Road, Spot};
 
 /// Service ids in town.
 pub const AUCTIONEER: i32 = 104;
+pub const BLACK_MARKET: i32 = 101;
 const BLACKSMITH: i32 = 107;
 
 /// Bag request numbers, as in `scripts/wire.gd`.
@@ -34,22 +35,45 @@ pub const AUCTION_CREATE: u8 = 18;
 pub const BOSS_HEALTH: i32 = 600;
 /// Unsold goods in the bag that make the bot stop working for a while.
 const GLUT: i32 = 60;
-/// Services and gates work within 2.45 metres.
+/// Services and road portals work within 2.45 metres.
 const ARM: f64 = 2.3;
 /// How long a place where the bot died stays off its list.
 const FEAR: Duration = Duration::from_secs(600);
 
-/// The first town, where the gates of all maps meet.
-const CROSSROADS: u8 = 1;
-
-/// Every other gate only leads to the first town.
-fn next_stop(here: u8, goal: u8) -> u8 {
-    if here == CROSSROADS { goal } else { CROSSROADS }
+/// The maps to cross on foot from `here` to `goal`, ending with `goal`. Every
+/// step costs what `toll` says for the map it enters. Empty without a road.
+fn route(roads: &[Road], here: u8, goal: u8, mut toll: impl FnMut(u8) -> f64) -> Vec<u8> {
+    let tolls: BTreeMap<u8, f64> = roads.iter().map(|road| (road.to, toll(road.to))).collect();
+    let mut open = vec![(0.0_f64, vec![here])];
+    let mut seen = Vec::new();
+    while let Some(best) = open
+        .iter()
+        .enumerate()
+        .min_by(|(_, a), (_, b)| a.0.total_cmp(&b.0))
+        .map(|(index, _)| index)
+    {
+        let (cost, path) = open.swap_remove(best);
+        let last = path[path.len() - 1];
+        if last == goal {
+            return path[1..].to_vec();
+        }
+        if seen.contains(&last) {
+            continue;
+        }
+        seen.push(last);
+        for road in roads.iter().filter(|road| road.from == last) {
+            let mut path = path.clone();
+            path.push(road.to);
+            open.push((cost + tolls[&road.to], path));
+        }
+    }
+    Vec::new()
 }
 
 /// What people call a service, for the dashboard.
 fn service_name(service: i32) -> &'static str {
     match service {
+        BLACK_MARKET => "Black Market",
         102 => "crafting bench",
         AUCTIONEER => "auctioneer",
         BLACKSMITH => "blacksmith",
@@ -106,12 +130,7 @@ fn next_task(
         return Task::Buy(piece);
     }
     if !outfit.ready(bag) {
-        return match trade.source {
-            _ if raw > 0 => Task::Refine,
-            // Bare fists will do for a monster.
-            Source::Monsters => Task::Work,
-            _ => Task::Broke,
-        };
+        return if raw > 0 { Task::Refine } else { Task::Broke };
     }
     match outfit.upgrade(bag) {
         Some(piece) if raw == 0 && (home || outfit.exposed(bag)) => Task::Buy(piece),
@@ -135,11 +154,13 @@ pub struct Worker<'a> {
     pub client: Client,
     pub random: StdRng,
     pub trade: &'static Trade,
-    outfit: Outfit,
+    pub outfit: Outfit,
     /// What to bring home this trip.
     pub load: i32,
     settings: Settings,
     activity: Activity,
+    /// The maps still ahead on the way somewhere.
+    way: Vec<u8>,
     prices: Prices,
     /// It was at the auctioneer since it last made something. Without this a
     /// bot with a full order and some left over went on selling forever.
@@ -171,6 +192,7 @@ impl<'a> Worker<'a> {
             load: 0,
             settings,
             activity,
+            way: Vec::new(),
             prices: Prices::default(),
             offered: false,
             feared: Vec::new(),
@@ -239,9 +261,8 @@ impl<'a> Worker<'a> {
     async fn work(&mut self) -> Act<()> {
         let view = &self.client.view;
         let home = view.region == self.settings.home;
-        // What it made is for sale, not for itself to wear.
-        if home && self.merchandise().is_some() {
-            return self.craft().await;
+        if self.delivering() {
+            return self.deliver().await;
         }
         let task = next_task(
             &view.bag,
@@ -252,9 +273,9 @@ impl<'a> Worker<'a> {
             self.offered,
         );
         let place = match task {
-            Task::Buy(_) | Task::Refine | Task::Sell => self.settings.home,
+            Task::Buy(_) | Task::Refine | Task::Sell | Task::Broke => self.settings.home,
             Task::Work => self.settings.map,
-            Task::Wear(_) | Task::Broke => view.region,
+            Task::Wear(_) => view.region,
         };
         if view.region != place {
             return self.travel(place).await;
@@ -273,10 +294,7 @@ impl<'a> Worker<'a> {
             },
             Task::Refine => self.refine().await,
             Task::Sell => self.sell().await,
-            Task::Broke => {
-                self.say("out of gold, waiting for a sale");
-                self.rest(60.0).await
-            }
+            Task::Broke => self.earn_coins().await,
         }
     }
 
@@ -368,14 +386,53 @@ impl<'a> Worker<'a> {
         Ok(false)
     }
 
-    /// Take the gate to another map, or to where that gate can be taken.
-    async fn travel(&mut self, region: u8) -> Act<()> {
-        let region = next_stop(self.client.view.region, region);
-        let name = crate::REGIONS[usize::from(region) - 1];
-        self.say(format!("travelling to {name}"));
-        let gate = self.client.view.gate;
+    /// Walk to the next map on the way to `goal`. Bots use the roads and never
+    /// the teleporters in the towns, which are there for testing.
+    pub async fn travel(&mut self, goal: u8) -> Act<()> {
+        let here = self.client.view.region;
+        let on_the_way = self.way.last() == Some(&goal);
+        if let Some(at) = self.way.iter().position(|map| *map == here) {
+            self.way.drain(..=at);
+        }
+        let known = |way: &[u8], roads: &[Road]| {
+            way.first()
+                .is_some_and(|next| roads.iter().any(|it| (it.from, it.to) == (here, *next)))
+        };
+        if !on_the_way || !known(&self.way, &self.client.view.roads) {
+            self.forget_old_trouble();
+            let feared: Vec<u8> = self.feared.iter().map(|(region, _, _)| *region).collect();
+            let random = &mut self.random;
+            // Mostly the shortest way, or around a map where it was killed.
+            self.way = route(&self.client.view.roads, here, goal, |map| {
+                let trouble = map != goal && feared.contains(&map);
+                random.random_range(1.0..1.45) + if trouble { 1.2 } else { 0.0 }
+            });
+        }
+        let place = |region: u8| crate::PLACES[usize::from(region) - 1];
+        let Some(region) = self.way.first().copied() else {
+            self.say(format!("knows no road to {}", place(goal)));
+            return self.rest(30.0).await;
+        };
+        self.say(if region == goal {
+            format!("walking to {}", place(goal))
+        } else {
+            format!("walking to {} through {}", place(goal), place(region))
+        });
+        let gate = self
+            .client
+            .view
+            .roads
+            .iter()
+            .find(|road| (road.from, road.to) == (here, region))
+            .map(|road| road.spot);
+        let Some(gate) = gate else {
+            return Ok(());
+        };
+        self.set_out().await?;
         if !self.stand_at(gate).await? {
-            self.say("could not reach the travel gate");
+            self.say(format!("could not reach the road to {}", place(region)));
+            // Try another way next time.
+            self.way.clear();
             return self.hesitate(5.0).await;
         }
         self.hesitate(1.5).await?;
@@ -386,6 +443,22 @@ impl<'a> Worker<'a> {
             return self.hesitate(5.0).await;
         }
         self.hesitate(2.0).await
+    }
+
+    /// Get ready for a long walk: recover in the safe ring of the portal it came
+    /// through, then run and do not stop for anything. Few monsters are as fast
+    /// as a hero, but whoever stands and fights soon has a crowd around.
+    pub async fn set_out(&mut self) -> Act<()> {
+        let view = &self.client.view;
+        let safe = view
+            .refuge(AUCTIONEER)
+            .is_some_and(|spot| view.position.distance(spot) < 4.0);
+        if safe && view.share() < 0.85 {
+            self.say("catching breath before the next stretch");
+            self.heal().await?;
+        }
+        self.client.alert = false;
+        Ok(())
     }
 
     /// Walk up to something until it is within reach.
@@ -402,8 +475,29 @@ impl<'a> Worker<'a> {
             if self.client.view.position.distance(spot.site) <= ARM {
                 return Ok(true);
             }
+            if self.other_side(spot.site).await? {
+                return Ok(true);
+            }
             if !self.approach(spot.stand).await? {
                 return Ok(false);
+            }
+        }
+        Ok(false)
+    }
+
+    /// Walk up to something from any side. A bench can block the way to the
+    /// place in front of it.
+    async fn other_side(&mut self, site: Point) -> Act<bool> {
+        let first = self.random.random_range(0..8);
+        for side in 0..8 {
+            let angle = f64::from(first + side) * std::f64::consts::FRAC_PI_4;
+            let spot = Point {
+                x: site.x + (angle.cos() * 1700.0) as i32,
+                z: site.z + (angle.sin() * 1700.0) as i32,
+                ..site
+            };
+            if self.go(spot, 0.5).await? && self.client.view.position.distance(site) <= ARM {
+                return Ok(true);
             }
         }
         Ok(false)
@@ -539,13 +633,13 @@ impl<'a> Worker<'a> {
         self.skipped.insert(target, Instant::now() + pause);
     }
 
-    /// Pick up what fell on the ground.
-    pub async fn collect(&mut self) -> Act<()> {
+    /// Pick up what fell on the ground: its own trade's goods, or anything.
+    pub async fn collect(&mut self, anything: bool) -> Act<()> {
         let raw = self.trade.raw;
         let on_ground = |bag: &Bag| {
             bag.drops
                 .values()
-                .find(|drop| drop.item.as_ref().is_some_and(|item| item.key == raw))
+                .find(|drop| anything || drop.item.as_ref().is_some_and(|item| item.key == raw))
                 .map(|drop| drop.point)
         };
         self.client
@@ -736,13 +830,9 @@ impl<'a> Worker<'a> {
     pub async fn flee(&mut self) -> Act<()> {
         self.say("running away");
         self.fear();
-        let view = &self.client.view;
-        let safety = view
-            .services
-            .get(&AUCTIONEER)
-            .copied()
-            .unwrap_or(view.gate)
-            .stand;
+        let Some(safety) = self.client.view.refuge(AUCTIONEER) else {
+            return self.heal().await;
+        };
         if !self.go(safety, 4.0).await? {
             self.approach(safety).await?;
         }
@@ -780,7 +870,12 @@ impl<'a> Worker<'a> {
         }
         self.say(format!("is back with {} gold", self.client.view.bag.gold));
         self.plan_load();
+        self.way.clear();
         self.hesitate(4.0).await
+    }
+
+    pub fn at_home(&self) -> bool {
+        self.client.view.region == self.settings.home
     }
 }
 
@@ -809,11 +904,21 @@ mod tests {
     }
 
     #[test]
-    fn gates_meet_in_the_first_town() {
-        assert_eq!(crate::REGIONS[usize::from(CROSSROADS) - 1], "town");
-        assert_eq!(next_stop(5, 7), CROSSROADS);
-        assert_eq!(next_stop(5, CROSSROADS), CROSSROADS);
-        assert_eq!(next_stop(CROSSROADS, 7), 7);
+    fn walks_the_shortest_road_or_around_trouble() {
+        let roads: Vec<Road> = [(1, 7), (7, 6), (1, 2), (2, 6), (6, 8)]
+            .iter()
+            .flat_map(|(a, b)| [(*a, *b), (*b, *a)])
+            .map(|(from, to)| Road {
+                from,
+                to,
+                spot: Spot::default(),
+            })
+            .collect();
+        let avoid = |bad: u8| move |map: u8| if map == bad { 2.2 } else { 1.0 };
+        assert_eq!(route(&roads, 1, 6, avoid(7)), [2, 6]);
+        assert_eq!(route(&roads, 1, 6, avoid(2)), [7, 6]);
+        assert_eq!(route(&roads, 8, 7, avoid(0)), [6, 7]);
+        assert!(route(&roads, 1, 9, avoid(0)).is_empty());
     }
 
     #[test]
@@ -835,9 +940,7 @@ mod tests {
             // Without armour it goes home for some first.
             assert!(matches!(next(&bag(90, &kit), false), Task::Buy(_)));
             assert_eq!(next(&bag(15, &kit), false), Task::Work);
-            let robbed = next(&bag(5, &[]), false);
-            let fists = trade.source == Source::Monsters;
-            assert_eq!(robbed, if fists { Task::Work } else { Task::Broke });
+            assert_eq!(next(&bag(5, &[]), false), Task::Broke);
             let kit = [("main_hand", outfit.main_key(), 1), ("chest", "robe", 1)];
             let with = |more: &[(&'static str, &'static str, i32)]| {
                 let mut items = kit.to_vec();

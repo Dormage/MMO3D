@@ -26,6 +26,8 @@ pub struct Persona {
     pub load: i32,
     /// Picks its favourite weapon and armour.
     pub taste: u64,
+    /// Finished pieces a crafter collects before it walks to the market.
+    pub haul: usize,
     /// Favourite refinery, 0 to 2.
     pub station: usize,
     /// Scales its first asking price.
@@ -57,6 +59,7 @@ impl Persona {
             station: random.random_range(0..3),
             greed: random.random_range(0.9..1.3),
             taste: random.random(),
+            haul: random.random_range(2..=5),
         }
     }
 
