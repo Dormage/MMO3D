@@ -42,6 +42,19 @@ so idle accounts earn nothing. The number of players is an average of the last
 half day or so. A full purse is what the players earn it in a day, and never less
 than what 15 players would. More players make it bigger, not emptier.
 
+The dashboard can make the purse endless. The dealer then pays as if it were full,
+and only the demand for each item lowers a price. The market stays in balance:
+making the same few items still brings next to nothing. But nothing limits the
+gold it creates. In the simulation that is about 5,600 gold per hour played instead
+of 3,000, and nearly 9,000 with two players. The gold in the purse waits until the
+purse is limited again.
+
+## Materials
+
+The dealer does not buy materials. The blacksmith pays 1 gold for any of them, of
+any tier and at any time, so that nobody is ever stuck without a coin. What they
+are really worth is up to the players on the auction house.
+
 ## In the dashboard
 
 The Black Market page shows the purse, the counted players, the last day's
@@ -53,6 +66,7 @@ payouts and a chart of each.
 | Lower or raise all prices at once | Gold in the purse now |
 | Let prices take more sales, or fewer | Demand for everything |
 | Change one type and tier | Prices by type and tier |
+| Remove the limit on gold | Make the purse endless |
 
 Saved settings stay in the database and replace those of the file.
 

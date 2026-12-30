@@ -138,15 +138,15 @@ program restarts.
 
 One order per material holds at most 99. When stock
 sold since the last visit the price rises 8%, otherwise it falls 7%. A bot
-matches a cheaper seller but does not undercut. Prices never fall to what the
-blacksmith pays (5 gold per tier), so nobody can buy from bots and resell there at
-a profit. With 60 unsold materials left in the bag it takes a break of a few
+matches a cheaper seller but does not undercut. Prices stay above what the
+blacksmith pays (1 gold for any material), so nobody can buy from bots and resell
+there at a profit. With 60 unsold materials left in the bag it takes a break of a few
 minutes.
 
 | Tier | 1 | 2 | 3 | 4 | 5 | 6 |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | First asking price for a material | 8 | 14 | 22 | 34 | 55 | 100 |
-| Lowest price | 6 | 11 | 16 | 21 | 26 | 40 |
+| Lowest price | 2 | 3 | 5 | 8 | 13 | 25 |
 
 The Black Market has no price list any more. Its first offer for a piece is 1.5
 times what the materials cost at the first asking prices, and from there supply

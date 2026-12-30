@@ -46,6 +46,8 @@ func _run() -> void:
 	reject({"action":"craft","station":Goods.MARKET,"offer":"leather_boots_t2","rev":0},"Wrong station")
 	reject({"action":"buy","station":Goods.MARKET,"offer":"bogus","rev":0},"Unknown offer")
 	check(client.trade(sell) == "" and client.snapshot.gold == 4,"Sell one")
+	check(Goods.value({"key":"primordial_wood","tier":6}) == 1 and Goods.value({"key":"wood_log","tier":1}) == 1,"Materials are nearly worthless")
+	check(Goods.value({"key":"arming_sword","tier":6}) == 30,"Gear keeps its value")
 	reject(sell,"Stale sale")
 	buy.rev = 1
 	buy.price = -500

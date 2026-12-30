@@ -135,6 +135,8 @@ pub struct TuningChange {
     pub tuning: Tuning,
     /// Put this much gold into the purse, instead of what is in it.
     pub gold: Option<f64>,
+    /// Pay without looking at the purse.
+    pub endless: bool,
     pub revision: i64,
 }
 
@@ -149,6 +151,7 @@ pub struct PurseView {
     pub full: f64,
     /// Offers are multiplied by this.
     pub fill: f64,
+    pub endless: bool,
     pub players: f64,
     pub usual_players: f64,
     pub paid_day: i64,
@@ -340,13 +343,15 @@ impl BlackMarket {
     fn purse(connection: &Connection, now: i64) -> anyhow::Result<Purse> {
         let saved = connection
             .prepare_cached(
-                "SELECT fill,players,updated_ms FROM market_purse ORDER BY at_ms DESC LIMIT 1",
+                "SELECT fill,players,updated_ms,endless FROM market_purse
+                 ORDER BY at_ms DESC LIMIT 1",
             )?
             .query_row([], |row| {
                 Ok(Purse {
                     fill: row.get(0)?,
                     players: row.get(1)?,
                     updated: row.get(2)?,
+                    endless: row.get(3)?,
                 })
             })
             .optional()?;
@@ -362,6 +367,7 @@ impl BlackMarket {
             fill: 1.0,
             players: farmed / GATHERED_PER_HOUR / 24.0,
             updated: now,
+            endless: false,
         })
     }
 
@@ -369,12 +375,14 @@ impl BlackMarket {
     /// history.
     fn save_purse(connection: &Connection, purse: &Purse) -> anyhow::Result<()> {
         connection.execute(
-            "INSERT OR REPLACE INTO market_purse(at_ms,fill,players,updated_ms) VALUES(?1,?2,?3,?4)",
+            "INSERT OR REPLACE INTO market_purse(at_ms,fill,players,updated_ms,endless)
+             VALUES(?1,?2,?3,?4,?5)",
             params![
                 purse.updated - purse.updated.rem_euclid(BUCKET_MS),
                 purse.fill,
                 purse.players,
-                purse.updated
+                purse.updated,
+                purse.endless
             ],
         )?;
         Ok(())
@@ -644,7 +652,7 @@ impl BlackMarket {
     /// The purse over time, starting with the one in use at `start`.
     fn purses(connection: &Connection, start: i64, end: i64) -> anyhow::Result<Vec<Purse>> {
         let mut statement = connection.prepare(
-            "SELECT fill,players,updated_ms FROM market_purse
+            "SELECT fill,players,updated_ms,endless FROM market_purse
              WHERE at_ms<=?2 AND at_ms>=coalesce((SELECT max(at_ms) FROM market_purse
                  WHERE at_ms<?1),?1) ORDER BY at_ms",
         )?;
@@ -653,6 +661,7 @@ impl BlackMarket {
                 fill: row.get(0)?,
                 players: row.get(1)?,
                 updated: row.get(2)?,
+                endless: row.get(3)?,
             })
         })?;
         let mut purses = rows.collect::<Result<Vec<_>, _>>()?;
@@ -746,6 +755,7 @@ impl BlackMarket {
             }
             purse.fill = gold / purse.full(&change.tuning);
         }
+        purse.endless = change.endless;
         Self::save_purse(&transaction, &purse)?;
         transaction.commit()?;
         Ok(())
@@ -896,6 +906,7 @@ impl BlackMarket {
             gold: mood.purse.gold(&mood.tuning),
             full: mood.purse.full(&mood.tuning),
             fill: mood.purse.fill,
+            endless: mood.purse.endless,
             players: mood.purse.players,
             usual_players: USUAL_PLAYERS,
             paid_day,
@@ -1284,6 +1295,7 @@ mod tests {
                 demand: 2.0,
             },
             gold: None,
+            endless: false,
             revision: 0,
         };
         market.tune(&change).unwrap();
@@ -1307,7 +1319,19 @@ mod tests {
         change.gold = Some(richer.purse.full / 2.0);
         market.tune(&change).unwrap();
         assert_eq!(view().prices[0].offer, before.prices[0].offer / 2);
+        // An endless purse pays the full price again and does not run out.
         change.revision = 2;
+        change.gold = None;
+        change.endless = true;
+        market.tune(&change).unwrap();
+        assert!(view().purse.endless);
+        assert_eq!(view().prices[0].offer, before.prices[0].offer);
+        let account = account(&store, "Seller");
+        assert_eq!(hero(&store, account), 1);
+        sell(&store, &market, &resolve("weapon1", 6), "one");
+        assert_eq!(view().purse.fill, 0.5);
+        assert!(view().purse.paid_day > 0);
+        change.revision = 3;
         change.gold = Some(richer.purse.full * 2.0);
         assert!(market.tune(&change).is_err());
         change.gold = None;

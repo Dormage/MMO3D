@@ -111,6 +111,8 @@
 #bm .bmFields{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
 #bm .bmFields label{display:grid;gap:5px;color:var(--muted)}
 #bm .bmFields input,#bm .bmFields select{width:100%;min-width:0}
+#bm #bmEndless{align-items:center;color:var(--muted)}
+#bm #bmEndless.on{border:1px solid #d9822b;background:#3a2210;border-radius:8px;padding:10px;color:#ffc98a}
 #bmEstimate,#bmTuningNote{margin-top:14px}
 #bmFeedback,#bmTuneFeedback{color:#efc27e}
 

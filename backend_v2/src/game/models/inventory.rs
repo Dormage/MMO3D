@@ -485,6 +485,8 @@ impl Bag {
                 "straight_guard" => 2,
                 "razor_fang" => 4,
                 "longblade_spine" => 6,
+                // Materials are worth something to other players, not here.
+                key if items.limit(key) > 1 => 1,
                 _ => 5 * i64::from(item.tier),
             };
             return Ok(TradeOutcome {
@@ -1155,6 +1157,34 @@ mod tests {
             root.join("data/equipment.json"),
         )
         .unwrap()
+    }
+
+    #[test]
+    fn the_blacksmith_pays_one_gold_for_any_material() {
+        let items = catalog();
+        for (key, tier, gold) in [
+            ("wood_log", 1, 1),
+            ("scavenged_wood", 1, 1),
+            ("primordial_metal", 6, 1),
+            ("primordial_shard", 6, 1),
+            ("kite_shield", 3, 15),
+        ] {
+            let mut bag = Bag::default();
+            let item = bag.mint(key, tier, 1, &items).unwrap();
+            let command = Command {
+                action: Some("sell".to_string()),
+                station: 107,
+                shop: Some("starter_blacksmith".to_string()),
+                src: "0".to_string(),
+                uid: item.uid,
+                ..Command::default()
+            };
+            bag.slots.insert("0".to_string(), item);
+            let before = bag.gold;
+            bag.trade(&command, true, false, || Ok(String::new()), &items)
+                .unwrap();
+            assert_eq!(bag.gold - before, gold, "{key}");
+        }
     }
 
     #[test]

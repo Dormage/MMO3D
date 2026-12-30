@@ -215,6 +215,12 @@
     const full=purse ? purse.full/purse.income*income : 0;
     knob("gold").max=Math.floor(full*1.5);
     const valid=tuning.checkValidity();
+    $("bmEndlessButton").textContent=purse.endless?"Back to a limited purse":"Make the purse endless…";
+    $("bmEndlessButton").disabled=tuningBusy;
+    $("bmEndless").classList.toggle("on",purse.endless);
+    $("bmEndlessNote").textContent=purse.endless?
+      "The purse is endless. Nothing limits how much gold the Black Market brings into the game.":
+      "The Black Market always buys. With an endless purse, only the demand for each item lowers its price.";
     $("bmTune").disabled=tuningBusy || !valid || !tuningDirty() || purse.revision!==tuned.revision;
     if(!valid) {
       $("bmTuningNote").textContent="The gold in the purse must be a whole number from 0 to "+whole(knob("gold").max)+
@@ -222,9 +228,9 @@
       return;
     }
     const gold=knob("gold").value===""?purse.fill*full:knob("gold").valueAsNumber;
-    $("bmTuningNote").textContent="The purse holds "+whole(gold)+" of "+whole(full)+" gold, so all offers are at "+
-      Math.round(100*Math.min(1.5,gold/full))+"%. At the current "+number(Number(purse.players.toFixed(1)))+
-      " players it earns "+whole(income*purse.players*24)+" gold a day. Prices can take "+
+    $("bmTuningNote").textContent="The purse holds "+whole(gold)+" of "+whole(full)+" gold, "+
+      (purse.endless?"which counts again once it is limited":"so all offers are at "+Math.round(100*Math.min(1.5,gold/full))+"%")+". At the current "+number(Number(purse.players.toFixed(1)))+
+      " players it "+(purse.endless?"would earn ":"earns ")+whole(income*purse.players*24)+" gold a day. Prices can take "+
       number(Number((demand*Math.max(3,purse.players)/purse.usualPlayers).toPrecision(3)))+
       "% of the sales in the rules below.";
   }
@@ -249,11 +255,26 @@
   }
   tuning.oninput=()=>{$("bmTuneFeedback").textContent="";previewTuning();};
   $("bmTuneRevert").onclick=async()=>{await window.refreshMarket();showTuning();};
-  tuning.onsubmit=async e=>{
+  tuning.onsubmit=e=>{
     e.preventDefault();
     if($("bmTune").disabled)return;
-    const payload={income:knob("income").valueAsNumber,demand:knob("demand").valueAsNumber/100,revision:tuned.revision};
+    const payload={income:knob("income").valueAsNumber,demand:knob("demand").valueAsNumber/100,
+      endless:purse.endless,revision:tuned.revision};
     if(knob("gold").value!=="")payload.gold=knob("gold").valueAsNumber;
+    return saveTuning(payload);
+  };
+  $("bmEndlessButton").onclick=()=>{
+    if(tuningBusy || !purse)return;
+    const question=purse.endless?
+      "Limit the purse again? It holds "+whole(purse.gold)+" gold, so all offers go to "+Math.round(purse.fill*100)+"% at once.":
+      "Make the purse endless?\n\nThe Black Market then creates as much gold as players can sell for. "+
+      "In a simulation that was about twice as much as with the usual purse, and three times with only two players. "+
+      "Gold decides who wins, and what was paid out cannot be taken back.\n\n"+
+      "Prices of items that are sold a lot still fall. You can limit the purse again at any time.";
+    // Unsaved changes in the fields stay unsaved.
+    if(confirm(question))saveTuning({income:purse.income,demand:purse.demand,endless:!purse.endless,revision:purse.revision});
+  };
+  async function saveTuning(payload) {
     tuningBusy=true;
     for(const control of tuning.elements)control.disabled=true;
     let text;
@@ -270,7 +291,7 @@
       previewTuning();
       $("bmTuneFeedback").textContent=text;
     }
-  };
+  }
 
   let offset=0, selected="", pageRequest=0, historyRequest=0, debounce;
   const name=row=>label(row.key)+" · T"+row.tier;
@@ -316,8 +337,8 @@
       receivePurse(data.purse);
       const stock=data.prices.filter(p=>p.stock>0);
       const p=data.purse;
-      $("bmCards").innerHTML=card("Gold in the purse",whole(p.gold)+" / "+whole(p.full))+
-        card("All offers at",Math.round(p.fill*100)+"%")+
+      $("bmCards").innerHTML=card("Gold in the purse",p.endless?"Endless":whole(p.gold)+" / "+whole(p.full))+
+        card("All offers at",(p.endless?100:Math.round(p.fill*100))+"%")+
         card("Players, by what they gather",number(Number(p.players.toFixed(1))))+
         card("Paid out in 24 hours · gold",whole(p.paidDay))+card("Items in pool",stock.reduce((n,p)=>n+p.stock,0))+
         card("Stocked types",stock.length+" / "+data.prices.length)+card("Gold paid for current stock",data.paid);

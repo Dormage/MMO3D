@@ -15,11 +15,10 @@ pub fn usual(tier: i32) -> f64 {
     START[(tier.clamp(1, 6) - 1) as usize]
 }
 
-/// Below this the blacksmith would pay more than the bot asks, and buying from
-/// bots to resell there would create gold.
+/// The lowest price a bot asks. It stays above the single gold the blacksmith
+/// pays, or buying from bots to resell there would create gold.
 pub fn floor(tier: i32) -> i64 {
-    let start = usual(tier);
-    (i64::from(tier) * 5 + 1).max((start * 0.4) as i64)
+    ((usual(tier) * 0.25) as i64).max(2)
 }
 
 /// The asking prices of one bot, learned from what sells.
@@ -81,7 +80,7 @@ mod tests {
             last = ask;
         }
         assert_eq!(last, floor(1));
-        assert!((1..=6).all(|tier| floor(tier) > i64::from(tier) * 5));
+        assert!((1..=6).all(|tier| floor(tier) > 1));
     }
 
     #[test]

@@ -12,6 +12,7 @@ const MILL := 109
 const SMELTER := 112
 const EXTRACTOR := 115
 const ARENA := 118
+const Catalog := preload("res://scripts/item_catalog.gd")
 const SAWMILL := {
 	"gold":0,"input":"wood_log","first":109,"name":"Sawmill","action":"mill_wood","result":"millYield",
 	"outputs":["scavenged_wood","seasoned_wood","treated_wood","densified_wood","tempered_wood","primordial_wood"],
@@ -126,7 +127,8 @@ static func value(item: Dictionary) -> int:
 		"straight_guard": return 2
 		"razor_fang": return 4
 		"longblade_spine": return 6
-	return 5*item.tier
+	# Materials are worth something to other players, not to the blacksmith.
+	return 1 if Catalog.MATERIALS.has(item.key) else 5*item.tier
 
 static func count(slots: Dictionary, key: String) -> int:
 	var total := 0

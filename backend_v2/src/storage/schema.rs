@@ -53,6 +53,12 @@ pub fn initialize(path: &Path) -> anyhow::Result<Connection> {
             .execute_batch("ALTER TABLE characters ADD COLUMN look INTEGER NOT NULL DEFAULT 0;")?;
     }
 
+    if !has_column(&connection, "market_purse", "endless")? {
+        connection.execute_batch(
+            "ALTER TABLE market_purse ADD COLUMN endless INTEGER NOT NULL DEFAULT 0;",
+        )?;
+    }
+
     if !has_column(&connection, "accounts", "role")? {
         connection.execute_batch(
             "ALTER TABLE accounts ADD COLUMN role TEXT NOT NULL DEFAULT 'player';",

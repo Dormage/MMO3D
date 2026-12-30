@@ -112,6 +112,9 @@ pub struct Purse {
     /// How many people play, averaged over the last hours.
     pub players: f64,
     pub updated: i64,
+    /// Pay as from a full purse, whatever is in it. The gold stays as it is
+    /// until this is switched off.
+    pub endless: bool,
 }
 
 impl Purse {
@@ -138,13 +141,17 @@ impl Purse {
         let hours = gathered / GATHERED_PER_HOUR;
         let mut purse = self.at(now);
         purse.players += hours / MEMORY_HOURS;
-        purse.fill = (purse.fill + hours * tuning.income / purse.full(tuning)).min(FULLEST);
+        if !purse.endless {
+            purse.fill = (purse.fill + hours * tuning.income / purse.full(tuning)).min(FULLEST);
+        }
         purse
     }
 
     pub fn pay(self, gold: i64, now: i64, tuning: &Tuning) -> Self {
         let mut purse = self.at(now);
-        purse.fill = (purse.fill - gold as f64 / purse.full(tuning)).max(0.0);
+        if !purse.endless {
+            purse.fill = (purse.fill - gold as f64 / purse.full(tuning)).max(0.0);
+        }
         purse
     }
 }
@@ -218,11 +225,13 @@ impl Price {
     }
 
     pub fn offer(&self, cost: f64, rule: &Rule, purse: &Purse, tuning: &Tuning) -> i64 {
-        let fill = purse.fill.clamp(0.0, FULLEST);
-        let gold = (cost * rule.start * self.demand() * fill)
-            .min(purse.gold(tuning))
-            .min(f64::from(i32::MAX));
-        round(gold).max(1)
+        let full = cost * rule.start * self.demand();
+        let gold = if purse.endless {
+            full
+        } else {
+            (full * purse.fill.clamp(0.0, FULLEST)).min(purse.gold(tuning))
+        };
+        round(gold.min(f64::from(i32::MAX))).max(1)
     }
 }
 
@@ -262,6 +271,7 @@ mod tests {
             fill: 1.0,
             players,
             updated: 0,
+            endless: false,
         }
     }
 
@@ -353,6 +363,23 @@ mod tests {
     }
 
     #[test]
+    fn an_endless_purse_pays_the_full_price_and_keeps_its_gold() {
+        let rule = rule(0.25);
+        let price = Price::new(&rule, 0.1, 0);
+        let mut purse = purse(3.0);
+        purse.fill = 0.2;
+        purse.endless = true;
+        for _ in 0..50 {
+            let offer = price.offer(200_000.0, &rule, &purse, &TUNING);
+            assert_eq!(offer, 300_000);
+            purse = purse.pay(offer, 0, &TUNING).work(500.0, 0, &TUNING);
+        }
+        assert_eq!(purse.fill, 0.2);
+        purse.endless = false;
+        assert!(price.offer(200_000.0, &rule, &purse, &TUNING) < 100_000);
+    }
+
+    #[test]
     fn players_are_counted_by_their_work() {
         let mut purse = purse(0.0);
         for hour in 0..72 {
@@ -366,7 +393,7 @@ mod tests {
     /// `kinds` is how many items per tier they bother to make. Returns the gold
     /// paid per hour of play and the average price, compared to the start, both
     /// over the last ten days.
-    fn month(players: f64, kinds: usize) -> (f64, f64) {
+    fn month(players: f64, kinds: usize, endless: bool) -> (f64, f64) {
         // Tier, material cost, sales that hold the price, items in the game,
         // and share of the gathered value that ends up in the tier.
         let tiers: [(f64, f64, f64); 5] = [
@@ -377,7 +404,10 @@ mod tests {
             (38_000.0, 0.5, 0.17),
         ];
         let rules: Vec<Rule> = tiers.iter().map(|tier| rule(tier.1)).collect();
-        let mut purse = purse(players);
+        let mut purse = Purse {
+            endless,
+            ..purse(players)
+        };
         let scale = TUNING.scale(players);
         let mut prices: Vec<Vec<Price>> = rules
             .iter()
@@ -423,12 +453,21 @@ mod tests {
     #[test]
     fn suits_a_handful_of_players_and_hundreds() {
         for players in [2.0, 8.0, 30.0, 120.0, 400.0] {
-            let (diverse, price) = month(players, 53);
-            let (narrow, low) = month(players, 2);
+            let (diverse, price) = month(players, 53, false);
+            let (narrow, low) = month(players, 2, false);
             println!(
                 "{players:>4} players: {diverse:>5.0} gold/h at {price:.2} of the start price, \
                  {narrow:>5.0} gold/h at {low:.2} when all make the same two items"
             );
+            let (free, high) = month(players, 53, true);
+            let (flood, bottom) = month(players, 2, true);
+            println!(
+                "        endless: {free:>5.0} gold/h at {high:.2}, {flood:>5.0} at {bottom:.2}"
+            );
+            // Without the limit of the purse, the demand is what is left.
+            if players >= 30.0 {
+                assert!(flood < free * 0.7, "{players}: {flood} {free}");
+            }
             // It never pays out more than the purse earns, and nearly all of it
             // to players who bring different things.
             assert!(diverse <= TUNING.income * 1.1, "{players}: {diverse}");

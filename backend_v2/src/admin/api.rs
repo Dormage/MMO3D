@@ -1306,6 +1306,11 @@ fn tuning_from(body: &Map<String, Value>) -> Result<TuningChange, String> {
             None | Some(Value::Null) => None,
             Some(_) => Some(number_field(body, "gold")?),
         },
+        endless: match body.get("endless") {
+            None | Some(Value::Null) => false,
+            Some(Value::Bool(endless)) => *endless,
+            Some(_) => return Err("Expected true or false for endless".to_string()),
+        },
         revision: price_number(body, "revision")?,
     })
 }
@@ -1427,8 +1432,10 @@ mod tests {
         let body = |text: &str| -> Map<String, Value> { serde_json::from_str(text).unwrap() };
         let change = tuning_from(&body(r#"{"income":2500,"demand":0.5,"revision":0}"#)).unwrap();
         assert_eq!((change.tuning.demand, change.gold), (0.5, None));
-        let all = r#"{"income":2500,"demand":1,"revision":3,"gold":0}"#;
-        assert_eq!(tuning_from(&body(all)).unwrap().gold, Some(0.0));
+        assert!(!change.endless);
+        let all = r#"{"income":2500,"demand":1,"revision":3,"gold":0,"endless":true}"#;
+        let change = tuning_from(&body(all)).unwrap();
+        assert_eq!((change.gold, change.endless), (Some(0.0), true));
         assert!(tuning_from(&body(r#"{"income":"x","demand":1,"revision":0}"#)).is_err());
     }
 }

@@ -512,11 +512,7 @@ mod tests {
             assert_eq!(*name, format!("{}_t{}", recipe.key, recipe.tier));
             // Nothing sells for less than the blacksmith gives for its
             // materials, or gear would be worth more in pieces.
-            let scrap: i64 = recipe
-                .cost
-                .iter()
-                .map(|(key, count)| i64::from(material_tier(key).unwrap() * 5 * count))
-                .sum();
+            let scrap: i64 = recipe.cost.values().map(|count| i64::from(*count)).sum();
             assert!(recipe.standard() > scrap, "{name}");
         }
     }
@@ -538,8 +534,8 @@ mod tests {
         let recipe = &RECIPES["katana_t3"];
         let share = bid(recipe, recipe.standard()).unwrap();
         assert!(recipe.usual() * share * 1.2 < recipe.standard() as f64);
-        // Nobody sells materials for less than the blacksmith pays.
-        assert_eq!(bid(recipe, recipe.standard() / 4), None);
+        // Bots do not sell materials for next to nothing.
+        assert_eq!(bid(recipe, recipe.standard() / 6), None);
         assert_eq!(bid(recipe, 1_000_000), Some(HIGHEST_BID));
     }
 
