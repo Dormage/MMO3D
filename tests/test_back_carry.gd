@@ -35,6 +35,9 @@ func verify_mounts(peer: CharacterBody3D) -> void:
 			var local := chest.affine_inverse() * item.global_transform
 			check(local.is_equal_approx(item._mount) and local.origin.z < -.15,item.design+" detached from spine")
 			check(item.get_child_count()==1,item.design+" duplicate item")
+			if item == peer._shield_holder:
+				check(is_zero_approx(local.origin.x),item.design+" off the spine centerline")
+				check(is_zero_approx(local.basis.y.x),item.design+" tilted sideways")
 
 func run() -> void:
 	var net := Network.new()

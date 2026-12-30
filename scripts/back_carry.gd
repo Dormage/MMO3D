@@ -55,10 +55,10 @@ static func mount(gear: Dictionary, key: String, guard: bool) -> Transform3D:
 	var depth := .20 if back.is_empty() else (.46 if wings else .265)
 	if guard:
 		var tall := key in ["tower_shield","kite_shield"]
-		var offset := (.055 if wings else .17) if paired else 0.
-		var tilt := -.14 if paired and tall and not wings else 0.
-		return Transform3D(Basis(Vector3.RIGHT,-.08 if wings else .16)*Basis(Vector3.BACK,tilt),
-			Vector3(offset,-.28 if wings else (-.21 if tall else -.135),-depth-(.105 if paired else 0.)))
+		# Stack over the weapon in depth, keeping the shield centered on Spine2.
+		var height := -.28 if wings else (-.21 if tall else -.135)
+		return Transform3D(Basis(Vector3.RIGHT,-.08 if wings else .16),
+			Vector3(0.,height,-depth-(.105 if paired else 0.)))
 	var grip := Vector2(.18,-.39)
 	var angle := .82
 	var roll := PI*.5

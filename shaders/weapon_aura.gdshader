@@ -4,7 +4,7 @@ render_mode unshaded, blend_add, depth_draw_never, shadows_disabled;
 #include "res://shaders/glow_coverage.gdshaderinc"
 uniform vec4 tint : source_color;
 uniform float tier;
-uniform bool armor;
+uniform bool shield = false;
 varying vec3 point;
 
 void vertex() {
@@ -26,7 +26,12 @@ void fragment() {
 		hue = mix(hue,vec3(0.28,0.14,1.),surge);
 	}
 	ALBEDO = hue * (0.25 + power * (rim + 0.38) * pulse) + mix(hue, vec3(1.0), 0.55) * hot;
-	float mask = armor ? 0.12 + power*(0.24+rim*0.4) : mix(0.18, 0.82, smoothstep(0.06, 0.32, length(point)));
+	float mask = mix(0.18, 0.82, smoothstep(0.06, 0.32, length(point)));
+	// Keep the plate legible. Sweep the ward through raised filigree
+	// and jewel settings, leaving timber and enamel in their own colours.
+	if (shield) {
+		mask = .024 + UV.y * (.27 + .42*power);
+	}
 	ALPHA = mask * (0.32 + power * 0.68);
 	vec3 light_out = ALBEDO;
 	float alpha_out = ALPHA;

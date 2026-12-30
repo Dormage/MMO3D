@@ -115,7 +115,28 @@ func _check_camera(fps: int) -> void:
 	follow.reset(point)
 	assert(follow.sample(.5) == point)
 
+# The last correction can point backwards when local playback is
+# fractionally ahead. It must not turn a shield away from the destination.
+func _check_stop() -> void:
+	var hero = load("res://player.tscn").instantiate()
+	hero.preview_only = true
+	root.add_child(hero)
+	for direction in [Vector3.LEFT, Vector3.RIGHT, Vector3(3,0,-4).normalized()]:
+		var motion := Motion.new()
+		var goal: Vector3 = direction * 4.25
+		motion.playback = direction * 4.246
+		hero.global_position = direction * 4.251
+		hero.face_point(hero.global_position + direction)
+		for frame in 30:
+			var pos := motion.render(hero.global_position,goal,3,false,false,STEP,false)
+			hero.apply_server_position(pos,STEP,false,motion.facing_step)
+		assert(hero.global_position == goal)
+		assert(hero._pivot.global_basis.z.normalized().dot(direction)>.999)
+	hero.free()
+
+
 func _run() -> void:
+	_check_stop()
 	_check_speed_change()
 	_check_animation()
 	for fps in [30,60,75,120,144,240]:

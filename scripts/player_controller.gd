@@ -474,8 +474,7 @@ func _equip_loadout(index: int, from_panel := false) -> void:
 	if equipment.has("off_hand"):
 		var shield_key: String = equipment.off_hand[0]
 		var model := "shield_" + shield_key.trim_suffix("_shield")
-		_shield = preload("res://scripts/glb_util.gd").instantiate("res://assets/models/weapons/%s.glb" % model)
-		_shield.name = model
+		_shield = preload("res://scripts/shield_forge.gd").build(model, equipment.off_hand[1])
 		_shield_holder.add_child(_shield)
 		_shield_holder.pivot = _pivot
 		_shield_holder.motion = "Shield"
@@ -847,7 +846,7 @@ func _turn_walking(direction: Vector3, delta: float) -> void:
 		_pivot.rotation.y = yaw + step
 
 
-func apply_server_position(pos: Vector3, delta: float, route_active := false) -> void:
+func apply_server_position(pos: Vector3, delta: float, route_active := false, facing_step := Vector3.INF) -> void:
 	# Network replicas skip the local input/physics loop. Advance their visual
 	# follow-through here so an attack cannot leave them frozen on its last pose.
 	if preview_only:
@@ -867,7 +866,8 @@ func apply_server_position(pos: Vector3, delta: float, route_active := false) ->
 		if _attacking or _settle_timer > 0.0:
 			stop_skill()
 	var pace := minf(distance / delta, SPEED * 4.0) if walking else 0.0
-	_turn_walking(motion if walking else Vector3.ZERO, delta * pace / SPEED if walking else delta)
+	var heading := facing_step if facing_step.is_finite() else motion
+	_turn_walking(heading if walking else Vector3.ZERO, delta * pace / SPEED if walking else delta)
 	if walking:
 		_fit_model_sole_only()
 	# Preserve stride through repeated samples without predicting position or facing.

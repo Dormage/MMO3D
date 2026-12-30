@@ -964,7 +964,9 @@ func _physics_process(delta: float) -> void:
 				remote.apply_inventory(appearances[id].worn)
 		var actor: CharacterBody3D = player if id == self_id else peers[id]
 		var active: bool = a.walkers.has(id)
+		var facing_step := Vector3.INF
 		if primary and id == self_id:
 			pos = motion.render(actor.global_position, pos, a.seq, active, clock >= frames.back().tick,
 				delta, actor.defeated or actor.bone_bound or arena.watching)
-		actor.apply_server_position(pos, delta, active and Time.get_ticks_msec() - last_packet < 750)
+			facing_step = motion.facing_step
+		actor.apply_server_position(pos, delta, active and Time.get_ticks_msec() - last_packet < 750, facing_step)

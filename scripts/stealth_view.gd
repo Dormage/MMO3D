@@ -35,7 +35,10 @@ func _transparent(source: Material) -> Material:
 		return source
 	var mat := ShaderMaterial.new()
 	mat.shader = preload("res://shaders/stealth.gdshader")
-	if source is BaseMaterial3D:
+	if source is ShaderMaterial and source.shader in [preload("res://shaders/forged_shield.gdshader"),preload("res://shaders/armor_finish.gdshader")]:
+		# Equipment geometry and finish are shared. Tint only this wearer's veil.
+		mat.set_shader_parameter("vertex_tint",true)
+	elif source is BaseMaterial3D:
 		mat.set_shader_parameter("tint",source.albedo_color)
 		mat.set_shader_parameter("art",source.albedo_texture)
 		mat.set_shader_parameter("vertex_tint",source.vertex_color_use_as_albedo)

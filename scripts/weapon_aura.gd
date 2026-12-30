@@ -13,12 +13,12 @@ const REAR_RATIO := 0.65
 const BOW_REACH := [0.0, 0.045, 0.11, 0.22, 0.37, 0.53]
 
 
-static func _surface(tier: int, armor: bool) -> ShaderMaterial:
+static func _surface(tier: int, shield: bool) -> ShaderMaterial:
 	var shine := ShaderMaterial.new()
 	shine.shader = preload("res://shaders/weapon_aura.gdshader")
 	shine.set_shader_parameter("tint", COLORS[tier - 1])
 	shine.set_shader_parameter("tier", float(tier))
-	shine.set_shader_parameter("armor", armor)
+	shine.set_shader_parameter("shield", shield)
 	return shine
 
 
@@ -30,12 +30,15 @@ static var _profiles := {}
 static func apply(model: Node3D, tier: int) -> void:
 	if tier <= 1:
 		return
-	var shield := model.name.begins_with("shield")
+	var shield := model.has_meta("shield_outline")
 	var shine := _surface(tier, shield)
 	var parts := model.find_children("*", "MeshInstance3D", true, false)
 	for part: MeshInstance3D in parts:
 		part.material_overlay = shine
-	if not _profiles.has(model.name):
+	var key := String(model.name) + (str(tier) if shield else "")
+	if shield and not _profiles.has(key):
+		_profiles[key] = {"points": _rim(model.get_meta("shield_outline"))}
+	if not _profiles.has(key):
 		var vertices := PackedVector3Array()
 		for part: MeshInstance3D in parts:
 			var relative := model.global_transform.affine_inverse() * part.global_transform
@@ -43,14 +46,14 @@ static func apply(model: Node3D, tier: int) -> void:
 				vertices.append_array(relative * part.mesh.surface_get_arrays(i)[Mesh.ARRAY_VERTEX])
 		if vertices.is_empty():
 			return
-		_profiles[model.name] = {"points": _rim(vertices)} if shield else _blade(vertices)
-	var profile: Dictionary = _profiles[model.name]
+		_profiles[key] = _blade(vertices)
+	var profile: Dictionary = _profiles[key]
 	var points: PackedVector3Array = profile.points
 	if shield:
 		if model.name in ["shield_round", "shield_aspis"]:
 			_orbit(model, tier, Vector2(points[0].x, points[0].y).length())
 		else:
-			_instances(model, "Ward", _spark_mesh(tier, 0.18 + tier * 0.043, points.size()), points)
+			instances(model, "Ward", _spark_mesh(tier, 0.18 + tier * 0.043, points.size()), points)
 	else:
 		var bow := model.name in [&"Weapon_bow_great", &"Weapon_bow_recurve"]
 		_filaments(model, tier, profile.high, profile.low, bow)
@@ -88,13 +91,12 @@ static func _blade(vertices: PackedVector3Array) -> Dictionary:
 
 # March around the shield in equal steps so an aspis, kite and tower shield
 # each carry their own outline without bunching light at the corners.
-static func _rim(vertices: PackedVector3Array) -> PackedVector3Array:
-	var xy := PackedVector2Array()
-	for v in vertices:
-		xy.append(Vector2(v.x, v.y))
+static func _rim(outline: PackedVector2Array) -> PackedVector3Array:
+	# The shoulder cuts and crown are lost if we take the convex hull.
 	var perimeter := Curve2D.new()
-	for p in Geometry2D.convex_hull(xy):
+	for p in outline:
 		perimeter.add_point(p)
+	perimeter.add_point(outline[0])
 	perimeter.bake_interval = 0.035
 	var points := PackedVector3Array()
 	for i in 64:
@@ -114,6 +116,7 @@ static func _orbit(model: Node3D, tier: int, radius: float) -> void:
 	ring.size = Vector2.ONE * radius * (2.84 + 0.10 * tier)
 	var material := ShaderMaterial.new()
 	material.shader = preload("res://shaders/shield_ward.gdshader")
+	material.set_shader_parameter("solar", model.name == "shield_aspis")
 	material.set_shader_parameter("tint", COLORS[tier - 1])
 	material.set_shader_parameter("tier", float(tier))
 	ring.material = material
@@ -122,7 +125,7 @@ static func _orbit(model: Node3D, tier: int, radius: float) -> void:
 	model.add_child(ward)
 
 
-static func _instances(model: Node3D, label: String, mesh: Mesh, points: PackedVector3Array) -> MultiMeshInstance3D:
+static func instances(model: Node3D, label: String, mesh: Mesh, points: PackedVector3Array) -> MultiMeshInstance3D:
 	var glow := MultiMeshInstance3D.new()
 	glow.name = label
 	glow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -191,7 +194,7 @@ static func _filaments(model: Node3D, tier: int, high: Vector3, low: Vector3, bo
 		strands.append(Vector3.ZERO)
 	if tier >= 5:
 		strands.append(Vector3.ZERO)
-	var aura := _instances(model, "Filaments", mesh, strands)
+	var aura := instances(model, "Filaments", mesh, strands)
 	aura.custom_aabb = bounds.expand(ends[0]).expand(ends[1]).grow(0.52)
 
 
@@ -279,7 +282,7 @@ static func _spark_mesh(tier: int, size: float, rim_count := 0) -> QuadMesh:
 	return quad
 
 
-static func sparks(model: Node3D, points: PackedVector3Array, tier: int, amount: int) -> CPUParticles3D:
+static func sparks(model: Node3D, points: PackedVector3Array, tier: int, amount: int, sprite: QuadMesh = null) -> CPUParticles3D:
 	var dust := CPUParticles3D.new()
 	dust.name = "Stardust"
 	dust.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -298,28 +301,9 @@ static func sparks(model: Node3D, points: PackedVector3Array, tier: int, amount:
 	fade.colors = PackedColorArray([Color.TRANSPARENT, Color.WHITE, Color.WHITE, Color.TRANSPARENT])
 	fade.offsets = PackedFloat32Array([0.0, 0.07, 0.39, 1.0])
 	dust.color_ramp = fade
-	dust.mesh = _spark_mesh(tier, 0.14 + 0.066 * (tier - 4))
+	dust.mesh = sprite if sprite else _spark_mesh(tier, 0.14 + 0.066 * (tier - 4))
 	model.add_child(dust)
 	return dust
-
-
-static func armor(part: MeshInstance3D, tier: int, helmet: bool) -> void:
-	if tier <= 1:
-		return
-	part.material_overlay = _surface(tier, true)
-	if tier < 4:
-		return
-	var bounds := part.mesh.get_aabb()
-	var lights := PackedVector3Array()
-	var radius := bounds.size.x * 0.52
-	for i in 12:
-		var azimuth := TAU * i / 12.0
-		var point := Vector3(cos(azimuth), 0.0, sin(azimuth)) * radius
-		point.y = bounds.end.y * (0.54 if helmet else 0.43)
-		lights.append(point)
-	_instances(part, "Aureole", _mote(COLORS[tier-1], false, 0.21 + 0.05*tier, 0.075 * (tier-3)), lights)
-	if tier >= 5:
-		sparks(part, lights, tier, 3 if helmet else 2)
 
 
 static func _spiral(model: Node3D, color: Color, start: float, end: float, phase: float) -> void:

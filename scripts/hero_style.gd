@@ -107,6 +107,7 @@ static func apply(body: MeshInstance3D, code: int) -> void:
 	if not coats.has(coat):
 		coats[coat] = _surface(source if coat=="Coat0_0" else pieces[coat],0,true)
 	body.mesh = coats[coat]
+	preload("res://scripts/armor_workshop.gd").refit(body.get_parent(),value(code,BUILD))
 	if not body.material_override:
 		var outfit := ShaderMaterial.new()
 		outfit.shader = preload("res://shaders/outfit.gdshader")

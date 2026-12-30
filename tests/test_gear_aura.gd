@@ -68,7 +68,11 @@ func _run() -> void:
 		if fx is CPUParticles3D or fx is MultiMeshInstance3D:
 			_check(fx.layers == 0, "Stealth leaked gear effects")
 	_check(ward.layers == 0, "Stealth leaked shield ward")
+	var guard: MeshInstance3D = peer._shield.get_node("Relief")
+	_check(guard.get_active_material(0).get_shader_parameter("vertex_tint"), "Lost shield colours in stealth")
+	_check(player._shield.get_node("Relief").get_active_material(0) == guard.mesh.surface_get_material(0), "Stealth changed another shield")
 	veil.free()
+	_check(guard.get_active_material(0) == guard.mesh.surface_get_material(0), "Shield finish not restored")
 	_check(ward.layers != 0, "Missing ward after stealth")
 	_check(peer._weapon.get_node("Filaments").layers != 0, "Stealth did not restore blade")
 	peer.apply_inventory({"main_hand":["arming_sword",1]})
@@ -77,15 +81,33 @@ func _run() -> void:
 	for slot in ["chest","legs","boots"]:
 		var body: ShaderMaterial = peer._sk.get_node("Body").material_override
 		_check(body.get_shader_parameter(slot + "_tier") == 0.0, "Stale suit lights")
-	for kind in ["round","tower","aspis","kite"]:
-		peer.apply_inventory({"main_hand":["arming_sword",2],"off_hand":[kind+"_shield",6]})
-		var aura = peer._shield.get_node("Ward")
-		if kind in ["round", "aspis"]:
-			_check(aura.mesh is QuadMesh and aura.mesh.material.shader == preload("res://shaders/shield_ward.gdshader"), kind)
-			_check(aura.mesh.size.x * 0.794 > (0.8 if kind == "round" else 0.95), "Ward must surround the shield")
-		else:
-			_check(aura.multimesh.instance_count == 64, kind)
-		_check(not peer._weapon.has_node("Stardust"), "Shield tier leaked into sword")
+	var designs := {}
+	for kind in ["round_shield","tower_shield","aspis","kite_shield"]:
+		for rank in range(1,7):
+			var gear := {"main_hand":["arming_sword",2],"off_hand":[kind,rank]}
+			peer.apply_inventory(gear)
+			portrait.dress(gear)
+			var plate: Mesh = peer._shield.get_node("Relief").mesh
+			_check(plate == player._shield.get_node("Relief").mesh, "Repeated shield geometry")
+			_check(plate.get_surface_count()==1 and not designs.has(plate), "Missing distinct tier "+kind+str(rank))
+			designs[plate] = true
+			_check(not peer._weapon.has_node("Stardust"), "Shield tier leaked into sword")
+			var aura = peer._shield.get_node_or_null("Ward")
+			if rank == 1:
+				_check(aura == null,"Common shield ward")
+			elif kind in ["round_shield", "aspis"]:
+				_check(aura.mesh is QuadMesh and aura.mesh.material.shader == preload("res://shaders/shield_ward.gdshader"), kind)
+				_check(aura.mesh.size.x * 0.794 > (0.8 if kind == "round_shield" else 0.95), "Ward must surround the shield")
+				_check(aura.mesh.material.get_shader_parameter("solar") == (kind == "aspis"), "Wrong rotating seal")
+			else:
+				_check(aura.multimesh.instance_count == 64, kind)
+				# The headless renderer does not retain MultiMesh transforms.
+				# Stardust uses the same perimeter as the ward.
+				if rank < 4:
+					continue
+				var crown: Vector2 = peer._shield.get_meta("shield_outline")[0]
+				var first: Vector3 = peer._shield.get_node("Stardust").emission_points[0]
+				_check(is_equal_approx(first.y,crown.y+.016), "Ward used a different tier's crown")
 
 	var span := 0.0
 	for tier in range(1, 7):

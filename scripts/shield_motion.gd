@@ -1,6 +1,7 @@
 extends SkeletonModifier3D
 ## Animate the body before the holder fits the left palm to the shield grip.
 const GUARDS := {"round_bash":"timed_block","tower_wall":"tower_wall","kite_guarded_advance":"kite_guard"}
+const GUARD_SKILLS := {"round_shield":"round_bash","tower_shield":"tower_wall","kite_shield":"kite_guarded_advance"}
 const SLAM := "aspis_shield_slam"
 var actor: CharacterBody3D
 var action := ""
@@ -28,6 +29,19 @@ func reset() -> void:
 	recoil = 0.0
 	recovery = false
 
+# The cast event can predate the guard by a movement step, or be absent
+# altogether on entering view. Restore just the pose from the live effect.
+func sync_guard(buffs: Dictionary) -> void:
+	if not action.is_empty() or buffs.is_empty() or not actor.equipment.has("off_hand"):
+		return
+	var item: Array = actor.equipment.off_hand
+	var skill: String = GUARD_SKILLS.get(item[0],"")
+	if skill.is_empty():
+		return
+	var effect: Dictionary = buffs.get(GUARDS[skill],{})
+	if effect.get("time",0.) > 0. and effect.tier == item[1]:
+		begin(skill,0.,null)
+
 func tick(delta: float, buffs: Dictionary, casting: String) -> void:
 	if action.is_empty():
 		return
@@ -40,8 +54,10 @@ func tick(delta: float, buffs: Dictionary, casting: String) -> void:
 		if elapsed >= duration+0.36:
 			reset()
 		return
-	if not casting.begins_with(action) and not buffs.has(GUARDS[action]):
-		recovery = true
+	# Guarded Advance is instant on the wire, but kite_guard only starts
+	# on arrival. Keep the arm moving for the cast's visual wind-up.
+	var advancing := action == "kite_guarded_advance" and elapsed < duration
+	recovery = not advancing and not casting.begins_with(action) and not buffs.has(GUARDS[action])
 	if recovery:
 		raised = move_toward(raised,0.0,delta*4.2)
 		if raised <= 0.0:

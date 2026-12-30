@@ -3,9 +3,9 @@ uniform sampler2D costume : source_color;
 uniform vec4 torso : source_color;
 uniform vec4 legs : source_color;
 uniform vec4 boots : source_color;
-uniform vec4 trim_top : source_color;
-uniform vec4 trim_legs : source_color;
-uniform vec4 trim_boots : source_color;
+uniform vec4 chest_edge : source_color;
+uniform vec4 legs_edge : source_color;
+uniform vec4 boots_edge : source_color;
 uniform float chest_tier;
 uniform float legs_tier;
 uniform float boots_tier;
@@ -24,26 +24,41 @@ void fragment() {
 	float m = chest_metal;
 	float tier = chest_tier;
 	vec4 dye = torso;
-	vec3 trim = trim_top.rgb;
+	vec3 edge = chest_edge.rgb;
+	// Rest-space coordinates keep the grain and links pinned while limbs bend.
+	vec2 fabric = UV2;
+	vec2 footprint = fwidth(fabric);
+	float fine = 1.0 - smoothstep(.003,.019,max(footprint.x,footprint.y));
 	float line = 0.0;
 	float shadow = 1.0;
 	if (y < 0.39) {
 		dye = boots;
-		trim = trim_boots.rgb;
+		edge = boots_edge.rgb;
 		m = boots_metal;
 		tier = boots_tier;
 		line = max(band(y, 0.364, 0.012), band(y, 0.149, 0.008));
 		shadow = y < 0.053 ? 0.12 : 1.0;
+		if (tier >= 3. && y < .15) {
+			float ankle = y + .33*abs(x-.198);
+			line = max(line,band(ankle,.111,.007));
+			if (tier >= 5.) line = max(line,band(ankle,.088,.003));
+			if (m > .25 && ankle < .11 && y >= .053) {
+				dye.rgb = mix(dye.rgb,edge,.32);
+				m = .64;
+			}
+		}
 	} else if (y < 0.806) {
 		dye = legs;
-		trim = trim_legs.rgb;
+		edge = legs_edge.rgb;
 		m = legs_metal;
 		tier = legs_tier;
-		line = max(band(y, 0.435, 0.007), band(y, 0.686 - x * 0.3, 0.008));
+		line = band(y, 0.435, 0.007);
+		if (tier == 2.) line = max(line, band(y, 0.686 - x * 0.3, 0.006));
 		shadow = y < 0.45 ? 0.56 : 1.0;
 	} else {
 		float collar = y - min(x, 0.18) * 0.76;
-		line = max(band(collar, 1.083, 0.011), band(collar, 1.041, 0.003));
+		line = band(collar, 1.083, 0.009);
+		if (tier >= 3.) line = max(line,band(collar, 1.041, 0.003));
 		line = max(line, band(y, 0.832, 0.009));
 		if (x > 0.27) {
 			line = band(x, 0.41, 0.012);
@@ -58,23 +73,33 @@ void fragment() {
 	if (dye.a > 0.5) {
 		float detail = dot(original, vec3(0.26, 0.63, 0.11));
 		vec3 base = dye.rgb * (0.64 + 0.85 * sqrt(detail)) * shadow;
-		if (m > 0.25 && m < 0.5) {
-			vec2 cells = vec2(x * 52.0, y * 60.0);
-			cells.x += 0.5 * mod(floor(cells.y), 2.0);
-			base *= 0.72 + 0.28 * smoothstep(0.32, 0.48, length(fract(cells) - 0.5));
+		float polish = (tier - 1.) * .2;
+		vec2 grain = floor(fabric*vec2(267.,356.));
+		float noise = fract(52.982 * fract(dot(grain,vec2(.06711,.005837)))) - .5;
+		if (m < .25) {
+			// Coarse linen and oiled hide retain the original painted folds.
+			float weave = sin(fabric.x*620.) * sin(fabric.y*790.);
+			base *= 1. + fine * (noise*.18 + (m < .1 ? weave*.068 : 0.));
+			if (tier >= 3.) {
+				float seam = abs(x - .066 - .043*abs(y-.86));
+				float stitch = band(seam, .012, .002) * (.55+.45*cos(y*338.));
+				line = max(line,stitch*fine);
+			}
+		} else if (m < .5) {
+			// Staggered links with a dark opening and a glint on the upper arc.
+			vec2 cells = fabric * vec2(41.,55.);
+			cells.x += .5 * mod(floor(cells.y),2.);
+			vec2 link = fract(cells)-.5;
+			float ring = 1.-smoothstep(.055,.16,abs(length(link)-.36));
+			base *= mix(.74,.44+ring*(.57+link.y*.76),fine);
+			if (y < .19) base *= .58;
+		} else {
+			base *= 1.+fine*noise*.13;
 		}
-		ALBEDO = mix(base, trim, line);
-		METALLIC = mix(m, 0.48, line);
-		ROUGHNESS = mix(0.78 - m * 0.58, 0.29, line);
-#ifndef STEALTH
-		if (tier >= 3.) {
-			float pulse = tier >= 5. ? 0.75 + 0.25*sin(4.8*TIME) : 0.56;
-			float sweep = pow(max(0.,cos(y*10.0-x*5.0-TIME*4.0)),5.);
-			float rim = pow(1.-clamp(dot(NORMAL,VIEW),0.,1.),3.);
-			vec3 hue = tier >= 6. ? mix(vec3(1.,0.06,0.12),vec3(0.22,0.26,1.),sweep) : trim;
-			EMISSION = hue * (tier-2.) * (line * (0.29*pulse + sweep*0.32) + rim*0.17*pulse);
-		}
-#endif
+		if (tier == 1.) line *= .35;
+		ALBEDO = mix(base, edge, line);
+		METALLIC = mix(m*(.31+.54*polish),.55*polish,line);
+		ROUGHNESS = mix(.91-polish*(.12+.76*m),.88-.62*polish,line);
 	}
 #ifdef STEALTH
 	ALPHA = 0.36;

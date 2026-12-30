@@ -1,10 +1,7 @@
 extends RefCounted
 
 const Aura := preload("res://scripts/weapon_aura.gd")
-const FABRICS := {
-	"cloth": Color("#53518e"), "leather": Color("#904828"),
-	"mail": Color("#57778a"), "plate": Color("#a0b2bd")
-}
+const Armor := preload("res://scripts/armor_workshop.gd")
 
 
 static func can_shield(key: String) -> bool:
@@ -80,6 +77,8 @@ static func _ornament(joint: Node3D, design: String, fabric: Color, metal: float
 			pieces[String(piece.name)] = piece.mesh
 		library.free()
 		pieces["helm_leather"] = preload("res://assets/models/player/leather_hood.res")
+		pieces["helm_cloth"] = pieces["helm_leather"]
+	var helmet := design.begins_with("helm_")
 	var mesh: MeshInstance3D = preload("res://scripts/cape.gd").new() if design == "cape" else MeshInstance3D.new()
 	mesh.mesh = pieces[design].duplicate()
 	joint.add_child(mesh)
@@ -107,6 +106,22 @@ static func _ornament(joint: Node3D, design: String, fabric: Color, metal: float
 			_:
 				mat.albedo_color = Color("#402537")
 		mat.roughness = 0.67 - mat.metallic * 0.55
+		if helmet:
+			if mesh.mesh.surface_get_material(i).resource_name=="RegaliaGold":
+				mat.albedo_color = Armor.trim(design.trim_prefix("helm_"),tier)
+			if mat.emission_enabled:
+				# The plate plume shares the stone surface. Keep it dark behind the visor.
+				mat.emission_energy_multiplier = .0 if design=="helm_plate" else .13
+			if tier==1:
+				mat.metallic = 0.
+				mat.roughness = .9
+				mat.emission_enabled = false
+				if mesh.mesh.surface_get_material(i).resource_name=="RegaliaStone":
+					mat.albedo_color = fabric.darkened(.12)
+			elif design=="helm_cloth" and tier==6 and mesh.mesh.surface_get_material(i).resource_name=="RegaliaFabric":
+				mat.albedo_color = fabric.darkened(.25)
+			elif mat.metallic>0.:
+				mat.roughness = .56-.045*tier
 		if design == "cape":
 			var cloth := ShaderMaterial.new()
 			cloth.shader = preload("res://shaders/cape.gdshader")
@@ -116,8 +131,12 @@ static func _ornament(joint: Node3D, design: String, fabric: Color, metal: float
 			mesh.mesh.surface_set_material(i, cloth)
 		else:
 			mesh.mesh.surface_set_material(i, mat)
-	if design.begins_with("helm_") or design.begins_with("mantle_"):
-		Aura.armor(mesh, tier, design.begins_with("helm_"))
+	if helmet:
+		var family := design.trim_prefix("helm_")
+		var crest: MeshInstance3D
+		if tier>=3:
+			crest = Armor.fit(joint,"Crest",family,tier)
+		Armor.light_helmet(mesh,crest,family,tier)
 	elif design == "cape" and tier >= 5:
 		var hem := PackedVector3Array()
 		for i in 9:
@@ -140,7 +159,7 @@ static func wear(sk: Skeleton3D, slot: String, key: String, tier: int) -> void:
 		if node.get_meta("gear_slot", "") == slot:
 			node.free()
 	var family := key.get_slice("_", 0)
-	var color: Color = FABRICS.get(family, Color("#79263e"))
+	var color := Armor.dye(family,tier) if family in Armor.DYES else Color("#79263e")
 	var metal: float = METAL.get(family, 0.0)
 	var trim: Color = Aura.COLORS[tier - 1]
 	var body := sk.get_node("Body") as MeshInstance3D
@@ -152,15 +171,31 @@ static func wear(sk: Skeleton3D, slot: String, key: String, tier: int) -> void:
 			shader.set_shader_parameter("torso" if slot == "chest" else slot, Color.TRANSPARENT if key.is_empty() else color)
 			shader.set_shader_parameter(slot + "_metal", metal)
 			shader.set_shader_parameter(slot + "_tier", 0.0 if key.is_empty() else float(tier))
-			shader.set_shader_parameter("trim_top" if slot == "chest" else "trim_" + slot, trim.lerp(Color("#ffd28a"), 0.45))
+			shader.set_shader_parameter(slot + "_edge",Armor.trim(family,tier) if not key.is_empty() else Color.TRANSPARENT)
 	if key.is_empty():
 		return
 	match slot:
 		"helmet":
 			_ornament(_attach(sk, slot, "Head"), "helm_" + family, color, metal, trim, tier)
 		"chest":
-			for side in ["Left", "Right"]:
-				_ornament(_attach(sk, slot, side + "Arm"), "mantle_" + family, color, metal, trim, tier)
+			if tier>=3 or family in ["plate","leather"]:
+				Armor.fit(_attach(sk,slot,"Spine2"),"Gorget",family,tier)
+			for side in ["Left","Right"]:
+				var sign_x := 1. if side=="Left" else -1.
+				if tier>1 or family in ["mail","plate"]:
+					Armor.fit(_attach(sk,slot,side+"Arm"),"Shoulder",family,tier,sign_x)
+				if tier>=2 or family=="plate":
+					Armor.fit(_attach(sk,slot,side+"ForeArm"),"Sleeve",family,tier,sign_x)
+		"legs","boots":
+			if slot=="legs" and (tier>=2 or family=="plate"):
+				Armor.fit(_attach(sk,slot,"Hips"),"Belt",family,tier)
+			if tier>=3 or family=="plate":
+				for side in ["Left","Right"]:
+					var sign_x := 1. if side=="Left" else -1.
+					if slot=="legs":
+						Armor.fit(sk,"Skirt",family,tier,sign_x)
+					else:
+						Armor.fit(_attach(sk,slot,side+"Leg"),"Greave",family,tier,sign_x)
 		"ring", "ring2", "neck":
 			var stone := Color(GEMS[key])
 			var bone := ("Left" if slot == "ring" else "Right") + "HandRing1"

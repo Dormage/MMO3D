@@ -8,6 +8,9 @@ const HANDOFF := .12
 
 var confirmed := Vector3.INF # Latest received position, used for interaction checks
 var playback := Vector3.INF # Authoritative position at the shared playback clock
+# During reconciliation, face the true stride instead of the correction.
+# INF leaves facing to the displayed stride (including new local inputs).
+var facing_step := Vector3.INF
 var _pace := SPEED
 var _previous_speed := 0.0
 var _pending := -1
@@ -62,6 +65,7 @@ func _advance(pos: Vector3, distance: float) -> Vector3:
 	return pos
 
 func render(pos: Vector3, sample: Vector3, seq: int, walking: bool, stalled: bool, delta: float, disabled: bool) -> Vector3:
+	facing_step = Vector3.INF
 	var step := sample - playback
 	playback = sample
 	if disabled or not step.is_finite() or step.length() > 1.5 or pos.distance_to(sample) > 2.5:
@@ -108,6 +112,7 @@ func render(pos: Vector3, sample: Vector3, seq: int, walking: bool, stalled: boo
 	if not stalled:
 		_gap = 0
 	if not walking:
+		facing_step = step
 		return pos.move_toward(sample, maxf(6.0, _pace) * delta)
 	var error := sample - (pos + step)
 	var correction := error * (1.0 - exp(-6.0 * delta))
@@ -127,6 +132,7 @@ func render(pos: Vector3, sample: Vector3, seq: int, walking: bool, stalled: boo
 		if blended.distance_to(sample) <= MAX_LEAD:
 			result = blended
 	elif error.length() < .002:
+		facing_step = step
 		return sample
 	# If playback is catching up at the end of a route, the last stride
 	# can be longer than the distance still visible on the client.

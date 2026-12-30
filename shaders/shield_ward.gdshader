@@ -4,6 +4,7 @@ render_mode unshaded, blend_add, depth_draw_never, cull_disabled, shadows_disabl
 #include "res://shaders/glow_coverage.gdshaderinc"
 uniform vec4 tint : source_color;
 uniform float tier;
+uniform bool solar;
 
 // All distances are relative to the disc radius. Widen the hairlines at
 // gameplay distance, including when the shield turns almost edge-on.
@@ -35,6 +36,13 @@ void fragment() {
 		// Counter-rotating inner seal with broken arcs and four diamond marks.
 		float inner = r-0.668;
 		float rune = angle + spin*0.57;
+		if (solar) {
+			float rays = pow(abs(cos(6.*rune)),12.);
+			light += accent*rays*stroke(r-.736,.029,aa)*.73;
+		} else {
+			float spiral = fract(rune/PI);
+			light += tint.rgb*stroke(r-.71-.067*spiral,.007,aa)*sin(PI*spiral);
+		}
 		float gate = smoothstep(0.23,0.38,abs(sin(2.*rune)));
 		float diamonds = abs(inner) + 0.32*abs(sin(2.*rune));
 		light += accent * (0.61*gate*stroke(inner,0.007,aa) + stroke(diamonds-0.056,0.009,aa));

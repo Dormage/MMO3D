@@ -256,6 +256,8 @@ func _physics_process(delta: float) -> void:
 				# The normal 75 ms map refresh can leave a stale stealth marker.
 				hud.get_node("Minimap").queue_redraw()
 		fx.sync(buffs)
+		if state.hp > 0:
+			actor.shield_motion.sync_guard(buffs)
 		actor.shield_motion.tick(delta,buffs,state.get("cast",{}).get("key",""))
 		actor.armor_motion.tick(delta)
 		if not state.has("cast"):
