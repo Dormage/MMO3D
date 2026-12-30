@@ -30,8 +30,9 @@ const MEMORY_HOURS: f64 = 12.0;
 const GLUT_HALF_LIFE_HOURS: f64 = 12.0;
 /// What one sale takes off the next offer for a while.
 const GLUT_PER_SALE: f64 = 0.1;
-/// The most one sale lowers the level, as a logarithm: about 40%.
-const STEEPEST: f64 = 0.5;
+/// The most one sale lowers the level, as a logarithm. Together with the glut
+/// that is 30%, so that a price on a quiet server does not collapse at once.
+const STEEPEST: f64 = 0.25;
 /// Stock worth this many days of sales halves the speed of the rise.
 const STOCK_DAYS: f64 = 7.0;
 
@@ -283,6 +284,18 @@ mod tests {
         // The glut is forgotten within days, the lower level is not.
         let later = offer(sold.at(&rule, 0, 3 * DAY));
         assert!((500..1000).contains(&later), "{later}");
+    }
+
+    #[test]
+    fn one_sale_never_takes_more_than_a_third() {
+        for daily_sales in [4.0, 0.25] {
+            let rule = rule(daily_sales);
+            for players in [0.0, 30.0, 400.0] {
+                let scale = TUNING.scale(players);
+                let sold = Price::new(&rule, scale, 0).sell(&rule, scale);
+                assert!(sold.demand() > 0.67, "{}", sold.demand());
+            }
+        }
     }
 
     #[test]

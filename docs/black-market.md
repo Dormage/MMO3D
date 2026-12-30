@@ -28,7 +28,7 @@ Every item of every tier has its own. A sale does two things:
 
 These numbers grow and shrink with the number of players. With 3 players a tenth
 of the sales holds the price, with 300 it takes ten times as many. Fewer than 3
-count as 3. Stock that no chest has handed out yet slows the rise.
+count as 3. One sale never takes more than 30% off. Stock that no chest has handed out yet slows the rise.
 
 ## Purse
 

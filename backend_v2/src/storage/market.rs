@@ -1242,7 +1242,7 @@ mod tests {
         let first = sell(&store, &market, &sword, "one");
         let second = sell(&store, &market, &sword, "two");
         assert_eq!(first, 3000);
-        assert!(second < 2000, "{second}");
+        assert!((2000..2500).contains(&second), "{second}");
         assert!(offer(&sword) < second);
         // Something else still brings nearly as much.
         assert!((2950..3000).contains(&offer(&helmet)), "{}", offer(&helmet));
