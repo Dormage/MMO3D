@@ -20,7 +20,7 @@ func _initialize() -> void:
 	run.call_deferred()
 
 func _services_ready() -> bool:
-	return game.town_services.bodies.has(108) or (game.nav.cache_id == "cave2" and game.town_services.road_portals != null)
+	return game.town_services.bodies.has(108)
 
 func run() -> void:
 	game = load("res://game.tscn").instantiate()
@@ -94,12 +94,7 @@ func run() -> void:
 	# Only fixed services belong to the geometry. Villagers have a separate,
 	# editable server layout and never carve holes in the street.
 	var services: Array = game.town_services.bodies.keys().filter(func(id): return id < 1000)
-	# The zone handshake expects a spawn-side anchor even in road-only
-	# regions. No debug teleporter or clickable NPC is placed here.
-	file.store_32(services.size()+int(region=="cave2"))
-	if region=="cave2":
-		file.store_32(108)
-		write_point(file,game.player.global_position)
+	file.store_32(services.size())
 	for id in services:
 		file.store_32(id)
 		write_point(file,game.town_services.bodies[id].global_position)

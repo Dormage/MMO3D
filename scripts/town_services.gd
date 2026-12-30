@@ -271,7 +271,7 @@ func connect_inventory(client: Node) -> void:
 	if client.remote or bodies.has(Goods.HUNTER):
 		client.snapshot_changed.connect(_refresh_hunter)
 		_refresh_hunter()
-	if RegionState.current_id() not in ["town", "cave2"]:
+	if RegionState.current_id() != "town":
 		var spawn: Vector3 = game.player.global_position
 		# Wait for the map to be mounted before adding the gate.
 		while not game.links_ready:
@@ -316,6 +316,8 @@ const RETURN_GATES := {
 	"graveyard": Vector3(3.8,.145,0),
 	"desert": Vector3(5.25,.025,2.75),
 	"ruins2": Vector3(3.8,2.45,0),
+	# Near enough for her safe ring to cover the arrival spot at 0, 0.
+	"cave2": Vector3(0,0,-2.6),
 	"dragon_lair": Vector3(0,0,40.35),
 	"dragon_lair_review": Vector3(0,0,40.35),
 }

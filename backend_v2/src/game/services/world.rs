@@ -249,10 +249,8 @@ impl World {
             .road_at(origin, destination, player.movement.position())
             .map(|(_, end)| end.arrival());
         // The debug teleporters keep the old town-spoke behavior. Road links
-        // are separate and may connect any two adjacent maps. The Lantern Deep
-        // has no gate of its own back to town, only its two roads.
-        let debug_allowed = origin != "cave2"
-            && (origin == "town") != (destination == "town")
+        // are separate and may connect any two adjacent maps.
+        let debug_allowed = (origin == "town") != (destination == "town")
             && self.near_service(id, 108)
             && self.portal(destination).is_some();
         if road.is_none() && !debug_allowed {
@@ -1165,8 +1163,11 @@ mod tests {
     }
 
     #[test]
-    fn the_teleporter_leads_into_the_lantern_deep_but_not_back() {
+    fn the_teleporter_leads_into_the_lantern_deep_and_back() {
+        let directory = tempfile::tempdir().unwrap();
         let mut world = world();
+        world.enable_safe_zones("cave2", directory.path()).unwrap();
+        world.enable_teleports(directory.path()).unwrap();
         assert_eq!(world.spawn(1, "town"), WorldResult::Spawned);
         world.relocate(1, world.approach("town").unwrap());
         assert!(
@@ -1175,11 +1176,14 @@ mod tests {
                 .unwrap()
         );
         assert_eq!(world.snapshot(1).unwrap().region, "cave2");
+        assert!(world.player_safe(1));
+        world.relocate(1, world.approach("cave2").unwrap());
         assert!(
-            !world
+            world
                 .teleport(1, "cave2", "town", |_, _, _| Ok(()))
                 .unwrap()
         );
+        assert_eq!(world.snapshot(1).unwrap().region, "town");
     }
 
     #[test]
