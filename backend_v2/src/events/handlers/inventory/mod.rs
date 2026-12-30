@@ -1264,7 +1264,7 @@ mod tests {
             let event = InventoryEvent::Sell {
                 request: request(bag.rev),
                 station,
-                shop: (station == 107).then(|| "starter_blacksmith".to_string()),
+                shop: None,
                 src: src.clone(),
                 uid: item.uid,
                 price: 0,
@@ -1278,9 +1278,9 @@ mod tests {
         assert_eq!(sell(&mut sim, 1500, "white_powder", 3), (120, 2));
         assert_eq!(sell(&mut sim, 1500, "green_spice", 1), (120, 2));
         // Nobody else takes it, and Tobin only trades with those beside him.
-        let smith = sim.world.npcs("town").unwrap().service(107).unwrap();
-        sim.world.place_for_test(1, smith);
-        assert_eq!(sell(&mut sim, 107, "white_powder", 1), (120, 2));
+        let banker = sim.world.npcs("town").unwrap().service(103).unwrap();
+        sim.world.place_for_test(1, banker);
+        assert_eq!(sell(&mut sim, 103, "white_powder", 1), (120, 2));
         assert_eq!(sell(&mut sim, 1500, "white_powder", 1), (120, 2));
         assert_eq!(buy(&mut sim, "green_spice", 1), (120, 4));
     }
@@ -1331,8 +1331,8 @@ mod tests {
         assert!(bag.slots.is_empty());
         assert_eq!(bag.drops.len(), 3, "the ore is gone");
         // Dying again somewhere else does not move them along.
-        let smith = sim.world.npcs("town").unwrap().service(107).unwrap();
-        sim.world.place_for_test(1, smith);
+        let banker = sim.world.npcs("town").unwrap().service(103).unwrap();
+        sim.world.place_for_test(1, banker);
         let again = die(&mut sim);
         assert_eq!(again.drops, bag.drops);
         sim.now_ms += 50 * 60_000;

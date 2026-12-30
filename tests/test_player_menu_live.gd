@@ -239,7 +239,7 @@ func host() -> void:
 	check("the right button is not Tab",controls.label(KEY_G)=="RMB" and controls.label(KEY_TAB)=="Tab",controls.label(KEY_G)+" "+controls.label(KEY_TAB))
 	settings._reset()
 	settings.hide()
-	for name in ["bank","auction","smith","bench","quest_menu"]:
+	for name in ["bank","auction","bench","quest_menu"]:
 		var panel: Control = town.get(name)
 		if panel == null: continue
 		panel.show()
@@ -263,4 +263,4 @@ func over(name: String, window: Control) -> void:
 	await press(KEY_ESCAPE)
 	if name == "game menu" and window.is_visible_in_tree(): window.cancel()
 	await frames(5)
-	check("Esc then closes "+name,not window.is_visible_in_tree() or name in ["bank","auction","smith","bench","quest_menu"])
+	check("Esc then closes "+name,not window.is_visible_in_tree() or name in ["bank","auction","bench","quest_menu"])

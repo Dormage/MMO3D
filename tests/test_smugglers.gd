@@ -71,7 +71,7 @@ func run() -> void:
 	assert(Goods.count(client.snapshot.slots,sells) == 4 and panel.action.disabled)
 	panel.cancel()
 	# Nobody else takes them, and the bank does not either.
-	for intent in [{"action":"sell","station":Goods.SMITH,"shop":Goods.SHOP_ID},{"action":"bank_item","bank":Goods.BANK_ID,"from":0,"to":1}]:
+	for intent in [{"action":"sell","station":Goods.MARKET},{"action":"bank_item","bank":Goods.BANK_ID,"from":0,"to":1}]:
 		assert(client.trade(client.item_intent("0").merged(intent)) != "")
 	print("SMUGGLER OK ",key)
 	for audio in root.find_children("*","AudioStreamPlayer",true,false):

@@ -84,7 +84,6 @@ pub struct Offer {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum OfferGroup {
     Stock,
-    SmithStock,
     Refine,
     Recipes,
 }
@@ -111,8 +110,6 @@ pub struct RefinementRules {
 struct GoodsData {
     #[serde(rename = "STOCK")]
     stock: IndexMap<String, Offer>,
-    #[serde(rename = "SMITH_STOCK")]
-    smith_stock: IndexMap<String, Offer>,
     #[serde(rename = "REFINE")]
     refine: IndexMap<String, Offer>,
     #[serde(rename = "RECIPES")]
@@ -267,7 +264,6 @@ impl ItemCatalog {
     pub fn offers(&self, group: OfferGroup) -> &IndexMap<String, Offer> {
         match group {
             OfferGroup::Stock => &self.data.stock,
-            OfferGroup::SmithStock => &self.data.smith_stock,
             OfferGroup::Refine => &self.data.refine,
             OfferGroup::Recipes => &self.data.recipes,
         }
@@ -282,9 +278,8 @@ impl ItemCatalog {
     }
 
     pub fn sold_in_shops(&self, key: &str, tier: i32) -> bool {
-        [OfferGroup::Stock, OfferGroup::SmithStock]
-            .into_iter()
-            .flat_map(|group| self.offers(group).values())
+        self.offers(OfferGroup::Stock)
+            .values()
             .any(|offer| offer.key == key && offer.tier == tier)
     }
 
@@ -520,7 +515,6 @@ mod tests {
         assert_eq!(catalog.materials().len(), 31);
         assert_eq!(catalog.offers(OfferGroup::Recipes).len(), 318);
         assert_eq!(catalog.offers(OfferGroup::Stock).len(), 18);
-        assert_eq!(catalog.offers(OfferGroup::SmithStock).len(), 35);
         assert_eq!(catalog.offers(OfferGroup::Refine).len(), 1);
         assert_eq!(catalog.limit("straight_guard"), 99);
         // What one smuggler sells, the other one buys, and nobody else does.

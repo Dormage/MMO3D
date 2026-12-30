@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "revision": 2,
+  "revision": 3,
   "quests": {
     "wolf_pelts_for_hunter": {
       "title": "Weapon Frames for the Hunter",
@@ -79,8 +79,19 @@
         }
       ],
       "rewards": {
-        "gold": 10,
-        "items": []
+        "gold": 5000,
+        "items": [],
+        "market": [
+          {
+            "weapon": true,
+            "lowest": 1,
+            "highest": 1
+          },
+          {
+            "lowest": 3,
+            "highest": 4
+          }
+        ]
       },
       "dialogue": {
         "offer": {
@@ -90,12 +101,68 @@
           "text": "One signature and you’re in."
         },
         "turnin": {
-          "text": "Welcome! I’m Elara. Here’s ten gold for your first day. Open I for your gear and Q for your quests."
+          "text": "Welcome! I’m Elara. Here are 5,000 gold, a weapon, and something better from the Black Market. Wear it or sell it. Open I for your gear and Q for your quests."
         },
         "done": {
-          "text": "Take either gate, then head north to Jernej’s hives. Green means work, blue means underway, gold means payday!"
+          "text": "Gather, craft or trade: the auction house takes it all. The Black Market in Tollhaven pays more, if you survive the road."
         }
       }
+    },
+    "joining_the_world_desert": {
+      "title": "Joining the World",
+      "summary": "Meet Old Oren, the guide in Ashkari Bazaar.",
+      "active": true,
+      "giver": {
+        "region": "desert",
+        "npc": 1502
+      },
+      "turnin": {
+        "region": "desert",
+        "npc": 1502
+      },
+      "requires": [],
+      "ordered": false,
+      "objectives": [
+        {
+          "id": "arrival",
+          "type": "talk",
+          "label": "Arrive in the world",
+          "to": {
+            "region": "desert",
+            "npc": 1502
+          }
+        }
+      ],
+      "rewards": {
+        "gold": 5000,
+        "items": [],
+        "market": [
+          {
+            "weapon": true,
+            "lowest": 1,
+            "highest": 1
+          },
+          {
+            "lowest": 3,
+            "highest": 4
+          }
+        ]
+      },
+      "dialogue": {
+        "offer": {
+          "text": "New here? Come, let me put your name in my book."
+        },
+        "progress": {
+          "text": "One signature and the road is yours."
+        },
+        "turnin": {
+          "text": "Welcome! I’m Oren. Here are 5,000 gold, a weapon, and something better from the Black Market. Wear it or sell it. Open I for your gear and Q for your quests."
+        },
+        "done": {
+          "text": "Learn a trade, sell at the auction house, and mind the road to Tollhaven. Many walk it. Fewer walk back."
+        }
+      },
+      "same_as": "joining_the_world"
     },
     "first_savings": {
       "title": "A Little Set Aside",

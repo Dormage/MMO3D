@@ -866,6 +866,11 @@ static func _definition(reader: Cursor) -> Dictionary:
 		definition["rewards"] = _rewards(reader)
 	if flags & 256:
 		definition["dialogue"] = _dialogue_set(reader)
+	if flags & 512:
+		var market: Array = []
+		for i in reader.u16():
+			market.append({"weapon": reader.flag(), "lowest": reader.i32(), "highest": reader.i32()})
+		definition["rewards"]["market"] = market
 	return definition
 
 static func _state(reader: Cursor) -> Dictionary:

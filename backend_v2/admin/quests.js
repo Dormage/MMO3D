@@ -137,6 +137,24 @@ function addReward(data = {}) {
   row.querySelector(".rewardRemove").onclick = () => row.remove();
 }
 
+function addMarketReward(data = {}) {
+  const row = document.createElement("div");
+  row.className = "questRow reward";
+  row.innerHTML = `
+    <div class="questGrid">
+      <label>Random item<select class="marketKind"></select></label>
+      <label>From tier<select class="marketLowest"></select></label>
+      <label>To tier<select class="marketHighest"></select></label>
+    </div>
+    <button type="button" class="rewardRemove">Remove reward</button>`;
+  $("questMarketRewards").appendChild(row);
+  const tiers = [1, 2, 3, 4, 5, 6].map(t => [String(t), "Tier " + t]);
+  setOptions(row.querySelector(".marketKind"), [["any", "Any gear"], ["weapon", "Weapon"]], data.weapon ? "weapon" : "any");
+  setOptions(row.querySelector(".marketLowest"), tiers, String(data.lowest || 1));
+  setOptions(row.querySelector(".marketHighest"), tiers, String(data.highest || data.lowest || 1));
+  row.querySelector(".rewardRemove").onclick = () => row.remove();
+}
+
 function readNpc(value) {
   const [region, npc] = String(value || "").split(":");
   return { region, npc: Number(npc) };
@@ -180,7 +198,14 @@ function questFromForm() {
     tier: Number(row.querySelector(".rewardTier").value || 1),
     count: Number(row.querySelector(".rewardCount").value || 1)
   }));
+  const market = [...$("questMarketRewards").children].map(row => ({
+    weapon: row.querySelector(".marketKind").value === "weapon",
+    lowest: Number(row.querySelector(".marketLowest").value),
+    highest: Number(row.querySelector(".marketHighest").value)
+  }));
+  const twin = quests[editingQuest]?.same_as;
   return {
+    ...(twin ? { same_as: twin } : {}),
     title: $("questTitle").value.trim(),
     summary: $("questSummary").value.trim(),
     active: $("questActive").checked,
@@ -189,7 +214,7 @@ function questFromForm() {
     requires: [...$("questRequires").selectedOptions].map(o => o.value),
     ordered: $("questOrdered").checked,
     objectives,
-    rewards: { gold: Number($("questRewardGold").value || 0), items: rewards },
+    rewards: { gold: Number($("questRewardGold").value || 0), items: rewards, ...(market.length ? { market } : {}) },
     dialogue: {
       offer: { text: $("dialogueOffer").value.trim() },
       progress: { text: $("dialogueProgress").value.trim() },
@@ -215,6 +240,8 @@ function renderForm(def, id) {
   if (!(def.objectives || []).length) addObjective();
   $("questRewards").replaceChildren();
   for (const reward of def.rewards?.items || []) addReward(reward);
+  $("questMarketRewards").replaceChildren();
+  for (const reward of def.rewards?.market || []) addMarketReward(reward);
   $("questRewardGold").value = def.rewards?.gold ?? 0;
   $("dialogueOffer").value = def.dialogue?.offer?.text || "";
   $("dialogueProgress").value = def.dialogue?.progress?.text || "";
@@ -356,6 +383,7 @@ $("questNew").onclick = newQuest;
 $("questReload").onclick = () => loadQuests($("questSelect").value);
 $("questAddObjective").onclick = () => addObjective();
 $("questAddReward").onclick = () => addReward();
+$("questAddMarketReward").onclick = () => addMarketReward();
 $("questVoiceSheet").onclick = downloadVoiceSheet;
 $("questDraftPrompt").onclick = fillPrompt;
 $("questCopyPrompt").onclick = async () => {

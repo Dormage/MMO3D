@@ -102,7 +102,7 @@ func _run() -> void:
 			break
 	town = game.town_services
 	check(game.map.find_child("Townsfolk",true,false)==null,"No retired crowd")
-	check(town.bodies.keys().filter(func(id): return id < 1000).size()==18,"Eight NPCs, crafting bench, nine refining stations")
+	check(town.bodies.keys().filter(func(id): return id < 1000).size()==17,"Seven NPCs, crafting bench, nine refining stations")
 	for role in town.bodies:
 		if role!=Goods.BENCH and role<Goods.MILL:
 			check(not town.bodies[role].find_children("*","AnimationPlayer",true,false).is_empty(),"NPC rig "+str(role))
@@ -113,9 +113,7 @@ func _run() -> void:
 			continue
 		var pos: Vector3 = town.bodies[id].global_position
 		check(pos.distance_to(game.nav.closest(pos)) > .45,"Walk mesh avoids furniture")
-	if OS.get_cmdline_user_args().has("--smith-only"):
-		await _smith(client)
-	elif OS.get_cmdline_user_args().has("--quests-only"):
+	if OS.get_cmdline_user_args().has("--quests-only"):
 		await _quests(client)
 	elif OS.get_cmdline_user_args().has("--auction-only"):
 		await _auction(client)
@@ -319,31 +317,3 @@ func _quests(client: Node) -> void:
 		await _press(KEY_Q)
 		check(journal.visible and journal.stack.get_child(2).text == "Completed","Complete log")
 		journal.cancel()
-
-func _smith(client: Node) -> void:
-	if await visit(Goods.SMITH,true):
-		choose("shop")
-		var shop = town.smith
-		await process_frame
-		check(shop.visible and shop.cells.size() == 63 and shop.action.disabled,"Shop with empty purse")
-		var bag: Vector2 = shop.cells["2"].get_global_rect().get_center()
-		var target: Vector2 = shop.cells["s30"].get_global_rect().get_center()
-		await _drag(bag,target)
-		check(shop.confirm.visible,"Confirm sale")
-		shop.confirm.choose(0)
-		check(client.snapshot.gold == 0 and client.snapshot.slots["2"].key == "scythe","Cancel sale")
-		await _drag(bag,target)
-		shop.confirm.choose(1)
-		check(client.snapshot.gold == 25 and not client.snapshot.slots.has("2"),"Sell gear")
-		await _drag(shop.cells["s1"].get_global_rect().get_center(),bag)
-		check(shop.confirm.visible,"Confirm purchase")
-		shop.confirm.choose(1)
-		check(client.snapshot.gold == 13 and client.snapshot.slots.get("2",{}).get("key") == "arming_sword","Buy into chosen slot")
-		shop.cancel()
-		await _press(KEY_N)
-		choose("browse")
-		check(town.auction.visible,"Blacksmith opens auction")
-		town.auction.cancel()
-	if await visit(Goods.PORTAL,true):
-		choose("leave")
-		check(not menu.visible and current_scene == game,"Stay in town")

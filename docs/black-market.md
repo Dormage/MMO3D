@@ -51,9 +51,15 @@ purse is limited again.
 
 ## Materials
 
-The dealer does not buy materials. The blacksmith pays 1 gold for any of them, of
-any tier and at any time, so that nobody is ever stuck without a coin. What they
-are really worth is up to the players on the auction house.
+The dealer does not buy materials. What they are worth is up to the players on the
+auction house.
+
+## Quest rewards
+
+A quest can pay out gear from the stash, like a chest does. The first quest gives a
+tier 1 weapon and one random tier 3 or 4 piece. If the stash has none of that tier,
+the player gets the best lower one, and if it has no weapon at all, a plain sword,
+pickaxe or axe. The Quests page of the dashboard sets these rewards.
 
 ## In the dashboard
 

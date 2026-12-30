@@ -159,13 +159,22 @@ const SAMPLE: [(&str, i32, i32); 19] = [
 ];
 
 impl Bag {
-    /// A bot starts with nothing but some gold for tools, so killing a new bot
-    /// is worth nothing.
-    pub fn bot(gold: i64) -> Self {
-        Self {
+    /// A bot starts with some gold and, like a new player, with a plain weapon
+    /// or tool if it needs one: those are made from what the others bring home.
+    pub fn bot(gold: i64, kind: &str, items: &ItemCatalog) -> Result<Self, String> {
+        let mut bag = Self {
             gold,
             ..Self::default()
-        }
+        };
+        let tool = match kind {
+            "wood" => "woodcutting_axe",
+            "ore" => "pickaxe",
+            "essence" => "arming_sword",
+            _ => return Ok(bag),
+        };
+        let tool = bag.mint(tool, 1, 1, items)?;
+        bag.slots.insert("main_hand".to_string(), tool);
+        Ok(bag)
     }
 
     /// A sword in the hand and a few things in the bag, for tests.
@@ -433,19 +442,10 @@ impl Bag {
         F: FnOnce() -> Result<String, String>,
     {
         let action = command.action.as_deref().unwrap_or("");
-        let smith = command.station == 107;
         let bench = action == "craft" || action == "refine";
-        let station = if bench {
-            102
-        } else if smith {
-            107
-        } else {
-            101
-        };
+        let station = if bench { 102 } else { 101 };
         require(
-            command.station == station
-                && (!smith || command.shop.as_deref() == Some("starter_blacksmith"))
-                && near_station,
+            command.station == station && near_station,
             "Visit the correct station.",
         )?;
         let dealer = station == 101 && at_market;
@@ -479,7 +479,6 @@ impl Bag {
                     audit_reason: Some("black_market_sale"),
                 });
             }
-            let audit_reason = if smith { "smith_sale" } else { "trader_sale" };
             take(&mut self.slots, &command.src, 1)?;
             self.gold += match item.key.as_str() {
                 "straight_guard" => 2,
@@ -491,13 +490,12 @@ impl Bag {
             };
             return Ok(TradeOutcome {
                 sale: None,
-                audit_reason: Some(audit_reason),
+                audit_reason: Some("trader_sale"),
             });
         }
         let group = match action {
             "craft" => OfferGroup::Recipes,
             "refine" => OfferGroup::Refine,
-            _ if smith => OfferGroup::SmithStock,
             _ => OfferGroup::Stock,
         };
         let offers = items.offers(group);
@@ -536,25 +534,7 @@ impl Bag {
             product.instance_id = Some(crate::ids::uuid_v4());
             product.crafted_by = Some(maker()?);
         }
-        if smith && !command.dest.is_empty() {
-            let old = self.slots.get(&command.dest).cloned();
-            let valid = numbered(&command.dest, BAG)
-                && match &old {
-                    None => true,
-                    Some(old) => {
-                        merge(&product, Some(old), items) && old.count < items.limit(&old.key)
-                    }
-                };
-            require(valid, "Choose an empty slot or a matching stack.")?;
-            if let Some(mut old) = old {
-                old.count += 1;
-                self.slots.insert(command.dest.clone(), old);
-            } else {
-                self.slots.insert(command.dest.clone(), product);
-            }
-        } else {
-            store_item(&mut self.slots, product, BAG, items)?;
-        }
+        store_item(&mut self.slots, product, BAG, items)?;
         Ok(TradeOutcome::default())
     }
 
@@ -1225,7 +1205,7 @@ mod tests {
     }
 
     #[test]
-    fn the_blacksmith_pays_one_gold_for_any_material() {
+    fn a_trader_pays_one_gold_for_any_material() {
         let items = catalog();
         for (key, tier, gold) in [
             ("wood_log", 1, 1),
@@ -1238,8 +1218,7 @@ mod tests {
             let item = bag.mint(key, tier, 1, &items).unwrap();
             let command = Command {
                 action: Some("sell".to_string()),
-                station: 107,
-                shop: Some("starter_blacksmith".to_string()),
+                station: 101,
                 src: "0".to_string(),
                 uid: item.uid,
                 ..Command::default()

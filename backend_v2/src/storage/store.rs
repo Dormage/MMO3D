@@ -409,7 +409,8 @@ impl Store {
         Ok(())
     }
 
-    /// Complete inventory rewards and quest state in one transaction.
+    /// Complete inventory rewards and quest state in one transaction. `claim`
+    /// hands over what the reward takes from elsewhere, before the bag is saved.
     #[allow(clippy::too_many_arguments)]
     pub fn complete_quest(
         &self,
@@ -420,9 +421,11 @@ impl Store {
         progress: &str,
         version: i64,
         now: i64,
+        claim: impl FnOnce(&Connection) -> anyhow::Result<()>,
     ) -> anyhow::Result<bool> {
         let mut connection = self.connect()?;
         let transaction = connection.transaction()?;
+        claim(&transaction)?;
         if !save_inventory_tx(
             &transaction,
             character_id,
@@ -444,6 +447,15 @@ impl Store {
         }
         transaction.commit()?;
         Ok(true)
+    }
+
+    /// The city where a character starts.
+    pub fn home_city(&self, character_id: i64) -> anyhow::Result<String> {
+        Ok(self.connect()?.query_row(
+            "SELECT home_city FROM characters WHERE id=?1",
+            [character_id],
+            |row| row.get(0),
+        )?)
     }
 
     pub fn quests(&self, character_id: i64) -> anyhow::Result<Vec<QuestRow>> {

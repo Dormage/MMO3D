@@ -1038,6 +1038,50 @@ impl BlackMarket {
         Ok(prize)
     }
 
+    /// A random item from the pool for a quest reward, of a tier from `lowest`
+    /// to `highest`. Without any it is one of the closest lower tier. Nothing
+    /// is taken yet, see `claim`.
+    pub fn choose(
+        &self,
+        lowest: i64,
+        highest: i64,
+        suits: impl Fn(&Prize) -> bool,
+    ) -> anyhow::Result<Option<Prize>> {
+        let connection = self.store.connect()?;
+        let mut statement = connection.prepare(
+            "SELECT i.id,i.item_key,i.tier,i.crafted_by
+             FROM market_pool p JOIN item_instances i ON i.id=p.instance_id
+             WHERE p.tier<=?1 AND i.owner_id IS NULL
+             ORDER BY min(p.tier,?2) DESC,random()",
+        )?;
+        let mut rows = statement.query([highest, lowest])?;
+        while let Some(row) = rows.next()? {
+            let prize = Prize {
+                uuid: row.get(0)?,
+                key: row.get(1)?,
+                tier: row.get(2)?,
+                maker: row.get(3)?,
+            };
+            if suits(&prize) {
+                return Ok(Some(prize));
+            }
+        }
+        Ok(None)
+    }
+
+    /// Hand an item of the pool to a character.
+    pub fn claim(
+        &self,
+        connection: &Connection,
+        prize: &Prize,
+        character: i64,
+    ) -> anyhow::Result<()> {
+        self.remove(connection, prize)?;
+        let now = clock::now_ms();
+        let owner = Some(character);
+        item_history::transfer(connection, &prize.uuid, None, owner, "quest_reward", now)
+    }
+
     /// Take an item out of the pool. With less in stock its price rises faster,
     /// so what it gained so far is written down first.
     fn remove(&self, connection: &Connection, prize: &Prize) -> anyhow::Result<()> {
@@ -1738,7 +1782,16 @@ mod tests {
         let snapshot = r#"{"gold":5}"#;
         assert!(
             store
-                .complete_quest(quester, 0, snapshot, "intro", r#"{"kills":1}"#, 2, 500)
+                .complete_quest(
+                    quester,
+                    0,
+                    snapshot,
+                    "intro",
+                    r#"{"kills":1}"#,
+                    2,
+                    500,
+                    |_| Ok(())
+                )
                 .unwrap()
         );
         {
@@ -1770,12 +1823,30 @@ mod tests {
         assert!(store.accept_quest(quester, "cave", "{}", 1, 600).unwrap());
         assert!(
             !store
-                .complete_quest(quester, 0, r#"{"gold":9}"#, "cave", "{}", 1, 700)
+                .complete_quest(
+                    quester,
+                    0,
+                    r#"{"gold":9}"#,
+                    "cave",
+                    "{}",
+                    1,
+                    700,
+                    |_| Ok(())
+                )
                 .unwrap()
         );
         assert!(
             !store
-                .complete_quest(quester, 1, r#"{"gold":9}"#, "missing", "{}", 1, 700)
+                .complete_quest(
+                    quester,
+                    1,
+                    r#"{"gold":9}"#,
+                    "missing",
+                    "{}",
+                    1,
+                    700,
+                    |_| Ok(())
+                )
                 .unwrap()
         );
         let connection = store.connect().unwrap();

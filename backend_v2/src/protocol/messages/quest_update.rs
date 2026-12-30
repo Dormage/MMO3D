@@ -94,6 +94,11 @@ fn write_definition(
     if definition.dialogue.is_some() {
         flags |= 256;
     }
+    let market = definition.rewards.as_ref().map(|it| &it.market);
+    let market = market.filter(|it| !it.is_empty());
+    if market.is_some() {
+        flags |= 512;
+    }
     writer.write_u16(flags);
     writer.write_u8(u8::from(definition.ordered));
     if let Some(title) = &definition.title {
@@ -140,6 +145,14 @@ fn write_definition(
     }
     if let Some(dialogue) = &definition.dialogue {
         write_dialogue_set(writer, dialogue)?;
+    }
+    if let Some(market) = market {
+        writer.write_u16_list_len(market.len())?;
+        for reward in market {
+            writer.write_u8(u8::from(reward.weapon));
+            writer.write_i32(reward.lowest);
+            writer.write_i32(reward.highest);
+        }
     }
     Ok(())
 }

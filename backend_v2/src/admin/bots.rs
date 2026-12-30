@@ -17,20 +17,21 @@ use crate::storage::bots::{MAX_GOLD, NewGroup, TOTAL};
 /// The program asks for orders every few seconds. Silence means it is gone.
 const SILENCE_MS: i64 = 10_000;
 /// Bot types with their names on the page.
-const KINDS: [(&str, &str); 4] = [
+const KINDS: [(&str, &str); 5] = [
     ("wood", "Woodcutter"),
     ("ore", "Miner"),
     (HUNTER, "Essence hunter"),
     (CRAFTER, "Crafter"),
+    (TRADER, "Trader"),
 ];
 const HUNTER: &str = "essence";
 const CRAFTER: &str = "craft";
+const TRADER: &str = "trade";
 /// Maps without a travel gate to town.
 const CUT_OFF: [&str; 2] = ["dragon_lair", "cave2"];
 /// The town every player starts in. Always offered as a home.
 const FIRST_TOWN: &str = "town";
 const AUCTIONEER: (i64, &str) = (104, "auctioneer");
-const BLACKSMITH: (i64, &str) = (107, "blacksmith");
 
 /// What the bot program said last.
 #[derive(Default)]
@@ -68,8 +69,8 @@ fn maps(state: &AdminState, kind: &str) -> anyhow::Result<Vec<String>> {
     if kind == HUNTER {
         return Ok(hunting_grounds(&state.live.monsters()));
     }
-    if kind == CRAFTER {
-        // Crafters work at home.
+    if kind == CRAFTER || kind == TRADER {
+        // Crafters work at home, and traders buy there.
         return Ok(homes(&state.live.npcs(), kind));
     }
     Ok(crate::content::regions::ALL
@@ -101,12 +102,10 @@ fn needs(kind: &str) -> Vec<(i64, &'static str)> {
             (116, "essence refiner II"),
             (117, "essence refiner III"),
         ],
+        TRADER => return vec![AUCTIONEER],
         _ => return vec![AUCTIONEER, (102, "crafting bench")],
     };
-    [BLACKSMITH, AUCTIONEER]
-        .into_iter()
-        .chain(refineries)
-        .collect()
+    std::iter::once(AUCTIONEER).chain(refineries).collect()
 }
 
 fn placed(npcs: &[Value], region: &str, service: i64) -> bool {
@@ -320,8 +319,8 @@ fn apply(state: &AdminState, change: Change) -> anyhow::Result<Result<String, St
                 ));
             }
             let missing = missing(&npcs, &home, &kind);
-            if kind == CRAFTER && region != home {
-                Err("Crafters work in their home town.".to_string())
+            if matches!(kind.as_str(), CRAFTER | TRADER) && region != home {
+                Err("Crafters and traders work in their home town.".to_string())
             } else if !missing.is_empty() {
                 Err(format!(
                     "The home town has no {}. Place them in the Map editor first.",
@@ -446,19 +445,18 @@ mod tests {
     #[test]
     fn homes_need_their_services() {
         let npc = |region: &str, id: i64| json!({"region": region, "id": id});
-        let mut npcs: Vec<Value> = [102, 104, 109, 110, 111]
-            .map(|id| npc("desert", id))
-            .to_vec();
+        let mut npcs: Vec<Value> = [102, 109, 110, 111].map(|id| npc("desert", id)).to_vec();
         npcs.push(npc("town", 118));
         // The first town is offered to explain what it lacks.
         assert_eq!(homes(&npcs, "wood"), ["town", "desert"]);
-        assert_eq!(missing(&npcs, "desert", "wood"), ["blacksmith"]);
+        assert_eq!(missing(&npcs, "desert", "wood"), ["auctioneer"]);
         assert_eq!(
             missing(&npcs, "town", CRAFTER),
             ["auctioneer", "crafting bench"]
         );
+        npcs.push(npc("desert", 104));
         assert!(missing(&npcs, "desert", CRAFTER).is_empty());
-        npcs.push(npc("desert", 107));
+        assert!(missing(&npcs, "desert", TRADER).is_empty());
         assert!(missing(&npcs, "desert", "wood").is_empty());
         assert_eq!(missing(&npcs, "desert", "ore").len(), 3);
     }

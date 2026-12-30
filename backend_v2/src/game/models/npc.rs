@@ -20,7 +20,7 @@ const NAMES: [&str; 18] = [
     "Auctioneer",
     "Newbie Guide",
     "Hunter",
-    "Blacksmith",
+    "",
     "Teleporter",
     "Sawmill I",
     "Sawmill II",
@@ -118,6 +118,12 @@ fn invalid(message: &str) -> anyhow::Error {
 
 fn city_service(region: &str, id: i32) -> bool {
     matches!(region, "town" | "desert") && matches!(id, 103 | 104 | 109..=117)
+        || (region, id) == ("town", 105)
+}
+
+/// The guides who give new players their first quest.
+fn guide(region: &str, id: i32) -> bool {
+    matches!((region, id), ("town", 105) | ("desert", 1502))
 }
 
 fn resident_marker(region: &str) -> Option<&'static str> {
@@ -187,7 +193,8 @@ impl NpcLayout {
         let mut order = Vec::new();
         for (index, name) in NAMES.iter().enumerate() {
             let id = 101 + index as i32;
-            if id == 108 {
+            // The blacksmith is gone and the gate is placed elsewhere.
+            if matches!(id, 107 | 108) {
                 continue;
             }
             let officer = match (map.region(), id) {
@@ -300,6 +307,12 @@ impl NpcLayout {
         if file.exists() {
             let text = std::fs::read_to_string(&file)
                 .with_context(|| format!("reading {}", file.display()))?;
+            contacts.extend(
+                defaults
+                    .get(&105)
+                    .filter(|_| map.region() == "town")
+                    .cloned(),
+            );
             previous = Some(text.clone());
             rows = validate_rows(
                 &text,
@@ -468,6 +481,7 @@ impl NpcLayout {
         {
             saved[0][marker] = Value::Bool(true);
             saved[0]["cityContacts"] = Value::Bool(true);
+            saved[0]["cityGuide"] = Value::Bool(true);
         }
         let json = serde_json::to_string(&saved)?;
         let parent = self.file.parent().expect("NPC file has a parent");
@@ -548,7 +562,7 @@ fn station_box(region: &str, id: i32) -> Option<(f64, f64, f64)> {
     let level = f64::from((id - 109).rem_euclid(3) + 1);
     let (width, depth, offset) = match id {
         101 if region == "ruins2" => (1., 0.8, 0.),
-        101 | 107 => (1.48, 1.22, 0.),
+        101 => (1.48, 1.22, 0.),
         102 => (2.2, 1.05, 0.),
         103 => (1.58, 1.36, 0.),
         104 => (3.46, 1.45, 0.),
@@ -560,7 +574,7 @@ fn station_box(region: &str, id: i32) -> Option<(f64, f64, f64)> {
         _ => return None,
     };
     let margin = match id {
-        103 | 107 => 0.18,
+        103 => 0.18,
         109..=117 if region == "desert" => 0.28,
         _ => 0.,
     };
@@ -620,10 +634,20 @@ fn validate_rows(
     let with_activities = saved
         .iter()
         .any(|r| r["id"] == 101 && r["marketActivities"] == true);
-    let add_contacts = !saved.is_empty() && !saved.iter().any(|r| r["cityContacts"] == true);
+    let marked = |marker: &str| saved.is_empty() || saved.iter().any(|r| r[marker] == true);
+    let contacts: Vec<Row> = contacts
+        .iter()
+        .filter(|post| {
+            let guide = guide(map.region(), post.id);
+            !marked(if guide { "cityGuide" } else { "cityContacts" })
+        })
+        .cloned()
+        .collect();
     let add_residents = resident_marker(map.region())
         .is_some_and(|marker| !saved.iter().any(|r| r[marker] == true));
     let mut rows: Vec<Row> = serde_json::from_value(Value::Array(saved))?;
+    // Layouts from before the blacksmith left still have the station.
+    rows.retain(|row| row.id != 107);
     if map.region() == "ruins2"
         && !with_activities
         && !market.is_empty()
@@ -663,9 +687,7 @@ fn validate_rows(
     if add_residents && rows.iter().any(|r| matches!(r.id, 103 | 104)) {
         staff_market(map, connected, &mut rows, market, None);
     }
-    if add_contacts {
-        staff_market(map, connected, &mut rows, contacts, None);
-    }
+    staff_market(map, connected, &mut rows, &contacts, None);
     validate_rows_value(rows, catalog, defaults, connected, map)
 }
 
@@ -912,7 +934,12 @@ mod tests {
             let editor = layout.editor();
             let mut services = editor.sites.clone();
             services.retain(|row| row.id < 1000);
-            assert_eq!(editor.sites.len(), services.len() + count as usize + 1);
+            assert_eq!(
+                editor.sites.len(),
+                services.len()
+                    + count as usize
+                    + editor.sites.iter().filter(|r| r.id >= 1500).count()
+            );
             for id in first..first + count {
                 let row = editor.sites.iter().find(|r| r.id == id).unwrap();
                 assert!(editor.scenery.contains(&row.key) && editor.catalog.contains_key(&row.key));
@@ -988,7 +1015,9 @@ mod tests {
             let file = dir.path().join(format!("{city}-npcs.json"));
             std::fs::write(&file, old.to_string()).unwrap();
             let mut upgraded = load();
-            assert_eq!(upgraded.rows().len(), 2);
+            // The guide is new as well.
+            assert_eq!(upgraded.rows().len(), 3);
+            assert!(upgraded.rows().iter().any(|row| guide(city, row.id)));
             let mut edit = upgraded.editor();
             let row = edit.sites.iter_mut().find(|r| r.id == id).unwrap();
             row.x = x as f64 / 1000.;
@@ -1024,6 +1053,39 @@ mod tests {
                     },
                 )
                 .unwrap();
+            assert!(load().actor(id).is_none());
+        }
+    }
+
+    #[test]
+    fn the_blacksmith_leaves_and_a_guide_arrives_in_saved_layouts() {
+        let root = Path::new(env!("CARGO_MANIFEST_DIR"));
+        for (city, id) in [("town", 105), ("desert", 1502)] {
+            let map = NavigationMap::load(&root.join(format!("maps/{city}.nav"))).unwrap();
+            let dir = tempfile::tempdir().unwrap();
+            let load = || {
+                NpcLayout::new(&map, dir.path(), &root.join("../data"), &root.join("data")).unwrap()
+            };
+            let spot = load().rows().iter().find(|r| r.id == 103).cloned().unwrap();
+            let mut old = serde_json::to_value([&spot, &spot]).unwrap();
+            old[0]["cityContacts"] = Value::Bool(true);
+            old[1]["id"] = Value::from(107);
+            old[1]["key"] = Value::from("service_107");
+            old[1]["x"] = Value::from(spot.x + 8.);
+            let file = dir.path().join(format!("{city}-npcs.json"));
+            std::fs::write(&file, old.to_string()).unwrap();
+            let mut layout = load();
+            assert!(layout.service(107).is_none());
+            assert!(layout.actor(id).is_some(), "{city}");
+            assert!(layout.actor(1500).or(layout.actor(1501)).is_none());
+            // Whoever removes the guide in the editor does not get them back.
+            let mut edit = layout.editor();
+            edit.sites.retain(|row| row.id != id);
+            let draft = Draft {
+                revision: Some(edit.revision),
+                sites: Some(edit.sites),
+            };
+            layout.save(&map, draft).unwrap();
             assert!(load().actor(id).is_none());
         }
     }
@@ -1184,7 +1246,7 @@ mod tests {
         let (map, data, content) = paths();
         let directory = tempfile::tempdir().unwrap();
         let layout = NpcLayout::new(&map, directory.path(), &data, &content).unwrap();
-        assert_eq!(layout.rows().iter().filter(|r| r.id < 1000).count(), 11);
+        assert_eq!(layout.rows().iter().filter(|r| r.id < 1000).count(), 12);
         assert!(layout.service(101).is_none());
         assert!(layout.actor(1000).is_none());
         assert!(layout.known_ids().contains(&101));
@@ -1270,7 +1332,7 @@ mod tests {
         let loaded = NpcLayout::new(&map, directory.path(), &data, &content).unwrap();
         assert_eq!(loaded.rows().len(), 1);
         let mut draft = loaded.editor();
-        assert_eq!(draft.city_services.len(), 11);
+        assert_eq!(draft.city_services.len(), 12);
         draft.sites.extend(draft.city_services);
         let mut loaded = loaded;
         loaded
@@ -1283,7 +1345,7 @@ mod tests {
             )
             .unwrap();
         let loaded = NpcLayout::new(&map, directory.path(), &data, &content).unwrap();
-        assert_eq!(loaded.rows().len(), 12);
+        assert_eq!(loaded.rows().len(), 13);
         assert_eq!(loaded.service(103), Some(map.services()[&103]));
         assert!(loaded.service(101).is_some());
         assert!(loaded.known_ids().contains(&1000));

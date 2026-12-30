@@ -30,8 +30,11 @@ pub(super) fn handle(
     }
     let account_id = sim
         .store
-        .bot_gold(&username)
-        .and_then(|gold| Ok(serde_json::to_string(&Bag::bot(gold))?))
+        .bot_start(&username)
+        .and_then(|(gold, kind)| {
+            let bag = Bag::bot(gold, &kind, &sim.catalogs.items).map_err(anyhow::Error::msg)?;
+            Ok(serde_json::to_string(&bag)?)
+        })
         .and_then(|bag| sim.store.bot_account(&username, look, &bag))
         .unwrap_or_else(|error| {
             eprintln!("[session] bot account {username}: {error:#}");

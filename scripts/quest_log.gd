@@ -94,6 +94,9 @@ func _rewards(def: Dictionary) -> String:
 	var parts: PackedStringArray = PackedStringArray(["%d gold" % int(rewards.get("gold", 0))])
 	for item in rewards.get("items", []):
 		parts.append("%d × %s" % [int(item.get("count", 1)), _name(String(item.get("key", "")), int(item.get("tier", 1)))])
+	for item in rewards.get("market", []):
+		var tiers := "T%d" % item.lowest if item.lowest == item.highest else "T%d–%d" % [item.lowest, item.highest]
+		parts.append("%s %s" % [tiers, "weapon" if item.weapon else "gear from the Black Market"])
 	return "   ·   ".join(parts)
 
 func _name(key: String, tier: int) -> String:

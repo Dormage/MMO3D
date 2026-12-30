@@ -4,7 +4,7 @@ const Goods := preload("res://scripts/town_goods.gd")
 const Style := preload("res://scripts/rpg_skin.gd")
 const Furniture := preload("res://scripts/town_furniture.gd")
 const NAMES := {Goods.MARKET:"Town Trader",Goods.BENCH:"Crafting Bench",Goods.BANKER:"Banker",Goods.AUCTIONEER:"Auctioneer",
-	Goods.GUIDE:"Elara · Newbie Guide",Goods.HUNTER:"Hunter",Goods.SMITH:"Blacksmith",Goods.PORTAL:"Teleporter",
+	Goods.GUIDE:"Elara · Newbie Guide",Goods.HUNTER:"Hunter",Goods.PORTAL:"Teleporter",
 	109:"Sawmill I",110:"Sawmill II",111:"Sawmill III",
 	112:"Smelter I",113:"Smelter II",114:"Smelter III",
 	115:"Essence Refiner I",116:"Essence Refiner II",117:"Essence Refiner III",Goods.ARENA:"Varric  ·  Arena Manager"}
@@ -19,7 +19,6 @@ var actions := preload("res://scripts/rpg_dialog.gd").new()
 var bench := preload("res://scripts/crafting_panel.gd").new()
 var hunter_title := "Hunter"
 var auction: Control
-var smith: Control
 var smuggler: Control
 var bank: Control
 var menu := preload("res://scripts/town_menu.gd").new()
@@ -211,9 +210,6 @@ func build(controller: Node) -> void:
 func _setup_panels() -> void:
 	auction = preload("res://scripts/auction_panel.gd").new()
 	bank = preload("res://scripts/bank_panel.gd").new()
-	smith = preload("res://scripts/smith_panel.gd").new()
-	add_child(smith)
-	menu.smith_requested.connect(smith.open)
 	smuggler = preload("res://scripts/smuggler_panel.gd").new()
 	add_child(smuggler)
 	menu.smuggler_requested.connect(smuggler.open)
@@ -286,7 +282,6 @@ func connect_inventory(client: Node) -> void:
 		extractor.recipe = Goods.ESSENCE
 		extractor.client = client
 		add_child(extractor)
-		smith.client = client
 		smuggler.client = client
 		bank.client = client
 		auction.client = client

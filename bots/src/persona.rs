@@ -26,7 +26,8 @@ pub struct Persona {
     pub load: i32,
     /// Picks its favourite weapon and armour.
     pub taste: u64,
-    /// Finished pieces a crafter collects before it walks to the market.
+    /// Pieces a trader collects before it walks to the Black Market, and how
+    /// broad a crafter's assortment is.
     pub haul: usize,
     /// Favourite refinery, 0 to 2.
     pub station: usize,

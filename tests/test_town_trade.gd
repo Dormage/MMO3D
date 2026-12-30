@@ -142,26 +142,6 @@ func _run() -> void:
 	reject(buy,"Full bag refunds gold")
 	craft.rev = client.snapshot.rev
 	reject(craft,"Full bag refunds materials")
-	client.local.stations[Goods.SMITH] = Vector3.ZERO
-	var order := {"station":Goods.SMITH,"action":"buy","offer":"guard","rev":client.snapshot.rev,"price":0}
-	reject(order,"Missing shop id")
-	order.shop = Goods.SHOP_ID
-	order.dest = "main_hand"
-	reject(order,"No purchase into gear")
-	order.dest = "2"
-	reject(order,"No overwriting gear")
-	order.dest = ""
-	order.offer = "sword"
-	reject(order,"Full bag refunds merchant purchase")
-	order.offer = "guard"
-	for id in d.slots:
-		if d.slots[id].key == "straight_guard":
-			order.dest = id
-			break
-	check(order.dest != "" and client.trade(order) == "" and client.snapshot.gold == 150,"Shop charges 50 for guard into matching stack")
-	reject(order,"Reject replay")
-	var sale := client.item_intent(order.dest).merged({"action":"sell","station":Goods.SMITH,"shop":Goods.SHOP_ID})
-	check(client.trade(sale) == "" and client.snapshot.gold == 152 and Goods.count(client.snapshot.slots,"straight_guard") == 10,"Sell just one guard")
 	client.enter_region(actor,"island")
 	reject(buy,"Cannot trade after region switch")
 	print("TOWN_TRADE failures=",failures)

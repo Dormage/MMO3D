@@ -42,9 +42,9 @@
       home.value = kind.homes.reduce((best, town) =>
         town.missing.length < best.missing.length ? town : best).map;
     }
-    // Crafters work at home.
-    if (kind.key === "craft") region.value = home.value;
-    region.disabled = kind.key === "craft";
+    // Crafters work at home, and traders buy there.
+    region.disabled = ["craft", "trade"].includes(kind.key);
+    if (region.disabled) region.value = home.value;
     const chosen = kind.homes.find(({map}) => map === home.value);
     const hint = $("botHomeHint");
     hint.hidden = !chosen?.missing.length;
@@ -138,8 +138,8 @@
 
   form.elements.kind.onchange = () => {
     fillMaps();
-    // Crafters have to buy materials before they can sell anything.
-    form.elements.gold.value = form.elements.kind.value === "craft" ? 1000 : 100;
+    // They have to buy something before they can sell anything.
+    form.elements.gold.value = {craft: 1000, trade: 2000}[form.elements.kind.value] ?? 100;
   };
   form.elements.home.onchange = fillMaps;
   form.onsubmit = event => {

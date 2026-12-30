@@ -1,7 +1,6 @@
 extends "res://scripts/rpg_dialog.gd"
 signal travel_requested(destination: String)
 signal craft_requested
-signal smith_requested
 signal bank_requested
 signal smuggler_requested(station: int, npc: String, title: String, selling: bool)
 signal auction_requested(mode: String)
@@ -44,11 +43,7 @@ func smuggler(id: int, npc: String, title: String) -> void:
 
 func _home() -> void:
 	page = "home"
-	if station == Goods.SMITH:
-		page = "blacksmith_shop"
-		present("Blacksmith","Welcome to my shop. Need a weapon?",[
-			{"id":"shop","text":"Show me your goods."},{"id":"browse","text":"Browse Auction House"},{"id":"leave","text":"Not today."}])
-	elif station == Goods.PORTAL:
+	if station == Goods.PORTAL:
 		var here := RegionState.current_id()
 		var home := here == "town"
 		page = "teleporter_menu" if home else "return_to_town"
@@ -181,7 +176,6 @@ func _choice(id: String) -> void:
 		travel_requested.emit(id.trim_prefix("travel/"))
 		return
 	match id:
-		"shop": smith_requested.emit()
 		"leave": return
 		"newbie_guide_page_2":
 			page = id

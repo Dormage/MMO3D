@@ -61,7 +61,7 @@ func _run() -> void:
 	var game := Game.new()
 	root.add_child(game)
 	var client = root.get_node("RegionState").inventory
-	for kind in ["bank_panel","smith_panel","crafting_panel","refining_panel","auction_panel","trade_window","game_menu"]:
+	for kind in ["bank_panel","crafting_panel","refining_panel","auction_panel","trade_window","game_menu"]:
 		var ui = load("res://scripts/"+kind+".gd").new()
 		if kind=="game_menu": ui.game = game
 		else: ui.client = client

@@ -10,7 +10,8 @@ They can be seen, fought, killed and looted.
 | Woodcutter | Fells trees with an axe | Refined wood |
 | Miner | Mines rocks with a pickaxe | Metal |
 | Essence hunter | Fights monsters and picks up their essence and gold | Knowledge materials |
-| Crafter | Buys materials on the auction house, makes gear at the bench at home and carries it to the Black Market | Weapons, armour, jewellery and tools |
+| Crafter | Buys materials on the auction house and makes gear at the bench in its home town | Weapons, armour, jewellery and tools, on the auction house |
+| Trader | Buys that gear on the auction house and carries it over the roads | The same gear, at the Black Market |
 
 The first three live the same way: buy gear in the home town, walk to the map
 they work on, bring the goods home, refine them and sell them on the auction
@@ -25,8 +26,9 @@ portal, then run to the next one without stopping to fight.
 
 ## Running
 
-The home town needs its services: a blacksmith, an auctioneer and all three
-refineries of the trade, or an auctioneer and a crafting bench for crafters. A new
+The home town needs its services: an auctioneer and all three refineries of the
+trade, an auctioneer and a crafting bench for crafters, or only an auctioneer for
+traders. A new
 server has none until they are placed in the dashboard's NPC editor. Any map
 with these services can be a home. The Bots page names the missing ones and
 does not start a group without them.
@@ -61,13 +63,13 @@ For testing without the dashboard, name the bots yourself:
 cargo run --release --manifest-path bots/Cargo.toml -- --key-file ~/.mmo-bot.key --names Alder,Marn --kind ore --map island --carry 3-6
 ```
 
-`--kind` is `wood`, `ore`, `essence` or `craft`. `--carry` fixes how much they bring home.
+`--kind` is `wood`, `ore`, `essence`, `craft` or `trade`. `--carry` fixes how much they bring home.
 
 ## Bots page
 
 - **New group:** type, map to work on, home town, number of bots and starting
-  gold. Only new characters get the gold. The page suggests 100, and 1000 for
-  crafters, who must buy materials before they can sell anything. The bots join spread over half a minute.
+  gold. Only new characters get the gold. The page suggests 100, 1000 for
+  crafters and 2000 for traders, who must buy before they can sell anything. The bots join spread over half a minute.
 - **Limit:** the most bots of one type on one map, 4 by default. A new group
   that does not fit is refused. All groups together hold at most 400 bots, which
   leaves 112 connections for players.
@@ -95,7 +97,7 @@ Keep the key secret and out of git. To change it, delete the file and restart.
 - `BotLogin` (`0x000A`) carries the key, a name and a look. The server accepts
   it only from its own machine.
 - The first sign-in creates the account with the role `bot`, the group's
-  starting gold and an empty bag, so a new bot is not worth farming.
+  starting gold and, for gatherers, a plain tool or weapon.
 - A bot account has no password, and a name that belongs to a person is refused.
 - Bots are left off the gold and arena leaderboards. The dashboard shows their
   role and does not let it be changed.
@@ -110,14 +112,15 @@ how much to carry, favourite refinery, weapon and armour, caution, asking
 prices. Choices are random: which tree, rock or monster, detours, pauses, where
 exactly to stand.
 
-**Gear.** Everything comes from the blacksmith. A bot first buys its tool or
-weapon, then one piece of armour after another. The first armour only has to
-leave the price of the tool. For every further piece it must keep enough gold to
-buy everything it owns again, because a death takes all gear but no gold. A
-hunter who cannot pay for its favourite weapon buys the plain sword.
+**Gear.** Everything comes from the auction house, made by crafters or players. A
+bot first buys its tool or weapon, then one piece of armour after another. If
+nobody sells the tool it needs, it puts out a buy order, which tells the crafters
+what to make. The first armour only has to leave the price of the tool. For every
+further piece it must keep enough gold to buy everything it owns again, because a
+death takes all gear but no gold. Crafters stay in town and wear nothing.
 
 A bot that cannot even pay for a tool hunts harmless animals near home with bare
-hands. Every monster carries 5 gold, so two of them pay for a new one.
+hands. Every monster carries 5 gold.
 
 **Fights.** Every swing is a click, as for players, with a weapon, shield or leg
 skill now and then. A bot runs for the nearest road portal or the auctioneer when its health
@@ -138,9 +141,7 @@ program restarts.
 
 One order per material holds at most 99. When stock
 sold since the last visit the price rises 8%, otherwise it falls 7%. A bot
-matches a cheaper seller but does not undercut. Prices stay above what the
-blacksmith pays (1 gold for any material), so nobody can buy from bots and resell
-there at a profit. With 60 unsold materials left in the bag it takes a break of a few
+matches a cheaper seller but does not undercut. With 60 unsold materials left in the bag it takes a break of a few
 minutes.
 
 | Tier | 1 | 2 | 3 | 4 | 5 | 6 |
@@ -156,21 +157,38 @@ you change one, change the other.
 
 ## Crafters
 
-A crafter picks a piece the Black Market pays well for, puts buy orders for the
-materials on the auction house, makes the piece at the bench and picks the next
-one. A second piece of the same kind in its bag counts for less, because every sale
-lowers the price. Each has a favourite group of recipes and prefers materials that are on
-sale. It gives up on a piece after 20 minutes without any new materials.
+A crafter picks a piece, puts buy orders for the materials on the auction house,
+makes the piece at the bench, offers it on the auction house and picks the next
+one. It never leaves town.
 
-With 2 to 5 pieces, depending on the bot, it walks to the Black Market in
-Tollhaven, sells them and walks back. It leaves earlier when the load is worth
-more than the gold it has left, or after 25 minutes. Whoever kills it on the way
-gets half the load, and the rest is gone.
+It prefers pieces that somebody has an open buy order for, that nobody offers yet,
+whose materials are on sale, that bring a good profit and that belong to its
+favourite group of recipes. Plain tools come first when there are none. It gives
+up on a piece after 20 minutes without any new materials, and never spends more
+than half its gold on one unless it is nearly broke.
 
-It never bids so much that the piece would bring less than 1.3 times its
-materials, and never more than half of its free gold for one piece. The price of
-a whole new outfit is not free. It remembers what the Black Market paid on its
-last visit, and starts with the first offers after a restart.
+The first price is 15 to 30% above what the materials cost at that moment. Each
+sale raises the price for that group and tier by 8%, up to 6 times the materials.
+A piece nobody bought for 15 minutes gets 7% cheaper, down to 5% above the
+materials. It matches a cheaper seller. With 10 to 16 pieces on offer it waits for
+buyers.
+
+## Traders
+
+A trader buys gear on the auction house when the Black Market pays at least 15%
+more for it, and takes it to Tollhaven over the roads. It leaves with 4 to 10
+pieces, when the load is worth more than twice its free gold, or 20 minutes after
+its first purchase. A second piece of the same kind counts for less, because every
+sale lowers the price.
+
+Whoever kills it on the way gets half the load, and the rest is gone. It keeps the
+price of a new outfit and puts at most half of its free gold into one piece. It
+remembers what the Black Market paid on its last visit, and starts with the first
+offers after a restart.
+
+Traders are what turns crafted gear into gold. Without them, or players who do the
+same, crafters fill the auction house and stop. A crafter who sells well raises its
+prices until traders earn little, so neither side takes all the profit.
 
 ## Whispers
 
@@ -220,7 +238,3 @@ server on mains power should do better.
 **The network is now the limit for one crowded map.** Everyone is told about
 everyone else, so twice the crowd means four times the data. A gigabit line
 carries at most 125 MB/s, which is roughly 450 players in one place.
-
-## Not built yet
-
-Buying crafted gear, from players or from crafters.

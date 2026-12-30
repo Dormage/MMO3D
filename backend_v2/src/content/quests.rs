@@ -67,10 +67,22 @@ pub struct RewardItem {
     pub count: Option<i32>,
 }
 
+/// One random item out of the Black Market's stock.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct MarketReward {
+    /// Only weapons, no tools. Otherwise it can be any gear.
+    #[serde(default)]
+    pub weapon: bool,
+    pub lowest: i32,
+    pub highest: i32,
+}
+
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Rewards {
     #[serde(default)]
     pub gold: i64,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub market: Vec<MarketReward>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub items: Option<Vec<Option<RewardItem>>>,
 }
@@ -119,6 +131,10 @@ pub struct QuestDefinition {
     pub turnin: Option<NpcRef>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub requires: Option<Vec<Option<String>>>,
+    /// The same quest in another town. Whoever has one cannot take the other,
+    /// and finishing either unlocks what needs this one.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub same_as: Option<String>,
     #[serde(default)]
     pub ordered: bool,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -624,6 +640,19 @@ where
     let reward_items: &[Option<RewardItem>] = rewards.items.as_deref().unwrap_or(&[]);
     if reward_items.len() > 20 {
         return invalid("A quest can give at most 20 item stacks.");
+    }
+    if rewards.market.len() > 5 {
+        return invalid("A quest can give at most 5 items from the Black Market.");
+    }
+    for reward in &rewards.market {
+        if !(1..=reward.highest).contains(&reward.lowest) || reward.highest > 6 {
+            return invalid("Black Market rewards need tiers from 1 to 6, the lower one first.");
+        }
+    }
+    if let Some(twin) = definition.same_as.as_deref()
+        && (twin == id || !has_quest(twin))
+    {
+        return invalid("The same quest in another town must exist.");
     }
     for reward in reward_items {
         let Some(reward) = reward else {
@@ -1136,8 +1165,8 @@ mod tests {
             root.join("../voice_source"),
         )
         .unwrap();
-        assert_eq!(catalog.revision(), 2);
-        assert_eq!(catalog.definitions().len(), 8);
+        assert_eq!(catalog.revision(), 3);
+        assert_eq!(catalog.definitions().len(), 9);
         assert!(catalog.definition("bee_venom").unwrap().ordered);
         assert!(!catalog.voice_entries().is_empty());
     }

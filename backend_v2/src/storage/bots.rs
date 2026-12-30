@@ -191,17 +191,17 @@ impl Store {
         Ok(removed > 0)
     }
 
-    /// Gold a new bot character starts with.
-    pub fn bot_gold(&self, name: &str) -> Result<i64> {
+    /// Gold a new bot character starts with, and what it does.
+    pub fn bot_start(&self, name: &str) -> Result<(i64, String)> {
         Ok(self
             .connect()?
             .query_row(
-                "SELECT g.gold FROM bots b JOIN bot_groups g ON g.id=b.group_id WHERE b.name=?",
+                "SELECT g.gold,g.kind FROM bots b JOIN bot_groups g ON g.id=b.group_id WHERE b.name=?",
                 [name],
-                |row| row.get(0),
+                |row| Ok((row.get(0)?, row.get(1)?)),
             )
             .optional()?
-            .unwrap_or(STARTING_GOLD))
+            .unwrap_or_else(|| (STARTING_GOLD, String::new())))
     }
 
     /// The town a bot lives in. Only the two cities can be a home.
@@ -250,8 +250,11 @@ mod tests {
         let groups = store.bot_groups().unwrap();
         assert_eq!((groups[0].names.len(), groups[1].names.len()), (3, 4));
         assert!(groups.iter().all(|group| group.running));
-        assert_eq!(store.bot_gold(&groups[0].names[0]).unwrap(), 40);
-        assert_eq!(store.bot_gold("Stranger").unwrap(), STARTING_GOLD);
+        assert_eq!(
+            store.bot_start(&groups[0].names[0]).unwrap(),
+            (40, "wood".to_string())
+        );
+        assert_eq!(store.bot_start("Stranger").unwrap().0, STARTING_GOLD);
 
         assert_eq!(store.run_bots(Some(first), false).unwrap(), 1);
         assert_eq!(store.run_bots(None, false).unwrap(), 2);

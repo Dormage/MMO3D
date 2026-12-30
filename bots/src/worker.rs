@@ -11,25 +11,25 @@ use crate::Activity;
 use crate::chat::Voice;
 use crate::client::{Act, Client, Stop};
 use crate::crafter::Workshop;
-use crate::gear::{Offer, Outfit};
+use crate::gear::{self, Need, Outfit, Purchase};
 use crate::hunter::Fight;
 use crate::market::{self, Prices, STACK};
 use crate::persona::Persona;
 use crate::trade::{Source, Trade};
-use crate::wire::{Bag, Point, Road, Spot};
+use crate::trader::Load;
+use crate::wire::{Bag, Order, Point, Road, Spot};
 
 /// Service ids in town.
 pub const AUCTIONEER: i32 = 104;
 pub const BLACK_MARKET: i32 = 101;
-const BLACKSMITH: i32 = 107;
 
 /// Bag request numbers, as in `scripts/wire.gd`.
 const PICKUP_NEARBY: u8 = 1;
-const BUY: u8 = 7;
 const DROP: u8 = 11;
 const EQUIP: u8 = 14;
 pub const AUCTION_EDIT: u8 = 17;
 pub const AUCTION_CREATE: u8 = 18;
+pub const AUCTION_CANCEL: u8 = 19;
 
 /// Monsters with more health than this are bosses.
 pub const BOSS_HEALTH: i32 = 600;
@@ -76,7 +76,6 @@ fn service_name(service: i32) -> &'static str {
         BLACK_MARKET => "Black Market",
         102 => "crafting bench",
         AUCTIONEER => "auctioneer",
-        BLACKSMITH => "blacksmith",
         109..=111 => "sawmill",
         112..=114 => "smelter",
         115..=117 => "essence refiner",
@@ -92,12 +91,16 @@ pub fn is_chest(species: &str) -> bool {
 /// What to do next, judged only from what the bot has.
 #[derive(Debug, PartialEq, Eq)]
 enum Task {
-    Buy(Offer),
-    Wear(Offer),
+    /// Get this from the auction house.
+    Buy(Purchase),
+    /// Nobody sells it: order one there.
+    Order(Purchase),
+    /// Bag slot and place on the body.
+    Wear(String, &'static str),
     Work,
     Refine,
     Sell,
-    /// Nothing to work with and no gold for it.
+    /// Nothing to work with, and nobody sells it for the gold it has.
     Broke,
 }
 
@@ -105,6 +108,7 @@ enum Task {
 /// goods in the bag are what the auction house had no room for.
 fn next_task(
     bag: &Bag,
+    book: &BTreeMap<i64, Order>,
     trade: &Trade,
     outfit: &Outfit,
     load: i32,
@@ -123,16 +127,17 @@ fn next_task(
     if goods > 0 {
         return Task::Sell;
     }
-    if let Some(piece) = outfit.to_wear(bag) {
-        return Task::Wear(piece);
+    if let Some((slot, place)) = outfit.to_wear(bag) {
+        return Task::Wear(slot, place);
     }
-    if let Some(piece) = outfit.need(bag) {
-        return Task::Buy(piece);
+    match outfit.need(bag, book) {
+        Some(Need::Buy(piece)) => return Task::Buy(piece),
+        _ if !outfit.ready(bag) && raw > 0 => return Task::Refine,
+        Some(Need::Order(piece)) => return Task::Order(piece),
+        Some(Need::Wait) => return Task::Broke,
+        None => {}
     }
-    if !outfit.ready(bag) {
-        return if raw > 0 { Task::Refine } else { Task::Broke };
-    }
-    match outfit.upgrade(bag) {
+    match outfit.upgrade(bag, book) {
         Some(piece) if raw == 0 && (home || outfit.exposed(bag)) => Task::Buy(piece),
         _ => Task::Work,
     }
@@ -172,6 +177,7 @@ pub struct Worker<'a> {
     /// How readily it picks a fight with a kind of monster, from experience.
     pub respect: BTreeMap<String, f64>,
     pub workshop: Workshop,
+    pub cargo: Load,
 }
 
 impl<'a> Worker<'a> {
@@ -199,6 +205,7 @@ impl<'a> Worker<'a> {
             skipped: BTreeMap::new(),
             respect: BTreeMap::new(),
             workshop: Workshop::default(),
+            cargo: Load::default(),
         };
         bot.client.chat.voice = Some(Voice {
             name: name.to_string(),
@@ -266,6 +273,7 @@ impl<'a> Worker<'a> {
         }
         let task = next_task(
             &view.bag,
+            &view.book,
             self.trade,
             &self.outfit,
             self.load,
@@ -273,9 +281,11 @@ impl<'a> Worker<'a> {
             self.offered,
         );
         let place = match task {
-            Task::Buy(_) | Task::Refine | Task::Sell | Task::Broke => self.settings.home,
+            Task::Buy(_) | Task::Order(_) | Task::Refine | Task::Sell | Task::Broke => {
+                self.settings.home
+            }
             Task::Work => self.settings.map,
-            Task::Wear(_) => view.region,
+            Task::Wear(..) => view.region,
         };
         if view.region != place {
             return self.travel(place).await;
@@ -285,12 +295,13 @@ impl<'a> Worker<'a> {
             return self.heal().await;
         }
         match task {
-            Task::Buy(piece) => self.buy(piece).await,
-            Task::Wear(piece) => self.wear(piece).await,
+            Task::Buy(piece) | Task::Order(piece) => self.buy(piece).await,
+            Task::Wear(slot, place) => self.wear(&slot, place).await,
             Task::Work => match self.trade.source {
                 Source::Nodes(kind) => self.gather(kind).await,
                 Source::Monsters => self.hunt().await,
                 Source::Bench => self.craft().await,
+                Source::Market => self.bargain().await,
             },
             Task::Refine => self.refine().await,
             Task::Sell => self.sell().await,
@@ -557,24 +568,28 @@ impl<'a> Worker<'a> {
         Ok(true)
     }
 
-    async fn buy(&mut self, piece: Offer) -> Act<()> {
-        if !self.visit(BLACKSMITH).await? {
+    /// Buy a piece to wear, or order it if nobody sells one.
+    async fn buy(&mut self, piece: Purchase) -> Act<()> {
+        if !self.visit(AUCTIONEER).await? {
             return Ok(());
         }
-        let bought = self
-            .client
-            .bag(BUY, |body| {
-                body.i32(BLACKSMITH)
-                    .text("starter_blacksmith")
-                    .text(piece.name)
-                    .text("")
-            })
-            .await?;
+        let old: Vec<i64> = gear::own_bids(&self.client.view.book)
+            .map(|order| order.id)
+            .collect();
+        for id in old {
+            self.cancel(id).await?;
+        }
         let name = piece.key.replace('_', " ");
-        match bought {
+        let gold = self.client.view.bag.gold;
+        match self.bid(&piece.key, piece.tier, 1, piece.price).await? {
             Ok(()) => {
-                let gold = self.client.view.bag.gold;
-                self.say(format!("bought {name}, {gold} gold left"));
+                self.client.pause(Duration::from_millis(500)).await?;
+                let left = self.client.view.bag.gold;
+                if self.client.view.bag.count(&piece.key) > 0 {
+                    self.say(format!("bought {name}, {left} gold left"));
+                } else if left < gold {
+                    self.say(format!("ordered {name} for {} gold", piece.price));
+                }
                 self.hesitate(1.0).await
             }
             Err(message) => {
@@ -584,23 +599,51 @@ impl<'a> Worker<'a> {
         }
     }
 
-    async fn wear(&mut self, piece: Offer) -> Act<()> {
-        let found = self
+    /// Offer to buy something. The auction house fills it at once from
+    /// cheaper offers, at their price.
+    pub async fn bid(
+        &mut self,
+        key: &str,
+        tier: i32,
+        count: i32,
+        price: i64,
+    ) -> Act<Result<(), String>> {
+        self.client
+            .bag(AUCTION_CREATE, |body| {
+                body.text("")
+                    .i64(0)
+                    .text(key)
+                    .i32(tier)
+                    .u8(0)
+                    .i32(count)
+                    .i32(price as i32)
+            })
+            .await
+    }
+
+    /// Take one of its orders off the auction house.
+    pub async fn cancel(&mut self, id: i64) -> Act<bool> {
+        let done = self
             .client
-            .view
-            .bag
-            .carried()
-            .find(|(_, item)| item.key == piece.key)
-            .map(|(slot, item)| (slot.clone(), item.uid));
-        let Some((slot, uid)) = found else {
+            .bag(AUCTION_CANCEL, |body| body.i32(id as i32))
+            .await?;
+        if let Err(message) = &done {
+            self.say(format!("could not withdraw an order: {message}"));
+        }
+        self.hesitate(1.0).await?;
+        Ok(done.is_ok())
+    }
+
+    async fn wear(&mut self, slot: &str, place: &str) -> Act<()> {
+        let Some(item) = self.client.view.bag.slots.get(slot).cloned() else {
             return Ok(());
         };
         let worn = self
             .client
-            .bag(EQUIP, |body| body.text(&slot).text(piece.slot).i64(uid))
+            .bag(EQUIP, |body| body.text(slot).text(place).i64(item.uid))
             .await?;
         if let Err(message) = worn {
-            self.say(format!("could not wear {}: {message}", piece.key));
+            self.say(format!("could not wear {}: {message}", item.key));
             self.hesitate(5.0).await?;
         }
         Ok(())
@@ -864,6 +907,8 @@ impl<'a> Worker<'a> {
             return Ok(());
         }
         self.say("was killed");
+        // The load is gone. What it buys next is for itself.
+        self.cargo = Load::default();
         self.fear();
         if !self.client.revive().await? {
             return Err(Stop::Lost(anyhow::anyhow!("did not come back to life")));
@@ -896,7 +941,6 @@ mod tests {
                 key: (*key).to_string(),
                 tier: 1,
                 count: *count,
-                crafted: false,
             };
             bag.slots.insert((*slot).to_string(), item);
         }
@@ -921,34 +965,70 @@ mod tests {
         assert!(route(&roads, 1, 9, avoid(0)).is_empty());
     }
 
+    /// Somebody sells every tool, weapon and coat for a little.
+    fn shop() -> BTreeMap<i64, Order> {
+        [
+            ("woodcutting_axe", 80),
+            ("pickaxe", 80),
+            ("mace", 90),
+            ("cloth_robe", 45),
+        ]
+        .iter()
+        .zip(1..)
+        .map(|((key, price), id)| {
+            let order = Order {
+                id,
+                key: (*key).to_string(),
+                tier: 1,
+                count: 1,
+                price: *price,
+                sell: true,
+                mine: false,
+            };
+            (id, order)
+        })
+        .collect()
+    }
+
     #[test]
     fn works_through_the_whole_cycle() {
-        for trade in TRADES.iter().filter(|trade| trade.source != Source::Bench) {
+        let gathers = |trade: &&Trade| !trade.goods.is_empty();
+        for trade in TRADES.iter().filter(gathers) {
             let outfit = Outfit::new(trade, 0);
-            let next = |bag: &Bag, home: bool| next_task(bag, trade, &outfit, 20, home, false);
-            let sword = ("main_hand", "arming_sword", 1);
-            // Shops at home, works elsewhere with what it has.
-            let mut kit = vec![sword];
-            if let Some(tool) = &trade.tool {
-                assert!(matches!(next(&bag(100, &kit), false), Task::Buy(_)));
-                assert!(matches!(
-                    next(&bag(90, &[sword, ("0", tool.key, 1)]), true),
-                    Task::Wear(_)
-                ));
-                kit = vec![("main_hand", tool.key, 1)];
-            }
+            let shop = shop();
+            let next =
+                |bag: &Bag, home: bool| next_task(bag, &shop, trade, &outfit, 20, home, false);
+            let main = trade.tool.unwrap_or("mace");
+            // Without its tool it buys one at home, orders it, or earns gold.
+            assert!(matches!(next(&bag(100, &[]), false), Task::Buy(_)));
+            let empty = |gold| {
+                next_task(
+                    &bag(gold, &[]),
+                    &BTreeMap::new(),
+                    trade,
+                    &outfit,
+                    20,
+                    true,
+                    false,
+                )
+            };
+            assert!(matches!(empty(300), Task::Order(_)));
+            assert_eq!(empty(5), Task::Broke);
+            assert!(matches!(
+                next(&bag(90, &[("0", main, 1)]), true),
+                Task::Wear(..)
+            ));
             // Without armour it goes home for some first.
-            assert!(matches!(next(&bag(90, &kit), false), Task::Buy(_)));
-            assert_eq!(next(&bag(15, &kit), false), Task::Work);
-            assert_eq!(next(&bag(5, &[]), false), Task::Broke);
-            let kit = [("main_hand", outfit.main_key(), 1), ("chest", "robe", 1)];
+            let kit = [("main_hand", main, 1)];
+            assert!(matches!(next(&bag(300, &kit), false), Task::Buy(_)));
+            assert_eq!(next(&bag(100, &kit), false), Task::Work);
+            let kit = [("main_hand", main, 1), ("chest", "cloth_robe", 1)];
             let with = |more: &[(&'static str, &'static str, i32)]| {
                 let mut items = kit.to_vec();
                 items.extend(more);
                 bag(90, &items)
             };
-            assert!(matches!(next(&with(&[]), true), Task::Buy(_)));
-            assert_eq!(next(&with(&[]), false), Task::Work);
+            assert_eq!(next(&with(&[]), true), Task::Work);
             assert_eq!(next(&with(&[("0", trade.raw, 19)]), true), Task::Work);
             assert_eq!(next(&with(&[("0", trade.raw, 20)]), false), Task::Refine);
             let half = with(&[("0", trade.raw, 3), ("1", trade.goods[0], 8)]);
@@ -963,14 +1043,15 @@ mod tests {
         let outfit = Outfit::new(trade, 0);
         let next = |raw: i32, offered: bool| {
             let mut items = vec![
-                ("main_hand", outfit.main_key(), 1),
+                ("main_hand", "woodcutting_axe", 1),
                 ("chest", "robe", 1),
                 ("0", trade.goods[0], 40),
             ];
             if raw > 0 {
                 items.push(("1", trade.raw, raw));
             }
-            next_task(&bag(15, &items), trade, &outfit, 20, false, offered)
+            let bag = bag(15, &items);
+            next_task(&bag, &shop(), trade, &outfit, 20, false, offered)
         };
         assert_eq!(next(0, false), Task::Sell);
         assert_eq!(next(0, true), Task::Work);
@@ -983,7 +1064,7 @@ mod tests {
         let trade = &TRADES[0];
         let outfit = Outfit::new(trade, 0);
         let sword = ("main_hand", "arming_sword", 1);
-        let next = |bag: &Bag| next_task(bag, trade, &outfit, 20, true, false);
+        let next = |bag: &Bag| next_task(bag, &shop(), trade, &outfit, 20, true, false);
         assert_eq!(next(&bag(9, &[sword])), Task::Broke);
         assert_eq!(next(&bag(9, &[sword, ("0", trade.raw, 2)])), Task::Refine);
     }

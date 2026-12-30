@@ -424,12 +424,7 @@ func _smuggle(cmd: Dictionary) -> String:
 func _trade(cmd: Dictionary) -> String:
 	if smugglers.has(cmd.get("station")) and Goods.SMUGGLING.npcs.has(smugglers[cmd.station]) and cmd.action in ["buy","sell"]:
 		return _smuggle(cmd)
-	var smith: bool = cmd.get("station") == Goods.SMITH
 	var station := Goods.MARKET if cmd.action in ["buy","sell"] else Goods.BENCH
-	if smith:
-		if station != Goods.MARKET or cmd.get("shop") != Goods.SHOP_ID:
-			return "Invalid shop request."
-		station = Goods.SMITH
 	if cmd.get("station") != station or not stations.has(station) or not is_instance_valid(player) or player.defeated:
 		return "Station unavailable."
 	if player.global_position.distance_to(stations[station]) > Goods.REACH:
@@ -458,7 +453,7 @@ func _trade(cmd: Dictionary) -> String:
 		if not item.count:
 			d.slots.erase(src)
 	else:
-		var list: Dictionary = {"buy":Goods.SMITH_STOCK if smith else Goods.STOCK,"craft":Goods.RECIPES,"refine":Goods.REFINE}[cmd.action]
+		var list: Dictionary = {"buy":Goods.STOCK,"craft":Goods.RECIPES,"refine":Goods.REFINE}[cmd.action]
 		var offer: Dictionary = list.get(cmd.get("offer"),{})
 		if offer.is_empty():
 			return "That offer has expired."
@@ -472,18 +467,8 @@ func _trade(cmd: Dictionary) -> String:
 		if cmd.action == "craft":
 			product.craftedBy = "You"
 			product.instanceId = "offline-"+str(product.uid)
-		var dest: String = cmd.get("dest","") if smith else ""
-		if dest == "":
-			if not _store(d.slots,product):
-				return "Make room in your bag."
-		elif not _bag(dest):
-			return "Choose a bag slot."
-		elif not d.slots.has(dest):
-			d.slots[dest] = product
-		elif _merge(product,d.slots[dest]) and d.slots[dest].count < _limit(product):
-			d.slots[dest].count += 1
-		else:
-			return "Choose an empty slot or a matching stack."
+		if not _store(d.slots,product):
+			return "Make room in your bag."
 	return _commit(d)
 
 func _bank(cmd: Dictionary) -> String:

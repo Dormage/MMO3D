@@ -11,6 +11,7 @@ mod market;
 mod orders;
 mod persona;
 mod trade;
+mod trader;
 mod wire;
 mod worker;
 
@@ -28,7 +29,7 @@ use persona::Persona;
 use worker::{Settings, Worker};
 
 const USAGE: &str = "usage: bots --key-file FILE [--server ws://127.0.0.1:8088] \
-[--dashboard 127.0.0.1:9090] [--names NAME[,NAME...] [--kind wood|ore|essence|craft] [--map MAP]] [--carry MIN-MAX]
+[--dashboard 127.0.0.1:9090] [--names NAME[,NAME...] [--kind wood|ore|essence|craft|trade] [--map MAP]] [--carry MIN-MAX]
 Without --names the bots are managed on the dashboard's Bots page.";
 
 /// Region names in the order of their network codes, starting at 1.

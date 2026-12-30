@@ -15,8 +15,7 @@ pub fn usual(tier: i32) -> f64 {
     START[(tier.clamp(1, 6) - 1) as usize]
 }
 
-/// The lowest price a bot asks. It stays above the single gold the blacksmith
-/// pays, or buying from bots to resell there would create gold.
+/// The lowest price a bot asks.
 pub fn floor(tier: i32) -> i64 {
     ((usual(tier) * 0.25) as i64).max(2)
 }

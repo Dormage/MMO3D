@@ -68,8 +68,6 @@ pub struct Item {
     pub key: String,
     pub tier: i32,
     pub count: i32,
-    /// Made by a player, not bought from a shop.
-    pub crafted: bool,
 }
 
 impl Item {
@@ -102,11 +100,10 @@ impl Bag {
             .filter(|(slot, _)| slot.bytes().all(|byte| byte.is_ascii_digit()))
     }
 
-    /// Materials and shop gear. What a crafter made is merchandise, never
-    /// something to wear.
+    /// How many it carries, without what it wears.
     pub fn count(&self, key: &str) -> i32 {
         self.carried()
-            .filter(|(_, item)| item.key == key && !item.crafted)
+            .filter(|(_, item)| item.key == key)
             .map(|(_, item)| item.count)
             .sum()
     }
@@ -293,16 +290,14 @@ impl Reader<'_> {
     }
 
     fn item(&mut self) -> Result<Item> {
-        let mut item = Item {
+        let item = Item {
             uid: self.i64()?,
             key: self.text()?,
             tier: self.i32()?,
             count: self.i32()?,
-            crafted: false,
         };
         self.i32()?;
         let flags = self.u8()?;
-        item.crafted = flags & 1 != 0;
         for flag in [1, 2] {
             if flags & flag != 0 {
                 self.text()?;
@@ -747,7 +742,6 @@ mod tests {
             key: "woodcutting_axe".into(),
             tier: 1,
             count: 1,
-            crafted: false,
         };
         bag.slots.insert("main_hand".into(), axe.clone());
         assert_eq!(bag.count("woodcutting_axe"), 0);

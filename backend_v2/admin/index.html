@@ -29,7 +29,7 @@
   </nav>
   <section class="panel" data-page="bots" id="botPage">
     <div class="toolbar"><h2>Bots</h2><span id="botStatus" role="status">Loading…</span><button id="botStop" disabled>Stop all bots</button></div>
-    <p>Bots play by the same rules as players and walk from map to map. Gatherers sell on the auction house, crafters at the Black Market. A map has 10 trees and 10 rocks at a time, so 3 or 4 bots of one type already use most of them. Every bot starts in simple gear, so dangerous maps earn little. Crafters need gatherers who sell all three kinds of material, and can be robbed on the road.</p>
+    <p>Bots play by the same rules as players and walk from map to map. Gatherers and crafters sell on the auction house. Traders buy gear there and carry it to the Black Market. A map has 10 trees and 10 rocks at a time, so 3 or 4 bots of one type already use most of them. Bots wear simple gear, so dangerous maps earn little. Crafters need gatherers who sell all three kinds of material. Traders need crafters, and can be robbed on the road.</p>
     <form id="botForm">
       <h3>New group</h3>
       <div class="botFields">
@@ -435,6 +435,8 @@
         <label>Gold<input id="questRewardGold" type="number" min="0" max="1000000" value="0"></label>
         <div id="questRewards"></div>
         <button id="questAddReward" type="button">Add reward item</button>
+        <div id="questMarketRewards"></div>
+        <button id="questAddMarketReward" type="button" title="A random item taken out of the Black Market's stock when the quest is turned in">Add item from the Black Market</button>
         <h3>Dialogue · one line per stage, written for a single recording</h3>
         <div class="questGrid">
           <label>Offer<textarea id="dialogueOffer" maxlength="600" rows="3"></textarea></label>

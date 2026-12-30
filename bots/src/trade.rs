@@ -5,14 +5,6 @@ const MILL_WOOD: u8 = 4;
 const SMELT_ORE: u8 = 5;
 const REFINE_ESSENCE: u8 = 6;
 
-/// A tool from the blacksmith.
-pub struct Tool {
-    pub key: &'static str,
-    /// Name of the blacksmith's offer.
-    pub offer: &'static str,
-    pub price: i64,
-}
-
 #[derive(PartialEq, Eq, Clone, Copy, Debug)]
 pub enum Source {
     /// Resource nodes of this kind.
@@ -20,6 +12,8 @@ pub enum Source {
     Monsters,
     /// The crafting bench, with materials from the auction house.
     Bench,
+    /// Cheap gear on the auction house, for the Black Market.
+    Market,
 }
 
 pub struct Trade {
@@ -29,7 +23,7 @@ pub struct Trade {
     pub job: &'static str,
     pub craft: &'static str,
     pub source: Source,
-    pub tool: Option<Tool>,
+    pub tool: Option<&'static str>,
     /// What it brings home.
     pub raw: &'static str,
     /// How to call several of them.
@@ -43,17 +37,13 @@ pub struct Trade {
     pub share: f64,
 }
 
-pub static TRADES: [Trade; 4] = [
+pub static TRADES: [Trade; 5] = [
     Trade {
         kind: "wood",
         job: "a woodcutter",
         craft: "I fell trees and sell the wood",
         source: Source::Nodes("wood"),
-        tool: Some(Tool {
-            key: "woodcutting_axe",
-            offer: "woodaxe",
-            price: 10,
-        }),
+        tool: Some("woodcutting_axe"),
         raw: "wood_log",
         plural: "logs",
         goods: &[
@@ -73,11 +63,7 @@ pub static TRADES: [Trade; 4] = [
         job: "a miner",
         craft: "I dig ore and sell the metal",
         source: Source::Nodes("ore"),
-        tool: Some(Tool {
-            key: "pickaxe",
-            offer: "pick",
-            price: 10,
-        }),
+        tool: Some("pickaxe"),
         raw: "ore",
         plural: "ore",
         goods: &[
@@ -118,6 +104,19 @@ pub static TRADES: [Trade; 4] = [
         job: "a crafter",
         craft: "I make rings, amulets and other gear",
         source: Source::Bench,
+        tool: None,
+        raw: "",
+        plural: "",
+        goods: &[],
+        stations: &[],
+        refine: 0,
+        share: 1.0,
+    },
+    Trade {
+        kind: "trade",
+        job: "a trader",
+        craft: "I buy gear here and carry it to the Black Market",
+        source: Source::Market,
         tool: None,
         raw: "",
         plural: "",

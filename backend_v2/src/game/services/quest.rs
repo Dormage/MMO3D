@@ -9,10 +9,13 @@ use std::hash::{Hash, Hasher};
 
 use indexmap::IndexMap;
 
-use crate::content::quests::{Objective, QuestCatalog, QuestDefinition, required_count};
+use crate::content::quests::{
+    MarketReward, Objective, QuestCatalog, QuestDefinition, required_count,
+};
 use crate::game::models::inventory::{BAG, Bag, consume, numbered, store_item};
 use crate::protocol::messages::quest_update::{ObjectiveState, QuestState, QuestUpdate};
 use crate::sim::state::Sim;
+use crate::storage::market::Prize;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Cause {
@@ -50,8 +53,10 @@ pub struct QuestLog {
     pub view_hash: Option<u64>,
 }
 
-/// Load quest state for a character entering the world. This also performs
-/// Java's automatic `joining_the_world` acceptance.
+const WELCOME: &str = "joining_the_world";
+
+/// Load quest state for a character entering the world. This also performs the
+/// automatic acceptance of the welcome quest.
 pub(crate) fn load(sim: &mut Sim, id: i64) -> Result<(), String> {
     let rows = sim.store.quests(id).map_err(|error| {
         eprintln!("[quest] loading character {id}: {error:#}");
@@ -69,10 +74,8 @@ pub(crate) fn load(sim: &mut Sim, id: i64) -> Result<(), String> {
             },
         );
     }
-    if let Some(welcome) = sim.catalogs.quests.definition("joining_the_world")
-        && welcome.active == Some(true)
-        && !log.states.contains_key("joining_the_world")
-    {
+    let catalog = sim.catalogs.quests.clone();
+    if let Some(welcome) = welcome_quest(sim, &catalog, &log, id)? {
         let mut joined = Progress::default();
         joined.counts.insert("arrival".to_string(), 1);
         let progress =
@@ -81,9 +84,9 @@ pub(crate) fn load(sim: &mut Sim, id: i64) -> Result<(), String> {
             .store
             .accept_quest(
                 id,
-                "joining_the_world",
+                &welcome,
                 &progress,
-                i64::from(sim.catalogs.quests.revision()),
+                i64::from(catalog.revision()),
                 sim.now_ms,
             )
             .map_err(|error| {
@@ -91,11 +94,36 @@ pub(crate) fn load(sim: &mut Sim, id: i64) -> Result<(), String> {
                 "Could not load quests.".to_string()
             })?;
         if accepted {
-            log.states.insert("joining_the_world".to_string(), joined);
+            log.states.insert(welcome, joined);
         }
     }
     sim.quests.insert(id, log);
     Ok(())
+}
+
+/// The welcome quest of the character's home city, unless they have one.
+fn welcome_quest(
+    sim: &Sim,
+    catalog: &QuestCatalog,
+    log: &QuestLog,
+    id: i64,
+) -> Result<Option<String>, String> {
+    let mut quests = vec![WELCOME.to_string()];
+    quests.extend(twins(catalog, WELCOME));
+    if quests.iter().any(|quest| log.states.contains_key(quest)) {
+        return Ok(None);
+    }
+    let home = sim.store.home_city(id).map_err(|error| {
+        eprintln!("[quest] home of character {id}: {error:#}");
+        "Could not load quests.".to_string()
+    })?;
+    Ok(quests.into_iter().find(|quest| {
+        catalog.definition(quest).is_some_and(|definition| {
+            let giver = definition.giver.as_ref();
+            definition.active == Some(true)
+                && giver.is_some_and(|giver| giver.region.as_deref() == Some(home.as_str()))
+        })
+    }))
 }
 
 pub(crate) fn stamp(sim: &Sim, id: i64) -> Option<String> {
@@ -128,6 +156,9 @@ pub(crate) fn accept(sim: &mut Sim, id: i64, quest: &str, npc: i32) -> Result<()
         return Err("Visit the quest giver.".to_string());
     }
     let log = sim.quests.get(&id).ok_or("That quest is unavailable.")?;
+    if twins(&catalog, quest).any(|twin| log.states.contains_key(&twin)) {
+        return Err("You already have this quest from another town.".to_string());
+    }
     if let Some(existing) = log.states.get(quest) {
         return Err(if existing.state == "completed" {
             "You have already completed that quest.".to_string()
@@ -138,7 +169,7 @@ pub(crate) fn accept(sim: &mut Sim, id: i64, quest: &str, npc: i32) -> Result<()
     if definition.active != Some(true) {
         return Err("That quest is no longer offered.".to_string());
     }
-    if !prerequisites_met(quest, log, &definition) {
+    if !prerequisites_met(&catalog, quest, log, &definition) {
         return Err("You have not unlocked that quest.".to_string());
     }
     let accepted = sim
@@ -237,6 +268,7 @@ pub(crate) fn complete(sim: &mut Sim, id: i64, quest: &str, npc: i32) -> Result<
             store_item(&mut next.slots, item, BAG, &sim.catalogs.items)?;
         }
     }
+    let prizes = from_market(sim, &rewards.market, &mut next)?;
     let previous_revision = sim
         .inventories
         .get(&id)
@@ -258,6 +290,11 @@ pub(crate) fn complete(sim: &mut Sim, id: i64, quest: &str, npc: i32) -> Result<
             &progress,
             i64::from(catalog.revision()),
             sim.now_ms,
+            |connection| {
+                prizes
+                    .iter()
+                    .try_for_each(|prize| sim.market.claim(connection, prize, id))
+            },
         )
         .map_err(|error| {
             eprintln!("[quest] completing {quest} for character {id}: {error:#}");
@@ -488,7 +525,8 @@ fn view_parts(
     for (quest, definition) in catalog.definitions() {
         if definition.active == Some(true)
             && !log.states.contains_key(&quest)
-            && prerequisites_met(&quest, log, &definition)
+            && prerequisites_met(catalog, &quest, log, &definition)
+            && !twins(catalog, &quest).any(|twin| log.states.contains_key(&twin))
         {
             available.push(quest);
         }
@@ -560,18 +598,88 @@ fn objectives(definition: &QuestDefinition) -> Vec<Objective> {
         .collect()
 }
 
-fn prerequisites_met(quest: &str, log: &QuestLog, definition: &QuestDefinition) -> bool {
+/// Put random items of the Black Market's stock into the bag. The first weapon
+/// must not depend on what is in stock: a new player has nothing else. The
+/// tools are among the spares because somebody has to gather the materials for
+/// the first gear on a new server.
+fn from_market(sim: &Sim, rewards: &[MarketReward], bag: &mut Bag) -> Result<Vec<Prize>, String> {
+    const TOOLS: [&str; 2] = ["pickaxe", "woodcutting_axe"];
+    const SPARES: [&str; 3] = ["arming_sword", TOOLS[0], TOOLS[1]];
+    let items = &sim.catalogs.items;
+    let mut prizes: Vec<Prize> = Vec::new();
+    for reward in rewards {
+        let suits = |prize: &Prize| {
+            let weapon = !TOOLS.contains(&prize.key.as_str())
+                && items
+                    .slot_for_key(&prize.key)
+                    .is_ok_and(|slot| slot == "main_hand");
+            (weapon || !reward.weapon)
+                && items.definition(&prize.key, prize.tier as i32).is_ok()
+                && prizes.iter().all(|taken| taken.uuid != prize.uuid)
+        };
+        let found = sim
+            .market
+            .choose(reward.lowest.into(), reward.highest.into(), suits)
+            .map_err(|error| {
+                eprintln!("[quest] drawing from the market: {error:#}");
+                "Quest save failed.".to_string()
+            })?;
+        let item = match &found {
+            Some(prize) => {
+                let mut item = bag.mint(&prize.key, prize.tier as i32, 1, items)?;
+                item.instance_id = Some(prize.uuid.clone());
+                item.crafted_by = Some(prize.maker.clone());
+                item
+            }
+            None if reward.weapon => {
+                let spare = SPARES[rand::random_range(0..SPARES.len())];
+                bag.mint(spare, 1, 1, items)?
+            }
+            None => continue,
+        };
+        store_item(&mut bag.slots, item, BAG, items)?;
+        prizes.extend(found);
+    }
+    Ok(prizes)
+}
+
+/// The same quest in other towns.
+fn twins(catalog: &QuestCatalog, quest: &str) -> impl Iterator<Item = String> {
+    let all = catalog.definitions();
+    let root = |id: &str| {
+        let own = all.iter().find(|(key, _)| key == id);
+        own.and_then(|(_, it)| it.same_as.clone())
+            .unwrap_or_else(|| id.to_string())
+    };
+    let origin = root(quest);
+    let twins: Vec<String> = all
+        .iter()
+        .filter(|(id, _)| id != quest && root(id) == origin)
+        .map(|(id, _)| id.clone())
+        .collect();
+    twins.into_iter()
+}
+
+fn prerequisites_met(
+    catalog: &QuestCatalog,
+    quest: &str,
+    log: &QuestLog,
+    definition: &QuestDefinition,
+) -> bool {
+    let done = |quest: &str| {
+        let state = log.states.get(quest);
+        state.is_some_and(|state| state.state == "completed")
+    };
     if quest == "bottled_thunder" && !log.states.contains_key("bee_venom") {
         return false;
     }
     let Some(required) = &definition.requires else {
         return true;
     };
-    required.iter().flatten().all(|quest| {
-        log.states
-            .get(quest)
-            .is_some_and(|state| state.state == "completed")
-    })
+    required
+        .iter()
+        .flatten()
+        .all(|quest| done(quest) || twins(catalog, quest).any(|twin| done(&twin)))
 }
 
 fn ready(
@@ -826,7 +934,7 @@ mod tests {
         let log = sim.quests.get(&1).unwrap();
         assert_eq!(log.states["joining_the_world"].state, "active");
         assert_eq!(log.states["joining_the_world"].counts["arrival"], 1);
-        assert_eq!(stamp(&sim, 1).as_deref(), Some("2:0"));
+        assert_eq!(stamp(&sim, 1).as_deref(), Some("3:0"));
 
         let before = view_of(&mut sim);
         assert!(before.states["joining_the_world"].ready);
@@ -838,7 +946,9 @@ mod tests {
         assert!(before.available.is_empty());
 
         complete(&mut sim, 1, "joining_the_world", 105).unwrap();
-        assert_eq!(sim.inventories[&1].bag.gold, 10);
+        assert_eq!(sim.inventories[&1].bag.gold, 5000);
+        // Nothing is in stock, so there is a plain weapon and nothing else.
+        assert_eq!(sim.inventories[&1].bag.slots.len(), 1);
         assert_eq!(
             sim.quests[&1].states["joining_the_world"].state,
             "completed"
@@ -853,7 +963,116 @@ mod tests {
                 .iter()
                 .any(|value| value.as_str() == "first_savings")
         );
-        assert_eq!(stamp(&sim, 1).as_deref(), Some("2:1"));
+        assert_eq!(stamp(&sim, 1).as_deref(), Some("3:1"));
+    }
+
+    fn stock(sim: &Sim, rows: &[(&str, &str, i32)]) {
+        let connection = sim.store.connect().unwrap();
+        for (uuid, key, tier) in rows {
+            connection
+                .execute(
+                    "INSERT INTO item_instances
+                     (id,item_key,tier,creator_character_id,crafted_by,owner_id,created_ms)
+                     VALUES(?1,?2,?3,1,'Tester',NULL,0)",
+                    rusqlite::params![uuid, key, tier],
+                )
+                .unwrap();
+            connection
+                .execute(
+                    "INSERT INTO market_pool VALUES(?1,?2,?3,1,0)",
+                    rusqlite::params![uuid, key, tier],
+                )
+                .unwrap();
+        }
+    }
+
+    fn left(sim: &Sim) -> Vec<String> {
+        let connection = sim.store.connect().unwrap();
+        let mut rows = connection
+            .prepare("SELECT instance_id FROM market_pool ORDER BY 1")
+            .unwrap();
+        let ids = rows.query_map([], |row| row.get(0)).unwrap();
+        ids.map(Result::unwrap).collect()
+    }
+
+    #[test]
+    fn the_welcome_reward_comes_out_of_the_black_market() {
+        let mut sim = setup();
+        stock(
+            &sim,
+            &[
+                ("a", "pickaxe", 1),
+                ("b", "mace", 1),
+                ("c", "cape", 1),
+                ("d", "cape", 4),
+                ("e", "mace", 5),
+            ],
+        );
+        complete(&mut sim, 1, WELCOME, 105).unwrap();
+        assert_eq!(left(&sim), ["a", "c", "e"]);
+        let got: Vec<_> = sim.inventories[&1]
+            .bag
+            .slots
+            .values()
+            .map(|item| (item.key.as_str(), item.tier, item.instance_id.as_deref()))
+            .collect();
+        assert!(got.contains(&("mace", 1, Some("b"))));
+        assert!(got.contains(&("cape", 4, Some("d"))));
+        assert_eq!(got.len(), 2);
+        let owners: i64 = sim
+            .store
+            .connect()
+            .unwrap()
+            .query_row(
+                "SELECT count(*) FROM item_instances WHERE owner_id=1",
+                [],
+                |row| row.get(0),
+            )
+            .unwrap();
+        assert_eq!(owners, 2);
+        // The reward is given once.
+        assert!(complete(&mut sim, 1, WELCOME, 105).is_err());
+        // The bag with the new items can be loaded again.
+        inventory::load(&mut sim, 1).unwrap();
+        assert_eq!(sim.inventories[&1].bag.slots.len(), 2);
+    }
+
+    #[test]
+    fn a_better_reward_falls_back_to_a_lower_tier_and_a_full_bag_keeps_the_stock() {
+        let mut sim = setup();
+        stock(
+            &sim,
+            &[("a", "mace", 1), ("b", "cape", 2), ("c", "cape", 5)],
+        );
+        let full = sim.inventories.get_mut(&1).unwrap();
+        for slot in 0..BAG {
+            let item = full.bag.mint("mace", 1, 1, &sim.catalogs.items).unwrap();
+            full.bag.slots.insert(slot.to_string(), item);
+        }
+        assert!(complete(&mut sim, 1, WELCOME, 105).is_err());
+        assert_eq!(left(&sim), ["a", "b", "c"]);
+        sim.inventories.get_mut(&1).unwrap().bag.slots.clear();
+        complete(&mut sim, 1, WELCOME, 105).unwrap();
+        assert_eq!(left(&sim), ["c"]);
+    }
+
+    #[test]
+    fn each_city_has_its_own_welcome_and_nobody_gets_both() {
+        let mut sim = sim();
+        let change = "UPDATE characters SET home_city='desert'";
+        sim.store.connect().unwrap().execute(change, []).unwrap();
+        inventory::load(&mut sim, 1).unwrap();
+        load(&mut sim, 1).unwrap();
+        let desert = "joining_the_world_desert";
+        assert_eq!(sim.quests[&1].states.len(), 1);
+        assert_eq!(sim.quests[&1].states[desert].state, "active");
+        assert!(accept(&mut sim, 1, WELCOME, 105).is_err());
+        assert!(view_of(&mut sim).available.is_empty());
+        // Finishing the welcome of either city unlocks the other quests.
+        let log = sim.quests.get_mut(&1).unwrap();
+        log.states[desert].state = "completed".to_string();
+        assert_eq!(accept(&mut sim, 1, "first_savings", 105), Ok(()));
+        assert!(accept(&mut sim, 1, WELCOME, 105).is_err());
     }
 
     #[test]
@@ -876,7 +1095,7 @@ mod tests {
         assert!(ready.states["first_savings"].objectives["ask103"].complete);
 
         complete(&mut sim, 1, "first_savings", 103).unwrap();
-        assert_eq!(sim.inventories[&1].bag.gold, 15);
+        assert_eq!(sim.inventories[&1].bag.gold, 5005);
         assert_eq!(sim.quests[&1].states["first_savings"].state, "completed");
     }
 

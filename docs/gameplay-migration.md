@@ -37,15 +37,11 @@ Offers in `scripts/town_goods.gd` are temporary. Each confirmed action affects o
 
 Run `godot --headless --script tests/test_town_trade.gd` for transactions and `godot --fixed-fps 60 --script tests/test_town_services.gd -- --temporary-bag` with a display for the walk-up and menu flow.
 
-### Blacksmith and regional travel
-
-Click the Blacksmith beside the glowing forge on the left of the [plaza](images/town-plaza.png). Choose **Show me your goods** to open the [shop and bag](images/blacksmith.png) or **Browse Auction House** to see player listings. Drag between grids, right-click, double-click or use the selected item's trade button. Confirm to trade one item. Dragging a purchase to a specific slot requires an empty slot or a matching stack.
-
-The 2D shop `starter_blacksmith` in `content/shops.yml` sells a Straight Guard for 50 gold. The other thirty-four offers are offline samples, including the tier 2 Fire Staff and Druid Staff at 20 gold each. Selling uses the same temporary values as the Black Market. A fresh character can sell spare gear to fund a purchase.
+### Regional travel
 
 Click the [Teleporter](images/teleporter.png) beyond the Crafting Bench. Travel is free. The local menu uses the five playable destinations in `data/regions.json` in place of the old 2D map names. Fairy Brenda waits near each arrival point and returns you to First City. Pick up drops first. The trip preserves the character snapshot, including quests, bank and auction orders, and clears loose drops.
 
-Run `godot --fixed-fps 60 --script tests/test_town_services.gd -- --temporary-bag --smith-only` for the graphical shop flow and `godot --headless --fixed-fps 60 --script tests/test_travel.gd -- --temporary-bag` for all five round trips.
+Run `godot --headless --fixed-fps 60 --script tests/test_travel.gd -- --temporary-bag` for all five round trips.
 
 ### City Bank
 
@@ -114,7 +110,7 @@ The 2D client loads accessories.yml and skills.yml. Rings provide continuous sta
 
 The two speed effects refresh on a new cast and expire on unequip or defeat. The local player currently has very few debuff sources. Nullstone checks the player's effects and leaves enemy effects intact. Server confirmation of bonuses and removals is pending.
 
-[Watch all 16 armor skills at tiers 1 and 6](images/armor-skills.mp4). The scripted Floating Island preview shows the full set at tier 1, then repeats it at tier 6. The offline Blacksmith stocks an example of each piece. Equip one and use the corresponding hotbar key on Floating Island.
+[Watch all 16 armor skills at tiers 1 and 6](images/armor-skills.mp4). The scripted Floating Island preview shows the full set at tier 1, then repeats it at tier 6. Equip one and use the corresponding hotbar key on Floating Island.
 
 | Key | Slot | Cloth | Leather | Mail | Plate |
 | --- | --- | --- | --- | --- | --- |
@@ -125,13 +121,13 @@ The two speed effects refresh on a new cast and expire on unequip or defeat. The
 
 The gestures follow the cast timer. Interrupting Time Skip cancels the gesture before the clock appears. Blink marks both ends of a successful teleport and Dash traces the actual movement path. Both respect existing collision checks. Higher tiers add brighter accents and denser shapes without changing the combat timing.
 
-[Compare the four shield skills at tiers 1 and 6](images/shield-skills.mp4). The preview uses a high-health wolf and scripted hit timing. Buy a shield at the Blacksmith for 22 gold, equip it with a compatible one-handed weapon and use **3** on Floating Island. Timed Block raises the round shield until the next hit or expiry, then flashes gold on a successful block. Tower Wall braces behind a blue barrier. Guarded Advance moves toward the selected enemy with a kite shield. Shield Slam drives the Aspis forward, knocks the enemy back and stuns it. Only the Aspis deals direct shield damage.
+[Compare the four shield skills at tiers 1 and 6](images/shield-skills.mp4). The preview uses a high-health wolf and scripted hit timing. Equip a shield with a compatible one-handed weapon and use **3** on Floating Island. Timed Block raises the round shield until the next hit or expiry, then flashes gold on a successful block. Tower Wall braces behind a blue barrier. Guarded Advance moves toward the selected enemy with a kite shield. Shield Slam drives the Aspis forward, knocks the enemy back and stuns it. Only the Aspis deals direct shield damage.
 
 `scripts/shield_motion.gd` controls the torso pose, guard duration, recoil and recovery. The holder fits the left palm to the grip after the torso turns. Run `godot --headless --fixed-fps 60 --script tests/test_equipment_grip.gd` to sample all four poses.
 
 [Compare basic shots and both bow skills at tiers 1 and 6](images/bow-skills.mp4). The preview uses a stationary wolf with boosted health. Both bows are in the starter bag. Great Bow's Confident Shot has a braced draw and expanding gold rings. Recurve Bow's Silencing Arrow uses a tilted quick release and contracting violet seal. The projectile in `scripts/bow_arrow.gd` follows the target during flight. The existing combat clock still determines whether the shot hits.
 
-[Watch all ten melee skills at tiers 1 and 6](images/melee-skills.mp4). The preview uses a stationary wolf with boosted health. The Blacksmith carries a sample of each melee weapon. Equip one, select an enemy and press **2** within range.
+[Watch all ten melee skills at tiers 1 and 6](images/melee-skills.mp4). The preview uses a stationary wolf with boosted health. Equip one, select an enemy and press **2** within range.
 
 `scripts/melee_motion.gd` layers skill-specific turns, arm motion and follow-through onto the existing attack clips before wrist alignment. `scripts/melee_impact.gd` creates crossed cuts for Rend, rapid alternating arcs for Flurry, a vertical cleave for Execute, hooked cuts for Gouge, ground fractures for Shatter, a radial burst for Bonk, charge streaks for Blood Rush, three piercing trails for Impale, concentric rings for Lunge and returning energy for Harvest. Tier changes affect the visuals without adding damage events. Blood Rush retains its instant resolution.
 
