@@ -17,9 +17,9 @@ mod gather_request;
 mod guild_request;
 mod invalid_packet;
 mod inventory_request;
+mod item_rules;
 mod login;
 mod login_checked;
-mod item_rules;
 mod monster_tiers;
 mod move_request;
 mod quest_request;
@@ -644,6 +644,35 @@ mod tests {
     }
 
     #[test]
+    fn the_teleporter_refuses_smuggled_goods() {
+        use crate::game::services::inventory;
+        for (cargo, role, arrives) in [
+            (false, "player", true),
+            (true, "player", false),
+            (true, crate::storage::store::GM, true),
+        ] {
+            let mut sim = sim();
+            enter(&mut sim);
+            sim.store
+                .connect()
+                .unwrap()
+                .execute("UPDATE accounts SET role=?1", [role])
+                .unwrap();
+            if cargo {
+                let (mut own, mut next) = inventory::copy(&mut sim, 1).unwrap();
+                let item = next.mint("green_spice", 1, 1, &sim.catalogs.items);
+                next.slots.insert("30".to_string(), item.unwrap());
+                inventory::commit(&mut sim, &mut own, next, "test", None).unwrap();
+            }
+            let gate = sim.world.portal("town").unwrap();
+            sim.world.place_for_test(1, gate);
+            super::travel::handle(&mut sim, CONN, 9, Some(1), Some(5)).unwrap();
+            let region = sim.world.snapshot(1).unwrap().region.clone();
+            assert_eq!(region == "desert", arrives, "{cargo} {role}");
+        }
+    }
+
+    #[test]
     fn new_character_returns_to_the_chosen_city_after_travel_and_death() {
         for (code, city) in [(1, "town"), (5, "desert")] {
             let mut sim = sim();
@@ -792,7 +821,10 @@ mod tests {
         assert!(!sim.sessions.contains_key(&CONN));
         assert_eq!(sim.connections[&CONN].state, ConnectionState::Authenticated);
         assert!(sim.connections[&CONN].character_name.is_empty());
-        assert_eq!(roster_message(&packets.try_recv().unwrap().into_packet()), "");
+        assert_eq!(
+            roster_message(&packets.try_recv().unwrap().into_packet()),
+            ""
+        );
         enter(&mut sim);
     }
 

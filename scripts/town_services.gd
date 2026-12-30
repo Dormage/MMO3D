@@ -20,6 +20,7 @@ var bench := preload("res://scripts/crafting_panel.gd").new()
 var hunter_title := "Hunter"
 var auction: Control
 var smith: Control
+var smuggler: Control
 var bank: Control
 var menu := preload("res://scripts/town_menu.gd").new()
 var quest_menu := preload("res://scripts/quest_dialog.gd").new()
@@ -30,6 +31,8 @@ var roster: Dictionary = {}
 var approaches := {}
 var last_layout: Dictionary = {}
 var last_gates := {}
+var city_contacts: Array[Node3D] = []
+var city_loops: Dictionary[int, AnimationPlayer] = {}
 var chatter := 2.0
 var speaker := 0
 const Camp = preload("res://scripts/smuggler_camp.gd")
@@ -48,10 +51,12 @@ func _villager(key: String) -> StaticBody3D:
 	game.map.add_child(body)
 	# Villagers can move in the editor without a nav bake. Leave the pick
 	# ray (mask 11) active without blocking the player's path (mask 3).
-	body.collision_layer = 8 if RegionState.current_id() == "town" else 2
+	body.collision_layer = 8 if RegionState.current_id() in ["town","desert"] else 2
 	body.add_child(actor)
 	actor.name = key
 	body.set_meta("person",key)
+	if roster[key].get("activity","") in ["skywatch","shisha"]:
+		city_contacts.append(body)
 	var hit := CollisionShape3D.new()
 	var shape := CapsuleShape3D.new()
 	shape.radius = .4
@@ -70,9 +75,11 @@ func _remove_actor(id: int) -> void:
 		menu.cancel()
 	labels[id].queue_free()
 	labels.erase(id)
+	city_contacts.erase(bodies[id])
 	bodies[id].queue_free()
 	bodies.erase(id)
 	approaches.erase(id)
+	city_loops.erase(id)
 
 ## The travel gate moved in the map editor. Some gates are built into the map.
 func _apply_gate(gates: Dictionary) -> void:
@@ -93,6 +100,9 @@ func _apply_layout(layout: Dictionary) -> void:
 		return
 	if layout.is_empty() or layout.region != RegionState.current_id() or is_same(layout,last_layout):
 		return
+	# Keep a pending walk-to-talk tied to the actor across live editor moves.
+	var following := target >= 1000 and approaches.has(target)
+	var old_approach: Vector3 = approaches.get(target, Vector3.INF)
 	var first_sync := last_layout.is_empty()
 	last_layout = layout
 	if roster.is_empty():
@@ -117,6 +127,13 @@ func _apply_layout(layout: Dictionary) -> void:
 		if not bodies.has(id):
 			if id >= 1000:
 				_register(id,_villager(row.key))
+				if bodies[id] in city_contacts:
+					var actor: Node = bodies[id].get_node(row.key)
+					var idle := actor.find_child("AnimationPlayer",true,false) as AnimationPlayer
+					city_loops[id] = idle
+					var smoke := actor.find_child("BowlSmoke",true,false) as MultiMeshInstance3D
+					if smoke:
+						idle.set_meta("smoke",smoke.material_override)
 			elif id == Goods.MARKET and RegionState.current_id()=="ruins2":
 				_register(id,_dealer())
 			else:
@@ -135,6 +152,11 @@ func _apply_layout(layout: Dictionary) -> void:
 	for id in bodies.keys():
 		if not keep.has(id):
 			_remove_actor(id)
+	if menu.visible and menu.station >= 1000 and bodies.has(menu.station) and not _near(menu.station):
+		menu.cancel()
+	if following and target >= 1000 and approaches.has(target) and approaches[target] != old_approach:
+		if not game.player.defeated and not get_tree().has_group("rpg_modal"):
+			interact(target)
 	if bodies.has(Goods.HUNTER):
 		_refresh_hunter()
 
@@ -192,6 +214,9 @@ func _setup_panels() -> void:
 	smith = preload("res://scripts/smith_panel.gd").new()
 	add_child(smith)
 	menu.smith_requested.connect(smith.open)
+	smuggler = preload("res://scripts/smuggler_panel.gd").new()
+	add_child(smuggler)
+	menu.smuggler_requested.connect(smuggler.open)
 	add_child(bank)
 	# Keep market controls above the online HUD and below item tooltips.
 	var exchange := CanvasLayer.new()
@@ -262,6 +287,7 @@ func connect_inventory(client: Node) -> void:
 		extractor.client = client
 		add_child(extractor)
 		smith.client = client
+		smuggler.client = client
 		bank.client = client
 		auction.client = client
 	quest_menu.client = client
@@ -280,10 +306,25 @@ func connect_inventory(client: Node) -> void:
 			while not RegionState.portal_position.is_finite():
 				await get_tree().physics_frame
 		var point: Vector3 = RegionState.portal_position if client.remote else RETURN_GATES[RegionState.current_id()]
-		# The dragon lair uses its own obsidian portal mesh; keep the trigger
-		# body but suppress the tiny Fairy Brenda dressing there.
-		_register(Goods.PORTAL,Furniture.new().return_gate(game.map,point,spawn,
-				RegionState.current_id() not in ["dragon_lair", "dragon_lair_review"]))
+		var lair := RegionState.current_id() in ["dragon_lair", "dragon_lair_review"]
+		var gate := Furniture.new().return_gate(game.map,point,spawn,not lair)
+		if lair:
+			# The travel anchor stays on walkable ground. The disc itself is
+			# several metres above and behind it, so pick its actual geometry.
+			var disc := game.map.find_child("SM_PortalSurface",true,false) as MeshInstance3D
+			if disc and disc.mesh:
+				var hit := CollisionShape3D.new()
+				# A solid disc avoids ray misses at the triangle fan's shared tip.
+				var shape := CylinderShape3D.new()
+				var bounds := disc.get_aabb()
+				shape.radius = bounds.get_longest_axis_size() * .5
+				shape.height = .24
+				hit.shape = shape
+				gate.add_child(hit)
+				var normals: PackedVector3Array = disc.mesh.surface_get_arrays(0)[Mesh.ARRAY_NORMAL]
+				var align := Basis(Quaternion(Vector3.UP, normals[0].normalized()))
+				hit.global_transform = disc.global_transform * Transform3D(align, bounds.get_center())
+		_register(Goods.PORTAL,gate)
 	if road_portals == null:
 		road_portals = preload("res://scripts/road_portals.gd").new()
 		road_portals.name = "RoadPortals"
@@ -294,17 +335,23 @@ func connect_inventory(client: Node) -> void:
 			client.local.stations[id] = bodies[id].global_position
 		# The offline development client can preview the shipped posts. Live
 		# sessions always get the authoritative layout (including editor edits).
-		var posts := "res://server/npc_posts.json"
-		if RegionState.current_id() == "town" and FileAccess.file_exists(posts):
+		var region := RegionState.current_id()
+		if region in ["town","desert"]:
 			roster = JSON.parse_string(FileAccess.get_file_as_string(Cast.ROSTER))
-			var defaults: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(posts))
-			for row in defaults.town:
+			var defaults: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/city_contacts.json"))
+			var residents: Array = defaults[region]
+			var posts := "res://server/npc_posts.json"
+			if region == "town" and FileAccess.file_exists(posts):
+				residents.append_array(JSON.parse_string(FileAccess.get_file_as_string(posts)).town)
+			for row in residents:
 				if row.key == "crown_watch": # Already deployed by CityWatch.
 					continue
 				var resident := _villager(row.key)
 				resident.global_position = Vector3(row.x,row.height,row.z)
 				resident.rotation_degrees.y = row.yaw
 				_register(int(row.id),resident)
+				client.local.stations[int(row.id)] = resident.global_position
+				client.local.smugglers[int(row.id)] = row.key
 
 # Fixed world-space anchors shared by offline play and the navigation exporter.
 # The First City gate is part of the town furniture.
@@ -318,8 +365,8 @@ const RETURN_GATES := {
 	"ruins2": Vector3(3.8,2.45,0),
 	# Near enough for her safe ring to cover the arrival spot at 0, 0.
 	"cave2": Vector3(0,0,-2.6),
-	"dragon_lair": Vector3(0,0,40.35),
-	"dragon_lair_review": Vector3(0,0,40.35),
+	"dragon_lair": Vector3(3.25,0,41.75),
+	"dragon_lair_review": Vector3(3.25,0,41.75),
 }
 
 func _travel(destination: String) -> void:
@@ -424,6 +471,23 @@ func _hud_regions() -> Array[Rect2]:
 		regions.append(net.chat.collapse.get_global_rect())
 	return regions
 
+# Start late joiners at the same point in the activity. Let the animation
+# run normally between corrections so a network stall never freezes a pose.
+func _sync_city_loops(tick: float) -> void:
+	if tick < 0:
+		return
+	var seconds := tick * .01
+	for idle in city_loops.values():
+		if idle.current_animation != "Idle" or not idle.is_playing():
+			continue
+		var duration: float = idle.current_animation_length
+		var phase := fposmod(seconds,duration)
+		var drift := absf(phase-idle.current_animation_position)
+		if minf(drift,duration-drift) > .15:
+			idle.seek(phase,true)
+		if idle.has_meta("smoke"):
+			idle.get_meta("smoke").set_shader_parameter("plume_time",fposmod(seconds,100.0))
+
 func _process(_delta: float) -> void:
 	if RegionState.transition_in_progress:
 		return
@@ -432,6 +496,8 @@ func _process(_delta: float) -> void:
 	if menu.client.remote and game.player.network:
 		_apply_layout(game.player.network.npc_layout)
 		_apply_gate(game.player.network.teleports)
+		if not city_loops.is_empty():
+			_sync_city_loops(game.player.network.clock)
 		chatter -= _delta
 		if chatter <= 0 and not bodies.is_empty():
 			chatter = 2.3
@@ -527,6 +593,10 @@ func handle(event: InputEvent) -> bool:
 			return false
 		target = pick(event.position)
 		if target:
+			# The lair arch is a doorway, with no NPC to inspect first.
+			if target == Goods.PORTAL and RegionState.current_id() in ["dragon_lair", "dragon_lair_review"]:
+				interact(target)
+				return true
 			if game.combat:
 				# A walking player can select and approach in one left click.
 				# Capture movement before inspection sends a target request.
@@ -586,7 +656,9 @@ func _quest_mark(id: int) -> Color:
 	return tint
 
 func _has_service(id: int) -> bool:
-	return id < 1000 and id not in [Goods.HUNTER, Goods.GUIDE]
+	if id >= 1000:
+		return Goods.SMUGGLING.npcs.has(bodies[id].get_meta("person"))
+	return id not in [Goods.HUNTER, Goods.GUIDE]
 
 func _open(id: int) -> void:
 	if game.player.network and game.combat and game.combat.hud.engagement==2:
@@ -625,6 +697,9 @@ func _open_service(id: int) -> void:
 		var key: String = bodies[id].get_meta("person")
 		Cast.gesture(bodies[id].get_node(key),"Talk")
 		menu.station = id
+		if Goods.SMUGGLING.npcs.has(key):
+			menu.smuggler(id,key,roster[key].name)
+			return
 		menu.present(roster[key].name,roster[key].line,[{"id":"leave","text":"Farewell."}])
 	elif id in [Goods.BANKER,Goods.AUCTIONEER]:
 		Cast.gesture(bodies[id].get_node("Officer"),"Talk")

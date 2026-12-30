@@ -5,6 +5,7 @@ use crate::events::{Event, InventoryRequest};
 use crate::game::models::inventory::Command;
 use crate::sim::state::Sim;
 
+#[allow(clippy::too_many_arguments)]
 pub(super) fn handle(
     sim: &mut Sim,
     request: InventoryRequest,
@@ -12,6 +13,7 @@ pub(super) fn handle(
     shop: Option<String>,
     offer: String,
     dest: String,
+    amount: i64,
 ) -> Result<Vec<Event>> {
     let Some(mut prepared) = common::prepare(sim, request, "buy")? else {
         return Ok(Vec::new());
@@ -24,8 +26,16 @@ pub(super) fn handle(
         shop,
         offer: Some(offer),
         dest,
+        amount,
         ..Command::default()
     };
+    if let Some(npc) = common::smuggler(sim, request.id, station) {
+        let result = prepared
+            .bag
+            .smuggle(&command, &npc, &sim.catalogs.items)
+            .map(|()| OpOutcome::committed());
+        return common::finish(sim, prepared, result);
+    }
     let result = prepared
         .bag
         .trade(

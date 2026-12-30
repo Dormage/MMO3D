@@ -10,6 +10,7 @@ use crate::events::{Event, InventoryEvent, MovementEvent};
 use crate::game::combat::frame;
 use crate::game::models::combat::CombatEvent;
 use crate::game::models::nav::Point;
+use crate::game::models::npc::NpcLayout;
 use crate::game::models::session::Session;
 use crate::game::services::gathering::GatheringState;
 use crate::game::services::inventory as inventory_service;
@@ -26,7 +27,9 @@ use crate::protocol::messages::item_rules::ItemRules;
 use crate::protocol::messages::monster_snapshot::{MonsterEntry, MonsterSnapshot};
 use crate::protocol::messages::monster_tiers::MonsterTiers;
 use crate::protocol::messages::music_layout::{self, MusicLayout};
-use crate::protocol::messages::npc_layout::{NpcLayoutMessage, SCENERY_SINCE_BUILD};
+use crate::protocol::messages::npc_layout::{
+    CONTACTS_SINCE_BUILD, NpcActor, NpcLayoutMessage, drawn_since,
+};
 use crate::protocol::messages::roster::Roster;
 use crate::protocol::messages::safe_zones::{self, SafeZones};
 use crate::protocol::messages::social_update::SocialUpdate;
@@ -45,6 +48,16 @@ const MONSTER_SNAPSHOT_TICKS: u64 = 20;
 /// On maps with more living monsters, every player gets the closest ones only.
 /// One message has room for about 2,000.
 const MONSTERS_SENT: usize = 512;
+
+/// The NPCs that a client of this build has models for.
+fn actors_for(layout: &NpcLayout, build: i32) -> Vec<NpcActor> {
+    let mut actors = layout.packet_actors().to_vec();
+    actors.retain(|actor| {
+        let scenery = layout.actor(actor.id).is_none();
+        build >= drawn_since(&actor.key, scenery)
+    });
+    actors
+}
 
 pub(super) fn handle(sim: &mut Sim, tick: u64, moving: Vec<i64>) -> Result<Vec<Event>> {
     super::publish_dashboard(sim, tick);
@@ -73,7 +86,7 @@ pub(super) fn handle(sim: &mut Sim, tick: u64, moving: Vec<i64>) -> Result<Vec<E
     let mut monster_snapshots: HashMap<String, crate::protocol::EncodedPayload> = HashMap::new();
     let mut safe_payloads: HashMap<String, crate::protocol::EncodedPayload> = HashMap::new();
     let mut crowds: HashMap<String, Vec<MonsterEntry>> = HashMap::new();
-    let mut npc_payloads: HashMap<(String, bool), crate::protocol::EncodedPayload> = HashMap::new();
+    let mut npc_payloads: HashMap<(String, i32), crate::protocol::EncodedPayload> = HashMap::new();
     let mut resource_views: HashMap<String, Arc<Vec<GatheringState>>> = HashMap::new();
     let mut resource_signatures: HashMap<String, u64> = HashMap::new();
     let mut rosters: HashMap<String, Option<Arc<Roster>>> = HashMap::new();
@@ -256,24 +269,13 @@ pub(super) fn handle(sim: &mut Sim, tick: u64, moving: Vec<i64>) -> Result<Vec<E
             sim.send_payload(conn, ack, &payload);
         }
         if let Some(layout) = sim.world.npcs(&region) {
-            // Older clients lack the models of the scenery.
-            let cache_key = (region.clone(), build >= SCENERY_SINCE_BUILD);
+            // Older clients lack the models of some characters.
+            let cache_key = (region.clone(), build.min(CONTACTS_SINCE_BUILD));
             if !npc_payloads.contains_key(&cache_key) {
-                let legacy;
-                let actors = if build >= SCENERY_SINCE_BUILD {
-                    layout.packet_actors()
-                } else {
-                    legacy = layout
-                        .packet_actors()
-                        .iter()
-                        .filter(|actor| layout.actor(actor.id).is_some())
-                        .cloned()
-                        .collect::<Vec<_>>();
-                    &legacy
-                };
+                let actors = actors_for(layout, build);
                 let message = NpcLayoutMessage {
                     region: layout.region(),
-                    actors,
+                    actors: &actors,
                 };
                 npc_payloads.insert(cache_key.clone(), message.encoded_payload()?);
             }
@@ -645,6 +647,34 @@ fn monster_snapshot(
         Err(error) => {
             eprintln!("[session] encoding monster snapshot for {region}: {error}");
             None
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::path::Path;
+
+    use super::*;
+    use crate::game::models::nav::NavigationMap;
+
+    #[test]
+    fn clients_only_hear_of_npcs_they_can_draw() {
+        let root = Path::new(env!("CARGO_MANIFEST_DIR"));
+        for (city, contact, resident) in [("town", 1500, 1400), ("desert", 1501, 1300)] {
+            let map = NavigationMap::load(&root.join(format!("maps/{city}.nav"))).unwrap();
+            let dir = tempfile::tempdir().unwrap();
+            let layout =
+                NpcLayout::new(&map, dir.path(), &root.join("../data"), &root.join("data"))
+                    .unwrap();
+            let sees = |build, id| actors_for(&layout, build).iter().any(|npc| npc.id == id);
+            for (build, scenery, contacts) in
+                [(18, false, false), (19, true, false), (20, true, true)]
+            {
+                assert!(sees(build, 103));
+                assert_eq!(sees(build, resident), scenery);
+                assert_eq!(sees(build, contact), contacts);
+            }
         }
     }
 }

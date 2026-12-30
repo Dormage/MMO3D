@@ -1,7 +1,7 @@
 """Rebuild the decorative GLB with Blender -b --factory-startup -P tools/build_lair_relics.py.
 
 Authored in the same XY plane as build_dragon_lair. The original cavern stays
-the only source of collision. UV.x selects a finish in lair_relics.gdshader.
+the only source of collision. Vault crystals use facet UVs. Other batches use UV.x to select a relic finish.
 """
 import bpy
 import math
@@ -60,7 +60,7 @@ def circle(center, x, y, angle):
     return center + x*cos(angle) + y*sin(angle)
 
 
-def spindle(a, b, profile, color, sides=6, kind=0, phase=0):
+def spindle(a, b, profile, color, sides=6, kind=0, phase=0, crystal=None):
     """Faceted lathe, profile in fractional distance along the axis and metres."""
     axis = (b-a).normalized()
     x = axis.cross(east if abs(axis.x)<.8 else north).normalized()
@@ -79,7 +79,17 @@ def spindle(a, b, profile, color, sides=6, kind=0, phase=0):
             if not r:
                 corners.pop(0)
                 heights.pop(0)
-            facet(corners, color, kind, heights, hue)
+            if crystal is None:
+                facet(corners, color, kind, heights, hue)
+            else:
+                # The cap and hanging points taper to U=.5. Store the
+                # remaining width with the palette and per-face brightness.
+                start = len(vertices)
+                vertices.extend(corners)
+                faces.append(tuple(range(start, start + len(corners))))
+                for t, v_coord in zip(([0, 1, 1, 0] if s else [0, 1, .5]), heights):
+                    uv.append((t, 1.0-v_coord))
+                    paint.append((crystal, color[0] * 4 * hue, float(t != .5), 1.0))
 
 
 def bar(a, b, r, color, kind=0, sides=5):
@@ -182,6 +192,9 @@ def niche(deg):
 
 # Irregular columnar joints break up the bare cave walls. The feet sit
 # against solid rock and the upper fan continues out of the ceiling.
+# Match the nearest foreground growth.
+stations = [(0,1), (24,1), (45,0), (135,0), (164,0), (180,1),
+            (225,1), (252,1), (282,0), (315,0), (338,1), (360,1)]
 for side in range(4):
     for i in range(29):
         deg = side*90+i*90/29
@@ -192,11 +205,13 @@ for side in range(4):
         h = rng.uniform(4.5,17.4)
         foot = d*(r+.06)
         top = d*(r-1.6-.009*h*h) + x*rng.uniform(-.74,.74)+up*h
+        blue = min(stations, key=lambda a: abs(a[0]-deg))[1]
         spindle(foot-up*.4, top, [(0,w*1.3),(.64,w),(.94,w*.86),(1,w*.26),(1,0)],
-                rng.choice([stone,slate,(.16,.145,.225)]), 6, 0, rng.random())
+                rng.choice([stone,slate,(.16,.145,.225)]), 6, 0, rng.random(), crystal=blue)
         if i%2:
             tip = d*(r-5.04)+up*rng.uniform(11.9,19.5)
-            spindle(d*(r-1.25)+up*27,tip,[(0,w*1.51),(.55,w*.74),(.72,w*.48),(1,0)],stone)
+            spindle(d*(r-1.25)+up*27,tip,[(0,w*1.51),(.55,w*.74),(.72,w*.48),(1,0)],stone, crystal=blue)
+    batch("VaultCrystal_%d"%side)
     for a in [[19,54],[127,161],[203,246],[294,338]][side]:
         niche(a)
     batch("Vault_%d"%side)

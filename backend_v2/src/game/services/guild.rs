@@ -5,9 +5,7 @@
 
 use crate::events::session::ClientReply;
 use crate::events::{Event, QuestEvent};
-use crate::game::models::inventory::{
-    BAG, Bag, Inventory, numbered, require, store_item, take,
-};
+use crate::game::models::inventory::{BAG, Bag, Inventory, numbered, require, store_item, take};
 use crate::game::models::session::Session;
 use crate::game::services::{inventory, social};
 use crate::ids::ConnId;
@@ -238,6 +236,10 @@ fn move_item(sim: &mut Sim, id: i64, request: &GuildRequest, deposit: bool) -> R
         require(
             !sim.catalogs.items.rules(&source.key).no_trade,
             "This item cannot be traded.",
+        )?;
+        require(
+            !sim.catalogs.items.rules(&source.key).contraband,
+            "The bank does not take smuggled goods.",
         )?;
         require(
             source.instance_id.is_none() || count == source.count,

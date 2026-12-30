@@ -972,6 +972,7 @@ pub(super) async fn item_rules(
         no_destroy,
         no_trade,
         no_sell,
+        contraband: set("contraband").unwrap_or(false),
     };
     await_admin(&state, |reply| AdminEvent::EditItemRules {
         key,

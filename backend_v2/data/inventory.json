@@ -372,6 +372,21 @@
       10
     ]
   },
+  "SMUGGLING": {
+    "stack": 1,
+    "price": 10,
+    "reward": 20,
+    "npcs": {
+      "tobin": {
+        "sells": "green_spice",
+        "buys": "white_powder"
+      },
+      "qadir": {
+        "sells": "white_powder",
+        "buys": "green_spice"
+      }
+    }
+  },
   "materials": {
     "venom_extractor": 2401,
     "ore": 2201,
@@ -401,6 +416,8 @@
     "prism_shard": -101,
     "azure_scale": -102,
     "solar_thread": -103,
-    "primordial_shard": -104
+    "primordial_shard": -104,
+    "green_spice": 2501,
+    "white_powder": 2502
   }
 }

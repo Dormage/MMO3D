@@ -12,12 +12,9 @@ Outputs:
     art/dragon_lair/build_report.json
 
 The cave is a closed, roofed chamber (about 70 x 69 m, deliberately irregular)
-with a 35 m vault.  A small built vestibule hangs off its south wall: teams can
-reach the portal, prepare behind a 4.9 m doorway, and only then step into the
-boss arena.  The dragon enters in Godot at the origin; the portal sits on the
-vestibule's south wall (Blender -Y, glTF +Z).  Blender's -Y is glTF +Z after the
-exporter's Y-up conversion, so the dragon and the player both face the portal
-at +Z in Godot.
+with a 35 m vault.  An entrance hall opens through a 4.9 m doorway
+in the south wall. The return arch leans against its east wall so it faces
+both the players and their overhead camera.
 
 The cave shell uses inward-facing normals and double-sided materials.  The
 solid props (boulders, crystals, gold piles, portal frame) are closed meshes and
@@ -84,15 +81,14 @@ ND = 16                     # vault rings
 DOME_END = 0.94
 FLOOR_X_HALF = 40.0
 FLOOR_NORTH = 36.5
-FLOOR_SOUTH = -47.0
+FLOOR_SOUTH = -51.0
 FLOOR_RUNE_Z = 0.026
 RUNE_SCALE = 1.65
 HALL_OPEN_SEGMENTS = 4      # angular segments removed from the south wall
 HALL_OPEN_ROWS = 5          # wall rings removed: ~7.2 m tall doorway
 
-# These are recomputed below, once cave_radius() is available, so the vestibule
-# hangs off the actual irregular south wall rather than an assumed radius.
-PORTAL_Y = -43.0
+# Construct the arch about the origin facing +Y, then mount it on the east wall.
+PORTAL_Y = 0.0
 PORTAL_Z = 4.00
 PORTAL_R_OUT = 4.35
 PORTAL_R_IN = 3.10
@@ -118,24 +114,24 @@ def cave_radius(theta):
 # ---------------------------------------------------------------------------
 # Portal vestibule: a short built room outside the south cave wall
 # ---------------------------------------------------------------------------
-# The room is intentionally shallow: teams step out of the portal, prepare in a
-# 14 x 9 m safe pocket, then pass a 4.9 m wide doorway into the boss chamber.
 # All the room's surfaces are part of SM_Cave so the roof, walls and collision
 # travel with the lair.  The cave shell's south opening is cut from the same
 # angular faces, so the two shells meet without a hidden wall in between.
-ROOM_WIDTH = 14.0
-ROOM_DEPTH = 9.0
-ROOM_HEIGHT = 11.5
+ROOM_WIDTH = 20.0
+ROOM_DEPTH = 14.0
+ROOM_HEIGHT = 16.0
 ROOM_HALF_W = ROOM_WIDTH * 0.5
 ROOM_NORTH_Y = -(cave_radius(-pi * 0.5) + 0.65)
 ROOM_SOUTH_Y = ROOM_NORTH_Y - ROOM_DEPTH
 DOOR_HALF_W = 2.45
 DOOR_HEIGHT = 6.8
 
-PORTAL_Y = ROOM_SOUTH_Y + 0.90
-PORTAL_FRONT = PORTAL_Y + PORTAL_DEPTH * 0.5
-SPAWN_GODOT_Z = -PORTAL_Y - 5.0
-RETURN_GATE_GODOT_Z = -PORTAL_Y - 1.7
+SPAWN_GODOT_Z = 41.75
+RETURN_GATE_X = 3.25  # clear ground in front of the plinth
+PORTAL_BASE_X = 6.0
+# Keep the stone footing level. Tip the disc, ornaments and frame as one.
+PLINTH = Matrix.Translation((PORTAL_BASE_X, -SPAWN_GODOT_Z, 0)) @ Matrix.Rotation(pi / 2, 4, 'Z')
+ARCH = PLINTH @ Matrix.Rotation(radians(22), 4, 'X')
 
 
 def wall_height(theta):
@@ -376,14 +372,39 @@ room_floor_emit = np.stack([0.18 + vein * 0.06, 0.20 + vein * 0.018,
 room_floor_e_path = TEX_DIR / "lair_floor_room_e.png"
 write_png(room_floor_e_path, room_floor_emit)
 
-# Gold detail is deliberately coin-scale: the two large hoard mounds need to
-# read as piled treasure under the new warm practicals, not as smooth dunes.
-gold_w1, gold_w2 = worley(TEX_N, 56, 123)
-gold_cell = 1.0 - sstep_np(0.10, 0.40, gold_w1)
-gold_noise = fbm(TEX_N, 18, 3, 124)
-gold_h = 0.45 + 0.34 * gold_cell + 0.10 * gold_noise + 0.12 * (gold_w2 - gold_w1)
-gold_normal = normal_from_height(gold_h, 7.0)
-gold_rough = 0.19 + 0.24 * sstep_np(0.06, 0.58, gold_w2) + 0.04 * gold_noise
+# Stamp overlapping coins in depth order on a seamless ten-metre tile.
+# The same dies drive colour, raised rims, the diamond mint mark and polish.
+def mint_hoard(n):
+    rng = random.Random(123)
+    color = np.full((n, n, 3), (0.32, 0.135, 0.042))
+    relief = np.zeros((n, n))
+    polish = np.full((n, n), 0.56)
+    pad = math.ceil(.225 * n / 10 * 1.17)
+    grid = np.arange(-pad, pad + 1)
+    for _ in range(3100):
+        x, y = rng.randrange(n), rng.randrange(n)
+        radius = rng.uniform(.125, .225) * n / 10
+        a = rng.uniform(0, tau)
+        u = (grid[:, None] * cos(a) + grid * sin(a)) / radius
+        v = (grid * cos(a) - grid[:, None] * sin(a)) / (radius * rng.uniform(.65, 1))
+        r = np.hypot(u, v)
+        rim = np.exp(-((r - .83) / .068) ** 2)
+        mark = np.exp(-((abs(u) + abs(v) - .42) / .095) ** 2)
+        die = .36 * rim + .22 * mark
+        shade = .69 + .18 * v + .12 * u + die - .42 * sstep_np(.88, 1., r)
+        tint = np.array([1., rng.uniform(.66, .90), rng.uniform(.11, .33)])
+        ix = np.ix_((grid + y) % n, (grid + x) % n)
+        color[ix] *= (.48 + .52 * sstep_np(.98, 1.17, r))[..., None]
+        face = r < 1.
+        color[ix] = np.where(face[..., None], shade[..., None] * tint, color[ix])
+        relief[ix] = np.where(face, .32 + .14 * u + die - .28 * sstep_np(.86, 1., r), relief[ix])
+        polish[ix] = np.where(face, rng.uniform(.26, .47) - .26 * die, polish[ix])
+    return color, normal_from_height(relief, 3.5), polish
+
+
+gold_color, gold_normal, gold_rough = mint_hoard(TEX_N)
+gold_path = TEX_DIR / "lair_gold.png"
+write_png(gold_path, gold_color)
 gold_n_path = TEX_DIR / "lair_gold_n.png"
 gold_r_path = TEX_DIR / "lair_gold_r.png"
 write_png(gold_n_path, gold_normal)
@@ -512,6 +533,7 @@ IMG_FLOOR_N = load_image(floor_n_path, "T_LairFloorNormal", "Non-Color")
 IMG_FLOOR_R = load_image(floor_r_path, "T_LairFloorRough", "Non-Color")
 IMG_FLOOR_E = load_image(floor_e_path, "T_LairFloorEmit", "sRGB")
 IMG_FLOOR_ROOM_E = load_image(room_floor_e_path, "T_LairFloorRoomEmit", "sRGB")
+IMG_GOLD = load_image(gold_path, "T_LairGold")
 IMG_GOLD_N = load_image(gold_n_path, "T_LairGoldNormal", "Non-Color")
 IMG_GOLD_R = load_image(gold_r_path, "T_LairGoldRough", "Non-Color")
 IMG_BONE = load_image(bone_path, "T_LairBone")
@@ -587,9 +609,10 @@ make_material("Lair_FloorRoom", base=(1.0, 1.0, 1.0), rough=0.78, metal=0.04,
               emission_image=IMG_FLOOR_ROOM_E, emission_strength=0.28, double_sided=True)
 make_material("Lair_Obsidian", base=(0.035, 0.025, 0.065), rough=0.28, metal=0.20)
 make_material("Lair_Slate", base=(0.024, 0.020, 0.032), rough=0.70, metal=0.0)
-make_material("Lair_Gold", base=(0.80, 0.38, 0.04), rough=0.42, metal=0.20,
-              emission=(1.0, 0.40, 0.06), emission_strength=0.06,
-              normal_image=IMG_GOLD_N, normal_strength=1.5,
+make_material("Lair_Coin", base=(0.80, 0.38, 0.04), rough=0.42, metal=0.20,
+              emission=(1.0, 0.40, 0.06), emission_strength=0.06)
+make_material("Lair_Gold", image=IMG_GOLD, metal=0.46, emit_image=True,
+              emission_strength=0.27, normal_image=IMG_GOLD_N, normal_strength=1.0,
               rough_image=IMG_GOLD_R)
 make_material("Lair_Bronze", base=(0.36, 0.22, 0.06), rough=0.44, metal=0.55,
               emission=(0.35, 0.16, 0.04), emission_strength=0.02)
@@ -674,7 +697,7 @@ class MB:
                 if explicit is not None:
                     uv.data[li].uv = explicit[corner]
                     continue
-                if uv_mode == "floor":
+                if uv_mode == "floor" or self.fmats[poly.index] == "Lair_Gold":
                     u, v = co.x / uv_scale, co.y / uv_scale
                 elif uv_mode == "portal":
                     u = 0.5 + co.x / (2.0 * PORTAL_R_IN)
@@ -706,7 +729,7 @@ class MB:
 # ---------------------------------------------------------------------------
 def build_floor():
     mb = MB("SM_Ground")
-    nx, ny = 96, 108
+    nx, ny = 96, 114
     vids = []
     for iy in range(ny + 1):
         y = FLOOR_SOUTH + (FLOOR_NORTH - FLOOR_SOUTH) * iy / ny
@@ -760,10 +783,8 @@ def build_safe_floor():
 def add_vestibule_shell(mb):
     """Build the attached safe room as one continuous, inward-facing shell.
 
-    It is deliberately a compact, built room (flat floor, flat roof, a 4.9 x
-    6.8 m doorway) rather than more cave: the team needs a legible safe pocket,
-    and the doorway makes the transition into the fight readable from both
-    sides.  All faces share the room corners, so the shell is a single island
+    The flat roof leaves headroom for the camera above the arch. All faces
+    share the room corners, so the shell is a single island
     except for the open door and open floor edge.
     """
     x0, x1 = -ROOM_HALF_W, ROOM_HALF_W
@@ -979,18 +1000,22 @@ def add_portal_frame():
             # other coplanar (QA: 59 glyph z-fight pairs).
             c.y = PORTAL_FRONT + 0.008 * bi
             add_oriented_box(mb, c, u, v, V((0, 1, 0)), length, width, 0.030, mat)
-    # Low threshold under the ring, slightly into the cave.
-    sx, sy, sz = 4.9, 1.0, 0.34
-    cy = PORTAL_Y + 0.55
+    ring_end = len(mb.verts)
+    # Extend the plinth all the way to the wall to close the gap behind the arch.
+    sx, sy, sz = 4.9, (ROOM_HALF_W - PORTAL_BASE_X + 1.55) / 2, 0.34
+    cy = 1.55 - sy
     cz = 0.17
     add_oriented_box(mb, (0, cy, cz), (1, 0, 0), (0, 1, 0), (0, 0, 1), sx, sy, sz, "Lair_Rock")
     # A few obsidian blocks holding the threshold.
     for sx in (-1, 1):
-        # Inset in Y from the 2.0 m deep rock slab: matching depths made the
+        # Inset in Y from the rock slab: matching depths made the
         # front and back faces coplanar (QA: 10 Rock/Obsidian z-fight pairs).
         add_oriented_box(mb, (sx * 3.4, PORTAL_Y + 0.55, 0.55),
                          (1, 0, 0), (0, 1, 0), (0, 0, 1), 0.65, 0.80, 0.35, "Lair_Obsidian")
     ob = mb.build(uv_mode="tri", uv_scale=10.0, recalc=True)
+    for vertex in ob.data.vertices:
+        vertex.co = (ARCH if vertex.index < ring_end else PLINTH) @ vertex.co
+    ob.data.update()
 
     # Flat swirling portal, filling the inner opening.
     mbp = MB("SM_PortalSurface")
@@ -1014,7 +1039,7 @@ def add_portal_frame():
         o1 = mbp.v(rim_out * cos(t1), PORTAL_Y - 0.065, PORTAL_Z + rim_out * sin(t1))
         o0 = mbp.v(rim_out * cos(t0), PORTAL_Y - 0.065, PORTAL_Z + rim_out * sin(t0))
         mbp.quad(i0, i1, o1, o0, "Lair_GlyphCyan")
-    mbp.build(uv_mode="portal", uv_scale=1.0)
+    mbp.build(uv_mode="portal", uv_scale=1.0).data.transform(ARCH)
     return ob
 
 
@@ -1080,7 +1105,7 @@ def add_spire(mb, bx, by, base_z, height, base_r, tip_r, mat="Lair_Rock", seed=0
         mb.tri(rows[-1][i], rows[-1][ni], tip_center, mat)
 
 
-def add_crystal(mb, base, tip, radius, mat, tipmat, seed=0, sides=6, base_cap=True):
+def add_crystal(mb, base, tip, radius, mat, seed=0, sides=6, base_cap=True):
     rng = random.Random(seed)
     b = V(base)
     t = V(tip)
@@ -1111,15 +1136,20 @@ def add_crystal(mb, base, tip, radius, mat, tipmat, seed=0, sides=6, base_cap=Tr
     if base_cap:
         for i in range(sides):
             ni = (i + 1) % sides
-            mb.tri(base_c, rows[0][ni], rows[0][i], mat)
+            mb.tri(base_c, rows[0][ni], rows[0][i], mat,
+                   uvs=((0.5, 1), (1, 1), (0, 1)))
+    # U spans each facet. glTF flips V, giving the shader a continuous
+    # root-to-tip gradient even on small tilted satellite shards.
     for k in range(len(rows) - 1):
+        lower, upper = 1 - stops[k], 1 - stops[k + 1]
         for i in range(sides):
             ni = (i + 1) % sides
-            m = mat if k < len(rows) - 2 else tipmat
-            mb.quad(rows[k][i], rows[k][ni], rows[k + 1][ni], rows[k + 1][i], m)
+            mb.quad(rows[k][i], rows[k][ni], rows[k + 1][ni], rows[k + 1][i], mat,
+                    uvs=((0, lower), (1, lower), (1, upper), (0, upper)))
     for i in range(sides):
         ni = (i + 1) % sides
-        mb.tri(rows[-1][i], rows[-1][ni], tip_c, tipmat)
+        mb.tri(rows[-1][i], rows[-1][ni], tip_c, mat,
+               uvs=((0, 1 - stops[-1]), (1, 1 - stops[-1]), (0.5, 0)))
 
 
 def add_crystal_cluster(mb, cx, cy, base_z, main_mat, seed, anchor_name=None,
@@ -1155,7 +1185,7 @@ def add_crystal_cluster(mb, cx, cy, base_z, main_mat, seed, anchor_name=None,
             mat = "Lair_ShardBlue" if main_mat != "Lair_ShardBlue" else "Lair_ShardViolet"
         # The base sits inside the rock plinth; its cap is hidden, and two
         # coincident caps produced a coplanar ShardBlue pair (QA: 1 pair).
-        add_crystal(mb, (bx, by, z0 - 0.35 * size), tip, r, mat, "Lair_ShardPale",
+        add_crystal(mb, (bx, by, z0 - 0.35 * size), tip, r, mat,
                     seed=seed * 1000 + i, sides=6, base_cap=False)
         top = max(top, z0 + h)
     # Satellite growths make each hero cluster read as one natural formation.
@@ -1171,7 +1201,7 @@ def add_crystal_cluster(mb, cx, cy, base_z, main_mat, seed, anchor_name=None,
         tip2 = (bx2 + rng.uniform(-0.25, 0.25) * size,
                 by2 + rng.uniform(-0.25, 0.25) * size, z0 + h2)
         add_crystal(mb, base2, tip2, rng.uniform(0.11, 0.20) * size,
-                    "Lair_ShardPale" if j % 2 else main_mat, "Lair_ShardPale",
+                    "Lair_ShardPale" if j % 2 else main_mat,
                     seed=seed * 1000 + 100 + j, sides=5, base_cap=False)
     # Two tiny crown shards around the main spear.
     for j in range(2):
@@ -1183,7 +1213,7 @@ def add_crystal_cluster(mb, cx, cy, base_z, main_mat, seed, anchor_name=None,
         add_crystal(mb, (bx3, by3, z0 - 0.18 * size),
                     (bx3 + 0.22 * size * cos(aa3), by3 + 0.22 * size * sin(aa3),
                      z0 + h3), rng.uniform(0.10, 0.16) * size,
-                    main_mat, "Lair_ShardPale", seed=seed * 1000 + 200 + j,
+                    main_mat, seed=seed * 1000 + 200 + j,
                     sides=5, base_cap=False)
     if anchor_name:
         add_empty(anchor_name, (cx, cy, max(2.0, 0.5 * top + 1.0)), anchor_parent)
@@ -1237,7 +1267,7 @@ def add_gold_pile(mb, cx, cy, rx, ry, height, seed):
     return BVHTree.FromPolygons(pile_verts, pile_tris, epsilon=0.0)
 
 
-def add_coin(mb, x, y, surface_z, r, thick, mat="Lair_Gold", seed=0, sides=7):
+def add_coin(mb, x, y, surface_z, r, thick, mat="Lair_Coin", seed=0, sides=10):
     """A tilted gold disc seated on the supplied surface height.
 
     surface_z is the top of the floor/pile under the coin, not the coin's
@@ -1628,8 +1658,7 @@ def add_crystal_sconce(mb, wall_anchor, inward, seed, main_mat):
         tip = (base + inward * rng.uniform(0.55, 1.0)
                + tangent * rng.uniform(-0.22, 0.22)
                + V((0.0, 0.0, rng.uniform(0.85, 1.35))))
-        add_crystal(mb, base, tip, rng.uniform(0.13, 0.22), main_mat,
-                    "Lair_ShardPale", seed * 10 + j, sides=5, base_cap=False)
+        add_crystal(mb, base, tip, rng.uniform(0.13, 0.22), main_mat, seed * 10 + j, sides=5, base_cap=False)
 
 
 def add_wall_crystal_bloom(mb, theta_deg, z, seed):
@@ -1667,7 +1696,7 @@ def add_wall_crystal_bloom(mb, theta_deg, z, seed):
         tip = (base + inward * (length * 0.80 + rng.uniform(0.0, 0.25))
                + tangent * (tx * 0.16 + rng.uniform(-0.24, 0.24))
                + V((0.0, 0.0, length * 0.72 + rng.uniform(0.0, 0.30))))
-        add_crystal(mb, base, tip, rr, mat, "Lair_ShardPale",
+        add_crystal(mb, base, tip, rr, mat,
                     seed * 100 + j, sides=5, base_cap=False)
 
 
@@ -2531,7 +2560,7 @@ for side in (-1.0,):
 wall_plaque(glyph_detail_mb, (0.0, ROOM_NORTH_Y, 8.02), (1.0, 0.0, 0.0),
             (0.0, -1.0, 0.0), 5.50, 1.05, "Lair_GlyphCyan",
             "Lair_GlyphViolet", cols=5, rows=1, seed=4)
-# Portal lintel on the room's south wall (normal points north into the room).
+# Ward on the room's south wall (normal points north into the room).
 # tangent is -X here so the right-handed (tangent x up = inward normal)
 # basis keeps every plaque box outward-facing on the south wall.
 wall_plaque(glyph_detail_mb, (0.0, ROOM_SOUTH_Y, 9.72), (-1.0, 0.0, 0.0),
@@ -2634,7 +2663,7 @@ for k, (sx, height, seed, main_mat) in enumerate([
         tip_h = hh + rng.uniform(1.6, 2.9)
         add_crystal(rocks_mb, (bx2, by2, hh), (bx2 + rng.uniform(-0.25, 0.25),
                     by2 + rng.uniform(-0.25, 0.25), tip_h),
-                    rng.uniform(0.28, 0.44), main_mat, "Lair_ShardPale",
+                    rng.uniform(0.28, 0.44), main_mat,
                     seed * 100 + j, sides=5, base_cap=False)
     for j in range(3):
         aa = tau * (j + 0.55) / 3.0
@@ -2643,7 +2672,7 @@ for k, (sx, height, seed, main_mat) in enumerate([
         add_crystal(rocks_mb, (bx2, by2, 0.18),
                     (bx2 + rng.uniform(-0.4, 0.4), by2 + rng.uniform(-0.4, 0.4),
                      0.90 + rng.uniform(0.0, 0.8)),
-                    rng.uniform(0.16, 0.28), main_mat, "Lair_ShardPale",
+                    rng.uniform(0.16, 0.28), main_mat,
                     seed * 100 + 20 + j, sides=5, base_cap=False)
     # Shards erupting from the room-facing faces of the leystone.  The bases
     # are deliberately buried inside the taper; only the tips emerge.
@@ -2654,8 +2683,7 @@ for k, (sx, height, seed, main_mat) in enumerate([
         base = (bx2, by - rr * 0.55, hz)
         tip = (bx2 + rng.uniform(-0.55, 0.55),
                base[1] - rng.uniform(0.80, 1.55), hz + rng.uniform(0.60, 1.45))
-        add_crystal(rocks_mb, base, tip, rng.uniform(0.16, 0.28), main_mat,
-                    "Lair_ShardPale", seed * 1000 + j, sides=5, base_cap=False)
+        add_crystal(rocks_mb, base, tip, rng.uniform(0.16, 0.28), main_mat, seed * 1000 + j, sides=5, base_cap=False)
 
 # Stalactites hanging from the vault.
 for k in range(46):
@@ -2698,10 +2726,14 @@ for k, (deg, frac, seed) in enumerate([(58, 0.82, 1500), (122, 0.82, 1600)]):
     for i in range(110):
         for attempt in range(40):
             a = rng.uniform(0, tau)
-            d = rng.uniform(4.1, 5.3)
+            # A few long spills lead out from the mound. Bias most of the
+            # loose coins toward its foot so there is no circular moat.
+            edge = math.hypot(3.3 * cos(a), 2.8 * sin(a))
+            reach = 1.35 + .75 * sin(3 * a + k) + .25 * cos(5 * a)
+            d = edge + rng.random() ** 2 * reach
             px = gx + d * cos(a)
             py = gy + d * sin(a)
-            r = rng.uniform(0.13, 0.27)
+            r = rng.uniform(0.115, 0.215)
             hit = pile_bvh.ray_cast(V((px, py, 6.0)), V((0, 0, -1)))
             if hit[0] is not None:
                 continue
@@ -2713,7 +2745,7 @@ for k, (deg, frac, seed) in enumerate([(58, 0.82, 1500), (122, 0.82, 1600)]):
             continue
         thick = rng.uniform(0.025, 0.05)
         surf = floor_height(px, py)
-        add_coin(props_mb, px, py, surf, r, thick, "Lair_Gold", seed + 1000 + i)
+        add_coin(props_mb, px, py, surf, r, thick, "Lair_Coin", seed + 1000 + i)
         placed_here.append((px, py, r))
     # a few bones and gems seated on the hoard.  Both used to take a random
     # height above the pile, so some hovered (QA: a floating 22-vertex gem) and
@@ -2746,7 +2778,7 @@ for k, (deg, frac, seed) in enumerate([(58, 0.82, 1500), (122, 0.82, 1600)]):
         add_crystal(props_mb, (px, py, base_z),
                     (px + rng.uniform(-0.3, 0.3), py + rng.uniform(-0.3, 0.3),
                      base_z + rng.uniform(0.8, 1.7)),
-                    rng.uniform(0.09, 0.18), "Lair_ShardViolet", "Lair_ShardPale",
+                    rng.uniform(0.09, 0.18), "Lair_ShardViolet",
                     seed + 3000 + i, sides=5)
 
 # A half-buried dragon fossil in the north wall.  From the safe-room doorway
@@ -2759,7 +2791,7 @@ add_fossil(props_mb)
 # space beside the portal without adding more shadow-casting lights.
 add_crystal_sconce(props_mb, (-ROOM_HALF_W, room_center_y, 5.0), (1.0, 0.0, 0.0),
                    2401, "Lair_ShardBlue")
-add_crystal_sconce(props_mb, (ROOM_HALF_W, room_center_y, 5.0), (-1.0, 0.0, 0.0),
+add_crystal_sconce(props_mb, (ROOM_HALF_W, room_center_y, 11.0), (-1.0, 0.0, 0.0),
                    2402, "Lair_ShardBlue")
 add_crystal_sconce(props_mb, (-5.75, ROOM_SOUTH_Y, 6.30), (0.0, 1.0, 0.0),
                    2403, "Lair_ShardViolet")
@@ -2787,23 +2819,24 @@ for k, deg in enumerate([38, 64, 90, 116, 142]):
               PORTAL_Z + (PORTAL_R_OUT - 0.16) * sin(th)))
     tip = base + radial * (0.42 + 0.22 * (k % 2)) + V((0, 0, 0.35 + 0.25 * (k % 2)))
     add_crystal(portal_props, base, tip, 0.16 + 0.05 * (k % 3),
-                "Lair_ShardViolet" if k % 2 else "Lair_ShardBlue", "Lair_ShardPale",
+                "Lair_ShardViolet" if k % 2 else "Lair_ShardBlue",
                 1900 + k, sides=5)
 portal_props_ob = portal_props.build(uv_mode="tri", uv_scale=6.0, recalc=True)
+portal_props_ob.data.transform(ARCH)
 
 # ---------------------------------------------------------------------------
 # Anchors
 # ---------------------------------------------------------------------------
-add_empty("FX_Light_Portal", (0.0, PORTAL_FRONT + 0.8, 4.4))
+add_empty("FX_Light_Portal", ARCH @ V((0.0, 2.8, PORTAL_Z)))
 add_empty("FX_Light_Altar", (0.0, 0.0, 0.6))
 add_empty("FX_Light_CaveFill", (0.0, -2.0, 24.0))
 add_empty("FX_Spawn", (0.0, -SPAWN_GODOT_Z, 0.0))
-add_empty("FX_Portal", (0.0, PORTAL_Y, 0.0))
+add_empty("FX_Portal", ARCH @ V((0.0, PORTAL_Y, PORTAL_Z)))
 add_empty("FX_Target_Dragon", (0.0, 0.0, 6.0))
 add_empty("FX_Spot_Key", (0.0, 0.0, 31.0))
 add_empty("FX_Spot_Rim", (0.0, 12.0, 24.0))
 add_empty("FX_Spot_Front", (0.0, -16.0, 12.0))
-add_empty("FX_PortalThreshold", (0.0, PORTAL_Y + 0.5, 0.4))
+add_empty("FX_PortalThreshold", PLINTH @ V((0.0, 0.5, 0.4)))
 
 
 # ---------------------------------------------------------------------------
@@ -2876,11 +2909,12 @@ report = {
     "triangles": total_tris,
     "objects": stats,
     "materials": materials,
-    "portal": {"center_y": PORTAL_Y, "center_z": PORTAL_Z,
-               "center_godot_z": -PORTAL_Y,
+    "portal": {"center_blender": list(ARCH @ V((0, 0, PORTAL_Z))),
+               "center_godot_z": SPAWN_GODOT_Z,
+               "base_godot_x": PORTAL_BASE_X, "return_gate_godot_x": RETURN_GATE_X,
                "radius_outer": PORTAL_R_OUT, "radius_inner": PORTAL_R_IN,
                "spawn_godot_z": SPAWN_GODOT_Z, "spawn_blender_y": -SPAWN_GODOT_Z,
-               "return_gate_godot_z": RETURN_GATE_GODOT_Z},
+               "return_gate_godot_z": SPAWN_GODOT_Z},
     "vestibule": {"width_m": ROOM_WIDTH, "depth_m": ROOM_DEPTH,
                   "height_m": ROOM_HEIGHT,
                   "north_wall_godot_z": -ROOM_NORTH_Y,
@@ -2893,5 +2927,6 @@ REPORT_OUT.write_text(json.dumps(report, indent=2))
 print("@@RESULT " + json.dumps(report))
 
 # Save a clean asset file.  Packed images make it self-contained.
+bpy.context.preferences.filepaths.save_version = 0
 bpy.ops.wm.save_as_mainfile(filepath=str(BLEND_OUT))
 print("@@SAVED " + str(BLEND_OUT))

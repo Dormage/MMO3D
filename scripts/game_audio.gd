@@ -6,6 +6,7 @@ const VOICE_ROOT := "res://assets/audio/quests/"
 const COMBAT_TRACK := "sobioor/combat/Dune Skirmish Loop"
 const MUSIC_DB := -15.0
 const SFX_DB := -10.0
+const HEARING_RANGE := 24.0
 var variation := RandomNumberGenerator.new()
 var impact_take := {}
 var charge := AudioStreamPlayer.new()
@@ -274,13 +275,31 @@ func weapon_contact(attacker: CharacterBody3D, armor: bool, skill := "", weapon 
 		# Keep the skill's weight underneath the distinct surface contact.
 		skill_impact(skill,-10.)
 
-## A tool meets a rock or a trunk. Work is no fight, so the music stays.
-func gather(actor: CharacterBody3D, key: String) -> void:
-	key = "impacts/"+key
-	if actor == hero:
-		cue(key,-4.,true)
-	else:
-		peer_contact(actor,"GatherImpact",key,1.,-19.)
+## Give the finishing sounds their own voices so they can overlap the last hit.
+func gather(origin: Node3D, key: String) -> void:
+	if origin == hero:
+		cue("impacts/"+key,-4.,true)
+		return
+	if not _audible(origin):
+		return
+	var channel := "GatherImpact"
+	var gain := -19.
+	match key:
+		"ore_break": channel = "GatherBreak"
+		"tree_crack":
+			channel = "TreeCrack"
+			gain = -16.
+		"tree_crash":
+			channel = "TreeCrash"
+			gain = -15.
+	var source := _peer_voice(origin,channel)
+	# Keep spatial panning, but measure range from the player. The overhead
+	# camera is already 18–26 m away even when standing beside a tree.
+	source.attenuation_model = AudioStreamPlayer3D.ATTENUATION_DISABLED
+	source.max_distance = 0.
+	var distance := hero.global_position.distance_to(origin.global_position)
+	var falloff := 1.-smoothstep(3.,HEARING_RANGE,distance)
+	_play_contact(source,"impacts/"+key,1.,gain+linear_to_db(maxf(falloff,.001)))
 
 func impact(own: bool) -> void:
 	combat()
@@ -298,10 +317,10 @@ class PeerVoice extends AudioStreamPlayer3D:
 			threshold = -1.
 			stop()
 
-func _audible(peer: CharacterBody3D) -> bool:
-	return focused and not closing and peer.is_visible_in_tree() and is_instance_valid(hero) and hero.global_position.distance_squared_to(peer.global_position) <= 24.*24.
+func _audible(peer: Node3D) -> bool:
+	return focused and not closing and peer.is_visible_in_tree() and is_instance_valid(hero) and hero.global_position.distance_squared_to(peer.global_position) <= HEARING_RANGE*HEARING_RANGE
 
-func _peer_voice(peer: CharacterBody3D, channel: String) -> PeerVoice:
+func _peer_voice(peer: Node3D, channel: String) -> PeerVoice:
 	var source := peer.get_node_or_null(channel) as PeerVoice
 	if not source:
 		source = PeerVoice.new()
@@ -316,7 +335,9 @@ func _peer_voice(peer: CharacterBody3D, channel: String) -> PeerVoice:
 func peer_contact(actor: CharacterBody3D, channel: String, key: String, pitch := 1., gain := -17.) -> void:
 	if not _audible(actor):
 		return
-	var source := _peer_voice(actor,channel)
+	_play_contact(_peer_voice(actor,channel),key,pitch,gain)
+
+func _play_contact(source: PeerVoice, key: String, pitch: float, gain: float) -> void:
 	source.stream = _sample(key)
 	source.pitch_scale = pitch*variation.randf_range(.94,1.06)
 	source.volume_db = gain+linear_to_db(variation.randf_range(.94,1.06))

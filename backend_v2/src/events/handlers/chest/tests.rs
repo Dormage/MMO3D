@@ -466,6 +466,42 @@ fn a_player_kill_leaves_a_random_half_for_the_killer_alone() {
 }
 
 #[test]
+fn a_killer_can_take_all_smuggled_goods() {
+    for _ in 0..6 {
+        let mut sim = empty_sim();
+        let scout = hero(&mut sim, "Scout");
+        let rogue = hero(&mut sim, "Rogue");
+        let _ = sim.world.spawn(scout, "wetlands");
+        let _ = sim.world.spawn(rogue, "wetlands");
+        let catalog = sim.catalogs.items.clone();
+        let (mut inventory, mut next) = inventory::copy(&mut sim, scout).unwrap();
+        next.slots.clear();
+        for slot in 0..35 {
+            let item = next.mint("white_powder", 1, 1, &catalog).unwrap();
+            next.slots.insert(slot.to_string(), item);
+        }
+        inventory::commit(&mut sim, &mut inventory, next, "test", None).unwrap();
+        let (mut inventory, mut next) = inventory::copy(&mut sim, rogue).unwrap();
+        next.slots.clear();
+        inventory::commit(&mut sim, &mut inventory, next, "test", None).unwrap();
+
+        die(&mut sim, scout, Some(rogue));
+        let bag = &sim.inventories[&scout].bag;
+        assert!(bag.slots.is_empty() && bag.drops.is_empty());
+        let request = request(&sim, rogue);
+        run(
+            &mut sim,
+            &mut engine(),
+            vec![Event::Inventory(InventoryEvent::PickupNearby { request })],
+        );
+        let bag = &sim.inventories[&rogue].bag;
+        assert!(bag.drops.is_empty());
+        assert_eq!(bag.slots.len(), 35);
+        assert!(bag.slots.values().all(|item| item.key == "white_powder"));
+    }
+}
+
+#[test]
 fn a_killer_never_loots_what_cannot_be_traded_or_destroyed() {
     for _ in 0..8 {
         let mut sim = empty_sim();

@@ -70,6 +70,8 @@
  "coal":{"name":"Cole Ironhand","role":"Journeyman smith","height":1.76,"colors":["83452f","251918","385d79","f18038"],"ambient":true,"activity":"forge","greenmarch":"beard"},
  "fiddle":{"name":"Willa Lark","role":"Fiddler","height":1.76,"colors":["f2aa80","cf6a2f","226452","e6b943"],"ambient":true,"activity":"fiddle","greenmarch":"braid"},
  "toasty":{"name":"Otto Oats","role":"Miller on a break","height":1.76,"colors":["cc784a","844522","8c4430","f3cc83"],"ambient":true,"activity":"cider","greenmarch":"cap"},
+ "qadir":{"name":"Qadir","role":"Bazaar dreamer","height":1.8,"colors":["b86d45","432338","512371","13b7ad"],"activity":"shisha","ashkari":"wrap","manner":1,"line":"Was that you, or the carpet?"},
+ "tobin":{"name":"Tobin Reed","role":"Sky watcher","height":2.32,"colors":["da905f","813728","255f54","f39c31"],"activity":"skywatch","greenmarch":"cap","manner":-1,"line":"Wait a moment. I nearly had it."},
  "salim":{"name":"Salim","role":"Mint tea host","height":1.76,"colors":["a8603c","3c2430","136676","ffab21"],"ambient":true,"activity":"tea","ashkari":"wrap"},
  "yasra":{"name":"Yasra","role":"Caravan storyteller","height":1.76,"colors":["bf7550","2c1a28","ab1853","2de0bf"],"ambient":true,"activity":"story","ashkari":"veil"},
  "zahir":{"name":"Zahir","role":"Carpet weaver","height":1.76,"colors":["75432e","26233c","9c1944","ffc347"],"ambient":true,"activity":"weave","ashkari":"wrap"},

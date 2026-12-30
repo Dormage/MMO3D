@@ -112,6 +112,46 @@ func run() -> void:
 		ok = ok and cut.patch.visible and cut.view.size==Vector2i(256,256)
 		for roof in roofs:
 			ok = ok and roof.layers==1 and roof.material_overlay==null and roof.visible
+	# Align a speaker between the hero and camera, with the stacked
+	# roofs still in place. The cut must include both characters.
+	# Separate this fixture from the real world layout.
+	for actor in get_nodes_in_group(cut.NPC_GROUP):
+		actor.hide()
+	var speaker := Node3D.new()
+	game.add_child(speaker)
+	speaker.add_to_group(cut.NPC_GROUP)
+	var bystander := Node3D.new()
+	game.add_child(bystander)
+	bystander.add_to_group(cut.NPC_GROUP)
+	# Closer but off to the side. It used to suppress the farther blocker.
+	bystander.global_position = game.player.global_position + game.camera.global_basis.x * 1.55 + game.camera.global_basis.z * .5
+	speaker.global_position = game.player.global_position + game.camera.global_basis.z * 1.8
+	await capture()
+	var mask: Image = cut.silhouette.get_texture().get_image()
+	var bounds := mask.get_used_rect()
+	print("SPEAKER hero mask=",bounds," clearance=",cut.blend.get_shader_parameter("hero_depth")-cut.slice.near)
+	ok = ok and bounds.has_point(mask.get_size()/2) and bounds.size.x < mask.get_width()/2
+	ok = ok and cut.slice.near < cut.blend.get_shader_parameter("hero_depth")-2.5
+	ok = ok and cut.blend.get_shader_parameter("speaker_count") == 2
+	var aligned_near: float = cut.slice.near
+	bystander.global_position = game.player.global_position + game.camera.global_basis.z * 1.25
+	await capture()
+	ok = ok and cut.blend.get_shader_parameter("overlap") and cut.blend.get_shader_parameter("speaker_count") == 2
+	ok = ok and is_equal_approx(aligned_near,cut.slice.near)
+	bystander.queue_free()
+	speaker.global_position += game.camera.global_basis.x * 1.1
+	await capture()
+	ok = ok and cut.slice.near > aligned_near and cut.slice.near < aligned_near + 1.7
+	speaker.global_position += game.camera.global_basis.x * 1.35
+	await capture()
+	ok = ok and cut.silhouette.render_target_update_mode == SubViewport.UPDATE_DISABLED
+	ok = ok and not cut.blend.get_shader_parameter("overlap")
+	ok = ok and cut.blend.get_shader_parameter("speaker_count") == 1
+	ok = ok and cut.slice.near > aligned_near
+	speaker.queue_free()
+	await capture()
+	ok = ok and cut.blend.get_shader_parameter("speaker_count") == 0
+	ok = ok and is_equal_approx(cut.slice.near,cut.blend.get_shader_parameter("hero_depth")-cut.CLEARANCE)
 	unload_current_scene()
 	await create_timer(.4).timeout
 	if not ok:

@@ -3,6 +3,7 @@ signal travel_requested(destination: String)
 signal craft_requested
 signal smith_requested
 signal bank_requested
+signal smuggler_requested(station: int, npc: String, title: String, selling: bool)
 signal auction_requested(mode: String)
 const Quests := preload("res://scripts/quests.gd")
 var quest_revision := -1
@@ -24,6 +25,22 @@ func start(id: int) -> void:
 	station = id
 	notice = ""
 	_home()
+
+## What each smuggler has to say. The other one lives across the dangerous maps.
+const SMUGGLERS := {
+	"tobin":"Wait a moment. I nearly had it...\n\nYou walk, yes? My green spice wants to see the desert. Qadir in Ashkari gives %d gold for a pouch, and you get it from me for %d. When you come back, bring me his white powder. It makes the sky hold still. I pay the same.\n\nTake as many as you dare. The road knows what you carry.",
+	"qadir":"Was that you, or the carpet?\n\nSit, sit. My white powder has a friend in Greenmarch. Tobin, he talks to clouds. He gives %d gold for a pouch, and you get it from me for %d. And bring me his green spice. Without it the carpet will not fly. I pay the same.\n\nTake as many as you dare. The road knows what you carry."
+}
+var dealer := {}
+
+func smuggler(id: int, npc: String, title: String) -> void:
+	station = id
+	page = "smuggler"
+	dealer = {"npc":npc,"title":title}
+	present(title,SMUGGLERS[npc] % [Goods.SMUGGLING.reward,Goods.SMUGGLING.price],[
+		{"id":"smuggle","text":"I will help you with this task for a reward."},
+		{"id":"gifts","text":"I bring gifts from a far land."},
+		{"id":"leave","text":"Farewell."}])
 
 func _home() -> void:
 	page = "home"
@@ -182,6 +199,7 @@ func _choice(id: String) -> void:
 				present("Quest completed",quest.complete_text+"\n\nReceived   "+Quests.rewards(client.catalog,quest),
 					[{"id":"leave","text":"Farewell."}])
 		"open_bank": bank_requested.emit()
+		"smuggle","gifts": smuggler_requested.emit(station,dealer.npc,dealer.title,id == "gifts")
 		"submit","browse","orders": auction_requested.emit(id)
 		"back": _home()
 		"buy","sell":

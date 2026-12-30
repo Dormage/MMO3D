@@ -225,12 +225,16 @@ static func inventory_request(intent: Dictionary) -> Variant:
 			_text(buffer, String(intent.get("shop", "")))
 			_text(buffer, String(intent.get("offer", "")))
 			_text(buffer, String(intent.get("dest", "")))
+			if intent.has("amount"):
+				buffer.put_32(int(intent.amount))
 		8:
 			buffer.put_32(int(intent.get("station", 0)))
 			_text(buffer, String(intent.get("shop", "")))
 			_text(buffer, String(intent.get("src", "")))
 			buffer.put_64(int(intent.get("uid", 0)))
 			buffer.put_32(int(intent.get("price", 0)))
+			if intent.has("amount"):
+				buffer.put_32(int(intent.amount))
 		9, 10:
 			buffer.put_32(int(intent.get("station", 0)))
 			_text(buffer, String(intent.get("offer", "")))
@@ -463,7 +467,7 @@ static func item_rules(payload: PackedByteArray) -> Variant:
 	for i in reader.u16():
 		var key := reader.text()
 		var bits := reader.u8()
-		rules[key] = {"no_destroy":bits&1 != 0,"no_trade":bits&2 != 0,"no_sell":bits&4 != 0}
+		rules[key] = {"no_destroy":bits&1 != 0,"no_trade":bits&2 != 0,"no_sell":bits&4 != 0,"contraband":bits&8 != 0}
 	return _done(reader, rules)
 
 static func npc_layout(payload: PackedByteArray) -> Variant:

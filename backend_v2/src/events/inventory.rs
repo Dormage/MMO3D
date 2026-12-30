@@ -57,6 +57,7 @@ event_enum! {
             shop: Option<String>,
             offer: String,
             dest: String,
+            amount: i64,
         },
         Sell = "sell" {
             request: InventoryRequest,
@@ -65,6 +66,7 @@ event_enum! {
             src: String,
             uid: i64,
             price: i32,
+            amount: i64,
         },
         Craft = "craft" {
             request: InventoryRequest,

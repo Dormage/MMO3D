@@ -2,7 +2,7 @@ use anyhow::Result;
 
 use crate::events::handlers::inventory::common::{self, OpOutcome};
 use crate::events::{Event, InventoryRequest};
-use crate::game::models::inventory::Command;
+use crate::game::models::inventory::{Command, require};
 use crate::sim::state::Sim;
 
 #[allow(clippy::too_many_arguments)]
@@ -30,9 +30,18 @@ pub(super) fn handle(
         to,
         ..Command::default()
     };
+    let items = &sim.catalogs.items;
+    // Goods handed in here could be taken out in another city without the walk.
+    let hidden = prepared.bag.banked_contraband(items);
     let result = prepared
         .bag
-        .bank(&command, near_banker, &sim.catalogs.items)
+        .bank(&command, near_banker, items)
+        .and_then(|()| {
+            require(
+                prepared.bag.banked_contraband(items) <= hidden,
+                "The bank does not take smuggled goods.",
+            )
+        })
         .map(|()| OpOutcome::committed());
     common::finish(sim, prepared, result)
 }

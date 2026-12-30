@@ -4378,6 +4378,7 @@ fn item_rules_go_only_to_clients_that_ask_and_again_after_an_edit() {
         no_destroy: true,
         no_trade: true,
         no_sell: true,
+        contraband: false,
     };
     sim.catalogs.items.set_test_rules("relic_kharoz", rules);
     let sent = frames(&mut sim, 20);
@@ -4464,8 +4465,7 @@ fn clients_learn_their_account_type_on_joining_and_when_it_changes() {
             [],
         )
         .unwrap();
-    sim.inventories
-        .insert(1, Inventory::new(1, Bag::default()));
+    sim.inventories.insert(1, Inventory::new(1, Bag::default()));
     let mut session = Session::new(
         ConnId(1),
         1,

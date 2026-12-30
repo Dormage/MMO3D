@@ -2,7 +2,7 @@ extends Node3D
 ## The Black Dragon Lair's living set dressing.
 ##
 ## The region GLB is a closed, irregular ~70 x 69 m chamber with a 35 m vault,
-## a short built vestibule around the portal, rune circle, crystals and hoard.
+## a 20 × 14 m entrance hall around the portal, rune circle, crystals and hoard.
 ## This script adds the offline dragon preview, the crystal/portal lights
 ## and the actual outlet for the portal shader, then temporarily darkens the
 ## shared Atmosphere environment.  Every shared value is captured and restored
@@ -84,14 +84,14 @@ const BROOD_SPAWNS := [
 ## whose empties have been renamed.  The larger chamber needs wider accent
 ## ranges than the original 40 m room.
 const OMNIS := {
-	"FX_Light_Portal": {"pos": Vector3(0, 4.4, 41.69), "color": Color(0.66, 0.46, 1.0), "energy": 9.0, "range": 27.0},
+	"FX_Light_Portal": {"pos": Vector3(4.90, 4.76, 41.75), "color": Color(0.66, 0.46, 1.0), "energy": 9.0, "range": 27.0},
 	"FX_Light_Blue_01": {"pos": Vector3(31.86, 5.53, 0.0), "color": Color(0.40, 0.62, 1.0), "energy": 24.0, "range": 32.0},
 	"FX_Light_Blue_04": {"pos": Vector3(-27.10, 5.53, 0.0), "color": Color(0.40, 0.62, 1.0), "energy": 24.0, "range": 32.0},
 	"FX_Light_Violet_02": {"pos": Vector3(22.90, 5.71, -22.90), "color": Color(0.72, 0.54, 1.0), "energy": 18.0, "range": 32.0},
-	"FX_Light_Hoard_01": {"pos": Vector3(15.06, 2.35, -24.10), "color": Color(1.0, 0.50, 0.16), "energy": 6.5, "range": 18.0},
-	"FX_Light_Hoard_02": {"pos": Vector3(-15.53, 2.35, -24.84), "color": Color(1.0, 0.50, 0.16), "energy": 6.5, "range": 18.0},
+	"FX_Light_Hoard_01": {"pos": Vector3(15.06, 2.35, -24.10), "color": Color(1.0, 0.50, 0.16), "energy": 4.0, "range": 18.0},
+	"FX_Light_Hoard_02": {"pos": Vector3(-15.53, 2.35, -24.84), "color": Color(1.0, 0.50, 0.16), "energy": 4.0, "range": 18.0},
 	"FX_Light_WallHeart": {"pos": Vector3(0, 17.2, -31.0), "color": Color(0.62, 0.68, 1.0), "energy": 18.0, "range": 42.0},
-	"FX_Light_RoomFill": {"pos": Vector3(0, 7.8, 39.4), "color": Color(0.68, 0.70, 0.78), "energy": 11.0, "range": 22.0},
+	"FX_Light_RoomFill": {"pos": Vector3(0, 7.8, 41.75), "color": Color(0.68, 0.70, 0.78), "energy": 11.0, "range": 22.0},
 }
 const SPOTS := {
 	"FX_Spot_Key": {"pos": Vector3(0, 31, 0), "color": Color(0.86, 0.85, 1.0), "energy": 72.0, "range": 75.0, "angle": 42.0, "shadow": true},
@@ -837,9 +837,13 @@ func _mount_relics() -> void:
 	var finish := ShaderMaterial.new()
 	finish.shader = preload("res://shaders/lair_relics.gdshader")
 	finish.set_shader_parameter("mineral",_mineral)
+	var vault := ShaderMaterial.new()
+	vault.shader = CRYSTAL_SHADER
+	vault.set_shader_parameter("vault", true)
+	vault.set_shader_parameter("emission_base", 0.42)
 	for piece: MeshInstance3D in relics.find_children("*","MeshInstance3D",true,false):
 		piece.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		piece.material_override = finish
+		piece.material_override = vault if piece.name.begins_with("VaultCrystal_") else finish
 		piece.extra_cull_margin = 1.8
 	add_child(relics)
 
@@ -913,7 +917,6 @@ func _setup_materials() -> void:
 					mat.set_shader_parameter("glow_color", def["glow"])
 					mat.set_shader_parameter("emission_base", float(def["base"])*1.8)
 					mat.set_shader_parameter("emission_edge", float(def["edge"]))
-					mat.set_shader_parameter("height_max", 15.0)
 					_shader_materials[nm] = mat
 				mi.set_surface_override_material(i, _shader_materials[nm])
 				crystal_surfaces += 1
@@ -946,7 +949,7 @@ func _build_atmosphere() -> void:
 		Color("62648f"), 0.10, 0.012)
 	_add_mist("MistNorth", Vector3(0, 0.56, -23.0), Vector2(42, 24),
 		Color("515581"), 0.14, 0.009)
-	_add_mist("MistRoom", Vector3(0, 0.40, 39.4), Vector2(18, 12),
+	_add_mist("MistRoom", Vector3(0, 0.40, 41.75), Vector2(20, 14),
 		Color("5f4f87"), 0.10, 0.011)
 
 	var inlay := MeshInstance3D.new()
@@ -1135,15 +1138,15 @@ func _build_motes() -> void:
 
 	var portal: Array = []
 	for i in 52:
-		portal.append(Vector3(rng.randf_range(-4.2, 4.2), rng.randf_range(1.0, 9.0),
-			rng.randf_range(39.2, 42.7)))
+		portal.append(Vector3(rng.randf_range(4.4, 7.2), rng.randf_range(1.0, 8.0),
+			rng.randf_range(37.55, 45.95)))
 	_add_mote_field("LairPortalMotes", portal, Color("b79aff"), 1.0, 0.050, 0.60,
 		2.4, 0.16, 0.86, 1.55, 9188, 1.0, 3.5, 32.0, 58.0)
 
 	var room: Array = []
 	for i in 40:
 		room.append(Vector3(rng.randf_range(-6.3, 6.3), rng.randf_range(1.0, 10.5),
-			rng.randf_range(35.4, 43.4)))
+			rng.randf_range(35.4, 48.4)))
 	_add_mote_field("LairRoomDust", room, Color("aaa8e6"), 0.0, 0.032, 0.80, 4.0,
 		0.060, 0.48, 1.22, 9189, 1.0, 4.0, 30.0, 55.0)
 
@@ -1174,7 +1177,7 @@ func _build_fireflies() -> void:
 	var room: Array = []
 	for i in 18:
 		room.append(Vector3(rng.randf_range(-6.2, 6.2), rng.randf_range(1.2, 9.0),
-			rng.randf_range(35.7, 43.2)))
+			rng.randf_range(35.7, 48.2)))
 	_add_firefly_field("LairFireflies", arena, Color("ffcc66"), 0.165, 0.95, 0.65,
 		0.32, 0.95, 1.75, 4472, 1.2, 3.8, 30.0, 52.0)
 	_add_firefly_field("LairCrystalFireflies", blue, Color("9fd0ff"), 0.115, 0.75, 0.48,

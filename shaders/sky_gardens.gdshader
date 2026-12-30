@@ -10,8 +10,23 @@ uniform vec3 head_shift;
 uniform float wing_lift;
 uniform sampler2D vapor : repeat_enable, filter_linear_mipmap;
 varying vec3 world;
+
+// The five 3.52 m ruin foundations share RootSoil batches with tree and rock
+// footprints. Match their perimeter vertices using tools/sky_archipelago.py's
+// original map coordinates, so the paving ends exactly at the mesh edge.
+const vec2 RUINS[5] = {vec2(443.,375.),vec2(32.,68.),vec2(658.,42.),vec2(183.,640.),vec2(625.,686.)};
+
 void vertex(){
 	world = (MODEL_MATRIX * vec4(VERTEX,1.)).xyz;
+	if(layer==14){
+		UV=vec2(0.);
+		for(int i=0;i<5;i++){
+			vec2 local=world.xz-(RUINS[i]-370.)/2.96;
+			if(abs(dot(local,local)-3.52*3.52)<.08) UV=local;
+		}
+		// Soil has no UVs. Flag the whole face, including its centre.
+		COLOR.a=step(1.,dot(UV,UV));
+	}
 	if(layer==10){
 		vec3 rel=world-statue_base;
 		float wings=smoothstep(1.7,7.8,abs(dot(rel,statue_right)))*smoothstep(1.,3.,rel.y);
@@ -93,7 +108,22 @@ void fragment(){
 		float wood=texture(grain,timber*vec2(.44,.043)).r;
 		c=pow(c,vec3(.71))*(.67+.61*wood)*vec3(.944,1.04,1.18);
 	}
-	if(layer==14) c=vec3(.172,.307,.214);
+	if(layer==14){
+		c=vec3(.172,.307,.214);
+		if(COLOR.a>.5){
+			// The same beveled flagstones as the column caps, with a dressed
+			// limestone course following the twelve edges of the foundation.
+			float paving=texture(grain,p*.147).g;
+			float wear=texture(vapor,p*.15).r;
+			vec2 q=abs(UV);
+			q=vec2(max(q.x,q.y),min(q.x,q.y));
+			float rim=max(dot(q,vec2(.707107)),dot(q,vec2(.965926,.258819)));
+			c=mix(vec3(.58,.615,.69),vec3(.82,.795,.705),wear)*(.32+1.15*paving);
+			c=mix(c,vec3(.36,.54,.39),.46*smoothstep(.57,.76,wear)*smoothstep(1.7,3.4,rim));
+			c*=1.-.44*(1.-smoothstep(.012,.053,abs(rim-3.08)));
+			c*=1.+.22*smoothstep(3.09,3.14,rim)-.26*smoothstep(3.32,3.4,rim);
+		}
+	}
 	if(layer==9 || layer==5) EMISSION=vec3(.4,.68,.77);
 	ALBEDO=c*.73;
 	EMISSION+=c*.315+vec3(.035,.047,.079);

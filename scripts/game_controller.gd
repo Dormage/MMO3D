@@ -17,21 +17,12 @@ const LAIR_FOV := 68.0
 ## south wall pulls the camera in so tightly that only the dragon's feet fit;
 ## aim the view above the player so the chest and head stay in frame.
 const LAIR_LOOK_UP := 5.7
-## The boss framing looks 5.7 m above the player so a ten-metre dragon fits in
-## frame.  In the new nine-metre-deep vestibule that puts the player below the
-## bottom edge; ease the aim down while the portal is behind the player, but
-## keep the doorway in frame, and blend back to the boss framing as the player
-## enters the south arena (complete by z 31).  Godot z 31-38 spans the safe side
-## of the doorway and the arrival point.
-const LAIR_ROOM_LOOK_UP := 3.5
-const LAIR_ROOM_LOOK_BLEND_FROM_Z := 31.0
-const LAIR_ROOM_LOOK_BLEND_TO_Z := 38.0
-## The portal vestibule is shallow, and the obsidian portal sits 0.9 m inside
-## its south wall.  Keep the fixed follow camera north of the portal ring even
-## when the player stands at the arrival point, otherwise the camera backs out
-## through the portal, the view-cutaway shaves the cave shell, and the arrival
-## frame goes black.  The normal cave still uses the collision pull-in below.
-const LAIR_CAMERA_MAX_Z := 42.2
+## Ease down to the player in the entrance hall. Stop the eye just inside
+## the south wall (z 48.94), keeping the full overhead view near the back.
+const LAIR_ROOM_LOOK_UP := 1.0
+const LAIR_ROOM_LOOK_BLEND_FROM_Z := 30.0
+const LAIR_ROOM_LOOK_BLEND_TO_Z := 35.0
+const LAIR_CAMERA_MAX_Z := 48.35
 var _zoom_distance := CAM_START_DIST
 const WATER_GRID := 163
 const WATER_HALF := 81.5
@@ -699,16 +690,17 @@ func _place_camera(immediate: bool = false) -> void:
 	# The dragon lair is a completely roofed cave. Keep the RPG camera inside
 	# it instead of letting the fixed 60-degree rig back out through the wall.
 	if RegionState.current_id() in ["dragon_lair", "dragon_lair_review"]:
-		if eye.z > LAIR_CAMERA_MAX_Z and center.z < LAIR_CAMERA_MAX_Z:
-			eye = center + back * ((LAIR_CAMERA_MAX_Z - center.z) / back.z)
+		eye.z = minf(eye.z, LAIR_CAMERA_MAX_Z)
 		eye = _pull_camera_in(center, eye)
 	camera.global_position = eye
 	var look_target := center
 	if RegionState.current_id() in ["dragon_lair", "dragon_lair_review"]:
-		var room_blend := clampf(
-			(focus.z - LAIR_ROOM_LOOK_BLEND_FROM_Z) / (LAIR_ROOM_LOOK_BLEND_TO_Z - LAIR_ROOM_LOOK_BLEND_FROM_Z),
-			0.0, 1.0)
-		look_target.y += lerpf(LAIR_LOOK_UP, LAIR_ROOM_LOOK_UP, room_blend)
+		var room_blend := smoothstep(LAIR_ROOM_LOOK_BLEND_FROM_Z, LAIR_ROOM_LOOK_BLEND_TO_Z, focus.z)
+		# A wall or lintel can pull the eye close. Never aim over the player
+		# or cross vertical when walking all the way to the back wall.
+		var lift := lerpf(LAIR_LOOK_UP, LAIR_ROOM_LOOK_UP, room_blend)
+		look_target.y += minf(lift, (eye.y - center.y) * 0.55)
+		look_target.z = minf(look_target.z, eye.z - 1.5)
 	camera.look_at(look_target, Vector3.UP)
 	if immediate:
 		_kick.offset = Vector3.ZERO

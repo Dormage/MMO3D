@@ -4,6 +4,8 @@ const Quests := preload("res://scripts/quests.gd")
 const Auction := preload("res://scripts/local_auction.gd")
 const Goods := preload("res://scripts/town_goods.gd")
 var stations := {}
+## The key of each NPC by its station.
+var smugglers := {}
 const Catalog := preload("res://scripts/item_catalog.gd")
 const Gear := preload("res://scripts/equipment.gd")
 var region := ""
@@ -114,6 +116,8 @@ func _valid_items(items: Dictionary, seen: Dictionary, serial: int, vault: bool)
 	return true
 
 func _limit(item: Dictionary) -> int:
+	if Goods.contraband(item.key):
+		return Goods.SMUGGLING.stack
 	return 99 if Catalog.MATERIALS.has(item.key) else 1
 
 func _free(slots: Dictionary, capacity := Catalog.CAPACITY) -> String:
@@ -380,7 +384,46 @@ func local_offer(item: Dictionary) -> int:
 	# Every piece already sold makes the next one a tenth cheaper.
 	return maxi(Goods.value(item),floori(cost*maxf(rule.lowest,rule.start*pow(0.9,stock))))
 
+# Mirrors the server's trade with Tobin and Qadir.
+func _smuggle(cmd: Dictionary) -> String:
+	var station: int = cmd.station
+	if not stations.has(station) or not is_instance_valid(player) or player.defeated:
+		return "Visit the correct station."
+	if player.global_position.distance_to(stations[station]) > Goods.REACH:
+		return "Visit the correct station."
+	var terms: Dictionary = Goods.SMUGGLING.npcs[smugglers[station]]
+	var left: int = cmd.get("amount",1)
+	if left < 1 or left > Catalog.CAPACITY*Goods.SMUGGLING.stack:
+		return "Invalid quantity."
+	var d := state.duplicate(true)
+	if cmd.action == "buy":
+		if cmd.get("offer") != terms.sells:
+			return "Unknown offer."
+		if d.gold < Goods.SMUGGLING.price*left:
+			return "Not enough gold."
+		d.gold -= Goods.SMUGGLING.price*left
+		while left > 0:
+			var count := mini(left,Goods.SMUGGLING.stack)
+			if not _store(d.slots,_mint(d,terms.sells,1,count)):
+				return "Make room in your bag."
+			left -= count
+		return _commit(d)
+	var src: String = cmd.get("src","")
+	if not d.slots.has(src) or d.slots[src].uid != cmd.get("uid") or d.slots[src].key != terms.buys:
+		return "I have no use for that."
+	d.gold += Goods.SMUGGLING.reward*left
+	for id in [src]+d.slots.keys().filter(func(slot): return slot != src):
+		if left > 0 and d.slots[id].key == terms.buys:
+			var count := mini(left,d.slots[id].count)
+			left -= count
+			d.slots[id].count -= count
+			if not d.slots[id].count:
+				d.slots.erase(id)
+	return _commit(d) if left == 0 else "You do not carry that many."
+
 func _trade(cmd: Dictionary) -> String:
+	if smugglers.has(cmd.get("station")) and Goods.SMUGGLING.npcs.has(smugglers[cmd.station]) and cmd.action in ["buy","sell"]:
+		return _smuggle(cmd)
 	var smith: bool = cmd.get("station") == Goods.SMITH
 	var station := Goods.MARKET if cmd.action in ["buy","sell"] else Goods.BENCH
 	if smith:
@@ -444,6 +487,8 @@ func _trade(cmd: Dictionary) -> String:
 	return _commit(d)
 
 func _bank(cmd: Dictionary) -> String:
+	if cmd.action == "bank_item" and cmd.get("to") == 1 and catalog.forbids(state.slots.get(cmd.get("src",""),{}).get("key",""),"contraband"):
+		return "The bank does not take smuggled goods."
 	if cmd.get("bank") != Goods.BANK_ID or not stations.has(Goods.BANKER) or not is_instance_valid(player) or player.defeated:
 		return "Bank unavailable."
 	if player.global_position.distance_to(stations[Goods.BANKER]) > Goods.REACH:

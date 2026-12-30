@@ -37,7 +37,9 @@ const MATERIALS := {
 	"prism_shard":[-101,"Prismarch Crystal","delver_crystal"],
 	"azure_scale":[-102,"Azure Scale","azure_scale"],
 	"solar_thread":[-103,"Seraph's Sunthread","whisper_thread"],
-	"primordial_shard":[-104,"Primordial Shard","primordial_shard"]
+	"primordial_shard":[-104,"Primordial Shard","primordial_shard"],
+	"green_spice":[2501,"Green Spice","green_spice"],
+	"white_powder":[2502,"White Powder","white_powder"]
 }
 const COLORS := preload("res://scripts/weapon_aura.gd").COLORS
 var rows: Dictionary
@@ -56,7 +58,7 @@ func _init() -> void:
 	for t in range(1,7):
 		rows["cape"].tiers[str(t)] = {"id":-200-t,"name":"Cape","stats":{}}
 
-## `rule` is no_destroy, no_trade or no_sell.
+## `rule` is no_destroy, no_trade, no_sell or contraband.
 func forbids(key: String, rule: String) -> bool:
 	return rules.get(key,{}).get(rule,false)
 

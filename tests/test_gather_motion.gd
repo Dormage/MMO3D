@@ -45,7 +45,7 @@ func run() -> void:
 	print("GATHER_MOTION ","PASS" if failures == 0 else "FAIL %d"%failures)
 	stage.queue_free()
 	await process_frame
-	quit(mini(failures,1))
+	root.get_node("GameAudio").shutdown(mini(failures,1))
 
 ## Three swings in a row: the blow meets the resource, joins are smooth, feet stay.
 func loop(kind: String, tier: int) -> void:
@@ -127,13 +127,34 @@ func interrupt(kind: String) -> void:
 		for i in 5: await process_frame
 
 func fell() -> void:
+	var audio = root.get_node("GameAudio")
+	audio.hero = stage.player
+	audio.focused = true
 	stage.tier = 6
 	var id: int = stage.work(1,"wood",1)
 	var row: Dictionary = stage.rows[id].duplicate(true)
 	for i in 70: await process_frame
 	check(not stage.field.active.has(id) and stage.field.falling.size() == 1,"finished tree falls")
 	check(stage.field.stumps.size() >= 1,"a stump stays")
-	for i in 260: await process_frame
+	if stage.field.falling.size() == 1:
+		var fall: Dictionary = stage.field.falling[0]
+		var hinge: Node3D = fall.hinge
+		var crack := hinge.get_node_or_null("TreeCrack") as AudioStreamPlayer3D
+		check(crack and crack.stream.resource_path.contains("/tree_crack"),"wood splits at the stump")
+		check(fall.landed < 0. and not hinge.has_node("CrownImpact"),"no crash while the tree is falling")
+		for i in 100:
+			if fall.landed >= 0.: break
+			await process_frame
+		var crash := hinge.get_node_or_null("CrownImpact/TreeCrash") as AudioStreamPlayer3D
+		check(fall.landed == 0. and crash and crash.stream.resource_path.contains("/tree_crash"),
+			"crash plays on the first frame of ground contact")
+		if crash:
+			var point := crash.global_position
+			for i in 25: await process_frame
+			check(point.distance_to(hinge.global_position) > 1. and point.is_equal_approx(crash.global_position),
+				"crash stays at the crown through the bounce")
+	for i in 150: await process_frame
+	audio.hero = null
 	check(stage.field.falling.is_empty(),"fallen tree goes away")
 	var stumps: int = stage.field.stumps.size()
 	# The same spot grows a new one.

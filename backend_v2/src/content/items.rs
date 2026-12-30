@@ -127,7 +127,27 @@ struct GoodsData {
     refining: RefinementRules,
     #[serde(rename = "CRAFTING")]
     crafting: CraftingRules,
+    #[serde(rename = "SMUGGLING")]
+    smuggling: Smuggling,
     materials: IndexMap<String, i32>,
+}
+
+/// Goods that only two NPCs in different cities deal in.
+#[derive(Debug, Clone, Deserialize)]
+pub struct Smuggling {
+    /// How many fit into one bag slot.
+    pub stack: i32,
+    /// What one costs, and what the other NPC pays for it.
+    pub price: i64,
+    pub reward: i64,
+    /// By the key of the NPC.
+    npcs: IndexMap<String, Smuggler>,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+pub struct Smuggler {
+    pub sells: String,
+    pub buys: String,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -147,6 +167,9 @@ pub struct ItemRules {
     pub no_trade: bool,
     /// No shop, Black Market, or auction sale.
     pub no_sell: bool,
+    /// A player who kills the carrier gets all of it. After any other death it
+    /// stays on the ground there. No bank and no teleporter takes it.
+    pub contraband: bool,
 }
 
 /// Shared item catalog. Goods are immutable after load. Equipment can be
@@ -250,6 +273,14 @@ impl ItemCatalog {
         }
     }
 
+    pub fn smuggling(&self) -> &Smuggling {
+        &self.data.smuggling
+    }
+
+    pub fn smuggler(&self, npc: &str) -> Option<&Smuggler> {
+        self.data.smuggling.npcs.get(npc)
+    }
+
     pub fn sold_in_shops(&self, key: &str, tier: i32) -> bool {
         [OfferGroup::Stock, OfferGroup::SmithStock]
             .into_iter()
@@ -275,7 +306,15 @@ impl ItemCatalog {
     }
 
     pub fn limit(&self, key: &str) -> i32 {
-        if self.data.materials.contains_key(key) {
+        if self
+            .data
+            .smuggling
+            .npcs
+            .values()
+            .any(|npc| npc.sells == key)
+        {
+            self.data.smuggling.stack
+        } else if self.data.materials.contains_key(key) {
             99
         } else {
             1
@@ -286,9 +325,7 @@ impl ItemCatalog {
         if !(1..=6).contains(&tier) {
             return Err("Invalid tier.".to_string());
         }
-        if let Some(id) = self.data.materials.get(key)
-            && self.limit(key) > 1
-        {
+        if let Some(id) = self.data.materials.get(key) {
             return Ok(*id);
         }
         if key == "cape" {
@@ -305,7 +342,7 @@ impl ItemCatalog {
     pub fn slot_for_key(&self, key: &str) -> Result<String, String> {
         match key {
             "cape" => Ok("back".to_string()),
-            _ if self.limit(key) > 1 => Ok(String::new()),
+            _ if self.data.materials.contains_key(key) => Ok(String::new()),
             _ => {
                 let equipment = self.equipment.lock().unwrap();
                 equipment
@@ -480,12 +517,23 @@ mod tests {
     #[test]
     fn checked_in_catalogs_have_the_java_shapes() {
         let catalog = catalog();
-        assert_eq!(catalog.materials().len(), 29);
+        assert_eq!(catalog.materials().len(), 31);
         assert_eq!(catalog.offers(OfferGroup::Recipes).len(), 318);
         assert_eq!(catalog.offers(OfferGroup::Stock).len(), 18);
         assert_eq!(catalog.offers(OfferGroup::SmithStock).len(), 35);
         assert_eq!(catalog.offers(OfferGroup::Refine).len(), 1);
         assert_eq!(catalog.limit("straight_guard"), 99);
+        // What one smuggler sells, the other one buys, and nobody else does.
+        let terms = catalog.smuggling();
+        assert!(terms.reward > terms.price);
+        for (npc, other) in [("tobin", "qadir"), ("qadir", "tobin")] {
+            let goods = &catalog.smuggler(npc).unwrap().sells;
+            assert_eq!(*goods, catalog.smuggler(other).unwrap().buys);
+            assert_eq!(catalog.limit(goods), terms.stack);
+            assert_eq!(catalog.slot_for_key(goods).unwrap(), "");
+            let rules = catalog.rules(goods);
+            assert!(rules.contraband && rules.no_sell && !rules.no_trade);
+        }
         assert_eq!(catalog.limit("arming_sword"), 1);
         assert_eq!(catalog.definition("arming_sword", 1), Ok(11000));
         assert_eq!(catalog.definition("straight_guard", 1), Ok(2001));
@@ -504,7 +552,7 @@ mod tests {
         assert_eq!(ingredient_tier("solar_thread", 1), 6);
         assert_eq!(ingredient_tier("primordial_shard", 1), 6);
         assert_eq!(ingredient_tier("wood_log", 3), 3);
-        assert_eq!(catalog.quest_item_keys().len(), 82);
+        assert_eq!(catalog.quest_item_keys().len(), 84);
         assert!(!catalog.quest_item_keys().contains("gloves"));
         assert!(catalog.quest_item_keys().contains("arming_sword"));
         assert!(catalog.quest_item_keys().contains("straight_guard"));

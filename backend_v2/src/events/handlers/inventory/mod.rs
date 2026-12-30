@@ -69,7 +69,8 @@ pub fn handle(sim: &mut Sim, event: InventoryEvent) -> Result<Vec<Event>> {
             shop,
             offer,
             dest,
-        } => buy::handle(sim, request, station, shop, offer, dest),
+            amount,
+        } => buy::handle(sim, request, station, shop, offer, dest, amount),
         InventoryEvent::Sell {
             request,
             station,
@@ -77,7 +78,8 @@ pub fn handle(sim: &mut Sim, event: InventoryEvent) -> Result<Vec<Event>> {
             src,
             uid,
             price,
-        } => sell::handle(sim, request, station, shop, src, uid, price),
+            amount,
+        } => sell::handle(sim, request, station, shop, src, uid, price, amount),
         InventoryEvent::Craft {
             request,
             station,
@@ -291,7 +293,10 @@ mod tests {
             SimServices { store, market },
         );
         sim.now_ms = 1_000_000;
-        let bag = serde_json::to_string(&crate::game::models::inventory::Bag::sample(&sim.catalogs.items)).unwrap();
+        let bag = serde_json::to_string(&crate::game::models::inventory::Bag::sample(
+            &sim.catalogs.items,
+        ))
+        .unwrap();
         sim.store.inventory(1, &bag).unwrap();
         let mut engine = Engine::new(Arc::new(Metrics::disabled()));
         engine.enqueue(Event::Movement(MovementEvent::Spawn {
@@ -1196,6 +1201,149 @@ mod tests {
         assert_eq!(bag.slots.len(), 1, "only the wings");
         assert_eq!(bag.drops.len(), 1);
         assert_eq!(bag.drops[0].item.as_ref().unwrap().key, "relic_veyl");
+    }
+
+    /// Hero 1 beside Tobin, with this much gold and an otherwise empty bag.
+    fn at_tobin(gold: i64) -> Sim {
+        let mut sim = sim();
+        let actors = sim.world.npcs("town").unwrap().packet_actors();
+        let [x, height, z] = actors.iter().find(|npc| npc.id == 1500).unwrap().approach;
+        let tobin = crate::game::models::nav::Point::new(x, z, height);
+        sim.world.place_for_test(1, tobin);
+        let (mut inventory, mut next) = inventory_service::copy(&mut sim, 1).unwrap();
+        next.slots.clear();
+        next.gold = gold;
+        inventory_service::commit(&mut sim, &mut inventory, next, "test", None).unwrap();
+        sim
+    }
+
+    fn carry(sim: &mut Sim, id: i64, key: &str, count: usize) {
+        let (mut inventory, mut next) = inventory_service::copy(sim, id).unwrap();
+        for _ in 0..count {
+            let item = next.mint(key, 1, 1, &sim.catalogs.items).unwrap();
+            let slot = crate::game::models::inventory::free(&next.slots, 35).unwrap();
+            next.slots.insert(slot, item);
+        }
+        inventory_service::commit(sim, &mut inventory, next, "test", None).unwrap();
+    }
+
+    fn count(bag: &crate::game::models::inventory::Bag, key: &str) -> i32 {
+        let slots = bag.slots.values().filter(|item| item.key == key);
+        slots.map(|item| item.count).sum()
+    }
+
+    #[test]
+    fn tobin_sells_spice_and_pays_for_powder() {
+        let mut sim = at_tobin(100);
+        let buy = |sim: &mut Sim, offer: &str, amount| {
+            let rev = stored(sim).rev;
+            let event = InventoryEvent::Buy {
+                request: request(rev),
+                station: 1500,
+                shop: None,
+                offer: offer.to_string(),
+                dest: String::new(),
+                amount,
+            };
+            send(sim, event);
+            let bag = stored(sim);
+            (bag.gold, count(&bag, "green_spice"))
+        };
+        assert_eq!(buy(&mut sim, "green_spice", 4), (60, 4));
+        // All or nothing: too expensive, not his goods, and odd quantities.
+        assert_eq!(buy(&mut sim, "green_spice", 7), (60, 4));
+        assert_eq!(buy(&mut sim, "white_powder", 1), (60, 4));
+        assert_eq!(buy(&mut sim, "green_spice", 0), (60, 4));
+        assert_eq!(buy(&mut sim, "green_spice", -5), (60, 4));
+        assert_eq!(buy(&mut sim, "green_spice", 9_999_999), (60, 4));
+
+        carry(&mut sim, 1, "white_powder", 5);
+        let sell = |sim: &mut Sim, station, key: &str, amount| {
+            let bag = stored(sim);
+            let (src, item) = bag.slots.iter().find(|(_, i)| i.key == key).unwrap();
+            let event = InventoryEvent::Sell {
+                request: request(bag.rev),
+                station,
+                shop: (station == 107).then(|| "starter_blacksmith".to_string()),
+                src: src.clone(),
+                uid: item.uid,
+                price: 0,
+                amount,
+            };
+            send(sim, event);
+            let bag = stored(sim);
+            (bag.gold, count(&bag, "white_powder"))
+        };
+        assert_eq!(sell(&mut sim, 1500, "white_powder", 6), (60, 5));
+        assert_eq!(sell(&mut sim, 1500, "white_powder", 3), (120, 2));
+        assert_eq!(sell(&mut sim, 1500, "green_spice", 1), (120, 2));
+        // Nobody else takes it, and Tobin only trades with those beside him.
+        let smith = sim.world.npcs("town").unwrap().service(107).unwrap();
+        sim.world.place_for_test(1, smith);
+        assert_eq!(sell(&mut sim, 107, "white_powder", 1), (120, 2));
+        assert_eq!(sell(&mut sim, 1500, "white_powder", 1), (120, 2));
+        assert_eq!(buy(&mut sim, "green_spice", 1), (120, 4));
+    }
+
+    #[test]
+    fn smuggled_goods_stay_out_of_the_bank() {
+        let mut sim = at_tobin(0);
+        let banker = sim.world.npcs("town").unwrap().service(103).unwrap();
+        sim.world.place_for_test(1, banker);
+        carry(&mut sim, 1, "green_spice", 1);
+        let (mut inventory, mut next) = inventory_service::copy(&mut sim, 1).unwrap();
+        let log = next.mint("wood_log", 1, 1, &sim.catalogs.items).unwrap();
+        next.vault.insert("0".to_string(), log);
+        inventory_service::commit(&mut sim, &mut inventory, next, "test", None).unwrap();
+        let bag = stored(&mut sim);
+        let (goods, log) = (bag.slots["0"].uid, bag.vault["0"].uid);
+        // Neither put in, nor swapped with something in the bank.
+        for (dest, uid, from) in [("", goods, 0), ("0", goods, 0), ("0", log, 1)] {
+            let event = InventoryEvent::BankItem {
+                request: request(bag.rev),
+                bank: "BANK_CITY_1".to_string(),
+                src: "0".to_string(),
+                dest: dest.to_string(),
+                uid,
+                from,
+                to: 1 - from,
+            };
+            send(&mut sim, event);
+            assert_eq!(stored(&mut sim), bag);
+        }
+    }
+
+    #[test]
+    fn without_a_killer_smuggled_goods_stay_where_the_carrier_fell() {
+        let mut sim = at_tobin(0);
+        carry(&mut sim, 1, "green_spice", 3);
+        carry(&mut sim, 1, "ore", 1);
+        let place = sim.world.snapshot(1).unwrap().position;
+        let die = |sim: &mut Sim| {
+            let event = InventoryEvent::DeathPenalty {
+                id: 1,
+                killer: None,
+            };
+            send(sim, event);
+            stored(sim)
+        };
+        let bag = die(&mut sim);
+        assert!(bag.slots.is_empty());
+        assert_eq!(bag.drops.len(), 3, "the ore is gone");
+        // Dying again somewhere else does not move them along.
+        let smith = sim.world.npcs("town").unwrap().service(107).unwrap();
+        sim.world.place_for_test(1, smith);
+        let again = die(&mut sim);
+        assert_eq!(again.drops, bag.drops);
+        sim.now_ms += 50 * 60_000;
+        send(&mut sim, InventoryEvent::Expire { id: 1 });
+        sim.world.place_for_test(1, place);
+        for _ in 0..3 {
+            let rev = stored(&mut sim).rev;
+            let request = request(rev);
+            send(&mut sim, InventoryEvent::PickupNearby { request });
+        }
+        assert_eq!(count(&stored(&mut sim), "green_spice"), 3);
     }
 
     #[test]

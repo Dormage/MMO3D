@@ -2,6 +2,7 @@
 
 use std::collections::BTreeMap;
 
+use crate::content::items::Smuggler;
 use crate::events::Event;
 use crate::events::inventory::{InventoryEvent, InventoryRequest};
 use crate::events::session::ClientReply;
@@ -253,6 +254,12 @@ pub(crate) fn respond_receipt(sim: &mut Sim, id: i64, reply: ClientReply, left: 
             sim.send(reply.conn, reply.sequence, &GroundUpdate(ids));
         }
     }
+}
+
+/// The terms of a smuggler within reach.
+pub(super) fn smuggler(sim: &Sim, id: i64, npc: i32) -> Option<Smuggler> {
+    let key = sim.world.npc_in_reach(id, npc)?;
+    sim.catalogs.items.smuggler(key).cloned()
 }
 
 /// Tell a player at the Black Market what it pays for every kind of gear.

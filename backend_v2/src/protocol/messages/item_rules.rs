@@ -24,7 +24,8 @@ impl NetEncodable for ItemRules<'_> {
                 writer.write_u8(
                     u8::from(rules.no_destroy)
                         | u8::from(rules.no_trade) << 1
-                        | u8::from(rules.no_sell) << 2,
+                        | u8::from(rules.no_sell) << 2
+                        | u8::from(rules.contraband) << 3,
                 );
             }
             Ok(())

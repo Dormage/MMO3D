@@ -10,7 +10,7 @@ use indexmap::IndexMap;
 use rand::Rng;
 use serde::{Deserialize, Serialize};
 
-use crate::content::items::{self, ItemCatalog, OfferGroup};
+use crate::content::items::{self, ItemCatalog, OfferGroup, Smuggler};
 use crate::game::models::nav::Point;
 use crate::storage::market::{MarketType, Sale};
 
@@ -556,6 +556,71 @@ impl Bag {
             store_item(&mut self.slots, product, BAG, items)?;
         }
         Ok(TradeOutcome::default())
+    }
+
+    /// Trade with an NPC that sells one kind of contraband and buys another.
+    pub fn smuggle(
+        &mut self,
+        command: &Command,
+        npc: &Smuggler,
+        items: &ItemCatalog,
+    ) -> Result<(), String> {
+        let terms = items.smuggling();
+        let most = BAG as i64 * i64::from(terms.stack);
+        require((1..=most).contains(&command.amount), "Invalid quantity.")?;
+        let mut left = command.amount as i32;
+        if command.action.as_deref() == Some("buy") {
+            require(
+                command.offer.as_deref() == Some(npc.sells.as_str()),
+                "Unknown offer.",
+            )?;
+            let price = terms.price * command.amount;
+            require(self.gold >= price, "Not enough gold.")?;
+            self.gold -= price;
+            while left > 0 {
+                let count = left.min(terms.stack);
+                let item = self.mint(&npc.sells, 1, count, items)?;
+                store_item(&mut self.slots, item, BAG, items)?;
+                left -= count;
+            }
+            return Ok(());
+        }
+        require(
+            owned(&self.slots, command)?.key == npc.buys,
+            "I have no use for that.",
+        )?;
+        // The chosen slot first, then the others with the same goods.
+        let mut sources = vec![command.src.clone()];
+        for (slot, item) in &self.slots {
+            if item.key == npc.buys && *slot != command.src {
+                sources.push(slot.clone());
+            }
+        }
+        for slot in sources {
+            let count = self.slots[&slot].count.min(left);
+            if count > 0 {
+                take(&mut self.slots, &slot, count)?;
+                left -= count;
+            }
+        }
+        require(left == 0, "You do not carry that many.")?;
+        self.gold += terms.reward * command.amount;
+        Ok(())
+    }
+
+    /// How much contraband lies in the bank. It must never grow.
+    pub fn banked_contraband(&self, items: &ItemCatalog) -> i32 {
+        let goods = self.vault.values();
+        goods
+            .filter(|item| items.rules(&item.key).contraband)
+            .map(|item| item.count)
+            .sum()
+    }
+
+    pub fn carries_contraband(&self, items: &ItemCatalog) -> bool {
+        self.slots
+            .values()
+            .any(|item| items.rules(&item.key).contraband)
     }
 
     pub fn drop_item(

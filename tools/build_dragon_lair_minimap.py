@@ -3,7 +3,7 @@
 
 The shipped minimaps are 0.5 m/pixel top-down charts.  This draws a stylised
 100 x 100 m chart at 4x supersampling, covering the irregular ~70 x 69 m
-chamber and the attached 14 x 9 m portal vestibule.  The cave outline, scaled
+chamber and the attached 20 x 14 m portal vestibule.  The cave outline, scaled
 rune circle, portal, crystal stations and the boss remain legible at the
 100 px size the HUD uses.
 
@@ -35,11 +35,11 @@ TAU = math.tau
 R_IN = 33.5
 SUPER_N = 2.8
 RUNESCALE = 1.65
-ROOM_HALF_W = 7.0
+ROOM_HALF_W = 10.0
 ROOM_NORTH_Z = 34.936403006178566
-ROOM_SOUTH_Z = 43.936403006178566
-PORTAL_Z = 43.03640300617857
-SPAWN_Z = 38.03640300617857
+ROOM_SOUTH_Z = 48.936403006178566
+PORTAL_X = 6.0
+PORTAL_Z = SPAWN_Z = 41.75
 DOOR_HALF_W = 2.45
 
 
@@ -142,7 +142,7 @@ PINK = (255, 92, 224, 255)
 DARK_RUNE = (24, 14, 48, 255)
 
 # ---------------------------------------------------------------------------
-# Portal vestibule: 14 x 9 m, attached to the south wall through a 4.9 m door.
+# Portal vestibule: 20 x 14 m, attached to the south wall through a 4.9 m door.
 # The room is shown as a shallow pocket beyond the cave wall; its north wall is
 # split around the doorway.
 # ---------------------------------------------------------------------------
@@ -231,25 +231,23 @@ for i in range(8):
 # ---------------------------------------------------------------------------
 # Portal threshold in the vestibule and the six crystal stations.
 # ---------------------------------------------------------------------------
-# The portal is a vertical arch; its floor footprint is a line at z=43.04.
-d.rounded_rectangle([p(-4.4, PORTAL_Z - 1.2), p(4.4, PORTAL_Z + 0.9)],
+# East-wall plinth and the violet arch, viewed from above.
+d.rounded_rectangle([p(PORTAL_X - 1.55, PORTAL_Z - 4.9), p(ROOM_HALF_W, PORTAL_Z + 4.9)],
                     radius=0.8 * PX, fill=(20, 14, 38, 255),
                     outline=(77, 55, 118, 255), width=max(2, int(PX * 0.25)))
-# soft portal pool, spilling through the doorway into the arena
 portal_glow = Image.new("RGBA", (SIZE, SIZE), (0, 0, 0, 0))
 pgd = ImageDraw.Draw(portal_glow)
-pgd.ellipse([p(-4.8, PORTAL_Z - 2.2), p(4.8, PORTAL_Z + 1.6)], fill=(95, 45, 210, 150))
-portal_glow = portal_glow.filter(ImageFilter.GaussianBlur(24))
-img.alpha_composite(portal_glow)
+pgd.ellipse([p(PORTAL_X - 2.2, PORTAL_Z - 4.8), p(PORTAL_X + 1.6, PORTAL_Z + 4.8)],
+            fill=(95, 45, 210, 150))
+img.alpha_composite(portal_glow.filter(ImageFilter.GaussianBlur(24)))
 d = ImageDraw.Draw(img)
-d.line([p(-4.0, PORTAL_Z), p(4.0, PORTAL_Z)], fill=(124, 72, 255, 255),
-       width=max(2, int(PX * 0.55)))
-d.line([p(-2.9, PORTAL_Z), p(2.9, PORTAL_Z)], fill=(140, 240, 255, 255),
-       width=max(1, int(PX * 0.20)))
-for sx in (-3.95, 3.95):
-    d.ellipse([p(sx - 0.55, PORTAL_Z - 1.1 - 0.55), p(sx + 0.55, PORTAL_Z - 1.1 + 0.55)],
+for length, width, tint in [(4, .75, (124, 72, 255, 255)), (2.9, .3, (140, 240, 255, 255))]:
+    d.line([p(PORTAL_X, PORTAL_Z - length), p(PORTAL_X, PORTAL_Z + length)],
+           fill=tint, width=round(PX * width))
+for z in (PORTAL_Z - 3.95, PORTAL_Z + 3.95):
+    d.ellipse([p(PORTAL_X - 1.65, z - .55), p(PORTAL_X - .55, z + .55)],
               fill=(210, 170, 255, 255))
-# A small pale ring marks the team staging point 5 m in front of the portal.
+# A small pale ring marks the team staging point.
 d.ellipse([p(-0.85, SPAWN_Z - 0.85), p(0.85, SPAWN_Z + 0.85)],
           outline=(110, 210, 235, 190), width=max(1, int(PX * 0.20)))
 

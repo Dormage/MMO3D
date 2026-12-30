@@ -123,6 +123,7 @@ func build(parent: Node3D, id: int) -> StaticBody3D:
 	if id == Goods.ARENA:
 		var veteran = preload("res://assets/models/varric.glb").instantiate()
 		body.add_child(veteran)
+		veteran.add_to_group(Cast.CUTAWAY_GROUP)
 	elif extractor:
 		preload("res://scripts/essence_refiner.gd").new().build(body,level)
 	elif smelter:
@@ -309,6 +310,7 @@ func _vault() -> void:
 func _character(role: String, height_scale: float, y: float, z: float) -> void:
 	var model = preload("res://scripts/glb_util.gd").instantiate("res://assets/models/mob_humanoids/%s.glb" % role)
 	body.add_child(model)
+	model.add_to_group(Cast.CUTAWAY_GROUP)
 	model.position = Vector3(0,y,z)
 	model.scale = Vector3.ONE*height_scale
 	var animator := model.find_children("*","AnimationPlayer",true,false).front() as AnimationPlayer

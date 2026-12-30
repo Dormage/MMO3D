@@ -202,6 +202,14 @@ pub fn forbidden_character(character: char) -> bool {
         )
 }
 
+/// Only trades with several of one item say how many. Without it, it is one.
+fn trailing_amount(reader: &mut Reader) -> Option<i64> {
+    if reader.is_empty() {
+        return Some(1);
+    }
+    reader.read_i32().ok().map(i64::from)
+}
+
 /// Decode an inventory command body. The client sends an empty body to ask
 /// for a fresh snapshot, so an empty input is not a command.
 pub fn inventory(payload: &[u8]) -> Option<Command> {
@@ -254,6 +262,7 @@ pub fn inventory(payload: &[u8]) -> Option<Command> {
             command.shop = Some(reader.read_string().ok()?);
             command.offer = Some(reader.read_string().ok()?);
             command.dest = reader.read_string().ok()?;
+            command.amount = trailing_amount(&mut reader)?;
         }
         8 => {
             command.action = Some("sell".to_string());
@@ -262,6 +271,7 @@ pub fn inventory(payload: &[u8]) -> Option<Command> {
             command.src = reader.read_string().ok()?;
             command.uid = reader.read_i64().ok()?;
             command.price = reader.read_i32().ok()?;
+            command.amount = trailing_amount(&mut reader)?;
         }
         9 => {
             command.action = Some("craft".to_string());
@@ -332,7 +342,14 @@ pub fn inventory(payload: &[u8]) -> Option<Command> {
             command.dest = reader.read_string().ok()?;
         }
         22 | 23 => {
-            command.action = Some(if tag == 22 { "chest_take_all" } else { "chest_close" }.to_string());
+            command.action = Some(
+                if tag == 22 {
+                    "chest_take_all"
+                } else {
+                    "chest_close"
+                }
+                .to_string(),
+            );
             command.id = reader.read_i32().ok()?;
         }
         _ => return None,
@@ -480,6 +497,9 @@ pub(crate) mod encode {
                 text(&mut writer, command.shop.as_deref().unwrap_or(""));
                 text(&mut writer, command.offer.as_deref().unwrap_or(""));
                 text(&mut writer, &command.dest);
+                if command.amount > 0 {
+                    writer.write_i32(command.amount as i32);
+                }
             }
             8 => {
                 writer.write_i32(command.station);
@@ -487,6 +507,9 @@ pub(crate) mod encode {
                 text(&mut writer, &command.src);
                 writer.write_i64(command.uid);
                 writer.write_i32(command.price);
+                if command.amount > 0 {
+                    writer.write_i32(command.amount as i32);
+                }
             }
             9 | 10 => {
                 writer.write_i32(command.station);

@@ -1110,18 +1110,128 @@ def green_pose(act,a,lift,glance,nod,turn,lean):
     return hand,other,tilt,roll,nod,turn,lean
 
 
+HOSE_LINK = .106
+
+def qadir_corner(coat,trim):
+    # A border of knotted lozenges and a corded cushion.
+    cx=-.14
+    slab(cx,-.08,.015,1.04,.79,.015,'591738')
+    slab(cx,-.08,.031,.98,.732,.003,gold)
+    slab(cx,-.08,.035,.956,.71,.003,'133659')
+    slab(cx,-.08,.038,.795,.566,.003,trim)
+    slab(cx,-.08,.042,.766,.54,.003,'9c2149')
+    for s in (-1,1):
+        for i in range(-10,11):
+            x=cx+i*.088
+            rod((x,s*.78-.08,.018),(x+.012*sin(i),s*(.86+.018*(i%2))-.08,.012),.013,cream,.018,5)
+        for i in range(-7,8):
+            x=cx+i*.119
+            y=s*.636-.08
+            for r,c in [(.056,cream if i%2 else trim),(.032,red),(.017,gold)]:
+                rod((x,y,.039),(x,y,.051-.15*r),r,c,n=4)
+        for i in range(-4,5):
+            rod((cx+s*.88,-.08+i*.122,.039),(cx+s*.88,-.08+i*.122,.045),.055,trim if i%2 else gold,n=4)
+    for r,c in [(.46,cream),(.42,coat),(.37,trim),(.32,navy)]:
+        rod((0,-.08,.045),(0,-.08,.082-.07*r),r,c,n=8)
+    ball((0,.042,.136),(.414,.339,.105),coat,n=16)
+    band(.134,.417,.344,.023,gold,.042)
+    # Enamel, lapis, brass filigree and a coal cap.
+    x,y=-.686,-.205
+    rings([(x,y,z,r,r) for z,r in [(.046,.154),(.083,.184),(.113,.142),(.159,.153),
+           (.236,.146),(.337,.064),(.369,.057)]],'086878',16)
+    for i in range(10):
+        a=tau*i/10
+        line([(x+r*cos(a),y+r*sin(a),h) for h,r in [(.102,.15),(.206,.159),(.34,.064)]],.008,gold)
+    for z,r,h,c in [(.054,.19,.04,brass),(.089,.178,.016,gold),(.311,.091,.031,gold),
+                    (.345,.073,.335,brass),(.422,.079,.023,gold),(.48,.058,.157,navy),
+                    (.615,.081,.026,gold),(.674,.154,.02,brass),(.694,.16,.012,gold)]:
+        rod((x,y,z),(x,y,z+h),r,c,n=16)
+    for z in [.463,.574]:ball((x,y,z),(.076,.076,.045),trim,n=10)
+    rod((x,y,.708),(x,y,.806),.058,'922e33',.109,12)
+    rod((x,y,.793),(x,y,.82),.114,gold,n=12)
+    for i in range(6):
+        a=tau*i/6
+        ball((x+.06*cos(a),y+.06*sin(a),.821),(.031,.028,.022),'ff6529' if i%2 else ink,n=6)
+    # The loose end is articulated from the last ferrule to the hand.
+    line([(x,y,.383),(-.83,-.257,.458),(-.907,-.39,.388),(-.896,-.53,.195),
+          (-.794,-.62,.105),(-.626,-.65,.094),(-.536,-.66,.125)],.023,ink)
+    rod((-.584,-.656,.107),(-.536,-.66,.125),.03,gold)
+
+
+def dreamer_face(skin,hair,coat,trim,seated):
+    # Drooping eyelids and a distant gaze. The eyes sit high for the skywatcher.
+    ball((0,-.013,1.465),(.199,.186,.218),skin,n=16)
+    ball((0,.056,1.519),(.21,.184,.198),hair,n=16)
+    for s in (-1,1):
+        x=.078*s
+        ball((s*.19,-.02,1.44),(.043,.047,.061),skin)
+        ball((x,-.185,1.465),(.051,.019,.036),'ffdcc7')
+        z=1.458 if seated else 1.476
+        ball((x-.009,-.205,z),(.021,.009,.023),ink)
+        ball((x-.016,-.215,z+.005),(.007,.005,.006),white,n=6)
+        ball((x,-.193,1.493 if seated else 1.508),(.055,.023,.027),skin,s*.12)
+        ball((x,-.186,1.526+.009*s),(.052,.014,.013),hair,-.14*s)
+        ball((s*.112,-.16,1.42),(.039,.011,.014),'c16159',n=8)
+        for j in range(4):
+            ball((s*(.027+j*.038),-.123+.011*j,1.301+.029*j),
+                 (.049,.062,.088-.01*j),hair,s*.29,n=8)
+        ball((s*.048,-.19,1.398),(.058,.024,.021),hair,s*.27)
+    ball((0,-.205,1.428),(.031,.026,.026),skin)
+    ball((0,-.186,1.368),(.025,.013,.018 if seated else .026),'5c2434')
+    if seated:
+        for i in range(4):
+            ball((0,.022,1.614+.051*i),(.287-i*.023,.264-i*.016,.106),
+                 [coat,trim,cream,coat][i],(-1)**i*.26,16)
+        band(1.569,.263,.236,.026,gold)
+        jewel(.03,-.253,1.632,.056,'0abeb2')
+        for s in (-1,1):
+            wheel(.202*s,-.056,1.373,.036,gold)
+            jewel(.201*s,-.071,1.329,.016,trim)
+        leaf((.16,-.136,1.695),.62,trim,.142)
+        leaf((.16,-.161,1.704),.4,'e44850',.112)
+    else:
+        for i in range(-3,4):
+            ball((i*.048,-.15+.009*abs(i),1.609-.012*abs(i)),(.054,.067,.067),hair,.19*i,n=8)
+        rings([(0,.013,1.589,.233,.226),(.012,.036,1.729,.227,.211),
+               (.12,.058,1.798,.178,.147),(.26,.06,1.774,.094,.069),
+               (.325,.064,1.617,.018,.02)],coat,16)
+        band(1.592,.245,.242,.051,trim,.016)
+        band(1.627,.248,.246,.011,cream,.016)
+        ball((.325,.064,1.597),(.049,)*3,trim)
+        leaf((-.163,-.168,1.633),-.6,cream,.143)
+        rosette(-.169,-.186,1.639,.052,'cd402d')
+
+
+def stargazer_coat():
+    # A travelling satchel, patched elbow-length cape and a little sun clasp.
+    rings([(0,.184,.38,.311,.083),(0,.164,1.124,.285,.148),(0,0,1.26,.15,.133)],'642837',16)
+    for s in (-1,1):
+        rod((s*.169,-.116,1.174),(0,-.201,1.068),.042,'94374a')
+        line([(s*.246,-.086,.558),(s*.232,-.091,.752),(s*.189,-.068,1.11)],.009,gold)
+    rosette(0,-.227,1.077,.052,gold)
+    line([(.14,-.111,1.176),(.053,-.197,1.002),(-.15,-.172,.811)],.032,leather)
+    slab(-.21,-.19,.727,.101,.056,.091,'95472e',-.12)
+    slab(-.21,-.245,.77,.107,.018,.044,'bf6737',-.12)
+    jewel(-.213,-.271,.735,.019,jade)
+    for i in range(3):
+        leaf((-.245+.04*i,-.192,.808),-.6+i*.24,'8fbd50',.082)
+
+
 def market_actor(key,d):
     act=d['activity']
     ash=d.get('ashkari')
     green=d.get('greenmarch')
-    seated=act in ('roll','cards','sip','toast','tea','story','cider')
+    seated=act in ('shisha','roll','cards','sip','toast','tea','story','cider')
     bow=act in ('watch','spy')
     skin,hair,coat,trim=d['colors']
     w=.222 if act in ('sip','plot','spear','saber','tea','salute','pennon','forge','cider') else .187
     dz=-.205 if seated else 0
     base=group("Doublet")
     if act=='forge':green_anvil()
-    if seated and ash:
+    if act=='shisha':
+        dz=-.432
+        qadir_corner(coat,trim)
+    elif seated and ash:
         tea_corner(act,coat,trim)
     elif seated:
         cask(0,.023,.452,.191)
@@ -1136,6 +1246,15 @@ def market_actor(key,d):
         if act=='toast':
             for i in range(3): bottle(.318+.084*i,.081,.005,[teal,'694029',red][i])
     for s in [-1,1]:
+        if act=='shisha':
+            knee=(s*.329,-.203,.239)
+            rod((s*.115,0,.278),knee,.132,coat,.116)
+            ball(knee,(.116,.121,.113),coat)
+            ankle=(-s*.132,-.323,.154+s*.027)
+            rod(knee,ankle,.11,coat,.074)
+            rod(Vector(knee).lerp(Vector(ankle),.79),ankle,.089,trim,.08)
+            ball((-s*.205,-.321,.14+s*.027),(.145,.076,.065),brass,s*.19)
+            continue
         hip=(s*.102,0,.749+dz)
         knee=(s*.17,-.349,.472) if seated else (s*.112,-.018,.451)
         ankle=(s*.186,-.332-.059*s,.105) if seated else (s*.148,.023*s,.105)
@@ -1153,6 +1272,7 @@ def market_actor(key,d):
     body=group("Mantle",(0,0,.751),base)
     if green:
         green_coat(act,w,coat,trim)
+        if act=='skywatch':stargazer_coat()
     elif ash:
         bazaar_robe(act,w,coat,trim,seated)
     else:
@@ -1194,7 +1314,8 @@ def market_actor(key,d):
             if act=='spy':recurved_bow(.321,.272,.907,trim)
     finish(body)
     head=group("Face",(0,0,1.26),body)
-    if green:green_face(skin,hair,coat,trim,green,act)
+    if act in ('shisha','skywatch'):dreamer_face(skin,hair,coat,trim,seated)
+    elif green:green_face(skin,hair,coat,trim,green,act)
     elif ash:bazaar_face(skin,hair,coat,trim,ash,act)
     else:outlaw_head(skin,hair,coat,trim,act not in ('sip','toast','whisper'))
     finish(head)
@@ -1213,7 +1334,14 @@ def market_actor(key,d):
         finish(cuff)
         hand=group("Greeting" if s<0 else "Tool",(0,0,0),body)
         ball((0,0,0),(.063,.06,.068),skin if ash or green else black)
-        for j in [-1,0,1]:ball((0,-.051,.028*j),(.045,.018,.016),skin,n=7)
+        if act=='skywatch':
+            ball((-.054*s,-.022,.028),(.024,.024,.044),skin,-s*.55,n=8)
+        else:
+            for j in [-1,0,1]:ball((0,-.051,.028*j),(.045,.018,.016),skin,n=7)
+        if act=='shisha' and s<0:
+            rod((-.084,-.059,-.111),(.105,.081,.109),.021,gold,.013)
+            rod((-.072,-.05,-.095),(.048,.039,.043),.029,ink)
+            ball((-.084,-.059,-.111),(.031,)*3,gold)
         if green:green_prop(act,coat,trim,s>0)
         elif s<0:
             if ash:bazaar_prop(act,coat,trim)
@@ -1221,6 +1349,24 @@ def market_actor(key,d):
         finish(hand)
         arms.append((s,sleeve,cuff,hand))
     extras=[]
+    if act=='shisha':
+        for i in range(8):
+            hose=group("SilkHose",(0,0,0),base)
+            rod((0,0,0),(0,0,HOSE_LINK+.004),.022,ink)
+            ball((0,0,0),(.024,)*3,gold if i%2==0 else ink,n=8)
+            finish(hose)
+            extras.append(hose)
+    if act=='skywatch':
+        for s,_,_,hand in arms:
+            fingers=group("Grasp",(0,0,0),hand)
+            for i in range(4):
+                x=(i-1.5)*.026
+                t=.067-.011*abs(i-1)
+                rod((x,0,0),(x*1.23,0,t),.016,skin,.013,n=7)
+                rod((x*1.23,0,t),(x*1.25,-.021,t+.023),.013,skin,.011,n=7)
+            finish(fingers)
+            fingers.location=(0,-.005,.041)
+            extras.append(fingers)
     if act=='roll':
         for i in range(2):
             die=group("IvoryDie",(0,0,0),base)
@@ -1244,10 +1390,13 @@ def market_actor(key,d):
             extras.append(spray)
     body.location.z+=dz
     animate_market(act,body,head,arms,extras)
+    if act in ('skywatch','shisha'):
+        # Match the measured adventurer even on the service NPC path.
+        base.scale=(2.316/1.771,)*3
 
 def animate_market(act,body,head,arms,extras):
     # Bake hand targets to simple mesh transforms. No runtime IK or scripts.
-    length=GREEN_LOOPS[act]*24 if act in GREEN_LOOPS else {'roll':168,'cards':168,'sip':216,'toast':192,'spy':240,
+    length=GREEN_LOOPS[act]*24 if act in GREEN_LOOPS else {'shisha':288,'skywatch':336,'roll':168,'cards':168,'sip':216,'toast':192,'spy':240,
             'watch':204,'plot':192,'whisper':192,
             'tea':336,'story':336,'weave':288,'fan':312,'spear':384,'saber':360,
             'oud':264,'drum':288,'oranges':312,'scales':312,'scent':348,'hawk':372}[act]
@@ -1271,7 +1420,27 @@ def animate_market(act,body,head,arms,extras):
         main=Vector((-.288,-.272,.918))
         off=Vector((.296,-.246,.886))
         tilt=roll=0.
-        if act in ('sip','toast'):
+        if act=='shisha':
+            draw=pulse(.105,.263,.408,.603)
+            nod=(.13*sin(2*a)-.09)*(1-draw)-.13*glance
+            turn*=1-draw
+            lean=-.036+.035*cos(2*a)
+            # Mouthpiece ends just at the lower lip when the hand rises.
+            main=Vector((-.288,-.332,.941)).lerp(Vector((-.105,-.269,1.259)),draw)
+            off=Vector((.298,-.21,.8+.139*glance))
+        elif act=='skywatch':
+            catch=pulse(.19,.382,.51,.685)
+            follow=pulse(.318,.54,.605,.83)
+            main=Vector((-.298,-.226,.828)).lerp(Vector((-.29+.071*sin(2*a),-.252,1.598)),catch)
+            off=Vector((.256,-.294,.915)).lerp(Vector((.246+.052*cos(3*a),-.231,1.571)),follow)
+            main.y-=.151*sin(pi*catch)
+            off.y-=.145*sin(pi*follow)
+            nod=-.32-.46*pulse(.065,.24,.659,.901)+.056*sin(3*a)
+            turn=-.31*sin(a)+.11*sin(2*a)
+            lean=-.079*catch+.056*sin(2*a)
+            for j,fingers in enumerate(extras):
+                fingers.rotation_euler.x=.25+1.66*pulse(.41+.13*j,.48+.13*j,.603+.13*j,.72+.13*j)
+        elif act in ('sip','toast'):
             to_lips=lift if act=='sip' else pulse(.66,.76,.82,.96)
             cheer=lift if act=='toast' else 0
             main+=Vector((.208,-.139,.39))*to_lips+Vector((-.064,-.127,.534))*cheer
@@ -1342,11 +1511,36 @@ def animate_market(act,body,head,arms,extras):
                 t=(f/12.+i*.2)%1
                 drop.location=start+Vector((.038*t*sin(i*3),-.29*t,-(start.z-.026)*t*t))
                 drop.scale=(max(.001,pulse(.239,.298,.491,.553)*sin(pi*t)**.5),)*3
+        if act=='shisha':
+            # Curve from the stationary ferrule to the moving hand in base space.
+            joint=Vector((0,0,.751))
+            end=body.location+body.rotation_euler.to_matrix()@(main+Vector((-.084,-.059,-.111))-joint)
+            start=Vector((-.536,-.66,.125))
+            # Fixed-length links along a circular arc. Solve the angle per
+            # link from the chord length, so both sockets stay connected.
+            axis=end-start
+            bow=Vector((-.63,-1,.48))
+            bow=(bow-bow.project(axis)).normalized()
+            count=len(extras)
+            lo,hi=0,tau/count
+            for _ in range(16):
+                angle=(lo+hi)*.5
+                if HOSE_LINK*sin(count*angle/2)/sin(angle/2)>axis.length:
+                    lo=angle
+                else:
+                    hi=angle
+            for i,link in enumerate(extras):
+                t=angle*((count-1)*.5-i)
+                direction=axis.normalized()*cos(t)+bow*sin(t)
+                link.location=start
+                link.rotation_mode='QUATERNION'
+                link.rotation_quaternion=direction.to_track_quat('Z','Y')
+                start+=direction*HOSE_LINK
         head.rotation_euler=(nod,.052*sin(a),turn)
         for s,sleeve,cuff,hand in arms:
             shoulder=sleeve.location
             target=(main if s<0 else off)-Vector((0,0,.751))
-            if act not in ('weave','drum') and act not in GREEN_LOOPS and not (s<0 and act=='spear'):
+            if act not in ('weave','drum','shisha','skywatch') and act not in GREEN_LOOPS and not (s<0 and act=='spear'):
                 target.z+=.017*sin(2*a+s)
             # Bend down and out so neither elbow pops through the cloak.
             delta=target-shoulder
@@ -1355,7 +1549,12 @@ def animate_market(act,body,head,arms,extras):
             elbow=shoulder.lerp(target,.5)+bend*max(0,.271**2-.25*delta.length_squared)**.5
             cuff.location=elbow
             hand.location=target
-            if act in GREEN_LOOPS:
+            if act=='skywatch':
+                raised=catch if s<0 else follow
+                hand.rotation_euler=(1.03*(1-raised),-.22*s,.49*s)
+            elif act=='shisha':
+                hand.rotation_euler=(0,0,0)
+            elif act in GREEN_LOOPS:
                 hand.rotation_euler=(tilt if s<0 else 0,roll if s<0 else 0,0)
             elif act in ('weave','spear','scales'):
                 hand.rotation_euler=(0,roll,0)

@@ -173,6 +173,7 @@ pub(super) fn handle(
             shop: command.shop,
             offer: command.offer.unwrap_or_default(),
             dest: command.dest,
+            amount: command.amount,
         },
         "sell" => InventoryEvent::Sell {
             request,
@@ -181,6 +182,7 @@ pub(super) fn handle(
             src: command.src,
             uid: command.uid,
             price: command.price,
+            amount: command.amount,
         },
         "craft" => InventoryEvent::Craft {
             request,

@@ -10,5 +10,7 @@
   "relic_eclipse_seraph": {"no_destroy": true, "no_trade": false, "no_sell": true},
   "relic_orivane": {"no_destroy": true, "no_trade": false, "no_sell": true},
   "relic_black_dragon": {"no_destroy": true, "no_trade": false, "no_sell": true},
-  "venom_extractor": {"no_destroy": true, "no_trade": true, "no_sell": true}
+  "venom_extractor": {"no_destroy": true, "no_trade": true, "no_sell": true},
+  "green_spice": {"no_sell": true, "contraband": true},
+  "white_powder": {"no_sell": true, "contraband": true}
 }

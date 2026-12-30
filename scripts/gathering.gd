@@ -178,6 +178,8 @@ func _fell(node: Dictionary) -> void:
 	var hinge := Node3D.new()
 	add_child(hinge)
 	hinge.global_position = stump.global_position+Vector3.UP*NOTCH+dir*.16
+	# The tree owns both sounds, so walking away never carries them with the axe.
+	GameAudio.gather(hinge,"tree_crack")
 	var trunk: MeshInstance3D = stump.duplicate()
 	trunk.material_override = stump.material_override.duplicate()
 	hinge.add_child(trunk)
@@ -257,6 +259,12 @@ func _topple(fall: Dictionary, delta: float) -> void:
 			fall.landed = 0.
 			var crown: Vector3 = fall.hinge.global_position+Vector3.UP.rotated(fall.axis,fall.angle)*2.
 			crown.y -= .5
+			var impact := Marker3D.new()
+			impact.name = "CrownImpact"
+			fall.hinge.add_child(impact)
+			impact.top_level = true
+			impact.global_position = crown
+			GameAudio.gather(impact,"tree_crash")
 			Art.chips(self,crown+Vector3.UP*.8,Vector3.UP,"leaf",34,_leaf().lightened(.12),1.8)
 			Art.chips(self,Vector3(crown.x,fall.hinge.global_position.y-NOTCH+.25,crown.z),Vector3.UP,"dust",18,Color("cdbd9c"),2.4)
 	else:

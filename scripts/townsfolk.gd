@@ -1,5 +1,6 @@
 extends RefCounted
 ## Actor factory for quest scenes. Models face +Z and stand on local y=0.
+const CUTAWAY_GROUP := &"cutaway_npcs"
 const ROSTER := "res://data/townsfolk.json"
 
 const FIELD_MODELS := {
@@ -79,6 +80,7 @@ static func create(key: String) -> Node3D:
 			anim.get_animation("Idle").loop_mode = Animation.LOOP_LINEAR
 			anim.play("Idle")
 		preload("res://scripts/quest_costumes.gd").new().attach(root,key)
+		model.add_to_group(CUTAWAY_GROUP)
 		return root
 	var actor: Node3D = util.instantiate(path) if ResourceLoader.exists(path) else util.instantiate_raw(path)
 	var paint := ShaderMaterial.new()
@@ -90,9 +92,36 @@ static func create(key: String) -> Node3D:
 	var player: AnimationPlayer = actor.find_child("AnimationPlayer",true,false)
 	player.get_animation("Idle").loop_mode = Animation.LOOP_LINEAR
 	player.play("Idle")
+	if key == "qadir":
+		_bowl_smoke(actor.find_child("Doublet*",true,false))
 	if key == "elara":
 		preload("res://scripts/quest_costumes.gd").new().attach(actor,key)
+	actor.add_to_group(CUTAWAY_GROUP)
+	if key == "qadir":
+		actor.set_meta("cutaway_radius",1.08)
 	return actor
+
+static func _bowl_smoke(base: Node3D) -> void:
+	var smoke := MultiMeshInstance3D.new()
+	smoke.name = "BowlSmoke"
+	var mist := ShaderMaterial.new()
+	mist.shader = preload("res://shaders/qadir_smoke.gdshader")
+	mist.set_shader_parameter("vapor",preload("res://assets/worlds/island/vapor.png"))
+	var batch := MultiMesh.new()
+	batch.transform_format = MultiMesh.TRANSFORM_3D
+	batch.use_custom_data = true
+	batch.mesh = QuadMesh.new()
+	batch.instance_count = 16
+	for i in batch.instance_count:
+		batch.set_instance_transform(i, Transform3D.IDENTITY)
+		batch.set_instance_custom_data(i, Color(float(i)/batch.instance_count,0,0))
+	smoke.multimesh = batch
+	smoke.material_override = mist
+	smoke.custom_aabb = AABB(Vector3(-.4,-.1,-.5),Vector3(1.3,1.6,1.0))
+	smoke.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	smoke.visibility_range_end = 48
+	smoke.position = Vector3(-.686,.834,.205)
+	base.add_child(smoke)
 
 static func gesture(actor: Node3D, clip: String) -> void:
 	var player: AnimationPlayer = actor.find_child("AnimationPlayer",true,false)

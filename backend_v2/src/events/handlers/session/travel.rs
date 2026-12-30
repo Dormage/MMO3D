@@ -2,8 +2,10 @@ use anyhow::Result;
 
 use crate::content::regions;
 use crate::events::{CombatEvent, Event};
+use crate::game::services::inventory;
 use crate::ids::ConnId;
 use crate::sim::state::Sim;
+use crate::storage::store::GM;
 
 use super::common;
 
@@ -40,6 +42,18 @@ pub(super) fn handle(
     {
         let origin = regions::name(request_origin);
         let target = regions::name(request_destination);
+        // Smuggled goods have to be carried through the dangerous maps.
+        if !sim.world.at_road(id, origin, target)
+            && sim.store.role(id)? != GM
+            && inventory::load(sim, id)
+                .map_err(anyhow::Error::msg)?
+                .bag
+                .carries_contraband(&sim.catalogs.items)
+        {
+            let error = "The teleporter does not take smuggled goods. Use the roads.";
+            common::zone_error(sim, conn, sequence, error);
+            return Ok(Vec::new());
+        }
         let store = sim.store.clone();
         match sim
             .world

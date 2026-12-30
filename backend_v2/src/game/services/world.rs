@@ -476,6 +476,24 @@ impl World {
         })
     }
 
+    /// The key of an NPC within reach.
+    pub fn npc_in_reach(&self, id: i64, npc: i32) -> Option<&str> {
+        if !self.near_npc(id, npc) {
+            return None;
+        }
+        let layout = self.npcs.get(&self.player(id)?.region)?;
+        let row = layout.rows().iter().find(|row| row.id == npc)?;
+        Some(&row.key)
+    }
+
+    /// Whether the player stands at a road from one map to the other.
+    pub fn at_road(&self, id: i64, origin: &str, destination: &str) -> bool {
+        self.player(id).is_some_and(|player| {
+            self.road_at(origin, destination, player.movement.position())
+                .is_some()
+        })
+    }
+
     pub fn can_collect(&self, id: i64, region: &str, point: Point, anchor: Point) -> bool {
         let Some(player) = self.player(id) else {
             return false;
@@ -1123,15 +1141,15 @@ mod tests {
         }
         let gate = draft.gates.iter_mut().find(|g| g.id == "pines_N").unwrap();
         let old = gate.site();
-        // Away from the arrival spot the ring ends after 3 m.
+        // Away from the arrival spot the ring ends after 5 m.
         let away = (gate.position[2] - gate.approach[2]).signum();
         let beside = |metres: f64| {
             let mut spot = gate.position;
             spot[2] += away * metres;
             point(spot)
         };
-        assert!(world.in_safe_zone("pines", beside(2.9)));
-        assert!(!world.in_safe_zone("pines", beside(3.1)));
+        assert!(world.in_safe_zone("pines", beside(5.0)));
+        assert!(!world.in_safe_zone("pines", beside(5.001)));
 
         let spot = world.approach("pines").unwrap();
         gate.position = [spot.x + 10_000, spot.height, spot.y].map(|v| f64::from(v) / 1000.0);
@@ -1160,6 +1178,36 @@ mod tests {
                 .unwrap()
         );
         assert_eq!(world.snapshot(1).unwrap().region, "wetlands");
+    }
+
+    #[test]
+    fn dragon_lair_arrival_is_protected_and_the_east_gate_returns_to_town() {
+        let directory = tempfile::tempdir().unwrap();
+        let mut world = world();
+        let lair = "dragon_lair";
+        world.enable_safe_zones(lair, directory.path()).unwrap();
+        world.enable_teleports(directory.path()).unwrap();
+        assert_eq!(world.spawn(1, "town"), WorldResult::Spawned);
+        world.relocate(1, world.approach("town").unwrap());
+        assert!(world.teleport(1, "town", lair, |_, _, _| Ok(())).unwrap());
+        let spawn = world.snapshot(1).unwrap().position;
+        let gate = world.portal(lair).unwrap();
+        assert!(gate.x > spawn.x && (gate.y - spawn.y).abs() <= 500);
+        assert!(world.player_safe(1));
+        let arena = WorldPosition::new(0, 26_000);
+        let back = world.approach(lair).unwrap().horizontal();
+        for (start, destination) in [(0, arena), (1_000, back)] {
+            assert_eq!(world.move_to(1, destination, start), WorldResult::Accepted);
+            for tick in start + 1..=start + 1_000 {
+                if world.advance(1, tick).is_none() {
+                    break;
+                }
+            }
+            let at = world.snapshot(1).unwrap().position.horizontal();
+            assert!(at.distance_squared(destination) <= 500 * 500);
+        }
+        assert!(world.teleport(1, lair, "town", |_, _, _| Ok(())).unwrap());
+        assert_eq!(world.snapshot(1).unwrap().region, "town");
     }
 
     #[test]

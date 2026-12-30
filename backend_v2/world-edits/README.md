@@ -1,7 +1,7 @@
 The server keeps what the admin panel's world editor saves here, one file per map and layer.
 Without a saved NPC layer, First City and Ashkari Bazaar start with their bankers,
-auctioneers and nine refining stations. Greenmarch also has fourteen residents
-and Ashkari has twelve. Tollhaven starts with Marra Ninekeys, four guards and
+auctioneers and nine refining stations. Greenmarch also has Tobin Reed and fourteen bystanders.
+Ashkari has Qadir and twelve bystanders. Tollhaven starts with Marra Ninekeys, four guards and
 ten bystanders. Other NPCs and all monsters require placement.
 Saved NPC layers override these defaults, including intentionally empty layers.
 On load the original First City counters and bank guards follow the renovated storefronts.
@@ -14,6 +14,22 @@ Review the markers and choose **Save map** to publish, or **Undo** to cancel.
 `teleports.json` holds every teleport and where it leads, from the map editor's Teleports layer.
 Game updates still bring new teleports and move the ones nobody changed here.
 
+
+## City contacts
+
+The defaults in `data/city_contacts.json` are shared with the offline client.
+In the world editor, select **NPCs**, filter by name, then use **Move** to
+drag the marker onto walkable ground. Adjust its rotation and choose **Save map**.
+
+- Tobin Reed (1500) stands by the Greenmarch wheat field at X −9.25, Z 31.25.
+- Qadir (1501) sits beside the Ashkari spice stall at X −4.75, Z 12.25.
+  Leave space for his rug and shisha, which move and rotate with him.
+
+Both trade smuggled goods, see `docs/smugglers.md`. Deploy the matching client assets with the server.
+Clients before build 20 receive neither. Older nonempty layouts gain a
+missing contact if the post and ID are free and the NPC is not already placed.
+The next save records `cityContacts` so later deletions persist. Empty layouts
+stay empty.
 
 ## Greenmarch
 

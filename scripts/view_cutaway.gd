@@ -6,6 +6,13 @@ extends Node
 # in both views so the floor below the player is always present.
 const SHELL_LAYER := 1 << 19
 const PATCH_LAYER := 1 << 18
+const HERO_LAYER := 1 << 17
+var silhouette: SubViewport
+var hero_camera: Camera3D
+const NPC_GROUP := preload("res://scripts/townsfolk.gd").CUTAWAY_GROUP
+# Match the fixed uniform storage in view_cutaway.gdshader.
+const MAX_SPEAKERS := 64
+var speakers := PackedVector4Array()
 const SPAN := 5.2
 const CLEARANCE := 1.15
 const CUT := preload("res://shaders/view_cutaway.gdshader")
@@ -20,6 +27,7 @@ var original_mask: int
 var _environment: Environment
 
 func setup(game: Node3D, eye: Camera3D, hero: Node3D) -> void:
+	speakers.resize(MAX_SPEAKERS)
 	controller = game
 	camera = eye
 	player = hero
@@ -50,6 +58,28 @@ func setup(game: Node3D, eye: Camera3D, hero: Node3D) -> void:
 	patch.hide()
 	camera.add_child(patch)
 
+# Render just the local character into a transparent mask. The regular
+# cutaway also contains scenery and other players, so its alpha cannot
+# distinguish the hero from the background.
+func _setup_silhouette() -> void:
+	silhouette = SubViewport.new()
+	silhouette.size = view.size * 2
+	silhouette.msaa_3d = Viewport.MSAA_2X
+	silhouette.transparent_bg = true
+	silhouette.gui_disable_input = true
+	silhouette.positional_shadow_atlas_size = 0
+	add_child(silhouette)
+	hero_camera = Camera3D.new()
+	hero_camera.cull_mask = HERO_LAYER
+	hero_camera.environment = Environment.new()
+	silhouette.add_child(hero_camera)
+	hero_camera.current = true
+	# Only the skinned body belongs in the outline. Equipment, particles
+	# and weapon trails can extend well beyond the player's silhouette.
+	var body: MeshInstance3D = player._sk.get_node("Body")
+	body.layers |= HERO_LAYER
+	blend.set_shader_parameter("hero_mask",silhouette.get_texture())
+
 func _process(_delta: float) -> void:
 	if not is_instance_valid(camera) or not is_instance_valid(player):
 		return
@@ -58,6 +88,8 @@ func _process(_delta: float) -> void:
 	var local := transform.affine_inverse()*anchor
 	var distance := -local.z
 	if controller.free_cam or controller._free_return>0 or not camera.current or distance<2.0 or not camera.is_position_in_frustum(anchor):
+		if silhouette:
+			silhouette.render_target_update_mode = SubViewport.UPDATE_DISABLED
 		patch.hide()
 		view.render_target_update_mode = SubViewport.UPDATE_DISABLED
 		return
@@ -77,7 +109,33 @@ func _process(_delta: float) -> void:
 	# Keep the frustum aligned with the actual hero during camera lag and shake.
 	var viewport_size := camera.get_viewport().get_visible_rect().size
 	var center := camera.unproject_position(anchor)/viewport_size
-	var near_plane := distance-CLEARANCE
+	# Keep both characters in the revealed view if a roof is in front
+	# of them. Limit the extra pass to nearby, overlapping sight lines.
+	var clearance := CLEARANCE
+	var count := 0
+	var overlap := false
+	var world_to_view := transform.basis.inverse()
+	for npc: Node3D in get_tree().get_nodes_in_group(NPC_GROUP):
+		if not npc.is_visible_in_tree() or npc.is_queued_for_deletion() or npc.get_world_3d() != camera.get_world_3d():
+			continue
+		var p := npc.global_position
+		var gap := player.global_position.distance_squared_to(p)
+		if gap >= 36.0:
+			continue
+		var offset := world_to_view * (p - anchor + Vector3.UP)
+		if offset.z < 0.0 or absf(offset.x) > 3.8 or absf(offset.y) > 4.2:
+			continue
+		# Union all blockers. A closer bystander must never cancel a
+		# farther NPC's overlap or pull the near plane through them.
+		var weight := 1.0 - smoothstep(.72,1.45,absf(offset.x))
+		weight *= 1.0 - smoothstep(1.25,2.1,absf(offset.y))
+		weight *= 1.0 - smoothstep(4.0,6.0,sqrt(gap))
+		clearance = maxf(clearance,lerpf(CLEARANCE,offset.z + 1.1,weight))
+		overlap = overlap or (absf(offset.x) <= 1.45 and absf(offset.y) <= 2.1)
+		if count < MAX_SPEAKERS:
+			speakers[count] = Vector4(p.x,p.y,p.z,npc.get_meta("cutaway_radius",.85))
+			count += 1
+	var near_plane := maxf(camera.near, distance-clearance)
 	var ratio := near_plane/distance
 	var pixels := SPAN*viewport_size.y/(2.0*distance*tan(deg_to_rad(camera.fov)*.5))
 	slice.global_transform = transform
@@ -85,6 +143,20 @@ func _process(_delta: float) -> void:
 	blend.set_shader_parameter("center",center)
 	blend.set_shader_parameter("extent",Vector2.ONE*pixels/viewport_size)
 	blend.set_shader_parameter("cut_depth",near_plane)
+	blend.set_shader_parameter("hero_depth",distance)
+	blend.set_shader_parameter("overlap",overlap)
+	if overlap:
+		if not silhouette:
+			_setup_silhouette()
+		hero_camera.global_transform = transform
+		hero_camera.set_frustum(slice.size,slice.frustum_offset,near_plane,distance+5.0)
+		silhouette.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+		blend.set_shader_parameter("outline_step",clampf(1.65/pixels,1.0/silhouette.size.x,.025))
+	elif silhouette:
+		silhouette.render_target_update_mode = SubViewport.UPDATE_DISABLED
+	blend.set_shader_parameter("speaker_count",count)
+	if count > 0:
+		blend.set_shader_parameter("speakers",speakers)
 	view.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	patch.show()
 

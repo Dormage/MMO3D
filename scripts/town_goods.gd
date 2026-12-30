@@ -122,6 +122,21 @@ const REFINE := {
 	"spine":{"key":"longblade_spine","tier":1,"cost":{"straight_guard":3}}
 }
 
+# Tobin sells what Qadir wants and the other way round. Nobody else takes these
+# goods. `stack` is how many fit into one bag slot. The server reads the same numbers.
+const SMUGGLING := {
+	"stack":1,
+	"price":10,
+	"reward":20,
+	"npcs":{
+		"tobin":{"sells":"green_spice","buys":"white_powder"},
+		"qadir":{"sells":"white_powder","buys":"green_spice"}
+	}
+}
+
+static func contraband(key: String) -> bool:
+	return SMUGGLING.npcs.values().any(func(npc): return npc.sells == key)
+
 static func value(item: Dictionary) -> int:
 	match item.key:
 		"straight_guard": return 2

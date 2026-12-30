@@ -264,11 +264,33 @@ impl NpcLayout {
                 order.push(post.id);
             }
         }
+        // Interactive city residents share their posts with the offline client.
+        // Keep them separate from the cosmetic crowd and optional quest cast.
+        let mut contacts = Vec::new();
+        if resident_marker(map.region()).is_some() {
+            let path = data_dir.join("city_contacts.json");
+            let mut cities: HashMap<String, Vec<Row>> = serde_json::from_slice(
+                &std::fs::read(&path).with_context(|| format!("reading {}", path.display()))?,
+            )
+            .context("parsing city_contacts.json")?;
+            contacts = cities.remove(map.region()).unwrap_or_default();
+            for post in &contacts {
+                if post.id < 1000
+                    || !catalog.contains_key(&post.key)
+                    || ambient.contains(&post.key)
+                    || defaults.insert(post.id, post.clone()).is_some()
+                {
+                    bail!("Invalid city contact {}", post.id);
+                }
+                order.push(post.id);
+            }
+        }
         let mut rows: Vec<Row> = order
             .into_iter()
             .filter(|&id| {
                 use_defaults
                     || city_service(map.region(), id)
+                    || contacts.iter().any(|post| post.id == id)
                     || (map.region() == "ruins2" && id == 101)
                     || (market_file.is_some() && ambient.contains(&defaults[&id].key))
             })
@@ -279,7 +301,15 @@ impl NpcLayout {
             let text = std::fs::read_to_string(&file)
                 .with_context(|| format!("reading {}", file.display()))?;
             previous = Some(text.clone());
-            rows = validate_rows(&text, &catalog, &defaults, &map_connected, map, &market)?;
+            rows = validate_rows(
+                &text,
+                &catalog,
+                &defaults,
+                &map_connected,
+                map,
+                &market,
+                &contacts,
+            )?;
         }
         let version = build(map, rows, &map_connected, &ambient)?;
         Ok(Self {
@@ -437,6 +467,7 @@ impl NpcLayout {
             && !next.sites.is_empty()
         {
             saved[0][marker] = Value::Bool(true);
+            saved[0]["cityContacts"] = Value::Bool(true);
         }
         let json = serde_json::to_string(&saved)?;
         let parent = self.file.parent().expect("NPC file has a parent");
@@ -580,6 +611,7 @@ fn validate_rows(
     connected: &[bool],
     map: &NavigationMap,
     market: &[Row],
+    contacts: &[Row],
 ) -> anyhow::Result<Vec<Row>> {
     let saved: Vec<Value> = serde_json::from_str(text).context("Invalid NPC file")?;
     let staffed = saved
@@ -588,6 +620,7 @@ fn validate_rows(
     let with_activities = saved
         .iter()
         .any(|r| r["id"] == 101 && r["marketActivities"] == true);
+    let add_contacts = !saved.is_empty() && !saved.iter().any(|r| r["cityContacts"] == true);
     let add_residents = resident_marker(map.region())
         .is_some_and(|marker| !saved.iter().any(|r| r[marker] == true));
     let mut rows: Vec<Row> = serde_json::from_value(Value::Array(saved))?;
@@ -629,6 +662,9 @@ fn validate_rows(
     // Check clearance against the renovated positions, including any moved counters.
     if add_residents && rows.iter().any(|r| matches!(r.id, 103 | 104)) {
         staff_market(map, connected, &mut rows, market, None);
+    }
+    if add_contacts {
+        staff_market(map, connected, &mut rows, contacts, None);
     }
     validate_rows_value(rows, catalog, defaults, connected, map)
 }
@@ -876,7 +912,7 @@ mod tests {
             let editor = layout.editor();
             let mut services = editor.sites.clone();
             services.retain(|row| row.id < 1000);
-            assert_eq!(editor.sites.len(), services.len() + count as usize);
+            assert_eq!(editor.sites.len(), services.len() + count as usize + 1);
             for id in first..first + count {
                 let row = editor.sites.iter().find(|r| r.id == id).unwrap();
                 assert!(editor.scenery.contains(&row.key) && editor.catalog.contains_key(&row.key));
@@ -904,6 +940,91 @@ mod tests {
             assert_eq!(load().rows(), sites);
             std::fs::write(&file, "[]").unwrap();
             assert!(load().rows().is_empty());
+        }
+    }
+
+    #[test]
+    fn city_contacts_are_reachable_and_follow_editor_changes() {
+        use crate::game::services::pathfinder::MovementPathfinder;
+        let root = Path::new(env!("CARGO_MANIFEST_DIR"));
+        for (city, id, key) in [("town", 1500, "tobin"), ("desert", 1501, "qadir")] {
+            let map = NavigationMap::load(&root.join(format!("maps/{city}.nav"))).unwrap();
+            let dir = tempfile::tempdir().unwrap();
+            let load = || {
+                NpcLayout::new(&map, dir.path(), &root.join("../data"), &root.join("data")).unwrap()
+            };
+            let layout = load();
+            let editor = layout.editor();
+            assert!(editor.catalog.contains_key(key) && !editor.scenery.contains(&key.to_string()));
+            let npc = layout
+                .packet_actors()
+                .iter()
+                .find(|npc| npc.id == id)
+                .unwrap();
+            assert_eq!(npc.key, key);
+            let [x, h, z] = npc.approach;
+            let goal = Point::new(x, z, h);
+            let start = map.nearest(map.spawn(), 750, 500);
+            let cell = map.surface(goal, 0);
+            assert!(cell >= 0 && !layout.blocked()[cell as usize]);
+            assert!(
+                layout
+                    .actor(id)
+                    .unwrap()
+                    .horizontal()
+                    .distance_squared(goal.horizontal())
+                    <= 2450 * 2450
+            );
+            let mut finder = MovementPathfinder::new(&map);
+            assert_eq!(
+                finder.find_path(&map, start, cell, 100_000).last(),
+                Some(&goal)
+            );
+
+            // A previously staffed layout gets the new NPC without bringing
+            // back a removed bystander. Saving a move or deletion is final.
+            let mut old = serde_json::to_value(&editor.sites[..1]).unwrap();
+            old[0][resident_marker(city).unwrap()] = Value::Bool(true);
+            let file = dir.path().join(format!("{city}-npcs.json"));
+            std::fs::write(&file, old.to_string()).unwrap();
+            let mut upgraded = load();
+            assert_eq!(upgraded.rows().len(), 2);
+            let mut edit = upgraded.editor();
+            let row = edit.sites.iter_mut().find(|r| r.id == id).unwrap();
+            row.x = x as f64 / 1000.;
+            row.z = z as f64 / 1000.;
+            row.height = h as f64 / 1000.;
+            row.yaw = 67.;
+            upgraded
+                .save(
+                    &map,
+                    Draft {
+                        revision: Some(edit.revision),
+                        sites: Some(edit.sites),
+                    },
+                )
+                .unwrap();
+            let mut moved = load();
+            assert_eq!(moved.actor(id), Some(goal));
+            let packet = moved
+                .packet_actors()
+                .iter()
+                .find(|npc| npc.id == id)
+                .unwrap();
+            assert_eq!(packet.pos, [x, h, z]);
+            assert_eq!(packet.yaw, 67000);
+            let mut edit = moved.editor();
+            edit.sites.retain(|row| row.id != id);
+            moved
+                .save(
+                    &map,
+                    Draft {
+                        revision: Some(edit.revision),
+                        sites: Some(edit.sites),
+                    },
+                )
+                .unwrap();
+            assert!(load().actor(id).is_none());
         }
     }
 

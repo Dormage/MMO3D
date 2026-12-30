@@ -6,6 +6,19 @@ use super::{NetEncodable, write_binary};
 
 /// The first client with the models of the scenery characters.
 pub const SCENERY_SINCE_BUILD: i32 = 19;
+/// The first client with the models of Tobin and Qadir.
+pub const CONTACTS_SINCE_BUILD: i32 = 20;
+
+/// The first client that can draw an NPC. Earlier ones never hear of it.
+pub fn drawn_since(key: &str, scenery: bool) -> i32 {
+    if matches!(key, "tobin" | "qadir") {
+        CONTACTS_SINCE_BUILD
+    } else if scenery {
+        SCENERY_SINCE_BUILD
+    } else {
+        0
+    }
+}
 
 #[derive(Debug, Clone)]
 pub struct NpcActor {

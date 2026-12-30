@@ -22,7 +22,7 @@ const SPACING: f64 = 5.0;
 const ARRIVAL_REACH: f64 = 8.0;
 /// Every gate brings a safe ring of this radius in metres, and so does the
 /// spot where players arrive. Nobody can remove it in the editor.
-pub const SAFE_RADIUS: f64 = 3.0;
+pub const SAFE_RADIUS: f64 = 5.0;
 /// Travel gates that are part of the scenery.
 const FIXED: [&str; 2] = ["town", "dragon_lair"];
 

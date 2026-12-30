@@ -4,12 +4,12 @@
   "glb": "assets/worlds/dragon_lair/dragon_lair.glb",
   "dimensions_m": {
     "x": 80.0,
-    "y": 83.5,
+    "y": 87.5,
     "z": 36.41
   },
   "bbox_min": [
     -40.0,
-    -47.0,
+    -51.0,
     -1.11
   ],
   "bbox_max": [
@@ -17,11 +17,11 @@
     36.5,
     35.3
   ],
-  "triangles": 75085,
+  "triangles": 78905,
   "objects": {
     "SM_Ground": {
-      "verts": 10573,
-      "tris": 20736,
+      "verts": 11155,
+      "tris": 21888,
       "materials": [
         "Lair_Floor"
       ]
@@ -56,22 +56,22 @@
       "materials": [
         "Lair_Rock",
         "Lair_ShardBlue",
-        "Lair_ShardPale",
         "Lair_ShardViolet",
+        "Lair_ShardPale",
         "Lair_Gold"
       ]
     },
     "SM_Props": {
-      "verts": 14750,
-      "tris": 27667,
+      "verts": 16086,
+      "tris": 30335,
       "materials": [
         "Lair_Rock",
-        "Lair_Gold",
+        "Lair_Coin",
         "Lair_Bone",
         "Lair_ShardViolet",
-        "Lair_ShardPale",
         "Lair_BoneCavity",
-        "Lair_ShardBlue"
+        "Lair_ShardBlue",
+        "Lair_ShardPale"
       ]
     },
     "SM_PortalProps": {
@@ -79,7 +79,6 @@
       "tris": 200,
       "materials": [
         "Lair_ShardBlue",
-        "Lair_ShardPale",
         "Lair_ShardViolet"
       ]
     },
@@ -107,6 +106,7 @@
     "Lair_Bone",
     "Lair_BoneCavity",
     "Lair_Bronze",
+    "Lair_Coin",
     "Lair_Floor",
     "Lair_FloorRoom",
     "Lair_GlyphCyan",
@@ -121,23 +121,28 @@
     "Lair_Slate"
   ],
   "portal": {
-    "center_y": -43.03640300617857,
-    "center_z": 4.0,
-    "center_godot_z": 43.03640300617857,
+    "center_blender": [
+      7.49842643737793,
+      -41.75,
+      3.708735466003418
+    ],
+    "center_godot_z": 41.75,
+    "base_godot_x": 6.0,
+    "return_gate_godot_x": 3.25,
     "radius_outer": 4.35,
     "radius_inner": 3.1,
-    "spawn_godot_z": 38.03640300617857,
-    "spawn_blender_y": -38.03640300617857,
-    "return_gate_godot_z": 41.336403006178564
+    "spawn_godot_z": 41.75,
+    "spawn_blender_y": -41.75,
+    "return_gate_godot_z": 41.75
   },
   "vestibule": {
-    "width_m": 14.0,
-    "depth_m": 9.0,
-    "height_m": 11.5,
+    "width_m": 20.0,
+    "depth_m": 14.0,
+    "height_m": 16.0,
     "north_wall_godot_z": 34.936403006178566,
-    "south_wall_godot_z": 43.936403006178566,
+    "south_wall_godot_z": 48.936403006178566,
     "door_width_m": 4.9,
     "door_height_m": 6.8
   },
-  "glb_bytes": 15683216
+  "glb_bytes": 19496352
 }

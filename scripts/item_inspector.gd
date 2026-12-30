@@ -3,7 +3,7 @@ const ItemIcon := preload("res://scripts/item_icon.gd")
 ## One pointer-transparent card shared by item controls and projected loot.
 const RpgStyle := preload("res://scripts/rpg_skin.gd")
 const Catalog := preload("res://scripts/item_catalog.gd")
-const RULES := {"no_destroy":"Cannot be destroyed or lost on death","no_trade":"Cannot be traded","no_sell":"Cannot be sold"}
+const RULES := {"no_destroy":"Cannot be destroyed or lost on death","no_trade":"Cannot be traded","no_sell":"No shop or auction house buys this","contraband":"A player who kills you can take all of it. No bank or teleporter takes it"}
 const WIDTH := 366.0
 const BODY := WIDTH - 32.0
 const INK := Color("e6e1d9")
@@ -179,6 +179,8 @@ func _layout(paint: bool) -> float:
 		kind = "Tool" if row.stats.has("resource_type") else ("One-handed" if gear.can_shield(item.key) else "Two-handed")
 	elif slot=="ring":
 		kind = "Ring"
+	elif catalog.forbids(item.key,"contraband"):
+		kind = "Smuggled goods"
 	if paint:
 		var frame := RpgStyle.box(Color.BLACK,tint)
 		frame.shadow_color = Color(0,0,0,.7)
