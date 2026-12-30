@@ -523,7 +523,8 @@ func inspect_target(victim: int) -> void:
 	if _send(0x0406,body.data_array):
 		selection_sequence = sequence
 
-func combat_intent(slot: int, victim: Variant = null) -> void:
+## A quick skill does not stop the hero, so a held movement key keeps working.
+func combat_intent(slot: int, victim: Variant = null, quick := false) -> void:
 	if not self_id or transferring or travel_sequence >= 0:
 		return
 	var body := StreamPeerBuffer.new()
@@ -547,7 +548,8 @@ func combat_intent(slot: int, victim: Variant = null) -> void:
 			body.put_32(victim)
 		if _send(0x0405,body.data_array):
 			skill_sequence = sequence
-			player.consume_walk_input()
+			if not quick:
+				player.consume_walk_input()
 			action_sent.emit(sequence, slot, int(victim) if victim != null else 0)
 
 func approach(goal: Vector3, reach := 0.0) -> void:

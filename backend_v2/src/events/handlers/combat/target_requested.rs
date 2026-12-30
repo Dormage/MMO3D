@@ -76,21 +76,17 @@ pub(super) fn handle(
     if actor_ref.controlled(&sim.catalogs.combat) {
         return Ok(Vec::new());
     }
-    // Each accepted request starts one swing. Ignore clicks during a
-    // cooldown or an approach already in progress for the same target.
-    if sim.tick
-        < actor_ref
-            .next_attack
-            .max(actor_ref.gcd_until)
-            .max(actor_ref.duel_ready)
-        || (actor_ref.target == Some(target)
-            && actor_ref.pending_skill.is_none()
-            && owner == Some(MovementOwner::CombatChase))
-    {
+    if sim.tick < actor_ref.duel_ready {
         return Ok(Vec::new());
     }
+    // One request keeps following and swinging until the player moves, picks
+    // another target or cancels. Repeating it must not break the pursuit.
+    let engaged =
+        actor_ref.target == Some(target) && actor_ref.pending_skill.is_none() && !actor_ref.manual;
     gathering::release_work(sim, actor);
-    sim.world.stop(actor, sim.tick as i64);
+    if !engaged || owner != Some(MovementOwner::CombatChase) {
+        sim.world.stop(actor, sim.tick as i64);
+    }
     let mut events = Vec::new();
     if let Some(actor_ref) = sim.combat.actor_mut(actor) {
         if actor_ref
@@ -105,7 +101,11 @@ pub(super) fn handle(
         actor_ref.inspected = None;
         actor_ref.pending_skill = None;
         actor_ref.manual = false;
-        actor_ref.route = 0;
+        actor_ref.resume = None;
+        if !engaged {
+            actor_ref.route = 0;
+            actor_ref.lost_since = 0;
+        }
         actor_ref.target_generation = actor_ref.target_generation.saturating_add(1);
     }
     if let Some(event) = actions::schedule_auto_attack(sim, actor, sim.tick) {

@@ -195,9 +195,17 @@ pub(super) fn handle(
     if cancelled_work {
         events.extend(super::cancel_requested::cancel(sim, actor.id));
     }
-    // Java stops unconditionally here, after all preflight gates pass. That
-    // clears a stale MANUAL owner even when the hero is already standing still.
-    sim.world.stop(actor.id, sim.tick as i64);
+    // Quick skills without a target do not need to stand still.
+    let on_the_move = !targeted
+        && !cancelled_work
+        && time::adjusted_ticks_for(&actor_ref, ability.cast_time_ms) == 0
+        && time::adjusted_ticks_for(&actor_ref, ability.execution_time_ms) == 0;
+    let goal = (on_the_move && owner == Some(MovementOwner::Manual))
+        .then(|| sim.world.remaining_route(actor.id).last().copied())
+        .flatten();
+    if !on_the_move {
+        sim.world.stop(actor.id, sim.tick as i64);
+    }
     if let Some(actor_ref) = sim.combat.actor_mut(actor.id) {
         if inspecting {
             actor_ref.target = chosen;
@@ -256,6 +264,15 @@ pub(super) fn handle(
                     .is_some_and(|action| action.resolved && action.end_tick == action.started_tick)
             {
                 actor_ref.action = actor_ref.suspended_action.take().map(|action| *action);
+            }
+            let owner = sim.world.snapshot(actor.id).map(|snapshot| snapshot.owner);
+            if let Some(hero) = sim.combat.actor_mut(actor.id) {
+                // A dash or blink replaced the walk. Continue it afterwards.
+                hero.resume = goal.filter(|_| owner != Some(MovementOwner::Manual));
+                if hero.count("stealth") > 0 && actor_ref.count("stealth") == 0 {
+                    // Do not give away a new hiding place with the next swing.
+                    hero.target_generation = hero.target_generation.saturating_add(1);
+                }
             }
             Ok(events)
         }

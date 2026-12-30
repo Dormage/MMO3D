@@ -190,3 +190,39 @@ pub(super) fn message(sim: &mut Sim, actor: i64, text: &str) {
         actor_ref.message = text.to_string();
     }
 }
+
+/// Ticks between two routes of one automatic pursuit.
+const REROUTE: u64 = 20;
+/// Ticks a pursuit keeps looking for a way before it gives up.
+const GIVE_UP: u64 = 200;
+
+/// Follow a target that is out of reach. One failed route is normal while the
+/// target runs past obstacles. False means that no way was found for a while.
+pub(super) fn follow(sim: &mut Sim, actor: i64, target: i64) -> bool {
+    let now = sim.tick;
+    if sim
+        .combat
+        .actor(actor)
+        .is_some_and(|actor| now < actor.route)
+    {
+        return true;
+    }
+    let found = crate::game::combat::core::actions::target_anchor(sim, target)
+        .is_some_and(|anchor| sim.world.chase(actor, anchor, now as i64));
+    let Some(actor_ref) = sim.combat.actor_mut(actor) else {
+        return false;
+    };
+    actor_ref.route = now + REROUTE;
+    if found {
+        actor_ref.lost_since = 0;
+        return true;
+    }
+    if actor_ref.lost_since == 0 {
+        actor_ref.lost_since = now.max(1);
+    }
+    if now < actor_ref.lost_since + GIVE_UP {
+        return true;
+    }
+    actor_ref.lost_since = 0;
+    false
+}

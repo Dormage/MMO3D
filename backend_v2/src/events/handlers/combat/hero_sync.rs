@@ -58,6 +58,8 @@ pub(super) fn handle(sim: &mut Sim, id: i64) -> Result<Vec<Event>> {
         actor.has_heading = old.has_heading;
         actor.heading_tick = old.heading_tick;
         actor.pending_skill = old.pending_skill;
+        actor.lost_since = old.lost_since;
+        actor.resume = old.resume;
         actor.gathering = old.gathering;
         actor.message = old.message.clone();
         if actor.point.is_none() {

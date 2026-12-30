@@ -5,6 +5,7 @@ use crate::events::{CombatEvent, MovementEvent};
 use crate::game::combat::core::actions;
 use crate::game::combat::state::action::ActionSource;
 use crate::game::models::movement::MovementOwner;
+use crate::game::services::world::WorldResult;
 use crate::sim::state::Sim;
 
 use super::{cancel_requested, common};
@@ -35,6 +36,7 @@ pub(super) fn handle(sim: &mut Sim, id: i64) -> Result<Vec<Event>> {
             if let Some(actor) = sim.combat.actor_mut(id) {
                 actor.hp = actor.max_hp();
                 actor.dead = false;
+                actor.resume = None;
             }
             crate::events::presentation::push(sim, Some(id), "revive", id, 0, "", 0);
             return Ok(vec![
@@ -104,6 +106,21 @@ pub(super) fn handle(sim: &mut Sim, id: i64) -> Result<Vec<Event>> {
     if owner == Some(MovementOwner::Forced) {
         events.push(update_due(sim, id, now + UPDATE));
         return Ok(events);
+    }
+
+    // Walk on after a dash or blink.
+    if let Some(goal) = sim
+        .combat
+        .actor_mut(id)
+        .and_then(|actor| actor.resume.take())
+        && !moving
+        && !rooted
+        && sim.world.move_to(id, goal.horizontal(), now as i64) == WorldResult::Accepted
+    {
+        events.push(Event::Movement(MovementEvent::MoveStarted {
+            id,
+            owner: MovementOwner::Manual,
+        }));
     }
 
     let starling = sim.combat.actor(id).is_some_and(|actor| {
@@ -231,20 +248,14 @@ pub(super) fn handle(sim: &mut Sim, id: i64) -> Result<Vec<Event>> {
             return Ok(events);
         }
         let route = sim.combat.actor(id).map_or(0, |actor| actor.route);
-        if now >= route {
-            if let Some(anchor) = actions::target_anchor(sim, target) {
-                if let Some(actor) = sim.combat.actor_mut(id) {
-                    actor.route = now + 40;
-                }
-                if sim.world.chase(id, anchor, now as i64) {
-                    events.push(Event::Movement(MovementEvent::MoveStarted {
-                        id,
-                        owner: MovementOwner::CombatChase,
-                    }));
-                } else {
-                    events.extend(cancel_requested::cancel(sim, id));
-                }
-            }
+        if !common::follow(sim, id, target) {
+            events.extend(cancel_requested::cancel(sim, id));
+            common::message(sim, id, "No clear approach");
+        } else if now >= route {
+            events.push(Event::Movement(MovementEvent::MoveStarted {
+                id,
+                owner: MovementOwner::CombatChase,
+            }));
         }
         events.push(update_due(sim, id, now + UPDATE));
         return Ok(events);

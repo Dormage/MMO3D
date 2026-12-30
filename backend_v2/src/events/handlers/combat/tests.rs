@@ -304,6 +304,12 @@ fn run(sim: &mut Sim, event: Event) -> Vec<&'static str> {
     names
 }
 
+/// The skill is over. The hero may already swing at the target again.
+fn only_swings(sim: &Sim, id: i64) -> bool {
+    let action = sim.combat.actor(id).unwrap().action.as_ref();
+    action.is_none_or(|action| action.slot == 0)
+}
+
 fn resolve(sim: &mut Sim) -> Vec<&'static str> {
     run(
         sim,
@@ -325,7 +331,7 @@ fn longsword_t1_resolves_and_unlocks() {
             .any(|name| name.starts_with("combat.auto_attack_longsword_t1"))
     );
     assert!(sim.combat.actor(2).unwrap().hp < 500);
-    assert!(sim.combat.actor(1).unwrap().action.is_none());
+    assert!(only_swings(&sim, 1));
 }
 
 #[test]
@@ -812,49 +818,48 @@ fn action_start_rejects_a_second_command() {
 }
 
 #[test]
-fn each_target_request_schedules_at_most_one_basic_attack() {
+fn one_target_request_keeps_swinging_until_cancelled() {
     let mut sim = duel();
     {
         let hero = sim.combat.actor_mut(1).unwrap();
         hero.target = None;
-        hero.target_generation = 0;
         hero.abilities
             .insert(0, "auto_attack_longsword_t1".to_string());
     }
     let mut engine = Engine::new(Arc::new(Metrics::disabled()));
-    engine.enqueue(Event::Combat(CombatEvent::TargetRequested {
-        conn: None,
-        sequence: 0,
-        actor: 1,
-        target: 2,
-        action_id: None,
-    }));
-    drain(&mut sim, &mut engine, 0);
-    assert!(sim.combat.actor(1).unwrap().action.is_some());
-    assert_eq!(sim.combat.actor(2).unwrap().hp, 500);
-    sim.tick = 35;
-    drain(&mut sim, &mut engine, 35);
-    assert!(sim.combat.actor(1).unwrap().action.is_none());
-    assert!(sim.combat.actor(2).unwrap().hp < 500);
-
+    let click = |target| {
+        Event::Combat(CombatEvent::TargetRequested {
+            conn: None,
+            sequence: 0,
+            actor: 1,
+            target,
+            action_id: None,
+        })
+    };
+    let mut starts = Vec::new();
+    let mut last = None;
+    for tick in 0..=500 {
+        sim.tick = tick;
+        // Clicking all the time must not add swings.
+        if tick == 0 || tick % 20 == 3 {
+            engine.enqueue(click(2));
+        }
+        drain(&mut sim, &mut engine, tick);
+        let id = sim.combat.actor(1).unwrap().action.as_ref().map(|a| a.id);
+        if id.is_some() && id != last {
+            starts.push(tick);
+            last = id;
+        }
+    }
+    assert_eq!(starts, [0, 150, 300, 450]);
+    engine.enqueue(click(0));
     let hp = sim.combat.actor(2).unwrap().hp;
-    // A cooldown click must not queue a second hit.
-    assert!(
-        super::target_requested::handle(&mut sim, None, 1, 1, 2, None)
-            .unwrap()
-            .is_empty()
-    );
-    for tick in (40..=400).step_by(5) {
+    for tick in 501..=900 {
         sim.tick = tick;
         drain(&mut sim, &mut engine, tick);
-        assert!(sim.combat.actor(1).unwrap().action.is_none());
     }
+    assert!(sim.combat.actor(1).unwrap().target.is_none());
     assert_eq!(sim.combat.actor(2).unwrap().hp, hp);
-    for event in super::target_requested::handle(&mut sim, None, 2, 1, 2, None).unwrap() {
-        engine.enqueue(event);
-    }
-    drain(&mut sim, &mut engine, 400);
-    assert!(sim.combat.actor(1).unwrap().action.is_some());
 }
 
 fn apply_effect(sim: &mut Sim, source: i64, target: i64, key: &str, tier: i32, stacks: i32) -> u64 {
@@ -4856,7 +4861,7 @@ fn auto_attack_due_retries_after_the_gcd() {
 }
 
 #[test]
-fn auto_attack_due_cancels_when_the_chase_fails() {
+fn auto_attack_due_gives_up_only_after_the_chase_keeps_failing() {
     let mut sim = duel();
     {
         let hero = sim.combat.actor_mut(1).unwrap();
@@ -4864,14 +4869,19 @@ fn auto_attack_due_cancels_when_the_chase_fails() {
             .insert(0, "auto_attack_longsword_t1".to_string());
     }
     sim.combat.actor_mut(2).unwrap().point = Some(Point::new(10_000, 0, 0));
-    run(
-        &mut sim,
-        Event::Combat(CombatEvent::AutoAttackDue {
-            actor: 1,
-            target: 2,
-            generation: 0,
-        }),
-    );
+    let mut engine = Engine::new(Arc::new(Metrics::disabled()));
+    engine.enqueue(Event::Combat(CombatEvent::AutoAttackDue {
+        actor: 1,
+        target: 2,
+        generation: 0,
+    }));
+    for tick in 0..=250 {
+        sim.tick = tick;
+        drain(&mut sim, &mut engine, tick);
+        if tick == 150 {
+            assert_eq!(sim.combat.actor(1).unwrap().target, Some(2));
+        }
+    }
     let hero = sim.combat.actor(1).unwrap();
     assert!(hero.target.is_none());
     assert!(hero.action.is_none());
@@ -5932,7 +5942,7 @@ fn blood_rush_charges_then_resolves_at_arrival() {
         step::tile_key(sim.world.snapshot(1).unwrap().position),
         town_tile_ahead(start_point, direction, 2)
     );
-    assert!(sim.combat.actor(1).unwrap().action.is_none());
+    assert!(only_swings(&sim, 1));
     assert!(
         names
             .iter()
@@ -5994,7 +6004,7 @@ fn blood_rush_consumes_weapon_skill_at_arrival() {
             .is_none()
     );
     assert!(sim.combat.actor(2).unwrap().hp < 500);
-    assert!(sim.combat.actor(1).unwrap().action.is_none());
+    assert!(only_swings(&sim, 1));
 }
 
 #[test]
@@ -6138,7 +6148,7 @@ fn kite_guarded_advance_waits_for_arrival_before_guarding() {
         town_tile_ahead(start_point, direction, 2)
     );
     assert_ne!(step::tile_key(end), step::tile_key(target_point));
-    assert!(sim.combat.actor(1).unwrap().action.is_none());
+    assert!(only_swings(&sim, 1));
 }
 
 #[test]
@@ -6165,7 +6175,7 @@ fn kite_without_direction_guards_in_place() {
             .find_by_key("kite_guard")
             .is_some()
     );
-    assert!(sim.combat.actor(1).unwrap().action.is_none());
+    assert!(only_swings(&sim, 1));
 }
 
 #[test]

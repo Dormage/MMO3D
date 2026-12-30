@@ -122,7 +122,9 @@ death takes all gear but no gold. Crafters stay in town and wear nothing.
 A bot that cannot even pay for a tool hunts harmless animals near home with bare
 hands. Every monster carries 5 gold.
 
-**Fights.** Every swing is a click, as for players, with a weapon, shield or leg
+**Fights.** A bot clicks its target again and again. One click is enough for
+players and bots: the server keeps following and swinging until the hero walks
+away, picks another target or cancels. A bot also uses a weapon, shield or leg
 skill now and then. A bot runs for the nearest road portal or the auctioneer when its health
 gets low, unless the monster is nearly dead, and rests before going back. It
 also runs when a player attacks. It avoids the place where that happened for 10

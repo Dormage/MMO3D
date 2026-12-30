@@ -50,6 +50,7 @@ pub(crate) fn begin(
             combatant.target_generation = combatant.target_generation.saturating_add(1);
             combatant.manual = true;
             combatant.pending_skill = None;
+            combatant.resume = None;
             if moving && let Some(start) = start {
                 let dx = destination.x - start.x;
                 let dz = destination.y - start.y;

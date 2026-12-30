@@ -6,7 +6,7 @@
 
 use anyhow::Result;
 
-use crate::content::combat::{ConsumeTrigger, Trigger};
+use crate::content::combat::{AbilityDef, ConsumeTrigger, Trigger};
 use crate::events::event::{Event, Phase};
 use crate::events::{AbilityAction, AbilityEvent, CombatEvent, MovementEvent};
 use crate::game::combat::abilities;
@@ -358,7 +358,7 @@ pub fn schedule_auto_attack(sim: &Sim, actor: i64, earliest: u64) -> Option<Even
     Some(crate::events::scheduled_turn(
         sim,
         actor,
-        time::step_ceiling(actor_ref.next_attack.max(earliest)),
+        time::step_ceiling(earliest),
         Phase::Simulation,
         Event::Combat(CombatEvent::AutoAttackDue {
             actor,
@@ -519,12 +519,7 @@ pub fn consume_target_skill_cast(sim: &mut Sim, actor: i64, action: &ActionState
         return Vec::new();
     }
     if target != actor {
-        let range = if definition.resolve_range > 0 {
-            f64::from(definition.resolve_range)
-        } else {
-            10.0
-        };
-        if !target_in_range(sim, actor, target, range) {
+        if !target_in_range(sim, actor, target, landing_range(&definition, action)) {
             return Vec::new();
         }
     }
@@ -916,6 +911,27 @@ pub fn inspectable(sim: &Sim, actor: i64, target: i64) -> bool {
 
 /// Range check shared by actions and the hero turn. It adds the target body
 /// radius as the old `inRange` and requires a clear line of sight.
+/// Metres per second a target may run without escaping a swing that started
+/// in range: walking speed with the bonus of good boots.
+const RUNNER_SPEED: f64 = 4.8;
+
+/// How far away the target may be when a started action lands. Running alone
+/// does not outrun it, but a dash, a blink or cover does. A cast time does not
+/// count, because walking out of a slow cast is meant to work.
+pub fn landing_range(definition: &AbilityDef, action: &ActionState) -> f64 {
+    let resolve = if definition.resolve_range > 0 {
+        f64::from(definition.resolve_range)
+    } else {
+        10.0
+    };
+    let execution = action.resolve_tick.saturating_sub(action.commit_tick) as f64
+        * time::TICK_MS as f64
+        / 1000.0;
+    // Actions land on battle steps, up to 50 ms after their execution time.
+    let run = RUNNER_SPEED * (execution + 0.05);
+    resolve.max(f64::from(definition.trigger_range) + run)
+}
+
 pub fn target_in_range(sim: &Sim, actor: i64, target: i64, range: f64) -> bool {
     let Some(actor_ref) = sim.combat.actor(actor) else {
         return false;

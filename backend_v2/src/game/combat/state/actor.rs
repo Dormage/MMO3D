@@ -100,6 +100,11 @@ pub struct Combatant {
     pub next_stride: u64,
     /// Next tick at which automatic pursuit may issue another chase.
     pub route: u64,
+    /// Tick at which automatic pursuit first found no way to the target.
+    /// Zero while it can reach the target.
+    pub lost_since: u64,
+    /// Where a walk was going when a dash or blink interrupted it.
+    pub resume: Option<Point>,
     pub heading: (i32, i32),
     pub has_heading: bool,
     pub heading_tick: i64,
@@ -176,6 +181,8 @@ impl Combatant {
             next_regen: 0,
             next_stride: 0,
             route: 0,
+            lost_since: 0,
+            resume: None,
             heading: (0, 1),
             has_heading: false,
             heading_tick: 0,
@@ -264,6 +271,8 @@ impl Combatant {
             next_regen: 0,
             next_stride: 0,
             route: 0,
+            lost_since: 0,
+            resume: None,
             heading: (0, 1),
             has_heading: false,
             heading_tick: 0,

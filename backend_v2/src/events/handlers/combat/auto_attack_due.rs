@@ -50,19 +50,16 @@ pub(super) fn handle(
     if !common::target_available(sim, actor, target) {
         return Ok(cancel_requested::cancel(sim, actor));
     }
-    // A replacement action consumes the previous request. Only an explicit
-    // attack schedules a new swing after an unlock.
+    // Unlocking the running action schedules the next swing.
     if actor_ref.action.is_some()
         || actor_ref.suspended_action.is_some()
         || actions::cast_action(&actor_ref).is_some()
         || actor_ref.pending_skill.is_some()
+        || actor_ref.gathering.is_some()
     {
         return Ok(Vec::new());
     }
     let now = sim.tick;
-    if now < actor_ref.next_attack {
-        return Ok(schedule(sim, actor, now + 5));
-    }
     if actor_ref.controlled(&sim.catalogs.combat) {
         return Ok(schedule(sim, actor, now + 5));
     }
@@ -90,15 +87,31 @@ pub(super) fn handle(
             chest: target,
         })]);
     }
-    let in_range = !chest && catalog.ability(&key).is_some_and(|ability| {
-        actions::target_in_range(sim, actor, target, f64::from(ability.trigger_range))
-    });
+    if !chest && !sim.combat.hostile(actor, target) {
+        return Ok(cancel_requested::cancel(sim, actor));
+    }
+    let in_range = !chest
+        && catalog.ability(&key).is_some_and(|ability| {
+            actions::target_in_range(sim, actor, target, f64::from(ability.trigger_range))
+        });
 
-    if in_range {
+    let chasing = owner == Some(MovementOwner::CombatChase);
+    if in_range && now < actor_ref.next_attack {
+        // Come a little closer than needed while the weapon recovers, so a
+        // walking target does not make the hero stop and start all the time.
+        let settled = catalog.ability(&key).is_some_and(|ability| {
+            let reach = f64::from(ability.trigger_range) - 1.0;
+            actions::target_in_range(sim, actor, target, reach.max(1.0))
+        });
+        if !chasing || settled {
+            if chasing {
+                sim.world.stop(actor, now as i64);
+            }
+            return Ok(schedule(sim, actor, now + 5));
+        }
+    } else if in_range {
         let snapshot = sim.world.snapshot(actor);
-        if snapshot.as_ref().is_some_and(|value| value.moving)
-            || owner == Some(MovementOwner::CombatChase)
-        {
+        if snapshot.as_ref().is_some_and(|value| value.moving) || chasing {
             // Java stops before `use`, even when the basic attack is then
             // rejected by its cooldown or controller gates.
             sim.world.stop(actor, now as i64);
@@ -134,20 +147,11 @@ pub(super) fn handle(
     if actor_ref.rooted(&catalog) {
         return Ok(schedule(sim, actor, now + 5));
     }
-    if now < actor_ref.route {
+    if common::follow(sim, actor, target) {
         return Ok(schedule(sim, actor, now + 5));
     }
-    if let Some(anchor) = actions::target_anchor(sim, target) {
-        if let Some(actor_ref) = sim.combat.actor_mut(actor) {
-            actor_ref.route = now + 40;
-        }
-        if sim.world.chase(actor, anchor, now as i64) {
-            return Ok(schedule(sim, actor, now + 5));
-        }
-    }
-    let mut events = cancel_requested::cancel(sim, actor);
+    let events = cancel_requested::cancel(sim, actor);
     common::message(sim, actor, "No clear approach");
-    events.extend(schedule(sim, actor, now + 5));
     Ok(events)
 }
 

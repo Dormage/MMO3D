@@ -86,7 +86,8 @@ func use(index: int) -> void:
 				intended = -int(actor.get_meta("peer_id")) if actor.has_meta("peer_id") else int(actor.get_meta("server_id",0))
 			player.network.combat_intent(index,intended)
 		else:
-			player.network.combat_intent(index)
+			var row: Dictionary = definitions[key]
+			player.network.combat_intent(index,null,row.cast_time_ms + row.execution_time_ms <= 0)
 		return
 	if battle._pending or executing() or global_cd > 0.0 or cooldowns.has(key):
 		battle.hud.notify("Ability is not ready", 0.8)

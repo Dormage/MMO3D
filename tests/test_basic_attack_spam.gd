@@ -1,5 +1,6 @@
 extends "res://tests/test_network_movement.gd"
-## Run with -- --online --region=town against a disposable Rust server.
+## Start a throwaway Rust server, then run with
+## -- --server=ws://127.0.0.1:8088 --region=town. Plain --online is the live game.
 
 func run() -> void:
 	var game: Node3D = load("res://game.tscn").instantiate()
@@ -74,7 +75,7 @@ func run() -> void:
 	if replies.is_empty() or replies[0].is_empty() or latency < 0 or remote.distance_to(goal) > .1 or game.player.global_position.distance_to(goal) > .1:
 		return fail("Committed attack blocked movement or position diverged")
 	if casts.size() != 1 or swings.size() != 1:
-		return fail("One click triggered more than one attack")
+		return fail("Walking away did not end the attack")
 	for i in 900:
 		await physics_frame
 		if casts.size() >= 3: break
@@ -89,6 +90,12 @@ func run() -> void:
 	await create_timer(.2).timeout
 	if casts.size() != 3 or swings.size() != casts.size() or blocked < 10:
 		return fail("Casts %s swings %s cooldown presses %d" % [casts,swings,blocked])
+	# The last click keeps attacking without any further input.
+	for i in 300:
+		await physics_frame
+		if casts.size() >= 5: break
+	if casts.size() < 5 or swings.size() != casts.size():
+		return fail("Attack did not continue: casts %s swings %s" % [casts,swings])
 	print("PASS basic attack spam ",casts.size()," swings, ",blocked," cooldown presses")
 	client.socket.close()
 	observer.socket.close()

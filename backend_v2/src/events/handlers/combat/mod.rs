@@ -14,7 +14,6 @@ mod action_interrupted;
 mod action_resolved;
 mod action_started;
 mod action_unlocked;
-mod travel_arrival;
 mod actor_moved;
 mod attack_target;
 mod auto_attack_due;
@@ -59,10 +58,13 @@ mod resolve_range_check;
 mod shatter_shields;
 mod target_entity;
 mod target_requested;
+mod travel_arrival;
 mod use_gear_skill;
 
 #[cfg(test)]
 mod balance;
+#[cfg(test)]
+mod chase_tests;
 #[cfg(test)]
 mod pursuit;
 #[cfg(test)]
@@ -263,9 +265,11 @@ pub fn handle(sim: &mut Sim, event: CombatEvent) -> Result<Vec<Event>> {
             key,
             winding,
         } => raid::windup_cleared(sim, source, target, key, winding),
-        CombatEvent::KnockbackRequested { actor, origin, tiles } => {
-            knockback::handle(sim, actor, origin, tiles)
-        }
+        CombatEvent::KnockbackRequested {
+            actor,
+            origin,
+            tiles,
+        } => knockback::handle(sim, actor, origin, tiles),
         CombatEvent::RaidTick {} => raid::tick(sim),
         CombatEvent::RaidRecordAttacker { source, target } => {
             raid::record_attacker(sim, source, target)
