@@ -59,7 +59,8 @@ auction house.
 A quest can pay out gear from the stash, like a chest does. The first quest gives a
 tier 1 weapon and one random tier 3 or 4 piece. If the stash has none of that tier,
 the player gets the best lower one, and if it has no weapon at all, a plain sword,
-pickaxe or axe. The Quests page of the dashboard sets these rewards.
+pickaxe or axe. Only one character per account gets it, and for the others the quest
+counts as done. The Quests page of the dashboard sets these rewards.
 
 ## In the dashboard
 

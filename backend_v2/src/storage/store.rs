@@ -449,6 +449,38 @@ impl Store {
         Ok(true)
     }
 
+    /// Quests that other characters of the same account have finished.
+    pub fn quests_of_siblings(&self, character_id: i64) -> anyhow::Result<Vec<String>> {
+        let connection = self.connect()?;
+        let mut statement = connection.prepare(
+            "SELECT DISTINCT q.quest_id FROM characters own
+             JOIN characters other ON other.account_id=own.account_id AND other.id<>own.id
+             JOIN character_quests q ON q.character_id=other.id AND q.state='completed'
+             WHERE own.id=?1 ORDER BY q.quest_id",
+        )?;
+        let rows = statement.query_map([character_id], |row| row.get(0))?;
+        Ok(rows.collect::<Result<Vec<_>, _>>()?)
+    }
+
+    /// Mark a quest as done without a reward.
+    pub fn skip_quest(
+        &self,
+        character_id: i64,
+        quest_id: &str,
+        version: i64,
+        now: i64,
+    ) -> anyhow::Result<()> {
+        self.connect()?.execute(
+            "INSERT INTO character_quests
+             (character_id,quest_id,state,progress_json,definition_version,started_at,completed_at,updated_at)
+             VALUES(?1,?2,'completed','{}',?3,?4,?4,?4)
+             ON CONFLICT(character_id,quest_id) DO UPDATE
+             SET state='completed',completed_at=?4,updated_at=?4 WHERE state='active'",
+            params![character_id, quest_id, version, now],
+        )?;
+        Ok(())
+    }
+
     /// The city where a character starts.
     pub fn home_city(&self, character_id: i64) -> anyhow::Result<String> {
         Ok(self.connect()?.query_row(

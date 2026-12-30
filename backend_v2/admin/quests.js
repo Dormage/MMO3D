@@ -212,6 +212,7 @@ function questFromForm() {
     giver: readNpc(`${$("questGiverRegion").value}:${$("questGiverNpc").value}`),
     turnin: readNpc(`${$("questTurninRegion").value}:${$("questTurninNpc").value}`),
     requires: [...$("questRequires").selectedOptions].map(o => o.value),
+    ...($("questOnce").checked ? { once_per_account: true } : {}),
     ordered: $("questOrdered").checked,
     objectives,
     rewards: { gold: Number($("questRewardGold").value || 0), items: rewards, ...(market.length ? { market } : {}) },
@@ -232,6 +233,7 @@ function renderForm(def, id) {
   $("questSummary").value = def.summary || "";
   $("questActive").checked = def.active !== false;
   $("questOrdered").checked = Boolean(def.ordered);
+  $("questOnce").checked = Boolean(def.once_per_account);
   setRegionNpc("questGiver", def.giver);
   setRegionNpc("questTurnin", def.turnin);
   refreshRequires(def.requires || []);

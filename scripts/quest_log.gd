@@ -38,7 +38,7 @@ func open() -> void:
 			stack.add_child(bar)
 		if not complete:
 			_line("Return to the %s in Greenmarch." % quest.contact if ready else quest.hint)
-		_line(("Received" if complete else "Reward")+"    "+Quests.rewards(client.catalog,quest),18,true)
+		_line("Reward    "+Quests.rewards(client.catalog,quest),18,true)
 
 func _online(_view: Dictionary = {}) -> void:
 	if visible:
@@ -71,7 +71,7 @@ func _present_online() -> void:
 				var advice := String(objective.get("dialogue",{}).get("text",""))
 				if not advice.is_empty():
 					_line(advice, 16, false)
-		_line(("Received" if complete else "Reward") + "    " + _rewards(def), 18, true)
+		_line("Reward    " + _rewards(def), 18, true)
 		_line("—", 16, false)
 	var button := Button.new()
 	button.text = "  Close"

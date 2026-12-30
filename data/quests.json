@@ -55,6 +55,7 @@
     },
     "joining_the_world": {
       "title": "Joining the World",
+      "once_per_account": true,
       "summary": "Meet Elara, the Newbie Guide in Greenmarch.",
       "active": true,
       "giver": {
@@ -110,6 +111,7 @@
     },
     "joining_the_world_desert": {
       "title": "Joining the World",
+      "once_per_account": true,
       "summary": "Meet Old Oren, the guide in Ashkari Bazaar.",
       "active": true,
       "giver": {

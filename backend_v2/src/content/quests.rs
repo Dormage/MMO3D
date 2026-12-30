@@ -135,6 +135,10 @@ pub struct QuestDefinition {
     /// and finishing either unlocks what needs this one.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub same_as: Option<String>,
+    /// Only one character of an account does this quest and gets its reward.
+    /// For the others it counts as done.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub once_per_account: bool,
     #[serde(default)]
     pub ordered: bool,
     #[serde(default, skip_serializing_if = "Option::is_none")]

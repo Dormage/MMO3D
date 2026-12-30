@@ -75,6 +75,23 @@ pub(crate) fn load(sim: &mut Sim, id: i64) -> Result<(), String> {
         );
     }
     let catalog = sim.catalogs.quests.clone();
+    for quest in done_by_siblings(sim, &catalog, id)? {
+        // It may have the one of another town.
+        let own = twins(&catalog, &quest).find(|twin| log.states.contains_key(twin));
+        let quest = own.unwrap_or(quest);
+        let state = log.states.entry(quest.clone()).or_default();
+        if state.state == "completed" {
+            continue;
+        }
+        sim.store
+            .skip_quest(id, &quest, i64::from(catalog.revision()), sim.now_ms)
+            .map_err(|error| {
+                eprintln!("[quest] skipping {quest} for character {id}: {error:#}");
+                "Could not load quests.".to_string()
+            })?;
+        state.state = "completed".to_string();
+        state.completed_at = sim.now_ms;
+    }
     if let Some(welcome) = welcome_quest(sim, &catalog, &log, id)? {
         let mut joined = Progress::default();
         joined.counts.insert("arrival".to_string(), 1);
@@ -99,6 +116,19 @@ pub(crate) fn load(sim: &mut Sim, id: i64) -> Result<(), String> {
     }
     sim.quests.insert(id, log);
     Ok(())
+}
+
+/// Quests with one reward per account that another character has finished.
+fn done_by_siblings(sim: &Sim, catalog: &QuestCatalog, id: i64) -> Result<Vec<String>, String> {
+    let mut quests = sim.store.quests_of_siblings(id).map_err(|error| {
+        eprintln!("[quest] other characters of {id}: {error:#}");
+        "Could not load quests.".to_string()
+    })?;
+    quests.retain(|quest| {
+        let definition = catalog.definition(quest);
+        definition.is_some_and(|definition| definition.once_per_account)
+    });
+    Ok(quests)
 }
 
 /// The welcome quest of the character's home city, unless they have one.
@@ -228,6 +258,13 @@ pub(crate) fn complete(sim: &mut Sim, id: i64, quest: &str, npc: i32) -> Result<
         .ok_or("That quest is not active.")?;
     if !ready(&states, &definition, &current, &bag, &region) {
         return Err("You have not finished that quest yet.".to_string());
+    }
+    if definition.once_per_account {
+        let done = done_by_siblings(sim, &catalog, id)?;
+        if done.iter().any(|it| it == quest) || twins(&catalog, quest).any(|it| done.contains(&it))
+        {
+            return Err("Another of your characters already had this reward.".to_string());
+        }
     }
 
     let mut next = bag.clone();
@@ -1073,6 +1110,48 @@ mod tests {
         log.states[desert].state = "completed".to_string();
         assert_eq!(accept(&mut sim, 1, "first_savings", 105), Ok(()));
         assert!(accept(&mut sim, 1, WELCOME, 105).is_err());
+    }
+
+    #[test]
+    fn only_one_character_of_an_account_gets_the_starter_reward() {
+        let mut sim = setup();
+        let change = "INSERT INTO characters(account_id,name,region,home_city)
+                      SELECT account_id,'Second','desert','desert' FROM characters WHERE id=1";
+        let second = {
+            let connection = sim.store.connect().unwrap();
+            connection.execute(change, []).unwrap();
+            connection.last_insert_rowid()
+        };
+        // Both have the quest until one of them finishes it.
+        load(&mut sim, second).unwrap();
+        let desert = "joining_the_world_desert";
+        assert_eq!(sim.quests[&second].states[desert].state, "active");
+        complete(&mut sim, 1, WELCOME, 105).unwrap();
+        assert_eq!(
+            done_by_siblings(&sim, &sim.catalogs.quests, second).unwrap(),
+            [WELCOME]
+        );
+        for _ in 0..2 {
+            load(&mut sim, second).unwrap();
+            let states = &sim.quests[&second].states;
+            assert_eq!(states.len(), 1);
+            assert_eq!(states[desert].state, "completed");
+        }
+        // A character made later never gets the quest, and can go on from there.
+        let connection = sim.store.connect().unwrap();
+        connection
+            .execute(
+                "DELETE FROM character_quests WHERE character_id=?1",
+                [second],
+            )
+            .unwrap();
+        drop(connection);
+        load(&mut sim, second).unwrap();
+        assert_eq!(sim.quests[&second].states.len(), 1);
+        assert_eq!(sim.quests[&second].states[WELCOME].state, "completed");
+        // The one who did it keeps its own state.
+        load(&mut sim, 1).unwrap();
+        assert_eq!(sim.quests[&1].states.len(), 1);
     }
 
     #[test]
