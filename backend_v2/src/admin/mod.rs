@@ -90,6 +90,7 @@ pub fn router(state: AdminState) -> Router {
         .route("/api/edit-item", any(api::edit_item))
         .route("/api/item-rules", any(api::item_rules))
         .route("/api/market/pricing", any(api::market_pricing))
+        .route("/api/market/tuning", any(api::market_tuning))
         .route("/api/resources", any(resources::overview))
         .route("/api/music", any(music::overview))
         .route("/api/music/save", any(music::save))

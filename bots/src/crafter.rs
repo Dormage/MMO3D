@@ -30,6 +30,8 @@ const MARGIN: f64 = 1.3;
 const HIGHEST_BID: f64 = 1.4;
 /// Share of its free gold that may go into one piece.
 const STAKE: f64 = 0.5;
+/// What a second piece of the same kind brings, compared to the first.
+const SAME: f64 = 0.7;
 /// How long it waits for materials without getting any.
 const TRYING: Duration = Duration::from_secs(1200);
 /// How long an idea that did not work out stays off the list.
@@ -50,18 +52,22 @@ fn market_region() -> u8 {
     crate::region_code("ruins2").expect("a known map")
 }
 
-/// Standard Black Market prices by group and tier, for a crafter that has not
-/// been there yet.
-static STANDARD: LazyLock<BTreeMap<String, i64>> = LazyLock::new(|| {
+/// The first Black Market offers as multiples of what the materials cost, by
+/// group and tier, for a crafter that has not been there yet.
+static START: LazyLock<BTreeMap<String, f64>> = LazyLock::new(|| {
     #[derive(Deserialize)]
     struct Rule {
-        base_price: i64,
+        start: f64,
     }
-    let all: BTreeMap<String, Rule> =
-        serde_json::from_str(include_str!("../../data/black_market.json"))
-            .expect("the market rules are readable");
-    all.into_iter()
-        .map(|(name, rule)| (name, rule.base_price))
+    #[derive(Deserialize)]
+    struct File {
+        rules: BTreeMap<String, Rule>,
+    }
+    let file: File = serde_json::from_str(include_str!("../../data/black_market.json"))
+        .expect("the market rules are readable");
+    file.rules
+        .into_iter()
+        .map(|(name, rule)| (name, rule.start))
         .collect()
 });
 
@@ -104,7 +110,7 @@ impl Recipe {
             "Cloth & leather" | "Mail & plate" | "Shields" => "armor",
             _ => "weapon",
         };
-        STANDARD[&format!("{group}{}", self.tier)]
+        (START[&format!("{group}{}", self.tier)] * self.usual()) as i64
     }
 
     fn missing(&self, bag: &Bag) -> BTreeMap<&str, i32> {
@@ -179,8 +185,6 @@ impl Worker<'_> {
     fn worth(&self, name: &str) -> i64 {
         let standard = || RECIPES.get(name).map_or(0, Recipe::standard);
         match self.client.view.offers.get(name) {
-            // Others brought enough today, so every further one gets cheaper.
-            Some((price, 0)) => price * 4 / 5,
             Some((price, _)) => *price,
             None => standard(),
         }
@@ -350,11 +354,18 @@ impl Worker<'_> {
         };
         let favourite = groups[(self.persona.taste >> 24) as usize % groups.len()];
         let stake = self.free_gold() as f64 * STAKE;
+        let packed: Vec<String> = self
+            .merchandise()
+            .iter()
+            .map(|(_, item)| item.name())
+            .collect();
         let ideas: Vec<(&'static str, f64)> = RECIPES
             .iter()
             .filter(|(name, _)| !self.workshop.dropped.contains_key(name.as_str()))
             .filter_map(|(name, recipe)| {
-                let worth = self.worth(name);
+                // Every sale makes the next one of the same kind cheaper.
+                let same = packed.iter().filter(|piece| *piece == name).count();
+                let worth = (self.worth(name) as f64 * SAME.powi(same as i32)) as i64;
                 let share = bid(recipe, worth)?;
                 let missing = recipe.missing(&self.client.view.bag);
                 if cost(missing.into_iter()) * share > stake {

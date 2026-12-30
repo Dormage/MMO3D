@@ -1,146 +1,44 @@
 {
-  "weapon1": {
-    "base_price": 150,
-    "min_price": 30,
-    "max_price": 450,
-    "daily_target_quantity": 40,
-    "hourly_growth_rate": 0.005,
-    "oversupply_decay": 0.95
+  "tuning": {"income": 3000, "demand": 1},
+  "materials": {
+    "scavenged_wood": 8,
+    "seasoned_wood": 14,
+    "treated_wood": 22,
+    "densified_wood": 34,
+    "tempered_wood": 55,
+    "primordial_wood": 100,
+    "slag_metal": 8,
+    "smelted_metal": 14,
+    "purified_metal": 22,
+    "annealed_metal": 34,
+    "tempered_metal": 55,
+    "primordial_metal": 100,
+    "knowledge_dust": 8,
+    "knowledge_fragment": 14,
+    "knowledge_shard": 22,
+    "knowledge_core": 34,
+    "ancient_knowledge": 55,
+    "primordial_knowledge": 100,
+    "primordial_shard": 20000
   },
-  "weapon2": {
-    "base_price": 750,
-    "min_price": 150,
-    "max_price": 2250,
-    "daily_target_quantity": 20,
-    "hourly_growth_rate": 0.005,
-    "oversupply_decay": 0.95
-  },
-  "weapon3": {
-    "base_price": 3200,
-    "min_price": 640,
-    "max_price": 9600,
-    "daily_target_quantity": 10,
-    "hourly_growth_rate": 0.005,
-    "oversupply_decay": 0.95
-  },
-  "weapon4": {
-    "base_price": 13500,
-    "min_price": 2700,
-    "max_price": 40500,
-    "daily_target_quantity": 5,
-    "hourly_growth_rate": 0.005,
-    "oversupply_decay": 0.95
-  },
-  "weapon5": {
-    "base_price": 60000,
-    "min_price": 12000,
-    "max_price": 180000,
-    "daily_target_quantity": 2,
-    "hourly_growth_rate": 0.005,
-    "oversupply_decay": 0.95
-  },
-  "weapon6": {
-    "base_price": 300000,
-    "min_price": 60000,
-    "max_price": 900000,
-    "daily_target_quantity": 1,
-    "hourly_growth_rate": 0.005,
-    "oversupply_decay": 0.95
-  },
-  "armor1": {
-    "base_price": 100,
-    "min_price": 20,
-    "max_price": 300,
-    "daily_target_quantity": 50,
-    "hourly_growth_rate": 0.005,
-    "oversupply_decay": 0.95
-  },
-  "armor2": {
-    "base_price": 560,
-    "min_price": 112,
-    "max_price": 1680,
-    "daily_target_quantity": 25,
-    "hourly_growth_rate": 0.005,
-    "oversupply_decay": 0.95
-  },
-  "armor3": {
-    "base_price": 2400,
-    "min_price": 480,
-    "max_price": 7200,
-    "daily_target_quantity": 12,
-    "hourly_growth_rate": 0.005,
-    "oversupply_decay": 0.95
-  },
-  "armor4": {
-    "base_price": 10000,
-    "min_price": 2000,
-    "max_price": 30000,
-    "daily_target_quantity": 6,
-    "hourly_growth_rate": 0.005,
-    "oversupply_decay": 0.95
-  },
-  "armor5": {
-    "base_price": 45000,
-    "min_price": 9000,
-    "max_price": 135000,
-    "daily_target_quantity": 3,
-    "hourly_growth_rate": 0.005,
-    "oversupply_decay": 0.95
-  },
-  "armor6": {
-    "base_price": 225000,
-    "min_price": 45000,
-    "max_price": 675000,
-    "daily_target_quantity": 1,
-    "hourly_growth_rate": 0.005,
-    "oversupply_decay": 0.95
-  },
-  "accessory1": {
-    "base_price": 110,
-    "min_price": 22,
-    "max_price": 330,
-    "daily_target_quantity": 40,
-    "hourly_growth_rate": 0.005,
-    "oversupply_decay": 0.95
-  },
-  "accessory2": {
-    "base_price": 580,
-    "min_price": 116,
-    "max_price": 1740,
-    "daily_target_quantity": 20,
-    "hourly_growth_rate": 0.005,
-    "oversupply_decay": 0.95
-  },
-  "accessory3": {
-    "base_price": 2400,
-    "min_price": 480,
-    "max_price": 7200,
-    "daily_target_quantity": 10,
-    "hourly_growth_rate": 0.005,
-    "oversupply_decay": 0.95
-  },
-  "accessory4": {
-    "base_price": 10000,
-    "min_price": 2000,
-    "max_price": 30000,
-    "daily_target_quantity": 5,
-    "hourly_growth_rate": 0.005,
-    "oversupply_decay": 0.95
-  },
-  "accessory5": {
-    "base_price": 45000,
-    "min_price": 9000,
-    "max_price": 135000,
-    "daily_target_quantity": 2,
-    "hourly_growth_rate": 0.005,
-    "oversupply_decay": 0.95
-  },
-  "accessory6": {
-    "base_price": 230000,
-    "min_price": 46000,
-    "max_price": 690000,
-    "daily_target_quantity": 1,
-    "hourly_growth_rate": 0.005,
-    "oversupply_decay": 0.95
+  "rules": {
+    "weapon1": {"start": 1.5, "lowest": 0.4, "highest": 8, "daily_sales": 4, "daily_rise": 0.15},
+    "weapon2": {"start": 1.5, "lowest": 0.4, "highest": 8, "daily_sales": 3, "daily_rise": 0.15},
+    "weapon3": {"start": 1.5, "lowest": 0.4, "highest": 8, "daily_sales": 2, "daily_rise": 0.15},
+    "weapon4": {"start": 1.5, "lowest": 0.4, "highest": 8, "daily_sales": 1, "daily_rise": 0.15},
+    "weapon5": {"start": 1.5, "lowest": 0.4, "highest": 8, "daily_sales": 0.5, "daily_rise": 0.15},
+    "weapon6": {"start": 1.5, "lowest": 0.4, "highest": 8, "daily_sales": 0.25, "daily_rise": 0.15},
+    "armor1": {"start": 1.5, "lowest": 0.4, "highest": 8, "daily_sales": 4, "daily_rise": 0.15},
+    "armor2": {"start": 1.5, "lowest": 0.4, "highest": 8, "daily_sales": 3, "daily_rise": 0.15},
+    "armor3": {"start": 1.5, "lowest": 0.4, "highest": 8, "daily_sales": 2, "daily_rise": 0.15},
+    "armor4": {"start": 1.5, "lowest": 0.4, "highest": 8, "daily_sales": 1, "daily_rise": 0.15},
+    "armor5": {"start": 1.5, "lowest": 0.4, "highest": 8, "daily_sales": 0.5, "daily_rise": 0.15},
+    "armor6": {"start": 1.5, "lowest": 0.4, "highest": 8, "daily_sales": 0.25, "daily_rise": 0.15},
+    "accessory1": {"start": 1.5, "lowest": 0.4, "highest": 8, "daily_sales": 4, "daily_rise": 0.15},
+    "accessory2": {"start": 1.5, "lowest": 0.4, "highest": 8, "daily_sales": 3, "daily_rise": 0.15},
+    "accessory3": {"start": 1.5, "lowest": 0.4, "highest": 8, "daily_sales": 2, "daily_rise": 0.15},
+    "accessory4": {"start": 1.5, "lowest": 0.4, "highest": 8, "daily_sales": 1, "daily_rise": 0.15},
+    "accessory5": {"start": 1.5, "lowest": 0.4, "highest": 8, "daily_sales": 0.5, "daily_rise": 0.15},
+    "accessory6": {"start": 1.5, "lowest": 0.4, "highest": 8, "daily_sales": 0.25, "daily_rise": 0.15}
   }
 }

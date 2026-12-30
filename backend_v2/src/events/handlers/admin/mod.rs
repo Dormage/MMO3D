@@ -16,6 +16,7 @@ mod rename;
 mod save_quest;
 mod set_role;
 mod suspend;
+mod tune_market;
 mod world;
 
 pub(super) fn handle(sim: &mut Sim, event: AdminEvent) -> Result<Vec<Event>> {
@@ -57,6 +58,7 @@ pub(super) fn handle(sim: &mut Sim, event: AdminEvent) -> Result<Vec<Event>> {
         AdminEvent::ConfigureMarket { pricing, reply } => {
             configure_market::handle(sim, pricing, reply)
         }
+        AdminEvent::TuneMarket { change, reply } => tune_market::handle(sim, change, reply),
         AdminEvent::SaveQuest {
             id,
             quest,

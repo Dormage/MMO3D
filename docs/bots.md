@@ -147,23 +147,19 @@ minutes.
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | First asking price for a material | 8 | 14 | 22 | 34 | 55 | 100 |
 | Lowest price | 6 | 11 | 16 | 21 | 26 | 40 |
-| Black Market, weapon | 150 | 750 | 3,200 | 13,500 | 60,000 | 300,000 |
-| Black Market, armour | 100 | 560 | 2,400 | 10,000 | 45,000 | 225,000 |
-| Black Market, jewellery and capes | 110 | 580 | 2,400 | 10,000 | 45,000 | 230,000 |
 
-The two belong together. The Black Market pays about 1.5 times what the materials
-of a typical piece cost at the first asking price. The difference pays for the
-work, the walk and the loads that never arrive. If you change one, change the
-other: `START` in `bots/src/market.rs` and `data/black_market.json`. The Black
-Market must stay above what the blacksmith gives for the materials, or gear is
-worth more in pieces; a test checks that. A rule saved in the dashboard replaces
-the one in the file.
+The Black Market has no price list any more. Its first offer for a piece is 1.5
+times what the materials cost at the first asking prices, and from there supply
+and demand decide. See [black-market.md](black-market.md). `materials` in
+`data/black_market.json` and `START` in `bots/src/market.rs` belong together: if
+you change one, change the other.
 
 ## Crafters
 
 A crafter picks a piece the Black Market pays well for, puts buy orders for the
 materials on the auction house, makes the piece at the bench and picks the next
-one. Each has a favourite group of recipes and prefers materials that are on
+one. A second piece of the same kind in its bag counts for less, because every sale
+lowers the price. Each has a favourite group of recipes and prefers materials that are on
 sale. It gives up on a piece after 20 minutes without any new materials.
 
 With 2 to 5 pieces, depending on the bot, it walks to the Black Market in
@@ -174,7 +170,7 @@ gets half the load, and the rest is gone.
 It never bids so much that the piece would bring less than 1.3 times its
 materials, and never more than half of its free gold for one piece. The price of
 a whole new outfit is not free. It remembers what the Black Market paid on its
-last visit, and starts with the standard prices after a restart.
+last visit, and starts with the first offers after a restart.
 
 ## Whispers
 

@@ -104,6 +104,27 @@
   <section class="panel" data-page="market" id="bm">
     <h2>Black Market</h2>
     <div id="bmCards" class="cards"></div>
+    <details class="bmPolicy" open>
+      <summary>Purse and demand</summary>
+      <form id="bmTuning">
+        <div class="bmFields">
+          <label>Gold earned per hour played<input name="income" required type="number" min="1" max="1000000" step="any"></label>
+          <label>Demand for everything · %<input name="demand" required type="number" min="1" max="10000" step="any"></label>
+          <label>Gold in the purse now<input name="gold" type="number" min="0" step="1" placeholder="Leave as it is"></label>
+        </div>
+        <p id="bmTuningNote"></p>
+        <div class="toolbar">
+          <button id="bmTune" disabled>Save</button>
+          <button id="bmTuneRevert" type="button">Reload</button>
+          <span id="bmTuneFeedback" role="status"></span>
+        </div>
+        <ul>
+          <li><b>Too much gold in the game?</b> Lower the gold per hour. Prices follow within a day or two. Taking gold out of the purse works at once.</li>
+          <li><b>Prices drop too fast after a few sales?</b> Raise the demand. Lower it if people can keep selling the same few items.</li>
+        </ul>
+        <p>An hour played means 60 logs, ore or essences gathered. Idle players do not count.</p>
+      </form>
+    </details>
     <section id="bmTrends">
       <div class="toolbar">
         <h3>Market history</h3>
@@ -117,22 +138,23 @@
       <div class="bmPlots">
         <figure><figcaption>Buy offer · gold</figcaption><canvas id="bmOffer"></canvas></figure>
         <figure><figcaption>Supply · items in pool</figcaption><canvas id="bmSupply"></canvas></figure>
-        <figure><figcaption>Wanted today · units</figcaption><canvas id="bmDemand"></canvas></figure>
+        <figure><figcaption>Demand · % of the start price</figcaption><canvas id="bmDemand"></canvas></figure>
+        <figure><figcaption>Purse · gold</figcaption><canvas id="bmPurse"></canvas></figure>
         <figure><figcaption>Gold paid out <span>All items</span><strong>Selected item</strong></figcaption><canvas id="bmPaid"></canvas></figure>
       </div>
       <p id="bmPeriod"></p>
     </section>
-    <details id="bmPolicy">
-      <summary>Configure pricing</summary>
+    <details class="bmPolicy">
+      <summary>Prices by type and tier</summary>
       <form id="bmRule">
         <div class="bmFields">
           <label>Equipment type<select id="bmGroup"><option value="weapon">Weapons &amp; tools</option><option value="armor">Armor &amp; shields</option><option value="accessory">Accessories &amp; capes</option></select></label>
           <label>Tier<select id="bmTier"><option value="1">T1</option><option value="2">T2</option><option value="3">T3</option><option value="4">T4</option><option value="5">T5</option><option value="6">T6</option></select></label>
-          <label>Standard gold<input name="base" required type="number" min="1" max="2147483647"></label>
-          <label>Min gold<input name="min" required type="number" min="1" max="2147483647"></label>
-          <label>Max gold<input name="max" required type="number" min="1" max="2147483647"></label>
-          <label>Daily target<input name="dailyTarget" required type="number" min="0" max="2147483647"></label>
-          <label>Rise per hour without sales<input name="growth" required type="number" min="0" max="1000000" step="any"></label>
+          <label>Start price · × materials<input name="start" required type="number" min="0.01" max="1000" step="any"></label>
+          <label>Lowest · × materials<input name="lowest" required type="number" min="0.01" max="1000" step="any"></label>
+          <label>Highest · × materials<input name="highest" required type="number" min="0.01" max="1000" step="any"></label>
+          <label>Sales per day that hold a price<input name="daily_sales" required type="number" min="0.001" max="10000" step="any"></label>
+          <label>Rise per day without sales · %<input name="daily_rise" required type="number" min="0" max="1000" step="any"></label>
         </div>
         <p id="bmEstimate"></p>
         <div class="toolbar">
@@ -140,7 +162,7 @@
           <button id="bmRevert" type="button">Reload rule</button>
           <span id="bmFeedback" role="status"></span>
         </div>
-        <p>Changes apply to new offers for this group and tier. Each item tracks demand separately. Set growth to zero to pause demand accumulation.</p>
+        <p>Changes apply at once to every item of this type and tier. Each item keeps its own demand.</p>
       </form>
     </details>
     <div class="bmGrid">
@@ -160,8 +182,8 @@
       </aside>
     </div>
     <h3>Current buy offers</h3>
-    <p>Offers are in gold per item. Supply counts items in the pool. Demand grows over time and falls with each sale.</p>
-    <div class="table-wrap"><table><thead><tr><th>Equipment</th><th>Group</th><th>Offer</th><th>Supply</th><th>Wanted today</th><th>Price limits</th></tr></thead><tbody id="bmPrices"></tbody></table></div>
+    <p>Demand of 100% is the start price. It grows while nobody sells an item and falls with every sale. The purse then raises or lowers all offers together.</p>
+    <div class="table-wrap"><table><thead><tr><th>Equipment</th><th>Group</th><th>Offer</th><th>Materials</th><th>Demand</th><th>Supply</th><th>Sales per day that hold it</th></tr></thead><tbody id="bmPrices"></tbody></table></div>
   </section>
   <section data-page="overview" class="panel"><h2>Server state</h2><div id="status" class="cards"></div><div id="regions" class="chips"></div></section>
   <details class="panel" id="world" data-page="maps">

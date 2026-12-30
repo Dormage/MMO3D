@@ -87,8 +87,12 @@ func _run() -> void:
 			continue
 		var amount: int = saved.state.gold
 		check(saved.request({"action":"sell","station":Goods.MARKET,"src":slot,"uid":gear.uid,"rev":saved.state.rev}) == "", "Local pool sale")
-		var rules: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/black_market.json"))
-		var standard := int(rules["armor%d" % int(gear.tier)].base_price)
+		var market: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/black_market.json"))
+		var recipe: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/crafting.json"))["%s_t%d" % [gear.key,int(gear.tier)]]
+		var standard := 0.0
+		for material in recipe.cost:
+			standard += recipe.cost[material]*market.materials[material]
+		standard = floorf(standard*market.rules["armor%d" % int(gear.tier)].start)
 		check(saved.state.gold == amount+standard, "Local armor offer")
 		var restored := Client.Local.new(client.catalog,path)
 		var drop := restored.defeat("prismarch",Vector3.ZERO)

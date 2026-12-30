@@ -279,7 +279,7 @@ static func _gold(amount: int) -> String:
 		at -= 3
 	return text
 
-## How many more of this the dealer takes today before the price drops.
+## How many more of this the dealer takes before it pays less than usual.
 ## Below zero when the server did not say.
 func _wanted(item: Dictionary) -> int:
 	if not client.remote: return -1
@@ -716,9 +716,9 @@ func _summary() -> void:
 		if client.remote and not client.snapshot.get("marketQuotes",{}).has(draft.src):
 			total.text += "\nThis comes from a shop. The full price is only for crafted or found gear."
 		elif left > 0:
-			total.text += "\nWants %d more today at this price." % left
+			total.text += "\nIn demand. Pays well for %d more, a bit less each time." % left if left > 1 else "\nPays the usual price. It drops with every sale."
 		elif left == 0:
-			total.text += "\nHas enough for today, so the price drops with every sale."
+			total.text += "\nHas plenty of these. Other gear pays better."
 		submit.disabled = false
 		return
 	total.add_theme_font_size_override("font_size",16)

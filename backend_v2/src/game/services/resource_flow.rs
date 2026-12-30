@@ -81,7 +81,14 @@ pub(crate) fn flush(sim: &mut Sim) {
     }
     let at = sim.now_ms - sim.now_ms.rem_euclid(BUCKET_MS);
     match sim.store.record_flow(at, &sim.resource_flow.pending) {
-        Ok(()) => sim.resource_flow.pending.clear(),
+        Ok(()) => {
+            let farmed = sim.resource_flow.pending.values().map(|flow| flow.farmed);
+            let farmed = farmed.sum();
+            sim.resource_flow.pending.clear();
+            if let Err(error) = sim.market.earn(farmed) {
+                eprintln!("[market] filling the purse: {error:#}");
+            }
+        }
         Err(error) => eprintln!("[resources] saving totals: {error:#}"),
     }
 }

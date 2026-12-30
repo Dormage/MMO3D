@@ -169,6 +169,22 @@ CREATE TABLE IF NOT EXISTS market_demand(
   multiplier REAL NOT NULL, velocity REAL NOT NULL, updated_ms INTEGER NOT NULL,
   PRIMARY KEY(item_key,tier)
 );
+CREATE TABLE IF NOT EXISTS market_price(
+  item_key TEXT NOT NULL, tier INTEGER NOT NULL, level REAL NOT NULL, glut REAL NOT NULL,
+  sales REAL NOT NULL, updated_ms INTEGER NOT NULL, PRIMARY KEY(item_key,tier)
+);
+CREATE TABLE IF NOT EXISTS market_rules(
+  category TEXT NOT NULL, tier INTEGER NOT NULL, start REAL NOT NULL, lowest REAL NOT NULL,
+  highest REAL NOT NULL, daily_sales REAL NOT NULL, daily_rise REAL NOT NULL,
+  revision INTEGER NOT NULL, PRIMARY KEY(category,tier)
+);
+CREATE TABLE IF NOT EXISTS market_tuning(
+  id INTEGER PRIMARY KEY CHECK(id=1), income REAL NOT NULL, demand REAL NOT NULL,
+  revision INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS market_purse(
+  at_ms INTEGER PRIMARY KEY, fill REAL NOT NULL, players REAL NOT NULL, updated_ms INTEGER NOT NULL
+);
 CREATE TABLE IF NOT EXISTS market_series(
   id INTEGER PRIMARY KEY, item_key TEXT NOT NULL, tier INTEGER NOT NULL, category TEXT NOT NULL,
   at_ms INTEGER NOT NULL, stock INTEGER NOT NULL, unmet REAL NOT NULL, multiplier REAL NOT NULL,
@@ -557,8 +573,12 @@ mod tests {
             "item_ownership",
             "market_demand",
             "market_pool",
+            "market_price",
             "market_pricing",
+            "market_purse",
+            "market_rules",
             "market_series",
+            "market_tuning",
             "raid_clock",
             "resource_flow",
             "resource_stock",

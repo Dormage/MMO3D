@@ -3,6 +3,7 @@
 
 pub mod auction;
 pub mod bots;
+pub mod elastic;
 pub mod guild;
 pub mod item_history;
 pub mod market;

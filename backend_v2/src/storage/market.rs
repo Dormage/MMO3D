@@ -1,33 +1,31 @@
-//! The Black Market buys any amount of every piece of gear. Each item has a
-//! daily demand it pays the going price for. Every further one pays a little
-//! less, down to a floor. At midnight UTC the demand starts anew: the price
-//! then rises when too little was brought, and falls back towards the standard
-//! price when the demand was met. All of that follows from the last recorded
-//! state, so no polling task or periodic writes are needed.
+//! The Black Market buys any amount of every piece of gear. An item nobody
+//! brings gets dearer day by day, and every sale makes it cheaper, so prices
+//! settle where supply and demand meet. What it can spend in all depends on how
+//! much people play. `elastic` holds the arithmetic. All of it follows from the
+//! last recorded state, so no polling task or periodic writes are needed.
 
-use std::collections::{BTreeMap, HashSet};
+use std::collections::{BTreeMap, HashMap, HashSet};
 use std::path::Path;
 use std::sync::Arc;
 
 use anyhow::{Context, bail};
-use rusqlite::{Connection, OptionalExtension, params};
+use rusqlite::{Connection, OptionalExtension, TransactionBehavior, params};
 use serde::{Deserialize, Serialize};
 
 use crate::clock;
+use crate::storage::elastic::{
+    FULLEST, GATHERED_PER_HOUR, Price, Purse, Rule, Tuning, USUAL_PLAYERS,
+};
 use crate::storage::item_history;
 use crate::storage::store::Store;
 
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-struct Rule {
-    base_price: i64,
-    min_price: i64,
-    max_price: i64,
-    daily_target_quantity: i64,
-    /// How much the price rises per hour, as a share of the base price, while
-    /// nobody sells the item.
-    hourly_growth_rate: f64,
-    /// What each item beyond the daily demand leaves of the price.
-    oversupply_decay: f64,
+/// `data/black_market.json`.
+#[derive(Debug, Clone, Deserialize)]
+struct Rules {
+    tuning: Tuning,
+    /// What a refined material is worth, to tell what gear costs to make.
+    materials: BTreeMap<String, f64>,
+    rules: BTreeMap<String, Rule>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
@@ -52,6 +50,7 @@ pub struct Sale {
 pub struct Offer {
     pub market_type: MarketType,
     pub price: i64,
+    /// How many more can be sold before it is worth less than usual.
     pub wanted: i32,
 }
 
@@ -63,28 +62,33 @@ pub struct Prize {
     pub maker: String,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq)]
-struct Demand {
-    /// What is left of today's demand. Below zero once more was sold.
-    unmet: f64,
-    /// Today's price as a share of the base price.
-    multiplier: f64,
-    stock: i64,
-}
-
+/// What an offer depended on, kept with each recorded state so that the charts
+/// can draw it again.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 struct Policy {
     pricing: Pricing,
-    rule: Rule,
+    cost: f64,
+    sales: f64,
 }
 
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-struct State {
-    stock: i64,
-    unmet: f64,
-    multiplier: f64,
-    updated: Option<i64>,
-    policy: Policy,
+/// Everything about the market as a whole that an offer depends on.
+struct Mood {
+    now: i64,
+    tuning: Tuning,
+    purse: Purse,
+    settings: BTreeMap<String, Pricing>,
+}
+
+impl Mood {
+    fn pricing(&self, market_type: &MarketType) -> anyhow::Result<&Pricing> {
+        self.settings
+            .get(&format!("{}{}", market_type.group, market_type.tier))
+            .ok_or_else(|| anyhow::anyhow!("Unknown equipment group or tier."))
+    }
+
+    fn scale(&self) -> f64 {
+        self.tuning.scale(self.purse.players)
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize)]
@@ -92,7 +96,10 @@ pub struct Sample {
     pub at: i64,
     pub offer: i64,
     pub stock: i64,
+    /// Percent of the start price a full purse would pay.
     pub demand: f64,
+    /// Gold in the purse.
+    pub purse: f64,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize)]
@@ -113,17 +120,38 @@ pub struct Trends {
     pub payments: Vec<Payment>,
 }
 
+/// The rule for one group and tier with its place in the settings.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
 pub struct Pricing {
     pub group: String,
     pub tier: i64,
-    pub base: i64,
-    pub min: i64,
-    pub max: i64,
-    pub daily_target: i64,
-    pub growth: f64,
+    pub rule: Rule,
     pub revision: i64,
+}
+
+/// A change to the market as a whole.
+#[derive(Debug, Clone, PartialEq)]
+pub struct TuningChange {
+    pub tuning: Tuning,
+    /// Put this much gold into the purse, instead of what is in it.
+    pub gold: Option<f64>,
+    pub revision: i64,
+}
+
+/// The purse as the dashboard shows it.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PurseView {
+    pub income: f64,
+    pub demand: f64,
+    pub revision: i64,
+    pub gold: f64,
+    pub full: f64,
+    /// Offers are multiplied by this.
+    pub fill: f64,
+    pub players: f64,
+    pub usual_players: f64,
+    pub paid_day: i64,
 }
 
 impl Pricing {
@@ -139,12 +167,12 @@ pub struct Quote {
     pub market_type: MarketType,
     pub offer: i64,
     pub stock: i64,
+    pub cost: f64,
+    /// Percent of the start price a full purse would pay.
     pub demand: f64,
-    pub cap: i64,
-    pub daily_target: i64,
-    #[serde(rename = "floor")]
-    pub floor: i64,
-    pub ceiling: i64,
+    pub wanted: i32,
+    /// Sales per day that hold the price at the moment.
+    pub daily_sales: f64,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize)]
@@ -165,6 +193,7 @@ pub struct Dashboard {
     pub more: bool,
     pub paid: i64,
     pub settings: Vec<Pricing>,
+    pub purse: PurseView,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize)]
@@ -189,23 +218,67 @@ pub struct History {
 
 pub struct BlackMarket {
     rules: BTreeMap<String, Rule>,
+    tuning: Tuning,
+    /// What the materials of each item are worth.
+    costs: HashMap<(String, i64), f64>,
     store: Arc<Store>,
 }
 
+#[derive(Deserialize)]
+struct Recipe {
+    key: String,
+    tier: i64,
+    cost: BTreeMap<String, f64>,
+}
+
 impl BlackMarket {
+    /// The recipes are read from `crafting.json` next to the rules.
     pub fn load(store: Arc<Store>, rules_path: &Path) -> anyhow::Result<Self> {
-        let text = std::fs::read_to_string(rules_path)
-            .with_context(|| format!("reading {}", rules_path.display()))?;
-        let rules: BTreeMap<String, Rule> = serde_json::from_str(&text)
+        let read = |path: &Path| {
+            std::fs::read_to_string(path).with_context(|| format!("reading {}", path.display()))
+        };
+        let file: Rules = serde_json::from_str(&read(rules_path)?)
             .with_context(|| format!("parsing {}", rules_path.display()))?;
-        Ok(Self { rules, store })
+        file.tuning.check().map_err(anyhow::Error::msg)?;
+        for (name, rule) in &file.rules {
+            rule.check()
+                .map_err(|error| anyhow::anyhow!("Black Market rule {name}: {error}"))?;
+        }
+        let recipes_path = rules_path.with_file_name("crafting.json");
+        let recipes: BTreeMap<String, Recipe> = serde_json::from_str(&read(&recipes_path)?)
+            .with_context(|| format!("parsing {}", recipes_path.display()))?;
+        let mut costs = HashMap::new();
+        for recipe in recipes.into_values() {
+            let mut cost = 0.0;
+            for (material, count) in &recipe.cost {
+                let gold = file.materials.get(material).with_context(|| {
+                    format!("{material} has no price in {}", rules_path.display())
+                })?;
+                cost += gold * count;
+            }
+            costs.insert((recipe.key, recipe.tier), cost);
+        }
+        Ok(Self {
+            rules: file.rules,
+            tuning: file.tuning,
+            costs,
+            store,
+        })
     }
 
-    fn rule(&self, market_type: &MarketType) -> anyhow::Result<&Rule> {
-        let key = format!("{}{}", market_type.group, market_type.tier);
-        self.rules
-            .get(&key)
-            .ok_or_else(|| anyhow::anyhow!("Unknown equipment group or tier."))
+    /// What the materials of an item are worth.
+    fn cost(&self, market_type: &MarketType) -> f64 {
+        let key = (market_type.key.clone(), market_type.tier);
+        if let Some(cost) = self.costs.get(&key) {
+            return *cost;
+        }
+        let tier: Vec<f64> = self
+            .costs
+            .iter()
+            .filter(|((_, tier), _)| *tier == market_type.tier)
+            .map(|(_, cost)| *cost)
+            .collect();
+        tier.iter().sum::<f64>() / tier.len().max(1) as f64
     }
 
     fn settings(&self, connection: &Connection) -> anyhow::Result<BTreeMap<String, Pricing>> {
@@ -214,32 +287,29 @@ impl BlackMarket {
             let Some((index, tier_char)) = key.char_indices().last() else {
                 continue;
             };
-            let group = key[..index].to_string();
-            let tier = tier_char.to_digit(10).map(i64::from).unwrap_or(-1);
             let pricing = Pricing {
-                group,
-                tier,
-                base: rule.base_price,
-                min: rule.min_price,
-                max: rule.max_price,
-                daily_target: rule.daily_target_quantity,
-                growth: rule.hourly_growth_rate,
+                group: key[..index].to_string(),
+                tier: tier_char.to_digit(10).map(i64::from).unwrap_or(-1),
+                rule: rule.clone(),
                 revision: 0,
             };
             result.insert(pricing.key(), pricing);
         }
-        let mut statement = connection.prepare(
-            "SELECT category,tier,base,minimum,maximum,daily_target,growth,revision FROM market_pricing",
+        let mut statement = connection.prepare_cached(
+            "SELECT category,tier,start,lowest,highest,daily_sales,daily_rise,revision
+             FROM market_rules",
         )?;
         let rows = statement.query_map([], |row| {
             Ok(Pricing {
                 group: row.get(0)?,
                 tier: row.get(1)?,
-                base: row.get(2)?,
-                min: row.get(3)?,
-                max: row.get(4)?,
-                daily_target: row.get(5)?,
-                growth: row.get(6)?,
+                rule: Rule {
+                    start: row.get(2)?,
+                    lowest: row.get(3)?,
+                    highest: row.get(4)?,
+                    daily_sales: row.get(5)?,
+                    daily_rise: row.get(6)?,
+                },
                 revision: row.get(7)?,
             })
         })?;
@@ -250,34 +320,154 @@ impl BlackMarket {
         Ok(result)
     }
 
+    /// The tuning in use and how often it was changed.
+    fn tuning(&self, connection: &Connection) -> anyhow::Result<(Tuning, i64)> {
+        let saved = connection
+            .prepare_cached("SELECT income,demand,revision FROM market_tuning")?
+            .query_row([], |row| {
+                let tuning = Tuning {
+                    income: row.get(0)?,
+                    demand: row.get(1)?,
+                };
+                Ok((tuning, row.get(2)?))
+            })
+            .optional()?;
+        Ok(saved.unwrap_or((self.tuning, 0)))
+    }
+
+    /// The purse now. A new one is full, and knows from the farmed resources
+    /// how many played in the last day.
+    fn purse(connection: &Connection, now: i64) -> anyhow::Result<Purse> {
+        let saved = connection
+            .prepare_cached(
+                "SELECT fill,players,updated_ms FROM market_purse ORDER BY at_ms DESC LIMIT 1",
+            )?
+            .query_row([], |row| {
+                Ok(Purse {
+                    fill: row.get(0)?,
+                    players: row.get(1)?,
+                    updated: row.get(2)?,
+                })
+            })
+            .optional()?;
+        if let Some(purse) = saved {
+            return Ok(purse.at(now));
+        }
+        let farmed: f64 = connection.query_row(
+            "SELECT total(farmed) FROM resource_flow WHERE at_ms>?1",
+            [now - DAY_MS],
+            |row| row.get(0),
+        )?;
+        Ok(Purse {
+            fill: 1.0,
+            players: farmed / GATHERED_PER_HOUR / 24.0,
+            updated: now,
+        })
+    }
+
+    /// One row per five minutes. The last one is the purse, the others are its
+    /// history.
+    fn save_purse(connection: &Connection, purse: &Purse) -> anyhow::Result<()> {
+        connection.execute(
+            "INSERT OR REPLACE INTO market_purse(at_ms,fill,players,updated_ms) VALUES(?1,?2,?3,?4)",
+            params![
+                purse.updated - purse.updated.rem_euclid(BUCKET_MS),
+                purse.fill,
+                purse.players,
+                purse.updated
+            ],
+        )?;
+        Ok(())
+    }
+
+    fn mood(&self, connection: &Connection) -> anyhow::Result<Mood> {
+        let now = clock::now_ms();
+        let purse = Self::purse(connection, now)?;
+        Ok(Mood {
+            // The clock may have been set back. Prices never go back in time.
+            now: now.max(purse.updated),
+            tuning: self.tuning(connection)?.0,
+            purse,
+            settings: self.settings(connection)?,
+        })
+    }
+
+    /// Players gathered materials. That is what fills the purse.
+    pub fn earn(&self, gathered: i64) -> anyhow::Result<()> {
+        if gathered <= 0 {
+            return Ok(());
+        }
+        let mut connection = self.store.connect()?;
+        let transaction = connection.transaction_with_behavior(TransactionBehavior::Immediate)?;
+        let now = clock::now_ms();
+        let (tuning, _) = self.tuning(&transaction)?;
+        let purse = Self::purse(&transaction, now)?.work(gathered as f64, now, &tuning);
+        Self::save_purse(&transaction, &purse)?;
+        transaction.commit()?;
+        Ok(())
+    }
+
+    /// Save the price of an item as it is now.
+    fn save_price(
+        connection: &Connection,
+        market_type: &MarketType,
+        price: &Price,
+    ) -> anyhow::Result<()> {
+        connection
+            .prepare_cached(
+                "INSERT OR REPLACE INTO market_price(item_key,tier,level,glut,sales,updated_ms)
+                 VALUES(?1,?2,?3,?4,?5,?6)",
+            )?
+            .execute(params![
+                market_type.key,
+                market_type.tier,
+                price.level,
+                price.glut,
+                price.sales,
+                price.updated
+            ])?;
+        Ok(())
+    }
+
+    /// Add the current state of an item to its history.
     fn record(
         &self,
         connection: &Connection,
         market_type: &MarketType,
         pricing: &Pricing,
-        now: i64,
+        price: &Price,
         paid: i64,
     ) -> anyhow::Result<()> {
-        let policy = Policy {
-            pricing: pricing.clone(),
-            rule: self.rule(market_type)?.clone(),
-        };
-        let policy = serde_json::to_string(&policy)?;
-        connection.execute(
-            "INSERT INTO market_series(item_key,tier,category,at_ms,stock,unmet,multiplier,updated_ms,policy,paid)
-             SELECT ?1,?2,?3,?4,(SELECT count(*) FROM market_pool WHERE item_key=?1 AND tier=?2),
-                    coalesce(unmet,0),coalesce(multiplier,1),updated_ms,?5,?6
-             FROM (SELECT 1) LEFT JOIN market_demand ON item_key=?1 AND tier=?2",
-            params![
+        connection
+            .prepare_cached(
+                "INSERT INTO market_series(item_key,tier,category,at_ms,stock,unmet,multiplier,updated_ms,policy,paid)
+                 VALUES(?1,?2,?3,?4,(SELECT count(*) FROM market_pool WHERE item_key=?1 AND tier=?2),
+                        ?5,?6,?4,?7,?8)",
+            )?
+            .execute(params![
                 market_type.key,
                 market_type.tier,
                 market_type.group,
-                now,
-                policy,
+                price.updated,
+                price.glut,
+                price.level,
+                self.policy(market_type, pricing, price)?,
                 paid
-            ],
-        )?;
+            ])?;
         Ok(())
+    }
+
+    fn policy(
+        &self,
+        market_type: &MarketType,
+        pricing: &Pricing,
+        price: &Price,
+    ) -> anyhow::Result<String> {
+        Ok(serde_json::to_string(&Policy {
+            pricing: pricing.clone(),
+            cost: self.cost(market_type),
+            sales: price.sales,
+        })?)
     }
 
     fn collect_types<F>(
@@ -293,7 +483,7 @@ impl BlackMarket {
         for recipe in recipes {
             push_unique(&mut types, &mut seen, recipe.clone());
         }
-        let mut statement = connection.prepare("SELECT item_key,tier FROM market_demand")?;
+        let mut statement = connection.prepare("SELECT item_key,tier FROM market_price")?;
         let rows = statement.query_map([], |row| {
             Ok((row.get::<_, String>(0)?, row.get::<_, i64>(1)?))
         })?;
@@ -311,33 +501,24 @@ impl BlackMarket {
         let mut connection = self.store.connect()?;
         let transaction = connection.transaction()?;
         let types = Self::collect_types(&transaction, recipes, &resolve)?;
-        let prices = self.settings(&transaction)?;
-        let now = clock::now_ms();
+        let mood = self.mood(&transaction)?;
         let mut latest = transaction.prepare(
             "SELECT policy FROM market_series WHERE item_key=?1 AND tier=?2
              ORDER BY at_ms DESC,id DESC LIMIT 1",
         )?;
         for market_type in &types {
-            let key = format!("{}{}", market_type.group, market_type.tier);
-            let pricing = prices
-                .get(&key)
-                .ok_or_else(|| anyhow::anyhow!("Unknown equipment group or tier."))?;
-            // Without this row an item nobody ever sold could not get dearer.
-            transaction.execute(
-                "INSERT OR IGNORE INTO market_demand VALUES(?1,?2,?3,1,0,?4)",
-                params![market_type.key, market_type.tier, pricing.daily_target, now],
-            )?;
-            let policy = serde_json::to_string(&Policy {
-                pricing: pricing.clone(),
-                rule: self.rule(market_type)?.clone(),
-            })?;
+            let pricing = mood.pricing(market_type)?;
+            let (price, _) = self.price(&transaction, market_type, &mood)?;
+            let policy = self.policy(market_type, pricing, &price)?;
             let previous: Option<String> = latest
                 .query_row(params![market_type.key, market_type.tier], |row| row.get(0))
                 .optional()?;
             if previous.as_deref() == Some(policy.as_str()) {
                 continue;
             }
-            self.record(&transaction, market_type, pricing, now, 0)?;
+            // Without this row an item nobody ever sold could not get dearer.
+            Self::save_price(&transaction, market_type, &price)?;
+            self.record(&transaction, market_type, pricing, &price, 0)?;
         }
         drop(latest);
         transaction.commit()?;
@@ -350,7 +531,8 @@ impl BlackMarket {
         }
         let mut connection = self.store.connect()?;
         let transaction = connection.transaction()?;
-        let end = clock::now_ms();
+        let mood = self.mood(&transaction)?;
+        let end = mood.now;
         let start = end - hours * 3_600_000;
         let interval = hours * 3_600_000 / 60;
         let mut samples = Vec::new();
@@ -358,7 +540,7 @@ impl BlackMarket {
 
         let rows = {
             let mut statement = transaction.prepare(
-                "SELECT at_ms,stock,unmet,multiplier,updated_ms,policy FROM market_series
+                "SELECT at_ms,stock,unmet,multiplier,policy FROM market_series
                  WHERE item_key=?1 AND tier=?2 AND at_ms<=?4
                  AND at_ms>=coalesce((SELECT max(at_ms) FROM market_series
                      WHERE item_key=?1 AND tier=?2 AND at_ms<?3),?3)
@@ -370,19 +552,22 @@ impl BlackMarket {
                     row.get::<_, i64>(1)?,
                     row.get::<_, f64>(2)?,
                     row.get::<_, f64>(3)?,
-                    row.get::<_, Option<i64>>(4)?,
-                    row.get::<_, String>(5)?,
+                    row.get::<_, String>(4)?,
                 ))
             })?;
             rows.collect::<Result<Vec<_>, _>>()?
         };
 
+        let purses = Self::purses(&transaction, start, end)?;
+        let sample = |state: &State, at: i64| state.sample(at, &purses, &mood.tuning);
         let mut state: Option<State> = None;
         let mut next = start;
         let mut step = interval;
-        let mut previous: Option<String> = None;
-        let mut policy: Option<Policy> = None;
-        for (at, stock, unmet, multiplier, updated, json) in rows {
+        for (at, stock, glut, level, json) in rows {
+            // Before the prices became elastic this column held other rules.
+            let Ok(policy) = serde_json::from_str::<Policy>(&json) else {
+                continue;
+            };
             if state.is_none() {
                 step = ((end - start.max(at)) / 120).max(1);
             }
@@ -395,20 +580,15 @@ impl BlackMarket {
                     samples.push(sample(current, at));
                 }
             }
-            if previous.as_deref() != Some(json.as_str()) {
-                policy =
-                    Some(serde_json::from_str(&json).context("reading market history policy")?);
-            }
-            previous = Some(json);
-            let clock = updated;
             let current = State {
                 stock,
-                unmet,
-                multiplier,
-                updated: clock,
-                policy: policy
-                    .clone()
-                    .ok_or_else(|| anyhow::anyhow!("Missing market history policy"))?,
+                price: Price {
+                    level,
+                    glut,
+                    sales: policy.sales,
+                    updated: at,
+                },
+                policy,
             };
             if at >= start {
                 samples.push(sample(&current, at));
@@ -421,6 +601,7 @@ impl BlackMarket {
         let Some(state) = state else {
             bail!("No recorded history for this item.");
         };
+        next = next.max(state.price.updated);
         while next < end {
             samples.push(sample(&state, next));
             next += step;
@@ -460,6 +641,27 @@ impl BlackMarket {
         })
     }
 
+    /// The purse over time, starting with the one in use at `start`.
+    fn purses(connection: &Connection, start: i64, end: i64) -> anyhow::Result<Vec<Purse>> {
+        let mut statement = connection.prepare(
+            "SELECT fill,players,updated_ms FROM market_purse
+             WHERE at_ms<=?2 AND at_ms>=coalesce((SELECT max(at_ms) FROM market_purse
+                 WHERE at_ms<?1),?1) ORDER BY at_ms",
+        )?;
+        let rows = statement.query_map(params![start, end], |row| {
+            Ok(Purse {
+                fill: row.get(0)?,
+                players: row.get(1)?,
+                updated: row.get(2)?,
+            })
+        })?;
+        let mut purses = rows.collect::<Result<Vec<_>, _>>()?;
+        if purses.is_empty() {
+            purses.push(Self::purse(connection, end)?);
+        }
+        Ok(purses)
+    }
+
     pub fn configure<F>(&self, pricing: &Pricing, resolve: F) -> anyhow::Result<()>
     where
         F: Fn(&str, i64) -> MarketType,
@@ -467,117 +669,114 @@ impl BlackMarket {
         if !(1..=6).contains(&pricing.tier) || !self.rules.contains_key(&pricing.key()) {
             bail!("Unknown equipment group or tier.");
         }
-        if pricing.min < 1 || pricing.min > pricing.base || pricing.base > pricing.max {
-            bail!("Prices must be positive with minimum ≤ base ≤ maximum.");
-        }
-        if pricing.daily_target < 0
-            || !pricing.growth.is_finite()
-            || pricing.growth < 0.0
-            || pricing.growth > 1_000_000.0
-        {
-            bail!("Use a nonnegative daily target and a growth rate from 0 to 1000000.");
-        }
+        pricing.rule.check().map_err(anyhow::Error::msg)?;
         let mut connection = self.store.connect()?;
-        let transaction = connection.transaction()?;
-        transaction.execute(
-            "UPDATE market_pricing SET revision=revision WHERE category=?1 AND tier=?2",
-            params![pricing.group, pricing.tier],
-        )?;
-        let settings = self.settings(&transaction)?;
-        let old = settings
+        let transaction = connection.transaction_with_behavior(TransactionBehavior::Immediate)?;
+        let mood = self.mood(&transaction)?;
+        let old = mood
+            .settings
             .get(&pricing.key())
             .ok_or_else(|| anyhow::anyhow!("Unknown equipment group or tier."))?;
         if pricing.revision != old.revision {
             bail!("This rule changed. Reload the rule before saving.");
         }
-        if pricing.daily_target != old.daily_target || pricing.growth != old.growth {
-            let now = clock::now_ms();
-            let types = {
-                let mut statement =
-                    transaction.prepare("SELECT item_key FROM market_demand WHERE tier=?1")?;
-                let rows = statement.query_map([pricing.tier], |row| row.get::<_, String>(0))?;
-                let keys = rows.collect::<Result<Vec<_>, _>>()?;
-                keys.into_iter()
-                    .map(|key| resolve(&key, pricing.tier))
-                    .filter(|market_type| market_type.group == pricing.group)
-                    .collect::<Vec<_>>()
-            };
-            let mut update = transaction.prepare(
-                "UPDATE market_demand SET unmet=?1,multiplier=?2,updated_ms=?3
-                 WHERE item_key=?4 AND tier=?5",
-            )?;
-            for market_type in &types {
-                let demand = self.demand(&transaction, market_type, now, old)?;
-                update.execute(params![
-                    demand.unmet + (pricing.daily_target - old.daily_target) as f64,
-                    demand.multiplier,
-                    now,
-                    market_type.key,
-                    market_type.tier
-                ])?;
-            }
-        }
+        let current = Pricing {
+            revision: pricing.revision + 1,
+            ..pricing.clone()
+        };
+        let rule = &current.rule;
         transaction.execute(
-            "INSERT OR REPLACE INTO market_pricing
-             (category,tier,base,minimum,maximum,daily_target,growth,revision) VALUES(?1,?2,?3,?4,?5,?6,?7,?8)",
+            "INSERT OR REPLACE INTO market_rules
+             (category,tier,start,lowest,highest,daily_sales,daily_rise,revision)
+             VALUES(?1,?2,?3,?4,?5,?6,?7,?8)",
             params![
-                pricing.group,
-                pricing.tier,
-                pricing.base,
-                pricing.min,
-                pricing.max,
-                pricing.daily_target,
-                pricing.growth,
-                pricing.revision + 1
+                current.group,
+                current.tier,
+                rule.start,
+                rule.lowest,
+                rule.highest,
+                rule.daily_sales,
+                rule.daily_rise,
+                current.revision
             ],
         )?;
-        let changed = clock::now_ms();
         let keys = {
-            let mut statement = transaction.prepare(
-                "SELECT DISTINCT item_key FROM market_series WHERE category=?1 AND tier=?2",
-            )?;
-            let rows = statement.query_map(params![pricing.group, pricing.tier], |row| {
-                row.get::<_, String>(0)
-            })?;
+            let mut statement =
+                transaction.prepare("SELECT item_key FROM market_price WHERE tier=?1")?;
+            let rows = statement.query_map([current.tier], |row| row.get::<_, String>(0))?;
             rows.collect::<Result<Vec<_>, _>>()?
         };
-        let current = self
-            .settings(&transaction)?
-            .get(&pricing.key())
-            .cloned()
-            .ok_or_else(|| anyhow::anyhow!("Unknown equipment group or tier."))?;
         for key in keys {
-            let market_type = MarketType {
-                key,
-                tier: pricing.tier,
-                group: pricing.group.clone(),
+            let market_type = resolve(&key, current.tier);
+            if market_type.group != current.group {
+                continue;
+            }
+            // It rose by the old rule until now, and goes on with the new one.
+            let (price, stock) = self.price(&transaction, &market_type, &mood)?;
+            let price = Price {
+                sales: rule.daily_sales * mood.scale(),
+                ..price.at(rule, stock, mood.now)
             };
-            self.record(&transaction, &market_type, &current, changed, 0)?;
+            Self::save_price(&transaction, &market_type, &price)?;
+            self.record(&transaction, &market_type, &current, &price, 0)?;
         }
         transaction.commit()?;
         Ok(())
     }
 
-    fn demand(
+    /// Change the income of the purse, the demand for everything, or what is in
+    /// the purse.
+    pub fn tune(&self, change: &TuningChange) -> anyhow::Result<()> {
+        change.tuning.check().map_err(anyhow::Error::msg)?;
+        let mut connection = self.store.connect()?;
+        let transaction = connection.transaction_with_behavior(TransactionBehavior::Immediate)?;
+        let (_, revision) = self.tuning(&transaction)?;
+        if revision != change.revision {
+            bail!("The purse settings changed. Reload them before saving.");
+        }
+        transaction.execute(
+            "INSERT OR REPLACE INTO market_tuning(id,income,demand,revision) VALUES(1,?1,?2,?3)",
+            params![change.tuning.income, change.tuning.demand, revision + 1],
+        )?;
+        let mut purse = Self::purse(&transaction, clock::now_ms())?;
+        if let Some(gold) = change.gold {
+            let most = purse.full(&change.tuning) * FULLEST;
+            if !(0.0..=most).contains(&gold) {
+                bail!("The purse holds from 0 to {} gold.", most.floor());
+            }
+            purse.fill = gold / purse.full(&change.tuning);
+        }
+        Self::save_purse(&transaction, &purse)?;
+        transaction.commit()?;
+        Ok(())
+    }
+
+    /// The price of an item now, and how many are in stock.
+    fn price(
         &self,
         connection: &Connection,
         market_type: &MarketType,
-        now: i64,
-        pricing: &Pricing,
-    ) -> anyhow::Result<Demand> {
-        let row: Option<(f64, f64, i64, i64)> = connection
+        mood: &Mood,
+    ) -> anyhow::Result<(Price, i64)> {
+        let rule = &mood.pricing(market_type)?.rule;
+        let row: Option<(Price, i64)> = connection
             .prepare_cached(
-                "SELECT unmet,multiplier,updated_ms,
+                "SELECT level,glut,sales,updated_ms,
                         (SELECT count(*) FROM market_pool WHERE item_key=?1 AND tier=?2)
-                 FROM market_demand WHERE item_key=?1 AND tier=?2",
+                 FROM market_price WHERE item_key=?1 AND tier=?2",
             )?
             .query_row(params![market_type.key, market_type.tier], |row| {
-                Ok((row.get(0)?, row.get(1)?, row.get(2)?, row.get(3)?))
+                let price = Price {
+                    level: row.get(0)?,
+                    glut: row.get(1)?,
+                    sales: row.get(2)?,
+                    updated: row.get(3)?,
+                };
+                Ok((price, row.get(4)?))
             })
             .optional()?;
-        let (unmet, multiplier, updated, stock) =
-            row.unwrap_or((pricing.daily_target as f64, 1.0, now, 0));
-        Ok(evolve(unmet, multiplier, stock, updated, now, pricing))
+        let (price, stock) = row.unwrap_or((Price::new(rule, mood.scale(), mood.now), 0));
+        Ok((price.at(rule, stock, mood.now), stock))
     }
 
     pub fn quotes(
@@ -590,41 +789,37 @@ impl BlackMarket {
     }
 
     /// What the dealer pays for each of these right now, and how many more it
-    /// takes today before the price drops.
+    /// takes before they are worth less than usual.
     pub fn offers(&self, types: Vec<MarketType>) -> anyhow::Result<Vec<Offer>> {
         let mut connection = self.store.connect()?;
         let transaction = connection.transaction()?;
-        let now = clock::now_ms();
-        let settings = self.settings(&transaction)?;
+        let mood = self.mood(&transaction)?;
         types
             .into_iter()
             .map(|market_type| {
-                let key = format!("{}{}", market_type.group, market_type.tier);
-                let pricing = settings
-                    .get(&key)
-                    .ok_or_else(|| anyhow::anyhow!("Unknown equipment group or tier."))?;
-                let demand = self.demand(&transaction, &market_type, now, pricing)?;
+                let rule = &mood.pricing(&market_type)?.rule;
+                let (price, _) = self.price(&transaction, &market_type, &mood)?;
                 Ok(Offer {
-                    price: price(self.rule(&market_type)?, &demand, pricing),
-                    wanted: demand.unmet.max(0.0).floor() as i32,
+                    price: price.offer(self.cost(&market_type), rule, &mood.purse, &mood.tuning),
+                    wanted: price.wanted(rule, mood.scale()),
                     market_type,
                 })
             })
             .collect()
     }
 
+    /// Buy an item for the price the player saw. Waiting never lowers an offer,
+    /// only sales do, so a lower one means that somebody was faster.
     pub fn accept(&self, connection: &Connection, sale: &Sale, seller: i64) -> anyhow::Result<()> {
-        let now = clock::now_ms();
         let market_type = &sale.market_type;
-        let rule = self.rule(market_type)?;
-        let settings = self.settings(connection)?;
-        let key = format!("{}{}", market_type.group, market_type.tier);
-        let pricing = settings
-            .get(&key)
-            .ok_or_else(|| anyhow::anyhow!("Unknown equipment group or tier."))?;
-        let demand = self.demand(connection, market_type, now, pricing)?;
-        if price(rule, &demand, pricing) != sale.price {
-            bail!("Offer changed. Review the new price.");
+        let mood = self.mood(connection)?;
+        let now = mood.now;
+        let pricing = mood.pricing(market_type)?;
+        let rule = &pricing.rule;
+        let (price, _) = self.price(connection, market_type, &mood)?;
+        let offer = price.offer(self.cost(market_type), rule, &mood.purse, &mood.tuning);
+        if sale.price < 1 || sale.price > offer {
+            bail!(OFFER_CHANGED);
         }
         if sale.unrecorded {
             connection.execute(
@@ -649,18 +844,10 @@ impl BlackMarket {
         if changed != 1 {
             bail!("Missing market item");
         }
-        connection.execute(
-            "INSERT OR REPLACE INTO market_demand VALUES(?1,?2,?3,?4,?5,?6)",
-            params![
-                market_type.key,
-                market_type.tier,
-                demand.unmet - 1.0,
-                demand.multiplier,
-                0.0,
-                now
-            ],
-        )?;
-        self.record(connection, market_type, pricing, now, sale.price)?;
+        let price = price.sell(rule, mood.scale());
+        Self::save_price(connection, market_type, &price)?;
+        self.record(connection, market_type, pricing, &price, sale.price)?;
+        Self::save_purse(connection, &mood.purse.pay(sale.price, now, &mood.tuning))?;
         Ok(())
     }
 
@@ -680,28 +867,39 @@ impl BlackMarket {
         }
         let mut connection = self.store.connect()?;
         let transaction = connection.transaction()?;
-        let now = clock::now_ms();
         let types = Self::collect_types(&transaction, recipes, &resolve)?;
-        let settings = self.settings(&transaction)?;
+        let mood = self.mood(&transaction)?;
         let mut prices = Vec::new();
         for market_type in &types {
-            let key = format!("{}{}", market_type.group, market_type.tier);
-            let pricing = settings
-                .get(&key)
-                .ok_or_else(|| anyhow::anyhow!("Unknown equipment group or tier."))?;
-            let demand = self.demand(&transaction, market_type, now, pricing)?;
-            let rule = self.rule(market_type)?;
+            let rule = &mood.pricing(market_type)?.rule;
+            let (price, stock) = self.price(&transaction, market_type, &mood)?;
+            let cost = self.cost(market_type);
             prices.push(Quote {
                 market_type: market_type.clone(),
-                offer: price(rule, &demand, pricing),
-                stock: demand.stock,
-                demand: demand.unmet.max(0.0),
-                cap: pricing.daily_target,
-                daily_target: pricing.daily_target,
-                floor: pricing.min,
-                ceiling: pricing.max,
+                offer: price.offer(cost, rule, &mood.purse, &mood.tuning),
+                stock,
+                cost,
+                demand: price.demand() * 100.0,
+                wanted: price.wanted(rule, mood.scale()),
+                daily_sales: rule.daily_sales * mood.scale(),
             });
         }
+        let paid_day: i64 = transaction.query_row(
+            "SELECT coalesce(sum(paid),0) FROM market_series WHERE paid>0 AND at_ms>?1",
+            [mood.now - DAY_MS],
+            |row| row.get(0),
+        )?;
+        let purse = PurseView {
+            income: mood.tuning.income,
+            demand: mood.tuning.demand,
+            revision: self.tuning(&transaction)?.1,
+            gold: mood.purse.gold(&mood.tuning),
+            full: mood.purse.full(&mood.tuning),
+            fill: mood.purse.fill,
+            players: mood.purse.players,
+            usual_players: USUAL_PLAYERS,
+            paid_day,
+        };
         let paid: i64 =
             transaction.query_row("SELECT coalesce(sum(paid),0) FROM market_pool", [], |row| {
                 row.get(0)
@@ -747,7 +945,8 @@ impl BlackMarket {
             items,
             more,
             paid,
-            settings: settings.into_values().collect(),
+            settings: mood.settings.into_values().collect(),
+            purse,
         })
     }
 
@@ -821,27 +1020,73 @@ impl BlackMarket {
             .optional()?;
         if let Some(prize) = &prize {
             let now = clock::now_ms();
-            Self::remove(&transaction, &prize.uuid, now)?;
+            self.remove(&transaction, prize)?;
             item_history::log(&transaction, &prize.uuid, None, "chest_opened", now)?;
         }
         transaction.commit()?;
         Ok(prize)
     }
 
-    /// Take an instance out of the pool and record the smaller stock.
-    fn remove(connection: &Connection, uuid: &str, now: i64) -> anyhow::Result<()> {
-        connection.execute(
-            "INSERT INTO market_series(item_key,tier,category,at_ms,stock,unmet,multiplier,updated_ms,policy,paid)
-             SELECT s.item_key,s.tier,s.category,?1,s.stock-1,s.unmet,s.multiplier,s.updated_ms,s.policy,0
-             FROM market_pool p JOIN market_series s ON p.item_key=s.item_key AND p.tier=s.tier
-             WHERE p.instance_id=?2 ORDER BY s.at_ms DESC,s.id DESC LIMIT 1",
-            params![now, uuid],
+    /// Take an item out of the pool. With less in stock its price rises faster,
+    /// so what it gained so far is written down first.
+    fn remove(&self, connection: &Connection, prize: &Prize) -> anyhow::Result<()> {
+        let group: Option<String> = connection
+            .query_row(
+                "SELECT category FROM market_series WHERE item_key=?1 AND tier=?2
+                 ORDER BY id DESC LIMIT 1",
+                params![prize.key, prize.tier],
+                |row| row.get(0),
+            )
+            .optional()?;
+        let settled = match group {
+            Some(group) => {
+                let market_type = MarketType {
+                    key: prize.key.clone(),
+                    tier: prize.tier,
+                    group,
+                };
+                let mood = self.mood(connection)?;
+                let (price, _) = self.price(connection, &market_type, &mood)?;
+                Self::save_price(connection, &market_type, &price)?;
+                Some((market_type, mood, price))
+            }
+            None => None,
+        };
+        let changed = connection.execute(
+            "DELETE FROM market_pool WHERE instance_id=?1",
+            [&prize.uuid],
         )?;
-        let changed = connection.execute("DELETE FROM market_pool WHERE instance_id=?1", [uuid])?;
         if changed != 1 {
             bail!("Market item already claimed");
         }
+        if let Some((market_type, mood, price)) = settled {
+            let pricing = mood.pricing(&market_type)?;
+            self.record(connection, &market_type, pricing, &price, 0)?;
+        }
         Ok(())
+    }
+}
+
+/// A recorded state of one item.
+struct State {
+    stock: i64,
+    price: Price,
+    policy: Policy,
+}
+
+impl State {
+    fn sample(&self, at: i64, purses: &[Purse], tuning: &Tuning) -> Sample {
+        let next = purses.partition_point(|purse| purse.updated <= at);
+        let purse = purses[next.saturating_sub(1)];
+        let rule = &self.policy.pricing.rule;
+        let price = self.price.at(rule, self.stock, at);
+        Sample {
+            at,
+            offer: price.offer(self.policy.cost, rule, &purse, tuning),
+            stock: self.stock,
+            demand: price.demand() * 100.0,
+            purse: purse.gold(tuning),
+        }
     }
 }
 
@@ -861,59 +1106,11 @@ fn push_unique(
 }
 
 const DAY_MS: i64 = 86_400_000;
+/// How finely the history of the purse is kept.
+const BUCKET_MS: i64 = 300_000;
 
-fn evolve(
-    unmet: f64,
-    multiplier: f64,
-    stock: i64,
-    updated: i64,
-    now: i64,
-    pricing: &Pricing,
-) -> Demand {
-    let target = pricing.daily_target as f64;
-    let ceiling = pricing.max as f64 / pricing.base as f64;
-    let mut demand = Demand {
-        unmet: unmet.min(target),
-        multiplier,
-        stock,
-    };
-    // Nothing moves any more once an item was at its limit for a while.
-    let days = (now.div_euclid(DAY_MS) - updated.div_euclid(DAY_MS)).clamp(0, 1000);
-    for _ in 0..days {
-        let missing = if target > 0.0 {
-            (demand.unmet / target).clamp(0.0, 1.0)
-        } else {
-            0.0
-        };
-        let kept = (demand.multiplier - 1.0) * (0.5 + 0.5 * missing);
-        demand.multiplier = (1.0 + kept + 24.0 * pricing.growth * missing).min(ceiling);
-        demand.unmet = target;
-    }
-    demand
-}
-
-fn price(rule: &Rule, demand: &Demand, pricing: &Pricing) -> i64 {
-    let beyond = (1.0 - demand.unmet).max(0.0);
-    let offer = pricing.base as f64 * demand.multiplier * rule.oversupply_decay.powf(beyond);
-    (offer.round() as i64).clamp(pricing.min, pricing.max)
-}
-
-fn sample(state: &State, at: i64) -> Sample {
-    let demand = evolve(
-        state.unmet,
-        state.multiplier,
-        state.stock,
-        state.updated.unwrap_or(at),
-        at,
-        &state.policy.pricing,
-    );
-    Sample {
-        at,
-        offer: price(&state.policy.rule, &demand, &state.policy.pricing),
-        stock: state.stock,
-        demand: demand.unmet.max(0.0),
-    }
-}
+/// Players see this when somebody else sold first.
+pub const OFFER_CHANGED: &str = "The offer changed. Look at the new price.";
 
 #[cfg(test)]
 mod tests {
@@ -932,15 +1129,26 @@ mod tests {
         let directory = tempfile::tempdir().unwrap();
         let store = Arc::new(Store::open(directory.path().join("mmo.sqlite")).unwrap());
         let mut market = BlackMarket::load(store.clone(), rules_path()).unwrap();
-        // These tests are about the rules. The prices in the file change
+        // These tests are about the bookkeeping. The numbers in the file change
         // whenever the economy is balanced.
-        for (key, base, min, max) in [
-            ("weapon1", 50, 10, 150),
-            ("weapon3", 800, 150, 2500),
-            ("weapon6", 50_000, 5000, 100_000),
-        ] {
-            let rule = market.rules.get_mut(key).unwrap();
-            (rule.base_price, rule.min_price, rule.max_price) = (base, min, max);
+        market.tuning = Tuning {
+            income: 3000.0,
+            demand: 1.0,
+        };
+        for rule in market.rules.values_mut() {
+            *rule = Rule {
+                start: 1.5,
+                lowest: 0.5,
+                highest: 6.0,
+                daily_sales: 3.0,
+                daily_rise: 0.15,
+            };
+        }
+        for tier in 1..=6 {
+            let cost = [100.0, 500.0, 2000.0, 9000.0, 40_000.0, 200_000.0][tier as usize - 1];
+            for key in ["weapon1", "armor1", "accessory1"] {
+                market.costs.insert((key.to_string(), tier), cost);
+            }
         }
         (directory, store, market)
     }
@@ -992,48 +1200,143 @@ mod tests {
             assert_eq!(offer.market_type, gear);
             let slot = BTreeMap::from([("0".to_string(), gear)]);
             assert_eq!(market.quotes(&slot).unwrap()["0"], offer.price);
-            assert!(offer.price > 0 && offer.wanted > 0);
+            assert_eq!((offer.price > 0, offer.wanted), (true, 1));
         }
     }
 
-    /// The four promises of the Black Market, one item at a time.
     #[test]
-    fn prices_follow_supply_and_the_daily_demand() {
+    fn every_recipe_has_a_cost_and_a_rule() {
+        let (_directory, store, _) = fixture();
+        let market = BlackMarket::load(store, rules_path()).unwrap();
+        assert_eq!(market.rules.len(), 18);
+        assert_eq!(market.costs.len(), 318);
+        assert!(market.costs.values().all(|cost| *cost > 0.0));
+        // Gear without a recipe counts as an average piece of its tier.
+        let found = market.cost(&resolve("weapon_of_old", 1));
+        assert!(found > 50.0 && found < 200.0, "{found}");
+    }
+
+    /// Sell one more of these and return what it brought.
+    fn sell(store: &Store, market: &BlackMarket, gear: &MarketType, uuid: &str) -> i64 {
+        let price = market.offers(vec![gear.clone()]).unwrap()[0].price;
+        let sale = Sale {
+            market_type: gear.clone(),
+            uuid: uuid.to_string(),
+            price,
+            unrecorded: true,
+        };
+        let connection = store.connect().unwrap();
+        market.accept(&connection, &sale, 1).unwrap();
+        price
+    }
+
+    #[test]
+    fn a_sale_lowers_its_own_price_and_empties_the_purse() {
         let (_directory, store, market) = fixture();
-        let rule = &market.rules["weapon3"];
-        let pricing = market.settings(&store.connect().unwrap()).unwrap()["weapon3"].clone();
-        let noon = 100 * DAY_MS + DAY_MS / 2;
-        let next_day = noon + DAY_MS;
-        let quote = |d: &Demand| price(rule, d, &pricing);
-        let start = evolve(10.0, 1.0, 0, noon, noon, &pricing);
-        // It pays the standard price until the demand of ten is met, then a
-        // little less for each further one. It never stops buying.
-        let mut prices = Vec::new();
-        for sold in 0..80 {
-            prices.push(quote(&Demand {
-                unmet: start.unmet - f64::from(sold),
-                ..start
-            }));
-        }
-        assert!(prices[..10].iter().all(|&paid| paid == 800));
-        assert_eq!(prices[10..13], [760, 722, 686]);
-        assert!(prices[10..].windows(2).all(|pair| pair[1] <= pair[0]));
-        assert_eq!(*prices.last().unwrap(), 150);
-        // The next day starts with fresh demand at the standard price.
-        let flooded = evolve(-70.0, 1.0, 80, noon, next_day, &pricing);
-        assert_eq!((flooded.unmet, quote(&flooded)), (10.0, 800));
-        // Nothing changes before the day is over.
+        let account = account(&store, "Seller");
+        assert_eq!(hero(&store, account), 1);
+        let (sword, helmet) = (resolve("weapon1", 3), resolve("armor1", 3));
+        let purse = || BlackMarket::purse(&store.connect().unwrap(), clock::now_ms()).unwrap();
+        let offer = |gear: &MarketType| market.offers(vec![gear.clone()]).unwrap()[0].price;
+        assert_eq!((offer(&sword), offer(&helmet)), (3000, 3000));
+        let first = sell(&store, &market, &sword, "one");
+        let second = sell(&store, &market, &sword, "two");
+        assert_eq!(first, 3000);
+        assert!(second < 2000, "{second}");
+        assert!(offer(&sword) < second);
+        // Something else still brings nearly as much.
+        assert!((2950..3000).contains(&offer(&helmet)), "{}", offer(&helmet));
+        let spent = (first + second) as f64;
+        let full = purse().full(&market.tuning);
+        assert!((full - purse().gold(&market.tuning) - spent).abs() < 1.0);
+        // Work fills it again.
+        market.earn(1200).unwrap();
+        assert!(purse().fill > 1.0);
+        assert!(purse().players > 1.0);
+
+        // An old, higher price is not paid. A lower one is.
+        let connection = store.connect().unwrap();
+        let mut late = Sale {
+            market_type: sword.clone(),
+            uuid: "three".to_string(),
+            price: first,
+            unrecorded: true,
+        };
+        let error = market.accept(&connection, &late, 1).unwrap_err();
+        assert_eq!(error.to_string(), OFFER_CHANGED);
+        late.price = 100;
+        market.accept(&connection, &late, 1).unwrap();
+    }
+
+    #[test]
+    fn the_dashboard_can_tune_the_purse() {
+        let (_directory, store, market) = fixture();
+        let view = || {
+            let types = [resolve("weapon1", 3)];
+            market.dashboard(&types, resolve, false, "", 0).unwrap()
+        };
+        let before = view();
+        assert_eq!(before.purse.revision, 0);
+        assert_eq!(before.purse.gold, 3000.0 * 24.0 * 15.0);
+        let mut change = TuningChange {
+            tuning: Tuning {
+                income: 6000.0,
+                demand: 2.0,
+            },
+            gold: None,
+            revision: 0,
+        };
+        market.tune(&change).unwrap();
+        let richer = view();
+        assert_eq!(richer.purse.revision, 1);
+        assert_eq!(richer.purse.gold, before.purse.gold * 2.0);
+        assert_eq!(richer.prices[0].offer, before.prices[0].offer);
         assert_eq!(
-            evolve(3.0, 1.0, 0, noon, noon + 3_600_000, &pricing).unmet,
-            3.0
+            richer.prices[0].daily_sales,
+            before.prices[0].daily_sales * 2.0
         );
-        // Without supply the price rises every day, up to the maximum.
-        let after = |days: i64| quote(&evolve(10.0, 1.0, 0, noon, noon + days * DAY_MS, &pricing));
-        assert_eq!([after(1), after(2), after(3)], [896, 992, 1088]);
-        assert_eq!(after(400), 2500);
-        // Once the demand is met again, it falls back towards the standard.
-        let met = evolve(0.0, 2.0, 0, noon, next_day, &pricing);
-        assert_eq!(quote(&met), 1200);
+        // Half the gold is half the price, for everything at once.
+        assert!(
+            market
+                .tune(&change)
+                .unwrap_err()
+                .to_string()
+                .contains("Reload")
+        );
+        change.revision = 1;
+        change.gold = Some(richer.purse.full / 2.0);
+        market.tune(&change).unwrap();
+        assert_eq!(view().prices[0].offer, before.prices[0].offer / 2);
+        change.revision = 2;
+        change.gold = Some(richer.purse.full * 2.0);
+        assert!(market.tune(&change).is_err());
+        change.gold = None;
+        change.tuning.income = 0.0;
+        assert!(market.tune(&change).is_err());
+        change.tuning.income = f64::NAN;
+        assert!(market.tune(&change).is_err());
+        drop(store);
+    }
+
+    #[test]
+    fn history_from_before_the_elastic_prices_is_skipped() {
+        let (_directory, store, market) = fixture();
+        let sword = resolve("weapon1", 1);
+        store
+            .connect()
+            .unwrap()
+            .execute(
+                "INSERT INTO market_series(item_key,tier,category,at_ms,stock,unmet,multiplier,updated_ms,policy,paid)
+                 VALUES('weapon1',1,'weapon',?1,0,40,1,?1,'{\"pricing\":{\"group\":\"weapon\",\"tier\":1,\"base\":50},\"rule\":{}}',70)",
+                [clock::now_ms() - 1_800_000],
+            )
+            .unwrap();
+        market
+            .start_tracking(std::slice::from_ref(&sword), resolve)
+            .unwrap();
+        let trends = market.trends("weapon1", 1, 1).unwrap();
+        assert!(trends.samples.iter().all(|sample| sample.offer == 150));
+        assert_eq!(trends.payments[0].gold, 70);
     }
 
     #[test]
@@ -1046,7 +1349,7 @@ mod tests {
         let sale = Sale {
             market_type: weapon,
             uuid: "found-1".to_string(),
-            price: 50_000,
+            price: 50_000, // Less than the offer is fine.
             unrecorded: true,
         };
         let sold = json!({"gold": 50_000}).to_string();
@@ -1082,29 +1385,15 @@ mod tests {
         assert_eq!(count(), 1);
 
         let connection = store.connect().unwrap();
-        let (stock, unmet, multiplier, paid, policy): (i64, f64, f64, i64, String) = connection
+        let (stock, glut, level, paid): (i64, f64, f64, i64) = connection
             .query_row(
-                "SELECT stock,unmet,multiplier,paid,policy FROM market_series
+                "SELECT stock,unmet,multiplier,paid FROM market_series
                  WHERE item_key='weapon1' AND tier=1",
                 [],
-                |row| {
-                    Ok((
-                        row.get(0)?,
-                        row.get(1)?,
-                        row.get(2)?,
-                        row.get(3)?,
-                        row.get(4)?,
-                    ))
-                },
+                |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?, row.get(3)?)),
             )
             .unwrap();
-        assert_eq!(stock, 0);
-        assert_eq!(unmet, 40.0);
-        assert_eq!(multiplier, 1.0);
-        assert_eq!(paid, 0);
-        assert!(policy.starts_with(
-            "{\"pricing\":{\"group\":\"weapon\",\"tier\":1,\"base\":50,\"min\":10,\"max\":150,\"dailyTarget\":40,\"growth\":0.005,\"revision\":0},\"rule\":{\"base_price\":50"
-        ));
+        assert_eq!((stock, glut, level, paid), (0, 0.0, 1.0, 0));
     }
 
     #[test]
@@ -1128,7 +1417,7 @@ mod tests {
 
         let slots = BTreeMap::from([("slots.0".to_string(), weapon.clone())]);
         let price = market.quotes(&slots).unwrap()["slots.0"];
-        assert_eq!(price, 50);
+        assert_eq!(price, 150);
 
         let sold = json!({"gold": price}).to_string();
         let sale = Sale {
@@ -1156,29 +1445,15 @@ mod tests {
             assert_eq!(owner, None);
             assert_eq!(paid, price);
 
-            let (stock, paid, policy): (i64, i64, String) = connection
+            let (stock, paid): (i64, i64) = connection
                 .query_row(
-                    "SELECT stock,paid,policy FROM market_series
+                    "SELECT stock,paid FROM market_series
                      WHERE item_key='weapon1' AND tier=1 ORDER BY id DESC LIMIT 1",
                     [],
-                    |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)),
+                    |row| Ok((row.get(0)?, row.get(1)?)),
                 )
                 .unwrap();
-            assert_eq!(stock, 1);
-            assert_eq!(paid, price);
-            assert!(policy.contains("\"dailyTarget\":40"));
-
-            let (unmet, multiplier, velocity): (f64, f64, f64) = connection
-                .query_row(
-                    "SELECT unmet,multiplier,velocity FROM market_demand
-                     WHERE item_key='weapon1' AND tier=1",
-                    [],
-                    |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)),
-                )
-                .unwrap();
-            assert_eq!(unmet, 39.0);
-            assert_eq!(multiplier, 1.0);
-            assert_eq!(velocity, 0.0);
+            assert_eq!((stock, paid), (1, price));
         }
 
         let history = market.history("sold-1").unwrap().unwrap();
@@ -1194,12 +1469,11 @@ mod tests {
             .dashboard(std::slice::from_ref(&weapon), resolve, false, "", 0)
             .unwrap();
         assert_eq!(dashboard.prices.len(), 1);
-        assert_eq!(dashboard.prices[0].offer, 50);
+        assert!(dashboard.prices[0].offer < price);
         assert_eq!(dashboard.prices[0].stock, 1);
-        assert_eq!(dashboard.prices[0].demand, 39.0);
-        assert_eq!(dashboard.prices[0].daily_target, 40);
-        assert_eq!(dashboard.prices[0].floor, 10);
-        assert_eq!(dashboard.prices[0].ceiling, 150);
+        assert_eq!(dashboard.prices[0].cost, 100.0);
+        assert_eq!(dashboard.prices[0].wanted, 0);
+        assert_eq!(dashboard.purse.paid_day, price);
         assert_eq!(dashboard.paid, price);
         assert_eq!(dashboard.items.len(), 1);
         assert_eq!(dashboard.items[0].uuid, "sold-1");
@@ -1240,18 +1514,15 @@ mod tests {
             .query_row("SELECT count(*) FROM market_pool", [], |row| row.get(0))
             .unwrap();
         assert_eq!(pooled, 0);
-        let (stock, unmet, multiplier, paid): (i64, f64, f64, i64) = connection
+        let (stock, paid): (i64, i64) = connection
             .query_row(
-                "SELECT stock,unmet,multiplier,paid FROM market_series
+                "SELECT stock,paid FROM market_series
                  WHERE item_key='weapon1' AND tier=1 ORDER BY id DESC LIMIT 1",
                 [],
-                |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?, row.get(3)?)),
+                |row| Ok((row.get(0)?, row.get(1)?)),
             )
             .unwrap();
-        assert_eq!(stock, 0);
-        assert_eq!(unmet, 39.0);
-        assert_eq!(multiplier, 1.0);
-        assert_eq!(paid, 0);
+        assert_eq!((stock, paid), (0, 0));
 
         let history = market.history("sold-1").unwrap().unwrap();
         assert_eq!(history.owner, Some(buyer));
@@ -1297,79 +1568,46 @@ mod tests {
             market.settings(&connection).unwrap()["weapon1"].clone()
         };
         assert_eq!(base.revision, 0);
-        assert_eq!(base.daily_target, 40);
 
+        let offer = || market.offers(vec![resolve("weapon1", 1)]).unwrap()[0].price;
+        assert_eq!(offer(), 150);
         let mut changed = base.clone();
-        changed.daily_target = 80;
-        changed.growth = 0.05;
+        changed.rule.start = 3.0;
+        changed.rule.daily_sales = 8.0;
         market.configure(&changed, resolve).unwrap();
+        assert_eq!(offer(), 300);
         let updated = {
             let connection = store.connect().unwrap();
             market.settings(&connection).unwrap()["weapon1"].clone()
         };
         assert_eq!(updated.revision, 1);
-        assert_eq!(updated.daily_target, 80);
-        assert_eq!(updated.growth, 0.05);
+        assert_eq!(updated.rule, changed.rule);
 
-        let error = market.configure(&base, resolve).unwrap_err().to_string();
-        assert!(error.contains("This rule changed. Reload the rule before saving."));
-
+        let refused = |pricing: &Pricing| {
+            let error = market.configure(pricing, resolve).unwrap_err();
+            error.to_string()
+        };
+        assert!(refused(&base).contains("This rule changed. Reload the rule before saving."));
         let mut invalid = updated.clone();
-        invalid.min = 0;
-        assert!(
-            market
-                .configure(&invalid, resolve)
-                .unwrap_err()
-                .to_string()
-                .contains("Prices must be positive with minimum ≤ base ≤ maximum.")
-        );
+        invalid.rule.lowest = 4.0;
+        assert!(refused(&invalid).contains("lowest ≤ start ≤ highest"));
         let mut invalid = updated.clone();
-        invalid.growth = f64::NAN;
-        assert!(
-            market
-                .configure(&invalid, resolve)
-                .unwrap_err()
-                .to_string()
-                .contains("Use a nonnegative daily target and a growth rate from 0 to 1000000.")
-        );
+        invalid.rule.daily_rise = f64::NAN;
+        assert!(refused(&invalid).contains("ordinary numbers"));
         let mut invalid = updated.clone();
         invalid.tier = 7;
-        assert!(
-            market
-                .configure(&invalid, resolve)
-                .unwrap_err()
-                .to_string()
-                .contains("Unknown equipment group or tier.")
-        );
+        assert!(refused(&invalid).contains("Unknown equipment group or tier."));
 
-        let connection = store.connect().unwrap();
-        let (daily_target, revision): (i64, i64) = connection
-            .query_row(
-                "SELECT daily_target,revision FROM market_pricing WHERE category='weapon' AND tier=1",
-                [],
-                |row| Ok((row.get(0)?, row.get(1)?)),
-            )
-            .unwrap();
-        assert_eq!(daily_target, 80);
-        assert_eq!(revision, 1);
-        let rows: i64 = connection
+        let rows: i64 = store
+            .connect()
+            .unwrap()
             .query_row(
                 "SELECT count(*) FROM market_series WHERE item_key='weapon1' AND tier=1",
                 [],
                 |row| row.get(0),
             )
             .unwrap();
-        assert!(rows >= 2);
-        let policy: String = connection
-            .query_row(
-                "SELECT policy FROM market_series WHERE item_key='weapon1' AND tier=1
-                 ORDER BY id DESC LIMIT 1",
-                [],
-                |row| row.get(0),
-            )
-            .unwrap();
-        assert!(policy.contains("\"dailyTarget\":80"));
-        assert!(policy.contains("\"revision\":1"));
+        assert_eq!(rows, 2);
     }
 
     #[test]

@@ -16,7 +16,8 @@ use crate::events::admin::{AdminEvent, AdminFailure, AdminReply};
 use crate::events::inventory::AdminReply as InventoryAdminReply;
 use crate::events::{Event, InventoryEvent};
 use crate::game::models::inventory::{market_type, market_types};
-use crate::storage::market::{MarketType, Pricing};
+use crate::storage::elastic::{Rule, Tuning};
+use crate::storage::market::{MarketType, Pricing, TuningChange};
 
 /// Rankings for the public website. This is the only route meant to be
 /// published through a reverse proxy, so it carries character names, gold
@@ -1058,6 +1059,29 @@ pub(super) async fn market_pricing(
     .await
 }
 
+pub(super) async fn market_tuning(
+    State(state): State<AdminState>,
+    method: Method,
+    headers: HeaderMap,
+    body: Bytes,
+) -> Response {
+    if method != Method::POST {
+        return method_not_allowed();
+    }
+    if let Err(response) = require_json(&headers) {
+        return response;
+    }
+    let body = match request_body(&body) {
+        Ok(body) => body,
+        Err(response) => return response,
+    };
+    let change = match tuning_from(&body) {
+        Ok(change) => change,
+        Err(message) => return bad_request(&message),
+    };
+    await_admin(&state, |reply| AdminEvent::TuneMarket { change, reply }).await
+}
+
 pub(super) async fn quests_save(
     State(state): State<AdminState>,
     method: Method,
@@ -1261,11 +1285,27 @@ fn pricing_from(body: &Map<String, Value>, group: String) -> Result<Pricing, Str
     Ok(Pricing {
         group,
         tier: price_number(body, "tier")?,
-        base: price_number(body, "base")?,
-        min: price_number(body, "min")?,
-        max: price_number(body, "max")?,
-        daily_target: price_number(body, "dailyTarget")?,
-        growth: number_field(body, "growth")?,
+        rule: Rule {
+            start: number_field(body, "start")?,
+            lowest: number_field(body, "lowest")?,
+            highest: number_field(body, "highest")?,
+            daily_sales: number_field(body, "daily_sales")?,
+            daily_rise: number_field(body, "daily_rise")?,
+        },
+        revision: price_number(body, "revision")?,
+    })
+}
+
+fn tuning_from(body: &Map<String, Value>) -> Result<TuningChange, String> {
+    Ok(TuningChange {
+        tuning: Tuning {
+            income: number_field(body, "income")?,
+            demand: number_field(body, "demand")?,
+        },
+        gold: match body.get("gold") {
+            None | Some(Value::Null) => None,
+            Some(_) => Some(number_field(body, "gold")?),
+        },
         revision: price_number(body, "revision")?,
     })
 }
@@ -1351,28 +1391,28 @@ mod tests {
     }
 
     #[test]
-    fn pricing_requires_whole_numbers_and_growth() {
+    fn pricing_requires_every_number() {
         let body: Map<String, Value> = serde_json::from_value(json!({
             "group": "weapon",
             "tier": 2,
-            "base": 100,
-            "min": 50,
-            "max": 200,
-            "dailyTarget": 10,
-            "growth": 1.5,
+            "start": 1.5,
+            "lowest": 0.5,
+            "highest": 8,
+            "daily_sales": 2,
+            "daily_rise": 0.15,
             "revision": 7,
         }))
         .unwrap();
         let pricing = pricing_from(&body, "weapon".to_string()).unwrap();
         assert_eq!(pricing.key(), "weapon2");
-        assert_eq!(pricing.base, 100);
-        assert_eq!(pricing.growth, 1.5);
+        assert_eq!(pricing.rule.start, 1.5);
+        assert_eq!(pricing.rule.daily_rise, 0.15);
 
         let mut broken = body.clone();
-        broken.remove("growth");
+        broken.remove("daily_rise");
         assert_eq!(
             pricing_from(&broken, "weapon".to_string()).unwrap_err(),
-            "Expected a number for growth"
+            "Expected a number for daily_rise"
         );
         let mut broken = body;
         broken.insert("tier".to_string(), json!(2.5));
@@ -1380,5 +1420,15 @@ mod tests {
             pricing_from(&broken, "weapon".to_string()).unwrap_err(),
             "Expected a whole number within range for tier"
         );
+    }
+
+    #[test]
+    fn a_purse_change_may_leave_the_gold_alone() {
+        let body = |text: &str| -> Map<String, Value> { serde_json::from_str(text).unwrap() };
+        let change = tuning_from(&body(r#"{"income":2500,"demand":0.5,"revision":0}"#)).unwrap();
+        assert_eq!((change.tuning.demand, change.gold), (0.5, None));
+        let all = r#"{"income":2500,"demand":1,"revision":3,"gold":0}"#;
+        assert_eq!(tuning_from(&body(all)).unwrap().gold, Some(0.0));
+        assert!(tuning_from(&body(r#"{"income":"x","demand":1,"revision":0}"#)).is_err());
     }
 }

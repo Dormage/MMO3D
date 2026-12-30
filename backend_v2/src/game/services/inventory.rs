@@ -5,7 +5,7 @@ use indexmap::IndexMap;
 
 use crate::game::models::inventory::{Bag, Drop, Inventory, require};
 use crate::sim::state::Sim;
-use crate::storage::market::Sale;
+use crate::storage::market::{OFFER_CHANGED, Sale};
 use crate::storage::store::TradeSide;
 
 /// Load a character bag into the simulation cache, creating an empty bag on
@@ -78,6 +78,9 @@ pub(crate) fn commit(
             sale.as_ref(),
         )
         .map_err(|error| {
+            if error.to_string() == OFFER_CHANGED {
+                return OFFER_CHANGED.to_string();
+            }
             eprintln!("[inventory] saving character {}: {error:#}", inventory.id);
             "Inventory save failed.".to_string()
         })?;

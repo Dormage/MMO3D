@@ -6,7 +6,7 @@ use serde_json::{Map, Value};
 
 use crate::content::items::ItemRules;
 use crate::events::macros::event_enum;
-use crate::storage::market::Pricing;
+use crate::storage::market::{Pricing, TuningChange};
 
 /// Why a dashboard write was refused. Validation failures become HTTP 400 and
 /// everything else becomes HTTP 500, matching the Java admin server.
@@ -73,6 +73,10 @@ event_enum! {
         },
         ConfigureMarket = "configure_market" {
             pricing: Pricing,
+            reply: AdminReply,
+        },
+        TuneMarket = "tune_market" {
+            change: TuningChange,
             reply: AdminReply,
         },
         SaveQuest = "save_quest" {

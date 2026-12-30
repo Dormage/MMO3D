@@ -1,8 +1,10 @@
 (() => {
   let chartRequest=0, chart, cursor=null;
   const plots=[["bmOffer","offer","#eeb35c"],["bmSupply","stock","#77c5d6"],
-               ["bmDemand","demand","#96c984"],["bmPaid","gold","#f5c27c"]];
+               ["bmDemand","demand","#96c984"],["bmPurse","purse","#e6d27a"],
+               ["bmPaid","gold","#f5c27c"]];
   const number=n=>n>0 && n<0.0001?n.toExponential(2):n.toLocaleString(undefined,{maximumFractionDigits:6});
+  const plain=n=>n.toLocaleString(undefined,{maximumFractionDigits:n<10?1:0});
   const stamp=t=>new Date(t).toLocaleString(undefined,{month:"short",day:"numeric",hour:"2-digit",minute:"2-digit",second:"2-digit"});
 
   function drawPlots() {
@@ -28,7 +30,7 @@
       ctx.textAlign="right";
       for(const value of [0,max/2,max]) {
         ctx.fillStyle="#c2b49f";
-        ctx.fillText(number(value),left-8,y(value)+4,54);
+        ctx.fillText(plain(value),left-8,y(value)+4,54);
         ctx.fillStyle="#443224";
         ctx.fillRect(left,y(value),right-left,1);
       }
@@ -63,7 +65,7 @@
         ctx.beginPath();
         ctx.arc(x(current.at),y(current[key]),3,0,Math.PI*2);
         ctx.fill();
-        text=at<from?"No earlier data":stamp(current.at)+" · "+number(current[key]);
+        text=at<from?"No earlier data":stamp(current.at)+" · "+plain(current[key]);
       }
       ctx.fillStyle=color;
       ctx.fillText(text,6,16,width-12);
@@ -116,35 +118,37 @@
       select.replaceChildren(...options);
       if(options.some(o=>o.value===previous))select.value=previous;
       else if(prices.some(p=>p.stock>0))select.selectedIndex=prices.findIndex(p=>p.stock>0);
-      else if(prices.some(p=>p.demand>0))select.selectedIndex=prices.findIndex(p=>p.demand>0);
     }
     return trends();
   }
 
-  const form=$("bmRule"), fields=["base","min","max","dailyTarget","growth"];
+  const form=$("bmRule"), fields=["start","lowest","highest","daily_sales","daily_rise"];
+  const percent=k=>k==="daily_rise"?100:1;
+  const shown=(rule,k)=>Number((rule[k]*percent(k)).toPrecision(9));
   let settings=[], editing, saving=false;
   const chosen=()=>settings.find(p=>p.group===$("bmGroup").value && p.tier===Number($("bmTier").value));
   const read=k=>form.elements.namedItem(k).valueAsNumber;
-  const dirty=()=>editing && fields.some(k=>read(k)!==editing[k]);
+  const dirty=()=>editing && fields.some(k=>read(k)!==shown(editing.rule,k));
 
   function preview() {
-    const valid=form.checkValidity() && read("min")<=read("base") && read("base")<=read("max");
+    const valid=form.checkValidity() && read("lowest")<=read("start") && read("start")<=read("highest");
     $("bmApply").disabled=saving || !valid || !dirty();
     if(!valid) {
-      $("bmEstimate").textContent="Use positive whole gold amounts with minimum ≤ base ≤ maximum. Targets and growth must be nonnegative.";
+      $("bmEstimate").textContent="Prices need lowest ≤ start ≤ highest.";
       return;
     }
-    const daily=read("growth")*24*100;
-    $("bmEstimate").textContent="Pays "+read("base")+" gold for the first "+read("dailyTarget")+
-      " of each item per day, then a little less for every further one, down to "+read("min")+
-      " gold. Demand starts anew at midnight UTC. An item nobody sells gets "+Number(daily.toPrecision(3))+
-      "% of the standard price dearer per day, up to "+read("max")+" gold.";
+    const daily=read("daily_sales"), rise=read("daily_rise");
+    $("bmEstimate").textContent="With a full purse, gear that takes 100 gold of materials starts at "+
+      number(read("start")*100)+" gold. While nobody sells it, it gains "+number(rise)+"% a day, up to "+
+      number(read("highest")*100)+" gold. With 30 players, selling "+
+      (daily<1?"one every "+number(Number((1/daily).toPrecision(3)))+" days":number(daily)+" a day")+
+      " holds the price. More lowers it, down to "+number(read("lowest")*100)+" gold and less for a while after each sale.";
   }
 
   function edit(rule) {
     if(!rule)return;
     editing=rule;
-    for(const k of fields)form.elements.namedItem(k).value=rule[k];
+    for(const k of fields)form.elements.namedItem(k).value=shown(rule.rule,k);
     $("bmFeedback").textContent="";
     preview();
   }
@@ -181,14 +185,16 @@
   form.onsubmit=async e=>{
     e.preventDefault();
     if(saving || !editing || $("bmApply").disabled)return;
-    const payload={...editing};
-    for(const k of fields)payload[k]=read(k);
+    const payload={group:editing.group,tier:editing.tier,revision:editing.revision};
+    for(const k of fields)payload[k]=read(k)/percent(k);
     saving=true;
     for(const control of form.elements)control.disabled=true;
     try {
       const result=await api("/api/market/pricing",{method:"POST",headers:{"Content-Type":"application/json"},
         body:JSON.stringify(payload)});
-      editing={...payload,revision:payload.revision+1};
+      const rule={};
+      for(const k of fields)rule[k]=payload[k];
+      editing={...editing,rule,revision:payload.revision+1};
       $("bmFeedback").textContent=result.message;
       await window.refreshMarket();
     } catch(error) {
@@ -197,6 +203,72 @@
       saving=false;
       for(const control of form.elements)control.disabled=false;
       preview();
+    }
+  };
+
+  const tuning=$("bmTuning"), knob=k=>tuning.elements.namedItem(k);
+  let purse, tuned, tuningBusy=false;
+  const tuningDirty=()=>tuned && (knob("income").valueAsNumber!==tuned.income ||
+    knob("demand").valueAsNumber!==tuned.demand || knob("gold").value!=="");
+  function previewTuning() {
+    const income=knob("income").valueAsNumber, demand=knob("demand").valueAsNumber;
+    const full=purse ? purse.full/purse.income*income : 0;
+    knob("gold").max=Math.floor(full*1.5);
+    const valid=tuning.checkValidity();
+    $("bmTune").disabled=tuningBusy || !valid || !tuningDirty() || purse.revision!==tuned.revision;
+    if(!valid) {
+      $("bmTuningNote").textContent="The gold in the purse must be a whole number from 0 to "+whole(knob("gold").max)+
+        ". The other two must be above zero.";
+      return;
+    }
+    const gold=knob("gold").value===""?purse.fill*full:knob("gold").valueAsNumber;
+    $("bmTuningNote").textContent="The purse holds "+whole(gold)+" of "+whole(full)+" gold, so all offers are at "+
+      Math.round(100*Math.min(1.5,gold/full))+"%. At the current "+number(Number(purse.players.toFixed(1)))+
+      " players it earns "+whole(income*purse.players*24)+" gold a day. Prices can take "+
+      number(Number((demand*Math.max(3,purse.players)/purse.usualPlayers).toPrecision(3)))+
+      "% of the sales in the rules below.";
+  }
+  const whole=n=>Math.round(n).toLocaleString();
+  function showTuning() {
+    tuned={income:purse.income,demand:Number((purse.demand*100).toPrecision(9)),revision:purse.revision};
+    knob("income").value=tuned.income;
+    knob("demand").value=tuned.demand;
+    knob("gold").value="";
+    $("bmTuneFeedback").textContent="";
+    previewTuning();
+  }
+  function receivePurse(row) {
+    purse=row;
+    if(tuningBusy)return;
+    if(!tuned || (!tuningDirty() && tuned.revision!==purse.revision))showTuning();
+    else {
+      if(tuned.revision!==purse.revision)
+        $("bmTuneFeedback").textContent="Another admin changed this. Reload to see the latest values.";
+      previewTuning();
+    }
+  }
+  tuning.oninput=()=>{$("bmTuneFeedback").textContent="";previewTuning();};
+  $("bmTuneRevert").onclick=async()=>{await window.refreshMarket();showTuning();};
+  tuning.onsubmit=async e=>{
+    e.preventDefault();
+    if($("bmTune").disabled)return;
+    const payload={income:knob("income").valueAsNumber,demand:knob("demand").valueAsNumber/100,revision:tuned.revision};
+    if(knob("gold").value!=="")payload.gold=knob("gold").valueAsNumber;
+    tuningBusy=true;
+    for(const control of tuning.elements)control.disabled=true;
+    let text;
+    try {
+      text=(await api("/api/market/tuning",{method:"POST",headers:{"Content-Type":"application/json"},
+        body:JSON.stringify(payload)})).message;
+      await window.refreshMarket();
+      showTuning();
+    } catch(error) {
+      text=error.message;
+    } finally {
+      tuningBusy=false;
+      for(const control of tuning.elements)control.disabled=false;
+      previewTuning();
+      $("bmTuneFeedback").textContent=text;
     }
   };
 
@@ -241,8 +313,13 @@
       const data=await api("/api/market?"+params);
       if(request!==pageRequest)return;
       receiveRules(data.settings);
+      receivePurse(data.purse);
       const stock=data.prices.filter(p=>p.stock>0);
-      $("bmCards").innerHTML=card("Items in pool",stock.reduce((n,p)=>n+p.stock,0))+
+      const p=data.purse;
+      $("bmCards").innerHTML=card("Gold in the purse",whole(p.gold)+" / "+whole(p.full))+
+        card("All offers at",Math.round(p.fill*100)+"%")+
+        card("Players, by what they gather",number(Number(p.players.toFixed(1))))+
+        card("Paid out in 24 hours · gold",whole(p.paidDay))+card("Items in pool",stock.reduce((n,p)=>n+p.stock,0))+
         card("Stocked types",stock.length+" / "+data.prices.length)+card("Gold paid for current stock",data.paid);
       const body=$("bmItems");
       const html=data.items.map(row=>'<tr><td><button data-id="'+esc(row.uuid)+'" aria-pressed="'+
@@ -255,10 +332,9 @@
       $("bmPrev").disabled=!offset;
       $("bmNext").disabled=!data.more;
       $("bmPrices").innerHTML=data.prices.map(p=>'<tr><td>'+esc(name(p.type))+'</td><td>'+
-        esc(label(p.type.group))+'</td><td>'+p.offer+'</td><td>'+p.stock+
-        '</td><td><meter min="0" max="'+p.cap+'" value="'+p.demand+'"></meter>'+
-        Number(p.demand.toFixed(3))+' / '+p.cap+'</td><td>'+
-        p.floor+' – '+p.ceiling+'</td></tr>').join("");
+        esc(label(p.type.group))+'</td><td>'+whole(p.offer)+'</td><td>'+whole(p.cost)+
+        '</td><td><meter min="0" max="200" value="'+Math.min(200,p.demand)+'"></meter>'+Math.round(p.demand)+
+        '%</td><td>'+p.stock+'</td><td>'+number(Number(p.dailySales.toPrecision(2)))+'</td></tr>').join("");
       await Promise.all([showTrends(data.prices),selected ? inspect(selected) : null]);
     } catch(error) {
       if(request===pageRequest)message(error.message,true);

@@ -366,14 +366,19 @@ func local_offer(item: Dictionary) -> int:
 	match catalog.rows[item.key].slot:
 		"main_hand": group = "weapon"
 		"neck","ring","back": group = "accessory"
-	var rules: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/black_market.json"))
-	var rule: Dictionary = rules[group+str(item.tier)]
 	var stock := 0
 	for other in state.get("market_pool", []):
 		if other.key == item.key and other.tier == item.tier:
 			stock += 1
-	var beyond := maxi(0,stock+1-int(rule.daily_target_quantity))
-	return maxi(int(rule.min_price),roundi(rule.base_price*pow(rule.oversupply_decay,beyond)))
+	var market: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/black_market.json"))
+	var rule: Dictionary = market.rules[group+str(item.tier)]
+	var cost := 0.0
+	for recipe in JSON.parse_string(FileAccess.get_file_as_string("res://data/crafting.json")).values():
+		if recipe.key == item.key and recipe.tier == item.tier:
+			for material in recipe.cost:
+				cost += recipe.cost[material]*market.materials[material]
+	# Every piece already sold makes the next one a tenth cheaper.
+	return maxi(Goods.value(item),floori(cost*maxf(rule.lowest,rule.start*pow(0.9,stock))))
 
 func _trade(cmd: Dictionary) -> String:
 	var smith: bool = cmd.get("station") == Goods.SMITH
