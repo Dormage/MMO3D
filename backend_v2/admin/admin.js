@@ -67,7 +67,7 @@ $("chatUser").onkeydown=e=>{if(e.key==="Enter")reviewChat()};
 
 function switchPage(){
   const buttons=[...$("tabs").children];
-  const page=buttons.find(b=>b.dataset.view===location.hash.slice(1))?.dataset.view||"overview";
+  const page=buttons.find(b=>b.dataset.view===location.hash.slice(1).split(":")[0])?.dataset.view||"overview";
   for(const button of buttons) button.setAttribute("aria-pressed",button.dataset.view===page);
   for(const section of document.querySelectorAll("[data-page]")){
     section.hidden=section.dataset.page!==page;

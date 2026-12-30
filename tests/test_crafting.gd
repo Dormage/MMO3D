@@ -46,7 +46,7 @@ func run() -> void:
 			var left: int = recipe.cost[material]
 			while left > 0:
 				var count := mini(left,99)
-				var item: Dictionary = client.local._mint(d,material,Goods.grade(material),count)
+				var item: Dictionary = client.local._mint(d,material,Goods.part_tier(material,recipe.tier),count)
 				var stored: bool = client.local._store(d.slots,item)
 				assert(stored)
 				left -= count

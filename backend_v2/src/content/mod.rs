@@ -5,6 +5,7 @@ use std::io;
 use std::sync::Arc;
 
 pub mod combat;
+pub mod drops;
 pub mod items;
 pub mod monsters;
 pub mod quests;

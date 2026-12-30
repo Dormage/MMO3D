@@ -380,7 +380,7 @@ func local_offer(item: Dictionary) -> int:
 	for recipe in JSON.parse_string(FileAccess.get_file_as_string("res://data/crafting.json")).values():
 		if recipe.key == item.key and recipe.tier == item.tier:
 			for material in recipe.cost:
-				cost += recipe.cost[material]*market.materials[material]
+				cost += recipe.cost[material]*(market.materials[material] if market.materials.has(material) else market.special[int(recipe.tier)-1])
 	# Every piece already sold makes the next one a tenth cheaper.
 	return maxi(Goods.value(item),floori(cost*maxf(rule.lowest,rule.start*pow(0.9,stock))))
 
@@ -461,7 +461,7 @@ func _trade(cmd: Dictionary) -> String:
 			if d.gold < offer.price:
 				return "Not enough gold."
 			d.gold -= offer.price
-		elif not Goods.consume(d.slots,offer.cost):
+		elif not Goods.consume(d.slots,offer.cost,offer.tier):
 			return "Missing materials."
 		var product := _mint(d,offer.key,offer.tier)
 		if cmd.action == "craft":

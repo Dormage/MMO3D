@@ -12,8 +12,10 @@ use crate::sim::state::Sim;
 /// Milliseconds before an unclaimed monster drop is deleted.
 const LIFETIME_MS: i64 = 30_000;
 
-/// Monsters drop Knowledge Essence and bosses a Primordial Shard. Crafted gear
-/// only comes out of treasure chests.
+const ESSENCE_ITEM: &str = "knowledge_essence";
+
+/// Roll the monster's drop table for one player. Crafted gear only comes out
+/// of treasure chests.
 pub(super) fn handle(
     sim: &mut Sim,
     id: i64,
@@ -26,53 +28,66 @@ pub(super) fn handle(
         .world
         .snapshot(id)
         .ok_or_else(|| anyhow::anyhow!("character {id} is not in the world"))?;
+    let table = sim.catalogs.monsters.drops().table(&species);
+    let tier = sim
+        .catalogs
+        .combat
+        .roster()
+        .row(&species)
+        .map_or(1, |row| row.tier);
+    let found = table.roll(tier, &sim.catalogs.items, &mut rand::rng());
+    let killed = Event::Quest(QuestEvent::Progress {
+        id,
+        cause: Cause::Kill,
+        target: species.clone(),
+        tier: None,
+        quantity: 1,
+    });
+    if found.is_empty() && table.gold == 0 {
+        return Ok(vec![killed]);
+    }
+    let mut essence = 0;
+    let mut items = Vec::new();
+    for (key, tier, count) in found {
+        if key == ESSENCE_ITEM {
+            essence += count;
+        }
+        let item = next
+            .mint(&key, tier, count, &sim.catalogs.items)
+            .map_err(anyhow::Error::msg)?;
+        items.push(Some(item));
+    }
+    if items.is_empty() {
+        items.push(None);
+    }
+    let mut gold = table.gold;
+    for item in items {
+        next.serial += 1;
+        next.drops.insert(
+            next.serial,
+            Drop {
+                item,
+                region: player.region.clone(),
+                point,
+                anchor,
+                expires: sim.now_ms + LIFETIME_MS,
+                // All of it lies with the first item.
+                gold: std::mem::take(&mut gold),
+            },
+        );
+    }
     let boss = !drops_essence(&species);
-    let (key, tier) = if boss {
-        ("primordial_shard", 6)
-    } else {
-        ("knowledge_essence", 1)
-    };
-    let item = next
-        .mint(key, tier, 1, &sim.catalogs.items)
-        .map_err(anyhow::Error::msg)?;
-    let gold = match species.as_str() {
-        "veyl" => 235,
-        "ossivar" => 160,
-        "kharoz" | "vorrakh" | "orivane" => 155,
-        "eclipse_seraph" => 120,
-        "azure_dragon" => 70,
-        "prismarch" => 45,
-        _ => 5,
-    };
-    next.serial += 1;
-    next.drops.insert(
-        next.serial,
-        Drop {
-            item: Some(item),
-            region: player.region.clone(),
-            point,
-            anchor,
-            expires: sim.now_ms + LIFETIME_MS,
-            gold,
-        },
-    );
     let audit_reason = if boss { "boss_loot" } else { "monster_loot" };
     common::commit(sim, &mut inventory, next, audit_reason, None).map_err(anyhow::Error::msg)?;
-    if !boss {
-        sim.resource_flow.farmed(ESSENCE, &player.region, 1);
+    if essence > 0 {
+        sim.resource_flow.farmed(ESSENCE, &player.region, essence);
     }
     if let Some(hero) = sim.heroes.get_mut(&id) {
         hero.loot = true;
     }
     Ok(vec![
         Event::Inventory(InventoryEvent::Changed { id }),
-        Event::Quest(QuestEvent::Progress {
-            id,
-            cause: Cause::Kill,
-            target: species,
-            tier: None,
-            quantity: 1,
-        }),
+        killed,
     ])
 }
 

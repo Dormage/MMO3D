@@ -29,6 +29,9 @@ const MARKUP: f64 = 1.12;
 const HIGHEST_BID: f64 = 1.4;
 /// Share of its gold that may go into one piece.
 const STAKE: f64 = 0.5;
+/// How much less it likes a piece when nobody sells its special ingredient. It
+/// still asks for one now and then, so that hunters see what is wanted.
+const RARELY: f64 = 0.03;
 /// How long it waits for materials without getting any.
 const TRYING: Duration = Duration::from_secs(1200);
 /// How long an idea that did not work out stays off the list.
@@ -63,7 +66,7 @@ static START: LazyLock<BTreeMap<String, f64>> = LazyLock::new(|| {
         .collect()
 });
 
-/// Tier of a refined material.
+/// Tier of a refined material. Special ingredients have the tier of the piece.
 fn material_tier(key: &str) -> Option<i32> {
     trade::TRADES
         .iter()
@@ -78,7 +81,10 @@ static RECIPES: LazyLock<BTreeMap<String, Recipe>> = LazyLock::new(|| {
         serde_json::from_str(include_str!("../../data/crafting.json"))
             .expect("the recipes are readable");
     all.into_iter()
-        .filter(|(_, recipe)| recipe.cost.keys().all(|key| material_tier(key).is_some()))
+        .filter(|(_, recipe)| {
+            let known = |key: &String| material_tier(key).is_some() || trade::is_special(key);
+            recipe.cost.keys().all(known)
+        })
         .collect()
 });
 
@@ -101,9 +107,9 @@ pub fn is_gear(key: &str) -> bool {
 
 /// What `count` of a material cost each right now: the price of the last one
 /// it would get, or the usual price if there are not enough.
-fn price_now<'a>(key: &str, count: i32, book: impl Iterator<Item = &'a Order>) -> f64 {
+fn price_now<'a>(key: &str, tier: i32, count: i32, book: impl Iterator<Item = &'a Order>) -> f64 {
     let mut offers: Vec<(i64, i32)> = book
-        .filter(|order| order.sell && !order.mine && order.key == key)
+        .filter(|order| order.sell && !order.mine && order.key == key && order.tier == tier)
         .map(|order| (order.price, order.count))
         .collect();
     offers.sort_unstable();
@@ -114,15 +120,20 @@ fn price_now<'a>(key: &str, count: i32, book: impl Iterator<Item = &'a Order>) -
             return price as f64;
         }
     }
-    market::usual(material_tier(key).unwrap_or(1))
+    market::usual(key, tier)
 }
 
 impl Recipe {
+    /// The tier it takes of a material.
+    fn tier_of(&self, key: &str) -> i32 {
+        material_tier(key).unwrap_or(self.tier)
+    }
+
     /// What its materials usually cost.
     fn usual(&self) -> f64 {
         self.cost
             .iter()
-            .map(|(key, count)| f64::from(*count) * market::usual(material_tier(key).unwrap_or(1)))
+            .map(|(key, count)| f64::from(*count) * market::usual(key, self.tier_of(key)))
             .sum()
     }
 
@@ -144,21 +155,34 @@ impl Recipe {
     fn missing(&self, bag: &Bag) -> BTreeMap<&str, i32> {
         self.cost
             .iter()
-            .map(|(key, count)| (key.as_str(), count - bag.count(key)))
+            .map(|(key, count)| (key.as_str(), count - bag.count_tier(key, self.tier_of(key))))
             .filter(|(_, count)| *count > 0)
             .collect()
     }
 
+    /// Whether it has or could buy the special ingredient.
+    fn obtainable(&self, bag: &Bag, book: &BTreeMap<i64, Order>) -> bool {
+        let missing = self.missing(bag);
+        let mut special = missing.keys().filter(|key| trade::is_special(key));
+        special.all(|key| {
+            book.values().any(|order| {
+                order.sell && !order.mine && order.key == *key && order.tier == self.tier
+            })
+        })
+    }
+
     /// What it offers for each of these materials.
     fn bids<'a>(
+        &self,
         materials: &BTreeMap<&'a str, i32>,
         book: &BTreeMap<i64, Order>,
     ) -> BTreeMap<&'a str, i64> {
         materials
             .iter()
             .map(|(key, count)| {
-                let most = market::usual(material_tier(key).unwrap_or(1)) * HIGHEST_BID;
-                let price = price_now(key, *count, book.values()).min(most);
+                let tier = self.tier_of(key);
+                let most = market::usual(key, tier) * HIGHEST_BID;
+                let price = price_now(key, tier, *count, book.values()).min(most);
                 (*key, price.ceil().max(1.0) as i64)
             })
             .collect()
@@ -171,7 +195,7 @@ impl Recipe {
             .iter()
             .map(|(key, count)| (key.as_str(), *count))
             .collect();
-        let bids = Self::bids(&all, book);
+        let bids = self.bids(&all, book);
         all.iter()
             .map(|(key, count)| f64::from(*count) * bids[key] as f64)
             .sum()
@@ -439,7 +463,10 @@ impl Worker<'_> {
                 let ask = recipe.ask(self.workshop.markup(recipe, first), &view.book);
                 let profit = (ask as f64 - cost).max(1.0);
                 let taste = if recipe.group == favourite { 3.0 } else { 1.0 };
-                let supply = 0.02 + self.supply(recipe).powi(2);
+                let mut supply = 0.02 + self.supply(recipe).powi(2);
+                if !recipe.obtainable(&view.bag, &view.book) {
+                    supply *= RARELY;
+                }
                 let demand = recipe.demand(&view.book);
                 Some((name.as_str(), taste * profit.sqrt() * supply * demand))
             })
@@ -462,6 +489,7 @@ impl Worker<'_> {
                     .book
                     .values()
                     .filter(|order| order.sell && !order.mine && order.key == *key)
+                    .filter(|order| order.tier == recipe.tier_of(key))
                     .map(|order| order.count)
                     .sum();
                 (count - offered).max(0)
@@ -479,10 +507,11 @@ impl Worker<'_> {
         self.reprice().await?;
         let mut wanted = BTreeMap::new();
         if let Some((name, ..)) = self.workshop.project {
-            let missing = RECIPES[name].missing(&self.client.view.bag);
-            let prices = Recipe::bids(&missing, &self.client.view.book);
+            let recipe = &RECIPES[name];
+            let missing = recipe.missing(&self.client.view.bag);
+            let prices = recipe.bids(&missing, &self.client.view.book);
             for (key, count) in missing {
-                let tier = material_tier(key).unwrap_or(1);
+                let tier = recipe.tier_of(key);
                 wanted.insert(key, (tier, count.min(STACK), prices[key]));
             }
         }
@@ -496,8 +525,13 @@ impl Worker<'_> {
             .collect();
         for bid in bids {
             let id = bid.id as i32;
-            let Some((_, count, price)) = wanted.remove(bid.key.as_str()) else {
+            // One left from an earlier project may ask for another tier.
+            let same = |(tier, ..): &(i32, i32, i64)| *tier == bid.tier;
+            if !wanted.get(bid.key.as_str()).is_some_and(same) {
                 self.cancel(bid.id).await?;
+                continue;
+            }
+            let Some((_, count, price)) = wanted.remove(bid.key.as_str()) else {
                 continue;
             };
             if (count, price) == (bid.count, bid.price) {
@@ -619,11 +653,11 @@ mod tests {
             ("slag_metal", 1, 3, 9, true, false),
             ("slag_metal", 1, 90, 30, true, false),
         ]);
-        let price = |count| price_now("slag_metal", count, offers.values());
+        let price = |count| price_now("slag_metal", 1, count, offers.values());
         assert_eq!((price(3), price(5), price(20)), (6.0, 9.0, 30.0));
-        assert_eq!(price(500), market::usual(1));
+        assert_eq!(price(500), market::usual("slag_metal", 1));
         let wanted = BTreeMap::from([("slag_metal", 20)]);
-        assert_eq!(Recipe::bids(&wanted, &offers)["slag_metal"], 12);
+        assert_eq!(RECIPES["mace_t1"].bids(&wanted, &offers)["slag_metal"], 12);
     }
 
     #[test]
@@ -636,6 +670,19 @@ mod tests {
         assert!(ring.demand(&one) < ring.demand(&none));
         let wanted = book(&[("starling_ring", 2, 1, 500, false, false)]);
         assert!(ring.demand(&wanted) > tool.demand(&wanted));
+    }
+
+    #[test]
+    fn needs_a_special_ingredient_of_the_right_tier() {
+        let ring = &RECIPES["starling_ring_t2"];
+        let bag = Bag::default();
+        assert_eq!(ring.missing(&bag)["starling_pinfeather"], 1);
+        let offer = |tier, mine| book(&[("starling_pinfeather", tier, 1, 90, true, mine)]);
+        assert!(ring.obtainable(&bag, &offer(2, false)));
+        assert!(!ring.obtainable(&bag, &offer(3, false)));
+        assert!(!ring.obtainable(&bag, &offer(2, true)));
+        assert!(!ring.obtainable(&bag, &BTreeMap::new()));
+        assert!(RECIPES["pickaxe_t1"].obtainable(&bag, &BTreeMap::new()));
     }
 
     #[test]
@@ -660,7 +707,7 @@ mod tests {
     fn counts_what_is_missing() {
         let recipe = &RECIPES["mossbound_ring_t1"];
         let mut bag = Bag::default();
-        assert_eq!(recipe.missing(&bag).values().sum::<i32>(), 9);
+        assert_eq!(recipe.missing(&bag).values().sum::<i32>(), 10);
         let item = Item {
             uid: 1,
             key: "knowledge_dust".to_string(),
@@ -668,7 +715,7 @@ mod tests {
             count: 30,
         };
         bag.slots.insert("0".to_string(), item);
-        assert_eq!(recipe.missing(&bag).values().sum::<i32>(), 4);
+        assert_eq!(recipe.missing(&bag).values().sum::<i32>(), 5);
         assert!(!recipe.missing(&bag).contains_key("knowledge_dust"));
     }
 }

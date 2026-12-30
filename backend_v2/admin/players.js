@@ -18,6 +18,18 @@
     primordial_shard: ["primordial_shard", 6], prism_shard: ["delver_crystal", 4], azure_scale: ["azure_scale", 5],
     solar_thread: ["whisper_thread", 6], straight_guard: ["straight_guard", 1], razor_fang: ["razor_fang", 1],
     longblade_spine: ["longblade_spine", 1], venom_extractor: ["venom_extractor", 1],
+    /* Special ingredients. They come in tiers 1 to 5. */
+    crescent_fang: ["crescent_fang", 1], weighted_chain_link: ["weighted_chain_link", 1], stone_knuckle: ["stone_knuckle", 1],
+    cleaver_horn: ["cleaver_horn", 1], triple_barb: ["triple_barb", 1], reaper_talon: ["reaper_talon", 1],
+    piercing_horn: ["piercing_horn", 1], flexible_antler: ["flexible_antler", 1], giant_sinew: ["giant_sinew", 1],
+    serpent_rod: ["serpent_rod", 1], looped_focus: ["looped_focus", 1], prismatic_eye: ["prismatic_eye", 1],
+    bulwark_rim: ["bulwark_rim", 1], whisper_thread: ["whisper_thread", 1], beast_hide: ["beast_hide", 1],
+    chain_seed: ["chain_seed", 1], plated_scale: ["plated_scale", 1], gale_feather: ["gale_feather", 1],
+    oath_ash: ["oath_ash", 1], brookglass_drop: ["brookglass_drop", 1], embercoil_scale: ["embercoil_scale", 1],
+    living_moss_clasp: ["living_moss_clasp", 1], starling_pinfeather: ["starling_pinfeather", 1], ironroot_knot: ["ironroot_knot", 1],
+    gilded_moth_wing: ["gilded_moth_wing", 1], hollow_moon_sliver: ["hollow_moon_sliver", 1], thornsignet_briar: ["thornsignet_briar", 1],
+    delver_crystal: ["delver_crystal", 1], sunward_sigil: ["sunward_sigil", 1], veilthread_knot: ["veilthread_knot", 1],
+    stormglass_splinter: ["stormglass_splinter", 1], verdant_seed: ["verdant_seed", 1], nullstone_chip: ["nullstone_chip", 1],
   };
   const roles = {bot: "Bot", gm: "Game master"};
 
@@ -234,7 +246,8 @@
     const gear = items.filter(item => item.slot !== "material")
       .map(item => ({key: item.key, tier: item.tier, count: 1}));
     const goods = Object.entries(materials).filter(([key]) => itemIndex.has(key + ":1"))
-      .map(([key, [, tier]]) => ({key, tier, count: 1}));
+      .flatMap(([key, [, tier]]) => (itemIndex.has(key + ":2") ? [1, 2, 3, 4, 5] : [tier])
+        .map(tier => ({key, tier, count: 1})));
     return [...gear, ...goods];
   };
   function picker() {

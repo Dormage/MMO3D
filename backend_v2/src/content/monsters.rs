@@ -13,6 +13,7 @@ use serde::Deserialize;
 use serde_json::{Map, Value};
 
 use crate::content::ContentError;
+use crate::content::drops::Drops;
 
 /// Region files merged into `Battle.MODELS`. The pines file repeats island
 /// models, and Java does not include it in the model table.
@@ -230,6 +231,7 @@ impl Ability {
     }
 }
 
+#[derive(Debug, Clone)]
 pub struct MonsterCatalog {
     models: IndexMap<String, MonsterModel>,
     groups: IndexMap<String, Vec<MonsterGroup>>,
@@ -237,6 +239,7 @@ pub struct MonsterCatalog {
     builds: IndexMap<String, MonsterBuild>,
     abilities: IndexMap<String, Ability>,
     sites: IndexMap<String, Vec<[f64; 2]>>,
+    drops: Drops,
 }
 
 impl MonsterCatalog {
@@ -279,7 +282,19 @@ impl MonsterCatalog {
             builds,
             abilities,
             sites,
+            drops: Drops::load(content_dir)?,
         })
+    }
+
+    pub fn drops(&self) -> &Drops {
+        &self.drops
+    }
+
+    pub fn with_drops(&self, drops: Drops) -> Self {
+        Self {
+            drops,
+            ..self.clone()
+        }
     }
 
     pub fn models(&self) -> &IndexMap<String, MonsterModel> {

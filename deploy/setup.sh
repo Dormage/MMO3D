@@ -28,7 +28,7 @@ fi
 install -d /opt/mmobpg $game
 # Quests, items and monsters can also be edited on the server. Those edits win too.
 shipped=/opt/mmobpg/shipped
-keep="data/quests.json data/equipment.json data/item_rules.json backend_v2/data/monster_roster.json"
+keep="data/quests.json data/equipment.json data/item_rules.json backend_v2/data/monster_roster.json backend_v2/data/monster_drops.json"
 if [ ! -d $shipped ] && [ -d $game/data ]; then
     # Updates before this one replaced the files, so take edits from the backups made that day.
     for f in $keep; do [ ! -e "$game/$f" ] || install -m 644 -D "$game/$f" "$shipped/$f"; done

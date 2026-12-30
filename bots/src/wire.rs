@@ -107,6 +107,25 @@ impl Bag {
             .map(|(_, item)| item.count)
             .sum()
     }
+
+    pub fn count_tier(&self, key: &str, tier: i32) -> i32 {
+        self.carried()
+            .filter(|(_, item)| item.key == key && item.tier == tier)
+            .map(|(_, item)| item.count)
+            .sum()
+    }
+
+    /// The special ingredients it carries, each kind and tier once.
+    pub fn specials(&self) -> Vec<(String, i32)> {
+        let mut found: Vec<_> = self
+            .carried()
+            .filter(|(_, item)| crate::trade::is_special(&item.key))
+            .map(|(_, item)| (item.key.clone(), item.tier))
+            .collect();
+        found.sort_unstable();
+        found.dedup();
+        found
+    }
 }
 
 #[derive(Debug, Clone, PartialEq)]

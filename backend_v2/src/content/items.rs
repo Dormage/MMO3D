@@ -124,6 +124,9 @@ struct GoodsData {
     refining: RefinementRules,
     #[serde(rename = "CRAFTING")]
     crafting: CraftingRules,
+    /// What only monsters and chests drop, and the gear made with it.
+    #[serde(rename = "SPECIAL")]
+    special: IndexMap<String, Vec<String>>,
     #[serde(rename = "SMUGGLING")]
     smuggling: Smuggling,
     materials: IndexMap<String, i32>,
@@ -173,6 +176,7 @@ pub struct ItemRules {
 /// replaced one tier at a time by the dashboard, matching Java's static GEAR.
 pub struct ItemCatalog {
     data: GoodsData,
+    specials: Vec<String>,
     equipment: Mutex<IndexMap<String, GearItem>>,
     equipment_file: PathBuf,
     /// The rules and a revision that grows with every edit.
@@ -206,6 +210,7 @@ impl ItemCatalog {
             equipment_file.with_file_name(RULES_FILE),
         )?)?;
         Ok(Self {
+            specials: data.special.keys().cloned().collect(),
             data,
             equipment: Mutex::new(equipment),
             equipment_file,
@@ -259,6 +264,29 @@ impl ItemCatalog {
 
     pub fn materials(&self) -> &IndexMap<String, i32> {
         &self.data.materials
+    }
+
+    /// Ingredients that only monsters and chests drop. They have tiers.
+    pub fn specials(&self) -> &[String] {
+        &self.specials
+    }
+
+    pub fn is_special(&self, key: &str) -> bool {
+        self.data.special.contains_key(key)
+    }
+
+    /// The gear a special ingredient is for.
+    pub fn made_with(&self, key: &str) -> &[String] {
+        self.data.special.get(key).map_or(&[], Vec::as_slice)
+    }
+
+    /// The one tier an ordinary material has.
+    pub fn grade(&self, key: &str) -> i32 {
+        let stations = [&self.data.sawmill, &self.data.furnace, &self.data.essence];
+        stations
+            .iter()
+            .find_map(|station| station.outputs.iter().position(|output| output == key))
+            .map_or_else(|| ingredient_tier(key, 1), |index| index as i32 + 1)
     }
 
     pub fn offers(&self, group: OfferGroup) -> &IndexMap<String, Offer> {
@@ -512,7 +540,7 @@ mod tests {
     #[test]
     fn checked_in_catalogs_have_the_java_shapes() {
         let catalog = catalog();
-        assert_eq!(catalog.materials().len(), 31);
+        assert_eq!(catalog.materials().len(), 64);
         assert_eq!(catalog.offers(OfferGroup::Recipes).len(), 318);
         assert_eq!(catalog.offers(OfferGroup::Stock).len(), 18);
         assert_eq!(catalog.offers(OfferGroup::Refine).len(), 1);
@@ -546,7 +574,7 @@ mod tests {
         assert_eq!(ingredient_tier("solar_thread", 1), 6);
         assert_eq!(ingredient_tier("primordial_shard", 1), 6);
         assert_eq!(ingredient_tier("wood_log", 3), 3);
-        assert_eq!(catalog.quest_item_keys().len(), 84);
+        assert_eq!(catalog.quest_item_keys().len(), 117);
         assert!(!catalog.quest_item_keys().contains("gloves"));
         assert!(catalog.quest_item_keys().contains("arming_sword"));
         assert!(catalog.quest_item_keys().contains("straight_guard"));
@@ -559,7 +587,12 @@ mod tests {
         assert_eq!(recipe.group.as_deref(), Some("Blades"));
         assert_eq!(
             recipe.cost.as_ref().unwrap().keys().collect::<Vec<_>>(),
-            ["scavenged_wood", "slag_metal", "knowledge_dust"]
+            [
+                "scavenged_wood",
+                "slag_metal",
+                "knowledge_dust",
+                "straight_guard"
+            ]
         );
         let station = catalog.station("mill_wood").unwrap();
         assert_eq!(station.first, 109);

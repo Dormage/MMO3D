@@ -253,11 +253,20 @@ pub(super) async fn items(State(state): State<AdminState>, method: Method) -> Re
             }));
         }
     }
-    for (key, id) in state.catalogs.items.materials() {
+    let catalog = &state.catalogs.items;
+    let grades = |key: &str| {
+        if catalog.is_special(key) {
+            1..=5
+        } else {
+            1..=1
+        }
+    };
+    let materials = catalog.materials().iter();
+    for ((key, id), tier) in materials.flat_map(|row| grades(row.0).map(move |tier| (row, tier))) {
         rows.push(json!({
             "key": key,
             "slot": "material",
-            "tier": 1,
+            "tier": tier,
             "id": id,
             "name": label_snake(key),
             "stats": {},
@@ -1004,6 +1013,29 @@ pub(super) async fn monster_gear(
         Err(_) => return bad_request("Invalid monster settings. Use whole numbers for health."),
     };
     await_admin(&state, |reply| AdminEvent::SaveMonster { draft, reply }).await
+}
+
+/// GET lists what every monster and chest drops. POST saves one of them.
+pub(super) async fn monster_drops(
+    State(state): State<AdminState>,
+    method: Method,
+    headers: HeaderMap,
+    body: Bytes,
+) -> Response {
+    if method == Method::GET {
+        return await_admin(&state, |reply| AdminEvent::MonsterDrops { reply }).await;
+    }
+    if method != Method::POST {
+        return method_not_allowed();
+    }
+    if let Err(response) = require_json(&headers) {
+        return response;
+    }
+    let draft = match serde_json::from_slice(&body) {
+        Ok(draft) => draft,
+        Err(_) => return bad_request("Invalid drops. Use whole numbers for gold and amounts."),
+    };
+    await_admin(&state, |reply| AdminEvent::SaveDrops { draft, reply }).await
 }
 
 /// GET lists the spawn polygons of all monsters. POST changes one of them.

@@ -682,7 +682,10 @@ impl<'a> Worker<'a> {
         let on_ground = |bag: &Bag| {
             bag.drops
                 .values()
-                .find(|drop| anything || drop.item.as_ref().is_some_and(|item| item.key == raw))
+                .find(|drop| {
+                    let wanted = |key: &str| key == raw || crate::trade::is_special(key);
+                    anything || drop.item.as_ref().is_some_and(|item| wanted(&item.key))
+                })
                 .map(|drop| drop.point)
         };
         self.client
@@ -748,6 +751,9 @@ impl<'a> Worker<'a> {
         for (key, tier) in self.trade.goods.iter().zip(1..) {
             self.list(key, tier).await?;
         }
+        for (key, tier) in self.client.view.bag.specials() {
+            self.list(&key, tier).await?;
+        }
         self.plan_load();
         let unsold: i32 = self
             .trade
@@ -802,13 +808,13 @@ impl<'a> Worker<'a> {
         let order = view
             .book
             .values()
-            .find(|order| order.mine && order.sell && order.key == key)
+            .find(|order| order.mine && order.sell && order.key == key && order.tier == tier)
             .cloned();
         let listed = order.as_ref().map_or(0, |order| order.count);
         let carried = view
             .bag
             .carried()
-            .find(|(_, item)| item.key == key)
+            .find(|(_, item)| item.key == key && item.tier == tier)
             .map(|(slot, item)| (slot.clone(), item.clone()));
         if order.is_none() && carried.is_none() {
             return Ok(());
@@ -817,9 +823,9 @@ impl<'a> Worker<'a> {
         let price = market::against(ask, key, tier, self.client.view.book.values());
         let result = match (order, carried) {
             (Some(order), _) => {
-                let count = (listed + self.client.view.bag.count(key)).min(STACK);
+                let count = (listed + self.client.view.bag.count_tier(key, tier)).min(STACK);
                 if count == listed && price == order.price {
-                    self.prices.listed(key, listed);
+                    self.prices.listed(key, tier, listed);
                     return Ok(());
                 }
                 let edited = self
@@ -849,7 +855,7 @@ impl<'a> Worker<'a> {
         };
         match result {
             Ok(count) => {
-                self.prices.listed(key, count);
+                self.prices.listed(key, tier, count);
                 self.say(format!("offers {count} {key} for {price} each"));
             }
             Err(message) => self.say(format!("could not list {key}: {message}")),

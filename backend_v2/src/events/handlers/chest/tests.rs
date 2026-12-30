@@ -161,8 +161,10 @@ fn a_chest_holds_the_best_stock_of_its_tier_or_lower() {
     run(&mut sim, &mut engine(), open(scout));
     assert_eq!(prize(&sim).as_deref(), Some("middle"));
     let chest = &sim.chests[&CHEST];
-    assert_eq!((chest.gold, chest.items.len()), (5, 2));
+    assert_eq!((chest.gold, chest.items.len()), (5, 3));
     assert_eq!(chest.items[1].key, "knowledge_essence");
+    assert!(sim.catalogs.items.is_special(&chest.items[2].key));
+    assert_eq!(chest.items[2].tier, 4);
     assert_eq!(
         record(&sim, "middle"),
         (None, false, "chest_opened".to_string())
@@ -281,7 +283,7 @@ fn distance_a_full_bag_and_a_stale_bag_block_the_loot() {
     sim.combat.actor_mut(scout).unwrap().point = Some(Point::new(20_000, 0, 0));
     let events = take_all(&sim, scout);
     run(&mut sim, &mut engine, events);
-    assert_eq!(sim.chests[&CHEST].entries(), 3, "out of reach");
+    assert_eq!(sim.chests[&CHEST].entries(), 4, "out of reach");
     sim.combat.actor_mut(scout).unwrap().point = Some(Point::new(0, 0, 0));
 
     let mut events = take_all(&sim, scout);
@@ -289,7 +291,7 @@ fn distance_a_full_bag_and_a_stale_bag_block_the_loot() {
         request.rev = Some(0);
     }
     run(&mut sim, &mut engine, events);
-    assert_eq!(sim.chests[&CHEST].entries(), 3, "stale bag");
+    assert_eq!(sim.chests[&CHEST].entries(), 4, "stale bag");
 
     let catalog = sim.catalogs.items.clone();
     let (mut bag, mut next) = inventory::copy(&mut sim, scout).unwrap();
@@ -300,7 +302,7 @@ fn distance_a_full_bag_and_a_stale_bag_block_the_loot() {
     inventory::commit(&mut sim, &mut bag, next, "admin_give", None).unwrap();
     let events = take_all(&sim, scout);
     run(&mut sim, &mut engine, events);
-    assert_eq!(sim.chests[&CHEST].items.len(), 2, "only the gold fits");
+    assert_eq!(sim.chests[&CHEST].items.len(), 3, "only the gold fits");
     assert_eq!(sim.chests[&CHEST].gold, 0);
     let events = take(&sim, scout, 1, "3");
     run(&mut sim, &mut engine, events);
@@ -639,7 +641,18 @@ fn monsters_drop_essence_and_bosses_a_shard_for_thirty_seconds() {
     stock(&mut sim, scout, "blade", "katana", 3);
     let _ = sim.world.spawn(scout, "wetlands");
     let point = Point::new(0, 0, 0);
-    for species in ["rimefang", "bog_lurker"] {
+    let mut table = sim.catalogs.monsters.drops().table("bear_cub");
+    table.items.truncate(1);
+    let mut drops = sim.catalogs.monsters.drops().clone();
+    drops.set("bear_cub", table);
+    let old = sim.catalogs.clone();
+    sim.catalogs = std::sync::Arc::new(crate::content::Catalogs {
+        combat: old.combat.clone(),
+        items: old.items.clone(),
+        monsters: std::sync::Arc::new(old.monsters.with_drops(drops)),
+        quests: old.quests.clone(),
+    });
+    for species in ["rimefang", "bear_cub"] {
         run(
             &mut sim,
             &mut engine(),

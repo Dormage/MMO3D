@@ -346,3 +346,38 @@ definition_id,name,key,tier_or_material_grade,slot,group,batch,source,width,heig
 -102,Azure Scale,azure_scale,5,,Components,6,res://assets/ui/equipment/azure_scale.png,512,512,40de2edd529ad00a680c51bbbc952fb5533a5597d535e2882f3b01bcbfdecde5
 -103,Seraph's Sunthread,solar_thread,6,,Components,6,res://assets/ui/equipment/whisper_thread.png,512,512,c42f5bb7e46e6644fd761ce2623c07b0501af8caea4efbf1c5456090320cef9a
 -104,Primordial Shard,primordial_shard,6,,Components,6,res://assets/ui/equipment/primordial_shard.png,512,512,8cacf67cd2421befdad0ec5c8381728588fca64ef6233251ab7a66595a6f8f60
+2004,Crescent Fang,crescent_fang,1,,Special ingredients,7,res://assets/ui/equipment/crescent_fang.png,512,512,a826f0d47ec5d006753a00fee0936765644cb29302865287ac9dfff0e17339b0
+2005,Weighted Chain Link,weighted_chain_link,1,,Special ingredients,7,res://assets/ui/equipment/weighted_chain_link.png,512,512,1a042c7ee7cf8b74007b82b247fbdf148f12ab382be3cec21dde7774a8d12f41
+2006,Stone Knuckle,stone_knuckle,1,,Special ingredients,7,res://assets/ui/equipment/stone_knuckle.png,512,512,a510b8d1e3cd6e0177587b61cd4037c801eb7b0cc499d2f6718cfba7e84f8937
+2007,Cleaver Horn,cleaver_horn,1,,Special ingredients,7,res://assets/ui/equipment/cleaver_horn.png,512,512,f1f0c0e88eec210ad7ad5b5f72283d2de6c33a4fe32eee1978ddf60daedb5518
+2008,Triple Barb,triple_barb,1,,Special ingredients,7,res://assets/ui/equipment/triple_barb.png,512,512,47b80cc492cbffb3ab4977a5ec0faa9704bf322a0259c4253eae74b63c13b041
+2009,Reaper Talon,reaper_talon,1,,Special ingredients,7,res://assets/ui/equipment/reaper_talon.png,512,512,ee38e02e99d35e9d7dc2e37c1645e40d16216a45b2cc81787f445f56b48d3744
+2010,Piercing Horn,piercing_horn,1,,Special ingredients,7,res://assets/ui/equipment/piercing_horn.png,512,512,981f334acda385d08ce78aa7ffba3106731a8f35559c9e0540928894ef5879a0
+2011,Flexible Antler,flexible_antler,1,,Special ingredients,7,res://assets/ui/equipment/flexible_antler.png,512,512,6ab2363c65a5e493fc9593704acca5b8d4501a42580823071825df0a0f88f5ab
+2012,Giant Sinew,giant_sinew,1,,Special ingredients,7,res://assets/ui/equipment/giant_sinew.png,512,512,d3bffd227ce7ed5f76dfe03b0e1aa223ad6f76b0eee1c161a5642fab505b0d3a
+2013,Serpent Rod,serpent_rod,1,,Special ingredients,7,res://assets/ui/equipment/serpent_rod.png,512,512,ff467ccbf0554cfc12303edac7e0c96049c45abc061b5a49d40dd989f2af2838
+2014,Looped Focus,looped_focus,1,,Special ingredients,7,res://assets/ui/equipment/looped_focus.png,512,512,b323ab00797cb695e06db3ad701eeb6a6c8a621e2a3be608bec5c2500944107a
+2015,Prismatic Eye,prismatic_eye,1,,Special ingredients,7,res://assets/ui/equipment/prismatic_eye.png,512,512,05a77ac1dd022e2463598a6c1f0b9948f76f85e0a63d94b8673e50fa0a68384d
+2016,Bulwark Rim,bulwark_rim,1,,Special ingredients,7,res://assets/ui/equipment/bulwark_rim.png,512,512,9824ca1078b2d288197c0617234fd36875f8bd85e8425d14313174c6671780c7
+2017,Whisper Thread,whisper_thread,1,,Special ingredients,7,res://assets/ui/equipment/whisper_thread.png,512,512,c42f5bb7e46e6644fd761ce2623c07b0501af8caea4efbf1c5456090320cef9a
+2018,Beast Hide,beast_hide,1,,Special ingredients,7,res://assets/ui/equipment/beast_hide.png,512,512,8eedda5bc65fdd0de877ee26d8d1eee33973f6122edc044366330a9d5c3f7a58
+2019,Chain Seed,chain_seed,1,,Special ingredients,7,res://assets/ui/equipment/chain_seed.png,512,512,5e7cef2794887a068635c3a459ac0970f5ffbf732a1559ed96496c47b2cbaa3a
+2020,Plated Scale,plated_scale,1,,Special ingredients,7,res://assets/ui/equipment/plated_scale.png,512,512,e8210c6cbbcd4f87954690da7269169e46506584a367e7ba7da1c271cf7b5dce
+2021,Gale Feather,gale_feather,1,,Special ingredients,7,res://assets/ui/equipment/gale_feather.png,512,512,147b0f503ed95511f93cdc22da7e69bf2c678d5640c2c141321258bcb8fb1b22
+2601,Oath Ash,oath_ash,1,,Special ingredients,7,res://assets/ui/equipment/oath_ash.png,512,512,a36ceb844c8452293b9405d56de71d89e504eae576056568b6f2aef042f01eb6
+2602,Brookglass Drop,brookglass_drop,1,,Special ingredients,7,res://assets/ui/equipment/brookglass_drop.png,512,512,a0d50cdb7103da40fb69f23abf20ecfc6fa1f2c6b497ebc7fda78fe2988d85d0
+2603,Embercoil Scale,embercoil_scale,1,,Special ingredients,7,res://assets/ui/equipment/embercoil_scale.png,512,512,f70c55106d419aca62c83d866b04c0f8bf871b959965ad303ce214d7e9700160
+2604,Living Moss Clasp,living_moss_clasp,1,,Special ingredients,7,res://assets/ui/equipment/living_moss_clasp.png,512,512,45ce8dc0393cc7289e04fd4e41e71781007ef53c61881a41e8125588fe009014
+2605,Starling Pinfeather,starling_pinfeather,1,,Special ingredients,7,res://assets/ui/equipment/starling_pinfeather.png,512,512,6e2891cdc255aec630b823920158ce5d78364a15c119b66c58d24de3b6e934bb
+2606,Ironroot Knot,ironroot_knot,1,,Special ingredients,7,res://assets/ui/equipment/ironroot_knot.png,512,512,5f5ccc55923c50028f6e17d25b62c4972602b3b22cf9faeae2d7fc35ead7e899
+2607,Gilded Moth Wing,gilded_moth_wing,1,,Special ingredients,7,res://assets/ui/equipment/gilded_moth_wing.png,512,512,5e84b538d9ad76795bffb000da434973c7b294891e12ba89c51e6150a99a188e
+2608,Hollow Moon Sliver,hollow_moon_sliver,1,,Special ingredients,7,res://assets/ui/equipment/hollow_moon_sliver.png,512,512,4a1799f868497af84c317f73e5c48c3c21f329f3bcd05d4bd5395caf37cd6eca
+2609,Thornsignet Briar,thornsignet_briar,1,,Special ingredients,7,res://assets/ui/equipment/thornsignet_briar.png,512,512,4667b5c771109113ab0eab3d17e52f0d2a084e19286d969042208ed3ead6cace
+2610,Delver Crystal,delver_crystal,1,,Special ingredients,7,res://assets/ui/equipment/delver_crystal.png,512,512,2095bac5d6d1b88e262a18f1ce10e1a1a3475128aab5b893a32f468600769ec2
+2611,Sunward Sigil,sunward_sigil,1,,Special ingredients,7,res://assets/ui/equipment/sunward_sigil.png,512,512,0b68e0971951e9273b4af34f1cf0961d77711f35c093e02b759ec86fe435359f
+2612,Veilthread Knot,veilthread_knot,1,,Special ingredients,7,res://assets/ui/equipment/veilthread_knot.png,512,512,5ff8358740b8f3fd38cc8b0467f613964322e19e661f2eb3d8dcb1d8802e9d07
+2613,Stormglass Splinter,stormglass_splinter,1,,Special ingredients,7,res://assets/ui/equipment/stormglass_splinter.png,512,512,740981d5c0a9f4d1e6fac6d9e101e6449e38699837e07b25270dfe74f553dfcf
+2614,Verdant Seed,verdant_seed,1,,Special ingredients,7,res://assets/ui/equipment/verdant_seed.png,512,512,69e675e4b3652d6bc64ab262f29a0ff998c197d1b0fe2bb595c734e4d4efd295
+2615,Nullstone Chip,nullstone_chip,1,,Special ingredients,7,res://assets/ui/equipment/nullstone_chip.png,512,512,36c8e36c1d8bd0b5dd8c7f01fb0490465320aeb0ae76d6eb6a8336366501b066
+2501,Green Spice,green_spice,1,,Contraband,7,res://assets/ui/equipment/green_spice.png,512,512,9d5f73757c1bea7288bb1c18f5195d6bcaec003bd6ad1caa6f18d7bb62571d0d
+2502,White Powder,white_powder,1,,Contraband,7,res://assets/ui/equipment/white_powder.png,512,512,d3498a746626dfcc5733c97206d0eb461a0f2a6355dcda24a13ac66c7510a51c

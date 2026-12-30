@@ -54,9 +54,9 @@ The times run from the moment the server opens the chest to the lid bursting ope
 
 | Rule | How it works |
 | --- | --- |
-| Contents | One crafted item, 5 gold and one Knowledge Essence |
+| Contents | One crafted item, 5 gold, one Knowledge Essence and one random special ingredient of the chest's tier (tier 6: two of tier 5) |
 | Crafted item | From the black market's stock, with its ID and maker. The best tier in stock up to the chest's tier, random within that tier. No upgrades |
-| Nothing suitable in stock | Gold and essence only |
+| Nothing suitable in stock | Everything but the crafted item |
 | Who may loot | Everyone in reach. The contents are shared and the first to take an item gets it |
 | Despawn | One minute after the **first** opening. Closing or reopening does not change it |
 | Emptied | Despawns at once |
@@ -67,8 +67,9 @@ The item leaves the black market when the chest opens. If the server stops while
 
 ### Other drops
 
-- Monsters drop gold and one Knowledge Essence.
-- Bosses drop their gold and one **Primordial Shard**. They no longer draw from the black market. Tier 6 weapons cost one shard instead of the three old boss materials.
+- Monsters drop gold, one Knowledge Essence and sometimes a [special ingredient](special-ingredients.md).
+- The Drops page of the admin panel changes what every monster and chest gives, and how often.
+- Bosses drop their gold and one **Primordial Shard**. They no longer draw from the black market. Tier 6 gear, except tools, costs one shard instead of the three old boss materials.
 - Monster and boss drops are deleted after 30 seconds. Gathered materials and items a player dropped keep 90 seconds.
 
 ### Death

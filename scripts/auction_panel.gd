@@ -319,7 +319,9 @@ func open(mode: String) -> void:
 	if catalogue.is_empty():
 		for key in client.catalog.rows:
 			for t in client.catalog.rows[key].tiers:
-				if Catalog.MATERIALS.has(key) and int(t) != Goods.grade(key):
+				if Goods.SPECIAL.has(key):
+					if int(t) == 6: continue
+				elif Catalog.MATERIALS.has(key) and int(t) != Goods.grade(key):
 					continue
 				catalogue.append({"key":key,"tier":int(t)})
 	move_to_front()

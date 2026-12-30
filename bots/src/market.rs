@@ -2,7 +2,23 @@
 
 use std::collections::BTreeMap;
 
+use std::sync::LazyLock;
+
+use serde::Deserialize;
+
+use crate::trade;
 use crate::wire::Order;
+
+/// What an ingredient only monsters and chests drop is worth, by tier.
+static SPECIAL: LazyLock<Vec<f64>> = LazyLock::new(|| {
+    #[derive(Deserialize)]
+    struct File {
+        special: Vec<f64>,
+    }
+    let file: File = serde_json::from_str(include_str!("../../data/black_market.json"))
+        .expect("the market rules are readable");
+    file.special
+});
 
 /// Opening price per tier. The Black Market pays about half more for gear than
 /// its materials cost at these prices; see "Prices" in `docs/bots.md`.
@@ -10,14 +26,19 @@ const START: [f64; 6] = [8.0, 14.0, 22.0, 34.0, 55.0, 100.0];
 /// Largest stack one order can hold.
 pub const STACK: i32 = 99;
 
-/// What a material of this tier usually costs.
-pub fn usual(tier: i32) -> f64 {
-    START[(tier.clamp(1, 6) - 1) as usize]
+/// What a material usually costs.
+pub fn usual(key: &str, tier: i32) -> f64 {
+    let index = (tier.max(1) - 1) as usize;
+    if trade::is_special(key) {
+        SPECIAL[index.min(SPECIAL.len() - 1)]
+    } else {
+        START[index.min(START.len() - 1)]
+    }
 }
 
 /// The lowest price a bot asks.
-pub fn floor(tier: i32) -> i64 {
-    ((usual(tier) * 0.25) as i64).max(2)
+pub fn floor(key: &str, tier: i32) -> i64 {
+    ((usual(key, tier) * 0.25) as i64).max(2)
 }
 
 /// The asking prices of one bot, learned from what sells.
@@ -31,22 +52,23 @@ impl Prices {
     /// bot's current order: stock that moved raises the price, stock that did
     /// not lowers it, never below the floor.
     pub fn ask(&mut self, key: &str, tier: i32, listed: i32, greed: f64) -> i64 {
-        let start = usual(tier) * greed;
-        let low = floor(tier) as f64;
-        let ask = match self.asks.get(key) {
+        let start = usual(key, tier) * greed;
+        let low = floor(key, tier) as f64;
+        let name = format!("{key}_t{tier}");
+        let ask = match self.asks.get(&name) {
             None => start,
             Some((ask, before)) if listed < *before => ask * 1.08,
             Some((ask, before)) if *before > 0 => ask * 0.93,
             Some((ask, _)) => *ask,
         }
         .clamp(low, start * 3.0);
-        self.asks.insert(key.to_string(), (ask, listed));
+        self.asks.insert(name, (ask, listed));
         ask.round() as i64
     }
 
     /// Remember how much is listed after the visit.
-    pub fn listed(&mut self, key: &str, count: i32) {
-        if let Some((_, listed)) = self.asks.get_mut(key) {
+    pub fn listed(&mut self, key: &str, tier: i32, count: i32) {
+        if let Some((_, listed)) = self.asks.get_mut(&format!("{key}_t{tier}")) {
             *listed = count;
         }
     }
@@ -59,7 +81,7 @@ pub fn against<'a>(ask: i64, key: &str, tier: i32, book: impl Iterator<Item = &'
         .map(|order| order.price)
         .min()
         .map_or(ask, |cheapest| ask.min(cheapest))
-        .max(floor(tier))
+        .max(floor(key, tier))
 }
 
 #[cfg(test)]
@@ -71,22 +93,32 @@ mod tests {
         let mut prices = Prices::default();
         let first = prices.ask("scavenged_wood", 1, 0, 1.0);
         assert_eq!(first, 8);
-        prices.listed("scavenged_wood", 40);
+        prices.listed("scavenged_wood", 1, 40);
         let mut last = first;
         for _ in 0..40 {
             let ask = prices.ask("scavenged_wood", 1, 40, 1.0);
             assert!(ask <= last);
             last = ask;
         }
-        assert_eq!(last, floor(1));
-        assert!((1..=6).all(|tier| floor(tier) > 1));
+        assert_eq!(last, floor("scavenged_wood", 1));
+        assert!((1..=6).all(|tier| floor("ore", tier) > 1));
+    }
+
+    #[test]
+    fn special_ingredients_have_a_price_per_tier() {
+        assert!(usual("razor_fang", 1) > usual("scavenged_wood", 1));
+        assert!((1..5).all(|tier| usual("razor_fang", tier + 1) > usual("razor_fang", tier)));
+        let mut prices = Prices::default();
+        let low = prices.ask("razor_fang", 1, 0, 1.0);
+        assert!(prices.ask("razor_fang", 3, 0, 1.0) > low);
+        assert_eq!(prices.ask("razor_fang", 1, 0, 1.0), low);
     }
 
     #[test]
     fn sales_raise_the_price() {
         let mut prices = Prices::default();
         let first = prices.ask("tempered_wood", 5, 0, 1.0);
-        prices.listed("tempered_wood", 10);
+        prices.listed("tempered_wood", 5, 10);
         assert!(prices.ask("tempered_wood", 5, 2, 1.0) > first);
     }
 
@@ -105,6 +137,6 @@ mod tests {
         assert_eq!(ask(&[]), 20);
         assert_eq!(ask(&[order(17, false, true)]), 17);
         assert_eq!(ask(&[order(13, true, true), order(12, false, false)]), 20);
-        assert_eq!(ask(&[order(1, false, true)]), floor(2));
+        assert_eq!(ask(&[order(1, false, true)]), floor("seasoned_wood", 2));
     }
 }

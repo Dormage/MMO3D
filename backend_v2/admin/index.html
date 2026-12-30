@@ -18,6 +18,7 @@
     <button data-view="players">Players</button>
     <button data-view="bots">Bots</button>
     <button data-view="monsters">Monsters</button>
+    <button data-view="drops">Drops</button>
     <button data-view="music">Music</button>
     <button data-view="items">Items</button>
     <button data-view="market">Black Market</button>
@@ -46,6 +47,34 @@
     <p id="botNone" hidden>There are no bot groups yet.</p>
     <div id="botGroups"></div>
   </section>
+  <section class="panel" data-page="drops" id="dr">
+    <h2>Drops</h2>
+    <p>What each monster and chest gives. Every line is rolled on its own, for each player who gets loot. Changes apply to the next kill.</p>
+    <div class="drLayout">
+      <div class="mgSide">
+        <input type="search" id="drSearch" aria-label="Find a monster" placeholder="Find a monster or an item">
+        <div id="drList"></div>
+      </div>
+      <div id="drSheet" hidden>
+        <button id="drBack">← All ingredients</button>
+        <h3 id="drName"></h3>
+        <p id="drAbout"></p>
+        <div class="drFields">
+          <label>Gold<input id="drGold" type="number" min="0" max="1000000" step="1"></label>
+          <label id="drGearBox">Crafted gear, %<input id="drGear" type="number" min="0" max="100" step="any"></label>
+        </div>
+        <div class="table-wrap"><table id="drRows"><thead><tr><th></th><th>Item</th><th>Tier</th><th>Chance, %</th><th>Least</th><th>Most</th><th></th></tr></thead><tbody></tbody></table></div>
+        <div class="toolbar"><select id="drItem" aria-label="Item to add"></select><button id="drAdd">Add drop</button></div>
+        <p id="drSummary"></p>
+        <div class="toolbar"><button id="drSave" disabled>Save drops</button><button id="drUndo" disabled>Undo changes</button><span id="drFeedback" role="status"></span></div>
+      </div>
+      <div id="drOverview">
+        <h3>Special ingredients</h3>
+        <p>Gear of tier 1 to 5 needs one ingredient of its own tier. Tier 6 gear needs a Primordial Shard from a boss. The table shows which monsters drop each one. Grey monsters are on no map now, and the red cells have no source.</p>
+        <div class="table-wrap"><table id="drTable"><thead></thead><tbody></tbody></table></div>
+      </div>
+    </div>
+  </section>
   <section class="panel" data-page="monsters" id="mg">
     <h2>Monsters</h2>
     <p>Every monster fights with the items it wears. Players never see them. Changes apply to all maps at once.</p>
@@ -64,6 +93,7 @@
         <button id="mgBack">← All monsters</button>
         <h3 id="mgName"></h3>
         <p id="mgWhere"></p>
+        <p><a id="mgDrops" href="#drops">What it drops</a></p>
         <h3>Spawn areas</h3>
         <p id="mgNoSpawns">This monster has no spawn points. Add them in the map editor.</p>
         <div class="table-wrap"><table id="mgSpawns"><thead><tr><th>Map</th><th>Area</th><th>Points</th><th>Max alive</th><th></th></tr></thead><tbody></tbody></table></div>
@@ -560,6 +590,7 @@
 <script src="/admin/quests.js"></script>
 <script src="/admin/world.js"></script>
 <script src="/admin/monsters.js"></script>
+<script src="/admin/drops.js"></script>
 <script src="/admin/bots.js"></script>
 <script src="/admin/players.js"></script>
 <script src="/admin/network.js"></script>

@@ -1,5 +1,26 @@
 //! The jobs a bot can have, and what each one turns into money.
 
+use std::collections::BTreeMap;
+use std::sync::LazyLock;
+
+use serde::Deserialize;
+
+/// What only monsters and chests drop. Almost all gear needs one of its tier.
+static SPECIAL: LazyLock<BTreeMap<String, Vec<String>>> = LazyLock::new(|| {
+    #[derive(Deserialize)]
+    struct File {
+        #[serde(rename = "SPECIAL")]
+        special: BTreeMap<String, Vec<String>>,
+    }
+    let file: File = serde_json::from_str(include_str!("../../backend_v2/data/inventory.json"))
+        .expect("the item list is readable");
+    file.special
+});
+
+pub fn is_special(key: &str) -> bool {
+    SPECIAL.contains_key(key)
+}
+
 /// Bag request numbers of the refineries, as in `scripts/wire.gd`.
 const MILL_WOOD: u8 = 4;
 const SMELT_ORE: u8 = 5;

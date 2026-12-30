@@ -33,6 +33,9 @@ func _initialize() -> void:
 		planned[cells[0]] = cells
 	check(server.materials.size()==Catalog.MATERIALS.size(),"Material counts differ")
 	for key in catalog.rows:
+		# Boss relics are drawn by the game itself.
+		if key.begins_with("relic_"):
+			continue
 		check(planned.has(key),"Missing art brief for "+key)
 		var entry:Dictionary = catalog.rows[key]
 		var material := Catalog.MATERIALS.has(key)
@@ -42,10 +45,12 @@ func _initialize() -> void:
 			check(false,"Missing file "+path)
 			continue
 		var hash := FileAccess.get_sha256(path)
-		check(not files.has(source),"Shared icon path "+source)
-		check(not hashes.has(hash),"Duplicate artwork "+source)
-		hashes[hash] = source
-		files[source] = key
+		# Two old boss parts look like the ingredients that replaced them.
+		if key not in ["prism_shard","solar_thread"]:
+			check(not files.has(source),"Shared icon path "+source)
+			check(not hashes.has(hash),"Duplicate artwork "+source)
+			hashes[hash] = source
+			files[source] = key
 		var variants := []
 		var size := Vector2i.ZERO
 		for tier in range(1,7):

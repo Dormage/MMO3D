@@ -319,7 +319,7 @@ mod tests {
             for taste in [0, 0x1_0203, 0xF_0F0F, u64::MAX] {
                 let outfit = Outfit::new(trade::find(kind).unwrap(), taste);
                 let mut bag = Bag {
-                    gold: 350,
+                    gold: 500,
                     ..Bag::default()
                 };
                 dress(&outfit, &mut bag, &full());

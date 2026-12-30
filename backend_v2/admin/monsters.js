@@ -168,6 +168,7 @@
     const m=monster();$("mgSheet").hidden=!m;$("mgPicker").hidden=!m;$("mgEmpty").hidden=!!m;
     if(!m)return overview();
     const row=draft();
+    $("mgDrops").href="#drops:"+m.species;
     $("mgName").replaceChildren(m.name+" ",badge(row.tier));
     where();
     $("mgPortrait").src="/admin/monsters/"+encodeURIComponent(m.species)+".webp";

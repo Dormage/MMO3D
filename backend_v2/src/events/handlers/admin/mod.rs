@@ -67,6 +67,8 @@ pub(super) fn handle(sim: &mut Sim, event: AdminEvent) -> Result<Vec<Event>> {
         } => save_quest::handle(sim, id, quest, revision, reply),
         AdminEvent::MonsterGear { reply } => monster_gear::view(sim, reply),
         AdminEvent::SaveMonster { draft, reply } => monster_gear::save(sim, draft, reply),
+        AdminEvent::MonsterDrops { reply } => monster_gear::drops(sim, reply),
+        AdminEvent::SaveDrops { draft, reply } => monster_gear::save_drops(sim, draft, reply),
         AdminEvent::SpawnSummary { reply } => world::spawns(sim, reply),
         AdminEvent::SpawnChange { change, reply } => world::change_spawns(sim, change, reply),
         AdminEvent::ResourceCapacity { reply } => {

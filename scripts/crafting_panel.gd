@@ -135,7 +135,6 @@ static func craftable(cost: Dictionary, held: Dictionary) -> int:
 func _refresh() -> void:
 	if not visible: return
 	var query := search.text.strip_edges()
-	var held := {}
 	# Slot, then kind of item, then the recipes from the lowest tier up.
 	var tree := {}
 	for slot in Catalog.SLOTS: tree[slot] = {}
@@ -144,9 +143,10 @@ func _refresh() -> void:
 		if tier.selected and tier.selected!=offer.tier: continue
 		var title: String = client.catalog.row(offer).name
 		if query and not (title+" "+offer.group).containsn(query): continue
+		var held := {}
 		var enough := 0
 		for part in offer.cost:
-			if not held.has(part): held[part] = Goods.count(client.snapshot.slots,part)
+			held[part] = Goods.count(client.snapshot.slots,part,Goods.part_tier(part,offer.tier))
 			if held[part]>=offer.cost[part]: enough += 1
 		var rank := 0 if enough==offer.cost.size() else 1 if enough else 2
 		if rank and not show_all.button_pressed and id!=kept: continue
@@ -242,8 +242,8 @@ func _show_recipe() -> void:
 	var ready := true
 	var i := 0
 	for part in offer.cost:
-		var item := {"key":part,"tier":Goods.grade(part),"count":1}
-		var held := Goods.count(client.snapshot.slots,part)
+		var item := {"key":part,"tier":Goods.part_tier(part,offer.tier),"count":1}
+		var held := Goods.count(client.snapshot.slots,part,item.tier)
 		var enough: bool = held>=offer.cost[part]
 		ready = ready and enough
 		var icon: Control = materials[i]

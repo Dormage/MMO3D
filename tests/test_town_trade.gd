@@ -93,7 +93,7 @@ func _run() -> void:
 		var recipe: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/crafting.json"))["%s_t%d" % [gear.key,int(gear.tier)]]
 		var standard := 0.0
 		for material in recipe.cost:
-			standard += recipe.cost[material]*market.materials[material]
+			standard += recipe.cost[material]*(market.special[recipe.tier-1] if Goods.SPECIAL.has(material) else market.materials[material])
 		standard = floorf(standard*market.rules["armor%d" % int(gear.tier)].start)
 		check(saved.state.gold == amount+standard, "Local armor offer")
 		var restored := Client.Local.new(client.catalog,path)

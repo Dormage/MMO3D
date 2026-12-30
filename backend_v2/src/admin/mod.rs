@@ -66,6 +66,7 @@ pub fn router(state: AdminState) -> Router {
         .route("/api/leaderboard", any(api::leaderboard))
         .route("/api/players", any(api::players))
         .route("/api/monster-gear", any(api::monster_gear))
+        .route("/api/monster-drops", any(api::monster_drops))
         .route("/api/spawns", any(api::spawns))
         .route("/api/accounts", any(api::accounts))
         .route("/api/character", any(api::character))
@@ -254,7 +255,9 @@ async fn admin_asset(
     }
     let file = match path.as_str() {
         "admin.css" | "world.js" | "market.js" | "admin.js" | "quests.js" | "monsters.js"
-        | "bots.js" | "players.js" | "network.js" | "resources.js" | "music.js" => path.as_str(),
+        | "drops.js" | "bots.js" | "players.js" | "network.js" | "resources.js" | "music.js" => {
+            path.as_str()
+        }
         other if is_picture(other) => other,
         other if map_picture(other).is_some() => return serve_map(&state, other).await,
         other if is_item_icon(other) => return serve_item_icon(&state, other).await,

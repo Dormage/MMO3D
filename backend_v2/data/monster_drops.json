@@ -1,0 +1,1620 @@
+{
+  "bee": {
+    "gold": 5,
+    "items": [
+      {
+        "item": "knowledge_essence",
+        "chance": 100
+      },
+      {
+        "item": "triple_barb",
+        "chance": 7.5
+      },
+      {
+        "item": "reaper_talon",
+        "chance": 7.5
+      },
+      {
+        "item": "piercing_horn",
+        "chance": 7.5
+      },
+      {
+        "item": "gilded_moth_wing",
+        "chance": 7.5
+      }
+    ]
+  },
+  "bear_cub": {
+    "gold": 5,
+    "items": [
+      {
+        "item": "knowledge_essence",
+        "chance": 100
+      },
+      {
+        "item": "razor_fang",
+        "chance": 5.0
+      },
+      {
+        "item": "flexible_antler",
+        "chance": 5.0
+      },
+      {
+        "item": "giant_sinew",
+        "chance": 5.0
+      },
+      {
+        "item": "beast_hide",
+        "chance": 5.0
+      },
+      {
+        "item": "living_moss_clasp",
+        "chance": 5.0
+      },
+      {
+        "item": "thornsignet_briar",
+        "chance": 5.0
+      }
+    ]
+  },
+  "piglet": {
+    "gold": 5,
+    "items": [
+      {
+        "item": "knowledge_essence",
+        "chance": 100
+      },
+      {
+        "item": "razor_fang",
+        "chance": 7.5
+      },
+      {
+        "item": "giant_sinew",
+        "chance": 7.5
+      },
+      {
+        "item": "beast_hide",
+        "chance": 7.5
+      },
+      {
+        "item": "starling_pinfeather",
+        "chance": 7.5
+      }
+    ]
+  },
+  "mole": {
+    "gold": 5,
+    "items": [
+      {
+        "item": "knowledge_essence",
+        "chance": 100
+      },
+      {
+        "item": "stone_knuckle",
+        "chance": 7.5
+      },
+      {
+        "item": "reaper_talon",
+        "chance": 7.5
+      },
+      {
+        "item": "delver_crystal",
+        "chance": 7.5
+      },
+      {
+        "item": "nullstone_chip",
+        "chance": 7.5
+      }
+    ]
+  },
+  "elephant_calf": {
+    "gold": 5,
+    "items": [
+      {
+        "item": "knowledge_essence",
+        "chance": 100
+      },
+      {
+        "item": "straight_guard",
+        "chance": 5.0
+      },
+      {
+        "item": "stone_knuckle",
+        "chance": 5.0
+      },
+      {
+        "item": "cleaver_horn",
+        "chance": 5.0
+      },
+      {
+        "item": "bulwark_rim",
+        "chance": 5.0
+      },
+      {
+        "item": "delver_crystal",
+        "chance": 5.0
+      },
+      {
+        "item": "nullstone_chip",
+        "chance": 5.0
+      }
+    ]
+  },
+  "duck": {
+    "gold": 5,
+    "items": [
+      {
+        "item": "knowledge_essence",
+        "chance": 100
+      },
+      {
+        "item": "triple_barb",
+        "chance": 7.5
+      },
+      {
+        "item": "reaper_talon",
+        "chance": 7.5
+      },
+      {
+        "item": "gale_feather",
+        "chance": 7.5
+      },
+      {
+        "item": "starling_pinfeather",
+        "chance": 7.5
+      }
+    ]
+  },
+  "lamb": {
+    "gold": 5,
+    "items": [
+      {
+        "item": "knowledge_essence",
+        "chance": 100
+      },
+      {
+        "item": "piercing_horn",
+        "chance": 5.0
+      },
+      {
+        "item": "chain_seed",
+        "chance": 5.0
+      },
+      {
+        "item": "ironroot_knot",
+        "chance": 5.0
+      },
+      {
+        "item": "veilthread_knot",
+        "chance": 5.0
+      },
+      {
+        "item": "stormglass_splinter",
+        "chance": 5.0
+      },
+      {
+        "item": "verdant_seed",
+        "chance": 5.0
+      }
+    ]
+  },
+  "peacock": {
+    "gold": 5,
+    "items": [
+      {
+        "item": "knowledge_essence",
+        "chance": 100
+      },
+      {
+        "item": "triple_barb",
+        "chance": 5.0
+      },
+      {
+        "item": "reaper_talon",
+        "chance": 5.0
+      },
+      {
+        "item": "gale_feather",
+        "chance": 5.0
+      },
+      {
+        "item": "brookglass_drop",
+        "chance": 5.0
+      },
+      {
+        "item": "starling_pinfeather",
+        "chance": 5.0
+      },
+      {
+        "item": "gilded_moth_wing",
+        "chance": 5.0
+      }
+    ]
+  },
+  "bear": {
+    "gold": 5,
+    "items": [
+      {
+        "item": "knowledge_essence",
+        "chance": 100
+      },
+      {
+        "item": "reaper_talon",
+        "chance": 6.0
+      },
+      {
+        "item": "giant_sinew",
+        "chance": 6.0
+      },
+      {
+        "item": "beast_hide",
+        "chance": 6.0
+      },
+      {
+        "item": "thornsignet_briar",
+        "chance": 6.0
+      }
+    ]
+  },
+  "mama_elephant": {
+    "gold": 5,
+    "items": [
+      {
+        "item": "knowledge_essence",
+        "chance": 100
+      },
+      {
+        "item": "cleaver_horn",
+        "chance": 6.0
+      },
+      {
+        "item": "piercing_horn",
+        "chance": 6.0
+      },
+      {
+        "item": "flexible_antler",
+        "chance": 6.0
+      },
+      {
+        "item": "giant_sinew",
+        "chance": 6.0
+      }
+    ]
+  },
+  "papa_elephant": {
+    "gold": 5,
+    "items": [
+      {
+        "item": "knowledge_essence",
+        "chance": 100
+      },
+      {
+        "item": "cleaver_horn",
+        "chance": 4.5
+      },
+      {
+        "item": "piercing_horn",
+        "chance": 4.5
+      },
+      {
+        "item": "flexible_antler",
+        "chance": 4.5
+      },
+      {
+        "item": "giant_sinew",
+        "chance": 4.5
+      }
+    ]
+  },
+  "kharoz": {
+    "gold": 155,
+    "items": [
+      {
+        "item": "primordial_shard",
+        "chance": 100
+      }
+    ]
+  },
+  "sun_scarab": {
+    "gold": 5,
+    "items": [
+      {
+        "item": "knowledge_essence",
+        "chance": 100
+      },
+      {
+        "item": "weighted_chain_link",
+        "chance": 5.0
+      },
+      {
+        "item": "looped_focus",
+        "chance": 5.0
+      },
+      {
+        "item": "plated_scale",
+        "chance": 5.0
+      },
+      {
+        "item": "oath_ash",
+        "chance": 5.0
+      },
+      {
+        "item": "embercoil_scale",
+        "chance": 5.0
+      },
+      {
+        "item": "sunward_sigil",
+        "chance": 5.0
+      }
+    ]
+  },
+  "opal_cobra": {
+    "gold": 5,
+    "items": [
+      {
+        "item": "knowledge_essence",
+        "chance": 100
+      },
+      {
+        "item": "longblade_spine",
+        "chance": 5.0
+      },
+      {
+        "item": "crescent_fang",
+        "chance": 5.0
+      },
+      {
+        "item": "serpent_rod",
+        "chance": 5.0
+      },
+      {
+        "item": "prismatic_eye",
+        "chance": 5.0
+      },
+      {
+        "item": "whisper_thread",
+        "chance": 5.0
+      },
+      {
+        "item": "hollow_moon_sliver",
+        "chance": 5.0
+      }
+    ]
+  },
+  "glass_stinger": {
+    "gold": 5,
+    "items": [
+      {
+        "item": "knowledge_essence",
+        "chance": 100
+      },
+      {
+        "item": "piercing_horn",
+        "chance": 6.0
+      },
+      {
+        "item": "whisper_thread",
+        "chance": 6.0
+      },
+      {
+        "item": "brookglass_drop",
+        "chance": 6.0
+      },
+      {
+        "item": "gilded_moth_wing",
+        "chance": 6.0
+      }
+    ]
+  },
+  "sirocco": {
+    "gold": 5,
+    "items": [
+      {
+        "item": "knowledge_essence",
+        "chance": 100
+      },
+      {
+        "item": "serpent_rod",
+        "chance": 6.0
+      },
+      {
+        "item": "looped_focus",
+        "chance": 6.0
+      },
+      {
+        "item": "prismatic_eye",
+        "chance": 6.0
+      },
+      {
+        "item": "stormglass_splinter",
+        "chance": 6.0
+      }
+    ]
+  },
+  "dune_reaver": {
+    "gold": 5,
+    "items": [
+      {
+        "item": "knowledge_essence",
+        "chance": 100
+      },
+      {
+        "item": "straight_guard",
+        "chance": 6.0
+      },
+      {
+        "item": "crescent_fang",
+        "chance": 6.0
+      },
+      {
+        "item": "serpent_rod",
+        "chance": 6.0
+      },
+      {
+        "item": "sunward_sigil",
+        "chance": 6.0
+      }
+    ]
+  },
+  "maw_of_dust": {
+    "gold": 5,
+    "items": [
+      {
+        "item": "knowledge_essence",
+        "chance": 100
+      },
+      {
+        "item": "razor_fang",
+        "chance": 4.5
+      },
+      {
+        "item": "cleaver_horn",
+        "chance": 4.5
+      },
+      {
+        "item": "brookglass_drop",
+        "chance": 4.5
+      },
+      {
+        "item": "ironroot_knot",
+        "chance": 4.5
+      }
+    ]
+  },
+  "prismarch": {
+    "gold": 45,
+    "items": [
+      {
+        "item": "primordial_shard",
+        "chance": 100
+      }
+    ]
+  },
+  "deer": {
+    "gold": 5,
+    "items": [
+      {
+        "item": "knowledge_essence",
+        "chance": 100
+      },
+      {
+        "item": "flexible_antler",
+        "chance": 8.0
+      },
+      {
+        "item": "ironroot_knot",
+        "chance": 8.0
+      },
+      {
+        "item": "verdant_seed",
+        "chance": 8.0
+      }
+    ]
+  },
+  "wolf": {
+    "gold": 5,
+    "items": [
+      {
+        "item": "knowledge_essence",
+        "chance": 100
+      },
+      {
+        "item": "razor_fang",
+        "chance": 8.0
+      },
+      {
+        "item": "gale_feather",
+        "chance": 8.0
+      },
+      {
+        "item": "hollow_moon_sliver",
+        "chance": 8.0
+      }
+    ]
+  },
+  "vesper_owl": {
+    "gold": 5,
+    "items": [
+      {
+        "item": "knowledge_essence",
+        "chance": 100
+      },
+      {
+        "item": "prismatic_eye",
+        "chance": 4.5
+      },
+      {
+        "item": "gale_feather",
+        "chance": 4.5
+      },
+      {
+        "item": "hollow_moon_sliver",
+        "chance": 4.5
+      },
+      {
+        "item": "stormglass_splinter",
+        "chance": 4.5
+      }
+    ]
+  },
+  "golem1": {
+    "gold": 5,
+    "items": [
+      {
+        "item": "knowledge_essence",
+        "chance": 100
+      },
+      {
+        "item": "stone_knuckle",
+        "chance": 4.5
+      },
+      {
+        "item": "bulwark_rim",
+        "chance": 4.5
+      },
+      {
+        "item": "plated_scale",
+        "chance": 4.5
+      },
+      {
+        "item": "delver_crystal",
+        "chance": 4.5
+      }
+    ]
+  },
+  "ossivar": {
+    "gold": 160,
+    "items": [
+      {
+        "item": "primordial_shard",
+        "chance": 100
+      }
+    ]
+  },
+  "cinder_eye": {
+    "gold": 5,
+    "items": [
+      {
+        "item": "knowledge_essence",
+        "chance": 100
+      },
+      {
+        "item": "prismatic_eye",
+        "chance": 8.0
+      },
+      {
+        "item": "oath_ash",
+        "chance": 8.0
+      },
+      {
+        "item": "embercoil_scale",
+        "chance": 8.0
+      }
+    ]
+  },
+  "mire_harrower": {
+    "gold": 5,
+    "items": [
+      {
+        "item": "knowledge_essence",
+        "chance": 100
+      },
+      {
+        "item": "weighted_chain_link",
+        "chance": 8.0
+      },
+      {
+        "item": "chain_seed",
+        "chance": 8.0
+      },
+      {
+        "item": "living_moss_clasp",
+        "chance": 8.0
+      }
+    ]
+  },
+  "bilewraith": {
+    "gold": 5,
+    "items": [
+      {
+        "item": "knowledge_essence",
+        "chance": 100
+      },
+      {
+        "item": "serpent_rod",
+        "chance": 4.5
+      },
+      {
+        "item": "whisper_thread",
+        "chance": 4.5
+      },
+      {
+        "item": "living_moss_clasp",
+        "chance": 4.5
+      },
+      {
+        "item": "veilthread_knot",
+        "chance": 4.5
+      }
+    ]
+  },
+  "vorrakh": {
+    "gold": 155,
+    "items": [
+      {
+        "item": "primordial_shard",
+        "chance": 100
+      }
+    ]
+  },
+  "slagback": {
+    "gold": 5,
+    "items": [
+      {
+        "item": "knowledge_essence",
+        "chance": 100
+      },
+      {
+        "item": "stone_knuckle",
+        "chance": 8.0
+      },
+      {
+        "item": "looped_focus",
+        "chance": 8.0
+      },
+      {
+        "item": "bulwark_rim",
+        "chance": 8.0
+      }
+    ]
+  },
+  "siltmaw": {
+    "gold": 5,
+    "items": [
+      {
+        "item": "knowledge_essence",
+        "chance": 100
+      },
+      {
+        "item": "cleaver_horn",
+        "chance": 8.0
+      },
+      {
+        "item": "triple_barb",
+        "chance": 8.0
+      },
+      {
+        "item": "starling_pinfeather",
+        "chance": 8.0
+      }
+    ]
+  },
+  "pyre_herald": {
+    "gold": 5,
+    "items": [
+      {
+        "item": "knowledge_essence",
+        "chance": 100
+      },
+      {
+        "item": "flexible_antler",
+        "chance": 4.5
+      },
+      {
+        "item": "looped_focus",
+        "chance": 4.5
+      },
+      {
+        "item": "embercoil_scale",
+        "chance": 4.5
+      },
+      {
+        "item": "sunward_sigil",
+        "chance": 4.5
+      }
+    ]
+  },
+  "khepra": {
+    "gold": 5,
+    "items": [
+      {
+        "item": "knowledge_essence",
+        "chance": 100
+      },
+      {
+        "item": "triple_barb",
+        "chance": 4.5
+      },
+      {
+        "item": "piercing_horn",
+        "chance": 4.5
+      },
+      {
+        "item": "gilded_moth_wing",
+        "chance": 4.5
+      },
+      {
+        "item": "verdant_seed",
+        "chance": 4.5
+      }
+    ]
+  },
+  "cindermaw": {
+    "gold": 5,
+    "items": [
+      {
+        "item": "knowledge_essence",
+        "chance": 100
+      },
+      {
+        "item": "longblade_spine",
+        "chance": 2.3
+      },
+      {
+        "item": "crescent_fang",
+        "chance": 2.3
+      },
+      {
+        "item": "cleaver_horn",
+        "chance": 2.3
+      },
+      {
+        "item": "plated_scale",
+        "chance": 2.3
+      },
+      {
+        "item": "embercoil_scale",
+        "chance": 2.3
+      },
+      {
+        "item": "sunward_sigil",
+        "chance": 2.3
+      }
+    ]
+  },
+  "vesperion": {
+    "gold": 5,
+    "items": [
+      {
+        "item": "primordial_shard",
+        "chance": 100
+      }
+    ]
+  },
+  "rimefang": {
+    "gold": 5,
+    "items": [
+      {
+        "item": "primordial_shard",
+        "chance": 100
+      }
+    ]
+  },
+  "crystal_crocodile": {
+    "gold": 5,
+    "items": [
+      {
+        "item": "knowledge_essence",
+        "chance": 100
+      },
+      {
+        "item": "longblade_spine",
+        "chance": 8.0
+      },
+      {
+        "item": "plated_scale",
+        "chance": 8.0
+      },
+      {
+        "item": "stormglass_splinter",
+        "chance": 8.0
+      }
+    ]
+  },
+  "crystal_serpent": {
+    "gold": 5,
+    "items": [
+      {
+        "item": "knowledge_essence",
+        "chance": 100
+      },
+      {
+        "item": "delver_crystal",
+        "chance": 8.0
+      },
+      {
+        "item": "veilthread_knot",
+        "chance": 8.0
+      },
+      {
+        "item": "nullstone_chip",
+        "chance": 8.0
+      }
+    ]
+  },
+  "knellwing": {
+    "gold": 5,
+    "items": [
+      {
+        "item": "knowledge_essence",
+        "chance": 100
+      },
+      {
+        "item": "reaper_talon",
+        "chance": 6.0
+      },
+      {
+        "item": "oath_ash",
+        "chance": 6.0
+      },
+      {
+        "item": "starling_pinfeather",
+        "chance": 6.0
+      }
+    ]
+  },
+  "vampire_countess": {
+    "gold": 5,
+    "items": [
+      {
+        "item": "knowledge_essence",
+        "chance": 100
+      },
+      {
+        "item": "razor_fang",
+        "chance": 3.5
+      },
+      {
+        "item": "crescent_fang",
+        "chance": 3.5
+      },
+      {
+        "item": "weighted_chain_link",
+        "chance": 3.5
+      },
+      {
+        "item": "hollow_moon_sliver",
+        "chance": 3.5
+      }
+    ]
+  },
+  "veyl": {
+    "gold": 235,
+    "items": [
+      {
+        "item": "primordial_shard",
+        "chance": 100
+      }
+    ]
+  },
+  "road_knife": {
+    "gold": 5,
+    "items": [
+      {
+        "item": "knowledge_essence",
+        "chance": 100
+      },
+      {
+        "item": "straight_guard",
+        "chance": 6.0
+      },
+      {
+        "item": "chain_seed",
+        "chance": 6.0
+      },
+      {
+        "item": "thornsignet_briar",
+        "chance": 6.0
+      }
+    ]
+  },
+  "road_bowyer": {
+    "gold": 5,
+    "items": [
+      {
+        "item": "knowledge_essence",
+        "chance": 100
+      },
+      {
+        "item": "straight_guard",
+        "chance": 4.5
+      },
+      {
+        "item": "weighted_chain_link",
+        "chance": 4.5
+      },
+      {
+        "item": "flexible_antler",
+        "chance": 4.5
+      },
+      {
+        "item": "chain_seed",
+        "chance": 4.5
+      }
+    ]
+  },
+  "road_breaker": {
+    "gold": 5,
+    "items": [
+      {
+        "item": "knowledge_essence",
+        "chance": 100
+      },
+      {
+        "item": "weighted_chain_link",
+        "chance": 6.0
+      },
+      {
+        "item": "giant_sinew",
+        "chance": 6.0
+      },
+      {
+        "item": "beast_hide",
+        "chance": 6.0
+      }
+    ]
+  },
+  "gloomfang": {
+    "gold": 5,
+    "items": [
+      {
+        "item": "knowledge_essence",
+        "chance": 100
+      },
+      {
+        "item": "longblade_spine",
+        "chance": 6.0
+      },
+      {
+        "item": "crescent_fang",
+        "chance": 6.0
+      },
+      {
+        "item": "nullstone_chip",
+        "chance": 6.0
+      }
+    ]
+  },
+  "road_hexer": {
+    "gold": 5,
+    "items": [
+      {
+        "item": "knowledge_essence",
+        "chance": 100
+      },
+      {
+        "item": "straight_guard",
+        "chance": 3.5
+      },
+      {
+        "item": "weighted_chain_link",
+        "chance": 3.5
+      },
+      {
+        "item": "whisper_thread",
+        "chance": 3.5
+      },
+      {
+        "item": "veilthread_knot",
+        "chance": 3.5
+      }
+    ]
+  },
+  "road_warden": {
+    "gold": 5,
+    "items": [
+      {
+        "item": "knowledge_essence",
+        "chance": 100
+      },
+      {
+        "item": "straight_guard",
+        "chance": 2.8
+      },
+      {
+        "item": "weighted_chain_link",
+        "chance": 2.8
+      },
+      {
+        "item": "bulwark_rim",
+        "chance": 2.8
+      },
+      {
+        "item": "chain_seed",
+        "chance": 2.8
+      },
+      {
+        "item": "starling_pinfeather",
+        "chance": 2.8
+      }
+    ]
+  },
+  "giltwatch": {
+    "gold": 5,
+    "items": [
+      {
+        "item": "knowledge_essence",
+        "chance": 100
+      },
+      {
+        "item": "straight_guard",
+        "chance": 1.3
+      },
+      {
+        "item": "crescent_fang",
+        "chance": 1.3
+      },
+      {
+        "item": "weighted_chain_link",
+        "chance": 1.3
+      },
+      {
+        "item": "reaper_talon",
+        "chance": 1.3
+      },
+      {
+        "item": "looped_focus",
+        "chance": 1.3
+      },
+      {
+        "item": "chain_seed",
+        "chance": 1.3
+      },
+      {
+        "item": "oath_ash",
+        "chance": 1.3
+      },
+      {
+        "item": "gilded_moth_wing",
+        "chance": 1.3
+      },
+      {
+        "item": "sunward_sigil",
+        "chance": 1.3
+      }
+    ]
+  },
+  "azure_dragon": {
+    "gold": 70,
+    "items": [
+      {
+        "item": "primordial_shard",
+        "chance": 100
+      }
+    ]
+  },
+  "eclipse_seraph": {
+    "gold": 120,
+    "items": [
+      {
+        "item": "primordial_shard",
+        "chance": 100
+      }
+    ]
+  },
+  "aetherling": {
+    "gold": 5,
+    "items": [
+      {
+        "item": "knowledge_essence",
+        "chance": 100
+      },
+      {
+        "item": "serpent_rod",
+        "chance": 2.8
+      },
+      {
+        "item": "looped_focus",
+        "chance": 2.8
+      },
+      {
+        "item": "prismatic_eye",
+        "chance": 2.8
+      },
+      {
+        "item": "whisper_thread",
+        "chance": 2.8
+      },
+      {
+        "item": "stormglass_splinter",
+        "chance": 2.8
+      }
+    ]
+  },
+  "cloudhart": {
+    "gold": 5,
+    "items": [
+      {
+        "item": "knowledge_essence",
+        "chance": 100
+      },
+      {
+        "item": "flexible_antler",
+        "chance": 2.8
+      },
+      {
+        "item": "giant_sinew",
+        "chance": 2.8
+      },
+      {
+        "item": "beast_hide",
+        "chance": 2.8
+      },
+      {
+        "item": "living_moss_clasp",
+        "chance": 2.8
+      },
+      {
+        "item": "verdant_seed",
+        "chance": 2.8
+      }
+    ]
+  },
+  "tideclaw": {
+    "gold": 5,
+    "items": [
+      {
+        "item": "knowledge_essence",
+        "chance": 100
+      },
+      {
+        "item": "triple_barb",
+        "chance": 3.5
+      },
+      {
+        "item": "reaper_talon",
+        "chance": 3.5
+      },
+      {
+        "item": "bulwark_rim",
+        "chance": 3.5
+      },
+      {
+        "item": "plated_scale",
+        "chance": 3.5
+      }
+    ]
+  },
+  "aurora_ray": {
+    "gold": 5,
+    "items": [
+      {
+        "item": "knowledge_essence",
+        "chance": 100
+      },
+      {
+        "item": "triple_barb",
+        "chance": 2.8
+      },
+      {
+        "item": "reaper_talon",
+        "chance": 2.8
+      },
+      {
+        "item": "gale_feather",
+        "chance": 2.8
+      },
+      {
+        "item": "brookglass_drop",
+        "chance": 2.8
+      },
+      {
+        "item": "gilded_moth_wing",
+        "chance": 2.8
+      }
+    ]
+  },
+  "golem2": {
+    "gold": 5,
+    "items": [
+      {
+        "item": "knowledge_essence",
+        "chance": 100
+      },
+      {
+        "item": "straight_guard",
+        "chance": 3.5
+      },
+      {
+        "item": "weighted_chain_link",
+        "chance": 3.5
+      },
+      {
+        "item": "stone_knuckle",
+        "chance": 3.5
+      },
+      {
+        "item": "bulwark_rim",
+        "chance": 3.5
+      }
+    ]
+  },
+  "golem3": {
+    "gold": 5,
+    "items": [
+      {
+        "item": "knowledge_essence",
+        "chance": 100
+      },
+      {
+        "item": "razor_fang",
+        "chance": 1.3
+      },
+      {
+        "item": "stone_knuckle",
+        "chance": 1.3
+      },
+      {
+        "item": "cleaver_horn",
+        "chance": 1.3
+      },
+      {
+        "item": "giant_sinew",
+        "chance": 1.3
+      },
+      {
+        "item": "bulwark_rim",
+        "chance": 1.3
+      },
+      {
+        "item": "beast_hide",
+        "chance": 1.3
+      },
+      {
+        "item": "plated_scale",
+        "chance": 1.3
+      },
+      {
+        "item": "embercoil_scale",
+        "chance": 1.3
+      },
+      {
+        "item": "delver_crystal",
+        "chance": 1.3
+      }
+    ]
+  },
+  "spire_drake": {
+    "gold": 5,
+    "items": [
+      {
+        "item": "knowledge_essence",
+        "chance": 100
+      },
+      {
+        "item": "razor_fang",
+        "chance": 3.0
+      },
+      {
+        "item": "longblade_spine",
+        "chance": 3.0
+      },
+      {
+        "item": "crescent_fang",
+        "chance": 3.0
+      },
+      {
+        "item": "gale_feather",
+        "chance": 3.0
+      }
+    ]
+  },
+  "ice_queen": {
+    "gold": 5,
+    "items": [
+      {
+        "item": "knowledge_essence",
+        "chance": 100
+      },
+      {
+        "item": "longblade_spine",
+        "chance": 1.3
+      },
+      {
+        "item": "serpent_rod",
+        "chance": 1.3
+      },
+      {
+        "item": "prismatic_eye",
+        "chance": 1.3
+      },
+      {
+        "item": "whisper_thread",
+        "chance": 1.3
+      },
+      {
+        "item": "gale_feather",
+        "chance": 1.3
+      },
+      {
+        "item": "brookglass_drop",
+        "chance": 1.3
+      },
+      {
+        "item": "hollow_moon_sliver",
+        "chance": 1.3
+      },
+      {
+        "item": "veilthread_knot",
+        "chance": 1.3
+      },
+      {
+        "item": "stormglass_splinter",
+        "chance": 1.3
+      }
+    ]
+  },
+  "orivane": {
+    "gold": 155,
+    "items": [
+      {
+        "item": "primordial_shard",
+        "chance": 100
+      }
+    ]
+  },
+  "cinderclasp": {
+    "gold": 5,
+    "items": [
+      {
+        "item": "knowledge_essence",
+        "chance": 100
+      },
+      {
+        "item": "stone_knuckle",
+        "chance": 2.8
+      },
+      {
+        "item": "piercing_horn",
+        "chance": 2.8
+      },
+      {
+        "item": "oath_ash",
+        "chance": 2.8
+      },
+      {
+        "item": "delver_crystal",
+        "chance": 2.8
+      },
+      {
+        "item": "nullstone_chip",
+        "chance": 2.8
+      }
+    ]
+  },
+  "gloamstalker": {
+    "gold": 5,
+    "items": [
+      {
+        "item": "knowledge_essence",
+        "chance": 100
+      },
+      {
+        "item": "razor_fang",
+        "chance": 2.8
+      },
+      {
+        "item": "ironroot_knot",
+        "chance": 2.8
+      },
+      {
+        "item": "hollow_moon_sliver",
+        "chance": 2.8
+      },
+      {
+        "item": "thornsignet_briar",
+        "chance": 2.8
+      },
+      {
+        "item": "veilthread_knot",
+        "chance": 2.8
+      }
+    ]
+  },
+  "veilbloom": {
+    "gold": 5,
+    "items": [
+      {
+        "item": "knowledge_essence",
+        "chance": 100
+      },
+      {
+        "item": "triple_barb",
+        "chance": 1.3
+      },
+      {
+        "item": "piercing_horn",
+        "chance": 1.3
+      },
+      {
+        "item": "flexible_antler",
+        "chance": 1.3
+      },
+      {
+        "item": "living_moss_clasp",
+        "chance": 1.3
+      },
+      {
+        "item": "starling_pinfeather",
+        "chance": 1.3
+      },
+      {
+        "item": "ironroot_knot",
+        "chance": 1.3
+      },
+      {
+        "item": "thornsignet_briar",
+        "chance": 1.3
+      },
+      {
+        "item": "verdant_seed",
+        "chance": 1.3
+      },
+      {
+        "item": "nullstone_chip",
+        "chance": 1.3
+      }
+    ]
+  },
+  "black_dragon": {
+    "gold": 5,
+    "items": [
+      {
+        "item": "primordial_shard",
+        "chance": 100
+      }
+    ]
+  },
+  "black_dragon_brood_fire": {
+    "gold": 5,
+    "items": [
+      {
+        "item": "knowledge_essence",
+        "chance": 100
+      },
+      {
+        "item": "any_special",
+        "tier": 5,
+        "chance": 10
+      }
+    ]
+  },
+  "black_dragon_brood_frost": {
+    "gold": 5,
+    "items": [
+      {
+        "item": "knowledge_essence",
+        "chance": 100
+      },
+      {
+        "item": "any_special",
+        "tier": 5,
+        "chance": 10
+      }
+    ]
+  },
+  "black_dragon_brood_thunder": {
+    "gold": 5,
+    "items": [
+      {
+        "item": "knowledge_essence",
+        "chance": 100
+      },
+      {
+        "item": "any_special",
+        "tier": 5,
+        "chance": 10
+      }
+    ]
+  },
+  "chest_t1": {
+    "gold": 5,
+    "gear": 100,
+    "items": [
+      {
+        "item": "knowledge_essence",
+        "chance": 100
+      },
+      {
+        "item": "any_special",
+        "chance": 100
+      }
+    ]
+  },
+  "chest_t2": {
+    "gold": 5,
+    "gear": 100,
+    "items": [
+      {
+        "item": "knowledge_essence",
+        "chance": 100
+      },
+      {
+        "item": "any_special",
+        "chance": 100
+      }
+    ]
+  },
+  "chest_t3": {
+    "gold": 5,
+    "gear": 100,
+    "items": [
+      {
+        "item": "knowledge_essence",
+        "chance": 100
+      },
+      {
+        "item": "any_special",
+        "chance": 100
+      }
+    ]
+  },
+  "chest_t4": {
+    "gold": 5,
+    "gear": 100,
+    "items": [
+      {
+        "item": "knowledge_essence",
+        "chance": 100
+      },
+      {
+        "item": "any_special",
+        "chance": 100
+      }
+    ]
+  },
+  "chest_t5": {
+    "gold": 5,
+    "gear": 100,
+    "items": [
+      {
+        "item": "knowledge_essence",
+        "chance": 100
+      },
+      {
+        "item": "any_special",
+        "chance": 100
+      }
+    ]
+  },
+  "chest_t6": {
+    "gold": 5,
+    "gear": 100,
+    "items": [
+      {
+        "item": "knowledge_essence",
+        "chance": 100
+      },
+      {
+        "item": "any_special",
+        "tier": 5,
+        "chance": 100
+      },
+      {
+        "item": "any_special",
+        "tier": 5,
+        "chance": 100
+      }
+    ]
+  }
+}

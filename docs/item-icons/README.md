@@ -28,7 +28,7 @@ This covers items handled by player inventory. The gold coin is a separate 16 ×
 
 ## Updating an icon
 
-1. Keep the existing PNG filename, item key, definition IDs and Godot import UID. The cape and venom extractor now use PNGs. Azure Scale has its own file. Cloth and leather pants have distinct art. The legacy filename spellings for Curse Staff, Embercoil Ring and Deepdelver Ring are intentional. The unused veilthread_knot.png remains outside the item catalog.
+1. Keep the existing PNG filename, item key, definition IDs and Godot import UID. The cape and venom extractor now use PNGs. Azure Scale has its own file. Cloth and leather pants have distinct art. The legacy filename spellings for Curse Staff, Embercoil Ring and Deepdelver Ring are intentional. 
 2. Keep the full resolution master outside the exported project. Export a transparent square 512 px RGBA PNG with lossless compression and mipmaps. Keep the silhouette legible at 32 px. Leave frames, counts, shadows outside the item and rarity effects out of the image. [The data importer](../../tools/import_equipment.py) checks for client artwork when refreshing definitions and leaves the paintings in place.
 3. Update the [brief](art-briefs.csv) and generation record. The built-in image generator produced each painting separately. The prompts list the reference files in order, relative to the masters archive. The first six approved images set the lighting and material style. Densified Wood and Azure Scale use revised silhouettes.
 4. Import and audit from the repository root with Godot 4.7.2.

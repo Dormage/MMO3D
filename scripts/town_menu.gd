@@ -157,8 +157,9 @@ func _list() -> void:
 				available = state.gold >= offer.price
 			else:
 				for part in offer.cost:
-					var held := Goods.count(state.slots,part)
-					cost.append("%s %d/%d" % [client.catalog.rows[part].tiers[str(Goods.grade(part))].name,held,offer.cost[part]])
+					var part_tier := Goods.part_tier(part,offer.tier)
+					var held := Goods.count(state.slots,part,part_tier)
+					cost.append("%s %d/%d" % [client.catalog.rows[part].tiers[str(part_tier)].name,held,offer.cost[part]])
 					available = available and held >= offer.cost[part]
 			intents[key] = {"action":page,"station":station,"offer":key,"rev":state.rev}
 			details[key] = {"title":_title(offer),"cost":", ".join(cost),"item":offer}

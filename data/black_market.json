@@ -21,6 +21,7 @@
     "primordial_knowledge": 100,
     "primordial_shard": 20000
   },
+  "special": [24, 120, 500, 2000, 8000],
   "rules": {
     "weapon1": {"start": 1.5, "lowest": 0.4, "highest": 8, "daily_sales": 4, "daily_rise": 0.15},
     "weapon2": {"start": 1.5, "lowest": 0.4, "highest": 8, "daily_sales": 3, "daily_rise": 0.15},

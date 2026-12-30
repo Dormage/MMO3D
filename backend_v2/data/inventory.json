@@ -195,6 +195,131 @@
       10
     ]
   },
+  "SPECIAL": {
+    "straight_guard": [
+      "arming_sword"
+    ],
+    "razor_fang": [
+      "katana"
+    ],
+    "longblade_spine": [
+      "longsword"
+    ],
+    "crescent_fang": [
+      "scimitar"
+    ],
+    "weighted_chain_link": [
+      "flail"
+    ],
+    "stone_knuckle": [
+      "mace"
+    ],
+    "cleaver_horn": [
+      "waraxe"
+    ],
+    "triple_barb": [
+      "trident"
+    ],
+    "reaper_talon": [
+      "scythe"
+    ],
+    "piercing_horn": [
+      "long_spear"
+    ],
+    "flexible_antler": [
+      "recurve_bow"
+    ],
+    "giant_sinew": [
+      "great_bow"
+    ],
+    "serpent_rod": [
+      "s_staff"
+    ],
+    "looped_focus": [
+      "loop_staff"
+    ],
+    "prismatic_eye": [
+      "curse_staff"
+    ],
+    "bulwark_rim": [
+      "aspis",
+      "round_shield",
+      "kite_shield",
+      "tower_shield"
+    ],
+    "whisper_thread": [
+      "cloth_hood",
+      "cloth_robe",
+      "cloth_pants",
+      "cloth_shoes"
+    ],
+    "beast_hide": [
+      "leather_helmet",
+      "leather_tunic",
+      "leather_pants",
+      "leather_boots"
+    ],
+    "chain_seed": [
+      "mail_coif",
+      "mail_hauberk",
+      "mail_leggings",
+      "mail_boots"
+    ],
+    "plated_scale": [
+      "plate_helmet",
+      "plate_chestplate",
+      "plate_leggings",
+      "plate_boots"
+    ],
+    "gale_feather": [
+      "cape"
+    ],
+    "oath_ash": [
+      "ashen_oath_ring"
+    ],
+    "brookglass_drop": [
+      "brookglass_ring"
+    ],
+    "embercoil_scale": [
+      "embercoil_ring"
+    ],
+    "living_moss_clasp": [
+      "mossbound_ring"
+    ],
+    "starling_pinfeather": [
+      "starling_ring"
+    ],
+    "ironroot_knot": [
+      "ironroot_ring"
+    ],
+    "gilded_moth_wing": [
+      "gilded_moth_ring"
+    ],
+    "hollow_moon_sliver": [
+      "hollow_moon_ring"
+    ],
+    "thornsignet_briar": [
+      "thornsignet_ring"
+    ],
+    "delver_crystal": [
+      "deepdelver_ring"
+    ],
+    "sunward_sigil": [
+      "sunward_amulet"
+    ],
+    "veilthread_knot": [
+      "veilstitch_amulet"
+    ],
+    "stormglass_splinter": [
+      "stormglass_amulet"
+    ],
+    "verdant_seed": [
+      "verdant_amulet"
+    ],
+    "nullstone_chip": [
+      "nullstone_amulet"
+    ]
+  },
   "SMUGGLING": {
     "stack": 1,
     "price": 10,
@@ -241,6 +366,39 @@
     "solar_thread": -103,
     "primordial_shard": -104,
     "green_spice": 2501,
-    "white_powder": 2502
+    "white_powder": 2502,
+    "crescent_fang": 2004,
+    "weighted_chain_link": 2005,
+    "stone_knuckle": 2006,
+    "cleaver_horn": 2007,
+    "triple_barb": 2008,
+    "reaper_talon": 2009,
+    "piercing_horn": 2010,
+    "flexible_antler": 2011,
+    "giant_sinew": 2012,
+    "serpent_rod": 2013,
+    "looped_focus": 2014,
+    "prismatic_eye": 2015,
+    "bulwark_rim": 2016,
+    "whisper_thread": 2017,
+    "beast_hide": 2018,
+    "chain_seed": 2019,
+    "plated_scale": 2020,
+    "gale_feather": 2021,
+    "oath_ash": 2601,
+    "brookglass_drop": 2602,
+    "embercoil_scale": 2603,
+    "living_moss_clasp": 2604,
+    "starling_pinfeather": 2605,
+    "ironroot_knot": 2606,
+    "gilded_moth_wing": 2607,
+    "hollow_moon_sliver": 2608,
+    "thornsignet_briar": 2609,
+    "delver_crystal": 2610,
+    "sunward_sigil": 2611,
+    "veilthread_knot": 2612,
+    "stormglass_splinter": 2613,
+    "verdant_seed": 2614,
+    "nullstone_chip": 2615
   }
 }

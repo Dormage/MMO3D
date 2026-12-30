@@ -9,7 +9,7 @@ They can be seen, fought, killed and looted.
 | --- | --- | --- |
 | Woodcutter | Fells trees with an axe | Refined wood |
 | Miner | Mines rocks with a pickaxe | Metal |
-| Essence hunter | Fights monsters and picks up their essence and gold | Knowledge materials |
+| Essence hunter | Fights monsters and picks up their essence, special ingredients and gold | Knowledge materials |
 | Crafter | Buys materials on the auction house and makes gear at the bench in its home town | Weapons, armour, jewellery and tools, on the auction house |
 | Trader | Buys that gear on the auction house and carries it over the roads | The same gear, at the Black Market |
 

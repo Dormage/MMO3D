@@ -25,6 +25,8 @@ struct Rules {
     tuning: Tuning,
     /// What a refined material is worth, to tell what gear costs to make.
     materials: BTreeMap<String, f64>,
+    /// The same for an ingredient only monsters and chests drop, by tier.
+    special: Vec<f64>,
     rules: BTreeMap<String, Rule>,
 }
 
@@ -254,9 +256,14 @@ impl BlackMarket {
         for recipe in recipes.into_values() {
             let mut cost = 0.0;
             for (material, count) in &recipe.cost {
-                let gold = file.materials.get(material).with_context(|| {
-                    format!("{material} has no price in {}", rules_path.display())
-                })?;
+                let special = || file.special.get(recipe.tier as usize - 1);
+                let gold = file
+                    .materials
+                    .get(material)
+                    .or_else(special)
+                    .with_context(|| {
+                        format!("{material} has no price in {}", rules_path.display())
+                    })?;
                 cost += gold * count;
             }
             costs.insert((recipe.key, recipe.tier), cost);

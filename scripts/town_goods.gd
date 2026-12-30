@@ -34,6 +34,46 @@ const REFINING := {
 const CRAFTING := {
 	"seconds":[2,3,4,6,8,10]
 }
+# What only monsters and chests drop, and the gear it is for. Tier 1 to 5 gear needs one of
+# its own tier. Tier 6 gear needs a boss's Primordial Shard instead, tools need neither.
+const SPECIAL := {
+	"straight_guard":["arming_sword"],
+	"razor_fang":["katana"],
+	"longblade_spine":["longsword"],
+	"crescent_fang":["scimitar"],
+	"weighted_chain_link":["flail"],
+	"stone_knuckle":["mace"],
+	"cleaver_horn":["waraxe"],
+	"triple_barb":["trident"],
+	"reaper_talon":["scythe"],
+	"piercing_horn":["long_spear"],
+	"flexible_antler":["recurve_bow"],
+	"giant_sinew":["great_bow"],
+	"serpent_rod":["s_staff"],
+	"looped_focus":["loop_staff"],
+	"prismatic_eye":["curse_staff"],
+	"bulwark_rim":["aspis","round_shield","kite_shield","tower_shield"],
+	"whisper_thread":["cloth_hood","cloth_robe","cloth_pants","cloth_shoes"],
+	"beast_hide":["leather_helmet","leather_tunic","leather_pants","leather_boots"],
+	"chain_seed":["mail_coif","mail_hauberk","mail_leggings","mail_boots"],
+	"plated_scale":["plate_helmet","plate_chestplate","plate_leggings","plate_boots"],
+	"gale_feather":["cape"],
+	"oath_ash":["ashen_oath_ring"],
+	"brookglass_drop":["brookglass_ring"],
+	"embercoil_scale":["embercoil_ring"],
+	"living_moss_clasp":["mossbound_ring"],
+	"starling_pinfeather":["starling_ring"],
+	"ironroot_knot":["ironroot_ring"],
+	"gilded_moth_wing":["gilded_moth_ring"],
+	"hollow_moon_sliver":["hollow_moon_ring"],
+	"thornsignet_briar":["thornsignet_ring"],
+	"delver_crystal":["deepdelver_ring"],
+	"sunward_sigil":["sunward_amulet"],
+	"veilthread_knot":["veilstitch_amulet"],
+	"stormglass_splinter":["stormglass_amulet"],
+	"verdant_seed":["verdant_amulet"],
+	"nullstone_chip":["nullstone_amulet"]
+}
 const BANK_ID := "BANK_CITY_1"
 const BANK_CAPACITY := 45
 const REACH := 2.45
@@ -105,19 +145,24 @@ static func value(item: Dictionary) -> int:
 	# Materials are worth something to other players, not here.
 	return 1 if Catalog.MATERIALS.has(item.key) else 5*item.tier
 
-static func count(slots: Dictionary, key: String) -> int:
+## The tier a recipe of this tier takes of a material.
+static func part_tier(key: String, tier: int) -> int:
+	return tier if SPECIAL.has(key) else grade(key)
+
+static func count(slots: Dictionary, key: String, tier := grade(key)) -> int:
 	var total := 0
 	for id in slots:
-		if id.is_valid_int() and slots[id].key == key and slots[id].tier == grade(key):
+		if id.is_valid_int() and slots[id].key == key and slots[id].tier == tier:
 			total += slots[id].count
 	return total
 
-static func consume(slots: Dictionary, cost: Dictionary) -> bool:
+static func consume(slots: Dictionary, cost: Dictionary, tier := 1) -> bool:
 	for key in cost:
+		var grade_wanted := part_tier(key,tier)
 		var left: int = cost[key]
 		for src in slots.keys():
 			var item: Dictionary = slots[src]
-			if not src.is_valid_int() or item.key != key or item.tier != grade(key):
+			if not src.is_valid_int() or item.key != key or item.tier != grade_wanted:
 				continue
 			var used := mini(left,item.count)
 			item.count -= used

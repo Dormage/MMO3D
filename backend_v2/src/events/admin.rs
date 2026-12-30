@@ -92,6 +92,13 @@ event_enum! {
             draft: crate::game::services::monster_gear::MonsterDraft,
             reply: AdminReply,
         },
+        MonsterDrops = "monster_drops" {
+            reply: AdminReply,
+        },
+        SaveDrops = "save_drops" {
+            draft: crate::game::services::monster_gear::DropsDraft,
+            reply: AdminReply,
+        },
         SpawnSummary = "spawn_summary" {
             reply: AdminReply,
         },

@@ -6,7 +6,8 @@ UPDATE as the new update brings them. Every value changed on the server stays. N
 changed content of the update is added around it. Writes into OUT."""
 import json, os, pathlib, sys
 
-FILES = ["data/quests.json", "data/equipment.json", "data/item_rules.json", "backend_v2/data/monster_roster.json"]
+FILES = ["data/quests.json", "data/equipment.json", "data/item_rules.json", "backend_v2/data/monster_roster.json",
+    "backend_v2/data/monster_drops.json"]
 GONE = object()
 
 def merge(base, live, new):
