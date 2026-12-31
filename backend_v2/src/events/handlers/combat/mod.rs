@@ -66,6 +66,8 @@ mod balance;
 #[cfg(test)]
 mod chase_tests;
 #[cfg(test)]
+mod gear_damage_tests;
+#[cfg(test)]
 mod pursuit;
 #[cfg(test)]
 pub(crate) mod tests;

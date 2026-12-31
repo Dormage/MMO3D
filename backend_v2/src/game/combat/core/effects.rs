@@ -49,7 +49,7 @@ pub fn rebuild_stats(world: &mut CombatWorld, catalog: &CombatCatalog, actor_id:
     };
     let entries = actor.effects.entries().to_vec();
     let mut sheet = actor.stats.clone();
-    sheet.clear_modifiers();
+    sheet.clear_effects();
     for effect in &entries {
         let Some(behavior) = effects::get(&effect.effect_id) else {
             continue;

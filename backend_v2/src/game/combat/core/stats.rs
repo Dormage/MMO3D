@@ -104,8 +104,10 @@ impl StatSheet {
         &self.modifiers
     }
 
-    pub fn clear_modifiers(&mut self) {
-        self.modifiers.clear();
+    /// Forget what effects changed. Percentages from worn gear stay.
+    pub fn clear_effects(&mut self) {
+        self.modifiers
+            .retain(|modifier| modifier.source == ModifierSource::Equipment);
     }
 
     pub fn resolve(&self, stat: Stat) -> i32 {
