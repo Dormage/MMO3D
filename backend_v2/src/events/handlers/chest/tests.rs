@@ -432,7 +432,6 @@ fn a_monster_kill_destroys_everything_but_gold_and_the_bank() {
 #[test]
 fn a_player_kill_leaves_a_random_half_for_the_killer_alone() {
     let mut picks = std::collections::BTreeSet::new();
-    let mut sizes = std::collections::BTreeSet::new();
     for _ in 0..12 {
         let mut sim = empty_sim();
         let scout = hero(&mut sim, "Scout");
@@ -443,10 +442,10 @@ fn a_player_kill_leaves_a_random_half_for_the_killer_alone() {
         die(&mut sim, scout, Some(rogue));
         assert_naked(&sim, scout);
 
-        // 20 crafted items and one stack: 21 in all, so 10 or 11 are left.
+        // 20 crafted items and one stack: 21 in all, so 11 are left.
         let bag = &sim.inventories[&rogue].bag;
         let count = bag.drops.len();
-        sizes.insert(count);
+        assert_eq!(count, 11);
         let mut uids = std::collections::BTreeSet::new();
         for drop in bag.drops.values() {
             assert_eq!(drop.expires, sim.now_ms + 60_000);
@@ -481,10 +480,6 @@ fn a_player_kill_leaves_a_random_half_for_the_killer_alone() {
         assert_eq!(bag.slots.len(), 1 + count);
     }
     assert!(picks.len() > 1, "the half is random");
-    assert!(
-        sizes.iter().all(|size| [10, 11].contains(size)),
-        "{sizes:?}"
-    );
 }
 
 #[test]

@@ -1,5 +1,4 @@
 use anyhow::Result;
-use rand::Rng;
 use rand::seq::SliceRandom;
 
 use crate::content::items::ItemCatalog;
@@ -26,8 +25,8 @@ const NEAR_BODY: i64 = 15_000;
 const ROOM: usize = 55_000;
 
 /// The fallen hero loses everything worn, carried, or lying on the ground in
-/// their name. A player who made the kill may loot a random half; the rest is
-/// destroyed. Smuggled goods are never destroyed: a killer may loot all of
+/// their name. A player who made the kill may loot a random half, rounded up; the rest
+/// is destroyed. Smuggled goods are never destroyed: a killer may loot all of
 /// them, and otherwise they stay where the hero fell. Gold, the bank, auctions, and items that cannot be destroyed are
 /// safe, and game masters lose nothing.
 pub(super) fn handle(sim: &mut Sim, id: i64, killer: Option<i64>) -> Result<Vec<Event>> {
@@ -62,11 +61,9 @@ pub(super) fn handle(sim: &mut Sim, id: i64, killer: Option<i64>) -> Result<Vec<
         let mut random = rand::rng();
         // What cannot be traded never reaches another player.
         lost.retain(|item| !sim.catalogs.items.rules(&item.key).no_trade);
-        let total = lost.len();
         lost.shuffle(&mut random);
-        // An odd item goes either way.
-        let half = total / 2 + random.random_range(0..=total % 2);
-        lost.truncate(half);
+        // An odd item goes to the killer, so a single one is never lost.
+        lost.truncate(lost.len().div_ceil(2));
         lost.splice(0..0, stash);
         let anchor = sim.world.anchor(id).unwrap_or(place.position);
         let (inventory, mut bag) = common::copy(sim, killer).map_err(anyhow::Error::msg)?;

@@ -10,6 +10,7 @@ use crate::game::combat::state::actor::Combatant;
 use crate::game::models::movement::MovementOwner;
 use crate::game::models::nav::Point;
 use crate::game::models::session::Session;
+use crate::game::services::inventory;
 use crate::ids::ConnId;
 use crate::sim::state::Sim;
 
@@ -228,4 +229,52 @@ fn vanish_does_not_swing_by_itself() {
     let hits = scene.hits();
     scene.run(300, |_| {});
     assert!(scene.hits() <= hits);
+}
+
+/// Kill a saved hero who carries `count` crafted swords with a bow, and return
+/// what the killer can pick up.
+fn loot_from_a_kill(count: usize) -> usize {
+    let mut scene = scene(6.0, "auto_attack_great_bow_t1");
+    let sim = &mut scene.sim;
+    let mut ids = Vec::new();
+    for name in ["Hunter", "Runner"] {
+        sim.store
+            .create_admin_account(name, Some("password"), Some(name))
+            .unwrap();
+        let id: i64 = sim
+            .store
+            .connect()
+            .unwrap()
+            .query_row("SELECT id FROM characters WHERE name=?1", [name], |row| {
+                row.get(0)
+            })
+            .unwrap();
+        ids.push(id);
+    }
+    assert_eq!(ids, [HUNTER, RUNNER]);
+    let items = sim.catalogs.items.clone();
+    for id in ids {
+        let (mut inventory, mut next) = inventory::copy(sim, id).unwrap();
+        next.slots.clear();
+        for slot in 0..if id == RUNNER { count } else { 0 } {
+            let mut sword = next.mint("katana", 2, 1, &items).unwrap();
+            sword.instance_id = Some(format!("sword-{slot}"));
+            sword.crafted_by = Some("Runner".to_string());
+            next.slots.insert(slot.to_string(), sword);
+        }
+        inventory::commit(sim, &mut inventory, next, "craft", None).unwrap();
+    }
+    sim.combat.actor_mut(RUNNER).unwrap().hp = 5;
+    scene.click();
+    scene.run(200, |_| {});
+    assert!(scene.sim.combat.actor(RUNNER).unwrap().dead);
+    assert!(scene.sim.inventories[&RUNNER].bag.slots.is_empty());
+    scene.sim.inventories[&HUNTER].bag.drops.len()
+}
+
+#[test]
+fn a_bow_kill_leaves_half_the_load_for_the_hunter() {
+    assert_eq!(loot_from_a_kill(8), 4);
+    assert_eq!(loot_from_a_kill(0), 0);
+    assert_eq!(loot_from_a_kill(1), 1);
 }
