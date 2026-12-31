@@ -463,6 +463,9 @@ func _install_flinch(rig: Skeleton3D) -> void:
 	flinch.tall = model_height
 	if species in Strike.WILDLIFE:
 		flinch.fit_shove() # They have an authored hit clip. Only add the push.
+		var meadow := preload("res://scripts/meadow_motion.gd").new()
+		rig.add_child(meadow)
+		meadow.setup(self)
 	elif species=="ossivar":
 		flinch.eyes = boss_motion.eyes
 	elif species not in STRIDE_DRAGONS and species not in ["orivane","kharoz","veyl","vorrakh"]:
@@ -655,7 +658,10 @@ func _physics_process(delta: float) -> void:
 	velocity.z = dir.z * move_speed
 	rotation.y = lerp_angle(rotation.y, atan2(dir.x, dir.z) + yaw_offset,
 			minf(1.0, TURN_RATE * delta))
-	_play(String(_clips.get("walk", "")))
+	if species in Strike.WILDLIFE and _paced():
+		_dragon_stride(move_speed,delta)
+	else:
+		_play(String(_clips.get("walk", "")))
 	var before := global_position
 	_step_body(delta)
 	# If we are pressed into a wall, or slid almost nowhere, pick another spot.

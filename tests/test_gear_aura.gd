@@ -211,5 +211,23 @@ func _run() -> void:
 			for endpoint in outline:
 				var pos := cam.unproject_position(player._weapon.to_global(endpoint))
 				_check(bounds.has_point(pos), "%s clips at %s" % [key, pos])
+	# Drag the winged bow setup through a full turn in both directions.
+	portrait.dress({"main_hand":["recurve_bow",6], "back":["relic_black_dragon",6]})
+	await process_frame
+	var start := player.transform
+	var framing := cam.get_camera_projection()
+	var camera_pose := cam.get_camera_transform()
+	for direction in [-1, 1]:
+		for i in 12:
+			var drag := InputEventMouseMotion.new()
+			drag.button_mask = MOUSE_BUTTON_MASK_LEFT
+			drag.relative.x = direction * TAU / 12.0 / .015
+			portrait.gui_input.emit(drag)
+			await process_frame
+			var turn := Basis(Vector3.UP, direction * TAU * (i+1) / 12.0)
+			_check(player.basis.is_equal_approx(turn * start.basis), "Portrait rotation")
+			_check(player.position.is_equal_approx(start.origin), "Portrait pivot drift")
+			_check(cam.get_camera_projection() == framing, "Portrait zoom changed during drag")
+			_check(cam.get_camera_transform().is_equal_approx(camera_pose), "Portrait camera moved")
 	print("Gear aura: 6 tiers, 4 shields, %d loadouts x 12 angles, %d failures" % [player.LOADOUTS.size(), failures])
 	quit(int(failures > 0))

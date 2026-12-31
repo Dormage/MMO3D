@@ -19,3 +19,21 @@ vec3 stroke_position(vec3 rest) {
 	pos.z -= reach * (sweep * 0.64 + 0.16 * stroke + 0.032 * sin(phase * 2.0));
 	return pos;
 }
+
+// ViewCutaway excludes the patch and shell layers and clips nearby scenery.
+// The raised part of a wing can cross that same near plane. Keep its screen
+// coordinates and compress only its nearest depths into a narrow band just
+// inside the reveal camera. Preserve depth order between membrane and glints.
+const uint CUTAWAY_EXCLUDED = (1u << 18u) | (1u << 19u);
+const float NEAR_BAND = 0.04;
+
+vec4 relic_clip(vec4 clip, uint layers) {
+	if ((layers & CUTAWAY_EXCLUDED) == 0u && clip.w > 0.) {
+		float depth = clip.z/clip.w;
+		float start = 1.0 - NEAR_BAND;
+		if (depth > start) {
+			clip.z = clip.w * (1.0 - NEAR_BAND / (1.0 + (depth - start) / NEAR_BAND));
+		}
+	}
+	return clip;
+}

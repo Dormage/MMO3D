@@ -2,6 +2,15 @@
 
 The original DS4 report is in `.path_audit/report/ALL_MAPS.md`. Its files were left intact. The [regression fixture](../tests/path_audit.csv) lists every accepted route by report ID. Coordinates and lengths are in millimetres. The client column records the original walk.
 
+## Current scenery and manual movement
+
+The audit runs each of the 479 pairs in both directions. It checks every grid edge, the length budget in `after_mm`, every shortcut in the manual movement plan and arrival at the exact destination. A smoothed route must be no longer than its grid route.
+
+- In Graveyard, 13 pairs now use nearby walkable cell centres because the old endpoints were removed. Walk 023 keeps its endpoints and goes around the gravestones. These 14 rows have new distance budgets and blank `before_mm` and `client_walk_mm` fields because the historical measurements used different geometry. The original fixture is available at commit `7ec38b46`. Walk 045 now covers the route around the large tree. The separate clearing test starts 0.5 m east and checks that the original start, the shortcut through the graves and the tree remain blocked.
+- In Dragon Lair and Wetlands, local floor probes restore 11 and 3 cells respectively. The probes run after gap filling to avoid expanding into the next row. Each added cell requires ground, capsule clearance and a supported connection to the spawn component. The original walk budgets still apply on both maps.
+
+## Original audit results
+
 I reproduced all 611 original planner outputs and replayed the Godot controller with static map furniture enabled and dynamic actors disabled. All 479 accepted tracks matched before changes. After rebaking, I ran the Rust manual movement planner on all 611 pairs again. None of the 132 rejected candidates got a longer route. I also repeated the client walks on both maps with changed client geometry. All accepted walks still succeeded. These are headless tests with static obstacles.
 
 | Region | Candidates | Accepted | Before (m) | After (m) | Grid minimum | Raw gap > 0.25 m |
@@ -38,7 +47,8 @@ The raw gap column counts only the report's distance condition. It does not chec
 From the repository root, run the following with the Rust toolchain and Pillow available.
 
 ```sh
-cargo test --manifest-path backend_v2/Cargo.toml --release --locked --lib --test path_audit -- --include-ignored
+cargo test --manifest-path backend_v2/Cargo.toml --release --locked --test path_audit --test manual_walk
+cargo test --manifest-path backend_v2/Cargo.toml --release --locked --lib checked_in_stamps_match_current_sources -- --ignored
 python3 tools/build_minimaps.py --check
 ```
 

@@ -100,7 +100,7 @@ def feather(p,q,w,c):
     tube([a,a.lerp(b,.38),a.lerp(b,.77),b],[(w*.4,.04),(w,.085),(w*.65,.05),(.005,.005)],c,5,(0,1,0))
 
 
-def export(animate, extra_clips=(), *, clip_lengths=None, export_tangents=False, flow=None):
+def export(animate, extra_clips=(), *, clip_lengths=None, export_tangents=False, flow=None, paint=None):
     """`flow(index, point)` adds a second UV layer: how far along the body each vertex is, 0..1."""
     global rig,frame,t,act,clip
     mesh=bpy.data.meshes.new(key.title())
@@ -132,6 +132,8 @@ def export(animate, extra_clips=(), *, clip_lengths=None, export_tangents=False,
         for loop in mesh.loops:
             second.data[loop.index].uv=(flow(loop.vertex_index,mesh.vertices[loop.vertex_index].co),0)
         mesh.uv_layers.active_index=0
+    if paint:
+        paint(mesh)
     arm=bpy.data.armatures.new(key.title())
     rig=bpy.data.objects.new(key.title(),arm)
     link(rig)
@@ -174,6 +176,8 @@ def export(animate, extra_clips=(), *, clip_lengths=None, export_tangents=False,
     scene.frame_end=clip_lengths.get('Idle',96) if clip_lengths else 96
     scene.frame_set(0)
     tangent_options = {'export_tangents': True} if export_tangents else {}
+    if paint:
+        tangent_options["export_vertex_color"] = "ACTIVE"
     bpy.ops.export_scene.gltf(filepath=str(out),export_format='GLB',use_active_scene=True,
         export_animation_mode='NLA_TRACKS',export_anim_single_armature=False,export_force_sampling=True,
         export_frame_range=False,export_optimize_animation_size=True,**tangent_options)

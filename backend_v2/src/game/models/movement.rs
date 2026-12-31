@@ -209,6 +209,26 @@ impl MovementState {
         }
     }
 
+    /// The nearer endpoint is a local navigation anchor only on a grid edge.
+    /// Arbitrary segments can span an entire town or begin between centers.
+    pub(crate) fn on_grid_edge(&self, map: &NavigationMap) -> bool {
+        let step = map.cell_millimetres();
+        let centered =
+            |p: Point| p.x.rem_euclid(step) == step / 2 && p.y.rem_euclid(step) == step / 2;
+        centered(self.from)
+            && self.toward.is_none_or(|end| {
+                centered(end) && self.from.horizontal().chebyshev_distance(end.horizontal()) <= step
+            })
+    }
+
+    pub(crate) fn navigation_anchor(&self, map: &NavigationMap) -> Option<Point> {
+        if self.on_grid_edge(map) {
+            return Some(self.anchor());
+        }
+        let id = map.surface(self.position, map.cell_millimetres() / 2);
+        (id >= 0).then(|| map.point(id))
+    }
+
     /// Only the planner supplies paths, including the verified start node.
     pub fn start_moving_along(&mut self, incoming: MovementOwner, path: &[Point], tick: i64) {
         self.waypoints.clear();
@@ -241,8 +261,8 @@ impl MovementState {
         self.remember_path_direction();
     }
 
-    /// Start a forced path from the current interpolated position. Java
-    /// `MovementPlanner.requestMovement` replaces the previous path.
+    /// Replace the route from the current interpolated position. The supplied
+    /// waypoints exclude the starting position.
     pub fn start_moving_fresh(&mut self, incoming: MovementOwner, path: &[Point], tick: i64) {
         self.waypoints.clear();
         self.waypoints.extend(path.iter().copied());

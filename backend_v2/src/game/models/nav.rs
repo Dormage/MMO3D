@@ -628,6 +628,94 @@ impl NavigationMap {
         cells
     }
 
+    /// Trace a player segment through every cell boundary, including brief
+    /// crossings missed by fixed-distance samples. The destination is a baked
+    /// center, but a new click can start between centers. Never infer a link
+    /// from occupancy alone: adjacent cells may be separated by a wall.
+    pub fn can_walk_segment(&self, from: Point, to: Point) -> bool {
+        let mut cell = self.surface(from, STEP / 2);
+        let goal = self.surface(to, 0);
+        if cell < 0 || goal < 0 || self.point(goal) != to || self.is_blocked(goal) {
+            return false;
+        }
+        // Keep explicitly swept single steps, including narrow diagonals.
+        if self.point(cell) == from && self.can_step(cell, goal) {
+            return true;
+        }
+        if self.is_blocked(cell) {
+            return false;
+        }
+        let dx = i64::from(to.x) - i64::from(from.x);
+        let dy = i64::from(to.y) - i64::from(from.y);
+        let x_dir = if dx > 0 { 0 } else { 1 };
+        let y_dir = if dy > 0 { 2 } else { 3 };
+        let boundary = |v: i32, delta: i64| {
+            let offset = v.rem_euclid(STEP);
+            i64::from(if delta > 0 { STEP - offset } else { offset })
+        };
+        let mut x = boundary(from.x, dx);
+        let mut y = boundary(from.y, dy);
+        let mut previous = None;
+        while cell != goal {
+            // Compare x/|dx| and y/|dy| exactly, even at grid corners.
+            let cross_x = dy == 0 || (dx != 0 && x * dy.abs() <= y * dx.abs());
+            let cross_y = dx == 0 || (dy != 0 && y * dx.abs() <= x * dy.abs());
+            let (distance, extent) = if cross_x {
+                (x, dx.abs())
+            } else {
+                (y, dy.abs())
+            };
+            if distance > extent {
+                return false;
+            }
+            let next = if cross_x && cross_y {
+                // Both sides must connect to the same floor at a corner.
+                let a = self.neighbor(cell, x_dir);
+                let b = self.neighbor(cell, y_dir);
+                if a < 0 || b < 0 || self.neighbor(a, y_dir) != self.neighbor(b, x_dir) {
+                    return false;
+                }
+                previous = None;
+                self.neighbor(a, y_dir)
+            } else {
+                let dir = if cross_x { x_dir } else { y_dir };
+                let next = self.neighbor(cell, dir);
+                // At a bend in the grid traversal require clearance on the
+                // other side too. Otherwise the line can shave a blocked corner.
+                if let Some((before, last)) = previous
+                    && last != dir
+                {
+                    let side = self.neighbor(before, dir);
+                    if side < 0 || self.neighbor(side, last) != next {
+                        return false;
+                    }
+                }
+                previous = Some((cell, dir));
+                next
+            };
+            if next < 0 {
+                return false;
+            }
+            // Linear height interpolation must follow the floor on both
+            // sides of each crossing. Retain waypoints at crests and dips.
+            let height = from.height as f64
+                + (to.height - from.height) as f64 * distance as f64 / extent as f64;
+            for id in [cell, next] {
+                if (self.point(id).height as f64 - height).abs() > (STEP / 2) as f64 {
+                    return false;
+                }
+            }
+            cell = next;
+            if cross_x {
+                x += i64::from(STEP);
+            }
+            if cross_y {
+                y += i64::from(STEP);
+            }
+        }
+        true
+    }
+
     pub fn can_step(&self, from: i32, to: i32) -> bool {
         if from < 0 || to < 0 || from as usize >= self.size() || to as usize >= self.size() {
             return false;
@@ -671,6 +759,24 @@ mod tests {
 
     fn load(region: &str) -> NavigationMap {
         NavigationMap::load(&maps_dir().join(format!("{region}.nav"))).unwrap()
+    }
+
+    #[test]
+    fn walk_shortcut_respects_walls_and_changes_in_elevation() {
+        let mut map = load("town");
+        let from = map.point(map.unique_surface(WorldPosition::new(250, 4250)));
+        let to = map.point(map.unique_surface(WorldPosition::new(3250, 4250)));
+        assert!(map.can_walk_segment(from, to));
+        let mid = map.unique_surface(WorldPosition::new(1750, 4250)) as usize;
+        let floor = map.nodes[mid].height;
+        map.nodes[mid].height += 400;
+        assert!(!map.can_walk_segment(from, to));
+        map.nodes[mid].height = floor;
+        let east = map.nodes[mid].edges[0] as usize;
+        map.nodes[mid].edges[0] = -1;
+        map.nodes[east].edges[1] = -1;
+        assert!(!map.can_walk_segment(from, to));
+        assert!(!map.can_walk_segment(to, from));
     }
 
     #[test]

@@ -10,9 +10,9 @@ extends RefCounted
 const NORMAL := 2. # Ground speed of nearly every monster, in m/s.
 const FAST := {"gloomfang":4.}
 
-const PAWS := [["LegBL","","PawBL",.75],["LegBR","","PawBR",.25],["LegFL","","PawFL",.25],["LegFR","","PawFR",.75]]
-const HOOVES := [["LegBL","","HoofBL",.75],["LegBR","","HoofBR",.25],["LegFL","","HoofFL",.25],["LegFR","","HoofFR",.75]]
-const AMBLE := [["LegBL","","PawBL",.25],["LegBR","","PawBR",.75],["LegFL","","PawFL",.5],["LegFR","","PawFR",0.]]
+const PAWS := [["LegBL","ShinBL","PawBL",.75],["LegBR","ShinBR","PawBR",.25],["LegFL","ShinFL","PawFL",.25],["LegFR","ShinFR","PawFR",.75]]
+const HOOVES := [["LegBL","ShinBL","HoofBL",.75],["LegBR","ShinBR","HoofBR",.25],["LegFL","ShinFL","HoofFL",.25],["LegFR","ShinFR","HoofFR",.75]]
+const AMBLE := [["LegBL","ShinBL","PawBL",.25],["LegBR","ShinBR","PawBR",.75],["LegFL","ShinFL","PawFL",.5],["LegFR","ShinFR","PawFR",0.]]
 const BIRD := [["LegL","","FootL",.25],["LegR","","FootR",.75]]
 const OUTLAW := [["Leg1","Boot1","",.52],["Leg-1","Boot-1","",.02]]
 const SIX := [["Leg10","","",0.],["Leg11","","",.5],["Leg12","","",0.],["Leg-10","","",.5],["Leg-11","","",0.],["Leg-12","","",.5]]
@@ -56,6 +56,7 @@ static func bake(species: String, model: Node3D, player: AnimationPlayer, clip: 
 		var last := rig.find_bone(row[2] if row[2] else row[1] if row[1] else row[0])
 		var leg := {"upper":upper,"lower":rig.find_bone(row[1]) if row[1] else -1,"foot":rig.find_bone(row[2]) if row[2] else -1,
 			"at":fposmod(row[3]+(info.get("run",0.) if role=="run" else 0.),1.),"last":last}
+		leg.heavy = info.legs == AMBLE
 		leg.hip = (place*rig.get_bone_global_rest(upper)).origin
 		var points: Array = soles[i]
 		var middle := Vector3.ZERO
@@ -71,7 +72,7 @@ static func bake(species: String, model: Node3D, player: AnimationPlayer, clip: 
 	var duty := clampf(.7-.23*froude,.36,.62)
 	var length := tall*clampf(.6+.45*froude,.7,1.2)
 	var seconds := length/speed/duty
-	var frames := maxi(10,ceili(seconds*40.))
+	var frames := maxi(10,ceili(seconds*(72. if info.legs == AMBLE else 40.)))
 	var out := _retime(clip,seconds)
 	var chain := {}
 	for leg in legs:
@@ -117,7 +118,10 @@ static func _step(p: float, duty: float, length: float, lift: float) -> Vector3:
 	return Vector3(z,lift*pow(sin(PI*u),1.2),(24.+14.*sin(PI*minf(1.,u*1.8)))*(1.-smoothstep(.15,.85,u)))
 
 static func _solve(leg: Dictionary, rig: Skeleton3D, place: Transform3D, base: Transform3D, p: float, duty: float, length: float, tall: float, key: Callable) -> void:
-	var step := _step(p,duty,length,tall*.2)
+	# A broad elephant pad rolls only slightly before the leg swings forward.
+	var step := _step(p,duty,length,tall*(.095 if leg.heavy else .2))
+	if leg.heavy:
+		step.z *= .44
 	var hip := base*rig.get_bone_rest(leg.upper).origin
 	var goal: Vector3 = leg.end+Vector3(0,step.y,step.x)
 	var foot := Quaternion(Vector3.RIGHT,deg_to_rad(step.z)) if leg.foot >= 0 else Quaternion.IDENTITY

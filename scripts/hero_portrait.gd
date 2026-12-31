@@ -6,7 +6,6 @@ var facing := -.37
 var on_dais := false
 var _fit_pending := false
 var _face_only := false
-var _base_fov := 34.0
 
 func _ready() -> void:
 	expand_mode = EXPAND_IGNORE_SIZE
@@ -47,8 +46,6 @@ func _spin(e: InputEvent) -> void:
 	if e is InputEventMouseMotion and e.button_mask & MOUSE_BUTTON_MASK_LEFT:
 		facing += e.relative.x*.015
 		mannequin.rotation.y = facing
-		if not on_dais:
-			_fit_pending = not _face_only
 
 func focus_face(close_up: bool) -> void:
 	_face_only = close_up
@@ -110,11 +107,29 @@ func _frame_weapon() -> void:
 	if on_dais:
 		_frame_dais(DAIS_HEIGHT)
 		return
-	_base_fov = 39.0 if mannequin.weapon_key() in ["scythe","long_spear","trident","great_bow"] else 34.0
-	preview.get_camera_3d().fov = _base_fov
+	_frame_inventory(2.95)
 
-# Wait for the new grip to settle. Fit only on dress/rotation so idle breathing
-# never pumps the camera, and preserve the separate HUD face framing.
+const INVENTORY_PITCH := deg_to_rad(5.)
+
+func _frame_inventory(height: float) -> void:
+	var cam := preview.get_camera_3d()
+	cam.projection = Camera3D.PROJECTION_ORTHOGONAL
+	cam.rotation.x = -INVENTORY_PITCH
+	cam.size = height
+	cam.position = Vector3.UP * _inventory_center() + cam.basis.z * 9.
+
+func _inventory_center() -> float:
+	return 1.58 if mannequin._levitating() else 1.13
+
+# A point sweeps a circle around the mannequin's vertical axis. Fit its
+# entire projection so neither camera scale nor the pivot changes on drag.
+func _turn_height(point: Vector3, margin: float) -> float:
+	var radius := Vector2(point.x, point.z).length()
+	var half_width := (radius + margin) * preview.size.y / preview.size.x
+	var half_height := absf(point.y - _inventory_center()) * cos(INVENTORY_PITCH)
+	return 2. * maxf(half_width, half_height + radius * sin(INVENTORY_PITCH) + margin)
+
+# Wait for the new grip to settle before measuring the equipped gear.
 func _fit_glow() -> void:
 	if not _fit_pending:
 		return
@@ -122,53 +137,26 @@ func _fit_glow() -> void:
 	if on_dais:
 		_fit_dais()
 		return
-	var cam := preview.get_camera_3d()
+	var height := 2.95
 	var weapon: Node3D = mannequin._weapon
-	if not weapon or not weapon.visible:
-		return
-	var aspect := float(preview.size.x) / preview.size.y
-	var slope := tan(deg_to_rad(_base_fov) * 0.5)
-	var offset := 0.0
-	var ends: PackedVector3Array = weapon.get_meta("aura_ends", PackedVector3Array())
-	# On a hook the widest part is before the tip. Leave room for the
-	# moving strands around it as the character rotates.
-	var margin := 0.13
-	if weapon.has_meta("aura_arc"):
-		margin = 0.27
-		ends = ends.duplicate()
-		ends.append_array(weapon.get_meta("aura_arc"))
-	if not mannequin._is_bow:
-		for i in ends.size():
-			if i == 1: # Pommel
-				continue
-			var front := cam.to_local(weapon.to_global(ends[i]))
-			var overhang := absf(front.x) + margin - slope * aspect * -front.z
-			if overhang > absf(offset):
-				offset = signf(front.x) * minf(overhang, 0.38)
-	for point in ends:
-		var p := cam.to_local(weapon.to_global(point))
-		slope = maxf(slope, (absf(p.x-offset) + margin) / (-p.z * aspect))
-		slope = maxf(slope, (absf(p.y) + margin) / -p.z)
-	# A long sword shifts the crop toward the weapon. Keep the opposite
-	# edge wide enough for a round ward, even with an unenchanted main hand.
+	if weapon and weapon.visible:
+		var margin := .27 if weapon.has_meta("aura_arc") else .13
+		for key in ["aura_ends", "aura_arc"]:
+			for point in weapon.get_meta(key, PackedVector3Array()):
+				height = maxf(height, _turn_height(weapon.to_global(point), margin))
 	var shield: Node3D = mannequin._shield
 	var disc := shield.get_node_or_null("Ward") as MeshInstance3D if shield else null
 	if disc and disc.mesh is QuadMesh:
-		var radius: float = disc.mesh.size.x * 0.47
+		var radius: float = disc.mesh.size.x * .47
 		for i in 16:
-			var rim := Vector3.RIGHT.rotated(Vector3.BACK, TAU*i/16.0) * radius
-			var p := cam.to_local(disc.to_global(rim))
-			slope = maxf(slope, (absf(p.x-offset) + 0.04) / (-p.z * aspect))
-			slope = maxf(slope, (absf(p.y) + 0.04) / -p.z)
-	var relic := mannequin._sk.find_child("BossRelic",true,false) as MeshInstance3D
+			var rim := Vector3.RIGHT.rotated(Vector3.BACK, TAU*i/16.) * radius
+			height = maxf(height, _turn_height(disc.to_global(rim), .04))
+	var relic := mannequin._sk.find_child("BossRelic", true, false) as MeshInstance3D
 	if relic:
-		# Project the actual outline including the downstroke and the outer tips.
-		offset = 0.
-		var bounds := relic.mesh.get_aabb().grow(.13)
-		for i in 8:
-			var corner := bounds.get_endpoint(i)
-			var p := cam.to_local(relic.to_global(corner))
-			slope = maxf(slope,(absf(p.x)+.16)/(aspect*maxf(1.0,-p.z)))
-			slope = maxf(slope,(absf(p.y)+.41)/maxf(1.0,-p.z))
-	cam.h_offset = offset
-	cam.fov = rad_to_deg(2.0 * atan(slope))
+		# Keep the armor readable in the narrow portrait. Only compact this
+		# preview's wings, once per attachment even on repeated bag refreshes.
+		if not relic.has_meta("portrait_scale"):
+			relic.set_meta("portrait_scale", relic.scale)
+		relic.scale = relic.get_meta("portrait_scale") * .43
+		height = maxf(height, 5.2)
+	_frame_inventory(height)

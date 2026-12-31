@@ -9,7 +9,7 @@ void vertex() {
 	vec3 view = (MODELVIEW_MATRIX * vec4(pivot,1.0)).xyz;
 	view.xy += (UV*2.0-1.0) * UV2.x * length(MODEL_MATRIX[0].xyz);
 	view.z += min(0.23,UV2.x*0.52);
-	POSITION = PROJECTION_MATRIX * vec4(view,1.0);
+	POSITION = relic_clip(PROJECTION_MATRIX * vec4(view,1.0), CAMERA_VISIBLE_LAYERS);
 }
 
 void fragment() {

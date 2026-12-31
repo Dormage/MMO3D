@@ -76,10 +76,6 @@ static func install(species:String,model:Node,player:AnimationPlayer,clips:Dicti
 	player.add_animation_library("Motion",libraries[species])
 	for role in ["idle","walk","run","attack"]:
 		clips[role] = "Motion/"+role
-	if species == "bear_cub":
-		var rig := model.find_children("*","Skeleton3D",true,false)[0] as Skeleton3D
-		for bone in ["Head","EarL","EarR"]:
-			rig.set_bone_pose_scale(rig.find_bone(bone),Vector3.ONE*1.16)
 	var profile:Array = PROFILES[species]
 	for part:MeshInstance3D in model.find_children("*","MeshInstance3D",true,false):
 		for i in part.mesh.get_surface_count():

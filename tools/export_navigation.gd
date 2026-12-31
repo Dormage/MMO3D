@@ -222,21 +222,11 @@ func _close_edges(mesh: NavigationMesh) -> void:
 				var cross := pos[2-axis]/STEP-.5
 				if absf(cross-roundf(cross))<.00002:
 					sample(pos)
-	# Recast erodes the ground between the west market stalls and the
-	# cemetery clearing. Probe only these locally surveyed floor bands.
-	if region=="desert":
-		# Recover the seam between the market survey and the new west paving.
-		_probe_ground(Rect2(-35,-1.5,4,3),.11)
-		_probe_ground(Rect2(-43.5,18,1.5,9),.1)
-		_probe_ground(Rect2(-42,26,8.5,1),.05)
-	if region=="graveyard":
-		_probe_ground(Rect2(-83,-34,7.5,9),.2)
 	_repair_seams()
 
 # New samples still require capsule clearance, supported edges and a path
 # to spawn. Never replace an existing surface or reach up onto a roof.
-func _probe_ground(bounds: Rect2,height: float) -> void:
-	var grid := _single_layers()
+func _probe_ground(grid: Dictionary,bounds: Rect2,height: float) -> void:
 	for x in range(roundi(bounds.position.x/STEP),roundi(bounds.end.x/STEP)):
 		for z in range(roundi(bounds.position.y/STEP),roundi(bounds.end.y/STEP)):
 			if grid.has(Vector2i(x,z)): continue
@@ -245,7 +235,8 @@ func _probe_ground(bounds: Rect2,height: float) -> void:
 			ray.to = p-Vector3.UP*.4
 			var hit := space.intersect_ray(ray)
 			if not hit.is_empty() and hit.normal.y>=.7 and not game.nav.is_water(hit.position):
-				_register(hit.position)
+				var id := _register(hit.position)
+				if id>=0: grid[Vector2i(x,z)] = id
 
 const DIRECTIONS := [Vector2i.RIGHT,Vector2i.LEFT,Vector2i.DOWN,Vector2i.UP]
 
@@ -288,6 +279,15 @@ func _diagonals() -> PackedVector3Array:
 
 func _repair_seams() -> void:
 	var grid := _single_layers()
+	# Recast erodes the ground between the west market stalls and the
+	# cemetery clearing. Probe only these locally surveyed floor bands.
+	if region=="desert":
+		# Recover the seam between the market survey and the new west paving.
+		_probe_ground(grid,Rect2(-35,-1.5,4,3),.11)
+		_probe_ground(grid,Rect2(-43.5,18,1.5,9),.1)
+		_probe_ground(grid,Rect2(-42,26,8.5,1),.05)
+	if region=="graveyard":
+		_probe_ground(grid,Rect2(-83,-34,7.5,9),.2)
 	var gaps := {}
 	for cell: Vector2i in grid:
 		var id: int = grid[cell]
@@ -314,6 +314,18 @@ func _repair_seams() -> void:
 			var other := _register(p)
 			if other>=0: gaps[target] = other
 	grid.merge(gaps)
+	# Probe the surveyed margins after seam filling so they cannot seed a
+	# second row of cells towards the rocks or the water. Like other repairs,
+	# every new edge below must pass the midpoint and swept capsule checks.
+	if region=="dragon_lair":
+		# West crystal shelf and the diagonal edge of the east outcrop.
+		_probe_ground(grid,Rect2(-28,12.5,4,STEP),0.)
+		for i in 3:
+			_probe_ground(grid,Rect2(17.5+i*STEP,17.5-i*STEP,STEP,STEP),0.)
+	if region=="wetlands":
+		# Dry paving at the Lantern Deep approach and the southern bank.
+		_probe_ground(grid,Rect2(40,10.5,STEP,STEP),1.)
+		_probe_ground(grid,Rect2(-13,15.5,1,STEP),.18)
 	for cell: Vector2i in grid:
 		var id: int = grid[cell]
 		if id<0: continue

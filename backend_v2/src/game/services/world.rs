@@ -200,7 +200,11 @@ impl World {
         let Ok(mut state) = MovementState::new(map.point(start), PLAYER_SPEED) else {
             return result;
         };
-        if map.can_step(start, end) {
+        if end >= 0 && location.progress > 0 && map.can_walk_segment(location.start, map.point(end))
+        {
+            state = MovementState::new(location.start, PLAYER_SPEED).expect("valid player speed");
+            state.restore_edge(map.point(end), location.progress);
+        } else if map.can_step(start, end) {
             state.restore_edge(map.point(end), location.progress);
         }
         self.replace_player(
@@ -503,7 +507,8 @@ impl World {
         {
             return false;
         }
-        self.clear(region, player.movement.anchor(), anchor)
+        self.anchor(id)
+            .is_some_and(|from| self.clear(region, from, anchor))
     }
 
     pub fn clear(&self, region: &str, start: Point, anchor: Point) -> bool {
@@ -513,7 +518,10 @@ impl World {
     }
 
     pub fn anchor(&self, id: i64) -> Option<Point> {
-        self.player(id).map(|player| player.movement.anchor())
+        let player = self.player(id)?;
+        player
+            .movement
+            .navigation_anchor(self.maps.get(&player.region)?)
     }
 
     pub(crate) fn approach_resource(&mut self, id: i64, target: Point, tick: i64) -> bool {
@@ -767,10 +775,10 @@ impl World {
     }
 
     pub(crate) fn relocate(&mut self, id: i64, destination: Point) {
-        let Some((region, anchor)) = self
-            .player(id)
-            .map(|player| (player.region.clone(), player.movement.anchor()))
-        else {
+        let Some(anchor) = self.anchor(id) else {
+            return;
+        };
+        let Some(region) = self.player(id).map(|player| player.region.clone()) else {
             return;
         };
         let Some(map) = self.maps.get(&region) else {
@@ -940,6 +948,50 @@ mod tests {
     fn world() -> World {
         let maps_dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("maps");
         World::load_regions(&maps_dir, &regions::ALL).unwrap()
+    }
+
+    #[test]
+    fn manual_walk_keeps_a_local_anchor_and_restores_mid_segment() {
+        let mut world = world();
+        assert_eq!(world.spawn(1, "town"), WorldResult::Spawned);
+        let goal = WorldPosition::new(3250, 6250);
+        assert_eq!(world.move_to(1, goal, 0), WorldResult::Accepted);
+        assert_eq!(world.remaining_route(1).len(), 1);
+        for tick in 1..40 {
+            world.advance(1, tick).unwrap();
+            let position = world.position(1).unwrap();
+            let anchor = world.anchor(1).unwrap();
+            assert!(
+                anchor
+                    .horizontal()
+                    .chebyshev_distance(position.horizontal())
+                    <= 250
+            );
+        }
+        let here = world.position(1).unwrap();
+        let other = WorldPosition::new(-1250, 5250);
+        assert_eq!(world.move_to(1, other, 40), WorldResult::Accepted);
+        assert_eq!(world.remaining_route(1).len(), 1);
+        assert_eq!(world.location(1).unwrap().start, here);
+        for tick in 41..61 {
+            world.advance(1, tick).unwrap();
+        }
+        world.stop(1, 61);
+        assert_eq!(
+            world.restore(2, "town", world.location(1)),
+            WorldResult::Spawned
+        );
+        assert_eq!(world.position(1), world.position(2));
+        assert_eq!(world.anchor(1), world.anchor(2));
+        assert!(world.remaining_route(2).is_empty());
+        assert!(world.chase(2, here, 62));
+        let first = world.remaining_route(2)[0];
+        assert!(
+            first
+                .horizontal()
+                .chebyshev_distance(world.position(2).unwrap().horizontal())
+                <= 250
+        );
     }
 
     #[test]

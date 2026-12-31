@@ -8,6 +8,7 @@ varying vec3 rest;
 void vertex() {
 	rest = VERTEX;
 	VERTEX = stroke_position(rest);
+	POSITION = relic_clip(PROJECTION_MATRIX * MODELVIEW_MATRIX * vec4(VERTEX,1.), CAMERA_VISIBLE_LAYERS);
 }
 
 void fragment() {
