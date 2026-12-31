@@ -214,6 +214,7 @@ if (!calm) {
 // Downloads
 {
   const agent = navigator.userAgent;
+  const labels = [];
   const yours = /Android|iPhone|iPad/.test(agent) ? "" : /Windows/.test(agent) ? "windows" : /Mac/.test(agent) ? "macos" : /Linux/.test(agent) ? "linux" : "";
   for (const [id, name] of [["windows", "Windows"], ["linux", "Linux"], ["macos", "macOS"]]) {
     const { url, size } = (site.downloads || {})[id] || {};
@@ -221,9 +222,16 @@ if (!calm) {
       : make("span", { className: "btn", textContent: "Coming soon" });
     if (url) button.setAttribute("aria-label", `Download for ${name}`);
     else button.setAttribute("aria-disabled", "true");
+    const label = make("p", {});
+    const show = version => { label.textContent = [id === yours && "Looks like your system", url && version, url && size].filter(Boolean).join(", "); };
+    show("");
+    labels.push(show);
     $("cards").append(make("div", { className: id === yours ? "card yours" : "card" },
-      make("h3", { textContent: name }), make("p", { textContent: [id === yours && "Looks like your system", url && size].filter(Boolean).join(", ") }), button));
+      make("h3", { textContent: name }), label, button));
   }
+  // The released version, from the feed that installed games update from.
+  fetch("downloads/updates/latest.json", { cache: "no-cache" }).then(reply => reply.json())
+    .then(feed => { for (const show of labels) show(`Version ${JSON.parse(feed.latest).build}`); }).catch(() => {});
 }
 
 // Questions

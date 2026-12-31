@@ -6,10 +6,11 @@ window.SITE = {
   leaderboardUrl: "/api/leaderboard",
   leaderboardSeconds: 10,
 
-  // Direct links to the client downloads, with an optional size label.
+  // Direct links to the client downloads, with an optional size label. The page
+  // adds the version number from the update feed (downloads/updates/latest.json).
   downloads: {
-    windows: { url: "downloads/MMOBPG-Windows.zip", size: "Version 11, 1.2 GB" },
-    linux: { url: "downloads/MMOBPG-Linux.tar.gz", size: "Version 11, 1.2 GB" },
+    windows: { url: "downloads/MMOBPG-Windows.zip", size: "1.2 GB" },
+    linux: { url: "downloads/MMOBPG-Linux.tar.gz", size: "1.2 GB" },
     macos: { url: "", size: "" }
   },
 
