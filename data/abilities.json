@@ -616,7 +616,7 @@
     "execution_time_ms": 900,
     "base_power": 3,
     "skill_power_multiplier": 0.0,
-    "attack_power_multiplier": 1.0,
+    "attack_power_multiplier": 0.34,
     "description": "Hit the same target 3 times for 3 base damage per hit. Extended Reach: damage scales from 0.5x at point-blank to 2.0x at max range.",
     "icon": "skills_triple_jab.png"
   },
@@ -628,7 +628,7 @@
     "execution_time_ms": 900,
     "base_power": 4,
     "skill_power_multiplier": 0.0,
-    "attack_power_multiplier": 1.0,
+    "attack_power_multiplier": 0.34,
     "description": "Hit the same target 3 times for 4 base damage per hit. Extended Reach: damage scales from 0.5x at point-blank to 2.0x at max range.",
     "icon": "skills_triple_jab.png"
   },
@@ -640,7 +640,7 @@
     "execution_time_ms": 900,
     "base_power": 5,
     "skill_power_multiplier": 0.0,
-    "attack_power_multiplier": 1.0,
+    "attack_power_multiplier": 0.34,
     "description": "Hit the same target 3 times for 5 base damage per hit. Extended Reach: damage scales from 0.5x at point-blank to 2.0x at max range.",
     "icon": "skills_triple_jab.png"
   },
@@ -652,7 +652,7 @@
     "execution_time_ms": 900,
     "base_power": 6,
     "skill_power_multiplier": 0.0,
-    "attack_power_multiplier": 1.0,
+    "attack_power_multiplier": 0.34,
     "description": "Hit the same target 3 times for 6 base damage per hit. Extended Reach: damage scales from 0.5x at point-blank to 2.0x at max range.",
     "icon": "skills_triple_jab.png"
   },
@@ -664,7 +664,7 @@
     "execution_time_ms": 900,
     "base_power": 8,
     "skill_power_multiplier": 0.0,
-    "attack_power_multiplier": 1.0,
+    "attack_power_multiplier": 0.34,
     "description": "Hit the same target 3 times for 8 base damage per hit. Extended Reach: damage scales from 0.5x at point-blank to 2.0x at max range.",
     "icon": "skills_triple_jab.png"
   },
@@ -676,7 +676,7 @@
     "execution_time_ms": 900,
     "base_power": 11,
     "skill_power_multiplier": 0.0,
-    "attack_power_multiplier": 1.0,
+    "attack_power_multiplier": 0.34,
     "description": "Hit the same target 3 times for 11 base damage per hit. Extended Reach: damage scales from 0.5x at point-blank to 2.0x at max range.",
     "icon": "skills_triple_jab.png"
   },
@@ -1276,7 +1276,7 @@
     "cast_time_ms": 200,
     "execution_time_ms": 350,
     "base_power": 15,
-    "skill_power_multiplier": 1.0,
+    "skill_power_multiplier": 0.34,
     "attack_power_multiplier": 0.0,
     "description": "Deal 15 base damage three times. If hit at max melee range, apply Impale Slow.",
     "icon": "skills_impale.png"
@@ -1289,7 +1289,7 @@
     "cast_time_ms": 200,
     "execution_time_ms": 350,
     "base_power": 20,
-    "skill_power_multiplier": 1.0,
+    "skill_power_multiplier": 0.34,
     "attack_power_multiplier": 0.0,
     "description": "Deal 20 base damage three times. If hit at max melee range, apply Impale Slow.",
     "icon": "skills_impale.png"
@@ -1302,7 +1302,7 @@
     "cast_time_ms": 200,
     "execution_time_ms": 350,
     "base_power": 25,
-    "skill_power_multiplier": 1.0,
+    "skill_power_multiplier": 0.34,
     "attack_power_multiplier": 0.0,
     "description": "Deal 25 base damage three times. If hit at max melee range, apply Impale Slow.",
     "icon": "skills_impale.png"
@@ -1315,7 +1315,7 @@
     "cast_time_ms": 200,
     "execution_time_ms": 350,
     "base_power": 30,
-    "skill_power_multiplier": 1.0,
+    "skill_power_multiplier": 0.34,
     "attack_power_multiplier": 0.0,
     "description": "Deal 30 base damage three times. If hit at max melee range, apply Impale Slow.",
     "icon": "skills_impale.png"
@@ -1328,7 +1328,7 @@
     "cast_time_ms": 200,
     "execution_time_ms": 350,
     "base_power": 35,
-    "skill_power_multiplier": 1.0,
+    "skill_power_multiplier": 0.34,
     "attack_power_multiplier": 0.0,
     "description": "Deal 35 base damage three times. If hit at max melee range, apply Impale Slow.",
     "icon": "skills_impale.png"
@@ -1341,7 +1341,7 @@
     "cast_time_ms": 200,
     "execution_time_ms": 350,
     "base_power": 40,
-    "skill_power_multiplier": 1.0,
+    "skill_power_multiplier": 0.34,
     "attack_power_multiplier": 0.0,
     "description": "Deal 40 base damage three times. If hit at max melee range, apply Impale Slow.",
     "icon": "skills_impale.png"

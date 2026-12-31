@@ -912,7 +912,7 @@
     "execution_time_ms": 900,
     "cooldown_ms": 0,
     "base_power": 3,
-    "attack_power_multiplier": 1.0,
+    "attack_power_multiplier": 0.34,
     "skill_power_multiplier": 0.0,
     "icon": "triple_jab.png",
     "animation": null
@@ -930,7 +930,7 @@
     "execution_time_ms": 900,
     "cooldown_ms": 0,
     "base_power": 4,
-    "attack_power_multiplier": 1.0,
+    "attack_power_multiplier": 0.34,
     "skill_power_multiplier": 0.0,
     "icon": "triple_jab.png",
     "animation": null
@@ -948,7 +948,7 @@
     "execution_time_ms": 900,
     "cooldown_ms": 0,
     "base_power": 5,
-    "attack_power_multiplier": 1.0,
+    "attack_power_multiplier": 0.34,
     "skill_power_multiplier": 0.0,
     "icon": "triple_jab.png",
     "animation": null
@@ -966,7 +966,7 @@
     "execution_time_ms": 900,
     "cooldown_ms": 0,
     "base_power": 6,
-    "attack_power_multiplier": 1.0,
+    "attack_power_multiplier": 0.34,
     "skill_power_multiplier": 0.0,
     "icon": "triple_jab.png",
     "animation": null
@@ -984,7 +984,7 @@
     "execution_time_ms": 900,
     "cooldown_ms": 0,
     "base_power": 8,
-    "attack_power_multiplier": 1.0,
+    "attack_power_multiplier": 0.34,
     "skill_power_multiplier": 0.0,
     "icon": "triple_jab.png",
     "animation": null
@@ -1002,7 +1002,7 @@
     "execution_time_ms": 900,
     "cooldown_ms": 0,
     "base_power": 11,
-    "attack_power_multiplier": 1.0,
+    "attack_power_multiplier": 0.34,
     "skill_power_multiplier": 0.0,
     "icon": "triple_jab.png",
     "animation": null
@@ -1945,7 +1945,7 @@
     "cooldown_ms": 7000,
     "base_power": 15,
     "attack_power_multiplier": 0.0,
-    "skill_power_multiplier": 1.0,
+    "skill_power_multiplier": 0.34,
     "icon": "impale.png",
     "animation": {
       "animate_layer": "over",
@@ -1968,7 +1968,7 @@
     "cooldown_ms": 7000,
     "base_power": 20,
     "attack_power_multiplier": 0.0,
-    "skill_power_multiplier": 1.0,
+    "skill_power_multiplier": 0.34,
     "icon": "impale.png",
     "animation": {
       "animate_layer": "over",
@@ -1991,7 +1991,7 @@
     "cooldown_ms": 7000,
     "base_power": 25,
     "attack_power_multiplier": 0.0,
-    "skill_power_multiplier": 1.0,
+    "skill_power_multiplier": 0.34,
     "icon": "impale.png",
     "animation": {
       "animate_layer": "over",
@@ -2014,7 +2014,7 @@
     "cooldown_ms": 7000,
     "base_power": 30,
     "attack_power_multiplier": 0.0,
-    "skill_power_multiplier": 1.0,
+    "skill_power_multiplier": 0.34,
     "icon": "impale.png",
     "animation": {
       "animate_layer": "over",
@@ -2037,7 +2037,7 @@
     "cooldown_ms": 7000,
     "base_power": 35,
     "attack_power_multiplier": 0.0,
-    "skill_power_multiplier": 1.0,
+    "skill_power_multiplier": 0.34,
     "icon": "impale.png",
     "animation": {
       "animate_layer": "over",
@@ -2060,7 +2060,7 @@
     "cooldown_ms": 7000,
     "base_power": 40,
     "attack_power_multiplier": 0.0,
-    "skill_power_multiplier": 1.0,
+    "skill_power_multiplier": 0.34,
     "icon": "impale.png",
     "animation": {
       "animate_layer": "over",

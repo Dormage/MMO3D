@@ -672,7 +672,7 @@ mod tests {
                 .gear_tier("arming_sword", 1)
                 .unwrap()
                 .stat("attack_power"),
-            Some(4)
+            Some(15)
         );
         assert_eq!(
             catalog

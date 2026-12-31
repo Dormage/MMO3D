@@ -15,6 +15,7 @@ use crate::content::items::{GEAR_STATS, ItemRules};
 use crate::events::admin::{AdminEvent, AdminFailure, AdminReply};
 use crate::events::inventory::AdminReply as InventoryAdminReply;
 use crate::events::{Event, InventoryEvent};
+use crate::game::models::combat::BASE_STATS;
 use crate::game::models::inventory::{market_type, market_types};
 use crate::storage::elastic::{Rule, Tuning};
 use crate::storage::market::{MarketType, Pricing, TuningChange};
@@ -609,11 +610,9 @@ fn equipment_rows(state: &AdminState, slots: &Value) -> Vec<Value> {
 
 fn character_stats(state: &AdminState, slots: &Value) -> serde_json::Map<String, Value> {
     let mut stats: std::collections::BTreeMap<String, i64> = std::collections::BTreeMap::new();
-    stats.insert("attack_power".to_string(), 10);
-    stats.insert("skill_power".to_string(), 10);
-    stats.insert("defense".to_string(), 10);
-    stats.insert("max_hp".to_string(), 500);
-    stats.insert("base_regen".to_string(), 1);
+    for (stat, value) in BASE_STATS {
+        stats.insert(stat.to_string(), value.into());
+    }
     let Some(slots) = slots.as_object() else {
         return stats
             .into_iter()

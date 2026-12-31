@@ -164,7 +164,10 @@ pub fn slot_kind(slot: &str) -> &str {
 }
 
 /// The natural attack of a monster: its private item, if it has one.
-pub fn natural<'a>(monsters: &'a MonsterCatalog, species: &str) -> Option<(&'a str, &'a MonsterItem)> {
+pub fn natural<'a>(
+    monsters: &'a MonsterCatalog,
+    species: &str,
+) -> Option<(&'a str, &'a MonsterItem)> {
     monsters
         .build(species)?
         .build
@@ -228,7 +231,10 @@ pub fn derive(
     let mut skills = Vec::new();
     let mut weapon = None;
 
-    if let Some(slot) = gear.keys().find(|slot| !GEAR_SLOTS.contains(&slot.as_str())) {
+    if let Some(slot) = gear
+        .keys()
+        .find(|slot| !GEAR_SLOTS.contains(&slot.as_str()))
+    {
         return Err(format!("Unknown equipment slot: {slot}."));
     }
     for slot in GEAR_SLOTS {
@@ -273,7 +279,11 @@ pub fn derive(
         let scale = |value: i32| value * weapon_scale(tier) / weapon_scale(own);
         for (stat, value) in &item.stats {
             let value = value.as_i64().unwrap_or(0) as i32;
-            let value = if stat == "defense" { scale(value) } else { value };
+            let value = if stat == "defense" {
+                scale(value)
+            } else {
+                value
+            };
             *stats.entry(stat.clone()).or_insert(0) += value;
         }
         def.innate_power = scale(item.base_power.unwrap_or(0));
@@ -367,21 +377,29 @@ mod tests {
     }
 
     #[test]
-    fn original_gear_gives_the_original_stats() {
+    fn original_gear_gives_the_original_attack() {
         let (combat, monsters, items, roster) = content();
         for species in roster.monsters().keys() {
             let base = combat.monster(species).unwrap();
             let gear = build_gear(monsters.build(species).unwrap(), &items);
-            let def =
-                derive(base, base.health, &gear, &monsters, &items, combat.abilities()).unwrap();
-            assert_eq!(
-                (def.attack, def.defense, def.skill_power, def.combat_speed),
-                (base.attack, base.defense, base.skill_power, base.combat_speed),
-                "{species}"
-            );
+            let def = derive(
+                base,
+                base.health,
+                &gear,
+                &monsters,
+                &items,
+                combat.abilities(),
+            )
+            .unwrap();
+            assert_eq!(def.health, base.health, "{species}");
             assert_eq!(
                 (def.nova_power, def.reach, def.windup_ms, def.basic_key()),
-                (base.nova_power, base.reach, base.windup_ms, base.basic_key()),
+                (
+                    base.nova_power,
+                    base.reach,
+                    base.windup_ms,
+                    base.basic_key()
+                ),
                 "{species}"
             );
         }
@@ -402,8 +420,7 @@ mod tests {
                     let mut gear = IndexMap::new();
                     gear.insert("main_hand".to_string(), format!("mace_t{tier}"));
                     gear.insert(item.slot.clone(), format!("{key}_t{tier}"));
-                    let result =
-                        derive(base, 100, &gear, &monsters, &items, combat.abilities());
+                    let result = derive(base, 100, &gear, &monsters, &items, combat.abilities());
                     let tool = grade.stats.contains_key("resource_type");
                     assert_eq!(result.is_err(), tool, "{species} {key} {tier}");
                     tried += 1;

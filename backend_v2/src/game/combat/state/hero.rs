@@ -10,7 +10,7 @@ use crate::content::items::ItemCatalog;
 use crate::game::combat::core::stats::{ModifierSource, Stat, StatPhase, StatSheet};
 use crate::game::combat::state::actor::Combatant;
 use crate::game::combat::state::world::CombatWorld;
-use crate::game::models::combat::{Hero, SLOTS};
+use crate::game::models::combat::{BASE_STATS, Hero, SLOTS};
 use crate::game::models::nav::Point;
 
 /// Build a fresh hero combatant from the current inventory and combat save.
@@ -60,27 +60,25 @@ pub fn from_hero(
 
 /// Resolve the base stat sheet for a hero from the legacy stat map.
 pub fn base_sheet(hero: &Hero, _items: &ItemCatalog) -> StatSheet {
-    let stat = |key: &str, fallback: i32| {
-        if hero.stats.contains_key(key) {
-            hero.stat(key)
-        } else {
-            fallback
-        }
+    let stat = |key: &str| {
+        hero.stats.get(key).copied().unwrap_or_else(|| {
+            BASE_STATS
+                .iter()
+                .find(|(stat, _)| *stat == key)
+                .map_or(0, |(_, value)| *value)
+        })
     };
     let mut sheet = StatSheet::new();
-    sheet.set_base(Stat::AttackPower, stat("attack_power", 10));
-    sheet.set_base(Stat::SkillPower, stat("skill_power", 10));
-    sheet.set_base(Stat::Defense, stat("defense", 10));
-    sheet.set_base(Stat::MaxHp, stat("max_hp", 500));
-    sheet.set_base(Stat::BaseRegen, stat("base_regen", 1));
-    sheet.set_base(Stat::CombatSpeed, 100 + stat("combat_speed_percent", 0));
-    sheet.set_base(
-        Stat::CooldownReduction,
-        stat("cooldown_reduction_percent", 0),
-    );
-    sheet.set_base(Stat::MoveSpeed, 100 + stat("move_speed_percent", 0));
-    sheet.set_base(Stat::Lifesteal, stat("lifesteal", 0));
-    let attack_percent = stat("attack_power_percent", 0);
+    sheet.set_base(Stat::AttackPower, stat("attack_power"));
+    sheet.set_base(Stat::SkillPower, stat("skill_power"));
+    sheet.set_base(Stat::Defense, stat("defense"));
+    sheet.set_base(Stat::MaxHp, stat("max_hp"));
+    sheet.set_base(Stat::BaseRegen, stat("base_regen"));
+    sheet.set_base(Stat::CombatSpeed, 100 + stat("combat_speed_percent"));
+    sheet.set_base(Stat::CooldownReduction, stat("cooldown_reduction_percent"));
+    sheet.set_base(Stat::MoveSpeed, 100 + stat("move_speed_percent"));
+    sheet.set_base(Stat::Lifesteal, stat("lifesteal"));
+    let attack_percent = stat("attack_power_percent");
     if attack_percent != 0 {
         sheet.add(
             Stat::AttackPower,
@@ -89,7 +87,7 @@ pub fn base_sheet(hero: &Hero, _items: &ItemCatalog) -> StatSheet {
             ModifierSource::Equipment,
         );
     }
-    let defense_percent = stat("defense_percent", 0);
+    let defense_percent = stat("defense_percent");
     if defense_percent != 0 {
         sheet.add(
             Stat::Defense,

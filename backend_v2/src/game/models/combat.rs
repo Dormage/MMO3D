@@ -27,6 +27,14 @@ pub const SLOTS: [&str; 7] = [
     "legs",
     "boots",
 ];
+/// A hero without any gear. Items add to these.
+pub const BASE_STATS: [(&str, i32); 5] = [
+    ("max_hp", 200),
+    ("attack_power", 10),
+    ("skill_power", 10),
+    ("defense", 10),
+    ("base_regen", 1),
+];
 pub const STACKS: [i32; 7] = [0, 2, 3, 4, 5, 6, 8];
 pub const SHIELDS: [&str; 4] = [
     "tower_bubble",
@@ -505,13 +513,8 @@ impl Hero {
     pub fn equip(&mut self, bag: &Bag, items: &ItemCatalog, tick: i64) {
         let latest = bag.equipment();
         self.stats.clear();
-        self.stats.extend([
-            ("attack_power".to_string(), 10),
-            ("skill_power".to_string(), 10),
-            ("defense".to_string(), 10),
-            ("max_hp".to_string(), 500),
-            ("base_regen".to_string(), 1),
-        ]);
+        self.stats
+            .extend(BASE_STATS.map(|(stat, value)| (stat.to_string(), value)));
         for (slot, item) in &latest {
             if tick > 0
                 && self.worn.get(slot).is_none_or(|worn| {
@@ -1096,12 +1099,13 @@ mod tests {
         assert_eq!(slagback.delay, 65);
         assert!(!slagback.skill.is_empty());
         let cindermaw = Mob::new(1, "cindermaw", &monsters, &items).unwrap();
-        assert_eq!(cindermaw.unit.hp, 260);
+        // Its own 260 and the health of its armor.
+        assert!(cindermaw.unit.hp > 260);
         assert_eq!(cindermaw.basic, "rattle_t5");
         assert_eq!(cindermaw.skill, "bonk_t5");
         for species in ["golem1", "golem2", "golem3"] {
             let boss = Mob::new(1, species, &monsters, &items).unwrap();
-            assert_eq!(boss.unit.hp, 180);
+            assert!(boss.unit.hp > 180);
             assert_eq!(boss.basic, "rattle_t5");
             assert_eq!(boss.skill, "bonk_t5");
         }

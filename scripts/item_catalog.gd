@@ -139,7 +139,7 @@ func look(slots: Dictionary) -> Dictionary:
 	return worn
 
 static func stats(worn: Dictionary, catalog: Dictionary) -> Dictionary:
-	var result := {"max_hp":500,"attack_power":10,"skill_power":10,"defense":10,"combat_speed_percent":0,"cooldown_reduction_percent":0,
+	var result := {"max_hp":200,"attack_power":10,"skill_power":10,"defense":10,"combat_speed_percent":0,"cooldown_reduction_percent":0,
 			"base_regen":0,"move_speed_percent":0,"attack_power_percent":0,"defense_percent":0}
 	for pair: Array in worn.values():
 		if catalog.has(pair[0]):

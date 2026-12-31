@@ -1650,7 +1650,8 @@ fn trident_triggers_stormglass_once_before_the_next_hit() {
     apply_effect(&mut sim, 1, 1, "stormglass_amulet_t1", 1, 1);
     start(&mut sim, "auto_attack_trident_t1", 1, 0, 0);
     let names = resolve(&mut sim);
-    assert_eq!(sim.combat.actor(2).unwrap().hp, 455);
+    // Each of the three hits counts a third of the attack.
+    assert_eq!(sim.combat.actor(2).unwrap().hp, 480);
     let accessory = names
         .iter()
         .position(|name| *name == "combat.accessory_used")
