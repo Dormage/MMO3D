@@ -146,3 +146,67 @@ fn percentages_from_rings_survive_effects() {
     assert_eq!(with_ring(&mut sim, "hollow_moon_ring"), (23, 10));
     assert_eq!(with_ring(&mut sim, "thornsignet_ring"), (20, 11));
 }
+
+/// An edit in the dashboard counts at once for a hero who already wears the
+/// item, and a stat the item never had works too.
+#[test]
+fn editing_an_item_changes_the_fight_of_its_wearer() {
+    let mut sim = sim();
+    let directory = tempfile::tempdir().unwrap();
+    let data = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../data");
+    for name in ["equipment.json", "item_rules.json"] {
+        std::fs::copy(data.join(name), directory.path().join(name)).unwrap();
+    }
+    let items = crate::content::items::ItemCatalog::load(
+        data.join("../backend_v2/data/inventory.json"),
+        data.join("crafting.json"),
+        directory.path().join("equipment.json"),
+    )
+    .unwrap();
+    sim.catalogs = Arc::new(crate::content::Catalogs {
+        items: Arc::new(items),
+        combat: sim.catalogs.combat.clone(),
+        monsters: sim.catalogs.monsters.clone(),
+        quests: sim.catalogs.quests.clone(),
+    });
+    let before = normal_attack(&mut sim, &[("main_hand", "longsword")], 6);
+    let max = sim.combat.actor(ATTACKER).unwrap().max_hp();
+
+    let (reply, mut answer) = tokio::sync::oneshot::channel();
+    let draft = serde_json::json!({"name": "Longsword", "attack": "auto_attack_longsword_t6",
+        "skill": "execute_t6", "stats": {"attack_power": 200, "max_hp": 5000, "lifesteal": 50}});
+    let mut engine = Engine::new(Arc::new(Metrics::disabled()));
+    engine.enqueue(Event::Admin(crate::events::AdminEvent::EditGear {
+        key: "longsword".to_string(),
+        tier: 6,
+        draft: serde_json::from_value(draft).unwrap(),
+        reply,
+    }));
+    let tick = sim.tick;
+    super::tests::drain(&mut sim, &mut engine, tick);
+    assert!(answer.try_recv().unwrap().is_ok());
+    // Still the same hero with the same sword on.
+    let hero = sim.combat.actor(ATTACKER).unwrap();
+    assert_eq!(hero.max_hp(), max + 5000);
+    assert_eq!(hero.attack_power(), 210);
+
+    let target = |sim: &Sim| sim.combat.actor(TARGET).unwrap().hp;
+    let full = target(&sim);
+    sim.combat.actor_mut(ATTACKER).unwrap().hp = 100;
+    engine.enqueue(Event::Combat(CombatEvent::TargetRequested {
+        conn: None,
+        sequence: 0,
+        actor: ATTACKER,
+        target: TARGET,
+        action_id: None,
+    }));
+    for tick in tick + 1..tick + 200 {
+        sim.tick = tick;
+        super::tests::drain(&mut sim, &mut engine, tick);
+    }
+    let dealt = full - target(&sim);
+    assert!(dealt > 2 * before, "{dealt} after {before}");
+    // Half of it came back, give or take rounding and regeneration.
+    let healed = sim.combat.actor(ATTACKER).unwrap().hp - 100;
+    assert!((healed - dealt / 2).abs() <= 10, "{healed} of {dealt}");
+}

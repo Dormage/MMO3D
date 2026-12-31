@@ -48,10 +48,9 @@ pub(super) fn handle(sim: &mut Sim, event: AdminEvent) -> Result<Vec<Event>> {
         AdminEvent::EditGear {
             key,
             tier,
-            name,
-            stats,
+            draft,
             reply,
-        } => edit_gear::handle(sim, key, tier, name, stats, reply),
+        } => edit_gear::handle(sim, key, tier, draft, reply),
         AdminEvent::EditItemRules { key, rules, reply } => {
             edit_item_rules::handle(sim, key, rules, reply)
         }

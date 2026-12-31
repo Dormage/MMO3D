@@ -1,31 +1,38 @@
 use anyhow::Result;
-use serde_json::{Map, Value, json};
+use serde_json::json;
 
 use crate::content::ContentError;
-use crate::events::Event;
+use crate::content::items::GearDraft;
 use crate::events::admin::{AdminFailure, AdminReply};
+use crate::events::{CombatEvent, Event};
+use crate::game::combat::state::hero as bridge;
 use crate::sim::state::Sim;
 
 pub(super) fn handle(
     sim: &mut Sim,
     key: String,
     tier: i32,
-    name: Option<String>,
-    stats: Map<String, Value>,
+    draft: GearDraft,
     reply: AdminReply,
 ) -> Result<Vec<Event>> {
-    let outcome = sim
-        .catalogs
-        .items
-        .edit_gear_tier(&key, tier, name.as_deref(), &stats);
-    let result = match outcome {
+    let items = sim.catalogs.items.clone();
+    let mut events = Vec::new();
+    let result = match items.edit_gear_tier(&key, tier, draft, &sim.catalogs.combat) {
         Ok(()) => {
-            let items = sim.catalogs.items.clone();
-            let tick = sim.tick as i64;
+            // Whoever wears it feels the change at once, also in a fight.
             for (id, hero) in sim.heroes.iter_mut() {
-                if let Some(inventory) = sim.inventories.get(id) {
-                    hero.equip(&inventory.bag, &items, tick);
+                let Some(inventory) = sim.inventories.get(id) else {
+                    continue;
+                };
+                let mut worn = inventory.bag.equipment().into_values();
+                if !worn.any(|item| item.key == key && item.tier == tier) {
+                    continue;
                 }
+                if let Some(actor) = sim.combat.actor(*id) {
+                    bridge::sync_to_hero(hero, actor, &sim.combat, &items, sim.tick);
+                }
+                hero.equip(&inventory.bag, &items, sim.tick as i64);
+                events.push(Event::Combat(CombatEvent::EquipmentChanged { actor: *id }));
             }
             // Monsters wear the same items.
             if let Err(error) = crate::game::services::monster_gear::rebuild(sim) {
@@ -33,7 +40,7 @@ pub(super) fn handle(
             }
             Ok(json!({
                 "ok": true,
-                "message": "Saved item definition to data/equipment.json. Restart clients to refresh their local item names and stats.",
+                "message": "Saved. It counts in fights right away. Item cards in the game show it after the next client update.",
             }))
         }
         Err(ContentError::Invalid(message)) => Err(AdminFailure::invalid(message)),
@@ -43,5 +50,5 @@ pub(super) fn handle(
         }
     };
     let _ = reply.send(result);
-    Ok(Vec::new())
+    Ok(events)
 }

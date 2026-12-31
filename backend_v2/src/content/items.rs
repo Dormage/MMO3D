@@ -36,6 +36,7 @@ pub const ONE_HAND: [&str; 15] = [
 ];
 
 use crate::content::ContentError;
+use crate::content::combat::CombatCatalog;
 
 fn invalid<T>(message: impl Into<String>) -> Result<T, ContentError> {
     ContentError::invalid(message)
@@ -417,92 +418,149 @@ impl ItemCatalog {
             .cloned()
     }
 
-    /// Replace one tier's name and stats using the same rules as Java
-    /// `InventoryService.editGearTier`. The disk file is reread before the
-    /// write so unrelated external edits survive.
+    /// Replace everything about one tier except its id. The disk file is reread
+    /// before the write so unrelated external edits survive.
     pub fn edit_gear_tier(
         &self,
         key: &str,
         tier: i32,
-        name: Option<&str>,
-        stats: &Map<String, Value>,
+        draft: GearDraft,
+        combat: &CombatCatalog,
     ) -> Result<(), ContentError> {
         if key.starts_with("relic_") {
             return invalid("Boss relics are cosmetic and cannot be edited.");
         }
-        let Some(name) = name else {
-            return invalid("Choose a valid item, tier and name.");
-        };
-        if !(1..=6).contains(&tier) || name.trim().is_empty() || name.encode_utf16().count() > 100 {
-            return invalid("Choose a valid item, tier and name.");
-        }
-        let name = name.trim();
         let mut equipment = self.equipment.lock().unwrap();
-        let Some(item) = equipment.get(key) else {
-            return invalid("Choose a valid item, tier and name.");
+        let Some(item) = equipment.get_mut(key) else {
+            return invalid("Choose a valid item and tier.");
         };
-        let Some(current) = item.tiers.get(&tier.to_string()) else {
+        let slot = item.slot.clone();
+        let Some(current) = item.tiers.get_mut(&tier.to_string()) else {
             return invalid("That item tier does not exist.");
         };
-        let allowed = &current.stats;
-        let mut next_stats = Map::new();
-        if let Some(resource_type) = allowed.get("resource_type") {
-            next_stats.insert("resource_type".to_string(), resource_type.clone());
-        }
-        for (stat, value) in stats {
-            if stat == "resource_type" && allowed.contains_key("resource_type") {
-                continue;
-            }
-            if !allowed.contains_key(stat) || !value.is_number() {
-                return invalid(format!("Unknown item stat: {stat}"));
-            }
-            let numeric = value.as_f64().unwrap_or(f64::NAN);
-            if !numeric.is_finite() || numeric != numeric.round() {
-                return invalid("Item stats must be whole numbers.");
-            }
-            let value = numeric as i32;
-            if !(-1000..=10_000).contains(&value) {
-                return invalid("Item stat is outside the supported range.");
-            }
-            next_stats.insert(stat.clone(), Value::from(value));
-        }
-        if allowed.contains_key("resource_type") {
-            let speed = next_stats.get("gather_speed_ms").and_then(Value::as_i64);
-            let power = next_stats.get("gather_power").and_then(Value::as_i64);
-            if !matches!(speed, Some(400..=5000)) || !matches!(power, Some(1..=96)) {
-                return invalid("Tool swing must be 400–5000 ms and power 1–96.");
-            }
-        }
+        let next = draft.check(key, &slot, current, combat)?;
 
-        let absolute = if self.equipment_file.is_absolute() {
-            self.equipment_file.clone()
-        } else {
-            std::env::current_dir()?.join(&self.equipment_file)
-        };
-        let parent = absolute.parent().ok_or_else(|| {
-            ContentError::Invalid("Equipment file has no parent directory.".to_string())
-        })?;
         let mut disk: IndexMap<String, GearItem> =
-            serde_json::from_str(&fs::read_to_string(&absolute)?)?;
+            serde_json::from_str(&fs::read_to_string(&self.equipment_file)?)?;
         let disk_tier = disk
             .get_mut(key)
             .and_then(|item| item.tiers.get_mut(&tier.to_string()))
             .ok_or_else(|| ContentError::Invalid("That item tier does not exist.".to_string()))?;
-        disk_tier.name = name.to_string();
-        disk_tier.stats = next_stats.clone();
-        fs::create_dir_all(parent)?;
-        let temp = absolute.with_file_name("equipment.json.tmp");
-        let text = format!("{}\n", serde_json::to_string_pretty(&disk)?);
-        fs::write(&temp, text)?;
-        fs::rename(&temp, &absolute)?;
-
-        let current = equipment
-            .get_mut(key)
-            .and_then(|item| item.tiers.get_mut(&tier.to_string()))
-            .ok_or_else(|| ContentError::Invalid("That item tier does not exist.".to_string()))?;
-        current.name = name.to_string();
-        current.stats = next_stats;
+        *disk_tier = next.clone();
+        let temp = self.equipment_file.with_extension("json.tmp");
+        fs::write(&temp, format!("{}\n", serde_json::to_string_pretty(&disk)?))?;
+        fs::rename(&temp, &self.equipment_file)?;
+        *current = next;
         Ok(())
+    }
+}
+
+/// Every stat that gear can give a player. Anything else would do nothing.
+pub const GEAR_STATS: [&str; 11] = [
+    "attack_power",
+    "attack_power_percent",
+    "skill_power",
+    "defense",
+    "defense_percent",
+    "max_hp",
+    "base_regen",
+    "combat_speed_percent",
+    "cooldown_reduction_percent",
+    "move_speed_percent",
+    "lifesteal",
+];
+/// What a tool has besides.
+const TOOL_STATS: [&str; 2] = ["gather_power", "gather_speed_ms"];
+
+/// One item tier as written in the dashboard.
+#[derive(Debug, Clone, Default, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct GearDraft {
+    /// Only for reading. It must stay as it is.
+    #[serde(default)]
+    pub id: Option<i32>,
+    pub name: String,
+    #[serde(default)]
+    pub stats: Map<String, Value>,
+    #[serde(default)]
+    pub attack: Option<String>,
+    #[serde(default)]
+    pub skill: Option<String>,
+    #[serde(default)]
+    pub passives: Vec<String>,
+}
+
+impl GearDraft {
+    fn check(
+        self,
+        key: &str,
+        slot: &str,
+        current: &GearTier,
+        combat: &CombatCatalog,
+    ) -> Result<GearTier, ContentError> {
+        if self.id.is_some_and(|id| id != current.id) {
+            return invalid(format!("The id must stay {}.", current.id));
+        }
+        let name = self.name.trim();
+        if name.is_empty() || name.encode_utf16().count() > 100 {
+            return invalid("The name needs 1 to 100 characters.");
+        }
+        let tool = current.stats.get("resource_type");
+        if self.stats.get("resource_type") != tool {
+            return invalid("The resource_type cannot be changed.");
+        }
+        let mut stats = Map::new();
+        for (stat, value) in self.stats {
+            if stat == "resource_type" {
+                stats.insert(stat, value);
+                continue;
+            }
+            let known = GEAR_STATS.contains(&stat.as_str())
+                || tool.is_some() && TOOL_STATS.contains(&stat.as_str());
+            if !known {
+                return invalid(format!("Unknown item stat: {stat}"));
+            }
+            let number = value.as_f64().filter(|number| number.fract() == 0.0);
+            let Some(number) = number else {
+                return invalid(format!("{stat} must be a whole number."));
+            };
+            if !(-1000.0..=10_000.0).contains(&number) {
+                return invalid(format!("{stat} must be from -1000 to 10000."));
+            }
+            stats.insert(stat, Value::from(number as i32));
+        }
+        if tool.is_some() {
+            let stat = |key: &str| stats.get(key).and_then(Value::as_i64);
+            if !matches!(stat("gather_speed_ms"), Some(400..=5000))
+                || !matches!(stat("gather_power"), Some(1..=96))
+            {
+                return invalid("Tool swing must be 400–5000 ms and power 1–96.");
+            }
+        }
+        if self.attack.is_some() && slot != "main_hand" {
+            return invalid("Only a weapon can have an attack.");
+        }
+        if self.attack.is_none() && is_one_hand(key) {
+            return invalid("A weapon needs an attack.");
+        }
+        for id in [&self.attack, &self.skill].into_iter().flatten() {
+            if combat.ability(id).is_none() {
+                return invalid(format!("Unknown ability: {id}"));
+            }
+        }
+        for id in &self.passives {
+            if !combat.effect(id).is_some_and(|effect| effect.carrier) {
+                return invalid(format!("Unknown passive: {id}"));
+            }
+        }
+        Ok(GearTier {
+            id: current.id,
+            name: name.to_string(),
+            stats,
+            attack: self.attack,
+            skill: self.skill,
+            passives: self.passives,
+        })
     }
 }
 
@@ -521,6 +579,8 @@ pub fn is_one_hand(key: &str) -> bool {
 
 #[cfg(test)]
 mod tests {
+    use serde_json::json;
+
     use super::*;
 
     fn root() -> PathBuf {
@@ -678,12 +738,14 @@ mod tests {
             &equipment_file,
         )
         .unwrap();
-        let stats = Map::from_iter([
-            ("attack_power".to_string(), Value::from(5)),
-            ("defense".to_string(), Value::from(1)),
-        ]);
+        let combat = CombatCatalog::load(root().join("data")).unwrap();
+        // The sword had no lifesteal before.
+        let sword = draft(
+            json!({"id": 11000, "name": " Test Sword ", "attack": "guard_cut_t1",
+            "skill": "rend_t1", "stats": {"attack_power": 5, "defense": 1, "lifesteal": 3}}),
+        );
         catalog
-            .edit_gear_tier("arming_sword", 1, Some("Test Sword"), &stats)
+            .edit_gear_tier("arming_sword", 1, sword, &combat)
             .unwrap();
         let disk: IndexMap<String, GearItem> =
             serde_json::from_str(&fs::read_to_string(&equipment_file).unwrap()).unwrap();
@@ -692,6 +754,7 @@ mod tests {
         assert_eq!(tier.id, 11000);
         assert_eq!(tier.stat("attack_power"), Some(5));
         assert_eq!(tier.stat("defense"), Some(1));
+        assert_eq!(tier.stat("lifesteal"), Some(3));
         assert_eq!(tier.attack.as_deref(), Some("guard_cut_t1"));
         assert_eq!(tier.skill.as_deref(), Some("rend_t1"));
         assert_eq!(
@@ -699,76 +762,125 @@ mod tests {
             "Test Sword"
         );
 
-        let tool = Map::from_iter([
-            ("gather_speed_ms".to_string(), Value::from(1000)),
-            ("gather_power".to_string(), Value::from(2)),
-        ]);
-        catalog
-            .edit_gear_tier("pickaxe", 1, Some("Fast Pick"), &tool)
-            .unwrap();
+        let tool = draft(json!({"name": "Fast Pick", "stats":
+            {"resource_type": "ore", "gather_speed_ms": 1000, "gather_power": 2}}));
+        catalog.edit_gear_tier("pickaxe", 1, tool, &combat).unwrap();
         let tier = catalog.gear_tier("pickaxe", 1).unwrap();
         assert_eq!(tier.stats.get("resource_type"), Some(&Value::from("ore")));
         assert_eq!(tier.stat("gather_speed_ms"), Some(1000));
         assert_eq!(tier.stat("gather_power"), Some(2));
     }
 
+    fn draft(value: Value) -> GearDraft {
+        serde_json::from_value(value).unwrap()
+    }
+
     #[test]
-    fn gear_edits_report_java_errors() {
+    fn gear_edits_report_what_is_wrong() {
         let catalog = catalog();
-        let empty = Map::new();
-        assert_eq!(
-            catalog
-                .edit_gear_tier("missing", 1, Some("Name"), &empty)
-                .unwrap_err()
-                .to_string(),
-            "Choose a valid item, tier and name."
-        );
-        assert_eq!(
-            catalog
-                .edit_gear_tier("arming_sword", 1, Some(" "), &empty)
-                .unwrap_err()
-                .to_string(),
-            "Choose a valid item, tier and name."
-        );
-        let unknown = Map::from_iter([("luck".to_string(), Value::from(1))]);
-        assert_eq!(
-            catalog
-                .edit_gear_tier("arming_sword", 1, Some("Name"), &unknown)
-                .unwrap_err()
-                .to_string(),
-            "Unknown item stat: luck"
-        );
-        let text = Map::from_iter([("attack_power".to_string(), Value::from("4"))]);
-        assert_eq!(
-            catalog
-                .edit_gear_tier("arming_sword", 1, Some("Name"), &text)
-                .unwrap_err()
-                .to_string(),
-            "Unknown item stat: attack_power"
-        );
-        let fractional = Map::from_iter([("attack_power".to_string(), Value::from(4.5))]);
-        assert_eq!(
-            catalog
-                .edit_gear_tier("arming_sword", 1, Some("Name"), &fractional)
-                .unwrap_err()
-                .to_string(),
-            "Item stats must be whole numbers."
-        );
-        let high = Map::from_iter([("attack_power".to_string(), Value::from(10_001))]);
-        assert_eq!(
-            catalog
-                .edit_gear_tier("arming_sword", 1, Some("Name"), &high)
-                .unwrap_err()
-                .to_string(),
-            "Item stat is outside the supported range."
-        );
-        let missing_tool_stats = Map::from_iter([("gather_power".to_string(), Value::from(2))]);
-        assert_eq!(
-            catalog
-                .edit_gear_tier("pickaxe", 1, Some("Name"), &missing_tool_stats)
-                .unwrap_err()
-                .to_string(),
-            "Tool swing must be 400–5000 ms and power 1–96."
-        );
+        let combat = CombatCatalog::load(root().join("data")).unwrap();
+        let sword = |change: Value| {
+            let mut item =
+                json!({"name": "Sword", "attack": "guard_cut_t1", "skill": "rend_t1", "stats": {}});
+            let change = change.as_object().unwrap().clone();
+            item.as_object_mut().unwrap().extend(change);
+            item
+        };
+        let stat = |key: &str, value: Value| sword(json!({"stats": {key: value}}));
+        for (key, item, error) in [
+            ("missing", sword(json!({})), "Choose a valid item and tier."),
+            (
+                "relic_veyl",
+                sword(json!({})),
+                "Boss relics are cosmetic and cannot be edited.",
+            ),
+            (
+                "arming_sword",
+                sword(json!({"name": " "})),
+                "The name needs 1 to 100 characters.",
+            ),
+            (
+                "arming_sword",
+                sword(json!({"id": 7})),
+                "The id must stay 11000.",
+            ),
+            (
+                "arming_sword",
+                stat("luck", 1.into()),
+                "Unknown item stat: luck",
+            ),
+            (
+                "arming_sword",
+                stat("gather_power", 1.into()),
+                "Unknown item stat: gather_power",
+            ),
+            (
+                "arming_sword",
+                stat("attack_power", "4".into()),
+                "attack_power must be a whole number.",
+            ),
+            (
+                "arming_sword",
+                stat("attack_power", 4.5.into()),
+                "attack_power must be a whole number.",
+            ),
+            (
+                "arming_sword",
+                stat("max_hp", 10_001.into()),
+                "max_hp must be from -1000 to 10000.",
+            ),
+            (
+                "arming_sword",
+                stat("resource_type", "ore".into()),
+                "The resource_type cannot be changed.",
+            ),
+            (
+                "arming_sword",
+                sword(json!({"attack": null})),
+                "A weapon needs an attack.",
+            ),
+            (
+                "arming_sword",
+                sword(json!({"skill": "nope"})),
+                "Unknown ability: nope",
+            ),
+            (
+                "arming_sword",
+                sword(json!({"passives": ["bleed"]})),
+                "Unknown passive: bleed",
+            ),
+            (
+                "leather_boots",
+                sword(json!({})),
+                "Only a weapon can have an attack.",
+            ),
+            (
+                "pickaxe",
+                json!({"name": "Pick", "stats": {"resource_type": "ore", "gather_power": 2}}),
+                "Tool swing must be 400–5000 ms and power 1–96.",
+            ),
+        ] {
+            let result = catalog.edit_gear_tier(key, 1, draft(item), &combat);
+            // Relics only have tier 6, but the reason comes first.
+            assert_eq!(result.unwrap_err().to_string(), error);
+        }
+        assert!(serde_json::from_value::<GearDraft>(sword(json!({"color": 1}))).is_err());
+    }
+
+    /// Whatever the game ships can be saved again unchanged.
+    #[test]
+    fn every_shipped_tier_is_a_valid_edit() {
+        let combat = CombatCatalog::load(root().join("data")).unwrap();
+        for (key, item) in catalog().equipment_snapshot() {
+            for tier in item.tiers.values() {
+                let row = serde_json::to_value(tier).unwrap();
+                let checked = draft(row.clone()).check(&key, &item.slot, tier, &combat);
+                assert_eq!(
+                    serde_json::to_value(checked.unwrap()).unwrap(),
+                    row,
+                    "{key}"
+                );
+            }
+        }
     }
 }

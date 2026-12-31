@@ -184,6 +184,7 @@ pub fn apply(
             .map(|effect| effect.value("lifesteal_percent_per_stack") * effect.stacks)
             .unwrap_or(0)
             .max(0)
+            + source_actor.lifesteal()
     } else {
         0
     };

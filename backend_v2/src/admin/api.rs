@@ -11,7 +11,7 @@ use axum::response::Response;
 use serde_json::{Map, Value, json};
 
 use super::{AdminState, json_response, method_not_allowed};
-use crate::content::items::ItemRules;
+use crate::content::items::{GEAR_STATS, ItemRules};
 use crate::events::admin::{AdminEvent, AdminFailure, AdminReply};
 use crate::events::inventory::AdminReply as InventoryAdminReply;
 use crate::events::{Event, InventoryEvent};
@@ -249,6 +249,9 @@ pub(super) async fn items(State(state): State<AdminState>, method: Method) -> Re
                 "id": grade.id,
                 "name": grade.name,
                 "stats": Value::Object(grade.stats),
+                "attack": grade.attack,
+                "skill": grade.skill,
+                "passives": grade.passives,
                 "editable": !key.starts_with("relic_"),
             }));
         }
@@ -912,20 +915,21 @@ pub(super) async fn give_gold(
     }
 }
 
+/// GET lists what an item can have. POST `{key, tier, item}` replaces one tier.
 pub(super) async fn edit_item(
     State(state): State<AdminState>,
     method: Method,
     body: Bytes,
 ) -> Response {
+    if method == Method::GET {
+        return json_response(StatusCode::OK, json!({"stats": GEAR_STATS}));
+    }
     if method != Method::POST {
         return method_not_allowed();
     }
-    let body = match request_body(&body) {
+    let mut body = match request_body(&body) {
         Ok(body) => body,
         Err(response) => return response,
-    };
-    let Some(stats) = body.get("stats").and_then(Value::as_object).cloned() else {
-        return bad_request("Stats are required.");
     };
     let key = match string_field(&body, "key") {
         Ok(value) => value,
@@ -935,16 +939,15 @@ pub(super) async fn edit_item(
         Ok(value) => value,
         Err(error) => return field_failed(error),
     };
-    let name = match string_field(&body, "name") {
-        Ok(value) => value,
-        Err(error) => return field_failed(error),
+    let item = body.remove("item").unwrap_or_default();
+    let draft = match serde_json::from_value(item) {
+        Ok(draft) => draft,
+        Err(error) => return bad_request(&format!("The item is not valid: {error}.")),
     };
-    let name = (!name.is_empty()).then_some(name);
     await_admin(&state, |reply| AdminEvent::EditGear {
         key,
         tier,
-        name,
-        stats,
+        draft,
         reply,
     })
     .await

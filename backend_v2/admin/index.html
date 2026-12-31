@@ -426,7 +426,21 @@
   <section class="panel" data-page="players"><details><summary>Create a test account</summary>
       <form id="createAccount"><label>Username<input name="username" autocomplete="off" required></label><label>Password<input name="password" type="password" autocomplete="new-password" required></label><label>Character name<input name="characterName" autocomplete="off" placeholder="Defaults to username"></label><button>Create account</button></form>
   </details></section>
-  <section data-page="items" class="panel"><div><h2>Equipment database editor</h2><p>Edit an item tier's display name and combat stats. Changes save to <code>data/equipment.json</code> and take effect on the server immediately.</p><label>Item and tier<select id="editTier"></select></label><label>Display name<input id="editName" maxlength="100"></label><div id="statEditor" class="stats"></div><button id="saveItem">Save item tier</button></div></section>
+  <section data-page="items" class="panel" id="eq"><h2>Item balance</h2>
+    <p>Pick an item to change its bonuses. A saved change counts in fights right away, for players and for monsters that wear the item.</p>
+    <div id="eqTiers" class="eqTabs" role="group" aria-label="Tier"></div>
+    <div id="eqTypes" class="eqTabs" role="group" aria-label="Type"></div>
+    <div class="eqLayout">
+      <div><p id="eqCount" role="status"></p><div id="eqGrid"></div></div>
+      <div class="eqSide"><p id="eqEmpty">Choose an item to edit it.</p>
+        <div id="eqEditor" hidden>
+          <div class="eqHead"><img id="eqPicture" alt=""><h3 id="eqTitle"></h3><span id="eqTier"></span></div>
+          <fieldset id="eqFields"><label>Display name<input id="eqName" maxlength="100"></label><div id="eqStats"></div><select id="eqAdd" aria-label="Add a property"></select></fieldset>
+          <p id="eqFeedback" role="status"></p>
+          <div class="toolbar"><button id="eqSave">Save item</button><button id="eqUndo">Undo changes</button></div>
+          <label>JSON<textarea id="eqJson" rows="14" spellcheck="false"></textarea></label>
+        </div></div>
+    </div></section>
   <section data-page="items" class="panel"><h2>Item protection</h2><p>What must not happen to an item. It covers every tier, works for gear, materials and quest items, and applies right away.</p>
     <ul><li><b>Can't be destroyed</b>: stays with the player on death, a killer can't loot it, and it can't be dropped.</li><li><b>Can't be traded</b>: no player trades, guild bank or auction house.</li><li><b>Can't be sold</b>: no shops, Black Market or auction house.</li><li><b>Smuggled</b>: a player who kills the carrier can take all of it. After any other death it stays on the ground there for an hour. No bank or teleporter takes it.</li></ul>
     <div class="table-wrap"><table><thead><tr><th>Item</th><th>Can't be destroyed</th><th>Can't be traded</th><th>Can't be sold</th><th>Smuggled</th></tr></thead><tbody id="ruleRows"></tbody></table></div>
@@ -586,6 +600,7 @@
   <div id="message" role="status"></div>
 </main>
 <script src="/admin/admin.js"></script>
+<script src="/admin/items.js"></script>
 <script src="/admin/market.js"></script>
 <script src="/admin/quests.js"></script>
 <script src="/admin/world.js"></script>

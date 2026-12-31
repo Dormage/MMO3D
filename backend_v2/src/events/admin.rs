@@ -4,7 +4,7 @@ use std::collections::BTreeMap;
 
 use serde_json::{Map, Value};
 
-use crate::content::items::ItemRules;
+use crate::content::items::{GearDraft, ItemRules};
 use crate::events::macros::event_enum;
 use crate::storage::market::{Pricing, TuningChange};
 
@@ -62,8 +62,7 @@ event_enum! {
         EditGear = "edit_gear" {
             key: String,
             tier: i32,
-            name: Option<String>,
-            stats: Map<String, Value>,
+            draft: GearDraft,
             reply: AdminReply,
         },
         EditItemRules = "edit_item_rules" {

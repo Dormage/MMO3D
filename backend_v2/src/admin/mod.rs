@@ -254,7 +254,7 @@ async fn admin_asset(
         return method_not_allowed();
     }
     let file = match path.as_str() {
-        "admin.css" | "world.js" | "market.js" | "admin.js" | "quests.js" | "monsters.js"
+        "admin.css" | "items.js" | "world.js" | "market.js" | "admin.js" | "quests.js" | "monsters.js"
         | "drops.js" | "bots.js" | "players.js" | "network.js" | "resources.js" | "music.js" => {
             path.as_str()
         }
