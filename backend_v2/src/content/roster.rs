@@ -315,7 +315,10 @@ pub fn derive(
     def.attack = percent(10 + stat("attack_power"), "attack_power_percent");
     def.defense = percent(10 + stat("defense"), "defense_percent");
     def.skill_power = 10 + stat("skill_power");
-    def.combat_speed = stat("combat_speed_percent");
+    def.combat_speed = crate::game::models::combat::attack_speed(
+        stat("combat_speed"),
+        stat("combat_speed_percent"),
+    ) - 100;
     def.cooldown_reduction = stat("cooldown_reduction_percent");
     def.move_bonus = stat("move_speed_percent");
     def.regen = stat("base_regen");

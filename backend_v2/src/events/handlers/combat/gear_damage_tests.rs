@@ -259,7 +259,35 @@ fn armor_and_weapons_keep_their_character() {
         assert!(attack("waraxe") > attack("longsword"));
         assert!(attack("longsword") > attack("katana"));
         assert!(attack("great_bow") > attack("recurve_bow"));
+        let pace = |weapon| stat(&sim, weapon, tier, "combat_speed");
+        assert!(pace("recurve_bow") > pace("longsword") && pace("longsword") > pace("great_bow"));
     }
+}
+
+/// The bow's own speed counts first, then the boosts multiply it.
+#[test]
+fn boosts_multiply_the_speed_of_the_weapon() {
+    let mut sim = sim();
+    normal_attack(
+        &mut sim,
+        &[("main_hand", "recurve_bow"), ("ring", "embercoil_ring")],
+        6,
+    );
+    let (flat, boost) = (
+        stat(&sim, "recurve_bow", 6, "combat_speed"),
+        stat(&sim, "recurve_bow", 6, "combat_speed_percent")
+            + stat(&sim, "embercoil_ring", 6, "combat_speed_percent"),
+    );
+    let speed = (100 + flat) * (100 + boost) / 100;
+    assert!(flat > 0 && boost > 0 && speed > 100 + flat + boost);
+    let hero = sim.combat.actor(ATTACKER).unwrap();
+    assert_eq!(
+        i64::from(
+            hero.stats
+                .get_base(crate::game::combat::core::stats::Stat::CombatSpeed)
+        ),
+        speed
+    );
 }
 
 /// Damage per second of normal attacks for every weapon. For balancing:

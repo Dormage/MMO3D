@@ -139,7 +139,7 @@ func look(slots: Dictionary) -> Dictionary:
 	return worn
 
 static func stats(worn: Dictionary, catalog: Dictionary) -> Dictionary:
-	var result := {"max_hp":200,"attack_power":10,"skill_power":10,"defense":10,"combat_speed_percent":0,"cooldown_reduction_percent":0,
+	var result := {"max_hp":200,"attack_power":10,"skill_power":10,"defense":10,"combat_speed":0,"combat_speed_percent":0,"cooldown_reduction_percent":0,
 			"base_regen":0,"move_speed_percent":0,"attack_power_percent":0,"defense_percent":0}
 	for pair: Array in worn.values():
 		if catalog.has(pair[0]):
@@ -148,4 +148,7 @@ static func stats(worn: Dictionary, catalog: Dictionary) -> Dictionary:
 				result[key] += int(mods.get(key,0))
 	for key in ["attack_power","defense"]:
 		result[key] = roundi(result[key] * (1.0 + result[key+"_percent"]*0.01))
+	# The weapon's own speed counts first, then the percentages multiply it.
+	result.combat_speed_percent = (100+result.combat_speed) * (100+result.combat_speed_percent) / 100 - 100
+	result.erase("combat_speed")
 	return result

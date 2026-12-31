@@ -25,13 +25,14 @@ attack      = (10 + flat attack) * (1 + attack % / 100)
 hit         = weapon damage + attack            normal attack
             = skill damage + skill power        skill
 damage      = hit * 100 / (100 + defense)       at least 1
-swing time  = 1.5 s / (1 + attack speed % / 100)
+speed       = (100 + flat attack speed) * (1 + attack speed % / 100)
+swing time  = 1.5 s * 100 / speed
 cooldown    = base * (1 - cooldown reduction % / 100)
 ```
 
 - Shields absorb damage before defense counts.
 - Every point of defense adds 1% of the health in extra survival. 100 defense halves the damage, 200 leaves a third.
-- All weapons share the 1.5 seconds, so a fast or slow weapon is one with attack speed in its stats. The time to finish a swing or shot and the 0.5 second global cooldown limit it at very high speeds.
+- All weapons share the 1.5 seconds, so a fast or slow weapon is one with a high or low `combat_speed`, its flat attack speed. `combat_speed_percent` is the boost on top. The time to finish a swing or shot and the 0.5 second global cooldown limit it at very high speeds.
 - Bleed, poison, burn and curse ignore defense. Bleed also takes 1% of the target's maximum health per second.
 - The trident hits three times with its normal attack and its skill. Each hit counts 34% of the attack or skill power.
 - The curse staff does no damage on the hit. Its curse ticks every 3 seconds for its stacks plus 10% (tier 1) to 35% (tier 6) of the attack, so the staff has far more attack than others.
@@ -60,25 +61,25 @@ The chest has 40% of a set's base stats, the legs 25%, the helmet 20% and the bo
 
 ## Weapons
 
-| Kind | Weapon | Attack T1 | Attack T6 | Skill power T6 | Attack speed T6 |
-|---|---|---|---|---|---|
-| Fast | Katana | +8 | +60 | +60 | +40% |
-| Fast | Scimitar | +4 | +45 | +60 | +40% |
-| Fast | Recurve bow | +8 | +85 | +60 | +40% |
-| Balanced | Arming sword | +15 | +120 | +70 | 0% |
-| Balanced | Longsword | +15 | +120 | +70 | 0% |
-| Balanced | Flail | +14 | +120 | +70 | 0% |
-| Balanced | Trident | +14 | +115 | +70 | 0% |
-| Heavy | Mace | +22 | +190 | +60 | -20% |
-| Heavy | Waraxe | +22 | +190 | +60 | -25% |
-| Heavy | Scythe | +22 | +190 | +80 | -25% |
-| Heavy | Long spear | +19 | +160 | +80 | -25% |
-| Heavy | Great bow | +19 | +160 | +60 | -20% |
-| Staff | Loop staff | +9 | +90 | +160 | +5% |
-| Staff | S staff | +11 | +110 | +140 | 0% |
-| Staff | Curse staff | +30 | +300 | +260 | 0% |
+| Kind | Weapon | Attack T1 | Attack T6 | Skill power T6 | Base attack speed | Own boost T6 |
+|---|---|---|---|---|---|---|
+| Fast | Katana | +8 | +60 | +60 | +30 | +10% |
+| Fast | Scimitar | +4 | +45 | +60 | +30 | +10% |
+| Fast | Recurve bow | +8 | +85 | +60 | +30 | +10% |
+| Balanced | Arming sword | +15 | +120 | +70 | 0 | 0% |
+| Balanced | Longsword | +15 | +120 | +70 | 0 | 0% |
+| Balanced | Flail | +14 | +120 | +70 | 0 | 0% |
+| Balanced | Trident | +14 | +115 | +70 | 0 | 0% |
+| Heavy | Mace | +22 | +190 | +60 | -25 | +5% |
+| Heavy | Waraxe | +22 | +190 | +60 | -25 | 0% |
+| Heavy | Scythe | +22 | +190 | +80 | -25 | 0% |
+| Heavy | Long spear | +19 | +160 | +80 | -25 | 0% |
+| Heavy | Great bow | +19 | +160 | +60 | -25 | +5% |
+| Staff | Loop staff | +9 | +90 | +160 | 0 | +5% |
+| Staff | S staff | +11 | +110 | +140 | 0 | 0% |
+| Staff | Curse staff | +30 | +300 | +260 | 0 | 0% |
 
-Flat attack from armor and jewelry helps fast weapons most, because it counts on every swing. Attack speed helps heavy weapons most.
+Flat attack from armor and jewelry helps fast weapons most, because it counts on every swing. The base attack speed is the same in every tier.
 
 ## Shields, amulets and rings
 

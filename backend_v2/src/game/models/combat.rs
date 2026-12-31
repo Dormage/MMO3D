@@ -35,6 +35,12 @@ pub const BASE_STATS: [(&str, i32); 5] = [
     ("defense", 10),
     ("base_regen", 1),
 ];
+/// Attack speed in percent, 100 without gear. The flat `combat_speed` of the
+/// worn items counts first, then `combat_speed_percent` multiplies it.
+pub fn attack_speed(flat: i32, percent: i32) -> i32 {
+    ((100 + flat).max(10) * (100 + percent).max(10) / 100).max(10)
+}
+
 pub const STACKS: [i32; 7] = [0, 2, 3, 4, 5, 6, 8];
 pub const SHIELDS: [&str; 4] = [
     "tower_bubble",
@@ -554,7 +560,7 @@ impl Hero {
     }
 
     pub fn speed(&self) -> i32 {
-        (100 + self.stat("combat_speed_percent")
+        (attack_speed(self.stat("combat_speed"), self.stat("combat_speed_percent"))
             + 30 * self.unit.count("flow")
             + 5 * self.unit.count("trained_shot")
             + 5 * self.unit.count("hunters_speed")
@@ -748,7 +754,10 @@ impl Mob {
             * (100 + stats.get("attack_power_percent").copied().unwrap_or(0))
             / 100;
         let skill_power = 10 + stats.get("skill_power").copied().unwrap_or(0);
-        let speed = (100 + stats.get("combat_speed_percent").copied().unwrap_or(0)).max(10);
+        let speed = attack_speed(
+            stats.get("combat_speed").copied().unwrap_or(0),
+            stats.get("combat_speed_percent").copied().unwrap_or(0),
+        );
         let reach = timing.reach.unwrap_or_else(|| {
             monsters
                 .ability(&basic)

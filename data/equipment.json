@@ -9,7 +9,8 @@
         "stats": {
           "attack_power": 15,
           "skill_power": 7,
-          "defense": 2
+          "defense": 2,
+          "combat_speed": 0
         },
         "attack": "guard_cut_t1",
         "skill": "rend_t1"
@@ -20,7 +21,8 @@
         "stats": {
           "attack_power": 25,
           "skill_power": 13,
-          "defense": 3
+          "defense": 3,
+          "combat_speed": 0
         },
         "attack": "guard_cut_t2",
         "skill": "rend_t2"
@@ -31,7 +33,8 @@
         "stats": {
           "attack_power": 39,
           "skill_power": 21,
-          "defense": 3
+          "defense": 3,
+          "combat_speed": 0
         },
         "attack": "guard_cut_t3",
         "skill": "rend_t3"
@@ -42,7 +45,8 @@
         "stats": {
           "attack_power": 60,
           "skill_power": 33,
-          "defense": 4
+          "defense": 4,
+          "combat_speed": 0
         },
         "attack": "guard_cut_t4",
         "skill": "rend_t4"
@@ -53,7 +57,8 @@
         "stats": {
           "attack_power": 86,
           "skill_power": 49,
-          "defense": 4
+          "defense": 4,
+          "combat_speed": 0
         },
         "attack": "guard_cut_t5",
         "skill": "rend_t5"
@@ -64,7 +69,8 @@
         "stats": {
           "attack_power": 120,
           "skill_power": 70,
-          "defense": 5
+          "defense": 5,
+          "combat_speed": 0
         },
         "attack": "guard_cut_t6",
         "skill": "rend_t6"
@@ -81,7 +87,8 @@
         "stats": {
           "attack_power": 8,
           "skill_power": 6,
-          "combat_speed_percent": 34
+          "combat_speed": 30,
+          "combat_speed_percent": 4
         },
         "attack": "poisoned_cut_t1",
         "skill": "flurry_t1"
@@ -92,7 +99,8 @@
         "stats": {
           "attack_power": 13,
           "skill_power": 11,
-          "combat_speed_percent": 35
+          "combat_speed": 30,
+          "combat_speed_percent": 5
         },
         "attack": "poisoned_cut_t2",
         "skill": "flurry_t2"
@@ -103,7 +111,8 @@
         "stats": {
           "attack_power": 19,
           "skill_power": 18,
-          "combat_speed_percent": 36
+          "combat_speed": 30,
+          "combat_speed_percent": 6
         },
         "attack": "poisoned_cut_t3",
         "skill": "flurry_t3"
@@ -114,7 +123,8 @@
         "stats": {
           "attack_power": 30,
           "skill_power": 28,
-          "combat_speed_percent": 38
+          "combat_speed": 30,
+          "combat_speed_percent": 8
         },
         "attack": "poisoned_cut_t4",
         "skill": "flurry_t4"
@@ -125,7 +135,8 @@
         "stats": {
           "attack_power": 42,
           "skill_power": 42,
-          "combat_speed_percent": 39
+          "combat_speed": 30,
+          "combat_speed_percent": 9
         },
         "attack": "poisoned_cut_t5",
         "skill": "flurry_t5"
@@ -136,7 +147,8 @@
         "stats": {
           "attack_power": 60,
           "skill_power": 60,
-          "combat_speed_percent": 40
+          "combat_speed": 30,
+          "combat_speed_percent": 10
         },
         "attack": "poisoned_cut_t6",
         "skill": "flurry_t6"
@@ -153,6 +165,7 @@
         "stats": {
           "attack_power": 15,
           "skill_power": 7,
+          "combat_speed": 0,
           "cooldown_reduction_percent": 2
         },
         "attack": "auto_attack_longsword_t1",
@@ -164,6 +177,7 @@
         "stats": {
           "attack_power": 25,
           "skill_power": 13,
+          "combat_speed": 0,
           "cooldown_reduction_percent": 3
         },
         "attack": "auto_attack_longsword_t2",
@@ -175,6 +189,7 @@
         "stats": {
           "attack_power": 39,
           "skill_power": 21,
+          "combat_speed": 0,
           "cooldown_reduction_percent": 3
         },
         "attack": "auto_attack_longsword_t3",
@@ -186,6 +201,7 @@
         "stats": {
           "attack_power": 60,
           "skill_power": 33,
+          "combat_speed": 0,
           "cooldown_reduction_percent": 4
         },
         "attack": "auto_attack_longsword_t4",
@@ -197,6 +213,7 @@
         "stats": {
           "attack_power": 86,
           "skill_power": 49,
+          "combat_speed": 0,
           "cooldown_reduction_percent": 4
         },
         "attack": "auto_attack_longsword_t5",
@@ -208,6 +225,7 @@
         "stats": {
           "attack_power": 120,
           "skill_power": 70,
+          "combat_speed": 0,
           "cooldown_reduction_percent": 5
         },
         "attack": "auto_attack_longsword_t6",
@@ -225,7 +243,8 @@
         "stats": {
           "attack_power": 4,
           "skill_power": 6,
-          "combat_speed_percent": 34,
+          "combat_speed": 30,
+          "combat_speed_percent": 4,
           "move_speed_percent": 2
         },
         "attack": "auto_attack_scimitar_t1",
@@ -237,7 +256,8 @@
         "stats": {
           "attack_power": 8,
           "skill_power": 11,
-          "combat_speed_percent": 35,
+          "combat_speed": 30,
+          "combat_speed_percent": 5,
           "move_speed_percent": 3
         },
         "attack": "auto_attack_scimitar_t2",
@@ -249,7 +269,8 @@
         "stats": {
           "attack_power": 14,
           "skill_power": 18,
-          "combat_speed_percent": 36,
+          "combat_speed": 30,
+          "combat_speed_percent": 6,
           "move_speed_percent": 3
         },
         "attack": "auto_attack_scimitar_t3",
@@ -261,7 +282,8 @@
         "stats": {
           "attack_power": 21,
           "skill_power": 28,
-          "combat_speed_percent": 38,
+          "combat_speed": 30,
+          "combat_speed_percent": 8,
           "move_speed_percent": 4
         },
         "attack": "auto_attack_scimitar_t4",
@@ -273,7 +295,8 @@
         "stats": {
           "attack_power": 31,
           "skill_power": 42,
-          "combat_speed_percent": 39,
+          "combat_speed": 30,
+          "combat_speed_percent": 9,
           "move_speed_percent": 4
         },
         "attack": "auto_attack_scimitar_t5",
@@ -285,7 +308,8 @@
         "stats": {
           "attack_power": 45,
           "skill_power": 60,
-          "combat_speed_percent": 40,
+          "combat_speed": 30,
+          "combat_speed_percent": 10,
           "move_speed_percent": 5
         },
         "attack": "auto_attack_scimitar_t6",
@@ -303,7 +327,8 @@
         "stats": {
           "attack_power": 14,
           "skill_power": 7,
-          "defense": 4
+          "defense": 4,
+          "combat_speed": 0
         },
         "attack": "auto_attack_flail_t1",
         "skill": "shatter_t1"
@@ -314,7 +339,8 @@
         "stats": {
           "attack_power": 24,
           "skill_power": 13,
-          "defense": 5
+          "defense": 5,
+          "combat_speed": 0
         },
         "attack": "auto_attack_flail_t2",
         "skill": "shatter_t2"
@@ -325,7 +351,8 @@
         "stats": {
           "attack_power": 37,
           "skill_power": 21,
-          "defense": 6
+          "defense": 6,
+          "combat_speed": 0
         },
         "attack": "auto_attack_flail_t3",
         "skill": "shatter_t3"
@@ -336,7 +363,8 @@
         "stats": {
           "attack_power": 58,
           "skill_power": 33,
-          "defense": 8
+          "defense": 8,
+          "combat_speed": 0
         },
         "attack": "auto_attack_flail_t4",
         "skill": "shatter_t4"
@@ -347,7 +375,8 @@
         "stats": {
           "attack_power": 84,
           "skill_power": 49,
-          "defense": 9
+          "defense": 9,
+          "combat_speed": 0
         },
         "attack": "auto_attack_flail_t5",
         "skill": "shatter_t5"
@@ -358,7 +387,8 @@
         "stats": {
           "attack_power": 120,
           "skill_power": 70,
-          "defense": 10
+          "defense": 10,
+          "combat_speed": 0
         },
         "attack": "auto_attack_flail_t6",
         "skill": "shatter_t6"
@@ -375,7 +405,8 @@
         "stats": {
           "attack_power": 22,
           "skill_power": 6,
-          "combat_speed_percent": -23
+          "combat_speed": -25,
+          "combat_speed_percent": 2
         },
         "attack": "rattle_t1",
         "skill": "bonk_t1"
@@ -386,7 +417,8 @@
         "stats": {
           "attack_power": 37,
           "skill_power": 11,
-          "combat_speed_percent": -22
+          "combat_speed": -25,
+          "combat_speed_percent": 3
         },
         "attack": "rattle_t2",
         "skill": "bonk_t2"
@@ -397,7 +429,8 @@
         "stats": {
           "attack_power": 60,
           "skill_power": 18,
-          "combat_speed_percent": -22
+          "combat_speed": -25,
+          "combat_speed_percent": 3
         },
         "attack": "rattle_t3",
         "skill": "bonk_t3"
@@ -408,7 +441,8 @@
         "stats": {
           "attack_power": 93,
           "skill_power": 28,
-          "combat_speed_percent": -21
+          "combat_speed": -25,
+          "combat_speed_percent": 4
         },
         "attack": "rattle_t4",
         "skill": "bonk_t4"
@@ -419,7 +453,8 @@
         "stats": {
           "attack_power": 135,
           "skill_power": 42,
-          "combat_speed_percent": -21
+          "combat_speed": -25,
+          "combat_speed_percent": 4
         },
         "attack": "rattle_t5",
         "skill": "bonk_t5"
@@ -430,7 +465,8 @@
         "stats": {
           "attack_power": 190,
           "skill_power": 60,
-          "combat_speed_percent": -20
+          "combat_speed": -25,
+          "combat_speed_percent": 5
         },
         "attack": "rattle_t6",
         "skill": "bonk_t6"
@@ -448,7 +484,7 @@
           "attack_power": 22,
           "skill_power": 6,
           "defense": 2,
-          "combat_speed_percent": -25
+          "combat_speed": -25
         },
         "attack": "auto_attack_waraxe_t1",
         "skill": "waraxe_blood_rush_t1"
@@ -460,7 +496,7 @@
           "attack_power": 37,
           "skill_power": 11,
           "defense": 3,
-          "combat_speed_percent": -25
+          "combat_speed": -25
         },
         "attack": "auto_attack_waraxe_t2",
         "skill": "waraxe_blood_rush_t2"
@@ -472,7 +508,7 @@
           "attack_power": 60,
           "skill_power": 18,
           "defense": 3,
-          "combat_speed_percent": -25
+          "combat_speed": -25
         },
         "attack": "auto_attack_waraxe_t3",
         "skill": "waraxe_blood_rush_t3"
@@ -484,7 +520,7 @@
           "attack_power": 93,
           "skill_power": 28,
           "defense": 4,
-          "combat_speed_percent": -25
+          "combat_speed": -25
         },
         "attack": "auto_attack_waraxe_t4",
         "skill": "waraxe_blood_rush_t4"
@@ -496,7 +532,7 @@
           "attack_power": 135,
           "skill_power": 42,
           "defense": 4,
-          "combat_speed_percent": -25
+          "combat_speed": -25
         },
         "attack": "auto_attack_waraxe_t5",
         "skill": "waraxe_blood_rush_t5"
@@ -508,7 +544,7 @@
           "attack_power": 190,
           "skill_power": 60,
           "defense": 5,
-          "combat_speed_percent": -25
+          "combat_speed": -25
         },
         "attack": "auto_attack_waraxe_t6",
         "skill": "waraxe_blood_rush_t6"
@@ -525,7 +561,8 @@
         "stats": {
           "attack_power": 14,
           "skill_power": 7,
-          "defense": 2
+          "defense": 2,
+          "combat_speed": 0
         },
         "attack": "auto_attack_trident_t1",
         "skill": "impale_t1"
@@ -536,7 +573,8 @@
         "stats": {
           "attack_power": 24,
           "skill_power": 13,
-          "defense": 3
+          "defense": 3,
+          "combat_speed": 0
         },
         "attack": "auto_attack_trident_t2",
         "skill": "impale_t2"
@@ -547,7 +585,8 @@
         "stats": {
           "attack_power": 38,
           "skill_power": 21,
-          "defense": 3
+          "defense": 3,
+          "combat_speed": 0
         },
         "attack": "auto_attack_trident_t3",
         "skill": "impale_t3"
@@ -558,7 +597,8 @@
         "stats": {
           "attack_power": 57,
           "skill_power": 33,
-          "defense": 4
+          "defense": 4,
+          "combat_speed": 0
         },
         "attack": "auto_attack_trident_t4",
         "skill": "impale_t4"
@@ -569,7 +609,8 @@
         "stats": {
           "attack_power": 83,
           "skill_power": 49,
-          "defense": 4
+          "defense": 4,
+          "combat_speed": 0
         },
         "attack": "auto_attack_trident_t5",
         "skill": "impale_t5"
@@ -580,7 +621,8 @@
         "stats": {
           "attack_power": 115,
           "skill_power": 70,
-          "defense": 5
+          "defense": 5,
+          "combat_speed": 0
         },
         "attack": "auto_attack_trident_t6",
         "skill": "impale_t6"
@@ -597,7 +639,7 @@
         "stats": {
           "attack_power": 22,
           "skill_power": 8,
-          "combat_speed_percent": -25,
+          "combat_speed": -25,
           "base_regen": 1
         },
         "attack": "reaping_edge_t1",
@@ -609,7 +651,7 @@
         "stats": {
           "attack_power": 37,
           "skill_power": 14,
-          "combat_speed_percent": -25,
+          "combat_speed": -25,
           "base_regen": 1
         },
         "attack": "reaping_edge_t2",
@@ -621,7 +663,7 @@
         "stats": {
           "attack_power": 60,
           "skill_power": 24,
-          "combat_speed_percent": -25,
+          "combat_speed": -25,
           "base_regen": 2
         },
         "attack": "reaping_edge_t3",
@@ -633,7 +675,7 @@
         "stats": {
           "attack_power": 93,
           "skill_power": 38,
-          "combat_speed_percent": -25,
+          "combat_speed": -25,
           "base_regen": 2
         },
         "attack": "reaping_edge_t4",
@@ -645,7 +687,7 @@
         "stats": {
           "attack_power": 135,
           "skill_power": 56,
-          "combat_speed_percent": -25,
+          "combat_speed": -25,
           "base_regen": 2
         },
         "attack": "reaping_edge_t5",
@@ -657,7 +699,7 @@
         "stats": {
           "attack_power": 190,
           "skill_power": 80,
-          "combat_speed_percent": -25,
+          "combat_speed": -25,
           "base_regen": 3
         },
         "attack": "reaping_edge_t6",
@@ -675,7 +717,7 @@
         "stats": {
           "attack_power": 19,
           "skill_power": 8,
-          "combat_speed_percent": -25,
+          "combat_speed": -25,
           "move_speed_percent": 2
         },
         "attack": "auto_attack_long_spear_t1",
@@ -687,7 +729,7 @@
         "stats": {
           "attack_power": 32,
           "skill_power": 14,
-          "combat_speed_percent": -25,
+          "combat_speed": -25,
           "move_speed_percent": 3
         },
         "attack": "auto_attack_long_spear_t2",
@@ -699,7 +741,7 @@
         "stats": {
           "attack_power": 51,
           "skill_power": 24,
-          "combat_speed_percent": -25,
+          "combat_speed": -25,
           "move_speed_percent": 3
         },
         "attack": "auto_attack_long_spear_t3",
@@ -711,7 +753,7 @@
         "stats": {
           "attack_power": 78,
           "skill_power": 38,
-          "combat_speed_percent": -25,
+          "combat_speed": -25,
           "move_speed_percent": 4
         },
         "attack": "auto_attack_long_spear_t4",
@@ -723,7 +765,7 @@
         "stats": {
           "attack_power": 114,
           "skill_power": 56,
-          "combat_speed_percent": -25,
+          "combat_speed": -25,
           "move_speed_percent": 4
         },
         "attack": "auto_attack_long_spear_t5",
@@ -735,7 +777,7 @@
         "stats": {
           "attack_power": 160,
           "skill_power": 80,
-          "combat_speed_percent": -25,
+          "combat_speed": -25,
           "move_speed_percent": 5
         },
         "attack": "auto_attack_long_spear_t6",
@@ -753,6 +795,7 @@
         "stats": {
           "attack_power": 30,
           "skill_power": 29,
+          "combat_speed": 0,
           "cooldown_reduction_percent": 2
         },
         "attack": "curse_t1",
@@ -764,6 +807,7 @@
         "stats": {
           "attack_power": 54,
           "skill_power": 50,
+          "combat_speed": 0,
           "cooldown_reduction_percent": 3
         },
         "attack": "curse_t2",
@@ -775,6 +819,7 @@
         "stats": {
           "attack_power": 90,
           "skill_power": 81,
+          "combat_speed": 0,
           "cooldown_reduction_percent": 3
         },
         "attack": "curse_t3",
@@ -786,6 +831,7 @@
         "stats": {
           "attack_power": 141,
           "skill_power": 126,
+          "combat_speed": 0,
           "cooldown_reduction_percent": 4
         },
         "attack": "curse_t4",
@@ -797,6 +843,7 @@
         "stats": {
           "attack_power": 210,
           "skill_power": 184,
+          "combat_speed": 0,
           "cooldown_reduction_percent": 4
         },
         "attack": "curse_t5",
@@ -808,6 +855,7 @@
         "stats": {
           "attack_power": 300,
           "skill_power": 260,
+          "combat_speed": 0,
           "cooldown_reduction_percent": 5
         },
         "attack": "curse_t6",
@@ -825,6 +873,7 @@
         "stats": {
           "attack_power": 9,
           "skill_power": 19,
+          "combat_speed": 0,
           "combat_speed_percent": 2
         },
         "attack": "kindle_t1",
@@ -836,6 +885,7 @@
         "stats": {
           "attack_power": 16,
           "skill_power": 32,
+          "combat_speed": 0,
           "combat_speed_percent": 3
         },
         "attack": "kindle_t2",
@@ -847,6 +897,7 @@
         "stats": {
           "attack_power": 27,
           "skill_power": 51,
+          "combat_speed": 0,
           "combat_speed_percent": 3
         },
         "attack": "kindle_t3",
@@ -858,6 +909,7 @@
         "stats": {
           "attack_power": 42,
           "skill_power": 78,
+          "combat_speed": 0,
           "combat_speed_percent": 4
         },
         "attack": "kindle_t4",
@@ -869,6 +921,7 @@
         "stats": {
           "attack_power": 63,
           "skill_power": 114,
+          "combat_speed": 0,
           "combat_speed_percent": 4
         },
         "attack": "kindle_t5",
@@ -880,6 +933,7 @@
         "stats": {
           "attack_power": 90,
           "skill_power": 160,
+          "combat_speed": 0,
           "combat_speed_percent": 5
         },
         "attack": "kindle_t6",
@@ -897,6 +951,7 @@
         "stats": {
           "attack_power": 11,
           "skill_power": 17,
+          "combat_speed": 0,
           "base_regen": 1
         },
         "attack": "auto_attack_s_staff_t1",
@@ -908,6 +963,7 @@
         "stats": {
           "attack_power": 20,
           "skill_power": 28,
+          "combat_speed": 0,
           "base_regen": 1
         },
         "attack": "auto_attack_s_staff_t2",
@@ -919,6 +975,7 @@
         "stats": {
           "attack_power": 33,
           "skill_power": 45,
+          "combat_speed": 0,
           "base_regen": 2
         },
         "attack": "auto_attack_s_staff_t3",
@@ -930,6 +987,7 @@
         "stats": {
           "attack_power": 52,
           "skill_power": 69,
+          "combat_speed": 0,
           "base_regen": 2
         },
         "attack": "auto_attack_s_staff_t4",
@@ -941,6 +999,7 @@
         "stats": {
           "attack_power": 77,
           "skill_power": 100,
+          "combat_speed": 0,
           "base_regen": 2
         },
         "attack": "auto_attack_s_staff_t5",
@@ -952,6 +1011,7 @@
         "stats": {
           "attack_power": 110,
           "skill_power": 140,
+          "combat_speed": 0,
           "base_regen": 3
         },
         "attack": "auto_attack_s_staff_t6",
@@ -969,7 +1029,8 @@
         "stats": {
           "attack_power": 19,
           "skill_power": 6,
-          "combat_speed_percent": -23
+          "combat_speed": -25,
+          "combat_speed_percent": 2
         },
         "attack": "auto_attack_great_bow_t1",
         "skill": "gbow_confident_shot_t1"
@@ -980,7 +1041,8 @@
         "stats": {
           "attack_power": 32,
           "skill_power": 11,
-          "combat_speed_percent": -22
+          "combat_speed": -25,
+          "combat_speed_percent": 3
         },
         "attack": "auto_attack_great_bow_t2",
         "skill": "gbow_confident_shot_t2"
@@ -991,7 +1053,8 @@
         "stats": {
           "attack_power": 51,
           "skill_power": 18,
-          "combat_speed_percent": -22
+          "combat_speed": -25,
+          "combat_speed_percent": 3
         },
         "attack": "auto_attack_great_bow_t3",
         "skill": "gbow_confident_shot_t3"
@@ -1002,7 +1065,8 @@
         "stats": {
           "attack_power": 78,
           "skill_power": 28,
-          "combat_speed_percent": -21
+          "combat_speed": -25,
+          "combat_speed_percent": 4
         },
         "attack": "auto_attack_great_bow_t4",
         "skill": "gbow_confident_shot_t4"
@@ -1013,7 +1077,8 @@
         "stats": {
           "attack_power": 114,
           "skill_power": 42,
-          "combat_speed_percent": -21
+          "combat_speed": -25,
+          "combat_speed_percent": 4
         },
         "attack": "auto_attack_great_bow_t5",
         "skill": "gbow_confident_shot_t5"
@@ -1024,7 +1089,8 @@
         "stats": {
           "attack_power": 160,
           "skill_power": 60,
-          "combat_speed_percent": -20
+          "combat_speed": -25,
+          "combat_speed_percent": 5
         },
         "attack": "auto_attack_great_bow_t6",
         "skill": "gbow_confident_shot_t6"
@@ -1041,7 +1107,8 @@
         "stats": {
           "attack_power": 8,
           "skill_power": 6,
-          "combat_speed_percent": 34,
+          "combat_speed": 30,
+          "combat_speed_percent": 4,
           "cooldown_reduction_percent": 2
         },
         "attack": "auto_attack_recurve_bow_t1",
@@ -1053,7 +1120,8 @@
         "stats": {
           "attack_power": 15,
           "skill_power": 11,
-          "combat_speed_percent": 35,
+          "combat_speed": 30,
+          "combat_speed_percent": 5,
           "cooldown_reduction_percent": 3
         },
         "attack": "auto_attack_recurve_bow_t2",
@@ -1065,7 +1133,8 @@
         "stats": {
           "attack_power": 26,
           "skill_power": 18,
-          "combat_speed_percent": 36,
+          "combat_speed": 30,
+          "combat_speed_percent": 6,
           "cooldown_reduction_percent": 3
         },
         "attack": "auto_attack_recurve_bow_t3",
@@ -1077,7 +1146,8 @@
         "stats": {
           "attack_power": 40,
           "skill_power": 28,
-          "combat_speed_percent": 38,
+          "combat_speed": 30,
+          "combat_speed_percent": 8,
           "cooldown_reduction_percent": 4
         },
         "attack": "auto_attack_recurve_bow_t4",
@@ -1089,7 +1159,8 @@
         "stats": {
           "attack_power": 59,
           "skill_power": 42,
-          "combat_speed_percent": 39,
+          "combat_speed": 30,
+          "combat_speed_percent": 9,
           "cooldown_reduction_percent": 4
         },
         "attack": "auto_attack_recurve_bow_t5",
@@ -1101,7 +1172,8 @@
         "stats": {
           "attack_power": 85,
           "skill_power": 60,
-          "combat_speed_percent": 40,
+          "combat_speed": 30,
+          "combat_speed_percent": 10,
           "cooldown_reduction_percent": 5
         },
         "attack": "auto_attack_recurve_bow_t6",

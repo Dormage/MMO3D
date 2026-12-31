@@ -456,7 +456,7 @@ impl ItemCatalog {
 }
 
 /// Every stat that gear can give a player. Anything else would do nothing.
-pub const GEAR_STATS: [&str; 11] = [
+pub const GEAR_STATS: [&str; 12] = [
     "attack_power",
     "attack_power_percent",
     "skill_power",
@@ -464,6 +464,7 @@ pub const GEAR_STATS: [&str; 11] = [
     "defense_percent",
     "max_hp",
     "base_regen",
+    "combat_speed",
     "combat_speed_percent",
     "cooldown_reduction_percent",
     "move_speed_percent",
