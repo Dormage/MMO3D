@@ -10,6 +10,7 @@ mod guide;
 mod hunter;
 mod market;
 mod orders;
+mod party;
 mod persona;
 mod trade;
 mod trader;

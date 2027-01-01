@@ -90,6 +90,18 @@ pub fn against<'a>(ask: i64, key: &str, tier: i32, book: impl Iterator<Item = &'
         .max(floor(key, tier))
 }
 
+/// Sell a special ingredient to whoever bids for it, if that is a fair price.
+pub fn rare<'a>(ask: i64, key: &str, tier: i32, book: impl Iterator<Item = &'a Order>) -> i64 {
+    if !trade::is_special(key) {
+        return ask;
+    }
+    book.filter(|order| !order.sell && !order.mine && order.key == key && order.tier == tier)
+        .map(|order| order.price)
+        .max()
+        .filter(|bid| *bid as f64 >= special(tier) * 0.8)
+        .unwrap_or(ask)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -118,6 +130,24 @@ mod tests {
         let low = prices.ask("razor_fang", 1, 0, 1.0);
         assert!(prices.ask("razor_fang", 3, 0, 1.0) > low);
         assert_eq!(prices.ask("razor_fang", 1, 0, 1.0), low);
+    }
+
+    #[test]
+    fn special_ingredients_go_to_the_highest_bidder() {
+        let bid = |price| Order {
+            id: price,
+            key: "razor_fang".into(),
+            tier: 1,
+            count: 1,
+            price,
+            sell: false,
+            mine: false,
+        };
+        let book = [bid(90), bid(400)];
+        assert_eq!(rare(24, "razor_fang", 1, book.iter()), 400);
+        assert_eq!(rare(24, "razor_fang", 2, book.iter()), 24);
+        assert_eq!(rare(24, "razor_fang", 1, [bid(3)].iter()), 24);
+        assert_eq!(rare(8, "scavenged_wood", 1, book.iter()), 8);
     }
 
     #[test]

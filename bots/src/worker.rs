@@ -16,6 +16,7 @@ use crate::gear::{self, Need, Outfit, Purchase};
 use crate::guide::{self, Hunter};
 use crate::hunter::Fight;
 use crate::market::{self, Prices, STACK};
+use crate::party;
 use crate::persona::Persona;
 use crate::trade::{Source, Trade};
 use crate::trader::Load;
@@ -41,14 +42,21 @@ pub const BOSS_HEALTH: i32 = 600;
 const GLUT: i32 = 60;
 /// Services and road portals work within 2.45 metres.
 const ARM: f64 = 2.3;
+/// Maps with an auctioneer, refineries, a bench and a blacksmith.
+const CITIES: [&str; 2] = ["town", "desert"];
 /// How long a place where the bot died stays off its list.
 const FEAR: Duration = Duration::from_secs(600);
 /// How long it waits before it orders more gear.
-const PATIENCE: Duration = Duration::from_secs(600);
+const PATIENCE: Duration = Duration::from_secs(240);
 /// How much less a hunter likes a map for every road it takes to get there.
-const ROAD: f64 = 0.75;
+const ROAD: f64 = 0.8;
+/// How many roads a team may go. Monsters that leave people alone are rare near
+/// Greenmarch.
+const EXPEDITION: usize = 3;
 /// A hunter rests until it has this share of its health.
-const RESTED: f64 = 0.8;
+const RESTED: f64 = 0.85;
+/// Share of its health at which it stops resting.
+pub const WELL: f64 = 0.95;
 
 /// The maps to cross on foot from `here` to `goal`, ending with `goal`. Every
 /// step costs what `toll` says for the map it enters. Empty without a road.
@@ -135,6 +143,7 @@ fn next_task(
     book: &BTreeMap<i64, Order>,
     trade: &Trade,
     outfit: &Outfit,
+    chance: gear::Chance,
     now: Moment,
 ) -> Task {
     let Moment { load, home, .. } = now;
@@ -145,20 +154,32 @@ fn next_task(
     } else {
         trade.goods.iter().map(|key| bag.count(key)).sum()
     };
-    if raw >= load || (raw > 0 && goods > 0) {
+    // Something rare goes straight to the auction house: dying would lose it.
+    let treasure = hunter && !now.offered && !bag.specials().is_empty();
+    if raw >= load || (raw > 0 && (goods > 0 || treasure)) {
         return Task::Refine;
     }
-    if goods > 0 {
+    if goods > 0 || treasure {
         return Task::Sell;
     }
     if let Some((slot, place)) = outfit.to_wear(bag) {
         return Task::Wear(slot, place);
     }
-    match outfit.need(bag, book) {
+    match outfit.need(bag, book, chance) {
         Some(Need::Buy(piece)) => return Task::Buy(piece),
         // Some monsters are weak enough for bare hands.
         Some(Need::Order(piece)) if hunter && now.patient => return Task::Order(piece),
-        Some(Need::Order(_) | Need::Wait) if hunter => return Task::Work,
+        Some(Need::Order(_) | Need::Wait) if hunter => {
+            // Meanwhile it looks for what the crafters need.
+            if raw == 0
+                && home
+                && now.patient
+                && let Some(piece) = outfit.raise(bag, book, chance)
+            {
+                return Task::Order(piece);
+            }
+            return Task::Work;
+        }
         _ if !outfit.ready(bag) && raw > 0 => return Task::Refine,
         Some(Need::Forge(tool)) => return Task::Forge(tool),
         Some(Need::Order(piece)) => return Task::Order(piece),
@@ -168,7 +189,9 @@ fn next_task(
     match outfit.upgrade(bag, book) {
         Some(piece) if raw == 0 && (home || outfit.exposed(bag)) => Task::Buy(piece),
         None if raw == 0 && home && now.patient => {
-            outfit.commission(bag, book).map_or(Task::Work, Task::Order)
+            let more = outfit.raise(bag, book, chance);
+            let more = more.or_else(|| outfit.commission(bag, book, chance));
+            more.map_or(Task::Work, Task::Order)
         }
         _ => Task::Work,
     }
@@ -185,7 +208,7 @@ pub struct Settings {
 }
 
 pub struct Worker<'a> {
-    name: &'a str,
+    pub name: &'a str,
     pub persona: &'a Persona,
     pub client: Client,
     pub random: StdRng,
@@ -296,6 +319,18 @@ impl<'a> Worker<'a> {
             return assigned;
         }
         let strength = self.strength();
+        let ground = self.best_ground(strength, true);
+        self.ground = Some(ground);
+        if let Some(voice) = &mut self.client.chat.voice {
+            voice.place = crate::PLACES[usize::from(ground) - 1];
+        }
+        ground
+    }
+
+    /// Where hunting pays best for somebody this strong, alone or in a team.
+    fn best_ground(&mut self, strength: Hunter, team: bool) -> u8 {
+        let guide = guide::current();
+        let view = &self.client.view;
         let home = self.settings.home;
         let hunts: Vec<(u8, usize, f64)> = (1..)
             .zip(crate::REGIONS)
@@ -303,9 +338,18 @@ impl<'a> Worker<'a> {
                 let roads = route(&view.roads, home, map, |_| 1.0).len();
                 let open = map == home || (roads > 0 && guide.crossable(name, strength));
                 let luck = self.luck.get(&map).copied().unwrap_or(1.0);
-                let odds =
-                    guide.ground(name, strength, &view.book) * ROAD.powi(roads as i32) * luck;
-                (open && odds > 0.0).then_some((map, roads, odds))
+                let alone = guide.ground(name, strength, &view.book);
+                let mut together = 0.0;
+                if team && roads <= EXPEDITION {
+                    // Go where others already look for company.
+                    let others = party::planned(self.name, map);
+                    let company = (0.6 + others as f64 * 0.3).min(2.0);
+                    together = guide.team_ground(name, strength, &view.book) * company;
+                }
+                // A team map counts as near, however far it is.
+                let far = if together > alone { 0 } else { roads };
+                let odds = alone.max(together) * ROAD.powi(roads as i32) * luck;
+                (open && odds > 0.0).then_some((map, far, odds))
             })
             .collect();
         // Someone with nothing to hunt near home goes as far as it takes.
@@ -318,10 +362,49 @@ impl<'a> Worker<'a> {
             .collect();
         let choice = options.choose_weighted(&mut self.random, |(_, odds)| *odds);
         let ground = choice.map_or(home, |(map, _)| *map);
-        self.ground = Some(ground);
-        if let Some(voice) = &mut self.client.chat.voice {
-            voice.place = crate::PLACES[usize::from(ground) - 1];
+        let map = crate::REGIONS[usize::from(ground) - 1];
+        let book = &self.client.view.book;
+        let company = team && guide.team_ground(map, strength, book) > 0.0;
+        party::plan(self.name, company.then_some(ground));
+        ground
+    }
+
+    /// Where it refines, sells and shops. A hunter far from home uses the nearest
+    /// city: the auction house is the same everywhere.
+    fn city(&self) -> u8 {
+        let home = self.settings.home;
+        if self.trade.source != Source::Monsters {
+            return home;
         }
+        let view = &self.client.view;
+        let roads = |city: u8| {
+            if city == view.region {
+                return 0;
+            }
+            match route(&view.roads, view.region, city, |_| 1.0).len() {
+                0 => usize::MAX,
+                roads => roads,
+            }
+        };
+        let cities = CITIES.iter().filter_map(|name| crate::region_code(name));
+        cities
+            .min_by_key(|city| (roads(*city), *city != home))
+            .filter(|city| roads(*city) < usize::MAX)
+            .unwrap_or(home)
+    }
+
+    /// Where somebody without a tool can earn a few coins.
+    fn coin_ground(&mut self) -> u8 {
+        if guide::current().is_empty() || self.client.view.roads.is_empty() {
+            return self.settings.home;
+        }
+        // It keeps to one place until it has the gold.
+        if let Some(ground) = self.ground {
+            return ground;
+        }
+        let strength = self.strength();
+        let ground = self.best_ground(strength, false);
+        self.ground = Some(ground);
         ground
     }
 
@@ -375,15 +458,18 @@ impl<'a> Worker<'a> {
 
     async fn work(&mut self) -> Act<()> {
         let view = &self.client.view;
-        let home = view.region == self.settings.home;
+        let city = self.city();
+        let home = view.region == city;
         if self.delivering() {
             return self.deliver().await;
         }
+        let guide = guide::current();
         let task = next_task(
             &view.bag,
             &view.book,
             self.trade,
             &self.outfit,
+            &|key, tier| guide.chance(key, tier),
             Moment {
                 load: self.load,
                 home,
@@ -394,7 +480,8 @@ impl<'a> Worker<'a> {
         let place = match task {
             Task::Work => self.workplace(),
             Task::Wear(..) => view.region,
-            _ => self.settings.home,
+            Task::Broke => self.coin_ground(),
+            _ => city,
         };
         if self.client.view.region != place {
             return self.travel(place).await;
@@ -895,7 +982,19 @@ impl<'a> Worker<'a> {
             };
             self.hesitate(0.6).await?;
             self.go(point, 2.0).await?;
-            if let Err(message) = self.client.bag(PICKUP_NEARBY, |body| body).await? {
+            let rare = self.client.view.bag.specials().len();
+            let picked = self.client.bag(PICKUP_NEARBY, |body| body).await?;
+            let found = self.client.view.bag.specials();
+            if found.len() > rare {
+                // Take it to the auction house at once.
+                self.offered = false;
+                let names: Vec<String> = found
+                    .iter()
+                    .map(|(key, tier)| format!("{} T{tier}", key.replace('_', " ")))
+                    .collect();
+                self.say(format!("found {}", names.join(", ")));
+            }
+            if let Err(message) = picked {
                 self.say(format!("could not pick up the loot: {message}"));
                 self.hesitate(1.0).await?;
             }
@@ -1018,6 +1117,7 @@ impl<'a> Worker<'a> {
         }
         let ask = self.prices.ask(key, tier, listed, self.persona.greed);
         let price = market::against(ask, key, tier, self.client.view.book.values());
+        let price = market::rare(price, key, tier, self.client.view.book.values());
         let result = match (order, carried) {
             (Some(order), _) => {
                 let count = (listed + self.client.view.bag.count_tier(key, tier)).min(STACK);
@@ -1105,7 +1205,7 @@ impl<'a> Worker<'a> {
                 }
                 continue;
             }
-            if self.client.view.share() >= 0.85 {
+            if self.client.view.share() >= WELL {
                 break;
             }
             self.client.pause(Duration::from_secs(1)).await?;
@@ -1219,8 +1319,9 @@ mod tests {
         for trade in TRADES.iter().filter(gathers) {
             let outfit = Outfit::new(trade, 0);
             let shop = shop();
-            let next =
-                |bag: &Bag, home: bool| next_task(bag, &shop, trade, &outfit, at(home, false));
+            let next = |bag: &Bag, home: bool| {
+                next_task(bag, &shop, trade, &outfit, &|_, _| 0.0, at(home, false))
+            };
             let main = trade.tool.unwrap_or("mace");
             // Without its tool it buys one at home, orders it, or earns gold.
             assert!(matches!(next(&bag(100, &[]), false), Task::Buy(_)));
@@ -1230,6 +1331,7 @@ mod tests {
                     &BTreeMap::new(),
                     trade,
                     &outfit,
+                    &|_, _| 0.0,
                     at(true, false),
                 )
             };
@@ -1278,7 +1380,14 @@ mod tests {
                 items.push(("1", trade.raw, raw));
             }
             let bag = bag(15, &items);
-            next_task(&bag, &shop(), trade, &outfit, at(false, offered))
+            next_task(
+                &bag,
+                &shop(),
+                trade,
+                &outfit,
+                &|_, _| 0.0,
+                at(false, offered),
+            )
         };
         assert_eq!(next(0, false), Task::Sell);
         assert_eq!(next(0, true), Task::Work);
@@ -1291,7 +1400,8 @@ mod tests {
         let trade = &TRADES[0];
         let outfit = Outfit::new(trade, 0);
         let sword = ("main_hand", "arming_sword", 1);
-        let next = |bag: &Bag| next_task(bag, &shop(), trade, &outfit, at(true, false));
+        let next =
+            |bag: &Bag| next_task(bag, &shop(), trade, &outfit, &|_, _| 0.0, at(true, false));
         assert_eq!(next(&bag(9, &[sword])), Task::Broke);
         assert_eq!(next(&bag(9, &[sword, ("0", trade.raw, 2)])), Task::Refine);
     }

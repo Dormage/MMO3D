@@ -32,6 +32,18 @@ const STAKE: f64 = 0.5;
 /// How much less it likes a piece when nobody sells its special ingredient. It
 /// still asks for one now and then, so that hunters see what is wanted.
 const RARELY: f64 = 0.03;
+/// The same when a buyer waits for the piece.
+const COMMISSIONED: f64 = 0.4;
+/// What a crafter keeps of the price when it bids for a special ingredient.
+const CUT: f64 = 1.12;
+/// Share of the most it would pay for a special ingredient that it offers at
+/// first. It offers everything after `EAGER`.
+const OPENING: f64 = 0.75;
+const EAGER: Duration = Duration::from_secs(480);
+/// How long it waits for a special ingredient while a buyer waits for the piece.
+const DEVOTED: Duration = Duration::from_secs(3600);
+/// Share of its gold that may go into a piece somebody has ordered.
+const SAFE_STAKE: f64 = 0.9;
 /// How long it waits for materials without getting any.
 const TRYING: Duration = Duration::from_secs(1200);
 /// How long an idea that did not work out stays off the list.
@@ -104,6 +116,13 @@ pub fn within_reach(key: &str, tier: i32, book: &BTreeMap<i64, Order>) -> bool {
     RECIPES
         .get(&format!("{key}_t{tier}"))
         .is_some_and(|recipe| recipe.cost.keys().all(sold))
+}
+
+/// The special ingredient a piece takes.
+pub fn ingredient(key: &str, tier: i32) -> Option<&'static str> {
+    let recipe = RECIPES.get(&format!("{key}_t{tier}"))?;
+    let mut parts = recipe.cost.keys().map(String::as_str);
+    parts.find(|part| trade::is_special(part))
 }
 
 /// What the Black Market first pays for a piece, 0 for one it does not know.
@@ -182,16 +201,54 @@ impl Recipe {
         })
     }
 
-    /// What it offers for each of these materials.
+    /// The most somebody offers for this piece.
+    fn ordered(&self, book: &BTreeMap<i64, Order>) -> Option<i64> {
+        book.values()
+            .filter(|it| !it.sell && !it.mine && it.key == self.key && it.tier == self.tier)
+            .map(|it| it.price)
+            .max()
+    }
+
+    /// The most its special ingredient is worth: what a buyer pays for the piece,
+    /// without the other materials and the crafter's share.
+    fn worth(&self, book: &BTreeMap<i64, Order>) -> f64 {
+        let others: f64 = self
+            .cost
+            .iter()
+            .filter(|(key, _)| !trade::is_special(key))
+            .map(|(key, count)| {
+                let tier = self.tier_of(key);
+                let most = market::usual(key, tier) * HIGHEST_BID;
+                f64::from(*count) * price_now(key, tier, *count, book.values()).min(most).ceil()
+            })
+            .sum();
+        let ordered = self.ordered(book).map_or(0.0, |it| it as f64 / CUT);
+        (ordered - others).max(market::special(self.tier) * HIGHEST_BID)
+    }
+
+    /// What it offers for each of these materials. For a special ingredient that
+    /// nobody sells it offers the share `eager` of what it is worth.
     fn bids<'a>(
         &self,
         materials: &BTreeMap<&'a str, i32>,
         book: &BTreeMap<i64, Order>,
+        eager: f64,
     ) -> BTreeMap<&'a str, i64> {
         materials
             .iter()
             .map(|(key, count)| {
                 let tier = self.tier_of(key);
+                if trade::is_special(key) {
+                    let worth = self.worth(book);
+                    let mut offers = book.values().filter(|it| it.sell && !it.mine);
+                    let sold = offers.any(|it| it.key == *key && it.tier == tier);
+                    let bid = if sold {
+                        price_now(key, tier, *count, book.values()).min(worth)
+                    } else {
+                        (worth * eager).max(market::special(tier))
+                    };
+                    return (*key, bid.max(1.0) as i64);
+                }
                 let most = market::usual(key, tier) * HIGHEST_BID;
                 let price = price_now(key, tier, *count, book.values()).min(most);
                 (*key, price.ceil().max(1.0) as i64)
@@ -206,7 +263,13 @@ impl Recipe {
             .iter()
             .map(|(key, count)| (key.as_str(), *count))
             .collect();
-        let bids = self.bids(&all, book);
+        let mut bids = self.bids(&all, book, 1.0);
+        if self.worth(book) <= market::special(self.tier) * HIGHEST_BID {
+            // Without a good buyer it counts on a usual price.
+            for (key, bid) in bids.iter_mut().filter(|(key, _)| trade::is_special(key)) {
+                *bid = (*bid).min(price_now(key, self.tier, 1, book.values()) as i64);
+            }
+        }
         all.iter()
             .map(|(key, count)| f64::from(*count) * bids[key] as f64)
             .sum()
@@ -334,6 +397,14 @@ impl Worker<'_> {
         if !self.merchandise().is_empty() {
             return self.offer().await;
         }
+        if let Some(name) = self.opportunity() {
+            self.say(format!(
+                "can make {} for a buyer right now",
+                a(&RECIPES[name].key)
+            ));
+            self.workshop.project = Some((name, i32::MAX, Instant::now()));
+            return self.shop_for_materials().await;
+        }
         if let Some((name, before, since)) = self.workshop.project {
             let recipe = &RECIPES[name];
             let missing: i32 = recipe.missing(&self.client.view.bag).values().sum();
@@ -342,7 +413,7 @@ impl Worker<'_> {
             }
             if missing < before {
                 self.workshop.project = Some((name, missing, Instant::now()));
-            } else if since.elapsed() > TRYING {
+            } else if since.elapsed() > self.patience(recipe) {
                 self.say(format!("found no materials for {}", a(&recipe.key)));
                 self.workshop.dropped.insert(name, Instant::now());
                 self.workshop.project = None;
@@ -376,6 +447,48 @@ impl Worker<'_> {
         }
         self.say("found nothing worth making");
         self.rest(60.0).await
+    }
+
+    /// While it waits for a special ingredient: a piece with a buyer whose
+    /// ingredient is for sale, and that brings a profit.
+    fn opportunity(&self) -> Option<&'static str> {
+        let (current, ..) = self.workshop.project?;
+        let view = &self.client.view;
+        if RECIPES[current].obtainable(&view.bag, &view.book) {
+            return None;
+        }
+        let bids = view.book.values().filter(|it| it.mine && !it.sell);
+        let held: i64 = bids.map(|it| it.price * i64::from(it.count)).sum();
+        let gold = (view.bag.gold + held) as f64 * SAFE_STAKE;
+        RECIPES
+            .iter()
+            .filter(|(name, recipe)| {
+                name.as_str() != current
+                    && !self.workshop.dropped.contains_key(name.as_str())
+                    && recipe.cost.keys().any(|key| trade::is_special(key))
+                    && recipe.obtainable(&view.bag, &view.book)
+            })
+            .filter_map(|(name, recipe)| {
+                let price = recipe.ordered(&view.book)? as f64;
+                let cost = recipe.cost_now(&view.book);
+                let fine = cost <= gold && price > cost * LOWEST;
+                fine.then_some((name.as_str(), price - cost))
+            })
+            .max_by(|a, b| a.1.total_cmp(&b.1))
+            .map(|(name, _)| name)
+    }
+
+    /// How long it waits for materials. With a buyer and everything else in the
+    /// bag only the special ingredient is missing, and that takes time.
+    fn patience(&self, recipe: &Recipe) -> Duration {
+        let view = &self.client.view;
+        let missing = recipe.missing(&view.bag);
+        let rare = missing.keys().all(|key| trade::is_special(key));
+        if rare && recipe.ordered(&view.book).is_some() {
+            DEVOTED
+        } else {
+            TRYING
+        }
     }
 
     /// Put its finished pieces on the auction house.
@@ -464,7 +577,10 @@ impl Worker<'_> {
             .filter_map(|(name, recipe)| {
                 let cost = recipe.cost_now(&view.book);
                 // With little gold it can still afford the cheapest pieces.
-                if cost > stake.max(100.0).min(view.bag.gold as f64) {
+                let gold = view.bag.gold as f64;
+                let ordered = recipe.ordered(&view.book).is_some();
+                let stake = if ordered { gold * SAFE_STAKE } else { stake };
+                if cost > stake.max(100.0).min(gold) {
                     return None;
                 }
                 let ask = recipe.ask(self.workshop.markup(recipe, first), &view.book);
@@ -472,7 +588,7 @@ impl Worker<'_> {
                 let taste = if recipe.group == favourite { 3.0 } else { 1.0 };
                 let mut supply = 0.02 + self.supply(recipe).powi(2);
                 if !recipe.obtainable(&view.bag, &view.book) {
-                    supply *= RARELY;
+                    supply *= if ordered { COMMISSIONED } else { RARELY };
                 }
                 let demand = recipe.demand(&view.book);
                 Some((name.as_str(), taste * profit.sqrt() * supply * demand))
@@ -513,10 +629,12 @@ impl Worker<'_> {
         }
         self.reprice().await?;
         let mut wanted = BTreeMap::new();
-        if let Some((name, ..)) = self.workshop.project {
+        if let Some((name, _, since)) = self.workshop.project {
             let recipe = &RECIPES[name];
             let missing = recipe.missing(&self.client.view.bag);
-            let prices = recipe.bids(&missing, &self.client.view.book);
+            let waited = since.elapsed().as_secs_f64() / EAGER.as_secs_f64();
+            let eager = OPENING + (1.0 - OPENING) * waited.min(1.0);
+            let prices = recipe.bids(&missing, &self.client.view.book, eager);
             for (key, count) in missing {
                 let tier = recipe.tier_of(key);
                 wanted.insert(key, (tier, count.min(STACK), prices[key]));
@@ -664,7 +782,10 @@ mod tests {
         assert_eq!((price(3), price(5), price(20)), (6.0, 9.0, 30.0));
         assert_eq!(price(500), market::usual("slag_metal", 1));
         let wanted = BTreeMap::from([("slag_metal", 20)]);
-        assert_eq!(RECIPES["mace_t1"].bids(&wanted, &offers)["slag_metal"], 12);
+        assert_eq!(
+            RECIPES["mace_t1"].bids(&wanted, &offers, 1.0)["slag_metal"],
+            12
+        );
     }
 
     #[test]
@@ -677,6 +798,28 @@ mod tests {
         assert!(ring.demand(&one) < ring.demand(&none));
         let wanted = book(&[("starling_ring", 2, 1, 500, false, false)]);
         assert!(ring.demand(&wanted) > tool.demand(&wanted));
+    }
+
+    #[test]
+    fn pays_well_for_an_ingredient_when_a_buyer_waits() {
+        let recipe = &RECIPES["longsword_t2"];
+        let wanted = BTreeMap::from([("longblade_spine", 1)]);
+        let bid = |book: &BTreeMap<i64, Order>, eager| recipe.bids(&wanted, book, eager)["longblade_spine"];
+        let none = BTreeMap::new();
+        assert!(bid(&none, 1.0) as f64 >= market::special(2));
+        let order = book(&[("longsword", 2, 1, 3000, false, false)]);
+        assert!(bid(&order, 1.0) > 1500 && bid(&order, 1.0) < 3000);
+        assert!(bid(&order, 0.75) < bid(&order, 1.0));
+        // It still makes a profit and takes the order.
+        assert!(recipe.cost_now(&order) * LOWEST < 3000.0);
+        assert_eq!(recipe.ask(1.25, &order), 3000);
+        // Somebody sells one for less.
+        let mut both = order.clone();
+        let sale = book(&[("longblade_spine", 2, 1, 130, true, false)]);
+        both.insert(9, sale[&1].clone());
+        assert_eq!(bid(&both, 0.75), 130);
+        assert_eq!(ingredient("longsword", 2), Some("longblade_spine"));
+        assert_eq!(ingredient("pickaxe", 1), None);
     }
 
     #[test]

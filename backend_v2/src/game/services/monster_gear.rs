@@ -1,6 +1,6 @@
 //! Dashboard view and live updates of monster gear, health and assignments.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
 use serde::Deserialize;
@@ -106,6 +106,17 @@ pub fn view(sim: &Sim) -> Value {
         }
     }
     let placed = sim.monsters.placements();
+    // Maps where a species never attacks first.
+    let mut calm: BTreeMap<&str, Vec<&str>> = BTreeMap::new();
+    for region in placed
+        .values()
+        .flat_map(BTreeMap::keys)
+        .collect::<BTreeSet<_>>()
+    {
+        for species in sim.monsters.calm(region).map_or(Vec::new(), |(_, all)| all) {
+            calm.entry(species).or_default().push(region);
+        }
+    }
     let monsters: Vec<Value> = roster
         .monsters()
         .iter()
@@ -119,6 +130,7 @@ pub fn view(sim: &Sim) -> Value {
                 "natural": natural(sim, species),
                 "live": live.get(species.as_str()).copied().unwrap_or(0),
                 "placed": placed.get(species).cloned().unwrap_or_default(),
+                "calm": calm.get(species.as_str()).cloned().unwrap_or_default(),
                 "survival": survival::ROSTER.contains(&species.as_str()),
                 "passive": population::PASSIVE.contains(&species.as_str()),
             }))

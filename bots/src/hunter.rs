@@ -8,13 +8,17 @@ use tokio::time::Instant;
 
 use crate::client::{Act, Stop, View};
 use crate::guide;
+use crate::party;
 use crate::wire::Point;
-use crate::worker::{BOSS_HEALTH, Worker, is_chest};
+use crate::worker::{BOSS_HEALTH, WELL, Worker, is_chest};
 
 /// Attack from here; the server walks the last metres.
 const APPROACH: f64 = 9.0;
 /// Monsters this close to the prey are likely to join in.
 const COMPANY: f64 = 9.0;
+
+/// How long hunters wait next to a monster for enough others.
+const COMPANIONS: Duration = Duration::from_secs(40);
 
 /// How a fight ended.
 #[derive(Debug, PartialEq, Eq)]
@@ -73,13 +77,16 @@ impl Worker<'_> {
                     && !feared.iter().any(|spot| spot.distance(prey.point) < 14.0);
                 // Better prey is worth a few more steps. What the gear cannot
                 // handle is left alone.
-                let gain = guide.gain(&prey.species, strength, &view.book);
-                let worth = gain.map_or(1.0, |gain| gain / best);
+                // Bosses are not in the guide.
+                let gain = guide.gain(&prey.species, map, strength, &view.book);
+                let unknown = if guide.is_empty() { 1.0 } else { 0.0 };
+                let worth = gain.map_or(unknown, |gain| gain / best);
                 if !(free && suitable && worth > 0.0) {
                     return None;
                 }
                 let others = company(view, prey.point, *id);
-                let survives = guide.survives(&prey.species, others.iter().copied(), strength);
+                let others_join = others.iter().copied();
+                let survives = guide.survives(&prey.species, map, others_join, strength);
                 survives.then(|| {
                     let respect = self.respect.get(&prey.species).copied().unwrap_or(1.0);
                     let odds = appeal(
@@ -96,6 +103,115 @@ impl Worker<'_> {
             .choose_weighted(&mut self.random, |(_, odds)| *odds)
             .ok()
             .map(|(id, _)| *id)
+    }
+
+    /// A monster worth a team that stands close and alone, and its place.
+    fn pick_for_team(&self) -> Option<(i64, Point)> {
+        let view = &self.client.view;
+        let guide = guide::current();
+        let strength = self.strength();
+        let map = crate::REGIONS[usize::from(view.region) - 1];
+        let feared = self.feared_here();
+        let odds = |(id, prey): (&i64, &crate::wire::Prey)| {
+            let status = view.monster(*id)?;
+            let free = status.target == 0
+                && !self.skipped.contains_key(id)
+                && !feared.iter().any(|spot| spot.distance(prey.point) < 14.0);
+            let gain = guide.team_gain(&prey.species, map, strength, &view.book);
+            if !free || gain <= 0.0 {
+                return None;
+            }
+            let all = company(view, prey.point, *id);
+            let team = strength.joined(strength.power() * guide::TEAM as f64);
+            let others = all.iter().copied();
+            if !guide.survives(&prey.species, map, others, team) {
+                return None;
+            }
+            let distance = view.position.distance(prey.point);
+            Some((*id, prey.point, gain * (-distance / 40.0).exp()))
+        };
+        view.prey
+            .iter()
+            .filter_map(odds)
+            .max_by(|a, b| a.2.total_cmp(&b.2))
+            .map(|(id, place, _)| (id, place))
+    }
+
+    /// Whether company pays better here than hunting alone.
+    fn wants_company(&self) -> bool {
+        let view = &self.client.view;
+        let guide = guide::current();
+        let strength = self.strength();
+        let map = crate::REGIONS[usize::from(view.region) - 1];
+        guide.team_ground(map, strength, &view.book) > guide.ground(map, strength, &view.book)
+    }
+
+    /// Meet others next to a monster that is too strong for one, and attack it
+    /// together.
+    async fn hunt_together(&mut self) -> Act<()> {
+        self.forget_old_trouble();
+        let view = &self.client.view;
+        let strength = self.strength();
+        let (region, here) = (view.region, view.position);
+        let pick = || self.pick_for_team();
+        let Some(seat) = party::join(self.name, region, here, strength.power(), pick) else {
+            self.say("looking for monsters");
+            if self.random.random_bool(0.2) {
+                self.move_on();
+            }
+            return self.rest(10.0).await;
+        };
+        let target = seat.target;
+        let Some(prey) = self.client.view.prey.get(&target).cloned() else {
+            self.skip(target);
+            return self.hesitate(1.0).await;
+        };
+        let name = pretty(&prey.species);
+        self.say(match seat.others {
+            0 => format!("calling others to a {name}"),
+            count => format!("joining {count} others at a {name}"),
+        });
+        // Never stand on it: only an attack should wake it.
+        let near = self.random.random_range(4.0..APPROACH);
+        if self.client.view.position.distance(prey.point) > near
+            && !self.walk(prey.point, near).await?
+        {
+            self.skip(target);
+            return self.hesitate(0.6).await;
+        }
+        seat.arrive();
+        let guide = guide::current();
+        let map = crate::REGIONS[usize::from(region) - 1];
+        let waiting = Instant::now();
+        while !seat.started() {
+            let free = self
+                .client
+                .view
+                .monster(target)
+                .is_some_and(|status| status.target == 0);
+            if !free {
+                self.skip(target);
+                return Ok(());
+            }
+            let together = self.strength().joined(seat.power());
+            if guide.enough(&prey.species, map, together) {
+                seat.start();
+                break;
+            }
+            if waiting.elapsed() > COMPANIONS {
+                self.say(format!("nobody came to the {name}"));
+                self.skip(target);
+                let luck = self.luck.entry(region).or_insert(1.0);
+                *luck = (*luck * 0.8).max(0.05);
+                if self.random.random_bool(0.3) {
+                    self.move_on();
+                }
+                return self.hesitate(1.0).await;
+            }
+            self.client.pause(Duration::from_millis(300)).await?;
+        }
+        self.say(format!("fighting a {name} together"));
+        self.battle(target, &prey.species, false).await
     }
 
     /// Remember how a fight with this kind of monster went.
@@ -125,6 +241,9 @@ impl Worker<'_> {
         if self.random.random_bool(self.persona.idleness) {
             self.rest(15.0).await?;
         }
+        if !harmless && self.wants_company() {
+            return self.hunt_together().await;
+        }
         let Some(target) = self.pick_prey(harmless) else {
             self.say("looking for monsters");
             if self.random.random_bool(0.2) {
@@ -143,10 +262,23 @@ impl Worker<'_> {
             return self.hesitate(0.6).await;
         }
         self.say(format!("fighting a {}", pretty(&prey.species)));
+        self.battle(target, &prey.species, harmless).await
+    }
+
+    /// Fight, learn from how it went, and loot.
+    async fn battle(&mut self, target: i64, species: &str, harmless: bool) -> Act<()> {
         self.client.alert = false;
-        let outcome = match self.fight(target, true).await {
+        let (started, health) = (Instant::now(), self.client.view.health().hp);
+        let result = self.fight(target, true).await;
+        let view = &self.client.view;
+        let lost = health - view.health().hp.max(0);
+        let others = view.attackers().iter().any(|id| *id != target);
+        if lost > 0 && !others {
+            guide::learn(species, f64::from(lost), started.elapsed().as_secs_f64());
+        }
+        let outcome = match result {
             Err(Stop::Dead) => {
-                self.judge(&prey.species, 0.3);
+                self.judge(species, 0.3);
                 return Err(Stop::Dead);
             }
             outcome => outcome?,
@@ -157,11 +289,11 @@ impl Worker<'_> {
                 self.hesitate(1.0).await
             }
             Fight::Losing => {
-                self.judge(&prey.species, 0.5);
+                self.judge(species, 0.5);
                 self.flee().await
             }
             Fight::Won => {
-                self.judge(&prey.species, 1.1);
+                self.judge(species, 1.1);
                 if harmless {
                     self.collect(true).await?;
                 }
@@ -199,7 +331,7 @@ impl Worker<'_> {
     /// Rest in the open. When something attacks, fight it only while that goes well.
     async fn recuperate(&mut self) -> Act<()> {
         let end = Instant::now() + Duration::from_secs(120);
-        while Instant::now() < end && self.client.view.share() < 0.85 {
+        while Instant::now() < end && self.client.view.share() < WELL {
             let Some(next) = self.client.view.attackers().first().copied() else {
                 self.client.pause(Duration::from_secs(1)).await?;
                 continue;

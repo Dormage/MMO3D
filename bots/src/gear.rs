@@ -7,7 +7,7 @@ use crate::crafter;
 use crate::trade::{Source, Trade};
 use crate::wire::{Bag, Item, Order};
 
-const WEAPONS: [&str; 11] = [
+const WEAPONS: [&str; 15] = [
     "waraxe",
     "katana",
     "scimitar",
@@ -19,6 +19,10 @@ const WEAPONS: [&str; 11] = [
     "scythe",
     "loop_staff",
     "arming_sword",
+    "s_staff",
+    "curse_staff",
+    "recurve_bow",
+    "great_bow",
 ];
 const SHIELDS: [&str; 4] = ["round_shield", "aspis", "kite_shield", "tower_shield"];
 /// Chest, legs, helmet and boots of one style.
@@ -53,6 +57,17 @@ const STYLE: f64 = 1.3;
 const PLAIN: i32 = 2;
 /// Open orders for gear at the same time.
 const BIDS: usize = 3;
+/// How much more it offers each time nobody delivers.
+const RAISE: f64 = 1.5;
+/// The most it ever offers, compared to what the materials usually cost.
+const DEAREST: f64 = 12.0;
+/// Hunters order this tier even when they wear nothing: monsters drop more
+/// ingredients for it than for plain pieces.
+const SOUGHT: i32 = 2;
+
+/// The chance that a monster the bot can beat drops this ingredient of this
+/// tier.
+pub type Chance<'a> = &'a dyn Fn(&str, i32) -> f64;
 
 /// A place on the body and what may go there, its favourite first.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -83,6 +98,32 @@ impl Wish {
             .get(self.slot)
             .filter(|item| self.keys.contains(&item.key.as_str()))
             .map_or(0, |item| item.tier)
+    }
+
+    /// The piece above tier `worn` that has the best chance to get made, with its
+    /// tier: the ingredient is on sale, or the hunters can find it. Its favourite
+    /// among equals.
+    fn likely(
+        &self,
+        worn: i32,
+        book: &BTreeMap<i64, Order>,
+        chance: Chance,
+    ) -> (&'static str, i32) {
+        let mut best = (self.keys[0], worn + 1);
+        let mut odds = 0.0;
+        for tier in worn + 1..=SOUGHT.max(worn + 1).min(6) {
+            for key in &self.keys {
+                let found = if crafter::within_reach(key, tier, book) {
+                    1.0
+                } else {
+                    crafter::ingredient(key, tier).map_or(0.0, |part| chance(part, tier))
+                };
+                if found > odds {
+                    (best, odds) = ((*key, tier), found);
+                }
+            }
+        }
+        best
     }
 
     /// The best piece on offer above tier `worn` for at most `gold`, and the
@@ -234,7 +275,7 @@ impl Outfit {
 
     /// How to get the one thing it cannot work without. Its own open orders
     /// hold some of its gold.
-    pub fn need(&self, bag: &Bag, book: &BTreeMap<i64, Order>) -> Option<Need> {
+    pub fn need(&self, bag: &Bag, book: &BTreeMap<i64, Order>, chance: Chance) -> Option<Need> {
         let main = self.main.as_ref().filter(|wish| !wish.worn(bag))?;
         let ordered: i64 = own_bids(book).map(|order| order.price).sum();
         let gold = bag.gold + ordered;
@@ -252,19 +293,79 @@ impl Outfit {
             return Some(Need::Buy(offer.into()));
         }
         let asked = own_bids(book).any(|order| main.keys.contains(&order.key.as_str()));
-        let price = main.price();
-        Some(if !asked && gold >= price {
-            // Any weapon will do, so ask for one that can be made right now.
-            let possible = |key: &&&str| crafter::within_reach(key, 1, book);
-            let key = main.keys.iter().find(possible).unwrap_or(&main.keys[0]);
+        // Any weapon will do, so ask for one that can be made.
+        let (key, tier) = main.likely(0, book, chance);
+        let fair = |tier| (crafter::usual_cost(key, tier) * STYLE) as i64;
+        let tier = if gold >= fair(tier) { tier } else { 1 };
+        Some(if !asked && gold >= fair(tier) {
             Need::Order(Purchase {
-                key: (*key).to_string(),
-                tier: 1,
-                price: (crafter::usual_cost(key, 1) * STYLE) as i64,
+                key: key.to_string(),
+                tier,
+                price: fair(tier),
             })
         } else {
             Need::Wait
         })
+    }
+
+    /// A better offer for something it ordered and nobody delivered: the weapon
+    /// first, then whatever it offers the least for.
+    /// An order for something nobody can find the ingredient for makes way for
+    /// one that somebody can make.
+    pub fn raise(
+        &self,
+        bag: &Bag,
+        book: &BTreeMap<i64, Order>,
+        chance: Chance,
+    ) -> Option<Purchase> {
+        let odds = |key: &str, tier: i32| {
+            if crafter::within_reach(key, tier, book) {
+                return 1.0;
+            }
+            crafter::ingredient(key, tier).map_or(0.0, |part| chance(part, tier))
+        };
+        let hopeless = own_bids(book).filter(|it| odds(&it.key, it.tier) <= 0.0);
+        let swap = hopeless.filter_map(|order| {
+            let same = |wish: &&Wish| wish.keys.contains(&order.key.as_str());
+            let wish = self.wishes().find(same)?;
+            let (key, tier) = wish.likely(self.worn_tier(bag, wish), book, chance);
+            let price = (crafter::usual_cost(key, tier) * STYLE) as i64;
+            let purse = (bag.gold + order.price) as f64;
+            let fine = odds(key, tier) > 0.0 && price as f64 <= purse * TREAT;
+            fine.then(|| Purchase {
+                key: key.to_string(),
+                tier,
+                price,
+            })
+        });
+        if let Some(piece) = swap.into_iter().next() {
+            return Some(piece);
+        }
+        let weapon = |order: &Order| {
+            let main = self.main.as_ref();
+            main.is_some_and(|wish| wish.keys.contains(&order.key.as_str()))
+        };
+        own_bids(book)
+            .filter(|order| odds(&order.key, order.tier) > 0.0)
+            .filter_map(|order| {
+                let usual = crafter::usual_cost(&order.key, order.tier);
+                // Its old offer comes back before it makes the new one.
+                let purse = (bag.gold + order.price) as f64;
+                let most = (usual * DEAREST).min(purse * TREAT);
+                let price = (order.price as f64 * RAISE).min(most) as i64;
+                // Small steps are not worth the walk.
+                let worthwhile = price as f64 >= order.price as f64 * 1.1;
+                worthwhile.then(|| {
+                    let eager = order.price as f64 / usual.max(1.0);
+                    let piece = Purchase {
+                        price,
+                        ..Purchase::from(order)
+                    };
+                    (!weapon(order), eager, piece)
+                })
+            })
+            .min_by(|a, b| a.0.cmp(&b.0).then(a.1.total_cmp(&b.1)))
+            .map(|(_, _, piece)| piece)
     }
 
     /// Whether going out like this is asking for trouble.
@@ -315,17 +416,23 @@ impl Outfit {
     }
 
     /// Something better that nobody sells, for the crafters to make.
-    pub fn commission(&self, bag: &Bag, book: &BTreeMap<i64, Order>) -> Option<Purchase> {
+    pub fn commission(
+        &self,
+        bag: &Bag,
+        book: &BTreeMap<i64, Order>,
+        chance: Chance,
+    ) -> Option<Purchase> {
         if self.main.is_none() || own_bids(book).count() >= BIDS {
             return None;
         }
         self.wanted(bag).into_iter().find_map(|(wish, tier, gold)| {
             let asked = own_bids(book).any(|order| wish.keys.contains(&order.key.as_str()));
-            let price = (crafter::usual_cost(wish.keys[0], tier + 1) * STYLE) as i64;
+            let (key, tier) = wish.likely(tier, book, chance);
+            let price = (crafter::usual_cost(key, tier) * STYLE) as i64;
             let fine = !asked && price > 0 && price as f64 <= gold as f64 * TREAT;
             fine.then(|| Purchase {
-                key: wish.keys[0].to_string(),
-                tier: tier + 1,
+                key: key.to_string(),
+                tier,
                 price,
             })
         })
@@ -393,7 +500,7 @@ mod tests {
                 bag.slots.insert(to.to_string(), item);
                 continue;
             }
-            let piece = match outfit.need(bag, book) {
+            let piece = match outfit.need(bag, book, &|_, _| 0.0) {
                 Some(Need::Buy(piece)) => piece,
                 Some(_) => return,
                 None => match outfit.upgrade(bag, book) {
@@ -438,7 +545,7 @@ mod tests {
         let outfit = Outfit::new(trade::find("craft").unwrap(), 5);
         let bag = Bag::default();
         assert!(outfit.ready(&bag) && !outfit.exposed(&bag));
-        assert_eq!(outfit.need(&bag, &full()), None);
+        assert_eq!(outfit.need(&bag, &full(), &|_, _| 0.0), None);
         assert_eq!(outfit.upgrade(&bag, &full()), None);
     }
 
@@ -452,14 +559,20 @@ mod tests {
         // A sword does not mine.
         put(&mut bag, "main_hand", "arming_sword");
         assert!(!miner.ready(&bag));
-        assert_eq!(miner.need(&bag, &BTreeMap::new()), Some(Need::Wait));
+        assert_eq!(
+            miner.need(&bag, &BTreeMap::new(), &|_, _| 0.0),
+            Some(Need::Wait)
+        );
         bag.gold = 200;
         let forge = Some(Need::Forge("pickaxe"));
-        assert_eq!(miner.need(&bag, &BTreeMap::new()), forge);
+        assert_eq!(miner.need(&bag, &BTreeMap::new(), &|_, _| 0.0), forge);
         // A crafter only gets the sale for less.
-        assert_eq!(miner.need(&bag, &book(&[("pickaxe", 1, 120)])), forge);
+        assert_eq!(
+            miner.need(&bag, &book(&[("pickaxe", 1, 120)]), &|_, _| 0.0),
+            forge
+        );
         let offers = book(&[("mace", 1, 5), ("pickaxe", 1, 90)]);
-        let Some(Need::Buy(piece)) = miner.need(&bag, &offers) else {
+        let Some(Need::Buy(piece)) = miner.need(&bag, &offers, &|_, _| 0.0) else {
             panic!("does not buy the tool");
         };
         assert_eq!((piece.key.as_str(), piece.price), ("pickaxe", 90));
@@ -473,7 +586,7 @@ mod tests {
             ..Bag::default()
         };
         let mut offers = book(&[("stone_knuckle", 1, 30)]);
-        let Some(Need::Order(piece)) = hunter.need(&bag, &offers) else {
+        let Some(Need::Order(piece)) = hunter.need(&bag, &offers, &|_, _| 0.0) else {
             panic!("does not ask for a weapon");
         };
         assert!(crafter::within_reach(&piece.key, 1, &offers));
@@ -483,9 +596,12 @@ mod tests {
         (order.sell, order.mine) = (false, true);
         offers.extend(mine);
         bag.gold -= piece.price;
-        assert_eq!(hunter.need(&bag, &offers), Some(Need::Wait));
+        assert_eq!(hunter.need(&bag, &offers, &|_, _| 0.0), Some(Need::Wait));
         offers.insert(9, book(&[("katana", 1, 120)]).remove(&1).unwrap());
-        assert!(matches!(hunter.need(&bag, &offers), Some(Need::Buy(_))));
+        assert!(matches!(
+            hunter.need(&bag, &offers, &|_, _| 0.0),
+            Some(Need::Buy(_))
+        ));
     }
 
     #[test]
@@ -497,7 +613,7 @@ mod tests {
         };
         dress(&hunter, &mut bag, &full());
         let weapon = bag.slots["main_hand"].key.clone();
-        let Some(order) = hunter.commission(&bag, &full()) else {
+        let Some(order) = hunter.commission(&bag, &full(), &|_, _| 0.0) else {
             panic!("does not ask for anything better");
         };
         assert_eq!(
@@ -520,7 +636,58 @@ mod tests {
         assert_eq!(hunter.to_wear(&bag), None);
         assert_eq!(hunter.spare(&bag), ["3"]);
         bag.gold = 300;
-        assert_eq!(hunter.commission(&bag, &offers), None);
+        assert_eq!(hunter.commission(&bag, &offers, &|_, _| 0.0), None);
+    }
+
+    #[test]
+    fn a_hunter_orders_what_can_be_found_and_offers_more_and_more() {
+        let hunter = Outfit::new(trade::find("essence").unwrap(), 0);
+        let mut bag = Bag {
+            gold: 8000,
+            ..Bag::default()
+        };
+        // Only crocodiles are within reach.
+        let chance = |key: &str, tier: i32| match (key, tier) {
+            ("longblade_spine", 2) => 0.004,
+            ("longblade_spine", 1) => 0.0005,
+            _ => 0.0,
+        };
+        let none = BTreeMap::new();
+        let Some(Need::Order(first)) = hunter.need(&bag, &none, &chance) else {
+            panic!("does not ask for a weapon");
+        };
+        assert_eq!((first.key.as_str(), first.tier), ("longsword", 2));
+        // Without the gold for that it asks for a plain one.
+        bag.gold = 250;
+        let Some(Need::Order(plain)) = hunter.need(&bag, &none, &chance) else {
+            panic!("does not ask for a weapon");
+        };
+        assert_eq!((plain.key.as_str(), plain.tier), ("longsword", 1));
+        bag.gold = 8000;
+        let mut orders = book(&[("longsword", 2, first.price)]);
+        let mut offered = first.price;
+        for _ in 0..20 {
+            let order = orders.get_mut(&1).unwrap();
+            (order.sell, order.mine, order.price) = (false, true, offered);
+            bag.gold = 8000 - offered;
+            let Some(more) = hunter.raise(&bag, &orders, &chance) else {
+                break;
+            };
+            assert_eq!(more.key, "longsword");
+            assert!(more.price > offered);
+            offered = more.price;
+        }
+        // What nobody can make is not worth waiting for.
+        bag.gold = 8000;
+        let mut old = book(&[("katana", 1, 150)]);
+        let order = old.get_mut(&1).unwrap();
+        (order.sell, order.mine) = (false, true);
+        let swap = hunter.raise(&bag, &old, &chance).unwrap();
+        assert_eq!((swap.key.as_str(), swap.tier), ("longsword", 2));
+        // It keeps most of its gold.
+        assert!(offered > first.price * 2 && offered <= 3200, "{offered}");
+        bag.gold = 8000 - offered;
+        assert!(hunter.raise(&bag, &orders, &chance).is_none());
     }
 
     #[test]

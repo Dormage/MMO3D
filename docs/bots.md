@@ -122,31 +122,48 @@ The first armour only has to leave the price of the tool or weapon. For every
 further piece a bot must keep enough gold to buy a plain outfit again, because a
 death takes all gear but no gold. What is left goes into better gear: it replaces
 the weakest piece first and spends up to 40% of that gold on one piece. If nobody
-sells anything better, it orders the next tier, up to three pieces at once. That
-tells the crafters what to make. The old piece goes on the auction house. Crafters
-stay in town and wear nothing.
+sells anything better, it orders a piece, up to three at once. Hunters choose one
+whose special ingredient is on sale or drops from a monster they can beat, which is
+mostly tier 2. Every few minutes without a delivery a bot offers half as much again,
+up to 12 times the usual cost of the materials or 40% of its gold. The old piece
+goes on the auction house. Crafters stay in town and wear nothing.
 
-A bot that cannot even pay for a tool hunts harmless animals near home with bare
-hands. Every monster carries 5 gold.
+A bot that cannot even pay for a tool walks to the nearest map with harmless animals
+and hunts them with bare hands. Every monster carries 5 gold.
 
 **Hunters.** Gathering is the safe job and hunting the risky one. A hunter reads
 the strength and drops of all monsters from the dashboard every 5 minutes, so edits
 on the Monsters page count. From its weapon and health it works out what a fight
 would cost, and leaves alone:
 
-- monsters that would take more than 45% of its health
+- monsters that would take more than 45% of its health, or 70% if they never attack
+  first on that map
 - monsters with others so close that the fight would take more than 70%
 - monsters more than two tiers above its weapon
-- maps where more than 30% of the aggressive monsters could kill it on the way. So
-  a hunter without armour stays with the animals near the city
+- maps where more than 30% of the monsters would attack it and win
 
 Of the rest it looks for the best pay per hour. Special ingredients count far more
 than their price, and most when a crafter is asking for them. It hunts at home or
 on a neighbouring map, and with a tier 3 weapon up to two maps away. Every trip it
-chooses again, less often a map where it was beaten. It rests to 80% of its health
+chooses again, less often a map where it was beaten. It rests to 85% of its health
 or more before the next fight. After a death it buys or orders a new weapon, and
-hunts what bare hands can beat until it has one. `bots/src/guide.rs` has the
-numbers.
+hunts what bare hands can beat until it has one.
+
+The dashboard does not show what poison or bleeding does. So hunters compare the
+health a fight cost with what they expected, and share that until the bot program
+restarts. `bots/src/guide.rs` has the numbers.
+
+**Teams.** A hunter too weak for a monster that never attacks first, like the Crystal
+Serpents in Palegrave, calls others to it. Up to five meet next to it, wait until
+they are strong enough together, and attack at once. Whoever lands the last blow
+gets the loot. If nobody comes within 40 seconds it tries elsewhere. Hunters go up
+to three maps away for this, and rather where others already look for company. This is how
+hunters without any gear get the first ingredients. `bots/src/party.rs` has the
+board they share.
+
+A hunter that finds a special ingredient takes it straight to the auction house and
+sells it to the highest bidder. Hunters use the city closest to where they are,
+because both share one auction house.
 
 **Fights.** A bot clicks its target again and again. One click is enough for
 players and bots: the server keeps following and swinging until the hero walks
@@ -194,6 +211,13 @@ whose materials are on sale, that bring a good profit and that belong to its
 favourite group of recipes. It gives
 up on a piece after 20 minutes without any new materials, and never spends more
 than half its gold on one unless it is nearly broke.
+
+For a special ingredient it bids what the buyer of the piece pays, without the other
+materials and a small profit: 75% of that at first and all of it after 8 minutes.
+So when hunters offer 3,000 gold for a sword, its ingredient is worth over 2,000 and
+hunters go looking for it. With a buyer waiting it keeps the bid open for up to an
+hour. When the ingredient for another ordered piece comes on sale meanwhile, it
+makes that one first.
 
 The first price is 15 to 30% above what the materials cost at that moment. Each
 sale raises the price for that group and tier by 8%, up to 6 times the materials.
