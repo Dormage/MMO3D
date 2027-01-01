@@ -8,6 +8,7 @@ use std::time::Duration;
 use anyhow::Result;
 use serde::Deserialize;
 
+use crate::crafter;
 use crate::market;
 use crate::orders;
 use crate::trade;
@@ -398,15 +399,20 @@ impl Guide {
     /// Whether a hunter can cross this map without dying to the first monster that
     /// notices it.
     pub fn crossable(&self, map: &str, hunter: Hunter) -> bool {
-        let (mut all, mut weak) = (0, 0);
+        self.danger(map, hunter) <= 1.0 - SAFE
+    }
+
+    /// The share of the monsters on a map that would attack this hunter and win.
+    pub fn danger(&self, map: &str, hunter: Hunter) -> f64 {
+        let (mut all, mut strong) = (0, 0);
         for beast in self.0.values() {
             let count = beast.maps.get(map).copied().unwrap_or(0);
             all += count;
-            if beast.docile(map) || beast.cost(map, hunter).1 < hunter.health * MELEE {
-                weak += count;
+            if !beast.docile(map) && beast.cost(map, hunter).1 >= hunter.health * MELEE {
+                strong += count;
             }
         }
-        f64::from(weak) >= f64::from(all) * SAFE
+        f64::from(strong) / f64::from(all.max(1))
     }
 
     /// The best a map has for this hunter, 0 if everything there is too strong.
@@ -458,7 +464,7 @@ impl Beast {
                 .values()
                 .filter(|it| !it.sell && it.key == *key && it.tier == *tier)
                 .map(|it| it.price as f64)
-                .fold(0.0, f64::max);
+                .fold(crafter::sought(key, *tier, book), f64::max);
             let usual = market::special(*tier);
             let value = if asked > 0.0 {
                 asked.max(usual) * WANTED
@@ -607,5 +613,18 @@ mod tests {
         let gain = |book: &BTreeMap<i64, Order>| guide.ground("desert", armed, book);
         assert!(gain(&asked) > gain(&BTreeMap::new()));
         assert!(gain(&asked) > guide.ground("town", armed, &asked));
+        // So is what a buyer's piece is made of, before any crafter asks for it.
+        let staff = Order {
+            id: 2,
+            key: "s_staff".to_string(),
+            tier: 2,
+            count: 1,
+            price: 1216,
+            sell: false,
+            mine: false,
+        };
+        let book = BTreeMap::from([(2, staff)]);
+        assert!(crafter::sought("serpent_rod", 2, &book) > 400.0);
+        assert_eq!(crafter::sought("serpent_rod", 1, &book), 0.0);
     }
 }

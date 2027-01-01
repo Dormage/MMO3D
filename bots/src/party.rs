@@ -12,9 +12,9 @@ use crate::wire::Point;
 /// The most hunters after one monster.
 const SIZE: usize = 5;
 /// Nobody joins a party that is older than this.
-const FRESH: Duration = Duration::from_secs(40);
+const FRESH: Duration = Duration::from_secs(150);
 /// How far somebody walks to join one, in metres.
-const NEAR: f64 = 90.0;
+const NEAR: f64 = 260.0;
 
 #[derive(Debug)]
 struct Party {
@@ -180,7 +180,7 @@ mod tests {
         let ana = join("Ana", 0, Some(7)).unwrap();
         // Bor joins instead of picking its own, Cid is too far away.
         let bor = join("Bor", 20, Some(8)).unwrap();
-        let cid = join("Cid", 200, Some(9)).unwrap();
+        let cid = join("Cid", 500, Some(9)).unwrap();
         assert_eq!((bor.target, bor.others, cid.target), (7, 1, 9));
         ana.arrive();
         assert_eq!((ana.power(), cid.power()), (8.0, 0.0));

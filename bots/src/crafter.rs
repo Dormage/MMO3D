@@ -107,6 +107,9 @@ pub fn usual_cost(key: &str, tier: i32) -> f64 {
         .map_or(0.0, Recipe::usual)
 }
 
+/// How much more another buyer must pay before a crafter changes its plans.
+const BETTER: f64 = 2.0;
+
 /// Whether somebody sells the special ingredient this piece takes.
 pub fn within_reach(key: &str, tier: i32, book: &BTreeMap<i64, Order>) -> bool {
     let sold = |part: &String| {
@@ -123,6 +126,17 @@ pub fn ingredient(key: &str, tier: i32) -> Option<&'static str> {
     let recipe = RECIPES.get(&format!("{key}_t{tier}"))?;
     let mut parts = recipe.cost.keys().map(String::as_str);
     parts.find(|part| trade::is_special(part))
+}
+
+/// What a special ingredient is worth to somebody who waits for a piece made of
+/// it, 0 if nobody does.
+pub fn sought(key: &str, tier: i32, book: &BTreeMap<i64, Order>) -> f64 {
+    RECIPES
+        .values()
+        .filter(|recipe| recipe.tier == tier && recipe.cost.contains_key(key))
+        .filter(|recipe| recipe.ordered(book).is_some())
+        .map(|recipe| recipe.worth(book))
+        .fold(0.0, f64::max)
 }
 
 /// What the Black Market first pays for a piece, 0 for one it does not know.
@@ -198,6 +212,15 @@ impl Recipe {
             book.values().any(|order| {
                 order.sell && !order.mine && order.key == *key && order.tier == self.tier
             })
+        })
+    }
+
+    /// Whether it takes a special ingredient that nobody is asking for.
+    fn unclaimed(&self, book: &BTreeMap<i64, Order>) -> bool {
+        let mut special = self.cost.keys().filter(|key| trade::is_special(key));
+        special.any(|key| {
+            let mut bids = book.values().filter(|it| !it.sell);
+            !bids.any(|it| it.key == *key && it.tier == self.tier)
         })
     }
 
@@ -405,6 +428,11 @@ impl Worker<'_> {
             self.workshop.project = Some((name, i32::MAX, Instant::now()));
             return self.shop_for_materials().await;
         }
+        if let Some(name) = self.calling() {
+            self.say(format!("taking an order for {}", a(&RECIPES[name].key)));
+            self.workshop.project = Some((name, i32::MAX, Instant::now()));
+            return self.shop_for_materials().await;
+        }
         if let Some((name, before, since)) = self.workshop.project {
             let recipe = &RECIPES[name];
             let missing: i32 = recipe.missing(&self.client.view.bag).values().sum();
@@ -473,6 +501,33 @@ impl Worker<'_> {
                 let cost = recipe.cost_now(&view.book);
                 let fine = cost <= gold && price > cost * LOWEST;
                 fine.then_some((name.as_str(), price - cost))
+            })
+            .max_by(|a, b| a.1.total_cmp(&b.1))
+            .map(|(name, _)| name)
+    }
+
+    /// While it waits for a special ingredient: a piece somebody pays far more
+    /// for, and whose ingredient no crafter is asking for yet.
+    fn calling(&self) -> Option<&'static str> {
+        let (current, ..) = self.workshop.project?;
+        let view = &self.client.view;
+        if RECIPES[current].obtainable(&view.bag, &view.book) {
+            return None;
+        }
+        let bids = view.book.values().filter(|it| it.mine && !it.sell);
+        let held: i64 = bids.map(|it| it.price * i64::from(it.count)).sum();
+        let gold = (view.bag.gold + held) as f64 * SAFE_STAKE;
+        let now = RECIPES[current].ordered(&view.book).unwrap_or(0) as f64;
+        let usual = market::special(RECIPES[current].tier);
+        RECIPES
+            .iter()
+            .filter(|(name, _)| !self.workshop.dropped.contains_key(name.as_str()))
+            .filter(|(_, recipe)| recipe.unclaimed(&view.book))
+            .filter_map(|(name, recipe)| {
+                let price = recipe.ordered(&view.book)? as f64;
+                let cost = recipe.cost_now(&view.book);
+                let fine = cost <= gold && price > cost * LOWEST && price > now.max(usual) * BETTER;
+                fine.then_some((name.as_str(), price))
             })
             .max_by(|a, b| a.1.total_cmp(&b.1))
             .map(|(name, _)| name)

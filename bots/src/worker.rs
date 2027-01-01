@@ -53,6 +53,10 @@ const ROAD: f64 = 0.8;
 /// How many roads a team may go. Monsters that leave people alone are rare near
 /// Greenmarch.
 const EXPEDITION: usize = 3;
+/// How many roads a detour around the most dangerous map may cost.
+const DREAD: f64 = 2.5;
+/// What every road costs a team. It stays there for many trips.
+const MARCH: f64 = 0.95;
 /// A hunter rests until it has this share of its health.
 const RESTED: f64 = 0.85;
 /// Share of its health at which it stops resting.
@@ -330,8 +334,9 @@ impl<'a> Worker<'a> {
     /// Where hunting pays best for somebody this strong, alone or in a team.
     fn best_ground(&mut self, strength: Hunter, team: bool) -> u8 {
         let guide = guide::current();
+        // From the city it uses now, so a hunter stays where the prey is.
+        let home = self.city();
         let view = &self.client.view;
-        let home = self.settings.home;
         let hunts: Vec<(u8, usize, f64)> = (1..)
             .zip(crate::REGIONS)
             .filter_map(|(map, name)| {
@@ -343,12 +348,13 @@ impl<'a> Worker<'a> {
                 if team && roads <= EXPEDITION {
                     // Go where others already look for company.
                     let others = party::planned(self.name, map);
-                    let company = (0.6 + others as f64 * 0.3).min(2.0);
+                    let company = (1.0 + others as f64 * 0.5).min(3.0);
                     together = guide.team_ground(name, strength, &view.book) * company;
                 }
                 // A team map counts as near, however far it is.
                 let far = if together > alone { 0 } else { roads };
-                let odds = alone.max(together) * ROAD.powi(roads as i32) * luck;
+                let way = |toll: f64| toll.powi(roads as i32);
+                let odds = (alone * way(ROAD)).max(together * way(MARCH)) * luck;
                 (open && odds > 0.0).then_some((map, far, odds))
             })
             .collect();
@@ -613,11 +619,15 @@ impl<'a> Worker<'a> {
         if !on_the_way || !known(&self.way, &self.client.view.roads) {
             self.forget_old_trouble();
             let feared: Vec<u8> = self.feared.iter().map(|(region, _, _)| *region).collect();
+            let (guide, strength) = (guide::current(), self.strength());
             let random = &mut self.random;
-            // Mostly the shortest way, or around a map where it was killed.
+            // Mostly the shortest way, or around a map where it was killed or that is
+            // full of monsters too strong for it.
             self.way = route(&self.client.view.roads, here, goal, |map| {
                 let trouble = map != goal && feared.contains(&map);
-                random.random_range(1.0..1.45) + if trouble { 1.2 } else { 0.0 }
+                let name = crate::REGIONS[usize::from(map) - 1];
+                let danger = guide.danger(name, strength) * DREAD;
+                random.random_range(1.0..1.45) + danger + if trouble { 1.2 } else { 0.0 }
             });
         }
         let place = |region: u8| crate::PLACES[usize::from(region) - 1];

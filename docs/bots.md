@@ -143,7 +143,8 @@ would cost, and leaves alone:
 - maps where more than 30% of the monsters would attack it and win
 
 Of the rest it looks for the best pay per hour. Special ingredients count far more
-than their price, and most when a crafter is asking for them. It hunts at home or
+than their price, and most when a crafter is asking for them. On the road it prefers
+maps with fewer monsters that could kill it. It hunts at home or
 on a neighbouring map, and with a tier 3 weapon up to two maps away. Every trip it
 chooses again, less often a map where it was beaten. It rests to 85% of its health
 or more before the next fight. After a death it buys or orders a new weapon, and
@@ -156,7 +157,8 @@ restarts. `bots/src/guide.rs` has the numbers.
 **Teams.** A hunter too weak for a monster that never attacks first, like the Crystal
 Serpents in Palegrave, calls others to it. Up to five meet next to it, wait until
 they are strong enough together, and attack at once. Whoever lands the last blow
-gets the loot. If nobody comes within 40 seconds it tries elsewhere. Hunters go up
+gets the loot. If nobody comes within 40 seconds it tries elsewhere,
+or after 150 seconds when others are on their way to the map. Hunters go up
 to three maps away for this, and rather where others already look for company. This is how
 hunters without any gear get the first ingredients. `bots/src/party.rs` has the
 board they share.
@@ -216,7 +218,9 @@ For a special ingredient it bids what the buyer of the piece pays, without the o
 materials and a small profit: 75% of that at first and all of it after 8 minutes.
 So when hunters offer 3,000 gold for a sword, its ingredient is worth over 2,000 and
 hunters go looking for it. With a buyer waiting it keeps the bid open for up to an
-hour. When the ingredient for another ordered piece comes on sale meanwhile, it
+hour. A crafter stuck on a piece changes to one that pays at least twice as much when
+nobody is asking for its ingredient yet. Hunters count such an order themselves, so
+they set out before the crafter bids. When the ingredient for another ordered piece comes on sale meanwhile, it
 makes that one first.
 
 The first price is 15 to 30% above what the materials cost at that moment. Each

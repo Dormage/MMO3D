@@ -19,6 +19,8 @@ const COMPANY: f64 = 9.0;
 
 /// How long hunters wait next to a monster for enough others.
 const COMPANIONS: Duration = Duration::from_secs(40);
+/// The same while others are on their way to this map.
+const EXPECTED: Duration = Duration::from_secs(150);
 
 /// How a fight ended.
 #[derive(Debug, PartialEq, Eq)]
@@ -198,7 +200,12 @@ impl Worker<'_> {
                 seat.start();
                 break;
             }
-            if waiting.elapsed() > COMPANIONS {
+            let patience = if party::planned(self.name, region) > 0 {
+                EXPECTED
+            } else {
+                COMPANIONS
+            };
+            if waiting.elapsed() > patience {
                 self.say(format!("nobody came to the {name}"));
                 self.skip(target);
                 let luck = self.luck.entry(region).or_insert(1.0);
