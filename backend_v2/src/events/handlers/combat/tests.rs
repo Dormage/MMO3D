@@ -442,6 +442,24 @@ fn hero_damage_requires_hostility() {
 }
 
 #[test]
+fn a_hero_heals_after_a_fight_even_with_the_enemy_still_selected() {
+    let mut sim = duel();
+    sim.combat.actor_mut(2).unwrap().point = Some(Point::new(15_000, 0, 0));
+    let now = sim.tick;
+    let hero = sim.combat.actor_mut(1).unwrap();
+    hero.hp = 20;
+    hero.engaged_until = now + 50;
+    let update = || Event::Combat(CombatEvent::HeroUpdateDue { actor: 1 });
+    dispatch(&mut sim, update()).unwrap();
+    assert_eq!(sim.combat.actor(1).unwrap().hp, 20, "the fight goes on");
+    sim.tick = now + 50;
+    dispatch(&mut sim, update()).unwrap();
+    let hero = sim.combat.actor(1).unwrap();
+    assert_eq!(hero.target, Some(2));
+    assert!(hero.hp > 20 && hero.hp < hero.max_hp());
+}
+
+#[test]
 fn hero_duel_hit_resets_regeneration() {
     let mut sim = duel_pair();
     {

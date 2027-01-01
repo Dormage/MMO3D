@@ -91,6 +91,18 @@
       "price": 18
     }
   },
+  "SMITH_STOCK": {
+    "pickaxe": {
+      "key": "pickaxe",
+      "tier": 1,
+      "price": 100
+    },
+    "woodcutting_axe": {
+      "key": "woodcutting_axe",
+      "tier": 1,
+      "price": 100
+    }
+  },
   "REFINE": {
     "spine": {
       "key": "longblade_spine",

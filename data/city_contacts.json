@@ -1,9 +1,11 @@
 {
   "town": [
-    {"id": 1500, "key": "tobin", "x": -9.25, "z": 31.25, "height": 0, "yaw": -13}
+    {"id": 1500, "key": "tobin", "x": -9.25, "z": 31.25, "height": 0, "yaw": -13},
+    {"id": 107, "key": "service_107", "x": -19.25, "z": 27.25, "height": -0.003, "yaw": 135}
   ],
   "desert": [
     {"id": 1501, "key": "qadir", "x": -4.75, "z": 12.25, "height": 0.09, "yaw": 10},
-    {"id": 1502, "key": "oren", "x": -1.25, "z": 4.75, "height": 0.09, "yaw": 55}
+    {"id": 1502, "key": "oren", "x": -1.25, "z": 4.75, "height": 0.09, "yaw": 55},
+    {"id": 107, "key": "service_107", "x": 10.25, "z": 23.25, "height": 0.09, "yaw": 0}
   ]
 }

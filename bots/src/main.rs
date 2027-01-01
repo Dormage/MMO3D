@@ -6,6 +6,7 @@ mod client;
 mod crafter;
 mod gatherer;
 mod gear;
+mod guide;
 mod hunter;
 mod market;
 mod orders;
@@ -244,6 +245,7 @@ async fn managed(options: Arc<Options>) {
 #[tokio::main]
 async fn main() -> Result<()> {
     let options = Arc::new(options(std::env::args().skip(1))?);
+    tokio::spawn(guide::follow(options.dashboard.clone()));
     if options.names.is_empty() {
         tokio::spawn(managed(options.clone()));
     }

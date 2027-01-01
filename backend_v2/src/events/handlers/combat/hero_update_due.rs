@@ -168,29 +168,35 @@ pub(super) fn handle(sim: &mut Sim, id: i64) -> Result<Vec<Event>> {
     }
 
     let target = sim.combat.actor(id).and_then(|actor| actor.target);
-    let Some(target) = target else {
-        if let Some((amount, mossbound)) = sim.combat.actor(id).and_then(|actor| {
-            if now < actor.next_regen {
-                return None;
-            }
-            let amount = 9 + actor.base_regen();
-            let mossbound = actor.hp < actor.max_hp()
-                && actor.effects.entries().iter().any(|effect| {
-                    catalog.effect(&effect.effect_id).is_some_and(|definition| {
-                        definition.tags.iter().any(|tag| tag == "ring")
-                            && definition.tags.iter().any(|tag| tag == "regeneration")
-                    })
-                });
-            Some((amount, mossbound))
-        }) {
-            if mossbound {
-                crate::events::presentation::push(sim, Some(id), "ring", id, 0, "rest", 0);
-            }
-            if let Some(actor) = sim.combat.actor_mut(id) {
-                actor.heal(amount);
-                actor.next_regen = now + REGEN_PERIOD;
-            }
+    // Somebody who got away keeps the enemy selected and still catches breath.
+    let calm = sim
+        .combat
+        .actor(id)
+        .is_some_and(|actor| actor.target.is_none() || now >= actor.engaged_until);
+    let rest = sim.combat.actor(id).and_then(|actor| {
+        if !calm || now < actor.next_regen {
+            return None;
         }
+        let amount = 9 + actor.base_regen();
+        let mossbound = actor.hp < actor.max_hp()
+            && actor.effects.entries().iter().any(|effect| {
+                catalog.effect(&effect.effect_id).is_some_and(|definition| {
+                    definition.tags.iter().any(|tag| tag == "ring")
+                        && definition.tags.iter().any(|tag| tag == "regeneration")
+                })
+            });
+        Some((amount, mossbound))
+    });
+    if let Some((amount, mossbound)) = rest {
+        if mossbound {
+            crate::events::presentation::push(sim, Some(id), "ring", id, 0, "rest", 0);
+        }
+        if let Some(actor) = sim.combat.actor_mut(id) {
+            actor.heal(amount);
+            actor.next_regen = now + REGEN_PERIOD;
+        }
+    }
+    let Some(target) = target else {
         events.push(update_due(sim, id, now + UPDATE));
         return Ok(events);
     };

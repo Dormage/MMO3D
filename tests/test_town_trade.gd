@@ -142,6 +142,13 @@ func _run() -> void:
 	reject(buy,"Full bag refunds gold")
 	craft.rev = client.snapshot.rev
 	reject(craft,"Full bag refunds materials")
+	client.local.stations[Goods.SMITH] = Vector3.ZERO
+	var order := {"station":Goods.SMITH,"action":"buy","offer":"sword","rev":client.snapshot.rev}
+	reject(order,"The blacksmith has no swords")
+	order.offer = "pickaxe"
+	reject(order,"Full bag refunds the tool")
+	var sale := client.item_intent("2").merged({"action":"sell","station":Goods.SMITH})
+	reject(sale,"The blacksmith buys nothing")
 	client.enter_region(actor,"island")
 	reject(buy,"Cannot trade after region switch")
 	print("TOWN_TRADE failures=",failures)

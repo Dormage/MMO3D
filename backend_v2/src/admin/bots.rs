@@ -32,6 +32,8 @@ const CUT_OFF: [&str; 2] = ["dragon_lair", "cave2"];
 /// The town every player starts in. Always offered as a home.
 const FIRST_TOWN: &str = "town";
 const AUCTIONEER: (i64, &str) = (104, "auctioneer");
+/// Sells the tools of woodcutters and miners.
+const BLACKSMITH: (i64, &str) = (107, "blacksmith");
 
 /// What the bot program said last.
 #[derive(Default)]
@@ -105,7 +107,11 @@ fn needs(kind: &str) -> Vec<(i64, &'static str)> {
         TRADER => return vec![AUCTIONEER],
         _ => return vec![AUCTIONEER, (102, "crafting bench")],
     };
-    std::iter::once(AUCTIONEER).chain(refineries).collect()
+    let tools = (kind != HUNTER).then_some(BLACKSMITH);
+    std::iter::once(AUCTIONEER)
+        .chain(tools)
+        .chain(refineries)
+        .collect()
 }
 
 fn placed(npcs: &[Value], region: &str, service: i64) -> bool {
@@ -449,7 +455,10 @@ mod tests {
         npcs.push(npc("town", 118));
         // The first town is offered to explain what it lacks.
         assert_eq!(homes(&npcs, "wood"), ["town", "desert"]);
-        assert_eq!(missing(&npcs, "desert", "wood"), ["auctioneer"]);
+        assert_eq!(
+            missing(&npcs, "desert", "wood"),
+            ["auctioneer", "blacksmith"]
+        );
         assert_eq!(
             missing(&npcs, "town", CRAFTER),
             ["auctioneer", "crafting bench"]
@@ -457,6 +466,8 @@ mod tests {
         npcs.push(npc("desert", 104));
         assert!(missing(&npcs, "desert", CRAFTER).is_empty());
         assert!(missing(&npcs, "desert", TRADER).is_empty());
+        assert_eq!(missing(&npcs, "desert", "wood"), ["blacksmith"]);
+        npcs.push(npc("desert", 107));
         assert!(missing(&npcs, "desert", "wood").is_empty());
         assert_eq!(missing(&npcs, "desert", "ore").len(), 3);
     }

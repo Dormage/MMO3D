@@ -95,6 +95,17 @@ pub fn usual_cost(key: &str, tier: i32) -> f64 {
         .map_or(0.0, Recipe::usual)
 }
 
+/// Whether somebody sells the special ingredient this piece takes.
+pub fn within_reach(key: &str, tier: i32, book: &BTreeMap<i64, Order>) -> bool {
+    let sold = |part: &String| {
+        let mut offers = book.values().filter(|order| order.sell);
+        !trade::is_special(part) || offers.any(|it| it.key == *part && it.tier == tier)
+    };
+    RECIPES
+        .get(&format!("{key}_t{tier}"))
+        .is_some_and(|recipe| recipe.cost.keys().all(sold))
+}
+
 /// What the Black Market first pays for a piece, 0 for one it does not know.
 pub fn first_offer(name: &str) -> i64 {
     RECIPES.get(name).map_or(0, Recipe::standard)
@@ -233,11 +244,7 @@ impl Recipe {
             return 25.0;
         }
         // Everybody starts with these, and dies with them.
-        let staple = match (self.tier, self.group.as_str()) {
-            (1, "Gathering tools") => 8.0,
-            (1, _) => 2.0,
-            _ => 1.0,
-        };
+        let staple = if self.tier == 1 { 2.0 } else { 1.0 };
         staple * 0.3_f64.powi(offered)
     }
 }

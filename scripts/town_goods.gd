@@ -6,6 +6,7 @@ const BANKER := 103
 const AUCTIONEER := 104
 const GUIDE := 105
 const HUNTER := 106
+const SMITH := 107
 const PORTAL := 108
 const MILL := 109
 const SMELTER := 112
@@ -73,6 +74,11 @@ const SPECIAL := {
 	"stormglass_splinter":["stormglass_amulet"],
 	"verdant_seed":["verdant_amulet"],
 	"nullstone_chip":["nullstone_amulet"]
+}
+# The blacksmith sells these two tools and buys nothing.
+const SMITH_STOCK := {
+	"pickaxe":{"key":"pickaxe","tier":1,"price":100},
+	"woodcutting_axe":{"key":"woodcutting_axe","tier":1,"price":100}
 }
 const BANK_ID := "BANK_CITY_1"
 const BANK_CAPACITY := 45

@@ -102,18 +102,21 @@ func _run() -> void:
 			break
 	town = game.town_services
 	check(game.map.find_child("Townsfolk",true,false)==null,"No retired crowd")
-	check(town.bodies.keys().filter(func(id): return id < 1000).size()==17,"Seven NPCs, crafting bench, nine refining stations")
+	check(town.bodies.keys().filter(func(id): return id < 1000).size()==18,"Eight NPCs, crafting bench, nine refining stations")
 	for role in town.bodies:
 		if role!=Goods.BENCH and role<Goods.MILL:
 			check(not town.bodies[role].find_children("*","AnimationPlayer",true,false).is_empty(),"NPC rig "+str(role))
 	menu = town.menu
 	var client = menu.client
 	for id in town.bodies:
-		if id >= 1000:
+		# The blacksmith has an editable post, so the mesh does not know it.
+		if id >= 1000 or id==Goods.SMITH:
 			continue
 		var pos: Vector3 = town.bodies[id].global_position
 		check(pos.distance_to(game.nav.closest(pos)) > .45,"Walk mesh avoids furniture")
-	if OS.get_cmdline_user_args().has("--quests-only"):
+	if OS.get_cmdline_user_args().has("--smith-only"):
+		await _smith(client)
+	elif OS.get_cmdline_user_args().has("--quests-only"):
 		await _quests(client)
 	elif OS.get_cmdline_user_args().has("--auction-only"):
 		await _auction(client)
@@ -317,3 +320,19 @@ func _quests(client: Node) -> void:
 		await _press(KEY_Q)
 		check(journal.visible and journal.stack.get_child(2).text == "Completed","Complete log")
 		journal.cancel()
+
+func _smith(client: Node) -> void:
+	if await visit(Goods.SMITH,true):
+		check(menu.options.size()==2,"Only tools to talk about")
+		choose("buy")
+		check(menu.options.size()==3 and menu.options[0].id=="pickaxe" and menu.options[1].id=="woodcutting_axe","Two tools and the way back")
+		check(menu.options[0].disabled and menu.options[1].disabled,"Nothing to buy with an empty purse")
+		client.local.state.gold = 150
+		client.local.state.rev += 1
+		client.receive_snapshot(client.local.state)
+		choose("back")
+		choose("buy")
+		choose("pickaxe")
+		choose("accept")
+		check(client.snapshot.gold==50 and Goods.count(client.snapshot.slots,"pickaxe")>=1,"Bought a pickaxe for 100 gold")
+		menu.cancel()

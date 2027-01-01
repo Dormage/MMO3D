@@ -93,7 +93,7 @@ func run() -> void:
 	write_point(file,game.player.global_position)
 	# Only fixed services belong to the geometry. Villagers have a separate,
 	# editable server layout and never carve holes in the street.
-	var services: Array = game.town_services.bodies.keys().filter(func(id): return id < 1000)
+	var services: Array = game.town_services.bodies.keys().filter(func(id): return id < 1000 and id != 107) # The blacksmith has an editable post.
 	file.store_32(services.size())
 	for id in services:
 		file.store_32(id)

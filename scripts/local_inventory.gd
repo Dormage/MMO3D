@@ -424,7 +424,12 @@ func _smuggle(cmd: Dictionary) -> String:
 func _trade(cmd: Dictionary) -> String:
 	if smugglers.has(cmd.get("station")) and Goods.SMUGGLING.npcs.has(smugglers[cmd.station]) and cmd.action in ["buy","sell"]:
 		return _smuggle(cmd)
+	var smith: bool = cmd.get("station") == Goods.SMITH
 	var station := Goods.MARKET if cmd.action in ["buy","sell"] else Goods.BENCH
+	if smith:
+		if cmd.action != "buy":
+			return "The blacksmith only sells tools."
+		station = Goods.SMITH
 	if cmd.get("station") != station or not stations.has(station) or not is_instance_valid(player) or player.defeated:
 		return "Station unavailable."
 	if player.global_position.distance_to(stations[station]) > Goods.REACH:
@@ -453,7 +458,7 @@ func _trade(cmd: Dictionary) -> String:
 		if not item.count:
 			d.slots.erase(src)
 	else:
-		var list: Dictionary = {"buy":Goods.STOCK,"craft":Goods.RECIPES,"refine":Goods.REFINE}[cmd.action]
+		var list: Dictionary = {"buy":Goods.SMITH_STOCK if smith else Goods.STOCK,"craft":Goods.RECIPES,"refine":Goods.REFINE}[cmd.action]
 		var offer: Dictionary = list.get(cmd.get("offer"),{})
 		if offer.is_empty():
 			return "That offer has expired."

@@ -4,6 +4,7 @@ use std::collections::BTreeMap;
 use std::time::Duration;
 
 use rand::rngs::StdRng;
+use rand::seq::IndexedRandom;
 use rand::{Rng, SeedableRng};
 use tokio::time::Instant;
 
@@ -12,6 +13,7 @@ use crate::chat::Voice;
 use crate::client::{Act, Client, Stop};
 use crate::crafter::Workshop;
 use crate::gear::{self, Need, Outfit, Purchase};
+use crate::guide::{self, Hunter};
 use crate::hunter::Fight;
 use crate::market::{self, Prices, STACK};
 use crate::persona::Persona;
@@ -21,10 +23,12 @@ use crate::wire::{Bag, Order, Point, Road, Spot};
 
 /// Service ids in town.
 pub const AUCTIONEER: i32 = 104;
+const BLACKSMITH: i32 = 107;
 pub const BLACK_MARKET: i32 = 101;
 
 /// Bag request numbers, as in `scripts/wire.gd`.
 const PICKUP_NEARBY: u8 = 1;
+const BUY: u8 = 7;
 const DROP: u8 = 11;
 const EQUIP: u8 = 14;
 pub const AUCTION_EDIT: u8 = 17;
@@ -39,6 +43,12 @@ const GLUT: i32 = 60;
 const ARM: f64 = 2.3;
 /// How long a place where the bot died stays off its list.
 const FEAR: Duration = Duration::from_secs(600);
+/// How long it waits before it orders more gear.
+const PATIENCE: Duration = Duration::from_secs(600);
+/// How much less a hunter likes a map for every road it takes to get there.
+const ROAD: f64 = 0.75;
+/// A hunter rests until it has this share of its health.
+const RESTED: f64 = 0.8;
 
 /// The maps to cross on foot from `here` to `goal`, ending with `goal`. Every
 /// step costs what `toll` says for the map it enters. Empty without a road.
@@ -76,6 +86,7 @@ fn service_name(service: i32) -> &'static str {
         BLACK_MARKET => "Black Market",
         102 => "crafting bench",
         AUCTIONEER => "auctioneer",
+        BLACKSMITH => "blacksmith",
         109..=111 => "sawmill",
         112..=114 => "smelter",
         115..=117 => "essence refiner",
@@ -95,6 +106,8 @@ enum Task {
     Buy(Purchase),
     /// Nobody sells it: order one there.
     Order(Purchase),
+    /// Get this tool from the blacksmith.
+    Forge(&'static str),
     /// Bag slot and place on the body.
     Wear(String, &'static str),
     Work,
@@ -104,19 +117,30 @@ enum Task {
     Broke,
 }
 
-/// `home` tells whether the shops are on this map. `offered` tells that the
-/// goods in the bag are what the auction house had no room for.
+/// Where things stand when it decides.
+#[derive(Clone, Copy)]
+struct Moment {
+    /// What to bring home this trip.
+    load: i32,
+    /// Whether the shops are on this map.
+    home: bool,
+    /// The goods in the bag are what the auction house had no room for.
+    offered: bool,
+    /// It has not ordered any gear for a while.
+    patient: bool,
+}
+
 fn next_task(
     bag: &Bag,
     book: &BTreeMap<i64, Order>,
     trade: &Trade,
     outfit: &Outfit,
-    load: i32,
-    home: bool,
-    offered: bool,
+    now: Moment,
 ) -> Task {
+    let Moment { load, home, .. } = now;
+    let hunter = trade.source == Source::Monsters;
     let raw = bag.count(trade.raw);
-    let goods: i32 = if offered {
+    let goods: i32 = if now.offered {
         0
     } else {
         trade.goods.iter().map(|key| bag.count(key)).sum()
@@ -132,13 +156,20 @@ fn next_task(
     }
     match outfit.need(bag, book) {
         Some(Need::Buy(piece)) => return Task::Buy(piece),
+        // Some monsters are weak enough for bare hands.
+        Some(Need::Order(piece)) if hunter && now.patient => return Task::Order(piece),
+        Some(Need::Order(_) | Need::Wait) if hunter => return Task::Work,
         _ if !outfit.ready(bag) && raw > 0 => return Task::Refine,
+        Some(Need::Forge(tool)) => return Task::Forge(tool),
         Some(Need::Order(piece)) => return Task::Order(piece),
         Some(Need::Wait) => return Task::Broke,
         None => {}
     }
     match outfit.upgrade(bag, book) {
         Some(piece) if raw == 0 && (home || outfit.exposed(bag)) => Task::Buy(piece),
+        None if raw == 0 && home && now.patient => {
+            outfit.commission(bag, book).map_or(Task::Work, Task::Order)
+        }
         _ => Task::Work,
     }
 }
@@ -176,8 +207,14 @@ pub struct Worker<'a> {
     pub skipped: BTreeMap<i64, Instant>,
     /// How readily it picks a fight with a kind of monster, from experience.
     pub respect: BTreeMap<String, f64>,
+    /// How well hunting went on each map.
+    pub luck: BTreeMap<u8, f64>,
     pub workshop: Workshop,
     pub cargo: Load,
+    /// Where it hunts on this trip.
+    ground: Option<u8>,
+    /// When it last ordered gear.
+    asked: Option<Instant>,
 }
 
 impl<'a> Worker<'a> {
@@ -204,8 +241,11 @@ impl<'a> Worker<'a> {
             feared: Vec::new(),
             skipped: BTreeMap::new(),
             respect: BTreeMap::new(),
+            luck: BTreeMap::new(),
             workshop: Workshop::default(),
             cargo: Load::default(),
+            ground: None,
+            asked: None,
         };
         bot.client.chat.voice = Some(Voice {
             name: name.to_string(),
@@ -231,6 +271,66 @@ impl<'a> Worker<'a> {
             .carry
             .unwrap_or(((usual * 0.67) as i32, (usual * 1.33) as i32));
         self.load = self.random.random_range(low..=high);
+        self.ground = None;
+    }
+
+    /// What it brings into a fight.
+    pub fn strength(&self) -> Hunter {
+        let view = &self.client.view;
+        Hunter::new(&view.bag, view.health().max)
+    }
+
+    /// The map to work on. Gatherers stay where the dashboard put them. A hunter
+    /// looks for the best prey its gear can handle, there or near home.
+    fn workplace(&mut self) -> u8 {
+        let assigned = self.settings.map;
+        if self.trade.source != Source::Monsters {
+            return assigned;
+        }
+        if let Some(ground) = self.ground {
+            return ground;
+        }
+        let guide = guide::current();
+        let view = &self.client.view;
+        if guide.is_empty() || view.roads.is_empty() || view.health().max <= 0 {
+            return assigned;
+        }
+        let strength = self.strength();
+        let home = self.settings.home;
+        let options: Vec<(u8, f64)> = (1..)
+            .zip(crate::REGIONS)
+            .filter_map(|(map, name)| {
+                let roads = route(&view.roads, home, map, |_| 1.0).len();
+                let near = map == home || (1..=strength.range).contains(&roads);
+                let luck = self.luck.get(&map).copied().unwrap_or(1.0);
+                let odds =
+                    guide.ground(name, strength, &view.book) * ROAD.powi(roads as i32) * luck;
+                (near && odds > 0.0).then_some((map, odds))
+            })
+            .collect();
+        let choice = options.choose_weighted(&mut self.random, |(_, odds)| *odds);
+        let ground = choice.map_or(home, |(map, _)| *map);
+        self.ground = Some(ground);
+        if let Some(voice) = &mut self.client.chat.voice {
+            voice.place = crate::PLACES[usize::from(ground) - 1];
+        }
+        ground
+    }
+
+    /// Look for another place to hunt.
+    pub fn move_on(&mut self) {
+        self.ground = None;
+    }
+
+    /// Whether it has the health for another fight.
+    pub fn rested(&self) -> bool {
+        let least = self.persona.caution + 0.3;
+        self.client.view.share()
+            >= match self.trade.source {
+                Source::Monsters => least.max(RESTED),
+                _ => least,
+            }
+            .min(0.85)
     }
 
     /// Play until the connection breaks.
@@ -276,26 +376,32 @@ impl<'a> Worker<'a> {
             &view.book,
             self.trade,
             &self.outfit,
-            self.load,
-            home,
-            self.offered,
+            Moment {
+                load: self.load,
+                home,
+                offered: self.offered,
+                patient: self.asked.is_none_or(|at| at.elapsed() > PATIENCE),
+            },
         );
         let place = match task {
-            Task::Buy(_) | Task::Order(_) | Task::Refine | Task::Sell | Task::Broke => {
-                self.settings.home
-            }
-            Task::Work => self.settings.map,
+            Task::Work => self.workplace(),
             Task::Wear(..) => view.region,
+            _ => self.settings.home,
         };
-        if view.region != place {
+        if self.client.view.region != place {
             return self.travel(place).await;
         }
-        if task == Task::Work && self.client.view.share() < self.persona.caution + 0.3 {
+        if task == Task::Work && !self.rested() {
             self.say("catching breath");
             return self.heal().await;
         }
         match task {
-            Task::Buy(piece) | Task::Order(piece) => self.buy(piece).await,
+            Task::Buy(piece) => self.buy(piece).await,
+            Task::Order(piece) => {
+                self.asked = Some(Instant::now());
+                self.buy(piece).await
+            }
+            Task::Forge(tool) => self.forge(tool).await,
             Task::Wear(slot, place) => self.wear(&slot, place).await,
             Task::Work => match self.trade.source {
                 Source::Nodes(kind) => self.gather(kind).await,
@@ -573,7 +679,10 @@ impl<'a> Worker<'a> {
         if !self.visit(AUCTIONEER).await? {
             return Ok(());
         }
+        // Its other orders can stay as long as the gold is there.
+        let short = self.client.view.bag.gold < piece.price;
         let old: Vec<i64> = gear::own_bids(&self.client.view.book)
+            .filter(|order| short || self.outfit.rivals(&order.key, &piece.key))
             .map(|order| order.id)
             .collect();
         for id in old {
@@ -597,6 +706,85 @@ impl<'a> Worker<'a> {
                 self.rest(15.0).await
             }
         }
+    }
+
+    /// Buy a plain tool from the blacksmith.
+    async fn forge(&mut self, tool: &'static str) -> Act<()> {
+        let free: i64 = self.client.view.bag.gold;
+        if free < gear::TOOL_PRICE {
+            // The rest of its gold is in orders for other gear.
+            let bids = gear::own_bids(&self.client.view.book);
+            let bids: Vec<i64> = bids.map(|order| order.id).collect();
+            if self.visit(AUCTIONEER).await? {
+                for id in bids {
+                    self.cancel(id).await?;
+                }
+            }
+            return Ok(());
+        }
+        if !self.visit(BLACKSMITH).await? {
+            return Ok(());
+        }
+        let bought = self
+            .client
+            .bag(BUY, |body| {
+                body.i32(BLACKSMITH).text("").text(tool).text("")
+            })
+            .await?;
+        let name = tool.replace('_', " ");
+        match bought {
+            Ok(()) => {
+                let gold = self.client.view.bag.gold;
+                self.say(format!(
+                    "bought {name} from the blacksmith, {gold} gold left"
+                ));
+                self.hesitate(1.0).await
+            }
+            Err(message) => {
+                self.say(format!("could not buy {name}: {message}"));
+                self.rest(15.0).await
+            }
+        }
+    }
+
+    /// Offer old gear that something better replaced.
+    async fn clear_out(&mut self) -> Act<()> {
+        for slot in self.outfit.spare(&self.client.view.bag) {
+            let view = &self.client.view;
+            let Some(item) = view.bag.slots.get(&slot).cloned() else {
+                continue;
+            };
+            let usual = crate::crafter::usual_cost(&item.key, item.tier);
+            let cheapest = view
+                .book
+                .values()
+                .filter(|it| it.sell && it.key == item.key && it.tier == item.tier)
+                .map(|it| it.price)
+                .min();
+            let price = cheapest
+                .unwrap_or(i64::MAX)
+                .min((usual * 1.1) as i64)
+                .max(1);
+            let listed = self
+                .client
+                .bag(AUCTION_CREATE, |body| {
+                    body.text(&slot)
+                        .i64(item.uid)
+                        .text(&item.key)
+                        .i32(item.tier)
+                        .u8(1)
+                        .i32(1)
+                        .i32(price as i32)
+                })
+                .await?;
+            let name = item.key.replace('_', " ");
+            match listed {
+                Ok(()) => self.say(format!("offers its old {name} for {price}")),
+                Err(message) => self.say(format!("could not list {name}: {message}")),
+            }
+            self.hesitate(1.2).await?;
+        }
+        Ok(())
     }
 
     /// Offer to buy something. The auction house fills it at once from
@@ -754,6 +942,7 @@ impl<'a> Worker<'a> {
         for (key, tier) in self.client.view.bag.specials() {
             self.list(&key, tier).await?;
         }
+        self.clear_out().await?;
         self.plan_load();
         let unsold: i32 = self
             .trade
@@ -867,6 +1056,11 @@ impl<'a> Worker<'a> {
     async fn defend(&mut self) -> Act<()> {
         self.hesitate(0.4).await?;
         let Some(first) = self.client.view.attackers().first().copied() else {
+            // An arrow can be faster than the news of who shot it. A hunter
+            // minds that only when it starts to hurt.
+            if self.trade.source == Source::Monsters && self.client.view.share() > 0.7 {
+                return Ok(());
+            }
             // No monster is after it, so a player or an old wound is.
             return self.flee().await;
         };
@@ -877,7 +1071,7 @@ impl<'a> Worker<'a> {
     }
 
     pub async fn flee(&mut self) -> Act<()> {
-        self.say("running away");
+        self.say(format!("running away, {:.0}% health and {} after it", self.client.view.share() * 100.0, self.client.view.attackers().len()));
         self.fear();
         let Some(safety) = self.client.view.refuge(AUCTIONEER) else {
             return self.heal().await;
@@ -913,6 +1107,8 @@ impl<'a> Worker<'a> {
             return Ok(());
         }
         self.say("was killed");
+        let luck = self.luck.entry(self.client.view.region).or_insert(1.0);
+        *luck = (*luck * 0.5).max(0.05);
         // The load is gone. What it buys next is for itself.
         self.cargo = Load::default();
         self.fear();
@@ -996,6 +1192,15 @@ mod tests {
         .collect()
     }
 
+    fn at(home: bool, offered: bool) -> Moment {
+        Moment {
+            load: 20,
+            home,
+            offered,
+            patient: false,
+        }
+    }
+
     #[test]
     fn works_through_the_whole_cycle() {
         let gathers = |trade: &&Trade| !trade.goods.is_empty();
@@ -1003,7 +1208,7 @@ mod tests {
             let outfit = Outfit::new(trade, 0);
             let shop = shop();
             let next =
-                |bag: &Bag, home: bool| next_task(bag, &shop, trade, &outfit, 20, home, false);
+                |bag: &Bag, home: bool| next_task(bag, &shop, trade, &outfit, at(home, false));
             let main = trade.tool.unwrap_or("mace");
             // Without its tool it buys one at home, orders it, or earns gold.
             assert!(matches!(next(&bag(100, &[]), false), Task::Buy(_)));
@@ -1013,13 +1218,17 @@ mod tests {
                     &BTreeMap::new(),
                     trade,
                     &outfit,
-                    20,
-                    true,
-                    false,
+                    at(true, false),
                 )
             };
-            assert!(matches!(empty(300), Task::Order(_)));
-            assert_eq!(empty(5), Task::Broke);
+            if let Some(tool) = trade.tool {
+                assert_eq!(empty(300), Task::Forge(tool));
+                assert_eq!(empty(5), Task::Broke);
+            } else {
+                // Bare hands are enough for some monsters.
+                assert_eq!(empty(300), Task::Work);
+                assert_eq!(empty(5), Task::Work);
+            }
             assert!(matches!(
                 next(&bag(90, &[("0", main, 1)]), true),
                 Task::Wear(..)
@@ -1057,7 +1266,7 @@ mod tests {
                 items.push(("1", trade.raw, raw));
             }
             let bag = bag(15, &items);
-            next_task(&bag, &shop(), trade, &outfit, 20, false, offered)
+            next_task(&bag, &shop(), trade, &outfit, at(false, offered))
         };
         assert_eq!(next(0, false), Task::Sell);
         assert_eq!(next(0, true), Task::Work);
@@ -1070,7 +1279,7 @@ mod tests {
         let trade = &TRADES[0];
         let outfit = Outfit::new(trade, 0);
         let sword = ("main_hand", "arming_sword", 1);
-        let next = |bag: &Bag| next_task(bag, &shop(), trade, &outfit, 20, true, false);
+        let next = |bag: &Bag| next_task(bag, &shop(), trade, &outfit, at(true, false));
         assert_eq!(next(&bag(9, &[sword])), Task::Broke);
         assert_eq!(next(&bag(9, &[sword, ("0", trade.raw, 2)])), Task::Refine);
     }

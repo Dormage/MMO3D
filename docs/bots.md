@@ -82,8 +82,9 @@ program asks `POST /api/bots/sync` for its orders every 3 seconds, using the
 key, and reports what each bot is doing. While the dashboard does not answer,
 the bots carry on.
 
-Woodcutters and miners can work where the map has trees or rocks. Hunters can
-work where monsters are.
+Woodcutters and miners can work where the map has trees or rocks. Hunters choose
+their own map, as described below. The map of their group only counts until the bot
+program has read the monster list.
 
 Maps differ in danger. In a five-minute test, four hunters in the Desert won 12
 fights without a death. Four in the Wetlands won 8, died twice and often had to
@@ -112,15 +113,38 @@ how much to carry, favourite refinery, weapon and armour, caution, asking
 prices. Choices are random: which tree, rock or monster, detours, pauses, where
 exactly to stand.
 
-**Gear.** Everything comes from the auction house, made by crafters or players. A
-bot first buys its tool or weapon, then one piece of armour after another. If
-nobody sells the tool it needs, it puts out a buy order, which tells the crafters
-what to make. The first armour only has to leave the price of the tool. For every
-further piece it must keep enough gold to buy everything it owns again, because a
-death takes all gear but no gold. Crafters stay in town and wear nothing.
+**Gear.** Woodcutters and miners buy their tool from the blacksmith for 100 gold,
+or on the auction house if it is cheaper there. He sells the tier 1 pickaxe and
+woodcutting axe and nothing else. Every weapon and piece of armour comes from the
+auction house, made by crafters or players.
+
+The first armour only has to leave the price of the tool or weapon. For every
+further piece a bot must keep enough gold to buy a plain outfit again, because a
+death takes all gear but no gold. What is left goes into better gear: it replaces
+the weakest piece first and spends up to 40% of that gold on one piece. If nobody
+sells anything better, it orders the next tier, up to three pieces at once. That
+tells the crafters what to make. The old piece goes on the auction house. Crafters
+stay in town and wear nothing.
 
 A bot that cannot even pay for a tool hunts harmless animals near home with bare
 hands. Every monster carries 5 gold.
+
+**Hunters.** Gathering is the safe job and hunting the risky one. A hunter reads
+the strength and drops of all monsters from the dashboard every 5 minutes, so edits
+on the Monsters page count. From its weapon and health it works out what a fight
+would cost, and leaves alone:
+
+- monsters that would take more than 45% of its health
+- monsters with others so close that the fight would take more than 70%
+- monsters more than two tiers above its weapon
+
+Of the rest it looks for the best pay per hour. Special ingredients count far more
+than their price, and most when a crafter is asking for them. It hunts at home or
+on a neighbouring map, and with a tier 3 weapon up to two maps away. Every trip it
+chooses again, less often a map where it was beaten. It rests to 80% of its health
+or more before the next fight. After a death it buys or orders a new weapon, and
+hunts what bare hands can beat until it has one. `bots/src/guide.rs` has the
+numbers.
 
 **Fights.** A bot clicks its target again and again. One click is enough for
 players and bots: the server keeps following and swinging until the hero walks
@@ -165,7 +189,7 @@ one. It never leaves town.
 
 It prefers pieces that somebody has an open buy order for, that nobody offers yet,
 whose materials are on sale, that bring a good profit and that belong to its
-favourite group of recipes. Plain tools come first when there are none. It gives
+favourite group of recipes. It gives
 up on a piece after 20 minutes without any new materials, and never spends more
 than half its gold on one unless it is nearly broke.
 

@@ -43,6 +43,9 @@ func build(parent: Node3D, id: int) -> StaticBody3D:
 		body.name = "Hunter"
 		body.global_position = Vector3(-29.25,0,1.25)
 		body.rotation.y = 2.0
+	elif id == Goods.SMITH:
+		# data/city_contacts.json has the place in each city.
+		body.name = "Blacksmith"
 	elif id == Goods.PORTAL:
 		body.name = "Teleporter"
 		body.global_position = Vector3(5.85,0,12.85)
@@ -109,7 +112,7 @@ func build(parent: Node3D, id: int) -> StaticBody3D:
 	body.add_child(hit)
 	var corners := PackedVector3Array()
 	# Leave turning room around the counter.
-	var margin := .18 if id == Goods.BANKER else 0.0
+	var margin := .18 if id in [Goods.SMITH,Goods.BANKER] else 0.0
 	# Leave room for the player capsule at the turns between the Bazaar workshops.
 	if RegionState.current_id() == "desert" and Goods.MILL <= id and id < Goods.ARENA:
 		margin = .28
@@ -128,6 +131,8 @@ func build(parent: Node3D, id: int) -> StaticBody3D:
 		preload("res://scripts/sawmill.gd").new().build(body,level)
 	elif id == Goods.PORTAL:
 		_enchant()
+	elif id == Goods.SMITH:
+		_smith()
 	elif id == Goods.GUIDE:
 		var guide := preload("res://scripts/townsfolk.gd").create("elara")
 		body.add_child(guide)
@@ -141,7 +146,7 @@ func build(parent: Node3D, id: int) -> StaticBody3D:
 		_vendor(id)
 	else:
 		_bench()
-	if id in [Goods.MARKET,Goods.BANKER,Goods.AUCTIONEER,Goods.BENCH,Goods.HUNTER]:
+	if id in [Goods.MARKET,Goods.BANKER,Goods.AUCTIONEER,Goods.BENCH,Goods.HUNTER,Goods.SMITH]:
 		_join_fittings()
 	return body
 
@@ -380,3 +385,31 @@ func _enchant() -> void:
 	light.light_energy = 1.15
 	light.omni_range = 2.5
 	body.add_child(light)
+
+func _smith() -> void:
+	_character("farmer",1.04,.03,-.33)
+	# Banded stump, anvil and a small brazier.
+	_piece(Vector3(-.25,.31,.3),Vector3(.63,.62,.63),DARK,true)
+	for y in [.11,.54]:
+		_piece(Vector3(-.25,y,.3),Vector3(.65,.08,.65),IRON,true)
+	_piece(Vector3(-.25,.67,.3),Vector3(.58,.14,.43),IRON)
+	_piece(Vector3(-.25,.81,.3),Vector3(.32,.23,.3),IRON)
+	_piece(Vector3(-.25,.98,.3),Vector3(.82,.18,.4),"667285")
+	_piece(Vector3(-.4,1.09,.34),Vector3(.37,.04,.14),BRASS)
+	_piece(Vector3(.5,.4,.23),Vector3(.52,.8,.52),IRON,true)
+	_piece(Vector3(.5,.8,.23),Vector3(.62,.16,.62),DARK,true)
+	for i in 6:
+		var ember := _piece(Vector3(.5+.16*cos(i),.89,.23+.16*sin(i)),Vector3(.17,.14,.16),"ec5117")
+		ember.rotation.y = i
+		var mat := ember.material_override as StandardMaterial3D
+		mat.emission_enabled = true
+		mat.emission = Color("ff4a0f")
+		mat.emission_energy_multiplier = 2.
+	var light := OmniLight3D.new()
+	body.add_child(light)
+	light.position = Vector3(.45,1.1,.19)
+	light.light_color = Color("ff8737")
+	light.omni_range = 2.6
+	var pulse := light.create_tween().set_loops()
+	pulse.tween_property(light,"light_energy",1.65,.42)
+	pulse.tween_property(light,"light_energy",.85,.33)

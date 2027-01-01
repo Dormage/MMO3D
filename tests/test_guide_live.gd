@@ -19,7 +19,7 @@ func run() -> void:
 	var quest := "joining_the_world"+("_desert" if desert else "")
 	var town = game.town_services
 	if not await until(func(): return town.bodies.has(guide),10.): return bad("No guide in "+state.current_id())
-	if town.bodies.has(107): return bad("The blacksmith is still here")
+	if not await until(func(): return town.bodies.has(107),5.): return bad("No blacksmith")
 	var bag = state.inventory
 	var client = town.menu.client
 	if not await until(func(): return client.quest_data.get("states",{}).has(quest),10.): return bad("No quest "+str(client.quest_data.get("states")))

@@ -7,6 +7,7 @@ use rand::seq::IndexedRandom;
 use tokio::time::Instant;
 
 use crate::client::{Act, Stop, View};
+use crate::guide;
 use crate::wire::Point;
 use crate::worker::{BOSS_HEALTH, Worker, is_chest};
 
@@ -37,14 +38,15 @@ fn losing(own: f64, caution: f64, enemy: f64, crowd: usize) -> bool {
     crowd > 3 || (own < caution && !nearly_won)
 }
 
-/// Living monsters near a place, without the ones chasing `except`.
-fn company(view: &View, place: Point, prey: i64) -> usize {
+/// Living monsters near a place, without the prey.
+fn company(view: &View, place: Point, prey: i64) -> Vec<&str> {
     view.monsters
         .iter()
         .filter(|(id, status)| **id != prey && status.hp > 0)
         .filter_map(|(id, _)| view.prey.get(id))
         .filter(|other| !is_chest(&other.species) && other.point.distance(place) < COMPANY)
-        .count()
+        .map(|other| other.species.as_str())
+        .collect()
 }
 
 impl Worker<'_> {
@@ -53,6 +55,10 @@ impl Worker<'_> {
         self.forget_old_trouble();
         let view = &self.client.view;
         let feared = self.feared_here();
+        let guide = guide::current();
+        let strength = self.strength();
+        let map = crate::REGIONS[usize::from(view.region) - 1];
+        let best = guide.ground(map, strength, &view.book).max(1.0);
         let choices: Vec<(i64, f64)> = view
             .prey
             .iter()
@@ -65,15 +71,24 @@ impl Worker<'_> {
                     && !is_chest(&prey.species)
                     && !self.skipped.contains_key(id)
                     && !feared.iter().any(|spot| spot.distance(prey.point) < 14.0);
-                (free && suitable).then(|| {
+                // Better prey is worth a few more steps. What the gear cannot
+                // handle is left alone.
+                let gain = guide.gain(&prey.species, strength, &view.book);
+                let worth = gain.map_or(1.0, |gain| gain / best);
+                if !(free && suitable && worth > 0.0) {
+                    return None;
+                }
+                let others = company(view, prey.point, *id);
+                let survives = guide.survives(&prey.species, others.iter().copied(), strength);
+                survives.then(|| {
                     let respect = self.respect.get(&prey.species).copied().unwrap_or(1.0);
                     let odds = appeal(
                         view.position.distance(prey.point),
                         self.persona.range,
-                        company(view, prey.point, *id),
+                        others.len(),
                         respect,
                     );
-                    (*id, odds)
+                    (*id, odds * worth)
                 })
             })
             .collect();
@@ -87,6 +102,9 @@ impl Worker<'_> {
     fn judge(&mut self, species: &str, change: f64) {
         let respect = self.respect.entry(species.to_string()).or_insert(1.0);
         *respect = (*respect * change).clamp(0.02, 3.0);
+        // And how this map treats it.
+        let luck = self.luck.entry(self.client.view.region).or_insert(1.0);
+        *luck = (*luck * change).clamp(0.05, 2.0);
     }
 
     pub async fn hunt(&mut self) -> Act<()> {
@@ -109,6 +127,9 @@ impl Worker<'_> {
         }
         let Some(target) = self.pick_prey(harmless) else {
             self.say("looking for monsters");
+            if self.random.random_bool(0.2) {
+                self.move_on();
+            }
             return self.rest(10.0).await;
         };
         let prey = self.client.view.prey[&target].clone();
@@ -168,7 +189,8 @@ impl Worker<'_> {
         } else {
             self.say("fought off a monster");
         }
-        if self.client.view.share() < self.persona.caution + 0.3 {
+        if !self.rested() {
+            self.say("catching breath after the fight");
             return self.heal().await;
         }
         self.hesitate(1.0).await

@@ -26,11 +26,17 @@ const START: [f64; 6] = [8.0, 14.0, 22.0, 34.0, 55.0, 100.0];
 /// Largest stack one order can hold.
 pub const STACK: i32 = 99;
 
+/// What a special ingredient usually costs.
+pub fn special(tier: i32) -> f64 {
+    let index = (tier.max(1) - 1) as usize;
+    SPECIAL[index.min(SPECIAL.len() - 1)]
+}
+
 /// What a material usually costs.
 pub fn usual(key: &str, tier: i32) -> f64 {
     let index = (tier.max(1) - 1) as usize;
     if trade::is_special(key) {
-        SPECIAL[index.min(SPECIAL.len() - 1)]
+        special(tier)
     } else {
         START[index.min(START.len() - 1)]
     }

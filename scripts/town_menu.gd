@@ -43,7 +43,11 @@ func smuggler(id: int, npc: String, title: String) -> void:
 
 func _home() -> void:
 	page = "home"
-	if station == Goods.PORTAL:
+	if station == Goods.SMITH:
+		page = "blacksmith_shop"
+		present("Blacksmith","A pickaxe for the rocks, an axe for the trees. That is all I make. For weapons and armor, try the auction house.",[
+			{"id":"buy","text":"Show me your tools."},{"id":"leave","text":"Not today."}])
+	elif station == Goods.PORTAL:
 		var here := RegionState.current_id()
 		var home := here == "town"
 		page = "teleporter_menu" if home else "return_to_town"
@@ -145,7 +149,7 @@ func _list() -> void:
 		if entries.is_empty():
 			info = "Your bag is empty. Equipped items stay with you."
 	else:
-		var list: Dictionary = {"buy":Goods.STOCK,"craft":Goods.RECIPES}[page]
+		var list: Dictionary = {"buy":Goods.SMITH_STOCK if station == Goods.SMITH else Goods.STOCK,"craft":Goods.RECIPES}[page]
 		if page != "buy":
 			info = "Materials shown as owned / required."
 		for key in list:

@@ -158,6 +158,9 @@ const SAMPLE: [(&str, i32, i32); 19] = [
     ("razor_fang", 1, 4),
 ];
 
+/// Service number of the blacksmith in the cities.
+const SMITH: i32 = 107;
+
 impl Bag {
     /// A bot starts with some gold and, like a new player, with a plain weapon
     /// or tool if it needs one: those are made from what the others bring home.
@@ -443,10 +446,19 @@ impl Bag {
     {
         let action = command.action.as_deref().unwrap_or("");
         let bench = action == "craft" || action == "refine";
-        let station = if bench { 102 } else { 101 };
+        let smith = command.station == SMITH;
+        let station = match () {
+            () if bench => 102,
+            () if smith => SMITH,
+            () => 101,
+        };
         require(
             command.station == station && near_station,
             "Visit the correct station.",
+        )?;
+        require(
+            !smith || action == "buy",
+            "The blacksmith only sells tools.",
         )?;
         let dealer = station == 101 && at_market;
         require(
@@ -496,6 +508,7 @@ impl Bag {
         let group = match action {
             "craft" => OfferGroup::Recipes,
             "refine" => OfferGroup::Refine,
+            _ if smith => OfferGroup::SmithStock,
             _ => OfferGroup::Stock,
         };
         let offers = items.offers(group);

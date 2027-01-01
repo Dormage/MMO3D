@@ -4,7 +4,7 @@ const Goods := preload("res://scripts/town_goods.gd")
 const Style := preload("res://scripts/rpg_skin.gd")
 const Furniture := preload("res://scripts/town_furniture.gd")
 const NAMES := {Goods.MARKET:"Town Trader",Goods.BENCH:"Crafting Bench",Goods.BANKER:"Banker",Goods.AUCTIONEER:"Auctioneer",
-	Goods.GUIDE:"Elara · Newbie Guide",Goods.HUNTER:"Hunter",Goods.PORTAL:"Teleporter",
+	Goods.GUIDE:"Elara · Newbie Guide",Goods.HUNTER:"Hunter",Goods.SMITH:"Blacksmith",Goods.PORTAL:"Teleporter",
 	109:"Sawmill I",110:"Sawmill II",111:"Sawmill III",
 	112:"Smelter I",113:"Smelter II",114:"Smelter III",
 	115:"Essence Refiner I",116:"Essence Refiner II",117:"Essence Refiner III",Goods.ARENA:"Varric  ·  Arena Manager"}
@@ -200,6 +200,8 @@ func build(controller: Node) -> void:
 	if RegionState.current_id() not in ["town","desert"]:
 		return
 	for id in NAMES:
+		if id == Goods.SMITH: # Placed with the city contacts.
+			continue
 		if RegionState.current_id()=="desert" and id not in [Goods.BANKER,Goods.AUCTIONEER] and not (Goods.MILL <= id and id < Goods.ARENA):
 			continue
 		_register(id,Furniture.new().build(game.map,id))
@@ -341,7 +343,7 @@ func connect_inventory(client: Node) -> void:
 			for row in residents:
 				if row.key == "crown_watch": # Already deployed by CityWatch.
 					continue
-				var resident := _villager(row.key)
+				var resident := Furniture.new().build(game.map,Goods.SMITH) if int(row.id) == Goods.SMITH else _villager(row.key)
 				resident.global_position = Vector3(row.x,row.height,row.z)
 				resident.rotation_degrees.y = row.yaw
 				_register(int(row.id),resident)

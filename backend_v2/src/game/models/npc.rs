@@ -20,7 +20,7 @@ const NAMES: [&str; 18] = [
     "Auctioneer",
     "Newbie Guide",
     "Hunter",
-    "",
+    "Blacksmith",
     "Teleporter",
     "Sawmill I",
     "Sawmill II",
@@ -117,9 +117,12 @@ fn invalid(message: &str) -> anyhow::Error {
 }
 
 fn city_service(region: &str, id: i32) -> bool {
-    matches!(region, "town" | "desert") && matches!(id, 103 | 104 | 109..=117)
+    matches!(region, "town" | "desert") && matches!(id, 103 | 104 | SMITH | 109..=117)
         || (region, id) == ("town", 105)
 }
+
+/// Service number of the blacksmith, who came back after the guides.
+const SMITH: i32 = 107;
 
 /// The guides who give new players their first quest.
 fn guide(region: &str, id: i32) -> bool {
@@ -193,8 +196,8 @@ impl NpcLayout {
         let mut order = Vec::new();
         for (index, name) in NAMES.iter().enumerate() {
             let id = 101 + index as i32;
-            // The blacksmith is gone and the gate is placed elsewhere.
-            if matches!(id, 107 | 108) {
+            // The gate is placed elsewhere.
+            if id == 108 {
                 continue;
             }
             let officer = match (map.region(), id) {
@@ -282,7 +285,7 @@ impl NpcLayout {
             .context("parsing city_contacts.json")?;
             contacts = cities.remove(map.region()).unwrap_or_default();
             for post in &contacts {
-                if post.id < 1000
+                if (post.id < 1000 && post.id != SMITH)
                     || !catalog.contains_key(&post.key)
                     || ambient.contains(&post.key)
                     || defaults.insert(post.id, post.clone()).is_some()
@@ -482,6 +485,7 @@ impl NpcLayout {
             saved[0][marker] = Value::Bool(true);
             saved[0]["cityContacts"] = Value::Bool(true);
             saved[0]["cityGuide"] = Value::Bool(true);
+            saved[0]["citySmith"] = Value::Bool(true);
         }
         let json = serde_json::to_string(&saved)?;
         let parent = self.file.parent().expect("NPC file has a parent");
@@ -562,7 +566,7 @@ fn station_box(region: &str, id: i32) -> Option<(f64, f64, f64)> {
     let level = f64::from((id - 109).rem_euclid(3) + 1);
     let (width, depth, offset) = match id {
         101 if region == "ruins2" => (1., 0.8, 0.),
-        101 => (1.48, 1.22, 0.),
+        101 | SMITH => (1.48, 1.22, 0.),
         102 => (2.2, 1.05, 0.),
         103 => (1.58, 1.36, 0.),
         104 => (3.46, 1.45, 0.),
@@ -574,7 +578,7 @@ fn station_box(region: &str, id: i32) -> Option<(f64, f64, f64)> {
         _ => return None,
     };
     let margin = match id {
-        103 => 0.18,
+        103 | SMITH => 0.18,
         109..=117 if region == "desert" => 0.28,
         _ => 0.,
     };
@@ -638,16 +642,17 @@ fn validate_rows(
     let contacts: Vec<Row> = contacts
         .iter()
         .filter(|post| {
-            let guide = guide(map.region(), post.id);
-            !marked(if guide { "cityGuide" } else { "cityContacts" })
+            !marked(match post.id {
+                SMITH => "citySmith",
+                id if guide(map.region(), id) => "cityGuide",
+                _ => "cityContacts",
+            })
         })
         .cloned()
         .collect();
     let add_residents = resident_marker(map.region())
         .is_some_and(|marker| !saved.iter().any(|r| r[marker] == true));
     let mut rows: Vec<Row> = serde_json::from_value(Value::Array(saved))?;
-    // Layouts from before the blacksmith left still have the station.
-    rows.retain(|row| row.id != 107);
     if map.region() == "ruins2"
         && !with_activities
         && !market.is_empty()
@@ -951,7 +956,12 @@ mod tests {
             }
             std::fs::write(&file, serde_json::to_string(&services).unwrap()).unwrap();
             let mut upgraded = load();
-            assert_eq!(upgraded.rows(), editor.sites);
+            let sorted = |rows: &[Row]| {
+                let mut rows = rows.to_vec();
+                rows.sort_by_key(|row| row.id);
+                rows
+            };
+            assert_eq!(sorted(upgraded.rows()), sorted(&editor.sites));
             let mut sites = upgraded.editor().sites;
             sites.retain(|r| r.id != first + count - 1);
             sites.iter_mut().find(|r| r.id == first + 8).unwrap().yaw = 67.;
@@ -1015,8 +1025,8 @@ mod tests {
             let file = dir.path().join(format!("{city}-npcs.json"));
             std::fs::write(&file, old.to_string()).unwrap();
             let mut upgraded = load();
-            // The guide is new as well.
-            assert_eq!(upgraded.rows().len(), 3);
+            // The guide and the blacksmith are new as well.
+            assert_eq!(upgraded.rows().len(), 4);
             assert!(upgraded.rows().iter().any(|row| guide(city, row.id)));
             let mut edit = upgraded.editor();
             let row = edit.sites.iter_mut().find(|r| r.id == id).unwrap();
@@ -1058,7 +1068,7 @@ mod tests {
     }
 
     #[test]
-    fn the_blacksmith_leaves_and_a_guide_arrives_in_saved_layouts() {
+    fn the_blacksmith_and_a_guide_arrive_in_saved_layouts() {
         let root = Path::new(env!("CARGO_MANIFEST_DIR"));
         for (city, id) in [("town", 105), ("desert", 1502)] {
             let map = NavigationMap::load(&root.join(format!("maps/{city}.nav"))).unwrap();
@@ -1067,26 +1077,41 @@ mod tests {
                 NpcLayout::new(&map, dir.path(), &root.join("../data"), &root.join("data")).unwrap()
             };
             let spot = load().rows().iter().find(|r| r.id == 103).cloned().unwrap();
-            let mut old = serde_json::to_value([&spot, &spot]).unwrap();
-            old[0]["cityContacts"] = Value::Bool(true);
-            old[1]["id"] = Value::from(107);
-            old[1]["key"] = Value::from("service_107");
-            old[1]["x"] = Value::from(spot.x + 8.);
+            let home = load().service(SMITH).unwrap();
             let file = dir.path().join(format!("{city}-npcs.json"));
+            // Layouts from before the blacksmith left keep the place they had.
+            let [x, height, z] = {
+                let layout = load();
+                let counter = layout.packet_actors().iter().find(|r| r.id == 104);
+                counter.unwrap().approach.map(|mm| f64::from(mm) / 1000.)
+            };
+            let other = Row {
+                x,
+                z,
+                height,
+                ..spot.clone()
+            };
+            let mut old = serde_json::to_value([&spot, &other]).unwrap();
+            old[1]["id"] = Value::from(SMITH);
+            old[1]["key"] = Value::from("service_107");
+            std::fs::write(&file, old.to_string()).unwrap();
+            assert_ne!(load().service(SMITH), Some(home));
+            let mut old = serde_json::to_value([&spot]).unwrap();
+            old[0]["cityContacts"] = Value::Bool(true);
             std::fs::write(&file, old.to_string()).unwrap();
             let mut layout = load();
-            assert!(layout.service(107).is_none());
+            assert_eq!(layout.service(SMITH), Some(home));
             assert!(layout.actor(id).is_some(), "{city}");
             assert!(layout.actor(1500).or(layout.actor(1501)).is_none());
-            // Whoever removes the guide in the editor does not get them back.
+            // Whoever removes them in the editor does not get them back.
             let mut edit = layout.editor();
-            edit.sites.retain(|row| row.id != id);
+            edit.sites.retain(|row| row.id != id && row.id != SMITH);
             let draft = Draft {
                 revision: Some(edit.revision),
                 sites: Some(edit.sites),
             };
             layout.save(&map, draft).unwrap();
-            assert!(load().actor(id).is_none());
+            assert!(load().actor(id).or(load().service(SMITH)).is_none());
         }
     }
 
@@ -1246,7 +1271,7 @@ mod tests {
         let (map, data, content) = paths();
         let directory = tempfile::tempdir().unwrap();
         let layout = NpcLayout::new(&map, directory.path(), &data, &content).unwrap();
-        assert_eq!(layout.rows().iter().filter(|r| r.id < 1000).count(), 12);
+        assert_eq!(layout.rows().iter().filter(|r| r.id < 1000).count(), 13);
         assert!(layout.service(101).is_none());
         assert!(layout.actor(1000).is_none());
         assert!(layout.known_ids().contains(&101));
@@ -1332,7 +1357,7 @@ mod tests {
         let loaded = NpcLayout::new(&map, directory.path(), &data, &content).unwrap();
         assert_eq!(loaded.rows().len(), 1);
         let mut draft = loaded.editor();
-        assert_eq!(draft.city_services.len(), 12);
+        assert_eq!(draft.city_services.len(), 13);
         draft.sites.extend(draft.city_services);
         let mut loaded = loaded;
         loaded
@@ -1345,7 +1370,7 @@ mod tests {
             )
             .unwrap();
         let loaded = NpcLayout::new(&map, directory.path(), &data, &content).unwrap();
-        assert_eq!(loaded.rows().len(), 13);
+        assert_eq!(loaded.rows().len(), 14);
         assert_eq!(loaded.service(103), Some(map.services()[&103]));
         assert!(loaded.service(101).is_some());
         assert!(loaded.known_ids().contains(&1000));
