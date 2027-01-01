@@ -36,6 +36,11 @@ const RARE: f64 = 15.0;
 const WANTED: f64 = 60.0;
 /// Health a hero gets back per second of rest.
 const REST: f64 = 10.0;
+/// Seconds to close in and land the first blow.
+const CLOSING: f64 = 2.0;
+/// Away from home, this share of the monsters that start fights must be ones it
+/// would survive. The rest it can walk around.
+const SAFE: f64 = 0.7;
 /// Seconds between two fights.
 const SEARCH: f64 = 10.0;
 
@@ -45,11 +50,14 @@ struct Beast {
     health: f64,
     /// Damage per second, skills included.
     damage: f64,
+    /// Every skill once. Monsters start a fight with them.
+    opening: f64,
     /// Special ingredient, its tier and the chance to get it.
     loot: Vec<(String, i32, f64)>,
     /// It never starts a fight.
     harmless: bool,
-    maps: Vec<String>,
+    /// How many live on each map.
+    maps: BTreeMap<String, i32>,
 }
 
 /// What a hunter brings into a fight.
@@ -174,6 +182,7 @@ impl Guide {
                 it.stats.interval_ms
             };
             let rate = |power: f64, pause: f64| power * 1000.0 / pause.max(500.0);
+            let opening = it.stats.skills.iter().map(|it| it.power).sum();
             let skills = it.stats.skills.iter();
             let damage = rate(it.stats.basic.power, pause)
                 + skills.map(|it| rate(it.power, it.cooldown_ms)).sum::<f64>();
@@ -182,6 +191,7 @@ impl Guide {
                 tier: it.row.tier,
                 health: it.stats.health,
                 damage,
+                opening,
                 loot: loot
                     .into_iter()
                     .filter(|loot| loot.item == ANY || trade::is_special(&loot.item))
@@ -191,7 +201,7 @@ impl Guide {
                     })
                     .collect(),
                 harmless: it.passive,
-                maps: it.placed.into_keys().collect(),
+                maps: it.placed,
             };
             (it.species, beast)
         };
@@ -224,7 +234,8 @@ impl Guide {
         let others = others.filter_map(|name| self.0.get(name));
         let others: Vec<&Beast> = others.filter(|it| !it.harmless).collect();
         let mut hurting: f64 = prey.damage + others.iter().map(|it| it.damage).sum::<f64>();
-        let mut toll = 0.0;
+        let opening: f64 = others.iter().map(|it| it.opening).sum();
+        let mut toll = prey.opening + opening + hurting * CLOSING;
         for beast in std::iter::once(&prey).chain(&others) {
             toll += hurting * beast.health / hunter.power;
             hurting -= beast.damage;
@@ -232,20 +243,39 @@ impl Guide {
         others.is_empty() || toll < hunter.health * MELEE
     }
 
+    /// Whether a hunter can cross this map without dying to the first monster that
+    /// notices it.
+    pub fn crossable(&self, map: &str, hunter: Hunter) -> bool {
+        let (mut all, mut weak) = (0, 0);
+        for beast in self.0.values().filter(|it| !it.harmless) {
+            let count = beast.maps.get(map).copied().unwrap_or(0);
+            all += count;
+            if beast.toll(hunter) < hunter.health * MELEE {
+                weak += count;
+            }
+        }
+        f64::from(weak) >= f64::from(all) * SAFE
+    }
+
     /// The best a map has for this hunter, 0 if everything there is too strong.
     pub fn ground(&self, map: &str, hunter: Hunter, book: &BTreeMap<i64, Order>) -> f64 {
         self.0
             .values()
-            .filter(|beast| beast.maps.iter().any(|it| it == map))
+            .filter(|beast| beast.maps.get(map).is_some_and(|count| *count > 0))
             .map(|beast| beast.gain(hunter, book))
             .fold(0.0, f64::max)
     }
 }
 
 impl Beast {
+    /// Health a fight with it costs.
+    fn toll(&self, hunter: Hunter) -> f64 {
+        self.opening + self.damage * (self.health / hunter.power + CLOSING)
+    }
+
     fn gain(&self, hunter: Hunter, book: &BTreeMap<i64, Order>) -> f64 {
-        let fight = self.health / hunter.power;
-        let toll = fight * self.damage;
+        let fight = self.health / hunter.power + CLOSING;
+        let toll = self.toll(hunter);
         if self.tier > hunter.reach || toll > hunter.health * STAKE {
             return 0.0;
         }
@@ -274,10 +304,15 @@ mod tests {
     use crate::wire::Item;
 
     fn beast(species: &str, map: &str, tier: i32, health: i32, hit: i32) -> String {
+        let skill = if hit > 10 {
+            r#"{"power":50,"cooldownMs":10000}"#
+        } else {
+            ""
+        };
         format!(
             r#"{{"species":"{species}","row":{{"tier":{tier}}},"placed":{{"{map}":9}},
             "stats":{{"health":{health},"intervalMs":2000,"basic":{{"power":{hit},"cooldownMs":0}},
-            "skills":[{{"power":50,"cooldownMs":10000}}]}}}}"#
+            "skills":[{skill}]}}}}"#
         )
     }
 
@@ -285,7 +320,7 @@ mod tests {
         let monsters = [
             beast("lamb", "town", 1, 60, 10),
             beast("cobra", "desert", 1, 90, 32),
-            beast("ogre", "desert", 3, 180, 220),
+            beast("ogre", "mine", 3, 180, 220),
             beast("hart", "island", 4, 60, 10),
             beast("kharoz", "desert", 3, 8000, 100),
         ];
@@ -327,6 +362,9 @@ mod tests {
         let alone = |names: &[&str]| guide.survives("cobra", names.iter().copied(), armed);
         assert!(alone(&[]) && alone(&["lamb"]));
         assert!(!alone(&["cobra", "cobra"]));
+        // A monster that hits hard at once keeps people without armour away.
+        assert!(!guide.crossable("desert", hunter(1, 200)) && guide.crossable("desert", armed));
+        assert!(!guide.crossable("mine", armed) && guide.crossable("town", hunter(0, 200)));
         // Bosses are not in it at all.
         assert_eq!(guide.gain("kharoz", armed, &none), None);
     }

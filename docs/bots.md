@@ -137,6 +137,8 @@ would cost, and leaves alone:
 - monsters that would take more than 45% of its health
 - monsters with others so close that the fight would take more than 70%
 - monsters more than two tiers above its weapon
+- maps where more than 30% of the aggressive monsters could kill it on the way. So
+  a hunter without armour stays with the animals near the city
 
 Of the rest it looks for the best pay per hour. Special ingredients count far more
 than their price, and most when a crafter is asking for them. It hunts at home or

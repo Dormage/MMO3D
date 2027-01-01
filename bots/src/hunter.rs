@@ -191,7 +191,22 @@ impl Worker<'_> {
         }
         if !self.rested() {
             self.say("catching breath after the fight");
-            return self.heal().await;
+            return self.recuperate().await;
+        }
+        self.hesitate(1.0).await
+    }
+
+    /// Rest in the open. When something attacks, fight it only while that goes well.
+    async fn recuperate(&mut self) -> Act<()> {
+        let end = Instant::now() + Duration::from_secs(120);
+        while Instant::now() < end && self.client.view.share() < 0.85 {
+            let Some(next) = self.client.view.attackers().first().copied() else {
+                self.client.pause(Duration::from_secs(1)).await?;
+                continue;
+            };
+            if self.fight(next, true).await? != Fight::Won {
+                return self.flee().await;
+            }
         }
         self.hesitate(1.0).await
     }

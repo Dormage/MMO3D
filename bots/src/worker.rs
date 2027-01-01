@@ -297,16 +297,24 @@ impl<'a> Worker<'a> {
         }
         let strength = self.strength();
         let home = self.settings.home;
-        let options: Vec<(u8, f64)> = (1..)
+        let hunts: Vec<(u8, usize, f64)> = (1..)
             .zip(crate::REGIONS)
             .filter_map(|(map, name)| {
                 let roads = route(&view.roads, home, map, |_| 1.0).len();
-                let near = map == home || (1..=strength.range).contains(&roads);
+                let open = map == home || (roads > 0 && guide.crossable(name, strength));
                 let luck = self.luck.get(&map).copied().unwrap_or(1.0);
                 let odds =
                     guide.ground(name, strength, &view.book) * ROAD.powi(roads as i32) * luck;
-                (near && odds > 0.0).then_some((map, odds))
+                (open && odds > 0.0).then_some((map, roads, odds))
             })
+            .collect();
+        // Someone with nothing to hunt near home goes as far as it takes.
+        let nearest = hunts.iter().map(|(_, roads, _)| *roads).min().unwrap_or(0);
+        let range = strength.range.max(nearest);
+        let options: Vec<(u8, f64)> = hunts
+            .into_iter()
+            .filter(|(_, roads, _)| *roads <= range)
+            .map(|(map, _, odds)| (map, odds))
             .collect();
         let choice = options.choose_weighted(&mut self.random, |(_, odds)| *odds);
         let ground = choice.map_or(home, |(map, _)| *map);
@@ -1071,7 +1079,11 @@ impl<'a> Worker<'a> {
     }
 
     pub async fn flee(&mut self) -> Act<()> {
-        self.say(format!("running away, {:.0}% health and {} after it", self.client.view.share() * 100.0, self.client.view.attackers().len()));
+        self.say(format!(
+            "running away, {:.0}% health and {} after it",
+            self.client.view.share() * 100.0,
+            self.client.view.attackers().len()
+        ));
         self.fear();
         let Some(safety) = self.client.view.refuge(AUCTIONEER) else {
             return self.heal().await;
